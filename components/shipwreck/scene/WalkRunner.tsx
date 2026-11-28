@@ -559,6 +559,9 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
       s.swimmer = null;
       s.easeT = null;
       s.liftHold = 0;
+      // A jump (Places) forgets the door they came in by: Go outside then
+      // takes the nearest dry door, not one across her.
+      runtime.walkCameInBy = null;
       if (store.getState().walk.phase === "water") {
         store.getState().backOnDeck();
         s.seq = store.getState().walk.seq;
