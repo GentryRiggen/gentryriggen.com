@@ -217,6 +217,37 @@ test.describe("Shipwreck interiors", () => {
       .toBeCloseTo(65, 0);
   });
 
+  test("the walk's Places button: a room, then a spot on deck", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck");
+    await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+    await page.evaluate(() => window.__shipwreck!.setShip!("titanic"));
+    await page.getByTestId("shipwreck-real-night").click();
+    await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+    await expect(page.getByTestId("shipwreck-walk")).toBeEnabled({
+      timeout: 60_000,
+    });
+    await page.evaluate(() => window.__shipwreck!.pause!());
+    await page.getByTestId("shipwreck-walk").click();
+    await page.waitForFunction(() => window.__shipwreck!.getWalk!() !== null);
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-grand-staircase").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "gs-boat"
+    );
+    expect(await walk(page)).toMatchObject({ inside: true, area: "gs-boat" });
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-stern").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "poop"
+    );
+    expect(await walk(page)).toMatchObject({ inside: false, area: "poop" });
+    await expect(page.getByTestId("shipwreck-places-panel")).toHaveCount(0);
+  });
+
   test("Go outside from a suite puts you on the boat deck", async ({
     page,
   }) => {
