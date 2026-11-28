@@ -455,6 +455,34 @@ test.describe("Shipwreck: inside the Costa Concordia", () => {
     expect(w.phase).toBe("deck");
   });
 
+  test("the walk's Places button: the Atrium, then the pool deck", async ({
+    page,
+  }) => {
+    await startGame(page);
+    await expect(page.getByTestId("shipwreck-walk")).toBeEnabled({
+      timeout: 60_000,
+    });
+    await page.getByTestId("shipwreck-walk").click();
+    await page.waitForFunction(() => window.__shipwreck!.getWalk!() !== null);
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-atrium").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "atrium-well"
+    );
+    expect(await walk(page)).toMatchObject({
+      inside: true,
+      area: "atrium-well",
+    });
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-pool").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "lido-aft"
+    );
+    expect(await walk(page)).toMatchObject({ inside: false, area: "lido-aft" });
+  });
+
   test("the picker's Stateroom, then out onto its balcony", async ({
     page,
   }) => {

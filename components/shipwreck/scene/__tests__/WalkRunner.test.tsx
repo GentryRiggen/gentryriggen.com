@@ -225,6 +225,21 @@ describe("walking in the scene", () => {
     expect(runtime.walkInfo).toBeNull();
   });
 
+  it("forgets the door they came in by after a jump (Places)", () => {
+    const { store, runtime, frame, hooks } = setup();
+    act(() => store.getState().startWalk());
+    frame();
+    hooks.placeWalk("boat-deck", 35.5, -7, Math.PI / 2);
+    frame();
+    walkInput.forward = 1;
+    for (let i = 0; i < 60 && !runtime.walkInside; i += 1) frame();
+    walkInput.forward = 0;
+    expect(runtime.walkCameInBy).toBe("gs-door-starboard");
+    hooks.placeWalk("gs-boat", 30, 0, 0);
+    frame();
+    expect(runtime.walkCameInBy).toBeNull();
+  });
+
   it("walks in through the starboard staircase door and out again", () => {
     const { store, runtime, frame, hooks } = setup();
     act(() => store.getState().startWalk());

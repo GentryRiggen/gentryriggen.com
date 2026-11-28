@@ -5,10 +5,10 @@ import { TITANIC_INTERIOR } from "../interior/titanic";
 import type { ShipId } from "../ships/types";
 import { BRITANNIC_WALK } from "./britannicDecks";
 import { CARPATHIA_WALK } from "./carpathiaDecks";
-import { CONCORDIA_WALK } from "./concordiaDecks";
+import { CONCORDIA_SPOTS, CONCORDIA_WALK } from "./concordiaDecks";
 import { LUSITANIA_WALK } from "./lusitaniaDecks";
-import { TITANIC_WALK } from "./titanicDecks";
-import type { WalkMap } from "./types";
+import { TITANIC_SPOTS, TITANIC_WALK } from "./titanicDecks";
+import type { DeckSpot, WalkMap } from "./types";
 
 /** What you can walk on and inside, for one ship. */
 export interface ShipWalk {
@@ -16,15 +16,29 @@ export interface ShipWalk {
   deck: WalkMap;
   /** The rooms, merged into the deck map (`withInterior`) on first use. */
   interior?: InteriorMap;
+  /**
+   * Places on her open decks to pick while walking (1.19, README
+   * "Places"). Kept beside the map, not in it, so the map's data is
+   * unchanged.
+   */
+  spots?: readonly DeckSpot[];
 }
 
 /** Every walkable ship. A ship not here cannot be walked on. */
 export const SHIP_WALKS: Partial<Record<ShipId, ShipWalk>> = {
-  titanic: { deck: TITANIC_WALK, interior: TITANIC_INTERIOR },
+  titanic: {
+    deck: TITANIC_WALK,
+    interior: TITANIC_INTERIOR,
+    spots: TITANIC_SPOTS,
+  },
   lusitania: { deck: LUSITANIA_WALK },
   britannic: { deck: BRITANNIC_WALK },
   carpathia: { deck: CARPATHIA_WALK },
-  concordia: { deck: CONCORDIA_WALK, interior: CONCORDIA_INTERIOR },
+  concordia: {
+    deck: CONCORDIA_WALK,
+    interior: CONCORDIA_INTERIOR,
+    spots: CONCORDIA_SPOTS,
+  },
 };
 
 const merged = new Map<ShipId, WalkMap>();
@@ -48,4 +62,9 @@ export function walkMapFor(ship: ShipId): WalkMap | null {
 /** A ship's interior, or null for a ship you cannot go inside. */
 export function interiorFor(ship: ShipId): InteriorMap | null {
   return SHIP_WALKS[ship]?.interior ?? null;
+}
+
+/** A ship's deck spots for the Places panel (none: no spots). */
+export function spotsFor(ship: ShipId): readonly DeckSpot[] {
+  return SHIP_WALKS[ship]?.spots ?? [];
 }

@@ -302,3 +302,14 @@ Tests: `__tests__/maps.test.ts` (the maps hold together), `slope.test.ts`,
 rules on small maps), `hallFeel.test.ts` (the joystick bot on the real
 Titanic rooms) and `swim.test.ts` (the swimmer, and
 `placeWalker` on the real night's track).
+
+## Places (1.19)
+
+The Places panel on the walk screen lists `walkPlaces(ship, ctx)`
+(`places.ts`): the ship's open room entries (the camera picker's rules,
+`openEntries`), then its deck spots (`spotsFor(ship)`, data beside each
+deck map: `TITANIC_SPOTS`, `CONCORDIA_SPOTS`, kept out of `WalkMap` so the
+maps' data is unchanged). A deck spot is hidden, never greyed, when her walk
+has ended (`walkEndsAtHeelDeg`), when no body is on the piece under it
+(`partFor`, the walker's own piece rule), or when the open sea is more than
+`WALK_WADE_STOP_M` over its feet. Placement goes through `requestWalkPlace`.

@@ -24,6 +24,8 @@ export interface EntryContext {
     /** Her list (deg); with `closeAtHeelDeg` the rooms close at it. */
     listDeg?: number;
   } | null;
+  /** Where she broke (ship-frame x), or null/missing: not (Places). */
+  breakX?: number | null;
   /** Each room's water (earth z, −Infinity dry): `roomWaterTargets(spec)`. */
   target: (room: Room, pose: BodyPose, fill: readonly number[]) => number;
 }

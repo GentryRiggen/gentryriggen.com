@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.19.0",
+    date: "2026-11-28",
+    title: "Pick where you walk",
+    highlights: [
+      "Tap the new Places button while you walk and choose where to go: a room inside her, or a spot on deck like the bow, the lifeboats, the stern or the pool",
+      "Tap a picture and the screen goes dark for a moment, then you are standing there",
+      "A place only shows while you can really stand in it. Rooms that are flooded or closed, and decks under the water, are left out",
+    ],
+  },
+  {
     version: "1.18.0",
     date: "2026-11-28",
     title: "Go inside the Costa Concordia",

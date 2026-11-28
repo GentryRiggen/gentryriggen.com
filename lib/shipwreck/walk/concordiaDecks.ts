@@ -21,7 +21,7 @@ import {
 import { CONCORDIA_INTERIOR } from "../interior/concordia";
 import { deckRoomWalk } from "../interior/merge";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, Stair, V2, WalkArea, WalkMap } from "./types";
+import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
 
 /**
  * The Costa Concordia's open decks as on 13 January 2012, where
@@ -371,6 +371,38 @@ const stairs: Stair[] = [
       widthM: 1.2,
     },
   ]),
+];
+
+/**
+ * Deck spots for the Places panel: port of the aft lido's pool looking
+ * across it, the sports deck's forward end looking over the bow, and the
+ * starboard promenade between two boats looking out at one.
+ */
+export const CONCORDIA_SPOTS: readonly DeckSpot[] = [
+  {
+    id: "pool",
+    label: "Pool deck",
+    icon: "pool",
+    area: "lido-aft",
+    at: [-89, 8],
+    yaw: -Math.PI / 2,
+  },
+  {
+    id: "bow",
+    label: "Bow",
+    icon: "bow",
+    area: "sports-deck",
+    at: [97, 0],
+    yaw: 0,
+  },
+  {
+    id: "boats",
+    label: "Lifeboats",
+    icon: "lifeboats",
+    area: "boat-deck-s",
+    at: [7, -11],
+    yaw: -Math.PI / 2,
+  },
 ];
 
 export const CONCORDIA_WALK: WalkMap = {

@@ -1,6 +1,6 @@
 import { titanic } from "../ships/titanic";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, Stair, V2, WalkArea, WalkMap } from "./types";
+import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
 
 /**
  * The Titanic's open decks, from her general arrangement as the ship data
@@ -228,6 +228,39 @@ const stairs: Stair[] = [
     { area: "boat-deck", x: BOAT_DECK_FROM + 1.6 },
     8
   ),
+];
+
+/**
+ * Deck spots for the Places panel: the forecastle's tip looking out over
+ * the stem, the starboard boat deck in the gap between two davits'
+ * boats (aft group, clear of both) looking aft along the boats, and the
+ * poop near her stern looking at the wake.
+ */
+export const TITANIC_SPOTS: readonly DeckSpot[] = [
+  {
+    id: "bow",
+    label: "Bow",
+    icon: "bow",
+    area: "forecastle",
+    at: [125, 0],
+    yaw: 0,
+  },
+  {
+    id: "boats",
+    label: "Lifeboats",
+    icon: "lifeboats",
+    area: "boat-deck",
+    at: [-43.4, -9.6],
+    yaw: Math.PI,
+  },
+  {
+    id: "stern",
+    label: "Stern",
+    icon: "stern",
+    area: "poop",
+    at: [-133, 0],
+    yaw: Math.PI,
+  },
 ];
 
 export const TITANIC_WALK: WalkMap = {

@@ -21,7 +21,6 @@ import {
 } from "@/lib/shipwreck/interior";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
-import { sampleTrack } from "@/lib/shipwreck/sim/track";
 import { clockText, firstHitS, sinceText } from "@/lib/shipwreck/story";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import {
@@ -37,6 +36,7 @@ import {
 import Captions from "./Captions";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
+import { entryContextNow } from "./placesContext";
 import BoatButton from "./BoatButton";
 import LiveryButton from "./LiveryButton";
 import TimeButton from "./TimeButton";
@@ -209,16 +209,8 @@ export default function Hud({
       ? roomsNow()
       : [];
   function roomsNow(): RoomEntry[] {
-    const s = store.getState();
-    const map = walkMapFor(ship.id);
-    if (!interior || !waterTarget || !map || !s.track) return [];
-    if (s.track.frames.length === 0) return [];
-    return openEntries(interior, {
-      map,
-      spec: ship,
-      frame: sampleTrack(s.track, s.t),
-      target: waterTarget,
-    });
+    const ctx = waterTarget && entryContextNow(store, ship, waterTarget);
+    return interior && ctx ? openEntries(interior, ctx) : [];
   }
   const [help, setHelp] = useState(false);
   // The rail: one column where it fits, else columns (a phone).

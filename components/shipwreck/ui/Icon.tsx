@@ -70,7 +70,10 @@ export type IconName =
   | "stateroom"
   | "low-cabin"
   | "theatre"
-  | "kids-club";
+  | "kids-club"
+  | "places"
+  | "bow"
+  | "pool";
 
 const PATHS: Record<IconName, string> = {
   back: "M15 5l-7 7 7 7",
@@ -198,6 +201,12 @@ const PATHS: Record<IconName, string> = {
   theatre:
     "M2 3h20M4 3v17M20 3v17M4 3c1.5 4 3 6.5 5 7.5M20 3c-1.5 4-3 6.5-5 7.5M2 20h20M8 16h8",
   "kids-club": "M3 15h18l-3 5H6zM12 15V3M12 3.5l6 3-6 3M7 15l2-4h3",
+  // Four tiles: a choice of places (the walk's Places button).
+  places: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  // A hull's pointed front, a rail on it, the sea under.
+  bow: "M2 14h12c3 0 6-2 8-5H2zM5 9V5h6v4M2 19c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
+  // A pool ladder over the water.
+  pool: "M8 4v11M16 4v11M8 7h8M8 11h8M3 19c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
 };
 
 const FILLED: ReadonlySet<IconName> = new Set(["play"]);

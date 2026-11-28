@@ -78,6 +78,23 @@ export interface Stair {
   kind?: "stair" | "door" | "lift";
 }
 
+/** The picture on a deck spot's Places button. */
+export type DeckSpotIcon = "bow" | "stern" | "lifeboats" | "pool";
+
+/**
+ * A place on her open decks you can pick from the Places panel (1.19):
+ * stand at `at` on `area` (an open-deck area of the map), facing `yaw`
+ * (ship frame, rad, 0 the bow, + to port). Words only in the aria-label.
+ */
+export interface DeckSpot {
+  id: string;
+  label: string;
+  icon: DeckSpotIcon;
+  area: string;
+  at: V2;
+  yaw: number;
+}
+
 export interface WalkMap {
   ship: ShipId;
   areas: readonly WalkArea[];

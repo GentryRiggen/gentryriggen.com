@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
-import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import { resetWalkInput, walkInput, walkMapFor } from "@/lib/shipwreck/walk";
+import { interiorFor, roomWaterTargets } from "@/lib/shipwreck/interior";
+import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
+import {
+  resetWalkInput,
+  spotsFor,
+  walkInput,
+  walkMapFor,
+} from "@/lib/shipwreck/walk";
 import {
   LIFT_DOWN,
   LIFT_UP,
@@ -11,6 +17,7 @@ import {
   type SceneRuntime,
 } from "@/components/shipwreck/scene/runtime";
 import Icon from "./Icon";
+import PlacesPanel from "./PlacesPanel";
 import WalkJoystick from "./WalkJoystick";
 import WalkLookLayer from "./WalkLookLayer";
 import { FOCUS } from "./styles";
@@ -144,6 +151,24 @@ export default function WalkHud({
   }, [runtime, hidden]);
   useEffect(() => () => setWalkInputOff(runtime, false), [runtime]);
   const feel = useFeel(runtime, on);
+  // Places (1.19): the panel, and the dark wipe after picking one.
+  const [placesOpen, setPlacesOpen] = useState(false);
+  const [placeWipe, setPlaceWipe] = useState(0);
+  const spec = useStore(store, (s) => stageSpec(s));
+  const hasPlaces =
+    (interiorFor(spec.id)?.entries?.length ?? 0) > 0 ||
+    spotsFor(spec.id).length > 0;
+  const waterTarget = useMemo(
+    () => (hasPlaces ? roomWaterTargets(spec) : null),
+    [hasPlaces, spec]
+  );
+  // Off her deck (the water, a boat) the panel closes (state set in render).
+  if (phase !== "deck" && placesOpen) setPlacesOpen(false);
+  useEffect(() => {
+    if (placeWipe === 0) return;
+    const id = setTimeout(() => setPlaceWipe(0), LIFT_MS);
+    return () => clearTimeout(id);
+  }, [placeWipe]);
   if (!on) return null;
   const canWalk = walkMapFor(ship) !== null;
   const water = phase === "water";
@@ -182,6 +207,16 @@ export default function WalkHud({
           key={feel.lift}
           aria-hidden="true"
           data-testid="shipwreck-walk-lift"
+          className="pointer-events-none absolute inset-0 animate-[shipwreck-lift_900ms_ease-in-out_both] bg-black motion-reduce:hidden"
+        />
+      )}
+
+      {/* Picking a place: the screen goes dark and clears (not with reduced motion). */}
+      {placeWipe > 0 && (
+        <div
+          key={placeWipe}
+          aria-hidden="true"
+          data-testid="shipwreck-walk-place-wipe"
           className="pointer-events-none absolute inset-0 animate-[shipwreck-lift_900ms_ease-in-out_both] bg-black motion-reduce:hidden"
         />
       )}
@@ -227,7 +262,32 @@ export default function WalkHud({
               <Icon name="jump" className="size-11" />
             </button>
           )}
+          {/* Places: pick a room or a spot on deck to stand in. */}
+          {deck && hasPlaces && (
+            <button
+              type="button"
+              aria-label="Places"
+              aria-expanded={placesOpen}
+              data-testid="shipwreck-walk-places"
+              data-walk-control
+              onClick={() => setPlacesOpen((o) => !o)}
+              className={placesOpen ? BIG_ON : BIG_OFF}
+            >
+              <Icon name="places" className="size-11" />
+            </button>
+          )}
         </div>
+      )}
+
+      {deck && hasPlaces && placesOpen && waterTarget && (
+        <PlacesPanel
+          store={store}
+          runtime={runtime}
+          spec={spec}
+          target={waterTarget}
+          onClose={() => setPlacesOpen(false)}
+          onPlaced={() => setPlaceWipe((n) => n + 1)}
+        />
       )}
 
       {/* Inside her: back out by the door (the way they came in if dry).
