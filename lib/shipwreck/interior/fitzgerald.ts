@@ -6,6 +6,7 @@ import {
   createRoomBuilder,
   houseDoors,
   tableSet,
+  windowRow,
   type RoomInfo,
 } from "./liner";
 import type {
@@ -26,8 +27,8 @@ import type {
  *   the house behind a deck door each side, a crew cabin each side of the
  *   stairs, and one steep flight up to the pilothouse.
  * - **The pilothouse**, on the texas deck: the chart table, the wheel and
- *   the compass stand forward, her windows all round (drawn as walls: the
- *   kit's windows are portholes).
+ *   the compass stand forward, her windows (`window` pieces) across the front
+ *   and down both sides.
  * - **The aft house** (the after house over the engine room, on the spar
  *   deck): the crew's mess (four tables) and the galley behind it, through
  *   a door from the spar deck in the house's front.
@@ -41,8 +42,12 @@ import type {
  * - Her crew was 29: the mess seats sixteen; her real cabins were singles
  *   and doubles on the texas deck and the after house. Here two bunk cabins
  *   stand forward.
- * - The wheel stand is a post (`newel`), the console two tables: the kit has
- *   no helm. The galley's range and counters are tables and a washbasin.
+ * - The wheel is a pedestal and a small spoked wheel (`ships-wheel`), the
+ *   console two tables. The galley's range and counters are plain tables and
+ *   a washbasin.
+ * - Her finish (1.26) is `paint` walls and `work-lino` floors (single
+ *   colour): the older `steel` and `lino` looks belong to the Titanic and
+ *   the Britannic, so these are new names. Her tables are `plain-table`s.
  * - The engine room's top (a grated walkway) is left out: a room with a
  *   floor four decks down needs the kit's `water` rules for a pit.
  */
@@ -53,16 +58,13 @@ const Q = Math.PI / 2;
 
 // --- Looks ---------------------------------------------------------------------
 
-const HOUSE_LOOK: RoomLook = {
-  finish: "white-panel",
-  floor: "lino",
-  lamp: "caged-bulb",
-};
+/** Painted steel and plain lino throughout: a working ship's finish. */
 const STEEL_LOOK: RoomLook = {
-  finish: "steel",
-  floor: "lino",
+  finish: "paint",
+  floor: "work-lino",
   lamp: "caged-bulb",
 };
+const HOUSE_LOOK = STEEL_LOOK;
 
 // --- The forward house -----------------------------------------------------------
 
@@ -229,7 +231,17 @@ const furniture: Furniture[] = [
     yaw: 0,
     blocks: true,
   },
-  { room: "pilothouse", piece: "newel", at: [100.4, 0], yaw: 0 },
+  {
+    room: "pilothouse",
+    piece: "ships-wheel",
+    at: [100.4, 0],
+    yaw: 0,
+    blocks: true,
+  },
+  // Her windows: seven across the forward wall, three down each side.
+  ...windowRow("pilothouse", [PH_X1 - 0.05, -3.6], [0, 1], 1.2, 7, Math.PI),
+  ...windowRow("pilothouse", [98.0, PH_HALF_Y - 0.05], [1, 0], 1.4, 3, -Q),
+  ...windowRow("pilothouse", [98.0, -(PH_HALF_Y - 0.05)], [1, 0], 1.4, 3, Q),
   { room: "pilothouse", piece: "chair", at: [99.3, 0], yaw: Math.PI },
   {
     room: "pilothouse",
@@ -241,7 +253,9 @@ const furniture: Furniture[] = [
   { room: "pilothouse", piece: "caged-bulb", at: [99.2, -4.35], yaw: Q },
   // The mess: four tables, two chairs each, a lamp on each side wall.
   ...[-79.0, -75.0].flatMap((x) =>
-    [2.8, -2.8].flatMap((y) => tableSet("mess", [x, y], ["w", "e"]))
+    [2.8, -2.8].flatMap((y) =>
+      tableSet("mess", [x, y], ["w", "e"], { plain: true })
+    )
   ),
   ...[-80.0, -74.0].flatMap((x) =>
     ([1, -1] as const).map((s): Furniture => ({
@@ -252,8 +266,20 @@ const furniture: Furniture[] = [
     }))
   ),
   // The galley: a range and a counter on each side (tables), a sink.
-  { room: "galley", piece: "table", at: [-88.5, 3.6], yaw: 0, blocks: true },
-  { room: "galley", piece: "table", at: [-88.5, -3.6], yaw: 0, blocks: true },
+  {
+    room: "galley",
+    piece: "plain-table",
+    at: [-88.5, 3.6],
+    yaw: 0,
+    blocks: true,
+  },
+  {
+    room: "galley",
+    piece: "plain-table",
+    at: [-88.5, -3.6],
+    yaw: 0,
+    blocks: true,
+  },
   {
     room: "galley",
     piece: "washbasin",
