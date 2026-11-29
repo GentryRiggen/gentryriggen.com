@@ -26,7 +26,7 @@ export const CHANGELOG: readonly Release[] = [
       "Go inside the ballroom under its glass dome. Tables stand round the edge and a dance floor shines in the middle, with a door at the front, the back and each side",
       "Visit the atrium, a big hall with a gallery round an open middle, and the cabin corridor with its six cabins",
       "The Places button has the ballroom, the dome deck, the pool, the bow and the stern. The camera picker can start you in the atrium or a cabin",
-      "When the giant wave rolls her over, the rooms close and you slide into the sea, so get out of the way in time",
+      "When the giant wave rolls her over, the rooms close and you slide off into the sea",
     ],
   },
   {
