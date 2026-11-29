@@ -1,20 +1,20 @@
-import { deckZAt } from "../places";
 import { titanic } from "../ships/titanic";
-import type { Seam, V2 } from "../walk/types";
+import type { V2 } from "../walk/types";
+import { cabin, corridor } from "./kit";
 import {
-  cabin,
-  chamferReflex,
-  corridor,
-  doorway,
-  flight,
-  type RoomShape,
-} from "./kit";
+  cabinCorridor,
+  createRoomBuilder,
+  grandStaircase,
+  liftPair,
+  stairTower,
+  type RoomInfo,
+} from "./liner";
 import type {
   Furniture,
   InteriorLink,
   InteriorMap,
-  Room,
   RoomEntry,
+  RoomLook,
   ShutDoor,
 } from "./types";
 
@@ -22,7 +22,8 @@ import type {
  * The Titanic's rooms (1.15), from her general arrangement, roughly right
  * and invented where the plans are thin (the spec's table and rulings:
  * docs/superpowers/specs/2026-11-27-shipwreck-titanic-interiors-design.md).
- * Checked by __tests__/titanicMap.test.ts.
+ * Built on the liner templates (`liner.ts`); checked by
+ * __tests__/titanicMap.test.ts and the shared check (`validate.ts`).
  *
  * - **The forward Grand Staircase** inside the boat deck's staircase house
  *   (x 33.2–41.6, y ±5: the open-deck blocker in walk/titanicDecks.ts),
@@ -54,136 +55,61 @@ import type {
  */
 
 const spec = titanic;
-const step = (upper: string, lower: string) =>
-  deckZAt(upper, 0, spec) - deckZAt(lower, 0, spec);
+const b = createRoomBuilder(spec);
 
 /** Bulkhead J: Scotland Road's after end (boiler room 2's after bulkhead). */
 const BULKHEAD_J = spec.compartments.find((c) => c.id === "br2")!.fromX;
 
-// --- The rooms' shapes and doorways -----------------------------------------
+// --- Looks ---------------------------------------------------------------------
 
-const shapes = new Map<string, RoomShape>();
-const seams: Seam[] = [];
+const OAK = { finish: "oak", floor: "lino", lamp: "sconce" } as const;
+const OAK_CARPET = { finish: "oak", floor: "carpet", lamp: "sconce" } as const;
+const STEEL = { finish: "steel", floor: "lino", lamp: "caged-bulb" } as const;
+const ENAMEL = { finish: "enamel", floor: "lino", lamp: "caged-bulb" } as const;
+/**
+ * The Boat deck entrance's ceiling (m over its floor), under the dome: the
+ * half landing and the twin flights below it reach up to the same height.
+ */
+const TOP_CEILING_M = 4.2;
 
-function add(...list: RoomShape[]): void {
-  for (const s of list) {
-    if (shapes.has(s.id)) throw new Error(`room ${s.id} twice`);
-    shapes.set(s.id, s);
-  }
-}
-
-function shape(id: string): RoomShape {
-  const s = shapes.get(id);
-  if (!s) throw new Error(`no room ${id}`);
-  return s;
-}
-
-/** A doorway between two rooms (cut into both, seam recorded). */
-function door(a: string, b: string, at: V2, width: number): void {
-  const d = doorway(shape(a), shape(b), at, width);
-  shapes.set(a, d.a);
-  shapes.set(b, d.b);
-  seams.push(d.seam);
-}
+// --- The rooms and doorways ----------------------------------------------------
 
 // The Grand Staircase.
 const GS_AFT = 35.0; // the well's after edge: the broad flights' heads
 const GS_TURN = 39.0; // the half landings' after edge
 const GS_FWD = 41.4; // the well's and the foyers' forward wall
-const WELL_Y = 3.0;
-const BROAD_Y = 1.5;
-const TWIN_Y = (BROAD_Y + WELL_Y) / 2;
-
-/** A foyer round the well: x from x0 to the forward wall, y ±halfY. */
-function foyer(id: string, x0: number, halfY: number): RoomShape {
-  return {
-    id,
-    outline: [
-      [x0, -halfY],
-      [GS_FWD, -halfY],
-      [GS_FWD, -WELL_Y],
-      [GS_AFT, -WELL_Y],
-      [GS_AFT, WELL_Y],
-      [GS_FWD, WELL_Y],
-      [GS_FWD, halfY],
-      [x0, halfY],
-    ],
-  };
-}
-
-/** One deck down the well: the broad flight, its half landing, the twins. */
-function staircase(prefix: string, drop: number): void {
-  const half = drop / 2;
-  add(
-    flight(prefix, [GS_AFT, 0], [GS_TURN, 0], 2 * BROAD_Y, half),
-    cabin(`${prefix}-landing`, [GS_TURN, -WELL_Y], [GS_FWD, WELL_Y]),
-    flight(
-      `${prefix}-port`,
-      [GS_TURN, TWIN_Y],
-      [GS_AFT, TWIN_Y],
-      WELL_Y - BROAD_Y,
-      half
-    ),
-    flight(
-      `${prefix}-starboard`,
-      [GS_TURN, -TWIN_Y],
-      [GS_AFT, -TWIN_Y],
-      WELL_Y - BROAD_Y,
-      half
-    )
-  );
-}
-
-add(
-  foyer("gs-boat", 33.4, 4.8),
-  foyer("gs-a", 31.0, 7.0),
-  foyer("gs-b", 31.0, 8.0)
-);
-staircase("gs-flight-boat-a", step("Boat", "A"));
-staircase("gs-flight-a-b", step("A", "B"));
-// Drawn behind the rope: the broad flight down from B and its landing.
-add(
-  flight(
-    "gs-flight-b-c",
-    [GS_AFT, 0],
-    [GS_TURN, 0],
-    2 * BROAD_Y,
-    step("B", "C") / 2
-  ),
-  // Its after edge is cut where the flight's foot meets it: only the
-  // middle (the foot) is open; either side, under the A → B twin flights,
-  // is a wall (one whole open edge left holes under them).
-  {
-    id: "gs-c",
-    outline: [
-      [GS_TURN, -WELL_Y],
-      [GS_FWD, -WELL_Y],
-      [GS_FWD, WELL_Y],
-      [GS_TURN, WELL_Y],
-      [GS_TURN, BROAD_Y],
-      [GS_TURN, -BROAD_Y],
-    ],
-  }
-);
-for (const [upper, prefix, lower] of [
-  ["gs-boat", "gs-flight-boat-a", "gs-a"],
-  ["gs-a", "gs-flight-a-b", "gs-b"],
-] as const) {
-  door(upper, prefix, [GS_AFT, 0], 2 * BROAD_Y);
-  for (const [side, y] of [
-    ["port", TWIN_Y],
-    ["starboard", -TWIN_Y],
-  ] as const) {
-    door(
-      `${prefix}-landing`,
-      `${prefix}-${side}`,
-      [GS_TURN, y],
-      WELL_Y - BROAD_Y
-    );
-    door(lower, `${prefix}-${side}`, [GS_AFT, y], WELL_Y - BROAD_Y);
-  }
-  door(prefix, `${prefix}-landing`, [GS_TURN, 0], 2 * BROAD_Y);
-}
+grandStaircase(b, {
+  prefix: "gs",
+  aftX: GS_AFT,
+  turnX: GS_TURN,
+  fwdX: GS_FWD,
+  wellHalfY: 3.0,
+  broadHalfY: 1.5,
+  decks: [
+    {
+      deck: "Boat",
+      foyer: { x0: 33.4, halfY: 4.8 },
+      ceilingM: TOP_CEILING_M,
+      look: { finish: "oak", floor: "lino", lamp: "dome" },
+      landingCeilingM: TOP_CEILING_M + b.half("Boat", "A"),
+    },
+    {
+      deck: "A",
+      foyer: { x0: 31.0, halfY: 7.0 },
+      ceilingM: 2.8,
+      look: OAK,
+      landingCeilingM: 2.6,
+    },
+    {
+      deck: "B",
+      foyer: { x0: 31.0, halfY: 8.0 },
+      ceilingM: 2.5,
+      look: OAK,
+    },
+  ],
+  // Drawn behind the rope: the broad flight down from B and its landing.
+  roped: { deck: "C" },
+});
 
 // B deck: the corridor and the suites; the lift car.
 const B_CORRIDOR_Y = -5.3;
@@ -192,34 +118,90 @@ const SUITES: readonly [id: string, x0: number, x1: number][] = [
   ["suite-2", 21.0, 25.8],
   ["suite-3", 16.0, 20.8],
 ];
-add(corridor("b-corridor", [31.0, B_CORRIDOR_Y], [14.0, B_CORRIDOR_Y], 1.4));
-door("gs-b", "b-corridor", [31.0, B_CORRIDOR_Y], 1.4);
-for (const [id, x0, x1] of SUITES) {
-  add(cabin(id, [x0, -11.0], [x1, -6.0]));
-  door("b-corridor", id, [(x0 + x1) / 2, -6.0], 1.2);
-}
+const suiteInfo = (look: RoomLook): RoomInfo => ({
+  kind: "cabin",
+  deck: "B",
+  ceilingM: 2.4,
+  zone: "b-deck",
+  look,
+});
+cabinCorridor(b, {
+  id: "b-corridor",
+  from: [31.0, B_CORRIDOR_Y],
+  to: [14.0, B_CORRIDOR_Y],
+  width: 1.4,
+  info: {
+    kind: "corridor",
+    deck: "B",
+    ceilingM: 2.4,
+    zone: "b-deck",
+    look: { finish: "white-panel", floor: "carpet", lamp: "sconce" },
+  },
+  joinFrom: "gs-b",
+  side: "starboard",
+  depthM: 5.0,
+  doorWidth: 1.2,
+  cabins: SUITES.map(([id, x0, x1]) => ({
+    id,
+    x0,
+    x1,
+    info: suiteInfo(
+      id === "suite-2"
+        ? {
+            finish: "white-panel",
+            floor: "carpet",
+            lamp: "sconce",
+            portholes: "starboard",
+          }
+        : { ...OAK_CARPET, portholes: "starboard" }
+    ),
+  })),
+});
+
+// The first-class lift: B deck's car off the foyer, E deck's off the lobby.
 const LIFT_MIN: V2 = [GS_FWD, -5.6];
 const LIFT_MAX: V2 = [GS_FWD + 2, -3.6];
 const LIFT_AT: V2 = [GS_FWD + 1, -4.6];
-add(cabin("lift-b", LIFT_MIN, LIFT_MAX));
-door("gs-b", "lift-b", [GS_FWD, LIFT_AT[1]], 1.2);
+const liftLink = liftPair(b, {
+  linkId: "first-class-lift",
+  car: { min: LIFT_MIN, max: LIFT_MAX },
+  at: LIFT_AT,
+  upper: { id: "lift-b", deck: "B", zone: "gs" },
+  landing: { room: "gs-b", doorAt: [GS_FWD, LIFT_AT[1]], doorWidth: 1.2 },
+  lower: { id: "lift-e", deck: "E", zone: "e-deck" },
+});
 
-// E deck: the lift, its cross passage and Scotland Road.
+// E deck: the lift's cross passage and Scotland Road.
 const SR_Y0 = 3.0;
 const SR_Y1 = 5.6;
 const SR_FWD = 70.0;
-add(
-  cabin("lift-e", LIFT_MIN, LIFT_MAX),
+b.room(
   corridor("e-lobby", [LIFT_AT[0], LIFT_MAX[1]], [LIFT_AT[0], SR_Y0], 1.4),
+  {
+    kind: "passage",
+    deck: "E",
+    ceilingM: 2.3,
+    zone: "e-deck",
+    look: STEEL,
+  }
+);
+b.room(
   corridor(
     "scotland-road",
     [SR_FWD, (SR_Y0 + SR_Y1) / 2],
     [BULKHEAD_J, (SR_Y0 + SR_Y1) / 2],
     SR_Y1 - SR_Y0
-  )
+  ),
+  {
+    kind: "corridor",
+    deck: "E",
+    ceilingM: 2.4,
+    zone: "e-deck",
+    look: STEEL,
+  }
 );
-door("lift-e", "e-lobby", [LIFT_AT[0], LIFT_MAX[1]], 1.4);
-door("e-lobby", "scotland-road", [LIFT_AT[0], SR_Y0], 1.4);
+b.door("lift-e", "e-lobby", [LIFT_AT[0], LIFT_MAX[1]], 1.4);
+b.door("e-lobby", "scotland-road", [LIFT_AT[0], SR_Y0], 1.4);
 
 // Third class: C landing, flight, D landing, flight, E landing, passage,
 // cabin. The upper flight (y 4.2–5.6) goes down aft, the lower (y 2.8–4.2)
@@ -229,272 +211,43 @@ const T_TOP = 74.4; // the flights' forward ends
 const T_TURN = 69.9; // their after ends (the D landing's forward wall)
 const T_UPPER_Y = 4.9;
 const T_LOWER_Y = 3.5;
-add(
-  cabin("third-stairs-c", [T_TOP, 2.8], [T_FWD, 5.6]),
-  flight(
-    "third-flight-cd",
-    [T_TOP, T_UPPER_Y],
-    [T_TURN, T_UPPER_Y],
-    1.4,
-    step("C", "D")
-  ),
-  cabin("third-stairs-d", [T_TURN - 1.5, 2.8], [T_TURN, 5.6]),
-  flight(
-    "third-flight-de",
-    [T_TURN, T_LOWER_Y],
-    [T_TOP, T_LOWER_Y],
-    1.4,
-    step("D", "E")
-  ),
-  cabin("third-stairs-e", [T_TOP, 2.8], [T_FWD, 5.6]),
+stairTower(b, {
+  prefix: "third",
+  decks: ["C", "D", "E"],
+  topX: T_TOP,
+  turnX: T_TURN,
+  fwdX: T_FWD,
+  y0: 2.8,
+  y1: 5.6,
+  upperY: T_UPPER_Y,
+  lowerY: T_LOWER_Y,
+  flightWidth: 1.4,
+  middleDepthM: 1.5,
+  ceilingM: { landing: 2.4, upperFlight: 2.4, lowerFlight: 2.3 },
+});
+b.room(
   corridor("third-passage", [T_TOP, T_UPPER_Y], [SR_FWD, T_UPPER_Y], 1.4),
-  cabin("third-cabin", [72.0, 5.6], [76.0, 8.6])
-);
-door("third-stairs-c", "third-flight-cd", [T_TOP, T_UPPER_Y], 1.4);
-door("third-flight-cd", "third-stairs-d", [T_TURN, T_UPPER_Y], 1.4);
-door("third-stairs-d", "third-flight-de", [T_TURN, T_LOWER_Y], 1.4);
-door("third-flight-de", "third-stairs-e", [T_TOP, T_LOWER_Y], 1.4);
-door("third-stairs-e", "third-passage", [T_TOP, T_UPPER_Y], 1.4);
-door("third-passage", "scotland-road", [SR_FWD, T_UPPER_Y], 1.4);
-door("third-stairs-e", "third-cabin", [75.2, 5.6], 1.2);
-
-// --- The rooms ---------------------------------------------------------------
-
-type RoomInfo = Omit<Room, "id" | "outline" | "axis" | "ramp">;
-
-const OAK = { finish: "oak", floor: "lino", lamp: "sconce" } as const;
-const OAK_CARPET = { finish: "oak", floor: "carpet", lamp: "sconce" } as const;
-const STEEL = { finish: "steel", floor: "lino", lamp: "caged-bulb" } as const;
-const ENAMEL = { finish: "enamel", floor: "lino", lamp: "caged-bulb" } as const;
-const TREADS = {
-  finish: "enamel",
-  floor: "steel",
-  lamp: "caged-bulb",
-} as const;
-
-const half = (upper: string, lower: string) => step(upper, lower) / 2;
-/**
- * The Boat deck entrance's ceiling (m over its floor), under the dome: the
- * half landing and the twin flights below it reach up to the same height.
- */
-const TOP_CEILING_M = 4.2;
-
-const INFO: Record<string, RoomInfo> = {
-  "gs-boat": {
-    kind: "foyer",
-    deck: "Boat",
-    ceilingM: TOP_CEILING_M,
-    zone: "gs",
-    look: { finish: "oak", floor: "lino", lamp: "dome" },
-  },
-  "gs-flight-boat-a": {
-    kind: "flight",
-    deck: "Boat",
-    ceilingM: TOP_CEILING_M,
-    zone: "gs",
-    look: { finish: "oak", floor: "lino", lamp: "dome" },
-  },
-  "gs-flight-boat-a-landing": {
-    kind: "landing",
-    deck: "A",
-    raiseM: half("Boat", "A"),
-    ceilingM: TOP_CEILING_M + half("Boat", "A"),
-    zone: "gs",
-    look: { finish: "oak", floor: "lino", lamp: "dome" },
-  },
-  "gs-flight-boat-a-port": {
-    kind: "flight",
-    deck: "A",
-    raiseM: half("Boat", "A"),
-    ceilingM: TOP_CEILING_M + half("Boat", "A"),
-    zone: "gs",
-    look: { finish: "oak", floor: "lino", lamp: "dome" },
-  },
-  "gs-flight-boat-a-starboard": {
-    kind: "flight",
-    deck: "A",
-    raiseM: half("Boat", "A"),
-    ceilingM: TOP_CEILING_M + half("Boat", "A"),
-    zone: "gs",
-    look: { finish: "oak", floor: "lino", lamp: "dome" },
-  },
-  "gs-a": { kind: "foyer", deck: "A", ceilingM: 2.8, zone: "gs", look: OAK },
-  "gs-flight-a-b": {
-    kind: "flight",
-    deck: "A",
-    ceilingM: 2.8,
-    zone: "gs",
-    look: OAK,
-  },
-  "gs-flight-a-b-landing": {
-    kind: "landing",
-    deck: "B",
-    raiseM: half("A", "B"),
-    ceilingM: 2.6,
-    zone: "gs",
-    look: OAK,
-  },
-  "gs-flight-a-b-port": {
-    kind: "flight",
-    deck: "B",
-    raiseM: half("A", "B"),
-    ceilingM: 2.6,
-    zone: "gs",
-    look: OAK,
-  },
-  "gs-flight-a-b-starboard": {
-    kind: "flight",
-    deck: "B",
-    raiseM: half("A", "B"),
-    ceilingM: 2.6,
-    zone: "gs",
-    look: OAK,
-  },
-  "gs-b": { kind: "foyer", deck: "B", ceilingM: 2.5, zone: "gs", look: OAK },
-  "gs-flight-b-c": {
-    kind: "flight",
-    deck: "B",
-    ceilingM: 2.5,
-    zone: "gs",
-    look: OAK,
-    noWalk: true,
-  },
-  "gs-c": {
-    kind: "landing",
-    deck: "C",
-    raiseM: half("B", "C"),
-    ceilingM: 2.5,
-    zone: "gs",
-    look: OAK,
-    noWalk: true,
-  },
-  "lift-b": {
-    kind: "lift",
-    deck: "B",
-    ceilingM: 2.3,
-    zone: "gs",
-    look: { finish: "oak", floor: "carpet", lamp: "ceiling" },
-  },
-  "b-corridor": {
-    kind: "corridor",
-    deck: "B",
-    ceilingM: 2.4,
-    zone: "b-deck",
-    look: { finish: "white-panel", floor: "carpet", lamp: "sconce" },
-  },
-  "suite-1": {
-    kind: "cabin",
-    deck: "B",
-    ceilingM: 2.4,
-    zone: "b-deck",
-    look: { ...OAK_CARPET, portholes: "starboard" },
-  },
-  "suite-2": {
-    kind: "cabin",
-    deck: "B",
-    ceilingM: 2.4,
-    zone: "b-deck",
-    look: {
-      finish: "white-panel",
-      floor: "carpet",
-      lamp: "sconce",
-      portholes: "starboard",
-    },
-  },
-  "suite-3": {
-    kind: "cabin",
-    deck: "B",
-    ceilingM: 2.4,
-    zone: "b-deck",
-    look: { ...OAK_CARPET, portholes: "starboard" },
-  },
-  "lift-e": {
-    kind: "lift",
-    deck: "E",
-    ceilingM: 2.3,
-    zone: "e-deck",
-    look: { finish: "oak", floor: "carpet", lamp: "ceiling" },
-  },
-  "e-lobby": {
-    kind: "passage",
-    deck: "E",
-    ceilingM: 2.3,
-    zone: "e-deck",
-    look: STEEL,
-  },
-  "scotland-road": {
-    kind: "corridor",
-    deck: "E",
-    ceilingM: 2.4,
-    zone: "e-deck",
-    look: STEEL,
-  },
-  "third-passage": {
+  {
     kind: "passage",
     deck: "E",
     ceilingM: 2.3,
     zone: "e-deck",
     look: ENAMEL,
-  },
-  "third-cabin": {
-    kind: "cabin",
-    deck: "E",
-    ceilingM: 2.3,
-    zone: "e-deck",
-    look: { ...ENAMEL, portholes: "port" },
-  },
-  "third-stairs-c": {
-    kind: "landing",
-    deck: "C",
-    ceilingM: 2.4,
-    zone: "third-stairs",
-    look: TREADS,
-  },
-  "third-flight-cd": {
-    kind: "flight",
-    deck: "C",
-    ceilingM: 2.4,
-    zone: "third-stairs",
-    look: TREADS,
-  },
-  "third-stairs-d": {
-    kind: "landing",
-    deck: "D",
-    ceilingM: 2.4,
-    zone: "third-stairs",
-    look: TREADS,
-  },
-  "third-flight-de": {
-    kind: "flight",
-    deck: "D",
-    ceilingM: 2.3,
-    zone: "third-stairs",
-    look: TREADS,
-  },
-  "third-stairs-e": {
-    kind: "landing",
-    deck: "E",
-    ceilingM: 2.4,
-    zone: "third-stairs",
-    look: TREADS,
-  },
-};
-
-const rooms: Room[] = [...shapes.values()].map((s) => {
-  const info = INFO[s.id];
-  if (!info) throw new Error(`room ${s.id} has no info`);
-  // No corner traps: chamfer reflex corners, except a seam's ends.
-  const ends = seams
-    .filter((m) => m.a === s.id || m.b === s.id)
-    .flatMap((m) => [m.at[0], m.at[1]]);
-  return {
-    id: s.id,
-    ...info,
-    outline: info.noWalk ? s.outline : chamferReflex(s.outline, ends),
-    ...(s.axis ? { axis: s.axis } : {}),
-    ...(s.ramp ? { ramp: s.ramp } : {}),
-  };
+  }
+);
+b.room(cabin("third-cabin", [72.0, 5.6], [76.0, 8.6]), {
+  kind: "cabin",
+  deck: "E",
+  ceilingM: 2.3,
+  zone: "e-deck",
+  look: { ...ENAMEL, portholes: "port" },
 });
+b.door("third-stairs-e", "third-passage", [T_TOP, T_UPPER_Y], 1.4);
+b.door("third-passage", "scotland-road", [SR_FWD, T_UPPER_Y], 1.4);
+b.door("third-stairs-e", "third-cabin", [75.2, 5.6], 1.2);
+
+const rooms = b.build();
+const seams = b.seams;
 
 // --- Deck doors and the lift -------------------------------------------------
 
@@ -523,13 +276,7 @@ const links: InteriorLink[] = [
     to: { area: "third-stairs-c", at: [75.6, T_UPPER_Y] },
     widthM: 1.2,
   },
-  {
-    id: "first-class-lift",
-    kind: "lift",
-    from: { area: "lift-b", at: LIFT_AT },
-    to: { area: "lift-e", at: LIFT_AT },
-    widthM: 1.0,
-  },
+  liftLink,
 ];
 
 // --- Shut doors ---------------------------------------------------------------
@@ -742,7 +489,7 @@ const furniture: Furniture[] = [
   // Working lamps and pipes.
   ...(["third-stairs-c", "third-stairs-d", "third-stairs-e"] as const).map(
     (room): Furniture => {
-      const s = shape(room).outline;
+      const s = b.shape(room).outline;
       const xs = s.map((p) => p[0]);
       return {
         room,

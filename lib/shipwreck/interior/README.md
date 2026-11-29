@@ -251,3 +251,18 @@ finds the part a point (the walker, for the torch) is in.
 4. Copy `__tests__/titanicMap.test.ts` for her (or make it table-driven):
    outlines, seams, reachability from a deck door, link ends, ceilings,
    water. Measure her water timeline the way `water.test.ts` does.
+
+## The shared check and the liner templates
+
+- `validate.ts`: `validateInterior(ship, interior, deckMap)` returns plain-English
+  problems (empty = good): decks, outlines, hull and beam, seams, reflex
+  corners, reachability, link ends, deck doors, headroom, shut doors,
+  furniture and a BFS with the body's radius, zones and looks, entries. One
+  test (`__tests__/allInteriors.test.ts`) runs it over every ship in
+  `SHIP_WALKS` that has an interior; per-ship tests keep only that ship's
+  own facts. Rules that differ between ships follow the interior's flags
+  (`deckRoom`, `lifts`, `noWalk`, a `balcony` room), never ship ids.
+- `liner.ts`: the Titanic's builders made reusable: `createRoomBuilder`,
+  `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower` and `ward`
+  (rows of `single-bed`s down both walls of a long room). The Titanic is
+  built on them; `__tests__/titanicFixture.test.ts` pins her data.
