@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.22.1",
+    date: "2026-11-29",
+    title: "A tidier grand staircase",
+    highlights: [
+      "Fixed the strange tall white blocks that floated in the grand staircase on the Lusitania. They were bits of wall in the wrong place and are gone now",
+      "The glass dome over the Lusitania's grand staircase now shows its panes and iron frame. Before, a flat grey ceiling hid most of it",
+      "Fixed thin blue lines and dashes on the ceiling around the domes on the Lusitania, the Titanic and the Britannic",
+    ],
+  },
+  {
     version: "1.22.0",
     date: "2026-11-29",
     title: "Inside the Lusitania",

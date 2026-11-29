@@ -488,9 +488,12 @@ describe("the room kit", () => {
 
 describe("the room kit, unchanged for the Titanic", () => {
   it("builds her zones to the same triangles and meshes as before deck rooms", () => {
-    // Recorded at the Concordia's walking (1.17, before Task 4).
+    // Recorded at the Concordia's walking (1.17, before Task 4). The Grand
+    // Staircase's 14983 became 14993 in 1.22.1 on purpose: the ceiling
+    // steps beside its balustrades (no slit of sky) and no tall step over
+    // the deck above the B foyer.
     const before: Record<string, [number, number]> = {
-      gs: [14983, 4],
+      gs: [14993, 4],
       "b-deck": [5872, 4],
       "e-deck": [12494, 4],
       "third-stairs": [1185, 3],

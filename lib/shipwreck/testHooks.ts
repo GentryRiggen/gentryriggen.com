@@ -139,6 +139,8 @@ export interface ShipwreckSceneHooks {
   setWalkInput(forward: number, strafe: number): void;
   /** Turns the walker's view by `yawRad` (positive: to the left). */
   turnWalk(yawRad: number): void;
+  /** Tilts the walker's view by `pitchRad` (positive: up). */
+  tiltWalk(pitchRad: number): void;
   /** Where the walker is, or null when not walking. */
   getWalk(): WalkHookInfo | null;
   /**

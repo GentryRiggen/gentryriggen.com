@@ -222,6 +222,8 @@ const PANEL_M = 2.4;
 const SKIRTING_M = 0.18;
 /** The cove between a wall and its ceiling (m each way). */
 const COVE_M = 0.14;
+/** Ceilings this close (m) beside a balustrade are one ceiling with a slit. */
+const CEILING_SLIT_M = 0.3;
 /** Floors and ceilings are cut into cells this big for the baked light. */
 const CELL_M = 0.75;
 /** Walls are cut into columns this wide. */
@@ -366,6 +368,36 @@ function bounds(o: readonly V2[]): [number, number, number, number] {
   return [x0, y0, x1, y1];
 }
 
+/**
+ * The parts of edge a→b that lie along an edge of `other` (each p→q), or
+ * all of it (`whole`, a chamfer).
+ */
+function alongRuns(a: V2, b: V2, other: Room, whole: boolean): [V2, V2][] {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (len < TOL) return [];
+  // A chamfer between two open edges lies along none of its own: all of it.
+  if (whole) return [[a, b]];
+  const ux = (b[0] - a[0]) / len;
+  const uy = (b[1] - a[1]) / len;
+  const out: [V2, V2][] = [];
+  const op = other.outline;
+  for (let j = 0; j < op.length; j += 1) {
+    const c = op[j];
+    const d = op[(j + 1) % op.length];
+    if (alongEdge(a, b, c, d) < 0.05) continue;
+    if ((d[0] - c[0]) * ux + (d[1] - c[1]) * uy >= 0) continue;
+    const tc = (c[0] - a[0]) * ux + (c[1] - a[1]) * uy;
+    const td = (d[0] - a[0]) * ux + (d[1] - a[1]) * uy;
+    const t0 = Math.max(0, Math.min(tc, td));
+    const t1 = Math.min(len, Math.max(tc, td));
+    out.push([
+      [a[0] + ux * t0, a[1] + uy * t0],
+      [a[0] + ux * t1, a[1] + uy * t1],
+    ]);
+  }
+  return out;
+}
+
 /** Whether edge a→b lies along (and overlaps) edge c→d. */
 function alongEdge(a: V2, b: V2, c: V2, d: V2): number {
   const dx = b[0] - a[0];
@@ -392,6 +424,8 @@ export interface EdgeInfo {
   lintel?: { other: Room };
   /** A seam's room on the other side. */
   other?: Room;
+  /** A balustrade's rooms beside it (a stair, the well). */
+  beside?: readonly Room[];
   /**
    * A balustrade over a void (no room stacked under this one at the edge,
    * as under a twin flight): its outer face goes down to the lowest floor
@@ -433,6 +467,7 @@ export function edgeKinds(
       // a balustrade to a room stacked above: open, so you can look down
       // it (the rope, not a wall, keeps you out; the walker has no seam).
       let rail = false;
+      const beside: Room[] = [];
       let lowA = Infinity;
       let lowB = Infinity;
       for (const other of interior.rooms) {
@@ -469,6 +504,7 @@ export function edgeKinds(
           if (open <= RAIL_OPEN_M) continue;
           if (Math.abs(theirF - mineF) > 0.05) {
             rail = true;
+            beside.push(other);
             if (theirF < mineF) {
               lowA = Math.min(lowA, floorNear(other, a, spec));
               lowB = Math.min(lowB, floorNear(other, b, spec));
@@ -487,8 +523,8 @@ export function edgeKinds(
         Number.isFinite(lowB) &&
         !stackedUnder(room, a, b, interior.rooms, spec)
       )
-        return { kind: "rail", cheek: [lowA, lowB] as const };
-      return { kind: "rail" };
+        return { kind: "rail", cheek: [lowA, lowB] as const, beside };
+      return { kind: "rail", beside };
     });
     // A chamfer's short edge between open edges (a corner of the well)
     // is open too: a balustrade, not a sliver of wall up to the ceiling.
@@ -496,14 +532,19 @@ export function edgeKinds(
       const b = poly[(i + 1) % poly.length];
       if (infos[i].kind !== "wall") return;
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) > CHAMFER_EDGE_M) return;
-      const prev = infos[(i + poly.length - 1) % poly.length].kind;
-      const next = infos[(i + 1) % poly.length].kind;
+      const prev = infos[(i + poly.length - 1) % poly.length];
+      const next = infos[(i + 1) % poly.length];
       if (
-        prev !== "wall" &&
-        next !== "wall" &&
+        prev.kind !== "wall" &&
+        next.kind !== "wall" &&
         !backedByWall(room, a, b, interior.rooms, spec)
       )
-        infos[i] = { kind: "rail" };
+        infos[i] = {
+          kind: "rail",
+          beside: [
+            ...new Set([...(prev.beside ?? []), ...(next.beside ?? [])]),
+          ],
+        };
     });
     // A balcony's outboard side (facing away from her centre line) is its
     // rail, open above to the sea (hers, 1.18).
@@ -595,6 +636,39 @@ function stackedUnder(
       if (other === room || other.zone !== room.zone) continue;
       if (!pointInPolygon(p, other.outline)) continue;
       if (roomFloorZ(other, p[0], p[1], spec) < mine - 0.3) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether another room's floor comes between a room's ceiling and a higher
+ * one beside it, just behind edge a → b (the deck above a foyer, over the
+ * flight beside it): the space over the lower ceiling is that room's, not
+ * the higher room's, so no wall stands there.
+ */
+function floorAboveCeiling(
+  room: Room,
+  a: V2,
+  b: V2,
+  hi: number,
+  rooms: readonly Room[],
+  spec: Spec
+): boolean {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const nx = (-(b[1] - a[1]) / len) * 0.1;
+  const ny = ((b[0] - a[0]) / len) * 0.1;
+  for (const t of [0.25, 0.5, 0.75]) {
+    const p: V2 = [
+      a[0] + (b[0] - a[0]) * t + nx,
+      a[1] + (b[1] - a[1]) * t + ny,
+    ];
+    const low = ceilingZ(room, p[0], p[1], spec);
+    for (const other of rooms) {
+      if (other === room || other.zone !== room.zone) continue;
+      if (!pointInPolygon(p, other.outline)) continue;
+      const z = roomFloorZ(other, p[0], p[1], spec);
+      if (z > low + 0.05 && z < hi - 0.05) return true;
     }
   }
   return false;
@@ -813,6 +887,7 @@ export function buildInterior(given: InteriorMap, spec: Spec): InteriorBuild {
     } else
       addRoom(L, room, rooms, kinds.get(room.id)!, spec, open, {
         fronts: shaftGlass.get(room.id),
+        ceilingHoles: domeHoles(room, domes, rooms, spec),
       });
     skyLit(L, false);
   });
@@ -1078,6 +1153,36 @@ function underDome(
     if (Math.abs(ceilingZ(room, c[0], c[1], spec) - base) < 0.3) return true;
   }
   return false;
+}
+
+/**
+ * The dome's plan, for a room it stands over only in part (a well wider
+ * than the dome, the Lusitania's): the room's ceiling, level with the
+ * dome's foot, would otherwise close the dome in from below.
+ */
+function domeHoles(
+  room: Room,
+  domes: readonly Furniture[],
+  rooms: readonly Room[],
+  spec: Spec
+): Rect[] {
+  const out: Rect[] = [];
+  for (const d of domes) {
+    const host = rooms.find((r) => r.id === d.room);
+    if (!host || host.zone !== room.zone) continue;
+    const hole: Rect = {
+      x0: d.at[0] - DOME_LX / 2,
+      y0: d.at[1] - DOME_LY / 2,
+      x1: d.at[0] + DOME_LX / 2,
+      y1: d.at[1] + DOME_LY / 2,
+    };
+    const c = centroid(room.outline);
+    const base = ceilingZ(host, d.at[0], d.at[1], spec);
+    if (Math.abs(ceilingZ(room, c[0], c[1], spec) - base) >= 0.3) continue;
+    if (clipRect(room.outline, hole.x0, hole.y0, hole.x1, hole.y1).length >= 3)
+      out.push(hole);
+  }
+  return out;
 }
 
 /** Ceiling lamp spots: a grid `step` apart inside the outline, 0.8 m clear. */
@@ -1723,6 +1828,8 @@ const P = (p: V2, z: number): P3 => [p[0], p[1], z];
 interface RoomOptions {
   /** A landing's glass over its lifts' shafts (the cars glide behind). */
   fronts?: readonly LiftFront[];
+  /** Plan rectangles with no ceiling (the dome's, over part of the room). */
+  ceilingHoles?: readonly Rect[];
 }
 
 function addRoom(
@@ -1844,7 +1951,7 @@ function addRoom(
     laylight(L as ModernLayers, room, spec);
   else if (!open.has(room.id)) {
     const c = scale(ceiling, SHADE.ceiling);
-    for (const cell of cells(poly))
+    for (const cell of cellsMinus(poly, opts.ceilingHoles ?? []))
       for (const [a, b, d] of cellTris(cell))
         shell.tri(
           P(cell[a], cz(cell[a])),
@@ -2057,6 +2164,36 @@ function addRoom(
       outward(shell, a, b, loA, loB, fz(a), fz(b), fascia, fascia);
       shell.tileId = TILE.none;
     }
+    // A balustrade onto rooms with higher ceilings (the well's flights and
+    // the foyer beside them): the step between the ceilings, facing into
+    // the higher room, so no slit shows the outside through it.
+    if (info.kind === "rail" && info.beside && !open.has(room.id))
+      for (const o of info.beside)
+        if (!open.has(o.id) && !o.noWalk)
+          for (const [p, q] of alongRuns(a, b, o, len <= CHAMFER_EDGE_M)) {
+            const hiP = ceilingZ(o, p[0], p[1], spec);
+            const hiQ = ceilingZ(o, q[0], q[1], spec);
+            // Only a slit (ceilings a few centimetres apart): a higher room
+            // is a stair's space open above, not a step.
+            const stepP = hiP - cz(p);
+            const stepQ = hiQ - cz(q);
+            if (
+              Math.max(stepP, stepQ) > 0.02 &&
+              Math.max(stepP, stepQ) <= CEILING_SLIT_M &&
+              Math.min(stepP, stepQ) >= -CEILING_SLIT_M
+            )
+              outward(
+                shell,
+                p,
+                q,
+                cz(p),
+                cz(q),
+                Math.max(hiP, cz(p)),
+                Math.max(hiQ, cz(q)),
+                scale(ceiling, 0.9),
+                scale(ceiling, 0.9)
+              );
+          }
     // A seam onto a room with a higher ceiling (the third-class landing
     // onto its passage): the step between the ceilings, facing into the
     // higher room, so no slit shows the outside through it.
@@ -2072,7 +2209,10 @@ function addRoom(
       const o = info.other;
       const hiA = ceilingZ(o, a[0], a[1], spec);
       const hiB = ceilingZ(o, b[0], b[1], spec);
-      if (hiA > cz(a) + 0.02 || hiB > cz(b) + 0.02)
+      if (
+        (hiA > cz(a) + 0.02 || hiB > cz(b) + 0.02) &&
+        !floorAboveCeiling(room, a, b, Math.max(hiA, hiB), rooms, spec)
+      )
         outward(
           shell,
           a,

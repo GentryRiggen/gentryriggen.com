@@ -101,6 +101,11 @@ export function sceneHooks(
       if (Number.isFinite(yawRad))
         walkInput.lookDx -= yawRad / WALK_TURN_PER_PX;
     },
+    tiltWalk: (pitchRad) => {
+      // The runner tilts by −lookDy × WALK_TURN_PER_PX.
+      if (Number.isFinite(pitchRad))
+        walkInput.lookDy -= pitchRad / WALK_TURN_PER_PX;
+    },
     getWalk: () => {
       const w = get().walk;
       const info = runtime?.walkInfo;
