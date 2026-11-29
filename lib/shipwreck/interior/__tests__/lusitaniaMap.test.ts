@@ -91,6 +91,14 @@ describe("the Lusitania's interior", () => {
     expect(chairs.length).toBeGreaterThanOrEqual(2 * tables.length);
   });
 
+  it("makes the well the dome piece's size (6.4 by 6 m), so the dome shows", () => {
+    const well = room("saloon-well");
+    const xs = well.outline.map((p) => p[0]);
+    const ys = well.outline.map((p) => p[1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(6.4, 6);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(6.0, 6);
+  });
+
   it("stands the saloon forward of the staircase, over the torpedoed sections", () => {
     const [sx0, sx1] = [
       Math.min(

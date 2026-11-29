@@ -832,7 +832,12 @@ export interface DomedSaloonParams {
   x0: number;
   x1: number;
   halfY: number;
-  /** The open well in the middle: the gallery goes round it, the dome over. */
+  /**
+   * The open well in the middle: the gallery goes round it, the dome over.
+   * Make it the dome piece's size (6.4 m along x by 6 m across): the scene
+   * draws no ceiling over a room inside the dome's plan, so a bigger well
+   * hides the dome behind its own ceiling.
+   */
   well: { x0: number; x1: number; halfY: number };
   /**
    * The stair from the gallery to the floor: a flight forward along the
@@ -974,7 +979,7 @@ export function domedSaloon(
       {
         room: wellId,
         piece: "dome",
-        at: [(w.x0 + w.x1) / 2, -s.widthM / 2],
+        at: [(w.x0 + w.x1) / 2, 0],
         yaw: 0,
       },
     ],

@@ -59,7 +59,7 @@ import type {
  * - Her decks are lettered as the plan has them (Boat, B, C, D): the
  *   dome is a white and gold one, the finishes the kit's closest (white
  *   panelling and carpet; no gilt or plaster Louis XVI).
- * - The saloon is a 19.5 by 17.6 m box with a well 8 by 8.4 m; the real
+ * - The saloon is a 19.5 by 17.6 m box with a well 6.4 by 6 m (the dome's size); the real
  *   one held 323 and was a little larger.
  * - Cabins are plain boxes with the pieces the kit has; the real suites
  *   had brass beds and a private bath in some.
@@ -138,7 +138,8 @@ const staircase = grandStaircase(b, {
 // forward onto its deck's lobby.
 const CAR_X0 = GS_FWD - 2.0;
 const LIFT_Y = 1.6;
-const D_LOBBY_HALF_Y = 4.2;
+const WELL_HALF_Y = 3.0;
+const D_LOBBY_HALF_Y = WELL_HALF_Y;
 b.room(
   cabin(
     "d-lobby",
@@ -222,7 +223,9 @@ cabinCorridor(b, {
 
 const SALOON_X0 = GS_FWD + LOBBY_DEPTH; // 51.5
 const SALOON_X1 = 71.0;
-const WELL = { x0: 57.5, x1: 65.5, halfY: 4.2 } as const;
+// The well is the dome's size (6.4 by 6.0 m: the kit's `dome` piece), so
+// the dome shows and the well needs no ceiling of its own.
+const WELL = { x0: 58.3, x1: 64.7, halfY: WELL_HALF_Y } as const;
 const saloon = domedSaloon(b, {
   prefix: "saloon",
   zone: "saloon",
@@ -232,7 +235,7 @@ const saloon = domedSaloon(b, {
   x1: SALOON_X1,
   halfY: FOYER_HALF_Y,
   well: WELL,
-  stair: { widthM: 1.6, lengthM: 5.0 },
+  stair: { widthM: 1.4, lengthM: 5.0 },
   ceilingM: 3.2,
   floorLook: WHITE_CARPET,
   galleryLook: WHITE_CARPET,
