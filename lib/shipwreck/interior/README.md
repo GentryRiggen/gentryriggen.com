@@ -1,7 +1,9 @@
 # Inside her: the room kit
 
 Pure TypeScript (no React, no three.js) for the rooms you can walk into
-(1.15: the Titanic; 1.18: the Costa Concordia, `concordia.ts`). The rooms are walk areas, so the walker in
+(1.15: the Titanic; 1.18: the Costa Concordia, `concordia.ts`; 1.20: the
+Britannic, `britannic.ts`, her hospital ward the first use of the "Adding a
+ship's rooms" recipe). The rooms are walk areas, so the walker in
 `lib/shipwreck/walk/` walks them with its usual rules plus the "Inside"
 rules in its README. This folder is the data and the rules for water and
 light; the scene draws it (`components/shipwreck/interior/`).

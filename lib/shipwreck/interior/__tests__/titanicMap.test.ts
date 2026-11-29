@@ -25,11 +25,10 @@ const rooms = interior.rooms;
 const roomById = new Map(rooms.map((r) => [r.id, r]));
 
 describe("the Titanic's interior", () => {
-  it("is hers, and nobody else has one", () => {
+  it("is hers, and the unwalked ships have none", () => {
     expect(interior.ship).toBe("titanic");
     expect(interiorFor("titanic")).toBe(TITANIC_INTERIOR);
     expect(interiorFor("lusitania")).toBeNull();
-    expect(interiorFor("britannic")).toBeNull();
   });
 
   it("has the rooms in the spec", () => {

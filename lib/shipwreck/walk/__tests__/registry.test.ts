@@ -1,4 +1,5 @@
 import { interiorFor } from "../../interior";
+import { BRITANNIC_INTERIOR } from "../../interior/britannic";
 import { CONCORDIA_INTERIOR } from "../../interior/concordia";
 import { withInterior } from "../../interior/merge";
 import { TITANIC_INTERIOR } from "../../interior/titanic";
@@ -18,18 +19,20 @@ describe("walk registry", () => {
     expect(walkMapFor("titanic")).toBe(map);
   });
 
-  it("leaves the other walkable ships' maps as they are", () => {
+  it("leaves the other ships' deck maps as they are (the Britannic's merged)", () => {
     expect(walkMapFor("lusitania")).toBe(LUSITANIA_WALK);
-    expect(walkMapFor("britannic")).toBe(BRITANNIC_WALK);
     expect(walkMapFor("carpathia")).toBe(CARPATHIA_WALK);
+    expect(walkMapFor("britannic")).toEqual(
+      withInterior(BRITANNIC_WALK, BRITANNIC_INTERIOR)
+    );
   });
 
-  it("has interiors for the Titanic and the Concordia (her pool hall) only", () => {
+  it("has interiors for the Titanic, the Britannic and the Concordia (her pool hall) only", () => {
     expect(interiorFor("titanic")).toBe(TITANIC_INTERIOR);
     expect(interiorFor("concordia")).toBe(CONCORDIA_INTERIOR);
+    expect(interiorFor("britannic")).toBe(BRITANNIC_INTERIOR);
     for (const id of [
       "lusitania",
-      "britannic",
       "carpathia",
       "edmund-fitzgerald",
       "poseidon",
