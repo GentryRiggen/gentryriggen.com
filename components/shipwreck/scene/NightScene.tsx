@@ -35,6 +35,7 @@ import Torpedo, { hasTorpedoTrack } from "./Torpedo";
 import WalkRunner from "./WalkRunner";
 import Wreckage from "./Wreckage";
 import XRay from "./XRay";
+import CapsizedRoom from "../interior/CapsizedRoom";
 import Interior from "../interior/Interior";
 import { stepQuality } from "./quality";
 import { createSceneRuntime, type SceneRuntime } from "./runtime";
@@ -233,6 +234,7 @@ export default function NightScene({
           sky={settings.fog}
           daylight={day}
         />
+        <CapsizedRoom runtime={runtime} spec={spec} />
         <SeaFromStore store={store} runtime={runtime} settings={settings} />
         <WalkRunner key={spec.id} store={store} runtime={runtime} spec={spec} />
         <CameraRig store={store} runtime={runtime} spec={spec} />

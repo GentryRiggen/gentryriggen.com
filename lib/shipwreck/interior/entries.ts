@@ -21,6 +21,8 @@ export interface EntryContext {
   frame: {
     bodies: readonly BodyPose[];
     water: readonly number[];
+    /** Shown time (s): the keel-up ballroom's ruled water. */
+    t?: number;
     /** Her list (deg); with `closeAtHeelDeg` the rooms close at it. */
     listDeg?: number;
   } | null;

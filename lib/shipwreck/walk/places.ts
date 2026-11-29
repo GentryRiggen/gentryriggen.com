@@ -4,6 +4,7 @@ import type { ShipId } from "../ships/types";
 import { interiorFor, spotsFor, walkMapFor } from "./registry";
 import { shipToEarth } from "./slope";
 import { partFor } from "./step";
+import { upsideDownOpen, upsideDownPlaceArea } from "./upsideDown";
 import { floorZ, WALK_WADE_STOP_M, type DeckSpotIcon, type V2 } from "./types";
 
 /**
@@ -49,6 +50,27 @@ export function walkPlaces(ship: ShipId, ctx: EntryContext): WalkPlace[] {
   }
   const map = walkMapFor(ship);
   const spots = spotsFor(ship);
+  // Keel up: the room you can walk upside down (first of her spots).
+  const ud = map?.upsideDown;
+  if (
+    map &&
+    ud &&
+    upsideDownOpen(
+      map,
+      ctx.spec,
+      { ...frame, t: frame.t ?? 0 },
+      frame.bodies.some((b) => b.part !== "whole")
+    )
+  )
+    out.push({
+      id: "upside-down",
+      label: ud.label,
+      icon: "ballroom",
+      area: upsideDownPlaceArea(ud.room),
+      at: ud.start,
+      yaw: ud.startYaw,
+      inside: false,
+    });
   if (!map || spots.length === 0) return out;
   // Her walk has ended at this list: a placed walker would slide off.
   if (

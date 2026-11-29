@@ -11,3 +11,4 @@ export * from "./step";
 export * from "./swim";
 export { resetWalkInput, walkInput } from "./walkInput";
 export * from "./places";
+export * from "./upsideDown";

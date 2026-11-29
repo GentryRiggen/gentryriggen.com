@@ -54,14 +54,18 @@ interface Feel {
   lift: number;
   /** In her glass car: which ways a ride can go (`walkLiftDirs`). */
   liftDirs: number;
+  /** The turned room's caption (its count), or 0: none. */
+  turned: number;
 }
 
 /** How long the ripple wipe shows (ms; its keyframes run 600 ms). */
 const RIPPLE_MS = 700;
 /** And the lift wipe (ms; its keyframes run 900 ms). */
 const LIFT_MS = 1000;
+/** The upside-down room's caption shows this long (ms). */
+const TURNED_MS = 5000;
 
-function readFeel(rt: SceneRuntime, ripple = 0, lift = 0): Feel {
+function readFeel(rt: SceneRuntime, ripple = 0, lift = 0, turned = 0): Feel {
   return {
     canReboard: rt.walkCanReboard,
     boardable: rt.boardable,
@@ -70,6 +74,7 @@ function readFeel(rt: SceneRuntime, ripple = 0, lift = 0): Feel {
     inside: rt.walkInside,
     lift,
     liftDirs: rt.walkLiftDirs,
+    turned,
   };
 }
 
@@ -87,6 +92,8 @@ function useFeel(runtime: SceneRuntime, on: boolean): Feel {
     let rippleUntil = -Infinity;
     let liftSeen = runtime.walkLift;
     let liftUntil = -Infinity;
+    let turnedSeen = runtime.walkTurnedOpened;
+    let turnedUntil = -Infinity;
     const loop = () => {
       const now = performance.now();
       if (runtime.walkSplash !== seen) {
@@ -97,10 +104,15 @@ function useFeel(runtime: SceneRuntime, on: boolean): Feel {
         liftSeen = runtime.walkLift;
         liftUntil = now + LIFT_MS;
       }
+      if (runtime.walkTurnedOpened !== turnedSeen) {
+        turnedSeen = runtime.walkTurnedOpened;
+        turnedUntil = now + TURNED_MS;
+      }
       const next = readFeel(
         runtime,
         now < rippleUntil ? seen : 0,
-        now < liftUntil ? liftSeen : 0
+        now < liftUntil ? liftSeen : 0,
+        now < turnedUntil ? turnedSeen : 0
       );
       setFeel((f) =>
         f.canReboard === next.canReboard &&
@@ -109,7 +121,8 @@ function useFeel(runtime: SceneRuntime, on: boolean): Feel {
         f.door === next.door &&
         f.inside === next.inside &&
         f.lift === next.lift &&
-        f.liftDirs === next.liftDirs
+        f.liftDirs === next.liftDirs &&
+        f.turned === next.turned
           ? f
           : next
       );
@@ -181,6 +194,18 @@ export default function WalkHud({
       className="pointer-events-none absolute inset-0"
     >
       <WalkLookLayer />
+
+      {/* Her ballroom turned over: what to do, for a few seconds. */}
+      {feel.turned > 0 && (
+        <p
+          key={feel.turned}
+          role="status"
+          data-testid="shipwreck-walk-turned"
+          className="pointer-events-none absolute inset-x-4 top-48 mx-auto max-w-sm rounded-xl bg-slate-950/75 px-4 py-2 text-center text-base font-semibold text-amber-100 shadow-lg"
+        >
+          The ballroom is upside down! Walk on the ceiling.
+        </p>
+      )}
 
       {/* Going in: rings of water wipe out from the middle (not with reduced motion). */}
       {feel.ripple > 0 && (

@@ -1228,11 +1228,11 @@ test("the Poseidon's real night turns her keel up, then ends floated-then-sank a
   expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
     "poseidon"
   );
-  // No Giglio, no iceberg; her deck is not walkable.
+  // No Giglio, no iceberg; her deck is walkable (1.27).
   expect(
     await page.evaluate(() => window.__shipwreck!.isShown!("giglio-lights"))
   ).toBe(false);
-  await expect(page.getByTestId("shipwreck-walk")).toHaveCount(0);
+  await expect(page.getByTestId("shipwreck-walk")).toBeVisible();
 
   // Upright before the wave; keel up (|roll| > 150) after she capsizes.
   await computeAll(page);

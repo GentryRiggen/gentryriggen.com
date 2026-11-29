@@ -2,13 +2,23 @@ import { BALLROOM, poseidon } from "../ships/poseidon";
 import {
   BALLROOM_C,
   BALLROOM_APOTHEM_M,
+  BALLROOM_DOME,
+  BALLROOM_EAVES_M,
   BALLROOM_DOOR_DEGS,
   HOUSE_HALF_Y,
   POSEIDON_INTERIOR,
 } from "../interior/poseidon";
 import { deckRoomWalk } from "../interior/merge";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
+import type {
+  Blocker,
+  DeckSpot,
+  Stair,
+  UpsideDownWalk,
+  V2,
+  WalkArea,
+  WalkMap,
+} from "./types";
 
 /**
  * The Poseidon's open decks as they stand before the wave, where
@@ -219,6 +229,41 @@ export const POSEIDON_SPOTS: readonly DeckSpot[] = [
   },
 ];
 
+/**
+ * The ballroom keel up: you stand on a glass floor across the dome's foot
+ * (the old ceiling, 5.1 m over the dance floor), the dome's bowl below you
+ * and the dance floor, tables and chairs hanging overhead. It opens once she
+ * is within 15° of keel up and her keel is out of the sea, while the water,
+ * a ruling (`waterRise`, never the sim's box fill, which her real night
+ * floods by 18 s), is under a knee over the glass.
+ */
+const UPSIDE_DOWN: UpsideDownWalk = {
+  room: "ballroom",
+  label: "Upside-down ballroom",
+  // 165: at 115° (when it first could open) the glass floor is tilted 65° and
+  // its low edge is far under the ruled (level) water.
+  opensAtHeelDeg: 165,
+  deck: "12",
+  glassRaiseM: BALLROOM_EAVES_M,
+  centre: BALLROOM_C,
+  radiusM: BALLROOM_DOME.a - 2,
+  sides: 24,
+  dome: { a: BALLROOM_DOME.a, rise: BALLROOM_DOME.rise },
+  waterRise: {
+    settledAtS: poseidon.wave?.rollS ?? 0,
+    points: [
+      { afterS: 0, overGlassM: -4 },
+      // The glass floor is covered at about 2 minutes, the waist (1 m) at
+      // about 3.5, so there are minutes to walk it.
+      { afterS: 120, overGlassM: 0 },
+      { afterS: 210, overGlassM: 1 },
+      { afterS: 300, overGlassM: 3 },
+    ],
+  },
+  start: [BALLROOM_C[0] - 6, 0],
+  startYaw: 0,
+};
+
 export const POSEIDON_WALK: WalkMap = {
   ship: "poseidon",
   areas,
@@ -233,4 +278,5 @@ export const POSEIDON_WALK: WalkMap = {
   heelFeel: true,
   swimAroundSuperstructure: true,
   walkEndsAtHeelDeg: 30,
+  upsideDown: UPSIDE_DOWN,
 };

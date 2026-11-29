@@ -133,6 +133,49 @@ export interface WalkMap {
    * walker rides (`WalkerState.ride`, interior/lift.ts).
    */
   lifts?: readonly LiftShaft[];
+  /**
+   * A room you can walk once she floats keel up, standing on what was its
+   * ceiling (README "Upside down"). Missing: she has no such room.
+   */
+  upsideDown?: UpsideDownWalk;
+}
+
+/**
+ * Walking a deck room upside down (1.28): once she floats keel up the room
+ * is walked in her own frame turned over, on a glass floor at the dome's
+ * foot (the old ceiling), the dome's bowl below, the room's own floor, its
+ * tables and its chairs hanging overhead.
+ */
+export interface UpsideDownWalk {
+  /** The deck room (an area of the map and a room of her interior). */
+  room: string;
+  /** The Places button's label. */
+  label: string;
+  /** Opens once she has rolled this far over (her angle from upright, degrees: `heelFromUpright`). */
+  opensAtHeelDeg: number;
+  /** The glass floor's deck, and its height over that deck's floor (m). */
+  deck: string;
+  glassRaiseM: number;
+  /** The glass floor's plan: a circle (a polygon of `sides`) about this middle. */
+  centre: V2;
+  radiusM: number;
+  sides: number;
+  /** The dome's bowl (semi-axes a, a, b: b is its rise), for the water's shape. */
+  dome: { a: number; rise: number };
+  /**
+   * The room's water, a ruling (never the sim's box fill): an air pocket stays
+   * trapped and the sea creeps up over the glass floor. `settledAtS` is the
+   * shown time she has settled keel up; the points are shown seconds after it
+   * and the water's depth over the glass floor then (m, negative: under it),
+   * straight lines between, in rising order.
+   */
+  waterRise: {
+    settledAtS: number;
+    points: readonly { afterS: number; overGlassM: number }[];
+  };
+  /** Where the walker starts, in the room's own plan (ship-frame x, y), and their heading there (rad). */
+  start: V2;
+  startYaw: number;
 }
 
 // --- Tuning (see README.md) -------------------------------------------------

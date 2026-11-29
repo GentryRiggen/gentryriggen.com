@@ -447,6 +447,9 @@ function build(
   };
 }
 
+/** The share of its power a deck room keeps while walked keel up (the dome's glass blooms close up). */
+const TURNED_ROOM_POWER = 0.4;
+
 function dispose(b: Built): void {
   if (b.lifts) disposeLiftCars(b.lifts);
   for (const { meshes } of b.zones)
@@ -608,9 +611,14 @@ function InteriorScene({
               p.t
             )
           : NaN;
-        const target = Number.isNaN(seep)
-          ? b.target(room, pose, frame.water)
-          : seep;
+        // Her room walked keel up: the sim's box fill, not the sea.
+        const turned = runtime.walkTurned;
+        const target =
+          turned !== null && turned.room === room.id
+            ? turned.waterZ
+            : Number.isNaN(seep)
+              ? b.target(room, pose, frame.water)
+              : seep;
         const s = lv.drawn[k] ? easeLevel(lv.shown[k], target, dt) : target;
         lv.shown[k] = s;
         now[k] = 1;
@@ -693,10 +701,12 @@ function InteriorScene({
     // A deck room: her power (no water reaches it); by day the sky lights
     // it whatever her power.
     const day = b.daylight.value;
+    // Her room walked keel up sits among its own dome's glow: dimmed.
+    const turnedDim = runtime.walkTurned ? TURNED_ROOM_POWER : 1;
     for (let i = 0; i < b.deckSlots.length; i += 1) {
       const k = b.deckSlots[i];
       own[k] = shipPower;
-      power[k] = shipPower;
+      power[k] = shipPower * turnedDim;
     }
     // A deck room's own deck doors (the club's in her pool hall) glow in
     // its glass, tagged with the room beyond (kit `deckDoorSlots`): lit

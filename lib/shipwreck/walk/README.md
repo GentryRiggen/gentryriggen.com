@@ -256,6 +256,38 @@ edge a wall, never closed: its ways in are stairs, not doors).
 `withInterior` replaces it from the same data, so the merged map has it
 once.
 
+## Upside down (the Poseidon's ballroom, 1.28)
+
+`WalkMap.upsideDown` (`UpsideDownWalk`, data, never ship ids; `upsideDown.ts`)
+names a deck room you can walk once she floats keel up. The walker is stood
+in her frame **turned over about her length** (`turnedPose`: roll + 180°;
+`turnState`: y and yaw flipped), where the room's glass floor at the dome's
+foot (the old ceiling, `glassRaiseM` over the room's floor) is an ordinary
+upright floor. So `stepWalker` runs unchanged on `turnedMap` (one area, the
+glass disc, every edge a wall): the slope's drift (`heelFeel`), the water over
+the feet (`StepContext.waterZ`), the eyes along "up". Only the walker's own
+numbers live in the turned frame (`WalkRunner` keeps `turned`, converts back
+for the swimmer); the scene draws her as she is, so the dance floor, tables
+and chairs hang overhead for free, and `CapsizedRoom.tsx` adds the glass disc
+and the water.
+
+- **Opens** (`upsideDownOpen`): `heelFromUpright(listDeg)` ≥ `opensAtHeelDeg`
+  (165°, 15° of tilt at most: lower, the glass floor's low edge is under the level ruled water and ejects the walker; the sim's roll is unwrapped, 288° is 72° over), her whole piece
+  unbroken with her keel out of the sea, and the room's water, a **ruling**
+  (`UpsideDownWalk.waterRise`: shown seconds after she settles, `spec.wave.rollS`,
+  against depth over the glass floor, straight lines between), no deeper than a
+  knee. It is never the sim's ballroom box fill, which her real night floods by
+  18 s (the dome is smashed), and so is the same whichever spots a What if
+  smashes. Poseidon: 4 m under the glass at settle, glass covered at 2
+  minutes, the waist (1 m) at 3.5, so it is open from about 19 s to about 190 s
+  of shown time in her real night.
+- **Ends**: the water at the waist (`WALK_IN_WATER_DEPTH_M`), or she stops
+  holding the room (`upsideDownHolds`: sunk, broken, rolled back), puts them in
+  the sea as the end of a deck walk does. Rulings: the walkable floor is a flat
+  glass disc (no walking down the dome's bowl); no doors out.
+- **Entry**: the Walk button (when `placeWalker` has nowhere to stand and the
+  room is open) and a Places button, "Upside-down ballroom" (`upsideDownPlaceArea`).
+
 ## The swimmer (`swim.ts`)
 
 `swimmerFrom` floats a walker who has just gone in off the side they were

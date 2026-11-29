@@ -110,6 +110,21 @@ export interface SceneRuntime {
    */
   walkPlace: { area: string; x: number; y: number; yaw: number } | null;
   /**
+   * Standing in a room keel up (WalkRunner writes it): the room's id and
+   * its water's earth z, which Interior draws instead of the sea's. Null
+   * otherwise. One object, written in place.
+   */
+  walkTurned: {
+    room: string;
+    /** Earth z of the water's surface. */
+    waterZ: number;
+    /** The water's surface in her frame: ship z, and its radius (m; 0 dry). */
+    shipZ: number;
+    radiusM: number;
+  } | null;
+  /** Counts up each time the turned room opens under the walker (the HUD's caption). */
+  walkTurnedOpened: number;
+  /**
    * Inside her: each room's shown water level (Interior eases it each
    * frame for the rooms it draws, priority −1.4); WalkRunner's `waterZ`
    * reads it, and a room's target when it is not drawn. Null while the
@@ -284,6 +299,8 @@ export function createSceneRuntime(): SceneRuntime {
     walkLiftDirs: 0,
     walkLiftCarZ: null,
     walkPlace: null,
+    walkTurned: null,
+    walkTurnedOpened: 0,
     interiorLevels: null,
     interiorEmergency: 1,
     walkWet: 0,
