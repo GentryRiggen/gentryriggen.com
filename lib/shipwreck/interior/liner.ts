@@ -1,0 +1,616 @@
+import { deckZAt } from "../places";
+import type { ShipSpec } from "../ships/types";
+import type { Seam, V2 } from "../walk/types";
+import {
+  cabin,
+  chamferReflex,
+  corridor,
+  doorway,
+  flight,
+  PIECE_FOOTPRINT,
+  type RoomShape,
+} from "./kit";
+import type { Furniture, InteriorLink, Room, RoomLook } from "./types";
+
+/**
+ * The liner templates: the rooms every passenger ship of her era shares,
+ * parameterised by the ship's spec and where they stand, so a new ship's
+ * rooms are mostly calls (see README.md "Adding a ship's rooms"). They were
+ * the Titanic's own code (1.15) before they were extracted; she is built on
+ * them and her data is unchanged (`__tests__/titanicFixture.test.ts`).
+ *
+ * Every builder works on a `RoomBuilder` (the add / door / info pattern),
+ * adds its rooms and doorways in a fixed order and puts the room's info
+ * (kind, deck, zone, look, ceiling) out with it, so a ship file only adds
+ * its dressing (furniture, shut doors, deck doors, entries).
+ */
+
+/** What a room is besides its shape: the rest of a `Room`. */
+export type RoomInfo = Omit<Room, "id" | "outline" | "axis" | "ramp">;
+
+/** Painted steel treads and enamel walls under caged bulbs (a service stair). */
+export const TREADS_LOOK: RoomLook = {
+  finish: "enamel",
+  floor: "steel",
+  lamp: "caged-bulb",
+};
+/** A first-class lift car: oak and carpet under a ceiling light. */
+export const LIFT_LOOK: RoomLook = {
+  finish: "oak",
+  floor: "carpet",
+  lamp: "ceiling",
+};
+
+/** A deck's name as the key in a room id: "Boat" is "boat". */
+const key = (deck: string) => deck.toLowerCase();
+
+/** The shapes, doorways and info of the rooms of one ship being built. */
+export interface RoomBuilder {
+  readonly spec: ShipSpec;
+  /** The doorways cut so far, in order. */
+  readonly seams: readonly Seam[];
+  /** How far the floor falls from deck `upper` to deck `lower` (m). */
+  step(upper: string, lower: string): number;
+  /** Half of `step`: a staircase half landing's drop. */
+  half(upper: string, lower: string): number;
+  /** Adds a room: its shape (as the kit builds it) and its info. */
+  room(shape: RoomShape, info: RoomInfo): void;
+  /** The room's shape as it is now (doorways cut in). */
+  shape(id: string): RoomShape;
+  /** A doorway between two rooms (cut into both, seam recorded). */
+  door(a: string, b: string, at: V2, width: number): void;
+  /** Every room, in the order added, with its reflex corners chamfered. */
+  build(): Room[];
+}
+
+/** An empty builder for a ship's rooms. */
+export function createRoomBuilder(spec: ShipSpec): RoomBuilder {
+  const shapes = new Map<string, RoomShape>();
+  const infos = new Map<string, RoomInfo>();
+  const seams: Seam[] = [];
+  const step = (upper: string, lower: string) =>
+    deckZAt(upper, 0, spec) - deckZAt(lower, 0, spec);
+  const shape = (id: string): RoomShape => {
+    const s = shapes.get(id);
+    if (!s) throw new Error(`no room ${id}`);
+    return s;
+  };
+  return {
+    spec,
+    seams,
+    step,
+    half: (upper, lower) => step(upper, lower) / 2,
+    room(s, info) {
+      if (shapes.has(s.id)) throw new Error(`room ${s.id} twice`);
+      shapes.set(s.id, s);
+      infos.set(s.id, info);
+    },
+    shape,
+    door(a, b, at, width) {
+      const d = doorway(shape(a), shape(b), at, width);
+      shapes.set(a, d.a);
+      shapes.set(b, d.b);
+      seams.push(d.seam);
+    },
+    build() {
+      return [...shapes.values()].map((s) => {
+        const info = infos.get(s.id);
+        if (!info) throw new Error(`room ${s.id} has no info`);
+        // No corner traps: chamfer reflex corners, except a seam's ends.
+        const ends = seams
+          .filter((m) => m.a === s.id || m.b === s.id)
+          .flatMap((m) => [m.at[0], m.at[1]]);
+        return {
+          id: s.id,
+          ...info,
+          outline: info.noWalk ? s.outline : chamferReflex(s.outline, ends),
+          ...(s.axis ? { axis: s.axis } : {}),
+          ...(s.ramp ? { ramp: s.ramp } : {}),
+        };
+      });
+    },
+  };
+}
+
+// --- The grand staircase -------------------------------------------------------
+
+/** One deck of a grand staircase: its foyer round the well, and how it looks. */
+export interface StaircaseDeck {
+  /** A name in spec.decks. */
+  deck: string;
+  /** The foyer: x from `x0` to the well's forward wall, y ±halfY. */
+  foyer: { x0: number; halfY: number };
+  /** The foyer's ceiling, and that of the flights down from it (m). */
+  ceilingM: number;
+  look: RoomLook;
+  /**
+   * The ceiling over the half landing and twin flights below (m); default
+   * `ceilingM`. (A dome's flights reach up as high as the dome.)
+   */
+  landingCeilingM?: number;
+}
+
+export interface GrandStaircaseParams {
+  /** Room ids start with this: "gs" is `gs-boat`, `gs-flight-boat-a`. */
+  prefix: string;
+  /** The rooms' zone (default: the prefix). */
+  zone?: string;
+  /** The well's after edge (the broad flights' heads) and forward wall (x). */
+  aftX: number;
+  fwdX: number;
+  /** The half landings' after edge (x). */
+  turnX: number;
+  /** The well's half width (y ±) and the broad flight's half width. */
+  wellHalfY: number;
+  broadHalfY: number;
+  /** The walked decks, top to bottom. */
+  decks: readonly StaircaseDeck[];
+  /**
+   * A flight and landing on from the last walked deck down to this one,
+   * drawn behind a rope (`noWalk`, no doorway leads in).
+   */
+  roped?: { deck: string };
+}
+
+/**
+ * A grand staircase round a well: a U-shaped foyer on each walked deck,
+ * open on its aft side to the flights; each deck down, one broad flight
+ * forward to a half landing, then twin flights back aft to the next foyer.
+ * Adds the rooms, then the doorways, for every walked pair of decks (and
+ * the roped flight below the last, if any). Ids: `<prefix>-<deck>` for a
+ * foyer, `<prefix>-flight-<upper>-<lower>` (and `-landing`, `-port`,
+ * `-starboard`) for a flight.
+ */
+export function grandStaircase(b: RoomBuilder, p: GrandStaircaseParams): void {
+  const zone = p.zone ?? p.prefix;
+  const twinY = (p.broadHalfY + p.wellHalfY) / 2;
+  const twinWidth = p.wellHalfY - p.broadHalfY;
+
+  const foyer = (id: string, x0: number, halfY: number): RoomShape => ({
+    id,
+    outline: [
+      [x0, -halfY],
+      [p.fwdX, -halfY],
+      [p.fwdX, -p.wellHalfY],
+      [p.aftX, -p.wellHalfY],
+      [p.aftX, p.wellHalfY],
+      [p.fwdX, p.wellHalfY],
+      [p.fwdX, halfY],
+      [x0, halfY],
+    ],
+  });
+
+  for (const d of p.decks)
+    b.room(foyer(`${p.prefix}-${key(d.deck)}`, d.foyer.x0, d.foyer.halfY), {
+      kind: "foyer",
+      deck: d.deck,
+      ceilingM: d.ceilingM,
+      zone,
+      look: d.look,
+    });
+
+  /** One deck down the well: the broad flight, its half landing, the twins. */
+  const stairs = (up: StaircaseDeck, lower: string): string => {
+    const prefix = `${p.prefix}-flight-${key(up.deck)}-${key(lower)}`;
+    const half = b.half(up.deck, lower);
+    const landingCeiling = up.landingCeilingM ?? up.ceilingM;
+    const lowerInfo = {
+      kind: "flight",
+      deck: lower,
+      raiseM: half,
+      ceilingM: landingCeiling,
+      zone,
+      look: up.look,
+    } as const;
+    b.room(flight(prefix, [p.aftX, 0], [p.turnX, 0], 2 * p.broadHalfY, half), {
+      kind: "flight",
+      deck: up.deck,
+      ceilingM: up.ceilingM,
+      zone,
+      look: up.look,
+    });
+    b.room(
+      cabin(
+        `${prefix}-landing`,
+        [p.turnX, -p.wellHalfY],
+        [p.fwdX, p.wellHalfY]
+      ),
+      {
+        ...lowerInfo,
+        kind: "landing",
+      }
+    );
+    b.room(
+      flight(
+        `${prefix}-port`,
+        [p.turnX, twinY],
+        [p.aftX, twinY],
+        twinWidth,
+        half
+      ),
+      lowerInfo
+    );
+    b.room(
+      flight(
+        `${prefix}-starboard`,
+        [p.turnX, -twinY],
+        [p.aftX, -twinY],
+        twinWidth,
+        half
+      ),
+      lowerInfo
+    );
+    return prefix;
+  };
+
+  const walked: [upper: string, prefix: string, lower: string][] = [];
+  for (let i = 0; i + 1 < p.decks.length; i += 1) {
+    const lower = p.decks[i + 1].deck;
+    walked.push([
+      `${p.prefix}-${key(p.decks[i].deck)}`,
+      stairs(p.decks[i], lower),
+      `${p.prefix}-${key(lower)}`,
+    ]);
+  }
+
+  if (p.roped) {
+    const last = p.decks[p.decks.length - 1];
+    // Drawn behind the rope: the broad flight down and its landing.
+    b.room(
+      flight(
+        `${p.prefix}-flight-${key(last.deck)}-${key(p.roped.deck)}`,
+        [p.aftX, 0],
+        [p.turnX, 0],
+        2 * p.broadHalfY,
+        b.step(last.deck, p.roped.deck) / 2
+      ),
+      {
+        kind: "flight",
+        deck: last.deck,
+        ceilingM: last.ceilingM,
+        zone,
+        look: last.look,
+        noWalk: true,
+      }
+    );
+    b.room(
+      {
+        id: `${p.prefix}-${key(p.roped.deck)}`,
+        // Its after edge is cut where the flight's foot meets it: only the
+        // middle (the foot) is open; either side, under the twin flights
+        // above, is a wall (one whole open edge left holes under them).
+        outline: [
+          [p.turnX, -p.wellHalfY],
+          [p.fwdX, -p.wellHalfY],
+          [p.fwdX, p.wellHalfY],
+          [p.turnX, p.wellHalfY],
+          [p.turnX, p.broadHalfY],
+          [p.turnX, -p.broadHalfY],
+        ],
+      },
+      {
+        kind: "landing",
+        deck: p.roped.deck,
+        raiseM: b.half(last.deck, p.roped.deck),
+        ceilingM: last.ceilingM,
+        zone,
+        look: last.look,
+        noWalk: true,
+      }
+    );
+  }
+
+  for (const [upper, prefix, lower] of walked) {
+    b.door(upper, prefix, [p.aftX, 0], 2 * p.broadHalfY);
+    for (const [side, y] of [
+      ["port", twinY],
+      ["starboard", -twinY],
+    ] as const) {
+      b.door(`${prefix}-landing`, `${prefix}-${side}`, [p.turnX, y], twinWidth);
+      b.door(lower, `${prefix}-${side}`, [p.aftX, y], twinWidth);
+    }
+    b.door(prefix, `${prefix}-landing`, [p.turnX, 0], 2 * p.broadHalfY);
+  }
+}
+
+// --- A corridor with cabins off one side -----------------------------------------
+
+export interface CabinCorridorParams {
+  id: string;
+  /** The corridor's axis runs along the ship, from `from` to `to`. */
+  from: V2;
+  to: V2;
+  width: number;
+  info: RoomInfo;
+  /**
+   * A room whose wall the corridor's `from` end opens onto: a doorway the
+   * corridor's width, there.
+   */
+  joinFrom?: string;
+  /** The side the cabins are on, and how deep they are (m). */
+  side: "port" | "starboard";
+  depthM: number;
+  doorWidth: number;
+  /** The cabins, x0 to x1 along the corridor's wall, each with its info. */
+  cabins: readonly { id: string; x0: number; x1: number; info: RoomInfo }[];
+}
+
+/**
+ * A corridor, its end doorway into `joinFrom`, and a row of cabins off one
+ * side, each with a doorway at the middle of its wall on the corridor.
+ */
+export function cabinCorridor(b: RoomBuilder, p: CabinCorridorParams): void {
+  const [fx, fy] = p.from;
+  b.room(corridor(p.id, p.from, p.to, p.width), p.info);
+  if (p.joinFrom) b.door(p.joinFrom, p.id, [fx, fy], p.width);
+  const sign = p.side === "port" ? 1 : -1;
+  const wallY = fy + sign * (p.width / 2);
+  const outerY = wallY + sign * p.depthM;
+  for (const c of p.cabins) {
+    const [y0, y1] = sign > 0 ? [wallY, outerY] : [outerY, wallY];
+    b.room(cabin(c.id, [c.x0, y0], [c.x1, y1]), c.info);
+    b.door(p.id, c.id, [(c.x0 + c.x1) / 2, wallY], p.doorWidth);
+  }
+}
+
+// --- The lift --------------------------------------------------------------------
+
+export interface LiftPairParams {
+  /** The link's id. */
+  linkId: string;
+  /** The car's plan, the same at both stops, and where you stand in it. */
+  car: { min: V2; max: V2 };
+  at: V2;
+  /**
+   * The upper stop's room: opens onto `landing` (an existing room) by a
+   * doorway `doorWidth` wide on the car's `at` line (the landing's wall).
+   */
+  upper: { id: string; deck: string; zone: string };
+  landing: { room: string; doorAt: V2; doorWidth: number };
+  /** The lower stop's room (its doorway is the ship's own to cut). */
+  lower: { id: string; deck: string; zone: string };
+  ceilingM?: number;
+  widthM?: number;
+}
+
+/**
+ * A lift as two box rooms (the car at its top and bottom stop) and the
+ * `lift` link that joins them. The upper car is doored onto its landing;
+ * the lower one's doorway is left to the ship. Returns the link.
+ */
+export function liftPair(b: RoomBuilder, p: LiftPairParams): InteriorLink {
+  const ceilingM = p.ceilingM ?? 2.3;
+  for (const end of [p.upper, p.lower])
+    b.room(cabin(end.id, p.car.min, p.car.max), {
+      kind: "lift",
+      deck: end.deck,
+      ceilingM,
+      zone: end.zone,
+      look: LIFT_LOOK,
+    });
+  b.door(p.landing.room, p.upper.id, p.landing.doorAt, p.landing.doorWidth);
+  return {
+    id: p.linkId,
+    kind: "lift",
+    from: { area: p.upper.id, at: p.at },
+    to: { area: p.lower.id, at: p.at },
+    widthM: p.widthM ?? 1.0,
+  };
+}
+
+// --- The service stair tower ------------------------------------------------------
+
+export interface StairTowerParams {
+  /** Ids: `<prefix>-stairs-<deck>`, `<prefix>-flight-<upper><lower>`. */
+  prefix: string;
+  /** Top to bottom: the landings' decks (three: two flights). */
+  decks: readonly [string, string, string];
+  /** The landings and flights' x: the top ends, the turn, the far wall. */
+  topX: number;
+  turnX: number;
+  fwdX: number;
+  /** The tower's y range, the upper flight's y and the lower flight's y. */
+  y0: number;
+  y1: number;
+  upperY: number;
+  lowerY: number;
+  flightWidth: number;
+  /** The middle landing's depth (x, back from `turnX`). */
+  middleDepthM: number;
+  ceilingM: { landing: number; upperFlight: number; lowerFlight: number };
+  look?: RoomLook;
+}
+
+/**
+ * A switchback service stair down three decks: a landing, a flight down
+ * (aft), a middle landing, a flight back (forward) and a bottom landing,
+ * the flights side by side. Doorways join each to the next. Returns the top
+ * and bottom landings' ids (where a deck door and a passage open).
+ */
+export function stairTower(
+  b: RoomBuilder,
+  p: StairTowerParams
+): { top: string; bottom: string } {
+  const [top, mid, low] = p.decks;
+  const zone = `${p.prefix}-stairs`;
+  const look = p.look ?? TREADS_LOOK;
+  const landing = (id: string, deck: string, x0: number, x1: number) =>
+    b.room(cabin(id, [x0, p.y0], [x1, p.y1]), {
+      kind: "landing",
+      deck,
+      ceilingM: p.ceilingM.landing,
+      zone,
+      look,
+    });
+  const topId = `${p.prefix}-stairs-${key(top)}`;
+  const midId = `${p.prefix}-stairs-${key(mid)}`;
+  const lowId = `${p.prefix}-stairs-${key(low)}`;
+  const upperId = `${p.prefix}-flight-${key(top)}${key(mid)}`;
+  const lowerId = `${p.prefix}-flight-${key(mid)}${key(low)}`;
+  landing(topId, top, p.topX, p.fwdX);
+  b.room(
+    flight(
+      upperId,
+      [p.topX, p.upperY],
+      [p.turnX, p.upperY],
+      p.flightWidth,
+      b.step(top, mid)
+    ),
+    {
+      kind: "flight",
+      deck: top,
+      ceilingM: p.ceilingM.upperFlight,
+      zone,
+      look,
+    }
+  );
+  landing(midId, mid, p.turnX - p.middleDepthM, p.turnX);
+  b.room(
+    flight(
+      lowerId,
+      [p.turnX, p.lowerY],
+      [p.topX, p.lowerY],
+      p.flightWidth,
+      b.step(mid, low)
+    ),
+    {
+      kind: "flight",
+      deck: mid,
+      ceilingM: p.ceilingM.lowerFlight,
+      zone,
+      look,
+    }
+  );
+  landing(lowId, low, p.topX, p.fwdX);
+  const w = p.flightWidth;
+  b.door(topId, upperId, [p.topX, p.upperY], w);
+  b.door(upperId, midId, [p.turnX, p.upperY], w);
+  b.door(midId, lowerId, [p.turnX, p.lowerY], w);
+  b.door(lowerId, lowId, [p.topX, p.lowerY], w);
+  return { top: topId, bottom: lowId };
+}
+
+// --- A hospital ward ---------------------------------------------------------------
+
+export interface WardParams {
+  id: string;
+  /** The room's box (m): long along x. */
+  min: V2;
+  max: V2;
+  deck: string;
+  zone: string;
+  /** Default 2.3 m. */
+  ceilingM?: number;
+  /** The wall with the portholes (an outboard one). */
+  portholes: "port" | "starboard";
+  /** Beds along each long wall: heads to the wall, evenly spaced. */
+  bedsPerSide: number;
+  /** Clear wall at each end before the first bed (m); default 0.8. */
+  endMarginM?: number;
+  /**
+   * Stretches of x kept free of beds (m): the doorways' mouths, a cross
+   * aisle. A bed whose box touches one is left out.
+   */
+  gaps?: readonly (readonly [x0: number, x1: number])[];
+}
+
+/** What a `ward` makes: add the shape with its info, then the furniture. */
+export interface WardPieces {
+  shape: RoomShape;
+  info: RoomInfo;
+  furniture: Furniture[];
+}
+
+/** The narrowest aisle between the two rows of bed ends (m). */
+export const WARD_MIN_AISLE_M = 1.2;
+/** The least space between neighbouring beds (m). */
+const WARD_MIN_BED_GAP_M = 0.3;
+
+/**
+ * A long room with rows of `single-bed`s down both long walls (heads to
+ * the wall, feet toward a clear aisle), evenly spaced, under a caged bulb
+ * every second bed, with a porthole over each bed's head on `portholes`'
+ * wall. Enamel walls, lino, caged bulbs. The room is as wide as the beds'
+ * ends and the aisle: throws when the box is too narrow for a 1.2 m aisle
+ * or the beds would be closer than 0.3 m.
+ */
+export function ward(p: WardParams): WardPieces {
+  const bed = PIECE_FOOTPRINT["single-bed"];
+  if (!bed) throw new Error("ward: no single-bed footprint");
+  if (!Number.isInteger(p.bedsPerSide) || p.bedsPerSide < 1)
+    throw new Error(
+      `ward ${p.id}: bedsPerSide must be a whole number, 1 or more (got ${p.bedsPerSide})`
+    );
+  const shape = cabin(p.id, p.min, p.max);
+  const width = p.max[1] - p.min[1];
+  const length = p.max[0] - p.min[0];
+  const aisle = width - 2 * bed.lx;
+  if (aisle < WARD_MIN_AISLE_M - 1e-9)
+    throw new Error(
+      `ward ${p.id}: ${width.toFixed(2)} m wide leaves a ${aisle.toFixed(2)} m aisle (needs ${WARD_MIN_AISLE_M} m)`
+    );
+  const margin = p.endMarginM ?? 0.8;
+  const pitch = (length - 2 * margin) / p.bedsPerSide;
+  if (pitch - bed.ly < WARD_MIN_BED_GAP_M - 1e-9)
+    throw new Error(
+      `ward ${p.id}: ${p.bedsPerSide} beds in ${length.toFixed(2)} m leave ${(pitch - bed.ly).toFixed(2)} m between them`
+    );
+  const half = Math.PI / 2;
+  const xs = Array.from(
+    { length: p.bedsPerSide },
+    (_, i) => p.min[0] + margin + pitch * (i + 0.5)
+  ).filter(
+    (x) =>
+      !(p.gaps ?? []).some(([a, c]) => x + bed.ly / 2 > a && x - bed.ly / 2 < c)
+  );
+  const furniture: Furniture[] = [];
+  // Heads to each long wall, the foot's yaw pointing into the room.
+  for (const [wallY, yaw] of [
+    [p.min[1] + bed.lx / 2, half],
+    [p.max[1] - bed.lx / 2, -half],
+  ] as const)
+    for (const x of xs)
+      furniture.push({
+        room: p.id,
+        piece: "single-bed",
+        at: [x, wallY],
+        yaw,
+        blocks: true,
+      });
+  const [portY, portYaw] =
+    p.portholes === "port" ? [p.max[1] - 0.05, -half] : [p.min[1] + 0.05, half];
+  for (const x of xs)
+    furniture.push({
+      room: p.id,
+      piece: "porthole",
+      at: [x, portY],
+      yaw: portYaw,
+    });
+  const midY = (p.min[1] + p.max[1]) / 2;
+  for (let i = 0; i < p.bedsPerSide; i += 2) {
+    const a = p.min[0] + margin + pitch * (i + 0.5);
+    const c = p.min[0] + margin + pitch * (i + 1.5);
+    furniture.push({
+      room: p.id,
+      piece: "caged-bulb",
+      at: [i + 1 < p.bedsPerSide ? (a + c) / 2 : a, midY],
+      yaw: 0,
+    });
+  }
+  return {
+    shape,
+    info: {
+      kind: "cabin",
+      deck: p.deck,
+      ceilingM: p.ceilingM ?? 2.3,
+      zone: p.zone,
+      look: {
+        finish: "enamel",
+        floor: "lino",
+        lamp: "caged-bulb",
+        portholes: p.portholes,
+      },
+    },
+    furniture,
+  };
+}

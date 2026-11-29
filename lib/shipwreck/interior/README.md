@@ -1,7 +1,9 @@
 # Inside her: the room kit
 
 Pure TypeScript (no React, no three.js) for the rooms you can walk into
-(1.15: the Titanic; 1.18: the Costa Concordia, `concordia.ts`). The rooms are walk areas, so the walker in
+(1.15: the Titanic; 1.18: the Costa Concordia, `concordia.ts`; 1.20: the
+Britannic, `britannic.ts`, her hospital ward the first use of the "Adding a
+ship's rooms" recipe). The rooms are walk areas, so the walker in
 `lib/shipwreck/walk/` walks them with its usual rules plus the "Inside"
 rules in its README. This folder is the data and the rules for water and
 light; the scene draws it (`components/shipwreck/interior/`).
@@ -237,17 +239,40 @@ finds the part a point (the walker, for the torch) is in.
 
 ## Adding a ship's rooms
 
-1. Write `<ship>.ts` beside `titanic.ts`: shapes from the kit, doorways
-   between them, then the rooms' info (deck, kind, ceiling, zone, look),
-   chamfered with their seam ends kept. Take positions from her ship data
-   (`ships/<ship>.ts`: decks, bulkheads) and her walk map (houses, the
-   open-deck areas the doors stand on).
-2. Where her plans are thin, invent a plausible layout and write each
-   invention as a ruling in the file's header comment, so it can be
-   revisited.
-3. Add her to `interiorFor` and merge her map in `walkMapFor`. Give her
-   `entries` (the camera picker's room buttons) if she has rooms worth
-   starting in.
-4. Copy `__tests__/titanicMap.test.ts` for her (or make it table-driven):
-   outlines, seams, reachability from a deck door, link ends, ceilings,
-   water. Measure her water timeline the way `water.test.ts` does.
+Mostly data now: the liner templates build the rooms, the shared check judges
+them, and a free local model can write the first draft.
+
+1. **Write a brief**: what the ship is, which templates (staircase, cabin
+   corridor, lifts, stair tower, ward) and where, in a few sentences.
+2. **Draft it with Ollama** (needs the app running and `qwen3.8` pulled):
+   `node scripts/shipwreck-draft-rooms.mjs <ship> "<brief>" --rounds 4`. It
+   sends the template API, the Titanic's file and her numbers, writes
+   `drafts/<ship>.ts` (gitignored), runs `validateInterior` and a type
+   check, and feeds the problems back. Treat the result as a starting point.
+3. **Fix the draft** until `validateInterior(ship, interior, deckMap)` and
+   `tsc` are clean (rooms inside her beam, seams level, furniture clear of
+   doorways, each ward inside one compartment). Where her plans are thin,
+   write each invention as a ruling in the file's header comment.
+4. **Move it** to `interior/<ship>.ts` (fix the imports to `./liner` etc.),
+   register it in `SHIP_WALKS` (`walk/registry.ts`: `interior`, and `spots`
+   for the Places panel), give it `entries` (the camera picker's buttons)
+   and deck spots beside her deck map. `allInteriors.test.ts` then checks it
+   with the rest; add a per-ship test only for facts that are hers alone
+   (water timeline as in `water.test.ts`).
+5. **Release** as CLAUDE.md says: bump `SHIPWRECK_VERSION`, add the
+   changelog entry in plain words, run the `game-release-review` skill.
+
+## The shared check and the liner templates
+
+- `validate.ts`: `validateInterior(ship, interior, deckMap)` returns plain-English
+  problems (empty = good): decks, outlines, hull and beam, seams, reflex
+  corners, reachability, link ends, deck doors, headroom, shut doors,
+  furniture and a BFS with the body's radius, zones and looks, entries. One
+  test (`__tests__/allInteriors.test.ts`) runs it over every ship in
+  `SHIP_WALKS` that has an interior; per-ship tests keep only that ship's
+  own facts. Rules that differ between ships follow the interior's flags
+  (`deckRoom`, `lifts`, `noWalk`, a `balcony` room), never ship ids.
+- `liner.ts`: the Titanic's builders made reusable: `createRoomBuilder`,
+  `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower` and `ward`
+  (rows of `single-bed`s down both walls of a long room). The Titanic is
+  built on them; `__tests__/titanicFixture.test.ts` pins her data.

@@ -1,3 +1,4 @@
+import { britannic } from "../../ships/britannic";
 import { concordia } from "../../ships/concordia";
 import { titanic } from "../../ships/titanic";
 import { roomWaterTargets, type EntryContext } from "../../interior";
@@ -14,7 +15,7 @@ import {
   type WalkMap,
 } from "..";
 
-const SHIPS = [titanic, concordia] as const;
+const SHIPS = [titanic, concordia, britannic] as const;
 const tracks = new Map<string, SimTrack>();
 beforeAll(() => {
   for (const s of SHIPS) tracks.set(s.id, simulate(s, s.realNight));

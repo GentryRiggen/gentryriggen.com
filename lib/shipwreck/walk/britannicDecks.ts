@@ -8,7 +8,7 @@ import {
   britannic,
 } from "../ships/britannic";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, Stair, V2, WalkArea, WalkMap } from "./types";
+import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
 
 /**
  * HMHS Britannic's open decks. She has the Titanic's lines and arrangement
@@ -288,6 +288,37 @@ const stairs: Stair[] = [
     { area: "boat-deck", x: BOAT_DECK_FROM + 1.6 },
     8
   ),
+];
+
+/**
+ * Places to pick while walking her open decks (1.20), as the Titanic's:
+ * the bow, the starboard boat deck by the after gantry bays, the stern.
+ */
+export const BRITANNIC_SPOTS: readonly DeckSpot[] = [
+  {
+    id: "bow",
+    label: "Bow",
+    icon: "bow",
+    area: "forecastle",
+    at: [125, 0],
+    yaw: 0,
+  },
+  {
+    id: "boats",
+    label: "Lifeboats",
+    icon: "lifeboats",
+    area: "boat-deck",
+    at: [-30, -9.6],
+    yaw: Math.PI,
+  },
+  {
+    id: "stern",
+    label: "Stern",
+    icon: "stern",
+    area: "poop",
+    at: [-133, 0],
+    yaw: Math.PI,
+  },
 ];
 
 export const BRITANNIC_WALK: WalkMap = {
