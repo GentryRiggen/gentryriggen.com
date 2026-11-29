@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.27.0",
+    date: "2026-11-29",
+    title: "Walk the Poseidon",
+    highlights: [
+      "Walk the Poseidon! Stroll round her big open deck, past the round glass ballroom, to the bow where the radar spins",
+      "Climb the steps up to the sun deck. Walk round the two pools and the tall funnel, all the way to the stern",
+      "Go inside the ballroom under its glass dome. Tables stand round the edge and a dance floor shines in the middle, with a door at the front, the back and each side",
+      "Visit the atrium, a big hall with a gallery round an open middle, and the cabin corridor with its six cabins",
+      "The Places button has the ballroom, the dome deck, the pool, the bow and the stern. The camera picker can start you in the atrium or a cabin",
+      "When the giant wave rolls her over, the rooms close and you slide into the sea, so get out of the way in time",
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-11-29",
     title: "Working ships and third class",
