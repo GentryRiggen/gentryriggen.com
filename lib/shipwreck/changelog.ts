@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.26.0",
+    date: "2026-11-29",
+    title: "Working ships and third class",
+    highlights: [
+      "The Edmund Fitzgerald's pilothouse has real windows now: a row across the front and some down each side",
+      "She has a proper ship's wheel on a stand, instead of a post",
+      "Her rooms look like a hard-working freighter: painted steel walls, plain floors and plain tables with no flowers",
+      "Go down to third class on the Carpathia. Use the door at the back of the front deck, take the stairs and find a dining room with long tables and benches, plus little bunk cabins",
+      "Third class is on the Places list too, so you can jump right in",
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-11-29",
     title: "A cleaner start screen",

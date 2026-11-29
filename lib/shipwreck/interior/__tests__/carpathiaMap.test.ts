@@ -84,15 +84,31 @@ describe("the Carpathia's interior", () => {
     ).toBe(true);
   });
 
-  it("offers the saloon, the staircase and a cabin to the camera picker", () => {
+  it("offers the saloon, the staircase, third class and a cabin to the camera picker", () => {
     expect((CARPATHIA_INTERIOR.entries ?? []).map((e) => e.id)).toEqual([
       "main-staircase",
       "dining-saloon",
+      "third-class",
       "cabin",
     ]);
   });
 
   it("lists the bow, the lifeboats and the stern as deck spots", () => {
     expect(CARPATHIA_SPOTS.map((s) => s.id)).toEqual(["bow", "boats", "stern"]);
+  });
+
+  it("goes down to third class from the forward well, with long tables and four bunk cabins", () => {
+    expect(
+      CARPATHIA_INTERIOR.links.some(
+        (l) => l.from.area === "forward-well" && l.to.area === "third-top"
+      )
+    ).toBe(true);
+    expect(room("third-dining").deck).toBe("Main");
+    expect(
+      piecesIn("third-dining").filter((p) => p === "long-table")
+    ).toHaveLength(4);
+    expect(piecesIn("third-dining")).not.toContain("table");
+    for (const id of ["1", "2", "3", "4"])
+      expect(piecesIn(`third-cabin-${id}`)).toContain("bunk");
   });
 });
