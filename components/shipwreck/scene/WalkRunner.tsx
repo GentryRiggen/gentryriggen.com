@@ -40,13 +40,12 @@ import {
   stepSwimmer,
   stepWalker,
   swimmerFrom,
-  roomFill,
   roomWaterEarthZ,
   turnedMap,
   turnedPose,
   turnState,
   glassZ,
-  waterOverCrownM,
+  waterOverGlassM,
   waterRadiusM,
   upsideDownHolds,
   upsideDownOpen,
@@ -667,8 +666,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
         const ctx = scratch.tctx;
         ctx.pose = turnedPose(whole, scratch.tpose);
         scratch.real = whole;
-        const fill = roomFill(ud2, spec, frame.boxWater);
-        const waterZ = roomWaterEarthZ(ud2, spec, whole, fill);
+        const waterZ = roomWaterEarthZ(ud2, spec, whole, frame.t);
         ctx.waterZ = () => waterZ;
         ctx.driftOff = runtime.walkInputOff;
         const r = stepWalker(s.walker, walkInput, ctx, dt);
@@ -701,9 +699,9 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
           const t = scratch.turnedWater;
           t.room = ud2.room;
           t.waterZ = waterZ;
-          const over = waterOverCrownM(ud2, fill);
-          t.shipZ = glassZ(ud2, spec) - (over - ud2.dome.rise);
-          t.radiusM = waterRadiusM(ud2, over);
+          const over = waterOverGlassM(ud2, frame.t);
+          t.shipZ = glassZ(ud2, spec) - over;
+          t.radiusM = waterRadiusM(ud2, over + ud2.dome.rise);
           runtime.walkTurned = t;
           const info = scratch.info;
           info.phase = "deck";

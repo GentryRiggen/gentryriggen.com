@@ -324,14 +324,6 @@ export const BALLROOM = {
 /** Her funnel (ours): raked, aft, its foot on deck 12 (R5). */
 const FUNNEL_X = -70;
 
-/**
- * Her ballroom's dome holds in her real night (ruling, ours): its seals and
- * doors leak a little, not the open window rows of her other tiers, so the
- * air stays in it keel up and it floods over minutes (sim README, "The
- * Poseidon's calibration").
- */
-const BALLROOM_TIGHT = { edgeM2PerM: 0.003, burstM2: 0.05 };
-
 export const POSEIDON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
   { id: "aft-lower", fromX: STERN_X + 1, toX: -60, topZ: LOWER_TOP },
   { id: "mid-lower", fromX: -60, toX: 50, topZ: LOWER_TOP },
@@ -353,7 +345,7 @@ export const POSEIDON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     topZ: TOP_TOP,
     halfBreadthM: 14,
   },
-  { id: "ballroom", ...BALLROOM, ...BALLROOM_TIGHT },
+  { id: "ballroom", ...BALLROOM },
 ];
 const box = (id: string) => POSEIDON_SUPERSTRUCTURE.find((s) => s.id === id)!;
 
@@ -614,18 +606,10 @@ export const POSEIDON_LIVERIES: readonly Livery[] = [
  * calibration"): her hull's ducts and door seals, her engine rooms' (their
  * casings and uptakes), her superstructure's (stairways, lifts, cabins).
  */
-export const LEAK = { hull: 0.01, engine: 0.004, box: 0.03, ballroom: 0.005 };
+export const LEAK = { hull: 0.01, engine: 0.004, box: 0.03 };
 
 /** Every spot's openings: her real night (R9). */
-/**
- * Her real night (ruling, ours): the wave smashes every spot but the dome.
- * Her ballroom's dome holds, so the room keeps its air when she turns keel up
- * and floods slowly; the dome stays a What if spot.
- */
-const REAL_SPOTS_OFF = ["ballroom"];
-const REAL: Opening[] = SPOTS.filter(
-  (s) => !REAL_SPOTS_OFF.includes(s.id)
-).flatMap((s) => s.openings);
+const REAL: Opening[] = SPOTS.flatMap((s) => s.openings);
 
 export const poseidon: ShipSpec = {
   id: "poseidon",
@@ -691,9 +675,6 @@ export const poseidon: ShipSpec = {
       stern: LEAK.hull,
       box: LEAK.box,
     },
-    // The ballroom's dome holds (ruling): only its seals leak, so the room
-    // floods over minutes, not seconds.
-    boxLeakM2: { ballroom: LEAK.ballroom },
   },
   blackout: {
     compartmentId: "wtc6",

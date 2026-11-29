@@ -229,30 +229,17 @@ export const POSEIDON_SPOTS: readonly DeckSpot[] = [
   },
 ];
 
-/** The ballroom drum's plan (m²): the 24-gon of her interior. */
-const BALLROOM_AREA_M2 = (() => {
-  const room = POSEIDON_INTERIOR.rooms.find((r) => r.id === "ballroom")!;
-  const o = room.outline;
-  let a = 0;
-  for (let i = 0; i < o.length; i += 1) {
-    const [x0, y0] = o[i];
-    const [x1, y1] = o[(i + 1) % o.length];
-    a += x0 * y1 - x1 * y0;
-  }
-  return Math.abs(a) / 2;
-})();
-
 /**
  * The ballroom keel up: you stand on a glass floor across the dome's foot
  * (the old ceiling, 5.1 m over the dance floor), the dome's bowl below you
  * and the dance floor, tables and chairs hanging overhead. It opens once she
- * is within 65° of keel up (she settles at about 180-185°, but swings out to 239° at about 4 real minutes, a dry ballroom's doing) while the ballroom's
- * water, the sim's box fill, is under a knee over the glass.
+ * is within 65° of keel up and her keel is out of the sea, while the water,
+ * a ruling (`waterRise`, never the sim's box fill, which her real night
+ * floods by 18 s), is under a knee over the glass.
  */
 const UPSIDE_DOWN: UpsideDownWalk = {
   room: "ballroom",
   label: "Upside-down ballroom",
-  box: "ballroom",
   opensAtHeelDeg: 115,
   deck: "12",
   glassRaiseM: BALLROOM_EAVES_M,
@@ -260,7 +247,17 @@ const UPSIDE_DOWN: UpsideDownWalk = {
   radiusM: BALLROOM_DOME.a - 2,
   sides: 24,
   dome: { a: BALLROOM_DOME.a, rise: BALLROOM_DOME.rise },
-  drumAreaM2: BALLROOM_AREA_M2,
+  waterRise: {
+    settledAtS: poseidon.wave?.rollS ?? 0,
+    points: [
+      { afterS: 0, overGlassM: -4 },
+      // The glass floor is covered at about 2 minutes, the waist (1 m) at
+      // about 3.5, so there are minutes to walk it.
+      { afterS: 120, overGlassM: 0 },
+      { afterS: 210, overGlassM: 1 },
+      { afterS: 300, overGlassM: 3 },
+    ],
+  },
   start: [BALLROOM_C[0] - 6, 0],
   startYaw: 0,
 };

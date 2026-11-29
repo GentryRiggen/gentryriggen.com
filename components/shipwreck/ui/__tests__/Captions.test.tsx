@@ -215,7 +215,7 @@ describe("Captions for the Poseidon", () => {
     act(() => store.setState({ track, t: -0.5 }));
     render(<Captions store={store} />);
     const said: string[] = [];
-    for (const t of [0.5, 7, 10, 13, 26, 60, 100, 250]) {
+    for (const t of [0.5, 7, 10, 13, 26, 60, 100]) {
       act(() => {
         store.setState({ t });
       });
@@ -228,8 +228,7 @@ describe("Captions for the Poseidon", () => {
       "11:58 PM — She's on her side\u2026",
       "11:58 PM — She's upside down! Air caught inside is holding her up.",
       "12:00 AM — Water is coming in through the broken windows. Air is bubbling out.",
-      "12:00 AM — Water is coming in through the broken windows. Air is bubbling out.",
-      "12:15 AM — Water is rising in the ballroom. The dome held for a while, but it leaks.",
+      "12:03 AM — The ballroom has filled with water.",
     ]);
   }, 30_000);
 });

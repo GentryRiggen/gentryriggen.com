@@ -313,22 +313,7 @@ function stormOpenings(spec: ShipSpec, ids: readonly string[]): RunOpening[] {
  * was tight) and her topside damage; for a wave ship every spot.
  */
 export function whatIfRealIds(spec: ShipSpec): string[] {
-  // The spots her real night smashes: a wave ship's real night may leave one
-  // whole (the Poseidon's dome).
-  if (spec.cause === "wave")
-    return waveSpots(spec).filter(
-      (id) =>
-        spec.realNight.length === 0 ||
-        (spec.wave?.spots.find((s) => s.id === id)?.openings ?? []).every((o) =>
-          spec.realNight.some(
-            (p) =>
-              p.compartmentId === o.compartmentId &&
-              p.x === o.x &&
-              p.zLow === o.zLow &&
-              p.zHigh === o.zHigh
-          )
-        )
-    );
+  if (spec.cause === "wave") return waveSpots(spec);
   if (spec.cause === "storm") {
     // Every hatch, her topside damage, and each grounding strip her real
     // run holds.
@@ -1062,17 +1047,11 @@ function makeBody(
 
 /** A trapped-air ship's cells' air (`spec.trappedAir`), each at the surface. */
 function airOf(spec: ShipSpec, cells: Cell[], boxes: Cell[]) {
-  const { leakM2, boxLeakM2 } = spec.trappedAir as NonNullable<
-    ShipSpec["trappedAir"]
-  >;
+  const leakM2 = (spec.trappedAir as NonNullable<ShipSpec["trappedAir"]>)
+    .leakM2;
   const all = cells.concat(boxes);
   const leak = Float64Array.from(all, (c) =>
-    max(
-      0,
-      (c.box
-        ? (boxLeakM2?.[spec.superstructure[c.boxIndex]?.id ?? ""] ?? leakM2.box)
-        : leakM2[spec.compartments[c.comp].kind]) ?? 0
-    )
+    max(0, (c.box ? leakM2.box : leakM2[spec.compartments[c.comp].kind]) ?? 0)
   );
   return makeTrappedAir(all, leak, makeAirStep(spec.waterDensity ?? RHO));
 }
@@ -1335,25 +1314,9 @@ function buildWorld(
       c.pumped ?? (ownPumps || c.kind === "boiler" || c.kind === "engine");
     if (c.burstM2 !== undefined) cells[i].burst = c.burstM2;
   });
-  const boxes = boxSlices.map((s, k) => {
-    const cell = makeCell(
-      s,
-      -1,
-      true,
-      0,
-      0,
-      false,
-      false,
-      BOX_PERMEABILITY,
-      0,
-      k
-    );
-    // A box built tight (its glass whole): its own edge and vent openings.
-    const own = spec.superstructure[k];
-    if (own.edgeM2PerM !== undefined) cell.edgeM2PerM = own.edgeM2PerM;
-    if (own.burstM2 !== undefined) cell.burst = own.burstM2;
-    return cell;
-  });
+  const boxes = boxSlices.map((s, k) =>
+    makeCell(s, -1, true, 0, 0, false, false, BOX_PERMEABILITY, 0, k)
+  );
   // A rocks ship's door was opened by hand on her real night ([SaS]): a
   // What if that is not her whole real damage keeps it shut. Each real
   // hole is matched by its compartment and x, not by identity (a copied
@@ -2073,9 +2036,7 @@ function boxFloodOf(
     const k = spec.superstructure.findIndex((s) => s.id === f.id);
     if (k < 0)
       throw new Error(`${spec.id}: boxFlood "${f.id}" is none of hers`);
-    // No spots: the box takes its fill whatever is smashed (a tight box
-    // the wave still half fills).
-    if (f.spots.length === 0 || f.spots.some((id) => open.has(id)))
+    if (f.spots.some((id) => open.has(id)))
       out.push({ k, fill: f.fill, fromU: f.fromU, toU: f.toU });
   }
   return out;

@@ -119,33 +119,29 @@ export function upsideDownStart(
   };
 }
 
-// --- The room's water -----------------------------------------------------------
-
-/** Volume of the dome's bowl filled `h` up from its crown (m³). */
-function bowlVolume(a: number, b: number, h: number): number {
-  const k = Math.min(1, Math.max(0, h / b));
-  return Math.PI * a * a * (h - (b / 3) * (1 - (1 - k) ** 3));
-}
+// --- The room's water (a ruling) ---------------------------------------------------
 
 /**
- * How high the water stands over the dome's crown (the room's lowest
- * point) with `fill` (0..1) of the room's volume full: the bowl first,
- * then the drum's straight sides up to the old floor.
+ * How deep the water stands over the glass floor (m; negative: that far
+ * under it) `t` shown seconds into the run: a ruling, not the sim's box fill
+ * (her real night floods that box by 18 s). An air pocket stays trapped in
+ * the ballroom and the sea creeps up through the dome's seals along
+ * `waterRise` (straight lines between its points, from `settledAtS`; held at
+ * its ends). The same whichever spots a What if smashes.
  */
-export function waterOverCrownM(ud: UpsideDownWalk, fill: number): number {
-  const { a, rise } = ud.dome;
-  const bowl = bowlVolume(a, rise, rise);
-  const total = bowl + ud.drumAreaM2 * ud.glassRaiseM;
-  const v = Math.max(0, Math.min(1, fill)) * total;
-  if (v >= bowl) return rise + (v - bowl) / ud.drumAreaM2;
-  let lo = 0;
-  let hi = rise;
-  for (let i = 0; i < 40; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (bowlVolume(a, rise, mid) < v) lo = mid;
-    else hi = mid;
+export function waterOverGlassM(ud: UpsideDownWalk, t: number): number {
+  const pts = ud.waterRise.points;
+  const s = t - ud.waterRise.settledAtS;
+  if (s <= pts[0].afterS) return pts[0].overGlassM;
+  for (let i = 1; i < pts.length; i += 1) {
+    if (s <= pts[i].afterS) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const u = (s - a.afterS) / (b.afterS - a.afterS);
+      return a.overGlassM + (b.overGlassM - a.overGlassM) * u;
+    }
   }
-  return (lo + hi) / 2;
+  return pts[pts.length - 1].overGlassM;
 }
 
 /**
@@ -160,45 +156,33 @@ export function waterRadiusM(ud: UpsideDownWalk, overCrownM: number): number {
   return a * Math.sqrt(Math.max(0, 1 - (1 - k) * (1 - k)));
 }
 
-/** The room's fill (0..1) from the sim frame (0 when the box is unknown). */
-export function roomFill(
-  ud: UpsideDownWalk,
-  spec: Pick<ShipSpec, "superstructure">,
-  boxWater: readonly number[] | undefined
-): number {
-  const i = spec.superstructure.findIndex((b) => b.id === ud.box);
-  return i >= 0 ? (boxWater?.[i] ?? 0) : 0;
-}
-
 /**
- * The earth z of the room's water surface, flat in the sea's frame: the
- * level for the fill over the crown, measured from the glass floor's
- * middle. In the turned walker's `StepContext.waterZ`.
+ * The earth z of the room's water surface, flat in the sea's frame, at
+ * shown time `t`. In the turned walker's `StepContext.waterZ`.
  */
 export function roomWaterEarthZ(
   ud: UpsideDownWalk,
   spec: Pick<ShipSpec, "decks" | "sheerZ">,
   pose: BodyPose,
-  fill: number
+  t: number
 ): number {
-  const over = waterOverCrownM(ud, fill) - ud.dome.rise;
   // Over the glass floor, along her own down (the world's up).
-  const z = glassZ(ud, spec) - over;
+  const z = glassZ(ud, spec) - waterOverGlassM(ud, t);
   return shipToEarth(pose, [ud.centre[0], 0, z])[2];
 }
 
 /** The frame the gate reads (a `SimFrame`'s part). */
 export interface GateFrame {
+  t?: number;
   listDeg?: number;
   bodies: readonly BodyPose[];
-  boxWater?: readonly number[];
 }
 
 /**
  * Whether she still holds the room up for a walker already in it: she
- * floats keel up (her whole piece rolled `opensAtHeelDeg` or more either
- * way, her keel out of the sea) and is unbroken. False for a map without
- * the data. The water ends a walk by itself (it reaches the waist).
+ * floats keel up (her angle from upright `opensAtHeelDeg` or more, her
+ * keel out of the sea) and is unbroken. False for a map without the data.
+ * The water ends a walk by itself (it reaches the waist).
  */
 export function upsideDownHolds(
   map: WalkMap,
@@ -213,24 +197,16 @@ export function upsideDownHolds(
 }
 
 /**
- * Whether the room can be stood in now: `upsideDownHolds`, and the water
- * no deeper over the glass floor than a knee.
+ * Whether the room can be stood in now: `upsideDownHolds`, and the ruled
+ * water no deeper over the glass floor than a knee.
  */
 export function upsideDownOpen(
   map: WalkMap,
-  spec: ShipSpec,
+  _spec: Pick<ShipSpec, "decks" | "sheerZ">,
   frame: GateFrame,
   broken: boolean
 ): boolean {
   const ud = map.upsideDown;
   if (!ud || !upsideDownHolds(map, frame, broken)) return false;
-  const pose = frame.bodies.find((b) => b.part === "whole")!;
-  const water = roomWaterEarthZ(
-    ud,
-    spec,
-    pose,
-    roomFill(ud, spec, frame.boxWater)
-  );
-  const floor = shipToEarth(pose, [ud.centre[0], 0, glassZ(ud, spec)])[2];
-  return water - floor <= WALK_KNEE_DEPTH_M;
+  return waterOverGlassM(ud, frame.t ?? 0) <= WALK_KNEE_DEPTH_M;
 }

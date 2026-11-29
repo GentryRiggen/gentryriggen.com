@@ -24,8 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       "Walk on the ceiling! When the giant wave turns the Poseidon upside down, you can stand inside her glass ballroom with the floor above your head",
       "The dance floor, the tables and the chairs all hang over you, and the glass dome is under your feet",
       "Watch the sea creep up inside the room. When it reaches your waist you swim out",
-      "In her real night the dome holds and the ballroom keeps some air. You have a few minutes to walk in it before the water gets too deep. Press Walk or the Places button once she is upside down",
-      "In a What if? where the wave smashes the dome, the ballroom fills up at once and you can't go in",
+      "Air stays trapped in the ballroom, so you have a few minutes to walk there: press Walk, or the Places button, once she is upside down",
     ],
   },
   {

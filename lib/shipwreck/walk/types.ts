@@ -151,8 +151,6 @@ export interface UpsideDownWalk {
   room: string;
   /** The Places button's label. */
   label: string;
-  /** A superstructure box (`spec.superstructure[i].id`): its fill is the room's water. */
-  box: string;
   /** Opens once she has rolled this far over (her angle from upright, degrees: `heelFromUpright`). */
   opensAtHeelDeg: number;
   /** The glass floor's deck, and its height over that deck's floor (m). */
@@ -162,9 +160,19 @@ export interface UpsideDownWalk {
   centre: V2;
   radiusM: number;
   sides: number;
-  /** The room's volume, for its water: the dome's bowl (semi-axes a, a, b: b is its rise) and the drum's plan area over it. */
+  /** The dome's bowl (semi-axes a, a, b: b is its rise), for the water's shape. */
   dome: { a: number; rise: number };
-  drumAreaM2: number;
+  /**
+   * The room's water, a ruling (never the sim's box fill): an air pocket stays
+   * trapped and the sea creeps up over the glass floor. `settledAtS` is the
+   * shown time she has settled keel up; the points are shown seconds after it
+   * and the water's depth over the glass floor then (m, negative: under it),
+   * straight lines between, in rising order.
+   */
+  waterRise: {
+    settledAtS: number;
+    points: readonly { afterS: number; overGlassM: number }[];
+  };
   /** Where the walker starts, in the room's own plan (ship-frame x, y), and their heading there (rad). */
   start: V2;
   startYaw: number;

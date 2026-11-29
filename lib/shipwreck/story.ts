@@ -719,7 +719,7 @@ export const WAVE_MOMENT_KINDS = [
   "rolling",
   "on-her-side",
   "keel-up-flooding",
-  "ballroom-filling",
+  "ballroom-full",
 ] as const;
 export type WaveMomentKind = (typeof WAVE_MOMENT_KINDS)[number];
 
@@ -746,12 +746,13 @@ export function leanFromUpright(listDeg: number): number {
 
 /**
  * Real seconds into her keel-up float when "water is coming in" is said,
- * (shown time runs 6 times slower than this once she is keel up: 2.5 minutes
- * is 25 shown seconds).
+ * and when the ballroom is said to be full (shown time runs 6 times slower
+ * than this once she is keel up: 2.5 minutes is 25 shown seconds).
  */
 const KEEL_UP_NOTE_S = 150;
-/** The ballroom is said to be filling once it is this full (her dome holds, so it takes minutes). */
-const BALLROOM_FILLING = 0.5;
+const BALLROOM_NOTE_S = 300;
+/** The ballroom counts as full at this share. */
+const BALLROOM_FULL = 0.9;
 
 /**
  * A wave ship's moments, from her frames (empty for any other ship). The
@@ -781,12 +782,9 @@ export function waveMoments(
     if (f) mark("keel-up-flooding", f);
     const room = ship.superstructure.findIndex((b) => b.id === "ballroom");
     if (room >= 0) {
-      const f2 = frames.find(
-        (x) =>
-          x.realT >= keelUp.realT &&
-          (x.boxWater?.[room] ?? 0) >= BALLROOM_FILLING
-      );
-      if (f2) mark("ballroom-filling", f2);
+      const f2 = frames.find((x) => x.realT >= keelUp.realT + BALLROOM_NOTE_S);
+      if (f2 && (f2.boxWater?.[room] ?? 0) >= BALLROOM_FULL)
+        mark("ballroom-full", f2);
     }
   }
   return out.sort((a, b) => a.t - b.t);
@@ -837,8 +835,8 @@ function waveCaption(
       return "She's upside down! Air caught inside is holding her up.";
     case "keel-up-flooding":
       return "Water is coming in through the broken windows. Air is bubbling out.";
-    case "ballroom-filling":
-      return "Water is rising in the ballroom. The dome held for a while, but it leaks.";
+    case "ballroom-full":
+      return "The ballroom has filled with water.";
     case "bow-under":
       return "Not enough air is left. She's sinking.";
     case "stern-under":

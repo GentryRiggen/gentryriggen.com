@@ -83,7 +83,7 @@ describe("the Poseidon's real night", () => {
     }
   });
 
-  it("floats keel up (165°–195°), her keel in the air, for at least 20 real minutes", () => {
+  it("floats keel up (165°–195°), keel and propellers in the air, for at least 20 real minutes", () => {
     const cap = ev("capsized")[0].t;
     // Afloat: from the hand-off until the first part goes under.
     const under = Math.min(
@@ -91,7 +91,6 @@ describe("the Poseidon's real night", () => {
     );
     let keelUp = 0;
     let dry = 0;
-    let propsDry = 0;
     const fr = track.frames;
     for (let i = 1; i < fr.length; i += 1) {
       const f = fr[i];
@@ -100,32 +99,18 @@ describe("the Poseidon's real night", () => {
       const l = list360(f.listDeg);
       if (l >= 165 && l <= 195) keelUp += dt;
       const p = f.bodies[0];
-      if (earthZ(p, ...KEEL) > 0) dry += dt;
-      if (PROPS.every((q) => earthZ(p, ...q) > 0)) propsDry += dt;
+      if (earthZ(p, ...KEEL) > 0 && PROPS.every((q) => earthZ(p, ...q) > 0))
+        dry += dt;
     }
     expect(keelUp).toBeGreaterThanOrEqual(20 * MIN);
     expect(dry).toBeGreaterThanOrEqual(20 * MIN);
-    // Her ballroom's dome holds (ruling): its air lifts her bow and her
-    // stern settles, so her propellers are out of the sea only for the
-    // first minutes (4.4 real min; 44.5 before the ruling).
-    expect(propsDry).toBeGreaterThanOrEqual(3 * MIN);
   });
 
-  it("keeps her ballroom's air a while, then floods it slowly (the dome holds)", () => {
+  it("fills the ballroom at least 90% within 5 real minutes", () => {
     const k = poseidon.superstructure.findIndex((s) => s.id === "ballroom");
-    const cap = ev("capsized")[0];
-    const fill = (f: (typeof track.frames)[number]) => f.boxWater?.[k] ?? 0;
-    // Under a tenth full for two real minutes after the hand-off...
-    for (const f of track.frames.filter(
-      (f) => f.realT <= cap.realT + 120 && f.t <= cap.t + 20
-    ))
-      expect(fill(f)).toBeLessThan(0.1);
-    // ...half full 10 to 30 real minutes in (17.5 shown minutes, measured
-    // from the hand-off), before she goes under.
-    const half = track.frames.find((f) => f.t > cap.t && fill(f) >= 0.5)!;
-    expect(half).toBeDefined();
-    expect(half.realT - cap.realT).toBeGreaterThan(10 * MIN);
-    expect(half.realT - cap.realT).toBeLessThan(30 * MIN);
+    const f = track.frames.find((f) => (f.boxWater?.[k] ?? 0) >= 0.9);
+    expect(f).toBeDefined();
+    expect(f!.realT).toBeLessThanOrEqual(5 * MIN);
   });
 
   it("holds her up on trapped air: it only falls from the wave on, and carries half her weight at 10 minutes", () => {
@@ -187,7 +172,7 @@ describe("the Poseidon's real night", () => {
         for (const v of [b.x, b.y, b.z, b.pitch, b.roll, b.yaw])
           expect(Number.isFinite(v)).toBe(true);
     // Keel up and afloat (a minute after the hand-off to three real
-    // minutes before she goes under): frame to frame her roll moves under (2°: the swing out to 239° and back with the ballroom dry)
+    // minutes before she goes under): frame to frame her roll moves under
     // 0.5° and never reverses by more than 0.05°.
     const under = ev("bow-under")[0] ?? ev("stern-under")[0];
     const fr = track.frames.filter(
@@ -196,9 +181,8 @@ describe("the Poseidon's real night", () => {
     for (let i = 2; i < fr.length; i += 1) {
       const d1 = fr[i - 1].bodies[0].roll - fr[i - 2].bodies[0].roll;
       const d2 = fr[i].bodies[0].roll - fr[i - 1].bodies[0].roll;
-      expect(Math.abs(d2)).toBeLessThan(2 * DEG);
-      // One snap back from her swing out to 239° (the dry ballroom's air).
-      if (d1 * d2 < 0) expect(Math.abs(d2)).toBeLessThan(2 * DEG);
+      expect(Math.abs(d2)).toBeLessThan(0.5 * DEG);
+      if (d1 * d2 < 0) expect(Math.abs(d2)).toBeLessThan(0.05 * DEG);
     }
   });
 });

@@ -40,8 +40,6 @@ const REAL_SINKS = new Set([
   "all",
   "fwd-win",
   "fwd-win+lobby",
-  // (With her dome whole and tight, the back windows alone now sink her.)
-  "aft-win",
   "aft-win+mid-win",
   "aft-win+lobby",
   "mid-win+fwd-win",
@@ -59,21 +57,10 @@ const lean = (deg: number) => {
 };
 
 describe("the Poseidon's What if", () => {
-  it("offers her seven spots; her real night smashes six, the dome holds", () => {
+  it("offers her seven spots, every one real", () => {
     expect(SPOTS).toHaveLength(7);
-    expect(whatIfRealIds(poseidon)).toEqual(
-      SPOTS.filter((id) => id !== "ballroom")
-    );
-    expect(
-      whatIfOpenings(
-        poseidon,
-        SPOTS.filter((id) => id !== "ballroom")
-      )
-    ).toEqual(poseidon.realNight);
-    // All seven add the dome's glass to her real night.
-    expect(whatIfOpenings(poseidon, SPOTS)).toHaveLength(
-      poseidon.realNight.length + 1
-    );
+    expect(whatIfRealIds(poseidon)).toEqual(SPOTS);
+    expect(whatIfOpenings(poseidon, SPOTS)).toEqual(poseidon.realNight);
   });
 
   describe.each(runs)("$wave wave, $ids", ({ wave, ids }) => {

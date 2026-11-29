@@ -10,7 +10,6 @@ import { swimmerFrom } from "../swim";
 import {
   glassZ,
   heelFromUpright,
-  roomFill,
   roomWaterEarthZ,
   turnedMap,
   turnedPose,
@@ -18,16 +17,16 @@ import {
   upsideDownHolds,
   upsideDownOpen,
   upsideDownStart,
-  waterOverCrownM,
+  waterOverGlassM,
   waterRadiusM,
 } from "../upsideDown";
 import { floorZ, pointInPolygon, walkMapFor, type WalkMap } from "..";
 
 /**
- * The Poseidon's ballroom keel up (1.28). In her real night the dome holds:
- * the ballroom keeps its air and floods over a few minutes, so it is open
- * from when she has rolled over until the water reaches a knee over the glass.
- * In a What if that smashes the dome it is full within seconds and never opens.
+ * The Poseidon's ballroom keel up (1.28). An air pocket stays trapped there
+ * (a ruling: `waterRise`, never the sim's box fill, which her real night
+ * floods by 18 s), so the room opens in her real night once she is keel up
+ * and stays open until the ruled water reaches the waist.
  */
 
 const spec = poseidon;
@@ -36,13 +35,13 @@ const ud = map.upsideDown!;
 const turned = turnedMap(map, spec)!;
 const DT = 0.1;
 const IDLE = { forward: 0, strafe: 0, lookDx: 0, lookDy: 0 };
-let domeWhole: SimTrack;
-let realNight: SimTrack;
+let real: SimTrack;
+let smashed: SimTrack;
 
 beforeAll(() => {
   const dome = spec.wave!.spots.find((s) => s.id === "ballroom")!.openings;
-  domeWhole = simulate(spec, spec.realNight);
-  realNight = simulate(spec, [...spec.realNight, ...dome]);
+  real = simulate(spec, spec.realNight);
+  smashed = simulate(spec, [...spec.realNight, ...dome]);
 });
 
 function openAt(track: SimTrack, t: number, m: WalkMap = map): boolean {
@@ -74,55 +73,55 @@ function ctxFor(tpose: BodyPose, waterZ: () => number): StepContext {
 }
 
 describe("when the upside-down ballroom opens", () => {
-  it("is shut in a What if that smashes the dome: the ballroom is full by 18 s", () => {
-    // At most a flicker while she is still rolling over.
-    const times = openTimes(realNight);
-    expect(times.length).toBeLessThanOrEqual(6);
-  });
-
-  it("opens in her real night, where the dome holds", () => {
-    const times = openTimes(domeWhole);
-    expect(times.length).toBeGreaterThan(100);
-    // From when she has rolled over for a few minutes of shown time.
+  it("opens in her real night once she is keel up, for a few minutes", () => {
+    const times = openTimes(real);
+    // From soon after the wave has rolled her over...
+    expect(times[0]).toBeGreaterThan(10);
     expect(times[0]).toBeLessThan(40);
-    // Open across her swing out and back (no gap).
+    // ...with no gap, to a little before the waist (shown 3-4 minutes).
     for (let i = 1; i < times.length; i += 1)
       expect(times[i] - times[i - 1]).toBeLessThanOrEqual(0.5);
-    expect(times[times.length - 1] - times[0]).toBeGreaterThan(120);
-    expect(times[times.length - 1] - times[0]).toBeLessThan(300);
+    const minutes = (times[times.length - 1] - times[0]) / 60;
+    expect(minutes).toBeGreaterThan(2);
+    expect(minutes).toBeLessThan(4);
   });
 
-  it("opens only once she has rolled over", () => {
-    const times = openTimes(domeWhole);
-    for (const t of times) {
-      const f = sampleTrack(domeWhole, t);
+  it("opens only once she has rolled over, her keel out of the sea", () => {
+    for (const t of openTimes(real)) {
+      const f = sampleTrack(real, t);
       expect(heelFromUpright(f.listDeg)).toBeGreaterThanOrEqual(
         ud.opensAtHeelDeg
       );
       expect(f.bodies[0].z).toBeGreaterThan(0);
     }
-    // Not while she is still rolling.
-    expect(openAt(domeWhole, 2)).toBe(false);
-    expect(openAt(domeWhole, 10)).toBe(false);
+    expect(openAt(real, 2)).toBe(false);
+    expect(openAt(real, 10)).toBe(false);
   });
 
-  it("closes once the room floods over a knee, and when she sinks", () => {
-    const times = openTimes(domeWhole);
+  it("is the same whichever spots the wave smashes: the water is a ruling", () => {
+    const a = openTimes(real);
+    const b = openTimes(smashed);
+    expect(b.length).toBeGreaterThan(100);
+    expect(b[b.length - 1]).toBeCloseTo(a[a.length - 1], 0);
+  });
+
+  it("shuts once the water is over a knee, and when she sinks", () => {
+    const times = openTimes(real);
     const last = times[times.length - 1];
-    expect(last).toBeLessThan(300);
-    const f = sampleTrack(domeWhole, last + 10);
-    expect(roomFill(ud, spec, f.boxWater)).toBeGreaterThan(0.45);
-    expect(openAt(domeWhole, domeWhole.endT - 1)).toBe(false);
-    const sunk = sampleTrack(domeWhole, domeWhole.endT - 1);
+    expect(waterOverGlassM(ud, last + 1)).toBeGreaterThan(0.5);
+    expect(openAt(real, last + 20)).toBe(false);
+    const sunk = sampleTrack(real, real.endT - 1);
     expect(upsideDownHolds(map, sunk, false)).toBe(false);
+    expect(openAt(real, real.endT - 1)).toBe(false);
   });
 
   it("is never open for a ship without the data, or once she breaks", () => {
     const other = walkMapFor("concordia") as WalkMap;
     expect(other.upsideDown).toBeUndefined();
-    const f = sampleTrack(domeWhole, 100);
+    const f = sampleTrack(real, 100);
     expect(upsideDownOpen(other, concordia, f, false)).toBe(false);
     expect(upsideDownOpen(map, spec, f, true)).toBe(false);
+    expect(upsideDownOpen(map, spec, f, false)).toBe(true);
   });
 
   it("is a Places button only while it is open", () => {
@@ -131,10 +130,10 @@ describe("when the upside-down ballroom opens", () => {
       walkPlaces("poseidon", {
         map,
         spec,
-        frame: sampleTrack(domeWhole, t),
+        frame: sampleTrack(real, t),
         target,
       }).map((p) => p.id);
-    const times = openTimes(domeWhole);
+    const times = openTimes(real);
     expect(placesAt(times[0])).toContain("upside-down");
     expect(placesAt(times[times.length - 1] + 40)).not.toContain("upside-down");
     expect(placesAt(2)).not.toContain("upside-down");
@@ -187,20 +186,15 @@ describe("the turned frame", () => {
 
 describe("walking the turned room", () => {
   it("keeps a bot on the glass floor, never off its plan, until the water takes them", () => {
-    const times = openTimes(domeWhole);
+    const times = openTimes(real);
     let w: WalkerState = upsideDownStart(ud);
     const plan = turned.areas[0].outline;
     let k = 0;
-    for (let t = times[0]; t < times[times.length - 1] + 40; t += DT) {
-      const f = sampleTrack(domeWhole, t);
+    for (let t = times[0]; t < times[times.length - 1] + 60; t += DT) {
+      const f = sampleTrack(real, t);
       const whole = f.bodies[0];
       const tp = turnedPose(whole, { ...whole });
-      const water = roomWaterEarthZ(
-        ud,
-        spec,
-        whole,
-        roomFill(ud, spec, f.boxWater)
-      );
+      const water = roomWaterEarthZ(ud, spec, whole, f.t);
       k += 1;
       // A wandering stick that runs into the wall now and then.
       const input = {
@@ -219,7 +213,8 @@ describe("walking the turned room", () => {
       expect(r.state.area).toBe(ud.room);
       expect(pointInPolygon([r.state.x, r.state.y], plan)).toBe(true);
       if (r.inWater) {
-        // The waist: they swim out beside her, a finite place.
+        // The waist, 3-4 minutes in: they swim out beside her.
+        expect(waterOverGlassM(ud, t)).toBeGreaterThan(0.8);
         const sw = swimmerFrom(turnState({ ...r.state }), whole, spec, map);
         expect(Number.isFinite(sw.x) && Number.isFinite(sw.y)).toBe(true);
         return;
@@ -231,25 +226,33 @@ describe("walking the turned room", () => {
 });
 
 describe("the room's water", () => {
-  it("rises from the crown through the bowl and the drum, wider as it does", () => {
-    expect(waterOverCrownM(ud, 0)).toBeCloseTo(0, 6);
-    let last = 0;
-    let lastR = 0;
-    for (let f = 0.05; f <= 1.0001; f += 0.05) {
-      const h = waterOverCrownM(ud, f);
-      expect(h).toBeGreaterThan(last);
-      const r = waterRadiusM(ud, h);
-      expect(r).toBeGreaterThanOrEqual(lastR);
-      last = h;
-      lastR = r;
+  it("rises on the ruled curve: under the glass at settle, over it at 2 minutes, at the waist by 4", () => {
+    const at = (s: number) => waterOverGlassM(ud, ud.waterRise.settledAtS + s);
+    expect(at(-5)).toBeLessThan(-3);
+    expect(at(0)).toBeLessThan(-3);
+    expect(at(120)).toBeCloseTo(0, 6);
+    expect(at(210)).toBeCloseTo(1, 6);
+    expect(at(240)).toBeLessThan(at(300));
+    // Never falls.
+    let last = -Infinity;
+    for (let s = 0; s < 400; s += 5) {
+      expect(at(s)).toBeGreaterThanOrEqual(last);
+      last = at(s);
     }
-    // Full: up to the old floor, the dome's foot radius.
-    expect(last).toBeCloseTo(ud.dome.rise + ud.glassRaiseM, 1);
-    expect(lastR).toBeCloseTo(ud.dome.a, 5);
+  });
+
+  it("is wider as it rises through the dome's bowl", () => {
+    expect(waterRadiusM(ud, 0)).toBe(0);
+    let last = 0;
+    for (let h = 0.5; h <= ud.dome.rise + 1; h += 0.5) {
+      const r = waterRadiusM(ud, h);
+      expect(r).toBeGreaterThanOrEqual(last);
+      last = r;
+    }
+    expect(last).toBeCloseTo(ud.dome.a, 5);
   });
 
   it("stands her glass floor over the ballroom's floor by the dome's foot height", () => {
-    // Flat decks: the floor's height is one number across the room.
     expect(glassZ(ud, spec)).toBeCloseTo(
       floorZ(map, ud.room, ud.centre[0] + 9, spec) + ud.glassRaiseM,
       6
