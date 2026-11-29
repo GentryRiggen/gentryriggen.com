@@ -44,7 +44,8 @@ const CHEVRONS = [
 /**
  * The walk stick, always drawn while walking or floating: a ring with a
  * knob and four arrows. Dragging it writes `walkInput.forward/strafe`;
- * letting go (or the stick going away mid-drag) zeroes them. The knob
+ * letting go (a lift anywhere, a cancel, a lost capture, or the stick
+ * going away mid-drag) zeroes them, and a new touch always takes over. The knob
  * moves with every pointer event, so it is placed on the element, not
  * through React state.
  */
@@ -55,14 +56,27 @@ export default function WalkJoystick() {
   const [isDragging, setIsDragging] = useState(false);
 
   // Gone mid-drag (Fly, a restart): let go, so nobody keeps walking.
+  // While mounted, a lift or cancel anywhere on the page also lets go:
+  // iOS can drop the pointerup on the stick itself (a lift off the ring
+  // with no capture), which used to leave it walking one way for good.
   useEffect(() => {
     const pointer = pointerRef;
+    const onWindowEnd = (e: PointerEvent) => {
+      if (pointer.current !== e.pointerId) return;
+      release();
+    };
+    window.addEventListener("pointerup", onWindowEnd);
+    window.addEventListener("pointercancel", onWindowEnd);
     return () => {
+      window.removeEventListener("pointerup", onWindowEnd);
+      window.removeEventListener("pointercancel", onWindowEnd);
       if (pointer.current === null) return;
       pointer.current = null;
       walkInput.forward = 0;
       walkInput.strafe = 0;
     };
+    // release only touches refs and a state setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function moveKnob(x: number, y: number) {
@@ -83,7 +97,8 @@ export default function WalkJoystick() {
   }
 
   function onDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (pointerRef.current !== null) return;
+    // A new touch always takes the stick, even if the last one's lift was
+    // never heard: otherwise a lost pointerup locks it until walking ends.
     pointerRef.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -101,6 +116,10 @@ export default function WalkJoystick() {
 
   function onEnd(e: React.PointerEvent<HTMLDivElement>) {
     if (pointerRef.current !== e.pointerId) return;
+    release();
+  }
+
+  function release() {
     pointerRef.current = null;
     setIsDragging(false);
     walkInput.forward = 0;
@@ -118,6 +137,7 @@ export default function WalkJoystick() {
       onPointerMove={onMove}
       onPointerUp={onEnd}
       onPointerCancel={onEnd}
+      onLostPointerCapture={onEnd}
       className={`pointer-events-auto relative grid size-36 touch-none select-none place-items-center rounded-full border-4 shadow-lg shadow-black/50 backdrop-blur-md ${
         isDragging
           ? "border-amber-300 bg-slate-950/60 dark:bg-slate-950/60"
