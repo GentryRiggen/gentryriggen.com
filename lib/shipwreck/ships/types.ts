@@ -444,6 +444,11 @@ export interface ShipSpec {
     /** Its floor (m above the keel): a tier stacked on another box.
      *  Missing: the deck edge (`sheerZ`), as every earlier ship. */
     baseZ?: number;
+    /** A tight box (its glass whole): its edge flood opening per metre of
+     *  edge (m²/m, default `BOX_FLOOD_M2_PER_M`) and its vent burst opening
+     *  (m², default `VENT_BURST_M2`). */
+    edgeM2PerM?: number;
+    burstM2?: number;
   }[];
   compartments: readonly Compartment[]; // the 16 watertight compartments, aft to fwd
   realNight: readonly Opening[]; // the iceberg damage
@@ -712,6 +717,8 @@ export interface ShipSpec {
   trappedAir?: {
     /** Stated slow leak per space (m²), by kind; boxes use `box`. */
     leakM2: Partial<Record<Compartment["kind"] | "box", number>>;
+    /** A named box's own leak (m², by `superstructure[i].id`), over `leakM2.box`. */
+    boxLeakM2?: Record<string, number>;
   };
   /**
    * The rogue wave (a rule, not physics, for her roll): its group joins

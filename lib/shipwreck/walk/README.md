@@ -272,12 +272,14 @@ and chairs hang overhead for free, and `CapsizedRoom.tsx` adds the glass disc
 and the water.
 
 - **Opens** (`upsideDownOpen`): `heelFromUpright(listDeg)` ≥ `opensAtHeelDeg`
-  (160°; the sim's roll is unwrapped, 288° is 72° over), her whole piece
+  (115°; the sim's roll is unwrapped, 288° is 72° over), her whole piece
   unbroken with her keel out of the sea, and the room's water, the sim's box
   fill (`ud.box`) through the room's volume (`waterOverCrownM`), no deeper than
-  a knee over the glass. In her real night the ballroom's box is full by 18 s
-  (the dome is smashed), so it never opens there; in a What if with the dome
-  left whole it is open for roughly 8 s after she settles.
+  a knee over the glass. In her real night the dome holds (ruling: it is
+  not among her real night's smashed spots, and the ballroom box has its own
+  tight `edgeM2PerM` / `burstM2` and `boxLeakM2`), so it fills over minutes
+  and is open from about 17 s of shown time to about 215 s; a What if that
+  smashes the dome fills it in seconds and it never opens.
 - **Ends**: the water at the waist (`WALK_IN_WATER_DEPTH_M`), or she stops
   holding the room (`upsideDownHolds`: sunk, broken, rolled back), puts them in
   the sea as the end of a deck walk does. Rulings: the walkable floor is a flat

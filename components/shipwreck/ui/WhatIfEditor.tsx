@@ -143,7 +143,7 @@ function wordsOf(spec: ShipSpec) {
         note: "Stern ← · → Bow. Red: the giant wave smashes her left (port) side there, and the sea can pour in.",
         real: "Like the real night",
         realAria:
-          "Like the real night: the giant wave smashes all seven spots on her left side",
+          "Like the real night: the giant wave smashes six of the seven spots on her left side (not the dome)",
         clear: "Clear: the wave smashes nothing",
         icon: "wave" as const,
         go: "Go: start the night with these choices",

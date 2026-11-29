@@ -171,6 +171,8 @@ export interface Cell {
   cross: number;
   /** The opening once its deck is VENT_BURST_M under (m²). */
   burst: number;
+  /** The edge's flood opening per metre of edge (m²/m): a box's or a hull cell's. */
+  edgeM2PerM: number;
 }
 
 export function makeCell(
@@ -209,6 +211,7 @@ export function makeCell(
     deck: [],
     pumped: false,
     burst: VENT_BURST_M2,
+    edgeM2PerM: box ? BOX_FLOOD_M2_PER_M : DOWNFLOOD_M2_PER_M,
     perm,
     cap: slice.capacity * perm,
     water: 0,
@@ -435,7 +438,7 @@ export function seaInflow(
   // A centre cell takes the hull's own deck edges; a wing takes none.
   const s = c.slice;
   const nv = s.nv;
-  const perM = c.box ? BOX_FLOOD_M2_PER_M : DOWNFLOOD_M2_PER_M;
+  const perM = c.edgeM2PerM;
   const iPort = c.box ? 0 : nv / 2 - 1;
   const iStbd = c.box ? nv - 1 : nv / 2;
   const span = s.span;
@@ -537,7 +540,7 @@ function seaInflowAir(
     }
   }
   const s = c.slice;
-  const perM = c.box ? BOX_FLOOD_M2_PER_M : DOWNFLOOD_M2_PER_M;
+  const perM = c.edgeM2PerM;
   const edge = s.span && s.span.side === "centre" ? s.edgeHb : undefined;
   const floods = edgeFloods(c);
   let deepest = 0;

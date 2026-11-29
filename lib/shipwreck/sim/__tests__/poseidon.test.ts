@@ -211,8 +211,10 @@ describe("the Poseidon's data", () => {
     expect(wave.spots.filter((s) => s.fwd).map((s) => s.id)).toEqual([
       "fwd-win",
     ]);
-    // Her real night is every spot.
-    expect(poseidon.realNight).toEqual(wave.spots.flatMap((s) => s.openings));
+    // Her real night is every spot but the dome, which holds (ruling).
+    expect(poseidon.realNight).toEqual(
+      wave.spots.filter((s) => s.id !== "ballroom").flatMap((s) => s.openings)
+    );
   });
 
   it("meets the wave: 30 m, one crest, from her port beam, in an Hs 3 m swell (R7)", () => {

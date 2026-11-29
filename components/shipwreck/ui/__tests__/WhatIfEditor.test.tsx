@@ -675,7 +675,7 @@ describe("What if? for a wave ship (the Poseidon, 1.11)", () => {
     "lobby",
   ];
 
-  it("offers seven spot pictures and the three-way wave chip, all seven on", () => {
+  it("offers seven spot pictures and the three-way wave chip, the dome whole", () => {
     editor(poseidon);
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -686,15 +686,19 @@ describe("What if? for a wave ship (the Poseidon, 1.11)", () => {
     expect(chips).toHaveLength(7);
     for (const id of SPOTS) {
       const chip = screen.getByTestId(`shipwreck-chip-${id}`);
-      expect(chip).toHaveAttribute("aria-checked", "true");
+      // Her real night smashes all but the dome.
+      expect(chip).toHaveAttribute(
+        "aria-checked",
+        id === "ballroom" ? "false" : "true"
+      );
       // A picture, then a few words.
       expect(chip.querySelector("svg")).not.toBeNull();
     }
     expect(screen.getByTestId("shipwreck-chip-ballroom")).toHaveAccessibleName(
-      "The ballroom dome: the wave smashes it"
+      "The ballroom dome: the wave leaves it whole"
     );
     expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
-      "7 smashed spots"
+      "6 smashed spots"
     );
     // The wave chip: real to start with, each labelled, one help line.
     const chip = screen.getByRole("radiogroup", { name: "The wave" });

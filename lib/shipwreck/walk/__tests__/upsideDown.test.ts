@@ -24,10 +24,10 @@ import {
 import { floorZ, pointInPolygon, walkMapFor, type WalkMap } from "..";
 
 /**
- * The Poseidon's ballroom keel up (1.28). In her real night the dome is
- * smashed and the ballroom is full by 18 s, so it never opens; in a What if
- * with the dome whole it fills slowly (a rule of the sim's box fill) and is
- * open for the seconds after she settles, until the water reaches a knee.
+ * The Poseidon's ballroom keel up (1.28). In her real night the dome holds:
+ * the ballroom keeps its air and floods over a few minutes, so it is open
+ * from when she has rolled over until the water reaches a knee over the glass.
+ * In a What if that smashes the dome it is full within seconds and never opens.
  */
 
 const spec = poseidon;
@@ -40,9 +40,9 @@ let domeWhole: SimTrack;
 let realNight: SimTrack;
 
 beforeAll(() => {
-  const noDome = spec.realNight.filter((o) => o.compartmentId !== "ballroom");
-  domeWhole = simulate(spec, noDome);
-  realNight = simulate(spec, spec.realNight);
+  const dome = spec.wave!.spots.find((s) => s.id === "ballroom")!.openings;
+  domeWhole = simulate(spec, spec.realNight);
+  realNight = simulate(spec, [...spec.realNight, ...dome]);
 });
 
 function openAt(track: SimTrack, t: number, m: WalkMap = map): boolean {
@@ -74,13 +74,26 @@ function ctxFor(tpose: BodyPose, waterZ: () => number): StepContext {
 }
 
 describe("when the upside-down ballroom opens", () => {
-  it("never opens in her real night: the ballroom is full by 18 s", () => {
-    expect(openTimes(realNight)).toEqual([]);
+  it("is shut in a What if that smashes the dome: the ballroom is full by 18 s", () => {
+    // At most a flicker while she is still rolling over.
+    const times = openTimes(realNight);
+    expect(times.length).toBeLessThanOrEqual(6);
   });
 
-  it("opens in a dome-whole What if once she has rolled over, and only then", () => {
+  it("opens in her real night, where the dome holds", () => {
     const times = openTimes(domeWhole);
-    expect(times.length).toBeGreaterThan(8);
+    expect(times.length).toBeGreaterThan(100);
+    // From when she has rolled over for a few minutes of shown time.
+    expect(times[0]).toBeLessThan(40);
+    // Open across her swing out and back (no gap).
+    for (let i = 1; i < times.length; i += 1)
+      expect(times[i] - times[i - 1]).toBeLessThanOrEqual(0.5);
+    expect(times[times.length - 1] - times[0]).toBeGreaterThan(120);
+    expect(times[times.length - 1] - times[0]).toBeLessThan(300);
+  });
+
+  it("opens only once she has rolled over", () => {
+    const times = openTimes(domeWhole);
     for (const t of times) {
       const f = sampleTrack(domeWhole, t);
       expect(heelFromUpright(f.listDeg)).toBeGreaterThanOrEqual(
@@ -88,8 +101,6 @@ describe("when the upside-down ballroom opens", () => {
       );
       expect(f.bodies[0].z).toBeGreaterThan(0);
     }
-    // One run of times, not on and off.
-    expect(times[times.length - 1] - times[0]).toBeLessThan(times.length);
     // Not while she is still rolling.
     expect(openAt(domeWhole, 2)).toBe(false);
     expect(openAt(domeWhole, 10)).toBe(false);
@@ -98,8 +109,8 @@ describe("when the upside-down ballroom opens", () => {
   it("closes once the room floods over a knee, and when she sinks", () => {
     const times = openTimes(domeWhole);
     const last = times[times.length - 1];
-    expect(last).toBeLessThan(60);
-    const f = sampleTrack(domeWhole, last + 5);
+    expect(last).toBeLessThan(300);
+    const f = sampleTrack(domeWhole, last + 10);
     expect(roomFill(ud, spec, f.boxWater)).toBeGreaterThan(0.45);
     expect(openAt(domeWhole, domeWhole.endT - 1)).toBe(false);
     const sunk = sampleTrack(domeWhole, domeWhole.endT - 1);
@@ -109,7 +120,7 @@ describe("when the upside-down ballroom opens", () => {
   it("is never open for a ship without the data, or once she breaks", () => {
     const other = walkMapFor("concordia") as WalkMap;
     expect(other.upsideDown).toBeUndefined();
-    const f = sampleTrack(domeWhole, 30);
+    const f = sampleTrack(domeWhole, 100);
     expect(upsideDownOpen(other, concordia, f, false)).toBe(false);
     expect(upsideDownOpen(map, spec, f, true)).toBe(false);
   });
@@ -125,7 +136,7 @@ describe("when the upside-down ballroom opens", () => {
       }).map((p) => p.id);
     const times = openTimes(domeWhole);
     expect(placesAt(times[0])).toContain("upside-down");
-    expect(placesAt(times[times.length - 1] + 20)).not.toContain("upside-down");
+    expect(placesAt(times[times.length - 1] + 40)).not.toContain("upside-down");
     expect(placesAt(2)).not.toContain("upside-down");
   });
 });
@@ -180,7 +191,7 @@ describe("walking the turned room", () => {
     let w: WalkerState = upsideDownStart(ud);
     const plan = turned.areas[0].outline;
     let k = 0;
-    for (let t = times[0]; t < times[times.length - 1] + 20; t += DT) {
+    for (let t = times[0]; t < times[times.length - 1] + 40; t += DT) {
       const f = sampleTrack(domeWhole, t);
       const whole = f.bodies[0];
       const tp = turnedPose(whole, { ...whole });

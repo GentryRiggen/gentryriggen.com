@@ -246,14 +246,14 @@ const BALLROOM_AREA_M2 = (() => {
  * The ballroom keel up: you stand on a glass floor across the dome's foot
  * (the old ceiling, 5.1 m over the dance floor), the dome's bowl below you
  * and the dance floor, tables and chairs hanging overhead. It opens once she
- * has rolled 160° over (she settles at about 175-180°) while the ballroom's
+ * is within 65° of keel up (she settles at about 180-185°, but swings out to 239° at about 4 real minutes, a dry ballroom's doing) while the ballroom's
  * water, the sim's box fill, is under a knee over the glass.
  */
 const UPSIDE_DOWN: UpsideDownWalk = {
   room: "ballroom",
   label: "Upside-down ballroom",
   box: "ballroom",
-  opensAtHeelDeg: 160,
+  opensAtHeelDeg: 115,
   deck: "12",
   glassRaiseM: BALLROOM_EAVES_M,
   centre: BALLROOM_C,

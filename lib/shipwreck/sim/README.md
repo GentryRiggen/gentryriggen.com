@@ -2343,7 +2343,7 @@ Her data (`ships/poseidon.ts`, each "ours"):
   lower tiers from 50 to 100%; each behind its spots: `aft-lower`,
   `aft-upper`, `top-aft` behind `aft-win`; `mid-lower`, `mid-upper`
   behind `mid-win` or `lobby`; `fwd-lower`, `fwd-upper` behind `fwd-win`;
-  `ballroom` behind `ballroom`. `stern` and `vents` open only her hull.
+  `ballroom` behind `ballroom` (not in her real night since 1.28). `stern` and `vents` open only her hull.
 - **Trapped air (R8)**, leaks per space: hull 0.01 m², engine rooms
   0.004 m², boxes 0.03 m² (range 0.001–0.05).
 - **Power.** Blackout by list at 60° (`blackout.listDeg`, a rule; the
@@ -2762,10 +2762,14 @@ Results (real night, `poseidonNight.test.ts`):
 - Afloat keel up 44.5 real minutes: 173.5–190° (180.0–180.5° from 4
   minutes on); at 10 minutes 180.0°, trim 0.16°, her keel 9.0 m out of
   the sea (15.7 m the most); trim −0.3° to 3.6° by the bow as she goes;
-  keel and propellers in the air 44.5 real minutes.
+  keel in the air 44 real minutes, propellers 4.4 (her ballroom's air trims her by the bow up; 44.5 before the 1.28 ruling); sinks at 494.0 s shown (494.6 before).
 - From `capsized` to her rest she is never under 170° from upright.
-- The ballroom 90% full at 18 s (met by the box flood, a rule: through
-  its dome alone, 85–89% at 5 minutes).
+- The ballroom's dome holds in her real night (ruling, ours; 1.28: the
+  dome is not among the spots her real night smashes, and the ballroom box
+  is tight: `edgeM2PerM` 0.003, `burstM2` 0.05, `boxLeakM2` 0.005): it
+  keeps its air, under 10% full for her first 2 real minutes keel up, half
+  full at about 17 real minutes and 85% at the end. A What if that smashes
+  the dome fills it by 18 s (the box flood).
 - Her hull's air carries 73% of her weight at 10 real minutes; her
   total air never rises from step to step from the wave on.
 - Her keel goes under at 44.9 real minutes (the keel-under rule from
@@ -2800,107 +2804,107 @@ rule holds her keel up from then.
 
 ## Pass criteria (enforced by `__tests__/`)
 
-| Criterion                                           | Result                                                                                   |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Undamaged: floats at her draught ±0.1 m, trim ±0.2° | 9.82 m, trim 0.00° (list 1.4° to port from the TCG)                                      |
-| Displacement within 3%, GM 0.6–2.5 m                | +0.1%, GM 0.80 m                                                                         |
-| Breakup 2:05–2:25 AM                                | 2:14:01 AM (±5% strength: 2:12:06, 2:15:51)                                              |
-| Break 35–45% of LBP from the stern, funnels 3–4     | x = −27.1 m, 39.5%                                                                       |
-| Trim at the break 8°–25°                            | 10.8°                                                                                    |
-| Stern under 2:10–2:30 AM                            | 2:15:52 AM                                                                               |
-| List under 10° before the break                     | at most 1.5° (to port)                                                                   |
-| What if 1–4 forward (every subset): afloat, whole   | all 15 float, steady by 12:30 AM                                                         |
-| What if 5 forward: later than the real night        | sinks 2:52:48 AM (breaks 2:50:58)                                                        |
-| What if 7 forward: sooner                           | sinks 1:12:23 AM                                                                         |
-| Every single compartment, first 1–8, mixed sets     | float steady, or sink with every part on the floor                                       |
-| Deterministic                                       | two runs deep-equal                                                                      |
-| Whole real night `simulate`                         | about 0.8–1.2 s (test allows 3 s and logs it)                                            |
-| `advance(8)`                                        | slowest call about 8.5 ms                                                                |
-| Lusitania: displacement within 2%, GM 0.5–1.2 m     | 35,654 t (+0.0%), GM 0.84 m; Cb 0.610 at load                                            |
-| Lusitania: list ≥ 12° by 2:15, at most 15–30°       | 21.7° at 2:15, at most 24.8°                                                             |
-| Lusitania: down by the head from 2:12               | trim > 0 from 2:12 on (1.5° then)                                                        |
-| Lusitania: bow on the floor, stern in the air       | bow lands 2:27:25 PM, trim 26°                                                           |
-| Lusitania: gone at 2:25–2:32 PM (real 2:28)         | 2:28:05 PM, no breakup                                                                   |
-| Lusitania: at rest on her starboard side (≥ 45°)    | 75° (she goes under at 59°; the survey's rule)                                           |
-| Titanic What-ifs as 1.0                             | 83 checked frame by frame against e5fd6da4: same                                         |
-| Lusitania: explosion within 30 s                    | 8 s                                                                                      |
-| Lusitania What-if: 12 spots × portholes open/shut   | all finite, all float steady or rest on the floor                                        |
-| Lusitania portholes shut at the real spot           | floats (open: sinks at 2:28:05 PM)                                                       |
-| Lusitania real afternoon `simulate`                 | about 0.5–0.9 s (the Titanic's 3 s budget)                                               |
-| Lusitania tracks as 1.1                             | 3 runs, every 50th frame to 1e-9: same                                                   |
-| Storm field: 4σ of a 6 h record                     | within 5% of Hs at three places                                                          |
-| Fresh water: same mass floats deeper                | 1025/1000 by volume                                                                      |
-| Box laker: calmer ships less, worse more            | < 0.5×, > 1.5× the real storm's water in 30 min                                          |
-| Box laker: a hatch fails under its head of water    | `hatch-fails`, then > 5× the inflow                                                      |
-| Box in 120 m: bow upright, stern upside down        | bow 0°, stern 180°, 5 m apart, none in the floor                                         |
-| Fitzgerald: LOA, beam, depth, displacement, GM      | 222.2 m, 22.86 m, 11.89 m; 34,750 t, 3.80 m                                              |
-| Fitzgerald: freeboard 3.2–3.8 m, cargo 26,535 t     | 3.56 m; 26,535 t (41.1/15.5/43.4% by hold)                                               |
-| Fitzgerald: starboard list 1–8° at 5:30 PM (R14)    | 5.0° (topside alone: 0.0°)                                                               |
-| Fitzgerald: water rising, afloat at 7:10            | 754 / 1,349 / 1,795 / 2,031+ t at 4:30–7:10                                              |
-| Fitzgerald: storm's water over her deck, by 7:00    | 490 m³ (her holds'); the graze the tanks'                                                |
-| Fitzgerald: still water, all damage: afloat 9:00 PM | floats, 1,568 t, list 6.0°                                                               |
-| Fitzgerald: sisters' time inside 7:00–7:15 PM (R15) | 7:11:55 PM (re-locked); the table above                                                  |
-| Fitzgerald: still water sinks nothing by 9:00 PM    | floats, no cover fails                                                                   |
-| Fitzgerald: a cover fails, bow under 7:10–7:25      | first cover 7:11:37 PM, bow under 7:12:03 PM                                             |
-| Fitzgerald: bow lands ≤ 3 min, stern top ≥ −5 m     | 7:12:44 PM (41 s), house +2.6 m, hull +0.8 m                                             |
-| Fitzgerald: stern under ≤ 5 s after the bow lands   | 1.7 s                                                                                    |
-| Fitzgerald: breaks after the bow lands              | as it strikes, x = 17.9 m, before the stern lands                                        |
-| Fitzgerald: stern rolls in the water (R10)          | 180° as it first touches; 0° more on the floor                                           |
-| Fitzgerald: rests                                   | bow 0.1°, stern 180°; sections 35 m apart                                                |
-| Green water: on and off her deck in seconds         | a 4.2 m swell: yes; still water, a 1 m sea: none                                         |
-| Fitzgerald: funnel stays; dive in real time (R11)   | no `funnel-falls`; shown t = real t                                                      |
-| Fitzgerald ride: pitch ≤ 6°, roll ≤ 10°             | at most 2.0°, 0.6°                                                                       |
-| Fitzgerald What-if: 24 runs                         | all finite, inside endT; no damage sinks later                                           |
-| Fitzgerald: real spots = real run; none + calmer    | identical tracks; she reaches Whitefish Bay                                              |
-| Carpathia: LOA, LBP, beam; displacement, GM         | 170.08, 164.59, 19.66 m; 18,509 t (+0.0%), 1.14 m                                        |
-| Carpathia: hits at 0, 8 and 5,700 s, port side      | `torpedo-hit` 2 at 8 s, 3 at 5,700 s (10:50 AM)                                          |
-| Carpathia: list to port 0.5–10° at 9:25, ≤ 15°      | 3.6° at 9:25 (1.0° by 10:50); at most 9.7° (15 s)                                        |
-| Carpathia: down by the head 9:25–10:50              | 0.82° at 9:25, 1.02° at 10:50                                                            |
-| Carpathia: afloat at 10:50, forecastle edge out     | sinkage 12.38 m (from 8.00), 11,387 t aboard                                             |
-| Carpathia: stern under 10:55–11:50 AM               | 11:02:48 AM (6,468 s)                                                                    |
-| Carpathia: bow first, stern last (the photograph)   | bow down 57° at stern-under; met under R20 (≤ 0.8° by the stern, 8 min 14 s)             |
-| Carpathia: her way down is seen (R22)               | 31 s stern-under to rest in real time; stern ≤ 12.2 m/s; stern lands 16 s after the bow  |
-| Carpathia: no breakup afloat; rests upright to port | none; roll −4.0°, pitch +4.3°, lowest −167.1 m                                           |
-| Carpathia: without the third torpedo                | sinks later, 11:15:51 AM; all nine single hits float                                     |
-| Carpathia What-if: 97 runs (sims lane)              | all finite, inside `END_T`; 3+ hits ≤ the first two                                      |
-| Carpathia real morning `simulate`                   | about 0.45 s (the test allows 4.5 s)                                                     |
-| Britannic: LOA, beam; displacement, GM              | 269.1 m, 28.65 m; 52,653 t (+0.0%), 0.80 m                                               |
-| Britannic: explosion at the mine                    | 8:12:01 AM (1 s)                                                                         |
-| Britannic: added list ≥ 2° by 8:30, growing to 8:55 | not met (−0.7°, −0.9°): `it.failing`, Known limits                                       |
-| Britannic: adds 8–30° of list before the bow lands  | 25.0° (as the bow strikes, 9:03:55)                                                      |
-| Britannic: down by the head from 8:17 AM            | yes (1.5° at 8:17, 3.4° at 8:27)                                                         |
-| Britannic: E-deck portholes under 10–22 min         | 12:28 after the mine (real about 15)                                                     |
-| Britannic: bow lands before the stern is under      | bow 9:03:55, stern 9:06:01 (up then)                                                     |
-| Britannic: gone in 45–65 min (real 55), whole       | 54:01 (9:06:01 AM); girder peak 0.97                                                     |
-| Britannic: rests on her starboard side (≥ 60°)      | 89.9°                                                                                    |
-| Britannic: funnels fall one after another           | 9:00:26, 9:02:33, 9:03:29 (dummy 9:04:05)                                                |
-| Britannic What-if: 8 toggle combinations            | all finite, in endT; any one fixed: later                                                |
-| Britannic: a mine in a boiler room's double skin    | floats steady (each of the six)                                                          |
-| Concordia: LOA, LBP, beam; displacement, GM         | 290.2, 247.4, 35.5 m; 56,764 t (+0.3%), 2.27 m                                           |
-| Concordia: WTC 5, 6 full 2–6, 4–12 min              | 2.8, 8.0 min (level with the sea)                                                        |
-| Concordia: WTC 4, 7 full 30–50 min                  | 32.5, 45.3 min (95% under deck 0)                                                        |
-| Concordia: lights out 30–90 s, then emergency light | 58 s (real 51); 0.25 after                                                               |
-| Concordia: port first (≤ 5°), starboard by 22:20    | at most 4.8° to port (21:55); over at 22:13; 5.0° at 22:20, never back                   |
-| Concordia: 10° ± 4 at 22:30                         | 8.5°                                                                                     |
-| Concordia: down by the stern from 10 min            | 0.9° at 10 min, 1.6° at the touch                                                        |
-| Concordia: touches aft 48–62 min, 12–35 m, 12–25°   | 54.4 min (22:39:32), x −56.7 m, 14.6 m, 12.9°                                            |
-| Concordia: aground; 65° ± 2 at 00:30–01:00          | `aground` 22:39:32; 65.0° at 00:41:00 (shown 20.3 min later)                             |
-| Concordia: rest: heading 180–220°, ≤ 150 m from fix | 199.4°, 95 m                                                                             |
-| Concordia: lowest point at rest 20–32 m (spec)      | 14.6 m: PROPOSED 12–32 (the rule seats her where she touched; calibration)               |
-| Concordia: port shell and ⅓ of the houses out       | yes                                                                                      |
-| Concordia: no breakup, no stern-under; `aground`    | yes; 21,400 t aboard at the touch, 21,406 t at rest                                      |
-| Concordia: real night `simulate`                    | about 0.5 s (15 s before the floor speed-ups); to sea 8 s                                |
-| Concordia What-if: 45 tests (sims lane)             | every single and pair floats; 4–6, 5–7, 6–8 float; real five to sea sinks                |
-| Poseidon: LOA, LBP, beam; displacement, GM          | 305, 265, 36.0 m; 57,946 t (+0.8%), 2.0 m                                                |
-| Poseidon: roll ≥ 90° by 15 s, ≥ 150° by 25 s        | yes (190° at 25 s); `capsized` once                                                      |
-| Poseidon: lights out 3–20 s, then emergency light   | 9.4 s; 0.25 after                                                                        |
-| Poseidon: keel up 165–195° ≥ 20 real min            | 44.5 min afloat; keel and propellers out 44.5 min; never under 170° from upright to rest |
-| Poseidon: ballroom ≥ 90% within 5 real min          | 18 s (met by the box flood, a rule)                                                      |
-| Poseidon: hull air ≥ 50% of her weight at 10 min    | 73%; her total air never rises, step to step                                             |
-| Poseidon: under 35–60 real min, whole, `sank`       | 45.0 min; no breakup                                                                     |
-| Poseidon: lands keel up (180 ± 10°) at 4,000 m      | 180.0°, keel up all the way (the keel-under and dive rules)                              |
-| Poseidon: first frame to rest ≤ 15 shown min        | 10.3 min, inside `endS`                                                                  |
-| Poseidon What-if: 33 runs (sims lane)               | all finite, inside `endS`; outcomes pinned per set (calibration table)                   |
+| Criterion                                            | Result                                                                                   |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Undamaged: floats at her draught ±0.1 m, trim ±0.2°  | 9.82 m, trim 0.00° (list 1.4° to port from the TCG)                                      |
+| Displacement within 3%, GM 0.6–2.5 m                 | +0.1%, GM 0.80 m                                                                         |
+| Breakup 2:05–2:25 AM                                 | 2:14:01 AM (±5% strength: 2:12:06, 2:15:51)                                              |
+| Break 35–45% of LBP from the stern, funnels 3–4      | x = −27.1 m, 39.5%                                                                       |
+| Trim at the break 8°–25°                             | 10.8°                                                                                    |
+| Stern under 2:10–2:30 AM                             | 2:15:52 AM                                                                               |
+| List under 10° before the break                      | at most 1.5° (to port)                                                                   |
+| What if 1–4 forward (every subset): afloat, whole    | all 15 float, steady by 12:30 AM                                                         |
+| What if 5 forward: later than the real night         | sinks 2:52:48 AM (breaks 2:50:58)                                                        |
+| What if 7 forward: sooner                            | sinks 1:12:23 AM                                                                         |
+| Every single compartment, first 1–8, mixed sets      | float steady, or sink with every part on the floor                                       |
+| Deterministic                                        | two runs deep-equal                                                                      |
+| Whole real night `simulate`                          | about 0.8–1.2 s (test allows 3 s and logs it)                                            |
+| `advance(8)`                                         | slowest call about 8.5 ms                                                                |
+| Lusitania: displacement within 2%, GM 0.5–1.2 m      | 35,654 t (+0.0%), GM 0.84 m; Cb 0.610 at load                                            |
+| Lusitania: list ≥ 12° by 2:15, at most 15–30°        | 21.7° at 2:15, at most 24.8°                                                             |
+| Lusitania: down by the head from 2:12                | trim > 0 from 2:12 on (1.5° then)                                                        |
+| Lusitania: bow on the floor, stern in the air        | bow lands 2:27:25 PM, trim 26°                                                           |
+| Lusitania: gone at 2:25–2:32 PM (real 2:28)          | 2:28:05 PM, no breakup                                                                   |
+| Lusitania: at rest on her starboard side (≥ 45°)     | 75° (she goes under at 59°; the survey's rule)                                           |
+| Titanic What-ifs as 1.0                              | 83 checked frame by frame against e5fd6da4: same                                         |
+| Lusitania: explosion within 30 s                     | 8 s                                                                                      |
+| Lusitania What-if: 12 spots × portholes open/shut    | all finite, all float steady or rest on the floor                                        |
+| Lusitania portholes shut at the real spot            | floats (open: sinks at 2:28:05 PM)                                                       |
+| Lusitania real afternoon `simulate`                  | about 0.5–0.9 s (the Titanic's 3 s budget)                                               |
+| Lusitania tracks as 1.1                              | 3 runs, every 50th frame to 1e-9: same                                                   |
+| Storm field: 4σ of a 6 h record                      | within 5% of Hs at three places                                                          |
+| Fresh water: same mass floats deeper                 | 1025/1000 by volume                                                                      |
+| Box laker: calmer ships less, worse more             | < 0.5×, > 1.5× the real storm's water in 30 min                                          |
+| Box laker: a hatch fails under its head of water     | `hatch-fails`, then > 5× the inflow                                                      |
+| Box in 120 m: bow upright, stern upside down         | bow 0°, stern 180°, 5 m apart, none in the floor                                         |
+| Fitzgerald: LOA, beam, depth, displacement, GM       | 222.2 m, 22.86 m, 11.89 m; 34,750 t, 3.80 m                                              |
+| Fitzgerald: freeboard 3.2–3.8 m, cargo 26,535 t      | 3.56 m; 26,535 t (41.1/15.5/43.4% by hold)                                               |
+| Fitzgerald: starboard list 1–8° at 5:30 PM (R14)     | 5.0° (topside alone: 0.0°)                                                               |
+| Fitzgerald: water rising, afloat at 7:10             | 754 / 1,349 / 1,795 / 2,031+ t at 4:30–7:10                                              |
+| Fitzgerald: storm's water over her deck, by 7:00     | 490 m³ (her holds'); the graze the tanks'                                                |
+| Fitzgerald: still water, all damage: afloat 9:00 PM  | floats, 1,568 t, list 6.0°                                                               |
+| Fitzgerald: sisters' time inside 7:00–7:15 PM (R15)  | 7:11:55 PM (re-locked); the table above                                                  |
+| Fitzgerald: still water sinks nothing by 9:00 PM     | floats, no cover fails                                                                   |
+| Fitzgerald: a cover fails, bow under 7:10–7:25       | first cover 7:11:37 PM, bow under 7:12:03 PM                                             |
+| Fitzgerald: bow lands ≤ 3 min, stern top ≥ −5 m      | 7:12:44 PM (41 s), house +2.6 m, hull +0.8 m                                             |
+| Fitzgerald: stern under ≤ 5 s after the bow lands    | 1.7 s                                                                                    |
+| Fitzgerald: breaks after the bow lands               | as it strikes, x = 17.9 m, before the stern lands                                        |
+| Fitzgerald: stern rolls in the water (R10)           | 180° as it first touches; 0° more on the floor                                           |
+| Fitzgerald: rests                                    | bow 0.1°, stern 180°; sections 35 m apart                                                |
+| Green water: on and off her deck in seconds          | a 4.2 m swell: yes; still water, a 1 m sea: none                                         |
+| Fitzgerald: funnel stays; dive in real time (R11)    | no `funnel-falls`; shown t = real t                                                      |
+| Fitzgerald ride: pitch ≤ 6°, roll ≤ 10°              | at most 2.0°, 0.6°                                                                       |
+| Fitzgerald What-if: 24 runs                          | all finite, inside endT; no damage sinks later                                           |
+| Fitzgerald: real spots = real run; none + calmer     | identical tracks; she reaches Whitefish Bay                                              |
+| Carpathia: LOA, LBP, beam; displacement, GM          | 170.08, 164.59, 19.66 m; 18,509 t (+0.0%), 1.14 m                                        |
+| Carpathia: hits at 0, 8 and 5,700 s, port side       | `torpedo-hit` 2 at 8 s, 3 at 5,700 s (10:50 AM)                                          |
+| Carpathia: list to port 0.5–10° at 9:25, ≤ 15°       | 3.6° at 9:25 (1.0° by 10:50); at most 9.7° (15 s)                                        |
+| Carpathia: down by the head 9:25–10:50               | 0.82° at 9:25, 1.02° at 10:50                                                            |
+| Carpathia: afloat at 10:50, forecastle edge out      | sinkage 12.38 m (from 8.00), 11,387 t aboard                                             |
+| Carpathia: stern under 10:55–11:50 AM                | 11:02:48 AM (6,468 s)                                                                    |
+| Carpathia: bow first, stern last (the photograph)    | bow down 57° at stern-under; met under R20 (≤ 0.8° by the stern, 8 min 14 s)             |
+| Carpathia: her way down is seen (R22)                | 31 s stern-under to rest in real time; stern ≤ 12.2 m/s; stern lands 16 s after the bow  |
+| Carpathia: no breakup afloat; rests upright to port  | none; roll −4.0°, pitch +4.3°, lowest −167.1 m                                           |
+| Carpathia: without the third torpedo                 | sinks later, 11:15:51 AM; all nine single hits float                                     |
+| Carpathia What-if: 97 runs (sims lane)               | all finite, inside `END_T`; 3+ hits ≤ the first two                                      |
+| Carpathia real morning `simulate`                    | about 0.45 s (the test allows 4.5 s)                                                     |
+| Britannic: LOA, beam; displacement, GM               | 269.1 m, 28.65 m; 52,653 t (+0.0%), 0.80 m                                               |
+| Britannic: explosion at the mine                     | 8:12:01 AM (1 s)                                                                         |
+| Britannic: added list ≥ 2° by 8:30, growing to 8:55  | not met (−0.7°, −0.9°): `it.failing`, Known limits                                       |
+| Britannic: adds 8–30° of list before the bow lands   | 25.0° (as the bow strikes, 9:03:55)                                                      |
+| Britannic: down by the head from 8:17 AM             | yes (1.5° at 8:17, 3.4° at 8:27)                                                         |
+| Britannic: E-deck portholes under 10–22 min          | 12:28 after the mine (real about 15)                                                     |
+| Britannic: bow lands before the stern is under       | bow 9:03:55, stern 9:06:01 (up then)                                                     |
+| Britannic: gone in 45–65 min (real 55), whole        | 54:01 (9:06:01 AM); girder peak 0.97                                                     |
+| Britannic: rests on her starboard side (≥ 60°)       | 89.9°                                                                                    |
+| Britannic: funnels fall one after another            | 9:00:26, 9:02:33, 9:03:29 (dummy 9:04:05)                                                |
+| Britannic What-if: 8 toggle combinations             | all finite, in endT; any one fixed: later                                                |
+| Britannic: a mine in a boiler room's double skin     | floats steady (each of the six)                                                          |
+| Concordia: LOA, LBP, beam; displacement, GM          | 290.2, 247.4, 35.5 m; 56,764 t (+0.3%), 2.27 m                                           |
+| Concordia: WTC 5, 6 full 2–6, 4–12 min               | 2.8, 8.0 min (level with the sea)                                                        |
+| Concordia: WTC 4, 7 full 30–50 min                   | 32.5, 45.3 min (95% under deck 0)                                                        |
+| Concordia: lights out 30–90 s, then emergency light  | 58 s (real 51); 0.25 after                                                               |
+| Concordia: port first (≤ 5°), starboard by 22:20     | at most 4.8° to port (21:55); over at 22:13; 5.0° at 22:20, never back                   |
+| Concordia: 10° ± 4 at 22:30                          | 8.5°                                                                                     |
+| Concordia: down by the stern from 10 min             | 0.9° at 10 min, 1.6° at the touch                                                        |
+| Concordia: touches aft 48–62 min, 12–35 m, 12–25°    | 54.4 min (22:39:32), x −56.7 m, 14.6 m, 12.9°                                            |
+| Concordia: aground; 65° ± 2 at 00:30–01:00           | `aground` 22:39:32; 65.0° at 00:41:00 (shown 20.3 min later)                             |
+| Concordia: rest: heading 180–220°, ≤ 150 m from fix  | 199.4°, 95 m                                                                             |
+| Concordia: lowest point at rest 20–32 m (spec)       | 14.6 m: PROPOSED 12–32 (the rule seats her where she touched; calibration)               |
+| Concordia: port shell and ⅓ of the houses out        | yes                                                                                      |
+| Concordia: no breakup, no stern-under; `aground`     | yes; 21,400 t aboard at the touch, 21,406 t at rest                                      |
+| Concordia: real night `simulate`                     | about 0.5 s (15 s before the floor speed-ups); to sea 8 s                                |
+| Concordia What-if: 45 tests (sims lane)              | every single and pair floats; 4–6, 5–7, 6–8 float; real five to sea sinks                |
+| Poseidon: LOA, LBP, beam; displacement, GM           | 305, 265, 36.0 m; 57,946 t (+0.8%), 2.0 m                                                |
+| Poseidon: roll ≥ 90° by 15 s, ≥ 150° by 25 s         | yes (190° at 25 s); `capsized` once                                                      |
+| Poseidon: lights out 3–20 s, then emergency light    | 9.4 s; 0.25 after                                                                        |
+| Poseidon: keel up 165–195° ≥ 20 real min             | 44.5 min afloat; keel and propellers out 44.5 min; never under 170° from upright to rest |
+| Poseidon: ballroom's dome holds, half full 10–30 min | about 17 real min (was ≥ 90% at 18 s with the dome smashed)                              |
+| Poseidon: hull air ≥ 50% of her weight at 10 min     | 73%; her total air never rises, step to step                                             |
+| Poseidon: under 35–60 real min, whole, `sank`        | 45.0 min; no breakup                                                                     |
+| Poseidon: lands keel up (180 ± 10°) at 4,000 m       | 180.0°, keel up all the way (the keel-under and dive rules)                              |
+| Poseidon: first frame to rest ≤ 15 shown min         | 10.3 min, inside `endS`                                                                  |
+| Poseidon What-if: 33 runs (sims lane)                | all finite, inside `endS`; outcomes pinned per set (calibration table)                   |
 
 ## Known limits
 

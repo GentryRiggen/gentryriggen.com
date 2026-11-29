@@ -99,7 +99,7 @@ describe("the Poseidon's words", () => {
       "lights-out",
       "capsized",
       "keel-up-flooding",
-      "ballroom-full",
+      "ballroom-filling",
       "bow-under",
       "stern-under",
       "bow-lands",
@@ -126,7 +126,9 @@ describe("the Poseidon's words", () => {
     expect(t("keel-up-flooding")).toBe(
       "Water is coming in through the broken windows. Air is bubbling out."
     );
-    expect(t("ballroom-full")).toBe("The ballroom has filled with water.");
+    expect(t("ballroom-filling")).toBe(
+      "Water is rising in the ballroom. The dome held for a while, but it leaks."
+    );
     expect(t("bow-under")).toBe("Not enough air is left. She's sinking.");
     expect(t("bow-lands")).toBe(
       "She rests upside down on the ocean floor, 4,000 metres down."
@@ -189,7 +191,7 @@ describe("the Poseidon's words", () => {
     const cap = real.events.find((e) => e.kind === "capsized")!;
     expect(at("on-her-side")!.t).toBeLessThan(cap.t + 1);
     expect(at("keel-up-flooding")!.realT).toBeGreaterThan(cap.realT);
-    expect(at("ballroom-full")!.realT).toBeGreaterThan(cap.realT);
+    expect(at("ballroom-filling")!.realT).toBeGreaterThan(cap.realT);
     // A lean she recovers from is no "rolling over".
     expect(waveMoments(smaller, poseidon)).toEqual([]);
     expect(waveMoments(ahead, poseidon)).toEqual([]);
