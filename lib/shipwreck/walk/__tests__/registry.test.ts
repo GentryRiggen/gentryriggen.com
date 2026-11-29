@@ -39,7 +39,7 @@ describe("walk registry", () => {
     expect(interiorFor("britannic")).toBe(BRITANNIC_INTERIOR);
     expect(interiorFor("lusitania")).toBe(LUSITANIA_INTERIOR);
     expect(interiorFor("carpathia")).toBe(CARPATHIA_INTERIOR);
-    for (const id of ["edmund-fitzgerald", "poseidon"] as ShipId[])
+    for (const id of ["fitzgerald", "poseidon"] as ShipId[])
       expect(interiorFor(id)).toBeNull();
   });
 });

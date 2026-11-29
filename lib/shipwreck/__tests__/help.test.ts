@@ -4,6 +4,8 @@ import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
 import { poseidon } from "../ships/poseidon";
 import { titanic } from "../ships/titanic";
+import { SHIP_WALKS } from "../walk/registry";
+import { TITANIC_WALK } from "../walk/titanicDecks";
 
 describe("stat chips", () => {
   it("words each value", () => {
@@ -60,6 +62,14 @@ describe("the Lusitania's help", () => {
 });
 
 describe("the walk line", () => {
+  // A walkable ship with no rooms: a deck-only stand-in.
+  beforeAll(() => {
+    SHIP_WALKS.fitzgerald = { deck: { ...TITANIC_WALK, ship: "fitzgerald" } };
+  });
+  afterAll(() => {
+    delete SHIP_WALKS.fitzgerald;
+  });
+
   it("tells parents about the walking button on both ships", () => {
     for (const ship of [titanic, lusitania])
       expect(helpFor("controls", null, ship).lines.join(" ")).toMatch(

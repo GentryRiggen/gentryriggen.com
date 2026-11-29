@@ -216,8 +216,7 @@ const links: InteriorLink[] = [
 const Q = Math.PI / 2;
 const shutDoors: ShutDoor[] = [
   ...staircase.shutDoors,
-  // The corridor's inboard doors between the cabins' (the hull side is
-  // outboard, so these are the cabins' own doors elsewhere: only its end).
+  // The corridor's far end is a shut door (the cabins open off its side).
   {
     room: "corridor",
     at: [CORRIDOR_FWD_X, CORRIDOR_Y],
