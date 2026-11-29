@@ -608,9 +608,14 @@ function InteriorScene({
               p.t
             )
           : NaN;
-        const target = Number.isNaN(seep)
-          ? b.target(room, pose, frame.water)
-          : seep;
+        // Her room walked keel up: the sim's box fill, not the sea.
+        const turned = runtime.walkTurned;
+        const target =
+          turned !== null && turned.room === room.id
+            ? turned.waterZ
+            : Number.isNaN(seep)
+              ? b.target(room, pose, frame.water)
+              : seep;
         const s = lv.drawn[k] ? easeLevel(lv.shown[k], target, dt) : target;
         lv.shown[k] = s;
         now[k] = 1;

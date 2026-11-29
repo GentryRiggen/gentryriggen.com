@@ -436,3 +436,61 @@ test("jump on the Titanic's deck, then a running jump over the rail into the sea
     { timeout: 10_000 }
   );
 });
+
+test("walk the Poseidon's ballroom upside down in a What if? that leaves her dome whole, until the water reaches the waist", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-poseidon").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await page.getByTestId("shipwreck-preset-real").click();
+  // The dome whole: the ballroom keeps its air a while.
+  await page.getByTestId("shipwreck-chip-ballroom").click();
+  await page.getByTestId("whatif-wave-real").click();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const h = window.__shipwreck!;
+          h.pump!(200);
+          return h.getState!().done;
+        }),
+      { timeout: 150_000, intervals: [100] }
+    )
+    .toBe(true);
+
+  // She has settled keel up and the ballroom is dry: Walk stands you in it.
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.pause!();
+    h.seek!(26);
+  });
+  await page.getByTestId("shipwreck-walk").click();
+  await page.waitForFunction(() => window.__shipwreck!.getWalk!() !== null);
+  const walk = () => page.evaluate(() => window.__shipwreck!.getWalk!());
+  const start = (await walk())!;
+  expect(start.area).toBe("ballroom");
+  expect(start.heelDeg).toBeGreaterThan(160);
+  await expect(page.getByTestId("shipwreck-walk-turned")).toBeVisible();
+
+  // The stick walks on the glass floor.
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(1, 0));
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(0, 0));
+  expect((await walk())!.x).not.toBeCloseTo(start.x, 1);
+  expect((await walk())!.area).toBe("ballroom");
+
+  // The sea comes up in the room; at the waist they swim out.
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.setSpeed!(1);
+    h.play!();
+  });
+  await expect
+    .poll(async () => (await walk())?.phase, { timeout: 60_000 })
+    .toBe("water");
+});

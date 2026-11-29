@@ -2,13 +2,23 @@ import { BALLROOM, poseidon } from "../ships/poseidon";
 import {
   BALLROOM_C,
   BALLROOM_APOTHEM_M,
+  BALLROOM_DOME,
+  BALLROOM_EAVES_M,
   BALLROOM_DOOR_DEGS,
   HOUSE_HALF_Y,
   POSEIDON_INTERIOR,
 } from "../interior/poseidon";
 import { deckRoomWalk } from "../interior/merge";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
+import type {
+  Blocker,
+  DeckSpot,
+  Stair,
+  UpsideDownWalk,
+  V2,
+  WalkArea,
+  WalkMap,
+} from "./types";
 
 /**
  * The Poseidon's open decks as they stand before the wave, where
@@ -219,6 +229,42 @@ export const POSEIDON_SPOTS: readonly DeckSpot[] = [
   },
 ];
 
+/** The ballroom drum's plan (m²): the 24-gon of her interior. */
+const BALLROOM_AREA_M2 = (() => {
+  const room = POSEIDON_INTERIOR.rooms.find((r) => r.id === "ballroom")!;
+  const o = room.outline;
+  let a = 0;
+  for (let i = 0; i < o.length; i += 1) {
+    const [x0, y0] = o[i];
+    const [x1, y1] = o[(i + 1) % o.length];
+    a += x0 * y1 - x1 * y0;
+  }
+  return Math.abs(a) / 2;
+})();
+
+/**
+ * The ballroom keel up: you stand on a glass floor across the dome's foot
+ * (the old ceiling, 5.1 m over the dance floor), the dome's bowl below you
+ * and the dance floor, tables and chairs hanging overhead. It opens once she
+ * has rolled 160° over (she settles at about 175-180°) while the ballroom's
+ * water, the sim's box fill, is under a knee over the glass.
+ */
+const UPSIDE_DOWN: UpsideDownWalk = {
+  room: "ballroom",
+  label: "Upside-down ballroom",
+  box: "ballroom",
+  opensAtHeelDeg: 160,
+  deck: "12",
+  glassRaiseM: BALLROOM_EAVES_M,
+  centre: BALLROOM_C,
+  radiusM: BALLROOM_DOME.a - 2,
+  sides: 24,
+  dome: { a: BALLROOM_DOME.a, rise: BALLROOM_DOME.rise },
+  drumAreaM2: BALLROOM_AREA_M2,
+  start: [BALLROOM_C[0] - 6, 0],
+  startYaw: 0,
+};
+
 export const POSEIDON_WALK: WalkMap = {
   ship: "poseidon",
   areas,
@@ -233,4 +279,5 @@ export const POSEIDON_WALK: WalkMap = {
   heelFeel: true,
   swimAroundSuperstructure: true,
   walkEndsAtHeelDeg: 30,
+  upsideDown: UPSIDE_DOWN,
 };

@@ -40,6 +40,18 @@ import {
   stepSwimmer,
   stepWalker,
   swimmerFrom,
+  roomFill,
+  roomWaterEarthZ,
+  turnedMap,
+  turnedPose,
+  turnState,
+  glassZ,
+  waterOverCrownM,
+  waterRadiusM,
+  upsideDownHolds,
+  upsideDownOpen,
+  upsideDownPlaceArea,
+  upsideDownStart,
   walkInput,
   walkMapFor,
   WALK_LIFT_MAX_DEPTH_M,
@@ -144,6 +156,11 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
   /** Each room's water target (compartment samples cached). */
   const target = useMemo(() => roomWaterTargets(spec), [spec]);
   const walking = useStore(store, (s) => s.camera === "walk");
+  /** Her room walked keel up (a map with `upsideDown`): its turned map. */
+  const turned = useMemo(
+    () => (map ? turnedMap(map, spec) : null),
+    [map, spec]
+  );
   useWalkKeys(walking, runtime, store);
   const st = useRef({
     seq: null as number | null,
@@ -173,6 +190,8 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     eyeFrom: [0, 0, 0] as V3,
     /** Seconds the stick is still ignored after the lift (its dark wipe). */
     liftHold: 0,
+    /** Walking her room keel up: the walker's numbers are in the turned frame. */
+    turned: false,
   });
   // Written in place every frame (no per-frame allocations).
   const scratch = useMemo(
@@ -278,10 +297,30 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
           : {}),
       } as StepContext,
       feet: [0, 0, 0] as V3,
+      /** Her whole piece's pose now, and turned over (her room keel up). */
+      real: null as BodyPose | null,
+      tpose: {
+        part: "whole",
+        x: 0,
+        y: 0,
+        z: 0,
+        pitch: 0,
+        roll: 0,
+        yaw: 0,
+      } as BodyPose,
+      tctx: {
+        map: turned ?? map!,
+        spec,
+        pose: null! as BodyPose,
+        breakX: null as number | null,
+        seaZ: FLAT_SEA,
+        interiorsOpen: true,
+      } as StepContext,
+      turnedWater: { room: "", waterZ: 0, shipZ: 0, radiusM: 0 },
       /** The input while the lift's wipe holds the stick: the look only. */
       held: { forward: 0, strafe: 0, lookDx: 0, lookDy: 0 } as WalkInput,
     }),
-    [spec, map, rooms, runtime, target, interior, store]
+    [spec, map, turned, rooms, runtime, target, interior, store]
   );
   /** Water over the floor at a point (m), on the walker's piece. */
   const depthAt = (area: string, x: number, y: number): number => {
@@ -336,6 +375,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     s.wasUnder = false;
     s.fall = null;
     s.easeT = null;
+    s.turned = false;
     runtime.walker = null;
     runtime.walkLookUnder = false;
     runtime.walkCanReboard = false;
@@ -412,6 +452,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
   function goInSea(w: WalkerState, pose: BodyPose, side?: 1 | -1): void {
     const s = st.current;
     s.walker = null;
+    s.turned = false;
     s.easeT = null;
     s.swimmer = swimmerFrom(w, pose, spec, map!, side);
     notInside(runtime);
@@ -475,8 +516,21 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
       s.easeT = null;
       s.liftHold = 0;
       runtime.walkCameInBy = null;
+      s.turned = false;
       const w = placeWalker(map, spec, frame, breakX, FLAT_SEA);
-      if (w) {
+      const keelUp =
+        !w && map.upsideDown && upsideDownOpen(map, spec, frame, broken);
+      if (keelUp && map.upsideDown) {
+        // Keel up: her room, walked upside down, not the sea.
+        s.walker = upsideDownStart(map.upsideDown);
+        s.turned = true;
+        s.swimmer = null;
+        runtime.walkTurnedOpened += 1;
+        if (p.walk.phase === "water") {
+          store.getState().backOnDeck();
+          s.seq = store.getState().walk.seq;
+        }
+      } else if (w) {
         s.walker = w;
         s.swimmer = null;
         if (p.walk.phase === "water") {
@@ -548,7 +602,33 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     // A test hook stands the walker somewhere (a deck or a room).
     const place = runtime.walkPlace;
     runtime.walkPlace = null;
-    if (place && areaById(map, place.area) && p.walk.phase !== "boat") {
+    const ud = map.upsideDown;
+    if (
+      place &&
+      ud &&
+      place.area === upsideDownPlaceArea(ud.room) &&
+      p.walk.phase !== "boat" &&
+      upsideDownOpen(map, spec, frame, broken)
+    ) {
+      // Her room keel up (the Places button): stand in the turned room.
+      s.walker = {
+        part: "whole",
+        area: ud.room,
+        x: place.x,
+        y: place.y,
+        yaw: place.yaw,
+      };
+      s.turned = true;
+      s.swimmer = null;
+      s.easeT = null;
+      s.liftHold = 0;
+      runtime.walkCameInBy = null;
+      runtime.walkTurnedOpened += 1;
+      if (store.getState().walk.phase === "water") {
+        store.getState().backOnDeck();
+        s.seq = store.getState().walk.seq;
+      }
+    } else if (place && areaById(map, place.area) && p.walk.phase !== "boat") {
       s.walker = {
         part: partFor(place.x, breakX, broken),
         area: place.area,
@@ -567,6 +647,81 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
         s.seq = store.getState().walk.seq;
       }
     }
+
+    // Her room keel up: the walker's numbers are in her frame turned over
+    // (upsideDown.ts), the same rules on a floor that is upright there. It
+    // ends in the sea when she stops holding the room (sunk, broken, rolled
+    // back) or the water reaches the waist.
+    const ud2 = map.upsideDown;
+    if (s.turned && s.walker && turned && ud2) {
+      const whole = poseOf(frame, "whole");
+      const leave = (): void => {
+        const out = turnState({ ...s.walker!, area: ud2.room });
+        s.turned = false;
+        runtime.walkTurned = null;
+        goInSea(out, whole ?? frame.bodies[0]);
+      };
+      if (!whole || !upsideDownHolds(map, frame, broken)) {
+        leave();
+      } else {
+        const ctx = scratch.tctx;
+        ctx.pose = turnedPose(whole, scratch.tpose);
+        scratch.real = whole;
+        const fill = roomFill(ud2, spec, frame.boxWater);
+        const waterZ = roomWaterEarthZ(ud2, spec, whole, fill);
+        ctx.waterZ = () => waterZ;
+        ctx.driftOff = runtime.walkInputOff;
+        const r = stepWalker(s.walker, walkInput, ctx, dt);
+        walkInput.lookDx = 0;
+        walkInput.jump = false;
+        walkInput.door = undefined;
+        walkInput.outside = undefined;
+        walkInput.lift = undefined;
+        if (r.inWater) {
+          s.walker = r.state;
+          leave();
+        } else {
+          s.walker = r.state;
+          const view = deckEyes(
+            r.state,
+            ctx.pose,
+            spec,
+            turned,
+            s.pitch,
+            scratch.view
+          );
+          runtime.walker = view;
+          runtime.walkInside = false;
+          runtime.walkRoom = ud2.room;
+          runtime.walkDoor = -1;
+          runtime.walkRide = null;
+          runtime.walkLiftDirs = 0;
+          runtime.walkLookUnder = false;
+          runtime.walkCanReboard = false;
+          const t = scratch.turnedWater;
+          t.room = ud2.room;
+          t.waterZ = waterZ;
+          const over = waterOverCrownM(ud2, fill);
+          t.shipZ = glassZ(ud2, spec) - (over - ud2.dome.rise);
+          t.radiusM = waterRadiusM(ud2, over);
+          runtime.walkTurned = t;
+          const info = scratch.info;
+          info.phase = "deck";
+          info.part = "whole";
+          info.area = ud2.room;
+          info.x = r.state.x;
+          info.y = -r.state.y;
+          info.slopeDeg = r.slopeDeg;
+          info.heelDeg = Math.abs(frame.listDeg);
+          info.depthM = r.depthM;
+          info.inside = false;
+          info.ride = null;
+          runtime.walkInfo = info;
+          return;
+        }
+      }
+    }
+    runtime.walkTurned = null;
 
     // Her walk ends at this list (the Concordia, 40°): too far over to
     // stand, they slide off her low side into the sea, and Back on deck

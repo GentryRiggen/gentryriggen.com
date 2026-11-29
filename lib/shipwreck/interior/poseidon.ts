@@ -41,7 +41,8 @@ import type {
  * Rulings (each can be revisited):
  * - Her rooms close at 20° of heel (`closeAtHeelDeg`) and her walk ends at
  *   30°: the wave rolls her 190° in 25 s, so there is no time to be on a
- *   lean deck. Walking the upside-down ballroom is a follow-up.
+ *   lean deck. Keel up she is walked in her ballroom only (the turned
+ *   frame: `walk/upsideDown.ts`).
  * - The ballroom's walls are the 24-gon's, inside the drum's 14.4 m radius,
  *   and its dome is 13.5 m across the foot (the model's is 14.4 m).
  * - Every layout is invented on the real spaces' sizes (atrium, cabins).
@@ -97,7 +98,7 @@ const ballroomOutline: V2[] = Array.from({ length: SIDES }, (_, i) =>
 /** The eaves: the drum's height less its sill (the model's `drumH`). */
 export const BALLROOM_EAVES_M = 5.1;
 /** The dome's foot radius and rise (the model's, drawn in to fit the walls). */
-const DOME = { a: 13.5, b: 13.5, rise: 8.4 };
+export const BALLROOM_DOME = { a: 13.5, b: 13.5, rise: 8.4 };
 
 const ballroom: Room = {
   id: "ballroom",
@@ -110,7 +111,7 @@ const ballroom: Room = {
     finish: "glass",
     floor: "marble",
     lamp: "ceiling",
-    dome: { at: BALLROOM_C, ...DOME },
+    dome: { at: BALLROOM_C, ...BALLROOM_DOME },
   },
   water: "sea",
   deckRoom: true,

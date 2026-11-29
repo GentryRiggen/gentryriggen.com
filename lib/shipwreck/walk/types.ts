@@ -133,6 +133,41 @@ export interface WalkMap {
    * walker rides (`WalkerState.ride`, interior/lift.ts).
    */
   lifts?: readonly LiftShaft[];
+  /**
+   * A room you can walk once she floats keel up, standing on what was its
+   * ceiling (README "Upside down"). Missing: she has no such room.
+   */
+  upsideDown?: UpsideDownWalk;
+}
+
+/**
+ * Walking a deck room upside down (1.28): once she floats keel up the room
+ * is walked in her own frame turned over, on a glass floor at the dome's
+ * foot (the old ceiling), the dome's bowl below, the room's own floor, its
+ * tables and its chairs hanging overhead.
+ */
+export interface UpsideDownWalk {
+  /** The deck room (an area of the map and a room of her interior). */
+  room: string;
+  /** The Places button's label. */
+  label: string;
+  /** A superstructure box (`spec.superstructure[i].id`): its fill is the room's water. */
+  box: string;
+  /** Opens once she has rolled this far over (her angle from upright, degrees: `heelFromUpright`). */
+  opensAtHeelDeg: number;
+  /** The glass floor's deck, and its height over that deck's floor (m). */
+  deck: string;
+  glassRaiseM: number;
+  /** The glass floor's plan: a circle (a polygon of `sides`) about this middle. */
+  centre: V2;
+  radiusM: number;
+  sides: number;
+  /** The room's volume, for its water: the dome's bowl (semi-axes a, a, b: b is its rise) and the drum's plan area over it. */
+  dome: { a: number; rise: number };
+  drumAreaM2: number;
+  /** Where the walker starts, in the room's own plan (ship-frame x, y), and their heading there (rad). */
+  start: V2;
+  startYaw: number;
 }
 
 // --- Tuning (see README.md) -------------------------------------------------

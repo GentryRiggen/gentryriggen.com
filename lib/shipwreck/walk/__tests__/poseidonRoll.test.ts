@@ -20,7 +20,7 @@ import {
  * to the end: on deck, in the ballroom and in the atrium. Nobody ever
  * stands off her floor or in a blocker, rooms close and walk them out onto
  * the deck, and at 30° each is in the sea with a finite place to swim from.
- * (Walking the upside-down ballroom is a follow-up.)
+ * (The ballroom keel up is walked separately: `upsideDown.test.ts`.)
  */
 
 const spec = poseidon;

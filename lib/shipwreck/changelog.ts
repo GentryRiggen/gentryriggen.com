@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.28.0",
+    date: "2026-11-29",
+    title: "The upside-down ballroom",
+    highlights: [
+      "Walk on the ceiling! When the giant wave turns the Poseidon upside down, you can stand inside her glass ballroom with the floor above your head",
+      "The dance floor, the tables and the chairs all hang over you, and the glass dome is under your feet",
+      "Watch the sea creep up inside the room. When it reaches your waist you swim out",
+      "It only works if the wave leaves the ballroom's dome whole. Try a What if? with the dome switched off, then press Walk or the Places button",
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-11-29",
     title: "Walk the Poseidon",
