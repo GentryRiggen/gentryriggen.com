@@ -280,7 +280,27 @@ them, and a free local model can write the first draft.
   row only). The Titanic is built on them;
   `__tests__/titanicFixture.test.ts` pins her data and
   `britannicFixture.test.ts` the Britannic's first rooms.
+- 1.22 (the Lusitania, `lusitania.ts`): `grandStaircase`'s `core` (a lift
+  core in the well's forward end: landings stop short, a lobby a deck),
+  `domedSaloon` (a two-storey saloon: floor and gallery strips round a
+  well, the well's floor, a stair, a dome), `tableSet` (a table with
+  chairs) and `houseDoors` (port and starboard deck doors into a deck
+  house, the face read off the deck map's blockers).
 - Hospital pieces (1.21, the Britannic): `operating-table` and
   `instrument-cabinet` (blocking, in `PIECE_FOOTPRINT`), `operating-lamp`
   (hung from the ceiling) and `red-cross` (a wall panel, in `validate.ts`'s
   `WALL_PIECES`), all `EdwardianPieceId`s drawn in `pieces.ts`.
+
+## Cost per ship
+
+Each ship should cost less than the last: the templates absorb what a ship
+needed. A new ship adds a row. Tokens are filled in by the controller.
+
+| Ship      | Version | Rooms | New templates                                                                                                      | Wall time                             | Tokens              |
+| --------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------- |
+| Britannic | 1.20.0  | 25    | the room builder, `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower`, `validateInterior` (one-time setup) | —                                     | ~0.7M (incl. setup) |
+| Britannic | 1.21.0  | +3    | `ward`                                                                                                             | —                                     | ~0.23M              |
+| Lusitania | 1.22.0  | 36    | `grandStaircase` `core`, `domedSaloon`, `tableSet`, `houseDoors`                                                   | about 2 h 20 (net of a battery pause) | ~0.38M              |
+
+Lusitania notes: the gallery rails and the white and gold finish use the
+kit's existing pieces; the Ollama changelog draft timed out (no answer in 90 s).

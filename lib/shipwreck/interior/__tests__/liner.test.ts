@@ -1,7 +1,20 @@
+import type { WalkMap } from "../../walk/types";
 import { SHIP_WALKS } from "../../walk/registry";
 import { pointInPolygon, type V2 } from "../../walk";
 import { doorway, PIECE_FOOTPRINT, pieceBlocker } from "../kit";
-import { ward, WARD_MIN_AISLE_M } from "../liner";
+import { lusitania } from "../../ships/lusitania";
+import { LUSITANIA_WALK } from "../../walk/lusitaniaDecks";
+import {
+  createRoomBuilder,
+  domedSaloon,
+  grandStaircase,
+  houseDoors,
+  houseFaceY,
+  tableSet,
+  ward,
+  WARD_MIN_AISLE_M,
+  type DomedSaloonParams,
+} from "../liner";
 import type { InteriorMap } from "../types";
 import { validateInterior } from "../validate";
 
@@ -130,5 +143,210 @@ describe("ward", () => {
 describe("ward bed counts", () => {
   it.each([0, -2, 2.5, Number.NaN])("rejects bedsPerSide %s", (n) => {
     expect(() => ward({ ...WARD, bedsPerSide: n })).toThrow(/bedsPerSide/);
+  });
+});
+
+const LOOK = {
+  finish: "white-panel",
+  floor: "carpet",
+  lamp: "sconce",
+} as const;
+const SALOON: DomedSaloonParams = {
+  prefix: "s",
+  zone: "s",
+  floorDeck: "D",
+  galleryDeck: "C",
+  x0: 50,
+  x1: 70,
+  halfY: 8.8,
+  well: { x0: 56, x1: 64, halfY: 4.2 },
+  stair: { widthM: 1.6, lengthM: 5 },
+  ceilingM: 3.2,
+  floorLook: LOOK,
+  galleryLook: LOOK,
+  wellLook: { ...LOOK, lamp: "dome" },
+};
+
+describe("domedSaloon", () => {
+  const b = createRoomBuilder(lusitania);
+  const out = domedSaloon(b, SALOON);
+  const rooms = b.build();
+  const room = (id: string) => rooms.find((r) => r.id === id)!;
+
+  it("makes four floor strips, four gallery strips, the well and the stair", () => {
+    expect(rooms.map((r) => r.id).sort()).toEqual(
+      [
+        ...["port", "starboard", "aft", "fwd"].flatMap((p) => [
+          `s-floor-${p}`,
+          `s-gallery-${p}`,
+        ]),
+        "s-well",
+        "s-stair",
+      ].sort()
+    );
+    expect(room("s-gallery-aft").deck).toBe("C");
+    expect(room("s-floor-aft").deck).toBe("D");
+    expect(room("s-stair").kind).toBe("flight");
+  });
+
+  it("opens every corner of both storeys, the well, and the stair's two ends", () => {
+    // 4 corners x 2 storeys, 4 round the well, 2 for the stair.
+    expect(b.seams).toHaveLength(14);
+    for (const m of b.seams) expect(m.a.startsWith("s-")).toBe(true);
+  });
+
+  it("cuts the well's floor back to let the stair's foot down", () => {
+    const xs = room("s-well").outline.map((p) => p[0]);
+    expect(Math.max(...xs)).toBe(64);
+    expect(room("s-well").outline).toContainEqual([61, 2.6]);
+    const stair = room("s-stair");
+    expect(stair.ramp?.dropM).toBeCloseTo(b.step("C", "D"), 9);
+  });
+
+  it("rises the well to the gallery's ceiling and hangs one dome", () => {
+    expect(room("s-well").ceilingM).toBeCloseTo(b.step("C", "D") + 3.2, 9);
+    expect(out.furniture).toHaveLength(1);
+    expect(out.furniture[0].piece).toBe("dome");
+  });
+
+  it("throws when the stair does not fit the well", () => {
+    expect(() =>
+      domedSaloon(createRoomBuilder(lusitania), {
+        ...SALOON,
+        stair: { widthM: 1.6, lengthM: 9 },
+      })
+    ).toThrow(/stair does not fit/);
+  });
+});
+
+describe("tableSet", () => {
+  it("is a blocking table with a chair on each asked side, facing it", () => {
+    const set = tableSet("r", [10, 5]);
+    expect(set.filter((f) => f.piece === "table" && f.blocks)).toHaveLength(1);
+    const chairs = set.filter((f) => f.piece === "chair");
+    expect(chairs).toHaveLength(4);
+    expect(chairs.some((c) => c.blocks)).toBe(false);
+    expect(tableSet("r", [0, 0], ["w", "e"]).length).toBe(3);
+  });
+});
+
+describe("houseDoors", () => {
+  it("reads the house's face off the deck map and stands 0.45 m off it", () => {
+    const face = houseFaceY(LUSITANIA_WALK, "boat-deck", 38);
+    expect(face).toBeGreaterThan(9);
+    const [port, starboard] = houseDoors({
+      prefix: "d",
+      area: "boat-deck",
+      room: "gs-boat",
+      x: 38,
+      insideY: 8.1,
+      deck: LUSITANIA_WALK,
+    });
+    expect(port.id).toBe("d-port");
+    expect(port.from.at).toEqual([38, face + 0.45]);
+    expect(starboard.from.at).toEqual([38, -(face + 0.45)]);
+    expect(starboard.to).toEqual({ area: "gs-boat", at: [38, -8.1] });
+    expect(port.kind).toBe("door");
+  });
+
+  it("throws where no house stands", () => {
+    expect(() => houseFaceY(LUSITANIA_WALK, "boat-deck", 200)).toThrow(
+      /no house/
+    );
+  });
+
+  // A deck 10 m wide each side, a house ±4 m, a davit foot by the port rail.
+  const toy = (footY: number): WalkMap => ({
+    ship: "lusitania",
+    areas: [
+      {
+        id: "deck",
+        deck: "Boat",
+        outline: [
+          [-10, -10],
+          [10, -10],
+          [10, 10],
+          [-10, 10],
+        ],
+      } as WalkMap["areas"][number],
+    ],
+    blockers: [
+      { kind: "box", area: "deck", min: [-5, -4], max: [5, 4] },
+      { kind: "box", area: "deck", min: [-1, footY], max: [1, footY + 1] },
+    ] as WalkMap["blockers"],
+    stairs: [],
+    spawn: { area: "deck", at: [0, 0], yaw: 0 },
+  });
+  const doors = (map: WalkMap) =>
+    houseDoors({
+      prefix: "d",
+      area: "deck",
+      room: "r",
+      x: 0,
+      insideY: 3,
+      deck: map,
+    });
+
+  it("takes the house, not a davit foot to one side", () => {
+    expect(houseFaceY(toy(8), "deck", 0)).toBe(4);
+    expect(doors(toy(8))[0].from.at).toEqual([0, 4.45]);
+  });
+
+  it("throws when a door's outside end is against a blocker", () => {
+    expect(() => doors(toy(4.6))).toThrow(/against a blocker/);
+  });
+});
+
+describe("grandStaircase with a lift core", () => {
+  const stair = (core?: { depthM: number; lobbyM: number }) => {
+    const b = createRoomBuilder(lusitania);
+    grandStaircase(b, {
+      prefix: "g",
+      aftX: 36,
+      turnX: 41.5,
+      fwdX: 47.5,
+      wellHalfY: 3.4,
+      broadHalfY: 1.6,
+      core,
+      decks: [
+        {
+          deck: "Boat",
+          foyer: { x0: 30, halfY: 8 },
+          ceilingM: 4,
+          look: LOOK,
+        },
+        { deck: "B", foyer: { x0: 28, halfY: 8 }, ceilingM: 2.6, look: LOOK },
+      ],
+    });
+    return b;
+  };
+
+  it("stops the landing short of the well's forward wall and adds a lobby a deck", () => {
+    const withCore = stair({ depthM: 2.4, lobbyM: 4 });
+    const landing = withCore
+      .build()
+      .find((r) => r.id === "g-flight-boat-b-landing")!;
+    expect(Math.max(...landing.outline.map((p) => p[0]))).toBeCloseTo(45.1, 9);
+    const lobby = withCore.build().find((r) => r.id === "g-lobby-b")!;
+    expect(lobby.outline).toEqual(
+      expect.arrayContaining([
+        [47.5, -8],
+        [51.5, 8],
+      ])
+    );
+    // Each lobby opens onto both arms of its foyer.
+    expect(
+      withCore.seams.filter((m) => m.b === "g-lobby-b" || m.a === "g-lobby-b")
+    ).toHaveLength(2);
+  });
+
+  it("leaves the plain staircase as it was", () => {
+    const plain = stair();
+    const ids = plain.build().map((r) => r.id);
+    expect(ids.some((id) => id.includes("lobby"))).toBe(false);
+    const landing = plain
+      .build()
+      .find((r) => r.id === "g-flight-boat-b-landing")!;
+    expect(Math.max(...landing.outline.map((p) => p[0]))).toBe(47.5);
   });
 });

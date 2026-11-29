@@ -288,6 +288,50 @@ test.describe("Shipwreck interiors", () => {
     expect(await walk(page)).toMatchObject({ inside: true, area: "theatre-e" });
   });
 
+  test("the Lusitania: in by the house door, then the camera picker's dining saloon and Places' cabin put you inside", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck");
+    await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+    await page.evaluate(() => window.__shipwreck!.setShip!("lusitania"));
+    await page.getByTestId("shipwreck-real-night").click();
+    await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+    await expect(page.getByTestId("shipwreck-walk")).toBeEnabled({
+      timeout: 60_000,
+    });
+    await page.evaluate(() => window.__shipwreck!.pause!());
+    await page.getByTestId("shipwreck-cameras-button").click();
+    const saloon = page.getByRole("button", {
+      name: "Walk inside: Dining saloon",
+    });
+    await expect(saloon).toBeVisible();
+    await saloon.click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "saloon-gallery-aft",
+      null,
+      { timeout: 20_000 }
+    );
+    expect(await walk(page)).toMatchObject({ inside: true });
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-first-class-cabin").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "cabin-1"
+    );
+    expect(await walk(page)).toMatchObject({ inside: true, area: "cabin-1" });
+
+    // Outside the starboard door, facing her house (port), and walk in.
+    await place(page, "boat-deck", 38, -11, Math.PI / 2);
+    await page.evaluate(() => window.__shipwreck!.setWalkInput!(1, 0));
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.inside,
+      null,
+      { timeout: 20_000 }
+    );
+    await page.evaluate(() => window.__shipwreck!.setWalkInput!(0, 0));
+    expect((await walk(page)).area).toBe("gs-boat");
+  });
+
   test("Go outside from a suite puts you on the boat deck", async ({
     page,
   }) => {

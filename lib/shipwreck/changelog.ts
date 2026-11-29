@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.22.0",
+    date: "2026-11-29",
+    title: "Inside the Lusitania",
+    highlights: [
+      "Walk inside the Lusitania! Go in through the doors in the sides of the deck house on the boat deck, or start inside from the camera picker or Places",
+      "Find the grand staircase. Its steps wind round two lifts. Look for the oak lift doors, and the pretend ones painted shut on the decks where the lifts do not stop",
+      "Visit the dining saloon: a white and gold room on two floors with a big round dome over an open middle. Walk the gallery above, go down the stairs and look for the tables and chairs",
+      "Peek into the first class cabins along the corridor. Each has a big bed, a washstand, a wardrobe and a sofa",
+      "Watch the sea come in. It reaches the starboard side of the dining saloon first, where the torpedo hit, and the Lusitania sinks in only about eighteen minutes",
+    ],
+  },
+  {
     version: "1.21.0",
     date: "2026-11-29",
     title: "The Britannic's hospital",

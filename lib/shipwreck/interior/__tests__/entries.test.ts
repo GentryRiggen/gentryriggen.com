@@ -96,7 +96,7 @@ describe("the Titanic's room entries", () => {
 
   it("only a ship with rooms has entries", () => {
     expect(interiorFor("titanic")?.entries?.length).toBe(4);
-    expect(interiorFor("lusitania")).toBeNull();
+    expect(interiorFor("fitzgerald")).toBeNull();
   });
 });
 

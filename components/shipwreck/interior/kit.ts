@@ -1738,6 +1738,9 @@ function addRoom(
   const poly = room.outline;
   const steel = room.look.finish === "steel" || room.look.finish === "enamel";
   const oak = room.look.finish === "oak";
+  // White panelling (the Lusitania's saloon, 1.22) rails like oak: an open
+  // balustrade over a well or stair, its fascia in the wall's own white.
+  const openRail = oak || room.look.finish === "white-panel";
   // Her rooms (1.18) and her lift cars (brushed steel, a granite floor).
   const car = room.kind === "lift-car";
   const hers = isHers(room) && L instanceof ModernLayers;
@@ -1978,7 +1981,7 @@ function addRoom(
         );
       }
     } else if (info.kind === "rail") {
-      if (oak) {
+      if (openRail) {
         // An oak balustrade with iron balusters, open between them.
         balustrade(L, P(a, fz(a)), P(b, fz(b)), RAIL_THICK_M);
         L.room(L.shell.slot);
@@ -2031,11 +2034,13 @@ function addRoom(
       // and over a void the stair's cheek down to the floor beside.
       const fascia = oak
         ? COLOR.oakDark
-        : hers && room.look.finish === "theatre"
-          ? scale(MODERN_COLOR.theatreDark, 0.8)
-          : hers
-            ? scale(MODERN_COLOR.white, 0.86)
-            : scale(RAIL_STEEL, 0.8);
+        : openRail
+          ? scale(wall, 0.9)
+          : hers && room.look.finish === "theatre"
+            ? scale(MODERN_COLOR.theatreDark, 0.8)
+            : hers
+              ? scale(MODERN_COLOR.white, 0.86)
+              : scale(RAIL_STEEL, 0.8);
       const loA = Math.min(
         fz(a) - SLAB_M - rise,
         info.cheek ? info.cheek[0] : Infinity

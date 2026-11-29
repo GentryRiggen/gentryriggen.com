@@ -28,7 +28,7 @@ describe("the Titanic's interior", () => {
   it("is hers, and the unwalked ships have none", () => {
     expect(interior.ship).toBe("titanic");
     expect(interiorFor("titanic")).toBe(TITANIC_INTERIOR);
-    expect(interiorFor("lusitania")).toBeNull();
+    expect(interiorFor("fitzgerald")).toBeNull();
   });
 
   it("has the rooms in the spec", () => {

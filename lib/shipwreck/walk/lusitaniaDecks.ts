@@ -1,6 +1,6 @@
 import { LUSITANIA_BOATS, lusitania } from "../ships/lusitania";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, Stair, V2, WalkArea, WalkMap } from "./types";
+import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
 
 /**
  * The Lusitania's open decks, from her general arrangement ("RMS
@@ -235,6 +235,34 @@ const stairs: Stair[] = [
     { area: "stern", x: X0 - 1.1 },
     3.5
   ),
+];
+
+/** The Places panel's spots: the bow, the boat deck and the stern. */
+export const LUSITANIA_SPOTS: readonly DeckSpot[] = [
+  {
+    id: "bow",
+    label: "Bow",
+    icon: "bow",
+    area: "forecastle",
+    at: [105, 0],
+    yaw: 0,
+  },
+  {
+    id: "boats",
+    label: "Lifeboats",
+    icon: "lifeboats",
+    area: "boat-deck",
+    at: [-20, -11.4],
+    yaw: Math.PI,
+  },
+  {
+    id: "stern",
+    label: "Stern",
+    icon: "stern",
+    area: "stern",
+    at: [-119, 0],
+    yaw: Math.PI,
+  },
 ];
 
 export const LUSITANIA_WALK: WalkMap = {
