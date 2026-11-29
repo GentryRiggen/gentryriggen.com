@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.20.0",
+    date: "2026-11-28",
+    title: "Go inside the Britannic",
+    highlights: [
+      "Walk into the hospital ship Britannic. Her big staircase, the lift and the long working passage on E deck are all there, like her sister the Titanic's",
+      "Peek into the nurses' cabins on B deck, each with two little beds, a washstand and a wardrobe",
+      "Find the hospital ward down on E deck: two rows of white hospital beds, with round portholes the nurses had opened to let in fresh air",
+      "Watch what those open portholes do. The sea comes in through them and the ward fills with water long before the staircase gets wet",
+      "Open Places to start in the staircase, a nurses' cabin or the ward, or to stand at her bow, by her lifeboats or at her stern",
+    ],
+  },
+  {
     version: "1.19.0",
     date: "2026-11-28",
     title: "Pick where you walk",

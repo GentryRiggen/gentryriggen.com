@@ -248,6 +248,39 @@ test.describe("Shipwreck interiors", () => {
     await expect(page.getByTestId("shipwreck-places-panel")).toHaveCount(0);
   });
 
+  test("the Britannic: the camera picker's ward and Places' nurses' cabin put you inside", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck");
+    await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+    await page.evaluate(() => window.__shipwreck!.setShip!("britannic"));
+    await page.getByTestId("shipwreck-real-night").click();
+    await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+    await expect(page.getByTestId("shipwreck-walk")).toBeEnabled({
+      timeout: 60_000,
+    });
+    await page.evaluate(() => window.__shipwreck!.pause!());
+    await page.getByTestId("shipwreck-cameras-button").click();
+    const ward = page.getByRole("button", {
+      name: "Walk inside: Hospital ward",
+    });
+    await expect(ward).toBeVisible();
+    await ward.click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.inside === true,
+      null,
+      { timeout: 20_000 }
+    );
+    expect(await walk(page)).toMatchObject({ inside: true, area: "ward-e" });
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-nurses-cabin").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "nurses-1"
+    );
+    expect(await walk(page)).toMatchObject({ inside: true, area: "nurses-1" });
+  });
+
   test("Go outside from a suite puts you on the boat deck", async ({
     page,
   }) => {
