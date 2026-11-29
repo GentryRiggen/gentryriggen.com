@@ -296,11 +296,11 @@ them, and a free local model can write the first draft.
 Each ship should cost less than the last: the templates absorb what a ship
 needed. A new ship adds a row. Tokens are filled in by the controller.
 
-| Ship      | Version | Rooms | New templates                                                                                                      | Wall time                                         | Tokens              |
-| --------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------- |
-| Britannic | 1.20.0  | 25    | the room builder, `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower`, `validateInterior` (one-time setup) | —                                                 | ~0.7M (incl. setup) |
-| Britannic | 1.21.0  | +3    | `ward`                                                                                                             | —                                                 | ~0.23M              |
-| Lusitania | 1.22.0  | 36    | `grandStaircase` `core`, `domedSaloon`, `tableSet`, `houseDoors`                                                   | about 1 h 10 (00:30-01:40, incl. a battery pause) | —                   |
+| Ship      | Version | Rooms | New templates                                                                                                      | Wall time                             | Tokens              |
+| --------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------- |
+| Britannic | 1.20.0  | 25    | the room builder, `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower`, `validateInterior` (one-time setup) | —                                     | ~0.7M (incl. setup) |
+| Britannic | 1.21.0  | +3    | `ward`                                                                                                             | —                                     | ~0.23M              |
+| Lusitania | 1.22.0  | 36    | `grandStaircase` `core`, `domedSaloon`, `tableSet`, `houseDoors`                                                   | about 2 h 20 (net of a battery pause) | ~0.38M              |
 
 Lusitania notes: the gallery rails and the white and gold finish use the
 kit's existing pieces; the Ollama changelog draft timed out (no answer in 90 s).
