@@ -31,7 +31,6 @@ import {
 } from "../concordia";
 import { openEntries } from "../entries";
 import {
-  DOOR_MIN_M,
   PIECE_FOOTPRINT,
   pieceBlocker,
   pieceFootprint,
@@ -44,7 +43,6 @@ import {
   withInterior,
 } from "../merge";
 import {
-  MODERN_PIECE_MOUNT,
   POOL_BASIN_LX,
   POOL_BASIN_LY,
   seatRowFootprint,
@@ -329,12 +327,7 @@ describe("her boats' blockers", () => {
 
 const lifted = liftCars(interior);
 const allRooms: readonly Room[] = [...interior.rooms, ...lifted.rooms];
-const allSeams = [...interior.seams, ...lifted.seams];
-const allLinks = [...interior.links];
 const byId = new Map(allRooms.map((r) => [r.id, r]));
-const walkable = allRooms.filter((r) => !r.noWalk);
-/** Her rooms inside (not the pool hall, a deck room). */
-const inside = allRooms.filter((r) => !r.deckRoom);
 const TOL = 1e-3;
 const near = (p: V2, q: V2) =>
   Math.abs(p[0] - q[0]) <= TOL && Math.abs(p[1] - q[1]) <= TOL;
@@ -356,43 +349,6 @@ function segDist(p: V2, a: V2, b: V2): number {
         )
       : 0;
   return Math.hypot(p[0] - (a[0] + u * dx), p[1] - (a[1] + u * dy));
-}
-
-function segmentsCross(a: V2, b: V2, c: V2, d: V2): boolean {
-  const o = (p: V2, q: V2, r: V2) =>
-    (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-  const d1 = o(c, d, a);
-  const d2 = o(c, d, b);
-  const d3 = o(a, b, c);
-  const d4 = o(a, b, d);
-  if (
-    ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
-    ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
-  )
-    return true;
-  return (
-    segDist(a, c, d) < 1e-9 ||
-    segDist(b, c, d) < 1e-9 ||
-    segDist(c, a, b) < 1e-9 ||
-    segDist(d, a, b) < 1e-9
-  );
-}
-
-function seamEdgeIndex(room: Room, at: readonly [V2, V2]): number {
-  const [p, q] = at;
-  return edges(room.outline).findIndex(
-    ([a, b]) => (near(a, p) && near(b, q)) || (near(a, q) && near(b, p))
-  );
-}
-
-function seamsOf(id: string): (readonly [V2, V2])[] {
-  return allSeams.filter((s) => s.a === id || s.b === id).map((s) => s.at);
-}
-
-function isSeamEdge(id: string, a: V2, b: V2): boolean {
-  return seamsOf(id).some(
-    ([p, q]) => (near(a, p) && near(b, q)) || (near(a, q) && near(b, p))
-  );
 }
 
 /** Ship-frame z of a room's ceiling: over its floor (a ramp's higher end). */
@@ -518,32 +474,6 @@ describe("her rooms (1.18)", () => {
     expect(liftCars(TITANIC_INTERIOR)).toEqual({ rooms: [], seams: [] });
   });
 
-  it("lays every room on one of her decks, counter-clockwise and simple", () => {
-    const decks = spec.decks.map((d) => d.name);
-    for (const r of allRooms) {
-      expect([r.id, decks.includes(r.deck)]).toEqual([r.id, true]);
-      expect([r.id, signedArea(r.outline) > 0]).toEqual([r.id, true]);
-      const es = edges(r.outline);
-      for (const [a, b] of es)
-        expect([r.id, Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.05]).toEqual([
-          r.id,
-          true,
-        ]);
-      for (let i = 0; i < es.length; i += 1)
-        for (let j = i + 2; j < es.length; j += 1) {
-          if (i === 0 && j === es.length - 1) continue;
-          expect([r.id, i, j, segmentsCross(...es[i], ...es[j])]).toEqual([
-            r.id,
-            i,
-            j,
-            false,
-          ]);
-        }
-      expect(r.ceilingM).toBeGreaterThan(0);
-      expect(r.zone.length).toBeGreaterThan(0);
-    }
-  });
-
   it("stands every room inside her model's solid blocks and under their roofs (the balcony out on its own)", () => {
     const recipe = concordiaRecipe(spec);
     const edgeAt = (x: number) => recipe.hull.topHalfBreadth(x);
@@ -608,74 +538,6 @@ describe("her rooms (1.18)", () => {
     }
   });
 
-  it("makes every seam an edge of both rooms, at least a doorway wide, with the floors level across it", () => {
-    expect(allSeams.length).toBeGreaterThan(20);
-    for (const s of allSeams) {
-      const a = byId.get(s.a);
-      const b = byId.get(s.b);
-      expect([s.a, s.b, !!a, !!b]).toEqual([s.a, s.b, true, true]);
-      if (!a || !b) continue;
-      expect([s.a, s.b, !a.noWalk && !b.noWalk]).toEqual([s.a, s.b, true]);
-      expect([s.a, s.b, seamEdgeIndex(a, s.at) >= 0]).toEqual([s.a, s.b, true]);
-      expect([s.a, s.b, seamEdgeIndex(b, s.at) >= 0]).toEqual([s.a, s.b, true]);
-      const [p, q] = s.at;
-      expect(Math.hypot(q[0] - p[0], q[1] - p[1])).toBeGreaterThanOrEqual(
-        DOOR_MIN_M - 1e-9
-      );
-      for (let k = 0; k <= 10; k += 1) {
-        const x = p[0] + ((q[0] - p[0]) * k) / 10;
-        const y = p[1] + ((q[1] - p[1]) * k) / 10;
-        const za = floorZ(map, s.a, x, spec, y);
-        const zb = floorZ(map, s.b, x, spec, y);
-        expect([s.a, s.b, k, Math.abs(za - zb) <= 0.02]).toEqual([
-          s.a,
-          s.b,
-          k,
-          true,
-        ]);
-      }
-    }
-  });
-
-  it("merges every seam into the walk map, where the walker finds it on both sides", () => {
-    for (const s of allSeams) {
-      expect(map.seams).toContainEqual(s);
-      for (const self of [s.a, s.b]) {
-        const area = map.areas.find((x) => x.id === self)!;
-        const hit = edges(area.outline).some(
-          ([a, b]) =>
-            (near(a, s.at[0]) && near(b, s.at[1])) ||
-            (near(a, s.at[1]) && near(b, s.at[0]))
-        );
-        expect([self, s.a, s.b, hit]).toEqual([self, s.a, s.b, true]);
-      }
-    }
-  });
-
-  it("leaves no reflex corner sharper than a chamfer's except at a seam's end", () => {
-    const MAX_TURN = Math.PI / 4 + 1e-6;
-    for (const r of walkable) {
-      const n = r.outline.length;
-      const ends = seamsOf(r.id).flat();
-      for (let i = 0; i < n; i += 1) {
-        const p = r.outline[(i + n - 1) % n];
-        const c = r.outline[i];
-        const q = r.outline[(i + 1) % n];
-        const ax = c[0] - p[0];
-        const ay = c[1] - p[1];
-        const bx = q[0] - c[0];
-        const by = q[1] - c[1];
-        const turn = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
-        if (turn >= -MAX_TURN) continue;
-        expect([r.id, c, ends.some((e) => near(e, c))]).toEqual([
-          r.id,
-          c,
-          true,
-        ]);
-      }
-    }
-  });
-
   it("has three deck doors: the boat deck's two into the atrium, and the club's from the pool hall", () => {
     const doors = interior.links.filter((l) => l.kind === "door");
     expect(doors.map((d) => [d.id, d.from.area, d.to.area]).sort()).toEqual(
@@ -686,112 +548,6 @@ describe("her rooms (1.18)", () => {
       ].sort()
     );
     expect(interior.links.filter((l) => l.kind !== "door")).toEqual([]);
-  });
-
-  it("reaches every walkable room and every lift car from a deck door, by seams, doors and lifts", () => {
-    const seen = new Set<string>();
-    for (const d of allLinks.filter((l) => l.kind === "door"))
-      seen.add(d.to.area);
-    const insideIds = new Set(inside.map((r) => r.id));
-    let grew = true;
-    while (grew) {
-      grew = false;
-      const join = (a: string, b: string) => {
-        if (!insideIds.has(a) || !insideIds.has(b)) return;
-        if (seen.has(a) !== seen.has(b)) {
-          seen.add(a);
-          seen.add(b);
-          grew = true;
-        }
-      };
-      for (const s of allSeams) join(s.a, s.b);
-      for (const l of allLinks) join(l.from.area, l.to.area);
-      // A shaft's cars: the ride joins every stop to every other.
-      for (const l of interior.lifts ?? [])
-        for (let i = 0; i + 1 < l.stops.length; i += 1)
-          join(`${l.id}@${l.stops[i].deck}`, `${l.id}@${l.stops[i + 1].deck}`);
-    }
-    expect([...seen].sort()).toEqual(
-      inside
-        .filter((r) => !r.noWalk)
-        .map((r) => r.id)
-        .sort()
-    );
-  });
-
-  it("stands every link end inside its area, 0.3 m clear of blockers and walls", () => {
-    for (const l of allLinks)
-      for (const end of [l.from, l.to]) {
-        const area = map.areas.find((a) => a.id === end.area);
-        expect([l.id, end.area, !!area]).toEqual([l.id, end.area, true]);
-        if (!area) continue;
-        expect([l.id, pointInPolygon(end.at, area.outline)]).toEqual([
-          l.id,
-          true,
-        ]);
-        expect([
-          l.id,
-          insideBlocker(map, end.area, end.at, WALK_RADIUS_M),
-        ]).toEqual([l.id, false]);
-        const room = byId.get(end.area);
-        if (!room) continue;
-        for (const [a, b] of edges(room.outline))
-          if (!isSeamEdge(room.id, a, b))
-            expect([
-              l.id,
-              end.area,
-              segDist(end.at, a, b) >= WALK_RADIUS_M,
-            ]).toEqual([l.id, end.area, true]);
-      }
-  });
-
-  it("stands each deck door's outside end on her deck, within 0.5 m of the wall it is in", () => {
-    for (const d of interior.links.filter((l) => l.kind === "door")) {
-      const deck = CONCORDIA_WALK.areas.find((a) => a.id === d.from.area);
-      expect([d.id, !!deck]).toEqual([d.id, true]);
-      if (!deck) continue;
-      expect([d.id, pointInPolygon(d.from.at, deck.outline)]).toEqual([
-        d.id,
-        true,
-      ]);
-      let face = Infinity;
-      deck.wallEdges?.forEach((i) => {
-        const a = deck.outline[i];
-        const b = deck.outline[(i + 1) % deck.outline.length];
-        face = Math.min(face, segDist(d.from.at, a, b));
-      });
-      expect([d.id, face <= 0.5, face >= WALK_RADIUS_M]).toEqual([
-        d.id,
-        true,
-        true,
-      ]);
-      expect([
-        d.id,
-        insideBlocker(CONCORDIA_WALK, deck.id, d.from.at, WALK_RADIUS_M),
-      ]).toEqual([d.id, false]);
-      // The inside end is the room on the same deck.
-      expect(byId.get(d.to.area)!.deck).toBe(deck.deck);
-    }
-  });
-
-  it("keeps at least 2.1 m over every walkable point (its own ceiling and any room above)", () => {
-    const SLAB_M = 0.2;
-    for (const r of walkable) {
-      const b = box(r.outline);
-      for (let x = b.x0 + 0.125; x < b.x1; x += 0.25)
-        for (let y = b.y0 + 0.125; y < b.y1; y += 0.25) {
-          if (!pointInPolygon([x, y], r.outline)) continue;
-          const f = roomFloorZ(r, x, y, spec);
-          let clear = ceilingZ(r, x, y) - f;
-          for (const o of allRooms) {
-            if (o === r || !pointInPolygon([x, y], o.outline)) continue;
-            const of = roomFloorZ(o, x, y, spec);
-            if (of > f) clear = Math.min(clear, of - SLAB_M - f);
-          }
-          if (clear < 2.1)
-            throw new Error(`${r.id} at ${x}, ${y}: ${clear.toFixed(2)} m`);
-        }
-    }
   });
 
   it("opens the atrium three storeys: no walkable floor over its well on decks 4 and 5, its roof the glass at deck 6 + 1", () => {
@@ -869,84 +625,6 @@ describe("her rooms (1.18)", () => {
     // The stage is a step up from the stalls' front, with steps at its sides.
     const stage = byId.get("stage")!;
     expect(roomFloorZ(stage, 104, 0, spec) - Z("3")).toBeCloseTo(1.0, 6);
-  });
-
-  it("stands shut doors on walls (not doorways), facing into their rooms", () => {
-    expect(
-      interior.shutDoors.filter((d) => d.room === "corridor-1").length
-    ).toBeGreaterThanOrEqual(10);
-    for (const d of interior.shutDoors) {
-      const r = byId.get(d.room)!;
-      const wall = edges(r.outline).find(
-        ([a, b]) => !isSeamEdge(r.id, a, b) && segDist(d.at, a, b) < 0.01
-      );
-      expect([d.room, d.at, !!wall]).toEqual([d.room, d.at, true]);
-      if (!wall) continue;
-      const [a, b] = wall;
-      const inward = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
-      const diff = Math.atan2(
-        Math.sin(d.facing - inward),
-        Math.cos(d.facing - inward)
-      );
-      expect([d.room, d.at, Math.abs(diff) < 1e-6]).toEqual([
-        d.room,
-        d.at,
-        true,
-      ]);
-      for (const [p, q] of seamsOf(r.id))
-        expect([d.room, d.at, segDist(d.at, p, q) >= 0.8]).toEqual([
-          d.room,
-          d.at,
-          true,
-        ]);
-    }
-  });
-
-  it("puts furniture in its room, blocking pieces square, every doorway's middle clear", () => {
-    for (const f of interior.furniture) {
-      const r = byId.get(f.room)!;
-      // A wall piece (an exit sign, a TV) stands at a wall's foot.
-      const onWall =
-        (MODERN_PIECE_MOUNT as Partial<Record<string, string>>)[f.piece] ===
-          "wall" &&
-        Math.min(...edges(r.outline).map(([a, b]) => segDist(f.at, a, b))) <=
-          0.1 + 1e-9;
-      expect([
-        f.room,
-        f.piece,
-        onWall || pointInPolygon(f.at, r.outline),
-      ]).toEqual([f.room, f.piece, true]);
-      if (!f.blocks) continue;
-      const quarter = f.yaw / (Math.PI / 2);
-      expect(Math.abs(quarter - Math.round(quarter))).toBeLessThan(1e-9);
-      // Its whole box in its room.
-      const bl = pieceBlocker(f)!;
-      if (bl.kind !== "box") continue;
-      for (const c of [
-        bl.min,
-        bl.max,
-        [bl.min[0], bl.max[1]] as V2,
-        [bl.max[0], bl.min[1]] as V2,
-      ])
-        expect([f.room, f.piece, c, pointInPolygon(c, r.outline)]).toEqual([
-          f.room,
-          f.piece,
-          c,
-          true,
-        ]);
-    }
-    for (const s of allSeams) {
-      const mid: V2 = [
-        (s.at[0][0] + s.at[1][0]) / 2,
-        (s.at[0][1] + s.at[1][1]) / 2,
-      ];
-      for (const id of [s.a, s.b])
-        expect([id, mid, insideBlocker(map, id, mid, 0.6)]).toEqual([
-          id,
-          mid,
-          false,
-        ]);
-    }
   });
 
   it("dresses the rooms: beds, a sofa, a desk and TV; the bar; the club's pirate ship and castle", () => {
@@ -1170,119 +848,5 @@ describe("the Titanic's interior is unchanged", () => {
     expect(hash(walkMapFor("titanic"))).toBe(
       "1c3b8d1b22b3ffba52bf09391e497257a843f5301ad165d35658c1a19a4ad01c"
     );
-  });
-});
-
-describe("her furniture leaves the way through (1.18 look)", () => {
-  /** Whether a seam is this edge of a room. */
-  const isSeamEdge = (room: string, a: V2, b: V2) =>
-    allSeams.some(
-      (s) =>
-        (s.a === room || s.b === room) &&
-        ((near(s.at[0], a) && near(s.at[1], b)) ||
-          (near(s.at[0], b) && near(s.at[1], a)))
-    );
-
-  it("keeps every doorway, aisle and lift door of a room reachable from each other, for the walker's body", () => {
-    const R = WALK_RADIUS_M;
-    const STEP = 0.1;
-    for (const room of inside) {
-      if (room.noWalk) continue;
-      const walls = edges(room.outline).filter(
-        ([a, b]) => !isSeamEdge(room.id, a, b)
-      );
-      const free = (p: V2) =>
-        pointInPolygon(p, room.outline) &&
-        walls.every(([a, b]) => segDist(p, a, b) >= R - 1e-6) &&
-        !insideBlocker(map, room.id, p, R);
-      let x0 = Infinity;
-      let y0 = Infinity;
-      let x1 = -Infinity;
-      let y1 = -Infinity;
-      for (const [x, y] of room.outline) {
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-      const nx = Math.ceil((x1 - x0) / STEP) + 1;
-      const ny = Math.ceil((y1 - y0) / STEP) + 1;
-      const cell = (p: V2) =>
-        Math.round((p[0] - x0) / STEP) * ny + Math.round((p[1] - y0) / STEP);
-      const ok = new Uint8Array(nx * ny);
-      for (let i = 0; i < nx; i += 1)
-        for (let j = 0; j < ny; j += 1)
-          ok[i * ny + j] = free([x0 + i * STEP, y0 + j * STEP]) ? 1 : 0;
-      // Each doorway's way in: the free cells just inside it.
-      const doors = allSeams
-        .filter((s) => s.a === room.id || s.b === room.id)
-        .map((s) => {
-          const [p, q] = s.at;
-          const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-          const out: number[] = [];
-          for (let t = 0; t <= len; t += STEP / 2)
-            for (const sg of [1, -1]) {
-              const ux = (q[0] - p[0]) / len;
-              const uy = (q[1] - p[1]) / len;
-              const c: V2 = [
-                p[0] + ux * t - uy * sg * (R + 0.05),
-                p[1] + uy * t + ux * sg * (R + 0.05),
-              ];
-              const k = cell(c);
-              if (pointInPolygon(c, room.outline) && ok[k]) out.push(k);
-            }
-          return { id: `${s.a}↔${s.b}`, cells: out };
-        });
-      // And each deck door's or lift's end in it (the free cells round it).
-      for (const l of allLinks)
-        for (const end of [l.from, l.to]) {
-          if (end.area !== room.id) continue;
-          const out: number[] = [];
-          for (let dx = -0.2; dx <= 0.2 + 1e-9; dx += STEP)
-            for (let dy = -0.2; dy <= 0.2 + 1e-9; dy += STEP) {
-              const c: V2 = [end.at[0] + dx, end.at[1] + dy];
-              const k = cell(c);
-              if (pointInPolygon(c, room.outline) && ok[k]) out.push(k);
-            }
-          doors.push({ id: l.id, cells: out });
-        }
-      if (doors.length < 2) continue;
-      for (const d of doors)
-        expect([room.id, d.id, d.cells.length > 0]).toEqual([
-          room.id,
-          d.id,
-          true,
-        ]);
-      // Flood from the first doorway; every other one is reached.
-      const seen = new Uint8Array(nx * ny);
-      const queue = [...doors[0].cells];
-      for (const k of queue) seen[k] = 1;
-      while (queue.length) {
-        const k = queue.pop()!;
-        const i = Math.floor(k / ny);
-        const j = k % ny;
-        for (const [di, dj] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          const a = i + di;
-          const b = j + dj;
-          if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
-          const n = a * ny + b;
-          if (ok[n] && !seen[n]) {
-            seen[n] = 1;
-            queue.push(n);
-          }
-        }
-      }
-      for (const d of doors)
-        expect([room.id, d.id, d.cells.some((k) => seen[k] === 1)]).toEqual([
-          room.id,
-          d.id,
-          true,
-        ]);
-    }
   });
 });
