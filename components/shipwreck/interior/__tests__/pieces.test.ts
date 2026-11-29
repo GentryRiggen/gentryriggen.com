@@ -18,6 +18,8 @@ import {
   pipes,
   fireBuckets,
   hoseReel,
+  operatingLamp,
+  redCross,
   type Lamp,
 } from "../pieces";
 import { PIECE_FOOTPRINT, pieceFootprint } from "@/lib/shipwreck/interior/kit";
@@ -56,6 +58,8 @@ const PIECES: [string, Build, number][] = [
   ["pipes (8 m)", (L) => pipes(L, AT, 0.4, 2.4), 260],
   ["fire buckets", (L) => fireBuckets(L, AT, 0.4), 260],
   ["hose reel", (L) => hoseReel(L, AT, 0.4), 260],
+  ["operating lamp", (L) => operatingLamp(L, AT, 0.4), 120],
+  ["red cross", (L) => redCross(L, AT, 0.4), 80],
   // The rooms' furniture (blocking pieces: centred on their footprint).
   ...(
     [
@@ -68,6 +72,8 @@ const PIECES: [string, Build, number][] = [
       ["sofa", 360],
       ["table", 300],
       ["chair", 200],
+      ["operating-table", 160],
+      ["instrument-cabinet", 160],
     ] as const
   ).map(([id, n]): [string, Build, number] => [
     id,
@@ -138,6 +144,35 @@ describe("the kit's pieces", () => {
       if (t === TILE.dome) us.push(g.uv[i * 2]);
     });
     expect(Math.max(...us) - Math.min(...us)).toBeGreaterThan(20);
+  });
+
+  it("the operating lamp glows and lights; the red cross is red on white, flat on its wall", () => {
+    const lampL = new Layers();
+    const lamps = operatingLamp(lampL, AT, 0);
+    expect(lamps).toHaveLength(1);
+    expect(lamps[0].p[2]).toBeLessThan(AT[2]);
+    const g = lampL.glass;
+    expect(g.glow.some((v) => v * g.col[0] > 1)).toBe(true);
+    // Hangs below its ceiling point, over a short stem.
+    const ys = lampL.all.flatMap((b) => b.pos.filter((_, i) => i % 3 === 1));
+    expect(Math.max(...ys)).toBeLessThanOrEqual(AT[2] + 1e-6);
+    expect(Math.min(...ys)).toBeGreaterThan(AT[2] - 0.6);
+
+    const L = new Layers();
+    redCross(L, [0, 0, 0], 0);
+    const cols = L.shell.col;
+    let red = 0;
+    let white = 0;
+    for (let i = 0; i < cols.length; i += 3) {
+      if (cols[i] > 0.5 && cols[i + 1] < 0.1) red += 1;
+      if (cols[i] > 0.5 && cols[i + 1] > 0.5) white += 1;
+    }
+    expect(red).toBeGreaterThan(0);
+    expect(white).toBeGreaterThan(0);
+    // Within 6 cm of the wall (x is three.js x), 0.9 m wide, 1.1-2.0 m up.
+    const xs = L.all.flatMap((b) => b.pos.filter((_, i) => i % 3 === 0));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(-1e-6);
+    expect(Math.max(...xs)).toBeLessThan(0.06);
   });
 
   it("every blocking piece stays inside its footprint (the walker's blocker), front to +x", () => {

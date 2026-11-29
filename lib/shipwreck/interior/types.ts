@@ -175,7 +175,12 @@ export type EdwardianPieceId =
   | "caged-bulb"
   | "sconce"
   | "porthole"
-  | "rope";
+  | "rope"
+  // Her hospital fittings (the Britannic, 1.21).
+  | "operating-table"
+  | "operating-lamp"
+  | "instrument-cabinet"
+  | "red-cross";
 
 /**
  * Every piece: the Edwardian ones and her modern ones (one list,

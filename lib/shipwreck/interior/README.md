@@ -273,6 +273,14 @@ them, and a free local model can write the first draft.
   own facts. Rules that differ between ships follow the interior's flags
   (`deckRoom`, `lifts`, `noWalk`, a `balcony` room), never ship ids.
 - `liner.ts`: the Titanic's builders made reusable: `createRoomBuilder`,
-  `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower` and `ward`
-  (rows of `single-bed`s down both walls of a long room). The Titanic is
-  built on them; `__tests__/titanicFixture.test.ts` pins her data.
+  `grandStaircase` (which returns its own newels, lamps, dome, clock,
+  rope, sconces and shut doors, from per-deck `dressing`), `cabinCorridor`,
+  `liftPair`, `stairTower` and `ward` (rows of `single-bed`s down both
+  walls of a long room; `gaps` can leave a doorway's mouth clear on one
+  row only). The Titanic is built on them;
+  `__tests__/titanicFixture.test.ts` pins her data and
+  `britannicFixture.test.ts` the Britannic's first rooms.
+- Hospital pieces (1.21, the Britannic): `operating-table` and
+  `instrument-cabinet` (blocking, in `PIECE_FOOTPRINT`), `operating-lamp`
+  (hung from the ceiling) and `red-cross` (a wall panel, in `validate.ts`'s
+  `WALL_PIECES`), all `EdwardianPieceId`s drawn in `pieces.ts`.

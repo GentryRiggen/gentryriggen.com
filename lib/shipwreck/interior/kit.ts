@@ -249,6 +249,8 @@ export const PIECE_FOOTPRINT: Partial<
   washbasin: { lx: 0.45, ly: 0.6 },
   sofa: { lx: 0.8, ly: 1.9 },
   table: { lx: 1.0, ly: 1.0 },
+  "operating-table": { lx: 0.7, ly: 1.9 },
+  "instrument-cabinet": { lx: 0.45, ly: 1.0 },
 };
 
 /**

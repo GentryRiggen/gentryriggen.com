@@ -32,6 +32,8 @@ import {
   fireBuckets,
   FURNITURE,
   hoseReel,
+  operatingLamp,
+  redCross,
   DOME_LY,
   Layers,
   LAYERS,
@@ -1196,6 +1198,10 @@ export function addPiece(
       return fireBuckets(L, floor, f.yaw);
     case "hose-reel":
       return hoseReel(L, floor, f.yaw);
+    case "operating-lamp":
+      return operatingLamp(L, ceil, f.yaw);
+    case "red-cross":
+      return redCross(L, floor, f.yaw);
     default: {
       // Her modern pieces (the pool, loungers, exit signs...): a zone's
       // layers are always `ModernLayers` (buildInterior).

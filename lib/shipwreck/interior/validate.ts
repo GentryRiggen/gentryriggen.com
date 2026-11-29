@@ -43,6 +43,7 @@ const WALL_PIECES: ReadonlySet<string> = new Set([
   "fire-buckets",
   "hose-reel",
   "clock-panel",
+  "red-cross",
 ]);
 
 const near = (p: V2, q: V2) =>

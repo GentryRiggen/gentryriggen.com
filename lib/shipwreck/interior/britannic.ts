@@ -1,6 +1,6 @@
 import { britannic } from "../ships/britannic";
 import type { V2 } from "../walk/types";
-import { corridor } from "./kit";
+import { cabin, corridor } from "./kit";
 import {
   cabinCorridor,
   createRoomBuilder,
@@ -50,6 +50,15 @@ import type {
  *   row. Rows of single beds head to each long wall, feet to a 1.2 m aisle,
  *   the nurses' opened portholes over the port row's heads, caged bulbs.
  *
+ * - **The big ward** (1.21), E deck, amidships, off the alleyway's port
+ *   wall: x 37.2-54, y 5.6-10.8 inside boiler room 5's compartment
+ *   (x 36.9-54.3), under the same open row (from bulkhead G forward).
+ *   Two doorways from the alleyway (x 40, 52); twenty-odd beds.
+ * - **The operating theatre** (1.21), across the alleyway from it: x
+ *   44.5-52.5, y -1 to 3, one doorway (x 48.5), white enamel walls and a
+ *   pale floor, the table under the big lamp, instrument cabinets and a
+ *   basin. Red crosses on the wards' end walls and in the theatre.
+ *
  * Rulings (her plans are thin):
  * - Her staircase, lift and tower stand where the Titanic's do: the sisters
  *   shared the arrangement forward of boiler room 6.
@@ -60,7 +69,12 @@ import type {
  *   real ward held more over more decks.
  * - The nurses' cabins are on B deck where the Titanic has suites (the
  *   first-class cabins were the nurses' quarters on a hospital ship).
- * - No red crosses, operating theatre, organ or people (follow-ups).
+ * - The big ward is a straight box: her hull is parallel-sided there. It
+ *   floods through her open row about 24 minutes after the mine (the
+ *   forward ward, further forward, at 12), as the sim has it.
+ * - The theatre is "white-tiled" as white enamel walls and a pale mosaic
+ *   floor (no tile texture); it is across the alleyway, not off the ward.
+ * - No organ or people (follow-ups).
  */
 
 const spec = britannic;
@@ -281,6 +295,22 @@ b.room(bigWardPieces.shape, bigWardPieces.info);
 for (const x of BIG_WARD_DOORS)
   b.door("e-alleyway", "ward-big", [x, AL_Y1], 1.2);
 
+// The operating theatre: inboard of the alleyway, across from the big ward,
+// a white room (enamel walls, pale mosaic floor) in the same compartment,
+// one doorway off the alleyway's starboard wall.
+const THEATRE_X0 = 44.5;
+const THEATRE_X1 = 52.5;
+const THEATRE_Y0 = -1.0;
+const THEATRE_DOOR_X = 48.5;
+b.room(cabin("theatre-e", [THEATRE_X0, THEATRE_Y0], [THEATRE_X1, AL_Y0]), {
+  kind: "cabin",
+  deck: "E",
+  ceilingM: 2.4,
+  zone: "e-deck",
+  look: { finish: "enamel", floor: "mosaic", lamp: "caged-bulb" },
+});
+b.door("e-alleyway", "theatre-e", [THEATRE_DOOR_X, AL_Y0], 1.2);
+
 const rooms = b.build();
 const seams = b.seams;
 
@@ -422,6 +452,56 @@ const furniture: Furniture[] = [
   // The ward (beds, portholes and bulbs from the template).
   ...wardPieces.furniture,
   ...bigWardPieces.furniture,
+  // The theatre: the table under the big lamp, instrument cabinets and a
+  // washbasin along the far wall, a red cross on the forward wall.
+  {
+    room: "theatre-e",
+    piece: "operating-table",
+    at: [THEATRE_DOOR_X, 1.0],
+    yaw: Q,
+    blocks: true,
+  },
+  {
+    room: "theatre-e",
+    piece: "operating-lamp",
+    at: [THEATRE_DOOR_X, 1.0],
+    yaw: 0,
+  },
+  ...[45.5, 46.7].map((x): Furniture => ({
+    room: "theatre-e",
+    piece: "instrument-cabinet",
+    at: [x, THEATRE_Y0 + 0.225],
+    yaw: Q,
+    blocks: true,
+  })),
+  {
+    room: "theatre-e",
+    piece: "washbasin",
+    at: [51.0, THEATRE_Y0 + 0.225],
+    yaw: Q,
+    blocks: true,
+  },
+  ...[45.6, 51.4].map((x): Furniture => ({
+    room: "theatre-e",
+    piece: "caged-bulb",
+    at: [x, 1.8],
+    yaw: 0,
+  })),
+  {
+    room: "theatre-e",
+    piece: "red-cross",
+    at: [THEATRE_X1, 1.0],
+    yaw: Math.PI,
+  },
+  // Red crosses on the wards' end walls, as on a hospital ship.
+  { room: "ward-big", piece: "red-cross", at: [BIG_WARD_X0, 8.2], yaw: 0 },
+  {
+    room: "ward-big",
+    piece: "red-cross",
+    at: [BIG_WARD_X1, 8.2],
+    yaw: Math.PI,
+  },
+  { room: "ward-e", piece: "red-cross", at: [WARD_X1, 8.2], yaw: Math.PI },
   // Working lamps.
   ...(["fwd-stairs-c", "fwd-stairs-d", "fwd-stairs-e"] as const).map(
     (room): Furniture => {
@@ -499,6 +579,15 @@ const entries: RoomEntry[] = [
     room: "ward-e",
     at: [WARD_X0 + 1.0, (AL_Y1 + 10.8) / 2],
     yaw: 0,
+  },
+  // The operating theatre, just inside its door, the table and lamp ahead.
+  {
+    id: "operating-theatre",
+    label: "Operating theatre",
+    icon: "bed",
+    room: "theatre-e",
+    at: [THEATRE_DOOR_X, AL_Y0 - 0.8],
+    yaw: -Q,
   },
 ];
 
