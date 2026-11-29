@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.28.1",
+    date: "2026-11-29",
+    title: "Steadier rooms on the Edmund Fitzgerald",
+    highlights: [
+      "The Edmund Fitzgerald's crew cabins have proper walls again. The stairs up to the pilothouse now run between two walls, not past open bunks",
+      "No more flickering railings beside those stairs",
+      "The cabin wardrobes face the right way, so their doors no longer shimmer in the wall",
+    ],
+  },
+  {
     version: "1.28.0",
     date: "2026-11-29",
     title: "The upside-down ballroom",

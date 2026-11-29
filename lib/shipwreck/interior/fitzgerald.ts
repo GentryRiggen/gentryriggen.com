@@ -74,6 +74,12 @@ const HALL_HALF_Y = 3.4;
 const FLIGHT_TOP_X = 97.0;
 const FLIGHT_W = 1.2;
 const CABIN_X1 = 96.6;
+/**
+ * The bulkhead between a cabin and the flight (m): their walls stand this
+ * far apart, so no tread or trim of the flight shows through a cabin's.
+ */
+const STAIR_WALL_M = 0.15;
+const CABIN_IN_Y = FLIGHT_W / 2 + STAIR_WALL_M;
 const HOUSE_CEILING_M = 2.4;
 
 const hallInfo: RoomInfo = {
@@ -97,15 +103,18 @@ const cabinInfo = (side: "port" | "starboard"): RoomInfo => ({
   kind: "cabin",
   deck: "Forecastle",
   ceilingM: HOUSE_CEILING_M,
-  zone: "fwd-house",
+  // Their own zone, so the flight between them is walled off from them
+  // (in the house's zone their shared edges were open balustrades, drawn
+  // twice on one line: the cabins stood open and the rails flickered).
+  zone: "fwd-cabins",
   look: { ...HOUSE_LOOK, portholes: side },
 });
 b.room(
-  cabin("fh-cabin-p", [HALL_X1, FLIGHT_W / 2], [CABIN_X1, HALL_HALF_Y]),
+  cabin("fh-cabin-p", [HALL_X1, CABIN_IN_Y], [CABIN_X1, HALL_HALF_Y]),
   cabinInfo("port")
 );
 b.room(
-  cabin("fh-cabin-s", [HALL_X1, -HALL_HALF_Y], [CABIN_X1, -FLIGHT_W / 2]),
+  cabin("fh-cabin-s", [HALL_X1, -HALL_HALF_Y], [CABIN_X1, -CABIN_IN_Y]),
   cabinInfo("starboard")
 );
 b.door("fh-hall", "fh-cabin-p", [HALL_X1, 2.0], 1.2);
@@ -192,10 +201,17 @@ const links: InteriorLink[] = [
 
 // --- Furniture ------------------------------------------------------------------------
 
-/** A crew cabin: a bunk along the hull, a wardrobe, a porthole and a lamp. */
+/** A crew cabin: a bunk along the hull, a wardrobe (its doors aft, its
+ * back to the forward wall), a porthole and a lamp. */
 const cabinFurniture = (room: string, s: 1 | -1): Furniture[] => [
   { room, piece: "bunk", at: [95.3, s * 3.0], yaw: 0, blocks: true },
-  { room, piece: "wardrobe", at: [96.2, s * 1.2], yaw: 0, blocks: true },
+  {
+    room,
+    piece: "wardrobe",
+    at: [96.25, s * 1.35],
+    yaw: Math.PI,
+    blocks: true,
+  },
   {
     room,
     piece: "porthole",
