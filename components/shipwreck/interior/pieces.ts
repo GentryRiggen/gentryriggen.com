@@ -1660,6 +1660,104 @@ export function hoseReel(L: Layers, at: P3, yaw: number): Lamp[] {
   return [];
 }
 
+// --- Her hospital fittings (1.21) ----------------------------------------------
+
+/** Pale blue-green: an operating table's pad and a cabinet's glazing. */
+const PAD_GREEN = lin(0.62, 0.78, 0.74);
+
+/**
+ * An operating table (0.7 × 1.9, long along y at yaw 0): a steel foot, a
+ * column, an enamel top with a pale pad, a head rest and a foot rest, a
+ * rail down each side.
+ */
+export function operatingTable(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    const s = L.shell;
+    const m = L.metal;
+    m.box([0, 0, 0.04], 0.5, 0.9, 0.08, COLOR.steel, { bottom: true });
+    m.cyl([0, 0, 0.08], 0.09, 0.07, 0.68, 8, COLOR.steel);
+    tiled(s, TILE.none, () => {
+      s.box([0, 0, 0.8], 0.64, 1.8, 0.08, COLOR.enamel, { bottom: true });
+      s.box([0, 0, 0.86], 0.6, 1.76, 0.05, PAD_GREEN, { bottom: true });
+      // The head rest, raised a little, and the foot rest.
+      s.box([0, -0.82, 0.9], 0.3, 0.2, 0.05, COLOR.sheet);
+    });
+    for (const x of [-0.33, 0.33])
+      m.box([x, 0, 0.84], 0.03, 1.5, 0.08, COLOR.steel, { bottom: true });
+  });
+  return [];
+}
+
+/**
+ * An instrument cabinet (0.45 × 1.0, back to −x): a white enamel case on a
+ * plinth, a cornice, two glazed doors with steel handles, steel shelves
+ * showing through.
+ */
+export function instrumentCabinet(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    const s = L.shell;
+    const m = L.metal;
+    tiled(s, TILE.none, () => {
+      s.box([-0.02, 0, 0.9], 0.41, 1.0, 1.8, COLOR.enamel, {
+        back: true,
+        bottom: true,
+      });
+      s.box([0, 0, 1.82], 0.45, 1.04, 0.05, scale(COLOR.enamel, 0.94), {
+        back: true,
+        bottom: true,
+      });
+      for (const y of [-0.24, 0.24])
+        s.box([0.19, y, 1.15], 0.015, 0.44, 1.2, PAD_GREEN, { back: true });
+    });
+    for (const z of [0.8, 1.15, 1.5])
+      m.box([0.2, 0, z], 0.02, 0.94, 0.012, COLOR.steel, { back: true });
+    for (const y of [-0.04, 0.04])
+      m.box([0.215, y, 1.15], 0.02, 0.012, 0.18, COLOR.steel, { back: true });
+  });
+  return [];
+}
+
+/**
+ * The big operating lamp, hung from the ceiling on a short stem: a wide
+ * shallow enamel dome, its underside a ring of glowing lenses. Origin: the
+ * ceiling point.
+ */
+export function operatingLamp(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    L.metal.tube([0, 0, 0], [0, 0, -0.14], 0.035, 6, COLOR.steel, true);
+    tiled(L.shell, TILE.none, () => {
+      L.shell.cyl([0, 0, -0.34], 0.44, 0.3, 0.2, 8, COLOR.enamel);
+    });
+    L.metal.cyl([0, 0, -0.355], 0.46, 0.44, 0.02, 8, COLOR.steel, false);
+    lit(L, 3.6, (g) => {
+      g.cyl([0, 0, -0.35], 0.36, 0.36, 0.012, 8, COLOR.lamp);
+    });
+  });
+  return [{ p: [at[0], at[1], at[2] - 0.5], intensity: 1.9, radius: 4.6 }];
+}
+
+/**
+ * A red cross on a white square, a flat panel on a wall (the hospital
+ * ship's mark, in a thin steel frame). Origin: the wall at the floor; x
+ * out of the wall.
+ */
+export function redCross(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    const z = 1.55;
+    L.metal.box([0.01, 0, z], 0.02, 0.86, 0.86, COLOR.steel, { back: true });
+    tiled(L.shell, TILE.none, () => {
+      L.shell.box([0.02, 0, z], 0.02, 0.8, 0.8, COLOR.enamel, { back: true });
+      L.shell.box([0.032, 0, z], 0.014, 0.54, 0.17, COLOR.fireRed, {
+        back: true,
+      });
+      L.shell.box([0.032, 0, z], 0.014, 0.17, 0.54, COLOR.fireRed, {
+        back: true,
+      });
+    });
+  });
+  return [];
+}
+
 /** The floor-standing pieces by id (wall pieces take more: see kit.ts). */
 export const FURNITURE: Partial<
   Record<PieceId, (L: Layers, at: P3, yaw: number) => Lamp[]>
@@ -1673,6 +1771,8 @@ export const FURNITURE: Partial<
   sofa,
   table,
   chair,
+  "operating-table": operatingTable,
+  "instrument-cabinet": instrumentCabinet,
 };
 
 // --- Doorways --------------------------------------------------------------------

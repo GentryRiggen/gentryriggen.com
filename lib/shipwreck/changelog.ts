@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.21.0",
+    date: "2026-11-29",
+    title: "The Britannic's hospital",
+    highlights: [
+      "Visit the big new ward on E deck, in the middle of the ship. It has about twenty beds in two long rows and the same open round portholes",
+      "Step into the new operating theatre across the passage: white walls, an operating table under one big round lamp, glass cabinets for the instruments and a washbasin",
+      "Watch the sea come in through the big ward's portholes. It takes a little longer than the first ward, but it still fills long before the staircase gets wet. The theatre fills up too",
+      "Look for red crosses on white squares on the walls of the wards and the theatre, just like on real hospital ships",
+      "Open Places to start right inside the operating theatre",
+    ],
+  },
+  {
     version: "1.20.0",
     date: "2026-11-28",
     title: "Go inside the Britannic",
