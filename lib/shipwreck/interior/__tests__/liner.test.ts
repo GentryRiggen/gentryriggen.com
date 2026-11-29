@@ -126,3 +126,9 @@ describe("ward", () => {
     expect(validateInterior("titanic", interior, walk.deck)).toEqual([]);
   });
 });
+
+describe("ward bed counts", () => {
+  it.each([0, -2, 2.5, Number.NaN])("rejects bedsPerSide %s", (n) => {
+    expect(() => ward({ ...WARD, bedsPerSide: n })).toThrow(/bedsPerSide/);
+  });
+});

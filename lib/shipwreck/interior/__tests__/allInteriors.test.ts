@@ -99,7 +99,74 @@ describe("validateInterior reports broken rooms", () => {
       } as const,
     ];
     expect(check({ ...good, furniture }).join("\n")).toMatch(
-      /doorway between b-corridor and suite-3|suite-3.*(doorway|walk)/
+      /Furniture blocks the doorway between b-corridor and suite-3/
     );
+  });
+
+  it("names a room outside her hull (inside the beam but forward of where she is wide)", () => {
+    const rooms = good.rooms.map((r) =>
+      r.id === "third-cabin"
+        ? { ...r, outline: r.outline.map(([x, y]): V2 => [x + 48, y]) }
+        : r
+    );
+    expect(check({ ...good, rooms }).join("\n")).toMatch(
+      /Room third-cabin is outside her hull/
+    );
+  });
+
+  it("names a shut door that is not on a wall", () => {
+    const shutDoors = [
+      ...good.shutDoors,
+      {
+        room: "scotland-road",
+        at: [30, 4.3] as V2,
+        facing: 0,
+        style: "steel" as const,
+      },
+    ];
+    expect(check({ ...good, shutDoors }).join("\n")).toMatch(
+      /A shut door in scotland-road at \(30, 4\.3\) is not on a wall/
+    );
+  });
+
+  it("names a doorway whose two floors are not level", () => {
+    const rooms = good.rooms.map((r) =>
+      r.id === "scotland-road" ? { ...r, raiseM: 0.5 } : r
+    );
+    expect(check({ ...good, rooms }).join("\n")).toMatch(
+      /Seam e-lobby to scotland-road is not level/
+    );
+  });
+
+  it("names an entry that points at a room nobody can walk in", () => {
+    const entries = [
+      ...(good.entries ?? []),
+      {
+        id: "roped",
+        label: "Roped off",
+        icon: "staircase" as const,
+        room: "gs-c",
+        at: [38, 0] as V2,
+        yaw: 0,
+      },
+    ];
+    expect(check({ ...good, entries }).join("\n")).toMatch(
+      /Entry roped points at gs-c, which is not a walkable room/
+    );
+  });
+
+  it("names a compartment-water room that spans two compartments", () => {
+    const rooms = good.rooms.map((r) =>
+      r.id === "scotland-road" ? { ...r, water: "compartment" as const } : r
+    );
+    expect(check({ ...good, rooms }).join("\n")).toMatch(
+      /Room scotland-road floods by compartment but spans more than one/
+    );
+  });
+
+  it("names an interior with rooms but no doorways or no entries", () => {
+    const text = check({ ...good, seams: [], entries: [] }).join("\n");
+    expect(text).toMatch(/rooms but no doorways/);
+    expect(text).toMatch(/rooms but no entries/);
   });
 });

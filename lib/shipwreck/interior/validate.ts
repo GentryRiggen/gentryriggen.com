@@ -31,6 +31,8 @@ const SLAB_M = 0.2;
 const HEADROOM_M = 2.1;
 /** A chamfered right-angle corner turns this much at each end. */
 const MAX_REFLEX_TURN = Math.PI / 4 + 1e-6;
+/** A floor this far over her sheer line counts as level with it (m). */
+const HULL_SHEER_TOL_M = 0.02;
 /** The BFS grid step (m). */
 const GRID_M = 0.1;
 /** Pieces hung on a wall (their `at` is the wall's foot). */
@@ -146,6 +148,14 @@ export function validateInterior(
     byId.set(r.id, r);
   }
   const walkable = rooms.filter((r) => !r.noWalk);
+  if (
+    rooms.length > 0 &&
+    interior.seams.length === 0 &&
+    lifted.seams.length === 0
+  )
+    bad("The interior has rooms but no doorways (seams) between them.");
+  if (rooms.length > 0 && (interior.entries ?? []).length === 0)
+    bad("The interior has rooms but no entries (the camera picker's buttons).");
   /** Rooms inside her, not an open-deck room (the Concordia's pool hall). */
   const inside = rooms.filter((r) => !r.deckRoom);
 
@@ -209,9 +219,11 @@ export function validateInterior(
         bad(`Room ${r.id} sticks out past her beam at ${fmt([x, y])}.`);
       }
       // Rooms at or below her sheer line are inside the hull: just under
-      // the floor, or the hull's top edge for a floor level with it.
+      // the floor, or the hull's top edge for a floor level with it. A
+      // floor rounded to 0.01 can sit a hair over the sheer (the Titanic's
+      // C deck), so the line has a 2 cm tolerance.
       const floor = roomFloorZ(r, x, y, spec);
-      if (hullBad || floor > spec.sheerZ(x) + 1e-6) continue;
+      if (hullBad || floor > spec.sheerZ(x) + HULL_SHEER_TOL_M) continue;
       const z = Math.min(floor, spec.sheerZ(x)) - 0.3;
       if (!(Math.abs(y) < hullHalfBreadth(hull, x, z) - 0.3)) {
         hullBad = true;
@@ -257,6 +269,15 @@ export function validateInterior(
     }
     if (stepM > 0.02)
       bad(`${name} is not level: the floors differ by ${stepM.toFixed(2)} m.`);
+    if (
+      !(map.seams ?? []).some(
+        (m) =>
+          ((m.a === s.a && m.b === s.b) || (m.a === s.b && m.b === s.a)) &&
+          ((near(m.at[0], p) && near(m.at[1], q)) ||
+            (near(m.at[0], q) && near(m.at[1], p)))
+      )
+    )
+      bad(`${name} is missing from the merged walk map's seams.`);
     // The merged map must hold it as an edge of both areas (a seam that
     // matches no edge is silently ignored by the walker).
     for (const self of [s.a, s.b]) {

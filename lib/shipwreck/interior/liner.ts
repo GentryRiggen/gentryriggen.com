@@ -537,6 +537,10 @@ const WARD_MIN_BED_GAP_M = 0.3;
 export function ward(p: WardParams): WardPieces {
   const bed = PIECE_FOOTPRINT["single-bed"];
   if (!bed) throw new Error("ward: no single-bed footprint");
+  if (!Number.isInteger(p.bedsPerSide) || p.bedsPerSide < 1)
+    throw new Error(
+      `ward ${p.id}: bedsPerSide must be a whole number, 1 or more (got ${p.bedsPerSide})`
+    );
   const shape = cabin(p.id, p.min, p.max);
   const width = p.max[1] - p.min[1];
   const length = p.max[0] - p.min[0];
