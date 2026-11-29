@@ -248,7 +248,7 @@ test.describe("Shipwreck interiors", () => {
     await expect(page.getByTestId("shipwreck-places-panel")).toHaveCount(0);
   });
 
-  test("the Britannic: the camera picker's ward and Places' nurses' cabin put you inside", async ({
+  test("the Britannic: the camera picker's ward and Places' nurses' cabin and operating theatre put you inside", async ({
     page,
   }) => {
     await page.goto("/shipwreck");
@@ -279,6 +279,13 @@ test.describe("Shipwreck interiors", () => {
       () => window.__shipwreck!.getWalk!()?.area === "nurses-1"
     );
     expect(await walk(page)).toMatchObject({ inside: true, area: "nurses-1" });
+
+    await page.getByTestId("shipwreck-walk-places").click();
+    await page.getByTestId("shipwreck-place-operating-theatre").click();
+    await page.waitForFunction(
+      () => window.__shipwreck!.getWalk!()?.area === "theatre-e"
+    );
+    expect(await walk(page)).toMatchObject({ inside: true, area: "theatre-e" });
   });
 
   test("Go outside from a suite puts you on the boat deck", async ({
