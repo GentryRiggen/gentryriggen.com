@@ -190,8 +190,8 @@ export const POSEIDON_SPOTS: readonly DeckSpot[] = [
     label: "Dome deck",
     icon: "deck",
     area: "deck-12",
-    at: [6, 16.2],
-    yaw: Math.atan2(-16.2, -9),
+    at: [30, -8],
+    yaw: 2.7,
   },
   {
     id: "pool",
@@ -206,7 +206,7 @@ export const POSEIDON_SPOTS: readonly DeckSpot[] = [
     label: "Bow",
     icon: "bow",
     area: "deck-12",
-    at: [92, 0],
+    at: [92, 8],
     yaw: 0,
   },
   {
@@ -224,8 +224,8 @@ export const POSEIDON_WALK: WalkMap = {
   areas,
   blockers,
   stairs,
-  // Facing her dome from the bow side of the ballroom.
-  spawn: { area: "deck-12", at: [20, 0], yaw: Math.PI },
+  // Facing the ballroom's dome from the bow side.
+  spawn: { area: "deck-12", at: [40, 0], yaw: Math.PI },
   // Her lean (the Concordia's flags): eyes along her own up, the heel feel,
   // the swimmer kept off her superstructure once she rolls, and walking
   // ends at 30°, into the sea.

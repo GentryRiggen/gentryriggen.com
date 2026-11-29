@@ -1549,7 +1549,7 @@ export function danceFloor(L: ModernLayers, at: P3, yaw: number): Lamp[] {
           [x0 + t, y0, z],
           [x0 + t, y0 + t, z],
           [x0, y0 + t, z],
-          (i + j) % 2 === 0 ? C.navy : C.poolBlue
+          (i + j) % 2 === 0 ? C.navy : C.gold
         );
       }
   });

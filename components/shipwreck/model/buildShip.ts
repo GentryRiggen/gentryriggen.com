@@ -1822,7 +1822,10 @@ function buildBallroom(
     R * Math.cos(((b.rows - 1) / b.rows) * (Math.PI / 2)) + 0.2,
     0.6,
     b.cols,
-    rib
+    rib,
+    // Open underneath: from inside (walking) you look up its cone to the
+    // sky, not at a dark disc.
+    { start: false, end: true }
   );
 }
 

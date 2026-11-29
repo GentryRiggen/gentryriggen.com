@@ -265,7 +265,7 @@ const cabinFurniture = (id: string, x0: number): Furniture[] => {
 
 const atriumTables = (part: "port" | "starboard"): Furniture[] => {
   const y = (part === "port" ? 1 : -1) * 8;
-  return [-52, -34].flatMap((x) =>
+  return [-53, -49, -37, -33].flatMap((x) =>
     tableSet(`atr-floor-${part}`, [x, y], ["w", "e"])
   );
 };
