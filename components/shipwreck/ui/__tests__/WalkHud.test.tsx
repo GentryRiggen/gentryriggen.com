@@ -264,6 +264,34 @@ describe("walking", () => {
     expect(walkInput.strafe).toBe(0);
   });
 
+  it("a lost lift never sticks the stick: a new touch takes over, a lost capture or a lift anywhere lets go", () => {
+    setup();
+    fireEvent.click(walkButton()!);
+    const stick = screen.getByTestId("shipwreck-walk-stick");
+    stick.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 144, height: 144 }) as DOMRect;
+    // Finger 1 pushes up, and its pointerup never reaches the stick.
+    fireEvent.pointerDown(stick, { pointerId: 1, clientX: 72, clientY: 0 });
+    expect(walkInput.forward).toBeGreaterThan(0.9);
+    // A new touch steers: back.
+    fireEvent.pointerDown(stick, { pointerId: 2, clientX: 72, clientY: 144 });
+    expect(walkInput.forward).toBeLessThan(-0.9);
+    fireEvent.pointerMove(stick, { pointerId: 2, clientX: 144, clientY: 72 });
+    expect(walkInput.strafe).toBeGreaterThan(0.9);
+    // The lost capture lets go.
+    fireEvent.lostPointerCapture(stick, { pointerId: 2 });
+    expect(walkInput.forward).toBe(0);
+    expect(walkInput.strafe).toBe(0);
+    // A lift outside the stick lets go too.
+    fireEvent.pointerDown(stick, { pointerId: 3, clientX: 72, clientY: 0 });
+    expect(walkInput.forward).toBeGreaterThan(0.9);
+    fireEvent.pointerUp(window, { pointerId: 3 });
+    expect(walkInput.forward).toBe(0);
+    // And the stick still works after all that.
+    fireEvent.pointerDown(stick, { pointerId: 4, clientX: 0, clientY: 72 });
+    expect(walkInput.strafe).toBeLessThan(-0.9);
+  });
+
   it("a stale pointer that cannot be captured still drags the stick and the view", () => {
     // jsdom has no pointer capture: one that throws, as a stale pointer does.
     const proto = HTMLElement.prototype as unknown as Record<string, unknown>;

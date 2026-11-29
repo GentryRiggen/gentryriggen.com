@@ -17,6 +17,14 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.23.1",
+    date: "2026-11-29",
+    title: "A walking stick that never gets stuck",
+    highlights: [
+      "Fixed the walking stick sometimes getting stuck pointing one way, so you kept walking and could not turn until you stopped walking and started again. Now a new touch always steers, and lifting your finger anywhere stops you",
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-11-29",
     title: "Inside the Carpathia",
