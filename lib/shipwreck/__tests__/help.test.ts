@@ -1,5 +1,6 @@
 import { bowDownText, helpFor, leanText, powerText, waterText } from "../help";
 import { concordia } from "../ships/concordia";
+import { carpathia } from "../ships/carpathia";
 import { lusitania } from "../ships/lusitania";
 import { poseidon } from "../ships/poseidon";
 import { titanic } from "../ships/titanic";
@@ -70,7 +71,7 @@ describe("the walk line", () => {
     expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
       /door button/
     );
-    expect(helpFor("controls", null, lusitania).lines.join(" ")).not.toMatch(
+    expect(helpFor("controls", null, carpathia).lines.join(" ")).not.toMatch(
       /door button/
     );
   });
