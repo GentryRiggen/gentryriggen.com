@@ -74,3 +74,6 @@ __pycache__/
 
 # Screenshots taken while building a feature
 .screenshots/
+
+# Ollama drafts of a ship's rooms (scripts/shipwreck-draft-rooms.mjs)
+/lib/shipwreck/interior/drafts/
