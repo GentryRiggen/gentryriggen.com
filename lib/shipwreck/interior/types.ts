@@ -48,7 +48,9 @@ export type WallFinish =
   | "cream"
   | "marble"
   | "kids"
-  | "theatre";
+  | "theatre"
+  // A working ship's (1.26): painted steel, light and plain.
+  | "paint";
 /**
  * Floors; `tile` is pool mosaic, `teak` deck planking. Hers (1.18): cabin
  * carpet, marble, `soft` (the kids' play mat), the stage's boards.
@@ -63,7 +65,9 @@ export type FloorFinish =
   | "cabin-carpet"
   | "marble"
   | "soft"
-  | "stage-wood";
+  | "stage-wood"
+  // A working ship's plain single-colour lino (1.26).
+  | "work-lino";
 /**
  * How the room is lit (its lamps are `sconce`/`caged-bulb` furniture);
  * hers: recessed downlights, strip lights, a chandelier over the well.
@@ -176,6 +180,12 @@ export type EdwardianPieceId =
   | "sconce"
   | "porthole"
   | "rope"
+  // A working ship's (1.26): a pilothouse window and wheel, plain tables.
+  | "window"
+  | "ships-wheel"
+  | "plain-table"
+  | "long-table"
+  | "bench"
   // Her hospital fittings (the Britannic, 1.21).
   | "operating-table"
   | "operating-lamp"

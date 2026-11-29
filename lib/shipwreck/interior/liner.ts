@@ -1006,7 +1006,9 @@ const CHAIR_OFFSET_M = 0.8;
 export function tableSet(
   room: string,
   at: V2,
-  sides: readonly ("w" | "e" | "s" | "n")[] = ["w", "e", "s", "n"]
+  sides: readonly ("w" | "e" | "s" | "n")[] = ["w", "e", "s", "n"],
+  /** A working ship's: a plain scrubbed table, no cloth or flowers. */
+  opts: { plain?: boolean } = {}
 ): Furniture[] {
   const [x, y] = at;
   const chairs = {
@@ -1016,7 +1018,13 @@ export function tableSet(
     n: { at: [x, y + CHAIR_OFFSET_M], yaw: -Math.PI / 2 },
   } as const;
   return [
-    { room, piece: "table", at, yaw: 0, blocks: true },
+    {
+      room,
+      piece: opts.plain ? "plain-table" : "table",
+      at,
+      yaw: 0,
+      blocks: true,
+    },
     ...sides.map((s): Furniture => ({
       room,
       piece: "chair",
@@ -1024,6 +1032,28 @@ export function tableSet(
       yaw: chairs[s].yaw,
     })),
   ];
+}
+
+/**
+ * A row of square windows along one wall (1.26): `count` windows `stepM`
+ * apart, the first at `from` (the wall's foot, a little inside it), the
+ * row running by `dir` (a unit step along the wall), each facing `yaw`
+ * (into the room).
+ */
+export function windowRow(
+  room: string,
+  from: V2,
+  dir: V2,
+  stepM: number,
+  count: number,
+  yaw: number
+): Furniture[] {
+  return Array.from({ length: count }, (_, i): Furniture => ({
+    room,
+    piece: "window",
+    at: [from[0] + dir[0] * stepM * i, from[1] + dir[1] * stepM * i],
+    yaw,
+  }));
 }
 
 // --- Doors into a deck house -------------------------------------------------------------

@@ -1518,6 +1518,114 @@ export function table(L: Layers, at: P3, yaw: number): Lamp[] {
   return [];
 }
 
+/** Height of a window's centre over the floor (m). */
+export const WINDOW_Z = 1.55;
+const WINDOW_W = 0.4;
+const WINDOW_H = 0.55;
+
+/**
+ * A square window in a wall (a working ship's pilothouse, 1.26): glass
+ * showing the sky or the sea above it, in a painted steel frame with a
+ * cross bar. Origin: the wall's foot; x out of the wall. 0.8 m wide.
+ */
+export function windowPane(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    const z0 = WINDOW_Z - WINDOW_H / 2;
+    const z1 = WINDOW_Z + WINDOW_H / 2;
+    const g = L.glass;
+    const tile = g.tileId;
+    g.tileId = TILE.porthole;
+    g.quad(
+      [0.005, -WINDOW_W, z0],
+      [0.005, WINDOW_W, z0],
+      [0.005, WINDOW_W, z1],
+      [0.005, -WINDOW_W, z1],
+      COLOR.white
+    );
+    g.tileId = tile;
+    const m = L.metal;
+    const f = COLOR.steel;
+    for (const y of [-WINDOW_W - 0.03, WINDOW_W + 0.03])
+      m.box([0.03, y, WINDOW_Z], 0.06, 0.06, WINDOW_H + 0.12, f, {
+        back: true,
+      });
+    for (const z of [z0 - 0.03, z1 + 0.03])
+      m.box([0.03, 0, z], 0.06, 2 * WINDOW_W + 0.12, 0.06, f, { back: true });
+    m.box([0.03, 0, WINDOW_Z], 0.04, 0.03, WINDOW_H, f, { back: true });
+  });
+  return [];
+}
+
+/**
+ * A ship's wheel on a pedestal (the Fitzgerald's helm): a brass-capped
+ * steel stand, a spoked oak wheel standing across x (the helmsman stands
+ * at -x facing +x). Origin: the floor.
+ */
+export function shipsWheel(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    const m = L.metal;
+    m.cyl([0, 0, 0], 0.2, 0.17, 0.08, 8, COLOR.iron);
+    m.cyl([0, 0, 0.08], 0.11, 0.09, 0.88, 8, COLOR.steel, false);
+    m.cyl([0, 0, 0.96], 0.13, 0.13, 0.1, 8, COLOR.brass);
+    const cz = 1.2;
+    const R = 0.22;
+    const n = 8;
+    const pt = (r: number, i: number, x = 0): P3 => {
+      const a = (i / n) * Math.PI * 2;
+      return [x, r * Math.cos(a), cz + r * Math.sin(a)];
+    };
+    m.beam([-0.02, 0, 1.06], [-0.02, 0, cz - 0.04], 0.06, 0.06, COLOR.brass);
+    m.cyl([-0.04, 0, cz], 0.06, 0.06, 0.08, 8, COLOR.brass, true);
+    tiled(L.wood, TILE.grain, () => {
+      for (let i = 0; i < n; i += 1) {
+        L.wood.beam(pt(R, i), pt(R, i + 1), 0.04, 0.05, COLOR.oak);
+        L.wood.beam(pt(0.05, i), pt(R + 0.07, i), 0.03, 0.03, COLOR.oakDark);
+      }
+    });
+  });
+  return [];
+}
+
+/** A plain scrubbed table (1.0 × 1.0): a square top on a steel pedestal. */
+export function plainTable(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    tiled(L.wood, TILE.grain, () =>
+      L.wood.box([0, 0, 0.72], 0.9, 0.9, 0.04, COLOR.oak, { bottom: true })
+    );
+    L.metal.cyl([0, 0, 0], 0.22, 0.2, 0.04, 8, COLOR.iron);
+    L.metal.cyl([0, 0, 0.04], 0.05, 0.05, 0.66, 6, COLOR.steel, false);
+  });
+  return [];
+}
+
+/** A long mess table (2.4 × 0.8, long along x) on four steel legs. */
+export function longTable(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    tiled(L.wood, TILE.grain, () =>
+      L.wood.box([0, 0, 0.74], 2.4, 0.8, 0.04, COLOR.oak, { bottom: true })
+    );
+    for (const x of [-1.1, 1.1])
+      for (const y of [-0.34, 0.34])
+        L.metal.beam([x, y, 0], [x, y, 0.72], 0.05, 0.05, COLOR.iron, false);
+  });
+  return [];
+}
+
+/** A plain bench (2.4 × 0.4, long along x) on four legs. */
+export function bench(L: Layers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    tiled(L.wood, TILE.grain, () =>
+      L.wood.box([0, 0, 0.44], 2.4, 0.36, 0.04, COLOR.oakDark, {
+        bottom: true,
+      })
+    );
+    for (const x of [-1.1, 1.1])
+      for (const y of [-0.14, 0.14])
+        L.metal.beam([x, y, 0], [x, y, 0.42], 0.05, 0.05, COLOR.iron, false);
+  });
+  return [];
+}
+
 /** An oak dining chair with a green velvet seat (not blocking). */
 export function chair(L: Layers, at: P3, yaw: number): Lamp[] {
   placed(L, at, yaw, () => {
@@ -1770,7 +1878,11 @@ export const FURNITURE: Partial<
   washbasin,
   sofa,
   table,
+  "plain-table": plainTable,
+  "long-table": longTable,
+  bench,
   chair,
+  "ships-wheel": shipsWheel,
   "operating-table": operatingTable,
   "instrument-cabinet": instrumentCabinet,
 };

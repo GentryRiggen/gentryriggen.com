@@ -42,6 +42,7 @@ import {
   newel,
   pipes,
   porthole,
+  windowPane,
   rope,
   scale,
   sconce,
@@ -138,6 +139,8 @@ const WALL: Record<Room["look"]["finish"], RGB> = {
   "white-panel": lin(0.86, 0.83, 0.74),
   enamel: lin(0.88, 0.88, 0.84),
   steel: lin(0.8, 0.76, 0.6),
+  // A working ship's painted steel (1.26): pale sea-grey.
+  paint: lin(0.72, 0.78, 0.76),
   // A glass room's solid walls: cream wallcovering.
   glass: MODERN_COLOR.cream,
   // Her rooms (1.18): their tiles carry the detail (the kids' mural its
@@ -154,6 +157,7 @@ const WALL_TILE: Record<Room["look"]["finish"], number> = {
   "white-panel": TILE.white,
   enamel: TILE.none,
   steel: TILE.none,
+  paint: TILE.white,
   glass: MODERN_TILE.cream,
   "cabin-veneer": MODERN_TILE.veneer,
   cream: MODERN_TILE.cream,
@@ -163,6 +167,7 @@ const WALL_TILE: Record<Room["look"]["finish"], number> = {
 };
 const FLOOR: Record<Room["look"]["floor"], RGB> = {
   lino: lin(0.84, 0.78, 0.66),
+  "work-lino": lin(0.42, 0.45, 0.42),
   carpet: lin(0.6, 0.12, 0.1),
   mosaic: lin(0.82, 0.8, 0.72),
   steel: lin(0.45, 0.45, 0.46),
@@ -177,6 +182,7 @@ const FLOOR: Record<Room["look"]["floor"], RGB> = {
 };
 const FLOOR_TILE: Record<Room["look"]["floor"], number> = {
   lino: TILE.lino,
+  "work-lino": TILE.none,
   carpet: TILE.carpet,
   mosaic: TILE.none,
   steel: TILE.none,
@@ -194,6 +200,12 @@ const MODERN_FINISHES: ReadonlySet<string> = new Set([
   "marble",
   "kids",
   "theatre",
+]);
+/** Finishes drawn as steel: caged bulbs and a steel ceiling. */
+const STEEL_FINISHES: ReadonlySet<string> = new Set([
+  "steel",
+  "enamel",
+  "paint",
 ]);
 const isHers = (room: Room) => MODERN_FINISHES.has(room.look.finish);
 /** Her skirting by finish (the Titanic's is dark oak). */
@@ -986,7 +998,7 @@ export function buildInterior(given: InteriorMap, spec: Spec): InteriorBuild {
     if (own && room.kind !== "foyer") return;
     const L = layersOf(room.zone);
     L.room(k);
-    const steel = room.look.finish === "steel" || room.look.finish === "enamel";
+    const steel = STEEL_FINISHES.has(room.look.finish);
     for (const [x, y] of lampSpots(room, room.kind === "foyer" ? 4.2 : 5)) {
       const at: P3 = [x, y, ceilingZ(room, x, y, spec)];
       for (const l of steel ? cagedBulb(L, at) : ceilingLamp(L, at))
@@ -1303,6 +1315,8 @@ export function addPiece(
       return rope(L, floor, f.yaw);
     case "porthole":
       return porthole(L, floor, f.yaw);
+    case "window":
+      return windowPane(L, floor, f.yaw);
     case "pipes":
       return pipes(L, floor, f.yaw, ceil[2] - fz);
     case "fire-buckets":
@@ -1849,7 +1863,7 @@ function addRoom(
 ): void {
   const shell = L.shell;
   const poly = room.outline;
-  const steel = room.look.finish === "steel" || room.look.finish === "enamel";
+  const steel = STEEL_FINISHES.has(room.look.finish);
   const oak = room.look.finish === "oak";
   // White panelling (the Lusitania's saloon, 1.22) rails like oak: an open
   // balustrade over a well or stair, its fascia in the wall's own white.
@@ -2865,6 +2879,7 @@ const DOOR_STYLE: Record<Room["look"]["finish"], DoorStyle> = {
   "white-panel": "white",
   enamel: "white",
   steel: "steel",
+  paint: "steel",
   glass: "white",
   "cabin-veneer": "white",
   cream: "white",
