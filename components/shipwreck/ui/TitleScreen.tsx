@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { SHIP_IDS, getShip, specFor } from "@/lib/shipwreck/ships";
 import {
@@ -15,7 +15,7 @@ import { PARENT_LINES } from "../parentLine";
 import Icon from "./Icon";
 import LiveryButton from "./LiveryButton";
 import { FOCUS, PANEL, PRIMARY, SECONDARY } from "./styles";
-import WreckPicker, { wreckWords } from "./WreckPicker";
+import WreckPicker, { WreckButton, wreckWords } from "./WreckPicker";
 
 interface TitleScreenProps {
   /** The chosen ship. */
@@ -32,6 +32,12 @@ interface TitleScreenProps {
 }
 
 const COMING: string[] = [];
+
+/** The ship chips' short names, so all seven fit on an upright iPad. */
+const CHIP_NAME: Partial<Record<ShipId, string>> = {
+  fitzgerald: "Fitzgerald",
+  concordia: "Concordia",
+};
 
 /** Ships that never sailed: their card says so, with no year (R1). */
 const MADE_UP: ReadonlySet<ShipId> = new Set(["poseidon"]);
@@ -107,7 +113,7 @@ function ShipPicture({ spec, livery = null }: ShipPictureProps) {
       viewBox={`0 0 ${W.toFixed(1)} ${H.toFixed(1)}`}
       aria-hidden="true"
       data-testid={`shipwreck-ship-picture-${spec.id}`}
-      className="h-6 w-auto max-w-28"
+      className="h-4 w-auto max-w-20 sm:h-5"
     >
       {spec.superstructure.map((b, i) => (
         <rect
@@ -144,7 +150,13 @@ function ShipPicture({ spec, livery = null }: ShipPictureProps) {
   );
 }
 
-/** The title over the slowly circling, lit ship, and the ship picker. */
+/**
+ * The title over the slowly circling, lit ship (1.24 rethink): the ship is
+ * the picture, so the words sit in a thin band at the top and every choice
+ * in one dock at the bottom: a single row of small ship chips, then Play,
+ * What if?, the wreck button and the paint brush. The wreck cards and the
+ * paints open only when asked for.
+ */
 export default function TitleScreen({
   ship,
   onShip,
@@ -160,8 +172,10 @@ export default function TitleScreen({
   const crossover = wreck !== ship;
   const story = storyOf(spec);
   const whatIf = WHAT_IF[spec.cause];
-  // On a phone the ship cards are one sideways-scrolling row: keep the
-  // chosen ship's card in view (a saved choice may be far along the row).
+  const [wrecksOpen, setWrecksOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  // The ship chips are one sideways row: keep the chosen ship's chip in
+  // view (a saved choice may be far along the row).
   const picker = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const strip = picker.current;
@@ -174,31 +188,82 @@ export default function TitleScreen({
   return (
     <main
       data-testid="shipwreck-screen"
-      className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-between overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className="pointer-events-none absolute inset-0 flex flex-col justify-between"
     >
-      <div className="flex w-full max-w-2xl flex-col items-center gap-2 pt-4 text-center short:max-w-3xl short:gap-1 short:pt-1">
-        <h1
-          data-testid="shipwreck-title"
-          className="text-4xl font-semibold tracking-wide text-slate-50 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-7xl short:text-4xl"
+      {/* Top band: the name, the grown-ups' line, What's new. */}
+      <div
+        className={`flex w-full flex-col items-center gap-1 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent px-4 pb-8 pt-3 text-center short:pb-4 short:pt-1 ${SAFE_TOP} ${SAFE_SIDES}`}
+      >
+        <div className="relative flex w-full max-w-4xl items-center justify-center">
+          <h1
+            data-testid="shipwreck-title"
+            className="text-3xl font-semibold tracking-wide text-slate-50 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-5xl short:text-2xl"
+          >
+            Shipwreck
+          </h1>
+          <Link
+            href="/shipwreck/versions"
+            className={`pointer-events-auto absolute right-0 top-1/2 inline-flex min-h-11 -translate-y-1/2 items-center rounded-full px-2 text-xs font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200 sm:text-sm ${FOCUS}`}
+          >
+            What&apos;s new
+            <span className="sr-only"> · v{SHIPWRECK_VERSION}</span>
+          </Link>
+        </div>
+        <button
+          type="button"
+          aria-expanded={aboutOpen}
+          aria-label={aboutOpen ? "For grown-ups: show less" : undefined}
+          onClick={() => setAboutOpen((o) => !o)}
+          className={`pointer-events-auto max-w-xl touch-manipulation rounded-lg px-2 text-xs leading-snug text-slate-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] sm:text-sm short:max-w-3xl ${FOCUS}`}
         >
-          Shipwreck
-        </h1>
-        <p
-          data-testid="shipwreck-parent-line"
-          className="max-w-md rounded-xl bg-slate-950/50 px-3 py-1 text-xs text-slate-300 backdrop-blur-sm sm:text-sm short:max-w-2xl short:text-xs"
-        >
-          {crossover
-            ? `${PARENT_LINES[wreck].replace(" You can walk her open decks.", "")} Here the ${spec.name} takes her place: what happens next is the game's physics, not history.`
-            : PARENT_LINES[ship]}
-        </p>
+          <span
+            data-testid="shipwreck-parent-line"
+            className={aboutOpen ? "block" : "line-clamp-2 short:line-clamp-1"}
+          >
+            {crossover
+              ? `${PARENT_LINES[wreck].replace(" You can walk her open decks.", "")} Here the ${spec.name} takes her place: what happens next is the game's physics, not history.`
+              : PARENT_LINES[ship]}
+          </span>
+        </button>
       </div>
 
-      <div className="flex w-full max-w-4xl flex-col items-center gap-3 pb-2 sm:gap-4 short:gap-2 short:pb-1">
+      {/* Bottom dock: the ships, then what to do. */}
+      <div
+        className={`relative flex w-full flex-col items-center gap-2 bg-gradient-to-t from-slate-950/85 via-slate-950/50 to-transparent px-2 pt-10 sm:gap-3 short:gap-1.5 short:pt-4 ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      >
+        {onWreck && wrecksOpen && (
+          // A tap anywhere else closes the wreck cards.
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => setWrecksOpen(false)}
+            // safe-area-ok: an invisible tap-to-close backdrop, nothing on it
+            className="pointer-events-auto fixed inset-0 z-10 cursor-default"
+          />
+        )}
+        {onWreck && wrecksOpen && (
+          <div
+            role="dialog"
+            aria-label="What happens to her"
+            data-testid="shipwreck-wreck-tray"
+            className={`${PANEL} pointer-events-auto absolute bottom-full left-1/2 z-20 mb-1 w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 p-2`}
+          >
+            <WreckPicker
+              ship={ship}
+              wreck={wreck}
+              onWreck={(w) => {
+                onWreck(w);
+                setWrecksOpen(false);
+              }}
+            />
+          </div>
+        )}
         <div
           role="radiogroup"
           aria-label="Choose a ship"
           ref={picker}
-          className="pointer-events-auto flex w-full shrink-0 snap-x gap-2 overflow-x-auto overscroll-x-contain px-1 py-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center sm:overflow-x-visible short:flex-nowrap short:justify-start short:overflow-x-auto [&::-webkit-scrollbar]:hidden"
+          className="pointer-events-auto flex w-full max-w-full shrink-0 snap-x gap-1 overflow-x-auto overscroll-x-contain px-1 py-1 [scrollbar-width:none] md:w-auto [&::-webkit-scrollbar]:hidden"
         >
           {SHIP_IDS.map((id) => {
             const s = getShip(id);
@@ -218,35 +283,28 @@ export default function TitleScreen({
                 }
                 data-testid={`shipwreck-ship-${id}`}
                 onClick={() => onShip(id)}
-                className={`${PANEL} pointer-events-auto flex min-h-16 shrink-0 snap-center touch-manipulation flex-col items-start px-3 py-1.5 text-left active:scale-95 sm:px-4 sm:py-2 short:px-3 short:py-1.5 ${
+                className={`pointer-events-auto flex min-h-14 shrink-0 snap-center touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-1 active:scale-95 sm:px-2 short:min-h-12 ${
                   on
-                    ? "border-sky-300/70 ring-2 ring-sky-400/60"
-                    : "opacity-80 hover:opacity-100"
+                    ? "border-sky-300/80 bg-sky-500/30 ring-2 ring-sky-400/60"
+                    : "border-white/10 bg-slate-950/45 hover:bg-slate-900/70"
                 } ${FOCUS}`}
               >
                 <ShipPicture spec={s} livery={on ? livery : null} />
                 <span
-                  className={`whitespace-nowrap text-lg font-semibold sm:text-xl short:text-lg ${on ? "text-white" : "text-slate-200"}`}
+                  className={`flex items-center gap-1 whitespace-nowrap text-sm font-semibold leading-tight ${on ? "text-white" : "text-slate-300"}`}
                 >
-                  {s.name}
-                </span>
-                {madeUp ? (
-                  <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-300 sm:text-sm short:text-xs">
+                  {madeUp && (
                     <span
                       role="img"
                       aria-label="A made-up ship from a film"
                       data-testid={`shipwreck-made-up-${id}`}
                       className="inline-flex"
                     >
-                      <Icon name="film-strip" className="size-4" />
+                      <Icon name="film-strip" className="size-3.5" />
                     </span>
-                    Made up · {length} m long
-                  </span>
-                ) : (
-                  <span className="whitespace-nowrap text-xs text-slate-300 sm:text-sm short:text-xs">
-                    {s.year} · {length} m long
-                  </span>
-                )}
+                  )}
+                  {CHIP_NAME[id] ?? s.name}
+                </span>
               </button>
             );
           })}
@@ -263,8 +321,7 @@ export default function TitleScreen({
             </div>
           ))}
         </div>
-        {onWreck && <WreckPicker ship={ship} wreck={wreck} onWreck={onWreck} />}
-        <div className="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto sm:flex-nowrap short:gap-2">
+        <div className="flex w-full max-w-xl flex-wrap items-center sm:w-auto sm:max-w-none short:w-auto short:max-w-none justify-center gap-2 pb-2 sm:flex-nowrap sm:gap-3 short:flex-nowrap short:pb-1">
           <button
             type="button"
             data-testid="shipwreck-real-night"
@@ -274,38 +331,48 @@ export default function TitleScreen({
                 : `${story.realLabel}: watch what happened`
             }
             onClick={onRealNight}
-            className={`${PRIMARY} w-full sm:w-auto short:w-auto`}
+            className={`${PRIMARY} w-full min-w-0 px-4 sm:w-auto sm:px-7 short:w-auto`}
           >
-            <Icon name={crossover ? "play" : "clock"} className="size-8" />
-            {crossover ? "Play" : story.realLabel}
+            <Icon
+              name={crossover ? "play" : "clock"}
+              className="size-7 shrink-0 sm:size-8"
+            />
+            <span className="truncate">
+              {crossover ? "Play" : story.realLabel}
+            </span>
           </button>
           <button
             type="button"
             data-testid="shipwreck-what-if"
             aria-label={whatIf.label}
             onClick={onWhatIf}
-            className={`${SECONDARY} flex-1 sm:flex-none`}
+            className={`${SECONDARY} flex-1 px-4 sm:flex-none sm:px-7 short:flex-none`}
           >
-            <Icon name={whatIf.icon} className="size-8" />
+            <Icon name={whatIf.icon} className="size-7 sm:size-8" />
             What if?
           </button>
+          {onWreck && (
+            <WreckButton
+              ship={ship}
+              wreck={wreck}
+              open={wrecksOpen}
+              onToggle={() => setWrecksOpen((o) => !o)}
+            />
+          )}
           {onLivery && (
             <div className="shrink-0">
               <LiveryButton
                 spec={spec}
                 livery={livery}
-                onChange={onLivery}
+                onChange={(id) => {
+                  setWrecksOpen(false);
+                  onLivery(id);
+                }}
                 bubble="above"
               />
             </div>
           )}
         </div>
-        <Link
-          href="/shipwreck/versions"
-          className={`pointer-events-auto inline-flex min-h-11 items-center rounded-full bg-slate-950/50 px-4 text-sm font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200 ${FOCUS}`}
-        >
-          What&apos;s new · v{SHIPWRECK_VERSION}
-        </Link>
       </div>
     </main>
   );

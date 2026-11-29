@@ -1374,21 +1374,22 @@ test("any ship in any wreck: the Lusitania in the Carpathia's torpedoes plays to
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck));
   await page.getByTestId("shipwreck-ship-lusitania").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
   await expect(
     page.getByTestId("shipwreck-wreck-real-lusitania")
   ).toBeVisible();
   await page.getByTestId("shipwreck-wreck-carpathia").click();
-  await expect(page.getByTestId("shipwreck-wreck-carpathia")).toHaveAttribute(
-    "aria-checked",
-    "true"
+  await expect(page.getByTestId("shipwreck-wreck-button")).toHaveAttribute(
+    "data-wreck",
+    "carpathia"
   );
   await expect(page.getByTestId("shipwreck-real-night")).toHaveText("Play");
   // Kept after a reload.
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__shipwreck));
-  await expect(page.getByTestId("shipwreck-wreck-carpathia")).toHaveAttribute(
-    "aria-checked",
-    "true"
+  await expect(page.getByTestId("shipwreck-wreck-button")).toHaveAttribute(
+    "data-wreck",
+    "carpathia"
   );
   await page.getByTestId("shipwreck-real-night").click();
   await expect
@@ -1412,9 +1413,9 @@ test("any ship in any wreck: the Lusitania in the Carpathia's torpedoes plays to
   );
   // Picking a ship again goes back to her own wreck.
   await page.evaluate(() => window.__shipwreck!.setShip!("titanic"));
-  await expect(page.getByTestId("shipwreck-wreck-titanic")).toHaveAttribute(
-    "aria-checked",
-    "true"
+  await expect(page.getByTestId("shipwreck-wreck-button")).toHaveAttribute(
+    "data-wreck",
+    "titanic"
   );
   expect(errors).toEqual([]);
 });

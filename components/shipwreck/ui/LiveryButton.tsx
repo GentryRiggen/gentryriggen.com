@@ -169,7 +169,7 @@ export default function LiveryButton({
           className={`${PANEL} pointer-events-auto absolute z-20 flex w-[19rem] max-w-[calc(100vw-6rem)] flex-col gap-3 p-3 text-left ${
             bubble === "left"
               ? "right-full top-0 mr-3"
-              : "bottom-full left-1/2 mb-3 -translate-x-1/2"
+              : "bottom-full right-0 mb-3"
           }`}
         >
           <button

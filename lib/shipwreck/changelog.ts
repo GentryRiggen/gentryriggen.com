@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.25.0",
+    date: "2026-11-29",
+    title: "A cleaner start screen",
+    highlights: [
+      "The start screen is tidier, so you can see the ship circling behind it on a phone or an iPad",
+      "The ships are one row of small pictures at the bottom. Slide it sideways to find yours",
+      "Tap the round picture button beside What if? to choose what happens to her: an iceberg, a torpedo, a storm and more. The star still marks her real wreck",
+      "The words for grown-ups are shorter at the top. Tap them to read them all",
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-11-29",
     title: "Walk the Edmund Fitzgerald",
