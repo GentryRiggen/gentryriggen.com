@@ -650,6 +650,24 @@ const AFT_TIER = { fromX: -106, toX: -76 };
 const FORECASTLE_AFT_X = 88.5;
 const TEXAS_TIER = { fromX: 90, toX: 104 };
 
+/**
+ * Her houses' numbers for the deck walk (the model's recipe draws them from
+ * the same data: `fitzgeraldMap.test.ts` keeps the two in step): the
+ * forecastle's and the after house's ends, the texas and after tiers, a
+ * hatch coaming's half-sizes and how far the two tiers are set in.
+ */
+export const FITZGERALD_STRUCTURE = {
+  FC: FORECASTLE_AFT_X,
+  AH: AFT_HOUSE_FWD_X,
+  TX0: TEXAS_TIER.fromX,
+  TX1: TEXAS_TIER.toX,
+  AT0: AFT_TIER.fromX,
+  AT1: AFT_TIER.toX,
+  COAMING: { hx: ((11 + 7 / 12) * FT) / 2, hw: (54 * FT) / 2 },
+  TEXAS_INSET: 1.6,
+  AFTER_INSET: 3.6,
+} as const;
+
 /** A box from the spar deck up to a deck `tiers` decks above it. */
 function house(fromX: number, toX: number, tiers: number) {
   return {
@@ -724,6 +742,8 @@ export const fitzgerald: ShipSpec = {
     },
   ],
   decks: FITZGERALD_DECKS,
+  // Her decks' sheer is the spar deck's (she has no C or Upper deck).
+  sheerRefDeck: "Spar",
   liveries: FITZGERALD_LIVERIES,
   // Columbia's stack: dark red under a black top (the model's paint; the
   // hull diagram reads it).

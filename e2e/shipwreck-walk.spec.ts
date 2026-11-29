@@ -105,16 +105,16 @@ test(
   }
 );
 
-test("no Walk button on the Edmund Fitzgerald (she has no walk map)", async ({
+test("no Walk button on the Poseidon (she has no walk map)", async ({
   page,
 }) => {
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
-  await page.getByTestId("shipwreck-ship-fitzgerald").click();
+  await page.getByTestId("shipwreck-ship-poseidon").click();
   await page.getByTestId("shipwreck-real-night").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
   expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
-    "fitzgerald"
+    "poseidon"
   );
   // Once she has frames, the HUD is complete: still no Walk button. (Her
   // first frames are computed here: a busy machine draws few frames.)

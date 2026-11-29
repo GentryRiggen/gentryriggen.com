@@ -21,8 +21,8 @@ the sea is `z`).
 
 ## The maps
 
-`titanicDecks.ts`, `lusitaniaDecks.ts`, `britannicDecks.ts`, `carpathiaDecks.ts` and `concordiaDecks.ts` (`walkMapFor(ship)` from `registry.ts`, whose `SHIP_WALKS` lists each ship's deck map and interior; null for a
-ship you cannot walk on, such as the Edmund Fitzgerald) mark, per ship:
+`titanicDecks.ts`, `lusitaniaDecks.ts`, `britannicDecks.ts`, `carpathiaDecks.ts`, `concordiaDecks.ts` and `fitzgeraldDecks.ts` (`walkMapFor(ship)` from `registry.ts`, whose `SHIP_WALKS` lists each ship's deck map and interior; null for a
+ship you cannot walk on, such as the Poseidon) mark, per ship:
 
 - **areas**: counter-clockwise outlines on a named deck. Their sides follow
   the deck edge as the 3D model draws it (`deckEdge.ts`, a port of the
