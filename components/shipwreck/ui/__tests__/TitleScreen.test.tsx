@@ -31,7 +31,9 @@ describe("the ship picker", () => {
     const lusitania = screen.getByRole("radio", { name: /Ship: Lusitania/ });
     expect(titanic).toHaveAttribute("aria-checked", "true");
     expect(lusitania).toHaveAttribute("aria-checked", "false");
-    expect(lusitania).toHaveTextContent("1915 · 240 m long");
+    expect(lusitania.getAttribute("aria-label")).toMatch(
+      /1915, 240 metres long/
+    );
     fireEvent.click(lusitania);
     expect(onShip).toHaveBeenCalledWith("lusitania");
     expect(screen.queryByLabelText("Lusitania: coming soon")).toBeNull();
@@ -50,7 +52,7 @@ describe("the ship picker", () => {
       "shipwreck-ship-poseidon",
     ]);
     const fitz = screen.getByRole("radio", { name: /Ship: Edmund Fitzgerald/ });
-    expect(fitz).toHaveTextContent("1975 · 222 m long");
+    expect(fitz.getAttribute("aria-label")).toMatch(/1975, 222 metres long/);
     fireEvent.click(fitz);
     expect(onShip).toHaveBeenCalledWith("fitzgerald");
     expect(
@@ -72,7 +74,7 @@ describe("the ship picker", () => {
     ]);
     const brit = screen.getByRole("radio", { name: /Ship: Britannic/ });
     expect(brit).toHaveAccessibleName("Ship: Britannic, 1916, 269 metres long");
-    expect(brit).toHaveTextContent("1916 · 269 m long");
+    expect(brit.getAttribute("aria-label")).toMatch(/1916, 269 metres long/);
     fireEvent.click(brit);
     expect(onShip).toHaveBeenCalledWith("britannic");
     expect(screen.queryByText("Coming soon")).toBeNull();
@@ -122,7 +124,7 @@ describe("the ship picker", () => {
     const onShip = title("carpathia");
     const card = screen.getByRole("radio", { name: /Ship: Carpathia, 1918/ });
     expect(card).toHaveAttribute("aria-checked", "true");
-    expect(card).toHaveTextContent("1918 · 170 m long");
+    expect(card.getAttribute("aria-label")).toMatch(/1918, 170 metres long/);
     // Her picture: one funnel, in her 1918 grey.
     const pic = screen.getByTestId("shipwreck-ship-picture-carpathia");
     const funnels = pic.querySelectorAll("[data-funnel]");
@@ -155,7 +157,7 @@ describe("the Costa Concordia's card (1.9)", () => {
     const onShip = title("concordia");
     const card = screen.getByRole("radio", { name: /Ship: Costa Concordia/ });
     expect(card).toHaveAttribute("aria-checked", "true");
-    expect(card).toHaveTextContent("2012 · 290 m long");
+    expect(card.getAttribute("aria-label")).toMatch(/2012, 290 metres long/);
     expect(
       screen.getByTestId("shipwreck-ship-picture-concordia")
     ).toBeInTheDocument();
@@ -186,7 +188,7 @@ describe("the Poseidon's card (1.11)", () => {
     expect(card).toHaveAccessibleName(
       "Ship: Poseidon, a made-up ship from a film, 305 metres long"
     );
-    expect(card).toHaveTextContent("Made up · 305 m long");
+    expect(card).toHaveTextContent("Poseidon");
     expect(card).not.toHaveTextContent(/2006/);
     expect(
       within(card).getByRole("img", { name: "A made-up ship from a film" })
@@ -232,6 +234,11 @@ describe("the wreck picker (any ship in any wreck)", () => {
         onWhatIf={() => {}}
       />
     );
+    // The cards open from the wreck button (1.24), which shows hers.
+    expect(screen.queryByTestId("shipwreck-wrecks")).toBeNull();
+    const button = screen.getByTestId("shipwreck-wreck-button");
+    expect(button.getAttribute("data-wreck")).toBe("lusitania");
+    fireEvent.click(button);
     const group = screen.getByRole("radiogroup", {
       name: /Choose what happens to the Lusitania/,
     });
@@ -245,6 +252,8 @@ describe("the wreck picker (any ship in any wreck)", () => {
     ).toBe("true");
     fireEvent.click(screen.getByTestId("shipwreck-wreck-fitzgerald"));
     expect(onWreck).toHaveBeenCalledWith("fitzgerald");
+    // Choosing one closes the cards.
+    expect(screen.queryByTestId("shipwreck-wrecks")).toBeNull();
   });
 
   it("plays another ship's wreck with a Play button", () => {

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
 import Icon, { type IconName } from "./Icon";
@@ -93,28 +92,69 @@ export function wreckWords(wreck: ShipId): string {
   return WRECK_CARDS[wreck].says;
 }
 
+/**
+ * The round button that opens the wreck cards (1.24): the chosen wreck's
+ * picture on its sky, starred when it is her real one, so the title shows
+ * what will happen without a row of cards over the ship.
+ */
+export function WreckButton({
+  ship,
+  wreck,
+  open,
+  onToggle,
+}: {
+  ship: ShipId;
+  wreck: ShipId;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const card = WRECK_CARDS[wreck];
+  const own = wreck === ship;
+  return (
+    <button
+      type="button"
+      aria-label={
+        open
+          ? "Close the wrecks"
+          : `What happens: ${own ? "her real wreck, " : ""}${card.says}. Tap to choose another`
+      }
+      aria-expanded={open}
+      data-testid="shipwreck-wreck-button"
+      data-wreck={wreck}
+      onClick={onToggle}
+      className={`pointer-events-auto relative grid size-16 shrink-0 touch-manipulation place-items-center overflow-hidden rounded-full border bg-gradient-to-b ${card.sky} text-white shadow-lg shadow-black/40 active:scale-95 ${
+        open ? "border-sky-200 ring-4 ring-sky-400/80" : "border-white/25"
+      } ${FOCUS}`}
+    >
+      <Icon
+        name={card.icon}
+        className="size-9 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
+      />
+      {own && (
+        <span
+          aria-hidden="true"
+          className="absolute left-2.5 top-1.5 text-sm leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+        >
+          ★
+        </span>
+      )}
+    </button>
+  );
+}
+
 export default function WreckPicker({
   ship,
   wreck,
   onWreck,
 }: WreckPickerProps) {
-  const strip = useRef<HTMLDivElement>(null);
-  // On a phone the cards are one sideways row: keep the chosen one in view.
-  useEffect(() => {
-    const el = strip.current;
-    const card = el?.querySelector<HTMLElement>('[aria-checked="true"]');
-    if (!el || !card || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft = card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2;
-  }, [wreck]);
   const shipName = getShip(ship).name;
 
   return (
     <div
       role="radiogroup"
       aria-label={`Choose what happens to the ${shipName}`}
-      ref={strip}
       data-testid="shipwreck-wrecks"
-      className="pointer-events-auto flex w-full shrink-0 snap-x gap-2 overflow-x-auto overscroll-x-contain px-1 py-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center sm:overflow-x-visible short:flex-nowrap short:justify-start short:overflow-x-auto [&::-webkit-scrollbar]:hidden"
+      className="pointer-events-auto grid grid-cols-4 gap-2"
     >
       {SHIP_IDS.map((id) => {
         const card = WRECK_CARDS[id];
@@ -134,7 +174,7 @@ export default function WreckPicker({
             }
             data-testid={`shipwreck-wreck-${id}`}
             onClick={() => onWreck(id)}
-            className={`relative flex h-20 w-24 shrink-0 snap-center touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border bg-gradient-to-b ${card.sky} shadow-lg shadow-black/40 active:scale-95 sm:h-[5.5rem] sm:w-28 short:h-16 short:w-24 ${
+            className={`relative flex h-[4.5rem] w-full touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border bg-gradient-to-b ${card.sky} shadow-lg shadow-black/40 active:scale-95 sm:h-20 short:h-16 ${
               on
                 ? "border-sky-200 ring-4 ring-sky-400/80"
                 : "border-white/15 opacity-75 hover:opacity-100"
@@ -148,8 +188,8 @@ export default function WreckPicker({
                   name={card.icon}
                   className={
                     (card.count ?? 1) > 1
-                      ? "-mx-1 size-7 sm:size-8 short:size-6"
-                      : "size-10 sm:size-11 short:size-8"
+                      ? "-mx-1 size-6 sm:size-7"
+                      : "size-8 sm:size-10 short:size-8"
                   }
                 />
               ))}
