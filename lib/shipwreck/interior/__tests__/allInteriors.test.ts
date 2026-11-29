@@ -11,7 +11,9 @@ describe("every ship's interior", () => {
   );
 
   it("has at least the ships that had rooms when the check was made", () => {
-    expect(withRooms).toEqual(expect.arrayContaining(["titanic", "concordia"]));
+    expect(withRooms).toEqual(
+      expect.arrayContaining(["titanic", "concordia", "britannic"])
+    );
   });
 
   it.each(withRooms)("%s: has no problems", (ship) => {
