@@ -272,14 +272,14 @@ and chairs hang overhead for free, and `CapsizedRoom.tsx` adds the glass disc
 and the water.
 
 - **Opens** (`upsideDownOpen`): `heelFromUpright(listDeg)` ≥ `opensAtHeelDeg`
-  (115°; the sim's roll is unwrapped, 288° is 72° over), her whole piece
+  (165°, 15° of tilt at most: lower, the glass floor's low edge is under the level ruled water and ejects the walker; the sim's roll is unwrapped, 288° is 72° over), her whole piece
   unbroken with her keel out of the sea, and the room's water, a **ruling**
   (`UpsideDownWalk.waterRise`: shown seconds after she settles, `spec.wave.rollS`,
   against depth over the glass floor, straight lines between), no deeper than a
   knee. It is never the sim's ballroom box fill, which her real night floods by
   18 s (the dome is smashed), and so is the same whichever spots a What if
   smashes. Poseidon: 4 m under the glass at settle, glass covered at 2
-  minutes, the waist (1 m) at 3.5, so it is open from about 17 s to about 190 s
+  minutes, the waist (1 m) at 3.5, so it is open from about 19 s to about 190 s
   of shown time in her real night.
 - **Ends**: the water at the waist (`WALK_IN_WATER_DEPTH_M`), or she stops
   holding the room (`upsideDownHolds`: sunk, broken, rolled back), puts them in

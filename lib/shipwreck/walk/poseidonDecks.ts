@@ -233,14 +233,16 @@ export const POSEIDON_SPOTS: readonly DeckSpot[] = [
  * The ballroom keel up: you stand on a glass floor across the dome's foot
  * (the old ceiling, 5.1 m over the dance floor), the dome's bowl below you
  * and the dance floor, tables and chairs hanging overhead. It opens once she
- * is within 65° of keel up and her keel is out of the sea, while the water,
+ * is within 15° of keel up and her keel is out of the sea, while the water,
  * a ruling (`waterRise`, never the sim's box fill, which her real night
  * floods by 18 s), is under a knee over the glass.
  */
 const UPSIDE_DOWN: UpsideDownWalk = {
   room: "ballroom",
   label: "Upside-down ballroom",
-  opensAtHeelDeg: 115,
+  // 165: at 115° (when it first could open) the glass floor is tilted 65° and
+  // its low edge is far under the ruled (level) water.
+  opensAtHeelDeg: 165,
   deck: "12",
   glassRaiseM: BALLROOM_EAVES_M,
   centre: BALLROOM_C,

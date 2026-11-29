@@ -1,3 +1,7 @@
+import { leanFromUpright } from "./lean";
+import { walkMapFor } from "./walk/registry";
+import { waterOverGlassM } from "./walk/upsideDown";
+import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
 import { getShip } from "./ships";
 import { titanic } from "./ships/titanic";
 import type { Opening, ShipId, ShipSpec } from "./ships/types";
@@ -738,11 +742,7 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
   return (WAVE_MOMENT_KINDS as readonly string[]).includes(kind);
 }
 
-/** How far she leans from upright (0° to 180°), as the lean chip reads it. */
-export function leanFromUpright(listDeg: number): number {
-  const a = ((Math.abs(listDeg) % 360) + 360) % 360;
-  return a > 180 ? 360 - a : a;
-}
+export { leanFromUpright };
 
 /**
  * Real seconds into her keel-up float when "water is coming in" is said,
@@ -760,7 +760,7 @@ const BALLROOM_FULL = 0.9;
  */
 export function waveMoments(
   track: SimTrack | null,
-  ship: Pick<ShipSpec, "cause" | "superstructure">
+  ship: Pick<ShipSpec, "id" | "cause" | "superstructure">
 ): WaveMoment[] {
   if (!track || ship.cause !== "wave" || track.frames.length === 0) return [];
   const out: WaveMoment[] = [];
@@ -781,7 +781,18 @@ export function waveMoments(
     const f = frames.find((x) => x.realT >= keelUp.realT + KEEL_UP_NOTE_S);
     if (f) mark("keel-up-flooding", f);
     const room = ship.superstructure.findIndex((b) => b.id === "ballroom");
-    if (room >= 0) {
+    // A map with a walkable keel-up room (`upsideDown`) says the ballroom is
+    // full when its ruled water reaches the waist (the walk's end), not from
+    // the sim's box, which her real night floods by 18 s.
+    const ud = walkMapFor(ship.id)?.upsideDown;
+    if (ud) {
+      const f2 = frames.find(
+        (x) =>
+          x.realT >= keelUp.realT &&
+          waterOverGlassM(ud, x.t) >= WALK_IN_WATER_DEPTH_M
+      );
+      if (f2) mark("ballroom-full", f2);
+    } else if (room >= 0) {
       const f2 = frames.find((x) => x.realT >= keelUp.realT + BALLROOM_NOTE_S);
       if (f2 && (f2.boxWater?.[room] ?? 0) >= BALLROOM_FULL)
         mark("ballroom-full", f2);
@@ -796,7 +807,7 @@ export function waveMoments(
  */
 export function captionEventsBetween(
   track: SimTrack,
-  ship: Pick<ShipSpec, "cause" | "superstructure">,
+  ship: Pick<ShipSpec, "id" | "cause" | "superstructure">,
   from: number,
   to: number
 ): CaptionEvent[] {

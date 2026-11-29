@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/immutability -- three.js objects are mutated in the frame loop by design */
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   CircleGeometry,
   DoubleSide,
@@ -42,8 +42,16 @@ interface CapsizedRoomProps {
 export default function CapsizedRoom({ runtime, spec }: CapsizedRoomProps) {
   const ud = useMemo(() => walkMapFor(spec.id)?.upsideDown ?? null, [spec]);
   const scene = useThree((s) => s.scene);
-  const parts = useMemo(() => {
-    if (!ud) return null;
+  type Parts = {
+    group: Group;
+    glass: Mesh;
+    rim: Mesh;
+    water: Mesh;
+  };
+  const built = useRef<Parts | null>(null);
+  // Built and disposed in one effect (a double mount disposes the first).
+  useEffect(() => {
+    if (!ud) return;
     const group = new Group();
     group.name = "capsized-room";
     group.visible = false;
@@ -81,27 +89,18 @@ export default function CapsizedRoom({ runtime, spec }: CapsizedRoomProps) {
     }
     water.renderOrder = 13;
     group.add(glass, rim, water);
-    return {
-      group,
-      glass,
-      rim,
-      water,
-      geos: [glassGeo, rimGeo, waterGeo],
-      mats: [glassMat, rimMat, waterMat],
-    };
-  }, [ud]);
-
-  useEffect(() => {
-    if (!parts) return;
-    scene.add(parts.group);
+    scene.add(group);
+    built.current = { group, glass, rim, water };
     return () => {
-      scene.remove(parts.group);
-      for (const g of parts.geos) g.dispose();
-      for (const m of parts.mats) m.dispose();
+      scene.remove(group);
+      built.current = null;
+      for (const g of [glassGeo, rimGeo, waterGeo]) g.dispose();
+      for (const m of [glassMat, rimMat, waterMat]) m.dispose();
     };
-  }, [parts, scene]);
+  }, [ud, scene]);
 
   useFrame(() => {
+    const parts = built.current;
     if (!parts || !ud) return;
     const turned = runtime.walkTurned;
     const part = runtime.part("whole");

@@ -43,7 +43,6 @@ import {
   roomWaterEarthZ,
   turnedMap,
   turnedPose,
-  turnState,
   glassZ,
   waterOverGlassM,
   waterRadiusM,
@@ -193,8 +192,10 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     turned: false,
   });
   // Written in place every frame (no per-frame allocations).
-  const scratch = useMemo(
-    () => ({
+  const scratch = useMemo(() => {
+    /** The turned room's water (earth z), read by its step context. */
+    const tWaterZ = { v: 0 };
+    return {
       hull: [] as HullPiece[],
       // Her superstructure too, on a map that keeps the swimmer off it
       // (the Concordia, lying over).
@@ -314,13 +315,14 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
         breakX: null as number | null,
         seaZ: FLAT_SEA,
         interiorsOpen: true,
+        waterZ: () => tWaterZ.v,
       } as StepContext,
+      tWaterZ,
       turnedWater: { room: "", waterZ: 0, shipZ: 0, radiusM: 0 },
       /** The input while the lift's wipe holds the stick: the look only. */
       held: { forward: 0, strafe: 0, lookDx: 0, lookDy: 0 } as WalkInput,
-    }),
-    [spec, map, turned, rooms, runtime, target, interior, store]
-  );
+    };
+  }, [spec, map, turned, rooms, runtime, target, interior, store]);
   /** Water over the floor at a point (m), on the walker's piece. */
   const depthAt = (area: string, x: number, y: number): number => {
     const ctx = scratch.ctx;
@@ -375,6 +377,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     s.fall = null;
     s.easeT = null;
     s.turned = false;
+    runtime.walkTurned = null;
     runtime.walker = null;
     runtime.walkLookUnder = false;
     runtime.walkCanReboard = false;
@@ -385,6 +388,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
   }, [walking, runtime]);
   useEffect(
     () => () => {
+      runtime.walkTurned = null;
       runtime.walker = null;
       runtime.walkLookUnder = false;
       runtime.walkCanReboard = false;
@@ -478,6 +482,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
       walkInput.outside = undefined;
       walkInput.lift = undefined;
       runtime.walkPlace = null;
+      runtime.walkTurned = null;
       notInside(runtime);
       const r = runtime.ride;
       if (!runtime.walkInputOff) {
@@ -497,6 +502,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
       return;
     }
     if (p.camera !== "walk" || p.walk.phase === "off" || !map || !frame) {
+      runtime.walkTurned = null;
       if (p.camera !== "walk") runtime.walker = null;
       return;
     }
@@ -655,7 +661,8 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     if (s.turned && s.walker && turned && ud2) {
       const whole = poseOf(frame, "whole");
       const leave = (): void => {
-        const out = turnState({ ...s.walker!, area: ud2.room });
+        // Her frame's y, the walker's own heading (the camera's, not mirrored).
+        const out = { ...s.walker!, area: ud2.room, y: -s.walker!.y };
         s.turned = false;
         runtime.walkTurned = null;
         goInSea(out, whole ?? frame.bodies[0]);
@@ -667,7 +674,7 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
         ctx.pose = turnedPose(whole, scratch.tpose);
         scratch.real = whole;
         const waterZ = roomWaterEarthZ(ud2, spec, whole, frame.t);
-        ctx.waterZ = () => waterZ;
+        scratch.tWaterZ.v = waterZ;
         ctx.driftOff = runtime.walkInputOff;
         const r = stepWalker(s.walker, walkInput, ctx, dt);
         walkInput.lookDx = 0;

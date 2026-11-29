@@ -3,13 +3,13 @@ import { concordia } from "../../ships/concordia";
 import { poseidon } from "../../ships/poseidon";
 import { sampleTrack, simulate, type SimTrack } from "../../sim";
 import type { BodyPose } from "../../sim/track";
+import { leanFromUpright } from "../../lean";
 import { walkPlaces } from "../places";
 import { shipToEarth } from "../slope";
 import { stepWalker, type StepContext, type WalkerState } from "../step";
 import { swimmerFrom } from "../swim";
 import {
   glassZ,
-  heelFromUpright,
   roomWaterEarthZ,
   turnedMap,
   turnedPose,
@@ -89,7 +89,7 @@ describe("when the upside-down ballroom opens", () => {
   it("opens only once she has rolled over, her keel out of the sea", () => {
     for (const t of openTimes(real)) {
       const f = sampleTrack(real, t);
-      expect(heelFromUpright(f.listDeg)).toBeGreaterThanOrEqual(
+      expect(leanFromUpright(f.listDeg)).toBeGreaterThanOrEqual(
         ud.opensAtHeelDeg
       );
       expect(f.bodies[0].z).toBeGreaterThan(0);
@@ -184,6 +184,31 @@ describe("the turned frame", () => {
   });
 });
 
+describe("leaving into the sea", () => {
+  it("keeps the camera's heading: the swimmer faces the way the walker did", () => {
+    const whole: BodyPose = {
+      part: "whole",
+      x: 0,
+      y: 0,
+      z: 8,
+      pitch: 0,
+      roll: Math.PI,
+      yaw: 0.9,
+    };
+    const walker: WalkerState = {
+      part: "whole",
+      area: ud.room,
+      x: ud.centre[0] + 2,
+      y: 3,
+      yaw: 0.6,
+    };
+    // The turned camera looks along pose.yaw + yaw; WalkRunner hands
+    // swimmerFrom her frame's y (negated) and the same yaw.
+    const sw = swimmerFrom({ ...walker, y: -walker.y }, whole, spec, map);
+    expect(sw.yaw).toBeCloseTo(whole.yaw + walker.yaw, 9);
+  });
+});
+
 describe("walking the turned room", () => {
   it("keeps a bot on the glass floor, never off its plan, until the water takes them", () => {
     const times = openTimes(real);
@@ -215,7 +240,7 @@ describe("walking the turned room", () => {
       if (r.inWater) {
         // The waist, 3-4 minutes in: they swim out beside her.
         expect(waterOverGlassM(ud, t)).toBeGreaterThan(0.8);
-        const sw = swimmerFrom(turnState({ ...r.state }), whole, spec, map);
+        const sw = swimmerFrom({ ...r.state, y: -r.state.y }, whole, spec, map);
         expect(Number.isFinite(sw.x) && Number.isFinite(sw.y)).toBe(true);
         return;
       }

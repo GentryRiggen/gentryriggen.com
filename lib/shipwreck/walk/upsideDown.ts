@@ -1,3 +1,4 @@
+import { leanFromUpright } from "../lean";
 import type { ShipSpec } from "../ships/types";
 import type { BodyPose } from "../sim/track";
 import { deckZAt } from "../places";
@@ -39,16 +40,6 @@ export function turnedPose(pose: BodyPose, out: BodyPose): BodyPose {
 /** A walker's state between her frame and the turned one (it is its own inverse). */
 export function turnState<T extends Pick<WalkerState, "y" | "yaw">>(w: T): T {
   return { ...w, y: -w.y, yaw: -w.yaw };
-}
-
-/**
- * How far she is from upright (degrees, 0..180) for a list that may have
- * rolled past a turn (the sim's roll is unwrapped: 288° is 72° over the
- * other way).
- */
-export function heelFromUpright(listDeg: number): number {
-  const d = ((listDeg % 360) + 360) % 360;
-  return d > 180 ? 360 - d : d;
 }
 
 /** The glass floor's height in her frame (ship z, m). */
@@ -173,7 +164,7 @@ export function roomWaterEarthZ(
 
 /** The frame the gate reads (a `SimFrame`'s part). */
 export interface GateFrame {
-  t?: number;
+  t: number;
   listDeg?: number;
   bodies: readonly BodyPose[];
 }
@@ -191,7 +182,7 @@ export function upsideDownHolds(
 ): boolean {
   const ud = map.upsideDown;
   if (!ud || broken) return false;
-  if (heelFromUpright(frame.listDeg ?? 0) < ud.opensAtHeelDeg) return false;
+  if (leanFromUpright(frame.listDeg ?? 0) < ud.opensAtHeelDeg) return false;
   const pose = frame.bodies.find((b) => b.part === "whole");
   return !!pose && pose.z >= KEEL_OUT_M;
 }
@@ -208,5 +199,5 @@ export function upsideDownOpen(
 ): boolean {
   const ud = map.upsideDown;
   if (!ud || !upsideDownHolds(map, frame, broken)) return false;
-  return waterOverGlassM(ud, frame.t ?? 0) <= WALK_KNEE_DEPTH_M;
+  return waterOverGlassM(ud, frame.t) <= WALK_KNEE_DEPTH_M;
 }

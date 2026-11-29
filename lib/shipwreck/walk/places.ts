@@ -58,7 +58,7 @@ export function walkPlaces(ship: ShipId, ctx: EntryContext): WalkPlace[] {
     upsideDownOpen(
       map,
       ctx.spec,
-      frame,
+      { ...frame, t: frame.t ?? 0 },
       frame.bodies.some((b) => b.part !== "whole")
     )
   )
