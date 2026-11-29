@@ -1,6 +1,5 @@
 import { bowDownText, helpFor, leanText, powerText, waterText } from "../help";
 import { concordia } from "../ships/concordia";
-import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
 import { poseidon } from "../ships/poseidon";
 import { titanic } from "../ships/titanic";
@@ -64,10 +63,10 @@ describe("the Lusitania's help", () => {
 describe("the walk line", () => {
   // A walkable ship with no rooms: a deck-only stand-in.
   beforeAll(() => {
-    SHIP_WALKS.fitzgerald = { deck: { ...TITANIC_WALK, ship: "fitzgerald" } };
+    SHIP_WALKS.poseidon = { deck: { ...TITANIC_WALK, ship: "poseidon" } };
   });
   afterAll(() => {
-    delete SHIP_WALKS.fitzgerald;
+    delete SHIP_WALKS.poseidon;
   });
 
   it("tells parents about the walking button on both ships", () => {
@@ -81,7 +80,7 @@ describe("the walk line", () => {
     expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
       /door button/
     );
-    expect(helpFor("controls", null, fitzgerald).lines.join(" ")).not.toMatch(
+    expect(helpFor("controls", null, poseidon).lines.join(" ")).not.toMatch(
       /door button/
     );
   });

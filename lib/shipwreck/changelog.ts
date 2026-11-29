@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.24.0",
+    date: "2026-11-29",
+    title: "Walk the Edmund Fitzgerald",
+    highlights: [
+      "Walk the Edmund Fitzgerald! Stroll along her long cargo deck, past all 21 hatches, from the bow all the way to the stern",
+      "Climb the ladders up to the front deck and the back deck. The hatches are too tall to climb, so cross the deck in the gaps between them",
+      "Go inside the front house through the doors in its sides. Find the two crew cabins, then climb the steep stairs up to the pilothouse where the ship was steered",
+      "Visit the crew's mess at the back, where the sailors ate at four tables, and the galley behind it where the cook worked",
+      "The Places button has the bow, the hatch deck, the lifeboats and the stern. The camera picker can start you in the pilothouse, the mess or a cabin",
+    ],
+  },
+  {
     version: "1.23.1",
     date: "2026-11-29",
     title: "A walking stick that never gets stuck",

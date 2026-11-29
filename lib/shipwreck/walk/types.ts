@@ -79,7 +79,7 @@ export interface Stair {
 }
 
 /** The picture on a deck spot's Places button. */
-export type DeckSpotIcon = "bow" | "stern" | "lifeboats" | "pool";
+export type DeckSpotIcon = "bow" | "stern" | "lifeboats" | "pool" | "deck";
 
 /**
  * A place on her open decks you can pick from the Places panel (1.19):

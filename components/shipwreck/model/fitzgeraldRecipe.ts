@@ -1,6 +1,7 @@
 import {
   FITZGERALD_BOATS,
   FITZGERALD_HATCHES,
+  FITZGERALD_STRUCTURE,
 } from "@/lib/shipwreck/ships/fitzgerald";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { createHullSurface } from "./hullSurface";
@@ -105,16 +106,15 @@ const PAINT: ShipPaint = {
 
 /** The deck's camber: 18 in (USCG). */
 const CAMBER = 18 * IN;
-/** Coamings 11 ft 7 in by 54 ft (3 ft outboard of the 11 × 48 ft opening). */
-const COAMING = { hx: ((11 + 7 / 12) * FT) / 2, hw: (54 * FT) / 2 };
+/**
+ * Coamings 11 ft 7 in by 54 ft, and how far the texas house and the after
+ * house's upper tier are set in: one source with the deck walk's map.
+ */
+const { COAMING, TEXAS_INSET, AFTER_INSET } = FITZGERALD_STRUCTURE;
 /** The steel cover laps the coaming a little, 0.3 m deep with its skirt. */
 const COVER = { hx: COAMING.hx + 0.08, hw: COAMING.hw + 0.07, h: 0.3 };
 /** The tier height of her houses (the data's deck step). */
 const TIER = 2.6;
-/** The texas house is set in from the forecastle's sides. */
-const TEXAS_INSET = 1.6;
-/** The after house's upper tier is set in so the lifeboats stand beside it. */
-const AFTER_INSET = 3.6;
 /** The pilothouse: half its breadth, its length (her photographs). */
 const PILOT_HW = 6.0;
 /**
