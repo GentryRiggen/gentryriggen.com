@@ -219,14 +219,14 @@ const furniture: Furniture[] = [
   // the helmsman's chair behind it, her compass and clock on the walls.
   {
     room: "pilothouse",
-    piece: "table",
+    piece: "plain-table",
     at: [100.6, 2.4],
     yaw: 0,
     blocks: true,
   },
   {
     room: "pilothouse",
-    piece: "table",
+    piece: "plain-table",
     at: [100.6, -2.4],
     yaw: 0,
     blocks: true,
