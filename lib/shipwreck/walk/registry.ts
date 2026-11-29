@@ -1,13 +1,14 @@
 import type { InteriorMap } from "../interior/types";
 import { BRITANNIC_INTERIOR } from "../interior/britannic";
 import { CONCORDIA_INTERIOR } from "../interior/concordia";
+import { LUSITANIA_INTERIOR } from "../interior/lusitania";
 import { withInterior } from "../interior/merge";
 import { TITANIC_INTERIOR } from "../interior/titanic";
 import type { ShipId } from "../ships/types";
 import { BRITANNIC_SPOTS, BRITANNIC_WALK } from "./britannicDecks";
 import { CARPATHIA_WALK } from "./carpathiaDecks";
 import { CONCORDIA_SPOTS, CONCORDIA_WALK } from "./concordiaDecks";
-import { LUSITANIA_WALK } from "./lusitaniaDecks";
+import { LUSITANIA_SPOTS, LUSITANIA_WALK } from "./lusitaniaDecks";
 import { TITANIC_SPOTS, TITANIC_WALK } from "./titanicDecks";
 import type { DeckSpot, WalkMap } from "./types";
 
@@ -32,7 +33,11 @@ export const SHIP_WALKS: Partial<Record<ShipId, ShipWalk>> = {
     interior: TITANIC_INTERIOR,
     spots: TITANIC_SPOTS,
   },
-  lusitania: { deck: LUSITANIA_WALK },
+  lusitania: {
+    deck: LUSITANIA_WALK,
+    interior: LUSITANIA_INTERIOR,
+    spots: LUSITANIA_SPOTS,
+  },
   britannic: {
     deck: BRITANNIC_WALK,
     interior: BRITANNIC_INTERIOR,
