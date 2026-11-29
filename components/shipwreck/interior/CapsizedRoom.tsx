@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/immutability -- three.js objects are mutated in the frame loop by design */
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
