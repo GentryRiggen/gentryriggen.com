@@ -1,6 +1,6 @@
 import { deckZAt } from "../places";
 import type { ShipSpec } from "../ships/types";
-import type { Seam, V2 } from "../walk/types";
+import type { Seam, V2, WalkMap } from "../walk/types";
 import {
   cabin,
   chamferReflex,
@@ -185,6 +185,16 @@ export interface GrandStaircaseParams {
    * drawn behind a rope (`noWalk`, no doorway leads in).
    */
   roped?: { deck: string };
+  /**
+   * A lift core in the well's forward end (1.22, the Lusitania: her flights
+   * wrapped round two lifts): the well's last `depthM` is solid, so every
+   * landing stops short of `fwdX` by it and the flights climb round the
+   * lifts' shaft. Each walked deck gets a lobby (`<prefix>-lobby-<deck>`:
+   * `lobbyM` deep, as wide as its foyer) just forward of `fwdX`, open to
+   * both arms of the foyer, where the lifts' doors face. The ship adds the
+   * cars (`liftPair`) in the core, `[fwdX - depthM, fwdX]` in x.
+   */
+  core?: { depthM: number; lobbyM: number };
 }
 
 /**
@@ -201,6 +211,8 @@ export function grandStaircase(
   p: GrandStaircaseParams
 ): StaircaseDressing {
   const zone = p.zone ?? p.prefix;
+  /** The landings' forward wall: the well's, or the lift core's face. */
+  const landingFwd = p.core ? p.fwdX - p.core.depthM : p.fwdX;
   const twinY = (p.broadHalfY + p.wellHalfY) / 2;
   const twinWidth = p.wellHalfY - p.broadHalfY;
 
@@ -227,6 +239,23 @@ export function grandStaircase(
       look: d.look,
     });
 
+  if (p.core)
+    for (const d of p.decks)
+      b.room(
+        cabin(
+          `${p.prefix}-lobby-${key(d.deck)}`,
+          [p.fwdX, -d.foyer.halfY],
+          [p.fwdX + p.core.lobbyM, d.foyer.halfY]
+        ),
+        {
+          kind: "foyer",
+          deck: d.deck,
+          ceilingM: d.ceilingM,
+          zone,
+          look: d.look,
+        }
+      );
+
   /** One deck down the well: the broad flight, its half landing, the twins. */
   const stairs = (up: StaircaseDeck, lower: string): string => {
     const prefix = `${p.prefix}-flight-${key(up.deck)}-${key(lower)}`;
@@ -251,7 +280,7 @@ export function grandStaircase(
       cabin(
         `${prefix}-landing`,
         [p.turnX, -p.wellHalfY],
-        [p.fwdX, p.wellHalfY]
+        [landingFwd, p.wellHalfY]
       ),
       {
         ...lowerInfo,
@@ -319,8 +348,8 @@ export function grandStaircase(
         // above, is a wall (one whole open edge left holes under them).
         outline: [
           [p.turnX, -p.wellHalfY],
-          [p.fwdX, -p.wellHalfY],
-          [p.fwdX, p.wellHalfY],
+          [landingFwd, -p.wellHalfY],
+          [landingFwd, p.wellHalfY],
           [p.turnX, p.wellHalfY],
           [p.turnX, p.broadHalfY],
           [p.turnX, -p.broadHalfY],
@@ -337,6 +366,18 @@ export function grandStaircase(
       }
     );
   }
+
+  if (p.core)
+    for (const d of p.decks) {
+      const arm = d.foyer.halfY - p.wellHalfY;
+      for (const sign of [1, -1])
+        b.door(
+          `${p.prefix}-${key(d.deck)}`,
+          `${p.prefix}-lobby-${key(d.deck)}`,
+          [p.fwdX, sign * (p.wellHalfY + arm / 2)],
+          arm
+        );
+    }
 
   for (const [upper, prefix, lower] of walked) {
     b.door(upper, prefix, [p.aftX, 0], 2 * p.broadHalfY);
@@ -384,17 +425,18 @@ function staircaseDressing(p: GrandStaircaseParams): StaircaseDressing {
   const newelAt = (room: string, y: number) =>
     furniture.push({ room, piece: "newel", at: [p.aftX - 0.2, y], yaw: 0 });
 
+  const landingFwd = p.core ? p.fwdX - p.core.depthM : p.fwdX;
   furniture.push({
     room: flightId(0),
     piece: "dome",
-    at: [(p.aftX + p.fwdX) / 2, 0],
+    at: [(p.aftX + (p.core ? landingFwd : p.fwdX)) / 2, 0],
     yaw: 0,
   });
   if (d.length > 2)
     furniture.push({
       room: `${flightId(1)}-landing`,
       piece: "clock-panel",
-      at: [p.fwdX - 0.1, 0],
+      at: [landingFwd - 0.1, 0],
       yaw: Math.PI,
     });
   lampAt(id(last), cornerY);
@@ -774,4 +816,255 @@ export function ward(p: WardParams): WardPieces {
     },
     furniture,
   };
+}
+
+// --- A domed saloon with a gallery round its well ------------------------------------
+
+export interface DomedSaloonParams {
+  /** Room ids start with this: `<prefix>-floor-port`, `<prefix>-gallery-aft`. */
+  prefix: string;
+  /** The rooms' zone (they are drawn, and railed, together). */
+  zone: string;
+  /** The saloon's deck, and the deck of the gallery over it (a name each). */
+  floorDeck: string;
+  galleryDeck: string;
+  /** The saloon's box: x from `x0` to `x1`, y ±halfY. */
+  x0: number;
+  x1: number;
+  halfY: number;
+  /** The open well in the middle: the gallery goes round it, the dome over. */
+  well: { x0: number; x1: number; halfY: number };
+  /**
+   * The stair from the gallery to the floor: a flight forward along the
+   * well's port wall from the after gallery, `widthM` wide and `lengthM`
+   * long (the floor round its foot is cut back to let it down).
+   */
+  stair: { widthM: number; lengthM: number };
+  /** The gallery's ceiling over its floor; the well rises to the same one. */
+  ceilingM: number;
+  floorLook: RoomLook;
+  galleryLook: RoomLook;
+  /** The well's floor (its lamp is the dome's). */
+  wellLook: RoomLook;
+}
+
+/** What `domedSaloon` makes: the dome, hung over the well's middle. */
+export interface DomedSaloonDressing {
+  furniture: Furniture[];
+}
+
+/** The saloon's gallery strips and floor strips round the well, as boxes. */
+function saloonStrips(p: DomedSaloonParams) {
+  const { x0, x1, halfY: hy, well: w } = p;
+  return [
+    ["port", [x0, w.halfY], [x1, hy]],
+    ["starboard", [x0, -hy], [x1, -w.halfY]],
+    ["aft", [x0, -w.halfY], [w.x0, w.halfY]],
+    ["fwd", [w.x1, -w.halfY], [x1, w.halfY]],
+  ] as const;
+}
+
+/**
+ * A two-storey saloon, white and gold: a floor on `floorDeck` and, a deck
+ * up, an open gallery round a central well under a dome (the Lusitania's
+ * first class dining saloon). Each storey is four boxes round the well
+ * (port and starboard strips, after and forward strips), open plan to one
+ * another at every corner, and the floor's fifth room is the well itself,
+ * its floor cut back round the stair's foot. The stair is one flight from
+ * the after gallery forward along the well's port wall to the floor. Ids:
+ * `<prefix>-floor-<part>`, `<prefix>-gallery-<part>` (`port`, `starboard`,
+ * `aft`, `fwd`), `<prefix>-well`, `<prefix>-stair`. The caller joins the
+ * saloon to its surroundings (a doorway on its after wall, the lobbies)
+ * and dresses it; the template adds only its dome.
+ */
+export function domedSaloon(
+  b: RoomBuilder,
+  p: DomedSaloonParams
+): DomedSaloonDressing {
+  const { well: w, stair: s } = p;
+  if (s.lengthM >= w.x1 - w.x0 || s.widthM >= w.halfY)
+    throw new Error(`domedSaloon ${p.prefix}: the stair does not fit the well`);
+  const storey = b.step(p.galleryDeck, p.floorDeck);
+  const stairY = w.halfY - s.widthM / 2;
+  const footX = w.x0 + s.lengthM;
+
+  for (const [part, min, max] of saloonStrips(p)) {
+    b.room(cabin(`${p.prefix}-floor-${part}`, min, max), {
+      kind: "atrium",
+      deck: p.floorDeck,
+      ceilingM: storey - 0.3,
+      zone: p.zone,
+      look: p.floorLook,
+    });
+    b.room(cabin(`${p.prefix}-gallery-${part}`, min, max), {
+      kind: "gallery",
+      deck: p.galleryDeck,
+      ceilingM: p.ceilingM,
+      zone: p.zone,
+      look: p.galleryLook,
+    });
+  }
+  // The well's floor: the whole well less the stair's footprint.
+  b.room(
+    {
+      id: `${p.prefix}-well`,
+      outline: [
+        [w.x0, -w.halfY],
+        [w.x1, -w.halfY],
+        [w.x1, w.halfY],
+        [footX, w.halfY],
+        [footX, w.halfY - s.widthM],
+        [w.x0, w.halfY - s.widthM],
+      ],
+    },
+    {
+      kind: "atrium",
+      deck: p.floorDeck,
+      ceilingM: storey + p.ceilingM,
+      zone: p.zone,
+      look: p.wellLook,
+    }
+  );
+  b.room(
+    flight(
+      `${p.prefix}-stair`,
+      [w.x0, stairY],
+      [footX, stairY],
+      s.widthM,
+      storey
+    ),
+    {
+      kind: "flight",
+      deck: p.galleryDeck,
+      ceilingM: p.ceilingM,
+      zone: p.zone,
+      look: p.galleryLook,
+    }
+  );
+
+  // Each storey's corners: the strips open onto one another.
+  for (const level of ["floor", "gallery"]) {
+    const id = (part: string) => `${p.prefix}-${level}-${part}`;
+    for (const side of [1, -1]) {
+      const y = side * w.halfY;
+      const name = side > 0 ? "port" : "starboard";
+      b.door(id("aft"), id(name), [(p.x0 + w.x0) / 2, y], w.x0 - p.x0);
+      b.door(id("fwd"), id(name), [(w.x1 + p.x1) / 2, y], p.x1 - w.x1);
+    }
+  }
+  // The floor's well, open to every side of it but the stair's.
+  const wellId = `${p.prefix}-well`;
+  const floor = (part: string) => `${p.prefix}-floor-${part}`;
+  b.door(wellId, floor("aft"), [w.x0, -s.widthM / 2], 2 * w.halfY - s.widthM);
+  b.door(wellId, floor("fwd"), [w.x1, 0], 2 * w.halfY);
+  b.door(
+    wellId,
+    floor("starboard"),
+    [(w.x0 + w.x1) / 2, -w.halfY],
+    w.x1 - w.x0
+  );
+  b.door(wellId, floor("port"), [(footX + w.x1) / 2, w.halfY], w.x1 - footX);
+  // The stair: its head on the after gallery, its foot on the well's floor.
+  const stairId = `${p.prefix}-stair`;
+  b.door(`${p.prefix}-gallery-aft`, stairId, [w.x0, stairY], s.widthM);
+  b.door(stairId, wellId, [footX, stairY], s.widthM);
+
+  return {
+    furniture: [
+      {
+        room: wellId,
+        piece: "dome",
+        at: [(w.x0 + w.x1) / 2, -s.widthM / 2],
+        yaw: 0,
+      },
+    ],
+  };
+}
+
+// --- A table with its chairs -----------------------------------------------------------
+
+/** Where a table's chairs are from its middle (m). */
+const CHAIR_OFFSET_M = 0.8;
+
+/**
+ * A square table (blocking) with a chair on each of `sides`: "w", "e", "s"
+ * or "n" of it (all four by default), each facing it. The chairs do not
+ * block.
+ */
+export function tableSet(
+  room: string,
+  at: V2,
+  sides: readonly ("w" | "e" | "s" | "n")[] = ["w", "e", "s", "n"]
+): Furniture[] {
+  const [x, y] = at;
+  const chairs = {
+    w: { at: [x - CHAIR_OFFSET_M, y], yaw: 0 },
+    e: { at: [x + CHAIR_OFFSET_M, y], yaw: Math.PI },
+    s: { at: [x, y - CHAIR_OFFSET_M], yaw: Math.PI / 2 },
+    n: { at: [x, y + CHAIR_OFFSET_M], yaw: -Math.PI / 2 },
+  } as const;
+  return [
+    { room, piece: "table", at, yaw: 0, blocks: true },
+    ...sides.map((s): Furniture => ({
+      room,
+      piece: "chair",
+      at: chairs[s].at as V2,
+      yaw: chairs[s].yaw,
+    })),
+  ];
+}
+
+// --- Doors into a deck house -------------------------------------------------------------
+
+/** How far off the house face a deck door's outside end stands (m). */
+const HOUSE_DOOR_OUTSIDE_M = 0.45;
+
+/** The widest a box blocker of `area` is, in |y|, over `x` (the house's face). */
+export function houseFaceY(deck: WalkMap, area: string, x: number): number {
+  let face = 0;
+  for (const bl of deck.blockers)
+    if (
+      bl.kind === "box" &&
+      bl.area === area &&
+      bl.min[0] <= x &&
+      x <= bl.max[0]
+    )
+      face = Math.max(face, bl.max[1], -bl.min[1]);
+  if (face === 0) throw new Error(`houseFaceY: no house on ${area} at x ${x}`);
+  return face;
+}
+
+export interface HouseDoorsParams {
+  /** Ids `<prefix>-port` and `<prefix>-starboard`. */
+  prefix: string;
+  /** The open-deck area outside, and the room inside (y ±`insideY`, at `x`). */
+  area: string;
+  room: string;
+  x: number;
+  insideY: number;
+  /** The deck map: the house's face is read off its blockers at `x`. */
+  deck: WalkMap;
+  widthM?: number;
+}
+
+/**
+ * A pair of deck doors (port and starboard) from a promenade into a room in
+ * the deck house, at `x`: the outside end 0.45 m off the house's face, the
+ * inside end in the room.
+ */
+export function houseDoors(p: HouseDoorsParams): InteriorLink[] {
+  const face = houseFaceY(p.deck, p.area, p.x);
+  return [
+    ["port", 1],
+    ["starboard", -1],
+  ].map(([name, sign]) => ({
+    id: `${p.prefix}-${name}`,
+    kind: "door" as const,
+    from: {
+      area: p.area,
+      at: [p.x, (sign as number) * (face + HOUSE_DOOR_OUTSIDE_M)] as V2,
+    },
+    to: { area: p.room, at: [p.x, (sign as number) * p.insideY] as V2 },
+    widthM: p.widthM ?? 1.2,
+  }));
 }
