@@ -40,6 +40,7 @@ export const MODERN_PIECE_IDS = [
   "soft-play",
   "exit-sign",
   "emergency-lamp",
+  "dance-floor",
 ] as const;
 
 export type ModernPieceId = (typeof MODERN_PIECE_IDS)[number];
@@ -83,6 +84,7 @@ export const MODERN_PIECE_MOUNT: Record<ModernPieceId, PieceMount> = {
   "soft-play": "floor",
   "exit-sign": "wall",
   "emergency-lamp": "wall",
+  "dance-floor": "floor",
 };
 
 /** A theatre seat's width (m): a row of n seats is n × this wide. */

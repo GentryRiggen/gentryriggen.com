@@ -70,6 +70,7 @@ const CAPS: Record<ModernPieceId, number> = {
   "soft-play": 120,
   "exit-sign": 60,
   "emergency-lamp": 40,
+  "dance-floor": 80,
 };
 
 const EXTRA: [string, Build, number][] = [

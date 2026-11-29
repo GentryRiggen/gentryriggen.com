@@ -1530,6 +1530,32 @@ export function softPlay(L: ModernLayers, at: P3, yaw: number): Lamp[] {
   return [];
 }
 
+/**
+ * The ballroom's dance floor: a flat 6 × 6 board of 1.4 m tiles in two
+ * colours (no footprint: you walk over it). Origin: its middle on the floor.
+ */
+export function danceFloor(L: ModernLayers, at: P3, yaw: number): Lamp[] {
+  placed(L, at, yaw, () => {
+    const s = L.shell;
+    const n = 6;
+    const t = 1.4;
+    const z = 0.035;
+    for (let i = 0; i < n; i += 1)
+      for (let j = 0; j < n; j += 1) {
+        const x0 = (i - n / 2) * t;
+        const y0 = (j - n / 2) * t;
+        s.quad(
+          [x0, y0, z],
+          [x0 + t, y0, z],
+          [x0 + t, y0 + t, z],
+          [x0, y0 + t, z],
+          (i + j) % 2 === 0 ? C.navy : C.poolBlue
+        );
+      }
+  });
+  return [];
+}
+
 // --- Emergency lamps and exit signs --------------------------------------------------
 
 /** An exit sign's middle over the floor (m): over a door's head. */
@@ -1807,4 +1833,5 @@ export const MODERN_PIECES: Record<ModernPieceId, ModernBuild> = {
   "soft-play": softPlay,
   "exit-sign": (L, at, yaw) => exitSign(L, at, yaw),
   "emergency-lamp": (L, at, yaw) => emergencyLamp(L, at, yaw),
+  "dance-floor": danceFloor,
 };

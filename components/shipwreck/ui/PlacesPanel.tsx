@@ -30,6 +30,7 @@ const PLACE_ICON: Record<WalkPlace["icon"], IconName> = {
   lifeboats: "lifeboat",
   pool: "pool",
   deck: "corridor",
+  ballroom: "dome",
 };
 
 /**
