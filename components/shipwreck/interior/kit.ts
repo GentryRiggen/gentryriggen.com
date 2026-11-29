@@ -541,9 +541,15 @@ export function edgeKinds(
       )
         infos[i] = {
           kind: "rail",
+          // Only the rooms the chamfer's ends touch: a room's ceiling is
+          // flat, but its footprint ends where its outline does.
           beside: [
             ...new Set([...(prev.beside ?? []), ...(next.beside ?? [])]),
-          ],
+          ].filter(
+            (o) =>
+              distToEdges(a, o.outline) <= TOL ||
+              distToEdges(b, o.outline) <= TOL
+          ),
         };
     });
     // A balcony's outboard side (facing away from her centre line) is its
@@ -1160,7 +1166,7 @@ function underDome(
  * than the dome, the Lusitania's): the room's ceiling, level with the
  * dome's foot, would otherwise close the dome in from below.
  */
-function domeHoles(
+export function domeHoles(
   room: Room,
   domes: readonly Furniture[],
   rooms: readonly Room[],
@@ -2167,33 +2173,43 @@ function addRoom(
     // A balustrade onto rooms with higher ceilings (the well's flights and
     // the foyer beside them): the step between the ceilings, facing into
     // the higher room, so no slit shows the outside through it.
-    if (info.kind === "rail" && info.beside && !open.has(room.id))
-      for (const o of info.beside)
-        if (!open.has(o.id) && !o.noWalk)
-          for (const [p, q] of alongRuns(a, b, o, len <= CHAMFER_EDGE_M)) {
-            const hiP = ceilingZ(o, p[0], p[1], spec);
-            const hiQ = ceilingZ(o, q[0], q[1], spec);
-            // Only a slit (ceilings a few centimetres apart): a higher room
-            // is a stair's space open above, not a step.
-            const stepP = hiP - cz(p);
-            const stepQ = hiQ - cz(q);
-            if (
-              Math.max(stepP, stepQ) > 0.02 &&
-              Math.max(stepP, stepQ) <= CEILING_SLIT_M &&
-              Math.min(stepP, stepQ) >= -CEILING_SLIT_M
-            )
-              outward(
-                shell,
-                p,
-                q,
-                cz(p),
-                cz(q),
-                Math.max(hiP, cz(p)),
-                Math.max(hiQ, cz(q)),
-                scale(ceiling, 0.9),
-                scale(ceiling, 0.9)
-              );
-          }
+    if (info.kind === "rail" && info.beside && !open.has(room.id)) {
+      // Stretches (along a → b, in metres) an earlier room already stepped:
+      // two rooms over one stretch would be coplanar quads.
+      const stepped: [number, number][] = [];
+      for (const o of info.beside) {
+        if (open.has(o.id) || o.noWalk) continue;
+        for (const [p, q] of alongRuns(a, b, o, len <= CHAMFER_EDGE_M)) {
+          const t0 = Math.hypot(p[0] - a[0], p[1] - a[1]);
+          const t1 = Math.hypot(q[0] - a[0], q[1] - a[1]);
+          if (stepped.some(([s0, s1]) => t0 >= s0 - TOL && t1 <= s1 + TOL))
+            continue;
+          stepped.push([t0, t1]);
+          const hiP = ceilingZ(o, p[0], p[1], spec);
+          const hiQ = ceilingZ(o, q[0], q[1], spec);
+          // Only a slit (ceilings a few centimetres apart): a higher room
+          // is a stair's space open above, not a step.
+          const stepP = hiP - cz(p);
+          const stepQ = hiQ - cz(q);
+          if (
+            Math.max(stepP, stepQ) > 0.02 &&
+            Math.max(stepP, stepQ) <= CEILING_SLIT_M &&
+            Math.min(stepP, stepQ) >= -CEILING_SLIT_M
+          )
+            outward(
+              shell,
+              p,
+              q,
+              cz(p),
+              cz(q),
+              Math.max(hiP, cz(p)),
+              Math.max(hiQ, cz(q)),
+              scale(ceiling, 0.9),
+              scale(ceiling, 0.9)
+            );
+        }
+      }
+    }
     // A seam onto a room with a higher ceiling (the third-class landing
     // onto its passage): the step between the ceilings, facing into the
     // higher room, so no slit shows the outside through it.
