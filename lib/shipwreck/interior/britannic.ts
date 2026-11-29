@@ -1,6 +1,6 @@
 import { britannic } from "../ships/britannic";
 import type { V2 } from "../walk/types";
-import { cabin, corridor } from "./kit";
+import { corridor } from "./kit";
 import {
   cabinCorridor,
   createRoomBuilder,
