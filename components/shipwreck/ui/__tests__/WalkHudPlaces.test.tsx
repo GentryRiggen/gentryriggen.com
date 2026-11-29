@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { trackGame } from "@/lib/analytics/trackGame";
 import { createPlaybackStore } from "@/lib/shipwreck/playback";
-import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { simulate, type SimTrack } from "@/lib/shipwreck/sim";
@@ -17,7 +17,7 @@ jest.mock("@/lib/analytics/trackGame", () => ({ trackGame: jest.fn() }));
 
 const tracks = new Map<string, SimTrack>();
 beforeAll(() => {
-  for (const s of [titanic, lusitania])
+  for (const s of [titanic, carpathia])
     tracks.set(s.id, simulate(s, s.realNight));
 });
 beforeEach(() => {
@@ -68,7 +68,7 @@ describe("the Places button", () => {
   });
 
   it("is absent on a ship with no places", () => {
-    setup(lusitania);
+    setup(carpathia);
     expect(screen.getByTestId("shipwreck-walk-stick")).toBeInTheDocument();
     expect(placesButton()).toBeNull();
   });
