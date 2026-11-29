@@ -3,7 +3,8 @@
 Pure TypeScript (no React, no three.js) for the rooms you can walk into
 (1.15: the Titanic; 1.18: the Costa Concordia, `concordia.ts`; 1.20: the
 Britannic, `britannic.ts`, her hospital ward the first use of the "Adding a
-ship's rooms" recipe). The rooms are walk areas, so the walker in
+ship's rooms" recipe; 1.27: the Poseidon, `poseidon.ts`: a round glass
+ballroom, an atrium and a cabin corridor). The rooms are walk areas, so the walker in
 `lib/shipwreck/walk/` walks them with its usual rules plus the "Inside"
 rules in its README. This folder is the data and the rules for water and
 light; the scene draws it (`components/shipwreck/interior/`).
@@ -296,14 +297,15 @@ them, and a free local model can write the first draft.
 Each ship should cost less than the last: the templates absorb what a ship
 needed. A new ship adds a row. Tokens are filled in by the controller.
 
-| Ship          | Version | Rooms                                        | New templates                                                                                                                    | Wall time                             | Tokens                     |
-| ------------- | ------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------- |
-| Britannic     | 1.20.0  | 25                                           | the room builder, `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower`, `validateInterior` (one-time setup)               | —                                     | ~0.7M (incl. setup)        |
-| Britannic     | 1.21.0  | +3                                           | `ward`                                                                                                                           | —                                     | ~0.23M                     |
-| Lusitania     | 1.22.0  | 36                                           | `grandStaircase` `core`, `domedSaloon`, `tableSet`, `houseDoors`                                                                 | about 2 h 20 (net of a battery pause) | ~0.38M                     |
-| Carpathia     | 1.23.0  | 16                                           | none (`grandStaircase`, `cabinCorridor`, `tableSet`, `houseDoors` as they are)                                                   | about 40 min build + review           | ~0.27M                     |
-| Fitzgerald    | 1.24.0  | 8 (+ her first deck map)                     | none (`corridor`, `cabin`, `flight`, `tableSet`, `houseDoors` as they are)                                                       | about 30 min                          | ~0.4M (incl. her deck map) |
-| Working ships | 1.26.0  | 3 (Fitzgerald finish, Carpathia third class) | `paint` walls, `work-lino` floor, `window`, `ships-wheel`, `plain-table`, `long-table`, `bench`, `tableSet` `plain`, `windowRow` | TBD                                   | TBD                        |
+| Ship          | Version | Rooms                                        | New templates                                                                                                                      | Wall time                             | Tokens                      |
+| ------------- | ------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------- |
+| Britannic     | 1.20.0  | 25                                           | the room builder, `grandStaircase`, `cabinCorridor`, `liftPair`, `stairTower`, `validateInterior` (one-time setup)                 | —                                     | ~0.7M (incl. setup)         |
+| Britannic     | 1.21.0  | +3                                           | `ward`                                                                                                                             | —                                     | ~0.23M                      |
+| Lusitania     | 1.22.0  | 36                                           | `grandStaircase` `core`, `domedSaloon`, `tableSet`, `houseDoors`                                                                   | about 2 h 20 (net of a battery pause) | ~0.38M                      |
+| Carpathia     | 1.23.0  | 16                                           | none (`grandStaircase`, `cabinCorridor`, `tableSet`, `houseDoors` as they are)                                                     | about 40 min build + review           | ~0.27M                      |
+| Fitzgerald    | 1.24.0  | 8 (+ her first deck map)                     | none (`corridor`, `cabin`, `flight`, `tableSet`, `houseDoors` as they are)                                                         | about 30 min                          | ~0.4M (incl. her deck map)  |
+| Working ships | 1.26.0  | 3 (Fitzgerald finish, Carpathia third class) | `paint` walls, `work-lino` floor, `window`, `ships-wheel`, `plain-table`, `long-table`, `bench`, `tableSet` `plain`, `windowRow`   | about 1 h                             | ~0.27M                      |
+| Poseidon      | 1.27.0  | 20 (+ her deck map)                          | `dance-floor` piece; the glass room roofs any convex plan (round ballroom); `domedSaloon`, `cabinCorridor`, `tableSet` as they are | about 1 h 15                          | ~0.45M (incl. her deck map) |
 
 Lusitania notes: the gallery rails and the white and gold finish use the
 kit's existing pieces; the Ollama changelog draft timed out (no answer in 90 s).

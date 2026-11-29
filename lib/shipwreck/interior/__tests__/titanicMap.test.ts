@@ -1,3 +1,4 @@
+import type { ShipId } from "../../ships/types";
 import { titanic } from "../../ships/titanic";
 import {
   floorZ,
@@ -28,7 +29,7 @@ describe("the Titanic's interior", () => {
   it("is hers, and the unwalked ships have none", () => {
     expect(interior.ship).toBe("titanic");
     expect(interiorFor("titanic")).toBe(TITANIC_INTERIOR);
-    expect(interiorFor("poseidon")).toBeNull();
+    expect(interiorFor("noWalk" as ShipId)).toBeNull();
   });
 
   it("has the rooms in the spec", () => {

@@ -1,3 +1,4 @@
+import type { ShipId } from "../../ships/types";
 import { titanic } from "../../ships/titanic";
 import { sampleTrack, simulate, type SimTrack } from "../../sim";
 import type { BodyPose } from "../../sim/track";
@@ -96,7 +97,7 @@ describe("the Titanic's room entries", () => {
 
   it("only a ship with rooms has entries", () => {
     expect(interiorFor("titanic")?.entries?.length).toBe(4);
-    expect(interiorFor("poseidon")).toBeNull();
+    expect(interiorFor("noWalk" as ShipId)).toBeNull();
   });
 });
 
