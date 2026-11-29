@@ -629,6 +629,9 @@ export const poseidon: ShipSpec = {
   stations: STATIONS,
   sheerZ: poseidonSheerZ,
   superstructure: POSEIDON_SUPERSTRUCTURE,
+  // Her decks are flat; sheer is measured from deck 1, the top of her hull
+  // (no C deck, no Upper), as the model's `deckZ` does.
+  sheerRefDeck: "1",
   compartments: COMPARTMENTS,
   realNight: REAL,
   // IACS UR S11 for her size (L 265 m, B 36 m, Cb 0.70): wave moments

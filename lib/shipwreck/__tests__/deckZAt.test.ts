@@ -27,7 +27,6 @@ describe("deckZAt", () => {
     ["britannic", britannic],
     ["lusitania", lusitania],
     ["carpathia", carpathia],
-    ["poseidon", poseidon],
   ] as const)("%s keeps the old formula", (_id, spec) => {
     for (const d of spec.decks)
       for (const x of XS)
@@ -44,6 +43,12 @@ describe("deckZAt", () => {
       fitzgerald.sheerZ(0) + 2.6,
       2
     );
+  });
+
+  it("poseidon's decks are flat (sheer over deck 1, the top of her hull)", () => {
+    for (const d of poseidon.decks)
+      for (const x of XS)
+        expect(deckZAt(d.name, x, poseidon)).toBeCloseTo(d.z, 9);
   });
 
   it("concordia's decks are flat (sheer over deck 3)", () => {

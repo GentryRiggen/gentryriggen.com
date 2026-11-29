@@ -60,13 +60,16 @@ describe("the Lusitania's help", () => {
   });
 });
 
+const DECK_ONLY = "deckOnly" as typeof titanic.id;
+const deckOnly = { ...titanic, id: DECK_ONLY };
+
 describe("the walk line", () => {
   // A walkable ship with no rooms: a deck-only stand-in.
   beforeAll(() => {
-    SHIP_WALKS.poseidon = { deck: { ...TITANIC_WALK, ship: "poseidon" } };
+    SHIP_WALKS[DECK_ONLY] = { deck: { ...TITANIC_WALK, ship: DECK_ONLY } };
   });
   afterAll(() => {
-    delete SHIP_WALKS.poseidon;
+    delete SHIP_WALKS[DECK_ONLY];
   });
 
   it("tells parents about the walking button on both ships", () => {
@@ -80,7 +83,7 @@ describe("the walk line", () => {
     expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
       /door button/
     );
-    expect(helpFor("controls", null, poseidon).lines.join(" ")).not.toMatch(
+    expect(helpFor("controls", null, deckOnly).lines.join(" ")).not.toMatch(
       /door button/
     );
   });

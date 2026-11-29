@@ -768,8 +768,8 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
       "lifeboat",
     ])
       expect(screen.getByTestId(`shipwreck-place-${id}`)).toBeInTheDocument();
-    // No walking on her: the button is not there.
-    expect(screen.queryByTestId("shipwreck-walk")).toBeNull();
+    // She can be walked (1.27): the button is there.
+    expect(screen.getByTestId("shipwreck-walk")).toBeInTheDocument();
   }, 30_000);
 
   it("opens her paint box with one real and at least five fun paints", () => {

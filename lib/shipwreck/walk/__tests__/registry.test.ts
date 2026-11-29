@@ -4,6 +4,7 @@ import { CARPATHIA_INTERIOR } from "../../interior/carpathia";
 import { CONCORDIA_INTERIOR } from "../../interior/concordia";
 import { FITZGERALD_INTERIOR } from "../../interior/fitzgerald";
 import { LUSITANIA_INTERIOR } from "../../interior/lusitania";
+import { POSEIDON_INTERIOR } from "../../interior/poseidon";
 import { withInterior } from "../../interior/merge";
 import { TITANIC_INTERIOR } from "../../interior/titanic";
 import type { ShipId } from "../../ships/types";
@@ -34,14 +35,14 @@ describe("walk registry", () => {
     );
   });
 
-  it("has interiors for the Titanic, the Britannic, the Lusitania, the Carpathia, the Concordia (her pool hall) and the Fitzgerald only", () => {
+  it("has interiors for the Titanic, the Britannic, the Lusitania, the Carpathia, the Concordia (her pool hall), the Fitzgerald and the Poseidon (her ballroom) only", () => {
     expect(interiorFor("titanic")).toBe(TITANIC_INTERIOR);
     expect(interiorFor("concordia")).toBe(CONCORDIA_INTERIOR);
     expect(interiorFor("britannic")).toBe(BRITANNIC_INTERIOR);
     expect(interiorFor("lusitania")).toBe(LUSITANIA_INTERIOR);
     expect(interiorFor("carpathia")).toBe(CARPATHIA_INTERIOR);
     expect(interiorFor("fitzgerald")).toBe(FITZGERALD_INTERIOR);
-    for (const id of ["poseidon"] as ShipId[])
-      expect(interiorFor(id)).toBeNull();
+    expect(interiorFor("poseidon")).toBe(POSEIDON_INTERIOR);
+    expect(interiorFor("noWalk" as ShipId)).toBeNull();
   });
 });

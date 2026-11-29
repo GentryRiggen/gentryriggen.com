@@ -3,7 +3,7 @@ import { concordia } from "../../ships/concordia";
 import { titanic } from "../../ships/titanic";
 import { roomWaterTargets, type EntryContext } from "../../interior";
 import { sampleTrack, simulate, type SimTrack } from "../../sim";
-import type { ShipSpec } from "../../ships/types";
+import type { ShipId, ShipSpec } from "../../ships/types";
 import {
   areaById,
   insideBlocker,
@@ -128,6 +128,6 @@ describe("walkPlaces", () => {
 
   it("a ship without spots or rooms has no places", () => {
     const ctx = ctxAt(titanic, 0);
-    expect(walkPlaces("poseidon", ctx)).toEqual([]);
+    expect(walkPlaces("noWalk" as ShipId, ctx)).toEqual([]);
   });
 });

@@ -1510,6 +1510,21 @@ function roofSpans(
   if (dome.at[1] + h < yb - 0.2) out.push([dome.at[1] + h, yb]);
   return out;
 }
+/** A convex outline's y range at x (null outside it). */
+function chordAt(ring: readonly Vector2[], x: number): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < ring.length; i += 1) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    if ((a.x - x) * (b.x - x) > 0 || a.x === b.x) continue;
+    const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+    lo = Math.min(lo, y);
+    hi = Math.max(hi, y);
+  }
+  return lo < hi ? [lo, hi] : null;
+}
+
 /** Frosted glass (the doors): the pane shader's own tile. */
 export const FROSTED_TILE = MODERN_TILE.pane + 1;
 
@@ -1684,12 +1699,24 @@ function addGlassRoom(
         ]
       : [0, 0, eave];
   };
-  const box = [
-    new Vector2(xa, ya),
-    new Vector2(xb, ya),
-    new Vector2(xb, yb),
-    new Vector2(xa, yb),
-  ];
+  // A box room's roof is its box; any other plan (the Poseidon's round
+  // ballroom) roofs its own outline, drawn in by the glass's inset.
+  const rect = poly.length === 4;
+  const box = rect
+    ? [
+        new Vector2(xa, ya),
+        new Vector2(xb, ya),
+        new Vector2(xb, yb),
+        new Vector2(xa, yb),
+      ]
+    : poly.map((p0, i) => {
+        const q0 = poly[(i + 1) % poly.length];
+        const len = Math.hypot(q0[0] - p0[0], q0[1] - p0[1]) || 1;
+        return new Vector2(
+          p0[0] - ((q0[1] - p0[1]) / len) * GLASS_INSET_M,
+          p0[1] + ((q0[0] - p0[0]) / len) * GLASS_INSET_M
+        );
+      });
   const hole: Vector2[] = [];
   if (dome)
     for (let i = DOME_SEGMENTS - 1; i >= 0; i -= 1) {
@@ -1711,7 +1738,9 @@ function addGlassRoom(
   const nBeams = Math.max(1, Math.round((xb - xa) / (2 * MULLION_M)));
   for (let i = 1; i < nBeams; i += 1) {
     const x = xa + ((xb - xa) * i) / nBeams;
-    for (const [lo, hi] of roofSpans(x, ya, yb, dome))
+    const chord = rect ? [ya, yb] : chordAt(box, x);
+    if (!chord) continue;
+    for (const [lo, hi] of roofSpans(x, chord[0], chord[1], dome))
       metal.beam(
         [x, lo, eave - 0.07],
         [x, hi, eave - 0.07],
@@ -1720,7 +1749,7 @@ function addGlassRoom(
         FRAME_WHITE
       );
   }
-  for (const y of [ya, yb])
+  for (const y of rect ? [ya, yb] : [])
     metal.beam(
       [xa, y, eave - 0.07],
       [xb, y, eave - 0.07],

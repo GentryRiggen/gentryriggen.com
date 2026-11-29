@@ -27,7 +27,7 @@ import {
   whatIfRealIds,
 } from "../sim/run";
 import type { Speed } from "../types";
-import { walkInput } from "../walk";
+import { SHIP_WALKS, walkInput } from "../walk";
 import { britannic } from "../ships/britannic";
 import { concordia } from "../ships/concordia";
 import { fitzgerald } from "../ships/fitzgerald";
@@ -1028,12 +1028,19 @@ describe("playback: riding a lifeboat", () => {
   });
 
   it("leaveBoat goes back to the outside view on a ship you cannot walk", () => {
-    const store = started(poseidon);
-    store.getState().boardBoat(1);
-    expect(store.getState().walk.phase).toBe("boat");
-    store.getState().leaveBoat();
-    expect(store.getState().camera).toBe("orbit");
-    expect(store.getState().walk.phase).toBe("off");
+    // A stand-in for a ship with no walk: take her out of the registry.
+    const walk = SHIP_WALKS.poseidon;
+    delete SHIP_WALKS.poseidon;
+    try {
+      const store = started(poseidon);
+      store.getState().boardBoat(1);
+      expect(store.getState().walk.phase).toBe("boat");
+      store.getState().leaveBoat();
+      expect(store.getState().camera).toBe("orbit");
+      expect(store.getState().walk.phase).toBe("off");
+    } finally {
+      SHIP_WALKS.poseidon = walk;
+    }
   });
 });
 

@@ -21,8 +21,8 @@ the sea is `z`).
 
 ## The maps
 
-`titanicDecks.ts`, `lusitaniaDecks.ts`, `britannicDecks.ts`, `carpathiaDecks.ts`, `concordiaDecks.ts` and `fitzgeraldDecks.ts` (`walkMapFor(ship)` from `registry.ts`, whose `SHIP_WALKS` lists each ship's deck map and interior; null for a
-ship you cannot walk on, such as the Poseidon) mark, per ship:
+`titanicDecks.ts`, `lusitaniaDecks.ts`, `britannicDecks.ts`, `carpathiaDecks.ts`, `concordiaDecks.ts`, `fitzgeraldDecks.ts` and `poseidonDecks.ts` (`walkMapFor(ship)` from `registry.ts`, whose `SHIP_WALKS` lists each ship's deck map and interior; null for a
+ship you cannot walk on) mark, per ship:
 
 - **areas**: counter-clockwise outlines on a named deck. Their sides follow
   the deck edge as the 3D model draws it (`deckEdge.ts`, a port of the
@@ -68,6 +68,7 @@ numbers, `ships/concordiaLayout.ts`. Boarding: a recess boat's spot is its
 inboard side (`boatSpot` in `boatRide.ts`), so the promenade reaches it,
 and only a walker on its own deck gets it (`nearestBoardable` takes the
 walker's floor), never one on the lidos over it.
+Poseidon (1.27; the pool deck's house and the ballroom's drum, flat decks, `spec.sheerRefDeck` "1"): the open deck 12 over her balconies (round the glass ballroom, a deck room from her interior; to the radar mast and radome forward), a stair up each side of the house to the sun deck on its roof (the pools, the funnel's foot). Her sides are walls; the boat recess (4.8 m) leaves no promenade, so deck 4 is left out (follow-up). She rolls 190° in 25 s, so her rooms close at 20° and walking ends at 30° (`walkEndsAtHeelDeg`: the same flags as the Concordia's, a unit test steps a bot through the whole roll: `poseidonRoll.test.ts`).
 `deckZAt` measures sheer from
 `spec.sheerRefDeck` (the Concordia's deck 3, the Fitzgerald's Spar), else the C deck, or `Upper` on a
 ship (the Carpathia) with no C deck.
