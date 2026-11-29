@@ -90,6 +90,39 @@ describe("the Britannic's interior", () => {
     }
   });
 
+  it("has a second, bigger ward amidships: 20+ beds, under her open row, off the alleyway", () => {
+    const big = room("ward-big");
+    expect(big.deck).toBe("E");
+    const [x0, x1] = xRange(big);
+    // One compartment, and the row (from bulkhead G forward) runs its length.
+    expect(
+      britannic.compartments.some((c) => c.fromX <= x0 && x1 <= c.toX)
+    ).toBe(true);
+    const row = britannic.portholes!.find(
+      (p) => p.side === "port" && p.z === BRITANNIC_E_DECK_ROW_Z
+    )!;
+    expect(x0).toBeGreaterThanOrEqual(row.fromX);
+    expect(x1).toBeLessThanOrEqual(row.toX);
+    expect(big.look.portholes).toBe("port");
+    // Longer than the forward ward, with more beds.
+    const bedsIn = (id: string) =>
+      BRITANNIC_INTERIOR.furniture.filter(
+        (f) => f.room === id && f.piece === "single-bed"
+      ).length;
+    expect(x1 - x0).toBeGreaterThan(
+      xRange(room("ward-e"))[1] - xRange(room("ward-e"))[0]
+    );
+    expect(bedsIn("ward-big")).toBeGreaterThanOrEqual(20);
+    expect(bedsIn("ward-big")).toBeLessThanOrEqual(30);
+    expect(bedsIn("ward-big")).toBeGreaterThan(bedsIn("ward-e"));
+    // Reached from the alleyway, by doorways on its port wall.
+    const doors = BRITANNIC_INTERIOR.seams.filter(
+      (m) => m.a === "e-alleyway" && m.b === "ward-big"
+    );
+    expect(doors.length).toBeGreaterThanOrEqual(1);
+    expect(room("ward-e").id).toBe("ward-e");
+  });
+
   it("dresses a nurses' cabin with two single beds, a washstand and a wardrobe", () => {
     for (const id of ["nurses-1", "nurses-2", "nurses-3"]) {
       const pieces = BRITANNIC_INTERIOR.furniture
@@ -132,6 +165,17 @@ describe("the water in her rooms on the real day", () => {
     const ward = wetAt("ward-e");
     expect(ward).not.toBeNull();
     expect(ward as number).toBeLessThan(20);
+  });
+
+  it("floods the big ward through the open row too: after the forward ward, long before the staircase", () => {
+    expect(compartmentIndexOf(room("ward-big"), britannic)).toBeGreaterThan(-1);
+    const big = wetAt("ward-big");
+    expect(big).not.toBeNull();
+    // About 24 min after the mine (the forward ward's 12.5): she trims by
+    // the head, so the row amidships goes under later.
+    expect(big as number).toBeGreaterThan(wetAt("ward-e") as number);
+    expect(big as number).toBeLessThan(30);
+    expect((big as number) + 15).toBeLessThan(wetAt("gs-b") as number);
   });
 
   it("takes the sea into the ward long before the staircase", () => {

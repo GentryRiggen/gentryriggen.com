@@ -659,9 +659,10 @@ export interface WardParams {
   endMarginM?: number;
   /**
    * Stretches of x kept free of beds (m): the doorways' mouths, a cross
-   * aisle. A bed whose box touches one is left out.
+   * aisle. A bed whose box touches one is left out, on both rows, or only
+   * on the row along the `side` wall ("min": the one at the box's min y).
    */
-  gaps?: readonly (readonly [x0: number, x1: number])[];
+  gaps?: readonly (readonly [x0: number, x1: number, side?: "min" | "max"])[];
 }
 
 /** What a `ward` makes: add the shape with its info, then the furniture. */
@@ -706,20 +707,28 @@ export function ward(p: WardParams): WardPieces {
       `ward ${p.id}: ${p.bedsPerSide} beds in ${length.toFixed(2)} m leave ${(pitch - bed.ly).toFixed(2)} m between them`
     );
   const half = Math.PI / 2;
-  const xs = Array.from(
+  const allXs = Array.from(
     { length: p.bedsPerSide },
     (_, i) => p.min[0] + margin + pitch * (i + 0.5)
-  ).filter(
-    (x) =>
-      !(p.gaps ?? []).some(([a, c]) => x + bed.ly / 2 > a && x - bed.ly / 2 < c)
   );
+  /** The bed x's of the row along one long wall, less the gaps on it. */
+  const rowXs = (side: "min" | "max") =>
+    allXs.filter(
+      (x) =>
+        !(p.gaps ?? []).some(
+          ([a, c, only]) =>
+            (only === undefined || only === side) &&
+            x + bed.ly / 2 > a &&
+            x - bed.ly / 2 < c
+        )
+    );
   const furniture: Furniture[] = [];
   // Heads to each long wall, the foot's yaw pointing into the room.
-  for (const [wallY, yaw] of [
-    [p.min[1] + bed.lx / 2, half],
-    [p.max[1] - bed.lx / 2, -half],
+  for (const [side, wallY, yaw] of [
+    ["min", p.min[1] + bed.lx / 2, half],
+    ["max", p.max[1] - bed.lx / 2, -half],
   ] as const)
-    for (const x of xs)
+    for (const x of rowXs(side))
       furniture.push({
         room: p.id,
         piece: "single-bed",
@@ -727,9 +736,11 @@ export function ward(p: WardParams): WardPieces {
         yaw,
         blocks: true,
       });
-  const [portY, portYaw] =
-    p.portholes === "port" ? [p.max[1] - 0.05, -half] : [p.min[1] + 0.05, half];
-  for (const x of xs)
+  const [portSide, portY, portYaw] =
+    p.portholes === "port"
+      ? (["max", p.max[1] - 0.05, -half] as const)
+      : (["min", p.min[1] + 0.05, half] as const);
+  for (const x of rowXs(portSide))
     furniture.push({
       room: p.id,
       piece: "porthole",

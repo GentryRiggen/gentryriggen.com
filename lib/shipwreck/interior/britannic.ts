@@ -259,6 +259,28 @@ b.room(wardPieces.shape, wardPieces.info);
 b.door("e-passage", "ward-e", [WARD_DOORS[0], AL_Y1], 1.2);
 b.door("fwd-stairs-e", "ward-e", [WARD_DOORS[1], AL_Y1], 1.2);
 
+// The big ward, amidships in boiler room 5's compartment (x 36.9-54.3),
+// where her hull is parallel-sided, off the alleyway's port wall: the
+// same row of open portholes (from bulkhead G forward) over its heads.
+// Two doorways on the alleyway wall; that row of beds gives way to them.
+const BIG_WARD_X0 = 37.2;
+const BIG_WARD_X1 = 54.0;
+const BIG_WARD_DOORS = [40.0, 52.0] as const;
+const bigWardPieces = ward({
+  id: "ward-big",
+  min: [BIG_WARD_X0, AL_Y1],
+  max: [BIG_WARD_X1, 10.8],
+  deck: "E",
+  zone: "e-deck",
+  portholes: "port",
+  bedsPerSide: 12,
+  endMarginM: 0.7,
+  gaps: BIG_WARD_DOORS.map((x) => [x - 0.8, x + 0.8, "min"] as const),
+});
+b.room(bigWardPieces.shape, bigWardPieces.info);
+for (const x of BIG_WARD_DOORS)
+  b.door("e-alleyway", "ward-big", [x, AL_Y1], 1.2);
+
 const rooms = b.build();
 const seams = b.seams;
 
@@ -399,6 +421,7 @@ const furniture: Furniture[] = [
   ]),
   // The ward (beds, portholes and bulbs from the template).
   ...wardPieces.furniture,
+  ...bigWardPieces.furniture,
   // Working lamps.
   ...(["fwd-stairs-c", "fwd-stairs-d", "fwd-stairs-e"] as const).map(
     (room): Furniture => {
