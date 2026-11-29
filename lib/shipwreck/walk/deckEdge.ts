@@ -18,6 +18,24 @@ export interface CounterPlan {
   halfBreadth?: number;
   /** Superellipse exponent. */
   exponent: number;
+  /** Rounds the join with the offsets over this many metres (the model's `blend`). */
+  blend?: number;
+  /** The bow only: the stem head's taper length (the model's `tip`). */
+  tip?: number;
+}
+
+/** The larger of a and b, joined by a quadratic over k (hullSurface's softMax). */
+function softMax(a: number, b: number, k: number): number {
+  const d = b - a;
+  if (k <= 0) return d > 0 ? b : a;
+  if (d <= -k) return a;
+  if (d >= k) return b;
+  return a + ((d + k) * (d + k)) / (4 * k);
+}
+
+function smoothstep(a: number, b: number, v: number): number {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
 }
 
 /** Fritsch–Carlson slopes for a monotone cubic through (xs, ys). */
@@ -69,7 +87,9 @@ function pchipAt(
 /** The drawn deck edge's half-breadth at x (0 beyond her ends). */
 export function deckEdgeOf(
   spec: Pick<ShipSpec, "stations">,
-  counter: CounterPlan
+  counter: CounterPlan,
+  /** The same rounding at the bow (a laker's full forecastle). */
+  bow?: CounterPlan
 ): (x: number) => number {
   const xs = spec.stations.map((s) => s.x);
   const ys = spec.stations.map((s) => s.offsets[s.offsets.length - 1][1]);
@@ -77,14 +97,33 @@ export function deckEdgeOf(
   const xMin = xs[0];
   const xMax = xs[xs.length - 1];
   const b = counter.halfBreadth ?? pchipAt(xs, ys, ms, counter.fromX);
+  const bowB = bow ? (bow.halfBreadth ?? pchipAt(xs, ys, ms, bow.fromX)) : 0;
   return (x) => {
     if (x <= xMin || x >= xMax) return 0;
-    const h = Math.max(0, pchipAt(xs, ys, ms, x));
-    if (x >= counter.fromX) return h;
-    const v = (counter.fromX - x) / (counter.fromX - xMin);
-    if (v >= 1) return h;
-    const n = counter.exponent;
-    return Math.max(h, b * Math.pow(1 - Math.pow(v, n), 1 / n));
+    let w = Math.max(0, pchipAt(xs, ys, ms, x));
+    if (x < counter.fromX) {
+      const v = (counter.fromX - x) / (counter.fromX - xMin);
+      if (v < 1) {
+        const n = counter.exponent;
+        const ellipse = b * Math.pow(1 - Math.pow(v, n), 1 / n);
+        w = counter.blend
+          ? softMax(w, ellipse, counter.blend * smoothstep(0, 0.25, v))
+          : Math.max(w, ellipse);
+      }
+    }
+    if (bow && x > bow.fromX) {
+      const v = (x - bow.fromX) / (xMax - bow.fromX);
+      const t = bow.tip ? (xMax - x) / bow.tip : 1;
+      const taper = t < 1 ? Math.max(0, t * (2 - t)) : 1;
+      const n = bow.exponent;
+      const ellipse = bowB * Math.pow(1 - Math.pow(v, n), 1 / n) * taper;
+      w = softMax(
+        w,
+        ellipse,
+        (bow.blend ?? 0) * taper * smoothstep(0, 0.25, v)
+      );
+    }
+    return w;
   };
 }
 

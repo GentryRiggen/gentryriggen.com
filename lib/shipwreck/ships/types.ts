@@ -423,7 +423,8 @@ export interface ShipSpec {
   /**
    * The deck whose height `sheerZ` follows: `deckZAt` measures every deck's
    * sheer from it (deck z + sheerZ(x) - that deck's z). Missing: "C" if the
-   * ship has one, else "Upper" (every ship before the Concordia).
+   * ship has one, else "Upper" (every ship before the Concordia). The Concordia
+   * sets "3", the Edmund Fitzgerald "Spar" (she has neither a C nor an Upper deck).
    */
   sheerRefDeck?: string;
   /**

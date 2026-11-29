@@ -69,7 +69,7 @@ inboard side (`boatSpot` in `boatRide.ts`), so the promenade reaches it,
 and only a walker on its own deck gets it (`nearestBoardable` takes the
 walker's floor), never one on the lidos over it.
 `deckZAt` measures sheer from
-`spec.sheerRefDeck` (the Concordia's deck 3), else the C deck, or `Upper` on a
+`spec.sheerRefDeck` (the Concordia's deck 3, the Fitzgerald's Spar), else the C deck, or `Upper` on a
 ship (the Carpathia) with no C deck.
 
 ## The walker (`step.ts`, `stepWalker`)

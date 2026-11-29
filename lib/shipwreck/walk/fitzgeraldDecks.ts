@@ -1,4 +1,5 @@
 import {
+  FITZGERALD_BOATS,
   FITZGERALD_HATCHES,
   FITZGERALD_STRUCTURE,
   fitzgerald,
@@ -20,12 +21,19 @@ import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
  *   house) set in from both sides and the lifeboats beside it.
  *
  * Ladders join the spar deck to the forecastle and to the poop, one each
- * side. Her forward flare (the model's) is not in the edge: her rails stand
- * a little inboard there, never outboard.
+ * side. The deck edge is the model's, bow flare included (`deckEdgeOf`).
+ *
+ * Solid deck gear the model draws blocks too: the hatch crane's two trucks at
+ * No. 21 hatch, the windlass and mooring capstans, both lifeboats, the after
+ * raft's canister and the bigger cowls; small posts and bitts do not.
  */
 
-const HULL = deckEdgeOf(fitzgerald, { fromX: -84, exponent: 2.8 });
-const edge = HULL;
+/** The model's hull plan (fitzgeraldRecipe's createHullSurface roundings). */
+const edge = deckEdgeOf(
+  fitzgerald,
+  { fromX: -84, exponent: 2.8, blend: 3.5 },
+  { fromX: 80, exponent: 2, tip: 4.5, blend: 2.5 }
+);
 const RAIL_INSET = 0.1;
 const rail = (x: number) => Math.max(0.5, edge(x) - RAIL_INSET);
 
@@ -89,10 +97,75 @@ function slices(
   return out;
 }
 
+const SIDES = [1, -1] as const;
+
+function circle(area: string, x: number, y: number, r: number) {
+  return { kind: "circle", area, at: [x, y] as V2, r } as const;
+}
+
+/** The hatch crane's rails run each side of the centre line (the recipe's). */
+const CRANE_Y = 9.1;
+const CRANE_X = FITZGERALD_HATCHES[20].x;
+const LIFEBOAT = { length: 24 * 0.3048, beam: 8.5 * 0.3048 };
+const RAFT = { length: 1.7, beam: 0.95 };
+const lifeboats = FITZGERALD_BOATS.filter((b) => b.kind === "lifeboat").map(
+  (b) => {
+    const s = b.side === "port" ? 1 : -1;
+    const x0 = b.x - LIFEBOAT.length / 2;
+    const x1 = b.x + LIFEBOAT.length / 2;
+    const mid = s * (edge(b.x) - 1.45);
+    // The hull narrows aft: keep the box inside the rail at its after end.
+    const outer = Math.min(Math.abs(mid) + LIFEBOAT.beam / 2, rail(x0));
+    const inner = Math.abs(mid) - LIFEBOAT.beam / 2;
+    return s > 0
+      ? box("poop", x0, x1, inner, outer)
+      : box("poop", x0, x1, -outer, -inner);
+  }
+);
+const afterRaft = FITZGERALD_BOATS.find(
+  (b) => b.kind === "raft" && b.side === "centre"
+)!;
+const forwardRaft = FITZGERALD_BOATS.find(
+  (b) => b.kind === "raft" && b.side === "starboard"
+)!;
+
 const blockers: Blocker[] = [
   // The texas house on the forecastle (the recipe's: set in, rounded front).
   ...slices("forecastle", TX0, TX1, (x) =>
     Math.max(0.5, edge(x) - TEXAS_INSET - roundCut(x, TX1, TEXAS_ROUND))
+  ),
+  // The windlass, a cowl, and the forecastle's mooring capstans.
+  ...SIDES.flatMap((s) => [
+    circle("forecastle", STEM_X - 4.6, s * 1.4, 0.55),
+    circle(
+      "forecastle",
+      TX1 + 1.6,
+      s * Math.min(4.2, edge(TX1 + 1.6) - 1.4),
+      0.45
+    ),
+    circle("spar-deck", FC - 2.4, s * 6.5, 0.5),
+    // The hatch crane's trucks (its legs stand on them), outboard of No. 21.
+    box(
+      "spar-deck",
+      CRANE_X - 2.8,
+      CRANE_X + 2.8,
+      s * CRANE_Y - 0.4,
+      s * CRANE_Y + 0.4
+    ),
+    // The poop's mooring capstans and cowls, and the forward raft's posts.
+    circle("poop", STERN_X + 4.5, s * 3.2, 0.45),
+    circle("poop", AH - 1.2, s * 5.0, 0.45),
+  ]),
+  circle("spar-deck", forwardRaft.x - 1.2, -6.4 + 1.1, 0.25),
+  circle("spar-deck", forwardRaft.x - 1.2, -6.4 - 1.1, 0.25),
+  // The lifeboats in their davits and the after raft's canister.
+  ...lifeboats,
+  box(
+    "poop",
+    afterRaft.x - RAFT.length / 2,
+    afterRaft.x + RAFT.length / 2,
+    -RAFT.beam / 2,
+    RAFT.beam / 2
   ),
   // The 21 hatch coamings across the spar deck.
   ...FITZGERALD_HATCHES.map((h) =>
@@ -108,7 +181,6 @@ const blockers: Blocker[] = [
   ...slices("poop", AT0, AT1, (x) => Math.max(0.5, edge(x) - AFTER_INSET), 4),
 ];
 
-const SIDES = [1, -1] as const;
 const inboard = (d: number) => (x: number) => edge(x) - d;
 
 function stairPair(
@@ -137,7 +209,7 @@ const stairs: Stair[] = [
     "poop-ladder",
     { area: "spar-deck", x: AH + 1.4 },
     { area: "poop", x: AH - 1.4 },
-    inboard(1.8)
+    inboard(1.0)
   ),
 ];
 
@@ -167,15 +239,16 @@ export const FITZGERALD_SPOTS: readonly DeckSpot[] = [
     label: "Lifeboats",
     icon: "lifeboats",
     area: "poop",
-    at: [-96, -(edge(-96) - 1.8)],
-    yaw: 0,
+    // Beside the after tier ahead of the boats, looking aft at the starboard one.
+    at: [-80, -(edge(-80) - 1.8)],
+    yaw: Math.PI,
   },
   {
     id: "stern",
     label: "Stern",
     icon: "stern",
     area: "poop",
-    at: [-109, 0],
+    at: [-111, 0],
     yaw: Math.PI,
   },
 ];

@@ -1,3 +1,5 @@
+import { createHullSurface } from "@/components/shipwreck/model/hullSurface";
+import { deckEdgeOf } from "../deckEdge";
 import { signedArea } from "../../interior/kit";
 import { FITZGERALD_INTERIOR } from "../../interior/fitzgerald";
 import { fitzgerald, FITZGERALD_STRUCTURE } from "../../ships/fitzgerald";
@@ -43,7 +45,11 @@ describe("the Edmund Fitzgerald's walk map", () => {
 
   it("blocks all 21 hatches, each inside the spar deck, with a gap between", () => {
     const hatches = map.blockers.filter(
-      (b) => b.kind === "box" && b.area === "spar-deck"
+      (b) =>
+        b.kind === "box" &&
+        b.area === "spar-deck" &&
+        b.min[1] < 0 &&
+        b.max[1] > 0
     );
     expect(hatches).toHaveLength(21);
     const sorted = hatches
@@ -54,6 +60,18 @@ describe("the Edmund Fitzgerald's walk map", () => {
       .sort((a, b) => a - b);
     for (let i = 1; i < sorted.length; i += 1)
       expect(sorted[i] - ends[i - 1]).toBeGreaterThan(2 * WALK_RADIUS_M);
+  });
+
+  it("blocks the crane's trucks, both lifeboats, the raft and the capstans", () => {
+    const at = (area: string, x: number, y: number) =>
+      insideBlocker(map, area, [x, y], 0);
+    expect(at("spar-deck", -64.5, 9.1)).toBe(true);
+    expect(at("spar-deck", -64.5, -9.1)).toBe(true);
+    expect(at("poop", -96, 9.6)).toBe(true);
+    expect(at("poop", -96, -9.6)).toBe(true);
+    expect(at("poop", -108, 0)).toBe(true);
+    expect(at("forecastle", 104.26, 1.4)).toBe(true);
+    expect(at("poop", -108.84, -3.2)).toBe(true);
   });
 
   it("puts every blocker, stair end, spot and the spawn on clear deck", () => {
@@ -102,5 +120,23 @@ describe("the Edmund Fitzgerald's walk map", () => {
       "crew-mess",
       "crew-cabin",
     ]);
+  });
+
+  it("draws her deck edge as the model's hull does, bow flare and counter", () => {
+    const hull = createHullSurface(
+      fitzgerald,
+      { fromX: -84, exponent: 2.8, zFrom: 8.6, zTo: 11.7, blend: 3.5 },
+      { fromX: 80, exponent: 2, zFrom: 8.75, zTo: 11.5, tip: 4.5, blend: 2.5 }
+    );
+    const edge = deckEdgeOf(
+      fitzgerald,
+      { fromX: -84, exponent: 2.8, blend: 3.5 },
+      { fromX: 80, exponent: 2, tip: 4.5, blend: 2.5 }
+    );
+    for (let x = -112; x <= 108; x += 2)
+      expect([x, Math.abs(edge(x) - hull.topHalfBreadth(x)) < 0.2]).toEqual([
+        x,
+        true,
+      ]);
   });
 });
