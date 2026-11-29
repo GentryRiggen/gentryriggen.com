@@ -1,3 +1,4 @@
+import type { WalkMap } from "../../walk/types";
 import { SHIP_WALKS } from "../../walk/registry";
 import { pointInPolygon, type V2 } from "../../walk";
 import { doorway, PIECE_FOOTPRINT, pieceBlocker } from "../kit";
@@ -252,6 +253,47 @@ describe("houseDoors", () => {
     expect(() => houseFaceY(LUSITANIA_WALK, "boat-deck", 200)).toThrow(
       /no house/
     );
+  });
+
+  // A deck 10 m wide each side, a house ±4 m, a davit foot by the port rail.
+  const toy = (footY: number): WalkMap => ({
+    ship: "lusitania",
+    areas: [
+      {
+        id: "deck",
+        deck: "Boat",
+        outline: [
+          [-10, -10],
+          [10, -10],
+          [10, 10],
+          [-10, 10],
+        ],
+      } as WalkMap["areas"][number],
+    ],
+    blockers: [
+      { kind: "box", area: "deck", min: [-5, -4], max: [5, 4] },
+      { kind: "box", area: "deck", min: [-1, footY], max: [1, footY + 1] },
+    ] as WalkMap["blockers"],
+    stairs: [],
+    spawn: { area: "deck", at: [0, 0], yaw: 0 },
+  });
+  const doors = (map: WalkMap) =>
+    houseDoors({
+      prefix: "d",
+      area: "deck",
+      room: "r",
+      x: 0,
+      insideY: 3,
+      deck: map,
+    });
+
+  it("takes the house, not a davit foot to one side", () => {
+    expect(houseFaceY(toy(8), "deck", 0)).toBe(4);
+    expect(doors(toy(8))[0].from.at).toEqual([0, 4.45]);
+  });
+
+  it("throws when a door's outside end is against a blocker", () => {
+    expect(() => doors(toy(4.6))).toThrow(/against a blocker/);
   });
 });
 

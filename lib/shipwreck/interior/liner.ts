@@ -1,6 +1,13 @@
 import { deckZAt } from "../places";
 import type { ShipSpec } from "../ships/types";
-import type { Seam, V2, WalkMap } from "../walk/types";
+import {
+  areaById,
+  insideBlocker,
+  pointInPolygon,
+  type Seam,
+  type V2,
+  type WalkMap,
+} from "../walk/types";
 import {
   cabin,
   chamferReflex,
@@ -1023,8 +1030,14 @@ export function tableSet(
 
 /** How far off the house face a deck door's outside end stands (m). */
 const HOUSE_DOOR_OUTSIDE_M = 0.45;
+/** How clear of every blocker a deck door's outside end must stand (m). */
+const HOUSE_DOOR_CLEAR_M = 0.3;
 
-/** The widest a box blocker of `area` is, in |y|, over `x` (the house's face). */
+/**
+ * The house's face (|y|) at `x`: the widest box blocker of `area` there that
+ * straddles the centre line (a house; davit feet, winches and the like
+ * stand to one side and are ignored).
+ */
 export function houseFaceY(deck: WalkMap, area: string, x: number): number {
   let face = 0;
   for (const bl of deck.blockers)
@@ -1032,7 +1045,9 @@ export function houseFaceY(deck: WalkMap, area: string, x: number): number {
       bl.kind === "box" &&
       bl.area === area &&
       bl.min[0] <= x &&
-      x <= bl.max[0]
+      x <= bl.max[0] &&
+      bl.min[1] < 0 &&
+      bl.max[1] > 0
     )
       face = Math.max(face, bl.max[1], -bl.min[1]);
   if (face === 0) throw new Error(`houseFaceY: no house on ${area} at x ${x}`);
@@ -1059,17 +1074,28 @@ export interface HouseDoorsParams {
  */
 export function houseDoors(p: HouseDoorsParams): InteriorLink[] {
   const face = houseFaceY(p.deck, p.area, p.x);
-  return [
+  const area = areaById(p.deck, p.area);
+  if (!area) throw new Error(`houseDoors: no area ${p.area}`);
+  const sides = [
     ["port", 1],
     ["starboard", -1],
-  ].map(([name, sign]) => ({
-    id: `${p.prefix}-${name}`,
-    kind: "door" as const,
-    from: {
-      area: p.area,
-      at: [p.x, (sign as number) * (face + HOUSE_DOOR_OUTSIDE_M)] as V2,
-    },
-    to: { area: p.room, at: [p.x, (sign as number) * p.insideY] as V2 },
-    widthM: p.widthM ?? 1.2,
-  }));
+  ] as const;
+  return sides.map(([name, sign]) => {
+    const outside: V2 = [p.x, sign * (face + HOUSE_DOOR_OUTSIDE_M)];
+    // The outside end must be somewhere the walker can stand.
+    if (
+      !pointInPolygon(outside, area.outline) ||
+      insideBlocker(p.deck, p.area, outside, HOUSE_DOOR_CLEAR_M)
+    )
+      throw new Error(
+        `houseDoors ${p.prefix}-${name}: outside end (${outside[0]}, ${outside[1].toFixed(2)}) is off ${p.area} or against a blocker`
+      );
+    return {
+      id: `${p.prefix}-${name}`,
+      kind: "door" as const,
+      from: { area: p.area, at: outside },
+      to: { area: p.room, at: [p.x, sign * p.insideY] as V2 },
+      widthM: p.widthM ?? 1.2,
+    };
+  });
 }
