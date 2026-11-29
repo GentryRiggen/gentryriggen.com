@@ -9,7 +9,7 @@ import {
   carpathia,
 } from "../ships/carpathia";
 import { deckEdgeOf, sidedOutline } from "./deckEdge";
-import type { Blocker, Stair, V2, WalkArea, WalkMap } from "./types";
+import type { Blocker, DeckSpot, Stair, V2, WalkArea, WalkMap } from "./types";
 
 /**
  * RMS Carpathia's open decks as 17 July 1918, where
@@ -309,6 +309,34 @@ const stairs: Stair[] = [
       area: s.id.endsWith("port") ? "promenade-port" : "promenade-starboard",
     },
   })),
+];
+
+/** The Places panel's spots: the bow, the boat deck and the stern. */
+export const CARPATHIA_SPOTS: readonly DeckSpot[] = [
+  {
+    id: "bow",
+    label: "Bow",
+    icon: "bow",
+    area: "forecastle",
+    at: [78, 0],
+    yaw: 0,
+  },
+  {
+    id: "boats",
+    label: "Lifeboats",
+    icon: "lifeboats",
+    area: "boat-deck",
+    at: [-35, -7.6],
+    yaw: Math.PI,
+  },
+  {
+    id: "stern",
+    label: "Stern",
+    icon: "stern",
+    area: "after-deck",
+    at: [-80, 0],
+    yaw: Math.PI,
+  },
 ];
 
 export const CARPATHIA_WALK: WalkMap = {

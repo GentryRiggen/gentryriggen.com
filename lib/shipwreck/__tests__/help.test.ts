@@ -1,9 +1,11 @@
 import { bowDownText, helpFor, leanText, powerText, waterText } from "../help";
 import { concordia } from "../ships/concordia";
-import { carpathia } from "../ships/carpathia";
+import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
 import { poseidon } from "../ships/poseidon";
 import { titanic } from "../ships/titanic";
+import { SHIP_WALKS } from "../walk/registry";
+import { TITANIC_WALK } from "../walk/titanicDecks";
 
 describe("stat chips", () => {
   it("words each value", () => {
@@ -60,6 +62,14 @@ describe("the Lusitania's help", () => {
 });
 
 describe("the walk line", () => {
+  // A walkable ship with no rooms: a deck-only stand-in.
+  beforeAll(() => {
+    SHIP_WALKS.fitzgerald = { deck: { ...TITANIC_WALK, ship: "fitzgerald" } };
+  });
+  afterAll(() => {
+    delete SHIP_WALKS.fitzgerald;
+  });
+
   it("tells parents about the walking button on both ships", () => {
     for (const ship of [titanic, lusitania])
       expect(helpFor("controls", null, ship).lines.join(" ")).toMatch(
@@ -67,11 +77,11 @@ describe("the walk line", () => {
       );
   });
 
-  it("mentions doors in plain words, Titanic only", () => {
+  it("mentions doors in plain words, on a ship with rooms only", () => {
     expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
       /door button/
     );
-    expect(helpFor("controls", null, carpathia).lines.join(" ")).not.toMatch(
+    expect(helpFor("controls", null, fitzgerald).lines.join(" ")).not.toMatch(
       /door button/
     );
   });

@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { trackGame } from "@/lib/analytics/trackGame";
 import { createPlaybackStore } from "@/lib/shipwreck/playback";
-import { carpathia } from "@/lib/shipwreck/ships/carpathia";
+import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { simulate, type SimTrack } from "@/lib/shipwreck/sim";
 import type { SimRunner } from "@/lib/shipwreck/sim/run";
 import { resetWalkInput } from "@/lib/shipwreck/walk";
+import { SHIP_WALKS } from "@/lib/shipwreck/walk/registry";
+import { TITANIC_WALK } from "@/lib/shipwreck/walk/titanicDecks";
 import { createSceneRuntime } from "@/components/shipwreck/scene/runtime";
 import Hud from "../Hud";
 import WalkHud from "../WalkHud";
@@ -17,7 +19,9 @@ jest.mock("@/lib/analytics/trackGame", () => ({ trackGame: jest.fn() }));
 
 const tracks = new Map<string, SimTrack>();
 beforeAll(() => {
-  for (const s of [titanic, carpathia])
+  // Every walkable ship has places now: stand a spotless stand-in beside her.
+  SHIP_WALKS.fitzgerald = { deck: { ...TITANIC_WALK, ship: "fitzgerald" } };
+  for (const s of [titanic, fitzgerald])
     tracks.set(s.id, simulate(s, s.realNight));
 });
 beforeEach(() => {
@@ -25,6 +29,9 @@ beforeEach(() => {
   resetWalkInput();
   window.localStorage.clear();
   (trackGame as jest.Mock).mockClear();
+});
+afterAll(() => {
+  delete SHIP_WALKS.fitzgerald;
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -68,7 +75,7 @@ describe("the Places button", () => {
   });
 
   it("is absent on a ship with no places", () => {
-    setup(carpathia);
+    setup(fitzgerald);
     expect(screen.getByTestId("shipwreck-walk-stick")).toBeInTheDocument();
     expect(placesButton()).toBeNull();
   });
