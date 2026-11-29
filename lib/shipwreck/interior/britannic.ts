@@ -84,7 +84,7 @@ const TOP_CEILING_M = 4.2;
 const GS_AFT = 35.0; // the well's after edge: the broad flights' heads
 const GS_TURN = 39.0; // the half landings' after edge
 const GS_FWD = 41.4; // the well's and the foyers' forward wall
-grandStaircase(b, {
+const staircase = grandStaircase(b, {
   prefix: "gs",
   aftX: GS_AFT,
   turnX: GS_TURN,
@@ -98,6 +98,7 @@ grandStaircase(b, {
       ceilingM: TOP_CEILING_M,
       look: { finish: "oak", floor: "lino", lamp: "dome" },
       landingCeilingM: TOP_CEILING_M + b.half("Boat", "A"),
+      dressing: { sideSconceX: [36.5, 39.5] },
     },
     {
       deck: "A",
@@ -105,12 +106,22 @@ grandStaircase(b, {
       ceilingM: 2.8,
       look: OAK,
       landingCeilingM: 2.6,
+      dressing: {
+        sideSconceX: [36.0],
+        fwdSconceY: 6.2,
+        doors: { aftY: [4.5, -4.5], sideX: [33.5, 38.5] },
+      },
     },
     {
       deck: "B",
       foyer: { x0: 31.0, halfY: 8.0 },
       ceilingM: 2.5,
       look: OAK,
+      dressing: {
+        sideSconceX: [36.0],
+        fwdSconceY: 6.2,
+        doors: { aftY: [3.5, -1.5], sideX: [33.5, 38.5] },
+      },
     },
   ],
   // Drawn behind the rope: the broad flight down from B and its landing.
@@ -333,82 +344,15 @@ shutDoors.push({
   facing: 0,
   style: "white",
 });
-// The foyers' after and side walls.
-for (const [room, halfY, aft] of [
-  ["gs-a", 7.0, [4.5, -4.5]],
-  ["gs-b", 8.0, [3.5, -1.5]],
-] as const) {
-  for (const y of aft)
-    shutDoors.push({ room, at: [31.0, y], facing: 0, style: "oak" });
-  for (const x of [33.5, 38.5])
-    shutDoors.push(
-      { room, at: [x, halfY], facing: PORT_FACING, style: "oak" },
-      { room, at: [x, -halfY], facing: STBD_FACING, style: "oak" }
-    );
-}
+// The staircase foyers' after and side walls.
+shutDoors.push(...staircase.shutDoors);
 
 // --- Furniture ------------------------------------------------------------------
 
 const Q = Math.PI / 2;
 const furniture: Furniture[] = [
-  // The Grand Staircase: the dome over the well's middle, the clock on
-  // the A → B half landing, the cherub lamp and newels at the flights'
-  // feet, sconces round the foyers' walls.
-  {
-    room: "gs-flight-boat-a",
-    piece: "dome",
-    at: [(GS_AFT + GS_FWD) / 2, 0],
-    yaw: 0,
-  },
-  {
-    room: "gs-flight-a-b-landing",
-    piece: "clock-panel",
-    at: [41.3, 0],
-    yaw: Math.PI,
-  },
-  { room: "gs-b", piece: "cherub-lamp", at: [34.8, 3.2], yaw: 0 },
-  { room: "gs-b", piece: "newel", at: [34.8, -3.2], yaw: 0 },
-  { room: "gs-b", piece: "rope", at: [34.95, 0], yaw: 0 },
-  ...(["gs-a", "gs-b"] as const).flatMap((room) =>
-    [2, -2].map((y): Furniture => ({
-      room,
-      piece: "sconce",
-      at: [31.1, y],
-      yaw: 0,
-    }))
-  ),
-  { room: "gs-a", piece: "cherub-lamp", at: [34.8, 3.2], yaw: 0 },
-  { room: "gs-a", piece: "newel", at: [34.8, -3.2], yaw: 0 },
-  { room: "gs-boat", piece: "newel", at: [34.8, 1.7], yaw: 0 },
-  { room: "gs-boat", piece: "newel", at: [34.8, -1.7], yaw: 0 },
-  // Side walls (between the shut doors) and the forward walls (clear of
-  // the B foyer's lift doorway).
-  ...(
-    [
-      ["gs-boat", 4.8, [36.5, 39.5]],
-      ["gs-a", 7.0, [36.0]],
-      ["gs-b", 8.0, [36.0]],
-    ] as const
-  ).flatMap(([room, halfY, xs]) =>
-    xs.flatMap((x): Furniture[] => [
-      { room, piece: "sconce", at: [x, halfY - 0.05], yaw: -Q },
-      { room, piece: "sconce", at: [x, -halfY + 0.05], yaw: Q },
-    ])
-  ),
-  ...(["gs-a", "gs-b"] as const).flatMap((room) =>
-    [6.2, -6.2].map((y): Furniture => ({
-      room,
-      piece: "sconce",
-      at: [GS_FWD - 0.05, y],
-      yaw: Math.PI,
-    }))
-  ),
-  ...[2.4, -2.4].map((y): Furniture => ({
-    room: "gs-boat",
-    piece: "sconce",
-    at: [33.45, y],
-    yaw: 0,
-  })),
+  // The Grand Staircase: newels, lamps, dome, clock, rope, sconces.
+  ...staircase.furniture,
   // The B deck corridor's lamps, between the shut doors.
   ...[27, 23, 19, 15].map((x): Furniture => ({
     room: "b-corridor",

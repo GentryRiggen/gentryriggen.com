@@ -10,7 +10,13 @@ import {
   PIECE_FOOTPRINT,
   type RoomShape,
 } from "./kit";
-import type { Furniture, InteriorLink, Room, RoomLook } from "./types";
+import type {
+  Furniture,
+  InteriorLink,
+  Room,
+  RoomLook,
+  ShutDoor,
+} from "./types";
 
 /**
  * The liner templates: the rooms every passenger ship of her era shares,
@@ -128,6 +134,35 @@ export interface StaircaseDeck {
    * `ceilingM`. (A dome's flights reach up as high as the dome.)
    */
   landingCeilingM?: number;
+  /** Its wall dressing (default: none beyond the newels and lamps). */
+  dressing?: StaircaseDeckDressing;
+}
+
+/** Where a foyer's wall lamps and shut doors stand (all x or y in m). */
+export interface StaircaseDeckDressing {
+  /** Wall lamps on the side walls (x), mirrored to both sides. */
+  sideSconceX: readonly number[];
+  /** Wall lamps on the forward wall at y ± this (clear of a lift door). */
+  fwdSconceY?: number;
+  /** Shut doors in the foyer's walls (not on the top deck's). */
+  doors?: {
+    /** On the after wall, at these y (signed). */
+    aftY: readonly number[];
+    /** On both side walls, at these x. */
+    sideX: readonly number[];
+  };
+}
+
+/**
+ * What a grand staircase is dressed with, from its own geometry: newels
+ * and cherub lamps at the flights' feet, the dome over the top flight, the
+ * clock on the second flight's half landing, the rope across the last
+ * walked flight, sconces and shut doors. The ship adds these to its
+ * furniture and shut doors, in the staircase's place.
+ */
+export interface StaircaseDressing {
+  furniture: Furniture[];
+  shutDoors: ShutDoor[];
 }
 
 export interface GrandStaircaseParams {
@@ -161,7 +196,10 @@ export interface GrandStaircaseParams {
  * foyer, `<prefix>-flight-<upper>-<lower>` (and `-landing`, `-port`,
  * `-starboard`) for a flight.
  */
-export function grandStaircase(b: RoomBuilder, p: GrandStaircaseParams): void {
+export function grandStaircase(
+  b: RoomBuilder,
+  p: GrandStaircaseParams
+): StaircaseDressing {
   const zone = p.zone ?? p.prefix;
   const twinY = (p.broadHalfY + p.wellHalfY) / 2;
   const twinWidth = p.wellHalfY - p.broadHalfY;
@@ -311,6 +349,118 @@ export function grandStaircase(b: RoomBuilder, p: GrandStaircaseParams): void {
     }
     b.door(prefix, `${prefix}-landing`, [p.turnX, 0], 2 * p.broadHalfY);
   }
+  return staircaseDressing(p);
+}
+
+/** Metres to the centimetre: a sum like 33.4 + 0.05 stays 33.45. */
+const round2 = (m: number) => Math.round(m * 100) / 100;
+const Q = Math.PI / 2;
+/** A door on a port wall faces starboard, and the other way round. */
+const PORT_FACING = -Q;
+const STBD_FACING = Q;
+
+/**
+ * The staircase's furniture and shut doors. The top deck is the entrance
+ * under the dome (a newel pair at the flight's head); the last is where the
+ * rope hangs; the decks between have a cherub lamp and a newel at the
+ * well's corners.
+ */
+function staircaseDressing(p: GrandStaircaseParams): StaircaseDressing {
+  const furniture: Furniture[] = [];
+  const shutDoors: ShutDoor[] = [];
+  const d = p.decks;
+  const id = (i: number) => `${p.prefix}-${key(d[i].deck)}`;
+  const flightId = (i: number) =>
+    `${p.prefix}-flight-${key(d[i].deck)}-${key(d[i + 1].deck)}`;
+  const last = d.length - 1;
+  const cornerY = p.wellHalfY + 0.2;
+  const lampAt = (room: string, y: number) =>
+    furniture.push({
+      room,
+      piece: "cherub-lamp",
+      at: [p.aftX - 0.2, y],
+      yaw: 0,
+    });
+  const newelAt = (room: string, y: number) =>
+    furniture.push({ room, piece: "newel", at: [p.aftX - 0.2, y], yaw: 0 });
+
+  furniture.push({
+    room: flightId(0),
+    piece: "dome",
+    at: [(p.aftX + p.fwdX) / 2, 0],
+    yaw: 0,
+  });
+  if (d.length > 2)
+    furniture.push({
+      room: `${flightId(1)}-landing`,
+      piece: "clock-panel",
+      at: [p.fwdX - 0.1, 0],
+      yaw: Math.PI,
+    });
+  lampAt(id(last), cornerY);
+  newelAt(id(last), -cornerY);
+  if (p.roped)
+    furniture.push({
+      room: id(last),
+      piece: "rope",
+      at: [p.aftX - 0.05, 0],
+      yaw: 0,
+    });
+  for (let i = 1; i <= last; i += 1)
+    for (const y of [2, -2])
+      furniture.push({
+        room: id(i),
+        piece: "sconce",
+        at: [round2(d[i].foyer.x0 + 0.1), y],
+        yaw: 0,
+      });
+  for (let i = 1; i < last; i += 1) {
+    lampAt(id(i), cornerY);
+    newelAt(id(i), -cornerY);
+  }
+  for (const y of [p.broadHalfY + 0.2, -(p.broadHalfY + 0.2)])
+    newelAt(id(0), y);
+  // Side walls (between the shut doors).
+  d.forEach((deck, i) => {
+    const halfY = deck.foyer.halfY;
+    for (const x of deck.dressing?.sideSconceX ?? [])
+      furniture.push(
+        { room: id(i), piece: "sconce", at: [x, halfY - 0.05], yaw: -Q },
+        { room: id(i), piece: "sconce", at: [x, -halfY + 0.05], yaw: Q }
+      );
+  });
+  for (let i = 1; i <= last; i += 1) {
+    const y = d[i].dressing?.fwdSconceY;
+    if (y === undefined) continue;
+    for (const sy of [y, -y])
+      furniture.push({
+        room: id(i),
+        piece: "sconce",
+        at: [p.fwdX - 0.05, sy],
+        yaw: Math.PI,
+      });
+  }
+  for (const y of [2.4, -2.4])
+    furniture.push({
+      room: id(0),
+      piece: "sconce",
+      at: [round2(d[0].foyer.x0 + 0.05), y],
+      yaw: 0,
+    });
+
+  for (let i = 1; i <= last; i += 1) {
+    const doors = d[i].dressing?.doors;
+    if (!doors) continue;
+    const { x0, halfY } = d[i].foyer;
+    for (const y of doors.aftY)
+      shutDoors.push({ room: id(i), at: [x0, y], facing: 0, style: "oak" });
+    for (const x of doors.sideX)
+      shutDoors.push(
+        { room: id(i), at: [x, halfY], facing: PORT_FACING, style: "oak" },
+        { room: id(i), at: [x, -halfY], facing: STBD_FACING, style: "oak" }
+      );
+  }
+  return { furniture, shutDoors };
 }
 
 // --- A corridor with cabins off one side -----------------------------------------
