@@ -140,7 +140,7 @@ draw calls and triangles over every pass, the camera position and its
 vertical `fov`).
 `window.__shipwreckRenderInfo` has the same plus the tier and DPR. Walking:
 `startWalk()`, `setWalkInput(forward, strafe)`, `turnWalk(yawRad)`,
-`setLookUnder(on)`, `getWalk()` (phase, part, x, y, slope, depth, look under,
+`tiltWalk(pitchRad)` (positive looks up), `setLookUnder(on)`, `getWalk()` (phase, part, x, y, slope, depth, look under,
 area, inside; read from the runtime's `walkInfo`), `placeWalk(area, x, y,
 yaw)` (stand the walker in any walk area, a room inside included, via
 `runtime.walkPlace`), `enterDoor(id?)` and `goOutside()` (as the door

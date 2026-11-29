@@ -21,6 +21,7 @@ import {
   FROSTED_TILE,
   DOOR_HEAD_M,
   liftGlassWalls,
+  domeHoles,
 } from "../kit";
 import { buildLiftCars, CAR_END_INSET_M, disposeLiftCars } from "../liftCar";
 import { MeshBasicMaterial } from "three";
@@ -488,9 +489,12 @@ describe("the room kit", () => {
 
 describe("the room kit, unchanged for the Titanic", () => {
   it("builds her zones to the same triangles and meshes as before deck rooms", () => {
-    // Recorded at the Concordia's walking (1.17, before Task 4).
+    // Recorded at the Concordia's walking (1.17, before Task 4). The Grand
+    // Staircase's 14983 became 14993 in 1.22.1 on purpose: the ceiling
+    // steps beside its balustrades (no slit of sky) and no tall step over
+    // the deck above the B foyer.
     const before: Record<string, [number, number]> = {
-      gs: [14983, 4],
+      gs: [14993, 4],
       "b-deck": [5872, 4],
       "e-deck": [12494, 4],
       "third-stairs": [1185, 3],
@@ -1056,5 +1060,39 @@ describe("her rooms' look (1.18)", () => {
     expect(inRoom("low-cabins", "wood", "corridor-1", "aTile")).toContain(
       MODERN_TILE.veneer
     );
+  });
+});
+
+describe("the Lusitania's dome over a wider well", () => {
+  it("cuts the dome's plan out of the ceilings it covers only in part", () => {
+    const { LUSITANIA_INTERIOR } = jest.requireActual(
+      "@/lib/shipwreck/interior/lusitania"
+    ) as typeof import("@/lib/shipwreck/interior/lusitania");
+    const { lusitania } = jest.requireActual(
+      "@/lib/shipwreck/ships/lusitania"
+    ) as typeof import("@/lib/shipwreck/ships/lusitania");
+    const rooms = LUSITANIA_INTERIOR.rooms;
+    const domes = LUSITANIA_INTERIOR.furniture.filter(
+      (f) => f.piece === "dome"
+    );
+    const holes = (id: string) =>
+      domeHoles(
+        rooms.find((r) => r.id === id)!,
+        domes,
+        rooms,
+        lusitania
+      );
+    // The Boat flight and the landing reach past the dome: a hole each.
+    expect(holes("gs-flight-boat-b")).toHaveLength(1);
+    expect(holes("gs-flight-boat-b-landing")).toHaveLength(1);
+    expect(holes("gs-flight-boat-b")[0]).toEqual({
+      x0: 40.55 - 3.2,
+      y0: -3,
+      x1: 40.55 + 3.2,
+      y1: 3,
+    });
+    // A deck lower down, and another zone, are untouched.
+    expect(holes("gs-flight-b-c")).toHaveLength(0);
+    expect(holes("cabin-1")).toHaveLength(0);
   });
 });
