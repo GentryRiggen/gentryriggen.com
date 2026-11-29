@@ -128,6 +128,6 @@ describe("walkPlaces", () => {
 
   it("a ship without spots or rooms has no places", () => {
     const ctx = ctxAt(titanic, 0);
-    expect(walkPlaces("carpathia", ctx)).toEqual([]);
+    expect(walkPlaces("fitzgerald", ctx)).toEqual([]);
   });
 });

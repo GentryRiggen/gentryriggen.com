@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.23.0",
+    date: "2026-11-29",
+    title: "Inside the Carpathia",
+    highlights: [
+      "Go inside the Carpathia, the ship that rescued the Titanic's survivors! Go in through the doors in the sides of the little deck house on the boat deck, or start inside from the camera picker or Places",
+      "Walk down the main staircase from the boat deck to the bridge deck, under its skylight. The steps below are roped off",
+      "Visit the dining saloon, where the rescued people were given blankets and hot drinks. Find the tables and chairs, and the doors from the covered walkway outside",
+      "Peek into the little cabins along the corridor. Each has a bunk, a washstand and a porthole",
+      "The Places button now has the bow, the lifeboats and the stern on her deck",
+    ],
+  },
+  {
     version: "1.22.1",
     date: "2026-11-29",
     title: "A tidier grand staircase",

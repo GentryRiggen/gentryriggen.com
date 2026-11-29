@@ -302,5 +302,7 @@ needed. A new ship adds a row. Tokens are filled in by the controller.
 | Britannic | 1.21.0  | +3    | `ward`                                                                                                             | —                                     | ~0.23M              |
 | Lusitania | 1.22.0  | 36    | `grandStaircase` `core`, `domedSaloon`, `tableSet`, `houseDoors`                                                   | about 2 h 20 (net of a battery pause) | ~0.38M              |
 
+| Carpathia | 1.23.0 | 11 | none (`grandStaircase`, `cabinCorridor`, `tableSet`, `houseDoors` as they are) | TBD | TBD |
+
 Lusitania notes: the gallery rails and the white and gold finish use the
 kit's existing pieces; the Ollama changelog draft timed out (no answer in 90 s).

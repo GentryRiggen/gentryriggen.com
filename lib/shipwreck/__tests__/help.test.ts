@@ -1,6 +1,6 @@
 import { bowDownText, helpFor, leanText, powerText, waterText } from "../help";
 import { concordia } from "../ships/concordia";
-import { carpathia } from "../ships/carpathia";
+import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
 import { poseidon } from "../ships/poseidon";
 import { titanic } from "../ships/titanic";
@@ -67,11 +67,11 @@ describe("the walk line", () => {
       );
   });
 
-  it("mentions doors in plain words, Titanic only", () => {
+  it("mentions doors in plain words, on a ship with rooms only", () => {
     expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
       /door button/
     );
-    expect(helpFor("controls", null, carpathia).lines.join(" ")).not.toMatch(
+    expect(helpFor("controls", null, fitzgerald).lines.join(" ")).not.toMatch(
       /door button/
     );
   });
