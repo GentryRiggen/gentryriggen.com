@@ -1,0 +1,119 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+interface Header {
+  key: string;
+  value: string;
+}
+
+interface Hosting {
+  target: string;
+  public: string;
+  headers: { source: string; headers: Header[] }[];
+}
+
+const firebaseJson = JSON.parse(
+  readFileSync(join(process.cwd(), "firebase.json"), "utf8")
+) as { hosting: Hosting[] };
+
+const rc = JSON.parse(
+  readFileSync(join(process.cwd(), ".firebaserc"), "utf8")
+) as { targets: Record<string, { hosting: Record<string, string[]> }> };
+
+function target(name: string): Hosting {
+  const site = firebaseJson.hosting.find((h) => h.target === name);
+  if (!site) throw new Error(`no ${name} hosting target`);
+  return site;
+}
+
+function headersFor(site: Hosting, source: string): Header[] {
+  const rule = site.headers.find((h) => h.source === source);
+  if (!rule) throw new Error(`no headers for ${source}`);
+  return rule.headers;
+}
+
+describe("Hosting targets", () => {
+  it("deploys one site, the main one, from out/", () => {
+    expect(firebaseJson.hosting.map((h) => h.target)).toEqual(["main"]);
+    expect(target("main").public).toBe("out");
+    expect(rc.targets.gentryriggen.hosting).toEqual({
+      main: ["gentryriggen"],
+    });
+  });
+});
+
+describe("Flamelings caching", () => {
+  it.each([
+    "/flamelings",
+    "/flamelings.html",
+    "/flamelings/versions",
+    "/flamelings/versions.html",
+    "/flamelings-sw.js",
+    "/flamelings.webmanifest",
+    "/flamelings/version.json",
+    "/flamelings-icons/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+});
+
+describe("Flamelings icon caching order", () => {
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/flamelings-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});
+
+describe("Shipwreck caching", () => {
+  it.each([
+    "/shipwreck",
+    "/shipwreck.html",
+    "/shipwreck/versions",
+    "/shipwreck/versions.html",
+    "/shipwreck-sw.js",
+    "/shipwreck.webmanifest",
+    "/shipwreck/version.json",
+    "/shipwreck-icons/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it("lists the icons rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/shipwreck-icons/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});
+
+describe("Planet Smasher caching", () => {
+  it.each([
+    "/planet-smasher",
+    "/planet-smasher.html",
+    "/planet-smasher/versions",
+    "/planet-smasher/versions.html",
+    "/planet-smasher-sw.js",
+    "/planet-smasher.webmanifest",
+    "/planet-smasher/textures/**",
+  ])("%s is revalidated, so deploys land", (source) => {
+    expect(headersFor(target("main"), source)).toContainEqual({
+      key: "Cache-Control",
+      value: "no-cache",
+    });
+  });
+
+  it("lists the textures rule after the year-long image rule so it wins", () => {
+    const sources = target("main").headers.map((h) => h.source);
+    expect(sources.indexOf("/planet-smasher/textures/**")).toBeGreaterThan(
+      sources.findIndex((s) => s.startsWith("**/*.@("))
+    );
+  });
+});

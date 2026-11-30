@@ -10,8 +10,7 @@ import { signInWithCode, type SignInResult } from "./mfa";
 export type { SignInResult } from "./mfa";
 
 /**
- * Only used by /admin; public pages talk to Firestore over REST instead, and
- * Jim has its own sign-in (lib/jim/auth).
+ * Only used by /admin; public pages talk to Firestore over REST instead.
  */
 
 export interface AuthUser {

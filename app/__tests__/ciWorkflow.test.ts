@@ -137,25 +137,19 @@ describe("CI deploy job (keyless)", () => {
     expect(source).not.toMatch(/firebase-tools@/);
   });
 
-  it("deploys both Hosting sites and the rules after building Jim's site", () => {
-    const jimSite = stepIndex(
-      deploy,
-      (s) => s.run?.trim() === "node scripts/jim-site.mjs"
-    );
+  it("deploys the Hosting site and the rules", () => {
     const auth = stepIndex(
       deploy,
       (s) => !!s.uses?.startsWith("google-github-actions/auth@")
     );
     const hosting = stepIndex(
       deploy,
-      (s) =>
-        !!s.run?.includes("--only hosting:main,hosting:jim,firestore:rules")
+      (s) => !!s.run?.includes("--only hosting:main,firestore:rules")
     );
     const indexes = stepIndex(
       deploy,
       (s) => !!s.run?.includes("--only firestore:indexes")
     );
-    expect(jimSite).toBeLessThan(hosting);
     expect(auth).toBeLessThan(hosting);
     expect(hosting).toBeLessThan(indexes);
     for (const i of [hosting, indexes]) {
@@ -194,28 +188,6 @@ describe("CI build job", () => {
     for (const s of setup.runs.steps) {
       if (s.uses) expect(s.uses).toMatch(SHA_PIN);
     }
-  });
-
-  it("checks Jim's site after the build", () => {
-    const b = stepIndex(
-      build,
-      (s) => !!s.run?.trim().startsWith("npm run build")
-    );
-    const check = stepIndex(
-      build,
-      (s) => s.run?.trim() === "node scripts/jim-site.mjs --check"
-    );
-    expect(b).toBeLessThan(check);
-  });
-
-  it("requires Jim's tenant on main and builds it in", () => {
-    const gate = build.steps.find((s) => s.env?.JIM_TENANT !== undefined);
-    expect(gate?.if).toContain("refs/heads/main");
-    expect(gate?.run).toContain("exit 1");
-    const b = build.steps.find(
-      (s) => !!s.run?.trim().startsWith("npm run build")
-    );
-    expect(b?.env?.NEXT_PUBLIC_JIM_TENANT).toBe("${{ vars.JIM_TENANT }}");
   });
 });
 

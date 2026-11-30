@@ -30,7 +30,7 @@ test.describe("Home Page", () => {
 
 /* The inline theme script in app/layout.tsx runs on every page; a syntax
    error there breaks them all, so check a few kinds of page. */
-for (const path of ["/", "/jim", "/ship-builder/versions"]) {
+for (const path of ["/", "/ship-builder/versions"]) {
   test(
     `${path} loads without script errors`,
     { tag: "@smoke" },

@@ -2,12 +2,10 @@ import {
   EVER_ONWARD_THEME_COLOR,
   FLAMELINGS_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
-  JIM_THEME_COLOR,
   TERM_THEME_KEY,
   THEME_SCRIPT,
   fixedThemeColor,
   isEverOnwardPath,
-  isJimPath,
 } from "../themeScript";
 
 interface Run {
@@ -76,23 +74,8 @@ it("is valid JavaScript", () => {
 
 it("sets the theme color on site pages", () => {
   expect(run("/")).toEqual({ themeColor: "#030712", dark: true });
-  expect(run("/jimmy")).toEqual({ themeColor: "#030712", dark: true });
+  expect(run("/somewhere")).toEqual({ themeColor: "#030712", dark: true });
   expect(run("/", "light")).toEqual({ themeColor: "#ffffff", dark: false });
-});
-
-it("gives /jim its Ayu Mirage theme color in light and dark", () => {
-  for (const path of ["/jim", "/jim/", "/jim.html", "/jim/x"]) {
-    expect(run(path).themeColor).toBe(JIM_THEME_COLOR);
-    expect(run(path, "light").themeColor).toBe(JIM_THEME_COLOR);
-  }
-});
-
-it("knows /jim paths", () => {
-  expect(isJimPath("/jim")).toBe(true);
-  expect(isJimPath("/jim/")).toBe(true);
-  expect(isJimPath("/jim.html")).toBe(true);
-  expect(isJimPath("/jimmy")).toBe(false);
-  expect(isJimPath("/")).toBe(false);
 });
 
 it("gives Ever Onward its dark theme color in light and dark", () => {
@@ -111,7 +94,6 @@ it("gives Ever Onward its dark theme color in light and dark", () => {
 it("knows the pages with a fixed theme color", () => {
   expect(isEverOnwardPath("/ever-onward")).toBe(true);
   expect(isEverOnwardPath("/ever-onwardx")).toBe(false);
-  expect(fixedThemeColor("/jim")).toBe(JIM_THEME_COLOR);
   expect(fixedThemeColor("/ever-onward/versions")).toBe(
     EVER_ONWARD_THEME_COLOR
   );

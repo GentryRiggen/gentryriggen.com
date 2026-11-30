@@ -103,29 +103,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-production-${{ hashFiles('package-lock.json') }}-
 
-      # Jim signs in through its own tenant, whose id is built into the page
-      # (public, like the rest of the Firebase web config). A build that ships
-      # must have it, or Jim could not sign in; pull requests may build without.
-      - name: 🔑 Jim's sign-in tenant is set
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          JIM_TENANT: ${{ vars.JIM_TENANT }}
-        run: |
-          if [ -z "$JIM_TENANT" ]; then
-            echo "::error::The JIM_TENANT repository variable is empty: set it (Settings > Secrets and variables > Actions > Variables) to Jim's sign-in tenant id, or the deployed Jim can't sign in."
-            exit 1
-          fi
-
       - name: 🏗️ Build
-        env:
-          NEXT_PUBLIC_JIM_TENANT: ${{ vars.JIM_TENANT }}
         # One retry: the build fetches Google Fonts, which now and then times out.
         run: npm run build || npm run build
-
-      # Jim's own site: the page's inline scripts get hashed into its CSP, and
-      # a page that loads test hooks, App Check, reCAPTCHA or analytics fails.
-      - name: 🔒 Check Jim's site
-        run: node scripts/jim-site.mjs --check
 
       - name: 💾 Save Next.js build cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -174,11 +154,6 @@ jobs:
           name: build
           path: out
 
-      # Builds out-jim/ (Jim's own site) from out/ and fills the hashes into
-      # firebase.json's CSP; fails rather than ship a page the CSP would break.
-      - name: 🔒 Build Jim's site
-        run: node scripts/jim-site.mjs
-
       - name: 🔥 Validate Firebase config
         run: |
           if grep -q "your-firebase-project-id\|placeholder\|example" .firebaserc; then
@@ -210,10 +185,10 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOYER_SA }}
 
-      - name: 🚀 Deploy both sites and Firestore rules
-        run: npx --no-install firebase-tools deploy --only hosting:main,hosting:jim,firestore:rules --project gentryriggen --non-interactive
+      - name: 🚀 Deploy the site and Firestore rules
+        run: npx --no-install firebase-tools deploy --only hosting:main,firestore:rules --project gentryriggen --non-interactive
 
-      # Its own step, so a missing IAM role here never blocks the sites or rules.
+      # Its own step, so a missing IAM role here never blocks the site or rules.
       # Needs the deployer to hold Cloud Datastore Index Admin.
       - name: 🗂️ Deploy Firestore indexes
         run: npx --no-install firebase-tools deploy --only firestore:indexes --project gentryriggen --non-interactive
