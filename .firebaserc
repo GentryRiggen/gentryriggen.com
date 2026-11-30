@@ -7,9 +7,6 @@
       "hosting": {
         "main": [
           "gentryriggen"
-        ],
-        "jim": [
-          "jim-gentryriggen"
         ]
       }
     }

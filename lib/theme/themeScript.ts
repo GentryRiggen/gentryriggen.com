@@ -7,9 +7,6 @@ const TERM_THEME_TABLE = JSON.stringify(
   Object.fromEntries(TERMINAL_THEMES.map((t) => [t.id, [t.mode, t.page]]))
 );
 
-/** /jim's status bar: Ayu Mirage in light and dark alike. */
-export const JIM_THEME_COLOR = "#1f2430";
-
 /** Ever Onward's status bar: the top bar's slate, in light and dark alike. */
 export const EVER_ONWARD_THEME_COLOR = "#020617";
 
@@ -20,15 +17,11 @@ export const FLAMELINGS_THEME_COLOR = "#2a1a4a";
 export const SHIPWRECK_THEME_COLOR = "#05080f";
 
 /**
- * True on /jim, which is always Ayu Mirage, so the site's light/dark
- * theme-color must not apply there. Plain string checks (no regex): the same
- * test is inlined in THEME_SCRIPT, where escapes are easy to lose.
+ * True on /ever-onward and its pages, which are always dark, so the site's
+ * light/dark theme-color must not apply there. Plain string checks (no
+ * regex): the same test is inlined in THEME_SCRIPT, where escapes are easy
+ * to lose.
  */
-export function isJimPath(p: string): boolean {
-  return p === "/jim" || p === "/jim.html" || p.indexOf("/jim/") === 0;
-}
-
-/** True on /ever-onward and its pages (always dark, like /jim). */
 export function isEverOnwardPath(p: string): boolean {
   return (
     p === "/ever-onward" ||
@@ -61,7 +54,6 @@ export function isShipwreckPath(p: string): boolean {
  * as a haze over a dark game.
  */
 export function fixedThemeColor(p: string): string | null {
-  if (isJimPath(p)) return JIM_THEME_COLOR;
   if (isEverOnwardPath(p)) return EVER_ONWARD_THEME_COLOR;
   if (isFlamelingsPath(p)) return FLAMELINGS_THEME_COLOR;
   if (isShipwreckPath(p)) return SHIPWRECK_THEME_COLOR;
@@ -96,7 +88,6 @@ export const THEME_SCRIPT = `
   }
   var p = location.pathname;
   var home = p === '/' || p === '/index.html';
-  var jim = p === '/jim' || p === '/jim.html' || p.indexOf('/jim/') === 0;
   var eo = p === '/ever-onward' || p === '/ever-onward.html' || p.indexOf('/ever-onward/') === 0;
   var fl = p === '/flamelings' || p === '/flamelings.html' || p.indexOf('/flamelings/') === 0;
   var sw = p === '/shipwreck' || p === '/shipwreck.html' || p.indexOf('/shipwreck/') === 0;
@@ -104,7 +95,7 @@ export const THEME_SCRIPT = `
   // The root layout's theme-color can come before a page's own (the order is
   // up to the build), and Safari uses the first one, so set it either way.
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', jim ? '${JIM_THEME_COLOR}' : eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
+    themeColorMeta.setAttribute('content', eo ? '${EVER_ONWARD_THEME_COLOR}' : fl ? '${FLAMELINGS_THEME_COLOR}' : sw ? '${SHIPWRECK_THEME_COLOR}' : home && termTheme ? termTheme[1] : theme === 'dark' ? '#030712' : '#ffffff');
   }
 })();
 `;

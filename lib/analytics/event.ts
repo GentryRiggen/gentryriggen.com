@@ -1,4 +1,3 @@
-import { JIM_HOST } from "@/lib/jim/host";
 import { isExcluded } from "./exclude";
 import { LOCAL_HOSTS } from "./localHosts";
 import { normalizePath, siteForPath } from "./site";
@@ -43,8 +42,6 @@ function referrerHost(referrer: string, hostname: string): string {
 export function buildPageview(env: PageviewEnv): PageviewEvent | null {
   if (!env.isProduction) return null;
   if (LOCAL_HOSTS.has(env.hostname)) return null;
-  // Jim's own site is private: nothing on it is ever counted.
-  if (env.hostname === JIM_HOST) return null;
   if (isExcluded(env.storage)) return null;
   if (isBot(env.userAgent, env.webdriver)) return null;
   const site = siteForPath(env.pathname);

@@ -7,7 +7,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => pathname }));
 jest.mock("@/lib/analytics/event");
 
 // The sender (and the App Check it brings) loads only when a view is sent,
-// so a page that is never tracked (Jim) never downloads it.
+// so a page that is never tracked never downloads it.
 const mockSend = jest.fn();
 const mockSendLoaded = jest.fn();
 jest.mock("@/lib/analytics/send", () => {

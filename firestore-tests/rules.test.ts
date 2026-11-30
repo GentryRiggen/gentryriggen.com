@@ -308,7 +308,7 @@ describe("create", () => {
       "shipwreck with a lookalike path",
       { site: "shipwreck", path: "/shipwreckx" },
     ],
-    ["an unknown site jim", { site: "jim", path: "/jim" }],
+    ["an unknown site", { site: "nope", path: "/nope" }],
     ["an oversized path", { path: "/ship-builder/" + "a".repeat(250) }],
     ["a short visitor id", { vid: "short" }],
     ["an empty browser", { browser: "" }],

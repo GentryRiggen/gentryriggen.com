@@ -8,7 +8,7 @@ import { safeLocalStorage } from "@/lib/analytics/storage";
 /**
  * Records one pageview per route change. Renders nothing. The sender (with
  * its App Check) loads only when a view is actually sent, so pages that are
- * never counted, like Jim, never download it.
+ * never counted never download it.
  */
 export default function AnalyticsTracker() {
   const pathname = usePathname();

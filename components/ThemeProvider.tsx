@@ -65,8 +65,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     localStorage.setItem("theme", theme);
 
-    // Update theme-color meta tag for iOS Safari browser chrome (/jim and
-    // Ever Onward keep their own fixed color).
+    // Update theme-color meta tag for iOS Safari browser chrome (Ever Onward
+    // and the games keep their own fixed color).
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
       themeColorMeta.setAttribute(
