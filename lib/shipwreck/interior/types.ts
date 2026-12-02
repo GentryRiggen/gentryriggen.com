@@ -269,6 +269,13 @@ export interface LiftShaft {
   stops: readonly LiftStop[];
 }
 
+/** A ceiling over a plan area no room covers (`InteriorMap.ceilingCaps`). */
+export interface CeilingCap {
+  /** The room whose ceiling it continues (its height, zone and light). */
+  room: string;
+  outline: readonly V2[];
+}
+
 export interface InteriorMap {
   ship: ShipId;
   rooms: readonly Room[];
@@ -281,6 +288,12 @@ export interface InteriorMap {
   entries?: readonly RoomEntry[];
   /** Lift shafts with a car per stop (hers). */
   lifts?: readonly LiftShaft[];
+  /**
+   * Plan areas no room covers, roofed at `room`'s ceiling (1.28.2: the
+   * Lusitania's lift core, open above its cars; the coves left a gap at its
+   * corners that looked up the shaft to the sky).
+   */
+  ceilingCaps?: readonly CeilingCap[];
   /**
    * The rooms close at this heel (|frame.listDeg|, degrees) as well as when
    * she breaks (hers: 30). Missing: only the break closes them.

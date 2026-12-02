@@ -18,6 +18,7 @@ import {
   type RoomShape,
 } from "./kit";
 import type {
+  CeilingCap,
   Furniture,
   InteriorLink,
   Room,
@@ -170,6 +171,8 @@ export interface StaircaseDeckDressing {
 export interface StaircaseDressing {
   furniture: Furniture[];
   shutDoors: ShutDoor[];
+  /** The lift core's top on each walked deck, roofed at its foyer's ceiling. */
+  ceilingCaps: CeilingCap[];
 }
 
 export interface GrandStaircaseParams {
@@ -397,7 +400,20 @@ export function grandStaircase(
     }
     b.door(prefix, `${prefix}-landing`, [p.turnX, 0], 2 * p.broadHalfY);
   }
-  return staircaseDressing(p);
+  return {
+    ...staircaseDressing(p),
+    ceilingCaps: p.core
+      ? p.decks.map((d) => ({
+          room: `${p.prefix}-${key(d.deck)}`,
+          outline: [
+            [landingFwd, -p.wellHalfY],
+            [p.fwdX, -p.wellHalfY],
+            [p.fwdX, p.wellHalfY],
+            [landingFwd, p.wellHalfY],
+          ] as V2[],
+        }))
+      : [],
+  };
 }
 
 /** Metres to the centimetre: a sum like 33.4 + 0.05 stays 33.45. */
@@ -413,7 +429,9 @@ const STBD_FACING = Q;
  * rope hangs; the decks between have a cherub lamp and a newel at the
  * well's corners.
  */
-function staircaseDressing(p: GrandStaircaseParams): StaircaseDressing {
+function staircaseDressing(
+  p: GrandStaircaseParams
+): Omit<StaircaseDressing, "ceilingCaps"> {
   const furniture: Furniture[] = [];
   const shutDoors: ShutDoor[] = [];
   const d = p.decks;

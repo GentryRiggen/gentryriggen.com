@@ -309,11 +309,21 @@ function same(p: V2, q: V2): boolean {
   return Math.abs(p[0] - q[0]) <= TOL && Math.abs(p[1] - q[1]) <= TOL;
 }
 
-/** A room's flat ceiling (ship z) over (x, y): a flight's over its top. */
+/** The dome's foot stands this far under the ceiling round it (m). */
+const DOME_TUCK_M = 0.02;
+
+/**
+ * A room's ceiling (ship z) over (x, y): its floor's plus `ceilingM`, so it
+ * follows the deck's sheer. A flight's is level with its top and follows
+ * the sheer from there (1.28.2): flat, it stood a few centimetres off the
+ * ceilings beside it, steps that showed round the Lusitania's dome.
+ */
 export function ceilingZ(room: Room, x: number, y: number, spec: Spec): number {
   if (!room.ramp) return roomFloorZ(room, x, y, spec) + room.ceilingM;
   const [fx, fy] = room.ramp.from;
-  return roomFloorZ(room, fx, fy, spec) + room.ceilingM;
+  const deck = { deck: room.deck, raiseM: room.raiseM };
+  const sheer = roomFloorZ(deck, x, y, spec) - roomFloorZ(deck, fx, fy, spec);
+  return roomFloorZ(room, fx, fy, spec) + room.ceilingM + sheer;
 }
 
 /** Points on a 0.5 m grid inside an outline (and its corners' middle). */
@@ -909,6 +919,20 @@ export function buildInterior(given: InteriorMap, spec: Spec): InteriorBuild {
       });
     skyLit(L, false);
   });
+  // Ceilings over plan areas no room covers (a lift core's top), at their
+  // room's ceiling and in its light, facing down.
+  for (const cap of given.ceilingCaps ?? []) {
+    const k = slot.get(cap.room);
+    if (k === undefined) continue;
+    const room = rooms[k];
+    const L = layersOf(room.zone);
+    L.room(k);
+    const c = scale(CEILING_WHITE, SHADE.ceiling);
+    const at = (p: V2): P3 => P(p, ceilingZ(room, p[0], p[1], spec));
+    for (const cell of cells(cap.outline))
+      for (const [a, b, d] of cellTris(cell))
+        L.shell.tri(at(cell[a]), at(cell[d]), at(cell[b]), c);
+  }
   // The furniture, and its lamps.
   const byId = new Map(rooms.map((r) => [r.id, r]));
   for (const f of interior.furniture) {
@@ -1307,8 +1331,24 @@ export function addPiece(
       return cherubLamp(L, floor, f.yaw);
     case "newel":
       return newel(L, floor, f.yaw);
-    case "dome":
-      return dome(L, ceil);
+    case "dome": {
+      // A little under the lowest of the ceiling round its plan (the
+      // ceiling follows the sheer, the dome is level): its ring then shows
+      // under the ceiling's edge all round, never a crack over it.
+      let z = Infinity;
+      for (const sx of [-1, 1])
+        for (const sy of [-1, 1])
+          z = Math.min(
+            z,
+            ceilingZ(
+              room,
+              f.at[0] + (sx * DOME_LX) / 2,
+              f.at[1] + (sy * DOME_LY) / 2,
+              spec
+            )
+          );
+      return dome(L, [f.at[0], f.at[1], z - DOME_TUCK_M]);
+    }
     case "clock-panel":
       return clockPanel(L, floor, f.yaw);
     case "rope":

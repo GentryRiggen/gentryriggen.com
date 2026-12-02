@@ -419,4 +419,5 @@ export const LUSITANIA_INTERIOR: InteriorMap = {
   shutDoors,
   furniture,
   entries,
+  ceilingCaps: staircase.ceilingCaps,
 };

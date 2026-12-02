@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.28.2",
+    date: "2026-12-01",
+    title: "A tidy Grand Staircase on the Lusitania",
+    highlights: [
+      "No more holes in the ceiling by the Lusitania's lifts. You can't see the funnel and the sky through it any more",
+      "The grey bar across her glass dome is gone, and the ceiling round the dome is smooth, with no odd steps",
+    ],
+  },
+  {
     version: "1.28.1",
     date: "2026-11-29",
     title: "Steadier rooms on the Edmund Fitzgerald",
