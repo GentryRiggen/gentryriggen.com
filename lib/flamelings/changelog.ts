@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "2.2.0",
+    date: "2026-12-01",
+    title: "Comet Home",
+    highlights: [
+      "A sleepy ember has a big Relight! button now. Tap it and a tiny spark floats up out of the fire into the night sky. Drag your finger and the spark follows",
+      "Catch the smiling stars to make your spark bigger and brighter. Puffy clouds bounce it up, rain clouds only make it a little smaller, and fireflies come along for the ride",
+      "At the top, a sleepy moon wakes up and boops your spark into a comet. Steer it back down into the campfire for a KABOOM of fireworks, and your flameling pops out happy. More stars make more fireworks",
+      "There is no timer and you can't lose. Every flight ends with your flameling back home",
+      "Flamelings in the Memory Grove can come back too: tap Bring back on their card and fly them home. They keep their name, look and level. If the shelf is full, make room first",
+      "Feeding an ember three times still lights it up too",
+    ],
+  },
+  {
     version: "2.1.1",
     date: "2026-11-21",
     title: "The whole keyboard",
