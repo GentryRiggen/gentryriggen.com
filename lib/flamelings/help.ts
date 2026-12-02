@@ -54,6 +54,10 @@ export function helpFor(topic: HelpTopic, pet: Pet, sparkRounds: number): Help {
             glyph: "🔸",
             text: "If it stays empty, your flameling fades into a sleepy ember.",
           },
+          {
+            glyph: "☄️",
+            text: "An ember can come back: tap Relight! and fly it home on a comet.",
+          },
         ],
       };
     case "joy":

@@ -6,6 +6,10 @@ const DAY_MS = 24 * 3_600_000;
 
 /** Opens the game with its clock set to local noon on a fixed day. */
 async function open(page: Page, hour = 12) {
+  // The browser's own clock starts on the test day too, so a reload (which
+  // drops the game clock override) does not jump to the real date and send
+  // every pet to the Memory Grove.
+  await page.clock.setSystemTime(new Date(2026, 10, 17, hour));
   await page.goto("/flamelings");
   await page.waitForFunction(() => Boolean(window.__flamelings));
   await page.evaluate(
@@ -363,6 +367,98 @@ test("a pet forgotten for a week goes to the Memory Grove", async ({
   await expect(page.getByTestId("pet-card")).toHaveCount(0);
   await page.getByRole("button", { name: /Memory Grove/ }).click();
   await expect(page.getByText("Wisp")).toBeVisible();
+});
+
+test("Comet Home relights an ember", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await open(page);
+  await hatch(page, "Comet");
+  await page.getByRole("button", { name: "Back to the shelf" }).click();
+  await page.evaluate((ms) => window.__flamelings!.skip(ms), 4 * DAY_MS);
+  await page.getByTestId("pet-card").click();
+  await expect(page.getByTestId("ember-hint")).toBeVisible();
+
+  // The X leaves without relighting.
+  await page.getByTestId("relight-start").click();
+  const game = page.getByRole("dialog", { name: "Comet Home" });
+  await expect(game).toBeVisible();
+  await page.getByRole("button", { name: "Stop and go back" }).click();
+  await expect(game).toBeHidden();
+  await expect(page.getByTestId("ember-hint")).toBeVisible();
+
+  // A real (sped-up) flight, steered with the mouse, lands and relights.
+  await page.evaluate(() => window.__flamelings!.tunePlay({ comet: 8 }));
+  await page.getByTestId("relight-start").click();
+  await expect(game).toBeVisible();
+  const box = (await game.boundingBox())!;
+  for (let i = 0; i < 12; i++) {
+    await page.mouse.move(
+      box.x + box.width * (0.3 + 0.4 * (i % 2)),
+      box.y + box.height * 0.6
+    );
+    await page.waitForTimeout(150);
+  }
+  await expect(game).toHaveAttribute("data-phase", /moon|dive|boom/, {
+    timeout: 15_000,
+  });
+  await page
+    .getByRole("button", { name: "Welcome home, Comet!" })
+    .click({ timeout: 15_000 });
+  await expect(game).toBeHidden();
+  await expect(
+    page.getByRole("dialog", { name: /glowing again/ })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Yay!" }).click();
+  await expect(page.getByTestId("ember-hint")).toBeHidden();
+  expect(
+    await page.evaluate(() => window.__flamelings!.state().save.pets[0].state)
+  ).toBe("alive");
+  expect(errors).toEqual([]);
+});
+
+test("Comet Home brings a flameling back from the Memory Grove", async ({
+  page,
+}) => {
+  await open(page);
+  await hatch(page, "Wisp");
+  await page.getByRole("button", { name: "Back to the shelf" }).click();
+  await page.evaluate((ms) => window.__flamelings!.skip(ms), 9 * DAY_MS);
+  await expect(page.getByTestId("pet-card")).toHaveCount(0);
+  await page.getByRole("button", { name: /Memory Grove/ }).click();
+  // A short screen, scrolled down: the game must still cover the whole
+  // screen (not just the scrolled list it was opened from).
+  const size = { width: 390, height: 560 };
+  await page.setViewportSize(size);
+  await page
+    .getByTestId("grave")
+    .evaluate((el) => el.closest(".overflow-y-auto")!.scrollTo(0, 9999));
+  expect(
+    await page
+      .getByTestId("grave")
+      .evaluate((el) => el.closest(".overflow-y-auto")!.scrollTop)
+  ).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Bring Wisp back" }).click();
+  const game = page.getByRole("dialog", { name: "Comet Home" });
+  await expect(game).toBeVisible();
+  expect(await game.boundingBox()).toEqual({ x: 0, y: 0, ...size });
+  await page.evaluate(() => window.__flamelings!.finishComet());
+  await expect(game).toHaveAttribute("data-phase", "boom");
+  await page.getByRole("button", { name: "Welcome home, Wisp!" }).click();
+  await expect(
+    page.getByRole("dialog", { name: /glowing again/ })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Yay!" }).click();
+  await expect(
+    page.getByRole("button", { name: "Wisp, tap to say hi" })
+  ).toBeVisible();
+  const save = await page.evaluate(() => window.__flamelings!.state().save);
+  expect(save.memorial).toEqual([]);
+  expect(save.pets[0]).toMatchObject({ name: "Wisp", state: "alive" });
+  // It survives a reload.
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__flamelings));
+  await expect(page.getByTestId("pet-card")).toHaveCount(1);
 });
 
 test("the pet sleeps at night", async ({ page }) => {

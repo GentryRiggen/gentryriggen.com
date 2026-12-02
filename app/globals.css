@@ -10298,6 +10298,505 @@ button:focus-visible {
   }
 }
 
+/* ---- Flamelings Comet Home (transform and opacity only): fl-cmt- ---- */
+/* The comet on the Relight! and Bring back buttons wiggles (the button keeps still). */
+@keyframes fl-cmt-cta {
+  0%,
+  100% {
+    transform: rotate(-10deg) scale(1);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.18);
+  }
+}
+.fl-cmt-cta {
+  display: inline-block;
+  animation: fl-cmt-cta 1.4s ease-in-out infinite;
+}
+/* The spark's face of light flickers; the comet's tail shows once booped. */
+@keyframes fl-cmt-core {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.92);
+  }
+}
+.fl-cmt-core {
+  animation: fl-cmt-core 0.5s ease-in-out infinite;
+}
+.fl-cmt-tail {
+  transition: opacity 0.4s ease-out;
+}
+[data-dive] .fl-cmt-tail {
+  opacity: 1;
+}
+[data-comet] .fl-cmt-halo {
+  transform: scale(1.5);
+}
+[data-comet] .fl-cmt-core {
+  animation-duration: 0.18s;
+}
+/* Stars twinkle until collected, then pop away. */
+@keyframes fl-cmt-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.12) rotate(8deg);
+  }
+}
+.fl-cmt-star {
+  animation: fl-cmt-twinkle 1.4s ease-in-out infinite;
+}
+[data-kind="star"]:nth-child(3n) .fl-cmt-star {
+  animation-delay: -0.5s;
+}
+[data-kind="star"]:nth-child(3n + 1) .fl-cmt-star {
+  animation-delay: -0.9s;
+}
+@keyframes fl-cmt-got {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.7);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+.fl-cmt-got > * {
+  animation: fl-cmt-got 0.35s ease-in both;
+}
+/* A collected star's burst: a ring and four rays. */
+@keyframes fl-cmt-pop {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.fl-cmt-pop > * {
+  opacity: 0;
+}
+.fl-cmt-pop-go > * {
+  animation: fl-cmt-pop 0.45s ease-out both;
+}
+/* Puffy clouds squish and spring back when they bounce the spark. */
+@keyframes fl-cmt-squish {
+  0% {
+    transform: scale(1, 1);
+  }
+  25% {
+    transform: scale(1.18, 0.78);
+  }
+  55% {
+    transform: scale(0.92, 1.12);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+.fl-cmt-cloud {
+  transform-origin: 50% 70%;
+}
+.fl-cmt-squish {
+  animation: fl-cmt-squish 0.55s ease-out;
+}
+/* Rain clouds drip, and drift away once they have rained. */
+@keyframes fl-cmt-drop {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(34px);
+    opacity: 0;
+  }
+}
+.fl-cmt-drop {
+  animation: fl-cmt-drop 0.9s linear infinite;
+}
+.fl-cmt-drop:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.fl-cmt-drop:nth-child(3) {
+  animation-delay: -0.6s;
+}
+@keyframes fl-cmt-rained {
+  to {
+    transform: translateY(-40px) scale(0.6);
+    opacity: 0;
+  }
+}
+.fl-cmt-rained > * {
+  animation: fl-cmt-rained 1s ease-in both;
+}
+@keyframes fl-cmt-steam {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(1.4);
+  }
+}
+.fl-cmt-steam > * {
+  opacity: 0;
+}
+.fl-cmt-steam-go > * {
+  animation: fl-cmt-steam 0.8s ease-out both;
+}
+/* Fireflies bob; one that joins the trail leaves its spot in the sky. */
+@keyframes fl-cmt-fly {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(8px, -10px);
+  }
+  66% {
+    transform: translate(-7px, -4px);
+  }
+}
+.fl-cmt-fly {
+  animation: fl-cmt-fly 2.2s ease-in-out infinite;
+}
+.fl-cmt-joined > * {
+  opacity: 0;
+}
+/* The moon: glows, bobs while it dozes, and leans in to boop. */
+@keyframes fl-cmt-moonglow {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+.fl-cmt-moonglow {
+  animation: fl-cmt-moonglow 3s ease-in-out infinite;
+}
+@keyframes fl-cmt-moonbob {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.fl-cmt-moonbob {
+  animation: fl-cmt-moonbob 3.6s ease-in-out infinite;
+}
+@keyframes fl-cmt-boop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(46px) scale(1.08, 0.94);
+  }
+  60% {
+    transform: translateY(-10px) scale(0.97, 1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+.fl-cmt-boop {
+  animation: fl-cmt-boop 0.7s ease-out;
+}
+@keyframes fl-cmt-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18px, -30px) scale(1.2);
+  }
+}
+.fl-cmt-zzz {
+  animation: fl-cmt-zzz 2.4s ease-out infinite;
+}
+.fl-cmt-zzz:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.fl-cmt-zzz:nth-child(3) {
+  animation-delay: 1.6s;
+}
+/* A bright flash: the comet is born, and the KABOOM. */
+@keyframes fl-cmt-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fl-cmt-flash {
+  animation: fl-cmt-flash 1.1s ease-out both;
+}
+@keyframes fl-cmt-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  10% {
+    transform: translate(-14px, 8px);
+  }
+  20% {
+    transform: translate(12px, -10px);
+  }
+  30% {
+    transform: translate(-10px, -6px);
+  }
+  40% {
+    transform: translate(9px, 7px);
+  }
+  55% {
+    transform: translate(-6px, 4px);
+  }
+  70% {
+    transform: translate(4px, -3px);
+  }
+  85% {
+    transform: translate(-2px, 1px);
+  }
+}
+.fl-cmt-shake {
+  animation: fl-cmt-shake 0.7s ease-out;
+}
+/* The campfire blazes up, a shockwave rolls out, the flameling pops out. */
+@keyframes fl-cmt-blaze {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.5);
+  }
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+}
+.fl-cmt-blaze {
+  animation: fl-cmt-blaze 1.6s ease-out both;
+}
+@keyframes fl-cmt-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+.fl-cmt-ring {
+  animation: fl-cmt-ring 0.9s ease-out both;
+}
+@keyframes fl-cmt-popout {
+  0% {
+    opacity: 0;
+    transform: translateY(18%) scale(0.1);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-22%) scale(1.25);
+  }
+  70% {
+    transform: translateY(4%) scale(0.92, 1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.fl-cmt-popout {
+  transform-origin: 50% 90%;
+  animation: fl-cmt-popout 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.15s both;
+}
+/* Fireworks: each burst's rays fly out, one burst after another. */
+@keyframes fl-cmt-ray {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scaleX(0.3);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(150px) scaleX(1);
+  }
+}
+.fl-cmt-ray {
+  transform-origin: 0 50%;
+  animation: fl-cmt-ray 1.1s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes fl-cmt-fw-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.fl-cmt-fw-core {
+  animation: fl-cmt-fw-core 0.8s ease-out both;
+}
+.fl-cmt-fw:nth-child(2) > *,
+.fl-cmt-fw:nth-child(2) .fl-cmt-ray {
+  animation-delay: 0.35s;
+}
+.fl-cmt-fw:nth-child(3) > *,
+.fl-cmt-fw:nth-child(3) .fl-cmt-ray {
+  animation-delay: 0.7s;
+}
+.fl-cmt-fw:nth-child(4) > *,
+.fl-cmt-fw:nth-child(4) .fl-cmt-ray {
+  animation-delay: 1s;
+}
+.fl-cmt-fw:nth-child(5) > *,
+.fl-cmt-fw:nth-child(5) .fl-cmt-ray {
+  animation-delay: 1.25s;
+}
+.fl-cmt-fw:nth-child(6) > *,
+.fl-cmt-fw:nth-child(6) .fl-cmt-ray {
+  animation-delay: 1.5s;
+}
+.fl-cmt-fw:nth-child(7) > *,
+.fl-cmt-fw:nth-child(7) .fl-cmt-ray {
+  animation-delay: 1.75s;
+}
+.fl-cmt-fw:nth-child(8) > *,
+.fl-cmt-fw:nth-child(8) .fl-cmt-ray {
+  animation-delay: 2s;
+}
+/* Shelf friends cheer from the treeline, and jump for joy at the end. */
+@keyframes fl-cmt-cheer {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+.fl-cmt-cheer {
+  animation: fl-cmt-cheer 0.9s ease-in-out infinite;
+}
+.fl-cmt-cheer:nth-child(3n) {
+  animation-delay: -0.3s;
+}
+@keyframes fl-cmt-jump {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-26px);
+  }
+}
+.fl-cmt-jump {
+  animation: fl-cmt-jump 0.6s ease-out infinite;
+}
+/* "Drag your finger": a hand sliding side to side until the first touch. */
+@keyframes fl-cmt-hint {
+  0%,
+  100% {
+    transform: translateX(-60px);
+  }
+  50% {
+    transform: translateX(60px);
+  }
+}
+.fl-cmt-hint {
+  animation: fl-cmt-hint 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Idle motion stops; what tells the story fades instead of flying. */
+  .fl-cmt-cta,
+  .fl-cmt-core,
+  .fl-cmt-star,
+  .fl-cmt-squish,
+  .fl-cmt-drop,
+  .fl-cmt-fly,
+  .fl-cmt-moonglow,
+  .fl-cmt-moonbob,
+  .fl-cmt-boop,
+  .fl-cmt-zzz,
+  .fl-cmt-shake,
+  .fl-cmt-cheer,
+  .fl-cmt-jump,
+  .fl-cmt-hint,
+  .fl-cmt-ring,
+  .fl-cmt-popout {
+    animation: none;
+  }
+  .fl-cmt-ring,
+  .fl-cmt-drop {
+    opacity: 0;
+  }
+  .fl-cmt-got > *,
+  .fl-cmt-rained > * {
+    animation: none;
+    opacity: 0;
+  }
+  .fl-cmt-pop-go > *,
+  .fl-cmt-steam-go > *,
+  .fl-cmt-flash,
+  .fl-cmt-blaze,
+  .fl-cmt-ray,
+  .fl-cmt-fw-core {
+    animation-name: fl-cmt-fade;
+    transform: none;
+  }
+}
+@keyframes fl-cmt-fade {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {
   0%,

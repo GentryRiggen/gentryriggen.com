@@ -4,7 +4,12 @@ import type { Pet } from "./types";
 import { useFlamelings } from "./store";
 import { forcedHappening, type HappeningKind } from "./happenings";
 import { now } from "./clock";
-import { resetPlayTuning, tunePlay, playTuning } from "./playTuning";
+import {
+  finishComet,
+  resetPlayTuning,
+  tunePlay,
+  playTuning,
+} from "./playTuning";
 
 import { TEST_HOOKS_ENABLED, createTestHooks } from "@/lib/game-kit/testHooks";
 
@@ -31,9 +36,15 @@ declare global {
       quietHappenings(): void;
       /**
        * Scales the mini-games' speed: `toast` above 1 toasts faster, `logs`
-       * near 0 holds the swinging log still (so a tap lands dead on).
+       * near 0 holds the swinging log still (so a tap lands dead on), `comet`
+       * above 1 flies Comet Home faster.
        */
       tunePlay(speeds: Partial<typeof playTuning>): void;
+      /**
+       * Jumps the Comet Home game on screen straight to its KABOOM (false
+       * when none is running). `tunePlay({ comet })` speeds a real run up.
+       */
+      finishComet(): boolean;
     };
   }
 }
@@ -83,6 +94,7 @@ export function installTestHooks(): () => void {
         useFlamelings.getState().tick();
       },
       tunePlay: tunePlay,
+      finishComet,
       patchPet(index, patch) {
         const { save } = useFlamelings.getState();
         useFlamelings.setState({

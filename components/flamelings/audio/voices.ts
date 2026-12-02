@@ -366,6 +366,142 @@ export const VOICES: Record<SoundName, Voice> = {
       });
     });
   },
+  /** Comet Home: a soft rising rush of air as the spark takes off. */
+  whoosh(engine, t) {
+    noise(engine, {
+      buffer: engine.white,
+      start: t,
+      duration: 0.7,
+      filter: "bandpass",
+      freq: 400,
+      freqEnd: 2600,
+      q: 1.4,
+      gain: 0.07,
+      attack: 0.25,
+    });
+    tone(engine, {
+      type: "sine",
+      start: t,
+      duration: 0.6,
+      freq: 330,
+      freqEnd: 880,
+      gain: 0.035,
+      attack: 0.2,
+    });
+  },
+  /** Comet Home: a star collected, a bright little bell (a random note, so a run of them makes a tune). */
+  twinkle(engine, t) {
+    const notes = [1319, 1568, 1760, 2093, 2349];
+    const freq = notes[Math.floor(Math.random() * notes.length)];
+    tone(engine, {
+      type: "sine",
+      start: t,
+      duration: 0.32,
+      freq,
+      gain: 0.07,
+      attack: 0.004,
+    });
+    tone(engine, {
+      type: "triangle",
+      start: t + 0.05,
+      duration: 0.22,
+      freq: freq * 1.5,
+      gain: 0.025,
+      attack: 0.004,
+    });
+  },
+  /** Comet Home: a puffy cloud bounces the spark up, a springy "boing". */
+  boing(engine, t) {
+    tone(engine, {
+      type: "triangle",
+      start: t,
+      duration: 0.36,
+      freq: 180,
+      freqEnd: 520,
+      gain: 0.12,
+      attack: 0.005,
+    });
+    tone(engine, {
+      type: "sine",
+      start: t + 0.04,
+      duration: 0.3,
+      freq: 360,
+      freqEnd: 900,
+      gain: 0.05,
+      attack: 0.01,
+    });
+  },
+  /** Comet Home: a raindrop cloud fizzles the spark a little (a soft hiss). */
+  fizz(engine, t) {
+    noise(engine, {
+      buffer: engine.white,
+      start: t,
+      duration: 0.45,
+      filter: "highpass",
+      freq: 2600,
+      freqEnd: 5200,
+      gain: 0.05,
+      attack: 0.02,
+      chop: 0.025,
+    });
+  },
+  /** Comet Home: the sleepy moon boops the spark into a comet (a shimmering chord). */
+  moon(engine, t) {
+    [392, 523, 659, 784, 1047].forEach((freq, i) => {
+      tone(engine, {
+        type: "sine",
+        start: t + i * 0.05,
+        duration: 1.1,
+        freq,
+        gain: 0.05,
+        attack: 0.04,
+      });
+    });
+    noise(engine, {
+      buffer: engine.white,
+      start: t + 0.15,
+      duration: 0.9,
+      filter: "bandpass",
+      freq: 1200,
+      freqEnd: 6000,
+      gain: 0.04,
+      attack: 0.3,
+    });
+    VOICES.sparkle(engine, t + 0.4);
+  },
+  /** Comet Home: KABOOM, a deep warm thump and a sparkly crackle (soft on small speakers). */
+  boom(engine, t) {
+    tone(engine, {
+      type: "sine",
+      start: t,
+      duration: 0.7,
+      freq: 120,
+      freqEnd: 40,
+      gain: 0.19,
+      attack: 0.005,
+    });
+    noise(engine, {
+      buffer: engine.brown,
+      start: t,
+      duration: 0.9,
+      filter: "lowpass",
+      freq: 1600,
+      freqEnd: 200,
+      gain: 0.16,
+      attack: 0.005,
+    });
+    noise(engine, {
+      buffer: engine.white,
+      start: t + 0.25,
+      duration: 0.8,
+      filter: "highpass",
+      freq: 3500,
+      gain: 0.04,
+      attack: 0.05,
+      chop: 0.04,
+    });
+    VOICES.cheer(engine, t + 0.35);
+  },
   /** A sad little downward "fwoop": the flame has gone to an ember. */
   fwoop(engine, t) {
     tone(engine, {
@@ -391,6 +527,9 @@ const MIN_GAP: Partial<Record<SoundName, number>> = {
   thud: 0.08,
   sizzle: 0.3,
   giggle: 0.4,
+  twinkle: 0.05,
+  boing: 0.15,
+  fizz: 0.3,
 };
 
 const lastPlayed = new Map<SoundName, number>();

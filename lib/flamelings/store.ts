@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  bringBack as bringBackAction,
   buy as buyAction,
   collectWish as collectWishAction,
   completeHappening as completeHappeningAction,
@@ -13,6 +14,7 @@ import {
   hatch as hatchAction,
   MAX_PETS,
   openGift as openGiftAction,
+  relight as relightAction,
   restyle as restyleAction,
   setDecor as setDecorAction,
   settle,
@@ -134,6 +136,8 @@ export interface FlamelingsStore {
   view: View;
   celebrations: Celebration[];
   holding: { petId: string; window: string } | null;
+  /** The ember being flown home in Comet Home: it cannot go out meanwhile. */
+  keeping: string | null;
   /** Events of the last action, for the screen to react to (id bumps each). */
   lastEvents: { id: number; petId: string; events: PetEvent[] } | null;
 
@@ -148,6 +152,13 @@ export interface FlamelingsStore {
   go(view: View): void;
   hatch(name: string, look: Look): string | null;
   feed(petId: string, food: FoodId): PetEvent[];
+  /** The Comet Home game was won for this ember: it lights up again. */
+  relight(petId: string): PetEvent[];
+  /**
+   * The Comet Home game was won for a Memory Grove flameling: it comes back to
+   * the shelf and its screen opens. Returns its id, or null (shelf full).
+   */
+  bringBack(memorialId: string): string | null;
   clean(petId: string): PetEvent[];
   finishPlay(petId: string, game: PlayGame, score: number): PetEvent[];
   /** An emote picked from the panel (counts towards a Sparkly form). */
@@ -166,6 +177,8 @@ export interface FlamelingsStore {
     happening: { window: string; kind: HappeningKind },
     result?: HappeningResult
   ): PetEvent[];
+  /** Comet Home is flying this ember home (null when the game closes). */
+  keep(petId: string | null): void;
   /** The happening on screen (never swapped for the next window's), or null. */
   hold(holding: { petId: string; window: string } | null): void;
   /** Collects the sparks a shooting-star wish held overnight. */
@@ -206,7 +219,12 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     const loaded = loadSaveResult(t);
     canWrite = loaded.writable;
     lastRaw = readRaw();
-    const { save, events } = settle(loaded.save, t, get().holding);
+    const { save, events } = settle(
+      loaded.save,
+      t,
+      get().holding,
+      get().keeping
+    );
     // A form picked while settling needs its card and its stat, as in init.
     const grown = events
       .filter((e) => e.event.type === "evolve")
@@ -281,6 +299,7 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     view: { screen: "shelf" },
     celebrations: [],
     holding: null,
+    keeping: null,
     lastEvents: null,
 
     init() {
@@ -294,7 +313,12 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
       const loaded = loadSaveResult(t);
       canWrite = loaded.writable;
       lastRaw = readRaw();
-      const { save, events } = settle(loaded.save, t, get().holding);
+      const { save, events } = settle(
+        loaded.save,
+        t,
+        get().holding,
+        get().keeping
+      );
       if (canWrite && writeSave(save)) lastRaw = readRaw();
       // A pet from an older save that is already a Blaze grows up on load.
       const cards = events.flatMap((e) =>
@@ -344,7 +368,12 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     tick() {
       if (get().locked) return;
       const t = now();
-      const { save, events } = settle(get().save, t, get().holding);
+      const { save, events } = settle(
+        get().save,
+        t,
+        get().holding,
+        get().keeping
+      );
       if (!persist(save)) return;
       trackEvents(events.map((e) => e.event));
       playEventSounds(events.map((e) => e.event));
@@ -389,6 +418,31 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     },
 
     feed: (petId, food) => act(petId, (pet, t) => feedAction(pet, food, t)),
+    relight(petId) {
+      if (get().locked) return [];
+      return act(petId, (pet, t) => relightAction(pet, t));
+    },
+    keep: (keeping) => set({ keeping }),
+
+    bringBack(memorialId) {
+      get().tick();
+      if (get().locked) return null;
+      const t = now();
+      const back = bringBackAction(get().save, memorialId, t);
+      const petId = back.petId;
+      if (petId === null || !persist(back.save)) return null;
+      trackEvents(back.events);
+      playEventSounds(back.events);
+      const cards = celebrationsFrom(petId, back.events);
+      set((s) => ({
+        save: back.save,
+        clock: t,
+        view: { screen: "pet", petId },
+        celebrations: [...s.celebrations, ...cards],
+        lastEvents: { id: ++eventId, petId, events: back.events },
+      }));
+      return petId;
+    },
     clean: (petId) => act(petId, (pet, t) => cleanAction(pet, t)),
     finishPlay(petId, game, score) {
       trackPlayEnd(game, score);

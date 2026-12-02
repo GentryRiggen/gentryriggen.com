@@ -27,7 +27,13 @@ export type SoundName =
   | "giggle"
   | "puff"
   | "thud"
-  | "cheer";
+  | "cheer"
+  | "whoosh"
+  | "twinkle"
+  | "boing"
+  | "fizz"
+  | "moon"
+  | "boom";
 
 export const SOUND_NAMES: readonly SoundName[] = [
   "chirp",
@@ -56,6 +62,12 @@ export const SOUND_NAMES: readonly SoundName[] = [
   "puff",
   "thud",
   "cheer",
+  "whoosh",
+  "twinkle",
+  "boing",
+  "fizz",
+  "moon",
+  "boom",
 ];
 
 type Sink = (name: SoundName) => void;
