@@ -22,6 +22,7 @@ import {
   DOOR_HEAD_M,
   liftGlassWalls,
   domeHoles,
+  ceilingZ,
 } from "../kit";
 import { buildLiftCars, CAR_END_INSET_M, disposeLiftCars } from "../liftCar";
 import { MeshBasicMaterial } from "three";
@@ -1094,5 +1095,45 @@ describe("the Lusitania's dome over a wider well", () => {
     // A deck lower down, and another zone, are untouched.
     expect(holes("gs-flight-b-c")).toHaveLength(0);
     expect(holes("cabin-1")).toHaveLength(0);
+  });
+
+  it("lays every ceiling round the dome on one surface (no steps under it)", () => {
+    const { LUSITANIA_INTERIOR } = jest.requireActual(
+      "@/lib/shipwreck/interior/lusitania"
+    ) as typeof import("@/lib/shipwreck/interior/lusitania");
+    const { lusitania } = jest.requireActual(
+      "@/lib/shipwreck/ships/lusitania"
+    ) as typeof import("@/lib/shipwreck/ships/lusitania");
+    const room = (id: string) =>
+      LUSITANIA_INTERIOR.rooms.find((r) => r.id === id)!;
+    // The flights' ceilings follow the sheer, as the foyer's and landing's.
+    for (const [x, y] of [
+      [37.35, 0],
+      [41.5, 2.5],
+      [43.75, -2.5],
+    ] as const) {
+      const foyer = ceilingZ(room("gs-boat"), x, y, lusitania);
+      for (const id of [
+        "gs-flight-boat-b",
+        "gs-flight-boat-b-port",
+        "gs-flight-boat-b-starboard",
+        "gs-flight-boat-b-landing",
+      ])
+        expect(ceilingZ(room(id), x, y, lusitania)).toBeCloseTo(foyer, 3);
+    }
+  });
+
+  it("roofs the lift core on every walked deck (no gap up the shaft)", () => {
+    const { LUSITANIA_INTERIOR } = jest.requireActual(
+      "@/lib/shipwreck/interior/lusitania"
+    ) as typeof import("@/lib/shipwreck/interior/lusitania");
+    const caps = LUSITANIA_INTERIOR.ceilingCaps ?? [];
+    expect(caps.map((c) => c.room).sort()).toEqual(["gs-b", "gs-boat", "gs-c"]);
+    for (const c of caps) {
+      const xs = c.outline.map((p) => p[0]);
+      const ys = c.outline.map((p) => p[1]);
+      expect([Math.min(...xs), Math.max(...xs)]).toEqual([45.1, 47.5]);
+      expect([Math.min(...ys), Math.max(...ys)]).toEqual([-3.4, 3.4]);
+    }
   });
 });
