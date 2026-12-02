@@ -17,6 +17,7 @@ import {
 import { playSound } from "@/lib/flamelings/sound";
 import { useFlamelings } from "@/lib/flamelings/store";
 import { helpFor, type HelpTopic } from "@/lib/flamelings/help";
+import CometHome from "./CometHome";
 import EmotePanel from "./EmotePanel";
 import HelpCard, { HelpTap, PRESSABLE } from "./HelpCard";
 import FlIcon, { type FlIconName } from "./FlIcon";
@@ -37,6 +38,7 @@ import Wardrobe from "./Wardrobe";
 import {
   DISPLAY,
   FOCUS_RING,
+  PRIMARY_BUTTON_BASE,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -213,6 +215,9 @@ export default function PetView({ petId }: { petId: string }) {
   const openGift = useFlamelings((s) => s.openGift);
   const finishPlay = useFlamelings((s) => s.finishPlay);
   const countEmote = useFlamelings((s) => s.emote);
+  const relight = useFlamelings((s) => s.relight);
+  const shelf = useFlamelings((s) => s.save.pets);
+  const [isComet, setIsComet] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [game, setGame] = useState<PlayGame | null>(null);
   const [flying, setFlying] = useState<FoodId | null>(null);
@@ -376,7 +381,8 @@ export default function PetView({ petId }: { petId: string }) {
       }}
     >
       <div className={STAGE}>
-        <Glade nowMs={clock} decor={pet.decor} />
+        {/* Comet Home draws its own glade (one set of gradient ids per page). */}
+        {!isComet && <Glade nowMs={clock} decor={pet.decor} />}
 
         {/* The pet is the campfire: its feet rest in the logs. */}
         <div className="fl-hearth-anchor absolute left-1/2">
@@ -545,17 +551,39 @@ export default function PetView({ petId }: { petId: string }) {
           <SoundToggle />
         </div>
         {!alive && (
-          <p
-            data-testid="ember-hint"
-            className={`${STICKER} px-4 py-3 text-center text-lg font-extrabold text-[#c2410c]`}
+          <div
+            className={`${STICKER} flex flex-col items-center gap-3 px-4 py-3 sm:flex-row sm:justify-between sm:gap-4`}
           >
-            {pet.name} is a sleepy ember. Feed it to light it up!{" "}
-            <span aria-label={`${pet.relightFeeds} of ${RELIGHT_FEEDS} feeds`}>
-              {Array.from({ length: RELIGHT_FEEDS }, (_, i) =>
-                i < pet.relightFeeds ? "🔥" : "▫️"
-              ).join(" ")}
-            </span>
-          </p>
+            <p
+              data-testid="ember-hint"
+              className="text-center text-lg font-extrabold text-[#c2410c] sm:text-left"
+            >
+              {pet.name} is a sleepy ember. Fly it home, or feed it to light it
+              up!{" "}
+              <span
+                aria-label={`${pet.relightFeeds} of ${RELIGHT_FEEDS} feeds`}
+                className="whitespace-nowrap"
+              >
+                {Array.from({ length: RELIGHT_FEEDS }, (_, i) =>
+                  i < pet.relightFeeds ? "🔥" : "▫️"
+                ).join(" ")}
+              </span>
+            </p>
+            <button
+              type="button"
+              data-testid="relight-start"
+              onClick={() => {
+                setPanel(null);
+                setIsComet(true);
+              }}
+              className={`${PRIMARY_BUTTON_BASE} flex shrink-0 items-center gap-2 px-6 py-3 text-2xl`}
+            >
+              <span aria-hidden="true" className="fl-cmt-cta text-4xl">
+                ☄️
+              </span>
+              Relight!
+            </button>
+          </div>
         )}
         {alive && !awake && (
           <p
@@ -671,6 +699,19 @@ export default function PetView({ petId }: { petId: string }) {
           roundsLeft={sparkRoundsLeft(pet, clock)}
           onPick={setGame}
           onClose={() => setPanel(null)}
+        />
+      )}
+      {isComet && (
+        <CometHome
+          hero={pet}
+          friends={shelf.filter((p) => p.id !== pet.id && p.state === "alive")}
+          decor={pet.decor}
+          onClose={() => setIsComet(false)}
+          onDone={() => {
+            setIsComet(false);
+            relight(pet.id);
+            play("dance");
+          }}
         />
       )}
       {panel === "play" && game && (

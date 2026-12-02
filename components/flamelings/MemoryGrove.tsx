@@ -1,12 +1,16 @@
+import { useState } from "react";
+import { MAX_PETS } from "@/lib/flamelings/actions";
 import { useFlamelings } from "@/lib/flamelings/store";
 import { FORM_INFO } from "@/lib/flamelings/forms";
 import { stageTitle } from "@/lib/flamelings/status";
 import Blob from "./Blob";
+import CometHome from "./CometHome";
 import FlIcon from "./FlIcon";
 import PanelHeader from "./PanelHeader";
 import {
   CHROME_BG,
   DISPLAY,
+  PRIMARY_BUTTON_BASE,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -17,6 +21,11 @@ import {
 export default function MemoryGrove() {
   const memorial = useFlamelings((s) => s.save.memorial);
   const go = useFlamelings((s) => s.go);
+  const pets = useFlamelings((s) => s.save.pets);
+  const bringBack = useFlamelings((s) => s.bringBack);
+  const [flying, setFlying] = useState<string | null>(null);
+  const isFull = pets.length >= MAX_PETS;
+  const hero = memorial.find((m) => m.id === flying);
   return (
     <div
       className={`fl-sheet-up flex h-full flex-col overflow-y-auto overflow-x-hidden ${CHROME_BG} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
@@ -34,7 +43,7 @@ export default function MemoryGrove() {
         </PanelHeader>
         <p className="py-2 text-lg font-semibold text-[#7a5a78] dark:text-[#c9a9d6]">
           These flamelings went out, but everything they unlocked is still
-          yours.
+          yours. Tap Bring back to fly one home on a comet!
         </p>
         <ul className="grid gap-4 py-3 [grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))]">
           {memorial.map((m) => (
@@ -75,10 +84,45 @@ export default function MemoryGrove() {
                   {stageTitle(m.level, m.form)}
                 </span>
               )}
+              <button
+                type="button"
+                data-testid="bring-back"
+                disabled={isFull}
+                aria-label={`Bring ${m.name} back`}
+                onClick={() => setFlying(m.id)}
+                className={`${PRIMARY_BUTTON_BASE} relative mt-2 flex items-center gap-1.5 whitespace-nowrap px-4 py-2 text-lg`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`text-2xl ${isFull ? "" : "fl-cmt-cta"}`}
+                >
+                  ☄️
+                </span>
+                <span aria-hidden="true">Bring back</span>
+              </button>
+              {isFull && (
+                <span
+                  data-testid="shelf-full"
+                  className="relative text-center text-sm font-bold text-amber-100"
+                >
+                  <span aria-hidden="true">🏠 </span>The shelf is full
+                </span>
+              )}
             </li>
           ))}
         </ul>
       </div>
+      {hero && (
+        <CometHome
+          hero={hero}
+          friends={pets.filter((p) => p.state === "alive")}
+          onClose={() => setFlying(null)}
+          onDone={() => {
+            setFlying(null);
+            bringBack(hero.id);
+          }}
+        />
+      )}
     </div>
   );
 }
