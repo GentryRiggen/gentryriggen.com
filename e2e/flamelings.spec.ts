@@ -426,9 +426,22 @@ test("Comet Home brings a flameling back from the Memory Grove", async ({
   await page.evaluate((ms) => window.__flamelings!.skip(ms), 9 * DAY_MS);
   await expect(page.getByTestId("pet-card")).toHaveCount(0);
   await page.getByRole("button", { name: /Memory Grove/ }).click();
+  // A short screen, scrolled down: the game must still cover the whole
+  // screen (not just the scrolled list it was opened from).
+  const size = { width: 390, height: 560 };
+  await page.setViewportSize(size);
+  await page
+    .getByTestId("grave")
+    .evaluate((el) => el.closest(".overflow-y-auto")!.scrollTo(0, 9999));
+  expect(
+    await page
+      .getByTestId("grave")
+      .evaluate((el) => el.closest(".overflow-y-auto")!.scrollTop)
+  ).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Bring Wisp back" }).click();
   const game = page.getByRole("dialog", { name: "Comet Home" });
   await expect(game).toBeVisible();
+  expect(await game.boundingBox()).toEqual({ x: 0, y: 0, ...size });
   await page.evaluate(() => window.__flamelings!.finishComet());
   await expect(game).toHaveAttribute("data-phase", "boom");
   await page.getByRole("button", { name: "Welcome home, Wisp!" }).click();
