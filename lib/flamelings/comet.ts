@@ -189,6 +189,36 @@ export function unitOf(view: CometView): number {
   return Math.max(0.45, Math.min(view.w, view.h) / 768);
 }
 
+/** The moon sits this far above the top of the climb (its centre, in screens). */
+export const MOON_ABOVE = 0.76;
+/** The moon's radius in px at unit 1 (MoonArt), and how far its boop dips. */
+export const MOON_RADIUS = 96;
+export const MOON_BOOP_DIP = 46;
+
+/** Where the moon's centre is on screen (fraction from the top). */
+export function moonY(cam: number): number {
+  return screenY(COMET.climb + MOON_ABOVE, cam);
+}
+
+/**
+ * Where the spark waits under the moon: a little gap below its chin, less
+ * than the boop's dip, so the moon bumps right into it.
+ */
+export function sparkRestY(view: CometView, size: number): number {
+  const unit = unitOf(view);
+  const gap = MOON_RADIUS + 24 * size + MOON_BOOP_DIP * 0.6;
+  return moonY(COMET.climb) + (gap * unit) / view.h;
+}
+
+/** Where the moon's boop meets the spark, in px (for the flash). */
+export function boopPoint(view: CometView): { x: number; y: number } {
+  const unit = unitOf(view);
+  return {
+    x: view.w / 2,
+    y: moonY(COMET.climb) * view.h + (MOON_RADIUS + MOON_BOOP_DIP) * unit,
+  };
+}
+
 /** Hit radius in px for each kind of thing (generous: little fingers). */
 const REACH: Record<CometThingKind, number> = {
   star: 44,
@@ -290,8 +320,13 @@ export function stepComet(
     }
     case "moon": {
       const before = state.t - dt;
+      // Up to just under the moon, so its boop really touches the spark;
+      // once booped, the new comet springs back down a little.
+      // The moon's dip peaks about a quarter second after the boop starts.
+      const booped = state.t >= COMET.boopS + 0.25;
+      const restY = booped ? 0.55 : sparkRestY(view, state.size);
       state.x = ease(state.x, 0.5, 3, dt);
-      state.y = ease(state.y, 0.5, 3, dt);
+      state.y = ease(state.y, restY, booped ? 5 : 3, dt);
       if (before < COMET.wakeS && state.t >= COMET.wakeS) {
         events.push({ type: "wake" });
       }

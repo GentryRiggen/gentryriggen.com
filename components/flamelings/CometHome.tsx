@@ -11,7 +11,9 @@ import {
   COMET,
   createComet,
   fireworksFor,
+  boopPoint,
   makeSky,
+  moonY,
   screenY,
   skipToBoom,
   smoothstep,
@@ -107,7 +109,7 @@ const SkyThings = memo(function SkyThings({
           key={i}
           ref={(el) => setRef(i, el)}
           data-kind={thing.kind}
-          className="invisible absolute left-0 top-0 size-0 will-change-transform"
+          className="invisible absolute left-0 top-0 size-0"
         >
           {thing.kind === "star" ? (
             <StarArt />
@@ -155,6 +157,7 @@ export default function CometHome({
   const [isReady, setIsReady] = useState(false);
   const [hasTouched, setHasTouched] = useState(false);
   const [boomStars, setBoomStars] = useState(0);
+  const [flashAt, setFlashAt] = useState<{ x: number; y: number } | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<HTMLDivElement>(null);
@@ -308,6 +311,7 @@ export default function CometHome({
             break;
           case "boop":
             setMoon("boop");
+            setFlashAt(boopPoint(view.current));
             setIsComet(true);
             playSound("moon");
             break;
@@ -347,7 +351,7 @@ export default function CometHome({
 
       const moonEl = moonRef.current;
       if (moonEl) {
-        const my = screenY(COMET.climb + 0.76, cam);
+        const my = moonY(cam);
         moonEl.style.visibility = my > 1.4 ? "hidden" : "visible";
         moonEl.style.transform = `translate3d(${w / 2}px, ${my * h}px, 0) scale(${unit})`;
       }
@@ -481,7 +485,8 @@ export default function CometHome({
         if (!current) return;
         handle(skipToBoom(current));
         draw();
-        start();
+        // A hidden page stays paused; showing it again starts the loop.
+        if (!paused.current) start();
       },
     };
 
@@ -547,24 +552,15 @@ export default function CometHome({
         >
           <div className="absolute -inset-x-1/4 top-[18%] h-[34%] -rotate-12 bg-[linear-gradient(180deg,rgba(180,160,255,0)_0%,rgba(180,160,255,.16)_40%,rgba(255,200,230,.12)_60%,rgba(255,200,230,0)_100%)]" />
         </div>
-        <div
-          ref={farRef}
-          className="absolute inset-x-0 -top-full h-[200%] will-change-transform"
-        >
+        <div ref={farRef} className="absolute inset-x-0 -top-full h-[200%]">
           <StarField />
         </div>
-        <div
-          ref={nearRef}
-          className="absolute inset-x-0 -top-full h-[200%] will-change-transform"
-        >
+        <div ref={nearRef} className="absolute inset-x-0 -top-full h-[200%]">
           <StarField near />
         </div>
 
         {/* The glade with its campfire: it drops away as the spark climbs. */}
-        <div
-          ref={groundRef}
-          className="fl-stage absolute inset-0 will-change-transform"
-        >
+        <div ref={groundRef} className="fl-stage absolute inset-0">
           <div className="absolute inset-x-0 bottom-full h-full bg-[linear-gradient(180deg,rgba(29,26,74,0)_0%,#1d1a4a_100%)]" />
           <div className="absolute inset-0 overflow-hidden">
             <Glade nowMs={EVENING} decor={decor} />
@@ -629,7 +625,7 @@ export default function CometHome({
             ref={(el) => {
               trailRefs.current[i] = el;
             }}
-            className="absolute left-0 top-0 size-0 opacity-0 will-change-transform"
+            className="absolute left-0 top-0 size-0 opacity-0"
           >
             <TrailDot />
           </div>
@@ -640,7 +636,7 @@ export default function CometHome({
             ref={(el) => {
               flyRefs.current[i] = el;
             }}
-            className="absolute left-0 top-0 size-0 opacity-0 will-change-transform"
+            className="absolute left-0 top-0 size-0 opacity-0"
           >
             <FireflyArt />
           </div>
@@ -678,8 +674,12 @@ export default function CometHome({
           <span className="absolute -left-12 -top-6 size-8 rounded-full bg-white/50" />
         </div>
 
-        {isComet && moon === "boop" && phase === "moon" && (
-          <div className="fl-cmt-flash pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,#fffef2_0%,rgba(255,250,220,.7)_35%,rgba(255,240,200,0)_75%)]" />
+        {flashAt && moon === "boop" && phase === "moon" && (
+          // Centred where the moon's boop meets the spark.
+          <div
+            style={{ left: flashAt.x, top: flashAt.y }}
+            className="fl-cmt-flash pointer-events-none absolute size-[160vmax] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fffef2_0%,rgba(255,250,220,.7)_12%,rgba(255,240,200,0)_32%)]"
+          />
         )}
         {boom && (
           <>

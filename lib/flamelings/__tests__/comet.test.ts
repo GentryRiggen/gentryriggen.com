@@ -3,6 +3,9 @@ import {
   createComet,
   fireworksFor,
   makeSky,
+  MOON_BOOP_DIP,
+  MOON_RADIUS,
+  moonY,
   screenY,
   seeded,
   skipToBoom,
@@ -90,6 +93,23 @@ describe("Comet Home", () => {
       expect(t.x).toBeGreaterThan(0);
       expect(t.x).toBeLessThan(1);
       expect(t.alt).toBeLessThan(COMET.climb);
+    }
+  });
+
+  it("rises up to the moon, so the boop really touches the spark", () => {
+    for (const view of [VIEW, { w: 390, h: 844 }]) {
+      const state = createComet({ x: 0.5, y: 0.82 }, seeded(2));
+      let atBoop: number | null = null;
+      while (state.phase !== "dive") {
+        const events = stepComet(state, { x: null, y: null }, DT, view);
+        if (events.some((e) => e.type === "boop")) atBoop = state.y;
+      }
+      const unit = Math.min(view.w, view.h) / 768;
+      const sparkTop = atBoop! * view.h - 24 * state.size * unit;
+      const chin = moonY(COMET.climb) * view.h + MOON_RADIUS * unit;
+      const gap = sparkTop - chin;
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(MOON_BOOP_DIP * unit);
     }
   });
 
