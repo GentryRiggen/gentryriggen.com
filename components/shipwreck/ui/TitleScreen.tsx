@@ -235,7 +235,7 @@ export default function TitleScreen({
           >
             {crossover
               ? `${PARENT_LINES[wreck].replace(" You can walk her open decks.", "")} Here the ${spec.name} takes her place: ${
-                  likeStory
+                  likeStory && onLikeStory
                     ? `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
                     : "what happens next is the game's physics, not history."
                 }`

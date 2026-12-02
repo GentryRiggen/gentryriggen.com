@@ -61,7 +61,7 @@ export function createStoryReplayRunner(
     }
     for (let i = frames.length; i < src.frames.length; i += 1)
       frames.push(map.frame(src.frames[i], src.breakX));
-    const key = `${frames.length}:${src.events.length}:${inner.done}`;
+    const key = `${frames.length}:${src.events.length}:${inner.done}:${src.breakX}:${src.sankAtT}`;
     if (cache && key === cacheKey) return cache;
     cacheKey = key;
     cache = {
@@ -157,23 +157,25 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
     storyAt((c.fromX + c.toX) / 2 / fx)
   );
 
-  // Her named boxes: the story's nearest named box (by its middle).
+  // Her named boxes: the story's nearest named box (by its middle). Both
+  // arrays run over every superstructure box (`SimFrame.boxWater`).
   const named = (s: ShipSpec) =>
     s.superstructure
       .map((b, k) => ({ b, k }))
       .filter(({ b }) => b.id !== undefined);
   const storyBoxes = named(story);
-  const hostBoxes = named(spec);
+  const hostNamed = spec.superstructure.some((b) => b.id !== undefined);
   const boxFrom =
-    storyBoxes.length > 0 && hostBoxes.length > 0
-      ? hostBoxes.map(({ b }) => {
+    storyBoxes.length > 0 && hostNamed
+      ? spec.superstructure.map((b) => {
+          if (b.id === undefined) return -1;
           const mid = (b.fromX + b.toX) / 2 / fx;
           return storyBoxes
-            .map(({ b: sb }, j) => ({
-              j,
+            .map(({ b: sb, k }) => ({
+              k,
               d: Math.abs((sb.fromX + sb.toX) / 2 - mid),
             }))
-            .sort((a, c) => a.d - c.d)[0].j;
+            .sort((a, c) => a.d - c.d)[0].k;
         })
       : null;
 
@@ -227,7 +229,9 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
         groundedParts: f.groundedParts,
       };
       if (boxFrom && f.boxWater)
-        frame.boxWater = boxFrom.map((j) => f.boxWater?.[j] ?? 0);
+        frame.boxWater = boxFrom.map((k) =>
+          k >= 0 ? (f.boxWater?.[k] ?? 0) : 0
+        );
       return frame;
     },
     events(src, done) {
