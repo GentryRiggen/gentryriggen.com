@@ -86,6 +86,28 @@ function fakeRunner(endT: number, stepT: number): SimRunner {
 }
 
 describe("playback store", () => {
+  it("a crossover run just like the story asks the runner for the story's own ship (1.29)", () => {
+    const seen: string[] = [];
+    const store = createPlaybackStore({
+      createRunner: (spec) => {
+        seen.push(spec.id);
+        return fakeRunner(1000, 1000);
+      },
+    });
+    const pair = specFor("poseidon", "titanic");
+    store.getState().start(pair, pair.realNight, { likeStory: true });
+    expect(seen).toEqual(["titanic"]);
+    expect(store.getState().likeStory).toBe(true);
+    expect(store.getState().ship).toBe("poseidon");
+    store.getState().start(pair, pair.realNight);
+    expect(seen).toEqual(["titanic", "poseidon"]);
+    expect(store.getState().likeStory).toBe(false);
+    // Her own story: never a copy.
+    store.getState().start(titanic, titanic.realNight, { likeStory: true });
+    expect(seen[2]).toBe("titanic");
+    expect(store.getState().likeStory).toBe(false);
+  });
+
   function started(endT = 1000, stepT = 1000) {
     const store = createPlaybackStore({
       createRunner: () => fakeRunner(endT, stepT),

@@ -277,3 +277,64 @@ describe("the wreck picker (any ship in any wreck)", () => {
     );
   });
 });
+
+describe("how another ship sinks (1.29)", () => {
+  function crossover(likeStory: boolean) {
+    const onLikeStory = jest.fn();
+    const onWreck = jest.fn();
+    render(
+      <TitleScreen
+        ship="poseidon"
+        onShip={() => {}}
+        wreck="titanic"
+        onWreck={onWreck}
+        likeStory={likeStory}
+        onLikeStory={onLikeStory}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    return { onLikeStory, onWreck };
+  }
+
+  it("offers Like the Titanic or Surprise in the wreck tray", () => {
+    const { onLikeStory } = crossover(true);
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    const like = screen.getByTestId("shipwreck-sink-like");
+    const surprise = screen.getByTestId("shipwreck-sink-surprise");
+    expect(like).toHaveTextContent("Like the Titanic");
+    expect(like).toHaveAttribute("aria-checked", "true");
+    expect(surprise).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByTestId("shipwreck-sink-help")).toHaveTextContent(
+      "She breaks in two, just like the Titanic."
+    );
+    fireEvent.click(surprise);
+    expect(onLikeStory).toHaveBeenCalledWith(false);
+    // Choosing closes the tray.
+    expect(screen.queryByTestId("shipwreck-sink-choice")).toBeNull();
+  });
+
+  it("keeps the tray open on another ship's wreck so the choice shows", () => {
+    const { onWreck } = crossover(true);
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-lusitania"));
+    expect(onWreck).toHaveBeenCalledWith("lusitania");
+    expect(screen.getByTestId("shipwreck-wreck-tray")).toBeInTheDocument();
+  });
+
+  it("says so in the grown-ups' line and marks a surprise on the button", () => {
+    crossover(false);
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      "the game's physics, not history"
+    );
+    expect(screen.getByTestId("shipwreck-wreck-button")).toHaveAttribute(
+      "data-like-story",
+      "false"
+    );
+  });
+
+  it("her own wreck has no choice", () => {
+    title("titanic");
+    expect(screen.queryByTestId("shipwreck-sink-choice")).toBeNull();
+  });
+});

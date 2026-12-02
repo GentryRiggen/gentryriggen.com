@@ -21,7 +21,7 @@ test("the title screen loads with no console errors", async ({ page }) => {
 test("the versions page lists the releases", async ({ page }) => {
   await page.goto("/shipwreck/versions");
   await expect(
-    page.getByRole("heading", { name: "The Lusitania" })
+    page.getByRole("heading", { name: "The Lusitania" }).first()
   ).toBeVisible();
   await expect(page.getByText("The Titanic's last night")).toBeVisible();
 });
@@ -1363,6 +1363,56 @@ test("the Poseidon's paint tray repaints her and puts her own colours back", asy
   expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(
     "night"
   );
+});
+
+test("just like the real wreck: the Poseidon breaks in two like the Titanic (1.29)", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+  await page.getByTestId("shipwreck-ship-poseidon").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-titanic").click();
+  // The tray stays open on how she sinks: "Like the Titanic" is the default.
+  await expect(page.getByTestId("shipwreck-sink-like")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await page.screenshot({ path: "test-results/sink-choice.png" });
+  await page.getByTestId("shipwreck-sink-like").click();
+  await expect(page.getByTestId("shipwreck-sink-choice")).toBeHidden();
+  await page.getByTestId("shipwreck-real-night").click();
+  await computeAll(page);
+  const breakT = await page.evaluate(
+    () => window.__shipwreck!.getEvents!().find((x) => x.kind === "breakup")?.t
+  );
+  expect(breakT).toBeDefined();
+  await page.evaluate((t) => window.__shipwreck!.seek!(t + 20), breakT!);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/sink-like-break.png" });
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.seek!(h.getState!().computedT);
+  });
+  await expect(page.getByTestId("shipwreck-end")).toHaveAttribute(
+    "data-outcome",
+    "broke-in-two"
+  );
+  // Surprise is kept after a reload.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-sink-surprise").click();
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+  await expect(page.getByTestId("shipwreck-wreck-button")).toHaveAttribute(
+    "data-like-story",
+    "false"
+  );
+  expect(errors).toEqual([]);
 });
 
 test("any ship in any wreck: the Lusitania in the Carpathia's torpedoes plays to the end card", async ({

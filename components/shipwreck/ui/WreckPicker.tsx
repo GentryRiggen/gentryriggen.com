@@ -20,6 +20,87 @@ interface WreckPickerProps {
   onWreck: (wreck: ShipId) => void;
 }
 
+/**
+ * How another ship goes down in a story (1.29): two big picture buttons,
+ * "Just like the Titanic" (her picture: how the Titanic went) or
+ * "Surprise!" (a question mark: the game's physics decides). Shown only
+ * for another ship's wreck; her own always goes as it really did.
+ */
+export function SinkChoice({
+  wreck,
+  likeStory,
+  onLikeStory,
+}: {
+  wreck: ShipId;
+  likeStory: boolean;
+  onLikeStory: (likeStory: boolean) => void;
+}) {
+  const from = getShip(wreck).name;
+  const fate = WRECK_FATE[wreck];
+  const options = [
+    {
+      on: true,
+      icon: fate.icon,
+      word: `Like the ${from}`,
+      help: `She ${fate.words}, just like the ${from}.`,
+      says: `Just like the ${from}: she ${fate.words}, at the same pace`,
+      testid: "shipwreck-sink-like",
+    },
+    {
+      on: false,
+      icon: "help" as IconName,
+      word: "Surprise!",
+      help: "She might float, sink or break!",
+      says: "Surprise: the game's physics decides. She might float, sink or break",
+      testid: "shipwreck-sink-surprise",
+    },
+  ];
+  return (
+    <div className="pointer-events-auto flex flex-col gap-1.5">
+      <div
+        role="radiogroup"
+        aria-label="How does she sink?"
+        data-testid="shipwreck-sink-choice"
+        className="grid grid-cols-2 gap-2"
+      >
+        {options.map((o) => {
+          const chosen = o.on === likeStory;
+          return (
+            <button
+              key={o.testid}
+              type="button"
+              role="radio"
+              aria-checked={chosen}
+              aria-label={o.says}
+              data-testid={o.testid}
+              onClick={() => onLikeStory(o.on)}
+              className={`relative flex min-h-16 touch-manipulation items-center justify-center gap-2 rounded-2xl border px-2 py-2 text-white shadow-lg shadow-black/40 active:scale-95 ${
+                chosen
+                  ? "border-amber-200 bg-amber-500/35 ring-4 ring-amber-400/80"
+                  : "border-white/15 bg-slate-800/70 opacity-75 hover:opacity-100"
+              } ${FOCUS}`}
+            >
+              <Icon
+                name={o.icon}
+                className="size-9 shrink-0 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
+              />
+              <span className="text-left text-sm font-semibold leading-tight">
+                {o.word}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p
+        data-testid="shipwreck-sink-help"
+        className="text-center text-xs text-slate-200"
+      >
+        {options.find((o) => o.on === likeStory)?.help}
+      </p>
+    </div>
+  );
+}
+
 interface WreckCard {
   icon: IconName;
   /** How many of the icon (the Carpathia's three torpedoes). */
@@ -87,6 +168,20 @@ export const WRECK_CARDS: Record<ShipId, WreckCard> = {
   },
 };
 
+/**
+ * How each story's own ship really went down (1.29): the "Just like"
+ * button's picture and words, for another ship sent into that story.
+ */
+export const WRECK_FATE: Record<ShipId, { icon: IconName; words: string }> = {
+  titanic: { icon: "break", words: "breaks in two" },
+  lusitania: { icon: "sinks", words: "sinks fast" },
+  fitzgerald: { icon: "break", words: "breaks in two" },
+  carpathia: { icon: "sinks", words: "sinks" },
+  britannic: { icon: "sinks", words: "sinks" },
+  concordia: { icon: "wreck", words: "rolls over on the rocks" },
+  poseidon: { icon: "capsize", words: "turns upside down and sinks" },
+};
+
 /** Spoken: "the Titanic's iceberg". */
 export function wreckWords(wreck: ShipId): string {
   return WRECK_CARDS[wreck].says;
@@ -102,25 +197,34 @@ export function WreckButton({
   wreck,
   open,
   onToggle,
+  likeStory = true,
 }: {
   ship: ShipId;
   wreck: ShipId;
   open: boolean;
   onToggle: () => void;
+  /** Another ship's wreck: just like its ship (a little ★), or a surprise (?). */
+  likeStory?: boolean;
 }) {
   const card = WRECK_CARDS[wreck];
   const own = wreck === ship;
+  const fate = own
+    ? ""
+    : likeStory
+      ? `just like the ${getShip(wreck).name}, `
+      : "a surprise, ";
   return (
     <button
       type="button"
       aria-label={
         open
           ? "Close the wrecks"
-          : `What happens: ${own ? "her real wreck, " : ""}${card.says}. Tap to choose another`
+          : `What happens: ${own ? "her real wreck, " : fate}${card.says}. Tap to choose another`
       }
       aria-expanded={open}
       data-testid="shipwreck-wreck-button"
       data-wreck={wreck}
+      data-like-story={own ? undefined : String(likeStory)}
       onClick={onToggle}
       className={`pointer-events-auto relative grid size-16 shrink-0 touch-manipulation place-items-center overflow-hidden rounded-full border bg-gradient-to-b ${card.sky} text-white shadow-lg shadow-black/40 active:scale-95 ${
         open ? "border-sky-200 ring-4 ring-sky-400/80" : "border-white/25"
@@ -136,6 +240,14 @@ export function WreckButton({
           className="absolute left-2.5 top-1.5 text-sm leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
         >
           ★
+        </span>
+      )}
+      {!own && !likeStory && (
+        <span
+          aria-hidden="true"
+          className="absolute right-2 top-1 text-sm font-bold leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
+        >
+          ?
         </span>
       )}
     </button>

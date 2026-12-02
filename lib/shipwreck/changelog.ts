@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.29.0",
+    date: "2026-12-01",
+    title: "Sink just like the real wreck",
+    highlights: [
+      "Put any ship in another ship's wreck and choose how she goes down. Tap the wreck button and pick one of the two big buttons",
+      "Like the Titanic: she sinks at the same pace the real ship did, and breaks in two if that ship broke, rolls over if it rolled, or turns upside down like the Poseidon",
+      "Surprise!: the game's physics decides, like before. She might float, sink or break",
+      "Her own wreck always goes the way it really happened",
+    ],
+  },
+  {
     version: "1.28.2",
     date: "2026-12-01",
     title: "A tidy Grand Staircase on the Lusitania",
