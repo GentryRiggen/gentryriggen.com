@@ -244,27 +244,7 @@ export function feed(pet: Pet, food: FoodId, now: number): Outcome {
     if (feeds < RELIGHT_FEEDS) {
       return { pet: { ...pet, relightFeeds: feeds }, events };
     }
-    const lit: Pet = {
-      ...pet,
-      state: "alive",
-      emberAt: null,
-      relightFeeds: 0,
-      glow: 40,
-      fuel: 50,
-      // Happy and tidy again, so glow can recover instead of slipping back.
-      joy: 60,
-      ash: 0,
-      ashHours: 0,
-      tickedAt: now,
-    };
-    events.push(
-      { type: "state", to: "relit" },
-      { type: "care", action: "relight" }
-    );
-    return {
-      pet: grantXp(earn(lit, SPARKS.relight, "relight", events), 20, events),
-      events,
-    };
+    return relight(pet, now);
   }
   if (pet.fuel >= 100) {
     events.push({ type: "overfed" });
@@ -283,6 +263,39 @@ export function feed(pet: Pet, food: FoodId, now: number): Outcome {
     next = grantXp(next, 10, events);
   }
   return { pet: next, events };
+}
+
+/**
+ * The stats an ember (or a pet back from the Memory Grove) comes back with:
+ * happy and tidy, so glow can recover instead of slipping back.
+ */
+const RELIT_STATS = {
+  state: "alive",
+  emberAt: null,
+  relightFeeds: 0,
+  glow: 40,
+  fuel: 50,
+  joy: 60,
+  ash: 0,
+  ashHours: 0,
+} as const satisfies Partial<Pet>;
+
+/**
+ * Lights an ember up again: the third relight feed and the Comet Home game
+ * both end here. Any time of day (the pet then follows the normal sleep
+ * rules). A pet that is not an ember is left alone.
+ */
+export function relight(pet: Pet, now: number): Outcome {
+  if (pet.state !== "ember") return { pet, events: [] };
+  const events: PetEvent[] = [
+    { type: "state", to: "relit" },
+    { type: "care", action: "relight" },
+  ];
+  const lit: Pet = { ...pet, ...RELIT_STATS, tickedAt: now };
+  return {
+    pet: grantXp(earn(lit, SPARKS.relight, "relight", events), 20, events),
+    events,
+  };
 }
 
 /** Puffs away one ash pile. */
@@ -615,6 +628,68 @@ export function hatch(
     pets: [...save.pets, pet],
     collection,
     updatedAt: params.now,
+  };
+}
+
+/**
+ * Brings a flameling back from the Memory Grove (the Comet Home game): its
+ * name, look, worn items, level, form and hatch day come back; XP, sparks and
+ * decor start again from nothing, it knows the starting items plus everything
+ * the device has collected, and it gets a fresh online side (no friend code).
+ * Ignored when the shelf is full or the memorial entry is not there.
+ */
+export function bringBack(
+  save: SaveData,
+  memorialId: string,
+  now: number
+): { save: SaveData; events: PetEvent[]; petId: string | null } {
+  const unchanged = { save, events: [], petId: null };
+  if (save.pets.length >= MAX_PETS) return unchanged;
+  const index = save.memorial.findIndex((m) => m.id === memorialId);
+  if (index === -1) return unchanged;
+  const m = save.memorial[index];
+  if (save.pets.some((p) => p.id === m.id)) return unchanged;
+  const collection = collectionOf(save);
+  const fresh = createPet({
+    id: m.id,
+    name: m.name,
+    look: m.look,
+    now,
+    collection,
+  });
+  const owns = (slot: "hat" | "face" | "neck") => {
+    const id = m.worn[slot];
+    return id !== null && fresh.unlocked.includes(unlockKey(slot, id))
+      ? id
+      : null;
+  };
+  const worn = {
+    hat: owns("hat"),
+    face: owns("face"),
+    neck: owns("neck"),
+  } as Worn;
+  const pet = ensureHappening(
+    {
+      ...fresh,
+      ...RELIT_STATS,
+      worn,
+      level: Math.max(1, Math.floor(m.level)),
+      xp: 0,
+      form: m.form,
+      bornAt: m.bornAt,
+    },
+    now
+  );
+  return {
+    save: {
+      ...save,
+      pets: [...save.pets, pet],
+      memorial: save.memorial.filter((_, i) => i !== index),
+      collection,
+      updatedAt: now,
+    },
+    events: [{ type: "state", to: "relit" }],
+    petId: pet.id,
   };
 }
 
