@@ -6,6 +6,10 @@ const DAY_MS = 24 * 3_600_000;
 
 /** Opens the game with its clock set to local noon on a fixed day. */
 async function open(page: Page, hour = 12) {
+  // The browser's own clock starts on the test day too, so a reload (which
+  // drops the game clock override) does not jump to the real date and send
+  // every pet to the Memory Grove.
+  await page.clock.setSystemTime(new Date(2026, 10, 17, hour));
   await page.goto("/flamelings");
   await page.waitForFunction(() => Boolean(window.__flamelings));
   await page.evaluate(
