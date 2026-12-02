@@ -19,6 +19,7 @@ import { trackEnd, trackStart, type RunMode } from "@/lib/shipwreck/analytics";
 import { playback, stageStory, startSpeed } from "@/lib/shipwreck/playback";
 import {
   hasWalked,
+  likeStoryOf,
   liveryOf,
   shipOf,
   whatIfOf,
@@ -261,6 +262,15 @@ export default function Shipwreck() {
     [update, persist]
   );
 
+  /** "Just like" or "Surprise!" for another ship's wreck (1.29). */
+  const chooseLikeStory = useCallback(
+    (likeStory: boolean) => {
+      update((v) => ({ ...v, likeStory }));
+      persist();
+    },
+    [update, persist]
+  );
+
   const startRun = useCallback(
     (mode: RunMode, choice: WhatIfChoice) => {
       const s = playback.getState();
@@ -315,6 +325,8 @@ export default function Shipwreck() {
         ...mine,
         ...toSea,
         ...wave,
+        // Another ship in a story: just like its ship, if chosen (1.29).
+        likeStory: mode === "real" && likeStoryOf(saveRef.current),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
@@ -606,6 +618,8 @@ export default function Shipwreck() {
           onShip={pickShip}
           wreck={wreck}
           onWreck={pickWreck}
+          likeStory={likeStoryOf(save)}
+          onLikeStory={chooseLikeStory}
           onRealNight={() =>
             startRun("real", { ids: realWhatIfIds(spec), portholesOpen: true })
           }

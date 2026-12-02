@@ -9,7 +9,7 @@ import {
   type ShipSpec,
   isDeckOpening,
 } from "./ships/types";
-import { specFor } from "./ships";
+import { getShip, specFor } from "./ships";
 import {
   createSimRunner,
   FINISHER_SPOT,
@@ -19,6 +19,7 @@ import {
   type SimRunner,
   type TorpedoHit,
 } from "./sim/run";
+import { createStoryReplayRunner } from "./sim/storyReplay";
 import { sampleTrack, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import { storyEndT } from "./story";
@@ -122,6 +123,12 @@ export interface StartOptions extends RunOptions {
    * playback is paused. Default false.
    */
   preview?: boolean;
+  /**
+   * Another ship in a story (a crossover) goes down just like the story's
+   * own ship did, at the same pace (1.29, `createStoryReplayRunner`), not
+   * by her own physics. Ignored for a ship in her own story. Default false.
+   */
+  likeStory?: boolean;
 }
 
 /**
@@ -160,6 +167,8 @@ export interface PlaybackState {
   hitTimesS: readonly number[] | null;
   /** The title's stage (`StartOptions.preview`): her storm sea runs on. */
   preview: boolean;
+  /** This run copies the story's own ship (`StartOptions.likeStory`). */
+  likeStory: boolean;
   /**
    * A wave ship's run: which wave (`SimOptions.wave`) and whether any spot
    * was open (what the wave smashed): the captions' words. Null for the
@@ -320,6 +329,7 @@ const INITIAL: PlaybackState = {
   torpedoes: [],
   hitTimesS: null,
   preview: false,
+  likeStory: false,
   waveRun: null,
   placeWaterM: 0,
   computedT: 0,
@@ -586,9 +596,19 @@ export function createPlaybackStore(
           hits: chosen,
           torpedoes: givenTorpedoes,
           preview = false,
+          likeStory: askedLikeStory = false,
           ...run
         } = options;
-        runner = makeRunner(spec, given, run);
+        const likeStory =
+          askedLikeStory && !!spec.story && spec.story !== spec.id;
+        runner = likeStory
+          ? createStoryReplayRunner(
+              spec,
+              getShip(spec.story as ShipId),
+              makeRunner,
+              run
+            )
+          : makeRunner(spec, given, run);
         const openings = given.filter((o): o is Opening => !isDeckOpening(o));
         const firstHole = openings.find(
           (o) => o.side === "starboard" && (o.t ?? 0) === 0
@@ -628,6 +648,7 @@ export function createPlaybackStore(
           torpedoes,
           hitTimesS: spec.torpedo ? torpedoes.map((h) => h.t) : null,
           preview,
+          likeStory,
           waveRun:
             spec.cause === "wave"
               ? { variant: run.wave ?? "real", smashed: given.length > 0 }
@@ -659,6 +680,7 @@ export function createPlaybackStore(
           torpedoes: [],
           hitTimesS: null,
           preview: false,
+          likeStory: false,
           waveRun: null,
           computedT: 0,
           done: false,

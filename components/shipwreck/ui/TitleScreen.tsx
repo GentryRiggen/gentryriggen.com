@@ -15,7 +15,12 @@ import { PARENT_LINES } from "../parentLine";
 import Icon from "./Icon";
 import LiveryButton from "./LiveryButton";
 import { FOCUS, PANEL, PRIMARY, SECONDARY } from "./styles";
-import WreckPicker, { WreckButton, wreckWords } from "./WreckPicker";
+import WreckPicker, {
+  SinkChoice,
+  WRECK_FATE,
+  WreckButton,
+  wreckWords,
+} from "./WreckPicker";
 
 interface TitleScreenProps {
   /** The chosen ship. */
@@ -24,6 +29,12 @@ interface TitleScreenProps {
   /** The chosen wreck (her own, or another ship's story) and its picker. */
   wreck?: ShipId;
   onWreck?: (wreck: ShipId) => void;
+  /**
+   * Another ship's wreck: whether she goes down just like its ship (1.29,
+   * default true) and its two buttons in the wreck tray.
+   */
+  likeStory?: boolean;
+  onLikeStory?: (likeStory: boolean) => void;
   onRealNight: () => void;
   onWhatIf: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
@@ -162,6 +173,8 @@ export default function TitleScreen({
   onShip,
   wreck = ship,
   onWreck,
+  likeStory = true,
+  onLikeStory,
   onRealNight,
   onWhatIf,
   livery = null,
@@ -221,7 +234,11 @@ export default function TitleScreen({
             className={aboutOpen ? "block" : "line-clamp-2 short:line-clamp-1"}
           >
             {crossover
-              ? `${PARENT_LINES[wreck].replace(" You can walk her open decks.", "")} Here the ${spec.name} takes her place: what happens next is the game's physics, not history.`
+              ? `${PARENT_LINES[wreck].replace(" You can walk her open decks.", "")} Here the ${spec.name} takes her place: ${
+                  likeStory
+                    ? `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                    : "what happens next is the game's physics, not history."
+                }`
               : PARENT_LINES[ship]}
           </span>
         </button>
@@ -254,9 +271,22 @@ export default function TitleScreen({
               wreck={wreck}
               onWreck={(w) => {
                 onWreck(w);
-                setWrecksOpen(false);
+                // Another ship's wreck stays open on how she sinks.
+                if (w === ship || !onLikeStory) setWrecksOpen(false);
               }}
             />
+            {crossover && onLikeStory && (
+              <div className="mt-2 border-t border-white/10 pt-2">
+                <SinkChoice
+                  wreck={wreck}
+                  likeStory={likeStory}
+                  onLikeStory={(v) => {
+                    onLikeStory(v);
+                    setWrecksOpen(false);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
         <div
@@ -327,7 +357,11 @@ export default function TitleScreen({
             data-testid="shipwreck-real-night"
             aria-label={
               crossover
-                ? `Play: the ${spec.name} meets ${wreckWords(wreck)}`
+                ? `Play: the ${spec.name} meets ${wreckWords(wreck)}${
+                    likeStory && onLikeStory
+                      ? `, and ${WRECK_FATE[wreck].words} like the ${getShip(wreck).name}`
+                      : ""
+                  }`
                 : `${story.realLabel}: watch what happened`
             }
             onClick={onRealNight}
@@ -357,6 +391,7 @@ export default function TitleScreen({
               wreck={wreck}
               open={wrecksOpen}
               onToggle={() => setWrecksOpen((o) => !o)}
+              likeStory={likeStory || !onLikeStory}
             />
           )}
           {onLivery && (

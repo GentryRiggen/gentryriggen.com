@@ -34,6 +34,12 @@ export interface ShipwreckSave {
    */
   wreck?: ShipId;
   /**
+   * How another ship goes down in a story (1.29): false is "Surprise" (the
+   * game's physics decides), true or missing "Just like" the story's own
+   * ship, at the same pace. Kept across ships and wrecks.
+   */
+  likeStory?: boolean;
+  /**
    * The last What if? of every other ship (1.1). The Titanic's stays in
    * `lastWhatIf`, where 1.0 kept it.
    */
@@ -177,6 +183,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   };
   if (isShipId(raw.ship)) save.ship = raw.ship;
   if (isShipId(raw.wreck)) save.wreck = raw.wreck;
+  if (typeof raw.likeStory === "boolean") save.likeStory = raw.likeStory;
   if (isObj(raw.whatIfByShip)) {
     const byShip: Partial<Record<ShipId, ShipWhatIf>> = {};
     for (const [ship, value] of Object.entries(raw.whatIfByShip)) {
@@ -238,6 +245,11 @@ export function shipOf(save: ShipwreckSave): ShipId {
 /** The wreck a save chose for her ship (missing: her own). */
 export function wreckOf(save: ShipwreckSave): ShipId {
   return save.wreck ?? shipOf(save);
+}
+
+/** Whether another ship in a story goes down just like its ship (default yes). */
+export function likeStoryOf(save: ShipwreckSave): boolean {
+  return save.likeStory !== false;
 }
 
 /** A ship's last What if? (the Titanic's from `lastWhatIf`). */

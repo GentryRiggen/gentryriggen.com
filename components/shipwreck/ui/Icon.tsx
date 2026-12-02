@@ -38,6 +38,7 @@ export type IconName =
   | "break"
   | "sinks"
   | "afloat"
+  | "capsize"
   | "close"
   | "replay"
   | "wreck"
@@ -138,6 +139,9 @@ const PATHS: Record<IconName, string> = {
   sinks: "M2 8h20M12 11v9M8 16l4 4 4-4",
   afloat:
     "M3 16c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 13h14l-2-4H7zM10 9V6h4v3",
+  // Her hull keel up on the waves (the afloat picture turned over).
+  capsize:
+    "M3 8c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 11h14l-2 4H7zM10 15v3h4v-3",
   close: "M6 6l12 12M18 6L6 18",
   replay: "M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5",
   wreck: "M2 20h20M4 20l3-5h9l4 5M8 15v-3M13 15v-4",
