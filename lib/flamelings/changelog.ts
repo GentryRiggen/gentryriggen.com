@@ -24,7 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       "At the top, a sleepy moon wakes up and boops your spark into a comet. Steer it back down into the campfire for a KABOOM of fireworks, and your flameling pops out happy. More stars make more fireworks",
       "There is no timer and you can't lose. Every flight ends with your flameling back home",
       "Flamelings in the Memory Grove can come back too: tap Bring back on their card and fly them home. They keep their name, look and level. If the shelf is full, make room first",
-      "Feeding an ember three times still lights it up too",
+      "Feeding an ember three times still lights it up too, and either way your flameling comes back bright and happy instead of faded",
     ],
   },
   {

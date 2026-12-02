@@ -217,7 +217,17 @@ export default function PetView({ petId }: { petId: string }) {
   const countEmote = useFlamelings((s) => s.emote);
   const relight = useFlamelings((s) => s.relight);
   const shelf = useFlamelings((s) => s.save.pets);
+  const keep = useFlamelings((s) => s.keep);
   const [isComet, setIsComet] = useState(false);
+  /** The relight did not save (another tab wrote first): offer another go. */
+  const [isRetry, setIsRetry] = useState(false);
+
+  // While Comet Home flies this ember home it cannot go out to the Grove.
+  useEffect(() => {
+    if (!isComet) return;
+    keep(petId);
+    return () => keep(null);
+  }, [isComet, keep, petId]);
   const [panel, setPanel] = useState<Panel>(null);
   const [game, setGame] = useState<PlayGame | null>(null);
   const [flying, setFlying] = useState<FoodId | null>(null);
@@ -569,11 +579,22 @@ export default function PetView({ petId }: { petId: string }) {
                 ).join(" ")}
               </span>
             </p>
+            {isRetry && (
+              <p
+                role="status"
+                data-testid="relight-retry"
+                className="text-center text-base font-bold text-[#7a5a78]"
+              >
+                <span aria-hidden="true">🙈 </span>Oops, that one didn&apos;t
+                stick. Tap Relight! to fly again.
+              </p>
+            )}
             <button
               type="button"
               data-testid="relight-start"
               onClick={() => {
                 setPanel(null);
+                setIsRetry(false);
                 setIsComet(true);
               }}
               className={`${PRIMARY_BUTTON_BASE} flex shrink-0 items-center gap-2 px-6 py-3 text-2xl`}
@@ -708,9 +729,13 @@ export default function PetView({ petId }: { petId: string }) {
           decor={pet.decor}
           onClose={() => setIsComet(false)}
           onDone={() => {
+            const events = relight(pet.id);
             setIsComet(false);
-            relight(pet.id);
-            play("dance");
+            const still = useFlamelings
+              .getState()
+              .save.pets.find((p) => p.id === pet.id);
+            if (events.length > 0) play("dance");
+            else if (still?.state === "ember") setIsRetry(true);
           }}
         />
       )}

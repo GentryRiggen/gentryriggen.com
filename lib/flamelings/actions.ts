@@ -267,15 +267,16 @@ export function feed(pet: Pet, food: FoodId, now: number): Outcome {
 
 /**
  * The stats an ember (or a pet back from the Memory Grove) comes back with:
- * happy and tidy, so glow can recover instead of slipping back.
+ * bright (no fading), happy and tidy, so it looks well at once and does not
+ * slip back.
  */
 const RELIT_STATS = {
   state: "alive",
   emberAt: null,
   relightFeeds: 0,
-  glow: 40,
-  fuel: 50,
-  joy: 60,
+  glow: 85,
+  fuel: 70,
+  joy: 90,
   ash: 0,
   ashHours: 0,
 } as const satisfies Partial<Pet>;
@@ -701,7 +702,9 @@ export function settle(
   save: SaveData,
   now: number,
   /** Per pet id, the window of a happening on screen (kept until it ends). */
-  hold: { petId: string; window: string } | null = null
+  hold: { petId: string; window: string } | null = null,
+  /** A pet being flown home in Comet Home: it never goes out meanwhile. */
+  keepId: string | null = null
 ): { save: SaveData; events: { petId: string; event: PetEvent }[] } {
   const events: { petId: string; event: PetEvent }[] = [];
   const pets: Pet[] = [];
@@ -720,7 +723,7 @@ export function settle(
     if (was === "alive" && next.state === "ember") {
       events.push({ petId: pet.id, event: { type: "state", to: "ember" } });
     }
-    if (isOut(next, now) && next.emberAt !== null) {
+    if (isOut(next, now) && next.emberAt !== null && next.id !== keepId) {
       const outAt = next.emberAt + 5 * DAY_MS;
       memorial.push({
         id: next.id,

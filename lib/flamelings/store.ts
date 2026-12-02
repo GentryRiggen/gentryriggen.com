@@ -136,6 +136,8 @@ export interface FlamelingsStore {
   view: View;
   celebrations: Celebration[];
   holding: { petId: string; window: string } | null;
+  /** The ember being flown home in Comet Home: it cannot go out meanwhile. */
+  keeping: string | null;
   /** Events of the last action, for the screen to react to (id bumps each). */
   lastEvents: { id: number; petId: string; events: PetEvent[] } | null;
 
@@ -175,6 +177,8 @@ export interface FlamelingsStore {
     happening: { window: string; kind: HappeningKind },
     result?: HappeningResult
   ): PetEvent[];
+  /** Comet Home is flying this ember home (null when the game closes). */
+  keep(petId: string | null): void;
   /** The happening on screen (never swapped for the next window's), or null. */
   hold(holding: { petId: string; window: string } | null): void;
   /** Collects the sparks a shooting-star wish held overnight. */
@@ -215,7 +219,12 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     const loaded = loadSaveResult(t);
     canWrite = loaded.writable;
     lastRaw = readRaw();
-    const { save, events } = settle(loaded.save, t, get().holding);
+    const { save, events } = settle(
+      loaded.save,
+      t,
+      get().holding,
+      get().keeping
+    );
     // A form picked while settling needs its card and its stat, as in init.
     const grown = events
       .filter((e) => e.event.type === "evolve")
@@ -290,6 +299,7 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     view: { screen: "shelf" },
     celebrations: [],
     holding: null,
+    keeping: null,
     lastEvents: null,
 
     init() {
@@ -303,7 +313,12 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
       const loaded = loadSaveResult(t);
       canWrite = loaded.writable;
       lastRaw = readRaw();
-      const { save, events } = settle(loaded.save, t, get().holding);
+      const { save, events } = settle(
+        loaded.save,
+        t,
+        get().holding,
+        get().keeping
+      );
       if (canWrite && writeSave(save)) lastRaw = readRaw();
       // A pet from an older save that is already a Blaze grows up on load.
       const cards = events.flatMap((e) =>
@@ -353,7 +368,12 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     tick() {
       if (get().locked) return;
       const t = now();
-      const { save, events } = settle(get().save, t, get().holding);
+      const { save, events } = settle(
+        get().save,
+        t,
+        get().holding,
+        get().keeping
+      );
       if (!persist(save)) return;
       trackEvents(events.map((e) => e.event));
       playEventSounds(events.map((e) => e.event));
@@ -398,7 +418,11 @@ export const useFlamelings = create<FlamelingsStore>((set, get) => {
     },
 
     feed: (petId, food) => act(petId, (pet, t) => feedAction(pet, food, t)),
-    relight: (petId) => act(petId, (pet, t) => relightAction(pet, t)),
+    relight(petId) {
+      if (get().locked) return [];
+      return act(petId, (pet, t) => relightAction(pet, t));
+    },
+    keep: (keeping) => set({ keeping }),
 
     bringBack(memorialId) {
       get().tick();

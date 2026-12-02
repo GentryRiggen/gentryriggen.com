@@ -19,7 +19,8 @@ import {
   tapPet,
 } from "../actions";
 import { UNLOCK_ORDER } from "../catalog";
-import { advance, OUT_AFTER_MS } from "../sim";
+import { advance, moodOf, OUT_AFTER_MS } from "../sim";
+import { fadeLevel } from "../status";
 import type { Memorial, Pet } from "../types";
 
 const look = { colour: "ember", shape: "flame", eyes: "round" } as const;
@@ -86,7 +87,7 @@ describe("feed", () => {
 });
 
 describe("relight", () => {
-  it("takes three feeds, then glow 40 and fuel 50", () => {
+  it("takes three feeds, then comes back healthy and happy", () => {
     let pet = make({ state: "ember", emberAt: noon, fuel: 0, glow: 0 });
     pet = feed(pet, "twig", noon).pet;
     expect(pet.state).toBe("ember");
@@ -95,8 +96,8 @@ describe("relight", () => {
     const last = feed(pet, "twig", noon);
     expect(last.pet).toMatchObject({
       state: "alive",
-      glow: 40,
-      fuel: 50,
+      glow: 85,
+      fuel: 70,
       emberAt: null,
     });
     expect(last.events).toContainEqual({ type: "state", to: "relit" });
@@ -112,7 +113,7 @@ describe("relight", () => {
       relightFeeds: 2,
     });
     const lit = feed(pet, "log", noon).pet;
-    expect(advance(lit, noon, noon + 2 * HOUR).fuel).toBeLessThan(50);
+    expect(advance(lit, noon, noon + 2 * HOUR).fuel).toBeLessThan(70);
   });
 });
 
@@ -128,12 +129,18 @@ describe("relight recovery", () => {
       relightFeeds: 2,
     });
     const lit = feed(ember, "log", noon).pet;
-    expect(lit).toMatchObject({ joy: 60, ash: 0, glow: 40, fuel: 50 });
+    expect(lit).toMatchObject({ joy: 90, ash: 0, glow: 85, fuel: 70 });
     const nextDay = advance(lit, noon, noon + 24 * HOUR);
     expect(nextDay.state).toBe("alive");
     expect(nextDay.glow).toBeGreaterThan(0);
     // Glow climbs while it is fed and happy.
-    expect(advance(lit, noon, noon + 2 * HOUR).glow).toBeGreaterThan(40);
+    expect(advance(lit, noon, noon + 2 * HOUR).glow).toBeGreaterThan(85);
+  });
+
+  it("looks bright and happy straight away (no fading, a happy face)", () => {
+    const lit = relight(make({ state: "ember", emberAt: noon }), noon).pet;
+    expect(fadeLevel(lit)).toBe(0);
+    expect(moodOf(lit, noon)).toBe("happy");
   });
 
   it("hatches full and happy", () => {
@@ -401,9 +408,9 @@ describe("relight (Comet Home)", () => {
       state: "alive",
       emberAt: null,
       relightFeeds: 0,
-      glow: 40,
-      fuel: 50,
-      joy: 60,
+      glow: 85,
+      fuel: 70,
+      joy: 90,
       ash: 0,
       sparks: SPARKS.relight,
       xp: 20,
@@ -470,9 +477,9 @@ describe("bringBack", () => {
       tickedAt: later,
       state: "alive",
       emberAt: null,
-      glow: 40,
-      fuel: 50,
-      joy: 60,
+      glow: 85,
+      fuel: 70,
+      joy: 90,
       ash: 0,
       sparks: 0,
       decor: [],
@@ -514,6 +521,23 @@ describe("bringBack", () => {
     });
     const save = { ...emptySave(noon), memorial: [memorial()] };
     expect(bringBack(save, "nobody", later).save).toBe(save);
+  });
+
+  it("keeps an ember Comet Home is flying out of the Grove", () => {
+    const ember = make({
+      state: "ember",
+      emberAt: noon,
+      tickedAt: noon,
+      fuel: 0,
+      glow: 0,
+    });
+    const save = { ...emptySave(noon), pets: [ember] };
+    const later = noon + OUT_AFTER_MS + HOUR;
+    const kept = settle(save, later, null, "a").save;
+    expect(kept.pets.map((p) => p.id)).toEqual(["a"]);
+    expect(kept.memorial).toEqual([]);
+    expect(relight(kept.pets[0], later).pet.state).toBe("alive");
+    expect(settle(save, later).save.memorial).toHaveLength(1);
   });
 
   it("survives the next settle as a live pet", () => {
