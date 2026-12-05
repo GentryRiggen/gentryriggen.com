@@ -14,6 +14,7 @@ describe("each ship's liveries (R28)", () => {
     const ids = (id: (typeof SHIP_IDS)[number]) =>
       realLiveries(getShip(id)).map((l) => l.id);
     expect(ids("titanic")).toEqual(["white-star-1912"]);
+    expect(ids("olympic")).toEqual(["white-star-1911", "dazzle-1918"]);
     expect(ids("fitzgerald")).toEqual(["columbia-1975"]);
     expect(ids("lusitania")).toEqual(["war-1915", "cunard-1907"]);
     expect(ids("carpathia")).toEqual(["dazzle-1918", "cunard-1912"]);

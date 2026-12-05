@@ -477,6 +477,12 @@ export class AfternoonEffects {
   private slotsOf: unknown = null;
   /** A mine ship (the Britannic): her boats stowed until lowered. */
   private readonly mine: boolean;
+  /**
+   * A collision ship (the Olympic's Hawke crash): no column of water at
+   * the hit (the bow's spray is the scene's, `Effects`), and her boats
+   * stay in their chocks: nobody left her (R9).
+   */
+  private readonly collision: boolean;
   private readonly swingS: number;
   private readonly lowerS: number;
   /** Where her rockets go up (ship frame): her starboard bridge wing. */
@@ -495,6 +501,7 @@ export class AfternoonEffects {
     private readonly size: Float32Array
   ) {
     this.mine = spec.cause === "mine";
+    this.collision = spec.cause === "collision";
     this.swingS = this.mine ? MINE_BOAT_SWING_S : SWING_S;
     this.lowerS = this.mine ? MINE_BOAT_LOWER_S : LOWER_S;
     const bridge = placeFor(spec.id, "bridge");
@@ -556,7 +563,7 @@ export class AfternoonEffects {
     }
     for (const mdl of f.models) this.hangBoats(f, mdl);
     if (f.visible) this.funnelSmoke(f, f.visible);
-    if (f.openings.length > 0) this.theHit(f);
+    if (f.openings.length > 0 && !this.collision) this.theHit(f);
     this.rockets(f);
     return this.n;
   }
@@ -672,7 +679,8 @@ export class AfternoonEffects {
       // A mine ship's boats wait in their chocks (or gantry) until their
       // turn; a gantry swings its boats out as a davit would, and an
       // inboard boat goes out on its outboard partner's davits.
-      if (this.mine ? age < 0 : !info.hasDavits && i !== f.rideIndex) {
+      const stowed = this.mine || this.collision;
+      if (stowed ? age < 0 : !info.hasDavits && i !== f.rideIndex) {
         mdl.boats.stow(i);
         continue;
       }
@@ -688,7 +696,7 @@ export class AfternoonEffects {
       // Lowered to the Promenade deck to load, from a minute after the hit.
       const k = order++ % 11;
       const load =
-        hit && !this.mine
+        hit && !stowed
           ? LOAD_DROP_M * Math.min(1, Math.max(0, (t - 70 - k * 18) / 60))
           : 0;
       let fall = headZ - info.z + load;
@@ -700,7 +708,7 @@ export class AfternoonEffects {
         fall += toSea * Math.max(0, (age - swingS) / lowerS);
       }
       this.v.copy(this.head).addScaledVector(hf.down, fall);
-      if (this.mine && age < swingS) {
+      if (stowed && age < swingS) {
         // Swinging out from where it was stowed.
         const u = age / swingS;
         const e = u * u * (3 - 2 * u);

@@ -4,6 +4,8 @@ import type { ShipId } from "@/lib/shipwreck/ships/types";
 export const PARENT_LINES: Record<ShipId, string> = {
   titanic:
     "Based on the real sinking of the Titanic in 1912. More than 1,500 people died; this game shows only the ship. You can walk her open decks and some of her rooms.",
+  olympic:
+    "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows only the ship. You can walk her open decks and some of her rooms.",
   lusitania:
     "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows only the ship. You can walk her open decks.",
   fitzgerald:

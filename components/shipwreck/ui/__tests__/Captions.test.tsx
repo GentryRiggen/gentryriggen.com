@@ -82,6 +82,23 @@ describe("Captions", () => {
     );
   });
 
+  it("says the Olympic's two run-in lines: the Hawke beside her, then turning in", () => {
+    const store = createPlaybackStore();
+    act(() => store.setState({ ship: "olympic", t: -30, minT: -30 }));
+    render(<Captions store={store} />);
+    expect(screen.getByTestId("shipwreck-caption").textContent).toMatch(
+      /^12:45 PM — She steams past the town of Cowes/
+    );
+    act(() => store.setState({ t: -25 }));
+    expect(screen.getByTestId("shipwreck-caption").textContent).toMatch(
+      /Cowes/
+    );
+    act(() => store.setState({ t: -10 }));
+    expect(screen.getByTestId("shipwreck-caption").textContent).toMatch(
+      /— HMS Hawke turns toward her!$/
+    );
+  });
+
   it("captions only the first of the Fitzgerald's hatch covers to go", () => {
     const store = createPlaybackStore();
     const ev = (t: number, index: number) => ({

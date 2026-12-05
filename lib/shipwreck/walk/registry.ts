@@ -38,6 +38,16 @@ export const SHIP_WALKS: Partial<Record<ShipId, ShipWalk>> = {
     interior: TITANIC_INTERIOR,
     spots: TITANIC_SPOTS,
   },
+  // Her sister's deck map, spots and rooms, by reference (spec R19): the
+  // same frames and decks, and every room the Titanic's walk has (the Grand
+  // Staircase, a B deck suite corridor, Scotland Road, a third-class cabin)
+  // the Olympic had in 1911. Water inside follows her own compartments,
+  // which have the Titanic's ids.
+  olympic: {
+    deck: TITANIC_WALK,
+    interior: TITANIC_INTERIOR,
+    spots: TITANIC_SPOTS,
+  },
   lusitania: {
     deck: LUSITANIA_WALK,
     interior: LUSITANIA_INTERIOR,

@@ -15,6 +15,8 @@ import {
   TITANIC_WALK,
   walkMapFor,
 } from "..";
+import { SHIP_WALKS, spotsFor } from "../registry";
+import { TITANIC_SPOTS } from "../titanicDecks";
 
 describe("walk registry", () => {
   it("merges the Titanic's interior once", () => {
@@ -35,8 +37,28 @@ describe("walk registry", () => {
     );
   });
 
-  it("has interiors for the Titanic, the Britannic, the Lusitania, the Carpathia, the Concordia (her pool hall), the Fitzgerald and the Poseidon (her ballroom) only", () => {
+  it("walks the Olympic on her sister's decks and rooms, by reference (spec R19)", () => {
+    expect(SHIP_WALKS.olympic).toEqual({
+      deck: TITANIC_WALK,
+      interior: TITANIC_INTERIOR,
+      spots: TITANIC_SPOTS,
+    });
+    expect(SHIP_WALKS.olympic!.deck).toBe(TITANIC_WALK);
+    expect(interiorFor("olympic")).toBe(TITANIC_INTERIOR);
+    expect(spotsFor("olympic")).toBe(TITANIC_SPOTS);
+    const map = walkMapFor("olympic");
+    expect(map).not.toBeNull();
+    expect(map).toEqual(walkMapFor("titanic"));
+    expect(walkMapFor("olympic")).toBe(map);
+    // Her rooms are the Titanic's, the Grand Staircase among them, and the
+    // camera picker's entries come with them.
+    expect(map!.areas.map((a) => a.id)).toContain("gs-boat");
+    expect(interiorFor("olympic")!.entries?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("has interiors for the Titanic (and the Olympic, hers), the Britannic, the Lusitania, the Carpathia, the Concordia (her pool hall), the Fitzgerald and the Poseidon (her ballroom) only", () => {
     expect(interiorFor("titanic")).toBe(TITANIC_INTERIOR);
+    expect(interiorFor("olympic")).toBe(TITANIC_INTERIOR);
     expect(interiorFor("concordia")).toBe(CONCORDIA_INTERIOR);
     expect(interiorFor("britannic")).toBe(BRITANNIC_INTERIOR);
     expect(interiorFor("lusitania")).toBe(LUSITANIA_INTERIOR);

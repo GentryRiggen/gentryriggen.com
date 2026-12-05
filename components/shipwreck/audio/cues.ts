@@ -168,6 +168,20 @@ export const CARPATHIA_GULL_RARITY = 2.5;
  */
 export const POSEIDON_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {};
 
+/**
+ * The Olympic's afternoon (R20): the Titanic's sounds, the Hawke's blow
+ * the iceberg's crunch (the `collision` scrape). Nobody left her, so no
+ * rockets and no davits even if a run ever scripts them (a crossover into
+ * her story inherits her empty list). A What if that sinks her keeps the
+ * Titanic's going-down cues.
+ */
+export const OLYMPIC_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  rocket: undefined,
+  "boat-lowered": undefined,
+  "last-boat": undefined,
+};
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "poseidon") return POSEIDON_EVENT_CUES;
@@ -175,6 +189,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "fitzgerald") return FITZGERALD_EVENT_CUES;
   if (ship === "britannic") return BRITANNIC_EVENT_CUES;
   if (ship === "carpathia") return CARPATHIA_EVENT_CUES;
+  if (ship === "olympic") return OLYMPIC_EVENT_CUES;
   return EVENT_CUES;
 }
 

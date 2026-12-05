@@ -3,7 +3,10 @@ import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
+import { isDeckOpening, type Opening } from "@/lib/shipwreck/ships/types";
+import { whatIfOpenings, whatIfRealIds } from "@/lib/shipwreck/sim/run";
 import { fitzgeraldRecipe } from "../../model/fitzgeraldRecipe";
 import { lusitaniaRecipe } from "../../model/lusitaniaRecipe";
 import { spotAria } from "@/lib/shipwreck/whatIf";
@@ -304,5 +307,42 @@ describe("the water in her named boxes (the Poseidon, Task 9)", () => {
     // Without box water (every other ship), none.
     const plain = render(<HullDiagram spec={poseidon} title="Side" />);
     expect(plain.container.querySelector("[data-box-water]")).toBeNull();
+  });
+});
+
+describe("the Olympic's diagram (spec R16)", () => {
+  it("has her funnels, HMS Hawke's chips and her real holes drawn", () => {
+    // Her own White Star funnel paint (body and top band on each of four).
+    const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
+    const fills = funnelFills(olympic);
+    expect(fills).toHaveLength(8);
+    expect(new Set(fills)).toEqual(
+      new Set([hex(olympic.funnelPaint!.funnel), hex(olympic.funnelPaint!.top)])
+    );
+    const real = whatIfRealIds(olympic);
+    const openings = whatIfOpenings(olympic, real).filter(
+      (o): o is Opening => !isDeckOpening(o)
+    );
+    expect(openings.length).toBeGreaterThan(0);
+    const { getByTestId, container } = render(
+      <HullDiagram
+        spec={olympic}
+        title="Side"
+        openings={openings}
+        selected={new Set(real)}
+        onToggle={() => {}}
+      />
+    );
+    expect(getByTestId("shipwreck-comp-aft-peak")).toHaveAccessibleName(
+      "Back peak: HMS Hawke's bow hits here"
+    );
+    expect(getByTestId("shipwreck-comp-hold1")).toHaveAccessibleName(
+      spotAria(olympic, "hold1", false)
+    );
+    // No plan from above (her compartments span her breadth, as the
+    // Titanic's), so no torpedo side is named.
+    expect(
+      container.querySelector('[data-testid="shipwreck-struck-side"]')
+    ).toBeNull();
   });
 });

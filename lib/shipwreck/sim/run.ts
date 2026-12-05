@@ -2328,12 +2328,14 @@ function step(w: World): void {
       // A torpedo's holes (tens of m²) trade water with the sea in a slow
       // cycle of tiny steps around her level: for a torpedo ship the
       // average also counts (the iceberg ships keep the 1.0 test exactly);
-      // so do a rocks ship's gashes and the door between them.
+      // so do a rocks ship's gashes and the door between them, and a
+      // rammer's holes (the Olympic's two, about a square metre each).
       const still =
         (abs(b.netFlow) < STEADY_INFLOW_M3S ||
           ((w.spec.cause === "torpedo" ||
             w.spec.cause === "mine" ||
-            w.spec.cause === "rocks") &&
+            w.spec.cause === "rocks" ||
+            w.spec.cause === "collision") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&

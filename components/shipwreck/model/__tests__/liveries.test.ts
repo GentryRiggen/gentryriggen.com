@@ -11,6 +11,7 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { funLiveries, type ShipSpec } from "@/lib/shipwreck/ships/types";
 import { buildShipPart } from "../buildShip";
@@ -89,7 +90,7 @@ afterAll(() => {
 });
 
 describe("fun paints (1.7)", () => {
-  it.each([titanic, lusitania, fitzgerald, carpathia, britannic])(
+  it.each([titanic, lusitania, fitzgerald, carpathia, britannic, olympic])(
     "$id: every fun paint builds the first time she wears it, then swaps colours only",
     (spec) => {
       const fun = funLiveries(spec);
@@ -133,6 +134,7 @@ describe.each([
   [lusitania, "war-1915", "cunard-1907"],
   [carpathia, "dazzle-1918", "cunard-1912"],
   [britannic, "hospital", "liner"],
+  [olympic, "white-star-1911", "dazzle-1918"],
 ] as const)("%s's liveries, switched live", (spec, base, other) => {
   const model = build(spec);
   const h = model.handles;

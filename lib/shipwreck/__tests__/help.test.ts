@@ -1,6 +1,14 @@
-import { bowDownText, helpFor, leanText, powerText, waterText } from "../help";
+import {
+  bowDownText,
+  helpFor,
+  leanText,
+  powerText,
+  waterText,
+  type HelpTopic,
+} from "../help";
 import { concordia } from "../ships/concordia";
 import { lusitania } from "../ships/lusitania";
+import { olympic } from "../ships/olympic";
 import { poseidon } from "../ships/poseidon";
 import { titanic } from "../ships/titanic";
 import { SHIP_WALKS } from "../walk/registry";
@@ -126,5 +134,37 @@ describe("the wave ship's lean card", () => {
     expect(lean("ahead")).toMatch(/bow/);
     expect(lean("ahead")).not.toMatch(/port side/);
     expect(lean("ahead")).not.toMatch(/rolled her/);
+  });
+});
+
+describe("the Olympic's help (spec R21)", () => {
+  it("words her cards for the Hawke crash, for her and any ship in it", () => {
+    const words = (ship: typeof olympic) =>
+      (["controls", "water", "bow", "lean", "power"] as HelpTopic[])
+        .flatMap((t) => [
+          helpFor(t, null, ship).title,
+          ...helpFor(t, null, ship).lines,
+        ])
+        .join(" ");
+    const all = words(olympic);
+    expect(all).toContain("HMS Hawke");
+    expect(all).toContain("Olympic weighed about 49,000 t");
+    expect(all).toContain("how fast the afternoon goes");
+    expect(all).toContain(
+      "the Bridge, the Grand Staircase, Boiler Room 6 and the Engine Room"
+    );
+    expect(all).toContain(
+      "Real is the afternoon it really happened, and Fun is other times to try."
+    );
+    expect(all).not.toMatch(/anchor is|while she sinks|stayed at zero/);
+    expect(helpFor("bow", null, olympic).lines.join(" ")).toContain(
+      "her front stayed about level"
+    );
+    expect(all).not.toMatch(/iceberg|sank|broke apart/);
+    expect(all).not.toMatch(/attack|fight|shot|gun|kill/i);
+    // The Titanic's cards are unchanged.
+    expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
+      /The anchor is the time she really sank/
+    );
   });
 });

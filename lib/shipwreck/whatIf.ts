@@ -65,6 +65,8 @@ export function spotAria(spec: ShipSpec, id: string, on: boolean): string {
     return `${label}: ${on ? "a mine hits here" : "no mine"}`;
   if (spec.cause === "rocks")
     return `${label}: ${on ? "the rock tears it open" : "not torn"}`;
+  if (spec.cause === "collision")
+    return `${label}: ${on ? "HMS Hawke's bow hits here" : "not hit"}`;
   return `${label}: ${on ? "open" : "closed"}`;
 }
 
@@ -218,3 +220,9 @@ export const TO_SEA_TOGGLE = {
   /** One short line under it: what the wind did on the real night. */
   help: "On the real night the wind pushed her back toward the island.",
 };
+
+/** Two lists of spot ids name the same spots, whatever order they were tapped. */
+export function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  const set = new Set(a);
+  return set.size === new Set(b).size && b.every((id) => set.has(id));
+}

@@ -467,6 +467,9 @@ export type ShotId =
   | "giglio-drift"
   | "giglio-boats"
   | "giglio-aground"
+  // The Olympic's afternoon (the rest are the Lusitania's).
+  | "hawke-astern"
+  | "stern-down"
   // The Poseidon's night (poseidonShots.ts).
   | PoseidonShot;
 
@@ -493,6 +496,8 @@ export interface ShotContext {
   hitAt?: V3;
   /** When it struck (shown s; default the first moment). */
   hitT?: number;
+  /** What struck her (the Hawke), while drawn: her middle (three.js). */
+  rammerAt?: V3;
 }
 
 function body(
@@ -598,6 +603,7 @@ export function cinematicShot(
   if (ship === "concordia") return hit ? concordiaShot(track, t) : "giglio";
   if (ship === "poseidon")
     return hit ? poseidonShot(track, t) : "poseidon-party";
+  if (ship === "olympic") return hit ? olympicShot(track, t) : "afternoon";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -632,7 +638,12 @@ export function shotView(shot: ShotId, ctx: ShotContext): View {
     case "on-floor":
       return ctx.ship === "carpathia"
         ? carpathiaView(shot, ctx)
-        : lusitaniaView(shot, ctx);
+        : ctx.ship === "olympic"
+          ? olympicView(shot, ctx)
+          : lusitaniaView(shot, ctx);
+    case "hawke-astern":
+    case "stern-down":
+      return olympicView(shot, ctx);
     case "morning":
     case "turn":
       return lusitaniaView(shot, ctx);
@@ -863,6 +874,109 @@ function lusitaniaUnderwater(ctx: ShotContext): View {
     ],
     target: tgt,
   };
+}
+
+// ---------------------------------------------------------------------------
+// The Olympic's afternoon (20 m of water, the Hawke on her starboard side,
+// no boats: she settles a little by the stern and anchors off Cowes).
+
+/** Her shots after the Hawke's blow, by shown time (s). */
+export const OLYMPIC_HIT_SHOT_S = 12;
+export const OLYMPIC_ASTERN_S = 55;
+/** Then circling her and low by her stern in turn, each this long (s). */
+const OLYMPIC_CIRCLE_S = 200;
+const OLYMPIC_STERN_S = 160;
+
+function olympicShot(
+  track: Pick<SimTrack, "events" | "brokeAtT" | "sankAtT">,
+  t: number
+): ShotId {
+  // A What if that sinks her: the Lusitania's shots for her going.
+  const firstOf = (kind: string): number | null => {
+    for (const e of track.events) if (e.kind === kind) return e.t;
+    return null;
+  };
+  const going =
+    firstOf("forecastle-under") ??
+    firstOf("bow-lands") ??
+    firstOf("stern-under") ??
+    track.sankAtT;
+  if (t >= 0 && going !== null && t >= going - 60)
+    return lusitaniaShot(track, t);
+  if (t < 0) return "run-in";
+  if (t < OLYMPIC_HIT_SHOT_S) return "hit";
+  if (t < OLYMPIC_ASTERN_S) return "hawke-astern";
+  const u = (t - OLYMPIC_ASTERN_S) % (OLYMPIC_CIRCLE_S + OLYMPIC_STERN_S);
+  return u < OLYMPIC_CIRCLE_S ? "afternoon" : "stern-down";
+}
+
+/**
+ * The Olympic's afternoon: the Hawke's run-in seen from out on her
+ * starboard side (the cruiser between us and her quarter, the sun behind
+ * us); the blow, close and low; then from her starboard quarter looking
+ * back at the Hawke falling astern, her bow crushed; then circling her,
+ * and low by her stern, where she has settled. Ship-sized offsets from
+ * the hit (`hitX`), so any ship in her story is framed.
+ */
+function olympicView(shot: ShotId, ctx: ShotContext): View {
+  const b = bowBody(ctx);
+  const hitX = ctx.hitX ?? -119.6;
+  const drift = ctx.wall * 0.004;
+  switch (shot) {
+    case "run-in": {
+      // High off her starboard side, ahead of the hit, looking aft past
+      // the Hawke (running beside her, then turning in) to her quarter.
+      const sway = Math.sin(ctx.wall * 0.05) * 6;
+      return {
+        pos: levelToThree(b, [hitX + 150 + sway, -250, 70]),
+        target: shipToThree(b, [hitX - 35, -45, 4]),
+      };
+    }
+    case "hit": {
+      // Low off her starboard quarter, looking at the blow: the spray, the
+      // Hawke's bow against her side; pulling back a little.
+      const k = 1 + Math.min(Math.max(0, ctx.t), OLYMPIC_HIT_SHOT_S) / 24;
+      return {
+        pos: levelToThree(b, [hitX + 75 * k, -110 * k, 14 + 4 * k]),
+        target: shipToThree(b, [hitX - 12, -8, 9]),
+      };
+    }
+    case "hawke-astern": {
+      // Off her starboard quarter, ahead of the hit, looking aft: her stern
+      // in the near side of the frame and the Hawke falling astern beyond
+      // it, her crushed bow toward us.
+      const ram = ctx.rammerAt ?? levelToThree(b, [hitX - 150, -40, 5]);
+      const stern = shipToThree(b, [hitX - 15, 0, 8]);
+      const k = 0.65;
+      return {
+        pos: levelToThree(b, [hitX + 70, -85, 22]),
+        target: [
+          stern[0] + (ram[0] - stern[0]) * k,
+          6,
+          stern[2] + (ram[2] - stern[2]) * k,
+        ],
+      };
+    }
+    case "stern-down": {
+      // Low off her starboard quarter, close: her stern settled, the sea
+      // up over the red of her bottom paint there.
+      return {
+        pos: levelToThree(b, [hitX + 45, -175, 3]),
+        target: shipToThree(b, [hitX + 65, 0, 9]),
+      };
+    }
+    case "afternoon": {
+      // Circling slowly from her starboard quarter.
+      const a = 0.9 + drift;
+      return {
+        pos: levelToThree(b, [-Math.cos(a) * 340, -Math.sin(a) * 340, 46]),
+        target: shipToThree(b, [-10, 0, 16]),
+      };
+    }
+    default:
+      // A What if that sinks her: the Lusitania's shots of her going.
+      return lusitaniaView(shot, ctx);
+  }
 }
 
 // ---------------------------------------------------------------------------

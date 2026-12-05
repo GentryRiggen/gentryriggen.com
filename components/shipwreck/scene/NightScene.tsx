@@ -26,6 +26,7 @@ import Effects from "./Effects";
 import Environment from "./Environment";
 import Iceberg from "./Iceberg";
 import PlacePins from "./PlacePins";
+import Rammer from "./Rammer";
 import Sea from "./Sea";
 import { ShipOnStage } from "./ShipRig";
 import GreenWater from "./GreenWater";
@@ -212,6 +213,15 @@ export default function NightScene({
         <ShipOnStage store={store} runtime={runtime} />
         {settings.iceberg && <Iceberg store={store} />}
         {hasTorpedoTrack(spec) && <Torpedo store={store} />}
+        {/* What struck her (the Hawke), at every tier: it is the story. */}
+        {spec.rammer && (
+          <Rammer
+            key={`rammer-${spec.id}-${story}`}
+            store={store}
+            spec={spec}
+            runtime={runtime}
+          />
+        )}
         {storm && (
           <>
             <GreenWater store={store} runtime={runtime} spec={spec} />

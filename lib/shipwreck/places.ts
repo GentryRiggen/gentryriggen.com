@@ -769,9 +769,30 @@ export const POSEIDON_PLACES: Record<
   },
 };
 
+/**
+ * The Olympic's places (spec R21): the Titanic's, named and placed the
+ * same (the same frames and decks), with her own facts where the
+ * Titanic's tell of the iceberg. The Hawke struck far aft, by her back
+ * shaft tunnel, and twisted her starboard propeller shaft [WP-H].
+ */
+const OLYMPIC_FACTS: Partial<Record<TitanicPlaceId, string>> = {
+  bridge:
+    "The ship was steered from the wheelhouse here. Her sister the Titanic had one just like it.",
+  "boiler-room-6":
+    "Four giant boilers, each taller than a grown-up standing on a grown-up, burned coal in 24 fires. HMS Hawke hit her far behind here, so this room stayed dry.",
+  "engine-room":
+    "Two engines as tall as a four-storey house turned the outside propellers. When HMS Hawke hit her, it bent the long shaft that turned her right-hand one.",
+};
+const OLYMPIC_PLACES: readonly Place[] = PLACE_IDS.map((id) => ({
+  ...PLACES[id],
+  fact: OLYMPIC_FACTS[id] ?? PLACES[id].fact,
+}));
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
+  // Her places are the Titanic's, with her own facts (spec R21).
+  olympic: OLYMPIC_PLACES,
   lusitania: LUSITANIA_PLACE_IDS.map((id) => LUSITANIA_PLACES[id]),
   fitzgerald: FITZGERALD_PLACE_IDS.map((id) => FITZGERALD_PLACES[id]),
   carpathia: CARPATHIA_PLACE_IDS.map((id) => CARPATHIA_PLACES[id]),

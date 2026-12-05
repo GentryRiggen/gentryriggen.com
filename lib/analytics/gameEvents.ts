@@ -103,6 +103,7 @@ export function isTemplateId(id: string): id is TemplateId {
  */
 const SHIPWRECK_SHIPS = [
   "titanic",
+  "olympic",
   "lusitania",
   "fitzgerald",
   "carpathia",

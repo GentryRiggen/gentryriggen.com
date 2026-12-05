@@ -10,10 +10,10 @@ import {
   type ShipId,
   type ShipSpec,
 } from "@/lib/shipwreck/ships/types";
-import { storyOf } from "@/lib/shipwreck/story";
+import { STORY_SURVIVED, storyOf } from "@/lib/shipwreck/story";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { PARENT_LINES } from "../parentLine";
-import Icon from "./Icon";
+import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
 import { FOCUS, PANEL, PRIMARY, SECONDARY } from "./styles";
 import WreckPicker, {
@@ -52,7 +52,7 @@ const WHAT_IF: Record<
   ShipSpec["cause"],
   {
     label: string;
-    icon: "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave";
+    icon: IconName;
   }
 > = {
   iceberg: {
@@ -77,6 +77,10 @@ const WHAT_IF: Record<
   wave: {
     label: "What if? Choose what the wave smashes, and how big the wave is",
     icon: "wave",
+  },
+  collision: {
+    label: "What if? Choose where HMS Hawke's bow hits",
+    icon: "collision",
   },
 };
 
@@ -242,9 +246,19 @@ export default function TitleScreen({
             className={aboutOpen ? "block" : "line-clamp-2 short:line-clamp-1"}
           >
             {crossover
-              ? `${PARENT_LINES[wreck].replace(" You can walk her open decks.", "")} Here the ${spec.name} takes her place: ${
+              ? `${PARENT_LINES[wreck]
+                  .replace(
+                    " You can walk her open decks and some of her rooms.",
+                    ""
+                  )
+                  .replace(
+                    " You can walk her open decks.",
+                    ""
+                  )} Here the ${spec.name} takes her place: ${
                   likeStory && onLikeStory
-                    ? `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                    ? STORY_SURVIVED.includes(wreck)
+                      ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
+                      : `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
                     : "what happens next is the game's physics, not history."
                 }`
               : PARENT_LINES[ship]}

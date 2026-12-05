@@ -1105,6 +1105,28 @@ turns over faster than a real one would.
   it. The ids agree with Task 1's flags: her real ids run exactly as her
   real afternoon, and no ids run exactly as `hatchesTight` with
   `topsideDamage: false` and no hull openings (both tested).
+- 1.31, the Olympic (Task 1): `ShipId` `"olympic"` (after the Titanic in
+  `SHIP_IDS`); `cause: "collision"` (What if, words and scene treat it as
+  the iceberg's until their own tasks; the sim floods by `realNight` like
+  any ship); `ShipSpec.rammer` (`RammerSpec` in `lib/shipwreck/ram/`: what
+  struck her, `hitX`, side, angle, speed, run-in; data only, the sim never
+  reads it), moved by `crossover` by share of length like her openings. A
+  collision ship counts as steady on the averaged inflow too (as a torpedo,
+  mine or rocks ship): her two holes of about 1 m² trade water with the sea
+  in small steps around her level. Her data and calibration are in
+  `ships/olympic.ts`'s header; `olympic.test.ts` and
+  `olympicCrossovers.test.ts` (sims lane) pin her run and R13's table.
+- 1.31, the Olympic (Task 2): her What if gives a chip the real afternoon
+  did not open `spec.gash` (her real tunnel hole's band and area,
+  starboard), through the rocks ship's path in `whatIfOpenings`; the Hawke
+  strikes `rammerHitXFor(spec, ids)` (`ram/hit.ts`: the aftmost chosen
+  chip's middle, the real `hitX` for her real chips).
+  `ShipSpec.crossoverBoats`: her boats' order in another ship's story when
+  her own story lowers none (the Olympic's: the Titanic's); `crossover`'s
+  `scriptedFor` reads it before `scripted`. The story replay is unchanged:
+  a host whose rooms are longer than hers (the Carpathia) shows only the
+  back peak's water, as no room of hers has its middle in her back shaft
+  tunnel (the poses still settle her by the stern).
 - `__tests__/lusitaniaGolden.test.ts` holds the Lusitania's real afternoon
   and two What-ifs (the hit at the turbine room and at the real spot, both
   with the portholes shut) to the 1.1 sim: every event, the outcome, and
@@ -2363,6 +2385,55 @@ Her data (`ships/poseidon.ts`, each "ours"):
 - **Boats (R16).** 24 in the deck-4 recess, 12 a side, x −84 to 84 m;
   never lowered (no `boat-lowered`).
 
+## The Olympic's data and sources
+
+RMS Olympic on the afternoon of 20 September 1911, when the cruiser HMS
+Hawke struck her off Cowes: the first ship in the game that survives, by
+physics, not a rule. Sources (the spec,
+`docs/superpowers/specs/2026-12-05-shipwreck-olympic-design.md`, has every
+figure): Wikipedia, "RMS Olympic" [WP-O], "Olympic-class ocean liner"
+[WP-class], "Olympic–Hawke collision" [WP-H], "HMS Hawke (1891)" [WP-Hk]
+and "Edgar-class cruiser" [WP-E]; Wootton Bridge Historical, "Olympic"
+[WB]; the Titanic Inquiry Project's HMS Hawke page [TIP-Hk]; the Titanic's
+data (above) for everything the sisters share. Where they leave gaps:
+
+- **Her hull (R1).** The Titanic's: stations, decks, sheer, compartments
+  and bulkhead tops, superstructure, funnels, mass and stability (her night
+  condition, 9.83 m and 49,075 t: a loaded liner leaving port; no 1911
+  loading figures exist), every array copied, never shared
+  (`ships/olympic.ts`; a test checks equal and not the same object).
+- **Time and place (R2, R3).** Her clock starts at 12:46 PM (round the
+  Bramble buoy at about 12:43 PM, the crash shortly before 1 PM [WB]), in
+  20 m of sea (the deep channel off Cowes: a round figure, ours, deep
+  enough that her settled stern stays clear of the floor, as it did).
+- **Her holes (R4).** "About 50 ft from her stern" [WP-H, WB] lands at
+  bulkhead P (814 ft from the forward perpendicular), between the back peak
+  (`aft-peak`) and the back shaft tunnel (`tunnel-2`): the "two watertight
+  compartments" that flooded. The Hawke's bow struck 1 m aft of it (`hitX`
+  −119.57 m). Two starboard openings: 2.5 m aft of P in the back peak, from
+  2 m under her waterline to 0.8 m above it (the gash above and below the
+  water), 1.2 m²; 1.5 m forward of P in the tunnel, 4.3 to 1.3 m under it
+  (the gash tapering below), 1.0 m². "Two large holes" [WB]: the areas are
+  ours (calibrated below).
+- **Her way (R5).** About 16 knots at the hit [WB] (8.23 m/s); engines
+  stopped after it: she coasts with the sim's engines-stopped half-life
+  (`HEADWAY_STOP_HALF_LIFE_S`, 150 s), straight on, no turn.
+- **Shelter (R6).** Cowes Roads, where she anchored overnight [WP-O, WB]
+  (`shelter.name`), at 40 shown minutes.
+- **Nothing scripted (R9).** Nobody left the ship: no rockets, boats or
+  falling funnels (`scripted: []`). In another ship's story she lowers the
+  Titanic's 20 boats in the Titanic's order (`crossoverBoats`).
+- **HMS Hawke (R12, `lib/shipwreck/ram/hawke.ts`).** 387 ft 6 in (118.1 m)
+  overall, 60 ft (18.29 m) beam, about 24 ft (7.24 m) draught, 7,350 t, two
+  funnels, two masts [WP-Hk, WP-E, TIP-Hk]. Data only (`ShipSpec.rammer`):
+  the sim never reads it. Her side (starboard), angle (30° off the
+  Olympic's course) and speed (17 knots) are ours: no source gives the
+  angle or her speed, only that she ran beside the Olympic to starboard and
+  swung into her quarter [WB].
+- **What if (R16).** A chip the real afternoon did not open gets
+  `olympic.gash`: her real tunnel hole's band (z 5.5–8.5 m), area (1.0 m²)
+  and side.
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -2797,6 +2868,36 @@ floods only one end or her middle sinks her soonest (minutes), bow or
 stern first. In the sinking What-ifs she may roll as far as 60° from
 upright before her keel goes under (physics, afloat); the keel-under
 rule holds her keel up from then.
+
+### The Olympic's calibration
+
+Every value is physical and inside its stated range ("The Olympic's
+data"); nothing is scripted. Against the history ("two compartments
+flooded", "settled slightly by the stern" [WP-H], "stern down several
+feet" [WB], anchored in Cowes Roads), from the chosen values (real
+afternoon, `olympic.test.ts`, sims lane):
+
+| Parameter         | Value                              | Why and sensitivity                                                                                                                                                                                                                                                                                                              |
+| ----------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hole areas        | 1.2 m² (peak), 1.0 m² (tunnel)     | Both spaces fill to the sea's level "in a few minutes": 95% of their final water at 3.3 and 4.8 min (halved 6.7 and 9.5; doubled 1.7 and 2.4). Then the flooding has nowhere to go: her D deck bulkhead tops stand about 7 m clear of the sea, and every other compartment stays under 2%.                                       |
+| Water aboard      | 1,428 t                            | The back peak 19% and the tunnel 34% of their volume up to their bulkhead tops (the rest is above the sea), each within 5 cm of the sea's level.                                                                                                                                                                                 |
+| Trim              | 1.92 m (6 ft 4 in) more stern-down | The two spaces' volume decides it, not the areas: 1.92 m halved, chosen and doubled. Over the 0.6–1.5 m the spec first aimed for: any hole fills the same two spaces to the sea, and the copied compartments and permeabilities (R1) set how much. Still "several feet" [WB]; `olympic.test.ts` holds 0.6–2.1 m (up to 7 ft).    |
+| List              | 1.43° to port, ends 1.29°          | The Titanic's `tcg` (0.02 m to port); both flooded spaces are full breadth, so it moves only 0.14°.                                                                                                                                                                                                                              |
+| Steady rule       | averaged inflow (collision)        | Her two holes of about 1 m² trade water with the sea in small steps around her level (±0.1 m³/s) forever, so `run.ts` counts a `"collision"` ship as steady on the averaged inflow too, as torpedo, mine and rocks ships already were. Gated on the cause: only her runs and crossovers into her story change; the goldens pass. |
+| `floating-steady` | 35:00                              | She has settled by about 7 min, but the steady test starts at 30 min (a 1.0 rule) and needs 5 min still.                                                                                                                                                                                                                         |
+| Shelter           | 40 min (Cowes Roads)               | After `floating-steady`, so both events log and the run ends `floated` (the spec's 25 min would end `floated` without `floating-steady`).                                                                                                                                                                                        |
+
+Every ship in the Hawke crash (`olympicCrossovers.test.ts`) floats,
+settles by the stern and reaches Cowes Roads at 40 min, `floating-steady`
+first: the Titanic 1.92 m stern-down, the Lusitania 3.22 m, the
+Fitzgerald 5.99 m (her engine room 94% full), the Carpathia 2.76 m, the
+Britannic 2.06 m, the Concordia 0.84 m and the Poseidon 0.89 m. In other
+ships' wrecks the Olympic sinks as the Titanic does (the Titanic's and
+the Carpathia's: breaks at 154 and 157 min) or turns over (the
+Poseidon's), and floats in the rest. In What-ifs in the Hawke crash's
+20 m of sea a ship often ends `floated` with part of her on the floor
+(the words say so: `floorRest` in `story.ts`); only the Fitzgerald (every
+chip or the aft half) and the Carpathia (every chip) end `sank`.
 
 ## Pass criteria (enforced by `__tests__/`)
 

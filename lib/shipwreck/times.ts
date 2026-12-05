@@ -43,6 +43,7 @@ const CHIPS: Record<Exclude<TimeId, "real">, TimeChip> = {
 /** Her real hour, as a young player hears it, and its chip. */
 const REAL: Record<ShipId, { label: string; chip: TimeChip }> = {
   titanic: { label: "Real: 11:40 at night", chip: CHIPS.night },
+  olympic: { label: "Real: 12:46 in the afternoon", chip: CHIPS.afternoon },
   lusitania: { label: "Real: 2:10 in the afternoon", chip: CHIPS.afternoon },
   fitzgerald: {
     label: "Real: a stormy evening, getting dark",
@@ -74,6 +75,7 @@ const POSEIDON_DAY = "The big wave by day";
 /** Which of the made-up hours stands for her real one (not offered twice). */
 const REAL_IS: Record<ShipId, Exclude<TimeId, "real"> | null> = {
   titanic: "night",
+  olympic: "afternoon",
   lusitania: "afternoon",
   fitzgerald: null,
   carpathia: "morning",

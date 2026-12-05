@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { playback } from "@/lib/shipwreck/playback";
-import { getShip } from "@/lib/shipwreck/ships";
+import { SHIP_IDS, specFor } from "@/lib/shipwreck/ships";
 import { torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
 import NightScene from "./NightScene";
@@ -20,7 +20,7 @@ interface SceneCheckProps {
  * `&quality=high|medium|low` to pin a tier (the frame-rate monitor is off),
  * `&ship=lusitania` for her real afternoon, `&ship=fitzgerald` for her
  * storm, `&ship=carpathia` for her summer morning, `&ship=britannic` for
- * hers, `&ship=concordia` for her January night by Giglio, `&ship=poseidon` for her wave night (default the Titanic's night). A torpedo ship's hits are her real
+ * hers, `&ship=concordia` for her January night by Giglio, `&ship=poseidon` for her wave night, `&ship=olympic` for the Hawke crash (default the Titanic's night); `&wreck=<id>` puts her in that ship's story (a crossover). A torpedo ship's hits are her real
  * run's (`torpedoHits`), as the game starts them.
  */
 export default function SceneCheck({ runtime }: SceneCheckProps) {
@@ -30,21 +30,15 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
       : new URLSearchParams(window.location.search);
   const pinned = params?.get("quality") ?? null;
   const asked = params?.get("ship");
-  const ship: ShipId =
-    asked === "lusitania" ||
-    asked === "fitzgerald" ||
-    asked === "carpathia" ||
-    asked === "britannic" ||
-    asked === "concordia" ||
-    asked === "poseidon"
-      ? asked
-      : "titanic";
+  const ship: ShipId = SHIP_IDS.find((id) => id === asked) ?? "titanic";
+  const askedWreck = params?.get("wreck");
+  const wreck: ShipId | null = SHIP_IDS.find((id) => id === askedWreck) ?? null;
 
   useEffect(() => {
     const s = playback.getState();
     if (pinned === "high" || pinned === "medium" || pinned === "low")
       s.setQuality(pinned);
-    const spec = getShip(ship);
+    const spec = specFor(ship, wreck);
     s.start(spec, spec.realNight, {
       torpedoes: torpedoHits(spec, whatIfRealIds(spec)),
     });
@@ -62,7 +56,7 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
       clearTimeout(timer);
       playback.getState().reset();
     };
-  }, [pinned, ship]);
+  }, [pinned, ship, wreck]);
 
   return (
     <div

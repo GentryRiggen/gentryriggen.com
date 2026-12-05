@@ -9,6 +9,7 @@ import {
   EVENT_CUES,
   LUSITANIA_EVENT_CUES,
   FITZGERALD_EVENT_CUES,
+  OLYMPIC_EVENT_CUES,
   windAt,
   eventCuesFor,
   createCueScheduler,
@@ -50,6 +51,15 @@ function setup(events: SimEvent[], frames: SimFrame[] = [frame(0, 0)]) {
 }
 
 describe("event to cue", () => {
+  it("gives the Olympic the iceberg's crunch at the Hawke's blow, no rockets or davits", () => {
+    expect(eventCuesFor("olympic")).toBe(OLYMPIC_EVENT_CUES);
+    expect(OLYMPIC_EVENT_CUES.collision).toBe(EVENT_CUES.collision);
+    expect(OLYMPIC_EVENT_CUES.rocket).toBeUndefined();
+    expect(OLYMPIC_EVENT_CUES["boat-lowered"]).toBeUndefined();
+    expect(OLYMPIC_EVENT_CUES["last-boat"]).toBeUndefined();
+    expect(OLYMPIC_EVENT_CUES["bow-lands"]).toBe(EVENT_CUES["bow-lands"]);
+  });
+
   it("maps the story's events to cues and ignores the rest", () => {
     expect(EVENT_CUES.collision).toBe("scrape");
     expect(EVENT_CUES.breakup).toBe("breakup");

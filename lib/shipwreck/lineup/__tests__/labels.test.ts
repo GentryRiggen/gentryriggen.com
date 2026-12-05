@@ -1,3 +1,4 @@
+import { SHIP_IDS } from "@/lib/shipwreck/ships";
 import { layoutLineup, rowBounds } from "../layout";
 import { labelWidth, placeLabels } from "../labels";
 import { fitView } from "../view";
@@ -62,5 +63,18 @@ describe("placeLabels", () => {
       expect(l.x - labelWidth(l.text) / 2).toBeGreaterThanOrEqual(0);
       expect(l.x + labelWidth(l.text) / 2).toBeLessThanOrEqual(size.w);
     }
+  });
+
+  it("names every ship standing up on a wide screen (a crowded name lifts a row)", () => {
+    const stand = layoutLineup("stand");
+    const size = { w: 1133, h: 744 };
+    const ls = placeLabels(
+      stand,
+      fitView(rowBounds(stand), size.w / size.h),
+      size,
+      null
+    );
+    expect(ls.map((l) => l.id)).toEqual(expect.arrayContaining([...SHIP_IDS]));
+    expect(overlap(ls)).toBeNull();
   });
 });

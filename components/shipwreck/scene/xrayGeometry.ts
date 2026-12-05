@@ -1313,6 +1313,13 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
     "boiler-room-6": boilerParts,
     "engine-room": engineParts,
   },
+  // Her places are the Titanic's (spec R19, R21).
+  olympic: {
+    bridge: bridgeParts,
+    "grand-staircase": staircaseParts,
+    "boiler-room-6": boilerParts,
+    "engine-room": engineParts,
+  },
   lusitania: {
     bridge: lusitaniaBridgeParts,
     "dining-saloon": saloonParts,

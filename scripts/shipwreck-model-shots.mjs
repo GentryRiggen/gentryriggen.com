@@ -78,16 +78,36 @@ const POSEIDON = [
   { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
   { id: "fun-black-red", view: { camera: "bow", livery: "fun-black-red" } },
 ];
+// The Olympic: her starboard and port broadsides, her A and B decks
+// close, then her dazzle on both sides (shot last: the paint stays).
+const OLYMPIC = [
+  ...COMMON,
+  { id: "side-port-day", view: { camera: "side-port" } },
+  { id: "decks-day", view: { camera: "decks" } },
+  { id: "dazzle-side", view: { camera: "side", livery: "dazzle-1918" } },
+  {
+    id: "dazzle-side-port",
+    view: { camera: "side-port", livery: "dazzle-1918" },
+  },
+  { id: "dazzle-bow", view: { camera: "bow", livery: "dazzle-1918" } },
+  {
+    id: "dazzle-bow-port",
+    view: { camera: "bow-port", livery: "dazzle-1918" },
+  },
+  { id: "dazzle-decks", view: { camera: "decks", livery: "dazzle-1918" } },
+];
 const SHOTS =
-  ship === "britannic"
-    ? BRITANNIC
-    : ship === "poseidon"
-      ? POSEIDON
-      : ship === "concordia"
-        ? CONCORDIA
-        : UNBROKEN.has(ship)
-          ? COMMON.filter((s) => s.view.breakX === undefined)
-          : COMMON;
+  ship === "olympic"
+    ? OLYMPIC
+    : ship === "britannic"
+      ? BRITANNIC
+      : ship === "poseidon"
+        ? POSEIDON
+        : ship === "concordia"
+          ? CONCORDIA
+          : UNBROKEN.has(ship)
+            ? COMMON.filter((s) => s.view.breakX === undefined)
+            : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

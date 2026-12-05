@@ -138,6 +138,19 @@ export interface FunnelRecipe {
     color: number;
     realOnly?: true;
   };
+  /**
+   * Slanted bands of dazzle paint (the Olympic's 1918 funnels): each the
+   * funnel cut by a leaning plane, its middle at fraction `z` of the height
+   * on the centre line, rising `tilt` m per m forward and `roll` m per m to
+   * port (so her two sides differ), `height` m tall. None by default.
+   */
+  slants?: {
+    z: number;
+    height: number;
+    tilt: number;
+    roll?: number;
+    color: number;
+  }[];
 }
 
 export interface MastRecipe {
@@ -343,6 +356,12 @@ export interface ShipPaint {
   vent?: number;
   /** A band along the topsides broken by crosses (a hospital ship's). */
   band?: HullBand;
+  /**
+   * The Titanic-style superstructure's walls (no `blocks`; default
+   * white): pure white under the Olympic's dazzle, so her houses show the
+   * dazzle's own colours as her hull does.
+   */
+  walls?: number;
 }
 
 /**
@@ -579,12 +598,54 @@ export interface ShipRecipe {
    * run that opens `compartmentId` (where it stuck).
    */
   rock?: { p: V3; r: number; fromT: number; compartmentId: string };
+  /**
+   * The Titanic's own superstructure walls (a recipe without `blocks`: the
+   * C to B, B to A and A deck walls, the boat deck's edge, the forward
+   * screen) drawn into the dazzle list (the Olympic's, in every livery, so
+   * her dazzle is a switch); default the paint list.
+   */
+  dazzleWalls?: true;
+  /**
+   * Which dazzle pattern her dazzle paint draws and how high from the keel
+   * it reaches (`dazzle.ts`); default the Carpathia's, 28 m.
+   */
+  dazzleScheme?: { id: "olympic"; height: number };
+}
+
+/**
+ * The Olympic's differences, as inputs to her sister's recipe (R17): each
+ * absent builds the Titanic exactly as before (the recipe fixture).
+ */
+export interface TitanicRecipeOptions {
+  /**
+   * The A deck promenade open from end to end (no screen: the layout's
+   * `promenadeEnclosedFrom` at the house's forward end); default enclosed
+   * forward of x = -4, the Titanic's.
+   */
+  aDeckOpen?: true;
+  /**
+   * B deck's first-class promenade: evenly spaced windows `step` m apart
+   * from `to` aft to `from` (no cabin gaps), each `w` by `h`, and big
+   * openings at its forward end, where the Titanic's cabin windows are
+   * (hers stay aft of `from`).
+   */
+  bPromenade?: {
+    from: number;
+    to: number;
+    step: number;
+    w: number;
+    h: number;
+    openings: { x: number; w: number; h: number }[];
+  };
 }
 
 const TO_RAD = Math.PI / 180;
 
 /** The Titanic's detail recipe. Build once per spec (it samples the hull). */
-export function titanicRecipe(spec: ShipSpec): ShipRecipe {
+export function titanicRecipe(
+  spec: ShipSpec,
+  opts: TitanicRecipeOptions = {}
+): ShipRecipe {
   // The poop runs nearly full width to a broad elliptical counter (the
   // offsets narrow from the engine room aft, which is right below the
   // water but too pointed above it).
@@ -616,7 +677,7 @@ export function titanicRecipe(spec: ShipSpec): ShipRecipe {
     bridgeDeckTo: halfLbp - 175 * FT,
     boatDeckFrom: bridgeX - 500 * FT,
     boatDeckTo: bridgeX,
-    promenadeEnclosedFrom: -4,
+    promenadeEnclosedFrom: opts.aDeckOpen ? bridgeX : -4,
     aHouseInset: 3.0,
     loadWaterline: 10.54,
     bootTop: 0.2,
@@ -912,8 +973,10 @@ export function titanicRecipe(spec: ShipSpec): ShipRecipe {
         edgeLight("porthole", x, deckZ("C", x) + 1.35, s, 0, 0.42, 0.42, deckC)
       );
 
-  // B deck: rectangular windows, flush with the side.
+  // B deck: rectangular windows, flush with the side (with a promenade,
+  // only aft of it).
   const deckB = deckIndex("B");
+  const prom = opts.bPromenade;
   for (const s of sides)
     row(
       L.boatDeckFrom + 1,
@@ -921,9 +984,32 @@ export function titanicRecipe(spec: ShipSpec): ShipRecipe {
       1.6,
       0.1,
       30 + (s > 0 ? 0 : 1),
-      (x) =>
-        edgeLight("window", x, deckZ("B", x) + 1.45, s, 0, 0.7, 0.95, deckB)
+      (x) => {
+        if (prom && x > prom.from - prom.step / 2) return;
+        edgeLight("window", x, deckZ("B", x) + 1.45, s, 0, 0.7, 0.95, deckB);
+      }
     );
+  // B deck's promenade: its windows evenly spaced aft from its forward end,
+  // and the big openings forward of them.
+  if (prom)
+    for (const s of sides) {
+      const n = Math.floor((prom.to - prom.from) / prom.step + 1e-9);
+      for (let i = 0; i <= n; i += 1) {
+        const x = prom.to - i * prom.step;
+        edgeLight(
+          "window",
+          x,
+          deckZ("B", x) + 1.45,
+          s,
+          0,
+          prom.w,
+          prom.h,
+          deckB
+        );
+      }
+      for (const o of prom.openings)
+        edgeLight("window", o.x, deckZ("B", o.x) + 1.45, s, 0, o.w, o.h, deckB);
+    }
 
   // A deck: the enclosed forward promenade's big windows, and the house
   // windows behind the open after promenade.

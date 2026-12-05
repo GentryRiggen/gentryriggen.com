@@ -103,6 +103,11 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
         }
       : host.blackout,
     torpedo: story.torpedo ? torpedoFor(story.torpedo, map) : undefined,
+    // What struck the story's ship strikes her at the same share of her
+    // length, on the same side (its holes are moved the same way).
+    rammer: story.rammer
+      ? { ...story.rammer, hitX: map.x(story.rammer.hitX) }
+      : undefined,
     wave: story.wave
       ? {
           ...story.wave,
@@ -263,13 +268,14 @@ function boxAt(
 /**
  * The story's rockets, radio calls and explosions at their own times, and
  * her own lifeboats lowered over the story's boat-lowering time (spread
- * as hers were). A story with no boats lowered (the storm, the wave)
- * lowers none of hers.
+ * as hers were). A story with no boats lowered (the storm, the wave, the
+ * Hawke crash) lowers none of hers. Her boats are her `crossoverBoats`
+ * when she has them (the Olympic, whose own story lowered none).
  */
 function scriptedFor(host: ShipSpec, story: ShipSpec): ScriptedEvent[] {
   const isBoat = (e: ScriptedEvent) => e.kind === "boat-lowered";
   const storyBoats = story.scripted.filter(isBoat);
-  const hostBoats = host.scripted.filter(isBoat);
+  const hostBoats = (host.crossoverBoats ?? host.scripted).filter(isBoat);
   const out = story.scripted.filter((e) => !isBoat(e));
   if (storyBoats.length > 0 && hostBoats.length > 0) {
     const s0 = storyBoats[0].t;

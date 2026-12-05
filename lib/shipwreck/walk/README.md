@@ -22,7 +22,12 @@ the sea is `z`).
 ## The maps
 
 `titanicDecks.ts`, `lusitaniaDecks.ts`, `britannicDecks.ts`, `carpathiaDecks.ts`, `concordiaDecks.ts`, `fitzgeraldDecks.ts` and `poseidonDecks.ts` (`walkMapFor(ship)` from `registry.ts`, whose `SHIP_WALKS` lists each ship's deck map and interior; null for a
-ship you cannot walk on) mark, per ship:
+ship you cannot walk on) mark, per ship. The Olympic (1.31) has no file of
+her own: `SHIP_WALKS.olympic` is the Titanic's deck map, rooms and spots by
+reference (one hull, copied), and `validateInterior` accepts a borrowed
+interior only for a ship with the same stations.
+
+Each map marks:
 
 - **areas**: counter-clockwise outlines on a named deck. Their sides follow
   the deck edge as the 3D model draws it (`deckEdge.ts`, a port of the

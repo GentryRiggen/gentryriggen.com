@@ -7,7 +7,7 @@ import {
   SRGBColorSpace,
   type Texture,
 } from "three";
-import { DAZZLE_COLORS, dazzleShapes } from "./dazzle";
+import { schemeShapes, type DazzleSchemeId } from "./dazzle";
 
 /**
  * The model's procedural textures, drawn once into canvases (nothing is
@@ -379,7 +379,7 @@ export function releaseShipTextures(name = "TITANIC", style?: NameStyle): void {
 }
 
 // ---------------------------------------------------------------------------
-// Dazzle (the Carpathia's 1918 paint).
+// Dazzle (the Carpathia's and the Olympic's 1918 paints).
 
 /** The dazzle texture's frame: the hull's length and the height it covers. */
 export interface DazzleFrame {
@@ -388,6 +388,8 @@ export interface DazzleFrame {
   length: number;
   /** Height covered from the keel up, m. */
   height: number;
+  /** Whose pattern (default the Carpathia's). */
+  scheme?: DazzleSchemeId;
 }
 
 /**
@@ -409,8 +411,14 @@ function dazzleMap(frame: DazzleFrame): Texture {
     ctx.beginPath();
     ctx.rect(0, top, W, half);
     ctx.clip();
-    for (const shape of dazzleShapes(side, frame.length, frame.height)) {
-      ctx.fillStyle = hexCss(DAZZLE_COLORS[shape.color]);
+    const shapes = schemeShapes(
+      frame.scheme ?? "carpathia",
+      side,
+      frame.length,
+      frame.height
+    );
+    for (const shape of shapes) {
+      ctx.fillStyle = hexCss(shape.rgb);
       ctx.beginPath();
       shape.pts.forEach(([s, z], i) => {
         if (i === 0) ctx.moveTo(px(s), py(z));
@@ -434,7 +442,7 @@ const dazzles = new Map<string, { texture: Texture; users: number }>();
 
 /** The dazzle texture for a hull (made on first use, shared, counted). */
 export function acquireDazzleTexture(frame: DazzleFrame): Texture {
-  const key = `${frame.x0}|${frame.length}|${frame.height}`;
+  const key = `${frame.x0}|${frame.length}|${frame.height}|${frame.scheme ?? "carpathia"}`;
   let d = dazzles.get(key);
   if (!d) {
     d = { texture: dazzleMap(frame), users: 0 };

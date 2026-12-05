@@ -29,7 +29,11 @@ import {
   wreckOf,
 } from "@/lib/shipwreck/save";
 import { SHIP_IDS, getShip, specFor } from "@/lib/shipwreck/ships";
-import { resolveLivery, type ShipId } from "@/lib/shipwreck/ships/types";
+import {
+  resolveLivery,
+  storyIdOf,
+  type ShipId,
+} from "@/lib/shipwreck/ships/types";
 import {
   torpedoHitXs,
   torpedoHits,
@@ -42,8 +46,10 @@ import {
   historyNote,
   outcomeOf,
   showsNewEnding,
+  STORY_SURVIVED,
   storyEndT,
 } from "@/lib/shipwreck/story";
+import { sameIds } from "@/lib/shipwreck/whatIf";
 import {
   TEST_HOOKS_ENABLED,
   installTestHooks,
@@ -107,6 +113,10 @@ type V3 = [number, number, number];
  */
 const WRECK_VIEW: Record<ShipId, { target: V3; cam: V3 }> = {
   titanic: { target: [60, 0, 12], cam: [-20, -120, 50] },
+  // A What if that sinks her in the Solent's 20 m: she rests on the floor
+  // still partly above the water; from over her starboard quarter, where
+  // the Hawke struck, along her to her bow.
+  olympic: { target: [-40, 0, 12], cam: [-210, -160, 60] },
   lusitania: { target: [40, 0, 10], cam: [-40, 60, 45] },
   fitzgerald: { target: [60, 0, 10], cam: [130, -95, 48] },
   // A placeholder until her scene (Task 6): her upright wreck from over
@@ -609,7 +619,7 @@ export default function Shipwreck() {
         // Her mine at her real spot only (the Run for Kea lesson).
         realSpot:
           run!.mode === "real" ||
-          run!.choice.ids.join() === whatIfRealIds(runSpec).join(),
+          sameIds(run!.choice.ids, whatIfRealIds(runSpec)),
       })
     : null;
 
@@ -684,6 +694,7 @@ export default function Shipwreck() {
         <EndCard
           words={words}
           history={historyNote(runSpec)}
+          historyAfloat={STORY_SURVIVED.includes(storyIdOf(runSpec))}
           cause={runSpec.cause}
           isNew={newEnding}
           onLook={() => {

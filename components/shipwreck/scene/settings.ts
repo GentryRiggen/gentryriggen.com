@@ -205,6 +205,28 @@ export const LUSITANIA_HIT = {
   headingDeg: 93,
 } as const;
 
+// --- The afternoon of 20 September 1911.
+
+/**
+ * Where and when HMS Hawke struck the Olympic: off Cowes near the Prince
+ * Consort Shoal buoy [WB] (Wootton Bridge Historical, cited in
+ * `lib/shipwreck/ships/olympic.ts`) (about 50°46.4′ N 1°17.6′ W), at 12:46 PM
+ * (R2). Her clock is GMT: British Summer Time began in 1916. The sun is
+ * then about 40° up, a little west of south.
+ */
+export const OLYMPIC_HIT = {
+  latDeg: 50.773,
+  lonDeg: -1.293,
+  utcMs: Date.UTC(1911, 8, 20, 12, 46),
+  /**
+   * About E by S: she had rounded the Bramble buoy "to head eastwards
+   * down the Solent" for Spithead [WB]; the channel off Cowes runs about
+   * 100° (ours). The Hawke, bound for Portsmouth, came up on her
+   * starboard side, the south, with the sun behind her.
+   */
+  headingDeg: 100,
+} as const;
+
 // --- The morning of 17 July 1918.
 
 /**
@@ -597,6 +619,12 @@ const CARPATHIA_SUN = sunPosition(
   CARPATHIA_HIT.utcMs
 );
 
+const HAWKE_SUN = sunPosition(
+  OLYMPIC_HIT.latDeg,
+  OLYMPIC_HIT.lonDeg,
+  OLYMPIC_HIT.utcMs
+);
+
 const MINE_SUN = sunPosition(
   BRITANNIC_MINE.latDeg,
   BRITANNIC_MINE.lonDeg,
@@ -611,6 +639,22 @@ export const SCENE_SETTINGS: Record<ShipId, SceneSettings> = {
     underwaterFog: `#${NIGHT_SEA_FOG.getHexString()}`,
     coast: false,
     iceberg: true,
+  },
+  // 12:46 PM on 20 September 1911 in the Solent off Cowes (spec R2,
+  // R11): her own sun, about 40° up in the south (worked out above), the
+  // Lusitania's afternoon colours and haze; no shore drawn (an Isle of
+  // Wight is a follow-up), no rain (the squalls are a follow-up).
+  olympic: {
+    timeOfDay: "afternoon",
+    sun: {
+      elevationDeg: round2(HAWKE_SUN.elevationDeg),
+      azimuthDeg: round2(HAWKE_SUN.azimuthDeg),
+    },
+    fog: "#bccddb",
+    underwaterFog: "#2f7564",
+    coast: false,
+    iceberg: false,
+    headingDeg: OLYMPIC_HIT.headingDeg,
   },
   lusitania: {
     timeOfDay: "afternoon",

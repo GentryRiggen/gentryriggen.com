@@ -76,9 +76,11 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
         const say = (t: number) =>
           runInCaption(ship, runInCount(s), t, s.waveRun?.variant);
         const run = say(s.t);
-        // A wave ship's run-in has two lines: say the next as it comes
-        // (or the right one after a seek).
-        if (!(prev.t < 0) || (ship.cause === "wave" && run !== say(prev.t)))
+        // A wave ship's run-in has two lines, and a collision ship's (the
+        // Hawke turning in): say the next as it comes (or the right one
+        // after a seek).
+        const twoLines = ship.cause === "wave" || ship.cause === "collision";
+        if (!(prev.t < 0) || (twoLines && run !== say(prev.t)))
           if (run) setText(`${clockText(s.t, ship.clockStartS)} — ${run}`);
         return;
       }

@@ -145,6 +145,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       out: [0, 0, 0] as V3,
       own: [0, 0, 9] as [number, number, number],
       frame: createFrame(),
+      rammer: [0, 0, 0] as V3,
     }),
     []
   );
@@ -434,6 +435,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       controls.update();
     } else {
       const hole = torpedoHole(p.openings);
+      const ram = runtime.rammer;
       // A ship with her own hits (the Carpathia): the torpedo in view now,
       // where her side was as it struck (port, and her 10:50 AM one).
       const own =
@@ -470,7 +472,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             seaDepthM: SEA_DEPTH,
             ship: story,
             hull: spec.id,
-            hitX: hole?.x,
+            // What struck her (the Hawke): where it strikes, and where it is.
+            hitX: ram.shown ? ram.hitX : hole?.x,
+            rammerAt: ram.shown ? setRammer(hitScratch.rammer, ram) : undefined,
             // Where it struck: her first frame, into scratch arrays.
             hitAt:
               hole && p.track && p.track.frames.length > 0
@@ -692,6 +696,14 @@ function sternView(ctx: ShotContext): View {
     pos: shipThree(b, [-130, 0, 26]),
     target: shipThree(b, [10, 0, 26]),
   };
+}
+
+/** What struck her, on the sea (three.js), a few metres up her side. */
+function setRammer(out: V3, r: { x: number; z: number }): V3 {
+  out[0] = r.x;
+  out[1] = 5;
+  out[2] = r.z;
+  return out;
 }
 
 /** A hole's ship-frame point (its x at her side, under the waterline). */

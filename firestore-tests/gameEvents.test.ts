@@ -627,6 +627,7 @@ describe("shipwreck specifics", () => {
   it("takes every ship on a start and an end, and an old client's event without one", async () => {
     for (const ship of [
       "titanic",
+      "olympic",
       "lusitania",
       "fitzgerald",
       "carpathia",
@@ -660,6 +661,8 @@ describe("shipwreck specifics", () => {
       "britannic ",
       "Titanic",
       "Carpathia",
+      "Olympic",
+      "olympic ",
       "titanic ",
       "",
       1,

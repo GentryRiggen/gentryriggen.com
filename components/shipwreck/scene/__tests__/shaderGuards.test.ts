@@ -2,6 +2,7 @@ import { SEA_WAVES_GLSL } from "../seaWaves";
 import { STORM_SEA_GLSL } from "../StormSea";
 import { SEA_FRAGMENT } from "../Sea";
 import { TORPEDO_FRAGMENT } from "../Torpedo";
+import { RAMMER_GLSL } from "../Rammer";
 import { waterShaders } from "../../interior/water";
 import {
   carShaders,
@@ -34,6 +35,9 @@ const SHADERS: Record<string, string> = {
   "interior water body fragment": waterShaders(26).bodyFragment,
   "interior glass vertex": GLASS_SHADERS.vertex,
   "interior glass fragment": GLASS_SHADERS.fragment,
+  // 1.31: HMS Hawke's paint and her crushed bow.
+  "rammer vertex": RAMMER_GLSL.vertex,
+  "rammer fragment": RAMMER_GLSL.fragment,
   // 1.18: her glass cars' own light, on her modern metal.
   ...(() => {
     const metal = roomShaders("metal", 26);

@@ -87,6 +87,18 @@ describe("bed targets", () => {
     expect(t.hum).toBe(0);
   });
 
+  it("gives the Olympic an afternoon, her engines following her way", () => {
+    const o = { ...base, ship: "olympic" as const };
+    const t = bedTargets({ ...o, way: 1 }, true);
+    expect(t.night).toBe(0);
+    expect(t.hum).toBe(0);
+    expect(t.engines).toBe(BED_LEVEL.engines);
+    expect(bedTargets({ ...o, way: 0.25 }, true).engines).toBeCloseTo(
+      BED_LEVEL.engines * 0.25,
+      9
+    );
+  });
+
   it("fades her engines as steam fails, and under water", () => {
     const l = { ...base, ship: "lusitania" as const };
     const half = bedTargets({ ...l, power: 0.5 }, true).engines;

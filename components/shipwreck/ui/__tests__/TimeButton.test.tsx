@@ -103,3 +103,17 @@ describe("the time button (1.9)", () => {
     expect(steps[2]).toHaveAttribute("aria-pressed", "true");
   });
 });
+
+describe("the Olympic's fun times", () => {
+  it("never say she sank: she stayed afloat", () => {
+    hud("olympic");
+    fireEvent.click(screen.getByTestId("shipwreck-time-button"));
+    const fun = screen
+      .getAllByTestId("shipwreck-time")
+      .find((e) => e.dataset.time !== "real")!;
+    fireEvent.click(fun);
+    const help = screen.getByTestId("shipwreck-time-help");
+    expect(help).toHaveTextContent("Just for fun: not the real time of day.");
+    expect(help).not.toHaveTextContent(/sank/);
+  });
+});

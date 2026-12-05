@@ -1,5 +1,6 @@
 import { SHIPS, specFor } from "../../ships";
 import type { ShipId } from "../../ships/types";
+import { endWords, storyEndT } from "../../story";
 import { createSimRunner, simulate } from "../run";
 import { createStoryReplayRunner } from "../storyReplay";
 import type { SimTrack } from "../track";
@@ -26,6 +27,19 @@ function replay(host: ShipId, story: ShipId): SimTrack {
   );
   runner.advance(Infinity);
   return runner.track();
+}
+
+/** Her compartments whose middle lands in the story's compartment `id`
+ *  (at the same share of the length): where the replay shows its water. */
+function mappedFrom(host: ShipId, story: ShipId, id: string): number[] {
+  const h = SHIPS[host];
+  const s = SHIPS[story];
+  const c = s.compartments.find((k) => k.id === id)!;
+  const fx = h.lbp / s.lbp;
+  return h.compartments
+    .map((k, i) => ({ mid: (k.fromX + k.toX) / 2 / fx, i }))
+    .filter(({ mid }) => c.fromX <= mid && mid < c.toX)
+    .map(({ i }) => i);
 }
 
 describe("story replay", () => {
@@ -85,6 +99,52 @@ describe("story replay", () => {
       for (let i = 1; i < run.events.length; i += 1)
         expect(run.events[i].t).toBeGreaterThanOrEqual(run.events[i - 1].t);
     }
+  });
+
+  it("like the story ship, Hawke crash: she floats home as the Olympic did", () => {
+    const real = storyRun("olympic");
+    expect(real.outcome).toBe("floated");
+    for (const host of ["carpathia", "titanic"] as ShipId[]) {
+      const run = replay(host, "olympic");
+      expect(run.outcome).toBe("floated");
+      expect(storyEndT(run, true)).not.toBeNull();
+      expect(run.events.map((e) => e.kind)).toEqual(
+        real.events.map((e) => e.kind)
+      );
+      // The flooded spaces' water shows in her rooms there.
+      const last = run.frames[run.frames.length - 1];
+      const flooded = ["aft-peak", "tunnel-2"].map((id) =>
+        mappedFrom(host, "olympic", id)
+      );
+      const shown = flooded.flat();
+      expect(shown.length).toBeGreaterThan(0);
+      for (const k of shown) expect(last.water[k]).toBeGreaterThan(0);
+      // Nothing else floods.
+      last.water.forEach((w, k) => {
+        if (!shown.includes(k)) expect(w).toBe(0);
+      });
+      // Both spaces land in one of the Titanic's rooms each (her copy);
+      // the Carpathia's longer rooms show the back peak's alone.
+      if (host === "titanic")
+        for (const ks of flooded) expect(ks.length).toBe(1);
+      // Her end card: just like the real Olympic (R14).
+      const w = endWords(run, specFor(host, "olympic"), 2);
+      expect(w.title).toBe(`The ${SHIPS[host].name} stayed afloat!`);
+      expect(w.lines[1]).toMatch(
+        /^Just like the real Olympic, she stayed afloat\. /
+      );
+      expect(w.lines.join(" ")).not.toMatch(/did not/);
+    }
+  });
+
+  it("like the story ship, Olympic in the iceberg: she goes down when the Titanic did", () => {
+    const real = storyRun("titanic");
+    const run = replay("olympic", "titanic");
+    expect(["sank", "broke-in-two"]).toContain(run.outcome);
+    expect(run.sankAtT).not.toBeNull();
+    expect(
+      Math.abs((run.sankAtT as number) - (real.sankAtT as number))
+    ).toBeLessThanOrEqual(120);
   });
 
   it("a story's ship that sinks whole takes her down whole", () => {

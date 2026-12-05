@@ -94,6 +94,7 @@ export const WHAT_IF_STORMS: readonly WhatIfStorm[] = [
 /** The ships a save may name (kept here so the save needs no ship data). */
 export const SAVE_SHIP_IDS: readonly ShipId[] = [
   "titanic",
+  "olympic",
   "lusitania",
   "fitzgerald",
   "carpathia",

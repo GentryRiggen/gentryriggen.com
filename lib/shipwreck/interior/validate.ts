@@ -121,7 +121,15 @@ export function validateInterior(
 ): string[] {
   const problems: string[] = [];
   const bad = (message: string) => problems.push(message);
-  if (interior.ship !== ship)
+  // A ship may walk her sister's decks and rooms by reference (the Olympic
+  // walks the Titanic's, spec R19) when the two hulls are one copy (the
+  // same stations); every check below still runs against her own spec.
+  const borrowed =
+    interior.ship !== ship &&
+    interior.ship === deckMap.ship &&
+    JSON.stringify(getShip(interior.ship).stations) ===
+      JSON.stringify(getShip(ship).stations);
+  if (interior.ship !== ship && !borrowed)
     bad(`The interior is for ${interior.ship}, not ${ship}.`);
   const spec = getShip(ship);
 

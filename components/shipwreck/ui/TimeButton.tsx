@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
+import { STORY_SURVIVED } from "@/lib/shipwreck/story";
 import {
   resolveTime,
   timesOf,
@@ -130,7 +131,9 @@ export default function TimeButton({
       line:
         o.id === "real"
           ? `${spec.name} as she really was.`
-          : `Just for fun: ${spec.name} never sank at this time.`,
+          : STORY_SURVIVED.includes(storyIdOf(spec))
+            ? "Just for fun: not the real time of day."
+            : `Just for fun: ${spec.name} never sank at this time.`,
     });
   };
 
