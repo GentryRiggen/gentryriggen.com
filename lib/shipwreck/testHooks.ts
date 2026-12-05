@@ -242,6 +242,8 @@ export interface ShipwreckLineupHooks {
     turning: boolean;
     mode: "lie" | "stand";
     selected: string | null;
+    /** The paint each built ship wears (1.31), by item id. */
+    liveries: Record<string, string | null>;
   };
   /** The middle of an item's box on screen, CSS px from the page's top
    *  left (null when unknown). */

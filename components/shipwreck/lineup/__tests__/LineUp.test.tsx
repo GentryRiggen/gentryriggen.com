@@ -1,12 +1,28 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { View } from "@/lib/shipwreck/lineup/view";
+import { getShip } from "@/lib/shipwreck/ships";
+import {
+  defaultLivery,
+  funLiveries,
+  realLiveries,
+} from "@/lib/shipwreck/ships/types";
 import LineUp from "../LineUp";
 
-// The 3D is checked in e2e; here only the screen over it.
+// The 3D is checked in e2e; here only the screen over it (and what it is
+// handed: the scene's last props).
+let lastSceneProps: Record<string, unknown> | null = null;
+function mockRecordScene(props: Record<string, unknown>) {
+  lastSceneProps = props;
+}
 jest.mock("next/dynamic", () => () => {
-  const Scene = () => <div data-testid="lineup-scene" />;
+  const Scene = (props: Record<string, unknown>) => {
+    mockRecordScene(props);
+    return <div data-testid="lineup-scene" />;
+  };
   return Scene;
 });
+const sceneLiveries = () =>
+  lastSceneProps?.liveries as Record<string, string | null>;
 
 const STAGE = { width: 1000, height: 700 };
 
@@ -131,5 +147,98 @@ describe("LineUp", () => {
     expect(
       screen.getByTestId("shipwreck-lineup-label-titanic")
     ).toHaveTextContent("Titanic");
+  });
+
+  describe("repainting the ships", () => {
+    it("shows her real and fun paints in her card, big enough for small fingers", () => {
+      render(<LineUp onBack={() => {}} />);
+      const at = hooks().screenOf("titanic")!;
+      tap(at.x, at.y);
+      const card = screen.getByTestId("shipwreck-lineup-card");
+      const spec = getShip("titanic");
+      const ids = (row: string) =>
+        within(within(card).getByTestId(`shipwreck-paint-${row}`))
+          .getAllByTestId("shipwreck-paint")
+          .map((b) => b.getAttribute("data-livery"));
+      expect(ids("real")).toEqual(realLiveries(spec).map((l) => l.id));
+      expect(ids("fun")).toEqual(funLiveries(spec).map((l) => l.id));
+      for (const chip of within(card).getAllByTestId("shipwreck-paint"))
+        expect(chip.className).toMatch(/\bsize-14\b/);
+      // Her real paint, with no paint saved.
+      const on = within(card)
+        .getAllByTestId("shipwreck-paint")
+        .filter((b) => b.getAttribute("aria-pressed") === "true");
+      expect(on.map((b) => b.getAttribute("data-livery"))).toEqual([
+        defaultLivery(spec),
+      ]);
+    });
+
+    it("starts each ship in the paint the save gave her", () => {
+      const fun = funLiveries(getShip("lusitania"))[0].id;
+      render(<LineUp onBack={() => {}} liveries={{ lusitania: fun }} />);
+      expect(sceneLiveries().lusitania).toBe(fun);
+      expect(sceneLiveries().titanic).toBe(defaultLivery(getShip("titanic")));
+      const at = hooks().screenOf("lusitania")!;
+      tap(at.x, at.y);
+      const chip = within(screen.getByTestId("shipwreck-lineup-card"))
+        .getAllByTestId("shipwreck-paint")
+        .find((b) => b.getAttribute("data-livery") === fun)!;
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("ignores a saved paint she does not have", () => {
+      render(<LineUp onBack={() => {}} liveries={{ titanic: "no-such" }} />);
+      expect(sceneLiveries().titanic).toBe(defaultLivery(getShip("titanic")));
+    });
+
+    it("repaints her in the row at once and tells the game", () => {
+      const onLivery = jest.fn();
+      render(<LineUp onBack={() => {}} onLivery={onLivery} />);
+      const at = hooks().screenOf("titanic")!;
+      tap(at.x, at.y);
+      const card = screen.getByTestId("shipwreck-lineup-card");
+      const fun = funLiveries(getShip("titanic"))[1];
+      const chip = within(card)
+        .getAllByTestId("shipwreck-paint")
+        .find((b) => b.getAttribute("data-livery") === fun.id)!;
+      fireEvent.click(chip);
+      expect(onLivery).toHaveBeenCalledWith("titanic", fun.id);
+      // Tapping the paint she already wears changes nothing.
+      fireEvent.click(chip);
+      expect(onLivery).toHaveBeenCalledTimes(1);
+      expect(sceneLiveries().titanic).toBe(fun.id);
+      expect(chip).toHaveAttribute("aria-pressed", "true");
+      // It says what that paint is.
+      expect(
+        within(card).getByTestId("shipwreck-livery-help")
+      ).toHaveTextContent(fun.label);
+      // The card stays open to try another.
+      expect(screen.getByTestId("shipwreck-lineup-card")).toBeInTheDocument();
+    });
+
+    it("keeps the paint after the card closes and the ships stand up", () => {
+      render(<LineUp onBack={() => {}} />);
+      const at = hooks().screenOf("titanic")!;
+      tap(at.x, at.y);
+      const fun = funLiveries(getShip("titanic"))[0].id;
+      fireEvent.click(
+        within(screen.getByTestId("shipwreck-lineup-card"))
+          .getAllByTestId("shipwreck-paint")
+          .find((b) => b.getAttribute("data-livery") === fun)!
+      );
+      fireEvent.click(screen.getByTestId("shipwreck-lineup-card-close"));
+      act(() => {
+        fireEvent.click(screen.getByTestId("shipwreck-lineup-stand"));
+      });
+      expect(sceneLiveries().titanic).toBe(fun);
+    });
+
+    it("has no paints for a landmark", () => {
+      render(<LineUp onBack={() => {}} />);
+      const at = hooks().screenOf("esb")!;
+      tap(at.x, at.y);
+      const card = screen.getByTestId("shipwreck-lineup-card");
+      expect(within(card).queryByTestId("shipwreck-paint")).toBeNull();
+    });
   });
 });

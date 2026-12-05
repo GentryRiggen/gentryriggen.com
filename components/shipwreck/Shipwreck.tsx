@@ -376,6 +376,14 @@ export default function Shipwreck() {
     },
     [update, persist]
   );
+  /** A ship repainted in the line-up (1.31): her paint in the game too. */
+  const lineUpLivery = useCallback(
+    (ship: ShipId, id: string) => {
+      update((v) => withLivery(v, ship, id));
+      persist();
+    },
+    [update, persist]
+  );
   const chooseLivery = useCallback(
     (id: string) => {
       playback.getState().setLivery(id);
@@ -617,7 +625,13 @@ export default function Shipwreck() {
           </ShipwreckErrorBoundary>
         </div>
       )}
-      {screen === "lineup" && <LineUp onBack={() => setScreen("title")} />}
+      {screen === "lineup" && (
+        <LineUp
+          onBack={() => setScreen("title")}
+          liveries={save.liveryByShip}
+          onLivery={lineUpLivery}
+        />
+      )}
       {screen === "title" && (
         <TitleScreen
           ship={ship}

@@ -75,31 +75,27 @@ export function PaintChip({
   );
 }
 
+interface PaintRowsProps {
+  spec: ShipSpec;
+  /** The livery shown now (resolved: one of hers). */
+  now: string;
+  /** A paint tapped. */
+  onChange: (id: string) => void;
+}
+
 /**
- * The paint brush (1.7): a tap opens her paint tray, her real paints
- * (the anchor row) above paints just for fun (the sparkle row). Each paint
- * is a little ship in its colours; a tap paints her, live (the run goes
- * on), and says what that paint is. The tray stays open to compare; the
- * brush or the cross closes it. Not there for a ship with one paint.
+ * The paint tray's insides: her real paints (the anchor row) above paints
+ * just for fun (the sparkle row), each a little ship in its colours (56 px
+ * chips), and what the last one tapped is. The HUD's and the title's
+ * brush and the line-up's card (1.31) share it.
  */
-export default function LiveryButton({
-  spec,
-  livery,
-  onChange,
-  bubble = "left",
-}: LiveryButtonProps) {
-  const [open, setOpen] = useState(false);
+export function PaintRows({ spec, now, onChange }: PaintRowsProps) {
   const [said, setSaid] = useState<Help | null>(null);
   useEffect(() => {
     if (!said) return;
     const id = setTimeout(() => setSaid(null), LIVERY_HELP_MS);
     return () => clearTimeout(id);
   }, [said]);
-  const now = resolveLivery(spec, livery);
-  if (now === null) return null;
-  const current = spec.liveries?.find((l) => l.id === now);
-  const real = realLiveries(spec);
-  const fun = funLiveries(spec);
 
   const pick = (l: Livery) => {
     onChange(l.id);
@@ -143,6 +139,37 @@ export default function LiveryButton({
     );
 
   return (
+    <>
+      {row("real", realLiveries(spec))}
+      {row("fun", funLiveries(spec))}
+      {said && (
+        <div role="status" data-testid="shipwreck-livery-help">
+          <p className="text-base font-semibold text-white">{said.title}</p>
+          <p className="text-sm text-slate-300">{said.lines[0]}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * The paint brush (1.7): a tap opens her paint tray (`PaintRows`); a tap
+ * on a paint paints her, live (the run goes on), and says what that paint
+ * is. The tray stays open to compare; the brush or the cross closes it.
+ * Not there for a ship with one paint.
+ */
+export default function LiveryButton({
+  spec,
+  livery,
+  onChange,
+  bubble = "left",
+}: LiveryButtonProps) {
+  const [open, setOpen] = useState(false);
+  const now = resolveLivery(spec, livery);
+  if (now === null) return null;
+  const current = spec.liveries?.find((l) => l.id === now);
+
+  return (
     <div className="relative">
       <button
         type="button"
@@ -181,14 +208,7 @@ export default function LiveryButton({
           >
             <Icon name="close" className="size-5" />
           </button>
-          {row("real", real)}
-          {row("fun", fun)}
-          {said && (
-            <div role="status" data-testid="shipwreck-livery-help">
-              <p className="text-base font-semibold text-white">{said.title}</p>
-              <p className="text-sm text-slate-300">{said.lines[0]}</p>
-            </div>
-          )}
+          <PaintRows spec={spec} now={now} onChange={onChange} />
         </div>
       )}
     </div>

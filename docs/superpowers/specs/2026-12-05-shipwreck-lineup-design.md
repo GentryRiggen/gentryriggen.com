@@ -156,3 +156,33 @@ realism, so the sizes must be true and the words plain and honest.
 
 - Exact colours, label sizes, the ESB's setback proportions, the whale's
   shape, the animation's easing.
+
+## Addendum: paints in the line-up (1.31)
+
+The boys asked to change the ships' colours in the row. Rulings:
+
+- **P1. Where:** her card. Tapping a ship opens her card as before; under
+  her words sit her paints, the game's paint tray rows (`PaintRows`, lifted
+  out of `LiveryButton.tsx`): real paints by the anchor, fun ones by the
+  sparkle, 56 px chips (the tray's size), the one she wears outlined, and
+  what a tapped paint is. Landmarks have no paints.
+- **P2. At once:** a chip repaints her in the row on that tap
+  (`handles.setLivery`, a copy of colours, never a rebuild). The card stays
+  open to try another. The scene draws one frame per change and none
+  otherwise.
+- **P3. One paint per ship:** the line-up reads and writes the save's
+  `liveryByShip`, the same paint the game's brush sets. Picking one in the
+  line-up repaints her in the game too, and the line-up starts each ship
+  in the paint the save gave her (an unknown id, or none: her real paint).
+  The save's shape is unchanged: no migration.
+- **P4. Lazy:** a fun paint is made the first time a ship wears it (at her
+  build if the save already has her in it), as in the game. On the low
+  tier that costs a few ms (a first tap and a repeat tap measured the same
+  in e2e), so the line-up does not warm paints up front. Five ships in fun
+  paints draw 96 calls with the whole row in view (budget 160).
+- **P5. Short screens:** on a phone on its side (`short:`) her words and
+  her paints sit side by side so every paint shows; elsewhere the card is
+  30 rem wide. It never runs under the bottom dock: past that its insides
+  scroll and the cross stays put. Tapping the paint she already wears
+  saves nothing.
+- **P6. Analytics:** none (as for the game's brush, R27).
