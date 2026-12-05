@@ -1,0 +1,80 @@
+/**
+ * Where the line-up's names go on screen: over anything big enough to
+ * carry one, kept on screen while any of it is, never on top of another
+ * name (the picked thing wins, then the bigger thing).
+ */
+
+import type { Placed } from "./layout";
+import { toScreen, type Size, type View } from "./view";
+
+export interface Label {
+  id: string;
+  text: string;
+  /** The label's bottom middle, CSS px. */
+  x: number;
+  y: number;
+  on: boolean;
+}
+
+/** Roughly how wide a name is, px (bold 14 px text and its padding). */
+export function labelWidth(text: string): number {
+  return text.length * 7.5 + 16;
+}
+const LABEL_H = 22;
+const GAP = 4;
+/** Smaller than this on screen, a thing carries no name (unless picked). */
+const MIN_W = 44;
+const MIN_H = 90;
+
+export function placeLabels(
+  placed: readonly Placed[],
+  view: View,
+  size: Size,
+  selected: string | null
+): Label[] {
+  const candidates: (Label & { rank: number })[] = [];
+  for (const p of placed) {
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (const b of p.boxes) {
+      x0 = Math.min(x0, b.x0);
+      x1 = Math.max(x1, b.x1);
+      y0 = Math.min(y0, b.y0);
+      y1 = Math.max(y1, b.y1);
+    }
+    const a = toScreen(view, size, x0, y1);
+    const z = toScreen(view, size, x1, y0);
+    const w = z.x - a.x;
+    const h = z.y - a.y;
+    const on = p.item.id === selected;
+    if (!on && w < MIN_W && h < MIN_H) continue;
+    if (z.x < 0 || a.x > size.w) continue;
+    const text = p.item.shortName;
+    const half = labelWidth(text) / 2;
+    const x = Math.min(size.w - half, Math.max(half, (a.x + z.x) / 2));
+    candidates.push({
+      id: p.item.id,
+      text,
+      x,
+      y: a.y - 4,
+      on,
+      rank: on ? Infinity : Math.max(w, h),
+    });
+  }
+  candidates.sort((p, q) => q.rank - p.rank);
+  const kept: Label[] = [];
+  for (const c of candidates) {
+    const half = labelWidth(c.text) / 2;
+    const clash = kept.some((k) => {
+      const kh = labelWidth(k.text) / 2;
+      return (
+        Math.abs(c.x - k.x) < half + kh + GAP &&
+        Math.abs(c.y - k.y) < LABEL_H + GAP
+      );
+    });
+    if (!clash) kept.push({ id: c.id, text: c.text, x: c.x, y: c.y, on: c.on });
+  }
+  return kept;
+}

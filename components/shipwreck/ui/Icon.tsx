@@ -74,7 +74,11 @@ export type IconName =
   | "kids-club"
   | "places"
   | "bow"
-  | "pool";
+  | "pool"
+  | "lineup"
+  | "stand-up"
+  | "lie-down"
+  | "see-all";
 
 const PATHS: Record<IconName, string> = {
   back: "M15 5l-7 7 7 7",
@@ -211,6 +215,15 @@ const PATHS: Record<IconName, string> = {
   bow: "M2 14h12c3 0 6-2 8-5H2zM5 9V5h6v4M2 19c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
   // A pool ladder over the water.
   pool: "M8 4v11M16 4v11M8 7h8M8 11h8M3 19c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
+  // The line-up: three hulls in a row, small to big, on one waterline.
+  lineup: "M2 17h20M2 17l1-2h4l1 2M9 17l1-3h4l1 3M16 17l1-5h4l1 5",
+  // A hull turning up on its stern, the arrow showing which way; and back.
+  "stand-up":
+    "M3 20h18M13 20V7l3-3 3 3v13M5 16c0-4 2-7 5-8M10 8l-1.5-1.5M10 8l-2 .5",
+  "lie-down":
+    "M3 20h18M3 17h13l3-3-3-3H3zM18 4c-3 0-5.5 2-6.5 5M11.5 9l-.5-2M11.5 9l1.8-1",
+  // Four corners: show all of it.
+  "see-all": "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
 };
 
 const FILLED: ReadonlySet<IconName> = new Set(["play"]);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { SHIP_IDS, getShip, specFor } from "@/lib/shipwreck/ships";
+import { MADE_UP, shortNameOf } from "@/lib/shipwreck/ships/names";
 import {
   funnelPaintOf,
   type ShipId,
@@ -37,21 +38,14 @@ interface TitleScreenProps {
   onLikeStory?: (likeStory: boolean) => void;
   onRealNight: () => void;
   onWhatIf: () => void;
+  /** Line them up: every ship side by side at her real size. */
+  onLineUp?: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
   onLivery?: (id: string) => void;
 }
 
 const COMING: string[] = [];
-
-/** The ship chips' short names, so all seven fit on an upright iPad. */
-const CHIP_NAME: Partial<Record<ShipId, string>> = {
-  fitzgerald: "Fitzgerald",
-  concordia: "Concordia",
-};
-
-/** Ships that never sailed: their card says so, with no year (R1). */
-const MADE_UP: ReadonlySet<ShipId> = new Set(["poseidon"]);
 
 /** The What if? button's words and icon, by what sank her. */
 const WHAT_IF: Record<
@@ -177,6 +171,7 @@ export default function TitleScreen({
   onLikeStory,
   onRealNight,
   onWhatIf,
+  onLineUp,
   livery = null,
   onLivery,
 }: TitleScreenProps) {
@@ -208,6 +203,19 @@ export default function TitleScreen({
         className={`flex w-full flex-col items-center gap-1 bg-gradient-to-b from-slate-950/80 via-slate-950/40 to-transparent px-4 pb-8 pt-3 text-center short:pb-4 short:pt-1 ${SAFE_TOP} ${SAFE_SIDES}`}
       >
         <div className="relative flex w-full max-w-4xl items-center justify-center">
+          {onLineUp && (
+            // Line them up (one small way in, balancing What's new).
+            <button
+              type="button"
+              data-testid="shipwreck-lineup-open"
+              aria-label="Line them up: every ship at her real size"
+              onClick={onLineUp}
+              className={`pointer-events-auto absolute left-0 top-1/2 inline-flex min-h-11 -translate-y-1/2 touch-manipulation items-center gap-1 rounded-full px-2 text-xs font-semibold text-sky-300 underline underline-offset-4 hover:text-sky-200 sm:text-sm ${FOCUS}`}
+            >
+              <Icon name="lineup" className="size-5 shrink-0" />
+              Line up
+            </button>
+          )}
           <h1
             data-testid="shipwreck-title"
             className="text-3xl font-semibold tracking-wide text-slate-50 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)] sm:text-5xl short:text-2xl"
@@ -333,7 +341,7 @@ export default function TitleScreen({
                       <Icon name="film-strip" className="size-3.5" />
                     </span>
                   )}
-                  {CHIP_NAME[id] ?? s.name}
+                  {shortNameOf(s)}
                 </span>
               </button>
             );

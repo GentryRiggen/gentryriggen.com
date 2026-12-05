@@ -338,3 +338,29 @@ describe("how another ship sinks (1.29)", () => {
     expect(screen.queryByTestId("shipwreck-sink-choice")).toBeNull();
   });
 });
+
+describe("the way into the line-up", () => {
+  it("is one small button in the top band that opens it", () => {
+    const onLineUp = jest.fn();
+    render(
+      <TitleScreen
+        ship="titanic"
+        onShip={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+        onLineUp={onLineUp}
+      />
+    );
+    const open = screen.getByRole("button", {
+      name: "Line them up: every ship at her real size",
+    });
+    expect(open).toHaveTextContent("Line up");
+    fireEvent.click(open);
+    expect(onLineUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not there when nothing opens it", () => {
+    title("titanic");
+    expect(screen.queryByTestId("shipwreck-lineup-open")).toBeNull();
+  });
+});

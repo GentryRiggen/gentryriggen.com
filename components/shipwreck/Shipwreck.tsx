@@ -82,6 +82,7 @@ const SceneCheck = TEST_HOOKS_ENABLED
   ? dynamic(() => import("./scene/SceneCheck"), { ssr: false })
   : null;
 const NightScene = dynamic(() => import("./scene/NightScene"), { ssr: false });
+const LineUp = dynamic(() => import("./lineup/LineUp"), { ssr: false });
 
 const noSubscribe = () => () => {};
 function readFlag(name: string): boolean {
@@ -152,7 +153,7 @@ interface Run {
   startedAtMs: number;
 }
 
-type Screen = "title" | "editor" | "night";
+type Screen = "title" | "editor" | "night" | "lineup";
 
 /**
  * Behind the title and the editor her run is only her opening moment: a
@@ -606,12 +607,17 @@ export default function Shipwreck() {
 
   return (
     <GameShell className="bg-[#05080f] text-slate-100" testId="shipwreck-root">
-      {/* safe-area-ok: the full-bleed 3D stage; the UI above pads itself */}
-      <div className="absolute inset-0" data-testid="shipwreck-stage">
-        <ShipwreckErrorBoundary>
-          <NightScene store={playback} runtime={runtime} />
-        </ShipwreckErrorBoundary>
-      </div>
+      {/* One WebGL context at a time: the line-up replaces the night scene
+          (it mounts again on the way back). */}
+      {screen !== "lineup" && (
+        // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
+        <div className="absolute inset-0" data-testid="shipwreck-stage">
+          <ShipwreckErrorBoundary>
+            <NightScene store={playback} runtime={runtime} />
+          </ShipwreckErrorBoundary>
+        </div>
+      )}
+      {screen === "lineup" && <LineUp onBack={() => setScreen("title")} />}
       {screen === "title" && (
         <TitleScreen
           ship={ship}
@@ -624,6 +630,7 @@ export default function Shipwreck() {
             startRun("real", { ids: realWhatIfIds(spec), portholesOpen: true })
           }
           onWhatIf={() => setScreen("editor")}
+          onLineUp={() => setScreen("lineup")}
           livery={savedLivery}
           onLivery={chooseLivery}
         />
