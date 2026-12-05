@@ -8,6 +8,7 @@ export type IconName =
   | "storm"
   | "mine"
   | "rocks"
+  | "collision"
   | "wind"
   | "hatch"
   | "porthole"
@@ -94,6 +95,10 @@ const PATHS: Record<IconName, string> = {
   // A ship's side with a jagged rock tearing into it, under the waves.
   rocks:
     "M3 8h14l3-3v8L17 16H3zM17 16l-3 3 3 2.5-4.5 0L9 19l2-3M5 8v-2.5M10 8v-2.5M2 21.5c1.5 1 3 1 4.5 0",
+  // A small ship (HMS Hawke) nosing into a bigger one's side, a bump
+  // burst over where they meet, on the waves: a collision, no damage drawn.
+  collision:
+    "M11 11h11v3l-2 2.5h-9zM15 11V8h3v3M2 12.5h5.5L11 14l-3.5 1.5H2zM4 12.5V10h2.5v2.5M10 9l-1-2.5M12.5 8.5l1-2.5M7.5 9.5L5.5 8M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   // Wind streaming across, over a wave: blown out to sea.
   wind: "M3 8h9a3 3 0 1 0-3-3M3 12.5h14a3 3 0 1 1-3 3M3 17h6M2 21c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   hatch:

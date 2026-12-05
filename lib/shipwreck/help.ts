@@ -24,11 +24,15 @@ function walkLines(ship: ShipSpec): string[] {
 
 /** The controls card's paint line (a ship with more than one livery). */
 function liveryLines(ship: ShipSpec): string[] {
-  return resolveLivery(ship, null) !== null
+  if (resolveLivery(ship, null) === null) return [];
+  // A collision ship (the Olympic) stays afloat in her story: no sinking.
+  return ship.cause === "collision"
     ? [
-        "The paint brush opens her paints, even while she sinks. The anchor row is paint she really wore; the sparkle row is just for fun.",
+        "The paint brush opens her paints, any time. The Real row is paint she really wore; the Fun row is just for fun.",
       ]
-    : [];
+    : [
+        "The paint brush opens her paints, even while she sinks. The anchor row is paint she really wore; the sparkle row is just for fun.",
+      ];
 }
 
 /** The controls card's time line (every ship: 1.9). */
@@ -39,6 +43,8 @@ const TIME_LINE =
 const LIVERY_WORDS: Readonly<Record<string, string>> = {
   "white-star-1912":
     "Her real White Star colours: a black hull with a thin gold line, white decks and buff funnels with black tops.",
+  "white-star-1911":
+    "Her real White Star colours, the same as her sister the Titanic's: a black hull with a thin gold line, white decks and buff funnels with black tops.",
   "columbia-1975":
     "Her real colours: a dark red hull, white cabins and a dark red stack with a buff band, a red star and a black top.",
   "war-1915":
@@ -358,6 +364,78 @@ function rocksHelp(
   }
 }
 
+/**
+ * The controls card's time line for a ship that stayed afloat (the
+ * Olympic): her real time of day, not the time she sank.
+ */
+const AFLOAT_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real is the afternoon it really happened, and Fun is other times to try. Water makes the sea clearer, so you can see under it.";
+
+/**
+ * The collision ship's cards (the Olympic's Hawke crash): a navy ship's
+ * bow, two rooms at her back end, a little settling by the stern, home.
+ * An accident in plain words; nobody hurt.
+ */
+function collisionHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. HMS Hawke's bow broke open her side, and the sea filled the rooms behind the holes in a few minutes.`,
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "On the real afternoon the water came in at her back end, so her back end went down a little and her front stayed about level. This number stays at zero.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "On the real afternoon the rooms that filled went right across her, from side to side, so she hardly leaned.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "The boilers made the steam that turned the engines and the dynamos that made the electricity.",
+          "On the real afternoon the water stayed far behind her boilers and dynamos, so her lights stayed on.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the afternoon goes: ×1 is real time. She settles in a few minutes, then waits to anchor, so try ×30.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+          "The camera button picks a view: the bridge, the stern, a lifeboat, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          AFLOAT_TIME_LINE,
+        ],
+      };
+  }
+}
+
 /** The lean card's second line, by the wave the run has. */
 const LEAN_WAVE: Record<WaveVariant, string> = {
   real: "The wave hit her port side and rolled her all the way over, until she floated upside down. Air caught inside her, like a cup pushed upside down into the bath, kept her up.",
@@ -504,6 +582,7 @@ export function helpFor(
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);
   if (ship.cause === "rocks") return rocksHelp(topic, frame, ship);
+  if (ship.cause === "collision") return collisionHelp(topic, frame, ship);
   switch (topic) {
     case "water":
       return {

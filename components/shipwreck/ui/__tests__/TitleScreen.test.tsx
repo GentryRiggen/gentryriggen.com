@@ -1,10 +1,20 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { CARPATHIA_FUNNEL_PAINT } from "@/lib/shipwreck/ships/carpathia";
+import Icon from "../Icon";
 import TitleScreen from "../TitleScreen";
+
+/** The path an icon draws, to tell which picture a button shows. */
+function iconPath(name: "collision" | "iceberg"): string {
+  const { container, unmount } = render(<Icon name={name} />);
+  const d = container.querySelector("path")!.getAttribute("d")!;
+  unmount();
+  return d;
+}
 
 function title(
   ship:
     | "titanic"
+    | "olympic"
     | "lusitania"
     | "fitzgerald"
     | "carpathia"
@@ -44,6 +54,7 @@ describe("the ship picker", () => {
     const radios = screen.getAllByRole("radio");
     expect(radios.map((r) => r.dataset.testid)).toEqual([
       "shipwreck-ship-titanic",
+      "shipwreck-ship-olympic",
       "shipwreck-ship-lusitania",
       "shipwreck-ship-fitzgerald",
       "shipwreck-ship-carpathia",
@@ -65,6 +76,7 @@ describe("the ship picker", () => {
     const radios = screen.getAllByRole("radio");
     expect(radios.map((r) => r.dataset.testid)).toEqual([
       "shipwreck-ship-titanic",
+      "shipwreck-ship-olympic",
       "shipwreck-ship-lusitania",
       "shipwreck-ship-fitzgerald",
       "shipwreck-ship-carpathia",
@@ -242,7 +254,7 @@ describe("the wreck picker (any ship in any wreck)", () => {
     const group = screen.getByRole("radiogroup", {
       name: /Choose what happens to the Lusitania/,
     });
-    expect(within(group).getAllByRole("radio")).toHaveLength(7);
+    expect(within(group).getAllByRole("radio")).toHaveLength(8);
     expect(screen.getByTestId("shipwreck-wreck-real-lusitania")).toBeTruthy();
     expect(screen.queryByTestId("shipwreck-wreck-real-titanic")).toBeNull();
     expect(
@@ -362,5 +374,120 @@ describe("the way into the line-up", () => {
   it("is not there when nothing opens it", () => {
     title("titanic");
     expect(screen.queryByTestId("shipwreck-lineup-open")).toBeNull();
+  });
+});
+
+describe("the Olympic (spec R13, R21)", () => {
+  it("has her chip straight after the Titanic's, with her year and length", () => {
+    const onShip = title("titanic");
+    const ids = screen.getAllByRole("radio").map((r) => r.dataset.testid);
+    expect(ids.indexOf("shipwreck-ship-olympic")).toBe(
+      ids.indexOf("shipwreck-ship-titanic") + 1
+    );
+    const chip = screen.getByTestId("shipwreck-ship-olympic");
+    expect(chip).toHaveTextContent("Olympic");
+    expect(chip).toHaveAccessibleName("Ship: Olympic, 1911, 269 metres long");
+    fireEvent.click(chip);
+    expect(onShip).toHaveBeenCalledWith("olympic");
+  });
+
+  it("words her afternoon, a What if with HMS Hawke's bow, and tells the grown-ups", () => {
+    const collision = iconPath("collision");
+    title("olympic");
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows only the ship. You can walk her open decks and some of her rooms."
+    );
+    expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
+      "The real afternoon"
+    );
+    const whatIf = screen.getByTestId("shipwreck-what-if");
+    expect(whatIf).toHaveAccessibleName(
+      "What if? Choose where HMS Hawke's bow hits"
+    );
+    expect(whatIf.querySelector("path")!.getAttribute("d")).toBe(collision);
+    expect(collision).not.toBe(iconPath("iceberg"));
+  });
+
+  it("stars the Hawke crash in her wreck picker, as her real story", () => {
+    const collision = iconPath("collision");
+    render(
+      <TitleScreen
+        ship="olympic"
+        onShip={() => {}}
+        wreck="olympic"
+        onWreck={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    const button = screen.getByTestId("shipwreck-wreck-button");
+    expect(button).toHaveAttribute("data-wreck", "olympic");
+    expect(button).toHaveAccessibleName(
+      "What happens: her real story, the navy ship HMS Hawke near Cowes, in the afternoon. Tap to choose another"
+    );
+    fireEvent.click(button);
+    const card = screen.getByTestId("shipwreck-wreck-olympic");
+    expect(card).toHaveAttribute("aria-checked", "true");
+    expect(card).toHaveTextContent("HMS Hawke");
+    expect(card.querySelector("path")!.getAttribute("d")).toBe(collision);
+    expect(
+      screen.getByTestId("shipwreck-wreck-real-olympic")
+    ).toHaveAccessibleName("Her real story");
+    expect(screen.queryByTestId("shipwreck-wreck-real-titanic")).toBeNull();
+  });
+
+  it("lets another ship pick the Hawke crash, and she stays afloat like the Olympic", () => {
+    const onWreck = jest.fn();
+    const { rerender } = render(
+      <TitleScreen
+        ship="titanic"
+        onShip={() => {}}
+        wreck="titanic"
+        onWreck={onWreck}
+        likeStory
+        onLikeStory={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    const card = screen.getByTestId("shipwreck-wreck-olympic");
+    expect(card).toHaveAccessibleName(
+      "What happens: the Olympic's story, the navy ship HMS Hawke near Cowes, in the afternoon"
+    );
+    fireEvent.click(card);
+    expect(onWreck).toHaveBeenCalledWith("olympic");
+    rerender(
+      <TitleScreen
+        ship="titanic"
+        onShip={() => {}}
+        wreck="olympic"
+        onWreck={onWreck}
+        likeStory
+        onLikeStory={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    expect(screen.getByTestId("shipwreck-real-night")).toHaveAccessibleName(
+      "Play: the Titanic meets the navy ship HMS Hawke near Cowes, in the afternoon, and stays afloat like the Olympic"
+    );
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      "Here the Titanic takes her place: she settles and stays afloat just as the Olympic did."
+    );
+    expect(screen.getByTestId("shipwreck-parent-line")).not.toHaveTextContent(
+      /goes down|walk/
+    );
+    // Her What if is HMS Hawke's too.
+    expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
+      "What if? Choose where HMS Hawke's bow hits"
+    );
+    // The tray stays open on another ship's wreck, on how it goes.
+    expect(
+      screen.getByRole("radiogroup", { name: "What happens to her?" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("shipwreck-sink-help")).toHaveTextContent(
+      "She stays afloat, just like the Olympic."
+    );
   });
 });

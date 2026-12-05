@@ -660,3 +660,60 @@ describe("1.15's walk-seen key (read once into the save)", () => {
     expect(plain.getItem(LEGACY_WALK_SEEN_KEY)).toBeNull();
   });
 });
+
+describe("save: the Olympic (1.31)", () => {
+  const BASE = {
+    v: 1,
+    settings: { sound: true, speed: 30, camera: "orbit" },
+    seen: { realNight: true, endings: ["sank"] },
+    lastWhatIf: ["br6"],
+  };
+
+  it("loads a v1 save with no Olympic keys unchanged", () => {
+    const old = {
+      ...BASE,
+      ship: "britannic",
+      wreck: "titanic",
+      whatIfByShip: { lusitania: { ids: ["br1"], portholesOpen: false } },
+      liveryByShip: { carpathia: "cunard-1912" },
+    };
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, JSON.stringify(old));
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(parseSaveSalvaging(old)!.save);
+    expect(back.ship).toBe("britannic");
+    expect(back.wreck).toBe("titanic");
+    expect(back.whatIfByShip).toEqual(old.whatIfByShip);
+    expect(back.liveryByShip).toEqual(old.liveryByShip);
+    expect(whatIfOf(back, "olympic")).toEqual({ ids: [] });
+  });
+
+  it("round-trips her as the ship, the wreck and her What if", () => {
+    const v1 = parseSaveSalvaging(BASE)!.save;
+    for (const choice of [
+      { ids: ["aft-peak", "tunnel-2"] },
+      { ids: ["engine"], doorsClosed: true },
+      { ids: [] },
+    ]) {
+      const next = withWhatIf(
+        { ...v1, ship: "olympic", wreck: "olympic" },
+        "olympic",
+        choice
+      );
+      const storage = new MemoryStorage();
+      writeSave(next, storage);
+      const back = loadSave(NOW, storage);
+      expect(back).toEqual(next);
+      expect(shipOf(back)).toBe("olympic");
+      expect(wreckOf(back)).toBe("olympic");
+      expect(whatIfOf(back, "olympic")).toEqual(choice);
+    }
+    // Another ship in her wreck.
+    const raw = parseSaveSalvaging({
+      ...BASE,
+      ship: "titanic",
+      wreck: "olympic",
+    })!.save;
+    expect(raw.wreck).toBe("olympic");
+  });
+});

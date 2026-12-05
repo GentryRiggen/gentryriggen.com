@@ -147,6 +147,7 @@ export function funnelGeometry(
   }
   if (f.emblem) funnelEmblem(buf, f, f.emblem, H);
   if (f.wave) funnelWave(buf, f, f.wave, H, seg, k);
+  f.slants?.forEach((sl, i) => funnelSlant(buf, f, sl, i, H, seg, k));
   if (f.wing) {
     // A fin either side of the top, swept with the rake, in the top's
     // colour (the Poseidon's).
@@ -205,6 +206,49 @@ function funnelWave(
         at(i + 1, -w.height / 2),
         at(i + 1, w.height / 2),
         at(i, w.height / 2),
+      ],
+      [Math.cos(t) / f.semiA, Math.sin(t) / f.semiB, 0],
+      color
+    );
+  }
+}
+
+/**
+ * A slanted band of dazzle round a funnel (the Olympic's 1918 paint): the
+ * funnel cut by a leaning plane, a strip just proud of the surface (each
+ * band a little further out, so crossing bands never fight).
+ */
+function funnelSlant(
+  buf: GeoBuffer,
+  f: FunnelRecipe,
+  sl: NonNullable<FunnelRecipe["slants"]>[number],
+  index: number,
+  H: number,
+  seg: number,
+  k: (z: number) => number
+): void {
+  const lean = Math.tan(f.rake);
+  const color = rgb(sl.color);
+  const out = 0.05 + 0.012 * (index + 1);
+  const n = seg * 2;
+  const at = (i: number, dz: number): V3 => {
+    const t = (i / n) * Math.PI * 2;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const z0 = H * sl.z;
+    const z = z0 + sl.tilt * f.semiA * c + (sl.roll ?? 0) * f.semiB * s + dz;
+    const kz = k(z);
+    return [-lean * z + (f.semiA * kz + out) * c, (f.semiB * kz + out) * s, z];
+  };
+  for (let i = 0; i < n; i += 1) {
+    const t = ((i + 0.5) / n) * Math.PI * 2;
+    quad(
+      buf,
+      [
+        at(i, -sl.height / 2),
+        at(i + 1, -sl.height / 2),
+        at(i + 1, sl.height / 2),
+        at(i, sl.height / 2),
       ],
       [Math.cos(t) / f.semiA, Math.sin(t) / f.semiB, 0],
       color

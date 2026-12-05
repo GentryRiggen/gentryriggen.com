@@ -3,6 +3,7 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
+import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { simulate, whatIfOpenings } from "@/lib/shipwreck/sim/run";
 import type { SimEvent } from "@/lib/shipwreck/sim/events";
@@ -12,6 +13,7 @@ import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import toSea from "@/lib/shipwreck/sim/__tests__/fixtures/concordiaToSea.json";
 import { endWords, historyNote } from "@/lib/shipwreck/story";
 import EndCard from "../EndCard";
+import Icon from "../Icon";
 
 /** A storm run that reached shelter (what the sim's `sheltered` ends with). */
 function sheltered(): SimTrack {
@@ -291,4 +293,64 @@ describe("the end card for the Poseidon (1.11)", () => {
     );
     expect(up).not.toHaveTextContent("What really happened");
   }, 30_000);
+});
+
+describe("the Olympic's end card (spec R7)", () => {
+  // Her real afternoon's words (lib/shipwreck/__tests__/olympicStory.test.ts
+  // pins them from the run).
+  const words = {
+    outcome: "floated" as const,
+    title: "She made it home!",
+    lines: [
+      "The water filled two rooms at her back end, and she settled a little by the stern. Her walls held.",
+      "She anchored off Cowes, and the next morning tugs pulled her home to Southampton.",
+    ],
+  };
+  const pathOf = (el: Element) => el.querySelector("path")!.getAttribute("d")!;
+
+  it("says she made it home, with what really happened, and a collision What if", () => {
+    const { container: ref } = render(<Icon name="collision" />);
+    const collision = pathOf(ref);
+    cleanup();
+    render(
+      <EndCard
+        words={words}
+        history={historyNote(olympic)}
+        historyAfloat
+        cause="collision"
+        isNew={false}
+        onWatchAgain={() => {}}
+        onWhatIf={() => {}}
+        onLook={() => {}}
+      />
+    );
+    const card = screen.getByTestId("shipwreck-end");
+    expect(card).toHaveAttribute("data-outcome", "floated");
+    expect(
+      screen.getByRole("heading", { name: "She made it home!" })
+    ).toBeInTheDocument();
+    // Afloat, yet her history shows: it is a happy one.
+    expect(card).toHaveTextContent("What really happened: nobody was hurt.");
+    expect(screen.getByTestId("shipwreck-look")).toHaveTextContent(
+      "Look around"
+    );
+    expect(pathOf(screen.getByTestId("shipwreck-try-what-if"))).toBe(collision);
+  });
+
+  it("keeps a floated card's history hidden without it (as before)", () => {
+    render(
+      <EndCard
+        words={words}
+        history={historyNote(olympic)}
+        cause="collision"
+        isNew={false}
+        onWatchAgain={() => {}}
+        onWhatIf={() => {}}
+        onLook={() => {}}
+      />
+    );
+    expect(screen.getByTestId("shipwreck-end")).not.toHaveTextContent(
+      "What really happened"
+    );
+  });
 });

@@ -1469,3 +1469,167 @@ test("any ship in any wreck: the Lusitania in the Carpathia's torpedoes plays to
   );
   expect(errors).toEqual([]);
 });
+
+test('the Olympic\'s real afternoon: HMS Hawke strikes, and she ends "She made it home!" @smoke', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+  // Her chip, straight after her sister's.
+  const chip = page.getByTestId("shipwreck-ship-olympic");
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
+    "What if? Choose where HMS Hawke's bow hits"
+  );
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/olympic-title.png" });
+  // Her wreck picker: the Hawke crash, starred.
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await expect(page.getByTestId("shipwreck-wreck-real-olympic")).toBeVisible();
+  await expect(page.getByTestId("shipwreck-wreck-olympic")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await page.screenshot({ path: "test-results/olympic-wreck-picker.png" });
+  await page.getByTestId("shipwreck-wreck-olympic").click();
+  await expect(page.getByTestId("shipwreck-wreck-tray")).toBeHidden();
+
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "olympic"
+  );
+  // Her afternoon: HMS Hawke on the water, no iceberg; her decks walkable.
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.isShown!("rammer")), {
+      timeout: 60_000,
+    })
+    .toBe(true);
+  expect(
+    await page.evaluate(() => window.__shipwreck!.isShown!("iceberg"))
+  ).toBe(false);
+  await expect(page.getByTestId("shipwreck-walk")).toBeVisible();
+
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "She made it home!" })
+  ).toBeVisible();
+  await expect(end).toContainText("tugs pulled her home to Southampton");
+  await expect(end).toContainText("What really happened: nobody was hurt.");
+  await expect(end).not.toContainText(/sank|broke/);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "test-results/olympic-end-card.png" });
+  expect(errors).toEqual([]);
+});
+
+test("What if? on the Olympic offers HMS Hawke's bow chips from the real afternoon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-olympic").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("shipwreck-editor")).toHaveAttribute(
+    "data-ship",
+    "olympic"
+  );
+  await expect(
+    page.getByTestId("shipwreck-chip-tunnel-2")
+  ).toHaveAccessibleName("Back shaft tunnel: HMS Hawke's bow hits here");
+  await expect(page.getByTestId("shipwreck-preset-real")).toHaveAccessibleName(
+    "Like the real afternoon: two compartments open at her back end"
+  );
+  await expect(page.getByTestId("shipwreck-hole-count")).toHaveText("2 holes");
+  // Go keeps its full size on an iPad mini's landscape screen.
+  const go = (await page.getByTestId("shipwreck-go").boundingBox())!;
+  expect(go.y + go.height).toBeLessThanOrEqual(744);
+  await page.screenshot({ path: "test-results/olympic-what-if.png" });
+});
+
+test("any ship in the Hawke crash: the Titanic stays afloat like the Olympic, to the end card", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-olympic").click();
+  // Just like the Olympic (the default): she stays afloat.
+  const like = page.getByTestId("shipwreck-sink-like");
+  await expect(like).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("shipwreck-sink-help")).toHaveText(
+    "She stays afloat, just like the Olympic."
+  );
+  await like.click();
+  await expect(page.getByTestId("shipwreck-wreck-button")).toHaveAttribute(
+    "data-wreck",
+    "olympic"
+  );
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.getState!().wreck))
+    .toBe("olympic");
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "titanic"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "The Titanic stayed afloat!" })
+  ).toBeVisible();
+  await expect(end).toContainText(
+    "Just like the real Olympic, she stayed afloat."
+  );
+  await expect(end).not.toContainText(/did not|afloat too/);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "test-results/olympic-crossover-end.png" });
+  expect(errors).toEqual([]);
+});
+
+test("the Olympic's paint tray has her White Star 1911 and her dazzle 1918", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.getByTestId("shipwreck-ship-olympic").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await page.evaluate(() => window.__shipwreck!.pause!());
+  expect(await page.evaluate(() => window.__shipwreck!.livery!())).toBe(
+    "white-star-1911"
+  );
+  await page.getByTestId("shipwreck-livery").click();
+  await expect(page.getByTestId("shipwreck-paint-tray")).toBeVisible();
+  const paint = (id: string) =>
+    page.locator(`[data-testid="shipwreck-paint"][data-livery="${id}"]`);
+  await expect(paint("white-star-1911")).toBeVisible();
+  await expect(paint("dazzle-1918")).toBeVisible();
+  await paint("dazzle-1918").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
+    .toBe("dazzle-1918");
+  await paint("white-star-1911").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
+    .toBe("white-star-1911");
+  expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(
+    "night"
+  );
+});

@@ -75,6 +75,9 @@ interface WhatIfEditorProps {
   onGo: (choice: WhatIfChoice) => void;
 }
 
+/** Small counts in words, for the real preset's spoken label. */
+const COUNT_WORD = ["no", "one", "two", "three", "four", "five", "six"];
+
 /** The words that differ by what sank her. */
 function wordsOf(spec: ShipSpec) {
   switch (spec.cause) {
@@ -161,6 +164,23 @@ function wordsOf(spec: ShipSpec) {
         icon: "rocks" as const,
         go: "Go: start the night with these tears",
       };
+    case "collision": {
+      // HMS Hawke's bow (the Olympic's afternoon, or a ship in it): her
+      // starboard side, and her real afternoon's rooms counted for her.
+      const n = whatIfRealIds(spec).length;
+      const rooms = `${COUNT_WORD[n] ?? n} ${n === 1 ? "compartment" : "compartments"}`;
+      return {
+        lead: "Tap where HMS Hawke's bow hits. Will she float?",
+        group: "Where HMS Hawke's bow hits",
+        diagram: `${spec.name}'s side, bow to the right. Tap a compartment to let HMS Hawke's bow open it, or tap it again to leave it whole.`,
+        note: "Stern ← · → Bow. Red: HMS Hawke's bow opens her right (starboard) side there. White lines: watertight walls.",
+        real: "Like the real afternoon",
+        realAria: `Like the real afternoon: ${rooms} open at her back end`,
+        clear: "Clear: no holes",
+        icon: "collision" as const,
+        go: "Go: start the afternoon with these holes",
+      };
+    }
     default:
       return {
         lead: "Tap the hull to make holes. Will she float?",

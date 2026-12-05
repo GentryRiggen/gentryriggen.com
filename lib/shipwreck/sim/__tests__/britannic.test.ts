@@ -49,10 +49,11 @@ function upright(draught: number) {
 describe("the Britannic's data", () => {
   it("is in the registry, last, a mine in the morning in 120 m", () => {
     expect(getShip("britannic")).toBe(britannic);
-    // After the Carpathia; the Concordia (1.9) follows her.
-    expect(SHIP_IDS.indexOf("britannic")).toBe(4);
-    expect(SHIP_IDS.indexOf("carpathia")).toBe(3);
-    expect(SHIP_IDS.indexOf("fitzgerald")).toBe(2);
+    // After the Carpathia; the Concordia (1.9) follows her. The Olympic
+    // (1.31) sits beside her sister the Titanic.
+    expect(SHIP_IDS.indexOf("britannic")).toBe(5);
+    expect(SHIP_IDS.indexOf("carpathia")).toBe(4);
+    expect(SHIP_IDS.indexOf("fitzgerald")).toBe(3);
     expect(SHIPS.britannic).toBe(britannic);
     expect(britannic.cause).toBe("mine");
     expect(britannic.clockStartS).toBe(8 * 3600 + 12 * 60);

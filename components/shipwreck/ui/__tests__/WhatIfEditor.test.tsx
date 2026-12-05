@@ -10,7 +10,9 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
+import { specFor } from "@/lib/shipwreck/ships";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { isDeckOpening } from "@/lib/shipwreck/ships/types";
@@ -778,5 +780,73 @@ describe("What if? for a wave ship (the Poseidon, 1.11)", () => {
     editor(concordia);
     expect(screen.queryByTestId("shipwreck-wave")).toBeNull();
     expect(screen.queryByTestId("whatif-wave-real")).toBeNull();
+  });
+});
+
+describe("What if? for a collision ship (the Olympic, spec R16)", () => {
+  it("offers her compartments as HMS Hawke's bow chips, from the real afternoon", () => {
+    const onGo = editor(olympic, { ids: [] });
+    expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
+      "data-ship",
+      "olympic"
+    );
+    expect(
+      screen.getByText("Tap where HMS Hawke's bow hits. Will she float?")
+    ).toBeInTheDocument();
+    const group = screen.getByRole("group", {
+      name: "Where HMS Hawke's bow hits",
+    });
+    // Her real afternoon: the back peak and the back shaft tunnel.
+    expect(realWhatIfIds(olympic)).toEqual(["aft-peak", "tunnel-2"]);
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "2 holes"
+    );
+    expect(
+      within(group).getByTestId("shipwreck-chip-tunnel-2")
+    ).toHaveAccessibleName("Back shaft tunnel: HMS Hawke's bow hits here");
+    expect(
+      within(group).getByTestId("shipwreck-chip-hold1")
+    ).toHaveAccessibleName("Hold 1: not hit");
+    const real = screen.getByTestId("shipwreck-preset-real");
+    expect(real).toHaveTextContent("Like the real afternoon");
+    expect(real).toHaveAccessibleName(
+      "Like the real afternoon: two compartments open at her back end"
+    );
+    expect(real).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("shipwreck-go")).toHaveAccessibleName(
+      "Go: start the afternoon with these holes"
+    );
+    // No iceberg words, and none of the other ships' toggles.
+    expect(screen.getByTestId("shipwreck-editor")).not.toHaveTextContent(
+      /iceberg|night|six/
+    );
+    for (const id of [
+      "shipwreck-portholes",
+      "shipwreck-storm",
+      "whatif-to-sea",
+      "shipwreck-wave",
+      "shipwreck-finisher",
+    ])
+      expect(screen.queryByTestId(id)).toBeNull();
+    // Clear, then one chip: Go goes with it.
+    fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
+    expect(screen.getByTestId("shipwreck-go")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("shipwreck-chip-hold1"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenCalledWith({ ids: ["hold1"] });
+  });
+
+  it("counts a ship's own real rooms in the Hawke crash", () => {
+    editor(specFor("carpathia", "olympic"), { ids: [] });
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAccessibleName(
+      "Like the real afternoon: one compartment open at her back end"
+    );
+  });
+
+  it("leaves the Titanic's iceberg words as they were", () => {
+    editor(titanic, { ids: [] });
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAccessibleName(
+      "Like the real night: six compartments open"
+    );
   });
 });

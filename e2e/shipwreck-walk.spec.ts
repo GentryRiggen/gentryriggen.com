@@ -493,3 +493,66 @@ test("walk the Poseidon's ballroom upside down in her real night, until the wate
     .poll(async () => (await walk())?.phase, { timeout: 60_000 })
     .toBe("water");
 });
+
+test("walk the Olympic: her boat deck, then into the Grand Staircase (her sister's rooms)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-olympic").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "olympic"
+  );
+  // Once she has frames the Walk button works.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const h = window.__shipwreck!;
+          h.pump!(100);
+          return h.getState!().computedT;
+        }),
+      { timeout: 60_000 }
+    )
+    .toBeGreaterThan(0);
+  const walk = page.getByTestId("shipwreck-walk");
+  await expect(walk).toBeEnabled();
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.seek!(60);
+    h.pause!();
+  });
+  await walk.click();
+  await page.waitForFunction(() => window.__shipwreck!.getWalk!() !== null);
+  const at = () => page.evaluate(() => window.__shipwreck!.getWalk!()!);
+  expect((await at()).inside).toBe(false);
+  // The stick walks on her deck.
+  const x0 = (await at()).x;
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(1, 0));
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(0, 0));
+  expect((await at()).x).not.toBeCloseTo(x0, 1);
+  // Her boat deck, starboard side, looking forward past her funnels.
+  await page.evaluate(() =>
+    window.__shipwreck!.placeWalk!("boat-deck", -2, -9.5, 0.12)
+  );
+  await page.waitForFunction(
+    () => window.__shipwreck!.getWalk!()?.area === "boat-deck"
+  );
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/olympic-walk-deck.png" });
+
+  // Places: her Grand Staircase, the Titanic's rooms by reference.
+  await page.getByTestId("shipwreck-walk-places").click();
+  await page.getByTestId("shipwreck-place-grand-staircase").click();
+  await page.waitForFunction(
+    () => window.__shipwreck!.getWalk!()?.area === "gs-boat"
+  );
+  expect(await at()).toMatchObject({ inside: true, area: "gs-boat" });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "test-results/olympic-grand-staircase.png" });
+});

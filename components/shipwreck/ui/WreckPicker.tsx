@@ -2,15 +2,16 @@
 
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
+import { STORY_SURVIVED } from "@/lib/shipwreck/story";
 import Icon, { type IconName } from "./Icon";
 import { FOCUS } from "./styles";
 
 /**
  * Any ship in any wreck (1.14): a row of picture cards, one per ship's
  * story, so a child who cannot read yet can choose what happens by its
- * picture (an iceberg, a torpedo, a snow storm, three torpedoes, a mine,
- * rocks, a giant wave) on the sky of its time of day. The chosen ship's
- * own wreck wears a star: the real one.
+ * picture (an iceberg, a navy ship's bump, a torpedo, a snow storm, three
+ * torpedoes, a mine, rocks, a giant wave) on the sky of its time of day.
+ * The chosen ship's own wreck wears a star: the real one.
  */
 interface WreckPickerProps {
   /** The chosen ship (her own wreck gets the star). */
@@ -18,6 +19,14 @@ interface WreckPickerProps {
   /** The chosen wreck (her own when none was picked). */
   wreck: ShipId;
   onWreck: (wreck: ShipId) => void;
+}
+
+/**
+ * "wreck", or "story" for a story whose ship stayed afloat (the Olympic's
+ * Hawke crash): she was never wrecked.
+ */
+function wreckOrStory(id: ShipId): "wreck" | "story" {
+  return STORY_SURVIVED.includes(id) ? "story" : "wreck";
 }
 
 /**
@@ -59,7 +68,11 @@ export function SinkChoice({
     <div className="pointer-events-auto flex flex-col gap-1.5">
       <div
         role="radiogroup"
-        aria-label="How does she sink?"
+        aria-label={
+          STORY_SURVIVED.includes(wreck)
+            ? "What happens to her?"
+            : "How does she sink?"
+        }
         data-testid="shipwreck-sink-choice"
         className="grid grid-cols-2 gap-2"
       >
@@ -123,6 +136,13 @@ export const WRECK_CARDS: Record<ShipId, WreckCard> = {
     sky: "from-indigo-950 via-slate-900 to-sky-950",
     light: "moon",
   },
+  olympic: {
+    icon: "collision",
+    word: "HMS Hawke",
+    says: "the navy ship HMS Hawke near Cowes, in the afternoon",
+    sky: "from-sky-400 via-sky-600 to-blue-900",
+    light: "sun",
+  },
   lusitania: {
     icon: "torpedo",
     word: "Torpedo",
@@ -174,6 +194,7 @@ export const WRECK_CARDS: Record<ShipId, WreckCard> = {
  */
 export const WRECK_FATE: Record<ShipId, { icon: IconName; words: string }> = {
   titanic: { icon: "break", words: "breaks in two" },
+  olympic: { icon: "afloat", words: "stays afloat" },
   lusitania: { icon: "sinks", words: "sinks fast" },
   fitzgerald: { icon: "break", words: "breaks in two" },
   carpathia: { icon: "sinks", words: "sinks" },
@@ -219,7 +240,7 @@ export function WreckButton({
       aria-label={
         open
           ? "Close the wrecks"
-          : `What happens: ${own ? "her real wreck, " : fate}${card.says}. Tap to choose another`
+          : `What happens: ${own ? `her real ${wreckOrStory(wreck)}, ` : fate}${card.says}. Tap to choose another`
       }
       aria-expanded={open}
       data-testid="shipwreck-wreck-button"
@@ -281,8 +302,8 @@ export default function WreckPicker({
             aria-checked={on}
             aria-label={
               own
-                ? `What happens: her real wreck, ${card.says}`
-                : `What happens: the ${from}'s wreck, ${card.says}`
+                ? `What happens: her real ${wreckOrStory(id)}, ${card.says}`
+                : `What happens: the ${from}'s ${wreckOrStory(id)}, ${card.says}`
             }
             data-testid={`shipwreck-wreck-${id}`}
             onClick={() => onWreck(id)}
@@ -312,7 +333,7 @@ export default function WreckPicker({
             {own && (
               <span
                 role="img"
-                aria-label="Her real wreck"
+                aria-label={`Her real ${wreckOrStory(id)}`}
                 data-testid={`shipwreck-wreck-real-${id}`}
                 className="absolute left-1 top-1 text-base leading-none text-amber-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]"
               >

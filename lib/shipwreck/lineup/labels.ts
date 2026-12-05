@@ -1,7 +1,8 @@
 /**
  * Where the line-up's names go on screen: over anything big enough to
  * carry one, kept on screen while any of it is, never on top of another
- * name (the picked thing wins, then the bigger thing).
+ * name (the picked thing wins, then the bigger thing; a crowded name
+ * lifts a row or two before it gives way).
  */
 
 import type { Placed } from "./layout";
@@ -25,6 +26,8 @@ const GAP = 4;
 /** Smaller than this on screen, a thing carries no name (unless picked). */
 const MIN_W = 44;
 const MIN_H = 90;
+/** Rows a crowded name may lift before it gives way. */
+const MAX_LIFTS = 2;
 
 export function placeLabels(
   placed: readonly Placed[],
@@ -67,14 +70,24 @@ export function placeLabels(
   const kept: Label[] = [];
   for (const c of candidates) {
     const half = labelWidth(c.text) / 2;
-    const clash = kept.some((k) => {
-      const kh = labelWidth(k.text) / 2;
-      return (
-        Math.abs(c.x - k.x) < half + kh + GAP &&
-        Math.abs(c.y - k.y) < LABEL_H + GAP
-      );
-    });
-    if (!clash) kept.push({ id: c.id, text: c.text, x: c.x, y: c.y, on: c.on });
+    const clashAt = (y: number): boolean =>
+      kept.some((k) => {
+        const kh = labelWidth(k.text) / 2;
+        return (
+          Math.abs(c.x - k.x) < half + kh + GAP &&
+          Math.abs(y - k.y) < LABEL_H + GAP
+        );
+      });
+    // A name crowded by a bigger neighbour's lifts a row (or two) before
+    // it gives way, so ships of one height side by side are all named.
+    for (let lift = 0; lift <= MAX_LIFTS; lift += 1) {
+      const y = c.y - lift * (LABEL_H + GAP);
+      if (y < LABEL_H) break;
+      if (!clashAt(y)) {
+        kept.push({ id: c.id, text: c.text, x: c.x, y, on: c.on });
+        break;
+      }
+    }
   }
   return kept;
 }

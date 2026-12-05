@@ -53,6 +53,24 @@ export interface SceneRuntime {
     pathN: number;
   };
   /**
+   * What struck her (`Rammer`, priority −1.6), for the effects and the
+   * camera: her origin on the sea (three x, z), her bow tip (three x, z),
+   * her heading (three's rotation about y) and speed (m/s, for her wake),
+   * where along the struck ship she strikes (ship-frame x:
+   * `rammerHitXFor`) and whether she is drawn. One object, written in
+   * place.
+   */
+  rammer: {
+    x: number;
+    z: number;
+    bowX: number;
+    bowZ: number;
+    heading: number;
+    speedMs: number;
+    hitX: number;
+    shown: boolean;
+  };
+  /**
    * Walking (WalkRunner, priority −1.5): the first-person eyes, null when
    * not walking; CameraRig stands the camera there on the "walk" camera.
    */
@@ -283,6 +301,16 @@ export function createSceneRuntime(): SceneRuntime {
       length: 0,
       path: new Float32Array(2 * WAKE_PATH_POINTS),
       pathN: 0,
+    },
+    rammer: {
+      x: 0,
+      z: 0,
+      bowX: 0,
+      bowZ: 0,
+      heading: 0,
+      speedMs: 0,
+      hitX: 0,
+      shown: false,
     },
     walker: null,
     walkLookUnder: false,

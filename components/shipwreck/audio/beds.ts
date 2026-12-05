@@ -46,10 +46,13 @@ export function bedTargets(s: BedState, on: boolean) {
   const morning = s.ship === "britannic";
   // The Carpathia's open Atlantic: a deeper swell, a fresh breeze, no wash.
   const ocean = s.ship === "carpathia";
-  const day = s.ship === "lusitania" || storm || morning || ocean;
+  // The Olympic's afternoon in the Solent: a day bed, her engines stopped
+  // after the Hawke's blow (they follow her way, as the Britannic's).
+  const solent = s.ship === "olympic";
+  const day = s.ship === "lusitania" || storm || morning || ocean || solent;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
-  const p2 = s.power * s.power * (morning ? (s.way ?? 1) : 1);
+  const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
   const wind = storm ? (s.wind ?? 0) : 0;
   const breeze = ocean ? BREEZE : wind;
   return {

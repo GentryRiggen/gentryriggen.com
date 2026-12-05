@@ -23,6 +23,7 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
@@ -39,7 +40,7 @@ import type { TitanicHandles } from "./shipModel";
 /**
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
- * `&ship=britannic`, `&ship=concordia` or `&ship=poseidon`): orbit controls, a day light or
+ * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon` or `&ship=olympic`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -83,6 +84,9 @@ const CAMERAS: Record<
   rock: { pos: [-55, 9, -45], target: [-86, 4, -17] },
   dome: { pos: [40, 70, 60], target: [-3, 54, 0] },
   keel: { pos: [-230, 75, 120], target: [-80, 38, 0] },
+  "side-port": { pos: [0, 24, -470], target: [-4, 24, 0] },
+  // A and B decks close, from the starboard bow quarter.
+  decks: { pos: [104, 30, 66], target: [36, 24, 0] },
 };
 
 /** Presets reframed for a ship whose stern is not the Titanic's. */
@@ -173,7 +177,9 @@ function shipFromUrl(): ShipSpec {
             ? concordia
             : id === "poseidon"
               ? poseidon
-              : titanic;
+              : id === "olympic"
+                ? olympic
+                : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

@@ -4,8 +4,8 @@ The procedural ships: each built at load from its ship data
 (`lib/shipwreck/ships/titanic.ts`, `lusitania.ts`, `fitzgerald.ts`,
 `carpathia.ts`, `britannic.ts`, `concordia.ts`) and a detail recipe
 (`titanicRecipe.ts`, `lusitaniaRecipe.ts`, `fitzgeraldRecipe.ts`,
-`carpathiaRecipe.ts`, `britannicRecipe.ts`, `concordiaRecipe.ts`,
-`poseidonRecipe.ts` on the cruise kit; `recipeFor(spec, livery?)` picks by `spec.id`, and by
+`carpathiaRecipe.ts`, `britannicRecipe.ts`, `olympicRecipe.ts`,
+`concordiaRecipe.ts`, `poseidonRecipe.ts` on the cruise kit; `recipeFor(spec, livery?)` picks by `spec.id`, and by
 livery for a ship with more than one: see "Liveries" below). Nothing is
 downloaded: every texture is drawn into a canvas once.
 
@@ -18,8 +18,9 @@ downloaded: every texture is drawn into a canvas once.
 | `lusitaniaRecipe.ts`  | The Lusitania's: her tiers (`blocks`), houses, funnels, 48 boats, 44 davits, lights, the forest of ventilators, four propellers; her liveries `war-1915` and `cunard-1907`.                                                                                                                     |
 | `fitzgeraldRecipe.ts` | The Edmund Fitzgerald's: forecastle, texas house and pilothouse, the after house, 21 hatch covers on coamings, the hatch crane, one funnel, boats, one propeller; `FENCE_GAP`.                                                                                                                  |
 | `carpathiaRecipe.ts`  | The Carpathia's: forecastle, two wells, the bridge deck house and promenade, the boat deck and its houses, one funnel, four masts with derricks, 20 boats, twin screws, the stern gun; liveries `dazzle-1918`, `cunard-1912` (and `grey-1918`, a recipe option).                                |
-| `dazzle.ts`           | Her 1918 dazzle scheme as shapes (pure data; port and starboard differ).                                                                                                                                                                                                                        |
+| `dazzle.ts`           | The Carpathia's 1918 dazzle scheme and the Olympic's (`olympicDazzleShapes`, her four colours) as shapes (pure data; port and starboard differ); `schemeShapes` picks one.                                                                                                                      |
 | `britannicRecipe.ts`  | The Britannic's: her sister's recipe with the hospital paint (`bandPaintAt`), five gantry davit sets, Welin davits, A/B deck screens, "G.618", the bow's hinge.                                                                                                                                 |
+| `olympicRecipe.ts`    | The Olympic's: her sister's recipe with her inputs (`OLYMPIC_RECIPE_OPTIONS`: A deck open, B deck's promenade), "OLYMPIC", and her paints `white-star-1911` and `dazzle-1918` (her walls in the dazzle list, slanted funnel bands).                                                             |
 | `britannicLivery.ts`  | Her two paints on one built model (R23): `britannicModelRecipe`, `attachBritannicLivery`, her `handles.setLivery("hospital" \| "liner")`.                                                                                                                                                       |
 | `concordiaRecipe.ts`  | The Costa Concordia's: her tiers, boat recess, balconies, stepped front and terraces, bridge wings, spa, pool glass, slide, radar mast and domes, one funnel with the "C", 26 boats, twin screws and rudders, the rock's place.                                                                 |
 | `cruiseKit.ts`        | The cruise kit: the Concordia recipe's builders lifted out and parametrised (tiers, balconies, panes, boats and davits, rafts, rails, the funnel, the mast, the slide, twin screws, names, the emergency mask), so the Poseidon is built from the same parts.                                   |
@@ -34,7 +35,7 @@ downloaded: every texture is drawn into a canvas once.
 | `shipModel.ts`        | Assembles the three.js tree and the handles.                                                                                                                                                                                                                                                    |
 | `TitanicModel.tsx`    | The R3F component (any ship: `spec`).                                                                                                                                                                                                                                                           |
 | `pose.ts`             | `applyBodyPose`: a sim `BodyPose` onto a part.                                                                                                                                                                                                                                                  |
-| `ModelViewer.tsx`     | The checking stage at `/shipwreck?model` (`&ship=lusitania`, `fitzgerald`, `carpathia`, `britannic`, `concordia` or `poseidon`, `&livery=<id>`, e.g. `cunard-1907` or `grey-1918`; `setModelView({ livery })` repaints live; dev and e2e builds only).                                          |
+| `ModelViewer.tsx`     | The checking stage at `/shipwreck?model` (`&ship=lusitania`, `fitzgerald`, `carpathia`, `britannic`, `olympic`, `concordia` or `poseidon`, `&livery=<id>`, e.g. `cunard-1907` or `grey-1918`; `setModelView({ livery })` repaints live; dev and e2e builds only).                               |
 
 Frames: built in the ship frame (x forward, y to port, z up from the keel at
 midships) and written in three.js axes (`three.x = x`, `three.y = z`,
@@ -136,8 +137,10 @@ rounding with its `tip` and its propeller `aperture`; for the Carpathia
 the paint's `dazzle`, `fittings`, `vent` and the hull's `boot`, a block's
 or house's `dazzle`, a house's `wallColor`, an anchor's `stockless`, the
 masts' `mizzen` and `jigger` ids, `ventGeometry`'s body colour, and the
-part's `dazzle` list) whose absence builds the earlier ships exactly as
-before.
+part's `dazzle` list; for the Olympic `titanicRecipe`'s second argument,
+`TitanicRecipeOptions` (`aDeckOpen`, `bPromenade`), the recipe's
+`dazzleWalls` and `dazzleScheme`, the paint's `walls` and a funnel's
+`slants`) whose absence builds the earlier ships exactly as before.
 
 ## Departures from the ship data
 
@@ -896,6 +899,9 @@ service in September 1907, each detail from a source:
 **The Carpathia: `dazzle-1918` (default) and `cunard-1912`.** See "Her
 paint" above (the 1912 rings settled there).
 
+**The Olympic: `white-star-1911` (default) and `dazzle-1918`** (1.31):
+see "The Olympic" below.
+
 **The Britannic: `hospital` (default) and `liner`** (1.5, from the
 1.4 branch's swap): `BRITANNIC_LIVERIES` in her data (labels, sources,
 swatches and funnel paints from "Her intended liner paint (R23)" below).
@@ -1142,6 +1148,74 @@ and `setModelView({ livery })` swaps it live.
   by a draw range. One draw more. A paint that recolours her masts must
   also reach this mesh (`foremast.group`, mesh `"mast"`): both looks'
   masts are buff today, so the swap leaves it alone.
+
+## The Olympic
+
+`olympicRecipe.ts`, as she was on 20 September 1911 (the Hawke crash):
+her sister's recipe (`titanicRecipe(spec, OLYMPIC_RECIPE_OPTIONS)`, the
+same hull, frames, decks, houses, funnels, masts, boats, propellers and
+rudder) with only her sourced differences (spec R17).
+
+| Tier (day stage) | Draws (White Star / dazzle) | Triangles (White Star / dazzle) |
+| ---------------- | --------------------------- | ------------------------------- |
+| high             | 25 / 24                     | 147,732 / 148,756               |
+| medium           | 17                          | 100,918                         |
+| low              | 16                          | 80,576                          |
+
+One draw over the Titanic's 24: her deck walls and houses are their own
+list (the dazzle material) in both paints. The dazzle hides the name
+boards (one draw less) and adds the funnels' bands. Broken at the
+Titanic's break (a crossover) 38 draws. Night (bloom) 42.
+
+### Sources
+
+[WP-O] Wikipedia "RMS Olympic"; [WP-class] "Olympic-class ocean liner";
+[O1] "RMS Olympic Sea Trials in 1911" (Wikimedia Commons, her port
+broadside; the original, 3,800 px, scaled by her funnels' 34.7 m spacing,
+about 12.8 px a metre); [O3] "RMS Olympic, 1911" (Commons, her starboard
+bow at New York); [D1] "HMT Olympic" and [D2] "Olympic WWI" (Commons,
+her starboard side in dazzle); [D3] "RMS Olympic in WWI dazzle paint"
+(Commons, her port bow); [L] Arthur Lismer, "Olympic with Returned
+Soldiers" (1919, Canadian War Museum; Commons), her port bow in colour.
+
+### What is hers
+
+- **A deck open end to end** [WP-O, WP-class; O1]: no screen along the
+  forward half (`aDeckOpen`: `promenadeEnclosedFrom` at the house's
+  forward end), the house's windows behind the promenade and its rail
+  the whole way. The forward end screen beside the house front stays.
+- **B deck's first-class promenade** [WP-O; O1, O3]. Measured off [O1]:
+  one run of evenly spaced window lights, 0.73 m by 1.0 m, 1.43 m apart,
+  from x 66.5 m aft past the third funnel to about x -42 m, with two big
+  openings at its forward end (2.4 and 1.8 m wide, x 68.6 and 71.1 m).
+  The spec asked for big openings to about the third funnel; the
+  photograph shows window lights, evenly spaced, so we drew what it
+  shows (a ruling). Aft of -42 m the Titanic's windows; the second-class
+  promenade's big openings there are both sisters' and not drawn in
+  either.
+- **"OLYMPIC"** on the bows and over LIVERPOOL on the counter, gilt.
+- **Centre propeller four-bladed** [WP-class]: her sister's recipe
+  already draws four, frozen by its fixture, so nothing changes.
+
+### Her dazzle (R18)
+
+Her four colours [WP-O] (brown, dark blue, light blue, white; shades in
+`OLYMPIC_DAZZLE_COLOURS`) in bold shapes on the hull, deck walls,
+houses and funnels, built as the Carpathia's: one texture (`dazzle.ts`,
+her own scheme, 33 m high so it covers the boat deck's houses) read by
+the hull's shader and the walls' dazzle material. Her deck walls
+(`dazzleWalls`) and houses are in the dazzle list in both paints, pure
+white under the dazzle (`paint.walls`), so the swap is colours only.
+The exact pattern is not recorded: port from [L] and [D3] (chevrons on
+the bow, arcs of dark and light blue sweeping aft, a fan of leaning
+bands aft), starboard from [D1] and [D2] (bands on the bow under a dark
+forecastle, a long white sweep down to the waterline, a great dark shape
+amidships with a white bite, a dark sweep rising from the stern); the
+browns and the stern quarters are ours. Funnels light blue with dark
+blue tops and slanted bands (`slants`: each funnel cut by a leaning
+plane, tilted differently port and starboard). Names painted out
+(assumed, as the Carpathia's); dark red-brown antifouling; masts light
+blue.
 
 ## The cruise kit
 

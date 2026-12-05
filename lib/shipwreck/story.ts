@@ -1,4 +1,6 @@
 import { leanFromUpright } from "./lean";
+import { rammerHitXFor } from "./ram/hit";
+import { rammerTurnAtS } from "./ram/motion";
 import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
@@ -54,6 +56,13 @@ function storyIdFor(ship: StoryShip): ShipId | undefined {
   return ship.story ?? ship.id;
 }
 
+/**
+ * The stories whose own ship really stayed afloat (spec R14, R15): the
+ * Olympic's Hawke crash. Another ship in one of them is told that the real
+ * ship floated, never that she "did not".
+ */
+export const STORY_SURVIVED: readonly ShipId[] = ["olympic"];
+
 export function storyOf(
   ship: StoryShip,
   /** Torpedo and mine ships: how many hit (a What if may have more than one). */
@@ -96,6 +105,14 @@ export function storyOf(
       period: "night",
       realLabel: "The real night",
     };
+  if (ship.cause === "collision")
+    return {
+      cause: "HMS Hawke",
+      justHit: "Just hit by HMS Hawke",
+      justBefore: "Just before HMS Hawke",
+      period: "afternoon",
+      realLabel: "The real afternoon",
+    };
   if (ship.cause === "storm")
     return {
       cause: "the storm",
@@ -134,9 +151,9 @@ function countWord(n: number): string {
  */
 export function runInCaption(
   ship: Pick<ShipSpec, "cause"> &
-    Partial<Pick<ShipSpec, "torpedo" | "preRollS" | "name">>,
+    Partial<Pick<ShipSpec, "torpedo" | "preRollS" | "name" | "rammer">>,
   hits = 1,
-  /** A wave ship: shown seconds (negative) into the run-in. */
+  /** A wave or collision ship: shown seconds (negative) into the run-in. */
   t = -Infinity,
   /** A wave ship: which wave is coming (default the real one). */
   wave: WaveVariant = "real"
@@ -155,6 +172,14 @@ export function runInCaption(
   // A rocks ship sails in close to the island, all lit up, before the rock.
   if (ship.cause === "rocks")
     return "She sails close to the island, all lit up.";
+  // A collision ship steams down the Solent with the cruiser beside her,
+  // then the cruiser turns in (from her helm going over: `rammerTurnAtS`).
+  if (ship.cause === "collision") {
+    const turn = ship.rammer ? rammerTurnAtS(ship.rammer) : 0;
+    return t >= turn
+      ? "HMS Hawke turns toward her!"
+      : "She steams past the town of Cowes, with the navy ship HMS Hawke beside her.";
+  }
   if (ship.cause !== "torpedo") return null;
   const side = ship.torpedo?.side ?? "starboard";
   return hits > 1
@@ -232,6 +257,8 @@ export function durationWords(seconds: number): string {
 export interface CaptionContext {
   sternUnder?: boolean;
   sunk?: boolean;
+  /** The run ends with her still afloat (a break can leave her bow up). */
+  endsFloated?: boolean;
   /** False when an event of the same kind came before it in the run. */
   first?: boolean;
   /** How many torpedoes hit (torpedo ships; default one). */
@@ -245,6 +272,10 @@ export interface CaptionContext {
   restListDeg?: number;
   /** A wave ship: the run's wave and whether anything was open to it. */
   wave?: { variant: WaveVariant; smashed: boolean };
+  /** A collision ship: her trim at the event (degrees, + bow down). */
+  trimDeg?: number;
+  /** A collision ship: part of her rests on the sea floor at the event. */
+  onFloor?: boolean;
 }
 
 /** The calm caption for an event, without the clock (null: no caption). */
@@ -267,6 +298,7 @@ export function captionText(
   if (storyIdFor(ship) === "carpathia") return carpathiaCaption(e, ship, ctx);
   if (ship.cause === "mine") return mineCaption(e, ship, ctx);
   if (ship.cause === "rocks") return rocksCaption(e, ctx);
+  if (ship.cause === "collision") return collisionCaption(e, ship, ctx);
   if (ship.cause === "torpedo") {
     const hits = ctx.hits ?? 1;
     switch (e.kind) {
@@ -713,6 +745,101 @@ function rocksCaption(
   }
 }
 
+/** Her trim this many degrees or more counts as settled at one end. */
+const SETTLED_TRIM_DEG = 0.1;
+
+/**
+ * A collision ship's captions (the Olympic's Hawke crash, R8): the navy
+ * ship's bump at her back end, water in two rooms, her settling, her
+ * anchoring off Cowes. An accident in plain words: nobody attacks, nobody
+ * is hurt. A What if that sinks her gets the plain sinking captions.
+ */
+function collisionCaption(
+  e: Pick<SimEvent, "kind" | "index">,
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const first = ctx.first ?? (e.index === 0 || e.index === undefined);
+  const depth = `${ship.seaDepthM.toLocaleString("en-US")} m`;
+  const shallow = ship.seaDepthM < ship.lbp;
+  switch (e.kind) {
+    case "collision": {
+      const holes = ctx.openings ?? ship.realNight;
+      const rooms = [...new Set(holes.map((o) => o.compartmentId))];
+      const x = rammerHitXFor(ship, rooms);
+      const where =
+        x < -ship.lbp / 6
+          ? "her back end"
+          : x > ship.lbp / 6
+            ? "her front end"
+            : "her side";
+      const bump = `The navy ship HMS Hawke turns the wrong way and bumps hard into ${where}.`;
+      if (rooms.length === 0) return `${bump} Her side holds.`;
+      const n = countWord(rooms.length).toLowerCase();
+      return `${bump} Water comes into ${n} ${rooms.length === 1 ? "room" : "rooms"} there.`;
+    }
+    case "floating-steady": {
+      // A What if in 20 m of sea: her end on the floor, the rest still up.
+      if (ctx.onFloor)
+        return "The water stops rising. She rests on the sea floor, still partly above the water.";
+      const trim = ctx.trimDeg ?? 0;
+      if (trim <= -SETTLED_TRIM_DEG)
+        return "The water stops rising. She has settled a little at the stern, and her walls are holding.";
+      if (trim >= SETTLED_TRIM_DEG)
+        return "The water stops rising. She has settled a little at the front, and her walls are holding.";
+      return "The water stops rising. Her walls are holding, and she is staying afloat!";
+    }
+    case "sheltered":
+      if (ctx.onFloor)
+        return "She stays where she is, resting on the sea floor off Cowes, still partly above the water.";
+      return `She drops her anchor in ${ship.shelter?.name ?? "Cowes Roads"}, off the town of Cowes. She is safe!`;
+    // A What if that sinks her.
+    case "lights-flicker":
+      return "The lights flicker.";
+    case "lights-out":
+      return "The lights go out.";
+    case "forecastle-under":
+      return "The front deck goes under the water.";
+    case "bridge-under":
+      return "The sea reaches the bridge.";
+    case "funnel-falls":
+      return first ? "The front funnel falls." : null;
+    case "breakup":
+      return "The ship breaks in two.";
+    case "bow-under":
+      return "The bow slips under the water.";
+    case "stern-under":
+      return ctx.endsFloated
+        ? "Her stern goes under."
+        : "The stern goes under. She has sunk.";
+    case "bow-lands":
+      if (!shallow) return `The bow ploughs into the sea floor, ${depth} down.`;
+      return ctx.sternUnder
+        ? `The bow ploughs into the sea floor, only ${depth} down.`
+        : `The bow ploughs into the sea floor, only ${depth} down. Her stern is still up out of the water!`;
+    case "stern-lands":
+      if (!shallow) return "The stern lands on the sea floor.";
+      return ctx.sunk
+        ? `She has sunk. She lies on the sea floor, ${depth} down.`
+        : `The stern touches the sea floor, only ${depth} down.`;
+    // Nothing scripted in her story (R9: nobody left her): no rockets,
+    // boats, steam or blasts; no storm, torpedoes or rocks.
+    case "explosion":
+    case "steam-start":
+    case "steam-stop":
+    case "rocket":
+    case "boat-lowered":
+    case "last-boat":
+    case "hatch-fails":
+    case "radio":
+    case "torpedo-hit":
+    case "aground":
+    case "capsized":
+    default:
+      return null;
+  }
+}
+
 /**
  * The moments of a wave ship's night that the sim has no event for, found
  * in her frames: her roll passing 30° and 90° (when she goes on to
@@ -895,12 +1022,37 @@ export function captionContext(
       (e) => e.kind === "stern-under" && e.t <= t + 0.01
     ),
     sunk: track.sankAtT !== null && track.sankAtT <= t + 0.5,
+    endsFloated: track.outcome === "floated",
     aground: track.events.some((e) => e.kind === "aground"),
     restListDeg: Math.abs(track.frames[track.frames.length - 1]?.listDeg ?? 0),
   };
+  const f = frameAt(track, t);
+  if (f) {
+    ctx.trimDeg = f.trimDeg;
+    ctx.onFloor = f.groundedParts.length > 0;
+  }
   if (event)
     ctx.first = track.events.find((e) => e.kind === event.kind) === event;
   return ctx;
+}
+
+/** The track's last frame at or before shown time t (null: none yet). */
+function frameAt(
+  track: SimTrack,
+  t: number
+): SimTrack["frames"][number] | null {
+  const fr = track.frames;
+  let lo = 0;
+  let hi = fr.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (fr[mid].t <= t + 0.01) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found >= 0 ? fr[found] : null;
 }
 
 /** A caption with its clock ("12:45 AM — The first lifeboat is lowered."). */
@@ -959,7 +1111,8 @@ export const LATE_HIT_MARK_S = 600;
 /** The timeline's event icons: the first of each kind, in time order. */
 export function timelineMarks(
   track: SimTrack | null,
-  ship: Pick<ShipSpec, "clockStartS"> = titanic
+  ship: Pick<ShipSpec, "clockStartS"> &
+    Partial<Pick<ShipSpec, "shelter">> = titanic
 ): TimelineMark[] {
   if (!track) return [];
   const seen = new Set<MarkKind>();
@@ -969,11 +1122,13 @@ export function timelineMarks(
     if (!m || seen.has(m[0])) continue;
     if (e.kind === "torpedo-hit" && e.t < LATE_HIT_MARK_S) continue;
     seen.add(m[0]);
+    // Her shelter's own name (Cowes Roads); Whitefish Bay without one.
+    const name = e.kind === "sheltered" ? (ship.shelter?.name ?? m[1]) : m[1];
     out.push({
       kind: m[0],
       t: e.t,
       realT: e.realT,
-      label: `${m[1]}, ${clockText(e.realT, ship.clockStartS)}`,
+      label: `${name}, ${clockText(e.realT, ship.clockStartS)}`,
     });
   }
   return out;
@@ -1089,7 +1244,8 @@ export interface EndContext {
   doorsClosed?: boolean;
   /** Mine ships: her engines stopped at the mine, no run for the shore. */
   enginesStopped?: boolean;
-  /** Mine ships: the mine at her real spot and nowhere else (default false). */
+  /** Mine ships: the mine at her real spot and nowhere else; collision
+   *  ships: her real holes and no others (default false). */
   realSpot?: boolean;
   /** Rocks ships: blown out to sea by the wind (the What-if toggle). */
   toSea?: boolean;
@@ -1327,6 +1483,8 @@ export function endWords(
     return crossoverEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
+  if (ship.cause === "collision")
+    return collisionEnd(track, ship, holes, ctx, outcome);
   if (outcome === "floated" && ship.cause === "mine")
     return mineAfloat(track, ship, ctx);
   const torpedo = ship.cause === "torpedo";
@@ -1417,6 +1575,98 @@ export function endWords(
   };
 }
 
+/** Her trim this many degrees or more says which end rests on the floor. */
+const FLOOR_END_TRIM_DEG = 0.5;
+
+/**
+ * A run in the Hawke crash's 20 m of sea that ended `floated` with part of
+ * her on the floor, or broken in two (a What if: the sim's floated outcome
+ * for a hull still partly above the water). The words that fit it (R13),
+ * or null when she floats free.
+ */
+function floorRest(
+  track: SimTrack,
+  ship: ShipSpec,
+  ctx: EndContext
+): { title: string; line: string } | null {
+  const last = track.frames[track.frames.length - 1];
+  const grounded = (last?.groundedParts.length ?? 0) > 0;
+  if (track.brokeAtT === null && !grounded) return null;
+  const sea = `The sea off Cowes is only ${depthWords(ship.seaDepthM)} deep`;
+  if (track.brokeAtT !== null) {
+    const at = Math.max(0, track.brokeAtT - (ctx.firstHitS ?? 0));
+    return {
+      title: "broke in two on the sea floor",
+      line: `She broke in two ${durationWords(at)} after HMS Hawke hit her. ${sea}, so she rests on the bottom, still partly above the water.`,
+    };
+  }
+  const trim = last?.trimDeg ?? 0;
+  const end =
+    trim <= -FLOOR_END_TRIM_DEG
+      ? "stern"
+      : trim >= FLOOR_END_TRIM_DEG
+        ? "bow"
+        : null;
+  return {
+    title: "came to rest on the sea floor",
+    line: end
+      ? `${sea}, so her ${end} came to rest on the bottom while the rest of her stayed above the water.`
+      : `${sea}, so she settled onto the bottom, still partly above the water.`,
+  };
+}
+
+/**
+ * A collision ship's ends (the Olympic's Hawke crash, R7): her real
+ * afternoon, home to Southampton; a What if that floats; one that sinks.
+ * No "sank" or "broke" words in her real run.
+ */
+function collisionEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  holes: number,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const real =
+    "On the real afternoon only two rooms at her back end filled. She anchored off Cowes, and the next morning tugs pulled her home to Southampton.";
+  if (outcome === "floated") {
+    const rest = floorRest(track, ship, ctx);
+    if (rest)
+      return { outcome, title: `She ${rest.title}.`, lines: [rest.line, real] };
+    if (ctx.realSpot)
+      return {
+        outcome,
+        title: "She made it home!",
+        lines: [
+          "The water filled two rooms at her back end, and she settled a little by the stern. Her walls held.",
+          "She anchored off Cowes, and the next morning tugs pulled her home to Southampton.",
+        ],
+      };
+    return {
+      outcome,
+      title: "She stayed afloat!",
+      lines: [
+        holes === 0
+          ? "With no holes in her side, she steamed on safely."
+          : `With ${holes} ${holes === 1 ? "hole" : "holes"}, her walls held. The water filled only the rooms HMS Hawke opened, and she floated on.`,
+        real,
+      ],
+    };
+  }
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
+  const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
+  return {
+    outcome,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${clockText(at, ship.clockStartS)}`,
+    lines: [
+      `She ${broke} ${durationWords(fromHit)} after HMS Hawke hit her. She lies ${depthWords(ship.seaDepthM)} down.`,
+      real,
+    ],
+  };
+}
+
 /**
  * A crossover's end card (another ship in her wreck, `ShipSpec.story`):
  * what happened to her, and that the real ship of that story was another
@@ -1449,8 +1699,32 @@ function crossoverEnd(
             ? "the wave"
             : ship.cause === "storm"
               ? "the storm"
-              : "the iceberg";
+              : ship.cause === "collision"
+                ? "HMS Hawke"
+                : "the iceberg";
   const different = `The ${name} is a different ship from the ${realName}: her own size, weight and walls between her rooms decided what happened.`;
+  // The story's own ship stayed afloat (the Olympic): say so (R14, R15).
+  const survived = STORY_SURVIVED.includes(real.id);
+  const vsReal = survived
+    ? `The real ${realName} stayed afloat. ${different}`
+    : different;
+  const rest =
+    survived && outcome === "floated" ? floorRest(track, ship, ctx) : null;
+  if (rest)
+    return {
+      outcome,
+      title: `The ${name} ${rest.title}`,
+      lines: [rest.line, vsReal],
+    };
+  if (outcome === "floated" && survived)
+    return {
+      outcome,
+      title: `The ${name} stayed afloat!`,
+      lines: [
+        `The water stayed in the ${holes === 1 ? "room" : "rooms"} ${what} opened, and she floated on.`,
+        `Just like the real ${realName}, she stayed afloat. ${different}`,
+      ],
+    };
   if (outcome === "floated") {
     const safe = track.events.find((e) => e.kind === "sheltered");
     if (ship.cause === "storm")
@@ -1479,7 +1753,7 @@ function crossoverEnd(
       title: `The ${name} ran aground`,
       lines: [
         "She came to rest on the rocks by the shore, still partly out of the water, so she never sank all the way.",
-        different,
+        vsReal,
       ],
     };
   if (outcome === "capsized")
@@ -1488,7 +1762,7 @@ function crossoverEnd(
       title: `The ${name} turned upside down`,
       lines: [
         "She floats upside down, held up by air trapped inside her.",
-        different,
+        vsReal,
       ],
     };
   const sank = track.events.find((e) => e.kind === "stern-under");
@@ -1501,14 +1775,16 @@ function crossoverEnd(
         ? "hitting the rocks"
         : ship.cause === "iceberg"
           ? "hitting the iceberg"
-          : `${what} hit`;
+          : ship.cause === "collision"
+            ? `${what} hit her`
+            : `${what} hit`;
   const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
   return {
     outcome,
     title: `${name} sank at ${clockText(at, ship.clockStartS)}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
-      different,
+      vsReal,
     ],
   };
 }
@@ -1526,6 +1802,8 @@ export function historyNote(
     const real = getShip(ship.story);
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
+  if (ship.id === "olympic")
+    return "What really happened: nobody was hurt. The real Olympic went to Belfast, where she was built, to be mended. The shipyard borrowed a propeller shaft from her sister the Titanic, still being built there, so the Titanic sailed a little later.";
   if (ship.id === "poseidon")
     return "What really happened: nothing. The Poseidon is a made-up ship. Real ships have met waves nearly this big, and this shows what physics says could happen to a ship turned upside down.";
   if (ship.id === "carpathia")

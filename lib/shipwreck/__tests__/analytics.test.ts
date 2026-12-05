@@ -281,4 +281,26 @@ describe("shipwreck analytics", () => {
       expect(isValidGameProps(name, props)).toBe(true);
     }
   });
+
+  it("sends the Olympic's runs (1.31): her id is in the enum, no cause prop", () => {
+    trackStart("real", 0, "olympic");
+    trackEnd("real", "floated", 25, "olympic");
+    expect(trackGame).toHaveBeenNthCalledWith(1, "shipwreck_start", {
+      mode: "real",
+      opened: 0,
+      ship: "olympic",
+    });
+    expect(trackGame).toHaveBeenNthCalledWith(2, "shipwreck_end", {
+      mode: "real",
+      outcome: "floated",
+      minutes: 25,
+      ship: "olympic",
+    });
+    expect([...GAME_EVENTS.shipwreck_start.props.ship.values]).toContain(
+      "olympic"
+    );
+    for (const [name, props] of trackGame.mock.calls) {
+      expect(isValidGameProps(name, props)).toBe(true);
+    }
+  });
 });

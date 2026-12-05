@@ -27,6 +27,8 @@ import {
   POSEIDON_HULL_BOXES,
   clampAboveGround,
   groundFor,
+  OLYMPIC_ASTERN_S,
+  OLYMPIC_HIT_SHOT_S,
   type ShotContext,
   type ShotId,
 } from "../cameraMath";
@@ -985,5 +987,54 @@ describe("the Poseidon's camera (Task 9)", () => {
     const small = simulate(poseidon, poseidon.realNight, { wave: "smaller" });
     expect(small.events.some((e) => e.kind === "capsized")).toBe(false);
     expect(orbitOnceCapsized("bridge", small.events, 600)).toBe(false);
+  });
+});
+
+describe("the Olympic's cinematic afternoon (the Hawke crash)", () => {
+  // A run that floats (her real afternoon): no going-down events.
+  const track = { events: [], brokeAtT: null, sankAtT: null };
+
+  it("runs in, strikes, watches the Hawke fall astern, then circles", () => {
+    expect(cinematicShot(track, -20, "olympic")).toBe("run-in");
+    expect(cinematicShot(track, 1, "olympic")).toBe("hit");
+    expect(cinematicShot(track, OLYMPIC_HIT_SHOT_S + 1, "olympic")).toBe(
+      "hawke-astern"
+    );
+    const later = new Set<ShotId>();
+    for (let t = OLYMPIC_ASTERN_S + 1; t < 2400; t += 10)
+      later.add(cinematicShot(track, t, "olympic"));
+    expect([...later].sort()).toEqual(["afternoon", "stern-down"]);
+    // The title's calm ship.
+    expect(cinematicShot(track, 5, "olympic", false)).toBe("afternoon");
+  });
+
+  it("gives a finite view above the sea for every shot, with or without the Hawke", () => {
+    const body = pose({ x: 300, y: -40, yaw: 0.3, z: -10.5 });
+    for (const shot of [
+      "run-in",
+      "hit",
+      "hawke-astern",
+      "afternoon",
+      "stern-down",
+    ] as ShotId[])
+      for (const rammerAt of [
+        undefined,
+        [100, 5, 60] as [number, number, number],
+      ])
+        for (const t of [-20, 3, 30, 400]) {
+          const v = shotView(shot, {
+            t,
+            wall: 0,
+            bodies: [body],
+            breakX: null,
+            seaDepthM: 20,
+            ship: "olympic",
+            hitX: -119.6,
+            rammerAt,
+          });
+          for (const n of [...v.pos, ...v.target])
+            expect(Number.isFinite(n)).toBe(true);
+          expect(v.pos[1]).toBeGreaterThan(0);
+        }
   });
 });

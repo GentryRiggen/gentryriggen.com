@@ -284,6 +284,7 @@ export function summarizeFlamelings(events: GameEvent[]): FlamelingsSummary {
 /** The ships in the order they came to the game (unknown ones after). */
 const SHIPWRECK_SHIP_ORDER = [
   "titanic",
+  "olympic",
   "lusitania",
   "fitzgerald",
   "carpathia",

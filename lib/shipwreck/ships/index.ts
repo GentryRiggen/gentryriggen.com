@@ -4,12 +4,19 @@ import { concordia } from "./concordia";
 import { crossover } from "./crossover";
 import { fitzgerald } from "./fitzgerald";
 import { lusitania } from "./lusitania";
+import { olympic } from "./olympic";
 import { poseidon } from "./poseidon";
 import { titanic } from "./titanic";
 import type { ShipId, ShipSpec } from "./types";
 
 export type * from "./types";
 export { titanic, TITANIC_BOATS } from "./titanic";
+export {
+  olympic,
+  OLYMPIC_DECKS,
+  OLYMPIC_HIT_T,
+  OLYMPIC_LIVERIES,
+} from "./olympic";
 export {
   lusitania,
   LUSITANIA_BOATS,
@@ -72,6 +79,7 @@ export {
 /** Every ship the game knows, in the order the title screen lists them. */
 export const SHIP_IDS = [
   "titanic",
+  "olympic",
   "lusitania",
   "fitzgerald",
   "carpathia",
@@ -88,6 +96,7 @@ void ALL_SHIP_IDS;
 /** Every ship the game knows, by id. */
 export const SHIPS: Record<ShipId, ShipSpec> = {
   titanic,
+  olympic,
   lusitania,
   fitzgerald,
   carpathia,

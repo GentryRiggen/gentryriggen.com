@@ -369,5 +369,6 @@ test("starts the Poseidon's wave night with no network after one visit", async (
       { timeout: 30_000 }
     )
     .toBeGreaterThan(0);
-  await expect(page.getByTestId("shipwreck-walk")).toHaveCount(0);
+  // She can be walked since 1.27, offline too (her deck map is in the page).
+  await expect(page.getByTestId("shipwreck-walk")).toBeVisible();
 });

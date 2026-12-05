@@ -39,6 +39,7 @@ import {
 } from "./materials";
 import { carpathiaRecipe } from "./carpathiaRecipe";
 import { concordiaRecipe } from "./concordiaRecipe";
+import { olympicRecipe, type OlympicPaint } from "./olympicRecipe";
 import { poseidonRecipe } from "./poseidonRecipe";
 import {
   attachBritannicLivery,
@@ -200,7 +201,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
   }
   const own = defaultLivery(spec);
   // Only these ships' recipes read a livery; the others' fun paints do.
-  const reads = ["lusitania", "carpathia", "britannic"].includes(spec.id);
+  const reads = ["lusitania", "carpathia", "britannic", "olympic"].includes(
+    spec.id
+  );
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
   let r = byLivery.get(key);
@@ -220,11 +223,13 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
             ? carpathiaRecipe(spec, id)
             : spec.id === "britannic"
               ? britannicRecipe(spec, id as BritannicPaint)
-              : spec.id === "concordia"
-                ? concordiaRecipe(spec)
-                : spec.id === "poseidon"
-                  ? poseidonRecipe(spec)
-                  : titanicRecipe(spec);
+              : spec.id === "olympic"
+                ? olympicRecipe(spec, id as OlympicPaint | undefined)
+                : spec.id === "concordia"
+                  ? concordiaRecipe(spec)
+                  : spec.id === "poseidon"
+                    ? poseidonRecipe(spec)
+                    : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -246,7 +251,10 @@ function modelRecipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
 export function dazzleFrame(r: ShipRecipe): DazzleFrame {
   const x0 = Math.round(r.hull.xMin * 100) / 100;
   const length = Math.round((r.hull.xMax - r.hull.xMin) * 100) / 100;
-  return { x0, length, height: 28 };
+  const s = r.dazzleScheme;
+  return s
+    ? { x0, length, height: s.height, scheme: s.id }
+    : { x0, length, height: 28 };
 }
 
 const m4 = new Matrix4();

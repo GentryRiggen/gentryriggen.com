@@ -1,3 +1,5 @@
+import type { RammerSpec } from "../ram/types";
+
 /**
  * The ship data format. One file per ship (`titanic.ts`); the sim, the 3D
  * model and the hull diagram all read it, so it is the single source of
@@ -9,6 +11,7 @@
 
 export type ShipId =
   | "titanic"
+  | "olympic"
   | "lusitania"
   | "fitzgerald"
   | "carpathia"
@@ -449,6 +452,14 @@ export interface ShipSpec {
   realNight: readonly Opening[]; // the iceberg damage
   girder: { hogMaxNm: number; sagMaxNm: number }; // hull girder strength
   scripted: readonly ScriptedEvent[]; // historical non-physics events (t seconds after collision)
+  /**
+   * Her own lifeboats' order for another ship's story (`crossover.ts`'s
+   * `scriptedFor`), when her own story lowered none: the Olympic's Hawke
+   * crash scripts nothing (nobody left her), yet her 20 boats are the
+   * Titanic's and go down as the Titanic's would. Missing: the boats in
+   * `scripted`.
+   */
+  crossoverBoats?: readonly ScriptedEvent[];
   /** `falls: false`: the funnel never falls (no `funnel-falls`; the liners'
    *  stays rule is for their stayed funnels). Missing: it may. */
   funnels: {
@@ -463,7 +474,17 @@ export interface ShipSpec {
   /** Seconds after midnight of the first event (Titanic 23*3600+40*60). */
   clockStartS: number;
   /** What opened the hull: drives words, scene and What-if. */
-  cause: "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave";
+  cause:
+    "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave" | "collision";
+  /**
+   * The ship that struck her (a `"collision"` story: the Olympic's HMS
+   * Hawke): what struck her, where (`hitX`, ship frame), from which side,
+   * at what angle and speed, and how long her run-in shows. Data only: the
+   * sim floods by her openings (`realNight`), the scene draws the rammer
+   * (`lib/shipwreck/ram/`). A crossover moves `hitX` by share of length,
+   * as it moves openings. Missing: nothing struck her.
+   */
+  rammer?: RammerSpec;
   /** Torpedo ship's hits (side, order, hole). Missing: the 1.1 rule (the real
    *  hit moved along her starboard side, aft first, HIT_STAGGER_S apart). */
   torpedo?: TorpedoSpec;
@@ -618,8 +639,8 @@ export interface ShipSpec {
   seabed?: SeabedSpec;
   /**
    * The hole a What-if gives a compartment the real night did not tear
-   * (a `"rocks"` ship's). Missing: the iceberg's 0.2 m² on her starboard
-   * side.
+   * (a `"rocks"` ship's, and a `"collision"` ship's: the Olympic's).
+   * Missing: the iceberg's 0.2 m² on her starboard side.
    */
   gash?: {
     side: "port" | "starboard";

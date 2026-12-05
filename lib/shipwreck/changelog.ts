@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.32.0",
+    date: "2026-12-05",
+    title: "The Olympic, the Titanic's big sister",
+    highlights: [
+      "Meet the Olympic, the Titanic's older sister. Her button is right next to the Titanic's",
+      "Watch her real afternoon in 1911, when the navy ship HMS Hawke bumped into her near the town of Cowes. Water came into two rooms at her back end, but her walls held. Nobody was hurt",
+      "She is the first ship in the game that stays afloat. She settles a little at the back, then drops her anchor off Cowes, safe",
+      "Try What if? and choose where HMS Hawke's bow hits her",
+      "Two real paints: her White Star colours from 1911, and the brown, blue and white zigzags she wore in 1918",
+      "Walk her decks and her Grand Staircase. She was built almost the same as the Titanic",
+      "Put any other ship in the HMS Hawke crash from the wreck button and see if she stays afloat too",
+      "She's in Line them up as well, right beside the Titanic. When they stand up, every ship's name shows now, even when two are the same height",
+    ],
+  },
+  {
     version: "1.31.0",
     date: "2026-12-05",
     title: "Paint the ships in the line-up",

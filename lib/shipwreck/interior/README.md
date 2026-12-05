@@ -4,7 +4,8 @@ Pure TypeScript (no React, no three.js) for the rooms you can walk into
 (1.15: the Titanic; 1.18: the Costa Concordia, `concordia.ts`; 1.20: the
 Britannic, `britannic.ts`, her hospital ward the first use of the "Adding a
 ship's rooms" recipe; 1.27: the Poseidon, `poseidon.ts`: a round glass
-ballroom, an atrium and a cabin corridor). The rooms are walk areas, so the walker in
+ballroom, an atrium and a cabin corridor; 1.31: the Olympic walks the
+Titanic's rooms by reference). The rooms are walk areas, so the walker in
 `lib/shipwreck/walk/` walks them with its usual rules plus the "Inside"
 rules in its README. This folder is the data and the rules for water and
 light; the scene draws it (`components/shipwreck/interior/`).
@@ -306,6 +307,13 @@ needed. A new ship adds a row. Tokens are filled in by the controller.
 | Fitzgerald    | 1.24.0  | 8 (+ her first deck map)                     | none (`corridor`, `cabin`, `flight`, `tableSet`, `houseDoors` as they are)                                                         | about 30 min                          | ~0.4M (incl. her deck map)  |
 | Working ships | 1.26.0  | 3 (Fitzgerald finish, Carpathia third class) | `paint` walls, `work-lino` floor, `window`, `ships-wheel`, `plain-table`, `long-table`, `bench`, `tableSet` `plain`, `windowRow`   | about 1 h                             | ~0.27M                      |
 | Poseidon      | 1.27.0  | 20 (+ her deck map)                          | `dance-floor` piece; the glass room roofs any convex plan (round ballroom); `domedSaloon`, `cabinCorridor`, `tableSet` as they are | about 1 h 15                          | ~0.45M (incl. her deck map) |
+| Olympic       | 1.32.0  | the Titanic's, by reference (0 new)          | none (`validateInterior` allows borrowed rooms when the deck map's ship matches and the two ships have the same stations)          | rooms 0; whole ship about 3 h 40      | rooms 0; whole ship ~2.8M   |
+
+Olympic notes: her rooms cost nothing (the Titanic's, by reference). The
+whole-ship figures cover everything else in 1.32.0 too: research, spec,
+sim, model and paints, HMS Hawke and the strike, UI, e2e and every review
+(about 2.4M of it in subagents). They are not comparable to the rows above,
+which count rooms only.
 
 Lusitania notes: the gallery rails and the white and gold finish use the
 kit's existing pieces; the Ollama changelog draft timed out (no answer in 90 s).

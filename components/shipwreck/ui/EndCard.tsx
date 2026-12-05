@@ -10,8 +10,14 @@ interface EndCardProps {
   words: EndWords;
   /** "What really happened" (default: the Titanic's). */
   history?: string;
+  /**
+   * Show "What really happened" even when she floats: a story whose real
+   * ship stayed afloat (the Olympic's), where history is a happy ending.
+   */
+  historyAfloat?: boolean;
   /** What sank her: the What if? button's icon. */
-  cause?: "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave";
+  cause?:
+    "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave" | "collision";
   /** First time this ending was seen: a small celebration. */
   isNew: boolean;
   onWatchAgain: () => void;
@@ -24,6 +30,7 @@ interface EndCardProps {
 export default function EndCard({
   words,
   history = HISTORY_NOTE,
+  historyAfloat = false,
   cause = "iceberg",
   isNew,
   onWatchAgain,
@@ -63,7 +70,7 @@ export default function EndCard({
             {l}
           </p>
         ))}
-        {!floated && (
+        {(!floated || historyAfloat) && (
           <p className="rounded-xl bg-white/5 px-3 py-2 text-base leading-snug text-slate-300">
             {history}
           </p>
@@ -97,7 +104,7 @@ export default function EndCard({
             onClick={onWhatIf}
             className={SECONDARY}
           >
-            <Icon name={cause === "wave" ? "wave" : cause} className="size-7" />
+            <Icon name={cause} className="size-7" />
             Try What if?
           </button>
         </div>

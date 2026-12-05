@@ -591,6 +591,9 @@ function buildSuperstructure(ctx: Ctx): void {
   const hCB = r.deckZ("B", 0) - r.deckZ("C", 0);
   const hBA = r.deckZ("A", 0) - r.deckZ("B", 0);
   const hABoat = r.deckZ("Boat", 0) - r.deckZ("A", 0);
+  // The Olympic's walls go to the dazzle list (switched by her paint).
+  const dz = r.dazzleWalls ? { wallBuf: ctx.d.dazzle } : {};
+  const walls = r.paint?.walls === undefined ? white : rgb(r.paint.walls);
 
   // C deck to B: the forecastle, the bridge deck and the poop, flush with
   // the hull (white above the black).
@@ -600,7 +603,8 @@ function buildSuperstructure(ctx: Ctx): void {
     zb: C,
     h: hCB,
     yr: full(0),
-    wall: white,
+    wall: walls,
+    ...dz,
     roof: "deck",
     roofColor: pitch,
     ends: true,
@@ -611,7 +615,8 @@ function buildSuperstructure(ctx: Ctx): void {
     zb: C,
     h: hCB,
     yr: full(0),
-    wall: white,
+    wall: walls,
+    ...dz,
     roof: "deck",
     roofColor: pine,
     ends: true,
@@ -622,7 +627,8 @@ function buildSuperstructure(ctx: Ctx): void {
     zb: C,
     h: hCB,
     yr: full(0),
-    wall: white,
+    wall: walls,
+    ...dz,
     roof: "deck",
     roofColor: pitch,
     ends: true,
@@ -649,7 +655,8 @@ function buildSuperstructure(ctx: Ctx): void {
     zb: B,
     h: hBA,
     yr: full(0),
-    wall: white,
+    wall: walls,
+    ...dz,
     roof: "deck",
     roofColor: pine,
     ends: true,
@@ -663,20 +670,24 @@ function buildSuperstructure(ctx: Ctx): void {
     zb: A,
     h: hABoat - slab,
     yr: full(L.aHouseInset),
-    wall: white,
+    wall: walls,
+    ...dz,
     roof: "none",
     ends: true,
   });
-  band(ctx, {
-    x0: L.promenadeEnclosedFrom,
-    x1: L.boatDeckTo,
-    zb: A,
-    h: hABoat - slab,
-    yr: full(0.05),
-    wall: white,
-    roof: "none",
-    ends: false,
-  });
+  // (None where the whole promenade is open: the Olympic's.)
+  if (L.promenadeEnclosedFrom < L.boatDeckTo)
+    band(ctx, {
+      x0: L.promenadeEnclosedFrom,
+      x1: L.boatDeckTo,
+      zb: A,
+      h: hABoat - slab,
+      yr: full(0.05),
+      wall: walls,
+      ...dz,
+      roof: "none",
+      ends: false,
+    });
   for (const s of [1, -1]) {
     // The promenade's forward end screen, beside the house front.
     const x = L.boatDeckTo;
@@ -690,7 +701,12 @@ function buildSuperstructure(ctx: Ctx): void {
       [p0[0], p0[1], p0[2] + hABoat - slab],
     ];
     if (inPart(ctx, pts[0]))
-      quad(ctx.d.paint, pts as [V3, V3, V3, V3], [1, 0, 0], white);
+      quad(
+        r.dazzleWalls ? ctx.d.dazzle : ctx.d.paint,
+        pts as [V3, V3, V3, V3],
+        [1, 0, 0],
+        walls
+      );
   }
   for (let x = L.boatDeckFrom + 1.2; x < L.promenadeEnclosedFrom; x += 3.05)
     for (const s of [1, -1]) {
@@ -705,7 +721,8 @@ function buildSuperstructure(ctx: Ctx): void {
     zb: (x) => Boat(x) - slab,
     h: slab,
     yr: full(0.02),
-    wall: white,
+    wall: walls,
+    ...dz,
     roof: "deck",
     roofColor: pine,
     ends: true,

@@ -30,7 +30,9 @@ export interface ModelViewOptions {
     | "funnel"
     | "rock"
     | "dome"
-    | "keel";
+    | "keel"
+    | "side-port"
+    | "decks";
   stage?: "day" | "night";
   /**
    * A livery id (repainted live, no rebuild), e.g. "cunard-1907" or the

@@ -10,6 +10,7 @@ import { recipeFor } from "@/components/shipwreck/model/shipModel";
 import { BRITANNIC_BOATS, britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia, CARPATHIA_BOATS } from "@/lib/shipwreck/ships/carpathia";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { buildHull } from "@/lib/shipwreck/sim/geometry";
 import { simulate, torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
@@ -42,6 +43,9 @@ jest.mock("@/components/shipwreck/model/textures", () => {
   return {
     acquireShipTextures: () => ({ ...shared, names: new T(), dispose() {} }),
     releaseShipTextures: () => {},
+    // (The Olympic's walls are in the dazzle list in every paint.)
+    acquireDazzleTexture: () => new T(),
+    releaseDazzleTexture: () => {},
   };
 });
 
@@ -474,5 +478,62 @@ describe("riding a davit-less boat by day (the Titanic's collapsibles)", () => {
 
   it("one not ridden stays in its chocks, as before", () => {
     expect(floatsAfter(false)).toBe(false);
+  });
+});
+
+describe("the Olympic's afternoon (the Hawke crash)", () => {
+  const track = simulate(olympic, olympic.realNight);
+
+  function frameAt(t: number) {
+    const { handles: h } = createTitanicModel(olympic, {
+      quality: "low",
+      breakX: null,
+    });
+    const fx = new AfternoonEffects(
+      olympic,
+      buildHull(olympic),
+      new Float32Array(3 * 4000),
+      new Float32Array(4 * 4000),
+      new Float32Array(4000)
+    );
+    const hung: number[] = [];
+    const hang = h.boats.hang;
+    h.boats.hang = (i, v, q) => {
+      hung.push(i);
+      hang(i, v, q);
+    };
+    const frame = sampleTrack(track, t);
+    applyBodyPose(h.whole, frame.bodies[0]);
+    const n = fx.update({
+      track,
+      frame,
+      openings: olympic.realNight,
+      t,
+      wall: t,
+      dt: 1 / 60,
+      snapped: true,
+      models: [h],
+      visible: h,
+      fell: new Map(),
+      lowered: new Map(),
+      wakeDx: 1,
+      wakeDz: 0,
+      wakeAmount: 1,
+      quality: "high",
+      rideIndex: -1,
+    });
+    return { n, hung };
+  }
+
+  it("throws up no column of water at the blow (a bump, not a blast)", () => {
+    // Only her funnel smoke, about the same count just before and after
+    // the hit (its puffs fade in and out); a column adds hundreds.
+    const before = frameAt(0).n;
+    expect(Math.abs(frameAt(1.5).n - before)).toBeLessThan(40);
+    expect(Math.abs(frameAt(4).n - before)).toBeLessThan(40);
+  });
+
+  it("keeps her boats in their chocks: nobody left her", () => {
+    for (const t of [0, 120, 600]) expect(frameAt(t).hung).toEqual([]);
   });
 });

@@ -824,3 +824,51 @@ The Poseidon's night adds:
   although the seeks do take effect (checked: `getState().t` moves to -35, 2
   and 55 s): spray, foam and bubbles are points in a buffer that is drawn
   whole every frame, so the counts do not move with the night.
+
+## The Olympic's afternoon (the Hawke crash)
+
+HMS Hawke strikes the Olympic's starboard quarter off Cowes at 12:46 PM
+GMT on 20 September 1911 (spec R10–R12, R20). The rammer's data, path
+and the ram-mode seam are in `lib/shipwreck/ram/README.md`.
+
+| File                     | What                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`), posed by `rammerPose` every frame, her bow crushed in the vertex shader. One draw call. |
+| `model/hawkeGeometry.ts` | HMS Hawke: grey hull with a ram forefoot, two funnels, two masts, gun shields fore and aft, boats. About 506 triangles, one geometry with an `aPart` attribute.                       |
+
+- **Settings** (`SCENE_SETTINGS.olympic`): the Lusitania's daylight
+  pipeline and haze colours, the sun worked out for the place and time
+  (`OLYMPIC_HIT`, about 40° up at 195°), heading 100° down the Solent, no
+  coast and no iceberg. The squally rain is not drawn.
+- **The Hawke** (`Rammer.tsx`, `useFrame` priority −1.6: after the ship,
+  before the effects and the camera): hidden behind the title and until
+  the run's first frame. It works out the hit point once per run
+  (`rammerHitXFor`: a What if moves it), the struck ship's half-breadth at
+  the ram's depth there from the run's own hull (a crossover's, not the
+  Olympic's), and poses her from shown time. Her bow crushes back 5 m,
+  bends 2.4 m away and sags, darkening to scraped rust, over the second
+  after contact. She heels away from the blow. She writes
+  `SceneRuntime.rammer` (place, bow, heading, speed, hit x, shown). At the
+  high tier the sea's reflection draws her too.
+- **Effects** (`Effects.tsx`): at contact, for 4 s (`rammerSpray`), a
+  burst of white spray at the hit on her side (the rocks' droplets, 1.6×
+  the size, thrown higher and outward). The Hawke's own bow wave and wake
+  (70 + 130 blended particles) while she has way on. In
+  `afternoonEffects.ts` a `collision` cause shows no torpedo column and
+  never swings her boats out (she never needed them).
+- **Camera** (`cameraMath.ts`, `olympicShot` / `olympicView`): the run-in
+  from high off her starboard quarter with the Hawke between (shown time
+  below 0), the hit close and low by the quarter (to 12 s), the Hawke
+  falling astern with her stern in frame (to 55 s), then her afternoon
+  circle and a low stern view showing her settled by the stern. A What if
+  that sinks her uses the Lusitania's shots from 60 s before she goes.
+- **Sound** (`audio/cues.ts`, `beds.ts`): the collision is the Titanic's
+  iceberg crunch; no rockets, no davits. Her bed is a day bed whose
+  engines follow her way.
+- **Captions** (`lib/shipwreck/story.ts`): two run-in lines, "She steams
+  past the town of Cowes…" and, from `rammerTurnAtS`, "HMS Hawke turns
+  toward her!".
+- **Dev check page**: `/shipwreck?scene&ship=<any id>&wreck=<id>` renders
+  any ship, or a crossover (`&wreck=`), with the scene alone.
+- **Numbers** (high tier, run-in): about 68 draw calls and 295k
+  triangles; the Hawke adds one draw and its reflection.

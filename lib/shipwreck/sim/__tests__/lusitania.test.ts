@@ -42,6 +42,7 @@ describe("the Lusitania's data", () => {
     expect(getShip("lusitania")).toBe(lusitania);
     expect(SHIP_IDS).toEqual([
       "titanic",
+      "olympic",
       "lusitania",
       "fitzgerald",
       "carpathia",
@@ -55,6 +56,7 @@ describe("the Lusitania's data", () => {
       "concordia",
       "fitzgerald",
       "lusitania",
+      "olympic",
       "poseidon",
       "titanic",
     ]);

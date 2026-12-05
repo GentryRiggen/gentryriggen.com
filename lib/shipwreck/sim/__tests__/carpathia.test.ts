@@ -63,6 +63,7 @@ describe("the Carpathia's data", () => {
     expect(SHIPS.carpathia).toBe(carpathia);
     expect(SHIP_IDS).toEqual([
       "titanic",
+      "olympic",
       "lusitania",
       "fitzgerald",
       "carpathia",

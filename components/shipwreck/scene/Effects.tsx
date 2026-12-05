@@ -19,6 +19,7 @@ import {
   type TitanicHandles,
 } from "@/components/shipwreck/model/shipModel";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import { RAMMER_BOW_X, rammerSpray } from "@/lib/shipwreck/ram/motion";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { buildHull, hullHalfBreadth } from "@/lib/shipwreck/sim/geometry";
 import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
@@ -332,6 +333,10 @@ export default function Effects({
       one: new Vector3(1, 1, 1),
       // The strike's droplets and a boat's place on its way in.
       sp: [0, 0, 0] as [number, number, number],
+      // A collision ship's strike (the Hawke's bow): where, and her side
+      // there (worked out once per hit point).
+      ram: { x: 0, y: 0, amount: 0 },
+      ramAtX: Number.NaN,
       sw: [0, 0, 0] as V3,
       along: [0, 0, 0] as [number, number, number],
     }),
@@ -482,7 +487,26 @@ export default function Effects({
             c && typeof lodgedT === "number" ? lodgedT - c.t : undefined
           )
         : null;
-    if (strike) {
+    // --- The blow (a collision ship): white water thrown up where the
+    // rammer's bow strikes her side, for a few seconds (no column, no
+    // flash: a bump, not a blast), trailing aft as she runs on past it.
+    let ram: { x: number; y: number; amount: number } | null = null;
+    const ramAmount = spec.rammer ? rammerSpray(t) : 0;
+    if (spec.rammer && ramAmount > 0) {
+      const x = runtime.rammer.shown ? runtime.rammer.hitX : spec.rammer.hitX;
+      if (x !== tmp.ramAtX) {
+        tmp.ramAtX = x;
+        const half = hullHalfBreadth(hull, x, spec.draught);
+        tmp.ram.y = (spec.rammer.side === "port" ? 1 : -1) * (half + 0.3);
+      }
+      tmp.ram.x = x;
+      tmp.ram.amount = ramAmount;
+      ram = tmp.ram;
+    }
+    // (The bow's is thrown higher and wider than the rock's rush.)
+    const lift = ram ? 3 : 1;
+    if (ram || strike) {
+      const hit = (ram ?? strike)!;
       const whole0 = frame.bodies[0];
       const sp = tmp.sp;
       const w = tmp.sw;
@@ -493,14 +517,69 @@ export default function Effects({
         const life = 0.6 + 0.5 * hash(k, 2);
         const a = (((wall / life + hash(k, 1)) % 1) + 1) % 1;
         const back = hash(k, 3) * 26 * a + hash(k, 4) * 6;
-        const up = (2 + 7 * hash(k, 5)) * a * (1.2 - a);
-        const out = 0.4 + 3 * hash(k, 6) * a;
-        sp[0] = strike.x - back;
-        sp[1] = strike.y + Math.sign(strike.y) * out;
+        const up = (2 + 7 * hash(k, 5)) * a * (1.2 - a) * lift;
+        const out = 0.4 + 3 * lift * hash(k, 6) * a;
+        sp[0] = hit.x - back;
+        sp[1] = hit.y + Math.sign(hit.y) * out;
         sp[2] = spec.draught - 0.3 + up;
         shipToThreeInto(whole0, sp, w);
-        const b = strike.amount * (1 - a) * (0.9 + 0.6 * hash(k, 7));
-        emit(w[0], w[1], w[2], b, b * 1.02, b * 1.05, 0.9 + 1.2 * hash(k, 8));
+        const b = hit.amount * (1 - a) * (0.9 + 0.6 * hash(k, 7));
+        emit(
+          w[0],
+          w[1],
+          w[2],
+          b,
+          b * 1.02,
+          b * 1.05,
+          (0.9 + 1.2 * hash(k, 8)) * (ram ? 1.6 : 1)
+        );
+      }
+    }
+
+    // --- What struck her (the Hawke), while she has way: the white water
+    // curling off her bow and her wake astern, from her place and speed
+    // (`SceneRuntime.rammer`, written just before).
+    const rm = runtime.rammer;
+    if (rm.shown && rm.speedMs > 0.5 && !s.xray && !storm) {
+      const fx = Math.cos(rm.heading);
+      const fz = -Math.sin(rm.heading);
+      const way = Math.min(1, rm.speedMs / 8);
+      const half = RAMMER_BOW_X;
+      for (let k = 0; k < 70; k += 1) {
+        // Two arms back from her stem, outside her side.
+        const u = (((hash(k, 41) + wall * 0.35) % 1) + 1) % 1;
+        const d = u * 34;
+        const side = k % 2 === 0 ? 1 : -1;
+        const lat = side * (1.5 + 0.62 * d + hash(k, 42) * 1.5);
+        const b =
+          (day ? 0.5 : 0.12) * way * (1 - u) * (0.7 + 0.5 * hash(k, 43));
+        emit(
+          rm.bowX - fx * (d + 2) - fz * lat,
+          0.15,
+          rm.bowZ - fz * (d + 2) + fx * lat,
+          b,
+          b * 1.03,
+          b * 1.06,
+          1.6 + 2 * u
+        );
+      }
+      const len = rm.speedMs * 16;
+      for (let k = 0; k < 130; k += 1) {
+        // Her wake: churned water behind her stern, spreading and fading.
+        const u = (((hash(k, 44) + wall * 0.12) % 1) + 1) % 1;
+        const d = u * len;
+        const lat = (hash(k, 45) - 0.5) * (7 + 0.12 * d);
+        const b =
+          (day ? 0.42 : 0.1) * way * (1 - u) * (0.6 + 0.6 * hash(k, 46));
+        emit(
+          rm.x - fx * (half + d) - fz * lat,
+          0.12,
+          rm.z - fz * (half + d) + fx * lat,
+          b,
+          b * 1.03,
+          b * 1.06,
+          3 + 4 * u
+        );
       }
     }
 

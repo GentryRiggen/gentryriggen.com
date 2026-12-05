@@ -34,6 +34,13 @@ describe("validateInterior reports broken rooms", () => {
     expect(check(good)).toEqual([]);
   });
 
+  it("lets only a sister of one hull borrow her rooms (the Olympic, R19)", () => {
+    expect(validateInterior("olympic", good, walk.deck)).toEqual([]);
+    expect(validateInterior("britannic", good, walk.deck)).toContain(
+      "The interior is for titanic, not britannic."
+    );
+  });
+
   it("names a room no doorway leads to", () => {
     const orphan: Room = {
       ...suite,
