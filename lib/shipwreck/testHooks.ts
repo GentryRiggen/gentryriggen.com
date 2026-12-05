@@ -3,7 +3,7 @@ import { TEST_HOOKS_ENABLED, createTestHooks } from "@/lib/game-kit/testHooks";
 export { TEST_HOOKS_ENABLED };
 
 export type ShipwreckScreen =
-  "title" | "editor" | "night" | "end" | "model" | "scene";
+  "title" | "editor" | "night" | "end" | "model" | "scene" | "lineup";
 
 /** What the dev/e2e model viewer (`/shipwreck?model`) shows. */
 export interface ModelViewOptions {
@@ -229,8 +229,30 @@ export interface ShipwreckGameHooks {
   setUnderLight(level: 0 | 1 | 2): void;
 }
 
+/** The line-up's hooks (`window.__shipwreckLineup`, dev and e2e builds). */
+export interface ShipwreckLineupHooks {
+  info(): {
+    /** Ships built into the row so far, of `total`. */
+    built: number;
+    total: number;
+    /** The last frame's draw calls and triangles. */
+    calls: number;
+    triangles: number;
+    /** A ship is still standing up or lying down. */
+    turning: boolean;
+    mode: "lie" | "stand";
+    selected: string | null;
+  };
+  /** The middle of an item's box on screen, CSS px from the page's top
+   *  left (null when unknown). */
+  screenOf(id: string): { x: number; y: number } | null;
+  /** The view: centre and half width, m. */
+  view(): { cx: number; cy: number; halfW: number } | null;
+}
+
 declare global {
   interface Window {
+    __shipwreckLineup?: ShipwreckLineupHooks;
     __shipwreck?: {
       /** The screen the game is showing. Later tasks add more. */
       getScreen(): ShipwreckScreen;

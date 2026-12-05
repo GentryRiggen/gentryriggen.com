@@ -1,0 +1,66 @@
+import { layoutLineup, rowBounds } from "../layout";
+import { labelWidth, placeLabels } from "../labels";
+import { fitView } from "../view";
+
+const placed = layoutLineup("lie");
+const bounds = rowBounds(placed);
+
+function overlap(ls: ReturnType<typeof placeLabels>) {
+  for (let i = 0; i < ls.length; i++)
+    for (let j = i + 1; j < ls.length; j++) {
+      const a = ls[i];
+      const b = ls[j];
+      const dx = Math.abs(a.x - b.x);
+      const dy = Math.abs(a.y - b.y);
+      if (dx < (labelWidth(a.text) + labelWidth(b.text)) / 2 && dy < 22)
+        return [a.id, b.id];
+    }
+  return null;
+}
+
+describe("placeLabels", () => {
+  it("names the ships on a wide screen showing the whole row", () => {
+    const size = { w: 1133, h: 744 };
+    const ls = placeLabels(
+      placed,
+      fitView(bounds, size.w / size.h),
+      size,
+      null
+    );
+    expect(ls.map((l) => l.id)).toEqual(
+      expect.arrayContaining(["esb", "titanic", "carpathia"])
+    );
+    expect(overlap(ls)).toBeNull();
+  });
+
+  it("never lets two names overlap on a phone", () => {
+    const size = { w: 390, h: 844 };
+    const ls = placeLabels(
+      placed,
+      fitView(bounds, size.w / size.h),
+      size,
+      null
+    );
+    expect(overlap(ls)).toBeNull();
+  });
+
+  it("always names the picked thing, however small", () => {
+    const size = { w: 390, h: 844 };
+    const ls = placeLabels(
+      placed,
+      fitView(bounds, size.w / size.h),
+      size,
+      "bus"
+    );
+    expect(ls.find((l) => l.id === "bus")?.on).toBe(true);
+  });
+
+  it("keeps a name on screen while any of its thing is", () => {
+    const size = { w: 1000, h: 700 };
+    const view = { cx: 200, cy: 0, halfW: 150 };
+    for (const l of placeLabels(placed, view, size, null)) {
+      expect(l.x - labelWidth(l.text) / 2).toBeGreaterThanOrEqual(0);
+      expect(l.x + labelWidth(l.text) / 2).toBeLessThanOrEqual(size.w);
+    }
+  });
+});

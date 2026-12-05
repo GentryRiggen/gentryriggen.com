@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.30.0",
+    date: "2026-12-05",
+    title: "Line them up",
+    highlights: [
+      "See every ship side by side at her real size. Tap Line up at the top of the title screen",
+      "The Empire State Building, a football field, a school bus and a blue whale are there too, at their real sizes, so you can see how big the ships really are",
+      'Tap a ship to see how long she is, like "almost as long as 3 football fields"',
+      "Press Stand them up and every ship stands on her end next to the Empire State Building. Even the longest ship doesn't reach its roof",
+      "Drag to slide along the row, pinch to look closer, and tap the corners button to see them all again",
+    ],
+  },
+  {
     version: "1.29.0",
     date: "2026-12-01",
     title: "Sink just like the real wreck",

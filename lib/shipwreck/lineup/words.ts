@@ -1,0 +1,179 @@
+/**
+ * The line-up card's words: a size in metres and feet, and a comparison a
+ * young child can picture ("Almost as long as 3 football fields"). Every
+ * number comes from the ship data or `landmarks.ts`.
+ */
+
+import { getShip } from "@/lib/shipwreck/ships";
+import { MADE_UP } from "@/lib/shipwreck/ships/names";
+import { landmark } from "./landmarks";
+import { lineupShips, type LineupItem, type LineupMode } from "./layout";
+
+const FT = 0.3048;
+
+export interface CardWords {
+  title: string;
+  lines: string[];
+  madeUp: boolean;
+}
+
+/** "as" (about right), "almost" (a little short) or "more" (a little over). */
+export interface Amount {
+  how: "as" | "almost" | "more";
+  n: string;
+}
+
+/** A ratio as a child would say it: to the nearest half under ten, whole
+ *  numbers from ten up. */
+export function amountWords(ratio: number): Amount {
+  const big = ratio >= 10;
+  const r = big ? Math.round(ratio) : Math.max(0.5, Math.round(ratio * 2) / 2);
+  const near = big ? 0.25 : 0.05;
+  const how =
+    Math.abs(ratio - r) <= near + 1e-9 ? "as" : ratio < r ? "almost" : "more";
+  const whole = Math.floor(r);
+  const n =
+    r === whole ? String(r) : whole === 0 ? "half" : `${whole} and a half`;
+  return { how, n };
+}
+
+function withCommas(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+export function metresWords(m: number): string {
+  return `${withCommas(Math.round(m))} metres`;
+}
+
+export function feetWords(m: number): string {
+  return `${withCommas(Math.round(m / FT))} feet`;
+}
+
+function both(m: number): string {
+  return `${metresWords(m)} (${feetWords(m)})`;
+}
+
+function plural(a: Amount, one: string, many: string): string {
+  return a.n === "1" ? one : many;
+}
+
+/** "Almost as long as 3 football fields." */
+function asLongAs(
+  ratio: number,
+  one: string,
+  many: string,
+  tail = "",
+  dim: "long" | "tall" = "long"
+): string {
+  const a = amountWords(ratio);
+  const thing = `${a.n} ${plural(a, one, many)}${tail}`;
+  const more = dim === "long" ? "longer" : "taller";
+  if (a.how === "more") return `A bit ${more} than ${thing}.`;
+  return `${a.how === "almost" ? "Almost as" : "As"} ${dim} as ${thing}.`;
+}
+
+/** "The Titanic is almost as long as 9 of them." */
+function titanicIs(sizeM: number, tail = ""): string {
+  const titanic = getShip("titanic");
+  const a = amountWords(titanic.loa / sizeM);
+  if (a.how === "more")
+    return `The ${titanic.name} is a bit longer than ${a.n} of them${tail}.`;
+  return `The ${titanic.name} is ${a.how === "almost" ? "almost " : ""}as long as ${a.n} of them${tail}.`;
+}
+
+const field = landmark("field");
+const bus = landmark("bus");
+const esb = landmark("esb");
+
+export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
+  if (item.kind === "ship" && item.shipId) {
+    const spec = getShip(item.shipId);
+    const madeUp = MADE_UP.has(spec.id);
+    const lines: string[] = [];
+    if (madeUp)
+      lines.push(
+        "A made-up ship from a film: this is the game's size for her."
+      );
+    const play = field.playM ?? field.lengthM;
+    if (mode === "stand") {
+      lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);
+      lines.push(
+        asLongAs(
+          spec.loa / play,
+          "football field",
+          "football fields",
+          " stood on end",
+          "tall"
+        )
+      );
+      lines.push(
+        `The Empire State Building is ${both(esb.roofM ?? esb.heightM)} to its roof.`
+      );
+    } else {
+      lines.push(`${both(spec.loa)} long.`);
+      lines.push(
+        asLongAs(spec.loa / play, "football field", "football fields")
+      );
+      lines.push(
+        asLongAs(
+          spec.loa / bus.lengthM,
+          "school bus",
+          "school buses",
+          " in a row"
+        )
+      );
+    }
+    return { title: spec.name, lines, madeUp };
+  }
+
+  switch (item.landmarkId) {
+    case "esb": {
+      const roof = esb.roofM ?? esb.heightM;
+      const longest = lineupShips()[0];
+      const lines = [
+        `${both(esb.heightM)} to the tip of its mast.`,
+        `${both(roof)} to its roof.`,
+      ];
+      if (longest && longest.loa < roof)
+        lines.push(
+          "Even the longest ship here, stood on end, would not reach its roof."
+        );
+      return { title: esb.name, lines, madeUp: false };
+    }
+    case "field": {
+      const play = field.playM ?? field.lengthM;
+      return {
+        title: field.name,
+        lines: [
+          `100 yards (${metresWords(play)}) from goal line to goal line.`,
+          `${both(field.lengthM)} with both end zones.`,
+          titanicIs(play),
+        ],
+        madeUp: false,
+      };
+    }
+    case "bus":
+      return {
+        title: bus.name,
+        lines: [
+          `About ${both(bus.lengthM)} long.`,
+          titanicIs(bus.lengthM, " in a row"),
+        ],
+        madeUp: false,
+      };
+    case "whale": {
+      const whale = landmark("whale");
+      return {
+        title: whale.name,
+        lines: [
+          `About ${both(whale.lengthM)} long: the biggest blue whales grow this long.`,
+          asLongAs(whale.lengthM / bus.lengthM, "school bus", "school buses"),
+          titanicIs(whale.lengthM),
+        ],
+        madeUp: false,
+      };
+    }
+    default:
+      return { title: item.name, lines: [], madeUp: false };
+  }
+}
