@@ -99,6 +99,106 @@ test("line them up: every ship, the budget, stand them up, tap for words, back",
   expect(errors).toEqual([]);
 });
 
+/** Tap a ship in the row (her card opens). */
+async function tapShip(page: Page, id: string) {
+  const at = await page.evaluate(
+    (i) => window.__shipwreckLineup!.screenOf(i),
+    id
+  );
+  expect(at, id).not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  await expect(page.getByTestId("shipwreck-lineup-card")).toBeVisible();
+}
+
+async function wears(page: Page, id: string, livery: string) {
+  await page.waitForFunction(
+    ([i, l]) => window.__shipwreckLineup?.info().liveries[i] === l,
+    [id, livery] as const
+  );
+}
+
+test("line them up: repaint ships in their cards, within the budget, remembered", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await openLineUp(page);
+  // Each ship starts in her real paint (nothing saved yet).
+  const first = await page.evaluate(() => window.__shipwreckLineup!.info());
+  expect(first.liveries.titanic).toBe("white-star-1912");
+
+  // Three ships in fun paints, each from her card's chips.
+  const picks: Array<[string, string]> = [
+    ["titanic", "fun-cunard"],
+    ["lusitania", "fun-lavender"],
+    ["fitzgerald", "fun-blue-hull"],
+  ];
+  const card = page.getByTestId("shipwreck-lineup-card");
+  for (const [ship, livery] of picks) {
+    await tapShip(page, ship);
+    const chip = card.locator(
+      `[data-testid="shipwreck-paint"][data-livery="${livery}"]`
+    );
+    const box = await chip.boundingBox();
+    expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(56);
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await wears(page, ship, livery);
+    await page.getByTestId("shipwreck-lineup-card-close").click();
+  }
+
+  // The whole row again (no flight): every hull, still within the budget.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByTestId("shipwreck-lineup-fit").click();
+  await page.waitForFunction(
+    (n) => (window.__shipwreckLineup?.info().calls ?? 0) > n,
+    SHIP_IDS.length * 5
+  );
+  const painted = await page.evaluate(() => window.__shipwreckLineup!.info());
+  expect(painted.calls).toBeLessThan(CALL_BUDGET);
+
+  // Her paint in the game too: the title's Titanic wears it.
+  await page.getByTestId("shipwreck-lineup-back").click();
+  await expect(page.getByTestId("shipwreck-livery")).toHaveAttribute(
+    "data-current",
+    "fun-cunard"
+  );
+
+  // And after a reload, the row starts in the paints they picked.
+  await page.reload();
+  await openLineUp(page);
+  for (const [ship, livery] of picks) await wears(page, ship, livery);
+  expect(errors).toEqual([]);
+});
+
+test("a phone on its side: every paint in her card shows without scrolling @smoke", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openLineUp(page);
+  await page.getByTestId("shipwreck-lineup-fit").click();
+  await settled(page);
+  await tapShip(page, "titanic");
+  const card = page.getByTestId("shipwreck-lineup-card");
+  const body = page.getByTestId("shipwreck-lineup-card-body");
+  const scrolls = await body.evaluate(
+    (el) => el.scrollHeight - el.clientHeight
+  );
+  expect(scrolls).toBeLessThanOrEqual(1);
+  const box = (await card.boundingBox())!;
+  for (const chip of await card.getByTestId("shipwreck-paint").all()) {
+    const b = (await chip.boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(box.y);
+    expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height);
+  }
+  // The cross is on screen and closes it.
+  await page.getByTestId("shipwreck-lineup-card-close").click();
+  await expect(card).toHaveCount(0);
+});
+
 for (const [width, height] of [
   [744, 1133],
   [1133, 744],

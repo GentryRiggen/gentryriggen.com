@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.31.0",
+    date: "2026-12-05",
+    title: "Paint the ships in the line-up",
+    highlights: [
+      "In Line them up, tap a ship and pick a new colour from her card. She changes colour in the row right away",
+      "Her real paints have the anchor, and the fun paints have the sparkle, just like the paint brush in the game",
+      "The paint you pick is her paint in the game too, and the line-up starts each ship in the paint you gave her before",
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-05",
     title: "Line them up",

@@ -18,6 +18,7 @@ import {
 } from "@/components/shipwreck/model/shipModel";
 import { LANDMARKS } from "@/lib/shipwreck/lineup/landmarks";
 import { getShip } from "@/lib/shipwreck/ships";
+import type { ShipId } from "@/lib/shipwreck/ships/types";
 import {
   layoutLineup,
   type LineupMode,
@@ -34,10 +35,15 @@ export interface LineUpRenderInfo {
   triangles: number;
   /** Some ship is still standing up or lying down. */
   turning: boolean;
+  /** The paint each built ship wears (null: one paint). */
+  liveries: Record<string, string | null>;
 }
 
 interface LineUpSceneProps {
   mode: LineupMode;
+  /** Each ship's paint (resolved: one of hers, or null). A change repaints
+   *  her in place (a copy of colours, never a rebuild). */
+  liveries: Record<ShipId, string | null>;
   view: View;
   dark: boolean;
   reducedMotion: boolean;
@@ -79,6 +85,7 @@ function ease(t: number): number {
 
 interface ShipSlot {
   id: string;
+  ship: ShipId;
   outer: Group;
   model: TitanicModel;
   lie: Placed;
@@ -91,6 +98,7 @@ interface ShipSlot {
 
 function Stage({
   mode,
+  liveries,
   view,
   dark,
   reducedMotion,
@@ -112,6 +120,8 @@ function Stage({
   const built = useRef(0);
   const row = useMemo(() => new Group(), []);
   const modeRef = useRef(mode);
+  // Read when each ship is built: a new paint must never rebuild them.
+  const liveriesRef = useRef(liveries);
   const darkRef = useRef(dark);
   // Read through a ref: a new callback must never rebuild the ships.
   const progressRef = useRef(onProgress);
@@ -199,7 +209,12 @@ function Stage({
       const spec = getShip(p.item.shipId!);
       const standAt = stand.find((q) => q.item.id === p.item.id)!;
       // The low tier: 9 to 20 draw calls a ship (measured on `?model`).
-      const model = createTitanicModel(spec, { quality: "low", breakX: null });
+      // In her paint (a fun one is made only now, the first time it shows).
+      const model = createTitanicModel(spec, {
+        quality: "low",
+        breakX: null,
+        livery: liveriesRef.current[spec.id],
+      });
       model.handles.setPower(darkRef.current ? 1 : 0);
       const outer = new Group();
       outer.name = `lineup-ship-${p.item.id}`;
@@ -211,6 +226,7 @@ function Stage({
       const standing = modeRef.current === "stand";
       const slot: ShipSlot = {
         id: p.item.id,
+        ship: spec.id,
         outer,
         model,
         lie: p,
@@ -239,6 +255,19 @@ function Stage({
       built.current = 0;
     };
   }, [row, shipsLie, stand, invalidate]);
+
+  // A paint tapped: repaint her (one frame, only on a change).
+  useEffect(() => {
+    liveriesRef.current = liveries;
+    let changed = false;
+    for (const s of ships.current) {
+      const want = liveries[s.ship];
+      if (!want || s.model.handles.livery === want) continue;
+      s.model.handles.setLivery(want);
+      changed = true;
+    }
+    if (changed) invalidate();
+  }, [liveries, invalidate]);
 
   // Stand them up / lie them down: staggered, longest first.
   useEffect(() => {
@@ -288,6 +317,9 @@ function Stage({
         calls: gl.info.render.calls,
         triangles: gl.info.render.triangles,
         turning: turning.current,
+        liveries: Object.fromEntries(
+          ships.current.map((s) => [s.id, s.model.handles.livery])
+        ),
       };
     };
     return () => {

@@ -39,8 +39,11 @@ import {
 import { placeLabels } from "@/lib/shipwreck/lineup/labels";
 import { cardWords } from "@/lib/shipwreck/lineup/words";
 import type { ShipwreckLineupHooks } from "@/lib/shipwreck/testHooks";
+import { getShip, SHIP_IDS } from "@/lib/shipwreck/ships";
+import { resolveLivery, type ShipId } from "@/lib/shipwreck/ships/types";
 import ShipwreckErrorBoundary from "../ui/ShipwreckErrorBoundary";
 import Icon from "../ui/Icon";
+import { PaintRows } from "../ui/LiveryButton";
 import { FOCUS, PANEL, ROUND, SECONDARY } from "../ui/styles";
 import type { LineUpRenderInfo } from "./LineUpScene";
 
@@ -48,6 +51,21 @@ const LineUpScene = dynamic(() => import("./LineUpScene"), { ssr: false });
 
 interface LineUpProps {
   onBack: () => void;
+  /** The paint the save gave each ship (missing, or one she does not
+   *  have: her real paint). */
+  liveries?: Partial<Record<ShipId, string>>;
+  /** A ship repainted in her card: remember it (her paint in the game). */
+  onLivery?: (ship: ShipId, id: string) => void;
+}
+
+/** Each ship's paint: the one asked for if it is hers, else her default. */
+function resolveAll(
+  asked: Partial<Record<ShipId, string>> | undefined
+): Record<ShipId, string | null> {
+  const out = {} as Record<ShipId, string | null>;
+  for (const id of SHIP_IDS)
+    out[id] = resolveLivery(getShip(id), asked?.[id] ?? null);
+  return out;
 }
 
 /** A tap moves less than this, px. */
@@ -106,8 +124,19 @@ function lerpView(a: View, b: View, t: number): View {
  * (the 3D in `LineUpScene`). Drag or pinch along the row, tap anything for
  * its size in words, stand the ships on their sterns.
  */
-export default function LineUp({ onBack }: LineUpProps) {
+export default function LineUp({ onBack, liveries, onLivery }: LineUpProps) {
   const [mode, setMode] = useState<LineupMode>("lie");
+  // Her paint in the row: the save's at the start (read once: nothing
+  // else changes the save while the line-up is up), then each chip tapped.
+  const [paints, setPaints] = useState(() => resolveAll(liveries));
+  const repaint = useCallback(
+    (ship: ShipId, id: string) => {
+      if (paints[ship] === id) return;
+      setPaints((p) => ({ ...p, [ship]: id }));
+      onLivery?.(ship, id);
+    },
+    [paints, onLivery]
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [built, setBuilt] = useState({ built: 0, total: 0 });
   // The ships are standing up or lying down (labels and taps wait).
@@ -274,6 +303,8 @@ export default function LineUp({ onBack }: LineUpProps) {
 
   const selectedItem = placed.find((p) => p.item.id === selected) ?? null;
   const words = selectedItem ? cardWords(selectedItem.item, mode) : null;
+  const paintShip = selectedItem?.item.shipId ?? null;
+  const paintNow = paintShip ? paints[paintShip] : null;
   const bar =
     shown && size ? scaleBar(metresPerPx(shown, size), size.w * 0.3) : null;
 
@@ -294,6 +325,7 @@ export default function LineUp({ onBack }: LineUpProps) {
             calls: r?.calls ?? 0,
             triangles: r?.triangles ?? 0,
             turning: r?.turning ?? false,
+            liveries: r?.liveries ?? {},
             mode: s.mode,
             selected: s.selected,
           };
@@ -335,6 +367,7 @@ export default function LineUp({ onBack }: LineUpProps) {
           <ShipwreckErrorBoundary>
             <LineUpScene
               mode={mode}
+              liveries={paints}
               view={shown}
               dark={dark}
               reducedMotion={reducedMotion}
@@ -423,21 +456,52 @@ export default function LineUp({ onBack }: LineUpProps) {
             role="dialog"
             aria-label={words.title}
             data-testid="shipwreck-lineup-card"
-            className={`${PANEL} pointer-events-auto relative w-[26rem] max-w-full py-3 pl-4 pr-14`}
+            // Never taller than the gap between the top bar and the bottom
+            // dock (about 12 rem together): past that her words scroll, the
+            // cross stays put. On a short screen (a phone on its side) her
+            // words and her paints sit side by side, so every paint shows.
+            className={`${PANEL} pointer-events-auto relative flex max-h-[calc(100vh-12.5rem)] w-[30rem] max-w-full flex-col ${
+              paintNow ? "short:w-[47rem]" : ""
+            }`}
           >
-            <h3 className="flex items-center gap-2 text-xl font-semibold">
-              {words.madeUp && (
-                <span role="img" aria-label="A made-up ship from a film">
-                  <Icon name="film-strip" className="size-5" />
-                </span>
+            <div
+              data-testid="shipwreck-lineup-card-body"
+              className={`flex min-h-0 flex-col overflow-y-auto overscroll-contain py-3 pl-4 pr-4 ${
+                paintNow ? "short:flex-row short:gap-4 short:pr-14" : ""
+              }`}
+            >
+              <div className="pr-10 short:min-w-0 short:flex-1 short:pr-0">
+                <h3 className="flex items-center gap-2 text-xl font-semibold">
+                  {words.madeUp && (
+                    <span role="img" aria-label="A made-up ship from a film">
+                      <Icon name="film-strip" className="size-5" />
+                    </span>
+                  )}
+                  {words.title}
+                </h3>
+                <ul className="mt-1 space-y-0.5 text-base leading-snug text-slate-200">
+                  {words.lines.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              </div>
+              {/* Her paints, the game's paint tray: a tap repaints her in
+                the row at once. */}
+              {paintShip && paintNow && (
+                <div
+                  data-testid="shipwreck-lineup-paints"
+                  className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-3 short:mt-0 short:w-[28.5rem] short:shrink-0 short:border-l short:border-t-0 short:pl-4 short:pt-0"
+                >
+                  <PaintRows
+                    // A new ship: her own words, not the last one's.
+                    key={paintShip}
+                    spec={getShip(paintShip)}
+                    now={paintNow}
+                    onChange={(id) => repaint(paintShip, id)}
+                  />
+                </div>
               )}
-              {words.title}
-            </h3>
-            <ul className="mt-1 space-y-0.5 text-base leading-snug text-slate-200">
-              {words.lines.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
+            </div>
             <button
               type="button"
               aria-label="Close"
