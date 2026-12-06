@@ -15,14 +15,27 @@ import { useGameServiceWorker } from "@/components/game-kit/useGameServiceWorker
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
-import { trackEnd, trackStart, type RunMode } from "@/lib/shipwreck/analytics";
-import { playback, stageStory, startSpeed } from "@/lib/shipwreck/playback";
 import {
+  trackCamera,
+  trackEnd,
+  trackStart,
+  type RunMode,
+} from "@/lib/shipwreck/analytics";
+import { canDive } from "@/lib/shipwreck/dive";
+import {
+  playback,
+  stageSpec,
+  stageStory,
+  startSpeed,
+} from "@/lib/shipwreck/playback";
+import {
+  foundOf,
   hasWalked,
   likeStoryOf,
   liveryOf,
   shipOf,
   whatIfOf,
+  withFound,
   withLivery,
   withWalked,
   withWhatIf,
@@ -64,6 +77,7 @@ import {
 } from "@/lib/shipwreck/useSave";
 import { useShipwreckSound } from "./audio/useShipwreckSound";
 import { createSceneRuntime } from "./scene/runtime";
+import DiveHud from "./ui/DiveHud";
 import { sceneHooks } from "./scene/sceneHooks";
 import EndCard from "./ui/EndCard";
 import Hud from "./ui/Hud";
@@ -143,6 +157,11 @@ function crossoverWreckView(spec: { lbp: number }): { target: V3; cam: V3 } {
   return { target: [0, 0, 10], cam: [-0.45 * l, 0.5 * l, 0.3 * l] };
 }
 
+/** Where "Look at the wreck" (and Back up from the rail's dive) looks from. */
+function wreckViewOf(spec: { id: ShipId; lbp: number; story?: unknown }) {
+  return spec.story ? crossoverWreckView(spec) : WRECK_VIEW[spec.id];
+}
+
 /** The save with no wreck chosen: her own. */
 function withoutWreck<T extends { wreck?: ShipId }>(v: T): T {
   const out = { ...v };
@@ -198,7 +217,12 @@ export default function Shipwreck() {
   // Only whether there is a track: the runner stores a new track object
   // every frame while it computes, which would re-render everything.
   const hasTrack = useStore(playback, (s) => s.track !== null);
-  const showEnd = screen === "night" && run !== null && atEnd && !endDismissed;
+  // Diving (the end card's "Dive to her" or the rail's Dive): the dive's
+  // own HUD; the end card waits for Back up (R25).
+  const diving = useStore(playback, (s) => s.dive.phase !== "off");
+  const playingShip = useStore(playback, (s) => s.ship);
+  const showEnd =
+    screen === "night" && run !== null && atEnd && !endDismissed && !diving;
 
   // The chosen ship: the save's (a 1.0 save has none: the Titanic).
   const ship = shipOf(save);
@@ -586,6 +610,41 @@ export default function Shipwreck() {
     persist();
   }, [update, persist]);
 
+  /**
+   * Dives to her wreck (R24): from the end card ("end") or the rail's
+   * Dive button ("wreck"), with her ship's finds from the save as loaded.
+   * Counted once per dive.
+   */
+  const beginDive = useCallback((from: "end" | "wreck") => {
+    const s = playback.getState();
+    if (!s.startDive(from, foundOf(currentShipwreckSave(), s.ship))) return;
+    trackCamera("dive");
+  }, []);
+  const diveFromRail = useCallback(() => beginDive("wreck"), [beginDive]);
+  /**
+   * Back up (R25): to where the dive began. From the end card, the end
+   * card again (it shows once the dive is off); from the rail, the free
+   * camera at the wreck view. Playback stays paused at the end.
+   */
+  const leaveDive = useCallback(() => {
+    const s = playback.getState();
+    const from = s.dive.from;
+    s.leaveDive();
+    if (from === "wreck")
+      playback.getState().flyToView(wreckViewOf(stageSpec(s)));
+  }, []);
+  // Each find is saved the moment it is found (R26).
+  useEffect(
+    () =>
+      playback.subscribe((s, prev) => {
+        const f = s.dive.lastFound;
+        if (!f || f === prev.dive.lastFound) return;
+        update((v) => withFound(v, s.ship, f.id));
+        persist();
+      }),
+    [update, persist]
+  );
+
   const sound = useMemo(
     () => ({ isOn: soundOn, onToggle: toggleSound }),
     [soundOn, toggleSound]
@@ -682,12 +741,21 @@ export default function Shipwreck() {
           onSpeed={onSpeed}
           sound={sound}
           side={panels}
-          hidden={showEnd}
+          hidden={showEnd || diving}
           onLivery={saveLivery}
           savedLivery={savedLivery}
           runtime={runtime}
           walked={walked}
           onWalked={onWalked}
+          onDive={diveFromRail}
+        />
+      )}
+      {screen === "night" && run && diving && (
+        <DiveHud
+          store={playback}
+          runtime={runtime}
+          ship={playingShip}
+          onLeave={leaveDive}
         />
       )}
       {words && (
@@ -702,15 +770,13 @@ export default function Shipwreck() {
             // Afloat (even upside down): look around her, not at a wreck.
             if (words.outcome === "floated" || words.outcome === "capsized")
               playback.getState().setCamera("orbit");
-            else
-              playback
-                .getState()
-                .flyToView(
-                  runSpec.story
-                    ? crossoverWreckView(runSpec)
-                    : WRECK_VIEW[runSpec.id]
-                );
+            else playback.getState().flyToView(wreckViewOf(runSpec));
           }}
+          onDive={
+            canDive(playback.getState().track, playback.getState().done)
+              ? () => beginDive("end")
+              : undefined
+          }
           onWatchAgain={() => startRun(run!.mode, run!.choice)}
           onWhatIf={goEditor}
         />

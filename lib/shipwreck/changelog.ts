@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.33.0",
+    date: "2026-12-06",
+    title: "Dive to her",
+    highlights: [
+      "When a ship ends up on the bottom, tap Dive to her on the end card. A little sub with a searchlight takes you down to her wreck, right where your story left her",
+      "Drive the sub with the stick, drag to look around, and use the up and down buttons. There's no clock and nothing can go wrong. Bump into her and the sub just nudges off",
+      "Deep down it is dark, and your searchlight shows the way. The Titanic is almost 4 kilometres down, where no sunlight reaches. The Lusitania lies in green, murky water, and the Concordia in bright, shallow blue",
+      "The wrecks look their age: rust, rusticles hanging off the Titanic's bow, mud, broken pieces between her two halves, and only the sea life really seen at each wreck",
+      "Find real things on each wreck, like the Titanic's telemotor, the Lusitania's last propeller and the Fitzgerald's bell. Each one glows and tells you one true fact. The game remembers what you found",
+      "Tap the sonar to see which way the next find is. Tap the star to see what you found and to jump to her bow, her stern or the broken pieces",
+      "You can dive any ship in any wreck's story, like the Olympic sunk where the Lusitania sank. Ships that stay afloat have no wreck to dive",
+    ],
+  },
+  {
     version: "1.32.0",
     date: "2026-12-05",
     title: "The Olympic, the Titanic's big sister",

@@ -142,6 +142,15 @@ export interface TitanicHandles {
   foremast?: { group: Group; mast: MastRecipe } | null;
   /** Shows or hides that foremast's wires (stays, shrouds, the aerial). */
   showForemastWires?(show: boolean): void;
+  /**
+   * Hides (true) or shows her wooden houses (`House.wood`: the tails of
+   * her paint and dazzle meshes, `userData.woodFrom`, and their windows,
+   * the last instances of her pane meshes, `userData.woodInstances`), for
+   * a dive where her wood is gone (`DiveSite.woodGone`). A draw range and
+   * an instance count only: no draw call or shader changes. Nothing for a
+   * ship without wooden houses.
+   */
+  setWoodGone(gone: boolean): void;
   light: LightUniforms;
   setPower(power: number): void;
   setDeckPower(deck: number, power: number): void;
@@ -375,30 +384,79 @@ const MERGED_NAME: Record<MergedKey, string> = {
   variant: "livery-parts",
 };
 
-/**
- * A part's walk-hidden triangles (`ShipPartData.walkHidden`) appended to
- * the end of its paint list, so they cost no draw call of their own: the
- * scene draws the paint mesh to `from` (index count) while walking on her
- * and in full otherwise. Another list for a part with none.
- */
-function foldWalkHidden(d: ShipPartData): {
-  d: ShipPartData;
-  from: number | null;
-} {
-  const h = d.walkHidden;
-  if (h.vertexCount === 0) return { d, from: null };
-  const paint = new GeoBuffer(d.paint.opts);
-  for (const src of [d.paint, h]) {
-    const base = paint.vertexCount;
-    // Loops, not spreads: a big list overflows the stack as arguments.
-    for (const v of src.pos) paint.pos.push(v);
-    for (const v of src.col) paint.col.push(v);
-    for (const i of src.idx) paint.idx.push(base + i);
+/** `tail` appended to a copy of `head` (loops: a big list overflows spreads). */
+function appendBuffer(head: GeoBuffer, ...tails: GeoBuffer[]): GeoBuffer {
+  const out = new GeoBuffer(head.opts);
+  for (const src of [head, ...tails]) {
+    const base = out.vertexCount;
+    for (const v of src.pos) out.pos.push(v);
+    for (const v of src.col) out.col.push(v);
+    for (const i of src.idx) out.idx.push(base + i);
   }
+  return out;
+}
+
+/** Where a merged mesh's tails start (index counts), when it has them. */
+interface TailsFrom {
+  /** The paint mesh's walk-hidden tail (`userData.walkHiddenFrom`). */
+  walk: number | null;
+  /** The paint and dazzle meshes' wooden houses (`userData.woodFrom`). */
+  paintWood: number | null;
+  dazzleWood: number | null;
+}
+
+/**
+ * A part's wooden houses (`ShipPartData.wood`, `woodDazzle`) and
+ * walk-hidden triangles (`walkHidden`) appended to the end of its paint
+ * and dazzle lists, so they cost no draw call of their own. The paint list
+ * is [paint, wood, walk-hidden]: the scene draws it to the walk-hidden
+ * start while walking on her (the wood stays) and to the wood's start
+ * while diving a wreck whose wood is gone (`setWoodGone`; a ship with
+ * both would lose her walk-hidden block in that dive too: none has both).
+ * Fresh, empty lists for the tails folded in.
+ */
+function foldTails(d: ShipPartData): { d: ShipPartData; from: TailsFrom } {
+  const from: TailsFrom = { walk: null, paintWood: null, dazzleWood: null };
+  const walk = d.walkHidden;
+  const wood = d.wood;
+  const woodDazzle = d.woodDazzle;
+  if (
+    walk.vertexCount === 0 &&
+    wood.vertexCount === 0 &&
+    woodDazzle.vertexCount === 0
+  )
+    return { d, from };
+  if (wood.vertexCount > 0) from.paintWood = d.paint.idx.length;
+  if (walk.vertexCount > 0) from.walk = d.paint.idx.length + wood.idx.length;
+  if (woodDazzle.vertexCount > 0) from.dazzleWood = d.dazzle.idx.length;
   return {
-    d: { ...d, paint, walkHidden: new GeoBuffer(h.opts) },
-    from: d.paint.idx.length,
+    d: {
+      ...d,
+      paint: appendBuffer(d.paint, wood, walk),
+      dazzle:
+        woodDazzle.vertexCount > 0
+          ? appendBuffer(d.dazzle, woodDazzle)
+          : d.dazzle,
+      walkHidden: new GeoBuffer(walk.opts),
+      wood: new GeoBuffer(wood.opts),
+      woodDazzle: new GeoBuffer(woodDazzle.opts),
+    },
+    from,
   };
+}
+
+/** Marks a merged mesh's tails (`foldTails`) on its userData. */
+function markTails(
+  key: MergedKey,
+  mesh: Mesh | undefined,
+  from: TailsFrom
+): void {
+  if (!mesh) return;
+  if (key === "paint") {
+    if (from.walk !== null) mesh.userData.walkHiddenFrom = from.walk;
+    if (from.paintWood !== null) mesh.userData.woodFrom = from.paintWood;
+  } else if (key === "dazzle" && from.dazzleWood !== null)
+    mesh.userData.woodFrom = from.dazzleWood;
 }
 
 function sameNumbers(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
@@ -707,9 +765,10 @@ function buildModel(
     return key === "variant" ? mats.paint : mats[key];
   }
 
-  // Each part's walk-hidden triangles ride at the end of its paint list.
-  const walkFrom: (number | null)[] = partData.map((e) => {
-    const f = foldWalkHidden(e.d);
+  // Each part's wooden houses and walk-hidden triangles ride at the end of
+  // its paint (and dazzle) list.
+  const tailsFrom: TailsFrom[] = partData.map((e) => {
+    const f = foldTails(e.d);
     e.d = f.d;
     return f.from;
   });
@@ -730,12 +789,23 @@ function buildModel(
         continue;
       put(key, addMesh(group, d[key].toGeometry(), material, MERGED_NAME[key]));
     }
-    const from = walkFrom[pi];
-    if (from !== null && meshes.paint)
-      meshes.paint.userData.walkHiddenFrom = from;
+    for (const key of MERGED) markTails(key, meshes[key], tailsFrom[pi]);
     partMeshes[pi] = meshes;
-    const portholes = paneMesh(shared.porthole, mats.pane, d.portholes);
-    const windows = paneMesh(shared.window, mats.pane, d.windows);
+    // Her wooden houses' panes ride after the others (`woodInstances`).
+    const woodPorts = d.woodLights.filter((l) => l.kind === "porthole");
+    const woodWindows = d.woodLights.filter((l) => l.kind !== "porthole");
+    const portholes = paneMesh(shared.porthole, mats.pane, [
+      ...d.portholes,
+      ...woodPorts,
+    ]);
+    const windows = paneMesh(shared.window, mats.pane, [
+      ...d.windows,
+      ...woodWindows,
+    ]);
+    if (portholes && woodPorts.length > 0)
+      portholes.userData.woodInstances = woodPorts.length;
+    if (windows && woodWindows.length > 0)
+      windows.userData.woodInstances = woodWindows.length;
     if (portholes) own(portholes.geometry);
     if (windows) own(windows.geometry);
     addInstanced(group, portholes, "portholes");
@@ -902,7 +972,8 @@ function buildModel(
     }
     parts.forEach((part, pi) => {
       const { d, group } = partData[pi];
-      const ad = foldWalkHidden(buildShipPart(a.r, part, breakX, quality)).d;
+      const folded = foldTails(buildShipPart(a.r, part, breakX, quality));
+      const ad = folded.d;
       for (const list of [
         "portholes",
         "windows",
@@ -928,6 +999,7 @@ function buildModel(
         if (!material) continue;
         const alt = new Mesh(own(ad[key].toGeometry()), material);
         alt.name = `${MERGED_NAME[key]}-${a.id}`;
+        markTails(key, alt, folded.from);
         group.add(alt);
         onlyIn(alt, a.id);
       }
@@ -1102,6 +1174,20 @@ function buildModel(
     showForemastWires(show) {
       for (const w of mastWires)
         w.lines.geometry.setDrawRange(0, show ? Infinity : w.keep);
+    },
+    setWoodGone(gone) {
+      root.traverse((o) => {
+        const from = o.userData.woodFrom as number | undefined;
+        if (from !== undefined)
+          (o as Mesh).geometry.setDrawRange(0, gone ? from : Infinity);
+        const wood = o.userData.woodInstances as number | undefined;
+        if (wood !== undefined) {
+          // Her panes' instances, the wooden houses' last.
+          const panes = o as InstancedMesh;
+          const all = panes.instanceMatrix.count;
+          panes.count = gone ? all - wood : all;
+        }
+      });
     },
     light,
     setPower: (p) => {

@@ -46,6 +46,13 @@ import {
   type SceneSettings,
 } from "./settings";
 import {
+  applyDiveLight,
+  placeDiveLamp,
+  setLampShape,
+  type DiveLightBase,
+  type LampShape,
+} from "./dive/diveLight";
+import {
   LOOK_UNDER_LAMP_RANGE_M,
   LOOK_UNDER_NIGHT_WATER,
   lookUnderAmbient,
@@ -68,6 +75,11 @@ import {
  * grey overcast sky light fading from 3:30 PM to night, her deck lamps
  * (the ship rig's), snow haze thickening in the squalls, and under the
  * surface cold dark fresh water over a grey clay floor 162 m down.
+ * Diving (spec R13, R14), each of them (Giglio's night too) takes its fog,
+ * background, ambient, sun and lamp from the site's water at the sub's
+ * depth instead (`applyDiveLight`, `dive/diveLight.ts`), the lamp aimed
+ * where the view meets 10 m ahead; outside a dive nothing changes (each
+ * puts its own lamp shape back).
  */
 
 const SEA_FOG = NIGHT_SEA_FOG;
@@ -86,6 +98,24 @@ const DAY_CAUSTICS = 0.12;
 /** The submersible lamp's reach (m), at night and in the afternoon. */
 const LAMP_RANGE_M = 420;
 const DAY_LAMP_RANGE_M = 300;
+/** The lamps' own shapes outside a dive (a dive puts on `DIVE_LAMP`). */
+const NIGHT_LAMP: LampShape = { angle: 0.55, penumbra: 0.6, decay: 1.1 };
+const DAY_LAMP: LampShape = { angle: 0.6, penumbra: 0.6, decay: 1.1 };
+const STORM_LAMP: LampShape = NIGHT_LAMP;
+/** The storm's under-water lamp reach (a dive shortens it; restored each frame). */
+const STORM_LAMP_RANGE_M = 380;
+/**
+ * Diving (spec R13, R14): each environment's light at the top of the
+ * water, which the site's water scales (`applyDiveLight`). The night's
+ * hemisphere stands in for the day under a dive (a coastal wreck like
+ * the Concordia's is dived by day, whatever the run's clock); the
+ * afternoon's sun and sky are 1.1's under-water levels; the storm's is
+ * its water light.
+ */
+const NIGHT_DIVE_BASE: DiveLightBase = { ambient: 1.2, sun: 0 };
+const DAY_DIVE_AMBIENT = 1.6;
+const DAY_DIVE_SUN = 0.6;
+const STORM_DIVE_BASE: DiveLightBase = { ambient: 1.8, sun: 0 };
 
 function sandTexture(base = "#a89a7c"): CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -439,10 +469,15 @@ function NightEnvironment({
     lamp.distance = runtime.walkLookUnder
       ? LOOK_UNDER_LAMP_RANGE_M
       : LAMP_RANGE_M;
-    lamp.position.copy(camera.position);
-    lamp.position.y += 1.5;
-    state.camera.getWorldDirection(lamp.target.position);
-    lamp.target.position.multiplyScalar(60).add(camera.position);
+    if (runtime.dive) {
+      // Diving: just over the window, along the look (placeDiveLamp).
+      placeDiveLamp(state.camera, lamp.position, lamp.target.position);
+    } else {
+      lamp.position.copy(camera.position);
+      lamp.position.y += 1.5;
+      state.camera.getWorldDirection(lamp.target.position);
+      lamp.target.position.multiplyScalar(60).add(camera.position);
+    }
     lamp.target.updateMatrixWorld();
     runtime.underwater = under;
     // Walking: a faint lift so a child can see the deck.
@@ -453,6 +488,19 @@ function NightEnvironment({
         : 0.9 + runtime.flash * 5,
       runtime.walkInfo?.phase === "deck"
     );
+    // Diving: the site's water at the sub's depth over all of that.
+    const dive = runtime.dive;
+    if (dive)
+      applyDiveLight(
+        dive.water,
+        fog,
+        scene.background as Color,
+        lamp,
+        sky,
+        null,
+        NIGHT_DIVE_BASE
+      );
+    else setLampShape(lamp, NIGHT_LAMP);
   }, -0.8);
 
   return (
@@ -619,6 +667,10 @@ float causticAt(vec2 p) {
 
   const water = useMemo(() => new Color(), []);
   const lightWater = useMemo(() => new Color(), []);
+  const diveBase = useMemo<DiveLightBase>(
+    () => ({ ambient: DAY_DIVE_AMBIENT, sun: sunIntensity * DAY_DIVE_SUN }),
+    [sunIntensity]
+  );
   useFrame((state) => {
     const y = camera.position.y;
     const under = y < 0;
@@ -674,12 +726,32 @@ float causticAt(vec2 p) {
     lamp.distance = runtime.walkLookUnder
       ? LOOK_UNDER_LAMP_RANGE_M
       : DAY_LAMP_RANGE_M;
-    lamp.position.copy(camera.position);
-    lamp.position.y += 1.5;
-    state.camera.getWorldDirection(lamp.target.position);
-    lamp.target.position.multiplyScalar(60).add(camera.position);
+    if (runtime.dive) {
+      // Diving: just over the window, along the look (placeDiveLamp).
+      placeDiveLamp(state.camera, lamp.position, lamp.target.position);
+    } else {
+      lamp.position.copy(camera.position);
+      lamp.position.y += 1.5;
+      state.camera.getWorldDirection(lamp.target.position);
+      lamp.target.position.multiplyScalar(60).add(camera.position);
+    }
     lamp.target.updateMatrixWorld();
     runtime.underwater = under;
+    // Diving: the site's water at the sub's depth over all of that; the
+    // sunlight's ripples on the floor only as far as daylight reaches.
+    const dive = runtime.dive;
+    if (dive) {
+      applyDiveLight(
+        dive.water,
+        fog,
+        scene.background as Color,
+        lamp,
+        lights.sky,
+        lights.sun,
+        diveBase
+      );
+      floor.caustics.uCaustic.value *= dive.water.sun;
+    } else setLampShape(lamp, DAY_LAMP);
   }, -0.8);
 
   return (
@@ -976,7 +1048,7 @@ function StormEnvironment({
   const lights = useMemo(() => {
     const sky = new HemisphereLight(0xb2bcc2, 0x283230, 1);
     sky.name = "overcast";
-    const lamp = new SpotLight(0xd8ecff, 0, 380, 0.55, 0.6, 1.1);
+    const lamp = new SpotLight(0xd8ecff, 0, STORM_LAMP_RANGE_M, 0.55, 0.6, 1.1);
     lamp.name = "submersible-lamp";
     return {
       sky,
@@ -1059,11 +1131,30 @@ function StormEnvironment({
     lamp.intensity = under
       ? Math.min(1, -y / 40) * 760 * underLightOf(runtime.underLight).lamp
       : 0;
-    lamp.position.copy(camera.position);
-    lamp.position.y += 1.5;
-    state.camera.getWorldDirection(lamp.target.position);
-    lamp.target.position.multiplyScalar(60).add(camera.position);
+    lamp.distance = STORM_LAMP_RANGE_M;
+    if (runtime.dive) {
+      // Diving: just over the window, along the look (placeDiveLamp).
+      placeDiveLamp(state.camera, lamp.position, lamp.target.position);
+    } else {
+      lamp.position.copy(camera.position);
+      lamp.position.y += 1.5;
+      state.camera.getWorldDirection(lamp.target.position);
+      lamp.target.position.multiplyScalar(60).add(camera.position);
+    }
     lamp.target.updateMatrixWorld();
+    // Diving: the site's water at the sub's depth over all of that.
+    const dive = runtime.dive;
+    if (dive)
+      applyDiveLight(
+        dive.water,
+        fog,
+        scene.background as Color,
+        lamp,
+        lights.sky,
+        null,
+        STORM_DIVE_BASE
+      );
+    else setLampShape(lamp, STORM_LAMP);
   }, -0.8);
 
   return (

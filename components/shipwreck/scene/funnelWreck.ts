@@ -1,4 +1,5 @@
 import { Matrix4, Quaternion, Vector3, type Group } from "three";
+import { FUNNEL_SINK_S, FUNNEL_TOPPLE_S } from "@/lib/shipwreck/dive/fallen";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { shipToThreeInto, type V3 } from "./cameraMath";
@@ -14,10 +15,12 @@ import { shipToThreeInto, type V3 } from "./cameraMath";
  * on the floor.
  */
 
-/** Seconds from a funnel's fall to lying on the floor (about 3 m/s down). */
-export const FUNNEL_SINK_S = 40;
-/** Seconds the topple takes before it sinks (Effects: 4.5 s). */
-export const FUNNEL_TOPPLE_S = 4.5;
+/**
+ * The topple's and the sink's seconds (and which ships lay their funnels
+ * on the floor): the shared rule in lib/shipwreck/dive/fallen.ts, which
+ * the dive's finds follow too.
+ */
+export { FUNNEL_SINK_S, FUNNEL_TOPPLE_S };
 
 /** Ship-frame spots in the wreck's frame (x, out from the deck), and a turn. */
 const SPOTS: readonly { x: number; out: number; turn: number }[] = [

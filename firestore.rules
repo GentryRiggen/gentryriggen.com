@@ -593,7 +593,7 @@ service cloud.firestore {
           && (!('ship' in p) || p.ship in ['titanic', 'olympic', 'lusitania', 'fitzgerald', 'carpathia', 'britannic', 'concordia', 'poseidon']))
         || (name == 'shipwreck_camera'
           && p.keys().hasOnly(['camera']) && p.keys().hasAll(['camera'])
-          && p.camera in ['orbit', 'bridge', 'stern', 'lifeboat', 'underwater', 'cinematic', 'walk']);
+          && p.camera in ['orbit', 'bridge', 'stern', 'lifeboat', 'underwater', 'cinematic', 'walk', 'dive']);
     }
 
     // The client sends its UTC day, which must be the server's UTC day.

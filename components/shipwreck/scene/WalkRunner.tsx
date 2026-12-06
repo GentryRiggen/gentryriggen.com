@@ -503,7 +503,8 @@ export default function WalkRunner({ store, runtime, spec }: WalkRunnerProps) {
     }
     if (p.camera !== "walk" || p.walk.phase === "off" || !map || !frame) {
       runtime.walkTurned = null;
-      if (p.camera !== "walk") runtime.walker = null;
+      // (Diving, the eyes are DiveRunner's.)
+      if (p.camera !== "walk" && p.camera !== "dive") runtime.walker = null;
       return;
     }
     const s = st.current;

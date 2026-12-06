@@ -1,5 +1,13 @@
 import type { Group } from "three";
 import type { TitanicHandles } from "@/components/shipwreck/model/shipModel";
+import type {
+  DiveSite,
+  DiveWaterLook,
+  FindLook,
+  FindTarget,
+  SubState,
+  WreckLie,
+} from "@/lib/shipwreck/dive";
 import type { PlaceId } from "@/lib/shipwreck/places";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
@@ -73,8 +81,27 @@ export interface SceneRuntime {
   /**
    * Walking (WalkRunner, priority −1.5): the first-person eyes, null when
    * not walking; CameraRig stands the camera there on the "walk" camera.
+   * Diving, DiveRunner writes the sub's eyes here (the "dive" camera).
    */
   walker: WalkerView | null;
+  /**
+   * The dive (DiveRunner, priority −1.5), null when not diving: the site,
+   * the water at the sub's depth, the wreck's lie, the finds placed on it
+   * and the sub. One object per dive, its fields written in place.
+   */
+  dive: DiveRuntime | null;
+  /**
+   * A request to put the sub somewhere (`requestDivePlace`: the test hooks
+   * and the found list's Go): earth frame, yaw and pitch (rad); DiveRunner
+   * takes it next frame while diving.
+   */
+  divePlace: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    pitch: number;
+  } | null;
   /** True while floating and looking under (clear water, her lights on). */
   walkLookUnder: boolean;
   /** Bumped each time the walker goes into the sea (the splash). */
@@ -228,6 +255,34 @@ export interface SceneRuntime {
   underGlow: number;
 }
 
+/** The dive as the scene sees it (`SceneRuntime.dive`). */
+export interface DiveRuntime {
+  site: DiveSite;
+  /** The water at the sub's depth (`diveWater`). */
+  water: DiveWaterLook;
+  /** The sub's depth under the sea (m, + down). */
+  depthM: number;
+  lie: WreckLie;
+  /** Her ship's finds placed on this wreck (unplaceable ones left out). */
+  targets: (FindTarget & { look: FindLook })[];
+  /** Found ids (the save's and this dive's). */
+  found: Set<string>;
+  /** The unfound find in the beam now (its glint), or null. */
+  lit: string | null;
+  /** Counts up on each soft bump (the thud). */
+  bumps: number;
+  /** Counts up on each find this dive (the chime). */
+  finds: number;
+  /** Counts up on each sonar ping (the HUD's button; the ping's sound). */
+  pings: number;
+  /** 0..1 of full speed (the motor's sound). */
+  speed01: number;
+  /** Seconds of the way down left (0 once there). */
+  arrivingS: number;
+  /** The sub now (earth frame), written in place. */
+  sub: SubState;
+}
+
 /** A glass lift ride as the scene sees it (`SceneRuntime.walkRide`). */
 export interface WalkRide {
   lift: string;
@@ -313,6 +368,8 @@ export function createSceneRuntime(): SceneRuntime {
       shown: false,
     },
     walker: null,
+    dive: null,
+    divePlace: null,
     walkLookUnder: false,
     walkSplash: 0,
     walkCanReboard: false,
@@ -369,6 +426,28 @@ export function requestWalkPlace(
 ): void {
   if (![x, y, yaw].every(Number.isFinite)) return;
   runtime.walkPlace = { area, x, y, yaw };
+}
+
+/**
+ * Puts the sub at earth (x, y, z) looking along yaw and pitch on the next
+ * frame (the test hooks' `placeDive`, the found list's Go). Ignored unless
+ * every number is finite; the sub's own rules then keep it out of her.
+ */
+export function requestDivePlace(
+  runtime: SceneRuntime,
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  pitch: number
+): void {
+  if (![x, y, z, yaw, pitch].every(Number.isFinite)) return;
+  runtime.divePlace = { x, y, z, yaw, pitch };
+}
+
+/** The dive's sonar pinged (the HUD's button): its sound plays (R22, R28). */
+export function pingDiveSonar(runtime: SceneRuntime): void {
+  if (runtime.dive) runtime.dive.pings += 1;
 }
 
 /** Stops (or lets) the walk input move the walker: the end card's gate. */

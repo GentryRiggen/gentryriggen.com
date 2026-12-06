@@ -334,6 +334,10 @@ All in `types.ts`: `WALK_EYE_M` 1.6, `WALK_IN_WATER_DEPTH_M` 1.0, `WALK_KNEE_DEP
   that `CameraRig` stands the camera at.
 - The controls: `components/shipwreck/ui/Walk*` (`WalkButton`, `WalkHud`
   with Fly, Back on deck and Look under, `WalkJoystick`, `WalkLookLayer`).
+- The dive (`lib/shipwreck/dive/`) reads `walkInput`'s stick and look
+  too (beside `diveInput.rise`); its runner, `scene/DiveRunner.tsx`,
+  writes the sub's eyes to `runtime.walker` on the `dive` camera, and
+  WalkRunner leaves them alone then.
 
 Tests: `__tests__/maps.test.ts` (the maps hold together), `slope.test.ts`,
 `step.test.ts` (every rule above), `interiorStep.test.ts` (the inside

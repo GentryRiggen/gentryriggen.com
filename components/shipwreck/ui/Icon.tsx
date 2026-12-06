@@ -79,7 +79,13 @@ export type IconName =
   | "lineup"
   | "stand-up"
   | "lie-down"
-  | "see-all";
+  | "see-all"
+  | "dive"
+  | "sonar"
+  | "up"
+  | "down"
+  | "surface"
+  | "star";
 
 const PATHS: Record<IconName, string> = {
   back: "M15 5l-7 7 7 7",
@@ -229,6 +235,19 @@ const PATHS: Record<IconName, string> = {
     "M3 20h18M3 17h13l3-3-3-3H3zM18 4c-3 0-5.5 2-6.5 5M11.5 9l-.5-2M11.5 9l1.8-1",
   // Four corners: show all of it.
   "see-all": "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  // The dive: a little round sub with its window and propeller, going
+  // down (an arrow under it).
+  dive: "M4 9a6 4 0 0 0 12 0a6 4 0 0 0-12 0zM10 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM16 9h3M19 7v4M10 15v6M7.5 18.5L10 21l2.5-2.5",
+  // The sonar: a dot sending out rings.
+  sonar:
+    "M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13",
+  // Up and down: a big plain arrow.
+  up: "M12 20V5M5 11l7-7 7 7",
+  down: "M12 4v15M5 13l7 7 7-7",
+  // Back up to the surface: an arrow up to the waves.
+  surface: "M12 21V9M7 13l5-5 5 5M2 5c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
+  // A five-pointed star (found things).
+  star: "M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z",
 };
 
 const FILLED: ReadonlySet<IconName> = new Set(["play"]);

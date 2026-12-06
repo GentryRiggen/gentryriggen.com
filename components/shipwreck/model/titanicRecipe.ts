@@ -64,6 +64,12 @@ export interface House {
   wallColor?: number;
   /** Walls in the dazzle paint (the recipe's `paint.dazzle`). */
   dazzle?: boolean;
+  /**
+   * Built of wood (the Olympic class's wheelhouse): not drawn while
+   * diving a wreck whose wood is gone (`DiveSite.woodGone`; the Titanic's
+   * telemotor stands in the open where it was).
+   */
+  wood?: true;
 }
 
 export interface Dome {
@@ -700,7 +706,7 @@ export function titanicRecipe(
   }
   const funnelX = spec.funnels.map((f) => f.x);
   const houses: House[] = [
-    house("wheelhouse", 66.4, 70.9, -4.6, 4.6, 2.9),
+    { ...house("wheelhouse", 66.4, 70.9, -4.6, 4.6, 2.9), wood: true },
     house("bridge-cab-starboard", 69.6, 72.2, -14.0, -11.9, 2.5),
     house("bridge-cab-port", 69.6, 72.2, 11.9, 14.0, 2.5),
     house("officers-quarters", 41.6, 66.4, -7.0, 7.0, 2.7),

@@ -171,6 +171,9 @@ const SCENES = [
   "shipwreck-poseidon-party",
   "shipwreck-poseidon-wave",
   "shipwreck-poseidon-keelup",
+  "shipwreck-dive-titanic-bow",
+  "shipwreck-dive-lusitania",
+  "shipwreck-dive-fitzgerald",
 ] as const;
 
 test.afterAll(() => {
@@ -605,7 +608,8 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-britannic") &&
         !s.startsWith("shipwreck-concordia") &&
         !s.startsWith("shipwreck-walk-concordia") &&
-        !s.startsWith("shipwreck-poseidon")
+        !s.startsWith("shipwreck-poseidon") &&
+        !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
         fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
@@ -1058,4 +1062,59 @@ test.describe("Shipwreck budget: the Poseidon", () => {
       expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
     }
   });
+});
+
+test.describe("Shipwreck budget: the dive", () => {
+  test.setTimeout(420_000);
+
+  /**
+   * Each dive scene's arrival (her real run's end, dived, the way down
+   * skipped) and her own wreck's under-water scene, which the dive may
+   * add to (spec "Performance": about 15 draws, under 40k triangles).
+   */
+  for (const [scene, ship, under] of [
+    ["shipwreck-dive-titanic-bow", "titanic", "shipwreck-underwater"],
+    ["shipwreck-dive-lusitania", "lusitania", "shipwreck-lusitania-wreck"],
+    ["shipwreck-dive-fitzgerald", "fitzgerald", "shipwreck-fitzgerald-wreck"],
+  ] as const) {
+    test(`${scene}: arriving at her wreck at the top tier`, async ({
+      page,
+    }) => {
+      await page.goto(`/shipwreck?scene&ship=${ship}&quality=high`);
+      await page.waitForFunction(
+        () => window.__shipwreck?.getState?.().done === true,
+        null,
+        { timeout: 300_000 }
+      );
+      await page.evaluate(() => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(h.getState!().computedT);
+      });
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.__shipwreck!.startDive!())).toBe(
+        true
+      );
+      await page.evaluate(() => window.__shipwreck!.skipDiveDown!());
+      await page.waitForFunction(
+        () => window.__shipwreck!.getDive!()?.phase === "on"
+      );
+      // Her rusticles, debris, life and growth are built a frame each.
+      await page.waitForTimeout(2500);
+      const m = await measure(page, "__shipwreckRenderInfo");
+      record(scene, m);
+      // The dive's ceiling: her own wreck under water plus at most 20
+      // draws and 60k triangles (the Lusitania's model alone is over the
+      // Titanic's view + 60k), and the night scenes' ceiling.
+      const own = readBudget()[under];
+      expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(
+        own.calls + 20
+      );
+      expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(
+        own.triangles + 60_000
+      );
+      expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
+      expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
+    });
+  }
 });

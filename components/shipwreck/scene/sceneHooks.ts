@@ -1,3 +1,4 @@
+import { diveInput, nearestUnfound } from "@/lib/shipwreck/dive";
 import { placeFor, type PlaceId } from "@/lib/shipwreck/places";
 import {
   eventsSeen,
@@ -5,11 +6,17 @@ import {
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import { nextBoardable } from "@/lib/shipwreck/boatRide";
+import { foundOf } from "@/lib/shipwreck/save";
 import { sampleTrack } from "@/lib/shipwreck/sim/track";
 import type { ShipwreckSceneHooks } from "@/lib/shipwreck/testHooks";
 import { CAMERA_IDS, type CameraId } from "@/lib/shipwreck/types";
+import { currentShipwreckSave } from "@/lib/shipwreck/useSave";
 import { WALK_TURN_PER_PX, walkInput } from "@/lib/shipwreck/walk";
-import { requestWalkPlace, type SceneRuntime } from "./runtime";
+import {
+  requestDivePlace,
+  requestWalkPlace,
+  type SceneRuntime,
+} from "./runtime";
 
 const clampUnit = (v: number) =>
   Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
@@ -76,6 +83,7 @@ export function sceneHooks(
             triangles: r.triangles,
             camera: r.camera,
             fov: r.fov,
+            programs: r.programs,
           }
         : null;
     },
@@ -141,5 +149,47 @@ export function sceneHooks(
       return z !== undefined && Number.isFinite(z) ? z : null;
     },
     setLookUnder: (on) => get().setLookUnder(on),
+    // The dive (spec R30): as its buttons, her ship's finds from the save.
+    startDive: () =>
+      get().startDive("end", foundOf(currentShipwreckSave(), get().ship)),
+    leaveDive: () => get().leaveDive(),
+    skipDiveDown: () => get().skipDiveDown(),
+    setDiveInput: (forward, strafe, rise) => {
+      walkInput.forward = clampUnit(forward);
+      walkInput.strafe = clampUnit(strafe);
+      diveInput.rise = clampUnit(rise);
+    },
+    placeDive: (x, y, z, yaw, pitch) => {
+      if (runtime) requestDivePlace(runtime, x, y, z, yaw, pitch);
+    },
+    getDive: () => {
+      const phase = get().dive.phase;
+      const dive = runtime?.dive;
+      if (phase === "off" || !dive) return null;
+      const sub = dive.sub;
+      const near = nearestUnfound(
+        [sub.x, sub.y, sub.z],
+        dive.targets,
+        dive.found
+      );
+      return {
+        phase,
+        x: sub.x,
+        y: sub.y,
+        z: sub.z,
+        depthM: dive.depthM,
+        floorM: dive.lie.depthM,
+        site: dive.site.story,
+        visibilityM: dive.water.visibilityM,
+        found: [...dive.found],
+        nearest: near ? { id: near.id, distanceM: near.distanceM } : null,
+        targets: dive.targets.map((f) => ({
+          id: f.id,
+          x: f.pos[0],
+          y: f.pos[1],
+          z: f.pos[2],
+        })),
+      };
+    },
   };
 }

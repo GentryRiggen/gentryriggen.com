@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
 import { HISTORY_NOTE, type EndWords } from "@/lib/shipwreck/story";
 import Icon from "./Icon";
-import { PANEL, PRIMARY, SECONDARY } from "./styles";
+import { BIG_BUTTON, PANEL, PRIMARY, SECONDARY } from "./styles";
 
 interface EndCardProps {
   words: EndWords;
@@ -24,6 +24,11 @@ interface EndCardProps {
   onWhatIf: () => void;
   /** Look at the wreck (sank) or keep looking around (floated). */
   onLook: () => void;
+  /**
+   * Dive to her (R24): given only when she rests on the bottom and the
+   * run is done; then "Dive to her" comes first. Never on a floated run.
+   */
+  onDive?: () => void;
 }
 
 /** How the night ended, and what to do next. */
@@ -36,11 +41,13 @@ export default function EndCard({
   onWatchAgain,
   onWhatIf,
   onLook,
+  onDive,
 }: EndCardProps) {
   const firstRef = useRef<HTMLButtonElement>(null);
   useEffect(() => firstRef.current?.focus(), []);
   // Afloat at the end, even upside down: look around her, no wreck.
   const floated = words.outcome === "floated" || words.outcome === "capsized";
+  const dive = !floated && onDive ? onDive : null;
 
   return (
     <div
@@ -76,13 +83,26 @@ export default function EndCard({
           </p>
         )}
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {dive && (
+            <button
+              ref={firstRef}
+              type="button"
+              data-testid="shipwreck-dive"
+              aria-label="Dive to her wreck"
+              onClick={dive}
+              className={`${BIG_BUTTON} border border-cyan-200 bg-cyan-400 text-slate-950 hover:bg-cyan-300`}
+            >
+              <Icon name="dive" className="size-7" />
+              Dive to her
+            </button>
+          )}
           <button
-            ref={firstRef}
+            ref={dive ? undefined : firstRef}
             type="button"
             data-testid="shipwreck-look"
             aria-label={floated ? "Look around the ship" : "Look at the wreck"}
             onClick={onLook}
-            className={PRIMARY}
+            className={dive ? SECONDARY : PRIMARY}
           >
             <Icon name={floated ? "orbit" : "wreck"} className="size-7" />
             {floated ? "Look around" : "Look at the wreck"}

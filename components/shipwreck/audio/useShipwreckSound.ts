@@ -11,6 +11,13 @@ import type { VoiceEngine } from "@/components/game-audio/primitives";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type WalkCueInput } from "./cues";
+import {
+  createDiveBeds,
+  createDiveCueGate,
+  playDiveCue,
+  type DiveBeds,
+  type DiveCue,
+} from "./dive";
 import { CUE_BUS_LEVEL, playCue } from "./voices";
 
 /** Seconds between updates of the held beds (their levels glide anyway). */
@@ -19,6 +26,8 @@ const BED_EVERY_S = 0.2;
 const MUTE_TC_S = 0.05;
 /** While walking (real time, even when paused): how often the walk is heard (ms). */
 const WALK_EVERY_MS = 200;
+/** While diving (real time, paused at the run's end): how often (ms). */
+const DIVE_EVERY_MS = 100;
 
 /**
  * The night's own buses on an engine: everything goes through `night`
@@ -32,6 +41,8 @@ interface NightBuses {
   night: GainNode;
   cueGain: GainNode;
   isOn: boolean;
+  /** The dive's hum and motor, built on the first dive (R28). */
+  dive: DiveBeds | null;
 }
 
 function createNightBuses(engine: VoiceEngine, isOn: boolean): NightBuses {
@@ -48,11 +59,13 @@ function createNightBuses(engine: VoiceEngine, isOn: boolean): NightBuses {
     night,
     cueGain,
     isOn,
+    dive: null,
   };
 }
 
 function disposeNightBuses(b: NightBuses) {
   b.beds.dispose();
+  b.dive?.dispose();
   try {
     b.cueGain.disconnect();
     b.night.disconnect();
@@ -63,7 +76,8 @@ function disposeNightBuses(b: NightBuses) {
 
 /**
  * Wires the night's sound (and, given the scene's runtime, the walk's
- * splash and scrape): nothing plays until the player's first tap
+ * splash and scrape, and the dive's hum, motor, ping, chime and thud in
+ * place of the night's beds): nothing plays until the player's first tap
  * unlocks the audio (ambient session, so their music keeps going); beds run
  * only while `active` (the night screen) and `enabled` (the sound button).
  * Call once, high in the tree.
@@ -123,6 +137,17 @@ export function useShipwreckSound(
 
     const walk: WalkCueInput = { phase: "off", splash: 0 };
     let walkTimer: ReturnType<typeof setInterval> | null = null;
+    let diveTimer: ReturnType<typeof setInterval> | null = null;
+    const diveGate = createDiveCueGate();
+    // The dive's counters as last heard (a new dive starts from its own).
+    const heard = {
+      dive: null as SceneRuntime["dive"],
+      bumps: 0,
+      finds: 0,
+      pings: 0,
+    };
+    const diving = () =>
+      !!runtime && store.getState().dive.phase !== "off" && !!runtime.dive;
 
     const onChange = () => {
       const s = store.getState();
@@ -151,7 +176,43 @@ export function useShipwreckSound(
       const b = current();
       if (!b) return;
       setOn(b, isActive && isOn);
-      b.beds.apply(scheduler.bed, isActive && isOn);
+      // Diving: the dive's own beds instead of the night's (onDive).
+      b.beds.apply(scheduler.bed, isActive && isOn && !diving());
+      if (!diving()) b.dive?.apply({ diving: false, speed01: 0 }, false);
+    };
+    /**
+     * The dive (R28), in real time: its hum and motor follow the sub, and
+     * each new bump, find or ping (the runtime's counters) plays its
+     * one-shot, rate-limited, only while sound is on.
+     */
+    const onDive = () => {
+      const d = runtime?.dive ?? null;
+      if (!d || store.getState().dive.phase === "off") return;
+      const on = isOn();
+      if (heard.dive !== d) {
+        heard.dive = d;
+        heard.bumps = d.bumps;
+        heard.finds = d.finds;
+        heard.pings = d.pings;
+      }
+      const b = current();
+      if (b) {
+        setOn(b, on);
+        b.dive = b.dive ?? createDiveBeds({ ...b.forEngine, bus: b.night });
+        b.dive.apply({ diving: true, speed01: d.speed01 }, on);
+        b.beds.apply(scheduler.bed, false);
+      }
+      const now = performance.now() / 1000;
+      const play = (cue: DiveCue, fresh: boolean) => {
+        if (!fresh || !on || !b || !diveGate(cue, now)) return;
+        playDiveCue(b.cue, cue);
+      };
+      play("thud", d.bumps !== heard.bumps);
+      play("chime", d.finds !== heard.finds);
+      play("ping", d.pings !== heard.pings);
+      heard.bumps = d.bumps;
+      heard.finds = d.finds;
+      heard.pings = d.pings;
     };
     function walkNow(phase: WalkCueInput["phase"]): WalkCueInput {
       walk.phase = phase;
@@ -169,6 +230,15 @@ export function useShipwreckSound(
       else if (!walking && walkTimer !== null) {
         clearInterval(walkTimer);
         walkTimer = null;
+      }
+      // Diving is real time too (the night stays paused at its end).
+      const isDiving = !!runtime && store.getState().dive.phase !== "off";
+      if (isDiving && diveTimer === null)
+        diveTimer = setInterval(onDive, DIVE_EVERY_MS);
+      else if (!isDiving && diveTimer !== null) {
+        clearInterval(diveTimer);
+        diveTimer = null;
+        lastBedAt = -Infinity;
       }
     };
     const unsub = store.subscribe(() => {
@@ -199,6 +269,7 @@ export function useShipwreckSound(
       refresh.current = null;
       unsub();
       if (walkTimer !== null) clearInterval(walkTimer);
+      if (diveTimer !== null) clearInterval(diveTimer);
       unsubEngine();
       document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("pageshow", onShow);

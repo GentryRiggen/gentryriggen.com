@@ -1,0 +1,441 @@
+import type { ShipId } from "../ships/types";
+import type { DiveSite } from "./types";
+
+/**
+ * The water around each wreck, per story (ruling R4): a Titanic sunk in
+ * the Lusitania's story lies in the Lusitania's green Celtic Sea. Sources
+ * and the reasoning behind each number are in the spec's "Each wreck"
+ * (docs/superpowers/specs/2026-12-05-shipwreck-dive-design.md). Life holds
+ * only what a source reports at that wreck, or in that water near it
+ * where flagged (R34); estimated visibilities say so.
+ */
+
+/** Alvin's way down: 30–40 m a minute [WHOI HOV Alvin FAQ]. */
+export const DESCENT_M_PER_MIN = 35;
+
+/**
+ * How long the real trip down to `depthM` takes at 35 m a minute,
+ * rounded kindly (R10): "less than a minute", "about 3 minutes", "about
+ * 40 minutes", "about an hour and a half", "about 2 hours".
+ */
+export function realTripText(depthM: number): string {
+  const d = Number.isFinite(depthM) ? Math.max(0, depthM) : 0;
+  const min = d / DESCENT_M_PER_MIN;
+  if (min < 0.75) return "less than a minute";
+  if (min < 1.5) return "about a minute";
+  if (min < 10) return `about ${Math.round(min)} minutes`;
+  if (min < 52.5) return `about ${Math.round(min / 5) * 5} minutes`;
+  const halfHours = Math.round(min / 30);
+  if (halfHours === 2) return "about an hour";
+  if (halfHours === 3) return "about an hour and a half";
+  return halfHours % 2 === 0
+    ? `about ${halfHours / 2} hours`
+    : `about ${(halfHours - 1) / 2} and a half hours`;
+}
+
+const S = {
+  titanicW: "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic",
+  natgeo:
+    "https://www.nationalgeographic.com/culture/topics/reference/titanic-lost-found/",
+  noaaLight: "https://oceanservice.noaa.gov/facts/light_travel.html",
+  noaaTitanic:
+    "https://oceanexplorer.noaa.gov/gallery/cultural/titanic_collection.html",
+  titanicArtifacts: "https://rmstitanicinc.com/titanic-artifacts/",
+  whoiDebris:
+    "https://www.whoi.edu/ocean-learning-hub/multimedia/1986-images-from-the-debris-field/",
+  wildlife:
+    "https://www.discoverwildlife.com/animal-facts/marine-animals/titanic-animals",
+  alvin:
+    "https://www.whoi.edu/what-we-do/explore/underwater-vehicles/hov-alvin/faqs/",
+  irishExaminer: "https://www.irishexaminer.com/news/arid-41480002.html",
+  advancedDiver:
+    "https://advanceddivermagazine.com/articles/lusitania/lusitania.html",
+  divernetShock: "https://divernet.com/features/the-shock-of-the-lusitania/",
+  liverpool:
+    "https://liverpoolmuseums.org.uk/artifact/port-side-propeller-4-bladed-and-cone-wreck-of-rms-lusitania",
+  tankedUp: "https://tankedupmagazine.co.uk/archive/issue4/lusitania/index.php",
+  dvTenacious: "https://dvtenacious.com/rms-lusitania/",
+  numa: "https://numa.net/2022/03/political-posturing-looms-after-lusitania-loss/",
+  pbs: "https://www.pbs.org/lostliners/lusitania.html",
+  nsf: "https://www.nsf.gov/science-matters/dive-research-worlds-ocean",
+  unesco: "https://oceanliteracy.unesco.org/?p=1884",
+  britannicW: "https://en.wikipedia.org/wiki/HMHS_Britannic",
+  dan: "https://dan.org/alert-diver/article/back-to-britannic/",
+  projectBritannic:
+    "https://divernet.com/scuba-diving/general-wrecks/project-britannic/",
+  britannicTruth:
+    "https://divernet.com/scuba-news/wrecks/britannic-wreck-truth/",
+  divessi: "https://www.divessi.com/en/blog/diving-the-hmhs-britannic-1517",
+  archaeology:
+    "https://archaeology.org/news/2025/09/22/artifacts-from-wreck-of-titanics-sister-ship-recovered/",
+  hydro:
+    "https://www.hydro-international.com/content/article/ghostly-images-of-hmhs-britannic",
+  visitGreece:
+    "https://www.visitgreece.gr/en/experiences/activities/sport-activities/the-underwater-world-of-kea",
+  fitzW: "https://en.wikipedia.org/wiki/SS_Edmund_Fitzgerald",
+  yahoo:
+    "https://www.yahoo.com/news/articles/divers-tell-decades-ago-visits-090436470.html",
+  earthsky:
+    "https://earthsky.org/human-world/sinking-of-the-edmund-fitzgerald-never-gives-up-her-dead/",
+  fitzExpeditions: "https://ssedmundfitzgerald.org/expeditions",
+  wxyz: "https://www.wxyz.com/news/the-story-of-how-crews-worked-to-salvage-and-raise-the-edmund-fitzgeralds-200-pound-bronze-bell",
+  uscgReport:
+    "https://us-data.org/mi/glm/report/uscg/edmund-fitzgerald-1977/uscg-report-pp48.txt",
+  usgs: "https://www.usgs.gov/publications/status-and-trends-lake-superior-fish-community-2019",
+  carpathiaW: "https://en.wikipedia.org/wiki/RMS_Carpathia",
+  marinelink: "https://www.marinelink.com/news/carpathias-confirmed319704",
+  shipwreckWorld: "https://www.shipwreckworld.com/maps/rms-carpathia",
+  concordiaW: "https://en.wikipedia.org/wiki/Costa_Concordia_disaster",
+  cbs: "https://www.cbsnews.com/news/fears-wrecked-cruise-ship-could-slip-underwater",
+  sciAm:
+    "https://www.scientificamerican.com/article/crippled-costa-concordia-upright/",
+  seagrass:
+    "https://www.nationalgeographic.com/adventure/article/1300919-costa-concordia-seagrass-italy-environment",
+  maregiglio:
+    "https://maregiglio.it/en/lily-island/lily-island-diving-paradise/",
+  poseidonFilm:
+    "https://en.wikipedia.org/wiki/The_Poseidon_Adventure_(1972_film)",
+  poseidonNovel: "https://en.wikipedia.org/wiki/The_Poseidon_Adventure_(novel)",
+  olympicW: "https://en.wikipedia.org/wiki/RMS_Olympic",
+  olympicScrap:
+    "https://www.ncl.ac.uk/mediav8/engineering/files/Highlights-TITANIC-and-OLYMPIC.pdf",
+  solentVis: "https://wightspirit.co.uk/",
+} as const;
+
+/** The sources the finds and sites cite (full URLs). */
+export const DIVE_SOURCES = S;
+
+/** The abyss's water (the Titanic's site; the Poseidon's is the same sea). */
+const ABYSS = {
+  // Open-ocean blue near the top, black below.
+  surface: 0x1f5a85,
+  deep: 0x020509,
+  // Clear abyssal water: the limit is the lamp [spec, "Titanic"].
+  visibilityM: 20,
+  // "Rarely any significant light beyond 200 m"; none below 1,000 m
+  // [NOAA light_travel]. The eye's limit is the first.
+  lightGoneM: 200,
+} as const;
+
+export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
+  // Her own story (the Hawke, 1911) never sinks her, but a What if in it
+  // can sink her, or another ship, in the Solent off Cowes (her spec's
+  // 20 m). No real wreck: the water and life are the Solent's [wightspirit
+  // dive logs: inshore visibility 2–8 m, congers, crabs, pollack].
+  olympic: {
+    story: "olympic",
+    place: "the Solent, off Cowes, England",
+    realDepthM: 20,
+    water: {
+      // Green-brown inshore water, plankton and silt.
+      surface: 0x5a7d62,
+      deep: 0x26372b,
+      // Inshore Solent wrecks: 2–4 m often, 5–8 m in settled weather.
+      visibilityM: 4,
+      // Shallow and murky: some daylight reaches her 20 m floor.
+      lightGoneM: 60,
+    },
+    // A hull lying since her story's 1911 (only ever in a What if).
+    age: 0.9,
+    rusticles: false,
+    woodGone: true,
+    growth: "sparse",
+    sediment: 0x6f6a58,
+    life: [
+      { kind: "small-fish", count: 20, where: "school" },
+      { kind: "pollack", count: 6, where: "school" },
+      { kind: "crab", count: 3, where: "hull" },
+      { kind: "conger", count: 2, where: "hull" },
+    ],
+    nets: [],
+    realTripDown: realTripText(20),
+    intro:
+      "The Solent off Cowes, England, 20 m down, in murky green water. No ship lies here for real: this is only a What if.",
+    sources: [S.solentVis, S.olympicW],
+  },
+
+  titanic: {
+    story: "titanic",
+    place: "the bottom of the North Atlantic, off Newfoundland",
+    realDepthM: 3800,
+    water: ABYSS,
+    // 114 years at 3,800 m: about 650 t of rusticles on the bow [W].
+    age: 1,
+    rusticles: true,
+    // Her wooden wheelhouse is gone; the telemotor stands in the open [NOAA].
+    woodGone: true,
+    // A few anemones (in `life`), no general growth.
+    growth: "sparse",
+    sediment: 0x6e5c49,
+    // [W; discoverwildlife titanic-animals]: floor and hull, a handful
+    // each, no schools. Squat lobsters are commoner on her than nearby.
+    life: [
+      { kind: "rattail", count: 3, where: "floor" },
+      { kind: "squat-lobster", count: 8, where: "hull" },
+      { kind: "brittle-star", count: 10, where: "floor" },
+      { kind: "sea-cucumber", count: 4, where: "floor" },
+      { kind: "anemone", count: 5, where: "hull" },
+      { kind: "starfish", count: 3, where: "floor" },
+    ],
+    nets: [],
+    realTripDown: realTripText(3800),
+    intro:
+      "The bottom of the North Atlantic, 3,800 m down. No sunlight ever gets this deep, and the water is nearly freezing.",
+    sources: [S.titanicW, S.natgeo, S.noaaLight, S.wildlife, S.alvin],
+  },
+
+  lusitania: {
+    story: "lusitania",
+    place: "the Celtic Sea, about 18 km off the Old Head of Kinsale, Ireland",
+    realDepthM: 93,
+    water: {
+      // Coastal water is green from plankton [UNESCO ocean literacy].
+      surface: 0x4a8a72,
+      deep: 0x13241e,
+      // 3–8 m reported, "very dark" [irishexaminer; tankedup; numa].
+      visibilityM: 5,
+      // About 1% of the daylight is left at 100 m [NSF]: a little at 93 m.
+      lightGoneM: 130,
+      // The 6 m arrival is past her 5 m: a brighter lamp so her plating
+      // and rivets read there (ours, R10).
+      lampScale: 3,
+    },
+    // 1915: 111 years in 10–12 °C water; her hull is collapsing.
+    age: 0.95,
+    rusticles: false,
+    woodGone: true,
+    // Encrusting growth, unnamed in every source (no named anemones: R34).
+    growth: "sparse",
+    sediment: 0x7a7462,
+    life: [
+      // "Small fish of various kinds" over the wreck [numa].
+      { kind: "small-fish", count: 40, where: "school" },
+      // An octopus by her steam whistle, a crab in a pipe [dvtenacious].
+      { kind: "octopus", count: 1, where: "floor" },
+      { kind: "crab", count: 1, where: "hull" },
+      // Flagged: pollack from an angling-forum recap only.
+      { kind: "pollack", count: 6, where: "school" },
+    ],
+    // Lost fishing nets "festooned" over her forecastle [pbs lostliners,
+    // Ballard 1993] and a big pile at her stern [dvtenacious]. Ship frame:
+    // her forecastle deck x 72..116.6, top 23.2 m (lusitania.ts
+    // superstructure); her counter stern near x −115, deck edge 19.7 m.
+    nets: [
+      { x: 104, y: 0, z: 23.5, r: 7 },
+      { x: 88, y: 3, z: 23.5, r: 6 },
+      { x: -114, y: 0, z: 20, r: 7 },
+    ],
+    realTripDown: realTripText(93),
+    intro:
+      "The Celtic Sea off Ireland, 93 m down. The water is green and very dark. The Lusitania's wreck here is protected by Ireland.",
+    sources: [
+      S.irishExaminer,
+      S.tankedUp,
+      S.dvTenacious,
+      S.numa,
+      S.pbs,
+      S.nsf,
+      S.unesco,
+    ],
+  },
+
+  britannic: {
+    story: "britannic",
+    place: "the Kea Channel, Greece",
+    realDepthM: 120,
+    water: {
+      // "Muted but clear blue" [dan.org back-to-britannic].
+      surface: 0x2f86c0,
+      deep: 0x0c2c4a,
+      // Her hull seen from about 20 m above [divernet project-britannic].
+      visibilityM: 20,
+      // Estimate: clear Aegean, a little blue daylight left at 120 m.
+      lightGoneM: 220,
+    },
+    // 1916: 110 years.
+    age: 0.95,
+    rusticles: false,
+    woodGone: true,
+    // "Covered in marine life", no species named [divessi].
+    growth: "sparse",
+    // Clean white sand [W].
+    sediment: 0xdcd6c4,
+    // No species list found: generic small fish (R34). A no-fishing
+    // marine area [visitgreece].
+    life: [{ kind: "small-fish", count: 30, where: "school" }],
+    nets: [],
+    realTripDown: realTripText(120),
+    intro:
+      "The Kea Channel in Greece, 120 m down, in clear blue water over white sand. The Britannic's wreck here is protected by Greek law.",
+    sources: [
+      S.britannicW,
+      S.dan,
+      S.projectBritannic,
+      S.divessi,
+      S.visitGreece,
+    ],
+  },
+
+  fitzgerald: {
+    story: "fitzgerald",
+    place: "Lake Superior, near the entrance to Whitefish Bay",
+    realDepthM: 160,
+    water: {
+      // Cold, clear fresh water.
+      surface: 0x3d6f7a,
+      deep: 0x020405,
+      // Estimate: dark but clear in the lights.
+      visibilityM: 15,
+      // Black below about 90 m, lamps only [yahoo; earthsky].
+      lightGoneM: 90,
+    },
+    // 1975: 51 years in 1–4 °C fresh water.
+    age: 0.4,
+    rusticles: false,
+    // Fresh water: no shipworms to eat wood.
+    woodGone: false,
+    // "Nothing's growing on it, or very little" [earthsky].
+    growth: "none",
+    // Grey clay "moonscape" [yahoo; earthsky].
+    sediment: 0x8b8a84,
+    life: [
+      // Fish "scattered as the sub came in" [yahoo]: a few. She is
+      // nearly bare (five living things at most, with the sculpins).
+      { kind: "small-fish", count: 3, where: "school" },
+      // Flagged: Lake Superior's deep fish [usgs 2019], not reported at
+      // the wreck itself.
+      { kind: "sculpin", count: 2, where: "floor" },
+    ],
+    nets: [],
+    realTripDown: realTripText(160),
+    intro:
+      "Lake Superior, 160 m down: cold, still and black. The Edmund Fitzgerald's wreck here is protected by law, a quiet place to remember her crew.",
+    sources: [S.fitzW, S.yahoo, S.earthsky, S.usgs],
+  },
+
+  carpathia: {
+    story: "carpathia",
+    place: "the Celtic Sea, about 190 km west of Fastnet, Ireland",
+    realDepthM: 157,
+    water: {
+      surface: 0x356f80,
+      deep: 0x0b171c,
+      // No figure found: estimate, clearer offshore than the Lusitania's
+      // coast.
+      visibilityM: 8,
+      // Estimate: offshore Celtic Sea, a whisper of daylight at 157 m.
+      lightGoneM: 170,
+    },
+    // 1918: 108 years.
+    age: 0.95,
+    rusticles: false,
+    woodGone: true,
+    growth: "sparse",
+    sediment: 0x7a7362,
+    // None reported: generic small fish (R34).
+    life: [{ kind: "small-fish", count: 20, where: "school" }],
+    // Flagged, single source: "tons of fishing nets" [shipwreckworld].
+    // Ship frame: over her after well deck (x −72..−49, upper deck
+    // 15.3 m) and her forward well (x 39..70, 15.6 m) (carpathia.ts).
+    nets: [
+      { x: -60, y: 0, z: 16, r: 6 },
+      { x: 52, y: 0, z: 16.5, r: 6 },
+    ],
+    realTripDown: realTripText(157),
+    intro:
+      "The Celtic Sea, far out from Ireland, 157 m down, where the daylight is almost gone.",
+    sources: [S.carpathiaW, S.marinelink, S.shipwreckWorld],
+  },
+
+  concordia: {
+    story: "concordia",
+    place: "the rocks off Giglio Island, Tuscany, Italy",
+    // In about 20 m of water [W].
+    realDepthM: 20,
+    water: {
+      // Clear blue Tyrrhenian water.
+      surface: 0x3fa2c8,
+      deep: 0x1d6487,
+      // No figure found outside her hull: estimate.
+      visibilityM: 20,
+      lightGoneM: 200,
+    },
+    // As she lay 2012–2014 (R6): two years of algae, no rust.
+    age: 0.05,
+    rusticles: false,
+    // Two years under: her wood is still there.
+    woodGone: false,
+    // Posidonia seagrass with noble pen shells grows on the floor round
+    // her [natgeo seagrass] (the Giglio floor's own meadows), not on her
+    // hull: two years under, her hull has only a little algae (estimate).
+    growth: "seagrass",
+    sediment: 0xcfc4a2,
+    // Flagged: Giglio's island waters [maregiglio], not reported at the
+    // wreck: morays and groupers in the rock cracks.
+    life: [
+      { kind: "moray", count: 2, where: "floor" },
+      { kind: "grouper", count: 3, where: "floor" },
+    ],
+    nets: [],
+    realTripDown: realTripText(20),
+    intro:
+      "Off Giglio, Italy, in shallow blue water. The real Costa Concordia was lifted and taken away in 2014: this is how she lay before that.",
+    sources: [S.concordiaW, S.cbs, S.sciAm, S.seagrass, S.maregiglio],
+  },
+
+  poseidon: {
+    story: "poseidon",
+    place: "the open sea, in a made-up story",
+    // Her spec's seaDepthM: the story gives no depth (R7).
+    realDepthM: 4000,
+    water: ABYSS,
+    // Her story's 1972 (R7).
+    age: 0.3,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x6e5c49,
+    // Like the deep sea anywhere (the Titanic's floor creatures).
+    life: [
+      { kind: "rattail", count: 2, where: "floor" },
+      { kind: "brittle-star", count: 6, where: "floor" },
+      { kind: "sea-cucumber", count: 3, where: "floor" },
+    ],
+    nets: [],
+    realTripDown: realTripText(4000),
+    intro:
+      "The Poseidon is a made-up ship from a story. This is the deep sea floor, 4,000 m down, where no sunlight ever reaches.",
+    sources: [S.poseidonFilm, S.poseidonNovel, S.noaaLight, S.wildlife],
+  },
+};
+
+/**
+ * Her story's site, or plain dark water at `depthM` for a story without
+ * data (no life, no nets, age 0.5), so a new ship never breaks the dive.
+ */
+export function siteFor(story: ShipId, depthM: number): DiveSite {
+  const known = DIVE_SITES[story];
+  if (known) return known;
+  const d = Number.isFinite(depthM) ? Math.max(0, depthM) : 0;
+  return {
+    story,
+    place: "the open sea",
+    realDepthM: d,
+    water: {
+      surface: 0x1f5a85,
+      deep: 0x03070c,
+      visibilityM: 10,
+      lightGoneM: 200,
+    },
+    age: 0.5,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x6b6458,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(d),
+    intro: `The sea floor, ${Math.round(d).toLocaleString("en-US")} m down.`,
+    sources: [S.noaaLight],
+  };
+}

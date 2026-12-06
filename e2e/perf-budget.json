@@ -158,5 +158,17 @@
   "shipwreck-walk-concordia-cabin": {
     "calls": 51,
     "triangles": 206424
+  },
+  "shipwreck-dive-titanic-bow": {
+    "calls": 47,
+    "triangles": 97964
+  },
+  "shipwreck-dive-fitzgerald": {
+    "calls": 53,
+    "triangles": 73705
+  },
+  "shipwreck-dive-lusitania": {
+    "calls": 50,
+    "triangles": 167889
   }
 }

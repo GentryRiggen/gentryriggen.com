@@ -34,6 +34,7 @@ import {
   keepClear,
   lifeboatView,
   nearFor,
+  SCENE_LENS,
   shipToThree as shipThree,
   shipToThreeInto,
   portraitPullBack,
@@ -52,6 +53,7 @@ import {
 } from "./poseidonShots";
 import type { SceneRuntime } from "./runtime";
 import { torpedoHole, trackSideY } from "./Torpedo";
+import { DIVE_FOV, DIVE_NEAR_M, diveFar } from "./diveCamera";
 import { insideFov, viewDirection, WALK_OUTSIDE_FOV } from "./walkCamera";
 
 /**
@@ -130,7 +132,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     down: { x: 0, y: 0, at: 0 },
     walked: false,
     dir: [0, 0, 0] as V3,
-    /** The scene's field of view (the Canvas's), restored after walk. */
+    /** Whether the dive's lens is on (the scene's goes back when it ends). */
+    diveLens: false,
   });
   const reducedMotion = useMemo(
     () =>
@@ -227,8 +230,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
         x: e.clientX,
         y: e.clientY,
       };
-      // Walking: a double tap is a look drag's, not a fly-to.
-      if (isDouble && store.getState().camera !== "walk")
+      // Walking or diving: a double tap is a look drag's, not a fly-to.
+      const c = store.getState().camera;
+      if (isDouble && c !== "walk" && c !== "dive")
         flyToPoint(e.clientX, e.clientY);
     };
     el.addEventListener("pointerdown", onDown);
@@ -352,6 +356,43 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     }
     const d = Math.min(0.1, dt);
 
+    if (s.diveLens && p.camera !== "dive") {
+      // The dive ended: the scene's own lens (the Canvas's), not whatever
+      // the camera had when the dive began (a walk's wide view, say).
+      cam.near = SCENE_LENS.near;
+      cam.far = SCENE_LENS.far;
+      cam.fov = SCENE_LENS.fov;
+      cam.updateProjectionMatrix();
+      s.diveLens = false;
+    }
+    const diver = p.camera === "dive" ? runtime.walker : null;
+    if (diver) {
+      // The sub's eyes (spec R9): as walking, plus its own lens, and the
+      // far plane from the water (R20: the fog hides the cut).
+      controls.enabled = false;
+      s.fly = null;
+      s.walked = true;
+      s.diveLens = true;
+      const dir = viewDirection(diver, s.dir);
+      camera.position.set(diver.pos[0], diver.pos[1], diver.pos[2]);
+      controls.target.set(
+        diver.pos[0] + dir[0] * 10,
+        diver.pos[1] + dir[1] * 10,
+        diver.pos[2] + dir[2] * 10
+      );
+      camera.up.set(0, 1, 0);
+      camera.lookAt(controls.target);
+      const far = diveFar(runtime.dive?.water.visibilityM ?? Number.NaN);
+      if (cam.near !== DIVE_NEAR_M || cam.far !== far || cam.fov !== DIVE_FOV) {
+        cam.near = DIVE_NEAR_M;
+        cam.far = far;
+        cam.fov = DIVE_FOV;
+        cam.updateProjectionMatrix();
+      }
+      runtime.underwater = camera.position.y < 0;
+      return;
+    }
+
     const walker = p.camera === "walk" ? runtime.walker : null;
     if (walker) {
       // First person: the walker's eyes, level with the horizon. The free
@@ -391,7 +432,13 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       reanchor();
     }
 
-    if (p.camera === "orbit" || p.camera === "walk" || !frame) {
+    if (
+      p.camera === "orbit" ||
+      p.camera === "walk" ||
+      // The dive's first frame before its eyes exist: hold still.
+      p.camera === "dive" ||
+      !frame
+    ) {
       // Ride with the anchored part.
       if (s.anchor && !runtime.part(s.anchor)) {
         // The break: hand the anchor to the half under the target.
