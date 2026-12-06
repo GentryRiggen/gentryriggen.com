@@ -4,7 +4,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   emptySave,
   loadSaveResult,
-  writeSave,
+  persistSave,
   type ShipwreckSave,
 } from "./save";
 
@@ -12,7 +12,8 @@ import {
  * The save as a tiny external store. It is read once after mount (never
  * during render, so the static page matches on hydration: the server
  * snapshot is the empty save) and written by `persist`, which the root
- * passes to useVisibilityPause({ onPersist }).
+ * passes to useVisibilityPause({ onPersist }). `persist` merges each
+ * ship's finds with the stored save's (another tab's) and adopts them.
  */
 const SERVER_SNAPSHOT = emptySave();
 let current: ShipwreckSave = SERVER_SNAPSHOT;
@@ -65,7 +66,15 @@ export function useShipwreckSave() {
   useEffect(load, []);
 
   const persist = useCallback(() => {
-    if (loaded && writable) writeSave(current);
+    if (!loaded || !writable) return;
+    // Another tab's finds are merged in (and kept here too); a newer
+    // build's save that appeared since loading is never written over.
+    const r = persistSave(current);
+    if (r.newer) writable = false;
+    if (r.save !== current) {
+      current = r.save;
+      emit();
+    }
   }, []);
 
   const update = useCallback((next: (s: ShipwreckSave) => ShipwreckSave) => {

@@ -419,6 +419,13 @@ export function clampAboveFloor(p: V3, seaDepthM: number, clearance = 2): V3 {
   return [p[0], Math.max(p[1], -seaDepthM + clearance), p[2]];
 }
 
+/**
+ * The scene's own lens (the Canvas's camera): what every camera but walk
+ * and dive uses, and what CameraRig puts back when a dive ends (the orbit
+ * camera then sets its near plane from `nearFor` each frame).
+ */
+export const SCENE_LENS = { fov: 42, near: 0.5, far: 42000 } as const;
+
 /** The camera's near plane for a view this far from its target. */
 export function nearFor(distance: number): number {
   return Math.min(4, Math.max(0.1, distance * 0.02));

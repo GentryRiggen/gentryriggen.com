@@ -147,6 +147,21 @@ export interface ShipPartData {
    * empty for the others): the mesh "walk-hidden".
    */
   walkHidden: GeoBuffer;
+  /**
+   * Wooden houses (`House.wood`: the Olympic class's wheelhouse), not
+   * drawn while diving a wreck whose wood is gone (`DiveSite.woodGone`):
+   * folded onto the end of the paint list (`wood`) and the dazzle list
+   * (`woodDazzle`, a dazzled house's walls), the meshes'
+   * `userData.woodFrom`.
+   */
+  wood: GeoBuffer;
+  woodDazzle: GeoBuffer;
+  /**
+   * The windows (and portholes) in her wooden houses' walls: drawn after
+   * the others in the windows mesh, so a dive where her wood is gone stops
+   * its instance count before them (`userData.woodInstances`).
+   */
+  woodLights: LightSpot[];
   portholes: LightSpot[];
   windows: LightSpot[];
   vents: Placement[];
@@ -201,6 +216,19 @@ export function columnStations(r: ShipRecipe, step: number): number[] {
   }
   out.push(xMax);
   return out;
+}
+
+/** Whether ship-frame `p` lies on house `h` (its walls or roof, 0.1 m slack). */
+function onHouse(h: House, p: V3): boolean {
+  const slack = 0.1;
+  return (
+    p[0] >= h.x0 - slack &&
+    p[0] <= h.x1 + slack &&
+    p[1] >= h.y0 - slack &&
+    p[1] <= h.y1 + slack &&
+    p[2] >= Math.min(h.z0, h.z1) - slack &&
+    p[2] <= Math.max(h.z0, h.z1) + h.h + slack
+  );
 }
 
 /** Whether `p` is drawn in this part. */
@@ -458,6 +486,8 @@ interface BandSpec {
   camber?: number;
   /** The walls (sides and ends) go here (default the paint list). */
   wallBuf?: GeoBuffer;
+  /** The painted roof, underside and torn end (default the paint list). */
+  roofBuf?: GeoBuffer;
   /** Everything (walls, painted roof, underside) goes here instead. */
   buf?: GeoBuffer;
   /** A painted roof's cells whose middle passes `test` go to `buf`. */
@@ -465,7 +495,7 @@ interface BandSpec {
 }
 
 function band(ctx: Ctx, o: BandSpec): void {
-  const paint = o.buf ?? ctx.d.paint;
+  const paint = o.buf ?? o.roofBuf ?? ctx.d.paint;
   const walls = o.buf ?? o.wallBuf ?? paint;
   const rowsWall = [0, 0.5, 1];
   const port = grid(ctx, walls, o.x0, o.x1, (x) => ({
@@ -961,7 +991,14 @@ function buildHouse(ctx: Ctx, h: House): void {
     wall: white,
     roof: h.roof === "skylight" ? "skylight" : "paint",
     ends: true,
-    ...(h.dazzle ? { wallBuf: ctx.d.dazzle } : {}),
+    ...(h.wood
+      ? {
+          roofBuf: ctx.d.wood,
+          wallBuf: h.dazzle ? ctx.d.woodDazzle : ctx.d.wood,
+        }
+      : h.dazzle
+        ? { wallBuf: ctx.d.dazzle }
+        : {}),
   });
 }
 
@@ -2048,9 +2085,11 @@ function buildLinesAndInstances(ctx: Ctx): void {
         wireOfMast(r, w, ctx.apart) ? ctx.d.mastLines : ctx.d.lines
       );
   }
+  const wooden = r.houses.filter((h) => h.wood);
   for (const l of r.lights) {
     if (!inPart(ctx, l.p)) continue;
     if (l.open) openPort(ctx, l);
+    else if (wooden.some((h) => onHouse(h, l.p))) ctx.d.woodLights.push(l);
     else (l.kind === "porthole" ? ctx.d.portholes : ctx.d.windows).push(l);
   }
   r.funnels.forEach((f, i) => {
@@ -2093,6 +2132,9 @@ export function buildShipPart(
     dazzle: new GeoBuffer({ color: true }),
     variant: new GeoBuffer({ color: true }),
     walkHidden: new GeoBuffer({ color: true }),
+    wood: new GeoBuffer({ color: true }),
+    woodDazzle: new GeoBuffer({ color: true }),
+    woodLights: [],
     portholes: [],
     windows: [],
     vents: [],
@@ -2190,8 +2232,11 @@ export function splitAtHinge(
       dazzle: splitBuffer(d.dazzle, x, fwd),
       variant: splitBuffer(d.variant, x, fwd),
       walkHidden: splitBuffer(d.walkHidden, x, fwd),
+      wood: splitBuffer(d.wood, x, fwd),
+      woodDazzle: splitBuffer(d.woodDazzle, x, fwd),
       portholes: d.portholes.filter((l) => keep(l.p)),
       windows: d.windows.filter((l) => keep(l.p)),
+      woodLights: d.woodLights.filter((l) => keep(l.p)),
       vents: d.vents.filter((v) => keep(v.p)),
       drums: d.drums.filter((v) => keep(v.p)),
       benches: d.benches.filter((v) => keep(v.p)),

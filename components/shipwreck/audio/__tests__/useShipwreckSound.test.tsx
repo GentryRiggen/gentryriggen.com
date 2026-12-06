@@ -8,8 +8,16 @@ import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { createSceneRuntime } from "@/components/shipwreck/scene/runtime";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
+import { buildDive } from "@/components/shipwreck/scene/diveCamera";
+import type { SimTrack } from "@/lib/shipwreck/sim/track";
+import { playDiveCue } from "../dive";
 import { useShipwreckSound } from "../useShipwreckSound";
 import { playCue } from "../voices";
+
+jest.mock("../dive", () => {
+  const actual = jest.requireActual("../dive");
+  return { ...actual, playDiveCue: jest.fn(actual.playDiveCue) };
+});
 
 jest.mock("../voices", () => {
   const actual = jest.requireActual("../voices");
@@ -196,5 +204,89 @@ describe("useShipwreckSound", () => {
     act(() => store.getState().play());
     act(() => store.getState().tick(0.1, 0));
     expect(mock.mock.calls.map((c) => c[1])).toContain("swell");
+  });
+
+  it("hears the dive (R28): a thud, a chime and a ping once each, silent with sound off", () => {
+    jest.useFakeTimers();
+    try {
+      const mock = playDiveCue as jest.Mock;
+      const store = createPlaybackStore();
+      const runtime = createSceneRuntime();
+      const { rerender } = render(
+        <Probe store={store} active enabled runtime={runtime} />
+      );
+      const track: SimTrack = {
+        frames: [
+          {
+            t: 9000,
+            realT: 9000,
+            bodies: [
+              {
+                part: "whole",
+                x: 0,
+                y: 0,
+                z: -titanic.seaDepthM,
+                pitch: 0,
+                roll: 0,
+                yaw: 0,
+              },
+            ],
+            water: [],
+            waterAboardT: 0,
+            trimDeg: 0,
+            listDeg: 0,
+            power: 0,
+            groundedParts: [],
+          },
+        ],
+        events: [],
+        outcome: "sank",
+        sankAtT: 0,
+        brokeAtT: null,
+        breakX: null,
+        endT: 9000,
+      };
+      act(() => store.getState().start(titanic, titanic.realNight));
+      act(() => store.getState().pump(20));
+      runtime.dive = buildDive(track, titanic, []).runtime;
+      act(() =>
+        store.setState({
+          camera: "dive",
+          playing: false,
+          dive: {
+            phase: "on",
+            from: "end",
+            seq: 1,
+            found: [],
+            lastFound: null,
+          },
+        })
+      );
+      act(() => jest.advanceTimersByTime(300));
+      mock.mockClear();
+      const cues = () => mock.mock.calls.map((c) => c[1]);
+      runtime.dive.bumps += 1;
+      runtime.dive.finds += 1;
+      runtime.dive.pings += 1;
+      act(() => jest.advanceTimersByTime(300));
+      expect(cues().sort()).toEqual(["chime", "ping", "thud"]);
+      // Sound off: nothing plays.
+      rerender(
+        <Probe store={store} active enabled={false} runtime={runtime} />
+      );
+      mock.mockClear();
+      runtime.dive.bumps += 1;
+      runtime.dive.pings += 1;
+      act(() => jest.advanceTimersByTime(3000));
+      expect(cues()).toEqual([]);
+      // The dive over: no more dive cues.
+      rerender(<Probe store={store} active enabled runtime={runtime} />);
+      act(() => store.getState().leaveDive());
+      runtime.dive.bumps += 1;
+      act(() => jest.advanceTimersByTime(3000));
+      expect(cues()).toEqual([]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

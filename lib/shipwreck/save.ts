@@ -1,3 +1,4 @@
+import { hasOwn } from "@/lib/game-kit/compat";
 import type { ShipId } from "./ships/types";
 import {
   CAMERA_IDS,
@@ -9,11 +10,22 @@ import {
 } from "./types";
 
 /**
- * The save is settings and a few flags, so there is no tab lock: with two
- * tabs open the last writer wins, which costs a sound toggle at worst.
+ * The save is settings, a few flags and the dive's finds, so there is no
+ * tab lock: with two tabs open the last writer wins, which costs a sound
+ * toggle. Finds are the exception: `persistSave` merges each ship's finds
+ * with the stored save's, so neither tab loses the other's.
  */
 export interface ShipwreckSave {
-  v: 1;
+  /**
+   * 2 since the dive (R26), which added `found`. A v1 save is read as v2
+   * with nothing converted (its fields all still hold) and written back as
+   * v2. Why a bump and not just another optional field: an older build
+   * (another tab, or a cached page) drops fields it does not know and writes
+   * the save back, which would silently lose every find. That build reads
+   * `v > 1` as a newer build's save and never overwrites it, so finds are
+   * safe.
+   */
+  v: typeof SAVE_VERSION;
   settings: { sound: boolean; speed: Speed; camera: CameraId };
   seen: {
     realNight: boolean;
@@ -49,6 +61,16 @@ export interface ShipwreckSave {
    * the ship does not have: her default livery (`resolveLivery`).
    */
   liveryByShip?: Partial<Record<ShipId, string>>;
+  /**
+   * The finds each ship's dive turned up (save v2, R26): find ids shaped
+   * like `FIND_ID`, no duplicates, at most `MAX_FOUND_PER_SHIP` per ship.
+   * Unknown ids are kept: whether the ship has them is the game's to check.
+   * Ids this build cannot read (an unknown ship, too long or wrongly shaped,
+   * past the cap) are dropped when the save is next written, the same
+   * policy as `liveryByShip` and `whatIfByShip`.
+   * Missing: nothing found yet.
+   */
+  found?: Partial<Record<ShipId, string[]>>;
 }
 
 /**
@@ -103,6 +125,11 @@ export const SAVE_SHIP_IDS: readonly ShipId[] = [
   "poseidon",
 ];
 
+/**
+ * The save's shape version (see `ShipwreckSave.v`). The key keeps its v1
+ * name: a newer shape is told by `v`, so older builds see it and keep off.
+ */
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = "shipwreck:v1";
 /**
  * 1.15 remembered a first walk here, outside the save. 1.16 reads it once
@@ -117,10 +144,15 @@ const MAX_WHATIF = 64;
 const MAX_ID_LENGTH = 48;
 /** A livery id as the ships name them ("cunard-1912"). */
 const LIVERY_ID = /^[a-z0-9-]{1,48}$/;
+/** A dive find id ("telemotor", "bow-name"). */
+const FIND_ID = /^[a-z0-9-]{1,48}$/;
+/** The most finds a ship keeps (her dive has far fewer). */
+export const MAX_FOUND_PER_SHIP = 32;
+const NO_FINDS: readonly string[] = Object.freeze([]);
 
 export function emptySave(): ShipwreckSave {
   return {
-    v: 1,
+    v: SAVE_VERSION,
     settings: { sound: true, speed: 30, camera: "orbit" },
     seen: { realNight: false, endings: [] },
     lastWhatIf: [],
@@ -140,6 +172,12 @@ function oneOf<T extends string | number>(
   return (list as readonly unknown[]).includes(v) ? (v as T) : fallback;
 }
 
+/** A saved camera: one of the picker's (the dive is never restored: R1). */
+function savedCamera(v: unknown): CameraId {
+  const camera = oneOf<CameraId>(v, CAMERA_IDS, "orbit");
+  return camera === "dive" ? "orbit" : camera;
+}
+
 export interface ParsedSave {
   save: ShipwreckSave;
   /** Written by a newer build than this one: read it, never write over it. */
@@ -149,7 +187,8 @@ export interface ParsedSave {
 /**
  * Reads a save, salvaging what it can: an unknown camera, speed or ending
  * from another build falls back to its default and the rest is kept. Null
- * only when the save as a whole is unreadable.
+ * only when the save as a whole is unreadable. A v1 save comes back as v2
+ * with nothing converted; above `SAVE_VERSION` it is a newer build's.
  */
 export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (!isObj(raw)) return null;
@@ -169,11 +208,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   }
   const lastWhatIf = parseIds(raw.lastWhatIf);
   const save: ShipwreckSave = {
-    v: 1,
+    v: SAVE_VERSION,
     settings: {
       sound: typeof settings.sound === "boolean" ? settings.sound : true,
       speed: oneOf<Speed>(settings.speed, SPEEDS, 30),
-      camera: oneOf<CameraId>(settings.camera, CAMERA_IDS, "orbit"),
+      camera: savedCamera(settings.camera),
     },
     seen: {
       realNight: seen.realNight === true,
@@ -215,7 +254,30 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         byShip[ship] = id;
     if (Object.keys(byShip).length > 0) save.liveryByShip = byShip;
   }
-  return { save, newer: raw.v > 1 };
+  const found = parseFound(raw.found);
+  if (found) save.found = found;
+  return { save, newer: raw.v > SAVE_VERSION };
+}
+
+/**
+ * `found` entry by entry: an unknown ship, a value that is not a list or an
+ * id of the wrong shape is dropped on its own, never the save. Null when
+ * nothing is left.
+ */
+function parseFound(raw: unknown): Partial<Record<ShipId, string[]>> | null {
+  if (!isObj(raw)) return null;
+  const byShip: Partial<Record<ShipId, string[]>> = {};
+  for (const [ship, value] of Object.entries(raw)) {
+    if (!isShipId(ship) || !Array.isArray(value)) continue;
+    const ids: string[] = [];
+    for (const id of value) {
+      if (ids.length >= MAX_FOUND_PER_SHIP) break;
+      if (typeof id === "string" && FIND_ID.test(id) && !ids.includes(id))
+        ids.push(id);
+    }
+    if (ids.length > 0) byShip[ship] = ids;
+  }
+  return Object.keys(byShip).length > 0 ? byShip : null;
 }
 
 function isShipId(v: unknown): v is ShipId {
@@ -300,6 +362,60 @@ export function withLivery(
   return { ...save, liveryByShip: { ...save.liveryByShip, [ship]: livery } };
 }
 
+/** The ids `ship`'s dive has found (empty when none). */
+export function foundOf(save: ShipwreckSave, ship: ShipId): readonly string[] {
+  const found = save.found;
+  if (!found || !isShipId(ship) || !hasOwn(found, ship)) return NO_FINDS;
+  return found[ship] ?? NO_FINDS;
+}
+
+/**
+ * The save with `id` found on `ship`'s dive. The same save when it is
+ * already found, the id is not shaped like one, the ship is unknown or she
+ * already holds `MAX_FOUND_PER_SHIP`.
+ */
+export function withFound(
+  save: ShipwreckSave,
+  ship: ShipId,
+  id: string
+): ShipwreckSave {
+  if (!isShipId(ship) || typeof id !== "string" || !FIND_ID.test(id))
+    return save;
+  const had = foundOf(save, ship);
+  if (had.includes(id) || had.length >= MAX_FOUND_PER_SHIP) return save;
+  return { ...save, found: { ...save.found, [ship]: [...had, id] } };
+}
+
+/**
+ * The save with each ship's finds merged with `stored`'s (another tab's,
+ * say): the stored ones first, then the save's own not among them, no
+ * duplicates, at most `MAX_FOUND_PER_SHIP`. The same save when that adds
+ * nothing.
+ */
+export function withStoredFound(
+  save: ShipwreckSave,
+  stored: ShipwreckSave["found"]
+): ShipwreckSave {
+  if (!stored) return save;
+  let found: Partial<Record<ShipId, string[]>> | null = null;
+  for (const ship of SAVE_SHIP_IDS) {
+    const theirs = hasOwn(stored, ship) ? (stored[ship] ?? NO_FINDS) : NO_FINDS;
+    if (theirs.length === 0) continue;
+    const mine = foundOf(save, ship);
+    const ids: string[] = [];
+    for (const id of theirs)
+      if (ids.length < MAX_FOUND_PER_SHIP && !ids.includes(id)) ids.push(id);
+    for (const id of mine)
+      if (ids.length < MAX_FOUND_PER_SHIP && !ids.includes(id)) ids.push(id);
+    const same =
+      ids.length === mine.length && ids.every((id, i) => id === mine[i]);
+    if (same) continue;
+    found = found ?? { ...save.found };
+    found[ship] = ids;
+  }
+  return found ? { ...save, found } : save;
+}
+
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -314,7 +430,12 @@ function browserStorage(): StorageLike | null {
   }
 }
 
-/** Saves `text` in a new timestamped slot and keeps only the last three. */
+/**
+ * Saves `text` in a new timestamped slot and keeps only the last three.
+ * The index is written before any old slot is dropped; if it cannot be,
+ * the new slot is taken out again (no backup the index does not list) and
+ * the old ones stay.
+ */
 function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
   try {
     let index: string[] = [];
@@ -334,11 +455,24 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
     }
     storage.setItem(key, text);
     index.push(key);
-    while (index.length > BACKUPS_KEPT) {
-      const old = index.shift();
-      if (old) storage.removeItem?.(old);
+    const dropped = index.splice(0, Math.max(0, index.length - BACKUPS_KEPT));
+    try {
+      storage.setItem(BACKUP_INDEX_KEY, JSON.stringify(index));
+    } catch {
+      try {
+        storage.removeItem?.(key);
+      } catch {
+        // Nothing more can be done: it is still reported as not backed up.
+      }
+      return false;
     }
-    storage.setItem(BACKUP_INDEX_KEY, JSON.stringify(index));
+    for (const old of dropped) {
+      try {
+        storage.removeItem?.(old);
+      } catch {
+        // An old slot left behind is harmless (it is out of the index).
+      }
+    }
     return true;
   } catch {
     return false;
@@ -443,4 +577,50 @@ export function writeSave(
     }
   }
   return true;
+}
+
+export interface PersistResult {
+  /** Written. */
+  ok: boolean;
+  /** The save as written (finds merged with the stored save's), or as given. */
+  save: ShipwreckSave;
+  /** The stored save is a newer build's: nothing was written. */
+  newer: boolean;
+}
+
+/**
+ * Writes the save the safe way for two tabs: reads the stored save first;
+ * a newer build's is left alone (nothing written); otherwise each ship's
+ * finds are merged with the stored ones (`withStoredFound`; junk in them
+ * is dropped per entry, as on load) and the merged save is written. Stored
+ * text that cannot be read at all (it went bad after load, say) is backed
+ * up first, as on load; if that backup fails nothing is written. The
+ * caller keeps `save` from the result. Never throws.
+ */
+export function persistSave(
+  save: ShipwreckSave,
+  storage: StorageLike | null = browserStorage(),
+  nowMs: number = Date.now()
+): PersistResult {
+  if (!storage) return { ok: false, save, newer: false };
+  let text: string | null;
+  try {
+    text = storage.getItem(SAVE_KEY);
+  } catch {
+    return { ok: false, save, newer: false };
+  }
+  let merged = save;
+  if (text !== null) {
+    let parsed: ParsedSave | null = null;
+    try {
+      parsed = parseSaveSalvaging(JSON.parse(text));
+    } catch {
+      parsed = null;
+    }
+    if (parsed?.newer) return { ok: false, save, newer: true };
+    if (parsed) merged = withStoredFound(save, parsed.save.found);
+    else if (!backUp(text, storage, nowMs))
+      return { ok: false, save, newer: false };
+  }
+  return { ok: writeSave(merged, storage), save: merged, newer: false };
 }

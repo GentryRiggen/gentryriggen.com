@@ -12,6 +12,7 @@ import { ToneMappingMode } from "postprocessing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Color, type Object3D, type WebGLRenderer } from "three";
 import { useStore } from "zustand";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import {
   stageSpec,
   type PlaybackStore,
@@ -20,7 +21,17 @@ import {
 import { storyIdOf } from "@/lib/shipwreck/ships/types";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
+import { SCENE_LENS } from "./cameraMath";
 import Coast, { GiglioBuild } from "./Coast";
+import DiveRunner from "./DiveRunner";
+import HideWhileDiving from "./HideWhileDiving";
+import Debris from "./dive/Debris";
+import FindMarkers from "./dive/FindMarkers";
+import LightCone from "./dive/LightCone";
+import MarineSnow from "./dive/MarineSnow";
+import Nets from "./dive/Nets";
+import Rusticles from "./dive/Rusticles";
+import SeaLife from "./dive/SeaLife";
 import Convoy from "./Convoy";
 import Effects from "./Effects";
 import Environment from "./Environment";
@@ -72,6 +83,8 @@ export interface RenderInfo {
   camera: [number, number, number];
   /** The camera's vertical field of view (degrees), for tests. */
   fov: number;
+  /** Shader programs the renderer holds (a new one means a compile). */
+  programs: number;
   quality: QualityTier;
   dpr: number;
   /** Whether a named object (and every parent) is visible, for tests. */
@@ -100,6 +113,7 @@ export default function NightScene({
   const own = useMemo(() => createSceneRuntime(), []);
   const runtime = given ?? own;
   const quality = useStore(store, (s) => s.quality);
+  const reducedMotion = usePrefersReducedMotion();
   const spec = stageSpec({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
@@ -161,7 +175,7 @@ export default function NightScene({
     <div className="relative h-full w-full">
       <Canvas
         dpr={dpr}
-        camera={{ fov: 42, near: 0.5, far: 42000, position: [380, 60, 300] }}
+        camera={{ ...SCENE_LENS, position: [380, 60, 300] }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={onCreated}
         className="touch-none"
@@ -187,25 +201,27 @@ export default function NightScene({
           seaDepthM={spec.seaDepthM}
           settings={settings}
         />
-        {day ? (
-          <DaySky
-            sunDir={sunDir}
-            horizon={haze}
-            look={dayLookOf(settings)}
-            zenith={settings.daylight?.zenith}
-            clouds={settings.daylight?.clouds}
-          />
-        ) : storm && !settings.stars ? (
-          <StormSky runtime={runtime} fog={settings.fog} dpr={dpr} />
-        ) : (
-          <Sky
-            dpr={dpr}
-            moon={settings.moon}
-            clouds={settings.clouds}
-            headingDeg={settings.headingDeg}
-            runtime={runtime}
-          />
-        )}
+        <HideWhileDiving runtime={runtime} name="dive-hides-sky">
+          {day ? (
+            <DaySky
+              sunDir={sunDir}
+              horizon={haze}
+              look={dayLookOf(settings)}
+              zenith={settings.daylight?.zenith}
+              clouds={settings.daylight?.clouds}
+            />
+          ) : storm && !settings.stars ? (
+            <StormSky runtime={runtime} fog={settings.fog} dpr={dpr} />
+          ) : (
+            <Sky
+              dpr={dpr}
+              moon={settings.moon}
+              clouds={settings.clouds}
+              headingDeg={settings.headingDeg}
+              runtime={runtime}
+            />
+          )}
+        </HideWhileDiving>
         {settings.coast && <Coast ship={story} />}
         {story === "concordia" && <GiglioBuild store={store} />}
         {settings.convoy && quality !== "low" && <Convoy store={store} />}
@@ -245,8 +261,37 @@ export default function NightScene({
           daylight={day}
         />
         <CapsizedRoom runtime={runtime} spec={spec} />
-        <SeaFromStore store={store} runtime={runtime} settings={settings} />
+        <HideWhileDiving runtime={runtime} name="dive-hides-sea" nearSurface>
+          <SeaFromStore store={store} runtime={runtime} settings={settings} />
+        </HideWhileDiving>
         <WalkRunner key={spec.id} store={store} runtime={runtime} spec={spec} />
+        <DiveRunner
+          key={`dive-${spec.id}`}
+          store={store}
+          runtime={runtime}
+          spec={spec}
+        />
+        {/* The dive's own pieces: mounted with the scene and hidden
+            outside a dive (each shows itself while `runtime.dive` is
+            set), so their programs are compiled before the first dive
+            and entering one compiles nothing new. */}
+        <MarineSnow runtime={runtime} reducedMotion={reducedMotion} />
+        <LightCone runtime={runtime} />
+        <Rusticles key={`rusticles-${spec.id}`} runtime={runtime} spec={spec} />
+        <Debris key={`debris-${spec.id}`} runtime={runtime} spec={spec} />
+        <SeaLife
+          key={`life-${spec.id}`}
+          runtime={runtime}
+          spec={spec}
+          reducedMotion={reducedMotion}
+        />
+        <Nets key={`nets-${spec.id}`} runtime={runtime} spec={spec} />
+        <FindMarkers
+          key={`finds-${spec.id}`}
+          runtime={runtime}
+          spec={spec}
+          reducedMotion={reducedMotion}
+        />
         <CameraRig store={store} runtime={runtime} spec={spec} />
         {/* Fixed MSAA: changing it rebuilds the composer (a hitch on a tier step). */}
         <EffectComposer multisampling={4}>
@@ -365,6 +410,7 @@ function RenderInfoProbe({
       triangles: gl.info.render.triangles,
       camera: [camera.position.x, camera.position.y, camera.position.z],
       fov: (camera as { fov?: number }).fov ?? 0,
+      programs: gl.info.programs?.length ?? 0,
       quality,
       dpr,
       isShown,

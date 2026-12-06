@@ -15,28 +15,41 @@ from one **playback store** (`lib/shipwreck/playback.ts`); the DOM UI
 
 ## Files
 
-| File              | What                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `settings.ts`     | `SCENE_SETTINGS` per ship (time of day, sun, fog, under-water colour, coast, iceberg, a daylight ship's own colours `daylight`; the Titanic's are 1.0's constants), `LUSITANIA_DAYLIGHT`, `sunPosition` (NOAA), `sunDirection`, `LUSITANIA_HIT` and `CARPATHIA_HIT` (place, time, heading).                                                                                                                      |
-| `Coast.tsx`       | The south Cork coast from Galley Head to Ballycotton from real coordinates, the Old Head and its lighthouse (heights ×2.5). One draw.                                                                                                                                                                                                                                                                            |
-| `Torpedo.tsx`     | Each torpedo's bubble track (square to her course on the side it struck, from 700 m out, bubbles 1.6 s behind the torpedo, shown from `RUN_IN_S` before its own hit, fading over 150 s). One draw a track.                                                                                                                                                                                                       |
-| `NightScene.tsx`  | The `<Canvas>`: renderer, quality tiers (PerformanceMonitor), bloom + ACES tone mapping, the frame driver, `RenderInfoProbe`.                                                                                                                                                                                                                                                                                    |
-| `ShipRig.tsx`     | Samples the track at `t`, poses the model; builds the whole ship and the two halves up front, warms the halves, swaps them at the break.                                                                                                                                                                                                                                                                         |
-| `Sky.tsx`         | Star dome (6,000 stars, twinkle, Milky Way, horizon glow); `DaySky`: blue to haze, the sun's glow and disc. Follows the camera.                                                                                                                                                                                                                                                                                  |
-| `Sea.tsx`         | One quad: procedural ripples, Fresnel, planar reflection at the high tier (mirrored camera, half-res target, mip blur), seen from below. By day (`DAY` define): sun glitter, lit water, Snell's window, her wake (centre and Kelvin arms, from `runtime.wake`).                                                                                                                                                  |
-| `Environment.tsx` | Night: starlight, night fog, under-water fog by depth, the mud floor, the lamp. Afternoon: the sun (directional) and sky light, haze, green water dimming with depth, light shafts, sand and shingle with caustics.                                                                                                                                                                                              |
-| `Effects.tsx`     | Lifeboats (swing out, lower, row away, lanterns), steam/smoke, rockets, funnels falling, break sparks, white water. One `Points` draw. By day a second, blended `Points`: smoke from four funnels (thinning with her steam), steam, the hit's water column and the second explosion, rockets' smoke (no stars or flash by day); boats hang plumb from their falls (starboard far out, port in against her side). |
-| `XRay.tsx`        | Ghost hull, compartment water cut at the sim's level, bulkheads, red openings, place blockouts and the pins.                                                                                                                                                                                                                                                                                                     |
-| `PlacePins.tsx`   | The place pins: DOM buttons over the canvas, shown in X-ray or at a place (XRay moves them each frame and writes the live water depth).                                                                                                                                                                                                                                                                          |
-| `Iceberg.tsx`     | The procedural iceberg, off the starboard bow at the collision, drifting astern.                                                                                                                                                                                                                                                                                                                                 |
-| `xrayGeometry.ts` | The water lofts, bulkhead lines, opening quads and the four places' blockouts.                                                                                                                                                                                                                                                                                                                                   |
-| `CameraRig.tsx`   | The free camera (OrbitControls, double-tap fly-to, rides with the ship, bounds) and the presets/cinematic shots.                                                                                                                                                                                                                                                                                                 |
-| `cameraMath.ts`   | Pure camera maths: `shipToThree`, `dampSpring`, `pushOutOfHull`, `clampAboveFloor`, `nearFor`, `cinematicShot`, `shotView`, preset views.                                                                                                                                                                                                                                                                        |
-| `WalkRunner.tsx`  | Walking (camera `walk`): places the walker on `walk.seq` changes, steps them on her deck or the swimmer in the sea (real time), WASD/arrow keys into `walkInput`, writes `runtime.walker`.                                                                                                                                                                                                                       |
-| `walkCamera.ts`   | Pure: the walker's eyes (`deckEyes`, `waterEyes`, `bob`), `followShipPitch`, and Look under's numbers (fog, hull light floor, the ambient lift).                                                                                                                                                                                                                                                                 |
-| `runtime.ts`      | The per-frame values the scene's parts share (sampled frame, visible parts, flash).                                                                                                                                                                                                                                                                                                                              |
-| `sceneHooks.ts`   | The `window.__shipwreck` test hooks for a store.                                                                                                                                                                                                                                                                                                                                                                 |
-| `SceneCheck.tsx`  | `/shipwreck?scene` (dev and e2e builds only): the real night with no UI. `&quality=high\|medium\|low` pins a tier; `&ship=lusitania\|fitzgerald` picks her.                                                                                                                                                                                                                                                      |
+| File                     | What                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `settings.ts`            | `SCENE_SETTINGS` per ship (time of day, sun, fog, under-water colour, coast, iceberg, a daylight ship's own colours `daylight`; the Titanic's are 1.0's constants), `LUSITANIA_DAYLIGHT`, `sunPosition` (NOAA), `sunDirection`, `LUSITANIA_HIT` and `CARPATHIA_HIT` (place, time, heading).                                                                                                                      |
+| `Coast.tsx`              | The south Cork coast from Galley Head to Ballycotton from real coordinates, the Old Head and its lighthouse (heights ×2.5). One draw.                                                                                                                                                                                                                                                                            |
+| `Torpedo.tsx`            | Each torpedo's bubble track (square to her course on the side it struck, from 700 m out, bubbles 1.6 s behind the torpedo, shown from `RUN_IN_S` before its own hit, fading over 150 s). One draw a track.                                                                                                                                                                                                       |
+| `NightScene.tsx`         | The `<Canvas>`: renderer, quality tiers (PerformanceMonitor), bloom + ACES tone mapping, the frame driver, `RenderInfoProbe`.                                                                                                                                                                                                                                                                                    |
+| `ShipRig.tsx`            | Samples the track at `t`, poses the model; builds the whole ship and the two halves up front, warms the halves, swaps them at the break.                                                                                                                                                                                                                                                                         |
+| `Sky.tsx`                | Star dome (6,000 stars, twinkle, Milky Way, horizon glow); `DaySky`: blue to haze, the sun's glow and disc. Follows the camera.                                                                                                                                                                                                                                                                                  |
+| `Sea.tsx`                | One quad: procedural ripples, Fresnel, planar reflection at the high tier (mirrored camera, half-res target, mip blur), seen from below. By day (`DAY` define): sun glitter, lit water, Snell's window, her wake (centre and Kelvin arms, from `runtime.wake`).                                                                                                                                                  |
+| `Environment.tsx`        | Night: starlight, night fog, under-water fog by depth, the mud floor, the lamp. Afternoon: the sun (directional) and sky light, haze, green water dimming with depth, light shafts, sand and shingle with caustics.                                                                                                                                                                                              |
+| `Effects.tsx`            | Lifeboats (swing out, lower, row away, lanterns), steam/smoke, rockets, funnels falling, break sparks, white water. One `Points` draw. By day a second, blended `Points`: smoke from four funnels (thinning with her steam), steam, the hit's water column and the second explosion, rockets' smoke (no stars or flash by day); boats hang plumb from their falls (starboard far out, port in against her side). |
+| `XRay.tsx`               | Ghost hull, compartment water cut at the sim's level, bulkheads, red openings, place blockouts and the pins.                                                                                                                                                                                                                                                                                                     |
+| `PlacePins.tsx`          | The place pins: DOM buttons over the canvas, shown in X-ray or at a place (XRay moves them each frame and writes the live water depth).                                                                                                                                                                                                                                                                          |
+| `Iceberg.tsx`            | The procedural iceberg, off the starboard bow at the collision, drifting astern.                                                                                                                                                                                                                                                                                                                                 |
+| `xrayGeometry.ts`        | The water lofts, bulkhead lines, opening quads and the four places' blockouts.                                                                                                                                                                                                                                                                                                                                   |
+| `CameraRig.tsx`          | The free camera (OrbitControls, double-tap fly-to, rides with the ship, bounds) and the presets/cinematic shots.                                                                                                                                                                                                                                                                                                 |
+| `cameraMath.ts`          | Pure camera maths: `shipToThree`, `dampSpring`, `pushOutOfHull`, `clampAboveFloor`, `nearFor`, `cinematicShot`, `shotView`, preset views.                                                                                                                                                                                                                                                                        |
+| `WalkRunner.tsx`         | Walking (camera `walk`): places the walker on `walk.seq` changes, steps them on her deck or the swimmer in the sea (real time), WASD/arrow keys into `walkInput`, writes `runtime.walker`.                                                                                                                                                                                                                       |
+| `walkCamera.ts`          | Pure: the walker's eyes (`deckEyes`, `waterEyes`, `bob`), `followShipPitch`, and Look under's numbers (fog, hull light floor, the ambient lift).                                                                                                                                                                                                                                                                 |
+| `DiveRunner.tsx`         | The dive (camera `dive`): builds it from the run's last frame on `dive.seq` changes, the 6 s way down, steps the sub (`stepSub`) from `walkInput` and `diveInput` in real time, the finding rule (`stepFinding` → `foundDive`), writes `runtime.walker` (the sub's eyes) and `runtime.dive`.                                                                                                                     |
+| `diveCamera.ts`          | Pure: `buildDive` (lie, site, placed finds, the sub at the way down's top), `leadIn`, `subEyes`, `subSpeed01`, the dive lens (`DIVE_NEAR_M`, `DIVE_FOV`, `diveFar`).                                                                                                                                                                                                                                             |
+| `HideWhileDiving.tsx`    | Its children (the sky; the sea, `nearSurface`) not drawn while diving, `visible` toggled; `shownWhileDiving` is the rule.                                                                                                                                                                                                                                                                                        |
+| `dive/diveLight.ts`      | The dive's light: `applyDiveLight` (fog, background, ambient, sun and lamp from `diveWater`), `placeDiveLamp` (over the window, along the look), `setLampShape`, `DIVE_LAMP`.                                                                                                                                                                                                                                    |
+| `dive/MarineSnow.tsx`    | Marine snow round the sub (one `Points` draw, while diving).                                                                                                                                                                                                                                                                                                                                                     |
+| `dive/LightCone.tsx`     | The searchlight's beam in the water (one additive mesh, while diving).                                                                                                                                                                                                                                                                                                                                           |
+| `dive/Rusticles.tsx`     | Rusticles hanging from her downward-facing plating where her site says (`rusticleSpots`; one instanced draw, up to 400 open five-sided cones, while diving).                                                                                                                                                                                                                                                     |
+| `dive/Debris.tsx`        | A broken wreck's debris field between her parts and the heaps off each torn end (`debrisSpots`, `tearHeap`; two instanced box draws on one material, while diving).                                                                                                                                                                                                                                              |
+| `dive/SeaLife.tsx`       | Her site's life (`lifeSpots`, `growthSpots`): fish and long fish (one instanced draw each), stars, and one draw for growth lumps and lump creatures; fish loop and shy from the lamp, slower with reduced motion.                                                                                                                                                                                                |
+| `dive/Nets.tsx`          | Her site's lost nets (`netMesh`), one alpha-cut mesh, only where listed (the Lusitania).                                                                                                                                                                                                                                                                                                                         |
+| `dive/FindMarkers.tsx`   | Every placed find: a shape per look (one instanced draw per look present), a steady glow once found (one pulse, none with reduced motion), a soft glint when the lamp is on an unfound one (one additive draw), and empty `dive-find-<id>` anchors for tests.                                                                                                                                                    |
+| `dive/findShapes.ts`     | `buildFindShape(look)` (every `FindLook` under 2,000 triangles), `buildGlint`, `lampOn`, `findGlow`, `FIND_COLOR`.                                                                                                                                                                                                                                                                                               |
+| `dive/useWarmProgram.ts` | `useWarmProgram(object)`: compiles a hidden dive piece's program with the scene's lights and fog, into a linear render target as the composer draws, when it mounts, so the way in compiles nothing new (`e2e/shipwreck-dive.spec.ts` checks `programs`).                                                                                                                                                        |
+| `runtime.ts`             | The per-frame values the scene's parts share (sampled frame, visible parts, flash).                                                                                                                                                                                                                                                                                                                              |
+| `sceneHooks.ts`          | The `window.__shipwreck` test hooks for a store.                                                                                                                                                                                                                                                                                                                                                                 |
+| `SceneCheck.tsx`         | `/shipwreck?scene` (dev and e2e builds only): the real night with no UI. `&quality=high\|medium\|low` pins a tier; `&ship=lusitania\|fitzgerald` picks her.                                                                                                                                                                                                                                                      |
 
 The Fitzgerald's storm adds (see its section):
 
@@ -65,7 +78,7 @@ The Concordia's night adds (see "The Concordia's night" below):
 | `Coast.tsx` | A third coastline: `GiglioCoast` (the land in one draw, the lights in another).                                                                                                    |
 
 Frame loop order (R3F priorities): driver −3 (pump the runner, advance `t`),
-ship rig −2, effects and the walk runner −1.5, camera −1, X-ray −0.9,
+ship rig −2, effects, the walk runner and the dive runner −1.5, camera −1, X-ray −0.9,
 environment −0.8, sky −0.7, sea reflection −0.5, then the composer renders
 (1).
 
@@ -88,23 +101,24 @@ UI only calls actions. Read state in React with
 
 State (`PlaybackState`):
 
-| Field                           | Meaning                                                                                                                                                                                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ship`                          | The ship on the stage (`ShipId`). `start` sets it; `setShip` changes it and drops the run. The scene builds this ship (the rig is keyed by ship: the old model is disposed).                                                          |
-| `track`                         | The `SimTrack` so far (null before `start`). A new object each pump.                                                                                                                                                                  |
-| `openings`                      | The holes this run started with.                                                                                                                                                                                                      |
-| `preview`                       | The title's stage (`start(..., { preview: true })`): the storm's sea and her ride run on the wall clock while paused.                                                                                                                 |
-| `computedT`, `done`, `progress` | How far the runner has got (`computedT` = last frame's shown time). Show computed vs not on the timeline.                                                                                                                             |
-| `t`                             | Shown seconds after the collision (11:40 PM). The clock is `(CLOCK_START_S + t) mod 86400`.                                                                                                                                           |
-| `realT`                         | Real seconds after the collision at `t` (from the sim's frames). Differs from `t` during the way down (×6): show the real clock from it.                                                                                              |
-| `playing`, `speed`              | Play state and the chosen speed (1, 10, 30, 100). Playback stops at the end of a finished track.                                                                                                                                      |
-| `slowMo`                        | True while the cinematic camera holds a slower speed (`slowMoSpeed`: ×1 around the break and the plunge; a storm ship also from her big seas through bow-under, and ×½ as her parts fall; `speed` keeps the choice).                  |
-| `camera`                        | `CameraId`: `orbit` (free), `bridge`, `stern`, `lifeboat`, `underwater`, `cinematic`. Starts `orbit`.                                                                                                                                 |
-| `quality`                       | `high` / `medium` / `low`. Starts `medium`; the PerformanceMonitor steps it (reflection only at high; never up on touch devices). The ship models are always built at `MODEL_QUALITY` (`ShipRig.tsx`), so a step never rebuilds them. |
-| `xray`                          | The cutaway on/off.                                                                                                                                                                                                                   |
-| `place`, `placeWaterM`          | The selected place and the water over its floor (m, live, ±5 cm; `waterHereText(m)` words it).                                                                                                                                        |
-| `snapId`, `flyId`, `flyView`    | Internal: bumps the camera rig reads.                                                                                                                                                                                                 |
-| `speedTouchedAt`                | When the player last chose a speed (wall seconds).                                                                                                                                                                                    |
+| Field                           | Meaning                                                                                                                                                                                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ship`                          | The ship on the stage (`ShipId`). `start` sets it; `setShip` changes it and drops the run. The scene builds this ship (the rig is keyed by ship: the old model is disposed).                                                                     |
+| `track`                         | The `SimTrack` so far (null before `start`). A new object each pump.                                                                                                                                                                             |
+| `openings`                      | The holes this run started with.                                                                                                                                                                                                                 |
+| `preview`                       | The title's stage (`start(..., { preview: true })`): the storm's sea and her ride run on the wall clock while paused.                                                                                                                            |
+| `computedT`, `done`, `progress` | How far the runner has got (`computedT` = last frame's shown time). Show computed vs not on the timeline.                                                                                                                                        |
+| `t`                             | Shown seconds after the collision (11:40 PM). The clock is `(CLOCK_START_S + t) mod 86400`.                                                                                                                                                      |
+| `realT`                         | Real seconds after the collision at `t` (from the sim's frames). Differs from `t` during the way down (×6): show the real clock from it.                                                                                                         |
+| `playing`, `speed`              | Play state and the chosen speed (1, 10, 30, 100). Playback stops at the end of a finished track.                                                                                                                                                 |
+| `slowMo`                        | True while the cinematic camera holds a slower speed (`slowMoSpeed`: ×1 around the break and the plunge; a storm ship also from her big seas through bow-under, and ×½ as her parts fall; `speed` keeps the choice).                             |
+| `camera`                        | `CameraId`: `orbit` (free), `bridge`, `stern`, `lifeboat`, `underwater`, `cinematic`, `walk`, `dive`. Starts `orbit`. `dive` only through `startDive` (`setCamera("dive")` is ignored; the picker leaves it out).                                |
+| `dive`                          | The dive: `phase` (`off`, `down` the way down, `on`), `from` (`end` or `wreck`: where Back up returns), `seq` (bumped per dive: the runner rebuilds), `found` (her ship's found ids), `lastFound` (`{ id, n }`, `n` counting this dive's finds). |
+| `quality`                       | `high` / `medium` / `low`. Starts `medium`; the PerformanceMonitor steps it (reflection only at high; never up on touch devices). The ship models are always built at `MODEL_QUALITY` (`ShipRig.tsx`), so a step never rebuilds them.            |
+| `xray`                          | The cutaway on/off.                                                                                                                                                                                                                              |
+| `place`, `placeWaterM`          | The selected place and the water over its floor (m, live, ±5 cm; `waterHereText(m)` words it).                                                                                                                                                   |
+| `snapId`, `flyId`, `flyView`    | Internal: bumps the camera rig reads.                                                                                                                                                                                                            |
+| `speedTouchedAt`                | When the player last chose a speed (wall seconds).                                                                                                                                                                                               |
 
 Actions: `start(spec, openings, { portholesOpen? })`, `setShip(id)`,
 `pump(budgetMs?)`, `tick(dt, nowS)`,
@@ -113,7 +127,12 @@ camera snaps), `setCamera(id)`, `takeControl()` (free camera from the
 current view, no jump), `setQuality(tier)`, `setXray(on)`,
 `flyToPlace(placeId | null)` (free camera, X-ray on for interior places),
 `flyToView({ target, cam, snap? })` (ship-frame points, e.g. "Look at the
-wreck"), `setLivery(id | null)` (her paint, `livery` in the state; nothing
+wreck"), `startDive(from, found)` (false unless `canDive(track, done)`;
+else the dive camera, the way down, paused at the run's end, walk, X-ray
+and place left, the controls zeroed), `diveArrived()`, `skipDiveDown()`,
+`foundDive(id)`, `leaveDive()` (the orbit camera, controls zeroed); a seek,
+`start`, `setShip`, `reset`, `play`, another camera, `takeControl`,
+`flyToView` or `flyToPlace` ends a dive. `setLivery(id | null)` (her paint, `livery` in the state; nothing
 else changes; `ShipRig` repaints the built models live: model README,
 "Liveries"; `setShip` puts it back to null, her default), `reset()`.
 
@@ -136,15 +155,21 @@ Every time the scene shows or computes comes from the track: events carry
 `setQuality(tier)`, `getEvents()`, `getState()` (`t`, `realT`, `phase`,
 `eventsSeen`, `quality`, `camera`, `xray`, `place`, `playing`, `speed`,
 `slowMo`, `done`, `computedT`, `progress`), `getRenderInfo()` (last frame's
-draw calls and triangles over every pass, the camera position and its
-vertical `fov`).
+draw calls and triangles over every pass, the camera position, its
+vertical `fov` and `programs`, the shader programs the renderer holds:
+a dive that compiles one shows it grow).
 `window.__shipwreckRenderInfo` has the same plus the tier and DPR. Walking:
 `startWalk()`, `setWalkInput(forward, strafe)`, `turnWalk(yawRad)`,
 `tiltWalk(pitchRad)` (positive looks up), `setLookUnder(on)`, `getWalk()` (phase, part, x, y, slope, depth, look under,
 area, inside; read from the runtime's `walkInfo`), `placeWalk(area, x, y,
 yaw)` (stand the walker in any walk area, a room inside included, via
 `runtime.walkPlace`), `enterDoor(id?)` and `goOutside()` (as the door
-buttons: `walkInput.door` / `.outside`). `pump(ms)` computes ahead (e2e). The
+buttons: `walkInput.door` / `.outside`). Diving: `startDive()` (her ship's
+finds from the save), `skipDiveDown()`, `setDiveInput(forward, strafe,
+rise)`, `placeDive(x, y, z, yaw, pitch)` (earth frame, via
+`runtime.divePlace`), `getDive()` (phase, the sub's earth x, y, z, depth,
+the floor's depth under her (`floorM`), site, visibility, found ids, the nearest unfound and how far, the placed
+targets), `leaveDive()`. `pump(ms)` computes ahead (e2e). The
 game's own: `setLivery(id)` and `livery()` (her paint, as the paint button). Installed
 with `installTestHooks(getScreen, undefined, sceneHooks(playback, runtime))`.
 
@@ -209,6 +234,82 @@ shot framed for landscape still fits the ship.
   (`walkRide`, `walkLiftDirs`). Perf: `shipwreck-walk-concordia-atrium`
   (riding up through the atrium) and `shipwreck-walk-concordia-cabin` (the
   low lobby flooding at 23:05).
+- **dive** (first person from the sub, spec R1, R9, R20): `DiveRunner`
+  writes the sub's eyes to `runtime.walker` (three.js axes from the sub's
+  earth position; its yaw and pitch, `viewDirection` honours the pitch)
+  and the dive to `runtime.dive`. The rig stands the camera there as for
+  walk (controls off, no bounds, no anchor, no fly-to) with its own lens:
+  near 0.3 m, fov 60°, far `max(120, 3 × visibility)` (`diveFar`), and
+  puts the scene's own lens back when the dive ends (`SCENE_LENS` in
+  `cameraMath.ts`, the Canvas's: fov 42°, near 0.5 m, far 42 km; not the
+  lens the dive began with, which after a walk was the walk's).
+  While diving the sky is hidden, and the sea too unless its surface is
+  within 1.5× the water's visibility of the sub (a shallow wreck like the
+  Concordia's keeps her waterline) (`HideWhileDiving.tsx`, used by
+  `NightScene`: `visible` toggled, never unmounted), and the sea skips its reflection
+  pass. The run's track is never touched.
+- **The deep's light** (spec R13, R14, R15): while `runtime.dive` is set,
+  each environment (night, afternoon, storm, Giglio's night) lights the
+  water from `runtime.dive.water` (`applyDiveLight` in
+  `dive/diveLight.ts`): the fog and background the site's water colour
+  and density at the sub's depth, ambient a whisper in the abyss, the sun
+  daylight's share (the afternoon's; the night and storm have none), and
+  the `submersible-lamp` the dive's shape (`DIVE_LAMP`: 10 cd at full
+  power, decay 0.7, a 0.62 rad cone with a wide soft edge, reaching the
+  water's `lampRangeM`), hung 0.5 m over the window and pointed along
+  the look (`placeDiveLamp`, which the cone and the snow use too), so the
+  beam's middle is the window's middle at every distance. Tuned so
+  her paint keeps its colour and texture 2–4 m off (the 1.0 lamp washed a
+  hull to white) and the dark stays dark past the beam; the global tone
+  mapping is untouched. Each environment puts its own lamp shape back
+  when not diving. `dive/MarineSnow.tsx` (520 specks in an 18 m box round
+  the camera, placed in the shader, lit by the beam and a little by
+  daylight, one `Points` draw; no twinkle with reduced motion) and
+  `dive/LightCone.tsx` (the beam in the water, one additive cone, steady)
+  are mounted with the scene and hidden outside a dive, so their programs
+  are compiled before it (`useWarmProgram`).
+- **The aged wreck** (spec R18, R19): while diving, `DiveRunner` ages her
+  models through the shared `uWreck` uniforms (`setWreckLook` in
+  `diveCamera.ts`: her site's age, its sediment as the silt, its growth
+  kind as `GROWTH_LOOK`, none where she grows rusticles, and the noise
+  measured from her middle) and puts them back to 0 when the dive ends;
+  the look itself is the model's (`components/shipwreck/model/README.md`).
+  `dive/Rusticles.tsx` hangs rusticles where her site has them (the
+  Titanic; none in the Britannic's Aegean or on a young wreck) and
+  `dive/Debris.tsx` lays a broken wreck's debris field and torn-end heaps,
+  their colours silted by her age. Both are mounted with the scene
+  (keyed by ship), hidden outside a dive, filled once per dive (when
+  `runtime.dive` changes) and warmed by `useWarmProgram`. The fills are
+  staggered one piece a frame over the first frames of the way down
+  (`dive/buildClock.ts`, `DIVE_BUILD_FRAME`: rusticles, debris, life,
+  growth), so no frame does more than about 8 ms of placing (Chromium:
+  the Titanic's rusticles 6.4 ms, the Lusitania's growth 7.3 ms).
+  Where her site's wood is gone (`woodGone`), `DiveRunner` hides her
+  wooden wheelhouse while diving (`setWoodGone` on her model's handles:
+  a draw range and an instance count, no new draw or program), so the
+  Titanic's telemotor stands in the open as it does on the real wreck. Together they
+  add at most 3 draws and about 7k triangles (Titanic anchor, high tier:
+  42 draws, 96k triangles; debris stop 29, 19k).
+- **Life and finds** (spec R16, R17, R20, R21, R34): `dive/SeaLife.tsx`
+  draws only her site's life (`lifeSpots`, `growthSpots` in
+  `lib/shipwreck/dive/life.ts`): small fish and long fish in slow loops
+  that ease out of the beam (at most 1.2 m) and turn away when the lamp
+  falls on them close, at half speed and never darting with reduced
+  motion; stars on the floor; growth lumps (low rounded mounds, 40
+  triangles each, their colour mixed per lump between the site's two
+  `GROWTH_LOOK` colours, `color` and `other`) and lump creatures (crabs,
+  anemones, the octopus) in one draw. Life and growth are seeded from
+  the ship and the site (`seedFor`), so the Titanic in the Lusitania's
+  water does not wear the Lusitania's layout. `dive/Nets.tsx` drapes her site's
+  nets. `dive/FindMarkers.tsx` draws each placed find (a find her model
+  already draws, `inModel`, gets only the glint and glow): unfound it is
+  dark but for a soft glint while the lamp is on it (faded by the water,
+  depth tested so it never shows through her hull); found it glows
+  steadily, with one pulse the moment it is found. All are mounted with
+  the scene (keyed by ship), hidden outside a dive, filled once per dive
+  and warmed by `useWarmProgram`. High tier, 744×1133: Lusitania arrival
+  50 draws, 159k triangles; Titanic bow (telemotor) 45–48, 96–99k
+  (was 39, 91k at arrival); Britannic arrival 52, 170k (was 48, 161k).
 - **Bounds per ship**: `hullBoxesFor(ship)`; `keepClear` pushes the free
   camera out of the boxes through a face that leaves it above the floor (a
   wreck on her side has a face on the floor).

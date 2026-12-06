@@ -30,7 +30,7 @@ downloaded: every texture is drawn into a canvas once.
 | `breakCut.ts`         | The jagged tear through `breakX` and which half a point belongs to.                                                                                                                                                                                                                             |
 | `buildShip.ts`        | Recipe to merged triangle lists per material, instance lists and line lists, for the whole ship or one half; quality tiers.                                                                                                                                                                     |
 | `partGeometry.ts`     | Funnels, boats, cowl vents, benches, bitts, rail posts, porthole and window panes.                                                                                                                                                                                                              |
-| `materials.ts`        | Hull paint by height in the shader, painted steel (vertex colours), planks, bronze, the name boards, the lit panes and their uniforms.                                                                                                                                                          |
+| `materials.ts`        | Hull paint by height in the shader, painted steel (vertex colours), planks, bronze, the name boards, the lit panes and their uniforms; the aged wreck (`WRECK_GLSL`, `addWreckLook`).                                                                                                           |
 | `textures.ts`         | Plate seams and rivets (normal map), weathering, planks, the name; the dazzle texture (`acquireDazzleTexture`).                                                                                                                                                                                 |
 | `shipModel.ts`        | Assembles the three.js tree and the handles.                                                                                                                                                                                                                                                    |
 | `TitanicModel.tsx`    | The R3F component (any ship: `spec`).                                                                                                                                                                                                                                                           |
@@ -97,6 +97,34 @@ ledges, a dark bulkhead a few metres in.
 The lit panes are HDR (`uIntensity` 5): with a bloom pass (threshold 1) the
 windows glow. The scene should not tone-map the panes away: use the
 composer's `ToneMapping` after `Bloom`, as the viewer does.
+
+## The aged wreck (the dive)
+
+`LightUniforms` carries `uWreck` (0..1, 0 by default), `uWreckSilt`,
+`uWreckGrowth`, `uWreckGrowthAmount` and `uWreckOrigin`. `addWreckLook`
+adds `WRECK_GLSL` to the hull, paint, deck, pane and dazzle materials
+(after `normal_fragment_maps`, before the lights; program key + `-wreck`):
+rust in patches that spread with the years, dark streaks down her sides,
+the site's growth in patches and silt drifting on the faces that point
+up. All of it is inside `if (uWreck > 0.0)`, so outside a dive every
+shader gives what it gave before, and since the program already holds
+the chunk the dive compiles nothing new. The panes go dark in a wreck.
+Bronze and the name boards are left alone. The scene sets the uniforms
+(`setWreckLook` in `components/shipwreck/scene/diveCamera.ts`);
+`__tests__/wreckLook.test.ts` checks the guard and that paint and deck
+are three's standard shader once the chunk is taken out.
+
+**Wood gone.** A house flagged `wood: true` (the Olympic class's
+wheelhouse, so the Titanic, the Olympic and the Britannic) is built into
+its own lists (`ShipPartData.wood`, `woodDazzle`, `woodLights`), which
+the model appends to the end of its paint and dazzle meshes' index
+(`userData.woodFrom`) and to the end of its pane meshes' instances
+(`userData.woodInstances`), after the paint and before the walk-hidden
+tail. `setWoodGone(true)` on the handles stops the draw range and the
+instance count there (shadow and depth passes included); false puts
+everything back. The scene calls it while diving a site whose wood is
+gone. Same geometry, moved: no draw call or program of its own
+(`__tests__/woodGone.test.ts`).
 
 ## Quality and budget
 
@@ -815,7 +843,8 @@ times the build; the swap is a buffer copy).
 `walkHidden` and a block's painted roof cells inside `walkHiddenRoof`
 are built into their own list (`ShipPartData.walkHidden`), which the
 model appends to the end of its paint mesh's index
-(`userData.walkHiddenFrom`, the index count where it starts). The room
+(`userData.walkHiddenFrom`, the index count where it starts; after the
+wood tail, see "Wood gone"). The room
 kit sets that mesh's draw range to stop there while walking on her (and
 back to everything otherwise, shadow and depth passes included), and
 draws its own pool hall instead: the Concordia's `pool-glass` block, its

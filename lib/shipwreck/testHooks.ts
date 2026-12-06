@@ -123,6 +123,8 @@ export interface ShipwreckSceneHooks {
     camera: [number, number, number];
     /** Vertical field of view in degrees. */
     fov: number;
+    /** Shader programs the renderer holds (grows on each new compile). */
+    programs: number;
   } | null;
   /** Whether a named scene object ("iceberg", "coast") is on screen. */
   isShown(name: string): boolean;
@@ -162,6 +164,47 @@ export interface ShipwreckSceneHooks {
    */
   liftCarZ(lift: string): number | null;
   setLookUnder(on: boolean): void;
+  /**
+   * Dives to her wreck as the Dive buttons do (false unless the run is
+   * done and she rests on the bottom), her ship's finds from the save.
+   */
+  startDive(): boolean;
+  /** Back up out of the dive. */
+  leaveDive(): void;
+  /** Skips the rest of the way down. */
+  skipDiveDown(): void;
+  /** Holds the stick and the up/down buttons (each −1..1; zeros let go). */
+  setDiveInput(forward: number, strafe: number, rise: number): void;
+  /**
+   * Puts the sub at earth (x, y, z) (x along her first heading, y to port,
+   * z up, 0 the sea), looking along yaw and pitch (rad), next frame. During
+   * the way down it is held until the sub arrives (or `skipDiveDown()`),
+   * then applied, so a test that places at once should skip first.
+   */
+  placeDive(x: number, y: number, z: number, yaw: number, pitch: number): void;
+  /** The dive now, or null when not diving. */
+  getDive(): DiveHookInfo | null;
+}
+
+/** What `getDive()` reports (earth frame, m). */
+export interface DiveHookInfo {
+  /** "down" (the way down) | "on". */
+  phase: string;
+  x: number;
+  y: number;
+  z: number;
+  /** The sub's depth under the sea. */
+  depthM: number;
+  /** The floor's depth under her centre (her story's water). */
+  floorM: number;
+  /** The site's story id. */
+  site: string;
+  visibilityM: number;
+  found: string[];
+  /** The nearest unfound find and how far it is, or null. */
+  nearest: { id: string; distanceM: number } | null;
+  /** Her finds placed on this wreck. */
+  targets: { id: string; x: number; y: number; z: number }[];
 }
 
 /** What `getWalk()` reports. */

@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { boardableBoats, type BoatRide } from "./boatRide";
+import { canDive, resetDiveInput } from "./dive";
 import { resetWalkInput, walkMapFor } from "./walk";
 import { placeFor, type PlaceId } from "./places";
 import {
@@ -91,6 +92,30 @@ export interface WalkState {
 }
 
 const WALK_OFF: WalkState = { phase: "off", lookUnder: false, seq: 0 };
+
+/**
+ * The dive (spec R1, R10, R21, R25): off, the way down (`down`) or diving
+ * (`on`). The scene's DiveRunner builds the dive afresh whenever `seq`
+ * changes. `from` is where Back up returns to (the end card or the wreck
+ * view); `found` is this ship's found ids (the save's at the start, then
+ * each find); `lastFound` the latest find, `n` counting this dive's finds
+ * so the card shows each one.
+ */
+export interface DiveState {
+  phase: "off" | "down" | "on";
+  from: "end" | "wreck";
+  seq: number;
+  found: readonly string[];
+  lastFound: { id: string; n: number } | null;
+}
+
+const DIVE_OFF: DiveState = {
+  phase: "off",
+  from: "end",
+  seq: 0,
+  found: [],
+  lastFound: null,
+};
 
 /** What a run is started with beyond its openings. */
 export type RunOptions = Pick<
@@ -208,6 +233,7 @@ export interface PlaybackState {
   slowMo: boolean;
   camera: CameraId;
   walk: WalkState;
+  dive: DiveState;
   quality: QualityTier;
   xray: boolean;
   place: PlaceId | null;
@@ -271,6 +297,23 @@ export interface PlaybackActions {
   startWalk(): void;
   /** Back to the orbit camera; zeroes the walk controls. */
   leaveWalk(): void;
+  /**
+   * Dives to her wreck (spec R1, R2): false (and nothing changes) while
+   * already diving, or unless the run is done and she rests on the bottom
+   * (`canDive`). Otherwise the
+   * dive camera, the way down, paused at the run's end; any walk, X-ray or
+   * place is left and the controls zeroed. `found` is her ship's found ids
+   * (the save's: the caller reads them).
+   */
+  startDive(from: "end" | "wreck", found: readonly string[]): boolean;
+  /** The way down has ended (the runner calls it): diving. */
+  diveArrived(): void;
+  /** Skips the rest of the way down (a tap): diving at once. */
+  skipDiveDown(): void;
+  /** A find was found on this dive (each id once). */
+  foundDive(id: string): void;
+  /** Back up: the dive off, the orbit camera, the controls zeroed. */
+  leaveDive(): void;
   /**
    * The walker is in the water. `steppedIn` (default true) is a real step or
    * slide off her deck: then, from the deck, the speed drops (see
@@ -344,6 +387,7 @@ const INITIAL: PlaybackState = {
   slowMo: false,
   camera: "orbit",
   walk: WALK_OFF,
+  dive: DIVE_OFF,
   // iPad first: start at medium; the scene's PerformanceMonitor steps up.
   quality: "medium",
   xray: false,
@@ -580,13 +624,28 @@ export function createPlaybackStore(
   let runner: SimRunner | null = null;
 
   return createStore<PlaybackState & PlaybackActions>()((set, get) => {
-    /** Walk off, the camera back to orbit if it was walking. */
+    /**
+     * Walk and dive off, the camera back to orbit if it was walking or
+     * diving (callers that pick a camera put theirs after it).
+     */
     const walkOff = (): Partial<PlaybackState> => {
       resetWalkInput();
       const s = get();
       return {
         walk: { phase: "off", lookUnder: false, seq: s.walk.seq },
         ...(s.camera === "walk" ? { camera: "orbit" as const } : {}),
+        ...diveOff(),
+      };
+    };
+    /** The dive off (its seq, `from` and finds kept), the dive input zeroed. */
+    const diveOff = (): Partial<PlaybackState> => {
+      const s = get();
+      if (s.dive.phase === "off" && s.camera !== "dive") return {};
+      resetDiveInput();
+      resetWalkInput();
+      return {
+        dive: { ...s.dive, phase: "off" },
+        ...(s.camera === "dive" ? { camera: "orbit" as const } : {}),
       };
     };
     return {
@@ -738,6 +797,9 @@ export function createPlaybackStore(
         });
       },
       play() {
+        // Playing leaves the dive (its wreck is the run's end).
+        if (get().dive.phase !== "off")
+          set({ ...diveOff(), snapId: get().snapId + 1 });
         const s = get();
         // Playing from the end starts the night again (out of a lifeboat:
         // the ride had not happened yet).
@@ -759,6 +821,9 @@ export function createPlaybackStore(
         set({ speed, speedTouchedAt: nowS, slowMo: false });
       },
       seek(t) {
+        // Seeking leaves the dive: its wreck is the run's end.
+        if (get().dive.phase !== "off" && !(get().tail > 0 && !get().done))
+          set(diveOff());
         const s = get();
         // Holding for the tail: nothing to scrub to yet.
         if (s.tail > 0 && !s.done) return;
@@ -792,6 +857,8 @@ export function createPlaybackStore(
           get().startWalk();
           return;
         }
+        // Only its own buttons dive (startDive).
+        if (camera === "dive") return;
         set({ ...walkOff(), camera, snapId: get().snapId + 1 });
       },
       takeControl() {
@@ -801,12 +868,65 @@ export function createPlaybackStore(
         const s = get();
         if (!walkMapFor(s.ship)) return;
         set({
+          ...diveOff(),
           camera: "walk",
           walk: { phase: "deck", lookUnder: false, seq: s.walk.seq + 1 },
           snapId: s.snapId + 1,
         });
       },
       leaveWalk() {
+        set({ ...walkOff(), camera: "orbit", snapId: get().snapId + 1 });
+      },
+      startDive(from, found) {
+        const s = get();
+        // Already diving: no change (a second start would put the sub back
+        // at the top of the way down).
+        if (s.dive.phase !== "off") return false;
+        if (!canDive(s.track, s.done)) return false;
+        const ids: string[] = [];
+        for (const id of found) if (!ids.includes(id)) ids.push(id);
+        resetDiveInput();
+        set({
+          ...walkOff(),
+          camera: "dive",
+          dive: {
+            phase: "down",
+            from,
+            seq: s.dive.seq + 1,
+            found: ids,
+            lastFound: null,
+          },
+          playing: false,
+          // Her wreck as the run leaves her: the dive is built from the
+          // last frame, so the scene shows that frame too.
+          t: s.computedT,
+          realT: realTimeAt(s.track, s.computedT),
+          xray: false,
+          place: null,
+          flyView: null,
+          snapId: s.snapId + 1,
+        });
+        return true;
+      },
+      diveArrived() {
+        const d = get().dive;
+        if (d.phase === "down") set({ dive: { ...d, phase: "on" } });
+      },
+      skipDiveDown() {
+        get().diveArrived();
+      },
+      foundDive(id) {
+        const d = get().dive;
+        if (d.phase === "off" || d.found.includes(id)) return;
+        set({
+          dive: {
+            ...d,
+            found: [...d.found, id],
+            lastFound: { id, n: (d.lastFound?.n ?? 0) + 1 },
+          },
+        });
+      },
+      leaveDive() {
         set({ ...walkOff(), camera: "orbit", snapId: get().snapId + 1 });
       },
       wentInWater(steppedIn = true) {
@@ -834,6 +954,7 @@ export function createPlaybackStore(
         if (!boardableBoats(s.track.events, s.t).includes(index)) return;
         resetWalkInput();
         set({
+          ...diveOff(),
           camera: "walk",
           walk: {
             phase: "boat",
@@ -908,9 +1029,11 @@ export function createPlaybackStore(
       reset() {
         runner = null;
         resetWalkInput();
+        resetDiveInput();
         set({
           ...INITIAL,
           walk: { ...WALK_OFF, seq: get().walk.seq },
+          dive: { ...DIVE_OFF, seq: get().dive.seq },
           snapId: get().snapId + 1,
         });
       },

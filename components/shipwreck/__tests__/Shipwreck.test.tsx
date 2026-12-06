@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { trackGame } from "@/lib/analytics/trackGame";
 import { playback } from "@/lib/shipwreck/playback";
 import { SAVE_KEY } from "@/lib/shipwreck/save";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
@@ -860,5 +861,124 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
       variant: "ahead",
       smashed: false,
     });
+  });
+});
+
+describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
+  /** The Titanic's real night, played to its end (the end card shows). */
+  function realNightToEnd() {
+    render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-real-night"));
+    act(() => {
+      for (let i = 0; i < 400 && !playback.getState().done; i += 1)
+        playback.getState().pump(50);
+      playback.getState().seek(playback.getState().computedT);
+    });
+    // She breaks in two and rests on the bottom.
+    expect(screen.getByTestId("shipwreck-end")).toHaveAttribute(
+      "data-outcome",
+      "broke-in-two"
+    );
+  }
+  const diveEvents = () =>
+    (trackGame as jest.Mock).mock.calls.filter(
+      ([name, props]) =>
+        name === "shipwreck_camera" &&
+        (props as { camera?: string }).camera === "dive"
+    );
+  beforeEach(() => (trackGame as jest.Mock).mockClear());
+
+  it("dives from the end card, and Back up brings the end card back", () => {
+    realNightToEnd();
+    const buttons = screen
+      .getByTestId("shipwreck-end")
+      .querySelectorAll("button");
+    // "Dive to her" first, "Look at the wreck" second.
+    expect(buttons[0]).toHaveAttribute("data-testid", "shipwreck-dive");
+    expect(buttons[1]).toHaveAttribute("data-testid", "shipwreck-look");
+    fireEvent.click(screen.getByTestId("shipwreck-dive"));
+    expect(screen.queryByTestId("shipwreck-end")).toBeNull();
+    expect(screen.getByTestId("shipwreck-dive-hud")).toBeInTheDocument();
+    expect(playback.getState().camera).toBe("dive");
+    expect(playback.getState().dive.from).toBe("end");
+    // The night's HUD is hidden while diving.
+    expect(screen.getByTestId("shipwreck-hud")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    );
+    expect(diveEvents()).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("shipwreck-dive-leave"));
+    expect(screen.queryByTestId("shipwreck-dive-hud")).toBeNull();
+    expect(screen.getByTestId("shipwreck-end")).toBeInTheDocument();
+    expect(playback.getState().camera).toBe("orbit");
+    expect(playback.getState().playing).toBe(false);
+  });
+
+  it("after Look at the wreck the rail's Dive takes the Walk button's place; Back up returns to the wreck view", () => {
+    realNightToEnd();
+    fireEvent.click(screen.getByTestId("shipwreck-look"));
+    expect(screen.queryByTestId("shipwreck-walk")).toBeNull();
+    fireEvent.click(screen.getByTestId("shipwreck-dive-rail"));
+    expect(screen.getByTestId("shipwreck-dive-hud")).toBeInTheDocument();
+    expect(playback.getState().dive.from).toBe("wreck");
+    expect(diveEvents()).toHaveLength(1);
+    const flyId = playback.getState().flyId;
+    fireEvent.click(screen.getByTestId("shipwreck-dive-leave"));
+    expect(screen.queryByTestId("shipwreck-dive-hud")).toBeNull();
+    expect(screen.queryByTestId("shipwreck-end")).toBeNull();
+    expect(playback.getState().camera).toBe("orbit");
+    // The free camera flies back to the wreck view.
+    expect(playback.getState().flyId).toBe(flyId + 1);
+    expect(screen.getByTestId("shipwreck-dive-rail")).toBeInTheDocument();
+    // Back in time: the story is not over, so Walk is back.
+    act(() => playback.getState().seek(60));
+    expect(screen.queryByTestId("shipwreck-dive-rail")).toBeNull();
+    expect(screen.getByTestId("shipwreck-walk")).toBeInTheDocument();
+  });
+
+  it("saves a find once, the moment it is found, and the next dive starts with it", () => {
+    realNightToEnd();
+    fireEvent.click(screen.getByTestId("shipwreck-dive"));
+    act(() => {
+      playback.getState().diveArrived();
+      playback.getState().foundDive("telemotor");
+      playback.getState().foundDive("telemotor");
+    });
+    expect(currentShipwreckSave().found).toEqual({ titanic: ["telemotor"] });
+    // Written at once (persist), not only when the page is hidden.
+    expect(
+      JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? "{}").found
+    ).toEqual({ titanic: ["telemotor"] });
+    fireEvent.click(screen.getByTestId("shipwreck-dive-leave"));
+    fireEvent.click(screen.getByTestId("shipwreck-dive"));
+    expect(playback.getState().dive.found).toEqual(["telemotor"]);
+    // A scrub mid-dive ends it cleanly: the night's HUD is back.
+    act(() => playback.getState().seek(60));
+    expect(screen.queryByTestId("shipwreck-dive-hud")).toBeNull();
+    expect(playback.getState().camera).toBe("orbit");
+    expect(screen.getByTestId("shipwreck-hud")).not.toHaveAttribute(
+      "aria-hidden"
+    );
+  });
+
+  it("offers no dive on a run that floats", () => {
+    render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-what-if"));
+    fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
+    fireEvent.click(screen.getByTestId("shipwreck-chip-fore-peak"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    act(() => {
+      for (let i = 0; i < 400 && !playback.getState().done; i += 1)
+        playback.getState().pump(50);
+      playback.getState().seek(playback.getState().computedT);
+    });
+    expect(screen.getByTestId("shipwreck-end")).toHaveAttribute(
+      "data-outcome",
+      "floated"
+    );
+    expect(screen.queryByTestId("shipwreck-dive")).toBeNull();
+    fireEvent.click(screen.getByTestId("shipwreck-look"));
+    expect(screen.queryByTestId("shipwreck-dive-rail")).toBeNull();
   });
 });

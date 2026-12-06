@@ -37,6 +37,28 @@ export interface LightUniforms {
    * off; the scene sets her blackout's level). No other ship marks any.
    */
   uEmergency: { value: number };
+  /**
+   * 0..1, how old her wreck looks (spec R18): 0 everywhere outside the
+   * dive (the default), so nothing else changes; the dive sets her site's
+   * age. Rust and dark streaks on her plating, silt on the faces that
+   * point up (in earth space, so it follows how she lies) and her lit
+   * panes off. A uniform, so entering the dive recompiles nothing.
+   */
+  uWreck: { value: number };
+  /** The silt's colour (linear; the dive sets her site's sediment). */
+  uWreckSilt: { value: Color };
+  /**
+   * Encrusting growth in patches over her (linear colour) and how much
+   * (0..1): the dive sets them from her site's growth kind (none for a
+   * bare wreck). Rusticles are the scene's own mesh.
+   */
+  uWreckGrowth: { value: Color };
+  uWreckGrowthAmount: { value: number };
+  /**
+   * Where the aged look's noise is measured from (three.js world, the
+   * dive sets the wreck's middle), so it stays fine-grained 76 km out.
+   */
+  uWreckOrigin: { value: Vector3 };
 }
 
 /** Room for every ship's decks (the Concordia lists 18). */
@@ -50,7 +72,110 @@ export function createLightUniforms(): LightUniforms {
     uFlicker: { value: 0 },
     uIntensity: { value: 5 },
     uEmergency: { value: 0 },
+    uWreck: { value: 0 },
+    uWreckSilt: { value: new Color(0x6e5c49) },
+    uWreckGrowth: { value: new Color(0x9c9070) },
+    uWreckGrowthAmount: { value: 0 },
+    uWreckOrigin: { value: new Vector3() },
   };
+}
+
+/**
+ * The aged wreck's GLSL (spec R18): declarations after `#include
+ * <common>`, the look after `#include <normal_fragment_maps>` (where the
+ * colour, roughness and the shaded normal are known and the lights not
+ * yet run): rust, dark streaks, encrusting growth and silt. Everything
+ * is inside `if (uWreck > 0.0)`: outside the dive
+ * (uWreck 0) the material's output is exactly as before. World position
+ * and normal come from the view's (no new varyings).
+ */
+export const WRECK_GLSL = {
+  pars: /* glsl */ `
+uniform float uWreck;
+uniform vec3 uWreckSilt;
+uniform vec3 uWreckGrowth;
+uniform float uWreckGrowthAmount;
+uniform vec3 uWreckOrigin;
+float wreckHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float wreckNoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(wreckHash(i), wreckHash(i + vec3(1.0, 0.0, 0.0)), f.x),
+        mix(wreckHash(i + vec3(0.0, 1.0, 0.0)), wreckHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(wreckHash(i + vec3(0.0, 0.0, 1.0)), wreckHash(i + vec3(1.0, 0.0, 1.0)), f.x),
+        mix(wreckHash(i + vec3(0.0, 1.0, 1.0)), wreckHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+    f.z);
+}`,
+  look: /* glsl */ `
+if (uWreck > 0.0) {
+  // World, measured from the wreck's middle (three.js axes: y up).
+  vec3 wp = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz + (cameraPosition - uWreckOrigin);
+  vec3 wn = inverseTransformDirection(normal, viewMatrix);
+  float n1 = wreckNoise(wp * 0.45);
+  float n2 = wreckNoise(wp * vec3(2.4, 0.3, 2.4));
+  float n3 = wreckNoise(wp * 1.9 + 7.0);
+  // Rust comes with the years: none on a young wreck, patches, then most of her.
+  float rustAge = smoothstep(0.15, 0.9, uWreck);
+  float rust = rustAge * smoothstep(0.3, 0.7, n1 + 0.3 * rustAge);
+  vec3 rustCol = mix(vec3(0.1, 0.032, 0.011), vec3(0.33, 0.11, 0.034), n3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, rustCol, rust * 0.9);
+  // Dark streaks running down her sides.
+  float streak = rustAge * smoothstep(0.62, 0.92, n2) * (1.0 - abs(wn.y));
+  diffuseColor.rgb *= 1.0 - 0.5 * streak;
+  // Encrusting growth in patches (her site's kind; none on a bare wreck).
+  float n4 = wreckNoise(wp * 0.8 + 13.0);
+  float growth = uWreckGrowthAmount * smoothstep(0.5, 0.78, n4);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWreckGrowth * (0.75 + 0.5 * n3), growth);
+  // Silt in drifts on the faces that point up, however she lies: never
+  // all of her, so a pale floor's silt does not wash her out.
+  float drift = wreckNoise(wp * 0.3 + 29.0);
+  float up = smoothstep(0.3, 0.85, wn.y) * smoothstep(0.35, 0.7, drift);
+  float silt = up * clamp(uWreck * 0.85, 0.0, 0.7);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWreckSilt, silt);
+  roughnessFactor = mix(roughnessFactor, 0.95, clamp(max(rust, silt), 0.0, 1.0));
+}`,
+};
+
+/**
+ * Adds the aged wreck (`WRECK_GLSL`) to a lit material, after whatever its
+ * own `onBeforeCompile` does, on the shared `light` uniforms. Its program
+ * key gains "-wreck" (the old key kept), so it compiles once, with the
+ * ship, never on the way into a dive.
+ */
+export function addWreckLook(
+  m: MeshStandardMaterial,
+  light: LightUniforms,
+  key: string
+): void {
+  const own = m.onBeforeCompile;
+  const ownKey = m.customProgramCacheKey;
+  const hasOwnKey = Object.prototype.hasOwnProperty.call(
+    m,
+    "customProgramCacheKey"
+  );
+  m.onBeforeCompile = (shader, renderer) => {
+    own.call(m, shader, renderer);
+    Object.assign(shader.uniforms, {
+      uWreck: light.uWreck,
+      uWreckSilt: light.uWreckSilt,
+      uWreckGrowth: light.uWreckGrowth,
+      uWreckGrowthAmount: light.uWreckGrowthAmount,
+      uWreckOrigin: light.uWreckOrigin,
+    });
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>${WRECK_GLSL.pars}`)
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>${WRECK_GLSL.look}`
+      );
+  };
+  m.customProgramCacheKey = () => `${hasOwnKey ? ownKey.call(m) : key}-wreck`;
 }
 
 export interface ShipMaterials {
@@ -398,6 +523,7 @@ attribute float aGlass;
 attribute float aEmergency;
 uniform float uPower;
 uniform float uEmergency;
+uniform float uWreck;
 uniform float uDeckPower[${DECK_SLOTS}];
 uniform float uTime;
 uniform float uFlicker;
@@ -420,6 +546,8 @@ float paneHash(float n) { return fract(sin(n) * 43758.5453123); }`
   vLight = aGlass * uPower * deckPower * on * flick * (0.7 + 0.6 * fract(aSeed * 13.7));
   // Her emergency lights: on whatever the power, at their own dim level.
   vLight = max(vLight, aGlass * aEmergency * uEmergency * deckPower * 0.55);
+  // Her wreck (the dive): every pane dark.
+  if (uWreck > 0.0) vLight = 0.0;
   vWarm = mix(vec3(1.0, 0.36, 0.09), vec3(1.0, 0.52, 0.2), fract(aSeed * 3.71));
 }`
       );
@@ -489,12 +617,20 @@ export function createShipMaterials(
     depthWrite: false,
   });
   const pane = paneMaterial(light);
+  // Her wreck's age on everything painted, planked and glazed (R18).
+  addWreckLook(hull, light, "shipwreck-hull");
+  addWreckLook(paint, light, "shipwreck-paint");
+  addWreckLook(deck, light, "shipwreck-deck");
+  addWreckLook(pane, light, "shipwreck-pane");
   const lines = new LineBasicMaterial({ vertexColors: true });
   const all: Material[] = [hull, paint, deck, bronze, decal, pane, lines];
   const dazzle = options.hull?.dazzle
     ? dazzleMaterial(options.hull.dazzle, dazzleOn)
     : undefined;
-  if (dazzle) all.push(dazzle);
+  if (dazzle) {
+    addWreckLook(dazzle, light, "shipwreck-dazzle");
+    all.push(dazzle);
+  }
   return {
     hull,
     paint,

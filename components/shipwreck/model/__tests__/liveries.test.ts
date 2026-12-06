@@ -155,7 +155,16 @@ describe.each([
       expect(byName("paint")).toHaveLength(1);
       expect(
         Array.from(byName("paint")[0].geometry.getAttribute("color").array)
-      ).toEqual(Array.from(Float32Array.from(d.paint.col)));
+      ).toEqual(
+        // Her paint, then the tails folded into its index (wood, walk-hidden).
+        Array.from(
+          Float32Array.from([
+            ...d.paint.col,
+            ...d.wood.col,
+            ...d.walkHidden.col,
+          ])
+        )
+      );
       expect(byName("hull")[0].geometry.getAttribute("position").count).toBe(
         d.hull.vertexCount
       );

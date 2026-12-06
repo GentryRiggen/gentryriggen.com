@@ -58,7 +58,7 @@ export interface HullPiece {
  * Her widest half-breadth at x at any height (the plan's footprint), by
  * straight lines between the stations; 0 beyond her ends.
  */
-function footprintHalfBreadth(spec: ShipSpec, x: number): number {
+export function footprintHalfBreadth(spec: ShipSpec, x: number): number {
   const st = spec.stations;
   if (x <= st[0].x || x >= st[st.length - 1].x) return 0;
   let i = 0;

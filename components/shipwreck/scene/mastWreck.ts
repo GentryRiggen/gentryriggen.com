@@ -8,6 +8,7 @@ import {
 import type { TitanicHandles } from "@/components/shipwreck/model/shipModel";
 import { toThree } from "@/components/shipwreck/model/shipModel";
 import type { MastRecipe } from "@/components/shipwreck/model/titanicRecipe";
+import { MAST_LAY_S, foremastLaysAt } from "@/lib/shipwreck/dive/fallen";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { BodyPose, SimTrack } from "@/lib/shipwreck/sim/track";
 import { shipToThreeInto, type V3 } from "./cameraMath";
@@ -26,8 +27,6 @@ import { easeToWorld } from "./funnelWreck";
  * and bends its small mesh in place: no new meshes, no draws.
  */
 
-/** Seconds from the bow's landing to the mast lying on the floor. */
-export const MAST_LAY_S = 30;
 /** Its pole's axis over the floor as it lies (its crow's nest on the floor). */
 export const MAST_LIFT_M = 1.15;
 /** How far it is bent (radians, about 30°), its top toward her bow. */
@@ -39,36 +38,11 @@ const BEND_LEN_M = 5;
 const FOOT_OUT_M = 2.5;
 /** Its length turned from straight out toward her bow (radians). */
 const TURN_RAD = 0.25;
-/** Lying on her side: her final list at least this (radians, 60°). */
-const ON_SIDE_RAD = Math.PI / 3;
-
-const laysAt = new WeakMap<object, number | null>();
-
 /**
- * When the foremast starts to come down: the first landing of her bow
- * (or stern), if she ends whole, sunk and on her side; else null.
+ * When it comes down (and so when a dive finds it on the floor): the
+ * shared rule in lib/shipwreck/dive/fallen.ts.
  */
-export function foremastLaysAt(
-  track: Pick<SimTrack, "events" | "outcome" | "brokeAtT" | "frames">
-): number | null {
-  const known = laysAt.get(track);
-  if (known !== undefined) return known;
-  let t: number | null = null;
-  const rest = track.frames[track.frames.length - 1]?.bodies[0];
-  if (
-    track.outcome === "sank" &&
-    track.brokeAtT === null &&
-    rest?.part === "whole" &&
-    Math.abs(rest.roll) >= ON_SIDE_RAD
-  ) {
-    const land = track.events.find(
-      (e) => e.kind === "bow-lands" || e.kind === "stern-lands"
-    );
-    t = land ? land.t : null;
-  }
-  laysAt.set(track, t);
-  return t;
-}
+export { MAST_LAY_S, foremastLaysAt };
 
 export interface MastSpot {
   /** Its foot on the floor (three axes), its axis `MAST_LIFT_M` up. */

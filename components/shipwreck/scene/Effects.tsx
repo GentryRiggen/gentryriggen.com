@@ -36,6 +36,7 @@ import {
 import { STORM_MIN_PX, STORM_PARTICLES, stormLightAt } from "./storm";
 import { PoseidonEffects, type PoseidonFrame } from "./poseidonEffects";
 import { STAR_SEA } from "./StormSea";
+import { laysFunnelsOnFloor } from "@/lib/shipwreck/dive/fallen";
 import { FUNNEL_SINK_S, FUNNEL_TOPPLE_S, layFunnel } from "./funnelWreck";
 import { poseForemast } from "./mastWreck";
 import { StormEffects, type StormFrame } from "./stormEffects";
@@ -418,10 +419,9 @@ export default function Effects({
       )
         fell.set(e.index, e.t);
     // Her wreck's pose (the track's last frame), for the Britannic's funnels.
-    const wreckPose =
-      spec.id === "britannic"
-        ? (track.frames[track.frames.length - 1]?.bodies[0] ?? null)
-        : null;
+    const wreckPose = laysFunnelsOnFloor(spec.id)
+      ? (track.frames[track.frames.length - 1]?.bodies[0] ?? null)
+      : null;
     for (const mdl of models) {
       mdl.funnels.forEach((f, i) => {
         if (!f) return;

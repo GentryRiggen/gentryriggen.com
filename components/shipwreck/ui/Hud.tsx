@@ -11,6 +11,7 @@ import {
 import { useStore } from "zustand";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { trackCamera } from "@/lib/shipwreck/analytics";
+import { canDive } from "@/lib/shipwreck/dive";
 import { helpFor } from "@/lib/shipwreck/help";
 import {
   interiorFor,
@@ -34,6 +35,7 @@ import {
   type SceneRuntime,
 } from "@/components/shipwreck/scene/runtime";
 import Captions from "./Captions";
+import DiveButton from "./DiveButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
 import { entryContextNow } from "./placesContext";
@@ -41,6 +43,7 @@ import BoatButton from "./BoatButton";
 import LiveryButton from "./LiveryButton";
 import TimeButton from "./TimeButton";
 import Timeline from "./Timeline";
+import { useAtStoryEnd } from "./useTimelineEnd";
 import WalkButton, { beginWalk } from "./WalkButton";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
 
@@ -52,6 +55,7 @@ export const CAMERA_LABEL: Record<CameraId, string> = {
   underwater: "Under water",
   cinematic: "Movie camera",
   walk: "Walk the deck",
+  dive: "Dive",
 };
 
 const CAMERA_ICON: Record<CameraId, IconName> = {
@@ -62,6 +66,7 @@ const CAMERA_ICON: Record<CameraId, IconName> = {
   underwater: "underwater",
   cinematic: "cinematic",
   walk: "walk",
+  dive: "dive",
 };
 
 /** A room entry's picture (the data names it; the HUD draws it). */
@@ -154,6 +159,12 @@ interface HudProps {
   walked?: boolean;
   /** A walk started (any way): the save remembers it. */
   onWalked?: () => void;
+  /**
+   * Dive to her wreck from the rail (R24): with it, once the story is
+   * over and she rests on the floor, the Dive button takes the Walk
+   * button's place.
+   */
+  onDive?: () => void;
 }
 
 /** The night's controls, all on the edges of the screen. */
@@ -171,6 +182,7 @@ export default function Hud({
   runtime,
   walked = false,
   onWalked,
+  onDive,
 }: HudProps) {
   const ship = stageSpec({
     ship: useStore(store, (s) => s.ship),
@@ -196,6 +208,11 @@ export default function Hud({
     store,
     (s) => s.track !== null && s.track.frames.length > 0
   );
+  // The story over and she rests on the floor: Dive, not Walk (R24;
+  // walking her deck under 93 m of water is not a walk).
+  const atEnd = useAtStoryEnd(store);
+  const restsOnFloor = useStore(store, (s) => canDive(s.track, s.done));
+  const showDive = !!onDive && atEnd && restsOnFloor;
   const [panel, setPanel] = useState<"places" | "cameras" | null>(null);
   // Start inside: the rooms you can stand in right now, worked out only
   // while the picker is open (it re-renders each minute of the night).
@@ -391,38 +408,39 @@ export default function Hud({
                 data-testid="shipwreck-cameras"
               >
                 {/* Walking: only on a ship with a walk map. */}
-                {CAMERA_IDS.filter((id) => id !== "walk" || canWalk).map(
-                  (id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-label={`Camera: ${CAMERA_LABEL[id]}`}
-                      aria-pressed={camera === id}
-                      data-testid={`shipwreck-camera-${id}`}
-                      disabled={id === "walk" && !hasFrame}
-                      onClick={() => pickCamera(id)}
-                      className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold disabled:opacity-40 max-sm:min-h-14 short:sm:min-h-14 short:sm:text-xs ${
-                        // With rooms, Walk the deck heads the walking row
-                        // (on a short screen, the rooms' row).
-                        id === "walk" && rooms.length > 0
-                          ? wide
-                            ? "col-span-2 sm:col-span-3 short:sm:col-span-1"
-                            : "col-span-2 short:sm:col-span-1"
-                          : "w-[5.5rem] sm:w-28 short:sm:w-[4.75rem]"
-                      } ${
-                        camera === id
-                          ? "bg-sky-500/85 text-white"
-                          : "text-slate-100 hover:bg-white/10"
-                      } ${FOCUS}`}
-                    >
-                      <Icon
-                        name={CAMERA_ICON[id]}
-                        className="size-7 short:sm:size-6"
-                      />
-                      {CAMERA_LABEL[id]}
-                    </button>
-                  )
-                )}
+                {CAMERA_IDS.filter(
+                  // The dive only by its own buttons (spec R1).
+                  (id) => id !== "dive" && (id !== "walk" || canWalk)
+                ).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={`Camera: ${CAMERA_LABEL[id]}`}
+                    aria-pressed={camera === id}
+                    data-testid={`shipwreck-camera-${id}`}
+                    disabled={id === "walk" && !hasFrame}
+                    onClick={() => pickCamera(id)}
+                    className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm font-semibold disabled:opacity-40 max-sm:min-h-14 short:sm:min-h-14 short:sm:text-xs ${
+                      // With rooms, Walk the deck heads the walking row
+                      // (on a short screen, the rooms' row).
+                      id === "walk" && rooms.length > 0
+                        ? wide
+                          ? "col-span-2 sm:col-span-3 short:sm:col-span-1"
+                          : "col-span-2 short:sm:col-span-1"
+                        : "w-[5.5rem] sm:w-28 short:sm:w-[4.75rem]"
+                    } ${
+                      camera === id
+                        ? "bg-sky-500/85 text-white"
+                        : "text-slate-100 hover:bg-white/10"
+                    } ${FOCUS}`}
+                  >
+                    <Icon
+                      name={CAMERA_ICON[id]}
+                      className="size-7 short:sm:size-6"
+                    />
+                    {CAMERA_LABEL[id]}
+                  </button>
+                ))}
                 {/* Start inside: pictures under Walk the deck, one row where
                     the picker is wide enough (her five: from sm, in three
                     columns, or six on a short screen beside Walk the
@@ -454,7 +472,8 @@ export default function Hud({
               </div>
             )}
             <div className={railClass} data-testid="shipwreck-rail">
-              {!hidden && (
+              {!hidden && showDive && onDive && <DiveButton onDive={onDive} />}
+              {!hidden && !showDive && (
                 <WalkButton store={store} walked={walked} onWalked={onWalked} />
               )}
               {sound && (

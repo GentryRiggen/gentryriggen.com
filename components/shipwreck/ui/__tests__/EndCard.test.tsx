@@ -354,3 +354,46 @@ describe("the Olympic's end card (spec R7)", () => {
     );
   });
 });
+
+describe("the end card's Dive to her (R24)", () => {
+  const sank = { outcome: "sank" as const, title: "She sank.", lines: [] };
+  const floated = {
+    outcome: "floated" as const,
+    title: "She stayed afloat!",
+    lines: [],
+  };
+  function show(words: typeof sank | typeof floated, onDive?: () => void) {
+    cleanup();
+    render(
+      <EndCard
+        words={words}
+        isNew={false}
+        onWatchAgain={() => {}}
+        onWhatIf={() => {}}
+        onLook={() => {}}
+        onDive={onDive}
+      />
+    );
+    return screen.getByTestId("shipwreck-end");
+  }
+
+  it("comes first (and takes the focus) when she rests on the bottom", () => {
+    const onDive = jest.fn();
+    const card = show(sank, onDive);
+    const buttons = card.querySelectorAll("button");
+    expect(buttons[0]).toHaveAttribute("data-testid", "shipwreck-dive");
+    expect(buttons[0]).toHaveTextContent("Dive to her");
+    expect(buttons[1]).toHaveAttribute("data-testid", "shipwreck-look");
+    expect(document.activeElement).toBe(buttons[0]);
+    buttons[0].click();
+    expect(onDive).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not there without onDive, or when she floated", () => {
+    show(sank);
+    expect(screen.queryByTestId("shipwreck-dive")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("shipwreck-look"));
+    show(floated, () => {});
+    expect(screen.queryByTestId("shipwreck-dive")).toBeNull();
+  });
+});

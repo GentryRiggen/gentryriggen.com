@@ -516,7 +516,14 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
     // The sea follows the camera so its edge never shows.
     mesh.position.set(camera.position.x, 0, camera.position.z);
     // Inside her the sea is a glimpse through a porthole: no mirror pass.
-    if (!target || runtime.walkInside || camera.position.y < 0.3) return;
+    // Nor while diving (R20: the sea is not drawn at all then).
+    if (
+      !target ||
+      runtime.walkInside ||
+      runtime.dive ||
+      camera.position.y < 0.3
+    )
+      return;
     const cam = camera as PerspectiveCamera;
     const m = mirror;
     const v = m.camera;

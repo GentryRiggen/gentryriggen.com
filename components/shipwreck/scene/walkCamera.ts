@@ -9,7 +9,7 @@ import {
   type WalkerState,
   type WalkMap,
 } from "@/lib/shipwreck/walk";
-import { shipToThreeInto, type V3 } from "./cameraMath";
+import { SCENE_LENS, shipToThreeInto, type V3 } from "./cameraMath";
 
 /**
  * The walker's eyes, pure (no three.js): where the first-person camera
@@ -197,7 +197,7 @@ export function lookUnderAmbient(
 /** The field of view inside her (degrees): wider for tight rooms. */
 export const WALK_INSIDE_FOV = 65;
 /** And outside (the Canvas's own, which CameraRig restores after walk). */
-export const WALK_OUTSIDE_FOV = 42;
+export const WALK_OUTSIDE_FOV = SCENE_LENS.fov;
 /** How long the view takes to widen or narrow (s). */
 export const WALK_FOV_EASE_S = 0.4;
 

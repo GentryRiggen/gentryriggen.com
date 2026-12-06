@@ -2,18 +2,24 @@ import {
   BACKUPS_KEPT,
   CORRUPT_PREFIX,
   LEGACY_WALK_SEEN_KEY,
+  MAX_FOUND_PER_SHIP,
   SAVE_KEY,
+  SAVE_VERSION,
   SAVE_SHIP_IDS,
   emptySave,
+  foundOf,
   hasWalked,
   liveryOf,
   loadSave,
   loadSaveResult,
   parseSaveSalvaging,
+  persistSave,
   shipOf,
   whatIfOf,
+  withFound,
   withLivery,
   withWalked,
+  withStoredFound,
   withWhatIf,
   writeSave,
   wreckOf,
@@ -75,7 +81,7 @@ describe("save", () => {
       lastWhatIf: ["a", "a", 3, "", "b"],
     });
     expect(parsed?.save).toEqual({
-      v: 1,
+      v: 2,
       settings: { sound: true, speed: 30, camera: "orbit" },
       seen: { realNight: true, endings: ["sank"] },
       lastWhatIf: ["a", "b"],
@@ -127,7 +133,7 @@ describe("save", () => {
     const storage = new MemoryStorage();
     storage.setItem(
       SAVE_KEY,
-      JSON.stringify({ v: 2, settings: { speed: 100 }, extra: true })
+      JSON.stringify({ v: 3, settings: { speed: 100 }, extra: true })
     );
     const result = loadSaveResult(NOW, storage);
     expect(result.newer).toBe(true);
@@ -715,5 +721,402 @@ describe("save: the Olympic (1.31)", () => {
       wreck: "olympic",
     })!.save;
     expect(raw.wreck).toBe("olympic");
+  });
+});
+
+describe("save v2: what each ship's dive found (R26)", () => {
+  /** A save as 1.30 wrote it (v1), with every optional field set. */
+  const V1_FULL = {
+    v: 1,
+    settings: { sound: false, speed: 30, camera: "bridge" },
+    seen: { realNight: true, endings: ["sank", "broke-in-two"], walked: true },
+    lastWhatIf: ["br6", "br5"],
+    ship: "carpathia",
+    wreck: "lusitania",
+    likeStory: false,
+    whatIfByShip: {
+      lusitania: { ids: ["turbine"], portholesOpen: false },
+      fitzgerald: { ids: ["hatch1"], storm: "worse" },
+    },
+    liveryByShip: { carpathia: "cunard-1912", lusitania: "war-1915" },
+  };
+
+  it("is version 2, still under the v1 key", () => {
+    expect(SAVE_VERSION).toBe(2);
+    expect(emptySave().v).toBe(2);
+    expect(SAVE_KEY).toBe("shipwreck:v1");
+    expect(MAX_FOUND_PER_SHIP).toBe(32);
+  });
+
+  it("migrates a v1 save to v2 with every field kept", () => {
+    const parsed = parseSaveSalvaging(V1_FULL)!;
+    expect(parsed.newer).toBe(false);
+    expect(parsed.save).toEqual({ ...V1_FULL, v: 2 });
+    expect(parsed.save.found).toBeUndefined();
+    expect(foundOf(parsed.save, "titanic")).toEqual([]);
+  });
+
+  it("round-trips a v2 save with found items", () => {
+    const save = {
+      ...emptySave(),
+      found: { titanic: ["telemotor", "bow-name"], lusitania: ["x"] },
+    };
+    const storage = new MemoryStorage();
+    expect(writeSave(save, storage)).toBe(true);
+    const r = loadSaveResult(NOW, storage);
+    expect(r.writable).toBe(true);
+    expect(r.newer).toBe(false);
+    expect(r.save).toEqual(save);
+    expect(foundOf(r.save, "titanic")).toEqual(["telemotor", "bow-name"]);
+    expect(foundOf(r.save, "lusitania")).toEqual(["x"]);
+    expect(foundOf(r.save, "poseidon")).toEqual([]);
+  });
+
+  it("drops junk in found per entry, never the rest of the save", () => {
+    const many = Array.from({ length: 40 }, (_, i) => `find-${i}`);
+    const parsed = parseSaveSalvaging({
+      ...V1_FULL,
+      v: 2,
+      found: {
+        titanic: [
+          "telemotor",
+          "telemotor",
+          4,
+          null,
+          "",
+          "Bow-Name",
+          "has space",
+          "a".repeat(49),
+          "a".repeat(48),
+          { id: "x" },
+          "bow-name",
+        ],
+        lusitania: "turbine",
+        fitzgerald: { 0: "bell" },
+        carpathia: [],
+        britannic: [7, "BAD"],
+        concordia: many,
+        "andrea-doria": ["bell"],
+        __proto__: ["bell"],
+        constructor: ["bell"],
+      },
+    })!;
+    expect(parsed.newer).toBe(false);
+    expect(parsed.save).toEqual({
+      ...V1_FULL,
+      v: 2,
+      found: {
+        titanic: ["telemotor", "a".repeat(48), "bow-name"],
+        concordia: many.slice(0, 32),
+      },
+    });
+  });
+
+  it("drops a found that is not a map, or holds an own __proto__ key", () => {
+    for (const junk of [null, 3, "titanic", ["telemotor"], true]) {
+      const parsed = parseSaveSalvaging({ ...V1_FULL, found: junk })!;
+      expect(parsed.save).toEqual({ ...V1_FULL, v: 2 });
+    }
+    // JSON.parse makes "__proto__" an own key, unlike an object literal.
+    const text = JSON.stringify({ ...V1_FULL, v: 2 }).replace(
+      /}$/,
+      ',"found":{"__proto__":["bell"],"titanic":["bell"]}}'
+    );
+    const parsed = parseSaveSalvaging(JSON.parse(text))!.save;
+    expect(parsed.found).toEqual({ titanic: ["bell"] });
+    expect(Object.getPrototypeOf(parsed.found)).toBe(Object.prototype);
+    expect(foundOf(parsed, "titanic")).toEqual(["bell"]);
+  });
+
+  it("still rejects a version that is not a number, finite or at least 1", () => {
+    for (const v of [0, -1, 0.5, NaN, Infinity, "2", null, undefined])
+      expect(parseSaveSalvaging({ ...V1_FULL, v })).toBeNull();
+  });
+
+  it("reads a v3 save but never writes it", () => {
+    const storage = new MemoryStorage();
+    const text = JSON.stringify({
+      ...V1_FULL,
+      v: 3,
+      found: { titanic: ["telemotor"] },
+      somethingNew: { a: 1 },
+    });
+    storage.setItem(SAVE_KEY, text);
+    const r = loadSaveResult(NOW, storage);
+    expect(r.newer).toBe(true);
+    expect(r.writable).toBe(false);
+    expect(foundOf(r.save, "titanic")).toEqual(["telemotor"]);
+    expect(storage.getItem(SAVE_KEY)).toBe(text);
+    expect(storage.backups()).toHaveLength(0);
+  });
+
+  it("loads a stored v1 save as writable and writes it back as v2, intact", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, JSON.stringify(V1_FULL));
+    const r = loadSaveResult(NOW, storage);
+    expect(r.writable).toBe(true);
+    expect(r.newer).toBe(false);
+    expect(storage.backups()).toHaveLength(0);
+    expect(writeSave(withFound(r.save, "titanic", "telemotor"), storage)).toBe(
+      true
+    );
+    const written = JSON.parse(storage.getItem(SAVE_KEY)!);
+    expect(written).toEqual({
+      ...V1_FULL,
+      v: 2,
+      found: { titanic: ["telemotor"] },
+    });
+    expect(storage.getItem(SAVE_KEY)).toContain('"v":2');
+  });
+
+  it("still backs up unreadable text and starts a fresh v2 save", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, '{"v":2,"found":');
+    const r = loadSaveResult(NOW, storage);
+    expect(r.save).toEqual(emptySave());
+    expect(r.save.v).toBe(2);
+    expect(r.writable).toBe(true);
+    expect(storage.backups()).toHaveLength(1);
+    expect(storage.getItem(storage.backups()[0])).toBe('{"v":2,"found":');
+    expect(storage.getItem(SAVE_KEY)).toBe('{"v":2,"found":');
+  });
+
+  it("withFound adds a find once and is the same save on repeat", () => {
+    const base = emptySave();
+    const once = withFound(base, "titanic", "telemotor");
+    expect(once).not.toBe(base);
+    expect(base.found).toBeUndefined();
+    expect(foundOf(once, "titanic")).toEqual(["telemotor"]);
+    expect(withFound(once, "titanic", "telemotor")).toBe(once);
+    const twice = withFound(once, "lusitania", "telemotor");
+    expect(twice.found).toEqual({
+      titanic: ["telemotor"],
+      lusitania: ["telemotor"],
+    });
+    // The earlier saves are untouched.
+    expect(once.found).toEqual({ titanic: ["telemotor"] });
+    const third = withFound(twice, "titanic", "bow-name");
+    expect(foundOf(third, "titanic")).toEqual(["telemotor", "bow-name"]);
+    expect(foundOf(twice, "titanic")).toEqual(["telemotor"]);
+  });
+
+  it("withFound ignores an invalid id, an unknown ship and a full ship", () => {
+    const base = emptySave();
+    for (const bad of ["", "Bow", "a b", "a".repeat(49), "x/y"])
+      expect(withFound(base, "titanic", bad)).toBe(base);
+    expect(withFound(base, "__proto__" as never, "bell")).toBe(base);
+    expect(withFound(base, "andrea-doria" as never, "bell")).toBe(base);
+    let full = base;
+    for (let i = 0; i < MAX_FOUND_PER_SHIP; i++)
+      full = withFound(full, "titanic", `find-${i}`);
+    expect(foundOf(full, "titanic")).toHaveLength(MAX_FOUND_PER_SHIP);
+    expect(withFound(full, "titanic", "one-more")).toBe(full);
+    // Another ship still has room.
+    expect(foundOf(withFound(full, "poseidon", "bell"), "poseidon")).toEqual([
+      "bell",
+    ]);
+  });
+});
+
+describe("persistSave: two tabs never lose each other's finds", () => {
+  it("merges each tab's find into the stored save", () => {
+    const storage = new MemoryStorage();
+    // Both tabs loaded the same empty save, then each found one thing.
+    const tabA = withFound(emptySave(), "titanic", "telemotor");
+    const tabB = withFound(
+      withFound(emptySave(), "titanic", "bow-name"),
+      "lusitania",
+      "whistle"
+    );
+    const a = persistSave(tabA, storage);
+    expect(a.ok).toBe(true);
+    expect(a.newer).toBe(false);
+    expect(a.save).toBe(tabA);
+    const b = persistSave(tabB, storage);
+    expect(b.ok).toBe(true);
+    // The stored find first, then the tab's own.
+    expect(foundOf(b.save, "titanic")).toEqual(["telemotor", "bow-name"]);
+    expect(foundOf(b.save, "lusitania")).toEqual(["whistle"]);
+    const stored = JSON.parse(storage.getItem(SAVE_KEY)!);
+    expect(stored.found).toEqual({
+      titanic: ["telemotor", "bow-name"],
+      lusitania: ["whistle"],
+    });
+    // Tab A persists again (its settings changed): B's finds stay.
+    const again = persistSave(
+      { ...tabA, settings: { ...tabA.settings, sound: false } },
+      storage
+    );
+    expect(foundOf(again.save, "titanic")).toEqual(["telemotor", "bow-name"]);
+    expect(foundOf(again.save, "lusitania")).toEqual(["whistle"]);
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).settings.sound).toBe(false);
+  });
+
+  it("never writes over a newer build's stored save", () => {
+    const storage = new MemoryStorage();
+    const text = JSON.stringify({
+      v: 3,
+      settings: { sound: true, speed: 30, camera: "orbit" },
+      seen: { realNight: false, endings: [] },
+      lastWhatIf: [],
+      found: { titanic: ["telemotor"] },
+    });
+    storage.setItem(SAVE_KEY, text);
+    const mine = withFound(emptySave(), "titanic", "bow-name");
+    const r = persistSave(mine, storage);
+    expect(r).toEqual({ ok: false, save: mine, newer: true });
+    expect(storage.getItem(SAVE_KEY)).toBe(text);
+  });
+
+  it("drops junk in the stored finds per entry, keeping the good ones", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        ...emptySave(),
+        found: {
+          titanic: ["telemotor", "BAD ID", 5, "telemotor", "bow-name"],
+          lusitania: "whistle",
+          "andrea-doria": ["bell"],
+        },
+      })
+    );
+    const mine = withFound(emptySave(), "titanic", "rail");
+    const r = persistSave(mine, storage);
+    expect(r.ok).toBe(true);
+    expect(r.save.found).toEqual({
+      titanic: ["telemotor", "bow-name", "rail"],
+    });
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).found).toEqual({
+      titanic: ["telemotor", "bow-name", "rail"],
+    });
+  });
+
+  it("backs up unreadable stored text before writing over it", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, "{oops");
+    const mine = withFound(emptySave(), "titanic", "rail");
+    expect(persistSave(mine, storage, NOW)).toEqual({
+      ok: true,
+      save: mine,
+      newer: false,
+    });
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).found).toEqual({
+      titanic: ["rail"],
+    });
+    expect(storage.backups()).toEqual([`${CORRUPT_PREFIX}:${NOW}`]);
+    expect(storage.getItem(`${CORRUPT_PREFIX}:${NOW}`)).toBe("{oops");
+  });
+
+  it("backs up a save that went bad after load on the next persist", () => {
+    const storage = new MemoryStorage();
+    const first = withFound(emptySave(), "titanic", "rail");
+    writeSave(first, storage);
+    const loaded = loadSaveResult(NOW, storage);
+    expect(loaded.writable).toBe(true);
+    expect(storage.backups()).toEqual([]);
+    // Something else (another build, a broken extension) spoils it now.
+    for (const bad of ["{oops", "null", '"text"', "[1,2]", '{"v":0}']) {
+      storage.setItem(SAVE_KEY, bad);
+      const r = persistSave(loaded.save, storage, NOW);
+      expect(r.ok).toBe(true);
+      expect(storage.backups().map((k) => storage.getItem(k))).toContain(bad);
+      expect(JSON.parse(storage.getItem(SAVE_KEY)!).found).toEqual({
+        titanic: ["rail"],
+      });
+    }
+    // Only the last three backups are kept.
+    expect(storage.backups()).toHaveLength(BACKUPS_KEPT);
+  });
+
+  it("writes nothing when the unreadable save cannot be backed up", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, "{oops");
+    storage.failWrites = true;
+    const mine = withFound(emptySave(), "titanic", "rail");
+    expect(persistSave(mine, storage, NOW)).toEqual({
+      ok: false,
+      save: mine,
+      newer: false,
+    });
+    storage.failWrites = false;
+    expect(storage.getItem(SAVE_KEY)).toBe("{oops");
+    expect(storage.backups()).toEqual([]);
+  });
+
+  it("writes nothing when only the backup slot refuses", () => {
+    // The backup's own write fails but the main key would take it: the
+    // unreadable save must still not be lost.
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, "{oops");
+    const setItem = storage.setItem.bind(storage);
+    storage.setItem = (k: string, v: string) => {
+      if (k.startsWith(CORRUPT_PREFIX)) throw new Error("quota");
+      setItem(k, v);
+    };
+    const mine = withFound(emptySave(), "titanic", "rail");
+    expect(persistSave(mine, storage, NOW).ok).toBe(false);
+    expect(storage.getItem(SAVE_KEY)).toBe("{oops");
+  });
+
+  it("backs up the same unreadable save once over two persists whose main write fails", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, "{oops");
+    const setItem = storage.setItem.bind(storage);
+    storage.setItem = (k: string, v: string) => {
+      if (k === SAVE_KEY) throw new Error("quota");
+      setItem(k, v);
+    };
+    const mine = withFound(emptySave(), "titanic", "rail");
+    expect(persistSave(mine, storage, NOW).ok).toBe(false);
+    expect(persistSave(mine, storage, NOW + 1000).ok).toBe(false);
+    expect(storage.backups()).toEqual([`${CORRUPT_PREFIX}:${NOW}`]);
+    expect(storage.getItem(SAVE_KEY)).toBe("{oops");
+  });
+
+  it("leaves no backup the index does not list when the index write fails", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(SAVE_KEY, "{oops");
+    const setItem = storage.setItem.bind(storage);
+    storage.setItem = (k: string, v: string) => {
+      if (k === SAVE_KEY || k.endsWith(":index")) throw new Error("quota");
+      setItem(k, v);
+    };
+    const mine = withFound(emptySave(), "titanic", "rail");
+    expect(persistSave(mine, storage, NOW).ok).toBe(false);
+    expect(persistSave(mine, storage, NOW + 1000).ok).toBe(false);
+    // Neither persist left an orphaned slot behind.
+    expect(storage.backups()).toEqual([]);
+    expect(storage.getItem(SAVE_KEY)).toBe("{oops");
+  });
+
+  it("does not back up a readable stored save", () => {
+    const storage = new MemoryStorage();
+    writeSave(withFound(emptySave(), "titanic", "rail"), storage);
+    persistSave(withFound(emptySave(), "titanic", "bow-name"), storage, NOW);
+    expect(storage.backups()).toEqual([]);
+  });
+
+  it("caps a ship at MAX_FOUND_PER_SHIP, the stored ones first", () => {
+    const theirs = Array.from({ length: 30 }, (_, i) => `a-${i}`);
+    const mine = Array.from({ length: 5 }, (_, i) => `b-${i}`).reduce(
+      (s, id) => withFound(s, "titanic", id),
+      emptySave()
+    );
+    const merged = withStoredFound(mine, { titanic: theirs });
+    expect(foundOf(merged, "titanic")).toEqual([...theirs, "b-0", "b-1"]);
+    expect(foundOf(merged, "titanic")).toHaveLength(MAX_FOUND_PER_SHIP);
+    // Nothing new: the same save.
+    const same = withFound(emptySave(), "titanic", "x");
+    expect(withStoredFound(same, { titanic: ["x"] })).toBe(same);
+    expect(withStoredFound(same, undefined)).toBe(same);
+  });
+
+  it("fails quietly without storage, or when storage refuses", () => {
+    const save = emptySave();
+    expect(persistSave(save, null)).toEqual({ ok: false, save, newer: false });
+    const storage = new MemoryStorage();
+    storage.failWrites = true;
+    expect(persistSave(save, storage).ok).toBe(false);
   });
 });
