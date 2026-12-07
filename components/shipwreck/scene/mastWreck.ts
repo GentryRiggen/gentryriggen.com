@@ -27,6 +27,11 @@ import { easeToWorld } from "./funnelWreck";
  * and bends its small mesh in place: no new meshes, no draws.
  */
 
+/** How far the Arizona's foremast tips forward after her blast (14°). */
+export const FOREMAST_TILT_RAD = (14 * Math.PI) / 180;
+/** Over how long it tips (s). */
+export const FOREMAST_TILT_S = 5;
+
 /** Its pole's axis over the floor as it lies (its crow's nest on the floor). */
 export const MAST_LIFT_M = 1.15;
 /** How far it is bent (radians, about 30°), its top toward her bow. */
@@ -217,7 +222,7 @@ const w3 = new Vector3();
  */
 export function poseForemast(
   model: TitanicHandles,
-  spec: Pick<ShipSpec, "decks" | "depth" | "seaDepthM">,
+  spec: Pick<ShipSpec, "decks" | "depth" | "seaDepthM" | "bomb">,
   track: SimTrack,
   t: number
 ): void {
@@ -228,6 +233,20 @@ export function poseForemast(
   group.quaternion.identity();
   group.scale.set(1, 1, 1);
   const from = foremastLaysAt(track);
+  // The Arizona's: her magazine's blast tips it forward, its fighting top
+  // over her bow (spec R11), and there it stays.
+  const blast =
+    spec.bomb && from === null
+      ? track.events.find((e) => e.kind === "explosion")
+      : undefined;
+  if (blast) {
+    const u = Math.min(1, Math.max(0, t - blast.t) / FOREMAST_TILT_S);
+    const k = u * u * (3 - 2 * u);
+    model.showForemastWires?.(k === 0);
+    // Three's z is the ship's -y: a turn about it by -a leans the top to +x.
+    group.rotation.set(0, 0, -FOREMAST_TILT_RAD * k);
+    return;
+  }
   const u = from === null ? 0 : Math.min(1, Math.max(0, t - from) / MAST_LAY_S);
   const k = u * u * (3 - 2 * u);
   model.showForemastWires?.(k === 0);

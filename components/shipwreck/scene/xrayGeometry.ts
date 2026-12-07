@@ -1372,6 +1372,9 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // promenade decks, open) have no rooms to block out; the X-ray shows her
   // compartments' and boxes' water. Her Grand Salon's room is a follow-up.
   normandie: {},
+  // None yet: her X-ray shows her compartments' water (her rooms are a
+  // follow-up).
+  arizona: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

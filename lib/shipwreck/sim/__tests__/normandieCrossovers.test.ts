@@ -25,6 +25,7 @@ import { simulate } from "../run";
  * | Costa Concordia             | aground | 25°       | 5,700 t            |
  * | Poseidon                    | aground | 26°       | 9,000 t            |
  * | Icon of the Seas            | aground | 23°       | 17,900 t           |
+ * | Arizona                     | aground | 79°       | (her own run)      |
  *
  * None goes over by 6 AM. Each keeps her own compartments, keel to deck
  * with no tween-deck rooms, so the river that comes in falls low and
@@ -54,6 +55,7 @@ const IN_FIRE: Record<Other, string> = {
   concordia: "aground",
   poseidon: "aground",
   icon: "aground",
+  arizona: "aground",
 };
 
 const IN_WRECK: Record<OtherWreck, string> = {
@@ -65,6 +67,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "capsized",
+  arizona: "aground",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

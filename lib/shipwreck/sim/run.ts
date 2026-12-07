@@ -103,6 +103,7 @@ import {
   speedAt,
 } from "./headway";
 import { type MassModel, buildMass, massOf } from "./mass";
+import { bombOpenings, hasBigBomb, hasBlast, holdsRealBlast } from "./bomb";
 import { holdsRealMine, mineOpenings } from "./mine";
 import { floorAt, floorTopNear, seabedSlopeNear } from "./seabed";
 import type { BodyPose, SimFrame, SimTrack } from "./track";
@@ -266,6 +267,8 @@ export function whatIfOpenings(
       ? specOpenings(spec, spec.torpedo, ids)
       : torpedoOpenings(spec, ids);
   if (spec.cause === "mine") return mineOpenings(spec, whatIfSpots(spec), ids);
+  // An air raid: the near misses always, the big bomb where chosen.
+  if (spec.cause === "bomb") return bombOpenings(spec, ids);
   const out: Opening[] = [];
   for (const id of ids) {
     const comp = spec.compartments.find((c) => c.id === id);
@@ -338,6 +341,8 @@ function stormOpenings(spec: ShipSpec, ids: readonly string[]): RunOpening[] {
 export function whatIfRealIds(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
   if (spec.cause === "fire") return [];
+  // An air raid's real spot: where the big bomb struck.
+  if (spec.cause === "bomb") return spec.bomb ? [spec.bomb.spot] : [];
   if (spec.cause === "storm") {
     // Every hatch, her topside damage, and each grounding strip her real
     // run holds.
@@ -660,6 +665,9 @@ interface World {
    *  land, and the next one's number (`torpedo-hit` index). */
   hitTimes: number[];
   nextHit: number;
+  /** An air raid's magazine blast still to come (shown s), or null: its
+   *  `explosion` event. */
+  blastAt: number | null;
   /** Forward way (none for the Titanic), lost for good at the first touch. */
   headway: ShipSpec["headway"];
   wayLost: boolean;
@@ -1674,7 +1682,9 @@ function buildWorld(
             (p) => p.compartmentId === o.compartmentId && p.x === o.x
           )
         )),
-    spec.cause !== "mine" || holdsRealMine(spec, openings)
+    spec.cause === "bomb"
+      ? holdsRealBlast(spec, openings)
+      : spec.cause !== "mine" || holdsRealMine(spec, openings)
   );
   // Rooms side by side in a box (`rooms`, the sim's own): its first room
   // in the box's place, the others after every box.
@@ -1750,9 +1760,15 @@ function buildWorld(
   const timed = all.filter((p) => p.t > 0).sort((a, b) => a.t - b.t);
   // A ship with her own hits: each later time her holes open is a torpedo
   // (each hit's pieces share its time), numbered on from the first event's.
+  // An air raid: the big bomb's strike (her near misses are not hits).
+  const bombAt = spec.bomb?.hitT;
   const hitTimes = spec.torpedo
     ? [...new Set(timed.map((p) => p.t))].sort((a, b) => a - b)
-    : [];
+    : spec.cause === "bomb" &&
+        bombAt !== undefined &&
+        hasBigBomb(spec, hullOpenings)
+      ? [bombAt]
+      : [];
   const nextHit = all.some((p) => p.t <= 0) ? 2 : 1;
   if (opts.portholesOpen ?? true) pending.push(...portholeOpenings(spec, hull));
   // Hull openings and portholes at or forward of `ram.fromX` see the ram head.
@@ -1833,6 +1849,8 @@ function buildWorld(
     timed,
     hitTimes,
     nextHit,
+    blastAt:
+      spec.bomb && hasBlast(spec, hullOpenings) ? spec.bomb.blastT : null,
     headway: headwayOf(spec.headway, opts),
     wayLost: false,
     wayLostAt: null,
@@ -2513,6 +2531,11 @@ function step(w: World): void {
       emit(w, "torpedo-hit", w.nextHit);
     w.nextHit += 1;
   }
+  // An air raid's magazine goes up.
+  if (w.blastAt !== null && w.blastAt <= w.t) {
+    w.blastAt = null;
+    if (w.bodies.some((b) => b.mode === "float")) emit(w, "explosion");
+  }
   const compressed = w.bodies.every((b) => b.mode !== "float");
   const dt = w.steady
     ? SIM_STEP_S
@@ -2738,7 +2761,8 @@ function step(w: World): void {
             w.spec.cause === "mine" ||
             w.spec.cause === "rocks" ||
             w.spec.cause === "collision" ||
-            w.spec.cause === "fire") &&
+            w.spec.cause === "fire" ||
+            w.spec.cause === "bomb") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&
@@ -2813,7 +2837,9 @@ function step(w: World): void {
       : afloat.length === 0
         ? "sank"
         : // At Pier 88 a ship sitting on the river's mud lies there.
-          spec.cause === "fire" && afloat.some((b) => b.grounded)
+          // So does a battleship settled on the harbour bottom.
+          (spec.cause === "fire" || spec.cause === "bomb") &&
+            afloat.some((b) => b.grounded)
           ? "aground"
           : spec.endS !== undefined && afloat.some((b) => cos(b.roll) < 0)
             ? "capsized"

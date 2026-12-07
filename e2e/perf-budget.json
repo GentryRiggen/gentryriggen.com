@@ -186,5 +186,9 @@
   "shipwreck-normandie-fire": {
     "calls": 76,
     "triangles": 304463
+  },
+  "shipwreck-arizona-raid": {
+    "calls": 60,
+    "triangles": 98279
   }
 }

@@ -133,6 +133,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   // R20 of the Normandie's spec (its anchor added: two of R20's finds lie
   // over the water in her real rest).
   normandie: ["name", "anchor", "propeller", "windows", "forefoot", "funnels"],
+  // The Arizona's spec (R10): her wreck as it lies today, a memorial.
+  arizona: ["barbette", "mainmast", "black-tears", "bow", "porthole"],
 };
 
 /**
@@ -155,7 +157,11 @@ function specSources(): Set<string> {
   const normandie = read("2026-12-06-shipwreck-normandie-design.md");
   const from = normandie.indexOf("\nSources:\n");
   const to = normandie.indexOf("\n\n", normandie.indexOf("- [", from));
+  const arizona = read("2026-12-07-shipwreck-arizona-design.md");
+  const aFrom = arizona.indexOf("\nSources:\n");
+  const aTo = arizona.indexOf("\n\n", arizona.indexOf("- [", aFrom));
   return new Set([
+    ...urls(arizona.slice(aFrom, aTo)),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),

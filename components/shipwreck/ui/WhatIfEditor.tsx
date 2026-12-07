@@ -234,6 +234,22 @@ function wordsOf(spec: ShipSpec) {
         icon: "fire" as const,
         go: "Go: start the fire with these choices",
       };
+    case "bomb":
+      // The air raid (the Arizona's morning, or a ship in it): where the
+      // big bomb lands, or nowhere (spec R12). The near misses always
+      // happen.
+      return {
+        lead: "Tap where the big bomb lands, or clear it so it misses. Will she float?",
+        group: "Where the big bomb lands",
+        diagram: `${spec.name}'s side, bow to the right. Tap a room to drop the big bomb there, or tap it again to take it away.`,
+        note: "Stern ← · → Bow. Red: where the big bomb lands. A bomb on a magazine (where the gunpowder for her big guns was kept) sets it off. White lines: watertight walls.",
+        real: "Like the real morning",
+        realAria:
+          "Like the real morning: the big bomb lands by turret 2 and sets off the magazine",
+        clear: "Clear: the big bomb misses",
+        icon: "plane" as const,
+        go: "Go: start the morning with these choices",
+      };
     case "collision": {
       // HMS Hawke's bow (the Olympic's afternoon, or a ship in it): her
       // starboard side, and her real afternoon's rooms counted for her.
@@ -326,6 +342,8 @@ export default function WhatIfEditor({
   const fire = spec.cause === "fire";
   // A wave ship: seven spots the wave smashes, and how big a wave.
   const wavy = spec.cause === "wave";
+  // An air raid (the Arizona's): where the big bomb lands, or a miss.
+  const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
   // Lusitania; a mine ship's are among her toggles).
   const hasPortholes = torpedo && (spec.portholes?.length ?? 0) > 0;
@@ -433,8 +451,9 @@ export default function WhatIfEditor({
     (!wavy || wave === "real") &&
     (!fire || (water === "real" && !seaCocks));
   // No damage at all is a storm ship's question too (every cover tight),
-  // and a rocks ship's: no tear, and she sails safely past.
-  const canGo = ram || storm || rocks || wavy || fire || ids.length > 0;
+  // a rocks ship's (no tear, and she sails safely past) and an air raid's
+  // (the big bomb misses, spec R12).
+  const canGo = ram || storm || rocks || wavy || fire || bomb || ids.length > 0;
   const ramName = ram ? `the ${shortNameOf(getShip(rammer))}` : "";
 
   const chip = (id: string, short?: string) => {
@@ -488,6 +507,13 @@ export default function WhatIfEditor({
         : ids.length === 1
           ? `Mine: ${spotLabel(spec, ids[0])}`
           : `${ids.length} mines`;
+  else if (bomb)
+    count =
+      ids.length === 0
+        ? "The big bomb misses"
+        : ids.length === 1
+          ? `Big bomb: ${spotLabel(spec, ids[0])}`
+          : `${ids.length} big bombs`;
   else if (rocks)
     count =
       ids.length === 0

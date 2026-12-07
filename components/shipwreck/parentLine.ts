@@ -21,6 +21,8 @@ export const PARENT_LINES: Record<ShipId, string> = {
   icon: "The Icon of the Seas is a real cruise ship sailing today, one of the biggest ships in the world. She has never sunk: every wreck here is pretend.",
   normandie:
     "This is the Normandie in 1942. A fire broke out aboard her at her pier in New York, and in the night she rolled over in the shallow river. In the fire, one person died and about 285 were hurt. This game shows only the ship. You can walk her open decks.",
+  arizona:
+    "This is the battleship USS Arizona at Pearl Harbor, Hawaii, on 7 December 1941. Planes bombed the ships in the harbour, and a bomb set off her front magazine. 1,177 sailors were lost, and many still rest aboard her: her wreck is a memorial today. This game shows only the ship, never people.",
 };
 
 /** The Titanic's line (the 1.0 line). */

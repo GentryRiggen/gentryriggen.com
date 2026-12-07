@@ -19,7 +19,8 @@ const BLACK_TOPSIDES = 0x121315;
  * the same shape, so a swap stays colours only (shipModel's liveries). The
  * hull's topsides, bottom, boot-top and the line under the sheer, the
  * funnels, masts and boats change; walls painted her topsides' colour (a
- * laker's deck edge) follow it; the dazzle is off. Everything else (the
+ * laker's deck edge) follow it, and boxes too where `paintedBoxes` says
+ * so (a warship's turrets); the dazzle is off. Everything else (the
  * white houses, the names) stays hers.
  */
 export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
@@ -54,6 +55,13 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
     blocks: base.blocks?.map((b) =>
       b.wallColor === oldTopsides ? { ...b, wallColor: fun.topsides } : b
     ),
+    // A warship's turrets and gun houses are painted her topsides' colour
+    // (the Arizona's): they follow it too.
+    ...(base.paintedBoxes && {
+      boxes: base.boxes?.map((b) =>
+        b.color === oldTopsides ? { ...b, color: fun.topsides } : b
+      ),
+    }),
     ...(marked && {
       funnels: base.funnels.map((f) => {
         if (!f.emblem?.realOnly && !f.wave?.realOnly) return f;

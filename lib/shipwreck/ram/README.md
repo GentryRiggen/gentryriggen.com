@@ -187,56 +187,66 @@ or an end landed with its deck under: sunk onto the 20 m floor), "afloat"
 (the rest). Water aboard at the end in brackets; reach is the rammer's
 crush (m), the hole's area and its part under water (m²).
 
-| Rammer     | Struck ship | p (m) | Reach (m) | Hole (m²), under | The struck ship                                       | The rammer      |
-| ---------- | ----------- | ----- | --------- | ---------------- | ----------------------------------------------------- | --------------- |
-| titanic    | olympic     | 14.1  | 20.0      | 610, 286         | afloat, steady (14614 t)                              | afloat (991 t)  |
-| titanic    | lusitania   | 13.4  | 20.3      | 1084, 278        | **floor** (72731 t)                                   | afloat (994 t)  |
-| titanic    | fitzgerald  | 11.4  | 56.7      | 748, 266         | **sank** at 8 min                                     | afloat (6107 t) |
-| titanic    | carpathia   | 9.8   | 19.0      | 495, 194         | afloat (5986 t)                                       | afloat (994 t)  |
-| titanic    | britannic   | 14.3  | 22.1      | 1202, 294        | afloat (15213 t, list 6.4°)                           | afloat (994 t)  |
-| titanic    | concordia   | 17.8  | 19.2      | 621, 233         | afloat, steady (11578 t)                              | afloat (993 t)  |
-| titanic    | poseidon    | 18.0  | 43.1      | 1109, 267        | afloat (74095 t, list 19.2°)                          | afloat (2733 t) |
-| olympic    | (any)       |       |           |                  | as the Titanic (her copy)                             | as the Titanic  |
-| lusitania  | titanic     | 14.1  | 28.5      | 609, 284         | afloat (14616 t)                                      | afloat (1029 t) |
-| lusitania  | fitzgerald  | 11.4  | 61.4      | 743, 264         | **sank** at 8 min (R_T 65%)                           | afloat (4838 t) |
-| lusitania  | carpathia   | 9.8   | 26.3      | 570, 232         | **floor** (30489 t)                                   | afloat (1029 t) |
-| lusitania  | britannic   | 14.3  | 29.5      | 1182, 286        | afloat (15177 t, list 6.3°)                           | afloat (1029 t) |
-| lusitania  | concordia   | 17.8  | 26.0      | 634, 249         | afloat, steady (11579 t)                              | afloat (1029 t) |
-| lusitania  | poseidon    | 18.0  | 58.9      | 1115, 269        | afloat (54457 t, list 25.8°)                          | afloat (4838 t) |
-| fitzgerald | titanic     | 10.4  | 10.4      | 337, 210         | afloat, steady (14617 t)                              | afloat (1564 t) |
-| fitzgerald | lusitania   | 10.3  | 10.3      | 576, 208         | **floor** (72734 t)                                   | afloat (1564 t) |
-| fitzgerald | carpathia   | 9.1   | 9.1       | 332, 156         | afloat (5989 t)                                       | afloat (1564 t) |
-| fitzgerald | britannic   | 11.0  | 11.0      | 700, 224         | afloat (15218 t, list 6.7°)                           | afloat (1564 t) |
-| fitzgerald | concordia   | 11.4  | 11.4      | 359, 220         | afloat, steady (11577 t)                              | afloat (1565 t) |
-| fitzgerald | poseidon    | 18.0  | 31.1      | 899, 306         | afloat (48924 t, list 26.6°)                          | afloat (6654 t) |
-| carpathia  | titanic     | 7.6   | 7.6       | 287, 121         | afloat, steady (7311 t)                               | afloat (99 t)   |
-| carpathia  | lusitania   | 7.6   | 7.6       | 443, 120         | **floor** (72730 t)                                   | afloat (98 t)   |
-| carpathia  | fitzgerald  | 10.9  | 11.7      | 462, 176         | **sank** at 7 min                                     | afloat (2294 t) |
-| carpathia  | britannic   | 7.7   | 7.7       | 563, 124         | afloat (7658 t, list 5.1°)                            | afloat (99 t)   |
-| carpathia  | concordia   | 7.7   | 7.7       | 287, 119         | afloat, steady (6132 t)                               | afloat (99 t)   |
-| carpathia  | poseidon    | 10.7  | 10.7      | 678, 177         | afloat (7217 t, list 13.1°)                           | afloat (2294 t) |
-| britannic  | (any)       |       |           |                  | as the Titanic, but the Carpathia **floor** (30488 t) | as the Titanic  |
-| concordia  | titanic     | 14.1  | 41.5      | 343, 13          | afloat, steady (33 t)                                 | afloat (2147 t) |
-| concordia  | lusitania   | 13.4  | 37.6      | 576, 13          | **floor** (72732 t)                                   | afloat (611 t)  |
-| concordia  | fitzgerald  | 11.4  | 74.7      | 261, 16          | **sank** at 8 min (R_T 87%)                           | afloat (9569 t) |
-| concordia  | carpathia   | 9.8   | 40.8      | 289, 13          | **floor** (30489 t)                                   | afloat (2146 t) |
-| concordia  | britannic   | 14.3  | 43.0      | 651, 14          | afloat (15228 t, list 6.6°)                           | afloat (2146 t) |
-| concordia  | poseidon    | 18.0  | 49.2      | 627, 15          | afloat (83737 t, list 16.0°)                          | afloat (2146 t) |
-| poseidon   | titanic     | 14.1  | 45.2      | 347, 34          | afloat (623 t, list 4.8°)                             | afloat (1786 t) |
-| poseidon   | lusitania   | 13.4  | 43.2      | 655, 33          | **floor** (72730 t)                                   | afloat (1786 t) |
-| poseidon   | fitzgerald  | 11.4  | 70.3      | 310, 38          | **sank** at 7 min (R_T 18%)                           | afloat (2464 t) |
-| poseidon   | carpathia   | 9.8   | 40.6      | 328, 33          | **floor** (30489 t)                                   | afloat (1787 t) |
-| poseidon   | britannic   | 14.3  | 51.9      | 705, 35          | afloat (15228 t, list 6.6°)                           | afloat (2464 t) |
-| poseidon   | concordia   | 17.8  | 40.5      | 348, 34          | afloat, steady (7897 t)                               | afloat (1786 t) |
-| normandie  | titanic     | 14.1  | 65.1      | 584, 247         | afloat (14620 t, list 1.2°; R_T 88%)                  | afloat (8522 t) |
-| normandie  | lusitania   | 13.4  | 64.7      | 1080, 247        | **floor** (72732 t)                                   | afloat (8521 t) |
-| normandie  | fitzgerald  | 11.4  | 67.7      | 710, 249         | **sank** at 8 min (R_T 48%)                           | afloat (8521 t) |
-| normandie  | carpathia   | 9.8   | 57.8      | 605, 241         | **floor** (30489 t)                                   | afloat (3777 t) |
-| normandie  | britannic   | 14.3  | 65.2      | 1130, 248        | afloat (15218 t, list 6.7°; R_T 86%)                  | afloat (8521 t) |
-| normandie  | concordia   | 17.8  | 58.0      | 658, 247         | afloat, steady (11577 t)                              | afloat (3778 t) |
-| normandie  | poseidon    | 18.0  | 65.4      | 1088, 252        | afloat (73796 t, list 20.6°; R_T 65%)                 | afloat (8520 t) |
-| normandie  | icon        | 24.2  | 65.4      | 1132, 260        | **floor** (82190 t, list 24.1°; R_T 56%)              | afloat (8523 t) |
-| (any)      | normandie   |       | 8.0–48.9  | 285–685, 12–294  | afloat from every bow (13043–15124 t, list under 2°)  | afloat          |
+| Rammer     | Struck ship | p (m) | Reach (m) | Hole (m²), under | The struck ship                                                                                                                                                                      | The rammer                       |
+| ---------- | ----------- | ----- | --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| titanic    | olympic     | 14.1  | 20.0      | 610, 286         | afloat, steady (14614 t)                                                                                                                                                             | afloat (991 t)                   |
+| titanic    | lusitania   | 13.4  | 20.3      | 1084, 278        | **floor** (72731 t)                                                                                                                                                                  | afloat (994 t)                   |
+| titanic    | fitzgerald  | 11.4  | 56.7      | 748, 266         | **sank** at 8 min                                                                                                                                                                    | afloat (6107 t)                  |
+| titanic    | carpathia   | 9.8   | 19.0      | 495, 194         | afloat (5986 t)                                                                                                                                                                      | afloat (994 t)                   |
+| titanic    | britannic   | 14.3  | 22.1      | 1202, 294        | afloat (15213 t, list 6.4°)                                                                                                                                                          | afloat (994 t)                   |
+| titanic    | concordia   | 17.8  | 19.2      | 621, 233         | afloat, steady (11578 t)                                                                                                                                                             | afloat (993 t)                   |
+| titanic    | poseidon    | 18.0  | 43.1      | 1109, 267        | afloat (74095 t, list 19.2°)                                                                                                                                                         | afloat (2733 t)                  |
+| olympic    | (any)       |       |           |                  | as the Titanic (her copy)                                                                                                                                                            | as the Titanic                   |
+| lusitania  | titanic     | 14.1  | 28.5      | 609, 284         | afloat (14616 t)                                                                                                                                                                     | afloat (1029 t)                  |
+| lusitania  | fitzgerald  | 11.4  | 61.4      | 743, 264         | **sank** at 8 min (R_T 65%)                                                                                                                                                          | afloat (4838 t)                  |
+| lusitania  | carpathia   | 9.8   | 26.3      | 570, 232         | **floor** (30489 t)                                                                                                                                                                  | afloat (1029 t)                  |
+| lusitania  | britannic   | 14.3  | 29.5      | 1182, 286        | afloat (15177 t, list 6.3°)                                                                                                                                                          | afloat (1029 t)                  |
+| lusitania  | concordia   | 17.8  | 26.0      | 634, 249         | afloat, steady (11579 t)                                                                                                                                                             | afloat (1029 t)                  |
+| lusitania  | poseidon    | 18.0  | 58.9      | 1115, 269        | afloat (54457 t, list 25.8°)                                                                                                                                                         | afloat (4838 t)                  |
+| fitzgerald | titanic     | 10.4  | 10.4      | 337, 210         | afloat, steady (14617 t)                                                                                                                                                             | afloat (1564 t)                  |
+| fitzgerald | lusitania   | 10.3  | 10.3      | 576, 208         | **floor** (72734 t)                                                                                                                                                                  | afloat (1564 t)                  |
+| fitzgerald | carpathia   | 9.1   | 9.1       | 332, 156         | afloat (5989 t)                                                                                                                                                                      | afloat (1564 t)                  |
+| fitzgerald | britannic   | 11.0  | 11.0      | 700, 224         | afloat (15218 t, list 6.7°)                                                                                                                                                          | afloat (1564 t)                  |
+| fitzgerald | concordia   | 11.4  | 11.4      | 359, 220         | afloat, steady (11577 t)                                                                                                                                                             | afloat (1565 t)                  |
+| fitzgerald | poseidon    | 18.0  | 31.1      | 899, 306         | afloat (48924 t, list 26.6°)                                                                                                                                                         | afloat (6654 t)                  |
+| carpathia  | titanic     | 7.6   | 7.6       | 287, 121         | afloat, steady (7311 t)                                                                                                                                                              | afloat (99 t)                    |
+| carpathia  | lusitania   | 7.6   | 7.6       | 443, 120         | **floor** (72730 t)                                                                                                                                                                  | afloat (98 t)                    |
+| carpathia  | fitzgerald  | 10.9  | 11.7      | 462, 176         | **sank** at 7 min                                                                                                                                                                    | afloat (2294 t)                  |
+| carpathia  | britannic   | 7.7   | 7.7       | 563, 124         | afloat (7658 t, list 5.1°)                                                                                                                                                           | afloat (99 t)                    |
+| carpathia  | concordia   | 7.7   | 7.7       | 287, 119         | afloat, steady (6132 t)                                                                                                                                                              | afloat (99 t)                    |
+| carpathia  | poseidon    | 10.7  | 10.7      | 678, 177         | afloat (7217 t, list 13.1°)                                                                                                                                                          | afloat (2294 t)                  |
+| britannic  | (any)       |       |           |                  | as the Titanic, but the Carpathia **floor** (30488 t)                                                                                                                                | as the Titanic                   |
+| concordia  | titanic     | 14.1  | 41.5      | 343, 13          | afloat, steady (33 t)                                                                                                                                                                | afloat (2147 t)                  |
+| concordia  | lusitania   | 13.4  | 37.6      | 576, 13          | **floor** (72732 t)                                                                                                                                                                  | afloat (611 t)                   |
+| concordia  | fitzgerald  | 11.4  | 74.7      | 261, 16          | **sank** at 8 min (R_T 87%)                                                                                                                                                          | afloat (9569 t)                  |
+| concordia  | carpathia   | 9.8   | 40.8      | 289, 13          | **floor** (30489 t)                                                                                                                                                                  | afloat (2146 t)                  |
+| concordia  | britannic   | 14.3  | 43.0      | 651, 14          | afloat (15228 t, list 6.6°)                                                                                                                                                          | afloat (2146 t)                  |
+| concordia  | poseidon    | 18.0  | 49.2      | 627, 15          | afloat (83737 t, list 16.0°)                                                                                                                                                         | afloat (2146 t)                  |
+| poseidon   | titanic     | 14.1  | 45.2      | 347, 34          | afloat (623 t, list 4.8°)                                                                                                                                                            | afloat (1786 t)                  |
+| poseidon   | lusitania   | 13.4  | 43.2      | 655, 33          | **floor** (72730 t)                                                                                                                                                                  | afloat (1786 t)                  |
+| poseidon   | fitzgerald  | 11.4  | 70.3      | 310, 38          | **sank** at 7 min (R_T 18%)                                                                                                                                                          | afloat (2464 t)                  |
+| poseidon   | carpathia   | 9.8   | 40.6      | 328, 33          | **floor** (30489 t)                                                                                                                                                                  | afloat (1787 t)                  |
+| poseidon   | britannic   | 14.3  | 51.9      | 705, 35          | afloat (15228 t, list 6.6°)                                                                                                                                                          | afloat (2464 t)                  |
+| poseidon   | concordia   | 17.8  | 40.5      | 348, 34          | afloat, steady (7897 t)                                                                                                                                                              | afloat (1786 t)                  |
+| normandie  | titanic     | 14.1  | 65.1      | 584, 247         | afloat (14620 t, list 1.2°; R_T 88%)                                                                                                                                                 | afloat (8522 t)                  |
+| normandie  | lusitania   | 13.4  | 64.7      | 1080, 247        | **floor** (72732 t)                                                                                                                                                                  | afloat (8521 t)                  |
+| normandie  | fitzgerald  | 11.4  | 67.7      | 710, 249         | **sank** at 8 min (R_T 48%)                                                                                                                                                          | afloat (8521 t)                  |
+| normandie  | carpathia   | 9.8   | 57.8      | 605, 241         | **floor** (30489 t)                                                                                                                                                                  | afloat (3777 t)                  |
+| normandie  | britannic   | 14.3  | 65.2      | 1130, 248        | afloat (15218 t, list 6.7°; R_T 86%)                                                                                                                                                 | afloat (8521 t)                  |
+| normandie  | concordia   | 17.8  | 58.0      | 658, 247         | afloat, steady (11577 t)                                                                                                                                                             | afloat (3778 t)                  |
+| normandie  | poseidon    | 18.0  | 65.4      | 1088, 252        | afloat (73796 t, list 20.6°; R_T 65%)                                                                                                                                                | afloat (8520 t)                  |
+| normandie  | icon        | 24.2  | 65.4      | 1132, 260        | **floor** (82190 t, list 24.1°; R_T 56%)                                                                                                                                             | afloat (8523 t)                  |
+| (any)      | normandie   |       | 8.0–48.9  | 285–685, 12–294  | afloat from every bow (13043–15124 t, list under 2°)                                                                                                                                 | afloat                           |
+| arizona    | titanic     | 14.1  | 19.4      | 511, 295         | afloat (14615 t, list 1.2°)                                                                                                                                                          | afloat (2711 t)                  |
+| arizona    | lusitania   | 13.4  | 18.6      | 914, 282         | **floor** (72730 t)                                                                                                                                                                  | afloat (2707 t)                  |
+| arizona    | fitzgerald  | 11.4  | 30.6      | 799, 293         | **sank** at 8 min                                                                                                                                                                    | **sank** at 14 min (rolled over) |
+| arizona    | carpathia   | 9.8   | 16.2      | 461, 195         | **floor** (30488 t)                                                                                                                                                                  | afloat (2709 t)                  |
+| arizona    | britannic   | 14.3  | 19.0      | 997, 291         | afloat (15220 t, list 6.5°)                                                                                                                                                          | afloat (2711 t)                  |
+| arizona    | concordia   | 17.8  | 19.6      | 490, 267         | afloat, steady (15778 t)                                                                                                                                                             | afloat (2708 t)                  |
+| arizona    | poseidon    | 18.0  | 34.3      | 1013, 306        | afloat (61983 t, list 24.2°)                                                                                                                                                         | **sank** at 13 min (rolled over) |
+| arizona    | icon        | 24.2  | 39.2      | 1105, 351        | **floor** (128398 t, list 13.3°)                                                                                                                                                     | **sank** at 13 min (rolled over) |
+| arizona    | normandie   | 17.9  | 20.5      | 514, 289         | afloat (22777 t, list 3.4°)                                                                                                                                                          | afloat (2712 t)                  |
+| (any)      | arizona     | 16.2  | 9.3–74.2  | 146–445, 17–304  | **sank**, rolled over, at 5–30 min from every bow but the Lusitania's and the Concordia's (afloat, steady, about 13,860 t); R_T 53–75% from the Poseidon, the Icon and the Normandie | afloat                           |
 
 (The Olympic's rows are the Titanic's exactly, the Britannic's within a
 few per cent; the test prints every row with `RAM_TABLE=1`.)
@@ -264,8 +274,16 @@ What the table shows:
   60 m cap into six ships (her clipper stem meets their sides high, her
   bulb low), and she floods to about 8,500 t but stays up. Struck, she
   takes about 14,400 t from every bow and stays upright (list under 2°).
-- No rammer sinks, though a crush past her collision bulkhead floods up
-  to four of her rooms (the liners into the Fitzgerald, 4,800–9,600 t).
+- No rammer sinks but the Arizona, though a crush past her collision
+  bulkhead floods up to four of her rooms (the liners into the
+  Fitzgerald, 4,800–9,600 t).
+- The Arizona (1.37) is an old battleship with ten full-width spaces and
+  about 4 m of freeboard: struck in her middle she rolls over and sinks
+  from every bow but the Lusitania's and the Concordia's (as the
+  Oklahoma rolled over at Pearl Harbor), and her own short bow crushes
+  30–39 m into the Fitzgerald, the Poseidon and the Icon, flooding her
+  forward magazines, and she rolls over too. Her wing spaces and bulges
+  (a follow-up) would hold her up longer.
 
 ## The scene (ram mode, R14–R17)
 

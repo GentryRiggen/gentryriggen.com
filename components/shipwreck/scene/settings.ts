@@ -357,6 +357,20 @@ export const BRITANNIC_MINE = {
 export const BRITANNIC_HEADING_DEG = BRITANNIC_MINE.headingDeg;
 export const BRITANNIC_WRECK = { latDeg: 37.70139, lonDeg: 24.28389 } as const;
 
+/**
+ * Pearl Harbor at the alarm, 7:55 AM on 7 December 1941 [WP-A]: her berth
+ * by Ford Island (21.364° N, 157.950° W). Hawaii's clock was then UTC
+ * −10:30, so 7:55 AM is 18:25 UTC. Her heading is a ruling (R7, ours):
+ * her bow to the south-west along Ford Island's south-east shore, the
+ * island on her starboard side.
+ */
+export const PEARL_HARBOR = {
+  latDeg: 21.3649,
+  lonDeg: -157.95,
+  utcMs: Date.UTC(1941, 11, 7, 18, 25),
+  headingDeg: 225,
+} as const;
+
 // --- The night of 13 January 2012 (the Costa Concordia).
 
 /**
@@ -632,6 +646,12 @@ const MINE_SUN = sunPosition(
   BRITANNIC_MINE.utcMs
 );
 
+const PEARL_SUN = sunPosition(
+  PEARL_HARBOR.latDeg,
+  PEARL_HARBOR.lonDeg,
+  PEARL_HARBOR.utcMs
+);
+
 export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
   titanic: {
     timeOfDay: "night",
@@ -809,6 +829,24 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     headingDeg: PIER88_HEADING_DEG,
     chop: 0.12,
     clouds: 0.45,
+  },
+  // 7:55 AM on 7 December 1941 in Pearl Harbor (R7; README "The
+  // Arizona's morning"): a low morning sun in the east-south-east (worked
+  // out above), the morning's warm light, scattered trade-wind cloud, calm
+  // harbour water, and under it the harbour's green-grey water (ours) down
+  // to the mud 13 m below. Ford Island, the Vestal and the planes are
+  // `PearlHarbor` and `AirRaid`.
+  arizona: {
+    timeOfDay: "morning",
+    sun: {
+      elevationDeg: round2(PEARL_SUN.elevationDeg),
+      azimuthDeg: round2(PEARL_SUN.azimuthDeg),
+    },
+    fog: "#cdd8e2",
+    underwaterFog: "#2d5a52",
+    coast: false,
+    iceberg: false,
+    headingDeg: PEARL_HARBOR.headingDeg,
   },
 };
 

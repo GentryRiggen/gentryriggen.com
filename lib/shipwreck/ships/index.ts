@@ -1,3 +1,4 @@
+import { arizona } from "./arizona";
 import { britannic } from "./britannic";
 import { carpathia } from "./carpathia";
 import { concordia } from "./concordia";
@@ -6,6 +7,15 @@ import { fitzgerald } from "./fitzgerald";
 import { icon } from "./icon";
 import { lusitania } from "./lusitania";
 import { normandie } from "./normandie";
+export {
+  arizona,
+  ARIZONA_BOMB,
+  ARIZONA_DECKS,
+  ARIZONA_LIVERIES,
+  ARIZONA_MASTS,
+  ARIZONA_SUPERSTRUCTURE,
+  ARIZONA_TURRETS,
+} from "./arizona";
 import { olympic } from "./olympic";
 import { poseidon } from "./poseidon";
 import { titanic } from "./titanic";
@@ -108,6 +118,7 @@ export const SHIP_IDS = [
   "poseidon",
   "icon",
   "normandie",
+  "arizona",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -141,6 +152,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   poseidon,
   icon,
   normandie,
+  arizona,
 };
 
 /**

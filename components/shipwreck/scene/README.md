@@ -1090,3 +1090,38 @@ rolls to port, toward the river. Everything here that is not the sim's
   `shipwreck-normandie-fire`): 76 draw calls, 304k triangles (the
   Titanic at 11:45 PM: 74 / 296k; the Concordia 50 / 375k). Her rest:
   68 / 302k.
+
+## The Arizona's morning
+
+Pearl Harbor, 7 December 1941 (spec `docs/superpowers/specs/2026-12-07-shipwreck-arizona-design.md`,
+R10–R14). She lies moored along Ford Island, the island on her
+**starboard** side and the repair ship Vestal alongside to **port**, in
+calm morning water. Planes and bombs are shown, never people: the planes
+are plain dark silhouettes with no markings, nothing shoots at them, and
+none is shot down.
+
+| File              | What                                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `raidMath.ts`     | Pure of three.js: where each plane of each pass is (`planeAt`, threes in a vee, `bomb.passes`), each bomb's fall and splash (`impacts`: the near misses, and the big bomb's hit or, What if, its splash), the counts per tier (`RAID_COUNTS`). |
+| `AirRaid.tsx`     | Six draws: the planes (one instanced mesh), the bombs, the puffs (splash columns, the fireball's dark rolls and the black smoke tower, blended), the flames (flash, fireball, deck fires, additive), the oil sheen, one point light.           |
+| `PearlHarbor.tsx` | Ford Island (quay, grass, hangars, trees: one mesh), the Vestal (one), and today: the memorial across her middle, her outline under the water, turret 3's barbette, the flag on its pole by her mainmast.                                      |
+
+- **Time** is her real time (`SimFrame.realT`); only flicker and the
+  flag's wave use the wall clock. The big bomb's swing in the cinematic
+  camera is at `bomb.hitT` (`hitTimesS`, ×1 slow motion either side).
+- **The foremast tips forward** 14° over 5 s after the explosion
+  (`poseForemast`, `mastWreck.ts`): her foremast is its own part
+  (`apartMasts`), as the Britannic's.
+- **Today** (`memorialRealT`, `lib/shipwreck/story.ts`): two minutes
+  after she rests on the bottom, the raid fades out over
+  `MEMORIAL_FADE_S` (20 s) and the memorial fades in. Past halfway
+  `runtime.shipGone` hides her model (and its funnel smoke, `Effects.tsx`),
+  so her reflection goes too; never while walking or diving, where she is
+  the stage. The oil sheen thins to a faint slick, her "black tears".
+- **Only her own story** has the harbour and today; another ship in her
+  wreck gets the raid (`spec.bomb`, moved by the crossover) in open
+  water. The afternoon's torpedo column and second explosion
+  (`afternoonEffects.ts`) are off for the bomb cause.
+- **Draw calls** (high tier, iPad budget): about 56–60 during the raid
+  (98k triangles), 44 at the memorial (5.7k); `e2e/perf.spec.ts` holds
+  her raid scene.

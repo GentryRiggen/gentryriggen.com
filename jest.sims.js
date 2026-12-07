@@ -60,6 +60,7 @@ module.exports = [
   "lib/shipwreck/interior/__tests__/concordiaPosesFixture.test.ts",
   "lib/shipwreck/ram/__tests__/ramDive.test.ts",
   "lib/shipwreck/ram/__tests__/ramPairs.test.ts",
+  "lib/shipwreck/sim/__tests__/arizona.test.ts",
   "lib/shipwreck/sim/__tests__/carpathiaWhatIf.test.ts",
   "lib/shipwreck/sim/__tests__/concordiaNight.test.ts",
   "lib/shipwreck/sim/__tests__/crossoverRuns.test.ts",

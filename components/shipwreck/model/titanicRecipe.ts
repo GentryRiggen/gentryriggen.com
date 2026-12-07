@@ -173,7 +173,13 @@ export interface MastRecipe {
   r0: number;
   r1: number;
   rake: number;
-  crowsNest?: { z: number; r: number; h: number };
+  crowsNest?: {
+    z: number;
+    r: number;
+    h: number;
+    /** In her mast paint (a warship's fighting top); default white. */
+    mastPaint?: true;
+  };
   /** The spreader across the top for a wireless aerial (default true). */
   yard?: boolean;
 }
@@ -682,6 +688,12 @@ export interface ShipRecipe {
    * it reaches (`dazzle.ts`); default the Carpathia's, 28 m.
    */
   dazzleScheme?: { id: "olympic"; height: number };
+  /**
+   * Boxes painted her topsides' colour follow a fun paint's topsides (a
+   * warship's turrets and gun houses, the Arizona's); default they keep
+   * their own colours.
+   */
+  paintedBoxes?: true;
 }
 
 /**

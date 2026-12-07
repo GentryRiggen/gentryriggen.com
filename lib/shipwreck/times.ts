@@ -65,6 +65,7 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: the night of the fire",
     chip: { top: "#03060f", low: "#5a2a12", sea: "#050b16", sun: "moon" },
   },
+  arizona: { label: "Real: 7:55 in the morning", chip: CHIPS.morning },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -89,6 +90,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   concordia: "night",
   poseidon: null,
   normandie: "night",
+  arizona: "morning",
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

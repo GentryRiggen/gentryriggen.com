@@ -101,6 +101,8 @@ const S = {
     "https://www.ncl.ac.uk/mediav8/engineering/files/Highlights-TITANIC-and-OLYMPIC.pdf",
   solentVis: "https://wightspirit.co.uk/",
   normandieW: "https://en.wikipedia.org/wiki/SS_Normandie",
+  arizonaW: "https://en.wikipedia.org/wiki/USS_Arizona_(BB-39)",
+  arizonaMemorialW: "https://en.wikipedia.org/wiki/USS_Arizona_Memorial",
   lafayetteW: "https://en.wikipedia.org/wiki/USS_Lafayette_(AP-53)",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
@@ -423,6 +425,37 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Hudson River beside Pier 88, New York, only 14 m down, in dark, muddy water. She was set upright again in 1943 and taken away: this is how she lay before that.",
     sources: [S.normandieW, S.lafayetteW, S.nhhc],
+  },
+
+  // Pearl Harbor beside Ford Island, about 40 ft (her spec's 13.2 m, R6).
+  // Her wreck is a memorial and a war grave: the dive is a pretend visit
+  // (the words say so), calm, no life drawn (none reported in the sources
+  // read, R34).
+  arizona: {
+    story: "arizona",
+    place: "Pearl Harbor, beside Ford Island, Hawaii",
+    realDepthM: 13,
+    water: {
+      // Green harbour water over silt (ours: no figure found).
+      surface: 0x3e6b62,
+      deep: 0x15261f,
+      // A harbour's murky water (estimate, ours 3–8 m).
+      visibilityM: 5,
+      lightGoneM: 14,
+      lampScale: 2,
+    },
+    // As she lies today: more than 80 years in warm water.
+    age: 0.9,
+    rusticles: false,
+    woodGone: true,
+    growth: "sparse",
+    sediment: 0x5d5646,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(13),
+    intro:
+      "Pearl Harbor, only 13 m down, beside Ford Island. Her wreck is a memorial, and only a few park divers ever visit her: this is a pretend visit, so be calm and kind here.",
+    sources: [S.arizonaW, S.arizonaMemorialW],
   },
 
   poseidon: {

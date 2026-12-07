@@ -631,6 +631,60 @@ const NORMANDIE: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Arizona's finds (her wreck as it lies today, a memorial: plain
+ * facts, nothing of the people lost). Places from arizona.ts (her turrets,
+ * masts and compartments); none is drawn by her model, so each has a
+ * marker.
+ */
+const ARIZONA: readonly DiveFind[] = [
+  {
+    id: "barbette",
+    name: "Turret 3's ring",
+    line: "The big round base that held her third turret.",
+    fact: "Her back turrets and guns were taken off after the attack and used again on land. The round base of turret 3 still pokes out of the water today.",
+    where: { on: "hull", x: -48, y: 0, z: 14.5 },
+    look: "plate",
+    source: S.arizonaW,
+  },
+  {
+    id: "mainmast",
+    name: "Her back mast",
+    line: "The cut-off bottom of her back mast.",
+    fact: "The memorial's flagpole is fixed to what is left of this mast, so her flag still flies over her.",
+    where: { on: "hull", x: -22, y: 0, z: 17 },
+    look: "mast",
+    source: S.arizonaMemorialW,
+  },
+  {
+    id: "black-tears",
+    name: "Drops of oil",
+    line: "Little drops of oil rising up from her to the top of the water.",
+    fact: "Oil from her still rises to the surface, a few drops at a time. People call them her black tears.",
+    where: { on: "hull", x: 0, y: 6, z: 13.5 },
+    look: "shell",
+    source: S.arizonaMemorialW,
+  },
+  {
+    id: "bow",
+    name: "Her front",
+    line: "The front of her, where the big blast was.",
+    fact: "When her front magazine blew up, the front part of the ship fell in. Her front turrets are still there.",
+    where: { on: "hull", x: 56, y: 10, z: 9 },
+    look: "bow",
+    source: S.arizonaW,
+  },
+  {
+    id: "porthole",
+    name: "A porthole",
+    line: "A round window in her side.",
+    fact: "She was built in New York and finished in 1916, and she carried more than a thousand sailors.",
+    where: { on: "hull", x: -30, y: 15.8, z: 10.5 },
+    look: "porthole",
+    source: S.arizonaW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -641,6 +695,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   concordia: CONCORDIA,
   poseidon: POSEIDON,
   normandie: NORMANDIE,
+  arizona: ARIZONA,
 };
 
 const NONE: readonly DiveFind[] = [];

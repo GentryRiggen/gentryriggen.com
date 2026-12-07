@@ -19,7 +19,8 @@ export type ShipId =
   | "concordia"
   | "poseidon"
   | "icon"
-  | "normandie";
+  | "normandie"
+  | "arizona";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -158,6 +159,41 @@ export interface HoseSpec {
   fromT: number;
   toT: number;
   m3s: number;
+}
+
+/**
+ * An air raid's bombs (the Arizona's, Pearl Harbor, 7 December 1941): data
+ * for the sim's What if, the scene and the words. Her real holes are in
+ * `realNight`: the near misses' sprung plates (opening before `hitT`) and
+ * the magazine's blast (opening at `blastT`).
+ */
+export interface BombSpec {
+  /** Shown s the big bomb strikes, and where (ship-frame x), from which side. */
+  hitT: number;
+  hitX: number;
+  side: "port" | "starboard";
+  /** Shown s her magazine goes up (some seconds after the hit). */
+  blastT: number;
+  /** The What-if spot of her real hit (a compartment id). */
+  spot: string;
+  /** Her magazines (compartment ids): a big bomb into one sets it off. */
+  magazines: readonly string[];
+  /** A big bomb into any other space: its hole (through her decks and
+   *  out of her bottom), at the space's middle, at `hitT`. */
+  hole: { areaM2: number; zLow: number; zHigh: number };
+  /**
+   * Bombs that miss her and burst in the water close by (the scene's
+   * splashes; their sprung plates are in `realNight`, before `hitT`):
+   * shown s, along her (ship-frame x), which side and how far off it (m).
+   */
+  nearMisses: readonly {
+    t: number;
+    x: number;
+    side: "port" | "starboard";
+    offM: number;
+  }[];
+  /** Shown s each formation of planes passes over her (scene and sound). */
+  passes: readonly number[];
 }
 
 /** One wave component of a storm (deterministic: no Math.random). */
@@ -576,7 +612,8 @@ export interface ShipSpec {
     | "rocks"
     | "wave"
     | "collision"
-    | "fire";
+    | "fire"
+    | "bomb";
   /**
    * The ship that struck her (a `"collision"` story: the Olympic's HMS
    * Hawke): what struck her, where (`hitX`, ship frame), from which side,
@@ -891,6 +928,8 @@ export interface ShipSpec {
    * run's openings only with `SimOptions.seaCocks`. Missing: none.
    */
   seaCocks?: readonly Opening[];
+  /** An air raid's bombs (`BombSpec`, the Arizona's). Missing: none. */
+  bomb?: BombSpec;
   /**
    * Her run keeps the slow step and frames (`SIM_STEP_S`, `SLOW_FRAME_S`)
    * while she floats, the floor touching or not (a rule of the step, not

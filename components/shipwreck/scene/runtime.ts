@@ -34,6 +34,11 @@ export interface SceneRuntime {
   part(name: "whole" | "bow" | "stern"): Group | null;
   /** 0..1 rocket flash this frame (lights the scene and the sea). */
   flash: number;
+  /**
+   * Her ship is gone from the stage (the Arizona's memorial, today: her
+   * outline under the water instead); ShipRig hides her models.
+   */
+  shipGone: boolean;
   /** True while the sea renders its reflection (effects may skip work). */
   reflecting: boolean;
   /** Camera under the sea surface. */
@@ -347,6 +352,7 @@ export function createSceneRuntime(): SceneRuntime {
       return rt.split ? rt.split[name] : null;
     },
     flash: 0,
+    shipGone: false,
     reflecting: false,
     underwater: false,
     pins: new Map(),

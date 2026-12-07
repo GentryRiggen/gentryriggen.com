@@ -71,6 +71,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "Her real French Line colours from 1935: a black hull, white decks and red funnels with black tops.",
   "lafayette-1942":
     "In 1942 the US Navy took her over to carry troops, named her USS Lafayette and painted her grey for the war. She was grey on the night of the fire.",
+  "dark-grey-1941":
+    "In 1941 the US Navy painted its battleships dark grey, with lighter grey up high, so they were harder to see at sea. She wore it at Pearl Harbor.",
+  "light-grey-1916":
+    "When she was new in 1916 she wore the navy's light grey all over.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -529,6 +533,82 @@ function fireHelp(
   }
 }
 
+const BOMB_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real is the morning it really happened, and Fun is other times to try. Water makes the harbour clearer, so you can see under it.";
+
+/**
+ * The air raid's cards (the Arizona's morning, spec R9): planes and bombs,
+ * her magazine, the shallow harbour. The loss of life is told only in the
+ * parent line, never on these cards or in the captions.
+ */
+function bombHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "arizona";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "The blast tore her open low down at the front. It was a Sunday morning in harbour, so doors inside her were open, and the water spread from room to room.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          `The harbour is only ${ship.seaDepthM} m deep, about as tall as a four-storey house, so she could not go far: she settled on the bottom.`,
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "Water came in on both sides of her front at once, so she stayed nearly upright as she settled.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "Her engines were stopped: she was tied up in harbour.",
+          "The blast took her power with it, so her pumps could not help.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "On Sunday morning, 7 December 1941, planes attacked the ships at Pearl Harbor in Hawaii. At 8:06\u00a0AM a big bomb set off the Arizona's forward magazine, and she settled on the harbour bottom. Her wreck is a memorial today."
+            : `On 7 December 1941 planes attacked the ships at Pearl Harbor. Here the ${ship.name} is tied up in the Arizona's place.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the morning goes: ×1 is real time. Her story lasts half an hour, so try ×10.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          BOMB_TIME_LINE,
+        ],
+      };
+  }
+}
+
 /** The lean card's second line, by the wave the run has. */
 const LEAN_WAVE: Record<WaveVariant, string> = {
   real: "The wave hit her port side and rolled her all the way over, until she floated upside down. Air caught inside her, like a cup pushed upside down into the bath, kept her up.",
@@ -672,6 +752,7 @@ export function helpFor(
 ): Help {
   if (ship.cause === "wave") return waveHelp(topic, frame, ship, wave);
   if (ship.cause === "fire") return fireHelp(topic, frame, ship);
+  if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);

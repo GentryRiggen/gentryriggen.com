@@ -24,7 +24,8 @@ interface EndCardProps {
     | "rocks"
     | "wave"
     | "collision"
-    | "fire";
+    | "fire"
+    | "bomb";
   /** First time this ending was seen: a small celebration. */
   isNew: boolean;
   onWatchAgain: () => void;
@@ -131,7 +132,10 @@ export default function EndCard({
             onClick={onWhatIf}
             className={SECONDARY}
           >
-            <Icon name={cause} className="size-7" />
+            <Icon
+              name={cause === "bomb" ? "plane" : cause}
+              className="size-7"
+            />
             Try What if?
           </button>
         </div>

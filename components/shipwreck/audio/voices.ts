@@ -553,6 +553,76 @@ const VOICES: Record<Cue, Voice> = {
       gain: 0.07 * l,
     });
   },
+  // A formation of propeller planes flying over: two detuned low engine
+  // buzzes swelling in and falling in pitch as they pass (no guns).
+  planes(e, t, l) {
+    for (const [f0, f1, d] of [
+      [118, 92, 0],
+      [124, 97, 9],
+    ] as const)
+      tone(e, {
+        type: "sawtooth",
+        start: t,
+        duration: 8,
+        freq: f0,
+        freqEnd: f1,
+        detune: d,
+        gain: 0.035 * l,
+        attack: 3.2,
+        filter: { type: "lowpass", freq: 700, freqEnd: 380, q: 1.2 },
+      });
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 8,
+      filter: "bandpass",
+      freq: 260,
+      freqEnd: 190,
+      q: 2.5,
+      gain: 0.03 * l,
+      attack: 3,
+      chop: 0.03,
+    });
+  },
+  // A bomb falling: a whistle dropping in pitch, then a deep splash.
+  bombFall(e, t, l) {
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 1.5,
+      freq: 1500,
+      freqEnd: 520,
+      gain: 0.035 * l,
+      attack: 0.6,
+    });
+    tone(e, {
+      type: "sine",
+      start: t + 1.5,
+      duration: 1.1,
+      freq: 64,
+      freqEnd: 30,
+      gain: 0.09 * l,
+    });
+    noise(e, {
+      buffer: e.brown,
+      start: t + 1.5,
+      duration: 1.8,
+      filter: "lowpass",
+      freq: 260,
+      freqEnd: 120,
+      gain: 0.09 * l,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t + 1.55,
+      duration: 2.2,
+      filter: "lowpass",
+      freq: 1800,
+      freqEnd: 400,
+      gain: 0.05 * l,
+      attack: 0.1,
+    });
+  },
   thud(e, t, l) {
     tone(e, {
       type: "sine",

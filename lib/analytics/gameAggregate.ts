@@ -293,6 +293,7 @@ const SHIPWRECK_SHIP_ORDER = [
   "poseidon",
   "icon",
   "normandie",
+  "arizona",
 ];
 
 function averageByShip(

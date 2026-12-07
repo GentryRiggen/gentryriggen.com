@@ -36,6 +36,8 @@ import Convoy from "./Convoy";
 import Effects from "./Effects";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
+import AirRaid from "./AirRaid";
+import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
 import PlacePins from "./PlacePins";
@@ -253,6 +255,24 @@ export default function NightScene({
             runtime={runtime}
             spec={spec}
             headingDeg={real.headingDeg ?? 90}
+          />
+        )}
+        {/* The air raid at Pearl Harbor: the harbour and the Vestal in her
+            story; the planes, bombs, blast and smoke for any ship in it. */}
+        {story === "arizona" && (
+          <PearlHarbor
+            key={`harbour-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
+        )}
+        {spec.bomb && (
+          <AirRaid
+            key={`raid-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
           />
         )}
         {storm && (
