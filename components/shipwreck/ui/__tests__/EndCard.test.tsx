@@ -3,6 +3,7 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
+import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { simulate, whatIfOpenings } from "@/lib/shipwreck/sim/run";
@@ -395,5 +396,80 @@ describe("the end card's Dive to her (R24)", () => {
     expect(document.activeElement).toBe(screen.getByTestId("shipwreck-look"));
     show(floated, () => {});
     expect(screen.queryByTestId("shipwreck-dive")).toBeNull();
+  });
+});
+
+describe("the Normandie's end card (the fire at Pier 88)", () => {
+  /** A fire run: her lean through the night, ending as `outcome`. */
+  function fireRun(
+    leans: number[],
+    outcome: SimTrack["outcome"],
+    overAt?: number
+  ): SimTrack {
+    return {
+      frames: leans.map((lean, k) => ({
+        t: k * 3600,
+        realT: k * 3600,
+        bodies: [],
+        water: [],
+        waterAboardT: k * 1000,
+        trimDeg: 0,
+        listDeg: -lean,
+        power: 1,
+        groundedParts: [],
+      })),
+      events:
+        overAt === undefined
+          ? []
+          : [{ kind: "aground", t: overAt, realT: overAt } as SimEvent],
+      outcome,
+      sankAtT: null,
+      brokeAtT: null,
+      breakX: null,
+      endT: (leans.length - 1) * 3600,
+    };
+  }
+  function fireCard(track: SimTrack, ctx = {}) {
+    render(
+      <EndCard
+        words={endWords(track, normandie, 0, ctx)}
+        history={historyNote(normandie)}
+        cause="fire"
+        isNew={false}
+        onWatchAgain={() => {}}
+        onWhatIf={() => {}}
+        onLook={() => {}}
+      />
+    );
+    return screen.getByTestId("shipwreck-end");
+  }
+
+  it("reads 'She rolled over at the pier' with the fire's own What if picture", () => {
+    const card = fireCard(
+      fireRun([0, 5, 15, 25, 79], "aground", 12 * 3600 + 480),
+      { fireWater: "real" }
+    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(
+      "She rolled over at the pier"
+    );
+    expect(card).toHaveAttribute("data-outcome", "aground");
+    expect(card).toHaveTextContent(/she rolled onto her side/);
+    expect(card).toHaveTextContent(/What really happened/);
+    expect(card).not.toHaveTextContent(/\bsank\b/);
+    const { container } = render(<Icon name="fire" />);
+    const fire = container.querySelector("path")!.getAttribute("d");
+    expect(
+      screen
+        .getByTestId("shipwreck-try-what-if")
+        .querySelector("svg path")!
+        .getAttribute("d")
+    ).toBe(fire);
+  });
+
+  it("reads her sea cocks' end: upright on the river bottom", () => {
+    const card = fireCard(fireRun([0, 2, 4, 4], "aground"), {
+      seaCocks: true,
+    });
+    expect(card).toHaveTextContent("She sat down on the river bottom, upright");
   });
 });

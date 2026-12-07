@@ -42,6 +42,7 @@ import { concordiaRecipe } from "./concordiaRecipe";
 import { olympicRecipe, type OlympicPaint } from "./olympicRecipe";
 import { poseidonRecipe } from "./poseidonRecipe";
 import { iconRecipe } from "./iconRecipe";
+import { normandieRecipe } from "./normandieRecipe";
 import {
   attachBritannicLivery,
   britannicModelRecipe,
@@ -211,9 +212,13 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
   }
   const own = defaultLivery(spec);
   // Only these ships' recipes read a livery; the others' fun paints do.
-  const reads = ["lusitania", "carpathia", "britannic", "olympic"].includes(
-    spec.id
-  );
+  const reads = [
+    "lusitania",
+    "carpathia",
+    "britannic",
+    "olympic",
+    "normandie",
+  ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
   let r = byLivery.get(key);
@@ -241,7 +246,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                     ? poseidonRecipe(spec)
                     : spec.id === "icon"
                       ? iconRecipe(spec)
-                      : titanicRecipe(spec);
+                      : spec.id === "normandie"
+                        ? normandieRecipe(spec, id)
+                        : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

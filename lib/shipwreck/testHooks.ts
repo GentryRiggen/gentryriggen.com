@@ -252,7 +252,10 @@ export interface ShipwreckGameHooks {
    * "worse"), and for a mine ship whether every watertight door is shut
    * and her engines stopped at once (default: neither, as the real
    * morning), and for a rocks ship whether the wind blows her out to sea,
-   * and for a wave ship the wave ("real" | "smaller" | "ahead").
+   * and for a wave ship the wave ("real" | "smaller" | "ahead"), and for
+   * a fire ship (the Normandie's fire at Pier 88, or any ship in it) the
+   * firefighters' water ("little" | "real" | "lot") and whether her sea
+   * cocks are opened (a fire has no spots: pass `[]`).
    */
   startWhatIf(
     ids: string[],
@@ -261,7 +264,9 @@ export interface ShipwreckGameHooks {
     doorsClosed?: boolean,
     enginesStopped?: boolean,
     toSea?: boolean,
-    wave?: string
+    wave?: string,
+    fireWater?: string,
+    seaCocks?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

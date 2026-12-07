@@ -1,4 +1,4 @@
-import type { WhatIfStorm, WhatIfWave } from "./save";
+import type { WhatIfFireWater, WhatIfStorm, WhatIfWave } from "./save";
 import type { ShipSpec } from "./ships/types";
 import { FINISHER_SPOT, VENTS_SPOT, whatIfSpots } from "./sim/run";
 import { clockText } from "./story";
@@ -220,6 +220,69 @@ export const TO_SEA_TOGGLE = {
   /** One short line under it: what the wind did on the real night. */
   help: "On the real night the wind pushed her back toward the island.",
 };
+
+/** A fire's What-if water: its chip's words, spoken label and help. */
+export interface FireWaterChoice {
+  id: WhatIfFireWater;
+  label: string;
+  aria: string;
+  /** One short line under the chips while it is chosen. */
+  help: string;
+}
+
+/**
+ * How much water the firefighters pour on her burning top decks (the
+ * fire at Pier 88, spec R17): a quarter of the real rates, the real
+ * amount, or half as much again (`FIRE_WATER`). Physics decides the rest.
+ */
+export const FIRE_WATER_CHOICES: readonly FireWaterChoice[] = [
+  {
+    id: "little",
+    label: "A little water",
+    aria: "A little water: the firefighters pour a quarter as much on her top decks",
+    help: "Much less water lands high up on her top decks.",
+  },
+  {
+    id: "real",
+    label: "The real amount",
+    aria: "The real amount: as much water as the firefighters really poured on her",
+    help: "On the real night the firefighters poured tons and tons of water on her top decks.",
+  },
+  {
+    id: "lot",
+    label: "A lot of water",
+    aria: "A lot of water: the firefighters pour half as much again on her top decks",
+    help: "Even more water lands high up on her top decks.",
+  },
+];
+
+/**
+ * A fire's other What-if toggle (spec R17): open her sea cocks, valves low
+ * in her hull, to let the river in down low and set her down upright on
+ * the river bottom. Her designer wanted to; on the real night they stayed
+ * shut. No blame: what could be done, not who said no.
+ */
+export const SEA_COCKS_TOGGLE = {
+  icon: "sea-cocks" as const,
+  /** The button's words (the same on or off: it is a switch). */
+  label: "Open her sea cocks",
+  /** Its spoken label, with what tapping it does. */
+  aria: (on: boolean) =>
+    on
+      ? "Open her sea cocks: on. River water comes in low down from 4 PM. Tap to keep them shut"
+      : "Open her sea cocks: off, shut as on the real night. Tap to open them",
+  /** One short line under it: why. */
+  help: "Her designer wanted to open valves low in her hull, so the river would fill her bottom and set her down upright on the river bottom.",
+};
+
+/** A fire What-if's choice in a few words: "The real amount · sea cocks open". */
+export function fireChoiceText(
+  water: WhatIfFireWater,
+  seaCocks: boolean
+): string {
+  const w = FIRE_WATER_CHOICES.find((c) => c.id === water)?.label ?? "";
+  return seaCocks ? `${w} · sea cocks open` : w;
+}
 
 /** Two lists of spot ids name the same spots, whatever order they were tapped. */
 export function sameIds(a: readonly string[], b: readonly string[]): boolean {

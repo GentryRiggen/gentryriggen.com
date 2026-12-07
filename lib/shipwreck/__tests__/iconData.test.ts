@@ -42,10 +42,11 @@ function upright(draught: number) {
 const DEG = Math.PI / 180;
 
 describe("the Icon of the Seas's data", () => {
-  it("is in the registry, last, with no wreck of her own (R1)", () => {
+  it("is in the registry, after the Poseidon, with no wreck of her own (R1)", () => {
     expect(getShip("icon")).toBe(icon);
     expect(SHIPS.icon).toBe(icon);
-    expect(SHIP_IDS[SHIP_IDS.length - 1]).toBe("icon");
+    // After the Poseidon; the Normandie (1.36) follows her.
+    expect(SHIP_IDS.indexOf("icon")).toBe(SHIP_IDS.indexOf("poseidon") + 1);
     expect(icon.name).toBe("Icon of the Seas");
     expect(icon.noWreck).toEqual({ story: "titanic" });
     expect(icon.realNight).toEqual([]);

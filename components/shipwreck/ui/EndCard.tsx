@@ -17,7 +17,14 @@ interface EndCardProps {
   historyAfloat?: boolean;
   /** What sank her: the What if? button's icon. */
   cause?:
-    "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave" | "collision";
+    | "iceberg"
+    | "torpedo"
+    | "storm"
+    | "mine"
+    | "rocks"
+    | "wave"
+    | "collision"
+    | "fire";
   /** First time this ending was seen: a small celebration. */
   isNew: boolean;
   onWatchAgain: () => void;

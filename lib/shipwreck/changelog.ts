@@ -17,6 +17,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.36.0",
+    date: "2026-12-07",
+    title: "The Normandie and the fire at Pier 88",
+    highlights: [
+      "The SS Normandie is here! She was the fastest, fanciest French ship of her day, and her wreck is a fire at her pier in New York in February 1942",
+      "Sparks from a worker's tool light a pile of life jackets. Fireboats and firefighters pour in water from their hoses, and the water piles up high inside her",
+      "The water makes her top-heavy until, in the night, she rolls onto her side in the shallow river. She did not sink out of sight: she lay in the mud beside the pier",
+      "What if? Choose a little water, the real amount or a lot, and see if she stays upright. You can also open her sea cocks, the valves her designer wanted, to sit her down upright on the river bottom",
+      "Her paint tray has her French Line colours and the navy grey she wore as the USS Lafayette",
+      "Dive to her! Her slip beside the pier is dark and murky, and you can find her name, her anchor, her propeller and her windows",
+      "Walk her open decks: the boat deck, the sun deck, the front and the back",
+      "She can bump into other ships and be bumped, and every other ship can play the fire at her pier",
+      "She joins the line-up with the other ships",
+    ],
+  },
+  {
     version: "1.35.1",
     date: "2026-12-06",
     title: "The Icon of the Seas, big and wide",

@@ -182,5 +182,9 @@
   "shipwreck-icon-party": {
     "calls": 34,
     "triangles": 332399
+  },
+  "shipwreck-normandie-fire": {
+    "calls": 76,
+    "triangles": 304463
   }
 }

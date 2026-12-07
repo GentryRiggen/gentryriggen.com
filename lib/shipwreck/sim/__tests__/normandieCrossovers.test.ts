@@ -1,0 +1,116 @@
+import {
+  SHIP_IDS,
+  WRECK_IDS,
+  specFor,
+  type ShipId,
+  type WreckId,
+} from "../../ships";
+import { simulate } from "../run";
+
+/**
+ * The fire at Pier 88 for every ship, and the Normandie in every wreck
+ * (spec R19): each run plays to an end the sim already has, its frames
+ * finite (a sims-lane test: jest.sims.js). In the fire the story's hoses
+ * pour onto her own superstructure at rates scaled by its deck area
+ * against the Normandie's three burning decks, port share two thirds.
+ *
+ * | Ship in the fire at Pier 88 | Outcome | Most list | Hose water by 8 PM |
+ * | --------------------------- | ------- | --------- | ------------------ |
+ * | Titanic                     | aground | 26°       | 2,300 t            |
+ * | Olympic                     | aground | 26°       | 2,300 t            |
+ * | Lusitania                   | aground | 17°       | 2,000 t            |
+ * | Edmund Fitzgerald           | floated | 0°        | 400 t              |
+ * | Carpathia                   | floated | 21°       | 780 t              |
+ * | Britannic                   | aground | 19°       | 2,350 t            |
+ * | Costa Concordia             | aground | 25°       | 5,700 t            |
+ * | Poseidon                    | aground | 26°       | 9,000 t            |
+ * | Icon of the Seas            | aground | 23°       | 17,900 t           |
+ *
+ * None goes over by 6 AM. Each keeps her own compartments, keel to deck
+ * with no tween-deck rooms, so the river that comes in falls low and
+ * steadies her (the Normandie's own sweeps without hers show the same:
+ * sim README, "The Normandie's calibration"). The Fitzgerald's water lies
+ * level in her deckhouses (no rooms), and 400 t does not list a laker.
+ *
+ * The Normandie in each other wreck floats (a big, light liner with 13
+ * compartments and no wing bunkers, so a hole on one side does not list
+ * her), except the Poseidon's wave, which turns her over. The Icon of the
+ * Seas has no wreck of her own, so there is no Normandie in it.
+ */
+
+const OTHERS = SHIP_IDS.filter((id) => id !== "normandie");
+type Other = Exclude<ShipId, "normandie">;
+/** The other wrecks (the Icon of the Seas has none of her own). */
+const OTHER_WRECKS = WRECK_IDS.filter((id) => id !== "normandie");
+type OtherWreck = Exclude<WreckId, "normandie">;
+
+const IN_FIRE: Record<Other, string> = {
+  titanic: "aground",
+  olympic: "aground",
+  lusitania: "aground",
+  fitzgerald: "floated",
+  carpathia: "floated",
+  britannic: "aground",
+  concordia: "aground",
+  poseidon: "aground",
+  icon: "aground",
+};
+
+const IN_WRECK: Record<OtherWreck, string> = {
+  titanic: "floated",
+  olympic: "floated",
+  lusitania: "floated",
+  fitzgerald: "floated",
+  carpathia: "floated",
+  britannic: "floated",
+  concordia: "floated",
+  poseidon: "capsized",
+};
+
+function run(ship: ShipId, wreck: WreckId) {
+  const spec = specFor(ship, wreck);
+  const tr = simulate(spec, spec.realNight);
+  expect(["floated", "sank", "aground", "capsized"]).toContain(tr.outcome);
+  expect(tr.frames.length).toBeGreaterThan(10);
+  for (const f of tr.frames)
+    for (const b of f.bodies)
+      for (const v of [b.x, b.y, b.z, b.pitch, b.roll, b.yaw])
+        expect(Number.isFinite(v)).toBe(true);
+  return { spec, tr };
+}
+
+describe("the fire at Pier 88 for every ship (R19)", () => {
+  it.each(OTHERS)(
+    "the %s in the fire plays to its end",
+    (id) => {
+      const { spec, tr } = run(id, "normandie");
+      expect(tr.outcome).toBe(IN_FIRE[id as Other]);
+      // The hoses pour onto her own boxes, port two thirds.
+      expect(spec.hoses).toHaveLength(2);
+      const ids = spec.superstructure.map((b) => b.id);
+      for (const h of spec.hoses!)
+        for (const k of h.into) expect(ids).toContain(k);
+      const [port, stbd] = spec.hoses!;
+      expect(port.side).toBe("port");
+      expect(port.m3s / (port.m3s + stbd.m3s)).toBeCloseTo(2 / 3, 2);
+      expect(spec.slowOnFloor).toBe(true);
+      expect(tr.endT).toBeLessThanOrEqual(spec.endS! + 1e-6);
+    },
+    120_000
+  );
+});
+
+describe("the Normandie in every wreck (R19)", () => {
+  it.each(OTHER_WRECKS)(
+    "the Normandie in the %s's wreck plays to its end",
+    (id) => {
+      const { spec, tr } = run("normandie", id);
+      expect(tr.outcome).toBe(IN_WRECK[id as OtherWreck]);
+      // No hoses, no sea cocks, the story's own step.
+      expect(spec.hoses).toBeUndefined();
+      expect(spec.seaCocks).toBeUndefined();
+      expect(spec.slowOnFloor).toBeUndefined();
+    },
+    120_000
+  );
+});

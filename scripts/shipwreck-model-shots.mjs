@@ -94,6 +94,23 @@ const ICON = [
   { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
   { id: "fun-black-red", view: { camera: "bow", livery: "fun-black-red" } },
 ];
+// The Normandie (does not break at the pier): her port bow, the funnels
+// close, keel up (the bulbous forefoot, four propellers), the USS
+// Lafayette grey and two fun paints (shot last: the paint stays).
+const NORMANDIE = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "lafayette-bow", view: { camera: "bow", livery: "lafayette-1942" } },
+  { id: "lafayette-side", view: { camera: "side", livery: "lafayette-1942" } },
+  {
+    id: "lafayette-bow-port",
+    view: { camera: "bow-port", livery: "lafayette-1942" },
+  },
+  { id: "fun-white-star", view: { camera: "bow", livery: "fun-white-star" } },
+  { id: "fun-lavender", view: { camera: "bow", livery: "fun-lavender" } },
+];
 // The Olympic: her starboard and port broadsides, her A and B decks
 // close, then her dazzle on both sides (shot last: the paint stays).
 const OLYMPIC = [
@@ -121,11 +138,13 @@ const SHOTS =
         ? POSEIDON
         : ship === "icon"
           ? ICON
-          : ship === "concordia"
-            ? CONCORDIA
-            : UNBROKEN.has(ship)
-              ? COMMON.filter((s) => s.view.breakX === undefined)
-              : COMMON;
+          : ship === "normandie"
+            ? NORMANDIE
+            : ship === "concordia"
+              ? CONCORDIA
+              : UNBROKEN.has(ship)
+                ? COMMON.filter((s) => s.view.breakX === undefined)
+                : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

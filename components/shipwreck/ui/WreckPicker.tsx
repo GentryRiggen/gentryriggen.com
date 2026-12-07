@@ -10,7 +10,8 @@ import { FOCUS } from "./styles";
  * Any ship in any wreck (1.14): a row of picture cards, one per ship's
  * story, so a child who cannot read yet can choose what happens by its
  * picture (an iceberg, a navy ship's bump, a torpedo, a snow storm, three
- * torpedoes, a mine, rocks, a giant wave) on the sky of its time of day.
+ * torpedoes, a mine, rocks, a giant wave, a fire) on the sky of its time
+ * of day.
  * The chosen ship's own wreck wears a star: the real one.
  */
 interface WreckPickerProps {
@@ -203,6 +204,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-slate-950 via-blue-950 to-cyan-950",
     light: "moon",
   },
+  // The fire began in the afternoon; her story plays at night (R13), when
+  // she rolled over: the night's sky, lit orange by the fire.
+  normandie: {
+    icon: "fire",
+    word: "Fire",
+    says: "a fire at her pier in New York, into the night",
+    sky: "from-slate-950 via-orange-950 to-orange-700",
+    light: "moon",
+  },
 };
 
 /**
@@ -218,6 +228,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   britannic: { icon: "sinks", words: "sinks" },
   concordia: { icon: "wreck", words: "rolls over on the rocks" },
   poseidon: { icon: "capsize", words: "turns upside down and sinks" },
+  normandie: { icon: "wreck", words: "rolls over at the pier" },
 };
 
 /** Spoken: "the Titanic's iceberg". */

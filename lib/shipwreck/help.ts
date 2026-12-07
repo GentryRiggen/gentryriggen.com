@@ -17,7 +17,9 @@ function walkLines(ship: ShipSpec): string[] {
             : "") +
           (ship.id === "concordia"
             ? " On the Concordia the deck tips as she leans: uphill is slower and you slide downhill. Stand beside a lifeboat and tap the glowing boat button to climb in before it goes. You can walk her top decks and go inside some of her rooms: in a glass lift, the up and down buttons take you to the next floor."
-            : ""),
+            : ship.id === "normandie"
+              ? " On the Normandie the deck tips as she leans: uphill is slower and you slide downhill. You can walk her boat deck, her sun deck and her front and back decks."
+              : ""),
       ]
     : [];
 }
@@ -25,8 +27,9 @@ function walkLines(ship: ShipSpec): string[] {
 /** The controls card's paint line (a ship with more than one livery). */
 function liveryLines(ship: ShipSpec): string[] {
   if (resolveLivery(ship, null) === null) return [];
-  // A collision ship (the Olympic) stays afloat in her story: no sinking.
-  return ship.cause === "collision"
+  // A collision ship (the Olympic) stays afloat in her story, and a fire
+  // ship rolls over at her pier: no sinking.
+  return ship.cause === "collision" || ship.cause === "fire"
     ? [
         "The paint brush opens her paints, any time. The Real row is paint she really wore; the Fun row is just for fun.",
       ]
@@ -64,6 +67,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
   poseidon:
     "Her own colours: all white, with a sea-blue band and a white funnel with a blue top. She is a made-up ship.",
   icon: "Her real colours: all white, with a navy blue line at the water that sweeps up into a big blue wave at her bow, and a white funnel with a navy top.",
+  "french-line-1935":
+    "Her real French Line colours from 1935: a black hull, white decks and red funnels with black tops.",
+  "lafayette-1942":
+    "In 1942 the US Navy took her over to carry troops, named her USS Lafayette and painted her grey for the war. She was grey on the night of the fire.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -437,6 +444,91 @@ function collisionHelp(
   }
 }
 
+/**
+ * The controls card's time line for the fire (R13): her story plays at
+ * night, the time she rolled over, not a time she sank.
+ */
+const FIRE_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real is the night of the fire, and Fun is other times to try. Water makes the river clearer, so you can see under it.";
+
+/**
+ * The fire ship's cards (the fire at Pier 88, the Normandie's or a ship in
+ * her place): the firefighters' water up high, her lean toward the river,
+ * the shallow mud. An accident in plain words; no names, no blame.
+ */
+function fireHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "normandie";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much water is inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "The firefighters' water landed high up on her top decks. Water up high, lying on one side, makes a ship lean.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down. Tied up at her pier, she stays nearly level from front to back.",
+          `The river by the pier is only ${ship.seaDepthM} m deep, so she cannot go far down: she rests on the mud.`,
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "The water pooled high up on her left side, by the river. She leaned more and more, then river water came in low on that side too.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "Her lights stayed on while the firefighters worked.",
+          "When water reached the room that made her electricity, her lights went out.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "In February 1942 a fire started on the Normandie by accident, while she was tied up at her pier in New York. The firefighters poured water on her to put it out. The water stayed in her, and in the night she rolled over onto her side."
+            : `In February 1942 a fire started on the Normandie by accident, at her pier in New York. Here the ${ship.name} is tied up in her place.`,
+          ...(own
+            ? [
+                "On the night of the fire she was painted navy grey: the paint brush has that paint too.",
+              ]
+            : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the afternoon and night go: ×1 is real time. Her story lasts about twelve hours, so try ×100.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          FIRE_TIME_LINE,
+        ],
+      };
+  }
+}
+
 /** The lean card's second line, by the wave the run has. */
 const LEAN_WAVE: Record<WaveVariant, string> = {
   real: "The wave hit her port side and rolled her all the way over, until she floated upside down. Air caught inside her, like a cup pushed upside down into the bath, kept her up.",
@@ -579,6 +671,7 @@ export function helpFor(
   wave?: WaveVariant
 ): Help {
   if (ship.cause === "wave") return waveHelp(topic, frame, ship, wave);
+  if (ship.cause === "fire") return fireHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);

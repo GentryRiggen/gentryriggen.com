@@ -59,6 +59,12 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: New Year's Eve, just before midnight",
     chip: { top: "#070b14", low: "#1c2733", sea: "#0a1118", sun: "cloud" },
   },
+  // The fire began at 2:30 PM, but her story plays at night (R13): she
+  // rolled over at 2:45 AM. The night's chip, lit orange low down.
+  normandie: {
+    label: "Real: the night of the fire",
+    chip: { top: "#03060f", low: "#5a2a12", sea: "#050b16", sun: "moon" },
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -82,6 +88,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   britannic: "morning",
   concordia: "night",
   poseidon: null,
+  normandie: "night",
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

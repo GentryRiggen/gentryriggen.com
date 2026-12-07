@@ -5,6 +5,7 @@ import {
   whatIfRealIds,
   whatIfSpots,
 } from "../../sim/run";
+import { hosesFor } from "../crossover";
 import { hullOpenings, isDeckOpening, storyIdOf } from "../types";
 import { endWords, historyNote } from "../../story";
 import type { SimTrack } from "../../sim/track";
@@ -66,10 +67,11 @@ describe("any ship in any wreck (crossover specs)", () => {
       expect(rooms.has(id)).toBe(true);
     // Her wreck's own torn bulkheads stay with her own story.
     expect((spec.doors ?? []).some((d) => d.kind === "damage")).toBe(false);
-    // Her real run is a What if of real spots, all of them hers to offer.
+    // Her real run is a What if of real spots, all of them hers to offer
+    // (a fire's What if is the water and the sea cocks: no spots).
     const spots = whatIfSpots(spec);
     const real = whatIfRealIds(spec);
-    expect(real.length).toBeGreaterThan(0);
+    if (spec.cause !== "fire") expect(real.length).toBeGreaterThan(0);
     for (const id of real) expect(spots).toContain(id);
     const openings = whatIfOpenings(spec, real, "real");
     expect(openings.length).toBeGreaterThan(0);
@@ -126,5 +128,34 @@ describe("a crossover's end card", () => {
     expect(historyNote(specFor("britannic", "titanic"))).toMatch(
       /^This was the Titanic's night with the Britannic in it instead\. What really happened: the real Titanic/
     );
+  });
+});
+
+describe("the fire's hoses on another ship (hosesFor)", () => {
+  const story = getShip("normandie");
+  const host = getShip("titanic");
+
+  it("pours only into her boxes that have an id, never a missing one", () => {
+    const mixed = {
+      ...host,
+      superstructure: host.superstructure.map((b, k) =>
+        k === 0 ? { ...b, id: undefined } : { ...b, id: `box-${k + 1}` }
+      ),
+    };
+    const hoses = hosesFor(mixed, story);
+    expect(hoses.length).toBe(story.hoses!.length);
+    const named = mixed.superstructure.slice(1).map((b) => b.id);
+    for (const h of hoses) {
+      expect(h.into).toEqual(named);
+      expect(h.m3s).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives no hoses to a ship with no named boxes", () => {
+    const bare = {
+      ...host,
+      superstructure: host.superstructure.map((b) => ({ ...b, id: undefined })),
+    };
+    expect(hosesFor(bare, story)).toEqual([]);
   });
 });

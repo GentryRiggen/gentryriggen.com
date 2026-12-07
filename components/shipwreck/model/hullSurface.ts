@@ -198,7 +198,15 @@ export function createHullSurface(
    * entrance): from `fromX` forward to the stem head. None by default.
    */
   bow?: CounterRounding,
-  aperture?: Aperture
+  aperture?: Aperture,
+  /**
+   * A cruiser stern drawn round in plan (the Normandie's): over this many
+   * metres forward of the after end every breadth narrows on a quarter
+   * ellipse to nothing, so the end is a rounded stern and not a flat
+   * transom where the offsets stop wide. Drawing only (the sim keeps its
+   * offsets). None by default.
+   */
+  sternRound?: number
 ): HullSurface {
   const st = spec.stations;
   const xs = st.map((s) => s.x);
@@ -320,6 +328,11 @@ export function createHullSurface(
       }
       const z = bottom + (top - bottom) * HULL_FRACTIONS[j];
       hb[j] = Math.max(h, counterWidth(x, z), bowWidth(x, z));
+    }
+    if (sternRound && x < xMin + sternRound) {
+      const v = (xMin + sternRound - x) / sternRound;
+      const k = Math.sqrt(Math.max(0, 1 - v * v));
+      for (let j = 0; j < NF; j += 1) hb[j] *= k;
     }
     // Ends: the counter's tip and the stem head close to a line.
     if (x <= xMin + 1e-6 || x >= xMax - 1e-6) hb.fill(0);

@@ -1368,6 +1368,10 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // None yet: her places are open decks or rooms high in her tiers whose
   // X-ray shows the box's water alone (her rooms are a follow-up, R10).
   icon: {},
+  // None yet, as the Icon's: her places (Task 4, R18: the boat and
+  // promenade decks, open) have no rooms to block out; the X-ray shows her
+  // compartments' and boxes' water. Her Grand Salon's room is a follow-up.
+  normandie: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

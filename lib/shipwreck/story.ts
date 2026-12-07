@@ -121,6 +121,14 @@ export function storyOf(
       period: "afternoon",
       realLabel: "The real afternoon",
     };
+  if (ship.cause === "fire")
+    return {
+      cause: "the fire",
+      justHit: "The fire has started",
+      justBefore: "Just before the fire",
+      period: "afternoon and night",
+      realLabel: "The real fire",
+    };
   if (ship.cause === "storm")
     return {
       cause: "the storm",
@@ -310,7 +318,11 @@ export function sinceText(
   const total = Math.max(0, Math.floor(s / 60));
   if (total < 1) return story.justHit;
   const since =
-    ship.cause === "storm" ? `into ${story.cause}` : `after ${story.cause}`;
+    ship.cause === "storm"
+      ? `into ${story.cause}`
+      : ship.cause === "fire"
+        ? "since the fire started"
+        : `after ${story.cause}`;
   return `${hm(total)} ${since}`;
 }
 
@@ -353,6 +365,11 @@ export interface CaptionContext {
   trimDeg?: number;
   /** A collision ship: part of her rests on the sea floor at the event. */
   onFloor?: boolean;
+  /** A fire ship: the run's water and whether her sea cocks are open
+   *  (`PlaybackState.fireRun`). */
+  fire?: { water: "little" | "real" | "lot"; seaCocks: boolean };
+  /** Her list at the event (degrees, + to starboard). */
+  listDeg?: number;
 }
 
 /** The calm caption for an event, without the clock (null: no caption). */
@@ -362,7 +379,8 @@ export function captionText(
   ctx: CaptionContext = {}
 ): string | null {
   if (ship.cause === "wave") return waveCaption(event, ship, ctx);
-  // A moment is only a wave ship's: no other ship's story has one.
+  if (ship.cause === "fire") return fireCaption(event, ctx);
+  // A moment is only a wave or fire ship's: no other ship's story has one.
   if (isMoment(event.kind)) return null;
   const e = event as Pick<SimEvent, "kind" | "index"> &
     Partial<Pick<SimEvent, "t">>;
@@ -956,7 +974,22 @@ export const WAVE_MOMENT_KINDS = [
   "keel-up-flooding",
   "ballroom-full",
 ] as const;
-export type WaveMomentKind = (typeof WAVE_MOMENT_KINDS)[number];
+/**
+ * The moments of a fire ship's afternoon and night (the fire at Pier 88,
+ * R12), found in her frames: the fire spreading, the hoses, the water
+ * pooling up high, her lean, the fire out, and the river coming in.
+ */
+export const FIRE_MOMENT_KINDS = [
+  "fire-spreads",
+  "hoses-on",
+  "water-pools",
+  "leaning",
+  "fire-out",
+  "river-in",
+] as const;
+export type FireMomentKind = (typeof FIRE_MOMENT_KINDS)[number];
+export type WaveMomentKind =
+  (typeof WAVE_MOMENT_KINDS)[number] | FireMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -970,7 +1003,10 @@ export interface WaveMoment {
 export type CaptionEvent = SimEvent | (WaveMoment & { index?: number });
 
 export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
-  return (WAVE_MOMENT_KINDS as readonly string[]).includes(kind);
+  return (
+    (WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (FIRE_MOMENT_KINDS as readonly string[]).includes(kind)
+  );
 }
 
 export { leanFromUpright };
@@ -1045,7 +1081,137 @@ export function captionEventsBetween(
   const evs: CaptionEvent[] = eventsBetween(track, from, to);
   for (const m of waveMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of fireMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
+}
+
+/** When the fire has spread over her top decks (s after it started). */
+export const FIRE_SPREADS_S = 10 * 60;
+/** When the fireboats and hoses are all at work (s after it started). */
+export const HOSES_ON_S = 20 * 60;
+/** The hoses' water aboard when it is said to pool up high (t). */
+const POOLS_T = 500;
+/** Her lean when she is said to be leaning (degrees). */
+const LEANING_DEG = 3;
+/** River water aboard (beyond the hoses') when it is said to come in (t). */
+const RIVER_IN_T = 300;
+/** Past this lean she has rolled over: no "the fire is out" after it. */
+const ROLLED_DEG = 45;
+
+/** A fire's moments so far, per frames array (they only ever grow). */
+const fireMomentCache = new WeakMap<
+  readonly SimTrack["frames"][number][],
+  {
+    n: number;
+    hoseT: number;
+    lastRealT: number | null;
+    hosesSeen: boolean;
+    found: Set<FireMomentKind>;
+    out: WaveMoment[];
+  }
+>();
+
+/**
+ * A fire ship's moments (R12), from her frames (empty for any other
+ * ship): the first frame at or past each. Times are shown seconds; the
+ * hoses' water is summed from `SimFrame.hoseM3s`. Kept per frames array
+ * and carried on as it grows (the captions ask on every playback step).
+ */
+export function fireMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "cause"> & Partial<Pick<ShipSpec, "waterDensity">>
+): WaveMoment[] {
+  if (!track || ship.cause !== "fire" || track.frames.length === 0) return [];
+  const frames = track.frames;
+  let c = fireMomentCache.get(frames);
+  if (!c) {
+    c = {
+      n: 0,
+      hoseT: 0,
+      lastRealT: null,
+      hosesSeen: false,
+      found: new Set(),
+      out: [],
+    };
+    fireMomentCache.set(frames, c);
+  }
+  if (c.n === frames.length) return c.out;
+  const rho = (ship.waterDensity ?? 1025) / 1000;
+  const mark = (kind: FireMomentKind, f: { t: number; realT: number }) => {
+    if (c!.found.has(kind)) return;
+    c!.found.add(kind);
+    c!.out.push({ kind, t: f.t, realT: f.realT });
+  };
+  for (let i = c.n; i < frames.length; i += 1) {
+    const f = frames[i];
+    const rate = (f.hoseM3s ?? []).reduce((a, b) => a + b, 0);
+    if (c.lastRealT !== null)
+      c.hoseT += rate * Math.max(0, f.realT - c.lastRealT) * rho;
+    c.lastRealT = f.realT;
+    const lean = leanFromUpright(f.listDeg);
+    if (rate > 0) c.hosesSeen = true;
+    if (f.realT >= FIRE_SPREADS_S) mark("fire-spreads", f);
+    if (rate > 0 && f.realT >= HOSES_ON_S) mark("hoses-on", f);
+    if (c.hoseT >= POOLS_T) mark("water-pools", f);
+    if (lean >= LEANING_DEG && lean < ROLLED_DEG) mark("leaning", f);
+    if (c.hosesSeen && rate === 0 && lean < ROLLED_DEG) mark("fire-out", f);
+    if (f.waterAboardT - c.hoseT >= RIVER_IN_T && lean < ROLLED_DEG)
+      mark("river-in", f);
+  }
+  c.n = frames.length;
+  c.out.sort((a, b) => a.t - b.t);
+  return c.out;
+}
+
+/**
+ * A fire ship's captions (the fire at Pier 88, R12): sparks light a pile
+ * of life jackets; the fire spreads; the hoses; the water pools up high;
+ * she leans toward the river; the fire is out but the water stays; the
+ * river comes in low on her side; in the night she rolls onto her side in
+ * the mud. Calm and plain: an accident, no names, no blame, never "sank".
+ */
+function fireCaption(
+  e: Pick<CaptionEvent, "kind">,
+  ctx: CaptionContext
+): string | null {
+  const cocks = ctx.fire?.seaCocks === true;
+  switch (e.kind) {
+    case "collision":
+      return "Sparks from a worker's tool set a pile of life jackets on fire. A fire starts on her top decks!";
+    case "fire-spreads":
+      return "The wind blows the fire forward. It spreads over her top decks.";
+    case "hoses-on":
+      return "Fireboats and fire hoses spray water on her, lots and lots of it.";
+    case "water-pools":
+      return "The water has nowhere to go. It pools up high on her top decks.";
+    case "leaning":
+      return (ctx.listDeg ?? -1) > 0
+        ? "She starts to lean toward the pier."
+        : "She starts to lean toward the river.";
+    case "fire-out":
+      return "The fire is out, but the water is still in her.";
+    case "river-in":
+      return cocks
+        ? "Her sea cocks are open. River water pours in low down and fills her bottom."
+        : "River water comes in through doors and windows low on her side.";
+    case "lights-out":
+      return "Her lights go out.";
+    case "bow-lands":
+    case "stern-lands":
+      return cocks
+        ? "She settles onto the soft mud of the river bottom."
+        : "Her bottom touches the soft mud of the river.";
+    case "aground":
+      return "In the night, she rolls over onto her side in the mud!";
+    case "floating-steady":
+      return (ctx.restListDeg ?? 0) >= ROLLED_DEG
+        ? "She lies on her side in the mud by the pier, half out of the water."
+        : null;
+    // Nothing else happens in her story: no boats, rockets or steam.
+    default:
+      return null;
+  }
 }
 
 /**
@@ -1134,6 +1300,7 @@ export function captionContext(
   if (f) {
     ctx.trimDeg = f.trimDeg;
     ctx.onFloor = f.groundedParts.length > 0;
+    ctx.listDeg = f.listDeg;
   }
   if (event)
     ctx.first = track.events.find((e) => e.kind === event.kind) === event;
@@ -1206,6 +1373,16 @@ const MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * A fire's marks (R9, R10): her roll past 45° (the sim's `aground`) is
+ * "Rolls over"; her lights. Her rest on the mud (`floating-steady`) is
+ * not "Stays afloat", so it has none.
+ */
+const FIRE_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "lights-out": ["lights", "Lights out"],
+  aground: ["capsized", "Rolls over"],
+};
+
+/**
  * A torpedo this long after the first event earns its own mark (the
  * Carpathia's 10:50 AM torpedo, after the long wait); hits seconds apart
  * at the start sit on the start of the bar.
@@ -1216,13 +1393,13 @@ export const LATE_HIT_MARK_S = 600;
 export function timelineMarks(
   track: SimTrack | null,
   ship: Pick<ShipSpec, "clockStartS"> &
-    Partial<Pick<ShipSpec, "shelter">> = titanic
+    Partial<Pick<ShipSpec, "shelter" | "cause">> = titanic
 ): TimelineMark[] {
   if (!track) return [];
   const seen = new Set<MarkKind>();
   const out: TimelineMark[] = [];
   for (const e of track.events) {
-    const m = MARK_OF[e.kind];
+    const m = ship.cause === "fire" ? FIRE_MARK_OF[e.kind] : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (e.kind === "torpedo-hit" && e.t < LATE_HIT_MARK_S) continue;
     seen.add(m[0]);
@@ -1369,6 +1546,10 @@ export interface EndContext {
   realSpot?: boolean;
   /** Rocks ships: blown out to sea by the wind (the What-if toggle). */
   toSea?: boolean;
+  /** Fire ships: how much water the firefighters poured (default "real"). */
+  fireWater?: "little" | "real" | "lot";
+  /** Fire ships: her sea cocks were opened (default false). */
+  seaCocks?: boolean;
 }
 
 /**
@@ -1590,6 +1771,73 @@ function waveEnd(
   };
 }
 
+/** How far she leaned at most in the run (degrees from upright). */
+function mostLean(track: SimTrack): number {
+  let most = 0;
+  for (const f of track.frames)
+    most = Math.max(most, leanFromUpright(f.listDeg));
+  return most;
+}
+
+/** The end card title of the fire's real night (R10). */
+export const FIRE_ROLLED_TITLE = "She rolled over at the pier";
+/** The end card title of a fire run that settles upright on the mud (R17). */
+export const FIRE_UPRIGHT_TITLE = "She sat down on the river bottom, upright";
+
+/**
+ * A fire ship's ends (the Normandie's fire at Pier 88, R10, R17), from the
+ * run's own outcome and lean, never from the choices: she rolled over onto
+ * her side in the mud, she sat down on the river bottom upright, or she
+ * stayed upright at the pier. Plain words: an accident; never "sank".
+ */
+function fireEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const real =
+    "On the real night the firefighters poured so much water on her top decks that she rolled over onto her side.";
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "She stayed upright at the pier!",
+      lines: [
+        ctx.fireWater === "little"
+          ? "With less water poured on her, not enough pooled up high to roll her over."
+          : "Not enough water pooled up high on one side to roll her over.",
+        real,
+      ],
+    };
+  const rolled = mostLean(track) >= ROLLED_DEG;
+  if (!rolled)
+    return {
+      outcome,
+      title: FIRE_UPRIGHT_TITLE,
+      lines: [
+        ctx.seaCocks
+          ? "With her sea cocks open, the river filled her bottom. She sat down on the mud of the river bottom, upright, so she could not roll over."
+          : "The water made her so heavy that she sat down on the mud of the river bottom, upright.",
+        "That was her designer's idea on the real night: set her down upright on the river bottom.",
+      ],
+    };
+  const over = track.events.find((e) => e.kind === "aground");
+  const at = clockText(over?.realT ?? track.endT, ship.clockStartS).replace(
+    " ",
+    "\u00a0"
+  );
+  return {
+    outcome,
+    title: FIRE_ROLLED_TITLE,
+    lines: [
+      ctx.fireWater === "lot"
+        ? "The firefighters poured even more water on her top decks, and it pooled up high on one side."
+        : "The firefighters poured so much water on her top decks that it pooled up high on one side.",
+      `She leaned over more and more, and at ${at} she rolled onto her side in the shallow river mud.`,
+    ],
+  };
+}
+
 /** The end card's words. `holes` is how many compartments were opened. */
 export function endWords(
   track: SimTrack,
@@ -1604,7 +1852,7 @@ export function endWords(
     // A giant that floated (the Icon, 1.35.1): that the crash only
     // scratched her, so a Surprise! that barely floods her is the point.
     const end =
-      outcome === "floated" && isGiant(ship)
+      outcome === "floated" && isGiant(ship) && ship.cause !== "fire"
         ? { ...crossed, lines: [...crossed.lines, GIANT_NOTE] }
         : crossed;
     // A real ship sailing today (R6): her note says this was pretend.
@@ -1617,6 +1865,7 @@ export function endWords(
     };
   }
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
+  if (ship.cause === "fire") return fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision")
     return collisionEnd(track, ship, holes, ctx, outcome);
@@ -1838,6 +2087,10 @@ function crossoverEnd(
                 ? "HMS Hawke"
                 : "the iceberg";
   const different = `The ${name} is a different ship from the ${realName}: her own size, weight and walls between her rooms decided what happened.`;
+  // The fire at Pier 88 (R19): the water poured on her top decks, physics
+  // only; no rooms opened, nothing "sank".
+  if (ship.cause === "fire")
+    return fireCrossoverEnd(track, name, realName, different, outcome);
   // The story's own ship stayed afloat (the Olympic): say so (R14, R15).
   const survived = STORY_SURVIVED.includes(real.id);
   const vsReal = survived
@@ -1919,6 +2172,48 @@ function crossoverEnd(
     title: `${name} sank at ${clockText(at, ship.clockStartS)}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
+      vsReal,
+    ],
+  };
+}
+
+/** Another ship in the fire at Pier 88 (R19): her own lean decides. */
+function fireCrossoverEnd(
+  track: SimTrack,
+  name: string,
+  realName: string,
+  different: string,
+  outcome: OutcomeId
+): EndWords {
+  const vsReal = `The real ${realName} rolled over at the pier. ${different}`;
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: `The ${name} stayed upright at the pier!`,
+      lines: [
+        "The firefighters' water pooled on her top decks, but not enough to roll her over.",
+        vsReal,
+      ],
+    };
+  if (mostLean(track) >= ROLLED_DEG)
+    return {
+      outcome,
+      title: `The ${name} rolled over at the pier`,
+      lines: [
+        "The water the firefighters poured pooled up high on one side, and she rolled onto her side in the shallow river mud.",
+        vsReal,
+      ],
+    };
+  const lean = Math.round(
+    leanFromUpright(track.frames[track.frames.length - 1]?.listDeg ?? 0)
+  );
+  return {
+    outcome,
+    title: `The ${name} sat down on the river bottom`,
+    lines: [
+      lean >= 3
+        ? `The water made her so heavy that she sat down on the mud by the pier, leaning ${lean}\u00b0, still mostly out of the water.`
+        : "The water made her so heavy that she sat down on the mud by the pier, upright, still mostly out of the water.",
       vsReal,
     ],
   };
@@ -2045,6 +2340,8 @@ export function historyNote(
   }
   if (ship.id === "olympic")
     return "What really happened: nobody was hurt. The real Olympic went to Belfast, where she was built, to be mended. The shipyard borrowed a propeller shaft from her sister the Titanic, still being built there, so the Titanic sailed a little later.";
+  if (ship.id === "normandie")
+    return "What really happened: the fire started by accident at about 2:30\u00a0PM. It was out by the evening, but the water stayed in her, and at about 2:45\u00a0AM she rolled onto her side. She was never fixed: she was taken apart for scrap.";
   if (ship.id === "poseidon")
     return "What really happened: nothing. The Poseidon is a made-up ship. Real ships have met waves nearly this big, and this shows what physics says could happen to a ship turned upside down.";
   if (ship.id === "carpathia")

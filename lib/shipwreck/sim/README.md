@@ -69,6 +69,10 @@ her engines at the mine (no run for Kea). `--to-sea` drifts a ship with a
 drift path by `headway.pathToSea` (the What if "blown out to sea").
 `--ship=concordia` runs her real night (her clock in real time), with
 `--to-sea` blown out to sea, or `wtc5 wtc6` for a What if.
+`--ship=normandie` runs the fire at Pier 88 (a line every 15 minutes, with
+the hoses' water aboard, their rate, each box's fill and "on the mud");
+`--water=little|real|lot` sets how much the firefighters pour and
+`--seacocks` opens her sea cocks.
 
 ## The model
 
@@ -571,6 +575,60 @@ collision. Scripted events fire only while she is afloat and whole;
 
 **Lights.** `power` is 1, then from `lights-flicker` a fixed pattern of dips
 (a hash of the time, ten frames a second), then 0.
+
+**Hoses (the Normandie).** `ShipSpec.hoses` (`HoseSpec`: `id`, `side`,
+`into`, `fromT`, `toT`, `m3s`) pours water aboard from outside: from shown
+`fromT` to `toT` each hose adds `m3s` × `FIRE_WATER[opts.fireWater]`
+(`little` 0.25, `real` 1, `lot` 1.5) to the boxes it names, shared by the
+room each has left (`pourHoses`, `Body.hoseIn`); what a full box cannot hold
+runs off. The rate is what stays aboard (most hose water runs off a ship),
+a stated input. In a box with rooms the water lands only in the rooms that
+reach the hose's side (the streams come in through that side's windows).
+From there it is water like any other: a level surface in its room, out
+through openings under it, down through floor openings. Only the whole
+hull afloat takes it (nothing after a break). `SimFrame.hoseM3s` gives each
+hose's rate now (0 while off; the nearer frame's when sampled, no fade).
+A run with hoses and no `boxWaterAtSide` would weigh box water on the
+centre line; the Normandie sets `boxWaterAtSide`, so her box water weighs
+at its level-surface centroid (`solveLevel`'s `wy`): the free-surface
+effect her list rests on (`boxFreeSurface.test.ts`, fast lane: a box's
+water heeled 20° to port lies more than 8 m to port).
+
+**Rooms in a box (the Normandie).** `superstructure[i].rooms` (`wallsY`,
+`doorM2`) cuts a box, in the sim only, into rooms side by side between
+fore-and-aft walls (`boxSlice`'s `band`; the scene, X-ray, walk and dive
+still see one box). Each room is its own cell with its own level surface,
+so water poured on one side stays on that side; it crosses a wall only
+through `doorM2` (total along the box, in pieces at most 10 m long at the
+floor) by the orifice law (`crossFlow`, both ways). Only an outer room's
+lower edge lets the sea in (`sideOpen`). `SimFrame.boxWater` sums a box's
+rooms. A box's floor openings (`drainM2` at each of `drainY`) run down to
+the box or hull space under them the same way (the Normandie's are 0).
+
+**Tween decks (the Normandie).** `Compartment.tweenDeck` (`z`, `wallsY`,
+`downM2PerM`, `doorM2PerM`) cuts a hull space at a deck: the space under
+the deck keeps the compartment's index and id (`SliceClip.zHi`: it has no
+deck edge, so no downflooding of its own), and rooms over it to the deck
+edge, side by side between `wallsY` (`SliceClip.zLo` and `band`), are
+added after every compartment's cell. An opening or scuttle above the deck
+lands in the room on its side, where the water lies under its own level
+surface: high and to one side, as her accounts say the river water lay
+("thousands of tons accumulated on her upper decks"). It goes down
+through `downM2PerM` (stairways, hatches, lift trunks: m² per metre of the
+space's length, shared by the rooms by breadth) and across the walls
+through `doorM2PerM`, both point openings at the deck by the orifice law
+(`tweenLinksOf`). Volumes add up: the space under and the rooms over it
+equal the uncut space (`boxFreeSurface.test.ts`). Waterplane quantities of
+a cut space come from its full-breadth stand-in, as a wing's do.
+
+**Steady and the floor (the Normandie).** A run with box or tween-deck
+openings is not steady while water still runs through them
+(`Body.drainFlow` over 1e-4 m³/s). `slowOnFloor` keeps the slow step and
+frames after the floor is first touched (she lies on the mud for hours
+before she rolls over); every other ship goes to fast steps for good.
+A `"fire"` run that ends with her on the mud ends `aground`. Every one of
+these is gated by a spec field the earlier ships do not set, so their
+tracks are unchanged.
 
 ## A coast: seabed, drift path, heeling moments, blackout, rest aground (1.9)
 
@@ -2575,6 +2633,116 @@ of her pairs (`icon>fitzgerald`, `icon>poseidon`, `poseidon>icon`) reach
 `APPROACH_MAX_M` before using all of the rammer's energy (absorbed 25%,
 59% and 78%), so they join `LIMITED`. No other pair's row changed.
 
+## The Normandie's data and sources
+
+SS Normandie (French Line, 1935) and the fire at Pier 88, New York, 9–10
+February 1942 (spec `docs/superpowers/specs/2026-12-06-shipwreck-normandie-design.md`).
+Sources:
+
+- [WP-N] Wikipedia, "SS Normandie": https://en.wikipedia.org/wiki/SS_Normandie
+- [WP-L] Wikipedia, "USS Lafayette (AP-53)":
+  https://en.wikipedia.org/wiki/USS_Lafayette_(AP-53)
+- [USNI] US Naval Institute Proceedings, "Peril in New York" (Feb 2002):
+  https://www.usni.org/magazines/proceedings/2002/february/peril-new-york
+- [NYA] New York Almanack, "The Sinking of the S.S. Normandie at NYC's
+  Pier 88" (2014):
+  https://www.newyorkalmanack.com/2014/09/the-sinking-of-the-s-s-normandie-at-nycs-pier-88/
+- [HN] HistoryNet, "The Fate of the SS Normandie":
+  https://www.historynet.com/the-fate-of-the-ss-normandie/
+- [AH] American Heritage, "Death of the Most Civilized Ship":
+  https://www.americanheritage.com/content/death-most-civilized-ship
+- [NHHC] Naval History and Heritage Command, Capt. B. E. Manseau's talk on
+  the salvage (see the spec for the link).
+
+Not found, so every one is a ruling with its range below: her 1942
+draught and loading, KG/GM, watertight subdivision, deck heights, the
+depth at the berth, the hose and fireboat rates, a list-against-time
+table.
+
+Her data (`ships/normandie.ts`):
+
+- **Hull.** LBP 293.2 m, LOA 313.6 m, beam 35.9 m, depth 28.0 m to the
+  promenade (strength) deck [WP-N]. Stations are drawn to her design
+  draught 11.2 m and 68,350 t loaded [WP-N]: a fine hull (block
+  coefficient 0.57), a short parallel middle (−30 to +18 m), a bulbous
+  forefoot and a raked clipper stem, a cruiser stern 8 m aft of the rudder
+  post (ours, 6–10 m), and the whaleback forecastle as the sheer's rise
+  (4.2 m forward, 1.4 m aft: from her photographs). At 68,350 t in sea
+  water she floats at 11.12 m (0.7% under the design draught).
+- **Decks.** 12 [WP-N]. Their heights are ours: the promenade deck at
+  28.0 m [WP-N], the hull's decks under it 2.8 m apart (2.7–3.0 m, a
+  liner's) down to a 2 m tank top; the boat deck 3.6 m over the promenade
+  deck (her tall public rooms: 3.2–4 m) and the sun deck 3.2 m over that.
+- **Subdivision (R1, ours).** 13 compartments, aft to forward: steering
+  gear, shaft tunnels, propulsion motor room, turbo-generator room, four
+  boiler rooms (29 boilers [WP-N]), stores and baggage, holds 3, 2 and 1,
+  fore peak (collision bulkhead 18.6 m aft of the forward perpendicular,
+  6.3% of LBP: SOLAS 5–8%). Bulkheads to C deck (16.8 m), the peaks to
+  the promenade deck. Holds empty for the conversion: permeability 0.9
+  (0.85–0.95).
+- **Tween decks.** Every space but the peaks is cut at **E deck (11.2 m)**,
+  the deck just over her 1942 waterline (9.84 m) and under every one of
+  her river-side openings: the space under it and two rooms over it,
+  port and starboard of the centre line (`wallsY: [0]`). Down from them
+  `TWEEN_DOWN_M2_PER_M` = 0.001 m² per metre of length (stairways,
+  hatches and trunks left shut or screened for the conversion; ours
+  0–0.002, see the calibration), across the centre line
+  `TWEEN_DOOR_M2_PER_M` = 0.001 (0–0.005).
+- **Superstructure.** Five boxes: `aft` (the stern terraces), `promenade`
+  (the promenade deck's house: the Grand Salon where the fire began
+  [WP-L], the smoking room, theatre, winter garden and enclosed
+  promenades), `boat` (inboard of her boats, to the sun deck), `sun` (the
+  houses round her funnels) and `bridge`. The three that burned
+  (`promenade`, `boat`, `sun`, "the three upper decks" [WP-N]) have rooms
+  3 m wide side by side (`ROOM_WALLS` every 3 m from −15 to +15 m: her
+  cabins, galleries and passages, with sills and furniture), each wall
+  with `ROOM_DOOR_M2` = 0.0005 m² of open area along the whole box (door
+  gaps and sills; ours 0–0.001). No floor openings (`DRAIN_M2` 0: any
+  water that reached her hull from above is in the hoses' retained rate).
+- **Funnels.** Three, raked, smaller fore to aft, the third a dummy
+  [WP-N, USNI]; the forward one's top 56.1 m over the keel [WP-N]. They
+  lay down with her: `falls: false`.
+- **Openings that day (R7).** "Submerged openings (cargo ports, then
+  portholes)" [WP-N, HN]; the sources say they let the water in, not how
+  much. Four port side doors and cargo ports (x −80, 40, 64, 88 m), shut
+  but leaking (worn gaskets, hoses and cables run through for the
+  conversion): 0.007 m² each (ours 0.005–0.01), sills 13.0 m, tops
+  15.0 m (E and D decks, 11.2–14.0 m). Open scuttles on C and B decks
+  (rows at 17.8 and 20.6 m, rising with the sheer, x −120 to +120, both
+  sides): 0.004 m² per metre (0.4 m scuttles about every 2 m, about one in
+  thirty open for the workmen; ours 0.002–0.008). Her D-deck scuttles,
+  close over the water, shut.
+- **Sea cocks (R17, What if only).** Yourkevitch offered to open them and
+  settle her on the bottom [WP-N]: 12 openings, port and starboard in the
+  motor, generator and four boiler rooms, 0.2 m² each (ours 0.1–0.4) at
+  1.0–1.6 m over the keel, open from 4:00 PM (ours: the earliest he could
+  have), added only with `SimOptions.seaCocks`.
+- **Hoses (R6, R7).** The fireboats on her port (river) side, "far greater
+  volume" [NYA], two thirds; the pier's hoses on her starboard side, one
+  third; both into `promenade`, `boat` and `sun` from 2:30 PM to 8 PM (the
+  fire under control about 5:45–6:00 PM, the work wound down by 8 PM
+  [WP-L, USNI]). Retained rate `HOSE_M3S` = 0.31 m³/s (0.207 port, 0.103
+  starboard): 6,187 t aboard by 8 PM, about the 6,000 t of [WP-N]
+  (accounts run from 3,000 t over four hours to 16,000 t [AH]).
+- **Her condition in 1942 (R2, ours).** Being converted to a troopship:
+  no passengers, little fuel or cargo. 58,000 t at 9.84 m in the Hudson
+  (R2's 9–10.5 m), KG 11.6 m, GM 3.0 m upright (R2's 1–3 m), LCG −3.0 m,
+  upright (`tcg` 0). Her boilers cold and her own fire main disconnected
+  [WP-N]: no pumps (`pumpsM3s` 0).
+- **The place.** Moored bow in, the pier on her starboard side (R3).
+  Hudson water 1008 kg/m³ (R4: between fresh and sea). A flat floor 14 m
+  down (R5, ours 12–16 m). Clock from 2:30 PM (`clockStartS` 14.5 h);
+  the run ends at 6:00 AM (`endS`) if nothing ends it first.
+- **Rest (R8, a rule for the rest only).** `aground`: once she is on the
+  mud and 45° or more over, the rule lays her at her surveyed 79° to port
+  [WP-L] over 900 s (`paceFromStart`: from when it takes her). Nothing
+  rolls her before that but physics.
+- **Liveries (R15).** `french-line-1935` (default: black hull, red
+  boot-topping, white upperworks, red funnels with black tops) and
+  `lafayette-1942` (navy grey all over), both from photographs (no written
+  colour source); fun: `fun-cunard`, `fun-war-grey`.
+- **Ram mode.** `serviceSpeedKn` 29 [WP-N].
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3039,6 +3207,103 @@ Poseidon's), and floats in the rest. In What-ifs in the Hawke crash's
 20 m of sea a ship often ends `floated` with part of her on the floor
 (the words say so: `floorRest` in `story.ts`); only the Fitzgerald (every
 chip or the aft half) and the Carpathia (every chip) end `sank`.
+
+### The Normandie's calibration
+
+Nothing rolls her over but physics: the hoses' water lying high on her
+port side in the rooms of her burning decks, the river coming in through
+her low port openings into her port tween-deck rooms and lying there, and
+the mud. The rest rule (R8) takes her only once she is on the mud and 45°
+over. Every value below is inside its stated range ("The Normandie's data
+and sources"). Bands (spec R7, `normandie.test.ts`, sims lane): hose water
+by 8 PM 4,000–8,000 t; at least 2° to port by 4:30 PM; 8–25° to port at
+midnight; passes 45° between 1:45 and 3:45 AM; rests on the mud 70–88° to
+port with part of her above water, `aground`.
+
+| Parameter                       | Value                  | Range, why                                                                                                                                                                                                     |
+| ------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Displacement, draught           | 58,000 t, 9.84 m       | A light liner (R2: draught 9–10.5 m).                                                                                                                                                                          |
+| KG (GM)                         | 11.6 m (3.0 m)         | GM 1–3 m (R2). The most sensitive input: KG 11.1 never passes 15°; KG 12.1 passes 45° at 9:11 PM.                                                                                                              |
+| Hose rate (retained)            | 0.31 m³/s              | Band: over 0.25 and under 0.37 m³/s, bracketed by the sweeps, not swept inside (0.25 never over: most 11.7°, floats; 0.37 over at 9:15 PM, before the midnight band). 6,187 t by 8 PM, about [WP-N]'s 6,000 t. |
+| Port share of the hoses         | 2/3                    | "Far greater volume" from the fireboats [NYA].                                                                                                                                                                 |
+| Room walls in the burning decks | every 3 m, ±15 m       | Cabins, galleries, passages (ours).                                                                                                                                                                            |
+| Room doors (per wall)           | 0.0005 m²              | 0–0.001. 0: most 14.5°, floats; 0.0002: over 3:39 AM; 0.001: 1:29 AM.                                                                                                                                          |
+| Tween deck                      | E deck, 11.2 m         | Just over her waterline, under every river-side opening.                                                                                                                                                       |
+| Tween deck down                 | 0.001 m²/m             | Stated 0–0.002; effective band about 0.0005–0.0015 (0: over 1:59 AM; 0.0005: 2:17 AM; 0.002: peaks 44.9°, never over; 0.004: peaks 38°). See below.                                                            |
+| Tween deck across               | 0.001 m²/m             | 0–0.005. No effect (0 and 0.005 give the same run: the centre-line wall stands clear of the port room's water).                                                                                                |
+| Side doors (four, port)         | 0.007 m² each          | 0.005–0.01. 0: most 16°, floats; 0.005: over 4:26 AM; 0.01: 1:08 AM.                                                                                                                                           |
+| Open scuttles                   | 0.004 m²/m             | 0.002–0.008. 0: most 24°, on the mud; 0.002: over 5:22 AM; 0.008: 1:37 AM.                                                                                                                                     |
+| Depth to the mud                | 14 m                   | 12–16 m (R5). 12: on the mud at 15°, stays there; 16: over 1:52 AM.                                                                                                                                            |
+| Rest rule                       | 79°, from ≥ 45°, 900 s | Her surveyed 79° [WP-L]; R8.                                                                                                                                                                                   |
+
+**The real run** (`npx tsx scripts/shipwreck-sim.ts --ship=normandie`):
+
+| Time     | List to port | Water aboard   | What                                              |
+| -------- | ------------ | -------------- | ------------------------------------------------- |
+| 3:30 PM  | 1.1°         | 1,125 t        | hoses only                                        |
+| 4:30 PM  | 2.7°         | 2,250 t        | band ≥ 2°                                         |
+| 6:00 PM  | 6.2°         | 3,937 t        |                                                   |
+| 8:00 PM  | 14.9°        | 6,238 t        | hoses stop: 6,187 t from them, the rest the river |
+| 10:00 PM | 17.7°        | 6,612 t        |                                                   |
+| Midnight | 20.4°        | 7,179 t        | band 8–25° (one account: 16°)                     |
+| 1:10 AM  | 26.1°        | about 8,500 t  | her port bilge reaches the mud                    |
+| 2:00 AM  | 36.2°        | 17,017 t       | the river pours into her port tween decks         |
+| 2:30 AM  | 43.2°        | 22,497 t       |                                                   |
+| 2:38 AM  | 45.0°        | about 23,000 t | passes 45° (real 2:45); the rest rule takes her   |
+| 2:53 AM  | 79.0°        | 23,778 t       | at rest on the mud, `aground`                     |
+
+Margins: 0.7° at 4:30 PM, 4.6° under the midnight top; 45° comes 53
+minutes after the window opens and 67 minutes before it closes.
+
+**Why the tween decks (the sweeps before them).** Without `tweenDeck` (one
+cell from keel to deck, as every earlier ship) the same inputs give 14.6°
+at 8 PM, 16.7° at midnight and a most of 19.3°, floating at 6 AM: the
+river through her port openings falls to her keel, lowers G and steadies
+her, and on the mud her flat floor rights her. Across GM 1.5–3 m, depth
+14–16 m, hose water 4,000–9,300 t and side openings 0–0.2 m², no run
+without them went past 46°: with GM 1.5 and the `lot` water she stopped
+at 46° (her deck edge under, her upper boxes spilling), a run that also
+missed every earlier band. Her upper hull decks are
+real floors that held water ("thousands of tons accumulated on her upper
+decks"), so the cut is the physics the single cell left out, gated on her
+spec.
+
+**The downflow is the honest weak point.** Real stairways and trunks
+are square metres each; 0.001 m² per metre (0.024 m² per 24 m space) says
+they were shut, screened or blocked for the conversion, which the
+sources neither confirm nor rule out. At 0.002 she peaks at 44.9° and
+never goes over; at 0.004, 38°. With more open area the river reaches
+her keel and steadies her, as without the cut. So her capsize in the sim
+rests on water staying in the tween decks, as the accounts describe, and
+the range is set by that, not by a plan of her openings.
+
+**She is sensitive.** KG ±0.5 m moves the capsize from 9 PM to never;
+the side doors, scuttles and room doors each move it by hours across
+their ranges. The chosen values sit inside every band; small changes to
+the sim's physics may move the time of the capsize by tens of minutes.
+
+What if (`normandieWhatIf.test.ts`, sims lane; physics decides each):
+
+| Run                    | Outcome                                              |
+| ---------------------- | ---------------------------------------------------- |
+| A little water (¼)     | most 2.0°, floats at 6 AM (`floated`)                |
+| A lot of water (1½×)   | passes 45° at about 7:50 PM, rests at 79°, `aground` |
+| Real water + sea cocks | most 8.7°, sits on the mud upright (4.3°), `aground` |
+| A little + sea cocks   | most 1.9°, on the mud upright, `aground`             |
+| A lot + sea cocks      | most 13.1° before she settles, then 4.6°, `aground`  |
+
+The fire at Pier 88 for every ship and the Normandie in every wreck
+(`normandieCrossovers.test.ts`, sims lane): the story's hoses pour into
+all her own boxes, each rate scaled by her boxes' deck area against the
+Normandie's three burning boxes', port two thirds; her own compartments
+(no tween decks), the story's openings moved by share of length. None
+goes over by 6 AM. The Fitzgerald (most 0°: 400 t, level in her
+deckhouses) and the Carpathia (21°) end `floated`; the Titanic and the
+Olympic (26°, 2,300 t from the hoses), the Lusitania (17°), the
+Britannic (19°), the Concordia (25°), the Poseidon (26°) and the Icon of
+the Seas (23°, 17,900 t) end `aground`. The Normandie in the other wrecks floats
+(no wing bunkers: a hole on one side does not list her), except the
+Poseidon's wave, which turns her over.
 
 ## Pass criteria (enforced by `__tests__/`)
 

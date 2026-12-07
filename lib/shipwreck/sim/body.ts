@@ -88,6 +88,22 @@ export interface CrossLink {
   z: number;
 }
 
+/**
+ * A box's floor opening down to the space under it (`superstructure[i]
+ * .drainM2`: stairways, trunks, hatches): `a` the box, `b` the box or hull
+ * cell beneath (indices into `Body.all`), the opening's ship-frame point
+ * on the box's floor and its area. The orifice law on the water's head
+ * over it, as cross flow (`crossFlow`), both ways.
+ */
+export interface DrainLink {
+  a: number;
+  b: number;
+  area: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface Body {
   part: BodyPart;
   xFrom: number;
@@ -210,6 +226,17 @@ export interface Body {
   ramHead?: number;
   /** `spec.boxWaterAtSide`: its boxes' water weighs at its own y. */
   boxWaterAtSide?: boolean;
+  /** Its boxes' floor openings (`drainM2`) to the spaces under them, and
+   *  the doors between a box's rooms (`rooms`). */
+  drains?: DrainLink[];
+  /** Water moving through `drains` this step (m³/s, all of them summed):
+   *  while it moves she is not steady. */
+  drainFlow?: number;
+  /**
+   * Water poured aboard this step (m³/s) per cell of `all` (the hoses,
+   * `spec.hoses`), set by the run before each step; missing: none.
+   */
+  hoseIn?: Float64Array;
   /**
    * The floor under an earth x, y (`spec.seabed`'s `floorAt`): the floor
    * contact looks it up under each hull point. Missing: the flat floor.
@@ -626,7 +653,8 @@ export function stepFloat(
     bmx += c.seaMx;
     bmy += c.seaMy;
     bmz += c.seaMz;
-    if (c.slice.span) continue;
+    // A wing, centre or cut space: its stand-in (`Body.cuts`) counts.
+    if (c.slice.span || c.slice.clip) continue;
     const o = c.seaCut;
     ch += o[R_CH];
     chx += o[R_CHX];
@@ -758,6 +786,39 @@ export function stepFloat(
         : doorFlow(b.cells[l.a], b.cells[l.b], l, nx, nz, b.z, dt);
       dw[l.a] -= q * dt;
       dw[l.b] += q * dt;
+    }
+  // Down through the boxes' floors (stairways, trunks: `drainM2`), and
+  // through the doors between a box's rooms.
+  if (b.drains) b.drainFlow = 0;
+  if (b.drains)
+    for (const l of b.drains) {
+      const q = crossFlow(
+        all[l.a],
+        all[l.b],
+        l.area,
+        l.x,
+        l.y,
+        l.z,
+        nx,
+        ny,
+        nz,
+        b.z,
+        dt
+      );
+      dw[l.a] -= q * dt;
+      dw[l.b] += q * dt;
+      b.drainFlow = (b.drainFlow ?? 0) + abs(q);
+    }
+  // The hoses (`spec.hoses`): poured in from outside; what a full box
+  // cannot hold runs off (the cap below).
+  const hose = b.hoseIn;
+  if (hose)
+    for (let i = 0; i < all.length; i += 1) {
+      const q = hose[i];
+      if (q <= 0) continue;
+      all[i].inflow += q;
+      inflow += q;
+      dw[i] += q * dt;
     }
   // Pumps, aftmost machinery space first, while the water there is shallow.
   let pumpLeft = pumps * dt;

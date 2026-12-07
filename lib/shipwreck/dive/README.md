@@ -86,7 +86,9 @@ her"; the sound is `components/shipwreck/audio/dive.ts`.
   Fitzgerald's, buries its deck edge). Where no point of the end is
   under the sea (the Concordia's bow, on the rocks), she arrives off her
   side instead: the highest plating under the sea at the station nearest
-  that end, out along that side, facing it.
+  that end, out along that side, facing it. Lying nearly flat (the
+  Normandie's 79°, her bow out of the shallow river), her side faces up
+  or down, so she arrives off her deck edge the way her deck faces.
   `partArrivals(lie, spec, visibilityM)` gives the same for each part of
   a broken wreck (off the stern part's after end, facing it, at
   `STERN_SHARE` 0.6 of the stand-off so her propellers and rudder read) and a stop

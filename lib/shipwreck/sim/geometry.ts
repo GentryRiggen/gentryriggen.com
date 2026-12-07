@@ -4,6 +4,18 @@ import type { Compartment, ShipSpec } from "../ships/types";
 export type Span = NonNullable<Compartment["span"]>;
 
 /**
+ * Part of a hull space cut at a deck (`Compartment.tweenDeck`): below
+ * `zHi` (the space under the deck), or above `zLo` (the tween deck),
+ * there only between the walls of `band` (m, + to port; an infinite end
+ * runs to her side).
+ */
+export interface SliceClip {
+  zLo?: number;
+  zHi?: number;
+  band?: readonly [number, number];
+}
+
+/**
  * The hull resampled for the sim: `HULL_STATIONS` evenly spaced stations,
  * each with the same `LEVELS.length` offsets at fixed fractions of its own
  * height, so any two neighbouring sections can be blended vertex by vertex.
@@ -139,7 +151,13 @@ export interface Slice {
    * the top of each station (the deck edge, outside a centre cell). */
   span?: Span;
   edgeHb?: Float64Array;
-  /** Spanned only: each station's first moment in y (A·cy) and breadth. */
+  /** A room of a box (`superstructure[i].rooms`): its y range (m, + to
+   *  port; an infinite end runs to the hull's side). Its lower edge lets
+   *  the sea in only on an infinite end (an inner wall is not her side). */
+  band?: readonly [number, number];
+  /** A hull space cut at a deck (`SliceClip`): its cut. */
+  clip?: SliceClip;
+  /** Spanned or banded: each station's first moment in y (A·cy) and breadth. */
   fullAy?: Float64Array;
   width?: Float64Array;
 }
@@ -168,7 +186,8 @@ function finishSlice(
   xs: number[],
   sections: { y: number[]; z: number[] }[],
   nv: number,
-  span?: Span
+  span?: Span,
+  band?: readonly [number, number]
 ): Slice {
   const n = xs.length;
   const s: Slice = {
@@ -223,14 +242,15 @@ function finishSlice(
   s.capacity = v;
   s.cx = v > 0 ? mx / v : (s.xFrom + s.xTo) / 2;
   s.cz = v > 0 ? mz / v : 0;
-  if (span) {
+  if (span || band) {
     // A full-breadth section is symmetric (cy 0); only a wing or centre
-    // cell needs its transverse centre.
+    // cell (or a box's room) needs its transverse centre.
     let my = 0;
     for (let i = 0; i < n - 1; i += 1)
       my += ((fullAy[i] + fullAy[i + 1]) * (s.xs[i + 1] - s.xs[i])) / 2;
     s.cy = v > 0 ? my / v : 0;
-    s.span = span;
+    if (span) s.span = span;
+    if (band) s.band = band;
     s.fullAy = fullAy;
     const width = new Float64Array(n);
     for (let i = 0; i < n; i += 1) {
@@ -289,14 +309,60 @@ function spanPolygon(
 }
 
 /**
+ * A hull section's polygon cut at a deck (`clip`), with the same vertex
+ * count: each vertex beyond the cut moved onto it, at the hull's side
+ * there (on the same straight edge), then held between the band's walls.
+ * Under + over the cut, and the rooms side by side, add up to the section.
+ */
+function clipPolygon(
+  sec: { zb: number; zt: number; hb: number[] },
+  clip: SliceClip
+): { y: number[]; z: number[] } {
+  const poly = hullPolygon(sec);
+  const half = poly.y.length / 2;
+  const hbAt = (z: number) => {
+    const h = sec.zt - sec.zb;
+    if (h <= 0 || z <= sec.zb) return sec.hb[0];
+    if (z >= sec.zt) return sec.hb[NL - 1];
+    const u = (z - sec.zb) / h;
+    for (let j = 1; j < NL; j += 1)
+      if (u <= LEVELS[j]) {
+        const f = (u - LEVELS[j - 1]) / (LEVELS[j] - LEVELS[j - 1]);
+        return sec.hb[j - 1] + (sec.hb[j] - sec.hb[j - 1]) * f;
+      }
+    return sec.hb[NL - 1];
+  };
+  const band = clip.band;
+  for (let v = 0; v < poly.y.length; v += 1) {
+    const side = v < half ? 1 : -1;
+    let z = poly.z[v];
+    let y = poly.y[v];
+    if (clip.zHi !== undefined && z > clip.zHi) {
+      z = clip.zHi;
+      y = side * hbAt(z);
+    }
+    if (clip.zLo !== undefined && z < clip.zLo) {
+      z = clip.zLo;
+      y = side * hbAt(z);
+    }
+    if (band) y = Math.min(band[1], Math.max(band[0], y));
+    poly.y[v] = y;
+    poly.z[v] = z;
+  }
+  return poly;
+}
+
+/**
  * The hull between xFrom and xTo, with sections clipped there; with a
- * span, only that wing or the centre between the longitudinal bulkheads.
+ * span, only that wing or the centre between the longitudinal bulkheads;
+ * with a clip, only the part under or over a deck (`SliceClip`).
  */
 export function hullSlice(
   hull: HullModel,
   xFrom: number,
   xTo: number,
-  span?: Span
+  span?: Span,
+  clip?: SliceClip
 ): Slice {
   const a = Math.max(hull.xMin, xFrom);
   const b = Math.min(hull.xMax, xTo);
@@ -315,6 +381,17 @@ export function hullSlice(
       for (let p = 1; p < parts; p += 1)
         out.push(xs[i] + ((xs[i + 1] - xs[i]) * p) / parts);
     }
+  }
+  if (clip) {
+    const cut = finishSlice(
+      out,
+      out.map((x) => clipPolygon(sectionAt(hull, x), clip)),
+      NL * 2,
+      undefined,
+      clip.band
+    );
+    cut.clip = clip;
+    return cut;
   }
   if (!span)
     return finishSlice(
@@ -337,7 +414,8 @@ export function hullSlice(
  * A superstructure box: from the deck edge (`sheerZ`), or its own floor
  * `baseZ` (a tier on another box), up to `topZ`, as wide as the hull's
  * deck at each x, or no wider than `halfBreadth` either side (a deckhouse
- * inboard of an open deck).
+ * inboard of an open deck); with `band`, only the room between those y
+ * (`superstructure[i].rooms`).
  */
 export function boxSlice(
   hull: HullModel,
@@ -347,7 +425,8 @@ export function boxSlice(
   topZ: number,
   halfBreadth?: number,
   baseZ?: number,
-  overhang = 0
+  overhang = 0,
+  band?: readonly [number, number]
 ): Slice {
   const a = Math.max(hull.xMin, fromX);
   const b = Math.min(hull.xMax, toX);
@@ -360,7 +439,11 @@ export function boxSlice(
     const hb = halfBreadth === undefined ? edge : Math.min(edge, halfBreadth);
     const z0 = baseZ === undefined ? sheerZ(x) : baseZ;
     const z1 = Math.max(z0, topZ);
-    return { y: [hb, hb, -hb, -hb], z: [z0, z1, z1, z0] };
+    if (!band) return { y: [hb, hb, -hb, -hb], z: [z0, z1, z1, z0] };
+    // A room: its walls, inside her sides (none wide where she is narrow).
+    const lo = Math.min(hb, Math.max(-hb, band[0]));
+    const hi = Math.min(hb, Math.max(lo, band[1]));
+    return { y: [hi, hi, lo, lo], z: [z0, z1, z1, z0] };
   });
-  return finishSlice(xs, sections, 4);
+  return finishSlice(xs, sections, 4, undefined, band);
 }

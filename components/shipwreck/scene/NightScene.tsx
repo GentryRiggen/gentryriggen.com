@@ -35,7 +35,9 @@ import SeaLife from "./dive/SeaLife";
 import Convoy from "./Convoy";
 import Effects from "./Effects";
 import Environment from "./Environment";
+import FireAtPier from "./FireAtPier";
 import Iceberg from "./Iceberg";
+import Pier88 from "./Pier88";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
@@ -237,6 +239,20 @@ export default function NightScene({
             store={store}
             spec={spec}
             runtime={runtime}
+          />
+        )}
+        {/* The fire at Pier 88: the pier and Manhattan in her story; the
+            fire, smoke, hoses and fireboats for any ship with hoses. */}
+        {story === "normandie" && (
+          <Pier88 key={`pier-${spec.id}`} store={store} spec={spec} />
+        )}
+        {spec.hoses && (
+          <FireAtPier
+            key={`fire-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+            headingDeg={real.headingDeg ?? 90}
           />
         )}
         {storm && (

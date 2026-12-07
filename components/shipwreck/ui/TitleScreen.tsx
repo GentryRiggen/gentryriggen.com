@@ -100,6 +100,11 @@ const WHAT_IF: Record<
     label: "What if? Choose where HMS Hawke's bow hits",
     icon: "collision",
   },
+  fire: {
+    label:
+      "What if? Choose how much water the firefighters pour, and her sea cocks",
+    icon: "fire",
+  },
 };
 
 /**

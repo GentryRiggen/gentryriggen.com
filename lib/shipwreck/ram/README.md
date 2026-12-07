@@ -95,7 +95,9 @@ and only crushes the rammer's bow, so the energy is never thrown away
 and her own flooding grows with it (`reachM`, the whole approach plus her
 overhang to the first touch). The approach stops at `APPROACH_MAX_M` (60
 m past the first touch, ours) at most; `absorbedFraction` reports how
-much of R_T was used (1 in 53 of the 56 pairs; below).
+much of R_T was used (1 in most pairs; under 1 where the approach stops at
+the cap: the liners and the Concordia into the Fitzgerald, and the
+Normandie into six of the others; below).
 
 ### The hole (`openings.ts`, R9)
 
@@ -178,7 +180,7 @@ area).
 ### Every pair (`__tests__/ramPairs.test.ts`, the sims lane)
 
 Default hit (her middle compartment, starboard, square on, steaming),
-about 100 s for all 56 pairs. Fates are the end card's (`ramFate`,
+about 250 s for all 110 pairs (every ship in `SHIP_IDS` both ways). Fates are the end card's (`ramFate`,
 `fate.ts`): "sank" (any end but floating), "floor" (the
 sim ends her `floated` at the shelter but she broke, or both ends landed,
 or an end landed with its deck under: sunk onto the 20 m floor), "afloat"
@@ -226,6 +228,15 @@ crush (m), the hole's area and its part under water (m²).
 | poseidon   | carpathia   | 9.8   | 40.6      | 328, 33          | **floor** (30489 t)                                   | afloat (1787 t) |
 | poseidon   | britannic   | 14.3  | 51.9      | 705, 35          | afloat (15228 t, list 6.6°)                           | afloat (2464 t) |
 | poseidon   | concordia   | 17.8  | 40.5      | 348, 34          | afloat, steady (7897 t)                               | afloat (1786 t) |
+| normandie  | titanic     | 14.1  | 65.1      | 584, 247         | afloat (14620 t, list 1.2°; R_T 88%)                  | afloat (8522 t) |
+| normandie  | lusitania   | 13.4  | 64.7      | 1080, 247        | **floor** (72732 t)                                   | afloat (8521 t) |
+| normandie  | fitzgerald  | 11.4  | 67.7      | 710, 249         | **sank** at 8 min (R_T 48%)                           | afloat (8521 t) |
+| normandie  | carpathia   | 9.8   | 57.8      | 605, 241         | **floor** (30489 t)                                   | afloat (3777 t) |
+| normandie  | britannic   | 14.3  | 65.2      | 1130, 248        | afloat (15218 t, list 6.7°; R_T 86%)                  | afloat (8521 t) |
+| normandie  | concordia   | 17.8  | 58.0      | 658, 247         | afloat, steady (11577 t)                              | afloat (3778 t) |
+| normandie  | poseidon    | 18.0  | 65.4      | 1088, 252        | afloat (73796 t, list 20.6°; R_T 65%)                 | afloat (8520 t) |
+| normandie  | icon        | 24.2  | 65.4      | 1132, 260        | **floor** (82190 t, list 24.1°; R_T 56%)              | afloat (8523 t) |
+| (any)      | normandie   |       | 8.0–48.9  | 285–685, 12–294  | afloat from every bow (13043–15124 t, list under 2°)  | afloat          |
 
 (The Olympic's rows are the Titanic's exactly, the Britannic's within a
 few per cent; the test prints every row with `RAM_TABLE=1`.)
@@ -249,6 +260,10 @@ What the table shows:
   Lusitania, the Concordia and the Poseidon it stops at `APPROACH_MAX_M`
   with 65%, 87% and 18% of R_T used. Real ships would cut her in two or
   shove her aside; the model's cap does neither (a follow-up).
+- The Normandie is long and fine-bowed: her crush runs to the
+  60 m cap into six ships (her clipper stem meets their sides high, her
+  bulb low), and she floods to about 8,500 t but stays up. Struck, she
+  takes about 14,400 t from every bow and stays upright (list under 2°).
 - No rammer sinks, though a crush past her collision bulkhead floods up
   to four of her rooms (the liners into the Fitzgerald, 4,800–9,600 t).
 

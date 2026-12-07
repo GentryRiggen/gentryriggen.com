@@ -631,6 +631,13 @@ export interface ShipRecipe {
    */
   bulb?: { x: number; z: number; a: number; b: number; c: number };
   /**
+   * A whaleback over the anchor deck (the Normandie's): a rounded cover
+   * from `x0` to the stem, from deck edge to deck edge, `rise` m over the
+   * deck on the centre line, closed aft by an upright screen; in the
+   * hull's list (its paint by height). Missing: none.
+   */
+  whaleback?: { x0: number; rise: number };
+  /**
    * A round room under a glass dome (the Poseidon's ballroom): a drum of
    * tall windows between piers, `radius` m, `drumH` tall from `z`, under a
    * lat-long glass dome `domeH` high of `rows` × `cols` panes, ribbed along

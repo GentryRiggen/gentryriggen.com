@@ -635,6 +635,7 @@ describe("shipwreck specifics", () => {
       "concordia",
       "poseidon",
       "icon",
+      "normandie",
     ]) {
       await assertSucceeds(
         create(
@@ -665,6 +666,8 @@ describe("shipwreck specifics", () => {
       "Olympic",
       "olympic ",
       "titanic ",
+      "Normandie",
+      "normandie ",
       "",
       1,
       null,

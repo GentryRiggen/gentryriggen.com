@@ -5,6 +5,7 @@ import { crossover } from "./crossover";
 import { fitzgerald } from "./fitzgerald";
 import { icon } from "./icon";
 import { lusitania } from "./lusitania";
+import { normandie } from "./normandie";
 import { olympic } from "./olympic";
 import { poseidon } from "./poseidon";
 import { titanic } from "./titanic";
@@ -87,6 +88,13 @@ export {
   iconComp,
   type IconBoat,
 } from "./icon";
+export {
+  normandie,
+  NORMANDIE_DECKS,
+  NORMANDIE_HOSES,
+  NORMANDIE_LIVERIES,
+  NORMANDIE_SUPERSTRUCTURE,
+} from "./normandie";
 
 /** Every ship the game knows, in the order the title screen lists them. */
 export const SHIP_IDS = [
@@ -99,6 +107,7 @@ export const SHIP_IDS = [
   "concordia",
   "poseidon",
   "icon",
+  "normandie",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -131,6 +140,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   concordia,
   poseidon,
   icon,
+  normandie,
 };
 
 /**

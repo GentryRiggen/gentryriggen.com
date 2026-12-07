@@ -1,6 +1,7 @@
 import { Color, LinearSRGBColorSpace } from "three";
 import type { WreckId } from "@/lib/shipwreck/ships/types";
 import { resolveTime, type TimeId } from "@/lib/shipwreck/times";
+import { PIER88_HEADING_DEG } from "./pierLayout";
 
 /**
  * Each ship's scene: the hour, the sun, the fog above and below the sea,
@@ -790,6 +791,24 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     storm: true,
     stormLight: 0,
     stars: true,
+  },
+  // 2:30 PM on 9 February 1942 into the night, at Pier 88 on the Hudson
+  // (spec R3, R13; README "The Normandie's night at Pier 88"): the night
+  // for the whole story (no day-to-night crossfade: a follow-up), lit by
+  // the fire, the pier's lamps and the city. Her bow up Manhattan's cross
+  // streets (119° true), a glassy slip (a look), a thin winter cloud over
+  // the city's glow, and under the surface the Hudson's murky brown-green
+  // water (ours) down to the mud 14 m below.
+  normandie: {
+    timeOfDay: "night",
+    sun: null,
+    fog: `#${NIGHT_FOG.getHexString()}`,
+    underwaterFog: "#17231c",
+    coast: false,
+    iceberg: false,
+    headingDeg: PIER88_HEADING_DEG,
+    chop: 0.12,
+    clouds: 0.45,
   },
 };
 

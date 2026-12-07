@@ -3,11 +3,18 @@ import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { SPURS, concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { icon } from "@/lib/shipwreck/ships/icon";
+import { normandie } from "@/lib/shipwreck/ships/normandie";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { HARBOUR_MOUTH, groundZ } from "./giglio";
+import {
+  normandieShot,
+  normandieView,
+  type NormandieShot,
+} from "./normandieShots";
+import { pierGround, pierLayout } from "./pierLayout";
 import { poseidonShot, poseidonView, type PoseidonShot } from "./poseidonShots";
 
 /**
@@ -269,8 +276,19 @@ export const ICON_HULL_BOXES: readonly HullBox[] = [
     }),
 ];
 
+/**
+ * The Normandie's (lib/shipwreck/ships/normandie.ts), made as the
+ * Carpathia's: her hull to her sheer, her beam across, then her five boxes
+ * (the after house, the promenade, boat and sun decks, the bridge) each to
+ * its top with 2.5 m for rails and boats. Her funnels and masts are not
+ * boxed.
+ */
+export const NORMANDIE_HULL_BOXES: readonly HullBox[] =
+  carpathiaBoxes(normandie);
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
+  if (ship === "normandie") return NORMANDIE_HULL_BOXES;
   if (ship === "icon") return ICON_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
@@ -426,7 +444,16 @@ export type Ground = (x: number, z: number) => number;
  * sloping floor (`groundZ`: her seabed's `floorAt` offshore, Giglio's
  * land inland of the same shore), else none (her flat `seaDepthM`).
  */
-export function groundFor(ship: ShipId): Ground | undefined {
+export function groundFor(
+  ship: ShipId,
+  /** The ship at the pier (the Normandie's story): the pier is placed
+   *  from her stem and beam. Missing: the Normandie. */
+  atPier?: Pick<ShipSpec, "stations" | "beam" | "seaDepthM">
+): Ground | undefined {
+  if (ship === "normandie") {
+    const s = atPier ?? normandie;
+    return pierGround(pierLayout(s), s.seaDepthM);
+  }
   return ship === "concordia" ? concordiaGround : undefined;
 }
 
@@ -504,7 +531,9 @@ export type ShotId =
   | "hawke-astern"
   | "stern-down"
   // The Poseidon's night (poseidonShots.ts).
-  | PoseidonShot;
+  | PoseidonShot
+  // The fire at Pier 88 (normandieShots.ts).
+  | NormandieShot;
 
 export interface View {
   pos: V3;
@@ -668,6 +697,7 @@ export function cinematicShot(
   if (ship === "poseidon")
     return hit ? poseidonShot(track, t) : "poseidon-party";
   if (ship === "olympic") return hit ? olympicShot(track, t) : "afternoon";
+  if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -774,6 +804,12 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "poseidon-dive":
     case "poseidon-floor":
       return poseidonView(shot, ctx);
+    case "pier-fire":
+    case "pier-hoses":
+    case "pier-night":
+    case "pier-roll":
+    case "pier-rest":
+      return normandieView(shot, ctx);
     case "storm":
     case "storm-beam":
     case "deck":

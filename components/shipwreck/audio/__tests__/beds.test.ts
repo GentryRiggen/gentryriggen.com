@@ -72,6 +72,8 @@ describe("bed targets", () => {
       engines: 0,
       wind: 0,
       wash: 0,
+      fire: 0,
+      hose: 0,
     });
     expect(bedTargets({ ...base, ship: "titanic" }, true)).toEqual(
       bedTargets(base, true)
@@ -389,5 +391,26 @@ describe("the Carpathia's open-Atlantic bed", () => {
     for (const ship of ["titanic", "lusitania", "fitzgerald"] as const)
       expect(bedTargets({ ...base, ship }, true).wind).toBe(0);
     expect(bedTargets(base, true).sea).toBe(BED_LEVEL.sea);
+  });
+});
+
+describe("the fire at Pier 88's beds", () => {
+  it("roars with the fire and rushes with the hoses, muffled under water", () => {
+    const t = bedTargets(
+      { ...base, ship: "normandie", fire: 1, hose: 1 },
+      true
+    );
+    expect(t.fire).toBe(BED_LEVEL.fire);
+    expect(t.hose).toBe(BED_LEVEL.hose);
+    const half = bedTargets({ ...base, ship: "normandie", fire: 0.5 }, true);
+    expect(half.fire).toBeCloseTo(BED_LEVEL.fire / 2, 9);
+    const under = bedTargets(
+      { ...base, ship: "normandie", fire: 1, hose: 1, underwater: true },
+      true
+    );
+    expect(under.fire).toBe(0);
+    expect(under.hose).toBe(0);
+    expect(BED_LEVEL.fire).toBeLessThan(0.2);
+    expect(BED_LEVEL.hose).toBeLessThan(0.2);
   });
 });

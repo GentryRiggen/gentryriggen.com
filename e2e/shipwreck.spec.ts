@@ -1693,3 +1693,105 @@ test("the Icon of the Seas: sailing today, she plays the Titanic's iceberg, with
   await page.screenshot({ path: "test-results/icon-playing.png" });
   expect(errors).toEqual([]);
 });
+
+test('the Normandie\'s real night: the fire at Pier 88, and she ends "She rolled over at the pier" (1.36)', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-normandie").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "normandie"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "aground");
+  await expect(
+    end.getByRole("heading", { name: "She rolled over at the pier" })
+  ).toBeVisible();
+  await expect(end).not.toContainText(/sank/);
+  expect(errors).toEqual([]);
+});
+
+test("the Normandie's What if: a little water ends upright, not rolled over (1.36)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-normandie").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("shipwreck-fire-water")).toBeVisible();
+  await page.getByTestId("whatif-water-little").click();
+  await expect(page.getByTestId("whatif-sea-cocks")).toHaveAttribute(
+    "aria-checked",
+    "false"
+  );
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(
+    end.getByRole("heading", { name: "She stayed upright at the pier!" })
+  ).toBeVisible();
+  await expect(end).not.toContainText("She rolled over at the pier");
+  expect(errors).toEqual([]);
+});
+
+test("any ship in the Normandie's fire: the Titanic plays it to an end card (1.36)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-normandie").click();
+  await page.getByTestId("shipwreck-sink-like").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().wreck)).toBe(
+    "normandie"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("rolled over at the pier");
+  expect(errors).toEqual([]);
+});
+
+test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.getByTestId("shipwreck-ship-normandie").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await page.evaluate(() => window.__shipwreck!.pause!());
+  await page.getByTestId("shipwreck-livery").click();
+  await expect(page.getByTestId("shipwreck-paint-tray")).toBeVisible();
+  const paint = (id: string) =>
+    page.locator(`[data-testid="shipwreck-paint"][data-livery="${id}"]`);
+  await expect(paint("french-line-1935")).toBeVisible();
+  await expect(paint("lafayette-1942")).toBeVisible();
+  await paint("french-line-1935").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
+    .toBe("french-line-1935");
+});

@@ -1,9 +1,11 @@
 import { whatIfOpenings } from "../sim/run";
+import { sectionAt, buildHull } from "../sim/geometry";
 import {
   hullOpenings,
   storyIdOf,
   type Compartment,
   type DeckOpening,
+  type HoseSpec,
   type Opening,
   type ScriptedEvent,
   type ShipSpec,
@@ -73,6 +75,12 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     capsizeTimeScale: story.capsizeTimeScale,
     rideOut: story.rideOut,
     endS: story.endS,
+    // The fire at Pier 88 (R19): the story's hoses pour onto her own top
+    // decks at rates scaled by their area; the sea cocks (a What if) move
+    // as any opening does; her hours on the mud keep the slow step.
+    hoses: story.hoses ? hosesFor(withBoxes, story) : undefined,
+    seaCocks: story.seaCocks ? story.seaCocks.map(moveOpening) : undefined,
+    slowOnFloor: story.slowOnFloor,
     boxWaterAtSide:
       host.boxWaterAtSide || story.boxWaterAtSide ? true : undefined,
     // Air caught in her (physics, stated leaks by kind): her own rules,
@@ -135,6 +143,63 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     spec.torpedo = lusitaniaStyleTorpedo(story, map);
   if (spec.torpedo) spec.realNight = torpedoRealNight(spec, spec.torpedo);
   return spec;
+}
+
+/** A box's deck area (m²): its length by its breadth (her deck's there,
+ *  or its own `halfBreadthM` if narrower), summed along it. */
+function boxArea(
+  spec: ShipSpec,
+  hb: (x: number) => number,
+  b: ShipSpec["superstructure"][number]
+): number {
+  const n = Math.max(2, Math.ceil((b.toX - b.fromX) / 3));
+  let area = 0;
+  for (let k = 0; k < n; k += 1) {
+    const x = b.fromX + ((b.toX - b.fromX) * (k + 0.5)) / n;
+    area += 2 * Math.min(hb(x), b.halfBreadthM ?? Infinity);
+  }
+  return (area * (b.toX - b.fromX)) / n;
+}
+
+/**
+ * The story's hoses on her (R19): each into her superstructure boxes (her
+ * decks over the hull, every tier: the fire burns over them), its rate
+ * scaled by their deck area against the story ship's burning boxes' (the
+ * firefighters pour by what burns), its side and times kept (the
+ * fireboats' two thirds to port). Only her boxes with an id take water
+ * (exported for its test).
+ */
+export function hosesFor(host: ShipSpec, story: ShipSpec): HoseSpec[] {
+  const hb = (spec: ShipSpec) => {
+    const hull = buildHull(spec);
+    return (x: number) => {
+      const s = sectionAt(hull, x).hb;
+      return s[s.length - 1];
+    };
+  };
+  const hostHb = hb(host);
+  const storyHb = hb(story);
+  // Only her named boxes (`crossover` names every box first; a box with no
+  // id here could not be poured into, and `hosesOf` matches boxes by id):
+  // none named, no hoses.
+  const mine = host.superstructure.filter(
+    (b): b is typeof b & { id: string } =>
+      typeof b.id === "string" && b.id !== ""
+  );
+  if (mine.length === 0) return [];
+  const myArea = mine.reduce((a, b) => a + boxArea(host, hostHb, b), 0);
+  const ids = mine.map((b) => b.id);
+  return (story.hoses ?? []).map((h) => {
+    const theirs = story.superstructure.filter((b) =>
+      h.into.includes(b.id ?? "")
+    );
+    const area = theirs.reduce((a, b) => a + boxArea(story, storyHb, b), 0);
+    return {
+      ...h,
+      into: ids,
+      m3s: area > 0 ? (h.m3s * myArea) / area : h.m3s,
+    };
+  });
 }
 
 /** Moves story positions onto the host. */
