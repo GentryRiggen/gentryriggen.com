@@ -1,13 +1,18 @@
 import Image from "next/image";
 import { GAMES } from "../games";
 import type { ShippedRelease } from "../releases";
-import { GAME_CARDS } from "./games";
+import { FEATURED_GAME_IDS, GAME_CARDS } from "./games";
 
 interface GameGalleryProps {
   latest: readonly ShippedRelease[];
 }
 
 export default function GameGallery({ latest }: GameGalleryProps) {
+  const featured = FEATURED_GAME_IDS.flatMap((id) => {
+    const game = GAMES.find((g) => g.id === id);
+    return game ? [game] : [];
+  });
+  const more = GAMES.filter((g) => !FEATURED_GAME_IDS.includes(g.id));
   return (
     <>
       <p className="max-w-3xl text-lg leading-relaxed text-term-text">
@@ -16,7 +21,7 @@ export default function GameGallery({ latest }: GameGalleryProps) {
         number and a changelog a kid can follow.
       </p>
       <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {GAMES.map((game) => {
+        {featured.map((game) => {
           const card = GAME_CARDS[game.id];
           if (!card) return null;
           const release = latest.find((r) => r.gameId === game.id);
@@ -67,6 +72,22 @@ export default function GameGallery({ latest }: GameGalleryProps) {
           );
         })}
       </ul>
+      {more.length > 0 && (
+        <p className="mt-6 text-sm text-term-muted">
+          More games:{" "}
+          {more.map((game, i) => (
+            <span key={game.id}>
+              {i > 0 && " · "}
+              <a
+                href={game.href}
+                className="font-semibold text-term-accent underline-offset-4 hover:underline"
+              >
+                {game.name}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
     </>
   );
 }
