@@ -174,6 +174,7 @@ const SCENES = [
   "shipwreck-icon",
   "shipwreck-icon-party",
   "shipwreck-normandie-fire",
+  "shipwreck-arizona-raid",
   "shipwreck-ram-hit",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
@@ -615,6 +616,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-poseidon") &&
         !s.startsWith("shipwreck-icon") &&
         !s.startsWith("shipwreck-normandie") &&
+        !s.startsWith("shipwreck-arizona") &&
         !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-dive")
     )) {
@@ -1149,6 +1151,41 @@ test.describe("Shipwreck budget: the Normandie", () => {
     expect(
       fire.triangles,
       "shipwreck-normandie-fire: triangles"
+    ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Arizona", () => {
+  test.setTimeout(420_000);
+
+  test("the air raid at the top tier: the magazine's fireball", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=arizona&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      // 8:06:10 AM: the fireball over turret 2, the smoke tower rising,
+      // the planes' last pass leaving, Ford Island behind her.
+      h.seek!(670);
+      h.setCamera!("orbit");
+      h.flyToView!([30, 0, 50], [-190, 260, 70], true);
+    });
+    await page.waitForTimeout(2500);
+    const raid = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-arizona-raid", raid);
+    expect(
+      raid.calls,
+      "shipwreck-arizona-raid: draw calls"
+    ).toBeLessThanOrEqual(160);
+    expect(
+      raid.triangles,
+      "shipwreck-arizona-raid: triangles"
     ).toBeLessThanOrEqual(450_000);
   });
 });

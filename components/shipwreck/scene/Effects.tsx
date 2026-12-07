@@ -407,7 +407,12 @@ export default function Effects({
     const models: TitanicHandles[] = [];
     if (runtime.whole) models.push(runtime.whole);
     if (runtime.split) models.push(runtime.split);
-    const visible = runtime.broken ? runtime.split : runtime.whole;
+    // Today's memorial (the Arizona) hides her: no smoke from a ship gone.
+    const visible = runtime.shipGone
+      ? null
+      : runtime.broken
+        ? runtime.split
+        : runtime.whole;
 
     // --- Funnels topple (each model, so both agree at the break).
     const fell = new Map<number, number>();

@@ -4,6 +4,7 @@ import {
   createTitanicModel,
   type TitanicModel,
 } from "@/components/shipwreck/model/shipModel";
+import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { simulate } from "@/lib/shipwreck/sim/run";
@@ -215,5 +216,24 @@ describe("the Britannic's foremast on the floor [WP]", () => {
       ],
     };
     expect(foremastLaysAt(upright)).toBeNull();
+  });
+});
+
+describe("the Arizona's foremast (spec R11)", () => {
+  it("stands until her blast, then tips forward and stays tipped", () => {
+    const track = simulate(arizona, arizona.realNight);
+    const blast = track.events.find((e) => e.kind === "explosion");
+    expect(blast).toBeDefined();
+    expect(foremastLaysAt(track)).toBeNull();
+    const model = createTitanicModel(arizona, { quality: "low", breakX: null });
+    const g = model.handles.foremast!.group;
+    poseForemast(model.handles, arizona, track, blast!.t - 1);
+    expect(g.rotation.z).toBeCloseTo(0);
+    poseForemast(model.handles, arizona, track, blast!.t + 60);
+    // Its top toward her bow (+x): a turn by a negative angle about z.
+    expect(g.rotation.z).toBeLessThan(-0.2);
+    const top = new Vector3(0, 10, 0).applyEuler(g.rotation);
+    expect(top.x).toBeGreaterThan(2);
+    model.dispose();
   });
 });

@@ -70,6 +70,33 @@ set("normandie", {
   carpathia: "floor",
   icon: "floor",
 });
+// The Arizona (1.37) as the target, moored-out at 16 knots: an old
+// battleship with ten full-width spaces and 4 m of freeboard, she rolls
+// over and sinks from every blow into her middle but the Lusitania's and
+// the Concordia's (as the Oklahoma rolled over that morning). As the rammer at her 21 knots she
+// floors the Lusitania, the Carpathia and the Icon and sinks the
+// Fitzgerald, and the deepest crushes of her own bow (into the
+// Fitzgerald, the Poseidon and the Icon) sink her too.
+for (const r of [
+  "titanic",
+  "olympic",
+  "fitzgerald",
+  "carpathia",
+  "britannic",
+  "poseidon",
+  "icon",
+  "normandie",
+] as const)
+  FATES[`${r}>arizona`] = ["sank", "afloat"];
+set("arizona", {
+  lusitania: "floor",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  icon: "floor",
+});
+FATES["arizona>fitzgerald"] = ["sank", "sank"];
+FATES["arizona>poseidon"] = ["afloat", "sank"];
+FATES["arizona>icon"] = ["floor", "sank"];
 
 /** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
  *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
@@ -93,6 +120,11 @@ const LIMITED = new Set([
   "normandie>britannic",
   "normandie>poseidon",
   "normandie>icon",
+  // The Arizona (1.37): her bulges and narrow ends hold the big ships'
+  // blows to the approach limit.
+  "poseidon>arizona",
+  "icon>arizona",
+  "normandie>arizona",
 ]);
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

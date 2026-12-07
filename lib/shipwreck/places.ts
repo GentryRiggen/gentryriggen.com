@@ -13,6 +13,12 @@ import {
   deckZ as iconDeckZ,
 } from "./ships/icon";
 import { lusitania } from "./ships/lusitania";
+import {
+  ARIZONA_MASTS,
+  ARIZONA_TURRETS,
+  arizona,
+  arizonaComp,
+} from "./ships/arizona";
 import { normandie, normandieComp } from "./ships/normandie";
 import {
   BALLROOM,
@@ -122,6 +128,15 @@ export const NORMANDIE_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Arizona's places. */
+export const ARIZONA_PLACE_IDS = [
+  "bridge",
+  "turret",
+  "foremast",
+  "engine-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -132,7 +147,8 @@ export type PlaceId =
   | (typeof CONCORDIA_PLACE_IDS)[number]
   | (typeof POSEIDON_PLACE_IDS)[number]
   | (typeof ICON_PLACE_IDS)[number]
-  | (typeof NORMANDIE_PLACE_IDS)[number];
+  | (typeof NORMANDIE_PLACE_IDS)[number]
+  | (typeof ARIZONA_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -932,6 +948,75 @@ export const NORMANDIE_PLACES: Record<
 };
 
 /**
+ * The Arizona's places (R1, ours from her photographs after the rebuild):
+ * her bridge round the foremast's foot, turret 1 (her front three big
+ * guns), the foremast's fighting top, her engine rooms and her funnel.
+ * Plain facts about the ship; nothing of the people lost (the parent line
+ * and the help say that, R9).
+ */
+const A_BRIDGE_X = 26;
+const A_TURRET = ARIZONA_TURRETS[0];
+const A_FUNNEL = arizona.funnels[0];
+const aMid = (id: string) => {
+  const c = arizonaComp(id);
+  return Math.round(((c.fromX + c.toX) / 2) * 10) / 10;
+};
+
+export const ARIZONA_PLACES: Record<(typeof ARIZONA_PLACE_IDS)[number], Place> =
+  {
+    bridge: {
+      id: "bridge",
+      label: "Bridge",
+      fact: "She was steered from up here. Below it stood a tower with walls of thick armour, for steering her in a battle.",
+      at: [A_BRIDGE_X, 0, deckZAt("Bridge", A_BRIDGE_X, arizona) + 1.6],
+      floorZ: deckZAt("Bridge", A_BRIDGE_X, arizona),
+      compartmentId: null,
+      interior: false,
+      view: [-16, -22, 8],
+    },
+    turret: {
+      id: "turret",
+      label: "Turret 1",
+      fact: "Each of her four turrets held three huge guns. Each gun was longer than a city bus, and it could throw a shell farther than you can see.",
+      at: [A_TURRET.x, 0, A_TURRET.deckZ + 2.5],
+      floorZ: A_TURRET.deckZ,
+      compartmentId: null,
+      interior: false,
+      view: [-18, -22, 9],
+    },
+    foremast: {
+      id: "foremast",
+      label: "Tripod Mast",
+      fact: "Her front mast stood on three legs, like a camera's tripod. Lookouts at the top could see ships far away, and they aimed her big guns from there.",
+      at: [ARIZONA_MASTS.fore.x, 0, ARIZONA_MASTS.fore.fightingTopZ],
+      floorZ: ARIZONA_MASTS.fore.fightingTopZ - 1.5,
+      compartmentId: null,
+      interior: false,
+      view: [-20, -24, 4],
+    },
+    "engine-room": {
+      id: "engine-room",
+      label: "Engine Rooms",
+      fact: "Steam from her boilers spun big turbines here. They turned her four propellers.",
+      at: [aMid("engines"), 0, 5],
+      floorZ: deckZAt("Hold", aMid("engines"), arizona),
+      compartmentId: "engines",
+      interior: true,
+      view: [-14, -20, 8],
+    },
+    funnel: {
+      id: "funnel",
+      label: "Funnel",
+      fact: "She had just one funnel. The smoke from all her boilers came out of it.",
+      at: [A_FUNNEL.x, 0, (A_FUNNEL.baseZ + A_FUNNEL.topZ) / 2],
+      floorZ: A_FUNNEL.baseZ,
+      compartmentId: null,
+      interior: false,
+      view: [-24, -30, 8],
+    },
+  };
+
+/**
  * The Olympic's places (spec R21): the Titanic's, named and placed the
  * same (the same frames and decks), with her own facts where the
  * Titanic's tell of the iceberg. The Hawke struck far aft, by her back
@@ -963,6 +1048,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   poseidon: POSEIDON_PLACE_IDS.map((id) => POSEIDON_PLACES[id]),
   icon: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
   normandie: NORMANDIE_PLACE_IDS.map((id) => NORMANDIE_PLACES[id]),
+  arizona: ARIZONA_PLACE_IDS.map((id) => ARIZONA_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

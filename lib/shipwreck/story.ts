@@ -121,6 +121,14 @@ export function storyOf(
       period: "afternoon",
       realLabel: "The real afternoon",
     };
+  if (ship.cause === "bomb")
+    return {
+      cause: "the big bomb",
+      justHit: "The planes are coming",
+      justBefore: "Just before the planes",
+      period: "morning",
+      realLabel: "The real morning",
+    };
   if (ship.cause === "fire")
     return {
       cause: "the fire",
@@ -308,6 +316,11 @@ export function sinceText(
   firstHit = 0
 ): string {
   const story = storyOf(ship, hits);
+  // An air raid counts from the planes (7:55 AM), not the first near miss.
+  if (ship.cause === "bomb") {
+    const min = Math.max(0, Math.floor(secondsAfter / 60));
+    return min < 1 ? story.justHit : `${hm(min)} since the planes came`;
+  }
   const s = secondsAfter - firstHit;
   if (s < 0) {
     const left = Math.ceil(-s / 60);
@@ -380,7 +393,9 @@ export function captionText(
 ): string | null {
   if (ship.cause === "wave") return waveCaption(event, ship, ctx);
   if (ship.cause === "fire") return fireCaption(event, ctx);
-  // A moment is only a wave or fire ship's: no other ship's story has one.
+  if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
+  // A moment is only a wave, fire or air-raid ship's: no other ship's
+  // story has one.
   if (isMoment(event.kind)) return null;
   const e = event as Pick<SimEvent, "kind" | "index"> &
     Partial<Pick<SimEvent, "t">>;
@@ -988,8 +1003,21 @@ export const FIRE_MOMENT_KINDS = [
   "river-in",
 ] as const;
 export type FireMomentKind = (typeof FIRE_MOMENT_KINDS)[number];
+/**
+ * The moments of an air raid (the Arizona's morning, spec R9, R11), from
+ * her data and frames: each formation of planes after the first, each near
+ * miss, the fires after the blast, and (her own story only, once she rests
+ * on the bottom) today's memorial.
+ */
+export const BOMB_MOMENT_KINDS = [
+  "planes-pass",
+  "near-miss",
+  "fires-burn",
+  "memorial",
+] as const;
+export type BombMomentKind = (typeof BOMB_MOMENT_KINDS)[number];
 export type WaveMomentKind =
-  (typeof WAVE_MOMENT_KINDS)[number] | FireMomentKind;
+  (typeof WAVE_MOMENT_KINDS)[number] | FireMomentKind | BombMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -1005,7 +1033,8 @@ export type CaptionEvent = SimEvent | (WaveMoment & { index?: number });
 export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
   return (
     (WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    (FIRE_MOMENT_KINDS as readonly string[]).includes(kind)
+    (FIRE_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (BOMB_MOMENT_KINDS as readonly string[]).includes(kind)
   );
 }
 
@@ -1083,7 +1112,82 @@ export function captionEventsBetween(
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of fireMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of bombMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
+}
+
+/** The fires are said to burn this long after the blast (real s). */
+export const FIRES_BURN_S = 90;
+/**
+ * Today's memorial fades in over her (spec R11): at 8:20 AM (25 minutes
+ * after the alarm), or two minutes after she comes to rest if that is
+ * later. Only in her own story, only once she rests on the bottom.
+ */
+export const MEMORIAL_T = 25 * 60;
+export const MEMORIAL_AFTER_REST_S = 120;
+
+/** The first frame at or after real time `realT` (frames in time order). */
+function frameAtReal<F extends { realT: number }>(
+  frames: readonly F[],
+  realT: number
+): F | undefined {
+  let lo = 0;
+  let hi = frames.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid].realT < realT) lo = mid + 1;
+    else hi = mid;
+  }
+  return frames[lo];
+}
+
+/** When today's memorial fades in over her (real s), or null: not in this run. */
+export function memorialRealT(
+  track: Pick<SimTrack, "events"> | null,
+  ship: Pick<ShipSpec, "id" | "cause"> & Partial<Pick<ShipSpec, "story">>
+): number | null {
+  if (!track || ship.cause !== "bomb") return null;
+  if (ship.id !== "arizona" || (ship.story && ship.story !== ship.id))
+    return null;
+  const rest = track.events.find((e) => e.kind === "stern-lands");
+  const bow = track.events.find((e) => e.kind === "bow-lands");
+  if (!rest || !bow) return null;
+  return Math.max(
+    MEMORIAL_T,
+    Math.max(rest.realT, bow.realT) + MEMORIAL_AFTER_REST_S
+  );
+}
+
+/**
+ * An air raid's moments (empty for any other ship): the first frame at or
+ * past each. The formations and near misses come from `ship.bomb` (they
+ * happen in every run); the fires from the blast (`explosion`).
+ */
+export function bombMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "id" | "cause"> &
+    Partial<Pick<ShipSpec, "bomb" | "story">>
+): WaveMoment[] {
+  const bomb = ship.bomb;
+  if (!track || ship.cause !== "bomb" || !bomb || track.frames.length === 0)
+    return [];
+  const frames = track.frames;
+  const out: WaveMoment[] = [];
+  const mark = (kind: BombMomentKind, realT: number, index?: number) => {
+    const f = frameAtReal(frames, realT);
+    if (f) out.push({ kind, t: f.t, realT: f.realT, index });
+  };
+  // The first formation is the alarm itself (the run's first event).
+  bomb.passes.forEach((p, i) => {
+    if (i > 0) mark("planes-pass", p, i);
+  });
+  bomb.nearMisses.forEach((m, i) => mark("near-miss", m.t, i));
+  const blast = track.events.find((e) => e.kind === "explosion");
+  if (blast) mark("fires-burn", blast.realT + FIRES_BURN_S);
+  const today = memorialRealT(track, ship);
+  if (today !== null) mark("memorial", today);
+  return out.sort((a, b) => a.t - b.t);
 }
 
 /** When the fire has spread over her top decks (s after it started). */
@@ -1209,6 +1313,75 @@ function fireCaption(
         ? "She lies on her side in the mud by the pier, half out of the water."
         : null;
     // Nothing else happens in her story: no boats, rockets or steam.
+    default:
+      return null;
+  }
+}
+
+/**
+ * An air raid's captions (the Arizona's morning, spec R9): the planes, the
+ * near misses' splashes, the big bomb, her magazine's blast, the fires,
+ * her settling on the harbour bottom, and today's memorial. Planes and
+ * bombs only: never people, never a nation, nothing grim.
+ */
+function bombCaption(
+  e: Pick<CaptionEvent, "kind" | "index">,
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const own = ship.id === "arizona";
+  const turret =
+    own &&
+    ctx.openings?.some(
+      (o) =>
+        o.compartmentId === ship.bomb?.spot &&
+        (o.t ?? 0) >= (ship.bomb?.hitT ?? 0)
+    );
+  switch (e.kind) {
+    case "collision":
+      return "Planes! Rows of propeller planes come in low over the harbour.";
+    case "planes-pass":
+      return (
+        [
+          "",
+          "More planes fly over, three in a row. Listen to the engines drone!",
+          "Another group of planes dives toward the ships.",
+          "Here comes another group of planes, high up.",
+        ][Math.min(3, e.index ?? 1)] || "More planes fly over."
+      );
+    case "near-miss":
+      return [
+        "A bomb whistles down and misses! SPLASH: a tall column of water beside her.",
+        "Another near miss! The splash soaks her deck.",
+        "One more just misses her. The blast shakes a few of her plates loose, and a little water leaks in.",
+      ][Math.min(2, e.index ?? 0)];
+    case "torpedo-hit":
+      return turret
+        ? "A big bomb hits her near turret 2, at the front, and goes down through her decks!"
+        : "A big bomb hits her and goes down through her decks!";
+    case "explosion":
+      return "BOOM! The bomb sets off the gunpowder stored for her big guns. A giant orange fireball, and a tower of black smoke! Her front mast tips forward.";
+    case "fires-burn":
+      return "Fires burn on her, and black smoke rises high over the harbour.";
+    case "bow-lands":
+      return ship.seaDepthM < 20
+        ? `Her front settles onto the harbour bottom. The water here is only ${ship.seaDepthM.toLocaleString("en-US")} m deep.`
+        : "Her front touches the bottom.";
+    case "stern-lands":
+      return "She settles on the harbour bottom, upright. The water comes up over her decks.";
+    case "floating-steady":
+      return ctx.endsFloated === false
+        ? null
+        : "She stays afloat at her mooring.";
+    case "capsized":
+      return "She rolls over!";
+    case "breakup":
+      return "She breaks in two!";
+    case "stern-under":
+      return "She sinks to the harbour bottom.";
+    case "memorial":
+      return "Today, a white memorial stands across her. Her outline still shows under the clear water, and a few drops of oil still rise from her.";
+    // Daylight: no lights to go out. No boats, rockets or steam.
     default:
       return null;
   }
@@ -1348,7 +1521,8 @@ export type MarkKind =
   | "hatch"
   | "shelter"
   | "torpedo"
-  | "capsized";
+  | "capsized"
+  | "bomb";
 
 export interface TimelineMark {
   kind: MarkKind;
@@ -1383,6 +1557,18 @@ const FIRE_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * An air raid's marks (spec R9): the big bomb; her rest on the harbour
+ * bottom (her stern landing); "Stays afloat" when the bomb misses. No
+ * lights in daylight.
+ */
+const BOMB_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "torpedo-hit": ["bomb", "Big bomb"],
+  "stern-lands": ["sinks", "On the bottom"],
+  "floating-steady": ["afloat", "Stays afloat"],
+  capsized: ["capsized", "Rolls over"],
+};
+
+/**
  * A torpedo this long after the first event earns its own mark (the
  * Carpathia's 10:50 AM torpedo, after the long wait); hits seconds apart
  * at the start sit on the start of the bar.
@@ -1399,9 +1585,19 @@ export function timelineMarks(
   const seen = new Set<MarkKind>();
   const out: TimelineMark[] = [];
   for (const e of track.events) {
-    const m = ship.cause === "fire" ? FIRE_MARK_OF[e.kind] : MARK_OF[e.kind];
+    const m =
+      ship.cause === "fire"
+        ? FIRE_MARK_OF[e.kind]
+        : ship.cause === "bomb"
+          ? BOMB_MARK_OF[e.kind]
+          : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
-    if (e.kind === "torpedo-hit" && e.t < LATE_HIT_MARK_S) continue;
+    if (
+      e.kind === "torpedo-hit" &&
+      ship.cause !== "bomb" &&
+      e.t < LATE_HIT_MARK_S
+    )
+      continue;
     seen.add(m[0]);
     // Her shelter's own name (Cowes Roads); Whitefish Bay without one.
     const name = e.kind === "sheltered" ? (ship.shelter?.name ?? m[1]) : m[1];
@@ -1455,6 +1651,7 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   hatch: 1,
   torpedo: 2,
   capsized: 2,
+  bomb: 2,
   iceberg: 1,
   rocket: 1,
   boat: 1,
@@ -1838,6 +2035,70 @@ function fireEnd(
   };
 }
 
+/** The end card title of the Arizona's real morning (spec R9). */
+export const BOMB_SETTLED_TITLE = "She settled on the harbour bottom";
+
+/** Whole minutes from the big bomb to her rest on the bottom, or null. */
+function bombMinutes(track: SimTrack, ship: ShipSpec): number | null {
+  const hit = ship.bomb?.hitT;
+  const rest = track.events.find((e) => e.kind === "stern-lands");
+  const bow = track.events.find((e) => e.kind === "bow-lands");
+  if (hit === undefined || !rest || !bow) return null;
+  return Math.max(1, Math.round((Math.max(rest.realT, bow.realT) - hit) / 60));
+}
+
+/**
+ * An air raid's ends (the Arizona's morning, spec R9, R12), from the run's
+ * own outcome: she settled upright on the shallow harbour bottom, she
+ * stayed afloat (the big bomb missed, or the water stayed where it hit),
+ * or she rolled over. Calm and plain; the loss of life is only in the
+ * parent line.
+ */
+function bombEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  outcome: OutcomeId
+): EndWords {
+  const blast = track.events.some((e) => e.kind === "explosion");
+  const hit = track.events.some((e) => e.kind === "torpedo-hit");
+  const real =
+    "On the real morning, at 8:06\u00a0AM, the big bomb set off her forward magazine, and she settled on the harbour bottom.";
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "She stayed afloat!",
+      lines: [
+        hit
+          ? "The water stayed in the rooms the big bomb opened, and she floated on at her mooring."
+          : "The big bomb missed! The near misses only shook a few plates loose, and the little water that leaked in could not sink her.",
+        real,
+      ],
+    };
+  const mins = bombMinutes(track, ship);
+  const lean = mostLean(track);
+  if (outcome === "aground" || (lean < 45 && outcome === "sank"))
+    return {
+      outcome,
+      title: BOMB_SETTLED_TITLE,
+      lines: [
+        blast
+          ? `The blast tore open her front, and water rushed in from room to room through open doors.${mins === null ? "" : ` ${mins} minutes after the big bomb`} she was resting on the bottom of the shallow harbour, upright, her decks under the water.`
+          : `The big bomb opened a hole low in her, and water spread from room to room through open doors.${mins === null ? "" : ` ${mins} minutes after it`} she was resting on the harbour bottom, upright.`,
+        ship.id === "arizona" && !(ship.story && ship.story !== ship.id)
+          ? "She is still there today, under a white memorial."
+          : real,
+      ],
+    };
+  return {
+    outcome,
+    title: "She rolled over in the harbour",
+    lines: [
+      "Water filled her low down on one side, and she rolled over onto her side in the shallow water.",
+      real,
+    ],
+  };
+}
+
 /** The end card's words. `holes` is how many compartments were opened. */
 export function endWords(
   track: SimTrack,
@@ -1866,6 +2127,7 @@ export function endWords(
   }
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
   if (ship.cause === "fire") return fireEnd(track, ship, ctx, outcome);
+  if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision")
     return collisionEnd(track, ship, holes, ctx, outcome);
@@ -2085,7 +2347,9 @@ function crossoverEnd(
               ? "the storm"
               : ship.cause === "collision"
                 ? "HMS Hawke"
-                : "the iceberg";
+                : ship.cause === "bomb"
+                  ? "the big bomb"
+                  : "the iceberg";
   const different = `The ${name} is a different ship from the ${realName}: her own size, weight and walls between her rooms decided what happened.`;
   // The fire at Pier 88 (R19): the water poured on her top decks, physics
   // only; no rooms opened, nothing "sank".
@@ -2135,6 +2399,15 @@ function crossoverEnd(
       ],
     };
   }
+  if (outcome === "aground" && ship.cause === "bomb")
+    return {
+      outcome,
+      title: `The ${name} settled on the harbour bottom`,
+      lines: [
+        "The harbour is shallow: she came to rest on the bottom, upright, with her top still out of the water.",
+        vsReal,
+      ],
+    };
   if (outcome === "aground")
     return {
       outcome,
@@ -2340,6 +2613,8 @@ export function historyNote(
   }
   if (ship.id === "olympic")
     return "What really happened: nobody was hurt. The real Olympic went to Belfast, where she was built, to be mended. The shipyard borrowed a propeller shaft from her sister the Titanic, still being built there, so the Titanic sailed a little later.";
+  if (ship.id === "arizona")
+    return "What really happened: planes attacked the ships in Pearl Harbor that Sunday morning. At 8:06\u00a0AM a big bomb set off the Arizona's forward magazine, and she settled on the harbour bottom in about nine minutes. She is still there today, under a white memorial that people visit by boat.";
   if (ship.id === "normandie")
     return "What really happened: the fire started by accident at about 2:30\u00a0PM. It was out by the evening, but the water stayed in her, and at about 2:45\u00a0AM she rolled onto her side. She was never fixed: she was taken apart for scrap.";
   if (ship.id === "poseidon")

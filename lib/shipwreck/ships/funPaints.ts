@@ -340,6 +340,94 @@ export function lakerFun(): readonly Livery[] {
   return LAKER_FUN.map((d) => toLivery(d));
 }
 
+/**
+ * Battleships (the Arizona): paints US battleships really wore in other
+ * years, never hers in 1941: the Great White Fleet's white and buff
+ * (1907–09), Measure 21 navy blue (1943) and Measure 22's two greys (1944).
+ */
+const WARSHIP_FUN: readonly FunDef[] = [
+  {
+    id: "fun-white-fleet",
+    label: "Great White Fleet",
+    year: 1907,
+    paint: {
+      topsides: 0xeeeee6,
+      bottom: 0x5e2219,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0xc8a064,
+      funnelTop: 0x18191b,
+      mast: 0xc8a064,
+      boat: { hull: 0xeeeee6, bottom: 0x5e2219 },
+    },
+  },
+  {
+    id: "fun-navy-blue",
+    label: "Navy blue",
+    year: 1943,
+    paint: {
+      topsides: 0x2e3a4c,
+      bottom: 0x3a2a26,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0x2e3a4c,
+      funnelTop: 0x18191b,
+      mast: 0x2e3a4c,
+      boat: { hull: 0x2e3a4c, bottom: 0x2e3a4c },
+    },
+  },
+  {
+    id: "fun-two-greys",
+    label: "Two greys",
+    year: 1944,
+    paint: {
+      topsides: 0x4c5258,
+      bottom: 0x3a2a26,
+      boot: 0x18191b,
+      sheerLine: 0x9aa0a6,
+      funnel: 0x9aa0a6,
+      funnelTop: 0x18191b,
+      mast: 0x9aa0a6,
+      boat: { hull: 0x9aa0a6, bottom: 0x9aa0a6 },
+    },
+  },
+  {
+    id: "fun-dazzle",
+    label: "Zigzag dazzle",
+    year: 1918,
+    paint: {
+      topsides: 0x6f8aa0,
+      bottom: 0x3a2a26,
+      boot: 0x18191b,
+      sheerLine: 0x1d2630,
+      funnel: 0xd8dde2,
+      funnelTop: 0x1d2630,
+      mast: 0xd8dde2,
+      boat: { hull: 0xd8dde2, bottom: 0x6f8aa0 },
+    },
+  },
+  {
+    id: "fun-haze-grey",
+    label: "Haze grey",
+    year: 1950,
+    paint: {
+      topsides: 0x8c9399,
+      bottom: 0x7a2e24,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0x8c9399,
+      funnelTop: 0x18191b,
+      mast: 0x8c9399,
+      boat: { hull: 0x8c9399, bottom: 0x8c9399 },
+    },
+  },
+];
+
+/** A battleship's fun paints (the Arizona's), painted over livery `from`. */
+export function warshipFun(from?: string): readonly Livery[] {
+  return WARSHIP_FUN.map((d) => toLivery(d, from));
+}
+
 /** A modern cruise ship's fun paints (the Costa Concordia's). */
 export function cruiseFun(): readonly Livery[] {
   return CRUISE_FUN.map((d) => toLivery(d));

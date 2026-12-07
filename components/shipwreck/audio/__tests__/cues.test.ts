@@ -1,7 +1,9 @@
 import type { SimEvent, SimEventKind } from "@/lib/shipwreck/sim/events";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
+import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import {
+  ARIZONA_EVENT_CUES,
   BRITANNIC_EVENT_CUES,
   CARPATHIA_EVENT_CUES,
   CARPATHIA_GULL_RARITY,
@@ -52,6 +54,27 @@ function setup(events: SimEvent[], frames: SimFrame[] = [frame(0, 0)]) {
 }
 
 describe("event to cue", () => {
+  it("gives the Arizona the planes, the bomb's whistle and the boom", () => {
+    expect(eventCuesFor("arizona")).toBe(ARIZONA_EVENT_CUES);
+    expect(ARIZONA_EVENT_CUES.collision).toBe("planes");
+    expect(ARIZONA_EVENT_CUES["torpedo-hit"]).toBe("bombFall");
+    expect(ARIZONA_EVENT_CUES.explosion).toBe("boom");
+    expect(ARIZONA_EVENT_CUES.rocket).toBeUndefined();
+  });
+
+  it("sounds each later formation and near miss as the Arizona's time passes them", () => {
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const frames = [frame(0, 0)];
+    const events: SimEvent[] = [];
+    // Playing at x1, a step a second (a big jump is a seek: silent).
+    for (let t = 0; t <= 640; t += 1)
+      s.update(events, frames, input({ t, now: 100 + t, ship: "arizona" }));
+    expect(played).toContain("planes");
+    expect(played).toContain("bombFall");
+    expect(ARIZONA_BOMB.passes.length).toBeGreaterThan(1);
+  });
+
   it("gives the Olympic the iceberg's crunch at the Hawke's blow, no rockets or davits", () => {
     expect(eventCuesFor("olympic")).toBe(OLYMPIC_EVENT_CUES);
     expect(OLYMPIC_EVENT_CUES.collision).toBe(EVENT_CUES.collision);

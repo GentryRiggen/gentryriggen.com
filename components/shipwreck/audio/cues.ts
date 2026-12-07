@@ -4,6 +4,7 @@ import type { ShipId, StormSpec } from "@/lib/shipwreck/ships/types";
 import { rampAt } from "@/lib/shipwreck/sim/waves";
 import { hitTimeS } from "@/lib/shipwreck/sim/run";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
+import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import {
   anyHoseOn,
   fireOutT,
@@ -33,7 +34,9 @@ export type Cue =
   | "splash"
   | "swell"
   | "hatch"
-  | "waveCrash";
+  | "waveCrash"
+  | "planes"
+  | "bombFall";
 
 /** Which event makes which cue (events not listed make none). */
 export const EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
@@ -203,12 +206,28 @@ export const NORMANDIE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "last-boat": undefined,
 };
 
+/**
+ * The air raid (the Arizona's morning, spec R11): each formation is a
+ * propeller drone flying over (`planes`, scheduled from `ARIZONA_BOMB`,
+ * the first at the alarm), each near miss and the big bomb a falling
+ * whistle and a splash (`bombFall`), her magazine the deep `boom`, her
+ * settling the shared thuds. No lights in daylight; no guns, no voices.
+ */
+export const ARIZONA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  collision: "planes",
+  "torpedo-hit": "bombFall",
+  explosion: "boom",
+  "bow-lands": "thud",
+  "stern-lands": "thud",
+};
+
 /** When her fire is out (her story's hoses stop: 8 PM). */
 const PIER_FIRE_OUT_T = fireOutT(normandie.hoses);
 
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
+  if (ship === "arizona") return ARIZONA_EVENT_CUES;
   if (ship === "poseidon") return POSEIDON_EVENT_CUES;
   if (ship === "lusitania") return LUSITANIA_EVENT_CUES;
   if (ship === "fitzgerald") return FITZGERALD_EVENT_CUES;
@@ -256,6 +275,9 @@ export const CUE_GAP_S: Record<Cue, number> = {
   swell: 6,
   hatch: 3,
   waveCrash: 2,
+  // A fly-over lasts about 8 s; formations come minutes apart.
+  planes: 6,
+  bombFall: 2,
 };
 
 /** Short cues are skipped from this speed up; beds and long cues stay. */
@@ -431,6 +453,8 @@ export function createCueScheduler(
     swell: -Infinity,
     hatch: -Infinity,
     waveCrash: -Infinity,
+    planes: -Infinity,
+    bombFall: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;
@@ -530,6 +554,17 @@ export function createCueScheduler(
             const tk = hitTimeS(k, n);
             if (tk > lastT && tk <= i.t) fire("torpedo", 1, i, true);
           }
+        // The air raid's later formations fly over, and its near misses
+        // whistle down beside her (every run of her story has them).
+        if (ship === "arizona") {
+          for (let k = 1; k < ARIZONA_BOMB.passes.length; k += 1) {
+            const tk = ARIZONA_BOMB.passes[k];
+            if (tk > lastT && tk <= i.t) fire("planes", 1, i, true);
+          }
+          for (const m of ARIZONA_BOMB.nearMisses)
+            if (m.t > lastT && m.t <= i.t)
+              fire("bombFall", i.underwater ? 0.5 : 1, i, true);
+        }
         // Her wave groups break on her, one per sea, centred on the group's
         // biggest crest at `t`.
         const groups = i.storm?.groups;

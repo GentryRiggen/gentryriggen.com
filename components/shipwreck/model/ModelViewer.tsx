@@ -18,6 +18,7 @@ import {
 import { Color, PMREMGenerator, Vector3, type Mesh } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
@@ -42,7 +43,7 @@ import type { TitanicHandles } from "./shipModel";
 /**
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
- * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon` or `&ship=normandie`): orbit controls, a day light or
+ * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=normandie` or `&ship=arizona`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -192,6 +193,21 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     break: { pos: [10, 46, 480], target: [-20, 24, 0] },
     "break-close": { pos: [10, 40, 90], target: [-20, 22, 0] },
   },
+  // The Arizona: 185 m, four turrets, two tripod masts, one funnel.
+  arizona: {
+    bow: { pos: [200, 50, 130], target: [30, 18, 0] },
+    stern: { pos: [-190, 30, 110], target: [-50, 16, 0] },
+    side: { pos: [0, 30, 340], target: [0, 22, 0] },
+    top: { pos: [0, 320, 14], target: [0, 0, 0] },
+    bridge: { pos: [70, 40, 50], target: [24, 28, 0] },
+    "bow-close": { pos: [110, 26, 50], target: [50, 16, 0] },
+    "stern-close": { pos: [-120, 22, 50], target: [-60, 16, 0] },
+    astern: { pos: [-150, 24, 0], target: [-90, 14, 0] },
+    funnel: { pos: [20, 50, 50], target: [0, 30, 0] },
+    keel: { pos: [-150, 50, 90], target: [-40, 14, 0] },
+    break: { pos: [5, 32, 300], target: [0, 16, 0] },
+    "break-close": { pos: [10, 30, 60], target: [-10, 15, 0] },
+  },
   // A 558 ft intermediate liner: one funnel, four masts, wells.
   carpathia: {
     bow: { pos: [190, 45, 130], target: [20, 18, 0] },
@@ -230,7 +246,9 @@ function shipFromUrl(): ShipSpec {
                   ? icon
                   : id === "normandie"
                     ? normandie
-                    : titanic;
+                    : id === "arizona"
+                      ? arizona
+                      : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

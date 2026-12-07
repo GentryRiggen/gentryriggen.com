@@ -809,7 +809,12 @@ export function createPlaybackStore(
           openings,
           hits,
           torpedoes,
-          hitTimesS: spec.torpedo ? torpedoes.map((h) => h.t) : null,
+          // An air raid slows for its big bomb and blast (spec R11).
+          hitTimesS: spec.torpedo
+            ? torpedoes.map((h) => h.t)
+            : spec.bomb
+              ? [spec.bomb.hitT]
+              : null,
           preview,
           likeStory,
           ram,

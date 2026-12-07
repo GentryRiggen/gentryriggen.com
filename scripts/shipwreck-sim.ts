@@ -46,6 +46,9 @@
  *   each line also shows the water the hoses have put aboard, their rate
  *   now (t/h), the water in her boxes and whether she is on the mud
  *   (every 15 minutes by default)
+ *   npx tsx scripts/shipwreck-sim.ts --ship=arizona            # the raid on Pearl Harbor
+ *   npx tsx scripts/shipwreck-sim.ts --ship=arizona --miss     # the big bomb misses
+ *   npx tsx scripts/shipwreck-sim.ts --ship=arizona mag4       # the big bomb into turret 4's magazine
  */
 import { SHIPS, type ShipId } from "../lib/shipwreck/ships";
 import {
@@ -185,7 +188,11 @@ let openings: readonly RunOpening[] =
   spec.wave && wave !== "real"
     ? whatIfOpenings(spec, whatIfRealIds(spec), wave)
     : spec.realNight;
-if (first) {
+if (args.includes("--miss")) {
+  // An air raid: only the near misses (no big bomb).
+  openings = whatIfOpenings(spec, []);
+  label = "What if: the big bomb misses";
+} else if (first) {
   const n = Number(first);
   const forward = whatIfSpots(spec).slice(-n);
   openings = whatIfOpenings(spec, forward, wave);

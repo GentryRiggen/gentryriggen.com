@@ -17,6 +17,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.37.0",
+    date: "2026-12-07",
+    title: "The Arizona and the planes over Pearl Harbor",
+    highlights: [
+      "The USS Arizona is here! She was a big grey battleship with four turrets of three huge guns each, two tall tripod masts and one funnel, tied up beside Ford Island in Pearl Harbor, Hawaii",
+      "It is a calm Sunday morning in December 1941 when planes come over in threes, with a drone and a whistle. The first bombs miss and throw up giant white splashes",
+      "At 8:06 a big bomb lands by her second turret and sets off the gunpowder below it: a flash, a huge orange fireball and a tower of black smoke. Her front mast tips forward",
+      "She settles on the harbour bottom in about nine minutes, still upright, with fire and smoke and oil on the water",
+      "Then the scene fades to today: the white memorial stands across her middle, you can see her shape under the clear water, drops of oil still rise, and the flag flies over her",
+      "What if? Make the big bomb miss and see her stay afloat",
+      "Her paint tray has her 1941 dark grey, her light grey from 1916 and some fun paints",
+      "Dive to her! Find turret 3's ring, her back mast, a porthole and the drops of oil",
+      "She can bump into other ships and be bumped, every other ship can play her morning, and she joins the line-up",
+    ],
+  },
+  {
     version: "1.36.0",
     date: "2026-12-07",
     title: "The Normandie and the fire at Pier 88",

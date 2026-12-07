@@ -43,6 +43,7 @@ import { olympicRecipe, type OlympicPaint } from "./olympicRecipe";
 import { poseidonRecipe } from "./poseidonRecipe";
 import { iconRecipe } from "./iconRecipe";
 import { normandieRecipe } from "./normandieRecipe";
+import { arizonaRecipe } from "./arizonaRecipe";
 import {
   attachBritannicLivery,
   britannicModelRecipe,
@@ -218,6 +219,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "britannic",
     "olympic",
     "normandie",
+    "arizona",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -248,7 +250,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                       ? iconRecipe(spec)
                       : spec.id === "normandie"
                         ? normandieRecipe(spec, id)
-                        : titanicRecipe(spec);
+                        : spec.id === "arizona"
+                          ? arizonaRecipe(spec, id)
+                          : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -662,9 +666,10 @@ function buildModel(
 
   const parts: ShipPart[] = breakX === null ? ["whole"] : ["bow", "stern"];
   // The Britannic's foremast is its own part, to lie on the floor by her
-  // wreck [WP] (scene/mastWreck.ts).
+  // wreck [WP]; the Arizona's, to tip forward after her blast
+  // (scene/mastWreck.ts).
   const apartMasts: MastRecipe["id"][] =
-    spec.id === "britannic" ? ["fore"] : [];
+    spec.id === "britannic" || spec.id === "arizona" ? ["fore"] : [];
   const built: ShipPartData[] = parts.map((p) =>
     buildShipPart(recipe, p, breakX, quality, apartMasts)
   );
@@ -983,7 +988,9 @@ function buildModel(
     }
     parts.forEach((part, pi) => {
       const { d, group } = partData[pi];
-      const folded = foldTails(buildShipPart(a.r, part, breakX, quality));
+      const folded = foldTails(
+        buildShipPart(a.r, part, breakX, quality, apartMasts)
+      );
       const ad = folded.d;
       for (const list of [
         "portholes",

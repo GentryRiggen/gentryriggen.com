@@ -105,6 +105,10 @@ const WHAT_IF: Record<
       "What if? Choose how much water the firefighters pour, and her sea cocks",
     icon: "fire",
   },
+  bomb: {
+    label: "What if? Choose where the big bomb lands, or let it miss",
+    icon: "plane",
+  },
 };
 
 /**

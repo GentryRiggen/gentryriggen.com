@@ -2743,6 +2743,32 @@ Her data (`ships/normandie.ts`):
   colour source); fun: `fun-cunard`, `fun-war-grey`.
 - **Ram mode.** `serviceSpeedKn` 29 [WP-N].
 
+## The Arizona's data and sources
+
+USS Arizona (BB-39), Pennsylvania-class battleship (1916, rebuilt
+1929–31), and the air raid on Pearl Harbor, 7 December 1941 (spec
+`docs/superpowers/specs/2026-12-07-shipwreck-arizona-design.md`, rulings
+R1–R14). Sources:
+
+- [WP-A] Wikipedia, "USS Arizona (BB-39)": https://en.wikipedia.org/wiki/USS_Arizona_(BB-39)
+- [WP-M] Wikipedia, "USS Arizona Memorial": https://en.wikipedia.org/wiki/USS_Arizona_Memorial
+
+Not found, so each is a ruling with its range: her 1941 beam, draught and
+loading, KG, watertight subdivision, deck heights, the depth at her berth,
+the blast's hole areas, how open her doors stood.
+
+| Value                 | Data                                                                                                                                                  | Source / ruling                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Length                | 185.3 m overall, 182.9 m LBP                                                                                                                          | 608 ft [WP-A]; LBP ours (R1)                                            |
+| Beam, depth           | 32.4 m over the bulges, 13.0 m                                                                                                                        | 97 ft as built + ~9 ft of bulges [WP-A]; depth ours 12.5–14 m (R1)      |
+| Draught, displacement | 9.3 m, 38,258 t                                                                                                                                       | ours 8.9–9.6 m; 37,654 long tons after the rebuild [WP-A] (R2)          |
+| KG (GM)               | 12.6 m (about 2.5 m)                                                                                                                                  | a battleship's 2–3 m (R2, ours)                                         |
+| Subdivision           | ten spaces, bulkheads to the main deck                                                                                                                | magazines 0.7 permeable (R3, ours)                                      |
+| The raid              | alarm 7:55; near misses 8:00:30, 8:03, 8:05; the big bomb 8:06:00 by turret 2; the magazine 8:06:07                                                   | [WP-A] for 8:06 and the turret; the rest ours (R4)                      |
+| The blast             | 36 m² at turret 2's magazine, 24 m² at turret 1's, 12 m² forward boiler room, 8 m² forward stores; both bulkheads of turret 2's magazine torn (10 m²) | ours: [WP-A] says her forward part collapsed (R4)                       |
+| Open doors            | 3.0 m² each, aft of the blast                                                                                                                         | ours 1.0–3.5 m², a Sunday morning in port (R5)                          |
+| Harbour depth         | 13.2 m, mud                                                                                                                                           | ours 12–14 m: her main deck awash on the bottom, as the wreck lies (R6) |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3304,6 +3330,21 @@ Britannic (19°), the Concordia (25°), the Poseidon (26°) and the Icon of
 the Seas (23°, 17,900 t) end `aground`. The Normandie in the other wrecks floats
 (no wing bunkers: a hole on one side does not list her), except the
 Poseidon's wave, which turns her over.
+
+### The Arizona's calibration
+
+No rule sinks her: the blast's holes and her open doors let the harbour
+in, and the 13.2 m floor stops her, upright (no capsize). One value is
+swept, the open door area (bulkheads to the main deck): 2.0 m² → stern on
+the bottom 12.9 min after the big bomb; 3.0 → 8.7 (kept: "about nine
+minutes"); 3.5 → 7.6. Bands (`arizona.test.ts`, sims lane): `aground`,
+list under 10° all the way, stern on the bottom 7–11 min after the big
+bomb; with the big bomb missing (What if, no spot) she ends `floated`.
+
+With bulkheads to her second deck (10.6 m, only 1.3 m over her
+waterline), any trim spilled water space to space and she rolled over in
+ram mode, even as the rammer; the armoured deck closed those spaces, so
+the bulkheads stand to the main deck (R3).
 
 ## Pass criteria (enforced by `__tests__/`)
 

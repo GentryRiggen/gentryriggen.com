@@ -38,6 +38,7 @@ const MARK_ICON: Record<MarkKind, IconName> = {
   shelter: "afloat",
   torpedo: "torpedo",
   capsized: "wave",
+  bomb: "plane",
 };
 
 interface TimelineProps {

@@ -67,6 +67,8 @@ export function spotAria(spec: ShipSpec, id: string, on: boolean): string {
     return `${label}: ${on ? "the rock tears it open" : "not torn"}`;
   if (spec.cause === "collision")
     return `${label}: ${on ? "HMS Hawke's bow hits here" : "not hit"}`;
+  if (spec.cause === "bomb")
+    return `${label}: ${on ? "the big bomb lands here" : "no big bomb"}`;
   return `${label}: ${on ? "open" : "closed"}`;
 }
 

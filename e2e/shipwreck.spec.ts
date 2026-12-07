@@ -1774,6 +1774,45 @@ test("any ship in the Normandie's fire: the Titanic plays it to an end card (1.3
   expect(errors).toEqual([]);
 });
 
+test('the Arizona\'s real morning: the planes, the big bomb, "She settled on the harbour bottom", and the What if miss floats (1.37)', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-arizona").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "arizona"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "aground");
+  await expect(
+    end.getByRole("heading", { name: "She settled on the harbour bottom" })
+  ).toBeVisible();
+  // Planes and bombs, never people (spec R9).
+  await expect(end).not.toContainText(/sailors|killed|died|lost/);
+  // What if: clear the big bomb so it misses.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-arizona").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await page.getByTestId("shipwreck-preset-clear").click();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(end).toContainText("The big bomb missed");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

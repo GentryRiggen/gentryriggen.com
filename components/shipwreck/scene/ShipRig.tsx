@@ -537,7 +537,7 @@ export default function ShipRig({
         torn && scratch.lodgedT !== undefined && s.t >= from;
     }
     if (whole) {
-      whole.root.visible = !runtime.broken;
+      whole.root.visible = !runtime.broken && !runtime.shipGone;
       if (!runtime.broken) {
         applyBodyPose(whole.whole, frame.bodies[0]);
         whole.setPower(power);
@@ -558,7 +558,7 @@ export default function ShipRig({
     }
     if (split) {
       if (runtime.broken) {
-        split.root.visible = true;
+        split.root.visible = !runtime.shipGone;
         for (const b of frame.bodies) {
           if (b.part === "bow" || b.part === "stern")
             applyBodyPose(split[b.part], b);

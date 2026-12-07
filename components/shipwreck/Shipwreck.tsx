@@ -170,6 +170,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // river: from over the slip off her stern quarter and above (the frame
   // rolls with her: "up" is mostly −y, "over the slip" mostly +z).
   normandie: { target: [10, 0, 8], cam: [-250, -170, 250] },
+  // Upright on the harbour bottom, her decks awash: from off her port
+  // quarter and above, along her to her wrecked bow.
+  arizona: { target: [10, 0, 10], cam: [-170, 140, 70] },
 };
 
 /**

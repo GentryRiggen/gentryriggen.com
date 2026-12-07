@@ -95,7 +95,27 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // Her own doors, less the tears of her own wreck (the Britannic's
     // mine tore her bulkheads): a story's tears were its own ship's, so
     // neither comes along (the mine's hole alone is moved onto her).
-    doors: host.doors?.filter((d) => d.kind !== "damage"),
+    // The Arizona's open doors (a Sunday morning in harbour, R5) were her
+    // own morning's: in any other story they are shut, so none come.
+    doors: host.bomb
+      ? undefined
+      : host.doors?.filter((d) => d.kind !== "damage"),
+    // The air raid (the Arizona's): the big bomb strikes her at the same
+    // share of her length, the near misses beside her the same way; she
+    // has no magazines of her own (only her real spot blows up: the
+    // blast's holes, moved as every opening is).
+    bomb: story.bomb
+      ? {
+          ...story.bomb,
+          hitX: map.x(story.bomb.hitX),
+          spot: map.compartmentId(story.bomb.spot),
+          magazines: [],
+          nearMisses: story.bomb.nearMisses.map((n) => ({
+            ...n,
+            x: map.x(n.x),
+          })),
+        }
+      : undefined,
     headway: story.headway ? headwayFor(story.headway, map) : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash: story.gash

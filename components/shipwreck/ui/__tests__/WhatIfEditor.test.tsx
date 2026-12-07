@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { defaultRamCompartmentId } from "@/lib/shipwreck/ram/ramSpec";
 import type { ShipWhatIf } from "@/lib/shipwreck/save";
+import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
@@ -1035,5 +1036,23 @@ describe("What if? for the fire (the Normandie, spec R17)", () => {
   it("leaves the other ships' editors without the fire's choices", () => {
     editor(titanic);
     expect(screen.queryByTestId("whatif-fire")).toBeNull();
+  });
+});
+
+describe("What if? for an air raid (the Arizona, 1.37)", () => {
+  it("starts on the real spot and can clear it so the big bomb misses", () => {
+    const onGo = editor(arizona, { ids: realWhatIfIds(arizona) });
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      /^Big bomb: /
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "The big bomb misses"
+    );
+    const go = screen.getByTestId("shipwreck-go");
+    expect(go).toBeEnabled();
+    fireEvent.click(go);
+    expect(onGo).toHaveBeenCalledWith(expect.objectContaining({ ids: [] }));
+    cleanup();
   });
 });

@@ -1042,7 +1042,15 @@ function drawMast(
   if (m.yard !== false) box(paint, at(m.topZ - 0.6), [0.25, 3.6, 0.2], color);
   if (m.crowsNest) {
     const n = m.crowsNest;
-    cylinder(paint, at(n.z), at(n.z + n.h), n.r, n.r, seg + 4, white);
+    cylinder(
+      paint,
+      at(n.z),
+      at(n.z + n.h),
+      n.r,
+      n.r,
+      seg + 4,
+      n.mastPaint ? color : white
+    );
     cylinder(
       paint,
       at(n.z - 0.15),

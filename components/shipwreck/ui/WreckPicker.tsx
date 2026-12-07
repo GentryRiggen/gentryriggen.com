@@ -213,6 +213,14 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-slate-950 via-orange-950 to-orange-700",
     light: "moon",
   },
+  // 7:55 AM on a Sunday in Hawaii: a clear morning sky over the harbour.
+  arizona: {
+    icon: "plane",
+    word: "Air raid",
+    says: "planes and bombs at Pearl Harbor, in the morning",
+    sky: "from-amber-200 via-sky-400 to-sky-700",
+    light: "sun",
+  },
 };
 
 /**
@@ -229,6 +237,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   concordia: { icon: "wreck", words: "rolls over on the rocks" },
   poseidon: { icon: "capsize", words: "turns upside down and sinks" },
   normandie: { icon: "wreck", words: "rolls over at the pier" },
+  arizona: { icon: "sinks", words: "settles on the harbour bottom" },
 };
 
 /** Spoken: "the Titanic's iceberg". */

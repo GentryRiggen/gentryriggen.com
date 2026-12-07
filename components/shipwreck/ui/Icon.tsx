@@ -87,7 +87,9 @@ export type IconName =
   | "up"
   | "down"
   | "surface"
-  | "star";
+  | "star"
+  | "plane"
+  | "memorial";
 
 const PATHS: Record<IconName, string> = {
   back: "M15 5l-7 7 7 7",
@@ -255,6 +257,13 @@ const PATHS: Record<IconName, string> = {
   surface: "M12 21V9M7 13l5-5 5 5M2 5c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
   // A five-pointed star (found things).
   star: "M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z",
+  // A propeller plane seen from below: its body, wings and tail, the
+  // propeller at its nose, and a bomb falling under it (the air raid).
+  plane: "M12 4v11M3 9.5l9 1.5 9-1.5M8.5 15h7M10 3.5h4M12 18v1.5M10.5 21h3",
+  // The memorial: a white span over the water, sagging in the middle and
+  // rising at each end, her hull's outline under it.
+  memorial:
+    "M2 9l4 2.5c3 1.5 9 1.5 12 0L22 9M4 10v4M20 10v4M12 12.5v1.5M2 17c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0M5 20.5h14",
 };
 
 const FILLED: ReadonlySet<IconName> = new Set(["play"]);

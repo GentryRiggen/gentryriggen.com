@@ -72,9 +72,9 @@ export function hitColumnTimes(
   return out;
 }
 
-/** The Lusitania's second explosion inside her; a mine has none. */
+/** The Lusitania's second explosion inside her; a mine or a bomb has none. */
 export function hasSecondExplosion(spec: Pick<ShipSpec, "cause">): boolean {
-  return spec.cause !== "mine";
+  return spec.cause !== "mine" && spec.cause !== "bomb";
 }
 
 /** A mine ship's boats lie this far off her side, a set's first boat (m). */
@@ -483,6 +483,8 @@ export class AfternoonEffects {
    * stay in their chocks: nobody left her (R9).
    */
   private readonly collision: boolean;
+  /** An air raid (the Arizona's): AirRaid.tsx draws its hits. */
+  private readonly bomb: boolean;
   private readonly swingS: number;
   private readonly lowerS: number;
   /** Where her rockets go up (ship frame): her starboard bridge wing. */
@@ -502,6 +504,7 @@ export class AfternoonEffects {
   ) {
     this.mine = spec.cause === "mine";
     this.collision = spec.cause === "collision";
+    this.bomb = spec.cause === "bomb";
     this.swingS = this.mine ? MINE_BOAT_SWING_S : SWING_S;
     this.lowerS = this.mine ? MINE_BOAT_LOWER_S : LOWER_S;
     const bridge = placeFor(spec.id, "bridge");
@@ -563,7 +566,8 @@ export class AfternoonEffects {
     }
     for (const mdl of f.models) this.hangBoats(f, mdl);
     if (f.visible) this.funnelSmoke(f, f.visible);
-    if (f.openings.length > 0 && !this.collision) this.theHit(f);
+    // An air raid draws its own bombs, splashes and blast (AirRaid.tsx).
+    if (f.openings.length > 0 && !this.collision && !this.bomb) this.theHit(f);
     this.rockets(f);
     return this.n;
   }
