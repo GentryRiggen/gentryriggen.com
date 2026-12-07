@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import { ShippedProvider } from "@/components/designs/design1/ShippedContext";
 import type { ShippedSummary } from "@/components/designs/design1/releases";
 import Terminal from "@/components/designs/design1/Terminal";
-import { GAMES } from "@/components/designs/design1/games";
 import ThemeMenu from "@/components/designs/design1/ThemeMenu";
 import { TerminalThemeProvider } from "@/components/designs/design1/terminalTheme";
 
@@ -12,20 +11,22 @@ type TerminalState = "normal" | "fullscreen" | "minimized" | "killed";
 
 interface HomeProps {
   shipped: ShippedSummary;
+  /** The visual portfolio, rendered on the server and shown below the terminal. */
+  children?: ReactNode;
 }
 
 /** The homepage, below app/page.tsx (which reads the changelogs). */
-export default function Home({ shipped }: HomeProps) {
+export default function Home({ shipped, children }: HomeProps) {
   return (
     <ShippedProvider shipped={shipped}>
       <TerminalThemeProvider>
-        <HomeContent />
+        <HomeContent>{children}</HomeContent>
       </TerminalThemeProvider>
     </ShippedProvider>
   );
 }
 
-function HomeContent() {
+function HomeContent({ children }: { children?: ReactNode }) {
   const [terminalState, setTerminalState] = useState<TerminalState>("normal");
   // Bumped when a closed terminal is reopened: a fresh program replays the
   // boot. Minimize and fullscreen keep the same running terminal.
@@ -53,7 +54,7 @@ function HomeContent() {
   const isHidden = terminalState === "minimized" || terminalState === "killed";
 
   return (
-    <div className="h-[100dvh] overflow-hidden bg-term-page text-term-fg transition-colors font-mono">
+    <div className="min-h-[100dvh] bg-term-page text-term-fg transition-colors font-mono">
       {/* Subtle scanline overlay for CRT effect in dark mode */}
       <div
         className="home-scanlines fixed inset-0 pointer-events-none z-10 opacity-0 dark:opacity-[0.03]"
@@ -65,49 +66,6 @@ function HomeContent() {
         className="home-grid fixed inset-0 pointer-events-none z-0 opacity-[0.03] dark:opacity-[0.04]"
         aria-hidden="true"
       />
-
-      {/* SEO: Hidden content for search engines and screen readers */}
-      <div className="sr-only">
-        <h1>Gentry Riggen, engineering leader building with AI agents</h1>
-        <p>
-          I turn ideas into things you can click. 15 years across defense,
-          fitness, CRM, edtech, payments and sports apps; today I lead software
-          engineering at JBREC. Most of my building now happens with AI agents:
-          they write the code, I set the direction, review the work and own what
-          ships. My team builds AI-driven products on top of our data.
-        </p>
-        <h2>Side projects</h2>
-        <p>
-          Games I build with AI agents for my two boys, who are also my QA team:
-        </p>
-        <ul>
-          {GAMES.map((game) => (
-            <li key={game.id}>
-              <a href={game.href}>{game.name}</a>: {game.tagline}
-            </li>
-          ))}
-        </ul>
-        <h2>Skills</h2>
-        <ul>
-          <li>Languages: TypeScript, JavaScript, SQL, HTML/CSS</li>
-          <li>Frontend: React, Next.js, Tailwind CSS, React Native</li>
-          <li>Backend: Node.js, GraphQL, Prisma, Postgres</li>
-          <li>DevOps: Docker, Terraform, GitHub Actions, CI/CD</li>
-          <li>AI: Claude Code, agentic coding, LLM-powered apps, MCP</li>
-          <li>
-            Leadership: Hiring, Coaching, Architecture, Getting projects shipped
-          </li>
-        </ul>
-        <h2>Connect</h2>
-        <ul>
-          <li>
-            <a href="https://linkedin.com/in/gentryriggen">LinkedIn</a>
-          </li>
-          <li>
-            <a href="https://github.com/gentryriggen">GitHub</a>
-          </li>
-        </ul>
-      </div>
 
       <ThemeMenu />
 
@@ -146,7 +104,7 @@ function HomeContent() {
           className={
             terminalState === "fullscreen"
               ? "fixed inset-0 z-50 bg-term-page flex flex-col"
-              : `relative z-10 h-full max-w-3xl mx-auto px-0 sm:px-6 py-0 sm:pt-10 flex flex-col ${terminalState === "minimized" ? "hidden" : ""}`
+              : `relative z-10 h-[calc(100svh-2.5rem)] max-h-[860px] max-w-3xl mx-auto px-0 pt-[calc(4.75rem+env(safe-area-inset-top))] sm:px-6 sm:pt-10 sm:h-[min(84svh,820px)] flex flex-col ${terminalState === "minimized" ? "hidden" : ""}`
           }
         >
           <Terminal
@@ -159,29 +117,23 @@ function HomeContent() {
           />
 
           {terminalState === "normal" && (
-            <footer className="shrink-0 py-3 sm:py-4 text-center text-xs text-term-faint font-mono">
-              <p>&copy; {new Date().getFullYear()} Gentry Riggen</p>
-              <p className="mt-1 px-4 text-[10px]">
-                Protected by reCAPTCHA: Google&apos;s{" "}
-                <a
-                  href="https://policies.google.com/privacy"
-                  className="underline underline-offset-2"
-                >
-                  Privacy Policy
-                </a>{" "}
-                and{" "}
-                <a
-                  href="https://policies.google.com/terms"
-                  className="underline underline-offset-2"
-                >
-                  Terms
-                </a>{" "}
-                apply.
-              </p>
-            </footer>
+            <a
+              href="#intro-title"
+              className="shrink-0 py-2 text-center text-xs text-term-faint hover:text-term-accent transition-colors"
+            >
+              scroll for the visual tour{" "}
+              <span
+                aria-hidden="true"
+                className="inline-block motion-safe:animate-bounce"
+              >
+                ↓
+              </span>
+            </a>
           )}
         </main>
       )}
+
+      {children}
     </div>
   );
 }

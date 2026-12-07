@@ -1,0 +1,72 @@
+import Image from "next/image";
+import { GAMES } from "../games";
+import type { ShippedRelease } from "../releases";
+import { GAME_CARDS } from "./games";
+
+interface GameGalleryProps {
+  latest: readonly ShippedRelease[];
+}
+
+export default function GameGallery({ latest }: GameGalleryProps) {
+  return (
+    <>
+      <p className="max-w-3xl text-lg leading-relaxed text-term-text">
+        I build these with AI agents for my two boys, who are also my QA team.
+        Each one is a home-screen app on their iPads, with its own version
+        number and a changelog a kid can follow.
+      </p>
+      <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {GAMES.map((game) => {
+          const card = GAME_CARDS[game.id];
+          if (!card) return null;
+          const release = latest.find((r) => r.gameId === game.id);
+          return (
+            <li key={game.id}>
+              <a
+                href={game.href}
+                className="group flex h-full flex-col overflow-hidden rounded-xl border border-term-border bg-term-bg transition duration-300 hover:-translate-y-1 hover:border-term-accent/60 hover:shadow-[0_0_30px_color-mix(in_srgb,var(--term-accent)_20%,transparent)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              >
+                <div className="relative aspect-[8/5] overflow-hidden bg-term-bar">
+                  <Image
+                    src={card.image}
+                    alt=""
+                    width={800}
+                    height={500}
+                    unoptimized
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                  <span className="absolute top-3 left-3 rounded-full bg-black/70 px-2.5 py-1 font-mono text-[11px] text-white backdrop-blur-sm">
+                    v{game.version}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-lg font-semibold text-term-fg">
+                    <span aria-hidden="true">{game.emoji}</span> {game.name}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-term-text">
+                    {card.description}
+                  </p>
+                  {release && (
+                    <p className="mt-4 truncate font-mono text-xs text-term-muted">
+                      <span className="text-term-ok">✓</span> latest:{" "}
+                      {release.title}
+                    </p>
+                  )}
+                  <p className="mt-3 font-semibold text-term-accent">
+                    Play{" "}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition group-hover:translate-x-1 motion-reduce:transition-none"
+                    >
+                      →
+                    </span>
+                  </p>
+                </div>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

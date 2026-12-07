@@ -108,6 +108,34 @@ describe("Terminal boot sequence", () => {
     expect(queryPrompt()).toHaveFocus();
   });
 
+  it.each([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"])(
+    "does not skip on the page-scrolling key %j (the page scrolls now)",
+    (key) => {
+      render(<Terminal />);
+      fireEvent.keyDown(window, { key });
+      expect(queryPrompt()).not.toBeInTheDocument();
+    }
+  );
+
+  it("does not skip once the visitor has scrolled past the terminal", () => {
+    render(<Terminal />);
+    Object.defineProperty(window, "scrollY", {
+      value: 2000,
+      configurable: true,
+    });
+    fireEvent.keyDown(window, { key: "h" });
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    expect(queryPrompt()).not.toBeInTheDocument();
+  });
+
+  it("boots straight to the links, leaving skills and about.txt as commands", () => {
+    render(<Terminal />);
+    advanceUntil(() => false);
+    expect(screen.queryByText("(skills.md)")).not.toBeInTheDocument();
+    expect(screen.queryByText("(about.txt)")).not.toBeInTheDocument();
+    expect(screen.getByText("(links.txt)")).toBeInTheDocument();
+  });
+
   it.each(["Escape", "Tab"])("does not skip on %s", (key) => {
     render(<Terminal />);
     fireEvent.keyDown(window, { key });

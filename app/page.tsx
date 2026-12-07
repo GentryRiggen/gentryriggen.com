@@ -1,4 +1,5 @@
 import Home from "@/components/designs/design1/Home";
+import Portfolio from "@/components/designs/design1/portfolio/Portfolio";
 import { CHANGELOGS } from "@/components/designs/design1/changelogs";
 import { summarizeReleases } from "@/components/designs/design1/releases";
 
@@ -8,5 +9,10 @@ import { summarizeReleases } from "@/components/designs/design1/releases";
  * bundle.
  */
 export default function Page() {
-  return <Home shipped={summarizeReleases(CHANGELOGS)} />;
+  const shipped = summarizeReleases(CHANGELOGS);
+  return (
+    <Home shipped={shipped}>
+      <Portfolio shipped={shipped} />
+    </Home>
+  );
 }
