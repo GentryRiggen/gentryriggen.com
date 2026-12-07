@@ -36,3 +36,10 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
       "Little machines, one simple goal each. An incremental game where a lighthouse robot keeps the light on.",
   },
 };
+
+/** The games that get a big card, in order. The rest get a text link. */
+export const FEATURED_GAME_IDS: readonly string[] = [
+  "shipwreck",
+  "ship-builder",
+  "ever-onward",
+];

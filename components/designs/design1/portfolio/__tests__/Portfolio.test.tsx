@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import GameGallery from "../GameGallery";
 import LiveStats from "../LiveStats";
 import Toolbox from "../Toolbox";
 
@@ -22,5 +23,20 @@ describe("Toolbox", () => {
     expect(screen.getByText("Leadership")).toBeInTheDocument();
     expect(screen.getByText("Claude Code")).toBeInTheDocument();
     expect(screen.getByText("TypeScript")).toBeInTheDocument();
+  });
+});
+
+describe("GameGallery", () => {
+  it("gives the featured games cards and the rest a text link", () => {
+    render(<GameGallery latest={[]} />);
+    const cards = screen.getAllByRole("listitem");
+    expect(cards.map((li) => li.textContent)).toEqual([
+      expect.stringContaining("Shipwreck"),
+      expect.stringContaining("Ship Builder"),
+      expect.stringContaining("Ever Onward"),
+    ]);
+    for (const name of ["Flamelings", "Planet Smasher", "Plane Builder"]) {
+      expect(screen.getByRole("link", { name })).toBeInTheDocument();
+    }
   });
 });
