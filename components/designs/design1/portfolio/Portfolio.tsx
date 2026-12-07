@@ -7,6 +7,7 @@ import Intro from "./Intro";
 import LiveStats from "./LiveStats";
 import Now from "./Now";
 import Section from "./Section";
+import Toolbox from "./Toolbox";
 
 interface PortfolioProps {
   shipped: ShippedSummary;
@@ -33,6 +34,9 @@ export default function Portfolio({ shipped }: PortfolioProps) {
       </Section>
       <Section id="now" label="now" title="What I'm into right now">
         <Now />
+      </Section>
+      <Section id="toolbox" label="toolbox" title="What I build with">
+        <Toolbox />
       </Section>
       <Section id="career" label="career" title="Where I've been">
         <Career />

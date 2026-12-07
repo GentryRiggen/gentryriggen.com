@@ -29,7 +29,7 @@ export default function GameGallery({ latest }: GameGalleryProps) {
                 <div className="relative aspect-[8/5] overflow-hidden bg-term-bar">
                   <Image
                     src={card.image}
-                    alt={`${game.name} screenshot`}
+                    alt=""
                     width={800}
                     height={500}
                     unoptimized

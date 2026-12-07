@@ -54,8 +54,6 @@ export default function LiveStats({ releases, games, latest }: LiveStatsProps) {
   }, []);
 
   const contributions = useCountUp(stats?.contributions ?? null, reducedMotion);
-  const releasesShown = useCountUp(releases, reducedMotion);
-  const gamesShown = useCountUp(games, reducedMotion);
 
   const tiles = [
     ...(failed
@@ -68,12 +66,12 @@ export default function LiveStats({ releases, games, latest }: LiveStatsProps) {
           },
         ]),
     {
-      value: fmt(releasesShown ?? 0),
+      value: fmt(releases),
       label: "game releases",
       sub: "and counting",
     },
     {
-      value: fmt(gamesShown ?? 0),
+      value: fmt(games),
       label: "games live",
       sub: "built for my boys",
     },
@@ -87,13 +85,14 @@ export default function LiveStats({ releases, games, latest }: LiveStatsProps) {
     <div className="overflow-hidden rounded-2xl border border-term-border bg-term-bg p-6 font-mono sm:p-8">
       <dl className="grid gap-6 sm:grid-cols-3">
         {tiles.map((tile) => (
-          <div key={tile.label}>
-            <dt className="sr-only">{tile.label}</dt>
-            <dd className="text-4xl font-bold text-term-ok tabular-nums sm:text-5xl">
+          <div key={tile.label} className="flex flex-col">
+            <dt className="order-2 mt-2 text-sm text-term-text">
+              {tile.label}
+            </dt>
+            <dd className="order-1 text-4xl font-bold text-term-ok tabular-nums sm:text-5xl">
               {tile.value}
             </dd>
-            <dd className="mt-2 text-sm text-term-text">{tile.label}</dd>
-            <dd className="text-xs text-term-faint">{tile.sub}</dd>
+            <dd className="order-3 text-xs text-term-faint">{tile.sub}</dd>
           </div>
         ))}
       </dl>
