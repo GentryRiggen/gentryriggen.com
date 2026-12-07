@@ -42,6 +42,8 @@ interface TitleScreenProps {
    */
   rammer?: RammerKind;
   onRammer?: (rammer: RammerKind) => void;
+  /** A ship crash has been played: its card's "New!" is gone (1.34.1). */
+  rammedOnce?: boolean;
   onRealNight: () => void;
   onWhatIf: () => void;
   /** Line them up: every ship side by side at her real size. */
@@ -106,6 +108,7 @@ export default function TitleScreen({
   onLikeStory,
   rammer = "hawke",
   onRammer,
+  rammedOnce = true,
   onRealNight,
   onWhatIf,
   onLineUp,
@@ -116,7 +119,7 @@ export default function TitleScreen({
   // Another ship's wreck (a crossover): the play button says so.
   const crossover = wreck !== ship;
   const story = storyOf(spec);
-  // The Hawke crash offers who bumps into her; another ship is ram mode.
+  // The Hawke crash's waters with another ship bumping in: ram mode.
   const hasRammers = wreck === "olympic" && !!onRammer;
   const ram = hasRammers && isRamMode(ship, rammer) ? getShip(rammer) : null;
   const whatIf = WHAT_IF[spec.cause];
@@ -233,23 +236,37 @@ export default function TitleScreen({
             aria-label="What happens to her"
             data-testid="shipwreck-wreck-tray"
             className={`${PANEL} pointer-events-auto absolute bottom-full left-1/2 z-20 mb-1 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-2 ${
-              hasRammers ? "sm:w-[30rem] lg:w-[40rem]" : ""
+              ram ? "sm:w-[30rem] lg:w-[40rem]" : ""
             }`}
           >
             <WreckPicker
               ship={ship}
               wreck={wreck}
+              ram={!!ram}
+              crashNew={!rammedOnce}
+              onCrash={
+                onRammer
+                  ? () => {
+                      // The Ship crash card: the Hawke crash's waters with a
+                      // ship of the game bumping in (the last one, or the
+                      // Fitzgerald: the boys' first ask). The row stays open.
+                      if (wreck !== "olympic") onWreck("olympic");
+                      if (!ram)
+                        onRammer(
+                          ship === "fitzgerald" ? "titanic" : "fitzgerald"
+                        );
+                    }
+                  : undefined
+              }
               onWreck={(w) => {
+                // HMS Hawke's card is the real story: no other ship bumps in.
+                if (w === "olympic" && ram && onRammer) onRammer("hawke");
                 onWreck(w);
-                // Another ship's wreck stays open on how she sinks, and
-                // the Hawke crash on who bumps into her.
-                const more =
-                  (w !== ship && !!onLikeStory) ||
-                  (w === "olympic" && !!onRammer);
-                if (!more) setWrecksOpen(false);
+                // Another ship's wreck stays open on how she sinks.
+                if (w === ship || !onLikeStory) setWrecksOpen(false);
               }}
             />
-            {hasRammers && onRammer && (
+            {ram && onRammer && (
               <div className="mt-2 border-t border-white/10 pt-2">
                 <RammerPicker
                   ship={ship}

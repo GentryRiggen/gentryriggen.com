@@ -19,6 +19,15 @@ interface WreckPickerProps {
   /** The chosen wreck (her own when none was picked). */
   wreck: ShipId;
   onWreck: (wreck: ShipId) => void;
+  /**
+   * Ram mode is on (1.34.1): the Ship crash card is chosen, not HMS Hawke
+   * (both play in the Hawke crash's waters).
+   */
+  ram?: boolean;
+  /** The Ship crash card (ram mode): shown only when given. */
+  onCrash?: () => void;
+  /** The Ship crash card wears "New!" until one has been played. */
+  crashNew?: boolean;
 }
 
 /**
@@ -286,6 +295,9 @@ export default function WreckPicker({
   ship,
   wreck,
   onWreck,
+  ram = false,
+  onCrash,
+  crashNew = false,
 }: WreckPickerProps) {
   const shipName = getShip(ship).name;
 
@@ -298,7 +310,7 @@ export default function WreckPicker({
     >
       {SHIP_IDS.map((id) => {
         const card = WRECK_CARDS[id];
-        const on = id === wreck;
+        const on = id === wreck && !(ram && id === "olympic");
         const own = id === ship;
         const from = getShip(id).name;
         return (
@@ -350,6 +362,43 @@ export default function WreckPicker({
           </button>
         );
       })}
+      {onCrash && (
+        // Ram mode's own way in (1.34.1): a wide card, so it is easy to
+        // find, then the row of ships to bump into her.
+        <button
+          type="button"
+          role="radio"
+          aria-checked={ram}
+          aria-label={`What happens: a ship crash. Pick a ship to bump into the ${shipName}`}
+          data-testid="shipwreck-wreck-crash"
+          onClick={onCrash}
+          className={`relative col-span-4 flex h-16 w-full touch-manipulation items-center justify-center gap-3 overflow-hidden rounded-2xl border bg-gradient-to-r from-orange-300 via-sky-500 to-blue-800 shadow-lg shadow-black/40 active:scale-95 sm:h-[4.5rem] short:h-14 ${
+            ram
+              ? "border-sky-200 ring-4 ring-sky-400/80"
+              : "border-white/15 hover:brightness-110"
+          } ${FOCUS}`}
+        >
+          <span className="flex items-center gap-0.5 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+            <Icon name="boat" className="size-9 sm:size-10" />
+            <Icon name="collision" className="size-6 sm:size-7" />
+            <Icon name="boat" className="size-9 -scale-x-100 sm:size-10" />
+          </span>
+          <span className="flex flex-col items-start text-left leading-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+            <span className="text-base font-bold sm:text-lg">Ship crash!</span>
+            <span className="text-xs font-semibold text-white/90">
+              Pick a ship to bump into her
+            </span>
+          </span>
+          {crashNew && !ram && (
+            <span
+              data-testid="shipwreck-wreck-crash-new"
+              className="absolute right-2 top-1.5 rounded-full bg-amber-400 px-2 text-xs font-bold leading-5 text-slate-950 shadow"
+            >
+              New!
+            </span>
+          )}
+        </button>
+      )}
     </div>
   );
 }

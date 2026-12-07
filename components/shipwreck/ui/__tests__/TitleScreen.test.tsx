@@ -515,27 +515,48 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
     return onRammer;
   }
 
-  it("offers HMS Hawke first, chosen by default, then every ship", () => {
+  it("the HMS Hawke card is the story alone: no row of ships", () => {
     hawkeCrash("titanic");
+    expect(screen.queryByTestId("shipwreck-rammers")).toBeNull();
+    expect(screen.getByTestId("shipwreck-wreck-olympic")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
+    // HMS Hawke keeps the story's Just like / Surprise choice.
+    expect(screen.getByTestId("shipwreck-sink-choice")).toBeInTheDocument();
+  });
+
+  it("a ship crash offers HMS Hawke first, then every ship", () => {
+    hawkeCrash("titanic", "fitzgerald");
+    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(screen.getByTestId("shipwreck-wreck-olympic")).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
     const group = screen.getByRole("radiogroup", {
       name: "Who bumps into her?",
     });
     const radios = within(group).getAllByRole("radio");
     expect(radios).toHaveLength(9);
     expect(radios[0]).toHaveAttribute("data-testid", "shipwreck-rammer-hawke");
-    expect(radios[0]).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("shipwreck-hawke-picture")).toBeInTheDocument();
-    expect(
-      within(group).getByTestId("shipwreck-ship-picture-fitzgerald")
-    ).toBeInTheDocument();
-    for (const r of radios.slice(1))
-      expect(r).toHaveAttribute("aria-checked", "false");
-    // HMS Hawke keeps the story's Just like / Surprise choice.
-    expect(screen.getByTestId("shipwreck-sink-choice")).toBeInTheDocument();
+    expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    // Ram mode is physics: no Just like / Surprise.
+    expect(screen.queryByTestId("shipwreck-sink-choice")).toBeNull();
   });
 
   it("greys her own ship: she can't bump into herself", () => {
-    const onRammer = hawkeCrash("titanic");
+    const onRammer = hawkeCrash("titanic", "fitzgerald");
     const self = screen.getByTestId("shipwreck-rammer-titanic");
     expect(self).toBeDisabled();
     expect(self).toHaveAttribute(
@@ -548,7 +569,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
   });
 
   it("marks the Poseidon as a made-up ship from a film", () => {
-    hawkeCrash("titanic");
+    hawkeCrash("titanic", "fitzgerald");
     const p = screen.getByTestId("shipwreck-rammer-poseidon");
     expect(p).toHaveAttribute(
       "aria-label",
@@ -560,9 +581,9 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
   });
 
   it("choosing a ship calls back and closes the tray", () => {
-    const onRammer = hawkeCrash("titanic");
-    fireEvent.click(screen.getByTestId("shipwreck-rammer-fitzgerald"));
-    expect(onRammer).toHaveBeenCalledWith("fitzgerald");
+    const onRammer = hawkeCrash("titanic", "fitzgerald");
+    fireEvent.click(screen.getByTestId("shipwreck-rammer-lusitania"));
+    expect(onRammer).toHaveBeenCalledWith("lusitania");
     expect(screen.queryByTestId("shipwreck-wreck-tray")).toBeNull();
   });
 
@@ -639,5 +660,68 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
     expect(screen.queryByTestId("shipwreck-rammers")).toBeNull();
     fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
     expect(screen.queryByTestId("shipwreck-rammers")).toBeNull();
+  });
+});
+
+describe("the Ship crash card (1.34.1)", () => {
+  function tray(
+    ship: ShipId,
+    wreck: ShipId,
+    rammer: RammerKind = "hawke",
+    rammedOnce = false
+  ) {
+    const onRammer = jest.fn();
+    const onWreck = jest.fn();
+    render(
+      <TitleScreen
+        ship={ship}
+        onShip={() => {}}
+        wreck={wreck}
+        onWreck={onWreck}
+        likeStory
+        onLikeStory={() => {}}
+        rammer={rammer}
+        onRammer={onRammer}
+        rammedOnce={rammedOnce}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    return { onRammer, onWreck };
+  }
+
+  it("is in the tray for every wreck, with New! until one is played", () => {
+    tray("titanic", "titanic");
+    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveTextContent(
+      "Ship crash!"
+    );
+    expect(screen.getByTestId("shipwreck-wreck-crash-new")).toBeInTheDocument();
+  });
+
+  it("drops New! once a ship crash has been played", () => {
+    tray("titanic", "titanic", "hawke", true);
+    expect(screen.queryByTestId("shipwreck-wreck-crash-new")).toBeNull();
+  });
+
+  it("picks the Hawke crash's waters and the Fitzgerald, and stays open", () => {
+    const { onRammer, onWreck } = tray("titanic", "titanic");
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-crash"));
+    expect(onWreck).toHaveBeenCalledWith("olympic");
+    expect(onRammer).toHaveBeenCalledWith("fitzgerald");
+    expect(screen.getByTestId("shipwreck-wreck-tray")).toBeInTheDocument();
+  });
+
+  it("the Fitzgerald gets the Titanic bumping into her", () => {
+    const { onRammer } = tray("fitzgerald", "fitzgerald");
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-crash"));
+    expect(onRammer).toHaveBeenCalledWith("titanic");
+  });
+
+  it("the HMS Hawke card in a ship crash goes back to the story", () => {
+    const { onRammer, onWreck } = tray("titanic", "olympic", "fitzgerald");
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-olympic"));
+    expect(onRammer).toHaveBeenCalledWith("hawke");
+    expect(onWreck).toHaveBeenCalledWith("olympic");
   });
 });
