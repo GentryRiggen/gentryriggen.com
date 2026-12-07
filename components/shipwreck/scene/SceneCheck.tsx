@@ -3,9 +3,9 @@
 import { useEffect } from "react";
 import { playback } from "@/lib/shipwreck/playback";
 import { ramRun, ramRunOpenings } from "@/lib/shipwreck/ram/ramSpec";
-import { SHIP_IDS, specFor } from "@/lib/shipwreck/ships";
+import { SHIP_IDS, WRECK_IDS, specFor } from "@/lib/shipwreck/ships";
 import { torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
-import type { ShipId } from "@/lib/shipwreck/ships/types";
+import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import NightScene from "./NightScene";
 import type { SceneRuntime } from "./runtime";
 
@@ -38,7 +38,8 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
   const asked = params?.get("ship");
   const ship: ShipId = SHIP_IDS.find((id) => id === asked) ?? "titanic";
   const askedWreck = params?.get("wreck");
-  const wreck: ShipId | null = SHIP_IDS.find((id) => id === askedWreck) ?? null;
+  const wreck: WreckId | null =
+    WRECK_IDS.find((id) => id === askedWreck) ?? null;
   const askedRammer = params?.get("rammer");
   const rammer: ShipId | null =
     SHIP_IDS.find((id) => id === askedRammer) ?? null;

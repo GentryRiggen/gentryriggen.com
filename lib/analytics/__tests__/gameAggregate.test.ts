@@ -360,6 +360,7 @@ describe("summarizeShipwreck", () => {
       ev("shipwreck_start", { mode: "whatif", opened: 7, ship: "britannic" }),
       ev("shipwreck_start", { mode: "whatif", opened: 8, ship: "concordia" }),
       ev("shipwreck_start", { mode: "whatif", opened: 7, ship: "poseidon" }),
+      ev("shipwreck_start", { mode: "whatif", opened: 2, ship: "icon" }),
     ]);
     expect(summary.averageOpenedByShip).toEqual([
       { ship: "titanic", average: 3 },
@@ -369,6 +370,7 @@ describe("summarizeShipwreck", () => {
       { ship: "britannic", average: 6 },
       { ship: "concordia", average: 8 },
       { ship: "poseidon", average: 7 },
+      { ship: "icon", average: 2 },
       { ship: "andrea-doria", average: 9 },
     ]);
   });

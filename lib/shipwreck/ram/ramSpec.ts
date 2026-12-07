@@ -1,6 +1,12 @@
 import { HEADWAY_STOP_HALF_LIFE_S, KNOT_MS } from "../sim/constants";
 import { SHIPS, specFor } from "../ships";
-import type { Compartment, Opening, ShipId, ShipSpec } from "../ships/types";
+import type {
+  Compartment,
+  Opening,
+  ShipId,
+  ShipSpec,
+  WreckId,
+} from "../ships/types";
 import { bowOf } from "./bow";
 import type { RamDamage } from "./energy";
 import { crushOpenings, ramOpenings } from "./openings";
@@ -71,7 +77,7 @@ export const RAM_TARGET_MAX_KN = 16;
 /** The run-in shown before the blow (s). */
 export const RAM_APPROACH_S = 30;
 
-const STORY: ShipId = "olympic";
+const STORY: WreckId = "olympic";
 
 function isMain(c: Compartment): boolean {
   return !c.span || c.span.side === "centre";

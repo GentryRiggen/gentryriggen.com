@@ -202,4 +202,20 @@ describe("startView", () => {
     const halfH = v.halfW / 0.6;
     expect(v.cy + halfH).toBeGreaterThan(bounds.y1 * C);
   });
+
+  it("widens to show the first ship whole, from the skyscraper to her bow", () => {
+    // A phone, upright: the row's height alone would cut the Icon of the
+    // Seas (60 m to 425 m) in half.
+    const phone = 390 / 844;
+    const narrow = startView(bounds, -150, false, phone, pads);
+    expect(narrow.cx + narrow.halfW).toBeLessThan(445);
+    const v = startView(bounds, -150, false, phone, pads, 445);
+    expect(v.cx - v.halfW).toBeCloseTo(-150, 6);
+    expect(v.cx + v.halfW).toBeGreaterThanOrEqual(445 - 1e-6);
+    // Already wide enough (an upright iPad): unchanged.
+    const ipad = 744 / 1133;
+    expect(startView(bounds, -150, false, ipad, pads, 100)).toEqual(
+      startView(bounds, -150, false, ipad, pads)
+    );
+  });
 });

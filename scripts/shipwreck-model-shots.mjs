@@ -27,7 +27,9 @@ const [
 // Where each ship's sim breaks her (the Fitzgerald near hatch No. 9).
 const BREAK_X = { lusitania: 4, fitzgerald: 18 }[ship] ?? -27.1;
 // The Carpathia does not break (her girder holds): no broken shots.
-const UNBROKEN = new Set(["carpathia", "concordia", "poseidon"]);
+// The Icon breaks only in another ship's wreck (a crossover): her set is
+// unbroken, with her dome, water park, funnel, keel up and fun paints.
+const UNBROKEN = new Set(["carpathia", "concordia", "poseidon", "icon"]);
 const COMMON = [
   { id: "bow-day", view: { camera: "bow" } },
   { id: "stern-day", view: { camera: "stern" } },
@@ -78,6 +80,20 @@ const POSEIDON = [
   { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
   { id: "fun-black-red", view: { camera: "bow", livery: "fun-black-red" } },
 ];
+// The Icon of the Seas (unbroken): the AquaDome close by day and lit, the
+// water park, her funnel, keel up (her pods), her port bow (the wave on
+// both bows) and two fun paints (shot last: the paint stays).
+const ICON = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "dome-day", view: { camera: "dome" } },
+  { id: "dome-night", view: { camera: "dome", stage: "night", power: 1 } },
+  { id: "park-day", view: { camera: "park" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
+  { id: "fun-black-red", view: { camera: "bow", livery: "fun-black-red" } },
+];
 // The Olympic: her starboard and port broadsides, her A and B decks
 // close, then her dazzle on both sides (shot last: the paint stays).
 const OLYMPIC = [
@@ -103,11 +119,13 @@ const SHOTS =
       ? BRITANNIC
       : ship === "poseidon"
         ? POSEIDON
-        : ship === "concordia"
-          ? CONCORDIA
-          : UNBROKEN.has(ship)
-            ? COMMON.filter((s) => s.view.breakX === undefined)
-            : COMMON;
+        : ship === "icon"
+          ? ICON
+          : ship === "concordia"
+            ? CONCORDIA
+            : UNBROKEN.has(ship)
+              ? COMMON.filter((s) => s.view.breakX === undefined)
+              : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

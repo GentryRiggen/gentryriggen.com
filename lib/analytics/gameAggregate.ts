@@ -291,6 +291,7 @@ const SHIPWRECK_SHIP_ORDER = [
   "britannic",
   "concordia",
   "poseidon",
+  "icon",
 ];
 
 function averageByShip(

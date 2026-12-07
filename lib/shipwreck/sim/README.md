@@ -1128,6 +1128,14 @@ turns over faster than a real one would.
   a host whose rooms are longer than hers (the Carpathia) shows only the
   back peak's water, as no room of hers has its middle in her back shaft
   tunnel (the poses still settle her by the stern).
+- 1.35, the Icon of the Seas (Task 1): `ShipId` `"icon"` (last in
+  `SHIP_IDS`); `ShipSpec.noWreck` (a ship with no story of her own plays
+  `noWreck.story` when no wreck is chosen); `WreckId` (`ShipId` without
+  her) for `ShipSpec.story` and every story-keyed map; `WRECK_IDS`,
+  `isWreckId`, `defaultWreckOf` in `ships/index.ts`; `storyIdOf` returns a
+  `WreckId` (her own spec's is `noWreck.story`). `specFor` sends her to
+  her default story; nothing else in the sim changes (her data and
+  outcomes: "The Icon of the Seas's data").
 - `__tests__/lusitaniaGolden.test.ts` holds the Lusitania's real afternoon
   and two What-ifs (the hit at the turbine room and at the real spot, both
   with the portholes shut) to the 1.1 sim: every event, the outcome, and
@@ -2434,6 +2442,130 @@ data (above) for everything the sisters share. Where they leave gaps:
 - **What if (R16).** A chip the real afternoon did not open gets
   `olympic.gash`: her real tunnel hole's band (z 5.5–8.5 m), area (1.0 m²)
   and side.
+
+## The Icon of the Seas's data
+
+The Icon of the Seas is a real cruise ship sailing today (delivered by
+Meyer Turku in November 2023, in service January 2024), one of the
+largest ships in the world. She has **never sunk**: she is the first ship
+in the game with no story of her own (spec
+`docs/superpowers/specs/2026-12-06-shipwreck-icon-design.md`, R1). Sources:
+
+- [WP-I] Wikipedia, "Icon of the Seas":
+  https://en.wikipedia.org/wiki/Icon_of_the_Seas
+- [WP-IC] Wikipedia, "Icon-class cruise ship":
+  https://en.wikipedia.org/wiki/Icon-class_cruise_ship
+- [BM] Baird Maritime, "Vessel review: Icon of the Seas":
+  https://www.bairdmaritime.com/passenger/cruise/vessel-review-icon-of-the-seas-royal-caribbeans-newest-lng-powered-ship-can-house-5600-guests
+- [ST] Ship Technology, "Icon of the Seas":
+  https://www.ship-technology.com/projects/icon-of-the-seas/
+- [CD] CruiseDig, "Icon of the Seas":
+  https://cruisedig.com/ships/icon-of-the-seas
+- [SS] an unattributed spec sheet (LBP 351.31 m: low confidence, used
+  because it sits where the Oasis class's ratio, 330 m on 362 m, puts it).
+
+Her data (`ships/icon.ts`):
+
+- **No wreck (R1, R2).** `noWreck: { story: "titanic" }`; `WreckId`
+  (`ShipId` without her) and `WRECK_IDS` (`ships/index.ts`) are the
+  stories, and every map keyed by a story is `Record<WreckId, …>`.
+  `specFor("icon")`, `specFor("icon", null)` and `specFor("icon", "icon")`
+  are `specFor("icon", "titanic")` (`defaultWreckOf`): her own spec is
+  never played. Its story fields are placeholders: the Titanic's
+  `seaDepthM` and `clockStartS`, `cause: "iceberg"`, `realNight: []`,
+  `scripted: []`. A crossover takes `story` from `storyIdOf`, so it is
+  always a `WreckId`.
+- **Particulars (sourced).** LOA 364.75 m, beam 48.47 m, draught 9.25 m
+  [WP-IC, BM]; 248,663 GT [BM] (250,800 before delivery [ST]); 20 decks, 22 knots [WP-I, BM, CD] (`serviceSpeedKn`, what
+  she rams at); year 2024. LBP 351.3 m [SS]. Her transom at x −181 m, her
+  stem's top at 183.75 m (the FP at 175.65 m; her bulb's nose at 180 m).
+- **Hull (ours).** 61 stations on the Poseidon's form at her size: a
+  parallel midbody x −30 to 20 m, a flat bottom, superellipse sections
+  (exponent 6 amidships, 4.6 less to each end), the waterline narrowing
+  50% to the transom, the run lifting the bottom from x −118 m to 10.3 m
+  at the transom (clear of her 9.25 m waterline), the forefoot rising from
+  170 m into the bulb. Tuned from a first try with the midbody −40…30 m
+  (112,675 t, block coefficient 0.698) to 110,125 t at 9.25 m (0.682).
+- **Mass (R3, ours).** No source publishes her displacement: 351.3 ×
+  48.47 × 9.25 × 0.68 × 1.025 = 109,800 t, `displacementT` 110,000 (her
+  hull gives 110,125 t, 0.1% over). LCB −4.30 m (`lcg` −4.3). KM 23.68 m;
+  KG 21.2 m (ours) for an intact GM of 2.48 m (cruise ships 1.5–3 m, as
+  the Poseidon's R3). Intact, she floats upright and level for 10 minutes
+  (`iconData.test.ts`).
+- **Decks.** "1" (the bulkhead deck) at 15.5 m, then every 2.85 m to
+  "20" at 69.65 m. Her hull's side shell runs to deck 2 (18.35 m,
+  `depth`, `sheerZ`, `sheerRefDeck: "2"`); every bulkhead stops at
+  deck 1.
+- **Subdivision (R4, ours).** 15 compartments: the after peak bulkhead
+  25 m from the transom, the collision bulkhead 5% of LBP aft of the FP
+  (158.09 m), 13 spaces of 24.2 m between (the Poseidon's 13.6 m is 5.1%
+  of her length; hers 6.9%: fewer and longer, so she fits the limits
+  below). WTC 1 steering and pod motors, 2 stern thrusters, 3 switchboards,
+  4–6 three engine rooms (six LNG engines [BM]), 7 gas fuel tanks, 14 bow
+  thrusters, 15 the front peak. Five side-tank groups a side (as the
+  Poseidon's: a longitudinal bulkhead 6 m in from each side, WTC 3–4,
+  5–6, 7–8, 9–10, 11–13, permeability 0.95). 25 rooms: a What if in an
+  iceberg, rocks or collision story offers each as a spot, within the
+  analytics' `SHIPWRECK_MAX_OPENED` (25).
+- **Superstructure (R4, ours).** Five named boxes (25 + 5 = 30 spaces,
+  inside the X-ray's 32): `lower` (decks 2–7, x −180 to 168), `upper`
+  (decks 8–15, x −177 to 160), `top` (the pool deck's houses, decks
+  16–17, 20 m either side, between the water park and the dome),
+  `aquadome` (x 126 to 166, 22 m either side, deck 16 to 1 m over deck
+  20: a volume equivalent of the glass dome, which the model draws) and
+  `waterpark` (the water park and Thrill Island, x −176 to −136, 21 m
+  either side, decks 16–18). The sim treats each tier as one box (no
+  Central Park split). One funnel casing at x −62 m on deck 18
+  (`falls: false`).
+- **Girder.** IACS UR S11 for L 351.3 m, B 48.47 m, Cb 0.68 (C = 10.75):
+  wave moments 8.3 GN·m hogging and 9.8 GN·m sagging, still water about
+  the same; their sum × the Poseidon's ultimate factor 3.2: hog 53.2 GN·m,
+  sag 62.5 GN·m.
+- **Air, power.** `trappedAir` as the Poseidon's (hull 0.01 m², engine
+  rooms 0.004 m², boxes 0.03 m²); no `boxWaterAtSide` (as hers). Blackout
+  on WTC 5 at 2 m or by list at 60°, emergency light 0.25.
+- **Boats.** 36, 18 a side on deck 5, x −126 to 126 m (`ICON_BOATS`).
+  Her own story lowers none (she has none); `crossoverBoats` lowers them
+  in pairs (starboard and port together, aft to forward, 2 minutes apart),
+  spread over the story's own lowering time.
+- **Paint.** Her own colours (white, a navy boot top and blue wave
+  sweep, a white funnel casing with a navy top; no company marks), then
+  the cruise fun paints (`cruiseFun()`).
+
+Her outcomes in every story (`specFor("icon", wreck)`, real runs,
+portholes open; "Like" is the story replay, `storyReplay.ts`, so it is
+the story ship's own run laid on her; "Surprise!" is her physics):
+
+| Wreck      | Like the …                    | Surprise!                                |
+| ---------- | ----------------------------- | ---------------------------------------- |
+| Titanic    | breaks at 154 min, gone 156   | floats (575 t aboard, 2.3° list)         |
+| Olympic    | floats, Cowes Roads at 40 min | floats, Cowes Roads at 40 min (1,071 t)  |
+| Lusitania  | gone at 18 min                | floats (574 t, 2.3° list)                |
+| Fitzgerald | breaks and is gone at 223 min | floats (5,232 t, 14.3° list)             |
+| Carpathia  | gone at 108 min               | sinks, gone at 180 min                   |
+| Britannic  | gone at 54 min                | floats (4,838 t, level)                  |
+| Concordia  | aground at 75 min (65° list)  | floats (4,201 t, 12.3° list)             |
+| Poseidon   | turned over, gone at 8 min    | turned over, keel up at her end (15 min) |
+
+Her size decides most "Surprise!" runs: a story's holes are moved onto
+her by share of length and draught, but keep their areas, and she has
+more than twice the Titanic's buoyancy. The iceberg's and the torpedo's
+starboard holes land in one starboard side tank (as on the Poseidon:
+`crossover.ts` puts a hole in the wing on its side first), whose trapped
+air holds the sea back: about 575 t aboard. Only the Carpathia's three
+torpedoes (main rooms, `torpedoFor`) and the Poseidon's wave sink or turn
+her.
+
+In ram mode (`ramPairs.test.ts`, the Olympic's story, both ships' fates
+pinned), her bulk shows. Struck, she settles onto the floor at an 11–16°
+list from every rammer except the Lusitania and the Carpathia, which leave
+her afloat at about 13°. As the rammer (about 110,000 t at 22 knots) she
+sends the Lusitania, the Carpathia and the Poseidon to the floor, sinks
+the Fitzgerald in 7 minutes and leaves the Titanic, the Olympic, the
+Britannic and the Concordia afloat; she floats home after every ram. Three
+of her pairs (`icon>fitzgerald`, `icon>poseidon`, `poseidon>icon`) reach
+`APPROACH_MAX_M` before using all of the rammer's energy (absorbed 25%,
+59% and 78%), so they join `LIMITED`. No other pair's row changed.
 
 ## Calibration
 

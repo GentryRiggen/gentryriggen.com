@@ -109,6 +109,12 @@ function startXOf(placed: Placed[]): number {
   return esb ? outer(esb).x0 - 20 : 0;
 }
 
+/** Where it reaches at least: past the first (longest) ship's bow. */
+function endXOf(placed: Placed[]): number {
+  const first = placed.find((p) => p.item.kind === "ship");
+  return first ? outer(first).x1 + 20 : startXOf(placed);
+}
+
 function lerpView(a: View, b: View, t: number): View {
   return {
     cx: a.cx + (b.cx - a.cx) * t,
@@ -180,7 +186,14 @@ export default function LineUp({ onBack, liveries, onLivery }: LineUpProps) {
   );
   const startOf = useCallback(
     (m: LineupMode, ps: Placed[]) =>
-      startView(rowBounds(ps), startXOf(ps), m === "stand", aspect, pads),
+      startView(
+        rowBounds(ps),
+        startXOf(ps),
+        m === "stand",
+        aspect,
+        pads,
+        endXOf(ps)
+      ),
     [aspect, pads]
   );
   const start = useMemo(() => startOf(mode, placed), [startOf, mode, placed]);

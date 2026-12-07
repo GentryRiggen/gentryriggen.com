@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { MAX_FOUND_PER_SHIP } from "../../save";
-import { SHIP_IDS } from "../../ships";
+import { SHIP_IDS, WRECK_IDS, isWreckId } from "../../ships";
 import type { ShipId } from "../../ships/types";
 import { DIVE_FINDS, findsFor } from "../finds";
 import { DIVE_SITES, DIVE_SOURCES, realTripText, siteFor } from "../sites";
@@ -58,11 +58,16 @@ describe("dive finds", () => {
       }
   });
 
-  it("gives every ship at least four finds and a site", () => {
-    for (const id of SHIP_IDS) {
+  it("gives every ship with a wreck at least four finds and a site", () => {
+    for (const id of WRECK_IDS) {
       expect(findsFor(id).length).toBeGreaterThanOrEqual(4);
       expect(DIVE_SITES[id]).toBeDefined();
     }
+  });
+
+  it("gives a ship with no wreck of her own no finds yet (spec R9)", () => {
+    for (const id of SHIP_IDS.filter((k) => !isWreckId(k)))
+      expect(findsFor(id)).toEqual([]);
   });
 
   it("says on every Poseidon card that she is made up", () => {

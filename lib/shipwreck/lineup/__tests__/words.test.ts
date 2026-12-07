@@ -63,6 +63,18 @@ describe("cardWords for a ship", () => {
     );
   });
 
+  it("calls the Icon of the Seas the biggest, sailing today, not made up", () => {
+    const w = cardWords(item("icon"), "lie");
+    expect(w.madeUp).toBe(false);
+    expect(w.lines[0]).toBe(
+      "The biggest ship in the game, and one of the biggest in the world. She is sailing today."
+    );
+    expect(w.lines.join(" ")).not.toMatch(/made-up/);
+    expect(w.lines[1]).toBe("365 metres (1,197 feet) long.");
+    const stand = cardWords(item("icon"), "stand");
+    expect(stand.lines[0]).toMatch(/^The biggest ship in the game/);
+  });
+
   it("has words for every ship in the registry", () => {
     for (const id of SHIP_IDS) {
       const w = cardWords(item(id), "lie");

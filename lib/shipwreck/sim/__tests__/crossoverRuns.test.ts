@@ -1,4 +1,4 @@
-import { SHIP_IDS, specFor } from "../../ships";
+import { SHIP_IDS, WRECK_IDS, specFor } from "../../ships";
 import { simulate } from "../run";
 
 /**
@@ -7,7 +7,7 @@ import { simulate } from "../run";
  * (a sims-lane test: about two minutes for all 42).
  */
 const PAIRS = SHIP_IDS.flatMap((ship) =>
-  SHIP_IDS.filter((w) => w !== ship).map((wreck) => [ship, wreck] as const)
+  WRECK_IDS.filter((w) => w !== ship).map((wreck) => [ship, wreck] as const)
 );
 
 describe("crossover runs", () => {

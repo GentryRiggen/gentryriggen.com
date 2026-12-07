@@ -41,6 +41,7 @@ import { carpathiaRecipe } from "./carpathiaRecipe";
 import { concordiaRecipe } from "./concordiaRecipe";
 import { olympicRecipe, type OlympicPaint } from "./olympicRecipe";
 import { poseidonRecipe } from "./poseidonRecipe";
+import { iconRecipe } from "./iconRecipe";
 import {
   attachBritannicLivery,
   britannicModelRecipe,
@@ -238,7 +239,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                   ? concordiaRecipe(spec)
                   : spec.id === "poseidon"
                     ? poseidonRecipe(spec)
-                    : titanicRecipe(spec);
+                    : spec.id === "icon"
+                      ? iconRecipe(spec)
+                      : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -589,6 +592,7 @@ function buildModel(
       bottom: r.paint.hull?.bottom,
       relief: r.paint.hull?.relief,
       boot: r.paint.hull?.boot,
+      ...(r.paint.hull?.sweep && { sweep: r.paint.hull.sweep }),
       ...(r.paint.band && {
         band: { ...r.paint.band, sheer0: spec.sheerZ(0) },
       }),

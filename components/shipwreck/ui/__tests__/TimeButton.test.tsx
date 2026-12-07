@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createPlaybackStore } from "@/lib/shipwreck/playback";
 import type { SimRunner } from "@/lib/shipwreck/sim/run";
-import { SHIP_IDS } from "@/lib/shipwreck/ships";
+import { SHIP_IDS, defaultWreckOf } from "@/lib/shipwreck/ships";
 import { timesOf } from "@/lib/shipwreck/times";
 import Hud from "../Hud";
 import { TIME_HELP_MS } from "../TimeButton";
@@ -47,7 +47,7 @@ describe("the time button (1.9)", () => {
       expect(ids("real")).toEqual(["real"]);
       const fun = ids("fun");
       expect(fun).toEqual(
-        timesOf(ship)
+        timesOf(defaultWreckOf(ship))
           .filter((o) => o.id !== "real")
           .map((o) => o.id)
       );

@@ -1,6 +1,7 @@
 import { hasOwn } from "@/lib/game-kit/compat";
 import type { RammerKind } from "./ram/types";
-import type { ShipId } from "./ships/types";
+import { SHIP_IDS, defaultWreckOf, isWreckId } from "./ships";
+import type { ShipId, WreckId } from "./ships/types";
 import {
   CAMERA_IDS,
   OUTCOME_IDS,
@@ -48,9 +49,11 @@ export interface ShipwreckSave {
   ship?: ShipId;
   /**
    * The wreck chosen for her (1.14, any ship in any wreck): the ship whose
-   * story she plays. Missing: her own. Picking a ship resets it.
+   * story she plays. Missing: her own, or for a ship with no wreck of her
+   * own (`noWreck`, the Icon of the Seas) her default story. Picking a ship
+   * resets it. Never a ship with no wreck (dropped on load).
    */
-  wreck?: ShipId;
+  wreck?: WreckId;
   /**
    * How another ship goes down in a story (1.29): false is "Surprise" (the
    * game's physics decides), true or missing "Just like" the story's own
@@ -128,17 +131,8 @@ export const WHAT_IF_STORMS: readonly WhatIfStorm[] = [
   "worse",
 ];
 
-/** The ships a save may name (kept here so the save needs no ship data). */
-export const SAVE_SHIP_IDS: readonly ShipId[] = [
-  "titanic",
-  "olympic",
-  "lusitania",
-  "fitzgerald",
-  "carpathia",
-  "britannic",
-  "concordia",
-  "poseidon",
-];
+/** The ships a save may name: every ship the game knows (`SHIP_IDS`). */
+export const SAVE_SHIP_IDS: readonly ShipId[] = SHIP_IDS;
 
 /**
  * The save's shape version (see `ShipwreckSave.v`). The key keeps its v1
@@ -238,7 +232,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     lastWhatIf,
   };
   if (isShipId(raw.ship)) save.ship = raw.ship;
-  if (isShipId(raw.wreck)) save.wreck = raw.wreck;
+  if (isWreckId(raw.wreck)) save.wreck = raw.wreck;
   if (typeof raw.likeStory === "boolean") save.likeStory = raw.likeStory;
   if (isRammer(raw.rammer) && raw.rammer !== shipOf(save))
     save.rammer = raw.rammer;
@@ -327,9 +321,12 @@ export function shipOf(save: ShipwreckSave): ShipId {
   return save.ship ?? "titanic";
 }
 
-/** The wreck a save chose for her ship (missing: her own). */
-export function wreckOf(save: ShipwreckSave): ShipId {
-  return save.wreck ?? shipOf(save);
+/**
+ * The wreck a save chose for her ship (missing: her own, or for a ship with
+ * no wreck of her own her default story: R7).
+ */
+export function wreckOf(save: ShipwreckSave): WreckId {
+  return save.wreck ?? defaultWreckOf(shipOf(save));
 }
 
 /** Whether another ship in a story goes down just like its ship (default yes). */
@@ -365,12 +362,15 @@ export function withRammer(
 
 /**
  * The save with a ship chosen (and her own wreck): the rammer is kept
- * across ships, dropped only when it is the new ship herself (R2, R20).
+ * across ships, dropped only when it is the new ship herself (R2, R20). A
+ * ship with no wreck of her own opens on her default story "just like" its
+ * ship (R5): `likeStory` is set.
  */
 export function withShip(save: ShipwreckSave, ship: ShipId): ShipwreckSave {
   const out: ShipwreckSave = { ...save, ship };
   delete out.wreck;
   if (out.rammer === ship) delete out.rammer;
+  if (defaultWreckOf(ship) !== ship) out.likeStory = true;
   return out;
 }
 

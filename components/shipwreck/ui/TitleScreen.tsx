@@ -5,9 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { isRamMode } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
-import { SHIP_IDS, getShip, specFor } from "@/lib/shipwreck/ships";
-import { MADE_UP, shortNameOf } from "@/lib/shipwreck/ships/names";
-import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
+import {
+  SHIP_IDS,
+  defaultWreckOf,
+  getShip,
+  specFor,
+} from "@/lib/shipwreck/ships";
+import {
+  MADE_UP,
+  SAILING_TODAY,
+  shortNameOf,
+} from "@/lib/shipwreck/ships/names";
+import type { ShipId, ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
 import { STORY_SURVIVED, storyOf } from "@/lib/shipwreck/story";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { PARENT_LINES } from "../parentLine";
@@ -28,8 +37,8 @@ interface TitleScreenProps {
   ship: ShipId;
   onShip: (ship: ShipId) => void;
   /** The chosen wreck (her own, or another ship's story) and its picker. */
-  wreck?: ShipId;
-  onWreck?: (wreck: ShipId) => void;
+  wreck?: WreckId;
+  onWreck?: (wreck: WreckId) => void;
   /**
    * Another ship's wreck: whether she goes down just like its ship (1.29,
    * default true) and its two buttons in the wreck tray.
@@ -102,7 +111,7 @@ const WHAT_IF: Record<
 export default function TitleScreen({
   ship,
   onShip,
-  wreck = ship,
+  wreck = defaultWreckOf(ship),
   onWreck,
   likeStory = true,
   onLikeStory,
@@ -184,17 +193,11 @@ export default function TitleScreen({
             data-testid="shipwreck-parent-line"
             className={aboutOpen ? "block" : "line-clamp-2 short:line-clamp-1"}
           >
-            {ram
-              ? `${PARENT_LINES[wreck]
-                  .replace(
-                    " You can walk her open decks and some of her rooms.",
-                    ""
-                  )
-                  .replace(
-                    " You can walk her open decks.",
-                    ""
-                  )} Here the ${ram.name} bumps into ${crossover ? `the ${spec.name}` : "her"} instead of HMS Hawke: what happens next is the game's physics, not history.`
-              : crossover
+            {SAILING_TODAY.has(ship)
+              ? // A real ship sailing today (R6): her own line, whatever
+                // wreck she plays, says it is all pretend.
+                PARENT_LINES[ship]
+              : ram
                 ? `${PARENT_LINES[wreck]
                     .replace(
                       " You can walk her open decks and some of her rooms.",
@@ -203,14 +206,24 @@ export default function TitleScreen({
                     .replace(
                       " You can walk her open decks.",
                       ""
-                    )} Here the ${spec.name} takes her place: ${
-                    likeStory && onLikeStory
-                      ? STORY_SURVIVED.includes(wreck)
-                        ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
-                        : `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
-                      : "what happens next is the game's physics, not history."
-                  }`
-                : PARENT_LINES[ship]}
+                    )} Here the ${ram.name} bumps into ${crossover ? `the ${spec.name}` : "her"} instead of HMS Hawke: what happens next is the game's physics, not history.`
+                : crossover
+                  ? `${PARENT_LINES[wreck]
+                      .replace(
+                        " You can walk her open decks and some of her rooms.",
+                        ""
+                      )
+                      .replace(
+                        " You can walk her open decks.",
+                        ""
+                      )} Here the ${spec.name} takes her place: ${
+                      likeStory && onLikeStory
+                        ? STORY_SURVIVED.includes(wreck)
+                          ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
+                          : `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                        : "what happens next is the game's physics, not history."
+                    }`
+                  : PARENT_LINES[ship]}
           </span>
         </button>
       </div>
@@ -308,6 +321,7 @@ export default function TitleScreen({
             const on = id === ship;
             const length = Math.round(s.loa);
             const madeUp = MADE_UP.has(id);
+            const today = SAILING_TODAY.has(id);
             return (
               <button
                 key={id}
@@ -317,7 +331,7 @@ export default function TitleScreen({
                 aria-label={
                   madeUp
                     ? `Ship: ${s.name}, a made-up ship from a film, ${length} metres long`
-                    : `Ship: ${s.name}, ${s.year}, ${length} metres long`
+                    : `Ship: ${s.name}, ${s.year}, ${length} metres long${today ? ", sailing today" : ""}`
                 }
                 data-testid={`shipwreck-ship-${id}`}
                 onClick={() => onShip(id)}
@@ -339,6 +353,17 @@ export default function TitleScreen({
                       className="inline-flex"
                     >
                       <Icon name="film-strip" className="size-3.5" />
+                    </span>
+                  )}
+                  {today && (
+                    <span
+                      role="img"
+                      aria-label="A real ship, sailing today"
+                      title="Sailing today"
+                      data-testid={`shipwreck-sailing-today-${id}`}
+                      className="inline-flex"
+                    >
+                      <Icon name="afloat" className="size-3.5" />
                     </span>
                   )}
                   {shortNameOf(s)}

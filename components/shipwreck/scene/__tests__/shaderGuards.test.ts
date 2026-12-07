@@ -13,7 +13,7 @@ import { withModern } from "../../interior/modernTextures";
 import { LAYERS } from "../../interior/pieces";
 import { CONE_GLSL } from "../dive/LightCone";
 import { SNOW_GLSL } from "../dive/MarineSnow";
-import { WRECK_GLSL } from "../../model/materials";
+import { HULL_SWEEP_GLSL, WRECK_GLSL } from "../../model/materials";
 
 /**
  * NaN is a black screen on a real GPU and invisible in headless
@@ -45,6 +45,8 @@ const SHADERS: Record<string, string> = {
   "light cone fragment": CONE_GLSL.fragment,
   // The dive's aged wreck in the model's materials (R18).
   "wreck look": WRECK_GLSL.pars + WRECK_GLSL.look,
+  // The Icon of the Seas: her boot-top's wave at the bow (hull paint).
+  "hull sweep": HULL_SWEEP_GLSL,
   // 1.31: HMS Hawke's paint and her crushed bow.
   "rammer vertex": RAMMER_GLSL.vertex,
   "rammer fragment": RAMMER_GLSL.fragment,

@@ -31,6 +31,8 @@ import {
   dampSpring,
   groundFor,
   hullBoxesFor,
+  iconBridgeView,
+  iconSternView,
   keepClear,
   lifeboatView,
   nearFor,
@@ -678,6 +680,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
 
 function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "icon") return iconBridgeView(ctx);
   const b = ctx.bodies.find((x) => x.part === "bow") ?? ctx.bodies[0];
   if ((ctx.hull ?? ctx.ship) === "fitzgerald")
     // Her pilothouse's starboard wing, forward, looking aft down her deck
@@ -715,6 +718,7 @@ function bridgeView(ctx: ShotContext): View {
 
 function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonSternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "icon") return iconSternView(ctx);
   const b = ctx.bodies.find((x) => x.part === "stern") ?? ctx.bodies[0];
   if ((ctx.hull ?? ctx.ship) === "fitzgerald")
     // On her after house by the funnel, looking forward along her deck.

@@ -1,7 +1,7 @@
 "use client";
 
-import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
-import type { ShipId } from "@/lib/shipwreck/ships/types";
+import { WRECK_IDS, getShip } from "@/lib/shipwreck/ships";
+import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import { STORY_SURVIVED } from "@/lib/shipwreck/story";
 import Icon, { type IconName } from "./Icon";
 import { FOCUS } from "./styles";
@@ -16,9 +16,10 @@ import { FOCUS } from "./styles";
 interface WreckPickerProps {
   /** The chosen ship (her own wreck gets the star). */
   ship: ShipId;
-  /** The chosen wreck (her own when none was picked). */
-  wreck: ShipId;
-  onWreck: (wreck: ShipId) => void;
+  /** The chosen wreck (her own, or her default story, when none was
+   *  picked). */
+  wreck: WreckId;
+  onWreck: (wreck: WreckId) => void;
   /**
    * Ram mode is on (1.34.1): the Ship crash card is chosen, not HMS Hawke
    * (both play in the Hawke crash's waters).
@@ -34,7 +35,7 @@ interface WreckPickerProps {
  * "wreck", or "story" for a story whose ship stayed afloat (the Olympic's
  * Hawke crash): she was never wrecked.
  */
-function wreckOrStory(id: ShipId): "wreck" | "story" {
+function wreckOrStory(id: WreckId): "wreck" | "story" {
   return STORY_SURVIVED.includes(id) ? "story" : "wreck";
 }
 
@@ -49,7 +50,7 @@ export function SinkChoice({
   likeStory,
   onLikeStory,
 }: {
-  wreck: ShipId;
+  wreck: WreckId;
   likeStory: boolean;
   onLikeStory: (likeStory: boolean) => void;
 }) {
@@ -137,7 +138,7 @@ interface WreckCard {
   light: "moon" | "sun" | "snow";
 }
 
-export const WRECK_CARDS: Record<ShipId, WreckCard> = {
+export const WRECK_CARDS: Record<WreckId, WreckCard> = {
   titanic: {
     icon: "iceberg",
     word: "Iceberg",
@@ -201,7 +202,7 @@ export const WRECK_CARDS: Record<ShipId, WreckCard> = {
  * How each story's own ship really went down (1.29): the "Just like"
  * button's picture and words, for another ship sent into that story.
  */
-export const WRECK_FATE: Record<ShipId, { icon: IconName; words: string }> = {
+export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   titanic: { icon: "break", words: "breaks in two" },
   olympic: { icon: "afloat", words: "stays afloat" },
   lusitania: { icon: "sinks", words: "sinks fast" },
@@ -213,7 +214,7 @@ export const WRECK_FATE: Record<ShipId, { icon: IconName; words: string }> = {
 };
 
 /** Spoken: "the Titanic's iceberg". */
-export function wreckWords(wreck: ShipId): string {
+export function wreckWords(wreck: WreckId): string {
   return WRECK_CARDS[wreck].says;
 }
 
@@ -231,7 +232,7 @@ export function WreckButton({
   rammer,
 }: {
   ship: ShipId;
-  wreck: ShipId;
+  wreck: WreckId;
   open: boolean;
   onToggle: () => void;
   /** Another ship's wreck: just like its ship (a little ★), or a surprise (?). */
@@ -308,7 +309,7 @@ export default function WreckPicker({
       data-testid="shipwreck-wrecks"
       className="pointer-events-auto grid grid-cols-4 gap-2"
     >
-      {SHIP_IDS.map((id) => {
+      {WRECK_IDS.map((id) => {
         const card = WRECK_CARDS[id];
         const on = id === wreck && !(ram && id === "olympic");
         const own = id === ship;

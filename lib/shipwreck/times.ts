@@ -1,4 +1,4 @@
-import type { ShipId } from "./ships/types";
+import type { WreckId } from "./ships/types";
 
 /**
  * The time button (1.9): each ship at her real hour or another to try, and
@@ -8,7 +8,7 @@ import type { ShipId } from "./ships/types";
  */
 
 /** Ships whose real scene is a storm: they keep it, offered by day too. */
-const STORM_SHIPS: ReadonlySet<ShipId> = new Set(["fitzgerald", "poseidon"]);
+const STORM_SHIPS: ReadonlySet<WreckId> = new Set(["fitzgerald", "poseidon"]);
 
 /** A time the button offers: "real" is her own (`SCENE_SETTINGS`). */
 export type TimeId =
@@ -41,7 +41,7 @@ const CHIPS: Record<Exclude<TimeId, "real">, TimeChip> = {
 };
 
 /** Her real hour, as a young player hears it, and its chip. */
-const REAL: Record<ShipId, { label: string; chip: TimeChip }> = {
+const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
   titanic: { label: "Real: 11:40 at night", chip: CHIPS.night },
   olympic: { label: "Real: 12:46 in the afternoon", chip: CHIPS.afternoon },
   lusitania: { label: "Real: 2:10 in the afternoon", chip: CHIPS.afternoon },
@@ -73,7 +73,7 @@ const LABELS: Record<Exclude<TimeId, "real">, string> = {
 const POSEIDON_DAY = "The big wave by day";
 
 /** Which of the made-up hours stands for her real one (not offered twice). */
-const REAL_IS: Record<ShipId, Exclude<TimeId, "real"> | null> = {
+const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   titanic: "night",
   olympic: "afternoon",
   lusitania: "afternoon",
@@ -84,8 +84,9 @@ const REAL_IS: Record<ShipId, Exclude<TimeId, "real"> | null> = {
   poseidon: null,
 };
 
-/** Her real time first, then the others to try. */
-export function timesOf(ship: ShipId): TimeOption[] {
+/** Her real time first, then the others to try (by story: a ship plays
+ *  the times of the wreck she is in). */
+export function timesOf(ship: WreckId): TimeOption[] {
   const real: TimeOption = { id: "real", ...REAL[ship] };
   const others: Exclude<TimeId, "real">[] = STORM_SHIPS.has(ship)
     ? ["storm-day"]
@@ -104,6 +105,6 @@ export function timesOf(ship: ShipId): TimeOption[] {
 }
 
 /** `id` when the ship offers it, else "real". */
-export function resolveTime(ship: ShipId, id: string | null): TimeId {
+export function resolveTime(ship: WreckId, id: string | null): TimeId {
   return timesOf(ship).some((o) => o.id === id) ? (id as TimeId) : "real";
 }

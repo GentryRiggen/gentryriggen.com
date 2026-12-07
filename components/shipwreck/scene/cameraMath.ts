@@ -1,6 +1,7 @@
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { SPURS, concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
+import { icon } from "@/lib/shipwreck/ships/icon";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
@@ -244,8 +245,33 @@ export const POSEIDON_HULL_BOXES: readonly HullBox[] = [
     }),
 ];
 
+/**
+ * The Icon of the Seas's (lib/shipwreck/ships/icon.ts), made as the
+ * Poseidon's: her hull to deck 2, her beam across, then her five boxes
+ * (decks 2–7, 8–15, the pool deck's house, the AquaDome, the water park),
+ * each to its top with 2.5 m for rails, slides and glass; the AquaDome's
+ * crown over its box (the model draws it about 4.4 m over deck 20) gets
+ * its own box. 365 m long and 75 m to the dome's crown: the free camera
+ * and double-tap fly-to read these, so a 1.0-sized box never stands in
+ * for her. Her funnel and mast are not boxed.
+ */
+export const ICON_HULL_BOXES: readonly HullBox[] = [
+  ...carpathiaBoxes(icon),
+  ...icon.superstructure
+    .filter((b) => b.id === "aquadome")
+    .map((b): HullBox => {
+      const r = b.halfBreadthM ?? icon.beam / 2;
+      return {
+        x: [b.fromX, b.toX],
+        y: [-r, r],
+        z: [b.topZ, icon.decks[0].z + 5.5],
+      };
+    }),
+];
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
+  if (ship === "icon") return ICON_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
@@ -528,6 +554,31 @@ function sternBody(ctx: ShotContext): BodyPose {
 /** The body holding the bow (whole or bow). */
 function bowBody(ctx: ShotContext): BodyPose {
   return body(ctx, "bow") ?? body(ctx, "whole") ?? ctx.bodies[0];
+}
+
+/**
+ * The Icon of the Seas's bridge camera: her starboard bridge wing on deck
+ * 15 (about 57 m up), out over her side, looking aft along her balconies
+ * to the water park. The default bridge point would sit inside her.
+ */
+export function iconBridgeView(ctx: ShotContext): View {
+  const b = bowBody(ctx);
+  return {
+    pos: shipToThree(b, [147, -25, 59.8]),
+    target: shipToThree(b, [-60, -22, 52]),
+  };
+}
+
+/**
+ * Her stern camera: high over her stern, a little to port, looking forward
+ * over the water park's slides and the pool deck to the AquaDome.
+ */
+export function iconSternView(ctx: ShotContext): View {
+  const s = sternBody(ctx);
+  return {
+    pos: shipToThree(s, [-178.5, 16, 71.5]),
+    target: shipToThree(s, [120, 4, 64]),
+  };
 }
 
 /** The classic view: low on the water off the port quarter, drifting. */
@@ -1087,6 +1138,11 @@ function fitzgeraldView(shot: ShotId, ctx: ShotContext): View {
   const s = sternBody(ctx);
   const floor = -ctx.seaDepthM;
   const breakX = ctx.breakX ?? 18;
+  // Her two on-deck shots stand on the Fitzgerald's low deck: on the Icon
+  // of the Seas (a crossover) they would sit inside her, so they use her
+  // own stern (looking forward) and bridge (looking aft) cameras.
+  if (ctx.hull === "icon" && shot === "deck") return iconSternView(ctx);
+  if (ctx.hull === "icon" && shot === "astern") return iconBridgeView(ctx);
   switch (shot) {
     case "storm": {
       // High on her starboard quarter (26–43° off astern: nearer dead

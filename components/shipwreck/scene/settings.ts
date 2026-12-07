@@ -1,5 +1,5 @@
 import { Color, LinearSRGBColorSpace } from "three";
-import type { ShipId } from "@/lib/shipwreck/ships/types";
+import type { WreckId } from "@/lib/shipwreck/ships/types";
 import { resolveTime, type TimeId } from "@/lib/shipwreck/times";
 
 /**
@@ -631,7 +631,7 @@ const MINE_SUN = sunPosition(
   BRITANNIC_MINE.utcMs
 );
 
-export const SCENE_SETTINGS: Record<ShipId, SceneSettings> = {
+export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
   titanic: {
     timeOfDay: "night",
     sun: null,
@@ -806,7 +806,7 @@ export const POSEIDON_DAY_LOOK = {
 // --- The time button (1.9): any ship at another hour, live (the
 // options and their chips: `lib/shipwreck/times.ts`).
 
-function buildTime(ship: ShipId, id: TimeId): SceneSettings {
+function buildTime(ship: WreckId, id: TimeId): SceneSettings {
   const real = SCENE_SETTINGS[ship];
   if (id === "real") return real;
   if (id === "storm-day") {
@@ -872,7 +872,7 @@ const timeCache = new Map<string, SceneSettings>();
  * one). The same object each time, so the scene rebuilds only on a change.
  */
 export function sceneSettingsFor(
-  ship: ShipId,
+  ship: WreckId,
   id: string | null
 ): SceneSettings {
   const time = resolveTime(ship, id);

@@ -346,7 +346,14 @@ export interface ShipPaint {
    * and how strongly the plating's seams show (default 1; a welded hull
    * less).
    */
-  hull?: { topsides: number; bottom: number; relief?: number; boot?: number };
+  hull?: {
+    topsides: number;
+    bottom: number;
+    relief?: number;
+    boot?: number;
+    /** The boot-top rising into a wave at the bow (the Icon's own paint). */
+    sweep?: HullSweep;
+  };
   /** Lifeboats: topsides and bottom (default white, varnished gunwale). */
   boat?: { hull: number; bottom: number; cover?: number };
   /**
@@ -368,6 +375,21 @@ export interface ShipPaint {
    * dazzle's own colours as her hull does.
    */
   walls?: number;
+}
+
+/**
+ * The boot-top rising into a wave at the bow (the Icon of the Seas's own
+ * paint; drawn in the hull's shader, `HULL_SWEEP_GLSL`): from `fromX`
+ * forward to `toX` its upper edge rises `rise` m over the boot-top's (the
+ * square of how far forward), in `color`; with `line`, a line `width` m
+ * wide at the stem rides over it, half its width above.
+ */
+export interface HullSweep {
+  fromX: number;
+  toX: number;
+  rise: number;
+  color: number;
+  line?: { color: number; width: number };
 }
 
 /**
@@ -511,8 +533,11 @@ export interface ShipRecipe {
      */
     ys?: number[];
   };
-  /** Shaft bossings: from inside the hull aft to the wing propellers. */
-  bossings: { from: V3; to: V3; r0: number; r1: number }[];
+  /**
+   * Shaft bossings: from inside the hull aft to the wing propellers. With
+   * `nose`, closed at `from` too (a pod hanging under her, the Icon's).
+   */
+  bossings: { from: V3; to: V3; r0: number; r1: number; nose?: true }[];
   /**
    * Anchors in their recesses; with `pocket` (w × h, m), a laker's square
    * pocket centred on `p` with the anchor housed inside it.
@@ -587,7 +612,14 @@ export interface ShipRecipe {
   ballrooms?: {
     x: number;
     z: number;
+    /** Half its breadth (and its length either way, unless `fore`/`aft`). */
     radius: number;
+    /**
+     * Its plan forward and aft of `x` (the Icon's AquaDome, a drop shape:
+     * a half-ellipse each way); missing: `radius` (a round room).
+     */
+    fore?: number;
+    aft?: number;
     drumH: number;
     domeH: number;
     rows: number;

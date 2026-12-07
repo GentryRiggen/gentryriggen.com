@@ -1,4 +1,4 @@
-import { SHIP_IDS, getShip, specFor } from "..";
+import { SHIP_IDS, WRECK_IDS, getShip, specFor } from "..";
 import {
   torpedoHits,
   whatIfOpenings,
@@ -10,12 +10,12 @@ import { endWords, historyNote } from "../../story";
 import type { SimTrack } from "../../sim/track";
 
 const PAIRS = SHIP_IDS.flatMap((ship) =>
-  SHIP_IDS.filter((w) => w !== ship).map((wreck) => [ship, wreck] as const)
+  WRECK_IDS.filter((w) => w !== ship).map((wreck) => [ship, wreck] as const)
 );
 
 describe("any ship in any wreck (crossover specs)", () => {
   it("is her own spec for her own wreck, and one object per pair", () => {
-    for (const id of SHIP_IDS) {
+    for (const id of WRECK_IDS) {
       expect(specFor(id)).toBe(getShip(id));
       expect(specFor(id, id)).toBe(getShip(id));
       expect(storyIdOf(getShip(id))).toBe(id);
@@ -99,7 +99,7 @@ describe("a crossover's end card", () => {
       ...extra,
     }) as SimTrack;
 
-  it.each(SHIP_IDS.filter((id) => id !== "titanic"))(
+  it.each(WRECK_IDS.filter((id) => id !== "titanic"))(
     "never tells the %s's own story lines for the Titanic",
     (wreck) => {
       const spec = specFor("titanic", wreck);

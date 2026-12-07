@@ -1,5 +1,6 @@
 import type { BufferGeometry } from "three";
 import { TEAR_AMPLITUDE, isInPart, tearX, type ShipPart } from "./breakCut";
+import { domeNormal, domePlan } from "./cruiseKit";
 import {
   GeoBuffer,
   add,
@@ -1668,7 +1669,7 @@ function buildUnderwater(ctx: Ctx): void {
     if (from[0] <= b.to[0] + 1) continue;
     const tmp = new GeoBuffer({ uv: true, uv1: true, extra: "aSheer" });
     cylinder(tmp, from, b.to, b.r0, b.r1, q.cylSeg + 4, undefined, {
-      start: false,
+      start: b.nose === true,
       end: true,
     });
     mergeInto(hullBuf, tmp, sheer);
@@ -1801,6 +1802,10 @@ function buildBallroom(
   b: NonNullable<ShipRecipe["ballrooms"]>[number]
 ): void {
   if (!inPart(ctx, [b.x, 0, b.z])) return;
+  if (b.fore !== undefined || b.aft !== undefined) {
+    buildDropDome(ctx, b);
+    return;
+  }
   const paint = ctx.d.paint;
   const R = b.radius;
   const top = b.z + b.drumH;
@@ -1879,6 +1884,97 @@ function buildBallroom(
     rib,
     // Open underneath: from inside (walking) you look up its cone to the
     // sky, not at a dark disc.
+    { start: false, end: true }
+  );
+}
+
+/**
+ * A domed room whose plan is a drop (`fore`, `aft`: the Icon's AquaDome),
+ * built as `buildBallroom` builds a round one, on `domePlan`: the drum's
+ * glass between piers, the cornice and its floor, the glass shell, the
+ * ribs on every meridian and parallel (not at low quality) and the
+ * lantern at the crown. All in the paint list.
+ */
+function buildDropDome(
+  ctx: Ctx,
+  b: NonNullable<ShipRecipe["ballrooms"]>[number]
+): void {
+  const paint = ctx.d.paint;
+  const top = b.z + b.drumH;
+  const glass = rgb(b.glass);
+  const white = rgb(COLORS.white);
+  const n = b.cols * 2;
+  const angle = (i: number, of: number) => (i / of) * Math.PI * 2;
+  // A ring of `of` points at height z, `k` out and `grow` m beyond.
+  const ring = (z: number, of: number, color: RGB, k = 1, grow = 0) =>
+    Array.from({ length: of }, (_, i) => {
+      const [x, y] = domePlan(b, angle(i, of), k, grow);
+      return paint.vertex([x, y, z], color);
+    });
+  const strip = (lo: number[], hi: number[]) => {
+    for (let i = 0; i < lo.length; i += 1) {
+      const j = (i + 1) % lo.length;
+      paint.tri(lo[i], lo[j], hi[j]);
+      paint.tri(lo[i], hi[j], hi[i]);
+    }
+  };
+  // The drum's glass wall.
+  strip(ring(b.z, n, glass), ring(top, n, glass));
+  // Piers between the windows.
+  for (let i = 0; i < b.cols; i += 1) {
+    const t = angle(i + 0.5, b.cols);
+    const [x, y] = domePlan(b, t, 1, 0.1);
+    const [nx, ny] = domeNormal(b, t);
+    box(
+      paint,
+      [x, y, (b.z + top) / 2],
+      [0.6, 0.6, b.drumH],
+      rgb(b.drum),
+      Math.atan2(ny, nx)
+    );
+  }
+  // The cornice and the floor the shell stands on.
+  strip(ring(top - 0.1, n, white, 1, 0.45), ring(top + 0.5, n, white, 1, 0.45));
+  const rim = ring(top + 0.5, n, white, 1, 0.45);
+  const mid = paint.vertex([b.x, 0, top + 0.5], white);
+  for (let i = 0; i < n; i += 1) paint.tri(mid, rim[i], rim[(i + 1) % n]);
+  // The glass shell.
+  const rows: number[][] = [];
+  for (let r = 0; r <= b.rows; r += 1) {
+    const el = (r / b.rows) * (Math.PI / 2);
+    rows.push(ring(top + 0.5 + b.domeH * Math.sin(el), n, glass, Math.cos(el)));
+  }
+  for (let r = 0; r < b.rows; r += 1) strip(rows[r], rows[r + 1]);
+  if (!ctx.q.vents) return;
+  const rib = rgb(b.rib);
+  const on = (row: number, i: number): V3 => {
+    const el = (row / b.rows) * (Math.PI / 2);
+    const [x, y] = domePlan(b, angle(i, b.cols), Math.cos(el), 0.06);
+    return [x, y, top + 0.5 + (b.domeH + 0.06) * Math.sin(el)];
+  };
+  const ribR = 0.16;
+  for (let i = 0; i < b.cols; i += 1)
+    for (let row = 0; row < b.rows - 1; row += 1)
+      cylinder(paint, on(row, i), on(row + 1, i), ribR, ribR, 4, rib, {
+        start: false,
+        end: false,
+      });
+  for (let row = 1; row < b.rows - 1; row += 1)
+    for (let i = 0; i < b.cols; i += 1)
+      cylinder(paint, on(row, i), on(row, i + 1), ribR, ribR, 4, rib, {
+        start: false,
+        end: false,
+      });
+  // The lantern at the crown.
+  const crownR = Math.min(b.radius, b.fore ?? b.radius, b.aft ?? b.radius);
+  cylinder(
+    paint,
+    [b.x, 0, on(b.rows - 1, 0)[2]],
+    [b.x, 0, top + 0.5 + b.domeH + 0.9],
+    crownR * Math.cos(((b.rows - 1) / b.rows) * (Math.PI / 2)) + 0.2,
+    0.6,
+    b.cols,
+    rib,
     { start: false, end: true }
   );
 }

@@ -53,11 +53,13 @@ import {
   withWhatIf,
   wreckOf,
 } from "@/lib/shipwreck/save";
-import { SHIP_IDS, getShip, specFor } from "@/lib/shipwreck/ships";
+import { SHIP_IDS, getShip, isWreckId, specFor } from "@/lib/shipwreck/ships";
 import {
   resolveLivery,
   storyIdOf,
   type ShipId,
+  type ShipSpec,
+  type WreckId,
 } from "@/lib/shipwreck/ships/types";
 import {
   torpedoHitXs,
@@ -142,7 +144,7 @@ type V3 = [number, number, number];
  * side on the rocks, from over the sea off her stern quarter, Giglio
  * Porto's lights beyond her.
  */
-const WRECK_VIEW: Record<ShipId, { target: V3; cam: V3 }> = {
+const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   titanic: { target: [60, 0, 12], cam: [-20, -120, 50] },
   // A What if that sinks her in the Solent's 20 m: she rests on the floor
   // still partly above the water; from over her starboard quarter, where
@@ -175,12 +177,13 @@ function crossoverWreckView(spec: { lbp: number }): { target: V3; cam: V3 } {
 }
 
 /** Where "Look at the wreck" (and Back up from the rail's dive) looks from. */
-function wreckViewOf(spec: { id: ShipId; lbp: number; story?: unknown }) {
-  return spec.story ? crossoverWreckView(spec) : WRECK_VIEW[spec.id];
+function wreckViewOf(spec: Pick<ShipSpec, "id" | "lbp" | "story" | "noWreck">) {
+  const story = storyIdOf(spec);
+  return story !== spec.id ? crossoverWreckView(spec) : WRECK_VIEW[story];
 }
 
 /** The save with no wreck chosen: her own. */
-function withoutWreck<T extends { wreck?: ShipId }>(v: T): T {
+function withoutWreck<T extends { wreck?: WreckId }>(v: T): T {
   const out = { ...v };
   delete out.wreck;
   return out;
@@ -192,7 +195,7 @@ function withoutWreck<T extends { wreck?: ShipId }>(v: T): T {
  */
 function ramRammer(
   ship: ShipId,
-  story: ShipId,
+  story: WreckId,
   rammer: RammerKind
 ): ShipId | null {
   return story === "olympic" && isRamMode(ship, rammer) ? rammer : null;
@@ -202,7 +205,7 @@ interface Run {
   id: number;
   ship: ShipId;
   /** The wreck she played (her own, or another ship's story). */
-  wreck: ShipId;
+  wreck: WreckId;
   mode: RunMode;
   /** Compartments opened. */
   holes: number;
@@ -321,7 +324,7 @@ export default function Shipwreck() {
   );
   /** A wreck card: the chosen ship in that ship's story. */
   const pickWreck = useCallback(
-    (story: ShipId) => {
+    (story: WreckId) => {
       const id = shipRef.current;
       update((v) =>
         story === shipOf(v) ? withoutWreck(v) : { ...v, wreck: story }
@@ -599,9 +602,9 @@ export default function Shipwreck() {
           setScreen("title");
         },
         setWreck: (id) => {
-          if (!(SHIP_IDS as readonly string[]).includes(id)) return;
+          if (!isWreckId(id)) return;
           leaveRef.current();
-          pickWreck(id as ShipId);
+          pickWreck(id);
           setScreen("title");
         },
         ship: () => shipRef.current,

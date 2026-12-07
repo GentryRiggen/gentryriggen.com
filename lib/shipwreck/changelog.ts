@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.35.0",
+    date: "2026-12-06",
+    title: "The Icon of the Seas",
+    highlights: [
+      "The Icon of the Seas is here! She is one of the biggest ships in the world, and she is sailing today",
+      "She has never sunk, so she plays the other ships' wrecks: the Titanic's iceberg, the giant wave and all the rest. Her button says Sailing today, and every wreck she plays is pretend",
+      "She starts on the Titanic's iceberg. Tap the wreck button to choose another wreck, then Like the ship in the story or Surprise!",
+      "Look for her glass dome near the front, her water slides at the back and her pools on the top deck",
+      "Tap Line them up to see how big she is. She is the biggest ship in the game, longer than the Titanic by almost 100 metres",
+      "Tap Ship crash! to let her bump into another ship, or another ship bump into her",
+    ],
+  },
+  {
     version: "1.34.1",
     date: "2026-12-06",
     title: "Ship crash is easy to find",

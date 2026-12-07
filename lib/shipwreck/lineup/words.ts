@@ -5,7 +5,7 @@
  */
 
 import { getShip } from "@/lib/shipwreck/ships";
-import { MADE_UP } from "@/lib/shipwreck/ships/names";
+import { MADE_UP, SAILING_TODAY } from "@/lib/shipwreck/ships/names";
 import { landmark } from "./landmarks";
 import { lineupShips, type LineupItem, type LineupMode } from "./layout";
 
@@ -93,6 +93,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
     if (madeUp)
       lines.push(
         "A made-up ship from a film: this is the game's size for her."
+      );
+    // A real ship sailing today (R6): she has never sunk.
+    else if (SAILING_TODAY.has(spec.id))
+      lines.push(
+        "The biggest ship in the game, and one of the biggest in the world. She is sailing today."
       );
     const play = field.playM ?? field.lengthM;
     if (mode === "stand") {

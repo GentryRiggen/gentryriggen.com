@@ -9,7 +9,7 @@ import {
   SpotLight,
 } from "three";
 import { DIVE_SITES, diveWater, type DiveSite } from "@/lib/shipwreck/dive";
-import type { ShipId } from "@/lib/shipwreck/ships/types";
+import type { WreckId } from "@/lib/shipwreck/ships/types";
 import Environment from "../Environment";
 import { createSceneRuntime, type DiveRuntime } from "../runtime";
 import { SCENE_SETTINGS } from "../settings";
@@ -122,7 +122,7 @@ function lightState(scene: Scene) {
   return out;
 }
 
-const CASES: [string, ShipId, DiveSite][] = [
+const CASES: [string, WreckId, DiveSite][] = [
   ["the night (the Titanic)", "titanic", site(DIVE_SITES.titanic)],
   ["the afternoon (the Lusitania)", "lusitania", site(DIVE_SITES.lusitania)],
   ["the storm (the Fitzgerald)", "fitzgerald", site(DIVE_SITES.fitzgerald)],

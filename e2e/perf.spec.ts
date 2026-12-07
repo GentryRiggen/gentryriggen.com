@@ -171,6 +171,8 @@ const SCENES = [
   "shipwreck-poseidon-party",
   "shipwreck-poseidon-wave",
   "shipwreck-poseidon-keelup",
+  "shipwreck-icon",
+  "shipwreck-icon-party",
   "shipwreck-ram-hit",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
@@ -610,6 +612,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-concordia") &&
         !s.startsWith("shipwreck-walk-concordia") &&
         !s.startsWith("shipwreck-poseidon") &&
+        !s.startsWith("shipwreck-icon") &&
         !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-dive")
     )) {
@@ -1063,6 +1066,54 @@ test.describe("Shipwreck budget: the Poseidon", () => {
       expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
       expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
     }
+  });
+});
+
+test.describe("Shipwreck budget: the Icon", () => {
+  test.setTimeout(600_000);
+
+  test("the Icon of the Seas at the top tier: the Titanic's calm night, the Poseidon's party", async ({
+    page,
+  }) => {
+    const at = async (url: string, t: number) => {
+      await page.goto(url);
+      await page.waitForFunction(
+        () => window.__shipwreck?.getState?.().done === true,
+        null,
+        { timeout: 300_000 }
+      );
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // Her default story: the Titanic's calm night, whose mirror draws her
+    // twice. The establishing shot: all of her, lit, on the sea.
+    const night = await at("/shipwreck?scene&ship=icon&quality=high", 30);
+    record("shipwreck-icon", night);
+    expect(night.calls, "shipwreck-icon: draw calls").toBeLessThanOrEqual(160);
+    expect(night.triangles, "shipwreck-icon: triangles").toBeLessThanOrEqual(
+      450_000
+    );
+    // Like for like with the Poseidon's party scene (the same night, the
+    // same moment and camera): within its 34 draw calls and a quarter.
+    const party = await at(
+      "/shipwreck?scene&ship=icon&wreck=poseidon&quality=high",
+      -35
+    );
+    record("shipwreck-icon-party", party);
+    expect(
+      party.calls,
+      "shipwreck-icon-party: within the Poseidon's party + 25%"
+    ).toBeLessThanOrEqual(42);
+    expect(
+      party.triangles,
+      "shipwreck-icon-party: triangles"
+    ).toBeLessThanOrEqual(450_000);
   });
 });
 

@@ -87,7 +87,7 @@ test("the picker greys her own ship: she can't bump into herself @smoke", async 
   await expect(self).toHaveAttribute("aria-checked", "false");
   await expect(self).toContainText("She can't bump into herself!");
   // Every other ship can.
-  for (const id of ["olympic", "lusitania", "fitzgerald", "poseidon"])
+  for (const id of ["olympic", "lusitania", "fitzgerald", "poseidon", "icon"])
     await expect(page.getByTestId(`shipwreck-rammer-${id}`)).toBeEnabled();
   await expect(
     page.getByTestId("shipwreck-rammer-made-up-poseidon")
@@ -102,6 +102,12 @@ test("the picker greys her own ship: she can't bump into herself @smoke", async 
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
   await openHawkeCrash(page, "lusitania");
   await expect(page.getByTestId("shipwreck-rammer-lusitania")).toBeDisabled();
+  await expect(page.getByTestId("shipwreck-rammer-titanic")).toBeEnabled();
+  // The Icon of the Seas can be bumped too: she greys herself.
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await openHawkeCrash(page, "icon");
+  await expect(page.getByTestId("shipwreck-rammer-icon")).toBeDisabled();
   await expect(page.getByTestId("shipwreck-rammer-titanic")).toBeEnabled();
   expect(errors).toEqual([]);
 });

@@ -153,6 +153,23 @@ describe("ram mode's end card (R18)", () => {
     ).toContain("The Poseidon is a made-up ship from a film.");
   });
 
+  it("says the Icon of the Seas has never sunk, rammer or rammed", () => {
+    const never =
+      "The real Icon of the Seas has never sunk: she is sailing today. This was pretend.";
+    const p = ramRun("icon", "titanic");
+    expect(ramEndWords(SANK(), AFLOAT(), p.target, p.rammer!).lines).toContain(
+      never
+    );
+    const q = ramRun("titanic", "icon");
+    expect(
+      ramEndWords(AFLOAT(), AFLOAT(), q.target, q.rammer!).lines
+    ).toContain(never);
+    const r = ramRun("titanic", "fitzgerald");
+    expect(
+      ramEndWords(AFLOAT(), AFLOAT(), r.target, r.rammer!).lines.join(" ")
+    ).not.toMatch(/sailing today/);
+  });
+
   it("says the wall behind her bow held only when her crush opened one room", () => {
     const rooms = (r: ReturnType<typeof ramRun>) =>
       new Set(r.rammer!.realNight.map((o) => o.compartmentId)).size;

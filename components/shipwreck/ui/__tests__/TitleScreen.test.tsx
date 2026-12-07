@@ -1,7 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { CARPATHIA_FUNNEL_PAINT } from "@/lib/shipwreck/ships/carpathia";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
-import type { ShipId } from "@/lib/shipwreck/ships/types";
+import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import Icon from "../Icon";
 import TitleScreen from "../TitleScreen";
 
@@ -63,6 +69,7 @@ describe("the ship picker", () => {
       "shipwreck-ship-britannic",
       "shipwreck-ship-concordia",
       "shipwreck-ship-poseidon",
+      "shipwreck-ship-icon",
     ]);
     const fitz = screen.getByRole("radio", { name: /Ship: Edmund Fitzgerald/ });
     expect(fitz.getAttribute("aria-label")).toMatch(/1975, 222 metres long/);
@@ -85,6 +92,7 @@ describe("the ship picker", () => {
       "shipwreck-ship-britannic",
       "shipwreck-ship-concordia",
       "shipwreck-ship-poseidon",
+      "shipwreck-ship-icon",
     ]);
     const brit = screen.getByRole("radio", { name: /Ship: Britannic/ });
     expect(brit).toHaveAccessibleName("Ship: Britannic, 1916, 269 metres long");
@@ -211,8 +219,11 @@ describe("the Poseidon's card (1.11)", () => {
     expect(
       screen.getByTestId("shipwreck-ship-picture-poseidon")
     ).toBeInTheDocument();
-    // No other card has the mark.
-    expect(screen.getAllByRole("img")).toHaveLength(1);
+    // No other card has the mark (the Icon's is her Sailing today badge).
+    expect(
+      screen.getAllByRole("img", { name: "A made-up ship from a film" })
+    ).toHaveLength(1);
+    expect(screen.getAllByRole("img")).toHaveLength(2);
     fireEvent.click(card);
     expect(onShip).toHaveBeenCalledWith("poseidon");
   });
@@ -544,7 +555,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
       name: "Who bumps into her?",
     });
     const radios = within(group).getAllByRole("radio");
-    expect(radios).toHaveLength(9);
+    expect(radios).toHaveLength(10);
     expect(radios[0]).toHaveAttribute("data-testid", "shipwreck-rammer-hawke");
     expect(screen.getByTestId("shipwreck-hawke-picture")).toBeInTheDocument();
     expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveAttribute(
@@ -611,7 +622,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
     fireEvent.keyDown(tabbable[0], { key: "Home" });
     expect(onRammer).toHaveBeenLastCalledWith("hawke");
     fireEvent.keyDown(tabbable[0], { key: "End" });
-    expect(onRammer).toHaveBeenLastCalledWith("poseidon");
+    expect(onRammer).toHaveBeenLastCalledWith("icon");
   });
 
   it("hides Just like / Surprise in ram mode and says it is physics", () => {
@@ -666,7 +677,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
 describe("the Ship crash card (1.34.1)", () => {
   function tray(
     ship: ShipId,
-    wreck: ShipId,
+    wreck: WreckId,
     rammer: RammerKind = "hawke",
     rammedOnce = false
   ) {
@@ -723,5 +734,79 @@ describe("the Ship crash card (1.34.1)", () => {
     fireEvent.click(screen.getByTestId("shipwreck-wreck-olympic"));
     expect(onRammer).toHaveBeenCalledWith("hawke");
     expect(onWreck).toHaveBeenCalledWith("olympic");
+  });
+});
+
+describe("the Icon of the Seas (spec R5, R6)", () => {
+  function icon(likeStory = true) {
+    render(
+      <TitleScreen
+        ship="icon"
+        onShip={() => {}}
+        wreck="titanic"
+        onWreck={() => {}}
+        likeStory={likeStory}
+        onLikeStory={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+  }
+
+  it("wears a Sailing today badge on her chip, and no made-up mark", () => {
+    icon();
+    const chip = screen.getByTestId("shipwreck-ship-icon");
+    expect(chip).toHaveAttribute(
+      "aria-label",
+      "Ship: Icon of the Seas, 2024, 365 metres long, sailing today"
+    );
+    const badge = within(chip).getByTestId("shipwreck-sailing-today-icon");
+    expect(badge).toHaveAttribute("role", "img");
+    expect(badge).toHaveAttribute("aria-label", "A real ship, sailing today");
+    expect(screen.queryByTestId("shipwreck-made-up-icon")).toBeNull();
+    // Only she has one.
+    expect(screen.queryByTestId("shipwreck-sailing-today-titanic")).toBeNull();
+  });
+
+  it("tells the grown-ups she has never sunk, whichever wreck she plays", () => {
+    icon();
+    const line = screen.getByTestId("shipwreck-parent-line");
+    expect(line).toHaveTextContent("never sunk");
+    expect(line).not.toHaveTextContent("takes her place");
+    cleanup();
+    icon(false);
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      "never sunk"
+    );
+  });
+
+  it("opens on the Titanic's iceberg with Play, and no star anywhere", () => {
+    icon();
+    const button = screen.getByTestId("shipwreck-wreck-button");
+    expect(button).toHaveAttribute("data-wreck", "titanic");
+    expect(button).toHaveAttribute("data-like-story", "true");
+    expect(button.getAttribute("aria-label")).not.toMatch(/her real/);
+    expect(button).not.toHaveTextContent("★");
+    const play = screen.getByTestId("shipwreck-real-night");
+    expect(play).toHaveTextContent("Play");
+    expect(play.getAttribute("aria-label")).toMatch(
+      /Icon of the Seas meets an iceberg/
+    );
+    fireEvent.click(button);
+    const group = screen.getByRole("radiogroup", {
+      name: /Choose what happens to the Icon of the Seas/,
+    });
+    expect(within(group).getAllByRole("radio")).toHaveLength(8);
+    expect(screen.queryByTestId("shipwreck-wreck-icon")).toBeNull();
+    expect(
+      document.querySelector('[data-testid^="shipwreck-wreck-real-"]')
+    ).toBeNull();
+    for (const r of within(group).getAllByRole("radio"))
+      expect(r.getAttribute("aria-label")).not.toMatch(/her real/);
+    // Like the Titanic or Surprise, as for any ship in another's wreck.
+    expect(screen.getByTestId("shipwreck-sink-like")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
   });
 });

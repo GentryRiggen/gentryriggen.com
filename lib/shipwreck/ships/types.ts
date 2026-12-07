@@ -17,7 +17,16 @@ export type ShipId =
   | "carpathia"
   | "britannic"
   | "concordia"
-  | "poseidon";
+  | "poseidon"
+  | "icon";
+
+/**
+ * A ship with a story of her own (a wreck): every ship but those with
+ * `noWreck` (the Icon of the Seas, sailing today, has never sunk). Maps
+ * keyed by a story (wreck cards, fates, times, scene settings, views) are
+ * `Record<WreckId, …>`; maps of things on a ship stay `ShipId`.
+ */
+export type WreckId = Exclude<ShipId, "icon">;
 
 export interface HullStation {
   x: number;
@@ -314,9 +323,15 @@ export interface FunPaint {
   boat?: { hull: number; bottom: number; cover?: number };
 }
 
-/** The story a ship plays: a crossover's `story`, else her own. */
-export function storyIdOf(spec: Pick<ShipSpec, "id" | "story">): ShipId {
-  return spec.story ?? spec.id;
+/**
+ * The story a ship plays: a crossover's `story`, else her own, else (a ship
+ * with no wreck: `noWreck`) the story she plays by default.
+ */
+export function storyIdOf(
+  spec: Pick<ShipSpec, "id" | "story" | "noWreck">
+): WreckId {
+  // A ship with neither `story` nor `noWreck` has a wreck of her own.
+  return spec.story ?? spec.noWreck?.story ?? (spec.id as WreckId);
 }
 
 /** Her real paints (the tray's first row), in her list's order. */
@@ -408,7 +423,14 @@ export interface ShipSpec {
    * time, what opened the hull) she plays. Missing: her own. `id` stays
    * hers: her model, rooms, decks and paint.
    */
-  story?: ShipId;
+  story?: WreckId;
+  /**
+   * A ship that has never sunk (the Icon of the Seas, sailing today): she
+   * has no story of her own and plays `story`'s when no wreck is chosen
+   * (`specFor`). Her own story fields are placeholders, never played (R1).
+   * Missing: she has a wreck of her own.
+   */
+  noWreck?: { story: WreckId };
   name: string;
   year: number;
   lbp: number;

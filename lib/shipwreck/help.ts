@@ -63,6 +63,7 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "Her real Costa colours: all white, with a thin blue line at the water and a big yellow funnel with a blue C on it.",
   poseidon:
     "Her own colours: all white, with a sea-blue band and a white funnel with a blue top. She is a made-up ship.",
+  icon: "Her real colours: all white, with a navy blue line at the water that sweeps up into a big blue wave at her bow, and a white funnel with a navy top.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */

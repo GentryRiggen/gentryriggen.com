@@ -6,7 +6,7 @@ import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
 import { getShip } from "./ships";
-import { MADE_UP, shortNameOf } from "./ships/names";
+import { MADE_UP, SAILING_TODAY, shortNameOf } from "./ships/names";
 import { titanic } from "./ships/titanic";
 import type { Opening, ShipId, ShipSpec } from "./ships/types";
 import type { SimEvent } from "./sim/events";
@@ -221,6 +221,19 @@ function sideWord(side: "port" | "starboard"): string {
 function madeUpNote(...ships: Pick<ShipSpec, "id" | "name">[]): string | null {
   const made = ships.find((s) => MADE_UP.has(s.id));
   return made ? `${TheShip(made)} is a made-up ship from a film.` : null;
+}
+
+/**
+ * "The real Icon of the Seas has never sunk: she is sailing today. This
+ * was pretend." for a real ship sailing today (R6), else null.
+ */
+function sailingTodayNote(
+  ...ships: Pick<ShipSpec, "id" | "name">[]
+): string | null {
+  const real = ships.find((s) => SAILING_TODAY.has(s.id));
+  return real
+    ? `The real ${real.name} has never sunk: she is sailing today. This was pretend.`
+    : null;
 }
 
 /**
@@ -1580,8 +1593,17 @@ export function endWords(
 ): EndWords {
   const outcome = outcomeOf(track);
   // Another ship in her wreck: her own words, never the story ship's.
-  if (ship.story && ship.story !== ship.id)
-    return crossoverEnd(track, ship, holes, ctx, outcome);
+  if (ship.story && ship.story !== ship.id) {
+    const end = crossoverEnd(track, ship, holes, ctx, outcome);
+    // A real ship sailing today (R6): her note says this was pretend.
+    const today = sailingTodayNote(ship);
+    if (!today) return end;
+    const last = end.lines.length - 1;
+    return {
+      ...end,
+      lines: end.lines.map((l, i) => (i === last ? `${l} ${today}` : l)),
+    };
+  }
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision")
@@ -1975,6 +1997,8 @@ export function ramEndWords(
   lines.push("It was an accident, and nobody was hurt.");
   const note = madeUpNote(rammerSpec, ship);
   if (note) lines.push(note);
+  const today = sailingTodayNote(ship, rammerSpec);
+  if (today) lines.push(today);
   return { outcome, title, lines };
 }
 

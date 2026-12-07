@@ -5,6 +5,7 @@ import type { ShipId, ShipSpec } from "./types";
 const SHORT_NAME: Partial<Record<ShipId, string>> = {
   fitzgerald: "Fitzgerald",
   concordia: "Concordia",
+  icon: "Icon",
 };
 
 export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
@@ -13,3 +14,6 @@ export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
 
 /** Ships that never sailed: they say so, with no year (R1). */
 export const MADE_UP: ReadonlySet<ShipId> = new Set(["poseidon"]);
+
+/** Real ships sailing today: they have never sunk, and say so (R6). */
+export const SAILING_TODAY: ReadonlySet<ShipId> = new Set(["icon"]);

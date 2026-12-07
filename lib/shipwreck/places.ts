@@ -6,6 +6,12 @@ import {
 } from "./ships/carpathia";
 import { CONCORDIA_BOATS, concordia } from "./ships/concordia";
 import { FITZGERALD_HATCHES, fitzgerald } from "./ships/fitzgerald";
+import {
+  AQUADOME,
+  ICON_SUPERSTRUCTURE,
+  WATER_PARK,
+  deckZ as iconDeckZ,
+} from "./ships/icon";
 import { lusitania } from "./ships/lusitania";
 import {
   BALLROOM,
@@ -98,6 +104,14 @@ export const POSEIDON_PLACE_IDS = [
   "lifeboat",
 ] as const;
 
+/** The Icon of the Seas's places (a real ship sailing today). */
+export const ICON_PLACE_IDS = [
+  "aquadome",
+  "bridge",
+  "pool-deck",
+  "water-park",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -106,7 +120,8 @@ export type PlaceId =
   | (typeof CARPATHIA_PLACE_IDS)[number]
   | (typeof BRITANNIC_PLACE_IDS)[number]
   | (typeof CONCORDIA_PLACE_IDS)[number]
-  | (typeof POSEIDON_PLACE_IDS)[number];
+  | (typeof POSEIDON_PLACE_IDS)[number]
+  | (typeof ICON_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -770,6 +785,64 @@ export const POSEIDON_PLACES: Record<
 };
 
 /**
+ * The Icon of the Seas's places, from her data: the AquaDome forward on
+ * top, the bridge under it on deck 15, the pool deck on top of her middle
+ * (deck 18) and the water park aft on top. Her facts are true of the real
+ * ship; none says she sank (she never has).
+ */
+const mid10 = (b: { fromX: number; toX: number }) =>
+  Math.round(((b.fromX + b.toX) / 2) * 10) / 10;
+const I_BRIDGE_X = 150;
+const I_TOP = ICON_SUPERSTRUCTURE.find((b) => b.id === "top")!;
+const I_POOL_X = -20;
+
+export const ICON_PLACES: Record<(typeof ICON_PLACE_IDS)[number], Place> = {
+  aquadome: {
+    id: "aquadome",
+    label: "AquaDome",
+    fact: "A giant glass dome at her front, high over the bridge. Inside it is a theatre with a deep pool, high diving boards and a waterfall.",
+    at: [mid10(AQUADOME), 0, AQUADOME.baseZ + 1.6],
+    floorZ: AQUADOME.baseZ,
+    compartmentId: null,
+    boxId: "aquadome",
+    interior: true,
+    view: [-28, -28, 12],
+  },
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "A wide room of windows at her front, under the glass dome. Her captain and officers steer the ship from here.",
+    at: [I_BRIDGE_X, 0, iconDeckZ(15) + 1.6],
+    floorZ: iconDeckZ(15),
+    compartmentId: null,
+    boxId: "upper",
+    interior: true,
+    view: [-18, -16, 8],
+  },
+  "pool-deck": {
+    id: "pool-deck",
+    label: "Pool Deck",
+    fact: "Her sunny top deck, with swimming pools and hot tubs. She has seven pools in all, high above the sea.",
+    at: [I_POOL_X, 0, I_TOP.topZ + 1.6],
+    floorZ: I_TOP.topZ,
+    compartmentId: null,
+    interior: false,
+    view: [-30, -34, 14],
+  },
+  "water-park": {
+    id: "water-park",
+    label: "Water Park",
+    fact: "Six big water slides twist round each other at her back. It is the biggest water park on any ship at sea.",
+    at: [mid10(WATER_PARK), 0, WATER_PARK.baseZ + 1.6],
+    floorZ: WATER_PARK.baseZ,
+    compartmentId: null,
+    boxId: "waterpark",
+    interior: false,
+    view: [-24, -30, 12],
+  },
+};
+
+/**
  * The Olympic's places (spec R21): the Titanic's, named and placed the
  * same (the same frames and decks), with her own facts where the
  * Titanic's tell of the iceberg. The Hawke struck far aft, by her back
@@ -799,6 +872,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   britannic: BRITANNIC_PLACE_IDS.map((id) => BRITANNIC_PLACES[id]),
   concordia: CONCORDIA_PLACE_IDS.map((id) => CONCORDIA_PLACES[id]),
   poseidon: POSEIDON_PLACE_IDS.map((id) => POSEIDON_PLACES[id]),
+  icon: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

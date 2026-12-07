@@ -42,6 +42,7 @@ test("line them up: every ship, the budget, stand them up, tap for words, back",
   // One WebGL context: the night scene is gone while the line-up is up.
   await expect(page.getByTestId("shipwreck-stage")).toHaveCount(0);
 
+  await page.screenshot({ path: "test-results/lineup-row.png" });
   // The whole row in view: every hull drawn, within the budget.
   const lying = await page.evaluate(() => window.__shipwreckLineup!.info());
   expect(lying.calls).toBeGreaterThan(SHIP_IDS.length * 5);
@@ -56,6 +57,21 @@ test("line them up: every ship, the budget, stand them up, tap for words, back",
   const card = page.getByTestId("shipwreck-lineup-card");
   await expect(card).toContainText("Titanic");
   await expect(card).toContainText("269 metres (883 feet) long.");
+  await page.getByTestId("shipwreck-lineup-card-close").click();
+  await expect(card).toHaveCount(0);
+
+  // Tap the Icon of the Seas: the biggest, sailing today.
+  const icon = await page.evaluate(() =>
+    window.__shipwreckLineup!.screenOf("icon")
+  );
+  expect(icon).not.toBeNull();
+  await page.mouse.click(icon!.x, icon!.y);
+  await expect(card).toContainText("Icon of the Seas");
+  await expect(card).toContainText(
+    "The biggest ship in the game, and one of the biggest in the world. She is sailing today."
+  );
+  await expect(card).not.toContainText("made-up");
+  await page.screenshot({ path: "test-results/lineup-icon-card.png" });
   await page.getByTestId("shipwreck-lineup-card-close").click();
   await expect(card).toHaveCount(0);
 
