@@ -13,6 +13,7 @@ import {
   deckZ as iconDeckZ,
 } from "./ships/icon";
 import { lusitania } from "./ships/lusitania";
+import { normandie, normandieComp } from "./ships/normandie";
 import {
   BALLROOM,
   BOAT_DECK_Z,
@@ -112,6 +113,15 @@ export const ICON_PLACE_IDS = [
   "water-park",
 ] as const;
 
+/** The Normandie's places. */
+export const NORMANDIE_PLACE_IDS = [
+  "bridge",
+  "grand-salon",
+  "dining-room",
+  "motor-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -121,7 +131,8 @@ export type PlaceId =
   | (typeof BRITANNIC_PLACE_IDS)[number]
   | (typeof CONCORDIA_PLACE_IDS)[number]
   | (typeof POSEIDON_PLACE_IDS)[number]
-  | (typeof ICON_PLACE_IDS)[number];
+  | (typeof ICON_PLACE_IDS)[number]
+  | (typeof NORMANDIE_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -843,6 +854,84 @@ export const ICON_PLACES: Record<(typeof ICON_PLACE_IDS)[number], Place> = {
 };
 
 /**
+ * The Normandie's places, from her data and model (components/shipwreck/
+ * model/normandieRecipe.ts): the wheelhouse on the sun deck at the boat
+ * house's rounded front (bridge box 84..96: the wheelhouse 85..91), the
+ * Grand Salon on the promenade deck under its lantern between her first
+ * two funnels (x 17..42, where the fire began [WP-L]), the first-class
+ * dining room on C deck amidships (93 m long [WP-N]; its middle placed
+ * over boiler room 1), the propulsion motor room, and the third funnel,
+ * a dummy [WP-N]. Facts in plain words; the fire an accident, no names.
+ */
+const N_BRIDGE_X = 88;
+const N_SALON_X = 30;
+const N_DINING_X = 16;
+const N_FUNNEL = normandie.funnels[2];
+const nMid = (id: string) => {
+  const c = normandieComp(id);
+  return Math.round(((c.fromX + c.toX) / 2) * 10) / 10;
+};
+const nCompAt = (x: number) =>
+  normandie.compartments.find((c) => x >= c.fromX && x < c.toX)!.id;
+
+export const NORMANDIE_PLACES: Record<
+  (typeof NORMANDIE_PLACE_IDS)[number],
+  Place
+> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "The room of windows at the front of her top deck, where she was steered from. She crossed the ocean faster than any ship before her.",
+    at: [N_BRIDGE_X, 0, deckZAt("Sun", N_BRIDGE_X, normandie) + 1.6],
+    floorZ: deckZAt("Sun", N_BRIDGE_X, normandie),
+    compartmentId: null,
+    interior: true,
+    view: [-18, -20, 8],
+  },
+  "grand-salon": {
+    id: "grand-salon",
+    label: "Grand Salon",
+    fact: "Her biggest lounge, with tall glass walls and shining panels. In 1942 the fire started here by accident, when sparks from a worker's tool lit a pile of life jackets.",
+    at: [N_SALON_X, 0, deckZAt("Promenade", N_SALON_X, normandie) + 2],
+    floorZ: deckZAt("Promenade", N_SALON_X, normandie),
+    compartmentId: null,
+    boxId: "promenade",
+    interior: true,
+    view: [-20, -26, 8],
+  },
+  "dining-room": {
+    id: "dining-room",
+    label: "Dining Room",
+    fact: "Her first-class dining room was about as long as a football field. Her chimneys' pipes split in two and went round its sides, so it could be so long.",
+    at: [N_DINING_X, 0, deckZAt("C", N_DINING_X, normandie) + 3],
+    floorZ: deckZAt("C", N_DINING_X, normandie),
+    compartmentId: nCompAt(N_DINING_X),
+    interior: true,
+    view: [-22, -24, 6],
+  },
+  "motor-room": {
+    id: "motor-room",
+    label: "Motor Room",
+    fact: "Her steam turned giant generators, and their electricity ran four huge electric motors here. The motors turned her four propellers.",
+    at: [nMid("motors"), 0, 6],
+    floorZ: deckZAt("Tank top", nMid("motors"), normandie),
+    compartmentId: "motors",
+    interior: true,
+    view: [-14, -20, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Third Funnel",
+    fact: "Her back funnel was not a real chimney: no smoke came out of it. It let air into the ship, and it held kennels for passengers' dogs.",
+    at: [N_FUNNEL.x, 0, (N_FUNNEL.baseZ + N_FUNNEL.topZ) / 2],
+    floorZ: N_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-24, -30, 8],
+  },
+};
+
+/**
  * The Olympic's places (spec R21): the Titanic's, named and placed the
  * same (the same frames and decks), with her own facts where the
  * Titanic's tell of the iceberg. The Hawke struck far aft, by her back
@@ -873,6 +962,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   concordia: CONCORDIA_PLACE_IDS.map((id) => CONCORDIA_PLACES[id]),
   poseidon: POSEIDON_PLACE_IDS.map((id) => POSEIDON_PLACES[id]),
   icon: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
+  normandie: NORMANDIE_PLACE_IDS.map((id) => NORMANDIE_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

@@ -165,6 +165,11 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // Keel up on the 4,000 m floor, her hull up: from off her stern quarter
   // and above (the frame is turned over, so "up" is down the ship's z).
   poseidon: { target: [0, 0, 5], cam: [-170, 130, -100] },
+  // On her port side at 79° in the mud of the slip, her starboard side
+  // and bottom up toward the pier, her decks and funnels flat over the
+  // river: from over the slip off her stern quarter and above (the frame
+  // rolls with her: "up" is mostly −y, "over the slip" mostly +z).
+  normandie: { target: [10, 0, 8], cam: [-250, -170, 250] },
 };
 
 /**
@@ -417,6 +422,18 @@ export default function Shipwreck() {
                 mode === "real" ? ("real" as const) : (choice.wave ?? "real"),
             }
           : {};
+      // A fire's water and her sea cocks (the What if's; the real night's
+      // are the real water, the sea cocks shut).
+      const fire =
+        runSpec.cause === "fire"
+          ? {
+              fireWater:
+                mode === "real"
+                  ? ("real" as const)
+                  : (choice.fireWater ?? "real"),
+              seaCocks: mode === "whatif" && choice.seaCocks === true,
+            }
+          : {};
       s.start(runSpec, openings, {
         portholesOpen,
         storm,
@@ -424,6 +441,7 @@ export default function Shipwreck() {
         ...mine,
         ...toSea,
         ...wave,
+        ...fire,
         // Another ship in a story: just like its ship, if chosen (1.29).
         // Never in ram mode (always physics).
         likeStory: !ram && mode === "real" && likeStoryOf(saveRef.current),
@@ -646,7 +664,9 @@ export default function Shipwreck() {
           doorsClosed,
           enginesStopped,
           toSea,
-          wave
+          wave,
+          fireWater,
+          seaCocks
         ) =>
           startRun("whatif", {
             ids,
@@ -660,6 +680,12 @@ export default function Shipwreck() {
             ...(wave === "real" || wave === "smaller" || wave === "ahead"
               ? { wave }
               : {}),
+            ...(fireWater === "little" ||
+            fireWater === "real" ||
+            fireWater === "lot"
+              ? { fireWater }
+              : {}),
+            ...(seaCocks === true ? { seaCocks } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -788,6 +814,9 @@ export default function Shipwreck() {
           doorsClosed: run!.mode === "whatif" && run!.choice.doorsClosed,
           enginesStopped: run!.mode === "whatif" && run!.choice.enginesStopped,
           toSea: run!.mode === "whatif" && run!.choice.toSea,
+          fireWater:
+            run!.mode === "real" ? "real" : (run!.choice.fireWater ?? "real"),
+          seaCocks: run!.mode === "whatif" && run!.choice.seaCocks === true,
           // Her mine at her real spot only (the Run for Kea lesson).
           realSpot:
             run!.mode === "real" ||

@@ -9,6 +9,8 @@ export type IconName =
   | "mine"
   | "rocks"
   | "collision"
+  | "fire"
+  | "sea-cocks"
   | "wind"
   | "hatch"
   | "porthole"
@@ -106,6 +108,11 @@ const PATHS: Record<IconName, string> = {
   collision:
     "M11 11h11v3l-2 2.5h-9zM15 11V8h3v3M2 12.5h5.5L11 14l-3.5 1.5H2zM4 12.5V10h2.5v2.5M10 9l-1-2.5M12.5 8.5l1-2.5M7.5 9.5L5.5 8M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   // Wind streaming across, over a wave: blown out to sea.
+  // A flame over the water: the fire at her pier.
+  fire: "M12 2.5c1 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 0 2 1 3 2 3-1-3-.5-5.5.5-8zM12 17.5a2 2 0 0 0 2-2c0-1.5-1-2.2-2-3.5-1 1.3-2 2-2 3.5a2 2 0 0 0 2 2zM2 21c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
+  // A valve's wheel on its pipe, the river coming in under it.
+  "sea-cocks":
+    "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v8M8 7h8M12 11v5M9 16h6M2 20c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
   wind: "M3 8h9a3 3 0 1 0-3-3M3 12.5h14a3 3 0 1 1-3 3M3 17h6M2 21c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   hatch:
     "M3 11h18v4H3zM6 11V8h12v3M7 15v2M17 15v2M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",

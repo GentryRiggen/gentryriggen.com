@@ -318,3 +318,15 @@ test(
     }
   }
 );
+
+test("the Normandie: dive to her from the end card, at the slip beside Pier 88 (1.36)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await realToEnd(page, "normandie");
+  await diveAndArrive(page);
+  const d = await getDive(page);
+  expect(d.site).toBe("normandie");
+  expect(d.targets.length).toBe(4);
+});

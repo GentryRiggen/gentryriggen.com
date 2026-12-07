@@ -83,6 +83,10 @@ import {
  */
 
 const SEA_FOG = NIGHT_SEA_FOG;
+/** The Hudson at Pier 88: under-water haze this many times the night's. */
+export const HUDSON_MURK = 2.5;
+/** The city's glow over the slip: sky and ground colours, strength. */
+export const HUDSON_SKY = { sky: 0x8a8088, ground: 0x1c1814, k: 1.7 } as const;
 const DEEP_FOG = NIGHT_DEEP_FOG;
 /**
  * The afternoon's haze (exp² density: the coast, 20 km off, half hidden)
@@ -261,10 +265,14 @@ function NightEnvironment({
   // `floorAt`) and seagrass in place of the flat mud, her own water, and
   // the moon once it has risen. Every other night is 1.0's.
   const giglio = ship === "concordia";
+  // The Normandie's slip at Pier 88: the Hudson's murky water, her own
+  // colour and thicker (ours: a look; the real river is murkier still).
+  const hudson = ship === "normandie";
+  const murk = hudson ? HUDSON_MURK : 1;
   const moon = settings.moon ?? null;
   const ownSea = useMemo(
-    () => (giglio ? new Color(settings.underwaterFog) : SEA_FOG),
-    [giglio, settings]
+    () => (giglio || hudson ? new Color(settings.underwaterFog) : SEA_FOG),
+    [giglio, hudson, settings]
   );
 
   const fog = useMemo(() => new FogExp2(NIGHT_FOG.getHex(), 0.00011), []);
@@ -394,12 +402,17 @@ function NightEnvironment({
   const moonDir = useMemo(() => new Vector3(), []);
   const moonArr = useMemo(() => [0, 0, 0] as [number, number, number], []);
 
-  // Starlight; a rocket's burst lights everything briefly (white).
+  // Starlight; a rocket's burst lights everything briefly (white). Over
+  // the Hudson, the city's glow: warmer and brighter, so a child sees her
+  // dark hull after the fire (ours: a look).
   const sky = useMemo(() => {
-    const h = new HemisphereLight(0x4a5c86, 0x06080e, 0.9);
+    const h = hudson
+      ? new HemisphereLight(HUDSON_SKY.sky, HUDSON_SKY.ground, HUDSON_SKY.k)
+      : new HemisphereLight(0x4a5c86, 0x06080e, 0.9);
     h.name = "starlight";
     return h;
-  }, []);
+  }, [hudson]);
+  const skyK = hudson ? HUDSON_SKY.k : 0.9;
 
   const lamp = useMemo(() => {
     const l = new SpotLight(0xd8ecff, 0, LAMP_RANGE_M, 0.55, 0.6, 1.1);
@@ -423,8 +436,11 @@ function NightEnvironment({
       const L = underLightOf(runtime.underLight);
       fog.color.lerp(lightWater, L.lift);
       fog.density =
-        lookUnderFog("night", 0.0065 - 0.002 * k, runtime.walkLookUnder) *
-        L.fog;
+        lookUnderFog(
+          "night",
+          (0.0065 - 0.002 * k) * murk,
+          runtime.walkLookUnder
+        ) * L.fog;
       (scene.background as Color).copy(fog.color);
     } else {
       fog.color.copy(NIGHT_FOG);
@@ -485,7 +501,7 @@ function NightEnvironment({
       under
         ? lookUnderAmbient(shelf ? 0.6 : 0.25, runtime.walkLookUnder) *
             L.ambient
-        : 0.9 + runtime.flash * 5,
+        : skyK + runtime.flash * 5,
       runtime.walkInfo?.phase === "deck"
     );
     // Diving: the site's water at the sub's depth over all of that.

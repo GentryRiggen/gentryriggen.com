@@ -3,6 +3,12 @@ import type { SimFrame } from "@/lib/shipwreck/sim/track";
 import type { ShipId, StormSpec } from "@/lib/shipwreck/ships/types";
 import { rampAt } from "@/lib/shipwreck/sim/waves";
 import { hitTimeS } from "@/lib/shipwreck/sim/run";
+import { normandie } from "@/lib/shipwreck/ships/normandie";
+import {
+  anyHoseOn,
+  fireOutT,
+  flameIntensity,
+} from "@/components/shipwreck/scene/fireEffects";
 
 /** Every one-shot the night can make. No voices of any kind. */
 export type Cue =
@@ -182,8 +188,27 @@ export const OLYMPIC_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "last-boat": undefined,
 };
 
+/**
+ * The fire at Pier 88 (R21): the fire starting is no crash (no scrape at
+ * t = 0), nobody took to the boats and nothing was fired; her lights going
+ * out and her settling into the mud keep the Titanic's cues. Her fire and
+ * hoses are beds (`BedState.fire`, `hose`), and her list creaks
+ * (`LIST_CREAK_SHIPS`).
+ */
+export const NORMANDIE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: undefined,
+  rocket: undefined,
+  "boat-lowered": undefined,
+  "last-boat": undefined,
+};
+
+/** When her fire is out (her story's hoses stop: 8 PM). */
+const PIER_FIRE_OUT_T = fireOutT(normandie.hoses);
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
+  if (ship === "normandie") return NORMANDIE_EVENT_CUES;
   if (ship === "poseidon") return POSEIDON_EVENT_CUES;
   if (ship === "lusitania") return LUSITANIA_EVENT_CUES;
   if (ship === "fitzgerald") return FITZGERALD_EVENT_CUES;
@@ -252,7 +277,7 @@ export const CREAK_FULL_DEG = 25;
  * the larger of the trim's and the list's, which runs from
  * LIST_CREAK_FROM_DEG to full at LIST_CREAK_FULL_DEG. In every view.
  */
-export const LIST_CREAK_SHIPS: readonly ShipId[] = ["concordia"];
+export const LIST_CREAK_SHIPS: readonly ShipId[] = ["concordia", "normandie"];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
 /** Seconds between hull creaks at the quietest and loudest trim. */
@@ -332,6 +357,10 @@ export interface BedState {
   wet?: number;
   /** 0..1 of her starting speed (the Britannic's engines follow it). */
   way?: number;
+  /** 0..1 the fire at Pier 88 burning (her story only; left out: none). */
+  fire?: number;
+  /** 0..1 the hoses running (any ship with hoses; left out: none). */
+  hose?: number;
 }
 
 export interface CueScheduler {
@@ -544,6 +573,10 @@ export function createCueScheduler(
       bed.ship = ship;
       bed.way = i.way;
       bed.wind = windAt(i.storm, i.stormScale ?? 1, i.t);
+      // The fire at Pier 88 roars and crackles as it burns; the hoses rush.
+      bed.fire =
+        ship === "normandie" ? flameIntensity(i.t, PIER_FIRE_OUT_T) : 0;
+      bed.hose = f && anyHoseOn(f.hoseM3s) ? 1 : 0;
 
       const offshore = ship === "carpathia";
       const rare = offshore ? CARPATHIA_GULL_RARITY : 1;

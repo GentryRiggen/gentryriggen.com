@@ -87,7 +87,14 @@ test("the picker greys her own ship: she can't bump into herself @smoke", async 
   await expect(self).toHaveAttribute("aria-checked", "false");
   await expect(self).toContainText("She can't bump into herself!");
   // Every other ship can.
-  for (const id of ["olympic", "lusitania", "fitzgerald", "poseidon", "icon"])
+  for (const id of [
+    "olympic",
+    "lusitania",
+    "fitzgerald",
+    "poseidon",
+    "icon",
+    "normandie",
+  ])
     await expect(page.getByTestId(`shipwreck-rammer-${id}`)).toBeEnabled();
   await expect(
     page.getByTestId("shipwreck-rammer-made-up-poseidon")

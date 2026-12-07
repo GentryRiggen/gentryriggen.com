@@ -5,6 +5,7 @@ import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import {
   WHAT_IF_STORMS,
   type ShipWhatIf,
+  type WhatIfFireWater,
   type WhatIfStorm,
   type WhatIfWave,
 } from "@/lib/shipwreck/save";
@@ -30,11 +31,14 @@ import {
 } from "@/lib/shipwreck/sim/run";
 import {
   FINISHER_LABEL,
+  FIRE_WATER_CHOICES,
   MINE_TOGGLES,
+  SEA_COCKS_TOGGLE,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   WAVE_CHOICES,
   finisherClock,
+  fireChoiceText,
   type MineToggle,
   spotAria,
   spotLabel,
@@ -73,6 +77,10 @@ export interface WhatIfChoice {
   toSea?: boolean;
   /** Wave ships only: the wave as it was, a smaller one or one from ahead. */
   wave?: WhatIfWave;
+  /** Fire ships only: how much water the firefighters pour. */
+  fireWater?: WhatIfFireWater;
+  /** Fire ships only: her sea cocks opened (from 4 PM). */
+  seaCocks?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -211,6 +219,21 @@ function wordsOf(spec: ShipSpec) {
         icon: "rocks" as const,
         go: "Go: start the night with these tears",
       };
+    case "fire":
+      // The fire at Pier 88 (her own story or a ship in it): no spots to
+      // tap, only the water poured on her and her sea cocks (spec R17).
+      return {
+        lead: "Choose how much water the firefighters pour, and her sea cocks. Will she roll over?",
+        group: "The water and her sea cocks",
+        diagram: `${spec.name}'s side, bow to the right. Red: the doors and windows low on her side where the river can come in, and her sea cocks when they are open.`,
+        note: "Stern ← · → Bow. The firefighters pour water on her top decks. Red: where the river can come in low down. White lines: watertight walls.",
+        real: "Like the real night",
+        realAria:
+          "Like the real night: the real amount of water, her sea cocks shut",
+        clear: "",
+        icon: "fire" as const,
+        go: "Go: start the fire with these choices",
+      };
     case "collision": {
       // HMS Hawke's bow (the Olympic's afternoon, or a ship in it): her
       // starboard side, and her real afternoon's rooms counted for her.
@@ -241,6 +264,29 @@ function wordsOf(spec: ShipSpec) {
         go: "Go: start the night with these holes",
       };
   }
+}
+
+/** One, two or three drops: how much water a fire's choice pours. */
+function WaterDrops({ n }: { n: 1 | 2 | 3 }) {
+  const xs = n === 1 ? [12] : n === 2 ? [8, 16] : [5, 12, 19];
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-7 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d={xs
+          .map((x) => `M${x} 6c2 3 3 5 3 7a3 3 0 0 1-6 0c0-2 1-4 3-7z`)
+          .join("")}
+      />
+    </svg>
+  );
 }
 
 /** The picture on each of a wave ship's spot buttons. */
@@ -276,6 +322,8 @@ export default function WhatIfEditor({
   const side = torpedo || mine;
   const storm = spec.cause === "storm";
   const rocks = spec.cause === "rocks";
+  // A fire (the Normandie's, or a ship in it): the water and the sea cocks.
+  const fire = spec.cause === "fire";
   // A wave ship: seven spots the wave smashes, and how big a wave.
   const wavy = spec.cause === "wave";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -300,6 +348,10 @@ export default function WhatIfEditor({
   );
   const [sea, setSea] = useState<WhatIfStorm>(initial.storm ?? "real");
   const [wave, setWave] = useState<WhatIfWave>(initial.wave ?? "real");
+  const [water, setWater] = useState<WhatIfFireWater>(
+    initial.fireWater ?? "real"
+  );
+  const [seaCocks, setSeaCocks] = useState(initial.seaCocks === true);
   // A mine ship's toggles, on for the real morning (R14).
   const [doorsStuck, setDoorsStuck] = useState(initial.doorsClosed !== true);
   const [runForKea, setRunForKea] = useState(initial.enginesStopped !== true);
@@ -336,8 +388,10 @@ export default function WhatIfEditor({
             side: ramSide,
             stopped: ramStopped,
           }).target.realNight
-        : whatIfOpenings(spec, ids),
-    [ram, rammer, spec, ids, hitId, ramSide, ramStopped]
+        : fire && seaCocks
+          ? [...whatIfOpenings(spec, ids), ...(spec.seaCocks ?? [])]
+          : whatIfOpenings(spec, ids),
+    [ram, rammer, spec, ids, hitId, ramSide, ramStopped, fire, seaCocks]
   );
   const toggle = (id: string) => {
     if (ram) {
@@ -376,10 +430,11 @@ export default function WhatIfEditor({
     (!mine || (doorsStuck && runForKea)) &&
     (!rocks || !toSea) &&
     (!storm || sea === "real") &&
-    (!wavy || wave === "real");
+    (!wavy || wave === "real") &&
+    (!fire || (water === "real" && !seaCocks));
   // No damage at all is a storm ship's question too (every cover tight),
   // and a rocks ship's: no tear, and she sails safely past.
-  const canGo = ram || storm || rocks || wavy || ids.length > 0;
+  const canGo = ram || storm || rocks || wavy || fire || ids.length > 0;
   const ramName = ram ? `the ${shortNameOf(getShip(rammer))}` : "";
 
   const chip = (id: string, short?: string) => {
@@ -414,6 +469,7 @@ export default function WhatIfEditor({
   if (ram) count = `Hits: ${spotLabel(spec, hitId)}`;
   else if (storm) count = stormChoiceText(spec, ids);
   else if (wavy) count = waveChoiceText(ids);
+  else if (fire) count = fireChoiceText(water, seaCocks);
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -476,7 +532,9 @@ export default function WhatIfEditor({
             spec={spec}
             openings={openings.filter((o): o is Opening => !isDeckOpening(o))}
             selected={selected}
-            onToggle={toggle}
+            // The fire's What if is the water and the sea cocks: her plan
+            // only shows them (nothing to tap).
+            onToggle={fire ? undefined : toggle}
             title={words.diagram}
             // A mine ship's three toggles need the room: a shorter plan.
             className={
@@ -492,85 +550,171 @@ export default function WhatIfEditor({
           </p>
         </div>
 
-        <div
-          className={
-            storm
-              ? "flex flex-col items-center gap-2"
-              : "flex flex-wrap justify-center gap-1.5"
-          }
-          role={ram ? "radiogroup" : "group"}
-          aria-label={words.group}
-        >
-          {groups ? (
-            <>
-              <div className="flex flex-wrap items-center justify-center gap-1">
-                <span className="mr-1 text-sm font-semibold text-slate-300">
-                  Hatch covers that leak
-                </span>
-                {groups.hatches.map((id) => chip(id, id.slice(6)))}
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {groups.vents.map((id) => chip(id))}
-                {groups.shoal.map((id) => chip(id))}
-              </div>
-            </>
-          ) : wavy ? (
-            chips.map((id) => {
-              const on = selected.has(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  aria-label={spotAria(spec, id, on)}
-                  data-testid={`shipwreck-chip-${id}`}
-                  onClick={() => toggle(id)}
-                  className={`flex min-h-16 w-24 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-1.5 text-center text-xs font-semibold leading-tight sm:w-28 sm:text-sm ${
-                    on
-                      ? "border-red-300 bg-red-500/80 text-white"
-                      : "border-white/15 bg-slate-900/80 text-slate-200"
-                  } ${FOCUS}`}
-                >
-                  <Icon
-                    name={WAVE_SPOT_ICON[id] ?? "wave"}
-                    className="size-8"
-                  />
-                  {spotLabel(spec, id)}
-                </button>
-              );
-            })
-          ) : (
-            <>
-              {chips.map((id) => chip(id))}
-              {/* The U-boat's return: its own big toggle, not a hull spot. */}
-              {hasFinisher && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={finisherOn}
-                  data-testid="shipwreck-finisher"
-                  aria-label={spotAria(spec, FINISHER_SPOT, finisherOn)}
-                  onClick={() => toggle(FINISHER_SPOT)}
-                  className={`${finisherOn ? PRIMARY : SECONDARY} min-h-16 px-5 text-base sm:text-lg`}
-                >
-                  <span className="flex items-center gap-1" aria-hidden="true">
-                    <Icon name="torpedo" className="size-7" />
-                    <Icon name="clock" className="size-7" />
+        {!fire && (
+          <div
+            className={
+              storm
+                ? "flex flex-col items-center gap-2"
+                : "flex flex-wrap justify-center gap-1.5"
+            }
+            role={ram ? "radiogroup" : "group"}
+            aria-label={words.group}
+          >
+            {groups ? (
+              <>
+                <div className="flex flex-wrap items-center justify-center gap-1">
+                  <span className="mr-1 text-sm font-semibold text-slate-300">
+                    Hatch covers that leak
                   </span>
-                  <span className="flex flex-col items-start leading-tight">
-                    <span>{FINISHER_LABEL}</span>
-                    <span className="text-sm font-normal opacity-80">
-                      {finisherOn
-                        ? `A last torpedo at ${finisherClock(spec)}`
-                        : "It stays away"}
+                  {groups.hatches.map((id) => chip(id, id.slice(6)))}
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {groups.vents.map((id) => chip(id))}
+                  {groups.shoal.map((id) => chip(id))}
+                </div>
+              </>
+            ) : wavy ? (
+              chips.map((id) => {
+                const on = selected.has(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    aria-label={spotAria(spec, id, on)}
+                    data-testid={`shipwreck-chip-${id}`}
+                    onClick={() => toggle(id)}
+                    className={`flex min-h-16 w-24 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-1.5 text-center text-xs font-semibold leading-tight sm:w-28 sm:text-sm ${
+                      on
+                        ? "border-red-300 bg-red-500/80 text-white"
+                        : "border-white/15 bg-slate-900/80 text-slate-200"
+                    } ${FOCUS}`}
+                  >
+                    <Icon
+                      name={WAVE_SPOT_ICON[id] ?? "wave"}
+                      className="size-8"
+                    />
+                    {spotLabel(spec, id)}
+                  </button>
+                );
+              })
+            ) : (
+              <>
+                {chips.map((id) => chip(id))}
+                {/* The U-boat's return: its own big toggle, not a hull spot. */}
+                {hasFinisher && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={finisherOn}
+                    data-testid="shipwreck-finisher"
+                    aria-label={spotAria(spec, FINISHER_SPOT, finisherOn)}
+                    onClick={() => toggle(FINISHER_SPOT)}
+                    className={`${finisherOn ? PRIMARY : SECONDARY} min-h-16 px-5 text-base sm:text-lg`}
+                  >
+                    <span
+                      className="flex items-center gap-1"
+                      aria-hidden="true"
+                    >
+                      <Icon name="torpedo" className="size-7" />
+                      <Icon name="clock" className="size-7" />
                     </span>
-                  </span>
-                </button>
-              )}
-            </>
-          )}
-        </div>
+                    <span className="flex flex-col items-start leading-tight">
+                      <span>{FINISHER_LABEL}</span>
+                      <span className="text-sm font-normal opacity-80">
+                        {finisherOn
+                          ? `A last torpedo at ${finisherClock(spec)}`
+                          : "It stays away"}
+                      </span>
+                    </span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {fire && (
+          <div
+            role="group"
+            aria-label={words.group}
+            data-testid="whatif-fire"
+            className="flex flex-col items-center gap-3"
+          >
+            <div className="flex flex-col items-center gap-1">
+              <div
+                role="radiogroup"
+                aria-label="How much water the firefighters pour"
+                aria-describedby={`${helpId}-water`}
+                data-testid="shipwreck-fire-water"
+                className="flex flex-wrap items-center justify-center gap-1.5"
+              >
+                {FIRE_WATER_CHOICES.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={water === w.id}
+                    aria-label={w.aria}
+                    data-testid={`whatif-water-${w.id}`}
+                    onClick={() => setWater(w.id)}
+                    className={`flex min-h-14 touch-manipulation items-center gap-1.5 rounded-full border px-3 text-sm font-semibold sm:px-4 sm:text-base ${
+                      water === w.id
+                        ? "border-sky-300 bg-sky-500 text-white"
+                        : "border-white/15 bg-slate-900/80 text-slate-200"
+                    } ${FOCUS}`}
+                  >
+                    <WaterDrops
+                      n={w.id === "little" ? 1 : w.id === "real" ? 2 : 3}
+                    />
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+              <p
+                id={`${helpId}-water`}
+                className="text-center text-xs leading-snug text-slate-300"
+              >
+                {FIRE_WATER_CHOICES.find((w) => w.id === water)?.help}
+              </p>
+            </div>
+            <div className="flex max-w-md flex-col items-center gap-1">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={seaCocks}
+                data-testid="whatif-sea-cocks"
+                aria-label={SEA_COCKS_TOGGLE.aria(seaCocks)}
+                aria-describedby={`${helpId}-sea-cocks`}
+                onClick={() => setSeaCocks((v) => !v)}
+                className={`${seaCocks ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+              >
+                <Icon
+                  name={SEA_COCKS_TOGGLE.icon}
+                  className="size-7 shrink-0"
+                />
+                {SEA_COCKS_TOGGLE.label}
+                <span
+                  aria-hidden="true"
+                  className={`ml-1 rounded-full px-2 py-0.5 text-xs font-bold ${
+                    seaCocks
+                      ? "bg-white text-sky-700"
+                      : "bg-slate-700 text-slate-200"
+                  }`}
+                >
+                  {seaCocks ? "On" : "Off"}
+                </span>
+              </button>
+              <p
+                id={`${helpId}-sea-cocks`}
+                className="text-center text-xs leading-snug text-slate-300"
+              >
+                {SEA_COCKS_TOGGLE.help}
+              </p>
+            </div>
+          </div>
+        )}
 
         {mine && (
           <div
@@ -785,6 +929,8 @@ export default function WhatIfEditor({
                   setRunForKea(true);
                   setToSea(false);
                   setWave("real");
+                  setWater("real");
+                  setSeaCocks(false);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -809,7 +955,7 @@ export default function WhatIfEditor({
                 {portholesOpen ? "Portholes open" : "Portholes shut"}
               </button>
             )}
-            {!ram && (
+            {!ram && !fire && (
               <button
                 type="button"
                 data-testid="shipwreck-preset-clear"
@@ -854,7 +1000,9 @@ export default function WhatIfEditor({
                             ? { ids, toSea }
                             : wavy
                               ? { ids, wave }
-                              : { ids }
+                              : fire
+                                ? { ids: [], fireWater: water, seaCocks }
+                                : { ids }
                 )
               }
               className={`${PRIMARY} min-w-36 disabled:cursor-not-allowed disabled:opacity-40`}

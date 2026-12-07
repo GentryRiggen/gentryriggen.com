@@ -13,6 +13,7 @@ import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { specFor } from "@/lib/shipwreck/ships";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
@@ -933,5 +934,106 @@ describe("What if? in ram mode (R12)", () => {
     editor(olympic, { ids: [] });
     expect(screen.queryByTestId("whatif-ram")).toBeNull();
     expect(screen.getByTestId("shipwreck-preset-real")).toBeInTheDocument();
+  });
+});
+
+describe("What if? for the fire (the Normandie, spec R17)", () => {
+  it("offers the water choices and her sea cocks, the real night first", () => {
+    editor(normandie);
+    expect(
+      screen.getByText(
+        "Choose how much water the firefighters pour, and her sea cocks. Will she roll over?"
+      )
+    ).toBeInTheDocument();
+    const water = screen.getByTestId("shipwreck-fire-water");
+    expect(
+      within(water)
+        .getAllByRole("radio")
+        .map((b) => b.textContent)
+    ).toEqual(["A little water", "The real amount", "A lot of water"]);
+    expect(screen.getByTestId("whatif-water-real")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    const cocks = screen.getByRole("switch", { name: /^Open her sea cocks/ });
+    expect(cocks).toBe(screen.getByTestId("whatif-sea-cocks"));
+    expect(cocks).toHaveAttribute("aria-checked", "false");
+    expect(cocks).toHaveTextContent("Open her sea cocks");
+    expect(
+      screen.getByText(
+        "Her designer wanted to open valves low in her hull, so the river would fill her bottom and set her down upright on the river bottom."
+      )
+    ).toBeInTheDocument();
+    // No compartments to tap and no Clear: her What if is the water.
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByTestId("shipwreck-preset-clear")).toBeNull();
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "The real amount"
+    );
+  });
+
+  it("goes with the chosen water and sea cocks; Like the real night puts them back", () => {
+    const onGo = editor(normandie);
+    fireEvent.click(screen.getByTestId("whatif-water-little"));
+    fireEvent.click(screen.getByTestId("whatif-sea-cocks"));
+    expect(screen.getByTestId("whatif-sea-cocks")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "A little water · sea cocks open"
+    );
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenLastCalledWith({
+      ids: [],
+      fireWater: "little",
+      seaCocks: true,
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
+    expect(screen.getByTestId("whatif-water-real")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(screen.getByTestId("whatif-sea-cocks")).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
+  });
+
+  it("remembers her last choice", () => {
+    editor(normandie, { ids: [], fireWater: "lot", seaCocks: true });
+    expect(screen.getByTestId("whatif-water-lot")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    expect(screen.getByTestId("whatif-sea-cocks")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+  });
+
+  it("offers the same choices for another ship playing the fire", () => {
+    const onGo = editor(specFor("titanic", "normandie"));
+    expect(screen.getByTestId("whatif-fire")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("whatif-water-lot"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenLastCalledWith({
+      ids: [],
+      fireWater: "lot",
+      seaCocks: false,
+    });
+  });
+
+  it("leaves the other ships' editors without the fire's choices", () => {
+    editor(titanic);
+    expect(screen.queryByTestId("whatif-fire")).toBeNull();
   });
 });

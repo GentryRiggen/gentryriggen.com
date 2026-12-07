@@ -2,7 +2,9 @@
  * Where the line-up's names go on screen: over anything big enough to
  * carry one, kept on screen while any of it is, never on top of another
  * name (the picked thing wins, then the bigger thing; a crowded name
- * lifts a row or two before it gives way).
+ * lifts a row or two before it gives way). The longest ship on screen is
+ * always named, however small: a phone showing the whole row (every
+ * ship, 3.5 km) still says which one is the biggest.
  */
 
 import type { Placed } from "./layout";
@@ -36,6 +38,25 @@ export function placeLabels(
   selected: string | null
 ): Label[] {
   const candidates: (Label & { rank: number })[] = [];
+  // The longest ship any of which is on screen.
+  let longest: string | null = null;
+  let longestW = -Infinity;
+  for (const p of placed) {
+    if (p.item.kind !== "ship") continue;
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    for (const b of p.boxes) {
+      x0 = Math.min(x0, b.x0);
+      x1 = Math.max(x1, b.x1);
+    }
+    const a = toScreen(view, size, x0, 0).x;
+    const z = toScreen(view, size, x1, 0).x;
+    if (z < 0 || a > size.w) continue;
+    if (z - a > longestW) {
+      longestW = z - a;
+      longest = p.item.id;
+    }
+  }
   for (const p of placed) {
     let x0 = Infinity;
     let x1 = -Infinity;
@@ -52,7 +73,7 @@ export function placeLabels(
     const w = z.x - a.x;
     const h = z.y - a.y;
     const on = p.item.id === selected;
-    if (!on && w < MIN_W && h < MIN_H) continue;
+    if (!on && p.item.id !== longest && w < MIN_W && h < MIN_H) continue;
     if (z.x < 0 || a.x > size.w) continue;
     const text = p.item.shortName;
     const half = labelWidth(text) / 2;

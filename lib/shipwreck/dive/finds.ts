@@ -543,6 +543,94 @@ const POSEIDON: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Normandie's finds (spec R20) as she lay on her port side in the
+ * slip by Pier 88, 1942–1943: her port side is under the river, her
+ * starboard side and keel out of it. Her bulbous forefoot and her funnels
+ * lay just over the water in her real rest (the sim's: 79° to port, her
+ * keel about at the surface), so her own dive hides them (lie.ts: out of
+ * the water), as the Concordia's rock; they are placed where they really
+ * are, for any rest that puts them under.
+ */
+const NORMANDIE: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "NORMANDIE in big white letters on her bow, on her side under the river.",
+    fact: "She was named after Normandy, a part of France. When the US Navy took her over in 1942, they named her USS Lafayette.",
+    // normandieRecipe.ts names (bow): x stem − 30 = 129, z sheerZ(129) −
+    // 1.5 = 29.08, port side; her side there 12.02 m out
+    // (halfBreadthAt). Painted out in the navy's grey.
+    where: { on: "hull", x: 129, y: 12.1, z: 29.1 },
+    look: "name",
+    inModel: true,
+    notInLiveries: ["lafayette-1942"],
+    source: S.lafayetteW,
+  },
+  {
+    id: "anchor",
+    name: "Her anchor",
+    line: "Her big anchor, tucked in at her bow, just under the water.",
+    fact: "Her front deck was rounded like a whale's back, so big waves rolled off it. Her anchor chains ran under it.",
+    // normandieRecipe.ts anchors: x stem − 11 = 148, z sheerZ(148) − 3.6
+    // = 27.96, port side 6.77 m out (halfBreadthAt): in her real rest
+    // about 0.3 m under the river.
+    where: { on: "hull", x: 148, y: 6.9, z: 28 },
+    look: "anchor",
+    inModel: true,
+    source: S.normandieW,
+  },
+  {
+    id: "propeller",
+    name: "A propeller",
+    line: "One of her four big propellers, on her port side.",
+    fact: "She had four propellers. In 1935 they pushed her across the Atlantic Ocean faster than any ship before her.",
+    // normandieRecipe.ts propellers: the port outer hub [AP + 36 =
+    // −110.6, 11.6, 3.6].
+    where: { on: "hull", x: -110.6, y: 11.6, z: 3.6 },
+    look: "propeller",
+    inModel: true,
+    source: S.normandieW,
+  },
+  {
+    id: "windows",
+    name: "Her tall windows",
+    line: "A long row of tall windows along her promenade deck.",
+    fact: "Behind these windows were her grandest rooms. The fire started in one of them, her Grand Salon, by accident.",
+    // normandieRecipe.ts sideRow (promenade deck): Prom(x) + 1.7 = 29.7,
+    // edge(x) − 0.3 = 17.65 out at x 30 (the Grand Salon, places.ts).
+    where: { on: "hull", x: 30, y: 17.75, z: 29.7 },
+    look: "window",
+    inModel: true,
+    source: S.lafayetteW,
+  },
+  {
+    id: "forefoot",
+    name: "Her bulb-shaped bow",
+    line: "A round bulge at the bottom of her bow, under her waterline.",
+    fact: "Her designer gave her this bulb under her bow and a slim hull, so she slid through the sea with less push.",
+    // normandieRecipe.ts bulb: x lbp/2 − 1.6 = 145, z 3.8 (a 4.6 by 1.25
+    // by 1.9 m ellipsoid): its port face, low. Just out of the water in
+    // her real rest (hidden there).
+    where: { on: "hull", x: 146, y: 1.2, z: 2.6 },
+    look: "bow",
+    source: S.normandieW,
+  },
+  {
+    id: "funnels",
+    name: "Her funnels",
+    line: "Her three big funnels, lying flat over the river.",
+    fact: "Her back funnel was not a real chimney. It let air into the ship and held kennels for passengers' dogs.",
+    // spec.funnels[0] (x 52, from the sun deck to 56.1 m): its port side
+    // low down (4.4 m out of 4.36 there: raked 8° and narrowing). Over
+    // the water in her real rest (hidden there).
+    where: { on: "hull", x: 52, y: 4.4, z: 40 },
+    look: "funnel",
+    inModel: true,
+    source: S.normandieW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -552,6 +640,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   carpathia: CARPATHIA,
   concordia: CONCORDIA,
   poseidon: POSEIDON,
+  normandie: NORMANDIE,
 };
 
 const NONE: readonly DiveFind[] = [];

@@ -2,6 +2,8 @@ import { trackCamera, trackEnd, trackStart } from "../analytics";
 import { CAMERA_IDS } from "../types";
 import { SHIP_IDS, SHIPS } from "../ships";
 import { whatIfSpots } from "../sim/run";
+
+const COUNTED = SHIP_IDS;
 import {
   GAME_EVENTS,
   isValidGameProps,
@@ -89,11 +91,11 @@ describe("shipwreck analytics", () => {
   });
 
   it("sends a ship that passes the schema, for every ship the game has", () => {
-    for (const ship of SHIP_IDS) {
+    for (const ship of COUNTED) {
       trackStart("whatif", 2, ship);
       trackEnd("whatif", "sank", 100, ship);
     }
-    expect(trackGame).toHaveBeenCalledTimes(SHIP_IDS.length * 2);
+    expect(trackGame).toHaveBeenCalledTimes(COUNTED.length * 2);
     for (const [name, props] of trackGame.mock.calls) {
       expect(isValidGameProps(name, props)).toBe(true);
     }
@@ -101,10 +103,10 @@ describe("shipwreck analytics", () => {
 
   it("keeps the ship enum equal to the game's ships, and accepts old events without one", () => {
     expect([...GAME_EVENTS.shipwreck_start.props.ship.values]).toEqual([
-      ...SHIP_IDS,
+      ...COUNTED,
     ]);
     expect([...GAME_EVENTS.shipwreck_end.props.ship.values]).toEqual([
-      ...SHIP_IDS,
+      ...COUNTED,
     ]);
     expect(
       isValidGameProps("shipwreck_start", { mode: "real", opened: 0 })
@@ -299,6 +301,38 @@ describe("shipwreck analytics", () => {
     expect([...GAME_EVENTS.shipwreck_start.props.ship.values]).toContain(
       "olympic"
     );
+    for (const [name, props] of trackGame.mock.calls) {
+      expect(isValidGameProps(name, props)).toBe(true);
+    }
+  });
+
+  it("sends the Normandie's runs (the fire): her id is in the enum, no cause or water prop", () => {
+    trackStart("whatif", 0, "normandie");
+    trackEnd("real", "aground", 743, "normandie");
+    trackEnd("whatif", "floated", 930, "normandie");
+    expect(trackGame).toHaveBeenNthCalledWith(1, "shipwreck_start", {
+      mode: "whatif",
+      opened: 0,
+      ship: "normandie",
+    });
+    // Lying on her side in the mud counts as sank; the minutes cap at 600.
+    expect(trackGame).toHaveBeenNthCalledWith(2, "shipwreck_end", {
+      mode: "real",
+      outcome: "sank",
+      minutes: 600,
+      ship: "normandie",
+    });
+    expect(trackGame).toHaveBeenNthCalledWith(3, "shipwreck_end", {
+      mode: "whatif",
+      outcome: "floated",
+      minutes: 600,
+      ship: "normandie",
+    });
+    expect(Object.keys(GAME_EVENTS.shipwreck_start.props).sort()).toEqual([
+      "mode",
+      "opened",
+      "ship",
+    ]);
     for (const [name, props] of trackGame.mock.calls) {
       expect(isValidGameProps(name, props)).toBe(true);
     }

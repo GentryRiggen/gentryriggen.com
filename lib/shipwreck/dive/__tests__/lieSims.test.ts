@@ -20,6 +20,8 @@ import {
 import { siteFor } from "../sites";
 import type { DiveFind, V3 } from "../types";
 
+const DIVE_IDS = SHIP_IDS;
+
 // Real runs take a few seconds each under jsdom: this file is in the sims
 // lane (jest.sims.js). The fast checks on hand-made tracks are lie.test.ts.
 jest.setTimeout(120_000);
@@ -181,7 +183,7 @@ describe("findPosition", () => {
   });
 
   it("puts every find of every real run somewhere finite, never under the floor", () => {
-    for (const id of SHIP_IDS) {
+    for (const id of DIVE_IDS) {
       const spec = SHIPS[id];
       // A run that floats (the Olympic's own) has no wreck to place on.
       if (!canDive(realRun(id), true)) continue;
@@ -282,7 +284,7 @@ describe("findPosition", () => {
 
 describe("arrival", () => {
   it("ends clear of her hull and over the floor, under the sea, for every real wreck", () => {
-    for (const id of SHIP_IDS) {
+    for (const id of DIVE_IDS) {
       const spec = SHIPS[id];
       const lie = lieOf(id);
       const vis = visOf(spec, lie);
@@ -295,10 +297,12 @@ describe("arrival", () => {
       // She is in view on arrival, not lost in the fog (the R10 ruling):
       // her stem well inside the site's visibility. Not the Concordia,
       // whose bow lies on the rocks out of the water (she arrives off her
-      // side instead: "what the sub sees" below).
+      // side instead: "what the sub sees" below), and not the Normandie,
+      // whose stem stands out of the shallow river as she lies on her side
+      // (she arrives off her bilge near the bow).
       const bow = lie.parts.find((p) => p.pose.part !== "stern");
       const stemX = spec.stations[spec.stations.length - 1].x;
-      if (bow && id !== "concordia") {
+      if (bow && id !== "concordia" && id !== "normandie") {
         let stem = Infinity;
         for (let k = 0; k <= 24; k += 1) {
           const z = (spec.sheerZ(stemX) * k) / 24;
@@ -369,7 +373,7 @@ describe("what the sub sees", () => {
   it("has her hull in front of the sub and within the visibility on every real arrival", () => {
     // (The Concordia's bow is out of the water on the rocks: she arrives
     // off her nearest plating under the sea instead, not in open water.)
-    for (const id of SHIP_IDS) {
+    for (const id of DIVE_IDS) {
       // (The Olympic's own story leaves her afloat: no dive.)
       if (!canDive(realRun(id), true)) continue;
       const spec = SHIPS[id];

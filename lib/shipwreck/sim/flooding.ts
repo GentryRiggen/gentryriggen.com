@@ -441,8 +441,12 @@ export function seaInflow(
   const span = s.span;
   const edge = span && span.side === "centre" ? s.edgeHb : undefined;
   const wing = span !== undefined && span.side !== "centre";
+  const band = s.band;
+  // The space under a tween deck (`SliceClip.zHi`) has no deck edge: its
+  // top is the deck the tween rooms stand on.
+  const roofed = s.clip?.zHi !== undefined;
   let deepest = 0;
-  for (let i = 0; i < s.n; i += 1) {
+  for (let i = roofed ? s.n : 0; i < s.n; i += 1) {
     const dx =
       ((i < s.n - 1 ? s.xs[i + 1] : s.xs[i]) -
         (i > 0 ? s.xs[i - 1] : s.xs[i])) /
@@ -455,7 +459,7 @@ export function seaInflow(
       const ze = base + ny * y + nz * s.zs[v];
       if (ze >= 0) continue;
       deepest = min(deepest, ze);
-      if (wing) continue;
+      if (wing || (band && !sideOpen(band, side))) continue;
       const hi = max(0, inside - ze);
       q += orifice(perM * dx, -ze - hi);
     }
@@ -467,6 +471,11 @@ export function seaInflow(
     q += orifice(c.burst, -deepest - hi);
   }
   return q;
+}
+
+/** Is a box room's lower edge on side 0 (port) or 1 her side (open)? */
+function sideOpen(band: readonly [number, number], side: number): boolean {
+  return side === 0 ? band[1] === Infinity : band[0] === -Infinity;
 }
 
 /**
@@ -540,8 +549,9 @@ function seaInflowAir(
   const perM = c.box ? BOX_FLOOD_M2_PER_M : DOWNFLOOD_M2_PER_M;
   const edge = s.span && s.span.side === "centre" ? s.edgeHb : undefined;
   const floods = edgeFloods(c);
+  const roofed = s.clip?.zHi !== undefined;
   let deepest = 0;
-  for (let i = 0; i < s.n; i += 1) {
+  for (let i = roofed ? s.n : 0; i < s.n; i += 1) {
     const dx =
       ((i < s.n - 1 ? s.xs[i + 1] : s.xs[i]) -
         (i > 0 ? s.xs[i - 1] : s.xs[i])) /
@@ -554,7 +564,8 @@ function seaInflowAir(
       const ze = base + ny * y + nz * s.zs[v];
       if (ze >= 0) continue;
       deepest = min(deepest, ze);
-      if (floods) airPoint(perM * dx, ze, 0);
+      if (floods && (!s.band || sideOpen(s.band, side)))
+        airPoint(perM * dx, ze, 0);
     }
   }
   // Deep under, the burst vents: one more way in, or out for the air.

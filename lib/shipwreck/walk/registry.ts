@@ -13,6 +13,7 @@ import { CARPATHIA_SPOTS, CARPATHIA_WALK } from "./carpathiaDecks";
 import { CONCORDIA_SPOTS, CONCORDIA_WALK } from "./concordiaDecks";
 import { FITZGERALD_SPOTS, FITZGERALD_WALK } from "./fitzgeraldDecks";
 import { LUSITANIA_SPOTS, LUSITANIA_WALK } from "./lusitaniaDecks";
+import { NORMANDIE_SPOTS, NORMANDIE_WALK } from "./normandieDecks";
 import { POSEIDON_SPOTS, POSEIDON_WALK } from "./poseidonDecks";
 import { TITANIC_SPOTS, TITANIC_WALK } from "./titanicDecks";
 import type { DeckSpot, WalkMap } from "./types";
@@ -77,6 +78,12 @@ export const SHIP_WALKS: Partial<Record<ShipId, ShipWalk>> = {
     deck: POSEIDON_WALK,
     interior: POSEIDON_INTERIOR,
     spots: POSEIDON_SPOTS,
+  },
+  // Her open decks only (no rooms yet: her first-class dining room is a
+  // follow-up).
+  normandie: {
+    deck: NORMANDIE_WALK,
+    spots: NORMANDIE_SPOTS,
   },
 };
 

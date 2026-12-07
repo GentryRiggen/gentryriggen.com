@@ -1704,10 +1704,71 @@ function buildUnderwater(ctx: Ctx): void {
       }
     mergeInto(hullBuf, tmp, sheer);
   }
+  if (r.whaleback) buildWhaleback(ctx, r.whaleback);
   for (const p of r.propellers) {
     if (!inPart(ctx, p.hub)) continue;
     buildPropeller(ctx.d.bronze, p.hub, p.radius, p.blades, p.phase, q.cylSeg);
   }
+}
+
+/**
+ * The whaleback (`ShipRecipe.whaleback`, the Normandie's): a rounded cover
+ * over the deck from `x0` to the stem, its edges on the deck edge, its
+ * crown `rise` over the deck, easing down into the stem head; an upright
+ * screen closes its after end. In the hull's list, painted by height.
+ */
+function buildWhaleback(
+  ctx: Ctx,
+  w: NonNullable<ShipRecipe["whaleback"]>
+): void {
+  const { r, q } = ctx;
+  const stem = r.hull.xMax - 0.05;
+  if (!inPart(ctx, [(w.x0 + stem) / 2, 0, r.spec.sheerZ(stem)])) return;
+  const sheer = (x: number) => r.spec.sheerZ(x);
+  const tmp = new GeoBuffer({ uv: true, uv1: true, extra: "aSheer" });
+  const cols = Math.max(8, Math.round((stem - w.x0) / (q.colStep * 1.5)));
+  const segs = Math.max(6, Math.round(q.cylSeg * 1.2));
+  const ids: number[][] = [];
+  const crown = (x: number) => {
+    const t = (x - w.x0) / (stem - w.x0);
+    return w.rise * Math.sqrt(Math.max(0, 1 - t ** 4));
+  };
+  for (let i = 0; i <= cols; i += 1) {
+    const x = w.x0 + ((stem - w.x0) * i) / cols;
+    const hw = r.hull.topHalfBreadth(x);
+    const z0 = sheer(x);
+    const H = crown(x);
+    const row: number[] = [];
+    for (let k = 0; k <= segs; k += 1) {
+      const th = (k / segs) * Math.PI;
+      const sn = Math.sin(th);
+      row.push(tmp.vertex([x, hw * Math.cos(th), z0 + H * Math.pow(sn, 0.55)]));
+    }
+    ids.push(row);
+  }
+  for (let i = 0; i < cols; i += 1)
+    for (let k = 0; k < segs; k += 1) {
+      // k runs port to starboard: wound to face up and out.
+      tmp.tri(ids[i][k], ids[i + 1][k + 1], ids[i + 1][k]);
+      tmp.tri(ids[i][k], ids[i][k + 1], ids[i + 1][k + 1]);
+    }
+  // The after screen: a fan from the deck's middle, facing aft.
+  const x = w.x0;
+  const hw = r.hull.topHalfBreadth(x);
+  const mid = tmp.vertex([x, 0, sheer(x)]);
+  const ring: number[] = [];
+  for (let k = 0; k <= segs; k += 1) {
+    const th = (k / segs) * Math.PI;
+    ring.push(
+      tmp.vertex([
+        x,
+        hw * Math.cos(th),
+        sheer(x) + w.rise * Math.pow(Math.sin(th), 0.55),
+      ])
+    );
+  }
+  for (let k = 0; k < segs; k += 1) tmp.tri(mid, ring[k + 1], ring[k]);
+  mergeInto(ctx.d.hull, tmp, sheer);
 }
 
 /** Copies a buffer's triangles into the hull list (zero uvs, own sheer). */

@@ -46,6 +46,12 @@ export interface SimFrame {
    * (`superstructure[i].id`): the X-ray's rooms. Missing otherwise.
    */
   boxWater?: number[];
+  /**
+   * Each hose's water coming aboard now (m³/s, as `ShipSpec.hoses`, after
+   * `SimOptions.fireWater`; 0 while it is off), only for a ship with hoses
+   * (the fire at Pier 88): the scene's arcs and spray. Missing otherwise.
+   */
+  hoseM3s?: number[];
 }
 
 export interface SimTrack {
@@ -153,6 +159,10 @@ export function sampleTrack(track: SimTrack, t: number): SimFrame {
           ),
         }
       : {}),
+    // A hose is on or off: the nearer frame's (no fade between them).
+    ...((u < 0.5 ? a : b).hoseM3s
+      ? { hoseM3s: (u < 0.5 ? a : b).hoseM3s }
+      : {}),
   };
 }
 
@@ -237,6 +247,9 @@ export function sampleTrackInto(
     bw.length = ba.length;
     for (let k = 0; k < ba.length; k += 1) bw[k] = lerp(ba[k], bb[k], u);
   } else if (out.boxWater) out.boxWater = undefined;
+  const hoses = (u < 0.5 ? a : b).hoseM3s;
+  if (hoses) out.hoseM3s = hoses;
+  else if (out.hoseM3s) out.hoseM3s = undefined;
   return out;
 }
 

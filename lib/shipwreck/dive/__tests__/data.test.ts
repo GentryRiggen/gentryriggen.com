@@ -130,21 +130,37 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   concordia: ["rock", "name", "fan-mussel", "ledge"],
   poseidon: ["name", "propellers", "rudder", "bell"],
   olympic: ["name", "anchors", "telemotor", "propellers", "foremast"],
+  // R20 of the Normandie's spec (its anchor added: two of R20's finds lie
+  // over the water in her real rest).
+  normandie: ["name", "anchor", "propeller", "windows", "forefoot", "funnels"],
 };
 
-/** The spec's "Sources (URLs)" list, read from the spec itself. */
+/**
+ * The specs' source lists, read from the specs themselves: the dive's
+ * "Sources (URLs)" and each later ship's "Sources:" (the Normandie's).
+ */
 function specSources(): Set<string> {
-  const spec = readFileSync(
-    join(
-      __dirname,
-      "../../../../docs/superpowers/specs/2026-12-05-shipwreck-dive-design.md"
+  const read = (name: string) =>
+    readFileSync(
+      join(__dirname, "../../../../docs/superpowers/specs", name),
+      "utf8"
+    );
+  const block = (spec: string, heading: string) => {
+    const from = spec.indexOf(heading);
+    if (from < 0) throw new Error(`no ${heading}`);
+    const to = spec.indexOf("\n## ", from);
+    return spec.slice(from, to < 0 ? undefined : to);
+  };
+  const urls = (text: string) => text.match(/https:\/\/\S+/g) ?? [];
+  const normandie = read("2026-12-06-shipwreck-normandie-design.md");
+  const from = normandie.indexOf("\nSources:\n");
+  const to = normandie.indexOf("\n\n", normandie.indexOf("- [", from));
+  return new Set([
+    ...urls(
+      block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),
-    "utf8"
-  );
-  const from = spec.indexOf("### Sources (URLs)");
-  const to = spec.indexOf("\n## ", from);
-  const block = spec.slice(from, to < 0 ? undefined : to);
-  return new Set(block.match(/https:\/\/\S+/g) ?? []);
+    ...urls(normandie.slice(from, to)),
+  ]);
 }
 
 describe("dive finds against the spec", () => {

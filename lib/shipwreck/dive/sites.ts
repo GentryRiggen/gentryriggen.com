@@ -100,6 +100,9 @@ const S = {
   olympicScrap:
     "https://www.ncl.ac.uk/mediav8/engineering/files/Highlights-TITANIC-and-OLYMPIC.pdf",
   solentVis: "https://wightspirit.co.uk/",
+  normandieW: "https://en.wikipedia.org/wiki/SS_Normandie",
+  lafayetteW: "https://en.wikipedia.org/wiki/USS_Lafayette_(AP-53)",
+  nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
 /** The sources the finds and sites cite (full URLs). */
@@ -381,6 +384,45 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "Off Giglio, Italy, in shallow blue water. The real Costa Concordia was lifted and taken away in 2014: this is how she lay before that.",
     sources: [S.concordiaW, S.cbs, S.sciAm, S.seagrass, S.maregiglio],
+  },
+
+  // The slip on the north side of Pier 88, West 48th Street, Manhattan,
+  // where she lay on her port side from 10 February 1942 until she was
+  // righted on 7 August 1943 [WP-L]. Her salvage divers worked in mud, oil
+  // and almost no light [NHHC]. The slip's depth is not found: her spec's
+  // 14 m (ruling R5, 12–16 m). No life is reported at the wreck (R34):
+  // none is drawn.
+  normandie: {
+    story: "normandie",
+    place: "the slip beside Pier 88, on the Hudson River in New York",
+    realDepthM: 14,
+    water: {
+      // Brown-green river water with silt and oil from the fire.
+      surface: 0x4f4c34,
+      deep: 0x15140c,
+      // "Almost no light", mud and oil [NHHC]: no figure found, an
+      // estimate (ours, 1–4 m).
+      visibilityM: 3,
+      // Shallow but thick with silt: the daylight is gone a few metres
+      // down (estimate).
+      lightGoneM: 10,
+      // The 6 m arrival is past her 3 m: a brighter lamp so her side
+      // reads there (ours, R10; the Lusitania's 3).
+      lampScale: 3,
+    },
+    // As she lay 1942–1943 (R6): eighteen months in the river, no rust
+    // to speak of, a coat of mud and oil.
+    age: 0.05,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x4a4031,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(14),
+    intro:
+      "The Hudson River beside Pier 88, New York, only 14 m down, in dark, muddy water. She was set upright again in 1943 and taken away: this is how she lay before that.",
+    sources: [S.normandieW, S.lafayetteW, S.nhhc],
   },
 
   poseidon: {

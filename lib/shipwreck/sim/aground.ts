@@ -80,7 +80,10 @@ export function beginAground(
   const rest = rule.restDeg * DEG;
   const from = abs(b.roll);
   const pace: [number, number][] = [[realT, from]];
-  for (const [t, deg] of rule.pace) {
+  // Her pace from now (`paceFromStart`), or from the first event.
+  const t0 = rule.paceFromStart ? realT : 0;
+  for (const [tp, deg] of rule.pace) {
+    const t = t0 + tp;
     const r = min(abs(rest), abs(deg) * DEG);
     if (t > realT && r > pace[pace.length - 1][1]) pace.push([t, r]);
   }

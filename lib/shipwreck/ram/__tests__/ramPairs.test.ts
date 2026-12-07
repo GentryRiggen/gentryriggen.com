@@ -11,8 +11,8 @@ import { ramRun } from "../ramSpec";
  * both runs, the struck ship's and the rammer's, play to an end the sim
  * already has, with no NaN, and each fate is recorded below (a
  * regression net: a physics change that moves one updates the table and
- * the ram README together). A sims-lane test (jest.sims.js): 56 pairs,
- * 112 runs, about a minute.
+ * the ram README together). A sims-lane test (jest.sims.js): 110 pairs,
+ * 220 runs, a few minutes.
  *
  * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
  * (any end but floating); "floor" (the sim ends her `floated` in Cowes
@@ -60,6 +60,16 @@ set("icon", {
   poseidon: "floor",
   fitzgerald: "sank",
 });
+// The Normandie (1.36) as the rammer, at her 29 knots: she sends the
+// Lusitania, the Carpathia and the Icon to the floor and sinks the
+// Fitzgerald. As the target (stopped or at 16 knots, her 313 m beside
+// every rammer) she takes about 14,400 t into her middle and floats on.
+set("normandie", {
+  lusitania: "floor",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  icon: "floor",
+});
 
 /** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
  *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
@@ -74,6 +84,15 @@ const LIMITED = new Set([
   "icon>fitzgerald",
   "icon>poseidon",
   "poseidon>icon",
+  // The Normandie's 29 knots (1.36): her blow outruns the approach limit
+  // into every ship but the Lusitania, the Carpathia and the Concordia
+  // (whose sides take the whole of it).
+  "normandie>titanic",
+  "normandie>olympic",
+  "normandie>fitzgerald",
+  "normandie>britannic",
+  "normandie>poseidon",
+  "normandie>icon",
 ]);
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

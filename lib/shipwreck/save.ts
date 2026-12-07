@@ -113,7 +113,22 @@ export interface ShipWhatIf {
   /** Wave ships (1.11): the wave as it was, a smaller one or one from
    *  ahead (default "real"). */
   wave?: WhatIfWave;
+  /** Fire ships (1.36, the Normandie): how much water the firefighters
+   *  pour (default "real"). An unknown value is dropped on load, never a
+   *  reset: an optional field, so no new save version. */
+  fireWater?: WhatIfFireWater;
+  /** Fire ships (1.36): her sea cocks opened to set her down upright on
+   *  the river bottom (default false). */
+  seaCocks?: boolean;
 }
+
+/** A fire ship's What-if water (`SimOptions.fireWater`). */
+export type WhatIfFireWater = "little" | "real" | "lot";
+export const WHAT_IF_FIRE_WATERS: readonly WhatIfFireWater[] = [
+  "little",
+  "real",
+  "lot",
+];
 
 /** A wave ship's What-if wave. */
 export type WhatIfWave = "real" | "smaller" | "ahead";
@@ -253,6 +268,9 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       if (typeof value.toSea === "boolean") entry.toSea = value.toSea;
       if ((WHAT_IF_WAVES as readonly unknown[]).includes(value.wave))
         entry.wave = value.wave as WhatIfWave;
+      if ((WHAT_IF_FIRE_WATERS as readonly unknown[]).includes(value.fireWater))
+        entry.fireWater = value.fireWater as WhatIfFireWater;
+      if (typeof value.seaCocks === "boolean") entry.seaCocks = value.seaCocks;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

@@ -42,6 +42,7 @@ import {
 import {
   type Body,
   type CrossLink,
+  type DrainLink,
   FLOOR_MEMO_M,
   type FloorFn,
   type SpillLink,
@@ -178,7 +179,24 @@ export interface SimOptions {
   /** The wave ship's wave (`spec.wave`): as it was, the smaller one, or
    *  from ahead (no roll rule). Default "real". */
   wave?: WaveVariant;
+  /** How much water the firefighters pour (`spec.hoses`): a little (¼ of
+   *  every rate), the real amount, or a lot (1½×): FIRE_WATER. Default
+   *  "real". */
+  fireWater?: FireWater;
+  /** Open her sea cocks (`spec.seaCocks`): added to the run's openings.
+   *  Default false. */
+  seaCocks?: boolean;
 }
+
+/** A fire's water (`SimOptions.fireWater`). */
+export type FireWater = "little" | "real" | "lot";
+
+/** Each `FireWater` choice's factor on every hose's rate. */
+export const FIRE_WATER: Readonly<Record<FireWater, number>> = {
+  little: 0.25,
+  real: 1,
+  lot: 1.5,
+};
 
 const DEG = Math.PI / 180;
 const SETTLE_S = 300;
@@ -205,6 +223,8 @@ export const FINISHER_SPOT = "finisher";
  */
 export function whatIfSpots(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
+  // A fire's What if is the water and the sea cocks (`SimOptions`), no spots.
+  if (spec.cause === "fire") return [];
   if (spec.cause === "storm") {
     const deck = spec.deckOpenings ?? [];
     const spots = deck.filter((d) => d.kind === "hatch").map((d) => d.id);
@@ -237,6 +257,9 @@ export function whatIfOpenings(
   wave: WaveVariant = "real"
 ): RunOpening[] {
   if (spec.cause === "wave") return waveOpenings(spec, ids, wave);
+  // A fire's openings are her own (cargo ports and doors on her side,
+  // open that day) whatever is chosen: her What if is `SimOptions`.
+  if (spec.cause === "fire") return [...spec.realNight];
   if (spec.cause === "storm") return stormOpenings(spec, ids);
   if (spec.cause === "torpedo")
     return spec.torpedo
@@ -314,6 +337,7 @@ function stormOpenings(spec: ShipSpec, ids: readonly string[]): RunOpening[] {
  */
 export function whatIfRealIds(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
+  if (spec.cause === "fire") return [];
   if (spec.cause === "storm") {
     // Every hatch, her topside damage, and each grounding strip her real
     // run holds.
@@ -689,6 +713,10 @@ interface World {
   /** The real wave's box flood (`spec.wave.boxFlood`, a rule): each box's
    *  index and its fill and pace; empty for any other run. */
   boxFlood: { k: number; fill: number; fromU: number; toU: number }[];
+  /** The hoses (`spec.hoses`): each one's box cells (indices into the
+   *  whole body's `boxes`: the named boxes, or their rooms on the hose's
+   *  side), its rate this run (m³/s) and its times. */
+  hoses: { boxes: number[]; m3s: number; fromT: number; toT: number }[];
 }
 
 /** A hole in compartment `i`, or in box `box` (`spec.superstructure`). */
@@ -700,7 +728,56 @@ interface RunHole {
 
 /** The whole body's cell a hole opens into (before any break). */
 function cellFor(body: Body, p: RunHole): Cell {
-  return p.box === undefined ? body.cells[p.i] : body.boxes[p.box];
+  return p.box === undefined
+    ? hullCellFor(body.cells, p.i, p.o)
+    : (body.boxes.find((c) => c.boxIndex === p.box && inBand(c, p.o.y)) ??
+        body.boxes[p.box]);
+}
+
+/**
+ * The cell of compartment i an opening opens into: under a tween deck or
+ * the room over it on its side (`tweenDeck`), by its middle height; the
+ * compartment's own cell for every other ship.
+ */
+function hullCellFor(
+  cells: readonly Cell[],
+  i: number,
+  o: Cell["openings"][number]
+): Cell {
+  return cells.find((c) => c.comp === i && holdsOpening(c, o)) ?? cells[i];
+}
+
+/** Does a hull cell hold the opening (its cut and room, if any)? */
+function holdsOpening(c: Cell, o: Cell["openings"][number]): boolean {
+  const clip = c.slice.clip;
+  if (!clip) return true;
+  const z = (o.zLow + o.zHigh) / 2;
+  if (clip.zHi !== undefined && z > clip.zHi) return false;
+  if (clip.zLo !== undefined && z < clip.zLo) return false;
+  return inBand(c, o.y);
+}
+
+/** Is ship-frame y in the cell's room (`Slice.band`; any y without one)? */
+function inBand(c: Cell, y: number): boolean {
+  const band = c.slice.band;
+  return !band || (y >= band[0] && y <= band[1]);
+}
+
+/** A box's rooms' y ranges (`superstructure[i].rooms`), starboard first;
+ *  null for a box of one room. */
+function roomBands(
+  bx: ShipSpec["superstructure"][number]
+): (readonly [number, number])[] | null {
+  const walls = bx.rooms?.wallsY;
+  if (!walls || walls.length === 0) return null;
+  return bandsOf(walls);
+}
+
+/** Rooms' y ranges between fore-and-aft walls at `wallsY`, starboard
+ *  first (the outer ones run to her side). */
+function bandsOf(wallsY: readonly number[]): (readonly [number, number])[] {
+  const edges = [-Infinity, ...wallsY, Infinity];
+  return edges.slice(0, -1).map((lo, i) => [lo, edges[i + 1]] as const);
 }
 
 /** Settle her level before the collision, then open the holes at t = 0. */
@@ -775,6 +852,15 @@ function yRange(span: Span | undefined, hb: number): [number, number] {
   return [-max(hb, span.y), -span.y];
 }
 
+/** A cell's transverse range where the hull is hb wide (span or band). */
+function sliceYRange(
+  s: { span?: Span; band?: readonly [number, number] },
+  hb: number
+): [number, number] {
+  if (s.band) return [max(-hb, s.band[0]), min(hb, s.band[1])];
+  return yRange(s.span, hb);
+}
+
 /**
  * Bulkhead tops water can spill over: every pair of cells end to end (a's
  * forward end on b's after end, a bulkhead at both), over the breadth they
@@ -799,13 +885,18 @@ function linksOf(
         const b = cells[ib];
         if (abs(a.slice.xTo - b.slice.xFrom) > X_EPS) continue;
         if (!a.fwdWall || !b.aftWall) continue;
+        // The space under a tween deck spills nowhere (its top is the
+        // deck); tween rooms spill over the bulkhead tops beside them.
+        if (a.slice.clip?.zHi !== undefined || b.slice.clip?.zHi !== undefined)
+          continue;
         const hb = hullHalfBreadth(hull, a.slice.xTo, a.fwdTopZ - 0.05);
         let breadth: number;
         let y = 0;
-        if (!a.slice.span && !b.slice.span) breadth = 2 * hb;
+        if (!a.slice.span && !b.slice.span && !a.slice.band && !b.slice.band)
+          breadth = 2 * hb;
         else {
-          const ra = yRange(a.slice.span, hb);
-          const rb = yRange(b.slice.span, hb);
+          const ra = sliceYRange(a.slice, hb);
+          const rb = sliceYRange(b.slice, hb);
           const lo = max(ra[0], rb[0]);
           const hi = min(ra[1], rb[1]);
           breadth = hi - lo;
@@ -879,11 +970,12 @@ function crossesOf(hull: HullModel, cells: Cell[]): CrossLink[] {
 }
 
 /**
- * Full-breadth stand-ins over every stretch of wing and centre cells (for
- * the cut quantities that do not add up across a longitudinal bulkhead).
+ * Full-breadth stand-ins over every stretch of wing and centre cells, and
+ * of spaces cut at a tween deck (for the cut quantities that do not add up
+ * across a longitudinal bulkhead or a deck).
  */
 function cutsOf(hull: HullModel, cells: Cell[]): Cell[] {
-  const spanned = cells.filter((c) => c.slice.span);
+  const spanned = cells.filter((c) => c.slice.span || c.slice.clip);
   if (spanned.length === 0) return [];
   const xs = Array.from(
     new Set(spanned.flatMap((c) => [c.slice.xFrom, c.slice.xTo]))
@@ -1046,6 +1138,218 @@ function makeBody(
     ...(w.spec.seabed ? seabedOf(w.spec, xFrom, xTo, w.hull) : {}),
     ...(w.spec.trappedAir ? { air: airOf(w.spec, cells, boxes) } : {}),
   };
+}
+
+/** Water still moving through a body's `drains` (m³/s) above which she is
+ *  not steady: seepage between rooms lists her on for hours. */
+const STEADY_DRAIN_M3S = 1e-4;
+
+/** Length of a box's floor or door opening piece (m) along it. */
+const DRAIN_PIECE_M = 10;
+
+/**
+ * Her boxes' floor openings (`superstructure[i].drainM2`) and the doors
+ * between a box's rooms (`rooms.doorM2`), as point openings (`crossFlow`).
+ * A floor's area goes in pieces at most DRAIN_PIECE_M long along the box
+ * at each of its `drainY` (default the centre line), from the room there
+ * down into the box it stands on (a box whose top is its floor, holding
+ * that x and y; its room there) or else the hull compartment at that x
+ * (the one whose span holds y; over a tween deck, its room holding y). A
+ * wall's doors go in pieces along it at the floor. `hullCells`,
+ * `boxCells`: the whole body's (tween rooms and box rooms included);
+ * indices into `Body.all` (hull cells first).
+ */
+function drainsOf(
+  spec: ShipSpec,
+  hull: HullModel,
+  hullCells: readonly Cell[],
+  boxCells: readonly Cell[]
+): DrainLink[] {
+  const out: DrainLink[] = [];
+  const boxes = spec.superstructure;
+  const nCells = hullCells.length;
+  const roomAt = (k: number, y: number) =>
+    boxCells.findIndex((c) => c.boxIndex === k && inBand(c, y));
+  boxes.forEach((bx, k) => {
+    const len = bx.toX - bx.fromX;
+    const parts = Math.max(1, Math.ceil(len / DRAIN_PIECE_M - 1e-9));
+    const area = bx.drainM2 ?? 0;
+    const ys = bx.drainY && bx.drainY.length > 0 ? bx.drainY : [0];
+    const walls = bx.rooms && bx.rooms.doorM2 > 0 ? bx.rooms.wallsY : [];
+    for (let p = 0; p < parts; p += 1) {
+      const x = bx.fromX + (len * (p + 0.5)) / parts;
+      const z = bx.baseZ ?? spec.sheerZ(x);
+      const deckHb = sectionAt(hull, x).hb;
+      const hb = deckHb[deckHb.length - 1];
+      if (area > 0)
+        for (const y of ys) {
+          const from = roomAt(k, y);
+          if (from < 0) continue;
+          const under = boxes.findIndex(
+            (o, j) =>
+              j !== k &&
+              abs(o.topZ - z) < 0.05 &&
+              x >= o.fromX &&
+              x <= o.toX &&
+              abs(y) <= min(hb, o.halfBreadthM ?? Infinity)
+          );
+          let b = under >= 0 ? roomAt(under, y) : -1;
+          if (b >= 0) b += nCells;
+          else
+            b = hullCells.findIndex((c) => {
+              // Under a tween deck: the room over it takes the water.
+              if (c.slice.clip?.zHi !== undefined) return false;
+              if (x < c.slice.xFrom || x > c.slice.xTo) return false;
+              if (c.slice.span) {
+                const [lo, hi] = yRange(c.slice.span, Infinity);
+                if (y < lo || y > hi) return false;
+              }
+              return inBand(c, y);
+            });
+          if (b < 0) continue;
+          out.push({
+            a: nCells + from,
+            b,
+            area: area / parts / ys.length,
+            x,
+            y,
+            z,
+          });
+        }
+      // The doors in each wall between two rooms, where she is that wide.
+      for (const y of walls) {
+        if (abs(y) >= hb) continue;
+        const a = roomAt(k, y - 1e-6);
+        const b = roomAt(k, y + 1e-6);
+        if (a < 0 || b < 0 || a === b) continue;
+        out.push({
+          a: nCells + a,
+          b: nCells + b,
+          area: (bx.rooms as NonNullable<typeof bx.rooms>).doorM2 / parts,
+          x,
+          y,
+          z,
+        });
+      }
+    }
+  });
+  return out;
+}
+
+/**
+ * Her tween decks' openings (`Compartment.tweenDeck`), as point openings
+ * at the deck (`crossFlow`), in pieces at most DRAIN_PIECE_M long along
+ * the space: down from each room into the space under the deck at the
+ * room's middle (`downM2PerM`), and across each wall between two rooms
+ * (`doorM2PerM`). Indices into `cells` (the whole body's hull cells).
+ */
+function tweenLinksOf(
+  spec: ShipSpec,
+  hull: HullModel,
+  cells: readonly Cell[]
+): DrainLink[] {
+  const out: DrainLink[] = [];
+  spec.compartments.forEach((comp, i) => {
+    const td = comp.tweenDeck;
+    if (!td) return;
+    const rooms: number[] = [];
+    cells.forEach((c, j) => {
+      if (c.comp === i && c.slice.clip?.zLo !== undefined) rooms.push(j);
+    });
+    const from = cells[i].slice.xFrom;
+    const len = cells[i].slice.xTo - from;
+    if (len <= 0) return;
+    const parts = Math.max(1, Math.ceil(len / DRAIN_PIECE_M - 1e-9));
+    const piece = len / parts;
+    for (let p = 0; p < parts; p += 1) {
+      const x = from + piece * (p + 0.5);
+      const hb = hullHalfBreadth(hull, x, td.z);
+      if (hb <= 0) continue;
+      for (const r of rooms) {
+        const band = cells[r].slice.band as readonly [number, number];
+        const lo = max(-hb, band[0]);
+        const hi = min(hb, band[1]);
+        if (hi - lo <= 0 || td.downM2PerM <= 0) continue;
+        out.push({
+          a: r,
+          b: i,
+          area: (td.downM2PerM * piece * (hi - lo)) / (2 * hb),
+          x,
+          y: (lo + hi) / 2,
+          z: td.z,
+        });
+      }
+      if (td.doorM2PerM > 0)
+        for (const y of td.wallsY) {
+          if (abs(y) >= hb) continue;
+          const a = rooms.find((r) => inBand(cells[r], y - 1e-6));
+          const b = rooms.find((r) => inBand(cells[r], y + 1e-6));
+          if (a === undefined || b === undefined || a === b) continue;
+          out.push({ a, b, area: td.doorM2PerM * piece, x, y, z: td.z });
+        }
+    }
+  });
+  return out;
+}
+
+/**
+ * The hoses of a run (`spec.hoses`), their rates by `opts.fireWater`:
+ * each into its named boxes' cells (`boxCells`, the whole body's), in a
+ * box with rooms only the rooms reaching the hose's side.
+ */
+function hosesOf(
+  spec: ShipSpec,
+  opts: SimOptions,
+  boxCells: readonly Cell[]
+): World["hoses"] {
+  const factor = FIRE_WATER[opts.fireWater ?? "real"];
+  return (spec.hoses ?? []).map((h) => ({
+    boxes: h.into.flatMap((id) => {
+      const k = spec.superstructure.findIndex((s) => s.id === id);
+      if (k < 0) throw new Error(`${spec.id}: hose "${h.id}" into "${id}"`);
+      const out: number[] = [];
+      boxCells.forEach((c, j) => {
+        if (c.boxIndex !== k) return;
+        const band = c.slice.band;
+        if (!band || (h.side === "port" ? band[1] > 0 : band[0] < 0))
+          out.push(j);
+      });
+      return out;
+    }),
+    m3s: h.m3s * factor,
+    fromT: h.fromT,
+    toT: h.toT,
+  }));
+}
+
+/** Is a hose pouring at shown time t? */
+function hoseOn(h: World["hoses"][number], t: number): boolean {
+  return h.m3s > 0 && t >= h.fromT && t < h.toT;
+}
+
+/**
+ * The hoses' water this step (`Body.hoseIn`): each hose on now pours its
+ * rate into its boxes, shared by the room each has left; only into the
+ * whole hull afloat (after a break nothing is aimed at the halves).
+ */
+function pourHoses(w: World): void {
+  const b = w.bodies[0];
+  if (w.hoses.length === 0) return;
+  if (w.broken || b.mode !== "float") {
+    b.hoseIn = undefined;
+    return;
+  }
+  const into = b.hoseIn ?? (b.hoseIn = new Float64Array(b.all.length));
+  into.fill(0);
+  const n = b.cells.length;
+  for (const h of w.hoses) {
+    if (!hoseOn(h, w.t)) continue;
+    let room = 0;
+    for (const k of h.boxes) room += max(0, b.boxes[k].cap - b.boxes[k].water);
+    if (room <= 0) continue;
+    for (const k of h.boxes)
+      into[n + k] += (h.m3s * max(0, b.boxes[k].cap - b.boxes[k].water)) / room;
+  }
 }
 
 /** A trapped-air ship's cells' air (`spec.trappedAir`), each at the surface. */
@@ -1275,6 +1579,8 @@ function buildWorld(
   for (const o of given)
     if (isDeckOpening(o)) deckGiven.push(o);
     else openings.push(o);
+  // Her sea cocks, opened on purpose (`spec.seaCocks`), with the option.
+  if (opts.seaCocks && spec.seaCocks) openings.push(...spec.seaCocks);
   const deckList = deckGiven.length > 0 ? deckGiven : (spec.deckOpenings ?? []);
   const hull = buildHull(spec);
   const whole = hullSlice(hull, hull.xMin, hull.xMax);
@@ -1307,7 +1613,13 @@ function buildWorld(
   const mass = buildMass(spec, hull, fullArea, boxSlices);
   const cells = spec.compartments.map((c, i) =>
     makeCell(
-      hullSlice(hull, c.fromX, c.toX, c.span),
+      hullSlice(
+        hull,
+        c.fromX,
+        c.toX,
+        c.span,
+        c.tweenDeck ? { zHi: c.tweenDeck.z } : undefined
+      ),
       i,
       false,
       c.aftBulkheadTopZ,
@@ -1325,6 +1637,26 @@ function buildWorld(
     cells[i].pumped =
       c.pumped ?? (ownPumps || c.kind === "boiler" || c.kind === "engine");
     if (c.burstM2 !== undefined) cells[i].burst = c.burstM2;
+  });
+  // Tween decks (`tweenDeck`, the sim's own): the rooms over each cut
+  // space, after every compartment's own cell (which keeps index i).
+  spec.compartments.forEach((c, i) => {
+    const td = c.tweenDeck;
+    if (!td) return;
+    for (const band of bandsOf(td.wallsY))
+      cells.push(
+        makeCell(
+          hullSlice(hull, c.fromX, c.toX, c.span, { zLo: td.z, band }),
+          i,
+          false,
+          c.aftBulkheadTopZ,
+          c.fwdBulkheadTopZ,
+          wallAt(spec.compartments, i, "aft"),
+          wallAt(spec.compartments, i, "fwd"),
+          c.permeability ?? PERMEABILITY[c.kind],
+          0
+        )
+      );
   });
   const boxes = boxSlices.map((s, k) =>
     makeCell(s, -1, true, 0, 0, false, false, BOX_PERMEABILITY, 0, k)
@@ -1344,8 +1676,45 @@ function buildWorld(
         )),
     spec.cause !== "mine" || holdsRealMine(spec, openings)
   );
+  // Rooms side by side in a box (`rooms`, the sim's own): its first room
+  // in the box's place, the others after every box.
+  const rooms: Cell[] = [];
+  spec.superstructure.forEach((s, k) => {
+    roomBands(s)?.forEach((band, r) => {
+      const room = makeCell(
+        boxSlice(
+          hull,
+          spec.sheerZ,
+          s.fromX,
+          s.toX,
+          s.topZ,
+          s.halfBreadthM,
+          s.baseZ,
+          s.overhangM ?? 0,
+          band
+        ),
+        -1,
+        true,
+        0,
+        0,
+        false,
+        false,
+        BOX_PERMEABILITY,
+        0,
+        k
+      );
+      if (r === 0) boxes[k] = room;
+      else rooms.push(room);
+    });
+  });
   const ctx = { spec, hull, mass, doors };
-  const body = makeBody(ctx, "whole", cells, boxes);
+  const body = makeBody(ctx, "whole", cells, boxes.concat(rooms));
+  // Her boxes' floor openings (`drainM2`) to the spaces under them, and
+  // the doors between rooms.
+  const drains = drainsOf(spec, hull, cells, body.boxes).concat(
+    tweenLinksOf(spec, hull, cells)
+  );
+  if (drains.length > 0) body.drains = drains;
   // Green water on her open deck: the whole hull's (a break ends it).
   body.deckWater = makeDeckWater(spec, hull);
 
@@ -1422,7 +1791,9 @@ function buildWorld(
     hull,
     mass,
     bodies: [body],
-    compCapacity: cells.map((c) => c.cap),
+    compCapacity: spec.compartments.map((_, i) =>
+      cells.reduce((v, c) => (c.comp === i ? v + c.cap : v), 0)
+    ),
     realT: 0,
     t: 0,
     nextFrameT: 0,
@@ -1498,6 +1869,7 @@ function buildWorld(
       variant === "real" && spec.wave?.boxFlood
         ? boxFloodOf(spec, spec.wave.boxFlood, hullOpenings)
         : [],
+    hoses: hosesOf(spec, opts, body.boxes),
     probe: opts.probe,
     forecastle: fwdBox
       ? { x: (fwdBox.fromX + fwdBox.toX) / 2, z: fwdBox.topZ }
@@ -1568,6 +1940,11 @@ function frame(w: World): SimFrame {
   // Her deck's green water while she is whole (the liners have none).
   const deck = w.broken ? null : w.bodies[0].deckWater;
   const boxWater = w.namedBoxes ? boxFill(w) : null;
+  const pouring = !w.broken && w.bodies[0].mode === "float";
+  const hoseM3s =
+    w.hoses.length > 0
+      ? w.hoses.map((h) => (pouring && hoseOn(h, w.t) ? h.m3s : 0))
+      : null;
   return {
     t: w.t,
     realT: w.realT,
@@ -1584,6 +1961,7 @@ function frame(w: World): SimFrame {
       .map((b) => b.part),
     ...(deck ? { deckWater: Array.from(deck.vol) } : {}),
     ...(boxWater ? { boxWater } : {}),
+    ...(hoseM3s ? { hoseM3s } : {}),
   };
 }
 
@@ -1631,7 +2009,7 @@ function breakUp(w: World, xRaw: number): void {
     else {
       const len = c.slice.xTo - c.slice.xFrom;
       const aft = makeCell(
-        hullSlice(w.hull, c.slice.xFrom, x, c.slice.span),
+        hullSlice(w.hull, c.slice.xFrom, x, c.slice.span, c.slice.clip),
         c.comp,
         false,
         c.aftTopZ,
@@ -1642,7 +2020,7 @@ function breakUp(w: World, xRaw: number): void {
         (c.cross * (x - c.slice.xFrom)) / len
       );
       const fwd = makeCell(
-        hullSlice(w.hull, x, c.slice.xTo, c.slice.span),
+        hullSlice(w.hull, x, c.slice.xTo, c.slice.span, c.slice.clip),
         c.comp,
         false,
         c.aftTopZ,
@@ -1675,8 +2053,10 @@ function breakUp(w: World, xRaw: number): void {
   }
   const sternBoxes: Cell[] = [];
   const bowBoxes: Cell[] = [];
-  w.spec.superstructure.forEach((s, i) => {
-    const c = whole.boxes[i];
+  // Each box cell (a room of one too), in the whole body's order.
+  whole.boxes.forEach((c) => {
+    const i = c.boxIndex;
+    const s = w.spec.superstructure[i];
     if (s.toX <= x) sternBoxes.push(c);
     else if (s.fromX >= x) bowBoxes.push(c);
     else {
@@ -1689,7 +2069,8 @@ function breakUp(w: World, xRaw: number): void {
           s.topZ,
           s.halfBreadthM,
           s.baseZ,
-          s.overhangM
+          s.overhangM ?? 0,
+          c.slice.band
         ),
         -1,
         true,
@@ -1710,7 +2091,8 @@ function breakUp(w: World, xRaw: number): void {
           s.topZ,
           s.halfBreadthM,
           s.baseZ,
-          s.overhangM
+          s.overhangM ?? 0,
+          c.slice.band
         ),
         -1,
         true,
@@ -1915,24 +2297,27 @@ function under(w: World, b: Body): void {
   if (w.bodies.every((p) => p.mode !== "float")) w.sankAtT = w.t;
 }
 
-/** The cell that now holds compartment i at ship-frame x (after a break too). */
-function cellAt(w: World, i: number, x: number): Cell | null {
+/** The cell that now holds compartment i's opening o (after a break too;
+ *  under or over a tween deck by its height and side). */
+function cellAt(w: World, i: number, o: Cell["openings"][number]): Cell | null {
+  const x = o.x;
   let best: Cell | null = null;
   for (const b of w.bodies)
     for (const c of b.cells) {
-      if (c.comp !== i) continue;
+      if (c.comp !== i || !holdsOpening(c, o)) continue;
       if (x >= c.slice.xFrom - X_EPS && x <= c.slice.xTo + X_EPS) return c;
       best = best ?? c;
     }
   return best;
 }
 
-/** The cell that now holds box k at ship-frame x (after a break too). */
-function boxAt(w: World, k: number, x: number): Cell | null {
+/** The cell that now holds box k at ship-frame x and y (after a break
+ *  too; in a box with rooms, the room holding y). */
+function boxAt(w: World, k: number, x: number, y: number): Cell | null {
   let best: Cell | null = null;
   for (const b of w.bodies)
     for (const c of b.boxes) {
-      if (c.boxIndex !== k) continue;
+      if (c.boxIndex !== k || !inBand(c, y)) continue;
       if (x >= c.slice.xFrom - X_EPS && x <= c.slice.xTo + X_EPS) return c;
       best = best ?? c;
     }
@@ -1942,7 +2327,8 @@ function boxAt(w: World, k: number, x: number): Cell | null {
 /** Floor contact afloat: the first touch of each end is its landing. */
 function touched(w: World, b: Body): void {
   if (!b.grounded) return;
-  w.fast = true;
+  // A story of hours on the mud keeps the slow step (`slowOnFloor`).
+  if (!w.spec.slowOnFloor) w.fast = true;
   w.wayLost = true;
   const bow = b.part === "bow" || (b.part === "whole" && b.touchBow);
   const stern = b.part === "stern" || (b.part === "whole" && b.touchStern);
@@ -2116,8 +2502,8 @@ function step(w: World): void {
   while (w.timed.length > 0 && w.timed[0].t <= w.t) {
     const p = w.timed.shift() as World["timed"][number];
     (p.box === undefined
-      ? cellAt(w, p.i, p.o.x)
-      : boxAt(w, p.box, p.o.x)
+      ? cellAt(w, p.i, p.o)
+      : boxAt(w, p.box, p.o.x, p.o.y)
     )?.openings.push(p.o);
   }
   // A torpedo that lands while some part of her still floats.
@@ -2189,6 +2575,7 @@ function step(w: World): void {
     for (const b of w.bodies)
       if (!b.rock && b.mode === "float" && rock.x >= b.xFrom && rock.x <= b.xTo)
         b.rock = { m: rock.massT * 1000, x: rock.x, y: rock.y, z: rock.z };
+  pourHoses(w);
   if (!w.steady) {
     for (const b of w.bodies) {
       if (b.mode === "float" && b.frozen) continue;
@@ -2331,7 +2718,8 @@ function step(w: World): void {
     (rogue
       ? groupPassed(rogue, w.realT)
       : w.t > 1800 && !(w.sea && w.sea.storm)) &&
-    w.timed.length === 0
+    w.timed.length === 0 &&
+    !w.hoses.some((h) => h.m3s > 0 && w.t < h.toT)
   ) {
     for (const b of w.bodies) {
       if (b.mode !== "float" || b.frozen || b.aground) continue;
@@ -2349,11 +2737,14 @@ function step(w: World): void {
           ((w.spec.cause === "torpedo" ||
             w.spec.cause === "mine" ||
             w.spec.cause === "rocks" ||
-            w.spec.cause === "collision") &&
+            w.spec.cause === "collision" ||
+            w.spec.cause === "fire") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&
-        abs(b.vz) < 1e-3;
+        abs(b.vz) < 1e-3 &&
+        // Water still running between her boxes and rooms (`drains`).
+        !((b.drainFlow ?? 0) > STEADY_DRAIN_M3S);
       b.steadyFor = still ? b.steadyFor + dt : 0;
       if (b.steadyFor >= STEADY_HOLD_S) b.frozen = true;
       // Settled (1.5): only a ship whose U-boat comes back (the Carpathia's
@@ -2421,9 +2812,12 @@ function step(w: World): void {
       ? "aground"
       : afloat.length === 0
         ? "sank"
-        : spec.endS !== undefined && afloat.some((b) => cos(b.roll) < 0)
-          ? "capsized"
-          : "floated";
+        : // At Pier 88 a ship sitting on the river's mud lies there.
+          spec.cause === "fire" && afloat.some((b) => b.grounded)
+          ? "aground"
+          : spec.endS !== undefined && afloat.some((b) => cos(b.roll) < 0)
+            ? "capsized"
+            : "floated";
   }
   if (w.done && w.frames[w.frames.length - 1].t < w.t) w.frames.push(frame(w));
 }

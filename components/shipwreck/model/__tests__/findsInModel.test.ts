@@ -134,6 +134,20 @@ function nearest(
             ) - r.rock.r
           )
         : Infinity;
+    case "funnel":
+      // On a funnel's oval side: raked aft, narrowing to `taper` at its top.
+      return min(
+        r.funnels.map((f) => {
+          if (p[2] < f.baseZ || p[2] > f.topZ) return Infinity;
+          const u = (p[2] - f.baseZ) / (f.topZ - f.baseZ);
+          const k = 1 - (1 - (f.taper ?? 1)) * u;
+          const a = f.semiA * k;
+          const b = f.semiB * k;
+          const cx = f.x - Math.tan(f.rake) * (p[2] - f.baseZ);
+          const n = Math.hypot((p[0] - cx) / a, p[1] / b);
+          return Math.abs(n - 1) * Math.min(a, b);
+        })
+      );
     default:
       // Her own hull (her bow, her pilothouse front): on her plating, or
       // on a house or a block.

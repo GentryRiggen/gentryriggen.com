@@ -18,7 +18,8 @@ export type ShipId =
   | "britannic"
   | "concordia"
   | "poseidon"
-  | "icon";
+  | "icon"
+  | "normandie";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -52,6 +53,24 @@ export interface Compartment {
   /** Open area (m²) joining this cell to the cell(s) beside it across a
    *  longitudinal bulkhead at the same x (coal doors, leaks). Default 0. */
   crossFlowM2?: number;
+  /**
+   * The space cut at a deck (`z`, m above the keel), for the sim: a cell
+   * under the deck (this compartment's own cell, keeping its id) and
+   * rooms side by side over it to her deck edge (the tween decks: cabins
+   * and stores), between fore-and-aft walls at `wallsY` (m, + to port,
+   * ascending). Water through an opening above the deck lands in the room
+   * on its side and lies there under its own level surface; it goes down
+   * through `downM2PerM` (stairways, hatches, lift trunks: m² per metre of
+   * the space's length, shared by the rooms) and across the walls through
+   * `doorM2PerM`, both by the orifice law at the deck. Missing: one cell
+   * from keel to deck edge (every earlier ship).
+   */
+  tweenDeck?: {
+    z: number;
+    wallsY: readonly number[];
+    downM2PerM: number;
+    doorM2PerM: number;
+  };
   /**
    * Cargo stowed in this space (t), part of `displacementT`: the mass
    * model lays it along the space by section area, and the kind shares
@@ -120,6 +139,25 @@ export interface PortholeRow {
    * cell, a bunker's shell).
    */
   inboard?: boolean;
+}
+
+/**
+ * Fire hoses and fireboats pouring water onto her (the Normandie's fire,
+ * physics with stated rates: sim README, "Hoses"). From shown `fromT` to
+ * `toT` water comes aboard at `m3s` (what stays aboard: most hose water
+ * runs off), shared among the named superstructure boxes (`into`,
+ * `superstructure[i].id`) by the room each has left; from there it obeys
+ * the sim as any water does. `side`: where the hoses stand; in a box with
+ * `rooms` the water lands in the rooms on that side (the streams come in
+ * through that side's windows and doors).
+ */
+export interface HoseSpec {
+  id: string;
+  side: "port" | "starboard";
+  into: readonly string[];
+  fromT: number;
+  toT: number;
+  m3s: number;
 }
 
 /** One wave component of a storm (deterministic: no Math.random). */
@@ -479,6 +517,30 @@ export interface ShipSpec {
     /** Its floor (m above the keel): a tier stacked on another box.
      *  Missing: the deck edge (`sheerZ`), as every earlier ship. */
     baseZ?: number;
+    /**
+     * Open area (m²) in its floor down to the space under it (stairways,
+     * lift and light trunks, hatches: physics, a stated input): water in
+     * the box runs down through it by the orifice law into the box it
+     * stands on (`baseZ` on that box's top) or else the hull compartment
+     * beneath, in pieces along its length at each of `drainY` (m, + to
+     * port, ship frame). Missing: none (every earlier ship: its water
+     * stays in the box).
+     */
+    drainM2?: number;
+    /** Where across the box its floor openings are (m, + to port);
+     *  default the centre line. */
+    drainY?: readonly number[];
+    /**
+     * Rooms side by side inside the box, for the sim only (the box is one
+     * box everywhere else: scene, x-ray, walk, dive). `wallsY`: the
+     * fore-and-aft walls between them (m, + to port, ascending), each with
+     * `doorM2` open area (doors, total along the box) that water passes
+     * by the orifice law. Each room holds its water under its own level
+     * surface, so water poured on one side stays on that side until the
+     * doors let it across. Hoses pour into the rooms on their `side`.
+     * Missing: one room (every earlier ship).
+     */
+    rooms?: { wallsY: readonly number[]; doorM2: number };
   }[];
   compartments: readonly Compartment[]; // the 16 watertight compartments, aft to fwd
   realNight: readonly Opening[]; // the iceberg damage
@@ -507,7 +569,14 @@ export interface ShipSpec {
   clockStartS: number;
   /** What opened the hull: drives words, scene and What-if. */
   cause:
-    "iceberg" | "torpedo" | "storm" | "mine" | "rocks" | "wave" | "collision";
+    | "iceberg"
+    | "torpedo"
+    | "storm"
+    | "mine"
+    | "rocks"
+    | "wave"
+    | "collision"
+    | "fire";
   /**
    * The ship that struck her (a `"collision"` story: the Olympic's HMS
    * Hawke): what struck her, where (`hitX`, ship frame), from which side,
@@ -733,6 +802,10 @@ export interface ShipSpec {
     minListDeg: number;
     /** [real s after the first event, roll deg] pace, ascending. */
     pace: readonly (readonly [realT: number, deg: number])[];
+    /** The pace's times count from when the rule takes her, not from the
+     *  first event (a story whose landing time physics decides: the
+     *  Normandie's). Missing: from the first event. */
+    paceFromStart?: true;
   };
   /**
    * Once `aground` fires, shown time runs this many times slower than real
@@ -806,6 +879,27 @@ export interface ShipSpec {
       spots: readonly string[];
     }[];
   };
+  /**
+   * Fire hoses and fireboats pouring water onto her (`HoseSpec`, the
+   * Normandie's fire). `SimOptions.fireWater` scales every rate. Missing:
+   * none.
+   */
+  hoses?: readonly HoseSpec[];
+  /**
+   * Openings low in her hull opened on purpose to settle her on the bottom
+   * (Yourkevitch's offer to open the Normandie's sea cocks): added to a
+   * run's openings only with `SimOptions.seaCocks`. Missing: none.
+   */
+  seaCocks?: readonly Opening[];
+  /**
+   * Her run keeps the slow step and frames (`SIM_STEP_S`, `SLOW_FRAME_S`)
+   * while she floats, the floor touching or not (a rule of the step, not
+   * of the physics: the floor contact is implicit, stable at any step).
+   * For a story hours long in shallow water (the fire at Pier 88: she lies
+   * on the mud for hours before she rolls over). Missing: the first touch
+   * of the floor puts the run in fast steps (`FAST_STEP_S`) for good.
+   */
+  slowOnFloor?: true;
   /**
    * Once `capsized` fires, shown time runs this many times slower than
    * real (as `agroundTimeScale`). Missing: 1.

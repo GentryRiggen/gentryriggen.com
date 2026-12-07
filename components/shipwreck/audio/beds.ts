@@ -15,6 +15,8 @@ export const BED_LEVEL = {
   engines: 0.04,
   wind: 0.05,
   wash: 0.03,
+  fire: 0.07,
+  hose: 0.035,
 } as const;
 /** Steam is ducked from this speed up so it never drowns the rest. */
 export const STEAM_DUCK_SPEED = 10;
@@ -37,6 +39,8 @@ export function bedTargets(s: BedState, on: boolean) {
       engines: 0,
       wind: 0,
       wash: 0,
+      fire: 0,
+      hose: 0,
     };
   const above = s.underwater ? 0 : 1;
   // The Lusitania's afternoon: engines turning (fading with her steam)
@@ -80,6 +84,9 @@ export function bedTargets(s: BedState, on: boolean) {
       above *
       (s.speed > STEAM_DUCK_SPEED ? STEAM_DUCKED : 1),
     rumble: BED_LEVEL.rumble * (s.underwater ? 1 : 0),
+    // The fire at Pier 88 and its hoses (the night's beds stay under them).
+    fire: BED_LEVEL.fire * above * (s.fire ?? 0),
+    hose: BED_LEVEL.hose * above * (s.hose ?? 0),
   };
 }
 
@@ -240,14 +247,52 @@ export function createBeds(engine: VoiceEngine): Beds {
   filtered(rumbleSrc, "lowpass", 110, 0.9, rumble);
   stoppers.push(rumbleSrc);
 
-  const gains = { sea, hum, night, steam, rumble, engines, wind, wash };
+  // The fire: a low roar (brown noise) and a crackle (bright noise whose
+  // loudness jumps about with a slow random noise on its gain).
+  const fire = level();
+  const roarSrc = loopingNoise(ctx, engine.brown);
+  filtered(roarSrc, "lowpass", 650, 0.7, fire);
+  const crackle = ctx.createGain();
+  crackle.gain.value = 0;
+  crackle.connect(fire);
+  nodes.push(crackle);
+  const crackSrc = loopingNoise(ctx, engine.white);
+  filtered(crackSrc, "highpass", 2600, 0.8, crackle);
+  const jumpSrc = loopingNoise(ctx, engine.white);
+  const jumpFilter = ctx.createBiquadFilter();
+  jumpFilter.type = "lowpass";
+  jumpFilter.frequency.value = 18;
+  const jumpDepth = ctx.createGain();
+  jumpDepth.gain.value = 2.2;
+  jumpSrc.connect(jumpFilter).connect(jumpDepth).connect(crackle.gain);
+  nodes.push(jumpSrc, jumpFilter, jumpDepth);
+  stoppers.push(roarSrc, crackSrc, jumpSrc);
+
+  // The hoses: a steady rush of water.
+  const hose = level();
+  const hoseSrc = loopingNoise(ctx, engine.white);
+  filtered(hoseSrc, "bandpass", 1500, 0.7, hose);
+  stoppers.push(hoseSrc);
+
+  const gains = {
+    sea,
+    hum,
+    night,
+    steam,
+    rumble,
+    engines,
+    wind,
+    wash,
+    fire,
+    hose,
+  };
   let last = "";
 
   return {
     apply(s, on) {
       const t = bedTargets(s, on);
       // Only touch the graph when a level moved enough to matter.
-      const key = `${t.sea.toFixed(3)}|${t.hum.toFixed(3)}|${t.steam.toFixed(3)}|${t.rumble.toFixed(3)}|${t.night.toFixed(3)}|${t.engines.toFixed(3)}|${t.wind.toFixed(3)}|${t.wash.toFixed(3)}`;
+      const key = `${t.sea.toFixed(3)}|${t.hum.toFixed(3)}|${t.steam.toFixed(3)}|${t.rumble.toFixed(3)}|${t.night.toFixed(3)}|${t.engines.toFixed(3)}|${t.wind.toFixed(3)}|${t.wash.toFixed(3)}|${t.fire.toFixed(3)}|${t.hose.toFixed(3)}`;
       if (key === last) return;
       last = key;
       const now = ctx.currentTime;
@@ -259,6 +304,8 @@ export function createBeds(engine: VoiceEngine): Beds {
       gains.engines.gain.setTargetAtTime(t.engines, now, 0.6);
       gains.wind.gain.setTargetAtTime(t.wind, now, 0.8);
       gains.wash.gain.setTargetAtTime(t.wash, now, 0.8);
+      gains.fire.gain.setTargetAtTime(t.fire, now, 1);
+      gains.hose.gain.setTargetAtTime(t.hose, now, 0.6);
       // The howl climbs in pitch as the wind rises.
       const blow = s.ship === "carpathia" ? BREEZE : (s.wind ?? 0);
       windFilter.frequency.setTargetAtTime(350 + 650 * blow, now, 0.8);

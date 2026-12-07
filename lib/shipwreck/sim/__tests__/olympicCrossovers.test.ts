@@ -29,6 +29,7 @@ import { simulate } from "../run";
  * | Costa Concordia         | floated | 0.84 m     | wtc2                    |
  * | Poseidon                | floated | 0.89 m     | wtc2                    |
  * | Icon of the Seas        | floated | 0.55 m     | wtc1                    |
+ * | Normandie               | floated |            |                         |
  *
  * The Olympic in each other wreck (minutes after its first event) runs
  * as the Titanic does there (she is the Titanic's copy):
@@ -42,6 +43,7 @@ import { simulate } from "../run";
  * | Britannic               | floated | floating steady                         |
  * | Costa Concordia         | floated | her stern on the floor, floating steady |
  * | Poseidon                | sank    | turned over by the wave, gone at 1 min  |
+ * | Normandie               | aground | lists on the mud at Pier 88, as the Titanic |
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "olympic");
@@ -57,6 +59,7 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   concordia: "floated",
   poseidon: "floated",
   icon: "floated",
+  normandie: "floated",
 };
 
 const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
@@ -67,6 +70,7 @@ const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "sank",
+  normandie: "aground",
 };
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

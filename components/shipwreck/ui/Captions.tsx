@@ -63,6 +63,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
           hits,
           openings: s.openings,
           ...(s.waveRun ? { wave: s.waveRun } : {}),
+          ...(s.fireRun ? { fire: s.fireRun } : {}),
         })
       : null;
   });
@@ -99,6 +100,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
           hits,
           openings: s.openings,
           ...(s.waveRun ? { wave: s.waveRun } : {}),
+          ...(s.fireRun ? { fire: s.fireRun } : {}),
         });
         if (c) {
           setText(c);

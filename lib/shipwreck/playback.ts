@@ -11,6 +11,7 @@ import {
   type WreckId,
   isDeckOpening,
 } from "./ships/types";
+import { isMooredAtPier, mooredRunner } from "./moored";
 import { defaultWreckOf, getShip, specFor } from "./ships";
 import {
   isRamMode,
@@ -22,6 +23,7 @@ import type { RammerKind } from "./ram/types";
 import {
   createSimRunner,
   FINISHER_SPOT,
+  type FireWater,
   HIT_STAGGER_S,
   hitTimeS,
   type SimOptions,
@@ -136,6 +138,8 @@ export type RunOptions = Pick<
   | "enginesStopped"
   | "toSea"
   | "wave"
+  | "fireWater"
+  | "seaCocks"
 >;
 
 /** And what the scene needs to know of it (not the sim). */
@@ -244,6 +248,12 @@ export interface PlaybackState {
    * other ships.
    */
   waveRun: { variant: WaveVariant; smashed: boolean } | null;
+  /**
+   * A fire ship's run (the fire at Pier 88): how much water the
+   * firefighters pour (`SimOptions.fireWater`) and whether her sea cocks
+   * are open: the captions' words. Null for the other stories.
+   */
+  fireRun: { water: FireWater; seaCocks: boolean } | null;
   /** Water over the selected place's floor (m), updated by the scene. */
   placeWaterM: number;
   /** The last computed frame's time (s); playback and seeks stop here. */
@@ -435,6 +445,7 @@ const INITIAL: PlaybackState = {
   ram: null,
   rammerTrack: null,
   waveRun: null,
+  fireRun: null,
   placeWaterM: 0,
   computedT: 0,
   done: false,
@@ -759,6 +770,8 @@ export function createPlaybackStore(
                 run
               )
             : makeRunner(spec, given, run);
+        // Moored at Pier 88 (the fire story): held beside the pier.
+        if (!ramRunner && isMooredAtPier(spec)) runner = mooredRunner(runner);
         const openings = given.filter((o): o is Opening => !isDeckOpening(o));
         const firstHole = openings.find(
           (o) => o.side === "starboard" && (o.t ?? 0) === 0
@@ -805,6 +818,13 @@ export function createPlaybackStore(
             spec.cause === "wave"
               ? { variant: run.wave ?? "real", smashed: given.length > 0 }
               : null,
+          fireRun:
+            spec.cause === "fire"
+              ? {
+                  water: likeStory ? "real" : (run.fireWater ?? "real"),
+                  seaCocks: !likeStory && run.seaCocks === true,
+                }
+              : null,
           computedT: 0,
           done: false,
           progress: 0,
@@ -838,6 +858,7 @@ export function createPlaybackStore(
           ram: null,
           rammerTrack: null,
           waveRun: null,
+          fireRun: null,
           computedT: 0,
           done: false,
           progress: 0,

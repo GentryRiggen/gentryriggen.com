@@ -28,7 +28,9 @@ export function trackStart(mode: RunMode, opened: number, ship: ShipId): void {
 /**
  * A run ended. `minutes` counts from the collision to when she sank, or to
  * when the player left or 6:00 AM came if she floated. Breaking in two is
- * sinking, as far as the stats go.
+ * sinking, as far as the stats go, and so is resting on the bottom
+ * (`aground`: the Concordia on her rocks, the Normandie in the mud by her
+ * pier) or floating keel up.
  */
 export function trackEnd(
   mode: RunMode,

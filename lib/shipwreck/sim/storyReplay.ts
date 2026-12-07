@@ -45,6 +45,10 @@ export function createStoryReplayRunner(
     enginesStopped: false,
     toSea: false,
     ...(story.cause === "wave" ? { wave: "real" as const } : {}),
+    // The fire's real water, her sea cocks shut (the real night).
+    ...(story.cause === "fire"
+      ? { fireWater: "real" as const, seaCocks: false }
+      : {}),
   });
   const map = replayMap(spec, story);
   const frames: SimFrame[] = [];

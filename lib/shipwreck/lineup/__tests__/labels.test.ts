@@ -98,7 +98,35 @@ describe("placeLabels", () => {
         expect(ls.map((l) => l.id)).toEqual(
           expect.arrayContaining(["icon", "titanic"])
         );
-      else expect(ls.map((l) => l.id)).toContain("icon");
     }
+  });
+
+  it("names the Icon of the Seas, lying, on a phone (the longest ship on screen always has her name)", () => {
+    const size = { w: 390, h: 844 };
+    const ls = placeLabels(
+      placed,
+      fitView(bounds, size.w / size.h),
+      size,
+      null
+    );
+    expect(ls.map((l) => l.id)).toContain("icon");
+    expect(overlap(ls)).toBeNull();
+    // Only the longest skips the size rule: the Normandie, the next
+    // longest and smaller than a name on a phone, stays unnamed here.
+    expect(ls.map((l) => l.id)).not.toContain("normandie");
+  });
+
+  it("names the Normandie lying on an upright iPad, beside the Icon", () => {
+    const size = { w: 744, h: 1133 };
+    const ls = placeLabels(
+      placed,
+      fitView(bounds, size.w / size.h),
+      size,
+      null
+    );
+    expect(ls.map((l) => l.id)).toEqual(
+      expect.arrayContaining(["icon", "normandie"])
+    );
+    expect(overlap(ls)).toBeNull();
   });
 });

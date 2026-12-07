@@ -39,6 +39,13 @@
  *   npx tsx scripts/shipwreck-sim.ts --ship=poseidon ballroom vents  # What if? these spots
  *   for a wave ship --wave=real|smaller|ahead (her rogue wave, `spec.wave`:
  *   as it was, the smaller one, or from ahead; her clock is real time)
+ *   npx tsx scripts/shipwreck-sim.ts --ship=normandie          # the fire at Pier 88
+ *   npx tsx scripts/shipwreck-sim.ts --ship=normandie --water=little --seacocks
+ *   for a fire ship --water=little|real|lot (how much the firefighters
+ *   pour: `SimOptions.fireWater`) and --seacocks (open her sea cocks);
+ *   each line also shows the water the hoses have put aboard, their rate
+ *   now (t/h), the water in her boxes and whether she is on the mud
+ *   (every 15 minutes by default)
  */
 import { SHIPS, type ShipId } from "../lib/shipwreck/ships";
 import {
@@ -130,6 +137,7 @@ const when = (e: { t: number; realT: number }) =>
     : e.realT;
 
 const storm = spec.cause === "storm";
+const fire = spec.cause === "fire";
 const showWater = args.includes("--water");
 const portholesOpen = !args.includes("--shut");
 const first = option("first");
@@ -137,7 +145,7 @@ const every = Number(
   option("every") ??
     (spec.cause === "torpedo" || spec.cause === "mine" || spec.cause === "wave"
       ? 60
-      : storm
+      : storm || fire
         ? 900
         : 600)
 );
@@ -159,11 +167,20 @@ let label =
       ? "The real morning"
       : storm
         ? "Her last afternoon"
-        : "The real night";
+        : fire
+          ? "The real fire"
+          : "The real night";
 const waveOption = option("wave");
 if (waveOption && !["real", "smaller", "ahead"].includes(waveOption))
   throw new Error(`--wave=real|smaller|ahead, not ${waveOption}`);
 const wave = (waveOption ?? "real") as NonNullable<SimOptions["wave"]>;
+const waterOption = option("water");
+if (waterOption && !["little", "real", "lot"].includes(waterOption))
+  throw new Error(`--water=little|real|lot, not ${waterOption}`);
+const fireWater = (waterOption ?? "real") as NonNullable<
+  SimOptions["fireWater"]
+>;
+const seaCocks = args.includes("--seacocks");
 let openings: readonly RunOpening[] =
   spec.wave && wave !== "real"
     ? whatIfOpenings(spec, whatIfRealIds(spec), wave)
@@ -200,12 +217,16 @@ const opts: SimOptions = {
   enginesStopped: args.includes("--engines-stopped"),
   toSea: args.includes("--to-sea"),
   ...(spec.wave ? { wave } : {}),
+  ...(fire ? { fireWater, seaCocks } : {}),
 };
 if (spec.wave && wave !== "real")
   label += wave === "smaller" ? ", the smaller wave" : ", the wave from ahead";
 if (opts.doorsClosed) label += ", doors closed";
 if (opts.enginesStopped) label += ", engines stopped";
 if (opts.toSea) label += ", blown out to sea";
+if (fire && fireWater !== "real")
+  label += fireWater === "little" ? ", a little water" : ", a lot of water";
+if (fire && seaCocks) label += ", sea cocks open";
 if (storm)
   label +=
     (stormOption === "none" ? ", no storm" : `, the ${opts.storm} storm`) +
@@ -248,6 +269,24 @@ for (const e of track.events) {
 console.log(`\nEvery ${every >= 60 ? `${every / 60} min` : `${every} s`}:`);
 const names = spec.compartments.map((c) => c.id);
 const lastT = track.brokeAtT ?? track.endT;
+const RHO_T = (spec.waterDensity ?? 1025) / 1000;
+// The hoses' water put aboard by each frame (t), summed over the frames.
+const hoseT: number[] = [];
+{
+  let sum = 0;
+  track.frames.forEach((f, i) => {
+    const prev = i > 0 ? track.frames[i - 1] : f;
+    const dt = f.t - prev.t;
+    const rate = (prev.hoseM3s ?? []).reduce((a, q) => a + q, 0);
+    sum += rate * dt * RHO_T;
+    hoseT.push(sum);
+  });
+}
+const hoseAt = (t: number) => {
+  let k = 0;
+  while (k + 1 < track.frames.length && track.frames[k + 1].t <= t) k += 1;
+  return hoseT[k] ?? 0;
+};
 for (let t = 0; t <= lastT + 1; t += every) {
   const f = sampleTrack(track, Math.min(t, lastT));
   const whole = f.bodies[0];
@@ -256,6 +295,19 @@ for (let t = 0; t <= lastT + 1; t += every) {
     `  list ${f.listDeg.toFixed(2).padStart(5)}°` +
     `  sinkage ${(-whole.z).toFixed(2).padStart(6)} m` +
     `  water ${Math.round(f.waterAboardT).toString().padStart(6)} t`;
+  if (fire) {
+    const rate = (f.hoseM3s ?? []).reduce((a, q) => a + q, 0) * RHO_T * 3600;
+    const boxes = (f.boxWater ?? [])
+      .map((w, i) => `${spec.superstructure[i].id ?? i}:${Math.round(w * 100)}`)
+      .join(" ");
+    line +=
+      `  hoses ${Math.round(hoseAt(Math.min(t, lastT)))
+        .toString()
+        .padStart(5)} t` +
+      ` (${Math.round(rate).toString().padStart(4)} t/h)` +
+      `  boxes% ${boxes}` +
+      (f.groundedParts.length > 0 ? "  on the mud" : "");
+  }
   if (showWater)
     line +=
       "  " +

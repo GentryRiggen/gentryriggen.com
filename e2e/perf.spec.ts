@@ -173,6 +173,7 @@ const SCENES = [
   "shipwreck-poseidon-keelup",
   "shipwreck-icon",
   "shipwreck-icon-party",
+  "shipwreck-normandie-fire",
   "shipwreck-ram-hit",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
@@ -613,6 +614,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-walk-concordia") &&
         !s.startsWith("shipwreck-poseidon") &&
         !s.startsWith("shipwreck-icon") &&
+        !s.startsWith("shipwreck-normandie") &&
         !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-dive")
     )) {
@@ -1113,6 +1115,40 @@ test.describe("Shipwreck budget: the Icon", () => {
     expect(
       party.triangles,
       "shipwreck-icon-party: triangles"
+    ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Normandie", () => {
+  test.setTimeout(420_000);
+
+  test("the fire at Pier 88 at the top tier: the fire at its height, the hoses on", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=normandie&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      // 3:53 PM: every deck forward of midships burning, the fireboats'
+      // and the pier's hoses on, Manhattan behind her bow.
+      h.seek!(5000);
+      h.setCamera!("cinematic");
+    });
+    await page.waitForTimeout(2500);
+    const fire = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-normandie-fire", fire);
+    expect(
+      fire.calls,
+      "shipwreck-normandie-fire: draw calls"
+    ).toBeLessThanOrEqual(160);
+    expect(
+      fire.triangles,
+      "shipwreck-normandie-fire: triangles"
     ).toBeLessThanOrEqual(450_000);
   });
 });

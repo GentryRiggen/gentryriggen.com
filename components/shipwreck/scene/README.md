@@ -1009,3 +1009,84 @@ and the ram-mode seam are in `lib/shipwreck/ram/README.md`.
   triangles; the Hawke adds one draw and its reflection. Ram mode
   (`shipwreck-ram-hit`, the Fitzgerald into the Titanic at the blow): 74
   draws, 298k triangles.
+
+## The Normandie's night at Pier 88
+
+The fire at Pier 88, 9 February 1942 (spec R3, R5, R13, R14, R21): she
+lies bow east toward Manhattan with the pier on her **starboard** side and
+the slip, the river and the fireboats on her **port** side; she lists and
+rolls to port, toward the river. Everything here that is not the sim's
+(her list, roll, water and hoses' flow) is a look, named so below.
+
+| File                      | What                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fireEffects.ts`          | Pure of three.js: the fire's timeline, where it burns (`fireBoxesOf`, `fireSpots`) and when each spot catches, the hoses' arcs (`arcPlans`, `arcPoint`), the fireboats, the wind, the counts per tier. |
+| `FireAtPier.tsx`          | Flames, smoke and steam (instanced billboards, one material each), the hose arcs (one ribbon mesh), the fireboats (one merged mesh) and the fire's glow (one point light).                             |
+| `pierLayout.ts`           | Pure: Pier 88's size and place from her data, the ground the camera keeps above, Manhattan's blocks and landmarks.                                                                                     |
+| `Pier88.tsx`              | The pier, its shed and the land (one mesh), the shed's windows and lamps (one), Manhattan (one shader mesh), the pier's lamp light.                                                                    |
+| `normandieShots.ts`       | Pure: her cinematic shots (pier-fire, pier-hoses, pier-night, pier-roll, pier-rest), her bridge and stern views.                                                                                       |
+| `lib/shipwreck/moored.ts` | The playback holds her earth x, y at the pier (below).                                                                                                                                                 |
+
+- **Effects place themselves from the ship**: the burning boxes are the
+  ones her hoses' `into` lists name (else her top three boxes), so a
+  crossover (another ship in her story) burns along its own upper decks
+  and the arcs land on its own sides; the pier and fireboats stand off
+  its own beam. `fireEffects.test.ts` checks every ship's spots lie on her.
+- **The fire** (the story's numbers): starts amidships on the promenade
+  deck at 2:30 PM (shown 0), spreads forward with the NW wind through the
+  three upper decks (`SPREAD_FORWARD_S` 3000 s; aft at 0.35 of that;
+  each deck up 480 s later), at its height by about 1 h (`FIRE_FULL_S`),
+  under control about 5:45 PM (`FIRE_CONTROL_S` 3.25 h, then damped over
+  15 min to a smoulder of 0.25), out when the hoses stop (`fireOutT`:
+  the hoses' last `toT`, 5.5 h, 8 PM). Smoke lingers 30 min after.
+- **The wind** (`WIND_FROM_DEG` 315, NW): the smoke drifts 5 m/s
+  downwind (toward her bow and the pier) and rises 3.2 m/s. A look.
+- **The hoses** (`arcPlans`): drawn only while the sim's `hoseM3s` is on,
+  their width and brightness from it (`hoseStrength`). Port: each
+  fireboat's monitors (two at the top tier) onto her port decks.
+  Starboard: from the shed roof and the apron, alternating, onto her
+  starboard side. Steam puffs where they land. The fireboats (36 m,
+  `FIREBOAT`) stand 26 m off her port side and back off 160 m over 30 min
+  once she leans past them (`fireboatAway`), then are hidden.
+- **Counts per tier** (`FIRE_COUNTS`, high / medium / low): flames 180 /
+  120 / 64, smoke 110 / 72 / 40, steam 18 / 12 / 6, pier arcs 5 / 4 / 2,
+  fireboats 3 / 3 / 2, monitors 2 / 1 / 1, arc segments 20 / 14 / 10,
+  city blocks 340 / 230 / 140.
+- **Pier 88** (`PIER`, a look at the right size): 335 m long, 46 m wide,
+  deck 3 m, shed 15 m (ridge 18 m), its head 28 m past her stem, a 2.5 m
+  gap to her side, lamps every 24 m.
+- **Manhattan** (`skylineBlocks`): 340 hashed blocks over 3 km east of
+  the pier head, tallest and nearest first, so a lower tier draws fewer
+  (a draw range). Three landmarks as stacked tiers: 30 Rockefeller Plaza
+  (259 m), the Empire State (381 m), the Chrysler (319 m). Windows are
+  drawn in the shader, each block with its own share lit (4–20%: offices
+  dark at night); far off, a window under a pixel becomes its block's
+  average glow, so nothing shimmers.
+- **Settings** (`SCENE_SETTINGS.normandie`): night, no sun, the night fog,
+  her heading 119° (Manhattan's grid), chop 0.12, cloud 0.45. **The
+  Hudson** (`Environment.tsx`): murky green-brown under water
+  (`#17231c`), the fog 2.5× thicker (`HUDSON_MURK`), and a city-lit sky
+  light (`HUDSON_SKY`, 0x8a8088 over 0x1c1814 at 1.7) so her rest on her
+  side reads at night.
+- **Moored** (`lib/shipwreck/moored.ts`): the sim lets every floating
+  ship drift to port at 2 cm/s, which over her twelve hours would carry
+  her about 870 m into the river. Her mooring lines are not modelled, so
+  the playback (`mooredRunner`) holds every body's earth x, y at the
+  first frame's; her z, list, trim and water are untouched. A look until
+  the sim moors her.
+- **Cameras** (`normandieShots.ts`): every shot stands on the river (port)
+  side or off her ends. While the fire burns, 20 min of the wide shot
+  over the river (the fireboats below, the pier beyond, Manhattan behind
+  her bow) then 20 min over the fireboats with the arcs; after 8 PM the
+  night from astern; from 30 min before she reaches the mud, her roll
+  from off her port side; 10 min after she rests, a slow high drift over
+  the slip. The wreck view (`Shipwreck.tsx`) looks down from over the
+  river with the pier beyond her.
+- **Sound** (R21, `audio/cues.ts`, `beds.ts`): no collision, rockets or
+  boats; the fire bed (a brown-noise roar and a crackle) follows the
+  flames, the hose bed (band-passed hiss) plays while a hose runs, and
+  her list creaks as the Concordia's.
+- **Numbers** (high tier, the fire at its height with the hoses on,
+  `shipwreck-normandie-fire`): 76 draw calls, 304k triangles (the
+  Titanic at 11:45 PM: 74 / 296k; the Concordia 50 / 375k). Her rest:
+  68 / 302k.

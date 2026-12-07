@@ -17,6 +17,7 @@ import {
   LIST_CREAK_FROM_DEG,
   LIST_CREAK_FULL_DEG,
   LIST_CREAK_SHIPS,
+  NORMANDIE_EVENT_CUES,
   INSIDE_CREAK_FROM_DEG,
   INSIDE_CREAK_MIN_S,
   INSIDE_CREAK_SPREAD_S,
@@ -248,7 +249,7 @@ describe("her list creaks (the Concordia)", () => {
     ({ t: 0, trimDeg: 0, listDeg, power: 1 }) as SimFrame;
 
   it("strains with her list, not just her trim", () => {
-    expect(LIST_CREAK_SHIPS).toEqual(["concordia"]);
+    expect(LIST_CREAK_SHIPS).toEqual(["concordia", "normandie"]);
     expect(LIST_CREAK_FROM_DEG).toBe(5);
     expect(LIST_CREAK_FULL_DEG).toBe(40);
     const { s, played, run } = setup([], [listed(30)]);
@@ -878,5 +879,43 @@ describe("the Carpathia's morning", () => {
     run({ t: 0, ship: "carpathia" });
     run({ t: 9, now: 101, ship: "carpathia", playing: false });
     expect(played).toEqual([]);
+  });
+});
+
+describe("the fire at Pier 88 (R21)", () => {
+  const hosing = (t: number, on: boolean): SimFrame =>
+    ({
+      t,
+      trimDeg: 0,
+      listDeg: 0,
+      power: 1,
+      hoseM3s: on ? [0.2, 0.1] : [0, 0],
+    }) as SimFrame;
+
+  it("makes no crash as the fire starts, and no boats or rockets", () => {
+    expect(eventCuesFor("normandie")).toBe(NORMANDIE_EVENT_CUES);
+    expect(NORMANDIE_EVENT_CUES.collision).toBeUndefined();
+    expect(NORMANDIE_EVENT_CUES.rocket).toBeUndefined();
+    expect(NORMANDIE_EVENT_CUES["boat-lowered"]).toBeUndefined();
+    expect(NORMANDIE_EVENT_CUES["bow-lands"]).toBe(EVENT_CUES["bow-lands"]);
+    const { played, run } = setup([ev(0, "collision")]);
+    run({ t: 0, ship: "normandie" });
+    run({ t: 2, now: 101, ship: "normandie" });
+    expect(played).toEqual([]);
+  });
+
+  it("roars while she burns and rushes while the hoses run", () => {
+    const { s, run } = setup([], [hosing(3600, true)]);
+    run({ t: 3600, ship: "normandie" });
+    expect(s.bed.fire).toBeCloseTo(1, 6);
+    expect(s.bed.hose).toBe(1);
+    const late = setup([], [hosing(30000, false)]);
+    late.run({ t: 30000, ship: "normandie" });
+    expect(late.s.bed.fire).toBe(0);
+    expect(late.s.bed.hose).toBe(0);
+    // Every other story: no fire.
+    const other = setup([], [hosing(3600, false)]);
+    other.run({ t: 3600, ship: "titanic" });
+    expect(other.s.bed.fire).toBe(0);
   });
 });

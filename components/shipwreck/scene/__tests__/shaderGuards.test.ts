@@ -3,6 +3,8 @@ import { STORM_SEA_GLSL } from "../StormSea";
 import { SEA_FRAGMENT } from "../Sea";
 import { TORPEDO_FRAGMENT } from "../Torpedo";
 import { RAMMER_GLSL, STAND_IN_GLSL } from "../Rammer";
+import { FIRE_GLSL } from "../FireAtPier";
+import { SKYLINE_GLSL } from "../Pier88";
 import { waterShaders } from "../../interior/water";
 import {
   carShaders,
@@ -53,6 +55,14 @@ const SHADERS: Record<string, string> = {
   // Ram mode: a ship of the game's stand-in, her crushed bow and paint.
   "stand-in rammer vertex": STAND_IN_GLSL.vertex,
   "stand-in rammer fragment": STAND_IN_GLSL.fragment,
+  // The fire at Pier 88: flames, smoke, the hoses' arcs, Manhattan.
+  "fire billboard vertex": FIRE_GLSL.billboardVertex,
+  "fire flame fragment": FIRE_GLSL.flameFragment,
+  "fire smoke fragment": FIRE_GLSL.smokeFragment,
+  "hose arc vertex": FIRE_GLSL.arcVertex,
+  "hose arc fragment": FIRE_GLSL.arcFragment,
+  "skyline vertex": SKYLINE_GLSL.vertex,
+  "skyline fragment": SKYLINE_GLSL.fragment,
   // 1.18: her glass cars' own light, on her modern metal.
   ...(() => {
     const metal = roomShaders("metal", 26);

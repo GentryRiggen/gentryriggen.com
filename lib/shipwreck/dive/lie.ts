@@ -450,20 +450,26 @@ function sideStop(
     .sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
   for (const st of stations) {
     let best: { p: V3; out: [number, number] } | null = null;
-    for (const [z, hb] of st.offsets) {
-      if (hb <= 0) continue;
+    st.offsets.forEach(([z, hb], j) => {
+      if (hb <= 0) return;
       for (const side of [1, -1]) {
         const p = shipToEarth(part.pose, [st.x, side * hb, z]);
         if (p[2] > ARRIVAL_TOP_Z - SIDE_UNDER_M) continue;
         if (p[2] < floorAt(spec, p[0], p[1]) + FLOOR_MIN_M) continue;
         if (best && p[2] <= best.p[2]) continue;
-        // Her side's outward way there, level.
-        const q = shipToEarth(part.pose, [st.x, side * (hb + 1), z]);
-        const h = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        // Her side's outward way there, level; lying nearly flat (the
+        // Normandie's 79°: her side faces up or down), her deck faces the
+        // side instead: off her deck edge, the way her deck faces.
+        let q = shipToEarth(part.pose, [st.x, side * (hb + 1), z]);
+        let h = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (h < 0.2 && j === st.offsets.length - 1) {
+          q = shipToEarth(part.pose, [st.x, side * hb, z + 1]);
+          h = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        }
         if (h < 0.2) continue;
         best = { p, out: [(q[0] - p[0]) / h, (q[1] - p[1]) / h] };
       }
-    }
+    });
     if (!best) continue;
     const { p, out } = best;
     const want: V3 = [p[0] + out[0] * offM, p[1] + out[1] * offM, p[2]];

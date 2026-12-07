@@ -2,12 +2,12 @@
 
 The procedural ships: each built at load from its ship data
 (`lib/shipwreck/ships/titanic.ts`, `lusitania.ts`, `fitzgerald.ts`,
-`carpathia.ts`, `britannic.ts`, `concordia.ts`, `poseidon.ts`, `icon.ts`)
-and a detail recipe
+`carpathia.ts`, `britannic.ts`, `concordia.ts`, `poseidon.ts`, `icon.ts`,
+`normandie.ts`) and a detail recipe
 (`titanicRecipe.ts`, `lusitaniaRecipe.ts`, `fitzgeraldRecipe.ts`,
 `carpathiaRecipe.ts`, `britannicRecipe.ts`, `olympicRecipe.ts`,
-`concordiaRecipe.ts`, `poseidonRecipe.ts` and `iconRecipe.ts` on the
-cruise kit; `recipeFor(spec, livery?)` picks by `spec.id`, and by
+`normandieRecipe.ts`, `concordiaRecipe.ts`, `poseidonRecipe.ts` and
+`iconRecipe.ts` on the cruise kit; `recipeFor(spec, livery?)` picks by `spec.id`, and by
 livery for a ship with more than one: see "Liveries" below). Nothing is
 downloaded: every texture is drawn into a canvas once.
 
@@ -23,6 +23,7 @@ downloaded: every texture is drawn into a canvas once.
 | `dazzle.ts`           | The Carpathia's 1918 dazzle scheme and the Olympic's (`olympicDazzleShapes`, her four colours) as shapes (pure data; port and starboard differ); `schemeShapes` picks one.                                                                                                                                                                                                        |
 | `britannicRecipe.ts`  | The Britannic's: her sister's recipe with the hospital paint (`bandPaintAt`), five gantry davit sets, Welin davits, A/B deck screens, "G.618", the bow's hinge.                                                                                                                                                                                                                   |
 | `olympicRecipe.ts`    | The Olympic's: her sister's recipe with her inputs (`OLYMPIC_RECIPE_OPTIONS`: A deck open, B deck's promenade), "OLYMPIC", and her paints `white-star-1911` and `dazzle-1918` (her walls in the dazzle list, slanted funnel bands).                                                                                                                                               |
+| `normandieRecipe.ts`  | The Normandie's: her tiers stepping down aft (`blocks`), the whaleback over her anchor deck (`whaleback`), three raked oval funnels (the third a dummy), two masts, 28 boats, four propellers, her bulbous forefoot, her round cruiser stern (`createHullSurface`'s `sternRound`); her paints `french-line-1935` and `lafayette-1942`.                                            |
 | `britannicLivery.ts`  | Her two paints on one built model (R23): `britannicModelRecipe`, `attachBritannicLivery`, her `handles.setLivery("hospital" \| "liner")`.                                                                                                                                                                                                                                         |
 | `concordiaRecipe.ts`  | The Costa Concordia's: her tiers, boat recess, balconies, stepped front and terraces, bridge wings, spa, pool glass, slide, radar mast and domes, one funnel with the "C", 26 boats, twin screws and rudders, the rock's place.                                                                                                                                                   |
 | `cruiseKit.ts`        | The cruise kit: the Concordia recipe's builders lifted out and parametrised (tiers, balconies, panes, boats and davits, rafts, rails, the funnel, the mast, the slide, twin screws, names, the emergency mask), so the Poseidon is built from the same parts.                                                                                                                     |
@@ -39,7 +40,7 @@ downloaded: every texture is drawn into a canvas once.
 | `TitanicModel.tsx`    | The R3F component (any ship: `spec`).                                                                                                                                                                                                                                                                                                                                             |
 | `rammerGeometry.ts`   | Ram mode's rammer stand-in: `buildRammerGeometry(spec, stemX, recipe)` (her hull, deck, houses, funnels and masts in one geometry with `aPart`, keel frame, 1,500–1,900 triangles) and `standInPaint(recipe)`. Drawn by `scene/Rammer.tsx`.                                                                                                                                       |
 | `pose.ts`             | `applyBodyPose`: a sim `BodyPose` onto a part.                                                                                                                                                                                                                                                                                                                                    |
-| `ModelViewer.tsx`     | The checking stage at `/shipwreck?model` (`&ship=lusitania`, `fitzgerald`, `carpathia`, `britannic`, `olympic`, `concordia` or `poseidon`, `&livery=<id>`, e.g. `cunard-1907` or `grey-1918`; `setModelView({ livery })` repaints live; dev and e2e builds only).                                                                                                                 |
+| `ModelViewer.tsx`     | The checking stage at `/shipwreck?model` (`&ship=lusitania`, `fitzgerald`, `carpathia`, `britannic`, `olympic`, `concordia`, `poseidon`, `icon` or `normandie`, `&livery=<id>`, e.g. `cunard-1907`, `grey-1918` or `lafayette-1942`; `setModelView({ livery })` repaints live; dev and e2e builds only).                                                                          |
 
 Frames: built in the ship frame (x forward, y to port, z up from the keel at
 midships) and written in three.js axes (`three.x = x`, `three.y = z`,
@@ -154,7 +155,9 @@ viewer's URL, for them; a fourth argument is a livery id, `&livery=`,
 e.g. `cunard-1907`, `cunard-1912` or `grey-1918`; the Carpathia does
 not break, so her set has no broken views; `icon` and `&ship=icon` for
 the Icon of the Seas, whose set adds her AquaDome, water park, funnel,
-keel and fun paints).
+keel and fun paints; `normandie` and `&ship=normandie` for the
+Normandie, whose set adds her port bow, funnels, keel up, the Lafayette
+grey and two fun paints).
 
 The Titanic's, the Lusitania's and the Fitzgerald's recipes are frozen:
 `__tests__/titanicRecipeSnapshot.test.ts` compares each field by field
@@ -1907,3 +1910,113 @@ pods); [ST] Ship Technology, "Icon of the Seas"; [WC] Wikimedia Commons,
   `iconSternView` in `cameraMath.ts`); in the Fitzgerald's story her
   on-deck shots (`deck`, `astern`) use them, since the Fitzgerald's would
   stand inside her.
+
+## The Normandie
+
+`normandieRecipe.ts`: SS Normandie (French Line, 1935), on her data
+(`normandie.ts`: hull, 12 decks, five boxes, three funnels). The blocks
+recipe (as the Lusitania's), every tier's ends her data's boxes, so the
+model moves with the data. She burned and rolled over at Pier 88 in
+February 1942 as USS Lafayette, grey; the boys asked for the liner, so
+her French Line paint is the default and the grey is in her paint tray.
+
+New optional fields, so every other recipe builds exactly as before (their
+snapshots pass): the recipe's `whaleback` (`buildWhaleback`, in the hull's
+list so it takes the hull's paint by height and every fun paint) and
+`createHullSurface`'s fifth argument `sternRound` (drawing only).
+
+| Tier   | Draws (day / night) | Triangles (viewer) | Triangles (model stats) |
+| ------ | ------------------- | ------------------ | ----------------------- |
+| high   | 18 / 35             | 146,110            | 136,742                 |
+| medium | 14                  | 95,268             |                         |
+| low    | 12                  | 74,827             | 68,779                  |
+
+The Titanic's at high: 24 / 146,576 in the viewer, 19 meshes and 140,080
+triangles by model stats (low: 15 meshes, 75,916); hers are under both
+(`__tests__/normandieRecipe.test.ts`). In the line-up (low tier) the row
+of ten ships with her draws 133 calls (budget 160).
+
+### Sources
+
+Her particulars from Wikipedia, "SS Normandie" [WP-N] (313.6 m overall,
+35.9 m beam, 28.0 m to the promenade deck, 56.1 m keel to funnel top,
+three raked funnels smaller fore to aft, the third a dummy, Yourkevitch's
+hull with a bulbous forefoot, the whaleback) and "USS Lafayette (AP-53)"
+[WP-L]; her look from her photographs (no drawing with sizes found).
+Every number not in them is a ruling below.
+
+### Look notes
+
+- **Hull.** Black to the promenade deck (28 m), 18 m of freeboard: the
+  raked clipper stem with her sheer rising 4.2 m to it (her data), the
+  bulbous forefoot drawn as a small ellipsoid at the stem's foot (`bulb`,
+  ahead of the forward perpendicular, under the water), a round cruiser
+  stern. Portholes in five rows: Main, A and D deck rows end to end, and
+  the C and B deck rows where the sim's scuttles are, one in thirty open
+  (a dark hole), as the sim's open share.
+- **The whaleback.** A rounded steel cover over her anchor deck, 31 m
+  from the stem, its crown 2.6 m over the deck edge, easing into the
+  stem head, closed aft by an upright screen; the hull's black (grey as
+  the Lafayette).
+- **Tiers.** White over the black: the promenade deck house flush with
+  her sides (her enclosed promenades and the Grand Salon: tall windows),
+  its rounded front 12 m deep; the boat deck over it; the boat deck's
+  house (26 m wide) running forward into the rounded bridge front; the
+  sun deck's house round her funnels (21 m wide); aft, the terraces step
+  down: the boat deck open aft of its house, the after house (following
+  her narrowing stern 1.2 m in from the edge) and the open stern deck.
+  The wheelhouse on the bridge front with wings to her sides.
+- **Funnels.** Three, oval (14.4 × 9 m at the first's foot, each the next
+  0.94 times), narrowing to 0.86 at the top, raked 8° aft, black tops
+  3.8 m (a fifth of each over the sun house); no guys or pipes (hers
+  stood clean); whistles on the two working ones, none on the dummy.
+- **Masts.** The foremast on the foredeck 17 m forward of the house front
+  (crow's nest 15 m up), the mainmast on the after house; raked as the
+  funnels, buff; the wireless aerial between them.
+- **Boats.** 28, 14 a side along the boat deck between its house and its
+  edge, under davits, stowed.
+- **Foredeck.** Two hatches, two cargo cranes, capstans abaft the
+  whaleback (her windlasses are under it), bollards.
+- **Under water.** Four four-bladed propellers (four-bladed from 1936),
+  the inner pair under the counter, the outer pair 24 m forward on long
+  bossings; one rudder abaft the rudder post.
+- **Names.** NORMANDIE in white sans capitals on both bows under the
+  whaleback's edge, NORMANDIE / LE HAVRE on her counter.
+
+### Her paint box (R15)
+
+- `french-line-1935` (default): a black hull, a red boot-topping from
+  10.5 to 11.3 m (just over her 11.2 m design draught) over a darker red
+  bottom, white upperworks, French Line red funnels with black tops, buff
+  masts, her names in white.
+- `lafayette-1942`: navy grey (`0x7b8087`, her data's swatch) all over:
+  hull, whaleback, walls, houses, bridge wings, rails, masts, davits,
+  boats, the funnels and their tops; a navy black boot-top over the dark
+  red bottom; her names painted out (`names: []`, the only part that
+  differs in shape). Paint only: the swap is colours and uniforms.
+- Fun paints: the liners' set (`linerFun`) less Cunard's and the war
+  grey (too close to her own), painted over her French Line look.
+
+### Assumptions and departures
+
+- Ruling: the funnels' plan, taper, rake and black tops as above (12–16 by
+  8–10 m, 6–10°, 3.6–4.2 m), from her photographs.
+- Ruling: the whaleback 31 m long and 2.6 m high (2–3.5 m).
+- Ruling: 28 boats (24–32); no count was found.
+- Ruling: the propellers' and rudder's places (2–4 m either way).
+- Ruling: the boot-topping's height (0.5–1 m) and the masts' buff (no
+  colour source); the Lafayette's navy black boot-top (the US Navy's
+  practice).
+- Ruling: as USS Lafayette her name is painted out (her photographs of
+  the fire and the wreck show none).
+- Departure: her offsets end aft in a flat face 5–6 m wide (fine for the
+  sim's volumes); the drawn hull narrows on a quarter ellipse over her
+  last 11 m (`sternRound`, 8–14 m) to a round cruiser stern. The sim is
+  unchanged.
+- Departure: the bulb is drawn (model only); her data's forefoot is the
+  sim's.
+- Her lifeboats stay stowed in every story: her data lists no boat events
+  (her own story lowered none; in another ship's story she lowers none:
+  a follow-up, `crossoverBoats`).
+- X-ray: no rooms yet (`xrayGeometry.ts`): her places are Task 4's, open
+  decks; her Grand Salon's room is a follow-up.
