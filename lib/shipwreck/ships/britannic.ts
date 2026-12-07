@@ -727,6 +727,9 @@ export const britannic: ShipSpec = {
   depth: titanic.depth,
   draught: DRAUGHT,
   displacementT: 52650,
+  // Her service speed, 21 knots (ram mode): Wikipedia, "HMHS Britannic",
+  // infobox ("21 knots (service speed)"; 23 knots her most).
+  serviceSpeedKn: 21,
   kg: 10.93,
   lcg: -2.78,
   tcg: -0.02,

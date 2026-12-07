@@ -62,7 +62,8 @@ export interface SceneRuntime {
   };
   /**
    * What struck her (`Rammer`, priority −1.6), for the effects and the
-   * camera: her origin on the sea (three x, z), her bow tip (three x, z),
+   * camera: her origin on the sea (three x, z), her stem (three x, z: her
+   * crushed bow's, once crushed),
    * her heading (three's rotation about y) and speed (m/s, for her wake),
    * where along the struck ship she strikes (ship-frame x:
    * `rammerHitXFor`) and whether she is drawn. One object, written in
@@ -76,6 +77,8 @@ export interface SceneRuntime {
     heading: number;
     speedMs: number;
     hitX: number;
+    /** Her stern's distance aft of her origin (m): where her wake starts. */
+    sternM: number;
     shown: boolean;
   };
   /**
@@ -365,6 +368,7 @@ export function createSceneRuntime(): SceneRuntime {
       heading: 0,
       speedMs: 0,
       hitX: 0,
+      sternM: 0,
       shown: false,
     },
     walker: null,

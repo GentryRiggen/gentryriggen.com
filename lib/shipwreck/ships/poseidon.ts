@@ -622,6 +622,10 @@ export const poseidon: ShipSpec = {
   draught: DRAUGHT,
   // 265 × 36 × 8.4 × 0.70 × 1.025 (R3, ours).
   displacementT: 57500,
+  // Her service speed (ram mode): ours, 20 knots, beside the Concordia
+  // class she is drawn from (19.6 knots in service, Wikipedia, "Costa
+  // Concordia"). She is made up: no source gives hers.
+  serviceSpeedKn: 20,
   // For an intact GM of 2.0 m (ours, R3: 1.5–3 m; her KM is 16.1 m),
   // over her centre of buoyancy.
   kg: 14.1,

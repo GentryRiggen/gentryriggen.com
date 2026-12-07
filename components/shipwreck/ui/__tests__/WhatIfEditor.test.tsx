@@ -5,6 +5,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import { defaultRamCompartmentId } from "@/lib/shipwreck/ram/ramSpec";
 import type { ShipWhatIf } from "@/lib/shipwreck/save";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
@@ -848,5 +849,89 @@ describe("What if? for a collision ship (the Olympic, spec R16)", () => {
     expect(screen.getByTestId("shipwreck-preset-real")).toHaveAccessibleName(
       "Like the real night: six compartments open"
     );
+  });
+});
+
+describe("What if? in ram mode (R12)", () => {
+  function ramEditor(ship: "titanic" | "olympic" = "titanic") {
+    const onGo = jest.fn();
+    const spec = specFor(ship, "olympic");
+    render(
+      <WhatIfEditor
+        spec={spec}
+        initial={{ ids: ["aft-peak"] }}
+        onBack={() => {}}
+        onGo={onGo}
+        rammer="fitzgerald"
+      />
+    );
+    return { onGo, spec };
+  }
+
+  it("asks where the Fitzgerald's bow hits, one compartment, her middle first", () => {
+    const { onGo, spec } = ramEditor();
+    expect(
+      screen.getByText("Tap where the Fitzgerald's bow hits. Will they float?")
+    ).toBeInTheDocument();
+    const group = screen.getByRole("radiogroup", {
+      name: "Where the Fitzgerald's bow hits",
+    });
+    const on = within(group)
+      .getAllByRole("radio")
+      .filter((b) => b.getAttribute("aria-checked") === "true");
+    expect(on).toHaveLength(1);
+    const mid = defaultRamCompartmentId(spec);
+    expect(on[0]).toHaveAttribute("data-testid", `shipwreck-chip-${mid}`);
+    // No real preset or Clear: her bow always hits somewhere.
+    expect(screen.queryByTestId("shipwreck-preset-real")).toBeNull();
+    expect(screen.queryByTestId("shipwreck-preset-clear")).toBeNull();
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenCalledWith({
+      ids: [mid],
+      ramSide: "starboard",
+      ramStopped: false,
+    });
+  });
+
+  it("a single choice, the side and steaming or stopped", () => {
+    const { onGo } = ramEditor();
+    fireEvent.click(screen.getByTestId("shipwreck-chip-br4"));
+    fireEvent.click(screen.getByTestId("shipwreck-chip-br2"));
+    expect(screen.getByTestId("shipwreck-chip-br4")).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Hits:"
+    );
+    const port = screen.getByTestId("whatif-ram-side-port");
+    expect(port).toHaveAttribute("aria-label", "Her left (port) side");
+    expect(port).toHaveTextContent("Left side");
+    expect(screen.getByTestId("whatif-ram-side-starboard")).toHaveAttribute(
+      "aria-label",
+      "Her right (starboard) side"
+    );
+    fireEvent.click(port);
+    // Moving or Stopped (not "Steaming": a word for older readers).
+    expect(screen.getByTestId("whatif-ram-steaming")).toHaveTextContent(
+      "Moving"
+    );
+    fireEvent.click(screen.getByTestId("whatif-ram-stopped"));
+    expect(screen.getByTestId("whatif-ram-stopped")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenCalledWith({
+      ids: ["br2"],
+      ramSide: "port",
+      ramStopped: true,
+    });
+  });
+
+  it("HMS Hawke's What if is unchanged", () => {
+    editor(olympic, { ids: [] });
+    expect(screen.queryByTestId("whatif-ram")).toBeNull();
+    expect(screen.getByTestId("shipwreck-preset-real")).toBeInTheDocument();
   });
 });

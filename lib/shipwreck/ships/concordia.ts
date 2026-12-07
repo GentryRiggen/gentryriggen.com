@@ -730,6 +730,9 @@ export const concordia: ShipSpec = {
   depth: DECK3_Z,
   draught: DRAUGHT,
   displacementT: 56600,
+  // Her service speed, 19.6 knots (ram mode): Wikipedia, "Costa
+  // Concordia", infobox ("19.6 knots (service)"; 23 knots her most).
+  serviceSpeedKn: 19.6,
   kg: 14.6,
   lcg: -5.8,
   stations: STATIONS,

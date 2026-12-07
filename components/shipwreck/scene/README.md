@@ -148,6 +148,40 @@ with the ship), `SPEEDS`.
 Every time the scene shows or computes comes from the track: events carry
 `t` and `realT`, `brokeAtT` / `sankAtT` are the sim's, never a fixed clock.
 
+### A ram run (ram mode, R19)
+
+`start(spec, openings, { ram: { kind, choice } })` with a ship of the game
+in the Hawke crash (not HMS Hawke, not her own ship; never a preview) is a
+ram run: `ram` in the state is `{ kind, choice }` for the whole run, and
+`stageSpec(s)` gives `ramRun(ship, kind, choice).target` (her ram holes,
+her way, `rammer` with `path: "straight"`, `bowXM`, `crushM`).
+`stageRammerSpec(s)` is the rammer's own spec (`ramRun(...).rammer`).
+Callers that pick fields pass `ram` too: `stageSpec({ ship, wreck, ram })`.
+
+The rammer's sim runs beside hers (`lib/shipwreck/sim/ramRunner.ts`):
+`s.rammerTrack` is her `SimTrack` (same shown time, contact at 0; a new
+object each pump, null for any other run). Per frame, read it from
+`store.getState()` and `sampleTrackInto(s.rammerTrack, s.t, scratch)` for
+her height, pitch and roll after the blow (R14; her place and heading stay
+`rammerPose`'s). Her track may end before `computedT` (sampling holds her
+last frame). `done` waits for both sims; `computedT` is held back to the
+rammer's while hers is still computing, and once done runs to the later of
+the two tracks. The end card opens at `runEndT` (the later of the two
+ships' story ends), records a struck ship on the floor as sunk
+(`ramOutcomeOf`), and she can be dived (`canDive(track, done, ram)`). A
+collision-story run settled (`steady`) by the shelter's time ends there
+(`settledAtShelter`, `sim/run.ts`).
+
+The scene: `ShipOnStage` builds her model from `specFor(ship, wreck)` (the
+ram spec would rebuild it per choice) but takes her pre-roll and wake from
+the ram spec's `headway` (`way`), so a stopped target sits still. The
+rammer is a stand-in (`model/rammerGeometry.ts`) in the paint saved for her
+ship (`ram.livery`), posed by `rammerBody` (her sim's height, pitch and
+roll), her bow crushed by `crushM` (details in `lib/shipwreck/ram/README.md`).
+`/shipwreck?scene&ship=<id>&wreck=olympic&rammer=<id>` checks one
+(`&side=port`, `&stopped=1`, `&hit=<room>`, `&livery=<id>`), with the ram
+run's holes as the game starts it.
+
 ## Test hooks (`window.__shipwreck`, dev and e2e only)
 
 `seek(t)`, `play()`, `pause()`, `setSpeed(s)`, `setCamera(id)`,
@@ -932,10 +966,10 @@ HMS Hawke strikes the Olympic's starboard quarter off Cowes at 12:46 PM
 GMT on 20 September 1911 (spec R10–R12, R20). The rammer's data, path
 and the ram-mode seam are in `lib/shipwreck/ram/README.md`.
 
-| File                     | What                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`), posed by `rammerPose` every frame, her bow crushed in the vertex shader. One draw call. |
-| `model/hawkeGeometry.ts` | HMS Hawke: grey hull with a ram forefoot, two funnels, two masts, gun shields fore and aft, boats. About 506 triangles, one geometry with an `aPart` attribute.                       |
+| File                     | What                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`, a ship of the game's `model/rammerGeometry.ts`), posed by `rammerPose` every frame, her bow crushed in the vertex shader. One draw call. |
+| `model/hawkeGeometry.ts` | HMS Hawke: grey hull with a ram forefoot, two funnels, two masts, gun shields fore and aft, boats. About 506 triangles, one geometry with an `aPart` attribute.                                                                       |
 
 - **Settings** (`SCENE_SETTINGS.olympic`): the Lusitania's daylight
   pipeline and haze colours, the sun worked out for the place and time
@@ -972,4 +1006,6 @@ and the ram-mode seam are in `lib/shipwreck/ram/README.md`.
 - **Dev check page**: `/shipwreck?scene&ship=<any id>&wreck=<id>` renders
   any ship, or a crossover (`&wreck=`), with the scene alone.
 - **Numbers** (high tier, run-in): about 68 draw calls and 295k
-  triangles; the Hawke adds one draw and its reflection.
+  triangles; the Hawke adds one draw and its reflection. Ram mode
+  (`shipwreck-ram-hit`, the Fitzgerald into the Titanic at the blow): 74
+  draws, 298k triangles.

@@ -8,9 +8,17 @@ import {
   type WhatIfStorm,
   type WhatIfWave,
 } from "@/lib/shipwreck/save";
+import {
+  RAM_TARGET_MAX_KN,
+  defaultRamCompartmentId,
+  ramRun,
+} from "@/lib/shipwreck/ram/ramSpec";
+import { getShip } from "@/lib/shipwreck/ships";
+import { shortNameOf } from "@/lib/shipwreck/ships/names";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import {
   type Opening,
+  type ShipId,
   type ShipSpec,
   isDeckOpening,
 } from "@/lib/shipwreck/ships/types";
@@ -65,6 +73,13 @@ export interface WhatIfChoice {
   toSea?: boolean;
   /** Wave ships only: the wave as it was, a smaller one or one from ahead. */
   wave?: WhatIfWave;
+  /**
+   * Ram mode only (R12; `ids` is then the one compartment her bow hits):
+   * the side it hits (default starboard). Never saved.
+   */
+  ramSide?: "port" | "starboard";
+  /** Ram mode only: the struck ship stopped (default steaming). */
+  ramStopped?: boolean;
 }
 
 interface WhatIfEditorProps {
@@ -73,7 +88,39 @@ interface WhatIfEditorProps {
   initial: ShipWhatIf;
   onBack: () => void;
   onGo: (choice: WhatIfChoice) => void;
+  /**
+   * Ram mode (R12): the ship that bumps into her in the Hawke crash. Then
+   * one compartment her bow hits (a single choice), the side and whether
+   * she is steaming or stopped; `initial` is not used (not saved).
+   */
+  rammer?: ShipId;
 }
+
+/** A ram What if's words (R12): her bow, one hit, both ships' fates. */
+function ramWordsOf(spec: ShipSpec, rammer: ShipId) {
+  const r = `the ${shortNameOf(getShip(rammer))}`;
+  return {
+    lead: `Tap where ${r}'s bow hits. Will they float?`,
+    group: `Where ${r}'s bow hits`,
+    diagram: `${spec.name}'s side, bow to the right. Tap a compartment to choose where ${r}'s bow hits.`,
+    note: `Stern ← · → Bow. Red: the hole ${r}'s bow makes. White lines: watertight walls.`,
+    real: "",
+    realAria: "",
+    clear: "",
+    icon: "collision" as const,
+    go: `Go: start the afternoon with ${r} bumping into her here`,
+  };
+}
+
+/** The ram What if's two toggles' choices (R12). */
+const RAM_SIDES: readonly {
+  id: "port" | "starboard";
+  label: string;
+  aria: string;
+}[] = [
+  { id: "port", label: "Left side", aria: "Her left (port) side" },
+  { id: "starboard", label: "Right side", aria: "Her right (starboard) side" },
+];
 
 /** Small counts in words, for the real preset's spoken label. */
 const COUNT_WORD = ["no", "one", "two", "three", "four", "five", "six"];
@@ -219,7 +266,10 @@ export default function WhatIfEditor({
   initial,
   onBack,
   onGo,
+  rammer,
 }: WhatIfEditorProps) {
+  // Ram mode (R12): another ship bumps into her in the Hawke crash.
+  const ram = rammer !== undefined && spec.cause === "collision";
   const torpedo = spec.cause === "torpedo";
   const mine = spec.cause === "mine";
   // Hits along her starboard side, with a plan from above.
@@ -232,7 +282,7 @@ export default function WhatIfEditor({
   // Lusitania; a mine ship's are among her toggles).
   const hasPortholes = torpedo && (spec.portholes?.length ?? 0) > 0;
   const helpId = useId();
-  const words = wordsOf(spec);
+  const words = ram ? ramWordsOf(spec, rammer) : wordsOf(spec);
   const spots = useMemo(() => whatIfSpots(spec), [spec]);
   const real = useMemo(() => realWhatIfIds(spec), [spec]);
   const [ids, setIds] = useState<string[]>(() => {
@@ -256,6 +306,10 @@ export default function WhatIfEditor({
   // A rocks ship's one toggle: the wind blows her out to sea (off: the
   // real night's wind, back to the island).
   const [toSea, setToSea] = useState(initial.toSea === true);
+  // Ram mode's choices: where her bow hits, the side, steaming or stopped.
+  const [hitId, setHitId] = useState(() => defaultRamCompartmentId(spec));
+  const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
+  const [ramStopped, setRamStopped] = useState(false);
   const toggleOn: Record<MineToggle["id"], boolean> = {
     portholes: portholesOpen,
     doors: doorsStuck,
@@ -266,13 +320,30 @@ export default function WhatIfEditor({
     doors: () => setDoorsStuck((v) => !v),
     engines: () => setRunForKea((v) => !v),
   };
-  const selected = useMemo(() => new Set(ids), [ids]);
+  const selected = useMemo(
+    () => new Set(ram ? [hitId] : ids),
+    [ram, hitId, ids]
+  );
   // The U-boat's return (`FINISHER_SPOT`): its own big toggle, not a chip.
   const hasFinisher = spots.includes(FINISHER_SPOT);
   const finisherOn = selected.has(FINISHER_SPOT);
   const hitIds = ids.filter((id) => id !== FINISHER_SPOT);
-  const openings = useMemo(() => whatIfOpenings(spec, ids), [spec, ids]);
+  const openings = useMemo(
+    () =>
+      ram
+        ? ramRun(spec.id, rammer, {
+            hitCompartmentId: hitId,
+            side: ramSide,
+            stopped: ramStopped,
+          }).target.realNight
+        : whatIfOpenings(spec, ids),
+    [ram, rammer, spec, ids, hitId, ramSide, ramStopped]
+  );
   const toggle = (id: string) => {
+    if (ram) {
+      if (spec.compartments.some((c) => c.id === id)) setHitId(id);
+      return;
+    }
     if (!spots.includes(id)) return;
     setIds((cur) =>
       cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
@@ -281,17 +352,22 @@ export default function WhatIfEditor({
   // Bow first: the order a player reads the ship from the hit side.
   // A rocks ship's nine named spaces get chips (her stores and workrooms
   // along the middle are tapped on the hull, so Go stays on a short screen).
-  const chips = storm
-    ? spots
-    : wavy
+  const chips = ram
+    ? spec.compartments
+        .filter((c) => (!c.span || c.span.side === "centre") && !c.noChip)
+        .map((c) => c.id)
+        .reverse()
+    : storm
       ? spots
-      : [...spots]
-          .reverse()
-          .filter(
-            (id) =>
-              id !== FINISHER_SPOT &&
-              !spec.compartments.find((c) => c.id === id)?.noChip
-          );
+      : wavy
+        ? spots
+        : [...spots]
+            .reverse()
+            .filter(
+              (id) =>
+                id !== FINISHER_SPOT &&
+                !spec.compartments.find((c) => c.id === id)?.noChip
+            );
   const groups = storm ? stormSpotGroups(spec) : null;
   const isReal =
     ids.length === real.length &&
@@ -303,7 +379,8 @@ export default function WhatIfEditor({
     (!wavy || wave === "real");
   // No damage at all is a storm ship's question too (every cover tight),
   // and a rocks ship's: no tear, and she sails safely past.
-  const canGo = storm || rocks || wavy || ids.length > 0;
+  const canGo = ram || storm || rocks || wavy || ids.length > 0;
+  const ramName = ram ? `the ${shortNameOf(getShip(rammer))}` : "";
 
   const chip = (id: string, short?: string) => {
     const on = selected.has(id);
@@ -311,9 +388,13 @@ export default function WhatIfEditor({
       <button
         key={id}
         type="button"
-        role="checkbox"
+        role={ram ? "radio" : "checkbox"}
         aria-checked={on}
-        aria-label={spotAria(spec, id, on)}
+        aria-label={
+          ram
+            ? `${spotLabel(spec, id)}: ${on ? `${ramName}'s bow hits here` : `tap for ${ramName}'s bow to hit here`}`
+            : spotAria(spec, id, on)
+        }
         data-testid={`shipwreck-chip-${id}`}
         onClick={() => toggle(id)}
         className={`min-h-11 touch-manipulation rounded-full border px-3 text-sm font-semibold ${
@@ -330,7 +411,8 @@ export default function WhatIfEditor({
   };
 
   let count: string;
-  if (storm) count = stormChoiceText(spec, ids);
+  if (ram) count = `Hits: ${spotLabel(spec, hitId)}`;
+  else if (storm) count = stormChoiceText(spec, ids);
   else if (wavy) count = waveChoiceText(ids);
   else if (torpedo) {
     count =
@@ -416,7 +498,7 @@ export default function WhatIfEditor({
               ? "flex flex-col items-center gap-2"
               : "flex flex-wrap justify-center gap-1.5"
           }
-          role="group"
+          role={ram ? "radiogroup" : "group"}
           aria-label={words.group}
         >
           {groups ? (
@@ -527,6 +609,66 @@ export default function WhatIfEditor({
           </div>
         )}
 
+        {ram && (
+          <div
+            data-testid="whatif-ram"
+            className="flex flex-wrap items-center justify-center gap-3"
+          >
+            <div
+              role="radiogroup"
+              aria-label="Which side her bow hits"
+              className="flex items-center gap-1.5"
+            >
+              {RAM_SIDES.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={ramSide === o.id}
+                  aria-label={o.aria}
+                  data-testid={`whatif-ram-side-${o.id}`}
+                  onClick={() => setRamSide(o.id)}
+                  className={`min-h-14 touch-manipulation rounded-full border px-4 text-base font-semibold ${
+                    ramSide === o.id
+                      ? "border-sky-300 bg-sky-500 text-white"
+                      : "border-white/15 bg-slate-900/80 text-slate-200"
+                  } ${FOCUS}`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={`Is the ${shortNameOf(spec)} moving?`}
+              className="flex items-center gap-1.5"
+            >
+              {[false, true].map((stop) => (
+                <button
+                  key={String(stop)}
+                  type="button"
+                  role="radio"
+                  aria-checked={ramStopped === stop}
+                  aria-label={
+                    stop
+                      ? `The ${spec.name} has stopped`
+                      : `The ${spec.name} is moving at ${Math.min(RAM_TARGET_MAX_KN, spec.serviceSpeedKn)} knots`
+                  }
+                  data-testid={`whatif-ram-${stop ? "stopped" : "steaming"}`}
+                  onClick={() => setRamStopped(stop)}
+                  className={`min-h-14 touch-manipulation rounded-full border px-4 text-base font-semibold ${
+                    ramStopped === stop
+                      ? "border-sky-300 bg-sky-500 text-white"
+                      : "border-white/15 bg-slate-900/80 text-slate-200"
+                  } ${FOCUS}`}
+                >
+                  {stop ? "Stopped" : "Moving"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {rocks && (
           <div className="flex flex-col items-center gap-1">
             <button
@@ -629,25 +771,27 @@ export default function WhatIfEditor({
                 </p>
               </div>
             )}
-            <button
-              type="button"
-              data-testid="shipwreck-preset-real"
-              aria-label={words.realAria}
-              aria-pressed={isReal}
-              onClick={() => {
-                setIds([...real]);
-                setPortholesOpen(true);
-                setSea("real");
-                setDoorsStuck(true);
-                setRunForKea(true);
-                setToSea(false);
-                setWave("real");
-              }}
-              className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
-            >
-              <Icon name={words.icon} className="size-6" />
-              {words.real}
-            </button>
+            {!ram && (
+              <button
+                type="button"
+                data-testid="shipwreck-preset-real"
+                aria-label={words.realAria}
+                aria-pressed={isReal}
+                onClick={() => {
+                  setIds([...real]);
+                  setPortholesOpen(true);
+                  setSea("real");
+                  setDoorsStuck(true);
+                  setRunForKea(true);
+                  setToSea(false);
+                  setWave("real");
+                }}
+                className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
+              >
+                <Icon name={words.icon} className="size-6" />
+                {words.real}
+              </button>
+            )}
             {hasPortholes && (
               <button
                 type="button"
@@ -665,16 +809,18 @@ export default function WhatIfEditor({
                 {portholesOpen ? "Portholes open" : "Portholes shut"}
               </button>
             )}
-            <button
-              type="button"
-              data-testid="shipwreck-preset-clear"
-              aria-label={words.clear}
-              onClick={() => setIds([])}
-              className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
-            >
-              <Icon name="close" className="size-6" />
-              Clear
-            </button>
+            {!ram && (
+              <button
+                type="button"
+                data-testid="shipwreck-preset-clear"
+                aria-label={words.clear}
+                onClick={() => setIds([])}
+                className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
+              >
+                <Icon name="close" className="size-6" />
+                Clear
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-4">
@@ -691,22 +837,24 @@ export default function WhatIfEditor({
               disabled={!canGo}
               onClick={() =>
                 onGo(
-                  mine
-                    ? {
-                        ids,
-                        portholesOpen,
-                        doorsClosed: !doorsStuck,
-                        enginesStopped: !runForKea,
-                      }
-                    : hasPortholes
-                      ? { ids, portholesOpen }
-                      : storm
-                        ? { ids, storm: sea }
-                        : rocks
-                          ? { ids, toSea }
-                          : wavy
-                            ? { ids, wave }
-                            : { ids }
+                  ram
+                    ? { ids: [hitId], ramSide, ramStopped }
+                    : mine
+                      ? {
+                          ids,
+                          portholesOpen,
+                          doorsClosed: !doorsStuck,
+                          enginesStopped: !runForKea,
+                        }
+                      : hasPortholes
+                        ? { ids, portholesOpen }
+                        : storm
+                          ? { ids, storm: sea }
+                          : rocks
+                            ? { ids, toSea }
+                            : wavy
+                              ? { ids, wave }
+                              : { ids }
                 )
               }
               className={`${PRIMARY} min-w-36 disabled:cursor-not-allowed disabled:opacity-40`}

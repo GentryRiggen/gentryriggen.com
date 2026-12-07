@@ -170,5 +170,9 @@
   "shipwreck-dive-lusitania": {
     "calls": 50,
     "triangles": 167889
+  },
+  "shipwreck-ram-hit": {
+    "calls": 74,
+    "triangles": 298227
   }
 }

@@ -505,6 +505,12 @@ export interface ShotContext {
   hitT?: number;
   /** What struck her (the Hawke), while drawn: her middle (three.js). */
   rammerAt?: V3;
+  /** The side it struck (`RammerSpec.side`): the collision story's shots
+   *  stand on that side. Missing: starboard (the Hawke's). */
+  hitSide?: "port" | "starboard";
+  /** Ram mode's straight run-in (`RammerSpec.path`): the run-in shot
+   *  widens to hold both ships. */
+  straightRunIn?: boolean;
 }
 
 function body(
@@ -925,18 +931,54 @@ function olympicShot(
  * and low by her stern, where she has settled. Ship-sized offsets from
  * the hit (`hitX`), so any ship in her story is framed.
  */
+/**
+ * Ram mode's straight run-in (spec R17): from ahead of the hit and out on
+ * the struck side, high, far enough back to hold her side at the hit and
+ * the rammer coming straight in (she starts 30 s × her speed out), the
+ * camera's distance shrinking with the gap. Numbers ours: the distance
+ * 1.6 × the gap + 200 m (320–1200 m) holds the pair inside a portrait
+ * iPad's 32° across; the camera a third of that up.
+ */
+export function ramRunInView(
+  ctx: ShotContext,
+  hitX: number,
+  side: 1 | -1
+): View | null {
+  const ram = ctx.rammerAt;
+  if (!ram) return null;
+  const b = bowBody(ctx);
+  const hit = shipToThree(b, [hitX, 0, 6]);
+  const gap = Math.hypot(ram[0] - hit[0], ram[2] - hit[2]);
+  const d = clamp(1.6 * gap + 200, 320, 1200);
+  const mid: V3 = [(hit[0] + ram[0]) / 2, 6, (hit[2] + ram[2]) / 2];
+  // The camera in her level frame: ahead of the hit, out on the struck
+  // side beyond the middle of the gap.
+  const pos = levelToThree(b, [
+    hitX + 0.85 * d,
+    side * -(gap / 2 + 0.3 * d),
+    0.3 * d,
+  ]);
+  return { pos, target: mid };
+}
+
 function olympicView(shot: ShotId, ctx: ShotContext): View {
   const b = bowBody(ctx);
   const hitX = ctx.hitX ?? -119.6;
   const drift = ctx.wall * 0.004;
+  // The struck side's: every offset out from her side below is to
+  // starboard (y < 0) for the Hawke's, mirrored for a port-side blow.
+  const m: 1 | -1 = ctx.hitSide === "port" ? -1 : 1;
   switch (shot) {
     case "run-in": {
+      // Ram mode: the straight run-in, wide enough to hold both ships.
+      const wide = ctx.straightRunIn ? ramRunInView(ctx, hitX, m) : null;
+      if (wide) return wide;
       // High off her starboard side, ahead of the hit, looking aft past
       // the Hawke (running beside her, then turning in) to her quarter.
       const sway = Math.sin(ctx.wall * 0.05) * 6;
       return {
-        pos: levelToThree(b, [hitX + 150 + sway, -250, 70]),
-        target: shipToThree(b, [hitX - 35, -45, 4]),
+        pos: levelToThree(b, [hitX + 150 + sway, m * -250, 70]),
+        target: shipToThree(b, [hitX - 35, m * -45, 4]),
       };
     }
     case "hit": {
@@ -944,19 +986,19 @@ function olympicView(shot: ShotId, ctx: ShotContext): View {
       // Hawke's bow against her side; pulling back a little.
       const k = 1 + Math.min(Math.max(0, ctx.t), OLYMPIC_HIT_SHOT_S) / 24;
       return {
-        pos: levelToThree(b, [hitX + 75 * k, -110 * k, 14 + 4 * k]),
-        target: shipToThree(b, [hitX - 12, -8, 9]),
+        pos: levelToThree(b, [hitX + 75 * k, m * -110 * k, 14 + 4 * k]),
+        target: shipToThree(b, [hitX - 12, m * -8, 9]),
       };
     }
     case "hawke-astern": {
       // Off her starboard quarter, ahead of the hit, looking aft: her stern
       // in the near side of the frame and the Hawke falling astern beyond
       // it, her crushed bow toward us.
-      const ram = ctx.rammerAt ?? levelToThree(b, [hitX - 150, -40, 5]);
+      const ram = ctx.rammerAt ?? levelToThree(b, [hitX - 150, m * -40, 5]);
       const stern = shipToThree(b, [hitX - 15, 0, 8]);
       const k = 0.65;
       return {
-        pos: levelToThree(b, [hitX + 70, -85, 22]),
+        pos: levelToThree(b, [hitX + 70, m * -85, 22]),
         target: [
           stern[0] + (ram[0] - stern[0]) * k,
           6,
@@ -968,7 +1010,7 @@ function olympicView(shot: ShotId, ctx: ShotContext): View {
       // Low off her starboard quarter, close: her stern settled, the sea
       // up over the red of her bottom paint there.
       return {
-        pos: levelToThree(b, [hitX + 45, -175, 3]),
+        pos: levelToThree(b, [hitX + 45, m * -175, 3]),
         target: shipToThree(b, [hitX + 65, 0, 9]),
       };
     }

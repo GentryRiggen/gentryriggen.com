@@ -16,6 +16,7 @@ import {
   nearFor,
   portraitPullBack,
   pushOutOfHull,
+  ramRunInView,
   shipToThree,
   shipToThreeInto,
   shotView,
@@ -1036,5 +1037,76 @@ describe("the Olympic's cinematic afternoon (the Hawke crash)", () => {
             expect(Number.isFinite(n)).toBe(true);
           expect(v.pos[1]).toBeGreaterThan(0);
         }
+  });
+});
+
+describe("ram mode's cameras (R17)", () => {
+  // Level, on the earth's axes: her centreline is three z = 0.
+  const level = pose({ yaw: 0, z: -10.5 });
+  const ctx = (
+    hitSide: "port" | "starboard",
+    rammerAt?: [number, number, number]
+  ): ShotContext => ({
+    t: 3,
+    wall: 0,
+    bodies: [level],
+    breakX: null,
+    seaDepthM: 20,
+    // The Titanic in the Olympic's story (the collision story's shots).
+    ship: "olympic",
+    hull: "titanic",
+    hitX: -20,
+    hitSide,
+    ...(rammerAt ? { rammerAt } : {}),
+  });
+
+  it("stands on the struck side: a port hit mirrors a starboard one", () => {
+    for (const shot of [
+      "run-in",
+      "hit",
+      "hawke-astern",
+      "stern-down",
+    ] as ShotId[]) {
+      const stbd = shotView(shot, ctx("starboard", [-40, 5, 90]));
+      const port = shotView(shot, ctx("port", [-40, 5, -90]));
+      expect(port.pos[0]).toBeCloseTo(stbd.pos[0], 6);
+      expect(port.pos[1]).toBeCloseTo(stbd.pos[1], 6);
+      expect(port.pos[2]).toBeCloseTo(-stbd.pos[2], 6);
+      expect(port.target[2]).toBeCloseTo(-stbd.target[2], 6);
+      // Starboard is three +z (sim y < 0).
+      expect(Math.sign(stbd.pos[2])).toBe(1);
+    }
+  });
+
+  it("widens the straight run-in to hold both ships, on the struck side", () => {
+    for (const [side, m] of [
+      ["starboard", 1],
+      ["port", -1],
+    ] as const)
+      // Her middle out to 30 s at 25 knots plus half her length.
+      for (const gap of [40, 200, 400, 600]) {
+        const ram: [number, number, number] = [-20, 5, m * (28 + gap)];
+        const c = { ...ctx(side, ram), straightRunIn: true };
+        const v = ramRunInView(c, -20, m)!;
+        expect(shotView("run-in", c)).toEqual(v);
+        const hit = shipToThree(level, [-20, 0, 6]);
+        const dir = (p: readonly number[]) => {
+          const d = [p[0] - v.pos[0], p[1] - v.pos[1], p[2] - v.pos[2]];
+          const n = Math.hypot(d[0], d[1], d[2]);
+          return d.map((x) => x / n);
+        };
+        const a = dir(hit);
+        const b = dir(ram);
+        const across =
+          (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) *
+            180) /
+          Math.PI;
+        // Inside a portrait iPad's 32 degrees across.
+        expect(across).toBeLessThan(32);
+        expect(Math.sign(v.pos[2])).toBe(m);
+        expect(v.pos[1]).toBeGreaterThan(50);
+      }
+    // No rammer drawn: the Hawke's run-in shot.
+    expect(ramRunInView(ctx("starboard"), -20, 1)).toBeNull();
   });
 });

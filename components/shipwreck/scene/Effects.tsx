@@ -19,7 +19,7 @@ import {
   type TitanicHandles,
 } from "@/components/shipwreck/model/shipModel";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import { RAMMER_BOW_X, rammerSpray } from "@/lib/shipwreck/ram/motion";
+import { rammerSpray } from "@/lib/shipwreck/ram/motion";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { buildHull, hullHalfBreadth } from "@/lib/shipwreck/sim/geometry";
 import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
@@ -544,7 +544,8 @@ export default function Effects({
       const fx = Math.cos(rm.heading);
       const fz = -Math.sin(rm.heading);
       const way = Math.min(1, rm.speedMs / 8);
-      const half = RAMMER_BOW_X;
+      // Her wake from her own stern (the Hawke's half-length for her).
+      const half = rm.sternM;
       for (let k = 0; k < 70; k += 1) {
         // Two arms back from her stem, outside her side.
         const u = (((hash(k, 41) + wall * 0.35) % 1) + 1) % 1;

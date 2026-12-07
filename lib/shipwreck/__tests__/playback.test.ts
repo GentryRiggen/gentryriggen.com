@@ -15,9 +15,11 @@ import {
   slowMoSpeed,
   startSpeed,
   inOwnHitWindow,
+  stageRammerSpec,
   stageSpec,
   stageStory,
 } from "../playback";
+import { ramRun } from "../ram/ramSpec";
 import { specFor } from "../ships";
 import { carpathia, CARPATHIA_HIT_T } from "../ships/carpathia";
 import {
@@ -1110,3 +1112,97 @@ function fakeRunnerForWreck() {
       object
   >;
 }
+
+describe("a ram run (R19)", () => {
+  function ramStore(targetEnd = 1000, rammerEnd = 1000, step = 400) {
+    const seen: { id: string; holes: number; startMs?: number }[] = [];
+    const store = createPlaybackStore({
+      createRunner: (spec, openings) => {
+        seen.push({
+          id: spec.id,
+          holes: openings.length,
+          startMs: spec.headway?.startMs,
+        });
+        return fakeRunner(seen.length === 1 ? targetEnd : rammerEnd, step);
+      },
+    });
+    return { store, seen };
+  }
+
+  it("runs the struck ship and her rammer, each with her own holes", () => {
+    const { store, seen } = ramStore();
+    const pair = specFor("titanic", "olympic");
+    const run = ramRun("titanic", "fitzgerald");
+    store.getState().start(pair, pair.realNight, {
+      ram: { kind: "fitzgerald" },
+      likeStory: true,
+    });
+    expect(seen.map((s) => s.id)).toEqual(["titanic", "fitzgerald"]);
+    expect(seen[1].holes).toBe(run.rammer!.realNight.length);
+    const s = store.getState();
+    expect(s.ram).toEqual({ kind: "fitzgerald", choice: {} });
+    // Ram mode is always physics.
+    expect(s.likeStory).toBe(false);
+    expect(stageSpec(s)).toBe(run.target);
+    expect(stageRammerSpec(s)).toBe(run.rammer);
+    expect(s.rammerTrack).toBeNull();
+  });
+
+  it("keeps both tracks and waits for both to be done", () => {
+    const { store } = ramStore(1000, 2000, 400);
+    const pair = specFor("titanic", "olympic");
+    store.getState().start(pair, pair.realNight, {
+      ram: { kind: "fitzgerald", choice: { stopped: true } },
+    });
+    store.getState().pump();
+    let s = store.getState();
+    expect(s.rammerTrack).not.toBeNull();
+    expect(s.rammerTrack!.frames.length).toBeGreaterThan(0);
+    expect(s.computedT).toBe(400);
+    for (let i = 0; i < 3; i += 1) store.getState().pump();
+    s = store.getState();
+    // The struck ship's track is complete, the rammer's is not.
+    expect(s.track!.frames[s.track!.frames.length - 1].t).toBe(1000);
+    expect(s.done).toBe(false);
+    for (let i = 0; i < 4; i += 1) store.getState().pump();
+    s = store.getState();
+    expect(s.done).toBe(true);
+    expect(s.progress).toBe(1);
+    // Done: the shown time runs to the later track (the rammer's here).
+    expect(s.computedT).toBe(2000);
+  });
+
+  it("HMS Hawke, her own ship, another story or a preview is no ram run", () => {
+    const { store, seen } = ramStore();
+    const pair = specFor("titanic", "olympic");
+    store.getState().start(pair, pair.realNight, { ram: { kind: "hawke" } });
+    store.getState().start(pair, pair.realNight, { ram: { kind: "titanic" } });
+    store
+      .getState()
+      .start(titanic, titanic.realNight, { ram: { kind: "fitzgerald" } });
+    store.getState().start(pair, [], {
+      ram: { kind: "fitzgerald" },
+      preview: true,
+    });
+    expect(seen.map((s) => s.id)).toEqual([
+      "titanic",
+      "titanic",
+      "titanic",
+      "titanic",
+    ]);
+    expect(store.getState().ram).toBeNull();
+    expect(stageSpec(store.getState())).toBe(pair);
+  });
+
+  it("another ship on the stage drops the ram run", () => {
+    const { store } = ramStore();
+    const pair = specFor("titanic", "olympic");
+    store.getState().start(pair, pair.realNight, {
+      ram: { kind: "fitzgerald" },
+    });
+    store.getState().pump();
+    store.getState().setShip("lusitania");
+    expect(store.getState().ram).toBeNull();
+    expect(store.getState().rammerTrack).toBeNull();
+  });
+});

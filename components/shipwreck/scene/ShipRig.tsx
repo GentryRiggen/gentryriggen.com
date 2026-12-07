@@ -240,9 +240,22 @@ interface ShipRigProps {
    * builds new models and the old ones are disposed with the old rig.
    */
   spec: ShipSpec;
+  /**
+   * Her way in this run, when it is not her spec's: a ram run's (the story's
+   * 16 knots or her own lower speed, or stopped: `stageSpec`'s). Her model
+   * is built from `spec` alone, so a ram choice never rebuilds her.
+   * Missing: `spec.headway`.
+   */
+  way?: ShipSpec["headway"];
 }
 
-export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
+export default function ShipRig({
+  store,
+  runtime,
+  spec,
+  way: runWay,
+}: ShipRigProps) {
+  const way = runWay ?? spec.headway;
   const breakX = useStore(store, (s) => s.track?.breakX ?? null);
   // The halves stay built between runs (the track has no break for its
   // first seconds): Watch again on the same night never rebuilds them.
@@ -422,9 +435,9 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
     let frame = sampleTrackInto(track, s.t, scratch.sampled);
     // Before the hit (a torpedo's run-in) she steams on at her speed: the
     // first frame, run back along her heading (into scratch objects).
-    if (s.t < 0 && spec.headway) {
+    if (s.t < 0 && way) {
       const b0 = frame.bodies[0];
-      const d = spec.headway.startMs * s.t;
+      const d = way.startMs * s.t;
       const body = Object.assign(scratch.body ?? { ...b0 }, b0);
       body.x = b0.x + Math.cos(b0.yaw) * d;
       body.y = b0.y + Math.sin(b0.yaw) * d;
@@ -617,14 +630,15 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
     runtime.lampCount = nl;
     runtime.lampPower = allLamps.length > 0 ? lit : 0;
 
-    // Her wake while she has way (ships with headway).
+    // Her wake while she has way (ships with headway; a stopped ram
+    // target has none).
     const wake = runtime.wake;
-    if (spec.headway && !runtime.broken) {
+    if (way && way.startMs > 0 && !runtime.broken) {
       const now = frame.bodies[0];
       const start = track.frames[0].bodies[0];
       // Her speed off the track's own frames over the last 2 s.
       const speed =
-        s.t > 2.2 ? trackSpeedAt(track.frames, s.t, 2) : spec.headway.startMs;
+        s.t > 2.2 ? trackSpeedAt(track.frames, s.t, 2) : way.startMs;
       // Before the hit she has been steaming all along.
       const steaming = s.openings.length === 0 || s.t < 0;
       scratch.sternP[0] = sternX;
@@ -641,7 +655,7 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
       // keel's 4 m test leaves the liners' wake out once they are hit, a
       // follow-up kept as it is so their scenes do not change.)
       let sternUp = stern[1] > -4;
-      if (spec.headway.turn) {
+      if (way.turn) {
         scratch.pathP[0] = sternX;
         scratch.pathP[1] = 0;
         scratch.pathP[2] = spec.draught;
@@ -649,7 +663,7 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
       }
       wake.amount = steaming
         ? 1
-        : Math.min(1, speed / spec.headway.startMs) * (sternUp ? 1 : 0);
+        : Math.min(1, speed / way.startMs) * (sternUp ? 1 : 0);
       wake.length = Math.max(
         steaming ? 900 : 0,
         Math.min(900, Math.hypot(now.x - start.x, now.y - start.y))
@@ -658,7 +672,7 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
       // draws it): where her stern was every WAKE_STEP_S back, and before
       // the first event straight back along her course then.
       wake.pathN = 0;
-      if (spec.headway.turn && !steaming) {
+      if (way.turn && !steaming) {
         let len = 0;
         for (let k = 0; k < WAKE_PATH_POINTS; k += 1) {
           const back = s.t - k * WAKE_STEP_S;
@@ -666,7 +680,7 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
           const p = shipToThreeInto(f.bodies[0], scratch.sternP, scratch.pathP);
           if (back < 0) {
             const b0 = f.bodies[0];
-            const d = spec.headway.startMs * back;
+            const d = way.startMs * back;
             p[0] += Math.cos(b0.yaw) * d;
             p[2] -= Math.sin(b0.yaw) * d;
           }
@@ -706,15 +720,23 @@ export default function ShipRig({ store, runtime, spec }: ShipRigProps) {
  * The rig for the ship on the stage, keyed by ship: picking another ship
  * builds her models and disposes the old ones (their components unmount).
  */
-export function ShipOnStage({ store, runtime }: Omit<ShipRigProps, "spec">) {
+export function ShipOnStage({
+  store,
+  runtime,
+}: Omit<ShipRigProps, "spec" | "way">) {
   const ship = useStore(store, (s) => s.ship);
   const wreck = useStore(store, (s) => s.wreck);
+  const ram = useStore(store, (s) => s.ram);
+  // Her model from her ship in her wreck; her way from the run (a ram
+  // run's own: the struck ship steaming or stopped).
+  const way = stageSpec({ ship, wreck, ram }).headway;
   return (
     <ShipRig
       key={`${ship}>${wreck}`}
       store={store}
       runtime={runtime}
       spec={stageSpec({ ship, wreck })}
+      way={way}
     />
   );
 }

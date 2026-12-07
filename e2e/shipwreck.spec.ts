@@ -1498,6 +1498,11 @@ test('the Olympic\'s real afternoon: HMS Hawke strikes, and she ends "She made i
   );
   await page.screenshot({ path: "test-results/olympic-wreck-picker.png" });
   await page.getByTestId("shipwreck-wreck-olympic").click();
+  // The Hawke crash stays open on who bumps into her (1.34): HMS Hawke,
+  // the default, closes it.
+  const hawke = page.getByTestId("shipwreck-rammer-hawke");
+  await expect(hawke).toHaveAttribute("aria-checked", "true");
+  await hawke.click();
   await expect(page.getByTestId("shipwreck-wreck-tray")).toBeHidden();
 
   await page.getByTestId("shipwreck-real-night").click();

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import { storyEndT } from "@/lib/shipwreck/story";
+import { runEndT } from "@/lib/shipwreck/story";
+import type { SimTrack } from "@/lib/shipwreck/sim/track";
 
 /** Before the run is done the timeline spans 3 hours (or what is computed). */
 export const PROVISIONAL_END_S = 3 * 3600;
@@ -13,11 +14,12 @@ export const THROTTLE_MS = 250;
 
 /** The shown time at the right end of the timeline. */
 export function timelineEnd(
-  s: Parameters<typeof storyEndT>[0],
+  s: SimTrack | null,
   done: boolean,
-  computedT: number
+  computedT: number,
+  rammerTrack: SimTrack | null = null
 ): number {
-  const end = storyEndT(s, done);
+  const end = runEndT(s, rammerTrack, done);
   if (end !== null) return Math.max(1, end);
   return Math.max(PROVISIONAL_END_S, computedT);
 }
@@ -62,14 +64,17 @@ export function useThrottledStore<T>(
 
 export function useTimelineEnd(store: PlaybackStore): number {
   return useThrottledStore(store, (s) =>
-    timelineEnd(s.track, s.done, s.computedT)
+    timelineEnd(s.track, s.done, s.computedT, s.rammerTrack)
   );
 }
 
-/** True once the story has reached its end (the end card shows). */
+/**
+ * True once the story has reached its end (the end card shows): in a ram
+ * run, the later of the two ships' ends (`runEndT`).
+ */
 export function useAtStoryEnd(store: PlaybackStore): boolean {
   return useStore(store, (s) => {
-    const end = storyEndT(s.track, s.done);
+    const end = runEndT(s.track, s.rammerTrack, s.done);
     return end !== null && s.t >= end - 0.05;
   });
 }

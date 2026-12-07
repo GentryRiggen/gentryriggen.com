@@ -219,6 +219,7 @@ export function WreckButton({
   open,
   onToggle,
   likeStory = true,
+  rammer,
 }: {
   ship: ShipId;
   wreck: ShipId;
@@ -226,9 +227,14 @@ export function WreckButton({
   onToggle: () => void;
   /** Another ship's wreck: just like its ship (a little ★), or a surprise (?). */
   likeStory?: boolean;
+  /** Ram mode: the name of the ship that bumps into her (a little ?). */
+  rammer?: string;
 }) {
   const card = WRECK_CARDS[wreck];
-  const own = wreck === ship;
+  const own = wreck === ship && !rammer;
+  const says = rammer
+    ? `the ${rammer} bumping into her near Cowes, in the afternoon`
+    : card.says;
   const fate = own
     ? ""
     : likeStory
@@ -240,12 +246,13 @@ export function WreckButton({
       aria-label={
         open
           ? "Close the wrecks"
-          : `What happens: ${own ? `her real ${wreckOrStory(wreck)}, ` : fate}${card.says}. Tap to choose another`
+          : `What happens: ${own ? `her real ${wreckOrStory(wreck)}, ` : fate}${says}. Tap to choose another`
       }
       aria-expanded={open}
       data-testid="shipwreck-wreck-button"
       data-wreck={wreck}
       data-like-story={own ? undefined : String(likeStory)}
+      data-rammer={rammer ? "ram" : undefined}
       onClick={onToggle}
       className={`pointer-events-auto relative grid size-16 shrink-0 touch-manipulation place-items-center overflow-hidden rounded-full border bg-gradient-to-b ${card.sky} text-white shadow-lg shadow-black/40 active:scale-95 ${
         open ? "border-sky-200 ring-4 ring-sky-400/80" : "border-white/25"

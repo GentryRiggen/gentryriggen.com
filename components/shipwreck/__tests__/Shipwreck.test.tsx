@@ -982,3 +982,107 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
     expect(screen.queryByTestId("shipwreck-dive-rail")).toBeNull();
   });
 });
+
+describe("Shipwreck: ram mode (another ship bumps into her)", () => {
+  function toEnd() {
+    act(() => {
+      for (let i = 0; i < 800 && !playback.getState().done; i += 1)
+        playback.getState().pump(50);
+      playback.getState().seek(playback.getState().computedT);
+    });
+  }
+
+  it("the Fitzgerald bumps into the Titanic: two sims, both ships' end card", () => {
+    render(<Shipwreck />);
+    act(() => {
+      window.__shipwreck?.setShip?.("titanic");
+      window.__shipwreck?.setWreck?.("olympic");
+      window.__shipwreck?.setRammer?.("fitzgerald");
+    });
+    expect(window.__shipwreck?.rammer?.()).toBe("fitzgerald");
+    expect(currentShipwreckSave().rammer).toBe("fitzgerald");
+    fireEvent.click(screen.getByTestId("shipwreck-real-night"));
+    // A ram run is not her real afternoon.
+    expect(currentShipwreckSave().seen.realNight).toBe(false);
+    const s = playback.getState();
+    expect(s.ram?.kind).toBe("fitzgerald");
+    expect(s.likeStory).toBe(false);
+    expect(screen.getByTestId("shipwreck-caption")).toHaveTextContent(
+      "The Fitzgerald steams straight at the Titanic's right side."
+    );
+    expect(window.__shipwreck?.getRamEnd?.()).toBeNull();
+    toEnd();
+    expect(playback.getState().rammerTrack?.frames.length).toBeGreaterThan(0);
+    // The README's table: both stay afloat.
+    expect(window.__shipwreck?.getRamEnd?.()).toEqual({
+      rammer: "fitzgerald",
+      target: "afloat",
+      targetSank: false,
+      rammerFate: "afloat",
+      rammerSank: false,
+    });
+    const end = screen.getByTestId("shipwreck-end");
+    expect(end).toHaveTextContent("Both ships stayed afloat!");
+    expect(end).toHaveTextContent("It was an accident, and nobody was hurt.");
+    expect(end).toHaveTextContent(/This never really happened/);
+  });
+
+  it("a struck ship on the floor is a wreck: sunk on the card, recorded sunk, divable", () => {
+    render(<Shipwreck />);
+    act(() => {
+      window.__shipwreck?.setShip?.("lusitania");
+      window.__shipwreck?.setWreck?.("olympic");
+      window.__shipwreck?.setRammer?.("fitzgerald");
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-real-night"));
+    toEnd();
+    // The README's table: the Lusitania settles on the 20 m floor.
+    expect(window.__shipwreck?.getRamEnd?.()?.target).toBe("floor");
+    expect(window.__shipwreck?.getOutcome?.()).toBe("sank");
+    const end = screen.getByTestId("shipwreck-end");
+    expect(end).toHaveAttribute("data-outcome", "sank");
+    expect(end).toHaveTextContent("The Lusitania sank");
+    expect(screen.getByTestId("shipwreck-look")).toHaveTextContent(
+      "Look at the wreck"
+    );
+    expect(screen.getByTestId("shipwreck-dive")).toBeInTheDocument();
+    expect(currentShipwreckSave().seen.endings).toEqual(["sank"]);
+  });
+
+  it("the ram What if starts from the hook and is never saved", () => {
+    render(<Shipwreck />);
+    act(() => {
+      window.__shipwreck?.setShip?.("olympic");
+      window.__shipwreck?.setRammer?.("carpathia");
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-what-if"));
+    expect(screen.getByTestId("whatif-ram")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Back to the title"));
+    act(() => window.__shipwreck?.startRamWhatIf?.("br2", "port", true));
+    const s = playback.getState();
+    expect(s.ram).toEqual({
+      kind: "carpathia",
+      choice: { hitCompartmentId: "br2", side: "port", stopped: true },
+    });
+    expect(s.openings.length).toBeGreaterThan(0);
+    expect(currentShipwreckSave().whatIfByShip?.olympic).toBeUndefined();
+  });
+
+  it("her own ship as rammer reads as HMS Hawke, and picking the rammer's ship drops it", () => {
+    render(<Shipwreck />);
+    act(() => {
+      window.__shipwreck?.setShip?.("titanic");
+      window.__shipwreck?.setWreck?.("olympic");
+      window.__shipwreck?.setRammer?.("titanic");
+    });
+    expect(window.__shipwreck?.rammer?.()).toBe("hawke");
+    act(() => window.__shipwreck?.setRammer?.("lusitania"));
+    act(() => window.__shipwreck?.setShip?.("lusitania"));
+    expect(window.__shipwreck?.rammer?.()).toBe("hawke");
+    expect(currentShipwreckSave().rammer).toBeUndefined();
+    // HMS Hawke plays the story as it is.
+    act(() => window.__shipwreck?.setWreck?.("olympic"));
+    fireEvent.click(screen.getByTestId("shipwreck-real-night"));
+    expect(playback.getState().ram).toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import { ramFate } from "../ram/fate";
 import type { ShipSpec } from "../ships/types";
 import { floorAt } from "../sim/seabed";
 import type { BodyPose, SimTrack } from "../sim/track";
@@ -111,11 +112,22 @@ const PITCH_MAX = (70 * Math.PI) / 180;
  * A run can be dived once it is done and she rests on the bottom: `sank`
  * (every part on the floor) or `aground` (R2). Never while it computes,
  * never for a run that floats or ends afloat keel up.
+ *
+ * A ram run (`ram`, ram mode R4) also dives a struck ship sunk onto the
+ * Solent's 20 m floor (`ramFate` "floor": broken, or both ends down),
+ * which the sim ends `floated` at the shelter with her upperworks out: the
+ * end card calls her sunk, so she is a wreck to dive like any other. No
+ * other run changes.
  */
-export function canDive(track: SimTrack | null, done: boolean): boolean {
+export function canDive(
+  track: SimTrack | null,
+  done: boolean,
+  ram = false
+): boolean {
   if (!track || !done || track.frames.length === 0) return false;
   if (track.frames[track.frames.length - 1].bodies.length === 0) return false;
-  return track.outcome === "sank" || track.outcome === "aground";
+  if (track.outcome === "sank" || track.outcome === "aground") return true;
+  return ram && ramFate(track) === "floor";
 }
 
 /** The ship x a part really holds (its extent clipped to her hull). */

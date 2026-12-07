@@ -42,6 +42,15 @@ import type { RammerSpec } from "./types";
  * instead (a faster one would see her start ahead). After contact the
  * rammer moves on her own, so whatever the target does, her way is the
  * same.
+ *
+ * The straight path (`path: "straight"`, ram mode, spec R13): no beside
+ * run and no turn. She is on her final course (`angleDeg` off the target's,
+ * 90° in ram mode) for the whole run-in, at `speedKn`, laid out back along
+ * that course from the fixed hit point, so her bow tip is on the target's
+ * side at `hitX` at 0 whatever the target's speed, a stopped target
+ * included. After contact she moves as on the beside path (the same
+ * smash, recoil, swing and loss of way). Her bow tip is `bowXM` ahead of
+ * her origin (her own stem; missing: the Hawke's `RAMMER_BOW_X`).
  */
 
 /** The rammer's bow tip (her ram's forefoot) ahead of her origin (m). */
@@ -116,8 +125,20 @@ export function createRammerPose(): RammerPose {
   return { x: 0, y: 0, heading: 0, heelDeg: 0, smashed: 0 };
 }
 
-/** Seconds before contact she puts her helm over (negative). */
-export function rammerTurnAtS(rammer: Pick<RammerSpec, "angleDeg">): number {
+/** Her bow tip ahead of her origin (m): her own (`bowXM`), else the
+ *  Hawke's (`RAMMER_BOW_X`). */
+export function rammerBowX(rammer: Pick<RammerSpec, "bowXM">): number {
+  return rammer.bowXM ?? RAMMER_BOW_X;
+}
+
+/** Seconds before contact she puts her helm over (negative). On the
+ *  straight path she never turns: she is on her final course from the
+ *  start of her run-in (`-approachS`). */
+export function rammerTurnAtS(
+  rammer: Pick<RammerSpec, "angleDeg"> &
+    Partial<Pick<RammerSpec, "path" | "approachS">>
+): number {
+  if (rammer.path === "straight") return -(rammer.approachS ?? 0);
   return -(FINAL_S + Math.abs(rammer.angleDeg) / TURN_DEG_S);
 }
 
@@ -144,7 +165,12 @@ export function rammerPose(
   let a: number;
   let heel = 0;
   let smashed = 0;
-  if (t <= 0) {
+  if (t <= 0 && rammer.path === "straight") {
+    // Straight in on her final course, back from the hit point.
+    a = ac;
+    u = vh * t * Math.cos(ac);
+    v = vh * t * Math.sin(ac);
+  } else if (t <= 0) {
     const tau = -t;
     const w = TURN_DEG_S * RAD;
     const turnS = Math.abs(ac) / w;
@@ -181,10 +207,22 @@ export function rammerPose(
     v = RECOIL_MS * RECOIL_TAU_S * (1 - Math.exp(-t / RECOIL_TAU_S));
     const q = t / HEEL_AT_S;
     heel = HEEL_PEAK_DEG * q * Math.exp(1 - q);
+    // Ram mode: her bow drives on into the side along her own line while
+    // it crushes (`approachM`), so her crushed stem stays at the side: it
+    // is out from the side by her recoil plus (crush - approach) along her
+    // swinging heading, never in (her crush, `crushM`, is never less than
+    // the approach). Along her contact course instead, her swing would
+    // carry a long crush's stem metres into the side.
+    const drive = (rammer.approachM ?? 0) * smashed;
+    if (drive > 0) {
+      u += drive * Math.cos(a);
+      v += drive * Math.sin(a);
+    }
   }
-  // Her origin: the bow tip less her half-length along her heading.
-  const ou = u - RAMMER_BOW_X * Math.cos(a);
-  const ov = v - RAMMER_BOW_X * Math.sin(a);
+  // Her origin: the bow tip less her bow's reach along her heading.
+  const bowX = rammerBowX(rammer);
+  const ou = u - bowX * Math.cos(a);
+  const ov = v - bowX * Math.sin(a);
   // To the earth: the hit point, then u along her course and v out (the
   // struck side's normal: +y turned with her for port, -y for starboard).
   const hx = target.x + rammer.hitX * ch - s * target.halfBreadthM * sh;
@@ -194,6 +232,75 @@ export function rammerPose(
   out.heading = target.heading + s * a;
   out.heelDeg = heel;
   out.smashed = smashed;
+  return out;
+}
+
+/**
+ * How far her stem is back from her uncrushed bow tip at shown time `t`
+ * (m): her crush (`crushM`, missing 0) times how smashed she is. The
+ * scene's crushed stem, her bow wave and the e2e checks read it.
+ */
+export function rammerCrushBack(
+  rammer: Pick<RammerSpec, "crushM">,
+  smashed: number
+): number {
+  return (rammer.crushM ?? 0) * smashed;
+}
+
+/** A sim body's place and attitude (the fields `rammerBody` reads). */
+export interface RammerSimBody {
+  part: "whole" | "bow" | "stern";
+  z: number;
+  pitch: number;
+  roll: number;
+}
+
+/** The rammer's pose for the scene, as a sim `BodyPose` (ship frame: her
+ *  keel at midships, `z` its earth height). */
+export interface RammerBodyPose {
+  part: "whole";
+  x: number;
+  y: number;
+  z: number;
+  pitch: number;
+  roll: number;
+  yaw: number;
+}
+
+export function createRammerBody(): RammerBodyPose {
+  return { part: "whole", x: 0, y: 0, z: 0, pitch: 0, roll: 0, yaw: 0 };
+}
+
+/**
+ * A ram-mode rammer's pose (spec R14): her place and heading from
+ * `rammerPose` (the straight run-in, the blow, her recoil and loss of
+ * way), her height, pitch and roll from her own sim's frame at that time
+ * (her flooded bow down by the head, a sinking rammer going to the floor):
+ * no scripted heel. A broken sim follows her bow part (a two-part rammer
+ * is a follow-up). Before her track has a frame: afloat at her draught,
+ * level. Pure; writes `out`.
+ */
+export function rammerBody(
+  pose: Pick<RammerPose, "x" | "y" | "heading">,
+  bodies: readonly RammerSimBody[] | null,
+  draughtM: number,
+  out: RammerBodyPose = createRammerBody()
+): RammerBodyPose {
+  let b: RammerSimBody | null = null;
+  if (bodies)
+    for (const k of bodies) {
+      if (k.part === "bow") {
+        b = k;
+        break;
+      }
+      if (b === null) b = k;
+    }
+  out.x = pose.x;
+  out.y = pose.y;
+  out.yaw = pose.heading;
+  out.z = b ? b.z : -draughtM;
+  out.pitch = b ? b.pitch : 0;
+  out.roll = b ? b.roll : 0;
   return out;
 }
 

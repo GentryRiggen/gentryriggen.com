@@ -417,6 +417,12 @@ export interface ShipSpec {
   depth: number;
   draught: number;
   displacementT: number;
+  /**
+   * Her service speed (knots), sourced in her file: the speed she rams at
+   * in ram mode (`lib/shipwreck/ram/`), and the most a rammed ship steams
+   * at there. Not her speed in her own story (that is `headway`).
+   */
+  serviceSpeedKn: number;
   kg: number;
   lcg: number; // mass and its centre (ship frame)
   /** Transverse centre of mass, + to port (m); default 0. */
