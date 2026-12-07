@@ -786,13 +786,13 @@ export const POSEIDON_PLACES: Record<
 
 /**
  * The Icon of the Seas's places, from her data: the AquaDome forward on
- * top, the bridge under it on deck 15, the pool deck on top of her middle
+ * top, the bridge under it on deck 12, the pool deck on top of her middle
  * (deck 18) and the water park aft on top. Her facts are true of the real
  * ship; none says she sank (she never has).
  */
 const mid10 = (b: { fromX: number; toX: number }) =>
   Math.round(((b.fromX + b.toX) / 2) * 10) / 10;
-const I_BRIDGE_X = 150;
+const I_BRIDGE_X = 112;
 const I_TOP = ICON_SUPERSTRUCTURE.find((b) => b.id === "top")!;
 const I_POOL_X = -20;
 
@@ -812,8 +812,8 @@ export const ICON_PLACES: Record<(typeof ICON_PLACE_IDS)[number], Place> = {
     id: "bridge",
     label: "Bridge",
     fact: "A wide room of windows at her front, under the glass dome. Her captain and officers steer the ship from here.",
-    at: [I_BRIDGE_X, 0, iconDeckZ(15) + 1.6],
-    floorZ: iconDeckZ(15),
+    at: [I_BRIDGE_X, 0, iconDeckZ(12) + 1.6],
+    floorZ: iconDeckZ(12),
     compartmentId: null,
     boxId: "upper",
     interior: true,

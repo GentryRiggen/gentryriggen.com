@@ -86,6 +86,11 @@ export interface Dome {
 export interface FunnelRecipe {
   index: number;
   x: number;
+  /**
+   * Two of it side by side in one mesh, their middles this far either side
+   * of the centre line (the Icon's pair); missing: one on the centre line.
+   */
+  twinY?: number;
   baseZ: number;
   topZ: number;
   dummy: boolean;
@@ -288,6 +293,16 @@ export interface NameBoard {
    * counter that curves in height, so the letters follow it.
    */
   rows?: number;
+  /**
+   * The part of the name texture it shows, [u0, v0, u1, v1] (default the
+   * bow's top half or the stern's bottom half): the Icon's emblem.
+   */
+  uv?: [number, number, number, number];
+  /**
+   * A flat board standing off her hull: on a side, at this half-breadth;
+   * aft, at this x (facing aft). Default: on her hull's surface.
+   */
+  plane?: number;
 }
 
 export interface ShipLayout {
@@ -339,6 +354,18 @@ export interface ShipPaint {
     font: "serif" | "sans";
     /** "heavy": big black-weight capitals, condensed to fit the board. */
     weight?: "heavy";
+    /**
+     * A crown-and-anchor emblem drawn under the stern's name (the Icon's,
+     * by request), in this colour; boards show it with `NameBoard.uv`
+     * (`NAME_EMBLEM_UV`).
+     */
+    emblem?: number;
+    /**
+     * The bow's name stacked: first and last words big, nearly the
+     * board's height, the rest small between (the Icon's,
+     * `NAME_STACK_BOARD`).
+     */
+    stack?: boolean;
   };
   /**
    * The hull's colours where they are not the liners' black topsides over

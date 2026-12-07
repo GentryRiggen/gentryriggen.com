@@ -10,6 +10,8 @@ import {
   AQUADOME,
   ICON_BOATS,
   ICON_DECKS,
+  ICON_MAX_BEAM,
+  ICON_OVERHANG_M,
   ICON_SUPERSTRUCTURE,
   icon,
   iconBox,
@@ -18,11 +20,14 @@ import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { funLiveries, realLiveries } from "@/lib/shipwreck/ships/types";
 import { GeoBuffer } from "../geoBuffer";
 import {
+  ICON_ARCH_COLOR,
   ICON_BALCONY_DECKS,
   ICON_PAINT,
+  ICON_POOL,
   ICON_SLIDE_COLORS,
   iconRecipe,
 } from "../iconRecipe";
+import { NAME_EMBLEM_UV } from "../nameLayout";
 import { createTitanicModel, recipeFor } from "../shipModel";
 import type { V3 } from "../titanicRecipe";
 
@@ -47,8 +52,9 @@ const r = iconRecipe(icon);
 const { hull } = r;
 const edge = (x: number) => hull.topHalfBreadth(x);
 const deckZ = (name: string) => ICON_DECKS.find((d) => d.name === name)!.z;
-/** Her beam plus a metre either side: nothing of hers reaches past it. */
-const HALF_LIMIT = icon.beam / 2 + 1;
+/** Her widest (over her balconies) plus a metre either side: nothing of
+ *  hers reaches past it. */
+const HALF_LIMIT = ICON_MAX_BEAM / 2 + 1;
 /** The funnel's top (her data) and the masthead: nothing stands higher. */
 const TOP = 90;
 
@@ -134,7 +140,7 @@ describe("the Icon of the Seas's recipe", () => {
     }
   });
 
-  it("has no part wider than her beam and a metre either side, or below her keel", () => {
+  it("has no part wider than her widest and a metre either side, or below her keel", () => {
     for (const p of partPoints()) {
       const ok =
         p[0] >= hull.xMin - 0.5 &&
@@ -144,13 +150,33 @@ describe("the Icon of the Seas's recipe", () => {
         p[2] <= TOP;
       expect([p, ok]).toEqual([p, true]);
     }
-    // Tiers too (a fixed half-width, or her deck edge).
-    for (const b of r.blocks!)
+    // Tiers too (a fixed half-width, or her deck edge and the overhang).
+    for (const b of r.blocks!) {
       if (b.halfWidth !== undefined)
         expect(b.halfWidth).toBeLessThanOrEqual(HALF_LIMIT);
+      expect(b.inset ?? 0).toBeGreaterThanOrEqual(-ICON_OVERHANG_M);
+    }
   });
 
-  it("has the AquaDome high on her forward top, over AQUADOME, its crown above deck 20", () => {
+  it("is broad, not tall: her upper works overhang her hull from deck 8 up", () => {
+    // 48.5 m at the waterline, about 65 m over her balconies [CM].
+    expect(ICON_MAX_BEAM).toBeGreaterThan(63);
+    expect(ICON_MAX_BEAM).toBeLessThan(67);
+    const over = r.blocks!.filter((b) => (b.inset ?? 0) < 0);
+    expect(over.map((b) => b.deck)).toContain("8");
+    for (const b of over) expect(Number(b.deck)).toBeGreaterThanOrEqual(8);
+    // Nothing under deck 8 stands outboard of her hull.
+    for (const b of r.blocks!)
+      if (Number(b.deck) < 8 && b.wall !== "plating")
+        expect(b.inset ?? 0).toBeGreaterThanOrEqual(0);
+    // Her height over the water (to her top deck's roof) is no more than
+    // her widest: broad and massive, not a tower.
+    expect(deckZ("20") + 2.85 - icon.draught).toBeLessThan(ICON_MAX_BEAM);
+    // The sim's boxes from deck 8 up carry the overhang.
+    expect(iconBox("upper").overhangM).toBe(ICON_OVERHANG_M);
+  });
+
+  it("has the AquaDome on the bridge block forward: wide and low, about her full breadth, over AQUADOME", () => {
     const [d] = r.ballrooms!;
     const fore = d.fore ?? d.radius;
     const aft = d.aft ?? d.radius;
@@ -158,14 +184,17 @@ describe("the Icon of the Seas's recipe", () => {
     expect(d.x - aft).toBeGreaterThanOrEqual(AQUADOME.fromX);
     expect(d.x + fore).toBeLessThanOrEqual(AQUADOME.toX);
     expect(d.radius).toBeLessThanOrEqual(AQUADOME.halfBreadthM);
+    // About 50 m across [CH], wider than it is tall from its floor.
+    expect(2 * d.radius).toBeGreaterThanOrEqual(50);
+    expect(d.drumH + 0.5 + d.domeH).toBeLessThan(d.radius);
     // Drop-shaped: longer aft than forward of its widest point.
     expect(aft).toBeGreaterThan(fore);
-    // On deck 16, its crown above deck 20 (higher than her box's top: the
-    // box is a volume equivalent, the model draws the dome).
-    expect(d.z).toBe(AQUADOME.baseZ);
+    // On the bridge block's roof (deck 13), its crown about deck 18 and
+    // under her funnels' tops.
+    expect(d.z).toBe(deckZ("13"));
     const crown = d.z + d.drumH + 0.5 + d.domeH;
-    expect(crown).toBeGreaterThan(deckZ("20"));
-    expect(crown).toBeLessThan(deckZ("20") + 8);
+    expect(crown).toBeGreaterThan(deckZ("18"));
+    expect(crown).toBeLessThan(icon.funnels[0].topZ);
     // Ribbed and faceted: many panes, lit at night (one instanced mesh).
     expect(d.rows * d.cols).toBeGreaterThanOrEqual(150);
     const panes = r.lights.filter(
@@ -189,7 +218,8 @@ describe("the Icon of the Seas's recipe", () => {
   });
 
   it("has the water park aft of x = −100: bright slide tubes and a tall open frame", () => {
-    const slides = r.slides!;
+    // The stern's white arch is drawn as a tube too: not a slide.
+    const slides = r.slides!.filter((s) => s.color !== ICON_ARCH_COLOR);
     expect(slides.length).toBeGreaterThanOrEqual(4);
     const park = iconBox("waterpark");
     for (const s of slides)
@@ -199,7 +229,7 @@ describe("the Icon of the Seas's recipe", () => {
         expect(p[2]).toBeGreaterThanOrEqual(park.baseZ! - 0.01);
         expect(p[2]).toBeLessThanOrEqual(park.topZ + 0.5);
       }
-    // Orange, yellow, blue and purple tubes.
+    // Pink, green, blue, purple, orange and yellow tubes.
     const colors = new Set(slides.map((s) => s.color));
     for (const c of Object.values(ICON_SLIDE_COLORS))
       expect(colors.has(c)).toBe(true);
@@ -210,20 +240,31 @@ describe("the Icon of the Seas's recipe", () => {
     expect(tall).toBeGreaterThan(deckZ("19"));
   });
 
-  it("has pools on her open top deck amidships and one funnel at her data's place, no logo", () => {
-    const pools = r.boxes!.filter((b) => b.color === 0x3fa3d1);
+  it("has pools on her open top deck amidships and two funnels side by side at her data's place", () => {
+    const pools = r.boxes!.filter(
+      (b) => b.color === ICON_POOL && Math.abs(b.c[0]) < 80
+    );
     expect(pools.length).toBeGreaterThanOrEqual(2);
-    for (const p of pools) {
-      expect(Math.abs(p.c[0])).toBeLessThan(80);
-      expect(p.c[2]).toBeGreaterThan(iconBox("top").topZ);
-    }
+    for (const p of pools) expect(p.c[2]).toBeGreaterThan(iconBox("top").topZ);
+    // One funnel recipe drawn as a pair (one mesh), ringed with glass.
     expect(r.funnels).toHaveLength(1);
     const [f] = r.funnels;
     const d = icon.funnels[0];
     expect([f.x, f.baseZ, f.topZ]).toEqual([d.x, d.baseZ, d.topZ]);
+    expect(f.twinY).toBeGreaterThan(f.semiB);
+    expect(f.stripes!.length).toBeGreaterThanOrEqual(3);
     expect(f.emblem).toBeUndefined();
-    expect(f.wave).toBeUndefined();
     expect(f.wing).toBeUndefined();
+  });
+
+  it("has two balcony towers at her stern, the canyon open between them, a white arch across it", () => {
+    const towers = r.blocks!.find((b) => b.id === "stern-towers")!;
+    expect(towers.strip).toBeGreaterThan(10);
+    const [arch] = r.slides!.filter((s) => s.color === ICON_ARCH_COLOR);
+    const ys = arch.points.map((p) => p[1]);
+    expect(Math.min(...ys)).toBeLessThan(-15);
+    expect(Math.max(...ys)).toBeGreaterThan(15);
+    for (const p of arch.points) expect(p[0]).toBeLessThan(towers.x0);
   });
 
   it("has her data's 36 boats, 18 a side under their davits, on deck 5", () => {
@@ -270,7 +311,7 @@ describe("the Icon of the Seas's recipe", () => {
       );
     for (const s of [1, -1]) {
       for (const deck of ICON_BALCONY_DECKS) {
-        // A door a cabin along most of her 365 m.
+        // A door a cabin along most of her 365 m (and down the canyon).
         expect(on(s, deck, (h) => h >= 1.8).length).toBeGreaterThan(65);
         const glass = r.boxes!.filter(
           (b) =>
@@ -280,7 +321,7 @@ describe("the Icon of the Seas's recipe", () => {
             b.c[2] < deckZ(deck) + 1.5
         );
         expect(glass.reduce((sum, b) => sum + b.size[0], 0)).toBeGreaterThan(
-          250
+          210
         );
       }
       for (const deck of ["2", "3", "4", "5", "6", "7"])
@@ -291,17 +332,35 @@ describe("the Icon of the Seas's recipe", () => {
     expect(lit.length / r.lights.length).toBeLessThan(0.15);
   });
 
-  it("names her ICON OF THE SEAS on both bows and the stern only", () => {
-    expect(r.names.map((n) => [n.where, n.side])).toEqual([
+  it("names her ICON OF THE SEAS in big letters on both bows and the stern, the crown and anchor on her sides and stern", () => {
+    const named = r.names.filter((n) => !n.uv || n.uv !== NAME_EMBLEM_UV);
+    expect(named.map((n) => [n.where, n.side])).toEqual([
       ["bow", "port"],
       ["bow", "starboard"],
       ["stern", "aft"],
     ]);
-    for (const n of r.names) {
-      expect(n.z + n.height / 2).toBeLessThan(icon.depth);
-      // Above the wave at her bow.
-      expect(n.z - n.height / 2).toBeGreaterThan(r.layout.loadWaterline);
+    const sweep = r.paint!.hull!.sweep!;
+    for (const n of named) {
+      // On her side under deck 5 (the bow's plating, the flush tiers).
+      expect(n.z + n.height / 2).toBeLessThan(deckZ("5"));
+      // Above the navy line at her bow.
+      expect(n.z - n.height / 2).toBeGreaterThan(
+        r.layout.loadWaterline + r.layout.bootTop + sweep.rise
+      );
     }
+    // Big: the bow's boards at least 10 m tall and 60 m long.
+    for (const n of named.filter((n) => n.where === "bow")) {
+      expect(n.height).toBeGreaterThanOrEqual(10);
+      expect(n.width).toBeGreaterThanOrEqual(60);
+    }
+    const emblems = r.names.filter((n) => n.uv === NAME_EMBLEM_UV);
+    expect(emblems.map((n) => n.side).sort()).toEqual([
+      "aft",
+      "port",
+      "starboard",
+    ]);
+    for (const n of emblems) expect(n.height).toBeGreaterThanOrEqual(8);
+    expect(r.paint!.letters!.emblem).toBeDefined();
   });
 });
 

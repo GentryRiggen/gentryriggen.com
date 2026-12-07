@@ -12,6 +12,7 @@ import {
   specFor,
 } from "@/lib/shipwreck/ships";
 import {
+  isGiant,
   MADE_UP,
   SAILING_TODAY,
   shortNameOf,
@@ -300,6 +301,7 @@ export default function TitleScreen({
               <div className="mt-2 border-t border-white/10 pt-2">
                 <SinkChoice
                   wreck={wreck}
+                  giant={isGiant(getShip(ship))}
                   likeStory={likeStory}
                   onLikeStory={(v) => {
                     onLikeStory(v);
@@ -355,18 +357,21 @@ export default function TitleScreen({
                       <Icon name="film-strip" className="size-3.5" />
                     </span>
                   )}
+                  {shortNameOf(s)}
                   {today && (
+                    // Big enough for a young reader (1.35.1): a bright pill
+                    // with the word, not a 14 px glyph.
                     <span
                       role="img"
                       aria-label="A real ship, sailing today"
                       title="Sailing today"
                       data-testid={`shipwreck-sailing-today-${id}`}
-                      className="inline-flex"
+                      className="ml-1 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-sm font-bold text-white shadow-sm shadow-black/40"
                     >
-                      <Icon name="afloat" className="size-3.5" />
+                      <Icon name="afloat" className="size-5" />
+                      Sailing today
                     </span>
                   )}
-                  {shortNameOf(s)}
                 </span>
               </button>
             );

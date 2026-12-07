@@ -2045,8 +2045,10 @@ function buildNames(ctx: Ctx): void {
     const cols = 16;
     const pts: V3[][] = [];
     const uvs: [number, number][][] = [];
-    // Bow names use the top half of the texture, the stern the bottom half.
-    const v0 = n.where === "bow" ? 0.5 : 0;
+    // Bow names use the top half of the texture, the stern the bottom half
+    // (or the board's own part of it: the Icon's emblem).
+    const [u0, v0, u1, v1] =
+      n.uv ?? (n.where === "bow" ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5]);
     // Rows up the board: its two edges, or more where it curves in height.
     const ks = n.rows
       ? Array.from({ length: n.rows + 1 }, (_, j) => j / n.rows!)
@@ -2057,7 +2059,10 @@ function buildNames(ctx: Ctx): void {
       const rowUv: [number, number][] = [];
       for (const k of ks) {
         const z = n.z + (k - 0.5) * n.height;
-        if (n.side === "aft") {
+        if (n.side === "aft" && n.plane !== undefined) {
+          // A flat board facing aft (the Icon's canyon wall).
+          row.push([n.plane - 0.05, (0.5 - u) * n.width, z]);
+        } else if (n.side === "aft") {
           // Round the counter: port on the left as you look forward. Stand
           // off along the surface's normal (not just aft), or the letters
           // sink into the hull where the counter curves round to the sides.
@@ -2075,12 +2080,14 @@ function buildNames(ctx: Ctx): void {
           // Above the sheer (a raised foredeck's plating) the side is
           // upright at the deck edge's breadth.
           const hb =
-            z > r.hull.zTop(x)
-              ? r.hull.topHalfBreadth(x)
-              : r.hull.halfBreadth(x, z);
+            n.plane !== undefined
+              ? n.plane
+              : z > r.hull.zTop(x)
+                ? r.hull.topHalfBreadth(x)
+                : r.hull.halfBreadth(x, z);
           row.push([x, s * (hb + 0.035), z]);
         }
-        rowUv.push([u, v0 + k * 0.5]);
+        rowUv.push([u0 + u * (u1 - u0), v0 + k * (v1 - v0)]);
       }
       pts.push(row);
       uvs.push(rowUv);

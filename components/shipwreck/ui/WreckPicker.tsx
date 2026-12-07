@@ -49,10 +49,13 @@ export function SinkChoice({
   wreck,
   likeStory,
   onLikeStory,
+  giant = false,
 }: {
   wreck: WreckId;
   likeStory: boolean;
   onLikeStory: (likeStory: boolean) => void;
+  /** A giant ship (`isGiant`, the Icon): most wrecks only scratch her. */
+  giant?: boolean;
 }) {
   const from = getShip(wreck).name;
   const fate = WRECK_FATE[wreck];
@@ -69,8 +72,12 @@ export function SinkChoice({
       on: false,
       icon: "help" as IconName,
       word: "Surprise!",
-      help: "She might float, sink or break!",
-      says: "Surprise: the game's physics decides. She might float, sink or break",
+      help: giant
+        ? "She is so big that most crashes only scratch her!"
+        : "She might float, sink or break!",
+      says: giant
+        ? "Surprise: the game's physics decides. She is so big that most crashes only scratch her"
+        : "Surprise: the game's physics decides. She might float, sink or break",
       testid: "shipwreck-sink-surprise",
     },
   ];

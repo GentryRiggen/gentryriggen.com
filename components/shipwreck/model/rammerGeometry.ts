@@ -218,7 +218,7 @@ export function buildRammerGeometry(
   // --- Her funnels: an oval tube, raked aft, its top band black.
   const funnels: Pick<
     FunnelRecipe,
-    "x" | "baseZ" | "topZ" | "semiA" | "semiB" | "rake" | "blackTop"
+    "x" | "twinY" | "baseZ" | "topZ" | "semiA" | "semiB" | "rake" | "blackTop"
   >[] =
     recipe?.funnels ??
     spec.funnels.map((f) => ({
@@ -230,7 +230,9 @@ export function buildRammerGeometry(
       rake: 0,
       blackTop: (f.topZ - f.baseZ) * 0.18,
     }));
-  for (const f of funnels) {
+  for (const f of funnels.flatMap((f) =>
+    f.twinY ? [-f.twinY, f.twinY].map((y) => ({ ...f, y })) : [{ ...f, y: 0 }]
+  )) {
     const H = f.topZ - f.baseZ;
     const cut = f.topZ - Math.min(Math.max(0, f.blackTop), H);
     const lean = Math.tan(f.rake);
@@ -238,7 +240,7 @@ export function buildRammerGeometry(
       const a = (k / FUNNEL_SIDES) * Math.PI * 2;
       return [
         f.x - (z - f.baseZ) * lean + Math.cos(a) * f.semiA,
-        Math.sin(a) * f.semiB,
+        f.y + Math.sin(a) * f.semiB,
         z,
       ];
     };

@@ -346,7 +346,8 @@ export function boxSlice(
   toX: number,
   topZ: number,
   halfBreadth?: number,
-  baseZ?: number
+  baseZ?: number,
+  overhang = 0
 ): Slice {
   const a = Math.max(hull.xMin, fromX);
   const b = Math.min(hull.xMax, toX);
@@ -355,10 +356,8 @@ export function boxSlice(
   for (let p = 0; p <= parts; p += 1) xs.push(a + ((b - a) * p) / parts);
   const sections = xs.map((x) => {
     const sec = sectionAt(hull, x);
-    const hb =
-      halfBreadth === undefined
-        ? sec.hb[NL - 1]
-        : Math.min(sec.hb[NL - 1], halfBreadth);
+    const edge = sec.hb[NL - 1] + overhang;
+    const hb = halfBreadth === undefined ? edge : Math.min(edge, halfBreadth);
     const z0 = baseZ === undefined ? sheerZ(x) : baseZ;
     const z1 = Math.max(z0, topZ);
     return { y: [hb, hb, -hb, -hb], z: [z0, z1, z1, z0] };
