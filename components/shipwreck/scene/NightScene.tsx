@@ -117,6 +117,7 @@ export default function NightScene({
   const spec = stageSpec({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
+    ram: useStore(store, (s) => s.ram),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);

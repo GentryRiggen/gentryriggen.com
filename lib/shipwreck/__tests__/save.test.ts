@@ -14,10 +14,13 @@ import {
   loadSaveResult,
   parseSaveSalvaging,
   persistSave,
+  rammerOf,
   shipOf,
   whatIfOf,
   withFound,
   withLivery,
+  withRammer,
+  withShip,
   withWalked,
   withStoredFound,
   withWhatIf,
@@ -1118,5 +1121,90 @@ describe("persistSave: two tabs never lose each other's finds", () => {
     const storage = new MemoryStorage();
     storage.failWrites = true;
     expect(persistSave(save, storage).ok).toBe(false);
+  });
+});
+
+describe("ram mode's rammer (R20)", () => {
+  const base = { v: 2, settings: {}, seen: {}, lastWhatIf: [] };
+
+  it("defaults to HMS Hawke", () => {
+    expect(rammerOf(emptySave())).toBe("hawke");
+    expect(parseSaveSalvaging(base)!.save.rammer).toBeUndefined();
+  });
+
+  it("keeps HMS Hawke or a known ship", () => {
+    for (const r of ["hawke", "fitzgerald", "poseidon"] as const) {
+      const save = parseSaveSalvaging({
+        ...base,
+        ship: "titanic",
+        rammer: r,
+      })!.save;
+      expect(save.rammer).toBe(r);
+      expect(rammerOf(save)).toBe(r);
+    }
+  });
+
+  it("drops an unknown rammer without touching the rest", () => {
+    for (const r of ["u-boat", 7, null, { id: "titanic" }]) {
+      const parsed = parseSaveSalvaging({
+        ...base,
+        ship: "lusitania",
+        likeStory: false,
+        rammer: r,
+      })!;
+      expect(parsed.save.rammer).toBeUndefined();
+      expect(parsed.save.ship).toBe("lusitania");
+      expect(parsed.save.likeStory).toBe(false);
+      expect(rammerOf(parsed.save)).toBe("hawke");
+    }
+  });
+
+  it("drops a rammer equal to her ship (she can't bump into herself)", () => {
+    expect(
+      parseSaveSalvaging({ ...base, ship: "carpathia", rammer: "carpathia" })!
+        .save.rammer
+    ).toBeUndefined();
+    // No ship saved: the Titanic.
+    expect(
+      parseSaveSalvaging({ ...base, rammer: "titanic" })!.save.rammer
+    ).toBeUndefined();
+    // Even if one slipped in, it reads as HMS Hawke.
+    expect(
+      rammerOf({ ...emptySave(), ship: "olympic", rammer: "olympic" })
+    ).toBe("hawke");
+  });
+
+  it("is chosen with withRammer: HMS Hawke and her own ship leave no field", () => {
+    const save = { ...emptySave(), ship: "titanic" as const };
+    const fitz = withRammer(save, "fitzgerald");
+    expect(fitz.rammer).toBe("fitzgerald");
+    expect(withRammer(fitz, "fitzgerald")).toBe(fitz);
+    expect("rammer" in withRammer(fitz, "hawke")).toBe(false);
+    expect("rammer" in withRammer(fitz, "titanic")).toBe(false);
+    expect(withRammer(save, "hawke")).toBe(save);
+  });
+
+  it("is kept across ships, dropped when the new ship is the rammer", () => {
+    const save = withRammer(
+      { ...emptySave(), ship: "titanic", wreck: "olympic" },
+      "fitzgerald"
+    );
+    const lusi = withShip(save, "lusitania");
+    expect(lusi.ship).toBe("lusitania");
+    expect(lusi.wreck).toBeUndefined();
+    expect(lusi.rammer).toBe("fitzgerald");
+    const fitz = withShip(save, "fitzgerald");
+    expect(fitz.rammer).toBeUndefined();
+    expect(rammerOf(fitz)).toBe("hawke");
+  });
+
+  it("round-trips on v2 with nothing else changed", () => {
+    const save = withRammer(
+      { ...emptySave(), ship: "olympic", found: { olympic: ["bell"] } },
+      "poseidon"
+    );
+    const parsed = parseSaveSalvaging(JSON.parse(JSON.stringify(save)))!;
+    expect(parsed.newer).toBe(false);
+    expect(parsed.save).toEqual(save);
   });
 });

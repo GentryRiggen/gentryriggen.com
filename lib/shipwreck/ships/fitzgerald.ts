@@ -704,6 +704,9 @@ export const fitzgerald: ShipSpec = {
   depth: DECK_SPAR,
   draught: round(DRAUGHT, 0.001),
   displacementT: 34750,
+  // Her service speed, 14 knots (ram mode): Wikipedia, "SS Edmund
+  // Fitzgerald", infobox ("14 kn").
+  serviceSpeedKn: 14,
   kg: 5.4,
   lcg: 1.32,
   tcg: 0,

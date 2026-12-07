@@ -1,10 +1,12 @@
 import { leanFromUpright } from "./lean";
+import { ramFate, ramSank } from "./ram/fate";
 import { rammerHitXFor } from "./ram/hit";
 import { rammerTurnAtS } from "./ram/motion";
 import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
 import { getShip } from "./ships";
+import { MADE_UP, shortNameOf } from "./ships/names";
 import { titanic } from "./ships/titanic";
 import type { Opening, ShipId, ShipSpec } from "./ships/types";
 import type { SimEvent } from "./sim/events";
@@ -151,7 +153,12 @@ function countWord(n: number): string {
  */
 export function runInCaption(
   ship: Pick<ShipSpec, "cause"> &
-    Partial<Pick<ShipSpec, "torpedo" | "preRollS" | "name" | "rammer">>,
+    Partial<
+      Pick<
+        ShipSpec,
+        "torpedo" | "preRollS" | "name" | "rammer" | "id" | "headway"
+      >
+    >,
   hits = 1,
   /** A wave or collision ship: shown seconds (negative) into the run-in. */
   t = -Infinity,
@@ -175,6 +182,8 @@ export function runInCaption(
   // A collision ship steams down the Solent with the cruiser beside her,
   // then the cruiser turns in (from her helm going over: `rammerTurnAtS`).
   if (ship.cause === "collision") {
+    if (ship.rammer && ship.rammer.kind !== "hawke")
+      return ramRunInCaption(ship, ship.rammer, t);
     const turn = ship.rammer ? rammerTurnAtS(ship.rammer) : 0;
     return t >= turn
       ? "HMS Hawke turns toward her!"
@@ -185,6 +194,55 @@ export function runInCaption(
   return hits > 1
     ? `${countWord(hits)} torpedoes are coming! Their white trails of bubbles streak toward her ${side} side.`
     : `A torpedo is coming! Its white trail of bubbles streaks toward her ${side} side.`;
+}
+
+/** Ram mode's last words before the blow (s before it): she can't stop. */
+export const RAM_LATE_S = 8;
+
+/** "the Fitzgerald" (a ship's short name, R18). */
+function theShip(spec: Pick<ShipSpec, "id" | "name">): string {
+  return `the ${shortNameOf(spec)}`;
+}
+
+/** "The Fitzgerald". */
+function TheShip(spec: Pick<ShipSpec, "id" | "name">): string {
+  return `The ${shortNameOf(spec)}`;
+}
+
+/** "right" for starboard, "left" for port (plain words, R12). */
+function sideWord(side: "port" | "starboard"): string {
+  return side === "port" ? "left" : "right";
+}
+
+/**
+ * "The Poseidon is a made-up ship from a film." when either ship is one
+ * (R3), else null.
+ */
+function madeUpNote(...ships: Pick<ShipSpec, "id" | "name">[]): string | null {
+  const made = ships.find((s) => MADE_UP.has(s.id));
+  return made ? `${TheShip(made)} is a made-up ship from a film.` : null;
+}
+
+/**
+ * Ram mode's run-in (R18): the rammer steams straight at her side, then
+ * can't stop in time (an accident, never an attack). The first line names
+ * a made-up ship as one (R3).
+ */
+function ramRunInCaption(
+  ship: Partial<Pick<ShipSpec, "id" | "name" | "headway">>,
+  rammer: NonNullable<ShipSpec["rammer"]>,
+  t: number
+): string {
+  const r = getShip(rammer.kind as ShipId);
+  if (t >= -RAM_LATE_S) return `Oh no! ${TheShip(r)} can't stop in time!`;
+  const target = { id: ship.id ?? "titanic", name: ship.name ?? "Titanic" };
+  const side = sideWord(rammer.side);
+  const line =
+    ship.headway?.startMs === 0
+      ? `${TheShip(target)} has stopped. ${TheShip(r)} steams straight at her ${side} side.`
+      : `${TheShip(r)} steams straight at ${theShip(target)}'s ${side} side.`;
+  const note = madeUpNote(r, target);
+  return note ? `${line} ${note}` : line;
 }
 
 /** A first hole this soon after the first event counts as the first moment (s). */
@@ -764,6 +822,8 @@ function collisionCaption(
   const shallow = ship.seaDepthM < ship.lbp;
   switch (e.kind) {
     case "collision": {
+      if (ship.rammer && ship.rammer.kind !== "hawke")
+        return ramBumpCaption(ship, ctx);
       const holes = ctx.openings ?? ship.realNight;
       const rooms = [...new Set(holes.map((o) => o.compartmentId))];
       const x = rammerHitXFor(ship, rooms);
@@ -838,6 +898,31 @@ function collisionCaption(
     default:
       return null;
   }
+}
+
+/**
+ * Ram mode's blow (R18): the bump, then the water words from what really
+ * floods: rooms holed under her waterline, a hole all above it, or a dent.
+ */
+function ramBumpCaption(ship: ShipSpec, ctx: CaptionContext): string {
+  const r = getShip(ship.rammer!.kind as ShipId);
+  const bump = `Bump! ${TheShip(r)}'s bow hits her.`;
+  const holes = ctx.openings ?? ship.realNight;
+  if (holes.length === 0) return `${bump} It only dents her side.`;
+  const wet = wetRooms(ship, holes);
+  if (wet === 0)
+    return `${bump} The hole is high up, above the water, so no water comes in.`;
+  return `${bump} Water comes into ${countWord(wet).toLowerCase()} ${wet === 1 ? "room" : "rooms"}.`;
+}
+
+/** How many rooms a run's holes open under her waterline. */
+function wetRooms(
+  ship: Pick<ShipSpec, "draught">,
+  holes: readonly Pick<Opening, "compartmentId" | "zLow">[]
+): number {
+  const rooms = new Set<string>();
+  for (const o of holes) if (o.zLow < ship.draught) rooms.add(o.compartmentId);
+  return rooms.size;
 }
 
 /**
@@ -1196,6 +1281,22 @@ export function storyEndT(
     return Math.min(last, steady ? steady.t + 20 : last);
   }
   return last;
+}
+
+/**
+ * Where a run's story ends: hers (`storyEndT`), or in a ram run the later
+ * of hers and her rammer's (R19), so a rammer still afloat on screen is
+ * never called sunk before she is. Null until the run is done.
+ */
+export function runEndT(
+  track: SimTrack | null,
+  rammerTrack: SimTrack | null,
+  done: boolean
+): number | null {
+  const end = storyEndT(track, done);
+  if (end === null || !rammerTrack) return end;
+  const theirs = storyEndT(rammerTrack, done);
+  return theirs === null ? end : Math.max(end, theirs);
 }
 
 /** The ending to record: sank in one piece, broke in two, floated or ran aground. */
@@ -1787,6 +1888,110 @@ function crossoverEnd(
       vsReal,
     ],
   };
+}
+
+export { ramFate, ramSank, type RamFate } from "./ram/fate";
+
+/**
+ * The ending a ram run records and its end card shows, for the struck
+ * ship (`ramFate`): "floor" is sunk there (she rests on the 20 m bottom,
+ * so the card says "Look at the wreck" and finds no `floated` ending):
+ * `broke-in-two` if she broke, else `sank`. Any other fate is the sim's
+ * own ending (`outcomeOf`).
+ */
+export function ramOutcomeOf(track: SimTrack): OutcomeId {
+  if (ramFate(track) !== "floor") return outcomeOf(track);
+  return track.brokeAtT !== null ? "broke-in-two" : "sank";
+}
+
+/**
+ * Ram mode's end card (R18): which ship sank, both, one or neither, from
+ * both ships' tracks (`ramFate`), then a line for each, that it was an
+ * accident and nobody was hurt, and a made-up ship named as one (R3).
+ * `outcome` is the struck ship's (`outcomeOf`), as every run records.
+ */
+export function ramEndWords(
+  target: SimTrack,
+  rammer: SimTrack,
+  ship: ShipSpec,
+  rammerSpec: ShipSpec,
+  ctx: EndContext = {}
+): EndWords {
+  const outcome = ramOutcomeOf(target);
+  const tFate = ramFate(target);
+  const rFate = ramFate(rammer);
+  const tSank = ramSank(tFate);
+  const rSank = ramSank(rFate);
+  const T = TheShip(ship);
+  const R = TheShip(rammerSpec);
+  const title =
+    tSank && rSank
+      ? "Both ships sank"
+      : tSank
+        ? `${T} sank`
+        : rSank
+          ? `${R} sank, ${theShip(ship)} stayed afloat`
+          : "Both ships stayed afloat!";
+  const sea = `The sea off Cowes is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
+  const lines: string[] = [];
+  // The struck ship.
+  if (tFate === "sank") {
+    const sank = target.events.find((e) => e.kind === "stern-under");
+    const at = sank?.realT ?? target.sankAtT ?? target.endT;
+    const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
+    const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
+    lines.push(
+      `${T} ${broke} ${durationWords(fromHit)} after ${theShip(rammerSpec)}'s bow hit her. She lies ${depthWords(ship.seaDepthM)} down.`
+    );
+  } else if (tFate === "floor") {
+    lines.push(
+      `${T} ${target.brokeAtT !== null ? "broke in two and settled" : "filled with water and settled"} onto the bottom. ${sea}`
+    );
+  } else {
+    const holes = ship.realNight;
+    const wet = wetRooms(ship, holes);
+    lines.push(
+      holes.length === 0
+        ? `${R}'s bow only dented her side, and she floated on.`
+        : wet === 0
+          ? `The hole in her side was above the water, so she floated on.`
+          : `The water stayed in the ${wet === 1 ? "room" : "rooms"} ${theShip(rammerSpec)}'s bow opened, and ${theShip(ship)} floated on.`
+    );
+  }
+  // The rammer.
+  const rSea = `The sea off Cowes is only ${depthWords(rammerSpec.seaDepthM)} deep, so part of her is still above the water.`;
+  lines.push(
+    rFate === "sank"
+      ? `${R}'s crumpled front filled with water, and she sank${tSank ? " too" : ""}.`
+      : rFate === "floor"
+        ? `${R}'s crumpled front filled with water, and she settled onto the bottom${tSank ? " too" : ""}. ${rSea}`
+        : rammerSpec.realNight.length === 0
+          ? `${R}'s bow was only dented, and she floated on.`
+          : // The wall behind held only when her crush opened one room.
+            new Set(rammerSpec.realNight.map((o) => o.compartmentId)).size === 1
+            ? `${R}'s front was crumpled and took in some water, but the wall behind it held, and she floated on.`
+            : `${R}'s front was crumpled and took in water, but she floated on.`
+  );
+  lines.push("It was an accident, and nobody was hurt.");
+  const note = madeUpNote(rammerSpec, ship);
+  if (note) lines.push(note);
+  return { outcome, title, lines };
+}
+
+/**
+ * Ram mode's "What really happened" (R18): this crash never happened; the
+ * Olympic's real afternoon with HMS Hawke.
+ */
+export function ramHistoryNote(
+  ship: Pick<ShipSpec, "id" | "name">,
+  rammer: Pick<ShipSpec, "id" | "name">
+): string {
+  const olympic = getShip("olympic");
+  const who =
+    ship.id === "olympic"
+      ? `the ${olympic.name}'s afternoon with ${theShip(rammer)} bumping into her`
+      : `the ${olympic.name}'s afternoon with ${theShip(rammer)} bumping into ${theShip(ship)}`;
+  return `This never really happened: it was ${who} instead of HMS Hawke. ${historyNote(olympic)}`;
 }
 
 /** The "What really happened" note (history, labelled as such). */

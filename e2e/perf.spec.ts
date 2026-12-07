@@ -171,6 +171,7 @@ const SCENES = [
   "shipwreck-poseidon-party",
   "shipwreck-poseidon-wave",
   "shipwreck-poseidon-keelup",
+  "shipwreck-ram-hit",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
@@ -609,6 +610,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-concordia") &&
         !s.startsWith("shipwreck-walk-concordia") &&
         !s.startsWith("shipwreck-poseidon") &&
+        !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
@@ -1061,6 +1063,37 @@ test.describe("Shipwreck budget: the Poseidon", () => {
       expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
       expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
     }
+  });
+});
+
+test.describe("Shipwreck budget: ram mode", () => {
+  test.setTimeout(420_000);
+
+  test("the Fitzgerald bumping into the Titanic at the top tier: the blow", async ({
+    page,
+  }) => {
+    // Both ships on the stage: her stand-in model and both sims.
+    await page.goto(
+      "/shipwreck?scene&ship=titanic&wreck=olympic&rammer=fitzgerald&quality=high"
+    );
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(1.5); // the bow against her side, the spray
+      h.setCamera!("cinematic");
+    });
+    await page.waitForTimeout(2500);
+    const m = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-ram-hit", m);
+    expect(m.calls, "shipwreck-ram-hit: draw calls").toBeLessThanOrEqual(160);
+    expect(m.triangles, "shipwreck-ram-hit: triangles").toBeLessThanOrEqual(
+      450_000
+    );
   });
 });
 

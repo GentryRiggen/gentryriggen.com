@@ -1,0 +1,125 @@
+import { SHIP_IDS, type ShipId, type ShipSpec } from "../../ships";
+import { simulate } from "../../sim/run";
+import { type RamFate, ramFate } from "../../story";
+import type { SimTrack } from "../../sim/track";
+import { APPROACH_MAX_M } from "../energy";
+import { ramRun } from "../ramSpec";
+
+/**
+ * Every ship rams every other ship (ram mode) at the default hit (her
+ * middle compartment, starboard, square on, the struck ship steaming):
+ * both runs, the struck ship's and the rammer's, play to an end the sim
+ * already has, with no NaN, and each fate is recorded below (a
+ * regression net: a physics change that moves one updates the table and
+ * the ram README together). A sims-lane test (jest.sims.js): 56 pairs,
+ * 112 runs, about a minute.
+ *
+ * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
+ * (any end but floating); "floor" (the sim ends her `floated` in Cowes
+ * Roads at 40 minutes, but she broke in two, or both her ends rest on the
+ * 20 m floor, or an end is down there with its deck under: in that shallow
+ * sea she has sunk onto the bottom with her upperworks out, and the words
+ * call her sunk); "afloat" (the rest, whether steady or still taking water
+ * slowly: the story's shelter rule, R4).
+ *
+ * Each blow also uses the whole of Minorsky's steel (R_T), unless the
+ * approach reached `APPROACH_MAX_M`; `LIMITED` lists the pairs that do
+ * (so a change that moves one shows).
+ */
+
+type Fate = RamFate;
+
+/** [struck ship's fate, rammer's fate] by "rammer>target". */
+const FATES: Record<string, [Fate, Fate]> = {};
+const set = (r: ShipId, targets: Partial<Record<ShipId, Fate>>) => {
+  for (const t of SHIP_IDS)
+    if (t !== r) FATES[`${r}>${t}`] = [targets[t] ?? "afloat", "afloat"];
+};
+set("titanic", { lusitania: "floor", fitzgerald: "sank" });
+set("olympic", { lusitania: "floor", fitzgerald: "sank" });
+set("lusitania", { fitzgerald: "sank", carpathia: "floor" });
+set("fitzgerald", { lusitania: "floor" });
+set("carpathia", { lusitania: "floor", fitzgerald: "sank" });
+const SINK_THREE: Partial<Record<ShipId, Fate>> = {
+  lusitania: "floor",
+  fitzgerald: "sank",
+  carpathia: "floor",
+};
+set("britannic", SINK_THREE);
+set("concordia", SINK_THREE);
+set("poseidon", SINK_THREE);
+
+/** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
+ *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
+ *  centreline at every height it meets, with few of the rammer's own
+ *  decks in her side's heights left to crush. */
+const LIMITED = new Set([
+  "lusitania>fitzgerald",
+  "concordia>fitzgerald",
+  "poseidon>fitzgerald",
+]);
+
+const ENDS = ["floated", "sank", "aground", "capsized"];
+
+function run(spec: ShipSpec): SimTrack {
+  const tr = simulate(spec, spec.realNight, { portholesOpen: true });
+  expect(ENDS).toContain(tr.outcome);
+  expect(tr.frames.length).toBeGreaterThan(10);
+  for (const f of tr.frames) {
+    expect(Number.isFinite(f.waterAboardT)).toBe(true);
+    for (const b of f.bodies) {
+      expect(Number.isFinite(b.z)).toBe(true);
+      expect(Number.isFinite(b.roll)).toBe(true);
+      expect(Number.isFinite(b.pitch)).toBe(true);
+    }
+  }
+  if (tr.outcome === "sank") expect(tr.sankAtT).not.toBeNull();
+  return tr;
+}
+
+const fateOf = ramFate;
+
+function line(tr: SimTrack): string {
+  const f = tr.frames[tr.frames.length - 1];
+  const steady = tr.events.some((e) => e.kind === "floating-steady");
+  const when =
+    tr.sankAtT !== null ? ` at ${Math.round(tr.sankAtT / 60)} min` : "";
+  return `${fateOf(tr)}${when}${steady ? ", steady" : ""} (${Math.round(
+    f.waterAboardT
+  )} t, list ${Math.abs(f.listDeg).toFixed(1)}°)`;
+}
+
+const rows: string[] = [];
+const PAIRS: [ShipId, ShipId][] = [];
+for (const r of SHIP_IDS)
+  for (const t of SHIP_IDS) if (r !== t) PAIRS.push([r, t]);
+
+describe("every ship rams every ship (ram mode)", () => {
+  afterAll(() => {
+    if (process.env.RAM_TABLE) process.stdout.write(rows.join("\n") + "\n");
+  });
+
+  it.each(PAIRS)("%s rams the %s", (r, t) => {
+    const ram = ramRun(t, r);
+    const target = run(ram.target);
+    const rammer = run(ram.rammer!);
+    const d = ram.damage!;
+    // A blow this hard always holes her, and her own bow floods.
+    expect(d.holed).toBe(true);
+    expect(ram.target.realNight.length).toBeGreaterThan(0);
+    // The whole of R_T, or the approach limit reached and reported.
+    if (LIMITED.has(`${r}>${t}`)) {
+      expect(d.approachM).toBeCloseTo(APPROACH_MAX_M, 6);
+      expect(d.absorbedFraction).toBeLessThan(1);
+    } else expect(d.absorbedFraction).toBeCloseTo(1, 3);
+    const area = ram.target.realNight.reduce((s, o) => s + o.areaM2, 0);
+    rows.push(
+      `| ${r} | ${t} | ${d.penetrationM.toFixed(1)} | ${d.reachM.toFixed(
+        1
+      )} | ${area.toFixed(0)} | ${d.hole.underwaterM2.toFixed(
+        0
+      )} | ${d.absorbedFraction.toFixed(2)} | ${line(target)} | ${line(rammer)} |`
+    );
+    expect([fateOf(target), fateOf(rammer)]).toEqual(FATES[`${r}>${t}`]);
+  });
+});

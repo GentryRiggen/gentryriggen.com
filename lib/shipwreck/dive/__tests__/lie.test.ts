@@ -105,6 +105,20 @@ describe("canDive", () => {
     expect(canDive(track("floated", [pose("whole")]), true)).toBe(false);
     expect(canDive(track("capsized", [pose("whole")]), true)).toBe(false);
   });
+
+  it("dives a ram run's struck ship sunk onto the floor, and only a ram run's", () => {
+    // Broken on the 20 m floor: the sim ends her `floated` at the shelter.
+    const floor = track(
+      "floated",
+      [pose("stern", { x: -40 }), pose("bow", { x: 60 })],
+      0
+    );
+    expect(canDive(floor, true, true)).toBe(true);
+    expect(canDive(floor, true)).toBe(false);
+    expect(canDive(floor, false, true)).toBe(false);
+    // Still afloat (whole, nothing landed): no wreck, ram run or not.
+    expect(canDive(track("floated", [pose("whole")]), true, true)).toBe(false);
+  });
 });
 
 describe("wreckLie", () => {

@@ -57,6 +57,7 @@ export default function Timeline({ store }: TimelineProps) {
   const ship = stageSpec({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
+    ram: useStore(store, (s) => s.ram),
   });
   // The runner stores a new track object every frame while it computes:
   // follow only the number of events (and a new run), not the object.

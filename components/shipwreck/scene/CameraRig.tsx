@@ -522,6 +522,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             // What struck her (the Hawke): where it strikes, and where it is.
             hitX: ram.shown ? ram.hitX : hole?.x,
             rammerAt: ram.shown ? setRammer(hitScratch.rammer, ram) : undefined,
+            // Its side and run-in (ram mode's shots mirror and widen).
+            hitSide: spec.rammer?.side,
+            straightRunIn: spec.rammer?.path === "straight",
             // Where it struck: her first frame, into scratch arrays.
             hitAt:
               hole && p.track && p.track.frames.length > 0

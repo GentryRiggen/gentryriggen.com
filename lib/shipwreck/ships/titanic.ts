@@ -557,6 +557,9 @@ export const titanic: ShipSpec = {
   // 48,300 long tons. Her load draught was 34 ft 7 in (10.54 m), 52,310 tons.
   draught: 9.83,
   displacementT: 49075,
+  // Her service speed, 21 knots (ram mode): Wikipedia, "Titanic", infobox
+  // ("Service: 21 kn"); the Olympic class's designed speed.
+  serviceSpeedKn: 21,
   // GM 0.80 m (2 ft 7.5 in, Hackett & Bedford from Olympic's inclining) over
   // this hull's KM of 11.58 m (Halpern: KM 11.68 m, KG 10.88 m).
   kg: 10.78,

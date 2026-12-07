@@ -12,6 +12,13 @@ import {
 } from "./ships/types";
 import { getShip, specFor } from "./ships";
 import {
+  isRamMode,
+  ramRun,
+  ramRunOpenings,
+  type RamChoice,
+} from "./ram/ramSpec";
+import type { RammerKind } from "./ram/types";
+import {
   createSimRunner,
   FINISHER_SPOT,
   HIT_STAGGER_S,
@@ -20,6 +27,7 @@ import {
   type SimRunner,
   type TorpedoHit,
 } from "./sim/run";
+import { createRamRunner, type RamRunner } from "./sim/ramRunner";
 import { createStoryReplayRunner } from "./sim/storyReplay";
 import { sampleTrack, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
@@ -154,6 +162,25 @@ export interface StartOptions extends RunOptions {
    * by her own physics. Ignored for a ship in her own story. Default false.
    */
   likeStory?: boolean;
+  /**
+   * Ram mode (spec R19): who bumps into her in the Hawke crash and where.
+   * A ship of the game (not HMS Hawke, not her own ship) in the collision
+   * story makes this a ram run: the run's spec is `ramRun(...).target`
+   * (whatever `spec` was given: the same ship in the story), her rammer
+   * runs her own sim beside her (`PlaybackState.rammerTrack`), and
+   * `likeStory` is ignored (ram mode is always physics). Anything else:
+   * an ordinary run.
+   */
+  ram?: { kind: RammerKind; choice?: RamChoice; livery?: string | null };
+}
+
+/** A ram run's rammer and choice (`PlaybackState.ram`). */
+export interface RamStage {
+  kind: ShipId;
+  choice: RamChoice;
+  /** The rammer's paint (the save's for her ship): her stand-in's colours.
+   *  Missing: her default. */
+  livery?: string;
 }
 
 /**
@@ -194,6 +221,21 @@ export interface PlaybackState {
   preview: boolean;
   /** This run copies the story's own ship (`StartOptions.likeStory`). */
   likeStory: boolean;
+  /**
+   * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
+   * object for the whole run: `stageSpec` gives the run's spec from it
+   * (`ramRun(ship, kind, choice).target`, cached), `stageRammerSpec` hers.
+   */
+  ram: RamStage | null;
+  /**
+   * A ram run's rammer's track (her own sim, same shown time as `track`:
+   * contact at 0), a new object each pump while computing, as `track`; null
+   * for any other run. The scene samples it with
+   * `sampleTrack(rammerTrack, t)` for her height, pitch and roll after the
+   * blow (her place and heading come from `rammerPose`). Her track may end
+   * before or after `computedT`: `sampleTrack` holds her last frame.
+   */
+  rammerTrack: SimTrack | null;
   /**
    * A wave ship's run: which wave (`SimOptions.wave`) and whether any spot
    * was open (what the wave smashed): the captions' words. Null for the
@@ -351,9 +393,24 @@ export interface PlaybackActions {
   reset(): void;
 }
 
-/** The spec on the stage: her ship in her wreck (`specFor`). */
-export function stageSpec(s: Pick<PlaybackState, "ship" | "wreck">): ShipSpec {
+/**
+ * The spec on the stage: her ship in her wreck (`specFor`), or a ram run's
+ * struck ship (`ramRun(...).target`: her holes, her way and her rammer).
+ * Callers that pick fields pass `ram` too (missing: no ram run).
+ */
+export function stageSpec(
+  s: Pick<PlaybackState, "ship" | "wreck"> & Partial<Pick<PlaybackState, "ram">>
+): ShipSpec {
+  if (s.ram) return ramRun(s.ship, s.ram.kind, s.ram.choice).target;
   return specFor(s.ship, s.wreck);
+}
+
+/** A ram run's rammer's spec (her crushed bow, `ramRun(...).rammer`), or null. */
+export function stageRammerSpec(
+  s: Pick<PlaybackState, "ship"> & Partial<Pick<PlaybackState, "ram">>
+): ShipSpec | null {
+  if (!s.ram) return null;
+  return ramRun(s.ship, s.ram.kind, s.ram.choice).rammer;
 }
 
 /** The ship whose story is on the stage (hers, or a crossover's wreck). */
@@ -373,6 +430,8 @@ const INITIAL: PlaybackState = {
   hitTimesS: null,
   preview: false,
   likeStory: false,
+  ram: null,
+  rammerTrack: null,
   waveRun: null,
   placeWaterM: 0,
   computedT: 0,
@@ -622,6 +681,8 @@ export function createPlaybackStore(
     ((spec: ShipSpec, openings: readonly RunOpening[], o: RunOptions) =>
       createSimRunner(spec, openings, o));
   let runner: SimRunner | null = null;
+  // A ram run's runner (the same object as `runner`), for her rammer's track.
+  let ramRunner: RamRunner | null = null;
 
   return createStore<PlaybackState & PlaybackActions>()((set, get) => {
     /**
@@ -650,24 +711,52 @@ export function createPlaybackStore(
     };
     return {
       ...INITIAL,
-      start(spec, given, options = {}) {
+      start(asked, given, options = {}) {
         const {
           hits: chosen,
           torpedoes: givenTorpedoes,
           preview = false,
           likeStory: askedLikeStory = false,
+          ram: askedRam,
           ...run
         } = options;
+        // A ram run (R19): only in the collision story, never in a preview.
+        const ram: RamStage | null =
+          askedRam &&
+          !preview &&
+          asked.cause === "collision" &&
+          isRamMode(asked.id, askedRam.kind)
+            ? {
+                kind: askedRam.kind,
+                choice: { ...askedRam.choice },
+                ...(askedRam.livery ? { livery: askedRam.livery } : {}),
+              }
+            : null;
+        const ramSpecs = ram ? ramRun(asked.id, ram.kind, ram.choice) : null;
+        const spec = ramSpecs ? ramSpecs.target : asked;
         const likeStory =
-          askedLikeStory && !!spec.story && spec.story !== spec.id;
-        runner = likeStory
-          ? createStoryReplayRunner(
-              spec,
-              getShip(spec.story as ShipId),
-              makeRunner,
-              run
-            )
-          : makeRunner(spec, given, run);
+          !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
+        ramRunner =
+          ramSpecs && ramSpecs.rammer
+            ? createRamRunner(
+                makeRunner(spec, given, run),
+                makeRunner(
+                  ramSpecs.rammer,
+                  ramRunOpenings(ramSpecs.rammer),
+                  run
+                )
+              )
+            : null;
+        runner = ramRunner
+          ? ramRunner
+          : likeStory
+            ? createStoryReplayRunner(
+                spec,
+                getShip(spec.story as ShipId),
+                makeRunner,
+                run
+              )
+            : makeRunner(spec, given, run);
         const openings = given.filter((o): o is Opening => !isDeckOpening(o));
         const firstHole = openings.find(
           (o) => o.side === "starboard" && (o.t ?? 0) === 0
@@ -708,6 +797,8 @@ export function createPlaybackStore(
           hitTimesS: spec.torpedo ? torpedoes.map((h) => h.t) : null,
           preview,
           likeStory,
+          ram,
+          rammerTrack: null,
           waveRun:
             spec.cause === "wave"
               ? { variant: run.wave ?? "real", smashed: given.length > 0 }
@@ -730,6 +821,7 @@ export function createPlaybackStore(
         const wreck = story === ship ? null : story;
         if (ship === was.ship && wreck === was.wreck) return;
         runner = null;
+        ramRunner = null;
         set({
           ship,
           wreck,
@@ -740,6 +832,8 @@ export function createPlaybackStore(
           hitTimesS: null,
           preview: false,
           likeStory: false,
+          ram: null,
+          rammerTrack: null,
           waveRun: null,
           computedT: 0,
           done: false,
@@ -769,10 +863,22 @@ export function createPlaybackStore(
           s.tail > 0 ? Math.max(budgetMs, HOLD_BUDGET_MS) : budgetMs
         );
         const track = { ...runner.track() };
-        const computedT = done ? Math.max(lastT(track), 0) : lastT(track);
+        // A ram run: both ships' frames are there up to computedT, and
+        // once done it runs to the later of the two tracks (her rammer may
+        // still be shown afloat after she rests on the floor, R19).
+        const computedT = done
+          ? Math.max(
+              lastT(track),
+              ramRunner ? lastT(ramRunner.rammerTrack()) : 0,
+              0
+            )
+          : ramRunner
+            ? Math.min(lastT(track), ramRunner.readyT())
+            : lastT(track);
         set({
           // A new object each pump so subscribers see the track grow.
           track,
+          ...(ramRunner ? { rammerTrack: { ...ramRunner.rammerTrack() } } : {}),
           computedT,
           done,
           progress: done ? 1 : runner.progress(),
@@ -882,7 +988,7 @@ export function createPlaybackStore(
         // Already diving: no change (a second start would put the sub back
         // at the top of the way down).
         if (s.dive.phase !== "off") return false;
-        if (!canDive(s.track, s.done)) return false;
+        if (!canDive(s.track, s.done, s.ram !== null)) return false;
         const ids: string[] = [];
         for (const id of found) if (!ids.includes(id)) ids.push(id);
         resetDiveInput();
@@ -1028,6 +1134,7 @@ export function createPlaybackStore(
       },
       reset() {
         runner = null;
+        ramRunner = null;
         resetWalkInput();
         resetDiveInput();
         set({

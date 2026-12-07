@@ -29,14 +29,24 @@ import {
   startSpeed,
 } from "@/lib/shipwreck/playback";
 import {
+  isRamMode,
+  ramRun,
+  ramRunOpenings,
+  type RamChoice,
+} from "@/lib/shipwreck/ram/ramSpec";
+import type { RammerKind } from "@/lib/shipwreck/ram/types";
+import {
   foundOf,
   hasWalked,
   likeStoryOf,
   liveryOf,
+  rammerOf,
   shipOf,
   whatIfOf,
   withFound,
   withLivery,
+  withRammer,
+  withShip,
   withWalked,
   withWhatIf,
   wreckOf,
@@ -58,6 +68,11 @@ import {
   firstHitS,
   historyNote,
   outcomeOf,
+  ramEndWords,
+  ramFate,
+  ramHistoryNote,
+  ramOutcomeOf,
+  ramSank,
   showsNewEnding,
   STORY_SURVIVED,
   storyEndT,
@@ -169,6 +184,18 @@ function withoutWreck<T extends { wreck?: ShipId }>(v: T): T {
   return out;
 }
 
+/**
+ * The rammer a run of `ship` in `story` plays with (ram mode, R1): a ship
+ * of the game in the Hawke crash, else null (the story as it is).
+ */
+function ramRammer(
+  ship: ShipId,
+  story: ShipId,
+  rammer: RammerKind
+): ShipId | null {
+  return story === "olympic" && isRamMode(ship, rammer) ? rammer : null;
+}
+
 interface Run {
   id: number;
   ship: ShipId;
@@ -179,6 +206,8 @@ interface Run {
   holes: number;
   /** The What if's choice (the real run's for a real one). */
   choice: WhatIfChoice;
+  /** A ram run's rammer and where her bow hit (R19), or null. */
+  ram: { kind: ShipId; choice: RamChoice } | null;
   startedAtMs: number;
 }
 
@@ -229,6 +258,9 @@ export default function Shipwreck() {
   // Her wreck: her own, or another ship's story (any ship in any wreck).
   const wreck = wreckOf(save);
   const spec = specFor(ship, wreck);
+  // Who bumps into her in the Hawke crash (ram mode, R1–R3).
+  const rammer = rammerOf(save);
+  const ramKind = ramRammer(ship, wreck, rammer);
   const saveRef = useRef(save);
   useEffect(() => {
     saveRef.current = save;
@@ -278,7 +310,8 @@ export default function Shipwreck() {
     (id: ShipId) => {
       // Her own card again: keep the wreck chosen for her.
       if (id === shipRef.current && playback.getState().ship === id) return;
-      update((v) => ({ ...withoutWreck(v), ship: id }));
+      // The rammer is kept, unless it is her (she can't bump into herself).
+      update((v) => withShip(v, id));
       playback.getState().setShip(id);
       persist();
     },
@@ -292,6 +325,15 @@ export default function Shipwreck() {
         story === shipOf(v) ? withoutWreck(v) : { ...v, wreck: story }
       );
       playback.getState().setShip(id, story);
+      persist();
+    },
+    [update, persist]
+  );
+
+  /** Who bumps into her in the Hawke crash (ram mode, R1, R20). */
+  const chooseRammer = useCallback(
+    (r: RammerKind) => {
+      update((v) => withRammer(v, r));
       persist();
     },
     [update, persist]
@@ -311,9 +353,26 @@ export default function Shipwreck() {
       const s = playback.getState();
       const id = shipRef.current;
       const story = wreckRef.current;
-      const runSpec = specFor(id, story);
-      const openings =
-        mode === "real"
+      // Ram mode (R19): her holes worked out from the blow, the default hit
+      // for the real run, the What if's hit, side and way otherwise.
+      const kind = ramRammer(id, story, rammerOf(saveRef.current));
+      const ramChoice: RamChoice =
+        kind && mode === "whatif"
+          ? {
+              ...(choice.ids[0] ? { hitCompartmentId: choice.ids[0] } : {}),
+              ...(choice.ramSide ? { side: choice.ramSide } : {}),
+              ...(choice.ramStopped ? { stopped: true } : {}),
+            }
+          : {};
+      const ram = kind ? { kind, choice: ramChoice } : null;
+      // Her stand-in wears the paint saved for her ship.
+      const ramLivery = kind ? liveryOf(saveRef.current, kind) : null;
+      const runSpec = ram
+        ? ramRun(id, ram.kind, ram.choice).target
+        : specFor(id, story);
+      const openings = ram
+        ? ramRunOpenings(runSpec)
+        : mode === "real"
           ? runSpec.realNight
           : whatIfOpenings(runSpec, choice.ids, choice.wave);
       const portholesOpen = mode === "real" || choice.portholesOpen !== false;
@@ -361,7 +420,9 @@ export default function Shipwreck() {
         ...toSea,
         ...wave,
         // Another ship in a story: just like its ship, if chosen (1.29).
-        likeStory: mode === "real" && likeStoryOf(saveRef.current),
+        // Never in ram mode (always physics).
+        likeStory: !ram && mode === "real" && likeStoryOf(saveRef.current),
+        ...(ram ? { ram: { ...ram, livery: ramLivery } } : {}),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
@@ -374,10 +435,12 @@ export default function Shipwreck() {
       const holes = new Set(openings.map((o) => o.compartmentId)).size;
       trackStart(mode, mode === "real" ? 0 : choice.ids.length, id);
       update((v) =>
-        mode === "real"
+        // Her real run seen (a ram run is not her real afternoon).
+        mode === "real" && !ram
           ? { ...v, seen: { ...v.seen, realNight: true } }
-          : // A crossover's What if is not kept (her own spots differ).
-            story !== id
+          : // A crossover's What if is not kept (her own spots differ),
+            // nor a ram What if (R12).
+            story !== id || ram
             ? v
             : withWhatIf(v, id, choice)
       );
@@ -388,6 +451,7 @@ export default function Shipwreck() {
         mode,
         holes,
         choice: { ...choice, ids: [...choice.ids] },
+        ram,
         startedAtMs: Date.now(),
       }));
       recorded.current = null;
@@ -433,7 +497,8 @@ export default function Shipwreck() {
     if (!tr) return;
     recorded.current = run.id;
     playback.getState().pause();
-    const outcome = outcomeOf(tr);
+    // A ram run: a struck ship on the floor is sunk (her card and ending).
+    const outcome = run.ram ? ramOutcomeOf(tr) : outcomeOf(tr);
     const end = storyEndT(tr, true) ?? tr.endT;
     const sank = tr.events.find((e) => e.kind === "stern-under");
     trackEnd(run.mode, outcome, (sank?.realT ?? end) / 60, run.ship);
@@ -536,6 +601,33 @@ export default function Shipwreck() {
           setScreen("title");
         },
         ship: () => shipRef.current,
+        setRammer: (id) => {
+          if (id !== "hawke" && !(SHIP_IDS as readonly string[]).includes(id))
+            return;
+          chooseRammer(id as RammerKind);
+        },
+        rammer: () => rammerOf(currentShipwreckSave()),
+        startRamWhatIf: (hitCompartmentId, side, stopped) =>
+          startRun("whatif", {
+            ids: hitCompartmentId ? [hitCompartmentId] : [],
+            ...(side === "port" || side === "starboard"
+              ? { ramSide: side }
+              : {}),
+            ...(stopped === true ? { ramStopped: true } : {}),
+          }),
+        getRamEnd: () => {
+          const s = playback.getState();
+          if (!s.done || !s.track) return null;
+          const target = ramFate(s.track);
+          const rammer = s.rammerTrack ? ramFate(s.rammerTrack) : null;
+          return {
+            rammer: s.ram?.kind ?? null,
+            target,
+            targetSank: ramSank(target),
+            rammerFate: rammer,
+            rammerSank: rammer === null ? null : ramSank(rammer),
+          };
+        },
         startReal: () =>
           startRun("real", {
             ids: realWhatIfIds(specFor(shipRef.current, wreckRef.current)),
@@ -564,7 +656,8 @@ export default function Shipwreck() {
           }),
         getOutcome: () => {
           const s = playback.getState();
-          return s.done && s.track ? outcomeOf(s.track) : null;
+          if (!s.done || !s.track) return null;
+          return s.ram ? ramOutcomeOf(s.track) : outcomeOf(s.track);
         },
         setLivery: (id) => {
           const own = getShip(playback.getState().ship);
@@ -591,6 +684,7 @@ export default function Shipwreck() {
     pickShip,
     pickWreck,
     chooseLivery,
+    chooseRammer,
     runtime,
   ]);
 
@@ -665,22 +759,33 @@ export default function Shipwreck() {
 
   // At the end the run is done, so the track no longer changes.
   const endTrack = showEnd && hasTrack ? playback.getState().track : null;
-  const runSpec = run ? specFor(run.ship, run.wreck) : spec;
-  const words = endTrack
-    ? endWords(endTrack, runSpec, run!.holes, {
-        portholesOpen: run!.choice.portholesOpen,
-        hits: playback.getState().hits.length,
-        firstHitS: firstHitS(playback.getState().openings),
-        storm: run!.mode === "real" ? "real" : run!.choice.storm,
-        doorsClosed: run!.mode === "whatif" && run!.choice.doorsClosed,
-        enginesStopped: run!.mode === "whatif" && run!.choice.enginesStopped,
-        toSea: run!.mode === "whatif" && run!.choice.toSea,
-        // Her mine at her real spot only (the Run for Kea lesson).
-        realSpot:
-          run!.mode === "real" ||
-          sameIds(run!.choice.ids, whatIfRealIds(runSpec)),
-      })
+  const runRam = run?.ram ?? null;
+  const ramSpecs = runRam
+    ? ramRun(run!.ship, runRam.kind, runRam.choice)
     : null;
+  const runSpec = ramSpecs
+    ? ramSpecs.target
+    : run
+      ? specFor(run.ship, run.wreck)
+      : spec;
+  const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
+  const words = !endTrack
+    ? null
+    : ramSpecs?.rammer && rammerTrack
+      ? ramEndWords(endTrack, rammerTrack, runSpec, ramSpecs.rammer)
+      : endWords(endTrack, runSpec, run!.holes, {
+          portholesOpen: run!.choice.portholesOpen,
+          hits: playback.getState().hits.length,
+          firstHitS: firstHitS(playback.getState().openings),
+          storm: run!.mode === "real" ? "real" : run!.choice.storm,
+          doorsClosed: run!.mode === "whatif" && run!.choice.doorsClosed,
+          enginesStopped: run!.mode === "whatif" && run!.choice.enginesStopped,
+          toSea: run!.mode === "whatif" && run!.choice.toSea,
+          // Her mine at her real spot only (the Run for Kea lesson).
+          realSpot:
+            run!.mode === "real" ||
+            sameIds(run!.choice.ids, whatIfRealIds(runSpec)),
+        });
 
   return (
     <GameShell className="bg-[#05080f] text-slate-100" testId="shipwreck-root">
@@ -709,6 +814,8 @@ export default function Shipwreck() {
           onWreck={pickWreck}
           likeStory={likeStoryOf(save)}
           onLikeStory={chooseLikeStory}
+          rammer={rammer}
+          onRammer={chooseRammer}
           onRealNight={() =>
             startRun("real", { ids: realWhatIfIds(spec), portholesOpen: true })
           }
@@ -720,11 +827,14 @@ export default function Shipwreck() {
       )}
       {screen === "editor" && (
         <WhatIfEditor
-          key={`${ship}>${wreck}`}
+          key={`${ship}>${wreck}<${ramKind ?? "hawke"}`}
           spec={spec}
           initial={
-            wreck === ship ? whatIfOf(save, ship) : { ids: realWhatIfIds(spec) }
+            wreck === ship && !ramKind
+              ? whatIfOf(save, ship)
+              : { ids: realWhatIfIds(spec) }
           }
+          rammer={ramKind ?? undefined}
           onBack={() => setScreen("title")}
           onGo={(choice) => startRun("whatif", choice)}
         />
@@ -761,7 +871,11 @@ export default function Shipwreck() {
       {words && (
         <EndCard
           words={words}
-          history={historyNote(runSpec)}
+          history={
+            ramSpecs?.rammer
+              ? ramHistoryNote(runSpec, ramSpecs.rammer)
+              : historyNote(runSpec)
+          }
           historyAfloat={STORY_SURVIVED.includes(storyIdOf(runSpec))}
           cause={runSpec.cause}
           isNew={newEnding}
@@ -773,7 +887,11 @@ export default function Shipwreck() {
             else playback.getState().flyToView(wreckViewOf(runSpec));
           }}
           onDive={
-            canDive(playback.getState().track, playback.getState().done)
+            canDive(
+              playback.getState().track,
+              playback.getState().done,
+              playback.getState().ram !== null
+            )
               ? () => beginDive("end")
               : undefined
           }

@@ -1,4 +1,5 @@
 import { hasOwn } from "@/lib/game-kit/compat";
+import type { RammerKind } from "./ram/types";
 import type { ShipId } from "./ships/types";
 import {
   CAMERA_IDS,
@@ -51,6 +52,15 @@ export interface ShipwreckSave {
    * ship, at the same pace. Kept across ships and wrecks.
    */
   likeStory?: boolean;
+  /**
+   * Who bumps into her in the Hawke crash (ram mode, spec R20): HMS Hawke
+   * (the story as it is) or any ship of the game. Missing: HMS Hawke. Kept
+   * across ships and wrecks like `likeStory`, and never equal to the chosen
+   * ship (she can't bump into herself: dropped, so HMS Hawke). An optional
+   * field on save v2, as `likeStory` was on v1: an older v2 build that drops
+   * it on a write loses only this choice (back to HMS Hawke), never a find.
+   */
+  rammer?: RammerKind;
   /**
    * The last What if? of every other ship (1.1). The Titanic's stays in
    * `lastWhatIf`, where 1.0 kept it.
@@ -224,6 +234,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (isShipId(raw.ship)) save.ship = raw.ship;
   if (isShipId(raw.wreck)) save.wreck = raw.wreck;
   if (typeof raw.likeStory === "boolean") save.likeStory = raw.likeStory;
+  if (isRammer(raw.rammer) && raw.rammer !== shipOf(save))
+    save.rammer = raw.rammer;
   if (isObj(raw.whatIfByShip)) {
     const byShip: Partial<Record<ShipId, ShipWhatIf>> = {};
     for (const [ship, value] of Object.entries(raw.whatIfByShip)) {
@@ -284,6 +296,10 @@ function isShipId(v: unknown): v is ShipId {
   return (SAVE_SHIP_IDS as readonly unknown[]).includes(v);
 }
 
+function isRammer(v: unknown): v is RammerKind {
+  return v === "hawke" || isShipId(v);
+}
+
 function parseIds(raw: unknown): string[] {
   const ids: string[] = [];
   for (const id of Array.isArray(raw) ? raw : []) {
@@ -313,6 +329,43 @@ export function wreckOf(save: ShipwreckSave): ShipId {
 /** Whether another ship in a story goes down just like its ship (default yes). */
 export function likeStoryOf(save: ShipwreckSave): boolean {
   return save.likeStory !== false;
+}
+
+/**
+ * Who bumps into her in the Hawke crash (R20): the save's rammer, or HMS
+ * Hawke when none is kept or it is her own ship.
+ */
+export function rammerOf(save: ShipwreckSave): RammerKind {
+  const r = save.rammer;
+  return r && r !== shipOf(save) ? r : "hawke";
+}
+
+/**
+ * The save with a rammer chosen. HMS Hawke (the default) and her own ship
+ * (R2) leave no field.
+ */
+export function withRammer(
+  save: ShipwreckSave,
+  rammer: RammerKind
+): ShipwreckSave {
+  if (rammer === "hawke" || rammer === shipOf(save) || !isRammer(rammer)) {
+    if (save.rammer === undefined) return save;
+    const out = { ...save };
+    delete out.rammer;
+    return out;
+  }
+  return save.rammer === rammer ? save : { ...save, rammer };
+}
+
+/**
+ * The save with a ship chosen (and her own wreck): the rammer is kept
+ * across ships, dropped only when it is the new ship herself (R2, R20).
+ */
+export function withShip(save: ShipwreckSave, ship: ShipId): ShipwreckSave {
+  const out: ShipwreckSave = { ...save, ship };
+  delete out.wreck;
+  if (out.rammer === ship) delete out.rammer;
+  return out;
 }
 
 /** A ship's last What if? (the Titanic's from `lastWhatIf`). */

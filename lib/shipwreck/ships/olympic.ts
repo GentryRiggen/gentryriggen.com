@@ -239,6 +239,9 @@ export const olympic: ShipSpec = {
   depth: titanic.depth,
   draught: titanic.draught,
   displacementT: titanic.displacementT,
+  // Her service speed, 21 knots (ram mode): the Titanic's (the same
+  // engines and lines; Wikipedia, "RMS Olympic" and "Titanic", infobox).
+  serviceSpeedKn: titanic.serviceSpeedKn,
   kg: titanic.kg,
   lcg: titanic.lcg,
   tcg: titanic.tcg,

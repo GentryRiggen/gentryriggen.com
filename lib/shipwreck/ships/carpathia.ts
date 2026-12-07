@@ -760,6 +760,10 @@ const base: ShipSpec = {
   depth: DECK_UPPER,
   draught: DRAUGHT,
   displacementT: 18500,
+  // Her service speed, 14 knots (ram mode): Wikipedia, "RMS Carpathia",
+  // infobox ("14 knots (service)"); she drove to about 17.5 on the night
+  // of the Titanic, her best, not her service.
+  serviceSpeedKn: 14,
   // GM 1.14 m over this hull's KM of 7.74 m: her lightship's centre brought
   // down by the ballast, coal and stores low in her (README).
   kg: 6.6,

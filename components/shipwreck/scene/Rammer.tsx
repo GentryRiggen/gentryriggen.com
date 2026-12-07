@@ -3,21 +3,39 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { DoubleSide, Mesh, MeshLambertMaterial } from "three";
+import { Color, DoubleSide, Mesh, MeshLambertMaterial } from "three";
+import { useStore } from "zustand";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import { bowOf } from "@/lib/shipwreck/ram/bow";
 import { rammerHitXFor } from "@/lib/shipwreck/ram/hit";
 import {
   RAMMER_BOW_X,
   RAM_DEPTH_M,
+  createRammerBody,
   createRammerPose,
+  rammerBody,
+  rammerBowX,
+  rammerCrushBack,
   rammerPose,
   sideHalfBreadth,
   type RammerTarget,
 } from "@/lib/shipwreck/ram/motion";
 import type { RammerKind, RammerSpec } from "@/lib/shipwreck/ram/types";
-import type { Opening, ShipSpec } from "@/lib/shipwreck/ships/types";
+import { getShip } from "@/lib/shipwreck/ships";
+import type { Opening, ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import { buildHull, hullHalfBreadth } from "@/lib/shipwreck/sim/geometry";
-import type { SimTrack } from "@/lib/shipwreck/sim/track";
+import {
+  createFrame,
+  sampleTrackInto,
+  type SimTrack,
+} from "@/lib/shipwreck/sim/track";
+import { applyBodyPose } from "../model/pose";
+import {
+  STAND_IN_PARTS,
+  buildRammerGeometry,
+  standInPaint,
+} from "../model/rammerGeometry";
+import { recipeFor } from "../model/shipModel";
 import {
   HAWKE_BOW_X,
   HAWKE_FUNNEL_TOP_M,
@@ -31,14 +49,25 @@ import {
 import type { SceneRuntime } from "./runtime";
 
 /**
- * What struck her (spec R10–R12): the ship `spec.rammer.kind` names (only
- * HMS Hawke now, `hawkeGeometry.ts`), posed from the shown time by
- * `rammerPose` (lib/shipwreck/ram/motion.ts): her run-in beside the struck
- * ship, her turn, the blow at `rammerHitXFor`'s place (a What if's chosen
- * room; the real one otherwise), her bow crushed, her heel, and her
- * falling astern. One draw call (two with the sea's reflection at the
- * high tier), at every tier; nothing allocated per frame. Hidden behind
- * the title (a preview) and until her run's first frame exists.
+ * What struck her (spec R10–R12; ram mode R14, R15): the ship
+ * `spec.rammer.kind` names, posed from the shown time by `rammerPose`
+ * (lib/shipwreck/ram/motion.ts): her run-in, the blow at `rammerHitXFor`'s
+ * place (a What if's chosen room; the real one otherwise), her bow
+ * crushed, and her falling astern. One draw call (two with the sea's
+ * reflection at the high tier), at every tier; nothing allocated per
+ * frame. Hidden behind the title (a preview) and until her run's first
+ * frame exists.
+ *
+ * - HMS Hawke (`hawkeGeometry.ts`): beside, then turning in; her ram bow
+ *   smashed and her scripted heel, as on the real afternoon.
+ * - Any ship of the game (ram mode): her stand-in (`rammerGeometry.ts`) in
+ *   her paint (the save's for her ship, `PlaybackState.ram.livery`),
+ *   placed by her own bow (`bowXM`): straight in, then her place and
+ *   heading from `rammerPose`, her height, pitch and roll from her own sim
+ *   (`rammerTrack`, `rammerBody`: down by the head as her bow floods, to
+ *   the floor if she sinks; no scripted heel). Her bow is squashed
+ *   `crushM` back over the smash (`STAND_IN_GLSL`) while she drives
+ *   `approachM` on, so her crushed stem stays at the side.
  */
 
 /** The struck ship's hit is at shown time 0 (her run's first moment). */
@@ -93,10 +122,211 @@ export const RAMMER_GLSL = {
   fragment: fragmentHead,
 } as const;
 
-/** Her hull's model per kind (only the Hawke now; ram mode adds kinds). */
-const BUILDERS: Record<RammerKind, typeof buildHawkeGeometry> = {
-  hawke: buildHawkeGeometry,
-};
+/**
+ * The stand-in's crushed bow and paint (ram mode). Ship frame in three's
+ * axes (her keel at y 0). Everything forward of `x0` (her crush plus the
+ * pile behind it, aft of her stem) is squashed into `uPile` metres, a
+ * crumple on top; her paint by part and by height (bottom, boot-top,
+ * topsides), as `standInPaint` gives it.
+ */
+const standInHead = /* glsl */ `
+  attribute float aPart;
+  uniform float uSmash;
+  uniform float uSide;
+  uniform float uBowX;
+  uniform float uCrushM;
+  uniform float uPile;
+  varying vec3 vLocal;
+  varying float vPart;
+  varying float vCrush;
+`;
+const standInVertex = /* glsl */ `
+  // Her bow crushed: everything forward of x0 squashed into uPile metres.
+  float crushLen = uCrushM * uSmash;
+  float x0 = uBowX - crushLen - uPile;
+  float inPile = step(x0, position.x);
+  float k = clamp((position.x - x0) / max(uBowX - x0, 0.001), 0.0, 1.0);
+  transformed.x = mix(position.x, x0 + k * uPile, inPile);
+  // A crumple over the pile, growing with the crush.
+  float amp = k * inPile * clamp(crushLen / 4.0, 0.0, 1.0);
+  transformed.z += sin(position.y * 0.9 + position.x * 1.7) * 0.9 * amp * uSide;
+  transformed.y -= amp * 1.4 * clamp(position.y / 20.0, 0.0, 1.0);
+  vLocal = position;
+  vPart = aPart;
+  vCrush = amp;
+`;
+const standInFragmentHead = /* glsl */ `
+  uniform vec3 uBottom;
+  uniform vec3 uBoot;
+  uniform vec3 uTopsides;
+  uniform vec3 uDeck;
+  uniform vec3 uUpper;
+  uniform vec3 uFunnel;
+  uniform vec3 uFunnelTop;
+  uniform vec3 uMast;
+  uniform float uLoadWL;
+  uniform float uBootTop;
+  varying vec3 vLocal;
+  varying float vPart;
+  varying float vCrush;
+  vec3 standInPaint(vec3 p, float part) {
+    if (part > ${(STAND_IN_PARTS.mast - 0.5).toFixed(1)}) return uMast;
+    if (part > ${(STAND_IN_PARTS.funnelTop - 0.5).toFixed(1)}) return uFunnelTop;
+    if (part > ${(STAND_IN_PARTS.funnel - 0.5).toFixed(1)}) return uFunnel;
+    if (part > ${(STAND_IN_PARTS.upper - 0.5).toFixed(1)}) return uUpper;
+    if (part > ${(STAND_IN_PARTS.deck - 0.5).toFixed(1)}) return uDeck;
+    if (p.y < uLoadWL) return uBottom;
+    if (p.y < uLoadWL + uBootTop) return uBoot;
+    return uTopsides;
+  }
+`;
+
+/** The stand-in's GLSL, for the shader guards (`shaderGuards.test.ts`). */
+export const STAND_IN_GLSL = {
+  vertex: standInHead + standInVertex,
+  fragment: standInFragmentHead,
+} as const;
+
+/**
+ * The pile her crushed bow is squashed into (m): an eighth of the crush,
+ * 2 to 8 m (ours: a crumpled bow is metres deep, not a flat face).
+ */
+export function crushPileM(crushM: number): number {
+  return Math.min(8, Math.max(2, crushM / 8));
+}
+
+/** A drawn rammer: her mesh, its parts to dispose, and its uniforms. */
+interface RammerParts {
+  geo: ReturnType<typeof buildHawkeGeometry>;
+  mat: MeshLambertMaterial;
+  mesh: Mesh;
+  uniforms: {
+    uSmash: { value: number };
+    uSmashSide: { value: number };
+  };
+  /** Her stern's distance aft of her origin (m): her wake's start. */
+  sternM: number;
+  /** Her draught (m): her keel under the sea before her sim has a frame. */
+  draughtM: number;
+  /** A ship of the game (ram mode), posed by her own sim. */
+  standIn: boolean;
+}
+
+function mountMesh(geo: RammerParts["geo"], mat: MeshLambertMaterial): Mesh {
+  const mesh = new Mesh(geo, mat);
+  mesh.name = "rammer";
+  mesh.rotation.order = "YXZ";
+  mesh.visible = false;
+  return mesh;
+}
+
+/** HMS Hawke: her own model, painted in the shader. */
+function buildHawke(): RammerParts {
+  const geo = buildHawkeGeometry();
+  const uniforms = {
+    uSmash: { value: 0 },
+    uSmashSide: { value: 1 },
+  };
+  // Both sides: the hull's flat shapes need no winding care.
+  const mat = new MeshLambertMaterial({ color: 0xffffff, side: DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSmash = uniforms.uSmash;
+    shader.uniforms.uSmashSide = uniforms.uSmashSide;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\n${vertexHead}`)
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>\n${crushVertex}`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${fragmentHead}`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+          // Crushed steel at her bow, scraped dark and rusty.
+          diffuseColor.rgb = mix(hawkePaint(vLocal, vPart), vec3(0.045, 0.03, 0.022), clamp(vCrush * 1.6, 0.0, 0.85));`
+      );
+  };
+  mat.customProgramCacheKey = () => "shipwreck-rammer-hawke";
+  return {
+    geo,
+    mat,
+    mesh: mountMesh(geo, mat),
+    uniforms,
+    sternM: RAMMER_BOW_X,
+    draughtM: 0,
+    standIn: false,
+  };
+}
+
+/**
+ * A ship of the game (ram mode): her stand-in in her paint (`livery`, the
+ * save's; null: her default), her bow crushed `crushM` back over the smash.
+ */
+function buildStandIn(
+  id: ShipId,
+  livery: string | null,
+  crushM: number
+): RammerParts {
+  const spec = getShip(id);
+  const recipe = recipeFor(spec, livery);
+  const geo = buildRammerGeometry(spec, bowOf(spec).stemX, recipe);
+  const paint = standInPaint(recipe);
+  const c = (hex: number) => ({ value: new Color().setHex(hex) });
+  const uniforms = {
+    uSmash: { value: 0 },
+    uSmashSide: { value: 1 },
+  };
+  const paints = {
+    uBowX: { value: bowOf(spec).stemX },
+    uCrushM: { value: crushM },
+    uPile: { value: crushPileM(crushM) },
+    uBottom: c(paint.bottom),
+    uBoot: c(paint.boot),
+    uTopsides: c(paint.topsides),
+    uDeck: c(paint.deck),
+    uUpper: c(paint.upper),
+    uFunnel: c(paint.funnel),
+    uFunnelTop: c(paint.funnelTop),
+    uMast: c(paint.mast),
+    uLoadWL: { value: paint.loadWaterline },
+    uBootTop: { value: paint.bootTop },
+  };
+  const mat = new MeshLambertMaterial({ color: 0xffffff, side: DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSmash = uniforms.uSmash;
+    shader.uniforms.uSide = uniforms.uSmashSide;
+    Object.assign(shader.uniforms, paints);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\n${standInHead}`)
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>\n${standInVertex}`
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${standInFragmentHead}`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+          // Crushed steel at her bow, scraped dark and rusty.
+          diffuseColor.rgb = mix(standInPaint(vLocal, vPart), vec3(0.045, 0.03, 0.022), clamp(vCrush * 1.6, 0.0, 0.85));`
+      );
+  };
+  // One program for every ship: her paint is uniforms.
+  mat.customProgramCacheKey = () => "shipwreck-rammer-stand-in";
+  const mesh = mountMesh(geo, mat);
+  // Posed as the sim poses a ship (`applyBodyPose`).
+  mesh.rotation.order = "YZX";
+  return {
+    geo,
+    mat,
+    mesh,
+    uniforms,
+    sternM: -spec.stations[0].x,
+    draughtM: spec.draught,
+    standIn: true,
+  };
+}
 
 interface RammerProps {
   store: PlaybackStore;
@@ -108,40 +338,15 @@ interface RammerProps {
 
 export default function Rammer({ store, spec, runtime }: RammerProps) {
   const rammer = spec.rammer;
-  const kind = rammer?.kind ?? "hawke";
-  const parts = useMemo(() => {
-    const geo = BUILDERS[kind]();
-    const uniforms = {
-      uSmash: { value: 0 },
-      uSmashSide: { value: 1 },
-    };
-    // Both sides: the hull's flat shapes need no winding care.
-    const mat = new MeshLambertMaterial({ color: 0xffffff, side: DoubleSide });
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uSmash = uniforms.uSmash;
-      shader.uniforms.uSmashSide = uniforms.uSmashSide;
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\n${vertexHead}`)
-        .replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>\n${crushVertex}`
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\n${fragmentHead}`)
-        .replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
-          // Crushed steel at her bow, scraped dark and rusty.
-          diffuseColor.rgb = mix(hawkePaint(vLocal, vPart), vec3(0.045, 0.03, 0.022), clamp(vCrush * 1.6, 0.0, 0.85));`
-        );
-    };
-    mat.customProgramCacheKey = () => `shipwreck-rammer-${kind}`;
-    const mesh = new Mesh(geo, mat);
-    mesh.name = "rammer";
-    mesh.rotation.order = "YXZ";
-    mesh.visible = false;
-    return { geo, mat, mesh, uniforms };
-  }, [kind]);
+  const kind: RammerKind = rammer?.kind ?? "hawke";
+  // Her paint: the save's for her ship (ram mode), else her default.
+  const livery = useStore(store, (s) => s.ram?.livery ?? null);
+  const crushM = rammer?.crushM ?? 0;
+  const parts = useMemo(
+    () =>
+      kind === "hawke" ? buildHawke() : buildStandIn(kind, livery, crushM),
+    [kind, livery, crushM]
+  );
   useEffect(
     () => () => {
       parts.geo.dispose();
@@ -170,6 +375,9 @@ export default function Rammer({ store, spec, runtime }: RammerProps) {
       track: null as SimTrack | null,
       /** The run's rammer with this run's hit point (a What if's). */
       rammer: null as RammerSpec | null,
+      /** Her own sim's frame now, and her pose from it (ram mode). */
+      frame: createFrame(),
+      body: createRammerBody(),
     }),
     []
   );
@@ -209,15 +417,28 @@ export default function Rammer({ store, spec, runtime }: RammerProps) {
     // Heeling away from the ship she struck (to her starboard when she
     // struck a starboard side, turning to port into it).
     const away = rammer.side === "starboard" ? 1 : -1;
-    mesh.position.set(p.x, 0, -p.y);
-    mesh.rotation.set(away * p.heelDeg * (Math.PI / 180), p.heading, 0);
+    if (parts.standIn) {
+      // Her place and heading from the path, the rest from her own sim.
+      const rt = s.rammerTrack;
+      const bodies =
+        rt && rt.frames.length > 0
+          ? sampleTrackInto(rt, s.t, st.frame).bodies
+          : null;
+      applyBodyPose(mesh, rammerBody(p, bodies, parts.draughtM, st.body));
+    } else {
+      mesh.position.set(p.x, 0, -p.y);
+      mesh.rotation.set(away * p.heelDeg * (Math.PI / 180), p.heading, 0);
+    }
     uniforms.uSmash.value = p.smashed;
     uniforms.uSmashSide.value = away;
     mesh.visible = true;
+    // Her stem (crushed back as her bow crumples).
+    const tip = rammerBowX(r) - rammerCrushBack(r, p.smashed);
     out.x = p.x;
     out.z = -p.y;
-    out.bowX = p.x + RAMMER_BOW_X * Math.cos(p.heading);
-    out.bowZ = -(p.y + RAMMER_BOW_X * Math.sin(p.heading));
+    out.bowX = p.x + tip * Math.cos(p.heading);
+    out.bowZ = -(p.y + tip * Math.sin(p.heading));
+    out.sternM = parts.sternM;
     out.heading = p.heading;
     out.speedMs = Math.hypot(p.x - q.x, p.y - q.y) / SPEED_DT_S;
     out.hitX = r.hitX;

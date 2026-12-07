@@ -1,9 +1,13 @@
 import { olympic } from "../../ships/olympic";
+import { ramRun } from "../ramSpec";
 import type { RammerSpec } from "../types";
 import {
   MIN_SIDE_HALF_M,
   RAMMER_BOW_X,
+  createRammerBody,
   createRammerPose,
+  rammerBody,
+  rammerCrushBack,
   rammerPose,
   rammerSpray,
   rammerTurnAtS,
@@ -234,5 +238,192 @@ describe("rammerSpray (R11)", () => {
     expect(rammerSpray(-0.1)).toBe(0);
     expect(rammerSpray(0.3)).toBeGreaterThan(0.5);
     expect(rammerSpray(6)).toBe(0);
+  });
+});
+
+describe("rammerPose, the straight path (ram mode, R13)", () => {
+  const out = createRammerPose();
+  /** A Fitzgerald-like rammer into the Titanic amidships, square on. */
+  const STRAIGHT: RammerSpec = {
+    kind: "fitzgerald",
+    hitX: -7,
+    side: "starboard",
+    angleDeg: 90,
+    speedKn: 14,
+    approachS: 30,
+    path: "straight",
+    bowXM: 108.9,
+  };
+  const MID_TARGET: RammerTarget = { ...TARGET, halfBreadthM: 14.1 };
+
+  /** Her bow tip (bowXM ahead) in the target's frame at t. */
+  function tip(r: RammerSpec, t: number, tg: RammerTarget) {
+    rammerPose(r, t, tg, out);
+    const bx = out.x + (r.bowXM ?? RAMMER_BOW_X) * Math.cos(out.heading);
+    const by = out.y + (r.bowXM ?? RAMMER_BOW_X) * Math.sin(out.heading);
+    const d = runOn(t, tg.speedMs);
+    const cx = tg.x + d * Math.cos(tg.heading);
+    const cy = tg.y + d * Math.sin(tg.heading);
+    const dx = bx - cx;
+    const dy = by - cy;
+    return {
+      u: dx * Math.cos(tg.heading) + dy * Math.sin(tg.heading),
+      v: -dx * Math.sin(tg.heading) + dy * Math.cos(tg.heading),
+    };
+  }
+
+  it.each<[string, number, "port" | "starboard"]>([
+    ["moving", 8.23, "starboard"],
+    ["slow", 2, "starboard"],
+    ["stopped", 0, "starboard"],
+    ["moving", 8.23, "port"],
+    ["stopped", 0, "port"],
+  ])("lands on time on a %s target's %s side", (_, speedMs, side) => {
+    const r = { ...STRAIGHT, side };
+    const tg = { ...MID_TARGET, speedMs };
+    const s = side === "port" ? 1 : -1;
+    const b = tip(r, 0, tg);
+    expect(Math.abs(b.u - r.hitX)).toBeLessThan(0.01);
+    expect(Math.abs(b.v - s * tg.halfBreadthM)).toBeLessThan(0.01);
+    // Off her side before, closing at her speed, never inside her.
+    for (const t of [-30, -20, -10, -2, -0.5]) {
+      const p = tip(r, t, tg);
+      expect(s * p.v - tg.halfBreadthM).toBeCloseTo(
+        -t * r.speedKn * 0.514444,
+        3
+      );
+    }
+  });
+
+  it("is on her final course the whole run-in, square to the target", () => {
+    for (const t of [-30, -15, -1, 0]) {
+      const p = rammerPose(STRAIGHT, t, MID_TARGET, out);
+      expect(deg(wrap(p.heading - MID_TARGET.heading))).toBeCloseTo(90, 6);
+      expect(p.smashed).toBe(0);
+    }
+    expect(rammerTurnAtS(STRAIGHT)).toBe(-STRAIGHT.approachS);
+    // Seeking: the same pose in any order (pure).
+    const a = { ...rammerPose(STRAIGHT, -12.3, MID_TARGET, out) };
+    rammerPose(STRAIGHT, 40, MID_TARGET, out);
+    expect({ ...rammerPose(STRAIGHT, -12.3, MID_TARGET, out) }).toEqual(a);
+  });
+
+  it("puts her origin her own bow's reach behind the tip", () => {
+    const p = rammerPose(STRAIGHT, -5, MID_TARGET, out);
+    const q = rammerPose({ ...STRAIGHT, bowXM: undefined }, -5, MID_TARGET);
+    const gap = Math.hypot(p.x - q.x, p.y - q.y);
+    expect(gap).toBeCloseTo(108.9 - RAMMER_BOW_X, 6);
+  });
+
+  it("smashes, recoils and loses her way after the blow, as the beside path", () => {
+    expect(rammerPose(STRAIGHT, 1, MID_TARGET, out).smashed).toBe(1);
+    for (const t of [2, 10, 60, 600]) {
+      const b = tip(STRAIGHT, t, { ...MID_TARGET, speedMs: 0 });
+      expect(-b.v).toBeGreaterThanOrEqual(MID_TARGET.halfBreadthM);
+    }
+  });
+});
+
+describe("ram mode's crushed bow and her own sim (R14, R16)", () => {
+  const out = createRammerPose();
+  const STRAIGHT: RammerSpec = {
+    kind: "fitzgerald",
+    hitX: -7,
+    side: "starboard",
+    angleDeg: 90,
+    speedKn: 14,
+    approachS: 30,
+    path: "straight",
+    bowXM: 108.9,
+  };
+  const STOPPED: RammerTarget = { ...TARGET, speedMs: 0, halfBreadthM: 14.1 };
+
+  /** Her crushed stem (out from the struck side, m) on a stopped target. */
+  function stemOut(r: RammerSpec, t: number, tg: RammerTarget): number {
+    rammerPose(r, t, tg, out);
+    const reach = (r.bowXM ?? RAMMER_BOW_X) - rammerCrushBack(r, out.smashed);
+    const dx = out.x + reach * Math.cos(out.heading) - tg.x;
+    const dy = out.y + reach * Math.sin(out.heading) - tg.y;
+    const v = -dx * Math.sin(tg.heading) + dy * Math.cos(tg.heading);
+    return (r.side === "port" ? 1 : -1) * v - tg.halfBreadthM;
+  }
+
+  it("crushes back by crushM over the smash", () => {
+    expect(rammerCrushBack({ crushM: 12 }, 0)).toBe(0);
+    expect(rammerCrushBack({ crushM: 12 }, 0.5)).toBe(6);
+    expect(rammerCrushBack({ crushM: 12 }, 1)).toBe(12);
+    expect(rammerCrushBack({}, 1)).toBe(0);
+  });
+
+  it("drives her bow on by approachM, so the crushed stem stays at the side", () => {
+    const r = { ...STRAIGHT, approachM: 6, crushM: 9 };
+    // Right at the blow her stem is at the side, not off it by the crush.
+    expect(Math.abs(stemOut(r, 0, STOPPED))).toBeLessThan(0.01);
+    expect(stemOut(r, 1, STOPPED)).toBeLessThan(
+      stemOut({ ...r, approachM: undefined }, 1, STOPPED)
+    );
+    for (const side of ["starboard", "port"] as const)
+      for (const t of [0.1, 0.25, 0.5, 1, 2, 5, 10, 60, 600])
+        expect(stemOut({ ...r, side }, t, STOPPED)).toBeGreaterThan(-0.01);
+  });
+
+  it.each<[string, string, boolean]>([
+    ["titanic", "fitzgerald", false],
+    ["titanic", "fitzgerald", true],
+    ["fitzgerald", "titanic", true],
+    ["carpathia", "lusitania", true],
+  ])(
+    "keeps the %s's rammer (the %s, stopped %s) out of her side",
+    (target, kind, stopped) => {
+      const run = ramRun(
+        target as "titanic",
+        kind as "fitzgerald",
+        stopped ? { stopped: true } : {}
+      );
+      const r = run.target.rammer as RammerSpec;
+      expect(r.approachM).toBeGreaterThan(0);
+      expect(r.crushM!).toBeGreaterThanOrEqual(r.approachM!);
+      for (const t of [0, 0.5, 1, 3, 30, 600])
+        expect(stemOut(r, t, STOPPED)).toBeGreaterThan(-0.01);
+    }
+  );
+
+  it("leaves HMS Hawke's path alone (no approachM, no crushM)", () => {
+    for (const t of [-40, -3, 0, 0.5, 1, 4, 30, 300]) {
+      const a = { ...rammerPose(RAMMER, t, TARGET, out) };
+      const b = { ...rammerPose({ ...RAMMER, approachM: 0 }, t, TARGET, out) };
+      expect(b).toEqual(a);
+    }
+    expect(RAMMER.approachM).toBeUndefined();
+  });
+
+  it("takes her place from the path and her height and attitude from her sim", () => {
+    const pose = { x: 10, y: -4, heading: 1.2 };
+    const whole = { part: "whole" as const, z: -7, pitch: 0.01, roll: -0.02 };
+    const stern = { part: "stern" as const, z: -30, pitch: 0.4, roll: 0.3 };
+    const bow = { part: "bow" as const, z: -12, pitch: -0.2, roll: 0.05 };
+    const o = createRammerBody();
+    expect(rammerBody(pose, [whole], 7.5, o)).toEqual({
+      part: "whole",
+      x: 10,
+      y: -4,
+      yaw: 1.2,
+      z: -7,
+      pitch: 0.01,
+      roll: -0.02,
+    });
+    // Broken: she follows her bow part, wherever it is in the list.
+    expect(rammerBody(pose, [stern, bow], 7.5, o)).toMatchObject({
+      z: -12,
+      pitch: -0.2,
+      roll: 0.05,
+    });
+    // No frame yet: afloat at her draught, level.
+    expect(rammerBody(pose, null, 7.5, o)).toMatchObject({
+      z: -7.5,
+      pitch: 0,
+      roll: 0,
+    });
+    expect(rammerBody(pose, [], 7.5, o)).toBe(o);
   });
 });

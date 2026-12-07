@@ -2400,7 +2400,7 @@ function step(w: World): void {
     emit(w, "sheltered");
     w.done = true;
     w.outcome = "floated";
-  } else if (w.t >= w.endT) {
+  } else if (w.t >= w.endT || settledAtShelter(w)) {
     w.done = true;
     const afloat = w.bodies.filter((b) => b.mode === "float");
     w.outcome = w.aground
@@ -2412,6 +2412,26 @@ function step(w: World): void {
           : "floated";
   }
   if (w.done && w.frames[w.frames.length - 1].t < w.t) w.frames.push(frame(w));
+}
+
+/**
+ * The collision story's shelter (Cowes Roads) has come and she is settled:
+ * broken, or otherwise kept from the shelter rule (which needs her whole
+ * and floating), with nothing left moving (`steady`: every part frozen
+ * afloat or at rest on the 20 m floor). Nothing more can happen to her,
+ * so the run ends there as the end of the night would (the same outcome),
+ * instead of holding her still pose for hours (ram mode's struck
+ * Carpathia rested broken on the floor from 35 minutes and computed to
+ * 380). Only the collision story: every other story ends as before.
+ */
+function settledAtShelter(w: World): boolean {
+  const { spec } = w;
+  return (
+    spec.cause === "collision" &&
+    spec.shelter !== undefined &&
+    w.t >= spec.shelter.t &&
+    w.steady
+  );
 }
 
 export interface SimRunner {

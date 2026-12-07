@@ -60,6 +60,7 @@ export function boxShip(p: BoxShip): ShipSpec {
     depth: p.depth,
     draught: p.draught,
     displacementT: (p.length * p.beam * p.draught * 1025) / 1000,
+    serviceSpeedKn: 15,
     kg: p.kg,
     lcg: 0,
     tcg: p.tcg ?? 0,

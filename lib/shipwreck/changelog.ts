@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.34.0",
+    date: "2026-12-06",
+    title: "Who bumps into her?",
+    highlights: [
+      "Pick any ship to bump into any other ship. Tap the wreck button, choose the HMS Hawke story, then pick who bumps into her. The Fitzgerald can bump into the Titanic!",
+      "Each ship comes in at her real speed and weighs what she really weighed, and that decides how big the hole is. A big, fast liner makes a much bigger hole than a small, slow ship",
+      "The ship that bumps gets a crumpled front too, and water can come into her as well",
+      "In What if?, choose where her bow hits, the left side or the right side, and whether the ship is moving or stopped",
+      "The end card says which ship sank: one of them, both or neither. It was an accident, and nobody was hurt",
+      "If a ship sinks, tap Dive to her and visit her wreck on the bottom off Cowes",
+      "HMS Hawke is still the first choice, and the Olympic's real afternoon plays just like before",
+    ],
+  },
+  {
     version: "1.33.0",
     date: "2026-12-06",
     title: "Dive to her",

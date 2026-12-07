@@ -262,6 +262,37 @@ export interface ShipwreckGameHooks {
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;
+  /**
+   * Chooses who bumps into her in the Hawke crash (ram mode), as the
+   * wreck tray's row does: "hawke" or a ship id (her own reads as HMS
+   * Hawke; an unknown id is ignored).
+   */
+  setRammer(id: string): void;
+  /** The rammer chosen ("hawke" or a ship id). */
+  rammer(): string;
+  /**
+   * Starts a ram What if (the chosen rammer, the Hawke crash): the
+   * compartment her bow hits (default her middle one), the side ("port" |
+   * "starboard", default starboard) and whether she is stopped.
+   */
+  startRamWhatIf(
+    hitCompartmentId?: string,
+    side?: string,
+    stopped?: boolean
+  ): void;
+  /**
+   * Once the run is done: each ship's fate in ram-mode words ("sank" |
+   * "floor" | "afloat"; "floor" is sunk onto the shallow floor) and
+   * whether it counts as sunk; the rammer's null outside a ram run. Null
+   * while the run is computing.
+   */
+  getRamEnd(): {
+    rammer: string | null;
+    target: string;
+    targetSank: boolean;
+    rammerFate: string | null;
+    rammerSank: boolean | null;
+  } | null;
   /** Paints the ship on the stage in livery `id`, as the paint button does. */
   setLivery(id: string): void;
   /** Her livery now (null: a ship with one paint). */

@@ -187,6 +187,7 @@ export default function Hud({
   const ship = stageSpec({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
+    ram: useStore(store, (s) => s.ram),
   });
   const realMinute = useStore(store, (s) => Math.floor(s.realT / 60));
   const hits = useStore(store, (s) => s.hits.length);
@@ -211,7 +212,9 @@ export default function Hud({
   // The story over and she rests on the floor: Dive, not Walk (R24;
   // walking her deck under 93 m of water is not a walk).
   const atEnd = useAtStoryEnd(store);
-  const restsOnFloor = useStore(store, (s) => canDive(s.track, s.done));
+  const restsOnFloor = useStore(store, (s) =>
+    canDive(s.track, s.done, s.ram !== null)
+  );
   const showDive = !!onDive && atEnd && restsOnFloor;
   const [panel, setPanel] = useState<"places" | "cameras" | null>(null);
   // Start inside: the rooms you can stand in right now, worked out only

@@ -683,6 +683,10 @@ export const lusitania: ShipSpec = {
   // Six days out of New York with most of her coal burnt (README).
   draught: 9.35,
   displacementT: 35650,
+  // Her service speed, 25 knots (ram mode): built for a 25-knot crossing
+  // (the Admiralty agreement's speed; her hull form above); Wikipedia,
+  // "RMS Lusitania", gives 26 knots as her best.
+  serviceSpeedKn: 25,
   // GM 0.84 m over this hull's KM of 10.54 m (README: a GM under about
   // 1.2 m, as three flooded side bunkers could take it all away).
   kg: 9.7,

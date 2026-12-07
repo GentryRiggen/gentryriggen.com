@@ -2,7 +2,7 @@ import { SEA_WAVES_GLSL } from "../seaWaves";
 import { STORM_SEA_GLSL } from "../StormSea";
 import { SEA_FRAGMENT } from "../Sea";
 import { TORPEDO_FRAGMENT } from "../Torpedo";
-import { RAMMER_GLSL } from "../Rammer";
+import { RAMMER_GLSL, STAND_IN_GLSL } from "../Rammer";
 import { waterShaders } from "../../interior/water";
 import {
   carShaders,
@@ -48,6 +48,9 @@ const SHADERS: Record<string, string> = {
   // 1.31: HMS Hawke's paint and her crushed bow.
   "rammer vertex": RAMMER_GLSL.vertex,
   "rammer fragment": RAMMER_GLSL.fragment,
+  // Ram mode: a ship of the game's stand-in, her crushed bow and paint.
+  "stand-in rammer vertex": STAND_IN_GLSL.vertex,
+  "stand-in rammer fragment": STAND_IN_GLSL.fragment,
   // 1.18: her glass cars' own light, on her modern metal.
   ...(() => {
     const metal = roomShaders("metal", 26);

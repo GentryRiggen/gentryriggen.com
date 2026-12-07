@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { playback } from "@/lib/shipwreck/playback";
+import { ramRun, ramRunOpenings } from "@/lib/shipwreck/ram/ramSpec";
 import { SHIP_IDS, specFor } from "@/lib/shipwreck/ships";
 import { torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
@@ -22,6 +23,11 @@ interface SceneCheckProps {
  * storm, `&ship=carpathia` for her summer morning, `&ship=britannic` for
  * hers, `&ship=concordia` for her January night by Giglio, `&ship=poseidon` for her wave night, `&ship=olympic` for the Hawke crash (default the Titanic's night); `&wreck=<id>` puts her in that ship's story (a crossover). A torpedo ship's hits are her real
  * run's (`torpedoHits`), as the game starts them.
+ *
+ * Ram mode: `&rammer=<id>` in the Hawke crash (`&wreck=olympic`, or the
+ * Olympic herself) has that ship bump into her (`&side=port`, `&stopped=1`,
+ * `&hit=<compartment id>` as the ram What if; `&livery=<id>` paints the
+ * rammer), e.g. `?scene&ship=titanic&wreck=olympic&rammer=fitzgerald`.
  */
 export default function SceneCheck({ runtime }: SceneCheckProps) {
   const params =
@@ -33,14 +39,39 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
   const ship: ShipId = SHIP_IDS.find((id) => id === asked) ?? "titanic";
   const askedWreck = params?.get("wreck");
   const wreck: ShipId | null = SHIP_IDS.find((id) => id === askedWreck) ?? null;
+  const askedRammer = params?.get("rammer");
+  const rammer: ShipId | null =
+    SHIP_IDS.find((id) => id === askedRammer) ?? null;
+  const side: "port" | "starboard" =
+    params?.get("side") === "port" ? "port" : "starboard";
+  const stopped = params?.get("stopped") === "1";
+  const hit = params?.get("hit") ?? null;
+  const rammerLivery = params?.get("livery") ?? null;
 
   useEffect(() => {
     const s = playback.getState();
     if (pinned === "high" || pinned === "medium" || pinned === "low")
       s.setQuality(pinned);
     const spec = specFor(ship, wreck);
-    s.start(spec, spec.realNight, {
+    // A ram run (the playback works out her holes): Hawke-crash only.
+    const ram = rammer
+      ? {
+          kind: rammer,
+          choice: {
+            side,
+            ...(stopped ? { stopped: true } : {}),
+            ...(hit ? { hitCompartmentId: hit } : {}),
+          },
+          livery: rammerLivery,
+        }
+      : null;
+    // Her holes are the ram's, as the game starts a ram run.
+    const openings = ram
+      ? ramRunOpenings(ramRun(ship, ram.kind, ram.choice).target)
+      : spec.realNight;
+    s.start(spec, openings, {
       torpedoes: torpedoHits(spec, whatIfRealIds(spec)),
+      ...(ram ? { ram } : {}),
     });
     s.play();
     // Checking only: compute the night in bigger chunks than the frame loop
@@ -56,7 +87,7 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
       clearTimeout(timer);
       playback.getState().reset();
     };
-  }, [pinned, ship, wreck]);
+  }, [pinned, ship, wreck, rammer, side, stopped, hit, rammerLivery]);
 
   return (
     <div
