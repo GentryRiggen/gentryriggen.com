@@ -13,20 +13,28 @@ interface HomeProps {
   shipped: ShippedSummary;
   /** The visual portfolio, rendered on the server and shown below the terminal. */
   children?: ReactNode;
+  /** The portfolio's intro: above the terminal on phones, below it from sm. */
+  intro?: ReactNode;
 }
 
 /** The homepage, below app/page.tsx (which reads the changelogs). */
-export default function Home({ shipped, children }: HomeProps) {
+export default function Home({ shipped, children, intro }: HomeProps) {
   return (
     <ShippedProvider shipped={shipped}>
       <TerminalThemeProvider>
-        <HomeContent>{children}</HomeContent>
+        <HomeContent intro={intro}>{children}</HomeContent>
       </TerminalThemeProvider>
     </ShippedProvider>
   );
 }
 
-function HomeContent({ children }: { children?: ReactNode }) {
+function HomeContent({
+  children,
+  intro,
+}: {
+  children?: ReactNode;
+  intro?: ReactNode;
+}) {
   const [terminalState, setTerminalState] = useState<TerminalState>("normal");
   // Bumped when a closed terminal is reopened: a fresh program replays the
   // boot. Minimize and fullscreen keep the same running terminal.
@@ -96,44 +104,57 @@ function HomeContent({ children }: { children?: ReactNode }) {
         </div>
       )}
 
-      {/* One terminal for normal, fullscreen and minimized, so it keeps
+      {/* Phones lead with the visual intro so the page reads as a page, not
+          a full-screen app; from sm the terminal comes first. */}
+      <div className="flex flex-col">
+        <div className="order-1 sm:order-2 relative z-10 font-sans">
+          {intro}
+        </div>
+
+        {/* One terminal for normal, fullscreen and minimized, so it keeps
           running (and keeps its history) like a real program. Closing it
           ends the program. */}
-      {terminalState !== "killed" && (
-        <main
-          className={
-            terminalState === "fullscreen"
-              ? "fixed inset-0 z-50 bg-term-page flex flex-col"
-              : `relative z-10 h-[calc(100svh-2.5rem)] max-h-[860px] max-w-3xl mx-auto px-0 pt-[calc(4.75rem+env(safe-area-inset-top))] sm:px-6 sm:pt-10 sm:h-[min(84svh,820px)] flex flex-col ${terminalState === "minimized" ? "hidden" : ""}`
-          }
-        >
-          <Terminal
-            key={terminalKey}
-            onKill={handleKill}
-            onMinimize={handleMinimize}
-            onFullscreen={handleFullscreen}
-            isFullscreen={terminalState === "fullscreen"}
-            isActive={terminalState !== "minimized"}
-          />
+        {terminalState !== "killed" && (
+          <main
+            className={
+              terminalState === "fullscreen"
+                ? "fixed inset-0 z-50 bg-term-page flex flex-col"
+                : `order-2 sm:order-1 relative z-10 w-full h-[70svh] min-h-[420px] max-w-3xl mx-auto px-0 sm:px-6 sm:pt-10 sm:h-[min(72svh,740px)] flex flex-col ${terminalState === "minimized" ? "hidden" : ""}`
+            }
+          >
+            {terminalState === "normal" && (
+              <p className="sm:hidden shrink-0 px-4 pb-3 text-xs uppercase tracking-[0.2em] text-term-accent">
+                {"// or poke around my terminal"}
+              </p>
+            )}
+            <Terminal
+              key={terminalKey}
+              onKill={handleKill}
+              onMinimize={handleMinimize}
+              onFullscreen={handleFullscreen}
+              isFullscreen={terminalState === "fullscreen"}
+              isActive={terminalState !== "minimized"}
+            />
 
-          {terminalState === "normal" && (
-            <a
-              href="#intro-title"
-              className="shrink-0 py-2 text-center text-xs text-term-faint hover:text-term-accent transition-colors"
-            >
-              scroll for the visual tour{" "}
-              <span
-                aria-hidden="true"
-                className="inline-block motion-safe:animate-bounce"
+            {terminalState === "normal" && (
+              <a
+                href="#intro-title"
+                className="hidden sm:inline-flex shrink-0 self-center items-center gap-2 mt-4 rounded-full border border-term-accent/50 bg-term-bar/60 px-4 py-2 text-xs text-term-accent hover:bg-term-bar hover:border-term-accent transition-colors"
               >
-                ↓
-              </span>
-            </a>
-          )}
-        </main>
-      )}
+                <span
+                  aria-hidden="true"
+                  className="inline-block motion-safe:animate-bounce"
+                >
+                  ↓
+                </span>
+                the visual tour: games, live stats, career
+              </a>
+            )}
+          </main>
+        )}
 
-      {children}
+        <div className="order-3">{children}</div>
+      </div>
     </div>
   );
 }

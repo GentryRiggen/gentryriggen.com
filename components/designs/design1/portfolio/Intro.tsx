@@ -3,7 +3,7 @@ import Image from "next/image";
 const FACTS = [
   "Director of Software Engineering",
   "15 years shipping",
-  "AI-native",
+  "Building with AI",
   "Colorado",
 ];
 
@@ -17,7 +17,7 @@ export default function Intro() {
   return (
     <section
       aria-labelledby="intro-title"
-      className="reveal mx-auto max-w-5xl px-4 pt-16 pb-6 sm:px-6 sm:pt-24"
+      className="reveal mx-auto max-w-5xl px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 sm:px-6 sm:pt-24 sm:pb-6"
     >
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-term-accent/60 shadow-[0_0_40px_color-mix(in_srgb,var(--term-accent)_25%,transparent)] sm:h-28 sm:w-28">
@@ -44,16 +44,17 @@ export default function Intro() {
       </div>
 
       <p className="mt-8 max-w-3xl text-lg leading-relaxed text-term-text">
-        Director of Software Engineering at{" "}
+        I lead software engineering at{" "}
         <a
           href="https://jbrec.com"
           className="text-term-link underline decoration-term-link/40 underline-offset-4 hover:decoration-term-link"
         >
           John Burns Research and Consulting
         </a>
-        , where I lead the reimagining of its platform: the products, the
-        architecture, the team and the AI inside it. I came in as the first
-        full-time product engineer, with a blank page.
+        , where we&apos;re rebuilding the platform and putting AI into the
+        products our clients use every day. I still write code most days, mostly
+        alongside AI agents, and 15 years in I&apos;m more excited about
+        building than ever.
       </p>
 
       <ul className="mt-6 flex flex-wrap gap-2 font-mono text-xs">

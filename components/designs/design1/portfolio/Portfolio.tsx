@@ -3,7 +3,6 @@ import type { ShippedSummary } from "../releases";
 import Career from "./Career";
 import Footer from "./Footer";
 import GameGallery from "./GameGallery";
-import Intro from "./Intro";
 import LiveStats from "./LiveStats";
 import Now from "./Now";
 import Section from "./Section";
@@ -17,7 +16,6 @@ interface PortfolioProps {
 export default function Portfolio({ shipped }: PortfolioProps) {
   return (
     <div className="relative z-10 font-sans">
-      <Intro />
       <Section
         id="stats"
         label="shipping"
