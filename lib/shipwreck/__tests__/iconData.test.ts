@@ -135,8 +135,8 @@ describe("the Icon of the Seas's data", () => {
   it("has the AquaDome forward on top, over the bridge, and the water park aft", () => {
     const dome = iconBox("aquadome");
     expect(dome).toEqual(expect.objectContaining(AQUADOME));
-    expect(AQUADOME.fromX).toBeGreaterThan(icon.lbp / 4);
-    expect(AQUADOME.topZ).toBeGreaterThanOrEqual(ICON_DECKS[0].z);
+    expect(AQUADOME.fromX).toBeGreaterThan(icon.lbp / 5);
+    expect(AQUADOME.topZ).toBeGreaterThan(ICON_DECKS[2].z);
     const park = iconBox("waterpark");
     expect(park.toX).toBeLessThan(-icon.lbp / 4);
     expect(icon.funnels).toHaveLength(1);

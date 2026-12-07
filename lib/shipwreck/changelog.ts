@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.35.1",
+    date: "2026-12-06",
+    title: "The Icon of the Seas, big and wide",
+    highlights: [
+      "The Icon of the Seas looks like the real ship now: wide and huge, not tall and thin. Her top decks stick out past her sides, just like the real ones",
+      "Her glass dome is wide and low and sits on top of the bridge at the front, with a long open deck in front of it",
+      "She has two white funnels side by side, a brighter water park with pink, green and blue slides, and a big white arch across her back",
+      "Her name is painted in giant letters along both sides, just like on the real ship, and her crown and anchor sign is on her sides and her back",
+      "Her Sailing today badge is bigger and easier to read",
+      "In Surprise! she is so big that most crashes only scratch her, and now the game tells you so",
+      "In other ships' stories the camera stands further back, so all of her fits on the screen",
+      "On the Titanic's night the iceberg scrapes along her right side (the words used to say starboard)",
+    ],
+  },
+  {
     version: "1.35.0",
     date: "2026-12-06",
     title: "The Icon of the Seas",

@@ -313,46 +313,66 @@ const comp = (id: string): Compartment => {
 // each tier one box (the sim does not split her Central Park). `lower`
 // holds decks 2–7 (the Royal Promenade, the theatres, the boat deck on
 // deck 5), `upper` decks 8–15 (cabins with balconies, the bridge forward on
-// deck 15), `top` the pool deck's houses on decks 16–17. Forward on top,
-// over the bridge, the AquaDome: a glass dome on decks 16–20, about 40 m
-// long and nearly her full breadth (its box a volume equivalent; the model
-// draws the dome). Aft on top the water park and Thrill Island (slides,
-// pools and their towers, decks 16–18, its top at deck 19).
+// deck 12 under the AquaDome), `top` the pool deck's houses on decks
+// 16–17. Her upper works overhang her hull: 48.47 m at the waterline, about
+// 65 m over her balconies [CM] (`ICON_OVERHANG_M` a side, from deck 8 up).
+// Forward, on the bridge block, the AquaDome: a glass dome about 50 m wide
+// [CH], from deck 13 (drawn lower than her 25 m, a wide, low teardrop as
+// in her photographs); its box holds the part over deck 16 (the part under it is inside `upper`, a volume equivalent;
+// the model draws the dome). Aft on top, forward of the stern's two
+// balcony towers, the water park and Thrill Island (slides, pools and
+// their towers, decks 16–18, its top at deck 19).
+//
+// [CM] https://www.cruisemapper.com/ships/Icon-Of-The-Seas-2110 (beam 65 m)
+// [CH] https://www.cruisehive.com/icon-of-the-seas-aquadome/142244 (the
+//      AquaDome: 82 ft tall, 164 ft wide, 363 t, decks 13–20)
+
+/** How far her upper works stand outboard of her hull a side [CM]. */
+export const ICON_OVERHANG_M = 8.25;
+/** Her widest, over her balconies: 48.47 + 2 × 8.25 = 64.97 m [CM]. */
+export const ICON_MAX_BEAM = round(BEAM + 2 * ICON_OVERHANG_M, 0.01);
 
 const LOWER_TOP = deckZ(8);
 const UPPER_TOP = deckZ(16);
 const TOP_TOP = deckZ(18);
 /**
- * The AquaDome (ours): x from, to, its half-breadth, its floor on deck 16
- * and a top 1 m over deck 20. The box is a volume equivalent of the dome
- * (whose crown stands higher: the model draws it).
+ * The AquaDome (ours, its size [CH]): x from, to, its half-breadth, and
+ * the part of it over deck 16 (its floor is deck 13, on the bridge block;
+ * the part under deck 16 is in `upper`) to 1 m over deck 18 (its crown,
+ * about deck 18, a little higher: the model draws it).
  */
 export const AQUADOME = {
-  fromX: 126,
-  toX: 166,
-  halfBreadthM: 22,
+  fromX: 71,
+  toX: 119,
+  halfBreadthM: 27,
+  overhangM: ICON_OVERHANG_M,
   baseZ: deckZ(16),
-  topZ: round(deckZ(20) + 1, 0.01),
+  topZ: round(deckZ(18) + 1, 0.01),
 };
-/** The water park and Thrill Island (ours): aft on top, decks 16–18. */
+/** The water park and Thrill Island (ours): on top, forward of the stern's
+ *  two balcony towers, decks 16–18. */
 export const WATER_PARK = {
-  fromX: -176,
-  toX: -136,
-  halfBreadthM: 21,
+  fromX: -150,
+  toX: -106,
+  halfBreadthM: 27,
+  overhangM: ICON_OVERHANG_M,
   baseZ: deckZ(16),
   topZ: deckZ(19),
 };
-/** Her funnel casing (ours): one, amidships aft, its foot on deck 18. */
-const FUNNEL_X = -62;
+/** Her two funnels (ours, side by side [photographs]): their middle, on
+ *  deck 18 forward of the water park. The sim keeps one (they never fall);
+ *  the model draws the pair either side of it. */
+const FUNNEL_X = -92;
 
 export const ICON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
   { id: "lower", fromX: STERN_X + 1, toX: 168, topZ: LOWER_TOP },
   {
     id: "upper",
     fromX: STERN_X + 4,
-    toX: 160,
+    toX: 128,
     baseZ: LOWER_TOP,
     topZ: UPPER_TOP,
+    overhangM: ICON_OVERHANG_M,
   },
   {
     id: "top",
@@ -360,7 +380,8 @@ export const ICON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     toX: AQUADOME.fromX,
     baseZ: UPPER_TOP,
     topZ: TOP_TOP,
-    halfBreadthM: 20,
+    halfBreadthM: 26,
+    overhangM: ICON_OVERHANG_M,
   },
   { id: "aquadome", ...AQUADOME },
   { id: "waterpark", ...WATER_PARK },
@@ -373,7 +394,8 @@ const box = (id: string): ShipSpec["superstructure"][number] => {
 
 // ---------------------------------------------------------------------------
 // Boats (ours, the spec's figure): 36 lifeboats, 18 a side, on deck 5
-// (the boat deck under the promenade's overhang), from x −126 to +126.
+// (the boat deck under the promenade's overhang), from x −128 to +96
+// (aft of the bow's long foredeck and its terraces).
 // Her own story lowers none (she has none); in another ship's story they go
 // down in pairs, a starboard and a port one together, aft to forward
 // (`crossoverBoats`, spread over the story's own lowering time).
@@ -394,7 +416,7 @@ function buildBoats(): IconBoat[] {
       out.push({
         index: out.length,
         side,
-        x: round(-126 + (252 * k) / (BOATS_A_SIDE - 1), 0.1),
+        x: round(-128 + (224 * k) / (BOATS_A_SIDE - 1), 0.1),
       });
   return out;
 }
@@ -477,7 +499,7 @@ export const icon: ShipSpec = {
     {
       x: FUNNEL_X,
       baseZ: TOP_TOP,
-      topZ: round(deckZ(20) + 10, 0.01),
+      topZ: round(deckZ(20) + 8, 0.01),
       dummy: false,
       falls: false,
     },

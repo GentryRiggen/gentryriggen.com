@@ -2507,16 +2507,24 @@ Her data (`ships/icon.ts`):
   5–6, 7–8, 9–10, 11–13, permeability 0.95). 25 rooms: a What if in an
   iceberg, rocks or collision story offers each as a spot, within the
   analytics' `SHIPWRECK_MAX_OPENED` (25).
-- **Superstructure (R4, ours).** Five named boxes (25 + 5 = 30 spaces,
-  inside the X-ray's 32): `lower` (decks 2–7, x −180 to 168), `upper`
-  (decks 8–15, x −177 to 160), `top` (the pool deck's houses, decks
-  16–17, 20 m either side, between the water park and the dome),
-  `aquadome` (x 126 to 166, 22 m either side, deck 16 to 1 m over deck
-  20: a volume equivalent of the glass dome, which the model draws) and
-  `waterpark` (the water park and Thrill Island, x −176 to −136, 21 m
-  either side, decks 16–18). The sim treats each tier as one box (no
-  Central Park split). One funnel casing at x −62 m on deck 18
-  (`falls: false`).
+- **Superstructure (R4, ours; 1.35.1).** Five named boxes (25 + 5 = 30
+  spaces, inside the X-ray's 32): `lower` (decks 2–7, x −180 to 168),
+  `upper` (decks 8–15, x −177 to 128), `top` (the pool deck's houses,
+  decks 16–17, 26 m either side, between the water park and the dome),
+  `aquadome` (x 71 to 119, 27 m either side, deck 16 to 1 m over deck 18:
+  the part of the glass dome over deck 16, which the model draws; its
+  part under deck 16 is inside `upper`) and `waterpark` (the water park
+  and Thrill Island, x −150 to −106, 27 m either side, decks 16–18).
+  From deck 8 up the boxes carry `overhangM` 8.25 (`ICON_OVERHANG_M`): her
+  upper works stand that far outboard of her hull a side, about 65 m over
+  her balconies against 48.47 m at the waterline [CM]. `overhangM` is new
+  and optional (the box's sides that far outside the deck edge, the
+  narrower of it and `halfBreadthM`); no other ship sets it, so their runs
+  are unchanged. Her displacement, KG and LCG are unchanged: KG is set
+  for her GM, and the boxes sit 26 m over her waterline, so they matter
+  only far over or upside down. The sim treats each tier as one box (no
+  Central Park split, no stern canyon). Her two funnels are one in the
+  sim, at x −92 m on deck 18 (`falls: false`); the model draws the pair.
 - **Girder.** IACS UR S11 for L 351.3 m, B 48.47 m, Cb 0.68 (C = 10.75):
   wave moments 8.3 GN·m hogging and 9.8 GN·m sagging, still water about
   the same; their sum × the Poseidon's ultimate factor 3.2: hog 53.2 GN·m,

@@ -222,7 +222,10 @@ export function boxExtent(
   spec: Pick<ShipSpec, "beam" | "sheerZ">,
   b: SuperBox
 ): { x: [number, number]; y: [number, number]; z: [number, number] } {
-  const hb = b.halfBreadthM ?? spec.beam / 2;
+  const hb = Math.min(
+    b.halfBreadthM ?? Infinity,
+    spec.beam / 2 + (b.overhangM ?? 0)
+  );
   const base = b.baseZ ?? spec.sheerZ((b.fromX + b.toX) / 2);
   return { x: [b.fromX, b.toX], y: [-hb, hb], z: [base, b.topZ] };
 }

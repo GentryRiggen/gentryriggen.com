@@ -8,6 +8,7 @@ import {
   type Texture,
 } from "three";
 import { schemeShapes, type DazzleSchemeId } from "./dazzle";
+import { NAME_EMBLEM_PX, NAME_STACK_BOARD } from "./nameLayout";
 
 /**
  * The model's procedural textures, drawn once into canvases (nothing is
@@ -273,7 +274,56 @@ function nameMap(name: string, style?: NameStyle): Texture {
     });
     ctx.restore();
   };
-  if (heavy && style) {
+  /**
+   * The first and last words big, nearly the board's full height, the
+   * ones between small and stacked over the last word's baseline (the
+   * Icon's "ICON of the SEAS"), squeezed across by her board's shape.
+   */
+  const stacked = (text: string, top: number, h: number) => {
+    const words = text.split(" ");
+    const small = words.slice(1, -1);
+    const cap = 0.7; // capitals' height, of the em
+    const bigCap = h * 0.88;
+    const smallCap = h * 0.34;
+    const bigPx = Math.floor(bigCap / cap);
+    const smallPx = Math.floor(smallCap / cap);
+    ctx.font = font(bigPx);
+    const wFirst = ctx.measureText(words[0]).width;
+    const wLast = ctx.measureText(words[words.length - 1]).width;
+    ctx.font = font(smallPx);
+    const wSmall = Math.max(0, ...small.map((w) => ctx.measureText(w).width));
+    const gap = bigPx * 0.16;
+    const total = wFirst + gap + (small.length ? wSmall + gap : 0) + wLast;
+    const natural = W / h / (NAME_STACK_BOARD.width / NAME_STACK_BOARD.height);
+    const k = total > 0 ? Math.min(natural, (W * 0.97) / total) : natural;
+    const base = top + (h + bigCap) / 2;
+    ctx.save();
+    ctx.translate(W / 2, 0);
+    ctx.scale(k, 1);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    let at = -total / 2;
+    ctx.font = font(bigPx);
+    ctx.fillText(words[0], at, base);
+    at += wFirst + gap;
+    if (small.length) {
+      ctx.font = font(smallPx);
+      small.forEach((w, i) => {
+        const line = small.length - 1 - i;
+        const y = base - line * (smallCap + h * 0.1);
+        ctx.fillText(w, at + (wSmall - ctx.measureText(w).width) / 2, y);
+      });
+      at += wSmall + gap;
+    }
+    ctx.font = font(bigPx);
+    ctx.fillText(words[words.length - 1], at, base);
+    ctx.restore();
+  };
+  if (style?.stack) {
+    stacked(name, 0, H / 2);
+    ctx.fillStyle = hexCss(style.stern);
+    spaced(name, W / 2, H * 0.62, 104, 30);
+  } else if (heavy && style) {
     condensed(name, W / 2, H * 0.25, 220, 16);
     ctx.fillStyle = hexCss(style.stern);
     condensed(name, W / 2, H * 0.6, 118, 12);
@@ -283,6 +333,10 @@ function nameMap(name: string, style?: NameStyle): Texture {
     if (style) ctx.fillStyle = hexCss(style.stern);
     spaced(name, W / 2, H * 0.62, 104, 30);
     spaced(style?.port ?? "LIVERPOOL", W / 2, H * 0.86, 86, 22);
+  }
+  if (style?.emblem !== undefined) {
+    ctx.fillStyle = hexCss(style.emblem);
+    crownAnchor(ctx, W / 2, H - NAME_EMBLEM_PX / 2, NAME_EMBLEM_PX - 10);
   }
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -302,6 +356,67 @@ export interface NameStyle {
   port: string;
   font: "serif" | "sans";
   weight?: "heavy";
+  /** A crown-and-anchor emblem in this colour (`nameLayout.ts`). */
+  emblem?: number;
+  /**
+   * The bow's name stacked: first and last words big, the rest small
+   * between (`NAME_STACK_BOARD`, the Icon's).
+   */
+  stack?: boolean;
+}
+
+/**
+ * A crown over an anchor, flat, in `S` px about (cx, cy): drawn by hand
+ * (no image), a plain sign for the Icon's sides and stern.
+ */
+function crownAnchor(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  S: number
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(S / 100, S / 100);
+  // The crown: a band with three points, a ball on each.
+  ctx.beginPath();
+  ctx.moveTo(-30, -24);
+  ctx.lineTo(30, -24);
+  ctx.lineTo(34, -46);
+  ctx.lineTo(16, -34);
+  ctx.lineTo(0, -50);
+  ctx.lineTo(-16, -34);
+  ctx.lineTo(-34, -46);
+  ctx.closePath();
+  ctx.fill();
+  for (const [x, y] of [
+    [-34, -46],
+    [0, -50],
+    [34, -46],
+  ])
+    ctx.fillRect(x - 4, y - 4, 8, 8);
+  // The anchor: ring, stock, shank, arms and flukes.
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = ctx.fillStyle;
+  ctx.beginPath();
+  ctx.arc(0, -13, 6, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillRect(-22, -6, 44, 7);
+  ctx.fillRect(-4, -8, 8, 52);
+  ctx.beginPath();
+  ctx.arc(0, 14, 30, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.stroke();
+  for (const sx of [-1, 1]) {
+    const ax = sx * 30 * Math.cos(Math.PI * 0.15);
+    const ay = 14 + 30 * Math.sin(Math.PI * 0.15);
+    ctx.beginPath();
+    ctx.moveTo(ax + sx * 7, ay - 12);
+    ctx.lineTo(ax + sx * 3, ay + 6);
+    ctx.lineTo(ax - sx * 9, ay + 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function hexCss(hex: number): string {

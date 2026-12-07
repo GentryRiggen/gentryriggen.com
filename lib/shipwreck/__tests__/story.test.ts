@@ -1,4 +1,5 @@
 import { specFor } from "../ships";
+import { GIANT_NOTE } from "../ships/names";
 import { britannic } from "../ships/britannic";
 import { lusitania } from "../ships/lusitania";
 import { titanic } from "../ships/titanic";
@@ -274,5 +275,15 @@ describe("the Icon of the Seas's end card (spec R6)", () => {
   it("is said only for her", () => {
     const w = endWords(track({}), specFor("poseidon", "titanic"), 2);
     expect(w.lines.join(" ")).not.toMatch(/never sunk|sailing today/);
+  });
+
+  it("says the crash only scratched her when she floats (1.35.1), only for a giant", () => {
+    const floated = track({ outcome: "floated", sankAtT: null });
+    const w = endWords(floated, specFor("icon", "titanic"), 2);
+    expect(w.lines.join(" ")).toContain(GIANT_NOTE);
+    const sank = endWords(track({}), specFor("icon", "titanic"), 2);
+    expect(sank.lines.join(" ")).not.toContain(GIANT_NOTE);
+    const other = endWords(floated, specFor("poseidon", "titanic"), 2);
+    expect(other.lines.join(" ")).not.toContain(GIANT_NOTE);
   });
 });

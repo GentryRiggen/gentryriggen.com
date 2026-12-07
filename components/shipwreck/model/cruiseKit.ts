@@ -217,6 +217,8 @@ export interface BalconyTiersOptions {
    * them as `balconyFloors` instead, far fewer triangles); default true.
    */
   floors?: boolean;
+  /** Every tier this far outboard of her deck edge (the Icon's). */
+  overhang?: number;
 }
 
 /**
@@ -232,7 +234,11 @@ export function balconyTiers(o: BalconyTiersOptions): Block[] {
     x1: number,
     h: number,
     extra: Partial<Block> = {}
-  ) => flushTier(o.paint, id, deck, x0, x1, h, extra);
+  ) =>
+    flushTier(o.paint, id, deck, x0, x1, h, {
+      ...(o.overhang ? { inset: -o.overhang } : {}),
+      ...extra,
+    });
   const blocks: Block[] = [];
   for (const deck of o.decks) {
     blocks.push(
@@ -262,6 +268,7 @@ export function balconyTiers(o: BalconyTiersOptions): Block[] {
         roofColor: o.paint.roof,
         under: true,
         ends: false,
+        ...(o.overhang ? { inset: -o.overhang } : {}),
       });
   }
   blocks.push({
@@ -270,7 +277,7 @@ export function balconyTiers(o: BalconyTiersOptions): Block[] {
     x1: o.span[1],
     deck: o.decks[0],
     h: o.decks.length * o.tier,
-    inset: o.depth,
+    inset: o.depth - (o.overhang ?? 0),
     wall: "shade",
     wallColor: o.shade,
     roof: "none",

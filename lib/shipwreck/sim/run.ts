@@ -748,7 +748,10 @@ function cellOpening(
   // A box's side: the deck's breadth, or its own if narrower.
   const deck = box ? sectionAt(hull, o.x).hb : null;
   const hb = deck
-    ? min(deck[deck.length - 1], box!.halfBreadthM ?? Infinity)
+    ? min(
+        deck[deck.length - 1] + (box!.overhangM ?? 0),
+        box!.halfBreadthM ?? Infinity
+      )
     : hullHalfBreadth(hull, o.x, zMid);
   return {
     x: o.x,
@@ -1290,7 +1293,16 @@ function buildWorld(
     fullArea[i] = whole.fullA[k];
   }
   const boxSlices = spec.superstructure.map((s) =>
-    boxSlice(hull, spec.sheerZ, s.fromX, s.toX, s.topZ, s.halfBreadthM, s.baseZ)
+    boxSlice(
+      hull,
+      spec.sheerZ,
+      s.fromX,
+      s.toX,
+      s.topZ,
+      s.halfBreadthM,
+      s.baseZ,
+      s.overhangM
+    )
   );
   const mass = buildMass(spec, hull, fullArea, boxSlices);
   const cells = spec.compartments.map((c, i) =>
@@ -1676,7 +1688,8 @@ function breakUp(w: World, xRaw: number): void {
           x,
           s.topZ,
           s.halfBreadthM,
-          s.baseZ
+          s.baseZ,
+          s.overhangM
         ),
         -1,
         true,
@@ -1696,7 +1709,8 @@ function breakUp(w: World, xRaw: number): void {
           s.toX,
           s.topZ,
           s.halfBreadthM,
-          s.baseZ
+          s.baseZ,
+          s.overhangM
         ),
         -1,
         true,

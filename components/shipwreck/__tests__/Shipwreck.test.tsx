@@ -52,7 +52,7 @@ describe("Shipwreck title screen", () => {
     expect(window.__shipwreck?.getScreen()).toBe("night");
     expect(screen.getByTestId("shipwreck-clock")).toHaveTextContent("11:40 PM");
     expect(screen.getByTestId("shipwreck-caption")).toHaveTextContent(
-      /11:40 PM — The iceberg scrapes along the starboard side/
+      /11:40 PM — The iceberg scrapes along her right side/
     );
     fireEvent.click(screen.getByLabelText("Back to the title"));
     expect(window.__shipwreck?.getScreen()).toBe("title");

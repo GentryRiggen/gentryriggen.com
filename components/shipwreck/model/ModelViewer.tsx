@@ -90,6 +90,9 @@ const CAMERAS: Record<
   decks: { pos: [104, 30, 66], target: [36, 24, 0] },
   // The Icon's water park, from over her starboard quarter.
   park: { pos: [-100, 96, 80], target: [-156, 62, 0] },
+  // From the air off her port quarter, and from high astern.
+  aerial: { pos: [-260, 200, -230], target: [10, 20, 0] },
+  "stern-aerial": { pos: [-300, 220, 0], target: [-40, 20, 0] },
 };
 
 /** Presets reframed for a ship whose stern is not the Titanic's. */
@@ -156,13 +159,16 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     stern: { pos: [-330, 34, 215], target: [-140, 22, 0] },
     side: { pos: [0, 44, 800], target: [2, 38, 0] },
     top: { pos: [2, 720, 30], target: [2, 0, 0] },
-    bridge: { pos: [235, 70, 58], target: [140, 56, 0] },
+    bridge: { pos: [200, 60, 66], target: [105, 46, 0] },
     "boat-deck": { pos: [36, 34, 64], target: [-4, 28, 18] },
     "bow-close": { pos: [262, 30, 88], target: [172, 16, 0] },
     "stern-close": { pos: [-250, 8, 80], target: [-168, 8, 0] },
     astern: { pos: [-300, 56, 0], target: [-172, 42, 0] },
-    funnel: { pos: [-14, 92, 62], target: [-62, 72, 0] },
-    dome: { pos: [210, 92, 62], target: [145, 66, 0] },
+    funnel: { pos: [-44, 92, 62], target: [-92, 72, 0] },
+    dome: { pos: [200, 80, 80], target: [102, 58, 0] },
+    park: { pos: [-75, 96, 80], target: [-131, 62, 0] },
+    aerial: { pos: [-360, 260, -300], target: [10, 30, 0] },
+    "stern-aerial": { pos: [-400, 300, 0], target: [-40, 30, 0] },
     keel: { pos: [-290, 90, 150], target: [-110, 40, 0] },
     break: { pos: [10, 50, 560], target: [-20, 34, 0] },
     "break-close": { pos: [20, 50, 110], target: [-20, 30, 0] },

@@ -13,33 +13,33 @@ downloaded: every texture is drawn into a canvas once.
 
 ## Files
 
-| File                  | What                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hullSurface.ts`      | The hull from the spec's offsets, interpolated with monotone cubics (smooth, exact at the stations); rounds the counter in plan.                                                                                                                                                                                                                               |
-| `titanicRecipe.ts`    | Where everything goes: decks, houses, funnels, masts, boats, davits, 2,000+ portholes and windows, fittings, rails, wires, underwater gear. The recipe types.                                                                                                                                                                                                  |
-| `lusitaniaRecipe.ts`  | The Lusitania's: her tiers (`blocks`), houses, funnels, 48 boats, 44 davits, lights, the forest of ventilators, four propellers; her liveries `war-1915` and `cunard-1907`.                                                                                                                                                                                    |
-| `fitzgeraldRecipe.ts` | The Edmund Fitzgerald's: forecastle, texas house and pilothouse, the after house, 21 hatch covers on coamings, the hatch crane, one funnel, boats, one propeller; `FENCE_GAP`.                                                                                                                                                                                 |
-| `carpathiaRecipe.ts`  | The Carpathia's: forecastle, two wells, the bridge deck house and promenade, the boat deck and its houses, one funnel, four masts with derricks, 20 boats, twin screws, the stern gun; liveries `dazzle-1918`, `cunard-1912` (and `grey-1918`, a recipe option).                                                                                               |
-| `dazzle.ts`           | The Carpathia's 1918 dazzle scheme and the Olympic's (`olympicDazzleShapes`, her four colours) as shapes (pure data; port and starboard differ); `schemeShapes` picks one.                                                                                                                                                                                     |
-| `britannicRecipe.ts`  | The Britannic's: her sister's recipe with the hospital paint (`bandPaintAt`), five gantry davit sets, Welin davits, A/B deck screens, "G.618", the bow's hinge.                                                                                                                                                                                                |
-| `olympicRecipe.ts`    | The Olympic's: her sister's recipe with her inputs (`OLYMPIC_RECIPE_OPTIONS`: A deck open, B deck's promenade), "OLYMPIC", and her paints `white-star-1911` and `dazzle-1918` (her walls in the dazzle list, slanted funnel bands).                                                                                                                            |
-| `britannicLivery.ts`  | Her two paints on one built model (R23): `britannicModelRecipe`, `attachBritannicLivery`, her `handles.setLivery("hospital" \| "liner")`.                                                                                                                                                                                                                      |
-| `concordiaRecipe.ts`  | The Costa Concordia's: her tiers, boat recess, balconies, stepped front and terraces, bridge wings, spa, pool glass, slide, radar mast and domes, one funnel with the "C", 26 boats, twin screws and rudders, the rock's place.                                                                                                                                |
-| `cruiseKit.ts`        | The cruise kit: the Concordia recipe's builders lifted out and parametrised (tiers, balconies, panes, boats and davits, rafts, rails, the funnel, the mast, the slide, twin screws, names, the emergency mask), so the Poseidon is built from the same parts.                                                                                                  |
-| `poseidonRecipe.ts`   | The Poseidon's (made up, ours): her tiers on the cruise kit, balconies decks 7–11, the boat recess on deck 4 with 24 boats, the stepped front and bridge on deck 9, one raked tapering funnel with a fin and the gold wave, the ballroom's drum and ribbed glass dome, twin screws and rudders.                                                                |
-| `iconRecipe.ts`       | The Icon of the Seas's (real, 2024): tall white tiers on the cruise kit, balconies decks 8–15, 36 boats in the recess on deck 5, the AquaDome's drop-shaped glass dome forward, the water park's slides and Thrill Island's frame aft, pools on the pool deck, a raked white funnel with a navy top, a navy boot top with a wave sweep at the bow, three pods. |
-| `rock.ts`             | The rock stuck in her side (R21): `createRockMesh`, `disposeRockMesh`.                                                                                                                                                                                                                                                                                         |
-| `bowBend.ts`          | The bent bow (R12): `hardLandingAt`, `bowBend(t, landedAt)`, `bendShipPoint`, `applyBowBend`.                                                                                                                                                                                                                                                                  |
-| `breakCut.ts`         | The jagged tear through `breakX` and which half a point belongs to.                                                                                                                                                                                                                                                                                            |
-| `buildShip.ts`        | Recipe to merged triangle lists per material, instance lists and line lists, for the whole ship or one half; quality tiers.                                                                                                                                                                                                                                    |
-| `partGeometry.ts`     | Funnels, boats, cowl vents, benches, bitts, rail posts, porthole and window panes.                                                                                                                                                                                                                                                                             |
-| `materials.ts`        | Hull paint by height in the shader, painted steel (vertex colours), planks, bronze, the name boards, the lit panes and their uniforms; the aged wreck (`WRECK_GLSL`, `addWreckLook`).                                                                                                                                                                          |
-| `textures.ts`         | Plate seams and rivets (normal map), weathering, planks, the name; the dazzle texture (`acquireDazzleTexture`).                                                                                                                                                                                                                                                |
-| `shipModel.ts`        | Assembles the three.js tree and the handles.                                                                                                                                                                                                                                                                                                                   |
-| `TitanicModel.tsx`    | The R3F component (any ship: `spec`).                                                                                                                                                                                                                                                                                                                          |
-| `rammerGeometry.ts`   | Ram mode's rammer stand-in: `buildRammerGeometry(spec, stemX, recipe)` (her hull, deck, houses, funnels and masts in one geometry with `aPart`, keel frame, 1,500–1,900 triangles) and `standInPaint(recipe)`. Drawn by `scene/Rammer.tsx`.                                                                                                                    |
-| `pose.ts`             | `applyBodyPose`: a sim `BodyPose` onto a part.                                                                                                                                                                                                                                                                                                                 |
-| `ModelViewer.tsx`     | The checking stage at `/shipwreck?model` (`&ship=lusitania`, `fitzgerald`, `carpathia`, `britannic`, `olympic`, `concordia` or `poseidon`, `&livery=<id>`, e.g. `cunard-1907` or `grey-1918`; `setModelView({ livery })` repaints live; dev and e2e builds only).                                                                                              |
+| File                  | What                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hullSurface.ts`      | The hull from the spec's offsets, interpolated with monotone cubics (smooth, exact at the stations); rounds the counter in plan.                                                                                                                                                                                                                                                  |
+| `titanicRecipe.ts`    | Where everything goes: decks, houses, funnels, masts, boats, davits, 2,000+ portholes and windows, fittings, rails, wires, underwater gear. The recipe types.                                                                                                                                                                                                                     |
+| `lusitaniaRecipe.ts`  | The Lusitania's: her tiers (`blocks`), houses, funnels, 48 boats, 44 davits, lights, the forest of ventilators, four propellers; her liveries `war-1915` and `cunard-1907`.                                                                                                                                                                                                       |
+| `fitzgeraldRecipe.ts` | The Edmund Fitzgerald's: forecastle, texas house and pilothouse, the after house, 21 hatch covers on coamings, the hatch crane, one funnel, boats, one propeller; `FENCE_GAP`.                                                                                                                                                                                                    |
+| `carpathiaRecipe.ts`  | The Carpathia's: forecastle, two wells, the bridge deck house and promenade, the boat deck and its houses, one funnel, four masts with derricks, 20 boats, twin screws, the stern gun; liveries `dazzle-1918`, `cunard-1912` (and `grey-1918`, a recipe option).                                                                                                                  |
+| `dazzle.ts`           | The Carpathia's 1918 dazzle scheme and the Olympic's (`olympicDazzleShapes`, her four colours) as shapes (pure data; port and starboard differ); `schemeShapes` picks one.                                                                                                                                                                                                        |
+| `britannicRecipe.ts`  | The Britannic's: her sister's recipe with the hospital paint (`bandPaintAt`), five gantry davit sets, Welin davits, A/B deck screens, "G.618", the bow's hinge.                                                                                                                                                                                                                   |
+| `olympicRecipe.ts`    | The Olympic's: her sister's recipe with her inputs (`OLYMPIC_RECIPE_OPTIONS`: A deck open, B deck's promenade), "OLYMPIC", and her paints `white-star-1911` and `dazzle-1918` (her walls in the dazzle list, slanted funnel bands).                                                                                                                                               |
+| `britannicLivery.ts`  | Her two paints on one built model (R23): `britannicModelRecipe`, `attachBritannicLivery`, her `handles.setLivery("hospital" \| "liner")`.                                                                                                                                                                                                                                         |
+| `concordiaRecipe.ts`  | The Costa Concordia's: her tiers, boat recess, balconies, stepped front and terraces, bridge wings, spa, pool glass, slide, radar mast and domes, one funnel with the "C", 26 boats, twin screws and rudders, the rock's place.                                                                                                                                                   |
+| `cruiseKit.ts`        | The cruise kit: the Concordia recipe's builders lifted out and parametrised (tiers, balconies, panes, boats and davits, rafts, rails, the funnel, the mast, the slide, twin screws, names, the emergency mask), so the Poseidon is built from the same parts.                                                                                                                     |
+| `poseidonRecipe.ts`   | The Poseidon's (made up, ours): her tiers on the cruise kit, balconies decks 7–11, the boat recess on deck 4 with 24 boats, the stepped front and bridge on deck 9, one raked tapering funnel with a fin and the gold wave, the ballroom's drum and ribbed glass dome, twin screws and rudders.                                                                                   |
+| `iconRecipe.ts`       | The Icon of the Seas's (real, 2024): broad white tiers on the cruise kit, overhanging her hull from deck 8 up, balconies decks 8–15, the stern's two towers and arch, 36 boats in the recess on deck 5, the bridge block and the AquaDome's wide, low glass teardrop on it, the water park, two ringed funnels side by side, her big name and crown-and-anchor signs, three pods. |
+| `rock.ts`             | The rock stuck in her side (R21): `createRockMesh`, `disposeRockMesh`.                                                                                                                                                                                                                                                                                                            |
+| `bowBend.ts`          | The bent bow (R12): `hardLandingAt`, `bowBend(t, landedAt)`, `bendShipPoint`, `applyBowBend`.                                                                                                                                                                                                                                                                                     |
+| `breakCut.ts`         | The jagged tear through `breakX` and which half a point belongs to.                                                                                                                                                                                                                                                                                                               |
+| `buildShip.ts`        | Recipe to merged triangle lists per material, instance lists and line lists, for the whole ship or one half; quality tiers.                                                                                                                                                                                                                                                       |
+| `partGeometry.ts`     | Funnels, boats, cowl vents, benches, bitts, rail posts, porthole and window panes.                                                                                                                                                                                                                                                                                                |
+| `materials.ts`        | Hull paint by height in the shader, painted steel (vertex colours), planks, bronze, the name boards, the lit panes and their uniforms; the aged wreck (`WRECK_GLSL`, `addWreckLook`).                                                                                                                                                                                             |
+| `textures.ts`         | Plate seams and rivets (normal map), weathering, planks, the name; the dazzle texture (`acquireDazzleTexture`).                                                                                                                                                                                                                                                                   |
+| `shipModel.ts`        | Assembles the three.js tree and the handles.                                                                                                                                                                                                                                                                                                                                      |
+| `TitanicModel.tsx`    | The R3F component (any ship: `spec`).                                                                                                                                                                                                                                                                                                                                             |
+| `rammerGeometry.ts`   | Ram mode's rammer stand-in: `buildRammerGeometry(spec, stemX, recipe)` (her hull, deck, houses, funnels and masts in one geometry with `aPart`, keel frame, 1,500–1,900 triangles) and `standInPaint(recipe)`. Drawn by `scene/Rammer.tsx`.                                                                                                                                       |
+| `pose.ts`             | `applyBodyPose`: a sim `BodyPose` onto a part.                                                                                                                                                                                                                                                                                                                                    |
+| `ModelViewer.tsx`     | The checking stage at `/shipwreck?model` (`&ship=lusitania`, `fitzgerald`, `carpathia`, `britannic`, `olympic`, `concordia` or `poseidon`, `&livery=<id>`, e.g. `cunard-1907` or `grey-1918`; `setModelView({ livery })` repaints live; dev and e2e builds only).                                                                                                                 |
 
 Frames: built in the ship frame (x forward, y to port, z up from the keel at
 midships) and written in three.js axes (`three.x = x`, `three.y = z`,
@@ -1564,25 +1564,254 @@ from the film" check.
 the world when she entered service, built from the cruise kit on her data
 (`icon.ts`: hull, decks 1–20, her five boxes, one funnel, 36 boats). She
 never sank: she sails into another ship's story (`noWreck`). Her size is
-the point, so the model keeps her real 365 m, 48 m beam and about 70 m to
-her top deck, and the look below reads at a glance from the sea. Nothing
-on her is a logo: no crown-and-anchor, no badge, no lettering but her name.
+the point, so the model keeps her real 365 m, 48.5 m hull, about 65 m over
+her balconies (1.35.1: `ICON_OVERHANG_M` a side, from deck 8 up) and about
+60 m from the water to her top deck: broad and massive, not a tower. Her
+name in big navy letters and her crown-and-anchor (drawn by hand into the
+name texture, `nameLayout.ts`; by request in 1.35.1) are the only marks.
 
 New optional fields, so every other recipe builds exactly as before (their
 snapshots pass): the hull paint's `sweep` (`HullSweep`, drawn in the hull
 shader, `HULL_SWEEP_GLSL`), a ballroom's `fore`/`aft` (the drop-shaped
 dome, `buildDropDome`), a bossing's `nose`; in the kit `balconyTiers`'
-`floors: false`, `balconyFloors`, `domePlan`/`domeNormal` and `railKit`'s
-`step`.
+`floors: false` and `overhang`, `balconyFloors`, `domePlan`/`domeNormal`
+and `railKit`'s `step`; 1.35.1: a funnel's `twinY` (two side by side in
+one mesh), a name board's `uv` and `plane` (a part of the name texture on
+a flat board), the letters' `emblem`, and the sim's box `overhangM`.
 
-| Tier   | Draws (day / night) | Triangles (viewer) | Triangles (model stats) |
-| ------ | ------------------- | ------------------ | ----------------------- |
-| high   | 11 / 28             | 213,406            | 195,262                 |
-| medium | 9                   | 146,490            | 134,826                 |
-| low    | 9                   | 116,598            | 104,934                 |
+| Tier   | Draws (day / night) | Triangles (viewer) | Triangles (model stats)   |
+| ------ | ------------------- | ------------------ | ------------------------- |
+| high   | 11 / 28             | 213,406            | 188,672 (1.35.0: 195,262) |
+| medium | 9                   | 146,490            | 128,428 (1.35.0: 134,826) |
+| low    | 9                   | 116,598            | 98,166 (1.35.0: 104,934)  |
 
 The Poseidon's at high: 11 / 28 draws, 154,362 triangles (model stats).
-3,484 panes (one instanced mesh), 260 on emergency power. In the game
+1.35.0: 3,484 panes (one instanced mesh), 260 on emergency power; 1.35.1:
+about 3,100 (her balconies end at the bridge block). The viewer's numbers
+are 1.35.0's (not re-measured: CI and the perf spec gate draws). In the game
+(`e2e/perf.spec.ts`): `shipwreck-icon`, her in the Titanic's calm night
+(its mirror draws her twice), and `shipwreck-icon-party`, her in the
+Poseidon's party night at the Poseidon's own staging (34 draws, the
+Poseidon's 34).
+
+### Sources
+
+The look from photographs and the ship's published descriptions: [WP-I]
+Wikipedia, "Icon of the Seas" (its photographs of her at sea and in
+Miami); [WP-IC] Wikipedia, "Icon-class cruise ship"; [BM] Baird Maritime,
+"Vessel review: Icon of the Seas" (the AquaDome, the water park, the
+pods); [ST] Ship Technology, "Icon of the Seas"; [WC] Wikimedia Commons,
+"Icon of the Seas (ship, 2024)". Her numbers are in
+`lib/shipwreck/sim/README.md` ("The Icon of the Seas's data").
+
+### Look notes
+
+1.35.1, from her photographs (Gentry's references: a bow photo, a night
+rendering, two from astern): she read too tall and thin, a tower with a
+lighthouse dome. Now:
+
+- **Silhouette.** A tall white hull to deck 4, the bow's plating to deck 5
+  with a long, low foredeck (55 m); the boat recess on deck 5 under a navy
+  band; from deck 8 up the upper works overhang her hull by 8.25 m a side
+  (about 65 m over her balconies against 48.5 m at the waterline [CM]).
+  About 60 m from the water to her top deck: no taller than she is wide.
+- **Balconies.** Blue glass runs and white floor slabs on decks 8–15 out
+  on the overhang, from the stern towers to the bridge block; a door pane
+  per cabin, partitions at each run's end.
+- **The bridge block and the AquaDome.** Decks 8–12 forward step back to
+  the bridge on deck 12, its wings out past the rounded front to her
+  widest; on its roof the AquaDome, a wide, low teardrop of glass 54 m
+  across and 48 m long (her 50 m [CH]), its crown about deck 18, nestled
+  into decks 13–15 behind it. Lit from inside at night.
+- **Funnels.** Two side by side forward of the water park, white,
+  narrowing up, ringed with three glass bands (the wedding cake) under a
+  navy top, one mesh (`twinY`).
+- **Stern.** Two balcony towers (18 m each) with the canyon open between
+  them down to deck 8 (a pool and bright decks on its floor), the
+  emblem on the canyon's end wall, and a big white arch across the canyon
+  just aft of the towers, from deck 8 to over deck 14.
+- **The water park (Category 6).** On deck 16 forward of the towers: six
+  bright coils (pink, green, blue, purple, orange, yellow), two long
+  swoops, coloured decks, Thrill Island's frame and Crown's Edge out past
+  her widest; the FlowRider on the starboard tower, a pool and sun
+  loungers on the port one.
+- **Pools.** A big pool, a second pool and two hot tubs on the pool deck
+  amidships in a bright turquoise, coral loungers beside the big one.
+- **Signs and name.** "ICON of the SEAS" in bold navy serif along both
+  sides under the forward boats, like hers: a 104 m × 13 m board
+  (`NAME_STACK_BOARD`), ICON and SEAS nearly the white side's full height
+  over the navy, "of the" small and stacked between (`NameStyle.stack`);
+  no hull windows behind it. Serif capitals across her stern;
+  the crown-and-anchor on a white fin either side of the pool deck's house
+  (11 m) and on the canyon's wall (10 m). Drawn into the name texture's
+  port row (`nameLayout.ts`), no new draw call.
+- **Radar balls and mast.** Four white radomes and the radar mast on the
+  roof aft of the dome.
+- **Boats.** 18 a side, yellow, in the recess on deck 5, in davits;
+  liferaft racks at its ends.
+- **Paint.** White hull, a navy boot top over a dark red bottom, rising
+  2 m along both bows with a bright blue line on it, low enough to leave
+  her name clear.
+- **Under water.** Three pods (her three 20 MW Azipods [BM]) under her
+  stern, each a pod on a strut with a four-bladed propeller; no rudders;
+  four bow thruster tunnels; stockless anchors.
+
+### Her paint box (R18)
+
+One real paint, `costa-2012` (default): `CONCORDIA_PAINT`. Her fun paints
+are `cruiseFun()` (`lib/shipwreck/ships/funPaints.ts`): "Navy blue
+hull", "Black hull, red funnel", "Dark blue hull, white funnel", "White
+hull, blue funnel", "White hull, red funnel", "Green hull": looks the
+big cruise fleets wore, by colour, never by company. A fun paint
+recolours her hull to deck 3 (the hull material), its bottom and blue
+line, the funnel and its top, and the boats' lower hulls (their orange
+stays: SOLAS); her superstructure stays white (its walls are a white
+that is not her hull's, so `withFunPaint` leaves them), and the "C"
+comes off (`emblem.realOnly`: the funnel is its own hidden mesh in each
+fun paint, made the first time she wears it).
+
+### Assumptions and departures
+
+- Her data moved (look only; the sim does not read them): the funnel
+  from x −78 to −52 and its top from 60.6 to 66.5 m, the boats from
+  x −64…76 to −84…84 (both measured off [M]).
+- The hull is her data's (Task 2): her stern is squarer in plan than her
+  rounded counter. The model's counter rounding can only widen a hull
+  (it takes the larger of the two), and narrowing the offsets would
+  change her sim; so it stays. Her stem's top edge shows a fine dark
+  seam in close views (her data's stem sections).
+- Deck numbers on the outside are ours where no deck plan was at hand:
+  the bridge on deck 8, balconies on 7–10, the boats on 4, the spa on
+  12–13.
+
+## The Poseidon
+
+`poseidonRecipe.ts`: a made-up modern cruise ship of our own design (the
+first ship in the game that never sailed), built from the cruise kit on her
+data (`poseidon.ts`: hull, decks, superstructure boxes, funnel, 24 boats).
+Her particulars and her look are ours; every feature below was checked for
+believability against photographs of real cruise ships of her size and era
+([CR]: the Concordia, Carnival Conquest, Grand and Voyager classes; [WC]:
+their Wikimedia Commons categories), never against the 2006 film's art.
+New optional recipe fields, so every other recipe builds exactly as before
+(their snapshots pass): `ballrooms`, and a funnel's `taper`, `wing` and
+`wave`.
+
+| Tier   | Draws (day / night) | Triangles | Build (first, dev server)  |
+| ------ | ------------------- | --------- | -------------------------- |
+| high   | 11 / 28             | 166,482   | 76 ms (Concordia 77–89 ms) |
+| medium | 9                   | 108,564   | 23 ms                      |
+| low    | 9                   | 82,132    |                            |
+
+Her budget at high is 100 draws and 300k triangles. Part build in node
+(median of 12, high): 30.0 ms against the Concordia's 28.8 ms (+4 %). The
+ballroom adds 2,640 triangles at high (816 at low, ribs off) and no draw
+call: its glass, drum and ribs are in the paint list, its 144 lit panes in
+the one instanced pane mesh. 2,200 panes in all, 161 on emergency power.
+
+### Look notes (ours; believability against [CR]/[WC])
+
+Each feature: what real ships of her era do, what we drew, and the "not
+from the film" check.
+
+- **Silhouette.** Real 290–311 m cruise ships of 2000–2010 run a long
+  straight sheer with the superstructure almost to the bow and stern, a
+  stepped front over the bridge and stepped terraces aft ([CR] Grand and
+  Voyager classes, [WC]). Ours: 305 m, lower tiers to 20 m short of the
+  stem, decks 7–11 stepping back fore and aft, a raked stem, a square
+  stepped stern. Not from the film: our own tier ends from her own boxes.
+- **Balconies decks 7–11, window bands decks 0–6.** Real ships of her era
+  carry balcony rows over the boats and window rows below them ([WC]
+  Concordia, Conquest classes). Ours: the kit's balcony tiers and glass,
+  sea-blue glass, 3.6 m cabins; hull and tier windows, big promenade
+  windows on the recess wall behind the boats. Not from the film: the
+  Concordia's kit, our spans.
+- **The boat recess on deck 4.** Real ships hang their boats in a recess
+  set in from the side, under the deck over them ([WC] Concordia and
+  Grand classes). Ours: the kit's recess, 24 orange boats in davits,
+  liferaft racks at its ends. Not from the film: her data's boat places.
+- **One tall raked funnel aft, tapering, with a fin across its top.**
+  Raked, tapering funnels with side fins or wings at the top are a common
+  2000s look ([WC] the Conquest class's winged funnel, Voyager class).
+  Ours: an oval 16 × 8.8 m at its foot, raked 15°, narrowing to 70 % at
+  the top, a flat fin either side in the top's colour, white under a deep
+  blue top, a gold wave stripe (her real paint only). Not from the film:
+  our own proportions and paint, no badge or logo.
+- **The ballroom under a glass dome.** Real ships put glass domes and
+  roofs over pools and atria (the Concordia's sliding glass roof, the
+  Grand class's glass-roofed pool and atrium domes, [WC]). Ours: a round
+  drum two decks tall (12–13) of 24 tall windows between white piers,
+  29 m across, a cornice, a lat-long glass dome of 24 × 6 panes with ribs
+  on every meridian and parallel and a small lantern at its crown, lit
+  warm from inside until lights-out. Not from the film: a plain domed
+  rotunda, our size and pane count.
+- **Bridge on deck 9 with wings to her beam; radar mast and domes over
+  it.** As every ship in [CR]. Ours: the kit's wings and mast, three
+  radomes.
+- **Under water: twin screws on open shafts, A-brackets, twin rudders,
+  bow and stern thrusters.** As the Concordia and Grand classes ([CR]).
+  Ours: 5.6 m screws as far aft as her run leaves room (x −134), rudders
+  right behind them; seen in the air keel up.
+- **"POSEIDON" on both bows and across her stern.** Plain sans capitals
+  in deep blue (our lettering), no port of registry (she is made up), no
+  trident or logo.
+
+### Her paint box (R6)
+
+- `poseidon` (default, ours): white hull (`0xf1f1ec`, not quite the
+  superstructure's `0xf4f4f0`, so a fun paint leaves her houses white), a
+  sea-blue line along her hull's top (`sheerLine`), a deep blue boot-top
+  over a dark red bottom, a white funnel with a deep blue top and the gold
+  wave (`wave.realOnly`, as the Concordia's "C"), orange boats.
+- Fun paints: the cruise set (`cruiseFun()`), painted over hers by
+  `withFunPaint`, which also takes the gold wave off; `setLivery` swaps
+  colours only (the 1.7 mechanism; tested).
+
+### Assumptions and departures
+
+- Ruling: the sea-blue band sits at her hull's top (deck 1, the
+  `sheerLine`) rather than the spec's "deck 3": her data puts the hull's
+  top at deck 1, and `sheerLine` is the paint a fun paint swaps.
+- Ruling: the dome's crown is 9 m over deck 14 (her data's ballroom
+  comment), above the `ballroom` box's top (deck 14 + 4 m): that top is
+  the dome's volume as a slab, not its crown. The drum and dome sit inside
+  the box in plan and from its floor; tested.
+- Her stern is stepped but square, not rounded in plan (the kit's tiers
+  round only forward).
+- Keel-up check in the model viewer: `setModelView({ roll: 180, camera:
+"keel" })`.
+
+## The Icon of the Seas
+
+`iconRecipe.ts`: the Icon of the Seas (2024), the largest cruise ship in
+the world when she entered service, built from the cruise kit on her data
+(`icon.ts`: hull, decks 1–20, her five boxes, one funnel, 36 boats). She
+never sank: she sails into another ship's story (`noWreck`). Her size is
+the point, so the model keeps her real 365 m, 48.5 m hull, about 65 m over
+her balconies (1.35.1: `ICON_OVERHANG_M` a side, from deck 8 up) and about
+60 m from the water to her top deck: broad and massive, not a tower. Her
+name in big navy letters and her crown-and-anchor (drawn by hand into the
+name texture, `nameLayout.ts`; by request in 1.35.1) are the only marks.
+
+New optional fields, so every other recipe builds exactly as before (their
+snapshots pass): the hull paint's `sweep` (`HullSweep`, drawn in the hull
+shader, `HULL_SWEEP_GLSL`), a ballroom's `fore`/`aft` (the drop-shaped
+dome, `buildDropDome`), a bossing's `nose`; in the kit `balconyTiers`'
+`floors: false` and `overhang`, `balconyFloors`, `domePlan`/`domeNormal`
+and `railKit`'s `step`; 1.35.1: a funnel's `twinY` (two side by side in
+one mesh), a name board's `uv` and `plane` (a part of the name texture on
+a flat board), the letters' `emblem`, and the sim's box `overhangM`.
+
+| Tier   | Draws (day / night) | Triangles (viewer) | Triangles (model stats)   |
+| ------ | ------------------- | ------------------ | ------------------------- |
+| high   | 11 / 28             | 213,406            | 188,672 (1.35.0: 195,262) |
+| medium | 9                   | 146,490            | 128,428 (1.35.0: 134,826) |
+| low    | 9                   | 116,598            | 98,166 (1.35.0: 104,934)  |
+
+The Poseidon's at high: 11 / 28 draws, 154,362 triangles (model stats).
+1.35.0: 3,484 panes (one instanced mesh), 260 on emergency power; 1.35.1:
+about 3,100 (her balconies end at the bridge block). The viewer's numbers
+are 1.35.0's (not re-measured: CI and the perf spec gate draws). In the game
 (`e2e/perf.spec.ts`): `shipwreck-icon`, her in the Titanic's calm night
 (its mirror draws her twice), and `shipwreck-icon-party`, her in the
 Poseidon's party night at the Poseidon's own staging (34 draws, the
@@ -1642,14 +1871,22 @@ pods); [ST] Ship Technology, "Icon of the Seas"; [WC] Wikimedia Commons,
 
 ### Assumptions and departures
 
-- Ruling: the AquaDome is a drop 30 m long and 32 m wide with its crown
-  about 3 m over the dome box's top, not her real 50 m: the box (her
-  data) is the dome's volume as a slab, and a 50 m dome would hang over
-  her sides at the bridge.
+- Ruling (1.35.1): the AquaDome is 54 m wide but only about 15 m tall
+  from its floor (her 25 m): drawn to her full height on the bridge block
+  it read as a tower again; the box (her data) holds the part over deck
+  16, the part under it is inside `upper`.
+- Ruling (1.35.1): the crown-and-anchor and the big name are drawn, by
+  request (the owner's sons), against R11's "no logos"; drawn by hand as a
+  flat shape, no image file.
+- Ruling (1.35.1): the dome glows warm at night like her other panes, not
+  purple and pink (the pane shader has one colour; a per-pane tint is a
+  follow-up).
 - Ruling: three pods pushing (propeller aft): her run leaves no room
   forward of them for a pulling propeller; no rudders (pods steer).
 - Ruling: the pool deck is deck 18 (her data's place pin), with the
   pools on its roof.
+- Ruling (1.35.1): the stern towers are one strip block a side, decks
+  8–15 (their windows panes), not a tier a deck: 9k triangles fewer.
 - Ruling: balcony floors are slabs (`balconyFloors`), not floor tiers: a
   floor tier is 24 triangles a column, 39k triangles on her length.
 - Ruling: three cabins a glass run, a partition a run, rail posts every
@@ -1659,12 +1896,13 @@ pods); [ST] Ship Technology, "Icon of the Seas"; [WC] Wikimedia Commons,
   names six: the swoops make the tangle she is known for.
 - Ruling: no Central Park split (the open-air gap down her middle): it is
   seen only from above and would cost tiers.
-- Ruling: her funnel's fin and every logo are left off.
+- Ruling: her funnels have no fin.
 - She is in the unbroken shot set (`shipwreck-model-shots.mjs`): she
   breaks only in a crossover; her broken builds are unit-tested.
 - Viewer cameras for her: `dome`, `park` (the water park), `funnel`,
-  `keel` (`setModelView({ roll: 180, camera: "keel" })`).
-- In the game her bridge camera is on her starboard wing (deck 15) and
+  `aerial`, `stern-aerial`, `keel` (`setModelView({ roll: 180, camera:
+"keel" })`).
+- In the game her bridge camera is on her starboard wing (deck 12) and
   her stern camera high over the water park (`iconBridgeView`,
   `iconSternView` in `cameraMath.ts`); in the Fitzgerald's story her
   on-deck shots (`deck`, `astern`) use them, since the Fitzgerald's would

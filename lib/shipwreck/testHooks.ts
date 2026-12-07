@@ -33,7 +33,9 @@ export interface ModelViewOptions {
     | "keel"
     | "side-port"
     | "decks"
-    | "park";
+    | "park"
+    | "aerial"
+    | "stern-aerial";
   stage?: "day" | "night";
   /**
    * A livery id (repainted live, no rebuild), e.g. "cunard-1907" or the

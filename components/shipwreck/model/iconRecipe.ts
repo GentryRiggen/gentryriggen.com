@@ -1,6 +1,7 @@
 import {
-  AQUADOME,
   ICON_BOATS,
+  ICON_MAX_BEAM,
+  ICON_OVERHANG_M,
   STEM_X,
   iconBox,
 } from "@/lib/shipwreck/ships/icon";
@@ -30,11 +31,15 @@ import {
   recessBoats,
   staffs as staffPair,
   waterSlide,
+  type CruiseFrame,
 } from "./cruiseKit";
+import { NAME_EMBLEM_UV, NAME_STACK_BOARD, NAME_STERN_UV } from "./nameLayout";
 import {
   normalize,
   type Block,
   type BoxPart,
+  type FunnelRecipe,
+  type NameBoard,
   type Propeller,
   type ShipLayout,
   type ShipPaint,
@@ -49,16 +54,21 @@ import {
  * Built from the cruise kit (`cruiseKit.ts`) on her data (`icon.ts`): her
  * hull, 20 decks, superstructure boxes, funnel and 36 boats.
  *
- * Her silhouette: very tall and long, white, the superstructure almost to
- * her bow and flush with her stern; the boats in a recess on deck 5;
- * balconies on decks 8–15 along most of her length; the bridge on deck 15
- * with its wings out to her beam; over it, high on her forward top, the
- * AquaDome (a ribbed glass dome, drop-shaped in plan); the pool deck's
- * long house on decks 16–17 with pools on its roof amidships and her
- * funnel casing aft of them; aft on top the water park, a tangle of bright
- * slide tubes and the tall open frame of Thrill Island with Crown's Edge
- * reaching out over her side. White hull, a navy boot-top rising into a
- * wave at her bow, three pods under her stern.
+ * Her silhouette (1.35.1, from photographs: broad and massive, not a
+ * tower): a tall white hull with a long, low foredeck, the superstructure
+ * set well back from her bow; the boats in a long recess on deck 5 under a
+ * navy band; from deck 8 up her upper works overhang the hull (about 65 m
+ * over her balconies against 48.5 m at the waterline), balconies along
+ * nearly her whole length; forward a stepped white bridge block (deck 12,
+ * its wings out past her sides) and ON it the AquaDome, a wide, low
+ * teardrop of glass about 50 m across, nestled into the decks behind it;
+ * two white funnels side by side forward of the water park, ringed like a
+ * wedding cake; the water park's bright slides (pink, green, blue) and
+ * Thrill Island; at her stern two balcony towers with an open canyon down
+ * the middle and a big white arch across it. Her name in big navy letters
+ * along both bows; a crown-and-anchor sign on her pool deck's sides and
+ * on the canyon's wall under the arch (by request, R11). White radar
+ * balls on the roof. Three pods under her stern.
  *
  * Ship frame: metres, x forward, y to port, z up from the keel. Her decks
  * are "20" down to "1"; her hull's top is deck 2.
@@ -82,98 +92,138 @@ const SHADE = 0xd9dad6;
 const RECESS_SHADE = 0xb4b6b4;
 const DECK_TOP = 0xd4d3cc;
 const NAVY = 0x14284b;
-/** The lighter blue riding over the wave at her bow (her livery's band). */
+/** The lighter blue along the navy line at her bow (her livery's band). */
 const WAVE_BLUE = 0x1d4f91;
+/** Her crown-and-anchor sign's blue (by request, R11). */
+const EMBLEM_BLUE = 0x1f5fbf;
 const ANTIFOULING = 0x6e2620;
 /** Her balconies' glass: a sea blue. */
 const GLASS_BALCONY = 0x3c6f8f;
-/** The AquaDome's glass and its white ribs. */
-const GLASS_DOME = 0x8db6c9;
+/** The AquaDome's glass (a lilac-blue, as it reads in her photographs) and
+ *  its white ribs. */
+const GLASS_DOME = 0x9fb4dc;
 const DOME_RIB = 0xeef0f0;
-const POOL = 0x3fa3d1;
+/** Her pools: a bright turquoise. */
+export const ICON_POOL = 0x00a3d9;
+/** The FlowRider's blue. */
+const SURF = 0x2f8cff;
+/** Sun loungers' coral. */
+const CORAL = 0xff6b5a;
 /** The water park's frame and the slides' towers. */
 const FRAME = 0xe9ebec;
+/** The big white arch across her stern's canyon. */
+export const ICON_ARCH_COLOR = 0xffffff;
+/** Her funnels' glass rings (the wedding cake's bands). */
+const FUNNEL_GLASS = 0x3d6f9a;
 
-/** Her slide tubes' colours (the water park, Category 6). */
+/** Her slide tubes' colours (the water park, Category 6): bright. */
 export const ICON_SLIDE_COLORS = {
-  orange: 0xf07a1a,
-  yellow: 0xf6c21c,
-  blue: 0x2a86d8,
-  purple: 0x8a44c8,
+  pink: 0xff4fa3,
+  green: 0x3fd26b,
+  blue: 0x2f8cff,
+  purple: 0x9b5cff,
+  orange: 0xff8a1f,
+  yellow: 0xffd21f,
 } as const;
-const TEAL = 0x1fb7a6;
-const PINK = 0xe8457a;
+const TEAL = 0x19c6b5;
 
-/** Her one real paint (`icon`, ours from her photographs, no marks). */
+/** Her one real paint (`icon`, ours from her photographs). */
 export const ICON_PAINT: ShipPaint = {
   funnel: 0xf7f8fa,
   funnelTop: NAVY,
   sheerLine: null,
   name: "ICON OF THE SEAS",
-  // Her name only (R11): no port under it.
+  // Her name only under it: no port.
   port: "",
-  letters: { bow: NAVY, stern: NAVY, font: "sans" },
+  letters: {
+    bow: NAVY,
+    stern: NAVY,
+    font: "serif",
+    emblem: EMBLEM_BLUE,
+    stack: true,
+  },
   mast: WHITE,
   hull: {
     topsides: 0xf7f8fa,
     bottom: ANTIFOULING,
     boot: NAVY,
     relief: 0.25,
-    // The navy boot-top rising into a wave at her bow, the lighter blue
-    // riding over it (her own paint only).
+    // The navy line rising a little at her bow, the lighter blue along it
+    // (her own paint only); low, so her name reads clear above it.
     sweep: {
       fromX: 40,
       toX: STEM_X,
-      rise: 6.4,
+      rise: 2.0,
       color: NAVY,
-      line: { color: WAVE_BLUE, width: 0.9 },
+      line: { color: WAVE_BLUE, width: 0.6 },
     },
   },
-  // Orange lifeboats under yellow canopies.
-  boat: { hull: 0xf08a1c, bottom: 0xf1efe8, cover: 0xf6b322 },
+  // Yellow lifeboats.
+  boat: { hull: 0xf6b81c, bottom: 0xf1efe8, cover: 0xffcf2e },
   fittings: WHITE,
   vent: WHITE,
 };
 
 /** A tier's height (her deck step, `icon.ts`). */
 const TIER = 2.85;
+/** How far her upper works overhang her hull a side, from deck 8 up. */
+const OVER = ICON_OVERHANG_M;
 /** The boat recess (deck 5–6) and how far its wall is set in. */
-const RECESS: [number, number] = [-142, 142];
+const RECESS: [number, number] = [-140, 108];
 const RECESS_INSET = 6.6;
 /** Her lifeboats: big ones, as the Oasis class's (ours, by eye). */
 const BOAT = { length: 12, beam: 4.2, depth: 2.3 };
 /** The balcony zone (decks 8–15) and the balconies' depth. */
-const BALCONY: [number, number] = [-150, 140];
+const BALCONY: [number, number] = [-150, 70];
 const BALCONY_DEPTH = 1.8;
 /** Straight runs of balcony glass and floor a side: three cabins (11 m)
  *  each, short enough to follow her side and to end near the tear where
  *  she breaks, few enough to keep her in the calm night's budget. */
-const BALCONY_RUNS = 26;
-/** The lower tiers' forward end: the bow's plating forward of it. */
-const BOW_X = 164;
-/** Each balcony tier's after end and forward end: her tall stern and her
- *  rounded front stand almost flush, deck over deck (her photographs),
- *  the bridge forward on deck 15. */
+const BALCONY_RUNS = 21;
+/** The lower tiers' forward end: her long foredeck forward of it, on the
+ *  bow's plating carried up to deck 5. */
+const BOW_X = 128;
+/** Each balcony tier's after end and forward end: the stern's two towers
+ *  from her transom; forward, decks 8–12 the bridge block stepping back
+ *  to the bridge on deck 12, decks 13–15 ending inside the AquaDome. */
 const AFT_END: Record<string, number> = Object.fromEntries(
   ICON_BALCONY_DECKS.map((d) => [d, -176])
 );
-const FWD_END: Record<string, number> = Object.fromEntries(
-  ICON_BALCONY_DECKS.map((d) => [d, 160])
-);
-const ROUND_FWD = 12;
-/** The AquaDome: a drop in plan, widest 2/5 of the way aft of its nose. */
+const FWD_END: Record<string, number> = {
+  "8": 127,
+  "9": 125.5,
+  "10": 124,
+  "11": 122,
+  "12": 120,
+  "13": 90,
+  "14": 90,
+  "15": 90,
+};
+const BRIDGE_DECK = "12";
+const ROUND_FWD = 18;
+/** Each stern tower's width; the canyon between them is open. */
+const TOWER = 18;
+/** The AquaDome: a wide, low teardrop on the bridge block (deck 13), about
+ *  54 m across and 48 m long, its crown about deck 18 (her 50 m wide,
+ *  `icon.ts` [CH]; lower than her 25 m so it reads as the wide, low
+ *  teardrop of her photographs), widest 2/5 of the way aft of its nose. */
 const DOME = {
-  x: 145,
-  fore: 13,
-  aft: 17,
-  radius: 16,
-  drumH: 2.4,
-  domeH: 12,
+  x: 100,
+  fore: 19,
+  aft: 29,
+  radius: 27,
+  drumH: 2,
+  domeH: 13,
   rows: 8,
   cols: 28,
 };
-/** The bow's name, clear of the wave under it. */
-const BOW_NAME_X = 138;
+/**
+ * Her name along both bows, under the forward boats: "ICON of the SEAS"
+ * in bold navy serif, nearly the white side's full height over the navy.
+ */
+const BOW_NAME = { x: 75, z: 20, ...NAME_STACK_BOARD };
+/** The crown-and-anchor signs on her pool deck's sides (white fins). */
+const SIGN = { x: -30, size: 11 };
 
 export function iconRecipe(
   spec: ShipSpec,
@@ -183,10 +233,11 @@ export function iconRecipe(
   void _livery;
   const frame = cruiseFrame(spec);
   const { hull, deckIndex, deckZ, Z, edge } = frame;
+  /** Her upper works' edge (deck 8 up): the deck edge plus the overhang. */
+  const up: CruiseFrame = { ...frame, edge: (x) => edge(x) + OVER };
   const paint = ICON_PAINT;
   const stern = hull.xMin;
   const stem = hull.xMax;
-  const funnelX = spec.funnels[0].x;
   const top = iconBox("top");
   const topHW = top.halfBreadthM ?? 20;
   const park = iconBox("waterpark");
@@ -196,8 +247,8 @@ export function iconRecipe(
     stemX: stem,
     forecastleFrom: BOW_X,
     poopTo: stern,
-    bridgeDeckFrom: AFT_END["15"],
-    bridgeDeckTo: FWD_END["15"],
+    bridgeDeckFrom: AFT_END[BRIDGE_DECK],
+    bridgeDeckTo: FWD_END[BRIDGE_DECK],
     boatDeckFrom: RECESS[0],
     boatDeckTo: RECESS[1],
     promenadeEnclosedFrom: RECESS[1],
@@ -208,10 +259,13 @@ export function iconRecipe(
   };
 
   // -------------------------------------------------------------------------
-  // Tiers: decks 2–4 flush with her side, the bow's plating to deck 4 with
-  // the mooring deck on it, decks 5–6 set in over the boats, deck 7 flush
-  // over them; decks 8–15 with balconies, the bridge forward on 15; the
-  // open deck 16 over them; the pool deck's long house on 16–17.
+  // Tiers: decks 2–4 flush with her side, the bow's plating to deck 5 with
+  // her long foredeck on it, decks 5–6 set in over the boats, deck 7 flush
+  // over them; from deck 8 up everything overhangs her side by OVER, a
+  // navy band under its edge: decks 8–15 with balconies, the stern's two
+  // towers either side of the open canyon, the bridge block forward
+  // stepping back to the bridge on deck 12; the open deck 16 over them;
+  // the pool deck's long house on 16–17.
   const tierPaint = { wall: WHITE, roof: DECK_TOP };
   const flush = (
     id: string,
@@ -228,8 +282,8 @@ export function iconRecipe(
       stem,
       tier: TIER,
       base: { deck: "2", x0: stern + 1.2, h: 3 * TIER },
-      bowPlating: { x: BOW_X, h: 2 * TIER },
-      foredeck: "4",
+      bowPlating: { x: BOW_X, h: 3 * TIER },
+      foredeck: "5",
       recess: {
         deck: "5",
         span: RECESS,
@@ -238,8 +292,23 @@ export function iconRecipe(
         aftX0: stern + 2,
         tiers: 2,
       },
-      over: { deck: "7", x0: stern + 3, x1: BOW_X, roundFwd: 22 },
+      over: { deck: "7", x0: stern + 3, x1: BOW_X - 2, roundFwd: 22 },
     }),
+    // The overhang's underside and its navy band, over the boats.
+    {
+      id: "overhang",
+      deck: "8",
+      dz: -0.9,
+      h: 0.9,
+      x0: AFT_END["8"],
+      x1: FWD_END["8"],
+      inset: -OVER,
+      wall: "white",
+      wallColor: NAVY,
+      roof: "none",
+      under: true,
+      roundFwd: ROUND_FWD,
+    },
     ...balconyTiers({
       paint: tierPaint,
       decks: ICON_BALCONY_DECKS,
@@ -249,16 +318,30 @@ export function iconRecipe(
       depth: BALCONY_DEPTH,
       shade: SHADE,
       tier: TIER,
-      bridgeDeck: "15",
+      bridgeDeck: BRIDGE_DECK,
       roundFwd: ROUND_FWD,
       // Her floors between the balcony decks are slabs (below).
       floors: false,
+      overhang: OVER,
+    }).filter((b) => !b.id.endsWith("-aft")),
+    // The stern's two towers either side of the open canyon: one strip a
+    // side, decks 8–15 (their windows are panes).
+    flush("stern-towers", "8", AFT_END["8"], BALCONY[0], 8 * TIER, {
+      inset: -OVER,
+      strip: TOWER,
+      roof: "pine",
     }),
-    // The open deck over the balconies (deck 16).
+    // The canyon's forward wall, the emblem on its after face.
+    flush("canyon-head", "8", BALCONY[0] - 2, BALCONY[0], 8 * TIER, {
+      inset: -OVER,
+      roof: "pine",
+    }),
+    // The open deck over the balconies (deck 16): the water park's floor.
     flush("balcony-roof", "16", BALCONY[0], BALCONY[1], 0.3, {
       dz: -0.3,
       under: true,
       ends: false,
+      inset: -OVER,
     }),
     // The pool deck's long house (decks 16–17), the pools on its roof.
     flush("pool-deck", "16", top.fromX, top.toX, 2 * TIER, {
@@ -268,28 +351,38 @@ export function iconRecipe(
   ];
 
   // -------------------------------------------------------------------------
-  // The funnel casing amidships aft, on the pool deck's roof: broad, a
-  // little raked, white under a navy top; no fin and no mark.
-  const funnels = rakedFunnel(spec, {
-    semiA: 14,
-    semiB: 8,
-    rakeDeg: 10,
-    taper: 0.8,
-    blackTop: 4.5,
+  // Her two funnels side by side on the pool deck's roof, forward of the
+  // water park: white, narrowing up, ringed with glass (the wedding cake),
+  // a navy top; no fin.
+  const [one] = rakedFunnel(spec, {
+    semiA: 7.5,
+    semiB: 6.5,
+    rakeDeg: 0,
+    taper: 0.72,
+    blackTop: 2.2,
     wing: { span: 0, chord: 0, thick: 0 },
-  }).map((f) => {
-    const rest = { ...f };
-    delete rest.wing;
-    return rest;
   });
+  const base: FunnelRecipe = { ...one };
+  delete base.wing;
+  const funnels: FunnelRecipe[] = [
+    {
+      ...base,
+      twinY: 11,
+      stripes: [
+        { from: 0.16, to: 0.27, color: FUNNEL_GLASS },
+        { from: 0.4, to: 0.51, color: FUNNEL_GLASS },
+        { from: 0.64, to: 0.74, color: FUNNEL_GLASS },
+      ],
+    },
+  ];
 
   // -------------------------------------------------------------------------
-  // The AquaDome: a short glass drum under a ribbed glass dome, drop-shaped
-  // in plan, on deck 16 over the bridge (inside her `aquadome` box; its
-  // crown above deck 20, README).
+  // The AquaDome: a short glass drum under a ribbed glass dome, a teardrop
+  // in plan, on the bridge block's roof (deck 13), nestled into the decks
+  // behind it; its crown over deck 20.
   const aquaDome = glassDome({
     ...DOME,
-    z: AQUADOME.baseZ,
+    z: Z("13"),
     glass: GLASS_DOME,
     rib: DOME_RIB,
     drum: DOME_RIB,
@@ -297,15 +390,15 @@ export function iconRecipe(
 
   // -------------------------------------------------------------------------
   // The radar mast behind the dome, on the pool deck's roof.
-  const mastX = 112;
-  const masts = [radarMast(mastX, Z("18"), Z("18") + 14)];
+  const mastX = 70;
+  const masts = [radarMast(mastX, Z("18"), Z("18") + 12)];
 
   // -------------------------------------------------------------------------
   // Boats: her data's 36 in the recess on deck 5.
   const boats = recessBoats(frame, ICON_BOATS, { deck: "5", boat: BOAT });
   const davits = boatDavits(boats);
   const canisters = liferaftRacks(frame, {
-    fromX: [133.5, -141],
+    fromX: [100.5, -138.5],
     count: 4,
     z: Z("5"),
   });
@@ -314,9 +407,11 @@ export function iconRecipe(
   // Lights: every window a pane (instanced; her lit night).
   const panes = createPanes(frame, 2024);
   const { lights, push, sideLight, row, frontLights } = panes;
+  const nameHalf = BOW_NAME.width / 2 + 2;
   for (const s of SIDES) {
     const k = s > 0 ? 0 : 1;
-    // Cabin windows in her hull (deck 1) and decks 2–4: small and square.
+    // Cabin windows in her hull (deck 1) and decks 2–4: small and square,
+    // none behind her name.
     for (const [deck, id] of [
       ["1", 31],
       ["2", 33],
@@ -324,7 +419,7 @@ export function iconRecipe(
       ["4", 37],
     ] as const)
       row(-172, 158, 4.0, 0.1, id + k, (x) => {
-        if (Math.abs(x - BOW_NAME_X) < 13) return;
+        if (Math.abs(x - BOW_NAME.x) < nameHalf) return;
         sideLight(x, Z(deck) + 1.4, s, 0, 0.8, 0.8, deck);
       });
     // The promenade behind the boats, decks 5–6, and its ends.
@@ -340,33 +435,44 @@ export function iconRecipe(
       );
     }
     // Deck 7 over the boats: windows in threes.
-    row(-174, BOW_X - 10, 7.5, 0, 47 + k, (x) => {
+    row(-174, BOW_X - 24, 7.5, 0, 47 + k, (x) => {
       for (const dx of [-1.4, 0, 1.4])
         sideLight(x + dx, Z("7") + 1.45, s, 0, 1.0, 1.25, "7");
     });
-    // Her balcony doors, decks 8–15, one a cabin.
+    // Her balcony doors, decks 8–15, one a cabin, out on the overhang.
     for (const deck of ICON_BALCONY_DECKS)
       row(BALCONY[0] + 1.8, BALCONY[1] - 1.8, 3.6, 0, 49 + k, (x) =>
-        sideLight(x, Z(deck) + 1.2, s, BALCONY_DEPTH, 1.5, 2.1, deck)
+        sideLight(x, Z(deck) + 1.2, s, BALCONY_DEPTH - OVER, 1.5, 2.1, deck)
       );
-    // The ends of decks 8–15: cabin windows.
     for (const deck of ICON_BALCONY_DECKS) {
-      row(AFT_END[deck] + 1.5, BALCONY[0] - 1, 2.8, 0, 51 + k, (x) =>
-        sideLight(x, Z(deck) + 1.45, s, 0, 1.4, 1.3, deck)
+      // The stern towers' outer sides: cabin windows.
+      row(AFT_END[deck] + 1.5, BALCONY[0] - 3, 2.8, 0, 51 + k, (x) =>
+        sideLight(x, Z(deck) + 1.45, s, -OVER, 1.4, 1.3, deck)
       );
-      row(BALCONY[1] + 1.5, FWD_END[deck] - 10, 2.8, 0, 53 + k, (x) =>
-        sideLight(x, Z(deck) + 1.45, s, 0, 1.4, 1.3, deck)
+      // Their inner sides, down the canyon: balcony doors facing in.
+      row(AFT_END[deck] + 1.5, BALCONY[0] - 3.5, 3.0, 0, 57 + k, (x) =>
+        push(
+          [x, s * (up.edge(x) - TOWER), Z(deck) + 1.2],
+          [0, -s, 0],
+          1.5,
+          2.0,
+          deck
+        )
+      );
+      // The bridge block's sides, decks 8–12.
+      row(BALCONY[1] + 1.5, FWD_END[deck] - ROUND_FWD, 2.8, 0, 53 + k, (x) =>
+        sideLight(x, Z(deck) + 1.45, s, -OVER, 1.4, 1.3, deck)
       );
     }
-    // The pool deck's house: big windows on decks 16 and 17, either side
-    // of the funnel's foot.
+    // The pool deck's house: big windows on decks 16 and 17, none behind
+    // the sign.
     for (const deck of ["16", "17"])
       row(top.fromX + 2, top.toX - 2, 3.2, 0.15, 55 + k, (x) => {
-        if (Math.abs(x - funnelX) < 11) return;
+        if (Math.abs(x - SIGN.x) < SIGN.size / 2 + 1) return;
         push([x, s * topHW, Z(deck) + 1.4], [0, s, 0], 2.6, 1.9, deck);
       });
   }
-  // Her stern's terraces: windows across their after faces.
+  // Her stern's terraces, decks 2–7: windows across their after faces.
   for (const [deck, x0] of [
     ["2", stern + 1.2],
     ["3", stern + 1.2],
@@ -374,46 +480,53 @@ export function iconRecipe(
     ["5", stern + 2],
     ["6", stern + 2],
     ["7", stern + 3],
-    ...ICON_BALCONY_DECKS.map((d) => [d, AFT_END[d]] as const),
   ] as const)
     panes.aftFace(x0, Z(deck), deck);
-  // The flat front over the mooring deck (decks 4–6): windows across it.
-  for (const deck of ["4", "5", "6"]) {
+  // The stern towers' after faces, decks 8–15.
+  for (const deck of ICON_BALCONY_DECKS) {
+    const x0 = AFT_END[deck];
+    const e = up.edge(x0);
+    for (const s of SIDES)
+      for (let y = e - TOWER + 1.3; y <= e - 1.3; y += 2.6)
+        push([x0, s * y, Z(deck) + 1.45], [-1, 0, 0], 1.8, 1.4, deck);
+  }
+  // The flat front over the mooring deck (decks 5–6): windows across it.
+  for (const deck of ["5", "6"]) {
     const w = edge(BOW_X) - 1.5;
     for (let y = -w + 1.2; y <= w - 1.2; y += 2.6)
       push([BOW_X, y, Z(deck) + 1.5], [1, 0, 0], 1.8, 1.5, deck);
   }
-  // The rounded front, deck by deck, and the bridge's wide band.
+  // The rounded fronts, deck by deck, and the bridge's wide band.
   frontLights(
-    BOW_X,
+    BOW_X - 2,
     22,
-    edge(BOW_X - 22) - 0.2,
+    edge(BOW_X - 2 - 22) - 0.2,
     Z("7") + 1.45,
     11,
     [1.6, 1.3],
     "7"
   );
-  for (const deck of ICON_BALCONY_DECKS.filter((d) => d !== "15"))
+  for (const deck of ["8", "9", "10", "11"])
     frontLights(
       FWD_END[deck],
       ROUND_FWD,
-      edge(FWD_END[deck] - ROUND_FWD) - 0.2,
+      up.edge(FWD_END[deck] - ROUND_FWD) - 0.2,
       Z(deck) + 1.45,
-      13,
-      [1.6, 1.3],
+      24,
+      [2.0, 1.4],
       deck
     );
   frontLights(
-    FWD_END["15"],
+    FWD_END[BRIDGE_DECK],
     ROUND_FWD,
-    edge(FWD_END["15"] - ROUND_FWD) - 0.2,
-    Z("15") + 1.6,
-    20,
+    up.edge(FWD_END[BRIDGE_DECK] - ROUND_FWD) - 0.2,
+    Z(BRIDGE_DECK) + 1.6,
+    22,
     [2.1, 1.8],
-    "15"
+    BRIDGE_DECK
   );
   // The AquaDome: its drum's windows and the dome's panes, lit from
-  // inside (the scene's pane material), on its drop-shaped plan.
+  // inside (the scene's pane material), on its teardrop plan.
   {
     const b = aquaDome;
     const crownBase = b.z + b.drumH + 0.5;
@@ -433,7 +546,7 @@ export function iconRecipe(
         [nx, ny, 0],
         along * 0.7,
         b.drumH - 0.8,
-        "16"
+        "13"
       );
     }
     for (let r = 0; r < b.rows - 1; r += 1) {
@@ -452,7 +565,7 @@ export function iconRecipe(
         const p: V3 = [0, 0, 0];
         for (const q of c) for (let a = 0; a < 3; a += 1) p[a] += q[a] / 4;
         const across = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]);
-        const up = Math.hypot(
+        const upLen = Math.hypot(
           c[2][0] - c[0][0],
           c[2][1] - c[0][1],
           c[2][2] - c[0][2]
@@ -468,8 +581,8 @@ export function iconRecipe(
           [p[0] + n[0] * 0.05, p[1] + n[1] * 0.05, p[2] + n[2] * 0.05],
           n,
           across * 0.5,
-          up * 0.5,
-          "18"
+          upLen * 0.5,
+          "16"
         );
       }
     }
@@ -479,60 +592,82 @@ export function iconRecipe(
 
   // -------------------------------------------------------------------------
   // Painted boxes: the balconies' glass and partitions, the bridge wings,
-  // the radar mast, the pools, the water park's towers and frame.
+  // the radar mast, the pools, the signs, the water park's towers and
+  // frame, the stern towers' pools and the canyon's floor.
+  const deckTop = (deck: string, lift = 0.06) => Z(deck) + lift;
   const boxes: BoxPart[] = [
-    ...balconyFronts(frame, {
+    ...balconyFronts(up, {
       decks: ICON_BALCONY_DECKS,
       span: BALCONY,
       depth: BALCONY_DEPTH,
       runs: BALCONY_RUNS,
       // A partition at each glass run's end (three cabins a run): one a
-      // cabin is 1,280 boxes, too fine to see from the sea.
+      // cabin is far too fine to see from the sea.
       pitch: (BALCONY[1] - BALCONY[0]) / BALCONY_RUNS,
       glass: GLASS_BALCONY,
       partition: WHITE,
     }),
-    ...balconyFloors(frame, {
+    ...balconyFloors(up, {
       decks: ICON_BALCONY_DECKS,
       span: BALCONY,
       depth: BALCONY_DEPTH,
       runs: BALCONY_RUNS,
       color: WHITE,
     }),
-    // The bridge wings on deck 15, out to her full beam.
-    ...bridgeWings(frame, {
-      x: FWD_END["15"] - ROUND_FWD - 1,
-      z: Z("15") + 1.4,
-      inset: 3,
-      length: 4.2,
-      h: TIER,
-      color: WHITE,
-    }),
+    // The bridge wings on deck 12, out past the bridge's rounded front to
+    // her widest.
+    ...bridgeWings(
+      { edge: up.edge, spec: { ...spec, beam: ICON_MAX_BEAM } },
+      {
+        x: FWD_END[BRIDGE_DECK] - 8,
+        z: Z(BRIDGE_DECK) + 1.4,
+        inset: 6,
+        length: 5,
+        h: TIER,
+        color: WHITE,
+      }
+    ),
     ...radarMastBoxes(mastX, Z("18"), { white: WHITE, scanner: 0x2a2b2e }),
-    // The pools on the pool deck's roof amidships, and two hot tubs.
-    { c: [-30, 0, Z("18") + 0.06], size: [16, 9, 0.12], color: POOL },
-    { c: [-6, 0, Z("18") + 0.06], size: [12, 8, 0.12], color: POOL },
-    { c: [12, 9, Z("18") + 0.06], size: [4, 4, 0.12], color: POOL },
-    { c: [12, -9, Z("18") + 0.06], size: [4, 4, 0.12], color: POOL },
+    // The pools on the pool deck's roof amidships, sun loungers beside the
+    // big one, and two hot tubs.
+    { c: [-40, 0, deckTop("18")], size: [22, 12, 0.12], color: ICON_POOL },
+    { c: [-12, 0, deckTop("18")], size: [14, 9, 0.12], color: ICON_POOL },
+    { c: [6, 10, deckTop("18")], size: [4, 4, 0.12], color: ICON_POOL },
+    { c: [6, -10, deckTop("18")], size: [4, 4, 0.12], color: ICON_POOL },
+    { c: [-40, 10, deckTop("18")], size: [20, 3, 0.1], color: CORAL },
+    { c: [-40, -10, deckTop("18")], size: [20, 3, 0.1], color: CORAL },
   ];
+  // The crown-and-anchor signs: a white fin on each side of the pool
+  // deck's house, standing over its roof, the emblem on it (`names`).
+  const finZ0 = Z("16");
+  for (const s of SIDES)
+    boxes.push({
+      c: [SIGN.x, s * (topHW - 0.35), finZ0 + SIGN.size / 2 + 0.4],
+      size: [SIGN.size + 1, 0.6, SIGN.size + 0.8],
+      color: WHITE,
+    });
+  // White radar balls on the roof, aft of the dome.
   const radomes = [
-    { p: [118, 6, Z("18") + 2.4] as V3, r: 2.0 },
-    { p: [118, -6, Z("18") + 2.4] as V3, r: 2.0 },
+    { p: [64, 14, Z("18") + 2.4] as V3, r: 2.2 },
+    { p: [64, -14, Z("18") + 2.4] as V3, r: 2.2 },
+    { p: [52, 7, Z("18") + 2.4] as V3, r: 1.8 },
+    { p: [52, -7, Z("18") + 2.4] as V3, r: 1.8 },
   ];
 
   // -------------------------------------------------------------------------
-  // The water park aft on deck 16 (Category 6, Thrill Island): six slide
-  // tubes coiling down from white towers, turned every which way so they
-  // tangle, and the tall open frame with Crown's Edge's arm out over her
-  // starboard side.
+  // The water park on deck 16, forward of the stern towers (Category 6,
+  // Thrill Island): six bright slide tubes coiling down from white towers,
+  // turned every which way so they tangle, coloured decks under them, and
+  // the tall open frame with Crown's Edge's arm out over her starboard
+  // side.
   const parkZ = park.baseZ ?? Z("16");
   const SLIDES: { c: [number, number]; turn: number; color: number }[] = [
-    { c: [-167, 12], turn: 0, color: ICON_SLIDE_COLORS.orange },
-    { c: [-167, -2], turn: Math.PI * 0.5, color: ICON_SLIDE_COLORS.yellow },
-    { c: [-158, 8], turn: Math.PI, color: ICON_SLIDE_COLORS.blue },
-    { c: [-157, -9], turn: -Math.PI * 0.5, color: ICON_SLIDE_COLORS.purple },
-    { c: [-146, 12], turn: Math.PI * 0.75, color: TEAL },
-    { c: [-168, -14], turn: Math.PI * 0.25, color: PINK },
+    { c: [-142, 12], turn: 0, color: ICON_SLIDE_COLORS.pink },
+    { c: [-142, -2], turn: Math.PI * 0.5, color: ICON_SLIDE_COLORS.green },
+    { c: [-133, 8], turn: Math.PI, color: ICON_SLIDE_COLORS.blue },
+    { c: [-132, -9], turn: -Math.PI * 0.5, color: ICON_SLIDE_COLORS.purple },
+    { c: [-121, 12], turn: Math.PI * 0.75, color: ICON_SLIDE_COLORS.orange },
+    { c: [-143, -14], turn: Math.PI * 0.25, color: ICON_SLIDE_COLORS.yellow },
   ];
   const slides: NonNullable<ShipRecipe["slides"]> = SLIDES.map(
     ({ c, turn, color }) => {
@@ -543,7 +678,7 @@ export function iconRecipe(
         const dy = p[1] - c[1];
         return [c[0] + dx * ct - dy * st, c[1] + dx * st + dy * ct, p[2]];
       });
-      return { points, r: 0.7, color };
+      return { points, r: 0.8, color };
     }
   );
   // Two long tubes from Thrill Island's frame, swooping round the park
@@ -562,36 +697,78 @@ export function iconRecipe(
         ) as V3
       );
     }
-    return { points, r: 0.7, color };
+    return { points, r: 0.8, color };
   };
   slides.push(
     swoop(
       [
-        [-141, -8, 66.4],
-        [-140, 10, 66],
-        [-162, 21, 63],
-        [-175, 14, parkZ + 0.6],
+        [-116, -8, 66.4],
+        [-115, 10, 66],
+        [-137, 21, 63],
+        [-149, 14, parkZ + 0.6],
       ],
-      ICON_SLIDE_COLORS.yellow
+      ICON_SLIDE_COLORS.green
     ),
     swoop(
       [
-        [-147, -20, 66],
-        [-161, -22, 65],
-        [-177, -12, 62],
-        [-171, 4, parkZ + 0.6],
+        [-122, -20, 66],
+        [-134, -22, 65],
+        [-149, -12, 62],
+        [-146, 4, parkZ + 0.6],
       ],
-      ICON_SLIDE_COLORS.blue
+      ICON_SLIDE_COLORS.pink
     )
   );
+  // The big white arch across her stern's canyon, from deck 8 on either
+  // side up past deck 14, just aft of the towers.
+  {
+    const points: V3[] = [];
+    const archX = stern + 3.2;
+    const zFoot = Z("8");
+    const rise = Z("14") + 1 - zFoot;
+    for (let i = 0; i <= 24; i += 1) {
+      const a = (i / 24) * Math.PI;
+      points.push([archX, 19.5 * Math.cos(a), zFoot + rise * Math.sin(a)]);
+    }
+    slides.push({ points, r: 1.3, color: ICON_ARCH_COLOR });
+  }
   for (const { c } of SLIDES)
     boxes.push({
       c: [c[0], c[1], parkZ + 4.3],
       size: [2.2, 2.2, 8.6],
       color: FRAME,
     });
+  // The park's coloured decks.
+  boxes.push(
+    { c: [-128, 6, parkZ + 0.05], size: [18, 14, 0.1], color: TEAL },
+    { c: [-140, -16, parkZ + 0.05], size: [10, 10, 0.1], color: 0xff5fa2 },
+    { c: [-114, -18, parkZ + 0.05], size: [9, 8, 0.1], color: 0xffd21f },
+    { c: [-112, 16, parkZ + 0.07], size: [8, 6, 0.12], color: ICON_POOL }
+  );
+  // The stern towers' tops: the FlowRider to starboard, a pool and sun
+  // loungers to port.
+  {
+    const e = up.edge(-164);
+    const ty = e - TOWER / 2;
+    boxes.push(
+      { c: [-164, -ty, parkZ + 0.06], size: [15, 11, 0.12], color: WHITE },
+      { c: [-164, -ty, parkZ + 0.14], size: [13, 9, 0.06], color: SURF },
+      { c: [-160, ty, parkZ + 0.07], size: [10, 8, 0.14], color: ICON_POOL },
+      { c: [-171, ty, parkZ + 0.05], size: [6, 12, 0.1], color: CORAL }
+    );
+  }
+  // The canyon's floor (deck 7's roof): a pool and bright decks.
+  boxes.push(
+    { c: [-167, 0, deckTop("8")], size: [10, 9, 0.12], color: ICON_POOL },
+    { c: [-158, 0, deckTop("8", 0.05)], size: [7, 16, 0.1], color: 0xffd21f },
+    {
+      c: [-174, 0, deckTop("8", 0.05)],
+      size: [3, 18, 0.1],
+      color: ICON_SLIDE_COLORS.green,
+    }
+  );
   // Thrill Island's open frame: six legs, two decks, and Crown's Edge.
-  const fx: [number, number] = [-147, -139];
+  const fx: [number, number] = [-122, -114];
   const fy: [number, number] = [-20, -8];
   const frameTop = Z("19") + 1.6;
   const legH = frameTop - parkZ;
@@ -617,7 +794,7 @@ export function iconRecipe(
       });
   }
   // Crown's Edge: a narrow walkway out past her side and back.
-  const reach = spec.beam / 2 + 0.4;
+  const reach = ICON_MAX_BEAM / 2 + 0.4;
   boxes.push(
     {
       c: [fx[0] + 2, -(reach + Math.abs(fy[0])) / 2, frameTop],
@@ -633,16 +810,16 @@ export function iconRecipe(
 
   // -------------------------------------------------------------------------
   // Rails: the promenade under the boats, the open deck 16, the pool
-  // deck's roof, the mooring deck at the bow.
+  // deck's roof, the foredeck at the bow.
   // A post every 3.2 m (the kit's 1.6 on her 365 m is 1,160 posts, each
   // drawn twice on a calm night's mirror; too fine to see apart).
   const { rails, edgeRun, acrossRun } = railKit(3.2);
   edgeRun(RECESS[0] + 0.3, RECESS[1] - 0.3, Z("5"), (x) => edge(x) - 0.1);
-  edgeRun(-175.5, BALCONY[1], Z("16"), (x) => edge(x) - 0.1);
+  edgeRun(-175.5, BALCONY[1], Z("16"), (x) => up.edge(x) - 0.1);
   edgeRun(top.fromX + 0.2, top.toX - 0.2, Z("18"), () => topHW - 0.1);
   acrossRun(top.fromX + 0.2, Z("18"), topHW - 0.1);
   acrossRun(top.toX - 0.2, Z("18"), topHW - 0.1);
-  edgeRun(BOW_X + 1, stem - 3, Z("4"), (x) => Math.max(0.3, edge(x) - 0.1));
+  edgeRun(BOW_X + 1, stem - 3, Z("5"), (x) => Math.max(0.3, edge(x) - 0.1));
 
   // -------------------------------------------------------------------------
   // Under water: three pods (her Azipods [BM, ST]) hanging under her
@@ -695,13 +872,41 @@ export function iconRecipe(
   const thrusters = [150, 154, 158, 162].map((x) => ({ x, z: 4.6, r: 1.3 }));
   const anchors = bowAnchors(hull, stem - 22, 15.0, 3.6);
 
-  // "ICON OF THE SEAS" on both bows and across her stern: her name only.
-  const names = nameBoards({
-    bow: { x: BOW_NAME_X, z: 15.9, width: 20, height: 4.4 },
-    stern: { x: stern, z: 15.6, width: 22, height: 4.4, rows: 3 },
-  });
+  // "ICON OF THE SEAS" in big navy letters along both bows and across her
+  // stern; the crown-and-anchor on the signs and on the canyon's wall,
+  // framed by the arch (by request, R11).
+  const canyonX = BALCONY[0] - 2;
+  const names: NameBoard[] = [
+    ...nameBoards({
+      bow: BOW_NAME,
+      stern: { x: stern, z: 15.4, width: 29, height: 3.1, rows: 3 },
+    }).map((n) =>
+      // Rows up the bow's boards so the letters follow her flare.
+      n.where === "stern" ? { ...n, uv: NAME_STERN_UV } : { ...n, rows: 8 }
+    ),
+    ...SIDES.map((s): NameBoard => ({
+      where: "bow",
+      x: SIGN.x,
+      z: finZ0 + SIGN.size / 2 + 0.4,
+      side: s > 0 ? "port" : "starboard",
+      width: SIGN.size,
+      height: SIGN.size,
+      uv: NAME_EMBLEM_UV,
+      plane: topHW - 0.05,
+    })),
+    {
+      where: "stern",
+      x: canyonX,
+      z: Z("10") + 1,
+      side: "aft",
+      width: 10,
+      height: 10,
+      uv: NAME_EMBLEM_UV,
+      plane: canyonX,
+    },
+  ];
 
-  const jack: V3 = [stem - 2.5, 0, Z("4")];
+  const jack: V3 = [stem - 2.5, 0, Z("5")];
   const ensign: V3 = [stern + 4, 0, Z("8")];
   const staffs = staffPair(jack, ensign);
 

@@ -6,7 +6,13 @@ import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
 import { getShip } from "./ships";
-import { MADE_UP, SAILING_TODAY, shortNameOf } from "./ships/names";
+import {
+  GIANT_NOTE,
+  isGiant,
+  MADE_UP,
+  SAILING_TODAY,
+  shortNameOf,
+} from "./ships/names";
 import { titanic } from "./ships/titanic";
 import type { Opening, ShipId, ShipSpec } from "./ships/types";
 import type { SimEvent } from "./sim/events";
@@ -437,7 +443,7 @@ export function captionText(
   }
   switch (e.kind) {
     case "collision":
-      return "The iceberg scrapes along the starboard side. Water starts coming in.";
+      return "The iceberg scrapes along her right side. Water starts coming in.";
     case "steam-start":
       return "The engines stop. Steam roars out of the funnels.";
     case "steam-stop":
@@ -1594,7 +1600,13 @@ export function endWords(
   const outcome = outcomeOf(track);
   // Another ship in her wreck: her own words, never the story ship's.
   if (ship.story && ship.story !== ship.id) {
-    const end = crossoverEnd(track, ship, holes, ctx, outcome);
+    const crossed = crossoverEnd(track, ship, holes, ctx, outcome);
+    // A giant that floated (the Icon, 1.35.1): that the crash only
+    // scratched her, so a Surprise! that barely floods her is the point.
+    const end =
+      outcome === "floated" && isGiant(ship)
+        ? { ...crossed, lines: [...crossed.lines, GIANT_NOTE] }
+        : crossed;
     // A real ship sailing today (R6): her note says this was pretend.
     const today = sailingTodayNote(ship);
     if (!today) return end;

@@ -1,3 +1,4 @@
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BufferAttribute, BufferGeometry } from "three";
 import { COLORS, type QualitySettings } from "./buildShip";
 import {
@@ -169,7 +170,16 @@ export function funnelGeometry(
     cylinder(buf, [x, 0, z], [x, 0, z + 1.2], 0.26, 0.26, pseg, brass);
     cylinder(buf, [x - 0.4, 0, z + 0.4], [x, 0, z + 0.4], 0.08, 0.08, 5, brass);
   }
-  return buf.toGeometry();
+  const g = buf.toGeometry();
+  if (!f.twinY) return g;
+  // A pair side by side (the Icon's) in one mesh: this one to port, its
+  // copy to starboard (ship y is three's -z).
+  const port = g.clone().translate(0, 0, -f.twinY);
+  const starboard = g.translate(0, 0, f.twinY);
+  const pair = mergeGeometries([port, starboard]);
+  port.dispose();
+  starboard.dispose();
+  return pair;
 }
 
 /**

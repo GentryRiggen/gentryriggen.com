@@ -6,6 +6,7 @@ import {
   aboveWaves,
   cinematicHit,
   cinematicShot,
+  crossoverScale,
   fitAcross,
   clampAboveFloor,
   dampSpring,
@@ -42,7 +43,7 @@ import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
-import { icon } from "@/lib/shipwreck/ships/icon";
+import { ICON_MAX_BEAM, icon } from "@/lib/shipwreck/ships/icon";
 import { WRECK_IDS } from "@/lib/shipwreck/ships";
 import {
   orbitOnceCapsized,
@@ -1152,16 +1153,41 @@ describe("the Icon of the Seas's camera", () => {
     hitT: 0,
   });
 
-  it("sizes her hull boxes from her data: 365 m, her beam, up to the AquaDome", () => {
+  it("sizes her hull boxes from her data: 365 m, her widest, up to the AquaDome", () => {
     expect(boxes).toBe(ICON_HULL_BOXES);
     const xs = boxes.flatMap((b) => b.x);
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(360);
+    // Her upper works overhang her hull (1.35.1): about 65 m across.
     const ys = boxes.flatMap((b) => b.y);
-    expect(Math.max(...ys)).toBeGreaterThanOrEqual(icon.beam / 2);
-    expect(Math.max(...ys)).toBeLessThan(icon.beam / 2 + 0.6);
-    // The dome's crown over deck 20 (the top deck).
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(ICON_MAX_BEAM / 2 - 0.1);
+    expect(Math.max(...ys)).toBeLessThan(ICON_MAX_BEAM / 2 + 0.6);
+    // The dome's crown over its box (about deck 18).
     const zs = boxes.flatMap((b) => b.z);
-    expect(Math.max(...zs)).toBeGreaterThanOrEqual(icon.decks[0].z + 4);
+    expect(Math.max(...zs)).toBeGreaterThanOrEqual(icon.decks[2].z + 3);
+  });
+
+  it("stands further back in a crossover, by her size over the story ship's (1.35.1)", () => {
+    expect(crossoverScale("icon", "titanic")).toBeGreaterThan(1.3);
+    expect(crossoverScale("icon", "icon")).toBe(1);
+    expect(crossoverScale(undefined, "titanic")).toBe(1);
+    // A smaller ship never pulls the camera in.
+    expect(crossoverScale("carpathia", "titanic")).toBe(1);
+    const base = {
+      t: 100,
+      wall: 100,
+      bodies: [afloat],
+      breakX: null,
+      seaDepthM: SEA,
+    };
+    const own = shotView("establishing", { ...base, ship: "titanic" });
+    const hers = shotView("establishing", {
+      ...base,
+      ship: "titanic",
+      hull: "icon",
+    });
+    const dist = (v: typeof own) =>
+      Math.hypot(...v.pos.map((p, i) => p - v.target[i]));
+    expect(dist(hers)).toBeGreaterThan(dist(own) * 1.3);
   });
 
   for (const rollDeg of [0, 90, 180])

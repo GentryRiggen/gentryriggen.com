@@ -463,12 +463,16 @@ export interface ShipSpec {
    * boxes, from the deck edge, or their own `baseZ`, up to `topZ`). `halfBreadthM`: a deckhouse
    * inboard of an open deck, no wider than this either side of the centre
    * line (the Carpathia's stern house); missing, as wide as the deck.
+   * `overhangM`: its sides this far outboard of the deck edge (the Icon's
+   * upper works, wider than her hull); with `halfBreadthM` the narrower
+   * of the two wins.
    */
   superstructure: {
     fromX: number;
     toX: number;
     topZ: number;
     halfBreadthM?: number;
+    overhangM?: number;
     /** A named space: openings may name it (`Opening.compartmentId`), its
      *  water is in `SimFrame.boxWater`. */
     id?: string;

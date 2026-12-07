@@ -1,3 +1,4 @@
+import { getShip } from "@/lib/shipwreck/ships";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { SPURS, concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
@@ -201,11 +202,10 @@ function carpathiaBoxes(spec: ShipSpec): HullBox[] {
   const sheer = Math.max(spec.sheerZ(stern + 0.2), spec.sheerZ(stem - 0.2));
   return [
     { x: [stern, stem], y: [-half, half], z: [-0.5, sheer] },
-    ...spec.superstructure.map((b): HullBox => ({
-      x: [b.fromX, b.toX],
-      y: [-(b.halfBreadthM ?? half), b.halfBreadthM ?? half],
-      z: [sheer - 1, b.topZ + 2.5],
-    })),
+    ...spec.superstructure.map((b): HullBox => {
+      const r = Math.min(b.halfBreadthM ?? Infinity, half + (b.overhangM ?? 0));
+      return { x: [b.fromX, b.toX], y: [-r, r], z: [sheer - 1, b.topZ + 2.5] };
+    }),
   ];
 }
 
@@ -249,9 +249,9 @@ export const POSEIDON_HULL_BOXES: readonly HullBox[] = [
  * The Icon of the Seas's (lib/shipwreck/ships/icon.ts), made as the
  * Poseidon's: her hull to deck 2, her beam across, then her five boxes
  * (decks 2–7, 8–15, the pool deck's house, the AquaDome, the water park),
- * each to its top with 2.5 m for rails, slides and glass; the AquaDome's
- * crown over its box (the model draws it about 4.4 m over deck 20) gets
- * its own box. 365 m long and 75 m to the dome's crown: the free camera
+ * each to its top with 2.5 m for rails, slides and glass (her upper
+ * works as wide as their overhang); the AquaDome's crown over its box
+ * gets its own box. 365 m long and 78 m to her funnels' tops: the free camera
  * and double-tap fly-to read these, so a 1.0-sized box never stands in
  * for her. Her funnel and mast are not boxed.
  */
@@ -264,7 +264,7 @@ export const ICON_HULL_BOXES: readonly HullBox[] = [
       return {
         x: [b.fromX, b.toX],
         y: [-r, r],
-        z: [b.topZ, icon.decks[0].z + 5.5],
+        z: [b.topZ, b.topZ + 2.5],
       };
     }),
 ];
@@ -558,14 +558,14 @@ function bowBody(ctx: ShotContext): BodyPose {
 
 /**
  * The Icon of the Seas's bridge camera: her starboard bridge wing on deck
- * 15 (about 57 m up), out over her side, looking aft along her balconies
- * to the water park. The default bridge point would sit inside her.
+ * 12 (about 50 m up, 1.35.1), out past her side, looking aft along her
+ * balconies to the water park. The default bridge point would sit inside her.
  */
 export function iconBridgeView(ctx: ShotContext): View {
   const b = bowBody(ctx);
   return {
-    pos: shipToThree(b, [147, -25, 59.8]),
-    target: shipToThree(b, [-60, -22, 52]),
+    pos: shipToThree(b, [112, -33, 50.4]),
+    target: shipToThree(b, [-60, -30, 44]),
   };
 }
 
@@ -685,8 +685,57 @@ export function cinematicShot(
   return "establishing";
 }
 
-/** The camera for a scripted shot. */
+/** A ship's length and her height over the water (funnels, boxes). */
+function sizeOf(id: ShipId): { len: number; h: number } {
+  const s = getShip(id);
+  const top = Math.max(
+    ...s.funnels.map((f) => f.topZ),
+    ...s.superstructure.map((b) => b.topZ)
+  );
+  return { len: s.loa, h: top - s.draught };
+}
+
+/**
+ * How much further back a crossover's shots stand (1.35.1): the story's
+ * shots are framed for its own ship, so a bigger ship in them (the Icon in
+ * the Titanic's night) would be cut off. Her length or height over the
+ * story ship's, whichever is more, never closer (1) and at most 2.2.
+ */
+export function crossoverScale(
+  hull?: ShipId,
+  ship: ShipId = "titanic"
+): number {
+  if (!hull || hull === ship) return 1;
+  const a = sizeOf(hull);
+  const b = sizeOf(ship);
+  return Math.min(2.2, Math.max(1, a.len / b.len, a.h / b.h));
+}
+
+/** Shots that stand on her (her bridge and stern cameras): never pulled. */
+const ON_BOARD: ReadonlySet<ShotId> = new Set(["deck", "astern"]);
+
+/**
+ * The camera for a scripted shot; in a crossover, out from its target by
+ * `crossoverScale` (above the water only: an underwater shot keeps its
+ * murk, and a camera below its target keeps its height).
+ */
 export function shotView(shot: ShotId, ctx: ShotContext): View {
+  const v = storyShotView(shot, ctx);
+  const k = crossoverScale(ctx.hull, ctx.ship);
+  if (k <= 1 || ON_BOARD.has(shot) || v.pos[1] < 0 || v.target[1] < 0) return v;
+  const [tx, ty, tz] = v.target;
+  const dy = v.pos[1] - ty;
+  return {
+    ...v,
+    pos: [
+      tx + (v.pos[0] - tx) * k,
+      dy > 0 ? ty + dy * k : v.pos[1],
+      tz + (v.pos[2] - tz) * k,
+    ],
+  };
+}
+
+function storyShotView(shot: ShotId, ctx: ShotContext): View {
   const w = bowBody(ctx);
   const s = sternBody(ctx);
   switch (shot) {
