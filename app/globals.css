@@ -274,6 +274,29 @@ button:focus-visible {
   animation: fadeIn 0.3s ease-out;
 }
 
+/* Homepage portfolio: each band rises in as it scrolls into view, where the
+   browser supports scroll-driven animations; elsewhere it is simply shown. */
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: revealUp linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
 /* Scale down animation for minimize */
 @keyframes scaleDown {
   from {

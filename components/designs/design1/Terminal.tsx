@@ -8,11 +8,9 @@ import {
   type ReactNode,
 } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import About from "./About";
 import InteractivePrompt from "./InteractivePrompt";
 import Bio from "./Bio";
 import Links from "./Links";
-import Skills from "./Skills";
 import Whoami from "./Whoami";
 import SideProjects from "./SideProjects";
 import { SPINNER_VERBS } from "./Spinner";
@@ -33,10 +31,25 @@ interface BootStep {
   content: ReactNode;
 }
 
+/** Navigation keys: they scroll the page or move focus, so they never skip. */
+const NON_SKIP_KEYS = new Set([
+  "Tab",
+  "Shift",
+  "Escape",
+  " ",
+  "PageDown",
+  "PageUp",
+  "ArrowDown",
+  "ArrowUp",
+  "Home",
+  "End",
+]);
+
+/** The portfolio below covers skills and life off the clock; `skills` and
+ *  `cat about.txt` still work as commands. */
 const BOOT_STEPS: readonly BootStep[] = [
   { id: "whoami", tool: "Bash", arg: "whoami", content: <Whoami /> },
   { id: "bio", tool: "Read", arg: "bio.txt", content: <Bio /> },
-  { id: "about", tool: "Read", arg: "about.txt", content: <About /> },
   {
     id: "games",
     tool: "Bash",
@@ -44,7 +57,6 @@ const BOOT_STEPS: readonly BootStep[] = [
     content: <SideProjects />,
   },
   { id: "shipped", tool: "Update Todos", content: <Shipped /> },
-  { id: "skills", tool: "Read", arg: "skills.md", content: <Skills /> },
   { id: "links", tool: "Read", arg: "links.txt", content: <Links /> },
 ];
 
@@ -102,16 +114,12 @@ export default function Terminal({
     const skip = (e: KeyboardEvent) => {
       // Navigation, shortcuts and keys meant for a control (the theme menu,
       // a link) shouldn't skip.
-      if (
-        e.key === "Tab" ||
-        e.key === "Shift" ||
-        e.key === "Escape" ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey
-      ) {
+      if (NON_SKIP_KEYS.has(e.key) || e.metaKey || e.ctrlKey || e.altKey) {
         return;
       }
+      // The portfolio below the terminal scrolls: typing down there isn't
+      // meant for the prompt.
+      if (window.scrollY > window.innerHeight / 2) return;
       if (
         e.target instanceof Element &&
         e.target.closest("button, a, input, select, textarea")
@@ -120,8 +128,8 @@ export default function Terminal({
       }
       // The input exists by the time the browser acts on this key, so stop
       // the keys it would take: Enter would submit an empty command and a
-      // letter would be typed twice. Others (F5, Space, PageDown) still work.
-      const isPrintable = e.key.length === 1 && e.key !== " ";
+      // letter would be typed twice. Others (F5) still work.
+      const isPrintable = e.key.length === 1;
       if (e.key === "Enter" || isPrintable) e.preventDefault();
       if (isPrintable) setSeedInput(e.key);
       focusWhenReadyRef.current = true;
@@ -135,7 +143,7 @@ export default function Terminal({
     if (!isBootComplete) return;
     if (focusWhenReadyRef.current) {
       focusWhenReadyRef.current = false;
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     }
   }, [isBootComplete]);
 
