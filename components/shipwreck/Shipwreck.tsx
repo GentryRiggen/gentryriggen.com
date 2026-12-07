@@ -37,6 +37,7 @@ import {
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import {
   foundOf,
+  hasRammed,
   hasWalked,
   likeStoryOf,
   liveryOf,
@@ -45,6 +46,7 @@ import {
   whatIfOf,
   withFound,
   withLivery,
+  withRammed,
   withRammer,
   withShip,
   withWalked,
@@ -435,14 +437,16 @@ export default function Shipwreck() {
       const holes = new Set(openings.map((o) => o.compartmentId)).size;
       trackStart(mode, mode === "real" ? 0 : choice.ids.length, id);
       update((v) =>
-        // Her real run seen (a ram run is not her real afternoon).
-        mode === "real" && !ram
-          ? { ...v, seen: { ...v.seen, realNight: true } }
-          : // A crossover's What if is not kept (her own spots differ),
-            // nor a ram What if (R12).
-            story !== id || ram
-            ? v
-            : withWhatIf(v, id, choice)
+        // A ship crash played: its card's "New!" goes (1.34.1).
+        ram
+          ? withRammed(v)
+          : // Her real run seen.
+            mode === "real"
+            ? { ...v, seen: { ...v.seen, realNight: true } }
+            : // A crossover's What if is not kept (her own spots differ).
+              story !== id
+              ? v
+              : withWhatIf(v, id, choice)
       );
       setRun((r) => ({
         id: (r?.id ?? 0) + 1,
@@ -816,6 +820,7 @@ export default function Shipwreck() {
           onLikeStory={chooseLikeStory}
           rammer={rammer}
           onRammer={chooseRammer}
+          rammedOnce={hasRammed(save)}
           onRealNight={() =>
             startRun("real", { ids: realWhatIfIds(spec), portholesOpen: true })
           }

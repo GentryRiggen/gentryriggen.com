@@ -18,11 +18,12 @@ async function openGame(page: Page) {
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
 }
 
-/** Picks `ship` and opens the Hawke crash in the wreck tray, with real taps. */
+/** Picks `ship` and taps the Ship crash card in the wreck tray (1.34.1). */
 async function openHawkeCrash(page: Page, ship: string) {
   await page.getByTestId(`shipwreck-ship-${ship}`).click();
   await page.getByTestId("shipwreck-wreck-button").click();
-  await page.getByTestId("shipwreck-wreck-olympic").click();
+  await expect(page.getByTestId("shipwreck-wreck-crash-new")).toBeVisible();
+  await page.getByTestId("shipwreck-wreck-crash").click();
   await expect(page.getByTestId("shipwreck-rammers")).toBeVisible();
 }
 
@@ -76,8 +77,8 @@ test("the picker greys her own ship: she can't bump into herself @smoke", async 
   const errors = collectErrors(page);
   await openGame(page);
   await openHawkeCrash(page, "titanic");
-  // HMS Hawke is the default.
-  await expect(page.getByTestId("shipwreck-rammer-hawke")).toHaveAttribute(
+  // The Fitzgerald comes in first (the boys' ask).
+  await expect(page.getByTestId("shipwreck-rammer-fitzgerald")).toHaveAttribute(
     "aria-checked",
     "true"
   );
@@ -254,17 +255,17 @@ test('HMS Hawke stays the default: the Olympic\'s own afternoon still ends "She 
   await openGame(page);
   await page.getByTestId("shipwreck-ship-olympic").click();
   await page.getByTestId("shipwreck-wreck-button").click();
-  await expect(page.getByTestId("shipwreck-rammer-hawke")).toHaveAttribute(
+  // Her own Hawke card is chosen, with no row of ships.
+  await expect(page.getByTestId("shipwreck-wreck-olympic")).toHaveAttribute(
     "aria-checked",
     "true"
   );
-  await expect(page.getByTestId("shipwreck-rammer-help")).toHaveText(
-    "HMS Hawke bumps into her, just like the real afternoon."
-  );
-  // Choosing another ship, then HMS Hawke again, is the story as it was.
+  await expect(page.getByTestId("shipwreck-rammers")).toBeHidden();
+  // A ship crash, then the HMS Hawke card again, is the story as it was.
+  await page.getByTestId("shipwreck-wreck-crash").click();
   await page.getByTestId("shipwreck-rammer-carpathia").click();
   await page.getByTestId("shipwreck-wreck-button").click();
-  await page.getByTestId("shipwreck-rammer-hawke").click();
+  await page.getByTestId("shipwreck-wreck-olympic").click();
   expect(await page.evaluate(() => window.__shipwreck!.rammer!())).toBe(
     "hawke"
   );

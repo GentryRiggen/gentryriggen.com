@@ -36,6 +36,11 @@ export interface ShipwreckSave {
      * (an older save; nothing is reset).
      */
     walked?: boolean;
+    /**
+     * Played a ship crash once (1.34.1): the Ship crash card's "New!" goes.
+     * Missing: not yet.
+     */
+    rammed?: boolean;
   };
   /** Ids of the openings tried in the last Titanic What if? run (1.0). */
   lastWhatIf: string[];
@@ -228,6 +233,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       realNight: seen.realNight === true,
       endings,
       ...(seen.walked === true ? { walked: true } : {}),
+      ...(seen.rammed === true ? { rammed: true } : {}),
     },
     lastWhatIf,
   };
@@ -399,6 +405,17 @@ export function hasWalked(save: ShipwreckSave): boolean {
 export function withWalked(save: ShipwreckSave): ShipwreckSave {
   if (hasWalked(save)) return save;
   return { ...save, seen: { ...save.seen, walked: true } };
+}
+
+/** Whether the player has played a ship crash (ram mode) once. */
+export function hasRammed(save: ShipwreckSave): boolean {
+  return save.seen.rammed === true;
+}
+
+/** The save with a ship crash remembered (the same save when already so). */
+export function withRammed(save: ShipwreckSave): ShipwreckSave {
+  if (hasRammed(save)) return save;
+  return { ...save, seen: { ...save.seen, rammed: true } };
 }
 
 /** The livery id the save chose for `ship` (unchecked), or null. */

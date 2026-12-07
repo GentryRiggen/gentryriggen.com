@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.34.1",
+    date: "2026-12-06",
+    title: "Ship crash is easy to find",
+    highlights: [
+      "Tap the wreck button and there's a big new Ship crash! card. Tap it, then pick which ship bumps into yours",
+      "The HMS Hawke card is just the Olympic's real story again",
+    ],
+  },
+  {
     version: "1.34.0",
     date: "2026-12-06",
     title: "Who bumps into her?",
