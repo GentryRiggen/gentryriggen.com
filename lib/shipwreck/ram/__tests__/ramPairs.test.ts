@@ -35,28 +35,45 @@ const set = (r: ShipId, targets: Partial<Record<ShipId, Fate>>) => {
   for (const t of SHIP_IDS)
     if (t !== r) FATES[`${r}>${t}`] = [targets[t] ?? "afloat", "afloat"];
 };
-set("titanic", { lusitania: "floor", fitzgerald: "sank" });
-set("olympic", { lusitania: "floor", fitzgerald: "sank" });
+// The Icon of the Seas (1.35) as the target: she lists 11–16° and settles
+// onto the floor from every rammer but the Lusitania and the Carpathia,
+// which leave her afloat at about 13°.
+set("titanic", { lusitania: "floor", fitzgerald: "sank", icon: "floor" });
+set("olympic", { lusitania: "floor", fitzgerald: "sank", icon: "floor" });
 set("lusitania", { fitzgerald: "sank", carpathia: "floor" });
-set("fitzgerald", { lusitania: "floor" });
+set("fitzgerald", { lusitania: "floor", icon: "floor" });
 set("carpathia", { lusitania: "floor", fitzgerald: "sank" });
 const SINK_THREE: Partial<Record<ShipId, Fate>> = {
   lusitania: "floor",
   fitzgerald: "sank",
   carpathia: "floor",
 };
-set("britannic", SINK_THREE);
-set("concordia", SINK_THREE);
-set("poseidon", SINK_THREE);
+set("britannic", { ...SINK_THREE, icon: "floor" });
+set("concordia", { ...SINK_THREE, icon: "floor" });
+set("poseidon", { ...SINK_THREE, icon: "floor" });
+// The Icon (about 110,000 t at 22 knots) as the rammer: she sends the
+// Lusitania, the Carpathia and the Poseidon to the floor, sinks the
+// Fitzgerald and floats the rest home.
+set("icon", {
+  lusitania: "floor",
+  carpathia: "floor",
+  poseidon: "floor",
+  fitzgerald: "sank",
+});
 
 /** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
  *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
  *  centreline at every height it meets, with few of the rammer's own
- *  decks in her side's heights left to crush. */
+ *  decks in her side's heights left to crush. The Icon and the Poseidon
+ *  (1.35) are the two big cruise ships: her flared bow and their deep
+ *  sides hold the approach to its limit both ways. */
 const LIMITED = new Set([
   "lusitania>fitzgerald",
   "concordia>fitzgerald",
   "poseidon>fitzgerald",
+  "icon>fitzgerald",
+  "icon>poseidon",
+  "poseidon>icon",
 ]);
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

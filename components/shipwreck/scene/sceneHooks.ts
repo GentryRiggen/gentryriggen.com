@@ -3,6 +3,7 @@ import { placeFor, type PlaceId } from "@/lib/shipwreck/places";
 import {
   eventsSeen,
   phaseAt,
+  stageStory,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import { nextBoardable } from "@/lib/shipwreck/boatRide";
@@ -54,7 +55,8 @@ export function sceneHooks(
       const s = get();
       return {
         ship: s.ship,
-        wreck: s.wreck ?? s.ship,
+        // The story on the stage: never a ship with no wreck (the Icon).
+        wreck: stageStory(s),
         t: s.t,
         realT: s.realT,
         phase: phaseAt(s.track, s.t),

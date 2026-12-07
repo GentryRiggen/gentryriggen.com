@@ -1634,3 +1634,62 @@ test("the Olympic's paint tray has her White Star 1911 and her dazzle 1918", asy
     "night"
   );
 });
+
+test("the Icon of the Seas: sailing today, she plays the Titanic's iceberg, with no star of her own (1.35)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+  await page.getByTestId("shipwreck-ship-icon").click();
+  await expect(page.getByTestId("shipwreck-sailing-today-icon")).toBeVisible();
+  const button = page.getByTestId("shipwreck-wreck-button");
+  await expect(button).toHaveAttribute("data-wreck", "titanic");
+  await expect(button).toHaveAttribute("data-like-story", "true");
+  await expect(page.getByTestId("shipwreck-parent-line")).toContainText(
+    "never sunk"
+  );
+  await expect(page.getByTestId("shipwreck-real-night")).toHaveText("Play");
+  // Her wreck tray: every other ship's wreck, none of them hers or starred.
+  await button.click();
+  await expect(page.getByTestId("shipwreck-wrecks")).toBeVisible();
+  await expect(
+    page.locator('[data-testid^="shipwreck-wreck-real-"]')
+  ).toHaveCount(0);
+  await expect(page.getByTestId("shipwreck-wreck-icon")).toHaveCount(0);
+  await expect(page.getByTestId("shipwreck-sink-like")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await page.screenshot({ path: "test-results/icon-wreck-tray.png" });
+  // Choosing how she goes closes the tray.
+  await page.getByTestId("shipwreck-sink-like").click();
+  await expect(page.getByTestId("shipwreck-wrecks")).toHaveCount(0);
+  // Kept after a reload, still on the Titanic's iceberg.
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+  await expect(page.getByTestId("shipwreck-ship-icon")).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await expect(button).toHaveAttribute("data-wreck", "titanic");
+  await page.screenshot({ path: "test-results/icon-title.png" });
+  // Play: a few seconds of her run on the Titanic's night.
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.getState!().wreck))
+    .toBe("titanic");
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "icon"
+  );
+  await page.waitForTimeout(4000);
+  expect(
+    await page.evaluate(() => window.__shipwreck!.getState!().t)
+  ).toBeGreaterThan(0);
+  await page.screenshot({ path: "test-results/icon-playing.png" });
+  expect(errors).toEqual([]);
+});

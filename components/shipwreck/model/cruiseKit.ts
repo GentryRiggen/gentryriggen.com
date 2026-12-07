@@ -212,12 +212,17 @@ export interface BalconyTiersOptions {
   bridgeDeck: string;
   /** Round the forward tiers' fronts over this length. */
   roundFwd: number;
+  /**
+   * False: no floor tiers between the balcony decks (a long ship draws
+   * them as `balconyFloors` instead, far fewer triangles); default true.
+   */
+  floors?: boolean;
 }
 
 /**
  * Her balcony tiers: on each deck a flush after end and a forward end (the
- * bridge on its deck), a thin floor over the balconies (but the lowest's),
- * then the shaded back wall up all of them.
+ * bridge on its deck), a thin floor over the balconies (but the lowest's;
+ * none with `floors: false`), then the shaded back wall up all of them.
  */
 export function balconyTiers(o: BalconyTiersOptions): Block[] {
   const flush = (
@@ -243,7 +248,7 @@ export function balconyTiers(o: BalconyTiersOptions): Block[] {
         { roundFwd: o.roundFwd, under: true }
       )
     );
-    if (deck !== o.decks[0])
+    if (deck !== o.decks[0] && o.floors !== false)
       blocks.push({
         id: `balcony-floor-${deck}`,
         x0: o.span[0],
@@ -316,6 +321,48 @@ export function balconyFronts(
           color: o.partition,
         });
     }
+  }
+  return boxes;
+}
+
+/**
+ * The floors between balcony decks as painted slabs (`balconyTiers` with
+ * `floors: false`): on each balcony deck but the lowest, `runs` straight
+ * slabs a side following her side, from it in to just inside the back wall
+ * (`depth`), 0.3 m thick under the deck's line. Twelve triangles a slab,
+ * where a floor tier costs 24 a column (the Icon's 365 m: 39k triangles
+ * down to under 7k); its runs as long as the glass's, so both split alike
+ * where she breaks.
+ */
+export function balconyFloors(
+  f: Pick<CruiseFrame, "Z" | "edge">,
+  o: {
+    decks: readonly string[];
+    span: [number, number];
+    depth: number;
+    runs: number;
+    color: number;
+  }
+): BoxPart[] {
+  const { edge } = f;
+  const boxes: BoxPart[] = [];
+  const deep = o.depth + 0.3;
+  const len = (o.span[1] - o.span[0]) / o.runs;
+  for (const deck of o.decks.slice(1)) {
+    const z = f.Z(deck) - 0.15;
+    for (const s of SIDES)
+      for (let i = 0; i < o.runs; i += 1) {
+        const xa = o.span[0] + i * len;
+        const xb = xa + len;
+        const ya = edge(xa);
+        const yb = edge(xb);
+        boxes.push({
+          c: [(xa + xb) / 2, s * ((ya + yb) / 2 - deep / 2), z],
+          size: [Math.hypot(len, yb - ya), deep, 0.3],
+          color: o.color,
+          yaw: s * Math.atan2(yb - ya, len),
+        });
+      }
   }
   return boxes;
 }
@@ -476,12 +523,16 @@ export function radarMastBoxes(
  * white piers, `radius` m, `drumH` tall, its floor at `z`) and over it a
  * lat-long dome of `rows` × `cols` panes, `domeH` high, ribbed along every
  * meridian and parallel. All one recipe part; `buildShip.ts` draws the
- * glass in one list, the ribs in another (dropped on the low tiers).
+ * glass in one list, the ribs in another (dropped on the low tiers). With
+ * `fore` and `aft` (the Icon's AquaDome) its plan is a drop: `radius` m
+ * across either side, `fore` forward of `x` and `aft` aft (`domePlan`).
  */
 export function glassDome(o: {
   x: number;
   z: number;
   radius: number;
+  fore?: number;
+  aft?: number;
   drumH: number;
   domeH: number;
   rows: number;
@@ -491,6 +542,36 @@ export function glassDome(o: {
   drum: number;
 }): NonNullable<ShipRecipe["ballrooms"]>[number] {
   return { ...o };
+}
+
+/**
+ * A point on a domed room's plan (`glassDome`, with `fore`/`aft` a drop
+ * shape: a half-ellipse forward of `x`, a longer one aft): at angle `t`
+ * from ahead (towards port), `k` of the way out from its middle, `grow` m
+ * further out on every axis. Round when `fore` and `aft` are missing.
+ */
+export function domePlan(
+  b: { x: number; radius: number; fore?: number; aft?: number },
+  t: number,
+  k = 1,
+  grow = 0
+): [number, number] {
+  const c = Math.cos(t);
+  const along = (c >= 0 ? (b.fore ?? b.radius) : (b.aft ?? b.radius)) + grow;
+  return [b.x + k * along * c, k * (b.radius + grow) * Math.sin(t)];
+}
+
+/** The outward normal in plan at `t` on `domePlan` (unit, [x, y]). */
+export function domeNormal(
+  b: { radius: number; fore?: number; aft?: number },
+  t: number
+): [number, number] {
+  const c = Math.cos(t);
+  const along = c >= 0 ? (b.fore ?? b.radius) : (b.aft ?? b.radius);
+  const nx = c / along;
+  const ny = Math.sin(t) / b.radius;
+  const n = Math.hypot(nx, ny);
+  return [nx / n, ny / n];
 }
 
 // ---------------------------------------------------------------------------
@@ -676,8 +757,12 @@ export function emergencyMask(
 // ---------------------------------------------------------------------------
 // Rails.
 
-/** Rail runs along her edges and across her decks. */
-export function railKit(): {
+/**
+ * Rail runs along her edges and across her decks, a post every `step` m
+ * (1.6 by default; a longer step on a very long ship keeps her posts, one
+ * instance each, in budget where they are too fine to see apart).
+ */
+export function railKit(step = 1.6): {
   rails: RailRun[];
   edgeRun(x0: number, x1: number, z: number, hw: (x: number) => number): void;
   acrossRun(x: number, z: number, halfWidth: number): void;
@@ -688,7 +773,7 @@ export function railKit(): {
     edgeRun(x0, x1, z, hw) {
       for (const s of SIDES) {
         const pts: V3[] = [];
-        const count = Math.max(2, Math.ceil((x1 - x0) / 1.6));
+        const count = Math.max(2, Math.ceil((x1 - x0) / step));
         for (let i = 0; i <= count; i += 1) {
           const x = x0 + ((x1 - x0) * i) / count;
           pts.push([x, s * hw(x), z]);
@@ -698,7 +783,7 @@ export function railKit(): {
     },
     acrossRun(x, z, halfWidth) {
       const pts: V3[] = [];
-      const count = Math.ceil((2 * halfWidth) / 1.6);
+      const count = Math.ceil((2 * halfWidth) / step);
       for (let i = 0; i <= count; i += 1)
         pts.push([x, -halfWidth + (2 * halfWidth * i) / count, z]);
       rails.push({ points: pts });

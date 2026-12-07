@@ -8,9 +8,10 @@ import {
   type RunOpening,
   type ShipId,
   type ShipSpec,
+  type WreckId,
   isDeckOpening,
 } from "./ships/types";
-import { getShip, specFor } from "./ships";
+import { defaultWreckOf, getShip, specFor } from "./ships";
 import {
   isRamMode,
   ramRun,
@@ -198,9 +199,10 @@ export interface PlaybackState {
   /**
    * The wreck she plays (any ship in any wreck): the ship whose story it
    * is, or null for her own. `stageSpec` is the pair's spec, `stageStory`
-   * the story's ship.
+   * the story's ship. Never null for a ship with no wreck of her own (the
+   * Icon of the Seas): her default story.
    */
-  wreck: ShipId | null;
+  wreck: WreckId | null;
   /** The track so far (live arrays while computing), or null before a run. */
   track: SimTrack | null;
   /** The holes in her hull this run was started with (the real night's or
@@ -315,11 +317,11 @@ export interface PlaybackActions {
     options?: StartOptions
   ): void;
   /**
-   * Puts another ship (or another wreck: `wreck`, default her own) on the
-   * stage: a different one drops the run (the game then starts her own;
-   * the scene rebuilds the model).
+   * Puts another ship (or another wreck: `wreck`, default her own, or her
+   * default story: `defaultWreckOf`) on the stage: a different one drops
+   * the run (the game then starts her own; the scene rebuilds the model).
    */
-  setShip(ship: ShipId, wreck?: ShipId): void;
+  setShip(ship: ShipId, wreck?: WreckId): void;
   /** Steps the runner for up to `budgetMs`; call once per frame until done. */
   pump(budgetMs?: number): void;
   /**
@@ -414,8 +416,8 @@ export function stageRammerSpec(
 }
 
 /** The ship whose story is on the stage (hers, or a crossover's wreck). */
-export function stageStory(s: Pick<PlaybackState, "ship" | "wreck">): ShipId {
-  return s.wreck ?? s.ship;
+export function stageStory(s: Pick<PlaybackState, "ship" | "wreck">): WreckId {
+  return s.wreck ?? defaultWreckOf(s.ship);
 }
 
 export type PlaybackStore = StoreApi<PlaybackState & PlaybackActions>;
@@ -816,8 +818,9 @@ export function createPlaybackStore(
           snapId: get().snapId + 1,
         });
       },
-      setShip(ship, story = ship) {
+      setShip(ship, asked) {
         const was = get();
+        const story = asked ?? defaultWreckOf(ship);
         const wreck = story === ship ? null : story;
         if (ship === was.ship && wreck === was.wreck) return;
         runner = null;

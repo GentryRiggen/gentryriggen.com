@@ -1,6 +1,7 @@
 import { whatIfOpenings } from "../sim/run";
 import {
   hullOpenings,
+  storyIdOf,
   type Compartment,
   type DeckOpening,
   type Opening,
@@ -51,7 +52,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
 
   const spec: ShipSpec = {
     ...withBoxes,
-    story: story.id,
+    story: storyIdOf(story),
     // The story's sea, place and time.
     seaDepthM: story.seaDepthM,
     clockStartS: story.clockStartS,

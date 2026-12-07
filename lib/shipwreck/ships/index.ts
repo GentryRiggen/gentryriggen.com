@@ -3,11 +3,12 @@ import { carpathia } from "./carpathia";
 import { concordia } from "./concordia";
 import { crossover } from "./crossover";
 import { fitzgerald } from "./fitzgerald";
+import { icon } from "./icon";
 import { lusitania } from "./lusitania";
 import { olympic } from "./olympic";
 import { poseidon } from "./poseidon";
 import { titanic } from "./titanic";
-import type { ShipId, ShipSpec } from "./types";
+import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
 export { titanic, TITANIC_BOATS } from "./titanic";
@@ -75,6 +76,17 @@ export {
   POSEIDON_LIVERIES,
   type PoseidonBoat,
 } from "./poseidon";
+export {
+  icon,
+  AQUADOME,
+  ICON_BOATS,
+  ICON_DECKS,
+  ICON_LIVERIES,
+  ICON_SUPERSTRUCTURE,
+  iconBox,
+  iconComp,
+  type IconBoat,
+} from "./icon";
 
 /** Every ship the game knows, in the order the title screen lists them. */
 export const SHIP_IDS = [
@@ -86,12 +98,27 @@ export const SHIP_IDS = [
   "britannic",
   "concordia",
   "poseidon",
+  "icon",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
   ? true
   : never = true;
 void ALL_SHIP_IDS;
+
+/**
+ * The ships with no wreck of their own (`ShipSpec.noWreck`): exactly what
+ * `WreckId` leaves out of `ShipId`. A test checks it against each ship's
+ * `noWreck`, and this fails to compile if `WreckId` disagrees with it.
+ */
+export const NO_WRECK_IDS = ["icon"] as const satisfies readonly ShipId[];
+type NoWreckId = (typeof NO_WRECK_IDS)[number];
+const WRECK_ID_MATCHES: [WreckId] extends [Exclude<ShipId, NoWreckId>]
+  ? [Exclude<ShipId, NoWreckId>] extends [WreckId]
+    ? true
+    : never
+  : never = true;
+void WRECK_ID_MATCHES;
 
 /** Every ship the game knows, by id. */
 export const SHIPS: Record<ShipId, ShipSpec> = {
@@ -103,7 +130,30 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   britannic,
   concordia,
   poseidon,
+  icon,
 };
+
+/**
+ * Every ship with a wreck of her own (a story), in SHIP_IDS order: the
+ * wreck tray's list. A ship with `noWreck` (the Icon of the Seas) is not
+ * one.
+ */
+export const WRECK_IDS: readonly WreckId[] = SHIP_IDS.filter(
+  (id): id is WreckId => !SHIPS[id].noWreck
+);
+
+/** Whether `v` names a ship with a wreck of her own (a save's `wreck`). */
+export function isWreckId(v: unknown): v is WreckId {
+  return (WRECK_IDS as readonly unknown[]).includes(v);
+}
+
+/** The story a ship plays with no wreck chosen: her own, or (a ship with no
+ *  wreck: `noWreck`) the one she plays by default. */
+export function defaultWreckOf(id: ShipId): WreckId {
+  // (An id from outside the game, never a ship's: no story but its own.)
+  const spec: ShipSpec | undefined = SHIPS[id];
+  return spec?.noWreck?.story ?? (id as WreckId);
+}
 
 export function getShip(id: ShipId): ShipSpec {
   return SHIPS[id];
@@ -114,14 +164,17 @@ const crossovers = new Map<string, ShipSpec>();
 /**
  * Ship `id` in the story of ship `wreck` (any ship in any wreck): her own
  * spec when `wreck` is hers or missing, else the crossover (one object
- * per pair, so it can be compared and cached by identity).
+ * per pair, so it can be compared and cached by identity). A ship with no
+ * wreck of her own (`noWreck`) with none chosen, or her own id, plays her
+ * default story (`defaultWreckOf`): she is never played in her own spec.
  */
-export function specFor(id: ShipId, wreck?: ShipId | null): ShipSpec {
-  if (!wreck || wreck === id) return SHIPS[id];
-  const key = `${id}>${wreck}`;
+export function specFor(id: ShipId, wreck?: WreckId | null): ShipSpec {
+  const story = !wreck || wreck === id ? defaultWreckOf(id) : wreck;
+  if (story === id) return SHIPS[id];
+  const key = `${id}>${story}`;
   let spec = crossovers.get(key);
   if (!spec) {
-    spec = crossover(SHIPS[id], SHIPS[wreck]);
+    spec = crossover(SHIPS[id], SHIPS[story]);
     crossovers.set(key, spec);
   }
   return spec;

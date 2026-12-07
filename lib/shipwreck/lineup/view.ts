@@ -119,20 +119,23 @@ export function clampView(
  * short) sees all of it. An upright screen would see the lying row as a
  * thin strip at the bottom, so it starts closer, the row's whole height
  * one and a half times over, from `startX` (the skyscraper), and the child
- * drags along it ("See them all" still shows everything).
+ * drags along it ("See them all" still shows everything). It widens to
+ * reach `endX` (the first ship's bow), so a phone never opens on half a
+ * ship (the Icon of the Seas is 365 m).
  */
 export function startView(
   b: Box,
   startX: number,
   standing: boolean,
   aspect: number,
-  pads: Pads = NO_PADS
+  pads: Pads = NO_PADS,
+  endX = startX
 ): View {
   const fit = fitView(b, aspect, pads);
   if (standing || aspect >= 1) return fit;
   const a = Math.max(0.05, aspect);
   const tall = ((b.y1 - b.y0) * C * a) / (2 * usable(pads));
-  const halfW = Math.min(fit.halfW, tall * 1.5);
+  const halfW = Math.min(fit.halfW, Math.max(tall * 1.5, (endX - startX) / 2));
   return clampView({ cx: startX + halfW, cy: fit.cy, halfW }, b, aspect, pads);
 }
 

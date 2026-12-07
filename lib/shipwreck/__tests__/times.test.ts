@@ -7,11 +7,11 @@ import {
   underLightOf,
   UNDER_LIGHT,
 } from "@/components/shipwreck/scene/underLight";
-import { SHIP_IDS } from "../ships";
+import { WRECK_IDS } from "../ships";
 import { resolveTime, timesOf } from "../times";
 
 describe("times of day (1.9)", () => {
-  it.each(SHIP_IDS)("%s: real first, no hour offered twice", (ship) => {
+  it.each(WRECK_IDS)("%s: real first, no hour offered twice", (ship) => {
     const ids = timesOf(ship).map((o) => o.id);
     expect(ids[0]).toBe("real");
     expect(new Set(ids).size).toBe(ids.length);
@@ -33,7 +33,7 @@ describe("times of day (1.9)", () => {
     expect(timesOf("britannic").map((o) => o.id)).not.toContain("morning");
   });
 
-  it.each(SHIP_IDS)(
+  it.each(WRECK_IDS)(
     "%s: real (or an hour she lacks) is her own scene exactly",
     (ship) => {
       expect(sceneSettingsFor(ship, null)).toBe(SCENE_SETTINGS[ship]);
@@ -43,7 +43,7 @@ describe("times of day (1.9)", () => {
     }
   );
 
-  it.each(SHIP_IDS)(
+  it.each(WRECK_IDS)(
     "%s: another hour keeps her place and is the same object each time",
     (ship) => {
       const real = SCENE_SETTINGS[ship];

@@ -1,5 +1,5 @@
 import { SHIPS, specFor } from "../../ships";
-import type { ShipId } from "../../ships/types";
+import type { ShipId, WreckId } from "../../ships/types";
 import { endWords, storyEndT } from "../../story";
 import { createSimRunner, simulate } from "../run";
 import { createStoryReplayRunner } from "../storyReplay";
@@ -9,8 +9,8 @@ import type { SimTrack } from "../track";
  * "Just like the real wreck" (1.29): a crossover copies the story's own
  * real night, at its pace, laid onto her hull.
  */
-const storyRuns = new Map<ShipId, SimTrack>();
-function storyRun(id: ShipId): SimTrack {
+const storyRuns = new Map<WreckId, SimTrack>();
+function storyRun(id: WreckId): SimTrack {
   let t = storyRuns.get(id);
   if (!t) {
     t = simulate(SHIPS[id], SHIPS[id].realNight);
@@ -19,7 +19,7 @@ function storyRun(id: ShipId): SimTrack {
   return t;
 }
 
-function replay(host: ShipId, story: ShipId): SimTrack {
+function replay(host: ShipId, story: WreckId): SimTrack {
   const runner = createStoryReplayRunner(
     specFor(host, story),
     SHIPS[story],
@@ -31,7 +31,7 @@ function replay(host: ShipId, story: ShipId): SimTrack {
 
 /** Her compartments whose middle lands in the story's compartment `id`
  *  (at the same share of the length): where the replay shows its water. */
-function mappedFrom(host: ShipId, story: ShipId, id: string): number[] {
+function mappedFrom(host: ShipId, story: WreckId, id: string): number[] {
   const h = SHIPS[host];
   const s = SHIPS[story];
   const c = s.compartments.find((k) => k.id === id)!;
@@ -77,7 +77,8 @@ describe("story replay", () => {
       ["fitzgerald", "titanic"],
       ["titanic", "fitzgerald"],
       ["carpathia", "lusitania"],
-    ] as [ShipId, ShipId][]) {
+      ["icon", "titanic"],
+    ] as [ShipId, WreckId][]) {
       const spec = specFor(host, story);
       const run = replay(host, story);
       const boats = new Set(

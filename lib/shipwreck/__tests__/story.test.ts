@@ -1,3 +1,4 @@
+import { specFor } from "../ships";
 import { britannic } from "../ships/britannic";
 import { lusitania } from "../ships/lusitania";
 import { titanic } from "../ships/titanic";
@@ -236,5 +237,42 @@ describe("the new-ending badge (ruling R16)", () => {
     expect(showsNewEnding("titanic", "real", true)).toBe(true);
     expect(showsNewEnding("lusitania", "real", true)).toBe(true);
     expect(showsNewEnding("lusitania", "whatif", false)).toBe(false);
+  });
+});
+
+describe("the Icon of the Seas's end card (spec R6)", () => {
+  const NEVER =
+    "The real Icon of the Seas has never sunk: she is sailing today. This was pretend.";
+  const track = (extra: Partial<SimTrack>): SimTrack =>
+    ({
+      frames: [],
+      events: [],
+      outcome: "sank",
+      sankAtT: 3000,
+      brokeAtT: null,
+      breakX: null,
+      endT: 3000,
+      ...extra,
+    }) as SimTrack;
+
+  it("says she has never sunk, whatever happened in the game", () => {
+    for (const t of [
+      track({}),
+      track({ brokeAtT: 2000 }),
+      track({ outcome: "floated", sankAtT: null }),
+      track({ outcome: "capsized", sankAtT: null }),
+      track({ outcome: "aground", sankAtT: null }),
+    ]) {
+      for (const wreck of ["titanic", "olympic", "poseidon"] as const) {
+        const w = endWords(t, specFor("icon", wreck), 2);
+        const last = w.lines[w.lines.length - 1];
+        expect(last.endsWith(` ${NEVER}`)).toBe(true);
+      }
+    }
+  });
+
+  it("is said only for her", () => {
+    const w = endWords(track({}), specFor("poseidon", "titanic"), 2);
+    expect(w.lines.join(" ")).not.toMatch(/never sunk|sailing today/);
   });
 });

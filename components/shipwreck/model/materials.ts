@@ -10,7 +10,7 @@ import {
 } from "three";
 import { COLORS } from "./buildShip";
 import type { DazzleFrame, ShipTextures } from "./textures";
-import type { HullBand } from "./titanicRecipe";
+import type { HullBand, HullSweep } from "./titanicRecipe";
 
 /**
  * The model's materials. Few on purpose (every one is at least a draw
@@ -239,7 +239,38 @@ export interface HullPaint {
    * height amidships (the band follows the sheer from there).
    */
   band?: HullBand & { sheer0: number };
+  /**
+   * The boot-top rising into a wave at her bow (the Icon of the Seas's
+   * own paint, `HullSweep`): built into the shader when her default paint
+   * has it, switched off by a paint without it.
+   */
+  sweep?: HullSweep;
 }
+
+/**
+ * The sweep's rule (the hull shader, with a sweep): from `uSweep.x` (its
+ * after end) forward, the boot-top's upper edge rises by `uSweep.z` times
+ * the square of how far forward it is (`uSweep.y` is 1 / its length, so
+ * no division here), in `uSweepColor` (aft of `uSweep.x` the boot-top
+ * keeps its own colour); over it a line `uSweep.w` wide at
+ * the stem (as wide as it is far forward), half its width above, in
+ * `uSweepLine`. `uSweep.z` 0: off. No pow or sqrt (1.8.2's lesson).
+ */
+export const HULL_SWEEP_GLSL = `
+  {
+    float sx = clamp((vShip.x - uSweep.x) * uSweep.y, 0.0, 1.0);
+    float on = step(0.001, uSweep.z) * step(uSweep.x, vShip.x);
+    float top = uLoadWL + uBootTop + uSweep.z * sx * sx;
+    float wave = on * smoothstep(uLoadWL - aa, uLoadWL + aa, z) *
+      (1.0 - smoothstep(top - aa, top + aa, z));
+    float lw = uSweep.w * sx;
+    float lo = top + 0.5 * lw;
+    float crest = on * step(0.001, lw) *
+      smoothstep(lo - aa, lo + aa, z) *
+      (1.0 - smoothstep(lo + lw - aa, lo + lw + aa, z));
+    paint = mix(paint, uSweepColor, wave);
+    paint = mix(paint, uSweepLine, crest);
+  }`;
 
 /**
  * The GLSL that reads the dazzle at a point in the ship (three.js axes:
@@ -298,6 +329,22 @@ function hullValues(paint: HullPaint) {
   };
 }
 
+/** The sweep's uniforms' values (`HULL_SWEEP_GLSL`): all 0 for none. */
+function sweepValues(sweep: HullSweep | undefined) {
+  return {
+    uSweep: sweep
+      ? [
+          sweep.fromX,
+          1 / Math.max(1, sweep.toX - sweep.fromX),
+          sweep.rise,
+          sweep.line?.width ?? 0,
+        ]
+      : [0, 0, 0, 0],
+    uSweepColor: linear(sweep?.color ?? 0),
+    uSweepLine: linear(sweep?.line?.color ?? 0),
+  };
+}
+
 function hullMaterial(
   tex: ShipTextures,
   rivets: boolean,
@@ -330,6 +377,15 @@ function hullMaterial(
     ...(paint.dazzle ? dazzleUniforms(paint.dazzle, dazzleOn) : {}),
   };
   const dazzled = paint.dazzle !== undefined;
+  const swept = paint.sweep !== undefined;
+  const sw = sweepValues(paint.sweep);
+  const sweepUniforms = swept
+    ? {
+        uSweep: { value: sw.uSweep },
+        uSweepColor: { value: sw.uSweepColor },
+        uSweepLine: { value: sw.uSweepLine },
+      }
+    : null;
   const band = paint.band;
   const bandUniforms = band && {
     uGreen: { value: linear(band.color) },
@@ -380,7 +436,12 @@ function hullMaterial(
   }`
     : "";
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, bandUniforms ?? {});
+    Object.assign(
+      shader.uniforms,
+      uniforms,
+      bandUniforms ?? {},
+      sweepUniforms ?? {}
+    );
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -408,6 +469,13 @@ uniform vec4 uBand;
 uniform vec4 uCross;
 uniform float uCrossX[${MAX_CROSSES}];`
             : ""
+        }${
+          swept
+            ? `
+uniform vec4 uSweep;
+uniform vec3 uSweepColor;
+uniform vec3 uSweepLine;`
+            : ""
         }
 varying vec3 vShip;
 varying float vSheer;
@@ -427,7 +495,7 @@ float hullGlossy = 0.0;${dazzled ? DAZZLE_GLSL : ""}`
   float gold = smoothstep(vSheer - 0.25 - aa, vSheer - 0.25 + aa, z) *
     (1.0 - smoothstep(vSheer - 0.1 - aa, vSheer - 0.1 + aa, z));
   paint = mix(paint, uRed, red);
-  paint = mix(paint, uBoot, boot);
+  paint = mix(paint, uBoot, boot);${swept ? HULL_SWEEP_GLSL : ""}
   paint = mix(paint, uGold, gold);${bandGlsl}
   hullGlossy = 1.0 - red;
   if (!gl_FrontFacing) { paint = vec3(0.012, 0.009, 0.007); hullGlossy = 0.0; }
@@ -441,9 +509,9 @@ roughnessFactor = mix(0.85, 0.48, hullGlossy);`
       );
   };
   m.customProgramCacheKey = () =>
-    `shipwreck-hull-${rivets ? 1 : 0}${dazzled ? "-dazzle" : ""}${band ? "-band" : ""}`;
+    `shipwreck-hull-${rivets ? 1 : 0}${dazzled ? "-dazzle" : ""}${band ? "-band" : ""}${swept ? "-sweep" : ""}`;
   // The shader reads these objects every frame (tests read them too).
-  m.userData.hullUniforms = { ...uniforms, ...bandUniforms };
+  m.userData.hullUniforms = { ...uniforms, ...bandUniforms, ...sweepUniforms };
   return {
     m,
     set(next) {
@@ -458,6 +526,12 @@ roughnessFactor = mix(0.85, 0.48, hullGlossy);`
       m.normalScale.set(r, r);
       dazzleOn.value = next.dazzle && next.dazzleOn !== false ? 1 : 0;
       if (bandUniforms) setBand(bandUniforms, next.band);
+      if (sweepUniforms) {
+        const v = sweepValues(next.sweep);
+        sweepUniforms.uSweep.value = v.uSweep;
+        sweepUniforms.uSweepColor.value.copy(v.uSweepColor);
+        sweepUniforms.uSweepLine.value.copy(v.uSweepLine);
+      }
     },
   };
 }

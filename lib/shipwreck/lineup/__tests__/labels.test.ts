@@ -77,4 +77,28 @@ describe("placeLabels", () => {
     expect(ls.map((l) => l.id)).toEqual(expect.arrayContaining([...SHIP_IDS]));
     expect(overlap(ls)).toBeNull();
   });
+
+  it("names the Icon of the Seas and the Titanic, lying, on an upright iPad and a phone", () => {
+    for (const size of [
+      { w: 744, h: 1133 },
+      { w: 390, h: 844 },
+    ]) {
+      const ls = placeLabels(
+        placed,
+        fitView(bounds, size.w / size.h),
+        size,
+        null
+      );
+      expect(overlap(ls)).toBeNull();
+      for (const l of ls) {
+        expect(l.x - labelWidth(l.text) / 2).toBeGreaterThanOrEqual(0);
+        expect(l.x + labelWidth(l.text) / 2).toBeLessThanOrEqual(size.w);
+      }
+      if (size.w >= 744)
+        expect(ls.map((l) => l.id)).toEqual(
+          expect.arrayContaining(["icon", "titanic"])
+        );
+      else expect(ls.map((l) => l.id)).toContain("icon");
+    }
+  });
 });

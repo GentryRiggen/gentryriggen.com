@@ -26,6 +26,9 @@ import {
   CARPATHIA_HULL_BOXES,
   CONCORDIA_HULL_BOXES,
   POSEIDON_HULL_BOXES,
+  ICON_HULL_BOXES,
+  iconBridgeView,
+  iconSternView,
   clampAboveGround,
   groundFor,
   OLYMPIC_ASTERN_S,
@@ -39,6 +42,8 @@ import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { icon } from "@/lib/shipwreck/ships/icon";
+import { WRECK_IDS } from "@/lib/shipwreck/ships";
 import {
   orbitOnceCapsized,
   poseidonShot,
@@ -1108,5 +1113,130 @@ describe("ram mode's cameras (R17)", () => {
       }
     // No rammer drawn: the Hawke's run-in shot.
     expect(ramRunInView(ctx("starboard"), -20, 1)).toBeNull();
+  });
+});
+
+describe("the Icon of the Seas's camera", () => {
+  const boxes = hullBoxesFor("icon");
+  const deg = Math.PI / 180;
+  const SEA = 3800;
+  const insideAny = (l: readonly number[]) =>
+    boxes.some(
+      (b) =>
+        l[0] > b.x[0] &&
+        l[0] < b.x[1] &&
+        l[1] > b.y[0] &&
+        l[1] < b.y[1] &&
+        l[2] > b.z[0] &&
+        l[2] < b.z[1]
+    );
+  // Afloat and level at her draught.
+  const afloat: BodyPose = {
+    part: "whole",
+    x: 0,
+    y: 0,
+    z: -icon.draught,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  };
+  const ctxIn = (ship: (typeof WRECK_IDS)[number], t: number): ShotContext => ({
+    t,
+    wall: t,
+    bodies: [afloat],
+    breakX: null,
+    seaDepthM: SEA,
+    ship,
+    hull: "icon",
+    hitX: -20,
+    hitT: 0,
+  });
+
+  it("sizes her hull boxes from her data: 365 m, her beam, up to the AquaDome", () => {
+    expect(boxes).toBe(ICON_HULL_BOXES);
+    const xs = boxes.flatMap((b) => b.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(360);
+    const ys = boxes.flatMap((b) => b.y);
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(icon.beam / 2);
+    expect(Math.max(...ys)).toBeLessThan(icon.beam / 2 + 0.6);
+    // The dome's crown over deck 20 (the top deck).
+    const zs = boxes.flatMap((b) => b.z);
+    expect(Math.max(...zs)).toBeGreaterThanOrEqual(icon.decks[0].z + 4);
+  });
+
+  for (const rollDeg of [0, 90, 180])
+    it(`never leaves an orbiting camera inside her at ${rollDeg}°`, () => {
+      const pose: BodyPose = { ...afloat, roll: rollDeg * deg };
+      const c = shipToThree(pose, [0, 0, 35]);
+      for (let a = 0; a < 360; a += 20)
+        for (const el of [-50, -20, 0, 15, 40, 70])
+          for (const r of [6, 30, 90, 200]) {
+            const p: [number, number, number] = [
+              c[0] + Math.cos(a * deg) * Math.cos(el * deg) * r,
+              c[1] + Math.sin(el * deg) * r,
+              c[2] + Math.sin(a * deg) * Math.cos(el * deg) * r,
+            ];
+            const g = clampAboveFloor(p, SEA, 3);
+            const out = keepClear(
+              inShipFrame(pose, g),
+              pose,
+              SEA,
+              boxes,
+              0.6,
+              3
+            );
+            expect(insideAny(out)).toBe(false);
+          }
+    });
+
+  it("stands her bridge and stern cameras outside her", () => {
+    const ctx = ctxIn("titanic", 100);
+    for (const v of [iconBridgeView(ctx), iconSternView(ctx)])
+      expect(insideAny(inShipFrame(afloat, v.pos))).toBe(false);
+  });
+
+  it("never puts a story's cinematic lens inside her (crossovers, afloat)", () => {
+    const shots: ShotId[] = [
+      "establishing",
+      "along-hull",
+      "lifeboat",
+      "wide-starboard",
+      "break",
+      "plunge",
+      "follow-bow",
+      "wreck",
+      "afternoon",
+      "run-in",
+      "hit",
+      "list",
+      "boats",
+      "port-boats",
+      "bow-down",
+      "morning",
+      "turn",
+      "storm",
+      "storm-beam",
+      "deck",
+      "sisters",
+      "going",
+      "strike",
+      "stern-roll",
+      "parts",
+      "astern",
+      "giglio",
+      "giglio-strike",
+      "giglio-drift",
+      "giglio-boats",
+      "hawke-astern",
+      "stern-down",
+    ];
+    const inside: string[] = [];
+    for (const ship of WRECK_IDS)
+      for (const t of [5, 100, 700])
+        for (const shot of shots) {
+          const l = inShipFrame(afloat, shotView(shot, ctxIn(ship, t)).pos);
+          if (insideAny(l)) inside.push(`${ship} ${shot} ${t}`);
+        }
+    expect(inside).toEqual([]);
   });
 });

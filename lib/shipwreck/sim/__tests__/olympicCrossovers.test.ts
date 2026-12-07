@@ -1,4 +1,11 @@
-import { SHIP_IDS, olympic, specFor, type ShipId } from "../../ships";
+import {
+  SHIP_IDS,
+  WRECK_IDS,
+  olympic,
+  specFor,
+  type ShipId,
+  type WreckId,
+} from "../../ships";
 import { simulate } from "../run";
 
 /**
@@ -21,6 +28,7 @@ import { simulate } from "../run";
  * | Britannic               | floated | 2.06 m     | aft-peak, tunnel-2      |
  * | Costa Concordia         | floated | 0.84 m     | wtc2                    |
  * | Poseidon                | floated | 0.89 m     | wtc2                    |
+ * | Icon of the Seas        | floated | 0.55 m     | wtc1                    |
  *
  * The Olympic in each other wreck (minutes after its first event) runs
  * as the Titanic does there (she is the Titanic's copy):
@@ -37,6 +45,8 @@ import { simulate } from "../run";
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "olympic");
+/** The other wrecks (a ship with no wreck of her own has none to play). */
+const OTHER_WRECKS = WRECK_IDS.filter((id) => id !== "olympic");
 
 const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   titanic: "floated",
@@ -46,9 +56,10 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "floated",
+  icon: "floated",
 };
 
-const IN_WRECK: Record<Exclude<ShipId, "olympic">, string> = {
+const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   titanic: "sank",
   lusitania: "floated",
   fitzgerald: "floated",
@@ -60,7 +71,7 @@ const IN_WRECK: Record<Exclude<ShipId, "olympic">, string> = {
 
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
-function run(ship: ShipId, wreck: ShipId) {
+function run(ship: ShipId, wreck: WreckId) {
   const spec = specFor(ship, wreck);
   const tr = simulate(spec, spec.realNight, {
     portholesOpen: true,
@@ -107,11 +118,11 @@ describe("the Hawke crash for every ship (R13)", () => {
     120_000
   );
 
-  it.each(OTHERS)(
+  it.each(OTHER_WRECKS)(
     "the Olympic in the %s's wreck plays to its end",
     (wreck) => {
       const { spec, tr } = run("olympic", wreck);
-      expect(tr.outcome).toBe(IN_WRECK[wreck as Exclude<ShipId, "olympic">]);
+      expect(tr.outcome).toBe(IN_WRECK[wreck as Exclude<WreckId, "olympic">]);
       // Only a collision story has a rammer.
       expect(spec.rammer).toBeUndefined();
       expect(spec.cause).not.toBe("collision");

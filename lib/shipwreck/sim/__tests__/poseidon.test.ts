@@ -41,10 +41,11 @@ const boxOf = (id: string) => poseidon.superstructure.find((s) => s.id === id);
 const compOf = (id: string) => poseidon.compartments.find((c) => c.id === id);
 
 describe("the Poseidon's data", () => {
-  it("is in the registry, last, a wave ship at 23:58 over 4,000 m", () => {
+  it("is in the registry, after the Concordia, a wave ship at 23:58 over 4,000 m", () => {
     expect(getShip("poseidon")).toBe(poseidon);
-    expect(SHIP_IDS[SHIP_IDS.length - 1]).toBe("poseidon");
-    expect(SHIP_IDS.indexOf("concordia")).toBe(SHIP_IDS.length - 2);
+    expect(SHIP_IDS.indexOf("poseidon")).toBe(
+      SHIP_IDS.indexOf("concordia") + 1
+    );
     expect(SHIPS.poseidon).toBe(poseidon);
     expect(poseidon.cause).toBe("wave");
     expect(poseidon.clockStartS).toBe(23 * 3600 + 58 * 60);

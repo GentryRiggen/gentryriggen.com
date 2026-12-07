@@ -1,5 +1,6 @@
 import type { HullStation, ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
+  balconyFloors,
   balconyFronts,
   balconyTiers,
   boatDavits,
@@ -14,6 +15,8 @@ import {
   railKit,
   recessBoats,
   twinScrews,
+  domeNormal,
+  domePlan,
 } from "../cruiseKit";
 
 /**
@@ -107,6 +110,46 @@ describe("the cruise kit", () => {
     const wall = upper.find((b) => b.id === "balcony-wall")!;
     expect(wall.h).toBe(6);
     expect(wall.inset).toBe(1.5);
+    // Without floor tiers (a long ship's slabs instead): the same less them.
+    const bare = balconyTiers({
+      paint,
+      decks,
+      aftEnd: { "5": -45, "6": -42 },
+      fwdEnd: { "5": 44, "6": 40 },
+      span: [-30, 30],
+      depth: 1.5,
+      shade: 0x888888,
+      tier: 3,
+      bridgeDeck: "6",
+      roundFwd: 8,
+      floors: false,
+    });
+    expect(bare.map((b) => b.id)).toEqual(
+      upper.map((b) => b.id).filter((id) => !id.startsWith("balcony-floor"))
+    );
+  });
+
+  it("lays floor slabs between the balcony decks, from her side in past the back wall", () => {
+    const slabs = balconyFloors(frame, {
+      decks: ["4", "5", "6"],
+      span: [-30, 30],
+      depth: 1.5,
+      runs: 6,
+      color: 0xffffff,
+    });
+    // Over all but the lowest deck: 6 runs, two sides, two decks.
+    expect(slabs).toHaveLength(24);
+    for (const b of slabs) {
+      const e = frame.edge(b.c[0]);
+      // Its outer face at her side, its inner one past the 1.5 m wall.
+      expect(Math.abs(b.c[1]) + b.size[1] / 2).toBeCloseTo(e, 1);
+      expect(Math.abs(b.c[1]) - b.size[1] / 2).toBeLessThan(e - 1.5);
+      // Just under the deck's line.
+      const deck = [frame.Z("5"), frame.Z("6")].find(
+        (z) => Math.abs(b.c[2] + 0.15 - z) < 1e-9
+      );
+      expect(deck).toBeDefined();
+    }
   });
 
   it("gives a glass run per panel and a partition per pitch on each balcony deck", () => {
@@ -197,6 +240,29 @@ describe("the cruise kit", () => {
     expect(lit).toBeLessThan(lights.length / 2);
   });
 
+  it("plans a round dome, or a drop with a short front and a long back", () => {
+    const round = { x: 10, radius: 8 };
+    expect(domePlan(round, 0)[0]).toBeCloseTo(18);
+    expect(domePlan(round, Math.PI / 2)[1]).toBeCloseTo(8);
+    const drop = { x: 100, radius: 16, fore: 13, aft: 17 };
+    expect(domePlan(drop, 0)[0]).toBeCloseTo(113);
+    expect(domePlan(drop, Math.PI)[0]).toBeCloseTo(83);
+    expect(domePlan(drop, Math.PI / 2)[1]).toBeCloseTo(16);
+    expect(domePlan(drop, Math.PI / 2, 0.5)[1]).toBeCloseTo(8);
+    expect(domePlan(drop, 0, 1, 2)[0]).toBeCloseTo(115);
+    // Normals are unit, outward, and square to the plan's edge.
+    for (let t = 0; t < 2 * Math.PI; t += 0.3) {
+      const [nx, ny] = domeNormal(drop, t);
+      expect(Math.hypot(nx, ny)).toBeCloseTo(1);
+      const [x0, y0] = domePlan(drop, t - 1e-4);
+      const [x1, y1] = domePlan(drop, t + 1e-4);
+      if (Math.abs(Math.cos(t)) > 0.01)
+        expect(nx * (x1 - x0) + ny * (y1 - y0)).toBeCloseTo(0, 6);
+      const [px, py] = domePlan(drop, t);
+      expect(nx * (px - drop.x) + ny * py).toBeGreaterThan(0);
+    }
+  });
+
   it("runs rails along both edges and across", () => {
     const k = railKit();
     k.edgeRun(-30, 30, 20, () => 9);
@@ -206,6 +272,11 @@ describe("the cruise kit", () => {
       expect(Math.abs(p[0])).toBeLessThanOrEqual(30);
       expect(Math.abs(p[1])).toBeLessThanOrEqual(9 + 1e-9);
     }
+    // A post every 1.6 m by default, or every `step` m.
+    expect(k.rails[0].points).toHaveLength(39);
+    const wide = railKit(3.2);
+    wide.edgeRun(-30, 30, 20, () => 9);
+    expect(wide.rails[0].points).toHaveLength(20);
   });
 
   it("makes her funnel, twin screws and rudders, and her names", () => {

@@ -1365,6 +1365,9 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
     lobby: posLobbyParts,
     "engine-room": posEngineParts,
   },
+  // None yet: her places are open decks or rooms high in her tiers whose
+  // X-ray shows the box's water alone (her rooms are a follow-up, R10).
+  icon: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

@@ -25,6 +25,9 @@ const BLACK_TOPSIDES = 0x121315;
 export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
   const own = base.paint ?? TITANIC_PAINT;
   const oldTopsides = own.hull?.topsides ?? BLACK_TOPSIDES;
+  // Her bow's wave (the Icon's) is her own paint's alone, as her marks.
+  const ownHull = { ...own.hull };
+  delete ownHull.sweep;
   const paint: ShipPaint = {
     ...own,
     funnel: fun.funnel,
@@ -33,7 +36,7 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
     mast: fun.mast ?? own.mast,
     boat: fun.boat ?? own.boat,
     hull: {
-      ...own.hull,
+      ...ownHull,
       topsides: fun.topsides,
       bottom: fun.bottom,
       boot: fun.boot ?? own.hull?.boot,

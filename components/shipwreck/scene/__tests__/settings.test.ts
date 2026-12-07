@@ -1,5 +1,5 @@
 import { Color, LinearSRGBColorSpace } from "three";
-import { SHIP_IDS } from "@/lib/shipwreck/ships";
+import { WRECK_IDS } from "@/lib/shipwreck/ships";
 import {
   buildCoastGeometry,
   coastToScene,
@@ -30,8 +30,8 @@ import otherShips from "./fixtures/otherShipsSettings.json";
 import otherTimes from "./fixtures/otherShipsTimes.json";
 
 describe("SCENE_SETTINGS", () => {
-  it("has a scene for every ship", () => {
-    for (const id of SHIP_IDS) expect(SCENE_SETTINGS[id]).toBeDefined();
+  it("has a scene for every wreck", () => {
+    for (const id of WRECK_IDS) expect(SCENE_SETTINGS[id]).toBeDefined();
   });
 
   it("keeps the Titanic's night exactly as 1.0 had it", () => {

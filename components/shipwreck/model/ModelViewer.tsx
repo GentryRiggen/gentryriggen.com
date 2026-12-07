@@ -22,6 +22,7 @@ import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
+import { icon } from "@/lib/shipwreck/ships/icon";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
@@ -40,7 +41,7 @@ import type { TitanicHandles } from "./shipModel";
 /**
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
- * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon` or `&ship=olympic`): orbit controls, a day light or
+ * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic` or `&ship=icon`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -87,6 +88,8 @@ const CAMERAS: Record<
   "side-port": { pos: [0, 24, -470], target: [-4, 24, 0] },
   // A and B decks close, from the starboard bow quarter.
   decks: { pos: [104, 30, 66], target: [36, 24, 0] },
+  // The Icon's water park, from over her starboard quarter.
+  park: { pos: [-100, 96, 80], target: [-156, 62, 0] },
 };
 
 /** Presets reframed for a ship whose stern is not the Titanic's. */
@@ -145,6 +148,25 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     astern: { pos: [-225, 34, 0], target: [-140, 26, 0] },
     funnel: { pos: [-20, 72, 55], target: [-74, 60, 0] },
   },
+  // The Icon of the Seas: 365 m and 20 decks, the AquaDome forward and
+  // the water park aft on top, three pods: everything further and higher.
+  icon: {
+    bow: { pos: [420, 105, 325], target: [16, 36, 0] },
+    "bow-port": { pos: [405, 95, -335], target: [-6, 32, 0] },
+    stern: { pos: [-330, 34, 215], target: [-140, 22, 0] },
+    side: { pos: [0, 44, 800], target: [2, 38, 0] },
+    top: { pos: [2, 720, 30], target: [2, 0, 0] },
+    bridge: { pos: [235, 70, 58], target: [140, 56, 0] },
+    "boat-deck": { pos: [36, 34, 64], target: [-4, 28, 18] },
+    "bow-close": { pos: [262, 30, 88], target: [172, 16, 0] },
+    "stern-close": { pos: [-250, 8, 80], target: [-168, 8, 0] },
+    astern: { pos: [-300, 56, 0], target: [-172, 42, 0] },
+    funnel: { pos: [-14, 92, 62], target: [-62, 72, 0] },
+    dome: { pos: [210, 92, 62], target: [145, 66, 0] },
+    keel: { pos: [-290, 90, 150], target: [-110, 40, 0] },
+    break: { pos: [10, 50, 560], target: [-20, 34, 0] },
+    "break-close": { pos: [20, 50, 110], target: [-20, 30, 0] },
+  },
   // A 558 ft intermediate liner: one funnel, four masts, wells.
   carpathia: {
     bow: { pos: [190, 45, 130], target: [20, 18, 0] },
@@ -179,7 +201,9 @@ function shipFromUrl(): ShipSpec {
               ? poseidon
               : id === "olympic"
                 ? olympic
-                : titanic;
+                : id === "icon"
+                  ? icon
+                  : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */
