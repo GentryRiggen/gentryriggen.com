@@ -65,6 +65,8 @@ describe("the Carpathia's data", () => {
       "titanic",
       "olympic",
       "lusitania",
+      "empress",
+      "storstad",
       "fitzgerald",
       "carpathia",
       "britannic",

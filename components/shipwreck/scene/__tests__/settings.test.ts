@@ -14,6 +14,9 @@ import {
   isDaylit,
   CARPATHIA_HIT,
   CONCORDIA_NIGHT,
+  EMPRESS_MIST,
+  MIST_CONTRAST,
+  mistDensity,
   moonPosition,
   FITZGERALD_HEADING_DEG,
   LUSITANIA_DAYLIGHT,
@@ -498,5 +501,62 @@ describe("the Poseidon's night (Task 9)", () => {
       ...SCENE_SETTINGS.fitzgerald,
       stormLight: 1,
     });
+  });
+});
+
+describe("the Empress's foggy night (R13)", () => {
+  const s = SCENE_SETTINGS.empress;
+
+  it("is the Titanic's night under fog: no sun, no coast, no iceberg", () => {
+    expect(s.timeOfDay).toBe("night");
+    expect(s.sun).toBeNull();
+    expect(s.coast).toBe(false);
+    expect(s.iceberg).toBe(false);
+    expect(s.moon).toBeUndefined();
+    expect(s.mist).toEqual({ visibilityM: EMPRESS_MIST.visibilityM });
+    expect(s.fog).toBe(EMPRESS_MIST.color);
+    // A calm river: no more ripple than the Titanic's glassy sea.
+    expect(s.chop!).toBeLessThanOrEqual(0.18);
+  });
+
+  it("lifts the fog a little over the clear night's horizon, so ships stand out", () => {
+    const mist = new Color(EMPRESS_MIST.color);
+    expect(mist.r + mist.g + mist.b).toBeGreaterThan(
+      NIGHT_FOG.r + NIGHT_FOG.g + NIGHT_FOG.b
+    );
+    // Still night: dark.
+    expect(Math.max(mist.r, mist.g, mist.b)).toBeLessThan(0.05);
+  });
+
+  it("is the only scene with fog on the water", () => {
+    for (const id of WRECK_IDS)
+      if (id !== "empress") expect(SCENE_SETTINGS[id].mist).toBeUndefined();
+  });
+
+  it("drops the fog at her other hours (the time button)", () => {
+    let others = 0;
+    for (const time of ["night", "afternoon", "morning", "sunset"]) {
+      const at = sceneSettingsFor("empress", time);
+      // (An hour she does not offer is her real night.)
+      if (at === s) continue;
+      others += 1;
+      expect(at.mist).toBeUndefined();
+    }
+    expect(others).toBeGreaterThan(0);
+    expect(sceneSettingsFor("empress", "real")).toBe(s);
+  });
+
+  it("leaves MIST_CONTRAST of a dark hull's contrast at the visibility", () => {
+    for (const v of [300, 600, 1200]) {
+      const d = mistDensity(v);
+      expect(Math.exp(-((d * v) ** 2))).toBeCloseTo(MIST_CONTRAST, 9);
+    }
+    // At 600 m: a ship 150 m off keeps most of her contrast, one 300 m
+    // off about half.
+    const d = mistDensity(600);
+    expect(Math.exp(-((d * 150) ** 2))).toBeGreaterThan(0.75);
+    expect(Math.exp(-((d * 300) ** 2))).toBeGreaterThan(0.35);
+    expect(Math.exp(-((d * 300) ** 2))).toBeLessThan(0.45);
+    expect(Number.isFinite(mistDensity(0))).toBe(true);
   });
 });

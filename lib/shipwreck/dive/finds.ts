@@ -685,6 +685,75 @@ const ARIZONA: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Empress of Ireland's finds (her wreck as it lies today, spec R17:
+ * plain facts about the ship, nothing of the people lost). She lies on
+ * her starboard side, so each is on her port (upper) side or her stern;
+ * none is drawn by her model, so each has a marker. Places from
+ * empress.ts (decks, bulkheads, stern); ours.
+ */
+const EMPRESS: readonly DiveFind[] = [
+  {
+    id: "chairs",
+    name: "Oak chairs",
+    line: "Wooden chairs and tables in the silt inside her.",
+    fact: "Inside her, oak chairs and tables seem to float in the soft silt the river has left over the years.",
+    // Her lower promenade, port side (the deck 17.2 m over the keel).
+    where: { on: "hull", x: 18, y: 8.5, z: 18.6 },
+    look: "plate",
+    source: S.empressPBS,
+  },
+  {
+    id: "light",
+    name: "A light",
+    line: "A light that once lit one of her rooms.",
+    fact: "Some of her lights still hang from the ceilings of her rooms, which are now tipped up steeply.",
+    // Her upper promenade, port side.
+    where: { on: "hull", x: -12, y: 6.5, z: 21 },
+    look: "window",
+    source: S.empressPBS,
+  },
+  {
+    id: "porthole",
+    name: "A porthole",
+    line: "A round brass window in her side.",
+    fact: "Divers brought up one of her brass portholes in the 1970s. Some things from her are in a museum by the river.",
+    // Her port side between the upper and shelter decks.
+    where: { on: "hull", x: 40, y: 9.98, z: 13.6 },
+    look: "porthole",
+    source: S.empressW,
+  },
+  {
+    id: "propeller",
+    name: "Her propeller",
+    line: "A big bronze propeller under her back end.",
+    fact: "She had two propellers, each with four blades. One is still here under her stern.",
+    // Her port screw, under the counter.
+    where: { on: "hull", x: -80, y: 4.2, z: 2.6 },
+    look: "propeller",
+    source: S.empressPC,
+  },
+  {
+    id: "rudder",
+    name: "Her rudder",
+    line: "The big flat rudder that steered her.",
+    fact: "Her rudder is still in its place under her stern, right behind the propellers.",
+    where: { on: "hull", x: -85.5, y: 0, z: 4 },
+    look: "rudder",
+    source: S.empressPC,
+  },
+  {
+    id: "bell",
+    name: "Where her bell hung",
+    line: "The spot at her front where her bell hung.",
+    fact: "Her brass bell was brought up by divers from Canada in 1964.",
+    // On her forecastle (its deck about 19 m over the keel there).
+    where: { on: "hull", x: 74, y: 0, z: 20.2 },
+    look: "bell",
+    source: S.empressW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -696,6 +765,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   poseidon: POSEIDON,
   normandie: NORMANDIE,
   arizona: ARIZONA,
+  empress: EMPRESS,
 };
 
 const NONE: readonly DiveFind[] = [];

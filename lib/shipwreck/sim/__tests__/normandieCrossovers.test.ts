@@ -19,6 +19,8 @@ import { simulate } from "../run";
  * | Titanic                     | aground | 26°       | 2,300 t            |
  * | Olympic                     | aground | 26°       | 2,300 t            |
  * | Lusitania                   | aground | 17°       | 2,000 t            |
+ * | Empress of Ireland          | aground | 24°       | 1,900 t            |
+ * | Storstad                    | floated |           |                    |
  * | Edmund Fitzgerald           | floated | 0°        | 400 t              |
  * | Carpathia                   | floated | 21°       | 780 t              |
  * | Britannic                   | aground | 19°       | 2,350 t            |
@@ -49,6 +51,8 @@ const IN_FIRE: Record<Other, string> = {
   titanic: "aground",
   olympic: "aground",
   lusitania: "aground",
+  empress: "aground",
+  storstad: "floated",
   fitzgerald: "floated",
   carpathia: "floated",
   britannic: "aground",
@@ -62,6 +66,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   titanic: "floated",
   olympic: "floated",
   lusitania: "floated",
+  empress: "floated",
   fitzgerald: "floated",
   carpathia: "floated",
   britannic: "floated",

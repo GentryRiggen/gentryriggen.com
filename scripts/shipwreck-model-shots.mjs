@@ -129,22 +129,45 @@ const OLYMPIC = [
   },
   { id: "dazzle-decks", view: { camera: "decks", livery: "dazzle-1918" } },
 ];
+// The Empress of Ireland and the Storstad (neither breaks in her story):
+// the port bow, the funnels, keel up and a fun paint (shot last: the paint
+// stays).
+const EMPRESS = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-cunard", view: { camera: "bow", livery: "fun-cunard" } },
+  { id: "fun-cunard-side", view: { camera: "side", livery: "fun-cunard" } },
+];
+const STORSTAD = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-war-grey", view: { camera: "bow", livery: "fun-war-grey" } },
+  { id: "fun-war-grey-side", view: { camera: "side", livery: "fun-war-grey" } },
+];
 const SHOTS =
-  ship === "olympic"
-    ? OLYMPIC
-    : ship === "britannic"
-      ? BRITANNIC
-      : ship === "poseidon"
-        ? POSEIDON
-        : ship === "icon"
-          ? ICON
-          : ship === "normandie"
-            ? NORMANDIE
-            : ship === "concordia"
-              ? CONCORDIA
-              : UNBROKEN.has(ship)
-                ? COMMON.filter((s) => s.view.breakX === undefined)
-                : COMMON;
+  ship === "empress"
+    ? EMPRESS
+    : ship === "storstad"
+      ? STORSTAD
+      : ship === "olympic"
+        ? OLYMPIC
+        : ship === "britannic"
+          ? BRITANNIC
+          : ship === "poseidon"
+            ? POSEIDON
+            : ship === "icon"
+              ? ICON
+              : ship === "normandie"
+                ? NORMANDIE
+                : ship === "concordia"
+                  ? CONCORDIA
+                  : UNBROKEN.has(ship)
+                    ? COMMON.filter((s) => s.view.breakX === undefined)
+                    : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

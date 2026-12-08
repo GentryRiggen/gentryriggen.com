@@ -67,10 +67,10 @@ const splits = (fitzgerald.deckOpenings ?? []).filter(
 );
 
 describe("the Edmund Fitzgerald's data", () => {
-  it("is in the registry, after the Lusitania", () => {
+  it("is in the registry, after the Lusitania, the Empress and the Storstad", () => {
     expect(getShip("fitzgerald")).toBe(fitzgerald);
     expect(SHIP_IDS.indexOf("fitzgerald")).toBe(
-      SHIP_IDS.indexOf("lusitania") + 1
+      SHIP_IDS.indexOf("storstad") + 1
     );
     expect(fitzgerald.cause).toBe("storm");
     expect(fitzgerald.clockStartS).toBe(15 * 3600 + 30 * 60); // 3:30 PM

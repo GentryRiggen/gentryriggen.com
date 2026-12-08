@@ -361,6 +361,11 @@ export interface ShipPaint {
     /** "heavy": big black-weight capitals, condensed to fit the board. */
     weight?: "heavy";
     /**
+     * A long name squeezed across to fit at its full height instead of
+     * set smaller (the Empress of Ireland's).
+     */
+    condensed?: boolean;
+    /**
      * A crown-and-anchor emblem drawn under the stern's name (the Icon's,
      * by request), in this colour; boards show it with `NameBoard.uv`
      * (`NAME_EMBLEM_UV`).

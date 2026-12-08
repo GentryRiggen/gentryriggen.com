@@ -40,6 +40,7 @@ import {
   moonAt,
   dayLookOf,
   isDaylit,
+  mistDensity,
   type DayLook,
   sunDirection,
   sunDirectionInto,
@@ -270,9 +271,19 @@ function NightEnvironment({
   const hudson = ship === "normandie";
   const murk = hudson ? HUDSON_MURK : 1;
   const moon = settings.moon ?? null;
+  // Fog on the water (the Empress's night on the St. Lawrence): the fog
+  // above the water pushed in and lit as the fog, the background (the
+  // sky: no stars are drawn) the same colour; her river's own water.
+  const mist = settings.mist ?? null;
+  const mistColor = useMemo(
+    () => (mist ? new Color(settings.fog) : null),
+    [mist, settings]
+  );
+  const airFog = mist ? mistDensity(mist.visibilityM) : 0.00011;
   const ownSea = useMemo(
-    () => (giglio || hudson ? new Color(settings.underwaterFog) : SEA_FOG),
-    [giglio, hudson, settings]
+    () =>
+      giglio || hudson || mist ? new Color(settings.underwaterFog) : SEA_FOG,
+    [giglio, hudson, mist, settings]
   );
 
   const fog = useMemo(() => new FogExp2(NIGHT_FOG.getHex(), 0.00011), []);
@@ -442,6 +453,10 @@ function NightEnvironment({
           runtime.walkLookUnder
         ) * L.fog;
       (scene.background as Color).copy(fog.color);
+    } else if (mistColor) {
+      fog.color.copy(mistColor);
+      fog.density = airFog;
+      (scene.background as Color).copy(mistColor);
     } else {
       fog.color.copy(NIGHT_FOG);
       fog.density = 0.00011;

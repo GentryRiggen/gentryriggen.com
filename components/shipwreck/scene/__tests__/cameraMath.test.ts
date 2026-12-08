@@ -59,6 +59,15 @@ import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
 import toSea from "@/lib/shipwreck/sim/__tests__/fixtures/concordiaToSea.json";
 import { trackSideY } from "../Torpedo";
 import { BRITANNIC_HULL_BOXES } from "../cameraMath";
+import {
+  EMPRESS_APART_S,
+  EMPRESS_CLOSING_S,
+  EMPRESS_HIT_SHOT_S,
+  EMPRESS_SHOTS,
+} from "../empressShots";
+import { empress } from "@/lib/shipwreck/ships/empress";
+import { rammerPose, type RammerTarget } from "@/lib/shipwreck/ram/motion";
+import type { RammerSpec } from "@/lib/shipwreck/ram/types";
 
 const pose = (p: Partial<BodyPose> = {}): BodyPose => ({
   part: "whole",
@@ -1264,5 +1273,152 @@ describe("the Icon of the Seas's camera", () => {
           if (insideAny(l)) inside.push(`${ship} ${shot} ${t}`);
         }
     expect(inside).toEqual([]);
+  });
+});
+
+describe("the Empress's foggy night on camera (R13)", () => {
+  const track = {
+    events: [
+      { kind: "collision", t: 0, realT: 0 },
+      { kind: "lights-out", t: 338, realT: 338 },
+      { kind: "forecastle-under", t: 545, realT: 545 },
+      { kind: "bow-lands", t: 632, realT: 632 },
+      { kind: "stern-under", t: 736, realT: 736 },
+    ] as SimTrack["events"],
+    brokeAtT: null,
+    sankAtT: 736,
+  };
+  // Stopped and level on the earth's axes (her keel 8.23 m down).
+  const level = pose({ yaw: 0, z: -8.23 });
+  const target: RammerTarget = {
+    x: 0,
+    y: 0,
+    heading: 0,
+    speedMs: 0,
+    halfBreadthM: 9.9,
+  };
+  const rammer = empress.rammer!;
+  /** The Storstad's middle (three), as `SceneRuntime.rammer` gives it. */
+  const storstadAt = (t: number, r: RammerSpec = rammer) => {
+    const p = rammerPose(r, t, target);
+    return [p.x, 5, -p.y] as [number, number, number];
+  };
+  const ctx = (t: number, over: Partial<ShotContext> = {}): ShotContext => ({
+    t,
+    wall: 0,
+    bodies: [level],
+    breakX: null,
+    seaDepthM: 40,
+    ship: "empress",
+    hitX: rammer.hitX,
+    hitSide: "starboard",
+    rammerAt: storstadAt(t),
+    ...over,
+  });
+  /** Degrees between two points seen from the camera. */
+  const across = (
+    v: { pos: readonly number[] },
+    a: readonly number[],
+    b: readonly number[]
+  ) => {
+    const dir = (p: readonly number[]) => {
+      const d = [p[0] - v.pos[0], p[1] - v.pos[1], p[2] - v.pos[2]];
+      const n = Math.hypot(d[0], d[1], d[2]);
+      return d.map((x) => x / n);
+    };
+    const u = dir(a);
+    const w = dir(b);
+    const c = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+    return (Math.acos(Math.min(1, c)) * 180) / Math.PI;
+  };
+
+  it("follows her night: the run-in, the blow, apart, the list, going, on her side, the wreck", () => {
+    expect(cinematicShot(track, -25, "empress")).toBe("fog-run-in");
+    expect(cinematicShot(track, -EMPRESS_CLOSING_S + 1, "empress")).toBe(
+      "fog-closing"
+    );
+    expect(cinematicShot(track, 1, "empress")).toBe("fog-hit");
+    expect(cinematicShot(track, EMPRESS_HIT_SHOT_S + 1, "empress")).toBe(
+      "fog-apart"
+    );
+    expect(cinematicShot(track, EMPRESS_APART_S + 1, "empress")).toBe(
+      "fog-list"
+    );
+    expect(cinematicShot(track, 400, "empress")).toBe("fog-list");
+    expect(cinematicShot(track, 560, "empress")).toBe("fog-going");
+    expect(cinematicShot(track, 640, "empress")).toBe("fog-on-side");
+    expect(cinematicShot(track, 737, "empress")).toBe("fog-wreck");
+    // The title's calm ship; a What if that floats her lists for good.
+    expect(cinematicShot(track, 5, "empress", false)).toBe("fog-night");
+    const floats = { events: [], brokeAtT: null, sankAtT: null };
+    expect(cinematicShot(floats, 3000, "empress")).toBe("fog-list");
+  });
+
+  it("stands every shot close enough to see through the fog, above the river or under it", () => {
+    for (const shot of EMPRESS_SHOTS)
+      for (const t of [-25, -5, 2, 30, 300, 600])
+        for (const rammerAt of [storstadAt(t), undefined]) {
+          const v = shotView(shot, ctx(t, { rammerAt }));
+          for (const n of [...v.pos, ...v.target])
+            expect(Number.isFinite(n)).toBe(true);
+          const d = Math.hypot(
+            v.pos[0] - v.target[0],
+            v.pos[1] - v.target[1],
+            v.pos[2] - v.target[2]
+          );
+          // Inside the fog's 600 m with most of the contrast left.
+          expect(d).toBeLessThan(260);
+          if (shot === "fog-wreck") {
+            expect(v.pos[1]).toBeLessThan(0);
+            expect(v.pos[1]).toBeGreaterThan(-40);
+            expect(v.target[1]).toBeLessThan(0);
+          } else expect(v.pos[1]).toBeGreaterThan(0);
+        }
+  });
+
+  it("stands on the struck side: a port blow mirrors a starboard one", () => {
+    for (const shot of EMPRESS_SHOTS.filter((x) => x !== "fog-night")) {
+      const mirror = (p: [number, number, number]) =>
+        [p[0], p[1], -p[2]] as [number, number, number];
+      const stbd = shotView(shot, ctx(30));
+      const port = shotView(
+        shot,
+        ctx(30, { hitSide: "port", rammerAt: mirror(storstadAt(30)) })
+      );
+      expect(port.pos[0]).toBeCloseTo(stbd.pos[0], 6);
+      expect(port.pos[1]).toBeCloseTo(stbd.pos[1], 6);
+      expect(port.pos[2]).toBeCloseTo(-stbd.pos[2], 6);
+      // Starboard is three +z.
+      expect(stbd.pos[2]).toBeGreaterThan(0);
+    }
+  });
+
+  it("holds the Storstad in the run-in, then both ships as she closes", () => {
+    // From her bridge wing, the Storstad's middle near the frame's middle.
+    for (const t of [-30, -20, -11]) {
+      const v = shotView("fog-run-in", ctx(t));
+      expect(across(v, v.target, storstadAt(t))).toBeLessThan(15);
+    }
+    // A portrait screen's pull-back keeps the run-in camera outside her
+    // side (her half-breadth about 10 m: three z > 10 on starboard).
+    for (const t of [-30, -15]) {
+      const v = shotView("fog-run-in", ctx(t));
+      const k = portraitPullBack(0.6);
+      expect(v.target[2] + (v.pos[2] - v.target[2]) * k).toBeGreaterThan(11);
+    }
+    // Her side at the hit and the Storstad's middle inside a landscape
+    // iPad's 54° across (a portrait screen stands further back:
+    // `portraitPullBack`).
+    const hit = shipToThree(level, [rammer.hitX, -10, 10]);
+    for (const t of [-10, -5, 0]) {
+      const v = shotView("fog-closing", ctx(t));
+      expect(across(v, hit, storstadAt(t))).toBeLessThan(44);
+    }
+  });
+
+  it("sees her wreck under water from the underwater camera", () => {
+    const sunk = pose({ yaw: 0, z: -30, roll: -1.17, y: 20 });
+    const c = ctx(740, { bodies: [sunk] });
+    expect(underwaterView(c)).toEqual(shotView("fog-wreck", c));
   });
 });

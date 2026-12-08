@@ -59,7 +59,10 @@ describe("a ship with no wreck of her own", () => {
 
   it("is never a wreck", () => {
     expect(WRECK_IDS).not.toContain("icon");
-    expect([...WRECK_IDS]).toEqual(SHIP_IDS.filter((id) => id !== "icon"));
+    // Nor the Storstad (1.38), whose story is the Empress's.
+    expect([...WRECK_IDS]).toEqual(
+      SHIP_IDS.filter((id) => id !== "icon" && id !== "storstad")
+    );
     expect(isWreckId("icon")).toBe(false);
     expect(isWreckId("titanic")).toBe(true);
     expect(isWreckId("andrea-doria")).toBe(false);

@@ -120,6 +120,11 @@ export interface ShipWhatIf {
   /** Fire ships (1.36): her sea cocks opened to set her down upright on
    *  the river bottom (default false). */
   seaCocks?: boolean;
+  /** The Storstad crash (1.38, the Empress of Ireland): the Storstad keeps
+   *  her bow in the hole, the What-if toggle "Storstad backs out" off
+   *  (default false: she backs out, the real night). An optional field, so
+   *  no new save version. */
+  bowStays?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -271,6 +276,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       if ((WHAT_IF_FIRE_WATERS as readonly unknown[]).includes(value.fireWater))
         entry.fireWater = value.fireWater as WhatIfFireWater;
       if (typeof value.seaCocks === "boolean") entry.seaCocks = value.seaCocks;
+      if (typeof value.bowStays === "boolean") entry.bowStays = value.bowStays;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

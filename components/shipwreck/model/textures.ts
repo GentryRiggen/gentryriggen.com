@@ -328,6 +328,11 @@ function nameMap(name: string, style?: NameStyle): Texture {
     ctx.fillStyle = hexCss(style.stern);
     condensed(name, W / 2, H * 0.6, 118, 12);
     condensed(style.port, W / 2, H * 0.85, 84, 10);
+  } else if (style?.condensed) {
+    condensed(name, W / 2, H * 0.25, 170, 34);
+    ctx.fillStyle = hexCss(style.stern);
+    condensed(name, W / 2, H * 0.62, 104, 30);
+    spaced(style.port, W / 2, H * 0.86, 86, 22);
   } else {
     spaced(name, W / 2, H * 0.25, 170, 34);
     if (style) ctx.fillStyle = hexCss(style.stern);
@@ -356,6 +361,11 @@ export interface NameStyle {
   port: string;
   font: "serif" | "sans";
   weight?: "heavy";
+  /**
+   * A long name squeezed across to fit at its full height, not set
+   * smaller (the Empress of Ireland's).
+   */
+  condensed?: boolean;
   /** A crown-and-anchor emblem in this colour (`nameLayout.ts`). */
   emblem?: number;
   /**

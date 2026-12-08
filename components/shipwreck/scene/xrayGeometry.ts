@@ -1327,6 +1327,10 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
     "starboard-bunker": bunkerParts,
     "turbine-room": turbineParts,
   },
+  // None yet: their X-ray shows the compartments' water (the Empress's
+  // boiler rooms and bunkers are compartments; rooms are a follow-up).
+  empress: {},
+  storstad: {},
   // The hatch crane needs none: the model draws it.
   fitzgerald: {
     pilothouse: fitzPilothouseParts,

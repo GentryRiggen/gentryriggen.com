@@ -377,7 +377,9 @@ carries steady way. With `halfLifeS` it is 1.1's decay exactly.
 **Watertight doors (1.4).** `spec.doors`: each `BulkheadDoor` is an
 opening of `areaM2` from `zLow` to `zHigh` in the transverse bulkhead at
 `x` between two neighbouring compartments (`aftId`, `fwdId`), on the
-centre line: the fore-and-aft analogue of cross flow. Water runs either
+centre line or `y` off it (1.38, the Empress: a door at her side sits
+lower on a list toward it; missing, 0): the fore-and-aft analogue of
+cross flow. Water runs either
 way by the orifice law on the head difference over four strips of its
 height, as a hull opening's,
 `q = Σₖ Cd·(A/4)·√(2g·|hₐ,ₖ − h_b,ₖ|)·sign`, `h·,ₖ = max(0, surface −
@@ -386,7 +388,9 @@ half-equalise per step (`doorFlow`, `CD_OPENING` 0.6, `FLOW_CAP` 0.5). A
 `kind: "door"` door is a watertight door: `SimOptions.doorsClosed` shuts
 it. A `kind: "damage"` one is a bulkhead torn by the blast and never
 shuts. Each body links a door whose two compartments both have a cell in
-it at the door's x, so a break at the door ends it. No `doors`: no links,
+it at the door's x, so a break at the door ends it; in a space cut at a
+tween deck the door opens into the cell that holds its middle (under the
+deck, or the room over it on its side). No `doors`: no links,
 the same code path as before (`doors.test.ts`).
 
 **A speed profile (1.4).** `headway.profile`: [shown s, m/s] pairs, t
@@ -2769,6 +2773,28 @@ the blast's hole areas, how open her doors stood.
 | Open doors            | 3.0 m² each, aft of the blast                                                                                                                         | ours 1.0–3.5 m², a Sunday morning in port (R5)                          |
 | Harbour depth         | 13.2 m, mud                                                                                                                                           | ours 12–14 m: her main deck awash on the bottom, as the wreck lies (R6) |
 
+## The Empress of Ireland's data and sources
+
+RMS Empress of Ireland (Canadian Pacific, 1906) and the Storstad, 29 May
+1914, on the St. Lawrence off Pointe-au-Père (spec
+`docs/superpowers/specs/2026-12-07-shipwreck-empress-design.md`, rulings
+R1–R5, R7; every number and its source is in the header of
+`ships/empress.ts`). Sources: Lord Mersey's Commission of Inquiry (1914),
+titanicinquiry.org, parts 1–5 [Inq1]–[Inq5]; Wikipedia, "RMS Empress of
+Ireland" [WE]; PBS, Lost Liners [PBS].
+
+| Value                 | Data                                                                                                                                                                                                          | Source / ruling                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Length, beam          | 167.64 m LBP (550 ft), 173.7 m overall (570 ft), 19.96 m (65½ ft)                                                                                                                                             | [Inq1], LOA [WE]                                                                                          |
+| Decks                 | upper 12.19 m (40 ft), shelter 14.63 m (the hull top), main, lower, orlop 8 ft apart; tank top 1.37 m                                                                                                         | [Inq1]'s spacings, anchored on the upper deck                                                             |
+| Draught, displacement | 8.23 m (27 ft), 18,090 t                                                                                                                                                                                      | draught [Inq4]; tonnes what the hull displaces there (ours, R1)                                           |
+| KG (GM)               | 6.86 m (1.02 m)                                                                                                                                                                                               | "just over 40 in" [Inq4]                                                                                  |
+| Subdivision           | ten bulkheads to the upper deck at 34½ … 517 ft from the bow; both boiler rooms with 2 m side bunkers; the main deck over the rest                                                                            | [Inq1]; the bunkers "not water tight" [Inq1]; 2 m (Gentry's ruling)                                       |
+| The hole              | at No. 5, starboard, 4.27 m wide, 0.31–14.33 m (26 ft under to 20 ft over): 33.8 m² under, 26.0 m² over; 15% while her bow is in it, all of it 5 s on                                                         | [Inq4] [PBS]; "about five seconds" [WSk]; split half to each boiler room, 15% ours                        |
+| Open doors            | the starboard main-deck door in each of Nos. 3–9, 1.39 m² each, 6.5 m off the centre line; the engine room's stokehold door shut                                                                              | "nearly all the watertight doors on the starboard side between main and upper decks remained open" [Inq4] |
+| Scuttles              | three rows each side, one in three open: the lowest forward (No. 4 to No. 1, 5 ft over the load line), the after alleyways over the main deck (No. 10 to 6), between the upper and shelter decks (No. 9 to 2) | [Inq1]; each row's "open" ports [Inq4]; the share ours                                                    |
+| Water                 | 40 m, 1,020 kg/m³, calm; she was stopped                                                                                                                                                                      | depth [WE] [PBS]; density ours (the brackish estuary); stopped [Inq3]                                     |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3345,6 +3371,120 @@ With bulkheads to her second deck (10.6 m, only 1.3 m over her
 waterline), any trim spilled water space to space and she rolled over in
 ram mode, even as the rammer; the armoured deck closed those spaces, so
 the bulkheads stand to the main deck (R3).
+
+### The Empress's calibration
+
+No rule sinks or rolls her: she keeps the pose she lands in (`wreck`
+with `minListDeg` 360), and her lights go out by the sim's dynamo rule,
+not one of hers. Her list comes from what the inquiry found [Inq4]: the
+starboard bunkers flooding the length of both boiler rooms, their water
+reaching the rooms "only through bunker doors" and to port "relatively
+slowly"; the open starboard doors and scuttles above the main deck, whose
+water lies on her low side in her main-deck rooms (`tweenDeck`), "thus
+wholly destroying the vessel's stability"; the Storstad's bow in the hole
+for about five seconds [WSk]; and every room's free surface (each cell's
+water keeps a level surface as she heels). Tuned only what no source
+gives, each inside its honest range, against R5 (a starboard list at
+once; past 45° at 8–12 min; gone at 11–17 shown minutes; on her
+starboard side, roll 45–110°; both boiler rooms full within about 2 min;
+lights out at 4.5–7 min).
+
+Each value's neighbours, the rest held (past 45° / gone / lights out,
+minutes; the base is 11.7 / 12.3 / 5.6):
+
+| Parameter                    | Value                     | Why, and its neighbours                                                                                                                                                                                           |
+| ---------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bunker bulkhead off centre   | 8.0 m (2 m side bunkers)  | Gentry's ruling: three boilers abreast leave about 2 m a side (the earlier 5 m bunkers were tuned for list).                                                                                                      |
+| Side bunker permeability     | 0.7                       | Hours out of Quebec with 2,300 t aboard [Inq4] the bunkers were nearly full below the lower deck (coal about 40% voids), and the wing cell runs on up through her side rooms, nearly empty.                       |
+| Bunker leaks (coal doors)    | 0.02 m² per bunker        | "Not water tight" [Inq1], water reaching port "relatively slowly" [Inq4]. 0.5 or 2 m²: the starboard water crosses and the list washes out (3–8°); 11.0 / 11.2 / 8.5.                                             |
+| The hole's split             | half into each room       | The stem went in at least 25 ft [PBS], through a 2 m bunker. 0.3: rooms 0.74 full at 2 min, 12.3 / 13.0 / 6.3; 0.15: rooms under half full at 2 min, 13.8 / 14.9 / 8.3.                                           |
+| Bow in the hole              | 15% for 5 s               | "About five seconds" [WSk]; the 15% is R10's gap round her stem (ours). The whole hole at once: 11.6 / 12.2 / 5.5. It is the What if's seam.                                                                      |
+| Main-deck doors' place       | 6.5 m off the centre line | Ours: in the alleyway inboard of the side cabins, in the starboard room (`BulkheadDoor.y`, new: a door at her side sits lower on a list; every earlier ship's doors stay on the centre line). 9 m: the same.      |
+| Main-deck rooms' walls       | 4 m off the centre line   | Ours: side cabins and alleyways each side, the middle between. One wall on the centre line: 9.6 / 10.1 / 4.3.                                                                                                     |
+| Down from the main deck      | 0.005 m²/m (engine 0.05)  | Stairways and closed hatches over the holds; the engine casing over the engine room. 0.1 everywhere: gone at 8.5, never past 45°. The engine's 0.02: 12.0 / 14.2 / 10.6; 0.2: gone at 10.6 at 10°, lights 2.9.    |
+| Across the main deck's walls | 0.002 m²/m                | Cabin doors shut at 2 AM, leaking. 0.005: 11.1 / 11.7 / 5.3; 0.02: 9.9 / 10.3 / 4.7.                                                                                                                              |
+| Scuttles open                | 0.0085 m²/m on each row   | A 10-inch scuttle (0.051 m²) about every 2 m, about one in three open: "some" [Inq4]. The lowest forward row at 0.003: gone at 16.7, never past 45°, at rest at 14°. The two higher rows shut: 11.6 / 12.8 / 6.1. |
+| KG                           | 6.86 m (GM 1.02 m)        | [Inq4]'s GM.                                                                                                                                                                                                      |
+| Upper houses' breadth        | 3 m promenade walks       | Ours, her profile (unchanged).                                                                                                                                                                                    |
+
+The result (`empress.test.ts`, sims lane): about 10° to starboard at 1
+minute, 14–16° from 2 to 6 minutes (the inquiry's estimate was 15–20°),
+easing to 10° by 10 minutes as the forward holds fill low through the
+forward scuttles; both boiler rooms over 0.8 full at 2 minutes; lights out
+at 5.6 minutes (the water through the open No. 6 main-deck door, down the
+engine casing, 4 m deep in the engine room: the accounts' "five or six
+minutes" [WSk]); down by the head from 8 minutes, her bow on the 40 m
+floor at 10.5, past 45° at 11.7, gone at 12.3, at rest on her starboard
+side at 67° (the wreck's 65° [PC]).
+
+| Shown minute        | 2   | 4   | 6   | 8   | 10  | 12  |
+| ------------------- | --- | --- | --- | --- | --- | --- |
+| List (° starboard)  | 14  | 16  | 15  | 13  | 10  | 71  |
+| Trim (° by the bow) | 0.8 | 1.0 | 1.3 | 1.9 | 6.5 | 12  |
+
+What if: every door shut, 13.7 minutes (past 45° at 12.7); every scuttle
+shut, 22 minutes, never past 45° (rests at 29°); both, 50 minutes (the
+inquiry thought she would have floated with the doors above the main
+deck shut, at 15–20° [Inq4]: she floats 9° for most of an hour, then the
+water over her bulkhead tops takes her). "Storstad backs out" off (R10:
+only the 15% round her stem opens, and her bow stays in): 18.2 minutes;
+with every scuttle shut, 29.8; every door shut, 18.9; both, 63.2. A
+compartment chip off her real spot opens the same gash staged the same
+way (15% at the blow, the rest at 5 s: `holeStages` in `run.ts`), so the
+toggle means the same wherever the bow hits.
+
+Not reached honestly, and reported rather than tuned away: she is gone at
+12.3 minutes, inside R5's band but about 2 minutes before history's 14;
+she goes over as her bow lands, lying on her side only about half a
+minute (history: on her side at about 10 minutes, for a minute or two
+[WSk]); and she goes down by the head, where the accounts have her bow
+rising last. A slower end needs her to float on her side longer, which
+is the sim's flooding of a hull on its side (its deck-edge and box
+flooding constants, every ship's), not hers to tune.
+
+### The Storstad and the Empress's crossovers
+
+The Storstad (`ships/storstad.ts`, R6) is a ship with no wreck of her
+own: 134.1 m, 17.71 m beam, laden to 7.77 m [Inq1] [WS]; moulded depth
+8.74 m to her upper deck [Inq1] and a shelter deck one 8 ft tween over it
+(her stem "above the shelter deck" broke [Inq4]; the tween's height
+ours), 11.18 m over her keel, the top of her hull; her hull's 14,460 t at
+that draught (Cb 0.764, ours), GM 0.9 m (ours, KG 6.17 m), eight
+compartments, the collision bulkhead 7.3 m behind the stem [Inq1] and to
+the shelter deck, the others to the upper deck, about 1 m over her laden
+waterline (ours); her houses on the shelter deck (ours).
+
+The blow (R7, `storstad.test.ts`): the ram model on the two real specs
+(79°, 10 knots, the Empress stopped) crushes her bow 6.2 m (the
+inquiry's "at least 25 ft", 7.6 m, is not reached: her shelter-decked bow
+is stiffer) and holes the Empress 67.8 m², 31.8 m² under the water (the
+inquiry's 32.5 m² or more), 0.5–14.4 m over the Empress's keel: her
+stem's top is her shelter deck's sheer, 6.2 m over the water (the real
+hole reached 14.3 m). The Empress's `rammer` pins those numbers. Her
+crushed bow (R8) floods only her fore peak (about 130 t) in the
+Empress's water: she floats steady, 0.2° by the head.
+
+In her own default story (the Empress's night) the blow swaps (R9,
+`crossover`): the Empress strikes her, and the Empress's hole, moved by
+share of length, floods her machinery; she settles level and is gone at
+101 minutes.
+
+Crossovers (`empressCrossovers.test.ts`, real runs, portholes open):
+
+- Every ship in the Empress's night floats but the Lusitania (gone at 27
+  min, at 52°), the Storstad (above) and the Arizona (rolls over, gone at
+  24 min); the Titanic and the Olympic float steady, the Poseidon and the
+  Icon at 12–13°.
+- The Empress in other wrecks: sinks in the Titanic's (171 min, level),
+  the Lusitania's (68), the Carpathia's (breaks, 98), the Concordia's
+  (breaks at 34) and the Poseidon's (turned over); floats in the
+  Olympic's, the Fitzgerald's and the Britannic's; aground in the
+  Normandie's and the Arizona's.
+- The Storstad in each wreck: sinks in the Titanic's (57 min), the
+  Lusitania's (15), the Carpathia's (8), the Concordia's (rolls over, 20)
+  and the Poseidon's; floats in the Olympic's, the Fitzgerald's (about
+  2,800 t aboard), the Britannic's and the Normandie's; aground in the
+  Arizona's.
 
 ## Pass criteria (enforced by `__tests__/`)
 

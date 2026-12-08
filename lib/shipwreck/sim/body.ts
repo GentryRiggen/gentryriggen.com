@@ -777,13 +777,14 @@ export function stepFloat(
             b.cells[l.b],
             l,
             nx,
+            ny,
             nz,
             b.z,
             dt,
             air.head[l.a],
             air.head[l.b]
           )
-        : doorFlow(b.cells[l.a], b.cells[l.b], l, nx, nz, b.z, dt);
+        : doorFlow(b.cells[l.a], b.cells[l.b], l, nx, ny, nz, b.z, dt);
       dw[l.a] -= q * dt;
       dw[l.b] += q * dt;
     }

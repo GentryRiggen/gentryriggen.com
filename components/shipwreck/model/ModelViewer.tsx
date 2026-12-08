@@ -22,12 +22,14 @@ import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
+import { empress } from "@/lib/shipwreck/ships/empress";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { icon } from "@/lib/shipwreck/ships/icon";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type {
@@ -43,7 +45,8 @@ import type { TitanicHandles } from "./shipModel";
 /**
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
- * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=normandie` or `&ship=arizona`): orbit controls, a day light or
+ * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
+ * `&ship=storstad`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -208,6 +211,40 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     break: { pos: [5, 32, 300], target: [0, 16, 0] },
     "break-close": { pos: [10, 30, 60], target: [-10, 15, 0] },
   },
+  // A 570 ft liner: two funnels, two masts, wells fore and aft.
+  empress: {
+    bow: { pos: [200, 46, 135], target: [22, 18, 0] },
+    "bow-port": { pos: [200, 46, -135], target: [22, 18, 0] },
+    stern: { pos: [-180, 22, 100], target: [-62, 14, 0] },
+    side: { pos: [0, 24, 340], target: [-2, 22, 0] },
+    top: { pos: [-2, 310, 14], target: [-2, 0, 0] },
+    break: { pos: [5, 32, 310], target: [0, 18, 0] },
+    bridge: { pos: [70, 38, 46], target: [30, 28, 0] },
+    "bow-close": { pos: [126, 26, 50], target: [74, 17, 0] },
+    "stern-close": { pos: [-134, 18, 46], target: [-84, 12, 0] },
+    astern: { pos: [-136, 18, 0], target: [-92, 14, 0] },
+    "break-close": { pos: [10, 30, 60], target: [-10, 18, 0] },
+    "boat-deck": { pos: [40, 36, 40], target: [6, 25, 6] },
+    funnel: { pos: [40, 50, 50], target: [4, 36, 0] },
+    keel: { pos: [-170, 60, 100], target: [-60, 18, 0] },
+  },
+  // A 440 ft collier: forecastle, bridge house and funnel amidships.
+  storstad: {
+    bow: { pos: [160, 34, 105], target: [16, 12, 0] },
+    "bow-port": { pos: [160, 34, -105], target: [16, 12, 0] },
+    stern: { pos: [-140, 16, 80], target: [-46, 9, 0] },
+    side: { pos: [0, 16, 260], target: [0, 15, 0] },
+    top: { pos: [0, 240, 12], target: [0, 0, 0] },
+    break: { pos: [5, 26, 240], target: [0, 12, 0] },
+    bridge: { pos: [44, 26, 34], target: [4, 17, 0] },
+    "bow-close": { pos: [100, 18, 40], target: [58, 12, 0] },
+    "stern-close": { pos: [-104, 12, 36], target: [-64, 7, 0] },
+    astern: { pos: [-106, 12, 0], target: [-70, 8, 0] },
+    "break-close": { pos: [10, 24, 50], target: [-8, 12, 0] },
+    "boat-deck": { pos: [26, 26, 32], target: [0, 16, 6] },
+    funnel: { pos: [20, 30, 34], target: [-8, 20, 0] },
+    keel: { pos: [-130, 46, 80], target: [-46, 10, 0] },
+  },
   // A 558 ft intermediate liner: one funnel, four masts, wells.
   carpathia: {
     bow: { pos: [190, 45, 130], target: [20, 18, 0] },
@@ -248,7 +285,11 @@ function shipFromUrl(): ShipSpec {
                     ? normandie
                     : id === "arizona"
                       ? arizona
-                      : titanic;
+                      : id === "empress"
+                        ? empress
+                        : id === "storstad"
+                          ? storstad
+                          : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

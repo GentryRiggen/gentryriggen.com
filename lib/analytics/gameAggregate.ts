@@ -286,6 +286,8 @@ const SHIPWRECK_SHIP_ORDER = [
   "titanic",
   "olympic",
   "lusitania",
+  "empress",
+  "storstad",
   "fitzgerald",
   "carpathia",
   "britannic",

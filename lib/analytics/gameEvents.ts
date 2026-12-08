@@ -105,6 +105,8 @@ const SHIPWRECK_SHIPS = [
   "titanic",
   "olympic",
   "lusitania",
+  "empress",
+  "storstad",
   "fitzgerald",
   "carpathia",
   "britannic",

@@ -23,8 +23,10 @@ const { max, min } = Math;
 export interface DoorLink {
   a: number;
   b: number;
-  /** Ship frame: the bulkhead's x and the door's height range (on y = 0). */
+  /** Ship frame: the bulkhead's x, the door's place across her (`y`, +
+   *  to port; 0 on the centre line) and its height range. */
   x: number;
+  y: number;
   zLow: number;
   zHigh: number;
   area: number;
@@ -50,7 +52,9 @@ export function openDoors(
 /**
  * The body's door links: each open door whose two compartments both have
  * a cell in it at the door's x (after a break at the door, neither half
- * has both).
+ * has both). In a space cut at a tween deck (`Compartment.tweenDeck`) the
+ * door opens into the cell that holds it: the space under the deck, or
+ * the room over it on the door's side, by the door's middle height.
  */
 export function doorLinks(
   doors: readonly BulkheadDoor[] | undefined,
@@ -58,21 +62,38 @@ export function doorLinks(
   cells: readonly Cell[]
 ): DoorLink[] | undefined {
   if (!doors || doors.length === 0) return undefined;
-  const at = (id: string, x: number): number => {
+  const at = (id: string, d: BulkheadDoor): number => {
     const comp = comps.findIndex((c) => c.id === id);
-    return cells.findIndex(
-      (c) =>
-        c.comp === comp &&
-        x >= c.slice.xFrom - X_EPS &&
-        x <= c.slice.xTo + X_EPS
-    );
+    const here = (c: Cell) =>
+      c.comp === comp &&
+      d.x >= c.slice.xFrom - X_EPS &&
+      d.x <= c.slice.xTo + X_EPS;
+    const z = (d.zLow + d.zHigh) / 2;
+    const y = d.y ?? 0;
+    const holds = cells.findIndex((c) => {
+      const clip = c.slice.clip;
+      if (!clip || !here(c)) return false;
+      if (clip.zHi !== undefined && z > clip.zHi) return false;
+      if (clip.zLo !== undefined && z < clip.zLo) return false;
+      const band = c.slice.band;
+      return !band || (y >= band[0] && y <= band[1]);
+    });
+    return holds >= 0 ? holds : cells.findIndex(here);
   };
   const out: DoorLink[] = [];
   for (const d of doors) {
-    const a = at(d.aftId, d.x);
-    const b = at(d.fwdId, d.x);
+    const a = at(d.aftId, d);
+    const b = at(d.fwdId, d);
     if (a < 0 || b < 0 || a === b) continue;
-    out.push({ a, b, x: d.x, zLow: d.zLow, zHigh: d.zHigh, area: d.areaM2 });
+    out.push({
+      a,
+      b,
+      x: d.x,
+      y: d.y ?? 0,
+      zLow: d.zLow,
+      zHigh: d.zHigh,
+      area: d.areaM2,
+    });
   }
   return out.length > 0 ? out : undefined;
 }
@@ -83,6 +104,7 @@ export function doorFlow(
   b: Cell,
   d: DoorLink,
   nx: number,
+  ny: number,
   nz: number,
   z0: number,
   dt: number,
@@ -90,11 +112,12 @@ export function doorFlow(
   airB = 0
 ): number {
   if (airA !== 0 || airB !== 0)
-    return doorFlowAir(a, b, d, nx, nz, z0, dt, airA, airB);
+    return doorFlowAir(a, b, d, nx, ny, nz, z0, dt, airA, airB);
   const ha = headLevel(a);
   const hb = headLevel(b);
   if (ha === hb) return 0;
-  const base = z0 + nx * d.x;
+  // A door at her side (`y`) sits lower on a list toward it.
+  const base = z0 + nx * d.x + ny * d.y;
   const strip = d.area / 4;
   let q = 0;
   for (let k = 0; k < 4; k += 1) {
@@ -130,6 +153,7 @@ function doorFlowAir(
   b: Cell,
   d: DoorLink,
   nx: number,
+  ny: number,
   nz: number,
   z0: number,
   dt: number,
@@ -138,7 +162,7 @@ function doorFlowAir(
 ): number {
   const ha = headLevel(a);
   const hb = headLevel(b);
-  const base = z0 + nx * d.x;
+  const base = z0 + nx * d.x + ny * d.y;
   const strip = d.area / 4;
   let q = 0;
   for (let k = 0; k < 4; k += 1) {

@@ -1,3 +1,4 @@
+import { BOW_OUT_S, empress } from "../../ships/empress";
 import { olympic } from "../../ships/olympic";
 import { ramRun } from "../ramSpec";
 import type { RammerSpec } from "../types";
@@ -387,6 +388,74 @@ describe("ram mode's crushed bow and her own sim (R14, R16)", () => {
         expect(stemOut(r, t, STOPPED)).toBeGreaterThan(-0.01);
     }
   );
+
+  it("holds her bow in the side for holdS, then backs her off as before", () => {
+    const r = { ...STRAIGHT, approachM: 6, crushM: 6, holdS: 5 };
+    const free = { ...r, holdS: undefined };
+    // In the side (the crushed stem at it) until the hold ends.
+    for (const t of [1, 2, 3.5, 5])
+      expect(Math.abs(stemOut(r, t, STOPPED))).toBeLessThan(0.01);
+    // Without a hold she is already off the side by then.
+    expect(stemOut(free, 3, STOPPED)).toBeGreaterThan(2);
+    // After it, the same after-motion shifted by the hold.
+    for (const t of [6, 10, 30, 300]) {
+      const a = { ...rammerPose(r, t, STOPPED, out) };
+      const b = { ...rammerPose(free, t - 5, STOPPED, out) };
+      expect(a.x).toBeCloseTo(b.x, 6);
+      expect(a.y).toBeCloseTo(b.y, 6);
+      expect(a.heading).toBeCloseTo(b.heading, 9);
+      expect(a.heelDeg).toBeCloseTo(b.heelDeg, 9);
+    }
+    // The run-in and the crush are untouched.
+    for (const t of [-30, -1, 0]) {
+      const a = { ...rammerPose(r, t, STOPPED, out) };
+      expect({ ...rammerPose(free, t, STOPPED, out) }).toEqual(a);
+    }
+    const half = rammerPose(r, 0.5, STOPPED, out).smashed;
+    expect(rammerPose(free, 0.5, STOPPED, out).smashed).toBe(half);
+  });
+
+  it("keeps her bow in the side for good with staysIn (R10's toggle off)", () => {
+    const r = { ...STRAIGHT, approachM: 6, crushM: 6, staysIn: true };
+    const at1 = { ...rammerPose(r, 1, STOPPED, out) };
+    for (const t of [1, 5, 60, 600, 3600]) {
+      expect(Math.abs(stemOut(r, t, STOPPED))).toBeLessThan(0.01);
+      const p = rammerPose(r, t, STOPPED, out);
+      expect(p.x).toBeCloseTo(at1.x, 9);
+      expect(p.y).toBeCloseTo(at1.y, 9);
+      expect(p.heading).toBeCloseTo(at1.heading, 9);
+      expect(p.heelDeg).toBe(0);
+      expect(p.smashed).toBe(1);
+    }
+    // It overrides a hold.
+    expect({ ...rammerPose({ ...r, holdS: 5 }, 60, STOPPED, out) }).toEqual({
+      ...rammerPose(r, 60, STOPPED, out),
+    });
+  });
+
+  it("drifts her out from the side after the recoil at driftMs", () => {
+    const r = { ...STRAIGHT, approachM: 6, crushM: 6, holdS: 5, driftMs: 0.25 };
+    const still = { ...r, driftMs: undefined };
+    // Nothing while her bow is in.
+    expect(stemOut(r, 4, STOPPED)).toBeCloseTo(stemOut(still, 4, STOPPED), 9);
+    // Then further out, by about driftMs a second (her heading swings
+    // only a little, so her stem's offset grows with her origin's).
+    for (const t of [65, 305, 605])
+      expect(stemOut(r, t, STOPPED) - stemOut(still, t, STOPPED)).toBeCloseTo(
+        0.25 * (t - 5),
+        6
+      );
+    // Never with staysIn.
+    expect(
+      Math.abs(stemOut({ ...r, staysIn: true }, 600, STOPPED))
+    ).toBeLessThan(0.01);
+  });
+
+  it("is the Empress's: the Storstad's bow in for BOW_OUT_S", () => {
+    expect(empress.rammer?.holdS).toBe(BOW_OUT_S);
+    expect(empress.rammer?.staysIn).toBeUndefined();
+    expect(empress.rammer?.driftMs).toBeGreaterThan(0);
+  });
 
   it("leaves HMS Hawke's path alone (no approachM, no crushM)", () => {
     for (const t of [-40, -3, 0, 0.5, 1, 4, 30, 300]) {

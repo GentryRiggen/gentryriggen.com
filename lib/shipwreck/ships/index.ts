@@ -3,10 +3,12 @@ import { britannic } from "./britannic";
 import { carpathia } from "./carpathia";
 import { concordia } from "./concordia";
 import { crossover } from "./crossover";
+import { empress } from "./empress";
 import { fitzgerald } from "./fitzgerald";
 import { icon } from "./icon";
 import { lusitania } from "./lusitania";
 import { normandie } from "./normandie";
+import { storstad } from "./storstad";
 export {
   arizona,
   ARIZONA_BOMB,
@@ -36,6 +38,20 @@ export {
   LUSITANIA_LIVERIES,
   type LusitaniaBoat,
 } from "./lusitania";
+export {
+  empress,
+  EMPRESS_BH,
+  EMPRESS_DECKS,
+  EMPRESS_HIT_X,
+  EMPRESS_HOLE_M2,
+  EMPRESS_LIVERIES,
+} from "./empress";
+export {
+  storstad,
+  STORSTAD_BH,
+  STORSTAD_DECKS,
+  STORSTAD_LIVERIES,
+} from "./storstad";
 export {
   fitzgerald,
   FITZGERALD_BOATS,
@@ -111,6 +127,8 @@ export const SHIP_IDS = [
   "titanic",
   "olympic",
   "lusitania",
+  "empress",
+  "storstad",
   "fitzgerald",
   "carpathia",
   "britannic",
@@ -131,7 +149,10 @@ void ALL_SHIP_IDS;
  * `WreckId` leaves out of `ShipId`. A test checks it against each ship's
  * `noWreck`, and this fails to compile if `WreckId` disagrees with it.
  */
-export const NO_WRECK_IDS = ["icon"] as const satisfies readonly ShipId[];
+export const NO_WRECK_IDS = [
+  "storstad",
+  "icon",
+] as const satisfies readonly ShipId[];
 type NoWreckId = (typeof NO_WRECK_IDS)[number];
 const WRECK_ID_MATCHES: [WreckId] extends [Exclude<ShipId, NoWreckId>]
   ? [Exclude<ShipId, NoWreckId>] extends [WreckId]
@@ -145,6 +166,8 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   titanic,
   olympic,
   lusitania,
+  empress,
+  storstad,
   fitzgerald,
   carpathia,
   britannic,

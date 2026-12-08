@@ -1,3 +1,8 @@
+import { bowOf } from "../ram/bow";
+import { ramDamage } from "../ram/energy";
+import { ramTargetAt } from "../ram/openings";
+import type { RammerSpec } from "../ram/types";
+import { KNOT_MS } from "../sim/constants";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
 import {
@@ -133,10 +138,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
       : host.blackout,
     torpedo: story.torpedo ? torpedoFor(story.torpedo, map) : undefined,
     // What struck the story's ship strikes her at the same share of her
-    // length, on the same side (its holes are moved the same way).
-    rammer: story.rammer
-      ? { ...story.rammer, hitX: map.x(story.rammer.hitX) }
-      : undefined,
+    // length, on the same side (its holes are moved the same way); when
+    // she is that ship, the story's ship strikes her (R9).
+    rammer: rammerFor(host, story, map),
     wave: story.wave
       ? {
           ...story.wave,
@@ -163,6 +167,39 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     spec.torpedo = lusitaniaStyleTorpedo(story, map);
   if (spec.torpedo) spec.realNight = torpedoRealNight(spec, spec.torpedo);
   return spec;
+}
+
+/**
+ * The story's rammer on her: moved by share of her length. When she is
+ * the story's rammer (the Storstad in the Empress's night, her default
+ * story: spec R9 of the Empress), she cannot strike herself, so the blow
+ * swaps: the story's ship strikes her, with the same course, angle and
+ * speed, her bow's tip and crush worked out by the ram model for that blow
+ * (she as stopped as the story's ship was).
+ */
+function rammerFor(
+  host: ShipSpec,
+  story: ShipSpec,
+  map: Mapper
+): RammerSpec | undefined {
+  const r = story.rammer;
+  if (!r) return undefined;
+  const hitX = map.x(r.hitX);
+  if (r.kind !== host.id) return { ...r, hitX };
+  const bow = bowOf(story);
+  const damage = ramDamage(
+    bow,
+    ramTargetAt(host, hitX, story.headway?.startMs ?? 0),
+    { speedMs: r.speedKn * KNOT_MS, angleDeg: r.angleDeg }
+  );
+  return {
+    ...r,
+    kind: story.id,
+    hitX,
+    bowXM: bow.stemX,
+    crushM: damage.reachM,
+    approachM: damage.approachM,
+  };
 }
 
 /** A box's deck area (m²): its length by its breadth (her deck's there,

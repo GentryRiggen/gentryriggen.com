@@ -51,6 +51,13 @@ import type { RammerSpec } from "./types";
  * included. After contact she moves as on the beside path (the same
  * smash, recoil, swing and loss of way). Her bow tip is `bowXM` ahead of
  * her origin (her own stem; missing: the Hawke's `RAMMER_BOW_X`).
+ *
+ * Her bow in the side (the Storstad's in the Empress's): `holdS` keeps it
+ * there that long after contact before the recoil, swing, heel and loss
+ * of way start (`afterMotionS`); `staysIn` keeps it there for good (the
+ * What if where she does not back out). Her crush and drive are the same.
+ * `driftMs` keeps her drifting out from the side after her recoil (into
+ * the fog), so she does not lie alongside a stopped ship for good.
  */
 
 /** The rammer's bow tip (her ram's forefoot) ahead of her origin (m). */
@@ -199,13 +206,18 @@ export function rammerPose(
   } else {
     const k = Math.min(1, t / SMASH_S);
     smashed = k >= 1 ? 1 : k * k * (3 - 2 * k);
-    a = ac * (SWING_KEEP + (1 - SWING_KEEP) * Math.exp(-t / SWING_TAU_S));
+    // Her after-motion's clock: held at 0 while her bow stays in the side
+    // (`holdS`; for good with `staysIn`), so she backs off only then.
+    const ta = afterMotionS(rammer, t);
+    a = ac * (SWING_KEEP + (1 - SWING_KEEP) * Math.exp(-ta / SWING_TAU_S));
     // Never sliding ahead along her side faster than she goes (a slower
     // or stopped target stops her bow dead, as a blow would).
     const va = Math.min(vh * Math.cos(ac), ALONG_SHARE * target.speedMs);
-    u = va * ALONG_TAU_S * (1 - Math.exp(-t / ALONG_TAU_S));
-    v = RECOIL_MS * RECOIL_TAU_S * (1 - Math.exp(-t / RECOIL_TAU_S));
-    const q = t / HEEL_AT_S;
+    u = va * ALONG_TAU_S * (1 - Math.exp(-ta / ALONG_TAU_S));
+    v =
+      RECOIL_MS * RECOIL_TAU_S * (1 - Math.exp(-ta / RECOIL_TAU_S)) +
+      (rammer.driftMs ?? 0) * ta;
+    const q = ta / HEEL_AT_S;
     heel = HEEL_PEAK_DEG * q * Math.exp(1 - q);
     // Ram mode: her bow drives on into the side along her own line while
     // it crushes (`approachM`), so her crushed stem stays at the side: it
@@ -233,6 +245,19 @@ export function rammerPose(
   out.heelDeg = heel;
   out.smashed = smashed;
   return out;
+}
+
+/**
+ * Seconds of her after-motion (recoil, swing, heel, loss of way) at shown
+ * time `t` after contact: `t` less her hold (`holdS`), never below 0;
+ * always 0 when her bow stays in (`staysIn`).
+ */
+export function afterMotionS(
+  rammer: Pick<RammerSpec, "holdS" | "staysIn">,
+  t: number
+): number {
+  if (rammer.staysIn) return 0;
+  return Math.max(0, t - (rammer.holdS ?? 0));
 }
 
 /**

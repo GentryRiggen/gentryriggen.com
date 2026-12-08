@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.38.0",
+    date: "2026-12-07",
+    title: "The Empress of Ireland and the Storstad in the fog",
+    highlights: [
+      "The Empress of Ireland is here! She was a Canadian Pacific liner with a black hull and two tall buff funnels, sailing down the St. Lawrence River from Quebec in May 1914",
+      "In the middle of the night thick fog lies on the river, and she stops to wait. A coal ship, the Storstad, comes out of the fog and can't stop in time. Her bow crashes into the Empress's right side, between her funnels. It was an accident",
+      "The Storstad backs away into the fog, and the river pours into two big boiler rooms. The Empress leans over to her right, rolls onto her side and settles on the river bed, 40 m down, in about 14 minutes",
+      "What if? Choose where the Storstad's bow hits, shut her portholes, shut her watertight doors, or keep the Storstad's bow in the hole like a plug, and see how long she lasts",
+      "The Storstad comes too: play her and see what happens if the Empress bumps into her instead. In real life her bow was crumpled, but she stayed afloat",
+      "Her paint tray has her real Canadian Pacific colours and some fun paints",
+      "Dive to her! Find her oak chairs, a light, a porthole, her propeller, her rudder and where her bell hung",
+      "Both ships can bump into other ships and be bumped, every other ship can play her foggy night, and they join the line-up",
+    ],
+  },
+  {
     version: "1.37.0",
     date: "2026-12-07",
     title: "The Arizona and the planes over Pearl Harbor",

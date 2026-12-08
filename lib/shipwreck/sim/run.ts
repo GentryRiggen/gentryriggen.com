@@ -270,22 +270,26 @@ export function whatIfOpenings(
   // An air raid: the near misses always, the big bomb where chosen.
   if (spec.cause === "bomb") return bombOpenings(spec, ids);
   const out: Opening[] = [];
+  const stages = holeStages(spec);
   for (const id of ids) {
     const comp = spec.compartments.find((c) => c.id === id);
     if (!comp) continue;
     const real = spec.realNight.filter((o) => o.compartmentId === id);
     if (real.length > 0) out.push(...real);
-    else if (spec.gash)
-      // A rocks ship's own tear (`spec.gash`) along the compartment's middle.
-      out.push({
-        compartmentId: id,
-        areaM2: spec.gash.areaM2,
-        zLow: spec.gash.zLow,
-        zHigh: spec.gash.zHigh,
-        x: (comp.fromX + comp.toX) / 2,
-        side: spec.gash.side,
-      });
-    else
+    else if (spec.gash) {
+      // A rocks ship's own tear (`spec.gash`) along the compartment's
+      // middle; a collision ship's gash opens in her real hole's stages.
+      for (const { t, share } of stages)
+        out.push({
+          compartmentId: id,
+          areaM2: share === 1 ? spec.gash.areaM2 : spec.gash.areaM2 * share,
+          zLow: spec.gash.zLow,
+          zHigh: spec.gash.zHigh,
+          x: (comp.fromX + comp.toX) / 2,
+          side: spec.gash.side,
+          ...(t > 0 ? { t } : {}),
+        });
+    } else
       out.push({
         compartmentId: id,
         areaM2: 0.2,
@@ -296,6 +300,29 @@ export function whatIfOpenings(
       });
   }
   return out;
+}
+
+/**
+ * How a collision ship's real hole opens: each moment's share of its area
+ * (the Empress's: 15% while the Storstad's bow is in it, the rest when she
+ * backs out at 5 s), so a What-if gash elsewhere opens the same way. One
+ * stage at 0 for any other ship, or a hole that opens all at once (the
+ * Olympic's).
+ */
+function holeStages(spec: ShipSpec): { t: number; share: number }[] {
+  const once = [{ t: 0, share: 1 }];
+  if (spec.cause !== "collision") return once;
+  const byT = new Map<number, number>();
+  let total = 0;
+  for (const o of spec.realNight) {
+    const t = Math.max(0, o.t ?? 0);
+    byT.set(t, (byT.get(t) ?? 0) + o.areaM2);
+    total += o.areaM2;
+  }
+  if (total <= 0 || byT.size < 2) return once;
+  return [...byT]
+    .sort((a, b) => a[0] - b[0])
+    .map(([t, area]) => ({ t, share: area / total }));
 }
 
 /**

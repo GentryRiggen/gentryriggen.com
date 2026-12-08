@@ -1,16 +1,20 @@
 import {
   CARPATHIA_PLACE_IDS,
+  EMPRESS_PLACE_IDS,
   FITZGERALD_PLACE_IDS,
   LUSITANIA_PLACE_IDS,
   PLACE_IDS,
   PLACES,
   PLACES_BY_SHIP,
+  STORSTAD_PLACE_IDS,
   placeFor,
   waterHereText,
 } from "../places";
 import { CARPATHIA_BOATS, carpathia } from "../ships/carpathia";
+import { empress } from "../ships/empress";
 import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
+import { storstad } from "../ships/storstad";
 import { titanic } from "../ships/titanic";
 import { buildHull, hullHalfBreadth } from "../sim/geometry";
 import type { BodyPose } from "../sim/track";
@@ -371,5 +375,51 @@ describe("the Poseidon's places (1.11)", () => {
     expect(placeFor("concordia", "bridge")?.at[0]).toBe(118);
     expect(placeFor("titanic", "ballroom")).toBeNull();
     expect(placeFor("poseidon", "grand-staircase")).toBeNull();
+  });
+});
+
+describe("the Empress's and the Storstad's places (1.38)", () => {
+  const UNKIND =
+    /\b(die[ds]?|dead|deaths?|kill\w*|drown\w*|people|passengers?|crew|lives|lost|hurt|attack\w*)\b/i;
+
+  it.each([
+    [empress, EMPRESS_PLACE_IDS],
+    [storstad, STORSTAD_PLACE_IDS],
+  ] as const)("$name's sit inside her hull, kindly worded", (ship, ids) => {
+    const places = PLACES_BY_SHIP[ship.id];
+    expect(places.map((p) => p.id)).toEqual([...ids]);
+    const h = buildHull(ship);
+    for (const p of places) {
+      const [x, y, z] = p.at;
+      expect(p.fact.length).toBeGreaterThan(30);
+      expect(p.fact).not.toMatch(UNKIND);
+      expect(p.floorZ).toBeLessThanOrEqual(z);
+      expect(x).toBeGreaterThan(h.xMin);
+      expect(x).toBeLessThan(h.xMax);
+      if (!p.compartmentId) {
+        expect(Math.abs(y)).toBeLessThan(ship.beam / 2);
+        continue;
+      }
+      const c = ship.compartments.find((k) => k.id === p.compartmentId);
+      expect(c).toBeDefined();
+      expect(x).toBeGreaterThanOrEqual(c!.fromX);
+      expect(x).toBeLessThanOrEqual(c!.toX);
+      expect(z).toBeLessThan(ship.sheerZ(x));
+      const [lo, hi] = spanRange(c!, hullHalfBreadth(h, x, z));
+      expect(y).toBeGreaterThan(lo);
+      expect(y).toBeLessThan(hi);
+    }
+  });
+
+  it("put the Empress's boiler room and bunker where the Storstad struck", () => {
+    const holed = new Set(empress.realNight.map((o) => o.compartmentId));
+    expect(holed.has(placeFor("empress", "boiler-room")!.compartmentId!)).toBe(
+      true
+    );
+    expect(
+      holed.has(placeFor("empress", "starboard-bunker")!.compartmentId!)
+    ).toBe(true);
+    // Her crushed bow, seen from her forecastle deck.
+    expect(placeFor("storstad", "bow")?.fact).toMatch(/crumpled/);
   });
 });

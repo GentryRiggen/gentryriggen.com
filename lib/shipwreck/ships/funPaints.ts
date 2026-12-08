@@ -335,6 +335,19 @@ export function linerFun(
   );
 }
 
+/**
+ * Only these of the liners' fun paints (a ship given just one or two, the
+ * Storstad), each painted over livery `from`, in the set's order.
+ */
+export function linerFunOnly(
+  ids: readonly string[],
+  from?: string
+): readonly Livery[] {
+  return LINER_FUN.filter((d) => ids.includes(d.id)).map((d) =>
+    toLivery(d, from)
+  );
+}
+
 /** The laker's fun paints. */
 export function lakerFun(): readonly Livery[] {
   return LAKER_FUN.map((d) => toLivery(d));

@@ -168,6 +168,13 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-sky-400 via-sky-600 to-blue-900",
     light: "sun",
   },
+  empress: {
+    icon: "collision",
+    word: "Storstad",
+    says: "the coal ship Storstad in fog on the St. Lawrence, at night",
+    sky: "from-indigo-950 via-slate-900 to-sky-950",
+    light: "moon",
+  },
   fitzgerald: {
     icon: "storm",
     word: "Snow storm",
@@ -231,6 +238,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   titanic: { icon: "break", words: "breaks in two" },
   olympic: { icon: "afloat", words: "stays afloat" },
   lusitania: { icon: "sinks", words: "sinks fast" },
+  empress: { icon: "sinks", words: "sinks fast" },
   fitzgerald: { icon: "break", words: "breaks in two" },
   carpathia: { icon: "sinks", words: "sinks" },
   britannic: { icon: "sinks", words: "sinks" },

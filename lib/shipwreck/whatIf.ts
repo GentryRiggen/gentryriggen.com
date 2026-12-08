@@ -1,7 +1,8 @@
 import type { WhatIfFireWater, WhatIfStorm, WhatIfWave } from "./save";
-import type { ShipSpec } from "./ships/types";
+import { getShip } from "./ships";
+import type { Opening, ShipSpec } from "./ships/types";
 import { FINISHER_SPOT, VENTS_SPOT, whatIfSpots } from "./sim/run";
-import { clockText } from "./story";
+import { clockText, isShipRammerStory, rammerName } from "./story";
 
 /**
  * Words for a What-if's spots (shared by the editor and the hull diagram):
@@ -66,7 +67,7 @@ export function spotAria(spec: ShipSpec, id: string, on: boolean): string {
   if (spec.cause === "rocks")
     return `${label}: ${on ? "the rock tears it open" : "not torn"}`;
   if (spec.cause === "collision")
-    return `${label}: ${on ? "HMS Hawke's bow hits here" : "not hit"}`;
+    return `${label}: ${on ? `${rammerName(spec)}'s bow hits here` : "not hit"}`;
   if (spec.cause === "bomb")
     return `${label}: ${on ? "the big bomb lands here" : "no big bomb"}`;
   return `${label}: ${on ? "open" : "closed"}`;
@@ -204,6 +205,87 @@ export const MINE_TOGGLES: readonly MineToggle[] = [
     help: "She steamed for the shore of Kea. Moving pushes water in.",
   },
 ];
+
+/** A Storstad-crash What-if toggle (the Empress's, spec R10). */
+export interface CollisionToggle {
+  id: "portholes" | "doors" | "backs-out";
+  /** Its picture. */
+  icon: "porthole" | "door" | "collision";
+  /** The button's words, on (the real night) or off. */
+  label: (on: boolean) => string;
+  /** Its spoken label, with what tapping it does. */
+  aria: (on: boolean) => string;
+  /** One short line under it: what it was on the real night. */
+  help: string;
+}
+
+/**
+ * The toggles a Storstad-crash What if offers besides where the bow hits
+ * (spec R10), each on for the real night: her portholes open (a ship with
+ * portholes), her watertight doors open (a ship with doors), and the
+ * rammer backing out of the hole (off: she keeps her bow in it, as the
+ * Empress's captain asked). Empty for any other story. No blame: what
+ * happened, not who.
+ */
+export function collisionToggles(spec: ShipSpec): CollisionToggle[] {
+  if (spec.cause !== "collision" || !isShipRammerStory(spec)) return [];
+  const by = rammerName(spec);
+  const By = by.charAt(0).toUpperCase() + by.slice(1);
+  const short = By.replace(/^The /, "");
+  // The story's rammer struck instead (the Storstad in the Empress's
+  // night, struck by the Empress): no real night to tell.
+  const story = spec.story ? getShip(spec.story) : spec;
+  const swapped = story.rammer?.kind !== spec.rammer?.kind;
+  const out: CollisionToggle[] = [];
+  if ((spec.portholes?.length ?? 0) > 0)
+    out.push({
+      id: "portholes",
+      icon: "porthole",
+      label: (on) => (on ? "Portholes open" : "Portholes shut"),
+      aria: (on) =>
+        on
+          ? "Portholes open: tap to shut them"
+          : "Portholes shut: tap to open them",
+      help: "Some low windows were open. When she leaned over, the river came in through them.",
+    });
+  if (spec.doors?.some((d) => d.kind === "door"))
+    out.push({
+      id: "doors",
+      icon: "door",
+      label: (on) => (on ? "Doors open" : "Doors shut"),
+      aria: (on) =>
+        on
+          ? "Watertight doors open: tap to shut every door"
+          : "Every watertight door shut: tap to leave them open",
+      help: "Doors in her walls could not be shut in time, so water went from room to room.",
+    });
+  if ((spec.rammer?.holdS ?? 0) > 0)
+    out.push({
+      id: "backs-out",
+      icon: "collision",
+      label: (on) => (on ? `${short} backs out` : `${short} stays in`),
+      aria: (on) =>
+        on
+          ? `${By} backs out of the hole: tap to keep her bow in it`
+          : `${By} keeps her bow in the hole: tap to let her back out`,
+      help: swapped
+        ? `What if ${by}'s bow stayed in the hole, like a plug?`
+        : `${By}'s bow came out of the hole after a few seconds. Her captain was asked to keep it in, like a plug.`,
+    });
+  return out;
+}
+
+/**
+ * A Storstad-crash run's holes with the rammer's bow kept in the hole
+ * (the toggle "Storstad backs out" off, spec R10): only what opens while
+ * her bow is in it (the share open at the blow); what opens when she
+ * backs out (later openings) never does.
+ */
+export function bowStaysOpenings<T extends Pick<Opening, "t">>(
+  openings: readonly T[]
+): T[] {
+  return openings.filter((o) => (o.t ?? 0) <= 0);
+}
 
 /**
  * A rocks ship's one What-if toggle (the Costa Concordia's): the wind that

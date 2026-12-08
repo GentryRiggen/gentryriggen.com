@@ -122,6 +122,7 @@ export default function NightScene({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
     ram: useStore(store, (s) => s.ram),
+    bowStays: useStore(store, (s) => s.bowStays),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);
@@ -206,6 +207,8 @@ export default function NightScene({
           seaDepthM={spec.seaDepthM}
           settings={settings}
         />
+        {/* The sky (none in fog on the water: the background is the
+            fog's colour, `Environment`). */}
         <HideWhileDiving runtime={runtime} name="dive-hides-sky">
           {day ? (
             <DaySky
@@ -217,7 +220,7 @@ export default function NightScene({
             />
           ) : storm && !settings.stars ? (
             <StormSky runtime={runtime} fog={settings.fog} dpr={dpr} />
-          ) : (
+          ) : settings.mist ? null : (
             <Sky
               dpr={dpr}
               moon={settings.moon}

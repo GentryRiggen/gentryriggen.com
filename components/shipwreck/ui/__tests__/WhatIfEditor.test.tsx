@@ -11,6 +11,7 @@ import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
+import { empress } from "@/lib/shipwreck/ships/empress";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { specFor } from "@/lib/shipwreck/ships";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
@@ -1054,5 +1055,104 @@ describe("What if? for an air raid (the Arizona, 1.37)", () => {
     fireEvent.click(go);
     expect(onGo).toHaveBeenCalledWith(expect.objectContaining({ ids: [] }));
     cleanup();
+  });
+});
+
+describe("What if? for the Storstad crash (the Empress, spec R10)", () => {
+  it("offers the Storstad's bow chips from the real night, and three toggles", () => {
+    editor(empress);
+    expect(
+      screen.getByText("Tap where the Storstad's bow hits. Will she float?")
+    ).toBeInTheDocument();
+    const group = screen.getByRole("group", {
+      name: "Where the Storstad's bow hits",
+    });
+    // Main rooms only: her side bunkers open with their room's chip.
+    expect(screen.queryByTestId("shipwreck-chip-br1-stbd")).toBeNull();
+    expect(
+      within(group).getByTestId("shipwreck-chip-br1")
+    ).toHaveAccessibleName("Front boiler room: the Storstad's bow hits here");
+    expect(
+      within(group).getByTestId("shipwreck-chip-br2")
+    ).toHaveAccessibleName("Back boiler room: the Storstad's bow hits here");
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "2 holes"
+    );
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAccessibleName(
+      "Like the real night: two compartments open, portholes open, doors open, Storstad backs out"
+    );
+    for (const [id, text] of [
+      ["whatif-portholes", "Portholes open"],
+      ["whatif-doors", "Doors open"],
+      ["whatif-backs-out", "Storstad backs out"],
+    ] as const) {
+      expect(screen.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByTestId(id)).toHaveTextContent(text);
+    }
+    expect(screen.getByTestId("shipwreck-editor")).not.toHaveTextContent(
+      /HMS Hawke|afternoon|iceberg/
+    );
+  });
+
+  it("goes with the toggles off; Like the real night puts them back", () => {
+    const onGo = editor(empress);
+    fireEvent.click(screen.getByTestId("whatif-backs-out"));
+    expect(screen.getByTestId("whatif-backs-out")).toHaveTextContent(
+      "Storstad stays in"
+    );
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    fireEvent.click(screen.getByTestId("whatif-portholes"));
+    fireEvent.click(screen.getByTestId("whatif-doors"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    const choice = onGo.mock.calls[0][0] as ShipWhatIf;
+    expect(choice).toMatchObject({
+      portholesOpen: false,
+      doorsClosed: true,
+      bowStays: true,
+    });
+    // The gash's rooms, the side bunkers with them.
+    expect([...choice.ids].sort()).toEqual(
+      ["br1", "br1-stbd", "br2", "br2-stbd"].sort()
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
+    for (const id of ["whatif-portholes", "whatif-doors", "whatif-backs-out"])
+      expect(screen.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("opens a chip with its side bunker, and remembers the bow kept in", () => {
+    const onGo = editor(empress, { ids: ["engine"], bowStays: true });
+    expect(screen.getByTestId("whatif-backs-out")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
+    fireEvent.click(screen.getByTestId("shipwreck-chip-br1"));
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "1 hole"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    const choice = onGo.mock.calls[0][0] as ShipWhatIf;
+    expect([...choice.ids].sort()).toEqual(["br1", "br1-stbd"]);
+    expect(choice.bowStays).toBe(true);
+  });
+
+  it("asks what if the Empress's bow stayed in, for the Storstad struck instead", () => {
+    editor(specFor("storstad", "empress"));
+    expect(
+      screen.getByText(
+        "Tap where the Empress of Ireland's bow hits. Will she float?"
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("whatif-backs-out")).toHaveTextContent(
+      "Empress of Ireland backs out"
+    );
+    expect(
+      screen.getByText(
+        "What if the Empress of Ireland's bow stayed in the hole, like a plug?"
+      )
+    ).toBeInTheDocument();
   });
 });

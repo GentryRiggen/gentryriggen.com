@@ -81,7 +81,8 @@ import {
   STORY_SURVIVED,
   storyEndT,
 } from "@/lib/shipwreck/story";
-import { sameIds } from "@/lib/shipwreck/whatIf";
+import { bowStaysOpenings, sameIds } from "@/lib/shipwreck/whatIf";
+import { isShipRammerStory } from "@/lib/shipwreck/story";
 import {
   TEST_HOOKS_ENABLED,
   installTestHooks,
@@ -151,6 +152,11 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // the Hawke struck, along her to her bow.
   olympic: { target: [-40, 0, 12], cam: [-210, -160, 60] },
   lusitania: { target: [40, 0, 10], cam: [-40, 60, 45] },
+  // On her starboard side at about 67° in 40 m of water: her port side
+  // (up) is only 20 m under the surface, so from off her deck side (her
+  // frame's z, now nearly level) and below her port side, aft of her
+  // middle, looking forward along her boat deck to her bow.
+  empress: { target: [20, 0, 10], cam: [-60, -25, 75] },
   fitzgerald: { target: [60, 0, 10], cam: [130, -95, 48] },
   // A placeholder until her scene (Task 6): her upright wreck from over
   // her port side.
@@ -383,11 +389,19 @@ export default function Shipwreck() {
       const runSpec = ram
         ? ramRun(id, ram.kind, ram.choice).target
         : specFor(id, story);
-      const openings = ram
+      // The Storstad crash's What if (spec R10): her doors, and the
+      // rammer keeping her bow in the hole (only what opens while it is
+      // in). Her portholes are the run's `portholesOpen`, as every ship's.
+      const storstad =
+        !ram && runSpec.cause === "collision" && isShipRammerStory(runSpec);
+      const bowStays =
+        storstad && mode === "whatif" && choice.bowStays === true;
+      const chosen = ram
         ? ramRunOpenings(runSpec)
         : mode === "real"
           ? runSpec.realNight
           : whatIfOpenings(runSpec, choice.ids, choice.wave);
+      const openings = bowStays ? bowStaysOpenings(chosen) : chosen;
       const portholesOpen = mode === "real" || choice.portholesOpen !== false;
       const storm = mode === "real" ? "real" : (choice.storm ?? "real");
       // Each torpedo: where, when and on which side (`hits`, the x's aft
@@ -397,8 +411,9 @@ export default function Shipwreck() {
         mode === "real" ? whatIfRealIds(runSpec) : choice.ids
       );
       // A mine ship's hits (no torpedo tracks: the HUD counts them), doors
-      // and engines (R14); the other ships never get them, so their runs
-      // stay exactly as they were.
+      // and engines (R14), and the Storstad crash's doors (R10 of the
+      // Empress); the other ships never get them, so their runs stay
+      // exactly as they were.
       const mine =
         runSpec.cause === "mine"
           ? {
@@ -410,7 +425,9 @@ export default function Shipwreck() {
               enginesStopped:
                 mode === "whatif" && choice.enginesStopped === true,
             }
-          : {};
+          : storstad && mode === "whatif" && choice.doorsClosed === true
+            ? { doorsClosed: true }
+            : {};
       // A rocks ship's What-if toggle: the wind blows her out to sea.
       const toSea =
         runSpec.cause === "rocks" && mode === "whatif" && choice.toSea === true
@@ -449,6 +466,7 @@ export default function Shipwreck() {
         // Never in ram mode (always physics).
         likeStory: !ram && mode === "real" && likeStoryOf(saveRef.current),
         ...(ram ? { ram: { ...ram, livery: ramLivery } } : {}),
+        ...(bowStays ? { bowStays: true } : {}),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
@@ -669,7 +687,8 @@ export default function Shipwreck() {
           toSea,
           wave,
           fireWater,
-          seaCocks
+          seaCocks,
+          bowStays
         ) =>
           startRun("whatif", {
             ids,
@@ -689,6 +708,7 @@ export default function Shipwreck() {
               ? { fireWater }
               : {}),
             ...(seaCocks === true ? { seaCocks } : {}),
+            ...(bowStays === true ? { bowStays } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -820,6 +840,7 @@ export default function Shipwreck() {
           fireWater:
             run!.mode === "real" ? "real" : (run!.choice.fireWater ?? "real"),
           seaCocks: run!.mode === "whatif" && run!.choice.seaCocks === true,
+          bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,
           // Her mine at her real spot only (the Run for Kea lesson).
           realSpot:
             run!.mode === "real" ||
