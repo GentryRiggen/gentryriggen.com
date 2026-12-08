@@ -192,6 +192,15 @@ export const OLYMPIC_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
 };
 
 /**
+ * The Storstad crash (the Empress's night, spec R14): the Olympic's
+ * collision sounds, the Storstad's blow the same crunch. Nobody is shown
+ * leaving her, so no rockets or davits; her going down keeps the
+ * Titanic's cues. (A fog horn is a follow-up.)
+ */
+export const EMPRESS_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
+  OLYMPIC_EVENT_CUES;
+
+/**
  * The fire at Pier 88 (R21): the fire starting is no crash (no scrape at
  * t = 0), nobody took to the boats and nothing was fired; her lights going
  * out and her settling into the mud keep the Titanic's cues. Her fire and
@@ -234,6 +243,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "britannic") return BRITANNIC_EVENT_CUES;
   if (ship === "carpathia") return CARPATHIA_EVENT_CUES;
   if (ship === "olympic") return OLYMPIC_EVENT_CUES;
+  if (ship === "empress") return EMPRESS_EVENT_CUES;
   return EVENT_CUES;
 }
 

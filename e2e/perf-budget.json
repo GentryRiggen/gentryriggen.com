@@ -190,5 +190,9 @@
   "shipwreck-arizona-raid": {
     "calls": 60,
     "triangles": 98279
+  },
+  "shipwreck-empress-hit": {
+    "calls": 62,
+    "triangles": 198651
   }
 }

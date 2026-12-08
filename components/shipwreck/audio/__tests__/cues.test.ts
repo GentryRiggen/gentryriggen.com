@@ -12,6 +12,7 @@ import {
   LUSITANIA_EVENT_CUES,
   FITZGERALD_EVENT_CUES,
   OLYMPIC_EVENT_CUES,
+  EMPRESS_EVENT_CUES,
   windAt,
   eventCuesFor,
   createCueScheduler,
@@ -82,6 +83,15 @@ describe("event to cue", () => {
     expect(OLYMPIC_EVENT_CUES["boat-lowered"]).toBeUndefined();
     expect(OLYMPIC_EVENT_CUES["last-boat"]).toBeUndefined();
     expect(OLYMPIC_EVENT_CUES["bow-lands"]).toBe(EVENT_CUES["bow-lands"]);
+  });
+
+  it("gives the Storstad crash the Olympic's crunch, no rockets or davits", () => {
+    expect(eventCuesFor("empress")).toBe(EMPRESS_EVENT_CUES);
+    expect(EMPRESS_EVENT_CUES.collision).toBe("scrape");
+    expect(EMPRESS_EVENT_CUES.rocket).toBeUndefined();
+    expect(EMPRESS_EVENT_CUES["boat-lowered"]).toBeUndefined();
+    expect(EMPRESS_EVENT_CUES["lights-out"]).toBe("powerDown");
+    expect(EMPRESS_EVENT_CUES["stern-under"]).toBe("plunge");
   });
 
   it("maps the story's events to cues and ignores the rest", () => {

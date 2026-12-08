@@ -11,8 +11,8 @@ import { ramRun } from "../ramSpec";
  * both runs, the struck ship's and the rammer's, play to an end the sim
  * already has, with no NaN, and each fate is recorded below (a
  * regression net: a physics change that moves one updates the table and
- * the ram README together). A sims-lane test (jest.sims.js): 110 pairs,
- * 220 runs, a few minutes.
+ * the ram README together). A sims-lane test (jest.sims.js): 156 pairs,
+ * 312 runs, a few minutes.
  *
  * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
  * (any end but floating); "floor" (the sim ends her `floated` in Cowes
@@ -77,9 +77,22 @@ set("normandie", {
 // floors the Lusitania, the Carpathia and the Icon and sinks the
 // Fitzgerald, and the deepest crushes of her own bow (into the
 // Fitzgerald, the Poseidon and the Icon) sink her too.
+// The Empress of Ireland (1.38) as the rammer, at her 18 knots: she
+// floors the Lusitania and sinks the Fitzgerald and the Storstad. The
+// Storstad as the rammer, at her 10 knots: she floors the Lusitania and
+// the Empress and sinks the Fitzgerald; her shelter-decked bow crushes
+// only her fore peak, so she floats home from every blow.
+set("empress", {
+  lusitania: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+});
+set("storstad", { lusitania: "floor", empress: "floor", fitzgerald: "sank" });
 for (const r of [
   "titanic",
   "olympic",
+  "empress",
+  "storstad",
   "fitzgerald",
   "carpathia",
   "britannic",
@@ -97,6 +110,15 @@ set("arizona", {
 FATES["arizona>fitzgerald"] = ["sank", "sank"];
 FATES["arizona>poseidon"] = ["afloat", "sank"];
 FATES["arizona>icon"] = ["floor", "sank"];
+// The Empress (1.38) as the target, at 16 knots: every rammer floods her
+// middle and both her ends rest on the 20 m floor. The Storstad as the
+// target: a laden collier with her bulkheads to the upper deck, about 1 m
+// over her waterline, she sinks from every blow into her machinery, in
+// 5–9 minutes.
+for (const r of SHIP_IDS) {
+  if (r !== "empress") FATES[`${r}>empress`] = ["floor", "afloat"];
+  if (r !== "storstad") FATES[`${r}>storstad`] = ["sank", "afloat"];
+}
 
 /** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
  *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
@@ -125,6 +147,10 @@ const LIMITED = new Set([
   "poseidon>arizona",
   "icon>arizona",
   "normandie>arizona",
+  // The Storstad (1.38): the tall, fast bows go through her.
+  "poseidon>storstad",
+  "icon>storstad",
+  "normandie>storstad",
 ]);
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

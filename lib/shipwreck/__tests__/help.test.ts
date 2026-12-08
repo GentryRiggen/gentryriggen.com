@@ -7,6 +7,8 @@ import {
   type HelpTopic,
 } from "../help";
 import { concordia } from "../ships/concordia";
+import { empress } from "../ships/empress";
+import { specFor } from "../ships";
 import { lusitania } from "../ships/lusitania";
 import { olympic } from "../ships/olympic";
 import { poseidon } from "../ships/poseidon";
@@ -166,5 +168,28 @@ describe("the Olympic's help (spec R21)", () => {
     expect(helpFor("controls", null, titanic).lines.join(" ")).toMatch(
       /The anchor is the time she really sank/
     );
+  });
+});
+
+describe("the Storstad crash's help (1.38)", () => {
+  const UNKIND =
+    /\b(die[ds]?|dead|deaths?|kill\w*|drown\w*|people|passengers?|crew|lives|lost|hurt|attack\w*)\b/i;
+  const TOPICS: HelpTopic[] = ["controls", "water", "bow", "lean", "power"];
+
+  it("words every card for the Empress and the Storstad kindly", () => {
+    for (const ship of [empress, specFor("storstad", "empress")])
+      for (const topic of TOPICS) {
+        const h = helpFor(topic, null, ship);
+        expect(h.lines.length).toBeGreaterThan(0);
+        expect(h.lines.join(" ")).not.toMatch(UNKIND);
+        expect(h.lines.join(" ")).not.toMatch(/HMS Hawke|iceberg/);
+      }
+  });
+
+  it("names the ship that hit her", () => {
+    const all = (ship: typeof empress) =>
+      TOPICS.map((t) => helpFor(t, null, ship).lines.join(" ")).join(" ");
+    expect(all(empress)).toMatch(/Storstad/);
+    expect(all(specFor("storstad", "empress"))).toMatch(/Empress of Ireland/);
   });
 });

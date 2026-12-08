@@ -4,7 +4,12 @@ import { titanic } from "./ships/titanic";
 import { resolveLivery, storyIdOf, type ShipSpec } from "./ships/types";
 import type { SimFrame } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
-import { leanFromUpright } from "./story";
+import {
+  STORY_SURVIVED,
+  isShipRammerStory,
+  leanFromUpright,
+  rammerName,
+} from "./story";
 import { walkMapFor } from "./walk";
 
 /** The controls card's walk line (a ship you can walk on only). */
@@ -27,9 +32,11 @@ function walkLines(ship: ShipSpec): string[] {
 /** The controls card's paint line (a ship with more than one livery). */
 function liveryLines(ship: ShipSpec): string[] {
   if (resolveLivery(ship, null) === null) return [];
-  // A collision ship (the Olympic) stays afloat in her story, and a fire
-  // ship rolls over at her pier: no sinking.
-  return ship.cause === "collision" || ship.cause === "fire"
+  // A ship in the Olympic's story stays afloat, and a fire ship rolls
+  // over at her pier: no sinking.
+  const story = storyIdOf(ship);
+  return (ship.cause === "collision" && STORY_SURVIVED.includes(story)) ||
+    ship.cause === "fire"
     ? [
         "The paint brush opens her paints, any time. The Real row is paint she really wore; the Fun row is just for fun.",
       ]
@@ -75,6 +82,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "In 1941 the US Navy painted its battleships dark grey, with lighter grey up high, so they were harder to see at sea. She wore it at Pearl Harbor.",
   "light-grey-1916":
     "When she was new in 1916 she wore the navy's light grey all over.",
+  "canadian-pacific-1914":
+    "Her real Canadian Pacific colours: a black hull, white decks and buff funnels with black tops.",
+  "collier-1914":
+    "A coal ship's colours: a black hull with a red bottom, a white bridge house and a black funnel. Nobody wrote down her real colours.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -400,7 +411,7 @@ function collisionHelp(
         now: frame ? waterText(frame) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
-          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. HMS Hawke's bow broke open her side, and the sea filled the rooms behind the holes in a few minutes.`,
+          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${capital(rammerName(ship))}'s bow broke open her side, and the sea filled the rooms behind the holes in a few minutes.`,
         ],
       };
     case "bow":
@@ -443,6 +454,80 @@ function collisionHelp(
           ...walkLines(ship),
           ...liveryLines(ship),
           AFLOAT_TIME_LINE,
+        ],
+      };
+  }
+}
+
+/** "The Storstad" for "the Storstad" (a sentence's first word). */
+function capital(words: string): string {
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The Storstad crash's cards (the Empress's night, or a ship in it, spec
+ * R14): the rammer's bow out of the fog, two big rooms flooding, her lean
+ * to one side and her lights going out. An accident in plain words;
+ * nothing of people.
+ */
+function storstadHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const By = capital(rammerName(ship));
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much river water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a big hole in her side, and water poured into the rooms behind it.`,
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "On the real night the water came in at her middle, so she tipped over to her side much more than to her front.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "On the real night the water poured in on her right side, so she leaned over to the right, more and more, until she lay on her side.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "The boilers made the steam that turned the engines and the dynamos that made the electricity.",
+          "On the real night the water reached her engine room after a few minutes, and her lights went out.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the night goes: ×1 is real time. On the real night she went down in about a quarter of an hour.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          PLACES_BY_SHIP[ship.id].length > 0
+            ? `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`
+            : "X-ray shows the water inside.",
+          "The camera button picks a view: the bridge, the stern, a lifeboat, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          TIME_LINE,
         ],
       };
   }
@@ -757,6 +842,8 @@ export function helpFor(
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);
   if (ship.cause === "rocks") return rocksHelp(topic, frame, ship);
+  if (ship.cause === "collision" && isShipRammerStory(ship))
+    return storstadHelp(topic, frame, ship);
   if (ship.cause === "collision") return collisionHelp(topic, frame, ship);
   switch (topic) {
     case "water":

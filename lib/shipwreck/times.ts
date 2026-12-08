@@ -45,6 +45,7 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
   titanic: { label: "Real: 11:40 at night", chip: CHIPS.night },
   olympic: { label: "Real: 12:46 in the afternoon", chip: CHIPS.afternoon },
   lusitania: { label: "Real: 2:10 in the afternoon", chip: CHIPS.afternoon },
+  empress: { label: "Real: 1:55 at night, in fog", chip: CHIPS.night },
   fitzgerald: {
     label: "Real: a stormy evening, getting dark",
     chip: { top: "#1c2226", low: "#4a5358", sea: "#1d2a2c", sun: "cloud" },
@@ -84,6 +85,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   titanic: "night",
   olympic: "afternoon",
   lusitania: "afternoon",
+  empress: "night",
   fitzgerald: null,
   carpathia: "morning",
   britannic: "morning",

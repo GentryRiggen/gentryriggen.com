@@ -78,8 +78,8 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
           runInCaption(ship, runInCount(s), t, s.waveRun?.variant);
         const run = say(s.t);
         // A wave ship's run-in has two lines, and a collision ship's (the
-        // Hawke turning in): say the next as it comes (or the right one
-        // after a seek).
+        // Hawke turning in; the Storstad out of the fog): say the next as
+        // it comes (or the right one after a seek).
         const twoLines = ship.cause === "wave" || ship.cause === "collision";
         if (!(prev.t < 0) || (twoLines && run !== say(prev.t)))
           if (run) setText(`${clockText(s.t, ship.clockStartS)} — ${run}`);
@@ -91,7 +91,13 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
       const seek = s.t < prev.t || s.t - prev.t > CAPTION_RECENT_S;
       if (!(s.t > prev.t) && !seek) return;
       const from = seek ? s.t - CAPTION_RECENT_S : prev.t;
-      const evs = captionEventsBetween(s.track, stageSpec(s), from, s.t);
+      const evs = captionEventsBetween(
+        s.track,
+        stageSpec(s),
+        from,
+        s.t,
+        s.openings
+      );
       for (let i = evs.length - 1; i >= 0; i -= 1) {
         // After a long seek, only what just happened.
         if (s.t - evs[i].t > CAPTION_RECENT_S) break;

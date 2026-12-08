@@ -165,6 +165,29 @@ export interface SceneSettings {
    * storm by day drops it (the grey overcast). Missing: the overcast.
    */
   stars?: true;
+  /**
+   * Fog on the water at night (the Empress's on the St. Lawrence): the
+   * night's fog above the water pushed in to `visibilityM` (`mistDensity`),
+   * in the colour `fog`, the sky drawn as the fog (no stars through it)
+   * and the sea mirroring it. Night only; the time button's other hours
+   * drop it. Missing: the clear night.
+   */
+  mist?: { visibilityM: number };
+}
+
+/**
+ * The share of a far object's contrast fog leaves at the visibility
+ * distance (2%: ours, the eye's threshold; meteorology's optical range
+ * takes 5%).
+ */
+export const MIST_CONTRAST = 0.02;
+
+/**
+ * The exp² fog density (1/m) at which a dark object `visibilityM` off
+ * keeps `MIST_CONTRAST` of its contrast: e^-(dV)² = 0.02.
+ */
+export function mistDensity(visibilityM: number): number {
+  return Math.sqrt(-Math.log(MIST_CONTRAST)) / Math.max(1, visibilityM);
 }
 
 // --- The night of 14–15 April 1912 (1.0's constants).
@@ -179,6 +202,17 @@ export const NIGHT_FOG = new Color().setRGB(
 /** Just under the surface, and deep down. */
 export const NIGHT_SEA_FOG = new Color(0x02121c);
 export const NIGHT_DEEP_FOG = new Color(0x020a14);
+
+/**
+ * The fog the Storstad came out of (spec R13, ours: the inquiry has the
+ * two ships losing each other's lights in it a few minutes before the
+ * blow [Inq2], no distance): 600 m to the last trace of a dark hull
+ * (`mistDensity`), so a ship 150 m off is about a fifth lost and the whole
+ * Empress reads from the story's cameras (100–260 m off). Its colour (sRGB
+ * hex) is the clear night's horizon lifted a little, as the ships' own
+ * lights would light the fog round them. Tuned on screenshots.
+ */
+export const EMPRESS_MIST = { visibilityM: 600, color: "#262b31" } as const;
 
 /** The Fitzgerald's course for Whitefish Point, true (USCG, NTSB). */
 export const FITZGERALD_HEADING_DEG = 141;
@@ -690,6 +724,23 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     coast: true,
     iceberg: false,
     headingDeg: LUSITANIA_HIT.headingDeg,
+  },
+  // 1:55 AM on 29 May 1914 off Rimouski (spec R13; README "The
+  // Empress's foggy night"): the Titanic's night light under a bank of
+  // fog that hides the stars, `EMPRESS_MIST` (a dark blue-grey a shade
+  // lighter than the clear night's horizon, so both ships stand out
+  // against it), a calm river (half the Titanic's glassy ripple), and
+  // under it the estuary's dark green-grey water (ours) down to the mud
+  // 40 m below.
+  empress: {
+    timeOfDay: "night",
+    sun: null,
+    fog: EMPRESS_MIST.color,
+    underwaterFog: "#0a2224",
+    coast: false,
+    iceberg: false,
+    chop: 0.1,
+    mist: { visibilityM: EMPRESS_MIST.visibilityM },
   },
   // 3:30 PM to night on Lake Superior, 10 November 1975 (`storm.ts`): an
   // overcast with no sun disc, grey snow haze, cold dark fresh water.

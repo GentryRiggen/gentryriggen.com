@@ -1125,3 +1125,56 @@ none is shot down.
 - **Draw calls** (high tier, iPad budget): about 56–60 during the raid
   (98k triangles), 44 at the memorial (5.7k); `e2e/perf.spec.ts` holds
   her raid scene.
+
+## The Empress's foggy night
+
+The Storstad strikes the Empress of Ireland's starboard side in fog on
+the St. Lawrence off Rimouski, 1:55 AM on 29 May 1914 (spec R7, R8, R10,
+R13). The rammer's data and path are in `lib/shipwreck/ram/README.md`.
+
+| File              | What                                                                                                                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `empressShots.ts` | Pure: her cinematic shots (`empressShot` by shown time and her events, `empressView`), all on the struck side and within 100–260 m of their target, so the fog never swallows a ship from a story camera. |
+
+- **Settings** (`SCENE_SETTINGS.empress`): the Titanic's night light and
+  starlight under fog, `mist: { visibilityM: 600 }` (`EMPRESS_MIST`,
+  ours): `Environment` pushes the night fog above the water to
+  `mistDensity` (exp², a dark hull keeps 2% of its contrast at 600 m:
+  a fifth lost at 150 m, about 60% at 300 m) in the fog's colour
+  (`#262b31`, a shade over the clear night's horizon, so the dark
+  Storstad stands out against it), and sets the background to it. No
+  `Sky` is drawn (no stars through fog: two draws fewer); the sea's sky
+  colours are the fog's (uniforms only, the night program unchanged). A
+  calm river (`chop` 0.1), and under it the estuary's dark green-grey
+  water (`#0a2224`, ours) over the mud 40 m down. The time button's other
+  hours drop the fog.
+- **The Storstad** (`Rammer.tsx`, unchanged): any rammer that is a
+  `ShipId` draws as her stand-in (`model/rammerGeometry.ts`) in her real
+  paint (the save's `ram.livery` only in ram mode), posed by `rammerPose`
+  (straight in at 10 kn, 79°, the Empress stopped) and `rammerBody` with
+  no sim (R8: at her laden waterline). Her bow stays in the side 5 s
+  (`holdS`) and she then drifts out into the fog (`driftMs`). In the
+  Storstad crash (the Storstad's own default story, R9) the Empress's
+  stand-in strikes her. A story rammer needs no ram run: `ramRammer`
+  (`Shipwreck.tsx`) only makes a ram run in the Hawke crash.
+- **Effects**: the blow's spray (`rammerSpray`) and the rammer's bow wave
+  and wake (dim at night) as in the Hawke crash; no new shader.
+- **Camera** (`empressShots.ts`): from just off her starboard bridge wing
+  the Storstad coming out of the fog (to 10 s before; the target a few
+  metres along the look, so a portrait pull-back stays outside her
+  side); a wide shot off her starboard bow holding both as the collier
+  closes; the blow close and low (to 12 s); the Storstad backing off
+  beyond the gash (to 60 s); her list from her starboard bow, sweeping
+  between nearly ahead and her beam (the Storstad drifting off astern of
+  the shot); her bow going under from her starboard bow; on her side
+  with her stern up from her starboard quarter (from 4 s before her bow
+  lands); then her wreck under water off her deck side (also the
+  underwater camera, `underwaterView`). "Look at the wreck"
+  (`WRECK_VIEW.empress`) stands under water off her deck side, below her
+  port side (only 20 m down as she lies at 67°).
+- **Sound**: the Titanic's cues (`EVENT_CUES`: the collision scrape) until
+  T5's words and cues.
+- **Numbers** (`shipwreck-empress-hit`, high tier, 1.5 s after the blow):
+  62 draws and 198,651 triangles (the Olympic's run-in about 68 and 295k;
+  ram mode's hit 74 and 298k): her model is lighter, the Storstad adds one
+  draw and its reflection, and the fog drops the sky's two.

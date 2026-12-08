@@ -255,7 +255,9 @@ export interface ShipwreckGameHooks {
    * and for a wave ship the wave ("real" | "smaller" | "ahead"), and for
    * a fire ship (the Normandie's fire at Pier 88, or any ship in it) the
    * firefighters' water ("little" | "real" | "lot") and whether her sea
-   * cocks are opened (a fire has no spots: pass `[]`).
+   * cocks are opened (a fire has no spots: pass `[]`), and for the
+   * Storstad crash (the Empress's night) whether the rammer keeps her bow
+   * in the hole ("Storstad backs out" off; her doors are `doorsClosed`).
    */
   startWhatIf(
     ids: string[],
@@ -266,7 +268,8 @@ export interface ShipwreckGameHooks {
     toSea?: boolean,
     wave?: string,
     fireWater?: string,
-    seaCocks?: boolean
+    seaCocks?: boolean,
+    bowStays?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

@@ -1208,3 +1208,41 @@ describe("ram mode's rammer (R20)", () => {
     expect(parsed.save).toEqual(save);
   });
 });
+
+describe("save: the Empress's What if (1.38)", () => {
+  const BASE = {
+    v: 1,
+    settings: { sound: true, speed: 30, camera: "orbit" },
+    seen: { realNight: true, endings: [] },
+    lastWhatIf: [],
+  };
+
+  it("round-trips her spots, toggles and the Storstad's bow kept in", () => {
+    const v1 = parseSaveSalvaging(BASE)!.save;
+    const choice = {
+      ids: ["br1", "br1-stbd"],
+      portholesOpen: false,
+      doorsClosed: true,
+      bowStays: true,
+    };
+    const next = withWhatIf({ ...v1, ship: "empress" }, "empress", choice);
+    const storage = new MemoryStorage();
+    writeSave(next, storage);
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(next);
+    expect(whatIfOf(back, "empress")).toEqual(choice);
+  });
+
+  it("reads a save without it as backing out, and drops bad values", () => {
+    const old = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { empress: { ids: ["br1"] } },
+    })!.save;
+    expect(whatIfOf(old, "empress").bowStays ?? false).toBe(false);
+    const bad = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { empress: { ids: ["br1"], bowStays: "yes" } },
+    })!.save;
+    expect(bad.whatIfByShip).toEqual({ empress: { ids: ["br1"] } });
+  });
+});

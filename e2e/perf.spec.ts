@@ -176,6 +176,7 @@ const SCENES = [
   "shipwreck-normandie-fire",
   "shipwreck-arizona-raid",
   "shipwreck-ram-hit",
+  "shipwreck-empress-hit",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
@@ -618,6 +619,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-normandie") &&
         !s.startsWith("shipwreck-arizona") &&
         !s.startsWith("shipwreck-ram") &&
+        !s.startsWith("shipwreck-empress") &&
         !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
@@ -1216,6 +1218,38 @@ test.describe("Shipwreck budget: ram mode", () => {
     record("shipwreck-ram-hit", m);
     expect(m.calls, "shipwreck-ram-hit: draw calls").toBeLessThanOrEqual(160);
     expect(m.triangles, "shipwreck-ram-hit: triangles").toBeLessThanOrEqual(
+      450_000
+    );
+  });
+});
+
+test.describe("Shipwreck budget: the Empress", () => {
+  test.setTimeout(420_000);
+
+  test("the Storstad's bow in her side in the fog at the top tier: the blow", async ({
+    page,
+  }) => {
+    // Her foggy night (no sky drawn) with the Storstad's stand-in at her
+    // side: the budget grows only by the Storstad over a liner's scene.
+    await page.goto("/shipwreck?scene&ship=empress&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(1.5); // the bow in her side, the spray
+      h.setCamera!("cinematic");
+    });
+    await page.waitForTimeout(2500);
+    const m = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-empress-hit", m);
+    expect(m.calls, "shipwreck-empress-hit: draw calls").toBeLessThanOrEqual(
+      160
+    );
+    expect(m.triangles, "shipwreck-empress-hit: triangles").toBeLessThanOrEqual(
       450_000
     );
   });

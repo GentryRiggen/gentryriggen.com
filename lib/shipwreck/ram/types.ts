@@ -42,4 +42,25 @@ export interface RammerSpec {
    *  far while her bow crushes (`rammerPose`), so her crushed stem stays
    *  at the side. Missing: none (the Hawke's, as before). */
   approachM?: number;
+  /**
+   * Seconds her bow stays in the struck side after contact before she
+   * backs off (`rammerPose`): her bow crushes and drives in as usual, but
+   * the recoil, the swing, the heel and the loss of way wait this long.
+   * The Storstad's "about five seconds" in the Empress's side (the
+   * Empress's `BOW_OUT_S`). Missing: 0 (she comes off at once).
+   */
+  holdS?: number;
+  /**
+   * After her recoil she keeps drifting out from the struck side at this
+   * speed (m/s), as the Storstad fell away from the Empress into the fog.
+   * Missing: 0 (she stops about `RECOIL_MS × RECOIL_TAU_S` off).
+   */
+  driftMs?: number;
+  /**
+   * Her bow stays in the side for good (the Empress's What-if toggle
+   * "Storstad backs out" off: R10, Kendall's request that she keep her
+   * bow in the gash): no recoil, swing, heel or drift after the blow.
+   * Missing: false.
+   */
+  staysIn?: boolean;
 }

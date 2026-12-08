@@ -1813,6 +1813,81 @@ test('the Arizona\'s real morning: the planes, the big bomb, "She settled on the
   expect(errors).toEqual([]);
 });
 
+test("the Empress's real night: the Storstad in the fog, she sinks onto her side, and the What if with the bow kept in lasts longer (1.38)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-empress").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "empress"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(end).toContainText(/Empress of Ireland sank at 2:\d\d AM/);
+  await expect(end).toContainText("after the Storstad hit her");
+  await expect(end).toContainText("on her side on the river bed");
+  // An accident, nobody hurt, no numbers of people (spec R14).
+  await expect(end).not.toContainText(/people|passengers|died|lost|killed/);
+  // What if: the Storstad keeps her bow in the hole.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-empress").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  const backsOut = page.getByTestId("whatif-backs-out");
+  await expect(backsOut).toHaveAttribute("aria-pressed", "true");
+  await backsOut.click();
+  await expect(backsOut).toHaveText("Storstad stays in");
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("With the Storstad's bow kept in the hole");
+  expect(errors).toEqual([]);
+});
+
+test("the Storstad crash with other ships: the Titanic in the Empress's night plays to an end card, and the Storstad struck by the Empress starts (1.38)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-empress").click();
+  await page.getByTestId("shipwreck-sink-like").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().wreck)).toBe(
+    "empress"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("Storstad");
+  // The Storstad, struck by the Empress instead (her only story).
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-storstad").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const state = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(state.ship).toBe("storstad");
+  expect(state.wreck).toBe("empress");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

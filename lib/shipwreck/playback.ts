@@ -177,6 +177,15 @@ export interface StartOptions extends RunOptions {
    * an ordinary run.
    */
   ram?: { kind: RammerKind; choice?: RamChoice; livery?: string | null };
+  /**
+   * The Storstad crash (the Empress's What if, spec R10): the rammer keeps
+   * her bow in the hole ("Storstad backs out" off). The run's openings
+   * are already only those open while her bow is in (`bowStaysOpenings`);
+   * this tells the scene and the words (`stageSpec` sets `staysIn` on the
+   * spec's rammer). Ignored for a spec with no rammer, or a ram run.
+   * Default false.
+   */
+  bowStays?: boolean;
 }
 
 /** A ram run's rammer and choice (`PlaybackState.ram`). */
@@ -227,6 +236,8 @@ export interface PlaybackState {
   preview: boolean;
   /** This run copies the story's own ship (`StartOptions.likeStory`). */
   likeStory: boolean;
+  /** The rammer keeps her bow in the hole (`StartOptions.bowStays`). */
+  bowStays: boolean;
   /**
    * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
    * object for the whole run: `stageSpec` gives the run's spec from it
@@ -411,10 +422,27 @@ export interface PlaybackActions {
  * Callers that pick fields pass `ram` too (missing: no ram run).
  */
 export function stageSpec(
-  s: Pick<PlaybackState, "ship" | "wreck"> & Partial<Pick<PlaybackState, "ram">>
+  s: Pick<PlaybackState, "ship" | "wreck"> &
+    Partial<Pick<PlaybackState, "ram" | "bowStays">>
 ): ShipSpec {
   if (s.ram) return ramRun(s.ship, s.ram.kind, s.ram.choice).target;
-  return specFor(s.ship, s.wreck);
+  const spec = specFor(s.ship, s.wreck);
+  return s.bowStays ? bowStaysSpec(spec) : spec;
+}
+
+/** Each spec with its rammer's bow kept in the hole, cached (the same
+ *  object every time, as `specFor` caches crossovers). */
+const bowStaysSpecs = new WeakMap<ShipSpec, ShipSpec>();
+
+/** The spec with her rammer staying in the hole (`RammerSpec.staysIn`). */
+export function bowStaysSpec(spec: ShipSpec): ShipSpec {
+  if (!spec.rammer) return spec;
+  let out = bowStaysSpecs.get(spec);
+  if (!out) {
+    out = { ...spec, rammer: { ...spec.rammer, staysIn: true } };
+    bowStaysSpecs.set(spec, out);
+  }
+  return out;
 }
 
 /** A ram run's rammer's spec (her crushed bow, `ramRun(...).rammer`), or null. */
@@ -442,6 +470,7 @@ const INITIAL: PlaybackState = {
   hitTimesS: null,
   preview: false,
   likeStory: false,
+  bowStays: false,
   ram: null,
   rammerTrack: null,
   waveRun: null,
@@ -731,6 +760,7 @@ export function createPlaybackStore(
           preview = false,
           likeStory: askedLikeStory = false,
           ram: askedRam,
+          bowStays: askedBowStays = false,
           ...run
         } = options;
         // A ram run (R19): only in the collision story, never in a preview.
@@ -817,6 +847,7 @@ export function createPlaybackStore(
               : null,
           preview,
           likeStory,
+          bowStays: askedBowStays && !ram && !preview && !!spec.rammer,
           ram,
           rammerTrack: null,
           waveRun:
@@ -860,6 +891,7 @@ export function createPlaybackStore(
           hitTimesS: null,
           preview: false,
           likeStory: false,
+          bowStays: false,
           ram: null,
           rammerTrack: null,
           waveRun: null,

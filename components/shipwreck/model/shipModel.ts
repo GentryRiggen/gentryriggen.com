@@ -44,6 +44,8 @@ import { poseidonRecipe } from "./poseidonRecipe";
 import { iconRecipe } from "./iconRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
+import { empressRecipe } from "./empressRecipe";
+import { storstadRecipe } from "./storstadRecipe";
 import {
   attachBritannicLivery,
   britannicModelRecipe,
@@ -199,6 +201,7 @@ export interface TitanicModel {
 }
 
 const recipes = new WeakMap<ShipSpec, Map<string, ShipRecipe>>();
+
 /**
  * The ship's detail recipe in livery `livery` (default her default
  * livery; a ship with one paint ignores it), built once per spec and
@@ -234,25 +237,29 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     r =
       spec.id === "lusitania"
         ? lusitaniaRecipe(spec, id)
-        : spec.id === "fitzgerald"
-          ? fitzgeraldRecipe(spec)
-          : spec.id === "carpathia"
-            ? carpathiaRecipe(spec, id)
-            : spec.id === "britannic"
-              ? britannicRecipe(spec, id as BritannicPaint)
-              : spec.id === "olympic"
-                ? olympicRecipe(spec, id as OlympicPaint | undefined)
-                : spec.id === "concordia"
-                  ? concordiaRecipe(spec)
-                  : spec.id === "poseidon"
-                    ? poseidonRecipe(spec)
-                    : spec.id === "icon"
-                      ? iconRecipe(spec)
-                      : spec.id === "normandie"
-                        ? normandieRecipe(spec, id)
-                        : spec.id === "arizona"
-                          ? arizonaRecipe(spec, id)
-                          : titanicRecipe(spec);
+        : spec.id === "empress"
+          ? empressRecipe(spec)
+          : spec.id === "storstad"
+            ? storstadRecipe(spec)
+            : spec.id === "fitzgerald"
+              ? fitzgeraldRecipe(spec)
+              : spec.id === "carpathia"
+                ? carpathiaRecipe(spec, id)
+                : spec.id === "britannic"
+                  ? britannicRecipe(spec, id as BritannicPaint)
+                  : spec.id === "olympic"
+                    ? olympicRecipe(spec, id as OlympicPaint | undefined)
+                    : spec.id === "concordia"
+                      ? concordiaRecipe(spec)
+                      : spec.id === "poseidon"
+                        ? poseidonRecipe(spec)
+                        : spec.id === "icon"
+                          ? iconRecipe(spec)
+                          : spec.id === "normandie"
+                            ? normandieRecipe(spec, id)
+                            : spec.id === "arizona"
+                              ? arizonaRecipe(spec, id)
+                              : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

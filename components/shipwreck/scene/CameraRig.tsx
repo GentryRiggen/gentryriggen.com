@@ -564,7 +564,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                     ? "poseidon-party"
                     : story === "normandie"
                       ? "pier-fire"
-                      : "establishing";
+                      : story === "empress"
+                        ? "fog-night"
+                        : "establishing";
         // Reduced motion: cut between the shots instead of flying.
         if (reducedMotion && shot !== s.shot) cut = true;
         s.shot = shot;

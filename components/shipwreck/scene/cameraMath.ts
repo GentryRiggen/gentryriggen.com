@@ -8,6 +8,7 @@ import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { HARBOUR_MOUTH, groundZ } from "./giglio";
 import {
   normandieShot,
@@ -533,7 +534,9 @@ export type ShotId =
   // The Poseidon's night (poseidonShots.ts).
   | PoseidonShot
   // The fire at Pier 88 (normandieShots.ts).
-  | NormandieShot;
+  | NormandieShot
+  // The Empress's foggy night (empressShots.ts).
+  | EmpressShot;
 
 export interface View {
   pos: V3;
@@ -646,6 +649,7 @@ export function underwaterView(ctx: ShotContext): View {
     return lusitaniaUnderwater(ctx);
   if (ctx.ship === "carpathia") return carpathiaUnderwater(ctx);
   if (ctx.ship === "fitzgerald") return fitzgeraldUnderwater(ctx);
+  if (ctx.ship === "empress") return empressView("fog-wreck", ctx);
   const b = bowBody(ctx);
   const mid = ctx.breakX !== null && b.part === "bow" ? ctx.breakX + 70 : 60;
   const tgt = shipToThree(b, [mid, 0, 6]);
@@ -698,6 +702,7 @@ export function cinematicShot(
     return hit ? poseidonShot(track, t) : "poseidon-party";
   if (ship === "olympic") return hit ? olympicShot(track, t) : "afternoon";
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
+  if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -810,6 +815,16 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "pier-roll":
     case "pier-rest":
       return normandieView(shot, ctx);
+    case "fog-night":
+    case "fog-run-in":
+    case "fog-closing":
+    case "fog-hit":
+    case "fog-apart":
+    case "fog-list":
+    case "fog-going":
+    case "fog-on-side":
+    case "fog-wreck":
+      return empressView(shot, ctx);
     case "storm":
     case "storm-beam":
     case "deck":

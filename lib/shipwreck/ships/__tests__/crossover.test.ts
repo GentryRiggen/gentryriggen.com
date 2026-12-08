@@ -5,6 +5,7 @@ import {
   whatIfRealIds,
   whatIfSpots,
 } from "../../sim/run";
+import { bowOf } from "../../ram/bow";
 import { hosesFor } from "../crossover";
 import { hullOpenings, isDeckOpening, storyIdOf } from "../types";
 import { endWords, historyNote } from "../../story";
@@ -85,6 +86,52 @@ describe("any ship in any wreck (crossover specs)", () => {
     }
     if (spec.cause === "storm")
       expect(openings.some((o) => isDeckOpening(o))).toBe(true);
+  });
+});
+
+describe("the story's rammer on another ship (Empress R9)", () => {
+  const story = getShip("empress");
+  const share = story.rammer!.hitX / story.lbp;
+
+  it("strikes every other ship at the same share of her length", () => {
+    for (const id of SHIP_IDS) {
+      if (id === "empress" || id === "storstad") continue;
+      const spec = specFor(id, "empress");
+      expect(spec.rammer?.kind).toBe("storstad");
+      expect(spec.rammer!.hitX / spec.lbp).toBeCloseTo(share, 2);
+      expect(spec.rammer!.side).toBe("starboard");
+      // The Storstad's own bow numbers, unchanged.
+      expect(spec.rammer!.crushM).toBe(story.rammer!.crushM);
+      expect(spec.rammer!.bowXM).toBe(story.rammer!.bowXM);
+    }
+  });
+
+  it("swaps the blow when she is the story's rammer: the Empress strikes the Storstad", () => {
+    // Her default story is the Empress's night (noWreck).
+    const spec = specFor("storstad");
+    expect(spec).toBe(specFor("storstad", "empress"));
+    const r = spec.rammer!;
+    expect(r.kind).toBe("empress");
+    expect(r.hitX / spec.lbp).toBeCloseTo(share, 2);
+    // The same blow: course, angle, speed, run-in.
+    for (const k of [
+      "side",
+      "angleDeg",
+      "speedKn",
+      "approachS",
+      "path",
+    ] as const)
+      expect(r[k]).toBe(story.rammer![k]);
+    // The Empress's bow, worked out by the ram model for that blow.
+    expect(r.bowXM).toBeCloseTo(bowOf(story).stemX, 6);
+    expect(r.bowXM).not.toBe(story.rammer!.bowXM);
+    expect(r.crushM).toBeGreaterThan(0);
+    expect(r.approachM).toBeGreaterThan(0);
+    expect(Number.isFinite(r.crushM!)).toBe(true);
+  });
+
+  it("keeps the Hawke in the Olympic's story for the Storstad", () => {
+    expect(specFor("storstad", "olympic").rammer?.kind).toBe("hawke");
   });
 });
 

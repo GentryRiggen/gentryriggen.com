@@ -18,7 +18,7 @@ import {
   shortNameOf,
 } from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
-import { STORY_SURVIVED, storyOf } from "@/lib/shipwreck/story";
+import { STORY_SURVIVED, rammerName, storyOf } from "@/lib/shipwreck/story";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { PARENT_LINES } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
@@ -141,7 +141,17 @@ export default function TitleScreen({
   // The Hawke crash's waters with another ship bumping in: ram mode.
   const hasRammers = wreck === "olympic" && !!onRammer;
   const ram = hasRammers && isRamMode(ship, rammer) ? getShip(rammer) : null;
-  const whatIf = WHAT_IF[spec.cause];
+  // A collision story names what strikes her (HMS Hawke, the Storstad).
+  const whatIf =
+    spec.cause === "collision"
+      ? {
+          ...WHAT_IF.collision,
+          label: `What if? Choose where ${rammerName(spec)}'s bow hits`,
+        }
+      : WHAT_IF[spec.cause];
+  // She is the story's own rammer, struck instead (the Storstad in the
+  // Empress's night, spec R9 of the Empress): her own line, then the swap.
+  const swapped = crossover && getShip(wreck).rammer?.kind === ship;
   const [wrecksOpen, setWrecksOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   // The ship chips are one sideways row: keep the chosen ship's chip in
@@ -207,17 +217,13 @@ export default function TitleScreen({
               ? // A real ship sailing today (R6): her own line, whatever
                 // wreck she plays, says it is all pretend.
                 PARENT_LINES[ship]
-              : ram
-                ? `${PARENT_LINES[wreck]
-                    .replace(
-                      " You can walk her open decks and some of her rooms.",
-                      ""
-                    )
-                    .replace(
-                      " You can walk her open decks.",
-                      ""
-                    )} Here the ${ram.name} bumps into ${crossover ? `the ${spec.name}` : "her"} instead of HMS Hawke: what happens next is the game's physics, not history.`
-                : crossover
+              : swapped
+                ? `${PARENT_LINES[ship]} Here the ${getShip(wreck).name} bumps into her instead: ${
+                    likeStory && onLikeStory
+                      ? `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                      : "what happens next is the game's physics, not history."
+                  }`
+                : ram
                   ? `${PARENT_LINES[wreck]
                       .replace(
                         " You can walk her open decks and some of her rooms.",
@@ -226,14 +232,24 @@ export default function TitleScreen({
                       .replace(
                         " You can walk her open decks.",
                         ""
-                      )} Here the ${spec.name} takes her place: ${
-                      likeStory && onLikeStory
-                        ? STORY_SURVIVED.includes(wreck)
-                          ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
-                          : `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
-                        : "what happens next is the game's physics, not history."
-                    }`
-                  : PARENT_LINES[ship]}
+                      )} Here the ${ram.name} bumps into ${crossover ? `the ${spec.name}` : "her"} instead of HMS Hawke: what happens next is the game's physics, not history.`
+                  : crossover
+                    ? `${PARENT_LINES[wreck]
+                        .replace(
+                          " You can walk her open decks and some of her rooms.",
+                          ""
+                        )
+                        .replace(
+                          " You can walk her open decks.",
+                          ""
+                        )} Here the ${spec.name} takes her place: ${
+                        likeStory && onLikeStory
+                          ? STORY_SURVIVED.includes(wreck)
+                            ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
+                            : `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                          : "what happens next is the game's physics, not history."
+                      }`
+                    : PARENT_LINES[ship]}
           </span>
         </button>
       </div>

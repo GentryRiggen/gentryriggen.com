@@ -13,6 +13,8 @@ export type ShipId =
   | "titanic"
   | "olympic"
   | "lusitania"
+  | "empress"
+  | "storstad"
   | "fitzgerald"
   | "carpathia"
   | "britannic"
@@ -24,11 +26,12 @@ export type ShipId =
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
- * `noWreck` (the Icon of the Seas, sailing today, has never sunk). Maps
+ * `noWreck` (the Icon of the Seas, sailing today, has never sunk; the
+ * Storstad, whose story is the Empress of Ireland's). Maps
  * keyed by a story (wreck cards, fates, times, scene settings, views) are
  * `Record<WreckId, …>`; maps of things on a ship stay `ShipId`.
  */
-export type WreckId = Exclude<ShipId, "icon">;
+export type WreckId = Exclude<ShipId, "icon" | "storstad">;
 
 export interface HullStation {
   x: number;
@@ -111,6 +114,9 @@ export interface BulkheadDoor {
   aftId: string; // compartment ids, neighbours
   fwdId: string;
   x: number;
+  /** Where across her the door is (m, + to port): a door at her side sits
+   *  lower on a list toward it. Missing: the centre line (0). */
+  y?: number;
   zLow: number;
   zHigh: number;
   areaM2: number;

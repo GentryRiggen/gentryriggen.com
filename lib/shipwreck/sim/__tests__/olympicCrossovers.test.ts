@@ -23,6 +23,8 @@ import { simulate } from "../run";
  * | ----------------------- | ------- | ---------- | ----------------------- |
  * | Titanic                 | floated | 1.92 m     | aft-peak, tunnel-2      |
  * | Lusitania               | floated | 3.22 m     | tunnels                 |
+ * | Empress of Ireland      | floated | 0.38 m     | aft-peak (28%)          |
+ * | Storstad                | floated |            | aft-peak                |
  * | Edmund Fitzgerald       | floated | 5.99 m     | engine (94%)            |
  * | Carpathia               | floated | 2.76 m     | aft-peak                |
  * | Britannic               | floated | 2.06 m     | aft-peak, tunnel-2      |
@@ -39,6 +41,7 @@ import { simulate } from "../run";
  * | ----------------------- | ------- | --------------------------------------- |
  * | Titanic                 | sank    | breaks at 154 min, gone at 156 min      |
  * | Lusitania               | floated | down by the bow, floating steady        |
+ * | Empress of Ireland      | floated | br3 half full, 2° list, floating steady |
  * | Edmund Fitzgerald       | floated | reaches Whitefish Bay                   |
  * | Carpathia               | sank    | breaks at 157 min, gone at 158 min      |
  * | Britannic               | floated | floating steady                         |
@@ -55,6 +58,8 @@ const OTHER_WRECKS = WRECK_IDS.filter((id) => id !== "olympic");
 const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   titanic: "floated",
   lusitania: "floated",
+  empress: "floated",
+  storstad: "floated",
   fitzgerald: "floated",
   carpathia: "floated",
   britannic: "floated",
@@ -68,6 +73,7 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
 const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   titanic: "sank",
   lusitania: "floated",
+  empress: "floated",
   fitzgerald: "floated",
   carpathia: "sank",
   britannic: "floated",
@@ -131,9 +137,15 @@ describe("the Hawke crash for every ship (R13)", () => {
     (wreck) => {
       const { spec, tr } = run("olympic", wreck);
       expect(tr.outcome).toBe(IN_WRECK[wreck as Exclude<WreckId, "olympic">]);
-      // Only a collision story has a rammer.
-      expect(spec.rammer).toBeUndefined();
-      expect(spec.cause).not.toBe("collision");
+      // Only a collision story has a rammer: the Olympic's own (the
+      // Hawke) and the Empress of Ireland's.
+      if (wreck === "empress") {
+        expect(spec.cause).toBe("collision");
+        expect(spec.rammer?.kind).toBe("storstad");
+      } else {
+        expect(spec.rammer).toBeUndefined();
+        expect(spec.cause).not.toBe("collision");
+      }
     },
     120_000
   );

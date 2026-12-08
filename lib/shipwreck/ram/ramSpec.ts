@@ -93,6 +93,21 @@ export function defaultRamCompartmentId(spec: ShipSpec): string {
   return room.id;
 }
 
+/**
+ * Is this spec a ram run's (ram mode: a ship of the game bumping into her
+ * in the Hawke crash, `ramRun(...).target`)? A story's own rammer (the
+ * Storstad in the Empress's night, or the Empress in the Storstad's) is
+ * not: its words are the story's, not ram mode's.
+ */
+export function isRamSpec(
+  spec: Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
+): boolean {
+  const kind = spec.rammer?.kind;
+  return (
+    (spec.story ?? spec.id) === STORY && kind !== undefined && kind !== "hawke"
+  );
+}
+
 /** Is this a ram-mode rammer (a ship of the game, not her own)? */
 export function isRamMode(target: ShipId, kind: RammerKind): kind is ShipId {
   return kind !== "hawke" && kind !== target;

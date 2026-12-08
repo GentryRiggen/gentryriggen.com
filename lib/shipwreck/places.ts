@@ -13,6 +13,8 @@ import {
   deckZ as iconDeckZ,
 } from "./ships/icon";
 import { lusitania } from "./ships/lusitania";
+import { EMPRESS_HIT_X, empress } from "./ships/empress";
+import { STORSTAD_BH, storstad } from "./ships/storstad";
 import {
   ARIZONA_MASTS,
   ARIZONA_TURRETS,
@@ -137,6 +139,26 @@ export const ARIZONA_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Empress of Ireland's places. */
+export const EMPRESS_PLACE_IDS = [
+  "bridge",
+  "boiler-room",
+  "starboard-bunker",
+  "engine-room",
+  "funnel",
+  "lifeboat",
+  "propeller",
+] as const;
+
+/** The Storstad's places. */
+export const STORSTAD_PLACE_IDS = [
+  "bridge",
+  "bow",
+  "hold-2",
+  "engine-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -148,7 +170,9 @@ export type PlaceId =
   | (typeof POSEIDON_PLACE_IDS)[number]
   | (typeof ICON_PLACE_IDS)[number]
   | (typeof NORMANDIE_PLACE_IDS)[number]
-  | (typeof ARIZONA_PLACE_IDS)[number];
+  | (typeof ARIZONA_PLACE_IDS)[number]
+  | (typeof EMPRESS_PLACE_IDS)[number]
+  | (typeof STORSTAD_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1017,6 +1041,164 @@ export const ARIZONA_PLACES: Record<(typeof ARIZONA_PLACE_IDS)[number], Place> =
   };
 
 /**
+ * The Empress of Ireland's places (spec R14, ours from her profile): her
+ * bridge at the boat deck's front, the boiler rooms either side of
+ * bulkhead 5 where the Storstad struck, the right-hand coal bunker it
+ * broke through, her engine room, her funnels, a lifeboat on the boat
+ * deck, and her propellers under the stern. Plain facts about the ship;
+ * nothing of the people lost (the parent line says that).
+ */
+const midOf = (spec: ShipSpec, id: string): number => {
+  const c = spec.compartments.find((k) => k.id === id)!;
+  return Math.round(((c.fromX + c.toX) / 2) * 10) / 10;
+};
+const E_BRIDGE_X = 35;
+const E_BOAT_X = -10;
+const E_STERN_X = -84;
+const E_TANK_TOP = empress.decks.find((d) => d.name === "Tank top")!.z;
+const E_FUNNEL = empress.funnels[0];
+
+export const EMPRESS_PLACES: Record<(typeof EMPRESS_PLACE_IDS)[number], Place> =
+  {
+    bridge: {
+      id: "bridge",
+      label: "Bridge",
+      fact: "She was steered from up here. On the night of the fog her captain stopped her here and blew her whistle to say so.",
+      at: [E_BRIDGE_X, 0, deckZAt("Boat", E_BRIDGE_X, empress) + 1.6],
+      floorZ: deckZAt("Boat", E_BRIDGE_X, empress),
+      compartmentId: null,
+      interior: false,
+      view: [-16, -22, 8],
+    },
+    "boiler-room": {
+      id: "boiler-room",
+      label: "Boiler Rooms",
+      fact: "Her boilers stood in two big rooms side by side. The Storstad's bow broke into her right side here, right where the two rooms met, so both filled with water.",
+      at: [EMPRESS_HIT_X, 0, 5],
+      floorZ: E_TANK_TOP,
+      compartmentId: "br1",
+      interior: true,
+      view: [-14, -12, 12],
+    },
+    "starboard-bunker": {
+      id: "starboard-bunker",
+      label: "Coal Bunker",
+      fact: "Coal for her boilers was kept in long rooms down both sides. The Storstad's bow broke through the one on the right first.",
+      at: [midOf(empress, "br2-stbd"), -9, 6],
+      floorZ: E_TANK_TOP,
+      compartmentId: "br2-stbd",
+      interior: true,
+      view: [-14, -14, 9],
+    },
+    "engine-room": {
+      id: "engine-room",
+      label: "Engine Room",
+      fact: "Two big steam engines, each as tall as a house, turned her two propellers.",
+      at: [midOf(empress, "engine"), 0, 6],
+      floorZ: E_TANK_TOP,
+      compartmentId: "engine",
+      interior: true,
+      view: [-14, -18, 9],
+    },
+    funnel: {
+      id: "funnel",
+      label: "Funnels",
+      fact: "Smoke from all her boilers came out of her two tall funnels.",
+      at: [E_FUNNEL.x, 0, (E_FUNNEL.baseZ + E_FUNNEL.topZ) / 2],
+      floorZ: E_FUNNEL.baseZ,
+      compartmentId: null,
+      interior: false,
+      view: [-24, -30, 8],
+    },
+    lifeboat: {
+      id: "lifeboat",
+      label: "Lifeboat",
+      fact: "Her lifeboats were made of steel, eight on each side. They hung here on the boat deck.",
+      at: [E_BOAT_X, -8.5, deckZAt("Boat", E_BOAT_X, empress) + 1.4],
+      floorZ: deckZAt("Boat", E_BOAT_X, empress),
+      compartmentId: null,
+      interior: false,
+      view: [-12, -26, 7],
+    },
+    propeller: {
+      id: "propeller",
+      label: "Propellers",
+      fact: "Her two big bronze propellers were under the back of the ship. Divers can still see one on the wreck today.",
+      at: [E_STERN_X, 0, 3],
+      floorZ: 0,
+      compartmentId: null,
+      interior: false,
+      view: [-14, -18, 4],
+    },
+  };
+
+/**
+ * The Storstad's places (spec R14, ours: her layout is unsourced): the
+ * bridge on her bridge house, her ice-strong bow that struck the Empress,
+ * a coal hold, her engine room and her funnel.
+ */
+const S_BRIDGE_X = 10;
+const S_BOW_X = Math.round((STORSTAD_BH[1] + 2) * 10) / 10;
+const S_FUNNEL = storstad.funnels[0];
+const S_TANK_TOP = storstad.decks.find((d) => d.name === "Tank top")!.z;
+
+export const STORSTAD_PLACES: Record<
+  (typeof STORSTAD_PLACE_IDS)[number],
+  Place
+> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "She was steered from up here, on top of the house in her middle.",
+    at: [S_BRIDGE_X, 0, deckZAt("Bridge", S_BRIDGE_X, storstad) + 1.6],
+    floorZ: deckZAt("Bridge", S_BRIDGE_X, storstad),
+    compartmentId: null,
+    interior: false,
+    view: [-14, -20, 7],
+  },
+  bow: {
+    id: "bow",
+    label: "Bow",
+    fact: "Her bow was made extra strong for pushing through ice. When it bumped into the Empress of Ireland it was crumpled and twisted, but the wall behind it held.",
+    at: [S_BOW_X, 0, deckZAt("Forecastle", S_BOW_X, storstad) + 1],
+    floorZ: deckZAt("Forecastle", S_BOW_X, storstad),
+    compartmentId: null,
+    interior: false,
+    view: [16, -20, 6],
+  },
+  "hold-2": {
+    id: "hold-2",
+    label: "Coal Hold",
+    fact: "She was a coal ship. Her holds were full of coal, carried up the river to the city of Montreal.",
+    at: [midOf(storstad, "hold2"), 0, 5],
+    floorZ: S_TANK_TOP,
+    compartmentId: "hold2",
+    interior: true,
+    view: [-14, -16, 9],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "One steam engine turned her one propeller. She was slow and steady, not fast.",
+    at: [midOf(storstad, "engine"), 0, 5],
+    floorZ: S_TANK_TOP,
+    compartmentId: "engine",
+    interior: true,
+    view: [-14, -16, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "She had one black funnel, just behind her bridge. The smoke from her boilers came out of it.",
+    at: [S_FUNNEL.x, 0, (S_FUNNEL.baseZ + S_FUNNEL.topZ) / 2],
+    floorZ: S_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-20, -24, 6],
+  },
+};
+
+/**
  * The Olympic's places (spec R21): the Titanic's, named and placed the
  * same (the same frames and decks), with her own facts where the
  * Titanic's tell of the iceberg. The Hawke struck far aft, by her back
@@ -1041,6 +1223,8 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   // Her places are the Titanic's, with her own facts (spec R21).
   olympic: OLYMPIC_PLACES,
   lusitania: LUSITANIA_PLACE_IDS.map((id) => LUSITANIA_PLACES[id]),
+  empress: EMPRESS_PLACE_IDS.map((id) => EMPRESS_PLACES[id]),
+  storstad: STORSTAD_PLACE_IDS.map((id) => STORSTAD_PLACES[id]),
   fitzgerald: FITZGERALD_PLACE_IDS.map((id) => FITZGERALD_PLACES[id]),
   carpathia: CARPATHIA_PLACE_IDS.map((id) => CARPATHIA_PLACES[id]),
   britannic: BRITANNIC_PLACE_IDS.map((id) => BRITANNIC_PLACES[id]),

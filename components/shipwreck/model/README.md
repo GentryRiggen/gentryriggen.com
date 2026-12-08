@@ -24,6 +24,8 @@ downloaded: every texture is drawn into a canvas once.
 | `britannicRecipe.ts`  | The Britannic's: her sister's recipe with the hospital paint (`bandPaintAt`), five gantry davit sets, Welin davits, A/B deck screens, "G.618", the bow's hinge.                                                                                                                                                                                                                   |
 | `olympicRecipe.ts`    | The Olympic's: her sister's recipe with her inputs (`OLYMPIC_RECIPE_OPTIONS`: A deck open, B deck's promenade), "OLYMPIC", and her paints `white-star-1911` and `dazzle-1918` (her walls in the dazzle list, slanted funnel bands).                                                                                                                                               |
 | `normandieRecipe.ts`  | The Normandie's: her tiers stepping down aft (`blocks`), the whaleback over her anchor deck (`whaleback`), three raked oval funnels (the third a dummy), two masts, 28 boats, four propellers, her bulbous forefoot, her round cruiser stern (`createHullSurface`'s `sternRound`); her paints `french-line-1935` and `lafayette-1942`.                                            |
+| `empressRecipe.ts`    | The Empress of Ireland's: black plating to the lower promenade deck (forecastle, shelter deck house, poop) between two wells, the lower and upper promenades and the boat deck from her data's boxes, two buff funnels with black tops, two masts, 16 steel boats (`EMPRESS_BOAT_COUNT`), twin screws; her name in squeezed gold letters.                                         |
+| `storstadRecipe.ts`   | The Storstad's: forecastle, two wells with four tarpaulined hatches, the white bridge house with four boats, one black funnel on the engine casing, two masts with derricks, the after house, a single screw in its aperture; "STORSTAD / KRISTIANIA".                                                                                                                            |
 | `britannicLivery.ts`  | Her two paints on one built model (R23): `britannicModelRecipe`, `attachBritannicLivery`, her `handles.setLivery("hospital" \| "liner")`.                                                                                                                                                                                                                                         |
 | `concordiaRecipe.ts`  | The Costa Concordia's: her tiers, boat recess, balconies, stepped front and terraces, bridge wings, spa, pool glass, slide, radar mast and domes, one funnel with the "C", 26 boats, twin screws and rudders, the rock's place.                                                                                                                                                   |
 | `cruiseKit.ts`        | The cruise kit: the Concordia recipe's builders lifted out and parametrised (tiers, balconies, panes, boats and davits, rafts, rails, the funnel, the mast, the slide, twin screws, names, the emergency mask), so the Poseidon is built from the same parts.                                                                                                                     |
@@ -2020,3 +2022,67 @@ Every number not in them is a ruling below.
   a follow-up, `crossoverBoats`).
 - X-ray: no rooms yet (`xrayGeometry.ts`): her places are Task 4's, open
   decks; her Grand Salon's room is a follow-up.
+
+## The Empress of Ireland
+
+`empressRecipe.ts` (spec R11), on the liner kit (the Lusitania's parts).
+Every tier's ends are her data's superstructure boxes and every deck her
+data's height (`empress.decks`): the poop and forecastle a tier over the
+shelter deck, the shelter deck's house (390 ft [Inq1]) plated at her side
+with scuttles, the lower promenade over it, the upper promenade, the boat
+deck. Her funnels stand where her data puts them.
+
+### Her paint ("Her Canadian Pacific colours, 1914")
+
+Black hull with a red boot-top (`hull.boot`, at her 27½ ft designed load
+line), white upperworks, buff funnels with black tops (Canadian Pacific's
+Atlantic funnels then; the chequered funnel came later), "EMPRESS OF
+IRELAND" in gold on her bows and "EMPRESS OF IRELAND / LIVERPOOL" (her
+port [WE]) on her counter. No logos. Her long name is drawn with
+`letters.condensed` (squeezed across at full height, `textures.ts`), so
+the letters keep their height on a 12 m board. Fun paints: the liners'
+set less White Star's (buff and black, as hers).
+
+### Assumptions and departures
+
+- Ruling: her promenades open at the side under the deck above, the
+  houses set in 3 m (the data's narrower boxes are the sim's houses).
+- Ruling: the shelter deck house's side black (her plating), its ends
+  and everything above white.
+- Ruling: 16 steel lifeboats, 8 a side [Inq5] [WE], 28 by 8½ by 3½ ft
+  (ours), evenly along the boat deck, stowed (no one swung them out before
+  the blow). The 26 collapsibles under them [WE] are not drawn. Their
+  list is the recipe's (`EMPRESS_BOAT_COUNT`, index = order forward to
+  aft, starboard first); a scripted boat event needs it in her data (T5).
+- Ruling: the foremast in the forward well, the mainmast in the after
+  well, about 48 and 46 m over the keel; two derricks each; hatches in
+  the forward well and on the poop; the funnels' oval 21 by 17 ft, raked
+  5°, their black tops 3.4 m. All ours, from her profile.
+- Ruling: gold letters (ours; the liners' gilt names) and the masts' buff
+  (no colour source).
+
+## The Storstad
+
+`storstadRecipe.ts` (spec R12), on the cargo kit (the Carpathia's and the
+Fitzgerald's parts). Her forecastle, bridge house, after house, funnel
+and decks are her data's; the rest is ours (no plan of her is known).
+
+### Her paint ("Her collier's colours, 1914")
+
+Black hull with a red boot-top, a white bridge house, one black funnel
+(no owner's marks), brown masts and derricks (ours), "STORSTAD" in white
+painted letters on her bows and "STORSTAD / KRISTIANIA" (her port [WS])
+on her counter. One fun paint: the liners' wartime grey (`linerFunOnly`).
+
+### Assumptions and departures
+
+- Ruling: an engine casing from 4.5 m abaft her funnel to the bridge
+  house, one tier high: her data's funnel stands just abaft the bridge
+  house at the bridge deck's height, so it stands on the casing's roof.
+- Ruling: four boats (22 by 7 ft), two a side on the bridge deck,
+  stowed; four hatches 11 m long; masts 24 and 22 m over the shelter
+  deck; no wireless (none is recorded for her).
+- Ruling: a single four-bladed screw in an aperture between the
+  sternpost and the rudder, as the Fitzgerald's.
+- Departure: the derricks keep their brown in the fun paint (the boxes
+  keep their own colours, as every ship's).

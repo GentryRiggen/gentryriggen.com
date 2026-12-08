@@ -29,6 +29,7 @@ import {
   whatIfRealIds,
   whatIfSpots,
 } from "@/lib/shipwreck/sim/run";
+import { isShipRammerStory, rammerName, storyOf } from "@/lib/shipwreck/story";
 import {
   FINISHER_LABEL,
   FIRE_WATER_CHOICES,
@@ -37,6 +38,9 @@ import {
   STORM_LABEL,
   TO_SEA_TOGGLE,
   WAVE_CHOICES,
+  bowStaysOpenings,
+  collisionToggles,
+  type CollisionToggle,
   finisherClock,
   fireChoiceText,
   type MineToggle,
@@ -69,7 +73,7 @@ export interface WhatIfChoice {
   portholesOpen?: boolean;
   /** Storm ships only. */
   storm?: WhatIfStorm;
-  /** Mine ships only: every watertight door shut. */
+  /** Mine ships and the Storstad crash only: every watertight door shut. */
   doorsClosed?: boolean;
   /** Mine ships only: engines stopped at once, no run for the shore. */
   enginesStopped?: boolean;
@@ -81,6 +85,9 @@ export interface WhatIfChoice {
   fireWater?: WhatIfFireWater;
   /** Fire ships only: her sea cocks opened (from 4 PM). */
   seaCocks?: boolean;
+  /** The Storstad crash only: the rammer keeps her bow in the hole
+   *  ("Storstad backs out" off). */
+  bowStays?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -251,20 +258,43 @@ function wordsOf(spec: ShipSpec) {
         go: "Go: start the morning with these choices",
       };
     case "collision": {
-      // HMS Hawke's bow (the Olympic's afternoon, or a ship in it): her
-      // starboard side, and her real afternoon's rooms counted for her.
-      const n = whatIfRealIds(spec).length;
+      // What struck her (HMS Hawke in the Olympic's afternoon, the
+      // Storstad in the Empress's night, or a ship in either): her
+      // struck side, and her real story's rooms counted for her.
+      const by = rammerName(spec);
+      const period = storyOf(spec).period;
+      const side =
+        spec.rammer?.side === "port" ? "left (port)" : "right (starboard)";
+      const storstad = isShipRammerStory(spec);
+      const real = whatIfRealIds(spec);
+      // The Storstad's gash: the rooms it opened, a side bunker counted
+      // with the room it runs beside.
+      const n = storstad
+        ? real.filter((id) => {
+            const c = spec.compartments.find((k) => k.id === id);
+            return !c?.span || c.span.side === "centre";
+          }).length
+        : real.length;
       const rooms = `${COUNT_WORD[n] ?? n} ${n === 1 ? "compartment" : "compartments"}`;
+      // "portholes open, doors open, Storstad backs out" (a ship's name
+      // keeps its capital).
+      const toggles = collisionToggles(spec)
+        .map((t) =>
+          t.id === "backs-out" ? t.label(true) : t.label(true).toLowerCase()
+        )
+        .join(", ");
       return {
-        lead: "Tap where HMS Hawke's bow hits. Will she float?",
-        group: "Where HMS Hawke's bow hits",
-        diagram: `${spec.name}'s side, bow to the right. Tap a compartment to let HMS Hawke's bow open it, or tap it again to leave it whole.`,
-        note: "Stern ← · → Bow. Red: HMS Hawke's bow opens her right (starboard) side there. White lines: watertight walls.",
-        real: "Like the real afternoon",
-        realAria: `Like the real afternoon: ${rooms} open at her back end`,
+        lead: `Tap where ${by}'s bow hits. Will she float?`,
+        group: `Where ${by}'s bow hits`,
+        diagram: `${spec.name}'s side, bow to the right. Tap a compartment to let ${by}'s bow open it, or tap it again to leave it whole.`,
+        note: `Stern ← · → Bow. Red: ${by}'s bow opens her ${side} side there. White lines: watertight walls.`,
+        real: `Like the real ${period}`,
+        realAria: storstad
+          ? `Like the real ${period}: ${rooms} open${toggles ? `, ${toggles}` : ""}`
+          : `Like the real ${period}: ${rooms} open at her back end`,
         clear: "Clear: no holes",
         icon: "collision" as const,
-        go: "Go: start the afternoon with these holes",
+        go: `Go: start the ${period} with these holes`,
       };
     }
     default:
@@ -280,6 +310,30 @@ function wordsOf(spec: ShipSpec) {
         go: "Go: start the night with these holes",
       };
   }
+}
+
+/**
+ * The side bunkers on the struck side beside room `id` that are What-if
+ * spots (the Storstad's bow broke through the Empress's starboard bunkers
+ * into her boiler rooms): none for a bunker itself or a room without one.
+ */
+function strikeWingsOf(
+  spec: ShipSpec,
+  id: string,
+  spots: readonly string[]
+): string[] {
+  const room = spec.compartments.find((c) => c.id === id);
+  if (!room || (room.span && room.span.side !== "centre")) return [];
+  const side = spec.rammer?.side ?? "starboard";
+  return spec.compartments
+    .filter(
+      (c) =>
+        c.span?.side === side &&
+        spots.includes(c.id) &&
+        c.fromX < room.toX - 0.01 &&
+        c.toX > room.fromX + 0.01
+    )
+    .map((c) => c.id);
 }
 
 /** One, two or three drops: how much water a fire's choice pours. */
@@ -376,19 +430,31 @@ export default function WhatIfEditor({
   // A rocks ship's one toggle: the wind blows her out to sea (off: the
   // real night's wind, back to the island).
   const [toSea, setToSea] = useState(initial.toSea === true);
+  // The Storstad crash's toggles (spec R10 of the Empress): her portholes
+  // and doors (the mine ship's state) and the rammer backing out, each on
+  // for the real night.
+  const storstad =
+    !ram && spec.cause === "collision" && isShipRammerStory(spec);
+  const crashToggles = useMemo(
+    () => (storstad ? collisionToggles(spec) : []),
+    [storstad, spec]
+  );
+  const [backsOut, setBacksOut] = useState(initial.bowStays !== true);
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   const [hitId, setHitId] = useState(() => defaultRamCompartmentId(spec));
   const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
   const [ramStopped, setRamStopped] = useState(false);
-  const toggleOn: Record<MineToggle["id"], boolean> = {
+  const toggleOn: Record<MineToggle["id"] | CollisionToggle["id"], boolean> = {
     portholes: portholesOpen,
     doors: doorsStuck,
     engines: runForKea,
+    "backs-out": backsOut,
   };
-  const flip: Record<MineToggle["id"], () => void> = {
+  const flip: Record<MineToggle["id"] | CollisionToggle["id"], () => void> = {
     portholes: () => setPortholesOpen((v) => !v),
     doors: () => setDoorsStuck((v) => !v),
     engines: () => setRunForKea((v) => !v),
+    "backs-out": () => setBacksOut((v) => !v),
   };
   const selected = useMemo(
     () => new Set(ram ? [hitId] : ids),
@@ -408,8 +474,22 @@ export default function WhatIfEditor({
           }).target.realNight
         : fire && seaCocks
           ? [...whatIfOpenings(spec, ids), ...(spec.seaCocks ?? [])]
-          : whatIfOpenings(spec, ids),
-    [ram, rammer, spec, ids, hitId, ramSide, ramStopped, fire, seaCocks]
+          : storstad && !backsOut
+            ? bowStaysOpenings(whatIfOpenings(spec, ids))
+            : whatIfOpenings(spec, ids),
+    [
+      ram,
+      rammer,
+      spec,
+      ids,
+      hitId,
+      ramSide,
+      ramStopped,
+      fire,
+      seaCocks,
+      storstad,
+      backsOut,
+    ]
   );
   const toggle = (id: string) => {
     if (ram) {
@@ -417,29 +497,35 @@ export default function WhatIfEditor({
       return;
     }
     if (!spots.includes(id)) return;
+    // The Storstad crash: a room's chip opens the side bunker her bow
+    // breaks through on the way in, as on the real night.
+    const group = storstad ? [id, ...strikeWingsOf(spec, id, spots)] : [id];
     setIds((cur) =>
-      cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+      cur.includes(id)
+        ? cur.filter((x) => !group.includes(x))
+        : [...cur, ...group.filter((x) => !cur.includes(x))]
     );
   };
   // Bow first: the order a player reads the ship from the hit side.
   // A rocks ship's nine named spaces get chips (her stores and workrooms
   // along the middle are tapped on the hull, so Go stays on a short screen).
-  const chips = ram
-    ? spec.compartments
-        .filter((c) => (!c.span || c.span.side === "centre") && !c.noChip)
-        .map((c) => c.id)
-        .reverse()
-    : storm
-      ? spots
-      : wavy
+  const chips =
+    ram || storstad
+      ? spec.compartments
+          .filter((c) => (!c.span || c.span.side === "centre") && !c.noChip)
+          .map((c) => c.id)
+          .reverse()
+      : storm
         ? spots
-        : [...spots]
-            .reverse()
-            .filter(
-              (id) =>
-                id !== FINISHER_SPOT &&
-                !spec.compartments.find((c) => c.id === id)?.noChip
-            );
+        : wavy
+          ? spots
+          : [...spots]
+              .reverse()
+              .filter(
+                (id) =>
+                  id !== FINISHER_SPOT &&
+                  !spec.compartments.find((c) => c.id === id)?.noChip
+              );
   const groups = storm ? stormSpotGroups(spec) : null;
   const isReal =
     ids.length === real.length &&
@@ -449,7 +535,8 @@ export default function WhatIfEditor({
     (!rocks || !toSea) &&
     (!storm || sea === "real") &&
     (!wavy || wave === "real") &&
-    (!fire || (water === "real" && !seaCocks));
+    (!fire || (water === "real" && !seaCocks)) &&
+    (!storstad || (portholesOpen && doorsStuck && backsOut));
   // No damage at all is a storm ship's question too (every cover tight),
   // a rocks ship's (no tear, and she sails safely past) and an air raid's
   // (the big bomb misses, spec R12).
@@ -514,7 +601,14 @@ export default function WhatIfEditor({
         : ids.length === 1
           ? `Big bomb: ${spotLabel(spec, ids[0])}`
           : `${ids.length} big bombs`;
-  else if (rocks)
+  else if (storstad) {
+    // A side bunker opens with its room's chip: count the chips.
+    const n = ids.filter((id) => {
+      const c = spec.compartments.find((k) => k.id === id);
+      return !c?.span || c.span.side === "centre";
+    }).length;
+    count = n === 0 ? "No holes yet" : `${n} ${n === 1 ? "hole" : "holes"}`;
+  } else if (rocks)
     count =
       ids.length === 0
         ? "No tear: she sails past"
@@ -779,6 +873,43 @@ export default function WhatIfEditor({
           </div>
         )}
 
+        {crashToggles.length > 0 && (
+          <div
+            role="group"
+            aria-label="What was open, and the ships coming apart"
+            className="flex flex-wrap items-start justify-center gap-3"
+          >
+            {crashToggles.map((t) => {
+              const on = toggleOn[t.id];
+              return (
+                <div
+                  key={t.id}
+                  className="flex w-56 flex-col items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    data-testid={`whatif-${t.id}`}
+                    aria-pressed={on}
+                    aria-label={t.aria(on)}
+                    aria-describedby={`${helpId}-${t.id}`}
+                    onClick={flip[t.id]}
+                    className={`${on ? PRIMARY : SECONDARY} min-h-14 w-full whitespace-nowrap px-4 text-base sm:text-lg`}
+                  >
+                    <Icon name={t.icon} className="size-7 shrink-0" />
+                    {t.label(on)}
+                  </button>
+                  <p
+                    id={`${helpId}-${t.id}`}
+                    className="text-center text-xs leading-snug text-slate-300"
+                  >
+                    {t.help}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {ram && (
           <div
             data-testid="whatif-ram"
@@ -957,6 +1088,7 @@ export default function WhatIfEditor({
                   setWave("real");
                   setWater("real");
                   setSeaCocks(false);
+                  setBacksOut(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1018,17 +1150,24 @@ export default function WhatIfEditor({
                           doorsClosed: !doorsStuck,
                           enginesStopped: !runForKea,
                         }
-                      : hasPortholes
-                        ? { ids, portholesOpen }
-                        : storm
-                          ? { ids, storm: sea }
-                          : rocks
-                            ? { ids, toSea }
-                            : wavy
-                              ? { ids, wave }
-                              : fire
-                                ? { ids: [], fireWater: water, seaCocks }
-                                : { ids }
+                      : storstad
+                        ? {
+                            ids,
+                            portholesOpen,
+                            doorsClosed: !doorsStuck,
+                            bowStays: !backsOut,
+                          }
+                        : hasPortholes
+                          ? { ids, portholesOpen }
+                          : storm
+                            ? { ids, storm: sea }
+                            : rocks
+                              ? { ids, toSea }
+                              : wavy
+                                ? { ids, wave }
+                                : fire
+                                  ? { ids: [], fireWater: water, seaCocks }
+                                  : { ids }
                 )
               }
               className={`${PRIMARY} min-w-36 disabled:cursor-not-allowed disabled:opacity-40`}

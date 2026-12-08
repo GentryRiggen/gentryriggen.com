@@ -26,12 +26,12 @@ import {
 const DEG = Math.PI / 180;
 
 describe("the Normandie's data", () => {
-  it("is in the registry, last, a fire at Pier 88 at 2:30 PM", () => {
+  it("is in the registry, a fire at Pier 88 at 2:30 PM", () => {
     expect(getShip("normandie")).toBe(normandie);
     expect(SHIPS.normandie).toBe(normandie);
-    expect(SHIP_IDS[SHIP_IDS.length - 1]).toBe("normandie");
-    // After the Icon of the Seas (1.35), as the plan sets the order.
-    expect(SHIP_IDS.indexOf("icon")).toBe(SHIP_IDS.length - 2);
+    // Right after the Icon of the Seas (1.35), as the plan set the order
+    // (later ships join after her).
+    expect(SHIP_IDS.indexOf("normandie")).toBe(SHIP_IDS.indexOf("icon") + 1);
     expect(normandie.cause).toBe("fire");
     expect(normandie.clockStartS).toBe(14.5 * 3600);
     expect(normandie.seaDepthM).toBeGreaterThanOrEqual(12);

@@ -8,6 +8,10 @@ export const PARENT_LINES: Record<ShipId, string> = {
     "This is the Olympic, the Titanic's older sister, in 1911. The navy cruiser HMS Hawke crashed into her near Southampton; nobody was hurt, and she was mended. This game shows only the ship. You can walk her open decks and some of her rooms.",
   lusitania:
     "This is the Lusitania in 1915. A torpedo sank her in 18 minutes during the First World War, and more than 1,190 people died. This game shows only the ship. You can walk her open decks.",
+  empress:
+    "This is the Empress of Ireland in 1914. In fog on the St. Lawrence River in Canada, the coal ship Storstad crashed into her side, and she sank in about 14 minutes. 1,012 people died. This game shows only the ship.",
+  storstad:
+    "The Storstad was a coal ship from Norway. In thick fog in 1914 she crashed into the Empress of Ireland, which sank. Her bow was crumpled, but she stayed afloat and steamed on to Quebec. This game shows only the ship.",
   fitzgerald:
     "This is the Edmund Fitzgerald, an ore carrier on Lake Superior. She sank in a storm on 10 November 1975, and all 29 of her crew died. This game shows only the ship.",
   carpathia:

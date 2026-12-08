@@ -1,8 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { SHIP_IDS } from "@/lib/shipwreck/ships";
 
-/** Draw calls with every hull and landmark on screen (R13). */
-const CALL_BUDGET = 160;
+/**
+ * Draw calls with every hull and landmark on screen (R13). Each ship's low
+ * tier is 7 to 20 calls; 160 until 1.38, when the Empress (11) and the
+ * Storstad (10) took the row to 161 with thirteen ships.
+ */
+const CALL_BUDGET = 180;
 
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");

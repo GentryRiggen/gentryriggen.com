@@ -428,6 +428,22 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
       : [0, 1, 0];
     (u.uSunDir.value as Vector3).set(d[0], d[1], d[2]).normalize();
   }, [day, settings, material]);
+  // Fog on the water at night (the Empress's): the sea mirrors the fog,
+  // low and high alike (uniforms only: the night's program is unchanged);
+  // any other night, the clear sky's (1.0's, as the material starts).
+  useEffect(() => {
+    if (day) return;
+    const u = material.uniforms;
+    const low = u.uSkyLow.value as Color;
+    const high = u.uSkyHigh.value as Color;
+    if (settings?.mist) {
+      low.set(settings.fog);
+      high.set(settings.fog).multiplyScalar(0.8);
+    } else {
+      low.setRGB(0.014, 0.0195, 0.032, LinearSRGBColorSpace);
+      high.setRGB(0.0012, 0.0019, 0.0048, LinearSRGBColorSpace);
+    }
+  }, [day, settings, material]);
   useEffect(() => () => material.dispose(), [material]);
 
   useEffect(() => {

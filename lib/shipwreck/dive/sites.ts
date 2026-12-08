@@ -103,6 +103,11 @@ const S = {
   normandieW: "https://en.wikipedia.org/wiki/SS_Normandie",
   arizonaW: "https://en.wikipedia.org/wiki/USS_Arizona_(BB-39)",
   arizonaMemorialW: "https://en.wikipedia.org/wiki/USS_Arizona_Memorial",
+  empressW: "https://en.wikipedia.org/wiki/RMS_Empress_of_Ireland",
+  empressPBS: "https://www.pbs.org/lostliners/empress.html",
+  empressPC:
+    "https://www.lieuxpatrimoniaux.ca/en/rep-reg/place-lieu.aspx?id=15164",
+  empressSWW: "https://www.shipwreckworld.com/maps/rms-empress-of-ireland",
   lafayetteW: "https://en.wikipedia.org/wiki/USS_Lafayette_(AP-53)",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
@@ -456,6 +461,40 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "Pearl Harbor, only 13 m down, beside Ford Island. Her wreck is a memorial, and only a few park divers ever visit her: this is a pretend visit, so be calm and kind here.",
     sources: [S.arizonaW, S.arizonaMemorialW],
+  },
+
+  // The St. Lawrence off Pointe-au-Père, 40 m [WE] (45 m [PC]): on her
+  // starboard side at 65° [PC]; 34 °F, tidal currents up to 5 knots
+  // that "can limit visibility" [PBS]; "covered in marine life" [SWW] (no
+  // kind named: none drawn, R34). A protected site where divers visit:
+  // the words keep it calm and kind.
+  empress: {
+    story: "empress",
+    place: "the St. Lawrence River, off Pointe-au-Père, Canada",
+    realDepthM: 40,
+    water: {
+      // Cold green-grey river water (ours: no colour figure found).
+      surface: 0x3a5f5c,
+      deep: 0x0f1d1d,
+      // Murky with silt and the tide (ours: no figure found, 3–8 m).
+      visibilityM: 6,
+      lightGoneM: 24,
+      lampScale: 1.6,
+    },
+    // As she lies today: over a hundred years in cold river water, her
+    // funnels and upperworks rusted away [SWW], silt inside her [PBS].
+    age: 0.9,
+    rusticles: false,
+    woodGone: true,
+    // "Covered in marine life" [SWW]: the kit's anemone growth (ours).
+    growth: "anemones",
+    sediment: 0x5b574c,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(40),
+    intro:
+      "The St. Lawrence River, 40 m down. She lies on her right side in cold, dark water. Divers visit her, so be calm and kind here.",
+    sources: [S.empressW, S.empressPBS, S.empressPC, S.empressSWW],
   },
 
   poseidon: {
