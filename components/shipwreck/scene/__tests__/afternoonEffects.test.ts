@@ -11,10 +11,16 @@ import { BRITANNIC_BOATS, britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia, CARPATHIA_BOATS } from "@/lib/shipwreck/ships/carpathia";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
+import { heritage } from "@/lib/shipwreck/ships/heritage";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { buildHull } from "@/lib/shipwreck/sim/geometry";
 import { simulate, torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
-import { sampleTrack } from "@/lib/shipwreck/sim/track";
+import {
+  sampleTrack,
+  type SimFrame,
+  type SimTrack,
+} from "@/lib/shipwreck/sim/track";
 import {
   AfternoonEffects,
   boatWreckedAt,
@@ -535,5 +541,74 @@ describe("the Olympic's afternoon (the Hawke crash)", () => {
 
   it("keeps her boats in their chocks: nobody left her", () => {
     for (const t of [0, 120, 600]) expect(frameAt(t).hung).toEqual([]);
+  });
+});
+
+describe("a ship moored at a wharf (the American Heritage)", () => {
+  /** Particles drawn one frame, her funnels' smoke the most of them. */
+  function particles(spec: ShipSpec): number {
+    const { handles: h } = createTitanicModel(heritage, {
+      quality: "low",
+      breakX: null,
+    });
+    const fx = new AfternoonEffects(
+      spec,
+      buildHull(spec),
+      new Float32Array(3 * 4000),
+      new Float32Array(4 * 4000),
+      new Float32Array(4000)
+    );
+    const frame: SimFrame = {
+      t: -10,
+      realT: -10,
+      bodies: [
+        {
+          part: "whole",
+          x: 0,
+          y: 0,
+          z: -spec.draught,
+          pitch: 0,
+          roll: 0,
+          yaw: 0,
+        },
+      ],
+      water: spec.compartments.map(() => 0),
+      waterAboardT: 0,
+      trimDeg: 0,
+      listDeg: 0,
+      power: 1,
+      groundedParts: [],
+    };
+    const track = {
+      frames: [frame],
+      events: [],
+      brokeAtT: null,
+      sankAtT: null,
+    } as unknown as SimTrack;
+    applyBodyPose(h.whole, frame.bodies[0]);
+    return fx.update({
+      track,
+      frame,
+      openings: [],
+      t: -10,
+      wall: 30,
+      dt: 1 / 60,
+      snapped: true,
+      models: [h],
+      visible: h,
+      fell: new Map(),
+      lowered: new Map(),
+      wakeDx: 1,
+      wakeDz: 0,
+      wakeAmount: 0,
+      quality: "high",
+      rideIndex: -1,
+    });
+  }
+
+  it("sends no smoke up her stacks: her engines are stopped at the wharf", () => {
+    const loose = { ...heritage, moored: undefined };
+    expect(particles(loose)).toBeGreaterThan(20);
+    expect(particles(heritage)).toBe(0);
   });
 });

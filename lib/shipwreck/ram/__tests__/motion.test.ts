@@ -4,6 +4,7 @@ import { ramRun } from "../ramSpec";
 import type { RammerSpec } from "../types";
 import {
   MIN_SIDE_HALF_M,
+  PASS_BY_OFF_M,
   RAMMER_BOW_X,
   createRammerBody,
   createRammerPose,
@@ -494,5 +495,59 @@ describe("ram mode's crushed bow and her own sim (R14, R16)", () => {
       roll: 0,
     });
     expect(rammerBody(pose, [], 7.5, o)).toBe(o);
+  });
+});
+
+describe("steering works (the Heritage's What if, R9)", () => {
+  // The riverboat at the wharf, bow upstream (+x turned 0.4 rad), struck
+  // to port; the tanker's steering holds.
+  const heritageRammer: RammerSpec = {
+    kind: "asphalt",
+    hitX: -4.3,
+    side: "port",
+    angleDeg: 75,
+    speedKn: 7,
+    approachS: 30,
+    path: "straight",
+    bowXM: 80.9,
+    crushM: 8.28,
+    approachM: 7.51,
+    holdS: 40,
+    driftMs: 0.15,
+    passBy: true,
+  };
+  const target: RammerTarget = {
+    x: 50,
+    y: 20,
+    heading: 0.4,
+    speedMs: 0,
+    halfBreadthM: 8,
+  };
+  /** Her middle's distance out from the riverboat's port side, and along
+   *  her line from the hit point. */
+  function offAndAlong(p: RammerPose): { off: number; along: number } {
+    const ch = Math.cos(target.heading);
+    const sh = Math.sin(target.heading);
+    const hx = target.x + heritageRammer.hitX * ch - target.halfBreadthM * sh;
+    const hy = target.y + heritageRammer.hitX * sh + target.halfBreadthM * ch;
+    const dx = p.x - hx;
+    const dy = p.y - hy;
+    return { along: dx * ch + dy * sh, off: -dx * sh + dy * ch };
+  }
+
+  it("steams straight on up her line, about 60 m off, never touching", () => {
+    for (const t of [-30, -10, 0, 5, 40, 120, 600]) {
+      const p = rammerPose(heritageRammer, t, target);
+      const { off, along } = offAndAlong(p);
+      expect(off).toBeCloseTo(PASS_BY_OFF_M, 6);
+      // Her near side (half her 23.5 m beam) about 60 m out.
+      expect(off - 23.5 / 2).toBeGreaterThan(55);
+      expect(off - 23.5 / 2).toBeLessThan(65);
+      // Upstream at her speed, abreast the hit point at contact.
+      expect(along).toBeCloseTo(7 * 0.514444 * t, 6);
+      expect(wrap(p.heading - target.heading)).toBeCloseTo(0, 9);
+      expect(p.heelDeg).toBe(0);
+      expect(p.smashed).toBe(0);
+    }
   });
 });

@@ -46,7 +46,20 @@ describe("any ship in any wreck (crossover specs)", () => {
     expect(spec.clockStartS).toBe(story.clockStartS);
     expect(spec.seaDepthM).toBe(story.seaDepthM);
     expect(spec.storm).toBe(story.storm);
-    expect(spec.seabed).toBe(story.seabed);
+    if (story.moored && story.seabed && host.beam !== story.beam) {
+      // At a wharf the shore line (the wharf face) moves to her own side.
+      expect(spec.seabed!.profile).toBe(story.seabed.profile);
+      expect(spec.seabed!.seaSide).toBe(story.seabed.seaSide);
+      const dy = (host.beam - story.beam) / 2;
+      spec.seabed!.shore.forEach(([x, y], k) => {
+        expect(x).toBe(story.seabed!.shore[k][0]);
+        expect(y).toBeCloseTo(
+          story.seabed!.shore[k][1] +
+            (story.moored!.side === "port" ? dy : -dy),
+          9
+        );
+      });
+    } else expect(spec.seabed).toBe(story.seabed);
     expect(spec.waterDensity).toBe(story.waterDensity);
     // Every opening names one of her rooms or one of her deckhouses.
     const rooms = new Set(spec.compartments.map((c) => c.id));

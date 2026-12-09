@@ -63,4 +63,13 @@ export interface RammerSpec {
    * Missing: false.
    */
   staysIn?: boolean;
+  /**
+   * Her steering holds and she never touches the struck ship (the American
+   * Heritage's What-if toggle "Steering works": R9 of her spec): she keeps
+   * her straight course up the struck ship's line at `speedKn` for the whole
+   * run, `PASS_BY_OFF_M` out from the struck side, abreast the hit point at
+   * contact (`rammerPose`). No blow, crush, spray, hold or recoil. Missing:
+   * false.
+   */
+  passBy?: boolean;
 }

@@ -1,4 +1,5 @@
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
+import { HERITAGE_WHEEL_AFT_X } from "@/lib/shipwreck/ships/heritage";
 import { LANDMARKS, landmark } from "../landmarks";
 import {
   LIE_GAP_M,
@@ -47,7 +48,9 @@ describe("every ship's data", () => {
   it("has stations from stern to stem spanning her length overall", () => {
     for (const id of SHIP_IDS) {
       const s = getShip(id);
-      const first = s.stations[0].x;
+      // The American Heritage's paddlewheel overhangs her transom: her
+      // length overall counts it, and her model draws it there.
+      const first = id === "heritage" ? HERITAGE_WHEEL_AFT_X : s.stations[0].x;
       const last = s.stations[s.stations.length - 1].x;
       expect(last).toBeGreaterThan(first);
       expect(Math.abs(last - first - s.loa)).toBeLessThan(0.5);

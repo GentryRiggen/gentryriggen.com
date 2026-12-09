@@ -54,6 +54,12 @@ import {
   poseidonSternView,
 } from "./poseidonShots";
 import { normandieBridgeView, normandieSternView } from "./normandieShots";
+import {
+  asphaltBridgeView,
+  asphaltSternView,
+  heritageBridgeView,
+  heritageSternView,
+} from "./heritageShots";
 import type { SceneRuntime } from "./runtime";
 import { torpedoHole, trackSideY } from "./Torpedo";
 import { DIVE_FOV, DIVE_NEAR_M, diveFar } from "./diveCamera";
@@ -566,7 +572,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                       ? "pier-fire"
                       : story === "empress"
                         ? "fog-night"
-                        : "establishing";
+                        : story === "heritage"
+                          ? "river-midday"
+                          : "establishing";
         // Reduced motion: cut between the shots instead of flying.
         if (reducedMotion && shot !== s.shot) cut = true;
         s.shot = shot;
@@ -687,6 +695,8 @@ function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "icon") return iconBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
   const b = ctx.bodies.find((x) => x.part === "bow") ?? ctx.bodies[0];
   if ((ctx.hull ?? ctx.ship) === "fitzgerald")
     // Her pilothouse's starboard wing, forward, looking aft down her deck
@@ -726,6 +736,8 @@ function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "icon") return iconSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieSternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);
   const b = ctx.bodies.find((x) => x.part === "stern") ?? ctx.bodies[0];
   if ((ctx.hull ?? ctx.ship) === "fitzgerald")
     // On her after house by the funnel, looking forward along her deck.

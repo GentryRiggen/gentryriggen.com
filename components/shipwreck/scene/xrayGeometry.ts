@@ -1379,6 +1379,10 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // None yet: her X-ray shows her compartments' water (her rooms are a
   // follow-up).
   arizona: {},
+  // None yet, as the Empress's and the Storstad's: their X-ray shows their
+  // compartments' and boxes' water (their rooms are a follow-up).
+  heritage: {},
+  asphalt: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

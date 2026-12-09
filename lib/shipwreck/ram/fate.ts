@@ -1,3 +1,4 @@
+import { leanFromUpright } from "../lean";
 import type { SimEvent } from "../sim/events";
 import type { SimTrack } from "../sim/track";
 
@@ -8,12 +9,19 @@ import type { SimTrack } from "../sim/track";
  * ends rest on the 20 m floor, or an end is down there with its deck
  * under: in this shallow sea she has sunk onto the bottom with her
  * upperworks still out (the existing shelter rule would call her afloat:
- * ram mode's words call her sunk, the README's "floor"); "afloat": the
- * rest (an end may touch the floor while she floats).
+ * ram mode's words call her sunk, the README's "floor"); "capsized": the
+ * sim ends her floated, but rolled past `CAPSIZED_DEG` (on her beam ends
+ * or keel up, held up by the air in her tall upperworks: the American
+ * Heritage struck by a liner), which is no ship afloat (1.39); "afloat":
+ * the rest (an end may touch the floor while she floats).
  *
  * Pure and dependency-light (the dive's `canDive` reads it too).
  */
-export type RamFate = "sank" | "floor" | "afloat";
+export type RamFate = "sank" | "floor" | "capsized" | "afloat";
+
+/** Rolled past this at her run's end (degrees from upright), a ship the
+ *  sim ends floated is capsized. */
+export const CAPSIZED_DEG = 90;
 
 export function ramFate(track: SimTrack): RamFate {
   if (track.outcome !== "floated") return "sank";
@@ -24,10 +32,13 @@ export function ramFate(track: SimTrack): RamFate {
   if (bow && stern) return "floor";
   if ((bow && has("bow-under")) || (stern && has("stern-under")))
     return "floor";
+  const last = track.frames[track.frames.length - 1];
+  if (last && leanFromUpright(last.listDeg) > CAPSIZED_DEG) return "capsized";
   return "afloat";
 }
 
-/** Whether a ram-mode fate counts as sunk in the words (and the hooks). */
+/** Whether a ram-mode fate counts as sunk in the words (and the hooks):
+ *  every fate but afloat (capsized included). */
 export function ramSank(fate: RamFate): boolean {
   return fate !== "afloat";
 }

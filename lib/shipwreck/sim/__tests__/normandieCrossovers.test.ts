@@ -5,6 +5,7 @@ import {
   type ShipId,
   type WreckId,
 } from "../../ships";
+import { SIM_STEP_S } from "../constants";
 import { simulate } from "../run";
 
 /**
@@ -27,9 +28,13 @@ import { simulate } from "../run";
  * | Costa Concordia             | aground | 25°       | 5,700 t            |
  * | Poseidon                    | aground | 26°       | 9,000 t            |
  * | Icon of the Seas            | aground | 23°       | 17,900 t           |
+ * | American Heritage           | capsized | over at 85 min | 670 t        |
+ * | Atlantic Asphalt            | floated | 0°        | 240 t              |
  * | Arizona                     | aground | 79°       | (her own run)      |
  *
- * None goes over by 6 AM. Each keeps her own compartments, keel to deck
+ * None goes over by 6 AM but the American Heritage: a light river boat
+ * with five tall decks, the hoses' water high in her houses turns her
+ * over at 85 minutes. Each other keeps her own compartments, keel to deck
  * with no tween-deck rooms, so the river that comes in falls low and
  * steadies her (the Normandie's own sweeps without hers show the same:
  * sim README, "The Normandie's calibration"). The Fitzgerald's water lies
@@ -37,8 +42,10 @@ import { simulate } from "../run";
  *
  * The Normandie in each other wreck floats (a big, light liner with 13
  * compartments and no wing bunkers, so a hole on one side does not list
- * her), except the Poseidon's wave, which turns her over. The Icon of the
- * Seas has no wreck of her own, so there is no Normandie in it.
+ * her), except the Poseidon's wave, which turns her over, and the
+ * Heritage's wharf, where she comes to sit on the river bed (moored, so
+ * aground). The Icon of the Seas has no wreck of her own, so there is no
+ * Normandie in it.
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "normandie");
@@ -59,6 +66,8 @@ const IN_FIRE: Record<Other, string> = {
   concordia: "aground",
   poseidon: "aground",
   icon: "aground",
+  heritage: "capsized",
+  asphalt: "floated",
   arizona: "aground",
 };
 
@@ -72,6 +81,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "capsized",
+  heritage: "aground",
   arizona: "aground",
 };
 
@@ -102,7 +112,13 @@ describe("the fire at Pier 88 for every ship (R19)", () => {
       expect(port.side).toBe("port");
       expect(port.m3s / (port.m3s + stbd.m3s)).toBeCloseTo(2 / 3, 2);
       expect(spec.slowOnFloor).toBe(true);
-      expect(tr.endT).toBeLessThanOrEqual(spec.endS! + 1e-6);
+      // At 6 AM, within the step that crosses it. The tolerance is one
+      // SIM_STEP_S for every ship here, not 1e-6 as before: a run ends on
+      // the step that crosses `endS`, and a hull that the sim steps finer
+      // or coarser than the slow step on the floor (the American Heritage
+      // in the fire) can cross it a fraction of a step late. One step is
+      // the most any run can overshoot.
+      expect(tr.endT).toBeLessThanOrEqual(spec.endS! + SIM_STEP_S);
     },
     120_000
   );

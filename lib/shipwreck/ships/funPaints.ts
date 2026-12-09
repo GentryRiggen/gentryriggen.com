@@ -305,6 +305,107 @@ const CRUISE_FUN: readonly FunDef[] = [
   },
 ];
 
+/** A riverboat's skiff: white over her hull's colour. */
+const RIVER_BOAT = (bottom: number) => ({ hull: 0xf2f0ea, bottom });
+const RIVER_BOTTOM = 0x5e2219;
+const RIVER_TOP = 0x18191b;
+
+/**
+ * Riverboats (the American Heritage): hull and stack colours paddlewheel
+ * boats on American rivers have worn, by look, not by company (a
+ * steamboat's red hull, an all-white hull, the old packets' green and
+ * brown, a navy hull with white stacks). Her white decks, her red wheel
+ * and her stripes stay hers.
+ */
+const RIVER_FUN: readonly FunDef[] = [
+  {
+    id: "fun-river-red",
+    label: "Steamboat red hull",
+    year: 1910,
+    paint: {
+      topsides: 0x7a2621,
+      bottom: 0x3a2a26,
+      sheerLine: 0xe9e6dc,
+      funnel: 0x1c1c1c,
+      funnelTop: RIVER_TOP,
+      boat: RIVER_BOAT(0x7a2621),
+    },
+  },
+  {
+    id: "fun-river-white",
+    label: "All white, red stacks",
+    year: 1927,
+    paint: {
+      topsides: 0xe9e6dc,
+      bottom: RIVER_BOTTOM,
+      sheerLine: 0x9c2b25,
+      funnel: 0x9c2b25,
+      funnelTop: RIVER_TOP,
+      boat: RIVER_BOAT(0x9c2b25),
+    },
+  },
+  {
+    id: "fun-river-green",
+    label: "Packet-boat green hull",
+    year: 1905,
+    paint: {
+      topsides: 0x2c4a37,
+      bottom: RIVER_BOTTOM,
+      sheerLine: 0xc9a03a,
+      funnel: 0x1c1c1c,
+      funnelTop: 0xc9a03a,
+      boat: RIVER_BOAT(0x2c4a37),
+    },
+  },
+  {
+    id: "fun-river-brown",
+    label: "Old wooden brown hull",
+    year: 1901,
+    paint: {
+      topsides: 0x4e3526,
+      bottom: 0x2e2420,
+      sheerLine: null,
+      funnel: 0x2a2a2a,
+      funnelTop: 0xb08a3a,
+      boat: RIVER_BOAT(0x4e3526),
+    },
+  },
+  {
+    id: "fun-river-navy",
+    label: "Navy hull, white stacks",
+    year: 1990,
+    paint: {
+      topsides: 0x1d2a47,
+      bottom: RIVER_BOTTOM,
+      sheerLine: 0xb3342a,
+      funnel: 0xeeede8,
+      funnelTop: 0x1d2a47,
+      boat: RIVER_BOAT(0x1d2a47),
+    },
+  },
+];
+
+/**
+ * Tankers (the Atlantic Asphalt): a look product tankers have worn, by
+ * look, not by company: a navy hull over red antifouling and a red
+ * funnel. Her white house, her funnel's light band and her orange
+ * lifeboat stay hers.
+ */
+const TANKER_FUN: readonly FunDef[] = [
+  {
+    id: "fun-tanker-navy",
+    label: "Navy hull, red funnel",
+    year: 2010,
+    paint: {
+      topsides: 0x1f3350,
+      bottom: 0x8a2c24,
+      sheerLine: null,
+      funnel: 0x9c2b25,
+      funnelTop: 0x18191b,
+    },
+  },
+];
+
 function toLivery(d: FunDef, from?: string): Livery {
   return {
     id: d.id,
@@ -444,4 +545,14 @@ export function warshipFun(from?: string): readonly Livery[] {
 /** A modern cruise ship's fun paints (the Costa Concordia's). */
 export function cruiseFun(): readonly Livery[] {
   return CRUISE_FUN.map((d) => toLivery(d));
+}
+
+/** A riverboat's fun paints (the American Heritage's). */
+export function riverFun(): readonly Livery[] {
+  return RIVER_FUN.map((d) => toLivery(d));
+}
+
+/** A tanker's fun paints (the Atlantic Asphalt's), over livery `from`. */
+export function tankerFun(from?: string): readonly Livery[] {
+  return TANKER_FUN.map((d) => toLivery(d, from));
 }

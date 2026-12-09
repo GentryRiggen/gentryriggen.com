@@ -30,6 +30,8 @@ import { simulate } from "../run";
  * | Costa Concordia             | floated | floating steady                            |
  * | Poseidon                    | floated | 13° list                                   |
  * | Icon of the Seas            | floated | 12° list                                   |
+ * | American Heritage           | floated | two spaces open, level, floating steady    |
+ * | Atlantic Asphalt            | floated | a wing tank open, 12 t aboard              |
  * | Normandie                   | floated | floating steady                            |
  * | Arizona                     | sank    | rolls over, gone at 24 min                 |
  *
@@ -45,6 +47,7 @@ import { simulate } from "../run";
  * | Britannic               | floated | floating steady                          |
  * | Costa Concordia         | sank    | breaks at 34 min, gone at 39             |
  * | Poseidon                | sank    | turned over by the wave, gone at 4 min   |
+ * | American Heritage       | aground | on the 7.6 m floor at the wharf, upright |
  * | Normandie               | aground | on the mud at Pier 88, 16° at most       |
  * | Arizona                 | aground | settles on the harbour bottom, upright   |
  *
@@ -63,6 +66,7 @@ import { simulate } from "../run";
  * | Britannic                | floated | hold 1 full, floating steady                 |
  * | Costa Concordia          | sank    | rolls over, gone at 20 min                   |
  * | Poseidon                 | sank    | turned over by the wave                      |
+ * | American Heritage        | aground | struck by her; on the 7.6 m floor, upright   |
  * | Normandie                | floated | the hoses' water lies low in her             |
  * | Arizona                  | aground | settles upright on the harbour bottom        |
  */
@@ -80,6 +84,8 @@ const IN_EMPRESS: Record<Exclude<ShipId, "empress">, Outcome> = {
   concordia: "floated",
   poseidon: "floated",
   icon: "floated",
+  heritage: "floated",
+  asphalt: "floated",
   normandie: "floated",
   arizona: "sank",
 };
@@ -93,6 +99,7 @@ const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
   britannic: "floated",
   concordia: "sank",
   poseidon: "sank",
+  heritage: "aground",
   normandie: "aground",
   arizona: "aground",
 };
@@ -107,6 +114,7 @@ const STORSTAD_IN: Record<WreckId, Outcome> = {
   britannic: "floated",
   concordia: "sank",
   poseidon: "sank",
+  heritage: "aground",
   normandie: "floated",
   arizona: "aground",
 };

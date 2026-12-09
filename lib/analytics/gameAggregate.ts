@@ -294,6 +294,8 @@ const SHIPWRECK_SHIP_ORDER = [
   "concordia",
   "poseidon",
   "icon",
+  "heritage",
+  "asphalt",
   "normandie",
   "arizona",
 ];

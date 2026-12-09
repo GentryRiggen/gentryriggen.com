@@ -41,6 +41,8 @@ import { carpathiaRecipe } from "./carpathiaRecipe";
 import { concordiaRecipe } from "./concordiaRecipe";
 import { olympicRecipe, type OlympicPaint } from "./olympicRecipe";
 import { poseidonRecipe } from "./poseidonRecipe";
+import { heritageRecipe } from "./heritageRecipe";
+import { asphaltRecipe } from "./asphaltRecipe";
 import { iconRecipe } from "./iconRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
@@ -59,7 +61,11 @@ import {
   benchGeometry,
   boatGeometry,
   bollardGeometry,
+  FRET_BAY_L,
+  FRET_POST_H,
   drumVentGeometry,
+  fretBayGeometry,
+  fretPostGeometry,
   funnelGeometry,
   portholePaneGeometry,
   postGeometry,
@@ -78,6 +84,8 @@ import {
   swungOutY,
   titanicRecipe,
   type BoatRecipe,
+  type FretBay,
+  type FretPost,
   type LightSpot,
   type MastRecipe,
   type Placement,
@@ -255,11 +263,15 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                         ? poseidonRecipe(spec)
                         : spec.id === "icon"
                           ? iconRecipe(spec)
-                          : spec.id === "normandie"
-                            ? normandieRecipe(spec, id)
-                            : spec.id === "arizona"
-                              ? arizonaRecipe(spec, id)
-                              : titanicRecipe(spec);
+                          : spec.id === "heritage"
+                            ? heritageRecipe(spec)
+                            : spec.id === "asphalt"
+                              ? asphaltRecipe(spec)
+                              : spec.id === "normandie"
+                                ? normandieRecipe(spec, id)
+                                : spec.id === "arizona"
+                                  ? arizonaRecipe(spec, id)
+                                  : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -303,6 +315,25 @@ function placementMatrix(p: Placement): Matrix4 {
   q4.setFromAxisAngle(yAxis, p.yaw);
   v3b.set(p.scale, p.scale, p.scale);
   return new Matrix4().compose(v3a, q4, v3b);
+}
+
+/** A riverboat's post: up its height, turned to its rail. */
+function fretPostMatrix(f: FretPost): Matrix4 {
+  toThree(f.p, v3a);
+  q4.setFromAxisAngle(yAxis, f.yaw);
+  v3b.set(1, f.h / FRET_POST_H, 1);
+  return new Matrix4().compose(v3a, q4, v3b);
+}
+
+/** A bay of balustrade from its foot `a` to `b`, upright. */
+function fretBayMatrix(b: FretBay): Matrix4 {
+  const a = toThree(b.a, new Vector3());
+  const x = toThree(b.b, new Vector3())
+    .sub(a)
+    .multiplyScalar(1 / FRET_BAY_L);
+  const up = new Vector3(0, 1, 0);
+  const z = new Vector3().crossVectors(x, up).normalize();
+  return new Matrix4().makeBasis(x, up, z).setPosition(a);
 }
 
 function paneMatrix(l: LightSpot, out: Matrix4): Matrix4 {
@@ -670,6 +701,13 @@ function buildModel(
     lifeboat: own(painted.lifeboat),
     collapsible: own(boatGeometry("collapsible", q)),
   };
+  // A riverboat's gingerbread, only for a ship that has it.
+  const fret = recipe.fretwork
+    ? {
+        post: own(fretPostGeometry(q, recipe.fretwork.color)),
+        bay: own(fretBayGeometry(q, recipe.fretwork.color)),
+      }
+    : null;
 
   const parts: ShipPart[] = breakX === null ? ["whole"] : ["bow", "stern"];
   // The Britannic's foremast is its own part, to lie on the floor by her
@@ -862,6 +900,18 @@ function buildModel(
       ),
       "rail-posts"
     );
+    if (fret) {
+      addInstanced(
+        group,
+        instanced(fret.post, mats.paint, d.fretPosts.map(fretPostMatrix)),
+        "fret-posts"
+      );
+      addInstanced(
+        group,
+        instanced(fret.bay, mats.paint, d.fretBays.map(fretBayMatrix)),
+        "fret-bays"
+      );
+    }
     const keep = d.lines.pos.length / 3;
     const lines = lineMesh(
       d.mastLines.pos.length === 0
@@ -1007,6 +1057,8 @@ function buildModel(
         "benches",
         "bollards",
         "posts",
+        "fretPosts",
+        "fretBays",
       ] as const)
         if (d[list].length !== ad[list].length)
           throw liveryShapeError(a.id, list);

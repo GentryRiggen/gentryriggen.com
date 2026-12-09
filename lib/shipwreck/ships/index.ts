@@ -1,10 +1,12 @@
 import { arizona } from "./arizona";
+import { asphalt } from "./asphalt";
 import { britannic } from "./britannic";
 import { carpathia } from "./carpathia";
 import { concordia } from "./concordia";
 import { crossover } from "./crossover";
 import { empress } from "./empress";
 import { fitzgerald } from "./fitzgerald";
+import { heritage } from "./heritage";
 import { icon } from "./icon";
 import { lusitania } from "./lusitania";
 import { normandie } from "./normandie";
@@ -115,6 +117,20 @@ export {
   type IconBoat,
 } from "./icon";
 export {
+  heritage,
+  HERITAGE_BH,
+  HERITAGE_DECKS,
+  HERITAGE_HIT_X,
+  HERITAGE_HOLE_M2,
+} from "./heritage";
+export {
+  asphalt,
+  ASPHALT_BH,
+  ASPHALT_BULB_TIP_X,
+  ASPHALT_DECKS,
+  ASPHALT_LIVERIES,
+} from "./asphalt";
+export {
   normandie,
   NORMANDIE_DECKS,
   NORMANDIE_HOSES,
@@ -135,6 +151,8 @@ export const SHIP_IDS = [
   "concordia",
   "poseidon",
   "icon",
+  "heritage",
+  "asphalt",
   "normandie",
   "arizona",
 ] as const satisfies readonly ShipId[];
@@ -152,6 +170,7 @@ void ALL_SHIP_IDS;
 export const NO_WRECK_IDS = [
   "storstad",
   "icon",
+  "asphalt",
 ] as const satisfies readonly ShipId[];
 type NoWreckId = (typeof NO_WRECK_IDS)[number];
 const WRECK_ID_MATCHES: [WreckId] extends [Exclude<ShipId, NoWreckId>]
@@ -174,6 +193,8 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   concordia,
   poseidon,
   icon,
+  heritage,
+  asphalt,
   normandie,
   arizona,
 };

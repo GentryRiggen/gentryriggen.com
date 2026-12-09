@@ -26,6 +26,8 @@ downloaded: every texture is drawn into a canvas once.
 | `normandieRecipe.ts`  | The Normandie's: her tiers stepping down aft (`blocks`), the whaleback over her anchor deck (`whaleback`), three raked oval funnels (the third a dummy), two masts, 28 boats, four propellers, her bulbous forefoot, her round cruiser stern (`createHullSurface`'s `sternRound`); her paints `french-line-1935` and `lafayette-1942`.                                            |
 | `empressRecipe.ts`    | The Empress of Ireland's: black plating to the lower promenade deck (forecastle, shelter deck house, poop) between two wells, the lower and upper promenades and the boat deck from her data's boxes, two buff funnels with black tops, two masts, 16 steel boats (`EMPRESS_BOAT_COUNT`), twin screws; her name in squeezed gold letters.                                         |
 | `storstadRecipe.ts`   | The Storstad's: forecastle, two wells with four tarpaulined hatches, the white bridge house with four boats, one black funnel on the engine casing, two masts with derricks, the after house, a single screw in its aperture; "STORSTAD / KRISTIANIA".                                                                                                                            |
+| `heritageRecipe.ts`   | The American Heritage's (R10): low black hull, four white balcony tiers with gingerbread `fretwork` (instanced posts and bays), red and navy stripes, the pilothouse and crest, two crowned stacks, the red paddlewheel clear abaft her transom, the landing-stage boom, a skiff; paints `acl-2026` and `riverFun`.                                                               |
+| `asphaltRecipe.ts`    | The Atlantic Asphalt's (R11): green over red with her bulb, flared forecastle and foremast, the catwalk, pipe runs, T-vent posts, trunks, manifold and hose crane, the five-tier white house aft with the bridge band and radar mast, the plain dark funnel, the free-fall boat on its stern ramp and the rescue boat; boxes and slides carry `lod` (1 medium, 2 high only).      |
 | `britannicLivery.ts`  | Her two paints on one built model (R23): `britannicModelRecipe`, `attachBritannicLivery`, her `handles.setLivery("hospital" \| "liner")`.                                                                                                                                                                                                                                         |
 | `concordiaRecipe.ts`  | The Costa Concordia's: her tiers, boat recess, balconies, stepped front and terraces, bridge wings, spa, pool glass, slide, radar mast and domes, one funnel with the "C", 26 boats, twin screws and rudders, the rock's place.                                                                                                                                                   |
 | `cruiseKit.ts`        | The cruise kit: the Concordia recipe's builders lifted out and parametrised (tiers, balconies, panes, boats and davits, rafts, rails, the funnel, the mast, the slide, twin screws, names, the emergency mask), so the Poseidon is built from the same parts.                                                                                                                     |
@@ -2086,3 +2088,64 @@ on her counter. One fun paint: the liners' wartime grey (`linerFunOnly`).
   sternpost and the rudder, as the Fitzgerald's.
 - Departure: the derricks keep their brown in the fun paint (the boxes
   keep their own colours, as every ship's).
+
+## The Atlantic Asphalt
+
+`asphaltRecipe.ts` (spec R11). Her hull, decks, house heights and funnel
+are her data's (`lib/shipwreck/ships/asphalt.ts`); the fittings are ours,
+from her photographs. Check her with `/shipwreck?model&ship=asphalt` and
+`node scripts/shipwreck-model-shots.mjs <url> <dir> asphalt`.
+
+### Her paint ("asphalt-2017")
+
+Green hull over a red bottom (a lot of red shows at her 6.9 m draught), a
+white house and foremast, a dark funnel with a light band and no company
+mark, an orange free-fall boat, "ATLANTIC ASPHALT" in white on both bows
+and the stern (her name only: no slogans or logos). One fun paint:
+`fun-tanker-navy` (navy hull, red funnel; `tankerFun`).
+
+### Assumptions and departures
+
+- Ruling: the house is drawn 5.5 m forward of her data's boxes
+  (`HOUSE_FRONT`), so the data's funnel stands against the upper house's
+  after face with room abaft it for the free-fall ramp.
+- Ruling: her data's hull closes to a point at the stern; the model rounds
+  a square transom above the waterline (drawing only) and draws the poop
+  one tier of green plating to it.
+- Ruling: the bulb is in the stations forward to x 76 and drawn as an
+  ellipsoid 3% fuller, so it fairs into the stem.
+- Budget: about 52k triangles and 12 draws at high, 25k and 9 at medium,
+  12k and 8 at low (day stage). Small fittings carry `lod` on their boxes
+  and slides: `QUALITY.detail` is 2 at high, 1 at medium, 0 at low.
+- The funnel's plan is a superellipse (`FunnelRecipe.shape`, 5 here;
+  default 2, the round oval every other ship keeps).
+
+## The American Heritage
+
+`heritageRecipe.ts` (spec R10). Her hull, decks and houses are her data's
+(`lib/shipwreck/ships/heritage.ts`); the fittings are ours, from her
+photographs. Check her with `/shipwreck?model&ship=heritage` and
+`node scripts/shipwreck-model-shots.mjs <url> <dir> heritage`.
+
+### Her paint ("acl-2026")
+
+Black hull over a red-brown bottom, white tiers and rails, red and navy
+stripes under every deck edge, a red paddlewheel, two black stacks, a red
+name board with "AMERICAN HERITAGE" in gold on both sides and her name in
+white at the bow (no logos). Fun paints: five river colours (`riverFun`
+in `funPaints.ts`: steamboat red, all white, packet green, wooden brown,
+navy).
+
+### Assumptions and departures
+
+- Ruling: the paddlewheel (radius 2.5 m) stands whole and clear, 0.5 m
+  abaft her transom (`heritageWheelX`), on two arms from the main deck, as
+  her photos: the model runs about 3 m past her 90 m overall. It is merged
+  into the hull and does not turn (she is moored).
+- Ruling: the drawn hull is cut at the main deck so the main-deck house
+  reads white over a low black hull (the sim's offsets are unchanged).
+- `fretwork` (a recipe field): white posts with gingerbread brackets on
+  the main deck and decks 2–4, balustrade bays on every balcony; full at
+  high, simpler at medium, every second post at low.
+- Budget: about 126k triangles and 13 draws at high, 69k and 10 at
+  medium, 47k and 10 at low (day stage).

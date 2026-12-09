@@ -6,6 +6,7 @@ import type { SimFrame } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import {
   STORY_SURVIVED,
+  isRiverCrash,
   isShipRammerStory,
   leanFromUpright,
   rammerName,
@@ -32,10 +33,11 @@ function walkLines(ship: ShipSpec): string[] {
 /** The controls card's paint line (a ship with more than one livery). */
 function liveryLines(ship: ShipSpec): string[] {
   if (resolveLivery(ship, null) === null) return [];
-  // A ship in the Olympic's story stays afloat, and a fire ship rolls
-  // over at her pier: no sinking.
+  // A ship in the Olympic's story stays afloat, a fire ship rolls over at
+  // her pier and the American Heritage lies down at her wharf: no sinking.
   const story = storyIdOf(ship);
   return (ship.cause === "collision" && STORY_SURVIVED.includes(story)) ||
+    (ship.cause === "collision" && isRiverCrash(ship)) ||
     ship.cause === "fire"
     ? [
         "The paint brush opens her paints, any time. The Real row is paint she really wore; the Fun row is just for fun.",
@@ -74,6 +76,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
   poseidon:
     "Her own colours: all white, with a sea-blue band and a white funnel with a blue top. She is a made-up ship.",
   icon: "Her real colours: all white, with a navy blue line at the water that sweeps up into a big blue wave at her bow, and a white funnel with a navy top.",
+  "acl-2026":
+    "Her real American Cruise Lines colours in 2026: a low black hull, white decks with red and navy stripes along their edges, a red paddlewheel and two black stacks.",
+  "asphalt-2017":
+    "Her real colours: a green hull with a red bottom, a white house at the back with her bridge on top, and a dark funnel with a light band. Her company's sign is left off.",
   "french-line-1935":
     "Her real French Line colours from 1935: a black hull, white decks and red funnels with black tops.",
   "lafayette-1942":
@@ -534,6 +540,82 @@ function storstadHelp(
 }
 
 /**
+ * The controls card's time line for the river crash (the American
+ * Heritage's afternoon): the afternoon it happened, not a time she sank.
+ */
+const RIVER_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real is the afternoon it really happened, and Fun is other times to try. Water makes the river clearer, so you can see under it.";
+
+/**
+ * The river crash's cards (the American Heritage's afternoon, or a ship in
+ * it, spec R13): the tanker's bow in her river side, the river coming in,
+ * her lean toward the river and her lying down at the wharf. An accident
+ * in plain words; nothing of anyone hurt, no names of people, no blame.
+ */
+function riverHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const By = capital(rammerName(ship));
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much river water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a hole in her side, and the river came into the rooms behind it.`,
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "On the real afternoon the river came in near her middle, so she leaned over to her side much more than she tipped to her front.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "On the real afternoon the river came in on her left side, the side facing the river. She leaned over toward the river, more and more, until she lay on her side at the wharf.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "Her engines made the electricity for her lights and turned her paddlewheel.",
+          "On the real afternoon the river reached her engine room, and her lights went out.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the afternoon goes: ×1 is real time. On the real afternoon she lay down on her side in about 22 minutes.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          PLACES_BY_SHIP[ship.id].length > 0
+            ? `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`
+            : "X-ray shows the water inside.",
+          "The camera button picks a view: the bridge, the stern, a lifeboat, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          RIVER_TIME_LINE,
+        ],
+      };
+  }
+}
+
+/**
  * The controls card's time line for the fire (R13): her story plays at
  * night, the time she rolled over, not a time she sank.
  */
@@ -842,6 +924,8 @@ export function helpFor(
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);
   if (ship.cause === "rocks") return rocksHelp(topic, frame, ship);
+  if (ship.cause === "collision" && isRiverCrash(ship))
+    return riverHelp(topic, frame, ship);
   if (ship.cause === "collision" && isShipRammerStory(ship))
     return storstadHelp(topic, frame, ship);
   if (ship.cause === "collision") return collisionHelp(topic, frame, ship);

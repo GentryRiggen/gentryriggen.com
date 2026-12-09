@@ -1246,3 +1246,42 @@ describe("save: the Empress's What if (1.38)", () => {
     expect(bad.whatIfByShip).toEqual({ empress: { ids: ["br1"] } });
   });
 });
+
+describe("save: the American Heritage's What if (1.39)", () => {
+  const BASE = {
+    v: 1,
+    settings: { sound: true, speed: 30, camera: "orbit" },
+    seen: { realNight: true, endings: [] },
+    lastWhatIf: [],
+  };
+
+  it("round-trips her spots, toggles and the tanker's steering working", () => {
+    const v1 = parseSaveSalvaging(BASE)!.save;
+    const choice = {
+      ids: ["crew3"],
+      portholesOpen: false,
+      doorsClosed: true,
+      bowStays: true,
+      steeringWorks: true,
+    };
+    const next = withWhatIf({ ...v1, ship: "heritage" }, "heritage", choice);
+    const storage = new MemoryStorage();
+    writeSave(next, storage);
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(next);
+    expect(whatIfOf(back, "heritage")).toEqual(choice);
+  });
+
+  it("reads a save without it as the real afternoon, and drops bad values", () => {
+    const old = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { heritage: { ids: ["crew3"] } },
+    })!.save;
+    expect(whatIfOf(old, "heritage").steeringWorks ?? false).toBe(false);
+    const bad = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { heritage: { ids: ["crew3"], steeringWorks: 1 } },
+    })!.save;
+    expect(bad.whatIfByShip).toEqual({ heritage: { ids: ["crew3"] } });
+  });
+});

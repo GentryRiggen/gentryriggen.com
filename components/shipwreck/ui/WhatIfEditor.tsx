@@ -88,6 +88,9 @@ export interface WhatIfChoice {
   /** The Storstad crash only: the rammer keeps her bow in the hole
    *  ("Storstad backs out" off). */
   bowStays?: boolean;
+  /** The river crash only (the American Heritage's afternoon, R9): the
+   *  rammer's steering works and she steams past ("Steering works"). */
+  steeringWorks?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -440,6 +443,11 @@ export default function WhatIfEditor({
     [storstad, spec]
   );
   const [backsOut, setBacksOut] = useState(initial.bowStays !== true);
+  // The river crash (R9 of the Heritage): the rammer's steering breaks, as
+  // on the real afternoon; off, she steams past and nothing touches her.
+  const river = storstad && crashToggles.some((t) => t.id === "steering");
+  const [steering, setSteering] = useState(initial.steeringWorks !== true);
+  const steersPast = river && !steering;
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   const [hitId, setHitId] = useState(() => defaultRamCompartmentId(spec));
   const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
@@ -449,12 +457,14 @@ export default function WhatIfEditor({
     doors: doorsStuck,
     engines: runForKea,
     "backs-out": backsOut,
+    steering,
   };
   const flip: Record<MineToggle["id"] | CollisionToggle["id"], () => void> = {
     portholes: () => setPortholesOpen((v) => !v),
     doors: () => setDoorsStuck((v) => !v),
     engines: () => setRunForKea((v) => !v),
     "backs-out": () => setBacksOut((v) => !v),
+    steering: () => setSteering((v) => !v),
   };
   const selected = useMemo(
     () => new Set(ram ? [hitId] : ids),
@@ -474,9 +484,11 @@ export default function WhatIfEditor({
           }).target.realNight
         : fire && seaCocks
           ? [...whatIfOpenings(spec, ids), ...(spec.seaCocks ?? [])]
-          : storstad && !backsOut
-            ? bowStaysOpenings(whatIfOpenings(spec, ids))
-            : whatIfOpenings(spec, ids),
+          : steersPast
+            ? []
+            : storstad && !backsOut
+              ? bowStaysOpenings(whatIfOpenings(spec, ids))
+              : whatIfOpenings(spec, ids),
     [
       ram,
       rammer,
@@ -489,6 +501,7 @@ export default function WhatIfEditor({
       seaCocks,
       storstad,
       backsOut,
+      steersPast,
     ]
   );
   const toggle = (id: string) => {
@@ -497,6 +510,8 @@ export default function WhatIfEditor({
       return;
     }
     if (!spots.includes(id)) return;
+    // Steering works: nothing hits her, so there is nothing to choose.
+    if (steersPast) return;
     // The Storstad crash: a room's chip opens the side bunker her bow
     // breaks through on the way in, as on the real night.
     const group = storstad ? [id, ...strikeWingsOf(spec, id, spots)] : [id];
@@ -536,11 +551,19 @@ export default function WhatIfEditor({
     (!storm || sea === "real") &&
     (!wavy || wave === "real") &&
     (!fire || (water === "real" && !seaCocks)) &&
-    (!storstad || (portholesOpen && doorsStuck && backsOut));
+    (!storstad || (portholesOpen && doorsStuck && backsOut && steering));
   // No damage at all is a storm ship's question too (every cover tight),
   // a rocks ship's (no tear, and she sails safely past) and an air raid's
   // (the big bomb misses, spec R12).
-  const canGo = ram || storm || rocks || wavy || fire || bomb || ids.length > 0;
+  const canGo =
+    ram ||
+    storm ||
+    rocks ||
+    wavy ||
+    fire ||
+    bomb ||
+    steersPast ||
+    ids.length > 0;
   const ramName = ram ? `the ${shortNameOf(getShip(rammer))}` : "";
 
   const chip = (id: string, short?: string) => {
@@ -557,8 +580,9 @@ export default function WhatIfEditor({
             : spotAria(spec, id, on)
         }
         data-testid={`shipwreck-chip-${id}`}
+        disabled={steersPast}
         onClick={() => toggle(id)}
-        className={`min-h-11 touch-manipulation rounded-full border px-3 text-sm font-semibold ${
+        className={`min-h-11 touch-manipulation rounded-full border px-3 text-sm font-semibold disabled:opacity-40 ${
           short ? "min-w-11 px-2" : ""
         } ${
           on
@@ -601,6 +625,7 @@ export default function WhatIfEditor({
         : ids.length === 1
           ? `Big bomb: ${spotLabel(spec, ids[0])}`
           : `${ids.length} big bombs`;
+  else if (steersPast) count = "Steering works: she steams past";
   else if (storstad) {
     // A side bunker opens with its room's chip: count the chips.
     const n = ids.filter((id) => {
@@ -892,8 +917,10 @@ export default function WhatIfEditor({
                     aria-pressed={on}
                     aria-label={t.aria(on)}
                     aria-describedby={`${helpId}-${t.id}`}
+                    // Steering works: nothing hits her, so the rest wait.
+                    disabled={steersPast && t.id !== "steering"}
                     onClick={flip[t.id]}
-                    className={`${on ? PRIMARY : SECONDARY} min-h-14 w-full whitespace-nowrap px-4 text-base sm:text-lg`}
+                    className={`${on ? PRIMARY : SECONDARY} min-h-14 w-full whitespace-nowrap px-4 text-base disabled:cursor-not-allowed disabled:opacity-40 sm:text-lg`}
                   >
                     <Icon name={t.icon} className="size-7 shrink-0" />
                     {t.label(on)}
@@ -1089,6 +1116,7 @@ export default function WhatIfEditor({
                   setWater("real");
                   setSeaCocks(false);
                   setBacksOut(true);
+                  setSteering(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1156,6 +1184,7 @@ export default function WhatIfEditor({
                             portholesOpen,
                             doorsClosed: !doorsStuck,
                             bowStays: !backsOut,
+                            ...(river ? { steeringWorks: !steering } : {}),
                           }
                         : hasPortholes
                           ? { ids, portholesOpen }

@@ -4,9 +4,11 @@ import { SHIP_IDS } from "@/lib/shipwreck/ships";
 /**
  * Draw calls with every hull and landmark on screen (R13). Each ship's low
  * tier is 7 to 20 calls; 160 until 1.38, when the Empress (11) and the
- * Storstad (10) took the row to 161 with thirteen ships.
+ * Storstad (10) took the row to 161 with thirteen ships. 1.39's American
+ * Heritage and Atlantic Asphalt took it to 179 standing: the budget rose
+ * by the 18 they add.
  */
-const CALL_BUDGET = 180;
+const CALL_BUDGET = 198;
 
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");

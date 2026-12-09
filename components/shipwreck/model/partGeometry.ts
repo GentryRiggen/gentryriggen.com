@@ -41,21 +41,23 @@ export function funnelGeometry(
   const taper = f.taper;
   const k = (z: number): number =>
     taper === undefined ? 1 : 1 - ((1 - taper) * Math.max(0, z)) / H;
+  // A superellipse (the Atlantic Asphalt's boxy casing) or the ellipse.
+  const power = 2 / Math.max(2, f.shape ?? 2);
+  const curve = (c: number): number =>
+    power === 1 ? c : Math.sign(c) * Math.pow(Math.abs(c), power);
   const ringAt = (z: number, grow = 0): V3[] => {
     const out: V3[] = [];
     const kz = k(z);
     for (let i = 0; i < seg; i += 1) {
       const t = (i / seg) * Math.PI * 2;
+      const ct = curve(Math.cos(t));
+      const st = curve(Math.sin(t));
       out.push(
         taper === undefined
-          ? [
-              -lean * z + (f.semiA + grow) * Math.cos(t),
-              (f.semiB + grow) * Math.sin(t),
-              z,
-            ]
+          ? [-lean * z + (f.semiA + grow) * ct, (f.semiB + grow) * st, z]
           : [
-              -lean * z + (f.semiA * kz + grow) * Math.cos(t),
-              (f.semiB * kz + grow) * Math.sin(t),
+              -lean * z + (f.semiA * kz + grow) * ct,
+              (f.semiB * kz + grow) * st,
               z,
             ]
       );
@@ -579,6 +581,124 @@ export function postGeometry(): BufferGeometry {
   box(buf, [0, 0, 0.525], [0.05, 0.05, 1.05], rgb(COLORS.rail), 0, 0, {
     bottom: false,
   });
+  return buf.toGeometry();
+}
+
+/**
+ * A riverboat's turned post's nominal height (m) and a balustrade bay's
+ * nominal length: the instances scale to theirs (`ShipRecipe.fretwork`).
+ */
+export const FRET_POST_H = 2.55;
+export const FRET_BAY_L = 2.9;
+
+/** A flat strip both ways round (seen from either side), in x–z. */
+function flatStrip(
+  buf: GeoBuffer,
+  outer: [number, number][],
+  inner: [number, number][],
+  color: RGB
+): void {
+  for (let i = 0; i < outer.length - 1; i += 1) {
+    const q: [V3, V3, V3, V3] = [
+      [outer[i][0], 0, outer[i][1]],
+      [outer[i + 1][0], 0, outer[i + 1][1]],
+      [inner[i + 1][0], 0, inner[i + 1][1]],
+      [inner[i][0], 0, inner[i][1]],
+    ];
+    quad(buf, q, [0, 1, 0], color);
+    quad(buf, q, [0, -1, 0], color);
+  }
+}
+
+/** An arc of a flat strip `w` wide about (cx, cz), angles a0..a1. */
+function arcStrip(
+  buf: GeoBuffer,
+  cx: number,
+  cz: number,
+  r: number,
+  w: number,
+  a0: number,
+  a1: number,
+  seg: number,
+  color: RGB
+): void {
+  const ring = (rr: number): [number, number][] =>
+    Array.from({ length: seg + 1 }, (_, i) => {
+      const a = a0 + ((a1 - a0) * i) / seg;
+      return [cx + rr * Math.cos(a), cz + rr * Math.sin(a)];
+    });
+  flatStrip(buf, ring(r), ring(r - w), color);
+}
+
+/**
+ * A riverboat's turned post, `FRET_POST_H` tall from its foot, with a
+ * fretwork bracket either side of its head along the rail (local x): a
+ * quarter-round sweep from the post to the deck over it, and at full
+ * detail a ring in the corner (the gingerbread). Flat, seen both ways.
+ */
+export function fretPostGeometry(
+  q: Pick<QualitySettings, "fretwork">,
+  hex: number
+): BufferGeometry {
+  const buf = new GeoBuffer({ color: true });
+  const c = rgb(hex);
+  const H = FRET_POST_H;
+  box(buf, [0, 0, H / 2], [0.11, 0.11, H], c, 0, 0, { bottom: false });
+  const full = q.fretwork === "full";
+  const R = 0.85;
+  for (const s of [1, -1]) {
+    // The sweep: centred out along the beam and down the post, from the
+    // post (angle pi or 0) round to the deck's underside (pi/2).
+    const a0 = s > 0 ? Math.PI : 0;
+    arcStrip(buf, s * R, H - R, R, 0.07, a0, Math.PI / 2, full ? 6 : 3, c);
+    if (full) {
+      const k = 0.24;
+      arcStrip(buf, s * k, H - k, 0.12, 0.04, 0, Math.PI * 2, 8, c);
+    }
+  }
+  return buf.toGeometry();
+}
+
+/**
+ * A bay of white balustrade `FRET_BAY_L` long from its foot (local x),
+ * 1 m high: a newel post at its start, the handrail, the bottom rail and
+ * flat balusters between (13 at full detail with a diamond in the middle,
+ * 6 simple, 3 sparse).
+ */
+export function fretBayGeometry(
+  q: Pick<QualitySettings, "fretwork">,
+  hex: number
+): BufferGeometry {
+  const buf = new GeoBuffer({ color: true });
+  const c = rgb(hex);
+  const L = FRET_BAY_L;
+  box(buf, [L / 2, 0, 1.0], [L, 0.08, 0.06], c);
+  box(buf, [L / 2, 0, 0.1], [L, 0.05, 0.05], c);
+  box(buf, [0, 0, 0.5], [0.08, 0.08, 1.0], c, 0, 0, { bottom: false });
+  const n = q.fretwork === "full" ? 13 : q.fretwork === "simple" ? 6 : 3;
+  const w = 0.018;
+  for (let i = 0; i < n; i += 1) {
+    const x = (L * (i + 0.5)) / n;
+    const pts: [V3, V3, V3, V3] = [
+      [x - w, 0, 0.12],
+      [x + w, 0, 0.12],
+      [x + w, 0, 0.97],
+      [x - w, 0, 0.97],
+    ];
+    quad(buf, pts, [0, 1, 0], c);
+    quad(buf, pts, [0, -1, 0], c);
+  }
+  if (q.fretwork === "full") {
+    const d = 0.17;
+    const m: [V3, V3, V3, V3] = [
+      [L / 2, 0, 0.55 - d],
+      [L / 2 + d, 0, 0.55],
+      [L / 2, 0, 0.55 + d],
+      [L / 2 - d, 0, 0.55],
+    ];
+    quad(buf, m, [0, 1, 0], c);
+    quad(buf, m, [0, -1, 0], c);
+  }
   return buf.toGeometry();
 }
 

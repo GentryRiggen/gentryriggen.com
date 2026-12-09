@@ -28,6 +28,8 @@ import {
   sunDirection,
   sunPosition,
   LUSITANIA_HIT,
+  THALIA_DAYLIGHT,
+  THALIA_HEADING_DEG,
 } from "../settings";
 import otherShips from "./fixtures/otherShipsSettings.json";
 import otherTimes from "./fixtures/otherShipsTimes.json";
@@ -558,5 +560,56 @@ describe("the Empress's foggy night (R13)", () => {
     expect(Math.exp(-((d * 300) ** 2))).toBeGreaterThan(0.35);
     expect(Math.exp(-((d * 300) ** 2))).toBeLessThan(0.45);
     expect(Number.isFinite(mistDensity(0))).toBe(true);
+  });
+});
+
+describe("the American Heritage's midday on the Mississippi (R12)", () => {
+  const s = SCENE_SETTINGS.heritage;
+
+  it("is a clear midday in daylight, her bow upstream", () => {
+    expect(isDaylit(s)).toBe(true);
+    expect(s.timeOfDay).toBe("afternoon");
+    expect(s.headingDeg).toBe(THALIA_HEADING_DEG);
+    // 12:28 PM CST on 13 November at New Orleans: about 40° up, south.
+    expect(s.sun!.elevationDeg).toBeGreaterThan(36);
+    expect(s.sun!.elevationDeg).toBeLessThan(44);
+    expect(s.sun!.azimuthDeg).toBeGreaterThan(170);
+    expect(s.sun!.azimuthDeg).toBeLessThan(200);
+    // Clear: no cloud, no coast or iceberg (the riverfront is her own).
+    expect(s.daylight?.clouds).toBeUndefined();
+    expect(s.coast).toBe(false);
+    expect(s.iceberg).toBe(false);
+  });
+
+  it("has the river's silty brown-green water, opaque a few metres down", () => {
+    const d = THALIA_DAYLIGHT;
+    expect(s.daylight).toBe(d);
+    // Brown: red over green over blue, in the body, the scatter and under.
+    for (const c of [d.seaDeep, d.seaScatter, d.seaUnder]) {
+      expect(c[0]).toBeGreaterThanOrEqual(c[1]);
+      expect(c[1]).toBeGreaterThan(c[2] * 1.4);
+    }
+    const under = new Color(s.underwaterFog);
+    expect(under.r).toBeGreaterThan(under.b);
+    // Far murkier than the open sea's: under 10 m to the last trace.
+    const [top] = d.underDensity;
+    expect(mistDensity(10)).toBeLessThan(top);
+    expect(d.underDensity[0]).toBeGreaterThan(
+      LUSITANIA_DAYLIGHT.underDensity[0] * 20
+    );
+    // No sunlight's ripples reach a silty river bed.
+    expect(d.caustics).toBe(0);
+  });
+
+  it("is a calm river drifting downstream (a look only)", () => {
+    const d = THALIA_DAYLIGHT;
+    expect(d.ripple!).toBeLessThanOrEqual(0.34);
+    expect(d.whitecaps).toBeUndefined();
+    expect(d.flowMs!).toBeGreaterThan(0);
+    expect(d.flowMs!).toBeLessThan(1);
+    // Only her river flows.
+    for (const id of WRECK_IDS)
+      if (id !== "heritage")
+        expect(SCENE_SETTINGS[id].daylight?.flowMs).toBeUndefined();
   });
 });

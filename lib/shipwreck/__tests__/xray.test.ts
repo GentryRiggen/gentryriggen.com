@@ -1,6 +1,8 @@
 import {
   CARPATHIA_PLACE_IDS,
+  ASPHALT_PLACE_IDS,
   EMPRESS_PLACE_IDS,
+  HERITAGE_PLACE_IDS,
   FITZGERALD_PLACE_IDS,
   LUSITANIA_PLACE_IDS,
   PLACE_IDS,
@@ -11,7 +13,9 @@ import {
   waterHereText,
 } from "../places";
 import { CARPATHIA_BOATS, carpathia } from "../ships/carpathia";
+import { asphalt } from "../ships/asphalt";
 import { empress } from "../ships/empress";
+import { heritage } from "../ships/heritage";
 import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
 import { storstad } from "../ships/storstad";
@@ -421,5 +425,50 @@ describe("the Empress's and the Storstad's places (1.38)", () => {
     ).toBe(true);
     // Her crushed bow, seen from her forecastle deck.
     expect(placeFor("storstad", "bow")?.fact).toMatch(/crumpled/);
+  });
+});
+
+describe("the American Heritage's and the Atlantic Asphalt's places (1.39)", () => {
+  const UNKIND =
+    /\b(die[ds]?|dead|deaths?|kill\w*|drown\w*|people|passengers?|lives|lost|hurt|injur\w*|hospital|blame\w*|fault|attack\w*)\b/i;
+
+  it.each([
+    [heritage, HERITAGE_PLACE_IDS],
+    [asphalt, ASPHALT_PLACE_IDS],
+  ] as const)("$name's sit inside her hull, kindly worded", (ship, ids) => {
+    const places = PLACES_BY_SHIP[ship.id];
+    expect(places.map((p) => p.id)).toEqual([...ids]);
+    const h = buildHull(ship);
+    for (const p of places) {
+      const [x, y, z] = p.at;
+      expect(p.fact.length).toBeGreaterThan(30);
+      expect(p.fact).not.toMatch(UNKIND);
+      expect(p.fact).not.toMatch(/\d/);
+      expect(p.floorZ).toBeLessThanOrEqual(z);
+      expect(x).toBeGreaterThan(h.xMin);
+      expect(x).toBeLessThan(h.xMax);
+      if (!p.compartmentId) {
+        expect(Math.abs(y)).toBeLessThan(ship.beam / 2);
+        continue;
+      }
+      const c = ship.compartments.find((k) => k.id === p.compartmentId);
+      expect(c).toBeDefined();
+      expect(x).toBeGreaterThanOrEqual(c!.fromX);
+      expect(x).toBeLessThanOrEqual(c!.toX);
+      expect(z).toBeLessThan(ship.sheerZ(x));
+      const [lo, hi] = spanRange(c!, hullHalfBreadth(h, x, z));
+      expect(y).toBeGreaterThan(lo);
+      expect(y).toBeLessThan(hi);
+    }
+  });
+
+  it("put the Heritage's hole where the tanker's bow struck her", () => {
+    const holed = new Set(heritage.realNight.map((o) => o.compartmentId));
+    expect(holed.has(placeFor("heritage", "hole")!.compartmentId!)).toBe(true);
+    // On her river (port, +y) side.
+    expect(placeFor("heritage", "hole")!.at[1]).toBeGreaterThan(0);
+    expect(placeFor("asphalt", "steering-room")?.fact).toMatch(
+      /still checking/
+    );
   });
 });

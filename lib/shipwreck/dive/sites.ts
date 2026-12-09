@@ -103,6 +103,10 @@ const S = {
   normandieW: "https://en.wikipedia.org/wiki/SS_Normandie",
   arizonaW: "https://en.wikipedia.org/wiki/USS_Arizona_(BB-39)",
   arizonaMemorialW: "https://en.wikipedia.org/wiki/USS_Arizona_Memorial",
+  heritageW: "https://en.wikipedia.org/wiki/American_Heritage_(ship)",
+  heritageCrashW:
+    "https://en.wikipedia.org/wiki/2026_New_Orleans_ship_collision",
+  heritageCL: "https://cruiseline.com/ship/american-heritage/decks",
   empressW: "https://en.wikipedia.org/wiki/RMS_Empress_of_Ireland",
   empressPBS: "https://www.pbs.org/lostliners/empress.html",
   empressPC:
@@ -430,6 +434,38 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Hudson River beside Pier 88, New York, only 14 m down, in dark, muddy water. She was set upright again in 1943 and taken away: this is how she lay before that.",
     sources: [S.normandieW, S.lafayetteW, S.nhhc],
+  },
+
+  // The Mississippi at the Thalia Street Wharf, New Orleans, 7.6 m (25 ft
+  // [YH], the spec's R16: the Normandie's murky slip is the precedent).
+  // No life drawn.
+  heritage: {
+    story: "heritage",
+    place: "the Thalia Street Wharf, on the Mississippi River in New Orleans",
+    realDepthM: 7.6,
+    water: {
+      // Brown river water, thick with silt (R16).
+      surface: 0x5a4a32,
+      deep: 0x1c150c,
+      // The Mississippi's silt: R16's half a metre, at the dive's 1 m
+      // floor (`diveWater`).
+      visibilityM: 1,
+      lightGoneM: 5,
+      // A strong lamp to read her side that close (R16).
+      lampScale: 3,
+    },
+    // Days in the river: new paint under a coat of silt.
+    age: 0.02,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x5a4a32,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(7.6),
+    intro:
+      "The Mississippi River beside the Thalia Street Wharf, New Orleans, only 7.6 m down, in brown, muddy water. She lies on her side by the wharf.",
+    sources: [S.heritageW, S.heritageCrashW],
   },
 
   // Pearl Harbor beside Ford Island, about 40 ft (her spec's 13.2 m, R6).

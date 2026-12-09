@@ -125,6 +125,11 @@ export interface ShipWhatIf {
    *  (default false: she backs out, the real night). An optional field, so
    *  no new save version. */
   bowStays?: boolean;
+  /** The Atlantic Asphalt crash (1.39, the American Heritage): the
+   *  tanker's steering works and she steams past, the What-if toggle
+   *  "Steering works" on (default false: it broke, the real afternoon). An
+   *  optional field, so no new save version. */
+  steeringWorks?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -277,6 +282,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         entry.fireWater = value.fireWater as WhatIfFireWater;
       if (typeof value.seaCocks === "boolean") entry.seaCocks = value.seaCocks;
       if (typeof value.bowStays === "boolean") entry.bowStays = value.bowStays;
+      if (typeof value.steeringWorks === "boolean")
+        entry.steeringWorks = value.steeringWorks;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

@@ -257,7 +257,9 @@ export interface ShipwreckGameHooks {
    * firefighters' water ("little" | "real" | "lot") and whether her sea
    * cocks are opened (a fire has no spots: pass `[]`), and for the
    * Storstad crash (the Empress's night) whether the rammer keeps her bow
-   * in the hole ("Storstad backs out" off; her doors are `doorsClosed`).
+   * in the hole ("Storstad backs out" off; her doors are `doorsClosed`),
+   * and for the river crash (the American Heritage's afternoon) whether
+   * the rammer's steering works and she steams past ("Steering works").
    */
   startWhatIf(
     ids: string[],
@@ -269,7 +271,8 @@ export interface ShipwreckGameHooks {
     wave?: string,
     fireWater?: string,
     seaCocks?: boolean,
-    bowStays?: boolean
+    bowStays?: boolean,
+    steeringWorks?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;
@@ -293,7 +296,8 @@ export interface ShipwreckGameHooks {
   ): void;
   /**
    * Once the run is done: each ship's fate in ram-mode words ("sank" |
-   * "floor" | "afloat"; "floor" is sunk onto the shallow floor) and
+   * "floor" | "capsized" | "afloat"; "floor" is sunk onto the shallow
+   * floor, "capsized" rolled past 90° and floating so) and
    * whether it counts as sunk; the rammer's null outside a ram run. Null
    * while the run is computing.
    */

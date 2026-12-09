@@ -118,6 +118,18 @@ const WHAT_IF: Record<
  * What if?, the wreck button and the paint brush. The wreck cards and the
  * paints open only when asked for.
  */
+/**
+ * "Just like" in the grown-ups' line: how the story's own ship went, at
+ * the same pace (the American Heritage lay down on her side at her wharf
+ * rather than going down).
+ */
+function goesLike(wreck: WreckId): string {
+  const name = getShip(wreck).name;
+  return wreck === "heritage"
+    ? `she lies down on her side at the wharf just as the ${name} did, at the same pace.`
+    : `she goes down just as the ${name} did, at the same pace.`;
+}
+
 export default function TitleScreen({
   ship,
   onShip,
@@ -220,7 +232,7 @@ export default function TitleScreen({
               : swapped
                 ? `${PARENT_LINES[ship]} Here the ${getShip(wreck).name} bumps into her instead: ${
                     likeStory && onLikeStory
-                      ? `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                      ? goesLike(wreck)
                       : "what happens next is the game's physics, not history."
                   }`
                 : ram
@@ -246,7 +258,7 @@ export default function TitleScreen({
                         likeStory && onLikeStory
                           ? STORY_SURVIVED.includes(wreck)
                             ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
-                            : `she goes down just as the ${getShip(wreck).name} did, at the same pace.`
+                            : goesLike(wreck)
                           : "what happens next is the game's physics, not history."
                       }`
                     : PARENT_LINES[ship]}

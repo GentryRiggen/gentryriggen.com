@@ -1,4 +1,5 @@
 import {
+  SHIPS,
   SHIP_IDS,
   WRECK_IDS,
   olympic,
@@ -33,6 +34,7 @@ import { simulate } from "../run";
  * | Icon of the Seas        | floated | 0.55 m     | wtc1                    |
  * | Normandie               | floated |            |                         |
  * | Arizona                 | floated |            |                         |
+ * | American Heritage       | floated |            | 210 t aboard            |
  *
  * The Olympic in each other wreck (minutes after its first event) runs
  * as the Titanic does there (she is the Titanic's copy):
@@ -49,6 +51,8 @@ import { simulate } from "../run";
  * | Poseidon                | sank    | turned over by the wave, gone at 1 min  |
  * | Normandie               | aground | lists on the mud at Pier 88, as the Titanic |
  * | Arizona                 | aground | settles on the harbour bottom, bow first |
+ * | American Heritage       | aground | on the 7.6 m floor at the wharf          |
+ * | Atlantic Asphalt        | floated | about 3,300 t aboard, sheltered          |
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "olympic");
@@ -66,6 +70,8 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   concordia: "floated",
   poseidon: "floated",
   icon: "floated",
+  heritage: "floated",
+  asphalt: "floated",
   normandie: "floated",
   arizona: "floated",
 };
@@ -79,6 +85,7 @@ const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "sank",
+  heritage: "aground",
   normandie: "aground",
   arizona: "aground",
 };
@@ -138,10 +145,10 @@ describe("the Hawke crash for every ship (R13)", () => {
       const { spec, tr } = run("olympic", wreck);
       expect(tr.outcome).toBe(IN_WRECK[wreck as Exclude<WreckId, "olympic">]);
       // Only a collision story has a rammer: the Olympic's own (the
-      // Hawke) and the Empress of Ireland's.
-      if (wreck === "empress") {
+      // Hawke), the Empress of Ireland's and the American Heritage's.
+      if (wreck === "empress" || wreck === "heritage") {
         expect(spec.cause).toBe("collision");
-        expect(spec.rammer?.kind).toBe("storstad");
+        expect(spec.rammer?.kind).toBe(SHIPS[wreck].rammer!.kind);
       } else {
         expect(spec.rammer).toBeUndefined();
         expect(spec.cause).not.toBe("collision");

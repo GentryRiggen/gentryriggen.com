@@ -27,7 +27,9 @@ describe("each ship's liveries (R28)", () => {
       const fun = funLiveries(spec);
       // The Storstad, the Empress's rammer, has one (the Empress spec's
       // R12); every other ship a tray of them.
-      expect(fun.length).toBeGreaterThanOrEqual(id === "storstad" ? 1 : 5);
+      expect(fun.length).toBeGreaterThanOrEqual(
+        id === "storstad" || id === "asphalt" ? 1 : 5
+      );
       // Real first, then fun: the tray's two rows.
       expect(spec.liveries!.map((l) => l.id)).toEqual([
         ...ids(id),

@@ -17,6 +17,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.39.0",
+    date: "2026-12-09",
+    title: "The American Heritage and the Atlantic Asphalt on the Mississippi",
+    highlights: [
+      "The American Heritage is here! She is a riverboat with five white decks, red and blue stripes, two black stacks and a big red paddlewheel at her back end, tied up at a wharf in New Orleans on the Mississippi River",
+      "The Atlantic Asphalt comes too: a big green tanker with a white house at her back end, coming up the river empty",
+      "On a sunny afternoon in November 2026 the tanker's steering breaks, and she turns toward the bank. She can't stop in time, bumps into the riverboat's side, then pushes again. It was an accident",
+      "Water comes into the riverboat, and she leans over toward the river. About 22 minutes later she lies down on her side at the wharf, with part of her still above the water",
+      "Everyone got off or was helped out of the river by the crews of nearby boats, and nobody died. The tanker floated and was fine. Investigators are still checking why her steering broke",
+      "What if? Choose where the tanker's bow hits, open or shut her doors, keep the tanker's bow pressed in, or turn on Steering works and watch the tanker steam safely past",
+      "Play the Atlantic Asphalt and see what happens if the riverboat bumps into her instead, and every other ship can play the afternoon at the wharf",
+      "Both ships join the line-up, and both can bump into other ships and be bumped",
+      "Dive to her! The river is brown and muddy, so bring your lamp, and find her paddlewheel, a rocking chair, the putting green and her stacks",
+    ],
+  },
+  {
     version: "1.38.0",
     date: "2026-12-07",
     title: "The Empress of Ireland and the Storstad in the fog",

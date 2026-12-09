@@ -27,6 +27,7 @@ import {
   stageSpec,
   stageStory,
   startSpeed,
+  steeringWorksSpec,
 } from "@/lib/shipwreck/playback";
 import {
   isRamMode,
@@ -82,7 +83,7 @@ import {
   storyEndT,
 } from "@/lib/shipwreck/story";
 import { bowStaysOpenings, sameIds } from "@/lib/shipwreck/whatIf";
-import { isShipRammerStory } from "@/lib/shipwreck/story";
+import { isRiverCrash, isShipRammerStory } from "@/lib/shipwreck/story";
 import {
   TEST_HOOKS_ENABLED,
   installTestHooks,
@@ -176,6 +177,11 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // river: from over the slip off her stern quarter and above (the frame
   // rolls with her: "up" is mostly −y, "over the slip" mostly +z).
   normandie: { target: [10, 0, 8], cam: [-250, -170, 250] },
+  // On her port side at the wharf, her bottom toward it, her decks flat
+  // over the river: from the wharf by her stern, a little up, looking
+  // upstream along her to the bridge (her photographs' view; the frame
+  // rolls with her: "up" is mostly −y, "toward the wharf" mostly −z).
+  heritage: { target: [24, -4, 4], cam: [-76, -15, -18] },
   // Upright on the harbour bottom, her decks awash: from off her port
   // quarter and above, along her to her wrecked bow.
   arizona: { target: [10, 0, 10], cam: [-170, 140, 70] },
@@ -394,15 +400,28 @@ export default function Shipwreck() {
       // in). Her portholes are the run's `portholesOpen`, as every ship's.
       const storstad =
         !ram && runSpec.cause === "collision" && isShipRammerStory(runSpec);
+      // The river crash's What if (the Heritage's R9): the rammer's
+      // steering works, she steams past, and no hole opens on any ship.
+      const steeringWorks =
+        storstad &&
+        isRiverCrash(runSpec) &&
+        mode === "whatif" &&
+        choice.steeringWorks === true;
       const bowStays =
-        storstad && mode === "whatif" && choice.bowStays === true;
+        storstad &&
+        !steeringWorks &&
+        mode === "whatif" &&
+        choice.bowStays === true;
       const chosen = ram
         ? ramRunOpenings(runSpec)
         : mode === "real"
           ? runSpec.realNight
-          : whatIfOpenings(runSpec, choice.ids, choice.wave);
+          : steeringWorks
+            ? []
+            : whatIfOpenings(runSpec, choice.ids, choice.wave);
       const openings = bowStays ? bowStaysOpenings(chosen) : chosen;
-      const portholesOpen = mode === "real" || choice.portholesOpen !== false;
+      const portholesOpen =
+        mode === "real" || steeringWorks || choice.portholesOpen !== false;
       const storm = mode === "real" ? "real" : (choice.storm ?? "real");
       // Each torpedo: where, when and on which side (`hits`, the x's aft
       // first, follow from them).
@@ -425,7 +444,10 @@ export default function Shipwreck() {
               enginesStopped:
                 mode === "whatif" && choice.enginesStopped === true,
             }
-          : storstad && mode === "whatif" && choice.doorsClosed === true
+          : storstad &&
+              !steeringWorks &&
+              mode === "whatif" &&
+              choice.doorsClosed === true
             ? { doorsClosed: true }
             : {};
       // A rocks ship's What-if toggle: the wind blows her out to sea.
@@ -467,6 +489,7 @@ export default function Shipwreck() {
         likeStory: !ram && mode === "real" && likeStoryOf(saveRef.current),
         ...(ram ? { ram: { ...ram, livery: ramLivery } } : {}),
         ...(bowStays ? { bowStays: true } : {}),
+        ...(steeringWorks ? { steeringWorks: true } : {}),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
@@ -688,7 +711,8 @@ export default function Shipwreck() {
           wave,
           fireWater,
           seaCocks,
-          bowStays
+          bowStays,
+          steeringWorks
         ) =>
           startRun("whatif", {
             ids,
@@ -709,6 +733,7 @@ export default function Shipwreck() {
               : {}),
             ...(seaCocks === true ? { seaCocks } : {}),
             ...(bowStays === true ? { bowStays } : {}),
+            ...(steeringWorks === true ? { steeringWorks } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -819,10 +844,20 @@ export default function Shipwreck() {
   const ramSpecs = runRam
     ? ramRun(run!.ship, runRam.kind, runRam.choice)
     : null;
+  // The river crash with "Steering works" (R9 of the Heritage): her
+  // rammer steamed past, and her end card says so.
+  const steeredPast =
+    !!run &&
+    !ramSpecs &&
+    run.mode === "whatif" &&
+    run.choice.steeringWorks === true &&
+    isRiverCrash(specFor(run.ship, run.wreck));
   const runSpec = ramSpecs
     ? ramSpecs.target
     : run
-      ? specFor(run.ship, run.wreck)
+      ? steeredPast
+        ? steeringWorksSpec(specFor(run.ship, run.wreck))
+        : specFor(run.ship, run.wreck)
       : spec;
   const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
   const words = !endTrack

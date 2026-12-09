@@ -85,6 +85,12 @@ export interface DaylightLook {
    * ripples break a mirror image up. Missing: all of it (1.1's).
    */
   mirror?: number;
+  /**
+   * A river's surface flow (m/s): the ripples and silt streaks drift this
+   * fast toward −x (her stern: she lies bow upstream). A look only: the
+   * sim has no current. Missing: still water.
+   */
+  flowMs?: number;
 }
 
 /** The Lusitania's afternoon (1.1's constants, written out once). */
@@ -686,6 +692,52 @@ const PEARL_SUN = sunPosition(
   PEARL_HARBOR.utcMs
 );
 
+/** 12:28 PM CST (18:28 UTC) on 13 November 2026 at the Thalia Street
+ *  Wharf, New Orleans (29.94° N, 90.06° W). */
+const THALIA_SUN = sunPosition(29.94, -90.06, Date.UTC(2026, 10, 13, 18, 28));
+
+/**
+ * Her bow's heading at the wharf, true (ours: the riverfront there runs
+ * south-west to north-east, and she lay bow upstream, R2): the wharf and
+ * the city on her starboard side to the north-west, the river and the
+ * west bank to the south-east.
+ */
+export const THALIA_HEADING_DEG = 215;
+
+/**
+ * The Mississippi at New Orleans on a clear November midday (spec R12;
+ * README "The American Heritage's afternoon"; colours ours, tuned on
+ * screenshots against her photographs): a high sun 40° up, a pale blue
+ * sky with a light city haze, and the river's silty brown-green water,
+ * opaque a metre or two down (the sea's body, its scatter and the light
+ * under it brown-green; the visibility under water about 6 m in the
+ * scene, so the cameras' under-water views still show her: the dive's
+ * own murk, 0.5 m, is its site's). A low-water river (R2): small chop
+ * only, the ripples drifting downstream at about 0.3 m/s (a look; 0.6 kn
+ * mean at Belle Chasse [USGS]), a faint mirror.
+ */
+export const THALIA_DAYLIGHT: DaylightLook = {
+  zenith: [0.06, 0.18, 0.52],
+  hazeDensity: 0.00014,
+  seaDeep: [0.085, 0.07, 0.036],
+  seaScatter: [0.1, 0.085, 0.04],
+  seaUnder: [0.2, 0.18, 0.1],
+  deepWater: "#1c1a10",
+  underDensity: [0.3, 0.4],
+  sunUnder: "#b8a878",
+  shafts: [0.2, 0.18, 0.1],
+  floor: "#4e4434",
+  caustics: 0,
+  sunColor: 0xfff4e4,
+  sunIntensity: 3.8,
+  skyColor: 0xb4cae6,
+  skyGround: 0x7a7258,
+  skyIntensity: 1.3,
+  ripple: 0.3,
+  mirror: 0.25,
+  flowMs: 0.3,
+};
+
 export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
   titanic: {
     timeOfDay: "night",
@@ -898,6 +950,25 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     coast: false,
     iceberg: false,
     headingDeg: PEARL_HARBOR.headingDeg,
+  },
+  // 12:28 PM on 13 November 2026 at the Thalia Street Wharf, New Orleans
+  // (spec R12; README "The American Heritage's afternoon"): a clear
+  // midday, her own sun about 40° up in the south (worked out above), her
+  // bow upstream (`THALIA_HEADING_DEG`), the Mississippi's brown water
+  // (`THALIA_DAYLIGHT`) over the river bed 7.6 m down at the wharf. The
+  // wharf, the riverfront and the bridge are `ThaliaWharf`.
+  heritage: {
+    timeOfDay: "afternoon",
+    sun: {
+      elevationDeg: round2(THALIA_SUN.elevationDeg),
+      azimuthDeg: round2(THALIA_SUN.azimuthDeg),
+    },
+    fog: "#c9d5df",
+    underwaterFog: "#4a4228",
+    coast: false,
+    iceberg: false,
+    headingDeg: THALIA_HEADING_DEG,
+    daylight: THALIA_DAYLIGHT,
   },
 };
 

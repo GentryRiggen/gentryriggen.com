@@ -21,17 +21,20 @@ export type ShipId =
   | "concordia"
   | "poseidon"
   | "icon"
+  | "heritage"
+  | "asphalt"
   | "normandie"
   | "arizona";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
  * `noWreck` (the Icon of the Seas, sailing today, has never sunk; the
- * Storstad, whose story is the Empress of Ireland's). Maps
+ * Storstad, whose story is the Empress of Ireland's; the Atlantic
+ * Asphalt, whose story is the American Heritage's). Maps
  * keyed by a story (wreck cards, fates, times, scene settings, views) are
  * `Record<WreckId, …>`; maps of things on a ship stay `ShipId`.
  */
-export type WreckId = Exclude<ShipId, "icon" | "storstad">;
+export type WreckId = Exclude<ShipId, "icon" | "storstad" | "asphalt">;
 
 export interface HullStation {
   x: number;
@@ -539,6 +542,17 @@ export interface ShipSpec {
    */
   sheerRefDeck?: string;
   /**
+   * Her side's top where a bow's blow meets it (m over the keel at x; the
+   * ram model, `ramTargetAt`): over her hull's top, her upperworks' walls
+   * (`superstructure`, each at its own `halfBreadthM`) stand to this
+   * height in the blow and open to it (their boxes take the hole). The
+   * American Heritage: her deck 2 tier, so the Atlantic Asphalt's stem
+   * (8.6 m over her keel) meets her house walls there, in her own story,
+   * in ram mode and in the swap alike. Missing: `sheerZ` (every other
+   * ship: a bow meets her hull alone).
+   */
+  ramSideTopZ?: (x: number) => number;
+  /**
    * Buoyant volume above the hull once sealed decks submerge (coarse
    * boxes, from the deck edge, or their own `baseZ`, up to `topZ`). `halfBreadthM`: a deckhouse
    * inboard of an open deck, no wider than this either side of the centre
@@ -849,6 +863,17 @@ export interface ShipSpec {
      *  first event (a story whose landing time physics decides: the
      *  Normandie's). Missing: from the first event. */
     paceFromStart?: true;
+    /**
+     * The rule takes her only while physics is still rolling her on: her
+     * weight, the water aboard and buoyancy, the floor's push left out
+     * (`freeRollMoment`: her sunk to where buoyancy carries her, at her
+     * list and trim then), heel her further toward `restDeg`'s side when
+     * it would begin. A ship physics would hold or bring back stays where
+     * the floor leaves her (the American Heritage's What-ifs and every
+     * ship at her wharf). Missing: no such check (the Normandie, the
+     * Concordia).
+     */
+    onlyWhileHeeling?: true;
   };
   /**
    * Once `aground` fires, shown time runs this many times slower than real
@@ -928,6 +953,17 @@ export interface ShipSpec {
    * none.
    */
   hoses?: readonly HoseSpec[];
+  /**
+   * Moored alongside a pier or wharf on her `side` (the Normandie at Pier
+   * 88, the American Heritage at the Thalia Street Wharf): the playback
+   * holds her beside it (`moored.ts`, a look) and the scene draws `wharf`
+   * there, its face at `wharfFaceY`. In the sim her lines hold her only
+   * where her story says so: the American Heritage's are a one-point
+   * `headway.path` (a ruling); the Normandie's are not modelled. A ship
+   * moored at a wharf that ends sitting on the river bed is `aground`. A
+   * crossover takes the story's. Missing: she is not moored.
+   */
+  moored?: { side: "port" | "starboard"; wharf: "pier88" | "thalia" };
   /**
    * Openings low in her hull opened on purpose to settle her on the bottom
    * (Yourkevitch's offer to open the Normandie's sea cocks): added to a

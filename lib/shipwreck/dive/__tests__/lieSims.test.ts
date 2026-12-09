@@ -59,6 +59,27 @@ function hullPoints(lie: WreckLie, spec: ShipSpec): V3[] {
 }
 
 /**
+ * Her hull points and her houses' corners (each superstructure box's ends
+ * and middle, at its base and top, both sides and centreline) of every
+ * part: all of her the sub can see.
+ */
+function herPoints(lie: WreckLie, spec: ShipSpec): V3[] {
+  const pts = hullPoints(lie, spec);
+  for (const part of lie.parts)
+    for (const box of spec.superstructure) {
+      const lo = Math.max(part.fromX, box.fromX);
+      const hi = Math.min(part.toX, box.toX);
+      if (lo > hi) continue;
+      const hb = box.halfBreadthM ?? spec.beam / 2;
+      for (const x of [lo, (lo + hi) / 2, hi])
+        for (const z of [box.baseZ ?? spec.sheerZ(x), box.topZ])
+          for (const y of [hb, 0, -hb])
+            pts.push(shipToEarth(part.pose, [x, y, z]));
+    }
+  return pts;
+}
+
+/**
  * Whether an earth point is inside any part of her: her plan's widest
  * half-breadth from keel to deck edge, or a superstructure box.
  */
@@ -299,10 +320,12 @@ describe("arrival", () => {
       // whose bow lies on the rocks out of the water (she arrives off her
       // side instead: "what the sub sees" below), and not the Normandie,
       // whose stem stands out of the shallow river as she lies on her side
-      // (she arrives off her bilge near the bow).
+      // (she arrives off her bilge near the bow), and not the American
+      // Heritage, whose stem does the same in 7.6 m of river.
       const bow = lie.parts.find((p) => p.pose.part !== "stern");
       const stemX = spec.stations[spec.stations.length - 1].x;
-      if (bow && id !== "concordia" && id !== "normandie") {
+      const stemOut = ["concordia", "normandie", "heritage"].includes(id);
+      if (bow && !stemOut) {
         let stem = Infinity;
         for (let k = 0; k <= 24; k += 1) {
           const z = (spec.sheerZ(stemX) * k) / 24;
@@ -370,9 +393,12 @@ function offLook(from: V3, yaw: number, pitch: number, p: V3): number {
 const IN_VIEW = (25 * Math.PI) / 180;
 
 describe("what the sub sees", () => {
-  it("has her hull in front of the sub and within the visibility on every real arrival", () => {
+  it("has her in front of the sub and within the visibility on every real arrival", () => {
     // (The Concordia's bow is out of the water on the rocks: she arrives
-    // off her nearest plating under the sea instead, not in open water.)
+    // off her nearest plating under the sea instead, not in open water.
+    // The American Heritage, on her side in 7.6 m of river, arrives off
+    // her deck edge with her houses standing out toward the sub: what is
+    // in front of it is deck 5's house, 5 m off, her hull 16 m.)
     for (const id of DIVE_IDS) {
       // (The Olympic's own story leaves her afloat: no dive.)
       if (!canDive(realRun(id), true)) continue;
@@ -383,7 +409,7 @@ describe("what the sub sees", () => {
       // How far she can be seen: the visibility, or where the water is
       // thinned so the arrival shows her (water.ts: the Lusitania's 5 m).
       const sight = Math.max(vis, arrivalOffM(vis) / ARRIVAL_OFF_SHARE);
-      const seen = hullPoints(lie, spec).filter(
+      const seen = herPoints(lie, spec).filter(
         (q) =>
           q[2] < 0 &&
           dist(a.to, q) <= sight &&

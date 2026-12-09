@@ -2,10 +2,16 @@
 /* eslint-disable react-hooks/immutability -- three.js objects are mutated in the frame loop by design */
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
-import { Color, DoubleSide, Mesh, MeshLambertMaterial } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  Color,
+  DoubleSide,
+  Mesh,
+  MeshLambertMaterial,
+  type Object3D,
+} from "three";
 import { useStore } from "zustand";
-import type { PlaybackStore } from "@/lib/shipwreck/playback";
+import type { PlaybackStore, QualityTier } from "@/lib/shipwreck/playback";
 import { bowOf } from "@/lib/shipwreck/ram/bow";
 import { rammerHitXFor } from "@/lib/shipwreck/ram/hit";
 import {
@@ -29,13 +35,14 @@ import {
   sampleTrackInto,
   type SimTrack,
 } from "@/lib/shipwreck/sim/track";
+import TitanicModel from "../model/TitanicModel";
 import { applyBodyPose } from "../model/pose";
 import {
   STAND_IN_PARTS,
   buildRammerGeometry,
   standInPaint,
 } from "../model/rammerGeometry";
-import { recipeFor } from "../model/shipModel";
+import { recipeFor, type TitanicHandles } from "../model/shipModel";
 import {
   HAWKE_BOW_X,
   HAWKE_FUNNEL_TOP_M,
@@ -68,7 +75,32 @@ import type { SceneRuntime } from "./runtime";
  *   the floor if she sinks; no scripted heel). Her bow is squashed
  *   `crushM` back over the smash (`STAND_IN_GLSL`) while she drives
  *   `approachM` on, so her crushed stem stays at the side.
+ * - A ship of the game with a full model as rammer (`rammerDrawsFullModel`:
+ *   the Atlantic Asphalt at the medium and high tiers, in the American
+ *   Heritage's story and in ram mode): her own detailed model (as on the
+ *   stage, built once at high detail), posed exactly where the stand-in
+ *   goes, with no crush (her bow was barely dented: the struck side's
+ *   damage is the riverboat's). The low tier keeps the one-draw stand-in.
  */
+
+/** Rammers drawn as their full model (above the low tier). */
+const FULL_MODEL_RAMMERS: ReadonlySet<RammerKind> = new Set(["asphalt"]);
+
+/**
+ * Whether the rammer `kind` is drawn as her full model at this tier (the
+ * Atlantic Asphalt on medium and high), else her one-draw-call stand-in
+ * (every other ship, and every ship at the low tier) or the Hawke.
+ */
+export function rammerDrawsFullModel(
+  kind: RammerKind,
+  quality: QualityTier
+): boolean {
+  return quality !== "low" && FULL_MODEL_RAMMERS.has(kind);
+}
+
+/** The full model's detail: as the ship on the stage (`MODEL_QUALITY`),
+ *  so a tier step between medium and high never rebuilds her. */
+const FULL_MODEL_QUALITY = "high" as const;
 
 /** The struck ship's hit is at shown time 0 (her run's first moment). */
 const HIT_T = 0;
@@ -334,23 +366,52 @@ interface RammerProps {
   spec: ShipSpec;
   /** Where she is, for the camera (`SceneRuntime.rammer`). */
   runtime: SceneRuntime;
+  /** A full model's window lights (as the ship on the stage's: by day
+   *  `DAY_LIGHTS`). Missing: lit. */
+  lightShare?: number;
 }
 
-export default function Rammer({ store, spec, runtime }: RammerProps) {
+export default function Rammer({
+  store,
+  spec,
+  runtime,
+  lightShare = 1,
+}: RammerProps) {
   const rammer = spec.rammer;
   const kind: RammerKind = rammer?.kind ?? "hawke";
   // Her paint: the save's for her ship (ram mode), else her default.
   const livery = useStore(store, (s) => s.ram?.livery ?? null);
   const crushM = rammer?.crushM ?? 0;
+  const quality = useStore(store, (s) => s.quality);
+  // Her full model (`TitanicModel` below builds and frees it), else her
+  // stand-in or the Hawke.
+  const fullId: ShipId | null =
+    kind !== "hawke" && rammerDrawsFullModel(kind, quality) ? kind : null;
   const parts = useMemo(
     () =>
-      kind === "hawke" ? buildHawke() : buildStandIn(kind, livery, crushM),
-    [kind, livery, crushM]
+      fullId !== null
+        ? null
+        : kind === "hawke"
+          ? buildHawke()
+          : buildStandIn(kind, livery, crushM),
+    [fullId, kind, livery, crushM]
   );
+  const full = useMemo(
+    () =>
+      fullId === null
+        ? null
+        : {
+            spec: getShip(fullId),
+            sternM: -getShip(fullId).stations[0].x,
+            draughtM: getShip(fullId).draught,
+          },
+    [fullId]
+  );
+  const handles = useRef<TitanicHandles | null>(null);
   useEffect(
     () => () => {
-      parts.geo.dispose();
-      parts.mat.dispose();
+      parts?.geo.dispose();
+      parts?.mat.dispose();
       runtime.rammer.shown = false;
     },
     [parts, runtime]
@@ -384,11 +445,14 @@ export default function Rammer({ store, spec, runtime }: RammerProps) {
 
   useFrame(() => {
     const s = store.getState();
-    const { mesh, uniforms } = parts;
     const track = s.track;
     const out = runtime.rammer;
-    if (!rammer || s.preview || !track || track.frames.length === 0) {
-      mesh.visible = false;
+    // What is drawn: her full model's root (posed by its `whole`), or the
+    // stand-in's (or the Hawke's) mesh.
+    const h = full ? handles.current : null;
+    const shown: Object3D | null = parts ? parts.mesh : (h?.root ?? null);
+    if (!shown || !rammer || s.preview || !track || track.frames.length === 0) {
+      if (shown) shown.visible = false;
       out.shown = false;
       return;
     }
@@ -417,28 +481,32 @@ export default function Rammer({ store, spec, runtime }: RammerProps) {
     // Heeling away from the ship she struck (to her starboard when she
     // struck a starboard side, turning to port into it).
     const away = rammer.side === "starboard" ? 1 : -1;
-    if (parts.standIn) {
+    if (!parts || parts.standIn) {
       // Her place and heading from the path, the rest from her own sim.
       const rt = s.rammerTrack;
       const bodies =
         rt && rt.frames.length > 0
           ? sampleTrackInto(rt, s.t, st.frame).bodies
           : null;
-      applyBodyPose(mesh, rammerBody(p, bodies, parts.draughtM, st.body));
+      const draughtM = parts ? parts.draughtM : full!.draughtM;
+      const body = rammerBody(p, bodies, draughtM, st.body);
+      applyBodyPose(parts ? parts.mesh : h!.whole, body);
     } else {
-      mesh.position.set(p.x, 0, -p.y);
-      mesh.rotation.set(away * p.heelDeg * (Math.PI / 180), p.heading, 0);
+      parts.mesh.position.set(p.x, 0, -p.y);
+      parts.mesh.rotation.set(away * p.heelDeg * (Math.PI / 180), p.heading, 0);
     }
-    uniforms.uSmash.value = p.smashed;
-    uniforms.uSmashSide.value = away;
-    mesh.visible = true;
-    // Her stem (crushed back as her bow crumples).
-    const tip = rammerBowX(r) - rammerCrushBack(r, p.smashed);
+    if (parts) {
+      parts.uniforms.uSmash.value = p.smashed;
+      parts.uniforms.uSmashSide.value = away;
+    } else h!.setPower(lightShare);
+    shown.visible = true;
+    // Her stem (crushed back as her bow crumples; a full model's is not).
+    const tip = rammerBowX(r) - (parts ? rammerCrushBack(r, p.smashed) : 0);
     out.x = p.x;
     out.z = -p.y;
     out.bowX = p.x + tip * Math.cos(p.heading);
     out.bowZ = -(p.y + tip * Math.sin(p.heading));
-    out.sternM = parts.sternM;
+    out.sternM = parts ? parts.sternM : full!.sternM;
     out.heading = p.heading;
     out.speedMs = Math.hypot(p.x - q.x, p.y - q.y) / SPEED_DT_S;
     out.hitX = r.hitX;
@@ -446,5 +514,20 @@ export default function Rammer({ store, spec, runtime }: RammerProps) {
     // Before the effects (−1.5: her wake, the blow's spray) and the camera.
   }, -1.6);
 
-  return <primitive object={parts.mesh} />;
+  if (full)
+    return (
+      <TitanicModel
+        spec={full.spec}
+        quality={FULL_MODEL_QUALITY}
+        livery={livery}
+        ref={handles}
+        onReady={hideUntilPosed}
+      />
+    );
+  return parts ? <primitive object={parts.mesh} /> : null;
+}
+
+/** A full model stays hidden until the frame loop first poses her. */
+function hideUntilPosed(h: TitanicHandles): void {
+  h.root.visible = false;
 }

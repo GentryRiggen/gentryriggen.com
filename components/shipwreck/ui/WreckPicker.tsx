@@ -211,6 +211,14 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-slate-950 via-blue-950 to-cyan-950",
     light: "moon",
   },
+  // 12:28 PM on a clear November day at New Orleans: a sunny midday sky.
+  heritage: {
+    icon: "collision",
+    word: "Tanker",
+    says: "a tanker whose steering broke, at a wharf in New Orleans, in the afternoon",
+    sky: "from-sky-300 via-sky-500 to-blue-800",
+    light: "sun",
+  },
   // The fire began in the afternoon; her story plays at night (R13), when
   // she rolled over: the night's sky, lit orange by the fire.
   normandie: {
@@ -244,6 +252,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   britannic: { icon: "sinks", words: "sinks" },
   concordia: { icon: "wreck", words: "rolls over on the rocks" },
   poseidon: { icon: "capsize", words: "turns upside down and sinks" },
+  heritage: { icon: "wreck", words: "lies down on her side at the wharf" },
   normandie: { icon: "wreck", words: "rolls over at the pier" },
   arizona: { icon: "sinks", words: "settles on the harbour bottom" },
 };

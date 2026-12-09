@@ -2795,6 +2795,46 @@ Ireland" [WE]; PBS, Lost Liners [PBS].
 | Scuttles              | three rows each side, one in three open: the lowest forward (No. 4 to No. 1, 5 ft over the load line), the after alleyways over the main deck (No. 10 to 6), between the upper and shelter decks (No. 9 to 2) | [Inq1]; each row's "open" ports [Inq4]; the share ours                                                    |
 | Water                 | 40 m, 1,020 kg/m³, calm; she was stopped                                                                                                                                                                      | depth [WE] [PBS]; density ours (the brackish estuary); stopped [Inq3]                                     |
 
+## The American Heritage's data and sources
+
+The riverboat American Heritage (American Cruise Lines, 2015) and the
+tanker Atlantic Asphalt, 13 November 2026, at the Thalia Street Wharf,
+New Orleans (spec `docs/superpowers/specs/2026-12-08-shipwreck-heritage-design.md`,
+rulings R1–R5; every number and its source is in the header of
+`ships/heritage.ts`). Sources: Wikipedia, "2026 New Orleans ship
+collision" [WC] and "American Heritage (ship)" [WH]; the NTSB [NTSB];
+Maritime Executive [MX]; WorkBoat [WB]; gCaptain [GC]; NBC News [NBC];
+Yahoo News [YH]; her photographs.
+
+| Value                 | Data                                                                                                                                                                             | Source / ruling                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Length, beam          | 86 m LBP, 90 m overall (the wheel's overhang), 16 m                                                                                                                              | LOA and beam [WH]; LBP ours (R1)                                                             |
+| Hull                  | flat bottom, hard chine, spoon bow, square transom; 3.6 m to the main deck, no sheer; the main-deck house to deck 2 (6.5 m), 1 m inboard, to x +33 m                             | depth [WH]; lines ours from the photographs                                                  |
+| Decks                 | main 3.6 m, then every 2.9 m: 6.5, 9.4, 12.3, 15.2; deck 5's houses to 18.1                                                                                                      | five decks [WH]; heights ours                                                                |
+| Draught, displacement | 2.3 m, 2,743 t (fresh water)                                                                                                                                                     | draught [WH]; tonnes what the hull displaces there (ours)                                    |
+| KG (GM)               | 5.92 m (4.69 m)                                                                                                                                                                  | a written weight estimate, 5.4–6.4 m (ours, R1)                                              |
+| Subdivision           | seven bulkheads to the main deck, eight spaces; main-deck rooms over all but the fore peak, walls 4 m off the centre line                                                        | ours (no plan published; river rules: a collision bulkhead)                                  |
+| The hole              | port, crew rooms 3, x −5.7 to +0.8 m, 0–8.6 m: 11.7 m² under her waterline, 7.2 m² to the main deck, 15.6 m² in her port main-deck room, 12.6 m² in deck 2's house; 15% for 40 s | the ram model, the wharf pinning her, her side to deck 3 (`ramSideTopZ`) (R4); `HOLD_S` ours |
+| Open doors            | the passage doors from crew rooms 3 aft to the engine room and forward to crew rooms 2, ajar, 0.33 m² each                                                                       | ours, calibrated (R5)                                                                        |
+| Main-deck openings    | a row each side along the house, 4.0 m, 0.01 m²/m                                                                                                                                | ours, calibrated (R5)                                                                        |
+| Water                 | 7.6 m at the wharf out past her beam, 15 m at 60 m off, 25 m at 150 m; 1,000 kg/m³, still                                                                                        | 25 ft [YH]; the rest ours (R2)                                                               |
+| Her lines             | she stays at the wharf until she touches the floor (`headway.path`, one point: a ruling)                                                                                         | moored [GC] (R3)                                                                             |
+| The wharf face        | the shore line, 0.5 m off her starboard side; beside any ship at her wharf, her own side (`wharfFaceY`, moved by `crossover`)                                                    | ours (R2, R3)                                                                                |
+
+The Atlantic Asphalt (rulings R6–R8; every number and its source in the
+header of `ships/asphalt.ts`): VesselFinder, IMO 9798428 [VF]; [WC];
+[MX]; her owners' filing [HS]; her photographs.
+
+| Value                 | Data                                                                                                                                                                                    | Source / ruling                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Length, beam, depth   | 152 m LBP, 160 m overall (transom to bulb), 23.5 m, 13.2 m to her main deck                                                                                                             | LOA and beam [VF]; LBP and depth ours (13.2 fits 17,764 DWT; 8.5 cannot)                                |
+| Hull                  | full lines, a parallel middle body x −42 to +36 m, a 22° raked stem, a bulbous bow, a transom                                                                                           | ours, from the photographs                                                                              |
+| Draught, displacement | 6.9 m, empty and in ballast; 19,973 t (fresh water), Cb 0.81                                                                                                                            | draught [VF], in ballast [MX] [HS]; tonnes what the hull displaces (ours)                               |
+| KG (GM)               | 5.98 m (3.80 m)                                                                                                                                                                         | ours: a ballasted tanker's 3–5 m                                                                        |
+| Subdivision           | double hull: six pairs of cargo tanks (empty, 0.97) inside full wing ballast tanks (0.05), 2 m deep                                                                                     | ours, typical of her type                                                                               |
+| Her blow              | 7 knots at 75°, her bow pressed in 40 s; approach 7.5 m (her stem's front to the riverboat's centreline), crush 8.3 m; of its 126.9 MJ, 47 MJ to the wharf and the riverboat's far side | speed and angle (R4); the rest the ram model's, the wharf pinning the riverboat (`heritageHit.test.ts`) |
+| Her crushed bow (R7)  | floods her fore peak alone (her collision bulkhead holds): about 380 t, 0.35° by the head, upright, floating steady                                                                     | `asphalt.test.ts`                                                                                       |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3485,6 +3525,94 @@ Crossovers (`empressCrossovers.test.ts`, real runs, portholes open):
   and the Poseidon's; floats in the Olympic's, the Fitzgerald's (about
   2,800 t aboard), the Britannic's and the Normandie's; aground in the
   Arizona's.
+
+### The American Heritage's calibration
+
+Her list and her roll to the floor are physics; her rest on her side is a
+rule (`aground`, as the Normandie's R8), and it takes her only while
+physics is still rolling her on (`onlyWhileHeeling`). The ram model's
+hole (R4: the wharf pins her, the tanker's bow stops at her centreline)
+opens crew rooms 3 under her main deck, her port main-deck room over it
+and deck 2's house over that; crew rooms 3 fill within a minute and sink
+her 0.5 m. Through the passage doors under her main deck, ajar, the
+engine room aft and crew rooms 2 forward fill slowly (shut, she floats
+upright, her main deck clear: `doorsClosed`). At about 10 minutes her
+main deck's edge is under, and the river pours through the hole into her
+port main-deck room and lists her to port from about 15 minutes. Tuned
+only what no source gives, each inside its honest range, against R5 (a
+port list; past 60° at 17–28 shown minutes, 22 the record; at rest on her
+port side, 70–100°, part of her above the water).
+
+Each value's neighbours, the rest held (past 60° / on the floor, shown
+minutes; the base is 21.0 / 17.8, landing at 21° to port):
+
+| Parameter                    | Value                      | Why, and its neighbours                                                                                                                                                                                                                                                       |
+| ---------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The passage doors            | 0.33 m² each, ajar         | River rules ask for no watertight doors. 0.27: 23.8 / 20.7; 0.4: 18.7 / 15.6. The engine room's alone: she lists to starboard and sits on the floor at 30° (no rule: the wrong side). Crew rooms 2's alone: she floats upright. Shut: she floats level, her main deck clear.  |
+| KG                           | 5.92 m (GM 4.69 m)         | The weight estimate. 5.4: 21.8 / 18.6; 6.4: 19.7 / 16.6.                                                                                                                                                                                                                      |
+| Main-deck openings' area     | 0.01 m²/m each side        | Doors open as the passengers got off, gaps round the rest. 0.005: 23.3 / 20.2; 0.02: 18.9 / 15.8; shut: she lists to starboard and sits on the floor at 28° (no rule).                                                                                                        |
+| Main-deck openings' height   | 4.0 m                      | Their middle, 0.4 m over the main deck. 3.8: 19.2 / 16.0; 4.3: 26.2 / 23.1.                                                                                                                                                                                                   |
+| Down from the main deck      | 0.005 m²/m                 | Stairways and hatches. 0.0025: 21.2 / 18.0; 0.01: she lands listed 20° to starboard and settles upright on the floor.                                                                                                                                                         |
+| Across the main deck's walls | 0.002 m²/m                 | Cabin doors. 0.001: 21.3 / 18.1; 0.004: 20.7 / 17.5.                                                                                                                                                                                                                          |
+| Accommodation permeability   | 0.95                       | SOLAS's figure for accommodation (unchanged).                                                                                                                                                                                                                                 |
+| Her lines                    | held at the wharf          | Without them the sim's slow drift (0.02 m/s) carries her off the wharf into water deep enough that physics alone turns her over, keel up, by 30 minutes.                                                                                                                      |
+| The rest's start             | 20° to port, while heeling | Her port bilge meets the 7.6 m floor at about 21° (a 16 m beam over 7.6 m of water, sunk to 4 m: no physics on that floor gets her past about 28°). There her weight, water and buoyancy, the floor's push left out, heel her on (−1.2 MN·m to port): the gate holds at once. |
+| The rest's pace              | 310 s, to 85°              | With the floor lowered to 40 m, physics alone takes her from 21.5° to 85° in 311 s (KG 5.4: 457; 6.4: 229) and past 60° at 20.5 minutes (the real run: 21.0). 85°: her photographs.                                                                                           |
+
+The result (`heritage.test.ts`, sims lane): level for 15 minutes (her
+draught 2.8 m at 2 minutes, 3.6 at 10, 3.9 at 15, 4.1 at 17), listing to
+port from 15; her port bilge on the floor at 17.8 minutes at 21°; past
+45° at 19.7 and past 60° at 21.0 (the record: on her side by 12:50, 22
+minutes [NTSB]); at rest on her port side at 85° at 23.0 minutes, her
+starboard main-deck edge about 9 m out of the river, 2,605 t aboard.
+
+| Shown minute  | 5   | 10  | 15  | 16  | 17  | 18  | 20  | 22  | 23  |
+| ------------- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| List (° port) | 0   | 0   | 1   | 4   | 11  | 24  | 48  | 73  | 85  |
+
+Not reached honestly, and reported rather than tuned away: physics takes
+her only to about 21–28° at the wharf; from there to her side is the rest
+rule, which starts at 20° (the Normandie's starts past 45°, which her
+floor cannot let any physics reach), only while physics is still rolling
+her on. That gate weighs the moment she is handed over, not the whole
+roll: with the water then aboard held still she would stop at about 30°;
+what carries her on is the water still coming in as she lists, which the
+deep-floor run shows (the test checks both the time past 60° and the
+pace). The gate keeps the rule off any ship physics holds: the Icon at the
+wharf, sitting on the floor at 11° with the rule's least list lowered to
+5°, stays there (ungated, the rule would roll her on to her side).
+
+The hole is the ram model's with the wharf pinning her (126.9 MJ lost,
+none of it to her way): her bow stops where her damage stops, its front at
+her centreline at the first height it gets there (7.5 m on, 7.3 m into
+her), and the wharf and her far side take the 47 MJ left. It opens one
+space under her main deck (the T1 model, driving the bow on until all the
+energy went into steel, opened two and crushed the tanker's bow 28 m), so
+her passage doors, ajar, carry the river on to the engine room and crew
+rooms 2 (two doors, ours: a ruling; with the engine room's door alone,
+the base's port list is a coin toss).
+
+Crossovers: the American Heritage floats in the Empress's night, the
+Hawke crash and the Olympic's (level, her two or three holed spaces
+full); in the fire at Pier 88 the hoses' water high in her five tall
+decks turns her over at 85 minutes (`capsized`). Every other ship in her
+afternoon is struck by the Atlantic Asphalt (`heritageCrossovers.test.ts`)
+and ends `aground`: a moored ship sitting on the river bed is aground
+(I1), and each that draws more than 7.6 m starts on her floor, lands at
+once and fills to the river's level there. None is rolled over by her
+rest rule (its 20° start and the gate): the Icon lists 11.4° at most, the
+Poseidon 9.9°, the Normandie 7.4°, the rest 2° or less. Each lies at her
+wharf by her own half-beam (`wharfFaceY`), her side on the face. The
+Atlantic Asphalt in her own story is struck by the American Heritage
+(the swap, R8, pinned at the wharf: her stem stops where the Asphalt's
+damage stops) and floats: a 12 t dent in a full wing ballast tank. In the
+Titanic's night she takes 390 t and floats steady, in the Empress's 12 t, in the
+Hawke crash 3,300 t (sheltered), at Pier 88 240 t.
+
+Steering works (R9, `rammer.passBy`): the tanker steams past, no hole
+opens and the run records nothing of the blow (no `collision` event, as a
+rocks ship that misses); she stays upright and dry at the wharf. The same
+holds for every ship in her afternoon and for the swap.
 
 ## Pass criteria (enforced by `__tests__/`)
 

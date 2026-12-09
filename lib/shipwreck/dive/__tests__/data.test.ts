@@ -137,6 +137,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   arizona: ["barbette", "mainmast", "black-tears", "bow", "porthole"],
   // The Empress's spec (R17): her wreck as it lies today.
   empress: ["chairs", "light", "porthole", "propeller", "rudder", "bell"],
+  // The American Heritage's spec (R16): parts of her known aboard.
+  heritage: ["paddlewheel", "rocking-chair", "putting-green", "stacks"],
 };
 
 /**
@@ -166,6 +168,9 @@ function specSources(): Set<string> {
     ...urls(arizona.slice(aFrom, aTo)),
     ...urls(
       block(read("2026-12-07-shipwreck-empress-design.md"), "## Sources")
+    ),
+    ...urls(
+      block(read("2026-12-08-shipwreck-heritage-design.md"), "## Sources")
     ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")

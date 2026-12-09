@@ -113,6 +113,8 @@ const SHIPWRECK_SHIPS = [
   "concordia",
   "poseidon",
   "icon",
+  "heritage",
+  "asphalt",
   "normandie",
   "arizona",
 ] as const;
