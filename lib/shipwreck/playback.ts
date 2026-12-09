@@ -186,6 +186,16 @@ export interface StartOptions extends RunOptions {
    * Default false.
    */
   bowStays?: boolean;
+  /**
+   * The Atlantic Asphalt crash (the American Heritage's What if, spec R9):
+   * the rammer's steering works ("Steering works" on), so she steams past
+   * and never touches her. The run's openings are already none; the run
+   * gets the spec with `rammer.passBy` (`steeringWorksSpec`), so her
+   * run-in still plays, and the scene and the words follow it
+   * (`stageSpec`). Ignored for a spec with no rammer, a ram run or a
+   * preview. Default false.
+   */
+  steeringWorks?: boolean;
 }
 
 /** A ram run's rammer and choice (`PlaybackState.ram`). */
@@ -238,6 +248,9 @@ export interface PlaybackState {
   likeStory: boolean;
   /** The rammer keeps her bow in the hole (`StartOptions.bowStays`). */
   bowStays: boolean;
+  /** The rammer's steering works: she steams past
+   *  (`StartOptions.steeringWorks`). */
+  steeringWorks: boolean;
   /**
    * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
    * object for the whole run: `stageSpec` gives the run's spec from it
@@ -423,11 +436,30 @@ export interface PlaybackActions {
  */
 export function stageSpec(
   s: Pick<PlaybackState, "ship" | "wreck"> &
-    Partial<Pick<PlaybackState, "ram" | "bowStays">>
+    Partial<Pick<PlaybackState, "ram" | "bowStays" | "steeringWorks">>
 ): ShipSpec {
   if (s.ram) return ramRun(s.ship, s.ram.kind, s.ram.choice).target;
   const spec = specFor(s.ship, s.wreck);
+  if (s.steeringWorks) return steeringWorksSpec(spec);
   return s.bowStays ? bowStaysSpec(spec) : spec;
+}
+
+/** Each spec with her rammer steaming past, cached (as `bowStaysSpecs`). */
+const steeringWorksSpecs = new WeakMap<ShipSpec, ShipSpec>();
+
+/**
+ * The spec with her rammer's steering working (`RammerSpec.passBy`, the
+ * American Heritage's What if "Steering works", spec R9): the rammer
+ * steams past and nothing touches her.
+ */
+export function steeringWorksSpec(spec: ShipSpec): ShipSpec {
+  if (!spec.rammer) return spec;
+  let out = steeringWorksSpecs.get(spec);
+  if (!out) {
+    out = { ...spec, rammer: { ...spec.rammer, passBy: true } };
+    steeringWorksSpecs.set(spec, out);
+  }
+  return out;
 }
 
 /** Each spec with its rammer's bow kept in the hole, cached (the same
@@ -471,6 +503,7 @@ const INITIAL: PlaybackState = {
   preview: false,
   likeStory: false,
   bowStays: false,
+  steeringWorks: false,
   ram: null,
   rammerTrack: null,
   waveRun: null,
@@ -761,6 +794,7 @@ export function createPlaybackStore(
           likeStory: askedLikeStory = false,
           ram: askedRam,
           bowStays: askedBowStays = false,
+          steeringWorks: askedSteering = false,
           ...run
         } = options;
         // A ram run (R19): only in the collision story, never in a preview.
@@ -776,7 +810,14 @@ export function createPlaybackStore(
               }
             : null;
         const ramSpecs = ram ? ramRun(asked.id, ram.kind, ram.choice) : null;
-        const spec = ramSpecs ? ramSpecs.target : asked;
+        // Steering works (R9 of the Heritage): her rammer steams past.
+        const steeringWorks =
+          askedSteering && !ram && !preview && !!asked.rammer;
+        const spec = ramSpecs
+          ? ramSpecs.target
+          : steeringWorks
+            ? steeringWorksSpec(asked)
+            : asked;
         const likeStory =
           !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
         ramRunner =
@@ -800,7 +841,7 @@ export function createPlaybackStore(
                 run
               )
             : makeRunner(spec, given, run);
-        // Moored at Pier 88 (the fire story): held beside the pier.
+        // Moored at a pier or wharf (`spec.moored`): held beside it.
         if (!ramRunner && isMooredAtPier(spec)) runner = mooredRunner(runner);
         const openings = given.filter((o): o is Opening => !isDeckOpening(o));
         const firstHole = openings.find(
@@ -824,9 +865,11 @@ export function createPlaybackStore(
         // U-boat alone strikes at 10:50 AM: no wake comes at 9:15). A rocks
         // ship always gets her lit passage first, whichever rooms the rock
         // opens (even none: she sails past).
+        // A rammer steaming past (steering works) still comes up the river.
         const pre =
           spec.cause === "rocks" ||
           spec.cause === "wave" ||
+          steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
             ? (spec.preRollS ?? 0)
             : 0;
@@ -847,7 +890,13 @@ export function createPlaybackStore(
               : null,
           preview,
           likeStory,
-          bowStays: askedBowStays && !ram && !preview && !!spec.rammer,
+          bowStays:
+            askedBowStays &&
+            !steeringWorks &&
+            !ram &&
+            !preview &&
+            !!spec.rammer,
+          steeringWorks,
           ram,
           rammerTrack: null,
           waveRun:
@@ -892,6 +941,7 @@ export function createPlaybackStore(
           preview: false,
           likeStory: false,
           bowStays: false,
+          steeringWorks: false,
           ram: null,
           rammerTrack: null,
           waveRun: null,

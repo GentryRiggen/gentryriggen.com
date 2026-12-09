@@ -132,6 +132,11 @@ export interface FunnelRecipe {
    */
   taper?: number;
   /**
+   * The section's shape: a superellipse of this exponent (the Atlantic
+   * Asphalt's boxy casing, about 5); default 2, an ellipse.
+   */
+  shape?: number;
+  /**
    * A wing-like fin either side of the top (the Poseidon's): `span` m out
    * from the funnel's side, `chord` m fore and aft, `thick` m deep, in the
    * top's colour.
@@ -520,6 +525,30 @@ export interface Block {
   walkHiddenRoof?: { x0: number; x1: number; halfWidth: number };
 }
 
+/**
+ * A riverboat's turned post (the American Heritage's gingerbread): from
+ * its foot `p` on a deck edge up `h` m to the deck over it, a fretwork
+ * bracket either side of its head along the rail, which runs at `yaw`
+ * (radians about z, 0 fore and aft).
+ */
+export interface FretPost {
+  p: V3;
+  h: number;
+  yaw: number;
+}
+
+/** A bay of balustrade from foot `a` to foot `b` (a newel post at `a`). */
+export interface FretBay {
+  a: V3;
+  b: V3;
+}
+
+/**
+ * A detail's level: drawn at medium and high quality only (1) or at high
+ * only (2); missing, at every quality.
+ */
+export type DetailLevel = 1 | 2;
+
 /** A painted box: stanchions, the bridge wings, a breakwater, derricks. */
 export interface BoxPart {
   c: V3;
@@ -527,6 +556,8 @@ export interface BoxPart {
   color: number;
   yaw?: number;
   pitch?: number;
+  /** Left out below this level (a small fitting); default always drawn. */
+  lod?: DetailLevel;
 }
 
 export interface ShipRecipe {
@@ -629,8 +660,11 @@ export interface ShipRecipe {
    */
   hinge?: { x: number; z: number };
   // A cruise ship's parts (the Concordia's).
-  /** Water slides: a tube along `points` (painted). */
-  slides?: { points: V3[]; r: number; color: number }[];
+  /**
+   * Water slides: a tube along `points` (painted); with `lod`, left out
+   * below that level (a tanker's small pipes).
+   */
+  slides?: { points: V3[]; r: number; color: number; lod?: DetailLevel }[];
   /** Radar domes: a white ball of radius `r` centred at `p`, on a cone. */
   radomes?: { p: V3; r: number }[];
   /** Liferaft canisters lying fore and aft, centred at `c`. */
@@ -693,6 +727,14 @@ export interface ShipRecipe {
    * it reaches (`dazzle.ts`); default the Carpathia's, 28 m.
    */
   dazzleScheme?: { id: "olympic"; height: number };
+  /**
+   * A riverboat's gingerbread (the American Heritage's): turned posts with
+   * fretwork brackets under each deck edge and balustrade bays along her
+   * rails, instanced (`fretPostGeometry`, `fretBayGeometry`), in `color`;
+   * simpler at medium quality, simpler and every other post at low.
+   * Missing: none.
+   */
+  fretwork?: { posts: FretPost[]; bays: FretBay[]; color: number };
   /**
    * Boxes painted her topsides' colour follow a fun paint's topsides (a
    * warship's turrets and gun houses, the Arizona's); default they keep

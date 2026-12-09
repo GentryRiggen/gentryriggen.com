@@ -13,6 +13,7 @@ import {
   FITZGERALD_EVENT_CUES,
   OLYMPIC_EVENT_CUES,
   EMPRESS_EVENT_CUES,
+  HERITAGE_EVENT_CUES,
   windAt,
   eventCuesFor,
   createCueScheduler,
@@ -92,6 +93,22 @@ describe("event to cue", () => {
     expect(EMPRESS_EVENT_CUES["boat-lowered"]).toBeUndefined();
     expect(EMPRESS_EVENT_CUES["lights-out"]).toBe("powerDown");
     expect(EMPRESS_EVENT_CUES["stern-under"]).toBe("plunge");
+  });
+
+  it("gives the Atlantic Asphalt crash the Olympic's crunch, no rockets or davits", () => {
+    expect(eventCuesFor("heritage")).toBe(HERITAGE_EVENT_CUES);
+    expect(HERITAGE_EVENT_CUES.collision).toBe("scrape");
+    expect(HERITAGE_EVENT_CUES.rocket).toBeUndefined();
+    expect(HERITAGE_EVENT_CUES["boat-lowered"]).toBeUndefined();
+  });
+
+  it("stays quiet at the blow when the tanker steams past (steering works)", () => {
+    const { played, run } = setup([ev(0, "collision"), ev(20, "breakup")]);
+    run({ t: 0, ship: "heritage", noBlow: true });
+    run({ t: 0.5, now: 100.1, ship: "heritage", noBlow: true });
+    expect(played).toEqual([]);
+    run({ t: 25, now: 110, ship: "heritage", noBlow: true });
+    expect(played).toEqual(["breakup"]);
   });
 
   it("maps the story's events to cues and ignores the rest", () => {
@@ -282,7 +299,7 @@ describe("her list creaks (the Concordia)", () => {
     ({ t: 0, trimDeg: 0, listDeg, power: 1 }) as SimFrame;
 
   it("strains with her list, not just her trim", () => {
-    expect(LIST_CREAK_SHIPS).toEqual(["concordia", "normandie"]);
+    expect(LIST_CREAK_SHIPS).toEqual(["concordia", "normandie", "heritage"]);
     expect(LIST_CREAK_FROM_DEG).toBe(5);
     expect(LIST_CREAK_FULL_DEG).toBe(40);
     const { s, played, run } = setup([], [listed(30)]);

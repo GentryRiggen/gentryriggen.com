@@ -40,10 +40,11 @@ import AirRaid from "./AirRaid";
 import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
+import ThaliaWharf from "./ThaliaWharf";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
-import { ShipOnStage } from "./ShipRig";
+import { DAY_LIGHTS, ShipOnStage } from "./ShipRig";
 import GreenWater from "./GreenWater";
 import Sky, { DaySky, StormSky } from "./Sky";
 import StormSea from "./StormSea";
@@ -123,6 +124,7 @@ export default function NightScene({
     wreck: useStore(store, (s) => s.wreck),
     ram: useStore(store, (s) => s.ram),
     bowStays: useStore(store, (s) => s.bowStays),
+    steeringWorks: useStore(store, (s) => s.steeringWorks),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);
@@ -244,12 +246,18 @@ export default function NightScene({
             store={store}
             spec={spec}
             runtime={runtime}
+            lightShare={day ? DAY_LIGHTS : 1}
           />
         )}
         {/* The fire at Pier 88: the pier and Manhattan in her story; the
             fire, smoke, hoses and fireboats for any ship with hoses. */}
         {story === "normandie" && (
           <Pier88 key={`pier-${spec.id}`} store={store} spec={spec} />
+        )}
+        {/* The Mississippi at New Orleans: the Thalia Street Wharf, the
+            riverfront, the far bank and the bridge in her story. */}
+        {story === "heritage" && (
+          <ThaliaWharf key={`wharf-${spec.id}`} store={store} spec={spec} />
         )}
         {spec.hoses && (
           <FireAtPier

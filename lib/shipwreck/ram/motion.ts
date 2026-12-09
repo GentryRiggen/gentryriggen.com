@@ -58,7 +58,21 @@ import type { RammerSpec } from "./types";
  * What if where she does not back out). Her crush and drive are the same.
  * `driftMs` keeps her drifting out from the side after her recoil (into
  * the fog), so she does not lie alongside a stopped ship for good.
+ *
+ * Steering works (`passBy`, the American Heritage's What if): she never
+ * turns in. She keeps her course along the struck ship's line (the
+ * tanker's upbound course, the riverboat lying bow upstream), at
+ * `speedKn`, `PASS_BY_OFF_M` out from the struck side, her middle abreast
+ * the hit point at contact; nothing is crushed and she never heels.
  */
+
+/**
+ * Steering works (`RammerSpec.passBy`, the American Heritage's What if):
+ * how far out from the struck side her centreline runs as she steams past
+ * (m, ours). The Atlantic Asphalt's 23.5 m beam leaves about 60 m of river
+ * between her side and the riverboat's (R9: "about 60 m off").
+ */
+export const PASS_BY_OFF_M = 72;
 
 /** The rammer's bow tip (her ram's forefoot) ahead of her origin (m). */
 export const RAMMER_BOW_X = HAWKE.loaM / 2;
@@ -172,7 +186,14 @@ export function rammerPose(
   let a: number;
   let heel = 0;
   let smashed = 0;
-  if (t <= 0 && rammer.path === "straight") {
+  if (rammer.passBy) {
+    // Steering works: straight on up the struck ship's line, out in the
+    // river, her middle abreast the hit point at contact. Her bow's reach
+    // is added back below, so this is her origin's path.
+    a = 0;
+    u = vh * t + rammerBowX(rammer);
+    v = PASS_BY_OFF_M;
+  } else if (t <= 0 && rammer.path === "straight") {
     // Straight in on her final course, back from the hit point.
     a = ac;
     u = vh * t * Math.cos(ac);

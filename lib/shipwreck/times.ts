@@ -67,6 +67,8 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     chip: { top: "#03060f", low: "#5a2a12", sea: "#050b16", sun: "moon" },
   },
   arizona: { label: "Real: 7:55 in the morning", chip: CHIPS.morning },
+  // 12:28 PM on a clear, sunny November day on the river [NTSB] [IEM].
+  heritage: { label: "Real: 12:28 in the afternoon", chip: CHIPS.afternoon },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -93,6 +95,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   poseidon: null,
   normandie: "night",
   arizona: "morning",
+  heritage: "afternoon",
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

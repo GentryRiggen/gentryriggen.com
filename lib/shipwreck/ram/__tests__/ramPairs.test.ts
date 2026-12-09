@@ -11,16 +11,17 @@ import { ramRun } from "../ramSpec";
  * both runs, the struck ship's and the rammer's, play to an end the sim
  * already has, with no NaN, and each fate is recorded below (a
  * regression net: a physics change that moves one updates the table and
- * the ram README together). A sims-lane test (jest.sims.js): 156 pairs,
- * 312 runs, a few minutes.
+ * the ram README together). A sims-lane test (jest.sims.js): 210 pairs,
+ * 420 runs, a few minutes.
  *
  * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
  * (any end but floating); "floor" (the sim ends her `floated` in Cowes
  * Roads at 40 minutes, but she broke in two, or both her ends rest on the
  * 20 m floor, or an end is down there with its deck under: in that shallow
  * sea she has sunk onto the bottom with her upperworks out, and the words
- * call her sunk); "afloat" (the rest, whether steady or still taking water
- * slowly: the story's shelter rule, R4).
+ * call her sunk); "capsized" (floated, but rolled past 90°: keel up or on
+ * her side, 1.39); "afloat" (the rest, whether steady or still taking
+ * water slowly: the story's shelter rule, R4).
  *
  * Each blow also uses the whole of Minorsky's steel (R_T), unless the
  * approach reached `APPROACH_MAX_M`; `LIMITED` lists the pairs that do
@@ -119,6 +120,30 @@ for (const r of SHIP_IDS) {
   if (r !== "empress") FATES[`${r}>empress`] = ["floor", "afloat"];
   if (r !== "storstad") FATES[`${r}>storstad`] = ["sank", "afloat"];
 }
+// The American Heritage (1.39) as the target, at her 12 knots: a riverboat
+// 3.6 m deep, every bow rolls her keel up, the Storstad's 1 m blow too,
+// and she floats there on her tall upperworks (the sim's "floated", which
+// the end card calls "capsized": rolled past 90°, not afloat).
+// As the rammer at her 12 knots her light bow crushes 2–4 m and takes at
+// most 32 t: she floors only the Empress (whose middle every rammer
+// floods), and the Storstad floats. The Atlantic Asphalt (1.39) as the
+// target: an empty double-hulled tanker, she takes 6,300–21,500 t into
+// her cargo tanks and floats home from every bow. As the rammer at her
+// 13 knots she floors the Lusitania and the Empress and sinks the
+// Fitzgerald, the Storstad and the Arizona; her bow crushes 5–13 m into
+// her forward cargo tanks and fore peak, about 380 t, and she floats.
+set("heritage", { empress: "floor" });
+FATES["heritage>storstad"] = ["afloat", "afloat"];
+set("asphalt", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  arizona: "sank",
+});
+// Every bow (the Atlantic Asphalt's too) leaves the Heritage keel up.
+for (const r of SHIP_IDS)
+  if (r !== "heritage") FATES[`${r}>heritage`] = ["capsized", "afloat"];
 
 /** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
  *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
@@ -151,6 +176,12 @@ const LIMITED = new Set([
   "poseidon>storstad",
   "icon>storstad",
   "normandie>storstad",
+  // The Atlantic Asphalt (1.39): the big cruise ships' blows and the
+  // Normandie's outrun the limit. (Into the American Heritage they no
+  // longer do: her deck 2 house stands in the blow, `ramSideTopZ`.)
+  "poseidon>asphalt",
+  "icon>asphalt",
+  "normandie>asphalt",
 ]);
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

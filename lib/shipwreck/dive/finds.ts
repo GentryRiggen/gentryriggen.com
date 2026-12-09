@@ -754,6 +754,55 @@ const EMPRESS: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The American Heritage's finds (spec R16): parts of her known aboard,
+ * no people. She lies on her port side in 7.6 m of river, her starboard
+ * side out of the water, so each is on her port half, under it (the
+ * paddlewheel's lower port end, the putting green's port edge, the port
+ * stack); places from heritage.ts (her decks, stack and transom), ours.
+ * Each has a marker (her model's wheel is not one of its propellers, so
+ * the paddlewheel's find keeps one too). Ruling (R16): the river's
+ * visibility is the dive's 1 m floor (`diveWater`), not the spec's 0.5 m.
+ */
+const HERITAGE: readonly DiveFind[] = [
+  {
+    id: "paddlewheel",
+    name: "Her paddlewheel",
+    line: "The big red wheel at her back end.",
+    fact: "She is pushed by a big paddlewheel at her stern, turned by a motor, with two small propellers to help, like the old river steamboats.",
+    where: { on: "hull", x: -44.5, y: 3.5, z: 2.5 },
+    look: "propeller",
+    source: S.heritageW,
+  },
+  {
+    id: "rocking-chair",
+    name: "A rocking chair",
+    line: "A rocking chair on a balcony on her side.",
+    fact: "Almost all her rooms have balconies along her sides, with rocking chairs to sit in and watch the river go by.",
+    where: { on: "hull", x: 0, y: 7, z: 7.2 },
+    look: "plate",
+    source: S.heritageCL,
+  },
+  {
+    id: "putting-green",
+    name: "The putting green",
+    line: "A little golf green on her top deck.",
+    fact: "Her top deck, deck 5, has a putting green for a little golf, a sun deck and a walk all the way round.",
+    where: { on: "hull", x: -12, y: 6, z: 18.2 },
+    look: "hatch",
+    source: S.heritageW,
+  },
+  {
+    id: "stacks",
+    name: "Her stacks",
+    line: "Her two black stacks, which fold down flat.",
+    fact: "Her stacks fold down flat, so she can pass under the low bridges on the rivers she sails.",
+    where: { on: "hull", x: 16, y: 3.5, z: 18.3 },
+    look: "funnel",
+    source: S.heritageW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -766,6 +815,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   normandie: NORMANDIE,
   arizona: ARIZONA,
   empress: EMPRESS,
+  heritage: HERITAGE,
 };
 
 const NONE: readonly DiveFind[] = [];

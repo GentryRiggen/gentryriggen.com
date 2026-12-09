@@ -72,6 +72,8 @@ describe("the ship picker", () => {
       "shipwreck-ship-concordia",
       "shipwreck-ship-poseidon",
       "shipwreck-ship-icon",
+      "shipwreck-ship-heritage",
+      "shipwreck-ship-asphalt",
       "shipwreck-ship-normandie",
       "shipwreck-ship-arizona",
     ]);
@@ -99,6 +101,8 @@ describe("the ship picker", () => {
       "shipwreck-ship-concordia",
       "shipwreck-ship-poseidon",
       "shipwreck-ship-icon",
+      "shipwreck-ship-heritage",
+      "shipwreck-ship-asphalt",
       "shipwreck-ship-normandie",
       "shipwreck-ship-arizona",
     ]);
@@ -275,7 +279,7 @@ describe("the wreck picker (any ship in any wreck)", () => {
     const group = screen.getByRole("radiogroup", {
       name: /Choose what happens to the Lusitania/,
     });
-    expect(within(group).getAllByRole("radio")).toHaveLength(11);
+    expect(within(group).getAllByRole("radio")).toHaveLength(12);
     expect(screen.getByTestId("shipwreck-wreck-real-lusitania")).toBeTruthy();
     expect(screen.queryByTestId("shipwreck-wreck-real-titanic")).toBeNull();
     expect(
@@ -563,7 +567,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
       name: "Who bumps into her?",
     });
     const radios = within(group).getAllByRole("radio");
-    expect(radios).toHaveLength(14);
+    expect(radios).toHaveLength(16);
     expect(radios[0]).toHaveAttribute("data-testid", "shipwreck-rammer-hawke");
     expect(screen.getByTestId("shipwreck-hawke-picture")).toBeInTheDocument();
     expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveAttribute(
@@ -804,7 +808,7 @@ describe("the Icon of the Seas (spec R5, R6)", () => {
     const group = screen.getByRole("radiogroup", {
       name: /Choose what happens to the Icon of the Seas/,
     });
-    expect(within(group).getAllByRole("radio")).toHaveLength(11);
+    expect(within(group).getAllByRole("radio")).toHaveLength(12);
     expect(screen.queryByTestId("shipwreck-wreck-icon")).toBeNull();
     expect(
       document.querySelector('[data-testid^="shipwreck-wreck-real-"]')

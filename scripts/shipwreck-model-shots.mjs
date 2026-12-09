@@ -148,26 +148,59 @@ const STORSTAD = [
   { id: "fun-war-grey", view: { camera: "bow", livery: "fun-war-grey" } },
   { id: "fun-war-grey-side", view: { camera: "side", livery: "fun-war-grey" } },
 ];
+// The American Heritage (does not break in her story): her port side (the
+// river side the tanker struck), the stacks, keel up (her flat bottom and
+// the wheel), and a fun paint (shot last: the paint stays).
+const HERITAGE = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-river-red", view: { camera: "bow", livery: "fun-river-red" } },
+  {
+    id: "fun-river-red-stern",
+    view: { camera: "stern", livery: "fun-river-red" },
+  },
+];
+// The Atlantic Asphalt (no wreck of her own): her port bow, the deck,
+// the house and funnel, keel up (her bulb and screw), and her fun paint
+// (shot last: the paint stays).
+const ASPHALT = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "decks-day", view: { camera: "decks" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-tanker-navy", view: { camera: "bow", livery: "fun-tanker-navy" } },
+  {
+    id: "fun-tanker-navy-side",
+    view: { camera: "side", livery: "fun-tanker-navy" },
+  },
+];
 const SHOTS =
-  ship === "empress"
-    ? EMPRESS
-    : ship === "storstad"
-      ? STORSTAD
-      : ship === "olympic"
-        ? OLYMPIC
-        : ship === "britannic"
-          ? BRITANNIC
-          : ship === "poseidon"
-            ? POSEIDON
-            : ship === "icon"
-              ? ICON
-              : ship === "normandie"
-                ? NORMANDIE
-                : ship === "concordia"
-                  ? CONCORDIA
-                  : UNBROKEN.has(ship)
-                    ? COMMON.filter((s) => s.view.breakX === undefined)
-                    : COMMON;
+  ship === "asphalt"
+    ? ASPHALT
+    : ship === "heritage"
+      ? HERITAGE
+      : ship === "empress"
+        ? EMPRESS
+        : ship === "storstad"
+          ? STORSTAD
+          : ship === "olympic"
+            ? OLYMPIC
+            : ship === "britannic"
+              ? BRITANNIC
+              : ship === "poseidon"
+                ? POSEIDON
+                : ship === "icon"
+                  ? ICON
+                  : ship === "normandie"
+                    ? NORMANDIE
+                    : ship === "concordia"
+                      ? CONCORDIA
+                      : UNBROKEN.has(ship)
+                        ? COMMON.filter((s) => s.view.breakX === undefined)
+                        : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

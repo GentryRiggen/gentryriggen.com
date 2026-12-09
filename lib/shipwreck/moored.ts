@@ -3,19 +3,46 @@ import type { SimRunner } from "./sim/run";
 import type { SimTrack } from "./sim/track";
 
 /**
- * A ship moored at a pier (the fire at Pier 88: a story with hoses) stays
- * beside it on screen. The sim lets every floating ship drift slowly to
- * port (`DRIFT_MPS`, 2 cm/s: about 870 m over the Normandie's twelve hours)
- * and surge a little; at the pier that would carry her out into the
- * Hudson, away from the pier, the fireboats and the hoses' arcs. Her
- * mooring lines are not modelled (R3), so the playback holds her earth x
- * and y where she started, every part by the same offset (a part's place
- * against the others is kept). Her z, list, trim and water are the sim's,
- * untouched: on a flat floor where she lies along the slip changes nothing
- * the physics sees. A look only, until the sim moors her itself.
+ * A ship moored at a pier or wharf (`ShipSpec.moored`: the Normandie at
+ * Pier 88, the American Heritage at the Thalia Street Wharf, and any ship
+ * in their stories) stays beside it on screen. The sim lets every floating
+ * ship drift slowly to port (`DRIFT_MPS`, 2 cm/s: about 870 m over the
+ * Normandie's twelve hours) and surge a little; at the pier that would
+ * carry her out into the Hudson, away from the pier, the fireboats and the
+ * hoses' arcs. The Normandie's lines are not modelled (R3); the American
+ * Heritage's are, as a ruling: a one-point `headway.path` holds her where
+ * she lay until she touches the floor (without it the drift carries her
+ * into deeper water and changes her afternoon). Either way the playback
+ * holds her earth x and y where she started, every part by the same offset
+ * (a part's place against the others is kept). Her z, list, trim and
+ * water are the sim's, untouched: on a flat floor where she lies along the
+ * slip changes nothing the physics sees.
  */
-export function isMooredAtPier(spec: Pick<ShipSpec, "hoses">): boolean {
-  return !!spec.hoses && spec.hoses.length > 0;
+export function isMooredAtPier(spec: Pick<ShipSpec, "moored">): boolean {
+  return spec.moored !== undefined;
+}
+
+/** The gap from a moored ship's side to the wharf face (m; her fenders,
+ *  ours): Pier 88's (the scene's `PIER.gapM`) and the Thalia Street
+ *  Wharf's. */
+export const WHARF_GAP_M: Readonly<
+  Record<NonNullable<ShipSpec["moored"]>["wharf"], number>
+> = { pier88: 2.5, thalia: 0.5 };
+
+/**
+ * Where the wharf face is (ship-frame y, m, + to port) beside a ship of
+ * this beam moored as `moored` says: her side plus her fenders' gap. The
+ * sim's shore line (`seabed.shore`, the American Heritage's story, moved
+ * by `crossover` for every ship that plays it) and the scene's wharf
+ * (`pierLayout`) both stand here. Null when she is not moored.
+ */
+export function wharfFaceY(
+  spec: Pick<ShipSpec, "beam" | "moored">
+): number | null {
+  const m = spec.moored;
+  if (!m) return null;
+  const off = spec.beam / 2 + WHARF_GAP_M[m.wharf];
+  return m.side === "starboard" ? -off : off;
 }
 
 /** Holds each new frame's bodies at the first frame's earth x, y. */

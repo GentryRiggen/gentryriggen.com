@@ -1,4 +1,6 @@
 import { getShip } from "@/lib/shipwreck/ships";
+import { asphalt } from "@/lib/shipwreck/ships/asphalt";
+import { heritage } from "@/lib/shipwreck/ships/heritage";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { SPURS, concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
@@ -9,6 +11,8 @@ import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
+import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
+import { riverGround } from "./riverfront";
 import { HARBOUR_MOUTH, groundZ } from "./giglio";
 import {
   normandieShot,
@@ -287,9 +291,39 @@ export const ICON_HULL_BOXES: readonly HullBox[] = [
 export const NORMANDIE_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(normandie);
 
+/**
+ * The American Heritage's (lib/shipwreck/ships/heritage.ts), made as the
+ * Carpathia's: her low hull to her main deck, her beam across, then her
+ * tiers (deck 2's house to deck 5's, the pilothouse) each to its top with
+ * 2.5 m for rails; her paddlewheel abaft her transom gets its own box.
+ * A Titanic-sized box would keep the camera 140 m off a 90 m riverboat.
+ * Her stacks are not boxed.
+ */
+export const HERITAGE_HULL_BOXES: readonly HullBox[] = [
+  ...carpathiaBoxes(heritage),
+  {
+    x: [
+      Math.min(...heritage.stations.map((s) => s.x)) - 4.5,
+      -heritage.lbp / 2,
+    ],
+    y: [-6, 6],
+    z: [0, 9],
+  },
+];
+
+/**
+ * The Atlantic Asphalt's (lib/shipwreck/ships/asphalt.ts), made as the
+ * Carpathia's: her hull to her main deck, her beam across, then her
+ * accommodation block aft and her forecastle. Her funnel and masts are
+ * not boxed.
+ */
+export const ASPHALT_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(asphalt);
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "normandie") return NORMANDIE_HULL_BOXES;
+  if (ship === "heritage") return HERITAGE_HULL_BOXES;
+  if (ship === "asphalt") return ASPHALT_HULL_BOXES;
   if (ship === "icon") return ICON_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
@@ -447,13 +481,19 @@ export type Ground = (x: number, z: number) => number;
  */
 export function groundFor(
   ship: ShipId,
-  /** The ship at the pier (the Normandie's story): the pier is placed
-   *  from her stem and beam. Missing: the Normandie. */
+  /** The ship at the pier (the Normandie's or the American Heritage's
+   *  story): the pier is placed from her stem and beam. Missing: the
+   *  story's own ship. */
   atPier?: Pick<ShipSpec, "stations" | "beam" | "seaDepthM">
 ): Ground | undefined {
   if (ship === "normandie") {
     const s = atPier ?? normandie;
     return pierGround(pierLayout(s), s.seaDepthM);
+  }
+  if (ship === "heritage") {
+    // The Thalia Street Wharf on her starboard side (R2), the west bank.
+    const s = atPier ?? heritage;
+    return riverGround(pierLayout(s, "thalia", "starboard"), s.seaDepthM);
   }
   return ship === "concordia" ? concordiaGround : undefined;
 }
@@ -536,7 +576,9 @@ export type ShotId =
   // The fire at Pier 88 (normandieShots.ts).
   | NormandieShot
   // The Empress's foggy night (empressShots.ts).
-  | EmpressShot;
+  | EmpressShot
+  // The American Heritage's afternoon (heritageShots.ts).
+  | HeritageShot;
 
 export interface View {
   pos: V3;
@@ -650,6 +692,7 @@ export function underwaterView(ctx: ShotContext): View {
   if (ctx.ship === "carpathia") return carpathiaUnderwater(ctx);
   if (ctx.ship === "fitzgerald") return fitzgeraldUnderwater(ctx);
   if (ctx.ship === "empress") return empressView("fog-wreck", ctx);
+  if (ctx.ship === "heritage") return heritageView("river-under", ctx);
   const b = bowBody(ctx);
   const mid = ctx.breakX !== null && b.part === "bow" ? ctx.breakX + 70 : 60;
   const tgt = shipToThree(b, [mid, 0, 6]);
@@ -703,6 +746,7 @@ export function cinematicShot(
   if (ship === "olympic") return hit ? olympicShot(track, t) : "afternoon";
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
+  if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -825,6 +869,16 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "fog-on-side":
     case "fog-wreck":
       return empressView(shot, ctx);
+    case "river-midday":
+    case "river-run-in":
+    case "river-closing":
+    case "river-hit":
+    case "river-pushed":
+    case "river-list":
+    case "river-roll":
+    case "river-rest":
+    case "river-under":
+      return heritageView(shot, ctx);
     case "storm":
     case "storm-beam":
     case "deck":

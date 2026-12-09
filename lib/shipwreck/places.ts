@@ -15,6 +15,8 @@ import {
 import { lusitania } from "./ships/lusitania";
 import { EMPRESS_HIT_X, empress } from "./ships/empress";
 import { STORSTAD_BH, storstad } from "./ships/storstad";
+import { HERITAGE_HIT_X, heritage } from "./ships/heritage";
+import { ASPHALT_BH, asphalt } from "./ships/asphalt";
 import {
   ARIZONA_MASTS,
   ARIZONA_TURRETS,
@@ -159,6 +161,28 @@ export const STORSTAD_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The American Heritage's places. */
+export const HERITAGE_PLACE_IDS = [
+  "pilothouse",
+  "hole",
+  "balcony",
+  "putting-green",
+  "stacks",
+  "engine-room",
+  "paddlewheel",
+] as const;
+
+/** The Atlantic Asphalt's places. */
+export const ASPHALT_PLACE_IDS = [
+  "bridge",
+  "bow",
+  "cargo-tanks",
+  "engine-room",
+  "steering-room",
+  "funnel",
+  "lifeboat",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -172,7 +196,9 @@ export type PlaceId =
   | (typeof NORMANDIE_PLACE_IDS)[number]
   | (typeof ARIZONA_PLACE_IDS)[number]
   | (typeof EMPRESS_PLACE_IDS)[number]
-  | (typeof STORSTAD_PLACE_IDS)[number];
+  | (typeof STORSTAD_PLACE_IDS)[number]
+  | (typeof HERITAGE_PLACE_IDS)[number]
+  | (typeof ASPHALT_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1199,6 +1225,189 @@ export const STORSTAD_PLACES: Record<
 };
 
 /**
+ * The American Heritage's places (spec R13; places ours from her spec and
+ * photographs): her pilothouse forward on deck 5, where the tanker's bow
+ * broke into her river side, a balcony, the putting green on her top
+ * deck, her folding stacks, her engine room and her paddlewheel at the
+ * transom. Plain facts about the ship [WH]; nothing of anyone hurt.
+ */
+const H_DECK = (deck: string, x: number) => deckZAt(deck, x, heritage);
+const H_PILOT_X = 23.5;
+const H_GREEN_X = -36;
+const H_BALCONY_X = 5;
+const H_STACK = heritage.funnels[0];
+const H_STERN_X = heritage.stations[0].x;
+
+export const HERITAGE_PLACES: Record<
+  (typeof HERITAGE_PLACE_IDS)[number],
+  Place
+> = {
+  pilothouse: {
+    id: "pilothouse",
+    label: "Pilothouse",
+    fact: "She was steered from up here, at the front of her top deck, by river pilots who know every bend of the Mississippi.",
+    at: [H_PILOT_X, 0, H_DECK("Deck 5", H_PILOT_X) + 1.6],
+    floorZ: H_DECK("Deck 5", H_PILOT_X),
+    compartmentId: null,
+    interior: false,
+    view: [-12, 16, 6],
+  },
+  hole: {
+    id: "hole",
+    label: "Hole",
+    fact: "The tanker's bow broke into her left side about here, just behind her middle, on the side facing the river. The river poured into the rooms under her main deck and the cabins on it.",
+    at: [HERITAGE_HIT_X, 4, 2],
+    floorZ: 0,
+    compartmentId: "crew3",
+    interior: true,
+    view: [-12, 14, 6],
+  },
+  balcony: {
+    id: "balcony",
+    label: "Balconies",
+    fact: "Almost every cabin had its own balcony with rocking chairs, for watching the river go by.",
+    at: [
+      H_BALCONY_X,
+      heritage.beam / 2 - 0.8,
+      H_DECK("Deck 3", H_BALCONY_X) + 1,
+    ],
+    floorZ: H_DECK("Deck 3", H_BALCONY_X),
+    compartmentId: null,
+    interior: false,
+    view: [-10, 14, 3],
+  },
+  "putting-green": {
+    id: "putting-green",
+    label: "Putting Green",
+    fact: "Her top deck had a little putting green for practising golf, out in the sunshine.",
+    at: [H_GREEN_X, 0, H_DECK("Deck 5", H_GREEN_X) + 0.5],
+    floorZ: H_DECK("Deck 5", H_GREEN_X),
+    compartmentId: null,
+    interior: false,
+    view: [-12, 12, 8],
+  },
+  stacks: {
+    id: "stacks",
+    label: "Stacks",
+    fact: "Her two black stacks fold down flat, so she can pass under low bridges on the river.",
+    at: [H_STACK.x, 0, (H_STACK.baseZ + H_STACK.topZ) / 2],
+    floorZ: H_STACK.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-12, 14, 5],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "Her diesel engines were down here. They made her electricity and ran the pumps that turned her paddlewheel.",
+    at: [midOf(heritage, "engine"), 0, 1.8],
+    floorZ: 0,
+    compartmentId: "engine",
+    interior: true,
+    view: [-12, 12, 6],
+  },
+  paddlewheel: {
+    id: "paddlewheel",
+    label: "Paddlewheel",
+    fact: "Her big red paddlewheel at the back pushed her along, like the riverboats of long ago. Two propellers under her that could turn any way helped her steer.",
+    at: [H_STERN_X + 1, 0, H_DECK("Main", H_STERN_X + 1)],
+    floorZ: H_DECK("Main", H_STERN_X + 1),
+    compartmentId: null,
+    interior: false,
+    view: [-16, 10, 4],
+  },
+};
+
+/**
+ * The Atlantic Asphalt's places (spec R13; places ours from her spec): her
+ * bridge on the house aft, her bow that struck the riverboat, her empty
+ * cargo tanks, her engine room, the steering room where her rudder is
+ * turned, her funnel and her free-fall lifeboat. Plain facts; no blame:
+ * why her steering broke is still being checked.
+ */
+const AS_DECK = (deck: string, x: number) => deckZAt(deck, x, asphalt);
+const AS_BRIDGE_X = -66;
+const AS_BOW_X = Math.round((ASPHALT_BH.collision + 3) * 10) / 10;
+const AS_FUNNEL = asphalt.funnels[0];
+const AS_STERN_X = asphalt.stations[0].x;
+const AS_TANK_TOP = AS_DECK("Tank top", 0);
+
+export const ASPHALT_PLACES: Record<(typeof ASPHALT_PLACE_IDS)[number], Place> =
+  {
+    bridge: {
+      id: "bridge",
+      label: "Bridge",
+      fact: "She is steered from up here, on top of the white house at her back. A river pilot comes aboard to steer her up the Mississippi.",
+      at: [AS_BRIDGE_X, 0, AS_DECK("Bridge", AS_BRIDGE_X) + 1.6],
+      floorZ: AS_DECK("Bridge", AS_BRIDGE_X),
+      compartmentId: null,
+      interior: false,
+      view: [-18, -24, 8],
+    },
+    bow: {
+      id: "bow",
+      label: "Bow",
+      fact: "Her bow bumped into the side of the riverboat American Heritage. Under the water it has a round bulb that helps her slip through the water.",
+      at: [AS_BOW_X, 0, AS_DECK("Forecastle", AS_BOW_X) + 1],
+      floorZ: AS_DECK("Forecastle", AS_BOW_X),
+      compartmentId: null,
+      interior: false,
+      view: [18, -24, 6],
+    },
+    "cargo-tanks": {
+      id: "cargo-tanks",
+      label: "Cargo Tanks",
+      fact: "She carries hot asphalt, the black stuff roads are made of, in tanks inside a double hull. That afternoon her tanks were empty: she was going up the river to fill them.",
+      at: [midOf(asphalt, "tank3"), 0, 6],
+      floorZ: AS_TANK_TOP,
+      compartmentId: "tank3",
+      interior: true,
+      view: [-18, -20, 10],
+    },
+    "engine-room": {
+      id: "engine-room",
+      label: "Engine Room",
+      fact: "One big diesel engine turns her one propeller.",
+      at: [midOf(asphalt, "engine"), 0, 6],
+      floorZ: AS_TANK_TOP,
+      compartmentId: "engine",
+      interior: true,
+      view: [-16, -18, 9],
+    },
+    "steering-room": {
+      id: "steering-room",
+      label: "Steering Room",
+      fact: "Machines in this room at the very back turn her rudder. That afternoon her steering broke, and the rudder stayed turned to one side. Investigators are still checking why.",
+      at: [midOf(asphalt, "aft-peak"), 0, 8],
+      // Over the run of her bottom as it rises to the transom (ours).
+      floorZ: 4,
+      compartmentId: "aft-peak",
+      interior: true,
+      view: [-14, -16, 6],
+    },
+    funnel: {
+      id: "funnel",
+      label: "Funnel",
+      fact: "Smoke from her engine comes out of her dark funnel, behind the white house.",
+      at: [AS_FUNNEL.x, 0, (AS_FUNNEL.baseZ + AS_FUNNEL.topZ) / 2],
+      floorZ: AS_FUNNEL.baseZ,
+      compartmentId: null,
+      interior: false,
+      view: [-22, -26, 8],
+    },
+    lifeboat: {
+      id: "lifeboat",
+      label: "Lifeboat",
+      fact: "Her orange lifeboat sits on a slide at the very back, pointing down at the water. If it is ever needed, it slides off and drops into the river.",
+      at: [AS_STERN_X + 3, 0, AS_DECK("Main", AS_STERN_X + 3) + 4],
+      floorZ: AS_DECK("Main", AS_STERN_X + 3),
+      compartmentId: null,
+      interior: false,
+      view: [-16, -14, 5],
+    },
+  };
+
+/**
  * The Olympic's places (spec R21): the Titanic's, named and placed the
  * same (the same frames and decks), with her own facts where the
  * Titanic's tell of the iceberg. The Hawke struck far aft, by her back
@@ -1233,6 +1442,8 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   icon: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
   normandie: NORMANDIE_PLACE_IDS.map((id) => NORMANDIE_PLACES[id]),
   arizona: ARIZONA_PLACE_IDS.map((id) => ARIZONA_PLACES[id]),
+  heritage: HERITAGE_PLACE_IDS.map((id) => HERITAGE_PLACES[id]),
+  asphalt: ASPHALT_PLACE_IDS.map((id) => ASPHALT_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

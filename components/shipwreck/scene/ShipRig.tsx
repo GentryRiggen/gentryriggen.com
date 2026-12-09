@@ -152,7 +152,7 @@ function cruiseSideLights(spec: ShipSpec): [number, number, number][] {
  * By day her lights barely show (the sun outshines them; her portholes
  * read as dark glass): the panes run at this share.
  */
-const DAY_LIGHTS = 0.025;
+export const DAY_LIGHTS = 0.025;
 
 /** How long her lights flicker at the blackout before going out (shown s). */
 export const BLACKOUT_FLICKER_S = 2.5;

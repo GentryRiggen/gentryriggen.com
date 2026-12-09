@@ -33,6 +33,11 @@ import {
  *   inside it opens too only when the bow goes past the wing's inner
  *   wall: its part of the hole the bow cuts in that wall (`innerHole`; the
  *   wall is flat and upright, so no inset of her outer hull applies).
+ * - Over her hull's top, where her upperworks stand in the blow
+ *   (`ShipSpec.ramSideTopZ`: the American Heritage's deck 2 house), the
+ *   hole is a third piece, into the upperworks box there (its own
+ *   `halfBreadthM` is her side at those heights). Every other ship's side
+ *   ends at her sheer, as before.
  * - A dent (`RamDamage.holed` false): no openings.
  *
  * The rammer (`crushOpenings`, R10): her bow crushed `reachM` aft of her
@@ -62,15 +67,44 @@ function hullOf(spec: ShipSpec): ReturnType<typeof buildHull> {
   return h;
 }
 
+/** Her side's top in the blow at x (`ShipSpec.ramSideTopZ`, else her
+ *  sheer). */
+function sideTopZ(spec: ShipSpec, x: number): number {
+  return spec.ramSideTopZ ? spec.ramSideTopZ(x) : spec.sheerZ(x);
+}
+
+/** Her upperworks' box at x holding height z (one with an id: a box the
+ *  sim can flood), or null. */
+function boxAt(
+  spec: ShipSpec,
+  x: number,
+  z: number
+): ShipSpec["superstructure"][number] | null {
+  for (const b of spec.superstructure) {
+    if (!b.id || x < b.fromX || x > b.toX) continue;
+    const base = b.baseZ ?? spec.sheerZ(x);
+    if (z >= base && z <= b.topZ) return b;
+  }
+  return null;
+}
+
 /** The struck ship at the hit, for `ramDamage`. */
 export function ramTargetAt(
   spec: ShipSpec,
   hitX: number,
-  speedMs: number
+  speedMs: number,
+  pinned?: boolean
 ): RamTarget {
-  const sheer = spec.sheerZ(hitX);
+  const sheer = sideTopZ(spec, hitX);
   const hull = hullOf(spec);
-  const side = (z: number) => hullHalfBreadth(hull, hitX, z);
+  const hullTop = sectionAt(hull, hitX).zt;
+  // Over her hull's top (`ramSideTopZ` only): her upperworks' walls.
+  const side = (z: number) => {
+    const hb = hullHalfBreadth(hull, hitX, z);
+    if (hb > 0 || !spec.ramSideTopZ || z <= hullTop) return hb;
+    const box = boxAt(spec, hitX, z);
+    return box ? (box.halfBreadthM ?? hullHalfBreadth(hull, hitX, hullTop)) : 0;
+  };
   let outer = 0;
   for (let k = 0; k <= SECTION_SAMPLES; k += 1)
     outer = Math.max(outer, side((sheer * k) / SECTION_SAMPLES));
@@ -84,6 +118,7 @@ export function ramTargetAt(
     speedMs,
     yawArmM: hitX - spec.lcg,
     yawGyrationM: YAW_GYRATION * spec.lbp,
+    ...(pinned ? { pinned } : {}),
   };
 }
 
@@ -95,6 +130,9 @@ export interface RamHit {
   blow: RamBlow;
   /** Her own speed at the blow (m/s). */
   targetSpeedMs: number;
+  /** A wharf on her far side pins her (`RamTarget.pinned`). Missing:
+   *  free. */
+  pinned?: boolean;
 }
 
 export interface RamResult {
@@ -107,8 +145,16 @@ function isMain(c: Compartment): boolean {
   return !c.span || c.span.side === "centre";
 }
 
+/** A room a piece of hole opens into: a compartment, or (over her hull's
+ *  top, `ramSideTopZ`) an upperworks box. */
+interface Room {
+  id: string;
+  fromX: number;
+  toX: number;
+}
+
 interface Piece {
-  comp: Compartment;
+  comp: Room;
   from: number;
   to: number;
   area: number;
@@ -121,7 +167,7 @@ interface Piece {
 function addPiece(
   pieces: Map<string, Piece>,
   key: string,
-  comp: Compartment,
+  comp: Room,
   from: number,
   to: number,
   area: number,
@@ -196,7 +242,7 @@ export function ramOpenings(
   bow: BowShape,
   hit: RamHit
 ): RamResult {
-  const tg = ramTargetAt(target, hit.hitX, hit.targetSpeedMs);
+  const tg = ramTargetAt(target, hit.hitX, hit.targetSpeedMs, hit.pinned);
   const damage = ramDamage(bow, tg, hit.blow);
   if (!damage.holed) return { damage, openings: [] };
   const { hole } = damage;
@@ -230,30 +276,44 @@ export function ramOpenings(
   // Under her waterline and over it, each its own opening: the sim
   // samples an opening at a few heights, and a tall one would miss a thin
   // strip under the water.
+  // Over her hull's top (her upperworks in the blow, `ramSideTopZ`):
+  // the box there takes it.
   const T = target.draught;
-  const bands = [
-    ["under", -Infinity, T],
-    ["over", T, Infinity],
-  ] as const;
+  const hull = hullOf(target);
   const add = (
     comp: Compartment,
     rows: readonly HoleRow[],
     xa: number,
     xb: number
   ) => {
+    const top = target.ramSideTopZ
+      ? sectionAt(hull, (xa + xb) / 2).zt
+      : Infinity;
+    const bands = [
+      ["under", -Infinity, T],
+      ["over", T, top],
+      ["upper", top, Infinity],
+    ] as const;
     for (const [band, zA, zB] of bands) {
       const o = overlap(rows, hit.hitX, xa, xb, zA, zB);
-      if (o.area > 0)
-        addPiece(
-          pieces,
-          `${comp.id}|${band}`,
-          comp,
-          o.from,
-          o.to,
-          o.area,
-          o.zLow,
-          o.zHigh
-        );
+      if (o.area <= 0) continue;
+      const box =
+        band === "upper"
+          ? boxAt(target, (o.from + o.to) / 2, (o.zLow + o.zHigh) / 2)
+          : null;
+      const room: Room = box
+        ? { id: box.id!, fromX: box.fromX, toX: box.toX }
+        : comp;
+      addPiece(
+        pieces,
+        `${room.id}|${band}`,
+        room,
+        o.from,
+        o.to,
+        o.area,
+        o.zLow,
+        o.zHigh
+      );
     }
   };
   for (let i = 0; i < xs.length - 1; i += 1) {

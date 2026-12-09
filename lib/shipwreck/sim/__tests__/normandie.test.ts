@@ -29,9 +29,12 @@ describe("the Normandie's data", () => {
   it("is in the registry, a fire at Pier 88 at 2:30 PM", () => {
     expect(getShip("normandie")).toBe(normandie);
     expect(SHIPS.normandie).toBe(normandie);
-    // Right after the Icon of the Seas (1.35), as the plan set the order
-    // (later ships join after her).
-    expect(SHIP_IDS.indexOf("normandie")).toBe(SHIP_IDS.indexOf("icon") + 1);
+    // After the Icon of the Seas (1.35) and the American Heritage (1.39,
+    // which its plan put before her), the Arizona after her.
+    expect(SHIP_IDS.indexOf("normandie")).toBeGreaterThan(
+      SHIP_IDS.indexOf("heritage")
+    );
+    expect(SHIP_IDS.indexOf("arizona")).toBe(SHIP_IDS.indexOf("normandie") + 1);
     expect(normandie.cause).toBe("fire");
     expect(normandie.clockStartS).toBe(14.5 * 3600);
     expect(normandie.seaDepthM).toBeGreaterThanOrEqual(12);

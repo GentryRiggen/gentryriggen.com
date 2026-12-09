@@ -59,6 +59,8 @@ export default function Timeline({ store }: TimelineProps) {
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
     ram: useStore(store, (s) => s.ram),
+    // The river crash's "Steering works": the words say she steams past.
+    steeringWorks: useStore(store, (s) => s.steeringWorks),
   });
   // The runner stores a new track object every frame while it computes:
   // follow only the number of events (and a new run), not the object.

@@ -836,7 +836,7 @@ export class AfternoonEffects {
    * Coal smoke from all four funnels, trailing aft on the wind of her way
    * and thinning as her steam fails (her headway's half-life); white steam
    * blowing off after the second explosion. Stops as each funnel falls or
-   * goes under.
+   * goes under. None from a ship moored at a wharf (her engines stopped).
    */
   private funnelSmoke(f: AfternoonFrame, mdl: TitanicHandles) {
     const t = f.t;
@@ -867,7 +867,9 @@ export class AfternoonEffects {
       const top = this.v.set(-0.6, data.topZ - data.baseZ - 0.3, 0);
       fg.localToWorld(top);
       const alive = !fallen && top.y > 0.5 && !data.dummy;
-      const target = alive ? steamFails : 0;
+      // A ship lying at a wharf (`spec.moored`) has her engines stopped:
+      // no smoke from her stacks.
+      const target = alive && !this.spec.moored ? steamFails : 0;
       this.smoke[i] += (target - this.smoke[i]) * ease;
       const strength = this.smoke[i];
       if (strength < 0.01) continue;

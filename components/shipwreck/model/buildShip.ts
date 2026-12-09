@@ -20,6 +20,8 @@ import {
 import { HULL_FRACTIONS } from "./hullSurface";
 import type {
   Block,
+  FretBay,
+  FretPost,
   GantryRecipe,
   House,
   LightSpot,
@@ -55,6 +57,16 @@ export interface QualitySettings {
   rigging: boolean;
   /** The plating's rivet and seam normal map. */
   rivets: boolean;
+  /**
+   * A riverboat's gingerbread (`ShipRecipe.fretwork`): "full" brackets
+   * and balusters, "simple" fewer, "sparse" fewer and every other post.
+   */
+  fretwork: "full" | "simple" | "sparse";
+  /**
+   * Which recipe details are drawn (`BoxPart.lod`, a slide's `lod`): 0
+   * those without a level, 1 also medium's, 2 everything.
+   */
+  detail: 0 | 1 | 2;
 }
 
 export const QUALITY: Record<ModelQuality, QualitySettings> = {
@@ -68,6 +80,8 @@ export const QUALITY: Record<ModelQuality, QualitySettings> = {
     rails: true,
     rigging: true,
     rivets: true,
+    fretwork: "full",
+    detail: 2,
   },
   medium: {
     colStep: 1.8,
@@ -79,6 +93,8 @@ export const QUALITY: Record<ModelQuality, QualitySettings> = {
     rails: false,
     rigging: false,
     rivets: false,
+    fretwork: "simple",
+    detail: 1,
   },
   low: {
     colStep: 2.8,
@@ -90,6 +106,8 @@ export const QUALITY: Record<ModelQuality, QualitySettings> = {
     rails: false,
     rigging: false,
     rivets: false,
+    fretwork: "sparse",
+    detail: 0,
   },
 };
 
@@ -172,6 +190,9 @@ export interface ShipPartData {
   bollards: Placement[];
   /** Railing posts' feet. */
   posts: V3[];
+  /** A riverboat's gingerbread posts and balustrade bays (`fretwork`). */
+  fretPosts: FretPost[];
+  fretBays: FretBay[];
   lines: LineList;
   /** Indices of the funnels and boats that ride on this part. */
   funnels: number[];
@@ -1207,7 +1228,7 @@ function buildFittings(ctx: Ctx): void {
   }
 
   for (const b of r.boxes ?? []) {
-    if (!inPart(ctx, b.c)) continue;
+    if ((b.lod ?? 0) > q.detail || !inPart(ctx, b.c)) continue;
     box(paint, b.c, b.size, rgb(b.color), b.yaw ?? 0, b.pitch ?? 0);
   }
   for (const b of r.variantBoxes ?? []) {
@@ -2053,7 +2074,7 @@ function buildCruiseParts(ctx: Ctx): void {
   const paint = ctx.d.paint;
   const seg = q.cylSeg;
   for (const sl of r.slides ?? []) {
-    if (!inPart(ctx, sl.points[0])) continue;
+    if ((sl.lod ?? 0) > q.detail || !inPart(ctx, sl.points[0])) continue;
     tube(paint, sl.points, sl.r, Math.max(6, seg), rgb(sl.color));
   }
   const white = rgb(0xf2f2ee);
@@ -2243,6 +2264,16 @@ function buildLinesAndInstances(ctx: Ctx): void {
     ctx.d.benches = r.benches.filter((b) => inPart(ctx, b.p));
     ctx.d.bollards = r.bollards.filter((b) => inPart(ctx, b.p));
   }
+  if (r.fretwork) {
+    // Every other post at low quality: the bays still run unbroken.
+    const every = q.fretwork === "sparse" ? 2 : 1;
+    ctx.d.fretPosts = r.fretwork.posts.filter(
+      (f, i) => i % every === 0 && inPart(ctx, f.p)
+    );
+    ctx.d.fretBays = r.fretwork.bays.filter((b) =>
+      inPart(ctx, scale(add(b.a, b.b), 0.5))
+    );
+  }
   if (q.vents) {
     ctx.d.vents = r.vents.filter((v) => inPart(ctx, v.p));
     ctx.d.drums = (r.drums ?? []).filter((v) => inPart(ctx, v.p));
@@ -2314,6 +2345,8 @@ export function buildShipPart(
     benches: [],
     bollards: [],
     posts: [],
+    fretPosts: [],
+    fretBays: [],
     lines: { pos: [], col: [] },
     funnels: [],
     boats: [],
@@ -2414,6 +2447,8 @@ export function splitAtHinge(
       benches: d.benches.filter((v) => keep(v.p)),
       bollards: d.bollards.filter((v) => keep(v.p)),
       posts: d.posts.filter(keep),
+      fretPosts: d.fretPosts.filter((f) => keep(f.p)),
+      fretBays: d.fretBays.filter((b) => keep(scale(add(b.a, b.b), 0.5))),
       lines: cut(d.lines),
       funnels: fwd ? [] : d.funnels,
       boats: fwd ? [] : d.boats,

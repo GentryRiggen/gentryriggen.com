@@ -1,5 +1,5 @@
 import { leanFromUpright } from "./lean";
-import { ramFate, ramSank } from "./ram/fate";
+import { ramFate, ramSank, type RamFate } from "./ram/fate";
 import { rammerHitXFor } from "./ram/hit";
 import { rammerTurnAtS } from "./ram/motion";
 import { isRamSpec } from "./ram/ramSpec";
@@ -107,6 +107,40 @@ export function isShipRammerStory(
   return kind !== undefined && kind !== "hawke" && !isRamSpec(ship);
 }
 
+/**
+ * The river crash: the American Heritage's Atlantic Asphalt crash (spec
+ * R13), or a ship in it. A ship-rammer story told on a sunny afternoon at
+ * a wharf, with its own words (no fog), and the only one where the
+ * rammer's steering can be kept working (R9: `RammerSpec.passBy`).
+ */
+const RIVER_CRASHES: readonly ShipId[] = ["heritage"];
+
+/** Is this the river crash (the American Heritage's story, or a ship in
+ *  it), not ram mode? */
+export function isRiverCrash(
+  ship: Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
+): boolean {
+  const story = ship.story ?? ship.id;
+  return (
+    isShipRammerStory(ship) &&
+    story !== undefined &&
+    RIVER_CRASHES.includes(story)
+  );
+}
+
+/** Her rammer's steering works and she steams past (R9 of the Heritage). */
+function passesBy(ship: Partial<Pick<ShipSpec, "rammer">>): boolean {
+  return ship.rammer?.passBy === true;
+}
+
+/** Which side of her lies against the wharf (a ship moored at one), else
+ *  null. */
+function wharfSideOf(
+  ship: Partial<Pick<ShipSpec, "moored">>
+): "port" | "starboard" | null {
+  return ship.moored?.side ?? null;
+}
+
 export function storyOf(
   ship: StoryShip,
   /** Torpedo and mine ships: how many hit (a What if may have more than one). */
@@ -154,9 +188,11 @@ export function storyOf(
     const by = rammerName(ship);
     const story = storyIdFor(ship);
     const night = story !== undefined && NIGHT_COLLISIONS.includes(story);
+    // Steering works (R9 of the Heritage): she steams past.
+    const By = by.charAt(0).toUpperCase() + by.slice(1);
     return {
       cause: by,
-      justHit: `Just hit by ${by}`,
+      justHit: passesBy(ship) ? `${By} steams past` : `Just hit by ${by}`,
       justBefore: `Just before ${by}`,
       period: night ? "night" : "afternoon",
       realLabel: night ? "The real night" : "The real afternoon",
@@ -249,6 +285,8 @@ export function runInCaption(
   if (ship.cause === "collision") {
     if (ship.rammer && isRamSpec(ship))
       return ramRunInCaption(ship, ship.rammer, t);
+    if (ship.rammer && isRiverCrash(ship))
+      return riverRunInCaption(ship, ship.rammer, t);
     if (ship.rammer && isShipRammerStory(ship))
       return fogRunInCaption(ship, ship.rammer, t);
     const turn = ship.rammer ? rammerTurnAtS(ship.rammer) : 0;
@@ -323,6 +361,48 @@ function ramRunInCaption(
       : `${TheShip(r)} steams straight at ${theShip(target)}'s ${side} side.`;
   const note = madeUpNote(r, target);
   return note ? `${line} ${note}` : line;
+}
+
+/** The river crash's run-in: shown seconds before the blow when the
+ *  rammer comes up the river and her steering breaks (R13 of the Heritage). */
+export const RIVER_TURN_S = 20;
+
+/** How the river's run-in names a rammer first: "A big tanker, the
+ *  Atlantic Asphalt,". */
+const RIVER_RAMMER_WORDS: Partial<Record<ShipId, string>> = {
+  asphalt: "A big tanker",
+  heritage: "A paddlewheel riverboat",
+};
+
+/**
+ * The river crash's run-in (the American Heritage's afternoon, spec R13):
+ * a sunny day on the big river, her tied up at the wharf with her
+ * passengers getting off; the rammer comes up the river, her steering
+ * breaks and she turns toward the bank; she can't stop in time. With her
+ * steering working (R9: `passBy`) she stays out in the river and steams
+ * safely past. An accident in plain words, never an attack.
+ */
+function riverRunInCaption(
+  ship: Partial<Pick<ShipSpec, "id" | "name">>,
+  rammer: NonNullable<ShipSpec["rammer"]>,
+  t: number
+): string {
+  const r = getShip(rammer.kind as ShipId);
+  const id = ship.id ?? "heritage";
+  if (t < -RIVER_TURN_S) {
+    const her = `The ${ship.name ?? "American Heritage"}`;
+    return id === "heritage"
+      ? `A sunny day on the big river. ${her} is tied up at the wharf, and her passengers are getting off.`
+      : `A sunny day on the big river. ${her} is tied up at the wharf.`;
+  }
+  const kind = RIVER_RAMMER_WORDS[r.id];
+  const who = kind ? `${kind}, the ${r.name},` : `The ${r.name}`;
+  if (rammer.passBy)
+    return t >= -RAM_LATE_S
+      ? `${TheShip(r)} steams safely past.`
+      : `${who} comes up the river. Her steering works, so she stays out in the river.`;
+  if (t >= -RAM_LATE_S) return `${TheShip(r)} can't stop in time!`;
+  return `${who} comes up the river. Her steering breaks, and she turns toward the bank!`;
 }
 
 /** The fog's run-in: shown seconds before the blow when the rammer is
@@ -476,6 +556,10 @@ export function captionText(
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
+  // The river crash (the American Heritage's afternoon, or a ship in
+  // it): its own words in the sun at the wharf.
+  if (ship.cause === "collision" && isRiverCrash(ship))
+    return riverCaption(event, ship, ctx);
   if (ship.cause === "collision" && isShipRammerStory(ship))
     return storstadCaption(event, ship, ctx);
   // A moment is only a wave, fire, air-raid or Storstad-crash ship's: no
@@ -1150,6 +1234,94 @@ function storstadCaption(
   }
 }
 
+/**
+ * Which way she leans in the river crash: "toward the river" or "toward
+ * the wharf" for a ship moored at it, else "to her left/right side".
+ */
+function riverLeanWords(
+  ship: Partial<Pick<ShipSpec, "moored">>,
+  listDeg: number
+): string {
+  const side = listDeg >= 0 ? "starboard" : "port";
+  const wharf = wharfSideOf(ship);
+  if (wharf === null) return `to her ${sideWord(side)} side`;
+  return side === wharf ? "toward the wharf" : "toward the river";
+}
+
+/**
+ * The river crash's captions (the American Heritage's afternoon, spec
+ * R13, or a ship in it, or the Atlantic Asphalt struck by the riverboat):
+ * the bump into her side, the rammer pushing again before she drifts
+ * away, the river coming in and her lean toward the river, her lying down
+ * on her side at the wharf. With the rammer's steering working (R9) she
+ * steams safely past instead. An accident in plain words: nobody attacks,
+ * and nothing of anyone hurt.
+ */
+function riverCaption(
+  e: Pick<CaptionEvent, "kind"> & { index?: number },
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const depth = `${ship.seaDepthM.toLocaleString("en-US")}\u00a0m`;
+  const R = RammerName(ship);
+  const lean = riverLeanWords(ship, ctx.listDeg ?? 0);
+  const onSide = leanFromUpright(ctx.listDeg ?? 0) >= STORSTAD_SIDE_DEG;
+  switch (e.kind) {
+    case "collision": {
+      if (passesBy(ship))
+        return `${R} steams safely past. Nothing touches her.`;
+      const rammer = ship.rammer!;
+      const holes = ctx.openings ?? ship.realNight;
+      const bump = `Bump! ${R}'s bow crashes into her ${sideWord(rammer.side)} side.`;
+      if (holes.length === 0) return `${bump} Her side holds.`;
+      const n = Math.max(1, mainRoomsOpened(ship, holes));
+      const rooms = `${countWord(n).toLowerCase()} big ${n === 1 ? "room" : "rooms"}`;
+      return rammer.staysIn
+        ? `${bump} Her bow stays pressed in, like a plug, but river water still squeezes into ${rooms}.`
+        : `${bump} River water starts to come into ${rooms}.`;
+    }
+    case "backs-out":
+      return `${R} pushes into her again, then slowly drifts away. Now the river rushes in through the big hole.`;
+    case "leaning":
+      return `Water comes in, and she leans over ${lean}.`;
+    case "on-her-side":
+      return wharfSideOf(ship) === null
+        ? `She lies down on her side.`
+        : `She lies down on her side at the wharf.`;
+    case "lights-flicker":
+      return ctx.lightsOut ? null : "The lights flicker.";
+    case "lights-out":
+      return "The lights go out inside her.";
+    case "bow-lands":
+      return `Her bow touches the river bed, only ${depth} down.`;
+    case "stern-lands":
+      return `Her stern touches the river bed, only ${depth} down.`;
+    case "bow-under":
+      return "The bow slips under the water.";
+    case "stern-under":
+      return ctx.endsFloated
+        ? "Her stern goes under."
+        : "The stern slips under. She has sunk.";
+    case "breakup":
+      return "The ship breaks in two.";
+    case "floating-steady":
+      if (passesBy(ship))
+        return ctx.onFloor
+          ? "She stays at the wharf, safe and dry, resting on the shallow river bed."
+          : "She stays tied up at the wharf, safe and dry.";
+      if (ctx.onFloor)
+        return onSide
+          ? "The water stops rising. She lies on her side at the wharf, with part of her still above the water."
+          : "The water stops rising. She rests on the river bed, still partly above the water.";
+      return "The water stops rising. Her walls are holding, and she is staying afloat!";
+    case "capsized":
+      return "She turns upside down.";
+    // Nothing scripted in her story: no rockets, steam, blasts or boats.
+    default:
+      return null;
+  }
+}
+
 /** Her lean when she is said to lean over (the Storstad crash, degrees). */
 const STORSTAD_LEAN_DEG = 8;
 /** Past this lean she is said to roll onto her side (degrees). */
@@ -1809,6 +1981,22 @@ const MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * The river crash's marks (the American Heritage's afternoon, R13): her
+ * touching the river bed at the wharf (the sim's `aground`), not "Stern
+ * on the rocks"; "Stays afloat" only for a run that ends afloat (resting
+ * on the river bed is not).
+ */
+function riverMarkOf(
+  kind: SimEvent["kind"],
+  track: Pick<SimTrack, "outcome">
+): [MarkKind, string] | undefined {
+  if (kind === "aground") return ["aground", "On the river bed"];
+  if (kind === "floating-steady")
+    return track.outcome === "floated" ? MARK_OF[kind] : undefined;
+  return MARK_OF[kind];
+}
+
+/**
  * A fire's marks (R9, R10): her roll past 45° (the sim's `aground`) is
  * "Rolls over"; her lights. Her rest on the mud (`floating-steady`) is
  * not "Stays afloat", so it has none.
@@ -1841,18 +2029,23 @@ export const LATE_HIT_MARK_S = 600;
 export function timelineMarks(
   track: SimTrack | null,
   ship: Pick<ShipSpec, "clockStartS"> &
-    Partial<Pick<ShipSpec, "shelter" | "cause">> = titanic
+    Partial<
+      Pick<ShipSpec, "shelter" | "cause" | "id" | "story" | "rammer">
+    > = titanic
 ): TimelineMark[] {
   if (!track) return [];
   const seen = new Set<MarkKind>();
   const out: TimelineMark[] = [];
+  const river = ship.cause === "collision" && isRiverCrash(ship);
   for (const e of track.events) {
     const m =
       ship.cause === "fire"
         ? FIRE_MARK_OF[e.kind]
         : ship.cause === "bomb"
           ? BOMB_MARK_OF[e.kind]
-          : MARK_OF[e.kind];
+          : river
+            ? riverMarkOf(e.kind, track)
+            : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -2394,6 +2587,8 @@ export function endWords(
   if (ship.cause === "fire") return fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
+  if (ship.cause === "collision" && isRiverCrash(ship))
+    return riverEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isShipRammerStory(ship))
     return storstadEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision")
@@ -2645,6 +2840,119 @@ function storstadEnd(
   };
 }
 
+/** Her real afternoon, for her end card (the American Heritage's, R13). */
+const HERITAGE_REAL =
+  "On the real afternoon she lay down on her side at the wharf about 22 minutes after the tanker hit her.";
+
+/** Past this lean she lies on her side (the river crash's end, degrees):
+ *  the spec's R5 "past 60°". */
+const RIVER_SIDE_DEG = 60;
+
+/** The shown time she first leaned past `RIVER_SIDE_DEG`, or null. */
+function onSideAt(track: SimTrack): number | null {
+  const f = track.frames.find(
+    (x) => leanFromUpright(x.listDeg) >= RIVER_SIDE_DEG
+  );
+  return f ? f.realT : null;
+}
+
+/**
+ * The river crash's ends (the American Heritage's own afternoon, spec
+ * R13): the sim's outcome in words, then her real afternoon. Her steering
+ * working (R9), her side holding, her settling upright on the shallow
+ * river bed, or lying down on her side at the wharf (her real end: why,
+ * for her real run; what a What if changed, for one). No numbers of
+ * people, no blame.
+ */
+function riverEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  holes: number,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const by = rammerName(ship);
+  const By = by.charAt(0).toUpperCase() + by.slice(1);
+  if (passesBy(ship))
+    return {
+      outcome,
+      title: "She stayed safe at the wharf!",
+      lines: [
+        `${By}'s steering worked, so she stayed out in the river and steamed safely past. The ${ship.name} stayed tied up at the wharf, and her passengers walked off.`,
+        HERITAGE_REAL,
+      ],
+    };
+  const fixes = [
+    ...(ctx.bowStays ? [`${by}'s bow kept in the hole`] : []),
+    ...(ctx.portholesOpen === false ? ["her main deck's doors shut"] : []),
+    ...(ctx.doorsClosed ? ["her inside doors shut"] : []),
+  ];
+  const last = track.frames[track.frames.length - 1];
+  const lean = leanFromUpright(last?.listDeg ?? 0);
+  const onFloor = (last?.groundedParts.length ?? 0) > 0;
+  if (outcome === "floated" && !onFloor)
+    return {
+      outcome,
+      title: "She stayed afloat!",
+      lines: [
+        holes === 0
+          ? "With no hole in her side, she stayed tied up at the wharf."
+          : fixes.length > 0
+            ? `With ${andList(fixes)}, her walls held, and the water stayed in the rooms ${by} opened.`
+            : `Her walls held, and the water stayed in the rooms ${by} opened.`,
+        HERITAGE_REAL,
+      ],
+    };
+  if ((outcome === "floated" || outcome === "aground") && lean < RIVER_SIDE_DEG)
+    return {
+      outcome,
+      title: "She settled on the river bed",
+      lines: [
+        fixes.length > 0
+          ? `With ${andList(fixes)}, she stayed upright. The river at the wharf is not very deep, so she sat down on the bottom with most of her still above the water.`
+          : "The river at the wharf is not very deep, so she sat down on the bottom, upright, with most of her still above the water.",
+        HERITAGE_REAL,
+      ],
+    };
+  if (outcome === "floated" || outcome === "aground") {
+    const at = onSideAt(track) ?? track.endT;
+    const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
+    const real = ctx.realSpot === true && fixes.length === 0;
+    return {
+      outcome,
+      title: `She lay down on her side at ${clockText(at, ship.clockStartS).replace(" ", "\u00a0")}`,
+      lines: [
+        `${durationWords(fromHit)} after ${by} hit her, she lay down on her side at the wharf. The river there is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`,
+        real
+          ? "The river came in through the big hole. Then it spread through doors left open inside her and on her main deck, until she leaned over toward the river."
+          : fixes.length > 0
+            ? `With ${andList(fixes)}, she lasted longer. ${HERITAGE_REAL}`
+            : HERITAGE_REAL,
+      ],
+    };
+  }
+  if (outcome === "capsized")
+    return {
+      outcome,
+      title: "She turned upside down",
+      lines: [
+        "She floats upside down, held up by air trapped inside her.",
+        HERITAGE_REAL,
+      ],
+    };
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
+  return {
+    outcome,
+    title: `${ship.name} sank at ${clockText(at, ship.clockStartS)}`,
+    lines: [
+      `She ${outcome === "broke-in-two" ? "broke in two and sank" : "sank"} ${durationWords(fromHit)} after ${by} hit her. She lies on the river bed, ${depthWords(ship.seaDepthM)} down.`,
+      HERITAGE_REAL,
+    ],
+  };
+}
+
 /**
  * A crossover's end card (another ship in her wreck, `ShipSpec.story`):
  * what happened to her, and that the real ship of that story was another
@@ -2692,6 +3000,21 @@ function crossoverEnd(
   // only; no rooms opened, nothing "sank".
   if (ship.cause === "fire")
     return fireCrossoverEnd(track, name, realName, different, outcome);
+  // The river crash with the rammer's steering working (R9 of the
+  // Heritage): nothing touched her.
+  if (ship.cause === "collision" && isRiverCrash(ship) && passesBy(ship)) {
+    const By = what.charAt(0).toUpperCase() + what.slice(1);
+    return {
+      outcome,
+      title: `The ${name} stayed safe at the wharf!`,
+      lines: [
+        `${By}'s steering worked, so she steamed safely past and never touched her.`,
+        swapped
+          ? `In real life it was the ${name}'s steering that broke, and she hit the ${realName}.`
+          : `On the real afternoon the tanker's steering broke, and the ${realName} lay down on her side at the wharf.`,
+      ],
+    };
+  }
   // The story's own ship stayed afloat (the Olympic): say so (R14, R15).
   // The Storstad struck by the Empress: she really stayed afloat.
   const survived = STORY_SURVIVED.includes(real.id) || swapped;
@@ -2758,6 +3081,24 @@ function crossoverEnd(
         vsReal,
       ],
     };
+  // At the wharf in the river (the Heritage's story): the shallow river
+  // bed, not rocks.
+  if (outcome === "aground" && isRiverCrash(ship)) {
+    const last = track.frames[track.frames.length - 1];
+    const onSide = leanFromUpright(last?.listDeg ?? 0) >= RIVER_SIDE_DEG;
+    return {
+      outcome,
+      title: onSide
+        ? `The ${name} lay down on her side at the wharf`
+        : `The ${name} settled on the river bed`,
+      lines: [
+        onSide
+          ? "The river at the wharf is not very deep, so she came to rest on her side on the bottom, part of her still above the water."
+          : "The river at the wharf is not very deep, so she sat down on the bottom, still partly above the water.",
+        vsReal,
+      ],
+    };
+  }
   if (outcome === "aground")
     return {
       outcome,
@@ -2848,12 +3189,21 @@ export { ramFate, ramSank, type RamFate } from "./ram/fate";
  * The ending a ram run records and its end card shows, for the struck
  * ship (`ramFate`): "floor" is sunk there (she rests on the 20 m bottom,
  * so the card says "Look at the wreck" and finds no `floated` ending):
- * `broke-in-two` if she broke, else `sank`. Any other fate is the sim's
- * own ending (`outcomeOf`).
+ * `broke-in-two` if she broke, else `sank`; "capsized" (rolled past 90°,
+ * floating so) is `capsized`, never `floated`. Any other fate is the
+ * sim's own ending (`outcomeOf`).
  */
 export function ramOutcomeOf(track: SimTrack): OutcomeId {
-  if (ramFate(track) !== "floor") return outcomeOf(track);
+  const fate = ramFate(track);
+  if (fate === "capsized") return "capsized";
+  if (fate !== "floor") return outcomeOf(track);
   return track.brokeAtT !== null ? "broke-in-two" : "sank";
+}
+
+/** What became of a ship that did not stay afloat in ram mode, for the
+ *  end card's title: "sank", or "turned over" (capsized). */
+function ramGoneWords(fate: RamFate): string {
+  return fate === "capsized" ? "turned over" : "sank";
 }
 
 /**
@@ -2876,13 +3226,19 @@ export function ramEndWords(
   const rSank = ramSank(rFate);
   const T = TheShip(ship);
   const R = TheShip(rammerSpec);
+  // A capsized ship (rolled past 90°, floating so) is no ship afloat: it
+  // "turned over" (1.39).
+  const tGone = ramGoneWords(tFate);
+  const rGone = ramGoneWords(rFate);
   const title =
     tSank && rSank
-      ? "Both ships sank"
+      ? tGone === rGone
+        ? `Both ships ${tGone}`
+        : `${T} ${tGone}, and ${theShip(rammerSpec)} ${rGone}`
       : tSank
-        ? `${T} sank`
+        ? `${T} ${tGone}`
         : rSank
-          ? `${R} sank, ${theShip(ship)} stayed afloat`
+          ? `${R} ${rGone}, ${theShip(ship)} stayed afloat`
           : "Both ships stayed afloat!";
   const sea = `The sea off Cowes is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
   const lines: string[] = [];
@@ -2898,6 +3254,10 @@ export function ramEndWords(
   } else if (tFate === "floor") {
     lines.push(
       `${T} ${target.brokeAtT !== null ? "broke in two and settled" : "filled with water and settled"} onto the bottom. ${sea}`
+    );
+  } else if (tFate === "capsized") {
+    lines.push(
+      `${T} filled with water on one side and rolled right over. She floats on her side or upside down, held up by the air trapped in her decks.`
     );
   } else {
     const holes = ship.realNight;
@@ -2915,14 +3275,17 @@ export function ramEndWords(
   lines.push(
     rFate === "sank"
       ? `${R}'s crumpled front filled with water, and she sank${tSank ? " too" : ""}.`
-      : rFate === "floor"
-        ? `${R}'s crumpled front filled with water, and she settled onto the bottom${tSank ? " too" : ""}. ${rSea}`
-        : rammerSpec.realNight.length === 0
-          ? `${R}'s bow was only dented, and she floated on.`
-          : // The wall behind held only when her crush opened one room.
-            new Set(rammerSpec.realNight.map((o) => o.compartmentId)).size === 1
-            ? `${R}'s front was crumpled and took in some water, but the wall behind it held, and she floated on.`
-            : `${R}'s front was crumpled and took in water, but she floated on.`
+      : rFate === "capsized"
+        ? `${R}'s crumpled front filled with water, and she rolled right over${tSank ? " too" : ""}.`
+        : rFate === "floor"
+          ? `${R}'s crumpled front filled with water, and she settled onto the bottom${tSank ? " too" : ""}. ${rSea}`
+          : rammerSpec.realNight.length === 0
+            ? `${R}'s bow was only dented, and she floated on.`
+            : // The wall behind held only when her crush opened one room.
+              new Set(rammerSpec.realNight.map((o) => o.compartmentId)).size ===
+                1
+              ? `${R}'s front was crumpled and took in some water, but the wall behind it held, and she floated on.`
+              : `${R}'s front was crumpled and took in water, but she floated on.`
   );
   lines.push("It was an accident, and nobody was hurt.");
   const note = madeUpNote(rammerSpec, ship);
@@ -2965,6 +3328,8 @@ export function historyNote(
       return `This never really happened: in real life it was the ${ship.name} that bumped into the ${END_NAME[real.id] ?? real.name}. ${historyNote(real)}`;
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
+  if (ship.id === "heritage")
+    return "What really happened: it was an accident. The tanker's steering broke. Everyone got off onto the wharf or was helped out of the river by the crews of boats nearby, and nobody died. The Atlantic Asphalt floated and was fine. Investigators are still checking why her steering broke. The American Heritage still lies on her side at the wharf, and workers are taking her apart.";
   if (ship.id === "empress")
     return "What really happened: it was an accident in thick fog. The Storstad's bow was crumpled, but she stayed afloat and steamed on to the city of Quebec. The real Empress of Ireland sank in about 14 minutes. She lies on her side on the river bed, and divers visit her today.";
   if (ship.id === "olympic")

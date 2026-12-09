@@ -1888,6 +1888,101 @@ test("the Storstad crash with other ships: the Titanic in the Empress's night pl
   expect(errors).toEqual([]);
 });
 
+test("the American Heritage's real afternoon: the Atlantic Asphalt hits her and she lies down on her side at the wharf, and with Steering works she stays safe (1.39)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-heritage").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "heritage"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "aground");
+  await expect(end).toContainText(/lay down on her side at 12:\d\d/);
+  await expect(end).toContainText("after the Atlantic Asphalt hit her");
+  await expect(end).toContainText("at the wharf");
+  // An accident, nobody died, no numbers of people, no harm words (R13).
+  await expect(end).toContainText("nobody died");
+  await expect(end).not.toContainText(
+    /\d[\d,]*\s*(people|passengers|crew)|killed|hurt|injur|hospital/
+  );
+  // She ends on her side (R5: past 60°, at rest 70–100° to port).
+  const last = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(Math.abs(last.listDeg)).toBeGreaterThan(60);
+  expect(last.eventsSeen).toContain("collision");
+
+  // What if: the tanker's steering works, and she steams safely past.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-heritage").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  const steering = page.getByTestId("whatif-steering");
+  await expect(steering).toHaveAttribute("aria-pressed", "true");
+  await expect(steering).toHaveText("Steering breaks");
+  await steering.click();
+  await expect(steering).toHaveText("Steering works");
+  await expect(page.getByTestId("whatif-doors")).toBeDisabled();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("She stayed safe at the wharf!");
+  await expect(end).toContainText("steering worked");
+  // Nothing of the blow: no collision event, and she stays upright.
+  const safe = await page.evaluate(() => ({
+    kinds: window.__shipwreck!.getEvents!().map((e) => e.kind),
+    listDeg: window.__shipwreck!.getState!().listDeg,
+  }));
+  expect(safe.kinds).not.toContain("collision");
+  expect(Math.abs(safe.listDeg)).toBeLessThan(1);
+  expect(errors).toEqual([]);
+});
+
+test("the Atlantic Asphalt crash with another ship: the Titanic at the wharf plays to an end card, and the Atlantic Asphalt struck by the American Heritage starts (1.39)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-heritage").click();
+  // Surprise: the tanker really strikes the Titanic, physics decides.
+  await page.getByTestId("shipwreck-sink-surprise").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const state = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(state.ship).toBe("titanic");
+  expect(state.wreck).toBe("heritage");
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("Atlantic Asphalt");
+  await expect(end).toContainText("American Heritage");
+  // The Atlantic Asphalt, struck by the American Heritage instead (R8).
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-asphalt").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const swap = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(swap.ship).toBe("asphalt");
+  expect(swap.wreck).toBe("heritage");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

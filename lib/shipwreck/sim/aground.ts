@@ -6,6 +6,7 @@ import {
   earthOf,
   floorNear,
   placeAbout,
+  staticForces,
   upOf,
   updateBounds,
 } from "./body";
@@ -25,17 +26,79 @@ const DEG = Math.PI / 180;
  * point of her hull that is lowest then (its earth x, y kept: no sway, no
  * slide) and is re-seated so her deepest point is as deep in the floor as
  * it was when the rule began (the Lusitania's `seated` rule).
+ *
+ * With `onlyWhileHeeling` (the American Heritage) the rule takes her only
+ * while physics is still rolling her on: her own weight, the water aboard
+ * and buoyancy, the floor's push left out (`freeRollMoment`), heel her
+ * further toward `restDeg`'s side at the list she has. A ship the floor
+ * holds that physics would hold upright or bring back (a What-if that
+ * stays up, a ship at the wharf listed a little) is left where physics
+ * leaves her. It is a check on the moment she is handed over, not a proof
+ * of the whole roll: what carries her on past it is the water still coming
+ * in as she lists, which a still pose cannot weigh (her calibration's
+ * deep-floor run is that proof for the real afternoon).
  */
 
-/** Does the rule take this body now (touching, way lost, listed enough)? */
+/** How often (real s) a body the floor holds, listed past `minListDeg`, is
+ *  asked again whether physics still rolls her on (`onlyWhileHeeling`):
+ *  each check costs about thirty hydrostatic sums. */
+export const HEEL_CHECK_EVERY_S = 10;
+const heelCheckedAt = new WeakMap<Body, number>();
+
+/** Does the rule take this body now (touching, way lost, listed enough,
+ *  and, with `onlyWhileHeeling`, physics still rolling her on), at real
+ *  second `realT`? */
 export function agroundBegins(
   spec: ShipSpec,
   b: Body,
-  wayLost: boolean
+  wayLost: boolean,
+  realT: number
 ): boolean {
   const rule = spec.aground;
   if (!rule || !wayLost || !b.grounded || b.part !== "whole") return false;
-  return b.roll * rule.restDeg > 0 && abs(b.roll) >= rule.minListDeg * DEG;
+  if (b.roll * rule.restDeg <= 0 || abs(b.roll) < rule.minListDeg * DEG)
+    return false;
+  if (!rule.onlyWhileHeeling) return true;
+  const last = heelCheckedAt.get(b);
+  if (last !== undefined && realT - last < HEEL_CHECK_EVERY_S) return false;
+  heelCheckedAt.set(b, realT);
+  return freeRollMoment(b) * rule.restDeg > 0;
+}
+
+/** Heights tried for her free waterline (m either side of where she is),
+ *  and the bisection's steps. */
+const FREE_HEAVE_M = 20;
+const FREE_HEAVE_STEPS = 30;
+
+/**
+ * The roll moment (N·m, + to starboard) on her at list `roll` (rad; her
+ * own now when missing), her trim and water as they are, from her own
+ * weight, the water aboard and buoyancy alone (the floor's push left
+ * out): the sim's own hydrostatics (`staticForces`), with her sunk to
+ * where buoyancy carries her weight, as she would float in water deep
+ * enough to let her. Moves nothing: her pose and every space's water are
+ * as they were.
+ */
+export function freeRollMoment(b: Body, roll: number = b.roll): number {
+  const z0 = b.z;
+  const roll0 = b.roll;
+  b.roll = roll;
+  // Buoyancy grows as she goes down: bisect her depth for her weight.
+  let hi = z0 + FREE_HEAVE_M;
+  let lo = z0 - FREE_HEAVE_M;
+  for (let i = 0; i < FREE_HEAVE_STEPS; i += 1) {
+    b.z = (hi + lo) / 2;
+    const f = staticForces(b);
+    if (f.fb > f.weight) lo = b.z;
+    else hi = b.z;
+  }
+  b.z = (hi + lo) / 2;
+  const { tauR } = staticForces(b);
+  b.z = z0;
+  b.roll = roll0;
+  // Her levels and bounds back at her own pose.
+  staticForces(b);
+  return tauR;
 }
 
 /** How deep (m) the body's deepest hull point is in the floor (≥ 0). */

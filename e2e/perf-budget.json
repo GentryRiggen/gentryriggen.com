@@ -194,5 +194,9 @@
   "shipwreck-empress-hit": {
     "calls": 62,
     "triangles": 198651
+  },
+  "shipwreck-heritage-hit": {
+    "calls": 68,
+    "triangles": 392039
   }
 }

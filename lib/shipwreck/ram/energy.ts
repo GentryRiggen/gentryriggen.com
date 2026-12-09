@@ -62,6 +62,18 @@ import type { BowShape } from "./bow";
  *   their effective masses); the rammer keeps her way along the struck
  *   side. Her speed along her own course after: `v_c sin θ + v_R cos² θ`,
  *   `v_c = m_R' v_n / (m_R' + m_T')` (`rammerAfterMs`).
+ * - A struck ship pinned against a wharf (`RamTarget.pinned`, the American
+ *   Heritage, moored with her far side on the Thalia Street Wharf): she
+ *   cannot move away from the blow, so the wharf stands behind her and
+ *   her effective mass is unbounded: μ is the rammer's own effective mass
+ *   (every joule of her normal way is lost in the blow) and the rammer
+ *   keeps only her way along the side, `v_R cos² θ`. The bow stops where
+ *   her damage stops: at the first height its front reaches her
+ *   centreline (`centrelineReach`), if the energy has not run out first.
+ *   Past it her far half lies between the bow and the wharf, and the
+ *   wharf and her far side take what is left (`pinnedMJ`,
+ *   `absorbedFraction` under 1), not the rammer's bow. Every other target
+ *   is free.
  */
 
 /** Minorsky's line: E (MJ) = MINORSKY_MJ_PER_M3 · R_T (m³) + MINORSKY_MJ0. */
@@ -114,6 +126,9 @@ export interface RamTarget {
    *  radius of gyration (m). Missing: struck at her centre of mass. */
   yawArmM?: number;
   yawGyrationM?: number;
+  /** Pinned against a wharf on her far side (header): she cannot give way,
+   *  so her effective mass is unbounded. Missing: free (every ship at sea). */
+  pinned?: boolean;
 }
 
 /** The rammer's way at the blow. */
@@ -156,8 +171,12 @@ export interface RamDamage {
   energyMJ: number;
   steelM3: number;
   /** How much of `steelM3` the blow damaged (1: all of it; under 1 only
-   *  when the approach reached `APPROACH_MAX_M`). */
+   *  when the approach reached `APPROACH_MAX_M`, or, pinned, when her
+   *  damage stopped at her centreline). */
   absorbedFraction: number;
+  /** The energy the wharf and her far side took (MJ): a pinned target's
+   *  surplus once her damage stopped (header). 0 for a free target. */
+  pinnedMJ: number;
   /** Whether anything broke (E over Minorsky's 32.7 MJ, the bow got into
    *  her side and cut a hole). False: a dent, no hole. */
   holed: boolean;
@@ -181,27 +200,38 @@ export interface RamDamage {
 /** The two effective masses (t) for the blow normal to her side (header). */
 export function effectiveMassesT(
   rammerT: number,
-  target: Pick<RamTarget, "massT" | "yawArmM" | "yawGyrationM">
+  target: Pick<RamTarget, "massT" | "yawArmM" | "yawGyrationM" | "pinned">
 ): { rammer: number; target: number } {
   const r = target.yawArmM ?? 0;
   const k = target.yawGyrationM ?? 0;
   const yaw = k > 0 ? 1 + (r * r) / (k * k) : 1;
   return {
     rammer: rammerT * (1 + SURGE_ADDED),
-    target: (target.massT * (1 + SWAY_ADDED)) / yaw,
+    target: target.pinned ? Infinity : (target.massT * (1 + SWAY_ADDED)) / yaw,
   };
 }
 
+/** The rammer's share of the shared normal way, m_R' / (m_R' + m_T'): 0
+ *  against a pinned target (header). */
+function rammerShare(m: { rammer: number; target: number }): number {
+  return Number.isFinite(m.target) ? m.rammer / (m.rammer + m.target) : 0;
+}
+
 /** The energy lost in the blow (MJ, R7). `yaw`: the struck ship's arm and
- *  radius of gyration (missing: struck at her centre of mass). */
+ *  radius of gyration (missing: struck at her centre of mass), and whether
+ *  a wharf pins her (missing: free). */
 export function collisionEnergyMJ(
   rammerT: number,
   targetT: number,
   blow: RamBlow,
-  yaw: Pick<RamTarget, "yawArmM" | "yawGyrationM"> = {}
+  yaw: Pick<RamTarget, "yawArmM" | "yawGyrationM" | "pinned"> = {}
 ): number {
   const m = effectiveMassesT(rammerT, { massT: targetT, ...yaw });
-  const mu = ((m.rammer * m.target) / (m.rammer + m.target)) * 1000;
+  // μ = m_R'·m_T'/(m_R' + m_T') = m_T'·(1 − share): m_R' when pinned.
+  const mu =
+    (Number.isFinite(m.target)
+      ? (m.rammer * m.target) / (m.rammer + m.target)
+      : m.rammer) * 1000;
   const vn = blow.speedMs * Math.sin((blow.angleDeg * Math.PI) / 180);
   return (0.5 * mu * vn * vn) / 1e6;
 }
@@ -214,12 +244,12 @@ export function damagedSteelM3(energyMJ: number): number {
 /** The rammer's speed along her own course after the blow (m/s, header). */
 export function rammerAfterMs(
   rammerT: number,
-  target: Pick<RamTarget, "massT" | "yawArmM" | "yawGyrationM">,
+  target: Pick<RamTarget, "massT" | "yawArmM" | "yawGyrationM" | "pinned">,
   blow: RamBlow
 ): number {
   const th = (blow.angleDeg * Math.PI) / 180;
   const m = effectiveMassesT(rammerT, target);
-  const vc = (m.rammer * blow.speedMs * Math.sin(th)) / (m.rammer + m.target);
+  const vc = rammerShare(m) * blow.speedMs * Math.sin(th);
   const c = Math.cos(th);
   return Math.max(0, vc * Math.sin(th) + blow.speedMs * c * c);
 }
@@ -476,6 +506,18 @@ function firstTouch(g: Geometry): number | null {
   return Number.isFinite(x0) ? x0 : null;
 }
 
+/** Where the bow's line has come (m past her outermost side, from the
+ *  rammer's foremost point) when its front first reaches her centreline
+ *  at any height of the band (a pinned target's stop). */
+function centrelineReach(g: Geometry): number {
+  let x = Infinity;
+  for (const lv of g.levels) {
+    if (lv.inset === null || lv.front === null) continue;
+    x = Math.min(x, g.target.halfBreadthM / g.sin + lv.front);
+  }
+  return x;
+}
+
 /** The slide along her side over an approach `x0` to `x` (signed, m). */
 function tearFor(
   x0: number,
@@ -506,6 +548,7 @@ export function ramDamage(
     energyMJ,
     steelM3,
     absorbedFraction: steelM3 > 0 ? 0 : 1,
+    pinnedMJ: 0,
     holed: false,
     penetrationM: 0,
     approachM: 0,
@@ -546,16 +589,27 @@ export function ramDamage(
     }
     x = (a + b) / 2;
   }
+  // Pinned: the bow stops where her damage stops, its front at her
+  // centreline at the first height it gets there (header).
+  if (target.pinned) x = Math.min(x, centrelineReach(g));
   const ap = approachAt(x);
   const hole = sweptHole(g, ap);
   let penetrationM = 0;
   for (const lv of g.levels)
     if (lv.inset !== null)
       penetrationM = Math.max(penetrationM, depthPast(g, lv, lv.inset, ap));
+  const used = steel(x);
   return {
     energyMJ,
     steelM3,
-    absorbedFraction: Math.min(1, steel(x) / steelM3),
+    absorbedFraction: Math.min(1, used / steelM3),
+    pinnedMJ: target.pinned
+      ? Math.max(
+          0,
+          energyMJ -
+            (MINORSKY_MJ0 + MINORSKY_MJ_PER_M3 * Math.min(used, steelM3))
+        )
+      : 0,
     holed: penetrationM > 0 && hole.areaM2 > 0,
     penetrationM,
     approachM: x - x0,

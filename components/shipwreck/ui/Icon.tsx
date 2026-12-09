@@ -89,7 +89,8 @@ export type IconName =
   | "surface"
   | "star"
   | "plane"
-  | "memorial";
+  | "memorial"
+  | "wheel";
 
 const PATHS: Record<IconName, string> = {
   back: "M15 5l-7 7 7 7",
@@ -107,6 +108,10 @@ const PATHS: Record<IconName, string> = {
     "M3 8h14l3-3v8L17 16H3zM17 16l-3 3 3 2.5-4.5 0L9 19l2-3M5 8v-2.5M10 8v-2.5M2 21.5c1.5 1 3 1 4.5 0",
   // A small ship (HMS Hawke) nosing into a bigger one's side, a bump
   // burst over where they meet, on the waves: a collision, no damage drawn.
+  // A ship's steering wheel: its rim, hub and eight spokes with handles
+  // (the American Heritage's "Steering works", R9).
+  wheel:
+    "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 2v8M12 14v8M2 12h8M14 12h8M4.9 4.9l5.7 5.7M13.4 13.4l5.7 5.7M19.1 4.9l-5.7 5.7M10.6 13.4l-5.7 5.7",
   collision:
     "M11 11h11v3l-2 2.5h-9zM15 11V8h3v3M2 12.5h5.5L11 14l-3.5 1.5H2zM4 12.5V10h2.5v2.5M10 9l-1-2.5M12.5 8.5l1-2.5M7.5 9.5L5.5 8M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   // Wind streaming across, over a wave: blown out to sea.

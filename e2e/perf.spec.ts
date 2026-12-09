@@ -177,6 +177,7 @@ const SCENES = [
   "shipwreck-arizona-raid",
   "shipwreck-ram-hit",
   "shipwreck-empress-hit",
+  "shipwreck-heritage-hit",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
@@ -620,6 +621,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-arizona") &&
         !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-empress") &&
+        !s.startsWith("shipwreck-heritage") &&
         !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
@@ -1252,6 +1254,40 @@ test.describe("Shipwreck budget: the Empress", () => {
     expect(m.triangles, "shipwreck-empress-hit: triangles").toBeLessThanOrEqual(
       450_000
     );
+  });
+});
+
+test.describe("Shipwreck budget: the American Heritage", () => {
+  test.setTimeout(420_000);
+
+  test("the Atlantic Asphalt's bow in her side at the wharf at the top tier: the blow", async ({
+    page,
+  }) => {
+    // Her midday on the river: two detailed ships (the tanker as her full
+    // model), the wharf, the riverfront and the bridge, the sea's
+    // reflection of all of it.
+    await page.goto("/shipwreck?scene&ship=heritage&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(1.5); // the tanker's bow in her side, the spray
+      h.setCamera!("cinematic");
+    });
+    await page.waitForTimeout(2500);
+    const m = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-heritage-hit", m);
+    expect(m.calls, "shipwreck-heritage-hit: draw calls").toBeLessThanOrEqual(
+      160
+    );
+    expect(
+      m.triangles,
+      "shipwreck-heritage-hit: triangles"
+    ).toBeLessThanOrEqual(600_000);
   });
 });
 

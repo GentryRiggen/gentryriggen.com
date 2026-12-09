@@ -188,6 +188,8 @@ export default function Hud({
     ship: useStore(store, (s) => s.ship),
     wreck: useStore(store, (s) => s.wreck),
     ram: useStore(store, (s) => s.ram),
+    // The river crash's "Steering works": the words say she steams past.
+    steeringWorks: useStore(store, (s) => s.steeringWorks),
   });
   const realMinute = useStore(store, (s) => Math.floor(s.realT / 60));
   const hits = useStore(store, (s) => s.hits.length);

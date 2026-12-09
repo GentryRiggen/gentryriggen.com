@@ -2,7 +2,12 @@ import type { WhatIfFireWater, WhatIfStorm, WhatIfWave } from "./save";
 import { getShip } from "./ships";
 import type { Opening, ShipSpec } from "./ships/types";
 import { FINISHER_SPOT, VENTS_SPOT, whatIfSpots } from "./sim/run";
-import { clockText, isShipRammerStory, rammerName } from "./story";
+import {
+  clockText,
+  isRiverCrash,
+  isShipRammerStory,
+  rammerName,
+} from "./story";
 
 /**
  * Words for a What-if's spots (shared by the editor and the hull diagram):
@@ -206,11 +211,12 @@ export const MINE_TOGGLES: readonly MineToggle[] = [
   },
 ];
 
-/** A Storstad-crash What-if toggle (the Empress's, spec R10). */
+/** A Storstad-crash What-if toggle (the Empress's, spec R10; the
+ *  American Heritage's, R9 of hers). */
 export interface CollisionToggle {
-  id: "portholes" | "doors" | "backs-out";
+  id: "steering" | "portholes" | "doors" | "backs-out";
   /** Its picture. */
-  icon: "porthole" | "door" | "collision";
+  icon: "wheel" | "porthole" | "door" | "collision";
   /** The button's words, on (the real night) or off. */
   label: (on: boolean) => string;
   /** Its spoken label, with what tapping it does. */
@@ -219,46 +225,99 @@ export interface CollisionToggle {
   help: string;
 }
 
+/** The river crash's short name for a rammer on a toggle's button, so it
+ *  fits: "Tanker backs out". */
+const TOGGLE_SHORT: Partial<Record<string, string>> = { asphalt: "Tanker" };
+
 /**
  * The toggles a Storstad-crash What if offers besides where the bow hits
- * (spec R10), each on for the real night: her portholes open (a ship with
- * portholes), her watertight doors open (a ship with doors), and the
- * rammer backing out of the hole (off: she keeps her bow in it, as the
- * Empress's captain asked). Empty for any other story. No blame: what
- * happened, not who.
+ * (spec R10 of the Empress), each on for the real night: her portholes
+ * open (a ship with portholes), her watertight doors open (a ship with
+ * doors), and the rammer backing out of the hole (off: she keeps her bow
+ * in it, as the Empress's captain asked). The river crash (the American
+ * Heritage's afternoon, R9 of hers) first offers the rammer's steering
+ * breaking (off: "Steering works", she steams past), and words the rest
+ * for the river: her main deck's side doors are her portholes. Empty for
+ * any other story. No blame: what happened, not who.
  */
 export function collisionToggles(spec: ShipSpec): CollisionToggle[] {
   if (spec.cause !== "collision" || !isShipRammerStory(spec)) return [];
   const by = rammerName(spec);
   const By = by.charAt(0).toUpperCase() + by.slice(1);
-  const short = By.replace(/^The /, "");
+  const river = isRiverCrash(spec);
+  const short =
+    (river && spec.rammer ? TOGGLE_SHORT[spec.rammer.kind] : undefined) ??
+    By.replace(/^The /, "");
   // The story's rammer struck instead (the Storstad in the Empress's
   // night, struck by the Empress): no real night to tell.
   const story = spec.story ? getShip(spec.story) : spec;
   const swapped = story.rammer?.kind !== spec.rammer?.kind;
+  // Her own afternoon (the American Heritage, not a ship in her place).
+  const ownRiver = river && spec.id === "heritage";
   const out: CollisionToggle[] = [];
+  if (river)
+    out.push({
+      id: "steering",
+      icon: "wheel",
+      label: (on) => (on ? "Steering breaks" : "Steering works"),
+      aria: (on) =>
+        on
+          ? `${By}'s steering breaks: tap to make it work`
+          : `${By}'s steering works, and she steams safely past: tap to break it`,
+      help: swapped
+        ? `What if ${by}'s steering had worked? She would steam safely past.`
+        : `On the real afternoon ${by}'s steering broke, and she turned toward the bank. What if it had worked?`,
+    });
   if ((spec.portholes?.length ?? 0) > 0)
-    out.push({
-      id: "portholes",
-      icon: "porthole",
-      label: (on) => (on ? "Portholes open" : "Portholes shut"),
-      aria: (on) =>
-        on
-          ? "Portholes open: tap to shut them"
-          : "Portholes shut: tap to open them",
-      help: "Some low windows were open. When she leaned over, the river came in through them.",
-    });
+    out.push(
+      ownRiver
+        ? {
+            id: "portholes",
+            icon: "porthole",
+            label: (on) => (on ? "Side doors open" : "Side doors shut"),
+            aria: (on) =>
+              on
+                ? "Her main deck's doors and windows open: tap to shut them"
+                : "Her main deck's doors and windows shut: tap to open them",
+            help: "Her main deck's doors stood open as her passengers got off. When she leaned over, the river came in through them.",
+          }
+        : {
+            id: "portholes",
+            icon: "porthole",
+            label: (on) => (on ? "Portholes open" : "Portholes shut"),
+            aria: (on) =>
+              on
+                ? "Portholes open: tap to shut them"
+                : "Portholes shut: tap to open them",
+            help: river
+              ? "When she leans over, the river can come in through low portholes left open."
+              : "Some low windows were open. When she leaned over, the river came in through them.",
+          }
+    );
   if (spec.doors?.some((d) => d.kind === "door"))
-    out.push({
-      id: "doors",
-      icon: "door",
-      label: (on) => (on ? "Doors open" : "Doors shut"),
-      aria: (on) =>
-        on
-          ? "Watertight doors open: tap to shut every door"
-          : "Every watertight door shut: tap to leave them open",
-      help: "Doors in her walls could not be shut in time, so water went from room to room.",
-    });
+    out.push(
+      ownRiver
+        ? {
+            id: "doors",
+            icon: "door",
+            label: (on) => (on ? "Doors open" : "Doors shut"),
+            aria: (on) =>
+              on
+                ? "Doors inside her open: tap to shut every door"
+                : "Every door inside her shut: tap to leave them open",
+            help: "Doors between her rooms under the main deck stood open, so water went from room to room.",
+          }
+        : {
+            id: "doors",
+            icon: "door",
+            label: (on) => (on ? "Doors open" : "Doors shut"),
+            aria: (on) =>
+              on
+                ? "Watertight doors open: tap to shut every door"
+                : "Every watertight door shut: tap to leave them open",
+            help: "Doors in her walls could not be shut in time, so water went from room to room.",
+          }
+    );
   if ((spec.rammer?.holdS ?? 0) > 0)
     out.push({
       id: "backs-out",
@@ -270,7 +329,9 @@ export function collisionToggles(spec: ShipSpec): CollisionToggle[] {
           : `${By} keeps her bow in the hole: tap to let her back out`,
       help: swapped
         ? `What if ${by}'s bow stayed in the hole, like a plug?`
-        : `${By}'s bow came out of the hole after a few seconds. Her captain was asked to keep it in, like a plug.`,
+        : river
+          ? `${By}'s bow pushed in twice, then slowly came away. What if it had stayed in, like a plug?`
+          : `${By}'s bow came out of the hole after a few seconds. Her captain was asked to keep it in, like a plug.`,
     });
   return out;
 }

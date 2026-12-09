@@ -145,6 +145,10 @@ export const SEA_FRAGMENT = /* glsl */ `
     // Ripples fade with distance (the glassy look far off).
     float fine = clamp(1.0 - dist / 1600.0, 0.0, 1.0);
     vec2 p = vWorld.xz;
+    #ifdef DAY_FLOW
+    // A river's flow (DaylightLook.flowMs): the ripples drift toward -x.
+    p.x += uTime * DAY_FLOW;
+    #endif
     float e = 0.6;
     float h0 = height(p);
     vec2 grad = vec2(height(p + vec2(e, 0.0)) - h0, height(p + vec2(0.0, e)) - h0) / e;
@@ -196,7 +200,20 @@ export const SEA_FRAGMENT = /* glsl */ `
     // The sea in the sun: blue-green water lit from within, the sky's
     // reflection, the glitter of the sun on the ripples, and her wake.
     vec3 body = uDeep + uScatter * max(uSunDir.y, 0.0) * (0.7 + 0.3 * n.y);
+    #ifdef DAY_FLOW
+    // Silt streaks drawn out along the flow, drifting with it, fading far
+    // off (where they would shimmer).
+    float streak = noise(vec2(p.x * 0.012, vWorld.z * 0.09))
+      + 0.5 * noise(vec2(p.x * 0.03 + 7.0, vWorld.z * 0.25));
+    body *= 1.0 + (streak - 0.75) * 0.35 * fine;
+    #endif
+    #ifdef DAY_FLOW
+    // Silty river water: its own colour holds further toward the horizon
+    // (the sky's reflection weaker than over clear sea water).
+    vec3 c = mix(body, refl, clamp(fres * 0.65 + 0.03, 0.0, 1.0));
+    #else
     vec3 c = mix(body, refl, clamp(fres * 1.1 + 0.05, 0.0, 1.0));
+    #endif
     float sd = max(dot(r, uSunDir), 0.0);
     c += uSunColor * (pow(sd, 700.0) * 30.0 + pow(sd, 50.0) * 0.35) * (0.35 + 0.65 * fine);
     float foam = 0.0;
@@ -305,6 +322,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
   const ripple = settings?.daylight?.ripple;
   const whitecaps = settings?.daylight?.whitecaps;
   const mirrorAmt = settings?.daylight?.mirror;
+  const flow = settings?.daylight?.flowMs;
   // Her turn for Kea: the morning's wake follows her stern's path.
   const curved = settings?.wakePath === true;
   // A night with its own chop and moon (the Concordia's): defines only
@@ -350,6 +368,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
               ...(mirrorAmt !== undefined
                 ? { DAY_MIRROR: mirrorAmt.toFixed(3) }
                 : {}),
+              ...(flow !== undefined ? { DAY_FLOW: flow.toFixed(3) } : {}),
             }
           : {
               ...(chop !== undefined
@@ -404,7 +423,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
           },
         ]),
       }),
-    [day, ripple, curved, whitecaps, mirrorAmt, chop, moon, heading]
+    [day, ripple, curved, whitecaps, mirrorAmt, flow, chop, moon, heading]
   );
   // The afternoon's colours (linear): the haze at the horizon, the blue
   // overhead, the water and the light under it.

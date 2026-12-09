@@ -6,6 +6,7 @@ const SHORT_NAME: Partial<Record<ShipId, string>> = {
   fitzgerald: "Fitzgerald",
   concordia: "Concordia",
   icon: "Icon",
+  heritage: "Heritage",
 };
 
 export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {

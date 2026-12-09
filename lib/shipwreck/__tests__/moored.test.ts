@@ -1,6 +1,14 @@
+import { heritage } from "../ships/heritage";
 import { normandie } from "../ships/normandie";
 import { titanic } from "../ships/titanic";
-import { holdAtPier, isMooredAtPier, mooredRunner } from "../moored";
+import {
+  WHARF_GAP_M,
+  holdAtPier,
+  isMooredAtPier,
+  mooredRunner,
+  wharfFaceY,
+} from "../moored";
+import { SHIP_IDS, getShip, specFor } from "../ships";
 import type { SimRunner } from "../sim/run";
 import type { BodyPose, SimFrame, SimTrack } from "../sim/track";
 
@@ -17,9 +25,14 @@ function frameAt(t: number, bodies: BodyPose[]): SimFrame {
 }
 
 describe("moored at Pier 88", () => {
-  it("is the fire story (a ship with hoses), never another", () => {
+  it("is a ship moored at a pier or wharf (`moored`), never another", () => {
     expect(isMooredAtPier(normandie)).toBe(true);
+    expect(normandie.moored).toEqual({ side: "starboard", wharf: "pier88" });
+    expect(isMooredAtPier(heritage)).toBe(true);
+    expect(heritage.moored).toEqual({ side: "starboard", wharf: "thalia" });
     expect(isMooredAtPier(titanic)).toBe(false);
+    // Hoses alone no longer moor her: only the field does.
+    expect(isMooredAtPier({ ...normandie, moored: undefined })).toBe(false);
   });
 
   it("holds every part at the first frame's x, y and keeps the rest", () => {
@@ -62,5 +75,30 @@ describe("moored at Pier 88", () => {
     for (const f of t.frames)
       expect([f.bodies[0].x, f.bodies[0].y]).toEqual([3, 4]);
     expect(r.done).toBe(true);
+  });
+});
+
+describe("the wharf face (`wharfFaceY`)", () => {
+  it("stands her fenders' gap off her moored side", () => {
+    expect(wharfFaceY(heritage)).toBeCloseTo(-(8 + WHARF_GAP_M.thalia), 9);
+    expect(wharfFaceY(normandie)).toBeCloseTo(
+      -(normandie.beam / 2 + WHARF_GAP_M.pier88),
+      9
+    );
+    expect(
+      wharfFaceY({ beam: 10, moored: { side: "port", wharf: "thalia" } })
+    ).toBeCloseTo(5.5, 9);
+    expect(wharfFaceY(titanic)).toBeNull();
+  });
+
+  it("is the American Heritage's shore line, for every ship at her wharf", () => {
+    expect(
+      heritage.seabed!.shore.every(([, y]) => y === wharfFaceY(heritage))
+    ).toBe(true);
+    for (const id of SHIP_IDS) {
+      const spec = specFor(id, "heritage");
+      const face = wharfFaceY({ beam: getShip(id).beam, moored: spec.moored });
+      for (const [, y] of spec.seabed!.shore) expect(y).toBeCloseTo(face!, 9);
+    }
   });
 });

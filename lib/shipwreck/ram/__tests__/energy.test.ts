@@ -152,6 +152,51 @@ describe("Minorsky's energy (R7)", () => {
     );
   });
 
+  it("puts all the rammer's normal way into steel against a pinned ship", () => {
+    const blow = { speedMs: 5, angleDeg: 75 };
+    const mr = 10000 * (1 + SURGE_ADDED);
+    const vn = 5 * Math.sin((75 * Math.PI) / 180);
+    // A wharf behind her: μ is the rammer's own effective mass, whatever
+    // the struck ship weighs or where she is struck.
+    for (const yaw of [{}, { yawArmM: 50, yawGyrationM: 50 }]) {
+      const pinned = collisionEnergyMJ(10000, 3000, blow, {
+        ...yaw,
+        pinned: true,
+      });
+      expect(pinned).toBeCloseTo((0.5 * mr * 1000 * vn * vn) / 1e6, 6);
+      expect(pinned).toBeGreaterThan(collisionEnergyMJ(10000, 3000, blow, yaw));
+    }
+    // She keeps only her way along the side.
+    const c = Math.cos((75 * Math.PI) / 180);
+    expect(
+      rammerAfterMs(10000, { massT: 3000, pinned: true }, blow)
+    ).toBeCloseTo(5 * c * c, 9);
+  });
+
+  it("stops a pinned blow where her damage stops, the surplus to the wharf", () => {
+    // The Storstad into a small ship pinned at a wharf: far more energy
+    // than her side can take before the bow's front is at her centreline.
+    const small: RamTarget = { ...EMPRESS, massT: 3000, halfBreadthM: 6 };
+    const blow = { speedMs: knots(10), angleDeg: SQUARE };
+    const free = ramDamage(STORSTAD, small, blow);
+    const pinned = ramDamage(STORSTAD, { ...small, pinned: true }, blow);
+    expect(free.pinnedMJ).toBe(0);
+    expect(pinned.energyMJ).toBeGreaterThan(free.energyMJ);
+    // Square on: her bow goes in no farther than her centreline.
+    expect(pinned.penetrationM).toBeLessThanOrEqual(6 + 1e-6);
+    expect(pinned.approachM).toBeLessThanOrEqual(6 + 1e-6);
+    expect(pinned.absorbedFraction).toBeLessThan(1);
+    const used = MINORSKY_MJ0 + 47.2 * pinned.absorbedFraction * pinned.steelM3;
+    expect(used + pinned.pinnedMJ).toBeCloseTo(pinned.energyMJ, 3);
+    // A pinned blow too weak to reach her centreline stops on its energy.
+    const soft = ramDamage(
+      STORSTAD,
+      { ...EMPRESS, pinned: true },
+      { speedMs: knots(3), angleDeg: SQUARE }
+    );
+    expect(soft.pinnedMJ).toBeCloseTo(0, 1);
+  });
+
   it("loses only the way normal to her side", () => {
     const square = collisionEnergyMJ(7000, 40000, {
       speedMs: 8,

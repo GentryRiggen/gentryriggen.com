@@ -1,3 +1,4 @@
+import { WHARF_GAP_M, wharfFaceY } from "@/lib/shipwreck/moored";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 
 /**
@@ -26,24 +27,93 @@ import type { ShipSpec } from "@/lib/shipwreck/ships/types";
  *  cross streets, points 119° true ("east" in Manhattan's words). */
 export const PIER88_HEADING_DEG = 119;
 
+/** Which wharf a ship lies at (`ShipSpec.moored.wharf`). */
+export type WharfId = NonNullable<ShipSpec["moored"]>["wharf"];
+
+/**
+ * A wharf's sizes (m; each a ruling, ours). `finger`: a pier out from the
+ * shore, the land past its head (Pier 88); `marginal`: a wharf along the
+ * bank, the land behind it (the Thalia Street Wharf).
+ */
+export interface WharfSizes {
+  kind: "finger" | "marginal";
+  /** Along her (x). */
+  lengthM: number;
+  /** Out from her side: the deck from its edge to its far side (a finger
+   *  pier's other edge; a marginal wharf's back, where the land starts). */
+  widthM: number;
+  /** The deck over the water, the shed's eaves and its ridge. */
+  deckZ: number;
+  shedZ: number;
+  ridgeZ: number;
+  /** The open apron between the wharf's edge and the shed. */
+  apronM: number;
+  /** From the shed's far wall to the deck's far side. */
+  shedBackM: number;
+  /** The gap from her side to the wharf's edge (fenders). */
+  gapM: number;
+  /** The wharf's end (a finger pier's head, a marginal wharf's upstream
+   *  end) this far past her stem. */
+  headPastStemM: number;
+  /** The shed's ends this far in from the wharf's (x0 end, x1 end). */
+  shedInsetM: readonly [number, number];
+}
+
 /** The pier (ours, see above): length from the pier head, width, the deck
  *  over the water, the shed's eaves and ridge, the apron outside the shed,
  *  the gap from her side to the pier's edge (fenders). */
-export const PIER = {
+export const PIER: WharfSizes = {
+  kind: "finger",
   lengthM: 335,
   widthM: 46,
   deckZ: 3,
   shedZ: 15,
   ridgeZ: 18,
   apronM: 5,
-  gapM: 2.5,
+  shedBackM: 3,
+  gapM: WHARF_GAP_M.pier88,
   /** The pier head (bulkhead, 12th Avenue) this far past her stem. */
   headPastStemM: 28,
-} as const;
+  shedInsetM: [6, 0],
+};
+
+/**
+ * The Thalia Street Wharf (spec R3, R12; ours, a look at the right size:
+ * README "The American Heritage's afternoon"): one stretch of the long
+ * concrete wharf along New Orleans's riverfront, its apron on piles 3 m
+ * over the low river (her photographs: the wharf's edge a couple of
+ * metres over the water), fender piles along its face, a long low
+ * terminal shed set back 14 m behind an open apron (where her passengers
+ * walked off), the land behind it. 600 m of it, 260 m on past her stem
+ * upstream; the shed 9 m to its eaves, 11.5 m to its ridge, 40 m deep.
+ */
+export const THALIA: WharfSizes = {
+  kind: "marginal",
+  lengthM: 600,
+  widthM: 60,
+  deckZ: 3,
+  shedZ: 9,
+  ridgeZ: 11.5,
+  apronM: 14,
+  shedBackM: 6,
+  gapM: WHARF_GAP_M.thalia,
+  headPastStemM: 260,
+  shedInsetM: [60, 90],
+};
+
+/** Every wharf's sizes. */
+export const WHARVES: Readonly<Record<WharfId, WharfSizes>> = {
+  pier88: PIER,
+  thalia: THALIA,
+};
 
 /** The pier in the level frame (x along her, y + port, z up; m). */
 export interface PierLayout {
-  /** Outer (river) end and the pier head (bulkhead). */
+  kind: WharfSizes["kind"];
+  /** Which way the wharf runs out from her (+1: to port, −1: starboard). */
+  out: 1 | -1;
+  /** Outer (river) end and the pier head (bulkhead); along a marginal
+   *  wharf, its downstream and upstream ends. */
   x0: number;
   x1: number;
   /** The pier's edge beside her (y < 0: her starboard side) and its far edge. */
@@ -52,6 +122,9 @@ export interface PierLayout {
   /** The shed's near wall (inside the apron) and its far wall. */
   shedNearY: number;
   shedFarY: number;
+  /** The shed's ends (x). */
+  shedX0: number;
+  shedX1: number;
   deckZ: number;
   shedZ: number;
   ridgeZ: number;
@@ -61,36 +134,64 @@ export interface PierLayout {
 
 type PierShip = Pick<ShipSpec, "stations" | "beam">;
 
-/** The pier beside her starboard side, placed from her stem and beam. */
-export function pierLayout(spec: PierShip): PierLayout {
+/**
+ * The wharf beside her, placed from her stem and beam: Pier 88 on her
+ * starboard side (the Normandie's, the default), or `wharf` on `side`
+ * (her `moored`), its edge where `wharfFaceY` puts it.
+ */
+export function pierLayout(
+  spec: PierShip,
+  wharf: WharfId = "pier88",
+  side: "port" | "starboard" = "starboard"
+): PierLayout {
+  const w = WHARVES[wharf];
   const stem = Math.max(...spec.stations.map((s) => s.x));
-  const x1 = stem + PIER.headPastStemM;
-  const x0 = x1 - PIER.lengthM;
-  const apronY = -(spec.beam / 2 + PIER.gapM);
-  const farY = apronY - PIER.widthM;
+  const x1 = stem + w.headPastStemM;
+  const x0 = x1 - w.lengthM;
+  const apronY = wharfFaceY({ beam: spec.beam, moored: { side, wharf } })!;
+  const out: 1 | -1 = side === "port" ? 1 : -1;
+  const farY = apronY + out * w.widthM;
   const lampXs: number[] = [];
   for (let x = x0 + 10; x < x1 - 4; x += 24) lampXs.push(x);
   return {
+    kind: w.kind,
+    out,
     x0,
     x1,
     apronY,
     farY,
-    shedNearY: apronY - PIER.apronM,
-    shedFarY: farY + 3,
-    deckZ: PIER.deckZ,
-    shedZ: PIER.shedZ,
-    ridgeZ: PIER.ridgeZ,
+    shedNearY: apronY + out * w.apronM,
+    shedFarY: farY - out * w.shedBackM,
+    shedX0: x0 + w.shedInsetM[0],
+    shedX1: x1 - w.shedInsetM[1],
+    deckZ: w.deckZ,
+    shedZ: w.shedZ,
+    ridgeZ: w.ridgeZ,
     lampXs,
   };
+}
+
+/** The pier for a ship at it (`spec.moored`); null when she is not moored. */
+export function wharfLayoutOf(
+  spec: PierShip & Pick<ShipSpec, "moored">
+): PierLayout | null {
+  const m = spec.moored;
+  return m ? pierLayout(spec, m.wharf, m.side) : null;
 }
 
 /** The land east of the pier head (12th Avenue's street level, m). */
 export const STREET_Z = 3;
 
+/** Whether `v` lies between `a` and `b` (either order). */
+function within(v: number, a: number, b: number): boolean {
+  return v >= Math.min(a, b) && v <= Math.max(a, b);
+}
+
 /**
- * The camera's ground at Pier 88 in three.js axes (x, z → y): the shed's
- * roof, the pier's deck, the streets past the pier head, else the slip's
- * floor. Her scene's level frame is three.js's (x, −z) at the start.
+ * The camera's ground at a pier in three.js axes (x, z → y): the shed's
+ * roof, the pier's deck, the land (past a finger pier's head; behind a
+ * marginal wharf, all along the bank), else the slip's floor. Her
+ * scene's level frame is three.js's (x, −z) at the start.
  */
 export function pierGround(
   p: PierLayout,
@@ -98,12 +199,20 @@ export function pierGround(
 ): (x: number, z: number) => number {
   return (x, z) => {
     const y = -z;
-    if (x >= p.x1) return STREET_Z;
-    if (x >= p.x0 && y <= p.apronY && y >= p.farY) {
-      const inShed = y <= p.shedNearY && y >= p.shedFarY;
-      return inShed ? p.ridgeZ : p.deckZ;
+    if (p.kind === "finger") {
+      if (x >= p.x1) return STREET_Z;
+      if (x >= p.x0 && within(y, p.apronY, p.farY)) {
+        const inShed = within(y, p.shedNearY, p.shedFarY);
+        return inShed ? p.ridgeZ : p.deckZ;
+      }
+      return -seaDepthM;
     }
-    return -seaDepthM;
+    // Along the bank: the river on her side of the wharf's edge, the
+    // wharf and the land beyond it.
+    if (p.out * (y - p.apronY) < 0) return -seaDepthM;
+    const inShed =
+      x >= p.shedX0 && x <= p.shedX1 && within(y, p.shedNearY, p.shedFarY);
+    return inShed ? p.ridgeZ : p.deckZ;
   };
 }
 

@@ -1,3 +1,4 @@
+import { wharfFaceY } from "../moored";
 import { bowOf } from "../ram/bow";
 import { ramDamage } from "../ram/energy";
 import { ramTargetAt } from "../ram/openings";
@@ -70,7 +71,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     timelineTail: story.timelineTail,
     waterDensity: story.waterDensity,
     storm: story.storm,
-    seabed: story.seabed,
+    // Moored (the Thalia Street Wharf): the shore line is the wharf face,
+    // moved out or in so it stays beside her side (`wharfFaceY`).
+    seabed: story.seabed ? seabedFor(host, story) : undefined,
     shelter: story.shelter,
     descentTimeScale: story.descentTimeScale,
     pivotDrag: story.pivotDrag,
@@ -84,6 +87,10 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // decks at rates scaled by their area; the sea cocks (a What if) move
     // as any opening does; her hours on the mud keep the slow step.
     hoses: story.hoses ? hosesFor(withBoxes, story) : undefined,
+    // Moored at the story's pier or wharf (Pier 88, the Thalia Street
+    // Wharf): she is held beside it as the story's ship was; her own
+    // mooring stays with her own story.
+    moored: story.moored,
     seaCocks: story.seaCocks ? story.seaCocks.map(moveOpening) : undefined,
     slowOnFloor: story.slowOnFloor,
     boxWaterAtSide:
@@ -170,12 +177,31 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
 }
 
 /**
+ * The story's floor for her: as it is, but at a wharf (`story.moored`) the
+ * shore line (the wharf face) moves by the difference of the two ships'
+ * half-beams, so the wharf stands beside her own side as it stood beside
+ * the story's ship's (the scene's `pierLayout` reads `wharfFaceY` too).
+ */
+function seabedFor(
+  host: ShipSpec,
+  story: ShipSpec
+): NonNullable<ShipSpec["seabed"]> {
+  const sb = story.seabed!;
+  const was = wharfFaceY(story);
+  const now = wharfFaceY({ beam: host.beam, moored: story.moored });
+  if (was === null || now === null || now === was) return sb;
+  const dy = now - was;
+  return { ...sb, shore: sb.shore.map(([x, y]) => [x, y + dy] as const) };
+}
+
+/**
  * The story's rammer on her: moved by share of her length. When she is
  * the story's rammer (the Storstad in the Empress's night, her default
  * story: spec R9 of the Empress), she cannot strike herself, so the blow
  * swaps: the story's ship strikes her, with the same course, angle and
  * speed, her bow's tip and crush worked out by the ram model for that blow
- * (she as stopped as the story's ship was).
+ * (she as stopped as the story's ship was, and pinned by the story's
+ * wharf when it has one).
  */
 function rammerFor(
   host: ShipSpec,
@@ -187,9 +213,15 @@ function rammerFor(
   const hitX = map.x(r.hitX);
   if (r.kind !== host.id) return { ...r, hitX };
   const bow = bowOf(story);
+  // Moored at the story's wharf, she is pinned there as its ship was.
   const damage = ramDamage(
     bow,
-    ramTargetAt(host, hitX, story.headway?.startMs ?? 0),
+    ramTargetAt(
+      host,
+      hitX,
+      story.headway?.startMs ?? 0,
+      story.moored !== undefined
+    ),
     { speedMs: r.speedKn * KNOT_MS, angleDeg: r.angleDeg }
   );
   return {

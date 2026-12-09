@@ -201,6 +201,15 @@ export const EMPRESS_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
   OLYMPIC_EVENT_CUES;
 
 /**
+ * The Atlantic Asphalt crash (the American Heritage's afternoon, spec
+ * R13): the Olympic's collision sounds, the tanker's blow the same
+ * crunch; nobody is shown leaving her, so no rockets or davits. Her list
+ * creaks (`LIST_CREAK_SHIPS`) as she lies down at the wharf.
+ */
+export const HERITAGE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
+  OLYMPIC_EVENT_CUES;
+
+/**
  * The fire at Pier 88 (R21): the fire starting is no crash (no scrape at
  * t = 0), nobody took to the boats and nothing was fired; her lights going
  * out and her settling into the mud keep the Titanic's cues. Her fire and
@@ -244,6 +253,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "carpathia") return CARPATHIA_EVENT_CUES;
   if (ship === "olympic") return OLYMPIC_EVENT_CUES;
   if (ship === "empress") return EMPRESS_EVENT_CUES;
+  if (ship === "heritage") return HERITAGE_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -309,7 +319,11 @@ export const CREAK_FULL_DEG = 25;
  * the larger of the trim's and the list's, which runs from
  * LIST_CREAK_FROM_DEG to full at LIST_CREAK_FULL_DEG. In every view.
  */
-export const LIST_CREAK_SHIPS: readonly ShipId[] = ["concordia", "normandie"];
+export const LIST_CREAK_SHIPS: readonly ShipId[] = [
+  "concordia",
+  "normandie",
+  "heritage",
+];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
 /** Seconds between hull creaks at the quietest and loudest trim. */
@@ -348,6 +362,10 @@ export interface CueInput {
   /** 0..1 of her starting speed (the scene's wake amount); the Britannic's
    *  engines follow it. Left out without a scene. */
   way?: number;
+  /** The rammer steams past and never touches her (the American
+   *  Heritage's "Steering works", R9): no crunch at the collision event.
+   *  Left out: false. */
+  noBlow?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -554,7 +572,12 @@ export function createCueScheduler(
               ? undefined
               : cues[e.kind];
           if (e.kind === BRITANNIC_GONE_EVENT) gone = true;
-          const hit = ship === "carpathia" ? carpathiaCueFor(e, list) : cue;
+          const hit =
+            i.noBlow && e.kind === "collision"
+              ? undefined
+              : ship === "carpathia"
+                ? carpathiaCueFor(e, list)
+                : cue;
           if (hit) fire(hit, i.underwater ? 0.5 : 1, i);
         }
         // A multi-torpedo run's later hits land staggered after t = 0.

@@ -68,6 +68,42 @@ describe("ramFate (R18: sank from the track, not the shelter rule)", () => {
   });
 });
 
+/** Floated at the shelter, but rolled to `deg` (the Heritage struck by a
+ *  liner: keel up on her tall upperworks). */
+const ROLLED = (deg: number) => {
+  const t = AFLOAT();
+  return {
+    ...t,
+    frames: [frame(0), { ...frame(600), listDeg: deg }],
+  };
+};
+
+describe("ramFate: rolled past 90° is capsized, not afloat (1.39)", () => {
+  it("reads her end past 90° as capsized, either way and keel up", () => {
+    expect(ramFate(ROLLED(95))).toBe("capsized");
+    expect(ramFate(ROLLED(-110))).toBe("capsized");
+    expect(ramFate(ROLLED(178))).toBe("capsized");
+    // On her side but not past it, and listing: still afloat.
+    expect(ramFate(ROLLED(85))).toBe("afloat");
+    expect(ramFate(ROLLED(-45))).toBe("afloat");
+    expect(ramSank("capsized")).toBe(true);
+  });
+
+  it("records it as capsized and says she turned over", () => {
+    const run = ramRun("heritage", "titanic");
+    expect(ramOutcomeOf(ROLLED(150))).toBe("capsized");
+    const w = ramEndWords(ROLLED(150), AFLOAT(), run.target, run.rammer!);
+    expect(w.outcome).toBe("capsized");
+    expect(w.title).toBe("The Heritage turned over");
+    expect(w.lines[0]).toMatch(/rolled right over/);
+    expect(w.lines[0]).not.toMatch(/floated on/);
+    // Both down, one turned over and one sunk.
+    expect(
+      ramEndWords(ROLLED(150), SANK(), run.target, run.rammer!).title
+    ).toBe("The Heritage turned over, and the Titanic sank");
+  });
+});
+
 describe("ramOutcomeOf (the ending a ram run records)", () => {
   it("records a struck ship on the floor as sunk, or broken in two", () => {
     expect(ramOutcomeOf(FLOOR())).toBe("sank");

@@ -1178,3 +1178,84 @@ R13). The rammer's data and path are in `lib/shipwreck/ram/README.md`.
   62 draws and 198,651 triangles (the Olympic's run-in about 68 and 295k;
   ram mode's hit 74 and 298k): her model is lighter, the Storstad adds one
   draw and its reflection, and the fog drops the sky's two.
+
+## The American Heritage's afternoon
+
+The Atlantic Asphalt strikes the American Heritage's port side at the
+Thalia Street Wharf, New Orleans, at 12:28 PM CST on 13 November 2026
+(spec R2–R4, R12). The blow's data are in `lib/shipwreck/ships/heritage.ts`
+and `lib/shipwreck/ram/README.md`; every size below is ours (a look at the
+right size, tuned on screenshots against her photographs).
+
+| File               | What                                                                                                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pierLayout.ts`    | Pure: a wharf's sizes (`WHARVES`: Pier 88, a finger pier; the Thalia Street Wharf, a marginal wharf along the bank) placed beside her on either side, its edge at `wharfFaceY`; the camera's ground. |
+| `riverfront.ts`    | Pure: downtown's plain blocks, the west bank's trees, the twin truss bridge's members, the counts per tier, the river's ground.                                                                      |
+| `ThaliaWharf.tsx`  | The wharf, its piles and fenders, the shed, the land, both banks and downtown (one vertex-coloured mesh, a draw range per tier) and the bridge (one instanced box). Two draws; daylight materials.   |
+| `heritageShots.ts` | Pure: her cinematic shots (`heritageShot`, `heritageView`), her bridge and stern views and the tanker's.                                                                                             |
+
+- **Settings** (`SCENE_SETTINGS.heritage`): the afternoon pipeline, her
+  own sun (about 40° up in the south), her bow upstream at 215° true
+  (`THALIA_HEADING_DEG`: the riverfront runs south-west to north-east),
+  and `THALIA_DAYLIGHT`: a light city haze, the river's silty brown-green
+  water (the sea's body, scatter and under-water light; the sky's
+  reflection weaker over it, `DAY_FLOW`), opaque a few metres down (about
+  6 m to the last trace in the scene, so the under-water camera still
+  shows her; the dive's own murk is its site's), no caustics, a calm
+  ripple and a faint mirror. `flowMs` 0.3 drifts the ripples and long
+  silt streaks downstream (toward her stern; a look: the sim has no
+  current). Her stacks send up no smoke while she is moored
+  (`afternoonEffects`).
+- **The wharf** (`THALIA`): 600 m of concrete apron on piles, 3 m over the
+  low river, from about 250 m below her stern to 260 m past her stem; its edge
+  0.5 m off her starboard side (her fenders, `WHARF_GAP_M`), fender piles
+  every 3.6 m with a wale, front piles every 5 m over a dark underside,
+  a kerb and bollards; a 40 m deep terminal shed 14 m back from the edge
+  (eaves 9 m, ridge 11.5 m) with doors and a window band on its river
+  side; the land behind at the wharf's height and the bank on up and
+  down the river. Pier 88 is unchanged (`pierLayout(normandie)` gives
+  the same numbers: `riverfront.test.ts`).
+- **The riverfront** (`riverfront.ts`): a long low hall behind the wharf,
+  then plain blocks inland, low by the river and taller toward the
+  business district about a kilometre downstream and inland (to about
+  170 m); no landmarks, names or logos. The west bank's water's edge
+  600 m off her port side, a levee 5 m over the water with trees and low
+  roofs behind it.
+- **The bridge** (`BRIDGE`): the Crescent City Connection hinted, two
+  cantilever through-truss spans 44 m apart, 400 m upstream of her
+  middle: a 480 m main span between two piers in the river, 240 m anchor
+  arms, the deck 52 m over the water, the trusses 30 m deep over the
+  main piers and 12 m at mid-span, 24 m panels, approaches falling to
+  the ground inland on bents.
+- **Counts per tier** (`RIVER_COUNTS`, high / medium / low): blocks 240 /
+  160 / 70, trees 260 / 180 / 90, the bridge's diagonals and bracing at
+  high and medium only.
+- **The tanker** (`Rammer.tsx`, `rammerDrawsFullModel`): the Atlantic
+  Asphalt as a rammer (her story and ram mode, any ship) is drawn as her
+  full model at medium and high (built once at high detail, as the ship
+  on the stage is, so a tier step between them never rebuilds her; the
+  low tier keeps the one-draw stand-in), posed exactly where the
+  stand-in goes (`rammerBody`), her window lights at the day's share by
+  day. No crush: her bow was barely dented and the damage is the
+  riverboat's, so her stem drives `approachM` (7.5 m) into the
+  riverboat's side, to her centreline, as the ram model has it.
+- **Cameras** (`heritageShots.ts`): over the river off her port bow,
+  looking back downstream at the tanker coming in (to 10 s before); from
+  high over the wharf behind her stern across her decks as it closes (her
+  people's view); the blow close and low on the river (to 12 s); her bow
+  held in her side and falling off from off her port quarter (to 60 s:
+  `HOLD_S` and 20 s); her list over the river off her port side; her roll
+  from off her port quarter, from 75 s before her bilge meets the river
+  bed (`aground`); and from 240 s after it, on her side seen from the
+  wharf by her stern looking upstream along her bottom to the bridge
+  (her photographs' view). The wharf shots stand off her own beam, so a
+  crossover is framed too. The under-water camera is just under the
+  brown water off her decks. "Look at the wreck" (`WRECK_VIEW.heritage`)
+  is the photographs' view. Hull boxes for both ships
+  (`HERITAGE_HULL_BOXES`, the paddlewheel boxed; `ASPHALT_HULL_BOXES`);
+  the camera's ground is the wharf, its shed, the land and the west bank
+  (`groundFor("heritage")`).
+- **Numbers** (`shipwreck-heritage-hit`, 1.5 s after the blow): high 68
+  draws, 392k triangles (two detailed ships, both reflected: the
+  riverboat 126k and the tanker 52k twice); medium 43 / 194k (no
+  reflection: the iPad's tier); low 35 / 141k (the tanker's stand-in).

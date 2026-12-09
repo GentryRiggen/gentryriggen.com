@@ -24,6 +24,8 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { empress } from "@/lib/shipwreck/ships/empress";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
+import { asphalt } from "@/lib/shipwreck/ships/asphalt";
+import { heritage } from "@/lib/shipwreck/ships/heritage";
 import { icon } from "@/lib/shipwreck/ships/icon";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
@@ -46,7 +48,7 @@ import type { TitanicHandles } from "./shipModel";
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
  * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
- * `&ship=storstad`): orbit controls, a day light or
+ * `&ship=storstad`, `&ship=heritage` or `&ship=asphalt`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -228,6 +230,44 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     funnel: { pos: [40, 50, 50], target: [4, 36, 0] },
     keel: { pos: [-170, 60, 100], target: [-60, 18, 0] },
   },
+  // A 300 ft paddlewheel riverboat: five white decks over a low black
+  // hull, the wheel at her stern.
+  heritage: {
+    bow: { pos: [92, 20, 64], target: [4, 9, 0] },
+    "bow-port": { pos: [92, 20, -64], target: [4, 9, 0] },
+    stern: { pos: [-88, 14, 56], target: [-22, 8, 0] },
+    side: { pos: [0, 10, 122], target: [0, 10, 0] },
+    top: { pos: [0, 140, 8], target: [0, 0, 0] },
+    break: { pos: [5, 14, 122], target: [0, 9, 0] },
+    bridge: { pos: [56, 26, 30], target: [20, 17, 0] },
+    "bow-close": { pos: [66, 11, 30], target: [36, 7, 0] },
+    "stern-close": { pos: [-66, 8, 26], target: [-40, 5, 0] },
+    astern: { pos: [-74, 9, 0], target: [-42, 7, 0] },
+    "break-close": { pos: [10, 14, 36], target: [-6, 9, 0] },
+    "boat-deck": { pos: [-14, 26, 26], target: [-34, 16, 0] },
+    funnel: { pos: [34, 28, 24], target: [16, 20, 0] },
+    keel: { pos: [-80, 30, 56], target: [-16, 4, 0] },
+  },
+  // A 160 m tanker: forecastle, the long flat deck, the house and funnel
+  // aft.
+  asphalt: {
+    bow: { pos: [170, 36, 110], target: [10, 12, 0] },
+    "bow-port": { pos: [170, 36, -110], target: [10, 12, 0] },
+    stern: { pos: [-150, 26, 90], target: [-50, 16, 0] },
+    side: { pos: [0, 16, 250], target: [0, 15, 0] },
+    top: { pos: [0, 230, 12], target: [0, 0, 0] },
+    break: { pos: [5, 26, 240], target: [0, 12, 0] },
+    bridge: { pos: [-20, 34, 44], target: [-62, 24, 0] },
+    "bow-close": { pos: [112, 20, 44], target: [66, 14, 0] },
+    "stern-close": { pos: [-112, 16, 40], target: [-72, 12, 0] },
+    astern: { pos: [-125, 26, 0], target: [-76, 18, 0] },
+    "break-close": { pos: [10, 24, 50], target: [-8, 14, 0] },
+    "boat-deck": { pos: [-36, 30, 30], target: [-64, 22, 0] },
+    funnel: { pos: [-40, 40, 40], target: [-70, 28, 0] },
+    keel: { pos: [-140, 50, 90], target: [-40, 6, 0] },
+    decks: { pos: [40, 30, 30], target: [-2, 14, 0] },
+  },
+
   // A 440 ft collier: forecastle, bridge house and funnel amidships.
   storstad: {
     bow: { pos: [160, 34, 105], target: [16, 12, 0] },
@@ -289,7 +329,11 @@ function shipFromUrl(): ShipSpec {
                         ? empress
                         : id === "storstad"
                           ? storstad
-                          : titanic;
+                          : id === "heritage"
+                            ? heritage
+                            : id === "asphalt"
+                              ? asphalt
+                              : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

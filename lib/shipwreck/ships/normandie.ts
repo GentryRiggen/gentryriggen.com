@@ -617,6 +617,8 @@ export const normandie: ShipSpec = {
   cause: "fire",
   waterDensity: 1008,
   hoses: NORMANDIE_HOSES,
+  // Moored bow in, the pier on her starboard side (R3).
+  moored: { side: "starboard", wharf: "pier88" },
   seaCocks: SEA_COCKS,
   // Her boilers cold and her machinery half taken apart for the
   // conversion, her own fire main disconnected [WP-N]: no pumps (ours).

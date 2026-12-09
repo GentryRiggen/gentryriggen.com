@@ -274,7 +274,7 @@ export function whatIfOpenings(
   for (const id of ids) {
     const comp = spec.compartments.find((c) => c.id === id);
     if (!comp) continue;
-    const real = spec.realNight.filter((o) => o.compartmentId === id);
+    const real = spec.realNight.filter((o) => realSpotOf(spec, o) === id);
     if (real.length > 0) out.push(...real);
     else if (spec.gash) {
       // A rocks ship's own tear (`spec.gash`) along the compartment's
@@ -300,6 +300,19 @@ export function whatIfOpenings(
       });
   }
   return out;
+}
+
+/**
+ * The What-if spot a real opening belongs to: its compartment, or for an
+ * opening in a house above her hull (a superstructure box: the American
+ * Heritage's deck 2 tier, torn by the Asphalt's stem) the compartment
+ * under it, so choosing that compartment brings the whole real hole.
+ */
+function realSpotOf(spec: ShipSpec, o: Opening): string {
+  if (spec.compartments.some((c) => c.id === o.compartmentId))
+    return o.compartmentId;
+  const under = spec.compartments.find((c) => o.x >= c.fromX && o.x <= c.toX);
+  return under?.id ?? o.compartmentId;
 }
 
 /**
@@ -381,7 +394,7 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
     });
   }
   if (spec.cause !== "torpedo" && spec.cause !== "mine")
-    return [...new Set(spec.realNight.map((o) => o.compartmentId))];
+    return [...new Set(spec.realNight.map((o) => realSpotOf(spec, o)))];
   if (spec.torpedo) return [...spec.torpedo.realSpots];
   const real = JSON.stringify(spec.realNight);
   const spot = whatIfSpots(spec).find(
@@ -1829,6 +1842,10 @@ function buildWorld(
     !when || hullOpenings.some((o) => when.includes(o.compartmentId));
   const sheerAt = (x: number) => spec.sheerZ(x) - spec.depth;
   const rocksMiss = spec.cause === "rocks" && hullOpenings.length === 0;
+  // No blow at all: a rocks ship with no hole sails past, and a collision
+  // ship's rammer with her steering working (`passBy`, the American
+  // Heritage's What if) steams past without touching her.
+  const noBlow = rocksMiss || spec.rammer?.passBy === true;
   const w: World = {
     spec,
     hull,
@@ -1863,8 +1880,7 @@ function buildWorld(
         : 0,
     funnelFallen: spec.funnels.map(() => false),
     fired: new Set(),
-    // A rocks ship with no hole in her run never struck: she sails past.
-    events: rocksMiss ? [] : [{ t: 0, realT: 0, kind: "collision" }],
+    events: noBlow ? [] : [{ t: 0, realT: 0, kind: "collision" }],
     frames: [],
     done: false,
     outcome: "floated",
@@ -2670,7 +2686,7 @@ function step(w: World): void {
           b.x = b.hold.x;
           b.y = b.hold.y;
         }
-        if (!b.aground && agroundBegins(spec, b, w.wayLost)) {
+        if (!b.aground && agroundBegins(spec, b, w.wayLost, w.realT + dt)) {
           b.aground = beginAground(spec, b, w.realT + dt, w.floor);
           w.aground = true;
           emit(w, "aground");
@@ -2864,8 +2880,12 @@ function step(w: World): void {
       : afloat.length === 0
         ? "sank"
         : // At Pier 88 a ship sitting on the river's mud lies there.
-          // So does a battleship settled on the harbour bottom.
-          (spec.cause === "fire" || spec.cause === "bomb") &&
+          // So does a battleship settled on the harbour bottom, and any
+          // ship moored at a wharf (`spec.moored`: the Thalia Street
+          // Wharf's 7.6 m floor) sitting on the river bed.
+          (spec.cause === "fire" ||
+              spec.cause === "bomb" ||
+              spec.moored !== undefined) &&
             afloat.some((b) => b.grounded)
           ? "aground"
           : spec.endS !== undefined && afloat.some((b) => cos(b.roll) < 0)

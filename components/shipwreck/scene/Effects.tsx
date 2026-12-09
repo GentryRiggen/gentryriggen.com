@@ -496,7 +496,8 @@ export default function Effects({
     // rammer's bow strikes her side, for a few seconds (no column, no
     // flash: a bump, not a blast), trailing aft as she runs on past it.
     let ram: { x: number; y: number; amount: number } | null = null;
-    const ramAmount = spec.rammer ? rammerSpray(t) : 0;
+    // None when her rammer steams past (steering works: nothing touches).
+    const ramAmount = spec.rammer && !spec.rammer.passBy ? rammerSpray(t) : 0;
     if (spec.rammer && ramAmount > 0) {
       const x = runtime.rammer.shown ? runtime.rammer.hitX : spec.rammer.hitX;
       if (x !== tmp.ramAtX) {

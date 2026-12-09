@@ -25,11 +25,15 @@ export function labelWidth(text: string): number {
 }
 const LABEL_H = 22;
 const GAP = 4;
-/** Smaller than this on screen, a thing carries no name (unless picked). */
-const MIN_W = 44;
-const MIN_H = 90;
-/** Rows a crowded name may lift before it gives way. */
-const MAX_LIFTS = 2;
+/** Smaller than this on screen, a thing carries no name (unless picked):
+ *  low enough that, on a wide screen, the 90 m American Heritage standing
+ *  and the Carpathia and the Atlantic Asphalt lying down are named
+ *  (1.39). */
+const MIN_W = 40;
+const MIN_H = 60;
+/** Rows a crowded name may lift before it gives way (four: the short
+ *  ships at the row's end, 1.39). */
+const MAX_LIFTS = 4;
 
 export function placeLabels(
   placed: readonly Placed[],

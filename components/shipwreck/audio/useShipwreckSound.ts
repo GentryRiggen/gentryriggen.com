@@ -170,6 +170,8 @@ export function useShipwreckSound(
         storm: s.track.storm,
         stormScale: s.track.stormScale,
         way: runtime?.wake.amount,
+        // Steering works (R9 of the Heritage): the tanker never touches her.
+        noBlow: s.steeringWorks,
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

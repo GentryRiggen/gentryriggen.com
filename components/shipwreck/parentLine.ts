@@ -23,6 +23,10 @@ export const PARENT_LINES: Record<ShipId, string> = {
   poseidon:
     "The Poseidon is not a real ship. She is a made-up cruise ship from a 2006 film, rolled over by a giant wave on New Year's Eve. Real ships have met waves nearly this big. This game shows what physics says could happen to a ship turned upside down, and it shows only the ship.",
   icon: "The Icon of the Seas is a real cruise ship sailing today, one of the biggest ships in the world. She has never sunk: every wreck here is pretend.",
+  heritage:
+    "This is the American Heritage, a paddlewheel riverboat, at New Orleans on 13 November 2026. An empty tanker, the Atlantic Asphalt, lost her steering on the Mississippi and struck her side at the wharf, and she rolled over onto her side. Everyone got off onto the wharf or was helped out of the river by the crews of nearby boats, and nobody died. Investigators are still finding out why the steering failed. This game shows only the ship.",
+  asphalt:
+    "The Atlantic Asphalt is a tanker that carries asphalt, the black stuff roads are made of. On 13 November 2026, empty and going up the Mississippi at New Orleans, she lost her steering and struck the riverboat American Heritage at her wharf. The tanker stayed afloat, and nobody died. Investigators are still finding out why the steering failed. This game shows only the ship.",
   normandie:
     "This is the Normandie in 1942. A fire broke out aboard her at her pier in New York, and in the night she rolled over in the shallow river. In the fire, one person died and about 285 were hurt. This game shows only the ship. You can walk her open decks.",
   arizona:
