@@ -31,8 +31,9 @@ import {
   dampSpring,
   groundFor,
   hullBoxesFor,
-  iconBridgeView,
-  iconSternView,
+  cruiseBridgeView,
+  cruiseSternView,
+  hasCruiseDeckViews,
   keepClear,
   lifeboatView,
   nearFor,
@@ -693,7 +694,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
 
 function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonBridgeView(ctx);
-  if ((ctx.hull ?? ctx.ship) === "icon") return iconBridgeView(ctx);
+  if (hasCruiseDeckViews(ctx.hull ?? ctx.ship)) return cruiseBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
@@ -734,7 +735,7 @@ function bridgeView(ctx: ShotContext): View {
 
 function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonSternView(ctx);
-  if ((ctx.hull ?? ctx.ship) === "icon") return iconSternView(ctx);
+  if (hasCruiseDeckViews(ctx.hull ?? ctx.ship)) return cruiseSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);

@@ -72,6 +72,8 @@ describe("the ship picker", () => {
       "shipwreck-ship-concordia",
       "shipwreck-ship-poseidon",
       "shipwreck-ship-icon",
+      "shipwreck-ship-legend",
+      "shipwreck-ship-wonder",
       "shipwreck-ship-heritage",
       "shipwreck-ship-asphalt",
       "shipwreck-ship-normandie",
@@ -101,6 +103,8 @@ describe("the ship picker", () => {
       "shipwreck-ship-concordia",
       "shipwreck-ship-poseidon",
       "shipwreck-ship-icon",
+      "shipwreck-ship-legend",
+      "shipwreck-ship-wonder",
       "shipwreck-ship-heritage",
       "shipwreck-ship-asphalt",
       "shipwreck-ship-normandie",
@@ -231,11 +235,12 @@ describe("the Poseidon's card (1.11)", () => {
     expect(
       screen.getByTestId("shipwreck-ship-picture-poseidon")
     ).toBeInTheDocument();
-    // No other card has the mark (the Icon's is her Sailing today badge).
+    // No other card has the mark (the Icon's, the Legend's and the
+    // Wonder's are their Sailing today badges).
     expect(
       screen.getAllByRole("img", { name: "A made-up ship from a film" })
     ).toHaveLength(1);
-    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(screen.getAllByRole("img")).toHaveLength(4);
     fireEvent.click(card);
     expect(onShip).toHaveBeenCalledWith("poseidon");
   });
@@ -567,7 +572,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
       name: "Who bumps into her?",
     });
     const radios = within(group).getAllByRole("radio");
-    expect(radios).toHaveLength(16);
+    expect(radios).toHaveLength(18);
     expect(radios[0]).toHaveAttribute("data-testid", "shipwreck-rammer-hawke");
     expect(screen.getByTestId("shipwreck-hawke-picture")).toBeInTheDocument();
     expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveAttribute(
@@ -820,6 +825,106 @@ describe("the Icon of the Seas (spec R5, R6)", () => {
       "aria-checked",
       "true"
     );
+  });
+});
+
+describe("the Legend of the Seas (spec R2, R9)", () => {
+  function legend() {
+    render(
+      <TitleScreen
+        ship="legend"
+        onShip={() => {}}
+        wreck="poseidon"
+        onWreck={() => {}}
+        likeStory
+        onLikeStory={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+  }
+
+  it("wears a Sailing today badge on her chip, as her sister does", () => {
+    legend();
+    const chip = screen.getByTestId("shipwreck-ship-legend");
+    expect(chip).toHaveAttribute(
+      "aria-label",
+      "Ship: Legend of the Seas, 2026, 365 metres long, sailing today"
+    );
+    expect(chip).toHaveTextContent("Legend");
+    expect(
+      within(chip).getByTestId("shipwreck-sailing-today-legend")
+    ).toHaveAttribute("aria-label", "A real ship, sailing today");
+    expect(screen.queryByTestId("shipwreck-made-up-legend")).toBeNull();
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      /Legend of the Seas is the Icon's sister, a real cruise ship sailing today.*never sunk/
+    );
+  });
+
+  it("opens on the Poseidon's wave, Like the Poseidon, no star", () => {
+    legend();
+    const button = screen.getByTestId("shipwreck-wreck-button");
+    expect(button).toHaveAttribute("data-wreck", "poseidon");
+    expect(button).toHaveAttribute("data-like-story", "true");
+    expect(button).not.toHaveTextContent("★");
+    fireEvent.click(button);
+    expect(screen.queryByTestId("shipwreck-wreck-legend")).toBeNull();
+    expect(
+      document.querySelector('[data-testid^="shipwreck-wreck-real-"]')
+    ).toBeNull();
+    const like = screen.getByTestId("shipwreck-sink-like");
+    expect(like).toHaveAttribute("aria-checked", "true");
+    expect(like).toHaveTextContent("Like the Poseidon");
+  });
+});
+
+describe("the Wonder of the Seas (spec R2, R9)", () => {
+  function wonder() {
+    render(
+      <TitleScreen
+        ship="wonder"
+        onShip={() => {}}
+        wreck="titanic"
+        onWreck={() => {}}
+        likeStory
+        onLikeStory={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+  }
+
+  it("wears a Sailing today badge on her chip", () => {
+    wonder();
+    const chip = screen.getByTestId("shipwreck-ship-wonder");
+    expect(chip).toHaveAttribute(
+      "aria-label",
+      "Ship: Wonder of the Seas, 2022, 362 metres long, sailing today"
+    );
+    expect(chip).toHaveTextContent("Wonder");
+    expect(
+      within(chip).getByTestId("shipwreck-sailing-today-wonder")
+    ).toHaveAttribute("aria-label", "A real ship, sailing today");
+    expect(screen.queryByTestId("shipwreck-made-up-wonder")).toBeNull();
+    expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
+      /Wonder of the Seas is a real cruise ship sailing today.*real trees.*never sunk/
+    );
+  });
+
+  it("opens on the Titanic's iceberg, Like the Titanic, no star", () => {
+    wonder();
+    const button = screen.getByTestId("shipwreck-wreck-button");
+    expect(button).toHaveAttribute("data-wreck", "titanic");
+    expect(button).toHaveAttribute("data-like-story", "true");
+    expect(button).not.toHaveTextContent("★");
+    fireEvent.click(button);
+    expect(screen.queryByTestId("shipwreck-wreck-wonder")).toBeNull();
+    expect(
+      document.querySelector('[data-testid^="shipwreck-wreck-real-"]')
+    ).toBeNull();
+    const like = screen.getByTestId("shipwreck-sink-like");
+    expect(like).toHaveAttribute("aria-checked", "true");
+    expect(like).toHaveTextContent("Like the Titanic");
   });
 });
 

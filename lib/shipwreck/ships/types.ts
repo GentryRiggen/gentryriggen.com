@@ -21,6 +21,8 @@ export type ShipId =
   | "concordia"
   | "poseidon"
   | "icon"
+  | "legend"
+  | "wonder"
   | "heritage"
   | "asphalt"
   | "normandie"
@@ -28,13 +30,17 @@ export type ShipId =
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
- * `noWreck` (the Icon of the Seas, sailing today, has never sunk; the
- * Storstad, whose story is the Empress of Ireland's; the Atlantic
- * Asphalt, whose story is the American Heritage's). Maps
+ * `noWreck` (the Icon of the Seas, the Legend of the Seas and the Wonder
+ * of the Seas, sailing today, have never sunk; the Storstad, whose story is
+ * the Empress of Ireland's; the Atlantic Asphalt, whose story is the
+ * American Heritage's). Maps
  * keyed by a story (wreck cards, fates, times, scene settings, views) are
  * `Record<WreckId, …>`; maps of things on a ship stay `ShipId`.
  */
-export type WreckId = Exclude<ShipId, "icon" | "storstad" | "asphalt">;
+export type WreckId = Exclude<
+  ShipId,
+  "icon" | "legend" | "wonder" | "storstad" | "asphalt"
+>;
 
 export interface HullStation {
   x: number;
@@ -508,10 +514,10 @@ export interface ShipSpec {
    */
   story?: WreckId;
   /**
-   * A ship that has never sunk (the Icon of the Seas, sailing today): she
-   * has no story of her own and plays `story`'s when no wreck is chosen
-   * (`specFor`). Her own story fields are placeholders, never played (R1).
-   * Missing: she has a wreck of her own.
+   * A ship that has never sunk (the Icon, Legend and Wonder of the Seas,
+   * sailing today): she has no story of her own and plays `story`'s when
+   * no wreck is chosen (`specFor`). Her own story fields are
+   * placeholders, never played (R1). Missing: she has a wreck of her own.
    */
   noWreck?: { story: WreckId };
   name: string;

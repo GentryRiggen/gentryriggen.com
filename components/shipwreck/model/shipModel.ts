@@ -44,6 +44,8 @@ import { poseidonRecipe } from "./poseidonRecipe";
 import { heritageRecipe } from "./heritageRecipe";
 import { asphaltRecipe } from "./asphaltRecipe";
 import { iconRecipe } from "./iconRecipe";
+import { isIconClass } from "@/lib/shipwreck/ships/icon";
+import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
 import { empressRecipe } from "./empressRecipe";
@@ -261,17 +263,19 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                       ? concordiaRecipe(spec)
                       : spec.id === "poseidon"
                         ? poseidonRecipe(spec)
-                        : spec.id === "icon"
+                        : isIconClass(spec.id)
                           ? iconRecipe(spec)
-                          : spec.id === "heritage"
-                            ? heritageRecipe(spec)
-                            : spec.id === "asphalt"
-                              ? asphaltRecipe(spec)
-                              : spec.id === "normandie"
-                                ? normandieRecipe(spec, id)
-                                : spec.id === "arizona"
-                                  ? arizonaRecipe(spec, id)
-                                  : titanicRecipe(spec);
+                          : spec.id === "wonder"
+                            ? wonderRecipe(spec)
+                            : spec.id === "heritage"
+                              ? heritageRecipe(spec)
+                              : spec.id === "asphalt"
+                                ? asphaltRecipe(spec)
+                                : spec.id === "normandie"
+                                  ? normandieRecipe(spec, id)
+                                  : spec.id === "arizona"
+                                    ? arizonaRecipe(spec, id)
+                                    : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

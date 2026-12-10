@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.40.0",
+    date: "2026-12-09",
+    title: "The Legend of the Seas and the Wonder of the Seas",
+    highlights: [
+      "The Legend of the Seas is here! She is the Icon of the Seas's brand-new sister, just as big: 365 metres long, with the glass AquaDome at her front and six water slides at her back, in her own colours",
+      "The Wonder of the Seas is here too! Her top decks are split in two, with a real park of trees down the middle, called Central Park, two funnels side by side, and two giant twisty slides at her back end called the Ultimate Abyss",
+      "Both are real ships sailing today, and they have never sunk. In the game they play the other ships' wrecks as pretend: the Legend starts in the Poseidon's giant wave and the Wonder on the Titanic's iceberg, and you can pick any wreck",
+      "They are so big that most crashes only scratch them",
+      "Both join the line-up: the Icon and the Legend are the longest ships in the game, and the Wonder is only 3 metres shorter",
+      "Both can bump into other ships and be bumped",
+      "Each has her name and the crown-and-anchor sign, and a set of fun paints",
+    ],
+  },
+  {
     version: "1.39.0",
     date: "2026-12-09",
     title: "The American Heritage and the Atlantic Asphalt on the Mississippi",

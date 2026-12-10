@@ -53,6 +53,8 @@ const AT_THE_WHARF: Record<Exclude<ShipId, "heritage">, Outcome> = {
   concordia: "aground",
   poseidon: "aground",
   icon: "aground",
+  legend: "aground",
+  wonder: "aground",
   asphalt: "floated",
   normandie: "aground",
   arizona: "aground",

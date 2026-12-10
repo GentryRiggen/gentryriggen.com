@@ -70,6 +70,8 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   concordia: "floated",
   poseidon: "floated",
   icon: "floated",
+  legend: "floated",
+  wonder: "floated",
   heritage: "floated",
   asphalt: "floated",
   normandie: "floated",

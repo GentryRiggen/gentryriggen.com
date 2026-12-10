@@ -4,8 +4,9 @@ import { heritage } from "@/lib/shipwreck/ships/heritage";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { SPURS, concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
-import { icon } from "@/lib/shipwreck/ships/icon";
+import { icon, isIconClass } from "@/lib/shipwreck/ships/icon";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
+import { WONDER_DOMES, wonder } from "@/lib/shipwreck/ships/wonder";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
@@ -258,7 +259,8 @@ export const POSEIDON_HULL_BOXES: readonly HullBox[] = [
 ];
 
 /**
- * The Icon of the Seas's (lib/shipwreck/ships/icon.ts), made as the
+ * The Icon of the Seas's (lib/shipwreck/ships/icon.ts), and her sister
+ * the Legend of the Seas's (the Icon class: one shape), made as the
  * Poseidon's: her hull to deck 2, her beam across, then her five boxes
  * (decks 2–7, 8–15, the pool deck's house, the AquaDome, the water park),
  * each to its top with 2.5 m for rails, slides and glass (her upper
@@ -279,6 +281,28 @@ export const ICON_HULL_BOXES: readonly HullBox[] = [
         z: [b.topZ, b.topZ + 2.5],
       };
     }),
+];
+
+/**
+ * The Wonder of the Seas's (lib/shipwreck/ships/wonder.ts), made as the
+ * Carpathia's: her hull to deck 2, her beam across, then her five boxes
+ * (decks 2–7, the towers' decks 8–15, the pool deck's houses, the bridge
+ * block, the AquaTheater's stern) each to its top with 2.5 m for rails
+ * and slides (her upper works as wide as their overhang); her two glass
+ * roofs (`WONDER_DOMES`), which stand over their boxes, get their own,
+ * from their floors to their crowns and 1.5 m. 362 m long: the free camera
+ * and double-tap fly-to read these. Her funnels are not boxed.
+ */
+export const WONDER_HULL_BOXES: readonly HullBox[] = [
+  ...carpathiaBoxes(wonder),
+  ...Object.values(WONDER_DOMES).map((d): HullBox => {
+    const floor = wonder.decks.find((k) => k.name === d.floorDeck)!.z;
+    return {
+      x: [d.x - d.aft, d.x + d.fore],
+      y: [-d.halfWidthM, d.halfWidthM],
+      z: [floor, floor + d.drumM + 0.5 + d.riseM + 1.5],
+    };
+  }),
 ];
 
 /**
@@ -324,7 +348,8 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "normandie") return NORMANDIE_HULL_BOXES;
   if (ship === "heritage") return HERITAGE_HULL_BOXES;
   if (ship === "asphalt") return ASPHALT_HULL_BOXES;
-  if (ship === "icon") return ICON_HULL_BOXES;
+  if (isIconClass(ship)) return ICON_HULL_BOXES;
+  if (ship === "wonder") return WONDER_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
@@ -630,29 +655,66 @@ function bowBody(ctx: ShotContext): BodyPose {
   return body(ctx, "bow") ?? body(ctx, "whole") ?? ctx.bodies[0];
 }
 
-/**
- * The Icon of the Seas's bridge camera: her starboard bridge wing on deck
- * 12 (about 50 m up, 1.35.1), out past her side, looking aft along her
- * balconies to the water park. The default bridge point would sit inside her.
- */
-export function iconBridgeView(ctx: ShotContext): View {
-  const b = bowBody(ctx);
-  return {
-    pos: shipToThree(b, [112, -33, 50.4]),
-    target: shipToThree(b, [-60, -30, 44]),
-  };
+/** A camera and its target in the ship frame (x fwd, y port, z up). */
+interface ShipFrameView {
+  pos: V3;
+  target: V3;
 }
 
 /**
- * Her stern camera: high over her stern, a little to port, looking forward
- * over the water park's slides and the pool deck to the AquaDome.
+ * The big cruise ships' own bridge and stern cameras (the default points
+ * would sit inside them), by hull: the Icon class's and the Wonder's.
+ *
+ * - Icon: her starboard bridge wing on deck 12 (about 50 m up, 1.35.1),
+ *   out past her side, looking aft along her balconies to the water park;
+ *   high over her stern, a little to port, looking forward over the water
+ *   park's slides and the pool deck to the AquaDome.
+ * - Wonder: her starboard bridge wing on deck 14, out past her side,
+ *   looking aft along her balconies; high over her stern on the centre
+ *   line, looking forward down the slot over the Ultimate Abyss, the
+ *   Boardwalk and Central Park to her forward glass roof.
  */
-export function iconSternView(ctx: ShotContext): View {
+const CRUISE_DECK_VIEWS: Record<
+  "icon" | "wonder",
+  { bridge: ShipFrameView; stern: ShipFrameView }
+> = {
+  icon: {
+    bridge: { pos: [112, -33, 50.4], target: [-60, -30, 44] },
+    stern: { pos: [-178.5, 16, 71.5], target: [120, 4, 64] },
+  },
+  wonder: {
+    bridge: { pos: [140, -32.6, 60.6], target: [-60, -30, 54] },
+    stern: { pos: [-183, 2, 72], target: [120, 0, 58] },
+  },
+};
+
+function cruiseDeckViews(
+  ship: ShipId | null | undefined
+): (typeof CRUISE_DECK_VIEWS)[keyof typeof CRUISE_DECK_VIEWS] | null {
+  if (isIconClass(ship)) return CRUISE_DECK_VIEWS.icon;
+  if (ship === "wonder") return CRUISE_DECK_VIEWS.wonder;
+  return null;
+}
+
+/** Whether a hull has its own bridge and stern cameras (the big cruise ships). */
+export function hasCruiseDeckViews(ship: ShipId | null | undefined): boolean {
+  return cruiseDeckViews(ship) !== null;
+}
+
+/** A big cruise ship's bridge-wing camera (`CRUISE_DECK_VIEWS`, by hull). */
+export function cruiseBridgeView(ctx: ShotContext): View {
+  const v = (cruiseDeckViews(ctx.hull ?? ctx.ship) ?? CRUISE_DECK_VIEWS.icon)
+    .bridge;
+  const b = bowBody(ctx);
+  return { pos: shipToThree(b, v.pos), target: shipToThree(b, v.target) };
+}
+
+/** A big cruise ship's high stern camera (`CRUISE_DECK_VIEWS`, by hull). */
+export function cruiseSternView(ctx: ShotContext): View {
+  const v = (cruiseDeckViews(ctx.hull ?? ctx.ship) ?? CRUISE_DECK_VIEWS.icon)
+    .stern;
   const s = sternBody(ctx);
-  return {
-    pos: shipToThree(s, [-178.5, 16, 71.5]),
-    target: shipToThree(s, [120, 4, 64]),
-  };
+  return { pos: shipToThree(s, v.pos), target: shipToThree(s, v.target) };
 }
 
 /** The classic view: low on the water off the port quarter, drifting. */
@@ -1292,11 +1354,14 @@ function fitzgeraldView(shot: ShotId, ctx: ShotContext): View {
   const s = sternBody(ctx);
   const floor = -ctx.seaDepthM;
   const breakX = ctx.breakX ?? 18;
-  // Her two on-deck shots stand on the Fitzgerald's low deck: on the Icon
-  // of the Seas (a crossover) they would sit inside her, so they use her
-  // own stern (looking forward) and bridge (looking aft) cameras.
-  if (ctx.hull === "icon" && shot === "deck") return iconSternView(ctx);
-  if (ctx.hull === "icon" && shot === "astern") return iconBridgeView(ctx);
+  // Her two on-deck shots stand on the Fitzgerald's low deck: on a big
+  // cruise ship (a crossover: the Icon class, the Wonder) they would sit
+  // inside her, so they use her own stern (looking forward) and bridge
+  // (looking aft) cameras.
+  if (hasCruiseDeckViews(ctx.hull) && shot === "deck")
+    return cruiseSternView(ctx);
+  if (hasCruiseDeckViews(ctx.hull) && shot === "astern")
+    return cruiseBridgeView(ctx);
   switch (shot) {
     case "storm": {
       // High on her starboard quarter (26–43° off astern: nearer dead

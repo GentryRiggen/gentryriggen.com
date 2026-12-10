@@ -52,6 +52,8 @@ describe("the Lusitania's data", () => {
       "concordia",
       "poseidon",
       "icon",
+      "legend",
+      "wonder",
       "heritage",
       "asphalt",
       "normandie",
@@ -67,12 +69,14 @@ describe("the Lusitania's data", () => {
       "fitzgerald",
       "heritage",
       "icon",
+      "legend",
       "lusitania",
       "normandie",
       "olympic",
       "poseidon",
       "storstad",
       "titanic",
+      "wonder",
     ]);
     expect(lusitania.cause).toBe("torpedo");
     expect(lusitania.clockStartS).toBe(14 * 3600 + 10 * 60);

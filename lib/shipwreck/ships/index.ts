@@ -8,6 +8,8 @@ import { empress } from "./empress";
 import { fitzgerald } from "./fitzgerald";
 import { heritage } from "./heritage";
 import { icon } from "./icon";
+import { legend } from "./legend";
+import { wonder } from "./wonder";
 import { lusitania } from "./lusitania";
 import { normandie } from "./normandie";
 import { storstad } from "./storstad";
@@ -112,10 +114,32 @@ export {
   ICON_DECKS,
   ICON_LIVERIES,
   ICON_SUPERSTRUCTURE,
+  ICON_CLASS,
   iconBox,
   iconComp,
+  isIconClass,
   type IconBoat,
+  type IconClassId,
 } from "./icon";
+export { legend, LEGEND_LIVERIES } from "./legend";
+export {
+  wonder,
+  AQUATHEATER,
+  BOARDWALK,
+  CENTRAL_PARK,
+  ULTIMATE_ABYSS,
+  WONDER_BOATS,
+  WONDER_BRIDGE,
+  WONDER_DECKS,
+  WONDER_LIVERIES,
+  WONDER_MAX_BEAM,
+  WONDER_OVERHANG_M,
+  WONDER_SUPERSTRUCTURE,
+  wonderBox,
+  wonderComp,
+  wonderDeckZ,
+  type WonderBoat,
+} from "./wonder";
 export {
   heritage,
   HERITAGE_BH,
@@ -151,6 +175,8 @@ export const SHIP_IDS = [
   "concordia",
   "poseidon",
   "icon",
+  "legend",
+  "wonder",
   "heritage",
   "asphalt",
   "normandie",
@@ -170,6 +196,8 @@ void ALL_SHIP_IDS;
 export const NO_WRECK_IDS = [
   "storstad",
   "icon",
+  "legend",
+  "wonder",
   "asphalt",
 ] as const satisfies readonly ShipId[];
 type NoWreckId = (typeof NO_WRECK_IDS)[number];
@@ -193,6 +221,8 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   concordia,
   poseidon,
   icon,
+  legend,
+  wonder,
   heritage,
   asphalt,
   normandie,
@@ -201,8 +231,8 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
 
 /**
  * Every ship with a wreck of her own (a story), in SHIP_IDS order: the
- * wreck tray's list. A ship with `noWreck` (the Icon of the Seas) is not
- * one.
+ * wreck tray's list. A ship with `noWreck` (the Icon of the Seas, the
+ * Legend of the Seas, the Wonder of the Seas) is not one.
  */
 export const WRECK_IDS: readonly WreckId[] = SHIP_IDS.filter(
   (id): id is WreckId => !SHIPS[id].noWreck

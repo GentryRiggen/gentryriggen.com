@@ -198,5 +198,13 @@
   "shipwreck-heritage-hit": {
     "calls": 68,
     "triangles": 392039
+  },
+  "shipwreck-wonder": {
+    "calls": 48,
+    "triangles": 404579
+  },
+  "shipwreck-legend": {
+    "calls": 48,
+    "triangles": 418515
   }
 }

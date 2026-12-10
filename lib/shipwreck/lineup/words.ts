@@ -4,7 +4,7 @@
  * number comes from the ship data or `landmarks.ts`.
  */
 
-import { getShip } from "@/lib/shipwreck/ships";
+import { getShip, SHIP_IDS, type ShipSpec } from "@/lib/shipwreck/ships";
 import { MADE_UP, SAILING_TODAY } from "@/lib/shipwreck/ships/names";
 import { landmark } from "./landmarks";
 import { lineupShips, type LineupItem, type LineupMode } from "./layout";
@@ -81,6 +81,29 @@ function titanicIs(sizeM: number, tail = ""): string {
   return `The ${titanic.name} is ${a.how === "almost" ? "almost " : ""}as long as ${a.n} of them${tail}.`;
 }
 
+/**
+ * Whether she is the longest ship in the game (by length overall; ties
+ * count: the Icon and the Legend, sisters at 364.75 m).
+ */
+export function isLongestInGame(spec: Pick<ShipSpec, "loa">): boolean {
+  return spec.loa >= Math.max(...SHIP_IDS.map((id) => getShip(id).loa));
+}
+
+/** What a real ship sailing today says (R6): she has never sunk. Only the
+ *  longest in the game calls herself the biggest; one nearly as long (the
+ *  Wonder's 362 m against the Icon's 365 m, within 3%) says so. */
+export function sailingTodayLine(spec: Pick<ShipSpec, "loa">): string {
+  const today = "She is sailing today and has never sunk.";
+  if (isLongestInGame(spec))
+    return `The biggest ship in the game, and one of the biggest in the world. ${today}`;
+  const longest = SHIP_IDS.map((id) => getShip(id)).reduce((a, b) =>
+    b.loa > a.loa ? b : a
+  );
+  return spec.loa >= 0.97 * longest.loa
+    ? `One of the biggest ships in the world, almost as long as the ${longest.name}. ${today}`
+    : `One of the biggest ships in the world. ${today}`;
+}
+
 const field = landmark("field");
 const bus = landmark("bus");
 const esb = landmark("esb");
@@ -95,10 +118,7 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
         "A made-up ship from a film: this is the game's size for her."
       );
     // A real ship sailing today (R6): she has never sunk.
-    else if (SAILING_TODAY.has(spec.id))
-      lines.push(
-        "The biggest ship in the game, and one of the biggest in the world. She is sailing today."
-      );
+    else if (SAILING_TODAY.has(spec.id)) lines.push(sailingTodayLine(spec));
     const play = field.playM ?? field.lengthM;
     if (mode === "stand") {
       lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);

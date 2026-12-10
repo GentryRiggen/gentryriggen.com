@@ -1910,10 +1910,130 @@ pods); [ST] Ship Technology, "Icon of the Seas"; [WC] Wikimedia Commons,
   `aerial`, `stern-aerial`, `keel` (`setModelView({ roll: 180, camera:
 "keel" })`).
 - In the game her bridge camera is on her starboard wing (deck 12) and
-  her stern camera high over the water park (`iconBridgeView`,
-  `iconSternView` in `cameraMath.ts`); in the Fitzgerald's story her
+  her stern camera high over the water park (`cruiseBridgeView`,
+  `cruiseSternView` in `cameraMath.ts`, keyed by ship); in the Fitzgerald's story her
   on-deck shots (`deck`, `astern`) use them, since the Fitzgerald's would
   stand inside her.
+
+## The Legend of the Seas
+
+The Icon class's third ship (2026, spec
+`2026-12-09-shipwreck-legend-wonder-design.md`, R3, R4): the Icon's sister
+in steel, so `iconRecipe.ts` builds her too (`shipModel.ts` dispatches on
+`isIconClass`). What is hers comes from `ICON_CLASS_LOOKS` by id:
+
+- Her name, "LEGEND OF THE SEAS", in the Icon's stacked navy serif on the
+  same bow board (`NAME_STACK_BOARD`; "LEGEND" squeezes a little across
+  to fit) and across her stern; the same crown-and-anchor (drawn by us).
+- Her six slides in her own palette (sources say only that it differs;
+  ours by eye): red, teal, yellow, purple, orange, white. The two long
+  swoops and the canyon's strip take the first two.
+- The AquaDome's glass a warmer violet (`0xb4a6e2`) for its "Pearl 2.0"
+  multi-colour lights.
+
+Everything else (hull, wave, funnels, boats, parts, lights) is the Icon's:
+the same meshes, draw calls and triangles (`iconRecipe.test.ts` checks).
+The model viewer takes `&ship=legend` and frames her with the Icon's views.
+
+## The Wonder of the Seas
+
+`wonderRecipe.ts`: the Wonder of the Seas (2022), the fifth Oasis-class
+ship, built from the cruise kit on her data (`wonder.ts`: hull, decks
+1–18, her boxes, one funnel record drawn as two, 18 boats). Like the
+Icon she never sank (`noWreck`). Spec
+`2026-12-09-shipwreck-legend-wonder-design.md`, plan task 3. The point is
+that a kid who knows her sees her at once: two tall towers of balconies
+with an open slot down the middle (Central Park forward, the Boardwalk
+aft), two funnels side by side, the AquaTheater's glass roof at the
+stern, the Ultimate Abyss's two tubes down the stern, the yellow boats.
+
+New fields: none. She uses the Icon's kit additions (`sweep`, drop
+`fore`/`aft` ballrooms, `twinY`, `uv`/`plane` boards, `emblem`, `stack`)
+and `BoxPart.lod` for her smallest boxes. `WONDER_DOMES` (`wonder.ts`)
+holds both glass roofs' numbers for the model and the camera.
+
+| Tier   | Draws (day / night) | Triangles (viewer) | Triangles (model stats) | The Icon's (model stats) |
+| ------ | ------------------- | ------------------ | ----------------------- | ------------------------ |
+| high   | 11 / 28             | 200,820            | 191,748                 | 189,644                  |
+| medium | 9                   | 135,864            | 130,032                 | 129,176                  |
+| low    | 9                   | 104,338            | 98,506                  | 98,706                   |
+
+The viewer's high is under the Icon's 207,788 (its sea and sky differ from
+the model stats). In the game (`e2e/perf.spec.ts`): `shipwreck-wonder`,
+her in the Titanic's calm night at t = 30, at or under `shipwreck-icon`'s
+budget; `shipwreck-legend` the same for the Legend. `wonderRecipe.test.ts`
+holds her model within 2% of the Icon's at every tier.
+
+### Sources
+
+Photographs of her 2022–2025 on Wikimedia Commons ("Wonder of the Seas
+(ship, 2022)") and Wikipedia, "Wonder of the Seas" [WP-W] and
+"Oasis-class cruise ship". Places of the park, Boardwalk, AquaTheater and
+Abyss are ours by eye; her numbers are in `lib/shipwreck/sim/README.md`.
+
+### Look notes
+
+- **Towers.** The hull to deck 4, the boat recess on decks 5–6 (set in
+  6.6 m), a tier to deck 7, then two towers of balconies (decks 8–15,
+  one strip block a side, overhanging the hull 8.3 m a side: 64 m over
+  her balconies) from the stern to x 48, and a rounded front block with
+  the bridge on deck 14 and wings to her widest.
+- **The slot.** Open from deck 8 up between the towers' inner walls
+  (|y| 10.8), inner balconies down both sides facing in. Central Park on
+  deck 8 (deck 7's roof painted lawn): a path, hedges, four rows of
+  trees. The Boardwalk aft on deck 7: a carousel and bright stalls.
+- **Stern.** The towers end square at x −178, joined by a crossing on
+  decks 14–15. Between them, from deck 5, the AquaTheater's faceted glass
+  roof (a drop dome, crown up near deck 10). The Ultimate Abyss: two
+  helix tubes (red and purple) from a head on deck 16 down the slot to
+  the Boardwalk. FlowRiders on both tower tops aft, the Perfect Storm's
+  three coils and their towers.
+- **Top.** A pool-deck house on each tower (decks 16–17) with pools,
+  loungers and hot tubs on its roof; a long, low glass roof forward on
+  deck 16 (the Solarium's); four white radomes aft of the funnels; the
+  radar mast forward.
+- **Funnels.** Two raked oval casings side by side (|y| 19.5), white
+  with a dark top and lattice bands, three dark stacks each; the
+  crown-and-anchor on a white fin on each house's side by them.
+- **Paint.** White hull, navy boot top over a dark red bottom, rising
+  1 m along the bows. Her name in stacked navy serif ("WONDER of the
+  SEAS") on both bows under the forward boats, and across her stern
+  over the crown-and-anchor. Yellow boats, 9 a side.
+- **Under water.** Three pods under her stern, four bow thrusters,
+  stockless anchors.
+
+### Her paint box
+
+- `wonder` (default): as above.
+- Fun paints: the cruise set (`cruiseFun()`), via `withFunPaint`, which
+  drops her bow rise.
+
+### Assumptions and departures
+
+- Ruling: no big blue wave on her bows: the brief remembered one, her
+  photographs (2022–2025) show a plain navy boot top; we drew the photos.
+- Ruling: the AquaTheater has a glass roof (a faceted dome between the
+  towers, on her photographs), not the brief's open stern. Its pool and
+  high-dive towers are under it and not drawn.
+- Ruling: the forward glass roof is the Solarium's: long and low (64 m
+  by 48 m, 6.5 m rise), not a dome standing up like the Icon's.
+- Ruling: her funnels are one data record drawn as two (`twinY`); dark
+  stacks are tubes.
+- Not drawn: the zip line across the slot, the Boardwalk's arcade and
+  the AquaTheater's seats; the park's lights are her balcony doors.
+- Budget: three cabins a glass run, posts every 3.2 m, the fascia,
+  the slot's partitions and floors, hedges and the trees' second crowns
+  only on high (`lod: 2`): without that her medium model was 4% over the
+  Icon's.
+- She is in the unbroken shot set; her broken builds are unit-tested.
+- Viewer cameras: as the Icon's, plus her own `bridge`, `astern`,
+  `funnel`, `dome` (the forward roof) and `park` (down into Central
+  Park).
+- In the game her bridge camera is on her starboard wing (deck 15 height) and her
+  stern camera over the crossing looking forward down the slot
+  (`cruiseBridgeView`, `cruiseSternView`); the Fitzgerald's on-deck shots
+  use them, as the Icon's. `WONDER_HULL_BOXES` adds both glass roofs so
+  the camera keeps out of them.
 
 ## The Normandie
 

@@ -76,6 +76,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
   poseidon:
     "Her own colours: all white, with a sea-blue band and a white funnel with a blue top. She is a made-up ship.",
   icon: "Her real colours: all white, with a navy blue line at the water that sweeps up into a big blue wave at her bow, and a white funnel with a navy top.",
+  legend:
+    "Her real colours, the same as her sister the Icon of the Seas: all white, with a navy blue line at the water that sweeps up into a big blue wave at her bow, and a white funnel with a navy top.",
+  wonder:
+    "Her real colours: all white, with a navy blue line at the water, a big blue wave sweeping up her side at the bow, and two white funnels with navy tops.",
   "acl-2026":
     "Her real American Cruise Lines colours in 2026: a low black hull, white decks with red and navy stripes along their edges, a red paddlewheel and two black stacks.",
   "asphalt-2017":

@@ -1694,6 +1694,65 @@ test("the Icon of the Seas: sailing today, she plays the Titanic's iceberg, with
   expect(errors).toEqual([]);
 });
 
+test("the Legend and the Wonder of the Seas: sailing today, each plays her default story, with no star of her own (1.40)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  const SHIPS = [
+    { ship: "legend", wreck: "poseidon", like: "Poseidon" },
+    { ship: "wonder", wreck: "titanic", like: "Titanic" },
+  ] as const;
+  for (const { ship, wreck, like } of SHIPS) {
+    await page.goto("/shipwreck");
+    await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+    await page.getByTestId(`shipwreck-ship-${ship}`).click();
+    await expect(
+      page.getByTestId(`shipwreck-sailing-today-${ship}`)
+    ).toBeVisible();
+    await expect(page.getByTestId("shipwreck-parent-line")).toContainText(
+      "never sunk"
+    );
+    const button = page.getByTestId("shipwreck-wreck-button");
+    await expect(button).toHaveAttribute("data-wreck", wreck);
+    await expect(button).toHaveAttribute("data-like-story", "true");
+    await expect(button).toHaveAttribute(
+      "aria-label",
+      new RegExp(`just like the ${like}`)
+    );
+    // Her wreck tray: no wreck of her own and nothing starred, and the
+    // sink choice reads Like the <her default story's ship>.
+    await button.click();
+    await expect(page.getByTestId("shipwreck-wrecks")).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="shipwreck-wreck-real-"]')
+    ).toHaveCount(0);
+    await expect(page.getByTestId(`shipwreck-wreck-${ship}`)).toHaveCount(0);
+    const sinkLike = page.getByTestId("shipwreck-sink-like");
+    await expect(sinkLike).toHaveAttribute("aria-checked", "true");
+    await expect(sinkLike).toContainText(`Like the ${like}`);
+    await sinkLike.click();
+    await expect(page.getByTestId("shipwreck-wrecks")).toHaveCount(0);
+    // Play: her run starts on her default story.
+    await page.getByTestId("shipwreck-real-night").click();
+    await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => window.__shipwreck!.getState!().wreck))
+      .toBe(wreck);
+    expect(
+      await page.evaluate(() => window.__shipwreck!.getState!().ship)
+    ).toBe(ship);
+    await expect
+      .poll(() => page.evaluate(() => window.__shipwreck!.getState!().t), {
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(0);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('the Normandie\'s real night: the fire at Pier 88, and she ends "She rolled over at the pier" (1.36)', async ({
   page,
 }) => {

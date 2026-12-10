@@ -2546,7 +2546,8 @@ Her data (`ships/icon.ts`):
   (exponent 6 amidships, 4.6 less to each end), the waterline narrowing
   50% to the transom, the run lifting the bottom from x −118 m to 10.3 m
   at the transom (clear of her 9.25 m waterline), the forefoot rising from
-  170 m into the bulb. Tuned from a first try with the midbody −40…30 m
+  170 m into the bulb. The form's functions are `ships/cruiseHull.ts`
+  (1.40, shared with the Wonder of the Seas). Tuned from a first try with the midbody −40…30 m
   (112,675 t, block coefficient 0.698) to 110,125 t at 9.25 m (0.682).
 - **Mass (R3, ours).** No source publishes her displacement: 351.3 ×
   48.47 × 9.25 × 0.68 × 1.025 = 109,800 t, `displacementT` 110,000 (her
@@ -2636,6 +2637,128 @@ Britannic and the Concordia afloat; she floats home after every ram. Three
 of her pairs (`icon>fitzgerald`, `icon>poseidon`, `poseidon>icon`) reach
 `APPROACH_MAX_M` before using all of the rammer's energy (absorbed 25%,
 59% and 78%), so they join `LIMITED`. No other pair's row changed.
+
+## The Legend of the Seas's data
+
+The Legend of the Seas (2026, the Icon class's third ship; not the 1995
+ship of the same name) is the Icon's sister in steel (spec
+`2026-12-09-shipwreck-legend-wonder-design.md`, R3): `icon.ts` builds both
+with `iconClassShip`, so her hull, 20 decks, compartments, boxes, 36
+boats, 110,000 t (ours), KG, girder and 22 knots are the Icon's above.
+Sources show no structural change: LOA 365 m (the class's 364.75 m),
+250,800 GT [MT, CM-L]; entered service July 2026 [WW-L, RCB]; her
+differences are inside her, in the AquaDome's lights and her slides'
+colours [RCB, CC]. Only her id, name, year and paint are her own
+(`legend.ts`). She has no wreck (`noWreck: { story: "poseidon" }`): with
+none chosen she plays the Poseidon's New Year's wave, as the Icon does
+there (first picked the Concordia's rocks; Giglio on top of her model put
+that scene at 473k triangles, over the Icon's ceiling).
+
+- [MT] https://www.meyerturku.fi/en/products/world-class-cruise-ships/legend-of-the-seas/
+- [CM-L] https://www.cruisemapper.com/ships/Legend-Of-The-Seas-2113
+- [WW-L] https://www.wikiwand.com/en/articles/Legend_of_the_Seas_(Icon_Class)
+- [RCB] https://www.royalcaribbeanblog.com/2026/07/06/how-legend-of-the-seas-different-icon-and-star-of-the-seas
+- [CC] https://www.cruisecritic.com/articles/royal-caribbean-legend-of-the-seas-vs-icon-of-the-seas
+
+## The Wonder of the Seas's data
+
+The Wonder of the Seas (Royal Caribbean, 2022, the Oasis class's fifth
+ship; built by Chantiers de l'Atlantique, Saint-Nazaire; maiden voyage 4
+March 2022) is a real cruise ship sailing today. She has **never sunk**
+(spec `2026-12-09-shipwreck-legend-wonder-design.md`, R2):
+`noWreck: { story: "titanic" }`, so with no wreck chosen she plays the
+Titanic's night, as the Icon does. Sources (checked 9 December 2026):
+
+- [WP-W] Wikipedia, "Wonder of the Seas":
+  https://en.wikipedia.org/wiki/Wonder_of_the_Seas (infobox: 362.04 m,
+  47.4 m waterline, 64 m max beam, 9.3 m draught, 73.2 m height, 22
+  knots, three 20 MW Azipods, four bow thrusters; text: 236,857 GT, 18
+  decks; maiden voyage 4 March 2022)
+- [BM-W] Baird Maritime, "Vessel review: Wonder of the Seas":
+  https://www.bairdmaritime.com/passenger/cruise/vessel-review-wonder-of-the-seas-royal-caribbeans-largest-ship-boasts-6800-guest-capacity
+  (362.1 m, 64 m, 9.3 m, 236,857 GT, 18 decks, 22 knots)
+- [WP-OS] Wikipedia, "Oasis of the Seas":
+  https://en.wikipedia.org/wiki/Oasis_of_the_Seas (the class: 9.322 m
+  draught, 22.55 m depth, 72 m over the waterline, 18 lifeboats of 370,
+  displacement about 100,000 t as an estimate; it gives no waterline
+  length: the 330 m is the spec's R5)
+
+Her data (`ships/wonder.ts`, on the Icon's recipe: the hull form,
+subdivision and boats are `ships/cruiseHull.ts`, shared with `icon.ts`,
+whose spec is byte-for-byte unchanged):
+
+- **Particulars (sourced).** LOA 362.12 m (the spec's figure; 362.1 m
+  [BM-W], 362.04 m [WP-W]), beam 47.42 m at the waterline and 64 m over
+  her balconies [WP-W, BM-W], draught 9.32 m [WP-OS] (9.3 m [WP-W,
+  BM-W]), 18 decks, 22 knots, year 2022. LBP 330 m (R5). Her transom at
+  x −185 m (20 m abaft the AP: her wide stern runs on aft of her pods'
+  line, under the AquaTheater), her stem's top at 177.12 m (12 m ahead of
+  the FP), her bulb's nose at 170 m.
+- **Hull (ours).** 61 stations on the Icon's form at her size: a parallel
+  midbody x −20 to 14 m, superellipse sections (6 amidships, 4.6 less to
+  each end), the waterline narrowing 70% to the transom, the run lifting
+  the bottom from x −100 m to 10.4 m at the transom. Tuned from the
+  Icon's numbers at her size (102,893 t, Cb 0.688, LCB −6.0 m) to
+  100,184 t at 9.32 m (Cb 0.670, LCB −3.57 m).
+- **Mass (R5, ours).** 330 × 47.42 × 9.32 × 0.67 × 1.025 = 100,159 t,
+  the class's estimate [WP-OS]; `displacementT` 100,200 (her hull gives
+  100,184 t), so she is a giant (`isGiant`, ≥ 100,000 t). `lcg` −3.6.
+  KM 22.12 m; KG 19.6 m (ours) for an intact GM of 2.52 m. Intact, she
+  floats upright and level for 10 minutes (`wonderData.test.ts`).
+- **Decks.** Her hull's side shell to 22.55 m, the class's depth
+  [WP-OS], which we call deck 2 (`depth`, `sheerZ`, `sheerRefDeck: "2"`);
+  deck 1, the bulkhead deck, at 19.65 m; then every 2.9 m to deck 18 at
+  68.95 m. Her funnel's top 72 m over her waterline (81.32 m) [WP-OS].
+- **Subdivision (R6, ours).** The Icon's recipe: 15 compartments (the
+  after peak bulkhead 25 m from the transom, the collision bulkhead 5% of
+  LBP aft of the FP at 148.5 m, 13 spaces of 23.73 m between), every
+  bulkhead to deck 1. WTC 1 steering and pod motors, 2 propulsion
+  converters, 3 switchboards, 4–6 three engine rooms (six main engines
+  [BM-W]), 7 fuel tanks, 14 bow thrusters, 15 the front peak. Five
+  side-tank groups a side as the Icon's. 25 rooms (the What if's 25).
+- **Superstructure (R6, ours).** Five named boxes (25 + 5 = 30 spaces):
+  `lower` (decks 2–7, x −155 to 165: the theatres, the Royal Promenade,
+  the boats' recess, the Boardwalk's floor), `upper` (decks 8–15, x −182
+  to 138, overhang 8.29 m: the two balcony towers with Central Park and
+  the Boardwalk between them, ONE box, a volume equivalent; the model
+  draws the open slot), `top` (the pool deck's houses, decks 16–17 under
+  deck 18, 26 m either side, x −140 to 112), `bridge` (the rounded block
+  at the towers' front, decks 8–15, x 138 to 152, the bridge on deck 14,
+  overhang 8.29 m for its wings) and `aquatheater` (her stern aft of
+  x −155, decks 2–7: the AquaTheater's bowl, its pool on deck 6 and its
+  seats rising to deck 8, open aft, with the mooring decks and rooms
+  under it; one box so `lower` and it do not overlap, which the spec's
+  "decks 6–8" box would). `WONDER_OVERHANG_M` = (64 − 47.42) / 2. No two
+  boxes overlap. Her two funnels, side by side on her towers aft of
+  midships, are one in the sim at x −58 m on deck 18 (`falls: false`);
+  the model draws the pair.
+- **Girder.** IACS UR S11 for L 330 m, B 47.42 m, Cb 0.67 (C = 10.75):
+  wave moments 7.07 GN·m hogging and 8.37 GN·m sagging, still water about
+  the same; their sum × 3.2: hog 45.2 GN·m, sag 53.5 GN·m.
+- **Air, power.** As the Icon's: `trappedAir` (hull 0.01 m², engine rooms
+  0.004 m², boxes 0.03 m²); blackout on WTC 5 at 2 m or at a 60° list,
+  emergency light 0.25.
+- **Boats.** The class's 18 lifeboats of 370 [WP-OS], 9 a side on
+  deck 5, x −110 to 90 m (`WONDER_BOATS`), lowered in pairs only in
+  another ship's story (`crossoverBoats`). (Not the Icon's 18 a side: the
+  source says 18 in all.)
+- **Places (R11).** Central Park (deck 8, in the slot, x −40 to 64),
+  the AquaTheater (deck 6, her stern), the Ultimate Abyss's top (deck 16,
+  x −165), the bridge (deck 14, x 146) and the middle engine room (WTC
+  5). Positions ours, placed by eye from photographs.
+- **Paint.** Her own colours (white, a navy boot top, the blue wave
+  sweeping up her bow, white funnels with a navy top; no company marks),
+  then the cruise fun paints.
+
+In the Titanic's night (`specFor("wonder")`, real run, portholes open:
+"Surprise!") the iceberg's six holes all land in her forward starboard
+side tank (`tanks5-s`), whose trapped air holds the sea back: she floats
+with about 620 t aboard and a 2.7° list at 6:00 AM, as the Icon does
+(575 t, 2.3°). In the Hawke crash and the Empress's night she floats; at
+the Thalia Street Wharf and in the fire at Pier 88 she ends aground (as
+the Icon); she plays every other wreck to an end
+(`crossoverRuns.test.ts`). In ram mode see the ram README (her bow's
+limited pairs).
 
 ## The Normandie's data and sources
 

@@ -1372,6 +1372,12 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // None yet: her places are open decks or rooms high in her tiers whose
   // X-ray shows the box's water alone (her rooms are a follow-up, R10).
   icon: {},
+  // Her sister in steel: the Icon's places, none yet.
+  legend: {},
+  // None yet, as the Icon's: her places are open decks (Central Park, the
+  // AquaTheater, the Ultimate Abyss) or rooms in her tiers whose X-ray
+  // shows the box's or compartment's water alone.
+  wonder: {},
   // None yet, as the Icon's: her places (Task 4, R18: the boat and
   // promenade decks, open) have no rooms to block out; the X-ray shows her
   // compartments' and boxes' water. Her Grand Salon's room is a follow-up.

@@ -26,7 +26,9 @@ import { empress } from "@/lib/shipwreck/ships/empress";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { asphalt } from "@/lib/shipwreck/ships/asphalt";
 import { heritage } from "@/lib/shipwreck/ships/heritage";
-import { icon } from "@/lib/shipwreck/ships/icon";
+import { icon, isIconClass } from "@/lib/shipwreck/ships/icon";
+import { legend } from "@/lib/shipwreck/ships/legend";
+import { wonder } from "@/lib/shipwreck/ships/wonder";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
@@ -47,7 +49,7 @@ import type { TitanicHandles } from "./shipModel";
 /**
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
- * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
+ * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=legend`, `&ship=wonder`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
  * `&ship=storstad`, `&ship=heritage` or `&ship=asphalt`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
@@ -179,6 +181,28 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     keel: { pos: [-290, 90, 150], target: [-110, 40, 0] },
     break: { pos: [10, 50, 560], target: [-20, 34, 0] },
     "break-close": { pos: [20, 50, 110], target: [-20, 30, 0] },
+  },
+  // The Wonder of the Seas: 362 m and 18 decks, the Icon's frames for her
+  // size; her bridge further forward, her funnels and her two glass roofs
+  // where hers are, Central Park looked down into from over the slot, and
+  // her stern (the AquaTheater's roof, the slot, the Ultimate Abyss).
+  wonder: {
+    bow: { pos: [420, 105, 325], target: [16, 36, 0] },
+    "bow-port": { pos: [405, 95, -335], target: [-6, 32, 0] },
+    stern: { pos: [-330, 34, 215], target: [-140, 22, 0] },
+    side: { pos: [0, 44, 800], target: [2, 38, 0] },
+    top: { pos: [2, 720, 30], target: [2, 0, 0] },
+    bridge: { pos: [215, 66, 70], target: [130, 52, 0] },
+    "boat-deck": { pos: [36, 34, 64], target: [-4, 28, 18] },
+    "bow-close": { pos: [262, 30, 88], target: [172, 16, 0] },
+    "stern-close": { pos: [-250, 8, 80], target: [-168, 8, 0] },
+    astern: { pos: [-290, 70, 0], target: [-160, 46, 0] },
+    funnel: { pos: [0, 98, 78], target: [-58, 74, 0] },
+    dome: { pos: [190, 95, 85], target: [80, 66, 0] },
+    park: { pos: [-95, 125, 12], target: [5, 40, 0] },
+    aerial: { pos: [-360, 260, -300], target: [10, 30, 0] },
+    "stern-aerial": { pos: [-400, 300, 0], target: [-40, 30, 0] },
+    keel: { pos: [-290, 90, 150], target: [-110, 40, 0] },
   },
   // The Normandie: 314 m, her three funnels high amidships, the
   // whaleback forward and the terraces aft.
@@ -321,19 +345,23 @@ function shipFromUrl(): ShipSpec {
                 ? olympic
                 : id === "icon"
                   ? icon
-                  : id === "normandie"
-                    ? normandie
-                    : id === "arizona"
-                      ? arizona
-                      : id === "empress"
-                        ? empress
-                        : id === "storstad"
-                          ? storstad
-                          : id === "heritage"
-                            ? heritage
-                            : id === "asphalt"
-                              ? asphalt
-                              : titanic;
+                  : id === "legend"
+                    ? legend
+                    : id === "wonder"
+                      ? wonder
+                      : id === "normandie"
+                        ? normandie
+                        : id === "arizona"
+                          ? arizona
+                          : id === "empress"
+                            ? empress
+                            : id === "storstad"
+                              ? storstad
+                              : id === "heritage"
+                                ? heritage
+                                : id === "asphalt"
+                                  ? asphalt
+                                  : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */
@@ -438,7 +466,9 @@ function Stage({ view, spec, livery, onInfo }: StageProps) {
   useEffect(() => {
     const { camera } = get();
     // The presets frame the Titanic; some are reframed for other ships.
-    const c = SHIP_CAMERAS[spec.id]?.[view.camera] ?? CAMERAS[view.camera];
+    // The Icon class shares one shape, so one set of frames.
+    const own = isIconClass(spec.id) ? "icon" : spec.id;
+    const c = SHIP_CAMERAS[own]?.[view.camera] ?? CAMERAS[view.camera];
     camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
     controls.current?.target.set(c.target[0], c.target[1], c.target[2]);
     controls.current?.update();

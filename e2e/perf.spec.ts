@@ -173,6 +173,8 @@ const SCENES = [
   "shipwreck-poseidon-keelup",
   "shipwreck-icon",
   "shipwreck-icon-party",
+  "shipwreck-wonder",
+  "shipwreck-legend",
   "shipwreck-normandie-fire",
   "shipwreck-arizona-raid",
   "shipwreck-ram-hit",
@@ -617,6 +619,8 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-walk-concordia") &&
         !s.startsWith("shipwreck-poseidon") &&
         !s.startsWith("shipwreck-icon") &&
+        !s.startsWith("shipwreck-wonder") &&
+        !s.startsWith("shipwreck-legend") &&
         !s.startsWith("shipwreck-normandie") &&
         !s.startsWith("shipwreck-arizona") &&
         !s.startsWith("shipwreck-ram") &&
@@ -1122,6 +1126,51 @@ test.describe("Shipwreck budget: the Icon", () => {
       party.triangles,
       "shipwreck-icon-party: triangles"
     ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Wonder and the Legend", () => {
+  test.setTimeout(600_000);
+
+  test("the Wonder and the Legend of the Seas at the top tier: the Titanic's calm night, like the Icon", async ({
+    page,
+  }) => {
+    const at = async (url: string, t: number) => {
+      await page.goto(url);
+      await page.waitForFunction(
+        () => window.__shipwreck?.getState?.().done === true,
+        null,
+        { timeout: 300_000 }
+      );
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // Each on the Titanic's calm night at the Icon's moment and camera,
+    // like for like with the Icon (the Wonder's default story; the
+    // Legend's is the Poseidon's party, cheaper still): held to the
+    // Icon's own budget (48 calls, 429,751 triangles).
+    const SHIPS = [
+      { ship: "wonder", calls: 48, triangles: 429_751 },
+      { ship: "legend", calls: 48, triangles: 429_751 },
+    ] as const;
+    for (const { ship, calls, triangles } of SHIPS) {
+      const scene = `shipwreck-${ship}`;
+      const night = await at(
+        `/shipwreck?scene&ship=${ship}&wreck=titanic&quality=high`,
+        30
+      );
+      record(scene, night);
+      expect(night.calls, `${scene}: draw calls`).toBeLessThanOrEqual(calls);
+      expect(night.triangles, `${scene}: triangles`).toBeLessThanOrEqual(
+        triangles
+      );
+    }
   });
 });
 
