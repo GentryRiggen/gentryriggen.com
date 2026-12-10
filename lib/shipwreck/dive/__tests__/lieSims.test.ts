@@ -1,4 +1,10 @@
-import { SHIP_IDS, SHIPS, specFor } from "../../ships";
+import {
+  SHIP_IDS,
+  SHIPS,
+  WRECK_IDS,
+  defaultWreckOf,
+  specFor,
+} from "../../ships";
 import { storyIdOf, type ShipId, type ShipSpec } from "../../ships/types";
 import { simulate, whatIfOpenings } from "../../sim/run";
 import { floorAt } from "../../sim/seabed";
@@ -12,6 +18,7 @@ import {
   arrivalOffM,
   canDive,
   findPosition,
+  findSpot,
   partArrivals,
   STERN_SHARE,
   wreckLie,
@@ -21,6 +28,13 @@ import { siteFor } from "../sites";
 import type { DiveFind, V3 } from "../types";
 
 const DIVE_IDS = SHIP_IDS;
+
+/** The Wonder on her side in the Normandie's river: her name and a pod
+ *  under the water; the Ultimate Abyss and the diving towers stand out of
+ *  it (hidden: out of the water). */
+const PLACED_WONDER_NORMANDIE = ["name", "pod"];
+/** The Icon upright in the Carpathia's deep water: all four. */
+const PLACED_ICON_CARPATHIA = ["name", "aquadome", "slides", "pod"];
 
 // Real runs take a few seconds each under jsdom: this file is in the sims
 // lane (jest.sims.js). The fast checks on hand-made tracks are lie.test.ts.
@@ -242,6 +256,35 @@ describe("findPosition", () => {
     expect(a.to[2]).toBeGreaterThan(floorAt(spec, a.to[0], a.to[1]));
   });
 
+  it("places a giant's finds upside down or on her side, or hides them: exactly these", () => {
+    // Seas spec RB6, plan Review Focus 4. No real run breaks a giant; the
+    // Legend's own story (the Poseidon's) turns her upside down on her
+    // upper decks (her AquaDome and slides in the floor: hidden), the
+    // Normandie's lays the Wonder on her side in the river (her towers out
+    // of the water: hidden), and the Carpathia's sets the Icon down upright.
+    const runs: [ShipId, ShipSpec, string[]][] = [
+      // Upside down: her slides and AquaDome buried (BURIED below).
+      ["legend", specFor("legend"), ["name", "pod"]],
+      ["wonder", specFor("wonder", "normandie"), PLACED_WONDER_NORMANDIE],
+      ["icon", specFor("icon", "carpathia"), PLACED_ICON_CARPATHIA],
+    ];
+    for (const [id, spec, want] of runs) {
+      const tr = simulate(spec, spec.realNight);
+      expect([id, canDive(tr, true)]).toEqual([id, true]);
+      const lie = wreckLie(tr, spec);
+      const placed: string[] = [];
+      for (const f of findsFor(id)) {
+        const p = findPosition(f, lie, spec);
+        if (!p) continue;
+        placed.push(f.id);
+        for (const v of p) expect(Number.isFinite(v)).toBe(true);
+        expect(p[2]).toBeGreaterThanOrEqual(floorAt(spec, p[0], p[1]) - 2);
+        expect(p[2]).toBeLessThanOrEqual(0);
+      }
+      expect([id, placed]).toEqual([id, want]);
+    }
+  });
+
   it("never puts a find on the floor inside her", () => {
     for (const id of SHIP_IDS) {
       const spec = SHIPS[id];
@@ -301,6 +344,74 @@ describe("findPosition", () => {
     expect(n).toBeTruthy();
     if (n) expect(n[2]).toBeGreaterThan(floorAt(spec, n[0], n[1]) + 20);
   });
+});
+
+/**
+ * Every find the buried rule (`FIND_BURIED_M`) hides, with why: the
+ * finds `findSpot` places but `findPosition` drops. Only the giants'
+ * finds carry `hidesBuried`, so only they appear; an older ship's dive is
+ * as it was before the rule. Keyed "ship>wreck" ("ship" for her own).
+ */
+const BURIED: Record<string, { ids: string[]; why: string }> = {
+  legend: {
+    ids: ["slides", "aquadome"],
+    why: "upside down on her upper decks in the Poseidon's story: her slides 35 m and AquaDome 38 m in the floor",
+  },
+  "icon>poseidon": {
+    ids: ["aquadome", "slides"],
+    why: "upside down as her sister: her AquaDome 38 m and slides 35 m in the floor",
+  },
+};
+
+describe("the buried rule", () => {
+  /** The finds the buried rule hides in a run (empty when none, or no dive). */
+  function buried(id: ShipId, spec: ShipSpec, tr: SimTrack): string[] {
+    if (!canDive(tr, true)) return [];
+    const lie = wreckLie(tr, spec);
+    return findsFor(id)
+      .filter((f) => findSpot(f, lie, spec) && !findPosition(f, lie, spec))
+      .map((f) => f.id);
+  }
+
+  it("flags only the giants' finds", () => {
+    const giants: ShipId[] = ["icon", "legend", "wonder"];
+    for (const id of SHIP_IDS)
+      for (const f of findsFor(id))
+        expect([id, f.id, f.hidesBuried === true]).toEqual([
+          id,
+          f.id,
+          giants.includes(id),
+        ]);
+  });
+
+  it("hides only the listed finds in every ship's own story", () => {
+    for (const id of SHIP_IDS) {
+      // A no-wreck ship's own story is her default wreck's (specFor).
+      const spec = specFor(id);
+      const tr =
+        spec === SHIPS[id] ? realRun(id) : simulate(spec, spec.realNight);
+      const want = BURIED[id]?.ids ?? [];
+      expect([id, buried(id, spec, tr)]).toEqual([id, want]);
+    }
+  });
+
+  // A giant (no wreck of her own) in any other wreck (Like the …,
+  // Surprise!): her finds are the only ones the rule can hide, so these
+  // runs are every other case.
+  const GIANT_PAIRS = (["icon", "legend", "wonder"] as const).flatMap((id) =>
+    WRECK_IDS.filter((w) => w !== defaultWreckOf(id)).map(
+      (w) => [id, w] as const
+    )
+  );
+  it.each(GIANT_PAIRS)(
+    "hides only the listed finds of the %s in the %s's wreck",
+    (id, wreck) => {
+      const spec = specFor(id, wreck);
+      const tr = simulate(spec, spec.realNight);
+      const want = BURIED[`${id}>${wreck}`]?.ids ?? [];
+      expect(buried(id, spec, tr)).toEqual(want);
+    }
+  );
 });
 
 describe("arrival", () => {

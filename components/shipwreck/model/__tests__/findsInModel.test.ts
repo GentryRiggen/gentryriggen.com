@@ -40,6 +40,34 @@ function toSegment(p: P, a: P, b: P): number {
 
 const min = (xs: number[]) => (xs.length > 0 ? Math.min(...xs) : Infinity);
 
+/** Distance from p to a tube of radius r along `points` (a water slide). */
+function toTube(p: P, points: readonly P[], r: number): number {
+  let best = Infinity;
+  for (let i = 1; i < points.length; i += 1)
+    best = Math.min(best, toSegment(p, points[i - 1], points[i]));
+  return Math.max(0, best - r);
+}
+
+type Ballroom = NonNullable<ShipRecipe["ballrooms"]>[number];
+
+/**
+ * About how far p lies off a glass-domed room (`ballrooms`, buildShip.ts):
+ * its drum, `drumH` up from `z` on its plan (a drop shape with `fore` and
+ * `aft`), and its dome, `domeH` high from 0.5 m over the drum. Measured as
+ * the funnel's is, by how far out of the shape's own surface p lies.
+ */
+function toDome(p: P, b: Ballroom): number {
+  const dx = p[0] - b.x;
+  const along = dx >= 0 ? (b.fore ?? b.radius) : (b.aft ?? b.radius);
+  const plan = (dx / along) ** 2 + (p[1] / b.radius) ** 2;
+  const drumTop = b.z + b.drumH;
+  const scale = Math.min(along, b.radius);
+  if (p[2] < b.z) return Infinity;
+  if (p[2] <= drumTop + 0.5) return Math.abs(Math.sqrt(plan) - 1) * scale;
+  const up = (p[2] - drumTop - 0.5) / b.domeH;
+  return Math.abs(Math.sqrt(plan + up * up) - 1) * Math.min(scale, b.domeH);
+}
+
 /** How far the find at p lies from the nearest element of its kind. */
 function nearest(
   look: DiveFind["look"],
@@ -150,8 +178,16 @@ function nearest(
       );
     default:
       // Her own hull (her bow, her pilothouse front): on her plating, or
-      // on a house or a block.
+      // on a house, a block or a box; a cruise ship's water slides and
+      // glass domes too (the giants' slides, AquaDome and diving towers).
       return Math.min(
+        min((r.slides ?? []).map((t) => toTube(p, t.points, t.r))),
+        min((r.ballrooms ?? []).map((b) => toDome(p, b))),
+        min(
+          (r.boxes ?? []).map((b) =>
+            toBox(p, b.c, [b.size[0] / 2, b.size[1] / 2, b.size[2] / 2])
+          )
+        ),
         Math.abs(Math.abs(p[1]) - halfBreadthAt(spec, p[0], p[2])),
         min(
           r.houses.map((h) =>

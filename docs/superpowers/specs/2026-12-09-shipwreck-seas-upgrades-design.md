@@ -128,6 +128,105 @@ Exact colours, sizes and positions; how the pane tint gets into the
 shader; the camera framing maths; which wrecks (if any) need the R5
 damage, from the measurement.
 
-## Release B
+## Release B (1.42.0): walk them and dive them
 
-Written when Release A is live.
+### Why
+
+The boys can walk the Titanic, the Concordia, the Poseidon and the rest,
+but not the three biggest ships in the game. Walking the Icon's water park
+or the Wonder's Central Park is the thing a kid who knows them wants to do;
+diving to them after a pretend wreck should find something of theirs.
+
+Non-goals: new walk rules; a full interior; walking any other ship
+differently. Anti-goals: a slide you can ride (scenery only), a scene over
+the Icon's ceiling while walking, rooms that cost more than the templates
+give for free.
+
+### Approach
+
+The existing walk kit, as the Poseidon and the Normandie were added: a
+deck map per hull in `lib/shipwreck/walk/` (`iconDecks.ts` shared by the
+Icon and the Legend by reference, as the Olympic shares the Titanic's;
+`wonderDecks.ts`), registered in `SHIP_WALKS` with spots. The numbers the
+recipe draws and the map walks move into `lib/shipwreck/ships/iconLayout.ts`
+and `wonderLayout.ts` (as `concordiaLayout.ts`: `lib` never imports
+`components`), read by both. Finds in `lib/shipwreck/dive/finds.ts` keyed
+by ship. Rejected: a generic "cruise deck" map generated from the recipe
+(every other ship's map is hand-checked against its recipe; a generator
+is a bigger, riskier change for three ships).
+
+### Rulings
+
+- **RB1 Icon and Legend walk (one map, sisters).** The open top decks as
+  her recipe draws them: deck 16 (z 58.25) round the pool-deck house (the
+  6 m strips each side, sea rails outboard), up stairs to the house roof
+  (deck 18, z 63.95: the pools, hot tubs and loungers, the twin funnels'
+  feet and the radomes as blockers), aft on deck 16 into the water park
+  (x −150..−106: the slide towers, the lowest coils and Thrill Island's
+  legs as blockers; scenery, never a ride) and onto the stern towers' tops
+  (the FlowRider and the pool), forward on deck 16 to the AquaDome's foot.
+  Spawn on the house roof by the big pool. Side rails over lower decks are
+  walls; over the sea they are sea rails (jump over). The Legend's walk is
+  the Icon's by reference (her `ship` field "icon"; borrowed as the
+  Olympic's).
+- **RB2 Wonder walk.** Central Park on deck 8 (z 39.95, x −40..48, the
+  slot |y| < 9): the path, the hedges and the tree trunks as blockers;
+  steps down 2.9 m at the arch (x −43) to the Boardwalk on deck 7's top
+  (z 37.05, x −150..−43): the carousel and the stalls as blockers, the shop
+  fronts as walls; aft down the AquaTheater's seat rows (a stair per step
+  or one stair, z 37.05 → 31.25) to the pool's surround (the pool and the
+  dive towers blockers). Spawn in Central Park. The tower tops (deck 16
+  and the house roofs, the zip line's platforms) are walked if they come
+  cheap from the same layout numbers; otherwise a follow-up. The data's
+  `CENTRAL_PARK.toX` (64) and `BOARDWALK.deck` ("6") follow the model
+  (48, the top of deck 7): the model is what the kid sees.
+- **RB3 No rooms in this release.** The AquaDome's floor is deck 13 (z
+  49.7), three decks under deck 16, with decks 13–15 running into it; a
+  room there needs those tiers cut back and a teardrop dome in the room
+  kit (it draws only ellipses). The Wonder's Royal Promenade needs a deck
+  room inside her lower box. Both are follow-ups; the cost table gets a
+  row only when rooms land.
+- **RB4 Lean and the wave.** They play any story, the Poseidon's wave
+  included, so the deck flags are the Poseidon's: walking ends at 30° of
+  heel.
+- **RB5 Jump and boats.** Jumping over a sea rail works as on every ship
+  (the kit). Boarding: the boat recess on deck 5 leaves about 2.05 m (the
+  Icon) and 1.65 m (the Wonder) between the boats and the recess wall,
+  enough for a walker (0.3 m body), so each gets a boat-deck promenade each
+  side with stair towers from the top decks (the Concordia's pattern:
+  `boatDeck`, `boatBlockers`, doors in the recess wall) and boarding by
+  `boatSpot`, if the kit takes it as is; otherwise a follow-up. No recess
+  is deepened (that would change her look).
+- **RB6 Dive finds.** Four each, of their own, in any wreck that sinks
+  them (Like the …, Surprise! or What if): the Icon — her name on the bow,
+  the AquaDome, the water park's slides, a pod's propeller; the Legend —
+  her own name, her own-coloured slides, the AquaDome (Pearl 2.0 lights),
+  a pod; the Wonder — her name, the Ultimate Abyss, the AquaTheater's
+  diving towers, a pod. Positions from their recipes (`findsInModel`);
+  facts in plain words, sources below. The rule that a no-wreck ship has
+  no finds (`dive/__tests__/data.test.ts`) changes to "a no-wreck ship's
+  finds are her own, never her story's".
+- **RB7 Words, analytics, save.** No schema change: walk and dive are
+  camera ids already counted by `shipwreck_camera`; the ship enum already
+  holds all three. The save does not change.
+- **RB8 Release.** 1.42.0 (minor), one changelog entry.
+
+### Sources (Release B)
+
+- Icon class: Wikipedia, "Icon of the Seas":
+  https://en.wikipedia.org/wiki/Icon_of_the_Seas ; Baird Maritime, "Vessel
+  review: Icon of the Seas":
+  https://www.bairdmaritime.com/passenger/cruise/vessel-review-icon-of-the-seas-royal-caribbeans-newest-lng-powered-ship-can-house-5600-guests
+- Legend: Royal Caribbean Blog, "How is Legend of the Seas different":
+  https://www.royalcaribbeanblog.com/2026/07/06/how-legend-of-the-seas-different-icon-and-star-of-the-seas
+- Wonder: Wikipedia, "Wonder of the Seas":
+  https://en.wikipedia.org/wiki/Wonder_of_the_Seas ; Royal Caribbean Blog,
+  "Wonder of the Seas": https://royalcaribbeanblog.com/wonder-of-the-seas ;
+  Cruise Industry News (AquaTheater):
+  https://cruiseindustrynews.com/cruise-news/2021/02/sneak-peek-at-aquatheater-on-wonder-of-the-seas/
+
+### Left to the builder
+
+Outline points, stair places, blocker sizes, spot names and icons (from
+the kit's set), each find's words, and whether the Wonder's tower tops and
+the boat promenades come cheap enough for this release.

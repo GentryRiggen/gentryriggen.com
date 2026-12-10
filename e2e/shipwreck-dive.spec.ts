@@ -330,3 +330,69 @@ test("the Normandie: dive to her from the end card, at the slip beside Pier 88 (
   expect(d.site).toBe("normandie");
   expect(d.targets.length).toBe(4);
 });
+
+test("a giant's dive lists her own finds: the Icon of the Seas in the Carpathia's story", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  // She has no wreck of her own: the Carpathia's torpedoes sink her.
+  await realToEnd(page, "icon", "carpathia");
+  await diveAndArrive(page);
+  const d = await getDive(page);
+  expect(d.site).toBe("carpathia");
+  // Her own finds (lib/shipwreck/dive/finds.ts ICON), never the Carpathia's.
+  expect(d.targets.map((t) => t.id).sort()).toEqual(
+    ["aquadome", "name", "pod", "slides"].sort()
+  );
+
+  // Off her port bow's name, facing it: found, and its card says the real
+  // ship is sailing today.
+  const name = d.targets.find((t) => t.id === "name")!;
+  await placeFacing(page, name, [0, 1], 3, 0.5);
+  const card = page.getByTestId("shipwreck-find-card");
+  await expect(card).toBeVisible({ timeout: 5_000 });
+  await expect(card).toContainText("sailing today");
+  expect(errors).toEqual([]);
+});
+
+test("the Wonder of the Seas, just like the Titanic: her own finds at 3,800 m, the Ultimate Abyss found from above and the diving towers from astern", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  // Her default: the Titanic's night, "Like the Titanic" (a replay that
+  // breaks her in two and sets both halves upright on the floor).
+  await realToEnd(page, "wonder");
+  await diveAndArrive(page);
+  const d = await getDive(page);
+  expect(d.site).toBe("titanic");
+  // All four of her own finds place (lib/shipwreck/dive/finds.ts WONDER).
+  expect(d.targets.map((t) => t.id).sort()).toEqual(
+    ["aquatheater", "name", "pod", "ultimate-abyss"].sort()
+  );
+
+  const card = page.getByTestId("shipwreck-find-card");
+  // Over the top of the Ultimate Abyss's tube, looking down at it.
+  const abyss = d.targets.find((t) => t.id === "ultimate-abyss")!;
+  await placeFacing(page, abyss, [0, 1], 2, 5);
+  await expect(card).toBeVisible({ timeout: 5_000 });
+  await expect(card).toContainText("tallest slide");
+
+  // The tall diving tower's top platform, from astern (the line from the
+  // Abyss aft to the towers, carried on): the theatre's roof is over it.
+  const towers = d.targets.find((t) => t.id === "aquatheater")!;
+  await placeFacing(
+    page,
+    towers,
+    [towers.x - abyss.x, towers.y - abyss.y],
+    4,
+    1
+  );
+  await expect(card).toContainText("AquaTheater", { timeout: 5_000 });
+  expect(errors).toEqual([]);
+});

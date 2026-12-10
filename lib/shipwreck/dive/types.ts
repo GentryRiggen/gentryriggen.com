@@ -172,6 +172,13 @@ export interface DiveFind {
    * paints over her names): a dive of her wearing one leaves it out.
    */
   notInLiveries?: readonly string[];
+  /**
+   * Hidden when it lies more than `FIND_BURIED_M` under the floor (lie.ts
+   * `findPosition`): the giants' finds, whose upper decks an upside-down
+   * wreck drives tens of metres into the mud. The older ships' finds keep
+   * showing as they always have.
+   */
+  hidesBuried?: true;
   /** A full https URL backing the fact. */
   source: string;
 }

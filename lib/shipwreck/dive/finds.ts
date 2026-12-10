@@ -803,6 +803,193 @@ const HERITAGE: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Icon class's finds (spec RB6). The Icon, the Legend and the Wonder
+ * of the Seas are real ships sailing today with no wreck of their own
+ * (`noWreck`): they sink only in other ships' stories (Like the …,
+ * Surprise!, What if), and these are found whichever wreck sank them.
+ * Each is something her model draws (`inModel`), placed on it; the name
+ * cards say the real ship is sailing today. Positions from
+ * `lib/shipwreck/ships/iconLayout.ts` / `wonderLayout.ts` where the recipe
+ * reads them from there, else the recipe (file and value in a comment).
+ */
+
+/**
+ * The giants' finds hide when buried deep in the floor (`hidesBuried`):
+ * upside down, their domes and slides lie tens of metres in the mud.
+ */
+function buriedHides(finds: DiveFind[]): readonly DiveFind[] {
+  return finds.map((f) => ({ ...f, hidesBuried: true }));
+}
+
+/** The Icon's (and the Legend's) AquaDome, `iconLayout.ts` ICON_DOME (x
+ *  100, radius 27, drum 2 m on deck 13, z 49.7; the dome 13 m high from
+ *  0.5 m over the drum, buildShip.ts): a point on its port side halfway
+ *  up its curve (45°: 27 cos 45° = 19.1 out, 49.7 + 2.5 + 13 sin 45°). */
+const ICON_DOME_SIDE = { on: "hull", x: 100, y: 19.1, z: 61.4 } as const;
+/** A pod's propeller: iconRecipe.ts PODS[0], the port pod's hub. */
+const ICON_POD = { on: "hull", x: -164, y: 11.5, z: 3.2 } as const;
+/** Her name on her port bow: iconRecipe.ts BOW_NAME (x 75, z 20, 104 by
+ *  13 m: z 13.5..26.5), on her side there (halfBreadthAt(icon, 75, 17)
+ *  23.67). */
+const ICON_NAME = { on: "hull", x: 75, y: 23.7, z: 17 } as const;
+
+const ICON: readonly DiveFind[] = buriedHides([
+  {
+    id: "name",
+    name: "Her name",
+    line: "ICON OF THE SEAS in big navy letters on her bow.",
+    fact: "In the game she sank here, but the real Icon of the Seas is sailing today. She started carrying passengers in January 2024, from Miami.",
+    where: ICON_NAME,
+    look: "name",
+    inModel: true,
+    source: S.iconW,
+  },
+  {
+    id: "aquadome",
+    name: "The AquaDome",
+    line: "The big glass dome on top of her front end.",
+    fact: "Under the glass of the AquaDome there is a stage and a pool, where divers jump from high up in shows.",
+    where: ICON_DOME_SIDE,
+    look: "window",
+    inModel: true,
+    source: S.iconW,
+  },
+  {
+    id: "slides",
+    name: "Her water slides",
+    line: "Bright slide tubes coiling round their towers in her water park.",
+    fact: "Her water park, Category 6, is the biggest water park at sea. It has six water slides.",
+    // iconLayout.ts ICON_SLIDE_TOWERS[0] (c −142, 12): on top of its tube
+    // where it starts (iconRecipe.ts slides[0]: the kit's waterSlide, turned
+    // 0, from (−138.6, 12, 66.45), r 0.8), over the sim's deck-16 house
+    // (its top 66.8) so the sub can come close.
+    where: { on: "hull", x: -138.6, y: 12, z: 67.2 },
+    look: "hatch",
+    inModel: true,
+    source: S.iconW,
+  },
+  {
+    id: "pod",
+    name: "A pod's propeller",
+    line: "One of the three pods under her back end, with its propeller.",
+    fact: "Her three pods are propellers that can turn all the way round, so they push her and steer her too.",
+    where: ICON_POD,
+    look: "propeller",
+    inModel: true,
+    source: S.iconBaird,
+  },
+]);
+
+/**
+ * The Legend of the Seas: the Icon's sister in steel (legend.ts), her
+ * model the Icon's with her own name, slide colours and dome glass, so
+ * her finds lie where the Icon's do.
+ */
+const LEGEND: readonly DiveFind[] = buriedHides([
+  {
+    id: "name",
+    name: "Her name",
+    line: "LEGEND OF THE SEAS in big navy letters on her bow.",
+    fact: "In the game she sank here, but the real Legend of the Seas is sailing today. She is the Icon's sister, and she started sailing in July 2026.",
+    where: ICON_NAME,
+    look: "name",
+    inModel: true,
+    source: S.legendRcb,
+  },
+  {
+    id: "slides",
+    name: "Her water slides",
+    line: "Her water park's slide tubes, in her own bright colours.",
+    fact: "Her water park has the same six slides as her sister the Icon's, but painted in new colours of her own.",
+    // iconLayout.ts ICON_SLIDE_TOWERS[2] (c −133, 8, turned half round): on
+    // top of its tube where it starts (iconRecipe.ts slides[2], from
+    // (−136.4, 8, 66.45), r 0.8), over the sim's deck-16 house.
+    where: { on: "hull", x: -136.4, y: 8, z: 67.2 },
+    look: "hatch",
+    inModel: true,
+    source: S.legendRcb,
+  },
+  {
+    id: "aquadome",
+    name: "The AquaDome",
+    line: "The big glass dome on top of her front end. Hers has new lights that glow in many colours at night.",
+    fact: "Under the glass of the AquaDome there is a stage and a pool, where divers jump from high up in shows.",
+    where: ICON_DOME_SIDE,
+    look: "window",
+    inModel: true,
+    // Her "Pearl 2.0" multi-colour lights, the Legend's own difference.
+    source: S.legendRcb,
+  },
+  {
+    id: "pod",
+    name: "A pod's propeller",
+    line: "One of the three pods under her back end, with its propeller.",
+    fact: "Like her sister the Icon, she has three pods: propellers that turn all the way round, so they push her and steer her too.",
+    where: ICON_POD,
+    look: "propeller",
+    inModel: true,
+    source: S.iconW,
+  },
+]);
+
+/** The Wonder of the Seas (Oasis class): her own model, wonderRecipe.ts. */
+const WONDER: readonly DiveFind[] = buriedHides([
+  {
+    id: "name",
+    name: "Her name",
+    line: "WONDER OF THE SEAS in big navy letters on her bow.",
+    fact: "In the game she sank here, but the real Wonder of the Seas is sailing today. She started carrying passengers in 2022.",
+    // wonderRecipe.ts BOW_NAME (x 46, z 17.4, 11.6 m tall), on her port
+    // side there (halfBreadthAt(wonder, 46, 17.4) 23.26).
+    where: { on: "hull", x: 46, y: 23.3, z: 17.4 },
+    look: "name",
+    inModel: true,
+    source: S.wonderW,
+  },
+  {
+    id: "ultimate-abyss",
+    name: "The Ultimate Abyss",
+    line: "The top of the long red slide tube that spirals down between her two towers.",
+    fact: "The Ultimate Abyss is the tallest slide at sea, about ten decks from top to bottom. You ride it on a mat, with no water.",
+    // wonderLayout.ts wonderAbyssPoints(0, …): on top of the port tube at
+    // the start of its spiral (x −166 + 3.2, y 4.2, z deck 16 + 1.2 =
+    // 64.35, r 0.9). Lower down it runs inside the sim's solid block
+    // between her towers (wonder.ts, top deck 16, 63.15), where the sub
+    // cannot go.
+    where: { on: "hull", x: -162.8, y: 4.2, z: 65.2 },
+    look: "hatch",
+    inModel: true,
+    source: S.wonderRcb,
+  },
+  {
+    id: "aquatheater",
+    name: "The diving towers",
+    line: "The tall diving towers beside the pool of the AquaTheater, at her back end.",
+    fact: "The AquaTheater is an outdoor theatre at her back end. In its shows, divers jump from high towers into its deep pool.",
+    // wonderLayout.ts WONDER_DIVE_AT: the 18 m tower to port (x stern +
+    // 3.6 = −181.4, y 9.4), its top platform (deck 5, 31.25, + 17.85).
+    // Aft of the sim's block from x −182 (wonder.ts), so the sub reaches
+    // it from astern.
+    where: { on: "hull", x: -181.4, y: 9.4, z: 49.1 },
+    look: "hatch",
+    inModel: true,
+    source: S.wonderW,
+  },
+  {
+    id: "pod",
+    name: "A pod's propeller",
+    line: "One of the three pods under her back end, with its propeller.",
+    fact: "She has three pods. Each turns a propeller more than 5 metres across, and turns all the way round to steer her too.",
+    // wonderRecipe.ts PODS[0], the port pod's hub (propeller r 2.7: 5.4
+    // m across; 20 ft, 6.1 m, on Wikipedia).
+    where: { on: "hull", x: -160, y: 11.5, z: 3.2 },
+    look: "propeller",
+    inModel: true,
+    source: S.wonderW,
+  },
+]);
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -816,6 +1003,9 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   arizona: ARIZONA,
   empress: EMPRESS,
   heritage: HERITAGE,
+  icon: ICON,
+  legend: LEGEND,
+  wonder: WONDER,
 };
 
 const NONE: readonly DiveFind[] = [];

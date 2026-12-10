@@ -7,6 +7,30 @@ import {
   isIconClass,
   type IconClassId,
 } from "@/lib/shipwreck/ships/icon";
+import {
+  ICON_BALCONY,
+  ICON_BOAT,
+  ICON_CANYON_HEAD_X,
+  ICON_DECK16_RAIL_AFT_X,
+  ICON_DOME,
+  ICON_FUNNEL_TWIN,
+  ICON_LIFERAFT_RACKS,
+  ICON_MAST_X,
+  ICON_PARK_POOL,
+  ICON_RADOMES,
+  ICON_RECESS,
+  ICON_RECESS_INSET,
+  ICON_SIGN,
+  ICON_SLIDE_TOWER,
+  ICON_SLIDE_TOWERS,
+  ICON_SLIDE_TUBE_R,
+  ICON_SUN_DECK,
+  ICON_SWOOPS,
+  ICON_THRILL,
+  ICON_TOWER_AFT_X,
+  ICON_TOWER_TOPS,
+  ICON_TOWER_WIDTH,
+} from "@/lib/shipwreck/ships/iconLayout";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
   SIDES,
@@ -266,13 +290,14 @@ export function iconClassLook(id: string): IconClassLook {
 const TIER = 2.85;
 /** How far her upper works overhang her hull a side, from deck 8 up. */
 const OVER = ICON_OVERHANG_M;
-/** The boat recess (deck 5–6) and how far its wall is set in. */
-const RECESS: [number, number] = [-140, 108];
-const RECESS_INSET = 6.6;
+/** The boat recess (deck 5–6) and how far its wall is set in
+ *  (`iconLayout.ts`, which the walk reads too). */
+const RECESS = ICON_RECESS;
+const RECESS_INSET = ICON_RECESS_INSET;
 /** Her lifeboats: big ones, as the Oasis class's (ours, by eye). */
-const BOAT = { length: 12, beam: 4.2, depth: 2.3 };
+const BOAT = ICON_BOAT;
 /** The balcony zone (decks 8–15) and the balconies' depth. */
-const BALCONY: [number, number] = [-150, 70];
+const BALCONY = ICON_BALCONY;
 const BALCONY_DEPTH = 1.8;
 /** Straight runs of balcony glass and floor a side: three cabins (11 m)
  *  each, short enough to follow her side and to end near the tear where
@@ -285,7 +310,7 @@ const BOW_X = 128;
  *  from her transom; forward, decks 8–12 the bridge block stepping back
  *  to the bridge on deck 12, decks 13–15 ending inside the AquaDome. */
 const AFT_END: Record<string, number> = Object.fromEntries(
-  ICON_BALCONY_DECKS.map((d) => [d, -176])
+  ICON_BALCONY_DECKS.map((d) => [d, ICON_TOWER_AFT_X])
 );
 const FWD_END: Record<string, number> = {
   "8": 127,
@@ -300,28 +325,17 @@ const FWD_END: Record<string, number> = {
 const BRIDGE_DECK = "12";
 const ROUND_FWD = 18;
 /** Each stern tower's width; the canyon between them is open. */
-const TOWER = 18;
-/** The AquaDome: a wide, low teardrop on the bridge block (deck 13), about
- *  54 m across and 48 m long, its crown about deck 18 (her 50 m wide,
- *  `icon.ts` [CH]; lower than her 25 m so it reads as the wide, low
- *  teardrop of her photographs), widest 2/5 of the way aft of its nose. */
-const DOME = {
-  x: 100,
-  fore: 19,
-  aft: 29,
-  radius: 27,
-  drumH: 2,
-  domeH: 13,
-  rows: 8,
-  cols: 28,
-};
+const TOWER = ICON_TOWER_WIDTH;
+/** The AquaDome (`iconLayout.ts`): a wide, low teardrop on the bridge
+ *  block (deck 13). */
+const DOME = ICON_DOME;
 /**
  * Her name along both bows, under the forward boats: "ICON of the SEAS"
  * in bold navy serif, nearly the white side's full height over the navy.
  */
 const BOW_NAME = { x: 75, z: 20, ...NAME_STACK_BOARD };
 /** The crown-and-anchor signs on her pool deck's sides (white fins). */
-const SIGN = { x: -30, size: 11 };
+const SIGN = ICON_SIGN;
 
 export function iconRecipe(
   spec: ShipSpec,
@@ -432,7 +446,7 @@ export function iconRecipe(
       roof: "pine",
     }),
     // The canyon's forward wall, the emblem on its after face.
-    flush("canyon-head", "8", BALCONY[0] - 2, BALCONY[0], 8 * TIER, {
+    flush("canyon-head", "8", ICON_CANYON_HEAD_X, BALCONY[0], 8 * TIER, {
       inset: -OVER,
       roof: "pine",
     }),
@@ -455,8 +469,8 @@ export function iconRecipe(
   // water park: white, narrowing up, ringed with glass (the wedding cake),
   // a navy top; no fin.
   const [one] = rakedFunnel(spec, {
-    semiA: 7.5,
-    semiB: 6.5,
+    semiA: ICON_FUNNEL_TWIN.semiA,
+    semiB: ICON_FUNNEL_TWIN.semiB,
     rakeDeg: 0,
     taper: 0.72,
     blackTop: 2.2,
@@ -467,7 +481,7 @@ export function iconRecipe(
   const funnels: FunnelRecipe[] = [
     {
       ...base,
-      twinY: 11,
+      twinY: ICON_FUNNEL_TWIN.twinY,
       stripes: [
         { from: 0.16, to: 0.27, color: FUNNEL_GLASS },
         { from: 0.4, to: 0.51, color: FUNNEL_GLASS },
@@ -490,7 +504,7 @@ export function iconRecipe(
 
   // -------------------------------------------------------------------------
   // The radar mast behind the dome, on the pool deck's roof.
-  const mastX = 70;
+  const mastX = ICON_MAST_X;
   const masts = [radarMast(mastX, Z("18"), Z("18") + 12)];
 
   // -------------------------------------------------------------------------
@@ -498,8 +512,8 @@ export function iconRecipe(
   const boats = recessBoats(frame, ICON_BOATS, { deck: "5", boat: BOAT });
   const davits = boatDavits(boats);
   const canisters = liferaftRacks(frame, {
-    fromX: [100.5, -138.5],
-    count: 4,
+    fromX: ICON_LIFERAFT_RACKS.fromX,
+    count: ICON_LIFERAFT_RACKS.count,
     z: Z("5"),
   });
 
@@ -736,29 +750,31 @@ export function iconRecipe(
     ...radarMastBoxes(mastX, Z("18"), { white: WHITE, scanner: 0x2a2b2e }),
     // The pools on the pool deck's roof amidships, sun loungers beside the
     // big one, and two hot tubs.
-    { c: [-40, 0, deckTop("18")], size: [22, 12, 0.12], color: ICON_POOL },
-    { c: [-12, 0, deckTop("18")], size: [14, 9, 0.12], color: ICON_POOL },
-    { c: [6, 10, deckTop("18")], size: [4, 4, 0.12], color: ICON_POOL },
-    { c: [6, -10, deckTop("18")], size: [4, 4, 0.12], color: ICON_POOL },
-    { c: [-40, 10, deckTop("18")], size: [20, 3, 0.1], color: CORAL },
-    { c: [-40, -10, deckTop("18")], size: [20, 3, 0.1], color: CORAL },
+    ...[...ICON_SUN_DECK.pools, ...ICON_SUN_DECK.hotTubs].map((p): BoxPart => ({
+      c: [p.c[0], p.c[1], deckTop("18")],
+      size: [p.size[0], p.size[1], 0.12],
+      color: ICON_POOL,
+    })),
+    ...ICON_SUN_DECK.loungers.map((p): BoxPart => ({
+      c: [p.c[0], p.c[1], deckTop("18")],
+      size: [p.size[0], p.size[1], 0.1],
+      color: CORAL,
+    })),
   ];
   // The crown-and-anchor signs: a white fin on each side of the pool
   // deck's house, standing over its roof, the emblem on it (`names`).
   const finZ0 = Z("16");
   for (const s of SIDES)
     boxes.push({
-      c: [SIGN.x, s * (topHW - 0.35), finZ0 + SIGN.size / 2 + 0.4],
-      size: [SIGN.size + 1, 0.6, SIGN.size + 0.8],
+      c: [SIGN.x, s * (topHW - SIGN.inset), finZ0 + SIGN.size / 2 + 0.4],
+      size: [SIGN.size + 1, SIGN.thick, SIGN.size + 0.8],
       color: WHITE,
     });
   // White radar balls on the roof, aft of the dome.
-  const radomes = [
-    { p: [64, 14, Z("18") + 2.4] as V3, r: 2.2 },
-    { p: [64, -14, Z("18") + 2.4] as V3, r: 2.2 },
-    { p: [52, 7, Z("18") + 2.4] as V3, r: 1.8 },
-    { p: [52, -7, Z("18") + 2.4] as V3, r: 1.8 },
-  ];
+  const radomes = ICON_RADOMES.map((d) => ({
+    p: [d.x, d.y, Z("18") + d.dz] as V3,
+    r: d.r,
+  }));
 
   // -------------------------------------------------------------------------
   // The water park on deck 16, forward of the stern towers (Category 6,
@@ -767,14 +783,12 @@ export function iconRecipe(
   // the tall open frame with Crown's Edge's arm out over her starboard
   // side.
   const parkZ = park.baseZ ?? Z("16");
-  const SLIDES: { c: [number, number]; turn: number; color: number }[] = [
-    { c: [-142, 12], turn: 0, color: slide0 },
-    { c: [-142, -2], turn: Math.PI * 0.5, color: slide1 },
-    { c: [-133, 8], turn: Math.PI, color: slide2 },
-    { c: [-132, -9], turn: -Math.PI * 0.5, color: slide3 },
-    { c: [-121, 12], turn: Math.PI * 0.75, color: slide4 },
-    { c: [-143, -14], turn: Math.PI * 0.25, color: slide5 },
-  ];
+  const slideColors = [slide0, slide1, slide2, slide3, slide4, slide5];
+  const SLIDES = ICON_SLIDE_TOWERS.map((t, i) => ({
+    c: [t.c[0], t.c[1]] as [number, number],
+    turn: t.turn,
+    color: slideColors[i],
+  }));
   const slides: NonNullable<ShipRecipe["slides"]> = SLIDES.map(
     ({ c, turn, color }) => {
       const ct = Math.cos(turn);
@@ -784,12 +798,12 @@ export function iconRecipe(
         const dy = p[1] - c[1];
         return [c[0] + dx * ct - dy * st, c[1] + dx * st + dy * ct, p[2]];
       });
-      return { points, r: 0.8, color };
+      return { points, r: ICON_SLIDE_TUBE_R, color };
     }
   );
   // Two long tubes from Thrill Island's frame, swooping round the park
   // and down to the deck (the tangle).
-  const swoop = (p: V3[], color: number) => {
+  const swoop = (p: readonly (readonly number[])[], color: number) => {
     const points: V3[] = [];
     for (let i = 0; i <= 28; i += 1) {
       const t = i / 28;
@@ -803,28 +817,9 @@ export function iconRecipe(
         ) as V3
       );
     }
-    return { points, r: 0.8, color };
+    return { points, r: ICON_SLIDE_TUBE_R, color };
   };
-  slides.push(
-    swoop(
-      [
-        [-116, -8, 66.4],
-        [-115, 10, 66],
-        [-137, 21, 63],
-        [-149, 14, parkZ + 0.6],
-      ],
-      slide1
-    ),
-    swoop(
-      [
-        [-122, -20, 66],
-        [-134, -22, 65],
-        [-149, -12, 62],
-        [-146, 4, parkZ + 0.6],
-      ],
-      slide0
-    )
-  );
+  slides.push(swoop(ICON_SWOOPS[0], slide1), swoop(ICON_SWOOPS[1], slide0));
   // The big white arch across her stern's canyon, from deck 8 on either
   // side up past deck 14, just aft of the towers.
   {
@@ -840,8 +835,8 @@ export function iconRecipe(
   }
   for (const { c } of SLIDES)
     boxes.push({
-      c: [c[0], c[1], parkZ + 4.3],
-      size: [2.2, 2.2, 8.6],
+      c: [c[0], c[1], parkZ + ICON_SLIDE_TOWER.h / 2],
+      size: [ICON_SLIDE_TOWER.size, ICON_SLIDE_TOWER.size, ICON_SLIDE_TOWER.h],
       color: FRAME,
     });
   // The park's coloured decks.
@@ -849,18 +844,39 @@ export function iconRecipe(
     { c: [-128, 6, parkZ + 0.05], size: [18, 14, 0.1], color: TEAL },
     { c: [-140, -16, parkZ + 0.05], size: [10, 10, 0.1], color: 0xff5fa2 },
     { c: [-114, -18, parkZ + 0.05], size: [9, 8, 0.1], color: 0xffd21f },
-    { c: [-112, 16, parkZ + 0.07], size: [8, 6, 0.12], color: ICON_POOL }
+    {
+      c: [ICON_PARK_POOL.c[0], ICON_PARK_POOL.c[1], parkZ + 0.07],
+      size: [ICON_PARK_POOL.size[0], ICON_PARK_POOL.size[1], 0.12],
+      color: ICON_POOL,
+    }
   );
   // The stern towers' tops: the FlowRider to starboard, a pool and sun
   // loungers to port.
   {
-    const e = up.edge(-164);
+    const { atX, flowRider: fr, pool, loungers } = ICON_TOWER_TOPS;
+    const e = up.edge(atX);
     const ty = e - TOWER / 2;
     boxes.push(
-      { c: [-164, -ty, parkZ + 0.06], size: [15, 11, 0.12], color: WHITE },
-      { c: [-164, -ty, parkZ + 0.14], size: [13, 9, 0.06], color: SURF },
-      { c: [-160, ty, parkZ + 0.07], size: [10, 8, 0.14], color: ICON_POOL },
-      { c: [-171, ty, parkZ + 0.05], size: [6, 12, 0.1], color: CORAL }
+      {
+        c: [fr.x, -ty, parkZ + 0.06],
+        size: [fr.size[0], fr.size[1], 0.12],
+        color: WHITE,
+      },
+      {
+        c: [fr.x, -ty, parkZ + 0.14],
+        size: [fr.size[0] - 2, fr.size[1] - 2, 0.06],
+        color: SURF,
+      },
+      {
+        c: [pool.x, ty, parkZ + 0.07],
+        size: [pool.size[0], pool.size[1], 0.14],
+        color: ICON_POOL,
+      },
+      {
+        c: [loungers.x, ty, parkZ + 0.05],
+        size: [loungers.size[0], loungers.size[1], 0.1],
+        color: CORAL,
+      }
     );
   }
   // The canyon's floor (deck 7's roof): a pool and bright decks.
@@ -874,15 +890,14 @@ export function iconRecipe(
     }
   );
   // Thrill Island's open frame: six legs, two decks, and Crown's Edge.
-  const fx: [number, number] = [-122, -114];
-  const fy: [number, number] = [-20, -8];
+  const { fx, fy } = ICON_THRILL;
   const frameTop = Z("19") + 1.6;
   const legH = frameTop - parkZ;
   for (const x of fx)
     for (const y of [fy[0], (fy[0] + fy[1]) / 2, fy[1]])
       boxes.push({
         c: [x, y, parkZ + legH / 2],
-        size: [0.5, 0.5, legH],
+        size: [ICON_THRILL.leg, ICON_THRILL.leg, legH],
         color: FRAME,
       });
   for (const z of [parkZ + legH * 0.5, frameTop]) {
@@ -921,7 +936,7 @@ export function iconRecipe(
   // drawn twice on a calm night's mirror; too fine to see apart).
   const { rails, edgeRun, acrossRun } = railKit(3.2);
   edgeRun(RECESS[0] + 0.3, RECESS[1] - 0.3, Z("5"), (x) => edge(x) - 0.1);
-  edgeRun(-175.5, BALCONY[1], Z("16"), (x) => up.edge(x) - 0.1);
+  edgeRun(ICON_DECK16_RAIL_AFT_X, BALCONY[1], Z("16"), (x) => up.edge(x) - 0.1);
   edgeRun(top.fromX + 0.2, top.toX - 0.2, Z("18"), () => topHW - 0.1);
   acrossRun(top.fromX + 0.2, Z("18"), topHW - 0.1);
   acrossRun(top.toX - 0.2, Z("18"), topHW - 0.1);
@@ -981,7 +996,7 @@ export function iconRecipe(
   // Her name ("ICON OF THE SEAS", "LEGEND OF THE SEAS") in big navy
   // letters along both bows and across her stern; the crown-and-anchor on the signs and on the canyon's wall,
   // framed by the arch (by request, R11).
-  const canyonX = BALCONY[0] - 2;
+  const canyonX = ICON_CANYON_HEAD_X;
   const names: NameBoard[] = [
     ...nameBoards({
       bow: BOW_NAME,

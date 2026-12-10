@@ -245,12 +245,19 @@ function placeWhere(
 }
 
 /**
- * Where a find is (earth), or null when it cannot be shown: debris on a
- * whole wreck, a find on a part that is not there, or one out of the
- * water (z > 0: the sub cannot go there; the Concordia's rock as she
- * lay).
+ * How far under the floor a find may lie and still show (m): her plating
+ * sits a little into the mud; deeper than this, the sub (kept 1.5 m over
+ * the floor) could never reach it.
  */
-export function findPosition(
+export const FIND_BURIED_M = 2;
+
+/**
+ * Where a find is (earth) before the buried rule, or null when it cannot
+ * be shown: debris on a whole wreck, a find on a part that is not there,
+ * or one out of the water (z > 0: the sub cannot go there; the
+ * Concordia's rock as she lay). `findPosition` is what the dive uses.
+ */
+export function findSpot(
   find: DiveFind,
   lie: WreckLie,
   spec: ShipSpec
@@ -259,6 +266,25 @@ export function findPosition(
   if (!p) return null;
   if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
   if (!Number.isFinite(p[2]) || p[2] > 0) return null;
+  return p;
+}
+
+/**
+ * Where a find is (earth), or null when it cannot be shown: `findSpot`'s
+ * reasons, or a `hidesBuried` find buried in the floor (a giant upside
+ * down on her upper decks: the Legend's AquaDome in the Poseidon's
+ * wreck). Only the giants' finds carry the flag, so no older ship's dive
+ * changes (`lieSims.test.ts` lists every find the rule hides).
+ */
+export function findPosition(
+  find: DiveFind,
+  lie: WreckLie,
+  spec: ShipSpec
+): V3 | null {
+  const p = findSpot(find, lie, spec);
+  if (!p) return null;
+  if (find.hidesBuried && p[2] < floorAt(spec, p[0], p[1]) - FIND_BURIED_M)
+    return null;
   return p;
 }
 

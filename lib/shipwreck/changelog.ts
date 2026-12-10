@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.42.0",
+    date: "2026-12-10",
+    title: "Walk the giant ships and dive to them",
+    highlights: [
+      "Walk the Icon of the Seas and the Legend of the Seas! Start by the big pool on the roof, walk among the water slides at the back, out onto the tall towers at her stern and forward to the glass AquaDome",
+      "Go down to the boat deck on her side and climb into a lifeboat",
+      "Walk the Wonder of the Seas! Start under the trees in Central Park, go down the steps to the Boardwalk with its carousel, then down the rows of seats in the AquaTheater to the pool and the diving towers",
+      "After a pretend wreck, dive to them and find their names, the AquaDome, the water slides, the Ultimate Abyss, the diving towers and one of the propellers that steer them",
+    ],
+  },
+  {
     version: "1.41.0",
     date: "2026-12-09",
     title: "The giant ships glow, play and show their holes",

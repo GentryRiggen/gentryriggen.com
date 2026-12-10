@@ -12,10 +12,12 @@ import { BRITANNIC_SPOTS, BRITANNIC_WALK } from "./britannicDecks";
 import { CARPATHIA_SPOTS, CARPATHIA_WALK } from "./carpathiaDecks";
 import { CONCORDIA_SPOTS, CONCORDIA_WALK } from "./concordiaDecks";
 import { FITZGERALD_SPOTS, FITZGERALD_WALK } from "./fitzgeraldDecks";
+import { ICON_SPOTS, ICON_WALK } from "./iconDecks";
 import { LUSITANIA_SPOTS, LUSITANIA_WALK } from "./lusitaniaDecks";
 import { NORMANDIE_SPOTS, NORMANDIE_WALK } from "./normandieDecks";
 import { POSEIDON_SPOTS, POSEIDON_WALK } from "./poseidonDecks";
 import { TITANIC_SPOTS, TITANIC_WALK } from "./titanicDecks";
+import { WONDER_SPOTS, WONDER_WALK } from "./wonderDecks";
 import type { DeckSpot, WalkMap } from "./types";
 
 /** What you can walk on and inside, for one ship. */
@@ -84,6 +86,24 @@ export const SHIP_WALKS: Partial<Record<ShipId, ShipWalk>> = {
   normandie: {
     deck: NORMANDIE_WALK,
     spots: NORMANDIE_SPOTS,
+  },
+  // Her open top decks and boat deck (no rooms yet).
+  icon: {
+    deck: ICON_WALK,
+    spots: ICON_SPOTS,
+  },
+  // Her sister's deck map and spots, by reference (one hull, as the
+  // Olympic borrows the Titanic's): the spots name nothing only the Icon
+  // has.
+  legend: {
+    deck: ICON_WALK,
+    spots: ICON_SPOTS,
+  },
+  // Central Park, the Boardwalk, the AquaTheater and her boat deck (no
+  // rooms yet).
+  wonder: {
+    deck: WONDER_WALK,
+    spots: WONDER_SPOTS,
   },
 };
 

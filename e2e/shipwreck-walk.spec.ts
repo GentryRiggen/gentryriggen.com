@@ -556,3 +556,133 @@ test("walk the Olympic: her boat deck, then into the Grand Staircase (her sister
   await page.waitForTimeout(1500);
   await page.screenshot({ path: "test-results/olympic-grand-staircase.png" });
 });
+
+test("walk the Icon of the Seas: on the pool deck's roof, then down the stairs into the water park", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-icon").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  // Once she has frames the Walk button works.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const h = window.__shipwreck!;
+          h.pump!(100);
+          return h.getState!().computedT;
+        }),
+      { timeout: 60_000 }
+    )
+    .toBeGreaterThan(0);
+  const walk = page.getByTestId("shipwreck-walk");
+  await expect(walk).toBeEnabled();
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.pause!();
+    h.setQuality!("high");
+  });
+  await walk.click();
+  await page.waitForFunction(() => window.__shipwreck!.getWalk!() !== null);
+  const at = () => page.evaluate(() => window.__shipwreck!.getWalk!()!);
+  // She starts you on the pool deck's roof, by the big pool.
+  expect((await at()).area).toBe("sun-deck");
+  // Walking her at the top tier stays within her ceiling.
+  await page.waitForTimeout(1000);
+  const info = await page.evaluate(() => window.__shipwreck!.getRenderInfo!());
+  expect(info!.calls).toBeLessThanOrEqual(48);
+  expect(info!.triangles).toBeLessThanOrEqual(429_751);
+  // The stick walks.
+  const x0 = (await at()).x;
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(1, 0));
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(0, 0));
+  expect((await at()).x).not.toBeCloseTo(x0, 1);
+  // Aft along the roof, down the stairs at its end, into the water park.
+  await page.evaluate(() =>
+    window.__shipwreck!.placeWalk!("sun-deck", -101, 0, Math.PI)
+  );
+  await page.waitForFunction(
+    () => window.__shipwreck!.getWalk!()?.area === "sun-deck"
+  );
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(1, 0));
+  await page.waitForFunction(
+    () => {
+      const w = window.__shipwreck!.getWalk!();
+      return w?.area === "deck-16" && w.x < -108;
+    },
+    null,
+    { timeout: 20_000 }
+  );
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(0, 0));
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: "test-results/icon-walk-water-park.png" });
+  expect(errors).toEqual([]);
+});
+
+test("walk the Wonder of the Seas: in Central Park, then down the steps under the arch to the Boardwalk", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-wonder").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  // Once she has frames the Walk button works.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const h = window.__shipwreck!;
+          h.pump!(100);
+          return h.getState!().computedT;
+        }),
+      { timeout: 60_000 }
+    )
+    .toBeGreaterThan(0);
+  const walk = page.getByTestId("shipwreck-walk");
+  await expect(walk).toBeEnabled();
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.pause!();
+    h.setQuality!("high");
+  });
+  await walk.click();
+  await page.waitForFunction(() => window.__shipwreck!.getWalk!() !== null);
+  const at = () => page.evaluate(() => window.__shipwreck!.getWalk!()!);
+  // She starts you in Central Park, on the path.
+  expect((await at()).area).toBe("central-park");
+  // Walking her at the top tier stays within the Icon's ceiling.
+  await page.waitForTimeout(1000);
+  const info = await page.evaluate(() => window.__shipwreck!.getRenderInfo!());
+  expect(info!.calls).toBeLessThanOrEqual(48);
+  expect(info!.triangles).toBeLessThanOrEqual(429_751);
+  // Aft down the path, down the steps under the arch, onto the Boardwalk.
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.turnWalk!(Math.PI);
+    h.setWalkInput!(1, 0);
+  });
+  await page.waitForFunction(
+    () => {
+      const w = window.__shipwreck!.getWalk!();
+      return w?.area === "boardwalk" && w.x < -41;
+    },
+    null,
+    { timeout: 20_000 }
+  );
+  await page.evaluate(() => window.__shipwreck!.setWalkInput!(0, 0));
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: "test-results/wonder-walk-boardwalk.png" });
+  expect(errors).toEqual([]);
+});

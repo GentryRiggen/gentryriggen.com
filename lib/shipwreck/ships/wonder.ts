@@ -203,14 +203,14 @@ const comp = (id: string): Compartment => {
 // ---------------------------------------------------------------------------
 // The superstructure (ours, R6): five named spaces the sea can get into,
 // each tier one box. `lower` holds decks 2–7 (the theatres, the Royal
-// Promenade on deck 5, the boats' recess, the Boardwalk's floor on deck 6);
+// Promenade on deck 5, the boats' recess, the Boardwalk on deck 7's top);
 // `upper` decks 8–15, the two long balcony towers either side of Central
 // Park and the Boardwalk, ONE box (the sim does not split her open middle:
 // a volume equivalent; the model draws the slot); `top` the pool deck's
 // houses on decks 16–17 under deck 18; `bridge`, the rounded block at the
 // towers' front (decks 8–15, the bridge on deck 14, its wings out past her
 // sides); `aquatheater`, her stern aft of x −155: the AquaTheater's bowl
-// (its pool on deck 6, its seats rising to deck 8, open aft) and the
+// (its pool on deck 5, its seats rising to deck 7's top, open aft) and the
 // mooring decks and rooms under it, decks 2–7 (one box, so `lower` and it
 // do not overlap). From deck 8 up her upper works overhang her hull:
 // 47.42 m at the waterline, 64 m over her balconies [WP-W, BM-W]
@@ -227,35 +227,40 @@ const UPPER_TOP = wonderDeckZ(16);
 const TOP_TOP = wonderDeckZ(18);
 
 /** The AquaTheater (ours, placed by eye from photographs): her stern, a
- *  pool and two high-dive towers on deck 6 with seats rising to deck 8,
- *  open aft; its box holds the stern's decks 2–7. */
+ *  pool and two high-dive towers on deck 5 with seats rising to deck 7's
+ *  top (the Boardwalk's floor), open aft, as the model draws them
+ *  (`wonderLayout.ts`); its box holds the stern's decks 2–7. */
 export const AQUATHEATER = {
   fromX: STERN_X + 1,
   toX: -155,
-  poolDeck: "6",
+  poolDeck: "5",
 } as const;
 /** Central Park (ours, placed by eye): the open-air park on deck 8 in
- *  the slot between her two towers, forward of the Boardwalk. */
+ *  the slot between her two towers, forward of the Boardwalk, to the
+ *  slot's forward wall (as the model draws it). */
 export const CENTRAL_PARK = {
   fromX: -40,
-  toX: 64,
+  toX: 48,
   halfWidthM: 9,
   deck: "8",
 } as const;
-/** The Boardwalk (ours): the open slot's after part, deck 6, from Central
+/** The Boardwalk (ours): the open slot's after part, on deck 7's top (as
+ *  the model draws it: deck 7's game deck is its floor), from Central
  *  Park aft to the AquaTheater. */
 export const BOARDWALK = {
   fromX: AQUATHEATER.toX,
   toX: CENTRAL_PARK.fromX,
   halfWidthM: 9,
-  deck: "6",
+  deck: "7",
 } as const;
 /** The Ultimate Abyss (ours): two slides from the top of her stern (deck
- *  16) ten decks down to the Boardwalk. */
+ *  16) down to the Boardwalk (deck 7's top): nine deck heights by our
+ *  numbers, "ten stories" as Royal Caribbean counts it, so the words say
+ *  "about ten decks". */
 export const ULTIMATE_ABYSS = {
   x: -165,
   topDeck: "16",
-  footDeck: "6",
+  footDeck: "7",
 } as const;
 /**
  * Her two faceted glass roofs (ours, placed by eye from photographs of her,
