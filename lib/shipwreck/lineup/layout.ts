@@ -6,7 +6,7 @@
  */
 
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
-import { shortNameOf } from "@/lib/shipwreck/ships/names";
+import { shortNameOf, subNameOf } from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
   ESB_TIERS,
@@ -25,6 +25,9 @@ export interface LineupItem {
   landmarkId?: LandmarkId;
   name: string;
   shortName: string;
+  /** A second, smaller line under `shortName` that finishes her name
+   *  ("of the Seas" under "Icon"): only the ships that have one. */
+  subName?: string;
   /** Along the row lying (a ship's length overall), m. */
   lengthM: number;
   /** Its height (a ship: keel to her highest funnel or house), m. */
@@ -90,12 +93,14 @@ export function lineupShips(): ShipSpec[] {
 }
 
 function shipItem(spec: ShipSpec): LineupItem {
+  const subName = subNameOf(spec);
   return {
     id: spec.id,
     kind: "ship",
     shipId: spec.id,
     name: spec.name,
     shortName: shortNameOf(spec),
+    ...(subName ? { subName } : {}),
     lengthM: spec.loa,
     heightM: profileTop(spec),
   };

@@ -1753,6 +1753,56 @@ test("the Legend and the Wonder of the Seas: sailing today, each plays her defau
   expect(errors).toEqual([]);
 });
 
+test('?scene honours "Like the …" for a giant: like=0 is her own physics, like=1 and no like replay the story (1.41)', async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  // The Icon in the Britannic's morning. Her own physics (Surprise!): the
+  // mine fills one room and she floats level (sim README, Seas upgrades
+  // R5). "Like the Britannic": she sinks as the Britannic did.
+  const endOf = async (like: string) => {
+    await page.goto(
+      `/shipwreck?scene&ship=icon&wreck=britannic${like}&quality=low`
+    );
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 240_000 }
+    );
+    return page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(h.getState!().computedT);
+      const s = h.getState!();
+      return {
+        ship: s.ship,
+        wreck: s.wreck,
+        phase: s.phase,
+        landed: h.getEvents!().some(
+          (e) => e.kind === "bow-lands" || e.kind === "stern-lands"
+        ),
+      };
+    });
+  };
+  const SUNK = ["descent", "wreck"];
+  const physics = await endOf("&like=0");
+  expect(physics).toMatchObject({ ship: "icon", wreck: "britannic" });
+  expect(SUNK).not.toContain(physics.phase);
+  expect(physics.landed).toBe(false);
+  for (const like of ["&like=1", ""]) {
+    const replay = await endOf(like);
+    expect(replay, like || "no like").toMatchObject({
+      ship: "icon",
+      wreck: "britannic",
+    });
+    expect(SUNK, like || "no like").toContain(replay.phase);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('the Normandie\'s real night: the fire at Pier 88, and she ends "She rolled over at the pier" (1.36)', async ({
   page,
 }) => {

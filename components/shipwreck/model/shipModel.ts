@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -395,6 +396,15 @@ function paneMesh(
       1
     )
   );
+  // Her coloured night lights (`LightSpot.tint`, the AquaDome's): linear
+  // rgb and 1, or white and 0 (the warm bulb) for every other pane.
+  const tint = new Float32Array(spots.length * 4).fill(1);
+  const c = new Color();
+  spots.forEach((s, i) => {
+    if (s.tint === undefined) tint[i * 4 + 3] = 0;
+    else c.setHex(s.tint).toArray(tint, i * 4);
+  });
+  g.setAttribute("aTint", new InstancedBufferAttribute(tint, 4));
   const mesh = new InstancedMesh(g, material, spots.length);
   spots.forEach((s, i) => mesh.setMatrixAt(i, paneMatrix(s, m4)));
   mesh.instanceMatrix.needsUpdate = true;

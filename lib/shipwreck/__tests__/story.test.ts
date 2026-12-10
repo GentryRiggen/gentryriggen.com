@@ -1,5 +1,9 @@
 import { specFor } from "../ships";
-import { GIANT_NOTE } from "../ships/names";
+import {
+  DOUBLE_HULL_NOTE,
+  DOUBLE_HULL_NOTE_MANY,
+  GIANT_NOTE,
+} from "../ships/names";
 import { britannic } from "../ships/britannic";
 import { lusitania } from "../ships/lusitania";
 import { titanic } from "../ships/titanic";
@@ -285,5 +289,45 @@ describe("the Icon of the Seas's end card (spec R6)", () => {
     expect(sank.lines.join(" ")).not.toContain(GIANT_NOTE);
     const other = endWords(floated, specFor("poseidon", "titanic"), 2);
     expect(other.lines.join(" ")).not.toContain(GIANT_NOTE);
+  });
+
+  it("says her double hull held when every hole only opened a side tank (Seas R5)", () => {
+    const floated = track({ outcome: "floated", sankAtT: null });
+    // The iceberg's holes all land in one starboard side tank.
+    const ice = endWords(floated, specFor("icon", "titanic"), 1).lines.join(
+      " "
+    );
+    expect(ice).toContain(`${GIANT_NOTE} ${DOUBLE_HULL_NOTE}`);
+    // The bomb's: tanks on both sides.
+    const bomb = endWords(floated, specFor("wonder", "arizona"), 5);
+    expect(bomb.lines.join(" ")).toContain(DOUBLE_HULL_NOTE_MANY);
+    // The mine's hole is in a main room: no tank to speak of.
+    const mine = endWords(floated, specFor("icon", "britannic"), 1);
+    expect(mine.lines.join(" ")).toContain(GIANT_NOTE);
+    expect(mine.lines.join(" ")).not.toMatch(/tanks? behind/);
+    // The run's own holes win over her real night's.
+    const whatIf = endWords(floated, specFor("icon", "titanic"), 1, {
+      openings: [
+        {
+          compartmentId: "wtc5",
+          areaM2: 1,
+          zLow: 1,
+          zHigh: 2,
+          x: 0,
+          side: "port",
+        },
+      ],
+    });
+    expect(whatIf.lines.join(" ")).not.toMatch(/tanks? behind/);
+    // Sunk, or not a giant: never.
+    const sank = endWords(track({}), specFor("icon", "titanic"), 1);
+    expect(sank.lines.join(" ")).not.toMatch(/tanks? behind/);
+    const other = endWords(floated, specFor("poseidon", "titanic"), 1);
+    expect(other.lines.join(" ")).not.toMatch(/tanks? behind/);
+    // In a six-year-old's words: no "double hull".
+    expect(`${ice} ${bomb.lines.join(" ")}`).not.toMatch(/double hull/i);
+    expect(ice).toContain(
+      "She is so big that this crash only scratched her! The sea only filled a small tank behind the hole."
+    );
   });
 });

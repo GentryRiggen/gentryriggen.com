@@ -1885,9 +1885,17 @@ pods); [ST] Ship Technology, "Icon of the Seas"; [WC] Wikimedia Commons,
 - Ruling (1.35.1): the crown-and-anchor and the big name are drawn, by
   request (the owner's sons), against R11's "no logos"; drawn by hand as a
   flat shape, no image file.
-- Ruling (1.35.1): the dome glows warm at night like her other panes, not
-  purple and pink (the pane shader has one colour; a per-pane tint is a
-  follow-up).
+- Ruling (1.41.0, seas spec R1): at night the dome glows purple and pink,
+  pane by pane: each of its panes (the drum's ring and the dome's rows)
+  carries a tint (`LightSpot.tint`, from `ICON_CLASS_LOOKS[id].domeNight`
+  in a fixed pattern by index, `tintPanes`), sent as the pane mesh's
+  `aTint` instance attribute; the pane shader glows that colour instead of
+  the warm bulb. Mostly violet and magenta, one pink in seven; the
+  Legend's magenta, amber and violet. Every other pane's `aTint` is white
+  and off, so every other ship's colour is exactly as before. By day (the
+  scene's `DAY_LIGHTS` trickle, under `PANE_TINT_POWER`) her panes keep the
+  warm bulb, so her day look is unchanged. No new draw call; a fun paint
+  keeps the tints (they are on the panes, not the paint).
 - Ruling: three pods pushing (propeller aft): her run leaves no room
   forward of them for a pulling propeller; no rudders (pods steer).
 - Ruling: the pool deck is deck 18 (her data's place pin), with the
@@ -1929,9 +1937,11 @@ in steel, so `iconRecipe.ts` builds her too (`shipModel.ts` dispatches on
   ours by eye): red, teal, yellow, purple, orange, white. The two long
   swoops and the canyon's strip take the first two.
 - The AquaDome's glass a warmer violet (`0xb4a6e2`) for its "Pearl 2.0"
-  multi-colour lights.
+  multi-colour lights, and at night its panes glow magenta, amber and
+  violet (`domeNight`, seas spec R1) where the Icon's are violet, magenta
+  and pink.
 
-Everything else (hull, wave, funnels, boats, parts, lights) is the Icon's:
+Everything else (hull, wave, funnels, boats, parts, the panes' places) is the Icon's:
 the same meshes, draw calls and triangles (`iconRecipe.test.ts` checks).
 The model viewer takes `&ship=legend` and frames her with the Icon's views.
 
@@ -1944,19 +1954,29 @@ Icon she never sank (`noWreck`). Spec
 `2026-12-09-shipwreck-legend-wonder-design.md`, plan task 3. The point is
 that a kid who knows her sees her at once: two tall towers of balconies
 with an open slot down the middle (Central Park forward, the Boardwalk
-aft), two funnels side by side, the AquaTheater's glass roof at the
-stern, the Ultimate Abyss's two tubes down the stern, the yellow boats.
+aft), two funnels side by side, the AquaTheater at the stern (its pool,
+diving towers and seats under a lifted glass roof), the Ultimate Abyss's
+two tubes down the stern, the yellow boats, her big stern name. The
+AquaTheater, zip line, Boardwalk shops and stern name are the Seas
+upgrades' (spec `2026-12-09-shipwreck-seas-upgrades-design.md`, R2, R3;
+plan A, task 3).
 
 New fields: none. She uses the Icon's kit additions (`sweep`, drop
 `fore`/`aft` ballrooms, `twinY`, `uv`/`plane` boards, `emblem`, `stack`)
 and `BoxPart.lod` for her smallest boxes. `WONDER_DOMES` (`wonder.ts`)
-holds both glass roofs' numbers for the model and the camera.
+holds both glass roofs' numbers for the model and the camera (the stern
+one's `liftM`: the open band under it, inside its `drumM`).
 
 | Tier   | Draws (day / night) | Triangles (viewer) | Triangles (model stats) | The Icon's (model stats) |
 | ------ | ------------------- | ------------------ | ----------------------- | ------------------------ |
-| high   | 11 / 28             | 200,820            | 191,748                 | 189,644                  |
-| medium | 9                   | 135,864            | 130,032                 | 129,176                  |
-| low    | 9                   | 104,338            | 98,506                  | 98,706                   |
+| high   | 11 / 28             | 202,100            | 193,028                 | 189,644                  |
+| medium | 9                   | 136,596            | 130,764                 | 129,176                  |
+| low    | 9                   | 105,042            | 99,210                  | 98,706                   |
+
+Before the Seas upgrades (1.40): 191,748 / 130,032 / 98,506 (model
+stats). The upgrades' parts are boxes and one tube in her existing
+paint list: no new mesh or draw call. High is 409 triangles under the
+2% line (193,437): the next part on her needs a trim or `lod: 2`.
 
 The viewer's high is under the Icon's 207,788 (its sea and sky differ from
 the model stats). In the game (`e2e/perf.spec.ts`): `shipwreck-wonder`,
@@ -1981,13 +2001,26 @@ Abyss are ours by eye; her numbers are in `lib/shipwreck/sim/README.md`.
 - **The slot.** Open from deck 8 up between the towers' inner walls
   (|y| 10.8), inner balconies down both sides facing in. Central Park on
   deck 8 (deck 7's roof painted lawn): a path, hedges, four rows of
-  trees. The Boardwalk aft on deck 7: a carousel and bright stalls.
-- **Stern.** The towers end square at x −178, joined by a crossing on
-  decks 14–15. Between them, from deck 5, the AquaTheater's faceted glass
-  roof (a drop dome, crown up near deck 10). The Ultimate Abyss: two
-  helix tubes (red and purple) from a head on deck 16 down the slot to
-  the Boardwalk. FlowRiders on both tower tops aft, the Perfect Storm's
-  three coils and their towers.
+  trees. The Boardwalk aft on deck 7: a carousel and bright stalls, a
+  shop front every 6.8 m along both inner walls (a bright sign band over
+  two lit windows, an awning on high, none over a stall), and a red arch
+  with a yellow sign over its forward end (x −43) at the steps up to the
+  park. The zip line across the slot at x −56, nine decks over the
+  Boardwalk: a platform and post on each tower top (deck 16), a thin
+  cable sagging 1.2 m between.
+- **Stern.** The towers end square at x −178, balconies across their
+  after ends (glass every deck, floors on high), joined by a crossing on
+  decks 14–15. Between them, on deck 5, the AquaTheater: its faceted
+  glass roof (a drop dome) lifted 5.8 m on six posts over an open band,
+  then its band of windows, the crown near deck 11; under and aft of it
+  a deep blue pool at the very stern (x −182.8 to −175.5, 14 m across,
+  its after part out from under the roof), two white diving towers
+  beside the pool (four legs, platforms and a board over the water: 18 m
+  to port, 10 m to starboard), and ten rows of blue seats stepping up
+  forward from the pool to the Boardwalk's deck, facing aft to the pool
+  and the sea. The Ultimate Abyss: two helix tubes (red and purple) from
+  a head on deck 16 down the slot to the Boardwalk. FlowRiders on both
+  tower tops aft, the Perfect Storm's three coils and their towers.
 - **Top.** A pool-deck house on each tower (decks 16–17) with pools,
   loungers and hot tubs on its roof; a long, low glass roof forward on
   deck 16 (the Solarium's); four white radomes aft of the funnels; the
@@ -1997,8 +2030,10 @@ Abyss are ours by eye; her numbers are in `lib/shipwreck/sim/README.md`.
   crown-and-anchor on a white fin on each house's side by them.
 - **Paint.** White hull, navy boot top over a dark red bottom, rising
   1 m along the bows. Her name in stacked navy serif ("WONDER of the
-  SEAS") on both bows under the forward boats, and across her stern
-  over the crown-and-anchor. Yellow boats, 9 a side.
+  SEAS") on both bows under the forward boats, and big across the top
+  of her stern (38 m by 4.75 m, flat on decks 2–3's after face under
+  deck 4's windows: the bows' stacked lettering, `uv` the texture's top
+  half). Yellow boats, 9 a side.
 - **Under water.** Three pods under her stern, four bow thrusters,
   stockless anchors.
 
@@ -2012,15 +2047,26 @@ Abyss are ours by eye; her numbers are in `lib/shipwreck/sim/README.md`.
 
 - Ruling: no big blue wave on her bows: the brief remembered one, her
   photographs (2022–2025) show a plain navy boot top; we drew the photos.
-- Ruling: the AquaTheater has a glass roof (a faceted dome between the
-  towers, on her photographs), not the brief's open stern. Its pool and
-  high-dive towers are under it and not drawn.
+- Ruling: the AquaTheater keeps its glass roof (a faceted dome between
+  the towers, on her photographs; sources: it cuts the wind and carries
+  projections), lifted on posts and opened at its sides (seas spec R2)
+  so its pool, diving towers and seats show from astern; the pool's
+  after end and the diving towers stand aft of the roof, so they show
+  from above too. The real roof comes down further aft over the pool;
+  ours is pulled in 3 m (`aft` 11) for that.
+- Ruling: her stern name is on the flat after face of decks 2–3, not on
+  the hull's curved counter below: the counter narrows fast under her
+  deck line, so letters there could be at most about 30 m by 3.8 m; on
+  the flat face they are 38 m by 4.75 m, at the stern's top as in her
+  photographs. Decks 2–3's after windows are gone (behind the name).
 - Ruling: the forward glass roof is the Solarium's: long and low (64 m
   by 48 m, 6.5 m rise), not a dome standing up like the Icon's.
 - Ruling: her funnels are one data record drawn as two (`twinY`); dark
   stacks are tubes.
-- Not drawn: the zip line across the slot, the Boardwalk's arcade and
-  the AquaTheater's seats; the park's lights are her balcony doors.
+- Not drawn: the park's own lights (they are her balcony doors); the
+  crown-and-anchor on the AquaTheater's roof (hers is on the crossing);
+  "NASSAU" under her stern name; the company's logo on her hull (no
+  trademarks beyond her name and the crown-and-anchor).
 - Budget: three cabins a glass run, posts every 3.2 m, the fascia,
   the slot's partitions and floors, hedges and the trees' second crowns
   only on high (`lod: 2`): without that her medium model was 4% over the

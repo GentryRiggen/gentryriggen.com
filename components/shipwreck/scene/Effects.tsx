@@ -20,7 +20,7 @@ import {
 } from "@/components/shipwreck/model/shipModel";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { rammerSpray } from "@/lib/shipwreck/ram/motion";
-import type { ShipSpec } from "@/lib/shipwreck/ships/types";
+import type { Opening, ShipSpec } from "@/lib/shipwreck/ships/types";
 import { buildHull, hullHalfBreadth } from "@/lib/shipwreck/sim/geometry";
 import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
 import { areaById, floorZ, walkMapFor } from "@/lib/shipwreck/walk";
@@ -41,6 +41,12 @@ import { FUNNEL_SINK_S, FUNNEL_TOPPLE_S, layFunnel } from "./funnelWreck";
 import { poseForemast } from "./mastWreck";
 import { StormEffects, type StormFrame } from "./stormEffects";
 import { alongRoute, boatRoute, rockLodgedT, strikeSpray } from "./giglio";
+import {
+  HullJets,
+  hullDamageOf,
+  showsHullDamage,
+  type JetFrame,
+} from "./hullDamageMarks";
 import {
   BOARD_REACH_M,
   boardableBoats,
@@ -288,6 +294,24 @@ export default function Effects({
     [storm, spec, hull, runtime, dayPts]
   );
   const waveFrame = useMemo(() => ({}) as PoseidonFrame, []);
+  // A giant's holes (Seas upgrades R5): white water pouring in at each
+  // while the sim fills its space (`hullDamageMarks.ts`), rebuilt per run.
+  const jets = useMemo(
+    () =>
+      showsHullDamage(spec)
+        ? {
+            openings: null as readonly Opening[] | null,
+            jets: null as HullJets | null,
+            frame: {
+              quality: "medium",
+              seaY: storm
+                ? (x: number, z: number) => runtime.seaY(x, z)
+                : () => 0,
+            } as JetFrame,
+          }
+        : null,
+    [spec, storm, runtime]
+  );
   const lastSnap = useRef(-1);
   /** The ride last seen (index −1: none): a new one is re-aimed. */
   const rideSeen = useRef({ index: -1, at: 0 });
@@ -540,6 +564,21 @@ export default function Effects({
           (0.9 + 1.2 * hash(k, 8)) * (ram ? 1.6 : 1)
         );
       }
+    }
+
+    // --- A giant's holes: water pouring in while each space fills.
+    if (jets && !s.xray && !runtime.broken && !runtime.shipGone) {
+      if (jets.openings !== s.openings) {
+        jets.openings = s.openings;
+        jets.jets = new HullJets(hullDamageOf(spec, s.openings, hull));
+      }
+      const jf = jets.frame;
+      jf.track = track;
+      jf.pose = frame.bodies[0];
+      jf.t = t;
+      jf.wall = wall;
+      jf.quality = s.quality;
+      n = jets.jets!.update(jf, P, C, S, n, POOL);
     }
 
     // --- What struck her (the Hawke), while she has way: the white water

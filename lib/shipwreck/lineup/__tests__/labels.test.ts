@@ -1,19 +1,25 @@
 import { SHIP_IDS } from "@/lib/shipwreck/ships";
 import { layoutLineup, rowBounds } from "../layout";
-import { labelWidth, placeLabels } from "../labels";
+import { labelHeight, labelWidth, placeLabels, type Label } from "../labels";
+import type { Placed } from "../layout";
 import { fitView } from "../view";
 
 const placed = layoutLineup("lie");
 const bounds = rowBounds(placed);
 
-function overlap(ls: ReturnType<typeof placeLabels>) {
+/** Two names whose boxes (bottom middle at x, y; up their height) touch. */
+function overlap(ls: readonly Label[]) {
   for (let i = 0; i < ls.length; i++)
     for (let j = i + 1; j < ls.length; j++) {
       const a = ls[i];
       const b = ls[j];
       const dx = Math.abs(a.x - b.x);
-      const dy = Math.abs(a.y - b.y);
-      if (dx < (labelWidth(a.text) + labelWidth(b.text)) / 2 && dy < 22)
+      const apart =
+        a.y - labelHeight(a.sub) >= b.y || b.y - labelHeight(b.sub) >= a.y;
+      if (
+        dx < (labelWidth(a.text, a.sub) + labelWidth(b.text, b.sub)) / 2 &&
+        !apart
+      )
         return [a.id, b.id];
     }
   return null;
@@ -60,8 +66,8 @@ describe("placeLabels", () => {
     const size = { w: 1000, h: 700 };
     const view = { cx: 200, cy: 0, halfW: 150 };
     for (const l of placeLabels(placed, view, size, null)) {
-      expect(l.x - labelWidth(l.text) / 2).toBeGreaterThanOrEqual(0);
-      expect(l.x + labelWidth(l.text) / 2).toBeLessThanOrEqual(size.w);
+      expect(l.x - labelWidth(l.text, l.sub) / 2).toBeGreaterThanOrEqual(0);
+      expect(l.x + labelWidth(l.text, l.sub) / 2).toBeLessThanOrEqual(size.w);
     }
   });
 
@@ -91,8 +97,8 @@ describe("placeLabels", () => {
       );
       expect(overlap(ls)).toBeNull();
       for (const l of ls) {
-        expect(l.x - labelWidth(l.text) / 2).toBeGreaterThanOrEqual(0);
-        expect(l.x + labelWidth(l.text) / 2).toBeLessThanOrEqual(size.w);
+        expect(l.x - labelWidth(l.text, l.sub) / 2).toBeGreaterThanOrEqual(0);
+        expect(l.x + labelWidth(l.text, l.sub) / 2).toBeLessThanOrEqual(size.w);
       }
       if (size.w >= 744)
         expect(ls.map((l) => l.id)).toEqual(
@@ -127,8 +133,9 @@ describe("placeLabels", () => {
     );
     expect(ls.map((l) => l.id)).toContain("icon");
     expect(overlap(ls)).toBeNull();
-    // Only the longest skips the size rule: the Normandie, the next
-    // longest and smaller than a name on a phone, stays unnamed here.
+    // Only the longest and the two-line names (the Seas ships) skip the
+    // size rule: the Normandie, smaller than a name on a phone, stays
+    // unnamed here.
     expect(ls.map((l) => l.id)).not.toContain("normandie");
   });
 
@@ -144,5 +151,78 @@ describe("placeLabels", () => {
       expect.arrayContaining(["icon", "normandie"])
     );
     expect(overlap(ls)).toBeNull();
+  });
+});
+
+describe("the Seas ships' whole names (1.41)", () => {
+  const SEAS = [
+    ["icon", "Icon"],
+    ["legend", "Legend"],
+    ["wonder", "Wonder"],
+  ] as const;
+  const SIZES = [
+    { w: 1180, h: 820 }, // iPad on its side
+    { w: 390, h: 844 }, // phone held upright
+    { w: 844, h: 390 }, // phone on its side
+  ];
+  const fullRow = (ps: readonly Placed[], size: { w: number; h: number }) =>
+    placeLabels(ps, fitView(rowBounds(ps), size.w / size.h), size, null);
+  /** The row as it was before the second line: one-line short names. */
+  const oneLine = placed.map((p) => {
+    const item = { ...p.item };
+    delete item.subName;
+    return { ...p, item };
+  });
+
+  it.each(SIZES)(
+    "names all three, both lines, in the whole row at $w x $h, overlapping nothing",
+    (size) => {
+      const ls = fullRow(placed, size);
+      for (const [id, text] of SEAS) {
+        const l = ls.find((x) => x.id === id);
+        expect(l).toMatchObject({ text, sub: "of the Seas", on: false });
+        // All of it on screen.
+        const half = labelWidth(l!.text, l!.sub) / 2;
+        expect(l!.x - half).toBeGreaterThanOrEqual(0);
+        expect(l!.x + half).toBeLessThanOrEqual(size.w);
+        expect(l!.y - labelHeight(l!.sub)).toBeGreaterThanOrEqual(0);
+      }
+      expect(overlap(ls)).toBeNull();
+    }
+  );
+
+  it.each(SIZES)(
+    "leaves every other ship's name as it was at $w x $h",
+    (size) => {
+      const ls = fullRow(placed, size);
+      const before = fullRow(oneLine, size);
+      const seas = new Set<string>(SEAS.map(([id]) => id));
+      // The same names, one line each (a name may lift a row to clear a
+      // taller Seas name: the Normandie's beside the Wonder's).
+      const others = (xs: readonly Label[]) =>
+        xs
+          .filter((l) => !seas.has(l.id))
+          .map((l) => ({ id: l.id, text: l.text, sub: l.sub }))
+          .sort((a, b) => a.id.localeCompare(b.id));
+      expect(others(ls)).toEqual(others(before));
+      for (const l of ls) if (!seas.has(l.id)) expect(l.sub).toBeUndefined();
+    }
+  );
+
+  it("steps the three up the row in its order on a phone held upright", () => {
+    const ls = fullRow(placed, { w: 390, h: 844 });
+    const y = (id: string) => ls.find((l) => l.id === id)!.y;
+    expect(y("icon")).toBeGreaterThan(y("legend"));
+    expect(y("legend")).toBeGreaterThan(y("wonder"));
+  });
+
+  it("measures a two-line name by its longer line and both rows", () => {
+    expect(labelWidth("Icon", "of the Seas")).toBeGreaterThan(
+      labelWidth("Icon")
+    );
+    expect(labelWidth("Icon", "of the Seas")).toBe(
+      labelWidth("Legend", "of the Seas")
+    );
+    expect(labelHeight("of the Seas")).toBeGreaterThan(labelHeight());
   });
 });

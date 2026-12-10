@@ -45,6 +45,8 @@ import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
 import { DAY_LIGHTS, ShipOnStage } from "./ShipRig";
+import HullDamage from "./HullDamage";
+import { showsHullDamage } from "./hullDamageMarks";
 import GreenWater from "./GreenWater";
 import Sky, { DaySky, StormSky } from "./Sky";
 import StormSea from "./StormSea";
@@ -237,6 +239,15 @@ export default function NightScene({
         {settings.convoy && quality !== "low" && <Convoy store={store} />}
         {/* Another ship builds her own model, disposing the old. */}
         <ShipOnStage store={store} runtime={runtime} />
+        {/* A giant's holes on her side (Seas upgrades R5). */}
+        {showsHullDamage(spec) && (
+          <HullDamage
+            key={`damage-${spec.id}-${story}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
+        )}
         {settings.iceberg && <Iceberg store={store} />}
         {hasTorpedoTrack(spec) && <Torpedo store={store} />}
         {/* What struck her (the Hawke), at every tier: it is the story. */}

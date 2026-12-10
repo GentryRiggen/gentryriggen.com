@@ -21,6 +21,7 @@ import {
   domeNormal,
   domePlan,
   emergencyMask,
+  tintPanes,
   flushTier,
   glassDome,
   liferaftRacks,
@@ -105,6 +106,20 @@ const GLASS_BALCONY = 0x3c6f8f;
  *  its white ribs. */
 const GLASS_DOME = 0x9fb4dc;
 const DOME_RIB = 0xeef0f0;
+/** The AquaDome's night lights (spec R1), ours by eye from her night
+ *  photographs: violet and magenta, a few pink. */
+export const ICON_DOME_NIGHT = {
+  violet: 0x8a3cff,
+  magenta: 0xd23cff,
+  pink: 0xff5fc8,
+} as const;
+/** The Legend's: warmer and more colourful, her "Pearl 2.0" multi-colour
+ *  lights [RCB] (ours by eye). */
+export const LEGEND_DOME_NIGHT = {
+  magenta: 0xff3cc8,
+  amber: 0xffa21f,
+  violet: 0xa050ff,
+} as const;
 /** Her pools: a bright turquoise. */
 export const ICON_POOL = 0x00a3d9;
 /** The FlowRider's blue. */
@@ -180,6 +195,12 @@ export interface IconClassLook {
   slides: readonly [number, number, number, number, number, number];
   /** The AquaDome's glass. */
   domeGlass: number;
+  /**
+   * The AquaDome's panes' night colours (sRGB hex; spec R1): each pane
+   * glows one, in a fixed pattern by index (`tintPanes`). A colour listed
+   * twice is used twice as often. By day the panes are as before.
+   */
+  domeNight: readonly number[];
 }
 
 /** The Legend of the Seas's slides (ours, by eye: sources say only that
@@ -205,6 +226,16 @@ export const ICON_CLASS_LOOKS: Record<IconClassId, IconClassLook> = {
       ICON_SLIDE_COLORS.yellow,
     ],
     domeGlass: GLASS_DOME,
+    // Mostly violet and magenta, one pink in seven.
+    domeNight: [
+      ICON_DOME_NIGHT.violet,
+      ICON_DOME_NIGHT.magenta,
+      ICON_DOME_NIGHT.violet,
+      ICON_DOME_NIGHT.magenta,
+      ICON_DOME_NIGHT.violet,
+      ICON_DOME_NIGHT.magenta,
+      ICON_DOME_NIGHT.pink,
+    ],
   },
   legend: {
     paint: { ...ICON_PAINT, name: "LEGEND OF THE SEAS" },
@@ -218,6 +249,11 @@ export const ICON_CLASS_LOOKS: Record<IconClassId, IconClassLook> = {
     ],
     // Warmer and more violet: her "Pearl 2.0" multi-colour lights [RCB].
     domeGlass: 0xb4a6e2,
+    domeNight: [
+      LEGEND_DOME_NIGHT.magenta,
+      LEGEND_DOME_NIGHT.amber,
+      LEGEND_DOME_NIGHT.violet,
+    ],
   },
 };
 
@@ -590,7 +626,9 @@ export function iconRecipe(
     BRIDGE_DECK
   );
   // The AquaDome: its drum's windows and the dome's panes, lit from
-  // inside (the scene's pane material), on its teardrop plan.
+  // inside (the scene's pane material), on its teardrop plan; at night in
+  // her own colours (spec R1).
+  const domeFrom = lights.length;
   {
     const b = aquaDome;
     const crownBase = b.z + b.drumH + 0.5;
@@ -651,6 +689,10 @@ export function iconRecipe(
       }
     }
   }
+  // Its panes only, [domeFrom, domeTo): lights pushed after the dome keep
+  // their own colour.
+  const domeTo = lights.length;
+  tintPanes(lights, domeFrom, domeTo, look.domeNight, 7031);
   // Her emergency lights after the blackout (R7): the kit's sparse mask.
   emergencyMask(lights, 0.07, 7024);
 

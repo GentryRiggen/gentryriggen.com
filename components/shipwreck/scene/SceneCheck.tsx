@@ -8,6 +8,7 @@ import { torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import NightScene from "./NightScene";
 import type { SceneRuntime } from "./runtime";
+import { sceneLikeStory } from "./sceneParams";
 
 interface SceneCheckProps {
   /** The runtime the test hooks read the walker from. */
@@ -23,6 +24,14 @@ interface SceneCheckProps {
  * storm, `&ship=carpathia` for her summer morning, `&ship=britannic` for
  * hers, `&ship=concordia` for her January night by Giglio, `&ship=poseidon` for her wave night, `&ship=olympic` for the Hawke crash (default the Titanic's night); `&wreck=<id>` puts her in that ship's story (a crossover). A torpedo ship's hits are her real
  * run's (`torpedoHits`), as the game starts them.
+ *
+ * "Like the …": `&like=1` replays the story's own ship's sinking
+ * (`createStoryReplayRunner`), `&like=0` runs her own physics (Surprise!).
+ * With neither it does what the game does for a fresh player
+ * (`sceneLikeStory`): "Like the …" in another ship's story, so a ship with
+ * no wreck of her own (the Icon, the Legend, the Wonder) replays her
+ * default story as players see it; a ship in her own story is always
+ * physics.
  *
  * Ram mode: `&rammer=<id>` in the Hawke crash (`&wreck=olympic`, or the
  * Olympic herself) has that ship bump into her (`&side=port`, `&stopped=1`,
@@ -48,6 +57,7 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
   const stopped = params?.get("stopped") === "1";
   const hit = params?.get("hit") ?? null;
   const rammerLivery = params?.get("livery") ?? null;
+  const likeStory = params ? sceneLikeStory(params, ship, wreck) : false;
 
   useEffect(() => {
     const s = playback.getState();
@@ -72,6 +82,8 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
       : spec.realNight;
     s.start(spec, openings, {
       torpedoes: torpedoHits(spec, whatIfRealIds(spec)),
+      // The playback ignores it in a ram run (always physics).
+      likeStory,
       ...(ram ? { ram } : {}),
     });
     s.play();
@@ -88,7 +100,17 @@ export default function SceneCheck({ runtime }: SceneCheckProps) {
       clearTimeout(timer);
       playback.getState().reset();
     };
-  }, [pinned, ship, wreck, rammer, side, stopped, hit, rammerLivery]);
+  }, [
+    pinned,
+    ship,
+    wreck,
+    rammer,
+    side,
+    stopped,
+    hit,
+    rammerLivery,
+    likeStory,
+  ]);
 
   return (
     <div

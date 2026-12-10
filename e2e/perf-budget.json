@@ -177,11 +177,11 @@
   },
   "shipwreck-icon": {
     "calls": 48,
-    "triangles": 429751
+    "triangles": 418515
   },
   "shipwreck-icon-party": {
     "calls": 34,
-    "triangles": 332399
+    "triangles": 326781
   },
   "shipwreck-normandie-fire": {
     "calls": 76,
@@ -201,7 +201,7 @@
   },
   "shipwreck-wonder": {
     "calls": 48,
-    "triangles": 404579
+    "triangles": 407139
   },
   "shipwreck-legend": {
     "calls": 48,

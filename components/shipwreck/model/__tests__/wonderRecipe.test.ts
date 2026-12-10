@@ -15,21 +15,27 @@ import {
   wonderBox,
 } from "@/lib/shipwreck/ships/wonder";
 import { GeoBuffer } from "../geoBuffer";
-import { NAME_EMBLEM_UV } from "../nameLayout";
+import { NAME_EMBLEM_UV, NAME_STACK_BOARD } from "../nameLayout";
 import { createTitanicModel, recipeFor } from "../shipModel";
 import type { V3 } from "../titanicRecipe";
 import {
   WONDER_ABYSS_COLORS,
+  WONDER_AQUA_POOL,
+  WONDER_ARCH,
   WONDER_BALCONY_DECKS,
+  WONDER_DIVE,
   WONDER_GLASS_BALCONY,
   WONDER_LAWN,
   WONDER_PAINT,
   WONDER_POOL,
+  WONDER_SEATS,
+  WONDER_SHOP_COLORS,
   WONDER_SLOT_FWD,
   WONDER_STACK,
   WONDER_STORM_COLORS,
   WONDER_SURF,
   WONDER_TREE_GREENS,
+  WONDER_ZIP,
   wonderRecipe,
 } from "../wonderRecipe";
 
@@ -277,6 +283,18 @@ describe("the Wonder of the Seas's recipe", () => {
         );
       }
     }
+    // And across the towers' after ends, every balcony deck (her photographs).
+    for (const s of [1, -1])
+      for (const deck of WONDER_BALCONY_DECKS) {
+        const aft = boxesOf(WONDER_GLASS_BALCONY, -Infinity, -178).filter(
+          (b) =>
+            Math.sign(b.c[1]) === s &&
+            b.c[2] > deckZ(deck) &&
+            b.c[2] < deckZ(deck) + 1.5
+        );
+        expect(aft.reduce((sum, b) => sum + b.size[1], 0)).toBeGreaterThan(15);
+        for (const b of aft) expect(Math.abs(b.c[1])).toBeGreaterThan(SLOT);
+      }
     const lit = r.lights.filter((l) => l.emergency);
     expect(lit.length).toBeGreaterThan(30);
     expect(lit.length / r.lights.length).toBeLessThan(0.15);
@@ -344,7 +362,11 @@ describe("the Wonder of the Seas's recipe", () => {
     // Long and low: far longer than it is tall.
     expect(fwd.fore! + fwd.aft!).toBeGreaterThan(4 * (fwd.drumH + fwd.domeH));
     expect(aft.x).toBe(WONDER_DOMES.stern.x);
-    expect(aft.z).toBe(deckZ("5"));
+    // Lifted on posts: an open band over deck 5, then its band of windows.
+    const d = WONDER_DOMES.stern;
+    expect(aft.z).toBeCloseTo(deckZ("5") + d.liftM, 6);
+    expect(d.liftM).toBeGreaterThanOrEqual(deckZ("7") - deckZ("5") - 0.01);
+    expect(aft.drumH).toBeCloseTo(d.drumM - d.liftM, 6);
     expect(aft.x - aft.aft!).toBeGreaterThanOrEqual(hull.xMin);
     for (const d of r.ballrooms!) expect(d.radius).toBeLessThan(HALF_LIMIT);
   });
@@ -362,6 +384,194 @@ describe("the Wonder of the Seas's recipe", () => {
       expect(p.c[2]).toBeGreaterThan(wonderBox("top").topZ);
       expect(Math.abs(p.c[1])).toBeGreaterThan(SLOT);
     }
+  });
+
+  describe("the AquaTheater at her stern", () => {
+    const d = WONDER_DOMES.stern;
+    const roofFoot = deckZ(d.floorDeck) + d.liftM;
+    const top = (b: { c: V3; size: V3 }) => b.c[2] + b.size[2] / 2;
+    const lo = (b: { c: V3; size: V3 }) => b.c[2] - b.size[2] / 2;
+
+    it("has a deep blue pool at the very stern, out from under the roof's after edge", () => {
+      const pools = boxesOf(WONDER_AQUA_POOL);
+      expect(pools).toHaveLength(1);
+      const [p] = pools;
+      expect(p.c[0] - p.size[0] / 2).toBeLessThan(d.x - d.aft);
+      expect(p.c[0] - p.size[0] / 2).toBeGreaterThan(hull.xMin);
+      expect(p.c[0] + p.size[0] / 2).toBeLessThan(-170);
+      expect(Math.abs(p.c[1])).toBeLessThan(0.01);
+      expect(p.size[1]).toBeGreaterThan(12);
+      expect(p.c[2]).toBeGreaterThan(deckZ("5"));
+      expect(p.c[2]).toBeLessThan(deckZ("5") + 1.5);
+      // Deeper than her pool-deck pools' blue.
+      expect(WONDER_AQUA_POOL).not.toBe(WONDER_POOL);
+    });
+
+    it("has two white diving towers beside the pool, one 18 m and one 10 m", () => {
+      const [pool] = boxesOf(WONDER_AQUA_POOL);
+      const dive = boxesOf(WONDER_DIVE);
+      const heights = [1, -1].map((s) => {
+        const side = dive.filter((b) => Math.sign(b.c[1]) === s);
+        expect(side.length).toBeGreaterThanOrEqual(5);
+        // Their legs beside the pool (the boards reach out over it).
+        const legs = side.filter((b) => b.size[2] > 2);
+        expect(legs).toHaveLength(4);
+        for (const b of legs)
+          expect(Math.abs(b.c[1]) - b.size[1] / 2).toBeGreaterThan(
+            pool.size[1] / 2 - 0.01
+          );
+        for (const b of side) {
+          // Aft of the towers' ends, clear of the roof.
+          expect(b.c[0] + b.size[0] / 2).toBeLessThan(-178);
+          expect(b.c[0] - b.size[0] / 2).toBeGreaterThan(hull.xMin);
+          expect(lo(b)).toBeGreaterThanOrEqual(deckZ("5") - 0.01);
+        }
+        return Math.max(...side.map(top)) - deckZ("5");
+      });
+      expect([...heights].sort((a, b) => a - b)).toEqual([
+        expect.closeTo(10, 0),
+        expect.closeTo(18, 0),
+      ]);
+    });
+
+    it("has blue tiered seats under the roof, stepping up going forward, facing aft to the pool", () => {
+      const [pool] = boxesOf(WONDER_AQUA_POOL);
+      const rows = boxesOf(WONDER_SEATS).sort((a, b) => a.c[0] - b.c[0]);
+      expect(rows.length).toBeGreaterThanOrEqual(8);
+      for (let i = 1; i < rows.length; i += 1) {
+        expect(rows[i].c[0]).toBeGreaterThan(rows[i - 1].c[0]);
+        expect(top(rows[i])).toBeGreaterThan(top(rows[i - 1]));
+      }
+      // Forward of the pool, under the roof's open band, up to the
+      // Boardwalk's deck forward.
+      expect(rows[0].c[0] - rows[0].size[0] / 2).toBeGreaterThanOrEqual(
+        pool.c[0] + pool.size[0] / 2
+      );
+      for (const b of rows) {
+        expect(lo(b)).toBeGreaterThanOrEqual(deckZ("5") - 0.01);
+        expect(top(b)).toBeLessThanOrEqual(roofFoot + 0.01);
+        expect(b.c[0] + b.size[0] / 2).toBeLessThanOrEqual(d.x + d.fore);
+        expect(b.size[1]).toBeGreaterThan(18);
+      }
+      expect(top(rows[rows.length - 1])).toBeCloseTo(deckZ("7"), 0);
+    });
+
+    it("lifts the roof on posts with nothing lit in its open band", () => {
+      const posts = r.boxes!.filter(
+        (b) =>
+          b.c[0] > d.x - d.aft &&
+          b.c[0] < d.x + d.fore &&
+          Math.abs(lo(b) - deckZ("5")) < 0.05 &&
+          Math.abs(top(b) - roofFoot) < 0.05 &&
+          b.size[0] < 1 &&
+          b.size[1] < 1
+      );
+      expect(posts.length).toBeGreaterThanOrEqual(4);
+      const band = r.lights.filter(
+        (l) =>
+          l.p[0] > d.x - d.aft &&
+          l.p[0] < d.x + d.fore &&
+          Math.abs(l.p[1]) < d.halfWidthM + 0.5 &&
+          l.p[2] > deckZ("5") + 0.5 &&
+          l.p[2] < roofFoot
+      );
+      expect(band).toEqual([]);
+    });
+  });
+
+  it("has a zip line across the slot from tower top to tower top, nine decks over the Boardwalk's forward end", () => {
+    const zip = r.slides!.filter((s) => s.color === WONDER_ZIP.cable);
+    expect(zip).toHaveLength(1);
+    const [cable] = zip;
+    const ys = cable.points.map((p) => p[1]);
+    const inner = SLOT + 1.8;
+    expect(Math.max(...ys)).toBeGreaterThan(inner);
+    expect(Math.min(...ys)).toBeLessThan(-inner);
+    for (const p of cable.points) {
+      expect(p[2]).toBeGreaterThan(deckZ("16"));
+      expect(p[2]).toBeLessThan(deckZ("18"));
+      expect(p[0]).toBeGreaterThan(-70);
+      expect(p[0]).toBeLessThan(CENTRAL_PARK.fromX);
+    }
+    // Nine decks over the Boardwalk (deck 7 here).
+    expect(deckZ("16") - deckZ("7")).toBeCloseTo(9 * 2.9, 6);
+    expect(cable.r).toBeLessThan(0.2);
+    // A small platform at each end, on the tower tops.
+    const decks = boxesOf(WONDER_ZIP.deck);
+    for (const s of [1, -1]) {
+      const end = decks.filter(
+        (b) =>
+          Math.sign(b.c[1]) === s &&
+          Math.abs(b.c[1]) > inner - 0.5 &&
+          Math.abs(b.c[0] - cable.points[0][0]) < 3
+      );
+      expect(end.length).toBeGreaterThanOrEqual(1);
+      for (const b of end)
+        expect(b.c[2] - b.size[2] / 2).toBeGreaterThanOrEqual(
+          deckZ("16") - 0.01
+        );
+    }
+  });
+
+  it("lines the Boardwalk's inner walls with bright shop fronts and arches its forward end", () => {
+    const colors = new Set<number>(WONDER_SHOP_COLORS);
+    const fronts = r.boxes!.filter(
+      (b) =>
+        colors.has(b.color) &&
+        b.c[0] > -155 &&
+        b.c[0] < CENTRAL_PARK.fromX &&
+        b.c[2] > deckZ("7") &&
+        b.c[2] < deckZ("8")
+    );
+    for (const s of [1, -1]) {
+      const side = fronts.filter((b) => Math.sign(b.c[1]) === s);
+      expect(side.length).toBeGreaterThanOrEqual(10);
+      for (const b of side) {
+        // On the wall, facing into the slot.
+        expect(Math.abs(b.c[1]) + b.size[1] / 2).toBeLessThanOrEqual(
+          SLOT + 0.01
+        );
+        expect(Math.abs(b.c[1]) - b.size[1] / 2).toBeGreaterThan(SLOT - 1.6);
+      }
+      const xs = side.map((b) => b.c[0]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(80);
+    }
+    expect(new Set(fronts.map((b) => b.color)).size).toBeGreaterThanOrEqual(4);
+    const arch = boxesOf(WONDER_ARCH, -55, CENTRAL_PARK.fromX);
+    const beam = arch.filter((b) => b.size[1] > 2 * SLOT - 2);
+    expect(beam.length).toBeGreaterThanOrEqual(1);
+    for (const b of beam) expect(b.c[2]).toBeGreaterThan(deckZ("7") + 4);
+    const legs = arch.filter((b) => b.size[2] > 4);
+    expect(legs.map((b) => Math.sign(b.c[1])).sort()).toEqual([-1, 1]);
+  });
+
+  it("names her big across the top of her stern, stacked as on her bows", () => {
+    const stern = r.names.find(
+      (n) => n.where === "stern" && n.uv !== NAME_EMBLEM_UV
+    )!;
+    const e = edge(stern.x);
+    expect(stern.width).toBeGreaterThanOrEqual(36);
+    expect(stern.width).toBeLessThanOrEqual(2 * e);
+    expect(stern.height).toBeGreaterThanOrEqual(4.5);
+    // The bow's stacked lettering, at its own proportions.
+    expect(stern.uv).toEqual([0, 0.5, 1, 1]);
+    expect(stern.width / stern.height).toBeCloseTo(
+      NAME_STACK_BOARD.width / NAME_STACK_BOARD.height,
+      1
+    );
+    // Flat on the stern's top, over her hull's, under deck 4's windows.
+    expect(stern.plane).toBeDefined();
+    expect(stern.z - stern.height / 2).toBeGreaterThanOrEqual(
+      wonder.depth - 0.01
+    );
+    const behind = r.lights.filter(
+      (l) =>
+        l.n[0] < -0.9 &&
+        l.p[0] < stern.plane! + 0.5 &&
+        Math.abs(l.p[1]) < stern.width / 2 &&
+        Math.abs(l.p[2] - stern.z) < stern.height / 2 + 0.9
+    );
+    expect(behind).toEqual([]);
   });
 
   it("has her data's 18 boats, 9 a side under their davits, on deck 5", () => {

@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.41.0",
+    date: "2026-12-09",
+    title: "The giant ships glow, play and show their holes",
+    highlights: [
+      "At night the glass AquaDome on the Icon of the Seas glows purple and pink. The Legend's dome is even more colourful, with pink, orange and purple lights",
+      "The Wonder of the Seas has her AquaTheater at her back end: a deep blue pool, two high diving towers (one much taller than the other) and rows of blue seats looking out to the pool and the sea",
+      "A zip line now crosses high over the Wonder's Boardwalk, which has bright shops along its walls and an arch at its front end, and her name is big across her back",
+      'In Line them up, the Icon, the Legend and the Wonder show their whole names, with "of the Seas" on a smaller line underneath',
+      "When these giant ships play another ship's story, the camera steps back so the whole ship fits on the screen",
+      "In Surprise! you can see where she was hit, a scrape, a hole or a dent, with water pouring in. If she is too big to sink, the game tells you why",
+    ],
+  },
+  {
     version: "1.40.0",
     date: "2026-12-09",
     title: "The Legend of the Seas and the Wonder of the Seas",

@@ -35,7 +35,7 @@ import {
   staffs as staffPair,
   waterSlide,
 } from "./cruiseKit";
-import { NAME_EMBLEM_UV, NAME_STACK_BOARD, NAME_STERN_UV } from "./nameLayout";
+import { NAME_EMBLEM_UV, NAME_STACK_BOARD } from "./nameLayout";
 import {
   hash01,
   normalize,
@@ -130,6 +130,21 @@ export const WONDER_STORM_COLORS = [0x19c6b5, 0x2f8cff, 0x6fd3ff] as const;
 export const WONDER_STACK = 0x3a3a3c;
 /** The casings' lattice bands. */
 const LATTICE = 0xc9cdd2;
+/** The AquaTheater's pool: a deeper blue than the pool deck's. */
+export const WONDER_AQUA_POOL = 0x04357a;
+/** Its seats' blue. */
+export const WONDER_SEATS = 0x2a64c8;
+/** Its two high-diving towers' white frames. */
+export const WONDER_DIVE = 0xfbfbf8;
+/** The zip line's cable and its two platforms. */
+export const WONDER_ZIP = { cable: 0x3a3d42, deck: 0x8a9098 } as const;
+/** The Boardwalk's shop fronts (ours: bright, as its photographs). */
+export const WONDER_SHOP_COLORS = [
+  0xff3d8b, 0xffc21a, 0x14b8a6, 0xff7a1a, 0x8b5cf6, 0x2f9bff, 0xef4444,
+] as const;
+/** The arch over the Boardwalk's forward end. */
+export const WONDER_ARCH = 0xe0342f;
+const ARCH_SIGN = 0xffd21f;
 
 /** Her one real paint (`wonder`, ours from her photographs). */
 export const WONDER_PAINT: ShipPaint = {
@@ -392,15 +407,16 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
 
   // -------------------------------------------------------------------------
   // Her two glass roofs: the long, low one forward on deck 16 and the
-  // AquaTheater's at her stern on deck 5 (`WONDER_DOMES`).
+  // AquaTheater's at her stern from deck 5, up on posts over an open band
+  // (`WONDER_DOMES`: `liftM`) so its pool, diving towers and seats show.
   const roof = (d: (typeof WONDER_DOMES)[keyof typeof WONDER_DOMES]) =>
     glassDome({
       x: d.x,
-      z: Z(d.floorDeck),
+      z: Z(d.floorDeck) + d.liftM,
       radius: d.halfWidthM,
       fore: d.fore,
       aft: d.aft,
-      drumH: d.drumM,
+      drumH: d.drumM - d.liftM,
       domeH: d.riseM,
       rows: 6,
       cols: 24,
@@ -514,8 +530,9 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
         push([x, s * HOUSE_OUT, Z(deck) + 1.4], [0, s, 0], 2.6, 1.9, deck);
       });
   }
-  // Her stern's terraces, decks 2–4: windows across their after faces.
-  for (const deck of ["2", "3", "4"]) panes.aftFace(stern + 1.2, Z(deck), deck);
+  // Her stern's terraces: windows across deck 4's after face (her name
+  // across decks 2–3's, below).
+  panes.aftFace(stern + 1.2, Z("4"), "4");
   // The stern wings' after faces (decks 5–7) and the towers' (8–15).
   for (const s of SIDES) {
     const e = edge(AFT_END);
@@ -562,7 +579,7 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
   // The glass roofs' bands of windows, round their drums.
   for (const [b, deck] of [
     [forwardRoof, "16"],
-    [sternRoof, "5"],
+    [sternRoof, "7"],
   ] as const)
     for (let i = 0; i < b.cols; i += 1) {
       const t = ((i + 0.5) / b.cols) * Math.PI * 2;
@@ -574,7 +591,7 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
         [x, y, b.z + b.drumH / 2],
         [nx, ny, 0],
         Math.hypot(x1 - x0, y1 - y0) * 0.7,
-        b.drumH - 0.8,
+        Math.max(0.6, b.drumH - 0.8),
         deck
       );
     }
@@ -674,6 +691,28 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
         }
     }
   }
+  // Balconies across the towers' after ends too (her photographs: every
+  // deck wraps round them): a glass front a deck, the floors between (high
+  // only), the cabins' windows behind.
+  for (const s of SIDES) {
+    const w = TOWER_HW - INNER;
+    const y = s * (INNER + w / 2);
+    for (const deck of [...WONDER_BALCONY_DECKS, "16"]) {
+      const z = Z(deck);
+      if (deck !== "16")
+        boxes.push({
+          c: [AFT_END - DEPTH + 0.04, y, z + 0.55],
+          size: [0.08, w, 1.1],
+          color: WONDER_GLASS_BALCONY,
+        });
+      boxes.push({
+        c: [AFT_END - DEPTH / 2, y, z - 0.15],
+        size: [DEPTH, w, 0.3],
+        color: WHITE,
+        lod: 2,
+      });
+    }
+  }
   // Central Park on deck 8: a path down the middle between hedges, two
   // rows of trees either side (each a trunk and two crowns turned 45°
   // apart: painted boxes, no meshes of their own).
@@ -733,7 +772,8 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
     },
     { c: [-105, 0, walkZ + 4.9], size: [4, 4, 0.8], color: WHITE }
   );
-  [-140, -128, -90, -76, -62, -50].forEach((x, i) => {
+  const STALLS = [-140, -128, -90, -76, -62, -50];
+  STALLS.forEach((x, i) => {
     const s = i % 2 === 0 ? 1 : -1;
     boxes.push({
       c: [x, s * (SLOT - 1.6), walkZ + 1.3],
@@ -741,6 +781,128 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
       color: [0xff8a1f, 0x19c6b5, 0xff4fa3][i % 3],
     });
   });
+  // Its arcade and shops along both inner walls: a bright sign band over
+  // each shop's two windows and an awning (high only) out over the walk,
+  // none over a stall.
+  {
+    const SHOP = 6.8;
+    let k = 0;
+    for (let x0 = AQUA_FWD + 2; x0 + SHOP <= -40; x0 += SHOP)
+      SIDES.forEach((s, j) => {
+        const x = x0 + SHOP / 2;
+        const color =
+          WONDER_SHOP_COLORS[(k * 3 + j * 2) % WONDER_SHOP_COLORS.length];
+        k += j;
+        boxes.push({
+          c: [x, s * (SLOT - 0.2), walkZ + 2.55],
+          size: [SHOP - 0.4, 0.4, 0.7],
+          color,
+        });
+        const stall = STALLS.some(
+          (sx, i) => (i % 2 === 0 ? 1 : -1) === s && Math.abs(sx - x) < 4.5
+        );
+        if (!stall)
+          boxes.push({
+            c: [x, s * (SLOT - 0.8), walkZ + 2.12],
+            size: [SHOP - 0.8, 1.4, 0.14],
+            color,
+            lod: 2,
+          });
+      });
+  }
+  // The arch over its forward end, at the steps up to Central Park: two
+  // legs, a beam across the slot and a sign facing aft.
+  {
+    const x = -43;
+    for (const s of SIDES)
+      boxes.push({
+        c: [x, s * (SLOT - 0.6), walkZ + 3.2],
+        size: [0.9, 0.9, 6.4],
+        color: WONDER_ARCH,
+      });
+    boxes.push(
+      {
+        c: [x, 0, walkZ + 6.8],
+        size: [1.1, 2 * SLOT - 0.2, 1.0],
+        color: WONDER_ARCH,
+      },
+      { c: [x - 0.1, 0, walkZ + 8.1], size: [0.4, 9, 1.8], color: ARCH_SIGN }
+    );
+  }
+  // The AquaTheater at her stern, on deck 5 under its lifted roof: the
+  // deep pool at the very stern, two high-diving towers beside it (white
+  // frames with platforms: 18 m to port and 10 m to starboard), and blue
+  // seats stepping up forward to the Boardwalk's deck, facing aft to the
+  // pool and the sea. Posts hold up the roof.
+  {
+    const aquaZ = Z("5");
+    const d = WONDER_DOMES.stern;
+    const poolHalf = 7;
+    const poolAft = stern + 2.2;
+    const poolFwd = -175.5;
+    boxes.push(
+      {
+        c: [(poolAft + poolFwd) / 2, 0, aquaZ + 0.3],
+        size: [poolFwd - poolAft + 1.2, 2 * poolHalf + 1.2, 0.6],
+        color: WHITE,
+      },
+      {
+        c: [(poolAft + poolFwd) / 2, 0, aquaZ + 0.62],
+        size: [poolFwd - poolAft, 2 * poolHalf, 0.06],
+        color: WONDER_AQUA_POOL,
+      }
+    );
+    const diveX = stern + 3.6;
+    for (const [s, h] of [
+      [1, 18],
+      [-1, 10],
+    ] as const) {
+      const y = s * (poolHalf + 2.4);
+      for (const dx of [-1, 1])
+        for (const dy of [-1, 1])
+          boxes.push({
+            c: [diveX + dx, y + dy, aquaZ + h / 2],
+            size: [0.3, 0.3, h],
+            color: WONDER_DIVE,
+          });
+      // Platforms every 5 m or so up to the top one.
+      for (const pz of h > 10 ? [10, h - 0.15] : [h - 0.15])
+        boxes.push({
+          c: [diveX, y, aquaZ + pz],
+          size: [2.8, 2.8, 0.3],
+          color: WONDER_DIVE,
+        });
+      // The top board, out over the pool.
+      boxes.push({
+        c: [diveX, y - s * 2.4, aquaZ + h - 0.15],
+        size: [1.0, 2.4, 0.2],
+        color: WONDER_DIVE,
+      });
+    }
+    const ROWS = 10;
+    const seatAft = poolFwd + 1.5;
+    const seatFwd = AQUA_FWD - 0.2;
+    const step = (seatFwd - seatAft) / ROWS;
+    const rise = (Z("7") - aquaZ) / ROWS;
+    for (let i = 0; i < ROWS; i += 1) {
+      const h = rise * (i + 1);
+      boxes.push({
+        c: [seatAft + step * (i + 0.5), 0, aquaZ + h / 2],
+        size: [step, 22, h],
+        color: WONDER_SEATS,
+      });
+    }
+    for (const a of [50, 90, 130])
+      for (const s of SIDES) {
+        const t = (s * a * Math.PI) / 180;
+        const [x, y] = domePlan(sternRoof, t, 1, -0.3);
+        boxes.push({
+          c: [x, y, aquaZ + d.liftM / 2],
+          size: [0.6, 0.6, d.liftM],
+          color: WHITE,
+        });
+      }
+  }
   // The pools on the pool-deck houses' roofs amidships, sun loungers
   // beside them, hot tubs.
   const roofZ = deckTop("18");
@@ -779,6 +941,30 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
         color: WONDER_SURF,
       }
     );
+  // The zip line across the slot near the Boardwalk's forward end, nine
+  // decks over it: a platform on each tower top, a post on each, the cable
+  // sagging a little between.
+  const ZIP_X = -56;
+  const zipY = INNER + 1.2;
+  for (const s of SIDES)
+    boxes.push(
+      {
+        c: [ZIP_X, s * zipY, towerTop + 0.9],
+        size: [3, 2.2, 1.8],
+        color: WONDER_ZIP.deck,
+      },
+      {
+        c: [ZIP_X, s * (zipY + 0.6), towerTop + 3.3],
+        size: [0.3, 0.3, 3],
+        color: WONDER_ZIP.deck,
+      }
+    );
+  const ZIP_N = 6;
+  const zipTop = towerTop + 4.5;
+  const zipCable: V3[] = Array.from({ length: ZIP_N + 1 }, (_, i) => {
+    const u = i / ZIP_N;
+    return [ZIP_X, zipY * (1 - 2 * u), zipTop - 1.2 * 4 * u * (1 - u)];
+  });
   const STORM: { c: [number, number]; color: number }[] = [
     { c: [-148, -25.5], color: WONDER_STORM_COLORS[0] },
     { c: [-148, -16], color: WONDER_STORM_COLORS[1] },
@@ -832,6 +1018,7 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
   });
   for (const { c, color } of STORM)
     slides.push({ points: waterSlide(c, towerTop), r: 0.8, color });
+  slides.push({ points: zipCable, r: 0.12, color: WONDER_ZIP.cable });
   const stackTop = funnels[0].topZ;
   for (const s of SIDES)
     for (const dx of [-3.6, 0, 3.6])
@@ -910,16 +1097,29 @@ export function wonderRecipe(spec: ShipSpec): ShipRecipe {
   const thrusters = [136, 140, 144, 148].map((x) => ({ x, z: 4.6, r: 1.3 }));
   const anchors = bowAnchors(hull, stem - 22, 15.0, 3.6);
 
-  // Her name ("WONDER OF THE SEAS") in big navy letters along both bows
-  // and across her stern; the crown-and-anchor on the houses' signs and
-  // over her stern on the towers' crossing (drawn by us, as the Icon's).
+  // Her name ("WONDER of the SEAS") in big navy letters along both bows
+  // and big across the top of her stern, stacked as on her bows, flat on
+  // the after face of decks 2–3 (her photographs: right under the
+  // AquaTheater, nearly the stern's width); the crown-and-anchor on the
+  // houses' signs and over her stern on the towers' crossing (drawn by us,
+  // as the Icon's).
+  const sternFace = stern + 1.2;
+  const sternNameH = 4.75;
   const names: NameBoard[] = [
     ...nameBoards({
       bow: BOW_NAME,
-      stern: { x: stern, z: 18.6, width: 27, height: 3.8, rows: 3 },
+      stern: {
+        x: sternFace,
+        z: Z("2") + 0.2 + sternNameH / 2,
+        width: (NAME_STACK_BOARD.width / NAME_STACK_BOARD.height) * sternNameH,
+        height: sternNameH,
+      },
     }).map((n) =>
-      // Rows up the bow's boards so the letters follow her flare.
-      n.where === "stern" ? { ...n, uv: NAME_STERN_UV } : { ...n, rows: 8 }
+      // Rows up the bow's boards so the letters follow her flare; the
+      // stern's shows the bow's stacked lettering.
+      n.where === "stern"
+        ? { ...n, uv: [0, 0.5, 1, 1] as NameBoard["uv"], plane: sternFace }
+        : { ...n, rows: 8 }
     ),
     ...SIDES.map((s): NameBoard => ({
       where: "bow",

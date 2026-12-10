@@ -1,4 +1,4 @@
-import type { Group } from "three";
+import type { Group, Object3D } from "three";
 import type { TitanicHandles } from "@/components/shipwreck/model/shipModel";
 import type {
   DiveSite,
@@ -41,6 +41,12 @@ export interface SceneRuntime {
   shipGone: boolean;
   /** True while the sea renders its reflection (effects may skip work). */
   reflecting: boolean;
+  /**
+   * An object the sea's reflection leaves out (hidden for that render
+   * only): a giant's hull marks (`HullDamage`), a draw saved where it
+   * would barely show. Null: none.
+   */
+  unmirrored: Object3D | null;
   /** Camera under the sea surface. */
   underwater: boolean;
   /** The place pins' DOM (PlacePins registers, XRay positions them). */
@@ -354,6 +360,7 @@ export function createSceneRuntime(): SceneRuntime {
     flash: 0,
     shipGone: false,
     reflecting: false,
+    unmirrored: null,
     underwater: false,
     pins: new Map(),
     wake: {
