@@ -101,6 +101,22 @@ describe("placeLabels", () => {
     }
   });
 
+  it("names the Wonder of the Seas lying on a wide screen, all of her name on screen", () => {
+    const size = { w: 1133, h: 744 };
+    const ls = placeLabels(
+      placed,
+      fitView(bounds, size.w / size.h),
+      size,
+      null
+    );
+    const w = ls.find((l) => l.id === "wonder");
+    expect(w).toBeDefined();
+    expect(w!.x - labelWidth(w!.text) / 2).toBeGreaterThanOrEqual(0);
+    expect(w!.x + labelWidth(w!.text) / 2).toBeLessThanOrEqual(size.w);
+    expect(w!.y).toBeGreaterThanOrEqual(22);
+    expect(overlap(ls)).toBeNull();
+  });
+
   it("names the Icon of the Seas, lying, on a phone (the longest ship on screen always has her name)", () => {
     const size = { w: 390, h: 844 };
     const ls = placeLabels(

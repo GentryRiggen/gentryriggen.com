@@ -16,15 +16,19 @@ import {
   icon,
   iconBox,
 } from "@/lib/shipwreck/ships/icon";
+import { legend } from "@/lib/shipwreck/ships/legend";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { funLiveries, realLiveries } from "@/lib/shipwreck/ships/types";
 import { GeoBuffer } from "../geoBuffer";
 import {
   ICON_ARCH_COLOR,
   ICON_BALCONY_DECKS,
+  ICON_CLASS_LOOKS,
   ICON_PAINT,
   ICON_POOL,
   ICON_SLIDE_COLORS,
+  LEGEND_SLIDE_COLORS,
+  iconClassLook,
   iconRecipe,
 } from "../iconRecipe";
 import { NAME_EMBLEM_UV } from "../nameLayout";
@@ -448,5 +452,67 @@ describe("her model's budget", () => {
       expect(m.handles.stats.triangles).toBeGreaterThan(0);
       m.dispose();
     }
+  });
+});
+
+describe("her sister the Legend of the Seas's look (spec R4)", () => {
+  const lr = iconRecipe(legend);
+  const slideColors = (x: typeof r) =>
+    x.slides!.filter((s) => s.color !== ICON_ARCH_COLOR).map((s) => s.color);
+
+  it("is what the model builds for her: the Icon's recipe, her own look", () => {
+    expect(recipeFor(legend).spec).toBe(legend);
+    expect(recipeFor(legend, "legend")).toBe(recipeFor(legend));
+    expect(realLiveries(legend).map((l) => l.id)).toEqual(["legend"]);
+    expect(iconClassLook("legend")).toBe(ICON_CLASS_LOOKS.legend);
+    expect(iconClassLook("icon")).toBe(ICON_CLASS_LOOKS.icon);
+    expect(iconClassLook("titanic")).toBe(ICON_CLASS_LOOKS.icon);
+  });
+
+  it("carries her own name in the Icon's letters, wave and funnel", () => {
+    expect(lr.paint!.name).toBe("LEGEND OF THE SEAS");
+    expect(r.paint!.name).toBe("ICON OF THE SEAS");
+    const { name: _a, ...hers } = lr.paint!;
+    const { name: _b, ...icons } = r.paint!;
+    void _a;
+    void _b;
+    expect(hers).toEqual(icons);
+    expect(lr.names).toEqual(r.names);
+  });
+
+  it("paints her slides in her own palette and warms the AquaDome's glass", () => {
+    const hers = slideColors(lr);
+    const icons = slideColors(r);
+    expect(hers).toHaveLength(icons.length);
+    expect(hers).not.toEqual(icons);
+    for (const c of Object.values(LEGEND_SLIDE_COLORS))
+      expect(hers).toContain(c);
+    expect(lr.ballrooms![0].glass).not.toBe(r.ballrooms![0].glass);
+    // Warmer: more red in it than the Icon's lilac-blue.
+    expect(lr.ballrooms![0].glass >> 16).toBeGreaterThan(
+      r.ballrooms![0].glass >> 16
+    );
+  });
+
+  it("is the Icon's shape: the same parts, so no new draw calls", () => {
+    expect(lr.blocks).toEqual(r.blocks);
+    expect(lr.boats).toEqual(r.boats);
+    expect(lr.funnels).toEqual(r.funnels);
+    expect(lr.lights).toEqual(r.lights);
+    expect(lr.boxes!.length).toBe(r.boxes!.length);
+    expect(lr.slides!.map((s) => s.points)).toEqual(
+      r.slides!.map((s) => s.points)
+    );
+    const meshes = (spec: typeof icon) => {
+      const m = createTitanicModel(spec, { quality: "high", breakX: null });
+      let n = 0;
+      m.handles.root.traverseVisible((o) => {
+        if ((o as Mesh).isMesh) n += 1;
+      });
+      const t = m.handles.stats.triangles;
+      m.dispose();
+      return { n, t };
+    };
+    expect(meshes(legend)).toEqual(meshes(icon));
   });
 });

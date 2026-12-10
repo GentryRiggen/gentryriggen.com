@@ -28,8 +28,9 @@ import {
   CONCORDIA_HULL_BOXES,
   POSEIDON_HULL_BOXES,
   ICON_HULL_BOXES,
-  iconBridgeView,
-  iconSternView,
+  WONDER_HULL_BOXES,
+  cruiseBridgeView,
+  cruiseSternView,
   clampAboveGround,
   groundFor,
   OLYMPIC_ASTERN_S,
@@ -44,6 +45,12 @@ import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { ICON_MAX_BEAM, icon } from "@/lib/shipwreck/ships/icon";
+import {
+  WONDER_DOMES,
+  WONDER_MAX_BEAM,
+  wonder,
+  wonderDeckZ,
+} from "@/lib/shipwreck/ships/wonder";
 import { WRECK_IDS } from "@/lib/shipwreck/ships";
 import {
   orbitOnceCapsized,
@@ -1226,7 +1233,7 @@ describe("the Icon of the Seas's camera", () => {
 
   it("stands her bridge and stern cameras outside her", () => {
     const ctx = ctxIn("titanic", 100);
-    for (const v of [iconBridgeView(ctx), iconSternView(ctx)])
+    for (const v of [cruiseBridgeView(ctx), cruiseSternView(ctx)])
       expect(insideAny(inShipFrame(afloat, v.pos))).toBe(false);
   });
 
@@ -1273,6 +1280,77 @@ describe("the Icon of the Seas's camera", () => {
           if (insideAny(l)) inside.push(`${ship} ${shot} ${t}`);
         }
     expect(inside).toEqual([]);
+  });
+});
+
+describe("the Wonder of the Seas's camera", () => {
+  const boxes = hullBoxesFor("wonder");
+  const SEA = 3800;
+  const insideAny = (l: readonly number[]) =>
+    boxes.some(
+      (b) =>
+        l[0] > b.x[0] &&
+        l[0] < b.x[1] &&
+        l[1] > b.y[0] &&
+        l[1] < b.y[1] &&
+        l[2] > b.z[0] &&
+        l[2] < b.z[1]
+    );
+  const afloat: BodyPose = {
+    part: "whole",
+    x: 0,
+    y: 0,
+    z: -wonder.draught,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  };
+  const ctxIn = (ship: (typeof WRECK_IDS)[number], t: number): ShotContext => ({
+    t,
+    wall: t,
+    bodies: [afloat],
+    breakX: null,
+    seaDepthM: SEA,
+    ship,
+    hull: "wonder",
+    hitX: -20,
+    hitT: 0,
+  });
+
+  it("sizes her hull boxes from her data: 362 m, her widest, up to her glass roofs' crowns", () => {
+    expect(boxes).toBe(WONDER_HULL_BOXES);
+    const xs = boxes.flatMap((b) => b.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(360);
+    const ys = boxes.flatMap((b) => b.y);
+    expect(Math.max(...ys)).toBeGreaterThanOrEqual(WONDER_MAX_BEAM / 2 - 0.1);
+    expect(Math.max(...ys)).toBeLessThan(WONDER_MAX_BEAM / 2 + 0.6);
+    // The stern roof's crown stands over the AquaTheater's box (deck 8).
+    const stern = boxes.find(
+      (b) => b.x[0] < WONDER_DOMES.stern.x && b.x[1] < -140 && b.z[0] > 25
+    )!;
+    expect(stern.z[1]).toBeGreaterThan(wonderDeckZ(10));
+  });
+
+  it("stands her bridge and stern cameras outside her, her own (not the Icon's)", () => {
+    const ctx = ctxIn("titanic", 100);
+    const own = [cruiseBridgeView(ctx), cruiseSternView(ctx)];
+    for (const v of own)
+      expect(insideAny(inShipFrame(afloat, v.pos))).toBe(false);
+    const icons = [
+      cruiseBridgeView({ ...ctx, hull: "icon" }),
+      cruiseSternView({ ...ctx, hull: "icon" }),
+    ];
+    expect(own.map((v) => v.pos)).not.toEqual(icons.map((v) => v.pos));
+    // Her bridge camera on her starboard wing, deck 14, out past her side.
+    const bridge = inShipFrame(afloat, own[0].pos);
+    expect(bridge[1]).toBeLessThan(-WONDER_MAX_BEAM / 2);
+    expect(bridge[2]).toBeGreaterThan(wonderDeckZ(14));
+  });
+
+  it("uses them for the Fitzgerald's on-deck shots in a crossover", () => {
+    const ctx = ctxIn("fitzgerald", 100);
+    expect(shotView("deck", ctx)).toEqual(cruiseSternView(ctx));
+    expect(shotView("astern", ctx)).toEqual(cruiseBridgeView(ctx));
   });
 });
 

@@ -1,10 +1,19 @@
+import {
+  crossoverBoatsOf,
+  cruiseBoats,
+  cruiseCompartments,
+  cruiseStations,
+  round,
+  type CruiseBoat,
+  type CruiseForm,
+} from "./cruiseHull";
 import { cruiseFun } from "./funPaints";
 import { titanic } from "./titanic";
 import type {
   Compartment,
-  HullStation,
   Livery,
   ScriptedEvent,
+  ShipId,
   ShipSpec,
 } from "./types";
 
@@ -35,10 +44,6 @@ import type {
  * Ship frame: metres, origin on the keel at midships (half of LBP), x
  * forward, y to port, z up.
  */
-
-function round(v: number, step: number): number {
-  return Math.round(v / step) * step;
-}
 
 /** Between perpendiculars ([SS], low confidence: the Oasis class is 330 m
  *  on 362 m overall, so hers sits where that ratio puts it). */
@@ -79,6 +84,7 @@ export const ICON_DECKS: { name: string; z: number }[] = Array.from(
 // transom stern whose run lifts the bottom clear of the water aft of her
 // pods. Her fullness is set so she displaces about 110,000 t at 9.25 m
 // (block coefficient 0.68 on LBP, R3: 351.3 × 48.47 × 9.25 × 0.68 × 1.025).
+// The form's functions are shared with the Wonder of the Seas (cruiseHull.ts).
 
 /** Her transom (aft end) and stem top: LOA 364.75 m. */
 export const STERN_X = -181;
@@ -96,47 +102,7 @@ const TRANSOM_FOOT_Z = 10.3;
 const FOREFOOT_X = 170;
 /** The bulb's nose. */
 const BULB_X = STEM_WL_X + 4;
-
-/** Height of the section's bottom at x. */
-function bottomZ(x: number): number {
-  if (x < RUN_X) {
-    const u = (RUN_X - x) / (RUN_X - STERN_X);
-    return TRANSOM_FOOT_Z * u ** 1.5;
-  }
-  if (x > FOREFOOT_X) {
-    if (x <= BULB_X) {
-      // The bulb's foot.
-      const u = (x - FOREFOOT_X) / (BULB_X - FOREFOOT_X);
-      return 2.0 * u ** 2;
-    }
-    // The stem: from the bulb up to the stem top under deck 2.
-    const u = (x - BULB_X) / (STEM_X - BULB_X);
-    return 2.0 + (HULL_TOP_Z - 0.5 - 2.0) * u ** 0.75;
-  }
-  return 0;
-}
-
-/** Waterline half-breadth at x (the widest under the waterline). */
-function waterlineHB(x: number): number {
-  if (x >= MID_AFT_X && x <= MID_FWD_X) return HALF;
-  if (x > MID_FWD_X) {
-    const u = Math.min(1, (x - MID_FWD_X) / (STEM_WL_X + 6 - MID_FWD_X));
-    return HALF * (1 - u ** 1.9);
-  }
-  const u = (MID_AFT_X - x) / (MID_AFT_X - STERN_X);
-  return HALF * (1 - AFT_TAPER * u ** 1.7);
-}
-
-/** Deck-2 half-breadth at x (the flare forward, the wide transom aft). */
-function deckHB(x: number): number {
-  if (x <= DECK_FLARE_X) {
-    if (x >= MID_AFT_X) return HALF;
-    const u = (MID_AFT_X - x) / (MID_AFT_X - STERN_X);
-    return HALF * (1 - 0.16 * u ** 2);
-  }
-  const u = Math.min(1, (x - DECK_FLARE_X) / (STEM_X - DECK_FLARE_X));
-  return HALF * Math.sqrt(Math.max(0, 1 - u ** 2.2));
-}
+/** Deck 2's flare begins forward of here. */
 const DECK_FLARE_X = 60;
 
 /**
@@ -149,16 +115,6 @@ const AFT_TAPER = 0.5;
 const FULL_MID = 6;
 const FULL_FWD = 4.6;
 const FULL_AFT = 4.6;
-/** Superellipse exponent: full sections amidships, finer to the ends. */
-function fullness(x: number): number {
-  if (x >= MID_AFT_X && x <= MID_FWD_X) return FULL_MID;
-  if (x > MID_FWD_X) {
-    const u = Math.min(1, (x - MID_FWD_X) / (STEM_WL_X - MID_FWD_X));
-    return FULL_MID - FULL_FWD * u ** 0.9;
-  }
-  const u = (MID_AFT_X - x) / (MID_AFT_X - STERN_X);
-  return FULL_MID - FULL_AFT * u;
-}
 
 const Z_LEVELS = [
   0,
@@ -178,39 +134,30 @@ const Z_LEVELS = [
   HULL_TOP_Z,
 ];
 
-function buildStations(): HullStation[] {
-  const n = 61;
-  const out: HullStation[] = [];
-  for (let i = 0; i < n; i += 1) {
-    const x = round(STERN_X + ((STEM_X - STERN_X) * i) / (n - 1), 0.01);
-    const zb = Math.min(bottomZ(x), HULL_TOP_Z - 0.5);
-    const wl = waterlineHB(x);
-    const dk = deckHB(x);
-    const k = fullness(x);
-    // The shaped part (superellipse) from the bottom to the waterline, or
-    // 2 m over a bottom that is already above it (the run, the stem).
-    const zs = Math.min(HULL_TOP_Z, Math.max(DRAUGHT, zb + 2));
-    const zs0 = [zb, ...Z_LEVELS.filter((z) => z > zb + 0.05)];
-    if (zs > DRAUGHT && !zs0.includes(zs)) zs0.push(zs);
-    zs0.sort((a, b) => a - b);
-    const offsets: [number, number][] = [];
-    for (const z of zs0) {
-      let hb: number;
-      if (z <= zs) {
-        const u = Math.min(1, Math.max(0, (z - zb) / (zs - zb)));
-        hb = wl * Math.pow(1 - Math.pow(1 - u, k), 1 / k);
-      } else {
-        // Above: straight to the deck-2 breadth (flare or tumble).
-        const u = (z - zs) / (HULL_TOP_Z - zs);
-        hb = wl + (dk - wl) * Math.min(1, Math.max(0, u));
-      }
-      offsets.push([round(z, 0.001), round(Math.max(0, hb), 0.001)]);
-    }
-    out.push({ x, offsets });
-  }
-  return out;
-}
-const STATIONS = buildStations();
+/** Her form, for `cruiseStations` (cruiseHull.ts). */
+const FORM: CruiseForm = {
+  sternX: STERN_X,
+  stemX: STEM_X,
+  stemWlX: STEM_WL_X,
+  beam: BEAM,
+  draught: DRAUGHT,
+  deck1Z: DECK1_Z,
+  hullTopZ: HULL_TOP_Z,
+  midAftX: MID_AFT_X,
+  midFwdX: MID_FWD_X,
+  runX: RUN_X,
+  transomFootZ: TRANSOM_FOOT_Z,
+  forefootX: FOREFOOT_X,
+  bulbX: BULB_X,
+  deckFlareX: DECK_FLARE_X,
+  aftTaper: AFT_TAPER,
+  fullMid: FULL_MID,
+  fullFwd: FULL_FWD,
+  fullAft: FULL_AFT,
+  zLevels: Z_LEVELS,
+  stations: 61,
+};
+const STATIONS = cruiseStations(FORM);
 
 /** The top of her hull (deck 2's edge): level, as a cruise ship's is. */
 function iconSheerZ(): number {
@@ -263,45 +210,17 @@ const WING_GROUPS: readonly (readonly [number, number])[] = [
 ];
 const WING_PERMEABILITY = 0.95;
 
-function buildCompartments(): Compartment[] {
-  const xs = [STERN_X, ...BULKHEADS, STEM_X];
-  const y = round(HALF - WING_M, 0.01);
-  const winged = (n: number) => WING_GROUPS.some(([a, b]) => n >= a && n <= b);
-  const out: Compartment[] = [];
-  for (let i = 0; i < xs.length - 1; i += 1) {
-    const n = i + 1;
-    const [label, kind] = WTC_LABEL[n] ?? [`Stores and workrooms ${n}`, "hold"];
-    out.push({
-      id: `wtc${n}`,
-      label,
-      kind,
-      ...(WTC_LABEL[n] ? {} : { noChip: true }),
-      fromX: xs[i],
-      toX: xs[i + 1],
-      aftBulkheadTopZ: i === 0 ? HULL_TOP_Z : DECK1_Z,
-      fwdBulkheadTopZ: i === xs.length - 2 ? HULL_TOP_Z : DECK1_Z,
-      ...(winged(n) ? { span: { side: "centre" as const, y } } : {}),
-    });
-  }
-  // The side tanks after her compartments, aft to forward, port first.
-  WING_GROUPS.forEach(([a, b], g) => {
-    for (const side of ["port", "starboard"] as const)
-      out.push({
-        id: `tanks${g + 1}-${side === "port" ? "p" : "s"}`,
-        label: `Side tanks ${g + 1}, ${side}`,
-        kind: "hold",
-        noChip: true,
-        fromX: xs[a - 1],
-        toX: xs[b],
-        aftBulkheadTopZ: DECK1_Z,
-        fwdBulkheadTopZ: DECK1_Z,
-        span: { side, y },
-        permeability: WING_PERMEABILITY,
-      });
-  });
-  return out;
-}
-const COMPARTMENTS = buildCompartments();
+const COMPARTMENTS = cruiseCompartments({
+  sternX: STERN_X,
+  stemX: STEM_X,
+  bulkheads: BULKHEADS,
+  labels: WTC_LABEL,
+  wingY: round(HALF - WING_M, 0.01),
+  wingGroups: WING_GROUPS,
+  wingPermeability: WING_PERMEABILITY,
+  deck1Z: DECK1_Z,
+  hullTopZ: HULL_TOP_Z,
+});
 const comp = (id: string): Compartment => {
   const c = COMPARTMENTS.find((k) => k.id === id);
   if (!c) throw new Error(`The Icon has no compartment ${id}`);
@@ -400,39 +319,26 @@ const box = (id: string): ShipSpec["superstructure"][number] => {
 // down in pairs, a starboard and a port one together, aft to forward
 // (`crossoverBoats`, spread over the story's own lowering time).
 
-export interface IconBoat {
-  /** Index in `boat-lowered` events. */
-  index: number;
-  side: "port" | "starboard";
-  /** Ship-frame x of the boat's middle (m). */
-  x: number;
-}
+export type IconBoat = CruiseBoat;
 
 const BOATS_A_SIDE = 18;
-function buildBoats(): IconBoat[] {
-  const out: IconBoat[] = [];
-  for (const side of ["starboard", "port"] as const)
-    for (let k = 0; k < BOATS_A_SIDE; k += 1)
-      out.push({
-        index: out.length,
-        side,
-        x: round(-128 + (224 * k) / (BOATS_A_SIDE - 1), 0.1),
-      });
-  return out;
-}
-export const ICON_BOATS: readonly IconBoat[] = buildBoats();
+export const ICON_BOATS: readonly IconBoat[] = cruiseBoats(
+  BOATS_A_SIDE,
+  -128,
+  96
+);
 /** The boat deck. */
 export const ICON_BOAT_DECK_Z = deckZ(5);
 
 /** Her lifeboats in another ship's story: in pairs, 2 minutes apart. */
-const CROSSOVER_BOATS: readonly ScriptedEvent[] = ICON_BOATS.map((b) => ({
-  t: (b.index % BOATS_A_SIDE) * 120,
-  kind: "boat-lowered" as const,
-  index: b.index,
-})).sort((a, b) => a.t - b.t || a.index - b.index);
+const CROSSOVER_BOATS: readonly ScriptedEvent[] = crossoverBoatsOf(
+  ICON_BOATS,
+  BOATS_A_SIDE
+);
 
 /** Her funnel's paint (ours, R11): white under a navy top, no logo. */
-const FUNNEL_PAINT = { funnel: 0xf7f8fa, top: 0x14284b };
+export const ICON_FUNNEL_PAINT = { funnel: 0xf7f8fa, top: 0x14284b };
+const FUNNEL_PAINT = ICON_FUNNEL_PAINT;
 
 /** Her own paint (ours, R11), then the cruise fun paints. */
 export const ICON_LIVERIES: readonly Livery[] = [
@@ -459,74 +365,115 @@ export const ICON_LIVERIES: readonly Livery[] = [
  */
 export const LEAK = { hull: 0.01, engine: 0.004, box: 0.03 };
 
-export const icon: ShipSpec = {
+/**
+ * The Icon class (Royal Caribbean's, built by Meyer Turku): the Icon of
+ * the Seas (2024), the Star of the Seas and the Legend of the Seas (2026,
+ * `legend.ts`). Sisters in steel: one hull, one set of decks, rooms,
+ * boxes, boats, mass and speed (this file); only their names, years and
+ * paint differ. Everything that is about her shape (her model, camera,
+ * X-ray, places) asks `isIconClass`, never `=== "icon"`.
+ */
+export const ICON_CLASS = [
+  "icon",
+  "legend",
+] as const satisfies readonly ShipId[];
+export type IconClassId = (typeof ICON_CLASS)[number];
+
+/** Whether ship `id` is one of the Icon class (the Icon's shape). */
+export function isIconClass(id: string | null | undefined): id is IconClassId {
+  return (ICON_CLASS as readonly unknown[]).includes(id);
+}
+
+/** What one Icon-class ship has of her own: everything else is the class's. */
+export interface IconClassShip {
+  id: IconClassId;
+  name: string;
+  /** Her first year in service. */
+  year: number;
+  liveries: readonly Livery[];
+  /** The story she plays with no wreck chosen (she has none of her own). */
+  noWreck: NonNullable<ShipSpec["noWreck"]>;
+}
+
+/** An Icon-class ship: the class's steel, her own name, year and paint. */
+export function iconClassShip(own: IconClassShip): ShipSpec {
+  return {
+    id: own.id,
+    name: own.name,
+    year: own.year,
+    lbp: LBP,
+    loa: LOA,
+    beam: BEAM,
+    depth: HULL_TOP_Z,
+    draught: DRAUGHT,
+    // 351.3 × 48.47 × 9.25 × 0.68 × 1.025 = 109,800 t (R3, ours: no source
+    // publishes it).
+    displacementT: 110000,
+    // Her service speed, 22 knots [WP-I, BM, CD]: what she rams at.
+    serviceSpeedKn: 22,
+    // For an intact GM of 2.5 m (ours, R3: cruise ships 1.5–3 m; her KM is
+    // 23.7 m), over her centre of buoyancy.
+    kg: 21.2,
+    lcg: -4.3,
+    stations: STATIONS,
+    sheerZ: iconSheerZ,
+    superstructure: ICON_SUPERSTRUCTURE,
+    // Her decks are flat; sheer is measured from deck 2, the top of her hull.
+    sheerRefDeck: "2",
+    compartments: COMPARTMENTS,
+    // R1: no wreck of her own. Nothing opened, nothing scripted; the
+    // Titanic's sea and time as placeholders (never played: `specFor` sends
+    // her to her default story, `noWreck`).
+    realNight: [],
+    noWreck: own.noWreck,
+    // IACS UR S11 for her size (L 351.3 m, B 48.47 m, Cb 0.68, C = 10.75):
+    // wave moments 8.3 GN·m hogging and 9.8 GN·m sagging, still water about
+    // the same; their sum times the Poseidon's ultimate factor of 3.2.
+    girder: { hogMaxNm: 53.2e9, sagMaxNm: 62.5e9 },
+    scripted: [],
+    crossoverBoats: CROSSOVER_BOATS,
+    funnels: [
+      {
+        x: FUNNEL_X,
+        baseZ: TOP_TOP,
+        topZ: round(deckZ(20) + 8, 0.01),
+        dummy: false,
+        falls: false,
+      },
+    ],
+    decks: ICON_DECKS,
+    seaDepthM: titanic.seaDepthM,
+    clockStartS: titanic.clockStartS,
+    cause: "iceberg",
+    trappedAir: {
+      leakM2: {
+        peak: LEAK.hull,
+        hold: LEAK.hull,
+        engine: LEAK.engine,
+        shaft: LEAK.hull,
+        stern: LEAK.hull,
+        box: LEAK.box,
+      },
+    },
+    blackout: {
+      compartmentId: "wtc5",
+      depthM: 2.0,
+      emergencyLight: 0.25,
+      listDeg: 60,
+    },
+    funnelPaint: FUNNEL_PAINT,
+    liveries: own.liveries,
+  };
+}
+
+export const icon: ShipSpec = iconClassShip({
   id: "icon",
   name: "Icon of the Seas",
   // In service January 2024 [WP-I].
   year: 2024,
-  lbp: LBP,
-  loa: LOA,
-  beam: BEAM,
-  depth: HULL_TOP_Z,
-  draught: DRAUGHT,
-  // 351.3 × 48.47 × 9.25 × 0.68 × 1.025 = 109,800 t (R3, ours: no source
-  // publishes it).
-  displacementT: 110000,
-  // Her service speed, 22 knots [WP-I, BM, CD]: what she rams at.
-  serviceSpeedKn: 22,
-  // For an intact GM of 2.5 m (ours, R3: cruise ships 1.5–3 m; her KM is
-  // 23.7 m), over her centre of buoyancy.
-  kg: 21.2,
-  lcg: -4.3,
-  stations: STATIONS,
-  sheerZ: iconSheerZ,
-  superstructure: ICON_SUPERSTRUCTURE,
-  // Her decks are flat; sheer is measured from deck 2, the top of her hull.
-  sheerRefDeck: "2",
-  compartments: COMPARTMENTS,
-  // R1: no wreck of her own. Nothing opened, nothing scripted; the
-  // Titanic's sea and time as placeholders (never played: `specFor` sends
-  // her to the Titanic's story).
-  realNight: [],
-  noWreck: { story: "titanic" },
-  // IACS UR S11 for her size (L 351.3 m, B 48.47 m, Cb 0.68, C = 10.75):
-  // wave moments 8.3 GN·m hogging and 9.8 GN·m sagging, still water about
-  // the same; their sum times the Poseidon's ultimate factor of 3.2.
-  girder: { hogMaxNm: 53.2e9, sagMaxNm: 62.5e9 },
-  scripted: [],
-  crossoverBoats: CROSSOVER_BOATS,
-  funnels: [
-    {
-      x: FUNNEL_X,
-      baseZ: TOP_TOP,
-      topZ: round(deckZ(20) + 8, 0.01),
-      dummy: false,
-      falls: false,
-    },
-  ],
-  decks: ICON_DECKS,
-  seaDepthM: titanic.seaDepthM,
-  clockStartS: titanic.clockStartS,
-  cause: "iceberg",
-  trappedAir: {
-    leakM2: {
-      peak: LEAK.hull,
-      hold: LEAK.hull,
-      engine: LEAK.engine,
-      shaft: LEAK.hull,
-      stern: LEAK.hull,
-      box: LEAK.box,
-    },
-  },
-  blackout: {
-    compartmentId: "wtc5",
-    depthM: 2.0,
-    emergencyLight: 0.25,
-    listDeg: 60,
-  },
-  funnelPaint: FUNNEL_PAINT,
   liveries: ICON_LIVERIES,
-};
+  noWreck: { story: "titanic" },
+});
 
 /** For the data tests and the model. */
 export const ICON_BULKHEADS = BULKHEADS;

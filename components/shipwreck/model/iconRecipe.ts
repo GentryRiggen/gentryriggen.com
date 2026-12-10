@@ -4,6 +4,8 @@ import {
   ICON_OVERHANG_M,
   STEM_X,
   iconBox,
+  isIconClass,
+  type IconClassId,
 } from "@/lib/shipwreck/ships/icon";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
@@ -164,6 +166,66 @@ export const ICON_PAINT: ShipPaint = {
   vent: WHITE,
 };
 
+/**
+ * What each Icon-class ship looks like of her own (spec R4): one hull, one
+ * set of decks and parts, so only her name, her six slides' colours and
+ * the AquaDome's glass differ. No new draw calls: the same meshes, other
+ * colours and letters.
+ */
+export interface IconClassLook {
+  /** Her paint: her name in it (the bows' stacked serif and the stern). */
+  paint: ShipPaint;
+  /** The six slide tubes' colours, in the water park's order (`SLIDES`);
+   *  the two long swoops and the canyon's strip take the first two. */
+  slides: readonly [number, number, number, number, number, number];
+  /** The AquaDome's glass. */
+  domeGlass: number;
+}
+
+/** The Legend of the Seas's slides (ours, by eye: sources say only that
+ *  her palette differs from the Icon's [RCB, CC]). */
+export const LEGEND_SLIDE_COLORS = {
+  red: 0xe8323c,
+  teal: 0x19c6b5,
+  yellow: 0xffd21f,
+  purple: 0x9b5cff,
+  orange: 0xff8a1f,
+  white: 0xf4f4f0,
+} as const;
+
+export const ICON_CLASS_LOOKS: Record<IconClassId, IconClassLook> = {
+  icon: {
+    paint: ICON_PAINT,
+    slides: [
+      ICON_SLIDE_COLORS.pink,
+      ICON_SLIDE_COLORS.green,
+      ICON_SLIDE_COLORS.blue,
+      ICON_SLIDE_COLORS.purple,
+      ICON_SLIDE_COLORS.orange,
+      ICON_SLIDE_COLORS.yellow,
+    ],
+    domeGlass: GLASS_DOME,
+  },
+  legend: {
+    paint: { ...ICON_PAINT, name: "LEGEND OF THE SEAS" },
+    slides: [
+      LEGEND_SLIDE_COLORS.red,
+      LEGEND_SLIDE_COLORS.teal,
+      LEGEND_SLIDE_COLORS.yellow,
+      LEGEND_SLIDE_COLORS.purple,
+      LEGEND_SLIDE_COLORS.orange,
+      LEGEND_SLIDE_COLORS.white,
+    ],
+    // Warmer and more violet: her "Pearl 2.0" multi-colour lights [RCB].
+    domeGlass: 0xb4a6e2,
+  },
+};
+
+/** An Icon-class ship's look (the Icon's for any other id). */
+export function iconClassLook(id: string): IconClassLook {
+  return isIconClass(id) ? ICON_CLASS_LOOKS[id] : ICON_CLASS_LOOKS.icon;
+}
+
 /** A tier's height (her deck step, `icon.ts`). */
 const TIER = 2.85;
 /** How far her upper works overhang her hull a side, from deck 8 up. */
@@ -235,7 +297,9 @@ export function iconRecipe(
   const { hull, deckIndex, deckZ, Z, edge } = frame;
   /** Her upper works' edge (deck 8 up): the deck edge plus the overhang. */
   const up: CruiseFrame = { ...frame, edge: (x) => edge(x) + OVER };
-  const paint = ICON_PAINT;
+  const look = iconClassLook(spec.id);
+  const paint = look.paint;
+  const [slide0, slide1, slide2, slide3, slide4, slide5] = look.slides;
   const stern = hull.xMin;
   const stem = hull.xMax;
   const top = iconBox("top");
@@ -383,7 +447,7 @@ export function iconRecipe(
   const aquaDome = glassDome({
     ...DOME,
     z: Z("13"),
-    glass: GLASS_DOME,
+    glass: look.domeGlass,
     rib: DOME_RIB,
     drum: DOME_RIB,
   });
@@ -662,12 +726,12 @@ export function iconRecipe(
   // side.
   const parkZ = park.baseZ ?? Z("16");
   const SLIDES: { c: [number, number]; turn: number; color: number }[] = [
-    { c: [-142, 12], turn: 0, color: ICON_SLIDE_COLORS.pink },
-    { c: [-142, -2], turn: Math.PI * 0.5, color: ICON_SLIDE_COLORS.green },
-    { c: [-133, 8], turn: Math.PI, color: ICON_SLIDE_COLORS.blue },
-    { c: [-132, -9], turn: -Math.PI * 0.5, color: ICON_SLIDE_COLORS.purple },
-    { c: [-121, 12], turn: Math.PI * 0.75, color: ICON_SLIDE_COLORS.orange },
-    { c: [-143, -14], turn: Math.PI * 0.25, color: ICON_SLIDE_COLORS.yellow },
+    { c: [-142, 12], turn: 0, color: slide0 },
+    { c: [-142, -2], turn: Math.PI * 0.5, color: slide1 },
+    { c: [-133, 8], turn: Math.PI, color: slide2 },
+    { c: [-132, -9], turn: -Math.PI * 0.5, color: slide3 },
+    { c: [-121, 12], turn: Math.PI * 0.75, color: slide4 },
+    { c: [-143, -14], turn: Math.PI * 0.25, color: slide5 },
   ];
   const slides: NonNullable<ShipRecipe["slides"]> = SLIDES.map(
     ({ c, turn, color }) => {
@@ -707,7 +771,7 @@ export function iconRecipe(
         [-137, 21, 63],
         [-149, 14, parkZ + 0.6],
       ],
-      ICON_SLIDE_COLORS.green
+      slide1
     ),
     swoop(
       [
@@ -716,7 +780,7 @@ export function iconRecipe(
         [-149, -12, 62],
         [-146, 4, parkZ + 0.6],
       ],
-      ICON_SLIDE_COLORS.pink
+      slide0
     )
   );
   // The big white arch across her stern's canyon, from deck 8 on either
@@ -764,7 +828,7 @@ export function iconRecipe(
     {
       c: [-174, 0, deckTop("8", 0.05)],
       size: [3, 18, 0.1],
-      color: ICON_SLIDE_COLORS.green,
+      color: slide1,
     }
   );
   // Thrill Island's open frame: six legs, two decks, and Crown's Edge.
@@ -872,8 +936,8 @@ export function iconRecipe(
   const thrusters = [150, 154, 158, 162].map((x) => ({ x, z: 4.6, r: 1.3 }));
   const anchors = bowAnchors(hull, stem - 22, 15.0, 3.6);
 
-  // "ICON OF THE SEAS" in big navy letters along both bows and across her
-  // stern; the crown-and-anchor on the signs and on the canyon's wall,
+  // Her name ("ICON OF THE SEAS", "LEGEND OF THE SEAS") in big navy
+  // letters along both bows and across her stern; the crown-and-anchor on the signs and on the canyon's wall,
   // framed by the arch (by request, R11).
   const canyonX = BALCONY[0] - 2;
   const names: NameBoard[] = [

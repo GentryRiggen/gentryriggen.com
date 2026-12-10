@@ -104,7 +104,7 @@ describe("the American Heritage's data", () => {
   it("is in the registry, after the Icon", () => {
     expect(getShip("heritage")).toBe(heritage);
     expect(SHIPS.heritage).toBe(heritage);
-    expect(SHIP_IDS.indexOf("heritage")).toBe(SHIP_IDS.indexOf("icon") + 1);
+    expect(SHIP_IDS.indexOf("heritage")).toBe(SHIP_IDS.indexOf("legend") + 1);
     expect(heritage.cause).toBe("collision");
     expect(heritage.clockStartS).toBe(12 * 3600 + 28 * 60); // 12:28 PM
     expect(heritage.seaDepthM).toBe(7.6);

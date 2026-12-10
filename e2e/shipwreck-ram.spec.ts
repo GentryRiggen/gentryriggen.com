@@ -93,6 +93,8 @@ test("the picker greys her own ship: she can't bump into herself @smoke", async 
     "fitzgerald",
     "poseidon",
     "icon",
+    "legend",
+    "wonder",
     "normandie",
   ])
     await expect(page.getByTestId(`shipwreck-rammer-${id}`)).toBeEnabled();

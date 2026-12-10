@@ -28,12 +28,12 @@ const GAP = 4;
 /** Smaller than this on screen, a thing carries no name (unless picked):
  *  low enough that, on a wide screen, the 90 m American Heritage standing
  *  and the Carpathia and the Atlantic Asphalt lying down are named
- *  (1.39). */
-const MIN_W = 40;
-const MIN_H = 60;
-/** Rows a crowded name may lift before it gives way (four: the short
- *  ships at the row's end, 1.39). */
-const MAX_LIFTS = 4;
+ *  (1.39), with room for a longer row (the Legend of the Seas, 1.40). */
+const MIN_W = 32;
+const MIN_H = 48;
+/** Rows a crowded name may lift before it gives way (five: the short
+ *  ships at the row's end, 1.39, in the longer row of 1.40). */
+const MAX_LIFTS = 5;
 
 export function placeLabels(
   placed: readonly Placed[],
@@ -56,7 +56,9 @@ export function placeLabels(
     const a = toScreen(view, size, x0, 0).x;
     const z = toScreen(view, size, x1, 0).x;
     if (z < 0 || a > size.w) continue;
-    if (z - a > longestW) {
+    // A tie (sisters of one length: the Icon and the Legend) keeps the
+    // first in the row; screen rounding must not pick the second (1.40).
+    if (z - a > longestW + 1e-6) {
       longestW = z - a;
       longest = p.item.id;
     }

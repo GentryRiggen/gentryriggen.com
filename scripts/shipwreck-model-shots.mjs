@@ -27,9 +27,18 @@ const [
 // Where each ship's sim breaks her (the Fitzgerald near hatch No. 9).
 const BREAK_X = { lusitania: 4, fitzgerald: 18 }[ship] ?? -27.1;
 // The Carpathia does not break (her girder holds): no broken shots.
-// The Icon breaks only in another ship's wreck (a crossover): her set is
-// unbroken, with her dome, water park, funnel, keel up and fun paints.
-const UNBROKEN = new Set(["carpathia", "concordia", "poseidon", "icon"]);
+// The Icon class (the Icon, the Legend) breaks only in another ship's wreck
+// (a crossover): their set is unbroken, with the dome, water park, funnel,
+// keel up and fun paints.
+const ICON_CLASS = new Set(["icon", "legend"]);
+// The Wonder of the Seas likewise (no wreck of her own).
+const UNBROKEN = new Set([
+  "carpathia",
+  "concordia",
+  "poseidon",
+  "wonder",
+  ...ICON_CLASS,
+]);
 const COMMON = [
   { id: "bow-day", view: { camera: "bow" } },
   { id: "stern-day", view: { camera: "stern" } },
@@ -90,6 +99,22 @@ const ICON = [
   { id: "dome-night", view: { camera: "dome", stage: "night", power: 1 } },
   { id: "park-day", view: { camera: "park" } },
   { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
+  { id: "fun-black-red", view: { camera: "bow", livery: "fun-black-red" } },
+];
+// The Wonder of the Seas (unbroken): her forward glass roof, Central Park
+// from over the slot, her stern from astern and high astern (the
+// AquaTheater's roof, the Ultimate Abyss, the slot), her funnels, keel up
+// (her pods), her port bow and two fun paints (shot last: the paint stays).
+const WONDER = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "dome-day", view: { camera: "dome" } },
+  { id: "park-day", view: { camera: "park" } },
+  { id: "stern-aerial-day", view: { camera: "stern-aerial" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "park-night", view: { camera: "park", stage: "night", power: 1 } },
   { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
   { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
   { id: "fun-black-red", view: { camera: "bow", livery: "fun-black-red" } },
@@ -192,15 +217,17 @@ const SHOTS =
               ? BRITANNIC
               : ship === "poseidon"
                 ? POSEIDON
-                : ship === "icon"
+                : ICON_CLASS.has(ship)
                   ? ICON
-                  : ship === "normandie"
-                    ? NORMANDIE
-                    : ship === "concordia"
-                      ? CONCORDIA
-                      : UNBROKEN.has(ship)
-                        ? COMMON.filter((s) => s.view.breakX === undefined)
-                        : COMMON;
+                  : ship === "wonder"
+                    ? WONDER
+                    : ship === "normandie"
+                      ? NORMANDIE
+                      : ship === "concordia"
+                        ? CONCORDIA
+                        : UNBROKEN.has(ship)
+                          ? COMMON.filter((s) => s.view.breakX === undefined)
+                          : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

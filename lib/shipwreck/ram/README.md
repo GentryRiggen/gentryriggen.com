@@ -336,7 +336,34 @@ crush (m), the hole's area and its part under water (m²).
 | (any)      | asphalt     | 4.6–11.8 | 4.6–66.5  | 256–926, 15–226  | afloat from every bow, list 0.3° at most (6,280–21,490 t; 24 t from the American Heritage); R_T 85–96% from the Poseidon, the Icon and the Normandie                                                                           | afloat (32–8522 t)               |
 
 (The Olympic's rows are the Titanic's exactly, the Britannic's within a
-few per cent; the test prints every row with `RAM_TABLE=1`.)
+few per cent; the Legend of the Seas's (1.40, the Icon's sister in steel)
+are the Icon's exactly, and the two sisters into each other floor the
+struck one (139,665 t, list 10.8°, R_T 70%) and float the rammer home; the
+test prints every row with `RAM_TABLE=1`.)
+
+The Wonder of the Seas (1.40, about 100,000 t at 22 knots) in ram mode,
+from `RAM_TABLE=1` (crush, approach, hole and R_T used):
+
+| Rammer → target     | Crush, approach (m) | R_T used | Struck ship                                         | Rammer                                 |
+| ------------------- | ------------------- | -------- | --------------------------------------------------- | -------------------------------------- |
+| (any) → wonder      | 3.7–23.7, 3.7–63.6  | 49–100%  | afloat from every bow (3,400–32,500 t, list 12–23°) | afloat; the Arizona **sank** at 13 min |
+| wonder → titanic    | 14.1, 61.2          | 70%      | afloat (14,617 t, list 1.2°)                        | afloat (5,668 t)                       |
+| wonder → lusitania  | 13.4, 61.5          | 73%      | **floor** (72,732 t)                                | afloat                                 |
+| wonder → empress    | 10.0, 62.5          | 93%      | **floor** (37,711 t)                                | afloat                                 |
+| wonder → storstad   | 8.9, 63.7           | 55%      | **sank** at 5 min                                   | afloat                                 |
+| wonder → fitzgerald | 11.4, 63.6          | 26%      | **sank** at 8 min                                   | afloat                                 |
+| wonder → carpathia  | 9.8, 62.2           | 88%      | **floor** (30,488 t)                                | afloat                                 |
+| wonder → icon       | 24.2, 61.5          | 31%      | **floor** (139,444 t, list 10.9°)                   | afloat                                 |
+| wonder → heritage   | 8.0, 15.2           | 100%     | **capsized** (keel up)                              | afloat (1,021 t)                       |
+| wonder → (rest)     | 11.8–18.0, 31.9–65  | 33–100%  | afloat (11,600–84,000 t)                            | afloat (4,200–5,700 t)                 |
+
+Her bow is raked and flared, its foremost point (her stem's top) 13 m
+over her waterline: it goes through to the struck ship's centreline and
+on to `APPROACH_MAX_M` before using the whole of R_T into every ship but
+the Concordia, the Normandie and the Heritage, and the Poseidon's, the
+Icon class's and the Normandie's bows into her reach it too: those 17
+pairs join `LIMITED`. Her Icon-class cousins (the Legend's rows are the
+Icon's) settle on the floor from her blow. No other pair's row changed.
 
 What the table shows:
 

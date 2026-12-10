@@ -11,8 +11,8 @@ import { ramRun } from "../ramSpec";
  * both runs, the struck ship's and the rammer's, play to an end the sim
  * already has, with no NaN, and each fate is recorded below (a
  * regression net: a physics change that moves one updates the table and
- * the ram README together). A sims-lane test (jest.sims.js): 210 pairs,
- * 420 runs, a few minutes.
+ * the ram README together). A sims-lane test (jest.sims.js): 272 pairs,
+ * 544 runs, a few minutes.
  *
  * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
  * (any end but floating); "floor" (the sim ends her `floated` in Cowes
@@ -183,6 +183,74 @@ const LIMITED = new Set([
   "icon>asphalt",
   "normandie>asphalt",
 ]);
+
+// The Legend of the Seas (1.40), the Icon's sister in steel (same hull,
+// mass, bow and 22 knots): every blow she gives or takes with another
+// ship is the Icon's.
+const sister = (id: string) => (id === "icon" ? "legend" : id);
+const withOther = (key: string) => {
+  const [r, t] = key.split(">");
+  return (r === "icon") !== (t === "icon") && r !== "legend" && t !== "legend"
+    ? `${sister(r)}>${sister(t)}`
+    : null;
+};
+for (const key of Object.keys(FATES)) {
+  const hers = withOther(key);
+  if (hers) FATES[hers] = FATES[key];
+}
+for (const key of [...LIMITED]) {
+  const hers = withOther(key);
+  if (hers) LIMITED.add(hers);
+}
+// The sisters into each other: the struck one lists about 11° and settles
+// onto the 20 m floor, the rammer floats home; the flared bow and the
+// deep side hold the approach to its limit (as the Icon and the Poseidon).
+FATES["icon>legend"] = ["floor", "afloat"];
+FATES["legend>icon"] = ["floor", "afloat"];
+LIMITED.add("icon>legend");
+LIMITED.add("legend>icon");
+
+// The Wonder of the Seas (1.40), about 100,000 t at 22 knots, with a
+// raked, flared bow whose foremost point stands 13 m over her waterline:
+// her blows go through to the struck ship's centreline and on to the
+// approach limit before using the whole of R_T into every ship but the
+// Concordia, the Normandie and the riverboat; the big cruise ships' and
+// the Normandie's and the Arizona's blows into her reach it too.
+for (const t of [
+  "titanic",
+  "olympic",
+  "lusitania",
+  "empress",
+  "storstad",
+  "fitzgerald",
+  "carpathia",
+  "britannic",
+  "poseidon",
+  "icon",
+  "legend",
+  "asphalt",
+  "arizona",
+])
+  LIMITED.add(`wonder>${t}`);
+for (const r of ["poseidon", "icon", "legend", "normandie"])
+  LIMITED.add(`${r}>wonder`);
+// Struck, at 16 knots, she takes 10,000–32,000 t into her middle, lists up
+// to 23° and floats on from every bow; the Arizona's deepest crush sinks
+// the Arizona. As the rammer she floors the Lusitania, the Empress, the
+// Carpathia and her Icon-class cousins, sinks the Fitzgerald and the
+// Storstad, rolls the Heritage keel up, and floats home (about 5,700 t in
+// her crushed bow).
+set("wonder", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  icon: "floor",
+  legend: "floor",
+  heritage: "capsized",
+});
+FATES["arizona>wonder"] = ["afloat", "sank"];
 
 const ENDS = ["floated", "sank", "aground", "capsized"];
 

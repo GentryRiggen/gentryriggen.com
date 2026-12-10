@@ -6,6 +6,8 @@ const SHORT_NAME: Partial<Record<ShipId, string>> = {
   fitzgerald: "Fitzgerald",
   concordia: "Concordia",
   icon: "Icon",
+  legend: "Legend",
+  wonder: "Wonder",
   heritage: "Heritage",
 };
 
@@ -17,12 +19,16 @@ export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
 export const MADE_UP: ReadonlySet<ShipId> = new Set(["poseidon"]);
 
 /** Real ships sailing today: they have never sunk, and say so (R6). */
-export const SAILING_TODAY: ReadonlySet<ShipId> = new Set(["icon"]);
+export const SAILING_TODAY: ReadonlySet<ShipId> = new Set([
+  "icon",
+  "legend",
+  "wonder",
+]);
 
 /**
- * A ship so big (over 100,000 t: the Icon of the Seas) that most other
- * ships' wrecks only scratch her (1.35.1): her wreck tray and end card say
- * so, so a Surprise! that barely floods her reads as the point.
+ * A ship so big (100,000 t or more: the Icon class, the Wonder) that most
+ * other ships' wrecks only scratch her (1.35.1): her wreck tray and end
+ * card say so, so a Surprise! that barely floods her reads as the point.
  */
 export function isGiant(spec: Pick<ShipSpec, "displacementT">): boolean {
   return spec.displacementT >= 100_000;

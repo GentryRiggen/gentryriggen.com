@@ -13,6 +13,14 @@ import {
   deckZ as iconDeckZ,
 } from "./ships/icon";
 import { lusitania } from "./ships/lusitania";
+import {
+  AQUATHEATER,
+  CENTRAL_PARK,
+  ULTIMATE_ABYSS,
+  WONDER_BRIDGE,
+  wonderComp,
+  wonderDeckZ,
+} from "./ships/wonder";
 import { EMPRESS_HIT_X, empress } from "./ships/empress";
 import { STORSTAD_BH, storstad } from "./ships/storstad";
 import { HERITAGE_HIT_X, heritage } from "./ships/heritage";
@@ -115,12 +123,22 @@ export const POSEIDON_PLACE_IDS = [
   "lifeboat",
 ] as const;
 
-/** The Icon of the Seas's places (a real ship sailing today). */
+/** The Icon of the Seas's places (a real ship sailing today), and her
+ *  sister the Legend of the Seas's (the same ship in steel). */
 export const ICON_PLACE_IDS = [
   "aquadome",
   "bridge",
   "pool-deck",
   "water-park",
+] as const;
+
+/** The Wonder of the Seas's places (a real ship sailing today). */
+export const WONDER_PLACE_IDS = [
+  "central-park",
+  "aquatheater",
+  "ultimate-abyss",
+  "bridge",
+  "engine-room",
 ] as const;
 
 /** The Normandie's places. */
@@ -193,6 +211,7 @@ export type PlaceId =
   | (typeof CONCORDIA_PLACE_IDS)[number]
   | (typeof POSEIDON_PLACE_IDS)[number]
   | (typeof ICON_PLACE_IDS)[number]
+  | (typeof WONDER_PLACE_IDS)[number]
   | (typeof NORMANDIE_PLACE_IDS)[number]
   | (typeof ARIZONA_PLACE_IDS)[number]
   | (typeof EMPRESS_PLACE_IDS)[number]
@@ -920,6 +939,75 @@ export const ICON_PLACES: Record<(typeof ICON_PLACE_IDS)[number], Place> = {
 };
 
 /**
+ * The Wonder of the Seas's places, from her data (`wonder.ts`): Central
+ * Park in the open slot between her towers on deck 8, the AquaTheater at
+ * her stern, the top of the Ultimate Abyss on her stern's roof (deck 16),
+ * the bridge on deck 14 at the towers' front, and her middle engine room.
+ * Her facts are true of the real ship; none says she sank (she never has).
+ */
+const W_ENGINE = wonderComp("wtc5");
+/** Her double bottom's top under the engine rooms (ours). */
+const W_TANK_TOP = 1.6;
+
+export const WONDER_PLACES: Record<(typeof WONDER_PLACE_IDS)[number], Place> = {
+  "central-park": {
+    id: "central-park",
+    label: "Central Park",
+    fact: "A real park in the open middle of the ship, with thousands of real plants and trees. You walk under the trees with cabins rising on both sides and the sky above.",
+    at: [mid10(CENTRAL_PARK), 0, wonderDeckZ(8) + 1.6],
+    floorZ: wonderDeckZ(8),
+    compartmentId: null,
+    boxId: "upper",
+    interior: false,
+    // From above and aft, looking down into the slot between her towers.
+    view: [-36, 0, 34],
+  },
+  aquatheater: {
+    id: "aquatheater",
+    label: "AquaTheater",
+    fact: "An open-air theatre at her back with a deep pool. In the shows, divers jump into it from high towers.",
+    at: [mid10(AQUATHEATER), 0, wonderDeckZ(6) + 1.6],
+    floorZ: wonderDeckZ(6),
+    compartmentId: null,
+    boxId: "aquatheater",
+    interior: false,
+    // From astern, looking into the open bowl.
+    view: [-40, -10, 12],
+  },
+  "ultimate-abyss": {
+    id: "ultimate-abyss",
+    label: "Ultimate Abyss",
+    fact: "A giant slide at her back. You ride a mat ten decks down, twisting round and round, from the top of the ship to the Boardwalk.",
+    at: [ULTIMATE_ABYSS.x, 0, wonderDeckZ(16) + 1.6],
+    floorZ: wonderDeckZ(16),
+    compartmentId: null,
+    interior: false,
+    view: [-34, -34, 14],
+  },
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "A wide room of windows high up at her front. Its ends stick out past her sides, so the captain can look straight down at the water when she comes into port.",
+    at: [WONDER_BRIDGE.x, 0, wonderDeckZ(14) + 1.6],
+    floorZ: wonderDeckZ(14),
+    compartmentId: null,
+    boxId: "bridge",
+    interior: true,
+    view: [-18, -16, 8],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "Big engines make electricity here, deep inside her. It turns three giant propellers under her back that also steer her.",
+    at: [mid10(W_ENGINE), 0, 8],
+    floorZ: W_TANK_TOP,
+    compartmentId: W_ENGINE.id,
+    interior: true,
+    view: [-16, -24, 10],
+  },
+};
+
+/**
  * The Normandie's places, from her data and model (components/shipwreck/
  * model/normandieRecipe.ts): the wheelhouse on the sun deck at the boat
  * house's rounded front (bridge box 84..96: the wheelhouse 85..91), the
@@ -1440,6 +1528,9 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   concordia: CONCORDIA_PLACE_IDS.map((id) => CONCORDIA_PLACES[id]),
   poseidon: POSEIDON_PLACE_IDS.map((id) => POSEIDON_PLACES[id]),
   icon: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
+  // Her sister in steel (spec R11): the same places, the same facts.
+  legend: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
+  wonder: WONDER_PLACE_IDS.map((id) => WONDER_PLACES[id]),
   normandie: NORMANDIE_PLACE_IDS.map((id) => NORMANDIE_PLACES[id]),
   arizona: ARIZONA_PLACE_IDS.map((id) => ARIZONA_PLACES[id]),
   heritage: HERITAGE_PLACE_IDS.map((id) => HERITAGE_PLACES[id]),

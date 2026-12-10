@@ -66,6 +66,8 @@ const IN_FIRE: Record<Other, string> = {
   concordia: "aground",
   poseidon: "aground",
   icon: "aground",
+  legend: "aground",
+  wonder: "aground",
   heritage: "capsized",
   asphalt: "floated",
   arizona: "aground",

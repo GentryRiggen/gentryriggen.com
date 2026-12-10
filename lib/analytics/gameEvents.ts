@@ -113,6 +113,8 @@ const SHIPWRECK_SHIPS = [
   "concordia",
   "poseidon",
   "icon",
+  "legend",
+  "wonder",
   "heritage",
   "asphalt",
   "normandie",

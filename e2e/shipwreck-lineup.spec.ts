@@ -74,12 +74,46 @@ test("line them up: every ship, the budget, stand them up, tap for words, back",
   await page.mouse.click(icon!.x, icon!.y);
   await expect(card).toContainText("Icon of the Seas");
   await expect(card).toContainText(
-    "The biggest ship in the game, and one of the biggest in the world. She is sailing today."
+    "The biggest ship in the game, and one of the biggest in the world. She is sailing today and has never sunk."
   );
   await expect(card).not.toContainText("made-up");
   await page.screenshot({ path: "test-results/lineup-icon-card.png" });
   await page.getByTestId("shipwreck-lineup-card-close").click();
   await expect(card).toHaveCount(0);
+
+  // Her sisters at sea today: the Legend ties her for the biggest, the
+  // Wonder is one of the biggest in the world.
+  const SEAS = [
+    {
+      ship: "legend",
+      name: "Legend of the Seas",
+      line: "The biggest ship in the game, and one of the biggest in the world. She is sailing today and has never sunk.",
+    },
+    {
+      ship: "wonder",
+      name: "Wonder of the Seas",
+      line: "One of the biggest ships in the world, almost as long as the Icon of the Seas. She is sailing today and has never sunk.",
+    },
+  ] as const;
+  for (const { ship, name, line } of SEAS) {
+    const at = await page.evaluate(
+      (id) => window.__shipwreckLineup!.screenOf(id),
+      ship
+    );
+    expect(at, `${ship} in the row`).not.toBeNull();
+    // On screen, not just placed: the tap lands on her.
+    expect(at!.x, `${ship} on screen`).toBeGreaterThan(0);
+    expect(at!.x, `${ship} on screen`).toBeLessThan(1133);
+    expect(at!.y, `${ship} on screen`).toBeGreaterThan(0);
+    expect(at!.y, `${ship} on screen`).toBeLessThan(744);
+    await page.mouse.click(at!.x, at!.y);
+    await expect(card).toContainText(name);
+    await expect(card).toContainText(line);
+    await expect(card).not.toContainText("made-up");
+    await page.screenshot({ path: `test-results/lineup-${ship}-card.png` });
+    await page.getByTestId("shipwreck-lineup-card-close").click();
+    await expect(card).toHaveCount(0);
+  }
 
   // Stand them up: they stand, still within the budget, and the card
   // says how tall.

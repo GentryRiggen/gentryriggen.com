@@ -1,6 +1,12 @@
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
 import { layoutLineup, type LineupItem } from "../layout";
-import { amountWords, cardWords, feetWords } from "../words";
+import {
+  amountWords,
+  cardWords,
+  feetWords,
+  isLongestInGame,
+  sailingTodayLine,
+} from "../words";
 
 const item = (id: string): LineupItem => {
   const p = layoutLineup("lie").find((q) => q.item.id === id);
@@ -67,12 +73,45 @@ describe("cardWords for a ship", () => {
     const w = cardWords(item("icon"), "lie");
     expect(w.madeUp).toBe(false);
     expect(w.lines[0]).toBe(
-      "The biggest ship in the game, and one of the biggest in the world. She is sailing today."
+      "The biggest ship in the game, and one of the biggest in the world. She is sailing today and has never sunk."
     );
     expect(w.lines.join(" ")).not.toMatch(/made-up/);
     expect(w.lines[1]).toBe("365 metres (1,197 feet) long.");
     const stand = cardWords(item("icon"), "stand");
     expect(stand.lines[0]).toMatch(/^The biggest ship in the game/);
+  });
+
+  it("calls her sister the Legend of the Seas the biggest too (a tie)", () => {
+    const w = cardWords(item("legend"), "lie");
+    expect(w.title).toBe("Legend of the Seas");
+    expect(w.lines[0]).toBe(
+      "The biggest ship in the game, and one of the biggest in the world. She is sailing today and has never sunk."
+    );
+    expect(w.lines[1]).toBe("365 metres (1,197 feet) long.");
+  });
+
+  it("calls the Wonder of the Seas one of the biggest in the world, not the biggest in the game", () => {
+    const w = cardWords(item("wonder"), "lie");
+    expect(w.title).toBe("Wonder of the Seas");
+    expect(w.madeUp).toBe(false);
+    expect(isLongestInGame(getShip("wonder"))).toBe(false);
+    expect(w.lines[0]).toBe(
+      "One of the biggest ships in the world, almost as long as the Icon of the Seas. She is sailing today and has never sunk."
+    );
+    expect(w.lines[1]).toBe("362 metres (1,188 feet) long.");
+  });
+
+  it("calls only the longest ship(s) the biggest in the game", () => {
+    expect(isLongestInGame(getShip("icon"))).toBe(true);
+    expect(isLongestInGame(getShip("legend"))).toBe(true);
+    expect(isLongestInGame(getShip("titanic"))).toBe(false);
+    // A sailing-today ship a little shorter (the Wonder's 362 m).
+    expect(sailingTodayLine({ loa: 362.12 })).toBe(
+      "One of the biggest ships in the world, almost as long as the Icon of the Seas. She is sailing today and has never sunk."
+    );
+    expect(sailingTodayLine({ loa: 364.75 })).toMatch(
+      /^The biggest ship in the game/
+    );
   });
 
   it("has words for every ship in the registry", () => {
