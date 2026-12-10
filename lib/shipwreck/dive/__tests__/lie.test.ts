@@ -1,10 +1,13 @@
+import { SHIPS } from "../../ships";
 import { boxShip } from "../../sim/__tests__/testShips";
+import { floorAt } from "../../sim/seabed";
 import type { BodyPose, SimTrack } from "../../sim/track";
 import { earthToShip } from "../../walk/slope";
 import {
   ARRIVAL_CLEAR_M,
   ARRIVAL_OFF_M,
   ARRIVAL_OFF_MIN_M,
+  FIND_BURIED_M,
   arrival,
   arrivalClearM,
   arrivalOffM,
@@ -13,6 +16,7 @@ import {
   partArrivals,
   wreckLie,
 } from "../lie";
+import { findsFor } from "../finds";
 import type { DiveFind, FindWhere } from "../types";
 
 /**
@@ -205,6 +209,36 @@ describe("findPosition", () => {
     expect(findPosition(f, wreckLie(shallow, spec), spec)).toBeNull();
   });
 
+  it("hides a giant's find buried in the floor, never one just touching it, nor an older ship's", () => {
+    // Upside down, her keel 20 m over the floor: her deck (12 m) is 8 m
+    // over it; a thing 10 m over her deck lies 2 m into the floor, one
+    // 13 m over it 5 m in (the sub could never reach it).
+    const keelUp = wreckLie(
+      track("sank", [pose("whole", { z: -SEA + 20, roll: Math.PI })]),
+      spec
+    );
+    const at = (z: number) =>
+      findPosition(
+        { ...find({ on: "hull", x: 0, y: 0, z }), hidesBuried: true },
+        keelUp,
+        spec
+      );
+    const deck = at(12);
+    expect(deck).not.toBeNull();
+    if (deck) expect(deck[2]).toBeCloseTo(-SEA + 8, 6);
+    const touching = at(22);
+    expect(touching).not.toBeNull();
+    if (touching) expect(touching[2]).toBeCloseTo(-SEA - FIND_BURIED_M, 6);
+    expect(at(25)).toBeNull();
+    // Without the flag (every older ship's find) it shows where it lies.
+    const old = findPosition(
+      find({ on: "hull", x: 0, y: 0, z: 25 }),
+      keelUp,
+      spec
+    );
+    expect(old?.[2]).toBeCloseTo(-SEA - 5, 6);
+  });
+
   it("lays a fallen thing on the floor exactly when the scene has laid it, else stands it or hides it", () => {
     const f = find({
       on: "fallen",
@@ -259,6 +293,53 @@ describe("findPosition", () => {
     // Another ship's toppled funnels stay on her deck in the scene.
     expect(findPosition(f, wreckLie(fell(1000), spec), spec)).toBeNull();
   });
+});
+
+describe("findPosition for the giants (seas spec RB6)", () => {
+  // No real run breaks them (Review Focus 4 of the seas plan), so each is
+  // broken by hand: at midships, her stern part upright on the floor, her
+  // bow part 60 m on and turned; then her bow part lost.
+  it.each(["icon", "legend", "wonder"] as const)(
+    "places the %s's finds on the part holding them or hides them, never NaN",
+    (id) => {
+      const giant = SHIPS[id];
+      const on = (x: number, y: number) => floorAt(giant, x, y) + 1;
+      const lie = wreckLie(
+        track(
+          "sank",
+          [
+            pose("stern", { x: 0, z: on(0, 0) }),
+            pose("bow", { x: 60, y: 40, yaw: 0.5, z: on(60, 40) }),
+          ],
+          0
+        ),
+        giant
+      );
+      const sternOnly = {
+        ...lie,
+        parts: lie.parts.filter((p) => p.pose.part === "stern"),
+      };
+      const finds = findsFor(id);
+      expect(finds.length).toBeGreaterThanOrEqual(4);
+      for (const f of finds) {
+        const w = f.where;
+        if (w.on !== "hull") throw new Error("hull finds only");
+        const p = findPosition(f, lie, giant);
+        expect([f.id, p !== null]).toEqual([f.id, true]);
+        if (p) finite(p);
+        const part = lie.parts.find(
+          (k) => k.pose.part === (w.x < 0 ? "stern" : "bow")
+        );
+        if (!part || !p) throw new Error("no part");
+        const s = earthToShip(part.pose, p);
+        expect(s[0]).toBeCloseTo(w.x, 6);
+        // On the stern part alone: its own finds still show, the bow's hide.
+        const q = findPosition(f, sternOnly, giant);
+        if (w.x < 0) expect(q).toEqual(p);
+        else expect(q).toBeNull();
+      }
+    }
+  );
 });
 
 describe("arrival and partArrivals", () => {

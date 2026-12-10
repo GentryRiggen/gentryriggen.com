@@ -948,6 +948,9 @@ export const ICON_PLACES: Record<(typeof ICON_PLACE_IDS)[number], Place> = {
 const W_ENGINE = wonderComp("wtc5");
 /** Her double bottom's top under the engine rooms (ours). */
 const W_TANK_TOP = 1.6;
+/** The AquaTheater's floor: the pool's deck, as the walk map has it. */
+const W_AQUA_FLOOR_Z = wonderDeckZ(Number(AQUATHEATER.poolDeck));
+const W_DECK_STEP = wonderDeckZ(2) - wonderDeckZ(1);
 
 export const WONDER_PLACES: Record<(typeof WONDER_PLACE_IDS)[number], Place> = {
   "central-park": {
@@ -966,8 +969,10 @@ export const WONDER_PLACES: Record<(typeof WONDER_PLACE_IDS)[number], Place> = {
     id: "aquatheater",
     label: "AquaTheater",
     fact: "An open-air theatre at her back with a deep pool. In the shows, divers jump into it from high towers.",
-    at: [mid10(AQUATHEATER), 0, wonderDeckZ(6) + 1.6],
-    floorZ: wonderDeckZ(6),
+    // The pin and the eye a deck over the pool's floor, above the seats'
+    // block; the water is measured from the pool's floor, where you walk.
+    at: [mid10(AQUATHEATER), 0, W_AQUA_FLOOR_Z + W_DECK_STEP + 1.6],
+    floorZ: W_AQUA_FLOOR_Z,
     compartmentId: null,
     boxId: "aquatheater",
     interior: false,
@@ -977,7 +982,7 @@ export const WONDER_PLACES: Record<(typeof WONDER_PLACE_IDS)[number], Place> = {
   "ultimate-abyss": {
     id: "ultimate-abyss",
     label: "Ultimate Abyss",
-    fact: "A giant slide at her back. You ride a mat ten decks down, twisting round and round, from the top of the ship to the Boardwalk.",
+    fact: "A giant slide at her back. You ride a mat about ten decks down, twisting round and round, from the top of the ship to the Boardwalk.",
     at: [ULTIMATE_ABYSS.x, 0, wonderDeckZ(16) + 1.6],
     floorZ: wonderDeckZ(16),
     compartmentId: null,

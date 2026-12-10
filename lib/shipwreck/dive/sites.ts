@@ -113,6 +113,15 @@ const S = {
     "https://www.lieuxpatrimoniaux.ca/en/rep-reg/place-lieu.aspx?id=15164",
   empressSWW: "https://www.shipwreckworld.com/maps/rms-empress-of-ireland",
   lafayetteW: "https://en.wikipedia.org/wiki/USS_Lafayette_(AP-53)",
+  iconW: "https://en.wikipedia.org/wiki/Icon_of_the_Seas",
+  iconBaird:
+    "https://www.bairdmaritime.com/passenger/cruise/vessel-review-icon-of-the-seas-royal-caribbeans-newest-lng-powered-ship-can-house-5600-guests",
+  legendRcb:
+    "https://www.royalcaribbeanblog.com/2026/07/06/how-legend-of-the-seas-different-icon-and-star-of-the-seas",
+  wonderW: "https://en.wikipedia.org/wiki/Wonder_of_the_Seas",
+  wonderRcb: "https://royalcaribbeanblog.com/wonder-of-the-seas",
+  wonderCin:
+    "https://cruiseindustrynews.com/cruise-news/2021/02/sneak-peek-at-aquatheater-on-wonder-of-the-seas/",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 

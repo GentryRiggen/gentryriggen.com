@@ -16,7 +16,9 @@ import {
   walkMapFor,
 } from "..";
 import { SHIP_WALKS, spotsFor } from "../registry";
+import { ICON_SPOTS, ICON_WALK } from "../iconDecks";
 import { TITANIC_SPOTS } from "../titanicDecks";
+import { WONDER_SPOTS, WONDER_WALK } from "../wonderDecks";
 
 describe("walk registry", () => {
   it("merges the Titanic's interior once", () => {
@@ -54,6 +56,24 @@ describe("walk registry", () => {
     // camera picker's entries come with them.
     expect(map!.areas.map((a) => a.id)).toContain("gs-boat");
     expect(interiorFor("olympic")!.entries?.length ?? 0).toBeGreaterThan(0);
+  });
+
+  it("walks the Legend of the Seas on her sister the Icon's decks, by reference (spec RB1)", () => {
+    expect(SHIP_WALKS.legend).toEqual({ deck: ICON_WALK, spots: ICON_SPOTS });
+    expect(walkMapFor("legend")).toBe(ICON_WALK);
+    expect(walkMapFor("icon")).toBe(ICON_WALK);
+    expect(spotsFor("legend")).toBe(ICON_SPOTS);
+    expect(interiorFor("legend")).toBeNull();
+  });
+
+  it("walks the Wonder of the Seas on her own open decks, no rooms (spec RB2)", () => {
+    expect(SHIP_WALKS.wonder).toEqual({
+      deck: WONDER_WALK,
+      spots: WONDER_SPOTS,
+    });
+    expect(walkMapFor("wonder")).toBe(WONDER_WALK);
+    expect(spotsFor("wonder")).toBe(WONDER_SPOTS);
+    expect(interiorFor("wonder")).toBeNull();
   });
 
   it("has interiors for the Titanic (and the Olympic, hers), the Britannic, the Lusitania, the Carpathia, the Concordia (her pool hall), the Fitzgerald and the Poseidon (her ballroom) only", () => {

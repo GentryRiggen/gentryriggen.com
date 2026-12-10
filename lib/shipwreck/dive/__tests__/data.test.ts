@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { MAX_FOUND_PER_SHIP } from "../../save";
-import { SHIP_IDS, WRECK_IDS, isWreckId } from "../../ships";
+import { SHIP_IDS, WRECK_IDS, defaultWreckOf, isWreckId } from "../../ships";
 import type { ShipId } from "../../ships/types";
 import { DIVE_FINDS, findsFor } from "../finds";
 import { DIVE_SITES, DIVE_SOURCES, realTripText, siteFor } from "../sites";
@@ -65,9 +65,26 @@ describe("dive finds", () => {
     }
   });
 
-  it("gives a ship with no wreck of her own no finds yet (spec R9)", () => {
-    for (const id of SHIP_IDS.filter((k) => !isWreckId(k)))
-      expect(findsFor(id)).toEqual([]);
+  it("gives a ship with no wreck of her own only her own finds, or none", () => {
+    // Seas spec RB6: the giants have finds of their own, keyed by ship, so
+    // they show in whatever wreck sank her, never her story's.
+    for (const id of SHIP_IDS.filter((k) => !isWreckId(k))) {
+      const own = findsFor(id);
+      if (own.length === 0) continue;
+      const story = findsFor(defaultWreckOf(id));
+      for (const f of own) expect(story).not.toContain(f);
+    }
+    expect(findsFor("storstad")).toEqual([]);
+    expect(findsFor("asphalt")).toEqual([]);
+    for (const id of ["icon", "legend", "wonder"] as const)
+      expect(findsFor(id).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("says on every giant's name card that the real ship is sailing today", () => {
+    for (const id of ["icon", "legend", "wonder"] as const) {
+      const name = findsFor(id).find((f) => f.id === "name");
+      expect(name && cardText(name)).toMatch(/sailing today/);
+    }
   });
 
   it("says on every Poseidon card that she is made up", () => {
@@ -139,11 +156,16 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   empress: ["chairs", "light", "porthole", "propeller", "rudder", "bell"],
   // The American Heritage's spec (R16): parts of her known aboard.
   heritage: ["paddlewheel", "rocking-chair", "putting-green", "stacks"],
+  // The seas upgrades' spec (RB6): no wreck of their own, finds of their own.
+  icon: ["name", "aquadome", "slides", "pod"],
+  legend: ["name", "slides", "aquadome", "pod"],
+  wonder: ["name", "ultimate-abyss", "aquatheater", "pod"],
 };
 
 /**
  * The specs' source lists, read from the specs themselves: the dive's
- * "Sources (URLs)" and each later ship's "Sources:" (the Normandie's).
+ * "Sources (URLs)", each later ship's "Sources:" (the Normandie's) and the
+ * seas upgrades' "Sources (Release B)" (the giants' finds).
  */
 function specSources(): Set<string> {
   const read = (name: string) =>
@@ -176,6 +198,12 @@ function specSources(): Set<string> {
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),
     ...urls(normandie.slice(from, to)),
+    ...urls(
+      block(
+        read("2026-12-09-shipwreck-seas-upgrades-design.md"),
+        "### Sources (Release B)"
+      )
+    ),
   ]);
 }
 
