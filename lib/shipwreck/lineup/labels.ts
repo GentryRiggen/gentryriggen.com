@@ -4,7 +4,11 @@
  * name (the picked thing wins, then the bigger thing; a crowded name
  * lifts a row or two before it gives way). The longest ship on screen is
  * always named, however small: a phone showing the whole row (every
- * ship, 3.5 km) still says which one is the biggest.
+ * ship, 3.5 km) still says which one is the biggest. A ship whose name has
+ * a second line (the Icon, the Legend and the Wonder: "of the Seas" under
+ * the short name) is named on screen however small too, and goes before
+ * anything not picked: her painted name is far too small to read in the
+ * row, so her label must sit by her, not lifted over another name (1.41).
  */
 
 import type { Placed } from "./layout";
@@ -13,17 +17,32 @@ import { toScreen, type Size, type View } from "./view";
 export interface Label {
   id: string;
   text: string;
+  /** A second, smaller line under `text` ("of the Seas" under "Icon"). */
+  sub?: string;
   /** The label's bottom middle, CSS px. */
   x: number;
   y: number;
   on: boolean;
 }
 
-/** Roughly how wide a name is, px (bold 14 px text and its padding). */
-export function labelWidth(text: string): number {
-  return text.length * 7.5 + 16;
+/**
+ * Roughly how wide a name is, px: its longer line (bold 14 px text; the
+ * second line's 12 px) and its padding.
+ */
+export function labelWidth(text: string, sub?: string): number {
+  return Math.max(text.length * 7.5, sub ? sub.length * SUB_CHAR_W : 0) + 16;
+}
+/** Roughly how tall a name is, px: a row, and a second line's more. */
+export function labelHeight(sub?: string): number {
+  return sub ? LABEL_H + SUB_H : LABEL_H;
 }
 const LABEL_H = 22;
+/** The second line: 12 px text on a 16 px line (11 px on 12 px on a
+ *  phone held upright, where the first line is smaller too). */
+const SUB_H = 18;
+const SUB_CHAR_W = 6.2;
+/** Added to a two-line name's rank: before anything not picked. */
+const SUB_FIRST = 1e9;
 const GAP = 4;
 /** Smaller than this on screen, a thing carries no name (unless picked):
  *  low enough that, on a wide screen, the 90 m American Heritage standing
@@ -79,39 +98,57 @@ export function placeLabels(
     const w = z.x - a.x;
     const h = z.y - a.y;
     const on = p.item.id === selected;
-    if (!on && p.item.id !== longest && w < MIN_W && h < MIN_H) continue;
+    const sub = p.item.subName;
+    const small = w < MIN_W && h < MIN_H;
+    if (!on && p.item.id !== longest && !sub && small) continue;
     if (z.x < 0 || a.x > size.w) continue;
     const text = p.item.shortName;
-    const half = labelWidth(text) / 2;
+    const half = labelWidth(text, sub) / 2;
     const x = Math.min(size.w - half, Math.max(half, (a.x + z.x) / 2));
     candidates.push({
       id: p.item.id,
       text,
+      ...(sub ? { sub } : {}),
       x,
       y: a.y - 4,
       on,
-      rank: on ? Infinity : Math.max(w, h),
+      // Sub-pixel noise must not reorder ties (the Icon and the Legend,
+      // sisters of one length): they keep the row's order.
+      rank: on
+        ? Infinity
+        : (sub ? SUB_FIRST : 0) + Math.round(Math.max(w, h) * 1000) / 1000,
     });
   }
   candidates.sort((p, q) => q.rank - p.rank);
   const kept: Label[] = [];
   for (const c of candidates) {
-    const half = labelWidth(c.text) / 2;
+    const half = labelWidth(c.text, c.sub) / 2;
+    const tall = labelHeight(c.sub);
+    // Each name is a box from its bottom (y) up its height.
     const clashAt = (y: number): boolean =>
       kept.some((k) => {
-        const kh = labelWidth(k.text) / 2;
+        const kHalf = labelWidth(k.text, k.sub) / 2;
+        const kTall = labelHeight(k.sub);
         return (
-          Math.abs(c.x - k.x) < half + kh + GAP &&
-          Math.abs(y - k.y) < LABEL_H + GAP
+          Math.abs(c.x - k.x) < half + kHalf + GAP &&
+          y - tall < k.y + GAP &&
+          k.y - kTall < y + GAP
         );
       });
     // A name crowded by a bigger neighbour's lifts a row (or two) before
     // it gives way, so ships of one height side by side are all named.
     for (let lift = 0; lift <= MAX_LIFTS; lift += 1) {
       const y = c.y - lift * (LABEL_H + GAP);
-      if (y < LABEL_H) break;
+      if (y < tall) break;
       if (!clashAt(y)) {
-        kept.push({ id: c.id, text: c.text, x: c.x, y, on: c.on });
+        kept.push({
+          id: c.id,
+          text: c.text,
+          ...(c.sub ? { sub: c.sub } : {}),
+          x: c.x,
+          y,
+          on: c.on,
+        });
         break;
       }
     }

@@ -498,7 +498,10 @@ describe("her sister the Legend of the Seas's look (spec R4)", () => {
     expect(lr.blocks).toEqual(r.blocks);
     expect(lr.boats).toEqual(r.boats);
     expect(lr.funnels).toEqual(r.funnels);
-    expect(lr.lights).toEqual(r.lights);
+    // The same panes; only the AquaDome's night colours are hers (R1).
+    const panes = (x: typeof r) =>
+      x.lights.map((l) => ({ ...l, tint: undefined }));
+    expect(panes(lr)).toEqual(panes(r));
     expect(lr.boxes!.length).toBe(r.boxes!.length);
     expect(lr.slides!.map((s) => s.points)).toEqual(
       r.slides!.map((s) => s.points)

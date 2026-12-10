@@ -403,14 +403,28 @@ export default function LineUp({ onBack, liveries, onLivery }: LineUpProps) {
             <span
               key={l.id}
               data-testid={`shipwreck-lineup-label-${l.id}`}
-              className={`absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold sm:text-sm ${
+              className={`absolute -translate-x-1/2 -translate-y-full whitespace-nowrap px-2 py-0.5 text-center text-xs font-semibold sm:text-sm ${
+                l.sub ? "rounded-2xl" : "rounded-full"
+              } ${
                 l.on
                   ? "bg-sky-500 text-white shadow"
                   : "text-slate-900 drop-shadow-[0_1px_2px_rgba(255,255,255,0.95)] dark:text-white dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
               }`}
               style={{ left: l.x, top: l.y }}
             >
-              {l.text}
+              {l.sub ? (
+                <>
+                  <span className="block">{l.text}</span>
+                  <span
+                    data-testid={`shipwreck-lineup-label-sub-${l.id}`}
+                    className="block text-[11px] font-medium leading-3 sm:text-xs sm:leading-4"
+                  >
+                    {l.sub}
+                  </span>
+                </>
+              ) : (
+                l.text
+              )}
             </span>
           ))}
         </div>

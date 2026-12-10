@@ -41,11 +41,15 @@ import {
   shipToThree as shipThree,
   shipToThreeInto,
   portraitPullBack,
+  FOG_CLEAR_SHARE,
+  createFrameCache,
+  framesBySize,
   shotView,
   torpedoInView,
   underwaterView,
   type ShotContext,
   type ShotId,
+  type ShotLens,
   type V3,
   type View,
 } from "./cameraMath";
@@ -65,6 +69,7 @@ import type { SceneRuntime } from "./runtime";
 import { torpedoHole, trackSideY } from "./Torpedo";
 import { DIVE_FOV, DIVE_NEAR_M, diveFar } from "./diveCamera";
 import { insideFov, viewDirection, WALK_OUTSIDE_FOV } from "./walkCamera";
+import { sceneSettingsFor } from "./settings";
 
 /**
  * Every camera. `orbit` is the free camera: one finger orbits, pinch or the
@@ -139,6 +144,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     flyId: 0,
     lastTap: { at: -1e9, x: 0, y: 0 },
     shot: "" as string,
+    /** The portrait pull-back now (eased for a giant, see below). */
+    back: 1,
     down: { x: 0, y: 0, at: 0 },
     walked: false,
     dir: [0, 0, 0] as V3,
@@ -159,6 +166,18 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       own: [0, 0, 9] as [number, number, number],
       frame: createFrame(),
       rammer: [0, 0, 0] as V3,
+    }),
+    []
+  );
+  // A giant's framings, kept between frames; the screen's lens, rewritten
+  // in place (the fog read again only when the story or its time changes).
+  const framing = useMemo(createFrameCache, []);
+  const lensScratch = useMemo(
+    () => ({
+      lens: { aspect: 1, fovDeg: 42 } as ShotLens,
+      story: null as string | null,
+      time: undefined as string | null | undefined,
+      clearM: undefined as number | undefined,
     }),
     []
   );
@@ -508,6 +527,20 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
           hitScratch.out
         );
       }
+      // The screen (and the fog): a giant's shots fit her to it
+      // (`framesBySize`).
+      if (lensScratch.story !== story || lensScratch.time !== p.time) {
+        const mist = sceneSettingsFor(story, p.time).mist;
+        lensScratch.story = story;
+        lensScratch.time = p.time;
+        lensScratch.clearM = mist
+          ? mist.visibilityM * FOG_CLEAR_SHARE
+          : undefined;
+      }
+      const lens = lensScratch.lens;
+      lens.aspect = cam.aspect;
+      lens.fovDeg = cam.fov;
+      lens.clearM = lensScratch.clearM;
       const ctx: ShotContext = own
         ? {
             t: p.t,
@@ -520,6 +553,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             hitX: own.x,
             hitT: own.t,
             hitAt: p.track!.frames.length > 0 ? hitScratch.out : undefined,
+            lens,
+            framing,
           }
         : {
             t: p.t,
@@ -544,6 +579,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                     hitScratch.out
                   )
                 : undefined,
+            lens,
+            framing,
           };
       let view: View;
       let cut = false;
@@ -599,6 +636,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
         dampSpring(s.tgt, s.tgtV, view.target, 3.5, d);
         dampSpring(s.pos, s.posV, view.pos, 1.6, d);
       }
+      const giant = framesBySize(spec.id);
       // Portrait screens are narrow: stand further back so a shot framed
       // for landscape still fits the ship across.
       // (Across only: the height is the shot's, so a camera on the water
@@ -628,6 +666,14 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             )
           )
         );
+      // A giant's framed shot is fitted to this screen already (no
+      // pull-back); eased, so going under (a story shot again) never jumps.
+      if (giant) {
+        const want = view.framed ? 1 : back;
+        s.back =
+          snap || cut ? want : want + (s.back - want) * Math.exp(-2.5 * d);
+        back = s.back;
+      }
       camera.position.set(
         s.tgt[0] + (s.pos[0] - s.tgt[0]) * back,
         s.pos[1],

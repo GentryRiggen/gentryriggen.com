@@ -285,3 +285,64 @@ for (const [width, height] of [
     }
   });
 }
+
+for (const [width, height] of [
+  [1180, 820],
+  [390, 844],
+  [844, 390],
+]) {
+  test(`the whole row at ${width}x${height}: the Seas ships' whole names, overlapping nothing`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openLineUp(page);
+    await page.getByTestId("shipwreck-lineup-fit").click();
+    await settled(page);
+    for (const [id, name] of [
+      ["icon", "Icon"],
+      ["legend", "Legend"],
+      ["wonder", "Wonder"],
+    ]) {
+      const label = page.getByTestId(`shipwreck-lineup-label-${id}`);
+      await expect(label, id).toBeVisible();
+      await expect(label, id).toContainText(name);
+      await expect(
+        page.getByTestId(`shipwreck-lineup-label-sub-${id}`),
+        id
+      ).toHaveText("of the Seas");
+    }
+    // Every name's box, as drawn: on screen, and none on another.
+    const boxes = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          '[data-testid^="shipwreck-lineup-label-"]:not([data-testid*="-sub-"])'
+        ),
+      ].map((e) => {
+        const r = e.getBoundingClientRect();
+        return {
+          id: e.dataset.testid ?? "",
+          x0: r.left,
+          x1: r.right,
+          y0: r.top,
+          y1: r.bottom,
+        };
+      })
+    );
+    for (const b of boxes) {
+      expect(b.x0, b.id).toBeGreaterThanOrEqual(0);
+      expect(b.x1, b.id).toBeLessThanOrEqual(width);
+      expect(b.y0, b.id).toBeGreaterThanOrEqual(0);
+    }
+    const clashes: string[] = [];
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1)
+          clashes.push(`${a.id} / ${b.id}`);
+      }
+    expect(clashes).toEqual([]);
+  });
+}

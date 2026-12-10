@@ -608,6 +608,8 @@ export type ShotId =
 export interface View {
   pos: V3;
   target: V3;
+  /** Framed for the screen already (`frameBySize`): no portrait pull-back. */
+  framed?: boolean;
 }
 
 export interface ShotContext {
@@ -636,7 +638,29 @@ export interface ShotContext {
   /** Ram mode's straight run-in (`RammerSpec.path`): the run-in shot
    *  widens to hold both ships. */
   straightRunIn?: boolean;
+  /** The screen's lens: a giant (`framesBySize`) is framed to fit it. */
+  lens?: ShotLens;
+  /**
+   * The camera's framings of a giant, kept between frames (the scene's
+   * camera; tests leave it out to frame every call afresh).
+   */
+  framing?: FrameCache;
 }
+
+/** The camera's lens: the screen's shape (w / h) and vertical fov (°). */
+export interface ShotLens {
+  aspect: number;
+  fovDeg: number;
+  /**
+   * How far the air lets her be seen (fog: `FOG_CLEAR_SHARE` of its
+   * visibility): a framed shot stands no further from its target, though
+   * a narrow screen then crops her. Missing: `FRAME_MAX_M`.
+   */
+  clearM?: number;
+}
+
+/** Of a fog's visibility, how far a framed shot may stand from her. */
+export const FOG_CLEAR_SHARE = 0.8;
 
 function body(
   ctx: ShotContext,
@@ -858,22 +882,594 @@ const ON_BOARD: ReadonlySet<ShotId> = new Set(["deck", "astern"]);
 /**
  * The camera for a scripted shot; in a crossover, out from its target by
  * `crossoverScale` (above the water only: an underwater shot keeps its
- * murk, and a camera below its target keeps its height).
+ * murk, and a camera below its target keeps its height). A giant
+ * (`framesBySize`) on a known screen (`ctx.lens`) is framed by her own
+ * size instead (`frameBySize`), and the view says so (`framed`): every
+ * shot whose camera is over the sea, even looking down under it.
  */
 export function shotView(shot: ShotId, ctx: ShotContext): View {
   const v = storyShotView(shot, ctx);
+  if (ON_BOARD.has(shot) || v.pos[1] < 0) return v;
+  // (A giant's target can be under the sea from a camera over it: the
+  // story's waterline is above hers, 9 m down.)
+  if (ctx.lens && framesBySize(ctx.hull) && validLens(ctx.lens))
+    return ctx.framing
+      ? frameBySizeCached(
+          ctx.framing,
+          shot,
+          v,
+          ctx.bodies,
+          ctx.hull!,
+          ctx.breakX,
+          ctx.lens,
+          ctx.wall
+        )
+      : frameBySize(v, ctx.bodies, ctx.hull!, ctx.breakX, ctx.lens);
+  if (v.target[1] < 0) return v;
   const k = crossoverScale(ctx.hull, ctx.ship);
-  if (k <= 1 || ON_BOARD.has(shot) || v.pos[1] < 0 || v.target[1] < 0) return v;
+  return k <= 1 ? v : { ...v, pos: pulledBack(v, k) };
+}
+
+/**
+ * The camera `k` times as far from its target, the same way (a camera
+ * below its target keeps its height, so one on the water stays there).
+ */
+function pulledBack(v: View, k: number): V3 {
   const [tx, ty, tz] = v.target;
   const dy = v.pos[1] - ty;
-  return {
-    ...v,
-    pos: [
-      tx + (v.pos[0] - tx) * k,
-      dy > 0 ? ty + dy * k : v.pos[1],
-      tz + (v.pos[2] - tz) * k,
+  return [
+    tx + (v.pos[0] - tx) * k,
+    dy > 0 ? ty + dy * k : v.pos[1],
+    tz + (v.pos[2] - tz) * k,
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// The giants framed by their own size (seas upgrades R6)
+
+/**
+ * The giants: the Icon class and the Wonder (the cruise ships with their
+ * own deck cameras), 362–365 m long and 70–80 m tall. No story's shots
+ * hold them (a story's shots are framed for its own ship, and
+ * `crossoverScale`'s 2.2 still crops them on a phone or in a close shot),
+ * so their story shots that stand off them fit them to the screen.
+ */
+export function framesBySize(ship: ShipId | null | undefined): boolean {
+  return hasCruiseDeckViews(ship);
+}
+
+function validLens(lens: ShotLens): boolean {
+  return lens.aspect > 0 && lens.fovDeg > 0 && lens.fovDeg < 180;
+}
+
+/** Her share of the screen's width and height a framed shot fills at most. */
+export const FRAME_FILL = { x: 0.86, y: 0.78 } as const;
+
+/**
+ * A framed shot looks at her middle instead of its own target when that
+ * stands it this many times closer (its target far off her).
+ */
+export const FRAME_RECENTRE = 1.5;
+
+/** A framed shot stands at most this far from its target (m). */
+export const FRAME_MAX_M = 3000;
+
+/** Her bounding box in her ship frame (hull boxes and funnel tops). */
+interface ShipExtent {
+  x: [number, number];
+  y: [number, number];
+  z: [number, number];
+}
+
+const EXTENTS = new Map<ShipId, ShipExtent>();
+
+function extentOf(ship: ShipId): ShipExtent {
+  const known = EXTENTS.get(ship);
+  if (known) return known;
+  const boxes = hullBoxesFor(ship);
+  const spec = getShip(ship);
+  const e: ShipExtent = {
+    x: [
+      Math.min(...boxes.map((b) => b.x[0])),
+      Math.max(...boxes.map((b) => b.x[1])),
+    ],
+    y: [
+      Math.min(...boxes.map((b) => b.y[0])),
+      Math.max(...boxes.map((b) => b.y[1])),
+    ],
+    z: [
+      Math.min(...boxes.map((b) => b.z[0])),
+      Math.max(...boxes.map((b) => b.z[1]), ...spec.funnels.map((f) => f.topZ)),
     ],
   };
+  EXTENTS.set(ship, e);
+  return e;
+}
+
+/**
+ * What of her a shot must hold (three.js points): each body's box (the
+ * bow from the break forward, the stern aft of it) under its pose, cut at
+ * the sea: its corners above the water and where its edges cross it.
+ * Empty once she is all under.
+ */
+export function framePoints(
+  bodies: readonly BodyPose[],
+  ship: ShipId,
+  breakX: number | null
+): V3[] {
+  const e = extentOf(ship);
+  const out: V3[] = [];
+  for (const b of bodies) {
+    const xs: [number, number] =
+      breakX === null || b.part === "whole"
+        ? e.x
+        : b.part === "bow"
+          ? [Math.max(e.x[0], breakX), e.x[1]]
+          : [e.x[0], Math.min(e.x[1], breakX)];
+    const corners: V3[] = [];
+    for (let i = 0; i < 8; i += 1)
+      corners.push(
+        shipToThree(b, [xs[i & 1], e.y[(i >> 1) & 1], e.z[(i >> 2) & 1]])
+      );
+    for (const c of corners) if (c[1] >= 0) out.push(c);
+    // The 12 edges: corners one bit apart.
+    for (let i = 0; i < 8; i += 1)
+      for (const bit of [1, 2, 4]) {
+        const j = i | bit;
+        if (j === i) continue;
+        const a = corners[i];
+        const c = corners[j];
+        if (a[1] >= 0 === c[1] >= 0) continue;
+        const s = a[1] / (a[1] - c[1]);
+        out.push([a[0] + (c[0] - a[0]) * s, 0, a[2] + (c[2] - a[2]) * s]);
+      }
+  }
+  return out;
+}
+
+/**
+ * Whether every point is in front of a camera at `pos` looking at
+ * `target` and within `tanX`, `tanY` of its middle (tangents of the half
+ * angles across and up).
+ */
+export function pointsInFrame(
+  pos: readonly number[],
+  target: readonly number[],
+  points: readonly (readonly number[])[],
+  tanX: number,
+  tanY: number
+): boolean {
+  let fx = target[0] - pos[0];
+  let fy = target[1] - pos[1];
+  let fz = target[2] - pos[2];
+  const fl = Math.hypot(fx, fy, fz);
+  if (!(fl > 0)) return false;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  // Right = forward × up (world up), level; up = right × forward.
+  let rx = -fz;
+  let rz = fx;
+  const rl = Math.hypot(rx, rz);
+  if (rl < 1e-6) {
+    rx = 1;
+    rz = 0;
+  } else {
+    rx /= rl;
+    rz /= rl;
+  }
+  const ux = -rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy;
+  for (const p of points) {
+    const dx = p[0] - pos[0];
+    const dy = p[1] - pos[1];
+    const dz = p[2] - pos[2];
+    const depth = dx * fx + dy * fy + dz * fz;
+    if (depth <= 1) return false;
+    if (Math.abs(dx * rx + dz * rz) > tanX * depth) return false;
+    if (Math.abs(dx * ux + dy * uy + dz * uz) > tanY * depth) return false;
+  }
+  return true;
+}
+
+/** Whether a three.js point is inside her hull boxes (any body). */
+function insideHer(
+  p: readonly number[],
+  bodies: readonly BodyPose[],
+  boxes: readonly HullBox[]
+): boolean {
+  return bodies.some((b) => {
+    const q = threeToShip(b, p);
+    return boxes.some((x) => insideBox(q, x, 0.6));
+  });
+}
+
+/**
+ * How many times as far back (`pulledBack`) a view must stand for every
+ * point to fit within `tanX`, `tanY`, at most `maxM` from its target: at least 1 (`fits` false, and `k` the furthest, when even that
+ * far is not enough).
+ */
+function pullToFit(
+  v: View,
+  pts: readonly V3[],
+  tanX: number,
+  tanY: number,
+  maxM: number
+): { k: number; most: number; fits: boolean } {
+  const fits = (k: number) =>
+    pointsInFrame(pulledBack(v, k), v.target, pts, tanX, tanY);
+  const dist = Math.hypot(
+    v.pos[0] - v.target[0],
+    v.pos[1] - v.target[1],
+    v.pos[2] - v.target[2]
+  );
+  const most = Math.max(1, maxM / Math.max(dist, 1));
+  if (pts.length === 0 || fits(1)) return { k: 1, most, fits: true };
+  if (!fits(most)) return { k: most, most, fits: false };
+  let lo = 1;
+  let hi = most;
+  for (let i = 0; i < 24; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return { k: hi, most, fits: true };
+}
+
+/**
+ * A story shot framed by her own size: as far back from its target, the
+ * same way (`pulledBack`), as it takes for what of her is above the sea
+ * (`framePoints`: her length, her height, her list, trim or break) to fit
+ * `FRAME_FILL` of a screen this shape; never closer than the story's own
+ * shot, and never inside her. A target so far off her that she would
+ * fit only `FRAME_RECENTRE` times further back than from her middle, or
+ * not within `FRAME_MAX_M` (or the fog's `lens.clearM`) at all, moves to
+ * her middle, the camera with it (the same height, the same way across).
+ * All of her under the sea: framed by `lastAbove` (what of her was last
+ * above it) when given, else the story's own shot.
+ */
+export function frameBySize(
+  v: View,
+  bodies: readonly BodyPose[],
+  ship: ShipId,
+  breakX: number | null,
+  lens: ShotLens,
+  lastAbove?: readonly V3[]
+): View {
+  const { view, k } = frameFit(v, bodies, ship, breakX, lens, lastAbove).fit;
+  return { pos: pulledBack(view, k), target: view.target, framed: true };
+}
+
+interface FrameFit {
+  /** The view pulled back: the story's, or moved to her middle. */
+  fit: { view: View; k: number };
+  /** Whether it moved to her middle (`FRAME_RECENTRE`). */
+  centred: boolean;
+  /** What of her was framed (empty: all of her under, nothing to frame). */
+  pts: readonly V3[];
+}
+
+function frameFit(
+  v: View,
+  bodies: readonly BodyPose[],
+  ship: ShipId,
+  breakX: number | null,
+  lens: ShotLens,
+  lastAbove?: readonly V3[]
+): FrameFit {
+  const tanY = Math.tan((lens.fovDeg * Math.PI) / 360);
+  const tanX = tanY * lens.aspect * FRAME_FILL.x;
+  const tanV = tanY * FRAME_FILL.y;
+  const above = framePoints(bodies, ship, breakX);
+  const pts = above.length === 0 && lastAbove ? lastAbove : above;
+  const maxM = Math.min(FRAME_MAX_M, lens.clearM ?? Infinity);
+  let view = v;
+  let centred = false;
+  let fit = pullToFit(view, pts, tanX, tanV, maxM);
+  if (fit.k > 1) {
+    const lo = [Infinity, Infinity, Infinity];
+    const hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of pts)
+      for (let i = 0; i < 3; i += 1) {
+        lo[i] = Math.min(lo[i], p[i]);
+        hi[i] = Math.max(hi[i], p[i]);
+      }
+    const mid: V3 = [
+      (lo[0] + hi[0]) / 2,
+      (lo[1] + hi[1]) / 2,
+      (lo[2] + hi[2]) / 2,
+    ];
+    const there = pullToFit(centredOn(v, mid), pts, tanX, tanV, maxM);
+    if (!fit.fits || (there.fits && fit.k > FRAME_RECENTRE * there.k)) {
+      view = centredOn(v, mid);
+      centred = true;
+      fit = there;
+    }
+  }
+  const { most } = fit;
+  let { k } = fit;
+  // A shot whose way back runs through her: on out past her.
+  const boxes = hullBoxesFor(ship);
+  while (k < most && insideHer(pulledBack(view, k), bodies, boxes))
+    k = Math.min(most, k + 0.05);
+  return { fit: { view, k }, centred, pts: above };
+}
+
+/** `v` moved to look at `mid`: the same height, the same way across. */
+function centredOn(v: View, mid: V3): View {
+  return {
+    pos: [
+      mid[0] + v.pos[0] - v.target[0],
+      v.pos[1],
+      mid[2] + v.pos[2] - v.target[2],
+    ],
+    target: mid,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Framing the giants once in a while, not every frame
+
+/**
+ * Framing a giant (`frameFit`: two bisections over her box, her hull
+ * walked) costs too much for every frame on an iPad, and she changes
+ * slowly: a `FrameCache` keeps each shot's framing (its distance from its
+ * target and whether it looks at her middle) and frames her again only
+ * when the screen, the fog, her break or the shot's lens changed, when
+ * she or the shot moved a lot, or `FRAME_EVERY_S` after the last time
+ * when either moved at all; the camera's spring smooths between. In
+ * between, a frame costs a few sums and no allocation. It also keeps what
+ * of her was last above the sea, so she going all under keeps the shot
+ * where it was instead of snapping to the story's own.
+ */
+export interface FrameCache {
+  /** How many times she was framed (tests: proof it was reused). */
+  computes: number;
+  /** @internal */
+  readonly shots: Map<ShotId, FrameEntry>;
+  /** @internal What of her was last above the sea (her hull's). */
+  lastAbove: V3[];
+  /** @internal */
+  lastAboveHull: ShipId | null;
+}
+
+/** @internal One shot's framing, as it was framed. */
+interface FrameEntry {
+  hull: ShipId;
+  aspect: number;
+  fovDeg: number;
+  clearM: number;
+  breakX: number | null;
+  /** Her bodies' poses, flattened (part index, x, y, z, pitch, roll, yaw). */
+  pose: number[];
+  /** The story shot's offset from its target, and its target. */
+  off: V3;
+  target: V3;
+  wall: number;
+  /** Framed: the distance from the target, and her middle (centred). */
+  dist: number;
+  centred: boolean;
+  mid: V3;
+  /** Where her first body stood (three.js x, z): her middle rides with her. */
+  at: [number, number];
+  /** The view handed out (rewritten each frame: never kept by callers). */
+  out: View;
+}
+
+/** A framed shot is framed again at most this often while she moves (s). */
+export const FRAME_EVERY_S = 0.25;
+
+/** Moved less than this, a framing waits for `FRAME_EVERY_S` (m, rad). */
+const FRAME_STILL = { m: 0.05, rad: 0.0005 } as const;
+
+/** Moved more than this, she is framed again at once (m, rad). */
+const FRAME_JUMP = { m: 20, rad: 0.1 } as const;
+
+export function createFrameCache(): FrameCache {
+  return { computes: 0, shots: new Map(), lastAbove: [], lastAboveHull: null };
+}
+
+const PART_INDEX = { whole: 0, bow: 1, stern: 2 } as const;
+
+/** How far she or the shot moved since `e` was framed (largest m, rad). */
+function frameDrift(
+  e: FrameEntry,
+  v: View,
+  bodies: readonly BodyPose[]
+): { m: number; rad: number } {
+  let m = 0;
+  let rad = 0;
+  for (let i = 0; i < bodies.length; i += 1) {
+    const b = bodies[i];
+    const o = i * 7;
+    m = Math.max(
+      m,
+      Math.abs(b.x - e.pose[o + 1]),
+      Math.abs(b.y - e.pose[o + 2]),
+      Math.abs(b.z - e.pose[o + 3])
+    );
+    rad = Math.max(
+      rad,
+      Math.abs(b.pitch - e.pose[o + 4]),
+      Math.abs(b.roll - e.pose[o + 5]),
+      Math.abs(b.yaw - e.pose[o + 6])
+    );
+  }
+  // The shot: its target, and its offset (the way back, and how far).
+  const ox = v.pos[0] - v.target[0];
+  const oy = v.pos[1] - v.target[1];
+  const oz = v.pos[2] - v.target[2];
+  const la = Math.hypot(ox, oy, oz);
+  const lb = Math.hypot(e.off[0], e.off[1], e.off[2]);
+  const dot =
+    la > 0 && lb > 0
+      ? (ox * e.off[0] + oy * e.off[1] + oz * e.off[2]) / (la * lb)
+      : 1;
+  rad = Math.max(rad, Math.acos(Math.min(1, Math.max(-1, dot))));
+  m = Math.max(
+    m,
+    Math.abs(la - lb),
+    Math.abs(v.target[0] - e.target[0]),
+    Math.abs(v.target[1] - e.target[1]),
+    Math.abs(v.target[2] - e.target[2])
+  );
+  return { m, rad };
+}
+
+/** Whether `e` was framed for this screen, fog, hull, break and bodies. */
+function sameSetting(
+  e: FrameEntry,
+  hull: ShipId,
+  breakX: number | null,
+  lens: ShotLens,
+  bodies: readonly BodyPose[]
+): boolean {
+  if (
+    e.hull !== hull ||
+    e.breakX !== breakX ||
+    e.aspect !== lens.aspect ||
+    e.fovDeg !== lens.fovDeg ||
+    e.clearM !== (lens.clearM ?? Infinity) ||
+    e.pose.length !== bodies.length * 7
+  )
+    return false;
+  for (let i = 0; i < bodies.length; i += 1)
+    if (e.pose[i * 7] !== PART_INDEX[bodies[i].part]) return false;
+  return true;
+}
+
+/** Frames her for `shot` now, into its entry (made the first time). */
+function frameInto(
+  cache: FrameCache,
+  shot: ShotId,
+  v: View,
+  bodies: readonly BodyPose[],
+  hull: ShipId,
+  breakX: number | null,
+  lens: ShotLens,
+  wall: number
+): FrameEntry {
+  cache.computes += 1;
+  if (cache.lastAboveHull !== hull) {
+    cache.lastAbove.length = 0;
+    cache.lastAboveHull = hull;
+  }
+  const r = frameFit(v, bodies, hull, breakX, lens, cache.lastAbove);
+  if (r.pts.length > 0) {
+    cache.lastAbove.length = 0;
+    for (const p of r.pts) cache.lastAbove.push(p);
+  }
+  const { view, k } = r.fit;
+  let e = cache.shots.get(shot);
+  if (!e) {
+    e = {
+      hull,
+      aspect: 0,
+      fovDeg: 0,
+      clearM: 0,
+      breakX: null,
+      pose: [],
+      off: [0, 0, 0],
+      target: [0, 0, 0],
+      wall: 0,
+      dist: 0,
+      centred: false,
+      mid: [0, 0, 0],
+      at: [0, 0],
+      out: { pos: [0, 0, 0], target: [0, 0, 0], framed: true },
+    };
+    cache.shots.set(shot, e);
+  }
+  e.hull = hull;
+  e.aspect = lens.aspect;
+  e.fovDeg = lens.fovDeg;
+  e.clearM = lens.clearM ?? Infinity;
+  e.breakX = breakX;
+  e.pose.length = 0;
+  for (const b of bodies)
+    e.pose.push(PART_INDEX[b.part], b.x, b.y, b.z, b.pitch, b.roll, b.yaw);
+  for (let i = 0; i < 3; i += 1) {
+    e.off[i] = v.pos[i] - v.target[i];
+    e.target[i] = v.target[i];
+    e.mid[i] = view.target[i];
+  }
+  e.wall = wall;
+  e.centred = r.centred;
+  e.dist =
+    k *
+    Math.hypot(
+      view.pos[0] - view.target[0],
+      view.pos[1] - view.target[1],
+      view.pos[2] - view.target[2]
+    );
+  e.at[0] = bodies[0]?.x ?? 0;
+  e.at[1] = -(bodies[0]?.y ?? 0);
+  return e;
+}
+
+/**
+ * `frameBySize` through `cache`: framed again only when needed (see
+ * `FrameCache`), else the last framing (its distance, and her middle
+ * riding with her) applied to this frame's story shot. The view returned
+ * is the cache's own, rewritten on the next call for the same shot.
+ */
+export function frameBySizeCached(
+  cache: FrameCache,
+  shot: ShotId,
+  v: View,
+  bodies: readonly BodyPose[],
+  hull: ShipId,
+  breakX: number | null,
+  lens: ShotLens,
+  wall: number
+): View {
+  let e = cache.shots.get(shot);
+  if (!e || !sameSetting(e, hull, breakX, lens, bodies))
+    e = frameInto(cache, shot, v, bodies, hull, breakX, lens, wall);
+  else {
+    const drift = frameDrift(e, v, bodies);
+    const jumped = drift.m > FRAME_JUMP.m || drift.rad > FRAME_JUMP.rad;
+    const moved = drift.m > FRAME_STILL.m || drift.rad > FRAME_STILL.rad;
+    const due = wall - e.wall >= FRAME_EVERY_S || wall < e.wall;
+    if (jumped || (moved && due))
+      e = frameInto(cache, shot, v, bodies, hull, breakX, lens, wall);
+  }
+  return applyFrame(e, v, bodies);
+}
+
+/** The entry's framing on this frame's story shot, into `e.out`. */
+function applyFrame(e: FrameEntry, v: View, bodies: readonly BodyPose[]): View {
+  const out = e.out;
+  const pos = out.pos;
+  const target = out.target;
+  if (e.centred) {
+    // Her middle, moved as far as her first body moved since.
+    const b = bodies[0];
+    target[0] = e.mid[0] + (b ? b.x - e.at[0] : 0);
+    target[1] = e.mid[1];
+    target[2] = e.mid[2] + (b ? -b.y - e.at[1] : 0);
+    pos[0] = target[0] + v.pos[0] - v.target[0];
+    pos[1] = v.pos[1];
+    pos[2] = target[2] + v.pos[2] - v.target[2];
+  } else {
+    for (let i = 0; i < 3; i += 1) {
+      target[i] = v.target[i];
+      pos[i] = v.pos[i];
+    }
+  }
+  // As far back as framed (never closer than the shot), the same way.
+  const dist = Math.hypot(
+    pos[0] - target[0],
+    pos[1] - target[1],
+    pos[2] - target[2]
+  );
+  const k = Math.max(1, e.dist / Math.max(dist, 1e-9));
+  const dy = pos[1] - target[1];
+  pos[0] = target[0] + (pos[0] - target[0]) * k;
+  if (dy > 0) pos[1] = target[1] + dy * k;
+  pos[2] = target[2] + (pos[2] - target[2]) * k;
+  return out;
 }
 
 function storyShotView(shot: ShotId, ctx: ShotContext): View {

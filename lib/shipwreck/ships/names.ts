@@ -1,4 +1,4 @@
-import type { ShipId, ShipSpec } from "./types";
+import type { Opening, ShipId, ShipSpec } from "./types";
 
 /** Short names for small places (the title's chips, the line-up's labels),
  *  so all of them fit on an upright iPad. */
@@ -13,6 +13,21 @@ const SHORT_NAME: Partial<Record<ShipId, string>> = {
 
 export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
   return SHORT_NAME[spec.id] ?? spec.name;
+}
+
+/**
+ * The rest of a short name, for a label with room for a second line (the
+ * line-up's): "Icon" over "of the Seas" reads as her whole name where her
+ * painted name is too small to (1.41).
+ */
+const SUB_NAME: Partial<Record<ShipId, string>> = {
+  icon: "of the Seas",
+  legend: "of the Seas",
+  wonder: "of the Seas",
+};
+
+export function subNameOf(spec: Pick<ShipSpec, "id">): string | undefined {
+  return SUB_NAME[spec.id];
 }
 
 /** Ships that never sailed: they say so, with no year (R1). */
@@ -36,3 +51,34 @@ export function isGiant(spec: Pick<ShipSpec, "displacementT">): boolean {
 
 /** What her wreck tray and end card say about it, in kid words. */
 export const GIANT_NOTE = "She is so big that this crash only scratched her!";
+
+/**
+ * Her end card's next words when every hole opened only a side tank (the
+ * Seas upgrades' R5: her double hull, a wall 6 m in from her side, kept
+ * the sea out of her rooms), in words a six-year-old follows: no "double
+ * hull". One tank, or several.
+ */
+export const DOUBLE_HULL_NOTE =
+  "The sea only filled a small tank behind the hole.";
+export const DOUBLE_HULL_NOTE_MANY =
+  "The sea only filled small tanks behind the holes.";
+
+/**
+ * The double hull's words for a run's openings, or null: every opening is
+ * in one of her side tanks (a room with a port or starboard `span`), and
+ * there is at least one.
+ */
+export function doubleHullNote(
+  spec: Pick<ShipSpec, "compartments">,
+  openings: readonly Pick<Opening, "compartmentId">[]
+): string | null {
+  if (openings.length === 0) return null;
+  const tanks = new Set<string>();
+  for (const o of openings) {
+    const c = spec.compartments.find((r) => r.id === o.compartmentId);
+    const side = c?.span?.side;
+    if (side !== "port" && side !== "starboard") return null;
+    tanks.add(o.compartmentId);
+  }
+  return tanks.size === 1 ? DOUBLE_HULL_NOTE : DOUBLE_HULL_NOTE_MANY;
+}

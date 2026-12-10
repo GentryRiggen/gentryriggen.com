@@ -17,7 +17,9 @@ import {
   twinScrews,
   domeNormal,
   domePlan,
+  tintPanes,
 } from "../cruiseKit";
+import type { LightSpot } from "../titanicRecipe";
 
 /**
  * The cruise kit's builders on a small made-up ship: a 100 m box-ish hull,
@@ -301,5 +303,32 @@ describe("the cruise kit", () => {
       stern: { x: -50, z: 8, width: 8, height: 1 },
     });
     expect(names.map((n) => n.side)).toEqual(["port", "starboard", "aft"]);
+  });
+});
+
+describe("tintPanes", () => {
+  it("tints only the panes in [from, to), never lights pushed after", () => {
+    const lights: LightSpot[] = Array.from({ length: 10 }, (_, i) => ({
+      kind: "window",
+      p: [i, 0, 0],
+      n: [0, 1, 0],
+      w: 1,
+      h: 1,
+      deck: 0,
+      seed: 0.5,
+    }));
+    tintPanes(lights, 2, 6, [0xff00ff, 0x8800ff], 7031);
+    expect(lights.map((l) => l.tint !== undefined)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });

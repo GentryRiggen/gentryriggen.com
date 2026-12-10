@@ -1104,8 +1104,12 @@ test.describe("Shipwreck budget: the Icon", () => {
       return measure(page, "__shipwreckRenderInfo");
     };
     // Her default story: the Titanic's calm night, whose mirror draws her
-    // twice. The establishing shot: all of her, lit, on the sea.
-    const night = await at("/shipwreck?scene&ship=icon&quality=high", 30);
+    // twice, "Like the Titanic" (`&like=1`, as players see it, not her own
+    // physics). The establishing shot: all of her, lit, on the sea.
+    const night = await at(
+      "/shipwreck?scene&ship=icon&like=1&quality=high",
+      30
+    );
     record("shipwreck-icon", night);
     expect(night.calls, "shipwreck-icon: draw calls").toBeLessThanOrEqual(160);
     expect(night.triangles, "shipwreck-icon: triangles").toBeLessThanOrEqual(
@@ -1113,8 +1117,9 @@ test.describe("Shipwreck budget: the Icon", () => {
     );
     // Like for like with the Poseidon's party scene (the same night, the
     // same moment and camera): within its 34 draw calls and a quarter.
+    // "Like the Poseidon" (`&like=1`), as players see it.
     const party = await at(
-      "/shipwreck?scene&ship=icon&wreck=poseidon&quality=high",
+      "/shipwreck?scene&ship=icon&wreck=poseidon&like=1&quality=high",
       -35
     );
     record("shipwreck-icon-party", party);
@@ -1153,8 +1158,9 @@ test.describe("Shipwreck budget: the Wonder and the Legend", () => {
     };
     // Each on the Titanic's calm night at the Icon's moment and camera,
     // like for like with the Icon (the Wonder's default story; the
-    // Legend's is the Poseidon's party, cheaper still): held to the
-    // Icon's own budget (48 calls, 429,751 triangles).
+    // Legend's is the Poseidon's party, cheaper still), "Like the
+    // Titanic" (`&like=1`) as players see it: held to the Icon's own
+    // budget (48 calls, 429,751 triangles).
     const SHIPS = [
       { ship: "wonder", calls: 48, triangles: 429_751 },
       { ship: "legend", calls: 48, triangles: 429_751 },
@@ -1162,7 +1168,7 @@ test.describe("Shipwreck budget: the Wonder and the Legend", () => {
     for (const { ship, calls, triangles } of SHIPS) {
       const scene = `shipwreck-${ship}`;
       const night = await at(
-        `/shipwreck?scene&ship=${ship}&wreck=titanic&quality=high`,
+        `/shipwreck?scene&ship=${ship}&wreck=titanic&like=1&quality=high`,
         30
       );
       record(scene, night);

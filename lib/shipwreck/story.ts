@@ -9,13 +9,19 @@ import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
 import { getShip } from "./ships";
 import {
   GIANT_NOTE,
+  doubleHullNote,
   isGiant,
   MADE_UP,
   SAILING_TODAY,
   shortNameOf,
 } from "./ships/names";
 import { titanic } from "./ships/titanic";
-import type { Opening, ShipId, ShipSpec } from "./ships/types";
+import {
+  hullOpenings,
+  type Opening,
+  type ShipId,
+  type ShipSpec,
+} from "./ships/types";
 import type { SimEvent } from "./sim/events";
 import { eventsBetween, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
@@ -2205,6 +2211,9 @@ export interface EndContext {
   /** The Storstad crash: the rammer kept her bow in the hole (the What-if
    *  toggle "Storstad backs out" off; default false). */
   bowStays?: boolean;
+  /** The run's holes in her hull (a giant's double hull note; default
+   *  her real night's). */
+  openings?: readonly Opening[];
 }
 
 /**
@@ -2570,9 +2579,21 @@ export function endWords(
     const crossed = crossoverEnd(track, ship, holes, ctx, outcome);
     // A giant that floated (the Icon, 1.35.1): that the crash only
     // scratched her, so a Surprise! that barely floods her is the point.
+    // When every hole only opened a side tank, her double hull says why
+    // (Seas upgrades R5).
+    const tanks = doubleHullNote(
+      ship,
+      ctx.openings ?? hullOpenings(ship.realNight)
+    );
     const end =
       outcome === "floated" && isGiant(ship) && ship.cause !== "fire"
-        ? { ...crossed, lines: [...crossed.lines, GIANT_NOTE] }
+        ? {
+            ...crossed,
+            lines: [
+              ...crossed.lines,
+              tanks ? `${GIANT_NOTE} ${tanks}` : GIANT_NOTE,
+            ],
+          }
         : crossed;
     // A real ship sailing today (R6): her note says this was pretend.
     const today = sailingTodayNote(ship);

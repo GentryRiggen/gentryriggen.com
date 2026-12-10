@@ -2638,6 +2638,62 @@ of her pairs (`icon>fitzgerald`, `icon>poseidon`, `poseidon>icon`) reach
 `APPROACH_MAX_M` before using all of the rammer's energy (absorbed 25%,
 59% and 78%), so they join `LIMITED`. No other pair's row changed.
 
+### Surprise! measured, and the damage drawn on her (Seas upgrades R5)
+
+Every wreck the three giants can pick, run by their own physics
+(`likeStory: false`, real runs, portholes open; measured 9 December 2026
+for spec `2026-12-09-shipwreck-seas-upgrades-design.md`, R5). Each cell:
+outcome, most list, most trim, most water aboard. The Legend's numbers are
+the Icon's to the tonne (the same hull). "Holes went to" is the rooms the
+story's openings were moved into (`crossover.ts`: a hole goes into the
+side tank on its side first, `tanksN-s`/`-p`, 6 m in from her side; a
+mine's and a torpedo's into her main room there, `wtcN`; the wave's also
+into her superstructure boxes).
+
+| Wreck (cause)        | Holes went to (Icon / Wonder)                           | Icon and Legend                | Wonder                          |
+| -------------------- | ------------------------------------------------------- | ------------------------------ | ------------------------------- |
+| Titanic (iceberg)    | tanks5-s                                                | floated, 2.3°, 0.03°, 575 t    | floated, 2.7°, 0.03°, 623 t     |
+| Olympic (collision)  | wtc1 / wtc2                                             | floated, 0.0°, 0.09°, 1,073 t  | floated, 0.0°, 0.21°, 2,320 t   |
+| Lusitania (torpedo)  | tanks5-s                                                | floated, 2.3°, 0.03°, 575 t    | floated, 2.7°, 0.03°, 623 t     |
+| Empress (collision)  | tanks3-s / tanks4-s, tanks3-s                           | floated, 12.0°, 0.02°, 3,549 t | floated, 23.3°, 0.13°, 9,118 t  |
+| Fitzgerald (storm)   | tanks5-s, tanks5-p, tanks4-s (the shoal, on her bottom) | floated, 14.3°, 0.19°, 5,232 t | floated, 15.4°, 0.19°, 4,993 t  |
+| Carpathia (torpedo)  | tanks1–4-p / tanks1-p, 3-p, 4-p                         | sank at 252 min, 33°, 24°      | floated, 25.3°, 0.13°, 10,467 t |
+| Britannic (mine)     | wtc13                                                   | floated, 0.0°, 0.35°, 4,838 t  | floated, 0.0°, 0.38°, 4,731 t   |
+| Concordia (rocks)    | tanks2-p, tanks1-p                                      | floated, 12.2°, 0.11°, 4,198 t | floated, 8.3°, 0.08°, 2,200 t   |
+| Poseidon (wave)      | wtc1, tanks1–3-p, `lower`, `upper` (port)               | turned over, gone at 11 min    | capsized, keel up at her end    |
+| Normandie (fire)     | tanks1-p, 4-p, 5-p (her open side doors)                | aground, 23.4°, 17,918 t       | aground, 79°, 18,413 t          |
+| Arizona (bomb)       | tanks1-s, 4-s, 4-p, 5-s, 5-p                            | floated, 2.6°, 0.13°, 5,029 t  | floated, 2.2°, 0.14°, 4,920 t   |
+| Heritage (collision) | tanks3-p, `lower`                                       | aground, 11.4°, 3,221 t        | aground, 11.3°, 3,056 t         |
+
+A side tank fills to the sea's level through its hole in 20–40 minutes
+(its trapped air vents: honest physics) and then holds. The Olympic's and
+the Britannic's stories end level with a main room partly full: from over
+the sea, nothing at all would show.
+
+**Ruling (R5).** The physics stays. Each run's openings are drawn on her
+hull where the sim put them, from each opening's time, in any crossover
+run (Surprise!, Like the …, What if) of the three giants only
+(`showsHullDamage`: `noWreck` and `isGiant`; the Storstad and the Atlantic
+Asphalt unchanged): an iceberg's, rock's or shoal's seam a long thin
+scrape (each mark reaching halfway to the next along her side, so the
+seam reads as one); a torpedo's, mine's, bomb's or wave's a ragged round
+hole about √area across; a ram's a crumpled dent wider than its hole and
+reaching 4 m over her waterline (the rammer's stem stands over the sea).
+A fire opens no hull: none. White water pours in at each hole within 6 m
+of the surface while the track's fill of its room is rising and below
+full (`components/shipwreck/scene/hullDamageMarks.ts`, `HullDamage.tsx`,
+the jets in `Effects`' points). Her end card, when she floats and every
+hole only opened a side tank, adds "The sea only filled a small tank
+behind the hole." (`doubleHullNote`, `ships/names.ts`).
+
+**Follow-up (physics, every crossover): holes as deep as the damage.** A
+ram's, torpedo's, mine's or bomb's hole is moved into the 6 m side tank
+on its side and stops there; a real blow of that size tears past the
+tank's inner wall into the main room behind it. Opening the main room too
+(by the blow's depth: a ram's crush, a warhead's size) would change most
+rows above and every crossover onto a ship with wings, so it is its own
+change with its own measurement.
+
 ## The Legend of the Seas's data
 
 The Legend of the Seas (2026, the Icon class's third ship; not the 1995
@@ -2749,6 +2805,9 @@ whose spec is byte-for-byte unchanged):
 - **Paint.** Her own colours (white, a navy boot top, the blue wave
   sweeping up her bow, white funnels with a navy top; no company marks),
   then the cruise fun paints.
+
+Her Surprise! run in every wreck, and the damage drawn on her hull, are
+in the Icon's "Surprise! measured" table and ruling above.
 
 In the Titanic's night (`specFor("wonder")`, real run, portholes open:
 "Surprise!") the iceberg's six holes all land in her forward starboard

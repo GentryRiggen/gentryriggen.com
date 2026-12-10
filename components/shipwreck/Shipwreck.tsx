@@ -868,6 +868,7 @@ export default function Shipwreck() {
           portholesOpen: run!.choice.portholesOpen,
           hits: playback.getState().hits.length,
           firstHitS: firstHitS(playback.getState().openings),
+          openings: playback.getState().openings,
           storm: run!.mode === "real" ? "real" : run!.choice.storm,
           doorsClosed: run!.mode === "whatif" && run!.choice.doorsClosed,
           enginesStopped: run!.mode === "whatif" && run!.choice.enginesStopped,

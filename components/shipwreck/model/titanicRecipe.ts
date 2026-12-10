@@ -45,6 +45,13 @@ export interface LightSpot {
    * sparse pattern, which the scene reads); missing: dark then.
    */
   emergency?: true;
+  /**
+   * Her night glow's colour (sRGB hex) in place of the warm bulb: the
+   * Icon class's AquaDome (`ICON_CLASS_LOOKS[id].domeNight`). Missing: the
+   * warm bulb, as every other pane. By day it keeps the warm bulb too
+   * (`PANE_TINT_POWER`), so only her night changes.
+   */
+  tint?: number;
 }
 
 /** A box-shaped deck house: x and y extents, standing on z0. */

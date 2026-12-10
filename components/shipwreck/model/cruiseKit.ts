@@ -748,6 +748,27 @@ export function createPanes(
 }
 
 /**
+ * Coloured night lights (the Icon class's AquaDome, spec R1): the panes
+ * `from` up to (not including) `to` glow a colour of `palette` at night,
+ * pane by pane in a fixed pattern by index (`salt`); lights pushed after
+ * them keep their own. Repeat a colour in `palette` to weight it.
+ */
+export function tintPanes(
+  lights: LightSpot[],
+  from: number,
+  to: number,
+  palette: readonly number[],
+  salt: number
+): void {
+  if (palette.length === 0) return;
+  const end = Math.min(to, lights.length);
+  for (let i = Math.max(0, from); i < end; i += 1) {
+    const k = Math.floor(hash01(i - from, salt) * palette.length);
+    lights[i].tint = palette[Math.min(k, palette.length - 1)];
+  }
+}
+
+/**
  * The emergency mask (R7): a sparse fixed share of her panes stays lit on
  * her emergency power after the blackout (the scene reads it).
  */

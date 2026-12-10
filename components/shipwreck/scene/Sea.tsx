@@ -15,12 +15,14 @@ import {
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
+  Scene,
   ShaderMaterial,
   UniformsLib,
   UniformsUtils,
   Vector2,
   Vector3,
   Vector4,
+  WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
 import type { QualityTier } from "@/lib/shipwreck/playback";
@@ -599,16 +601,42 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
     pm[10] = m.clip.z + 1;
     pm[14] = m.clip.w;
 
-    mesh.visible = false;
-    runtime.reflecting = true;
-    const prev = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    gl.clear();
-    gl.render(scene, v);
-    gl.setRenderTarget(prev);
-    runtime.reflecting = false;
-    mesh.visible = true;
+    renderReflection(gl, scene, v, target, mesh, runtime);
   }, -0.5);
 
   return <primitive object={mesh} />;
+}
+
+/**
+ * The sea's reflection: the scene drawn from the mirrored camera into
+ * `target`, with the sea itself and what the reflection leaves out
+ * (`runtime.unmirrored`) hidden for its render only. Everything is put
+ * back even if the render throws: never a sea or a ship left hidden, or
+ * the next frame drawn into the reflection. (Outside the component: the
+ * React Compiler's lint skips a component with a try/finally.)
+ */
+function renderReflection(
+  gl: WebGLRenderer,
+  scene: Scene,
+  mirror: PerspectiveCamera,
+  target: WebGLRenderTarget,
+  mesh: Mesh,
+  runtime: SceneRuntime
+): void {
+  mesh.visible = false;
+  const left = runtime.unmirrored;
+  const leftShown = left?.visible ?? false;
+  if (left) left.visible = false;
+  runtime.reflecting = true;
+  const prev = gl.getRenderTarget();
+  try {
+    gl.setRenderTarget(target);
+    gl.clear();
+    gl.render(scene, mirror);
+  } finally {
+    gl.setRenderTarget(prev);
+    runtime.reflecting = false;
+    if (left) left.visible = leftShown;
+    mesh.visible = true;
+  }
 }

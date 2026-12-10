@@ -260,12 +260,14 @@ export const ULTIMATE_ABYSS = {
 /**
  * Her two faceted glass roofs (ours, placed by eye from photographs of her,
  * 2022–2025 [WP-W]): a long, low one forward on deck 16, over the front of
- * her towers' block, and the AquaTheater's at her stern on deck 5, its
+ * her towers' block, and the AquaTheater's at her stern from deck 5, its
  * crown up between the towers. Each a drop in plan, `aft` and `fore` m
- * either side of `x`, `halfWidthM` across, on a band of windows `drumM`
- * tall, its shell rising `riseM` over it. Not sim spaces (the forward one
- * stands in `top`, the stern one over `aquatheater`): the model draws them
- * and the camera keeps out of them.
+ * either side of `x`, `halfWidthM` across; `drumM` from its floor to the
+ * shell's foot: an open band `liftM` tall (the AquaTheater's, its roof up
+ * on posts so its pool, diving towers and seats show: seas spec R2) under a
+ * band of windows; its shell rising `riseM` over it. Not sim spaces (the
+ * forward one stands in `top`, the stern one over `aquatheater`): the
+ * model draws them and the camera keeps out of them.
  */
 export const WONDER_DOMES = {
   forward: {
@@ -274,17 +276,19 @@ export const WONDER_DOMES = {
     fore: 32,
     halfWidthM: 24,
     floorDeck: "16",
+    liftM: 0,
     drumM: 2.9,
     riseM: 6.5,
   },
   stern: {
     x: -168,
-    aft: 14,
+    aft: 11,
     fore: 18,
     halfWidthM: 15.5,
     floorDeck: "5",
-    drumM: 2.9,
-    riseM: 11,
+    liftM: 5.8,
+    drumM: 8,
+    riseM: 9,
   },
 } as const;
 /** Her bridge: at the towers' front (ours: deck and place by eye). */

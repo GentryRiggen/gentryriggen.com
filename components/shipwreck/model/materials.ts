@@ -574,10 +574,19 @@ function dazzleMaterial(
 }
 
 /**
+ * Where a coloured pane (`LightSpot.tint`) trades its warm bulb for its own
+ * colour, by `uPower`: none at or under the first (the scene's day trickle,
+ * `DAY_LIGHTS`, so her day look is unchanged), all from the second.
+ */
+export const PANE_TINT_POWER = [0.05, 0.15] as const;
+
+/**
  * Glass panes lit from inside: dark glass by day; at night each pane glows
  * a warm 2,500–3,000 K, a little different pane to pane, some left dark,
  * dimming with `uPower` and each deck's `uDeckPower`, flickering together
- * by circuit when `uFlicker` rises.
+ * by circuit when `uFlicker` rises. A tinted pane (`aTint.a` 1: the
+ * AquaDome's) glows its own colour at night instead; every other pane's
+ * `aTint` is white and 0, so its colour is exactly the warm bulb's.
  */
 function paneMaterial(light: LightUniforms): MeshStandardMaterial {
   const m = new MeshStandardMaterial({
@@ -595,6 +604,7 @@ attribute float aDeck;
 attribute float aSeed;
 attribute float aGlass;
 attribute float aEmergency;
+attribute vec4 aTint;
 uniform float uPower;
 uniform float uEmergency;
 uniform float uWreck;
@@ -622,7 +632,10 @@ float paneHash(float n) { return fract(sin(n) * 43758.5453123); }`
   vLight = max(vLight, aGlass * aEmergency * uEmergency * deckPower * 0.55);
   // Her wreck (the dive): every pane dark.
   if (uWreck > 0.0) vLight = 0.0;
-  vWarm = mix(vec3(1.0, 0.36, 0.09), vec3(1.0, 0.52, 0.2), fract(aSeed * 3.71));
+  vec3 warm = mix(vec3(1.0, 0.36, 0.09), vec3(1.0, 0.52, 0.2), fract(aSeed * 3.71));
+  // Her coloured night lights: the warm bulb by day, her colour at night.
+  float tinted = aTint.a * smoothstep(${PANE_TINT_POWER[0].toFixed(2)}, ${PANE_TINT_POWER[1].toFixed(2)}, uPower);
+  vWarm = mix(warm, aTint.rgb, tinted);
 }`
       );
     shader.fragmentShader = shader.fragmentShader
