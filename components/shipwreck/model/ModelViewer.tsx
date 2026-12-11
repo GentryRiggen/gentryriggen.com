@@ -92,6 +92,8 @@ const CAMERAS: Record<
   "bow-port": { pos: [245, 46, -150], target: [30, 18, 0] },
   gantry: { pos: [-20, 44, 48], target: [-50, 32, 6] },
   funnel: { pos: [-10, 66, 40], target: [-52, 56, 0] },
+  // A funnel from ahead (the Carnival Triumph's whale tail's V).
+  "funnel-ahead": { pos: [30, 62, 4], target: [-40, 52, 0] },
   rock: { pos: [-55, 9, -45], target: [-86, 4, -17] },
   dome: { pos: [40, 70, 60], target: [-3, 54, 0] },
   keel: { pos: [-230, 75, 120], target: [-80, 38, 0] },
@@ -204,6 +206,24 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     aerial: { pos: [-360, 260, -300], target: [10, 30, 0] },
     "stern-aerial": { pos: [-400, 300, 0], target: [-40, 30, 0] },
     keel: { pos: [-290, 90, 150], target: [-110, 40, 0] },
+  },
+  // The Carnival Triumph: 273 m, 14 decks, the tall forward block, the
+  // whale tail aft of midships, the corkscrew slide over the Lido.
+  triumph: {
+    bow: { pos: [300, 78, 230], target: [10, 30, 0] },
+    "bow-port": { pos: [290, 70, -240], target: [-6, 28, 0] },
+    stern: { pos: [-235, 46, 160], target: [-95, 26, 0] },
+    side: { pos: [0, 32, 560], target: [6, 32, 0] },
+    top: { pos: [6, 500, 24], target: [6, 0, 0] },
+    bridge: { pos: [175, 44, 52], target: [100, 36, 0] },
+    "boat-deck": { pos: [40, 30, 52], target: [0, 24, 16] },
+    "bow-close": { pos: [190, 26, 66], target: [118, 20, 0] },
+    "stern-close": { pos: [-185, 16, 58], target: [-120, 12, 0] },
+    astern: { pos: [-215, 42, 0], target: [-125, 30, 0] },
+    funnel: { pos: [-34, 58, 74], target: [-46, 53, 0] },
+    "funnel-ahead": { pos: [18, 60, 6], target: [-42, 53, 0] },
+    park: { pos: [62, 92, 48], target: [-8, 40, 0] },
+    keel: { pos: [-250, 72, 130], target: [-90, 30, 0] },
   },
   // The Normandie: 314 m, her three funnels high amidships, the
   // whaleback forward and the terraces aft.

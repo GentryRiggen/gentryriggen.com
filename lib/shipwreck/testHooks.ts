@@ -28,6 +28,7 @@ export interface ModelViewOptions {
     | "bow-port"
     | "gantry"
     | "funnel"
+    | "funnel-ahead"
     | "rock"
     | "dome"
     | "keel"
