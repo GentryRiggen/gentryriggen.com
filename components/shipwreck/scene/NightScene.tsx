@@ -41,6 +41,7 @@ import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
+import TriumphScene from "./TriumphScene";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
@@ -284,6 +285,16 @@ export default function NightScene({
             riverfront, the far bank and the bridge in her story. */}
         {story === "heritage" && (
           <ThaliaWharf key={`wharf-${spec.id}`} store={store} spec={spec} />
+        )}
+        {/* The Carnival Triumph's days adrift: her fire, the silly bits on
+            her decks, the tugs and the tow, Mobile at night. */}
+        {story === "triumph" && (
+          <TriumphScene
+            key={`triumph-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
         )}
         {spec.hoses && (
           <FireAtPier
