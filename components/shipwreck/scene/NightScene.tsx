@@ -62,6 +62,7 @@ import {
   SCENE_SETTINGS,
   dayLookOf,
   isDaylit,
+  isDays,
   sceneSettingsFor,
   sunDirection,
   type SceneSettings,
@@ -137,6 +138,9 @@ export default function NightScene({
   const settings = sceneSettingsFor(story, time);
   const real = SCENE_SETTINGS[story];
   const day = isDaylit(settings);
+  // Days and nights (the Carnival Triumph): the day sky and the stars,
+  // both following her clock (`runtime.days`).
+  const days = isDays(settings);
   useEffect(() => {
     runtime.stormLight = settings.stormLight ?? null;
   }, [runtime, settings]);
@@ -210,11 +214,22 @@ export default function NightScene({
           ship={story}
           seaDepthM={spec.seaDepthM}
           settings={settings}
+          clock={spec}
         />
         {/* The sky (none in fog on the water: the background is the
             fog's colour, `Environment`). */}
         <HideWhileDiving runtime={runtime} name="dive-hides-sky">
-          {day ? (
+          {days ? (
+            <>
+              <DaySky
+                sunDir={sunDir}
+                horizon={haze}
+                look={dayLookOf(settings)}
+                runtime={runtime}
+              />
+              <Sky dpr={dpr} runtime={runtime} starsOnly />
+            </>
+          ) : day ? (
             <DaySky
               sunDir={sunDir}
               horizon={haze}
@@ -358,9 +373,9 @@ export default function NightScene({
             // By day the sunlit paint must not glow: only the sun, its
             // glitter on the sea and the flashes bloom. In the storm her
             // lights and the far lights bloom, as at night.
-            luminanceThreshold={day ? 1.6 : 1}
+            luminanceThreshold={day || days ? 1.6 : 1}
             luminanceSmoothing={0.25}
-            intensity={day ? 0.9 : storm ? 1 : 1.25}
+            intensity={day ? 0.9 : days ? 1.1 : storm ? 1 : 1.25}
             mipmapBlur
             resolutionScale={quality === "high" ? 0.5 : 0.35}
           />

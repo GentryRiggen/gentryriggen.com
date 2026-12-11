@@ -248,6 +248,11 @@ interface SkyProps {
   headingDeg?: number;
   /** The shown frame's real seconds (the moon's clock). */
   runtime?: SceneRuntime;
+  /**
+   * Days and nights (`runtime.days`): only the stars, faded in at dusk
+   * and out at dawn; the day sky (`DaySky`) draws the dome.
+   */
+  starsOnly?: boolean;
 }
 
 /**
@@ -261,6 +266,7 @@ export default function Sky({
   clouds,
   headingDeg = 90,
   runtime,
+  starsOnly = false,
 }: SkyProps) {
   const sky = useMemo(() => {
     const group = new Group();
@@ -304,8 +310,10 @@ export default function Sky({
     stars.renderOrder = -9;
     stars.frustumCulled = false;
     group.add(dome, stars);
-    return { group, domeGeo, domeMat, starGeo, starMat };
-  }, [moon, clouds]);
+    // Days and nights: the day sky draws the dome.
+    if (starsOnly) dome.visible = false;
+    return { group, domeGeo, domeMat, starGeo, starMat, stars };
+  }, [moon, clouds, starsOnly]);
   const moonArr = useMemo(() => [0, 0, 0] as [number, number, number], []);
 
   useEffect(
@@ -324,6 +332,12 @@ export default function Sky({
     sky.starMat.uniforms.uPixelRatio.value = dpr;
     const under = state.camera.position.y < 0;
     sky.group.visible = !under;
+    if (starsOnly) {
+      // Days and nights: the stars only, as bright as the night is dark.
+      const k = runtime?.days?.stars ?? 0;
+      sky.starMat.uniforms.uFade.value = k;
+      sky.stars.visible = k > 0.01;
+    }
     if (moon) {
       const f = runtime?.frame;
       const m = moonAt(moon, moon.utcMs + (f ? f.realT : 0) * 1000);
@@ -416,13 +430,25 @@ interface DaySkyProps {
   zenith?: LinearRGB;
   /** Broken cloud's cover (0–1, `DaylightLook.clouds`); missing: clear. */
   clouds?: number;
+  /**
+   * Days and nights: the sun, the blue, the haze and the dawn glow from
+   * `runtime.days` each frame (uniforms only) over the props.
+   */
+  runtime?: SceneRuntime;
 }
 
 /**
  * The sky of a sunny afternoon: blue overhead, a pale haze at the horizon
  * the fog fades into, the sun's glow and disc. No stars. One draw call.
  */
-export function DaySky({ sunDir, horizon, look, zenith, clouds }: DaySkyProps) {
+export function DaySky({
+  sunDir,
+  horizon,
+  look,
+  zenith,
+  clouds,
+  runtime,
+}: DaySkyProps) {
   const sky = useMemo(() => {
     const geo = new SphereGeometry(RADIUS * 1.05, 32, 16);
     const mat = new ShaderMaterial({
@@ -473,6 +499,23 @@ export function DaySky({ sunDir, horizon, look, zenith, clouds }: DaySkyProps) {
   useFrame((state) => {
     sky.dome.position.copy(state.camera.position);
     sky.dome.visible = state.camera.position.y >= 0;
+    const d = runtime?.days;
+    if (d) {
+      const u = sky.mat.uniforms;
+      (u.uSunDir.value as Vector3).set(d.sunDir[0], d.sunDir[1], d.sunDir[2]);
+      (u.uSunColor.value as Color).setRGB(
+        d.sunColor[0],
+        d.sunColor[1],
+        d.sunColor[2]
+      );
+      (u.uZenith.value as Color).setRGB(d.zenith[0], d.zenith[1], d.zenith[2]);
+      (u.uHorizon.value as Color).setRGB(
+        d.horizon[0],
+        d.horizon[1],
+        d.horizon[2]
+      );
+      (u.uGlow.value as Color).setRGB(d.glow[0], d.glow[1], d.glow[2]);
+    }
   }, -0.7);
   return <primitive object={sky.dome} />;
 }

@@ -23,7 +23,8 @@ import {
   HemisphereLight,
   Vector3,
 } from "three";
-import type { ShipId } from "@/lib/shipwreck/ships/types";
+import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
+import { createDaysLight, daysClockS, daysLightInto } from "./days";
 import type { SceneRuntime } from "./runtime";
 import { meshGeometry, useGiglio } from "./Coast";
 import { snowAt, stormLightAt } from "./storm";
@@ -219,6 +220,8 @@ interface EnvironmentProps {
   seaDepthM: number;
   /** The ship's scene (night or afternoon). */
   settings: SceneSettings;
+  /** Her story's clock (days and nights follow it: `"days"`). */
+  clock?: Pick<ShipSpec, "clockStartS" | "clockLapse">;
 }
 
 export default function Environment({
@@ -226,7 +229,18 @@ export default function Environment({
   ship,
   seaDepthM,
   settings,
+  clock,
 }: EnvironmentProps) {
+  if (settings.timeOfDay === "days")
+    return (
+      <DaysEnvironment
+        runtime={runtime}
+        ship={ship}
+        seaDepthM={seaDepthM}
+        settings={settings}
+        clock={clock}
+      />
+    );
   if (settings.timeOfDay === "storm-dusk")
     return (
       <StormEnvironment
@@ -1190,6 +1204,193 @@ function StormEnvironment({
 
   return (
     <>
+      <primitive object={lights.sky} />
+      <primitive object={floor.m} />
+      <primitive object={lights.lamp} />
+      <primitive object={lights.lamp.target} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Days and nights (the Carnival Triumph's five days, `days.ts`).
+
+/** Her story's clock when none is given (the scene's own first frame). */
+const NO_CLOCK = { clockStartS: 12 * 3600 } as const;
+
+/**
+ * Days and nights from her story clock (spec R4): each frame the light of
+ * her clock's moment (`daysLightInto`) goes to `runtime.days` (priority
+ * −1.9, after the ship rig has sampled her frame), and from it the sun
+ * (a directional light, off once it has set), the sky light, the haze and
+ * the background; under the water the Gulf's blue, darker at night, over
+ * a sand floor 40 m down. Uniforms and light values only: nothing is
+ * allocated or recompiled as the hours pass (the lights are mounted from
+ * the first frame, the sun at 0 at night).
+ */
+function DaysEnvironment({
+  runtime,
+  seaDepthM: SEA_DEPTH,
+  settings,
+  clock = NO_CLOCK,
+}: EnvironmentProps) {
+  const { scene, camera } = useThree();
+  const heading = settings.headingDeg ?? 90;
+  const light = useMemo(() => createDaysLight(), []);
+  const fog = useMemo(() => new FogExp2(0xc4d4e2, 0.00004), []);
+  useEffect(() => {
+    scene.fog = fog;
+    scene.background = new Color(0xc4d4e2);
+    runtime.days = light;
+    return () => {
+      scene.fog = null;
+      scene.background = null;
+      if (runtime.days === light) runtime.days = null;
+    };
+  }, [scene, fog, runtime, light]);
+
+  const floor = useMemo(() => {
+    const map = sandTexture(DAY_LOOKS.morning.floorBase);
+    const mat = new MeshStandardMaterial({
+      color: 0xc8c0aa,
+      map,
+      roughness: 1,
+      metalness: 0,
+    });
+    const geo = new PlaneGeometry(24000, 24000);
+    const m = new Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.name = "sea-floor";
+    return { m, geo, mat, map };
+  }, []);
+  useEffect(() => {
+    floor.m.position.y = -SEA_DEPTH;
+  }, [floor, SEA_DEPTH]);
+  useEffect(
+    () => () => {
+      floor.geo.dispose();
+      floor.mat.dispose();
+      floor.map?.dispose();
+    },
+    [floor]
+  );
+
+  const lights = useMemo(() => {
+    const sun = new DirectionalLight(0xffffff, 0);
+    sun.name = "sun";
+    const sky = new HemisphereLight(0xffffff, 0x000000, 1);
+    sky.name = "skylight";
+    const lamp = new SpotLight(0xd8ecff, 0, DAY_LAMP_RANGE_M, 0.6, 0.6, 1.1);
+    lamp.name = "submersible-lamp";
+    return { sun, sky, lamp };
+  }, []);
+  const water = useMemo(() => new Color(), []);
+  const deep = useMemo(() => new Color(0x04182c), []);
+  const lightWater = useMemo(() => new Color(), []);
+  const diveBase = useMemo<DiveLightBase>(
+    () => ({ ambient: DAY_DIVE_AMBIENT, sun: 0 }),
+    []
+  );
+
+  // Her clock's light, once a frame, before anything reads it.
+  useFrame(() => {
+    const realT = runtime.frame?.realT ?? 0;
+    daysLightInto(daysClockS(clock, realT), heading, light);
+  }, -1.9);
+
+  useFrame((state) => {
+    const d = light;
+    const y = camera.position.y;
+    const under = y < 0;
+    const k = Math.min(1, Math.max(0, -y / SEA_DEPTH));
+    const walking = runtime.walkInfo?.phase === "deck";
+    lights.sun.position
+      .set(d.sunDir[0], d.sunDir[1], d.sunDir[2])
+      .multiplyScalar(1000)
+      .add(camera.position);
+    lights.sun.target.position.copy(camera.position);
+    lights.sun.target.updateMatrixWorld();
+    lights.sun.color.setRGB(d.sunColor[0], d.sunColor[1], d.sunColor[2]);
+    lights.sky.color.setRGB(d.skyColor[0], d.skyColor[1], d.skyColor[2]);
+    lights.sky.groundColor.setRGB(
+      d.skyGround[0],
+      d.skyGround[1],
+      d.skyGround[2]
+    );
+    const L = underLightOf(under ? runtime.underLight : 0);
+    if (under) {
+      // The Gulf's blue near the top (dark at night), deeper down.
+      water
+        .setRGB(d.under[0], d.under[1], d.under[2])
+        .lerp(deep, k * 0.85 * d.day)
+        .lerp(DEEP_FOG, (1 - d.day) * k);
+      if (L.lift > 0)
+        water.lerp(
+          lightWater
+            .setRGB(d.under[0], d.under[1], d.under[2])
+            .multiplyScalar(UNDER_LIGHT_DAY_GAIN),
+          L.lift
+        );
+      fog.color.copy(water);
+      fog.density =
+        lookUnderFog(
+          d.day > 0.5 ? "afternoon" : "night",
+          0.0075 + 0.004 * k - 0.002 * d.day,
+          runtime.walkLookUnder
+        ) * L.fog;
+      (scene.background as Color).copy(water);
+      lights.sun.intensity = d.sunIntensity * (0.45 - 0.33 * k);
+      lights.sky.intensity = walkAmbient(
+        (0.4 + 0.55 * d.day) * (1 - 0.5 * k) * L.ambient,
+        walking
+      );
+    } else {
+      fog.color.setRGB(d.horizon[0], d.horizon[1], d.horizon[2]);
+      fog.density = d.fogDensity;
+      (scene.background as Color).copy(fog.color);
+      lights.sun.intensity = d.sunIntensity;
+      lights.sky.intensity = walkAmbient(d.skyIntensity, walking);
+    }
+    floor.m.visible = under;
+    const lamp = lights.lamp;
+    lamp.intensity =
+      lookUnderLamp(
+        d.day > 0.5 ? "afternoon" : "night",
+        under ? Math.min(1, -y / 40) * (320 - 160 * d.day) : 0,
+        runtime.walkLookUnder
+      ) * L.lamp;
+    lamp.distance = runtime.walkLookUnder
+      ? LOOK_UNDER_LAMP_RANGE_M
+      : DAY_LAMP_RANGE_M;
+    if (runtime.dive) {
+      placeDiveLamp(state.camera, lamp.position, lamp.target.position);
+    } else {
+      lamp.position.copy(camera.position);
+      lamp.position.y += 1.5;
+      state.camera.getWorldDirection(lamp.target.position);
+      lamp.target.position.multiplyScalar(60).add(camera.position);
+    }
+    lamp.target.updateMatrixWorld();
+    runtime.underwater = under;
+    const dive = runtime.dive;
+    if (dive) {
+      diveBase.sun = d.sunIntensity * DAY_DIVE_SUN;
+      applyDiveLight(
+        dive.water,
+        fog,
+        scene.background as Color,
+        lamp,
+        lights.sky,
+        lights.sun,
+        diveBase
+      );
+    } else setLampShape(lamp, DAY_LAMP);
+  }, -0.8);
+
+  return (
+    <>
+      <primitive object={lights.sun} />
+      <primitive object={lights.sun.target} />
       <primitive object={lights.sky} />
       <primitive object={floor.m} />
       <primitive object={lights.lamp} />
