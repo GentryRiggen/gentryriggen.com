@@ -18,6 +18,7 @@ import {
 } from "../cameraMath";
 import { EMPRESS_SHOTS } from "../empressShots";
 import { HERITAGE_SHOTS } from "../heritageShots";
+import { TRIUMPH_SHOTS } from "../triumphShots";
 import { NORMANDIE_SHOTS } from "../normandieShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
@@ -96,6 +97,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return EMPRESS_SHOTS;
     case "heritage":
       return HERITAGE_SHOTS;
+    case "triumph":
+      return TRIUMPH_SHOTS;
     default:
       return TITANIC_SHOTS;
   }

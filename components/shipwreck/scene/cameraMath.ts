@@ -14,6 +14,7 @@ import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
+import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import { riverGround } from "./riverfront";
 import { HARBOUR_MOUTH, groundZ } from "./giglio";
 import {
@@ -613,7 +614,9 @@ export type ShotId =
   // The Empress's foggy night (empressShots.ts).
   | EmpressShot
   // The American Heritage's afternoon (heritageShots.ts).
-  | HeritageShot;
+  | HeritageShot
+  // The Carnival Triumph's days adrift (triumphShots.ts).
+  | TriumphShot;
 
 export interface View {
   pos: V3;
@@ -814,14 +817,16 @@ export function underwaterView(ctx: ShotContext): View {
  * Whether the run has something to follow (`cinematicShot`'s `hit`): a hole
  * in her side, or a storm run (the Fitzgerald's deck openings never reach
  * the playback, so a storm run has none yet is still a run, not the title's
- * calm ship).
+ * calm ship), or a ship adrift (the Carnival Triumph: a fire, no hole).
  */
 export function cinematicHit(
   openingCount: number,
   cause: ShipSpec["cause"],
   preview: boolean
 ): boolean {
-  return openingCount > 0 || (cause === "storm" && !preview);
+  return (
+    openingCount > 0 || ((cause === "storm" || cause === "adrift") && !preview)
+  );
 }
 
 /** Which scripted shot plays at `t` (cinematic camera). */
@@ -843,9 +848,7 @@ export function cinematicShot(
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
-  // Her days adrift get their own shots later; until then the calm
-  // afternoon shot, never the Titanic's iceberg night.
-  if (ship === "triumph") return "afternoon";
+  if (ship === "triumph") return hit ? triumphShot(t) : "gulf-calm";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -1550,6 +1553,19 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "river-rest":
     case "river-under":
       return heritageView(shot, ctx);
+    case "gulf-calm":
+    case "gulf-fire":
+    case "gulf-smoke":
+    case "gulf-adrift":
+    case "gulf-stink":
+    case "gulf-tent-city":
+    case "gulf-tugs":
+    case "gulf-tow":
+    case "gulf-tow-wide":
+    case "gulf-snap":
+    case "gulf-mobile":
+    case "gulf-cheer":
+      return triumphView(shot, ctx);
     case "storm":
     case "storm-beam":
     case "deck":

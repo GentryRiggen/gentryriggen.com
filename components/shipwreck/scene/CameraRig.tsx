@@ -613,7 +613,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                         : story === "heritage"
                           ? "river-midday"
                           : story === "triumph"
-                            ? "afternoon"
+                            ? "gulf-calm"
                             : "establishing";
         // Reduced motion: cut between the shots instead of flying.
         if (reducedMotion && shot !== s.shot) cut = true;

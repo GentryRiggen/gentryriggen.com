@@ -670,6 +670,13 @@ describe("cinematicHit", () => {
   });
 });
 
+describe("cinematicHit for a ship adrift (the Carnival Triumph)", () => {
+  it("follows her days with no hole; the title stays calm", () => {
+    expect(cinematicHit(0, "adrift", false)).toBe(true);
+    expect(cinematicHit(0, "adrift", true)).toBe(false);
+  });
+});
+
 describe("the Britannic's camera (1.4)", () => {
   const SEA = britannic.seaDepthM; // 120 m
   const boxes = hullBoxesFor("britannic");
