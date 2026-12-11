@@ -69,11 +69,18 @@ import type {
  *  them apart). */
 const HULL_WHITE = 0xeeeeea;
 const WHITE = 0xf3f3ef;
-const SHADE = 0xd9d9d3;
 const RECESS_SHADE = 0xb4b4ad;
+/** The balconies' back walls: in shadow under the deck over them, so the
+ *  balcony decks read as dark bands from any side. */
+const BALCONY_BACK = 0x2a323b;
+/** A window pane's glass is 0.84 of its size inside a white rim 0.08 a
+ *  side (`windowPaneGeometry`): panes this much wider than their pitch put
+ *  neighbours' rims on top of each other, a thin white divider between
+ *  unbroken glass. */
+const BAND = 1 / 0.92;
 const DECK_TOP = 0xd4d3cc;
 /** Her balconies' glass reads dark in every photograph. */
-export const TRIUMPH_GLASS = 0x2b3a4b;
+export const TRIUMPH_GLASS = 0x18222c;
 /** The bridge's, the restaurants' and the wings' big dark windows. */
 const GLASS_DARK = 0x1c252e;
 /** The aft pool's glass roof: its sides, and its vault catching the sky. */
@@ -98,9 +105,12 @@ const RECESS_INSET = 5.2;
 export const TRIUMPH_BOAT = { length: 10.4, beam: 3.7, depth: 2.0 };
 /** The balconies' depth (their back wall in from her side). */
 const BALCONY_DEPTH = 1.8;
-/** Balcony decks along most of her length (her real 6–8). */
+/** The white partitions between balconies, in from her side. */
+const PARTITION_DEPTH = 0.7;
+/** Balcony decks along most of her length (her real 6–8): 0.16–0.95,
+ *  round her aft quarters to the stern's terraces as her photographs. */
 export const TRIUMPH_BALCONY_DECKS = ["7", "8", "9"] as const;
-const BALCONY: [number, number] = [-104, 96];
+const BALCONY: [number, number] = [-116, 100];
 /** Balcony decks on the tall forward block only (her real 9–10). */
 export const TRIUMPH_UPPER_BALCONY_DECKS = ["10", "11"] as const;
 /** The tall forward block: 0.10–0.43 of her length. */
@@ -292,7 +302,7 @@ export function triumphRecipe(
       fwdEnd: FWD_END,
       span: BALCONY,
       depth: BALCONY_DEPTH,
-      shade: SHADE,
+      shade: BALCONY_BACK,
       tier: TIER,
       bridgeDeck: "8",
       roundFwd: 12,
@@ -309,7 +319,7 @@ export function triumphRecipe(
       fwdEnd: FWD_END,
       span: UPPER_BALCONY,
       depth: BALCONY_DEPTH,
-      shade: SHADE,
+      shade: BALCONY_BACK,
       tier: TIER,
       bridgeDeck: "none",
       roundFwd: 12,
@@ -395,52 +405,55 @@ export function triumphRecipe(
       ["2", 1, 1.4],
       ["3", 3, 1.25],
     ] as const)
-      row(-124, 127, 3.2, 0.05, id + k, (x) => {
+      row(-124, 127, 3.2, 0, id + k, (x) => {
         if (deck === "2" && x < -105 && x > -123) return;
         sideLight(x, Z(deck) + dz, s, 0, 0.7, 0.7, deck);
       });
     // Forward of the boats, decks 4–5: small windows round her name.
     for (const deck of ["4", "5"])
-      row(99, 129, 3.2, 0.1, 5 + k, (x) => {
+      row(99, 129, 3.2, 0, 5 + k, (x) => {
         if (Math.abs(x - bowNameX) < 10.5) return;
         sideLight(x, Z(deck) + 1.4, s, 0, 0.9, 0.9, deck);
       });
-    // Her restaurants aft, decks 4–5: big windows (two dark bands).
+    // Her restaurants aft, decks 4–5: two bands of glass round her
+    // quarters, one with the stern's.
     for (const deck of ["4", "5"])
       row(-126, -95, 3.1, 0, 7 + k, (x) =>
-        sideLight(x, Z(deck) + 1.45, s, 0, 2.5, 1.7, deck)
+        sideLight(x, Z(deck) + 1.4, s, 0, 3.1 * BAND, 2.0, deck)
       );
-    // Deck 6 over the boats: windows in threes, clear of her name.
-    row(-118, 120, 7.4, 0, 9 + k, (x) => {
+    // Deck 6 over the boats: one even row, clear of her name.
+    row(-118, 120, 2.4, 0, 9 + k, (x) => {
       if (Math.abs(x - sideNameX) < 15) return;
-      for (const dx of [-1.4, 0, 1.4])
-        sideLight(x + dx, Z("6") + 1.45, s, 0, 1.0, 1.2, "6");
+      sideLight(x, Z("6") + 1.45, s, 0, 1.2, 1.2, "6");
     });
-    // Her balcony doors, one a cabin.
+    // Her balconies: each cabin's glass wall across its whole bay, so the
+    // decks read as unbroken dark bands with a white divider a cabin.
     for (const deck of TRIUMPH_BALCONY_DECKS)
       row(BALCONY[0] + 1.8, BALCONY[1] - 1.8, 3.6, 0, 11 + k, (x) =>
-        sideLight(x, Z(deck) + 1.2, s, BALCONY_DEPTH, 1.5, 2.1, deck)
+        sideLight(x, Z(deck) + 1.25, s, BALCONY_DEPTH, 3.6 * BAND, 2.3, deck)
       );
     for (const deck of TRIUMPH_UPPER_BALCONY_DECKS)
       row(UPPER_BALCONY[0] + 1.8, UPPER_BALCONY[1] - 1.8, 3.6, 0, 13 + k, (x) =>
-        sideLight(x, Z(deck) + 1.2, s, BALCONY_DEPTH, 1.5, 2.1, deck)
+        sideLight(x, Z(deck) + 1.25, s, BALCONY_DEPTH, 3.6 * BAND, 2.3, deck)
       );
     // The balcony decks' ends: cabin windows.
     for (const deck of TRIUMPH_BALCONY_DECKS) {
-      row(AFT_END[deck] + 1.5, BALCONY[0] - 1, 2.8, 0, 15 + k, (x) =>
-        sideLight(x, Z(deck) + 1.45, s, 0, 1.4, 1.3, deck)
+      // Aft, round her quarters: the band carried on in glass.
+      row(AFT_END[deck] + 1.4, BALCONY[0] - 1.4, 2.8, 0, 15 + k, (x) =>
+        sideLight(x, Z(deck) + 1.3, s, 0, 2.8 * BAND, 2.1, deck)
       );
-      row(BALCONY[1] + 1.5, FWD_END[deck] - 6, 2.8, 0, 17 + k, (x) =>
-        sideLight(x, Z(deck) + 1.45, s, 0, 1.4, 1.3, deck)
+      // Forward to the bow's terraces: the band carried on in glass.
+      row(BALCONY[1] + 1.4, FWD_END[deck] - 6, 2.8, 0, 17 + k, (x) =>
+        sideLight(x, Z(deck) + 1.3, s, 0, 2.8 * BAND, 2.1, deck)
       );
     }
     for (const deck of TRIUMPH_UPPER_BALCONY_DECKS)
-      row(UPPER_BALCONY[1] + 1.5, FWD_END[deck] - 6, 2.8, 0, 19 + k, (x) =>
-        sideLight(x, Z(deck) + 1.45, s, 0, 1.4, 1.3, deck)
+      row(UPPER_BALCONY[1] + 1.4, FWD_END[deck] - 6, 2.8, 0, 19 + k, (x) =>
+        sideLight(x, Z(deck) + 1.3, s, 0, 2.8 * BAND, 2.1, deck)
       );
     // The Lido's restaurant: a band of big windows.
     row(AFT_END["10"] + 2, TRIUMPH_FWD_BLOCK[0] - 2, 2.8, 0, 21 + k, (x) =>
-      sideLight(x, Z("10") + 1.4, s, 0, 2.5, 1.7, "10")
+      sideLight(x, Z("10") + 1.4, s, 0, 2.8 * BAND, 1.8, "10")
     );
     // Deck 12 on the forward block: big windows under the Sky deck.
     row(TRIUMPH_FWD_BLOCK[0] + 2, FWD_END["12"] - 8, 3, 0, 23 + k, (x) => {
@@ -452,30 +465,28 @@ export function triumphRecipe(
   // the Lido's after glass (deck 10), nearly unbroken across her as in her
   // photographs; cabin windows on deck 3 and the terraces; deck 6's after
   // face carries her name.
-  for (const [deck, x0] of [
-    ["4", stern + 2],
-    ["5", stern + 2],
-    ["10", AFT_END["10"]],
+  for (const [deck, x0, bay] of [
+    ["4", stern + 2, 5.2],
+    ["5", stern + 2, 5.2],
+    // The terraces' after faces: aft-facing balconies, a band a deck.
+    ["7", AFT_END["7"], 3.6],
+    ["8", AFT_END["8"], 3.6],
+    ["9", AFT_END["9"], 3.6],
+    ["10", AFT_END["10"], 5.2],
   ] as const) {
-    const w = edge(x0) - 1.2;
-    const n = Math.max(1, Math.round((2 * w) / 5.2));
+    const w = edge(x0) - 0.8;
+    const n = Math.max(1, Math.round((2 * w) / bay));
     const pitch = (2 * w) / n;
     for (let i = 0; i < n; i += 1)
       panes.push(
         [x0, -w + pitch * (i + 0.5), Z(deck) + 1.4],
         [-1, 0, 0],
-        pitch - 0.25,
+        pitch * BAND,
         2.0,
         deck
       );
   }
-  for (const [deck, x0] of [
-    ["3", stern + 1.2],
-    ["7", AFT_END["7"]],
-    ["8", AFT_END["8"]],
-    ["9", AFT_END["9"]],
-  ] as const)
-    panes.aftFace(x0, Z(deck), deck);
+  panes.aftFace(stern + 1.2, Z("3"), "3");
   // The bow's terraces and the decks over the bridge: windows round their
   // rounded fronts.
   for (const [deck, x1, R] of [
@@ -514,8 +525,10 @@ export function triumphRecipe(
     ...balconyFronts(frame, {
       decks: TRIUMPH_BALCONY_DECKS,
       span: BALCONY,
-      depth: BALCONY_DEPTH,
-      runs: 20,
+      // Short partitions at the rail: seen along her side, deep ones
+      // hid the dark recess behind white fins.
+      depth: PARTITION_DEPTH,
+      runs: 14,
       pitch: 3.6,
       glass: TRIUMPH_GLASS,
       partition: WHITE,
@@ -523,7 +536,7 @@ export function triumphRecipe(
     ...balconyFronts(frame, {
       decks: TRIUMPH_UPPER_BALCONY_DECKS,
       span: UPPER_BALCONY,
-      depth: BALCONY_DEPTH,
+      depth: PARTITION_DEPTH,
       runs: 6,
       pitch: 3.6,
       glass: TRIUMPH_GLASS,
@@ -632,6 +645,29 @@ export function triumphRecipe(
         size: [2.6, 0.18, 0.18],
         color: WHITE,
       });
+  // The stern's terraces: a white bulwark round each one's after edge and
+  // sides (where the photographs show a white rail line a deck).
+  for (const [deck, over] of [
+    ["6", "7"],
+    ["7", "8"],
+    ["8", "9"],
+    ["9", "10"],
+  ] as const) {
+    const x0 = AFT_END[deck];
+    const x1 = AFT_END[over];
+    const w = edge(x0) - 0.15;
+    boxes.push({
+      c: [x0 + 0.12, 0, Z(over) + 0.5],
+      size: [0.24, 2 * w, 1.0],
+      color: WHITE,
+    });
+    for (const sy of SIDES)
+      boxes.push({
+        c: [(x0 + x1) / 2, sy * (edge((x0 + x1) / 2) - 0.12), Z(over) + 0.5],
+        size: [x1 - x0, 0.24, 1.0],
+        color: WHITE,
+      });
+  }
   // The pools, each in a white coping.
   for (const p of POOLS) {
     boxes.push({
@@ -648,21 +684,21 @@ export function triumphRecipe(
   // Blue loungers in rows on the sun terraces and the open decks (high
   // quality only).
   for (const s of SIDES) {
-    for (let x = -20; x <= 20; x += 2.2)
+    for (let x = -20; x <= 20; x += 2.6)
       boxes.push({
         c: [x, s * (edge(x) - 3.5), Z("11") + 1.6],
         size: [0.75, 1.9, 0.35],
         color: LOUNGER,
         lod: 2,
       });
-    for (let x = -112; x <= -102; x += 2.2)
+    for (let x = -112; x <= -102; x += 2.6)
       boxes.push({
         c: [x, s * 6, Z("11") + 0.2],
         size: [0.75, 1.9, 0.35],
         color: LOUNGER,
         lod: 2,
       });
-    for (let x = 30; x <= 46; x += 2.2)
+    for (let x = 30; x <= 44; x += 2.6)
       boxes.push({
         c: [x, s * 9, Z("14") + 0.2],
         size: [0.75, 1.9, 0.35],

@@ -2336,7 +2336,7 @@ funnel builds exactly as before (`funnelGeometry` returns early only for a
 
 | Tier   | Draws (day / night) | Triangles (viewer) |
 | ------ | ------------------- | ------------------ |
-| high   | 11 / 28             | 143,354            |
+| high   | 11 / 28             | 143,346            |
 | medium | 9                   | 91,938             |
 | low    | 9                   | 69,480             |
 
@@ -2354,6 +2354,13 @@ own story under tow (46, 288,647). The draws there are the scene's passes
   stern's terraces and forward into the bow's, the Lido's restaurant aft,
   and the tall forward block (two more balcony decks, deck 12's band of
   big windows under the Sky deck, the radar mast and two radomes).
+- **Balcony bands.** Each balcony deck reads as one unbroken dark band
+  (0.16–0.95 of her length, round her aft quarters, and on into the bow's
+  terraces): dark back walls (`BALCONY_BACK`), short white partitions at
+  the rail, and a glass pane a cabin sized so neighbours' white rims lie
+  on each other (`BAND`), a thin divider a cabin. The stern's restaurant
+  glass and the terraces' after faces are banded the same way; every other
+  window row is even, with no gaps. All panes: no new draw call.
 - **The bridge.** Dark windows round its rounded front on deck 9, wings
   out past her sides to 19 m with dark glass fronts.
 - **The whale tail.** Red trunk leaning aft, the fins' tips 65.5 m over
