@@ -3025,7 +3025,7 @@ function adriftEnd(
     outcome,
     title: `${ship.name} sank at ${storyClockText(ship, at)}`,
     lines: [
-      `She sank ${durationWords(storyClockS(ship, at))} after ${ship.fireNeverStarts ? "she set out" : "the fire"}. She lies ${depthWords(ship.seaDepthM)} down.`,
+      `She sank ${durationWords(storyClockS(ship, at))} after ${ship.fireNeverStarts ? "her trip home began" : "the fire"}. She lies ${depthWords(ship.seaDepthM)} down.`,
       "In real life she never sank: tugs towed her home to Mobile, Alabama.",
     ],
   };

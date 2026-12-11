@@ -134,7 +134,7 @@ function goesLike(wreck: WreckId): string {
     return `she lies down on her side at the wharf just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
-    return `she drifts and is towed home just as the ${name} was, at the same pace.`;
+    return `she drifts and is towed home just as the ${name} was.`;
   return `she goes down just as the ${name} did, at the same pace.`;
 }
 

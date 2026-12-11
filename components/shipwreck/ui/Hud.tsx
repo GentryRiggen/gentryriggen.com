@@ -22,7 +22,13 @@ import {
 } from "@/lib/shipwreck/interior";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
-import { firstHitS, sinceText, storyClockText } from "@/lib/shipwreck/story";
+import {
+  clockText,
+  firstHitS,
+  sinceText,
+  storyClockS,
+} from "@/lib/shipwreck/story";
+import { storyDay } from "@/lib/shipwreck/ships/clockLapse";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import {
   CAMERA_IDS,
@@ -346,11 +352,21 @@ export default function Hud({
               className={`${PANEL} inline-flex flex-col px-4 py-1.5`}
               aria-live="off"
             >
+              {/* A time-lapse story (the Carnival Triumph's days) names the
+                  day on its own small line, so the time fits a phone. */}
+              {ship.clockLapse && (
+                <span
+                  data-testid="shipwreck-clock-day"
+                  className="text-sm font-semibold uppercase tracking-wide text-sky-300 sm:text-base"
+                >
+                  Day {storyDay(ship, clockT)}
+                </span>
+              )}
               <span
                 data-testid="shipwreck-clock"
                 className="text-3xl font-semibold tabular-nums leading-tight text-white sm:text-4xl"
               >
-                {storyClockText(ship, clockT)}
+                {clockText(storyClockS(ship, clockT), ship.clockStartS)}
               </span>
               <span className="text-sm text-slate-300 sm:text-base">
                 {sinceText(clockT, ship, hits, firstHit)}
