@@ -365,6 +365,27 @@ Icon class's and the Normandie's bows into her reach it too: those 17
 pairs join `LIMITED`. Her Icon-class cousins (the Legend's rows are the
 Icon's) settle on the floor from her blow. No other pair's row changed.
 
+The Carnival Triumph (1.43, about 54,000 t at 21 knots) in ram mode,
+from `RAM_TABLE=1`:
+
+| Rammer → target      | Crush (m) | R_T used | Struck ship                                     | Rammer                 |
+| -------------------- | --------- | -------- | ----------------------------------------------- | ---------------------- |
+| (any) → triumph      | 3.6–17.8  | 44–100%  | afloat from every bow (6,400–14,300 t, level)   | afloat (32–8,500 t)    |
+| triumph → lusitania  | 13.4      | 100%     | **floor** (72,733 t)                            | afloat (2,013 t)       |
+| triumph → empress    | 10.0      | 100%     | **floor** (37,692 t)                            | afloat                 |
+| triumph → storstad   | 8.9       | 100%     | **sank** at 6 min                               | afloat (43,511 t)      |
+| triumph → fitzgerald | 11.4      | 51%      | **sank** at 8 min                               | afloat (43,509 t)      |
+| triumph → carpathia  | 9.8       | 100%     | **floor** (30,489 t)                            | afloat                 |
+| triumph → icon       | 24.2      | 88%      | **floor** (137,017 t, list 11.4°)               | afloat (4,820 t)       |
+| triumph → arizona    | 16.2      | 67%      | **sank** at 14 min (keel up)                    | afloat (43,511 t)      |
+| triumph → heritage   | 7.0       | 100%     | afloat, upright: the hole is all over the water | afloat (0 t)           |
+| triumph → (rest)     | 11.8–18.0 | 73–100%  | afloat (33–82,500 t, list up to 22°)            | afloat (2,000–4,800 t) |
+
+Her flared bow reaches `APPROACH_MAX_M` into the Fitzgerald, the Icon
+class, the Wonder and the Arizona, and the Poseidon's, the Icon class's,
+the Wonder's and the Normandie's bows into her do too: those 10 pairs
+join `LIMITED`. No other pair's row changed.
+
 What the table shows:
 
 - The Fitzgerald sinks in 7–8 minutes from every bow (her 44 m hold and

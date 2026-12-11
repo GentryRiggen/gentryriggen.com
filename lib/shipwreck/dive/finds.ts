@@ -151,6 +151,74 @@ const OLYMPIC: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Carnival Triumph never sank: she was mended after the fire and has
+ * sailed as the Carnival Sunrise since 2019 [triumphW]. She dives only
+ * when a What if or another ship's story sinks her. Positions are in her
+ * spec's frame (triumph.ts); none is `inModel` until her own model is
+ * built (she wears the Concordia's for now), so the dive draws a marker
+ * at each. Every card says she never sank or is still sailing.
+ */
+const TRIUMPH: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "CARNIVAL TRIUMPH, high on her bow.",
+    fact: "The real Carnival Triumph never sank. In 2019 she got a new name, Carnival Sunrise, and she is still sailing today.",
+    // High on her port bow flare (spec: the name's place): x 120, z 15,
+    // her side there 9.52 m out (halfBreadthAt(triumph, 120, 15)).
+    where: { on: "hull", x: 120, y: 9.6, z: 15 },
+    look: "name",
+    source: S.triumphW,
+  },
+  {
+    id: "funnel",
+    name: "Her funnel",
+    line: "Her red, white and blue funnel, shaped like a whale's tail.",
+    fact: "The real ship never sank. She was mended after the fire, and she is still sailing today.",
+    // Just over the top of her funnel (triumph.ts funnels[0]: x −40.5,
+    // top 56 m).
+    where: { on: "hull", x: -40.5, y: 0, z: 56.5 },
+    look: "funnel",
+    source: S.triumphW,
+  },
+  {
+    id: "slide",
+    name: "Her water slide",
+    line: "A long twisty slide, from her top deck down to a pool.",
+    fact: "Her corkscrew water slide is 214 feet long: as long as two blue whales! The real ship never sank.",
+    // On her top tier (triumph.ts superstructure[2], deck 14 at 44.8 m),
+    // over the Lido's pool, 0.5 m over the sim's box so the sub can come
+    // close (ours until her model draws the slide).
+    where: { on: "hull", x: 0, y: 10, z: 45.3 },
+    look: "hatch",
+    source: S.triumphCm,
+  },
+  {
+    id: "propeller",
+    name: "A propeller",
+    line: "One of her two propellers, under her back end.",
+    fact: "Electric motors turn her two propellers. After the fire there was no power to turn them, so she drifted. She never sank.",
+    // Her port screw's hub: the Concordia's (concordiaRecipe.ts hub x −123,
+    // y 7.2, z 2.95) moved by her LBP over the Concordia's (0.93).
+    where: { on: "hull", x: -114.4, y: 6.7, z: 2.75 },
+    look: "propeller",
+    source: S.triumphBma,
+  },
+  {
+    id: "red-bag",
+    name: "A red bag",
+    line: "A little red bag, tied shut tight. A bag from the Poop Cruise!",
+    fact: "With the toilets broken, people used red bags. Silly, but true! Everyone got home, and the real ship never sank.",
+    // By the starboard rail on her stern terraces (deck 9, 33.6 m; her
+    // side there about 16.2 m out), where the bags stood in rows (spec).
+    // A lump's marker until the dive gets a bag's.
+    where: { on: "hull", x: -110, y: -14, z: 34 },
+    look: "rock",
+    source: S.triumphLife,
+  },
+];
+
 const LUSITANIA: readonly DiveFind[] = [
   {
     id: "propeller",
@@ -1003,6 +1071,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   arizona: ARIZONA,
   empress: EMPRESS,
   heritage: HERITAGE,
+  triumph: TRIUMPH,
   icon: ICON,
   legend: LEGEND,
   wonder: WONDER,

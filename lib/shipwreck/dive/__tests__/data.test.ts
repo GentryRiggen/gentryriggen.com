@@ -92,6 +92,11 @@ describe("dive finds", () => {
       expect(cardText(f)).toMatch(/made-up|story/);
   });
 
+  it("says on every Carnival Triumph card that she never sank or still sails", () => {
+    for (const f of findsFor("triumph"))
+      expect(cardText(f)).toMatch(/never sank|still sailing/);
+  });
+
   it("says on every Concordia card that she was taken away in 2014", () => {
     for (const f of findsFor("concordia"))
       expect(cardText(f)).toContain("2014");
@@ -156,6 +161,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   empress: ["chairs", "light", "porthole", "propeller", "rudder", "bell"],
   // The American Heritage's spec (R16): parts of her known aboard.
   heritage: ["paddlewheel", "rocking-chair", "putting-green", "stacks"],
+  // The Carnival Triumph's spec (R17): she never sank, only a What if.
+  triumph: ["name", "funnel", "slide", "propeller", "red-bag"],
   // The seas upgrades' spec (RB6): no wreck of their own, finds of their own.
   icon: ["name", "aquadome", "slides", "pod"],
   legend: ["name", "slides", "aquadome", "pod"],
@@ -193,6 +200,9 @@ function specSources(): Set<string> {
     ),
     ...urls(
       block(read("2026-12-08-shipwreck-heritage-design.md"), "## Sources")
+    ),
+    ...urls(
+      block(read("2026-12-10-shipwreck-triumph-design.md"), "## Sources")
     ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")

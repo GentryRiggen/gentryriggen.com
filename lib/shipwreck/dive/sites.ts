@@ -122,6 +122,13 @@ const S = {
   wonderRcb: "https://royalcaribbeanblog.com/wonder-of-the-seas",
   wonderCin:
     "https://cruiseindustrynews.com/cruise-news/2021/02/sneak-peek-at-aquatheater-on-wonder-of-the-seas/",
+  triumphW: "https://en.wikipedia.org/wiki/Carnival_Triumph",
+  triumphBma:
+    "https://www.bahamasmaritime.com/wp-content/uploads/2020/10/BMA-Investigation-Report-Fire-onboard-the-Carnival-Triumph.pdf",
+  triumphCm:
+    "https://www.cruisemapper.com/deckplans/Carnival-Sunrise-567/deck27-6253",
+  triumphLife:
+    "https://houston.culturemap.com/news/travel/02-12-13-inside-the-nightmare-of-the-stranded-cruise-ship-sewage-running-down-walls-water-rationing",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -175,6 +182,38 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Solent off Cowes, England, 20 m down, in murky green water. No ship lies here for real: this is only a What if.",
     sources: [S.solentVis, S.olympicW],
+  },
+
+  // Her own story (the fire, 2013) never sinks her: nothing opens her
+  // hull. A What if, or another ship's story, can sink her in the Gulf of
+  // Mexico north of the Yucatán, where she drifted (her spec's 40 m, a
+  // number for the scene, not a place). No real wreck and no source for
+  // the life on that floor, so none is drawn (R34). The water is ours:
+  // warm, clear open-gulf blue, about 15 m to see (estimated).
+  triumph: {
+    story: "triumph",
+    place: "the Gulf of Mexico, north of Mexico's Yucatán coast",
+    realDepthM: 40,
+    water: {
+      surface: 0x2a86a8,
+      deep: 0x0b2a3c,
+      visibilityM: 15,
+      // Clear and shallow: some daylight reaches her 40 m floor.
+      lightGoneM: 120,
+    },
+    // A hull lying since her story's 2013 (only ever in a What if).
+    age: 0.3,
+    rusticles: false,
+    woodGone: false,
+    growth: "sparse",
+    // Pale carbonate sand (ours).
+    sediment: 0xb8ad8c,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(40),
+    intro:
+      "The Gulf of Mexico, 40 m down, in warm blue water. No ship lies here for real: this is only a What if.",
+    sources: [S.triumphW],
   },
 
   titanic: {
