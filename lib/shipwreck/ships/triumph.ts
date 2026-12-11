@@ -69,7 +69,8 @@ import type {
  * - R14, her upperworks: four boxes over deck 3 (decks 4–14): the stern's
  *   terraces to deck 9, the long main block to deck 11, the top tier
  *   (Lido and Spa to the Sky deck, 14 m either side of the centre line)
- *   and the low forward block to deck 8 (ours, from her photographs).
+ *   and the low forward block to deck 8 (ours, from her photographs; the
+ *   model draws the forward block full width, see the boxes).
  * - R14, her mass and stability: KG for an intact GM of 2.0 m (ours: a
  *   cruise ship's 1.5–3 m, as the Poseidon's): `TRIUMPH_KG`.
  * - R7, her clock: the fire at 05:27 [BMA] is the first event
@@ -166,6 +167,9 @@ export const DECK3_Z = triumphDeckZ(3);
 
 // ---------------------------------------------------------------------------
 // Hull (R14): the Concordia's cruise form at her particulars.
+
+/** The whale tail's fins' tips over the keel (Task 2). */
+export const TRIUMPH_FUNNEL_TOP_Z = 65.5;
 
 /** Her transom and stem top (LOA 272.82 m), the perpendiculars at ±115. */
 export const STERN_X = round(-LBP / 2 - 14.2, 0.01);
@@ -509,7 +513,8 @@ export const TRIUMPH_PIER = {
 
 // ---------------------------------------------------------------------------
 // Boats: 12 orange-canopied lifeboats a side on deck 4 (photographs, [BMA]
-// App. I), from x −76 to +64 (ours, from the photographs).
+// App. I), their middles from x −74 to +74 (0.23–0.82 of her length from
+// the bow, measured off her starboard broadside: Task 2, the model).
 
 export interface TriumphBoat {
   /** Index in `boat-lowered` events. */
@@ -527,7 +532,7 @@ function buildBoats(): TriumphBoat[] {
       out.push({
         index: out.length,
         side,
-        x: round(-76 + (140 * k) / (BOATS_A_SIDE - 1), 0.1),
+        x: round(-74 + (148 * k) / (BOATS_A_SIDE - 1), 0.1),
       });
   return out;
 }
@@ -639,7 +644,11 @@ export const triumph: ShipSpec = {
   superstructure: [
     // The stern's terraces (to deck 9), the main block (to deck 11), the
     // top tier (the Lido and Spa decks to the Sky deck) and the low
-    // forward block (to deck 8): ours, from her photographs.
+    // forward block (to deck 8): ours, from her photographs. The model
+    // draws her forward block full width to the Sky deck and her bridge to
+    // deck 10 (Task 2, measured off her broadside); these boxes stay as
+    // Task 1 calibrated her story and crossovers on them (widening them
+    // turned two crossover fates).
     { fromX: STERN_X + 1, toX: -100, topZ: triumphDeckZ(9) },
     { fromX: -100, toX: 100, topZ: triumphDeckZ(11) },
     { fromX: -75, toX: 92, topZ: triumphDeckZ(14), halfBreadthM: 14 },
@@ -653,13 +662,15 @@ export const triumph: ShipSpec = {
   scripted: [],
   crossoverBoats: CROSSOVER_BOATS,
   // One funnel, the whale tail, aft of midships (0.675 of her length from
-  // the bow, the photographs: 0.64–0.71), on a raised deck over deck 12;
-  // its top about 56 m over the keel (ours, by eye). It never falls.
+  // the bow, the photographs: 0.64–0.71), on a raised deck one level over
+  // the Lido's roof (its foot at deck 12's height); its fins' tips 65.5 m
+  // over the keel (Task 2, measured off her broadside: about 26 m over the
+  // Lido's roof). It never falls.
   funnels: [
     {
       x: round(STEM_X - 0.675 * LOA, 0.1),
       baseZ: triumphDeckZ(12),
-      topZ: 56,
+      topZ: TRIUMPH_FUNNEL_TOP_Z,
       dummy: false,
       falls: false,
     },

@@ -2315,3 +2315,90 @@ navy).
   high, simpler at medium, every second post at low.
 - Budget: about 126k triangles and 13 draws at high, 69k and 10 at
   medium, 47k and 10 at low (day stage).
+
+## The Carnival Triumph
+
+`triumphRecipe.ts` (spec `2026-12-10-shipwreck-triumph-design.md`, R15,
+R16): the Carnival Triumph (1999, "the Poop Cruise", 2013), a Destiny-class
+cruise ship, built from the cruise kit on her data (`triumph.ts`: the
+Concordia's cruise hull at her particulars, decks 1–14 with no 13, one
+funnel, 24 boats). Check her with `/shipwreck?model&ship=triumph` and
+`node scripts/shipwreck-model-shots.mjs <url> <dir> triumph [livery]`.
+
+New in the kit, for any later cruise ship: `whaleTailFunnel` (a
+`FunnelRecipe.whaleTail`, drawn by `whaleTail.ts`: a streamlined trunk
+leaning and swept aft, two fins in a shallow V lofted from streamlined
+sections, a white-edged swoosh in the top's colour, dark outlets),
+`corkscrewSlide` (a tube's points coiling down a tower) and `hullStripe`
+(painted line boxes just proud of her side, rising forward). Every other
+funnel builds exactly as before (`funnelGeometry` returns early only for a
+`whaleTail`).
+
+| Tier   | Draws (day / night) | Triangles (viewer) |
+| ------ | ------------------- | ------------------ |
+| high   | 11 / 28             | 143,354            |
+| medium | 9                   | 91,938             |
+| low    | 9                   | 69,480             |
+
+In the game (`e2e/perf.spec.ts`): `shipwreck-triumph`, her on the
+Titanic's calm night like for like with the Icon (48 draws, 289,647
+triangles; the Icon's 48 and 418,515), and `shipwreck-triumph-tow`, her
+own story under tow (46, 288,647). The draws there are the scene's passes
+(every cruise ship measures 48 on that night), not her parts.
+
+### Look notes
+
+- **Silhouette.** White from the waterline up: the hull to deck 3, the
+  boat recess on decks 4–5 (12 orange boats a side), a flush deck over
+  them, three balcony decks most of her length stepping down aft into the
+  stern's terraces and forward into the bow's, the Lido's restaurant aft,
+  and the tall forward block (two more balcony decks, deck 12's band of
+  big windows under the Sky deck, the radar mast and two radomes).
+- **The bridge.** Dark windows round its rounded front on deck 9, wings
+  out past her sides to 19 m with dark glass fronts.
+- **The whale tail.** Red trunk leaning aft, the fins' tips 65.5 m over
+  her keel, red over navy, a navy swoosh with a white edge up its after
+  side, red tip caps with dark outlets. Our own drawing: no logo.
+- **The Lido.** Open deck on the restaurant's roof, the main pool, the
+  slide's pool and two hot tubs (deep blue in white coping), rows of blue
+  loungers (high only), sun terraces either side, the funnel on its raised
+  deck aft of them, the aft pool under a glass roof.
+- **The slide.** Teal, 2.6 turns down a white tower with a teal head on the
+  forward block's after face, out into its pool.
+- **Paint.** White hull and upper works, a thin red stripe over a thin
+  navy line along her sides, rising to the bow; navy boot top over a dark
+  red bottom; orange boats.
+- **Names.** "CARNIVAL TRIUMPH" in navy sans capitals on both bows, along
+  both sides over the boats, over "NASSAU" on both quarters and across the
+  stern.
+- **Under water.** Twin screws on open shafts with A-brackets, twin
+  rudders, bow thrusters, a small bulb.
+
+### Her paint box (R16)
+
+- `carnival-2013` (default): as above.
+- `sunrise-2019`: the same white ship, the funnel blue with a red swoosh
+  and red undersides (our colours, no logo). Her name stays "CARNIVAL
+  TRIUMPH": a livery is paint only and every livery shares one name
+  texture, so the name can't change with the paint.
+- Fun paints: the cruise set (`cruiseFun()`), painted by `withFunPaint`.
+  Her hull white (`0xeeeeea`) differs from her upper works' (`0xf3f3ef`)
+  so a fun hull paint recolours the hull and not the tiers.
+
+### Assumptions and departures
+
+- Ruling: her real decks are about 3 m apart, the spec's 2.8 m, so from
+  the boats up each real deck is drawn one deck name higher (her balconies
+  on "7"–"9" and "10"–"11" forward, the bridge on "8"–"9", the Lido's open
+  deck on deck "10"'s roof). The sim's boxes are unchanged (widening them
+  changed her fates in the Concordia's and the Poseidon's wrecks); the
+  model draws the forward block full width over them.
+- Ruling: her boats moved to x −74 to +74 (0.23–0.82 of her length, her
+  photographs) and her funnel's top to 65.5 m (measured off her
+  broadside); her sim tests still pass.
+- Ruling: plain capitals where her photographs show the company's script
+  (spec anti-goals); no swoosh or logo on her hull.
+- The bow's flat-shaded plating and the stem's jagged shading are the
+  Concordia hull's (the same builder), not hers alone.
+- Viewer cameras for her: `bow-port`, `funnel`, `funnel-ahead`, `park`
+  (the Lido from above), `keel`.
