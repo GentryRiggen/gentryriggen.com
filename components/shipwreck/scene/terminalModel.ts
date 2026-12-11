@@ -383,18 +383,19 @@ function tower(L: Lists): void {
     { ...win, win: [6, 7] },
     { ...win, win: [6, 7] }
   );
-  // The crown: a stepped green glow, a dome, a spire.
-  const green: Look = { color: 0x2c6b46, glow: 0x3aff7a, glowK: 2.4 };
+  // The crown: a stepped green glow, a dome, a spire. A deep green at a
+  // modest strength: brighter glows wash out to white in the tone map.
+  const green: Look = { color: 0x2c6b46, glow: 0x12d84a, glowK: 0.9 };
   box(L, x - 11, x + 11, 196, 210, z - 11, z + 11, green);
   box(L, x - 7, x + 7, 210, 222, z - 7, z + 7, green);
   box(L, x - 3.5, x + 3.5, 222, 230, z - 3.5, z + 3.5, {
     ...green,
-    glowK: 3.2,
+    glowK: 1.2,
   });
   box(L, x - 0.6, x + 0.6, 230, 246, z - 0.6, z + 0.6, {
     color: 0xdddddd,
-    glow: 0xff4040,
-    glowK: 3,
+    glow: 0xff3030,
+    glowK: 1.4,
   });
 }
 

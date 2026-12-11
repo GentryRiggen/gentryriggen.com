@@ -551,8 +551,11 @@ const STINK_VERTEX = /* glsl */ `
     vSeed = iInfo.y;
     vIn = clamp((uT - iInfo.x) / 3.0, 0.0, 1.0);
     vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
-    // 2.6 m wide, 6 m tall, standing on its spot (cartoon-big).
-    mv.xy += vec2(position.x * 2.6, (position.y + 0.5) * 6.0) * step(0.001, vIn);
+    // 4 m wide, 8 m tall, standing on its spot (cartoon-big), growing with
+    // distance (up to 2.2 times from 150 m off) so they still read at the
+    // movie camera's distance.
+    float grow = clamp(-mv.z / 150.0, 1.0, 2.2);
+    mv.xy += vec2(position.x * 4.0, (position.y + 0.5) * 8.0) * grow * step(0.001, vIn);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -563,23 +566,28 @@ const STINK_FRAGMENT = /* glsl */ `
   varying float vSeed;
   varying float vIn;
   void main() {
-    float a = 0.0;
+    // Three thick wiggly lines, a bright cartoon green with a dark green
+    // outline, so they read against white decks and blue sea alike.
+    float core = 0.0;
+    float edge = 0.0;
     for (int k = 0; k < 3; k++) {
       float fk = float(k);
-      float x0 = 0.25 + 0.25 * fk;
+      float x0 = 0.22 + 0.28 * fk;
       float ph = vSeed * 6.283 + fk * 2.1;
-      float wig = sin(vUv.y * 11.0 - uTime * 2.6 + ph) * 0.07;
+      float wig = sin(vUv.y * 10.0 - uTime * 2.6 + ph) * 0.06;
       float d = abs(vUv.x - x0 - wig);
-      float line = 1.0 - smoothstep(0.03, 0.06, d);
       // Dashes drifting up, so the lines rise.
-      float dash = smoothstep(0.0, 0.08, fract(vUv.y * 1.3 - uTime * 0.32 + vSeed + fk * 0.37))
-        * (1.0 - smoothstep(0.62, 0.72, fract(vUv.y * 1.3 - uTime * 0.32 + vSeed + fk * 0.37)));
-      a = max(a, line * dash);
+      float f = fract(vUv.y * 1.3 - uTime * 0.32 + vSeed + fk * 0.37);
+      float dash = smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.66, 0.74, f));
+      core = max(core, (1.0 - smoothstep(0.045, 0.065, d)) * dash);
+      edge = max(edge, (1.0 - smoothstep(0.075, 0.095, d)) * dash);
     }
-    a *= smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y)) * vIn;
+    float fade = smoothstep(0.0, 0.1, vUv.y) * (1.0 - smoothstep(0.6, 1.0, vUv.y)) * vIn;
+    float a = edge * fade;
     if (a < 0.02) discard;
-    vec3 green = vec3(0.3, 0.9, 0.12) * (0.55 + 0.45 * uLight);
-    gl_FragColor = vec4(green, a * 0.95);
+    float k = 0.6 + 0.4 * uLight;
+    vec3 green = mix(vec3(0.05, 0.32, 0.04), vec3(0.42, 1.0, 0.12), core) * k;
+    gl_FragColor = vec4(green, a);
   }
 `;
 
