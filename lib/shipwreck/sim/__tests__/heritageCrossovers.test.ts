@@ -29,6 +29,7 @@ import { simulate } from "../run";
  * | Britannic          | aground | 80 t         | 1.6° port   |
  * | Costa Concordia    | aground | 2,600 t      | 0.1° port   |
  * | Poseidon           | aground | 1,800 t      | 9.9° port   |
+ * | Carnival Triumph   | aground |              | 0.7° port   |
  * | Icon of the Seas   | aground | 3,200 t      | 11.4° port  |
  * | Normandie          | aground | 4,600 t      | 7.4° port   |
  * | Arizona            | aground | 3,500 t      | 1.3° port   |
@@ -52,6 +53,7 @@ const AT_THE_WHARF: Record<Exclude<ShipId, "heritage">, Outcome> = {
   britannic: "aground",
   concordia: "aground",
   poseidon: "aground",
+  triumph: "aground",
   icon: "aground",
   legend: "aground",
   wonder: "aground",

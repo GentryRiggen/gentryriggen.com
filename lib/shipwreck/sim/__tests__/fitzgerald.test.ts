@@ -286,14 +286,15 @@ describe("the Edmund Fitzgerald's data", () => {
     expect(fitzgerald.descentTimeScale).toBe(1);
     // The liners keep theirs (their golden runs are unchanged); the
     // Carpathia's way down is also in real time (ruling R22).
-    // The Concordia's, the Poseidon's, the Icon class's and the Wonder's one funnel never falls
-    // either (`falls: false`), nor the Normandie's three (they lay down
-    // with her).
+    // The Concordia's, the Poseidon's, the Carnival Triumph's, the Icon
+    // class's and the Wonder's one funnel never falls either (`falls:
+    // false`), nor the Normandie's three (they lay down with her).
     for (const id of SHIP_IDS.filter(
       (k) =>
         k !== "fitzgerald" &&
         k !== "concordia" &&
         k !== "poseidon" &&
+        k !== "triumph" &&
         k !== "icon" &&
         k !== "legend" &&
         k !== "wonder" &&

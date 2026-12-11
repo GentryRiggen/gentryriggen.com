@@ -225,7 +225,8 @@ export const FINISHER_SPOT = "finisher";
 export function whatIfSpots(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
   // A fire's What if is the water and the sea cocks (`SimOptions`), no spots.
-  if (spec.cause === "fire") return [];
+  // Nothing opened an adrift ship's hull (the Carnival Triumph): none.
+  if (spec.cause === "fire" || spec.cause === "adrift") return [];
   if (spec.cause === "storm") {
     const deck = spec.deckOpenings ?? [];
     const spots = deck.filter((d) => d.kind === "hatch").map((d) => d.id);
@@ -261,6 +262,8 @@ export function whatIfOpenings(
   // A fire's openings are her own (cargo ports and doors on her side,
   // open that day) whatever is chosen: her What if is `SimOptions`.
   if (spec.cause === "fire") return [...spec.realNight];
+  // Adrift (the Carnival Triumph): nothing opens her hull, whatever is chosen.
+  if (spec.cause === "adrift") return [];
   if (spec.cause === "storm") return stormOpenings(spec, ids);
   if (spec.cause === "torpedo")
     return spec.torpedo
@@ -380,7 +383,7 @@ function stormOpenings(spec: ShipSpec, ids: readonly string[]): RunOpening[] {
  */
 export function whatIfRealIds(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
-  if (spec.cause === "fire") return [];
+  if (spec.cause === "fire" || spec.cause === "adrift") return [];
   // An air raid's real spot: where the big bomb struck.
   if (spec.cause === "bomb") return spec.bomb ? [spec.bomb.spot] : [];
   if (spec.cause === "storm") {
@@ -2301,6 +2304,12 @@ function watch(w: World): void {
           dyn = i;
           break;
         }
+    // Her blackout at a time (`blackout.atT`, a rule: the Carnival
+    // Triumph's engine-room fire stopped her generators).
+    if (out?.atT !== undefined && !w.lightsOut && w.t >= out.atT) {
+      w.lightsOut = true;
+      emit(w, "lights-out");
+    }
     // Her blackout by list (`blackout.listDeg`, a rule).
     if (
       out?.listDeg !== undefined &&
@@ -2805,7 +2814,8 @@ function step(w: World): void {
             w.spec.cause === "rocks" ||
             w.spec.cause === "collision" ||
             w.spec.cause === "fire" ||
-            w.spec.cause === "bomb") &&
+            w.spec.cause === "bomb" ||
+            w.spec.cause === "adrift") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&

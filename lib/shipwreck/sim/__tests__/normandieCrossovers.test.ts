@@ -28,6 +28,7 @@ import { simulate } from "../run";
  * | Costa Concordia             | aground | 25°       | 5,700 t            |
  * | Poseidon                    | aground | 26°       | 9,000 t            |
  * | Icon of the Seas            | aground | 23°       | 17,900 t           |
+ * | Carnival Triumph            | aground | 23°       |                    |
  * | American Heritage           | capsized | over at 85 min | 670 t        |
  * | Atlantic Asphalt            | floated | 0°        | 240 t              |
  * | Arizona                     | aground | 79°       | (her own run)      |
@@ -44,7 +45,8 @@ import { simulate } from "../run";
  * compartments and no wing bunkers, so a hole on one side does not list
  * her), except the Poseidon's wave, which turns her over, and the
  * Heritage's wharf, where she comes to sit on the river bed (moored, so
- * aground). The Icon of the Seas has no wreck of her own, so there is no
+ * aground). In the Carnival Triumph's days adrift nothing opens her: she
+ * takes the list (3.4°) and is towed to Mobile. The Icon of the Seas has no wreck of her own, so there is no
  * Normandie in it.
  */
 
@@ -65,6 +67,7 @@ const IN_FIRE: Record<Other, string> = {
   britannic: "aground",
   concordia: "aground",
   poseidon: "aground",
+  triumph: "aground",
   icon: "aground",
   legend: "aground",
   wonder: "aground",
@@ -83,6 +86,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "capsized",
+  triumph: "floated",
   heritage: "aground",
   arizona: "aground",
 };

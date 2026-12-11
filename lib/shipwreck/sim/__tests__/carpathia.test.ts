@@ -72,6 +72,7 @@ describe("the Carpathia's data", () => {
       "britannic",
       "concordia",
       "poseidon",
+      "triumph",
       "icon",
       "legend",
       "wonder",

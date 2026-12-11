@@ -64,6 +64,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // The story's sea, place and time.
     seaDepthM: story.seaDepthM,
     clockStartS: story.clockStartS,
+    // The story's time-lapse (the Carnival Triumph's days adrift): hers
+    // only in her own story.
+    clockLapse: story.clockLapse,
     cause: story.cause,
     realNight,
     scripted: scriptedFor(host, story),
@@ -142,7 +145,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
           ...story.blackout,
           compartmentId: map.compartmentId(story.blackout.compartmentId),
         }
-      : host.blackout,
+      : hostBlackout(host),
     torpedo: story.torpedo ? torpedoFor(story.torpedo, map) : undefined,
     // What struck the story's ship strikes her at the same share of her
     // length, on the same side (its holes are moved the same way); when
@@ -174,6 +177,19 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     spec.torpedo = lusitaniaStyleTorpedo(story, map);
   if (spec.torpedo) spec.realNight = torpedoRealNight(spec, spec.torpedo);
   return spec;
+}
+
+/**
+ * Her own blackout in another ship's story: its water rule (and list rule)
+ * only. A blackout at a time (`atT`, the Carnival Triumph's fire) is her
+ * own story's, so it stays there.
+ */
+function hostBlackout(host: ShipSpec): ShipSpec["blackout"] {
+  const own = host.blackout;
+  if (!own || own.atT === undefined) return own;
+  const { atT: _atT, ...rest } = own;
+  void _atT;
+  return rest;
 }
 
 /**
@@ -533,7 +549,17 @@ function heelFor(
       y: map.y(h.rock.y),
       z: map.z(h.rock.z),
     };
-  if (h.muster) out.muster = { ...h.muster, y: map.y(h.muster.y) };
+  // Weight moved across her: to the same share of her beam; a story's
+  // list weight (`perDisplacement`, the Carnival Triumph's bilge water)
+  // scaled by her displacement, so she lists about as much.
+  if (h.muster)
+    out.muster = {
+      ...h.muster,
+      y: map.y(h.muster.y),
+      massT: h.muster.perDisplacement
+        ? h.muster.massT * (host.displacementT / story.displacementT)
+        : h.muster.massT,
+    };
   return out;
 }
 

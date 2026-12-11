@@ -1,0 +1,201 @@
+import {
+  SHIPS,
+  SHIP_IDS,
+  WRECK_IDS,
+  specFor,
+  type ShipId,
+  type WreckId,
+} from "../../ships";
+import { TRIUMPH_SHELTER_T, triumph } from "../../ships/triumph";
+import { endWords } from "../../story";
+import { createSimRunner, simulate } from "../run";
+import { createStoryReplayRunner } from "../storyReplay";
+
+/**
+ * The Carnival Triumph's days adrift for every ship, and the Carnival
+ * Triumph in every other wreck (spec R13): each run plays to an end the
+ * sim already has, its frames finite (a sims-lane test: jest.sims.js).
+ * Real runs, portholes open, as `crossoverRuns`.
+ *
+ * Every ship in her days adrift: nothing opens her, her power goes at
+ * the fire, she takes the list's weight (scaled by her displacement over
+ * the Triumph's, moved by her beam) and is towed to Mobile; her shelter
+ * ends the run at shown 4,500, floating steady first. Her own physics
+ * (the "Surprise!" run) lists her by her own stability:
+ *
+ * | Ship in her days adrift | Outcome | List (stbd) |
+ * | ----------------------- | ------- | ----------- |
+ * | Titanic                 | floated | 8.2°        |
+ * | Olympic                 | floated | 8.2°        |
+ * | Lusitania               | floated | 8.6°        |
+ * | Empress of Ireland      | floated | 5.6°        |
+ * | Storstad                | floated | 5.6°        |
+ * | Edmund Fitzgerald       | floated | 1.7°        |
+ * | Carpathia               | floated | 3.9°        |
+ * | Britannic               | floated | 10.4°       |
+ * | Costa Concordia         | floated | 4.4°        |
+ * | Poseidon                | floated | 4.9°        |
+ * | Icon of the Seas        | floated | 5.3°        |
+ * | Legend of the Seas      | floated | 5.3°        |
+ * | Wonder of the Seas      | floated | 5.2°        |
+ * | American Heritage       | floated | 0.9°        |
+ * | Atlantic Asphalt        | floated | 1.8°        |
+ * | Normandie               | floated | 3.4°        |
+ * | Arizona                 | floated | 5.6°        |
+ *
+ * "Just like the real wreck" (the default, `createStoryReplayRunner`)
+ * copies her own run: every ship lists her 4.98° and is towed home.
+ *
+ * The Carnival Triumph in each other wreck (minutes after its first event):
+ *
+ * | Triumph in the wreck of | Outcome | Notes                                   |
+ * | ----------------------- | ------- | --------------------------------------- |
+ * | Titanic                 | sank    | gone at 189 min                         |
+ * | Olympic                 | floated | the Hawke crash: reaches Cowes Roads    |
+ * | Lusitania               | sank    | gone at 112 min                         |
+ * | Empress of Ireland      | floated | floating steady, level                  |
+ * | Edmund Fitzgerald       | floated | reaches Whitefish Bay                   |
+ * | Carpathia               | sank    | gone at 177 min                         |
+ * | Britannic               | floated | floating steady                         |
+ * | Costa Concordia         | aground | on her side by Giglio, floating steady  |
+ * | Poseidon                | sank    | turned over by the wave, gone at 14 min |
+ * | American Heritage       | aground | on the 7.6 m floor at the wharf         |
+ * | Normandie               | aground | on the mud at Pier 88, 23° at most      |
+ * | Arizona                 | aground | settles on the harbour bottom, upright  |
+ */
+
+type Outcome = "floated" | "sank" | "aground" | "capsized";
+
+const OTHERS = SHIP_IDS.filter((id) => id !== "triumph");
+const OTHER_WRECKS = WRECK_IDS.filter((id) => id !== "triumph");
+
+const IN_HER_STORY: Record<Exclude<ShipId, "triumph">, number> = {
+  titanic: 8.2,
+  olympic: 8.2,
+  lusitania: 8.6,
+  empress: 5.6,
+  storstad: 5.6,
+  fitzgerald: 1.7,
+  carpathia: 3.9,
+  britannic: 10.4,
+  concordia: 4.4,
+  poseidon: 4.9,
+  icon: 5.3,
+  legend: 5.3,
+  wonder: 5.2,
+  heritage: 0.9,
+  asphalt: 1.8,
+  normandie: 3.4,
+  arizona: 5.6,
+};
+
+const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
+  titanic: "sank",
+  olympic: "floated",
+  lusitania: "sank",
+  empress: "floated",
+  fitzgerald: "floated",
+  carpathia: "sank",
+  britannic: "floated",
+  concordia: "aground",
+  poseidon: "sank",
+  heritage: "aground",
+  normandie: "aground",
+  arizona: "aground",
+};
+
+const deg = (r: number) => (r * 180) / Math.PI;
+
+function run(ship: ShipId, wreck: WreckId) {
+  const spec = specFor(ship, wreck);
+  const tr = simulate(spec, spec.realNight, {
+    portholesOpen: true,
+    storm: "real",
+    wave: "real",
+  });
+  expect(["floated", "sank", "aground", "capsized"]).toContain(tr.outcome);
+  expect(tr.frames.length).toBeGreaterThan(10);
+  for (const f of tr.frames)
+    for (const b of f.bodies) {
+      expect(Number.isFinite(b.z)).toBe(true);
+      expect(Number.isFinite(b.roll)).toBe(true);
+      expect(Number.isFinite(b.pitch)).toBe(true);
+    }
+  if (tr.outcome === "sank") expect(tr.sankAtT).not.toBeNull();
+  return { spec, tr };
+}
+
+describe("every ship in her days adrift (R13)", () => {
+  it.each(OTHERS)(
+    "the %s floats, lists a little and is towed to Mobile",
+    (id) => {
+      const { spec, tr } = run(id, "triumph");
+      expect(spec.cause).toBe("adrift");
+      expect(spec.realNight).toEqual([]);
+      expect(tr.outcome).toBe("floated");
+      const kinds = tr.events.map((e) => e.kind);
+      expect(kinds).toEqual([
+        "collision",
+        "lights-out",
+        "floating-steady",
+        "sheltered",
+      ]);
+      expect(tr.events[3].t).toBe(TRIUMPH_SHELTER_T);
+      const last = tr.frames[tr.frames.length - 1];
+      for (const w of last.water) expect(w).toBe(0);
+      // A modest list to starboard, never over.
+      const roll = deg(last.bodies[0].roll);
+      expect(roll).toBeGreaterThan(0.5);
+      expect(roll).toBeLessThan(12);
+      expect(roll).toBeCloseTo(
+        IN_HER_STORY[id as Exclude<ShipId, "triumph">],
+        0
+      );
+    },
+    120_000
+  );
+
+  it.each(["titanic", "icon", "heritage"] as ShipId[])(
+    "just like the real Carnival Triumph, the %s gets home",
+    (host) => {
+      const real = simulate(triumph, triumph.realNight);
+      const runner = createStoryReplayRunner(
+        specFor(host, "triumph"),
+        SHIPS.triumph,
+        createSimRunner
+      );
+      runner.advance(Infinity);
+      const tr = runner.track();
+      expect(tr.outcome).toBe("floated");
+      expect(tr.events.map((e) => e.kind)).toEqual(
+        real.events.map((e) => e.kind)
+      );
+      const last = tr.frames[tr.frames.length - 1];
+      expect(deg(last.bodies[0].roll)).toBeCloseTo(
+        deg(real.frames[real.frames.length - 1].bodies[0].roll),
+        3
+      );
+      const w = endWords(tr, specFor(host, "triumph"), 0);
+      expect(w.title).toBe(`The ${SHIPS[host].name} got home!`);
+      expect(w.lines[1]).toMatch(
+        /^Just like the real Carnival Triumph, she stayed afloat\. /
+      );
+    },
+    120_000
+  );
+});
+
+describe("the Carnival Triumph in every other wreck", () => {
+  it.each(OTHER_WRECKS)(
+    "she plays the %s's wreck to its end",
+    (wreck) => {
+      const { spec, tr } = run("triumph", wreck);
+      expect(tr.outcome).toBe(SHE_IN[wreck as Exclude<WreckId, "triumph">]);
+      // Her own fire, clock and list stay in her own story.
+      expect(spec.clockLapse).toBeUndefined();
+      expect(spec.blackout?.atT).toBeUndefined();
+      expect(spec.heel?.muster?.perDisplacement).toBeUndefined();
+    },
+    120_000
+  );
+});

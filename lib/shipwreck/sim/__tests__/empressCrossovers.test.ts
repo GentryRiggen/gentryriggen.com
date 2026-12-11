@@ -29,6 +29,7 @@ import { simulate } from "../run";
  * | Britannic                   | floated | 4° list                                    |
  * | Costa Concordia             | floated | floating steady                            |
  * | Poseidon                    | floated | 13° list                                   |
+ * | Carnival Triumph            | floated | floating steady, level                     |
  * | Icon of the Seas            | floated | 12° list                                   |
  * | American Heritage           | floated | two spaces open, level, floating steady    |
  * | Atlantic Asphalt            | floated | a wing tank open, 12 t aboard              |
@@ -50,6 +51,7 @@ import { simulate } from "../run";
  * | American Heritage       | aground | on the 7.6 m floor at the wharf, upright |
  * | Normandie               | aground | on the mud at Pier 88, 16° at most       |
  * | Arizona                 | aground | settles on the harbour bottom, upright   |
+ * | Carnival Triumph        | floated | adrift, 5.6° list, towed to Mobile       |
  *
  * The Storstad in each wreck: a laden shelter-deck collier with her
  * bulkheads to the upper deck, about 1 m over her waterline, she sinks
@@ -69,6 +71,7 @@ import { simulate } from "../run";
  * | American Heritage        | aground | struck by her; on the 7.6 m floor, upright   |
  * | Normandie                | floated | the hoses' water lies low in her             |
  * | Arizona                  | aground | settles upright on the harbour bottom        |
+ * | Carnival Triumph         | floated | adrift (no hole), 5.6° list, towed to Mobile |
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -83,6 +86,7 @@ const IN_EMPRESS: Record<Exclude<ShipId, "empress">, Outcome> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "floated",
+  triumph: "floated",
   icon: "floated",
   legend: "floated",
   wonder: "floated",
@@ -101,6 +105,7 @@ const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
   britannic: "floated",
   concordia: "sank",
   poseidon: "sank",
+  triumph: "floated",
   heritage: "aground",
   normandie: "aground",
   arizona: "aground",
@@ -116,6 +121,7 @@ const STORSTAD_IN: Record<WreckId, Outcome> = {
   britannic: "floated",
   concordia: "sank",
   poseidon: "sank",
+  triumph: "floated",
   heritage: "aground",
   normandie: "floated",
   arizona: "aground",

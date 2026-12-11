@@ -41,6 +41,7 @@ import {
   poseidonComp,
 } from "./ships/poseidon";
 import { titanic } from "./ships/titanic";
+import { TRIUMPH_ENGINE_AFT, triumph } from "./ships/triumph";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -179,6 +180,14 @@ export const STORSTAD_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Carnival Triumph's places. */
+export const TRIUMPH_PLACE_IDS = [
+  "bridge",
+  "engine-room",
+  "lido-deck",
+  "poop-deck",
+] as const;
+
 /** The American Heritage's places. */
 export const HERITAGE_PLACE_IDS = [
   "pilothouse",
@@ -217,7 +226,8 @@ export type PlaceId =
   | (typeof EMPRESS_PLACE_IDS)[number]
   | (typeof STORSTAD_PLACE_IDS)[number]
   | (typeof HERITAGE_PLACE_IDS)[number]
-  | (typeof ASPHALT_PLACE_IDS)[number];
+  | (typeof ASPHALT_PLACE_IDS)[number]
+  | (typeof TRIUMPH_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1519,6 +1529,64 @@ const OLYMPIC_PLACES: readonly Place[] = PLACE_IDS.map((id) => ({
   fact: OLYMPIC_FACTS[id] ?? PLACES[id].fact,
 }));
 
+/**
+ * The Carnival Triumph's places (spec R8, ours from her data): the bridge
+ * high at her front on deck 8, the back engine room where the fire was
+ * (generators 4–6 [BMA]), the Lido deck (9) where the food lines were, and
+ * the poop deck: her aftmost open deck, on top of her stern's terraces.
+ * Kind words; nothing gross.
+ */
+const T_DECK = (deck: string, x: number) => deckZAt(deck, x, triumph);
+const T_BRIDGE_X = 96;
+const T_LIDO_X = -20;
+const T_POOP_X = triumph.stations[0].x + 6;
+const tComp = triumph.compartments.find((c) => c.id === TRIUMPH_ENGINE_AFT)!;
+const T_ENGINE_X = Math.round(((tComp.fromX + tComp.toX) / 2) * 10) / 10;
+
+export const TRIUMPH_PLACES: Record<(typeof TRIUMPH_PLACE_IDS)[number], Place> =
+  {
+    bridge: {
+      id: "bridge",
+      label: "Bridge",
+      fact: "A long room of big windows high at her front, where she was steered from. With no power, her captain could not steer her, so tugboats came to help.",
+      at: [T_BRIDGE_X, 0, T_DECK("8", T_BRIDGE_X) + 1.6],
+      floorZ: T_DECK("8", T_BRIDGE_X),
+      compartmentId: null,
+      interior: true,
+      view: [-16, -14, 8],
+    },
+    "engine-room": {
+      id: "engine-room",
+      label: "Back Engine Room",
+      fact: "Three giant engines here made electricity for the ship. Early one morning a fuel pipe leaked and one of them caught fire. Sprinklers and the crew put it out, and nobody was hurt.",
+      at: [T_ENGINE_X, 0, 5],
+      floorZ: 1.6,
+      compartmentId: TRIUMPH_ENGINE_AFT,
+      interior: true,
+      view: [-14, 20, 10],
+    },
+    "lido-deck": {
+      id: "lido-deck",
+      label: "Lido Deck",
+      fact: "The deck with the pools and the buffet. With no power, people waited in long lines here for hot dogs and sandwiches, and some camped out in tents.",
+      at: [T_LIDO_X, 0, T_DECK("9", T_LIDO_X) + 1.4],
+      floorZ: T_DECK("9", T_LIDO_X),
+      compartmentId: null,
+      interior: false,
+      view: [-16, -18, 8],
+    },
+    "poop-deck": {
+      id: "poop-deck",
+      label: "Poop Deck",
+      fact: "The deck at the back of a ship is really called the poop deck! Sailors have called it that for hundreds of years. It comes from an old word for the back of a ship.",
+      at: [T_POOP_X, 0, T_DECK("9", T_POOP_X) + 1.4],
+      floorZ: T_DECK("9", T_POOP_X),
+      compartmentId: null,
+      interior: false,
+      view: [-18, -16, 7],
+    },
+  };
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -1532,6 +1600,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   britannic: BRITANNIC_PLACE_IDS.map((id) => BRITANNIC_PLACES[id]),
   concordia: CONCORDIA_PLACE_IDS.map((id) => CONCORDIA_PLACES[id]),
   poseidon: POSEIDON_PLACE_IDS.map((id) => POSEIDON_PLACES[id]),
+  triumph: TRIUMPH_PLACE_IDS.map((id) => TRIUMPH_PLACES[id]),
   icon: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
   // Her sister in steel (spec R11): the same places, the same facts.
   legend: ICON_PLACE_IDS.map((id) => ICON_PLACES[id]),
