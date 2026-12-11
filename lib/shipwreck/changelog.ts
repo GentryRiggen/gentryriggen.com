@@ -17,6 +17,24 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.43.0",
+    date: "2026-12-10",
+    title: "The Carnival Triumph and the Poop Cruise",
+    highlights: [
+      "The Carnival Triumph is here! She is a big white cruise ship with a red, white and blue funnel shaped like a whale's tail, a twisty water slide and pools on her top deck",
+      "Early one Sunday morning in February 2013, on her way home to Galveston, Texas, a fuel pipe in her engine room leaks and an engine catches fire. Sprinklers and the crew put it out, and nobody was hurt. It was an accident",
+      "With no power, her lights, her air conditioning and most of her toilets stop working. PEE-YEW! Watch five days and nights go by in a few minutes, with the sun and moon going round",
+      "Her decks get a little stinky: green stink lines, a few buzzing flies and little red bags in rows. People camp out on her top decks in bright bedsheet tents, called Tent City, and lunch is onion sandwiches. Hmm",
+      "The deck at the back of a ship is really called the poop deck, and hers has a sign that says so",
+      "Tugboats come to tow her home. Twang! The front tug's line snaps, and a new tug takes over",
+      "On Valentine's Day night she ties up in Mobile, Alabama, with the city's lights and a tall green-topped tower behind. Everyone cheers, pink hearts float up, and everyone got home",
+      "What if? Turn on The fire never starts and she sails straight home to Galveston, right on time on Monday morning",
+      "Any ship can play the Poop Cruise: they drift, get towed by the tugs and stay afloat, just like the real Carnival Triumph. And the Carnival Triumph can play every other ship's story",
+      "She has her 2013 Carnival colours, her new colours as the Carnival Sunrise (her name since 2019: she is still sailing today), and a set of fun paints",
+      "She joins the line-up, she can bump into other ships and be bumped, and if a pretend wreck sinks her you can dive to her and find her name, her whale-tail funnel, her water slide, a propeller and a red bag",
+    ],
+  },
+  {
     version: "1.42.0",
     date: "2026-12-10",
     title: "Walk the giant ships and dive to them",

@@ -51,6 +51,7 @@ describe("the Lusitania's data", () => {
       "britannic",
       "concordia",
       "poseidon",
+      "triumph",
       "icon",
       "legend",
       "wonder",
@@ -76,6 +77,7 @@ describe("the Lusitania's data", () => {
       "poseidon",
       "storstad",
       "titanic",
+      "triumph",
       "wonder",
     ]);
     expect(lusitania.cause).toBe("torpedo");

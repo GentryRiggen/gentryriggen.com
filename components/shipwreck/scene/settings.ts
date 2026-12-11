@@ -122,9 +122,11 @@ export interface SceneSettings {
    * afternoon to black night (`storm.ts`): no sun disc, the light from
    * `stormDaylight`, the sea from her track's storm. "morning" (the
    * Britannic): drawn like the afternoon (`isDaylit`) with its own sun,
-   * sea, coast and water (`DAY_LOOKS.morning`).
+   * sea, coast and water (`DAY_LOOKS.morning`). "days" (the Carnival
+   * Triumph): days and nights from her story clock (`days.ts`), the sky,
+   * sun, haze, sea and her lights ramped each frame (not `isDaylit`).
    */
-  timeOfDay: "night" | "afternoon" | "storm-dusk" | "morning";
+  timeOfDay: "night" | "afternoon" | "storm-dusk" | "morning" | "days";
   sun: SunAngles | null;
   /** The haze at the horizon above the sea (sRGB hex). */
   fog: string;
@@ -530,6 +532,11 @@ export function moonPositionInto(
   out.azimuthDeg = ((az % 360) + 360) % 360;
   out.lit = (1 - Math.cos(elong)) / 2;
   return out;
+}
+
+/** A scene whose light follows the story clock through days and nights. */
+export function isDays(s: Pick<SceneSettings, "timeOfDay">): boolean {
+  return s.timeOfDay === "days";
 }
 
 /** Day scenes that are drawn in daylight (the afternoon and the morning). */
@@ -969,6 +976,22 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     iceberg: false,
     headingDeg: THALIA_HEADING_DEG,
     daylight: THALIA_DAYLIGHT,
+  },
+  // The Carnival Triumph's five days (spec R4; README "The Carnival
+  // Triumph's days"): days and nights from her story clock (`days.ts`:
+  // sunrise about 06:25, sunset about 17:45, starlit moonless nights),
+  // heading 314° at the fire [BMA]; her wake follows her drift and tow;
+  // the Gulf's blue water. `sun` and `fog` are noon's (the per-frame
+  // light replaces them).
+  triumph: {
+    timeOfDay: "days",
+    sun: { elevationDeg: 49, azimuthDeg: 180 },
+    fog: "#c4d4e2",
+    underwaterFog: "#1f6a9a",
+    coast: false,
+    iceberg: false,
+    headingDeg: 314,
+    wakePath: true,
   },
 };
 

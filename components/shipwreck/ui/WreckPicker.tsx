@@ -211,6 +211,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-slate-950 via-blue-950 to-cyan-950",
     light: "moon",
   },
+  // The fire before dawn, then five days and nights adrift and towed home
+  // (spec R4): a dawn sky over the night.
+  triumph: {
+    icon: "fire",
+    word: "Poop Cruise",
+    says: "a fire in her engine room, then days adrift in the Gulf of Mexico with no power",
+    sky: "from-amber-200 via-sky-500 to-indigo-950",
+    light: "sun",
+  },
   // 12:28 PM on a clear November day at New Orleans: a sunny midday sky.
   heritage: {
     icon: "collision",
@@ -252,6 +261,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   britannic: { icon: "sinks", words: "sinks" },
   concordia: { icon: "wreck", words: "rolls over on the rocks" },
   poseidon: { icon: "capsize", words: "turns upside down and sinks" },
+  triumph: { icon: "afloat", words: "drifts, then is towed home" },
   heritage: { icon: "wreck", words: "lies down on her side at the wharf" },
   normandie: { icon: "wreck", words: "rolls over at the pier" },
   arizona: { icon: "sinks", words: "settles on the harbour bottom" },

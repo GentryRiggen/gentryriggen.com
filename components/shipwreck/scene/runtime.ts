@@ -11,6 +11,7 @@ import type {
 import type { PlaceId } from "@/lib/shipwreck/places";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
+import type { DaysLight } from "./days";
 import type { WalkerView } from "./walkCamera";
 import {
   boardingElevation,
@@ -47,6 +48,19 @@ export interface SceneRuntime {
    * would barely show. Null: none.
    */
   unmirrored: Object3D | null;
+  /**
+   * More objects the reflection leaves out (her story's small deck
+   * pieces: the Carnival Triumph's tents, bags and signs), each hidden
+   * for that render only. Registered and removed by their owners.
+   */
+  noMirror: Object3D[];
+  /**
+   * Days and nights (`timeOfDay: "days"`, the Carnival Triumph): this
+   * frame's light from her story clock (`days.ts`), written by the
+   * environment (priority −1.9) and read by the sky, the sea, her lights
+   * and her scene's pieces. Null in every other scene.
+   */
+  days: DaysLight | null;
   /** Camera under the sea surface. */
   underwater: boolean;
   /** The place pins' DOM (PlacePins registers, XRay positions them). */
@@ -361,6 +375,8 @@ export function createSceneRuntime(): SceneRuntime {
     shipGone: false,
     reflecting: false,
     unmirrored: null,
+    noMirror: [],
+    days: null,
     underwater: false,
     pins: new Map(),
     wake: {

@@ -10,7 +10,7 @@ import {
   captionContext,
   captionEventsBetween,
   captionFor,
-  clockText,
+  storyClockText,
   runInCaption,
 } from "@/lib/shipwreck/story";
 
@@ -56,7 +56,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
     if (s.t < 0) {
       // The torpedo's run-in (the collision's caption comes at the hit).
       const run = runInCaption(ship, runInCount(s), s.t, s.waveRun?.variant);
-      return run ? `${clockText(s.t, ship.clockStartS)} — ${run}` : null;
+      return run ? `${storyClockText(ship, s.t)} — ${run}` : null;
     }
     return s.t < CAPTION_RECENT_S
       ? captionFor({ kind: "collision", t: 0, realT: 0 }, ship, {
@@ -82,7 +82,7 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
         // it comes (or the right one after a seek).
         const twoLines = ship.cause === "wave" || ship.cause === "collision";
         if (!(prev.t < 0) || (twoLines && run !== say(prev.t)))
-          if (run) setText(`${clockText(s.t, ship.clockStartS)} — ${run}`);
+          if (run) setText(`${storyClockText(ship, s.t)} — ${run}`);
         return;
       }
       if (!s.track || s.t < 0) return;

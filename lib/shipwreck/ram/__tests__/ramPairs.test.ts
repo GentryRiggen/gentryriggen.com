@@ -89,6 +89,21 @@ set("empress", {
   fitzgerald: "sank",
 });
 set("storstad", { lusitania: "floor", empress: "floor", fitzgerald: "sank" });
+// The Carnival Triumph (1.43) as the rammer, at her 21 knots: she floors
+// the Lusitania, the Empress, the Carpathia and the Icon-class sisters and
+// sinks the Fitzgerald, the Storstad and the Arizona; her bow takes in
+// 2,000–4,800 t (43,500 t from the three she sinks: the shallow sea's
+// floor holds her) and she floats home. As the target, every bow floods
+// her middle (6,400–14,300 t) and she floats on, level.
+set("triumph", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  icon: "floor",
+  arizona: "sank",
+});
 for (const r of [
   "titanic",
   "olympic",
@@ -144,6 +159,9 @@ set("asphalt", {
 // Every bow (the Atlantic Asphalt's too) leaves the Heritage keel up.
 for (const r of SHIP_IDS)
   if (r !== "heritage") FATES[`${r}>heritage`] = ["capsized", "afloat"];
+// But the Carnival Triumph's: her raked stem holes the Heritage only over
+// the water (no square metre under it), and she floats on, upright.
+FATES["triumph>heritage"] = ["afloat", "afloat"];
 
 /** The pairs whose approach reaches `APPROACH_MAX_M` before using all of
  *  R_T: a tall bow into the low, narrow Fitzgerald, holed to her
@@ -182,6 +200,15 @@ const LIMITED = new Set([
   "poseidon>asphalt",
   "icon>asphalt",
   "normandie>asphalt",
+  // The Carnival Triumph (1.43): her flared bow into the Fitzgerald, the
+  // Icon and the Arizona, and the Poseidon's, the Icon's and the
+  // Normandie's into her, reach the limit.
+  "triumph>fitzgerald",
+  "triumph>icon",
+  "triumph>arizona",
+  "poseidon>triumph",
+  "icon>triumph",
+  "normandie>triumph",
 ]);
 
 // The Legend of the Seas (1.40), the Icon's sister in steel (same hull,
@@ -230,8 +257,10 @@ for (const t of [
   "legend",
   "asphalt",
   "arizona",
+  "triumph",
 ])
   LIMITED.add(`wonder>${t}`);
+LIMITED.add("triumph>wonder");
 for (const r of ["poseidon", "icon", "legend", "normandie"])
   LIMITED.add(`${r}>wonder`);
 // Struck, at 16 knots, she takes 10,000–32,000 t into her middle, lists up

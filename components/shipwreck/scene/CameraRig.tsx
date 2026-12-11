@@ -594,7 +594,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
               p.track,
               p.t,
               story,
-              cinematicHit(p.openings.length, spec.cause, p.preview)
+              cinematicHit(p.openings.length, spec.cause, p.preview),
+              p.fireNeverStarts
             )
           : story === "lusitania" || story === "carpathia"
             ? "afternoon"
@@ -612,7 +613,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                         ? "fog-night"
                         : story === "heritage"
                           ? "river-midday"
-                          : "establishing";
+                          : story === "triumph"
+                            ? "gulf-calm"
+                            : "establishing";
         // Reduced motion: cut between the shots instead of flying.
         if (reducedMotion && shot !== s.shot) cut = true;
         s.shot = shot;
@@ -759,6 +762,13 @@ function bridgeView(ctx: ShotContext): View {
       pos: shipThree(b, [127, -18.6, 36]),
       target: shipThree(b, [-60, -15, 30]),
     };
+  if ((ctx.hull ?? ctx.ship) === "triumph")
+    // Her starboard bridge wing on deck 8 (the bridge's front at 100 m),
+    // out over her side, looking aft along her boats.
+    return {
+      pos: shipThree(b, [98, -18.8, 33.5]),
+      target: shipThree(b, [-60, -15, 30]),
+    };
   if ((ctx.hull ?? ctx.ship) === "carpathia")
     // Her port bridge wing (the side the torpedo's track was seen on),
     // over the bridge house's front, looking aft along her port boats.
@@ -797,6 +807,13 @@ function sternView(ctx: ShotContext): View {
     // the funnel and the top tier.
     return {
       pos: shipThree(b, [-124, 0, 39]),
+      target: shipThree(b, [10, 0, 42]),
+    };
+  if ((ctx.hull ?? ctx.ship) === "triumph")
+    // Her stern terraces on deck 9 (the Poop Deck), looking forward to
+    // the whale-tail funnel.
+    return {
+      pos: shipThree(b, [-120, 0, 36.5]),
       target: shipThree(b, [10, 0, 42]),
     };
   if ((ctx.hull ?? ctx.ship) === "carpathia")

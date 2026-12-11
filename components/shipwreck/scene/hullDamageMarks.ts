@@ -86,7 +86,7 @@ export function showsHullDamage(
   return !!spec.noWreck && isGiant(spec);
 }
 
-/** What each story's cause leaves on her side (none: a fire). */
+/** What each story's cause leaves on her side (none: a fire, or adrift). */
 export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
   switch (cause) {
     case "iceberg":
@@ -101,6 +101,7 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
     case "collision":
       return "dent";
     case "fire":
+    case "adrift":
       return null;
   }
 }

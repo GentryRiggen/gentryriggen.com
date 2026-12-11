@@ -45,6 +45,7 @@ import { poseidonRecipe } from "./poseidonRecipe";
 import { heritageRecipe } from "./heritageRecipe";
 import { asphaltRecipe } from "./asphaltRecipe";
 import { iconRecipe } from "./iconRecipe";
+import { triumphRecipe } from "./triumphRecipe";
 import { isIconClass } from "@/lib/shipwreck/ships/icon";
 import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
@@ -234,6 +235,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "olympic",
     "normandie",
     "arizona",
+    "triumph",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -262,21 +264,23 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                     ? olympicRecipe(spec, id as OlympicPaint | undefined)
                     : spec.id === "concordia"
                       ? concordiaRecipe(spec)
-                      : spec.id === "poseidon"
-                        ? poseidonRecipe(spec)
-                        : isIconClass(spec.id)
-                          ? iconRecipe(spec)
-                          : spec.id === "wonder"
-                            ? wonderRecipe(spec)
-                            : spec.id === "heritage"
-                              ? heritageRecipe(spec)
-                              : spec.id === "asphalt"
-                                ? asphaltRecipe(spec)
-                                : spec.id === "normandie"
-                                  ? normandieRecipe(spec, id)
-                                  : spec.id === "arizona"
-                                    ? arizonaRecipe(spec, id)
-                                    : titanicRecipe(spec);
+                      : spec.id === "triumph"
+                        ? triumphRecipe(spec, id)
+                        : spec.id === "poseidon"
+                          ? poseidonRecipe(spec)
+                          : isIconClass(spec.id)
+                            ? iconRecipe(spec)
+                            : spec.id === "wonder"
+                              ? wonderRecipe(spec)
+                              : spec.id === "heritage"
+                                ? heritageRecipe(spec)
+                                : spec.id === "asphalt"
+                                  ? asphaltRecipe(spec)
+                                  : spec.id === "normandie"
+                                    ? normandieRecipe(spec, id)
+                                    : spec.id === "arizona"
+                                      ? arizonaRecipe(spec, id)
+                                      : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

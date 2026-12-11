@@ -41,6 +41,7 @@ import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
+import TriumphScene from "./TriumphScene";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
@@ -62,6 +63,7 @@ import {
   SCENE_SETTINGS,
   dayLookOf,
   isDaylit,
+  isDays,
   sceneSettingsFor,
   sunDirection,
   type SceneSettings,
@@ -127,6 +129,8 @@ export default function NightScene({
     ram: useStore(store, (s) => s.ram),
     bowStays: useStore(store, (s) => s.bowStays),
     steeringWorks: useStore(store, (s) => s.steeringWorks),
+    // The Carnival Triumph's "The fire never starts": home on time.
+    fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);
@@ -137,6 +141,9 @@ export default function NightScene({
   const settings = sceneSettingsFor(story, time);
   const real = SCENE_SETTINGS[story];
   const day = isDaylit(settings);
+  // Days and nights (the Carnival Triumph): the day sky and the stars,
+  // both following her clock (`runtime.days`).
+  const days = isDays(settings);
   useEffect(() => {
     runtime.stormLight = settings.stormLight ?? null;
   }, [runtime, settings]);
@@ -210,11 +217,22 @@ export default function NightScene({
           ship={story}
           seaDepthM={spec.seaDepthM}
           settings={settings}
+          clock={spec}
         />
         {/* The sky (none in fog on the water: the background is the
             fog's colour, `Environment`). */}
         <HideWhileDiving runtime={runtime} name="dive-hides-sky">
-          {day ? (
+          {days ? (
+            <>
+              <DaySky
+                sunDir={sunDir}
+                horizon={haze}
+                look={dayLookOf(settings)}
+                runtime={runtime}
+              />
+              <Sky dpr={dpr} runtime={runtime} starsOnly />
+            </>
+          ) : day ? (
             <DaySky
               sunDir={sunDir}
               horizon={haze}
@@ -269,6 +287,16 @@ export default function NightScene({
             riverfront, the far bank and the bridge in her story. */}
         {story === "heritage" && (
           <ThaliaWharf key={`wharf-${spec.id}`} store={store} spec={spec} />
+        )}
+        {/* The Carnival Triumph's days adrift: her fire, the silly bits on
+            her decks, the tugs and the tow, Mobile at night. */}
+        {story === "triumph" && (
+          <TriumphScene
+            key={`triumph-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
         )}
         {spec.hoses && (
           <FireAtPier
@@ -358,9 +386,9 @@ export default function NightScene({
             // By day the sunlit paint must not glow: only the sun, its
             // glitter on the sea and the flashes bloom. In the storm her
             // lights and the far lights bloom, as at night.
-            luminanceThreshold={day ? 1.6 : 1}
+            luminanceThreshold={day || days ? 1.6 : 1}
             luminanceSmoothing={0.25}
-            intensity={day ? 0.9 : storm ? 1 : 1.25}
+            intensity={day ? 0.9 : days ? 1.1 : storm ? 1 : 1.25}
             mipmapBlur
             resolutionScale={quality === "high" ? 0.5 : 0.35}
           />

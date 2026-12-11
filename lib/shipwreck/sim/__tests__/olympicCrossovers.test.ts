@@ -32,6 +32,7 @@ import { simulate } from "../run";
  * | Costa Concordia         | floated | 0.84 m     | wtc2                    |
  * | Poseidon                | floated | 0.89 m     | wtc2                    |
  * | Icon of the Seas        | floated | 0.55 m     | wtc1                    |
+ * | Carnival Triumph        | floated |            |                         |
  * | Normandie               | floated |            |                         |
  * | Arizona                 | floated |            |                         |
  * | American Heritage       | floated |            | 210 t aboard            |
@@ -53,6 +54,7 @@ import { simulate } from "../run";
  * | Arizona                 | aground | settles on the harbour bottom, bow first |
  * | American Heritage       | aground | on the 7.6 m floor at the wharf          |
  * | Atlantic Asphalt        | floated | about 3,300 t aboard, sheltered          |
+ * | Carnival Triumph        | floated | adrift (no hole), towed to Mobile        |
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "olympic");
@@ -69,6 +71,7 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "floated",
+  triumph: "floated",
   icon: "floated",
   legend: "floated",
   wonder: "floated",
@@ -87,6 +90,7 @@ const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   britannic: "floated",
   concordia: "floated",
   poseidon: "sank",
+  triumph: "floated",
   heritage: "aground",
   normandie: "aground",
   arizona: "aground",

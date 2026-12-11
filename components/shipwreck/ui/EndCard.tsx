@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { SAFE_INSETS } from "@/lib/game-kit/safeArea";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { HISTORY_NOTE, type EndWords } from "@/lib/shipwreck/story";
 import Icon from "./Icon";
 import { BIG_BUTTON, PANEL, PRIMARY, SECONDARY } from "./styles";
@@ -16,16 +17,7 @@ interface EndCardProps {
    */
   historyAfloat?: boolean;
   /** What sank her: the What if? button's icon. */
-  cause?:
-    | "iceberg"
-    | "torpedo"
-    | "storm"
-    | "mine"
-    | "rocks"
-    | "wave"
-    | "collision"
-    | "fire"
-    | "bomb";
+  cause?: ShipSpec["cause"];
   /** First time this ending was seen: a small celebration. */
   isNew: boolean;
   onWatchAgain: () => void;
@@ -133,7 +125,15 @@ export default function EndCard({
             className={SECONDARY}
           >
             <Icon
-              name={cause === "bomb" ? "plane" : cause}
+              name={
+                cause === "bomb"
+                  ? "plane"
+                  : // Adrift (the Carnival Triumph): her What if is the
+                    // fire in her engine room.
+                    cause === "adrift"
+                    ? "fire"
+                    : cause
+              }
               className="size-7"
             />
             Try What if?

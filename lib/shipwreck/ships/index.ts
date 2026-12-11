@@ -25,6 +25,7 @@ export {
 import { olympic } from "./olympic";
 import { poseidon } from "./poseidon";
 import { titanic } from "./titanic";
+import { triumph } from "./triumph";
 import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
@@ -108,6 +109,15 @@ export {
   type PoseidonBoat,
 } from "./poseidon";
 export {
+  triumph,
+  TRIUMPH_BOATS,
+  TRIUMPH_DECKS,
+  TRIUMPH_LIVERIES,
+  TRIUMPH_PIER,
+  TRIUMPH_TIMES,
+  type TriumphBoat,
+} from "./triumph";
+export {
   icon,
   AQUADOME,
   ICON_BOATS,
@@ -174,6 +184,7 @@ export const SHIP_IDS = [
   "britannic",
   "concordia",
   "poseidon",
+  "triumph",
   "icon",
   "legend",
   "wonder",
@@ -220,6 +231,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   britannic,
   concordia,
   poseidon,
+  triumph,
   icon,
   legend,
   wonder,

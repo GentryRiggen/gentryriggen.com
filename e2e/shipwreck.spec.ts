@@ -2113,3 +2113,148 @@ test("the Normandie's paint tray has her French Line paint and her USS Lafayette
     .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
     .toBe("french-line-1935");
 });
+
+test('the Carnival Triumph\'s real days: the fire, adrift, towed to Mobile, and "Everyone got home!" (1.43)', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-triumph").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const state = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(state.ship).toBe("triumph");
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "Everyone got home!" })
+  ).toBeVisible();
+  await expect(end).toContainText("nobody was hurt");
+  await expect(end).toContainText("Mobile, Alabama");
+  await expect(end).toContainText("Valentine");
+  // Her real run never sinks, and nothing struck her (R1, R12).
+  await expect(end).not.toContainText(/sank|sink|iceberg|torpedo|Titanic/);
+  const kinds = await page.evaluate(() =>
+    window.__shipwreck!.getEvents!().map((e) => e.kind)
+  );
+  expect(kinds).toContain("lights-out");
+  expect(kinds).toContain("sheltered");
+  expect(errors).toEqual([]);
+});
+
+test('the Carnival Triumph\'s What if: "The fire never starts" and "She got home on time!" (1.43)', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-triumph").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  const fire = page.getByTestId("whatif-fire-starts");
+  await expect(fire).toHaveAttribute("aria-pressed", "true");
+  await expect(fire).toHaveText("The fire starts");
+  await fire.click();
+  await expect(fire).toHaveText("The fire never starts");
+  await expect(page.getByTestId("shipwreck-hole-count")).toHaveText(
+    "No fire: home on time"
+  );
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "She got home on time!" })
+  ).toBeVisible();
+  await expect(end).toContainText("Galveston, Texas");
+  await expect(end).toContainText("fuel pipe leaked");
+  await expect(end).not.toContainText(/sank|sink|iceberg|Mobile/);
+  // No fire: her lights never go out; she docks at 7 on Monday morning.
+  const run = await page.evaluate(() => ({
+    kinds: window.__shipwreck!.getEvents!().map((e) => e.kind),
+    listDeg: window.__shipwreck!.getState!().listDeg,
+  }));
+  expect(run.kinds).not.toContain("lights-out");
+  expect(run.kinds).toContain("sheltered");
+  expect(Math.abs(run.listDeg)).toBeLessThan(0.5);
+  expect(errors).toEqual([]);
+});
+
+test("any ship in the Poop Cruise: the Titanic drifts, is towed home and stays afloat (1.43)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-triumph").click();
+  // Just like the real Carnival Triumph (the default): towed home.
+  const like = page.getByTestId("shipwreck-sink-like");
+  await expect(like).toHaveAttribute("aria-checked", "true");
+  await like.click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.getState!().wreck))
+    .toBe("triumph");
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "titanic"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "The Titanic got home!" })
+  ).toBeVisible();
+  await expect(end).toContainText(
+    "Just like the real Carnival Triumph, she stayed afloat."
+  );
+  await expect(end).not.toContainText(/iceberg/);
+  expect(errors).toEqual([]);
+});
+
+test("the Carnival Triumph's paint tray has her 2013 Carnival colours and her 2019 Carnival Sunrise colours (1.43)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.getByTestId("shipwreck-ship-triumph").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await page.evaluate(() => window.__shipwreck!.pause!());
+  expect(await page.evaluate(() => window.__shipwreck!.livery!())).toBe(
+    "carnival-2013"
+  );
+  await page.getByTestId("shipwreck-livery").click();
+  await expect(page.getByTestId("shipwreck-paint-tray")).toBeVisible();
+  const paint = (id: string) =>
+    page.locator(`[data-testid="shipwreck-paint"][data-livery="${id}"]`);
+  await expect(paint("carnival-2013")).toBeVisible();
+  await expect(paint("sunrise-2019")).toBeVisible();
+  await paint("sunrise-2019").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
+    .toBe("sunrise-2019");
+  await paint("carnival-2013").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
+    .toBe("carnival-2013");
+  expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(
+    "night"
+  );
+});

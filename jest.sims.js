@@ -76,6 +76,8 @@ module.exports = [
   "lib/shipwreck/sim/__tests__/olympic.test.ts",
   "lib/shipwreck/sim/__tests__/olympicCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/storyReplay.test.ts",
+  "lib/shipwreck/sim/__tests__/triumph.test.ts",
+  "lib/shipwreck/sim/__tests__/triumphCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/concordiaToSeaFixture.test.ts",
   "lib/shipwreck/sim/__tests__/concordiaWhatIf.test.ts",
   "lib/shipwreck/sim/__tests__/perf.test.ts",

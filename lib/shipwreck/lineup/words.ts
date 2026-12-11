@@ -119,6 +119,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       );
     // A real ship sailing today (R6): she has never sunk.
     else if (SAILING_TODAY.has(spec.id)) lines.push(sailingTodayLine(spec));
+    // The Carnival Triumph sails today under her new name (her R17).
+    else if (spec.id === "triumph")
+      lines.push(
+        "She is still sailing today, with a new name: the Carnival Sunrise."
+      );
     const play = field.playM ?? field.lengthM;
     if (mode === "stand") {
       lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);

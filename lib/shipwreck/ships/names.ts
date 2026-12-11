@@ -5,6 +5,9 @@ import type { Opening, ShipId, ShipSpec } from "./types";
 const SHORT_NAME: Partial<Record<ShipId, string>> = {
   fitzgerald: "Fitzgerald",
   concordia: "Concordia",
+  // "Carnival Triumph" crowds the line-up's row (the Storstad's name
+  // gave way): her name without the line's, as the Concordia's.
+  triumph: "Triumph",
   icon: "Icon",
   legend: "Legend",
   wonder: "Wonder",

@@ -15,7 +15,9 @@ import {
   SAILING_TODAY,
   shortNameOf,
 } from "./ships/names";
+import { storyClockS, storyDay } from "./ships/clockLapse";
 import { titanic } from "./ships/titanic";
+import { TRIUMPH_CALM_TIMES, TRIUMPH_TIMES } from "./ships/triumph";
 import {
   hullOpenings,
   type Opening,
@@ -48,6 +50,22 @@ export function clockText(
   return `${h12}:${String(m).padStart(2, "0")} ${h24 < 12 ? "AM" : "PM"}`;
 }
 
+export { storyClockS } from "./ships/clockLapse";
+
+/**
+ * The clock for a run at the sim's `realT`: `clockText`, except for a story
+ * with a time-lapse (`clockLapse`, the Carnival Triumph's days), whose clock
+ * names the day: "Day 2 · 7:12 AM".
+ */
+export function storyClockText(
+  ship: Pick<ShipSpec, "clockStartS"> & Partial<Pick<ShipSpec, "clockLapse">>,
+  realT: number
+): string {
+  if (!ship.clockLapse) return clockText(realT, ship.clockStartS);
+  const clock = clockText(storyClockS(ship, realT), ship.clockStartS);
+  return `Day ${storyDay(ship, realT)} \u00b7 ${clock}`;
+}
+
 /** Words that differ by what sank her and when. */
 export interface ShipStory {
   /** "the iceberg" / "the torpedo" / "the mine". */
@@ -64,7 +82,9 @@ export interface ShipStory {
 
 /** A ship as the story's words need it: what sank her, and which she is. */
 type StoryShip = Pick<ShipSpec, "cause"> &
-  Partial<Pick<ShipSpec, "id" | "story" | "rammer">>;
+  Partial<
+    Pick<ShipSpec, "id" | "story" | "rammer" | "clockLapse" | "fireNeverStarts">
+  >;
 
 /** The story a ship's words tell: a crossover's wreck, else her own. */
 function storyIdFor(ship: StoryShip): ShipId | undefined {
@@ -73,10 +93,11 @@ function storyIdFor(ship: StoryShip): ShipId | undefined {
 
 /**
  * The stories whose own ship really stayed afloat (spec R14, R15): the
- * Olympic's Hawke crash. Another ship in one of them is told that the real
- * ship floated, never that she "did not".
+ * Olympic's Hawke crash and the Carnival Triumph's days adrift. Another
+ * ship in one of them is told that the real ship floated, never that she
+ * "did not".
  */
-export const STORY_SURVIVED: readonly ShipId[] = ["olympic"];
+export const STORY_SURVIVED: readonly ShipId[] = ["olympic", "triumph"];
 
 /**
  * The collision stories told at night (the Empress's Storstad crash, spec
@@ -220,6 +241,24 @@ export function storyOf(
       period: "afternoon and night",
       realLabel: "The real fire",
     };
+  // Adrift (the Carnival Triumph's story): a fire, then days with no power.
+  // Her What if (R11): no fire, a trip home on time.
+  if (ship.cause === "adrift" && ship.fireNeverStarts)
+    return {
+      cause: "the trip home",
+      justHit: "Sailing home",
+      justBefore: "Sailing home",
+      period: "trip home",
+      realLabel: "The real days adrift",
+    };
+  if (ship.cause === "adrift")
+    return {
+      cause: "the fire",
+      justHit: "The fire has started",
+      justBefore: "Just before the fire",
+      period: "days adrift",
+      realLabel: "The real days adrift",
+    };
   if (ship.cause === "storm")
     return {
       cause: "the storm",
@@ -342,9 +381,13 @@ function sailingTodayNote(
   ...ships: Pick<ShipSpec, "id" | "name">[]
 ): string | null {
   const real = ships.find((s) => SAILING_TODAY.has(s.id));
-  return real
-    ? `The real ${real.name} has never sunk: she is sailing today. This was pretend.`
-    : null;
+  if (real)
+    return `The real ${real.name} has never sunk: she is sailing today. This was pretend.`;
+  // The Carnival Triumph (R13, R17) sails today under her new name: in
+  // another ship's story or a crash, she says so.
+  if (ships.some((s) => s.id === "triumph"))
+    return "The real Carnival Triumph has never sunk: she sails today as the Carnival Sunrise. This was pretend.";
+  return null;
 }
 
 /**
@@ -479,6 +522,21 @@ export function sinceText(
   firstHit = 0
 ): string {
   const story = storyOf(ship, hits);
+  // Adrift: her story clock (days, by her time-lapse) since the fire.
+  if (ship.cause === "adrift") {
+    const min = Math.max(0, Math.floor(storyClockS(ship, secondsAfter) / 60));
+    if (min < 1) return story.justHit;
+    const days = Math.floor(min / 1440);
+    const rest = hm(min % 1440);
+    // Her What if (R11): no fire to count from, only the trip home.
+    if (ship.fireNeverStarts)
+      return days === 0
+        ? `${rest} sailing home`
+        : `${days} ${days === 1 ? "day" : "days"} ${rest} sailing home`;
+    return days === 0
+      ? `${rest} since the fire started`
+      : `${days} ${days === 1 ? "day" : "days"} ${rest} since the fire`;
+  }
   // An air raid counts from the planes (7:55 AM), not the first near miss.
   if (ship.cause === "bomb") {
     const min = Math.max(0, Math.floor(secondsAfter / 60));
@@ -559,6 +617,7 @@ export function captionText(
 ): string | null {
   if (ship.cause === "wave") return waveCaption(event, ship, ctx);
   if (ship.cause === "fire") return fireCaption(event, ctx);
+  if (ship.cause === "adrift") return adriftCaption(event, ship);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
@@ -1444,11 +1503,53 @@ export const BOMB_MOMENT_KINDS = [
   "memorial",
 ] as const;
 export type BombMomentKind = (typeof BOMB_MOMENT_KINDS)[number];
+/**
+ * The moments of her days adrift (the Carnival Triumph's story, spec R7,
+ * R8), at fixed times of her story clock (`TRIUMPH_TIMES`): the sprinklers,
+ * the flames out, the toilets, the poop deck, the stink, Tent City, onion
+ * sandwiches, the flies, the tugs, the current and Mobile, the tow, the
+ * line snapping and the new tug, the lights of Mobile, and docking.
+ */
+export const ADRIFT_MOMENT_KINDS = [
+  "sprinklers",
+  "flames-out",
+  "toilets",
+  "poop-deck",
+  "stink",
+  "tents",
+  "onions",
+  "flies",
+  "tugs-arrive",
+  "to-mobile",
+  "tow-starts",
+  "line-snaps",
+  "new-tug",
+  "mobile-lights",
+  "docked",
+] as const;
+/**
+ * The moments of her What if "The fire never starts" (R11), at fixed
+ * times of its calm clock (`TRIUMPH_CALM_TIMES`): her lights staying on,
+ * the sunrise, the pools and the slide, the toilets all working, a quiet
+ * night at sea, Galveston's lights ahead, and docking on time.
+ */
+export const CALM_MOMENT_KINDS = [
+  "calm-lights",
+  "calm-sunrise",
+  "calm-pools",
+  "calm-flush",
+  "calm-night",
+  "galveston-lights",
+  "calm-docked",
+] as const;
+export type AdriftMomentKind =
+  (typeof ADRIFT_MOMENT_KINDS)[number] | (typeof CALM_MOMENT_KINDS)[number];
 export type WaveMomentKind =
   | (typeof WAVE_MOMENT_KINDS)[number]
   | FireMomentKind
   | BombMomentKind
-  | CollisionMomentKind;
+  | CollisionMomentKind
+  | AdriftMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -1466,7 +1567,9 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (FIRE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (BOMB_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    (COLLISION_MOMENT_KINDS as readonly string[]).includes(kind)
+    (COLLISION_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (ADRIFT_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (CALM_MOMENT_KINDS as readonly string[]).includes(kind)
   );
 }
 
@@ -1551,7 +1654,69 @@ export function captionEventsBetween(
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of bombMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of adriftMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
+}
+
+/**
+ * Each adrift moment's shown second (`TRIUMPH_TIMES`, from her clock
+ * lapse; a ship in her story copies the lapse, so the same times).
+ */
+export const ADRIFT_MOMENT_T: Readonly<
+  Record<(typeof ADRIFT_MOMENT_KINDS)[number], number>
+> = {
+  sprinklers: TRIUMPH_TIMES.sprinklers,
+  "flames-out": TRIUMPH_TIMES.flamesOut,
+  toilets: TRIUMPH_TIMES.toilets,
+  "poop-deck": TRIUMPH_TIMES.poopDeck,
+  stink: TRIUMPH_TIMES.stink,
+  tents: TRIUMPH_TIMES.tents,
+  onions: TRIUMPH_TIMES.onions,
+  flies: TRIUMPH_TIMES.flies,
+  "tugs-arrive": TRIUMPH_TIMES.tugsArrive,
+  "to-mobile": TRIUMPH_TIMES.toMobile,
+  "tow-starts": TRIUMPH_TIMES.towStarts,
+  "line-snaps": TRIUMPH_TIMES.lineSnaps,
+  "new-tug": TRIUMPH_TIMES.newTug,
+  "mobile-lights": TRIUMPH_TIMES.approach,
+  docked: TRIUMPH_TIMES.docked,
+};
+
+/** Each calm moment's shown second (`TRIUMPH_CALM_TIMES`, her What if). */
+export const CALM_MOMENT_T: Readonly<
+  Record<(typeof CALM_MOMENT_KINDS)[number], number>
+> = {
+  "calm-lights": TRIUMPH_CALM_TIMES.lightsOn,
+  "calm-sunrise": TRIUMPH_CALM_TIMES.sunrise,
+  "calm-pools": TRIUMPH_CALM_TIMES.pools,
+  "calm-flush": TRIUMPH_CALM_TIMES.flush,
+  "calm-night": TRIUMPH_CALM_TIMES.quietNight,
+  "galveston-lights": TRIUMPH_CALM_TIMES.approach,
+  "calm-docked": TRIUMPH_CALM_TIMES.docked,
+};
+
+/**
+ * An adrift story's moments (empty for any other): the first frame at or
+ * past each one's time, while she floats whole (nothing after a sinking).
+ * Her What if "The fire never starts" has its own (`CALM_MOMENT_KINDS`).
+ */
+export function adriftMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "cause"> & Partial<Pick<ShipSpec, "fireNeverStarts">>
+): WaveMoment[] {
+  if (!track || ship.cause !== "adrift" || track.frames.length === 0) return [];
+  const frames = track.frames;
+  const out: WaveMoment[] = [];
+  const times: Readonly<Partial<Record<AdriftMomentKind, number>>> =
+    ship.fireNeverStarts ? CALM_MOMENT_T : ADRIFT_MOMENT_T;
+  for (const kind of Object.keys(times) as AdriftMomentKind[]) {
+    const t = times[kind]!;
+    if (track.sankAtT !== null && t >= track.sankAtT) continue;
+    const f = frames.find((x) => x.t >= t);
+    if (f) out.push({ kind, t: f.t, realT: f.realT });
+  }
+  return out.sort((a, b) => a.t - b.t);
 }
 
 /** The fires are said to burn this long after the blast (real s). */
@@ -1756,6 +1921,103 @@ function fireCaption(
 }
 
 /**
+ * Her days adrift's captions (the Carnival Triumph's story, spec R7, R8,
+ * R12): plain, kind and a little silly, for a six-year-old. The fire is
+ * put out and nobody is hurt (it says so); no blame, nothing gross (stink
+ * lines and flies, never poop). Another ship in her story hears the same
+ * days with her own name.
+ */
+function adriftCaption(
+  e: Pick<CaptionEvent, "kind">,
+  ship: Pick<ShipSpec, "id" | "name"> &
+    Partial<Pick<ShipSpec, "fireNeverStarts">>
+): string | null {
+  const she = ship.id === "triumph" ? "the Carnival Triumph" : theShip(ship);
+  if (ship.fireNeverStarts) return calmCaption(e, she);
+  switch (e.kind) {
+    case "collision":
+      return "Early in the morning, a fuel pipe leaks in her back engine room, and an engine catches fire!";
+    case "lights-out":
+      return "Her power goes out. Only small emergency lights stay on.";
+    case "sprinklers":
+      return "Sprinklers spray a fine mist of water, and the crew fight the fire.";
+    case "flames-out":
+      return "The fire is out. Nobody was hurt.";
+    case "toilets":
+      return "Uh oh. With no power, the toilets stopped working. PEE-YEW!";
+    case "poop-deck":
+      return "The deck at the back of a ship is really called the poop deck! Sailors have called it that for hundreds of years.";
+    case "stink":
+      return "It is getting a little stinky on board.";
+    case "tents":
+      return "Inside it is hot and dark, so people make tents out of bedsheets on the top decks. They call it Tent City.";
+    case "onions":
+      return "Lunch was onion sandwiches. Hmm.";
+    case "flies":
+      return "Buzz, buzz. A few flies have found the ship.";
+    case "tugs-arrive":
+      return "Tugboats arrive! Toot toot!";
+    case "to-mobile":
+      return `The sea's current has pushed ${she} north, so the tugs will tow her to Mobile, Alabama.`;
+    case "tow-starts":
+      return "The tugs take her lines and start to pull. Slowly, slowly, she is going home.";
+    case "line-snaps":
+      return "Twang! The front tug's tow line snaps.";
+    case "new-tug":
+      return "A new tug takes the line, and on they go.";
+    case "mobile-lights":
+      return "It's night, and the lights of Mobile, Alabama, are ahead.";
+    case "docked":
+      return "It's Valentine's Day! She is tied up safe in Mobile, and everyone cheers. Hooray!";
+    case "sheltered":
+      return "Everyone gets off the ship and goes home.";
+    case "bow-under":
+    case "stern-under":
+      return "She is going under.";
+    // Nothing else happens in her story: no boats, rockets or steam.
+    default:
+      return null;
+  }
+}
+
+/**
+ * Her What if "The fire never starts" (R11): the same Sunday morning with
+ * no leak, a sunny day and a quiet night at sea, and home to Galveston,
+ * Texas, on time on Monday morning. Calm and a little silly.
+ */
+function calmCaption(
+  e: Pick<CaptionEvent, "kind">,
+  she: string
+): string | null {
+  const She = she.charAt(0).toUpperCase() + she.slice(1);
+  switch (e.kind) {
+    case "collision":
+      return `Early Sunday morning, ${she} is sailing home to Galveston, Texas. Everyone is fast asleep.`;
+    case "calm-lights":
+      return "This time no fuel pipe leaks, so there is no fire! Her lights stay on and her engines hum along.";
+    case "calm-sunrise":
+      return "Good morning! The sun comes up over the Gulf of Mexico.";
+    case "calm-pools":
+      return "People splash in the pools and zoom down the twisty water slide. Wheee!";
+    case "calm-flush":
+      return "Every toilet on board works just fine. Flush!";
+    case "calm-night":
+      return "A quiet night at sea. Her lights twinkle on the water, and everyone sleeps.";
+    case "galveston-lights":
+      return "Before dawn, the lights of Galveston, Texas, are ahead.";
+    case "calm-docked":
+      return `${She} ties up in Galveston at 7 in the morning, right on time!`;
+    case "sheltered":
+      return "Everyone gets off the ship and goes home. What a nice trip!";
+    case "bow-under":
+    case "stern-under":
+      return "She is going under.";
+    default:
+      return null;
+  }
+}
+
+/**
  * An air raid's captions (the Arizona's morning, spec R9): the planes, the
  * near misses' splashes, the big bomb, her magazine's blast, the fires,
  * her settling on the harbour bottom, and today's memorial. Planes and
@@ -1946,7 +2208,7 @@ export function captionFor(
   ctx: CaptionContext = {}
 ): string | null {
   const text = captionText(e, ship, ctx);
-  return text ? `${clockText(e.realT, ship.clockStartS)} — ${text}` : null;
+  return text ? `${storyClockText(ship, e.realT)} — ${text}` : null;
 }
 
 export type MarkKind =
@@ -2013,6 +2275,15 @@ const FIRE_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * Adrift's marks (the Carnival Triumph's story): her lights at the fire
+ * and her shelter, Mobile. No "Stays afloat" (her end is the shelter).
+ */
+const ADRIFT_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "lights-out": ["lights", "Lights out"],
+  sheltered: ["shelter", "Mobile, Alabama"],
+};
+
+/**
  * An air raid's marks (spec R9): the big bomb; her rest on the harbour
  * bottom (her stern landing); "Stays afloat" when the bomb misses. No
  * lights in daylight.
@@ -2036,7 +2307,10 @@ export function timelineMarks(
   track: SimTrack | null,
   ship: Pick<ShipSpec, "clockStartS"> &
     Partial<
-      Pick<ShipSpec, "shelter" | "cause" | "id" | "story" | "rammer">
+      Pick<
+        ShipSpec,
+        "shelter" | "cause" | "id" | "story" | "rammer" | "clockLapse"
+      >
     > = titanic
 ): TimelineMark[] {
   if (!track) return [];
@@ -2047,11 +2321,13 @@ export function timelineMarks(
     const m =
       ship.cause === "fire"
         ? FIRE_MARK_OF[e.kind]
-        : ship.cause === "bomb"
-          ? BOMB_MARK_OF[e.kind]
-          : river
-            ? riverMarkOf(e.kind, track)
-            : MARK_OF[e.kind];
+        : ship.cause === "adrift"
+          ? ADRIFT_MARK_OF[e.kind]
+          : ship.cause === "bomb"
+            ? BOMB_MARK_OF[e.kind]
+            : river
+              ? riverMarkOf(e.kind, track)
+              : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -2066,7 +2342,7 @@ export function timelineMarks(
       kind: m[0],
       t: e.t,
       realT: e.realT,
-      label: `${name}, ${clockText(e.realT, ship.clockStartS)}`,
+      label: `${name}, ${storyClockText(ship, e.realT)}`,
     });
   }
   return out;
@@ -2293,7 +2569,7 @@ function rocksEnd(
     const rest = track.events.find((e) => e.kind === "floating-steady");
     const at = rest?.realT ?? track.endT;
     const list = Math.abs(track.frames[track.frames.length - 1]?.listDeg ?? 0);
-    const when = `at ${clockText(at, ship.clockStartS)}, ${durationWords(at)} after the rocks`;
+    const when = `at ${storyClockText(ship, at)}, ${durationWords(at)} after the rocks`;
     const onSide = list >= 45;
     return {
       outcome,
@@ -2312,7 +2588,7 @@ function rocksEnd(
   // stern, and nothing held her up as the rocks did by the harbour.
   const sank = track.events.find((e) => e.kind === "stern-under");
   const at = sank?.realT ?? track.sankAtT ?? track.endT;
-  const sunk = `she sank by the stern at ${clockText(at, ship.clockStartS)}, ${durationWords(at)} after the rocks.`;
+  const sunk = `she sank by the stern at ${storyClockText(ship, at)}, ${durationWords(at)} after the rocks.`;
   return {
     outcome,
     title: ctx.toSea ? "Blown out to sea, she sank." : "She sank.",
@@ -2343,7 +2619,7 @@ function mineAfloat(
   const lesson =
     "She was built to float with six of her front compartments full of water. On the real morning, open portholes and a watertight door that did not shut let the sea into more of her.";
   if (safe) {
-    const at = clockText(safe.realT, ship.clockStartS).replace(" ", "\u00a0");
+    const at = storyClockText(ship, safe.realT).replace(" ", "\u00a0");
     return {
       outcome: "floated",
       title: "She reached Kea.",
@@ -2414,14 +2690,14 @@ function waveEnd(
       outcome,
       title: "Upside down, she was still floating.",
       lines: [
-        `Air caught inside her was still holding her up at ${clockText(endAt, ship.clockStartS)}, like a cup pushed upside down into the bath.`,
+        `Air caught inside her was still holding her up at ${storyClockText(ship, endAt)}, like a cup pushed upside down into the bath.`,
       ],
     };
   }
   const sank = track.events.find((e) => e.kind === "stern-under");
   const at = sank?.realT ?? track.sankAtT ?? track.endT;
   const up = track.events.find((e) => e.kind === "capsized");
-  const when = clockText(at, ship.clockStartS);
+  const when = storyClockText(ship, at);
   const depth = `${ship.seaDepthM.toLocaleString("en-US")} metres`;
   return {
     outcome,
@@ -2486,7 +2762,7 @@ function fireEnd(
       ],
     };
   const over = track.events.find((e) => e.kind === "aground");
-  const at = clockText(over?.realT ?? track.endT, ship.clockStartS).replace(
+  const at = storyClockText(ship, over?.realT ?? track.endT).replace(
     " ",
     "\u00a0"
   );
@@ -2578,7 +2854,7 @@ export function endWords(
   if (ship.story && ship.story !== ship.id) {
     const crossed = crossoverEnd(track, ship, holes, ctx, outcome);
     // A giant that floated (the Icon, 1.35.1): that the crash only
-    // scratched her, so a Surprise! that barely floods her is the point.
+    // scratched her (never after a fire or days adrift: no crash), so a Surprise! that barely floods her is the point.
     // When every hole only opened a side tank, her double hull says why
     // (Seas upgrades R5).
     const tanks = doubleHullNote(
@@ -2586,7 +2862,10 @@ export function endWords(
       ctx.openings ?? hullOpenings(ship.realNight)
     );
     const end =
-      outcome === "floated" && isGiant(ship) && ship.cause !== "fire"
+      outcome === "floated" &&
+      isGiant(ship) &&
+      ship.cause !== "fire" &&
+      ship.cause !== "adrift"
         ? {
             ...crossed,
             lines: [
@@ -2606,6 +2885,7 @@ export function endWords(
   }
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
   if (ship.cause === "fire") return fireEnd(track, ship, ctx, outcome);
+  if (ship.cause === "adrift") return adriftEnd(track, ship, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isRiverCrash(ship))
@@ -2623,7 +2903,7 @@ export function endWords(
   if (outcome === "floated") {
     if (storm) {
       const safe = track.events.find((e) => e.kind === "sheltered");
-      const at = clockText(safe?.realT ?? track.endT, ship.clockStartS);
+      const at = storyClockText(ship, safe?.realT ?? track.endT);
       const sea =
         ctx.storm === "calmer"
           ? "In a calmer storm"
@@ -2673,7 +2953,7 @@ export function endWords(
   const at = sank?.realT ?? track.sankAtT ?? track.endT;
   const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
   const hit = storm
-    ? `her ${clockText(0, ship.clockStartS).replace(" ", "\u00a0")} report`
+    ? `her ${storyClockText(ship, 0).replace(" ", "\u00a0")} report`
     : storyIdFor(ship) === "carpathia"
       ? `${storyOf(ship, ctx.hits ?? 1).cause} hit`
       : torpedo
@@ -2689,7 +2969,7 @@ export function endWords(
     bowLands !== undefined && (sank === undefined || bowLands.t < sank.t);
   return {
     outcome,
-    title: `${END_NAME[ship.id] ?? ship.name} sank at ${clockText(at, ship.clockStartS)}`,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${storyClockText(ship, at)}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after ${hit}. She lies ${depthWords(ship.seaDepthM)} down.`,
       ...(bowFirst && ship.seaDepthM < ship.lbp
@@ -2700,6 +2980,53 @@ export function endWords(
           ]
         : []),
       ...enginesLesson(ship, at, ctx),
+    ],
+  };
+}
+
+/** Her real days adrift, for her end cards (spec R12). */
+const ADRIFT_REAL =
+  "The fire was put out, and nobody was hurt. With no power she floated for days with no toilets (PEE-YEW!), and people camped on her decks.";
+const ADRIFT_HOME =
+  "Tugs pulled her to Mobile, Alabama, and she docked on Valentine's Day night. Everyone cheered!";
+/** Her What if "The fire never starts" (R11), for its end cards: the
+ *  honest why. */
+const CALM_WHY =
+  "In real life the fire started because a fuel pipe leaked. With no leak, everyone would have been home on Monday morning.";
+
+/**
+ * Her own days adrift's end (the Carnival Triumph's, spec R12): everyone
+ * got home. Nothing opens her hull, so she always floats; were she ever
+ * to go under, the plain words.
+ */
+function adriftEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  outcome: OutcomeId
+): EndWords {
+  if (outcome === "floated" && ship.fireNeverStarts)
+    return {
+      outcome,
+      title: "She got home on time!",
+      lines: [
+        "No fire, no tugs, no stinky days: she sailed straight home to Galveston, Texas, and tied up at 7 on Monday morning.",
+        CALM_WHY,
+      ],
+    };
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "Everyone got home!",
+      lines: [ADRIFT_REAL, ADRIFT_HOME],
+    };
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  return {
+    outcome,
+    title: `${ship.name} sank at ${storyClockText(ship, at)}`,
+    lines: [
+      `She sank ${durationWords(storyClockS(ship, at))} after ${ship.fireNeverStarts ? "her trip home began" : "the fire"}. She lies ${depthWords(ship.seaDepthM)} down.`,
+      "In real life she never sank: tugs towed her home to Mobile, Alabama.",
     ],
   };
 }
@@ -2788,7 +3115,7 @@ function collisionEnd(
   const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
   return {
     outcome,
-    title: `${END_NAME[ship.id] ?? ship.name} sank at ${clockText(at, ship.clockStartS)}`,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${storyClockText(ship, at)}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after HMS Hawke hit her. She lies ${depthWords(ship.seaDepthM)} down.`,
       real,
@@ -2849,7 +3176,7 @@ function storstadEnd(
   const real = ctx.realSpot === true && fixes.length === 0;
   return {
     outcome,
-    title: `${ship.name} sank at ${clockText(at, ship.clockStartS)}`,
+    title: `${ship.name} sank at ${storyClockText(ship, at)}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after ${by} hit her. ${lies}`,
       real
@@ -2941,7 +3268,7 @@ function riverEnd(
     const real = ctx.realSpot === true && fixes.length === 0;
     return {
       outcome,
-      title: `She lay down on her side at ${clockText(at, ship.clockStartS).replace(" ", "\u00a0")}`,
+      title: `She lay down on her side at ${storyClockText(ship, at).replace(" ", "\u00a0")}`,
       lines: [
         `${durationWords(fromHit)} after ${by} hit her, she lay down on her side at the wharf. The river there is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`,
         real
@@ -2966,7 +3293,7 @@ function riverEnd(
   const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
   return {
     outcome,
-    title: `${ship.name} sank at ${clockText(at, ship.clockStartS)}`,
+    title: `${ship.name} sank at ${storyClockText(ship, at)}`,
     lines: [
       `She ${outcome === "broke-in-two" ? "broke in two and sank" : "sank"} ${durationWords(fromHit)} after ${by} hit her. She lies on the river bed, ${depthWords(ship.seaDepthM)} down.`,
       HERITAGE_REAL,
@@ -3010,7 +3337,9 @@ function crossoverEnd(
                 ? rammerName(ship)
                 : ship.cause === "bomb"
                   ? "the big bomb"
-                  : "the iceberg";
+                  : ship.cause === "adrift"
+                    ? "the fire"
+                    : "the iceberg";
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9): in real life she struck, and floated.
   const swapped = real.rammer?.kind === ship.id;
@@ -3036,6 +3365,26 @@ function crossoverEnd(
       ],
     };
   }
+  // Adrift (the Carnival Triumph's days, her R13): nothing opened her hull;
+  // tugs towed her to Mobile, as they towed the real ship.
+  if (ship.cause === "adrift" && outcome === "floated" && ship.fireNeverStarts)
+    return {
+      outcome,
+      title: `The ${name} got home on time!`,
+      lines: [
+        "No fire, no tugs, no stinky days: she sailed straight home to Galveston, Texas, and tied up on Monday morning.",
+        CALM_WHY,
+      ],
+    };
+  if (ship.cause === "adrift" && outcome === "floated")
+    return {
+      outcome,
+      title: `The ${name} got home!`,
+      lines: [
+        "The fire was put out, and nobody was hurt. With no power she drifted for days, until tugs towed her to Mobile, Alabama.",
+        `Just like the real ${realName}, she stayed afloat. ${different}`,
+      ],
+    };
   // The story's own ship stayed afloat (the Olympic): say so (R14, R15).
   // The Storstad struck by the Empress: she really stayed afloat.
   const survived = STORY_SURVIVED.includes(real.id) || swapped;
@@ -3078,7 +3427,7 @@ function crossoverEnd(
         outcome,
         title: `The ${name} made it to ${ship.shelter?.name ?? "shelter"}!`,
         lines: [
-          `She held on through the storm and reached the shelter of ${ship.shelter?.name ?? "the bay"} at ${clockText(safe?.realT ?? track.endT, ship.clockStartS).replace(" ", "\u00a0")}, where the waves are smaller.`,
+          `She held on through the storm and reached the shelter of ${ship.shelter?.name ?? "the bay"} at ${storyClockText(ship, safe?.realT ?? track.endT).replace(" ", "\u00a0")}, where the waves are smaller.`,
           `The real ${realName} sank in that storm. ${different}`,
         ],
       };
@@ -3143,18 +3492,20 @@ function crossoverEnd(
   const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
   const after =
     ship.cause === "storm"
-      ? `the storm's ${clockText(0, ship.clockStartS).replace(" ", "\u00a0")} report`
+      ? `the storm's ${storyClockText(ship, 0).replace(" ", "\u00a0")} report`
       : ship.cause === "rocks"
         ? "hitting the rocks"
         : ship.cause === "iceberg"
           ? "hitting the iceberg"
-          : ship.cause === "collision"
-            ? `${what} hit her`
-            : `${what} hit`;
+          : ship.cause === "adrift"
+            ? "the fire"
+            : ship.cause === "collision"
+              ? `${what} hit her`
+              : `${what} hit`;
   const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
   return {
     outcome,
-    title: `${name} sank at ${clockText(at, ship.clockStartS)}`,
+    title: `${name} sank at ${storyClockText(ship, at)}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
       vsReal,
@@ -3349,6 +3700,8 @@ export function historyNote(
       return `This never really happened: in real life it was the ${ship.name} that bumped into the ${END_NAME[real.id] ?? real.name}. ${historyNote(real)}`;
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
+  if (ship.id === "triumph")
+    return "What really happened: a fuel pipe leaked, and the fire started by accident. Nobody was hurt, and all 4,229 people on board got home. The ship was fixed and sailed again, and in 2019 she got a new name, Carnival Sunrise. She is still sailing today.";
   if (ship.id === "heritage")
     return "What really happened: it was an accident. The tanker's steering broke. Everyone got off onto the wharf or was helped out of the river by the crews of boats nearby, and nobody died. The Atlantic Asphalt floated and was fine. Investigators are still checking why her steering broke. The American Heritage still lies on her side at the wharf, and workers are taking her apart.";
   if (ship.id === "empress")

@@ -35,6 +35,7 @@ import {
   FIRE_WATER_CHOICES,
   MINE_TOGGLES,
   SEA_COCKS_TOGGLE,
+  FIRE_NEVER_STARTS_TOGGLE,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   WAVE_CHOICES,
@@ -91,6 +92,9 @@ export interface WhatIfChoice {
   /** The river crash only (the American Heritage's afternoon, R9): the
    *  rammer's steering works and she steams past ("Steering works"). */
   steeringWorks?: boolean;
+  /** The Carnival Triumph's days only (her R11): the fuel pipe never
+   *  leaks, so the fire never starts ("The fire never starts"). */
+  fireNeverStarts?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -243,6 +247,22 @@ function wordsOf(spec: ShipSpec) {
         clear: "",
         icon: "fire" as const,
         go: "Go: start the fire with these choices",
+      };
+    case "adrift":
+      // Adrift (the Carnival Triumph's story, or a ship in it): nothing
+      // opens her hull, so no spots to tap (her fire's toggle, R11, is
+      // the What if's own).
+      return {
+        lead: "Nothing opened her hull: the fire was inside her engine room. What if it never started?",
+        group: "Her hull",
+        diagram: `${spec.name}'s side, bow to the right. Nothing opens her hull in this story.`,
+        note: "Stern ← · → Bow. White lines: watertight walls.",
+        real: "Like the real days",
+        realAria:
+          "Like the real days: the fire, no power, the tugs and the tow home",
+        clear: "",
+        icon: "fire" as const,
+        go: "Go: start the days with these choices",
       };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
@@ -397,6 +417,10 @@ export default function WhatIfEditor({
   const rocks = spec.cause === "rocks";
   // A fire (the Normandie's, or a ship in it): the water and the sea cocks.
   const fire = spec.cause === "fire";
+  // Adrift (the Carnival Triumph's story): nothing opens her hull either,
+  // so, as a fire's, no spots to tap.
+  const adrift = spec.cause === "adrift";
+  const noSpots = fire || adrift;
   // A wave ship: seven spots the wave smashes, and how big a wave.
   const wavy = spec.cause === "wave";
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
@@ -448,6 +472,11 @@ export default function WhatIfEditor({
   const river = storstad && crashToggles.some((t) => t.id === "steering");
   const [steering, setSteering] = useState(initial.steeringWorks !== true);
   const steersPast = river && !steering;
+  // Adrift (the Carnival Triumph's days, her R11): the fire starts, as on
+  // the real days; off, it never starts and she sails home on time.
+  const [fireStarts, setFireStarts] = useState(
+    initial.fireNeverStarts !== true
+  );
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   const [hitId, setHitId] = useState(() => defaultRamCompartmentId(spec));
   const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
@@ -551,6 +580,7 @@ export default function WhatIfEditor({
     (!storm || sea === "real") &&
     (!wavy || wave === "real") &&
     (!fire || (water === "real" && !seaCocks)) &&
+    (!adrift || fireStarts) &&
     (!storstad || (portholesOpen && doorsStuck && backsOut && steering));
   // No damage at all is a storm ship's question too (every cover tight),
   // a rocks ship's (no tear, and she sails safely past) and an air raid's
@@ -560,7 +590,7 @@ export default function WhatIfEditor({
     storm ||
     rocks ||
     wavy ||
-    fire ||
+    noSpots ||
     bomb ||
     steersPast ||
     ids.length > 0;
@@ -600,6 +630,8 @@ export default function WhatIfEditor({
   else if (storm) count = stormChoiceText(spec, ids);
   else if (wavy) count = waveChoiceText(ids);
   else if (fire) count = fireChoiceText(water, seaCocks);
+  else if (adrift)
+    count = fireStarts ? "The real days" : "No fire: home on time";
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -679,7 +711,7 @@ export default function WhatIfEditor({
             selected={selected}
             // The fire's What if is the water and the sea cocks: her plan
             // only shows them (nothing to tap).
-            onToggle={fire ? undefined : toggle}
+            onToggle={noSpots ? undefined : toggle}
             title={words.diagram}
             // A mine ship's three toggles need the room: a shorter plan.
             className={
@@ -695,7 +727,7 @@ export default function WhatIfEditor({
           </p>
         </div>
 
-        {!fire && (
+        {!noSpots && (
           <div
             className={
               storm
@@ -858,6 +890,36 @@ export default function WhatIfEditor({
                 {SEA_COCKS_TOGGLE.help}
               </p>
             </div>
+          </div>
+        )}
+
+        {adrift && (
+          <div
+            role="group"
+            aria-label="The fire"
+            className="flex max-w-md flex-col items-center gap-1 self-center"
+          >
+            <button
+              type="button"
+              data-testid="whatif-fire-starts"
+              aria-pressed={fireStarts}
+              aria-label={FIRE_NEVER_STARTS_TOGGLE.aria(fireStarts)}
+              aria-describedby={`${helpId}-fire-starts`}
+              onClick={() => setFireStarts((v) => !v)}
+              className={`${fireStarts ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+            >
+              <Icon
+                name={fireStarts ? FIRE_NEVER_STARTS_TOGGLE.icon : "pool"}
+                className="size-7 shrink-0"
+              />
+              {FIRE_NEVER_STARTS_TOGGLE.label(fireStarts)}
+            </button>
+            <p
+              id={`${helpId}-fire-starts`}
+              className="text-center text-xs leading-snug text-slate-300"
+            >
+              {FIRE_NEVER_STARTS_TOGGLE.help}
+            </p>
           </div>
         )}
 
@@ -1117,6 +1179,7 @@ export default function WhatIfEditor({
                   setSeaCocks(false);
                   setBacksOut(true);
                   setSteering(true);
+                  setFireStarts(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1141,7 +1204,7 @@ export default function WhatIfEditor({
                 {portholesOpen ? "Portholes open" : "Portholes shut"}
               </button>
             )}
-            {!ram && !fire && (
+            {!ram && !noSpots && (
               <button
                 type="button"
                 data-testid="shipwreck-preset-clear"
@@ -1196,7 +1259,12 @@ export default function WhatIfEditor({
                                 ? { ids, wave }
                                 : fire
                                   ? { ids: [], fireWater: water, seaCocks }
-                                  : { ids }
+                                  : adrift
+                                    ? {
+                                        ids: [],
+                                        fireNeverStarts: !fireStarts,
+                                      }
+                                    : { ids }
                 )
               }
               className={`${PRIMARY} min-w-36 disabled:cursor-not-allowed disabled:opacity-40`}

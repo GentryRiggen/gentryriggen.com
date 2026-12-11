@@ -87,6 +87,10 @@ export const SEA_FRAGMENT = /* glsl */ `
   uniform vec4 uWake;
   uniform float uWakeAmt;
   uniform float uWakeLen;
+  #ifdef DAYS
+  // Days and nights: white water keeps this much of its day light.
+  uniform float uFoamLight;
+  #endif
   #ifdef WAKE_PATH
   uniform vec2 uPath[8];
   uniform float uPathN;
@@ -162,7 +166,11 @@ export const SEA_FRAGMENT = /* glsl */ `
       vec3 c = mix(uUnder * 0.25, uUnder, pow(up, 3.0));
       #ifdef DAY
       // Snell's window: the bright sky overhead, the sun in it.
+      #ifdef DAYS
+      c += smoothstep(0.6, 0.72, up) * vec3(0.35, 0.5, 0.45) * uFoamLight * uFoamLight;
+      #else
       c += smoothstep(0.6, 0.72, up) * vec3(0.35, 0.5, 0.45);
+      #endif
       c += uSunColor * pow(max(dot(-v, normalize(uSunDir + vec3(0.0, 1.2, 0.0))), 0.0), 60.0) * 1.5;
       #endif
       gl_FragColor = vec4(c, 1.0);
@@ -290,7 +298,11 @@ export const SEA_FRAGMENT = /* glsl */ `
       foam = max(foam, mix(WHITECAPS * 1.2, cap * 0.8, near));
     }
     #endif
+    #ifdef DAYS
+    c = mix(c, vec3(0.8, 0.86, 0.88) * uFoamLight, clamp(foam, 0.0, 0.8));
+    #else
     c = mix(c, vec3(0.8, 0.86, 0.88), clamp(foam, 0.0, 0.8));
+    #endif
     gl_FragColor = vec4(c, uOpacity);
     #else
     vec3 c = mix(uDeep, refl, clamp(fres * 1.15 + 0.08, 0.0, 1.0));
@@ -320,7 +332,10 @@ interface SeaProps {
 }
 
 export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
-  const day = settings ? isDaylit(settings) : false;
+  // Days and nights (the Carnival Triumph): the sunlit sea's program, its
+  // colours from `runtime.days` each frame (dark at night).
+  const days = settings?.timeOfDay === "days";
+  const day = settings ? isDaylit(settings) || days : false;
   const ripple = settings?.daylight?.ripple;
   const whitecaps = settings?.daylight?.whitecaps;
   const mirrorAmt = settings?.daylight?.mirror;
@@ -371,6 +386,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
                 ? { DAY_MIRROR: mirrorAmt.toFixed(3) }
                 : {}),
               ...(flow !== undefined ? { DAY_FLOW: flow.toFixed(3) } : {}),
+              ...(days ? { DAYS: "" } : {}),
             }
           : {
               ...(chop !== undefined
@@ -422,10 +438,11 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
             uMoonDir: { value: new Vector3(0, -1, 0) },
             uMoonUp: { value: 0 },
             uSeaView: { value: 0 },
+            uFoamLight: { value: 1 },
           },
         ]),
       }),
-    [day, ripple, curved, whitecaps, mirrorAmt, flow, chop, moon, heading]
+    [day, days, ripple, curved, whitecaps, mirrorAmt, flow, chop, moon, heading]
   );
   // The afternoon's colours (linear): the haze at the horizon, the blue
   // overhead, the water and the light under it.
@@ -529,6 +546,32 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
     const u = material.uniforms;
     u.uTime.value = state.clock.elapsedTime;
     u.uFlash.value = runtime.flash;
+    const d = days ? runtime.days : null;
+    if (d) {
+      // Days and nights: the hour's water, sky and sun (or no sun).
+      (u.uDeep.value as Color).setRGB(d.seaDeep[0], d.seaDeep[1], d.seaDeep[2]);
+      (u.uScatter.value as Color).setRGB(
+        d.seaScatter[0],
+        d.seaScatter[1],
+        d.seaScatter[2]
+      );
+      (u.uSkyLow.value as Color).setRGB(
+        d.horizon[0],
+        d.horizon[1],
+        d.horizon[2]
+      );
+      (u.uSkyHigh.value as Color).setRGB(d.zenith[0], d.zenith[1], d.zenith[2]);
+      (u.uUnder.value as Color).setRGB(d.under[0], d.under[1], d.under[2]);
+      (u.uSunDir.value as Vector3).set(d.sunDir[0], d.sunDir[1], d.sunDir[2]);
+      // The glitter fades as the sun goes down (none at night).
+      const g = Math.min(1, Math.max(0, d.sun.elevationDeg + 1) / 3);
+      (u.uSunColor.value as Color).setRGB(
+        d.sunColor[0] * g,
+        d.sunColor[1] * g,
+        d.sunColor[2] * g
+      );
+      u.uFoamLight.value = d.white;
+    }
     if (day) {
       const w = runtime.wake;
       (u.uWake.value as Vector4).set(w.x, w.z, w.dx, w.dz);
@@ -627,6 +670,13 @@ function renderReflection(
   const left = runtime.unmirrored;
   const leftShown = left?.visible ?? false;
   if (left) left.visible = false;
+  // (Each extra one's visibility kept in a bit: at most 31 of them.)
+  const more = runtime.noMirror;
+  let shownBits = 0;
+  for (let i = 0; i < more.length && i < 31; i += 1) {
+    if (more[i].visible) shownBits |= 1 << i;
+    more[i].visible = false;
+  }
   runtime.reflecting = true;
   const prev = gl.getRenderTarget();
   try {
@@ -637,6 +687,8 @@ function renderReflection(
     gl.setRenderTarget(prev);
     runtime.reflecting = false;
     if (left) left.visible = leftShown;
+    for (let i = 0; i < more.length && i < 31; i += 1)
+      more[i].visible = (shownBits & (1 << i)) !== 0;
     mesh.visible = true;
   }
 }

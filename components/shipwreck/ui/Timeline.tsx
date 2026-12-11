@@ -11,7 +11,7 @@ import {
 import { useStore } from "zustand";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
 import {
-  clockText,
+  storyClockText,
   MARK_PRIORITY,
   markRows,
   storyOf,
@@ -61,6 +61,8 @@ export default function Timeline({ store }: TimelineProps) {
     ram: useStore(store, (s) => s.ram),
     // The river crash's "Steering works": the words say she steams past.
     steeringWorks: useStore(store, (s) => s.steeringWorks),
+    // The Carnival Triumph's "The fire never starts": home on time.
+    fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
   });
   // The runner stores a new track object every frame while it computes:
   // follow only the number of events (and a new run), not the object.
@@ -73,7 +75,13 @@ export default function Timeline({ store }: TimelineProps) {
   const computedPermille = useThrottledStore(store, (s) =>
     Math.round(((s.computedT - s.minT) / Math.max(1, end - s.minT)) * 1000)
   );
-  const realMinute = useStore(store, (s) => Math.floor(s.realT / 60));
+  // The clock's time (s) for the slider's words: by the minute, or every
+  // 10 s for a story on a time-lapse (the Carnival Triumph's days).
+  const clockT = useStore(store, (s) =>
+    ship.clockLapse
+      ? Math.floor(s.realT / 10) * 10
+      : Math.floor(s.realT / 60) * 60
+  );
   // Walking or swimming: no event marks (they sit under Look under and
   // Back on deck, an easy mis-tap); play, speeds and the bar stay.
   const walking = useStore(store, (s) => s.walk.phase !== "off");
@@ -167,7 +175,7 @@ export default function Timeline({ store }: TimelineProps) {
         aria-valuemin={Math.round(start)}
         aria-valuemax={Math.round(end)}
         aria-valuenow={Math.round(start + (tPermille / 1000) * span)}
-        aria-valuetext={clockText(realMinute * 60, ship.clockStartS)}
+        aria-valuetext={storyClockText(ship, clockT)}
         data-testid="shipwreck-timeline"
         onPointerDown={onDown}
         onPointerMove={onMove}

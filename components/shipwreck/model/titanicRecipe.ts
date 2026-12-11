@@ -174,6 +174,43 @@ export interface FunnelRecipe {
     roll?: number;
     color: number;
   }[];
+  /**
+   * A whale-tail funnel (the Carnival Triumph's; `whaleTail.ts`) drawn
+   * instead of the round funnel: a streamlined trunk swept aft under two
+   * fins in a shallow V. Missing: the round funnel.
+   */
+  whaleTail?: WhaleTail;
+}
+
+/**
+ * A whale-tail funnel's shape, in the funnel's own frame (origin at the
+ * middle of its foot, x forward, z up; m). The trunk's section at height z
+ * is an oval from its leading edge `footA − lean·z` to its after edge
+ * `−footA − sweep·z^2.6` (upright low down, sweeping aft high up), `footB`
+ * wide either side at its foot narrowing to `topB` where it meets the
+ * fins. The fins: a streamlined section (round leading edge, thin tail),
+ * `chord` long from its leading edge at (`leX`, `leZ`), its tail `rise` m
+ * higher, `thick` at its thickest, out to `span` either side with the tips
+ * `dihedral` m higher (the V). The funnel's colour on the trunk and the
+ * fins' tops, the top's colour under the fins and in a white-edged swoosh
+ * up the trunk's after sides; dark outlets at the fins' tips and the
+ * front of the top.
+ */
+export interface WhaleTail {
+  footA: number;
+  footB: number;
+  topB: number;
+  lean: number;
+  sweep: number;
+  fin: {
+    span: number;
+    chord: number;
+    thick: number;
+    leX: number;
+    leZ: number;
+    rise: number;
+    dihedral: number;
+  };
 }
 
 export interface MastRecipe {

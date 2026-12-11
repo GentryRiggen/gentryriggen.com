@@ -293,6 +293,7 @@ const SHIPWRECK_SHIP_ORDER = [
   "britannic",
   "concordia",
   "poseidon",
+  "triumph",
   "icon",
   "legend",
   "wonder",

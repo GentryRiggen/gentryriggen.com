@@ -1472,6 +1472,258 @@
   "fitzgerald/poseidon/broken/poseidon-floor/40": [
     201.662, 74.72, 160.239, 25.748, 4.72, 12.069
   ],
+  "triumph/triumph/afloat/gulf-calm/2400": [
+    325.643, 45, 158.613, 34.951, 19.65, 11.304
+  ],
+  "triumph/triumph/listing/gulf-fire/40": [
+    -226.126, 30, -55.784, -73.186, 29.475, 26.502
+  ],
+  "triumph/triumph/broken/gulf-smoke/2400": [
+    -231.805, 55, 298.999, 10.195, 33.405, 14.783
+  ],
+  "triumph/triumph/afloat/gulf-adrift/40": [
+    -157.73, 65, -182.056, 30, 23.58, 12
+  ],
+  "triumph/triumph/listing/gulf-stink/2400": [
+    8.498, 65.3, -33.218, -39.319, 41.3, 21.742
+  ],
+  "triumph/triumph/broken/gulf-tent-city/40": [
+    -132.511, 71.3, 57.056, -24.465, 39.3, 19.655
+  ],
+  "triumph/triumph/afloat/gulf-tugs/2400": [
+    536.277, 70, 211.249, 231.638, 10, -16.338
+  ],
+  "triumph/triumph/listing/gulf-tow/40": [
+    390.975, 16, 3.681, 147.466, 21.615, -4.509
+  ],
+  "triumph/triumph/broken/gulf-tow-wide/2400": [
+    -302.676, 110, 369.549, 261.346, 10, -20.514
+  ],
+  "triumph/triumph/afloat/gulf-snap/40": [
+    335.44, 45, 219.278, 300.957, 4, -26.081
+  ],
+  "triumph/triumph/listing/gulf-mobile/2400": [
+    -260.465, 115, -192.334, 124.209, 40, 251.217
+  ],
+  "triumph/triumph/broken/gulf-cheer/40": [
+    -52.508, 72.3, -72.106, 20.097, 48.3, 13.392
+  ],
+  "titanic/triumph/afloat/gulf-calm/2400": [
+    325.643, 45, 158.613, 34.951, 16.173, 11.304
+  ],
+  "titanic/triumph/listing/gulf-fire/40": [
+    -235.022, 30, -50.822, -82.593, 24.26, 27.824
+  ],
+  "titanic/triumph/broken/gulf-smoke/2400": [
+    -241.724, 55, 296.682, 10.195, 27.494, 14.783
+  ],
+  "titanic/triumph/afloat/gulf-adrift/40": [
+    -157.73, 65, -182.056, 30, 19.408, 12
+  ],
+  "titanic/triumph/listing/gulf-stink/2400": [
+    9.009, 58.346, -29.578, -39.319, 34.346, 21.742
+  ],
+  "titanic/triumph/broken/gulf-tent-city/40": [
+    -141.919, 64.346, 58.378, -24.465, 32.346, 19.655
+  ],
+  "titanic/triumph/afloat/gulf-tugs/2400": [
+    522.674, 70, 209.45, 218.547, 10, -14.499
+  ],
+  "titanic/triumph/listing/gulf-tow/40": [
+    377.884, 16, 5.521, 134.374, 17.79, -2.669
+  ],
+  "titanic/triumph/broken/gulf-tow-wide/2400": [
+    -312.595, 110, 367.232, 248.255, 10, -18.674
+  ],
+  "titanic/triumph/afloat/gulf-snap/40": [
+    321.837, 45, 217.479, 287.866, 4, -24.241
+  ],
+  "titanic/triumph/listing/gulf-mobile/2400": [
+    -269.361, 115, -187.372, 124.209, 40, 251.217
+  ],
+  "titanic/triumph/broken/gulf-cheer/40": [
+    -51.997, 65.346, -68.466, 20.097, 41.346, 13.392
+  ],
+  "carpathia/triumph/afloat/gulf-calm/2400": [
+    325.643, 45, 158.613, 34.951, 12.3, 11.304
+  ],
+  "carpathia/triumph/listing/gulf-fire/40": [
+    -183.034, 30, -53.822, -31.199, 18.45, 20.601
+  ],
+  "carpathia/triumph/broken/gulf-smoke/2400": [
+    -190.923, 55, 285.236, 10.195, 20.91, 14.783
+  ],
+  "carpathia/triumph/afloat/gulf-adrift/40": [
+    -157.73, 65, -182.056, 30, 14.76, 12
+  ],
+  "carpathia/triumph/listing/gulf-stink/2400": [
+    9.603, 50.6, -25.355, -39.319, 26.6, 21.742
+  ],
+  "carpathia/triumph/broken/gulf-tent-city/40": [
+    -90.524, 56.6, 51.155, -24.465, 24.6, 19.655
+  ],
+  "carpathia/triumph/afloat/gulf-tugs/2400": [
+    475.419, 70, 211.784, 171.886, 10, -7.941
+  ],
+  "carpathia/triumph/listing/gulf-tow/40": [
+    331.222, 16, 12.079, 87.713, 13.53, 3.889
+  ],
+  "carpathia/triumph/broken/gulf-tow-wide/2400": [
+    -261.794, 110, 355.786, 201.594, 10, -12.116
+  ],
+  "carpathia/triumph/afloat/gulf-snap/40": [
+    274.582, 45, 219.813, 241.204, 4, -17.683
+  ],
+  "carpathia/triumph/listing/gulf-mobile/2400": [
+    -217.372, 115, -190.372, 124.209, 40, 251.217
+  ],
+  "carpathia/triumph/broken/gulf-cheer/40": [
+    -51.403, 57.6, -64.243, 20.097, 33.6, 13.392
+  ],
+  "concordia/triumph/afloat/gulf-calm/2400": [
+    344.161, 46.596, 167.998, 34.951, 19.95, 11.304
+  ],
+  "concordia/triumph/listing/gulf-fire/40": [
+    -245.571, 30.005, -59.641, -82.891, 29.925, 27.866
+  ],
+  "concordia/triumph/broken/gulf-smoke/2400": [
+    -257.548, 56.343, 318.535, 10.195, 33.915, 14.783
+  ],
+  "concordia/triumph/afloat/gulf-adrift/40": [
+    -169.689, 67.616, -194.418, 30, 23.94, 12
+  ],
+  "concordia/triumph/listing/gulf-stink/2400": [
+    11.547, 67.429, -36.698, -39.319, 41.9, 21.742
+  ],
+  "concordia/triumph/broken/gulf-tent-city/40": [
+    -149.717, 73.939, 60.889, -24.465, 39.9, 19.655
+  ],
+  "concordia/triumph/afloat/gulf-tugs/2400": [
+    563.187, 73.822, 224.671, 239.145, 10, -17.393
+  ],
+  "concordia/triumph/listing/gulf-tow/40": [
+    413.994, 16, 3.148, 154.972, 21.945, -5.564
+  ],
+  "concordia/triumph/broken/gulf-tow-wide/2400": [
+    -349.411, 116.371, 395.895, 268.853, 10, -21.569
+  ],
+  "concordia/triumph/afloat/gulf-snap/40": [
+    345.14, 47.612, 233.833, 308.463, 4, -27.135
+  ],
+  "concordia/triumph/listing/gulf-mobile/2400": [
+    -295.29, 119.778, -219.118, 124.209, 40, 251.217
+  ],
+  "concordia/triumph/broken/gulf-cheer/40": [
+    -57.131, 74.429, -77.531, 20.097, 48.9, 13.392
+  ],
+  "normandie/triumph/afloat/gulf-calm/2400": [
+    369.094, 49.211, 180.633, 34.951, 16.83, 11.304
+  ],
+  "normandie/triumph/listing/gulf-fire/40": [
+    -274.169, 30.711, -64.753, -98.339, 25.245, 30.037
+  ],
+  "normandie/triumph/broken/gulf-smoke/2400": [
+    -296.862, 58.945, 345.751, 10.195, 28.611, 14.783
+  ],
+  "normandie/triumph/afloat/gulf-adrift/40": [
+    -185.791, 71.697, -211.062, 30, 20.196, 12
+  ],
+  "normandie/triumph/listing/gulf-stink/2400": [
+    15.616, 63.247, -41.638, -39.319, 35.66, 21.742
+  ],
+  "normandie/triumph/broken/gulf-tent-city/40": [
+    -177.574, 70.443, 66.71, -24.465, 33.66, 19.655
+  ],
+  "normandie/triumph/afloat/gulf-tugs/2400": [
+    597.072, 78.969, 243.332, 246.869, 10, -18.479
+  ],
+  "normandie/triumph/listing/gulf-tow/40": [
+    442.604, 16, 2.765, 162.696, 18.513, -6.649
+  ],
+  "normandie/triumph/broken/gulf-tow-wide/2400": [
+    -418.144, 124.948, 432.442, 276.577, 10, -22.654
+  ],
+  "normandie/triumph/afloat/gulf-snap/40": [
+    355.854, 51.129, 254.018, 316.187, 4, -28.221
+  ],
+  "normandie/triumph/listing/gulf-mobile/2400": [
+    -346.905, 126.211, -254.775, 124.209, 40, 251.217
+  ],
+  "normandie/triumph/broken/gulf-cheer/40": [
+    -63.39, 70.247, -85.09, 20.097, 42.66, 13.392
+  ],
+  "heritage/triumph/afloat/gulf-calm/2400": [
+    325.643, 45, 158.613, 34.951, 6.78, 11.304
+  ],
+  "heritage/triumph/listing/gulf-fire/40": [
+    -139.405, 30, -58.106, 12.175, 10.17, 14.505
+  ],
+  "heritage/triumph/broken/gulf-smoke/2400": [
+    -147.804, 55, 277.328, 10.195, 11.526, 14.783
+  ],
+  "heritage/triumph/afloat/gulf-adrift/40": [
+    -157.73, 65, -182.056, 30, 8.136, 12
+  ],
+  "heritage/triumph/listing/gulf-stink/2400": [
+    9.857, 39.56, -23.543, -39.319, 15.56, 21.742
+  ],
+  "heritage/triumph/broken/gulf-tent-city/40": [
+    -47.15, 45.56, 45.059, -24.465, 13.56, 19.655
+  ],
+  "heritage/triumph/afloat/gulf-tugs/2400": [
+    436.762, 70, 215.369, 133.483, 10, -2.544
+  ],
+  "heritage/triumph/listing/gulf-tow/40": [
+    292.82, 16, 17.476, 49.31, 7.458, 9.286
+  ],
+  "heritage/triumph/broken/gulf-tow-wide/2400": [
+    -218.675, 110, 347.878, 163.191, 10, -6.719
+  ],
+  "heritage/triumph/afloat/gulf-snap/40": [
+    235.925, 45, 223.398, 202.802, 4, -12.286
+  ],
+  "heritage/triumph/listing/gulf-mobile/2400": [
+    -173.744, 115, -194.656, 124.209, 40, 251.217
+  ],
+  "heritage/triumph/broken/gulf-cheer/40": [
+    -51.148, 46.56, -62.431, 20.097, 22.56, 13.392
+  ],
+  "fitzgerald/triumph/afloat/gulf-calm/2400": [
+    325.643, 45, 158.613, 34.951, 7.479, 11.304
+  ],
+  "fitzgerald/triumph/listing/gulf-fire/40": [
+    -209.538, 30, -51.713, -57.48, 11.218, 24.295
+  ],
+  "fitzgerald/triumph/broken/gulf-smoke/2400": [
+    -216.982, 55, 290.514, 10.195, 12.714, 14.783
+  ],
+  "fitzgerald/triumph/afloat/gulf-adrift/40": [
+    -157.73, 65, -182.056, 30, 8.975, 12
+  ],
+  "fitzgerald/triumph/listing/gulf-stink/2400": [
+    9.38, 40.958, -26.939, -39.319, 16.958, 21.742
+  ],
+  "fitzgerald/triumph/broken/gulf-tent-city/40": [
+    -116.805, 46.958, 54.848, -24.465, 14.958, 19.655
+  ],
+  "fitzgerald/triumph/afloat/gulf-tugs/2400": [
+    500.973, 70, 209.808, 197.217, 10, -11.501
+  ],
+  "fitzgerald/triumph/listing/gulf-tow/40": [
+    356.553, 16, 8.519, 113.044, 8.227, 0.329
+  ],
+  "fitzgerald/triumph/broken/gulf-tow-wide/2400": [
+    -287.853, 110, 361.064, 226.925, 10, -15.676
+  ],
+  "fitzgerald/triumph/afloat/gulf-snap/40": [
+    300.136, 45, 217.838, 266.535, 4, -21.243
+  ],
+  "fitzgerald/triumph/listing/gulf-mobile/2400": [
+    -243.877, 115, -188.263, 124.209, 40, 251.217
+  ],
+  "fitzgerald/triumph/broken/gulf-cheer/40": [
+    -51.626, 47.958, -65.827, 20.097, 23.958, 13.392
+  ],
   "heritage/heritage/afloat/river-midday/2400": [
     98.959, 32, -137.899, 33.961, 7, 11.443
   ],

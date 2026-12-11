@@ -20,6 +20,7 @@ export type ShipId =
   | "britannic"
   | "concordia"
   | "poseidon"
+  | "triumph"
   | "icon"
   | "legend"
   | "wonder"
@@ -629,6 +630,16 @@ export interface ShipSpec {
   seaDepthM: number; // 3,800 for Titanic
   /** Seconds after midnight of the first event (Titanic 23*3600+40*60). */
   clockStartS: number;
+  /**
+   * Her story's time-lapse (display only: the sim runs in shown seconds as
+   * every ship's): piecewise-linear [realT, story-clock s] pairs, both
+   * ascending from [0, 0], extended past the last pair at the last
+   * piece's rate. `storyClockS` (clockLapse.ts) reads it; the HUD clock,
+   * the timeline, the captions and the end words show her clock by it.
+   * Missing: the clock is the sim's `realT` (every ship but the Carnival
+   * Triumph, whose five days play in 75 shown minutes).
+   */
+  clockLapse?: readonly (readonly [realT: number, clockS: number])[];
   /** What opened the hull: drives words, scene and What-if. */
   cause:
     | "iceberg"
@@ -639,7 +650,18 @@ export interface ShipSpec {
     | "wave"
     | "collision"
     | "fire"
-    | "bomb";
+    | "bomb"
+    /** Nothing opened her hull: a fire in her engine room took her power
+     *  and she drifted, then was towed home (the Carnival Triumph). */
+    | "adrift";
+  /**
+   * The Carnival Triumph's What if "The fire never starts" (her R11), on an
+   * `"adrift"` story's spec only (`fireNeverStartsSpec`): no fire, her
+   * power stays, nothing silly on her decks, no tugs; she sails on and
+   * docks on time at her shelter (Galveston). The words, the scene and the
+   * sounds read it. Missing: the real days.
+   */
+  fireNeverStarts?: true;
   /**
    * The ship that struck her (a `"collision"` story: the Olympic's HMS
    * Hawke): what struck her, where (`hitX`, ship frame), from which side,
@@ -836,7 +858,19 @@ export interface ShipSpec {
      * line to `y` (m, + to port), ramped in from shown `fromT` to `toT`.
      * A moment only (massT·g·y), no weight added.
      */
-    muster?: { fromT: number; toT: number; massT: number; y: number };
+    muster?: {
+      fromT: number;
+      toT: number;
+      massT: number;
+      y: number;
+      /**
+       * Another ship in this story (a crossover) takes the mass scaled by
+       * her displacement over the story ship's (the Carnival Triumph's
+       * bilge water and wind: a small ship lists about as much, never
+       * over). Missing: the mass as given (every other story's people).
+       */
+      perDisplacement?: true;
+    };
   };
   /**
    * The blackout from the water (a rule, its threshold calibrated): the
@@ -852,6 +886,13 @@ export interface ShipSpec {
     /** Out once |roll| passes this (degrees; a rule, its threshold
      *  calibrated). Missing: only the water. */
     listDeg?: number;
+    /**
+     * Out at this shown time whatever the water (a rule: a fire in
+     * `compartmentId` stopped her generators: the Carnival Triumph's).
+     * Only in her own story: another story keeps the water rule alone.
+     * Missing: only the water (and `listDeg`).
+     */
+    atT?: number;
   };
   /**
    * The rest aground (a rule, not physics, like `wreck`): a floating body

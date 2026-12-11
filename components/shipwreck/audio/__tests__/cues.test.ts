@@ -2,6 +2,7 @@ import type { SimEvent, SimEventKind } from "@/lib/shipwreck/sim/events";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
+import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 import {
   ARIZONA_EVENT_CUES,
   BRITANNIC_EVENT_CUES,
@@ -22,6 +23,7 @@ import {
   LIST_CREAK_FULL_DEG,
   LIST_CREAK_SHIPS,
   NORMANDIE_EVENT_CUES,
+  TRIUMPH_CUES,
   INSIDE_CREAK_FROM_DEG,
   INSIDE_CREAK_MIN_S,
   INSIDE_CREAK_SPREAD_S,
@@ -75,6 +77,55 @@ describe("event to cue", () => {
     expect(played).toContain("planes");
     expect(played).toContain("bombFall");
     expect(ARIZONA_BOMB.passes.length).toBeGreaterThan(1);
+  });
+
+  it("plays the Carnival Triumph's glug, horns, twang and applause at her times", () => {
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const frames = [frame(0, 0)];
+    const events: SimEvent[] = [];
+    const fire: number[] = [];
+    // Playing at x1, a step a second (a big jump is a seek: silent).
+    for (let t = 0; t <= TRIUMPH_TIMES.docked + 10; t += 1) {
+      s.update(events, frames, input({ t, now: 100 + t, ship: "triumph" }));
+      fire.push(s.bed.fire ?? 0);
+    }
+    expect(played).toEqual(TRIUMPH_CUES.map((c) => c.cue));
+    expect(played).toEqual([
+      "glug",
+      "tugHorn",
+      "twang",
+      "tugHorn",
+      "tugHorn",
+      "applause",
+    ]);
+    // Her fire is a gentle bed while it burns, then quiet.
+    expect(Math.max(...fire)).toBeGreaterThan(0.3);
+    expect(Math.max(...fire)).toBeLessThanOrEqual(0.5);
+    expect(fire[TRIUMPH_TIMES.flamesOut + 1]).toBe(0);
+  });
+
+  it("keeps the Carnival Triumph's sounds to her story, and silent on a seek", () => {
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const frames = [frame(0, 0)];
+    const events: SimEvent[] = [];
+    for (let t = 0; t <= 800; t += 1)
+      s.update(events, frames, input({ t, now: 100 + t, ship: "titanic" }));
+    expect(played).toEqual([]);
+    s.update(events, frames, input({ t: 0, now: 1000, ship: "triumph" }));
+    s.update(events, frames, input({ t: 1, now: 1001, ship: "triumph" }));
+    s.update(
+      events,
+      frames,
+      input({
+        t: TRIUMPH_TIMES.docked + 5,
+        now: 1002,
+        snapId: 1,
+        ship: "triumph",
+      })
+    );
+    expect(played).toEqual([]);
   });
 
   it("gives the Olympic the iceberg's crunch at the Hawke's blow, no rockets or davits", () => {

@@ -1276,3 +1276,91 @@ right size, tuned on screenshots against her photographs).
   draws, 392k triangles (two detailed ships, both reflected: the
   riverboat 126k and the tanker 52k twice); medium 43 / 194k (no
   reflection: the iPad's tier); low 35 / 141k (the tanker's stand-in).
+
+## The Carnival Triumph's days
+
+A fire in her aft engine room at 05:25 on 10 February 2013 left the
+Carnival Triumph without power, adrift in the Gulf of Mexico, until tugs
+brought her into Mobile, Alabama, late on 14 February (spec R4–R10, R18;
+her data in `lib/shipwreck/ships/triumph.ts`, her times
+`TRIUMPH_TIMES`). Her scene is gentle and a little silly (the players are
+about six): nothing sinks, nobody is hurt. Every size and colour below is
+ours unless it says otherwise.
+
+| File                   | What                                                                                                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `days.ts`              | Pure: the sun from her clock (sunrise 06:25, sunset 17:45, exact; latitude 27° N) and the light of any moment (`daysLightInto`: sky, sun, haze, sea, stars, her lights' share), keyed on the sun's height.                 |
+| `triumphDeckLayout.ts` | Pure: where the silly bits go on her open decks (a crossover's decks too) and when they show; the fire's glow, smoke and mist; Tent City's lanterns.                                                                       |
+| `TriumphDeck.tsx`      | The silly bits and the fire: one props mesh (tents, mattresses, red bags, the POOP DECK and OUT OF ORDER signs), the stink lines (instanced), one `Points` (flies, lanterns, the fire's glow, hearts), the smoke and mist. |
+| `towMotion.ts`         | Pure: the tugs' places and headings and the tow lines' shapes at any moment (`towStateInto`, nothing allocated per frame).                                                                                                 |
+| `tugModel.ts`          | A generic harbour tug (no company marks), about 400 triangles, its lights and windows glowing at night.                                                                                                                    |
+| `Tugs.tsx`             | The tugs (one instanced draw), their lines (one ribbon mesh) and their wash (instanced).                                                                                                                                   |
+| `terminalModel.ts`     | A cruise terminal on its quay (the apron, fenders, bollards, lamp posts, a two-storey terminal, a parking garage, people waving) and, for Mobile, the land, a low skyline and a tall tower.                                |
+| `CruiseTerminal.tsx`   | The terminal placed at a berth (one lit mesh, a window texture) and its lights' glow on the water (one additive draw). Reusable without the city (Galveston's What if).                                                    |
+| `TriumphScene.tsx`     | Mounts the three for any ship in her story; the quay's face is 3 m off her starboard side at her path's end.                                                                                                               |
+| `triumphShots.ts`      | Pure: her cinematic shots (`triumphShot`, `triumphView`).                                                                                                                                                                  |
+
+- **Days and nights** (`timeOfDay: "days"`): the light follows her clock
+  (`clockStartS` plus `storyClockS`; a day is about 657 shown s). The
+  scene runs the afternoon's programs (the day sky, the sunlit sea) with
+  their colours set every frame from `runtime.days`, so night is the
+  same programs gone dark (no program swap, no recompile at dusk); the
+  stars fade in over them (`Sky starsOnly`). The light keys run from
+  astronomical night (the Titanic's night colours) through the blue and
+  golden hours to day. 10 February 2013 was a new moon: her nights are
+  moonless and starlit (a ruling). Her lights: none but the emergency
+  lights once the power goes (`blackout`), at `runtime.days.lights`'s
+  share (1 at night, a few percent by day). The time button's other
+  hours stay fixed.
+- **The fire** (R7): smoke from the funnel and two stern vents from the
+  start (thick, then thinning to nothing by `smokeThins`), an orange glow
+  in her aft lower windows until `flamesOut`, and a puff of mist at the
+  stern at `sprinklers`. Gentle: no flames shown.
+- **The silly bits** (R8), each popping in one by one over 40 s
+  (`WAVE_SPREAD_S`): the POOP DECK sign on her stern deck from the start;
+  OUT OF ORDER on the Lido door at `toilets`; green wiggly stink lines
+  from `stink` (more on Day 2 and Day 3); red bags by the rails from
+  `bags` (more on Day 2); Tent City's bedsheet tents and mattresses from
+  `tents` (more on Day 2's evening) with warm lanterns at night; a few
+  cartoon flies from `flies`; pink hearts floating up at the pier
+  (Valentine's Day). They ride her pose. Reduced motion freezes the
+  wiggles, flies and hearts.
+- **Tugs and the tow** (R9): two tugs come in from ahead at
+  `tugsArrive`; from `towStarts` the lead tug tows on a 240 m line from
+  her bow and the second steers on a 110 m line from her stern (a
+  ruling: the line lengths and which end each tug worked are ours). The
+  line snaps at `lineSnaps`: its two halves whip, fall to the sea and are
+  hauled in, and the lead tug sheers off; a new tug takes her bow at
+  `newTug`. From `approach` four tugs bring her in: one on the bow, one
+  on the stern, two pushing at her sides; the starboard one drops back
+  before she lies at the pier (the pier is on her starboard side, a
+  ruling). Lines sag by their tension and never dip more than 0.5 m.
+- **Mobile at night** (R10), shown from `approach`: the Alabama Cruise
+  Terminal's quay 3 m off her starboard side at her berth, the lit
+  terminal and garage, lamp posts, nine people waving; the land behind,
+  a low skyline of lit blocks and a tall tower standing for the RSA
+  Battle House Tower with its crown lit green; their lights reflect in
+  the water (the reflection pass) and lie on it in warm streaks.
+- **Cameras** (`triumphShots.ts`): the fire low off her port quarter (to
+  240 s); the smoke thinning at sunrise from off her starboard quarter
+  (to 700 s); her days adrift cycling every 80 s between a slow circle,
+  the stink lines close over the Lido deck and Tent City from over her
+  stern (each only once it is there); the tugs coming from off her
+  starboard bow; the tow cycling every 110 s between the view from
+  beside the lead tug, high off her starboard quarter and Tent City; the
+  snap wide enough for her bow and the lead tug; Mobile across her decks
+  from high off her port quarter; the cheer over her port side with the
+  hearts. The title holds the calm circling shot (`gulf-calm`).
+- **Sounds** (R18, `TRIUMPH_CUES` in `audio/cues.ts`): her fire is a
+  gentle bed (half the Normandie's at its height); a slow glug at
+  `toilets`, tug horns at `tugsArrive`, `newTug` and `docked`, the tow
+  line's twang at `lineSnaps`, and applause (clapping and two party
+  toots, no voices) when she is in. Every run of her story has them.
+- **Draws**: the deck bits, the smoke, the lines, the wash and the
+  water glow are left out of the sea's reflection (`runtime.noMirror`);
+  the tugs, the terminal and the city are reflected.
+- **Numbers** (high tier, `e2e/perf.spec.ts`): `shipwreck-triumph-tow`
+  (2 minutes into the tow, cinematic) 51 draws, 292k triangles (from 46 /
+  289k before her scene); docked at Mobile at night with the city, four
+  tugs and the hearts, 56 / 297k (screenshots, not budgeted). Her calm
+  night like the Icon (`shipwreck-triumph`) is unchanged: 48 / 290k.

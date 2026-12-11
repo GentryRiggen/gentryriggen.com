@@ -36,9 +36,11 @@ function liveryLines(ship: ShipSpec): string[] {
   // A ship in the Olympic's story stays afloat, a fire ship rolls over at
   // her pier and the American Heritage lies down at her wharf: no sinking.
   const story = storyIdOf(ship);
+  // Adrift (the Carnival Triumph's story): nothing opens her hull.
   return (ship.cause === "collision" && STORY_SURVIVED.includes(story)) ||
     (ship.cause === "collision" && isRiverCrash(ship)) ||
-    ship.cause === "fire"
+    ship.cause === "fire" ||
+    ship.cause === "adrift"
     ? [
         "The paint brush opens her paints, any time. The Real row is paint she really wore; the Fun row is just for fun.",
       ]
@@ -94,6 +96,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "When she was new in 1916 she wore the navy's light grey all over.",
   "canadian-pacific-1914":
     "Her real Canadian Pacific colours: a black hull, white decks and buff funnels with black tops.",
+  "carnival-2013":
+    "Her real Carnival colours in 2013: all white, with a thin red stripe over a thin navy one, and a red funnel shaped like a whale's tail.",
+  "sunrise-2019":
+    "In 2019 she was fixed up and got a new name, Carnival Sunrise, and new colours: still all white, with a blue and red funnel.",
   "collier-1914":
     "A coal ship's colours: a black hull with a red bottom, a white bridge house and a black funnel. Nobody wrote down her real colours.",
 };
@@ -158,10 +164,13 @@ export function leanText(f: Pick<SimFrame, "listDeg">): string {
 
 export function powerText(
   f: Pick<SimFrame, "power">,
-  /** A wave ship holds her emergency level: that is no flicker. */
+  /** A wave ship (or one adrift) holds her emergency level: no flicker. */
   ship?: Pick<ShipSpec, "cause" | "blackout">
 ): string {
-  const em = ship?.cause === "wave" ? ship.blackout?.emergencyLight : undefined;
+  const em =
+    ship?.cause === "wave" || ship?.cause === "adrift"
+      ? ship.blackout?.emergencyLight
+      : undefined;
   if (em !== undefined && f.power > 0.001 && Math.abs(f.power - em) < 0.02)
     return "Emergency lights";
   if (f.power >= 0.999) return "Lights on";
@@ -704,6 +713,97 @@ function fireHelp(
   }
 }
 
+const ADRIFT_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real is her five days and nights, and Fun is other times to try. Water makes the sea clearer, so you can see under it.";
+
+/**
+ * Adrift (the Carnival Triumph's story, spec R8, R12): a fire in her
+ * engine room, no power, days adrift, the tugs and the tow to Mobile.
+ * Kind and a little silly; nobody was hurt, and it says so.
+ */
+function adriftHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "triumph";
+  // Her What if "The fire never starts" (R11): no fire, home on time.
+  const calm = ship.fireNeverStarts === true;
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "Nothing opened her hull: the fire was inside, in her engine room. No sea water came in.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "Nothing opened her hull, so she stays level from front to back.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          calm
+            ? "With no fire, no water sloshed about in her engine room, so she sails along upright."
+            : "Water from a broken fire pipe sloshed to one side of her engine room, and the wind pushed on her. She leaned a little to the right for days.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame, ship) : undefined,
+        lines: calm
+          ? [
+              "No fire, so her engines keep making electricity. Her lights stay on.",
+              "Her air conditioning works, and so does every toilet. Phew!",
+            ]
+          : [
+              "The fire stopped the engines that made her electricity. Her main lights went out, and only small emergency lights stayed on.",
+              "With no power, her engines, her air conditioning and most of her toilets stopped working. PEE-YEW!",
+            ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          calm
+            ? own
+              ? "What if the fuel pipe had not leaked? Here there is no fire, and the Carnival Triumph sails home to Galveston, Texas, right on time."
+              : `What if the Carnival Triumph's fuel pipe had not leaked? Here there is no fire, and the ${ship.name} sails home to Galveston, Texas, in her place.`
+            : own
+              ? "Early one morning in February 2013, a fire started in the Carnival Triumph's engine room. It was put out and nobody was hurt, but she had no power. She floated for days until tugboats towed her to Mobile, Alabama."
+              : `Early one morning in February 2013, a fire started in the Carnival Triumph's engine room and she drifted for days with no power. Here the ${ship.name} is in her place.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          calm
+            ? "Play and pause, and choose how fast time goes. The clock runs fast here: a day and a night fit in about half an hour at ×1, so try ×10 or ×30."
+            : "Play and pause, and choose how fast the days go. The clock runs fast here: five days and nights fit in about an hour at ×1, so try ×10 or ×30.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          ADRIFT_TIME_LINE,
+        ],
+      };
+  }
+}
+
 const BOMB_TIME_LINE =
   "The sun-and-moon button at the top changes the sky. Real is the morning it really happened, and Fun is other times to try. Water makes the harbour clearer, so you can see under it.";
 
@@ -923,6 +1023,7 @@ export function helpFor(
 ): Help {
   if (ship.cause === "wave") return waveHelp(topic, frame, ship, wave);
   if (ship.cause === "fire") return fireHelp(topic, frame, ship);
+  if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);

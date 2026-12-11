@@ -6,6 +6,11 @@ import { hitTimeS } from "@/lib/shipwreck/sim/run";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import {
+  TRIUMPH_CALM_TIMES,
+  TRIUMPH_TIMES,
+} from "@/lib/shipwreck/ships/triumph";
+import { fireGlowAt } from "@/components/shipwreck/scene/triumphDeckLayout";
+import {
   anyHoseOn,
   fireOutT,
   flameIntensity,
@@ -36,7 +41,11 @@ export type Cue =
   | "hatch"
   | "waveCrash"
   | "planes"
-  | "bombFall";
+  | "bombFall"
+  | "glug"
+  | "twang"
+  | "tugHorn"
+  | "applause";
 
 /** Which event makes which cue (events not listed make none). */
 export const EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
@@ -225,6 +234,15 @@ export const NORMANDIE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
 };
 
 /**
+ * The Carnival Triumph's days adrift: the fire starting is no crash (no
+ * scrape at t = 0), nobody took to the boats and nothing was fired; her
+ * power going out keeps the shared cue. Her own sounds come at her story's
+ * times (`TRIUMPH_CUES`): her fire is a gentle bed (`BedState.fire`).
+ */
+export const TRIUMPH_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
+  NORMANDIE_EVENT_CUES;
+
+/**
  * The air raid (the Arizona's morning, spec R11): each formation is a
  * propeller drone flying over (`planes`, scheduled from `ARIZONA_BOMB`,
  * the first at the alarm), each near miss and the big bomb a falling
@@ -238,6 +256,29 @@ export const ARIZONA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "bow-lands": "thud",
   "stern-lands": "thud",
 };
+
+/**
+ * The Carnival Triumph's own sounds at her story's times (spec R18, every
+ * run of her story): a slow glug when the toilets stop, the tugs' horns as
+ * they arrive and at the pier, the tow line's twang as it snaps, and the
+ * applause (clapping and party toots, no voices) when she is in.
+ */
+export const TRIUMPH_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: TRIUMPH_TIMES.toilets, cue: "glug" },
+  { t: TRIUMPH_TIMES.tugsArrive, cue: "tugHorn" },
+  { t: TRIUMPH_TIMES.lineSnaps, cue: "twang" },
+  { t: TRIUMPH_TIMES.newTug, cue: "tugHorn" },
+  { t: TRIUMPH_TIMES.docked, cue: "tugHorn" },
+  { t: TRIUMPH_TIMES.docked + 2, cue: "applause" },
+];
+
+/** Her What if with no fire (R11): only the cheer as she ties up on time. */
+export const TRIUMPH_CALM_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: TRIUMPH_CALM_TIMES.docked + 2, cue: "applause" },
+];
+
+/** Her fire's bed (0..1): gentle, half the Normandie's at its height. */
+export const TRIUMPH_FIRE_BED = 0.5;
 
 /** When her fire is out (her story's hoses stop: 8 PM). */
 const PIER_FIRE_OUT_T = fireOutT(normandie.hoses);
@@ -254,6 +295,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "olympic") return OLYMPIC_EVENT_CUES;
   if (ship === "empress") return EMPRESS_EVENT_CUES;
   if (ship === "heritage") return HERITAGE_EVENT_CUES;
+  if (ship === "triumph") return TRIUMPH_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -298,6 +340,12 @@ export const CUE_GAP_S: Record<Cue, number> = {
   // A fly-over lasts about 8 s; formations come minutes apart.
   planes: 6,
   bombFall: 2,
+  // Her own (the Carnival Triumph's), each at its story time.
+  glug: 4,
+  twang: 2,
+  // Two blasts take about 3 s.
+  tugHorn: 4,
+  applause: 6,
 };
 
 /** Short cues are skipped from this speed up; beds and long cues stay. */
@@ -366,6 +414,9 @@ export interface CueInput {
    *  Heritage's "Steering works", R9): no crunch at the collision event.
    *  Left out: false. */
   noBlow?: boolean;
+  /** The Carnival Triumph's What if with no fire (her R11): no fire bed,
+   *  no glug, no tugs; only the cheer when she ties up on time. */
+  noFire?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -483,6 +534,10 @@ export function createCueScheduler(
     waveCrash: -Infinity,
     planes: -Infinity,
     bombFall: -Infinity,
+    glug: -Infinity,
+    twang: -Infinity,
+    tugHorn: -Infinity,
+    applause: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;
@@ -598,6 +653,11 @@ export function createCueScheduler(
             if (m.t > lastT && m.t <= i.t)
               fire("bombFall", i.underwater ? 0.5 : 1, i, true);
         }
+        // The Carnival Triumph's own sounds at her story's times.
+        if (ship === "triumph")
+          for (const c of i.noFire ? TRIUMPH_CALM_CUES : TRIUMPH_CUES)
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // Her wave groups break on her, one per sea, centred on the group's
         // biggest crest at `t`.
         const groups = i.storm?.groups;
@@ -642,8 +702,13 @@ export function createCueScheduler(
       bed.way = i.way;
       bed.wind = windAt(i.storm, i.stormScale ?? 1, i.t);
       // The fire at Pier 88 roars and crackles as it burns; the hoses rush.
+      // The Carnival Triumph's is gentle: her fire at the stern, put out.
       bed.fire =
-        ship === "normandie" ? flameIntensity(i.t, PIER_FIRE_OUT_T) : 0;
+        ship === "normandie"
+          ? flameIntensity(i.t, PIER_FIRE_OUT_T)
+          : ship === "triumph" && !i.noFire
+            ? TRIUMPH_FIRE_BED * fireGlowAt(i.t)
+            : 0;
       bed.hose = f && anyHoseOn(f.hoseM3s) ? 1 : 0;
 
       const offshore = ship === "carpathia";

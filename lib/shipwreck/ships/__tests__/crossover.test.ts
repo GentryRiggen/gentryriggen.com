@@ -65,7 +65,9 @@ describe("any ship in any wreck (crossover specs)", () => {
     const rooms = new Set(spec.compartments.map((c) => c.id));
     const boxes = new Set(spec.superstructure.map((b) => b.id));
     const named = (id: string) => rooms.has(id) || boxes.has(id);
-    expect(spec.realNight.length).toBeGreaterThan(0);
+    // Days adrift open nothing (the Carnival Triumph's R1).
+    if (spec.cause === "adrift") expect(spec.realNight).toEqual([]);
+    else expect(spec.realNight.length).toBeGreaterThan(0);
     for (const o of spec.realNight) {
       expect(named(o.compartmentId)).toBe(true);
       expect(o.zHigh).toBeGreaterThan(o.zLow);
@@ -82,13 +84,16 @@ describe("any ship in any wreck (crossover specs)", () => {
     // Her wreck's own torn bulkheads stay with her own story.
     expect((spec.doors ?? []).some((d) => d.kind === "damage")).toBe(false);
     // Her real run is a What if of real spots, all of them hers to offer
-    // (a fire's What if is the water and the sea cocks: no spots).
+    // (a fire's What if is the water and the sea cocks: no spots; days
+    // adrift have none at all).
     const spots = whatIfSpots(spec);
     const real = whatIfRealIds(spec);
-    if (spec.cause !== "fire") expect(real.length).toBeGreaterThan(0);
+    if (spec.cause !== "fire" && spec.cause !== "adrift")
+      expect(real.length).toBeGreaterThan(0);
     for (const id of real) expect(spots).toContain(id);
     const openings = whatIfOpenings(spec, real, "real");
-    expect(openings.length).toBeGreaterThan(0);
+    if (spec.cause === "adrift") expect(openings).toEqual([]);
+    else expect(openings.length).toBeGreaterThan(0);
     if (spec.cause === "torpedo") {
       expect(spec.torpedo).toBeDefined();
       expect(torpedoHits(spec, real).length).toBe(

@@ -40,9 +40,15 @@ import { MAX_LAMPS, WAKE_PATH_POINTS, type SceneRuntime } from "./runtime";
 import {
   SCENE_SETTINGS,
   isDaylit,
+  isDays,
   sceneSettingsFor,
   type SceneSettings,
 } from "./settings";
+import {
+  ADRIFT_LANTERN_CD,
+  adriftLanternLevel,
+  adriftLanternsOf,
+} from "./triumphDeckLayout";
 import { walkHullPower } from "./walkCamera";
 
 /**
@@ -70,7 +76,13 @@ function lampsOf(
   settings: SceneSettings
 ): [number, number, number][] {
   if (isDaylit(settings)) return [];
-  if (settings.storm && spec.cause === "wave") {
+  // Adrift (the Carnival Triumph's days): her Tent City's lanterns on her
+  // top open deck, lit at night (`adriftLanternsOf`).
+  if (spec.cause === "adrift" && !spec.fireNeverStarts)
+    return adriftLanternsOf(spec);
+  // A cruise ship's floodlights over her top deck: the Poseidon's party
+  // night, and the Carnival Triumph's calm night with no fire (R11).
+  if ((settings.storm && spec.cause === "wave") || spec.fireNeverStarts) {
     // A cruise ship's party night (the Poseidon): floodlights over her
     // top deck, forward of the ballroom and aft by the sun deck, lighting
     // her upper tiers, her funnel and the swell around her.
@@ -280,7 +292,12 @@ export default function ShipRig({
   // (A cruise ship's floodlights over her high top deck: the liners'.)
   const lampStrength = settings.storm && spec.cause !== "wave" ? 260 : 900;
   // In the storm her lights are on all afternoon (the overcast is dim).
+  // Days and nights: her clock's share (`runtime.days.lights`), per frame.
   const lightShare = isDaylit(settings) ? DAY_LIGHTS : 1;
+  const days = isDays(settings);
+  const adrift = spec.cause === "adrift";
+  // Her Tent City lanterns at night (not in her What if with no fire).
+  const lanterns = adrift && !spec.fireNeverStarts;
   // Scratch for her run-in frame and her wake (no allocation per frame).
   const scratch = useMemo(
     () => ({
@@ -492,16 +509,18 @@ export default function ShipRig({
     if (!split && runtime.split) runtime.split.root.visible = false;
     // A ship with a blackout (the Concordia): after `lights-out` a short
     // flicker, then only her emergency lights; before it none of them.
+    const share = days ? (runtime.days?.lights ?? 1) : lightShare;
     const lights = blackoutLights(
       spec,
       track,
       s.t,
-      frame.power * lightShare,
+      frame.power * share,
       scratch.lights
     );
     const lit = lights.lit;
     const flicker = lights.flicker;
-    const emergency = lights.emergency;
+    // (By day her emergency panes read as dark glass too.)
+    const emergency = lights.emergency * (days ? share : 1);
     // (The storm's sea glows round a wave ship's hull with them: her lit
     // decks under the water once she has rolled over.)
     runtime.underGlow = spec.cause === "wave" ? emergency : 0;
@@ -617,7 +636,10 @@ export default function ShipRig({
       if (i < lamps.length) {
         lamps[i].position.set(w[0], w[1], w[2]);
         // (Her emergency lighting keeps a little light on her decks.)
-        lamps[i].intensity = Math.max(lit, emergency * 0.25) * lampStrength;
+        // Adrift: her lanterns, lit at night once Tent City is up.
+        lamps[i].intensity = lanterns
+          ? adriftLanternLevel(s.t, share) * ADRIFT_LANTERN_CD
+          : Math.max(lit, emergency * 0.25) * lampStrength;
       }
       // A lamp deep under the sea lights nothing on it (one just under a
       // breaking sea still glows through the foam over her deck).
@@ -639,8 +661,9 @@ export default function ShipRig({
       // Her speed off the track's own frames over the last 2 s.
       const speed =
         s.t > 2.2 ? trackSpeedAt(track.frames, s.t, 2) : way.startMs;
-      // Before the hit she has been steaming all along.
-      const steaming = s.openings.length === 0 || s.t < 0;
+      // Before the hit she has been steaming all along (a ship adrift has
+      // no hole: from her fire on, her wake is her drift's and tow's).
+      const steaming = (s.openings.length === 0 && !adrift) || s.t < 0;
       scratch.sternP[0] = sternX;
       scratch.fwdP[0] = sternX + 10;
       const stern = shipToThreeInto(now, scratch.sternP, scratch.stern);
@@ -727,15 +750,17 @@ export function ShipOnStage({
   const ship = useStore(store, (s) => s.ship);
   const wreck = useStore(store, (s) => s.wreck);
   const ram = useStore(store, (s) => s.ram);
+  const fireNeverStarts = useStore(store, (s) => s.fireNeverStarts);
   // Her model from her ship in her wreck; her way from the run (a ram
-  // run's own: the struck ship steaming or stopped).
-  const way = stageSpec({ ship, wreck, ram }).headway;
+  // run's own: the struck ship steaming or stopped; the Carnival
+  // Triumph's with no fire: straight home).
+  const way = stageSpec({ ship, wreck, ram, fireNeverStarts }).headway;
   return (
     <ShipRig
       key={`${ship}>${wreck}`}
       store={store}
       runtime={runtime}
-      spec={stageSpec({ ship, wreck })}
+      spec={stageSpec({ ship, wreck, fireNeverStarts })}
       way={way}
     />
   );

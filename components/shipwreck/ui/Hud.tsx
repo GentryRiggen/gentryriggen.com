@@ -22,7 +22,13 @@ import {
 } from "@/lib/shipwreck/interior";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
-import { clockText, firstHitS, sinceText } from "@/lib/shipwreck/story";
+import {
+  clockText,
+  firstHitS,
+  sinceText,
+  storyClockS,
+} from "@/lib/shipwreck/story";
+import { storyDay } from "@/lib/shipwreck/ships/clockLapse";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import {
   CAMERA_IDS,
@@ -190,8 +196,15 @@ export default function Hud({
     ram: useStore(store, (s) => s.ram),
     // The river crash's "Steering works": the words say she steams past.
     steeringWorks: useStore(store, (s) => s.steeringWorks),
+    // The Carnival Triumph's "The fire never starts": home on time.
+    fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
   });
-  const realMinute = useStore(store, (s) => Math.floor(s.realT / 60));
+  // The clock's time (s): by the minute, or by the second for a story
+  // whose clock runs on a time-lapse (the Carnival Triumph's days, where a
+  // shown minute is hours).
+  const clockT = useStore(store, (s) =>
+    ship.clockLapse ? Math.floor(s.realT) : Math.floor(s.realT / 60) * 60
+  );
   const hits = useStore(store, (s) => s.hits.length);
   // A first torpedo that comes later (the Carpathia's U-boat alone): the
   // clock's line counts down to it.
@@ -339,14 +352,24 @@ export default function Hud({
               className={`${PANEL} inline-flex flex-col px-4 py-1.5`}
               aria-live="off"
             >
+              {/* A time-lapse story (the Carnival Triumph's days) names the
+                  day on its own small line, so the time fits a phone. */}
+              {ship.clockLapse && (
+                <span
+                  data-testid="shipwreck-clock-day"
+                  className="text-sm font-semibold uppercase tracking-wide text-sky-300 sm:text-base"
+                >
+                  Day {storyDay(ship, clockT)}
+                </span>
+              )}
               <span
                 data-testid="shipwreck-clock"
                 className="text-3xl font-semibold tabular-nums leading-tight text-white sm:text-4xl"
               >
-                {clockText(realMinute * 60, ship.clockStartS)}
+                {clockText(storyClockS(ship, clockT), ship.clockStartS)}
               </span>
               <span className="text-sm text-slate-300 sm:text-base">
-                {sinceText(realMinute * 60, ship, hits, firstHit)}
+                {sinceText(clockT, ship, hits, firstHit)}
               </span>
             </div>
             {chips && <div className="mt-2">{chips}</div>}

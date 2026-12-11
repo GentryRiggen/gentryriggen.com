@@ -13,6 +13,7 @@ import {
 } from "./ships/types";
 import { isMooredAtPier, mooredRunner } from "./moored";
 import { defaultWreckOf, getShip, specFor } from "./ships";
+import { fireNeverStartsSpec } from "./ships/fireNeverStarts";
 import {
   isRamMode,
   ramRun,
@@ -196,6 +197,14 @@ export interface StartOptions extends RunOptions {
    * preview. Default false.
    */
   steeringWorks?: boolean;
+  /**
+   * The Carnival Triumph's What if "The fire never starts" (her R11): no
+   * fire, she sails on and docks on time in Galveston. The run gets the
+   * spec with no fire (`fireNeverStartsSpec`), and the scene, the words
+   * and the sounds follow it (`stageSpec`). Ignored for a story that is
+   * not hers (not `"adrift"`), a ram run or a preview. Default false.
+   */
+  fireNeverStarts?: boolean;
 }
 
 /** A ram run's rammer and choice (`PlaybackState.ram`). */
@@ -215,6 +224,8 @@ export interface RamStage {
 export { HIT_STAGGER_S, hitTimeS };
 /** A torpedo ship's What-if spot for her later torpedo: re-exported. */
 export { FINISHER_SPOT };
+/** The Carnival Triumph's What if with no fire (R11): re-exported. */
+export { fireNeverStartsSpec };
 
 export interface PlaybackState {
   /** The ship on the stage (the title's choice, then the run's). */
@@ -251,6 +262,8 @@ export interface PlaybackState {
   /** The rammer's steering works: she steams past
    *  (`StartOptions.steeringWorks`). */
   steeringWorks: boolean;
+  /** No fire: she sails on to Galveston (`StartOptions.fireNeverStarts`). */
+  fireNeverStarts: boolean;
   /**
    * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
    * object for the whole run: `stageSpec` gives the run's spec from it
@@ -436,10 +449,16 @@ export interface PlaybackActions {
  */
 export function stageSpec(
   s: Pick<PlaybackState, "ship" | "wreck"> &
-    Partial<Pick<PlaybackState, "ram" | "bowStays" | "steeringWorks">>
+    Partial<
+      Pick<
+        PlaybackState,
+        "ram" | "bowStays" | "steeringWorks" | "fireNeverStarts"
+      >
+    >
 ): ShipSpec {
   if (s.ram) return ramRun(s.ship, s.ram.kind, s.ram.choice).target;
   const spec = specFor(s.ship, s.wreck);
+  if (s.fireNeverStarts) return fireNeverStartsSpec(spec);
   if (s.steeringWorks) return steeringWorksSpec(spec);
   return s.bowStays ? bowStaysSpec(spec) : spec;
 }
@@ -504,6 +523,7 @@ const INITIAL: PlaybackState = {
   likeStory: false,
   bowStays: false,
   steeringWorks: false,
+  fireNeverStarts: false,
   ram: null,
   rammerTrack: null,
   waveRun: null,
@@ -795,6 +815,7 @@ export function createPlaybackStore(
           ram: askedRam,
           bowStays: askedBowStays = false,
           steeringWorks: askedSteering = false,
+          fireNeverStarts: askedNoFire = false,
           ...run
         } = options;
         // A ram run (R19): only in the collision story, never in a preview.
@@ -813,11 +834,16 @@ export function createPlaybackStore(
         // Steering works (R9 of the Heritage): her rammer steams past.
         const steeringWorks =
           askedSteering && !ram && !preview && !!asked.rammer;
+        // The fire never starts (R11 of the Carnival Triumph): home on time.
+        const fireNeverStarts =
+          askedNoFire && !ram && !preview && asked.cause === "adrift";
         const spec = ramSpecs
           ? ramSpecs.target
           : steeringWorks
             ? steeringWorksSpec(asked)
-            : asked;
+            : fireNeverStarts
+              ? fireNeverStartsSpec(asked)
+              : asked;
         const likeStory =
           !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
         ramRunner =
@@ -897,6 +923,7 @@ export function createPlaybackStore(
             !preview &&
             !!spec.rammer,
           steeringWorks,
+          fireNeverStarts,
           ram,
           rammerTrack: null,
           waveRun:
@@ -942,6 +969,7 @@ export function createPlaybackStore(
           likeStory: false,
           bowStays: false,
           steeringWorks: false,
+          fireNeverStarts: false,
           ram: null,
           rammerTrack: null,
           waveRun: null,
