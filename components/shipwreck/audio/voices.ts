@@ -641,6 +641,115 @@ const VOICES: Record<Cue, Voice> = {
       gain: 0.09 * l,
     });
   },
+  // The Carnival Triumph's toilets stopping: a slow, silly glug, four
+  // falling bubbles over a gurgle.
+  glug(e, t, l) {
+    for (let k = 0; k < 4; k += 1)
+      tone(e, {
+        type: "sine",
+        start: t + k * 0.55,
+        duration: 0.32,
+        freq: 340 - k * 40,
+        freqEnd: 120 - k * 12,
+        gain: 0.07 * l,
+        attack: 0.02,
+      });
+    noise(e, {
+      buffer: e.brown,
+      start: t,
+      duration: 2.6,
+      filter: "lowpass",
+      freq: 260,
+      freqEnd: 120,
+      gain: 0.05 * l,
+      attack: 0.1,
+      chop: 0.09,
+    });
+  },
+  // Her tow line parting: a sharp crack and a falling, wobbling twang.
+  twang(e, t, l) {
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.12,
+      filter: "highpass",
+      freq: 1800,
+      gain: 0.09 * l,
+      attack: 0.002,
+    });
+    tone(e, {
+      type: "sawtooth",
+      start: t + 0.01,
+      duration: 1.4,
+      freq: 190,
+      freqEnd: 70,
+      gain: 0.06 * l,
+      attack: 0.005,
+      filter: { type: "lowpass", freq: 1400, freqEnd: 260, q: 6 },
+    });
+    tone(e, {
+      type: "sine",
+      start: t + 0.01,
+      duration: 1.1,
+      freq: 96,
+      freqEnd: 48,
+      detune: 30,
+      gain: 0.06 * l,
+      attack: 0.005,
+    });
+  },
+  // A tug's horn: two short, bright blasts (higher than a liner's).
+  tugHorn(e, t, l) {
+    for (const k of [0, 1.5])
+      for (const [f, g] of [
+        [233, 0.05],
+        [349, 0.03],
+        [466, 0.012],
+      ] as const)
+        tone(e, {
+          type: "sawtooth",
+          start: t + k,
+          duration: 1.1,
+          freq: f,
+          freqEnd: f * 0.99,
+          gain: g * l,
+          attack: 0.06,
+          filter: { type: "lowpass", freq: 1100, q: 0.8 },
+        });
+  },
+  // Home at the pier: clapping (chopped bright noise swelling and dying)
+  // and two party toots. No voices.
+  applause(e, t, l) {
+    for (const [f, chop, g] of [
+      [2200, 0.028, 0.07],
+      [1100, 0.041, 0.05],
+    ] as const)
+      noise(e, {
+        buffer: e.white,
+        start: t,
+        duration: 4.5,
+        filter: "bandpass",
+        freq: f,
+        q: 0.8,
+        gain: g * l,
+        attack: 0.7,
+        chop,
+      });
+    for (const [k, f] of [
+      [0.9, 523],
+      [1.3, 659],
+    ] as const)
+      tone(e, {
+        type: "square",
+        start: t + k,
+        duration: 0.35,
+        freq: f,
+        freqEnd: f * 1.04,
+        gain: 0.025 * l,
+        attack: 0.02,
+        filter: { type: "lowpass", freq: 2400, q: 0.7 },
+      });
+  },
 };
 
 export function playCue(engine: VoiceEngine, cue: Cue, level: number) {
