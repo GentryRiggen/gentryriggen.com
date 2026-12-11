@@ -206,5 +206,13 @@
   "shipwreck-legend": {
     "calls": 48,
     "triangles": 418515
+  },
+  "shipwreck-triumph": {
+    "calls": 48,
+    "triangles": 289647
+  },
+  "shipwreck-triumph-tow": {
+    "calls": 46,
+    "triangles": 288647
   }
 }

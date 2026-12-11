@@ -3,6 +3,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import type { Progress } from "@/lib/plane-builder/economy/progress";
 import { MAX_TIER } from "@/lib/plane-builder/plane/catalog";
+import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 
 /**
  * Performance budget. Each fixed scene is rendered in software WebGL and its
@@ -180,6 +181,8 @@ const SCENES = [
   "shipwreck-ram-hit",
   "shipwreck-empress-hit",
   "shipwreck-heritage-hit",
+  "shipwreck-triumph",
+  "shipwreck-triumph-tow",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
@@ -626,6 +629,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-empress") &&
         !s.startsWith("shipwreck-heritage") &&
+        !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
@@ -1343,6 +1347,58 @@ test.describe("Shipwreck budget: the American Heritage", () => {
       m.triangles,
       "shipwreck-heritage-hit: triangles"
     ).toBeLessThanOrEqual(600_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Carnival Triumph", () => {
+  test.setTimeout(600_000);
+
+  test("the Carnival Triumph at the top tier: the Titanic's calm night like the Icon, and under tow in her own story", async ({
+    page,
+  }) => {
+    const at = async (url: string, t: number) => {
+      await page.goto(url);
+      await page.waitForFunction(
+        () => window.__shipwreck?.getState?.().done === true,
+        null,
+        { timeout: 300_000 }
+      );
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // Like for like with the Icon (the Titanic's calm night, the same
+    // moment and camera, "Like the Titanic" as players see it): a smaller
+    // ship, well under the Icon's 48 calls and 430k triangles.
+    const night = await at(
+      "/shipwreck?scene&ship=triumph&wreck=titanic&like=1&quality=high",
+      30
+    );
+    record("shipwreck-triumph", night);
+    expect(night.calls, "shipwreck-triumph: draw calls").toBeLessThanOrEqual(
+      48
+    );
+    expect(night.triangles, "shipwreck-triumph: triangles").toBeLessThanOrEqual(
+      430_000
+    );
+    // Her own story under tow: the tugs on their lines, her lights out.
+    const tow = await at(
+      "/shipwreck?scene&ship=triumph&quality=high",
+      TRIUMPH_TIMES.towStarts + 120
+    );
+    record("shipwreck-triumph-tow", tow);
+    expect(tow.calls, "shipwreck-triumph-tow: draw calls").toBeLessThanOrEqual(
+      160
+    );
+    expect(
+      tow.triangles,
+      "shipwreck-triumph-tow: triangles"
+    ).toBeLessThanOrEqual(450_000);
   });
 });
 
