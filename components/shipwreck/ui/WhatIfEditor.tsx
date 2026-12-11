@@ -244,6 +244,22 @@ function wordsOf(spec: ShipSpec) {
         icon: "fire" as const,
         go: "Go: start the fire with these choices",
       };
+    case "adrift":
+      // Adrift (the Carnival Triumph's story, or a ship in it): nothing
+      // opens her hull, so no spots to tap (her fire's toggle, R11, is
+      // the What if's own).
+      return {
+        lead: "Nothing opened her hull: the fire was inside her engine room. Will she get home?",
+        group: "Her hull",
+        diagram: `${spec.name}'s side, bow to the right. Nothing opens her hull in this story.`,
+        note: "Stern ← · → Bow. White lines: watertight walls.",
+        real: "Like the real days",
+        realAria:
+          "Like the real days: the fire, no power, the tugs and the tow home",
+        clear: "",
+        icon: "fire" as const,
+        go: "Go: start the days with these choices",
+      };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
       // big bomb lands, or nowhere (spec R12). The near misses always
@@ -397,6 +413,9 @@ export default function WhatIfEditor({
   const rocks = spec.cause === "rocks";
   // A fire (the Normandie's, or a ship in it): the water and the sea cocks.
   const fire = spec.cause === "fire";
+  // Adrift (the Carnival Triumph's story): nothing opens her hull either,
+  // so, as a fire's, no spots to tap.
+  const noSpots = fire || spec.cause === "adrift";
   // A wave ship: seven spots the wave smashes, and how big a wave.
   const wavy = spec.cause === "wave";
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
@@ -560,7 +579,7 @@ export default function WhatIfEditor({
     storm ||
     rocks ||
     wavy ||
-    fire ||
+    noSpots ||
     bomb ||
     steersPast ||
     ids.length > 0;
@@ -679,7 +698,7 @@ export default function WhatIfEditor({
             selected={selected}
             // The fire's What if is the water and the sea cocks: her plan
             // only shows them (nothing to tap).
-            onToggle={fire ? undefined : toggle}
+            onToggle={noSpots ? undefined : toggle}
             title={words.diagram}
             // A mine ship's three toggles need the room: a shorter plan.
             className={
@@ -695,7 +714,7 @@ export default function WhatIfEditor({
           </p>
         </div>
 
-        {!fire && (
+        {!noSpots && (
           <div
             className={
               storm
@@ -1141,7 +1160,7 @@ export default function WhatIfEditor({
                 {portholesOpen ? "Portholes open" : "Portholes shut"}
               </button>
             )}
-            {!ram && !fire && (
+            {!ram && !noSpots && (
               <button
                 type="button"
                 data-testid="shipwreck-preset-clear"

@@ -22,6 +22,8 @@ export const PARENT_LINES: Record<ShipId, string> = {
     "This is the Costa Concordia, a cruise ship, in January 2012. At night she sailed too close to the island of Giglio, struck rocks and rolled onto her side beside the harbour. Most of the 4,229 people aboard were rescued, but 32 people died. This game shows only the ship. You can walk her top decks and go inside some of her rooms.",
   poseidon:
     "The Poseidon is not a real ship. She is a made-up cruise ship from a 2006 film, rolled over by a giant wave on New Year's Eve. Real ships have met waves nearly this big. This game shows what physics says could happen to a ship turned upside down, and it shows only the ship.",
+  triumph:
+    "This is the cruise ship Carnival Triumph in February 2013. A fire in her engine room took away her power; it was put out and nobody was hurt, but with no power her toilets and air conditioning stopped. She drifted for days until tugboats towed her to Mobile, Alabama, and all 4,229 people aboard got home. She sails today as the Carnival Sunrise. This game shows only the ship, and keeps the yucky parts silly.",
   icon: "The Icon of the Seas is a real cruise ship sailing today, one of the biggest ships in the world. She has never sunk: every wreck here is pretend.",
   legend:
     "The Legend of the Seas is the Icon's sister, a real cruise ship sailing today. She has never sunk: every wreck here is pretend.",

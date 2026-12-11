@@ -109,6 +109,11 @@ const WHAT_IF: Record<
     label: "What if? Choose where the big bomb lands, or let it miss",
     icon: "plane",
   },
+  // Adrift (the Carnival Triumph): her What if is the fire (R11).
+  adrift: {
+    label: "What if? Choose whether the fire starts",
+    icon: "fire",
+  },
 };
 
 /**
@@ -125,9 +130,12 @@ const WHAT_IF: Record<
  */
 function goesLike(wreck: WreckId): string {
   const name = getShip(wreck).name;
-  return wreck === "heritage"
-    ? `she lies down on her side at the wharf just as the ${name} did, at the same pace.`
-    : `she goes down just as the ${name} did, at the same pace.`;
+  if (wreck === "heritage")
+    return `she lies down on her side at the wharf just as the ${name} did, at the same pace.`;
+  // Adrift: nothing opens her hull; she is towed home as the Triumph was.
+  if (getShip(wreck).cause === "adrift")
+    return `she drifts and is towed home just as the ${name} was, at the same pace.`;
+  return `she goes down just as the ${name} did, at the same pace.`;
 }
 
 export default function TitleScreen({
@@ -256,7 +264,8 @@ export default function TitleScreen({
                           ""
                         )} Here the ${spec.name} takes her place: ${
                         likeStory && onLikeStory
-                          ? STORY_SURVIVED.includes(wreck)
+                          ? STORY_SURVIVED.includes(wreck) &&
+                            getShip(wreck).cause !== "adrift"
                             ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
                             : goesLike(wreck)
                           : "what happens next is the game's physics, not history."

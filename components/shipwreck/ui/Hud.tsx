@@ -22,7 +22,7 @@ import {
 } from "@/lib/shipwreck/interior";
 import { PLACES_BY_SHIP, type PlaceId } from "@/lib/shipwreck/places";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
-import { clockText, firstHitS, sinceText } from "@/lib/shipwreck/story";
+import { firstHitS, sinceText, storyClockText } from "@/lib/shipwreck/story";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import {
   CAMERA_IDS,
@@ -191,7 +191,12 @@ export default function Hud({
     // The river crash's "Steering works": the words say she steams past.
     steeringWorks: useStore(store, (s) => s.steeringWorks),
   });
-  const realMinute = useStore(store, (s) => Math.floor(s.realT / 60));
+  // The clock's time (s): by the minute, or by the second for a story
+  // whose clock runs on a time-lapse (the Carnival Triumph's days, where a
+  // shown minute is hours).
+  const clockT = useStore(store, (s) =>
+    ship.clockLapse ? Math.floor(s.realT) : Math.floor(s.realT / 60) * 60
+  );
   const hits = useStore(store, (s) => s.hits.length);
   // A first torpedo that comes later (the Carpathia's U-boat alone): the
   // clock's line counts down to it.
@@ -343,10 +348,10 @@ export default function Hud({
                 data-testid="shipwreck-clock"
                 className="text-3xl font-semibold tabular-nums leading-tight text-white sm:text-4xl"
               >
-                {clockText(realMinute * 60, ship.clockStartS)}
+                {storyClockText(ship, clockT)}
               </span>
               <span className="text-sm text-slate-300 sm:text-base">
-                {sinceText(realMinute * 60, ship, hits, firstHit)}
+                {sinceText(clockT, ship, hits, firstHit)}
               </span>
             </div>
             {chips && <div className="mt-2">{chips}</div>}
