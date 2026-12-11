@@ -209,10 +209,10 @@
   },
   "shipwreck-triumph": {
     "calls": 48,
-    "triangles": 289647
+    "triangles": 289631
   },
   "shipwreck-triumph-tow": {
-    "calls": 46,
-    "triangles": 288647
+    "calls": 51,
+    "triangles": 291899
   }
 }
