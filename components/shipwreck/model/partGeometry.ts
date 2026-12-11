@@ -11,6 +11,7 @@ import {
   type RGB,
 } from "./geoBuffer";
 import type { BoatKind, FunnelRecipe, ShipPaint, V3 } from "./titanicRecipe";
+import { whaleTailGeometry } from "./whaleTail";
 
 /**
  * Geometry for the separately moving or instanced parts: funnels (each its
@@ -29,6 +30,8 @@ export function funnelGeometry(
   q: QualitySettings,
   paint?: Pick<ShipPaint, "funnel" | "funnelTop">
 ): BufferGeometry {
+  // The Carnival Triumph's whale tail is its own shape.
+  if (f.whaleTail) return whaleTailGeometry(f, q, paint);
   const buf = new GeoBuffer({ color: true });
   const H = f.topZ - f.baseZ;
   const lean = Math.tan(f.rake);

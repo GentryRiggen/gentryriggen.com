@@ -16,6 +16,7 @@ import {
   type RailRun,
   type ShipRecipe,
   type V3,
+  type WhaleTail,
 } from "./titanicRecipe";
 
 /**
@@ -481,6 +482,34 @@ export function rakedFunnel(
   }));
 }
 
+/**
+ * A whale-tail funnel (the Carnival Triumph's: `whaleTail.ts` draws it):
+ * her data's funnels with the trunk and fins `shape`. The round funnel's
+ * numbers (`semiA`, `semiB`, `rake`, `blackTop`) are the trunk's foot, its
+ * lean and the fins' depth, for whatever draws a plain stand-in (ram
+ * mode's rammer).
+ */
+export function whaleTailFunnel(
+  spec: Pick<ShipSpec, "funnels">,
+  shape: WhaleTail
+): FunnelRecipe[] {
+  return spec.funnels.map((f, i) => ({
+    index: i,
+    x: f.x,
+    baseZ: f.baseZ,
+    topZ: f.topZ,
+    dummy: f.dummy,
+    semiA: shape.footA,
+    semiB: shape.footB,
+    rake: Math.atan(shape.lean),
+    blackTop: shape.fin.thick,
+    bands: [],
+    pipes: [],
+    hasWhistle: false,
+    whaleTail: shape,
+  }));
+}
+
 /** A radar mast at x: its pole (`r0` to `r1`) with a yard. */
 export function radarMast(x: number, baseZ: number, topZ: number): MastRecipe {
   return {
@@ -838,6 +867,101 @@ export function waterSlide(c: [number, number], z: number): V3[] {
   }
   pts.push([c[0] - 6, c[1] + 3, z + 0.6]);
   return pts;
+}
+
+/**
+ * A corkscrew water slide (the Carnival Triumph's): from its head at `top`
+ * it coils `turns` times down round its tower at `c` (`radius` m out),
+ * turning to starboard as it falls, to `bottom`, then runs out level to its
+ * pool at `exit`. `perTurn` points a turn.
+ */
+export function corkscrewSlide(o: {
+  c: [number, number];
+  top: number;
+  bottom: number;
+  radius: number;
+  turns: number;
+  /** The angle it starts at (radians from ahead, towards port). */
+  start: number;
+  exit: [number, number];
+  perTurn?: number;
+}): V3[] {
+  const n = Math.max(2, Math.round(o.turns * (o.perTurn ?? 16)));
+  const pts: V3[] = [];
+  for (let i = 0; i <= n; i += 1) {
+    const t = i / n;
+    const a = o.start - t * o.turns * Math.PI * 2;
+    pts.push([
+      o.c[0] + o.radius * Math.cos(a),
+      o.c[1] + o.radius * Math.sin(a),
+      o.top - (o.top - o.bottom) * t,
+    ]);
+  }
+  const last = pts[pts.length - 1];
+  pts.push([
+    (last[0] + o.exit[0]) / 2,
+    (last[1] + o.exit[1]) / 2,
+    o.bottom - 0.3,
+  ]);
+  pts.push([o.exit[0], o.exit[1], o.bottom - 0.5]);
+  return pts;
+}
+
+/**
+ * A painted stripe along both her sides (the Carnival Triumph's red line
+ * over a navy one): straight runs about `step` m long just proud of her
+ * side (her hull's surface under its top, the deck edge's wall above it),
+ * from `from` to `to`, its middle `z` m over the keel and `height` tall;
+ * with `rise`, it climbs `by` m from `fromX` forward (the square of how far,
+ * in shorter runs), as a sheer line sweeping up to the bow.
+ */
+export function hullStripe(
+  f: Pick<CruiseFrame, "hull" | "edge">,
+  o: {
+    from: number;
+    to: number;
+    z: number;
+    height: number;
+    color: number;
+    step: number;
+    rise?: { fromX: number; by: number };
+  }
+): BoxPart[] {
+  const r = o.rise;
+  const zAt = (x: number): number => {
+    if (!r || x <= r.fromX) return o.z;
+    const u = (x - r.fromX) / Math.max(1, o.to - r.fromX);
+    return o.z + r.by * u * u;
+  };
+  const side = (x: number, z: number): number =>
+    z < f.hull.zTop(x) ? f.hull.halfBreadth(x, z) : f.edge(x);
+  const xs: number[] = [o.from];
+  let x = o.from;
+  while (x < o.to - 1e-6) {
+    const step = r && x >= r.fromX ? Math.max(1, o.step / 3) : o.step;
+    x = Math.min(o.to, x + step);
+    xs.push(x);
+  }
+  const boxes: BoxPart[] = [];
+  for (const s of SIDES)
+    for (let i = 0; i < xs.length - 1; i += 1) {
+      const xa = xs[i];
+      const xb = xs[i + 1];
+      const za = zAt(xa);
+      const zb = zAt(xb);
+      const ya = side(xa, za) + 0.04;
+      const yb = side(xb, zb) + 0.04;
+      const run = Math.hypot(xb - xa, yb - ya);
+      boxes.push({
+        c: [(xa + xb) / 2, (s * (ya + yb)) / 2, (za + zb) / 2],
+        // A little long, so the runs overlap at their joins.
+        size: [Math.hypot(run, zb - za) + 0.06, 0.06, o.height],
+        color: o.color,
+        yaw: s * Math.atan2(yb - ya, xb - xa),
+        pitch: Math.atan2(zb - za, run),
+      });
+    }
+  return boxes;
 }
 
 // ---------------------------------------------------------------------------
