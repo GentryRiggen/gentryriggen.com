@@ -655,6 +655,14 @@ export interface ShipSpec {
      *  and she drifted, then was towed home (the Carnival Triumph). */
     | "adrift";
   /**
+   * The Carnival Triumph's What if "The fire never starts" (her R11), on an
+   * `"adrift"` story's spec only (`fireNeverStartsSpec`): no fire, her
+   * power stays, nothing silly on her decks, no tugs; she sails on and
+   * docks on time at her shelter (Galveston). The words, the scene and the
+   * sounds read it. Missing: the real days.
+   */
+  fireNeverStarts?: true;
+  /**
    * The ship that struck her (a `"collision"` story: the Olympic's HMS
    * Hawke): what struck her, where (`hitX`, ship frame), from which side,
    * at what angle and speed, and how long her run-in shows. Data only: the

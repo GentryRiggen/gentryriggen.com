@@ -190,6 +190,8 @@ export default function Hud({
     ram: useStore(store, (s) => s.ram),
     // The river crash's "Steering works": the words say she steams past.
     steeringWorks: useStore(store, (s) => s.steeringWorks),
+    // The Carnival Triumph's "The fire never starts": home on time.
+    fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
   });
   // The clock's time (s): by the minute, or by the second for a story
   // whose clock runs on a time-lapse (the Carnival Triumph's days, where a

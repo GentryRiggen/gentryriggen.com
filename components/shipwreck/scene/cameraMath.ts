@@ -835,7 +835,9 @@ export function cinematicShot(
   t: number,
   ship: ShipId = "titanic",
   /** False for a run with no holes (the title's calm ship). */
-  hit = true
+  hit = true,
+  /** The Carnival Triumph's What if with no fire (her R11). */
+  calm = false
 ): ShotId {
   if (ship === "lusitania") return hit ? lusitaniaShot(track, t) : "afternoon";
   if (ship === "carpathia") return hit ? carpathiaShot(track, t) : "afternoon";
@@ -848,7 +850,7 @@ export function cinematicShot(
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
-  if (ship === "triumph") return hit ? triumphShot(t) : "gulf-calm";
+  if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;

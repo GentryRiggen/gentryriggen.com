@@ -727,6 +727,8 @@ function adriftHelp(
   ship: ShipSpec
 ): Help {
   const own = ship.id === "triumph";
+  // Her What if "The fire never starts" (R11): no fire, home on time.
+  const calm = ship.fireNeverStarts === true;
   switch (topic) {
     case "water":
       return {
@@ -752,28 +754,41 @@ function adriftHelp(
         now: frame ? leanText(frame) : undefined,
         lines: [
           "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
-          "Water from a broken fire pipe sloshed to one side of her engine room, and the wind pushed on her. She leaned a little to the right for days.",
+          calm
+            ? "With no fire, no water sloshed about in her engine room, so she sails along upright."
+            : "Water from a broken fire pipe sloshed to one side of her engine room, and the wind pushed on her. She leaned a little to the right for days.",
         ],
       };
     case "power":
       return {
         title: "Power",
         now: frame ? powerText(frame, ship) : undefined,
-        lines: [
-          "The fire stopped the engines that made her electricity. Her main lights went out, and only small emergency lights stayed on.",
-          "With no power, her engines, her air conditioning and most of her toilets stopped working. PEE-YEW!",
-        ],
+        lines: calm
+          ? [
+              "No fire, so her engines keep making electricity. Her lights stay on.",
+              "Her air conditioning works, and so does every toilet. Phew!",
+            ]
+          : [
+              "The fire stopped the engines that made her electricity. Her main lights went out, and only small emergency lights stayed on.",
+              "With no power, her engines, her air conditioning and most of her toilets stopped working. PEE-YEW!",
+            ],
       };
     case "controls":
     default:
       return {
         title: "How to watch",
         lines: [
-          own
-            ? "Early one morning in February 2013, a fire started in the Carnival Triumph's engine room. It was put out and nobody was hurt, but she had no power. She floated for days until tugboats towed her to Mobile, Alabama."
-            : `Early one morning in February 2013, a fire started in the Carnival Triumph's engine room and she drifted for days with no power. Here the ${ship.name} is in her place.`,
+          calm
+            ? own
+              ? "What if the fuel pipe had not leaked? Here there is no fire, and the Carnival Triumph sails home to Galveston, Texas, right on time."
+              : `What if the Carnival Triumph's fuel pipe had not leaked? Here there is no fire, and the ${ship.name} sails home to Galveston, Texas, in her place.`
+            : own
+              ? "Early one morning in February 2013, a fire started in the Carnival Triumph's engine room. It was put out and nobody was hurt, but she had no power. She floated for days until tugboats towed her to Mobile, Alabama."
+              : `Early one morning in February 2013, a fire started in the Carnival Triumph's engine room and she drifted for days with no power. Here the ${ship.name} is in her place.`,
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
-          "Play and pause, and choose how fast the days go. The clock runs fast here: five days and nights fit in about an hour at ×1, so try ×10 or ×30.",
+          calm
+            ? "Play and pause, and choose how fast time goes. The clock runs fast here: a day and a night fit in about half an hour at ×1, so try ×10 or ×30."
+            : "Play and pause, and choose how fast the days go. The clock runs fast here: five days and nights fit in about an hour at ×1, so try ×10 or ×30.",
           "Drag the timeline, or tap an icon on it, to jump to that moment.",
           ...(PLACES_BY_SHIP[ship.id].length > 0
             ? [

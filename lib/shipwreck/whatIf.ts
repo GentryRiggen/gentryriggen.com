@@ -420,6 +420,25 @@ export const SEA_COCKS_TOGGLE = {
   help: "Her designer wanted to open valves low in her hull, so the river would fill her bottom and set her down upright on the river bottom.",
 };
 
+/**
+ * The Carnival Triumph's What if (her R11), for her days or any ship in
+ * them: on, the fuel pipe leaks and the fire starts, as on the real days;
+ * off, "The fire never starts" and she sails home to Galveston on time.
+ * No blame: a pipe leaked.
+ */
+export const FIRE_NEVER_STARTS_TOGGLE = {
+  icon: "fire" as const,
+  /** The button's words, on (the real days) or off. */
+  label: (on: boolean) => (on ? "The fire starts" : "The fire never starts"),
+  /** Its spoken label, with what tapping it does. */
+  aria: (on: boolean) =>
+    on
+      ? "A fuel pipe leaks and the fire starts, as on the real days: tap so it never starts"
+      : "The fire never starts, and she sails home on time: tap to let it start",
+  /** One short line under it. */
+  help: "What if the fuel pipe had not leaked? She would sail home on time.",
+};
+
 /** A fire What-if's choice in a few words: "The real amount · sea cocks open". */
 export function fireChoiceText(
   water: WhatIfFireWater,

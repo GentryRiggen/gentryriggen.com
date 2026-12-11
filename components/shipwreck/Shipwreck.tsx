@@ -26,6 +26,7 @@ import {
   playback,
   stageSpec,
   stageStory,
+  fireNeverStartsSpec,
   startSpeed,
   steeringWorksSpec,
 } from "@/lib/shipwreck/playback";
@@ -410,6 +411,13 @@ export default function Shipwreck() {
         isRiverCrash(runSpec) &&
         mode === "whatif" &&
         choice.steeringWorks === true;
+      // The Carnival Triumph's What if (her R11): the fire never starts,
+      // and she sails on home to Galveston (her story, or a ship in it).
+      const fireNeverStarts =
+        !ram &&
+        runSpec.cause === "adrift" &&
+        mode === "whatif" &&
+        choice.fireNeverStarts === true;
       const bowStays =
         storstad &&
         !steeringWorks &&
@@ -493,6 +501,7 @@ export default function Shipwreck() {
         ...(ram ? { ram: { ...ram, livery: ramLivery } } : {}),
         ...(bowStays ? { bowStays: true } : {}),
         ...(steeringWorks ? { steeringWorks: true } : {}),
+        ...(fireNeverStarts ? { fireNeverStarts: true } : {}),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
@@ -715,7 +724,8 @@ export default function Shipwreck() {
           fireWater,
           seaCocks,
           bowStays,
-          steeringWorks
+          steeringWorks,
+          fireNeverStarts
         ) =>
           startRun("whatif", {
             ids,
@@ -737,6 +747,7 @@ export default function Shipwreck() {
             ...(seaCocks === true ? { seaCocks } : {}),
             ...(bowStays === true ? { bowStays } : {}),
             ...(steeringWorks === true ? { steeringWorks } : {}),
+            ...(fireNeverStarts === true ? { fireNeverStarts } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -855,12 +866,21 @@ export default function Shipwreck() {
     run.mode === "whatif" &&
     run.choice.steeringWorks === true &&
     isRiverCrash(specFor(run.ship, run.wreck));
+  // The Carnival Triumph's "The fire never starts": she got home on time.
+  const noFire =
+    !!run &&
+    !ramSpecs &&
+    run.mode === "whatif" &&
+    run.choice.fireNeverStarts === true &&
+    specFor(run.ship, run.wreck).cause === "adrift";
   const runSpec = ramSpecs
     ? ramSpecs.target
     : run
       ? steeredPast
         ? steeringWorksSpec(specFor(run.ship, run.wreck))
-        : specFor(run.ship, run.wreck)
+        : noFire
+          ? fireNeverStartsSpec(specFor(run.ship, run.wreck))
+          : specFor(run.ship, run.wreck)
       : spec;
   const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
   const words = !endTrack

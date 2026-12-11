@@ -1,12 +1,19 @@
 import { SHIP_IDS, WRECK_IDS, getShip, specFor } from "../ships";
 import { shownAtClock, storyClockS, storyDay } from "../ships/clockLapse";
 import { titanic } from "../ships/titanic";
-import { TRIUMPH_TIMES, TRIUMPH_LIST_MASS_T, triumph } from "../ships/triumph";
+import { fireNeverStartsSpec } from "../ships/fireNeverStarts";
+import {
+  TRIUMPH_CALM_TIMES,
+  TRIUMPH_TIMES,
+  TRIUMPH_LIST_MASS_T,
+  triumph,
+} from "../ships/triumph";
 import { SIM_EVENT_KINDS, type SimEvent } from "../sim/events";
 import { whatIfOpenings, whatIfRealIds, whatIfSpots } from "../sim/run";
 import type { SimFrame, SimTrack } from "../sim/track";
 import {
   ADRIFT_MOMENT_KINDS,
+  CALM_MOMENT_KINDS,
   STORY_SURVIVED,
   captionContext,
   captionEventsBetween,
@@ -228,5 +235,111 @@ describe("her words (R8, R12)", () => {
       // No crash in her story, so no "only scratched her".
       expect(w.lines.join(" ")).not.toMatch(/scratched|crash/);
     }
+  });
+});
+
+/** The calm run as the sim plays it (sim/__tests__/triumph.test.ts): a
+ *  frame a minute to her shelter in Galveston at 2,120, her lights on. */
+const CALM = {
+  frames: Array.from({ length: 37 }, (_, i) => ({
+    ...frame(Math.min(i * 60, 2120)),
+    listDeg: 0,
+    power: 1,
+  })),
+  events: [
+    ev("collision", 0),
+    ev("floating-steady", 2119),
+    ev("sheltered", 2120),
+  ],
+  outcome: "floated",
+  sankAtT: null,
+  brokeAtT: null,
+  breakX: null,
+  endT: 2120,
+} as unknown as SimTrack;
+
+describe('her What if "The fire never starts" (R11)', () => {
+  const calm = fireNeverStartsSpec(triumph);
+
+  it("is her spec with no fire, home to Galveston on Monday morning", () => {
+    expect(fireNeverStartsSpec(triumph)).toBe(calm);
+    expect(calm.fireNeverStarts).toBe(true);
+    expect(calm.blackout?.atT).toBeUndefined();
+    expect(calm.heel?.muster).toBeUndefined();
+    expect(calm.shelter).toEqual({
+      t: TRIUMPH_CALM_TIMES.shelter,
+      name: "Galveston, Texas",
+    });
+    expect(storyClockText(calm, TRIUMPH_CALM_TIMES.docked)).toBe(
+      "Day 2 · 7:00 AM"
+    );
+    // The night passes at the real days' rate.
+    const rate = (s: typeof triumph, t: number) =>
+      storyClockS(s, t + 1) - storyClockS(s, t);
+    expect(rate(calm, 900)).toBeCloseTo(rate(triumph, 900), 0);
+    // Her path heads straight on and stops at the pier.
+    const path = calm.headway!.path!;
+    expect(path[path.length - 1][0]).toBe(TRIUMPH_CALM_TIMES.docked);
+    for (let i = 1; i < path.length; i += 1) {
+      expect(path[i][1]).toBeGreaterThanOrEqual(path[i - 1][1]);
+      expect(path[i][2]).toBe(0);
+    }
+    // Any other story is left alone.
+    expect(fireNeverStartsSpec(titanic)).toBe(titanic);
+  });
+
+  it("works for any ship in her story", () => {
+    for (const id of ["titanic", "icon"] as const) {
+      const spec = fireNeverStartsSpec(specFor(id, "triumph"));
+      expect(spec.fireNeverStarts).toBe(true);
+      expect(spec.blackout?.atT).toBeUndefined();
+      expect(spec.heel?.muster).toBeUndefined();
+      expect(spec.shelter?.name).toBe("Galveston, Texas");
+      const w = endWords(CALM, spec, 0);
+      expect(w.title).toBe(`The ${getShip(id).name} got home on time!`);
+      expect(w.lines.join(" ")).toContain("fuel pipe leaked");
+      expect([w.title, ...w.lines].join(" ")).not.toMatch(SANK);
+    }
+  });
+
+  it("captions a calm day and night, never the fire's days", () => {
+    const evs = captionEventsBetween(CALM, calm, -1, 2120);
+    const kinds = evs.map((e) => e.kind);
+    for (const k of CALM_MOMENT_KINDS) expect(kinds).toContain(k);
+    for (const k of ADRIFT_MOMENT_KINDS) expect(kinds).not.toContain(k);
+    const lines = evs
+      .map((e) => captionFor(e, calm, captionContext(CALM, e.t, e)))
+      .filter((l): l is string => l !== null);
+    const text = lines.join(" ");
+    for (const word of [
+      "no fire",
+      "lights stay on",
+      "quiet night",
+      "Galveston",
+    ])
+      expect(text).toContain(word);
+    for (const word of ["PEE-YEW", "tug", "Mobile", "Tent City", "Valentine"])
+      expect(text).not.toContain(word);
+    expect(text).not.toMatch(SANK);
+    expect(text).not.toMatch(ICEBERG);
+    expect(sinceText(0, calm)).toBe("Sailing home");
+    expect(sinceText(900, calm)).toMatch(/sailing home$/);
+    expect(sinceText(900, calm)).not.toContain("fire");
+  });
+
+  it("marks Galveston on the timeline, and no lights going out", () => {
+    expect(timelineMarks(CALM, calm).map((m) => m.label)).toEqual([
+      "Galveston, Texas, Day 2 · 7:30 AM",
+    ]);
+  });
+
+  it('ends "She got home on time!", with the honest why', () => {
+    const w = endWords(CALM, calm, 0);
+    expect(w.outcome).toBe("floated");
+    expect(w.title).toBe("She got home on time!");
+    const text = w.lines.join(" ");
+    for (const word of ["Galveston", "fuel pipe leaked", "Monday morning"])
+      expect(text).toContain(word);
+    expect([w.title, ...w.lines].join(" ")).not.toMatch(SANK);
   });
 });

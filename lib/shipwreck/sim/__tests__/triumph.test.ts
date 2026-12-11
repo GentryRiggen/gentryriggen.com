@@ -1,5 +1,8 @@
 import { SHIPS } from "../../ships";
+import { fireNeverStartsSpec } from "../../ships/fireNeverStarts";
 import {
+  TRIUMPH_CALM_PATH,
+  TRIUMPH_CALM_TIMES,
   TRIUMPH_LIST_DEG,
   TRIUMPH_PATH,
   TRIUMPH_PIER,
@@ -87,5 +90,36 @@ describe("the Carnival Triumph's days adrift", () => {
     expect(end.x).toBeCloseTo(TRIUMPH_PIER.x, 0);
     expect(end.y).toBeCloseTo(TRIUMPH_PIER.y, 0);
     expect(deg(end.yaw)).toBeCloseTo(TRIUMPH_PIER.yawDeg, 0);
+  });
+});
+
+describe('her What if "The fire never starts" (R11)', () => {
+  const calm = fireNeverStartsSpec(triumph);
+  let run: SimTrack;
+  beforeAll(() => {
+    run = simulate(calm, calm.realNight);
+  });
+
+  it("sails on with her lights on and docks in Galveston on time", () => {
+    expect(run.outcome).toBe("floated");
+    expect(run.events.map((e) => e.kind)).toEqual([
+      "collision",
+      "floating-steady",
+      "sheltered",
+    ]);
+    const sheltered = run.events.find((e) => e.kind === "sheltered")!;
+    expect(sheltered.t).toBe(TRIUMPH_CALM_TIMES.shelter);
+    for (const f of run.frames) {
+      expect(f.power).toBe(1);
+      expect(Math.abs(deg(f.bodies[0].roll))).toBeLessThan(0.1);
+    }
+  });
+
+  it("ends her path at the pier, straight on along her course", () => {
+    const last = TRIUMPH_CALM_PATH[TRIUMPH_CALM_PATH.length - 1];
+    const end = run.frames[run.frames.length - 1].bodies[0];
+    expect(end.x).toBeCloseTo(last[1], 0);
+    expect(end.y).toBeCloseTo(0, 0);
+    expect(deg(end.yaw)).toBeCloseTo(0, 0);
   });
 });

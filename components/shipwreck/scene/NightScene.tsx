@@ -129,6 +129,8 @@ export default function NightScene({
     ram: useStore(store, (s) => s.ram),
     bowStays: useStore(store, (s) => s.bowStays),
     steeringWorks: useStore(store, (s) => s.steeringWorks),
+    // The Carnival Triumph's "The fire never starts": home on time.
+    fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);

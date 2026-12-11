@@ -594,7 +594,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
               p.track,
               p.t,
               story,
-              cinematicHit(p.openings.length, spec.cause, p.preview)
+              cinematicHit(p.openings.length, spec.cause, p.preview),
+              p.fireNeverStarts
             )
           : story === "lusitania" || story === "carpathia"
             ? "afternoon"

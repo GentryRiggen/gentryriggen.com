@@ -78,8 +78,11 @@ function lampsOf(
   if (isDaylit(settings)) return [];
   // Adrift (the Carnival Triumph's days): her Tent City's lanterns on her
   // top open deck, lit at night (`adriftLanternsOf`).
-  if (spec.cause === "adrift") return adriftLanternsOf(spec);
-  if (settings.storm && spec.cause === "wave") {
+  if (spec.cause === "adrift" && !spec.fireNeverStarts)
+    return adriftLanternsOf(spec);
+  // A cruise ship's floodlights over her top deck: the Poseidon's party
+  // night, and the Carnival Triumph's calm night with no fire (R11).
+  if ((settings.storm && spec.cause === "wave") || spec.fireNeverStarts) {
     // A cruise ship's party night (the Poseidon): floodlights over her
     // top deck, forward of the ballroom and aft by the sun deck, lighting
     // her upper tiers, her funnel and the swell around her.
@@ -293,6 +296,8 @@ export default function ShipRig({
   const lightShare = isDaylit(settings) ? DAY_LIGHTS : 1;
   const days = isDays(settings);
   const adrift = spec.cause === "adrift";
+  // Her Tent City lanterns at night (not in her What if with no fire).
+  const lanterns = adrift && !spec.fireNeverStarts;
   // Scratch for her run-in frame and her wake (no allocation per frame).
   const scratch = useMemo(
     () => ({
@@ -632,7 +637,7 @@ export default function ShipRig({
         lamps[i].position.set(w[0], w[1], w[2]);
         // (Her emergency lighting keeps a little light on her decks.)
         // Adrift: her lanterns, lit at night once Tent City is up.
-        lamps[i].intensity = adrift
+        lamps[i].intensity = lanterns
           ? adriftLanternLevel(s.t, share) * ADRIFT_LANTERN_CD
           : Math.max(lit, emergency * 0.25) * lampStrength;
       }
@@ -745,15 +750,17 @@ export function ShipOnStage({
   const ship = useStore(store, (s) => s.ship);
   const wreck = useStore(store, (s) => s.wreck);
   const ram = useStore(store, (s) => s.ram);
+  const fireNeverStarts = useStore(store, (s) => s.fireNeverStarts);
   // Her model from her ship in her wreck; her way from the run (a ram
-  // run's own: the struck ship steaming or stopped).
-  const way = stageSpec({ ship, wreck, ram }).headway;
+  // run's own: the struck ship steaming or stopped; the Carnival
+  // Triumph's with no fire: straight home).
+  const way = stageSpec({ ship, wreck, ram, fireNeverStarts }).headway;
   return (
     <ShipRig
       key={`${ship}>${wreck}`}
       store={store}
       runtime={runtime}
-      spec={stageSpec({ ship, wreck })}
+      spec={stageSpec({ ship, wreck, fireNeverStarts })}
       way={way}
     />
   );

@@ -130,6 +130,11 @@ export interface ShipWhatIf {
    *  "Steering works" on (default false: it broke, the real afternoon). An
    *  optional field, so no new save version. */
   steeringWorks?: boolean;
+  /** The Carnival Triumph's days (1.43): the fuel pipe never leaks and she
+   *  sails home on time, the What-if toggle "The fire never starts" (default
+   *  false: the fire, the real days). An optional field, so no new save
+   *  version. */
+  fireNeverStarts?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -284,6 +289,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       if (typeof value.bowStays === "boolean") entry.bowStays = value.bowStays;
       if (typeof value.steeringWorks === "boolean")
         entry.steeringWorks = value.steeringWorks;
+      if (typeof value.fireNeverStarts === "boolean")
+        entry.fireNeverStarts = value.fireNeverStarts;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

@@ -260,7 +260,10 @@ export interface ShipwreckGameHooks {
    * Storstad crash (the Empress's night) whether the rammer keeps her bow
    * in the hole ("Storstad backs out" off; her doors are `doorsClosed`),
    * and for the river crash (the American Heritage's afternoon) whether
-   * the rammer's steering works and she steams past ("Steering works").
+   * the rammer's steering works and she steams past ("Steering works"),
+   * and for the Carnival Triumph's days (or a ship in them) whether the
+   * fire never starts and she sails home on time ("The fire never
+   * starts").
    */
   startWhatIf(
     ids: string[],
@@ -273,7 +276,8 @@ export interface ShipwreckGameHooks {
     fireWater?: string,
     seaCocks?: boolean,
     bowStays?: boolean,
-    steeringWorks?: boolean
+    steeringWorks?: boolean,
+    fireNeverStarts?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

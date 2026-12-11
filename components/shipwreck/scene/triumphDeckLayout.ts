@@ -476,10 +476,33 @@ function crossoverLayout(spec: ShipSpec): TriumphDeckLayout {
   };
 }
 
-/** Her deck pieces (hers on her decks; another ship's on her own). */
+/**
+ * Her deck pieces (hers on her decks; another ship's on her own). Her What
+ * if "The fire never starts" (R11): only the POOP DECK sign (a real deck
+ * name) and the plain Lido door; nothing silly, no glow.
+ */
 export function triumphDeckLayout(spec: ShipSpec): TriumphDeckLayout {
-  return spec.id === "triumph" ? triumphLayout(spec) : crossoverLayout(spec);
+  const all =
+    spec.id === "triumph" ? triumphLayout(spec) : crossoverLayout(spec);
+  if (!spec.fireNeverStarts) return all;
+  return {
+    ...all,
+    items: [],
+    lanterns: [],
+    flies: [],
+    stink: [],
+    hearts: [],
+    glows: [],
+  };
 }
+
+/** The "OUT OF ORDER" card's moment for a run (never with no fire). */
+export function outOfOrderT(spec: Pick<ShipSpec, "fireNeverStarts">): number {
+  return spec.fireNeverStarts ? NEVER_T : TRIUMPH_DECK_TIMES.toilets;
+}
+
+/** A shown second no run reaches (a piece that never appears). */
+export const NEVER_T = 1e7;
 
 // ---------------------------------------------------------------------------
 // The fire (R7): when it shows (shown s).
@@ -570,7 +593,11 @@ export interface DeckShown {
 }
 
 /** How many of each piece are out at shown t. */
-export function deckShownAt(layout: TriumphDeckLayout, t: number): DeckShown {
+export function deckShownAt(
+  layout: TriumphDeckLayout,
+  t: number,
+  toiletsT: number = TRIUMPH_DECK_TIMES.toilets
+): DeckShown {
   const count = (list: readonly { fromT: number }[]) =>
     list.reduce((n, p) => n + (p.fromT <= t ? 1 : 0), 0);
   return {
@@ -580,6 +607,6 @@ export function deckShownAt(layout: TriumphDeckLayout, t: number): DeckShown {
     stink: count(layout.stink),
     flies: count(layout.flies),
     hearts: count(layout.hearts),
-    outOfOrder: t >= TRIUMPH_DECK_TIMES.toilets,
+    outOfOrder: t >= toiletsT,
   };
 }

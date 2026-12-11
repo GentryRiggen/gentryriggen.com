@@ -512,6 +512,84 @@ export const TRIUMPH_PIER = {
 } as const;
 
 // ---------------------------------------------------------------------------
+// The What if "The fire never starts" (R11): no leak, no fire, home on
+// time. Her schedule had her in Galveston on Monday 11 February at about
+// 07:00 [WP]; the run docks her there then.
+
+/**
+ * Her clock lapse with no fire (R11): her own first 10 shown minutes at ×6
+ * (dawn on Sunday), the day and the night at the same ×≈131 to 05:00 on
+ * Monday, ×12 into Galveston at dawn, docking at 07:00, then ×6 at the
+ * pier. A night at sea in about 10 shown minutes, the arrival in 10.
+ */
+export const TRIUMPH_CALM_LAPSE: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [600, 3600],
+  [1220, onDay(2, 5)],
+  [1820, onDay(2, 7)],
+  [2120, onDay(2, 7, 30)],
+];
+
+const calmAt = (clockS: number) =>
+  round(shownAtClock({ clockLapse: TRIUMPH_CALM_LAPSE }, clockS), 0.1);
+
+/**
+ * The calm run's moments in shown seconds (from its lapse; ours unless
+ * marked): her lights stay on where the real ones went out, the sunrise
+ * (06:25, R4's estimate), the pools and the slide at Sunday noon, the
+ * toilets all working (a wink), a quiet night at sea, Galveston's lights
+ * ahead at 05:00 on Monday, docking at 07:00 [WP], and her shelter half an
+ * hour later: the run ends.
+ */
+export const TRIUMPH_CALM_TIMES = {
+  lightsOn: TRIUMPH_LIGHTS_OUT_T,
+  sunrise: calmAt(onDay(1, 6, 25)),
+  pools: calmAt(onDay(1, 12)),
+  flush: calmAt(onDay(1, 15)),
+  quietNight: calmAt(onDay(1, 21)),
+  approach: 1220,
+  docked: 1820,
+  shelter: 2120,
+} as const;
+
+/** Her cruising look-speed after the first shown minutes (m/s, R5's
+ *  "a look": at ×131 no real speed fits the screen). */
+const CALM_CRUISE_MS = 5;
+
+/** [shown s, m/s] her speed with no fire: on at 19.6 knots, then a cruising
+ *  look, slowing to a stop alongside the pier at docking. */
+const CALM_SPEED: readonly (readonly [number, number])[] = [
+  [0, V0],
+  [600, V0],
+  [700, CALM_CRUISE_MS],
+  [TRIUMPH_CALM_TIMES.approach, CALM_CRUISE_MS],
+  [TRIUMPH_CALM_TIMES.docked, 0],
+];
+
+function buildCalmPath(): PathPoint[] {
+  const out: PathPoint[] = [[-60, round(-V0 * 60, 0.1), 0, 0]];
+  const end = TRIUMPH_CALM_TIMES.docked;
+  let x = 0;
+  const dt = 0.5;
+  for (let t = 0; t <= end + 1e-9; t += dt) {
+    const k = Math.round(t * 2) / 2;
+    if (k % 60 === 0 || k === end) out.push([k, round(x, 0.1), 0, 0]);
+    x += lerp(CALM_SPEED, t + dt / 2) * dt;
+  }
+  return out;
+}
+
+/** Her way with no fire (R11, a look as R5): straight on along her course
+ *  to Galveston, stopping alongside the pier at docking. */
+export const TRIUMPH_CALM_PATH: readonly PathPoint[] = buildCalmPath();
+
+/** Where the calm run ends: Galveston's cruise terminal. */
+export const TRIUMPH_CALM_SHELTER = {
+  t: TRIUMPH_CALM_TIMES.shelter,
+  name: "Galveston, Texas",
+} as const;
+
+// ---------------------------------------------------------------------------
 // Boats: 12 orange-canopied lifeboats a side on deck 4 (photographs, [BMA]
 // App. I), their middles from x −74 to +74 (0.23–0.82 of her length from
 // the bow, measured off her starboard broadside: Task 2, the model).

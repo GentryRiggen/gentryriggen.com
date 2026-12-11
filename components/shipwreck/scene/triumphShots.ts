@@ -1,5 +1,8 @@
 import { getShip } from "@/lib/shipwreck/ships";
-import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import {
+  TRIUMPH_CALM_TIMES,
+  TRIUMPH_TIMES,
+} from "@/lib/shipwreck/ships/triumph";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { levelToThree, type ShotContext, type View } from "./cameraMath";
 
@@ -60,9 +63,29 @@ const TUGS_LEAD_S = 40;
 /** The snap shot, from this long before the line parts (s). */
 const SNAP_LEAD_S = 25;
 
-/** Which of her shots plays at shown time t (cinematic camera). */
-export function triumphShot(t: number): TriumphShot {
+/**
+ * Her What if "The fire never starts" (R11) on camera: the calm ship at
+ * dawn, the sunrise off her quarter, a sunny day and a quiet night
+ * circling her and over her decks, then across her decks to Galveston's
+ * pier and over her side as she ties up.
+ */
+function calmShot(t: number): TriumphShot {
+  const C = TRIUMPH_CALM_TIMES;
+  if (t < FIRE_SHOT_S) return "gulf-calm";
+  if (t < SMOKE_SHOT_S) return "gulf-smoke";
+  if (t < C.approach) {
+    const k = Math.floor((t - SMOKE_SHOT_S) / ADRIFT_CYCLE_S);
+    return (["gulf-adrift", "gulf-tent-city", "gulf-calm"] as const)[k % 3];
+  }
+  if (t < C.docked) return "gulf-mobile";
+  return "gulf-cheer";
+}
+
+/** Which of her shots plays at shown time t (cinematic camera); `calm`:
+ *  her What if with no fire. */
+export function triumphShot(t: number, calm = false): TriumphShot {
   if (t < 0) return "gulf-calm";
+  if (calm) return calmShot(t);
   if (t < FIRE_SHOT_S) return "gulf-fire";
   if (t < SMOKE_SHOT_S) return "gulf-smoke";
   if (t < T.tugsArrive - TUGS_LEAD_S) {

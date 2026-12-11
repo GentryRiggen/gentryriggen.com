@@ -35,8 +35,8 @@ import {
   fireSmokeAt,
   hash01,
   mistAt,
+  outOfOrderT,
   smokeDarkAt,
-  TRIUMPH_DECK_TIMES,
   triumphDeckLayout,
   type DeckItem,
   type TriumphDeckLayout,
@@ -705,12 +705,15 @@ export default function TriumphDeck({
 }: TriumphDeckProps) {
   const reducedMotion = usePrefersReducedMotion();
   const layout = useMemo(() => triumphDeckLayout(spec), [spec]);
+  // Her What if with no fire (R11): no glow, smoke or mist either.
+  const calm = spec.fireNeverStarts === true;
+  const toiletsT = outOfOrderT(spec);
   const parts = useMemo(() => {
     const group = new Group();
     group.name = "triumph-deck";
     // The props.
     const atlas = drawAtlas();
-    const propsGeo = buildProps(layout, TRIUMPH_DECK_TIMES.toilets);
+    const propsGeo = buildProps(layout, toiletsT);
     const uT = { value: -1e9 };
     const propsMat = new MeshLambertMaterial({
       vertexColors: true,
@@ -870,7 +873,7 @@ export default function TriumphDeck({
       pc: new Float32Array(PUFFS * 4),
       ps: new Float32Array(PUFFS * 3),
     };
-  }, [layout]);
+  }, [layout, toiletsT]);
 
   useEffect(() => {
     const list = runtime.noMirror;
@@ -925,11 +928,11 @@ export default function TriumphDeck({
       (state.size.height * state.viewport.dpr) /
       (2 * Math.tan(((cam.fov ?? 42) * Math.PI) / 360));
     su.uLantern.value = adriftLanternLevel(t, days ? days.lights : 1);
-    su.uGlow.value = fireGlowAt(t);
+    su.uGlow.value = calm ? 0 : fireGlowAt(t);
 
     // Smoke and mist.
-    const smokeK = fireSmokeAt(t);
-    const mistK = mistAt(t);
+    const smokeK = calm ? 0 : fireSmokeAt(t);
+    const mistK = calm ? 0 : mistAt(t);
     parts.smoke.visible = (smokeK > 0.005 || mistK > 0.005) && !runtime.dive;
     if (!parts.smoke.visible) return;
     const dark = smokeDarkAt(t);

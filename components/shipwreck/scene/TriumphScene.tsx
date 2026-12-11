@@ -2,7 +2,11 @@
 
 import { useMemo } from "react";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import { TRIUMPH_PIER, TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import {
+  TRIUMPH_CALM_TIMES,
+  TRIUMPH_PIER,
+  TRIUMPH_TIMES,
+} from "@/lib/shipwreck/ships/triumph";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import CruiseTerminal, { type TerminalPlace } from "./CruiseTerminal";
 import type { SceneRuntime } from "./runtime";
@@ -15,7 +19,10 @@ import Tugs from "./Tugs";
  * mist and the silly bits on her decks (`TriumphDeck`), the tugs and the
  * tow (`Tugs`), and the Alabama Cruise Terminal in Mobile at night from
  * the approach (`CruiseTerminal`, with the city and its tower). The sky,
- * sea and light are the `"days"` pipeline's (`days.ts`).
+ * sea and light are the `"days"` pipeline's (`days.ts`). Her What if "The
+ * fire never starts" (`spec.fireNeverStarts`, R11): no fire, nothing silly
+ * but the POOP DECK sign, no tugs, and the terminal without Mobile's city
+ * (Galveston's pier) from her calm approach.
  */
 
 interface TriumphSceneProps {
@@ -51,16 +58,18 @@ export default function TriumphScene({
   spec,
 }: TriumphSceneProps) {
   const place = useMemo(() => quayOf(spec), [spec]);
+  const calm = spec.fireNeverStarts === true;
   return (
     <>
       <TriumphDeck store={store} runtime={runtime} spec={spec} />
-      <Tugs store={store} runtime={runtime} spec={spec} />
+      {!calm && <Tugs store={store} runtime={runtime} spec={spec} />}
       <CruiseTerminal
+        key={calm ? "galveston" : "mobile"}
         store={store}
         runtime={runtime}
         place={place}
-        fromT={TRIUMPH_TIMES.approach}
-        city
+        fromT={calm ? TRIUMPH_CALM_TIMES.approach : TRIUMPH_TIMES.approach}
+        city={!calm}
       />
     </>
   );

@@ -5,7 +5,10 @@ import { rampAt } from "@/lib/shipwreck/sim/waves";
 import { hitTimeS } from "@/lib/shipwreck/sim/run";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
-import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import {
+  TRIUMPH_CALM_TIMES,
+  TRIUMPH_TIMES,
+} from "@/lib/shipwreck/ships/triumph";
 import { fireGlowAt } from "@/components/shipwreck/scene/triumphDeckLayout";
 import {
   anyHoseOn,
@@ -269,6 +272,11 @@ export const TRIUMPH_CUES: readonly { t: number; cue: Cue }[] = [
   { t: TRIUMPH_TIMES.docked + 2, cue: "applause" },
 ];
 
+/** Her What if with no fire (R11): only the cheer as she ties up on time. */
+export const TRIUMPH_CALM_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: TRIUMPH_CALM_TIMES.docked + 2, cue: "applause" },
+];
+
 /** Her fire's bed (0..1): gentle, half the Normandie's at its height. */
 export const TRIUMPH_FIRE_BED = 0.5;
 
@@ -406,6 +414,9 @@ export interface CueInput {
    *  Heritage's "Steering works", R9): no crunch at the collision event.
    *  Left out: false. */
   noBlow?: boolean;
+  /** The Carnival Triumph's What if with no fire (her R11): no fire bed,
+   *  no glug, no tugs; only the cheer when she ties up on time. */
+  noFire?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -644,7 +655,7 @@ export function createCueScheduler(
         }
         // The Carnival Triumph's own sounds at her story's times.
         if (ship === "triumph")
-          for (const c of TRIUMPH_CUES)
+          for (const c of i.noFire ? TRIUMPH_CALM_CUES : TRIUMPH_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // Her wave groups break on her, one per sea, centred on the group's
@@ -695,7 +706,7 @@ export function createCueScheduler(
       bed.fire =
         ship === "normandie"
           ? flameIntensity(i.t, PIER_FIRE_OUT_T)
-          : ship === "triumph"
+          : ship === "triumph" && !i.noFire
             ? TRIUMPH_FIRE_BED * fireGlowAt(i.t)
             : 0;
       bed.hose = f && anyHoseOn(f.hoseM3s) ? 1 : 0;

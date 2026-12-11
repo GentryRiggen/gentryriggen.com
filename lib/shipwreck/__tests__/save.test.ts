@@ -1285,3 +1285,36 @@ describe("save: the American Heritage's What if (1.39)", () => {
     expect(bad.whatIfByShip).toEqual({ heritage: { ids: ["crew3"] } });
   });
 });
+
+describe("save: the Carnival Triumph's What if (1.43)", () => {
+  const BASE = {
+    v: 1,
+    settings: { sound: true, speed: 30, camera: "orbit" },
+    seen: { realNight: true, endings: [] },
+    lastWhatIf: [],
+  };
+
+  it("round-trips the fire never starting", () => {
+    const v1 = parseSaveSalvaging(BASE)!.save;
+    const choice = { ids: [], fireNeverStarts: true };
+    const next = withWhatIf({ ...v1, ship: "triumph" }, "triumph", choice);
+    const storage = new MemoryStorage();
+    writeSave(next, storage);
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(next);
+    expect(whatIfOf(back, "triumph")).toEqual(choice);
+  });
+
+  it("reads a save without it as the real days, and drops bad values", () => {
+    const old = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { triumph: { ids: [] } },
+    })!.save;
+    expect(whatIfOf(old, "triumph").fireNeverStarts ?? false).toBe(false);
+    const bad = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { triumph: { ids: [], fireNeverStarts: "yes" } },
+    })!.save;
+    expect(bad.whatIfByShip).toEqual({ triumph: { ids: [] } });
+  });
+});

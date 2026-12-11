@@ -172,6 +172,8 @@ export function useShipwreckSound(
         way: runtime?.wake.amount,
         // Steering works (R9 of the Heritage): the tanker never touches her.
         noBlow: s.steeringWorks,
+        // The fire never starts (the Carnival Triumph's What if).
+        noFire: s.fireNeverStarts,
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

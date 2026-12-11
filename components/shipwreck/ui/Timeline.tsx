@@ -61,6 +61,8 @@ export default function Timeline({ store }: TimelineProps) {
     ram: useStore(store, (s) => s.ram),
     // The river crash's "Steering works": the words say she steams past.
     steeringWorks: useStore(store, (s) => s.steeringWorks),
+    // The Carnival Triumph's "The fire never starts": home on time.
+    fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
   });
   // The runner stores a new track object every frame while it computes:
   // follow only the number of events (and a new run), not the object.

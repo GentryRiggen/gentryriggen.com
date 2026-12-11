@@ -6,7 +6,12 @@ import {
   type ShipId,
   type WreckId,
 } from "../../ships";
-import { TRIUMPH_SHELTER_T, triumph } from "../../ships/triumph";
+import { fireNeverStartsSpec } from "../../ships/fireNeverStarts";
+import {
+  TRIUMPH_CALM_TIMES,
+  TRIUMPH_SHELTER_T,
+  triumph,
+} from "../../ships/triumph";
 import { endWords } from "../../story";
 import { createSimRunner, simulate } from "../run";
 import { createStoryReplayRunner } from "../storyReplay";
@@ -180,6 +185,35 @@ describe("every ship in her days adrift (R13)", () => {
       expect(w.lines[1]).toMatch(
         /^Just like the real Carnival Triumph, she stayed afloat\. /
       );
+    },
+    120_000
+  );
+});
+
+describe('"The fire never starts" with another ship in her story (R11)', () => {
+  it.each(["titanic", "britannic", "icon", "heritage"] as ShipId[])(
+    "the %s sails home upright and docks in Galveston",
+    (id) => {
+      const spec = fireNeverStartsSpec(specFor(id, "triumph"));
+      const tr = simulate(spec, spec.realNight);
+      expect(tr.outcome).toBe("floated");
+      expect(tr.events.map((e) => e.kind)).toEqual([
+        "collision",
+        "floating-steady",
+        "sheltered",
+      ]);
+      expect(tr.events[2].t).toBe(TRIUMPH_CALM_TIMES.shelter);
+      // No bilge water lists her: she floats as she started (a hull's own
+      // small lean, the Titanic's 1.4° to port, stays as it was).
+      const first = tr.frames[0];
+      const last = tr.frames[tr.frames.length - 1];
+      expect(Math.abs(deg(last.bodies[0].roll))).toBeLessThan(2);
+      expect(
+        Math.abs(deg(last.bodies[0].roll - first.bodies[0].roll))
+      ).toBeLessThan(0.1);
+      expect(last.power).toBe(1);
+      const w = endWords(tr, spec, 0);
+      expect(w.title).toMatch(/^The .+ got home on time!$/);
     },
     120_000
   );
