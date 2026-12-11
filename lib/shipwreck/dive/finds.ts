@@ -155,9 +155,9 @@ const OLYMPIC: readonly DiveFind[] = [
  * The Carnival Triumph never sank: she was mended after the fire and has
  * sailed as the Carnival Sunrise since 2019 [triumphW]. She dives only
  * when a What if or another ship's story sinks her. Positions are in her
- * spec's frame (triumph.ts); none is `inModel` until her own model is
- * built (she wears the Concordia's for now), so the dive draws a marker
- * at each. Every card says she never sank or is still sailing.
+ * spec's frame (triumph.ts), on her model's pieces (triumphRecipe.ts);
+ * the dive draws a marker at each. Every card says she never sank or is
+ * still sailing.
  */
 const TRIUMPH: readonly DiveFind[] = [
   {
@@ -176,9 +176,9 @@ const TRIUMPH: readonly DiveFind[] = [
     name: "Her funnel",
     line: "Her red, white and blue funnel, shaped like a whale's tail.",
     fact: "The real ship never sank. She was mended after the fire, and she is still sailing today.",
-    // Just over the top of her funnel (triumph.ts funnels[0]: x −40.5,
-    // top 56 m).
-    where: { on: "hull", x: -40.5, y: 0, z: 56.5 },
+    // Just over the whale tail's fins (triumph.ts funnels[0]: x −40.5,
+    // top `TRIUMPH_FUNNEL_TOP_Z`, 65.5 m).
+    where: { on: "hull", x: -40.5, y: 0, z: 66 },
     look: "funnel",
     source: S.triumphW,
   },
@@ -187,10 +187,11 @@ const TRIUMPH: readonly DiveFind[] = [
     name: "Her water slide",
     line: "A long twisty slide, from her top deck down to a pool.",
     fact: "Her corkscrew water slide is 214 feet long: as long as two blue whales! The real ship never sank.",
-    // On her top tier (triumph.ts superstructure[2], deck 14 at 44.8 m),
-    // over the Lido's pool, 0.5 m over the sim's box so the sub can come
-    // close (ours until her model draws the slide).
-    where: { on: "hull", x: 0, y: 10, z: 45.3 },
+    // Beside the slide's corkscrew (triumphRecipe.ts `TRIUMPH_SLIDE`: its
+    // middle x 19.5, 4.3 m round, its head 49.6 m), over her top tier
+    // (triumph.ts superstructure[2], deck 14 at 44.8 m) so the sub can
+    // come close.
+    where: { on: "hull", x: 19.5, y: 5, z: 46.5 },
     look: "hatch",
     source: S.triumphCm,
   },

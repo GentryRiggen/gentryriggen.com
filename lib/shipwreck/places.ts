@@ -1548,7 +1548,7 @@ export const TRIUMPH_PLACES: Record<(typeof TRIUMPH_PLACE_IDS)[number], Place> =
     bridge: {
       id: "bridge",
       label: "Bridge",
-      fact: "A long room of big windows high at her front, where she was steered from. With no power, her captain could not steer her, so tugboats came to help.",
+      fact: "A long room of big windows high at her front, where she was steered from. With no power she could not move or steer, so tugboats came to help.",
       at: [T_BRIDGE_X, 0, T_DECK("8", T_BRIDGE_X) + 1.6],
       floorZ: T_DECK("8", T_BRIDGE_X),
       compartmentId: null,
@@ -1568,7 +1568,7 @@ export const TRIUMPH_PLACES: Record<(typeof TRIUMPH_PLACE_IDS)[number], Place> =
     "lido-deck": {
       id: "lido-deck",
       label: "Lido Deck",
-      fact: "The deck with the pools and the buffet. With no power, people waited in long lines here for hot dogs and sandwiches, and some camped out in tents.",
+      fact: "The deck with the pools and the buffet. With no power, people waited in long lines here for hot dogs and sandwiches (even onion sandwiches!), and some camped out in tents.",
       at: [T_LIDO_X, 0, T_DECK("9", T_LIDO_X) + 1.4],
       floorZ: T_DECK("9", T_LIDO_X),
       compartmentId: null,
