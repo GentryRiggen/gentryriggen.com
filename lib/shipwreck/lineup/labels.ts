@@ -50,9 +50,11 @@ const GAP = 4;
  *  (1.39), with room for a longer row (the Legend of the Seas, 1.40). */
 const MIN_W = 32;
 const MIN_H = 48;
-/** Rows a crowded name may lift before it gives way (five: the short
- *  ships at the row's end, 1.39, in the longer row of 1.40). */
-const MAX_LIFTS = 5;
+/** Rows a crowded name may lift before it gives way (six: the short
+ *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
+ *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
+ *  Carpathia's). */
+const MAX_LIFTS = 6;
 
 export function placeLabels(
   placed: readonly Placed[],

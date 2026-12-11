@@ -11,6 +11,7 @@ import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { riverGround } from "./riverfront";
@@ -236,6 +237,14 @@ export const CONCORDIA_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(concordia);
 
 /**
+ * The Carnival Triumph's (lib/shipwreck/ships/triumph.ts), as the
+ * Concordia's: her hull to deck 3's sheer, her beam across, then her
+ * superstructure's blocks to their tops with 2.5 m for rails and glass.
+ * Her funnel is not boxed.
+ */
+export const TRIUMPH_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(triumph);
+
+/**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
  * decks 1–6 and upper decks 7–11 fore, midships and aft, the top tier to
@@ -352,6 +361,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "wonder") return WONDER_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
+  if (ship === "triumph") return TRIUMPH_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -833,6 +843,9 @@ export function cinematicShot(
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
+  // Her days adrift get their own shots later; until then the calm
+  // afternoon shot, never the Titanic's iceberg night.
+  if (ship === "triumph") return "afternoon";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;

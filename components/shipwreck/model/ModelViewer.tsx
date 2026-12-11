@@ -35,6 +35,7 @@ import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
+import { triumph } from "@/lib/shipwreck/ships/triumph";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type {
   ModelInfo,
@@ -361,7 +362,9 @@ function shipFromUrl(): ShipSpec {
                                 ? heritage
                                 : id === "asphalt"
                                   ? asphalt
-                                  : titanic;
+                                  : id === "triumph"
+                                    ? triumph
+                                    : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

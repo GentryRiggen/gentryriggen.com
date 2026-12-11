@@ -45,6 +45,7 @@ import { poseidonRecipe } from "./poseidonRecipe";
 import { heritageRecipe } from "./heritageRecipe";
 import { asphaltRecipe } from "./asphaltRecipe";
 import { iconRecipe } from "./iconRecipe";
+import { CONCORDIA_DECKS } from "@/lib/shipwreck/ships/concordia";
 import { isIconClass } from "@/lib/shipwreck/ships/icon";
 import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
@@ -262,24 +263,42 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                     ? olympicRecipe(spec, id as OlympicPaint | undefined)
                     : spec.id === "concordia"
                       ? concordiaRecipe(spec)
-                      : spec.id === "poseidon"
-                        ? poseidonRecipe(spec)
-                        : isIconClass(spec.id)
-                          ? iconRecipe(spec)
-                          : spec.id === "wonder"
-                            ? wonderRecipe(spec)
-                            : spec.id === "heritage"
-                              ? heritageRecipe(spec)
-                              : spec.id === "asphalt"
-                                ? asphaltRecipe(spec)
-                                : spec.id === "normandie"
-                                  ? normandieRecipe(spec, id)
-                                  : spec.id === "arizona"
-                                    ? arizonaRecipe(spec, id)
-                                    : titanicRecipe(spec);
+                      : spec.id === "triumph"
+                        ? triumphStandInRecipe(spec)
+                        : spec.id === "poseidon"
+                          ? poseidonRecipe(spec)
+                          : isIconClass(spec.id)
+                            ? iconRecipe(spec)
+                            : spec.id === "wonder"
+                              ? wonderRecipe(spec)
+                              : spec.id === "heritage"
+                                ? heritageRecipe(spec)
+                                : spec.id === "asphalt"
+                                  ? asphaltRecipe(spec)
+                                  : spec.id === "normandie"
+                                    ? normandieRecipe(spec, id)
+                                    : spec.id === "arizona"
+                                      ? arizonaRecipe(spec, id)
+                                      : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
+}
+
+/**
+ * The Carnival Triumph's model until her own recipe (a placeholder): the
+ * Concordia's cruise recipe on her hull, with the Concordia's deck names
+ * and heights (the recipe draws by deck name; her own run 1–14 with no
+ * 13, and the two ships' bulkhead decks are both 11.2 m over the keel).
+ * Only the model reads these decks; the sim keeps hers. It still paints
+ * the Concordia's boats and name boards' places until her own recipe.
+ */
+function triumphStandInRecipe(spec: ShipSpec): ShipRecipe {
+  // Never the Concordia's rock in her side: nothing struck her.
+  return {
+    ...concordiaRecipe({ ...spec, decks: CONCORDIA_DECKS }),
+    rock: undefined,
+  };
 }
 
 /** The Britannic's model recipe (both liveries' geometry), per spec. */

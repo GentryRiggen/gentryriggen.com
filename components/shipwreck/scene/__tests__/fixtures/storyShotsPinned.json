@@ -1472,414 +1472,582 @@
   "fitzgerald/poseidon/broken/poseidon-floor/40": [
     201.662, 74.72, 160.239, 25.748, 4.72, 12.069
   ],
-  "heritage/heritage/afloat/river-midday/2400": [
-    98.959, 32, -137.899, 33.961, 7, 11.443
+  "triumph/triumph/afloat/establishing/2400": [
+    -90.348, 52, 302.901, 39.903, 7.7, 10.608
   ],
-  "heritage/heritage/listing/river-run-in/40": [
-    164.007, 42, -148.209, 24.541, 7, 83.431
+  "triumph/triumph/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -3.827, 2.379
   ],
-  "heritage/heritage/broken/river-closing/2400": [
-    -58.23, 32, 66.813, 29.178, 5, 106.401
-  ],
-  "heritage/heritage/afloat/river-hit/40": [
-    69.386, 15, -81.39, 2.861, 6, 5.716
-  ],
-  "heritage/heritage/listing/river-pushed/2400": [
-    -122.555, 32, -67.543, 19.903, 8, 60.46
-  ],
-  "heritage/heritage/broken/river-list/40": [
-    143.6, 26, -69.824, 29.443, 7, 8.039
-  ],
-  "heritage/heritage/afloat/river-roll/2400": [
-    -118.299, 16, -73.19, 29.165, 5, 6.058
-  ],
-  "heritage/heritage/listing/river-rest/40": [
-    -38.933, 14, 38.855, 56.336, 3, -1.8
-  ],
-  "heritage/heritage/broken/river-under/2400": [
-    20.129, -2.5, -0.75, 40.165, -6.1, 10.853
-  ],
-  "titanic/heritage/afloat/river-midday/40": [
-    176.957, 62, -317.109, 33.961, 7, 11.443
-  ],
-  "titanic/heritage/listing/river-run-in/2400": [
-    331.876, 84, -422.556, 24.116, 7, 80.413
-  ],
-  "titanic/heritage/broken/river-closing/40": [
-    -160.898, 64.4, 35.12, 28.882, 5, 104.289
-  ],
-  "titanic/heritage/afloat/river-hit/2400": [
-    149.215, 25.8, -185.918, 2.861, 6, 5.716
-  ],
-  "titanic/heritage/listing/river-pushed/40": [
-    -292.842, 60.8, -216.438, 19.351, 8, 56.537
-  ],
-  "titanic/heritage/broken/river-list/2400": [
-    230.21, 48.8, -217.868, 29.443, 7, 8.039
-  ],
-  "titanic/heritage/afloat/river-roll/40": [
-    -295.257, 29.2, -168.288, 29.165, 5, 6.058
-  ],
-  "titanic/heritage/listing/river-rest/2400": [
-    -151.39, 27.2, 100.919, 56.336, 3, -1.8
-  ],
-  "titanic/heritage/broken/river-under/40": [
-    19.281, -2.5, -6.786, 40.165, -6.1, 10.853
-  ],
-  "carpathia/heritage/afloat/river-midday/2400": [
-    156.793, 54.244, -270.78, 33.961, 7, 11.443
-  ],
-  "carpathia/heritage/listing/river-run-in/40": [
-    288.215, 73.142, -353.511, 24.413, 7, 82.525
-  ],
-  "carpathia/heritage/broken/river-closing/2400": [
-    -135.444, 56.024, 35.577, 29.089, 5, 105.767
-  ],
-  "carpathia/heritage/afloat/river-hit/40": [
-    128.578, 23.008, -158.895, 2.861, 6, 5.716
-  ],
-  "carpathia/heritage/listing/river-pushed/2400": [
-    -249.163, 53.355, -180.388, 19.737, 8, 59.282
-  ],
-  "carpathia/heritage/broken/river-list/40": [
-    245.173, 42.906, -139.104, 29.443, 7, 8.039
-  ],
-  "carpathia/heritage/afloat/river-roll/2400": [
-    -249.51, 25.788, -143.703, 29.165, 5, 6.058
-  ],
-  "carpathia/heritage/listing/river-rest/40": [
-    -123.22, 23.788, 78.453, 56.336, 3, -1.8
-  ],
-  "carpathia/heritage/broken/river-under/2400": [
-    19.875, -2.5, -2.563, 40.165, -6.1, 10.853
-  ],
-  "concordia/heritage/afloat/river-midday/40": [
-    176.957, 62, -317.109, 33.961, 7, 11.443
-  ],
-  "concordia/heritage/listing/river-run-in/2400": [
-    332.182, 84, -420.384, 23.862, 7, 78.603
-  ],
-  "concordia/heritage/broken/river-closing/40": [
-    -159.565, 64.4, 44.603, 28.704, 5, 103.022
-  ],
-  "concordia/heritage/afloat/river-hit/2400": [
-    149.215, 25.8, -185.918, 2.861, 6, 5.716
-  ],
-  "concordia/heritage/listing/river-pushed/40": [
-    -292.446, 60.8, -213.614, 19.021, 8, 54.184
-  ],
-  "concordia/heritage/broken/river-list/2400": [
-    230.21, 48.8, -217.868, 29.443, 7, 8.039
-  ],
-  "concordia/heritage/afloat/river-roll/40": [
-    -295.257, 29.2, -168.288, 29.165, 5, 6.058
-  ],
-  "concordia/heritage/listing/river-rest/2400": [
-    -150.271, 27.2, 108.882, 56.336, 3, -1.8
-  ],
-  "concordia/heritage/broken/river-under/40": [
-    18.772, -2.5, -10.405, 40.165, -6.1, 10.853
-  ],
-  "normandie/heritage/afloat/river-midday/2400": [
-    176.957, 62, -317.109, 33.961, 7, 11.443
-  ],
-  "normandie/heritage/listing/river-run-in/40": [
-    332.198, 84, -420.265, 23.848, 7, 78.504
-  ],
-  "normandie/heritage/broken/river-closing/2400": [
-    -159.492, 64.4, 45.121, 28.694, 5, 102.953
-  ],
-  "normandie/heritage/afloat/river-hit/40": [
-    149.215, 25.8, -185.918, 2.861, 6, 5.716
-  ],
-  "normandie/heritage/listing/river-pushed/2400": [
-    -292.424, 60.8, -213.46, 19.003, 8, 54.055
-  ],
-  "normandie/heritage/broken/river-list/40": [
-    280.587, 48.8, -163.259, 29.443, 7, 8.039
-  ],
-  "normandie/heritage/afloat/river-roll/2400": [
-    -295.257, 29.2, -168.288, 29.165, 5, 6.058
-  ],
-  "normandie/heritage/listing/river-rest/40": [
-    -150.21, 27.2, 109.317, 56.336, 3, -1.8
-  ],
-  "normandie/heritage/broken/river-under/2400": [
-    18.745, -2.5, -10.604, 40.165, -6.1, 10.853
-  ],
-  "fitzgerald/heritage/afloat/river-midday/40": [
-    176.957, 62, -317.109, 33.961, 7, 11.443
-  ],
-  "fitzgerald/heritage/listing/river-run-in/2400": [
-    331.654, 84, -424.139, 24.302, 7, 81.732
-  ],
-  "fitzgerald/heritage/broken/river-closing/40": [
-    -161.87, 64.4, 28.205, 29.011, 5, 105.213
-  ],
-  "fitzgerald/heritage/afloat/river-hit/2400": [
-    149.215, 25.8, -185.918, 2.861, 6, 5.716
-  ],
-  "fitzgerald/heritage/listing/river-pushed/40": [
-    -293.132, 60.8, -218.496, 19.593, 8, 58.252
-  ],
-  "fitzgerald/heritage/broken/river-list/2400": [
-    230.21, 48.8, -217.868, 29.443, 7, 8.039
-  ],
-  "fitzgerald/heritage/afloat/river-roll/40": [
-    -295.257, 29.2, -168.288, 29.165, 5, 6.058
-  ],
-  "fitzgerald/heritage/listing/river-rest/2400": [
-    -152.206, 27.2, 95.113, 56.336, 3, -1.8
-  ],
-  "fitzgerald/heritage/broken/river-under/40": [
-    19.652, -2.5, -4.147, 40.165, -6.1, 10.853
-  ],
-  "normandie/normandie/afloat/pier-fire/2400": [
-    -301.874, 75, -193.815, 59.708, 30, 7.825
-  ],
-  "normandie/normandie/listing/pier-hoses/40": [
-    -63.674, 24, -151.555, 39.903, 32, 10.608
-  ],
-  "normandie/normandie/broken/pier-night/2400": [
-    -275.431, 24, -5.664, 30, 18, 12
-  ],
-  "normandie/normandie/afloat/pier-roll/40": [
-    -134.759, 45, -298.088, 28.608, 12, 2.097
-  ],
-  "normandie/normandie/listing/pier-rest/2400": [
-    -93.659, 110, -257.929, 31.185, 2, 14.86
-  ],
-  "titanic/normandie/broken/pier-fire/40": [
-    -301.874, 75, -193.815, 59.708, 30, 7.825
-  ],
-  "titanic/normandie/afloat/pier-hoses/2400": [
-    -63.674, 24, -151.555, 39.903, 32, 10.608
-  ],
-  "titanic/normandie/listing/pier-night/40": [-275.431, 24, -5.664, 30, 18, 12],
-  "titanic/normandie/broken/pier-roll/2400": [
-    -134.759, 45, -298.088, 28.608, 12, 2.097
-  ],
-  "titanic/normandie/afloat/pier-rest/40": [-94.844, 110, -260.789, 30, 2, 12],
-  "carpathia/normandie/listing/pier-fire/2400": [
-    -301.874, 75, -193.815, 59.708, 30, 7.825
-  ],
-  "carpathia/normandie/broken/pier-hoses/40": [
-    -63.674, 24, -151.555, 39.903, 32, 10.608
-  ],
-  "carpathia/normandie/afloat/pier-night/2400": [
-    -275.431, 24, -5.664, 30, 18, 12
-  ],
-  "carpathia/normandie/listing/pier-roll/40": [
-    -134.759, 45, -298.088, 28.608, 12, 2.097
-  ],
-  "carpathia/normandie/broken/pier-rest/2400": [
-    -98.246, 110, -260.734, 26.598, 3.241, 12.055
-  ],
-  "concordia/normandie/afloat/pier-fire/40": [
-    -398.191, 86.987, -247.527, 59.708, 30, 7.825
-  ],
-  "concordia/normandie/listing/pier-hoses/2400": [
-    -91.265, 24, -194.751, 39.903, 32, 10.608
-  ],
-  "concordia/normandie/broken/pier-night/40": [
-    -356.791, 25.598, -10.369, 30, 18, 12
-  ],
-  "concordia/normandie/afloat/pier-roll/2400": [
-    -178.277, 53.79, -378.05, 28.608, 12, 2.097
-  ],
-  "concordia/normandie/listing/pier-rest/40": [
-    -126.915, 138.769, -330.594, 31.185, 2, 14.86
-  ],
-  "heritage/normandie/broken/pier-fire/2400": [
-    -301.874, 75, -193.815, 59.708, 30, 7.825
-  ],
-  "heritage/normandie/afloat/pier-hoses/40": [
-    -63.674, 24, -151.555, 39.903, 32, 10.608
-  ],
-  "heritage/normandie/listing/pier-night/2400": [
-    -275.431, 24, -5.664, 30, 18, 12
-  ],
-  "heritage/normandie/broken/pier-roll/40": [
-    -134.759, 45, -298.088, 28.608, 12, 2.097
-  ],
-  "heritage/normandie/afloat/pier-rest/2400": [
-    -94.844, 110, -260.789, 30, 5.7, 12
-  ],
-  "fitzgerald/normandie/listing/pier-fire/40": [
-    -301.874, 75, -193.815, 59.708, 30, 7.825
-  ],
-  "fitzgerald/normandie/broken/pier-hoses/2400": [
-    -63.674, 24, -151.555, 39.903, 32, 10.608
-  ],
-  "fitzgerald/normandie/afloat/pier-night/40": [
-    -275.431, 24, -5.664, 30, 18, 12
-  ],
-  "fitzgerald/normandie/listing/pier-roll/2400": [
-    -134.759, 45, -298.088, 28.608, 12, 2.097
-  ],
-  "fitzgerald/normandie/broken/pier-rest/40": [
-    -98.246, 110, -260.734, 26.598, 2.91, 12.055
-  ],
-  "arizona/arizona/afloat/establishing/2400": [
-    -90.348, 52, 302.901, 39.903, 6.7, 10.608
-  ],
-  "arizona/arizona/listing/along-hull/40": [
-    212.021, 4, 58.012, 146.908, -4.827, 2.379
-  ],
-  "arizona/arizona/broken/lifeboat/2400": [
+  "triumph/triumph/broken/lifeboat/2400": [
     -368.969, 2.2, -225.739, 15.072, 28, 13.358
   ],
-  "arizona/arizona/afloat/wide-starboard/40": [-90, 24, 482, 30, 6, 12],
-  "arizona/arizona/listing/break/2400": [
-    45.779, 30, 381.457, 5.779, 8.276, 21.457
+  "triumph/triumph/afloat/wide-starboard/40": [-90, 24, 482, 30, 6, 12],
+  "triumph/triumph/listing/break/2400": [
+    45.779, 30, 381.457, 5.779, 9.276, 21.457
   ],
-  "arizona/arizona/broken/plunge/40": [
+  "triumph/triumph/broken/plunge/40": [
     -224.392, 2.2, -118.458, 15.072, 28, 13.358
   ],
-  "arizona/arizona/afloat/follow-bow/2400": [
-    182.658, 30.7, 121.149, 89.416, -3.3, 3.65
+  "triumph/triumph/afloat/follow-bow/2400": [
+    182.658, 31.7, 121.149, 89.416, -2.3, 3.65
   ],
-  "arizona/arizona/listing/wreck/40": [
-    183.221, 23.961, 123.339, 89.979, -10.039, 5.84
+  "triumph/triumph/listing/wreck/40": [
+    183.221, 24.961, 123.339, 89.979, -9.039, 5.84
   ],
-  "titanic/arizona/broken/establishing/2400": [
+  "titanic/triumph/broken/establishing/2400": [
     -82.35, 52, 302.904, 47.901, -64.031, 10.611
   ],
-  "titanic/arizona/afloat/along-hull/40": [
-    288.668, 6.17, 122.624, 144.871, 8.17, -4.144
+  "titanic/triumph/afloat/along-hull/40": [
+    214.029, 6.17, 56.824, 144.871, 8.17, -4.144
   ],
-  "titanic/arizona/listing/lifeboat/2400": [
-    -790.14, 2.2, -480.392, 22.225, 28, 18.389
+  "titanic/triumph/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 28, 18.389
   ],
-  "titanic/arizona/broken/wide-starboard/40": [
-    -210.484, 43.426, 988.963, 39.026, 6, 11.718
+  "titanic/triumph/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
   ],
-  "titanic/arizona/afloat/break/2400": [
-    86.433, 55.718, 764.286, 3.263, 6.17, 15.758
+  "titanic/triumph/afloat/break/2400": [
+    43.263, 30, 375.758, 3.263, 6.17, 15.758
   ],
-  "titanic/arizona/listing/plunge/40": [
-    -489.529, 2.2, -257.328, 22.225, 28, 18.389
+  "titanic/triumph/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 28, 18.389
   ],
-  "titanic/arizona/broken/follow-bow/2400": [
-    165.039, 16.8, 124.047, 71.798, -97.384, 6.548
+  "titanic/triumph/broken/follow-bow/2400": [
+    165.039, -10, 124.047, 71.798, -97.384, 6.548
   ],
-  "titanic/arizona/afloat/wreck/40": [
+  "titanic/triumph/afloat/wreck/40": [
     182.658, 30.17, 121.149, 89.416, -3.83, 3.65
   ],
-  "carpathia/arizona/listing/establishing/2400": [
-    -160.53, 77.766, 471.319, 42.218, 5.708, 16.335
+  "carpathia/triumph/listing/establishing/2400": [
+    -88.032, 52, 308.628, 42.218, 5.708, 16.335
   ],
-  "carpathia/arizona/broken/along-hull/40": [
+  "carpathia/triumph/broken/along-hull/40": [
     180.437, 4, 62.5, 129.601, -128.808, -0.73
   ],
-  "carpathia/arizona/afloat/lifeboat/2400": [
-    -587.571, 2.2, -357.73, 20.097, 28, 13.392
+  "carpathia/triumph/afloat/lifeboat/2400": [
+    -370.283, 2.2, -225.026, 20.097, 28, 13.392
   ],
-  "carpathia/arizona/listing/wide-starboard/40": [
-    -154.719, 34.019, 748.608, 32.074, 6, 17.005
+  "carpathia/triumph/listing/wide-starboard/40": [
+    -87.926, 24, 487.005, 32.074, 6, 17.005
   ],
-  "carpathia/arizona/broken/break/2400": [
-    67.511, 44.472, 575.011, 5.247, 4, 14.633
+  "carpathia/triumph/broken/break/2400": [
+    45.247, 30, 374.633, 5.247, 4, 14.633
   ],
-  "carpathia/arizona/afloat/plunge/40": [
-    -362.521, 2.2, -190.735, 20.097, 28, 13.392
+  "carpathia/triumph/afloat/plunge/40": [
+    -225.706, 2.2, -117.744, 20.097, 28, 13.392
   ],
-  "carpathia/arizona/listing/follow-bow/2400": [
+  "carpathia/triumph/listing/follow-bow/2400": [
     183.221, 25.261, 123.339, 89.979, -8.739, 5.84
   ],
-  "carpathia/arizona/broken/wreck/40": [
-    165.039, 16.8, 124.047, 71.798, -95.554, 6.548
+  "carpathia/triumph/broken/wreck/40": [
+    165.039, -10, 124.047, 71.798, -95.554, 6.548
   ],
-  "concordia/arizona/afloat/establishing/2400": [
-    -246.649, 104.944, 653.651, 39.903, 7.88, 10.608
+  "concordia/triumph/afloat/establishing/2400": [
+    -119.511, 61.878, 368.345, 39.903, 7.88, 10.608
   ],
-  "concordia/arizona/listing/along-hull/40": [
+  "concordia/triumph/listing/along-hull/40": [
     212.021, 4, 58.012, 146.908, -3.647, 2.379
   ],
-  "concordia/arizona/broken/lifeboat/2400": [
-    -829.818, 2.2, -512.656, 15.072, 28, 13.358
+  "concordia/triumph/broken/lifeboat/2400": [
+    -454.955, 2.2, -279.273, 15.072, 28, 13.358
   ],
-  "concordia/arizona/afloat/wide-starboard/40": [-234, 45.6, 1046, 30, 6, 12],
-  "concordia/arizona/listing/break/2400": [
-    93.779, 54.653, 813.457, 5.779, 9.456, 21.457
+  "concordia/triumph/afloat/wide-starboard/40": [
+    -116.868, 28.03, 587.233, 30, 6, 12
   ],
-  "concordia/arizona/broken/plunge/40": [
-    -511.748, 2.2, -276.636, 15.072, 28, 13.358
+  "concordia/triumph/listing/break/2400": [
+    54.735, 34.6, 462.06, 5.779, 9.456, 21.457
   ],
-  "concordia/arizona/afloat/follow-bow/2400": [
+  "concordia/triumph/broken/plunge/40": [
+    -278.007, 2.2, -147.971, 15.072, 28, 13.358
+  ],
+  "concordia/triumph/afloat/follow-bow/2400": [
     182.658, 31.88, 121.149, 89.416, -2.12, 3.65
   ],
-  "concordia/arizona/listing/wreck/40": [
+  "concordia/triumph/listing/wreck/40": [
     183.221, 25.141, 123.339, 89.979, -8.859, 5.84
   ],
-  "normandie/arizona/broken/establishing/2400": [
+  "normandie/triumph/broken/establishing/2400": [
     -82.35, 52, 302.904, 47.901, -64.201, 10.611
   ],
-  "normandie/arizona/afloat/along-hull/40": [
-    295.258, 6, 128.433, 144.871, 8, -4.144
+  "normandie/triumph/afloat/along-hull/40": [
+    224.367, 6, 65.938, 144.871, 8, -4.144
   ],
-  "normandie/arizona/listing/lifeboat/2400": [
-    -827.367, 2.2, -503.249, 22.225, 28, 18.389
+  "normandie/triumph/listing/lifeboat/2400": [
+    -426.877, 2.2, -257.354, 22.225, 28, 18.389
   ],
-  "normandie/arizona/broken/wide-starboard/40": [
-    -221.918, 45.142, 1033.746, 39.026, 6, 11.718
+  "normandie/triumph/broken/wide-starboard/40": [
+    -98.911, 26.691, 551.971, 39.026, 6, 11.718
   ],
-  "normandie/arizona/afloat/break/2400": [
-    90.244, 58.189, 798.588, 3.263, 6, 15.758
+  "normandie/triumph/afloat/break/2400": [
+    49.242, 33.587, 429.569, 3.263, 6, 15.758
   ],
-  "normandie/arizona/listing/plunge/40": [
-    -512.98, 2.2, -269.963, 22.225, 28, 18.389
+  "normandie/triumph/listing/plunge/40": [
+    -260.689, 2.2, -134.036, 22.225, 28, 18.389
   ],
-  "normandie/arizona/broken/follow-bow/2400": [
-    165.039, 16.8, 124.047, 71.798, -97.554, 6.548
+  "normandie/triumph/broken/follow-bow/2400": [
+    165.039, -10, 124.047, 71.798, -97.554, 6.548
   ],
-  "normandie/arizona/afloat/wreck/40": [182.658, 30, 121.149, 89.416, -4, 3.65],
-  "heritage/arizona/listing/establishing/2400": [
+  "normandie/triumph/afloat/wreck/40": [182.658, 30, 121.149, 89.416, -4, 3.65],
+  "heritage/triumph/listing/establishing/2400": [
     -88.032, 52, 308.628, 42.218, 11.408, 16.335
   ],
-  "heritage/arizona/broken/along-hull/40": [
+  "heritage/triumph/broken/along-hull/40": [
     180.437, 4, 62.5, 129.601, -123.108, -0.73
   ],
-  "heritage/arizona/afloat/lifeboat/2400": [
+  "heritage/triumph/afloat/lifeboat/2400": [
     -370.283, 2.2, -225.026, 20.097, 33.7, 13.392
   ],
-  "heritage/arizona/listing/wide-starboard/40": [
+  "heritage/triumph/listing/wide-starboard/40": [
     -87.926, 24, 487.005, 32.074, 10.609, 17.005
   ],
-  "heritage/arizona/broken/break/2400": [
+  "heritage/triumph/broken/break/2400": [
     45.247, 30, 374.633, 5.247, 7.729, 14.633
   ],
-  "heritage/arizona/afloat/plunge/40": [
+  "heritage/triumph/afloat/plunge/40": [
     -225.706, 2.2, -117.744, 20.097, 33.7, 13.392
   ],
-  "heritage/arizona/listing/follow-bow/2400": [
+  "heritage/triumph/listing/follow-bow/2400": [
     183.221, 30.961, 123.339, 89.979, -3.039, 5.84
   ],
-  "heritage/arizona/broken/wreck/40": [
-    165.039, 16.8, 124.047, 71.798, -89.854, 6.548
+  "heritage/triumph/broken/wreck/40": [
+    165.039, -10, 124.047, 71.798, -89.854, 6.548
   ],
-  "fitzgerald/arizona/afloat/establishing/2400": [
-    -116.286, 60.828, 361.107, 39.903, 7.669, 10.608
+  "fitzgerald/triumph/afloat/establishing/2400": [
+    -90.348, 52, 302.901, 39.903, 7.669, 10.608
   ],
-  "fitzgerald/arizona/listing/along-hull/40": [
+  "fitzgerald/triumph/listing/along-hull/40": [
     212.021, 4, 58.012, 146.908, -3.858, 2.379
   ],
-  "fitzgerald/arizona/broken/lifeboat/2400": [
-    -445.445, 2.2, -273.352, 15.072, 28, 13.358
+  "fitzgerald/triumph/broken/lifeboat/2400": [
+    -368.969, 2.2, -225.739, 15.072, 28, 13.358
   ],
-  "fitzgerald/arizona/afloat/wide-starboard/40": [
-    -113.896, 27.584, 575.594, 30, 6, 12
+  "fitzgerald/triumph/afloat/wide-starboard/40": [-90, 24, 482, 30, 6, 12],
+  "fitzgerald/triumph/listing/break/2400": [
+    45.779, 30, 381.457, 5.779, 9.245, 21.457
   ],
-  "fitzgerald/arizona/listing/break/2400": [
-    53.744, 34.133, 453.146, 5.779, 9.245, 21.457
+  "fitzgerald/triumph/broken/plunge/40": [
+    -224.392, 2.2, -118.458, 15.072, 28, 13.358
   ],
-  "fitzgerald/arizona/broken/plunge/40": [
-    -272.078, 2.2, -144.707, 15.072, 28, 13.358
-  ],
-  "fitzgerald/arizona/afloat/follow-bow/2400": [
+  "fitzgerald/triumph/afloat/follow-bow/2400": [
     182.658, 31.669, 121.149, 89.416, -2.331, 3.65
   ],
-  "fitzgerald/arizona/listing/wreck/40": [
+  "fitzgerald/triumph/listing/wreck/40": [
     183.221, 24.93, 123.339, 89.979, -9.07, 5.84
+  ],
+  "heritage/heritage/broken/river-midday/2400": [
+    98.959, 32, -137.899, 33.961, 7, 11.443
+  ],
+  "heritage/heritage/afloat/river-run-in/40": [
+    164.007, 42, -148.209, 24.541, 7, 83.431
+  ],
+  "heritage/heritage/listing/river-closing/2400": [
+    -58.23, 32, 66.813, 29.178, 5, 106.401
+  ],
+  "heritage/heritage/broken/river-hit/40": [
+    69.386, 15, -81.39, 2.861, 6, 5.716
+  ],
+  "heritage/heritage/afloat/river-pushed/2400": [
+    -122.555, 32, -67.543, 19.903, 8, 60.46
+  ],
+  "heritage/heritage/listing/river-list/40": [
+    143.6, 26, -69.824, 29.443, 7, 8.039
+  ],
+  "heritage/heritage/broken/river-roll/2400": [
+    -118.299, 16, -73.19, 29.165, 5, 6.058
+  ],
+  "heritage/heritage/afloat/river-rest/40": [
+    -38.933, 14, 38.855, 56.336, 3, -1.8
+  ],
+  "heritage/heritage/listing/river-under/2400": [
+    20.129, -2.5, -0.75, 40.441, -1.5, 12.046
+  ],
+  "titanic/heritage/broken/river-midday/40": [
+    176.957, 62, -317.109, 33.961, 7, 11.443
+  ],
+  "titanic/heritage/afloat/river-run-in/2400": [
+    331.876, 84, -422.556, 24.116, 7, 80.413
+  ],
+  "titanic/heritage/listing/river-closing/40": [
+    -160.898, 64.4, 35.12, 28.882, 5, 104.289
+  ],
+  "titanic/heritage/broken/river-hit/2400": [
+    149.215, 25.8, -185.918, 2.861, 6, 5.716
+  ],
+  "titanic/heritage/afloat/river-pushed/40": [
+    -292.842, 60.8, -216.438, 19.351, 8, 56.537
+  ],
+  "titanic/heritage/listing/river-list/2400": [
+    230.21, 48.8, -217.868, 29.443, 7, 8.039
+  ],
+  "titanic/heritage/broken/river-roll/40": [
+    -295.257, 29.2, -168.288, 29.165, 5, 6.058
+  ],
+  "titanic/heritage/afloat/river-rest/2400": [
+    -151.39, 27.2, 100.919, 56.336, 3, -1.8
+  ],
+  "titanic/heritage/listing/river-under/40": [
+    19.281, -2.5, -6.786, 40.441, -6.1, 12.046
+  ],
+  "carpathia/heritage/broken/river-midday/2400": [
+    156.793, 54.244, -270.78, 33.961, 7, 11.443
+  ],
+  "carpathia/heritage/afloat/river-run-in/40": [
+    288.215, 73.142, -353.511, 24.413, 7, 82.525
+  ],
+  "carpathia/heritage/listing/river-closing/2400": [
+    -135.444, 56.024, 35.577, 29.089, 5, 105.767
+  ],
+  "carpathia/heritage/broken/river-hit/40": [
+    128.578, 23.008, -158.895, 2.861, 6, 5.716
+  ],
+  "carpathia/heritage/afloat/river-pushed/2400": [
+    -249.163, 53.355, -180.388, 19.737, 8, 59.282
+  ],
+  "carpathia/heritage/listing/river-list/40": [
+    245.173, 42.906, -139.104, 29.443, 7, 8.039
+  ],
+  "carpathia/heritage/broken/river-roll/2400": [
+    -249.51, 25.788, -143.703, 29.165, 5, 6.058
+  ],
+  "carpathia/heritage/afloat/river-rest/40": [
+    -123.22, 23.788, 78.453, 56.336, 3, -1.8
+  ],
+  "carpathia/heritage/listing/river-under/2400": [
+    19.875, -2.5, -2.563, 40.441, -5.357, 12.046
+  ],
+  "concordia/heritage/broken/river-midday/40": [
+    176.957, 62, -317.109, 33.961, 7, 11.443
+  ],
+  "concordia/heritage/afloat/river-run-in/2400": [
+    332.182, 84, -420.384, 23.862, 7, 78.603
+  ],
+  "concordia/heritage/listing/river-closing/40": [
+    -159.565, 64.4, 44.603, 28.704, 5, 103.022
+  ],
+  "concordia/heritage/broken/river-hit/2400": [
+    149.215, 25.8, -185.918, 2.861, 6, 5.716
+  ],
+  "concordia/heritage/afloat/river-pushed/40": [
+    -292.446, 60.8, -213.614, 19.021, 8, 54.184
+  ],
+  "concordia/heritage/listing/river-list/2400": [
+    230.21, 48.8, -217.868, 29.443, 7, 8.039
+  ],
+  "concordia/heritage/broken/river-roll/40": [
+    -295.257, 29.2, -168.288, 29.165, 5, 6.058
+  ],
+  "concordia/heritage/afloat/river-rest/2400": [
+    -150.271, 27.2, 108.882, 56.336, 3, -1.8
+  ],
+  "concordia/heritage/listing/river-under/40": [
+    18.772, -2.5, -10.405, 40.441, -5.477, 12.046
+  ],
+  "normandie/heritage/broken/river-midday/2400": [
+    176.957, 62, -317.109, 33.961, 7, 11.443
+  ],
+  "normandie/heritage/afloat/river-run-in/40": [
+    332.198, 84, -420.265, 23.848, 7, 78.504
+  ],
+  "normandie/heritage/listing/river-closing/2400": [
+    -159.492, 64.4, 45.121, 28.694, 5, 102.953
+  ],
+  "normandie/heritage/broken/river-hit/40": [
+    149.215, 25.8, -185.918, 2.861, 6, 5.716
+  ],
+  "normandie/heritage/afloat/river-pushed/2400": [
+    -292.424, 60.8, -213.46, 19.003, 8, 54.055
+  ],
+  "normandie/heritage/listing/river-list/40": [
+    280.587, 48.8, -163.259, 29.443, 7, 8.039
+  ],
+  "normandie/heritage/broken/river-roll/2400": [
+    -295.257, 29.2, -168.288, 29.165, 5, 6.058
+  ],
+  "normandie/heritage/afloat/river-rest/40": [
+    -150.21, 27.2, 109.317, 56.336, 3, -1.8
+  ],
+  "normandie/heritage/listing/river-under/2400": [
+    18.745, -2.5, -10.604, 40.441, -6.1, 12.046
+  ],
+  "fitzgerald/heritage/broken/river-midday/40": [
+    176.957, 62, -317.109, 33.961, 7, 11.443
+  ],
+  "fitzgerald/heritage/afloat/river-run-in/2400": [
+    331.654, 84, -424.139, 24.302, 7, 81.732
+  ],
+  "fitzgerald/heritage/listing/river-closing/40": [
+    -161.87, 64.4, 28.205, 29.011, 5, 105.213
+  ],
+  "fitzgerald/heritage/broken/river-hit/2400": [
+    149.215, 25.8, -185.918, 2.861, 6, 5.716
+  ],
+  "fitzgerald/heritage/afloat/river-pushed/40": [
+    -293.132, 60.8, -218.496, 19.593, 8, 58.252
+  ],
+  "fitzgerald/heritage/listing/river-list/2400": [
+    230.21, 48.8, -217.868, 29.443, 7, 8.039
+  ],
+  "fitzgerald/heritage/broken/river-roll/40": [
+    -295.257, 29.2, -168.288, 29.165, 5, 6.058
+  ],
+  "fitzgerald/heritage/afloat/river-rest/2400": [
+    -152.206, 27.2, 95.113, 56.336, 3, -1.8
+  ],
+  "fitzgerald/heritage/listing/river-under/40": [
+    19.652, -2.5, -4.147, 40.441, -5.688, 12.046
+  ],
+  "normandie/normandie/broken/pier-fire/2400": [
+    -301.874, 75, -193.815, 59.708, 30, 7.825
+  ],
+  "normandie/normandie/afloat/pier-hoses/40": [
+    -63.674, 24, -151.555, 39.903, 32, 10.608
+  ],
+  "normandie/normandie/listing/pier-night/2400": [
+    -275.431, 24, -5.664, 30, 18, 12
+  ],
+  "normandie/normandie/broken/pier-roll/40": [
+    -134.759, 45, -298.088, 28.608, 12, 2.097
+  ],
+  "normandie/normandie/afloat/pier-rest/2400": [
+    -94.844, 110, -260.789, 30, 2, 12
+  ],
+  "titanic/normandie/listing/pier-fire/40": [
+    -301.874, 75, -193.815, 59.708, 30, 7.825
+  ],
+  "titanic/normandie/broken/pier-hoses/2400": [
+    -63.674, 24, -151.555, 39.903, 32, 10.608
+  ],
+  "titanic/normandie/afloat/pier-night/40": [-275.431, 24, -5.664, 30, 18, 12],
+  "titanic/normandie/listing/pier-roll/2400": [
+    -134.759, 45, -298.088, 28.608, 12, 2.097
+  ],
+  "titanic/normandie/broken/pier-rest/40": [
+    -98.246, 110, -260.734, 26.598, 2, 12.055
+  ],
+  "carpathia/normandie/afloat/pier-fire/2400": [
+    -301.874, 75, -193.815, 59.708, 30, 7.825
+  ],
+  "carpathia/normandie/listing/pier-hoses/40": [
+    -63.674, 24, -151.555, 39.903, 32, 10.608
+  ],
+  "carpathia/normandie/broken/pier-night/2400": [
+    -275.431, 24, -5.664, 30, 18, 12
+  ],
+  "carpathia/normandie/afloat/pier-roll/40": [
+    -134.759, 45, -298.088, 28.608, 12, 2.097
+  ],
+  "carpathia/normandie/listing/pier-rest/2400": [
+    -93.659, 110, -257.929, 31.185, 2, 14.86
+  ],
+  "concordia/normandie/broken/pier-fire/40": [
+    -398.191, 86.987, -247.527, 59.708, 30, 7.825
+  ],
+  "concordia/normandie/afloat/pier-hoses/2400": [
+    -91.265, 24, -194.751, 39.903, 32, 10.608
+  ],
+  "concordia/normandie/listing/pier-night/40": [
+    -356.791, 25.598, -10.369, 30, 18, 12
+  ],
+  "concordia/normandie/broken/pier-roll/2400": [
+    -178.277, 53.79, -378.05, 28.608, 12, 2.097
+  ],
+  "concordia/normandie/afloat/pier-rest/40": [
+    -128.1, 138.769, -333.454, 30, 2, 12
+  ],
+  "heritage/normandie/listing/pier-fire/2400": [
+    -301.874, 75, -193.815, 59.708, 30, 7.825
+  ],
+  "heritage/normandie/broken/pier-hoses/40": [
+    -63.674, 24, -151.555, 39.903, 32, 10.608
+  ],
+  "heritage/normandie/afloat/pier-night/2400": [
+    -275.431, 24, -5.664, 30, 18, 12
+  ],
+  "heritage/normandie/listing/pier-roll/40": [
+    -134.759, 45, -298.088, 28.608, 12, 2.097
+  ],
+  "heritage/normandie/broken/pier-rest/2400": [
+    -98.246, 110, -260.734, 26.598, 8.941, 12.055
+  ],
+  "fitzgerald/normandie/afloat/pier-fire/40": [
+    -301.874, 75, -193.815, 59.708, 30, 7.825
+  ],
+  "fitzgerald/normandie/listing/pier-hoses/2400": [
+    -63.674, 24, -151.555, 39.903, 32, 10.608
+  ],
+  "fitzgerald/normandie/broken/pier-night/40": [
+    -275.431, 24, -5.664, 30, 18, 12
+  ],
+  "fitzgerald/normandie/afloat/pier-roll/2400": [
+    -134.759, 45, -298.088, 28.608, 12, 2.097
+  ],
+  "fitzgerald/normandie/listing/pier-rest/40": [
+    -93.659, 110, -257.929, 31.185, 2, 14.86
+  ],
+  "arizona/arizona/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -63.501, 10.611
+  ],
+  "arizona/arizona/afloat/along-hull/40": [
+    214.029, 6.7, 56.824, 144.871, 8.7, -4.144
+  ],
+  "arizona/arizona/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 28, 18.389
+  ],
+  "arizona/arizona/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "arizona/arizona/afloat/break/2400": [
+    43.263, 30, 375.758, 3.263, 6.7, 15.758
+  ],
+  "arizona/arizona/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 28, 18.389
+  ],
+  "arizona/arizona/broken/follow-bow/2400": [
+    165.039, 16.8, 124.047, 71.798, -96.854, 6.548
+  ],
+  "arizona/arizona/afloat/wreck/40": [
+    182.658, 30.7, 121.149, 89.416, -3.3, 3.65
+  ],
+  "titanic/arizona/listing/establishing/2400": [
+    -228.605, 103.935, 624.083, 42.218, 3.878, 16.335
+  ],
+  "titanic/arizona/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -130.638, -0.73
+  ],
+  "titanic/arizona/afloat/lifeboat/2400": [
+    -791.6, 2.2, -482.337, 20.097, 28, 13.392
+  ],
+  "titanic/arizona/listing/wide-starboard/40": [
+    -217.436, 43.426, 994.25, 32.074, 6, 17.005
+  ],
+  "titanic/arizona/broken/break/2400": [
+    88.417, 58.06, 763.162, 5.247, 4, 14.633
+  ],
+  "titanic/arizona/afloat/plunge/40": [
+    -490.989, 2.2, -259.272, 20.097, 28, 13.392
+  ],
+  "titanic/arizona/listing/follow-bow/2400": [
+    183.221, 23.431, 123.339, 89.979, -10.569, 5.84
+  ],
+  "titanic/arizona/broken/wreck/40": [
+    165.039, 16.8, 124.047, 71.798, -97.384, 6.548
+  ],
+  "carpathia/arizona/afloat/establishing/2400": [
+    -162.846, 76.491, 465.592, 39.903, 8, 10.608
+  ],
+  "carpathia/arizona/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -3.527, 2.379
+  ],
+  "carpathia/arizona/broken/lifeboat/2400": [
+    -582.727, 2.2, -358.822, 15.072, 28, 13.358
+  ],
+  "carpathia/arizona/afloat/wide-starboard/40": [
+    -156.792, 34.019, 743.604, 30, 6, 12
+  ],
+  "carpathia/arizona/listing/break/2400": [
+    68.043, 41.368, 581.834, 5.779, 9.576, 21.457
+  ],
+  "carpathia/arizona/broken/plunge/40": [
+    -357.678, 2.2, -191.827, 15.072, 28, 13.358
+  ],
+  "carpathia/arizona/afloat/follow-bow/2400": [
+    182.658, 32, 121.149, 89.416, -2, 3.65
+  ],
+  "carpathia/arizona/listing/wreck/40": [
+    183.221, 25.261, 123.339, 89.979, -8.739, 5.84
+  ],
+  "concordia/arizona/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.321, 10.611
+  ],
+  "concordia/arizona/afloat/along-hull/40": [
+    297.019, 7.88, 129.986, 144.871, 9.88, -4.144
+  ],
+  "concordia/arizona/listing/lifeboat/2400": [
+    -837.319, 2.2, -509.36, 22.225, 28, 18.389
+  ],
+  "concordia/arizona/broken/wide-starboard/40": [
+    -224.974, 45.6, 1045.718, 39.026, 6, 11.718
+  ],
+  "concordia/arizona/afloat/break/2400": [
+    91.263, 56.544, 807.758, 3.263, 7.88, 15.758
+  ],
+  "concordia/arizona/listing/plunge/40": [
+    -519.249, 2.2, -273.34, 22.225, 28, 18.389
+  ],
+  "concordia/arizona/broken/follow-bow/2400": [
+    165.039, 16.8, 124.047, 71.798, -95.674, 6.548
+  ],
+  "concordia/arizona/afloat/wreck/40": [
+    182.658, 31.88, 121.149, 89.416, -2.12, 3.65
+  ],
+  "normandie/arizona/listing/establishing/2400": [
+    -241.015, 108.72, 651.933, 42.218, 3.708, 16.335
+  ],
+  "normandie/arizona/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -130.808, -0.73
+  ],
+  "normandie/arizona/afloat/lifeboat/2400": [
+    -828.796, 2.2, -505.054, 20.097, 28, 13.392
+  ],
+  "normandie/arizona/listing/wide-starboard/40": [
+    -228.87, 45.142, 1039.033, 32.074, 6, 17.005
+  ],
+  "normandie/arizona/broken/break/2400": [
+    92.228, 60.538, 797.463, 5.247, 4, 14.633
+  ],
+  "normandie/arizona/afloat/plunge/40": [
+    -514.41, 2.2, -271.767, 20.097, 28, 13.392
+  ],
+  "normandie/arizona/listing/follow-bow/2400": [
+    183.221, 23.261, 123.339, 89.979, -10.739, 5.84
+  ],
+  "normandie/arizona/broken/wreck/40": [
+    165.039, 16.8, 124.047, 71.798, -97.554, 6.548
+  ],
+  "heritage/arizona/afloat/establishing/2400": [
+    -90.348, 52, 302.901, 39.903, 13.7, 10.608
+  ],
+  "heritage/arizona/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, 2.173, 2.379
+  ],
+  "heritage/arizona/broken/lifeboat/2400": [
+    -368.969, 2.2, -225.739, 15.072, 32.145, 13.358
+  ],
+  "heritage/arizona/afloat/wide-starboard/40": [-90, 24, 482, 30, 11.7, 12],
+  "heritage/arizona/listing/break/2400": [
+    45.779, 30, 381.457, 5.779, 15.276, 21.457
+  ],
+  "heritage/arizona/broken/plunge/40": [
+    -224.392, 2.2, -118.458, 15.072, 32.145, 13.358
+  ],
+  "heritage/arizona/afloat/follow-bow/2400": [
+    182.658, 37.7, 121.149, 89.416, 3.7, 3.65
+  ],
+  "heritage/arizona/listing/wreck/40": [
+    183.221, 30.961, 123.339, 89.979, -3.039, 5.84
+  ],
+  "fitzgerald/arizona/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.532, 10.611
+  ],
+  "fitzgerald/arizona/afloat/along-hull/40": [
+    227.801, 7.669, 68.965, 144.871, 9.669, -4.144
+  ],
+  "fitzgerald/arizona/listing/lifeboat/2400": [
+    -446.28, 2.2, -269.267, 22.225, 28, 18.389
+  ],
+  "fitzgerald/arizona/broken/wide-starboard/40": [
+    -104.871, 27.584, 575.312, 39.026, 6, 11.718
+  ],
+  "fitzgerald/arizona/afloat/break/2400": [
+    51.228, 34.447, 447.447, 3.263, 7.669, 15.758
+  ],
+  "fitzgerald/arizona/listing/plunge/40": [
+    -272.912, 2.2, -140.622, 22.225, 28, 18.389
+  ],
+  "fitzgerald/arizona/broken/follow-bow/2400": [
+    165.039, 16.8, 124.047, 71.798, -95.885, 6.548
+  ],
+  "fitzgerald/arizona/afloat/wreck/40": [
+    182.658, 31.669, 121.149, 89.416, -2.331, 3.65
   ]
 }

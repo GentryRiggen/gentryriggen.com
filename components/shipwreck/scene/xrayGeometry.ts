@@ -1369,6 +1369,9 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
     lobby: posLobbyParts,
     "engine-room": posEngineParts,
   },
+  // None yet: her X-ray shows her compartments' water alone (her engine
+  // room's blockout is a follow-up).
+  triumph: {},
   // None yet: her places are open decks or rooms high in her tiers whose
   // X-ray shows the box's water alone (her rooms are a follow-up, R10).
   icon: {},

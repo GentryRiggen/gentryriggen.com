@@ -225,6 +225,15 @@ export const NORMANDIE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
 };
 
 /**
+ * The Carnival Triumph's days adrift: the fire starting is no crash (no
+ * scrape at t = 0), nobody took to the boats and nothing was fired; her
+ * power going out keeps the shared cue. Her own sounds (the tow line's
+ * twang, the tugs) come with her scene.
+ */
+export const TRIUMPH_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
+  NORMANDIE_EVENT_CUES;
+
+/**
  * The air raid (the Arizona's morning, spec R11): each formation is a
  * propeller drone flying over (`planes`, scheduled from `ARIZONA_BOMB`,
  * the first at the alarm), each near miss and the big bomb a falling
@@ -254,6 +263,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "olympic") return OLYMPIC_EVENT_CUES;
   if (ship === "empress") return EMPRESS_EVENT_CUES;
   if (ship === "heritage") return HERITAGE_EVENT_CUES;
+  if (ship === "triumph") return TRIUMPH_EVENT_CUES;
   return EVENT_CUES;
 }
 

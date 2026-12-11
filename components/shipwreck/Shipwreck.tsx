@@ -185,6 +185,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // Upright on the harbour bottom, her decks awash: from off her port
   // quarter and above, along her to her wrecked bow.
   arizona: { target: [10, 0, 10], cam: [-170, 140, 70] },
+  // Nothing sinks her in her own story (the Carnival Triumph, adrift):
+  // from off her starboard quarter and above, as the Olympic's.
+  triumph: { target: [-20, 0, 12], cam: [-200, -160, 60] },
 };
 
 /**

@@ -970,6 +970,20 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     headingDeg: THALIA_HEADING_DEG,
     daylight: THALIA_DAYLIGHT,
   },
+  // The Carnival Triumph's five days (spec R4): for now the Olympic's
+  // daylight look with a low morning sun in the east-south-east (ours),
+  // heading 314° [BMA]; her wake follows her drift and tow. The days and
+  // nights pipeline ("days", from her story clock) replaces it.
+  triumph: {
+    timeOfDay: "afternoon",
+    sun: { elevationDeg: 25, azimuthDeg: 110 },
+    fog: "#bccddb",
+    underwaterFog: "#1f6a9a",
+    coast: false,
+    iceberg: false,
+    headingDeg: 314,
+    wakePath: true,
+  },
 };
 
 /**

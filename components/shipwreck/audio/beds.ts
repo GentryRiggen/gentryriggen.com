@@ -53,7 +53,11 @@ export function bedTargets(s: BedState, on: boolean) {
   // The Olympic's afternoon in the Solent: a day bed, her engines stopped
   // after the Hawke's blow (they follow her way, as the Britannic's).
   const solent = s.ship === "olympic";
-  const day = s.ship === "lusitania" || storm || morning || ocean || solent;
+  // The Carnival Triumph's days adrift: a day bed, her engines following
+  // her power (gone after the fire), never the Titanic's cold night tone.
+  const adrift = s.ship === "triumph";
+  const day =
+    s.ship === "lusitania" || storm || morning || ocean || solent || adrift;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
   const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
