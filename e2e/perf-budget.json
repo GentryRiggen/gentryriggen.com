@@ -214,5 +214,9 @@
   "shipwreck-triumph-tow": {
     "calls": 51,
     "triangles": 291899
+  },
+  "shipwreck-asphalt-hit": {
+    "calls": 73,
+    "triangles": 395827
   }
 }
