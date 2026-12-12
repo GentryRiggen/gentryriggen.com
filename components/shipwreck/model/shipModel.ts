@@ -455,6 +455,8 @@ interface RigRun {
   restLines: Float32Array;
   /** The pose applied (the group's matrix; all zeros when hidden). */
   applied: Matrix4;
+  /** Its wires let go (`RIG_WIRES_LET_GO`) when last applied. */
+  letGo: boolean;
 }
 
 function rigRun(
@@ -486,10 +488,19 @@ function rigRun(
     lineTo: range.lineTo,
     restLines: slice(lpos, range.lineFrom, range.lineTo),
     applied: new Matrix4(),
+    letGo: false,
   };
 }
 
+/**
+ * Set true in a rig part's group's `userData` to let its wires go (folded
+ * to nothing) while its spars still move: a mast come down whose stays
+ * would otherwise reach from where it lies to where their far ends were.
+ */
+export const RIG_WIRES_LET_GO = "wiresLetGo";
+
 const rigM = new Matrix4();
+const rigNone = new Matrix4().makeScale(0, 0, 0);
 const rigPivot = new Matrix4();
 const rigV = new Vector3();
 
@@ -528,15 +539,23 @@ function syncRigRun(run: RigRun): void {
         rigPivot.makeTranslation(-run.pivot.x, -run.pivot.y, -run.pivot.z)
       );
   else rigM.makeScale(0, 0, 0);
-  if (rigM.equals(run.applied)) return;
+  const letGo = g.userData[RIG_WIRES_LET_GO] === true;
+  if (rigM.equals(run.applied) && letGo === run.letGo) return;
   run.applied.copy(rigM);
+  run.letGo = letGo;
   if (run.paint && run.rest.length > 0) {
     moveRun(run.rest, run.paint, run.from, rigM, false);
     if (run.normal && g.visible)
       moveRun(run.restNormal, run.normal, run.from, rigM, true);
   }
   if (run.lines && run.restLines.length > 0)
-    moveRun(run.restLines, run.lines, run.lineFrom, rigM, false);
+    moveRun(
+      run.restLines,
+      run.lines,
+      run.lineFrom,
+      letGo ? rigNone : rigM,
+      false
+    );
 }
 
 function lineMesh(list: LineList, material: Material): LineSegments | null {

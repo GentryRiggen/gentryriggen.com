@@ -26,6 +26,7 @@ import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
 import { areaById, floorZ, walkMapFor } from "@/lib/shipwreck/walk";
 import { shipToThree, shipToThreeInto, type V3 } from "./cameraMath";
 import type { SceneRuntime, WalkInfo } from "./runtime";
+import { SLEDGE_H, iceBoatPlace } from "./enduranceIce";
 import { isDaylit, type SceneSettings } from "./settings";
 import {
   AfternoonEffects,
@@ -671,8 +672,26 @@ export default function Effects({
           holder.updateMatrixWorld();
           tmp.v.set(info.x, info.z, -info.y);
           holder.localToWorld(tmp.v);
-          const drop = Math.max(0, tmp.v.y + 0.35) * u;
+          // (Onto the floe on their sledges in the pack ice.)
+          const floor = settings.ice ? -SLEDGE_H : 0.35;
+          const drop = Math.max(0, tmp.v.y + floor) * u;
           mdl.boats.lower(i, drop, swing);
+          continue;
+        }
+        if (settings.ice) {
+          // The pack ice (the Endurance's story): on their sledges on the
+          // floe "a little way from the ship", then at the camp [S]; no
+          // lanterns, no rowing.
+          const place = iceBoatPlace(i, t);
+          if (place) {
+            tmp.q.setFromAxisAngle(tmp.up, place.yaw);
+            tmp.m.compose(
+              tmp.v.set(place.x, SLEDGE_H, place.z),
+              tmp.q,
+              tmp.one
+            );
+            mdl.boats.float(i, tmp.m);
+          } else mdl.boats.stow(i);
           continue;
         }
         // Afloat: where it touched the water, then rowing away.

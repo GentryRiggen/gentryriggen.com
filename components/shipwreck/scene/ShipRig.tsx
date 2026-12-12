@@ -517,6 +517,13 @@ export default function ShipRig({
       frame.power * share,
       scratch.lights
     );
+    // A story's own rule (the Endurance's stern light): over the rest.
+    const rule = runtime.lightsRule;
+    if (rule && s.t >= rule.onlyEmergencyFromT) {
+      lights.lit = 0;
+      lights.flicker = 0;
+      lights.emergency = s.t < rule.outAtT ? 1 : 0;
+    }
     const lit = lights.lit;
     const flicker = lights.flicker;
     // (By day her emergency panes read as dark glass too.)

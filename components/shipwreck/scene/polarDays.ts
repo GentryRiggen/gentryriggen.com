@@ -144,7 +144,7 @@ export const POLAR_KEYS: readonly DaysKey[] = [
     // The golden hour: a warm low sun, long shadows, the blue overhead.
     elev: 8,
     zenith: [0.03, 0.1, 0.42],
-    horizon: [0.6, 0.6, 0.64],
+    horizon: [0.5, 0.56, 0.68],
     sunColor: [1, 0.82, 0.62],
     sunIntensity: 2.6,
     glow: [0.16, 0.07, 0.03],
@@ -163,7 +163,7 @@ export const POLAR_KEYS: readonly DaysKey[] = [
     // The polar midday: the sun never high (33–40°), a deep blue sky.
     elev: 25,
     zenith: [0.025, 0.1, 0.46],
-    horizon: [0.6, 0.68, 0.78],
+    horizon: [0.48, 0.58, 0.76],
     sunColor: [1, 0.94, 0.86],
     sunIntensity: 3,
     glow: [0, 0, 0],
