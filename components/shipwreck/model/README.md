@@ -2426,9 +2426,12 @@ New in the kit (every other ship builds exactly as before; the frozen
 recipe snapshots are unchanged):
 
 - `ShipRecipe.rig` (`RigPart`: spars, boxes and wires about a `pivot`):
-  parts the scene moves on their own, each its own group
-  (`TitanicHandles.rig[id]`, see "Handles"), repainted with the livery;
-  a `fixed` part is merged into the ship's paint. `MastRecipe.rigged`
+  parts the scene moves on their own. Every part is drawn into the ship's
+  paint mesh and line mesh (no draws of its own, repainted with them);
+  a movable one (not `fixed`) has an empty group at its pivot
+  (`TitanicHandles.rig[id]`, see "Handles") and its runs of vertices
+  (`RigRange`): pose or hide the group, then `syncRig()` moves those
+  vertices on the CPU (only a part whose pose changed). `MastRecipe.rigged`
   leaves a mast's drawing to its rig parts.
 - `ShipRecipe.counterStars`: gilt five-pointed stars on her counter.
 - `ShipRecipe.planked`: a wooden hull, no rivet-and-seam normal map.
@@ -2443,11 +2446,12 @@ recipe snapshots are unchanged):
 | medium | 19                  | 16,080             |
 | low    | 18                  | 9,728              |
 
-The extra draws are her rig parts (one mesh each, one line set each at
-high), so the scene can bring them down. In the game
-(`e2e/perf.spec.ts`): `shipwreck-endurance`, her on the Titanic's calm
-night like for like with the Triumph: 83 draws, 60,307 triangles (the
-Triumph's 48 and 289,631); her rig parts are the extra draws.
+Task 2 built each rig part as its own mesh and line set (the table's
+extra draws; 83 in the game). Task 3 draws them in her paint and line
+meshes and moves them on the CPU (`syncRig`): 15 meshes and line sets
+at high, her portholes, vents, bitts and funnel guys the Triumph's 11
+do not have. The game's numbers are in the scene README ("The
+Endurance's month in the ice").
 
 ### Sources
 
@@ -2521,6 +2525,8 @@ Triumph's 48 and 289,631); her rig parts are the extra draws.
   is fixed), `rig["mizzen"]`, `rig["bowsprit"]` (pivot at its heel).
 - `rig["wheel"]` (hub at x −20.3, 1.15 m over her deck) and
   `rig["rudder"]` (pivot on its stock at the sternpost).
+- Pose a group (rotation, position, scale, `visible`), then call
+  `syncRig()` once a frame.
 - `boats` (3), `setPower` / the stern lamp's emergency panes,
   `setWoodGone` (the wheel-house).
 

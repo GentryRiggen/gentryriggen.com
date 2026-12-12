@@ -206,11 +206,25 @@ export interface ShipPartData {
   masts: number[];
   mastLines: LineList;
   /**
-   * Indices of the recipe's rig parts (`ShipRecipe.rig`) that stand on
-   * this part and are not `fixed` (`rigGeometry` and `rigLines` build each
-   * as its own mesh and lines).
+   * The recipe's rig parts (`ShipRecipe.rig`) that stand on this part and
+   * are not `fixed`: drawn into `paint` and `lines` like every other spar
+   * (no draws of their own), each over a run of their vertices that the
+   * model moves on the CPU when the scene moves the part (`RigRange`).
    */
-  rig: number[];
+  rig: RigRange[];
+}
+
+/**
+ * Where a movable rig part lies in its part's merged lists: its index in
+ * `ShipRecipe.rig`, its vertices `[from, to)` in `paint` and its wires'
+ * vertices `[lineFrom, lineTo)` in `lines`.
+ */
+export interface RigRange {
+  index: number;
+  from: number;
+  to: number;
+  lineFrom: number;
+  lineTo: number;
 }
 
 interface Column {
@@ -1166,48 +1180,6 @@ function drawRig(
   }
 }
 
-/**
- * Rig part `index` (`ShipRecipe.rig`) as its own geometry, its origin at
- * its pivot (three.js axes), in her paint (vertex colours).
- */
-export function rigGeometry(
-  r: ShipRecipe,
-  index: number,
-  quality: ModelQuality
-): BufferGeometry {
-  const part = r.rig![index];
-  const buf = new GeoBuffer({ color: true });
-  const q = QUALITY[quality];
-  drawRig(buf, r, part, q.cylSeg, q.detail);
-  const g = buf.toGeometry();
-  const [px, py, pz] = part.pivot;
-  // Ship (x, y, z) is three (x, z, -y).
-  g.translate(-px, -pz, py);
-  g.computeBoundingSphere();
-  g.computeBoundingBox();
-  return g;
-}
-
-/** Rig part `index`'s wires, relative to its pivot (three.js axes). */
-export function rigLines(r: ShipRecipe, index: number): LineList {
-  const part = r.rig![index];
-  const [px, py, pz] = part.pivot;
-  const c = rgb(COLORS.rig);
-  const out: LineList = { pos: [], col: [] };
-  for (const w of part.wires ?? []) {
-    out.pos.push(
-      w.a[0] - px,
-      w.a[2] - pz,
-      -(w.a[1] - py),
-      w.b[0] - px,
-      w.b[2] - pz,
-      -(w.b[1] - py)
-    );
-    out.col.push(...c, ...c);
-  }
-  return out;
-}
-
 function buildFittings(ctx: Ctx): void {
   const { r, q } = ctx;
   const paint = ctx.d.paint;
@@ -1244,18 +1216,24 @@ function buildFittings(ctx: Ctx): void {
 
   for (const g of r.gantries ?? []) gantry(ctx, g);
 
-  // Rig parts: a fixed one into the paint list and the part's lines, the
-  // others built apart (`rigGeometry`, `rigLines`).
+  // Rig parts into the paint list and the part's lines; a movable one's
+  // runs of vertices noted (`RigRange`) so the model can move it.
   (r.rig ?? []).forEach((part, i) => {
     if (!inPart(ctx, part.pivot)) return;
-    if (!part.fixed) {
-      ctx.d.rig.push(i);
-      return;
-    }
+    const from = paint.vertexCount;
+    const lineFrom = ctx.d.lines.pos.length / 3;
     drawRig(paint, r, part, q.cylSeg, q.detail);
     if (q.rigging)
       for (const w of part.wires ?? [])
         addLine(ctx, w.a, w.b, COLORS.rig, ctx.d.lines);
+    if (!part.fixed)
+      ctx.d.rig.push({
+        index: i,
+        from,
+        to: paint.vertexCount,
+        lineFrom,
+        lineTo: ctx.d.lines.pos.length / 3,
+      });
   });
 
   for (const c of r.cranes) {
@@ -2581,7 +2559,9 @@ export function splitAtHinge(
       boats: fwd ? [] : d.boats,
       masts: fwd ? [] : d.masts,
       mastLines: cut(d.mastLines),
-      rig: fwd ? [] : d.rig,
+      // (No recipe has both a hinge and movable rig parts: their runs of
+      // vertices would not survive the cut.)
+      rig: [],
     };
   };
   return { aft: half(false), fwd: half(true) };

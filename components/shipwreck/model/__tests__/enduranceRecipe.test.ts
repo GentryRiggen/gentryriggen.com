@@ -251,13 +251,11 @@ describe("her paint box", () => {
     expect(made).not.toHaveBeenCalled();
     made.mockRestore();
     expect(colours(h.root)).toEqual(before);
-    // A fun paint recolours her spars (the masts' rig parts).
-    const mast = h.rig[ENDURANCE_RIG.mizzen].children.find(
-      (c) => c.name === "rig"
-    ) as Mesh;
-    const own = Array.from(mast.geometry.getAttribute("color").array);
+    // A fun paint recolours her spars (the rig parts, in her paint mesh).
+    const paint = h.whole.children.find((c) => c.name === "paint") as Mesh;
+    const own = Array.from(paint.geometry.getAttribute("color").array);
     h.setLivery("fun-whaler-grey");
-    expect(Array.from(mast.geometry.getAttribute("color").array)).not.toEqual(
+    expect(Array.from(paint.geometry.getAttribute("color").array)).not.toEqual(
       own
     );
     m.dispose();
@@ -282,21 +280,55 @@ describe("her model", () => {
       ]);
     }
     expect(h.rig[ENDURANCE_RIG.mainStump]).toBeUndefined();
-    // Her rigging rides with its part (high quality only).
-    expect(
-      h.rig[ENDURANCE_RIG.foreLower].children.some(
-        (c) => c.name === "rig-wires"
-      )
-    ).toBe(true);
     expect(h.boats.count).toBe(3);
     m.dispose();
-    const med = build("medium", null);
-    expect(
-      med.handles.rig[ENDURANCE_RIG.foreLower].children.some(
-        (c) => c.name === "rig-wires"
-      )
-    ).toBe(false);
-    med.dispose();
+  });
+
+  it("moves a rig part's spars and wires in her paint and line meshes (no draws of its own)", () => {
+    const m = build("high", null);
+    const h = m.handles;
+    const paint = h.whole.children.find((c) => c.name === "paint") as Mesh;
+    const lines = h.whole.children.find(
+      (c) => c.name === "rails-and-rigging"
+    ) as Mesh;
+    const pos = () => Array.from(paint.geometry.getAttribute("position").array);
+    const wires = () =>
+      Array.from(lines.geometry.getAttribute("position").array);
+    const top = () => {
+      const a = paint.geometry.getAttribute("position");
+      let y = -Infinity;
+      for (let i = 0; i < a.count; i += 1) y = Math.max(y, a.getY(i));
+      return y;
+    };
+    const p0 = pos();
+    const w0 = wires();
+    const tall = top();
+    // Nothing moves until a group does.
+    h.syncRig();
+    expect(pos()).toEqual(p0);
+    // The fore topmast falls: its vertices and its wires move, the hull's
+    // stay where they were.
+    const fore = h.rig[ENDURANCE_RIG.foreTop];
+    fore.rotation.z = Math.PI * 0.9;
+    h.syncRig();
+    const p1 = pos();
+    expect(p1).not.toEqual(p0);
+    expect(wires()).not.toEqual(w0);
+    expect(p1.slice(0, 300)).toEqual(p0.slice(0, 300));
+    // The mainmast and mizzen too: nothing is left as tall as her trucks.
+    h.rig[ENDURANCE_RIG.mainUpper].rotation.x = Math.PI / 2;
+    h.rig[ENDURANCE_RIG.mizzen].visible = false;
+    h.syncRig();
+    expect(top()).toBeLessThan(tall - 5);
+    // Back up again: exactly as built.
+    fore.rotation.z = 0;
+    h.rig[ENDURANCE_RIG.mainUpper].rotation.x = 0;
+    h.rig[ENDURANCE_RIG.mizzen].visible = true;
+    h.syncRig();
+    const back = pos();
+    for (let i = 0; i < back.length; i += 1)
+      expect(Math.abs(back[i] - p0[i])).toBeLessThan(1e-4);
+    m.dispose();
   });
 
   it("is cheap: a small ship's draws and triangles, at every tier and broken", () => {
@@ -314,7 +346,8 @@ describe("her model", () => {
     const hers = stats(endurance);
     expect(hers.t).toBeLessThan(120_000);
     expect(hers.t).toBeLessThan(stats(storstad).t * 1.5);
-    expect(hers.meshes).toBeLessThanOrEqual(30);
+    // Her rig parts are drawn in her paint and line meshes.
+    expect(hers.meshes).toBeLessThanOrEqual(15);
     for (const quality of ["high", "medium", "low"] as const) {
       const m = build(quality, 0);
       expect(m.handles.stats.triangles).toBeGreaterThan(0);
