@@ -1,4 +1,6 @@
 import {
+  ENDURANCE_LEAD_PATH,
+  ENDURANCE_LEAD_TIMES as L,
   ENDURANCE_TIMES as T,
   endurance,
 } from "@/lib/shipwreck/ships/endurance";
@@ -8,9 +10,11 @@ import {
   CRACK,
   ENDURANCE_SCENE_CUES,
   FALL_S,
+  FREE_LEAD,
   PENGUINS,
   RIG_FALLS,
   footprintOf,
+  freeLeadOpenAt,
   iceBlocks,
   iceBoatPlace,
   iceClosedAt,
@@ -86,6 +90,24 @@ describe("the Endurance's pack ice", () => {
       expect(Math.hypot(b.x - CAMP.x, b.z - CAMP.z)).toBeGreaterThan(54);
       expect(Math.hypot(b.x - CRACK.x, b.z - CRACK.z)).toBeGreaterThan(21);
     }
+  });
+
+  it('opens a long lead ahead of her in her What if "The ice lets go"', () => {
+    expect(freeLeadOpenAt(L.lead - 10)).toBe(0);
+    expect(freeLeadOpenAt(L.sails)).toBe(1);
+    // Her whole path up the lead, bow and all, lies in open water.
+    const fp = footprintOf(endurance);
+    const [a, b] = FREE_LEAD;
+    for (const [, x] of ENDURANCE_LEAD_PATH) {
+      const bow = x + fp.bow + 5;
+      expect((bow / a) ** 2 + (fp.half / b) ** 2).toBeLessThan(0.8);
+    }
+    // No heaps (no squeeze); the ridges in its way break up as it opens.
+    const blocks = iceBlocks(endurance, null, true);
+    expect(blocks.every((k) => !Number.isFinite(k.from))).toBe(true);
+    const inLead = blocks.filter((k) => (k.x / a) ** 2 + (k.z / b) ** 2 < 1);
+    expect(inLead.length).toBeGreaterThan(0);
+    for (const k of inLead) expect(k.to).toBeLessThan(L.lead);
   });
 
   it("lays the heaps along any ship in her story", () => {

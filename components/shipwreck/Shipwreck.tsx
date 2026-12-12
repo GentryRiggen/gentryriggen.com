@@ -27,6 +27,7 @@ import {
   stageSpec,
   stageStory,
   fireNeverStartsSpec,
+  iceLetsGoSpec,
   startSpeed,
   steeringWorksSpec,
 } from "@/lib/shipwreck/playback";
@@ -421,6 +422,13 @@ export default function Shipwreck() {
         runSpec.cause === "adrift" &&
         mode === "whatif" &&
         choice.fireNeverStarts === true;
+      // The Endurance's What if (her R8): the ice lets go, and she steams
+      // out into open water (her story, or a ship in it).
+      const iceLetsGo =
+        !ram &&
+        runSpec.cause === "crushed" &&
+        mode === "whatif" &&
+        choice.iceLetsGo === true;
       const bowStays =
         storstad &&
         !steeringWorks &&
@@ -430,7 +438,7 @@ export default function Shipwreck() {
         ? ramRunOpenings(runSpec)
         : mode === "real"
           ? runSpec.realNight
-          : steeringWorks
+          : steeringWorks || iceLetsGo
             ? []
             : whatIfOpenings(runSpec, choice.ids, choice.wave);
       const openings = bowStays ? bowStaysOpenings(chosen) : chosen;
@@ -505,6 +513,7 @@ export default function Shipwreck() {
         ...(bowStays ? { bowStays: true } : {}),
         ...(steeringWorks ? { steeringWorks: true } : {}),
         ...(fireNeverStarts ? { fireNeverStarts: true } : {}),
+        ...(iceLetsGo ? { iceLetsGo: true } : {}),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
@@ -728,7 +737,8 @@ export default function Shipwreck() {
           seaCocks,
           bowStays,
           steeringWorks,
-          fireNeverStarts
+          fireNeverStarts,
+          iceLetsGo
         ) =>
           startRun("whatif", {
             ids,
@@ -751,6 +761,7 @@ export default function Shipwreck() {
             ...(bowStays === true ? { bowStays } : {}),
             ...(steeringWorks === true ? { steeringWorks } : {}),
             ...(fireNeverStarts === true ? { fireNeverStarts } : {}),
+            ...(iceLetsGo === true ? { iceLetsGo } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -876,6 +887,13 @@ export default function Shipwreck() {
     run.mode === "whatif" &&
     run.choice.fireNeverStarts === true &&
     specFor(run.ship, run.wreck).cause === "adrift";
+  // The Endurance's "The ice lets go": she sailed out into open water.
+  const iceFree =
+    !!run &&
+    !ramSpecs &&
+    run.mode === "whatif" &&
+    run.choice.iceLetsGo === true &&
+    specFor(run.ship, run.wreck).cause === "crushed";
   const runSpec = ramSpecs
     ? ramSpecs.target
     : run
@@ -883,7 +901,9 @@ export default function Shipwreck() {
         ? steeringWorksSpec(specFor(run.ship, run.wreck))
         : noFire
           ? fireNeverStartsSpec(specFor(run.ship, run.wreck))
-          : specFor(run.ship, run.wreck)
+          : iceFree
+            ? iceLetsGoSpec(specFor(run.ship, run.wreck))
+            : specFor(run.ship, run.wreck)
       : spec;
   const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
   const words = !endTrack

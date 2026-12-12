@@ -2163,191 +2163,207 @@
     86.235, 9, -34.075, 38.843, 3, 10.757
   ],
   "endurance/endurance/afloat/ice-dive/2400": [83.115, 12, 46.01, 0, 6, 0],
-  "endurance/endurance/listing/follow-bow/40": [
-    29.979, -14.239, 175.84, 89.979, -4.239, 5.84
+  "endurance/endurance/listing/ice-lead/40": [
+    -34.789, 20, -4.948, 121.204, 2, -0.818
   ],
-  "endurance/endurance/broken/wreck/2400": [
+  "endurance/endurance/broken/follow-bow/2400": [
     11.798, -101.054, 176.548, 71.798, -91.054, 6.548
   ],
-  "titanic/endurance/afloat/ice-calm/40": [
+  "endurance/endurance/afloat/wreck/40": [
+    29.416, -7.5, 173.65, 89.416, 2.5, 3.65
+  ],
+  "titanic/endurance/listing/ice-calm/2400": [
     -2274.604, 43.086, -1571.326, 30, 15.428, 12
   ],
-  "titanic/endurance/listing/ice-heel/2400": [
-    99.046, 30.4, -985.558, 30, 4, 12
-  ],
-  "titanic/endurance/broken/ice-days/40": [
+  "titanic/endurance/broken/ice-heel/40": [99.046, 30.4, -985.558, 30, 4, 12],
+  "titanic/endurance/afloat/ice-days/2400": [
     1129.963, 32.531, -1492.926, 30, 13.224, 12
   ],
-  "titanic/endurance/afloat/ice-squeeze/2400": [
+  "titanic/endurance/listing/ice-squeeze/40": [
     -151.214, 11.8, 104.328, -99.428, 3, 30.19
   ],
-  "titanic/endurance/listing/ice-penguins/40": [
+  "titanic/endurance/broken/ice-penguins/2400": [
     96.484, 3.7, -90.481, 39.17, 1.5, -57.754
   ],
-  "titanic/endurance/broken/ice-boats/2400": [
+  "titanic/endurance/afloat/ice-boats/40": [
     -298.442, 15.2, 157.824, 30.661, 2, 38.259
   ],
-  "titanic/endurance/afloat/ice-camp/40": [
+  "titanic/endurance/listing/ice-camp/2400": [
     251.563, 6, 166.983, 56.648, 6, 8.255
   ],
-  "titanic/endurance/listing/ice-stern-light/2400": [
+  "titanic/endurance/broken/ice-stern-light/40": [
     -157.552, 9.4, 105.218, -101.409, 5, 30.468
   ],
-  "titanic/endurance/broken/ice-masts/40": [
+  "titanic/endurance/afloat/ice-masts/2400": [
     224.771, 14, 972.481, 30, 17.632, 12
   ],
-  "titanic/endurance/afloat/ice-buried/2400": [
+  "titanic/endurance/listing/ice-buried/40": [
     327.482, 16.2, -136.657, 79.187, 3, 5.087
   ],
-  "titanic/endurance/listing/ice-dive/40": [182.853, 19.2, 101.222, 0, 6, 0],
-  "titanic/endurance/broken/follow-bow/2400": [
+  "titanic/endurance/broken/ice-dive/2400": [182.853, 19.2, 101.222, 0, 6, 0],
+  "titanic/endurance/afloat/ice-lead/40": [
+    -608.505, 41.6, 21.547, 228.45, 2, -15.89
+  ],
+  "titanic/endurance/listing/follow-bow/2400": [
+    29.979, -20.569, 175.84, 89.979, -10.569, 5.84
+  ],
+  "titanic/endurance/broken/wreck/40": [
     11.798, -107.384, 176.548, 71.798, -97.384, 6.548
   ],
-  "titanic/endurance/afloat/wreck/40": [
-    29.416, -13.83, 173.65, 89.416, -3.83, 3.65
-  ],
-  "carpathia/endurance/listing/ice-calm/2400": [
+  "carpathia/endurance/afloat/ice-calm/2400": [
     -1466.619, 47.74, -1016.218, 30, 11.55, 12
   ],
-  "carpathia/endurance/broken/ice-heel/40": [73.357, 30.4, -620.497, 30, 4, 12],
-  "carpathia/endurance/afloat/ice-days/2400": [
+  "carpathia/endurance/listing/ice-heel/40": [
+    73.357, 30.4, -620.497, 30, 4, 12
+  ],
+  "carpathia/endurance/broken/ice-days/2400": [
     744.32, 36.52, -965.305, 30, 9.9, 12
   ],
-  "carpathia/endurance/listing/ice-squeeze/40": [
+  "carpathia/endurance/afloat/ice-squeeze/40": [
     -101.125, 11.8, 87.813, -48.033, 3, 22.967
   ],
-  "carpathia/endurance/broken/ice-penguins/2400": [
+  "carpathia/endurance/listing/ice-penguins/2400": [
     96.484, 3.7, -90.481, 39.17, 1.5, -57.754
   ],
-  "carpathia/endurance/afloat/ice-boats/40": [
+  "carpathia/endurance/broken/ice-boats/40": [
     -185.966, 15.2, 137.71, 30.067, 2, 34.035
   ],
-  "carpathia/endurance/listing/ice-camp/2400": [
+  "carpathia/endurance/afloat/ice-camp/2400": [
     263.33, 6, 165.329, 46.842, 6, 9.633
   ],
-  "carpathia/endurance/broken/ice-stern-light/40": [
+  "carpathia/endurance/listing/ice-stern-light/40": [
     -107.463, 9.4, 88.704, -50.014, 5, 23.245
   ],
-  "carpathia/endurance/afloat/ice-masts/2400": [
+  "carpathia/endurance/broken/ice-masts/2400": [
     153.384, 14.96, 621.063, 30, 13.2, 12
   ],
-  "carpathia/endurance/listing/ice-buried/40": [
+  "carpathia/endurance/afloat/ice-buried/40": [
     246.826, 16.2, -115.847, 61.942, 3, 7.511
   ],
-  "carpathia/endurance/broken/ice-dive/2400": [182.853, 19.2, 101.222, 0, 6, 0],
-  "carpathia/endurance/afloat/follow-bow/40": [
-    29.416, -12, 173.65, 89.416, -2, 3.65
-  ],
-  "carpathia/endurance/listing/wreck/2400": [
-    29.979, -18.739, 175.84, 89.979, -8.739, 5.84
-  ],
-  "concordia/endurance/broken/ice-calm/40": [
-    -2446.776, 37.08, -1689.613, 30, 20.433, 12
-  ],
-  "concordia/endurance/afloat/ice-heel/2400": [
-    103.679, 30.4, -1069.332, 30, 4, 12
-  ],
-  "concordia/endurance/listing/ice-days/40": [
-    1212.139, 27.383, -1605.356, 30, 17.514, 12
-  ],
-  "concordia/endurance/broken/ice-squeeze/2400": [
-    -150.392, 11.8, 112.332, -99.725, 3, 30.232
-  ],
-  "concordia/endurance/afloat/ice-penguins/40": [
-    96.484, 3.7, -90.481, 39.17, 1.5, -57.754
-  ],
-  "concordia/endurance/listing/ice-boats/2400": [
-    -298.586, 15.2, 161.536, 31.17, 2, 41.878
-  ],
-  "concordia/endurance/broken/ice-camp/40": [
-    249.056, 6, 167.335, 58.738, 6, 7.961
-  ],
-  "concordia/endurance/afloat/ice-stern-light/2400": [
-    -156.73, 9.4, 113.223, -101.706, 5, 30.51
-  ],
-  "concordia/endurance/listing/ice-masts/40": [
-    240.823, 14, 1053.347, 30, 23.352, 12
-  ],
-  "concordia/endurance/broken/ice-buried/2400": [
-    354.483, 16.2, -148.572, 93.516, 3, 3.073
-  ],
-  "concordia/endurance/afloat/ice-dive/40": [182.853, 19.2, 101.222, 0, 6, 0],
-  "concordia/endurance/listing/follow-bow/2400": [
-    29.979, -18.859, 175.84, 89.979, -8.859, 5.84
-  ],
-  "concordia/endurance/broken/wreck/40": [
-    11.798, -105.674, 176.548, 71.798, -95.674, 6.548
-  ],
-  "normandie/endurance/afloat/ice-calm/2400": [
-    -2637.716, 42.238, -1820.794, 30, 16.135, 12
-  ],
-  "normandie/endurance/listing/ice-heel/40": [
-    109.997, 30.4, -1153.841, 30, 4, 12
-  ],
-  "normandie/endurance/broken/ice-days/2400": [
-    1303.272, 31.804, -1730.041, 30, 13.83, 12
-  ],
-  "normandie/endurance/afloat/ice-squeeze/40": [
-    -165.779, 11.8, 114.939, -115.173, 3, 32.403
-  ],
-  "normandie/endurance/listing/ice-penguins/2400": [
-    96.484, 3.7, -90.481, 39.17, 1.5, -57.754
-  ],
-  "normandie/endurance/broken/ice-boats/40": [
-    -332.545, 15.2, 166.51, 31.197, 2, 42.076
-  ],
-  "normandie/endurance/afloat/ice-camp/2400": [
-    246.275, 6, 167.726, 61.055, 6, 7.636
-  ],
-  "normandie/endurance/listing/ice-stern-light/40": [
-    -172.117, 9.4, 115.83, -117.154, 5, 32.681
-  ],
-  "normandie/endurance/broken/ice-masts/2400": [
-    257.446, 14, 1134.633, 30, 18.44, 12
-  ],
-  "normandie/endurance/afloat/ice-buried/40": [
-    370.487, 16.2, -151.266, 94.288, 3, 2.965
-  ],
-  "normandie/endurance/listing/ice-dive/2400": [
+  "carpathia/endurance/listing/ice-dive/2400": [
     182.853, 19.2, 101.222, 0, 6, 0
   ],
-  "normandie/endurance/broken/follow-bow/40": [
-    11.798, -107.554, 176.548, 71.798, -97.554, 6.548
+  "carpathia/endurance/broken/ice-lead/40": [
+    -438.137, 41.6, 7.078, 181.788, 2, -9.332
   ],
-  "normandie/endurance/afloat/wreck/2400": [
-    29.416, -14, 173.65, 89.416, -4, 3.65
+  "carpathia/endurance/afloat/follow-bow/2400": [
+    29.416, -12, 173.65, 89.416, -2, 3.65
   ],
-  "heritage/endurance/listing/ice-calm/40": [
-    -792.781, 53.074, -553.273, 30, 7.105, 12
+  "carpathia/endurance/listing/wreck/40": [
+    29.979, -18.739, 175.84, 89.979, -8.739, 5.84
   ],
-  "heritage/endurance/broken/ice-heel/2400": [
-    51.405, 30.4, -319.808, 30, 4, 12
+  "concordia/endurance/broken/ice-calm/2400": [
+    -2446.776, 37.08, -1689.613, 30, 20.433, 12
   ],
-  "heritage/endurance/afloat/ice-days/40": [
-    422.705, 41.092, -525.283, 30, 6.09, 12
+  "concordia/endurance/afloat/ice-heel/40": [
+    103.679, 30.4, -1069.332, 30, 4, 12
   ],
-  "heritage/endurance/listing/ice-squeeze/2400": [
-    -58.312, 11.8, 77.73, -4.659, 3, 16.871
+  "concordia/endurance/listing/ice-days/2400": [
+    1212.139, 27.383, -1605.356, 30, 17.514, 12
   ],
-  "heritage/endurance/broken/ice-penguins/40": [
+  "concordia/endurance/broken/ice-squeeze/40": [
+    -150.392, 11.8, 112.332, -99.725, 3, 30.232
+  ],
+  "concordia/endurance/afloat/ice-penguins/2400": [
     96.484, 3.7, -90.481, 39.17, 1.5, -57.754
   ],
-  "heritage/endurance/afloat/ice-boats/2400": [
+  "concordia/endurance/listing/ice-boats/40": [
+    -298.586, 15.2, 161.536, 31.17, 2, 41.878
+  ],
+  "concordia/endurance/broken/ice-camp/2400": [
+    249.056, 6, 167.335, 58.738, 6, 7.961
+  ],
+  "concordia/endurance/afloat/ice-stern-light/40": [
+    -156.73, 9.4, 113.223, -101.706, 5, 30.51
+  ],
+  "concordia/endurance/listing/ice-masts/2400": [
+    240.823, 14, 1053.347, 30, 23.352, 12
+  ],
+  "concordia/endurance/broken/ice-buried/40": [
+    354.483, 16.2, -148.572, 93.516, 3, 3.073
+  ],
+  "concordia/endurance/afloat/ice-dive/2400": [182.853, 19.2, 101.222, 0, 6, 0],
+  "concordia/endurance/listing/ice-lead/40": [
+    -634.995, 41.6, 17.15, 249.047, 2, -18.785
+  ],
+  "concordia/endurance/broken/follow-bow/2400": [
+    11.798, -105.674, 176.548, 71.798, -95.674, 6.548
+  ],
+  "concordia/endurance/afloat/wreck/40": [
+    29.416, -12.12, 173.65, 89.416, -2.12, 3.65
+  ],
+  "normandie/endurance/listing/ice-calm/2400": [
+    -2637.716, 42.238, -1820.794, 30, 16.135, 12
+  ],
+  "normandie/endurance/broken/ice-heel/40": [
+    109.997, 30.4, -1153.841, 30, 4, 12
+  ],
+  "normandie/endurance/afloat/ice-days/2400": [
+    1303.272, 31.804, -1730.041, 30, 13.83, 12
+  ],
+  "normandie/endurance/listing/ice-squeeze/40": [
+    -165.779, 11.8, 114.939, -115.173, 3, 32.403
+  ],
+  "normandie/endurance/broken/ice-penguins/2400": [
+    96.484, 3.7, -90.481, 39.17, 1.5, -57.754
+  ],
+  "normandie/endurance/afloat/ice-boats/40": [
+    -332.545, 15.2, 166.51, 31.197, 2, 42.076
+  ],
+  "normandie/endurance/listing/ice-camp/2400": [
+    246.275, 6, 167.726, 61.055, 6, 7.636
+  ],
+  "normandie/endurance/broken/ice-stern-light/40": [
+    -172.117, 9.4, 115.83, -117.154, 5, 32.681
+  ],
+  "normandie/endurance/afloat/ice-masts/2400": [
+    257.446, 14, 1134.633, 30, 18.44, 12
+  ],
+  "normandie/endurance/listing/ice-buried/40": [
+    370.487, 16.2, -151.266, 94.288, 3, 2.965
+  ],
+  "normandie/endurance/broken/ice-dive/2400": [182.853, 19.2, 101.222, 0, 6, 0],
+  "normandie/endurance/afloat/ice-lead/40": [
+    -678.311, 41.6, 22.793, 256.771, 2, -19.871
+  ],
+  "normandie/endurance/listing/follow-bow/2400": [
+    29.979, -20.739, 175.84, 89.979, -10.739, 5.84
+  ],
+  "normandie/endurance/broken/wreck/40": [
+    11.798, -107.554, 176.548, 71.798, -97.554, 6.548
+  ],
+  "heritage/endurance/afloat/ice-calm/2400": [
+    -792.781, 53.074, -553.273, 30, 7.105, 12
+  ],
+  "heritage/endurance/listing/ice-heel/40": [51.405, 30.4, -319.808, 30, 4, 12],
+  "heritage/endurance/broken/ice-days/2400": [
+    422.705, 41.092, -525.283, 30, 6.09, 12
+  ],
+  "heritage/endurance/afloat/ice-squeeze/40": [
+    -58.312, 11.8, 77.73, -4.659, 3, 16.871
+  ],
+  "heritage/endurance/listing/ice-penguins/2400": [
+    96.484, 3.7, -90.481, 39.17, 1.5, -57.754
+  ],
+  "heritage/endurance/broken/ice-boats/40": [
     -90.799, 15.2, 122.487, 29.813, 2, 32.223
   ],
-  "heritage/endurance/listing/ice-camp/40": [
+  "heritage/endurance/afloat/ice-camp/2400": [
     273.143, 6, 163.95, 38.665, 6, 10.782
   ],
-  "heritage/endurance/broken/ice-stern-light/2400": [
+  "heritage/endurance/listing/ice-stern-light/40": [
     -64.649, 9.4, 78.621, -6.64, 5, 17.149
   ],
-  "heritage/endurance/afloat/ice-masts/40": [
+  "heritage/endurance/broken/ice-masts/2400": [
     94.377, 21.056, 331.752, 30, 8.12, 12
   ],
-  "heritage/endurance/listing/ice-buried/2400": [
+  "heritage/endurance/afloat/ice-buried/40": [
     179.544, 16.2, -102.325, 48.072, 3, 9.46
   ],
-  "heritage/endurance/broken/ice-dive/40": [182.853, 19.2, 101.222, 0, 6, 0],
+  "heritage/endurance/listing/ice-dive/2400": [182.853, 19.2, 101.222, 0, 6, 0],
+  "heritage/endurance/broken/ice-lead/40": [
+    -296.071, 41.6, -8.822, 143.386, 2, -3.935
+  ],
   "heritage/endurance/afloat/follow-bow/2400": [
     29.416, -6.3, 173.65, 89.416, 3.7, 3.65
   ],
@@ -2387,10 +2403,13 @@
   "fitzgerald/endurance/afloat/ice-dive/2400": [
     182.853, 19.2, 101.222, 0, 6, 0
   ],
-  "fitzgerald/endurance/listing/follow-bow/40": [
-    29.979, -19.07, 175.84, 89.979, -9.07, 5.84
+  "fitzgerald/endurance/listing/ice-lead/40": [
+    -526.844, 41.6, 15.991, 207.119, 2, -12.893
   ],
-  "fitzgerald/endurance/broken/wreck/2400": [
+  "fitzgerald/endurance/broken/follow-bow/2400": [
     11.798, -105.885, 176.548, 71.798, -95.885, 6.548
+  ],
+  "fitzgerald/endurance/afloat/wreck/40": [
+    29.416, -12.331, 173.65, 89.416, -2.331, 3.65
   ]
 }

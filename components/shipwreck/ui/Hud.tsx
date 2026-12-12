@@ -198,6 +198,8 @@ export default function Hud({
     steeringWorks: useStore(store, (s) => s.steeringWorks),
     // The Carnival Triumph's "The fire never starts": home on time.
     fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
+    // The Endurance's "The ice lets go": out into open water.
+    iceLetsGo: useStore(store, (s) => s.iceLetsGo),
   });
   // The clock's time (s): by the minute, or by the second for a story
   // whose clock runs on a time-lapse (the Carnival Triumph's days, where a

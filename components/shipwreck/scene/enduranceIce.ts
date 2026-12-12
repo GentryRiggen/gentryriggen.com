@@ -1,5 +1,8 @@
 import { halfBreadthAt } from "@/lib/shipwreck/dive/scatter";
-import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
+import {
+  ENDURANCE_LEAD_TIMES,
+  ENDURANCE_TIMES,
+} from "@/lib/shipwreck/ships/endurance";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 
 /**
@@ -295,12 +298,22 @@ function heapBlocks(
 /**
  * Every block of ice in her story for a ship of footprint `fp`: the
  * ridges (always there) then the heaps (each from its time), so the heaps
- * come last.
+ * come last. Her What if "The ice lets go" (`free`, R8): no squeeze, so
+ * no heaps; the ridge blocks in the lead's way break up as it opens.
  */
 export function iceBlocks(
   spec: Pick<ShipSpec, "stations" | "draught" | "beam">,
-  sankAtT: number | null
+  sankAtT: number | null,
+  free = false
 ): IceBlock[] {
+  if (free) {
+    const [a, b] = FREE_LEAD;
+    return ridgeBlocks().map((k) =>
+      (k.x / (a + 8)) ** 2 + (k.z / (b + 8)) ** 2 < 1
+        ? { ...k, to: ENDURANCE_LEAD_TIMES.lead - 2 }
+        : k
+    );
+  }
   const fp = footprintOf(spec);
   return [
     ...ridgeBlocks(),
@@ -325,6 +338,21 @@ export function leadOpenAt(t: number, sankAtT: number | null): number {
   const under = (sankAtT ?? T.release + 46) + LEAD_CLOSE_AFTER_S;
   const close = smooth(under, under + LEAD_CLOSE_S, t);
   return open * (1 - close);
+}
+
+/**
+ * Her What if's lead (R8, ours): a long lane of open water along her
+ * heading, through her pool and out past her bow, its half-length and
+ * half-width (m) when wide open; she steams about 320 m up it.
+ */
+export const FREE_LEAD: readonly [number, number] = [560, 46];
+
+/** How open the What if's lead is at `t` (0 closed, 1 wide open). */
+export function freeLeadOpenAt(t: number): number {
+  const a = ENDURANCE_LEAD_TIMES.lead - 4;
+  const b = ENDURANCE_LEAD_TIMES.lead + 14;
+  const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return u * u * (3 - 2 * u);
 }
 
 /** The lead's half-length and half-width when wide open (m). */

@@ -450,6 +450,9 @@ export interface CueInput {
   /** The Carnival Triumph's What if with no fire (her R11): no fire bed,
    *  no glug, no tugs; only the cheer when she ties up on time. */
   noFire?: boolean;
+  /** The Endurance's What if with the ice letting go (her R8): no cracks,
+   *  no groaning timbers, no masts crashing. */
+  iceFree?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -696,7 +699,7 @@ export function createCueScheduler(
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // The Endurance's ice: its cracks, her masts' crash, the penguins.
-        if (ship === "endurance")
+        if (ship === "endurance" && !i.iceFree)
           for (const c of ENDURANCE_SCENE_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.4 : 1, i, true);
@@ -738,7 +741,7 @@ export function createCueScheduler(
         );
       }
       // The Endurance's timbers groan while the floes squeeze her.
-      const squeeze = ship === "endurance" ? squeezeAt(i.t) : 0;
+      const squeeze = ship === "endurance" && !i.iceFree ? squeezeAt(i.t) : 0;
       bed.steam = steamOn && i.playing;
       bed.underwater = i.underwater;
       bed.speed = i.speed;

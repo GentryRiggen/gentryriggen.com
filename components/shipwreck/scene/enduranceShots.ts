@@ -1,5 +1,8 @@
 import { getShip } from "@/lib/shipwreck/ships";
-import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
+import {
+  ENDURANCE_LEAD_TIMES,
+  ENDURANCE_TIMES,
+} from "@/lib/shipwreck/ships/endurance";
 import type { BodyPose, SimTrack } from "@/lib/shipwreck/sim/track";
 import { levelToThree, type ShotContext, type View } from "./cameraMath";
 import { CAMP, CRACK, iceClosedAt } from "./enduranceIce";
@@ -27,7 +30,8 @@ export type EnduranceShot =
   | "ice-stern-light"
   | "ice-masts"
   | "ice-buried"
-  | "ice-dive";
+  | "ice-dive"
+  | "ice-lead";
 
 export const ENDURANCE_SHOTS: readonly EnduranceShot[] = [
   "ice-calm",
@@ -41,6 +45,7 @@ export const ENDURANCE_SHOTS: readonly EnduranceShot[] = [
   "ice-masts",
   "ice-buried",
   "ice-dive",
+  "ice-lead",
 ];
 
 const T = ENDURANCE_TIMES;
@@ -53,13 +58,16 @@ export const DIVE_LEAD_S = 30;
 /**
  * Which of her shots plays at shown time t (cinematic camera), or the
  * descent's own (`follow-bow`, then `wreck` once her bow is down), which
- * every ship shares.
+ * every ship shares. Her What if "The ice lets go" (`free`, R8): her days
+ * circling her in the pool, then after her up the lead.
  */
 export function enduranceShot(
   track: Pick<SimTrack, "events" | "sankAtT">,
-  t: number
+  t: number,
+  free = false
 ): EnduranceShot | "follow-bow" | "wreck" {
   if (t < 0) return "ice-calm";
+  if (free) return t < ENDURANCE_LEAD_TIMES.lead - 15 ? "ice-days" : "ice-lead";
   let landed: number | null = null;
   for (const e of track.events) if (e.kind === "bow-lands") landed = e.t;
   if (landed !== null && t >= landed - 4) return "wreck";
@@ -212,6 +220,13 @@ export function enduranceView(shot: EnduranceShot, ctx: ShotContext): View {
       return {
         pos: at(bow + 40, half + 34, 9),
         target: at(bow - len * 0.3, 0, 3),
+      };
+    case "ice-lead":
+      // Her What if (R8): high off her port quarter, looking ahead up the
+      // lead to the open water she steams into.
+      return {
+        pos: at(stern - 40 + 4 * sway, half + 22, 20),
+        target: at(bow + 70, 0, 2),
       };
     case "ice-dive": {
       // From the camp's side: the lead opening round her, her last dive,

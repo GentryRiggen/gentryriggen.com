@@ -36,6 +36,7 @@ import {
   MINE_TOGGLES,
   SEA_COCKS_TOGGLE,
   FIRE_NEVER_STARTS_TOGGLE,
+  ICE_LETS_GO_TOGGLE,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   WAVE_CHOICES,
@@ -95,6 +96,9 @@ export interface WhatIfChoice {
   /** The Carnival Triumph's days only (her R11): the fuel pipe never
    *  leaks, so the fire never starts ("The fire never starts"). */
   fireNeverStarts?: boolean;
+  /** The Endurance's month in the ice only (her R8): a lead opens and she
+   *  steams out into open water ("The ice lets go"). */
+  iceLetsGo?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -267,9 +271,9 @@ function wordsOf(spec: ShipSpec) {
     case "crushed":
       // The ice (the Endurance's month in the pack, or a ship in it): the
       // squeeze opens her seams where it did; no spots to tap (her What
-      // if, "The ice lets go", R8, is task 4's toggle).
+      // if, "The ice lets go", R8, is the toggle).
       return {
-        lead: "The ice squeezes her until her seams open. Will she float when it lets go?",
+        lead: "The ice squeezed her until her planks opened. What if it had let her go?",
         group: "Her hull",
         diagram: `${spec.name}'s side, bow to the right. Red: where the ice's squeeze opens her seams.`,
         note: "Stern ← · → Bow. Red: seams opened by the ice. White lines: the walls between her spaces.",
@@ -437,7 +441,7 @@ export default function WhatIfEditor({
   // so, as a fire's, no spots to tap.
   const adrift = spec.cause === "adrift";
   // The ice (the Endurance's story): the squeeze opens her own seams, so
-  // no spots to tap either ("The ice lets go" is task 4's toggle).
+  // no spots to tap either; her toggle is "The ice lets go" (R8).
   const crushed = spec.cause === "crushed";
   const noSpots = fire || adrift || crushed;
   // A wave ship: seven spots the wave smashes, and how big a wave.
@@ -496,6 +500,9 @@ export default function WhatIfEditor({
   const [fireStarts, setFireStarts] = useState(
     initial.fireNeverStarts !== true
   );
+  // The ice (the Endurance's month, her R8): it holds her, as in the real
+  // month; off, it lets go and she steams out into open water.
+  const [iceHolds, setIceHolds] = useState(initial.iceLetsGo !== true);
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   const [hitId, setHitId] = useState(() => defaultRamCompartmentId(spec));
   const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
@@ -600,6 +607,7 @@ export default function WhatIfEditor({
     (!wavy || wave === "real") &&
     (!fire || (water === "real" && !seaCocks)) &&
     (!adrift || fireStarts) &&
+    (!crushed || iceHolds) &&
     (!storstad || (portholesOpen && doorsStuck && backsOut && steering));
   // No damage at all is a storm ship's question too (every cover tight),
   // a rocks ship's (no tear, and she sails safely past) and an air raid's
@@ -651,7 +659,8 @@ export default function WhatIfEditor({
   else if (fire) count = fireChoiceText(water, seaCocks);
   else if (adrift)
     count = fireStarts ? "The real days" : "No fire: home on time";
-  else if (crushed) count = "The real days in the ice";
+  else if (crushed)
+    count = iceHolds ? "The real days in the ice" : "The ice lets go";
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -943,6 +952,36 @@ export default function WhatIfEditor({
           </div>
         )}
 
+        {crushed && (
+          <div
+            role="group"
+            aria-label="The ice"
+            className="flex max-w-md flex-col items-center gap-1 self-center"
+          >
+            <button
+              type="button"
+              data-testid="whatif-ice-holds"
+              aria-pressed={iceHolds}
+              aria-label={ICE_LETS_GO_TOGGLE.aria(iceHolds)}
+              aria-describedby={`${helpId}-ice-holds`}
+              onClick={() => setIceHolds((v) => !v)}
+              className={`${iceHolds ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+            >
+              <Icon
+                name={iceHolds ? ICE_LETS_GO_TOGGLE.icon : "afloat"}
+                className="size-7 shrink-0"
+              />
+              {ICE_LETS_GO_TOGGLE.label(iceHolds)}
+            </button>
+            <p
+              id={`${helpId}-ice-holds`}
+              className="text-center text-xs leading-snug text-slate-300"
+            >
+              {ICE_LETS_GO_TOGGLE.help}
+            </p>
+          </div>
+        )}
+
         {mine && (
           <div
             role="group"
@@ -1200,6 +1239,7 @@ export default function WhatIfEditor({
                   setBacksOut(true);
                   setSteering(true);
                   setFireStarts(true);
+                  setIceHolds(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1284,7 +1324,9 @@ export default function WhatIfEditor({
                                         ids: [],
                                         fireNeverStarts: !fireStarts,
                                       }
-                                    : { ids }
+                                    : crushed
+                                      ? { ids: [], iceLetsGo: !iceHolds }
+                                      : { ids }
                 )
               }
               className={`${PRIMARY} min-w-36 disabled:cursor-not-allowed disabled:opacity-40`}

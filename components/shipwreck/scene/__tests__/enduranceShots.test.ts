@@ -1,4 +1,5 @@
 import {
+  ENDURANCE_LEAD_TIMES as L,
   ENDURANCE_TIMES as T,
   endurance,
 } from "@/lib/shipwreck/ships/endurance";
@@ -90,5 +91,24 @@ describe("the Endurance's shots", () => {
     expect(Math.hypot(camp.pos[0], camp.pos[2])).toBeGreaterThan(
       Math.hypot(CAMP.x, CAMP.z)
     );
+  });
+
+  it('follows her up the lead in her What if "The ice lets go"', () => {
+    const free = {
+      events: [],
+      sankAtT: null,
+      brokeAtT: null,
+    } as unknown as Parameters<typeof cinematicShot>[0];
+    expect(cinematicShot(free, 100, "endurance", true, true)).toBe("ice-days");
+    expect(cinematicShot(free, L.lead, "endurance", true, true)).toBe(
+      "ice-lead"
+    );
+    expect(cinematicShot(free, L.shelter, "endurance", true, true)).toBe(
+      "ice-lead"
+    );
+    // Behind her, looking ahead (three +x is her heading).
+    const v = enduranceView("ice-lead", ctx(L.sails));
+    expect(v.pos[0]).toBeLessThan(0);
+    expect(v.target[0]).toBeGreaterThan(30);
   });
 });

@@ -19,7 +19,9 @@ import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
   CRACK,
+  FREE_LEAD,
   footprintOf,
+  freeLeadOpenAt,
   hash01,
   iceBlocks,
   leadOpenAt,
@@ -79,6 +81,8 @@ interface PackIceProps {
 
 export default function PackIce({ store, runtime, spec }: PackIceProps) {
   const sankAtT = useStore(store, (s) => s.track?.sankAtT ?? null);
+  // Her What if "The ice lets go" (R8): a long lead ahead, no heaps.
+  const free = spec.iceLetsGo === true;
   const fp = useMemo(() => footprintOf(spec), [spec]);
 
   // The sea's ice: the pool and the crack are fixed, the lead opens.
@@ -105,7 +109,7 @@ export default function PackIce({ store, runtime, spec }: PackIceProps) {
 
   // The blocks.
   const blocks = useMemo(() => {
-    const list = iceBlocks(spec, sankAtT);
+    const list = iceBlocks(spec, sankAtT, free);
     const geo = slabGeometry();
     const { material, uT } = timedLambert({ bright: BLOCK_BRIGHT });
     const mesh = new InstancedMesh(geo, material, list.length);
@@ -132,7 +136,7 @@ export default function PackIce({ store, runtime, spec }: PackIceProps) {
     geo.setAttribute("aWin", new InstancedBufferAttribute(winArr, 2));
     mesh.instanceMatrix.needsUpdate = true;
     return { mesh, geo, material, uT };
-  }, [spec, sankAtT]);
+  }, [spec, sankAtT, free]);
   useEffect(
     () => () => {
       blocks.geo.dispose();
@@ -142,11 +146,14 @@ export default function PackIce({ store, runtime, spec }: PackIceProps) {
     [blocks]
   );
 
-  const [la, lb] = useMemo(() => leadSizeOf(fp), [fp]);
+  const [la, lb] = useMemo(
+    () => (free ? FREE_LEAD : leadSizeOf(fp)),
+    [fp, free]
+  );
   useFrame(() => {
     const t = store.getState().t;
     blocks.uT.value = t;
-    const open = leadOpenAt(t, sankAtT);
+    const open = free ? freeLeadOpenAt(t) : leadOpenAt(t, sankAtT);
     ice.lead[2] = la * open;
     ice.lead[3] = lb * open;
     blocks.mesh.visible = !runtime.dive;

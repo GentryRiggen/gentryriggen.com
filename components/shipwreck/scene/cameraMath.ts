@@ -857,7 +857,8 @@ export function cinematicShot(
   ship: ShipId = "titanic",
   /** False for a run with no holes (the title's calm ship). */
   hit = true,
-  /** The Carnival Triumph's What if with no fire (her R11). */
+  /** The Carnival Triumph's What if with no fire (her R11), or the
+   *  Endurance's with the ice letting go (her R8). */
   calm = false
 ): ShotId {
   if (ship === "lusitania") return hit ? lusitaniaShot(track, t) : "afternoon";
@@ -872,7 +873,8 @@ export function cinematicShot(
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
-  if (ship === "endurance") return hit ? enduranceShot(track, t) : "ice-calm";
+  if (ship === "endurance")
+    return hit ? enduranceShot(track, t, calm) : "ice-calm";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -1601,6 +1603,7 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "ice-masts":
     case "ice-buried":
     case "ice-dive":
+    case "ice-lead":
       return enduranceView(shot, ctx);
     case "storm":
     case "storm-beam":
