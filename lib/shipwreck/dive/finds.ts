@@ -1128,9 +1128,9 @@ const ENDURANCE: readonly DiveFind[] = [
     name: "A sea lily",
     line: "A bright yellow sea lily growing on her deck.",
     fact: "A sea lily looks like a flower on a stalk, but it is an animal, a cousin of the starfish. It catches tiny bits of food that drift down in the dark.",
-    // By her starboard rail amidships (ours: her deck at x 3 is 5.36 m,
-    // her side 3.72 m out).
-    where: { on: "hull", x: 3, y: -3.1, z: 5.4 },
+    // On her deck amidships, inside her starboard rail (ours: her deck at
+    // x 3 is 5.36 m, her side 3.72 m out).
+    where: { on: "hull", x: 3, y: -2.2, z: 5.4 },
     look: "lily",
     source: S.enduranceLs,
   },
