@@ -1,6 +1,7 @@
 import { shownAtClock, storyClockS } from "../../ships/clockLapse";
+import type { RammerSpec } from "../../ram/types";
 import type { Opening, ShipSpec } from "../../ships/types";
-import { lapseRun, simulate } from "../run";
+import { lapseRun, rammerOnOneClock, simulate } from "../run";
 import { wingShip } from "./testShips";
 
 /**
@@ -96,5 +97,59 @@ describe("lapse physics (the Andrea Doria's R5)", () => {
       pumpsOn: { t: 100, m3s: 1 } as unknown as ShipSpec["pumpsOn"],
     };
     expect(() => lapseRun(pumped, [], {})).toThrow(/pumpsOn/);
+    const toSea: ShipSpec = {
+      ...lapsed,
+      headway: { startMs: 0, pathToSea: [[0, 0, 0, 0]] },
+    };
+    expect(() => lapseRun(toSea, [], {})).toThrow(/headway\.pathToSea/);
+    const lateCasing: ShipSpec = {
+      ...lapsed,
+      casings: [{ ...HOLE, t: 60 }],
+    };
+    expect(() => lapseRun(lateCasing, [], {})).toThrow(/casings\.t/);
+    // A casing open from the start has no time to move.
+    expect(() =>
+      lapseRun({ ...lapsed, casings: [HOLE] }, [], {})
+    ).not.toThrow();
+  });
+
+  describe("her rammer's shown seconds (run-in to bow out)", () => {
+    const rammer: RammerSpec = {
+      kind: "stockholm",
+      hitX: 0,
+      side: "starboard",
+      angleDeg: 60,
+      speedKn: 15,
+      approachS: 30,
+      holdS: 3,
+    };
+    const rammed: ShipSpec = { ...lapsed, rammer, preRollS: 30 };
+
+    it("runs a ram inside the lapse's ×1 piece", () => {
+      expect(rammerOnOneClock(rammed)).toBe(true);
+      expect(() => lapseRun(rammed, rammed.realNight, {})).not.toThrow();
+    });
+
+    it("refuses a hold that runs into the fast clock", () => {
+      const longHold: ShipSpec = {
+        ...rammed,
+        rammer: { ...rammer, holdS: 700 },
+      };
+      expect(rammerOnOneClock(longHold)).toBe(false);
+      expect(() => lapseRun(longHold, [], {})).toThrow(/rammer/);
+    });
+
+    it("refuses a run-in on a lapse fast before the blow", () => {
+      const fastBefore: ShipSpec = {
+        ...rammed,
+        clockLapse: [
+          [-10, -50],
+          [0, 0],
+          [600, 600],
+        ],
+      };
+      expect(rammerOnOneClock(fastBefore)).toBe(false);
+      expect(() => lapseRun(fastBefore, [], {})).toThrow(/rammer/);
+    });
   });
 });

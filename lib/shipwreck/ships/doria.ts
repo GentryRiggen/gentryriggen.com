@@ -115,8 +115,12 @@ import type {
  *   minutes, ×8 through the night, ×3 from 8:30 in the morning for the
  *   capsize), and `lapsePhysics`: the sim runs her eleven hours in clock
  *   seconds and re-times the finished track to shown seconds (sim README,
- *   "Lapse physics"). Her way down plays ×2 (`descentTimeScale`), ×6 with
- *   the lapse's ×3, as every ship's.
+ *   "Lapse physics"). Her way down: `descentTimeScale` 2 runs two
+ *   seconds of physics per second of her clock, and the lapse's last
+ *   piece (×3, held past 9:30 AM) three clock seconds per shown second,
+ *   so six seconds of physics per shown second: every other ship's
+ *   `DESCENT_TIME_SCALE` (6). Checked in `sim/run.ts` (`step`: `realT`
+ *   by dt, `t` by dt / descentScale, the track's times `shownOf(t)`).
  * - R6: tuned only what no source gives (each value above marked ours,
  *   calibrated); each value is in the sim README's "The Andrea Doria's
  *   calibration".
@@ -798,7 +802,8 @@ export const doria: ShipSpec = {
   // The Stockholm's run-in before the blow (R2).
   preRollS: 30,
   rammer: RAMMER,
-  // Her way down ×2, ×6 with the lapse's ×3 (R5).
+  // Her way down ×2 on her clock; with the lapse's ×3 (held past 9:30
+  // AM) six seconds of physics per shown second, as every ship's (R5).
   descentTimeScale: 2,
   endS: DORIA_TIMES.end,
   // She lands as physics leaves her (no rule eases her over or upright).

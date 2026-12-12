@@ -2792,6 +2792,10 @@ function holdPose(g: IceGrip, b: Body, c: number): void {
 }
 
 /**
+ * Not for lapse physics: this step turns shown seconds into clock
+ * seconds itself (`storyClockS`), which on a run already on her clock
+ * would count the lapse twice; `lapseRun` refuses `iceGrip`.
+ *
  * One step of the ice's hold (`spec.iceGrip`, a rule) on the whole hull,
  * from shown `t0` to `t1`: her pose is the pace's (`holdPose`), and her
  * water (openings, joins, pumps) steps through the story-clock seconds
@@ -3342,9 +3346,19 @@ const now = () =>
  * moved onto her story clock (`storyClockS`), and the clock's shown second
  * (`shownAtClock`) for the track. Her spec's times are shown seconds, as
  * every ship's; the run steps her clock seconds. Only the times her story
- * can have are moved (her openings', her scripted events', her headway's,
- * `endS`, `shelter` and the run's `endT`); a spec with any other timed
- * field is refused rather than run half on each clock.
+ * can have are moved (her openings', her scripted events', her headway's
+ * profile and turn, `endS`, `shelter` and the run's `endT`); a spec with
+ * any other timed field is refused rather than run half on each clock
+ * (whole: `bomb` with its near misses, `heel` with its rock and muster,
+ * `torpedo` with its stagger and finisher, `iceGrip`, `aground`'s pace,
+ * the wave and the storm; and her own openings with a time: casings, sea
+ * cocks, shoal and deck openings, which the run adds unmoved).
+ *
+ * Her rammer's times (`preRollS`, `rammer.approachS`, `rammer.holdS`) are
+ * shown seconds the scene plays the ram by, while the blow's hole opens on
+ * her clock at 0: the two agree only if the lapse runs ×1, clock = shown,
+ * from the start of the run-in to the bow coming out. A lapse that does
+ * not (`rammerOnOneClock`) is refused.
  */
 export function lapseRun(
   spec: ShipSpec,
@@ -3372,8 +3386,14 @@ export function lapseRun(
       ["pumpsOn", spec.pumpsOn],
       ["aground", spec.aground],
       ["rideOut", spec.rideOut],
+      ["torpedo", spec.torpedo],
       ["headway.path", spec.headway?.path],
+      ["headway.pathToSea", spec.headway?.pathToSea],
       ["doors.shrink", spec.doors?.find((d) => d.shrink)],
+      ["casings.t", spec.casings?.find((o) => o.t)],
+      ["seaCocks.t", spec.seaCocks?.find((o) => o.t)],
+      ["shoalOpenings.t", spec.shoalOpenings?.find((o) => o.t)],
+      ["deckOpenings.t", spec.deckOpenings?.find((o) => o.t)],
     ] as const
   ).filter(([, v]) => v !== undefined);
   if (unsupported.length > 0)
@@ -3381,6 +3401,10 @@ export function lapseRun(
       `${spec.id}: lapsePhysics cannot run ${unsupported
         .map(([k]) => k)
         .join(", ")}`
+    );
+  if (!rammerOnOneClock(spec))
+    throw new Error(
+      `${spec.id}: lapsePhysics needs the clock at ×1 through her rammer's run-in and hold`
     );
   const clock = (t: number) => storyClockS(spec, t);
   const timed = <T extends { t?: number }>(o: T): T =>
@@ -3412,6 +3436,26 @@ export function lapseRun(
     opts: opts.endT === undefined ? opts : { ...opts, endT: clock(opts.endT) },
     shown: (c: number) => shownAtClock(spec, c),
   };
+}
+
+/**
+ * Does her lapse run ×1 (clock = shown) through her rammer's window, from
+ * the start of the run-in (`-preRollS` or `-rammer.approachS`, the
+ * earlier) to the bow coming out (`rammer.holdS`)? The lapse is linear
+ * between its pairs, so checking the window's ends and every pair inside
+ * it is enough. No rammer: true.
+ */
+export function rammerOnOneClock(spec: ShipSpec): boolean {
+  const r = spec.rammer;
+  if (!r) return true;
+  const from = -Math.max(spec.preRollS ?? 0, r.approachS ?? 0);
+  const to = r.holdS ?? 0;
+  const inside = (spec.clockLapse ?? [])
+    .map(([realT]) => realT)
+    .filter((t) => t > from && t < to);
+  return [from, to, ...inside].every(
+    (t) => Math.abs(storyClockS(spec, t) - t) < 1e-6
+  );
 }
 
 export function createSimRunner(
