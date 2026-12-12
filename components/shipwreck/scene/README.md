@@ -1377,3 +1377,99 @@ ours unless it says otherwise.
   289k before her scene); docked at Mobile at night with the city, four
   tugs and the hearts, 56 / 297k (screenshots, not budgeted). Her calm
   night like the Icon (`shipwreck-triumph`) is unchanged: 48 / 290k.
+
+## The Endurance's month in the ice
+
+Shackleton's Endurance, beset in the Weddell Sea, from the heel of 18
+October 1915 to the evening of 21 November when the floes let her go
+(spec R9; her data and times in `lib/shipwreck/ships/endurance.ts`,
+`ENDURANCE_TIMES`). Her story shows what the sim and the record say, and
+nothing scary about the men: they are safe on the ice. No dogs and no
+cat anywhere. Sources are marked [S] for Shackleton's _South_ (1919);
+every size, colour and place without a mark is ours.
+
+| File                 | What                                                                                                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `polarDays.ts`       | Pure: her polar sun from her latitude, the date and her clock, and the light keys (dusk, blue hour, sunset, golden hour, low midday).                                                                                   |
+| `enduranceIce.ts`    | Pure: the ice's layout (footprint, ridges, the ice heaped on her, the lead's opening and closing), the penguins' poses, the camp, her boats' places on the floe, the rig's falls, the squeeze curve and her scene cues. |
+| `PackIce.tsx`        | Writes `runtime.ice` (the lead, the pool, the penguins' crack) for the sea and draws every block as one instanced mesh, each shown from its own time (`aWin`).                                                          |
+| `Sea.tsx` (`ICE`)    | The floe itself, inside the sea's shader: snow, seams, pressure ridges' feet, far leads, the grey pool round her, the lead, the crack.                                                                                  |
+| `timedLambert.ts`    | A Lambert material whose vertices (or instances) show only inside their time window (`aWin` against `uT`): no per-frame uploads.                                                                                        |
+| `enduranceModels.ts` | The camp (tents, sledges, stores, six men, the look-out), an emperor penguin and her ensign, as plain triangle lists.                                                                                                   |
+| `EnduranceScene.tsx` | Mounts the camp, the penguins and the ensign (three draws), turns her rig parts as they fall, and sets her lights rule.                                                                                                 |
+| `enduranceShots.ts`  | Pure: her cinematic shots (`enduranceShot`, `enduranceView`).                                                                                                                                                           |
+
+- **The ice** is drawn by the sea's own shader (`settings.ice`, the
+  `ICE` define), since a separate floe plane z-fought with the sea. Snow is lit
+  like three's Lambert from the day's sun and sky (`ICE_BRIGHT`). No
+  mirror pass under the ice (`REFLECTION_SIZE` 0), which is most of why
+  her story draws fewer calls than her calm night. The pressure ridges,
+  the ice heaped against her and the jumble left when the lead closes are
+  one instanced draw of tumbled slabs (`iceBlocks`). The lead round her
+  opens at `release` and closes over her `LEAD_CLOSE_AFTER_S` after she is
+  gone, over `LEAD_CLOSE_S`.
+- **Her heading** in the pack is ours (no source gives it): 15°, so the
+  late afternoon sun lights her port side.
+- **Polar light** (`polarDays.ts`): the sun worked out for 69° 6′ S on
+  her clock, 33° up at noon on 24 October and 9° under at midnight, a
+  degree under by 21 November. South's "twenty-two and a half hours of
+  daylight" [S] is light to work by, not the sun up (about 17 hours):
+  so her nights are a deep-blue dusk, never black (a ruling).
+- **Set pieces at their clock times:**
+  - the heel to port at 16:45 on 18 October, the ice heaped on her
+    starboard side, upright at 19:45;
+  - the squeeze at 18:45 on 24 October and the night's pumping, slabs
+    piling up her quarter;
+  - eight emperor penguins out of a crack off her port bow at 19:05 on
+    26 October [S], walking a little way toward her, then standing and
+    looking about; they go back into the crack once the boats are down
+    (ours);
+  - her three boats lowered to the floe from 21:00 on 26 October, on
+    sledges with the stores "a little way from the ship" [S] (`Effects`
+    puts them on `SLEDGE_H` sledges, no lanterns, no rowing);
+  - the climax at 16:00 on 27 October: her rudder gone; all hands on the
+    ice at 17:00; the camp pitched (two pole tents, three hoop tents [S],
+    six men, stores, the boats);
+  - from 17:00 only her stern light burns (`runtime.lightsRule`: the
+    fires drawn [S]) until the squeeze cuts it at 03:00 on 28 October,
+    when the bowsprit comes down (ours: the time);
+  - the masts at 10:00 on 28 October: the fore-topmast and its yards
+    over to starboard, the fore yard hanging by its port arm [S], the
+    main above its stump over her starboard side onto the floe. The
+    funnel, the mizzen and the lower foremast stand. The wires of a
+    fallen spar are let go (`RIG_WIRES_LET_GO`) instead of stretching
+    into the sky;
+  - from 1 November her bows buried in the ice, the look-out at the camp
+    (planks on spars, a mast with a flag [S]) and her blue ensign at her
+    stern;
+  - 16:55 on 21 November: the lead opens, she dives stern up, and the
+    ice closes over her.
+- **One camp** about 130 m off her starboard bow, not South's moves to a
+  second floe, Dump Camp and Ocean Camp a mile and a half off (a
+  departure: at that distance she would be a speck). The move to Ocean
+  Camp is not shown.
+- **Cameras** (`enduranceShots.ts`): the title circles her far off and
+  high (`ice-calm`); the heel off her port side; the squeeze close on her
+  stern; the penguins low beside their crack, aimed between them and
+  her; the boats off her starboard quarter; the camp from behind it; her
+  stern light; the masts; from Ocean Camp a cycle every 80 s of her
+  buried bows, the camp and her days; the dive from the camp's side,
+  held until the ice has closed; then her bow and the wreck. Her bridge
+  and stern views in `CameraRig` sit on her short bridge deck and her
+  counter. The pinned story shots (`storyShotFraming`) changed for her
+  only.
+- **Sounds** (`audio/cues.ts`, `voices.ts`, `beds.ts`): the ice's crack
+  at the heel, the squeeze, the planks, the climax and the light cut;
+  her timbers groaning with `squeezeAt` (from a quarter of its height,
+  slower when it is low); two crashes as the masts land; three penguin
+  calls. All are scheduled (`ENDURANCE_SCENE_CUES`), so they play at
+  every speed. On the ice the wind is a light breeze (`ICE_BREEZE`), the
+  sea a quarter of its usual bed, and no engines.
+- **Numbers** (high tier, `e2e/perf.spec.ts`): `shipwreck-endurance`
+  (her on the Titanic's calm night like the Triumph) 55 draws, 60k
+  triangles (83 before her rig went into her paint and line meshes; the
+  Triumph's is 48); `shipwreck-endurance-ice` (her story at Ocean Camp,
+  cinematic) 39 draws, 81k triangles.
+- **Not done:** the wheel-house taken to Ocean Camp as its galley [S]
+  stays on her; her stern lamp's glow is small at a distance; checked in
+  Chromium only, not yet on an iPad.
