@@ -535,27 +535,41 @@ interface BandSpec {
   buf?: GeoBuffer;
   /** A painted roof's cells whose middle passes `test` go to `buf`. */
   roofRoute?: { test: (c: V3) => boolean; buf: GeoBuffer };
+  /**
+   * How far forward a point at x, share k (0 foot, 1 top) up the band, is
+   * moved (a raked front, `Block.rakeFwd`); none by default.
+   */
+  lean?: (x: number, k: number) => number;
 }
 
 function band(ctx: Ctx, o: BandSpec): void {
   const paint = o.buf ?? o.roofBuf ?? ctx.d.paint;
   const walls = o.buf ?? o.wallBuf ?? paint;
   const rowsWall = [0, 0.5, 1];
+  // A point's x at height share k up the band (leaning forward if asked).
+  const lean = o.lean;
+  const xk = lean ? (x: number, k: number) => x + lean(x, k) : (x: number) => x;
   const port = grid(ctx, walls, o.x0, o.x1, (x) => ({
-    p: rowsWall.map((k): V3 => [x, o.yr(x)[1], o.zb(x) + o.h * k]),
+    p: rowsWall.map((k): V3 => [xk(x, k), o.yr(x)[1], o.zb(x) + o.h * k]),
     color: repeat(o.wall, 3),
   }));
   if (!port) return;
   const stbd = grid(ctx, walls, o.x0, o.x1, (x) => ({
-    p: rowsWall.map((k): V3 => [x, o.yr(x)[0], o.zb(x) + o.h * (1 - k)]),
+    p: rowsWall.map((k): V3 => [
+      xk(x, 1 - k),
+      o.yr(x)[0],
+      o.zb(x) + o.h * (1 - k),
+    ]),
     color: repeat(o.wall, 3),
   }));
   const across = (x: number, z: number, n: number, down = false): V3[] => {
     const [lo, hi] = o.yr(x);
     const out: V3[] = [];
+    // The roof (not the underside) at the top of a leaning band.
+    const xr = xk(x, down ? 0 : 1);
     for (let k = 0; k <= n; k += 1) {
       const t = k / n;
-      out.push([x, down ? lo + (hi - lo) * t : hi + (lo - hi) * t, z]);
+      out.push([xr, down ? lo + (hi - lo) * t : hi + (lo - hi) * t, z]);
     }
     return out;
   };
@@ -618,10 +632,10 @@ function band(ctx: Ctx, o: BandSpec): void {
     quad(
       walls,
       [
-        [x, lo, z],
-        [x, hi, z],
-        [x, hi, z + o.h],
-        [x, lo, z + o.h],
+        [xk(x, 0), lo, z],
+        [xk(x, 0), hi, z],
+        [xk(x, 1), hi, z + o.h],
+        [xk(x, 1), lo, z + o.h],
       ],
       facing,
       o.wall
@@ -887,8 +901,13 @@ function buildBlocks(ctx: Ctx, blocks: Block[]): void {
   for (const b of blocks) {
     const zb = (x: number) => r.deckZ(b.deck, x) + (b.dz ?? 0);
     const R = b.roundFwd ?? 0;
+    const RA = b.roundAft ?? 0;
     const hw = (x: number): number => {
       const w = b.halfWidth ?? Math.max(0, edge(x) - (b.inset ?? 0));
+      if (RA > 0 && x < b.x0 + RA) {
+        const t = Math.min(1, (b.x0 + RA - x) / RA);
+        return w * Math.sqrt(Math.max(0, 1 - t * t));
+      }
       if (R <= 0 || x <= b.x1 - R) return w;
       const t = Math.min(1, (x - (b.x1 - R)) / R);
       return w * Math.sqrt(Math.max(0, 1 - t * t));
@@ -899,6 +918,7 @@ function buildBlocks(ctx: Ctx, blocks: Block[]): void {
     }
     const roof: BandSpec["roof"] =
       b.roof === "pine" || b.roof === "pitch" ? "deck" : b.roof;
+    const rake = b.rakeFwd;
     const o: Omit<BandSpec, "yr"> = {
       x0: b.x0,
       x1: b.x1,
@@ -923,6 +943,13 @@ function buildBlocks(ctx: Ctx, blocks: Block[]): void {
       ...(b.walkHidden ? { buf: ctx.d.walkHidden } : {}),
       ...(b.walkHiddenRoof
         ? { roofRoute: hiddenRoof(b.walkHiddenRoof, ctx) }
+        : {}),
+      ...(rake
+        ? {
+            lean: (x: number, k: number) =>
+              ((rake.foot ?? 0) + rake.lean * k) *
+              Math.min(1, Math.max(0, (x - (b.x1 - rake.over)) / rake.over)),
+          }
         : {}),
     };
     const strip = b.strip;
