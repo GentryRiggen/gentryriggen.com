@@ -41,4 +41,7 @@ file a new ship touched.
    dive site and finds. Screenshots.
 5. **Release (R14).** e2e for her story, What if and a crossover; perf;
    version 1.44.0 and changelog; one combined review; game-release-review;
-   PR. Stop at a green PR (no merge).
+   PR. Rebase on origin/main first (keep 1.44.0). Merge on green CI and
+   deploy (Gentry: get it deployed): squash-merge, confirm the main deploy
+   finishes and live /shipwreck/versions shows 1.44.0. Fix forward if CI
+   fails.
