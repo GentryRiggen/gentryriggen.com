@@ -44,6 +44,10 @@ const SUB_CHAR_W = 6.2;
 /** Added to a two-line name's rank: before anything not picked. */
 const SUB_FIRST = 1e9;
 const GAP = 4;
+/** Kept clear of the screen's sides, px: `labelWidth` is an estimate, and
+ *  a name of wide letters (the Endurance's, at the row's end, 1.44) draws
+ *  a few px wider than it. */
+const EDGE = 6;
 /** Smaller than this on screen, a thing carries no name (unless picked):
  *  low enough that, on a wide screen, the 90 m American Heritage standing
  *  and the Carpathia and the Atlantic Asphalt lying down are named
@@ -136,7 +140,10 @@ export function placeLabels(
     if (z.x < 0 || a.x > size.w) continue;
     const text = p.item.shortName;
     const half = labelWidth(text, sub) / 2;
-    const x = Math.min(size.w - half, Math.max(half, (a.x + z.x) / 2));
+    const x = Math.min(
+      size.w - half - EDGE,
+      Math.max(half + EDGE, (a.x + z.x) / 2)
+    );
     candidates.push({
       id: p.item.id,
       text,
