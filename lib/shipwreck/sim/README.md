@@ -1051,6 +1051,37 @@ floating on a sealed deckhouse is far less stable than one the right way
 up); her roll's inertia is her beam's (`ROLL_GYRATION`), so a tall hull
 turns over faster than a real one would.
 
+## Lapse physics (the Andrea Doria, 1.45)
+
+A time-lapse story (`clockLapse`) plays hours of her clock in minutes of
+the player's. Every other ship's sim steps shown seconds, so a lapse
+only changes the clock on screen. The Andrea Doria's eleven hours must
+still be eleven hours of physics (her spec's R5: a time-lapse film of
+real physics), so `lapsePhysics: true` runs her on her clock instead
+(`lapseRun`, `run.ts`):
+
+- Her spec's times stay shown seconds, as every ship's. The run moves
+  every time it can have onto her clock (`storyClockS`): her openings'
+  `t`, her scripted events', her headway's `profile` and `turn`, `endS`,
+  `shelter` and the run's `endT`.
+- The sim steps her clock seconds; every time it writes (frames, her
+  break, her sinking, the run's end) is re-timed to shown seconds by
+  `shownAtClock` (the world's `shown`).
+- A spec with any other timed field (`cargoOff`, `hoses`, `iceGrip`,
+  `bomb`, `wave`, `storm`, `heel`, `blackout.atT`, `pumpsOn`, `aground`,
+  `rideOut`, `headway.path`, a shrinking door) is refused with an error
+  rather than run half on each clock.
+- A crossover (`ships/crossover.ts`) copies `lapsePhysics` with the lapse:
+  every ship in the Doria's night runs on her clock.
+
+`__tests__/lapsePhysics.test.ts` (fast lane, a box ship) checks that an
+hour of her clock plays in the lapse's shown time, that the run is the
+clock run's physics frame for frame, re-timed, that a lapse without it
+still runs in shown seconds, that timed openings move onto her clock,
+and that a story it cannot run on one clock throws. Her run is about 11 s in
+Node (4 s to 9.35 h, the rest her capsize and sinking at the sim's fast
+step); the Titanic's is 0.6 s.
+
 ## API notes
 
 - A track always has at least one frame (the ship at t = 0, a placeholder
@@ -3042,6 +3073,31 @@ sink?", _Polar Record_ (2025) [PR]; Royal Museums Greenwich [RMG]; NPR
 | Sea                   | 3,008 m, still; no shelter                                                                                                                                                                                               | her wreck's depth [NPR]                                                        |
 | Her rest              | upright and level, her bow ploughed 1 m into the floor (`bowPloughM`; the liners' 15 m would bury her to her deck)                                                                                                       | upright [NPR], [RMG]; flat, undisturbed floor [WP]; 1 m ours                   |
 
+## The Andrea Doria and the Stockholm's data and sources
+
+The Andrea Doria's night, 25–26 July 1956, and the Stockholm that struck
+her (spec `docs/superpowers/specs/2026-12-12-shipwreck-doria-design.md`,
+rulings R1–R7; every number and its source is in the headers of
+`ships/doria.ts` and `ships/stockholm.ts`, "ours" where none is
+published). Sources: Wikipedia, "SS Andrea Doria" [WP-AD] and "MS
+Stockholm (1946)" [WP-St]; S. Halpern's analysis from both ships' course
+recorders (2008) [Hal]; andreadoria.org [ADo]; SNAME, "Alive on the
+Andrea Doria" [SNAME]; PBS, Lost Liners [PBS].
+
+| Value        | The Andrea Doria                                                                                                                               | The Stockholm                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Size         | 213.8 m overall, 199 m LBP (ours), 27.5 m beam, 9.1 m draught [WP-AD]                                                                          | 160 m overall, 150 m LBP (ours), 21 m beam, 7.9 m draught [WP-St]              |
+| Displacement | 30,010 t (what her hull gives at 9.1 m; ours)                                                                                                  | 15,260 t (ours, the same way)                                                  |
+| GM           | 1.05 m (ours, calibrated within "over 3.3 ft" [SNAME])                                                                                         | ours (header)                                                                  |
+| Spaces       | eleven, bulkheads to A Deck [WP-AD]; the deep-tank room is three cells (five tanks a side, empty, and a middle passage) [ADo]                  | bulkheads to her Main Deck; the collision bulkhead 15 m behind her stem (ours) |
+| Over A Deck  | tween rooms each side and a middle one; A Deck's openings down, doors across, a weir over the bulkhead tops (all ours, calibrated)             |                                                                                |
+| Casings      | her engine and boiler casings, 2 m² each, open to the sea only past her beam ends (`casings`; ours, calibrated)                                |                                                                                |
+| The blow     | about 11:10 PM [Hal]; 21.8 knots, then 15.6 a few seconds after [Hal]; the Stockholm at 18.5 knots, 56° [Hal]                                  | her bow crushed (`crushOpenings`): only her fore peak floods                   |
+| Her hole     | the measured V, 15.24 m (50 ft) wide at her Upper Deck to a point under the water [ADo] [PBS], into the starboard tanks and the generator room |                                                                                |
+| Sea          | 75 m [WP-AD], calm, fog                                                                                                                        | the Doria's                                                                    |
+| Her time     | `DORIA_CLOCK_LAPSE` (×1 for ten minutes, ×8 through the night, ×3 from 8:30 AM) with lapse physics (above)                                     |                                                                                |
+| Her rest     | on her starboard side on the 75 m floor [WP-AD]                                                                                                | no wreck (`noWreck`, as the Storstad)                                          |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3882,6 +3938,94 @@ about 04:00 on the 25th and held near 0 through 26 October 19:00; 26 t at
 ice lets her go. The pump-story values leave her end where it is (46 s
 after the release); her deck seams move it 43–49 s and KG 2.7–3.1 m 46–47
 s, always bows first, 25.3° by the head at most.
+
+### The Andrea Doria's calibration
+
+Tuned only what no source gives (R6), each value marked "ours,
+calibrated" in `ships/doria.ts`; the sim decides every hour after the
+blow (no rule lists, rolls or sinks her). `sim/__tests__/doria.test.ts`
+pins the bands.
+
+| Value                    | Calibrated       | What it does                                                                                        |
+| ------------------------ | ---------------- | --------------------------------------------------------------------------------------------------- |
+| GM (`DORIA_GM`)          | 1.05 m (KG 9.44) | "over 3.3 ft" [SNAME]; her first list                                                               |
+| Tanks' inner bulkhead    | 1.5 m off centre | how much of her starboard side floods at once (the five tanks) and how much air the port five keep  |
+| Torn bulkhead and tunnel | 0.5 m²           | the generator room's flooding from the tanks [ADo] [SNAME]                                          |
+| A Deck's openings down   | 0.0005 m²/m      | how fast her tween rooms' water reaches the spaces under A Deck                                     |
+| Doors across tween rooms | 0.0005 m²/m      | how fast water crosses to her low side                                                              |
+| Weir over bulkhead tops  | 0.003 m          | how fast water runs fore and aft along A Deck (the night's slow growth)                             |
+| Casings                  | 2 m² each        | her machinery spaces flood once she is past her beam ends, so she sinks instead of floating keel up |
+
+What the sim gives, against R6's bands (clock time after 11:10 PM):
+
+| Target (history)                           | Band                     | The sim                                                           |
+| ------------------------------------------ | ------------------------ | ----------------------------------------------------------------- |
+| List by 5 min (18° "within minutes")       | 14–22°                   | 15.2°                                                             |
+| List through the first hours (about 22°)   | 18–28°                   | 15–17° to 12:40, 18° at 1:10 AM, 23° at 5:10 AM, 25.6° at 7:10 AM |
+| Past 40° (about 40° when the captain left) | about 9:00 AM            | 8:15 AM                                                           |
+| About 50° just after 10 AM, then 90° fast  | (none)                   | 50° at 8:40, 90° about 9:10                                       |
+| Gone (10:09 AM)                            | 9.5–12.5 h               | 10.9 h, 10:02 AM                                                  |
+| At rest                                    | her starboard side, 75 m | 79°, on the 75 m floor                                            |
+
+The closest honest result, not forced: her first one and a half hours
+sit a degree or two under the band's 18° (15–17°), and she rolls past 50°
+about an hour and a half early, yet is gone on time. Her slow growth
+through the night is the water running along A Deck over the bulkhead
+tops. Without the casings her machinery spaces hold their air and she
+floats keel up for good; openings down through A Deck into her machinery
+instead (0.005–0.02 m²) give a flat 16.5° all night. The R1 wing
+fuel tanks along her machinery are left out (nearly empty and never
+holed; their cells cost run time on an iPad for no change the sim shows).
+
+The What ifs (`whatIf.ts`, the Doria only):
+
+- **They pass the right way** (`steering`, `canPassBy`; the Heritage's
+  toggle): the Stockholm turns away and the two pass; she keeps her way
+  (`steeringWorksSpec` holds her headway's first speed) and floats dry,
+  level.
+- **Tanks full of sea water** (`tanks`, `ships/tanksFull.ts`): her ten
+  deep tanks filled from the tank top to C Deck (ours) at 0.95, 1,398 t of
+  ballast low in her (KG 9.21); the cells keep only what the tanks leave.
+  The blow lists her 7.6° and she floats with 4,432 t aboard, 1.4° of
+  trim (that night her tanks were empty [ADo]).
+
+### The Stockholm and the Doria's crossovers
+
+The blow (R7, `sim/__tests__/stockholm.test.ts`): the ram model on the
+two real specs (the Stockholm at 18.5 knots, 56°, the Doria at 21.8)
+crushes the Stockholm's bow 12.9 m and holes the Doria 227 m², 48.7 m² of
+it under the water, 27 m long, 4.2–18.2 m over her keel, dragged aft into
+the boiler and generator rooms (the Doria stopped: 167 m², 54 m² under
+the water, into her tanks). The measured V is 123 m², about 24 m² under
+the water: the model's hole is about twice it, so her real night uses the
+V, never the model's hole (ram README, "The Doria's top and bottom
+widths"). The Doria's `rammer` pins the crush and approach within ±10%.
+Her crushed bow floods only her fore peak (the crush stops short of her
+collision bulkhead, 15 m behind her stem), about 54 t: she floats
+0.1° (about 0.3 m) by the head (history: 1.1 m and 4° to
+starboard with about 75 ft of her bow crushed [Hal] [ADo]; her real list
+came from her own trimming, which the sim does not play).
+
+In her own default story (the Doria's night) the blow swaps
+(`crossover`): the Doria strikes her, and she floats with about 2,500 t
+aboard, level.
+
+Crossovers (`sim/__tests__/doriaCrossovers.test.ts`, real runs,
+portholes open; the tables are in its header):
+
+- Every ship in the Doria's night floats but the Lusitania (gone at 20
+  min), the Fitzgerald (breaks, gone at 13 min) and the Endurance; the
+  Icon class and the Wonder at 14–15°, the Poseidon at 11°.
+- The Doria in other wrecks: sinks in the Lusitania's (297 min, at rest
+  76°) and the Endurance's; capsizes in the Poseidon's; aground in the
+  Concordia's (65°), the Heritage's, the Normandie's and the Arizona's;
+  floats in the rest (in the Titanic's at 40° with 16,000 t aboard).
+- The Stockholm in each wreck: a 1940s motor liner with her bulkheads to
+  her Main Deck, she sinks from most holes under the water (the
+  Titanic's, the Lusitania's, the Fitzgerald's, the Carpathia's, the
+  Concordia's, the Poseidon's and the Endurance's); she floats in the
+  Olympic's, the Empress's, the Britannic's, the Triumph's and the
+  Normandie's; aground in the Heritage's and the Arizona's.
 
 ## Pass criteria (enforced by `__tests__/`)
 
