@@ -26,6 +26,8 @@ import {
   buildShipPart,
   guyLines,
   mastGeometry,
+  rigGeometry,
+  rigLines,
   splitAtHinge,
   type LineList,
   type ModelQuality,
@@ -161,6 +163,14 @@ export interface TitanicHandles {
   /** Shows or hides that foremast's wires (stays, shrouds, the aerial). */
   showForemastWires?(show: boolean): void;
   /**
+   * The recipe's rig parts (`ShipRecipe.rig`: the Endurance's masts,
+   * yards, bowsprit, wheel and rudder) by id, each a group whose origin is
+   * its pivot (ship-frame axes, as the part it stands on), holding its
+   * mesh and its wires. Turn, move or hide one; reparent with
+   * `Object3D.attach` to let it fall free. Empty for a ship without them.
+   */
+  rig: Record<string, Group>;
+  /**
    * Hides (true) or shows her wooden houses (`House.wood`: the tails of
    * her paint and dazzle meshes, `userData.woodFrom`, and their windows,
    * the last instances of her pane meshes, `userData.woodInstances`), for
@@ -237,6 +247,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "normandie",
     "arizona",
     "triumph",
+    "endurance",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -282,7 +293,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                     : spec.id === "arizona"
                                       ? arizonaRecipe(spec, id)
                                       : spec.id === "endurance"
-                                        ? enduranceRecipe(spec)
+                                        ? enduranceRecipe(spec, id)
                                         : titanicRecipe(spec);
     byLivery.set(key, r);
   }
@@ -674,7 +685,7 @@ function buildModel(
         : {}),
     };
   const mats = createShipMaterials(textures, {
-    rivets: q.rivets,
+    rivets: q.rivets && !recipe.planked,
     hull: hullPaintOf(recipe),
     paintedNames: letters !== undefined,
   });
@@ -763,6 +774,9 @@ function buildModel(
   const mastWires: { lines: LineSegments; keep: number }[] = [];
   /** Each mast built apart's mesh (for liveries). */
   const mastMeshes: (Mesh | null)[] = [];
+  /** Each rig part's group and mesh (for liveries), by recipe index. */
+  const rig: Record<string, Group> = {};
+  const rigMeshes: (Mesh | null)[] = [];
 
   function addMesh(
     group: Group,
@@ -964,6 +978,28 @@ function buildModel(
       group.add(mg);
       if (m.id === "fore") foremast = { group: mg, mast: m };
     }
+    for (const i of d.rig) {
+      const part = recipe.rig![i];
+      const rg = new Group();
+      rg.name = `rig-${part.id}`;
+      toThree(part.pivot, rg.position);
+      rigMeshes[i] = addMesh(
+        rg,
+        rigGeometry(recipe, i, quality),
+        mats.paint,
+        "rig"
+      );
+      const wires = q.rigging
+        ? lineMesh(rigLines(recipe, i), mats.lines)
+        : null;
+      if (wires) {
+        own(wires.geometry);
+        wires.name = "rig-wires";
+        rg.add(wires);
+      }
+      group.add(rg);
+      rig[part.id] = rg;
+    }
     partLines[pi] = lines;
     for (const i of d.funnels) {
       const f = recipe.funnels[i];
@@ -1134,6 +1170,20 @@ function buildModel(
         swapColors(colorOf(mm), a.id, g.getAttribute("color").array);
         g.dispose();
       }
+      // Rig parts take the livery's mast and bottom paint the same way.
+      for (const i of d.rig) {
+        const rm = rigMeshes[i];
+        const g = rigGeometry(a.r, i, quality);
+        if (
+          !rm ||
+          !sameGeometry(rm.geometry, g) ||
+          JSON.stringify(a.r.rig![i].wires ?? []) !==
+            JSON.stringify(recipe.rig![i].wires ?? [])
+        )
+          throw liveryShapeError(a.id, "rig");
+        swapColors(colorOf(rm), a.id, g.getAttribute("color").array);
+        g.dispose();
+      }
     });
   }
   for (const a of alts) prepare(a);
@@ -1269,6 +1319,7 @@ function buildModel(
     funnels,
     funnelGuys,
     foremast,
+    rig,
     showForemastWires(show) {
       for (const w of mastWires)
         w.lines.geometry.setDrawRange(0, show ? Infinity : w.keep);
