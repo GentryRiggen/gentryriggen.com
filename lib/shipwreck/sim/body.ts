@@ -206,6 +206,9 @@ export interface Body {
   /** `spec.pivotDrag` (R22): landing on its bow, it swings down about the
    *  contact no faster than `pivotRate` (descent.ts). */
   pivotDrag: boolean;
+  /** How deep its bow ploughs into the floor when it lands nose first (m:
+   *  `spec.bowPloughM`, else `BOW_PLOUGH_M`). */
+  ploughM: number;
   /** Hull vertices for the floor while afloat: x, y, z, length (m) each. */
   floorPts: Float64Array;
   /** Floor stiffness per metre of hull per vertex (N/m per m). */

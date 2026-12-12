@@ -950,5 +950,9 @@ export const endurance: ShipSpec = {
     atT: ENDURANCE_TIMES.lightCut,
   },
   // Her wreck sits upright [NPR]: the 1.0 rest (no `wreck`) eases her
-  // upright on the floor.
+  // upright on the floor. On flat floor "undisturbed by massive sediment
+  // deposition" [WP], her stern "untouched above the rudder post" [RMG]:
+  // her bow ploughs in 1 m (ours), so she rests level, her keel a metre
+  // in the mud (the liners' 15 m plough would bury her to her deck).
+  bowPloughM: 1,
 };

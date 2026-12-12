@@ -15,6 +15,7 @@ import {
 import {
   AIR_DENSITY,
   BOX_PERMEABILITY,
+  BOW_PLOUGH_M,
   BREAK_DAMAGE_M,
   BREAK_OPEN_FRACTION,
   BREAK_SNAP_M,
@@ -1217,6 +1218,7 @@ function makeBody(
     seated: false,
     sternFirst: false,
     pivotDrag: w.spec.pivotDrag === true,
+    ploughM: w.spec.bowPloughM ?? BOW_PLOUGH_M,
     floorPts: floorPoints(w.hull, xFrom, xTo),
     floorK: (light.mass * GRAV) / (2 * max(1, xTo - xFrom) * FLOOR_SINK_M),
     grounded: false,

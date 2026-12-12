@@ -895,6 +895,14 @@ export interface ShipSpec {
    */
   pivotDrag?: true;
   /**
+   * How deep her bow ploughs into the floor when she lands nose first (m),
+   * a rule as the plough is (`descent.ts`): one no deeper than the bedding
+   * (`BOW_BEDDED_M`, 3 m) rests level. Hers, wherever she sinks (it is
+   * her size, not the story's). Missing: `BOW_PLOUGH_M` (15 m, the
+   * Titanic's bow), every ship before the Endurance.
+   */
+  bowPloughM?: number;
+  /**
    * Her scripted events (`scripted`) count from her first hit, not from
    * t = 0: a What if whose first torpedo comes late (the Carpathia's
    * U-boat alone) has no rockets or boats before it. Missing: from t = 0.

@@ -3040,6 +3040,7 @@ sink?", _Polar Record_ (2025) [PR]; Royal Museums Greenwich [RMG]; NPR
 | The ice               | `iceGrip`: her pose from South's heel, lift, list and trim (R4) until 21 Nov 16:55; then the floe's hold on her stern (below)                                                                                            | [S], [PR] (R4)                                                                 |
 | What came off her     | `cargoOff`: boats, rations, sledges and camp gear (26 Oct), the mainmast above its break (28 Oct), the wheel-house, wood and planking (1 Nov), 2.5 t of provisions salvaged (5 Nov): 17.1 t                              | what and when [S]; most tonnes ours                                            |
 | Sea                   | 3,008 m, still; no shelter                                                                                                                                                                                               | her wreck's depth [NPR]                                                        |
+| Her rest              | upright and level, her bow ploughed 1 m into the floor (`bowPloughM`; the liners' 15 m would bury her to her deck)                                                                                                       | upright [NPR], [RMG]; flat, undisturbed floor [WP]; 1 m ours                   |
 
 ## Calibration
 

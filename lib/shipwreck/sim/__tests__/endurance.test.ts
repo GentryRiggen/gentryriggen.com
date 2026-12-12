@@ -111,6 +111,14 @@ describe("the Endurance in the pack ice", () => {
       expect(o.t).toBeLessThan(ENDURANCE_RELEASE_T);
   });
 
+  it("rests upright and level on the floor, her keel a metre in", () => {
+    const rest = track.frames[track.frames.length - 1].bodies[0];
+    expect(Math.abs(rest.pitch * DEG)).toBeLessThan(1);
+    expect(Math.abs(rest.roll * DEG)).toBeLessThan(1);
+    // Her keel (z 0) about `bowPloughM` under the 3,008 m floor.
+    expect(-rest.z - endurance.seaDepthM).toBeCloseTo(endurance.bowPloughM!, 0);
+  });
+
   it("plays her five weeks in a few seconds", () => {
     expect(computeMs).toBeLessThan(15_000);
   });
