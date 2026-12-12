@@ -14,6 +14,18 @@ const base: BedState = {
 };
 
 describe("bed targets", () => {
+  it("gives the Endurance's ice a quiet wind, little lapping and no engines", () => {
+    const ice = bedTargets({ ...base, ship: "endurance" }, true);
+    const sea = bedTargets({ ...base, ship: "lusitania" }, true);
+    expect(ice.wind).toBeCloseTo(BED_LEVEL.wind * 0.4);
+    expect(ice.sea).toBeLessThan(sea.sea * 0.5);
+    expect(ice.engines).toBe(0);
+    expect(ice.hum).toBe(0);
+    expect(
+      bedTargets({ ...base, ship: "endurance", underwater: true }, true).wind
+    ).toBe(0);
+  });
+
   it("is silent when sound is off", () => {
     const t = bedTargets({ ...base, steam: true }, false);
     expect(Object.values(t).every((v) => v === 0)).toBe(true);

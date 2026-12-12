@@ -23,6 +23,10 @@ export const STEAM_DUCK_SPEED = 10;
 export const STEAM_DUCKED = 0.35;
 /** The Carpathia's steady breeze on the open sea (0..1 of the wind bed). */
 export const BREEZE = 0.3;
+/** The quiet wind over the Endurance's pack ice (0..1 of the wind bed). */
+export const ICE_BREEZE = 0.4;
+/** The sea's lapping under the pack ice: only in the leads. */
+export const ICE_SEA = 0.25;
 
 /** How much louder than the storm's deck wash the water inside her is at a metre (1 = the same). */
 export const WET_WASH = 1.5;
@@ -70,19 +74,26 @@ export function bedTargets(s: BedState, on: boolean) {
   // gets under way again), still gated by her power.
   const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
   const wind = storm ? (s.wind ?? 0) : 0;
-  const breeze = ocean ? BREEZE : wind;
+  const breeze = ocean ? BREEZE : ice ? ICE_BREEZE : wind;
   return {
-    // The storm's breaking seas are a little louder than a calm sea.
-    sea: BED_LEVEL.sea * above * (1 + 0.2 * wind + (ocean ? 0.2 : 0)),
+    // The storm's breaking seas are a little louder than a calm sea; the
+    // ice's sea laps only in its leads.
+    sea:
+      BED_LEVEL.sea *
+      above *
+      (1 + 0.2 * wind + (ocean ? 0.2 : 0)) *
+      (ice ? ICE_SEA : 1),
     hum: day ? 0 : BED_LEVEL.hum * above * p2,
     night: day ? 0 : BED_LEVEL.night,
     // Her engines are a lower thrum, a little under the liners'.
-    engines: day
-      ? BED_LEVEL.engines *
-        above *
-        p2 *
-        (storm ? 0.75 : morning || ocean ? 0.85 : 1)
-      : 0,
+    // (In the ice her fires were banked: no engines.)
+    engines:
+      day && !ice
+        ? BED_LEVEL.engines *
+          above *
+          p2 *
+          (storm ? 0.75 : morning || ocean ? 0.85 : 1)
+        : 0,
     // The wind howls with the sea; the deck washes as she lays over.
     wind: BED_LEVEL.wind * above * breeze,
     // (Inside her, the water nearby too: `wet`.)
@@ -319,7 +330,12 @@ export function createBeds(engine: VoiceEngine): Beds {
       gains.fire.gain.setTargetAtTime(t.fire, now, 1);
       gains.hose.gain.setTargetAtTime(t.hose, now, 0.6);
       // The howl climbs in pitch as the wind rises.
-      const blow = s.ship === "carpathia" ? BREEZE : (s.wind ?? 0);
+      const blow =
+        s.ship === "carpathia"
+          ? BREEZE
+          : s.ship === "endurance"
+            ? ICE_BREEZE
+            : (s.wind ?? 0);
       windFilter.frequency.setTargetAtTime(350 + 650 * blow, now, 0.8);
       // The open Atlantic's swell is deeper and slower than a calm sea's.
       const deep = s.ship === "carpathia";

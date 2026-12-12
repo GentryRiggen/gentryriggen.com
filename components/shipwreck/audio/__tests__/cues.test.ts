@@ -3,6 +3,8 @@ import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
+import { ENDURANCE_SCENE_CUES } from "@/components/shipwreck/scene/enduranceIce";
 import {
   ARIZONA_EVENT_CUES,
   BRITANNIC_EVENT_CUES,
@@ -123,6 +125,47 @@ describe("event to cue", () => {
         now: 1002,
         snapId: 1,
         ship: "triumph",
+      })
+    );
+    expect(played).toEqual([]);
+  });
+
+  it("plays the Endurance's ice cracks, masts' crash and penguins at her times", () => {
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const frames = [frame(0, 0)];
+    const events: SimEvent[] = [];
+    // At x30: 30 shown s each wall second, a step a tenth of a second.
+    for (let k = 0; k * 3 <= ENDURANCE_TIMES.release + 60; k += 1)
+      s.update(
+        events,
+        frames,
+        input({ t: k * 3, now: 100 + k * 0.1, speed: 30, ship: "endurance" })
+      );
+    const own = played.filter((c) => c !== "timbers");
+    expect(own).toEqual(ENDURANCE_SCENE_CUES.map((c) => c.cue));
+    expect(own).toContain("crack");
+    expect(own).toContain("mastCrash");
+    expect(own).toContain("penguin");
+    // Her timbers groan while the floes squeeze her, even at x30.
+    expect(played.filter((c) => c === "timbers").length).toBeGreaterThan(20);
+  });
+
+  it("keeps the Endurance's ice sounds silent on a seek", () => {
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const frames = [frame(0, 0)];
+    const events: SimEvent[] = [];
+    s.update(events, frames, input({ t: 0, now: 1000, ship: "endurance" }));
+    s.update(
+      events,
+      frames,
+      input({
+        t: ENDURANCE_TIMES.mastsFall + 60,
+        now: 1000.01,
+        snapId: 1,
+        playing: false,
+        ship: "endurance",
       })
     );
     expect(played).toEqual([]);
