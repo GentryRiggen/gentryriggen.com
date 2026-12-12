@@ -130,6 +130,46 @@ describe("Make her yours on every ship's model", () => {
     model.dispose();
   });
 
+  it("the Britannic keeps a player's name through her paints, and gets her own back", () => {
+    const spec = getShip("britannic");
+    const model = createTitanicModel(spec, { quality: "low", breakX: null });
+    const h = model.handles;
+    h.setStyle(STYLE);
+    for (const id of h.liveries) {
+      h.setLivery(id);
+      expect(decalMap(h.root)?.name.startsWith("SUPER LEO|")).toBe(true);
+    }
+    const last = h.liveries[h.liveries.length - 1];
+    h.setStyle(null);
+    const real = decalMap(h.root);
+    expect(real?.name.startsWith("SUPER LEO|")).toBe(false);
+    // Her real board for the paint she wears now.
+    h.setLivery(h.liveries[0]);
+    h.setLivery(last);
+    expect(decalMap(h.root)).toBe(real);
+    model.dispose();
+  });
+
+  it.each(SHIP_IDS)(
+    "%s: warming her paints never shows her funnels through a player's",
+    (id) => {
+      const model = createTitanicModel(getShip(id), {
+        quality: "low",
+        breakX: null,
+      });
+      const h = model.handles;
+      h.setStyle(STYLE);
+      h.warmLiveries(() => {});
+      for (const g of h.funnels) {
+        if (!g) continue;
+        for (const c of g.children)
+          if (!c.userData.ownStyle && (c as Mesh).isMesh)
+            expect(c.visible).toBe(false);
+      }
+      model.dispose();
+    }
+  );
+
   it("a fun paint first worn under a player's funnels stays hidden", () => {
     const spec = getShip("titanic");
     const model = createTitanicModel(spec, { quality: "low", breakX: null });

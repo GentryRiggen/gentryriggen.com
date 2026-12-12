@@ -1437,9 +1437,11 @@ function buildModel(
     );
   /** Any ship's livery swap (the Britannic's through her own). */
   function wear(id: string) {
-    // Her own funnels show again while the paint changes (a player's
-    // funnels hide whatever the new paint shows, after).
+    // Her own funnels and name show again while the paint changes (a
+    // player's go back on over whatever the new paint shows, after).
     showRealFunnels();
+    // The Britannic's paints change her name boards (britannicLivery.ts).
+    if (britLivery) undressName();
     try {
       if (!britLivery) return setLivery(id);
       if (id === britLivery.wearing || !britIds.includes(id)) return;
@@ -1449,6 +1451,7 @@ function buildModel(
       handles.stats.liveryMs = performance.now() - t0;
     } finally {
       dressFunnels();
+      dressName();
     }
   }
 
@@ -1459,10 +1462,27 @@ function buildModel(
   let ownName: { name: string; style: NameStyle | undefined } | null = null;
   /** Each name material's own texture, to put back. */
   const realNameMaps = new Map<MeshStandardMaterial, Texture | null>();
-  const decalLook = {
+  /** The name material's own look, taken as a player's name goes on. */
+  let decalLook = {
     metalness: mats.decal.metalness,
     roughness: mats.decal.roughness,
   };
+  /** Takes a player's name off: her own boards and look back. */
+  function undressName() {
+    if (!ownName) return;
+    for (const [m, t] of realNameMaps) {
+      m.map = t;
+      m.needsUpdate = true;
+    }
+    realNameMaps.clear();
+    mats.decal.metalness = decalLook.metalness;
+    mats.decal.roughness = decalLook.roughness;
+    if (mats.decal.emissiveMap) mats.decal.needsUpdate = true;
+    mats.decal.emissiveMap = null;
+    mats.decal.emissive.setScalar(0);
+    releaseNameTexture(ownName.name, ownName.style);
+    ownName = null;
+  }
   function nameMaterials(): MeshStandardMaterial[] {
     const out = new Set<MeshStandardMaterial>();
     root.traverse((o) => {
@@ -1482,26 +1502,32 @@ function buildModel(
       JSON.stringify(want.style ?? null) === JSON.stringify(real.style ?? null);
     const next = want && !same ? want : null;
     if (JSON.stringify(next) === JSON.stringify(ownName)) return;
+    // Hers back first: the boards and look her paint shows now (the
+    // Britannic's change with her paint).
+    undressName();
+    if (!next || !n) return;
     const list = nameMaterials();
-    for (const m of list) if (!realNameMaps.has(m)) realNameMaps.set(m, m.map);
-    let texture: Texture | null = null;
-    if (next) texture = acquireNameTexture(next.name, next.style);
+    decalLook = {
+      metalness: mats.decal.metalness,
+      roughness: mats.decal.roughness,
+    };
+    for (const m of list) realNameMaps.set(m, m.map);
+    const texture = acquireNameTexture(next.name, next.style);
     for (const m of list) {
-      m.map = texture ?? realNameMaps.get(m) ?? null;
+      m.map = texture;
       m.needsUpdate = true;
     }
-    if (ownName) releaseNameTexture(ownName.name, ownName.style);
     ownName = next;
     const gilt = giltNames(n, letters !== undefined);
-    mats.decal.metalness = n ? (gilt ? 0.6 : 0.05) : decalLook.metalness;
-    mats.decal.roughness = n ? (gilt ? 0.4 : 0.7) : decalLook.roughness;
+    mats.decal.metalness = gilt ? 0.6 : 0.05;
+    mats.decal.roughness = gilt ? 0.4 : 0.7;
     // A player's painted name glows a little, so its colour reads in her
     // side's shade and at night (gold shines on its own).
-    const glow = n !== undefined && !gilt && texture !== null;
-    if ((mats.decal.emissiveMap !== null) !== glow)
+    if (!gilt) {
       mats.decal.needsUpdate = true;
-    mats.decal.emissiveMap = glow ? texture : null;
-    mats.decal.emissive.setScalar(glow ? 0.32 : 0);
+      mats.decal.emissiveMap = texture;
+      mats.decal.emissive.setScalar(0.32);
+    }
   }
 
   /** Her own funnel meshes hidden under a player's, as they showed. */
@@ -1655,6 +1681,8 @@ function buildModel(
         return;
       }
       if (variants.length === 0) return;
+      // A player's funnels hide hers again after (dressFunnels).
+      showRealFunnels();
       for (const v of variants) v.obj.visible = true;
       try {
         compile();
@@ -1666,6 +1694,7 @@ function buildModel(
       } finally {
         for (const v of variants)
           v.obj.visible = livery !== null && v.ids.has(livery);
+        dressFunnels();
       }
     },
     get livery() {
