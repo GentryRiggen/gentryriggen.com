@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/immutability -- three.js objects are mutated in the frame loop by design */
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   Color,
   DoubleSide,
@@ -54,6 +54,12 @@ import {
   HAWKE_SMASH_SIDE_M,
   buildHawkeGeometry,
 } from "../model/hawkeGeometry";
+import {
+  addBowCrush,
+  createBowCrush,
+  updateBowCrush,
+  type BowCrushUniforms,
+} from "./rammerCrush";
 import type { SceneRuntime } from "./runtime";
 
 /**
@@ -86,21 +92,45 @@ import type { SceneRuntime } from "./runtime";
  *   detail as on the stage (medium and high), at low detail on the low
  *   tier (`rammerModelQuality`: the frame-rate monitor's last step must
  *   still lighten the scene).
+ * - The Stockholm and the Andrea Doria (the Doria's night, its crossover
+ *   swap and ram mode) are full models too, and their bows crush as the
+ *   stand-in's does (`rammerFullModelCrushes`, `rammerCrush.ts`): posed
+ *   where the stand-in goes, not set back, the crush on every material
+ *   of the model, so the stem stays at the struck side. Their windows
+ *   follow a story's days and nights (`runtime.days.lights`).
  */
 
 /** Rammers drawn as their full model, at every tier. */
 const FULL_MODEL_RAMMERS: ReadonlySet<RammerKind> = new Set([
   "asphalt",
   "heritage",
+  "stockholm",
+  "doria",
+]);
+
+/** Full-model rammers whose bow crushes (`rammerCrush.ts`). */
+const CRUSHING_FULL_MODELS: ReadonlySet<RammerKind> = new Set([
+  "stockholm",
+  "doria",
 ]);
 
 /**
  * Whether the rammer `kind` is drawn as her full model (the Atlantic
- * Asphalt and the American Heritage, at every tier), else her
- * one-draw-call stand-in (every other ship of the game) or the Hawke.
+ * Asphalt, the American Heritage, the Stockholm and the Andrea Doria, at
+ * every tier), else her one-draw-call stand-in (every other ship of the
+ * game) or the Hawke.
  */
 export function rammerDrawsFullModel(kind: RammerKind): boolean {
   return FULL_MODEL_RAMMERS.has(kind);
+}
+
+/**
+ * Whether the full-model rammer `kind`'s bow crushes as the stand-in's
+ * (the Stockholm and the Andrea Doria), so she is never set back; the
+ * Atlantic Asphalt and the American Heritage keep theirs whole.
+ */
+export function rammerFullModelCrushes(kind: RammerKind): boolean {
+  return FULL_MODEL_RAMMERS.has(kind) && CRUSHING_FULL_MODELS.has(kind);
 }
 
 /**
@@ -419,6 +449,22 @@ export default function Rammer({
           },
     [fullId]
   );
+  // A full model whose bow crushes (the Stockholm's, the Doria's): her
+  // crush's uniforms, on every material of each model built for her.
+  const crush = useMemo<BowCrushUniforms | null>(
+    () =>
+      fullId !== null && rammerFullModelCrushes(fullId)
+        ? createBowCrush(bowOf(getShip(fullId)).stemX, crushM)
+        : null,
+    [fullId, crushM]
+  );
+  const onReady = useCallback(
+    (h: TitanicHandles) => {
+      hideUntilPosed(h);
+      if (crush) addBowCrush(h.root, crush);
+    },
+    [crush]
+  );
   const handles = useRef<TitanicHandles | null>(null);
   useEffect(
     () => () => {
@@ -494,13 +540,16 @@ export default function Rammer({
     // struck a starboard side, turning to port into it).
     const away = rammer.side === "starboard" ? 1 : -1;
     // How far her stem is back from her uncrushed bow: the stand-in's
-    // crushed bow; in ram mode a full model (which cannot crumple) is set
-    // back as far, so her stem stays at the side as the stand-in's does.
-    // In the river crash a full model drives on in (the tanker's bow into
-    // the riverboat, R12; the riverboat's crush on the tanker is nil).
-    const back = parts || s.ram !== null ? rammerCrushBack(r, p.smashed) : 0;
-    const bx = p.x - (parts ? 0 : back * Math.cos(p.heading));
-    const by = p.y - (parts ? 0 : back * Math.sin(p.heading));
+    // crushed bow (and a crushing full model's); in ram mode a full model
+    // that cannot crumple is set back as far, so her stem stays at the
+    // side as the stand-in's does. In the river crash a full model drives
+    // on in (the tanker's bow into the riverboat, R12; the riverboat's
+    // crush on the tanker is nil).
+    const crushes = parts !== null || crush !== null;
+    const back = crushes || s.ram !== null ? rammerCrushBack(r, p.smashed) : 0;
+    const setBack = crushes ? 0 : back;
+    const bx = p.x - setBack * Math.cos(p.heading);
+    const by = p.y - setBack * Math.sin(p.heading);
     if (!parts || parts.standIn) {
       // Her place and heading from the path, the rest from her own sim.
       const rt = s.rammerTrack;
@@ -520,7 +569,11 @@ export default function Rammer({
     if (parts) {
       parts.uniforms.uSmash.value = p.smashed;
       parts.uniforms.uSmashSide.value = away;
-    } else h!.setPower(lightShare);
+    } else {
+      // Her windows: a story's days and nights, else the scene's light.
+      h!.setPower(runtime.days ? runtime.days.lights : lightShare);
+      if (crush) updateBowCrush(crush, p.smashed, h!.whole);
+    }
     shown.visible = true;
     // Her stem: at the side wherever she is crushed or set back.
     const tip = rammerBowX(r) - back;
@@ -543,7 +596,7 @@ export default function Rammer({
         quality={rammerModelQuality(quality)}
         livery={livery}
         ref={handles}
-        onReady={hideUntilPosed}
+        onReady={onReady}
       />
     );
   return parts ? <primitive object={parts.mesh} /> : null;

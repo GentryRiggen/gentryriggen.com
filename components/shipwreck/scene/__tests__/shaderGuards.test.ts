@@ -3,6 +3,8 @@ import { STORM_SEA_GLSL } from "../StormSea";
 import { SEA_FRAGMENT } from "../Sea";
 import { TORPEDO_FRAGMENT } from "../Torpedo";
 import { RAMMER_GLSL, STAND_IN_GLSL } from "../Rammer";
+import { BOW_CRUSH_GLSL } from "../rammerCrush";
+import { ILE_LIGHT_GLSL } from "../DoriaScene";
 import { FIRE_GLSL } from "../FireAtPier";
 import { SKYLINE_GLSL } from "../Pier88";
 import { waterShaders } from "../../interior/water";
@@ -55,6 +57,12 @@ const SHADERS: Record<string, string> = {
   // Ram mode: a ship of the game's stand-in, her crushed bow and paint.
   "stand-in rammer vertex": STAND_IN_GLSL.vertex,
   "stand-in rammer fragment": STAND_IN_GLSL.fragment,
+  // 1.45: a full-model rammer's crushed bow (the Stockholm's).
+  "bow crush vertex": BOW_CRUSH_GLSL.vertex,
+  "bow crush fragment": BOW_CRUSH_GLSL.fragment,
+  // The Île de France's lights, fogged by hand.
+  "ile de france lights vertex": ILE_LIGHT_GLSL.vertex,
+  "ile de france lights fragment": ILE_LIGHT_GLSL.fragment,
   // The fire at Pier 88: flames, smoke, the hoses' arcs, Manhattan.
   "fire billboard vertex": FIRE_GLSL.billboardVertex,
   "fire flame fragment": FIRE_GLSL.flameFragment,

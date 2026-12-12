@@ -42,7 +42,7 @@ import {
  * abaft her stem is the part the ram model crushes (12.94 m in the Doria's
  * story). The hull there is drawn in columns a third of the usual step
  * (`columnStations`: the last 16 m), and no box, hatch or house spans the
- * line, so the scene can squash it in a vertex shader (Task 3).
+ * line, so the scene squashes it in a vertex shader (`rammerCrush.ts`).
  *
  * Her low-detail build (the low tier, when she is the rammer drawn as her
  * full model): small fittings carry `lod` (winches, the wings' struts,
