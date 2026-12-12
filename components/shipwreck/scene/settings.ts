@@ -181,6 +181,18 @@ export interface SceneSettings {
    * drop it. Missing: the clear night.
    */
   mist?: { visibilityM: number };
+  /**
+   * Days and nights at a polar place (the Endurance's, `polarDays.ts`):
+   * her sun worked out from this latitude and longitude and her story's
+   * date (`clockDate`) on her clock. Missing: the Gulf's (`days.ts`).
+   */
+  polar?: { latDeg: number; lonDeg: number };
+  /**
+   * The pack ice (the Endurance's story, `PackIce`): white floes to the
+   * horizon over the sea, cut away where she floats and where leads open.
+   * Her place: it stays at every hour of the time button.
+   */
+  ice?: true;
 }
 
 /**
@@ -993,10 +1005,13 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     headingDeg: 314,
     wakePath: true,
   },
-  // The Endurance's month in the pack (spec R5, R9): days and nights from
-  // her story clock. `sun` is noon's at 69° S in late October (declination
-  // about −13°: 34° up in the north); her own polar sun and the ice are
-  // task 3's (until then the "days" pipeline's sun is the Triumph's).
+  // The Endurance's month in the pack (spec R5, R9; README "The
+  // Endurance's month in the ice"): days and nights from her story clock
+  // under her own polar sun (`polarDays.ts`: 69° 6′ S 51° 18′ W, between
+  // South's fixes of 24 and 27 October), the pack ice to the horizon
+  // (`ice`). Her heading in the pack is ours (no source gives it): 15°,
+  // so the late afternoon sun lights her port side. `sun` and `fog` are
+  // noon's (the per-frame light replaces them).
   endurance: {
     timeOfDay: "days",
     sun: { elevationDeg: 34, azimuthDeg: 0 },
@@ -1004,6 +1019,9 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     underwaterFog: "#0f2f3c",
     coast: false,
     iceberg: false,
+    headingDeg: 15,
+    polar: { latDeg: -69.1, lonDeg: -51.3 },
+    ice: true,
   },
 };
 
@@ -1039,6 +1057,7 @@ function buildTime(ship: WreckId, id: TimeId): SceneSettings {
     ...(real.headingDeg !== undefined ? { headingDeg: real.headingDeg } : {}),
     ...(real.convoy ? { convoy: true as const } : {}),
     ...(real.wakePath ? { wakePath: true as const } : {}),
+    ...(real.ice ? { ice: true as const } : {}),
   };
   switch (id) {
     case "night":

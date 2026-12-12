@@ -24,7 +24,8 @@ import {
   Vector3,
 } from "three";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
-import { createDaysLight, daysClockS, daysLightInto } from "./days";
+import { GULF_DAYS, createDaysLight, daysClockS, daysLightInto } from "./days";
+import { polarDays } from "./polarDays";
 import type { SceneRuntime } from "./runtime";
 import { meshGeometry, useGiglio } from "./Coast";
 import { snowAt, stormLightAt } from "./storm";
@@ -221,7 +222,7 @@ interface EnvironmentProps {
   /** The ship's scene (night or afternoon). */
   settings: SceneSettings;
   /** Her story's clock (days and nights follow it: `"days"`). */
-  clock?: Pick<ShipSpec, "clockStartS" | "clockLapse">;
+  clock?: Pick<ShipSpec, "clockStartS" | "clockLapse" | "clockDate">;
 }
 
 export default function Environment({
@@ -1237,6 +1238,14 @@ function DaysEnvironment({
   const { scene, camera } = useThree();
   const heading = settings.headingDeg ?? 90;
   const light = useMemo(() => createDaysLight(), []);
+  // Her days: a polar place's worked-out sun (the Endurance's), else the
+  // Gulf's.
+  const polar = settings.polar;
+  const date = clock.clockDate;
+  const sky = useMemo(
+    () => (polar && date ? polarDays({ ...polar, date }) : GULF_DAYS),
+    [polar, date]
+  );
   const fog = useMemo(() => new FogExp2(0xc4d4e2, 0.00004), []);
   useEffect(() => {
     scene.fog = fog;
@@ -1295,7 +1304,7 @@ function DaysEnvironment({
   // Her clock's light, once a frame, before anything reads it.
   useFrame(() => {
     const realT = runtime.frame?.realT ?? 0;
-    daysLightInto(daysClockS(clock, realT), heading, light);
+    daysLightInto(daysClockS(clock, realT), heading, light, sky);
   }, -1.9);
 
   useFrame((state) => {
