@@ -95,7 +95,8 @@ export type IconName =
   | "pencil"
   | "funnel"
   | "letters"
-  | "undo";
+  | "undo"
+  | "tank";
 
 const PATHS: Record<IconName, string> = {
   // Make her yours: a pencil.
@@ -130,6 +131,9 @@ const PATHS: Record<IconName, string> = {
   // (the American Heritage's "Steering works", R9).
   wheel:
     "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 2v8M12 14v8M2 12h8M14 12h8M4.9 4.9l5.7 5.7M13.4 13.4l5.7 5.7M19.1 4.9l-5.7 5.7M10.6 13.4l-5.7 5.7",
+  // A ship's hull cut across, her two side tanks with water in the right
+  // one (the Andrea Doria's "Tanks filled with sea water", R9).
+  tank: "M3 5h18l-1.5 9.5a4.5 4.5 0 0 1-4.4 3.5H8.9a4.5 4.5 0 0 1-4.4-3.5zM9 5v13M15 5v13M15.5 11h4.5M16 14h3.5",
   collision:
     "M11 11h11v3l-2 2.5h-9zM15 11V8h3v3M2 12.5h5.5L11 14l-3.5 1.5H2zM4 12.5V10h2.5v2.5M10 9l-1-2.5M12.5 8.5l1-2.5M7.5 9.5L5.5 8M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   // Wind streaming across, over a wave: blown out to sea.
