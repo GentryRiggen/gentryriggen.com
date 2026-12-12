@@ -17,6 +17,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.46.0",
+    date: "2026-12-12",
+    title: "The Andrea Doria and the Stockholm in the fog",
+    highlights: [
+      "The Andrea Doria is here! She was a beautiful Italian liner with a black hull, a white top and one white funnel with a red band and a black cap, almost home to New York in July 1956",
+      "It is a foggy night at sea near Nantucket. The Swedish liner Stockholm comes out of the fog, and her strong bow, built to push through ice, crashes into the Andrea Doria's right side. Both ships saw each other on radar but turned the wrong way. It was an accident",
+      "The sea pours into her empty fuel tanks on her right side, and she leans over so far that the lifeboats on her left side can't be lowered. Watch her right-side boats go down, rescue ships arrive, and the big French liner Île de France light up the whole night so everyone can see",
+      "Five ships save about 1,660 people. At dawn the Île de France steams away, planes fly over, and after eleven hours the Andrea Doria rolls over and sinks. The clock runs fast through the night so you can watch it all, but the game still works out every minute of the water coming in",
+      "What if? Turn on They pass the right way and both ships turn right and pass safely, so she sails into New York the next morning. Or fill her tanks with sea water and see how much less she leans",
+      "The Stockholm comes too, drawn as the whole ship, with her bow crushed after the crash. Play her and see what happens if the Andrea Doria bumps into her instead. In real life she stayed afloat and carried people she rescued to New York",
+      "New sounds: the crunch, the creak as she leans, the Île de France's whistle and the planes in the morning",
+      "Both ships have their real 1956 colours and some fun paints, and you can give them your own name and funnels",
+      "Dive to her, about 75 m down, lying on her right side. Find her name on her stern, where her bell hung, a swimming pool, plates and cups, sea anemones on her teak deck and old fishing nets",
+      "Both ships can bump into other ships and be bumped, every other ship can play her foggy night, and they join Line them up",
+    ],
+  },
+  {
     version: "1.45.0",
     date: "2026-12-12",
     title: "Make her yours: your own name and funnels on any ship",
