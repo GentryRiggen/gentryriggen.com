@@ -2412,164 +2412,273 @@
   "fitzgerald/endurance/afloat/wreck/40": [
     29.416, -12.331, 173.65, 89.416, -2.331, 3.65
   ],
-  "doria/doria/listing/establishing/2400": [
-    -88.032, 52, 308.628, 42.218, 4.608, 16.335
+  "doria/doria/listing/doria-night/2400": [
+    240.904, 34, 103.759, 42.514, 6.453, 17.05
   ],
-  "doria/doria/broken/along-hull/40": [
-    180.437, 4, 62.5, 129.601, -129.908, -0.73
+  "doria/doria/broken/doria-run-in/40": [
+    52.31, 27, 27.041, 51.74, 26.267, 30.932
   ],
-  "doria/doria/afloat/lifeboat/2400": [
-    -370.283, 2.2, -225.026, 20.097, 28, 13.392
+  "doria/doria/afloat/doria-closing/2400": [
+    195.241, 34, 109.956, 24.526, 8, 86.667
   ],
-  "doria/doria/listing/wide-starboard/40": [
-    -87.926, 24, 487.005, 32.074, 6, 17.005
+  "doria/doria/listing/doria-hit/40": [
+    116.02, 19, 121.09, 3.019, -1.214, 30.81
   ],
-  "doria/doria/broken/break/2400": [45.247, 30, 374.633, 5.247, 4, 14.633],
-  "doria/doria/afloat/plunge/40": [-225.706, 2.2, -117.744, 20.097, 28, 13.392],
-  "doria/doria/listing/follow-bow/2400": [
-    29.979, -19.839, 175.84, 89.979, -9.839, 5.84
+  "doria/doria/broken/doria-crushed/2400": [
+    69.45, 10, 77.144, 13.911, -44.558, 30.943
   ],
-  "doria/doria/broken/wreck/40": [
-    165.039, -45, 124.047, 71.798, -96.654, 6.548
+  "doria/doria/afloat/doria-list/40": [
+    257.049, 42, 48.728, 30.557, 6.9, 15.961
   ],
-  "titanic/doria/afloat/establishing/2400": [
-    -165.149, 78.32, 470.76, 39.903, 6.17, 10.608
+  "doria/doria/listing/doria-boats/2400": [
+    -12.019, 62, 144.134, 37.59, 6.975, 17.742
   ],
-  "titanic/doria/listing/along-hull/40": [
-    212.021, 4, 58.012, 146.908, -5.357, 2.379
+  "doria/doria/broken/doria-ile/40": [
+    -142.896, 85, -140.421, -1244.234, 4, 645.504
   ],
-  "titanic/doria/broken/lifeboat/2400": [
-    -589.518, 2.2, -363.049, 15.072, 28, 13.358
+  "doria/doria/afloat/doria-dawn/2400": [
+    298.443, 16, 125.747, 1.684, 8, 26.078
   ],
-  "titanic/doria/afloat/wide-starboard/40": [
-    -158.914, 34.337, 751.914, 30, 6, 12
+  "doria/doria/listing/doria-air/40": [
+    277.461, 210, 298.85, 31.481, 0.121, 15.575
   ],
-  "titanic/doria/listing/break/2400": [
-    68.75, 42.78, 588.2, 5.779, 7.746, 21.457
+  "doria/doria/broken/doria-capsize/2400": [
+    211.513, 100, -205.377, 28.212, 6, 151.607
   ],
-  "titanic/doria/broken/plunge/40": [
-    -361.912, 2.2, -194.157, 15.072, 28, 13.358
+  "doria/doria/afloat/doria-going/40": [
+    -246.954, 190, -90.453, -39.319, 2, 21.742
   ],
-  "titanic/doria/afloat/follow-bow/2400": [
-    29.416, -13.83, 173.65, 89.416, -3.83, 3.65
+  "doria/doria/listing/doria-wreck/2400": [
+    -26.097, -8, 115.818, 56.398, -10, 12.829
   ],
-  "titanic/doria/listing/wreck/40": [
-    29.979, -20.569, 175.84, 89.979, -10.569, 5.84
+  "titanic/doria/broken/doria-night/40": [
+    240.904, 34, 103.759, 49.19, -62.503, 10.571
   ],
-  "carpathia/doria/broken/establishing/2400": [
-    -82.35, 52, 302.904, 47.901, -62.201, 10.611
+  "titanic/doria/afloat/doria-run-in/2400": [
+    52.686, 27.419, 24.814, 51.656, 26.27, 30.919
   ],
-  "carpathia/doria/afloat/along-hull/40": [
-    226.379, 8, 67.712, 144.871, 10, -4.144
+  "titanic/doria/listing/doria-closing/40": [
+    292.87, 48.931, 122.234, 25.24, 8, 88.578
   ],
-  "carpathia/doria/listing/lifeboat/2400": [
-    -438.245, 2.2, -264.334, 22.225, 28, 18.389
+  "titanic/doria/broken/doria-hit/2400": [
+    116.02, 19, 121.09, 14.822, -43.546, 26.926
   ],
-  "carpathia/doria/broken/wide-starboard/40": [
-    -102.403, 27.214, 565.646, 39.026, 6, 11.718
+  "titanic/doria/afloat/doria-crushed/40": [
+    69.45, 10, 77.144, 2.519, -1.83, 32.019
   ],
-  "carpathia/doria/afloat/break/2400": [
-    50.406, 33.929, 440.043, 3.263, 8, 15.758
+  "titanic/doria/listing/doria-list/2400": [
+    370.345, 64.148, 125.764, 32.731, 3.433, 21.414
   ],
-  "carpathia/doria/listing/plunge/40": [
-    -267.851, 2.2, -137.895, 22.225, 28, 18.389
+  "titanic/doria/broken/doria-boats/40": [
+    -12.019, 62, 144.134, 45.397, -59.289, 11.104
   ],
-  "carpathia/doria/broken/follow-bow/2400": [
-    165.039, -45, 124.047, 71.798, -95.554, 6.548
+  "titanic/doria/afloat/doria-ile/2400": [
+    -227.109, 131.517, -430.149, 3.745, 4, 364.08
   ],
-  "carpathia/doria/afloat/wreck/40": [29.416, -12, 173.65, 89.416, -2, 3.65],
-  "concordia/doria/listing/establishing/2400": [
-    -229.354, 102.357, 625.765, 42.218, 5.588, 16.335
+  "titanic/doria/listing/doria-dawn/40": [
+    467.864, 20.594, 180.507, 3.431, 8, 30.393
   ],
-  "concordia/doria/broken/along-hull/40": [
-    180.437, 4, 62.5, 129.601, -128.928, -0.73
+  "titanic/doria/broken/doria-air/2400": [
+    277.461, 210, 298.85, 36.447, -62.188, 11.798
   ],
-  "concordia/doria/afloat/lifeboat/2400": [
-    -793.846, 2.2, -483.709, 20.097, 28, 13.392
+  "titanic/doria/afloat/doria-capsize/40": [
+    603.459, 153.983, -475.036, -470.979, 6, 264.177
   ],
-  "concordia/doria/listing/wide-starboard/40": [
-    -218.126, 43.53, 996.955, 32.074, 6, 17.005
+  "titanic/doria/listing/doria-going/2400": [
+    -366.196, 297.966, -154.884, -39.319, 2, 21.742
   ],
-  "concordia/doria/broken/break/2400": [
-    88.647, 58.21, 765.233, 5.247, 4, 14.633
+  "titanic/doria/broken/doria-wreck/40": [
+    -26.097, -55, 115.818, 56.701, -67, 9.093
   ],
-  "concordia/doria/afloat/plunge/40": [
-    -492.403, 2.2, -260.027, 20.097, 28, 13.392
+  "carpathia/doria/afloat/doria-night/2400": [
+    276.797, 38.286, 120.393, 39.903, 10, 10.608
   ],
-  "concordia/doria/listing/follow-bow/2400": [
-    29.979, -18.859, 175.84, 89.979, -8.859, 5.84
+  "carpathia/doria/listing/doria-run-in/40": [
+    52.425, 27.13, 26.348, 51.669, 26.274, 30.922
   ],
-  "concordia/doria/broken/wreck/40": [
-    165.039, -45, 124.047, 71.798, -95.674, 6.548
+  "carpathia/doria/broken/doria-closing/2400": [
+    224.564, 38.643, 114.198, 31.034, 8, 86.201
   ],
-  "normandie/doria/afloat/establishing/2400": [
-    -174.546, 81.736, 491.847, 39.903, 6, 10.608
+  "carpathia/doria/afloat/doria-hit/40": [
+    136.387, 22.036, 137.703, 1.962, 2, 28.058
   ],
-  "normandie/doria/listing/along-hull/40": [
-    212.021, 4, 58.012, 146.908, -5.527, 2.379
+  "carpathia/doria/listing/doria-crushed/2400": [
+    69.45, 10, 77.144, 3.084, -3.448, 33.79
   ],
-  "normandie/doria/broken/lifeboat/2400": [
-    -617.224, 2.2, -380.299, 15.072, 28, 13.358
+  "carpathia/doria/broken/doria-list/40": [
+    257.049, 42, 48.728, 40.693, -55.987, 15.654
   ],
-  "normandie/doria/afloat/wide-starboard/40": [
-    -167.571, 35.636, 785.821, 30, 6, 12
+  "carpathia/doria/afloat/doria-boats/2400": [
+    -20.407, 71.286, 167.853, 34.951, 10, 11.304
   ],
-  "normandie/doria/listing/break/2400": [
-    71.636, 44.496, 614.171, 5.779, 7.576, 21.457
+  "carpathia/doria/listing/doria-ile/40": [
+    53.772, 99.464, -280.765, -1244.234, 4, 645.504
   ],
-  "normandie/doria/broken/plunge/40": [
-    -379.188, 2.2, -203.667, 15.072, 28, 13.358
+  "carpathia/doria/broken/doria-dawn/2400": [
+    348.663, 17.429, 143.763, 17.212, 8, 24.857
   ],
-  "normandie/doria/afloat/follow-bow/2400": [
-    29.416, -14, 173.65, 89.416, -4, 3.65
+  "carpathia/doria/afloat/doria-air/40": [321.651, 247.143, 350.073, 30, 2, 12],
+  "carpathia/doria/listing/doria-capsize/2400": [
+    244.246, 116.786, -269.125, 28.212, 6, 151.607
   ],
-  "normandie/doria/listing/wreck/40": [
-    29.979, -20.739, 175.84, 89.979, -10.739, 5.84
+  "carpathia/doria/broken/doria-going/40": [
+    -284.032, 223.571, -110.487, -39.319, 2, 21.742
   ],
-  "heritage/doria/broken/establishing/2400": [
-    -82.35, 52, 302.904, 47.901, -56.501, 10.611
+  "carpathia/doria/afloat/doria-wreck/2400": [
+    -26.097, -8, 115.818, 54.757, -10, 8.521
   ],
-  "heritage/doria/afloat/along-hull/40": [
-    214.029, 13.7, 56.824, 144.871, 15.7, -4.144
+  "concordia/doria/listing/doria-night/40": [
+    456.156, 62.826, 197.838, 42.514, 7.433, 17.05
   ],
-  "heritage/doria/listing/lifeboat/2400": [
-    -368.477, 2.2, -221.497, 22.225, 33.655, 18.389
+  "concordia/doria/broken/doria-run-in/2400": [
+    52.93, 27.796, 22.82, 51.74, 26.267, 30.932
   ],
-  "heritage/doria/broken/wide-starboard/40": [
-    -80.974, 24, 481.718, 39.026, 6, 11.718
+  "concordia/doria/afloat/doria-closing/40": [
+    380.467, 62.21, 135.225, 24.526, 8, 86.667
   ],
-  "heritage/doria/afloat/break/2400": [
-    43.263, 30, 375.758, 3.263, 13.7, 15.758
+  "concordia/doria/listing/doria-hit/2400": [
+    116.02, 19, 121.09, 3.019, -0.234, 30.81
   ],
-  "heritage/doria/listing/plunge/40": [
-    -223.9, 2.2, -114.215, 22.225, 33.655, 18.389
+  "concordia/doria/broken/doria-crushed/40": [
+    69.45, 10, 77.144, 13.911, -43.578, 30.943
   ],
-  "heritage/doria/broken/follow-bow/2400": [
-    165.039, -45, 124.047, 71.798, -89.854, 6.548
+  "concordia/doria/afloat/doria-list/2400": [
+    482.229, 79.02, 165.533, 30.557, 7.88, 15.961
   ],
-  "heritage/doria/afloat/wreck/40": [29.416, -6.3, 173.65, 89.416, 3.7, 3.65],
-  "fitzgerald/doria/listing/establishing/2400": [
-    -93.15, 53.832, 320.112, 42.218, 5.377, 16.335
+  "concordia/doria/listing/doria-boats/40": [
+    -65.846, 120.639, 281.269, 37.59, 7.955, 17.742
   ],
-  "fitzgerald/doria/broken/along-hull/40": [
-    180.437, 4, 62.5, 129.601, -129.139, -0.73
+  "concordia/doria/broken/doria-ile/2400": [
+    -302, 172.885, -687.805, 3.745, 4, 364.08
   ],
-  "fitzgerald/doria/afloat/lifeboat/2400": [
-    -385.621, 2.2, -234.393, 20.097, 28, 13.392
+  "concordia/doria/afloat/doria-dawn/40": [
+    620.427, 24.68, 233.888, 1.684, 8, 26.078
   ],
-  "fitzgerald/doria/listing/wide-starboard/40": [
-    -92.641, 24.707, 505.47, 32.074, 6, 17.005
+  "concordia/doria/listing/doria-air/2400": [
+    544.35, 436.655, 606.203, 31.481, 1.101, 15.575
   ],
-  "fitzgerald/doria/broken/break/2400": [
-    46.818, 31.022, 388.777, 5.247, 4, 14.633
+  "concordia/doria/broken/doria-capsize/40": [
+    952.018, 201.99, -714.844, -470.979, 6, 264.177
   ],
-  "fitzgerald/doria/afloat/plunge/40": [
-    -235.364, 2.2, -122.897, 20.097, 28, 13.392
+  "concordia/doria/afloat/doria-going/2400": [
+    -472.238, 393.98, -212.184, -39.319, 2, 21.742
   ],
-  "fitzgerald/doria/listing/follow-bow/2400": [
-    29.979, -19.07, 175.84, 89.979, -9.07, 5.84
+  "concordia/doria/listing/doria-wreck/40": [
+    -26.097, -8, 115.818, 56.398, -10, 12.829
   ],
-  "fitzgerald/doria/broken/wreck/40": [
-    165.039, -45, 124.047, 71.798, -95.885, 6.548
+  "normandie/doria/broken/doria-night/2400": [
+    240.904, 34, 103.759, 49.19, -62.673, 10.571
+  ],
+  "normandie/doria/afloat/doria-run-in/40": [
+    52.734, 27.472, 24.534, 51.656, 26.27, 30.919
+  ],
+  "normandie/doria/listing/doria-closing/2400": [
+    305.134, 50.807, 123.776, 25.24, 8, 88.578
+  ],
+  "normandie/doria/broken/doria-hit/40": [
+    116.02, 19, 121.09, 14.822, -43.716, 26.926
+  ],
+  "normandie/doria/afloat/doria-crushed/2400": [
+    69.45, 10, 77.144, 2.519, -2, 32.019
+  ],
+  "normandie/doria/listing/doria-list/40": [
+    402.054, 67.04, 66.385, 32.731, 3.263, 21.414
+  ],
+  "normandie/doria/broken/doria-boats/2400": [
+    -12.019, 62, 144.134, 45.397, -59.459, 11.104
+  ],
+  "normandie/doria/afloat/doria-ile/40": [
+    569.041, 137.361, -648.465, -1244.234, 4, 645.504
+  ],
+  "normandie/doria/listing/doria-dawn/2400": [
+    489.147, 21.171, 187.386, 3.431, 8, 30.393
+  ],
+  "normandie/doria/broken/doria-air/40": [
+    277.461, 210, 298.85, 36.447, -62.358, 11.798
+  ],
+  "normandie/doria/afloat/doria-capsize/2400": [
+    330.005, 160.764, -436.142, 28.212, 6, 151.607
+  ],
+  "normandie/doria/listing/doria-going/40": [
+    -381.175, 311.529, -162.978, -39.319, 2, 21.742
+  ],
+  "normandie/doria/broken/doria-wreck/2400": [
+    -26.097, -55, 115.818, 56.701, -67, 9.093
+  ],
+  "heritage/doria/afloat/doria-night/40": [
+    240.904, 34, 103.759, 39.903, 15.7, 10.608
+  ],
+  "heritage/doria/listing/doria-run-in/2400": [
+    52.31, 27, 27.041, 51.669, 26.274, 30.922
+  ],
+  "heritage/doria/broken/doria-closing/40": [
+    195.241, 34, 109.956, 31.034, 8, 86.201
+  ],
+  "heritage/doria/afloat/doria-hit/2400": [
+    116.02, 19, 121.09, 1.962, 7.7, 28.058
+  ],
+  "heritage/doria/listing/doria-crushed/40": [
+    69.45, 10, 77.144, 3.084, 2.252, 33.79
+  ],
+  "heritage/doria/broken/doria-list/2400": [
+    247.186, 42, 87.698, 40.693, -50.287, 15.654
+  ],
+  "heritage/doria/afloat/doria-boats/40": [
+    -12.019, 62, 144.134, 34.951, 15.7, 11.304
+  ],
+  "heritage/doria/listing/doria-ile/2400": [
+    -142.896, 85, -140.421, 3.745, 4, 364.08
+  ],
+  "heritage/doria/broken/doria-dawn/40": [
+    298.443, 16, 125.747, 17.212, 8, 24.857
+  ],
+  "heritage/doria/afloat/doria-air/2400": [277.461, 210, 298.85, 30, 7.7, 12],
+  "heritage/doria/listing/doria-capsize/40": [
+    211.513, 100, -205.377, -470.979, 6, 264.177
+  ],
+  "heritage/doria/broken/doria-going/2400": [
+    -246.954, 190, -90.453, -39.319, 2, 21.742
+  ],
+  "heritage/doria/afloat/doria-wreck/40": [
+    -26.097, -8, 115.818, 54.757, -10, 8.521
+  ],
+  "fitzgerald/doria/listing/doria-night/2400": [
+    248.698, 35.052, 107.166, 42.514, 7.222, 17.05
+  ],
+  "fitzgerald/doria/broken/doria-run-in/40": [
+    52.333, 27.029, 26.889, 51.74, 26.267, 30.932
+  ],
+  "fitzgerald/doria/afloat/doria-closing/2400": [
+    201.948, 35.022, 110.871, 24.526, 8, 86.667
+  ],
+  "fitzgerald/doria/listing/doria-hit/40": [
+    116.02, 19, 121.09, 3.019, -0.445, 30.81
+  ],
+  "fitzgerald/doria/broken/doria-crushed/2400": [
+    69.45, 10, 77.144, 13.911, -43.789, 30.943
+  ],
+  "fitzgerald/doria/afloat/doria-list/40": [
+    265.947, 43.349, 50.015, 30.557, 7.669, 15.961
+  ],
+  "fitzgerald/doria/listing/doria-boats/2400": [
+    -13.969, 64.132, 149.1, 37.59, 7.744, 17.742
+  ],
+  "fitzgerald/doria/broken/doria-ile/40": [
+    -99.625, 88.182, -171.299, -1244.234, 4, 645.504
+  ],
+  "fitzgerald/doria/afloat/doria-dawn/2400": [
+    310.102, 16.314, 129.663, 1.684, 8, 26.078
+  ],
+  "fitzgerald/doria/listing/doria-air/40": [
+    287.126, 218.216, 309.979, 31.481, 0.89, 15.575
+  ],
+  "fitzgerald/doria/broken/doria-capsize/2400": [
+    218.715, 103.693, -219.403, 28.212, 6, 151.607
+  ],
+  "fitzgerald/doria/afloat/doria-going/40": [
+    -255.112, 197.386, -94.861, -39.319, 2, 21.742
+  ],
+  "fitzgerald/doria/listing/doria-wreck/2400": [
+    -26.097, -8, 115.818, 56.398, -10, 12.829
   ]
 }

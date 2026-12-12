@@ -1395,7 +1395,8 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // None yet: her X-ray shows her spaces' water (the Ritz's cubicles are
   // a follow-up).
   endurance: {},
-  // None yet: their X-ray shows their spaces' water (T3 scene).
+  // None yet: their X-ray shows their spaces' water (their rooms are a
+  // follow-up).
   doria: {},
   stockholm: {},
 };

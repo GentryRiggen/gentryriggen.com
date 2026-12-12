@@ -13,7 +13,10 @@ import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
+import { doria } from "@/lib/shipwreck/ships/doria";
+import { stockholm } from "@/lib/shipwreck/ships/stockholm";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
+import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import {
@@ -367,11 +370,23 @@ export const HERITAGE_HULL_BOXES: readonly HullBox[] = [
  */
 export const ASPHALT_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(asphalt);
 
+/**
+ * The Andrea Doria's and the Stockholm's (lib/shipwreck/ships/doria.ts,
+ * stockholm.ts), made as the Carpathia's: each hull to her top deck, her
+ * beam across, then her superstructure's boxes. Funnels and masts are not
+ * boxed.
+ */
+export const DORIA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(doria);
+export const STOCKHOLM_HULL_BOXES: readonly HullBox[] =
+  carpathiaBoxes(stockholm);
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "normandie") return NORMANDIE_HULL_BOXES;
   if (ship === "heritage") return HERITAGE_HULL_BOXES;
   if (ship === "asphalt") return ASPHALT_HULL_BOXES;
+  if (ship === "doria") return DORIA_HULL_BOXES;
+  if (ship === "stockholm") return STOCKHOLM_HULL_BOXES;
   if (isIconClass(ship)) return ICON_HULL_BOXES;
   if (ship === "wonder") return WONDER_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
@@ -633,7 +648,9 @@ export type ShotId =
   // The Carnival Triumph's days adrift (triumphShots.ts).
   | TriumphShot
   // The Endurance's month in the ice (enduranceShots.ts).
-  | EnduranceShot;
+  | EnduranceShot
+  // The Andrea Doria's night (doriaShots.ts).
+  | DoriaShot;
 
 export interface View {
   pos: V3;
@@ -662,6 +679,8 @@ export interface ShotContext {
   hitT?: number;
   /** What struck her (the Hawke), while drawn: her middle (three.js). */
   rammerAt?: V3;
+  /** Its stem (three.js, at the sea), while drawn. */
+  rammerBowAt?: V3;
   /** The side it struck (`RammerSpec.side`): the collision story's shots
    *  stand on that side. Missing: starboard (the Hawke's). */
   hitSide?: "port" | "starboard";
@@ -808,6 +827,7 @@ export function underwaterView(ctx: ShotContext): View {
   if (ctx.ship === "carpathia") return carpathiaUnderwater(ctx);
   if (ctx.ship === "fitzgerald") return fitzgeraldUnderwater(ctx);
   if (ctx.ship === "empress") return empressView("fog-wreck", ctx);
+  if (ctx.ship === "doria") return doriaView("doria-wreck", ctx);
   if (ctx.ship === "heritage") return heritageView("river-under", ctx);
   const b = bowBody(ctx);
   const mid = ctx.breakX !== null && b.part === "bow" ? ctx.breakX + 70 : 60;
@@ -871,6 +891,7 @@ export function cinematicShot(
   if (ship === "olympic") return hit ? olympicShot(track, t) : "afternoon";
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
+  if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   if (ship === "endurance")
@@ -1569,6 +1590,20 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "fog-on-side":
     case "fog-wreck":
       return empressView(shot, ctx);
+    case "doria-night":
+    case "doria-run-in":
+    case "doria-closing":
+    case "doria-hit":
+    case "doria-crushed":
+    case "doria-list":
+    case "doria-boats":
+    case "doria-ile":
+    case "doria-dawn":
+    case "doria-air":
+    case "doria-capsize":
+    case "doria-going":
+    case "doria-wreck":
+      return doriaView(shot, ctx);
     case "river-midday":
     case "river-run-in":
     case "river-closing":

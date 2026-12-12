@@ -166,6 +166,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       own: [0, 0, 9] as [number, number, number],
       frame: createFrame(),
       rammer: [0, 0, 0] as V3,
+      rammerBow: [0, 0, 0] as V3,
     }),
     []
   );
@@ -567,6 +568,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             // What struck her (the Hawke): where it strikes, and where it is.
             hitX: ram.shown ? ram.hitX : hole?.x,
             rammerAt: ram.shown ? setRammer(hitScratch.rammer, ram) : undefined,
+            rammerBowAt: ram.shown
+              ? setRammerBow(hitScratch.rammerBow, ram)
+              : undefined,
             // Its side and run-in (ram mode's shots mirror and widen).
             hitSide: spec.rammer?.side,
             straightRunIn: spec.rammer?.path === "straight",
@@ -617,7 +621,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                             ? "gulf-calm"
                             : story === "endurance"
                               ? "ice-calm"
-                              : "establishing";
+                              : story === "doria"
+                                ? "doria-night"
+                                : "establishing";
         // Reduced motion: cut between the shots instead of flying.
         if (reducedMotion && shot !== s.shot) cut = true;
         s.shot = shot;
@@ -852,6 +858,13 @@ function sternView(ctx: ShotContext): View {
 }
 
 /** What struck her, on the sea (three.js), a few metres up her side. */
+function setRammerBow(out: V3, r: { bowX: number; bowZ: number }): V3 {
+  out[0] = r.bowX;
+  out[1] = 0;
+  out[2] = r.bowZ;
+  return out;
+}
+
 function setRammer(out: V3, r: { x: number; z: number }): V3 {
   out[0] = r.x;
   out[1] = 5;
