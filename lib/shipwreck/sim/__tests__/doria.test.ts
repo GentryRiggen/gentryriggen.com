@@ -145,7 +145,12 @@ describe("the Andrea Doria's blow (R2, R3)", () => {
   });
 
   it("has no rule that lists, rolls or sinks her", () => {
-    expect(doria.scripted).toEqual([]);
+    // Only her starboard boats (the even indices) lowered: a look.
+    expect(doria.scripted.length).toBe(8);
+    for (const e of doria.scripted) {
+      expect(e.kind).toBe("boat-lowered");
+      expect(e.index! % 2).toBe(0);
+    }
     expect(doria.wreck).toEqual({ restDeg: 0, minListDeg: 360 });
     expect(doria.heel).toBeUndefined();
     expect(doria.lapsePhysics).toBe(true);

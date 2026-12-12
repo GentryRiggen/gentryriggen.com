@@ -6,6 +6,7 @@ import type {
   HullStation,
   Livery,
   Opening,
+  ScriptedEvent,
   ShipSpec,
 } from "./types";
 
@@ -601,6 +602,48 @@ export const DORIA_TIMES = {
 };
 
 /**
+ * Her boats (spec R10; ours, the order and times: no account times each
+ * boat): she lay over to starboard at once, so only her eight starboard
+ * boats (the even indices, forward to aft: `doriaRecipe.ts`) could be
+ * swung out and lowered [WP-AD] [PBS]; her eight port boats stayed in
+ * their davits all night. The first went down at about 11:40 PM, the
+ * last by about 2:15 AM, amidships first, then forward and aft. A look
+ * and a story beat (the scene lowers and rows them away): nothing in the
+ * sim reads them.
+ */
+const STARBOARD_BOATS: readonly (readonly [number, number, number])[] = [
+  [6, 23, 40],
+  [8, 23, 50],
+  [4, 0, 5],
+  [10, 0, 20],
+  [2, 0, 40],
+  [12, 1, 5],
+  [0, 1, 35],
+  [14, 2, 15],
+];
+const BOATS: readonly ScriptedEvent[] = STARBOARD_BOATS.map(
+  ([index, h, m]) => ({
+    t: at(onNight(h, m)),
+    kind: "boat-lowered" as const,
+    index,
+  })
+);
+
+/**
+ * Her boats in another ship's story (`crossover.ts`): all sixteen, the
+ * starboard boats in her own order, then the port boats forward to aft
+ * (upright in another story, both sides can be lowered).
+ */
+const CROSSOVER_BOATS: readonly ScriptedEvent[] = [
+  ...BOATS,
+  ...[1, 3, 5, 7, 9, 11, 13, 15].map((index, k) => ({
+    t: at(onNight(2, 25 + k * 5)),
+    kind: "boat-lowered" as const,
+    index,
+  })),
+];
+
+/**
  * Her paints (R13). Her own: the Italian Line's colours of 1956, a black
  * hull with a thin white line, a white top strake forward with her name
  * and white upperworks; her funnel white under a thin black cap, a wide
@@ -704,8 +747,9 @@ export const doria: ShipSpec = {
   casings: CASINGS,
   // A 1950s welded liner's section of her size (ours).
   girder: { hogMaxNm: 3.0e9, sagMaxNm: 2.7e9 },
-  // Nothing scripted yet (T4 words: her boats).
-  scripted: [],
+  // Her starboard boats only (R10, `BOATS`); no rule lists or sinks her.
+  scripted: BOATS,
+  crossoverBoats: CROSSOVER_BOATS,
   funnels: [
     {
       x: FUNNEL_X,

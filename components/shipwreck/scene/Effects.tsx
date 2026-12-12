@@ -25,6 +25,7 @@ import { buildHull, hullHalfBreadth } from "@/lib/shipwreck/sim/geometry";
 import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
 import { areaById, floorZ, walkMapFor } from "@/lib/shipwreck/walk";
 import { shipToThree, shipToThreeInto, type V3 } from "./cameraMath";
+import { hangPlumb, plumbLaunchXZ } from "./plumbBoats";
 import type { SceneRuntime, WalkInfo } from "./runtime";
 import { SLEDGE_H, iceBoatPlace } from "./enduranceIce";
 import { isDaylit, type SceneSettings } from "./settings";
@@ -632,6 +633,8 @@ export default function Effects({
 
     // --- Lifeboats.
     const harbourBound = spec.cause === "rocks";
+    // Her boats hang plumb as she lies over (the Andrea Doria's night).
+    const plumb = settings.boatsPlumb === true;
     const lowered = new Map<number, number>();
     for (const e of events)
       if (e.kind === "boat-lowered" && e.index !== undefined)
@@ -656,6 +659,8 @@ export default function Effects({
     }
     rideLowered(lowered, ride);
     for (const mdl of day ? [] : models) {
+      // Her parts' matrices, once per model, for a plumb boat.
+      let posed = false;
       for (let i = 0; i < mdl.boats.count; i += 1) {
         const tb = lowered.get(i);
         if (tb === undefined || t < tb) {
@@ -667,6 +672,13 @@ export default function Effects({
         if (age < SWING_S + LOWER_S) {
           const swing = Math.min(1, age / SWING_S);
           const u = Math.max(0, (age - SWING_S) / LOWER_S);
+          if (plumb) {
+            // Plumb from her davit heads as she lies over (`plumbBoats.ts`).
+            if (!posed) mdl.root.updateMatrixWorld();
+            posed = true;
+            hangPlumb(mdl.boats, i, swing, u);
+            continue;
+          }
           // Height of the boat over the sea now, from the part's pose.
           const holder = mdl.boats.holderOf(i);
           holder.updateMatrixWorld();
@@ -698,13 +710,19 @@ export default function Effects({
         let start = launch.current.at.get(i);
         if (!start) {
           const at = sampleTrack(track, tb + SWING_S + LOWER_S).bodies[0];
-          const side = info.side === "port" ? 1 : -1;
-          const w = shipToThree(at, [
-            info.x,
-            side * (Math.abs(info.edgeY) + 2.5),
-            0,
-          ]);
-          start = new Vector3(w[0], -0.35, w[2]);
+          if (plumb) {
+            // Where its falls put it on the sea, under its davit heads.
+            const [lx, lz] = plumbLaunchXZ(info, (p) => shipToThree(at, p));
+            start = new Vector3(lx, -0.35, lz);
+          } else {
+            const side = info.side === "port" ? 1 : -1;
+            const w = shipToThree(at, [
+              info.x,
+              side * (Math.abs(info.edgeY) + 2.5),
+              0,
+            ]);
+            start = new Vector3(w[0], -0.35, w[2]);
+          }
           launch.current.at.set(i, start);
         }
         const bob = Math.sin(wall * 0.9 + i) * 0.05;
