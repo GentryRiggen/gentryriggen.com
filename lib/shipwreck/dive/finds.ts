@@ -1059,6 +1059,65 @@ const WONDER: readonly DiveFind[] = buriedHides([
   },
 ]);
 
+/**
+ * The Endurance's finds (her wreck as it was filmed in 2022, the spec's
+ * R10: look only, a protected monument). Places from endurance.ts (her
+ * counter stern, sheer and masts); task 4 refines them with her model.
+ */
+const ENDURANCE: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "ENDURANCE, in gold letters across her stern.",
+    fact: "Her name is still easy to read, in bold gold letters, more than 100 years after she sank.",
+    // Across her counter (endurance.ts `sternX` at 5.1 m: x −21.2).
+    where: { on: "hull", x: -21.3, y: 0, z: 5.1 },
+    look: "name",
+    source: S.enduranceRmg,
+  },
+  {
+    id: "star",
+    name: "The star",
+    line: "A big five-pointed star on her stern, under her name.",
+    fact: "She was first named Polaris, after the North Star. When she became the Endurance she kept the star.",
+    // Under the name on her counter (`sternX` at 4.5 m: x −20.4).
+    where: { on: "hull", x: -20.5, y: 0, z: 4.5 },
+    look: "plate",
+    source: S.enduranceW,
+  },
+  {
+    id: "wheel",
+    name: "Her wheel",
+    line: "The ship's wheel, still standing on her back deck.",
+    fact: "The men steered her with this wheel. It is still standing up, right where they left it.",
+    // On her after deck (enduranceSheerZ(−17) 5.69 m) by the wheel-house.
+    where: { on: "hull", x: -17, y: 0, z: 6.6 },
+    look: "wheel",
+    source: S.enduranceRmg,
+  },
+  {
+    id: "foremast",
+    name: "Her front mast",
+    line: "The broken bottom of her front mast, lying across the deck.",
+    fact: "Her masts broke when the ice squeezed her. The bottom of the front one still lies across her deck.",
+    // Her foremast (ENDURANCE_MASTS_X[0], 10.5) on her deck (5.70 m).
+    where: { on: "hull", x: 10.5, y: 0, z: 6.1 },
+    look: "mast",
+    source: S.enduranceRmg,
+  },
+  {
+    id: "bow",
+    name: "Her bow",
+    line: "Her thick wooden bow, its planks still whole.",
+    fact: "Her bow was built extra thick to push through ice. The paint has worn off, but the wood is in good shape and the bolts still shine.",
+    // Her starboard bow, where the black paint is gone [RMG]
+    // (enduranceHB(19, 5) 0.99 m).
+    where: { on: "hull", x: 19, y: -1.05, z: 5 },
+    look: "bow",
+    source: S.enduranceRmg,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1076,6 +1135,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   icon: ICON,
   legend: LEGEND,
   wonder: WONDER,
+  endurance: ENDURANCE,
 };
 
 const NONE: readonly DiveFind[] = [];

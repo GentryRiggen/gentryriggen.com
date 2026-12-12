@@ -167,6 +167,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   icon: ["name", "aquadome", "slides", "pod"],
   legend: ["name", "slides", "aquadome", "pod"],
   wonder: ["name", "ultimate-abyss", "aquatheater", "pod"],
+  // The Endurance's spec (R10): her wreck as filmed in 2022.
+  endurance: ["name", "star", "wheel", "foremast", "bow"],
 };
 
 /**
@@ -203,6 +205,9 @@ function specSources(): Set<string> {
     ),
     ...urls(
       block(read("2026-12-10-shipwreck-triumph-design.md"), "## Sources")
+    ),
+    ...urls(
+      block(read("2026-12-11-shipwreck-endurance-design.md"), "## Sources")
     ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
