@@ -169,8 +169,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   wonder: ["name", "ultimate-abyss", "aquatheater", "pod"],
   // The Endurance's spec (R10): her wreck as filmed in 2022.
   endurance: ["name", "wheel", "anchor", "porthole", "foremast", "sea-lily"],
-  // The Andrea Doria's (her spec's R14; T4 words may refine).
-  doria: ["name", "statue", "bell", "china", "porthole"],
+  // The Andrea Doria's spec (R14): her wreck as divers find it today.
+  doria: ["name", "statue", "bell", "china", "pool", "anemones", "nets"],
 };
 
 /**
@@ -274,9 +274,11 @@ describe("dive sites", () => {
 
   it("gives nets only to the sourced wrecks", () => {
     for (const site of Object.values(DIVE_SITES))
-      if (site && !["lusitania", "carpathia"].includes(site.story))
+      if (site && !["lusitania", "carpathia", "doria"].includes(site.story))
         expect(site.nets).toEqual([]);
     expect(DIVE_SITES.lusitania?.nets.length).toBeGreaterThan(0);
+    // Trawl nets on the Andrea Doria's davits [NJS].
+    expect(DIVE_SITES.doria?.nets.length).toBeGreaterThan(0);
   });
 
   it("loses the wood only on old salt-water wrecks", () => {

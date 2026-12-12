@@ -41,7 +41,10 @@ ship's data or look.
 - [GOL] The Great Ocean Liners (Doria; Stockholm III)
 - [MARAD] Gallant Ship award, Île de France
 - [PUL] Pulitzer Prize, Harry Trask (1957)
-- [UPI04] UPI 2004 (the statue); [NJS] njscuba.net (the wreck today); [SD] scubadiving.com (sea life)
+- [UPI04] UPI 2004 (the statue); [SD] scubadiving.com (sea life)
+- [NJS] njscuba.net, the wreck today (anemones on her teak decks, nets on
+  her davits, a pool aft, china):
+  https://njscuba.net/dive-sites/dive-sites-contents/deep-sea-chart/andrea-doria/7/
 - [VRT] VRT 2025, [SM] Ships Monthly 2025 (the Astoria scrapped at Ghent)
 
 ## Facts

@@ -1138,55 +1138,88 @@ const ENDURANCE: readonly DiveFind[] = [
 
 /**
  * The Andrea Doria's finds (her wreck on her starboard side 75 m down, the
- * spec's R14; T4 words refines the places on her model). Ship frame from
- * doria.ts: her stern at x −109.3, her Upper Deck 17.85 m (19.3 m aft),
- * the Promenade Deck 20.6 m.
+ * spec's R14: look only). Places from doria.ts and her model
+ * (`doriaRecipe.ts`): her stern at x −109.3, her Upper Deck 17.85 m over
+ * the keel at its lowest (x −5) and 19.3 m at her stern, the Promenade
+ * Deck 2.75 m over it, the Boat Deck 2.75 m over that; her port (upper)
+ * side 13.75 m out amidships.
  */
 const DORIA: readonly DiveFind[] = [
   {
     id: "name",
     name: "Her name",
-    line: "ANDREA DORIA in big letters across her stern.",
-    fact: "She was named after Andrea Doria, a famous admiral from the Italian city of Genoa, where she was based.",
-    where: { on: "hull", x: -108.3, y: 0, z: 16.5 },
+    line: "ANDREA DORIA in big letters across her stern, with her home port, GENOVA, under it.",
+    fact: "She was named after Andrea Doria, a famous admiral from Genoa, the Italian city she sailed from.",
+    // doriaRecipe.ts `names`: the counter board at her stern (x −109.3),
+    // its middle 1.6 m under her Upper Deck's edge there (19.31 m).
+    where: { on: "hull", x: -109, y: 0, z: 17.7 },
     look: "name",
+    inModel: true,
     source: S.doriaW,
   },
   {
     id: "statue",
-    name: "The statue's place",
-    line: "The spot in her big lounge where a bronze statue of the admiral stood.",
-    fact: "A tall bronze statue of Admiral Doria stood in her lounge. Divers brought it up in 1964.",
-    where: { on: "hull", x: 20, y: 0, z: 21.2 },
+    name: "The statue's spot",
+    line: "The spot in her first-class lounge where a big bronze statue of the admiral stood.",
+    fact: "Divers brought the statue up in 1964. They had to cut it off at the ankles to get it free!",
+    // Her lounge on the Promenade Deck forward of the funnel (ours: the
+    // deck at x 20 is 20.74 m), on the centre line.
+    where: { on: "hull", x: 20, y: 0, z: 21.3 },
     look: "plaque",
     source: S.doriaW,
   },
   {
     id: "bell",
-    name: "The bell's place",
-    line: "Where her bell hung at her stern.",
-    fact: "Ships ring a bell to tell the time and to warn others in fog. Divers brought her stern bell up in 1985.",
-    where: { on: "hull", x: -104, y: 0, z: 19.8 },
+    name: "The bell's spot",
+    line: "Where her stern bell hung, on her deck at the very back.",
+    fact: "Ships ring a bell to tell the time and to warn other ships in fog. Divers brought her stern bell up in the 1980s.",
+    // On her Upper Deck aft (19.17 m at x −104), by the ensign staff.
+    where: { on: "hull", x: -104, y: 0, z: 20 },
     look: "bell",
     source: S.doriaW,
   },
   {
     id: "china",
-    name: "Dinner plates",
-    line: "White plates from her first-class dining room.",
-    fact: "Her dining rooms had fine plates and glasses. Divers have found many of them inside her.",
+    name: "Plates and cups",
+    line: "A pile of china from her dining rooms, deep inside her.",
+    fact: "Divers have found many of her plates and cups. People treasure them, because the dive to get them is so hard.",
+    // Inside her on A Deck amidships (ours: A Deck 12.35 m + the sheer).
     where: { on: "hull", x: 8, y: 0, z: 13.2 },
     look: "plate",
     source: S.doriaW,
   },
   {
-    id: "porthole",
-    name: "A porthole",
-    line: "A round window in her side, with sea anemones growing round it.",
-    fact: "A sea anemone is a soft animal that holds on tight and waves its arms to catch food.",
-    where: { on: "hull", x: -30, y: 13.75, z: 11 },
-    look: "porthole",
-    source: S.doriaW,
+    id: "pool",
+    name: "A swimming pool",
+    line: "One of her outdoor pools, on a deck at her back end.",
+    fact: "She had three outdoor pools, one for each class of passenger. Now she lies on her side, so the pool stands on its edge!",
+    // doriaRecipe.ts `pools`: the tourist pool on the Upper Deck at x −90
+    // (the deck 18.82 m there).
+    where: { on: "hull", x: -90, y: 0, z: 19.1 },
+    look: "window",
+    inModel: true,
+    source: S.doriaNjs,
+  },
+  {
+    id: "anemones",
+    name: "Sea anemones",
+    line: "Soft white sea anemones growing all over the wooden deck of her promenade.",
+    fact: "Her decks were made of teak wood. Now sea anemones cover them, waving their arms to catch bits of food.",
+    // Her port promenade on the Promenade Deck (20.6 m + the sheer), inside
+    // her side (13.75 m out, the glazing 0.6 m in).
+    where: { on: "hull", x: -10, y: 12.6, z: 21 },
+    look: "lily",
+    source: S.doriaNjs,
+  },
+  {
+    id: "nets",
+    name: "Fishing nets",
+    line: "Old fishing nets caught on the arms that held her lifeboats.",
+    fact: "Fishing boats lost these nets on her long ago. Divers must swim very carefully so they never get tangled.",
+    // Her port davits on the Boat Deck (the site's nets: x −14).
+    where: { on: "hull", x: -14, y: 12.5, z: 24.6 },
+    look: "chain",
+    source: S.doriaNjs,
   },
 ];
 

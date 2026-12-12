@@ -318,7 +318,16 @@ describe("growthSpots", () => {
       const spots = growthSpots(w[1], w[3], w[2], 3);
       expect(spots.length).toBeGreaterThanOrEqual(100);
       expect(spots.length).toBeLessThanOrEqual(GROWTH_MAX);
+      // Thick round her finds, never over one.
+      const finds = findsFor(w[2].id)
+        .map((f) => findPosition(f, w[3], w[2]))
+        .filter((p): p is V3 => p !== null);
+      expect(finds.length).toBeGreaterThan(0);
       for (const g of spots) {
+        for (const f of finds)
+          expect(
+            Math.hypot(g.pos[0] - f[0], g.pos[1] - f[1], g.pos[2] - f[2])
+          ).toBeGreaterThanOrEqual(1.5);
         expect(g.up[2]).toBeGreaterThan(0.35);
         expect(g.pos[2]).toBeLessThan(-0.5);
         expect(g.pos[2]).toBeGreaterThanOrEqual(
