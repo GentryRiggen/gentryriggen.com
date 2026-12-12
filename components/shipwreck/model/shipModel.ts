@@ -62,6 +62,18 @@ import {
 import { britannicRecipe, type BritannicPaint } from "./britannicRecipe";
 import { fitzgeraldRecipe } from "./fitzgeraldRecipe";
 import { withFunPaint } from "./funPaint";
+import {
+  canBeBig,
+  funnelMarkGeometry,
+  giltNames,
+  markMaterial,
+  markTexture,
+  realName,
+  styledFunnel,
+  styledName,
+  withBigNames,
+} from "./shipStyle";
+import type { ShipStyle } from "@/lib/shipwreck/style";
 import { lusitaniaRecipe } from "./lusitaniaRecipe";
 import {
   benchGeometry,
@@ -80,8 +92,11 @@ import {
 } from "./partGeometry";
 import {
   acquireDazzleTexture,
+  acquireNameTexture,
   acquireShipTextures,
+  isNameTexture,
   releaseDazzleTexture,
+  releaseNameTexture,
   releaseShipTextures,
   type DazzleFrame,
   type NameStyle,
@@ -207,6 +222,15 @@ export interface TitanicHandles {
   readonly livery: string | null;
   /** The liveries she can show (empty: one paint). */
   liveries: readonly string[];
+  /**
+   * Dresses her in a player's own style (1.45, "Make her yours"; null:
+   * hers): her name boards' texture, the funnels' pattern and colours (each
+   * funnel's own mesh, hers hidden) and letters on them. Live, mid-run too;
+   * only a BIG name needs a build (`ModelOptions.bigName`).
+   */
+  setStyle(style: ShipStyle | null): void;
+  /** Whether a BIG name changes anything on her. */
+  readonly canBeBig: boolean;
   /**
    * Runs `compile` (e.g. `gl.compile(scene, camera)`) with every livery's
    * parts shown, then hands each of their textures to `upload` (e.g.
@@ -717,6 +741,12 @@ interface ModelOptions {
    * (the Carpathia's `grey-1918` too); others ignore it.
    */
   livery?: string | null;
+  /**
+   * Her bow names painted big down her side (a player's own style, 1.45):
+   * the boards' shape, so a build (`withBigNames`). Not the Britannic's
+   * (her names swap with her paints her own way).
+   */
+  bigName?: boolean;
 }
 
 /**
@@ -758,11 +788,14 @@ function buildModel(
   const liveryIds = [...listed];
   if (base !== null && options.livery && !liveryIds.includes(options.livery))
     liveryIds.push(options.livery);
-  const recipe = modelRecipeFor(spec, base);
+  const big = options.bigName === true && spec.id !== "britannic";
+  /** Her recipe with a player's BIG names when asked for. */
+  const dress = (r: ShipRecipe): ShipRecipe => (big ? withBigNames(r) : r);
+  const recipe = dress(modelRecipeFor(spec, base));
   const isFun = (id: string) => liveryOfSpec(spec, id)?.fun !== undefined;
   const alts = liveryIds
     .filter((id) => id !== base && !isFun(id))
-    .map((id) => ({ id, r: recipeFor(spec, id) }));
+    .map((id) => ({ id, r: dress(recipeFor(spec, id)) }));
   const q = QUALITY[quality];
   const shipName = recipe.paint?.name ?? "TITANIC";
   const letters = recipe.paint?.letters;
@@ -1298,7 +1331,7 @@ function buildModel(
   function setLivery(id: string) {
     if (livery === null || id === livery || !liveryIds.includes(id)) return;
     const t0 = performance.now();
-    if (!prepared.has(id)) prepare({ id, r: recipeFor(spec, id) });
+    if (!prepared.has(id)) prepare({ id, r: dress(recipeFor(spec, id)) });
     for (const s of swaps) {
       const next = s.by.get(id) ?? s.by.get(base!)!;
       (s.attr.array as Float32Array).set(next);
@@ -1404,12 +1437,183 @@ function buildModel(
     );
   /** Any ship's livery swap (the Britannic's through her own). */
   function wear(id: string) {
-    if (!britLivery) return setLivery(id);
-    if (id === britLivery.wearing || !britIds.includes(id)) return;
-    const t0 = performance.now();
-    if (!britLivery.setPaint(id)) return;
-    handles.recipe = recipeFor(spec, id);
-    handles.stats.liveryMs = performance.now() - t0;
+    // Her own funnels and name show again while the paint changes (a
+    // player's go back on over whatever the new paint shows, after).
+    showRealFunnels();
+    // The Britannic's paints change her name boards (britannicLivery.ts).
+    if (britLivery) undressName();
+    try {
+      if (!britLivery) return setLivery(id);
+      if (id === britLivery.wearing || !britIds.includes(id)) return;
+      const t0 = performance.now();
+      if (!britLivery.setPaint(id)) return;
+      handles.recipe = recipeFor(spec, id);
+      handles.stats.liveryMs = performance.now() - t0;
+    } finally {
+      dressFunnels();
+      dressName();
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // A player's own style (1.45): names, funnels and their letters.
+  let style: ShipStyle | null = null;
+  /** The name texture a player's name took, to let go of it. */
+  let ownName: { name: string; style: NameStyle | undefined } | null = null;
+  /** Each name material's own texture, to put back. */
+  const realNameMaps = new Map<MeshStandardMaterial, Texture | null>();
+  /** The name material's own look, taken as a player's name goes on. */
+  let decalLook = {
+    metalness: mats.decal.metalness,
+    roughness: mats.decal.roughness,
+  };
+  /** Takes a player's name off: her own boards and look back. */
+  function undressName() {
+    if (!ownName) return;
+    for (const [m, t] of realNameMaps) {
+      m.map = t;
+      m.needsUpdate = true;
+    }
+    realNameMaps.clear();
+    mats.decal.metalness = decalLook.metalness;
+    mats.decal.roughness = decalLook.roughness;
+    if (mats.decal.emissiveMap) mats.decal.needsUpdate = true;
+    mats.decal.emissiveMap = null;
+    mats.decal.emissive.setScalar(0);
+    releaseNameTexture(ownName.name, ownName.style);
+    ownName = null;
+  }
+  function nameMaterials(): MeshStandardMaterial[] {
+    const out = new Set<MeshStandardMaterial>();
+    root.traverse((o) => {
+      const m = (o as Mesh).material as MeshStandardMaterial | undefined;
+      if (!m || Array.isArray(m)) return;
+      if (realNameMaps.has(m) || isNameTexture(m.map)) out.add(m);
+    });
+    return [...out];
+  }
+  function dressName() {
+    const n = style?.name;
+    const want = n ? styledName(recipe, n) : null;
+    const real = realName(recipe);
+    const same =
+      want !== null &&
+      want.name === real.name &&
+      JSON.stringify(want.style ?? null) === JSON.stringify(real.style ?? null);
+    const next = want && !same ? want : null;
+    if (JSON.stringify(next) === JSON.stringify(ownName)) return;
+    // Hers back first: the boards and look her paint shows now (the
+    // Britannic's change with her paint).
+    undressName();
+    if (!next || !n) return;
+    const list = nameMaterials();
+    decalLook = {
+      metalness: mats.decal.metalness,
+      roughness: mats.decal.roughness,
+    };
+    for (const m of list) realNameMaps.set(m, m.map);
+    const texture = acquireNameTexture(next.name, next.style);
+    for (const m of list) {
+      m.map = texture;
+      m.needsUpdate = true;
+    }
+    ownName = next;
+    const gilt = giltNames(n, letters !== undefined);
+    mats.decal.metalness = gilt ? 0.6 : 0.05;
+    mats.decal.roughness = gilt ? 0.4 : 0.7;
+    // A player's painted name glows a little, so its colour reads in her
+    // side's shade and at night (gold shines on its own).
+    if (!gilt) {
+      mats.decal.needsUpdate = true;
+      mats.decal.emissiveMap = texture;
+      mats.decal.emissive.setScalar(0.32);
+    }
+  }
+
+  /** Her own funnel meshes hidden under a player's, as they showed. */
+  const hiddenFunnels = new Map<Object3D, boolean>();
+  /** A player's funnel and letter meshes, and what they hold. */
+  let ownFunnels: Mesh[] = [];
+  let markMap: Texture | null = null;
+  let markMat: MeshStandardMaterial | null = null;
+  function showRealFunnels() {
+    for (const [o, shown] of hiddenFunnels) o.visible = shown;
+    hiddenFunnels.clear();
+  }
+  /** Hides her own funnel meshes while a player's pattern shows. */
+  function dressFunnels() {
+    const f = style?.funnel;
+    if (!f || f.pattern === "hers") return;
+    for (const fg of funnels) {
+      if (!fg) continue;
+      for (const o of fg.children) {
+        if (o.userData.ownStyle) continue;
+        const m = (o as Mesh).material;
+        if (m !== mats.paint) continue;
+        hiddenFunnels.set(o, o.visible);
+        o.visible = false;
+      }
+    }
+  }
+  function clearOwnFunnels() {
+    for (const m of ownFunnels) {
+      m.removeFromParent();
+      m.geometry.dispose();
+    }
+    ownFunnels = [];
+    markMap?.dispose();
+    markMap = null;
+    markMat?.dispose();
+    markMat = null;
+  }
+  function buildOwnFunnels() {
+    showRealFunnels();
+    clearOwnFunnels();
+    const f = style?.funnel;
+    if (!f) return;
+    const r = handles.recipe;
+    const mark = f.mark && (f.mark.text || f.mark.shape !== "none");
+    if (mark && f.mark) {
+      markMap = markTexture(f.mark);
+      markMat = markMaterial(markMap);
+    }
+    funnels.forEach((fg, i) => {
+      if (!fg) return;
+      const fr = r.funnels[i];
+      if (f.pattern !== "hers") {
+        const yours = styledFunnel(fr, f);
+        const mesh = new Mesh(
+          funnelGeometry(yours.funnel, q, yours.paint),
+          mats.paint
+        );
+        mesh.name = "funnel-own";
+        mesh.userData.ownStyle = true;
+        fg.add(mesh);
+        ownFunnels.push(mesh);
+      }
+      if (markMat) {
+        const g = funnelMarkGeometry(fr, f);
+        if (g) {
+          const mesh = new Mesh(g, markMat);
+          mesh.name = "funnel-mark";
+          mesh.userData.ownStyle = true;
+          mesh.renderOrder = 1;
+          fg.add(mesh);
+          ownFunnels.push(mesh);
+        }
+      }
+    });
+    dressFunnels();
+  }
+  function setStyle(next: ShipStyle | null) {
+    const was = style;
+    style = next;
+    dressName();
+    if (
+      JSON.stringify(was?.funnel ?? null) !==
+      JSON.stringify(next?.funnel ?? null)
+    )
+      buildOwnFunnels();
   }
 
   const light = mats.light;
@@ -1466,6 +1670,8 @@ function buildModel(
     recipe: britLivery ? recipeFor(spec, britLivery.wearing) : recipe,
     quality,
     setLivery: wear,
+    setStyle,
+    canBeBig: spec.id !== "britannic" && canBeBig(modelRecipeFor(spec, base)),
     warmLiveries(compile, upload) {
       if (britLivery) {
         // Her look-only parts share the painted material; the liner's gilt
@@ -1475,6 +1681,8 @@ function buildModel(
         return;
       }
       if (variants.length === 0) return;
+      // A player's funnels hide hers again after (dressFunnels).
+      showRealFunnels();
       for (const v of variants) v.obj.visible = true;
       try {
         compile();
@@ -1486,6 +1694,7 @@ function buildModel(
       } finally {
         for (const v of variants)
           v.obj.visible = livery !== null && v.ids.has(livery);
+        dressFunnels();
       }
     },
     get livery() {
@@ -1506,6 +1715,9 @@ function buildModel(
       releaseShipTextures(shipName, nameStyle);
       if (dazzleTexture) releaseDazzleTexture(dazzleTexture);
       britLivery?.dispose();
+      clearOwnFunnels();
+      if (ownName) releaseNameTexture(ownName.name, ownName.style);
+      ownName = null;
     },
   };
 }

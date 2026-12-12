@@ -221,7 +221,9 @@ function nameMap(name: string, style?: NameStyle): Texture {
       ? `900 ${px}px "Arial Black", "Helvetica Neue", Arial, Helvetica, sans-serif`
       : style?.font === "sans"
         ? `bold ${px}px "Helvetica Neue", Arial, Helvetica, sans-serif`
-        : `bold ${px}px Georgia, "Times New Roman", serif`;
+        : style?.font === "script"
+          ? `italic bold ${px}px "Snell Roundhand", "Apple Chancery", "Brush Script MT", "Segoe Script", Georgia, cursive`
+          : `bold ${px}px Georgia, "Times New Roman", serif`;
   const spaced = (
     text: string,
     x: number,
@@ -230,6 +232,8 @@ function nameMap(name: string, style?: NameStyle): Texture {
     track: number,
     room = W * 0.96
   ) => {
+    // Joined-up letters sit close.
+    if (style?.font === "script") track *= 0.1;
     ctx.font = font(px);
     let widths = Array.from(text).map((ch) => ctx.measureText(ch).width);
     let total = widths.reduce((a, b) => a + b, 0) + track * (text.length - 1);
@@ -260,6 +264,7 @@ function nameMap(name: string, style?: NameStyle): Texture {
     px: number,
     track: number
   ) => {
+    if (style?.font === "script") track *= 0.1;
     ctx.font = font(px);
     const widths = Array.from(text).map((ch) => ctx.measureText(ch).width);
     const total = widths.reduce((a, b) => a + b, 0) + track * (text.length - 1);
@@ -281,6 +286,22 @@ function nameMap(name: string, style?: NameStyle): Texture {
    */
   const stacked = (text: string, top: number, h: number) => {
     const words = text.split(" ");
+    // One word (a player's own name): just that word, big.
+    if (words.length === 1) {
+      const cap1 = 0.7;
+      const px = Math.floor((h * 0.88) / cap1);
+      ctx.font = font(px);
+      const w1 = ctx.measureText(text).width;
+      const natural1 =
+        W / h / (NAME_STACK_BOARD.width / NAME_STACK_BOARD.height);
+      const k1 = w1 > 0 ? Math.min(natural1, (W * 0.97) / w1) : natural1;
+      ctx.save();
+      ctx.translate(W / 2, top + h / 2);
+      ctx.scale(k1, 1);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      return;
+    }
     const small = words.slice(1, -1);
     const cap = 0.7; // capitals' height, of the em
     const bigCap = h * 0.88;
@@ -354,7 +375,16 @@ function nameMap(name: string, style?: NameStyle): Texture {
   t.minFilter = LinearFilter;
   t.generateMipmaps = false;
   t.anisotropy = 4;
+  nameTextures.add(t);
   return t;
+}
+
+/** Every name board texture made (a player's own name swaps them). */
+const nameTextures = new WeakSet<Texture>();
+
+/** Whether `t` is a name board texture (`nameMap`). */
+export function isNameTexture(t: Texture | null | undefined): boolean {
+  return !!t && nameTextures.has(t);
 }
 
 /**
@@ -365,7 +395,8 @@ export interface NameStyle {
   bow: number;
   stern: number;
   port: string;
-  font: "serif" | "sans";
+  /** "script": joined-up italic letters (a player's own, "Fancy"). */
+  font: "serif" | "sans" | "script";
   weight?: "heavy";
   /**
    * A long name squeezed across to fit at its full height, not set
@@ -543,6 +574,34 @@ export function acquireShipTextures(
       releaseShipTextures(name, style);
     },
   };
+}
+
+/**
+ * The name boards' texture alone for `name` in `style` (a player's own
+ * name, 1.45), shared and counted with the ships' own: free it with
+ * `releaseNameTexture` and the same arguments.
+ */
+export function acquireNameTexture(name: string, style?: NameStyle): Texture {
+  const key = boardKey(name, style);
+  let names = nameCache.get(key);
+  if (!names) {
+    names = { texture: nameMap(name, style), users: 0 };
+    nameCache.set(key, names);
+  }
+  names.users += 1;
+  return names.texture;
+}
+
+/** Lets go of `acquireNameTexture`'s texture. */
+export function releaseNameTexture(name: string, style?: NameStyle): void {
+  const key = boardKey(name, style);
+  const names = nameCache.get(key);
+  if (!names) return;
+  names.users -= 1;
+  if (names.users <= 0) {
+    names.texture.dispose();
+    nameCache.delete(key);
+  }
 }
 
 export function releaseShipTextures(name = "TITANIC", style?: NameStyle): void {

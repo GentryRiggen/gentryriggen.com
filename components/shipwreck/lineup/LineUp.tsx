@@ -46,6 +46,7 @@ import Icon from "../ui/Icon";
 import { PaintRows } from "../ui/LiveryButton";
 import { FOCUS, PANEL, ROUND, SECONDARY } from "../ui/styles";
 import type { LineUpRenderInfo } from "./LineUpScene";
+import type { ShipStyle } from "@/lib/shipwreck/style";
 
 const LineUpScene = dynamic(() => import("./LineUpScene"), { ssr: false });
 
@@ -56,6 +57,8 @@ interface LineUpProps {
   liveries?: Partial<Record<ShipId, string>>;
   /** A ship repainted in her card: remember it (her paint in the game). */
   onLivery?: (ship: ShipId, id: string) => void;
+  /** Each ship's own style (1.45, "Make her yours"). */
+  styles?: Partial<Record<ShipId, ShipStyle>>;
 }
 
 /** Each ship's paint: the one asked for if it is hers, else her default. */
@@ -130,7 +133,12 @@ function lerpView(a: View, b: View, t: number): View {
  * (the 3D in `LineUpScene`). Drag or pinch along the row, tap anything for
  * its size in words, stand the ships on their sterns.
  */
-export default function LineUp({ onBack, liveries, onLivery }: LineUpProps) {
+export default function LineUp({
+  onBack,
+  liveries,
+  onLivery,
+  styles,
+}: LineUpProps) {
   const [mode, setMode] = useState<LineupMode>("lie");
   // Her paint in the row: the save's at the start (read once: nothing
   // else changes the save while the line-up is up), then each chip tapped.
@@ -381,6 +389,7 @@ export default function LineUp({ onBack, liveries, onLivery }: LineUpProps) {
             <LineUpScene
               mode={mode}
               liveries={paints}
+              styles={styles}
               view={shown}
               dark={dark}
               reducedMotion={reducedMotion}

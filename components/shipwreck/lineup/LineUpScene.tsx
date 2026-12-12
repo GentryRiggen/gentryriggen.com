@@ -26,6 +26,7 @@ import {
 } from "@/lib/shipwreck/lineup/layout";
 import { ELEVATION_RAD, type View } from "@/lib/shipwreck/lineup/view";
 import { buildLandmark, disposeLandmark } from "./landmarkMeshes";
+import { bigNameOf, type ShipStyle } from "@/lib/shipwreck/style";
 
 /** What the scene reports for the e2e budget and the loading words. */
 export interface LineUpRenderInfo {
@@ -44,6 +45,8 @@ interface LineUpSceneProps {
   /** Each ship's paint (resolved: one of hers, or null). A change repaints
    *  her in place (a copy of colours, never a rebuild). */
   liveries: Record<ShipId, string | null>;
+  /** Each ship's own style (1.45, "Make her yours"), put on as she is built. */
+  styles?: Partial<Record<ShipId, ShipStyle>>;
   view: View;
   dark: boolean;
   reducedMotion: boolean;
@@ -99,6 +102,7 @@ interface ShipSlot {
 function Stage({
   mode,
   liveries,
+  styles,
   view,
   dark,
   reducedMotion,
@@ -122,6 +126,7 @@ function Stage({
   const modeRef = useRef(mode);
   // Read when each ship is built: a new paint must never rebuild them.
   const liveriesRef = useRef(liveries);
+  const stylesRef = useRef(styles);
   const darkRef = useRef(dark);
   // Read through a ref: a new callback must never rebuild the ships.
   const progressRef = useRef(onProgress);
@@ -214,7 +219,9 @@ function Stage({
         quality: "low",
         breakX: null,
         livery: liveriesRef.current[spec.id],
+        bigName: bigNameOf(stylesRef.current?.[spec.id]),
       });
+      model.handles.setStyle(stylesRef.current?.[spec.id] ?? null);
       model.handles.setPower(darkRef.current ? 1 : 0);
       const outer = new Group();
       outer.name = `lineup-ship-${p.item.id}`;

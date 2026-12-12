@@ -47,6 +47,8 @@ import Icon, { type IconName } from "./Icon";
 import { entryContextNow } from "./placesContext";
 import BoatButton from "./BoatButton";
 import LiveryButton from "./LiveryButton";
+import { studioView } from "@/components/shipwreck/model/styleFacts";
+import { bigNameOf, tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
 import TimeButton from "./TimeButton";
 import Timeline from "./Timeline";
 import { useAtStoryEnd } from "./useTimelineEnd";
@@ -157,6 +159,14 @@ interface HudProps {
    */
   savedLivery?: string | null;
   /**
+   * "Make her yours" (1.45) changed her style (the game remembers it; the
+   * store already has it).
+   */
+  onStyle?: (style: ShipStyle | null) => void;
+  /** Whether the studio was ever opened, and opening it the first time. */
+  styledSeen?: boolean;
+  onStyledSeen?: () => void;
+  /**
    * The scene's runtime: with it, a ship with rooms gets room buttons in
    * the camera picker that start the walk standing inside (1.16).
    */
@@ -185,6 +195,9 @@ export default function Hud({
   hidden = false,
   onLivery,
   savedLivery = null,
+  onStyle,
+  styledSeen = true,
+  onStyledSeen,
   runtime,
   walked = false,
   onWalked,
@@ -217,6 +230,9 @@ export default function Hud({
   const xray = useStore(store, (s) => s.xray);
   const place = useStore(store, (s) => s.place);
   const livery = useStore(store, (s) => s.livery) ?? savedLivery;
+  const style = useStore(store, (s) => s.style);
+  /** Whether opening "Make her yours" paused the night (played on close). */
+  const pausedForStudio = useRef(false);
   // Walking: only play, speeds, the timeline (and sound) stay.
   const walking = camera === "walk";
   // "Walk the deck" is in the picker only for a ship you can walk on, and
@@ -531,6 +547,33 @@ export default function Hud({
                       store.getState().setLivery(id);
                       onLivery?.(id);
                     }}
+                    style={style}
+                    onStyle={(next) => {
+                      const tidy = tidyStyle(next);
+                      store.getState().setStyle(tidy);
+                      onStyle?.(tidy);
+                    }}
+                    onStudioTab={(tab) => {
+                      // The night waits while she is being made hers.
+                      const st = store.getState();
+                      if (!tab) {
+                        if (pausedForStudio.current) st.play();
+                        pausedForStudio.current = false;
+                        return;
+                      }
+                      if (st.playing) {
+                        st.pause();
+                        pausedForStudio.current = true;
+                      }
+                      const view = studioView(
+                        ship,
+                        tab,
+                        bigNameOf(store.getState().style)
+                      );
+                      if (view) store.getState().flyToView(view);
+                    }}
+                    styledSeen={styledSeen}
+                    onStyledSeen={onStyledSeen}
                   />
                   <button
                     type="button"

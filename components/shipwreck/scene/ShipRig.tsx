@@ -18,6 +18,7 @@ import {
 } from "@/components/shipwreck/model/rock";
 import type { TitanicHandles } from "@/components/shipwreck/model/shipModel";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
+import { bigNameOf } from "@/lib/shipwreck/style";
 import {
   resolveLivery,
   storyIdOf,
@@ -278,6 +279,8 @@ export default function ShipRig({
 
   // Her lights follow the time button's hour (lit at night, out by day).
   const time = useStore(store, (s) => s.time);
+  // A BIG name (1.45) is the boards' shape: her models are built again.
+  const bigName = useStore(store, (s) => bigNameOf(s.style));
   const settings = sceneSettingsFor(storyIdOf(spec), time);
   const lampPositions = useMemo(
     () => lampsOf(spec, settings),
@@ -363,13 +366,15 @@ export default function ShipRig({
     (h: TitanicHandles | null) => {
       const id = resolveLivery(spec, store.getState().livery);
       if (h && id !== null) h.setLivery(id);
+      // Her own style (1.45). (Test doubles may carry no setStyle.)
+      h?.setStyle?.(store.getState().style);
     },
     [spec, store]
   );
   useEffect(
     () =>
       store.subscribe((s, prev) => {
-        if (s.livery === prev.livery) return;
+        if (s.livery === prev.livery && s.style === prev.style) return;
         paint(runtime.whole);
         paint(runtime.split);
       }),
@@ -733,12 +738,18 @@ export default function ShipRig({
       {lamps.map((l, i) => (
         <primitive key={i} object={l} />
       ))}
-      <TitanicModel spec={spec} quality={MODEL_QUALITY} onReady={onWhole} />
+      <TitanicModel
+        spec={spec}
+        quality={MODEL_QUALITY}
+        bigName={bigName}
+        onReady={onWhole}
+      />
       {modelBreakX !== null && (
         <TitanicModel
           spec={spec}
           breakX={modelBreakX}
           quality={MODEL_QUALITY}
+          bigName={bigName}
           onReady={onSplit}
         />
       )}

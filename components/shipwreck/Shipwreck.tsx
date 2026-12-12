@@ -44,6 +44,10 @@ import {
   hasWalked,
   likeStoryOf,
   liveryOf,
+  styleOf,
+  withStyle,
+  hasStyled,
+  withStyled,
   rammerOf,
   shipOf,
   whatIfOf,
@@ -109,6 +113,7 @@ import ShipwreckErrorBoundary from "./ui/ShipwreckErrorBoundary";
 import TitleScreen from "./ui/TitleScreen";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
+import { tidyStyle, type ShipStyle } from "@/lib/shipwreck/style";
 import { useAtStoryEnd } from "./ui/useTimelineEnd";
 import WhatIfEditor, {
   realWhatIfIds,
@@ -583,6 +588,28 @@ export default function Shipwreck() {
     [saveLivery]
   );
 
+  // Her own style (1.45, "Make her yours"): the one saved for her, on the
+  // stage whenever the ship changes; remembered per ship (no analytics: a
+  // typed name never leaves the device).
+  const savedStyle = styleOf(save, ship);
+  useEffect(() => {
+    playback.getState().setStyle(savedStyle);
+  }, [ship, savedStyle]);
+  const chooseStyle = useCallback(
+    (style: ShipStyle | null) => {
+      const tidy = tidyStyle(style);
+      playback.getState().setStyle(tidy);
+      update((v) => withStyle(v, shipOf(v), tidy));
+      persist();
+    },
+    [update, persist]
+  );
+  const styledSeen = hasStyled(save);
+  const onStyledSeen = useCallback(() => {
+    update(withStyled);
+    persist();
+  }, [update, persist]);
+
   // The end: record the ending once per run.
   useEffect(() => {
     if (!run || !atEnd || recorded.current === run.id) return;
@@ -946,6 +973,7 @@ export default function Shipwreck() {
           onBack={() => setScreen("title")}
           liveries={save.liveryByShip}
           onLivery={lineUpLivery}
+          styles={save.styleByShip}
         />
       )}
       {screen === "title" && (
@@ -966,6 +994,10 @@ export default function Shipwreck() {
           onLineUp={() => setScreen("lineup")}
           livery={savedLivery}
           onLivery={chooseLivery}
+          style={savedStyle}
+          onStyle={chooseStyle}
+          styledSeen={styledSeen}
+          onStyledSeen={onStyledSeen}
         />
       )}
       {screen === "editor" && (
@@ -997,6 +1029,9 @@ export default function Shipwreck() {
           hidden={showEnd || diving}
           onLivery={saveLivery}
           savedLivery={savedLivery}
+          onStyle={chooseStyle}
+          styledSeen={styledSeen}
+          onStyledSeen={onStyledSeen}
           runtime={runtime}
           walked={walked}
           onWalked={onWalked}

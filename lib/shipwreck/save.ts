@@ -2,6 +2,7 @@ import { hasOwn } from "@/lib/game-kit/compat";
 import type { RammerKind } from "./ram/types";
 import { SHIP_IDS, defaultWreckOf, isWreckId } from "./ships";
 import type { ShipId, WreckId } from "./ships/types";
+import { parseStyle, tidyStyle, type ShipStyle } from "./style";
 import {
   CAMERA_IDS,
   OUTCOME_IDS,
@@ -42,6 +43,11 @@ export interface ShipwreckSave {
      * Missing: not yet.
      */
     rammed?: boolean;
+    /**
+     * Opened "Make her yours" once (1.45): the paint brush's "New!" goes.
+     * Missing: not yet.
+     */
+    styled?: boolean;
   };
   /** Ids of the openings tried in the last Titanic What if? run (1.0). */
   lastWhatIf: string[];
@@ -79,6 +85,14 @@ export interface ShipwreckSave {
    * the ship does not have: her default livery (`resolveLivery`).
    */
   liveryByShip?: Partial<Record<ShipId, string>>;
+  /**
+   * Each ship's own style (1.45, "Make her yours": her name, letters and
+   * funnels). An optional field on save v2 (as `rammer`): an older v2 build
+   * that drops it on a write loses only the styles, never a find. Anything
+   * unreadable is dropped part by part on load (`parseStyle`), never a
+   * reset. The names typed here stay on the device (never in analytics).
+   */
+  styleByShip?: Partial<Record<ShipId, ShipStyle>>;
   /**
    * The finds each ship's dive turned up (save v2, R26): find ids shaped
    * like `FIND_ID`, no duplicates, at most `MAX_FOUND_PER_SHIP` per ship.
@@ -263,6 +277,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       endings,
       ...(seen.walked === true ? { walked: true } : {}),
       ...(seen.rammed === true ? { rammed: true } : {}),
+      ...(seen.styled === true ? { styled: true } : {}),
     },
     lastWhatIf,
   };
@@ -310,6 +325,15 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       if (isShipId(ship) && typeof id === "string" && LIVERY_ID.test(id))
         byShip[ship] = id;
     if (Object.keys(byShip).length > 0) save.liveryByShip = byShip;
+  }
+  if (isObj(raw.styleByShip)) {
+    const byShip: Partial<Record<ShipId, ShipStyle>> = {};
+    for (const [ship, value] of Object.entries(raw.styleByShip)) {
+      if (!isShipId(ship)) continue;
+      const style = parseStyle(value);
+      if (style) byShip[ship] = style;
+    }
+    if (Object.keys(byShip).length > 0) save.styleByShip = byShip;
   }
   const found = parseFound(raw.found);
   if (found) save.found = found;
@@ -475,6 +499,37 @@ export function withLivery(
   livery: string
 ): ShipwreckSave {
   return { ...save, liveryByShip: { ...save.liveryByShip, [ship]: livery } };
+}
+
+/** `ship`'s own style (null: hers). */
+export function styleOf(save: ShipwreckSave, ship: ShipId): ShipStyle | null {
+  return save.styleByShip?.[ship] ?? null;
+}
+
+/** The save with `ship`'s own style remembered (null: back to hers). */
+export function withStyle(
+  save: ShipwreckSave,
+  ship: ShipId,
+  style: ShipStyle | null
+): ShipwreckSave {
+  const tidy = tidyStyle(style);
+  const byShip = { ...save.styleByShip };
+  if (tidy) byShip[ship] = tidy;
+  else delete byShip[ship];
+  const next: ShipwreckSave = { ...save, styleByShip: byShip };
+  if (Object.keys(byShip).length === 0) delete next.styleByShip;
+  return next;
+}
+
+/** Whether the player has opened "Make her yours" once. */
+export function hasStyled(save: ShipwreckSave): boolean {
+  return save.seen.styled === true;
+}
+
+/** The save with "Make her yours" opened (the same save when already so). */
+export function withStyled(save: ShipwreckSave): ShipwreckSave {
+  if (hasStyled(save)) return save;
+  return { ...save, seen: { ...save.seen, styled: true } };
 }
 
 /** The ids `ship`'s dive has found (empty when none). */
