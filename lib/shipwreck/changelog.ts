@@ -21,8 +21,10 @@ export const CHANGELOG: readonly Release[] = [
     date: "2026-12-11",
     title: "The riverboat and the tanker look their best in the crash",
     highlights: [
-      "When the Atlantic Asphalt bumps into the American Heritage, or the American Heritage bumps into the Atlantic Asphalt, the other ship now looks just like she does on her own: paddlewheel, windows, railings, cranes and all, not a plain white or green block",
-      "That works in both of their stories, in What if? (like when the steering works and she steams safely past), when either one bumps into another ship, and on every iPad, even when the game turns the details down to keep things smooth",
+      "When the Atlantic Asphalt bumps into the American Heritage, the riverboat and the tanker both look like the real ships now. No more plain white or green blocks!",
+      "You can see the riverboat's red paddlewheel, her rows of windows and her tall black chimneys, and the tanker's green hull, cranes and white tower",
+      "It works in both of their stories, in What if? (like when the steering works and she steams safely past), and when either one bumps into another ship",
+      "On a slower iPad the game draws them a little simpler, so everything stays smooth, but they still look like themselves",
     ],
   },
   {

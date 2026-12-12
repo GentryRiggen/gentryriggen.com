@@ -1,4 +1,3 @@
-import { QUALITY_TIERS } from "@/lib/shipwreck/playback";
 import { ramRun } from "@/lib/shipwreck/ram/ramSpec";
 import { SHIP_IDS, specFor } from "@/lib/shipwreck/ships";
 import { heritage } from "@/lib/shipwreck/ships/heritage";
@@ -21,7 +20,6 @@ describe("which rammers are drawn as their full model (R12)", () => {
     expect(rammerModelQuality("high")).toBe("high");
     expect(rammerModelQuality("medium")).toBe("high");
     expect(rammerModelQuality("low")).toBe("low");
-    for (const q of QUALITY_TIERS) expect(rammerModelQuality(q)).toBeTruthy();
   });
 
   it("draws the other ship in full in both river crashes and in ram mode", () => {

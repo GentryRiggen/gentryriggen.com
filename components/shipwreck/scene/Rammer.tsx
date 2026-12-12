@@ -62,8 +62,8 @@ import type { SceneRuntime } from "./runtime";
  * (lib/shipwreck/ram/motion.ts): her run-in, the blow at `rammerHitXFor`'s
  * place (a What if's chosen room; the real one otherwise), her bow
  * crushed, and her falling astern. One draw call (two with the sea's
- * reflection at the high tier), at every tier; nothing allocated per
- * frame. Hidden behind the title (a preview) and until her run's first
+ * reflection at the high tier), at every tier, but for a full-model
+ * rammer (below); nothing allocated per frame. Hidden behind the title (a preview) and until her run's first
  * frame exists.
  *
  * - HMS Hawke (`hawkeGeometry.ts`): beside, then turning in; her ram bow
@@ -81,7 +81,8 @@ import type { SceneRuntime } from "./runtime";
  *   either way round, its What ifs, and ram mode): her own detailed model,
  *   posed exactly where the stand-in goes, with no crush (the tanker's bow
  *   was barely dented: the struck side's damage is the riverboat's; the
- *   riverboat's crush on the tanker is nil). At every tier: built at high
+ *   riverboat's crush on the tanker is nil; in ram mode she is set back
+ *   by her crush, so her stem stays at the side). At every tier: built at high
  *   detail as on the stage (medium and high), at low detail on the low
  *   tier (`rammerModelQuality`: the frame-rate monitor's last step must
  *   still lighten the scene).
@@ -492,6 +493,14 @@ export default function Rammer({
     // Heeling away from the ship she struck (to her starboard when she
     // struck a starboard side, turning to port into it).
     const away = rammer.side === "starboard" ? 1 : -1;
+    // How far her stem is back from her uncrushed bow: the stand-in's
+    // crushed bow; in ram mode a full model (which cannot crumple) is set
+    // back as far, so her stem stays at the side as the stand-in's does.
+    // In the river crash a full model drives on in (the tanker's bow into
+    // the riverboat, R12; the riverboat's crush on the tanker is nil).
+    const back = parts || s.ram !== null ? rammerCrushBack(r, p.smashed) : 0;
+    const bx = p.x - (parts ? 0 : back * Math.cos(p.heading));
+    const by = p.y - (parts ? 0 : back * Math.sin(p.heading));
     if (!parts || parts.standIn) {
       // Her place and heading from the path, the rest from her own sim.
       const rt = s.rammerTrack;
@@ -501,6 +510,8 @@ export default function Rammer({
           : null;
       const draughtM = parts ? parts.draughtM : full!.draughtM;
       const body = rammerBody(p, bodies, draughtM, st.body);
+      body.x = bx;
+      body.y = by;
       applyBodyPose(parts ? parts.mesh : h!.whole, body);
     } else {
       parts.mesh.position.set(p.x, 0, -p.y);
@@ -511,10 +522,10 @@ export default function Rammer({
       parts.uniforms.uSmashSide.value = away;
     } else h!.setPower(lightShare);
     shown.visible = true;
-    // Her stem (crushed back as her bow crumples; a full model's is not).
-    const tip = rammerBowX(r) - (parts ? rammerCrushBack(r, p.smashed) : 0);
-    out.x = p.x;
-    out.z = -p.y;
+    // Her stem: at the side wherever she is crushed or set back.
+    const tip = rammerBowX(r) - back;
+    out.x = bx;
+    out.z = -by;
     out.bowX = p.x + tip * Math.cos(p.heading);
     out.bowZ = -(p.y + tip * Math.sin(p.heading));
     out.sternM = parts ? parts.sternM : full!.sternM;
