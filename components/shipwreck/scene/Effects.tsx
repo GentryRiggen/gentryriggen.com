@@ -1065,20 +1065,22 @@ export default function Effects({
       const fade = Math.min(1, age * 2) * (1 - age / 40);
       // On the storm's sea, where it is now.
       const seaAt = storm ? runtime.seaY(c[0], c[2]) : 0;
+      // In the pack ice only in the open lead (none once it has closed).
+      const lead = runtime.ice?.lead ?? null;
+      if (lead && (lead[2] <= 0 || lead[3] <= 0)) continue;
       for (let k = 0; k < 160; k += 1) {
         const th = hash(k, 21) * Math.PI * 2;
         const r = Math.sqrt(hash(k, 22)) * (8 + age * 1.6);
         const pulse = 0.6 + 0.4 * Math.sin(wall * 3 + k);
         const b = 0.5 * fade * pulse;
-        emit(
-          c[0] + Math.cos(th) * r,
-          seaAt + 0.2,
-          c[2] + Math.sin(th) * r,
-          b,
-          b,
-          b * 1.05,
-          2.4
-        );
+        const px = c[0] + Math.cos(th) * r;
+        const pz = c[2] + Math.sin(th) * r;
+        if (lead) {
+          const dx = (px - lead[0]) / lead[2];
+          const dz = (pz - lead[1]) / lead[3];
+          if (dx * dx + dz * dz > 0.8) continue;
+        }
+        emit(px, seaAt + 0.2, pz, b, b, b * 1.05, 2.4);
       }
     }
 
