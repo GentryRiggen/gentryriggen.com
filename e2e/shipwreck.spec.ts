@@ -2305,6 +2305,10 @@ test("the Endurance's real month in the ice: the clock's dates, crushed, and \"E
   ).toBeVisible();
   await expect(end).toContainText("every one of the 28 came home");
   await expect(end).toContainText("Elephant Island");
+  // Her card fits an iPad held sideways, "New ending found!" and all.
+  const box = (await end.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(744);
   await expect(end).not.toContainText(/iceberg|torpedo|Titanic/);
   expect(await page.locator("body").innerText()).not.toMatch(NO_PETS);
   expect(await page.getByTestId("shipwreck-clock-day").textContent()).toMatch(
@@ -2346,7 +2350,7 @@ test('the Endurance\'s What if: "The ice lets go" and "She sailed out of the ice
     end.getByRole("heading", { name: "She sailed out of the ice!" })
   ).toBeVisible();
   await expect(end).toContainText("South Georgia");
-  await expect(end).toContainText("The real ice never let go");
+  await expect(end).toContainText("In real life no lane ever opened");
   await expect(end).not.toContainText(/sank|iceberg/);
   expect(await page.locator("body").innerText()).not.toMatch(NO_PETS);
   // The ice never squeezes her: no water comes in.

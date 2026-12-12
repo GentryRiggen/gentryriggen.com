@@ -443,7 +443,7 @@ export const FIRE_NEVER_STARTS_TOGGLE = {
  * The Endurance's What if (her R8), for her month in the ice or any ship
  * in it: on, the ice holds her and crushes her, as in the real month;
  * off, "The ice lets go": a lead opens on 19 October and she steams out
- * into open water. The end card says the real ice never let go.
+ * into open water. The end card says no real lane ever opened.
  */
 export const ICE_LETS_GO_TOGGLE = {
   icon: "crushed" as const,

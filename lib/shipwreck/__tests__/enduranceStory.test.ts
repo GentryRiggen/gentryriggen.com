@@ -320,7 +320,6 @@ describe("her month in the ice, told (R6)", () => {
       "Elephant Island",
       "Six of them",
       "South Georgia",
-      "30 August 1916",
       "every one of the 28 came home",
     ])
       expect(text).toContain(word);
@@ -406,7 +405,7 @@ describe('her What if "The ice lets go" (R8)', () => {
     expect(w.outcome).toBe("floated");
     expect(w.title).toBe("She sailed out of the ice!");
     expect(w.lines[1]).toMatch(
-      /^The real ice never let go\. That's why the men had to be so brave/
+      /^In real life no lane ever opened\. The ice held her until it crushed her, so the men had to be very brave/
     );
   });
 
@@ -421,7 +420,7 @@ describe('her What if "The ice lets go" (R8)', () => {
       );
       const w = endWords(FREE_TRACK, spec, 0);
       expect(w.title).toBe(`The ${getShip(id).name} sailed out of the ice!`);
-      expect(w.lines[1]).toContain("never let go");
+      expect(w.lines[1]).toContain("no lane ever opened");
     }
   });
 

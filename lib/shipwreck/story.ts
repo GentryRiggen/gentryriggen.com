@@ -3316,10 +3316,10 @@ function adriftEnd(
 /** The ice's story in a line (the Endurance's, spec R6): the camp, the
  *  three boats, the James Caird's voyage and the rescue [S], [WP]. */
 const CRUSHED_JOURNEY =
-  "The crew camped on the ice for months, then sailed three little boats to Elephant Island. Six of them sailed the James Caird across a stormy sea to South Georgia for help. The last of them were rescued on 30 August 1916, and every one of the 28 came home.";
+  "They camped on the ice for months, then sailed three little boats to Elephant Island. Six of them sailed the James Caird to South Georgia for help, and every one of the 28 came home.";
 /** Her What if "The ice lets go" (R8), for its end cards: the honest why. */
 const ICE_WHY =
-  "The real ice never let go. That's why the men had to be so brave: they camped on the ice, sailed small boats to safety, and every one of the 28 came home.";
+  "In real life no lane ever opened. The ice held her until it crushed her, so the men had to be very brave: they camped on the ice, sailed small boats to safety, and every one of the 28 came home.";
 
 /** "bow first" or "stern first": which end of her went under first. */
 function endFirst(track: SimTrack): string {
@@ -3383,7 +3383,10 @@ function crushedCrossoverEnd(
       title: `The ${name} sailed out of the ice!`,
       lines: [
         "A long lane of open water opened in front of her, and she pushed out along it into the open sea, on her way to South Georgia.",
-        ICE_WHY.replace("The real ice", `The ice round the real ${realName}`),
+        ICE_WHY.replace(
+          "In real life no lane ever opened. The ice held her",
+          `In real life no lane ever opened for the ${realName}. The ice held her`
+        ),
       ],
     };
   if (outcome === "floated")
@@ -4082,7 +4085,7 @@ export function historyNote(
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
   if (ship.id === "endurance")
-    return "What really happened: the Endurance sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, sitting upright, her name still gold on her stern. She is a protected monument: look, but never touch.";
+    return "What really happened: she sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, upright, her name still gold. She is a protected monument.";
   if (ship.id === "triumph")
     return "What really happened: a fuel pipe leaked, and the fire started by accident. Nobody was hurt, and all 4,229 people on board got home. The ship was fixed and sailed again, and in 2019 she got a new name, Carnival Sunrise. She is still sailing today.";
   if (ship.id === "heritage")

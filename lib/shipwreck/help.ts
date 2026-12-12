@@ -103,7 +103,7 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
   "collier-1914":
     "A coal ship's colours: a black hull with a red bottom, a white bridge house and a black funnel. Nobody wrote down her real colours.",
   "endurance-1915":
-    "Her colours in the ice, from the photos taken on the trip: a black wooden hull with a white line at the rail, buff deckhouses and masts, and a pale funnel with a black top.",
+    "Her colours in the ice, as we read the black-and-white photos taken on the trip: a black wooden hull with a white line at the rail, buff deckhouses and masts, and a pale funnel with a black top.",
   "polaris-1912":
     "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
 };
@@ -884,7 +884,7 @@ function crushedHelp(
               : `In 1915 the pack ice near Antarctica trapped and crushed Shackleton's ship, the Endurance. Here the ${ship.name} is in her place. Everyone survived.`,
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
           free
-            ? "Play and pause, and choose how fast time goes. The clock runs fast here: a day fits in about six minutes at ×1, so try ×10."
+            ? "Play and pause, and choose how fast time goes. The clock runs fast here: a day fits in about four minutes at ×1, so try ×10."
             : "Play and pause, and choose how fast the days go. The clock runs fast here: a month fits in about an hour and a half at ×1, so try ×10 or ×30.",
           "Drag the timeline, or tap an icon on it, to jump to that moment.",
           ...(PLACES_BY_SHIP[ship.id].length > 0
