@@ -47,9 +47,10 @@ const GAP = 4;
 /** Smaller than this on screen, a thing carries no name (unless picked):
  *  low enough that, on a wide screen, the 90 m American Heritage standing
  *  and the Carpathia and the Atlantic Asphalt lying down are named
- *  (1.39), with room for a longer row (the Legend of the Seas, 1.40). */
+ *  (1.39), with room for a longer row (the Legend of the Seas, 1.40), and
+ *  the 44 m Endurance standing (about 25 px tall, 1.44). */
 const MIN_W = 32;
-const MIN_H = 48;
+const MIN_H = 24;
 /** Rows a crowded name may lift before it gives way (six: the short
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
