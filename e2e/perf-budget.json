@@ -226,5 +226,17 @@
   "shipwreck-endurance-ice": {
     "calls": 39,
     "triangles": 80775
+  },
+  "shipwreck-doria-hit": {
+    "calls": 78,
+    "triangles": 308559
+  },
+  "shipwreck-stockholm-hit": {
+    "calls": 78,
+    "triangles": 306063
+  },
+  "shipwreck-doria-ile": {
+    "calls": 61,
+    "triangles": 196835
   }
 }
