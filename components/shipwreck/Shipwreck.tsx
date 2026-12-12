@@ -198,6 +198,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // Upright on the floor 3,008 m down, her name on her stern [NPR]: from
   // off her port quarter and above, along her to her bow.
   endurance: { target: [-6, 0, 4], cam: [-38, 30, 18] },
+  // T3 scene: a placeholder, the Britannic's view. On her starboard side
+  // 75 m down, her port side up: from over it and off her deck side.
+  doria: { target: [20, 0, 12], cam: [-70, 70, 70] },
 };
 
 /**

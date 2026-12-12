@@ -28,20 +28,23 @@ export type ShipId =
   | "asphalt"
   | "normandie"
   | "arizona"
-  | "endurance";
+  | "endurance"
+  | "doria"
+  | "stockholm";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
  * `noWreck` (the Icon of the Seas, the Legend of the Seas and the Wonder
  * of the Seas, sailing today, have never sunk; the Storstad, whose story is
  * the Empress of Ireland's; the Atlantic Asphalt, whose story is the
- * American Heritage's). Maps
+ * American Heritage's; the Stockholm, whose story is the Andrea Doria's).
+ * Maps
  * keyed by a story (wreck cards, fates, times, scene settings, views) are
  * `Record<WreckId, …>`; maps of things on a ship stay `ShipId`.
  */
 export type WreckId = Exclude<
   ShipId,
-  "icon" | "legend" | "wonder" | "storstad" | "asphalt"
+  "icon" | "legend" | "wonder" | "storstad" | "asphalt" | "stockholm"
 >;
 
 export interface HullStation {
@@ -667,6 +670,19 @@ export interface ShipSpec {
    */
   clockLapse?: readonly (readonly [realT: number, clockS: number])[];
   /**
+   * Lapse physics (a rule of time, not of physics; the Andrea Doria's
+   * eleven hours): the sim runs her story in story-clock seconds
+   * (`clockLapse`), so every hour of her clock is an hour of physics, and
+   * the finished track (frames, events, `sankAtT`, `brokeAtT`, `endT`) is
+   * re-timed to shown seconds by `shownAtClock`: a time-lapse film of real
+   * physics. Her spec's times stay shown seconds, as every ship's: the run
+   * moves them onto her clock first (`storyClockS`): her openings' `t`,
+   * her scripted events, her headway's profile, `endS` and `shelter`. Only
+   * with a `clockLapse`. Missing: the sim runs in shown seconds (the
+   * Triumph's and the Endurance's lapses are display only).
+   */
+  lapsePhysics?: true;
+  /**
    * The calendar date of her first event's day (a time-lapse story told in
    * weeks: the Endurance's, 18 October 1915): her clock names the date
    * ("Wed 27 Oct · 5:00 PM") where a time-lapse story names the day of
@@ -1129,6 +1145,13 @@ export interface ShipSpec {
    * run's openings only with `SimOptions.seaCocks`. Missing: none.
    */
   seaCocks?: readonly Opening[];
+  /**
+   * Openings that are part of her, not damage (the Andrea Doria's engine
+   * and boiler casings, which reach the sea only once she is past her
+   * beam ends): added to every run of hers, real or What if, from the
+   * start (no `t`). Missing: none.
+   */
+  casings?: readonly Opening[];
   /** An air raid's bombs (`BombSpec`, the Arizona's). Missing: none. */
   bomb?: BombSpec;
   /**

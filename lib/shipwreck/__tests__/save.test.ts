@@ -208,9 +208,9 @@ describe("save: ships (1.1)", () => {
   it("drops unknown ships and bad entries", () => {
     const parsed = parseSaveSalvaging({
       ...V1,
-      ship: "andrea-doria",
+      ship: "mary-rose",
       whatIfByShip: {
-        "andrea-doria": { ids: ["x"] },
+        "mary-rose": { ids: ["x"] },
         titanic: { ids: ["br6"] },
         lusitania: { ids: ["br1", 4, "br1"], portholesOpen: "no" },
       },
@@ -218,7 +218,7 @@ describe("save: ships (1.1)", () => {
     expect(parsed.ship).toBeUndefined();
     expect(parsed.whatIfByShip).toEqual({ lusitania: { ids: ["br1"] } });
     expect(
-      parseSaveSalvaging({ ...V1, whatIfByShip: { "andrea-doria": {} } })!.save
+      parseSaveSalvaging({ ...V1, whatIfByShip: { "mary-rose": {} } })!.save
         .whatIfByShip
     ).toBeUndefined();
     expect(parseSaveSalvaging({ ...V1, ship: 7 })!.save.ship).toBeUndefined();
@@ -464,7 +464,7 @@ describe("save: the Britannic's What if (1.4)", () => {
       ...BASE,
       whatIfByShip: {
         britannic: { ids: [], doorsClosed: "yes", enginesStopped: 1 },
-        "andrea-doria": { ids: ["hold3"], doorsClosed: true },
+        "mary-rose": { ids: ["hold3"], doorsClosed: true },
       },
     })!.save;
     expect(bad.whatIfByShip).toEqual({ britannic: { ids: [] } });
@@ -503,7 +503,7 @@ describe("save: the Costa Concordia's What if (1.9)", () => {
       ...BASE,
       whatIfByShip: {
         concordia: { ids: [], toSea: "yes" },
-        "andrea-doria": { ids: ["wtc5"], toSea: true },
+        "mary-rose": { ids: ["wtc5"], toSea: true },
       },
     })!.save;
     expect(bad.whatIfByShip).toEqual({ concordia: { ids: [] } });
@@ -799,7 +799,7 @@ describe("save v2: what each ship's dive found (R26)", () => {
         carpathia: [],
         britannic: [7, "BAD"],
         concordia: many,
-        "andrea-doria": ["bell"],
+        "mary-rose": ["bell"],
         __proto__: ["bell"],
         constructor: ["bell"],
       },
@@ -908,7 +908,7 @@ describe("save v2: what each ship's dive found (R26)", () => {
     for (const bad of ["", "Bow", "a b", "a".repeat(49), "x/y"])
       expect(withFound(base, "titanic", bad)).toBe(base);
     expect(withFound(base, "__proto__" as never, "bell")).toBe(base);
-    expect(withFound(base, "andrea-doria" as never, "bell")).toBe(base);
+    expect(withFound(base, "mary-rose" as never, "bell")).toBe(base);
     let full = base;
     for (let i = 0; i < MAX_FOUND_PER_SHIP; i++)
       full = withFound(full, "titanic", `find-${i}`);
@@ -980,7 +980,7 @@ describe("persistSave: two tabs never lose each other's finds", () => {
         found: {
           titanic: ["telemotor", "BAD ID", 5, "telemotor", "bow-name"],
           lusitania: "whistle",
-          "andrea-doria": ["bell"],
+          "mary-rose": ["bell"],
         },
       })
     );

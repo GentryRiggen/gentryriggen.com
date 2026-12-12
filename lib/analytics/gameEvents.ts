@@ -121,6 +121,8 @@ const SHIPWRECK_SHIPS = [
   "normandie",
   "arizona",
   "endurance",
+  "doria",
+  "stockholm",
 ] as const;
 
 /** The most spots any ship's What if? offers (the Fitzgerald's 25). */

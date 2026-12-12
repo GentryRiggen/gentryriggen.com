@@ -1,4 +1,4 @@
-import { storyClockS } from "../ships/clockLapse";
+import { shownAtClock, storyClockS } from "../ships/clockLapse";
 import {
   type BulkheadDoor,
   type CargoOff,
@@ -789,6 +789,9 @@ interface World {
    *  whole body's `boxes`: the named boxes, or their rooms on the hose's
    *  side), its rate this run (m³/s) and its times. */
   hoses: { boxes: number[]; m3s: number; fromT: number; toT: number }[];
+  /** Lapse physics (`spec.lapsePhysics`): the shown second of a clock
+   *  second, for the track; null: the run's time is shown time. */
+  shown: ((clockS: number) => number) | null;
 }
 
 /**
@@ -1677,7 +1680,8 @@ function deckOpenings(
 function buildWorld(
   spec: ShipSpec,
   given: readonly RunOpening[],
-  opts: SimOptions
+  opts: SimOptions,
+  shown: World["shown"] = null
 ): World {
   // Hull openings, and deck openings: the run's own if it has any, else
   // the ship's.
@@ -1688,6 +1692,8 @@ function buildWorld(
     else openings.push(o);
   // Her sea cocks, opened on purpose (`spec.seaCocks`), with the option.
   if (opts.seaCocks && spec.seaCocks) openings.push(...spec.seaCocks);
+  // Her casings, part of her (`spec.casings`): in every run.
+  if (spec.casings) openings.push(...spec.casings);
   const deckList = deckGiven.length > 0 ? deckGiven : (spec.deckOpenings ?? []);
   const hull = buildHull(spec);
   const whole = hullSlice(hull, hull.xMin, hull.xMax);
@@ -2009,6 +2015,7 @@ function buildWorld(
         ? boxFloodOf(spec, spec.wave.boxFlood, hullOpenings)
         : [],
     hoses: hosesOf(spec, opts, body.boxes),
+    shown,
     probe: opts.probe,
     forecastle: fwdBox
       ? { x: (fwdBox.fromX + fwdBox.toX) / 2, z: fwdBox.topZ }
@@ -2026,11 +2033,17 @@ function buildWorld(
 }
 
 function emit(w: World, kind: SimEventKind, index?: number): void {
+  const t = shownOf(w, w.t);
+  const realT = shownOf(w, w.realT);
   w.events.push(
-    index === undefined
-      ? { t: w.t, realT: w.realT, kind }
-      : { t: w.t, realT: w.realT, kind, index }
+    index === undefined ? { t, realT, kind } : { t, realT, kind, index }
   );
+}
+
+/** A run's time (s) as the track shows it: itself, or under lapse
+ *  physics her clock second's shown second. */
+function shownOf(w: World, t: number): number {
+  return w.shown === null ? t : w.shown(t);
 }
 
 function once(w: World, key: string, kind: SimEventKind, index?: number): void {
@@ -2085,8 +2098,8 @@ function frame(w: World): SimFrame {
       ? w.hoses.map((h) => (pouring && hoseOn(h, w.t) ? h.m3s : 0))
       : null;
   return {
-    t: w.t,
-    realT: w.realT,
+    t: shownOf(w, w.t),
+    realT: shownOf(w, w.realT),
     bodies: w.bodies.map(poseOf),
     water: water.map((v, i) =>
       w.compCapacity[i] > 0 ? min(1, v / w.compCapacity[i]) : 0
@@ -2324,7 +2337,7 @@ function breakUp(w: World, xRaw: number): void {
   w.bodies = parts;
   w.broken = true;
   w.breakX = x;
-  w.brokeAtT = w.t;
+  w.brokeAtT = shownOf(w, w.t);
 }
 
 function landmarkUnder(
@@ -2439,7 +2452,7 @@ function under(w: World, b: Body): void {
     once(w, "bow-under", "bow-under");
     once(w, "stern-under", "stern-under");
   }
-  if (w.bodies.every((p) => p.mode !== "float")) w.sankAtT = w.t;
+  if (w.bodies.every((p) => p.mode !== "float")) w.sankAtT = shownOf(w, w.t);
 }
 
 /** The cell that now holds compartment i's opening o (after a break too;
@@ -3134,10 +3147,13 @@ function step(w: World): void {
       emit(w, "floating-steady");
     }
   }
-  if (w.t + 1e-9 >= w.nextFrameT) {
+  // Frames every shown second (or tenth): under lapse physics by her
+  // shown time, so a fast stretch of her clock keeps few.
+  const shownT = shownOf(w, w.t);
+  if (shownT + 1e-9 >= w.nextFrameT) {
     w.frames.push(frame(w));
     const interval = w.fast && !w.steady ? FAST_FRAME_S : SLOW_FRAME_S;
-    while (w.nextFrameT <= w.t + 1e-9) w.nextFrameT += interval;
+    while (w.nextFrameT <= shownT + 1e-9) w.nextFrameT += interval;
   }
   if (w.probe)
     w.probe({
@@ -3193,7 +3209,8 @@ function step(w: World): void {
             ? "capsized"
             : "floated";
   }
-  if (w.done && w.frames[w.frames.length - 1].t < w.t) w.frames.push(frame(w));
+  if (w.done && w.frames[w.frames.length - 1].t < shownOf(w, w.t))
+    w.frames.push(frame(w));
 }
 
 /**
@@ -3308,7 +3325,7 @@ function trackOf(w: World): SimTrack {
     sankAtT: w.sankAtT,
     brokeAtT: w.brokeAtT,
     breakX: w.breakX,
-    endT: w.t,
+    endT: shownOf(w, w.t),
     ...(w.sea?.storm ? { storm: w.sea.storm, stormScale: w.sea.scale } : {}),
   };
 }
@@ -3316,17 +3333,100 @@ function trackOf(w: World): SimTrack {
 const now = () =>
   typeof performance !== "undefined" ? performance.now() : Date.now();
 
-export function createSimRunner(
+/**
+ * Lapse physics (`spec.lapsePhysics`, a rule of time): the run's inputs
+ * moved onto her story clock (`storyClockS`), and the clock's shown second
+ * (`shownAtClock`) for the track. Her spec's times are shown seconds, as
+ * every ship's; the run steps her clock seconds. Only the times her story
+ * can have are moved (her openings', her scripted events', her headway's,
+ * `endS`, `shelter` and the run's `endT`); a spec with any other timed
+ * field is refused rather than run half on each clock.
+ */
+export function lapseRun(
   spec: ShipSpec,
   openings: readonly RunOpening[],
-  opts: SimOptions = {}
+  opts: SimOptions
+): {
+  spec: ShipSpec;
+  openings: readonly RunOpening[];
+  opts: SimOptions;
+  shown: World["shown"];
+} {
+  const lapse = spec.clockLapse;
+  if (!spec.lapsePhysics || !lapse || lapse.length < 2)
+    return { spec, openings, opts, shown: null };
+  const unsupported = (
+    [
+      ["cargoOff", spec.cargoOff],
+      ["hoses", spec.hoses],
+      ["iceGrip", spec.iceGrip],
+      ["bomb", spec.bomb],
+      ["wave", spec.wave],
+      ["storm", spec.storm],
+      ["heel", spec.heel],
+      ["blackout.atT", spec.blackout?.atT],
+      ["pumpsOn", spec.pumpsOn],
+      ["aground", spec.aground],
+      ["rideOut", spec.rideOut],
+      ["headway.path", spec.headway?.path],
+      ["doors.shrink", spec.doors?.find((d) => d.shrink)],
+    ] as const
+  ).filter(([, v]) => v !== undefined);
+  if (unsupported.length > 0)
+    throw new Error(
+      `${spec.id}: lapsePhysics cannot run ${unsupported
+        .map(([k]) => k)
+        .join(", ")}`
+    );
+  const clock = (t: number) => storyClockS(spec, t);
+  const timed = <T extends { t?: number }>(o: T): T =>
+    o.t === undefined || o.t === 0 ? o : { ...o, t: clock(o.t) };
+  const hw = spec.headway;
+  const pairs = <T extends readonly [number, ...number[]]>(
+    v: readonly T[] | undefined
+  ): T[] | undefined =>
+    v?.map((p) => [clock(p[0]), ...p.slice(1)] as unknown as T);
+  const clockSpec: ShipSpec = {
+    ...spec,
+    realNight: spec.realNight.map(timed),
+    scripted: spec.scripted.map((e) => ({ ...e, t: clock(e.t) })),
+    headway: hw
+      ? {
+          ...hw,
+          ...(hw.profile ? { profile: pairs(hw.profile) } : {}),
+          ...(hw.turn ? { turn: pairs(hw.turn) } : {}),
+        }
+      : undefined,
+    endS: spec.endS === undefined ? undefined : clock(spec.endS),
+    shelter: spec.shelter
+      ? { ...spec.shelter, t: clock(spec.shelter.t) }
+      : undefined,
+  };
+  return {
+    spec: clockSpec,
+    openings: openings.map(timed),
+    opts: opts.endT === undefined ? opts : { ...opts, endT: clock(opts.endT) },
+    shown: (c: number) => shownAtClock(spec, c),
+  };
+}
+
+export function createSimRunner(
+  shownSpec: ShipSpec,
+  shownOpenings: readonly RunOpening[],
+  shownOpts: SimOptions = {}
 ): SimRunner {
+  // Lapse physics: her clock's inputs, the track re-timed (`lapseRun`).
+  const { spec, openings, opts, shown } = lapseRun(
+    shownSpec,
+    shownOpenings,
+    shownOpts
+  );
   let world: World | null = null;
   const runner: SimRunner = {
     advance(budgetMs: number) {
       const start = now();
       if (!world) {
-        world = buildWorld(spec, openings, opts);
+        world = buildWorld(spec, openings, opts, shown);
         if (now() - start >= budgetMs) return false;
       }
       const w = world;
@@ -3346,7 +3446,7 @@ export function createSimRunner(
       return min(0.99, world.t / min(world.endT, spec.shelter?.t ?? Infinity));
     },
     track() {
-      if (!world) world = buildWorld(spec, openings, opts);
+      if (!world) world = buildWorld(spec, openings, opts, shown);
       return trackOf(world);
     },
   };

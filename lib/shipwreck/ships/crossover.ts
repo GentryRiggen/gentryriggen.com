@@ -68,6 +68,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // The story's time-lapse (the Carnival Triumph's days adrift): hers
     // only in her own story.
     clockLapse: story.clockLapse,
+    // The story's lapse physics (the Andrea Doria's eleven hours run on
+    // her clock): hers only in her own story, the story's in hers.
+    lapsePhysics: story.lapsePhysics,
     // Her clock names the story's dates (the Endurance's weeks).
     clockDate: story.clockDate,
     cause: story.cause,

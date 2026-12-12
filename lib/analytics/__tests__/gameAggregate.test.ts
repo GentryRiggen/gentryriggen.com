@@ -354,7 +354,7 @@ describe("summarizeShipwreck", () => {
       ev("shipwreck_start", {
         mode: "whatif",
         opened: 9,
-        ship: "andrea-doria",
+        ship: "mary-rose",
       }),
       ev("shipwreck_start", { mode: "whatif", opened: 5, ship: "britannic" }),
       ev("shipwreck_start", { mode: "whatif", opened: 7, ship: "britannic" }),
@@ -375,7 +375,7 @@ describe("summarizeShipwreck", () => {
       { ship: "icon", average: 2 },
       { ship: "legend", average: 6 },
       { ship: "wonder", average: 5 },
-      { ship: "andrea-doria", average: 9 },
+      { ship: "mary-rose", average: 9 },
     ]);
   });
 

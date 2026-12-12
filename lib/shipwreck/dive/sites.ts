@@ -138,6 +138,7 @@ const S = {
     "https://www.livescience.com/endurance-shipwreck-squat-lobster-sea-life",
   enduranceNpr:
     "https://www.npr.org/2022/03/09/1085432575/ernest-shackleton-ship-endurance-found-antarctica",
+  doriaW: "https://en.wikipedia.org/wiki/SS_Andrea_Doria",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -252,6 +253,39 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The bottom of the Weddell Sea, near Antarctica, 3,008 m down, in icy dark water. Her wreck is a protected monument: we only look, and never touch.",
     sources: [S.enduranceW, S.enduranceRmg, S.enduranceSm, S.enduranceLs],
+  },
+
+  // T4 words refines (her own water and life, her model's places).
+  doria: {
+    story: "doria",
+    place: "the Atlantic Ocean off Nantucket, near New York",
+    realDepthM: 75,
+    water: {
+      // Cold, dark green Atlantic water (ours: no colour figure found).
+      surface: 0x3d6f6a,
+      deep: 0x0e1c1e,
+      // Often murky, with strong currents [WP-AD]: ours, 3–10 m.
+      visibilityM: 6,
+      lightGoneM: 100,
+      lampScale: 2,
+    },
+    // 70 years on her side in cold water: her upper decks are falling in
+    // [WP-AD]. Her wood (ours) left as the younger wrecks' (under 0.9).
+    age: 0.8,
+    rusticles: false,
+    woodGone: false,
+    growth: "anemones",
+    sediment: 0x5e5a4e,
+    life: [
+      { kind: "small-fish", count: 30, where: "school" },
+      { kind: "anemone", count: 8, where: "hull" },
+      { kind: "crab", count: 2, where: "hull" },
+    ],
+    nets: [],
+    realTripDown: realTripText(75),
+    intro:
+      "The Atlantic Ocean off Nantucket, 75 m down, in cold, dark water. She lies on her right side. Divers call her the Mount Everest of diving: be calm and careful here.",
+    sources: [S.doriaW],
   },
 
   titanic: {

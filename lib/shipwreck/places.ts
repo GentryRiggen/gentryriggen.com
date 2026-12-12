@@ -1713,6 +1713,9 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   heritage: HERITAGE_PLACE_IDS.map((id) => HERITAGE_PLACES[id]),
   asphalt: ASPHALT_PLACE_IDS.map((id) => ASPHALT_PLACES[id]),
   endurance: ENDURANCE_PLACE_IDS.map((id) => ENDURANCE_PLACES[id]),
+  // None yet (T4 words).
+  doria: [],
+  stockholm: [],
 };
 
 /** A ship's place by id, or null if she has none by that id. */

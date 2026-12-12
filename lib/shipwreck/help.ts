@@ -104,6 +104,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "A coal ship's colours: a black hull with a red bottom, a white bridge house and a black funnel. Nobody wrote down her real colours.",
   "endurance-1915":
     "Her colours in the ice, as we read the black-and-white photos taken on the trip: a black wooden hull with a white line at the rail, buff deckhouses and masts, and a pale funnel with a black top.",
+  "italia-1956":
+    "Her real Italian Line colours in 1956: a black hull, white decks and a white funnel with a red top, with thin white and green lines under the red, like Italy's flag.",
+  "swedish-american-1956":
+    "Her real Swedish American Line colours in 1956: all white, with a yellow funnel.",
   "polaris-1912":
     "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
 };

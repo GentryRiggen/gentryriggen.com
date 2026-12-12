@@ -12,6 +12,9 @@ const SHORT_NAME: Partial<Record<ShipId, string>> = {
   legend: "Legend",
   wonder: "Wonder",
   heritage: "Heritage",
+  // "Andrea Doria" is long for the line-up's crowded middle: the name
+  // she was called by, as the Triumph's.
+  doria: "Doria",
 };
 
 export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {

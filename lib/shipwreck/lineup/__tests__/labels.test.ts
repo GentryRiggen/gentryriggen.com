@@ -34,8 +34,10 @@ describe("placeLabels", () => {
       size,
       null
     );
+    // The Carpathia's name gave way when the Andrea Doria and the
+    // Stockholm widened the row (1.45): she is under the small-ship size.
     expect(ls.map((l) => l.id)).toEqual(
-      expect.arrayContaining(["esb", "titanic", "carpathia"])
+      expect.arrayContaining(["esb", "titanic", "doria", "empress"])
     );
     expect(overlap(ls)).toBeNull();
   });

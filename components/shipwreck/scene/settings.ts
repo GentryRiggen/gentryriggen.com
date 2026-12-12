@@ -1023,6 +1023,18 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     polar: { latDeg: -69.1, lonDeg: -51.3 },
     ice: true,
   },
+  // T3 scene: a placeholder, the Empress's foggy night at sea (her
+  // morning light, the Île de France and the open sea come with it).
+  doria: {
+    timeOfDay: "night",
+    sun: null,
+    fog: EMPRESS_MIST.color,
+    underwaterFog: "#0b2730",
+    coast: false,
+    iceberg: false,
+    chop: 0.15,
+    mist: { visibilityM: EMPRESS_MIST.visibilityM },
+  },
 };
 
 /**

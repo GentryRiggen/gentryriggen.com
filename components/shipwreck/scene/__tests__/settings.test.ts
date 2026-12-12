@@ -530,9 +530,10 @@ describe("the Empress's foggy night (R13)", () => {
     expect(Math.max(mist.r, mist.g, mist.b)).toBeLessThan(0.05);
   });
 
-  it("is the only scene with fog on the water", () => {
+  it("is the only scene with fog on the water, with the Andrea Doria's", () => {
     for (const id of WRECK_IDS)
-      if (id !== "empress") expect(SCENE_SETTINGS[id].mist).toBeUndefined();
+      if (id !== "empress" && id !== "doria")
+        expect(SCENE_SETTINGS[id].mist).toBeUndefined();
   });
 
   it("drops the fog at her other hours (the time button)", () => {

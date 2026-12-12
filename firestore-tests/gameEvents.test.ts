@@ -645,6 +645,8 @@ describe("shipwreck specifics", () => {
       "wonder",
       "triumph",
       "endurance",
+      "doria",
+      "stockholm",
     ]) {
       await assertSucceeds(
         create(
@@ -667,6 +669,7 @@ describe("shipwreck specifics", () => {
 
   it("rejects an unknown, mistyped or doubled ship", async () => {
     for (const ship of [
+      "mary-rose",
       "andrea-doria",
       "Britannic",
       "britannic ",
@@ -691,6 +694,10 @@ describe("shipwreck specifics", () => {
       "triumph ",
       "Endurance",
       "endurance ",
+      "Doria",
+      "doria ",
+      "Stockholm",
+      "stockholm ",
       "",
       1,
       null,

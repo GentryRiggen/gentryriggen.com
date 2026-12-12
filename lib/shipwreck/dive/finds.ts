@@ -1136,6 +1136,60 @@ const ENDURANCE: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Andrea Doria's finds (her wreck on her starboard side 75 m down, the
+ * spec's R14; T4 words refines the places on her model). Ship frame from
+ * doria.ts: her stern at x −109.3, her Upper Deck 17.85 m (19.3 m aft),
+ * the Promenade Deck 20.6 m.
+ */
+const DORIA: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "ANDREA DORIA in big letters across her stern.",
+    fact: "She was named after Andrea Doria, a famous admiral from the Italian city of Genoa, where she was based.",
+    where: { on: "hull", x: -108.3, y: 0, z: 16.5 },
+    look: "name",
+    source: S.doriaW,
+  },
+  {
+    id: "statue",
+    name: "The statue's place",
+    line: "The spot in her big lounge where a bronze statue of the admiral stood.",
+    fact: "A tall bronze statue of Admiral Doria stood in her lounge. Divers brought it up in 1964.",
+    where: { on: "hull", x: 20, y: 0, z: 21.2 },
+    look: "plaque",
+    source: S.doriaW,
+  },
+  {
+    id: "bell",
+    name: "The bell's place",
+    line: "Where her bell hung at her stern.",
+    fact: "Ships ring a bell to tell the time and to warn others in fog. Divers brought her stern bell up in 1985.",
+    where: { on: "hull", x: -104, y: 0, z: 19.8 },
+    look: "bell",
+    source: S.doriaW,
+  },
+  {
+    id: "china",
+    name: "Dinner plates",
+    line: "White plates from her first-class dining room.",
+    fact: "Her dining rooms had fine plates and glasses. Divers have found many of them inside her.",
+    where: { on: "hull", x: 8, y: 0, z: 13.2 },
+    look: "plate",
+    source: S.doriaW,
+  },
+  {
+    id: "porthole",
+    name: "A porthole",
+    line: "A round window in her side, with sea anemones growing round it.",
+    fact: "A sea anemone is a soft animal that holds on tight and waves its arms to catch food.",
+    where: { on: "hull", x: -30, y: 13.75, z: 11 },
+    look: "porthole",
+    source: S.doriaW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1154,6 +1208,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   legend: LEGEND,
   wonder: WONDER,
   endurance: ENDURANCE,
+  doria: DORIA,
 };
 
 const NONE: readonly DiveFind[] = [];

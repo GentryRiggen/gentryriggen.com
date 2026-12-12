@@ -324,10 +324,76 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                       ? arizonaRecipe(spec, id)
                                       : spec.id === "endurance"
                                         ? enduranceRecipe(spec, id)
-                                        : titanicRecipe(spec);
+                                        : spec.id === "doria"
+                                          ? empressRecipe(doriaAsEmpress(spec))
+                                          : spec.id === "stockholm"
+                                            ? storstadRecipe(
+                                                stockholmAsStorstad(spec)
+                                              )
+                                            : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
+}
+
+/**
+ * T2 model: placeholders until the Andrea Doria's and the Stockholm's own
+ * recipes. The Doria is drawn on the Empress's liner recipe and the
+ * Stockholm on the Storstad's, each with her decks given the names that
+ * recipe reads (her heights, her hull).
+ */
+const DORIA_AS_EMPRESS: Readonly<Record<string, string>> = {
+  Sun: "Boat",
+  Boat: "Upper promenade",
+  Promenade: "Lower promenade",
+  Upper: "Shelter",
+  Foyer: "Upper",
+  A: "Main",
+  B: "Lower",
+};
+const STOCKHOLM_AS_STORSTAD: Readonly<Record<string, string>> = {
+  Boat: "Bridge",
+  Promenade: "Forecastle",
+  Upper: "Shelter",
+};
+function renamedDecks(
+  spec: ShipSpec,
+  names: Readonly<Record<string, string>>
+): ShipSpec {
+  return {
+    ...spec,
+    decks: spec.decks.map((d) => ({ ...d, name: names[d.name] ?? d.name })),
+  };
+}
+
+/** The Stockholm for the Storstad's recipe, which reads three houses
+ *  (aft, bridge, forecastle): her two, a short forecastle at her bow. */
+function stockholmAsStorstad(spec: ShipSpec): ShipSpec {
+  const stem = spec.stations[spec.stations.length - 1].x;
+  return {
+    ...renamedDecks(spec, STOCKHOLM_AS_STORSTAD),
+    superstructure: [
+      ...spec.superstructure,
+      { fromX: stem - 18, toX: stem - 3, topZ: spec.depth + 2.5 },
+    ],
+  };
+}
+
+/** The Doria for the Empress's recipe, which reads five houses (poop,
+ *  shelter-deck house, promenade, boat deck, forecastle): her three, a
+ *  short poop and forecastle at her ends. */
+function doriaAsEmpress(spec: ShipSpec): ShipSpec {
+  const stern = spec.stations[0].x;
+  const stem = spec.stations[spec.stations.length - 1].x;
+  const top = spec.depth + 2.5;
+  return {
+    ...renamedDecks(spec, DORIA_AS_EMPRESS),
+    superstructure: [
+      { fromX: stern + 3, toX: stern + 14, topZ: top },
+      ...spec.superstructure,
+      { fromX: stem - 25, toX: stem - 4, topZ: top },
+    ],
+  };
 }
 
 /** The Britannic's model recipe (both liveries' geometry), per spec. */
