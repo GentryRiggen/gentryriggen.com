@@ -19,6 +19,7 @@ import {
 import { EMPRESS_SHOTS } from "../empressShots";
 import { HERITAGE_SHOTS } from "../heritageShots";
 import { TRIUMPH_SHOTS } from "../triumphShots";
+import { ENDURANCE_SHOTS } from "../enduranceShots";
 import { NORMANDIE_SHOTS } from "../normandieShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
@@ -99,6 +100,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return HERITAGE_SHOTS;
     case "triumph":
       return TRIUMPH_SHOTS;
+    case "endurance":
+      return [...ENDURANCE_SHOTS, "follow-bow", "wreck"];
     default:
       return TITANIC_SHOTS;
   }

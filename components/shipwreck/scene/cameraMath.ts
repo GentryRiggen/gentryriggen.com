@@ -12,9 +12,15 @@ import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
+import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
+import {
+  enduranceShot,
+  enduranceView,
+  type EnduranceShot,
+} from "./enduranceShots";
 import { riverGround } from "./riverfront";
 import { HARBOUR_MOUTH, groundZ } from "./giglio";
 import {
@@ -246,6 +252,14 @@ export const CONCORDIA_HULL_BOXES: readonly HullBox[] =
 export const TRIUMPH_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(triumph);
 
 /**
+ * The Endurance's (lib/shipwreck/ships/endurance.ts), made as the
+ * Carpathia's: her hull to her deck, her beam across, then her three
+ * houses. Her masts and funnel are not boxed.
+ */
+export const ENDURANCE_HULL_BOXES: readonly HullBox[] =
+  carpathiaBoxes(endurance);
+
+/**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
  * decks 1–6 and upper decks 7–11 fore, midships and aft, the top tier to
@@ -363,6 +377,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
   if (ship === "triumph") return TRIUMPH_HULL_BOXES;
+  if (ship === "endurance") return ENDURANCE_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -616,7 +631,9 @@ export type ShotId =
   // The American Heritage's afternoon (heritageShots.ts).
   | HeritageShot
   // The Carnival Triumph's days adrift (triumphShots.ts).
-  | TriumphShot;
+  | TriumphShot
+  // The Endurance's month in the ice (enduranceShots.ts).
+  | EnduranceShot;
 
 export interface View {
   pos: V3;
@@ -817,7 +834,9 @@ export function underwaterView(ctx: ShotContext): View {
  * Whether the run has something to follow (`cinematicShot`'s `hit`): a hole
  * in her side, or a storm run (the Fitzgerald's deck openings never reach
  * the playback, so a storm run has none yet is still a run, not the title's
- * calm ship), or a ship adrift (the Carnival Triumph: a fire, no hole).
+ * calm ship), or a ship adrift (the Carnival Triumph: a fire, no hole),
+ * or one the ice crushes (the Endurance: the floes heel her before any
+ * opening).
  */
 export function cinematicHit(
   openingCount: number,
@@ -825,7 +844,9 @@ export function cinematicHit(
   preview: boolean
 ): boolean {
   return (
-    openingCount > 0 || ((cause === "storm" || cause === "adrift") && !preview)
+    openingCount > 0 ||
+    ((cause === "storm" || cause === "adrift" || cause === "crushed") &&
+      !preview)
   );
 }
 
@@ -851,6 +872,7 @@ export function cinematicShot(
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
+  if (ship === "endurance") return hit ? enduranceShot(track, t) : "ice-calm";
   const firstOf = (kind: string): number | null => {
     for (const e of track.events) if (e.kind === kind) return e.t;
     return null;
@@ -1568,6 +1590,18 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gulf-mobile":
     case "gulf-cheer":
       return triumphView(shot, ctx);
+    case "ice-calm":
+    case "ice-heel":
+    case "ice-days":
+    case "ice-squeeze":
+    case "ice-penguins":
+    case "ice-boats":
+    case "ice-camp":
+    case "ice-stern-light":
+    case "ice-masts":
+    case "ice-buried":
+    case "ice-dive":
+      return enduranceView(shot, ctx);
     case "storm":
     case "storm-beam":
     case "deck":
