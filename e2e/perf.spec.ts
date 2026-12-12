@@ -181,6 +181,7 @@ const SCENES = [
   "shipwreck-ram-hit",
   "shipwreck-empress-hit",
   "shipwreck-heritage-hit",
+  "shipwreck-asphalt-hit",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
   "shipwreck-dive-titanic-bow",
@@ -629,6 +630,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-ram") &&
         !s.startsWith("shipwreck-empress") &&
         !s.startsWith("shipwreck-heritage") &&
+        !s.startsWith("shipwreck-asphalt") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-dive")
     )) {
@@ -1347,6 +1349,34 @@ test.describe("Shipwreck budget: the American Heritage", () => {
       m.triangles,
       "shipwreck-heritage-hit: triangles"
     ).toBeLessThanOrEqual(600_000);
+  });
+
+  test("the American Heritage's bow in the Atlantic Asphalt's side at the wharf at the top tier: the tanker's own story", async ({
+    page,
+  }) => {
+    // The blow swapped (her default story): the same two detailed ships,
+    // the riverboat now the rammer as her full model.
+    await page.goto("/shipwreck?scene&ship=asphalt&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(1.5); // the riverboat's bow at her side, the spray
+      h.setCamera!("cinematic");
+    });
+    await page.waitForTimeout(2500);
+    const m = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-asphalt-hit", m);
+    expect(m.calls, "shipwreck-asphalt-hit: draw calls").toBeLessThanOrEqual(
+      160
+    );
+    expect(m.triangles, "shipwreck-asphalt-hit: triangles").toBeLessThanOrEqual(
+      600_000
+    );
   });
 });
 

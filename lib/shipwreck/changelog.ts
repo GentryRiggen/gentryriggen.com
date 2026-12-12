@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.43.1",
+    date: "2026-12-11",
+    title: "The riverboat and the tanker look their best in the crash",
+    highlights: [
+      "When the Atlantic Asphalt bumps into the American Heritage, or the American Heritage bumps into the Atlantic Asphalt, the other ship now looks just like she does on her own: paddlewheel, windows, railings, cranes and all, not a plain white or green block",
+      "That works in both of their stories, in What if? (like when the steering works and she steams safely past), when either one bumps into another ship, and on every iPad, even when the game turns the details down to keep things smooth",
+    ],
+  },
+  {
     version: "1.43.0",
     date: "2026-12-10",
     title: "The Carnival Triumph and the Poop Cruise",
