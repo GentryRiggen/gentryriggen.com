@@ -736,7 +736,12 @@ export default function WhatIfEditor({
         <div className={`${PANEL} p-2 sm:p-4`}>
           <HullDiagram
             spec={spec}
-            openings={openings.filter((o): o is Opening => !isDeckOpening(o))}
+            // The ice that lets go never opens her seams.
+            openings={
+              crushed && !iceHolds
+                ? []
+                : openings.filter((o): o is Opening => !isDeckOpening(o))
+            }
             selected={selected}
             // The fire's What if is the water and the sea cocks: her plan
             // only shows them (nothing to tap).

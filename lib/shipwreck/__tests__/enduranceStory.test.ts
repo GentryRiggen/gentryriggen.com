@@ -315,9 +315,10 @@ describe("her month in the ice, told (R6)", () => {
     const text = w.lines.join(" ");
     for (const word of [
       "camped on the ice",
-      "James Caird, the Dudley Docker and the Stancomb Wills",
+      "three little boats",
+      "James Caird",
       "Elephant Island",
-      "six of them",
+      "Six of them",
       "South Georgia",
       "30 August 1916",
       "every one of the 28 came home",

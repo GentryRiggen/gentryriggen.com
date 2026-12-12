@@ -2227,7 +2227,7 @@ function leadCaption(
     case "lead-sails":
       return "Full steam ahead! She pushes out along the lane, past the floes.";
     case "lead-open-water":
-      return "Open water! The pack ice is behind her.";
+      return "Faster and faster! The lane leads all the way out to the open sea.";
     case "sheltered":
       return "She is free! She sails north toward South Georgia, the island she left almost a year ago. Hooray!";
     case "bow-under":
@@ -3316,7 +3316,7 @@ function adriftEnd(
 /** The ice's story in a line (the Endurance's, spec R6): the camp, the
  *  three boats, the James Caird's voyage and the rescue [S], [WP]. */
 const CRUSHED_JOURNEY =
-  "The crew camped on the ice for months. When it broke up, they sailed their three little boats, the James Caird, the Dudley Docker and the Stancomb Wills, to Elephant Island. Then six of them sailed the James Caird across a stormy sea to South Georgia for help. The last of them were rescued on 30 August 1916, and every one of the 28 came home.";
+  "The crew camped on the ice for months, then sailed three little boats to Elephant Island. Six of them sailed the James Caird across a stormy sea to South Georgia for help. The last of them were rescued on 30 August 1916, and every one of the 28 came home.";
 /** Her What if "The ice lets go" (R8), for its end cards: the honest why. */
 const ICE_WHY =
   "The real ice never let go. That's why the men had to be so brave: they camped on the ice, sailed small boats to safety, and every one of the 28 came home.";
@@ -4082,7 +4082,7 @@ export function historyNote(
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
   if (ship.id === "endurance")
-    return "What really happened: the Endurance sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, sitting upright, her name still in gold letters on her stern. She is a protected monument: people may look, but never touch.";
+    return "What really happened: the Endurance sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, sitting upright, her name still gold on her stern. She is a protected monument: look, but never touch.";
   if (ship.id === "triumph")
     return "What really happened: a fuel pipe leaked, and the fire started by accident. Nobody was hurt, and all 4,229 people on board got home. The ship was fixed and sailed again, and in 2019 she got a new name, Carnival Sunrise. She is still sailing today.";
   if (ship.id === "heritage")
