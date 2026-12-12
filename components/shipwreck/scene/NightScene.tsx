@@ -42,6 +42,8 @@ import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
 import TriumphScene from "./TriumphScene";
+import PackIce from "./PackIce";
+import EnduranceScene from "./EnduranceScene";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
@@ -131,6 +133,8 @@ export default function NightScene({
     steeringWorks: useStore(store, (s) => s.steeringWorks),
     // The Carnival Triumph's "The fire never starts": home on time.
     fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
+    // The Endurance's "The ice lets go": out into open water.
+    iceLetsGo: useStore(store, (s) => s.iceLetsGo),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);
@@ -293,6 +297,26 @@ export default function NightScene({
         {story === "triumph" && (
           <TriumphScene
             key={`triumph-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
+        )}
+        {/* The Weddell Sea's pack ice (the Endurance's story): floes to
+            the horizon, pressure ridges and the ice heaped against her. */}
+        {real.ice && (
+          <PackIce
+            key={`ice-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
+        )}
+        {/* The Endurance's month in the ice: the camp, the penguins, her
+            ensign, her stern light and her masts coming down. */}
+        {story === "endurance" && (
+          <EnduranceScene
+            key={`endurance-${spec.id}`}
             store={store}
             runtime={runtime}
             spec={spec}

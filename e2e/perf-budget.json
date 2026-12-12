@@ -218,5 +218,13 @@
   "shipwreck-asphalt-hit": {
     "calls": 73,
     "triangles": 395827
+  },
+  "shipwreck-endurance": {
+    "calls": 55,
+    "triangles": 60307
+  },
+  "shipwreck-endurance-ice": {
+    "calls": 39,
+    "triangles": 80775
   }
 }

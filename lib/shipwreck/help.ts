@@ -102,6 +102,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "In 2019 she was fixed up and got a new name, Carnival Sunrise, and new colours: still all white, with a blue and red funnel.",
   "collier-1914":
     "A coal ship's colours: a black hull with a red bottom, a white bridge house and a black funnel. Nobody wrote down her real colours.",
+  "endurance-1915":
+    "Her colours in the ice, as we read the black-and-white photos taken on the trip: a black wooden hull with a white line at the rail, buff deckhouses and masts, and a pale funnel with a black top.",
+  "polaris-1912":
+    "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -804,6 +808,99 @@ function adriftHelp(
   }
 }
 
+const CRUSHED_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real is her month of days and nights in the ice, and Fun is other times to try. Water makes the sea clearer, so you can see under it.";
+
+/**
+ * The ice's cards (the Endurance's month in the pack, spec R1-R6): the
+ * squeeze, the leaks and the pumps, the ice holding her up, and the floe
+ * letting her go. Everyone survived (R6). Her What if "The ice lets go"
+ * (R8): no squeeze, out along a lead into open water.
+ */
+function crushedHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "endurance";
+  const free = ship.iceLetsGo === true;
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          free
+            ? "Here the ice never squeezes her, so her planks stay tight and no water comes in."
+            : "The ice squeezed her until the gaps between her planks opened. The crew pumped day and night, but the water came in faster.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          free
+            ? "No water comes in, so she stays level from front to back."
+            : "The ice pushed her back end up and piled onto her front, so her bow sank lower and lower.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          free
+            ? "With no squeeze, she floats upright in the open water."
+            : "The ice decided her lean: it tipped her far over, set her upright again, then held her as it squeezed.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame, ship) : undefined,
+        lines: free
+          ? [
+              "Her steam engine turns her propeller, and a small engine makes her electricity. Her lights stay on.",
+            ]
+          : [
+              "A small engine made her electricity. After the crew left her, a light shone from her back all night, until the ice cut its wires.",
+            ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          free
+            ? own
+              ? "What if the ice had let the Endurance go? Here a long lane of open water opens, and she steams out of the pack ice."
+              : `What if the ice had let the Endurance go? Here the ${ship.name} is in her place, and she steams out of the pack ice.`
+            : own
+              ? "In 1915 the Endurance was trapped in the pack ice near Antarctica. The ice squeezed her for weeks, and her crew moved onto the ice. A month later the ice let her go, and she sank. Everyone survived."
+              : `In 1915 the pack ice near Antarctica trapped and crushed Shackleton's ship, the Endurance. Here the ${ship.name} is in her place. Everyone survived.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          free
+            ? "Play and pause, and choose how fast time goes. The clock runs fast here: a day fits in about four minutes at ×1, so try ×10."
+            : "Play and pause, and choose how fast the days go. The clock runs fast here: a month fits in about an hour and a half at ×1, so try ×10 or ×30.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          CRUSHED_TIME_LINE,
+        ],
+      };
+  }
+}
+
 const BOMB_TIME_LINE =
   "The sun-and-moon button at the top changes the sky. Real is the morning it really happened, and Fun is other times to try. Water makes the harbour clearer, so you can see under it.";
 
@@ -1024,6 +1121,7 @@ export function helpFor(
   if (ship.cause === "wave") return waveHelp(topic, frame, ship, wave);
   if (ship.cause === "fire") return fireHelp(topic, frame, ship);
   if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
+  if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);

@@ -227,13 +227,13 @@ function nameMap(name: string, style?: NameStyle): Texture {
     x: number,
     y: number,
     px: number,
-    track: number
+    track: number,
+    room = W * 0.96
   ) => {
     ctx.font = font(px);
     let widths = Array.from(text).map((ch) => ctx.measureText(ch).width);
     let total = widths.reduce((a, b) => a + b, 0) + track * (text.length - 1);
     // A long name is set smaller to fit (the Titanic's always fits).
-    const room = W * 0.96;
     if (total > room) {
       const k = room / total;
       px = Math.floor(px * k);
@@ -319,6 +319,10 @@ function nameMap(name: string, style?: NameStyle): Texture {
     ctx.fillText(words[words.length - 1], at, base);
     ctx.restore();
   };
+  if (style?.panel !== undefined) {
+    trailboard(ctx, W, H / 2, hexCss(style.panel), hexCss(style.bow));
+    ctx.fillStyle = hexCss(style.bow);
+  }
   if (style?.stack) {
     stacked(name, 0, H / 2);
     ctx.fillStyle = hexCss(style.stern);
@@ -334,7 +338,9 @@ function nameMap(name: string, style?: NameStyle): Texture {
     condensed(name, W / 2, H * 0.62, 104, 30);
     spaced(style.port, W / 2, H * 0.86, 86, 22);
   } else {
-    spaced(name, W / 2, H * 0.25, 170, 34);
+    // Between a trailboard's scrolls when it has one.
+    const room = style?.panel !== undefined ? W * 0.6 : W * 0.96;
+    spaced(name, W / 2, H * 0.25, 170, 34, room);
     if (style) ctx.fillStyle = hexCss(style.stern);
     spaced(name, W / 2, H * 0.62, 104, 30);
     spaced(style?.port ?? "LIVERPOOL", W / 2, H * 0.86, 86, 22);
@@ -373,6 +379,59 @@ export interface NameStyle {
    * between (`NAME_STACK_BOARD`, the Icon's).
    */
   stack?: boolean;
+  /** A painted panel behind the bow's name, scrolls at its ends. */
+  panel?: number;
+}
+
+/**
+ * A trailboard (the Endurance's bows): a panel `w` × `h` px in `fill`
+ * with a carved scroll curling in at each end and a fine border, in
+ * `line`, drawn by hand (no image).
+ */
+function trailboard(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  fill: string,
+  line: string
+): void {
+  const pad = h * 0.08;
+  const r = h * 0.3;
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(pad + r, pad);
+  ctx.lineTo(w - pad - r, pad);
+  ctx.quadraticCurveTo(w - pad, pad, w - pad, pad + r);
+  ctx.lineTo(w - pad, h - pad - r);
+  ctx.quadraticCurveTo(w - pad, h - pad, w - pad - r, h - pad);
+  ctx.lineTo(pad + r, h - pad);
+  ctx.quadraticCurveTo(pad, h - pad, pad, h - pad - r);
+  ctx.lineTo(pad, pad + r);
+  ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = line;
+  ctx.lineWidth = h * 0.025;
+  ctx.stroke();
+  // A scroll at each end: a spiral curling in toward the name.
+  ctx.lineWidth = h * 0.035;
+  for (const side of [-1, 1]) {
+    const cx = side < 0 ? pad + h * 0.42 : w - pad - h * 0.42;
+    const cy = h / 2;
+    ctx.beginPath();
+    for (let k = 0; k <= 60; k += 1) {
+      const t = k / 60;
+      const a = side * (t * Math.PI * 3.2) - Math.PI / 2;
+      const rr = h * 0.32 * (1 - t * 0.85);
+      const x = cx + side * rr * Math.cos(a);
+      const y = cy + rr * Math.sin(a);
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /**

@@ -61,6 +61,26 @@ export interface SceneRuntime {
    * and her scene's pieces. Null in every other scene.
    */
   days: DaysLight | null;
+  /**
+   * The pack ice over the sea (the Endurance's story, `SceneSettings.ice`):
+   * the lead round her (centre x, z, half-length, half-width, three axes,
+   * 0 when closed), the pool of new ice round her (half-length,
+   * half-width), and the penguins' crack (centre x, z, its direction's
+   * cos and sin). Written by `PackIce` each frame and read by the sea,
+   * which draws the ice (`Sea.tsx`). Null in every other scene.
+   */
+  ice: {
+    lead: [number, number, number, number];
+    pool: [number, number];
+    crack: [number, number, number, number];
+  } | null;
+  /**
+   * A story's own rule for her lights over the blackout's (the
+   * Endurance's, set by her scene): from `onlyEmergencyFromT` (shown s)
+   * only her emergency lights burn, at full (her stern light, once her
+   * fires were drawn [S]), until `outAtT`; none after. Null: none.
+   */
+  lightsRule: { onlyEmergencyFromT: number; outAtT: number } | null;
   /** Camera under the sea surface. */
   underwater: boolean;
   /** The place pins' DOM (PlacePins registers, XRay positions them). */
@@ -377,6 +397,8 @@ export function createSceneRuntime(): SceneRuntime {
     unmirrored: null,
     noMirror: [],
     days: null,
+    ice: null,
+    lightsRule: null,
     underwater: false,
     pins: new Map(),
     wake: {

@@ -65,3 +65,48 @@ export function storyDay(
   const s = spec.clockStartS + storyClockS(spec, Math.max(0, realT));
   return Math.floor(s / DAY_S) + 1;
 }
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+/**
+ * The calendar date her clock is on at the sim's `realT`, for a story
+ * with a date (`clockDate`, the Endurance's): "Wed 27 Oct". Day 1 is
+ * `clockDate`; the weekday is the real calendar's (proleptic Gregorian,
+ * from `Date.UTC`, so no time zone moves it). Missing `clockDate`: null.
+ */
+export function storyDateText(
+  spec: Partial<Pick<ShipSpec, "clockLapse" | "clockDate">> &
+    Pick<ShipSpec, "clockStartS">,
+  realT: number
+): string | null {
+  const d = spec.clockDate;
+  if (!d) return null;
+  const date = new Date(
+    Date.UTC(d.year, d.month - 1, d.day + storyDay(spec, realT) - 1)
+  );
+  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+}
+
+/** The day line over the HUD's clock on a time-lapse story: her date
+ *  ("Wed 27 Oct") when she has one, else "Day 2". */
+export function storyDayText(
+  spec: Partial<Pick<ShipSpec, "clockLapse" | "clockDate">> &
+    Pick<ShipSpec, "clockStartS">,
+  realT: number
+): string {
+  return storyDateText(spec, realT) ?? `Day ${storyDay(spec, realT)}`;
+}

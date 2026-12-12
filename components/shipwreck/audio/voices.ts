@@ -750,6 +750,98 @@ const VOICES: Record<Cue, Voice> = {
         filter: { type: "lowpass", freq: 2400, q: 0.7 },
       });
   },
+  // The Endurance's month in the ice. The floe's pistol-like crack [S]:
+  // a sharp snap with a short ringing tail across the ice.
+  crack(e, t, l) {
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.09,
+      filter: "highpass",
+      freq: 1400,
+      gain: 0.07 * l,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.7,
+      filter: "bandpass",
+      freq: 900,
+      freqEnd: 500,
+      q: 6,
+      gain: 0.03 * l,
+    });
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.25,
+      freq: 120,
+      freqEnd: 60,
+      gain: 0.05 * l,
+    });
+  },
+  // Her timbers groaning under the squeeze: a long, low, slow creak.
+  timbers(e, t, l) {
+    tone(e, {
+      type: "sawtooth",
+      start: t,
+      duration: 2.2 + l,
+      freq: 40 + l * 12,
+      freqEnd: 58 + l * 22,
+      gain: 0.03 + 0.05 * l,
+      attack: 0.5,
+      filter: { type: "bandpass", freq: 130 + l * 90, q: 9 },
+    });
+  },
+  // A mast coming down: splintering wood, then the thump on the floe.
+  mastCrash(e, t, l) {
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.8,
+      filter: "bandpass",
+      freq: 1600,
+      freqEnd: 700,
+      q: 1.5,
+      gain: 0.06 * l,
+      chop: 0.04,
+    });
+    noise(e, {
+      buffer: e.brown,
+      start: t + 0.5,
+      duration: 1.3,
+      filter: "lowpass",
+      freq: 180,
+      gain: 0.09 * l,
+    });
+    tone(e, {
+      type: "sine",
+      start: t + 0.5,
+      duration: 0.8,
+      freq: 64,
+      freqEnd: 34,
+      gain: 0.08 * l,
+    });
+  },
+  // An emperor penguin's call, far off and soft: a short trumpeting
+  // warble, two notes rising.
+  penguin(e, t, l) {
+    for (const [k, f] of [
+      [0, 520],
+      [0.32, 610],
+      [0.62, 560],
+    ] as const)
+      tone(e, {
+        type: "triangle",
+        start: t + k,
+        duration: 0.28,
+        freq: f,
+        freqEnd: f * 1.12,
+        gain: 0.014 * l,
+        attack: 0.05,
+        filter: { type: "bandpass", freq: 700, q: 2 },
+      });
+  },
 };
 
 export function playCue(engine: VoiceEngine, cue: Cue, level: number) {

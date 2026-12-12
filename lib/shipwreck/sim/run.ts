@@ -1,5 +1,7 @@
+import { storyClockS } from "../ships/clockLapse";
 import {
   type BulkheadDoor,
+  type CargoOff,
   type Compartment,
   type DeckOpening,
   type Opening,
@@ -13,6 +15,7 @@ import {
 import {
   AIR_DENSITY,
   BOX_PERMEABILITY,
+  BOW_PLOUGH_M,
   BREAK_DAMAGE_M,
   BREAK_OPEN_FRACTION,
   BREAK_SNAP_M,
@@ -51,6 +54,7 @@ import {
   makeTrappedAir,
   placeAbout,
   stepFloat,
+  stepHinged,
   turnTo,
   upOf,
   updateBounds,
@@ -226,7 +230,13 @@ export function whatIfSpots(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
   // A fire's What if is the water and the sea cocks (`SimOptions`), no spots.
   // Nothing opened an adrift ship's hull (the Carnival Triumph): none.
-  if (spec.cause === "fire" || spec.cause === "adrift") return [];
+  // The ice's squeeze (the Endurance): its What if is `iceLetsGo`.
+  if (
+    spec.cause === "fire" ||
+    spec.cause === "adrift" ||
+    spec.cause === "crushed"
+  )
+    return [];
   if (spec.cause === "storm") {
     const deck = spec.deckOpenings ?? [];
     const spots = deck.filter((d) => d.kind === "hatch").map((d) => d.id);
@@ -260,8 +270,10 @@ export function whatIfOpenings(
 ): RunOpening[] {
   if (spec.cause === "wave") return waveOpenings(spec, ids, wave);
   // A fire's openings are her own (cargo ports and doors on her side,
-  // open that day) whatever is chosen: her What if is `SimOptions`.
-  if (spec.cause === "fire") return [...spec.realNight];
+  // open that day) whatever is chosen: her What if is `SimOptions`. So
+  // are the ice's (the Endurance's seams, opened by the squeeze).
+  if (spec.cause === "fire" || spec.cause === "crushed")
+    return [...spec.realNight];
   // Adrift (the Carnival Triumph): nothing opens her hull, whatever is chosen.
   if (spec.cause === "adrift") return [];
   if (spec.cause === "storm") return stormOpenings(spec, ids);
@@ -383,7 +395,12 @@ function stormOpenings(spec: ShipSpec, ids: readonly string[]): RunOpening[] {
  */
 export function whatIfRealIds(spec: ShipSpec): string[] {
   if (spec.cause === "wave") return waveSpots(spec);
-  if (spec.cause === "fire" || spec.cause === "adrift") return [];
+  if (
+    spec.cause === "fire" ||
+    spec.cause === "adrift" ||
+    spec.cause === "crushed"
+  )
+    return [];
   // An air raid's real spot: where the big bomb struck.
   if (spec.cause === "bomb") return spec.bomb ? [spec.bomb.spot] : [];
   if (spec.cause === "storm") {
@@ -733,6 +750,10 @@ interface World {
   pumpDepth: number;
   /** Bulkhead doors open this run (`doorsClosed` shuts the watertight ones). */
   doors: readonly BulkheadDoor[];
+  /** The ice's hold (`spec.iceGrip`, a rule), or null: see `stepIceGrip`. */
+  grip: IceGrip | null;
+  /** Weight still to come off her (`spec.cargoOff`), soonest first. */
+  cargoOff: CargoOff[];
   /** Her drift path this run (`headway.path` or `pathToSea`), or null. */
   path: DriftPath | null;
   /** A seabed or a drift path: her earth x, y held once her way is lost
@@ -768,6 +789,40 @@ interface World {
    *  whole body's `boxes`: the named boxes, or their rooms on the hose's
    *  side), its rate this run (m³/s) and its times. */
   hoses: { boxes: number[]; m3s: number; fromT: number; toT: number }[];
+}
+
+/**
+ * The ice's hold on her (`spec.iceGrip`) as a run keeps it: the pace and
+ * the release (shown s); `released` once it has let go; her settled pose
+ * the pace is added to (`base`: roll and pitch, and the point on her
+ * floating waterline at midships, ship frame `p`, earth `e`), taken at the
+ * first held step; the current sub-step (clock s, adaptive), the openings
+ * it last saw, and her pumps' times on her clock.
+ */
+interface IceGrip {
+  pace: NonNullable<ShipSpec["iceGrip"]>["pace"];
+  releaseT: number;
+  released: boolean;
+  base: {
+    roll: number;
+    pitch: number;
+    p: [number, number, number];
+    e: [number, number, number];
+  } | null;
+  h: number;
+  opened: number;
+  pumpsClock: readonly [number, number] | null;
+  /** `iceGrip.sternHold`, and the hinge while the floe holds her stern
+   *  (from the release): its ship and earth points, her held roll, and
+   *  when it lets go (shown s, or her pitch in rad). */
+  sternHold: NonNullable<ShipSpec["iceGrip"]>["sternHold"];
+  stern: {
+    p: [number, number, number];
+    e: [number, number, number];
+    roll: number;
+    untilT: number;
+    pitch: number;
+  } | null;
 }
 
 /** A hole in compartment `i`, or in box `box` (`spec.superstructure`). */
@@ -1163,6 +1218,7 @@ function makeBody(
     seated: false,
     sternFirst: false,
     pivotDrag: w.spec.pivotDrag === true,
+    ploughM: w.spec.bowPloughM ?? BOW_PLOUGH_M,
     floorPts: floorPoints(w.hull, xFrom, xTo),
     floorK: (light.mass * GRAV) / (2 * max(1, xTo - xFrom) * FLOOR_SINK_M),
     grounded: false,
@@ -1916,6 +1972,25 @@ function buildWorld(
     pumps: spec.pumpsM3s ?? PUMP_M3S,
     pumpDepth: ownPumps ? Infinity : PUMP_DEPTH_M,
     doors,
+    grip: spec.iceGrip
+      ? {
+          pace: spec.iceGrip.pace,
+          releaseT: spec.iceGrip.releaseT,
+          released: false,
+          base: null,
+          h: GRIP_STEP_MIN_S,
+          opened: 0,
+          pumpsClock: spec.pumpsOn
+            ? [
+                storyClockS(spec, spec.pumpsOn.fromT),
+                storyClockS(spec, spec.pumpsOn.toT),
+              ]
+            : null,
+          sternHold: spec.iceGrip.sternHold,
+          stern: null,
+        }
+      : null,
+    cargoOff: [...(spec.cargoOff ?? [])].sort((a, b) => a.t - b.t),
     path: drifts ? pathOf(spec.headway, opts) : null,
     holdOnFloor: spec.seabed !== undefined || pathOf(spec.headway) !== null,
     aground: false,
@@ -2563,6 +2638,197 @@ function swingsDown(b: Body): boolean {
   return b.pivotDrag && b.part === "whole" && !b.sternFirst;
 }
 
+/** Her pumps' rate now (m³/s): none once her lights are out, or outside
+ *  her pumps' times (`spec.pumpsOn`, shown s). */
+function pumpsNow(w: World, t: number): number {
+  if (w.lightsOut) return 0;
+  const on = w.spec.pumpsOn;
+  if (on && (t < on.fromT || t >= on.toT)) return 0;
+  return w.pumps;
+}
+
+/**
+ * `spec.cargoOff`: `o.massT` leaves the lightship at ship-frame (x, z), in
+ * the mass model (so a part made later is lighter too) and in the floating
+ * body holding x (its mass, centre and pitch inertia); the room it took in
+ * its space goes to the sea (`perm` and `cap` rise; the water stays).
+ */
+function takeOff(w: World, o: CargoOff): void {
+  const kg = o.massT * 1000;
+  const m = w.mass;
+  for (let i = 0; i < m.xs.length; i += 1)
+    if (o.x >= m.lo[i] && o.x <= m.hi[i]) {
+      m.kg[i] = max(0, m.kg[i] - kg);
+      m.total -= kg;
+      break;
+    }
+  const b = w.bodies.find((p) => o.x >= p.xFrom && o.x <= p.xTo);
+  if (!b || b.mode !== "float") return;
+  const before = b.lightMass;
+  const after = before - kg;
+  const about0 = b.lightIyy + before * b.lightCx * b.lightCx - kg * o.x * o.x;
+  b.lightCx = (before * b.lightCx - kg * o.x) / after;
+  b.lightCy = (before * b.lightCy) / after;
+  b.lightCz = (before * b.lightCz - kg * o.z) / after;
+  b.lightMass = after;
+  b.lightIyy = max(0, about0 - after * b.lightCx * b.lightCx);
+  if (o.compartmentId === undefined || !o.volumeM3) return;
+  const i = w.spec.compartments.findIndex((c) => c.id === o.compartmentId);
+  const room = b.cells.filter((c) => c.comp === i);
+  const gross = room.reduce((sum, c) => sum + c.slice.capacity, 0);
+  if (gross <= 0) return;
+  for (const c of room) {
+    c.perm = min(1, c.perm + o.volumeM3 / gross);
+    c.cap = c.slice.capacity * c.perm;
+  }
+}
+
+/**
+ * The floe opens (`iceGrip.releaseT`): physics owns her from the held pose
+ * with her rates zero, her stern still held at its earth point while
+ * `sternHold` says (`stepHinged`).
+ */
+function releaseGrip(w: World, g: IceGrip): void {
+  g.released = true;
+  const hold = g.sternHold;
+  const b = w.bodies[0];
+  if (!hold || b.part !== "whole" || b.mode !== "float") return;
+  g.stern = {
+    p: [hold.x, 0, hold.z],
+    e: earthOf(b, hold.x, 0, hold.z),
+    roll: b.roll,
+    untilT: g.releaseT + hold.forS,
+    pitch: hold.pitchDeg * DEG,
+  };
+}
+
+/** The floe's hold on her stern this step (`sternHold`), or null. */
+function sternHinge(w: World, b: Body): IceGrip["stern"] {
+  const g = w.grip;
+  if (!g?.stern || b.part !== "whole") return null;
+  if (w.t >= g.stern.untilT || b.pitch >= g.stern.pitch) g.stern = null;
+  return g.stern;
+}
+
+/** Does the ice still hold her (`spec.iceGrip`)? */
+function gripHolds(w: World): boolean {
+  return w.grip !== null && !w.grip.released;
+}
+
+/**
+ * The held flooding's sub-step on her clock (s): `GRIP_STEP_MIN_S` when an
+ * opening opens (its first rush), doubled each sub-step up to
+ * `GRIP_STEP_MAX_S`, and never across a point of the pace or her pumps'
+ * start or stop. Every flow closes at most `FLOW_CAP` of its gap in a
+ * step, so long steps stay stable; 120 s keeps her water within about 5%
+ * of 1 s sub-steps at every mark of her story (sim README, "The ice's
+ * hold") in a hundredth of the time.
+ */
+const GRIP_STEP_MIN_S = 1;
+const GRIP_STEP_MAX_S = 120;
+
+const gripBuf: [number, number, number] = [0, 0, 0];
+
+/** The pace at clock s: [heave m, roll rad, pitch rad] (held past its ends). */
+function paceAt(
+  pace: IceGrip["pace"],
+  c: number,
+  out: [number, number, number]
+): [number, number, number] {
+  let k = 0;
+  while (k < pace.length - 1 && pace[k + 1][0] <= c) k += 1;
+  const a = pace[k];
+  const b = pace[min(k + 1, pace.length - 1)];
+  const u = c <= a[0] || b[0] <= a[0] ? 0 : min(1, (c - a[0]) / (b[0] - a[0]));
+  out[0] = a[1] + (b[1] - a[1]) * u;
+  out[1] = (a[2] + (b[2] - a[2]) * u) * DEG;
+  out[2] = (a[3] + (b[3] - a[3]) * u) * DEG;
+  return out;
+}
+
+/** The next pace point or pump switch after clock s (Infinity: none). */
+function gripBreak(g: IceGrip, c: number): number {
+  let next = Infinity;
+  for (const p of g.pace)
+    if (p[0] > c + 1e-9) {
+      next = p[0];
+      break;
+    }
+  if (g.pumpsClock)
+    for (const s of g.pumpsClock) if (s > c + 1e-9 && s < next) next = s;
+  return next;
+}
+
+/** Her pose held by the ice at clock s: the pace added to her settled
+ *  pose, turned about her midships waterline point, her rates zero. */
+function holdPose(g: IceGrip, b: Body, c: number): void {
+  const base = g.base as NonNullable<IceGrip["base"]>;
+  const [heave, roll, pitch] = paceAt(g.pace, c, gripBuf);
+  b.roll = base.roll + roll;
+  b.pitch = base.pitch + pitch;
+  b.vx = 0;
+  b.vz = 0;
+  b.wp = 0;
+  b.wr = 0;
+  placeAbout(b, base.p, [base.e[0], base.e[1], base.e[2] + heave]);
+  updateBounds(b);
+}
+
+/**
+ * One step of the ice's hold (`spec.iceGrip`, a rule) on the whole hull,
+ * from shown `t0` to `t1`: her pose is the pace's (`holdPose`), and her
+ * water (openings, joins, pumps) steps through the story-clock seconds
+ * the step stands for, in sub-steps, by `stepFloat` at each sub-step's
+ * held pose (its motion thrown away: the pose is set again after each).
+ * With nothing open and no water aboard only her pose moves.
+ */
+function stepIceGrip(w: World, b: Body, t0: number, t1: number): void {
+  const g = w.grip as IceGrip;
+  if (!g.base) {
+    // Her settled pose: the point on her floating waterline at midships.
+    const [, , nz] = upOf(b);
+    const pz = -b.z / nz;
+    g.base = {
+      roll: b.roll,
+      pitch: b.pitch,
+      p: [0, 0, pz],
+      e: earthOf(b, 0, 0, pz),
+    };
+  }
+  const c0 = storyClockS(w.spec, t0);
+  const c1 = storyClockS(w.spec, t1);
+  let opened = 0;
+  let wet = false;
+  for (const c of b.all) {
+    opened += c.openings.length;
+    if (c.water > 0 || c.deck.length > 0) wet = true;
+  }
+  if (opened === 0 && !wet) {
+    holdPose(g, b, c1);
+    return;
+  }
+  // A new opening: small sub-steps again.
+  if (opened !== g.opened) {
+    g.opened = opened;
+    g.h = GRIP_STEP_MIN_S;
+  }
+  let c = c0;
+  while (c < c1 - 1e-9) {
+    const h = min(g.h, c1 - c, gripBreak(g, c) - c);
+    holdPose(g, b, c + h / 2);
+    const pumps =
+      w.lightsOut ||
+      (g.pumpsClock !== null &&
+        (c + h / 2 < g.pumpsClock[0] || c + h / 2 >= g.pumpsClock[1]))
+        ? 0
+        : w.pumps;
+    stepFloat(b, h, false, 0, pumps, -Infinity, w.sea, w.pumpDepth, 0, true);
+    g.h = min(GRIP_STEP_MAX_S, g.h * 2);
+    c += h;
+  }
+  holdPose(g, b, c1);
+}
+
 function step(w: World): void {
   if (w.settleLeft > 0) {
     settle(w);
@@ -2576,6 +2842,18 @@ function step(w: World): void {
       : boxAt(w, p.box, p.o.x, p.o.y)
     )?.openings.push(p.o);
   }
+  // Weight taken off her (`spec.cargoOff`).
+  while (w.cargoOff.length > 0 && w.cargoOff[0].t <= w.t)
+    takeOff(w, w.cargoOff.shift() as CargoOff);
+  // A bulkhead's leak caulked at its time (`BulkheadDoor.shrink`).
+  for (const b of w.bodies)
+    if (b.doors)
+      for (const l of b.doors)
+        if (l.shrink && w.t >= l.shrink.t) l.area = l.shrink.areaM2;
+  // The ice lets her go (`spec.iceGrip`): physics from the held pose,
+  // her rates zero (every held step leaves them so).
+  if (w.grip && !w.grip.released && w.t >= w.grip.releaseT)
+    releaseGrip(w, w.grip);
   // A torpedo that lands while some part of her still floats.
   while (w.hitTimes.length > 0 && w.hitTimes[0] <= w.t) {
     w.hitTimes.shift();
@@ -2659,6 +2937,12 @@ function step(w: World): void {
         stepAground(b, w.realT + dt, w.floor);
         continue;
       }
+      // Held by the ice (`spec.iceGrip`, a rule): her pose is the pace's,
+      // her water physics on her story's clock.
+      if (b.mode === "float" && gripHolds(w) && b.part === "whole") {
+        stepIceGrip(w, b, w.realT, w.realT + dt);
+        continue;
+      }
       // Her way through the water, until she touches the floor.
       if (
         way !== 0 &&
@@ -2671,18 +2955,22 @@ function step(w: World): void {
       if (b.mode === "float") {
         const girderNow = !w.broken;
         const rollBefore = b.roll;
+        const hinge = sternHinge(w, b);
         stepFloat(
           b,
           dt,
           girderNow,
           w.path ? 0 : DRIFT_MPS,
-          w.lightsOut ? 0 : w.pumps,
+          pumpsNow(w, w.t),
           floorFor(w, b),
           w.sea,
           w.pumpDepth,
           (spec.heel?.wind ? windHeel(spec, b.yaw) : 0) +
-            (spec.heel?.muster ? musterHeel(spec, w.t) : 0)
+            (spec.heel?.muster ? musterHeel(spec, w.t) : 0),
+          hinge !== null
         );
+        // Her stern still in the floe's hold (`iceGrip.sternHold`).
+        if (hinge) stepHinged(b, dt, hinge.p, hinge.e, hinge.roll);
         if (w.rule && !w.rule.done && b.part === "whole")
           stepWaveRule(w, b, rollBefore, w.realT + dt);
         if (b.capsized) stepKeelUnder(b, dt);
@@ -2790,6 +3078,8 @@ function step(w: World): void {
   const rogue = spec.wave ? rogueOrWave(w) : null;
   if (
     !w.steady &&
+    // Never while the ice holds her (her water still runs on her clock).
+    !gripHolds(w) &&
     (rogue
       ? groupPassed(rogue, w.realT)
       : w.t > 1800 && !(w.sea && w.sea.storm)) &&
@@ -2815,7 +3105,8 @@ function step(w: World): void {
             w.spec.cause === "collision" ||
             w.spec.cause === "fire" ||
             w.spec.cause === "bomb" ||
-            w.spec.cause === "adrift") &&
+            w.spec.cause === "adrift" ||
+            w.spec.cause === "crushed") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&

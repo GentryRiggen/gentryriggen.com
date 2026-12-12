@@ -595,7 +595,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
               p.t,
               story,
               cinematicHit(p.openings.length, spec.cause, p.preview),
-              p.fireNeverStarts
+              p.fireNeverStarts || p.iceLetsGo
             )
           : story === "lusitania" || story === "carpathia"
             ? "afternoon"
@@ -615,7 +615,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                           ? "river-midday"
                           : story === "triumph"
                             ? "gulf-calm"
-                            : "establishing";
+                            : story === "endurance"
+                              ? "ice-calm"
+                              : "establishing";
         // Reduced motion: cut between the shots instead of flying.
         if (reducedMotion && shot !== s.shot) cut = true;
         s.shot = shot;
@@ -748,6 +750,13 @@ function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
   const b = ctx.bodies.find((x) => x.part === "bow") ?? ctx.bodies[0];
+  if ((ctx.hull ?? ctx.ship) === "endurance")
+    // Her bridge over the after house (the chart room under it), on its
+    // starboard end, looking forward along her deck to the bows.
+    return {
+      pos: shipThree(b, [-13.5, -2.2, 10.4]),
+      target: shipThree(b, [24, 0, 6.5]),
+    };
   if ((ctx.hull ?? ctx.ship) === "fitzgerald")
     // Her pilothouse's starboard wing, forward, looking aft down her deck
     // (the hatches, the seas coming up from astern).
@@ -796,6 +805,13 @@ function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);
   const b = ctx.bodies.find((x) => x.part === "stern") ?? ctx.bodies[0];
+  if ((ctx.hull ?? ctx.ship) === "endurance")
+    // On her poop behind the wheel (her stern light just aft), looking
+    // forward over the after house to the masts.
+    return {
+      pos: shipThree(b, [-21.4, 0.9, 8.4]),
+      target: shipThree(b, [12, 0, 9]),
+    };
   if ((ctx.hull ?? ctx.ship) === "fitzgerald")
     // On her after house by the funnel, looking forward along her deck.
     return {

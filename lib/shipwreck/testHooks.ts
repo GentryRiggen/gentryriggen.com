@@ -36,7 +36,8 @@ export interface ModelViewOptions {
     | "decks"
     | "park"
     | "aerial"
-    | "stern-aerial";
+    | "stern-aerial"
+    | "ahead";
   stage?: "day" | "night";
   /**
    * A livery id (repainted live, no rebuild), e.g. "cunard-1907" or the
@@ -263,7 +264,8 @@ export interface ShipwreckGameHooks {
    * the rammer's steering works and she steams past ("Steering works"),
    * and for the Carnival Triumph's days (or a ship in them) whether the
    * fire never starts and she sails home on time ("The fire never
-   * starts").
+   * starts"), and for the Endurance's month in the ice (or a ship in it)
+   * whether the ice lets go and she steams out ("The ice lets go").
    */
   startWhatIf(
     ids: string[],
@@ -277,7 +279,8 @@ export interface ShipwreckGameHooks {
     seaCocks?: boolean,
     bowStays?: boolean,
     steeringWorks?: boolean,
-    fireNeverStarts?: boolean
+    fireNeverStarts?: boolean,
+    iceLetsGo?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

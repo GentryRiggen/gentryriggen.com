@@ -406,6 +406,81 @@ const TANKER_FUN: readonly FunDef[] = [
   },
 ];
 
+/**
+ * Wooden polar ships and sealers (the Endurance): colours wooden ships of
+ * her kind and day really wore, never hers (black, or white and gilt as
+ * the Polaris): a ship-green hull, the red-brown of Norwegian sealers and
+ * working boats, a whaler's grey, varnished wood, and black with a broad
+ * white band (painted ports). Muted paint, buff or black funnels.
+ */
+const POLAR_FUN: readonly FunDef[] = [
+  {
+    id: "fun-ship-green",
+    label: "Ship green hull",
+    year: 1908,
+    paint: {
+      topsides: 0x2f4a3a,
+      bottom: 0x5a2a22,
+      sheerLine: 0xd8cfb8,
+      funnel: 0xbb7f3a,
+      funnelTop: TOP,
+      mast: 0xa9835a,
+    },
+  },
+  {
+    id: "fun-sealer-red",
+    label: "Sealer red-brown",
+    year: 1910,
+    paint: {
+      topsides: 0x7a3328,
+      bottom: 0x2a2a2a,
+      sheerLine: 0xe6dfcc,
+      funnel: 0x1c1c1e,
+      funnelTop: TOP,
+      mast: 0xb58c5a,
+    },
+  },
+  {
+    id: "fun-whaler-grey",
+    label: "Whaler grey",
+    year: 1910,
+    paint: {
+      topsides: 0x6c7075,
+      bottom: 0x3a2a26,
+      sheerLine: 0xe0ddd2,
+      funnel: 0x8a8d90,
+      funnelTop: TOP,
+      mast: 0x8a8d90,
+    },
+  },
+  {
+    id: "fun-varnished",
+    label: "Varnished wood",
+    year: 1905,
+    paint: {
+      topsides: 0x7a5232,
+      bottom: 0x3a2a22,
+      sheerLine: GOLD,
+      funnel: 0xbb7f3a,
+      funnelTop: TOP,
+      mast: 0xa9835a,
+    },
+  },
+  {
+    id: "fun-painted-ports",
+    label: "Black with a white band",
+    year: 1905,
+    paint: {
+      topsides: BLACK,
+      bottom: RED_BOTTOM,
+      sheerLine: 0xe8e4d8,
+      funnel: 0x1c1c1e,
+      funnelTop: TOP,
+      mast: 0xd8cfb8,
+    },
+  },
+];
+
 function toLivery(d: FunDef, from?: string): Livery {
   return {
     id: d.id,
@@ -545,6 +620,11 @@ export function warshipFun(from?: string): readonly Livery[] {
 /** A modern cruise ship's fun paints (the Costa Concordia's). */
 export function cruiseFun(): readonly Livery[] {
   return CRUISE_FUN.map((d) => toLivery(d));
+}
+
+/** A wooden polar ship's fun paints (the Endurance's). */
+export function polarFun(): readonly Livery[] {
+  return POLAR_FUN.map((d) => toLivery(d));
 }
 
 /** A riverboat's fun paints (the American Heritage's). */

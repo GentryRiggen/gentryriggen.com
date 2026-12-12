@@ -16,7 +16,9 @@ const { max, min } = Math;
  *
  * capped like a spill so one step only half-equalises the two sides. A
  * `kind: "door"` door shuts with `SimOptions.doorsClosed` (no link); a
- * `"damage"` one (a bulkhead torn by the blast) never does.
+ * `"damage"` one (a bulkhead torn by the blast) never does, nor a
+ * `"leak"` (a timber bulkhead that was never watertight: the
+ * Endurance's).
  */
 
 /** A door between cells[a] (aft) and cells[b] of one body. */
@@ -30,6 +32,9 @@ export interface DoorLink {
   zLow: number;
   zHigh: number;
   area: number;
+  /** `BulkheadDoor.shrink`: its area from shown `t` (the run sets `area`
+   *  then); missing: none. */
+  shrink?: { t: number; areaM2: number };
 }
 
 const X_EPS = 1e-6;
@@ -37,7 +42,8 @@ const X_EPS = 1e-6;
 /**
  * The run's open doors: every one, less the shut watertight doors, and
  * the torn bulkheads (`"damage"`) only if the run holds the damage that
- * tore them (`damage`, default true: a mine ship's real mine).
+ * tore them (`damage`, default true: a mine ship's real mine). A leaking
+ * timber bulkhead (`"leak"`) is always open.
  */
 export function openDoors(
   doors: readonly BulkheadDoor[] | undefined,
@@ -46,7 +52,9 @@ export function openDoors(
 ): readonly BulkheadDoor[] {
   if (!doors) return [];
   if (!closed && damage) return doors;
-  return doors.filter((d) => (d.kind === "damage" ? damage : !closed));
+  return doors.filter((d) =>
+    d.kind === "damage" ? damage : d.kind === "leak" ? true : !closed
+  );
 }
 
 /**
@@ -93,6 +101,7 @@ export function doorLinks(
       zLow: d.zLow,
       zHigh: d.zHigh,
       area: d.areaM2,
+      ...(d.shrink ? { shrink: d.shrink } : {}),
     });
   }
   return out.length > 0 ? out : undefined;

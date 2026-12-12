@@ -61,6 +61,19 @@ describe("cardWords for a ship", () => {
     );
   });
 
+  it("gives the little Endurance's length, lying", () => {
+    const w = cardWords(item("endurance"), "lie");
+    expect(w.title).toBe("Endurance");
+    expect(w.lines).toEqual([
+      "44 metres (144 feet) long.",
+      "As long as half a football field.",
+      "A bit longer than 3 and a half school buses in a row.",
+    ]);
+    expect(cardWords(item("endurance"), "stand").lines[1]).toBe(
+      "As tall as half a football field stood on end."
+    );
+  });
+
   it("says the Poseidon is made up", () => {
     const w = cardWords(item("poseidon"), "lie");
     expect(w.madeUp).toBe(true);

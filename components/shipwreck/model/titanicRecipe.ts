@@ -231,6 +231,12 @@ export interface MastRecipe {
   };
   /** The spreader across the top for a wireless aerial (default true). */
   yard?: boolean;
+  /**
+   * Drawn by the recipe's rig parts (`ShipRecipe.rig`, the Endurance's
+   * spars), not as a pole here; still listed for what reads her masts
+   * (ram mode's stand-in).
+   */
+  rigged?: true;
 }
 
 export type BoatKind = "lifeboat" | "cutter" | "collapsible";
@@ -426,6 +432,11 @@ export interface ShipPaint {
      * `NAME_STACK_BOARD`).
      */
     stack?: boolean;
+    /**
+     * A painted panel behind the bow's name in this colour, scrolls at its
+     * ends (the Endurance's trailboards); none by default.
+     */
+    panel?: number;
   };
   /**
    * The hull's colours where they are not the liners' black topsides over
@@ -593,6 +604,47 @@ export interface FretBay {
  */
 export type DetailLevel = 1 | 2;
 
+/**
+ * A rig part's spar (a mast's length, a yard, a gaff, a boom, furled
+ * canvas, a spoke): a tapered round from `a` to `b`, ship frame.
+ */
+export interface RigSpar {
+  a: V3;
+  b: V3;
+  r0: number;
+  r1: number;
+  /**
+   * "mast": her mast paint (`ShipPaint.mast`, so a fun paint's); "bottom":
+   * her bottom paint (`ShipPaint.hull.bottom`); else this colour.
+   */
+  paint: "mast" | "bottom" | number;
+  /** Six sides whatever the quality (a thin part). */
+  thin?: true;
+  /** Left out below this level (a small part); default always drawn. */
+  lod?: DetailLevel;
+}
+
+/** A rig part's box, painted as a spar is (`RigSpar.paint`). */
+export interface RigBox extends Omit<BoxPart, "color"> {
+  paint: "mast" | "bottom" | number;
+}
+
+/**
+ * A part of her that the scene moves on its own (the Endurance's masts,
+ * yards, bowsprit, wheel and rudder): its own small mesh in a group whose
+ * origin is `pivot` (`TitanicHandles.rig[id]`), carrying its wires
+ * (`wires`, drawn at high quality only). With `fixed`, it never moves:
+ * drawn into the paint list and the part's lines, no draw of its own.
+ */
+export interface RigPart {
+  id: string;
+  pivot: V3;
+  spars: RigSpar[];
+  boxes?: RigBox[];
+  wires?: Wire[];
+  fixed?: true;
+}
+
 /** A painted box: stanchions, the bridge wings, a breakwater, derricks. */
 export interface BoxPart {
   c: V3;
@@ -628,7 +680,11 @@ export interface ShipRecipe {
   /** Guy wires of each funnel (index as `funnels`). */
   funnelGuys: Wire[][];
   propellers: Propeller[];
-  /** The rudder's outline in (x, z), and its thickness. */
+  /**
+   * The rudder's outline in (x, z), and its thickness. An empty outline
+   * draws no blade (only `posts`): a recipe that builds its rudder as a rig
+   * part (the Endurance's, torn away).
+   */
   rudder: {
     outline: [number, number][];
     thickness: number;
@@ -785,6 +841,21 @@ export interface ShipRecipe {
    * their own colours.
    */
   paintedBoxes?: true;
+  /**
+   * Parts the scene moves on their own (the Endurance's rig, wheel and
+   * rudder): see `RigPart`. Missing: none.
+   */
+  rig?: RigPart[];
+  /**
+   * Five-pointed stars on her counter, facing aft (the Endurance's
+   * polestar): centred at (`y`, `z`), `r` m from the middle to a point.
+   */
+  counterStars?: { y: number; z: number; r: number; color: number }[];
+  /**
+   * A wooden hull (the Endurance): no rivet-and-seam normal map on her
+   * plating. Missing: a riveted steel hull.
+   */
+  planked?: true;
 }
 
 /**

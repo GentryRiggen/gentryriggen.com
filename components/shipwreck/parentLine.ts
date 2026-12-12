@@ -37,6 +37,8 @@ export const PARENT_LINES: Record<ShipId, string> = {
     "This is the Normandie in 1942. A fire broke out aboard her at her pier in New York, and in the night she rolled over in the shallow river. In the fire, one person died and about 285 were hurt. This game shows only the ship. You can walk her open decks.",
   arizona:
     "This is the battleship USS Arizona at Pearl Harbor, Hawaii, on 7 December 1941. Planes bombed the ships in the harbour, and a bomb set off her front magazine. 1,177 sailors were lost, and many still rest aboard her: her wreck is a memorial today. This game shows only the ship, never people.",
+  endurance:
+    "This is the Endurance, Ernest Shackleton's wooden ship, in the Weddell Sea near Antarctica in 1915. The pack ice trapped her for months, then crushed her; her crew of 28 camped on the ice and she sank on 21 November. Everyone survived: they sailed small boats to Elephant Island, six of them sailed on to South Georgia for help, and every one of the 28 came home. Her wreck was found in 2022, 3,008 m down. This game shows only the ship.",
 };
 
 /** The Titanic's line (the 1.0 line). */

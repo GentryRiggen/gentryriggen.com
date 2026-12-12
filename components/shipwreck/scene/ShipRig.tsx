@@ -517,6 +517,13 @@ export default function ShipRig({
       frame.power * share,
       scratch.lights
     );
+    // A story's own rule (the Endurance's stern light): over the rest.
+    const rule = runtime.lightsRule;
+    if (rule && s.t >= rule.onlyEmergencyFromT) {
+      lights.lit = 0;
+      lights.flicker = 0;
+      lights.emergency = s.t < rule.outAtT ? 1 : 0;
+    }
     const lit = lights.lit;
     const flicker = lights.flicker;
     // (By day her emergency panes read as dark glass too.)
@@ -751,16 +758,24 @@ export function ShipOnStage({
   const wreck = useStore(store, (s) => s.wreck);
   const ram = useStore(store, (s) => s.ram);
   const fireNeverStarts = useStore(store, (s) => s.fireNeverStarts);
+  const iceLetsGo = useStore(store, (s) => s.iceLetsGo);
   // Her model from her ship in her wreck; her way from the run (a ram
   // run's own: the struck ship steaming or stopped; the Carnival
-  // Triumph's with no fire: straight home).
-  const way = stageSpec({ ship, wreck, ram, fireNeverStarts }).headway;
+  // Triumph's with no fire: straight home; the Endurance's with the ice
+  // letting go: out along the lead).
+  const way = stageSpec({
+    ship,
+    wreck,
+    ram,
+    fireNeverStarts,
+    iceLetsGo,
+  }).headway;
   return (
     <ShipRig
       key={`${ship}>${wreck}`}
       store={store}
       runtime={runtime}
-      spec={stageSpec({ ship, wreck, fireNeverStarts })}
+      spec={stageSpec({ ship, wreck, fireNeverStarts, iceLetsGo })}
       way={way}
     />
   );

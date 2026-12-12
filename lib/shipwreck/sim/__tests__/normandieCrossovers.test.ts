@@ -32,6 +32,7 @@ import { simulate } from "../run";
  * | American Heritage           | capsized | over at 85 min | 670 t        |
  * | Atlantic Asphalt            | floated | 0°        | 240 t              |
  * | Arizona                     | aground | 79°       | (her own run)      |
+ * | Endurance                   | floated | 0°        |                    |
  *
  * None goes over by 6 AM but the American Heritage: a light river boat
  * with five tall decks, the hoses' water high in her houses turns her
@@ -46,8 +47,11 @@ import { simulate } from "../run";
  * her), except the Poseidon's wave, which turns her over, and the
  * Heritage's wharf, where she comes to sit on the river bed (moored, so
  * aground). In the Carnival Triumph's days adrift nothing opens her: she
- * takes the list (3.4°) and is towed to Mobile. The Icon of the Seas has no wreck of her own, so there is no
- * Normandie in it.
+ * takes the list (3.4°) and is towed to Mobile. In the Endurance's ice
+ * she floats too, settling until her bridge is under and floating steady
+ * near the end of the night: hours of a big liner afloat, the slowest run
+ * here (about 70 s alone), so it has a longer timeout. The Icon of the
+ * Seas has no wreck of her own, so there is no Normandie in it.
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "normandie");
@@ -74,6 +78,7 @@ const IN_FIRE: Record<Other, string> = {
   heritage: "capsized",
   asphalt: "floated",
   arizona: "aground",
+  endurance: "floated",
 };
 
 const IN_WRECK: Record<OtherWreck, string> = {
@@ -89,6 +94,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   triumph: "floated",
   heritage: "aground",
   arizona: "aground",
+  endurance: "floated",
 };
 
 function run(ship: ShipId, wreck: WreckId) {
@@ -141,6 +147,6 @@ describe("the Normandie in every wreck (R19)", () => {
       expect(spec.seaCocks).toBeUndefined();
       expect(spec.slowOnFloor).toBeUndefined();
     },
-    120_000
+    300_000
   );
 });

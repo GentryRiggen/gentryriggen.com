@@ -2,7 +2,6 @@ import {
   BOW_DESCENT_PITCH,
   BOW_GLIDE,
   BOW_BEDDED_M,
-  BOW_PLOUGH_M,
   PLOUGH_TIME_S,
   DRAG_CD,
   GRAV,
@@ -313,7 +312,8 @@ function touch(b: Body, floorZ: number, onFloor: boolean): boolean {
   else {
     // Nose deep in the mud, the after end bedded: a slight bow-down rest.
     const lever = max(20, abs(p[0] - b.xFrom));
-    b.restPitch = asin(min(0.3, (BOW_PLOUGH_M - BOW_BEDDED_M) / lever));
+    // A bow that ploughs in no deeper than the bedding rests level.
+    b.restPitch = asin(min(0.3, max(0, (b.ploughM - BOW_BEDDED_M) / lever)));
   }
   updateBounds(b);
   return true;
@@ -377,7 +377,7 @@ export function stepLanding(b: Body, dt: number): boolean {
     ? b.contactD0
     : max(
         b.contactD0,
-        (bow ? BOW_PLOUGH_M : STERN_CRUSH_M) *
+        (bow ? b.ploughM : STERN_CRUSH_M) *
           (1 - exp(-b.contactT / PLOUGH_TIME_S))
       );
   placeAbout(b, b.contactP, [

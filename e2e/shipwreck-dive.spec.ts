@@ -396,3 +396,29 @@ test("the Wonder of the Seas, just like the Titanic: her own finds at 3,800 m, t
   await expect(card).toContainText("AquaTheater", { timeout: 5_000 });
   expect(errors).toEqual([]);
 });
+
+test("the Endurance: dive 3,008 m to her six finds and read her name and star (1.44)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await realToEnd(page, "endurance");
+  await diveAndArrive(page);
+  const d = await getDive(page);
+  expect(d.site).toBe("endurance");
+  expect(Math.abs(d.floorM - 3008) / 3008).toBeLessThan(0.05);
+  // Her own finds (lib/shipwreck/dive/finds.ts ENDURANCE).
+  expect(d.targets.map((t) => t.id).sort()).toEqual(
+    ["anchor", "foremast", "name", "porthole", "sea-lily", "wheel"].sort()
+  );
+
+  // From astern, facing her counter: her name and the star over it.
+  const name = d.targets.find((t) => t.id === "name")!;
+  await placeFacing(page, name, [-1, 0], 3, 0.5);
+  const card = page.getByTestId("shipwreck-find-card");
+  await expect(card).toBeVisible({ timeout: 5_000 });
+  await expect(card).toContainText("North Star");
+  expect(errors).toEqual([]);
+});

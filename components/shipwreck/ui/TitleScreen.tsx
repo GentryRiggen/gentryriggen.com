@@ -114,6 +114,11 @@ const WHAT_IF: Record<
     label: "What if? Choose whether the fire starts",
     icon: "fire",
   },
+  // Crushed (the Endurance): her What if is the ice letting go (R8).
+  crushed: {
+    label: "What if? Choose whether the ice lets her go",
+    icon: "crushed",
+  },
 };
 
 /**
@@ -135,6 +140,9 @@ function goesLike(wreck: WreckId): string {
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;
+  // Crushed: the ice holds her, squeezes her and lets her go.
+  if (getShip(wreck).cause === "crushed")
+    return `the ice holds her, crushes her and lets her go just as it did the ${name}, at the same pace.`;
   return `she goes down just as the ${name} did, at the same pace.`;
 }
 

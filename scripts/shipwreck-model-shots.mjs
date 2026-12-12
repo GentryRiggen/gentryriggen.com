@@ -220,34 +220,67 @@ const TRIUMPH = [
   },
   { id: "fun-navy-hull", view: { camera: "bow", livery: "fun-navy-hull" } },
 ];
+// The Endurance (she never breaks): her port side, starboard bow, stern
+// (her name and star), dead ahead, her rig close, her port boats, the
+// funnel, keel up (her screw and rudder), her night (the stern light),
+// the Polaris paint and a fun paint (shot last: the paint stays).
+const ENDURANCE = [
+  { id: "side-port-day", view: { camera: "side-port" } },
+  { id: "bow-day", view: { camera: "bow" } },
+  { id: "stern-day", view: { camera: "stern" } },
+  { id: "astern-day", view: { camera: "astern" } },
+  { id: "stern-close-day", view: { camera: "stern-close" } },
+  { id: "ahead-day", view: { camera: "ahead" } },
+  { id: "rig-day", view: { camera: "bridge" } },
+  { id: "boat-deck-day", view: { camera: "boat-deck" } },
+  { id: "bow-close-day", view: { camera: "bow-close" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "side-day", view: { camera: "side" } },
+  { id: "top-day", view: { camera: "top" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "night-power-1", view: { camera: "stern", stage: "night", power: 1 } },
+  { id: "night-power-0", view: { camera: "stern", stage: "night", power: 0 } },
+  { id: "side-medium", view: { camera: "side-port", quality: "medium" } },
+  { id: "side-low", view: { camera: "side-port", quality: "low" } },
+  { id: "polaris-side", view: { camera: "side-port", livery: "polaris-1912" } },
+  { id: "polaris-bow", view: { camera: "bow", livery: "polaris-1912" } },
+  {
+    id: "fun-sealer-red",
+    view: { camera: "bow-port", livery: "fun-sealer-red" },
+  },
+];
 const SHOTS =
-  ship === "triumph"
-    ? TRIUMPH
-    : ship === "asphalt"
-      ? ASPHALT
-      : ship === "heritage"
-        ? HERITAGE
-        : ship === "empress"
-          ? EMPRESS
-          : ship === "storstad"
-            ? STORSTAD
-            : ship === "olympic"
-              ? OLYMPIC
-              : ship === "britannic"
-                ? BRITANNIC
-                : ship === "poseidon"
-                  ? POSEIDON
-                  : ICON_CLASS.has(ship)
-                    ? ICON
-                    : ship === "wonder"
-                      ? WONDER
-                      : ship === "normandie"
-                        ? NORMANDIE
-                        : ship === "concordia"
-                          ? CONCORDIA
-                          : UNBROKEN.has(ship)
-                            ? COMMON.filter((s) => s.view.breakX === undefined)
-                            : COMMON;
+  ship === "endurance"
+    ? ENDURANCE
+    : ship === "triumph"
+      ? TRIUMPH
+      : ship === "asphalt"
+        ? ASPHALT
+        : ship === "heritage"
+          ? HERITAGE
+          : ship === "empress"
+            ? EMPRESS
+            : ship === "storstad"
+              ? STORSTAD
+              : ship === "olympic"
+                ? OLYMPIC
+                : ship === "britannic"
+                  ? BRITANNIC
+                  : ship === "poseidon"
+                    ? POSEIDON
+                    : ICON_CLASS.has(ship)
+                      ? ICON
+                      : ship === "wonder"
+                        ? WONDER
+                        : ship === "normandie"
+                          ? NORMANDIE
+                          : ship === "concordia"
+                            ? CONCORDIA
+                            : UNBROKEN.has(ship)
+                              ? COMMON.filter(
+                                  (s) => s.view.breakX === undefined
+                                )
+                              : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

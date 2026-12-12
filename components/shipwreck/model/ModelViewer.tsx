@@ -23,6 +23,7 @@ import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { empress } from "@/lib/shipwreck/ships/empress";
+import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { asphalt } from "@/lib/shipwreck/ships/asphalt";
 import { heritage } from "@/lib/shipwreck/ships/heritage";
@@ -51,7 +52,8 @@ import type { TitanicHandles } from "./shipModel";
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
  * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=legend`, `&ship=wonder`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
- * `&ship=storstad`, `&ship=heritage` or `&ship=asphalt`): orbit controls, a day light or
+ * `&ship=storstad`, `&ship=heritage`, `&ship=asphalt`, `&ship=triumph` or
+ * `&ship=endurance`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -105,6 +107,8 @@ const CAMERAS: Record<
   // From the air off her port quarter, and from high astern.
   aerial: { pos: [-260, 200, -230], target: [10, 20, 0] },
   "stern-aerial": { pos: [-300, 220, 0], target: [-40, 20, 0] },
+  // Dead ahead, a little low (the Endurance's bow-on).
+  ahead: { pos: [330, 24, 0], target: [0, 26, 0] },
 };
 
 /** Presets reframed for a ship whose stern is not the Titanic's. */
@@ -313,6 +317,26 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     decks: { pos: [40, 30, 30], target: [-2, 14, 0] },
   },
 
+  // A 44 m barquentine: her masts nearly as tall as she is long, the
+  // bowsprit and jib-boom 13 m out over her stem. "bridge" is her rig
+  // close (the foremast's yards and tops), "boat-deck" her port boats,
+  // "astern" her counter's name and star.
+  endurance: {
+    bow: { pos: [66, 22, 56], target: [2, 15, 0] },
+    "bow-port": { pos: [66, 22, -56], target: [2, 15, 0] },
+    stern: { pos: [-62, 13, 44], target: [-6, 13, 0] },
+    side: { pos: [4, 17, 112], target: [4, 17, 0] },
+    "side-port": { pos: [4, 17, -112], target: [4, 17, 0] },
+    top: { pos: [4, 120, 6], target: [4, 0, 0] },
+    ahead: { pos: [78, 10, 0], target: [10, 15, 0] },
+    bridge: { pos: [30, 24, 26], target: [9, 20, 0] },
+    "bow-close": { pos: [38, 8, 17], target: [20, 6.8, 0] },
+    "stern-close": { pos: [-34, 9.5, 15], target: [-19, 6.5, 0] },
+    astern: { pos: [-33, 6.2, 0], target: [-20, 5.6, 0] },
+    "boat-deck": { pos: [4, 12, -19], target: [-5, 7.5, -3] },
+    funnel: { pos: [9, 15, 13], target: [-3.5, 9, 0] },
+    keel: { pos: [-48, 22, 36], target: [-8, 4, 0] },
+  },
   // A 440 ft collier: forecastle, bridge house and funnel amidships.
   storstad: {
     bow: { pos: [160, 34, 105], target: [16, 12, 0] },
@@ -384,7 +408,9 @@ function shipFromUrl(): ShipSpec {
                                   ? asphalt
                                   : id === "triumph"
                                     ? triumph
-                                    : titanic;
+                                    : id === "endurance"
+                                      ? endurance
+                                      : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

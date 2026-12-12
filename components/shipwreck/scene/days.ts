@@ -133,7 +133,7 @@ export function createDaysLight(): DaysLight {
 const DAY_LIGHT_SHARE = 0.025;
 
 /** One key of the table: the look at a sun height. */
-interface Key {
+export interface DaysKey {
   elev: number;
   zenith: LinearRGB;
   horizon: LinearRGB;
@@ -158,7 +158,7 @@ interface Key {
  * Gulf's deep blue (ours); between them a blue hour, a peach sunrise and
  * a golden hour.
  */
-export const DAYS_KEYS: readonly Key[] = [
+export const DAYS_KEYS: readonly DaysKey[] = [
   {
     // Deep night: the 1.0 night's sky, starlight and black sea.
     elev: -18,
@@ -273,17 +273,40 @@ function mix3(
 }
 
 /**
+ * A story's days: where its sun is at a clock time (seconds after
+ * midnight on her first day; later days past 86,400), the look at each
+ * sun height (`keys`, low to high), and the sun heights between which the
+ * world goes from unlit (`day` 0) to sunlit (`day` 1).
+ */
+export interface DaysSky {
+  sunInto(clockS: number, out: SunAngles): SunAngles;
+  keys: readonly DaysKey[];
+  dayFrom: number;
+  dayTo: number;
+}
+
+/** The Carnival Triumph's days in the Gulf (above). */
+export const GULF_DAYS: DaysSky = {
+  sunInto: daysSunInto,
+  keys: DAYS_KEYS,
+  dayFrom: -7,
+  dayTo: 9,
+};
+
+/**
  * The light at a clock time (seconds after midnight, any day) for a scene
- * whose +x is `headingDeg` true, written into `out` (no allocation).
+ * whose +x is `headingDeg` true, written into `out` (no allocation). Her
+ * days are `sky`'s (the Gulf's when missing).
  */
 export function daysLightInto(
   clockS: number,
   headingDeg: number,
-  out: DaysLight
+  out: DaysLight,
+  sky: DaysSky = GULF_DAYS
 ): DaysLight {
-  const sun = daysSunInto(clockS, out.sun);
+  const sun = sky.sunInto(clockS, out.sun);
   const e = sun.elevationDeg;
-  const keys = DAYS_KEYS;
+  const keys = sky.keys;
   let i = 0;
   while (i < keys.length - 2 && e > keys[i + 1].elev) i += 1;
   const a = keys[i];
@@ -307,7 +330,7 @@ export function daysLightInto(
   out.white = lerp(a.white, b.white);
   // How much the sun lights the world: none under the blue hour, all by
   // the golden hour.
-  out.day = smooth((e + 7) / 16);
+  out.day = smooth((e - sky.dayFrom) / (sky.dayTo - sky.dayFrom));
   // Toward the sun (scene axes), as `sunDirectionInto`.
   const rel = (sun.azimuthDeg - headingDeg) * RAD;
   const el = e * RAD;

@@ -17,6 +17,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.44.0",
+    date: "2026-12-11",
+    title: "The Endurance, squeezed by the ice — and everyone survived",
+    highlights: [
+      "The Endurance is here! She is Ernest Shackleton's small wooden sailing ship, with three tall masts, a black hull and a gold star on her stern. And the most important part of her story: everyone survived, all 28 of her crew",
+      "In 1915 she is stuck fast in the frozen sea near Antarctica. Watch a whole month go by, with the date on the clock. The ice tips her far over on her side, sets her straight again, then squeezes her until her planks pop open and water comes in",
+      "Eight emperor penguins pop up out of a crack in the ice to look at her",
+      "The crew carry their boats, sledges and food onto the ice and camp out in tents. Crack! Crash! Her masts fall down one by one",
+      "In November the ice lets go and she sinks, bows first. The crew sail three little boats to Elephant Island, six of them sail on to South Georgia for help, and every one of them comes home",
+      "What if? Turn on The ice lets go and a long lane of open water opens in front of her. With steam up, she sails right out of the ice",
+      "Any ship can play the Endurance's month in the ice, and the Endurance can play every other ship's story",
+      "She has her 1915 colours, her white and gold colours from when she was first called the Polaris, and a set of fun paints",
+      "Dive 3,008 m down to her real wreck and find her name and star, her wheel with a sea anemone behind it, an anchor, a porthole with a squat lobster, her broken front mast and a yellow sea lily. Her wreck is a protected monument, so we only look",
+      "Line them up! She is the smallest ship in the row, about half a football field long, and she can bump into other ships and be bumped",
+    ],
+  },
+  {
     version: "1.43.1",
     date: "2026-12-11",
     title: "The riverboat and the tanker look their best in the crash",

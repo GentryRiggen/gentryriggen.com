@@ -52,6 +52,8 @@ export const FIND_COLOR: Record<FindLook, number> = {
   shell: 0x8d6e58,
   bow: 0x5e3a26,
   ledge: 0x6f6b62,
+  // The Endurance's bright yellow sea lily [LS], dimmed by the dark.
+  lily: 0xc9a22a,
 };
 
 /** The glow's colour: a soft warm gold. */
@@ -341,6 +343,23 @@ function ledge(): BufferGeometry {
   return merge([put(g, [0, 0.6, 0], [0, 0, 0], [4, 0.8, 2.5])]);
 }
 
+function lily(): BufferGeometry {
+  // A stalked sea lily (a crinoid): a thin stalk and a crown of five
+  // feathery arms curling up and out.
+  const parts = [put(cyl(0.03, 0.04, 0.6, 6), [0, 0.3, 0])];
+  for (let k = 0; k < 5; k += 1) {
+    const a = (k / 5) * Math.PI * 2;
+    parts.push(
+      put(
+        new BoxGeometry(0.05, 0.36, 0.03),
+        [Math.cos(a) * 0.12, 0.72, Math.sin(a) * 0.12],
+        [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6]
+      )
+    );
+  }
+  return merge(parts);
+}
+
 const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   anchor,
   propeller,
@@ -364,6 +383,7 @@ const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   shell,
   bow,
   ledge,
+  lily,
 };
 
 /** Builds a look's shape (the caller owns and disposes it). */

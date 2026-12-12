@@ -1059,6 +1059,83 @@ const WONDER: readonly DiveFind[] = buriedHides([
   },
 ]);
 
+/**
+ * The Endurance's finds (her wreck as it was filmed in 2022, the spec's
+ * R10: look only, a protected monument). Places from endurance.ts and her
+ * model (`enduranceRecipe.ts`): her name and star across her counter, her
+ * wheel right aft, her anchors at the hawse pipes, her sheer and masts.
+ */
+const ENDURANCE: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name and star",
+    line: "ENDURANCE in gold letters across her stern, with a big star under it.",
+    fact: "Her name is still easy to read after more than 100 years under the sea. The star is from her first name, Polaris, the North Star.",
+    // Across her counter (endurance.ts `sternX` at 5.1 m: x −21.2), the
+    // polestar under it: the model draws both.
+    where: { on: "hull", x: -21.3, y: 0, z: 5.1 },
+    look: "name",
+    inModel: true,
+    source: S.enduranceRmg,
+  },
+  {
+    id: "wheel",
+    name: "Her wheel",
+    line: "The ship's wheel, still standing on her back deck, with a big white sea anemone behind it.",
+    fact: "A sea anemone is a soft animal that holds on tight and waves its arms to catch food. This one sits behind the wheel as if it were steering the ship!",
+    // Right aft on her deck (enduranceSheerZ(−20.3) 5.89 m), its hub
+    // 1.15 m up: the model's wheel (ENDURANCE_WHEEL).
+    where: { on: "hull", x: -20.3, y: 0, z: 7.0 },
+    look: "wheel",
+    inModel: true,
+    source: S.enduranceSm,
+  },
+  {
+    id: "anchor",
+    name: "Her anchor",
+    line: "One of her two anchors, still at her bow.",
+    fact: "Both of her anchors are still on her, right where they were when she sank.",
+    // Her port anchor at its hawse pipe (the model's: x 20.1, her side
+    // 0.77 m out at 5.74 m).
+    where: { on: "hull", x: 20.1, y: 0.85, z: 5.74 },
+    look: "anchor",
+    inModel: true,
+    source: S.enduranceNpr,
+  },
+  {
+    id: "porthole",
+    name: "A porthole",
+    line: "A round window in her wooden side, with a squat lobster scuttling past.",
+    fact: "A squat lobster looks like a little lobster, but it is a cousin of the hermit crab. Scientists had never seen one in this sea before.",
+    // Low in her starboard side aft, under her cabins (ours:
+    // enduranceHB(−14, 4.4) 2.64 m).
+    where: { on: "hull", x: -14, y: -2.7, z: 4.4 },
+    look: "porthole",
+    source: S.enduranceLs,
+  },
+  {
+    id: "foremast",
+    name: "Her front mast",
+    line: "The broken bottom of her front mast, lying across her deck.",
+    fact: "Her masts broke long ago. Now the bottom of the front one lies right across her deck.",
+    // Her foremast (ENDURANCE_MASTS_X[0], 10.5) on her deck (5.70 m).
+    where: { on: "hull", x: 10.5, y: 0, z: 6.1 },
+    look: "mast",
+    source: S.enduranceRmg,
+  },
+  {
+    id: "sea-lily",
+    name: "A sea lily",
+    line: "A bright yellow sea lily growing on her deck.",
+    fact: "A sea lily looks like a flower on a stalk, but it is an animal, a cousin of the starfish. It catches tiny bits of food that drift down in the dark.",
+    // On her deck amidships, inside her starboard rail (ours: her deck at
+    // x 3 is 5.36 m, her side 3.72 m out).
+    where: { on: "hull", x: 3, y: -2.2, z: 5.4 },
+    look: "lily",
+    source: S.enduranceLs,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1076,6 +1153,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   icon: ICON,
   legend: LEGEND,
   wonder: WONDER,
+  endurance: ENDURANCE,
 };
 
 const NONE: readonly DiveFind[] = [];

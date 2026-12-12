@@ -4,6 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import type { Progress } from "@/lib/plane-builder/economy/progress";
 import { MAX_TIER } from "@/lib/plane-builder/plane/catalog";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 
 /**
  * Performance budget. Each fixed scene is rendered in software WebGL and its
@@ -184,6 +185,8 @@ const SCENES = [
   "shipwreck-asphalt-hit",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
+  "shipwreck-endurance",
+  "shipwreck-endurance-ice",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
@@ -632,6 +635,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-heritage") &&
         !s.startsWith("shipwreck-asphalt") &&
         !s.startsWith("shipwreck-triumph") &&
+        !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
@@ -1429,6 +1433,64 @@ test.describe("Shipwreck budget: the Carnival Triumph", () => {
       tow.triangles,
       "shipwreck-triumph-tow: triangles"
     ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Endurance", () => {
+  test.setTimeout(600_000);
+
+  test("the Endurance at the top tier: the Titanic's calm night like the Triumph, and her own month in the ice", async ({
+    page,
+  }) => {
+    const at = async (url: string, t: number) => {
+      await page.goto(url);
+      await page.waitForFunction(
+        () => window.__shipwreck?.getState?.().done === true,
+        null,
+        { timeout: 300_000 }
+      );
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // Like for like with the Triumph (the Titanic's calm night, the same
+    // moment and camera): a small wooden ship, a fifth of the Triumph's
+    // triangles; her rig is drawn in her paint and line meshes (moved on
+    // the CPU), so her calls are near the Triumph's 48 (55; was 83).
+    const night = await at(
+      "/shipwreck?scene&ship=endurance&wreck=titanic&like=1&quality=high",
+      30
+    );
+    record("shipwreck-endurance", night);
+    expect(night.calls, "shipwreck-endurance: draw calls").toBeLessThanOrEqual(
+      58
+    );
+    expect(
+      night.triangles,
+      "shipwreck-endurance: triangles"
+    ).toBeLessThanOrEqual(70_000);
+    // Her own story in November: the pack ice (drawn by the sea, no
+    // mirror pass under it), the ridges and the ice over her bows, the
+    // camp and the look-out, her ensign; the camera behind the camp (39
+    // calls: no mirror pass under the ice).
+    const ice = await at(
+      "/shipwreck?scene&ship=endurance&quality=high",
+      ENDURANCE_TIMES.oceanCamp + 100
+    );
+    record("shipwreck-endurance-ice", ice);
+    expect(
+      ice.calls,
+      "shipwreck-endurance-ice: draw calls"
+    ).toBeLessThanOrEqual(45);
+    expect(
+      ice.triangles,
+      "shipwreck-endurance-ice: triangles"
+    ).toBeLessThanOrEqual(100_000);
   });
 });
 

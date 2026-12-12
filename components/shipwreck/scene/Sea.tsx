@@ -46,6 +46,10 @@ import {
  * under water. The X-ray mode fades it so the hull below the waterline shows.
  */
 
+/** The snow's brightness over its albedo (ours, tuned on her screenshots:
+ *  the sunlit floe reads white beside her paint). */
+export const ICE_BRIGHT = 1.35;
+
 const REFLECTION_SIZE: Record<QualityTier, number> = {
   high: 1024,
   medium: 0,
@@ -144,6 +148,106 @@ export const SEA_FRAGMENT = /* glsl */ `
     return h;
   }
 
+
+  #ifdef ICE
+  // The pack ice over the sea (the Endurance's story, SceneSettings.ice):
+  // white floes to the horizon with the sea only in the leads. Drawn here,
+  // in the sea's own pass, so the ice and the water share one surface (no
+  // second plane to fight the sea's depth) and her waterline is the sea's.
+  uniform vec4 uIceLead;
+  uniform vec2 uIcePool;
+  uniform vec4 uIceCrack;
+  uniform vec3 uIceSun;
+  uniform vec3 uIceSky;
+  // The floes: cells about 70 m across; x the distance to the nearest seam
+  // between two floes (m), y the floe's own random.
+  vec2 iceFloes(vec2 p) {
+    // Warped, so the floes' edges wander as broken ice does.
+    p += vec2(noise(p * 0.02), noise(p * 0.02 + 5.3)) * 40.0
+      + vec2(noise(p * 0.11 + 2.1), noise(p * 0.11 + 8.7)) * 6.0;
+    vec2 q = p / 70.0;
+    vec2 c = floor(q);
+    float d1 = 9.0;
+    float d2 = 9.0;
+    float id = 0.0;
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 g = c + vec2(float(i), float(j));
+        vec2 o = vec2(hash(g), hash(g + 17.3)) * 0.8 + 0.1;
+        float d = length(q - g - o);
+        if (d < d1) { d2 = d1; d1 = d; id = hash(g + 3.7); }
+        else if (d < d2) d2 = d;
+      }
+    // Some seams frozen over (faint), some open and rafted (wider).
+    float open = noise(p * 0.03 + 1.7);
+    return vec2((d2 - d1) * 35.0 / (0.5 + 1.2 * open), id);
+  }
+  // How much of the surface at p is ice (1) rather than open water (0),
+  // and (y) how close to a lead's edge it is (the wet rim, 0..1).
+  vec2 iceCover(vec2 p) {
+    float jag = (noise(p * 0.09) - 0.5) * 0.4 + (noise(p * 0.4) - 0.5) * 0.1;
+    // The lead round her as the floe lets her go.
+    vec2 lp = p - uIceLead.xy;
+    float e = 9.0;
+    if (uIceLead.z > 0.01 && uIceLead.w > 0.01)
+      e = dot(lp / uIceLead.zw, lp / uIceLead.zw) + jag;
+    float cover = smoothstep(0.97, 1.03, e);
+    float rim = 1.0 - smoothstep(1.0, 1.35, e);
+    // The penguins' crack: a narrow dark line.
+    vec2 cp = p - uIceCrack.xy;
+    float along = abs(dot(cp, uIceCrack.zw));
+    float across = abs(dot(cp, vec2(-uIceCrack.w, uIceCrack.z)));
+    float cw = 0.9 + 0.6 * noise(p * 0.4);
+    float crack = (1.0 - smoothstep(cw - 0.15, cw + 0.15, across))
+      * (1.0 - smoothstep(6.0, 8.0, along + 2.0 * noise(p * 0.2)));
+    cover *= 1.0 - crack;
+    // A few dark leads far off: long cracks of open water here and there.
+    float far = smoothstep(260.0, 420.0, length(p));
+    if (far > 0.0) {
+      vec2 w = p + vec2(noise(p * 0.004) - 0.5, noise(p * 0.004 + 9.0) - 0.5) * 260.0;
+      float band = abs(fract(dot(w, vec2(0.0042, 0.0019))) - 0.5) / 0.0046;
+      float band2 = abs(fract(dot(w, vec2(-0.0011, 0.0037)) + 0.3) - 0.5) / 0.0039;
+      float piece = smoothstep(0.55, 0.62, noise(p * 0.0016 + 4.0));
+      float piece2 = smoothstep(0.6, 0.67, noise(p * 0.0017 + 11.0));
+      float wide = 4.0 + 9.0 * noise(p * 0.01);
+      float open = max(
+        (1.0 - smoothstep(wide - 1.0, wide + 1.0, band)) * piece,
+        (1.0 - smoothstep(wide * 0.8 - 1.0, wide * 0.8 + 1.0, band2)) * piece2
+      );
+      cover *= 1.0 - open * far;
+    }
+    return vec2(cover, rim);
+  }
+  // The ice's colour at p, lit by the sun and the sky (as three's Lambert
+  // lights her: the light over pi).
+  vec3 iceColour(vec2 p, float dist, float rim) {
+    float near = 1.0 - smoothstep(150.0, 1800.0, dist);
+    vec2 f = iceFloes(p);
+    // Snow: white, each floe a shade apart, a drift's grain close to.
+    vec3 snow = vec3(0.9, 0.93, 0.97) * (0.95 + 0.06 * f.y);
+    float grain = noise(p * 0.6) * 0.6 + noise(p * 2.1) * 0.4;
+    snow *= 0.96 + 0.05 * mix(0.5, grain, near);
+    // The seams between floes: blue-grey, a little rafted.
+    float seam = 1.0 - smoothstep(0.4, 1.6 + 1.5 * (1.0 - near), f.x);
+    snow = mix(snow, vec3(0.5, 0.62, 0.75), seam * 0.75 * (0.4 + 0.6 * near));
+    // The pool round her: new grey ice, thin and smooth.
+    float jag = (noise(p * 0.07) - 0.5) * 0.35 + (noise(p * 0.3) - 0.5) * 0.06;
+    float pool = 1.0 - smoothstep(0.8, 1.05, length((p - uIceLead.xy) / uIcePool) + jag);
+    snow = mix(snow, vec3(0.42, 0.47, 0.52), pool * 0.85);
+    // A wet, darker rim along the lead's edge.
+    snow = mix(snow, vec3(0.5, 0.6, 0.68), rim * 0.6);
+    // The snow's drifts in its normal (close to only).
+    float e = 0.5;
+    float h0 = noise(p * 0.25) + 0.35 * noise(p * 0.9);
+    float hx = noise((p + vec2(e, 0.0)) * 0.25) + 0.35 * noise((p + vec2(e, 0.0)) * 0.9);
+    float hz = noise((p + vec2(0.0, e)) * 0.25) + 0.35 * noise((p + vec2(0.0, e)) * 0.9);
+    float k = 0.18 * (1.0 - smoothstep(40.0, 400.0, dist)) * (1.0 - pool);
+    vec3 nI = normalize(vec3(-(hx - h0) / e * k, 1.0, -(hz - h0) / e * k));
+    vec3 light = uIceSun * max(dot(nI, uSunDir), 0.0) + uIceSky;
+    return snow * light * (ICE_BRIGHT / 3.14159265);
+  }
+  #endif
+
   void main() {
     vec3 toEye = cameraPosition - vWorld;
     float dist = length(toEye);
@@ -172,6 +276,10 @@ export const SEA_FRAGMENT = /* glsl */ `
       c += smoothstep(0.6, 0.72, up) * vec3(0.35, 0.5, 0.45);
       #endif
       c += uSunColor * pow(max(dot(-v, normalize(uSunDir + vec3(0.0, 1.2, 0.0))), 0.0), 60.0) * 1.5;
+      #endif
+      #ifdef ICE
+      // Under the floes the light is dim; bright only in the leads.
+      c *= 1.0 - 0.75 * iceCover(vWorld.xz).x;
       #endif
       gl_FragColor = vec4(c, 1.0);
       #include <fog_fragment>
@@ -303,6 +411,12 @@ export const SEA_FRAGMENT = /* glsl */ `
     #else
     c = mix(c, vec3(0.8, 0.86, 0.88), clamp(foam, 0.0, 0.8));
     #endif
+    #ifdef ICE
+    // The leads' water dark among the floes.
+    c *= 0.55;
+    vec2 cover = iceCover(vWorld.xz);
+    if (cover.x > 0.0) c = mix(c, iceColour(vWorld.xz, dist, cover.y), cover.x);
+    #endif
     gl_FragColor = vec4(c, uOpacity);
     #else
     vec3 c = mix(uDeep, refl, clamp(fres * 1.15 + 0.08, 0.0, 1.0));
@@ -342,12 +456,16 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
   const flow = settings?.daylight?.flowMs;
   // Her turn for Kea: the morning's wake follows her stern's path.
   const curved = settings?.wakePath === true;
+  // The pack ice (the Endurance's story): drawn in the sea's pass.
+  const ice = days && settings?.ice === true;
   // A night with its own chop and moon (the Concordia's): defines only
   // for her, so the Titanic's sea program stays 1.0's.
   const chop = !day ? settings?.chop : undefined;
   const moon = !day ? settings?.moon : undefined;
   const heading = settings?.headingDeg ?? 90;
-  const size = REFLECTION_SIZE[quality];
+  // Under the pack ice (the Endurance's story) the sea shows only in the
+  // leads: no mirror pass (it would draw the whole scene again for them).
+  const size = ice ? 0 : REFLECTION_SIZE[quality];
   const { gl, scene, camera } = useThree();
 
   const target = useMemo(() => {
@@ -387,6 +505,7 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
                 : {}),
               ...(flow !== undefined ? { DAY_FLOW: flow.toFixed(3) } : {}),
               ...(days ? { DAYS: "" } : {}),
+              ...(ice ? { ICE: "", ICE_BRIGHT: ICE_BRIGHT.toFixed(3) } : {}),
             }
           : {
               ...(chop !== undefined
@@ -439,10 +558,27 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
             uMoonUp: { value: 0 },
             uSeaView: { value: 0 },
             uFoamLight: { value: 1 },
+            uIceLead: { value: new Vector4() },
+            uIcePool: { value: new Vector2(1, 1) },
+            uIceCrack: { value: new Vector4(0, 0, 1, 0) },
+            uIceSun: { value: new Color() },
+            uIceSky: { value: new Color() },
           },
         ]),
       }),
-    [day, days, ripple, curved, whitecaps, mirrorAmt, flow, chop, moon, heading]
+    [
+      day,
+      days,
+      ripple,
+      curved,
+      whitecaps,
+      mirrorAmt,
+      flow,
+      chop,
+      moon,
+      heading,
+      ice,
+    ]
   );
   // The afternoon's colours (linear): the haze at the horizon, the blue
   // overhead, the water and the light under it.
@@ -571,6 +707,24 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
         d.sunColor[2] * g
       );
       u.uFoamLight.value = d.white;
+      const iceNow = ice ? runtime.ice : null;
+      if (iceNow) {
+        const [lx, lz, la, lb] = iceNow.lead;
+        (u.uIceLead.value as Vector4).set(lx, lz, la, lb);
+        (u.uIcePool.value as Vector2).set(iceNow.pool[0], iceNow.pool[1]);
+        const [cx, cz, cc, cs] = iceNow.crack;
+        (u.uIceCrack.value as Vector4).set(cx, cz, cc, cs);
+        (u.uIceSun.value as Color).setRGB(
+          d.sunColor[0] * d.sunIntensity,
+          d.sunColor[1] * d.sunIntensity,
+          d.sunColor[2] * d.sunIntensity
+        );
+        (u.uIceSky.value as Color).setRGB(
+          d.skyColor[0] * d.skyIntensity,
+          d.skyColor[1] * d.skyIntensity,
+          d.skyColor[2] * d.skyIntensity
+        );
+      }
     }
     if (day) {
       const w = runtime.wake;

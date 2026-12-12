@@ -29,6 +29,7 @@ import {
   splitAtHinge,
   type LineList,
   type ModelQuality,
+  type RigRange,
   type ShipPartData,
 } from "./buildShip";
 import { GeoBuffer } from "./geoBuffer";
@@ -49,6 +50,7 @@ import { triumphRecipe } from "./triumphRecipe";
 import { isIconClass } from "@/lib/shipwreck/ships/icon";
 import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
+import { enduranceRecipe } from "./enduranceRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
 import { empressRecipe } from "./empressRecipe";
 import { storstadRecipe } from "./storstadRecipe";
@@ -160,6 +162,21 @@ export interface TitanicHandles {
   /** Shows or hides that foremast's wires (stays, shrouds, the aerial). */
   showForemastWires?(show: boolean): void;
   /**
+   * The recipe's rig parts (`ShipRecipe.rig`: the Endurance's masts,
+   * yards, bowsprit, wheel and rudder) by id, each an empty group whose
+   * origin is its pivot (three.js axes, in the part it stands on). The
+   * spars and wires are drawn in the part's paint mesh and line mesh (no
+   * draws of their own): turn, move, scale or hide a group, then call
+   * `syncRig` to move its vertices. Empty for a ship without them.
+   */
+  rig: Record<string, Group>;
+  /**
+   * Moves each rig part's vertices (paint and wires) to its group's pose
+   * (`rig`), on the CPU, only for a part whose pose or visibility changed
+   * since the last call. Call once a frame after posing the groups.
+   */
+  syncRig(): void;
+  /**
    * Hides (true) or shows her wooden houses (`House.wood`: the tails of
    * her paint and dazzle meshes, `userData.woodFrom`, and their windows,
    * the last instances of her pane meshes, `userData.woodInstances`), for
@@ -236,6 +253,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "normandie",
     "arizona",
     "triumph",
+    "endurance",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -280,7 +298,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                     ? normandieRecipe(spec, id)
                                     : spec.id === "arizona"
                                       ? arizonaRecipe(spec, id)
-                                      : titanicRecipe(spec);
+                                      : spec.id === "endurance"
+                                        ? enduranceRecipe(spec, id)
+                                        : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -414,6 +434,128 @@ function paneMesh(
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+/**
+ * A movable rig part's vertices (`RigRange`) in its part's paint and line
+ * meshes, their rest positions and normals, and the pose last applied.
+ */
+interface RigRun {
+  group: Group;
+  pivot: Vector3;
+  paint: BufferAttribute | null;
+  normal: BufferAttribute | null;
+  from: number;
+  to: number;
+  rest: Float32Array;
+  restNormal: Float32Array;
+  lines: BufferAttribute | null;
+  lineFrom: number;
+  lineTo: number;
+  restLines: Float32Array;
+  /** The pose applied (the group's matrix; all zeros when hidden). */
+  applied: Matrix4;
+  /** Its wires let go (`RIG_WIRES_LET_GO`) when last applied. */
+  letGo: boolean;
+}
+
+function rigRun(
+  group: Group,
+  range: RigRange,
+  paint: Mesh | null,
+  lines: LineSegments | null
+): RigRun | null {
+  const pos = paint?.geometry.getAttribute("position") as
+    BufferAttribute | undefined;
+  const nrm = paint?.geometry.getAttribute("normal") as
+    BufferAttribute | undefined;
+  const lpos = lines?.geometry.getAttribute("position") as
+    BufferAttribute | undefined;
+  if (!pos && !lpos) return null;
+  const slice = (a: BufferAttribute | undefined, from: number, to: number) =>
+    a ? (a.array as Float32Array).slice(from * 3, to * 3) : new Float32Array(0);
+  return {
+    group,
+    pivot: group.position.clone(),
+    paint: pos ?? null,
+    normal: nrm ?? null,
+    from: range.from,
+    to: range.to,
+    rest: slice(pos, range.from, range.to),
+    restNormal: slice(nrm, range.from, range.to),
+    lines: lpos ?? null,
+    lineFrom: range.lineFrom,
+    lineTo: range.lineTo,
+    restLines: slice(lpos, range.lineFrom, range.lineTo),
+    applied: new Matrix4(),
+    letGo: false,
+  };
+}
+
+/**
+ * Set true in a rig part's group's `userData` to let its wires go (folded
+ * to nothing) while its spars still move: a mast come down whose stays
+ * would otherwise reach from where it lies to where their far ends were.
+ */
+export const RIG_WIRES_LET_GO = "wiresLetGo";
+
+const rigM = new Matrix4();
+const rigNone = new Matrix4().makeScale(0, 0, 0);
+const rigPivot = new Matrix4();
+const rigV = new Vector3();
+
+/** Writes `rest` moved by `m` into `out` from vertex `from` (3 floats each). */
+function moveRun(
+  rest: Float32Array,
+  out: BufferAttribute,
+  from: number,
+  m: Matrix4,
+  direction: boolean
+): void {
+  const arr = out.array as Float32Array;
+  for (let i = 0; i < rest.length; i += 3) {
+    rigV.set(rest[i], rest[i + 1], rest[i + 2]);
+    if (direction) rigV.transformDirection(m);
+    else rigV.applyMatrix4(m);
+    arr[from * 3 + i] = rigV.x;
+    arr[from * 3 + i + 1] = rigV.y;
+    arr[from * 3 + i + 2] = rigV.z;
+  }
+  out.addUpdateRange(from * 3, rest.length);
+  out.needsUpdate = true;
+}
+
+/**
+ * A rig part's vertices to its group's pose (`TitanicHandles.syncRig`):
+ * about its pivot, the group's local matrix; hidden, folded to nothing.
+ */
+function syncRigRun(run: RigRun): void {
+  const g = run.group;
+  g.updateMatrix();
+  if (g.visible)
+    rigM
+      .copy(g.matrix)
+      .multiply(
+        rigPivot.makeTranslation(-run.pivot.x, -run.pivot.y, -run.pivot.z)
+      );
+  else rigM.makeScale(0, 0, 0);
+  const letGo = g.userData[RIG_WIRES_LET_GO] === true;
+  if (rigM.equals(run.applied) && letGo === run.letGo) return;
+  run.applied.copy(rigM);
+  run.letGo = letGo;
+  if (run.paint && run.rest.length > 0) {
+    moveRun(run.rest, run.paint, run.from, rigM, false);
+    if (run.normal && g.visible)
+      moveRun(run.restNormal, run.normal, run.from, rigM, true);
+  }
+  if (run.lines && run.restLines.length > 0)
+    moveRun(
+      run.restLines,
+      run.lines,
+      run.lineFrom,
+      letGo ? rigNone : rigM,
+      false
+    );
 }
 
 function lineMesh(list: LineList, material: Material): LineSegments | null {
@@ -671,7 +813,7 @@ function buildModel(
         : {}),
     };
   const mats = createShipMaterials(textures, {
-    rivets: q.rivets,
+    rivets: q.rivets && !recipe.planked,
     hull: hullPaintOf(recipe),
     paintedNames: letters !== undefined,
   });
@@ -760,6 +902,9 @@ function buildModel(
   const mastWires: { lines: LineSegments; keep: number }[] = [];
   /** Each mast built apart's mesh (for liveries). */
   const mastMeshes: (Mesh | null)[] = [];
+  /** Each rig part's group (its handle) and its runs of vertices. */
+  const rig: Record<string, Group> = {};
+  const rigRuns: RigRun[] = [];
 
   function addMesh(
     group: Group,
@@ -961,6 +1106,16 @@ function buildModel(
       group.add(mg);
       if (m.id === "fore") foremast = { group: mg, mast: m };
     }
+    for (const range of d.rig) {
+      const part = recipe.rig![range.index];
+      const rg = new Group();
+      rg.name = `rig-${part.id}`;
+      toThree(part.pivot, rg.position);
+      group.add(rg);
+      rig[part.id] = rg;
+      const run = rigRun(rg, range, meshes.paint ?? null, lines);
+      if (run) rigRuns.push(run);
+    }
     partLines[pi] = lines;
     for (const i of d.funnels) {
       const f = recipe.funnels[i];
@@ -1131,6 +1286,8 @@ function buildModel(
         swapColors(colorOf(mm), a.id, g.getAttribute("color").array);
         g.dispose();
       }
+      // (Rig parts are in the paint and lines above: their colours swap
+      // with them.)
     });
   }
   for (const a of alts) prepare(a);
@@ -1266,6 +1423,10 @@ function buildModel(
     funnels,
     funnelGuys,
     foremast,
+    rig,
+    syncRig() {
+      for (const run of rigRuns) syncRigRun(run);
+    },
     showForemastWires(show) {
       for (const w of mastWires)
         w.lines.geometry.setDrawRange(0, show ? Infinity : w.keep);

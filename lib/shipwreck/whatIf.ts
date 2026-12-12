@@ -439,6 +439,25 @@ export const FIRE_NEVER_STARTS_TOGGLE = {
   help: "What if the fuel pipe had not leaked? She would sail home on time.",
 };
 
+/**
+ * The Endurance's What if (her R8), for her month in the ice or any ship
+ * in it: on, the ice holds her and crushes her, as in the real month;
+ * off, "The ice lets go": a lead opens on 19 October and she steams out
+ * into open water. The end card says no real lane ever opened.
+ */
+export const ICE_LETS_GO_TOGGLE = {
+  icon: "crushed" as const,
+  /** The button's words, on (the real month) or off. */
+  label: (on: boolean) => (on ? "The ice holds her" : "The ice lets go"),
+  /** Its spoken label, with what tapping it does. */
+  aria: (on: boolean) =>
+    on
+      ? "The ice holds her and squeezes her, as in the real month: tap so it lets her go"
+      : "The ice lets go, and she steams out into open water: tap so it holds her",
+  /** One short line under it. */
+  help: "What if a lane of open water had opened? With steam up, she could have sailed out.",
+};
+
 /** A fire What-if's choice in a few words: "The real amount · sea cocks open". */
 export function fireChoiceText(
   water: WhatIfFireWater,

@@ -26,6 +26,7 @@ import { sampleTrack, type SimTrack } from "@/lib/shipwreck/sim/track";
 import { areaById, floorZ, walkMapFor } from "@/lib/shipwreck/walk";
 import { shipToThree, shipToThreeInto, type V3 } from "./cameraMath";
 import type { SceneRuntime, WalkInfo } from "./runtime";
+import { SLEDGE_H, iceBoatPlace } from "./enduranceIce";
 import { isDaylit, type SceneSettings } from "./settings";
 import {
   AfternoonEffects,
@@ -671,8 +672,26 @@ export default function Effects({
           holder.updateMatrixWorld();
           tmp.v.set(info.x, info.z, -info.y);
           holder.localToWorld(tmp.v);
-          const drop = Math.max(0, tmp.v.y + 0.35) * u;
+          // (Onto the floe on their sledges in the pack ice.)
+          const floor = settings.ice ? -SLEDGE_H : 0.35;
+          const drop = Math.max(0, tmp.v.y + floor) * u;
           mdl.boats.lower(i, drop, swing);
+          continue;
+        }
+        if (settings.ice) {
+          // The pack ice (the Endurance's story): on their sledges on the
+          // floe "a little way from the ship", then at the camp [S]; no
+          // lanterns, no rowing.
+          const place = iceBoatPlace(i, t);
+          if (place) {
+            tmp.q.setFromAxisAngle(tmp.up, place.yaw);
+            tmp.m.compose(
+              tmp.v.set(place.x, SLEDGE_H, place.z),
+              tmp.q,
+              tmp.one
+            );
+            mdl.boats.float(i, tmp.m);
+          } else mdl.boats.stow(i);
           continue;
         }
         // Afloat: where it touched the water, then rowing away.
@@ -1046,20 +1065,22 @@ export default function Effects({
       const fade = Math.min(1, age * 2) * (1 - age / 40);
       // On the storm's sea, where it is now.
       const seaAt = storm ? runtime.seaY(c[0], c[2]) : 0;
+      // In the pack ice only in the open lead (none once it has closed).
+      const lead = runtime.ice?.lead ?? null;
+      if (lead && (lead[2] <= 0 || lead[3] <= 0)) continue;
       for (let k = 0; k < 160; k += 1) {
         const th = hash(k, 21) * Math.PI * 2;
         const r = Math.sqrt(hash(k, 22)) * (8 + age * 1.6);
         const pulse = 0.6 + 0.4 * Math.sin(wall * 3 + k);
         const b = 0.5 * fade * pulse;
-        emit(
-          c[0] + Math.cos(th) * r,
-          seaAt + 0.2,
-          c[2] + Math.sin(th) * r,
-          b,
-          b,
-          b * 1.05,
-          2.4
-        );
+        const px = c[0] + Math.cos(th) * r;
+        const pz = c[2] + Math.sin(th) * r;
+        if (lead) {
+          const dx = (px - lead[0]) / lead[2];
+          const dz = (pz - lead[1]) / lead[3];
+          if (dx * dx + dz * dz > 0.8) continue;
+        }
+        emit(px, seaAt + 0.2, pz, b, b, b * 1.05, 2.4);
       }
     }
 

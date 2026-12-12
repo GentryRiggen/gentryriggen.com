@@ -14,6 +14,7 @@ import {
 import { isMooredAtPier, mooredRunner } from "./moored";
 import { defaultWreckOf, getShip, specFor } from "./ships";
 import { fireNeverStartsSpec } from "./ships/fireNeverStarts";
+import { iceLetsGoSpec } from "./ships/iceLetsGo";
 import {
   isRamMode,
   ramRun,
@@ -205,6 +206,14 @@ export interface StartOptions extends RunOptions {
    * not hers (not `"adrift"`), a ram run or a preview. Default false.
    */
   fireNeverStarts?: boolean;
+  /**
+   * The Endurance's What if "The ice lets go" (her R8): no squeeze, a lead
+   * opens and she steams out into open water. The run gets the spec with
+   * the ice letting go (`iceLetsGoSpec`), and the scene, the words and the
+   * sounds follow it (`stageSpec`). Ignored for a story that is not hers
+   * (not `"crushed"`), a ram run or a preview. Default false.
+   */
+  iceLetsGo?: boolean;
 }
 
 /** A ram run's rammer and choice (`PlaybackState.ram`). */
@@ -226,6 +235,8 @@ export { HIT_STAGGER_S, hitTimeS };
 export { FINISHER_SPOT };
 /** The Carnival Triumph's What if with no fire (R11): re-exported. */
 export { fireNeverStartsSpec };
+/** The Endurance's What if with the ice letting go (R8): re-exported. */
+export { iceLetsGoSpec };
 
 export interface PlaybackState {
   /** The ship on the stage (the title's choice, then the run's). */
@@ -264,6 +275,9 @@ export interface PlaybackState {
   steeringWorks: boolean;
   /** No fire: she sails on to Galveston (`StartOptions.fireNeverStarts`). */
   fireNeverStarts: boolean;
+  /** The ice lets go: she steams out into open water
+   *  (`StartOptions.iceLetsGo`). */
+  iceLetsGo: boolean;
   /**
    * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
    * object for the whole run: `stageSpec` gives the run's spec from it
@@ -452,13 +466,14 @@ export function stageSpec(
     Partial<
       Pick<
         PlaybackState,
-        "ram" | "bowStays" | "steeringWorks" | "fireNeverStarts"
+        "ram" | "bowStays" | "steeringWorks" | "fireNeverStarts" | "iceLetsGo"
       >
     >
 ): ShipSpec {
   if (s.ram) return ramRun(s.ship, s.ram.kind, s.ram.choice).target;
   const spec = specFor(s.ship, s.wreck);
   if (s.fireNeverStarts) return fireNeverStartsSpec(spec);
+  if (s.iceLetsGo) return iceLetsGoSpec(spec);
   if (s.steeringWorks) return steeringWorksSpec(spec);
   return s.bowStays ? bowStaysSpec(spec) : spec;
 }
@@ -524,6 +539,7 @@ const INITIAL: PlaybackState = {
   bowStays: false,
   steeringWorks: false,
   fireNeverStarts: false,
+  iceLetsGo: false,
   ram: null,
   rammerTrack: null,
   waveRun: null,
@@ -816,6 +832,7 @@ export function createPlaybackStore(
           bowStays: askedBowStays = false,
           steeringWorks: askedSteering = false,
           fireNeverStarts: askedNoFire = false,
+          iceLetsGo: askedIceFree = false,
           ...run
         } = options;
         // A ram run (R19): only in the collision story, never in a preview.
@@ -837,13 +854,18 @@ export function createPlaybackStore(
         // The fire never starts (R11 of the Carnival Triumph): home on time.
         const fireNeverStarts =
           askedNoFire && !ram && !preview && asked.cause === "adrift";
+        // The ice lets go (R8 of the Endurance): out into open water.
+        const iceLetsGo =
+          askedIceFree && !ram && !preview && asked.cause === "crushed";
         const spec = ramSpecs
           ? ramSpecs.target
           : steeringWorks
             ? steeringWorksSpec(asked)
             : fireNeverStarts
               ? fireNeverStartsSpec(asked)
-              : asked;
+              : iceLetsGo
+                ? iceLetsGoSpec(asked)
+                : asked;
         const likeStory =
           !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
         ramRunner =
@@ -924,6 +946,7 @@ export function createPlaybackStore(
             !!spec.rammer,
           steeringWorks,
           fireNeverStarts,
+          iceLetsGo,
           ram,
           rammerTrack: null,
           waveRun:
@@ -970,6 +993,7 @@ export function createPlaybackStore(
           bowStays: false,
           steeringWorks: false,
           fireNeverStarts: false,
+          iceLetsGo: false,
           ram: null,
           rammerTrack: null,
           waveRun: null,

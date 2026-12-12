@@ -174,6 +174,8 @@ export function useShipwreckSound(
         noBlow: s.steeringWorks,
         // The fire never starts (the Carnival Triumph's What if).
         noFire: s.fireNeverStarts,
+        // The ice lets go (the Endurance's What if): no squeeze.
+        iceFree: s.iceLetsGo,
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

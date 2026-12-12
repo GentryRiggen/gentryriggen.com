@@ -27,6 +27,7 @@ import type {
   LightSpot,
   MastRecipe,
   Placement,
+  RigPart,
   ShipRecipe,
   V3,
   Wire,
@@ -204,6 +205,26 @@ export interface ShipPartData {
    */
   masts: number[];
   mastLines: LineList;
+  /**
+   * The recipe's rig parts (`ShipRecipe.rig`) that stand on this part and
+   * are not `fixed`: drawn into `paint` and `lines` like every other spar
+   * (no draws of their own), each over a run of their vertices that the
+   * model moves on the CPU when the scene moves the part (`RigRange`).
+   */
+  rig: RigRange[];
+}
+
+/**
+ * Where a movable rig part lies in its part's merged lists: its index in
+ * `ShipRecipe.rig`, its vertices `[from, to)` in `paint` and its wires'
+ * vertices `[lineFrom, lineTo)` in `lines`.
+ */
+export interface RigRange {
+  index: number;
+  from: number;
+  to: number;
+  lineFrom: number;
+  lineTo: number;
 }
 
 interface Column {
@@ -1122,6 +1143,43 @@ function wireOfMast(r: ShipRecipe, w: Wire, apart: Ctx["apart"]): boolean {
   );
 }
 
+/** A rig part's paint role as a colour (`RigSpar.paint`). */
+function rigColor(r: ShipRecipe, paint: RigPart["spars"][number]["paint"]) {
+  return rgb(
+    paint === "mast"
+      ? (r.paint?.mast ?? COLORS.mast)
+      : paint === "bottom"
+        ? (r.paint?.hull?.bottom ?? 0x6a2419)
+        : paint
+  );
+}
+
+/** A rig part's spars and boxes into `buf`, ship frame. */
+function drawRig(
+  buf: GeoBuffer,
+  r: ShipRecipe,
+  part: RigPart,
+  seg: number,
+  detail: QualitySettings["detail"]
+): void {
+  for (const sp of part.spars) {
+    if ((sp.lod ?? 0) > detail) continue;
+    cylinder(
+      buf,
+      sp.a,
+      sp.b,
+      sp.r0,
+      sp.r1,
+      sp.thin ? 6 : seg,
+      rigColor(r, sp.paint)
+    );
+  }
+  for (const b of part.boxes ?? []) {
+    if ((b.lod ?? 0) > detail) continue;
+    box(buf, b.c, b.size, rigColor(r, b.paint), b.yaw ?? 0, b.pitch ?? 0);
+  }
+}
+
 function buildFittings(ctx: Ctx): void {
   const { r, q } = ctx;
   const paint = ctx.d.paint;
@@ -1130,7 +1188,7 @@ function buildFittings(ctx: Ctx): void {
   const seg = q.cylSeg;
 
   r.masts.forEach((m, i) => {
-    if (!inPart(ctx, [m.x, 0, m.baseZ])) return;
+    if (m.rigged || !inPart(ctx, [m.x, 0, m.baseZ])) return;
     if (ctx.apart.includes(m.id)) ctx.d.masts.push(i);
     else drawMast(paint, r, m, seg);
   });
@@ -1157,6 +1215,26 @@ function buildFittings(ctx: Ctx): void {
   }
 
   for (const g of r.gantries ?? []) gantry(ctx, g);
+
+  // Rig parts into the paint list and the part's lines; a movable one's
+  // runs of vertices noted (`RigRange`) so the model can move it.
+  (r.rig ?? []).forEach((part, i) => {
+    if (!inPart(ctx, part.pivot)) return;
+    const from = paint.vertexCount;
+    const lineFrom = ctx.d.lines.pos.length / 3;
+    drawRig(paint, r, part, q.cylSeg, q.detail);
+    if (q.rigging)
+      for (const w of part.wires ?? [])
+        addLine(ctx, w.a, w.b, COLORS.rig, ctx.d.lines);
+    if (!part.fixed)
+      ctx.d.rig.push({
+        index: i,
+        from,
+        to: paint.vertexCount,
+        lineFrom,
+        lineTo: ctx.d.lines.pos.length / 3,
+      });
+  });
 
   for (const c of r.cranes) {
     if (!inPart(ctx, c.p)) continue;
@@ -1620,52 +1698,55 @@ function buildUnderwater(ctx: Ctx): void {
     const rudderCentre: V3 = [centre0[0], centre0[1] + dy, centre0[2]];
     if (!inPart(ctx, rudderCentre)) continue;
     const out = r.rudder.outline;
-    // Half-thickness at x: even, or tapering from the stock aft.
-    const xs = out.map(([x]) => x);
-    const xLead = Math.max(...xs);
-    const xTrail = Math.min(...xs);
-    const taper = r.rudder.taper;
-    const t = (x: number): number => {
-      if (!taper) return r.rudder.thickness / 2;
-      const k = (xLead - x) / Math.max(1e-6, xLead - xTrail);
-      return (taper.lead + (taper.trail - taper.lead) * k) / 2;
-    };
-    const facePort = out.map(([x, z]): V3 => [x, dy + t(x), z]);
-    const faceStbd = out.map(([x, z]): V3 => [x, dy - t(x), z]);
-    const flat = (pts: V3[], want: V3) => {
-      // Fan from the centroid with the hull's attributes.
-      const c = pts.reduce((acc, p) => add(acc, scale(p, 1 / pts.length)), [
-        0, 0, 0,
-      ] as V3);
-      const n = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0]));
-      const flip = n[1] * want[1] < 0;
-      const ci = v(c);
-      const ids = pts.map(v);
-      for (let i = 0; i < ids.length; i += 1) {
-        const a = ids[i];
-        const b = ids[(i + 1) % ids.length];
-        if (flip) hullBuf.tri(ci, b, a);
-        else hullBuf.tri(ci, a, b);
-      }
-    };
-    flat(facePort, [0, 1, 0]);
-    flat(faceStbd, [0, -1, 0]);
-    for (let i = 0; i < out.length; i += 1) {
-      const j = (i + 1) % out.length;
-      const a = facePort[i];
-      const b = facePort[j];
-      const c = faceStbd[j];
-      const d = faceStbd[i];
-      const mid = scale(add(add(a, b), add(c, d)), 0.25);
-      const outward = sub(mid, rudderCentre);
-      const n = cross(sub(b, a), sub(d, a));
-      const ids = [a, b, c, d].map(v);
-      if (n[0] * outward[0] + n[2] * outward[2] >= 0) {
-        hullBuf.tri(ids[0], ids[1], ids[2]);
-        hullBuf.tri(ids[0], ids[2], ids[3]);
-      } else {
-        hullBuf.tri(ids[0], ids[2], ids[1]);
-        hullBuf.tri(ids[0], ids[3], ids[2]);
+    // No blade (a rudder built as a rig part): only its posts.
+    if (out.length >= 3) {
+      // Half-thickness at x: even, or tapering from the stock aft.
+      const xs = out.map(([x]) => x);
+      const xLead = Math.max(...xs);
+      const xTrail = Math.min(...xs);
+      const taper = r.rudder.taper;
+      const t = (x: number): number => {
+        if (!taper) return r.rudder.thickness / 2;
+        const k = (xLead - x) / Math.max(1e-6, xLead - xTrail);
+        return (taper.lead + (taper.trail - taper.lead) * k) / 2;
+      };
+      const facePort = out.map(([x, z]): V3 => [x, dy + t(x), z]);
+      const faceStbd = out.map(([x, z]): V3 => [x, dy - t(x), z]);
+      const flat = (pts: V3[], want: V3) => {
+        // Fan from the centroid with the hull's attributes.
+        const c = pts.reduce((acc, p) => add(acc, scale(p, 1 / pts.length)), [
+          0, 0, 0,
+        ] as V3);
+        const n = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0]));
+        const flip = n[1] * want[1] < 0;
+        const ci = v(c);
+        const ids = pts.map(v);
+        for (let i = 0; i < ids.length; i += 1) {
+          const a = ids[i];
+          const b = ids[(i + 1) % ids.length];
+          if (flip) hullBuf.tri(ci, b, a);
+          else hullBuf.tri(ci, a, b);
+        }
+      };
+      flat(facePort, [0, 1, 0]);
+      flat(faceStbd, [0, -1, 0]);
+      for (let i = 0; i < out.length; i += 1) {
+        const j = (i + 1) % out.length;
+        const a = facePort[i];
+        const b = facePort[j];
+        const c = faceStbd[j];
+        const d = faceStbd[i];
+        const mid = scale(add(add(a, b), add(c, d)), 0.25);
+        const outward = sub(mid, rudderCentre);
+        const n = cross(sub(b, a), sub(d, a));
+        const ids = [a, b, c, d].map(v);
+        if (n[0] * outward[0] + n[2] * outward[2] >= 0) {
+          hullBuf.tri(ids[0], ids[1], ids[2]);
+          hullBuf.tri(ids[0], ids[2], ids[3]);
+        } else {
+          hullBuf.tri(ids[0], ids[2], ids[1]);
+          hullBuf.tri(ids[0], ids[3], ids[2]);
+        }
       }
     }
     // Rudder post and the sole piece under the propeller aperture.
@@ -2211,6 +2292,28 @@ function buildNames(ctx: Ctx): void {
 }
 
 /**
+ * Five-pointed stars on her counter (`ShipRecipe.counterStars`), facing
+ * aft just proud of it, each point following its curve.
+ */
+function buildCounterStars(ctx: Ctx): void {
+  const { r } = ctx;
+  for (const st of r.counterStars ?? []) {
+    const centre: V3 = [counterX(r, st.y, st.z), st.y, st.z];
+    if (!inPart(ctx, centre)) continue;
+    const pts: V3[] = [];
+    for (let k = 0; k < 10; k += 1) {
+      // From the top point, round to port (left as you look forward).
+      const a = Math.PI / 2 + (k * Math.PI) / 5;
+      const rr = k % 2 === 0 ? st.r : st.r * 0.4;
+      const y = st.y + rr * Math.cos(a);
+      const z = st.z + rr * Math.sin(a);
+      pts.push([counterX(r, y, z) - 0.06, y, z]);
+    }
+    polygon(ctx.d.paint, pts, [-1, 0, 0], rgb(st.color));
+  }
+}
+
+/**
  * The counter's surface x at (y, z), by bisection near the stern. On the
  * centre line it is where the hull starts at that height (any breadth at
  * all), not the counter's tip below or above it.
@@ -2352,6 +2455,7 @@ export function buildShipPart(
     boats: [],
     masts: [],
     mastLines: { pos: [], col: [] },
+    rig: [],
   };
   const ctx: Ctx = {
     r,
@@ -2369,6 +2473,7 @@ export function buildShipPart(
   buildBells(ctx);
   buildCruiseParts(ctx);
   buildNames(ctx);
+  buildCounterStars(ctx);
   buildLinesAndInstances(ctx);
   return d;
 }
@@ -2454,6 +2559,9 @@ export function splitAtHinge(
       boats: fwd ? [] : d.boats,
       masts: fwd ? [] : d.masts,
       mastLines: cut(d.mastLines),
+      // (No recipe has both a hinge and movable rig parts: their runs of
+      // vertices would not survive the cut.)
+      rig: [],
     };
   };
   return { aft: half(false), fwd: half(true) };

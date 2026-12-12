@@ -63,6 +63,8 @@ module.exports = [
   "lib/shipwreck/sim/__tests__/arizona.test.ts",
   "lib/shipwreck/sim/__tests__/carpathiaWhatIf.test.ts",
   "lib/shipwreck/sim/__tests__/empress.test.ts",
+  "lib/shipwreck/sim/__tests__/endurance.test.ts",
+  "lib/shipwreck/sim/__tests__/enduranceCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/empressCrossovers.test.ts",
   "lib/shipwreck/sim/__tests__/storstad.test.ts",
   "lib/shipwreck/sim/__tests__/heritage.test.ts",

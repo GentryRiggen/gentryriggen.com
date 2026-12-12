@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 
 test("the title screen loads with no console errors", async ({ page }) => {
   const errors: string[] = [];
@@ -2254,6 +2255,175 @@ test("the Carnival Triumph's paint tray has her 2013 Carnival colours and her 20
   await expect
     .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
     .toBe("carnival-2013");
+  expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(
+    "night"
+  );
+});
+
+/** Words a story must never put on screen (the Endurance's dogs and cat
+ *  are left out of her story, her spec's R2). */
+const NO_PETS = /\b(dogs?|puppy|puppies|cats?|Mrs\.? Chippy)\b/i;
+
+test("the Endurance's real month in the ice: the clock's dates, crushed, and \"Everyone survived!\" (1.44)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-endurance").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "endurance"
+  );
+  // Her clock opens on 18 October 1915 (a Monday).
+  await expect(page.getByTestId("shipwreck-clock-day")).toHaveText(
+    "Mon 18 Oct"
+  );
+  await seekToEnd(page);
+  // The day Shackleton ordered all hands onto the ice.
+  await page.evaluate(
+    (t) => window.__shipwreck!.seek!(t),
+    ENDURANCE_TIMES.abandon
+  );
+  await expect(page.getByTestId("shipwreck-clock-day")).toHaveText(
+    "Wed 27 Oct"
+  );
+  expect(await page.locator("body").innerText()).not.toMatch(NO_PETS);
+  await page.evaluate(() => {
+    const h = window.__shipwreck!;
+    h.seek!(h.getState!().computedT);
+  });
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(
+    end.getByRole("heading", { name: "Everyone survived!" })
+  ).toBeVisible();
+  await expect(end).toContainText("every one of the 28 came home");
+  await expect(end).toContainText("Elephant Island");
+  // Her card fits an iPad held sideways, "New ending found!" and all.
+  const box = (await end.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(744);
+  await expect(end).not.toContainText(/iceberg|torpedo|Titanic/);
+  expect(await page.locator("body").innerText()).not.toMatch(NO_PETS);
+  expect(await page.getByTestId("shipwreck-clock-day").textContent()).toMatch(
+    /^\w{3} \d{1,2} Nov$/
+  );
+  expect(errors).toEqual([]);
+});
+
+test('the Endurance\'s What if: "The ice lets go" and "She sailed out of the ice!" (1.44)', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-endurance").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  const ice = page.getByTestId("whatif-ice-holds");
+  await expect(ice).toHaveAttribute("aria-pressed", "true");
+  await expect(ice).toHaveText("The ice holds her");
+  await expect(page.getByTestId("shipwreck-hole-count")).toHaveText(
+    "The real days in the ice"
+  );
+  await ice.click();
+  await expect(ice).toHaveAttribute("aria-pressed", "false");
+  await expect(ice).toHaveText("The ice lets go");
+  await expect(page.getByTestId("shipwreck-hole-count")).toHaveText(
+    "The ice lets go"
+  );
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "She sailed out of the ice!" })
+  ).toBeVisible();
+  await expect(end).toContainText("South Georgia");
+  await expect(end).toContainText("In real life no lane ever opened");
+  await expect(end).not.toContainText(/sank|iceberg/);
+  expect(await page.locator("body").innerText()).not.toMatch(NO_PETS);
+  // The ice never squeezes her: no water comes in.
+  const kinds = await page.evaluate(() =>
+    window.__shipwreck!.getEvents!().map((e) => e.kind)
+  );
+  expect(kinds).not.toContain("leak");
+  expect(errors).toEqual([]);
+});
+
+test("any ship in the Endurance's ice: the Titanic is crushed, sinks, and everyone survived (1.44)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-endurance").click();
+  // Just like the real Endurance (the default): crushed, then sinks.
+  const like = page.getByTestId("shipwreck-sink-like");
+  await expect(like).toHaveAttribute("aria-checked", "true");
+  await like.click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.getState!().wreck))
+    .toBe("endurance");
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "titanic"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  // The sim's outcome (enduranceCrossovers.test.ts: titanic "sank").
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(
+    end.getByRole("heading", { name: "Everyone survived!" })
+  ).toBeVisible();
+  await expect(end).toContainText(
+    "Just like the real Endurance, she sank, and everyone was safe."
+  );
+  await expect(end).not.toContainText(/iceberg/);
+  expect(errors).toEqual([]);
+});
+
+test("the Endurance's paint tray has her 1915 colours, her Polaris colours and a fun paint (1.44)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.getByTestId("shipwreck-ship-endurance").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await page.evaluate(() => window.__shipwreck!.pause!());
+  expect(await page.evaluate(() => window.__shipwreck!.livery!())).toBe(
+    "endurance-1915"
+  );
+  await page.getByTestId("shipwreck-livery").click();
+  await expect(page.getByTestId("shipwreck-paint-tray")).toBeVisible();
+  const paint = (id: string) =>
+    page.locator(`[data-testid="shipwreck-paint"][data-livery="${id}"]`);
+  await expect(paint("endurance-1915")).toBeVisible();
+  await expect(paint("polaris-1912")).toBeVisible();
+  for (const id of ["polaris-1912", "fun-sealer-red", "endurance-1915"]) {
+    await paint(id).click();
+    await expect
+      .poll(() => page.evaluate(() => window.__shipwreck!.livery!()))
+      .toBe(id);
+  }
   expect(await page.evaluate(() => window.__shipwreck!.getScreen())).toBe(
     "night"
   );

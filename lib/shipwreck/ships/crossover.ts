@@ -9,6 +9,7 @@ import { sectionAt, buildHull } from "../sim/geometry";
 import {
   hullOpenings,
   storyIdOf,
+  type BulkheadDoor,
   type Compartment,
   type DeckOpening,
   type HoseSpec,
@@ -67,6 +68,8 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // The story's time-lapse (the Carnival Triumph's days adrift): hers
     // only in her own story.
     clockLapse: story.clockLapse,
+    // Her clock names the story's dates (the Endurance's weeks).
+    clockDate: story.clockDate,
     cause: story.cause,
     realNight,
     scripted: scriptedFor(host, story),
@@ -112,9 +115,37 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // neither comes along (the mine's hole alone is moved onto her).
     // The Arizona's open doors (a Sunday morning in harbour, R5) were her
     // own morning's: in any other story they are shut, so none come.
+    // Her own leaking timber bulkheads (the Endurance's) come with her,
+    // less her own story's coffer-dam (`shrink`, a time in her story).
     doors: host.bomb
       ? undefined
-      : host.doors?.filter((d) => d.kind !== "damage"),
+      : host.doors
+          ?.filter((d) => d.kind !== "damage")
+          .map((d) => (d.shrink ? withoutShrink(d) : d)),
+    // The story's pumps' times (the Endurance's: steam up, fires drawn);
+    // her own pumps' rate.
+    pumpsOn: story.pumpsOn,
+    // The story's ice (the Endurance's): the same pace and release, her
+    // heave by her draught over the story ship's (R7).
+    iceGrip: story.iceGrip
+      ? {
+          releaseT: story.iceGrip.releaseT,
+          sternHold: story.iceGrip.sternHold
+            ? {
+                ...story.iceGrip.sternHold,
+                x: (story.iceGrip.sternHold.x / story.lbp) * host.lbp,
+                z: (story.iceGrip.sternHold.z / story.draught) * host.draught,
+              }
+            : undefined,
+          pace: story.iceGrip.pace.map(
+            ([c, heave, roll, pitch]) =>
+              [c, (heave * host.draught) / story.draught, roll, pitch] as const
+          ),
+        }
+      : undefined,
+    // Weight taken off (the Endurance's boats, stores, mast): her own
+    // story's gear, in no other story; the story's ship's is not hers.
+    cargoOff: undefined,
     // The air raid (the Arizona's): the big bomb strikes her at the same
     // share of her length, the near misses beside her the same way; she
     // has no magazines of her own (only her real spot blows up: the
@@ -177,6 +208,13 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     spec.torpedo = lusitaniaStyleTorpedo(story, map);
   if (spec.torpedo) spec.realNight = torpedoRealNight(spec, spec.torpedo);
   return spec;
+}
+
+/** A leaking bulkhead without its own story's caulking. */
+function withoutShrink(d: BulkheadDoor): BulkheadDoor {
+  const { shrink: _shrink, ...rest } = d;
+  void _shrink;
+  return rest;
 }
 
 /**

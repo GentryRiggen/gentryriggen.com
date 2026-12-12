@@ -11,6 +11,10 @@ import {
 } from "@/lib/shipwreck/ships/triumph";
 import { fireGlowAt } from "@/components/shipwreck/scene/triumphDeckLayout";
 import {
+  ENDURANCE_SCENE_CUES,
+  squeezeAt,
+} from "@/components/shipwreck/scene/enduranceIce";
+import {
   anyHoseOn,
   fireOutT,
   flameIntensity,
@@ -45,7 +49,11 @@ export type Cue =
   | "glug"
   | "twang"
   | "tugHorn"
-  | "applause";
+  | "applause"
+  | "crack"
+  | "timbers"
+  | "mastCrash"
+  | "penguin";
 
 /** Which event makes which cue (events not listed make none). */
 export const EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
@@ -243,6 +251,20 @@ export const TRIUMPH_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
   NORMANDIE_EVENT_CUES;
 
 /**
+ * The Endurance's month in the ice: no crash at the first event, but the
+ * floes' groan (a creak); her boats lowered to the ice and her light going
+ * out keep the shared cues; no rockets. Her ice's own sounds come at her
+ * story's times (`ENDURANCE_SCENE_CUES`: the floes' cracks, her masts'
+ * crash, the penguins' calls), and her timbers groan while the floes
+ * squeeze her (`squeezeAt`).
+ */
+export const ENDURANCE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: "creak",
+  rocket: undefined,
+};
+
+/**
  * The air raid (the Arizona's morning, spec R11): each formation is a
  * propeller drone flying over (`planes`, scheduled from `ARIZONA_BOMB`,
  * the first at the alarm), each near miss and the big bomb a falling
@@ -296,6 +318,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "empress") return EMPRESS_EVENT_CUES;
   if (ship === "heritage") return HERITAGE_EVENT_CUES;
   if (ship === "triumph") return TRIUMPH_EVENT_CUES;
+  if (ship === "endurance") return ENDURANCE_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -346,7 +369,17 @@ export const CUE_GAP_S: Record<Cue, number> = {
   // Two blasts take about 3 s.
   tugHorn: 4,
   applause: 6,
+  // The Endurance's own, at her story's times (`ENDURANCE_SCENE_CUES`).
+  crack: 0.5,
+  timbers: 2,
+  mastCrash: 2,
+  penguin: 2,
 };
+
+/** The Endurance's timbers groan once the squeeze passes this (0..1)... */
+export const ICE_GROAN_FROM = 0.25;
+/** ...every this many seconds when it is light, 2 s at its worst. */
+export const ICE_GROAN_SLOW_S = 7;
 
 /** Short cues are skipped from this speed up; beds and long cues stay. */
 export const THIN_FROM_SPEED = 30;
@@ -417,6 +450,9 @@ export interface CueInput {
   /** The Carnival Triumph's What if with no fire (her R11): no fire bed,
    *  no glug, no tugs; only the cheer when she ties up on time. */
   noFire?: boolean;
+  /** The Endurance's What if with the ice letting go (her R8): no cracks,
+   *  no groaning timbers, no masts crashing. */
+  iceFree?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -538,6 +574,10 @@ export function createCueScheduler(
     twang: -Infinity,
     tugHorn: -Infinity,
     applause: -Infinity,
+    crack: -Infinity,
+    timbers: -Infinity,
+    mastCrash: -Infinity,
+    penguin: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;
@@ -658,6 +698,11 @@ export function createCueScheduler(
           for (const c of i.noFire ? TRIUMPH_CALM_CUES : TRIUMPH_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.5 : 1, i, true);
+        // The Endurance's ice: its cracks, her masts' crash, the penguins.
+        if (ship === "endurance" && !i.iceFree)
+          for (const c of ENDURANCE_SCENE_CUES)
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.4 : 1, i, true);
         // Her wave groups break on her, one per sea, centred on the group's
         // biggest crest at `t`.
         const groups = i.storm?.groups;
@@ -695,6 +740,8 @@ export function createCueScheduler(
           )
         );
       }
+      // The Endurance's timbers groan while the floes squeeze her.
+      const squeeze = ship === "endurance" && !i.iceFree ? squeezeAt(i.t) : 0;
       bed.steam = steamOn && i.playing;
       bed.underwater = i.underwater;
       bed.speed = i.speed;
@@ -759,7 +806,11 @@ export function createCueScheduler(
       // Groans as she tilts: faster and louder with the trim; far-off
       // creaks when the camera is under the sea.
       if (i.playing && i.now >= nextCreakAt) {
-        if (i.underwater) {
+        if (squeeze > ICE_GROAN_FROM && !i.underwater) {
+          fire("timbers", squeeze, i, true);
+          nextCreakAt =
+            i.now + ICE_GROAN_SLOW_S - (ICE_GROAN_SLOW_S - 2) * squeeze;
+        } else if (i.underwater) {
           fire("creakFar", 0.6, i);
           nextCreakAt = i.now + FAR_CREAK_S;
         } else if (bed.strain > 0) {

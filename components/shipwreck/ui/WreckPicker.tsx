@@ -245,6 +245,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-amber-200 via-sky-400 to-sky-700",
     light: "sun",
   },
+  // A month in the pack ice of the Weddell Sea in the polar spring (spec
+  // R5, R9): a pale sky over white ice.
+  endurance: {
+    icon: "crushed",
+    word: "Pack ice",
+    says: "pack ice that squeezed her for weeks near Antarctica",
+    sky: "from-sky-200 via-slate-200 to-sky-600",
+    light: "sun",
+  },
 };
 
 /**
@@ -265,6 +274,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   heritage: { icon: "wreck", words: "lies down on her side at the wharf" },
   normandie: { icon: "wreck", words: "rolls over at the pier" },
   arizona: { icon: "sinks", words: "settles on the harbour bottom" },
+  endurance: { icon: "sinks", words: "sinks bow first when the ice lets go" },
 };
 
 /** Spoken: "the Titanic's iceberg". */

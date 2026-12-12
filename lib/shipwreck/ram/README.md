@@ -386,6 +386,25 @@ class, the Wonder and the Arizona, and the Poseidon's, the Icon class's,
 the Wonder's and the Normandie's bows into her do too: those 10 pairs
 join `LIMITED`. No other pair's row changed.
 
+The Endurance (1.44, 617 t of wood at 10.2 knots) in ram mode, from
+`RAM_TABLE=1`:
+
+| Rammer → target                                                | Crush (m) | Under water (m²) | Struck ship                   | Rammer               |
+| -------------------------------------------------------------- | --------- | ---------------- | ----------------------------- | -------------------- |
+| endurance → (any)                                              | 0         | 0                | afloat, not holed             | afloat, not holed    |
+| storstad, carpathia, fitzgerald, heritage, asphalt → endurance | 0         | 0                | afloat, not holed             | afloat               |
+| empress → endurance                                            | 0.8       | 2                | afloat (112 t)                | afloat (168 t)       |
+| (the other 12) → endurance                                     | 2.0–3.8   | 1–29             | **sank** at 17–18 min (728 t) | afloat (235–1,041 t) |
+
+A blow's energy under Minorsky's threshold (`damagedSteelM3`, 32.7 MJ)
+damages no steel: her own blow at 10 knots is under it into every ship,
+and so are the slow, light rammers' into her (the collision's energy
+goes with the smaller of the two masses, and hers is 617 t). Those 23
+pairs are `NOT_HOLED` (both ships float on, nothing opens). Every other
+bow holes her and she sinks, but for the Empress's shallow 0.8 m crush.
+Her timber sides are steel to the ram model (a follow-up). No other
+pair's row changed.
+
 What the table shows:
 
 - The Fitzgerald sinks in 7–8 minutes from every bow (her 44 m hold and
