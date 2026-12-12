@@ -75,6 +75,12 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: five days and nights",
     chip: { top: "#2b3566", low: "#f0b27a", sea: "#0d1a2c", sun: 0.15 },
   },
+  // A month in the pack in the polar spring, from 18 October to 21
+  // November (R5): long days of low sun over the ice, short pale nights.
+  endurance: {
+    label: "Real: a month of days in the ice",
+    chip: { top: "#7fa3c4", low: "#e8eef2", sea: "#c9d6de", sun: 0.2 },
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -104,6 +110,8 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   heritage: "afternoon",
   // Her days and nights pass (R4): no one made-up hour is her real one.
   triumph: null,
+  // Her days and nights pass (R5): no one made-up hour is her real one.
+  endurance: null,
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

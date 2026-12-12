@@ -993,6 +993,18 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     headingDeg: 314,
     wakePath: true,
   },
+  // The Endurance's month in the pack (spec R5, R9): days and nights from
+  // her story clock. `sun` is noon's at 69° S in late October (declination
+  // about −13°: 34° up in the north); her own polar sun and the ice are
+  // task 3's (until then the "days" pipeline's sun is the Triumph's).
+  endurance: {
+    timeOfDay: "days",
+    sun: { elevationDeg: 34, azimuthDeg: 0 },
+    fog: "#dfe8ee",
+    underwaterFog: "#0f2f3c",
+    coast: false,
+    iceberg: false,
+  },
 };
 
 /**

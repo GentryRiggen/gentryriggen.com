@@ -619,7 +619,8 @@ function airAfter(b: Body, air: TrappedAir, dt: number): void {
  * water's levels, the flows (applied), then the motion. `areas` asks the
  * cells to keep per-station areas for the girder. `sea` (when the ship has
  * deck openings) is the wave surface they see; `pumpDepth` the water depth
- * over which the pumps in a space stop.
+ * over which the pumps in a space stop. `flowsOnly` steps the water and
+ * leaves the motion alone (the ice's hold sets her pose itself).
  */
 export function stepFloat(
   b: Body,
@@ -630,7 +631,8 @@ export function stepFloat(
   floorZ = -Infinity,
   sea: DeckSea | null = null,
   pumpDepth = PUMP_DEPTH_M,
-  heelM = 0
+  heelM = 0,
+  flowsOnly = false
 ): void {
   const [nx, ny, nz] = upOf(b);
   updateBounds(b);
@@ -845,6 +847,8 @@ export function stepFloat(
   b.flowAvg = Number.isFinite(b.flowAvg)
     ? b.flowAvg + (b.netFlow - b.flowAvg) * min(1, dt / STEADY_AVG_S)
     : b.netFlow;
+  // The ice's hold (`spec.iceGrip`) sets her pose itself: water only.
+  if (flowsOnly) return;
 
   // Forces and moments about G.
   const c = cos(b.pitch);
@@ -982,6 +986,70 @@ export function staticForces(b: Body): {
   const r = rotate(b.pitch, b.roll, bx - b.gx, by - b.gy, bz - b.gz);
   const fb = b.rho * GRAV * vol;
   return { fb, weight: b.mass * GRAV, tauR: r[1] * fb * cos(b.pitch) };
+}
+
+/**
+ * The Endurance's stern held by the floe (`spec.iceGrip.sternHold`, a rule
+ * about where the ice holds her): one step of her swing about ship-frame
+ * point `p`, kept at earth point `e` (a hinge across her: her heave and
+ * pitch move together, her roll held at `roll`). Its water is stepped
+ * first (`stepFloat`, `flowsOnly`). Physics turns her: her weight (hull
+ * and water, at G) and her buoyancy (at B) about the hinge,
+ *   τ = g (m Δx_G − ρ V Δx_B),  + bow down,
+ * Δx forward of the hinge along her heading, against her pitch inertia
+ * about the hinge (about G plus m·|GP|²) and the pressure drag of her
+ * hull swinging normal to itself, ⅛ ρ Cd B ω² L⁴ (as `pivotRate`,
+ * descent.ts: B her beam, L the hinge to her far end). Added mass is left
+ * out (it only slows the approach to the drag's rate). Her rates are the
+ * swing's, so physics carries them on when the floe lets go.
+ */
+export function stepHinged(
+  b: Body,
+  dt: number,
+  p: readonly [number, number, number],
+  e: readonly [number, number, number],
+  roll: number
+): void {
+  const [nx, ny, nz] = upOf(b);
+  updateBounds(b);
+  let vol = 0;
+  let bmx = 0;
+  let bmy = 0;
+  let bmz = 0;
+  for (const c of b.all) {
+    cellSea(c, nx, ny, nz, b.z, false);
+    vol += c.seaVol;
+    bmx += c.seaMx;
+    bmy += c.seaMy;
+    bmz += c.seaMz;
+  }
+  for (const c of b.all) solveLevel(c, nx, ny, nz, b.z, false);
+  const { ip } = massProps(b);
+  const pr = rotate(b.pitch, b.roll, p[0], p[1], p[2]);
+  const gr = rotate(b.pitch, b.roll, b.gx, b.gy, b.gz);
+  const dxG = gr[0] - pr[0];
+  const dzG = gr[2] - pr[2];
+  let tau = b.mass * GRAV * dxG;
+  if (vol > 0) {
+    const br = rotate(b.pitch, b.roll, bmx / vol, bmy / vol, bmz / vol);
+    tau -= b.rho * GRAV * vol * (br[0] - pr[0]);
+  }
+  const inertia = ip + b.mass * (dxG * dxG + dzG * dzG);
+  const reach = max(abs(b.xTo - p[0]), abs(p[0] - b.xFrom), 1);
+  const drag = 0.125 * b.rho * DRAG_CD * b.beam * reach ** 4;
+  // Implicit in the drag (linearised about the rate it has).
+  const w2 = (inertia * b.wp + tau * dt) / (inertia + drag * abs(b.wp) * dt);
+  b.pitch += w2 * dt;
+  b.roll = roll;
+  b.wp = w2;
+  b.wr = 0;
+  placeAbout(b, p, e);
+  updateBounds(b);
+  // G's velocity along her heading and up: its swing about the hinge.
+  const pr1 = rotate(b.pitch, b.roll, p[0], p[1], p[2]);
+  const gr1 = rotate(b.pitch, b.roll, b.gx, b.gy, b.gz);
+  b.vx = (gr1[0] - pr1[0] - dxG) / dt;
+  b.vz = (gr1[2] - pr1[2] - dzG) / dt;
 }
 
 // Scratch for the floor contact (grown as needed).

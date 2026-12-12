@@ -27,7 +27,8 @@ export type ShipId =
   | "heritage"
   | "asphalt"
   | "normandie"
-  | "arizona";
+  | "arizona"
+  | "endurance";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -117,6 +118,21 @@ export interface Opening {
   t?: number;
 }
 
+/** Weight taken off her at a time (`ShipSpec.cargoOff`). */
+export interface CargoOff {
+  /** Shown seconds after the first event. */
+  t: number;
+  /** What it was (for the docs and tests). */
+  what: string;
+  massT: number;
+  /** Ship-frame centre of the weight (m). */
+  x: number;
+  z: number;
+  /** The space it took room in, and that room (m³); missing: on deck. */
+  compartmentId?: string;
+  volumeM3?: number;
+}
+
 /** A watertight door (or other opening) in the transverse bulkhead between
  *  two neighbouring compartments; orifice flow on the head difference. */
 export interface BulkheadDoor {
@@ -131,8 +147,18 @@ export interface BulkheadDoor {
   zHigh: number;
   areaM2: number;
   /** "door": a watertight door (SimOptions.doorsClosed shuts it);
-   *  "damage": a bulkhead torn by the blast (never shuts). */
-  kind: "door" | "damage";
+   *  "damage": a bulkhead torn by the blast (never shuts); "leak": a
+   *  bulkhead that was never watertight (a wooden ship's timber
+   *  bulkheads, the Endurance's): it never shuts and goes with her into
+   *  every story. */
+  kind: "door" | "damage" | "leak";
+  /**
+   * From shown `t` its open area is `areaM2` (a rule with a time: the
+   * Endurance's carpenter's coffer-dam, built astern of her engines,
+   * caulked her after hold's bulkhead by the morning of 25 October).
+   * Missing: the area never changes.
+   */
+  shrink?: { t: number; areaM2: number };
 }
 
 /** A row of side scuttles (portholes) that lets water in once under. */
@@ -640,6 +666,13 @@ export interface ShipSpec {
    * Triumph, whose five days play in 75 shown minutes).
    */
   clockLapse?: readonly (readonly [realT: number, clockS: number])[];
+  /**
+   * The calendar date of her first event's day (a time-lapse story told in
+   * weeks: the Endurance's, 18 October 1915): her clock names the date
+   * ("Wed 27 Oct · 5:00 PM") where a time-lapse story names the day of
+   * her story ("Day 2 · 7:12 AM"). `month` 1–12. Missing: "Day N".
+   */
+  clockDate?: { year: number; month: number; day: number };
   /** What opened the hull: drives words, scene and What-if. */
   cause:
     | "iceberg"
@@ -653,7 +686,10 @@ export interface ShipSpec {
     | "bomb"
     /** Nothing opened her hull: a fire in her engine room took her power
      *  and she drifted, then was towed home (the Carnival Triumph). */
-    | "adrift";
+    | "adrift"
+    /** The pack ice squeezed her until her seams opened, held her up full
+     *  of water for weeks, then let her go (the Endurance). */
+    | "crushed";
   /**
    * The Carnival Triumph's What if "The fire never starts" (her R11), on an
    * `"adrift"` story's spec only (`fireNeverStartsSpec`): no fire, her
@@ -781,6 +817,66 @@ export interface ShipSpec {
   /** Bilge pumps (m³/s, total) that start at the first event and work
    *  every hull space. Missing: the 1.0 behaviour (PUMP_M3S, machinery). */
   pumpsM3s?: number;
+  /**
+   * When her pumps run (a rule from her story: shown s, `fromT` to `toT`):
+   * the Endurance's were rigged with steam up at 20:00 on 24 October and
+   * stopped when her fires were drawn at 17:00 on 27 October. A crossover
+   * takes the story's times (her own pumps' rate). Missing: from the first
+   * event while her lights burn (every other ship).
+   */
+  pumpsOn?: { fromT: number; toT: number };
+  /**
+   * The pack ice holds her (a rule, not physics, as `wave` and `aground`
+   * are; the Endurance's R4): from the first event until shown `releaseT`
+   * her pose follows `pace` and nothing else: her heave (m, + up: the rise
+   * of the point on her floating waterline at midships over where she
+   * floated at t = 0), roll (degrees, + to starboard) and pitch (degrees,
+   * + bow down: the sim's sign), each added to her settled pose and
+   * interpolated linearly between points (held past the ends), her rates
+   * zero, her heading and position fixed (no drift). Her flooding, pumps
+   * and openings stay physics at the heads that pose gives, and step in
+   * her story's clock seconds (`clockLapse`), sub-stepped, so her weeks of
+   * leaking are weeks of physics. At `releaseT` the ice lets go: physics
+   * owns her from the held pose with zero rates and the clock running ×1.
+   * `pace` times are story-clock seconds after the first event (ascending).
+   * A crossover takes the pace (heave scaled by her draught over the story
+   * ship's) and the release. Missing: no ice.
+   */
+  iceGrip?: {
+    pace: readonly (readonly [
+      clockS: number,
+      heaveM: number,
+      rollDeg: number,
+      pitchDeg: number,
+    ])[];
+    releaseT: number;
+    /**
+     * The floe lets go of her bow first (the Endurance's: "her bows
+     * overridden and buried", "the spurs of the pack driven through her
+     * and holding her up", "the stern ... the last to go" [S]): from
+     * `releaseT` her stern stays held at the earth point where ship-frame
+     * (`x`, 0, `z`) was, and physics swings her about it (`stepHinged`,
+     * body.ts: her weight and buoyancy about the hinge, her heave and
+     * pitch together, her roll held). The floe lets go of her stern
+     * `forS` shown seconds later or once she is `pitchDeg` by the head,
+     * whichever comes first; then physics alone, from the swing's rates.
+     * A crossover takes it at the same share of her length and depth.
+     * Missing: the whole of her is let go at `releaseT`.
+     */
+    sternHold?: { x: number; z: number; forS: number; pitchDeg: number };
+  };
+  /**
+   * Weight taken off her during her story (physics of mass, from her
+   * story's sources: the Endurance's boats and stores lowered to the floe,
+   * her mainmast fallen onto it, what was salvaged from her wreck). At
+   * shown `t` the body that holds ship-frame (`x`, `z`) loses `massT`
+   * tonnes there; `volumeM3` (m³, with `compartmentId`) is the room those
+   * things took in that space, given back to the sea (its permeability
+   * rises). Her draught at t = 0 is unchanged (the weight was aboard
+   * then). A crossover leaves it out (it is her story's gear). Missing:
+   * nothing comes off.
+   */
+  cargoOff?: readonly CargoOff[];
   /** She reaches shelter at this shown time if still afloat: the run ends `floated`. */
   shelter?: { t: number; name: string };
   /**

@@ -15,8 +15,9 @@ import {
   SAILING_TODAY,
   shortNameOf,
 } from "./ships/names";
-import { storyClockS, storyDay } from "./ships/clockLapse";
+import { storyClockS, storyDayText } from "./ships/clockLapse";
 import { titanic } from "./ships/titanic";
+import { ENDURANCE_BOATS } from "./ships/endurance";
 import { TRIUMPH_CALM_TIMES, TRIUMPH_TIMES } from "./ships/triumph";
 import {
   hullOpenings,
@@ -54,16 +55,18 @@ export { storyClockS } from "./ships/clockLapse";
 
 /**
  * The clock for a run at the sim's `realT`: `clockText`, except for a story
- * with a time-lapse (`clockLapse`, the Carnival Triumph's days), whose clock
- * names the day: "Day 2 · 7:12 AM".
+ * with a time-lapse (`clockLapse`), whose clock names the day: "Day 2 ·
+ * 7:12 AM" (the Carnival Triumph's days), or its date when the story has
+ * one (`clockDate`, the Endurance's month): "Wed 27 Oct · 5:00 PM".
  */
 export function storyClockText(
-  ship: Pick<ShipSpec, "clockStartS"> & Partial<Pick<ShipSpec, "clockLapse">>,
+  ship: Pick<ShipSpec, "clockStartS"> &
+    Partial<Pick<ShipSpec, "clockLapse" | "clockDate">>,
   realT: number
 ): string {
   if (!ship.clockLapse) return clockText(realT, ship.clockStartS);
   const clock = clockText(storyClockS(ship, realT), ship.clockStartS);
-  return `Day ${storyDay(ship, realT)} \u00b7 ${clock}`;
+  return `${storyDayText(ship, realT)} \u00b7 ${clock}`;
 }
 
 /** Words that differ by what sank her and when. */
@@ -258,6 +261,15 @@ export function storyOf(
       justBefore: "Just before the fire",
       period: "days adrift",
       realLabel: "The real days adrift",
+    };
+  // Crushed (the Endurance's month in the pack): the ice's first squeeze.
+  if (ship.cause === "crushed")
+    return {
+      cause: "the ice",
+      justHit: "The ice heels her over",
+      justBefore: "Just before the ice moves",
+      period: "days in the ice",
+      realLabel: "The real days in the ice",
     };
   if (ship.cause === "storm")
     return {
@@ -537,6 +549,16 @@ export function sinceText(
       ? `${rest} since the fire started`
       : `${days} ${days === 1 ? "day" : "days"} ${rest} since the fire`;
   }
+  // Crushed: her story clock (weeks, by her time-lapse) in the ice.
+  if (ship.cause === "crushed") {
+    const min = Math.max(0, Math.floor(storyClockS(ship, secondsAfter) / 60));
+    if (min < 1) return "Stuck in the ice";
+    const days = Math.floor(min / 1440);
+    const rest = hm(min % 1440);
+    return days === 0
+      ? `${rest} in the ice`
+      : `${days} ${days === 1 ? "day" : "days"} ${rest} in the ice`;
+  }
   // An air raid counts from the planes (7:55 AM), not the first near miss.
   if (ship.cause === "bomb") {
     const min = Math.max(0, Math.floor(secondsAfter / 60));
@@ -618,6 +640,7 @@ export function captionText(
   if (ship.cause === "wave") return waveCaption(event, ship, ctx);
   if (ship.cause === "fire") return fireCaption(event, ctx);
   if (ship.cause === "adrift") return adriftCaption(event, ship);
+  if (ship.cause === "crushed") return crushedCaption(event, ship);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
@@ -1981,6 +2004,49 @@ function adriftCaption(
 }
 
 /**
+ * The ice's captions (the Endurance's month in the pack; task 4 adds her
+ * story's moments): the floes moving, her boats onto the ice, her stern
+ * light, the ice letting her go and her last dive. Kind and plain; nobody
+ * was hurt.
+ */
+function crushedCaption(
+  e: Pick<CaptionEvent, "kind" | "index">,
+  ship: Pick<ShipSpec, "id" | "name">
+): string | null {
+  const She = TheShip(ship);
+  // Her own boats by name; a ship in her story lowers her own.
+  const own = ship.id === "endurance";
+  const boat =
+    own && e.index !== undefined ? ENDURANCE_BOATS[e.index] : undefined;
+  switch (e.kind) {
+    case "collision":
+      return `${She} is frozen fast in the pack ice of the Weddell Sea, near Antarctica. The ice around her is starting to move.`;
+    case "boat-lowered":
+      return boat
+        ? `The crew lower the ${boat}, one of her three boats, onto the ice.`
+        : "The crew lower a boat onto the ice.";
+    case "last-boat":
+      return own
+        ? "All three boats are safe on the ice, with food, tents and sledges."
+        : "Her boats are safe on the ice, with food, tents and sledges.";
+    case "lights-out":
+      return "A squeeze of the ice cuts her wires, and her light goes out.";
+    case "bow-under":
+      return "The ice lets go! Her bow slides under, and her back end rises.";
+    case "stern-under":
+      return `${She} gives one quick dive, and the ice closes over her. Everyone is safe on the ice.`;
+    case "bow-lands":
+    case "stern-lands":
+      return "She settles upright on the sea floor, far, far below.";
+    case "floating-steady":
+      return "She stays afloat among the floes.";
+    // Her lights were out before she tipped: no flicker.
+    default:
+      return null;
+  }
+}
+
+/**
  * Her What if "The fire never starts" (R11): the same Sunday morning with
  * no leak, a sunny day and a quiet night at sea, and home to Galveston,
  * Texas, on time on Monday morning. Calm and a little silly.
@@ -2284,6 +2350,17 @@ const ADRIFT_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * The ice's marks (the Endurance's month in the pack): her boats onto the
+ * ice, her stern light going out, and her sinking (or staying afloat).
+ */
+const CRUSHED_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "boat-lowered": ["boat", "Boats onto the ice"],
+  "lights-out": ["lights", "Her light goes out"],
+  "stern-under": ["sinks", "Sinks"],
+  "floating-steady": ["afloat", "Stays afloat"],
+};
+
+/**
  * An air raid's marks (spec R9): the big bomb; her rest on the harbour
  * bottom (her stern landing); "Stays afloat" when the bomb misses. No
  * lights in daylight.
@@ -2309,7 +2386,13 @@ export function timelineMarks(
     Partial<
       Pick<
         ShipSpec,
-        "shelter" | "cause" | "id" | "story" | "rammer" | "clockLapse"
+        | "shelter"
+        | "cause"
+        | "id"
+        | "story"
+        | "rammer"
+        | "clockLapse"
+        | "clockDate"
       >
     > = titanic
 ): TimelineMark[] {
@@ -2323,11 +2406,13 @@ export function timelineMarks(
         ? FIRE_MARK_OF[e.kind]
         : ship.cause === "adrift"
           ? ADRIFT_MARK_OF[e.kind]
-          : ship.cause === "bomb"
-            ? BOMB_MARK_OF[e.kind]
-            : river
-              ? riverMarkOf(e.kind, track)
-              : MARK_OF[e.kind];
+          : ship.cause === "crushed"
+            ? CRUSHED_MARK_OF[e.kind]
+            : ship.cause === "bomb"
+              ? BOMB_MARK_OF[e.kind]
+              : river
+                ? riverMarkOf(e.kind, track)
+                : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -2854,7 +2939,8 @@ export function endWords(
   if (ship.story && ship.story !== ship.id) {
     const crossed = crossoverEnd(track, ship, holes, ctx, outcome);
     // A giant that floated (the Icon, 1.35.1): that the crash only
-    // scratched her (never after a fire or days adrift: no crash), so a Surprise! that barely floods her is the point.
+    // scratched her (never after a fire, days adrift or the ice: no
+    // crash), so a Surprise! that barely floods her is the point.
     // When every hole only opened a side tank, her double hull says why
     // (Seas upgrades R5).
     const tanks = doubleHullNote(
@@ -2865,7 +2951,8 @@ export function endWords(
       outcome === "floated" &&
       isGiant(ship) &&
       ship.cause !== "fire" &&
-      ship.cause !== "adrift"
+      ship.cause !== "adrift" &&
+      ship.cause !== "crushed"
         ? {
             ...crossed,
             lines: [
@@ -2886,6 +2973,7 @@ export function endWords(
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
   if (ship.cause === "fire") return fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "adrift") return adriftEnd(track, ship, outcome);
+  if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isRiverCrash(ship))
@@ -3027,6 +3115,70 @@ function adriftEnd(
     lines: [
       `She sank ${durationWords(storyClockS(ship, at))} after ${ship.fireNeverStarts ? "her trip home began" : "the fire"}. She lies ${depthWords(ship.seaDepthM)} down.`,
       "In real life she never sank: tugs towed her home to Mobile, Alabama.",
+    ],
+  };
+}
+
+/** The ice's story in a line (the Endurance's, spec R6). */
+const CRUSHED_JOURNEY =
+  "The crew camped on the ice. When it broke up, they sailed their three little boats to Elephant Island. Then six of them sailed the James Caird across a stormy ocean to South Georgia for help, and every one of the 28 came home.";
+
+/**
+ * The ice's end (the Endurance's month in the pack, spec R6): everyone
+ * survived, first. Task 4 refines the words.
+ */
+function crushedEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  outcome: OutcomeId
+): EndWords {
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "Everyone survived!",
+      lines: [
+        `The ice squeezed her and let her go, and here the ${ship.name} stayed afloat among the floes.`,
+        "In real life the ice crushed her and she sank. The crew camped on the ice, sailed small boats to safety, and every one of the 28 came home.",
+      ],
+    };
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  return {
+    outcome,
+    title: "Everyone survived!",
+    lines: [
+      `The ice squeezed the ${ship.name} for weeks. When it let her go, she sank bow first: ${storyClockText(ship, at)}. She lies ${depthWords(ship.seaDepthM)} down.`,
+      CRUSHED_JOURNEY,
+    ],
+  };
+}
+
+/** Another ship in the ice's story (the Endurance's). */
+function crushedCrossoverEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  name: string,
+  realName: string,
+  different: string,
+  outcome: OutcomeId
+): EndWords {
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: `The ${name} stayed afloat!`,
+      lines: [
+        "The ice squeezed her and let her go, and she floated among the floes.",
+        `The real ${realName} sank when the ice let her go, and all 28 of her crew came home. ${different}`,
+      ],
+    };
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  return {
+    outcome,
+    title: `${name} sank at ${storyClockText(ship, at)}`,
+    lines: [
+      `The ice squeezed her for weeks, and she sank when it let her go. She lies ${depthWords(ship.seaDepthM)} down.`,
+      `Just like the real ${realName}. ${different}`,
     ],
   };
 }
@@ -3339,7 +3491,9 @@ function crossoverEnd(
                   ? "the big bomb"
                   : ship.cause === "adrift"
                     ? "the fire"
-                    : "the iceberg";
+                    : ship.cause === "crushed"
+                      ? "the ice"
+                      : "the iceberg";
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9): in real life she struck, and floated.
   const swapped = real.rammer?.kind === ship.id;
@@ -3385,6 +3539,9 @@ function crossoverEnd(
         `Just like the real ${realName}, she stayed afloat. ${different}`,
       ],
     };
+  // The ice (the Endurance's month in the pack): weeks, not minutes.
+  if (ship.cause === "crushed")
+    return crushedCrossoverEnd(track, ship, name, realName, different, outcome);
   // The story's own ship stayed afloat (the Olympic): say so (R14, R15).
   // The Storstad struck by the Empress: she really stayed afloat.
   const survived = STORY_SURVIVED.includes(real.id) || swapped;
@@ -3700,6 +3857,8 @@ export function historyNote(
       return `This never really happened: in real life it was the ${ship.name} that bumped into the ${END_NAME[real.id] ?? real.name}. ${historyNote(real)}`;
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
+  if (ship.id === "endurance")
+    return "What really happened: the Endurance sank on 21 November 1915, and everyone survived. In 2022 explorers found her 3,008\u00a0m down, sitting upright, her name still in gold letters on her stern.";
   if (ship.id === "triumph")
     return "What really happened: a fuel pipe leaked, and the fire started by accident. Nobody was hurt, and all 4,229 people on board got home. The ship was fixed and sailed again, and in 2019 she got a new name, Carnival Sunrise. She is still sailing today.";
   if (ship.id === "heritage")

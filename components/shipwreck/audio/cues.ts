@@ -243,6 +243,17 @@ export const TRIUMPH_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
   NORMANDIE_EVENT_CUES;
 
 /**
+ * The Endurance's month in the ice: no crash at the first event, but the
+ * floes' groan (a creak); her boats lowered to the ice and her light going
+ * out keep the shared cues; no rockets. Her ice's own sounds are task 3's.
+ */
+export const ENDURANCE_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: "creak",
+  rocket: undefined,
+};
+
+/**
  * The air raid (the Arizona's morning, spec R11): each formation is a
  * propeller drone flying over (`planes`, scheduled from `ARIZONA_BOMB`,
  * the first at the alarm), each near miss and the big bomb a falling
@@ -296,6 +307,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "empress") return EMPRESS_EVENT_CUES;
   if (ship === "heritage") return HERITAGE_EVENT_CUES;
   if (ship === "triumph") return TRIUMPH_EVENT_CUES;
+  if (ship === "endurance") return ENDURANCE_EVENT_CUES;
   return EVENT_CUES;
 }
 

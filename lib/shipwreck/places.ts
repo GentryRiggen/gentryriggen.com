@@ -42,6 +42,12 @@ import {
 } from "./ships/poseidon";
 import { titanic } from "./ships/titanic";
 import { TRIUMPH_ENGINE_AFT, triumph } from "./ships/triumph";
+import {
+  ENDURANCE_BH,
+  ENDURANCE_DECKS,
+  ENDURANCE_ENGINE,
+  endurance,
+} from "./ships/endurance";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -210,6 +216,9 @@ export const ASPHALT_PLACE_IDS = [
   "lifeboat",
 ] as const;
 
+/** The Endurance's places (task 4 adds to them). */
+export const ENDURANCE_PLACE_IDS = ["ritz", "engine-room", "wheel"] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -227,7 +236,8 @@ export type PlaceId =
   | (typeof STORSTAD_PLACE_IDS)[number]
   | (typeof HERITAGE_PLACE_IDS)[number]
   | (typeof ASPHALT_PLACE_IDS)[number]
-  | (typeof TRIUMPH_PLACE_IDS)[number];
+  | (typeof TRIUMPH_PLACE_IDS)[number]
+  | (typeof ENDURANCE_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1587,6 +1597,52 @@ export const TRIUMPH_PLACES: Record<(typeof TRIUMPH_PLACE_IDS)[number], Place> =
     },
   };
 
+/**
+ * The Endurance's places (ours, from her data): the Ritz, the hold where
+ * the men lived and slept that winter; her engine room; and her wheel, on
+ * her deck aft. Task 4 adds to them.
+ */
+const E_RITZ_X = (ENDURANCE_BH.bunkers + ENDURANCE_BH.ritz) / 2;
+const E_ENGINE_X = (ENDURANCE_BH.afterHold + ENDURANCE_BH.engine) / 2;
+const E_WHEEL_X = -17;
+const E_LOWER = ENDURANCE_DECKS.find((d) => d.name === "Lower")!.z;
+
+export const ENDURANCE_PLACES: Record<
+  (typeof ENDURANCE_PLACE_IDS)[number],
+  Place
+> = {
+  ritz: {
+    id: "ritz",
+    label: "The Ritz",
+    fact: "The men turned this hold into their home for the long winter in the ice. They called it the Ritz, after a fancy hotel, and each had a little cubicle to sleep in.",
+    at: [E_RITZ_X, 0, E_LOWER + 1.4],
+    floorZ: E_LOWER,
+    compartmentId: "ritz",
+    interior: true,
+    view: [-8, 9, 4],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "A small steam engine turned her propeller when there was open water. When the ice held her tight, it could not push her free.",
+    at: [E_ENGINE_X, 0, 2.4],
+    floorZ: 0.8,
+    compartmentId: ENDURANCE_ENGINE,
+    interior: true,
+    view: [-8, 9, 4],
+  },
+  wheel: {
+    id: "wheel",
+    label: "Ship's Wheel",
+    fact: "She was steered from a big wooden wheel at her back. Later the crew carried the little wheel-house across the ice to their camp and used it as a kitchen.",
+    at: [E_WHEEL_X, 0, deckZAt("Main", E_WHEEL_X, endurance) + 1.4],
+    floorZ: deckZAt("Main", E_WHEEL_X, endurance),
+    compartmentId: null,
+    interior: false,
+    view: [-10, -9, 5],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -1609,6 +1665,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   arizona: ARIZONA_PLACE_IDS.map((id) => ARIZONA_PLACES[id]),
   heritage: HERITAGE_PLACE_IDS.map((id) => HERITAGE_PLACES[id]),
   asphalt: ASPHALT_PLACE_IDS.map((id) => ASPHALT_PLACES[id]),
+  endurance: ENDURANCE_PLACE_IDS.map((id) => ENDURANCE_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

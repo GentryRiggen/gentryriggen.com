@@ -28,7 +28,7 @@ import {
   sinceText,
   storyClockS,
 } from "@/lib/shipwreck/story";
-import { storyDay } from "@/lib/shipwreck/ships/clockLapse";
+import { storyDayText } from "@/lib/shipwreck/ships/clockLapse";
 import { walkMapFor } from "@/lib/shipwreck/walk";
 import {
   CAMERA_IDS,
@@ -352,14 +352,15 @@ export default function Hud({
               className={`${PANEL} inline-flex flex-col px-4 py-1.5`}
               aria-live="off"
             >
-              {/* A time-lapse story (the Carnival Triumph's days) names the
-                  day on its own small line, so the time fits a phone. */}
+              {/* A time-lapse story names the day on its own small line, so
+                  the time fits a phone: "Day 2" (the Carnival Triumph's),
+                  or the date ("Wed 27 Oct", the Endurance's). */}
               {ship.clockLapse && (
                 <span
                   data-testid="shipwreck-clock-day"
                   className="text-sm font-semibold uppercase tracking-wide text-sky-300 sm:text-base"
                 >
-                  Day {storyDay(ship, clockT)}
+                  {storyDayText(ship, clockT)}
                 </span>
               )}
               <span

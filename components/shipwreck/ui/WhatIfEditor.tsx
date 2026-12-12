@@ -264,6 +264,22 @@ function wordsOf(spec: ShipSpec) {
         icon: "fire" as const,
         go: "Go: start the days with these choices",
       };
+    case "crushed":
+      // The ice (the Endurance's month in the pack, or a ship in it): the
+      // squeeze opens her seams where it did; no spots to tap (her What
+      // if, "The ice lets go", R8, is task 4's toggle).
+      return {
+        lead: "The ice squeezes her until her seams open. Will she float when it lets go?",
+        group: "Her hull",
+        diagram: `${spec.name}'s side, bow to the right. Red: where the ice's squeeze opens her seams.`,
+        note: "Stern ← · → Bow. Red: seams opened by the ice. White lines: the walls between her spaces.",
+        real: "Like the real days",
+        realAria:
+          "Like the real days: the ice squeezes her, opens her seams, holds her and lets her go",
+        clear: "",
+        icon: "crushed" as const,
+        go: "Go: start the days with these choices",
+      };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
       // big bomb lands, or nowhere (spec R12). The near misses always
@@ -420,7 +436,10 @@ export default function WhatIfEditor({
   // Adrift (the Carnival Triumph's story): nothing opens her hull either,
   // so, as a fire's, no spots to tap.
   const adrift = spec.cause === "adrift";
-  const noSpots = fire || adrift;
+  // The ice (the Endurance's story): the squeeze opens her own seams, so
+  // no spots to tap either ("The ice lets go" is task 4's toggle).
+  const crushed = spec.cause === "crushed";
+  const noSpots = fire || adrift || crushed;
   // A wave ship: seven spots the wave smashes, and how big a wave.
   const wavy = spec.cause === "wave";
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
@@ -632,6 +651,7 @@ export default function WhatIfEditor({
   else if (fire) count = fireChoiceText(water, seaCocks);
   else if (adrift)
     count = fireStarts ? "The real days" : "No fire: home on time";
+  else if (crushed) count = "The real days in the ice";
   else if (torpedo) {
     count =
       hitIds.length === 0

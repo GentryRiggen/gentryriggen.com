@@ -4,6 +4,7 @@ export type IconName =
   | "back"
   | "clock"
   | "iceberg"
+  | "crushed"
   | "torpedo"
   | "storm"
   | "mine"
@@ -97,6 +98,10 @@ const PATHS: Record<IconName, string> = {
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
   iceberg:
     "M2 15h20M5 15l4-9 3 4 2-3 5 8M4 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0",
+  // A little ship's hull squeezed between two slabs of pack ice, cracks
+  // pushing in at her sides: the ice crushing her (the Endurance).
+  crushed:
+    "M8 13h8l-1.5 4h-5zM12 13V6l3 3M2 18l4-1 2-4-2-5-4 1zM22 18l-4-1-2-4 2-5 4 1zM7 11l1.2.8M17 11l-1.2.8",
   torpedo:
     "M5 9.5h10l3 2.5-3 2.5H5a2.5 2.5 0 0 1 0-5zM18 12h3M20 9.5v5M2 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   storm:

@@ -56,8 +56,16 @@ export function bedTargets(s: BedState, on: boolean) {
   // The Carnival Triumph's days adrift: a day bed, her engines following
   // her power (gone after the fire), never the Titanic's cold night tone.
   const adrift = s.ship === "triumph";
+  // The Endurance's days in the ice: a day bed too (her polar spring).
+  const ice = s.ship === "endurance";
   const day =
-    s.ship === "lusitania" || storm || morning || ocean || solent || adrift;
+    s.ship === "lusitania" ||
+    storm ||
+    morning ||
+    ocean ||
+    solent ||
+    adrift ||
+    ice;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
   const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
