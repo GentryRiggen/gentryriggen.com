@@ -530,10 +530,22 @@ describe("the Empress's foggy night (R13)", () => {
     expect(Math.max(mist.r, mist.g, mist.b)).toBeLessThan(0.05);
   });
 
-  it("is the only scene with fog on the water, with the Andrea Doria's", () => {
-    for (const id of WRECK_IDS)
-      if (id !== "empress" && id !== "doria")
-        expect(SCENE_SETTINGS[id].mist).toBeUndefined();
+  it("is the only night with fog on the water; the Andrea Doria's thins on her clock", () => {
+    for (const id of WRECK_IDS) {
+      if (id !== "empress") expect(SCENE_SETTINGS[id].mist).toBeUndefined();
+      // Her sea fog (the days pipeline's, `days.test.ts`) is hers alone.
+      if (id !== "doria") expect(SCENE_SETTINGS[id].seaFog).toBeUndefined();
+    }
+  });
+
+  it("drops the Andrea Doria's fog and place at the time button's hours", () => {
+    for (const time of ["night", "afternoon", "morning", "sunset"]) {
+      const at = sceneSettingsFor("doria", time);
+      if (at === SCENE_SETTINGS.doria) continue;
+      expect(at.seaFog).toBeUndefined();
+      expect(at.place).toBeUndefined();
+      expect(at.headingDeg).toBe(254);
+    }
   });
 
   it("drops the fog at her other hours (the time button)", () => {

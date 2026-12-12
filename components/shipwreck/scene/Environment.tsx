@@ -24,7 +24,13 @@ import {
   Vector3,
 } from "three";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
-import { GULF_DAYS, createDaysLight, daysClockS, daysLightInto } from "./days";
+import {
+  GULF_DAYS,
+  createDaysLight,
+  daysClockS,
+  daysLightInto,
+  zoneDays,
+} from "./days";
 import { polarDays } from "./polarDays";
 import type { SceneRuntime } from "./runtime";
 import { meshGeometry, useGiglio } from "./Coast";
@@ -1238,14 +1244,23 @@ function DaysEnvironment({
   const { scene, camera } = useThree();
   const heading = settings.headingDeg ?? 90;
   const light = useMemo(() => createDaysLight(), []);
-  // Her days: a polar place's worked-out sun (the Endurance's), else the
-  // Gulf's.
+  // Her days: a polar place's worked-out sun (the Endurance's), a zone-
+  // time place's with its sea fog (the Andrea Doria's), else the Gulf's.
   const polar = settings.polar;
+  const place = settings.place;
+  const seaFog = settings.seaFog;
   const date = clock.clockDate;
-  const sky = useMemo(
-    () => (polar && date ? polarDays({ ...polar, date }) : GULF_DAYS),
-    [polar, date]
-  );
+  const sky = useMemo(() => {
+    if (polar && date) return polarDays({ ...polar, date });
+    if (!place) return GULF_DAYS;
+    const c = seaFog ? new Color(seaFog.color) : null;
+    return zoneDays(
+      place,
+      seaFog && c
+        ? { night: [c.r, c.g, c.b], visibility: seaFog.visibility }
+        : undefined
+    );
+  }, [polar, date, place, seaFog]);
   const fog = useMemo(() => new FogExp2(0xc4d4e2, 0.00004), []);
   useEffect(() => {
     scene.fog = fog;
