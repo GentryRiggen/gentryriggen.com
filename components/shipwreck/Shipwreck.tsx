@@ -89,7 +89,8 @@ import {
   storyEndT,
 } from "@/lib/shipwreck/story";
 import { bowStaysOpenings, sameIds } from "@/lib/shipwreck/whatIf";
-import { isRiverCrash, isShipRammerStory } from "@/lib/shipwreck/story";
+import { tanksFullSpec } from "@/lib/shipwreck/ships/tanksFull";
+import { canPassBy, isShipRammerStory } from "@/lib/shipwreck/story";
 import {
   TEST_HOOKS_ENABLED,
   installTestHooks,
@@ -198,6 +199,11 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // Upright on the floor 3,008 m down, her name on her stern [NPR]: from
   // off her port quarter and above, along her to her bow.
   endurance: { target: [-6, 0, 4], cam: [-38, 30, 18] },
+  // On her starboard side 75 m down, her port side up about 50 m under the
+  // surface: from off her deck side, above her port side and aft of her
+  // middle, along her boat deck (her port boats still in their davits) to
+  // her bow.
+  doria: { target: [20, 0, 12], cam: [-70, 30, 70] },
 };
 
 /**
@@ -414,10 +420,11 @@ export default function Shipwreck() {
       const storstad =
         !ram && runSpec.cause === "collision" && isShipRammerStory(runSpec);
       // The river crash's What if (the Heritage's R9): the rammer's
-      // steering works, she steams past, and no hole opens on any ship.
+      // steering works, she steams past, and no hole opens on any ship;
+      // the Andrea Doria's fog (her R9): they pass the right way.
       const steeringWorks =
         storstad &&
-        isRiverCrash(runSpec) &&
+        canPassBy(runSpec) &&
         mode === "whatif" &&
         choice.steeringWorks === true;
       // The Carnival Triumph's What if (her R11): the fire never starts,
@@ -434,6 +441,13 @@ export default function Shipwreck() {
         runSpec.cause === "crushed" &&
         mode === "whatif" &&
         choice.iceLetsGo === true;
+      // The Andrea Doria's What if (her R9): her deep tanks full of sea
+      // water (her own spec, in any story): the run's mass, not its words.
+      const tanksFull =
+        storstad &&
+        !steeringWorks &&
+        mode === "whatif" &&
+        choice.tanksFull === true;
       const bowStays =
         storstad &&
         !steeringWorks &&
@@ -503,7 +517,7 @@ export default function Shipwreck() {
               seaCocks: mode === "whatif" && choice.seaCocks === true,
             }
           : {};
-      s.start(runSpec, openings, {
+      s.start(tanksFull ? tanksFullSpec(runSpec) : runSpec, openings, {
         portholesOpen,
         storm,
         torpedoes,
@@ -906,7 +920,7 @@ export default function Shipwreck() {
     !ramSpecs &&
     run.mode === "whatif" &&
     run.choice.steeringWorks === true &&
-    isRiverCrash(specFor(run.ship, run.wreck));
+    canPassBy(specFor(run.ship, run.wreck));
   // The Carnival Triumph's "The fire never starts": she got home on time.
   const noFire =
     !!run &&
@@ -950,6 +964,11 @@ export default function Shipwreck() {
             run!.mode === "real" ? "real" : (run!.choice.fireWater ?? "real"),
           seaCocks: run!.mode === "whatif" && run!.choice.seaCocks === true,
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,
+          // The Andrea Doria's tanks full of sea water (her R9).
+          tanksFull:
+            run!.mode === "whatif" &&
+            !steeredPast &&
+            run!.choice.tanksFull === true,
           // Her mine at her real spot only (the Run for Kea lesson).
           realSpot:
             run!.mode === "real" ||

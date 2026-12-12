@@ -50,6 +50,8 @@ import {
   ENDURANCE_TAFFRAIL_X,
   endurance,
 } from "./ships/endurance";
+import { DORIA_HIT_X, doria } from "./ships/doria";
+import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -228,6 +230,25 @@ export const ENDURANCE_PLACE_IDS = [
   "engine-room",
 ] as const;
 
+/** The Andrea Doria's places, bow to stern up top, then inside her. */
+export const DORIA_PLACE_IDS = [
+  "bridge",
+  "lifeboat",
+  "funnel",
+  "pools",
+  "fuel-tanks",
+  "generator-room",
+  "engine-room",
+] as const;
+
+/** The Stockholm's places. */
+export const STOCKHOLM_PLACE_IDS = [
+  "bridge",
+  "bow",
+  "engine-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -246,7 +267,9 @@ export type PlaceId =
   | (typeof HERITAGE_PLACE_IDS)[number]
   | (typeof ASPHALT_PLACE_IDS)[number]
   | (typeof TRIUMPH_PLACE_IDS)[number]
-  | (typeof ENDURANCE_PLACE_IDS)[number];
+  | (typeof ENDURANCE_PLACE_IDS)[number]
+  | (typeof DORIA_PLACE_IDS)[number]
+  | (typeof STOCKHOLM_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1690,6 +1713,151 @@ export const ENDURANCE_PLACES: Record<
   },
 };
 
+/**
+ * The Andrea Doria's places (her spec's facts; places from doria.ts and
+ * her model, `doriaRecipe.ts`): her bridge in the wheelhouse on the Sun
+ * Deck's front (x 35.6–42.6), a port lifeboat in its gravity davits (the
+ * boats every 10.6 m from x −56.5), her funnel, the first-class pool on
+ * the Boat Deck's terrace aft (x −45), the starboard fuel tanks the
+ * Stockholm's bow broke into, the generator room behind them, and her
+ * engine room. Plain facts about the ship; nothing of the people lost.
+ */
+const D_BRIDGE_X = 39;
+const D_BOAT_X = -56.5 + 10.6 * 4;
+const D_POOL_X = -45;
+const D_FUNNEL = doria.funnels[0];
+const D_TANK_TOP = doria.decks.find((d) => d.name === "Tank top")!.z;
+
+export const DORIA_PLACES: Record<(typeof DORIA_PLACE_IDS)[number], Place> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "She was steered from up here. On the foggy night her officers watched the Stockholm on the radar, a screen that can see ships in fog.",
+    at: [D_BRIDGE_X, 0, deckZAt("Sun", D_BRIDGE_X, doria) + 1.6],
+    floorZ: deckZAt("Sun", D_BRIDGE_X, doria),
+    compartmentId: null,
+    interior: false,
+    view: [-16, -22, 8],
+  },
+  lifeboat: {
+    id: "lifeboat",
+    label: "Lifeboats",
+    fact: "She had 16 steel lifeboats, eight on each side. On the real night she leaned so far that only the eight on her right side could go down.",
+    at: [D_BOAT_X, 11.2, deckZAt("Boat", D_BOAT_X, doria) + 1.4],
+    floorZ: deckZAt("Boat", D_BOAT_X, doria),
+    compartmentId: null,
+    interior: false,
+    view: [-12, 26, 7],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "Her one big funnel had a red band with thin white and green lines under it, the colours of Italy's flag.",
+    at: [D_FUNNEL.x, 0, (D_FUNNEL.baseZ + D_FUNNEL.topZ) / 2],
+    floorZ: D_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-24, -30, 8],
+  },
+  pools: {
+    id: "pools",
+    label: "Pools",
+    fact: "She had three outdoor swimming pools at her back end, one for each class of passenger, on terraces that step down to her stern.",
+    at: [D_POOL_X, 0, deckZAt("Boat", D_POOL_X, doria) + 1],
+    floorZ: deckZAt("Boat", D_POOL_X, doria),
+    compartmentId: null,
+    interior: false,
+    view: [-20, -20, 12],
+  },
+  "fuel-tanks": {
+    id: "fuel-tanks",
+    label: "Fuel Tanks",
+    fact: "Her fuel tanks were here, five on each side. Near the end of her trip they were nearly empty. The Stockholm's bow broke into the ones on her right side, and the sea filled them.",
+    at: [DORIA_HIT_X + 6, -9, 6],
+    floorZ: D_TANK_TOP,
+    compartmentId: "deep-stbd",
+    interior: true,
+    view: [-14, -14, 9],
+  },
+  "generator-room": {
+    id: "generator-room",
+    label: "Generator Room",
+    fact: "Her generators made electricity for the whole ship here. The Stockholm's bow reached this room too, and it filled with water.",
+    at: [midOf(doria, "generator"), 0, 6],
+    floorZ: D_TANK_TOP,
+    compartmentId: "generator",
+    interior: true,
+    view: [-14, -18, 9],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "Big steam turbines turned her two propellers. She could go 23 knots, fast for a ship of her day.",
+    at: [midOf(doria, "engine"), 0, 6],
+    floorZ: D_TANK_TOP,
+    compartmentId: "engine",
+    interior: true,
+    view: [-14, -18, 9],
+  },
+};
+
+/**
+ * The Stockholm's places (her spec's facts; places from stockholm.ts and
+ * her model, `stockholmRecipe.ts`): her bridge in the wheelhouse on the
+ * Boat Deck's front (about x 29), her ice-strong bow that struck the
+ * Doria, her engine room and her funnel.
+ */
+const SH_BRIDGE_X = 29;
+const SH_BOW_X = Math.round((STOCKHOLM_BH[1] + 3) * 10) / 10;
+const SH_FUNNEL = stockholm.funnels[0];
+const SH_TANK_TOP = stockholm.decks.find((d) => d.name === "Tank top")!.z;
+
+export const STOCKHOLM_PLACES: Record<
+  (typeof STOCKHOLM_PLACE_IDS)[number],
+  Place
+> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "She was steered from up here. In the fog her officers watched the Andrea Doria on the radar, but they guessed wrong which way she was going.",
+    at: [SH_BRIDGE_X, 0, deckZAt("Boat", SH_BRIDGE_X, stockholm) + 1.6],
+    floorZ: deckZAt("Boat", SH_BRIDGE_X, stockholm),
+    compartmentId: null,
+    interior: false,
+    view: [-14, -18, 7],
+  },
+  bow: {
+    id: "bow",
+    label: "Ice Bow",
+    fact: "Her bow was built extra strong, to push through ice. In the crash it was crushed flat, but she stayed afloat.",
+    at: [SH_BOW_X, 0, deckZAt("Upper", SH_BOW_X, stockholm) + 1],
+    floorZ: deckZAt("Upper", SH_BOW_X, stockholm),
+    compartmentId: null,
+    interior: false,
+    view: [14, -16, 6],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "She was a motor ship: big diesel engines, like a truck's but as tall as a house, turned her propellers.",
+    at: [midOf(stockholm, "engine"), 0, 5],
+    floorZ: SH_TANK_TOP,
+    compartmentId: "engine",
+    interior: true,
+    view: [-14, -16, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "Her one short funnel was painted yellow, her company's colour.",
+    at: [SH_FUNNEL.x, 0, (SH_FUNNEL.baseZ + SH_FUNNEL.topZ) / 2],
+    floorZ: SH_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-20, -24, 7],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -1713,6 +1881,8 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   heritage: HERITAGE_PLACE_IDS.map((id) => HERITAGE_PLACES[id]),
   asphalt: ASPHALT_PLACE_IDS.map((id) => ASPHALT_PLACES[id]),
   endurance: ENDURANCE_PLACE_IDS.map((id) => ENDURANCE_PLACES[id]),
+  doria: DORIA_PLACE_IDS.map((id) => DORIA_PLACES[id]),
+  stockholm: STOCKHOLM_PLACE_IDS.map((id) => STOCKHOLM_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

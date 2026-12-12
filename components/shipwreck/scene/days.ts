@@ -1,6 +1,11 @@
 import { storyClockS } from "@/lib/shipwreck/ships/clockLapse";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
-import type { LinearRGB, SunAngles } from "./settings";
+import {
+  mistDensity,
+  sunPositionInto,
+  type LinearRGB,
+  type SunAngles,
+} from "./settings";
 
 /**
  * Days and nights (spec R4; README "The Carnival Triumph's days"): the
@@ -283,6 +288,84 @@ export interface DaysSky {
   keys: readonly DaysKey[];
   dayFrom: number;
   dayTo: number;
+  /** Fog over the sea that thins on her clock (`applyDaysFog`). */
+  fog?: DaysFog;
+}
+
+/**
+ * Fog over the sea that thins on her clock (the Andrea Doria's night;
+ * README "The Andrea Doria's night"): how far one sees through it at
+ * clock times, and its colour on a dark night.
+ */
+export interface DaysFog {
+  /** Its colour at night (linear RGB); the day lights it grey. */
+  night: LinearRGB;
+  /**
+   * Visibility (m, `mistDensity`'s) at clock times (seconds after
+   * midnight on her first day), rising; log-interpolated between, the
+   * first before it, and gone (clear) after the last.
+   */
+  visibility: readonly (readonly [number, number])[];
+}
+
+/** Fog this thick or thicker hides the sky (the sky is the fog). */
+export const FOG_HIDES_SKY_M = 1500;
+/** Fog this thin or thinner leaves the sky as it is. */
+export const FOG_CLEAR_SKY_M = 20000;
+
+/** How far one sees through `fog` at a clock time (m; Infinity: none). */
+export function fogVisibilityM(fog: DaysFog, clockS: number): number {
+  const v = fog.visibility;
+  if (v.length === 0 || clockS > v[v.length - 1][0]) return Infinity;
+  if (clockS <= v[0][0]) return v[0][1];
+  let i = 0;
+  while (clockS > v[i + 1][0]) i += 1;
+  const [t0, m0] = v[i];
+  const [t1, m1] = v[i + 1];
+  const k = (clockS - t0) / Math.max(1e-6, t1 - t0);
+  return Math.exp(Math.log(m0) + (Math.log(m1) - Math.log(m0)) * k);
+}
+
+/** The fog's colour now (scratch: `applyDaysFog` only). */
+const FOG_NOW: [number, number, number] = [0, 0, 0];
+
+/**
+ * The fog at a clock time over the light (`out`, after the keys): the
+ * haze pushed in to `mistDensity` of its visibility, and the sky, its
+ * dawn glow, the stars and the sun's light given to the fog by how thick
+ * it is (all of them at `FOG_HIDES_SKY_M`, none by `FOG_CLEAR_SKY_M`,
+ * log between). Its colour is its night colour in the dark, the grey of
+ * the horizon's brightness by day. No allocation.
+ */
+export function applyDaysFog(
+  fog: DaysFog,
+  clockS: number,
+  out: DaysLight
+): DaysLight {
+  const v = fogVisibilityM(fog, clockS);
+  if (!Number.isFinite(v)) return out;
+  out.fogDensity = Math.max(out.fogDensity, mistDensity(v));
+  const s = Math.min(
+    1,
+    Math.max(
+      0,
+      Math.log(FOG_CLEAR_SKY_M / v) /
+        Math.log(FOG_CLEAR_SKY_M / FOG_HIDES_SKY_M)
+    )
+  );
+  const h = out.horizon;
+  const lum = 0.2126 * h[0] + 0.7152 * h[1] + 0.0722 * h[2];
+  for (let i = 0; i < 3; i += 1)
+    FOG_NOW[i] =
+      fog.night[i] + (Math.max(fog.night[i], lum) - fog.night[i]) * out.day;
+  for (let i = 0; i < 3; i += 1) {
+    out.horizon[i] += (FOG_NOW[i] - out.horizon[i]) * s;
+    out.zenith[i] += (FOG_NOW[i] * 0.85 - out.zenith[i]) * s;
+    out.glow[i] *= 1 - s;
+  }
+  out.stars *= 1 - s;
+  out.sunIntensity *= 1 - 0.6 * s;
+  return out;
 }
 
 /** The Carnival Triumph's days in the Gulf (above). */
@@ -337,7 +420,51 @@ export function daysLightInto(
   out.sunDir[0] = Math.cos(rel) * Math.cos(el);
   out.sunDir[1] = Math.sin(el);
   out.sunDir[2] = Math.sin(rel) * Math.cos(el);
+  if (sky.fog) applyDaysFog(sky.fog, clockS, out);
   return out;
+}
+
+/**
+ * A place whose clock keeps a time zone (the Andrea Doria's night off
+ * Nantucket: Eastern Daylight Time): its latitude, longitude (+ east),
+ * the zone's offset from UTC (hours) and the date of her first day.
+ */
+export interface ZonePlace {
+  latDeg: number;
+  lonDeg: number;
+  utcOffsetH: number;
+  date: { year: number; month: number; day: number };
+}
+
+/**
+ * The sun at a clock time (seconds after midnight on her first day, zone
+ * time; later days past 86,400) at `place`, worked out (`sunPositionInto`,
+ * NOAA's), written into `out`. No allocation.
+ */
+export function zoneSunInto(
+  place: ZonePlace,
+  clockS: number,
+  out: SunAngles
+): SunAngles {
+  const { year, month, day } = place.date;
+  const utcMs =
+    Date.UTC(year, month - 1, day) + (clockS - place.utcOffsetH * 3600) * 1000;
+  return sunPositionInto(place.latDeg, place.lonDeg, utcMs, out);
+}
+
+/**
+ * A story's days at a zone-time place (the Andrea Doria's): her sun
+ * worked out there, the Gulf's keys (night, blue hour, sunrise, golden
+ * hour, day), and her sea fog when she has one.
+ */
+export function zoneDays(place: ZonePlace, fog?: DaysFog): DaysSky {
+  return {
+    sunInto: (clockS, out) => zoneSunInto(place, clockS, out),
+    keys: DAYS_KEYS,
+    dayFrom: GULF_DAYS.dayFrom,
+    dayTo: GULF_DAYS.dayTo,
+    ...(fog ? { fog } : {}),
+  };
 }
 
 /**

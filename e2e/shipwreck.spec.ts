@@ -2093,6 +2093,132 @@ test("the Atlantic Asphalt crash with another ship: the Titanic at the wharf pla
   expect(errors).toEqual([]);
 });
 
+test("the Andrea Doria's real night: the Stockholm out of the fog, about 1,660 saved, and she rolls over the next morning (1.46)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-doria").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "doria"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(end).toContainText("About 1,660 people were saved!");
+  await expect(end).toContainText("after the Stockholm hit her");
+  // The next morning, on her clock (eleven hours by lapse physics, R5/R6).
+  await expect(end).toContainText(/At 1\d:\d\d\sAM she rolled over and sank/);
+  await expect(end).toContainText("on her right side");
+  // An accident: the rescue, never numbers of people lost (R11).
+  await expect(end).not.toContainText(/died|killed|lost/);
+  const real = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(real.eventsSeen).toContain("collision");
+  expect(errors).toEqual([]);
+});
+
+test('the Andrea Doria\'s What if: "They pass the right way" and she makes New York (1.46)', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  const end = page.getByTestId("shipwreck-end");
+  // Both ships turn right and pass port to port.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-doria").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  const steering = page.getByTestId("whatif-steering");
+  await expect(steering).toHaveAttribute("aria-pressed", "true");
+  await expect(steering).toHaveText("They turn the wrong way");
+  await steering.click();
+  await expect(steering).toHaveText("They pass the right way");
+  await expect(page.getByTestId("whatif-tanks")).toBeDisabled();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("She made it to New York!");
+  const safe = await page.evaluate(() => ({
+    kinds: window.__shipwreck!.getEvents!().map((e) => e.kind),
+    listDeg: window.__shipwreck!.getState!().listDeg,
+  }));
+  expect(safe.kinds).not.toContain("collision");
+  expect(Math.abs(safe.listDeg)).toBeLessThan(1);
+  expect(errors).toEqual([]);
+});
+
+test("the Andrea Doria's What if: her tanks filled with sea water, she leans less and stays afloat (1.46)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  const end = page.getByTestId("shipwreck-end");
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-doria").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  const tanks = page.getByTestId("whatif-tanks");
+  await expect(tanks).toHaveText("Tanks empty");
+  await tanks.click();
+  await expect(tanks).toHaveText("Tanks filled with sea water");
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(end).toContainText("With her fuel tanks full of sea water");
+  expect(errors).toEqual([]);
+});
+
+test("the Stockholm crash with other ships: the Titanic in the Andrea Doria's night plays to an end card, and the Stockholm struck by the Andrea Doria starts (1.46)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-wreck-button").click();
+  await page.getByTestId("shipwreck-wreck-doria").click();
+  await page.getByTestId("shipwreck-sink-like").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().wreck)).toBe(
+    "doria"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("Stockholm");
+  // The Stockholm, struck by the Andrea Doria instead (her only story).
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-stockholm").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const state = await page.evaluate(() => window.__shipwreck!.getState!());
+  expect(state.ship).toBe("stockholm");
+  expect(state.wreck).toBe("doria");
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toContainText("Andrea Doria");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

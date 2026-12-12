@@ -48,6 +48,8 @@ import { createStoryReplayRunner } from "../storyReplay";
  * | Normandie               | floated | 3.4°        |
  * | Arizona                 | floated | 5.6°        |
  * | Endurance               | floated | 5.1°        |
+ * | Andrea Doria            | floated | 7.3°        |
+ * | Stockholm               | floated | 5.9°        |
  *
  * "Just like the real wreck" (the default, `createStoryReplayRunner`)
  * copies her own run: every ship lists her 4.98° and is towed home.
@@ -69,6 +71,7 @@ import { createStoryReplayRunner } from "../storyReplay";
  * | Normandie               | aground | on the mud at Pier 88, 23° at most      |
  * | Arizona                 | aground | settles on the harbour bottom, upright  |
  * | Endurance               | sank    | 67 min after the ice lets her go        |
+ * | Andrea Doria            | floated | the Stockholm's blow: floating steady   |
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -95,6 +98,8 @@ const IN_HER_STORY: Record<Exclude<ShipId, "triumph">, number> = {
   normandie: 3.4,
   arizona: 5.6,
   endurance: 5.1,
+  doria: 7.3,
+  stockholm: 5.9,
 };
 
 const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
@@ -111,6 +116,7 @@ const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
   normandie: "aground",
   arizona: "aground",
   endurance: "sank",
+  doria: "floated",
 };
 
 const deg = (r: number) => (r * 180) / Math.PI;

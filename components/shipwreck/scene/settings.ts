@@ -188,6 +188,33 @@ export interface SceneSettings {
    */
   polar?: { latDeg: number; lonDeg: number };
   /**
+   * Days and nights at a place whose clock keeps a time zone (the Andrea
+   * Doria's, off Nantucket on Eastern Daylight Time): her sun worked out
+   * from it for her clock (`zoneDays`). Missing: the Gulf's or `polar`'s.
+   */
+  place?: {
+    latDeg: number;
+    lonDeg: number;
+    utcOffsetH: number;
+    date: { year: number; month: number; day: number };
+  };
+  /**
+   * Fog over the sea that thins on her clock (`"days"` only; the Andrea
+   * Doria's night, `applyDaysFog`): its night colour (sRGB hex) and how
+   * far one sees through it (m) at clock times (seconds after midnight
+   * on her first day), clear after the last. Missing: no fog.
+   */
+  seaFog?: {
+    color: string;
+    visibility: readonly (readonly [number, number])[];
+  };
+  /**
+   * Her lifeboats hang plumb from their davit heads as she lies over and
+   * go down their falls to the sea clear of her low side (`plumbBoats.ts`;
+   * the Andrea Doria's night). Missing: straight down her side.
+   */
+  boatsPlumb?: true;
+  /**
    * The pack ice (the Endurance's story, `PackIce`): white floes to the
    * horizon over the sea, cut away where she floats and where leads open.
    * Her place: it stays at every hour of the time button.
@@ -233,6 +260,51 @@ export const NIGHT_DEEP_FOG = new Color(0x020a14);
  * lights would light the fog round them. Tuned on screenshots.
  */
 export const EMPRESS_MIST = { visibilityM: 600, color: "#262b31" } as const;
+
+/**
+ * Where and when the Stockholm struck the Andrea Doria (spec R2, R10):
+ * 40°30′ N 69°53′ W, off Nantucket [Hal] [WP-AD], at 11:10 PM on 25 July
+ * 1956 by her clock, read as Eastern Daylight Time (UTC−4, the clocks of
+ * New York, where both ships were bound or from). The sun's top edge
+ * then rises at about 5:31 AM (`zoneSunInto`: its centre crosses the
+ * horizon at 5:34), dawn's first light from about 4:30 and the light of
+ * day (the sun 6° down) at 5:00. Her heading at the blow: 254° true,
+ * swinging hard to port [Hal], the scene's +x.
+ */
+export const DORIA_PLACE = {
+  latDeg: 40.5,
+  lonDeg: -(69 + 53 / 60),
+  utcOffsetH: -4,
+  date: { year: 1956, month: 7, day: 25 },
+  headingDeg: 254,
+} as const;
+
+/** Seconds after midnight on 25 July 1956 of a time on her night. */
+function doriaClock(h: number, m = 0): number {
+  return (h < 12 ? 24 + h : h) * 3600 + m * 60;
+}
+
+/**
+ * The fog she ran through (spec R10, ours: no account measures it): the
+ * Empress's 600 m and colour round the blow and for the first hours;
+ * thinning from about half past midnight, so the Île de France reads lit
+ * up 1.2 km off when she comes up at about 2 AM (3.5 km: a dark hull
+ * there keeps about a third of its contrast, her lights more); a haze by
+ * dawn, and gone by half past five, the morning clear for the capsize
+ * (the photographs from the air that morning show her plainly). Between
+ * the times, log-interpolated (`fogVisibilityM`).
+ */
+export const DORIA_SEA_FOG = {
+  color: "#262b31",
+  visibility: [
+    [doriaClock(23, 10), 600],
+    [doriaClock(0, 30), 600],
+    [doriaClock(1, 30), 1500],
+    [doriaClock(2), 3500],
+    [doriaClock(3, 30), 8000],
+    [doriaClock(5, 30), 20000],
+  ],
+} as const;
 
 /** The Fitzgerald's course for Whitefish Point, true (USCG, NTSB). */
 export const FITZGERALD_HEADING_DEG = 141;
@@ -320,6 +392,19 @@ export function sunPosition(
   lonDeg: number,
   utcMs: number
 ): SunAngles {
+  return sunPositionInto(latDeg, lonDeg, utcMs, {
+    elevationDeg: 0,
+    azimuthDeg: 0,
+  });
+}
+
+/** As `sunPosition`, written into `out` (no allocation: per frame). */
+export function sunPositionInto(
+  latDeg: number,
+  lonDeg: number,
+  utcMs: number,
+  out: SunAngles
+): SunAngles {
   const jd = utcMs / 86400000 + 2440587.5;
   const T = (jd - 2451545) / 36525;
   const L0 =
@@ -362,7 +447,9 @@ export function sunPosition(
     ) /
       RAD +
     180;
-  return { elevationDeg: 90 - zen / RAD, azimuthDeg: ((az % 360) + 360) % 360 };
+  out.elevationDeg = 90 - zen / RAD;
+  out.azimuthDeg = ((az % 360) + 360) % 360;
+  return out;
 }
 
 /**
@@ -1022,6 +1109,31 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     headingDeg: 15,
     polar: { latDeg: -69.1, lonDeg: -51.3 },
     ice: true,
+  },
+  // The Andrea Doria's night off Nantucket (spec R10; README "The Andrea
+  // Doria's night"): days and nights from her story clock under her own
+  // sun (`DORIA_PLACE`, Eastern Daylight Time), the Gulf's keys (a
+  // starless dark night, dawn about 5 AM, a clear summer morning), and
+  // the sea fog of her night thinning to nothing by half past five
+  // (`DORIA_SEA_FOG`). Her heading at the blow, 254° [Hal]; the open
+  // Atlantic's blue-green water over the sand 75 m down. `sun` and `fog`
+  // are the morning's (the per-frame light replaces them).
+  doria: {
+    timeOfDay: "days",
+    sun: { elevationDeg: 45, azimuthDeg: 110 },
+    fog: "#c4d4e2",
+    underwaterFog: "#1d5a6a",
+    coast: false,
+    iceberg: false,
+    headingDeg: DORIA_PLACE.headingDeg,
+    place: {
+      latDeg: DORIA_PLACE.latDeg,
+      lonDeg: DORIA_PLACE.lonDeg,
+      utcOffsetH: DORIA_PLACE.utcOffsetH,
+      date: DORIA_PLACE.date,
+    },
+    seaFog: DORIA_SEA_FOG,
+    boatsPlumb: true,
   },
 };
 

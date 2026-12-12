@@ -72,7 +72,7 @@ interface AirRaidProps {
 }
 
 /** A plain dark propeller plane (no markings): nose +x, wings along z. */
-function planeGeometry(): BufferGeometry {
+export function planeGeometry(): BufferGeometry {
   const parts: [number, number, number, number, number, number][] = [
     // [cx, cy, cz, sx, sy, sz]
     [0, 0, 0, 10, 1.3, 1.3], // fuselage

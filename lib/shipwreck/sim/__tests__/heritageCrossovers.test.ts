@@ -34,6 +34,8 @@ import { simulate } from "../run";
  * | Normandie          | aground | 4,600 t      | 7.4° port   |
  * | Arizona            | aground | 3,500 t      | 1.3° port   |
  * | Endurance          | floated |              |             |
+ * | Andrea Doria       | aground | 4,300 t      | 1°          |
+ * | Stockholm          | aground | 3,400 t      | 0°          |
  * | Atlantic Asphalt   | floated | 12 t         | 0.1° port   |
  *
  * The Atlantic Asphalt in other wrecks: the Titanic's iceberg (390 t, her
@@ -62,6 +64,8 @@ const AT_THE_WHARF: Record<Exclude<ShipId, "heritage">, Outcome> = {
   normandie: "aground",
   arizona: "aground",
   endurance: "floated",
+  doria: "aground",
+  stockholm: "aground",
 };
 
 const ASPHALT_IN: readonly (readonly [WreckId, Outcome, string])[] = [

@@ -110,7 +110,7 @@ describe("dive finds", () => {
   });
 
   it("is empty for a ship without finds", () => {
-    expect(findsFor("andrea-doria" as ShipId)).toEqual([]);
+    expect(findsFor("mary-rose" as ShipId)).toEqual([]);
   });
 });
 
@@ -169,6 +169,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   wonder: ["name", "ultimate-abyss", "aquatheater", "pod"],
   // The Endurance's spec (R10): her wreck as filmed in 2022.
   endurance: ["name", "wheel", "anchor", "porthole", "foremast", "sea-lily"],
+  // The Andrea Doria's spec (R14): her wreck as divers find it today.
+  doria: ["name", "statue", "bell", "china", "pool", "anemones", "nets"],
 };
 
 /**
@@ -209,6 +211,7 @@ function specSources(): Set<string> {
     ...urls(
       block(read("2026-12-11-shipwreck-endurance-design.md"), "## Sources")
     ),
+    ...urls(block(read("2026-12-12-shipwreck-doria-design.md"), "## Sources")),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),
@@ -271,9 +274,11 @@ describe("dive sites", () => {
 
   it("gives nets only to the sourced wrecks", () => {
     for (const site of Object.values(DIVE_SITES))
-      if (site && !["lusitania", "carpathia"].includes(site.story))
+      if (site && !["lusitania", "carpathia", "doria"].includes(site.story))
         expect(site.nets).toEqual([]);
     expect(DIVE_SITES.lusitania?.nets.length).toBeGreaterThan(0);
+    // Trawl nets on the Andrea Doria's davits [NJS].
+    expect(DIVE_SITES.doria?.nets.length).toBeGreaterThan(0);
   });
 
   it("loses the wood only on old salt-water wrecks", () => {
@@ -285,12 +290,12 @@ describe("dive sites", () => {
     expect(DIVE_SITES.poseidon?.woodGone).toBe(false);
     for (const site of Object.values(DIVE_SITES))
       if (site?.woodGone) expect(site.age).toBeGreaterThanOrEqual(0.9);
-    expect(siteFor("andrea-doria" as ShipId, 500).woodGone).toBe(false);
+    expect(siteFor("mary-rose" as ShipId, 500).woodGone).toBe(false);
   });
 
   it("falls back to plain dark water for a story without data", () => {
-    const s = siteFor("andrea-doria" as ShipId, 500);
-    expect(s.story).toBe("andrea-doria");
+    const s = siteFor("mary-rose" as ShipId, 500);
+    expect(s.story).toBe("mary-rose");
     expect(s.realDepthM).toBe(500);
     expect(s.life).toEqual([]);
     expect(s.nets).toEqual([]);

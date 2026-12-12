@@ -249,38 +249,71 @@ const ENDURANCE = [
     view: { camera: "bow-port", livery: "fun-sealer-red" },
   },
 ];
+// The Andrea Doria (she does not break): her port bow, the funnel, the
+// pools aft from over her starboard quarter and from high astern, keel up
+// (twin screws), her line's later white hull and a fun paint (shot last:
+// the paint stays).
+const DORIA = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "side-port-day", view: { camera: "side-port" } },
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "pools-day", view: { camera: "park" } },
+  { id: "stern-aerial-day", view: { camera: "stern-aerial" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "white-hull-bow", view: { camera: "bow", livery: "italia-white" } },
+  {
+    id: "white-hull-side",
+    view: { camera: "side", livery: "italia-white" },
+  },
+  { id: "fun-cunard", view: { camera: "bow", livery: "fun-cunard" } },
+];
+// The Stockholm (no wreck of her own): her port bow, her bow close (the
+// part the crash crushes), the funnel, keel up, a fun paint (shot last).
+const STOCKHOLM = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "ahead-day", view: { camera: "ahead" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "fun-cunard", view: { camera: "bow", livery: "fun-cunard" } },
+];
 const SHOTS =
-  ship === "endurance"
-    ? ENDURANCE
-    : ship === "triumph"
-      ? TRIUMPH
-      : ship === "asphalt"
-        ? ASPHALT
-        : ship === "heritage"
-          ? HERITAGE
-          : ship === "empress"
-            ? EMPRESS
-            : ship === "storstad"
-              ? STORSTAD
-              : ship === "olympic"
-                ? OLYMPIC
-                : ship === "britannic"
-                  ? BRITANNIC
-                  : ship === "poseidon"
-                    ? POSEIDON
-                    : ICON_CLASS.has(ship)
-                      ? ICON
-                      : ship === "wonder"
-                        ? WONDER
-                        : ship === "normandie"
-                          ? NORMANDIE
-                          : ship === "concordia"
-                            ? CONCORDIA
-                            : UNBROKEN.has(ship)
-                              ? COMMON.filter(
-                                  (s) => s.view.breakX === undefined
-                                )
-                              : COMMON;
+  ship === "doria"
+    ? DORIA
+    : ship === "stockholm"
+      ? STOCKHOLM
+      : ship === "endurance"
+        ? ENDURANCE
+        : ship === "triumph"
+          ? TRIUMPH
+          : ship === "asphalt"
+            ? ASPHALT
+            : ship === "heritage"
+              ? HERITAGE
+              : ship === "empress"
+                ? EMPRESS
+                : ship === "storstad"
+                  ? STORSTAD
+                  : ship === "olympic"
+                    ? OLYMPIC
+                    : ship === "britannic"
+                      ? BRITANNIC
+                      : ship === "poseidon"
+                        ? POSEIDON
+                        : ICON_CLASS.has(ship)
+                          ? ICON
+                          : ship === "wonder"
+                            ? WONDER
+                            : ship === "normandie"
+                              ? NORMANDIE
+                              : ship === "concordia"
+                                ? CONCORDIA
+                                : UNBROKEN.has(ship)
+                                  ? COMMON.filter(
+                                      (s) => s.view.breakX === undefined
+                                    )
+                                  : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

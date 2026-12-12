@@ -29,7 +29,12 @@ import {
   whatIfRealIds,
   whatIfSpots,
 } from "@/lib/shipwreck/sim/run";
-import { isShipRammerStory, rammerName, storyOf } from "@/lib/shipwreck/story";
+import {
+  isRiverCrash,
+  isShipRammerStory,
+  rammerName,
+  storyOf,
+} from "@/lib/shipwreck/story";
 import {
   FINISHER_LABEL,
   FIRE_WATER_CHOICES,
@@ -99,6 +104,9 @@ export interface WhatIfChoice {
   /** The Endurance's month in the ice only (her R8): a lead opens and she
    *  steams out into open water ("The ice lets go"). */
   iceLetsGo?: boolean;
+  /** The Andrea Doria's night only (her R9): her deep tanks full of sea
+   *  water ("Tanks full of sea water"). */
+  tanksFull?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -312,11 +320,15 @@ function wordsOf(spec: ShipSpec) {
       const real = whatIfRealIds(spec);
       // The Storstad's gash: the rooms it opened, a side bunker counted
       // with the room it runs beside.
+      const spots = whatIfSpots(spec);
       const n = storstad
-        ? real.filter((id) => {
-            const c = spec.compartments.find((k) => k.id === id);
-            return !c?.span || c.span.side === "centre";
-          }).length
+        ? spec.compartments.filter(
+            (c) =>
+              (!c.span || c.span.side === "centre") &&
+              strikeGroupOf(spec, c.id, spots, real).some((x) =>
+                real.includes(x)
+              )
+          ).length
         : real.length;
       const rooms = `${COUNT_WORD[n] ?? n} ${n === 1 ? "compartment" : "compartments"}`;
       // "portholes open, doors open, Storstad backs out" (a ship's name
@@ -377,6 +389,24 @@ function strikeWingsOf(
         c.toX > room.fromX + 0.01
     )
     .map((c) => c.id);
+}
+
+/**
+ * What a room's chip opens in a crash: the room and the side bunkers on
+ * the struck side beside it, as on the Empress's night; or only those
+ * bunkers when the real night broke them and left the room itself whole
+ * (the Andrea Doria's right fuel tanks, the passage between them dry).
+ */
+function strikeGroupOf(
+  spec: ShipSpec,
+  id: string,
+  spots: readonly string[],
+  real: readonly string[]
+): string[] {
+  const wings = strikeWingsOf(spec, id, spots);
+  return !real.includes(id) && wings.some((w) => real.includes(w))
+    ? wings
+    : [id, ...wings];
 }
 
 /** One, two or three drops: how much water a fire's choice pours. */
@@ -495,6 +525,9 @@ export default function WhatIfEditor({
   const river = storstad && crashToggles.some((t) => t.id === "steering");
   const [steering, setSteering] = useState(initial.steeringWorks !== true);
   const steersPast = river && !steering;
+  // The Andrea Doria's tanks (her R9): empty, as on the real night.
+  const hasTanks = storstad && crashToggles.some((t) => t.id === "tanks");
+  const [tanksEmpty, setTanksEmpty] = useState(initial.tanksFull !== true);
   // Adrift (the Carnival Triumph's days, her R11): the fire starts, as on
   // the real days; off, it never starts and she sails home on time.
   const [fireStarts, setFireStarts] = useState(
@@ -513,6 +546,7 @@ export default function WhatIfEditor({
     engines: runForKea,
     "backs-out": backsOut,
     steering,
+    tanks: tanksEmpty,
   };
   const flip: Record<MineToggle["id"] | CollisionToggle["id"], () => void> = {
     portholes: () => setPortholesOpen((v) => !v),
@@ -520,6 +554,7 @@ export default function WhatIfEditor({
     engines: () => setRunForKea((v) => !v),
     "backs-out": () => setBacksOut((v) => !v),
     steering: () => setSteering((v) => !v),
+    tanks: () => setTanksEmpty((v) => !v),
   };
   const selected = useMemo(
     () => new Set(ram ? [hitId] : ids),
@@ -569,9 +604,9 @@ export default function WhatIfEditor({
     if (steersPast) return;
     // The Storstad crash: a room's chip opens the side bunker her bow
     // breaks through on the way in, as on the real night.
-    const group = storstad ? [id, ...strikeWingsOf(spec, id, spots)] : [id];
+    const group = storstad ? strikeGroupOf(spec, id, spots, real) : [id];
     setIds((cur) =>
-      cur.includes(id)
+      group.some((x) => cur.includes(x))
         ? cur.filter((x) => !group.includes(x))
         : [...cur, ...group.filter((x) => !cur.includes(x))]
     );
@@ -608,7 +643,8 @@ export default function WhatIfEditor({
     (!fire || (water === "real" && !seaCocks)) &&
     (!adrift || fireStarts) &&
     (!crushed || iceHolds) &&
-    (!storstad || (portholesOpen && doorsStuck && backsOut && steering));
+    (!storstad ||
+      (portholesOpen && doorsStuck && backsOut && steering && tanksEmpty));
   // No damage at all is a storm ship's question too (every cover tight),
   // a rocks ship's (no tear, and she sails safely past) and an air raid's
   // (the big bomb misses, spec R12).
@@ -623,8 +659,13 @@ export default function WhatIfEditor({
     ids.length > 0;
   const ramName = ram ? `the ${shortNameOf(getShip(rammer))}` : "";
 
+  // A crash's chip is hit when anything it opens is open.
+  const chipOn = (id: string) =>
+    storstad && !ram
+      ? strikeGroupOf(spec, id, spots, real).some((x) => ids.includes(x))
+      : selected.has(id);
   const chip = (id: string, short?: string) => {
-    const on = selected.has(id);
+    const on = chipOn(id);
     return (
       <button
         key={id}
@@ -686,13 +727,13 @@ export default function WhatIfEditor({
         : ids.length === 1
           ? `Big bomb: ${spotLabel(spec, ids[0])}`
           : `${ids.length} big bombs`;
-  else if (steersPast) count = "Steering works: she steams past";
+  else if (steersPast)
+    count = isRiverCrash(spec)
+      ? "Steering works: she steams past"
+      : "They pass the right way";
   else if (storstad) {
     // A side bunker opens with its room's chip: count the chips.
-    const n = ids.filter((id) => {
-      const c = spec.compartments.find((k) => k.id === id);
-      return !c?.span || c.span.side === "centre";
-    }).length;
+    const n = chips.filter(chipOn).length;
     count = n === 0 ? "No holes yet" : `${n} ${n === 1 ? "hole" : "holes"}`;
   } else if (rocks)
     count =
@@ -1046,7 +1087,7 @@ export default function WhatIfEditor({
                     // Steering works: nothing hits her, so the rest wait.
                     disabled={steersPast && t.id !== "steering"}
                     onClick={flip[t.id]}
-                    className={`${on ? PRIMARY : SECONDARY} min-h-14 w-full whitespace-nowrap px-4 text-base disabled:cursor-not-allowed disabled:opacity-40 sm:text-lg`}
+                    className={`${on ? PRIMARY : SECONDARY} min-h-14 w-full px-4 text-base leading-tight text-balance disabled:cursor-not-allowed disabled:opacity-40 sm:text-lg`}
                   >
                     <Icon name={t.icon} className="size-7 shrink-0" />
                     {t.label(on)}
@@ -1243,6 +1284,7 @@ export default function WhatIfEditor({
                   setSeaCocks(false);
                   setBacksOut(true);
                   setSteering(true);
+                  setTanksEmpty(true);
                   setFireStarts(true);
                   setIceHolds(true);
                 }}
@@ -1313,6 +1355,7 @@ export default function WhatIfEditor({
                             doorsClosed: !doorsStuck,
                             bowStays: !backsOut,
                             ...(river ? { steeringWorks: !steering } : {}),
+                            ...(hasTanks ? { tanksFull: !tanksEmpty } : {}),
                           }
                         : hasPortholes
                           ? { ids, portholesOpen }

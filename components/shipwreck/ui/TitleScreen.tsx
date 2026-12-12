@@ -18,7 +18,12 @@ import {
   shortNameOf,
 } from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
-import { STORY_SURVIVED, rammerName, storyOf } from "@/lib/shipwreck/story";
+import {
+  STORY_SURVIVED,
+  isDoriaStory,
+  rammerName,
+  storyOf,
+} from "@/lib/shipwreck/story";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { PARENT_LINES } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
@@ -143,6 +148,9 @@ function goesLike(wreck: WreckId): string {
   const name = getShip(wreck).name;
   if (wreck === "heritage")
     return `she lies down on her side at the wharf just as the ${name} did, at the same pace.`;
+  // The Andrea Doria leaned all night and rolled over in the morning.
+  if (wreck === "doria")
+    return `she leans over through the night and rolls over and sinks in the morning just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;
@@ -180,11 +188,18 @@ export default function TitleScreen({
   const hasRammers = wreck === "olympic" && !!onRammer;
   const ram = hasRammers && isRamMode(ship, rammer) ? getShip(rammer) : null;
   // A collision story names what strikes her (HMS Hawke, the Storstad).
+  // The Andrea Doria's fog (her R9) adds how the ships turn and, for her
+  // own, her tanks.
+  const extra = !isDoriaStory(spec)
+    ? ""
+    : spec.id === "doria"
+      ? ", how the ships turn, and her tanks"
+      : ", and how the ships turn";
   const whatIf =
     spec.cause === "collision"
       ? {
           ...WHAT_IF.collision,
-          label: `What if? Choose where ${rammerName(spec)}'s bow hits`,
+          label: `What if? Choose where ${rammerName(spec)}'s bow hits${extra}`,
         }
       : WHAT_IF[spec.cause];
   // She is the story's own rammer, struck instead (the Storstad in the

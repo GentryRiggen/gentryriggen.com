@@ -53,8 +53,10 @@ const EDGE = 6;
  *  and the Carpathia and the Atlantic Asphalt lying down are named
  *  (1.39), with room for a longer row (the Legend of the Seas, 1.40). The
  *  shortest ship in the row is named however small (the 44 m Endurance
- *  standing is about 25 px tall, 1.44), last, so only where there is room. */
-const MIN_W = 32;
+ *  standing is about 25 px tall, 1.44), last, so only where there is room.
+ *  30 px since the Andrea Doria and the Stockholm widened the row (1.45),
+ *  so the 160 m Stockholm and the Carpathia lying down keep their names. */
+const MIN_W = 30;
 const MIN_H = 48;
 /** Rows a crowded name may lift before it gives way (six: the short
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the

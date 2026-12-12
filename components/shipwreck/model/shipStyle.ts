@@ -38,6 +38,59 @@ import type {
 /** The gilt of a liner's names (`textures.ts`'s default). */
 const GILT = 0xe2bf62;
 
+/** Her topsides when her paint does not say (the liners' black,
+ *  `materials.ts`). */
+const BLACK_TOPSIDES = 0x121315;
+
+/** Letters read on a ground at this contrast or more (WCAG's 3:1 for
+ *  large text). */
+export const LETTERS_READ = 3;
+
+function channel(v: number): number {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+function luminance(c: number): number {
+  return (
+    0.2126 * channel((c >> 16) & 255) +
+    0.7152 * channel((c >> 8) & 255) +
+    0.0722 * channel(c & 255)
+  );
+}
+
+/** The WCAG contrast ratio of two sRGB colours (1 to 21). */
+export function contrastRatio(a: number, b: number): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Her topsides' colour as built. */
+export function topsidesOf(r: ShipRecipe): number {
+  return r.paint?.hull?.topsides ?? BLACK_TOPSIDES;
+}
+
+/**
+ * Her own lettering's colour for a name painted BIG down her topsides:
+ * her bow letters, or, when they are painted on a strake of their own
+ * (`ShipPaint.nameGround`) and do not read on her hull, her stern's if
+ * those read better. The Andrea Doria's black bow capitals sit on her
+ * white strake, which a BIG name grows past onto her black side; her gold
+ * stern letters read there.
+ */
+export function bigLetters(r: ShipRecipe): number {
+  const style = realName(r).style;
+  const bow = style?.bow ?? GILT;
+  if (r.paint?.nameGround === undefined) return bow;
+  const stern = style?.stern ?? GILT;
+  const hull = topsidesOf(r);
+  const onBow = contrastRatio(bow, hull);
+  return onBow < LETTERS_READ && contrastRatio(stern, hull) > onBow
+    ? stern
+    : bow;
+}
+
 /** Her real name and lettering as the model draws them. */
 export function realName(r: ShipRecipe): {
   name: string;
@@ -57,11 +110,16 @@ export function styledName(
 ): { name: string; style: NameStyle | undefined } {
   const real = realName(r);
   const name = finalName(n.text) || real.name;
-  if (n.font === "hers" && n.color === "hers")
+  // Her own bow letters, or on her topsides (BIG) the ones that read there.
+  const hersBow = n.big ? bigLetters(r) : (real.style?.bow ?? GILT);
+  if (
+    n.font === "hers" &&
+    n.color === "hers" &&
+    hersBow === (real.style?.bow ?? GILT)
+  )
     return { name, style: real.style };
   const own: Partial<NameStyle> = real.style ?? {};
-  const bow =
-    n.color === "hers" ? (real.style?.bow ?? GILT) : styleHex(n.color);
+  const bow = n.color === "hers" ? hersBow : styleHex(n.color);
   const stern =
     n.color === "hers" ? (real.style?.stern ?? GILT) : styleHex(n.color);
   const style: NameStyle = {

@@ -8,9 +8,11 @@ import { SHIP_IDS } from "@/lib/shipwreck/ships";
  * Heritage and Atlantic Asphalt took it to 179 standing: the budget rose
  * by the 18 they add. 1.43's Carnival Triumph takes the row to 206 lying
  * down: the budget rises to 214, keeping a little headroom. 1.44's
- * Endurance takes it to 216 lying down: the budget rises to 224.
+ * Endurance takes it to 216 lying down: the budget rises to 224. 1.46's
+ * Andrea Doria and Stockholm take it to 236 lying down (20 more): the
+ * budget rises to 244.
  */
-const CALL_BUDGET = 224;
+const CALL_BUDGET = 244;
 
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");

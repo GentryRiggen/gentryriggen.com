@@ -138,6 +138,9 @@ const S = {
     "https://www.livescience.com/endurance-shipwreck-squat-lobster-sea-life",
   enduranceNpr:
     "https://www.npr.org/2022/03/09/1085432575/ernest-shackleton-ship-endurance-found-antarctica",
+  doriaW: "https://en.wikipedia.org/wiki/SS_Andrea_Doria",
+  doriaNjs:
+    "https://njscuba.net/dive-sites/dive-sites-contents/deep-sea-chart/andrea-doria/7/",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -252,6 +255,49 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The bottom of the Weddell Sea, near Antarctica, 3,008 m down, in icy dark water. Her wreck is a protected monument: we only look, and never touch.",
     sources: [S.enduranceW, S.enduranceRmg, S.enduranceSm, S.enduranceLs],
+  },
+
+  // The Atlantic off Nantucket, 75 m [WP-AD]: on her starboard side, her
+  // upper decks falling in [WP-AD]. Life only as her sources report it
+  // (R34): sea anemones on her hull and her teak decks [NJS], fish over
+  // her. Trawl nets draped on her boat deck's davits [NJS] and over her
+  // hull [WP-AD]. Her spec's R14.
+  doria: {
+    story: "doria",
+    place: "the Atlantic Ocean off Nantucket, near New York",
+    realDepthM: 75,
+    water: {
+      // Cold, dark green Atlantic water (ours: no colour figure found).
+      surface: 0x3d6f6a,
+      deep: 0x0e1c1e,
+      // Often murky, with strong currents [WP-AD]: ours, 3–10 m.
+      visibilityM: 6,
+      lightGoneM: 100,
+      lampScale: 2,
+    },
+    // 70 years on her side in cold water: her upper decks are falling in
+    // [WP-AD]. Her wood (ours) left as the younger wrecks' (under 0.9).
+    age: 0.8,
+    rusticles: false,
+    woodGone: false,
+    growth: "anemones",
+    sediment: 0x5e5a4e,
+    life: [
+      { kind: "small-fish", count: 30, where: "school" },
+      { kind: "anemone", count: 14, where: "hull" },
+    ],
+    // On her port (upper) side's davits along the Boat Deck (doria.ts: the
+    // boats every 10.6 m from x −56.5, the davits about 12.5 m out, the
+    // deck 23.4–23.6 m up) and over her hull aft.
+    nets: [
+      { x: -14, y: 12.5, z: 25, r: 7 },
+      { x: 7, y: 12.5, z: 25, r: 6 },
+      { x: -46, y: 12.5, z: 24.5, r: 5 },
+    ],
+    realTripDown: realTripText(75),
+    intro:
+      "The Atlantic Ocean off Nantucket, 75 m down, in cold, dark water. She lies on her right side. Divers call her the Mount Everest of diving: be calm and careful here.",
+    sources: [S.doriaW, S.doriaNjs],
   },
 
   titanic: {

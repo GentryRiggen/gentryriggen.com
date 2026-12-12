@@ -5,6 +5,7 @@ import { rampAt } from "@/lib/shipwreck/sim/waves";
 import { hitTimeS } from "@/lib/shipwreck/sim/run";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
+import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import {
   TRIUMPH_CALM_TIMES,
   TRIUMPH_TIMES,
@@ -218,6 +219,30 @@ export const EMPRESS_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
   OLYMPIC_EVENT_CUES;
 
 /**
+ * The Andrea Doria's night (her spec's R11): the Stockholm's blow the
+ * shared crunch, her low side's boats the davits, her lights, her roll
+ * and her going down the Titanic's cues. She fired no rockets. Her
+ * story's own sounds come at its times (`DORIA_CUES`), and her list
+ * creaks (`LIST_CREAK_SHIPS`).
+ */
+export const DORIA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  rocket: undefined,
+};
+
+/**
+ * The Andrea Doria's own sounds at her story's times (every run of her
+ * story where the ships meet): a liner's long whistle as the Île de
+ * France arrives at 2 AM and as she steams away at dawn, and the
+ * photographers' plane flying over in the morning.
+ */
+export const DORIA_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: DORIA_TIMES.ileDeFrance, cue: "whistle" },
+  { t: DORIA_TIMES.ileLeaves, cue: "whistle" },
+  { t: DORIA_TIMES.planes, cue: "planes" },
+];
+
+/**
  * The Atlantic Asphalt crash (the American Heritage's afternoon, spec
  * R13): the Olympic's collision sounds, the tanker's blow the same
  * crunch; nobody is shown leaving her, so no rockets or davits. Her list
@@ -319,6 +344,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "heritage") return HERITAGE_EVENT_CUES;
   if (ship === "triumph") return TRIUMPH_EVENT_CUES;
   if (ship === "endurance") return ENDURANCE_EVENT_CUES;
+  if (ship === "doria") return DORIA_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -404,6 +430,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "concordia",
   "normandie",
   "heritage",
+  "doria",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
@@ -701,6 +728,11 @@ export function createCueScheduler(
         // The Endurance's ice: its cracks, her masts' crash, the penguins.
         if (ship === "endurance" && !i.iceFree)
           for (const c of ENDURANCE_SCENE_CUES)
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.4 : 1, i, true);
+        // The Andrea Doria's night: the Île de France's whistle, the plane.
+        if (ship === "doria" && !i.noBlow)
+          for (const c of DORIA_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.4 : 1, i, true);
         // Her wave groups break on her, one per sea, centred on the group's

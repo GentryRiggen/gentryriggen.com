@@ -183,6 +183,9 @@ const SCENES = [
   "shipwreck-empress-hit",
   "shipwreck-heritage-hit",
   "shipwreck-asphalt-hit",
+  "shipwreck-doria-hit",
+  "shipwreck-stockholm-hit",
+  "shipwreck-doria-ile",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
   "shipwreck-endurance",
@@ -634,6 +637,8 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-empress") &&
         !s.startsWith("shipwreck-heritage") &&
         !s.startsWith("shipwreck-asphalt") &&
+        !s.startsWith("shipwreck-doria") &&
+        !s.startsWith("shipwreck-stockholm") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
@@ -1380,6 +1385,75 @@ test.describe("Shipwreck budget: the American Heritage", () => {
     );
     expect(m.triangles, "shipwreck-asphalt-hit: triangles").toBeLessThanOrEqual(
       600_000
+    );
+  });
+});
+
+test.describe("Shipwreck budget: the Andrea Doria", () => {
+  test.setTimeout(600_000);
+
+  const at = async (page: Page, url: string, t: number) => {
+    await page.goto(url);
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate((t) => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(t);
+      h.setCamera!("cinematic");
+    }, t);
+    await page.waitForTimeout(2500);
+    return measure(page, "__shipwreckRenderInfo");
+  };
+
+  test("the Stockholm's bow in her side in the fog at the top tier: the blow, both ships in full", async ({
+    page,
+  }) => {
+    // Her foggy night (the sky drawn, the fog over it) with the Stockholm
+    // as her full model, her bow crushed in the vertex shader: like the
+    // Heritage's blow, two detailed ships and the sea's reflection.
+    const m = await at(page, "/shipwreck?scene&ship=doria&quality=high", 1.5);
+    record("shipwreck-doria-hit", m);
+    expect(m.calls, "shipwreck-doria-hit: draw calls").toBeLessThanOrEqual(160);
+    expect(m.triangles, "shipwreck-doria-hit: triangles").toBeLessThanOrEqual(
+      600_000
+    );
+  });
+
+  test("the Doria's bow in the Stockholm's side at the top tier: the Stockholm's own story", async ({
+    page,
+  }) => {
+    // The blow swapped (the Stockholm's default story): the Doria the
+    // rammer as her full model, her own bow crushed.
+    const m = await at(
+      page,
+      "/shipwreck?scene&ship=stockholm&quality=high",
+      1.5
+    );
+    record("shipwreck-stockholm-hit", m);
+    expect(m.calls, "shipwreck-stockholm-hit: draw calls").toBeLessThanOrEqual(
+      160
+    );
+    expect(
+      m.triangles,
+      "shipwreck-stockholm-hit: triangles"
+    ).toBeLessThanOrEqual(600_000);
+  });
+
+  test("the Île de France lit up off her at 2:20 AM at the top tier", async ({
+    page,
+  }) => {
+    // Her list at 2:20 AM (shown 2000 s): her starboard boats down and
+    // rowing, the Île de France standing off lit up (one mesh and one
+    // points draw), the fog thinning.
+    const m = await at(page, "/shipwreck?scene&ship=doria&quality=high", 2000);
+    record("shipwreck-doria-ile", m);
+    expect(m.calls, "shipwreck-doria-ile: draw calls").toBeLessThanOrEqual(160);
+    expect(m.triangles, "shipwreck-doria-ile: triangles").toBeLessThanOrEqual(
+      450_000
     );
   });
 });

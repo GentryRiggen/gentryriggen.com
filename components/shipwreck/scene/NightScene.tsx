@@ -44,6 +44,7 @@ import ThaliaWharf from "./ThaliaWharf";
 import TriumphScene from "./TriumphScene";
 import PackIce from "./PackIce";
 import EnduranceScene from "./EnduranceScene";
+import DoriaScene from "./DoriaScene";
 import PlacePins from "./PlacePins";
 import Rammer from "./Rammer";
 import Sea from "./Sea";
@@ -320,6 +321,15 @@ export default function NightScene({
             store={store}
             runtime={runtime}
             spec={spec}
+          />
+        )}
+        {/* The Andrea Doria's night: the Île de France lit up from
+            about 2 AM, the photographers' plane in the morning. */}
+        {story === "doria" && (
+          <DoriaScene
+            key={`doria-${spec.id}`}
+            store={store}
+            runtime={runtime}
           />
         )}
         {spec.hoses && (

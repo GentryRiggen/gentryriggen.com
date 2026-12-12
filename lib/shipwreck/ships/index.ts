@@ -27,6 +27,8 @@ import { poseidon } from "./poseidon";
 import { titanic } from "./titanic";
 import { triumph } from "./triumph";
 import { endurance } from "./endurance";
+import { doria } from "./doria";
+import { stockholm } from "./stockholm";
 import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
@@ -183,6 +185,25 @@ export {
   ENDURANCE_RELEASE_T,
   ENDURANCE_TIMES,
 } from "./endurance";
+export {
+  doria,
+  A_DECK_DOWN_M2_PER_M,
+  DORIA_BH,
+  DORIA_CLOCK_LAPSE,
+  DORIA_DECKS,
+  DORIA_GM,
+  DORIA_HIT_X,
+  DORIA_HOLE_M2,
+  DORIA_LIVERIES,
+  DORIA_TANK_Y,
+  DORIA_TIMES,
+} from "./doria";
+export {
+  stockholm,
+  STOCKHOLM_BH,
+  STOCKHOLM_DECKS,
+  STOCKHOLM_LIVERIES,
+} from "./stockholm";
 
 /** Every ship the game knows, in the order the title screen lists them. */
 export const SHIP_IDS = [
@@ -205,6 +226,8 @@ export const SHIP_IDS = [
   "normandie",
   "arizona",
   "endurance",
+  "doria",
+  "stockholm",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -223,6 +246,7 @@ export const NO_WRECK_IDS = [
   "legend",
   "wonder",
   "asphalt",
+  "stockholm",
 ] as const satisfies readonly ShipId[];
 type NoWreckId = (typeof NO_WRECK_IDS)[number];
 const WRECK_ID_MATCHES: [WreckId] extends [Exclude<ShipId, NoWreckId>]
@@ -253,6 +277,8 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   normandie,
   arizona,
   endurance,
+  doria,
+  stockholm,
 };
 
 /**

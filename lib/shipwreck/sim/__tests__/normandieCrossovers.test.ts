@@ -33,6 +33,8 @@ import { simulate } from "../run";
  * | Atlantic Asphalt            | floated | 0°        | 240 t              |
  * | Arizona                     | aground | 79°       | (her own run)      |
  * | Endurance                   | floated | 0°        |                    |
+ * | Andrea Doria                | aground | 33°       |                    |
+ * | Stockholm                   | floated | 22°       |                    |
  *
  * None goes over by 6 AM but the American Heritage: a light river boat
  * with five tall decks, the hoses' water high in her houses turns her
@@ -79,6 +81,8 @@ const IN_FIRE: Record<Other, string> = {
   asphalt: "floated",
   arizona: "aground",
   endurance: "floated",
+  doria: "aground",
+  stockholm: "floated",
 };
 
 const IN_WRECK: Record<OtherWreck, string> = {
@@ -95,6 +99,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   heritage: "aground",
   arizona: "aground",
   endurance: "floated",
+  doria: "floated",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

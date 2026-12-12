@@ -61,7 +61,8 @@ describe("a ship with no wreck of her own", () => {
     expect(WRECK_IDS).not.toContain("icon");
     // Nor her sister the Legend nor the Wonder of the Seas (1.40), nor the
     // Storstad (1.38), whose story is the Empress's, nor the Atlantic
-    // Asphalt (1.39), whose story is the American Heritage's.
+    // Asphalt (1.39), whose story is the American Heritage's, nor the
+    // Stockholm (1.45), whose story is the Andrea Doria's.
     expect([...WRECK_IDS]).toEqual(
       SHIP_IDS.filter(
         (id) =>
@@ -69,14 +70,15 @@ describe("a ship with no wreck of her own", () => {
           id !== "legend" &&
           id !== "wonder" &&
           id !== "storstad" &&
-          id !== "asphalt"
+          id !== "asphalt" &&
+          id !== "stockholm"
       )
     );
     expect(isWreckId("icon")).toBe(false);
     expect(isWreckId("legend")).toBe(false);
     expect(isWreckId("wonder")).toBe(false);
     expect(isWreckId("titanic")).toBe(true);
-    expect(isWreckId("andrea-doria")).toBe(false);
+    expect(isWreckId("mary-rose")).toBe(false);
     expect(isWreckId(7)).toBe(false);
   });
 

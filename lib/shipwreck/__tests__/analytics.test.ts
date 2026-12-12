@@ -115,7 +115,7 @@ describe("shipwreck analytics", () => {
       isValidGameProps("shipwreck_start", {
         mode: "real",
         opened: 0,
-        ship: "andrea-doria",
+        ship: "mary-rose",
       })
     ).toBe(false);
     expect(
@@ -157,7 +157,7 @@ describe("shipwreck analytics", () => {
     for (const [name, props] of trackGame.mock.calls) {
       expect(isValidGameProps(name, props)).toBe(true);
     }
-    for (const ship of ["Carpathia", "andrea-doria"]) {
+    for (const ship of ["Carpathia", "mary-rose"]) {
       expect(
         isValidGameProps("shipwreck_start", { mode: "real", opened: 0, ship })
       ).toBe(false);

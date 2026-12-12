@@ -442,6 +442,9 @@ const PLACE_TRIES = 16;
 /** Growth lumps to a patch, and a patch's spread (m). */
 const PATCH_LUMPS = 8;
 const PATCH_M = 1.8;
+/** How far growth keeps off a find itself (m): it gathers round a find,
+ *  never over it (the Andrea Doria's name on her stern). */
+const FIND_CLEAR_M = 1.5;
 
 /**
  * A spot on the floor beside her (never under her): a part, a point along
@@ -751,6 +754,12 @@ export function growthSpots(
   if (!(total > 0)) return [];
   const rand = seededRandom(seed);
   const places = placesToSee(lie, spec, site);
+  // Her finds (every place to see but the first, where the sub arrives).
+  const finds = places.slice(1);
+  const onFind = (p: V3) =>
+    finds.some(
+      (f) => Math.hypot(p[0] - f[0], p[1] - f[1], p[2] - f[2]) < FIND_CLEAR_M
+    );
   const out: GrowthSpot[] = [];
   // In patches of PATCH_LUMPS, every other patch by a place to see.
   for (let patch = 0; out.length < n && patch < n; patch += 1) {
@@ -771,7 +780,7 @@ export function growthSpots(
         k === 0
           ? centre
           : upSpotNear(faces, spec, rand, centre.pos, PATCH_M, 30);
-      if (!s) continue;
+      if (!s || onFind(s.pos)) continue;
       const size =
         (0.2 + 0.45 * rand() * rand() + 0.1 * rand()) *
         GROWTH_SIZE[site.growth];

@@ -4,6 +4,7 @@ import type { SimFrame } from "@/lib/shipwreck/sim/track";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
+import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import { ENDURANCE_SCENE_CUES } from "@/components/shipwreck/scene/enduranceIce";
 import {
   ARIZONA_EVENT_CUES,
@@ -11,6 +12,8 @@ import {
   CARPATHIA_EVENT_CUES,
   CARPATHIA_GULL_RARITY,
   CUE_GAP_S,
+  DORIA_CUES,
+  DORIA_EVENT_CUES,
   EVENT_CUES,
   LUSITANIA_EVENT_CUES,
   FITZGERALD_EVENT_CUES,
@@ -187,6 +190,35 @@ describe("event to cue", () => {
     expect(EMPRESS_EVENT_CUES["boat-lowered"]).toBeUndefined();
     expect(EMPRESS_EVENT_CUES["lights-out"]).toBe("powerDown");
     expect(EMPRESS_EVENT_CUES["stern-under"]).toBe("plunge");
+  });
+
+  it("gives the Andrea Doria the crunch and her davits, no rockets", () => {
+    expect(eventCuesFor("doria")).toBe(DORIA_EVENT_CUES);
+    expect(DORIA_EVENT_CUES.collision).toBe("scrape");
+    expect(DORIA_EVENT_CUES.rocket).toBeUndefined();
+    expect(DORIA_EVENT_CUES["boat-lowered"]).toBe(EVENT_CUES["boat-lowered"]);
+  });
+
+  it("plays the Île de France's whistles and the planes at her times", () => {
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const frames = [frame(0, 0)];
+    // One list for the whole run (a new list is a new run: silent).
+    const events: SimEvent[] = [];
+    for (let t = 0; t <= DORIA_TIMES.planes + 5; t += 1)
+      s.update(events, frames, input({ t, now: 100 + t, ship: "doria" }));
+    expect(played).toEqual(DORIA_CUES.map((c) => c.cue));
+    expect(played).toEqual(["whistle", "whistle", "planes"]);
+    // Passing the right way, her night never comes.
+    const quiet: Cue[] = [];
+    const q = createCueScheduler((cue) => quiet.push(cue));
+    for (let t = 0; t <= DORIA_TIMES.planes + 5; t += 1)
+      q.update(
+        events,
+        frames,
+        input({ t, now: 100 + t, ship: "doria", noBlow: true })
+      );
+    expect(quiet).toEqual([]);
   });
 
   it("gives the Atlantic Asphalt crash the Olympic's crunch, no rockets or davits", () => {
@@ -393,7 +425,12 @@ describe("her list creaks (the Concordia)", () => {
     ({ t: 0, trimDeg: 0, listDeg, power: 1 }) as SimFrame;
 
   it("strains with her list, not just her trim", () => {
-    expect(LIST_CREAK_SHIPS).toEqual(["concordia", "normandie", "heritage"]);
+    expect(LIST_CREAK_SHIPS).toEqual([
+      "concordia",
+      "normandie",
+      "heritage",
+      "doria",
+    ]);
     expect(LIST_CREAK_FROM_DEG).toBe(5);
     expect(LIST_CREAK_FULL_DEG).toBe(40);
     const { s, played, run } = setup([], [listed(30)]);

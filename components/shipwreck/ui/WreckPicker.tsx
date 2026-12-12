@@ -254,6 +254,14 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-sky-200 via-slate-200 to-sky-600",
     light: "sun",
   },
+  // A foggy night at sea off Nantucket, to the next morning.
+  doria: {
+    icon: "collision",
+    word: "Stockholm",
+    says: "the Swedish liner Stockholm in fog at sea off Nantucket, from night to morning",
+    sky: "from-indigo-950 via-slate-900 to-sky-950",
+    light: "moon",
+  },
 };
 
 /**
@@ -275,6 +283,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   normandie: { icon: "wreck", words: "rolls over at the pier" },
   arizona: { icon: "sinks", words: "settles on the harbour bottom" },
   endurance: { icon: "sinks", words: "sinks bow first when the ice lets go" },
+  doria: {
+    icon: "sinks",
+    words: "leans over all night, then rolls over and sinks",
+  },
 };
 
 /** Spoken: "the Titanic's iceberg". */

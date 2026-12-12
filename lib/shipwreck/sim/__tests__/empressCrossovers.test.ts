@@ -36,6 +36,8 @@ import { simulate } from "../run";
  * | Normandie                   | floated | floating steady                            |
  * | Arizona                     | sank    | rolls over, gone at 24 min                 |
  * | Endurance                   | floated | a wooden hull: a little water, level       |
+ * | Andrea Doria                | floated | floating steady, level                     |
+ * | Stockholm                   | floated | floating steady, level                     |
  *
  * The Empress in each other wreck (minutes after its first event):
  *
@@ -54,6 +56,7 @@ import { simulate } from "../run";
  * | Arizona                 | aground | settles on the harbour bottom, upright   |
  * | Carnival Triumph        | floated | adrift, 5.6° list, towed to Mobile       |
  * | Endurance               | sank    | 45 s after the ice lets her go           |
+ * | Andrea Doria            | floated | the Stockholm's blow: floating steady, level |
  *
  * The Storstad in each wreck: a laden shelter-deck collier with her
  * bulkheads to the upper deck, about 1 m over her waterline, she sinks
@@ -75,6 +78,7 @@ import { simulate } from "../run";
  * | Arizona                  | aground | settles upright on the harbour bottom        |
  * | Carnival Triumph         | floated | adrift (no hole), 5.6° list, towed to Mobile |
  * | Endurance                | sank    | 26 s after the ice lets her go               |
+ * | Andrea Doria             | floated | the Stockholm's swap hits her: floating steady |
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -98,6 +102,8 @@ const IN_EMPRESS: Record<Exclude<ShipId, "empress">, Outcome> = {
   normandie: "floated",
   arizona: "sank",
   endurance: "floated",
+  doria: "floated",
+  stockholm: "floated",
 };
 
 const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
@@ -114,6 +120,7 @@ const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
   normandie: "aground",
   arizona: "aground",
   endurance: "sank",
+  doria: "floated",
 };
 
 const STORSTAD_IN: Record<WreckId, Outcome> = {
@@ -131,6 +138,7 @@ const STORSTAD_IN: Record<WreckId, Outcome> = {
   normandie: "floated",
   arizona: "aground",
   endurance: "sank",
+  doria: "floated",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

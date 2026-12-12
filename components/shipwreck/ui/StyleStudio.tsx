@@ -313,8 +313,16 @@ function NameTab({
         : facts.letters.face === "sans"
           ? "modern"
           : "classic";
-  const color =
-    name.color === "hers" ? hex(facts.letters.color) : styleCss(name.color);
+  // Her own letters: at BIG size the ones that read on her topsides.
+  const hers = name.big ? facts.letters.big : facts.letters.color;
+  const color = name.color === "hers" ? hex(hers) : styleCss(name.color);
+  // What the name sits on: her topsides, or at her real size the strake
+  // her name is painted on (the Andrea Doria's white one).
+  const onStrake = facts.ground.real !== facts.ground.big;
+  const ground =
+    !name.big && onStrake
+      ? facts.ground.real
+      : (look?.hull ?? facts.ground.big);
   return (
     <div className="flex flex-col gap-4">
       {/* Her name on a strip of her hull, as it will look. */}
@@ -325,7 +333,7 @@ function NameTab({
         data-testid="shipwreck-studio-name-preview"
         className="h-20 w-full overflow-hidden rounded-xl border border-white/10"
       >
-        <rect width={320} height={80} fill={hex(look?.hull ?? 0x121315)} />
+        <rect width={320} height={80} fill={hex(ground)} />
         <text
           x={160}
           y={42}
@@ -437,7 +445,7 @@ function NameTab({
         label="Letter colour"
         testId="shipwreck-studio-name-colors"
         value={name.color}
-        hers={facts.letters.color}
+        hers={hers}
         onPick={(c) => set({ ...name, color: c })}
       />
       {facts.canBeBig && (

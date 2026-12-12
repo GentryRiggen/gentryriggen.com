@@ -498,7 +498,16 @@ export function steeringWorksSpec(spec: ShipSpec): ShipSpec {
   if (!spec.rammer) return spec;
   let out = steeringWorksSpecs.get(spec);
   if (!out) {
-    out = { ...spec, rammer: { ...spec.rammer, passBy: true } };
+    // No blow, so nothing stops her: a way that slowed after the blow
+    // (the Andrea Doria's `headway.profile`) holds at its start.
+    const hw = spec.headway;
+    out = {
+      ...spec,
+      rammer: { ...spec.rammer, passBy: true },
+      ...(hw?.profile
+        ? { headway: { ...hw, profile: [[0, hw.startMs]] } }
+        : {}),
+    };
     steeringWorksSpecs.set(spec, out);
   }
   return out;

@@ -34,8 +34,17 @@ describe("placeLabels", () => {
       size,
       null
     );
+    // Both ships of the Andrea Doria's night are named (1.45), and the
+    // Carpathia still is in the longer row.
     expect(ls.map((l) => l.id)).toEqual(
-      expect.arrayContaining(["esb", "titanic", "carpathia"])
+      expect.arrayContaining([
+        "esb",
+        "titanic",
+        "doria",
+        "stockholm",
+        "empress",
+        "carpathia",
+      ])
     );
     expect(overlap(ls)).toBeNull();
   });

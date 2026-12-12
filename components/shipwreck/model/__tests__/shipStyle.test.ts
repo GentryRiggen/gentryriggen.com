@@ -2,7 +2,17 @@ import { Mesh, MeshStandardMaterial, type Object3D, type Texture } from "three";
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
 import { funLiveries } from "@/lib/shipwreck/ships/types";
 import type { ShipStyle } from "@/lib/shipwreck/style";
-import { bigBoard, canBeBig, styledFunnel, styledName } from "../shipStyle";
+import {
+  LETTERS_READ,
+  bigBoard,
+  bigLetters,
+  canBeBig,
+  contrastRatio,
+  realName,
+  styledFunnel,
+  styledName,
+  topsidesOf,
+} from "../shipStyle";
 import { createTitanicModel, recipeFor } from "../shipModel";
 import { styleFactsOf, studioView } from "../styleFacts";
 
@@ -203,6 +213,52 @@ describe("BIG names", () => {
     const r = recipeFor(getShip("titanic"));
     const stern = r.names.find((n) => n.where === "stern")!;
     expect(bigBoard(r, stern)).toBe(stern);
+  });
+});
+
+describe("BIG names in her own letters (1.46)", () => {
+  it.each(SHIP_IDS)(
+    "%s: her bow letters, unless they sit on a strake of their own",
+    (id) => {
+      const r = recipeFor(getShip(id));
+      const bow = realName(r).style?.bow;
+      const big = bigLetters(r);
+      if (r.paint?.nameGround === undefined) {
+        if (bow !== undefined) expect(big).toBe(bow);
+        return;
+      }
+      // On a strake (the Andrea Doria's): the letters that read on her hull.
+      expect(contrastRatio(big, topsidesOf(r))).toBeGreaterThanOrEqual(
+        LETTERS_READ
+      );
+    }
+  );
+
+  it("the Andrea Doria's: her gold stern letters down her black side, her black ones on the strake", () => {
+    const r = recipeFor(getShip("doria"));
+    const style = realName(r).style!;
+    const big = styledName(r, {
+      text: "SUPER LEO",
+      font: "hers",
+      color: "hers",
+      big: true,
+    }).style!;
+    expect(big.bow).toBe(style.stern);
+    expect(big.font).toBe(style.font);
+    const real = styledName(r, {
+      text: "SUPER LEO",
+      font: "hers",
+      color: "hers",
+      big: false,
+    }).style;
+    expect(real).toEqual(style);
+    // The studio previews her real-size name on the white strake.
+    const facts = styleFactsOf(getShip("doria"));
+    expect(facts.ground.real).not.toBe(facts.ground.big);
+    expect(
+      contrastRatio(facts.letters.color, facts.ground.real)
+    ).toBeGreaterThanOrEqual(LETTERS_READ);
+    expect(facts.letters.big).toBe(style.stern);
   });
 });
 

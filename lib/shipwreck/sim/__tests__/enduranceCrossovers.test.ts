@@ -40,6 +40,8 @@ import { simulate } from "../run";
  * | Atlantic Asphalt    | sank    | 60 s after                                |
  * | Normandie           | floated | her bridge under, floating steady         |
  * | Arizona             | sank    | 18 s after                                |
+ * | Andrea Doria        | sank    | after the ice lets her go                 |
+ * | Stockholm           | sank    | after the ice lets her go                 |
  *
  * The Endurance in each other wreck (a 44 m wooden ship struck as any
  * ship is):
@@ -59,6 +61,7 @@ import { simulate } from "../run";
  * | American Heritage         | floated | struck at the wharf, floats       |
  * | Normandie                 | floated | the hoses' water, floats          |
  * | Arizona                   | floated | the bombs, still afloat           |
+ * | Andrea Doria              | sank    | the ice lets her go               |
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -85,6 +88,8 @@ const IN_THE_ICE: Record<Exclude<ShipId, "endurance">, Outcome> = {
   asphalt: "sank",
   normandie: "floated",
   arizona: "sank",
+  doria: "sank",
+  stockholm: "sank",
 };
 
 const SHE_IN: Record<Exclude<WreckId, "endurance">, Outcome> = {
@@ -101,6 +106,7 @@ const SHE_IN: Record<Exclude<WreckId, "endurance">, Outcome> = {
   heritage: "floated",
   normandie: "floated",
   arizona: "floated",
+  doria: "sank",
 };
 
 function run(ship: ShipId, wreck: WreckId) {
@@ -147,10 +153,11 @@ describe("the Endurance in every other wreck (R7)", () => {
     (wreck) => {
       const { spec, tr } = run("endurance", wreck);
       expect(tr.outcome).toBe(SHE_IN[wreck as Exclude<WreckId, "endurance">]);
-      // The ice, its clock and her gear stay in her own story.
+      // The ice, its clock and her gear stay in her own story; the
+      // story's own date comes with it (the Andrea Doria's night).
       expect(spec.iceGrip).toBeUndefined();
       expect(spec.cargoOff).toBeUndefined();
-      expect(spec.clockDate).toBeUndefined();
+      expect(spec.clockDate).toEqual(specFor(wreck, wreck).clockDate);
       expect(spec.cause).toBe(specFor(wreck, wreck).cause);
     },
     120_000

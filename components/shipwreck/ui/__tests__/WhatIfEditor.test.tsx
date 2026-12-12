@@ -11,6 +11,7 @@ import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
+import { doria } from "@/lib/shipwreck/ships/doria";
 import { empress } from "@/lib/shipwreck/ships/empress";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { specFor } from "@/lib/shipwreck/ships";
@@ -1154,5 +1155,103 @@ describe("What if? for the Storstad crash (the Empress, spec R10)", () => {
         "What if the Empress of Ireland's bow stayed in the hole, like a plug?"
       )
     ).toBeInTheDocument();
+  });
+});
+
+describe("What if? for the Andrea Doria (her R9)", () => {
+  it("offers the Stockholm's bow chips from the real night, and three toggles", () => {
+    editor(doria);
+    expect(
+      screen.getByText("Tap where the Stockholm's bow hits. Will she float?")
+    ).toBeInTheDocument();
+    const group = screen.getByRole("group", {
+      name: "Where the Stockholm's bow hits",
+    });
+    // Her right tanks broke, the passage between them stayed dry: the
+    // tanks' chip is hit.
+    expect(
+      within(group).getByTestId("shipwreck-chip-deep")
+    ).toHaveAccessibleName("Fuel tanks: the Stockholm's bow hits here");
+    expect(
+      within(group).getByTestId("shipwreck-chip-generator")
+    ).toHaveAccessibleName("Generator room: the Stockholm's bow hits here");
+    expect(screen.queryByTestId("shipwreck-chip-deep-stbd")).toBeNull();
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "2 holes"
+    );
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAccessibleName(
+      "Like the real night: two compartments open, they turn the wrong way, tanks empty, Stockholm backs out"
+    );
+    for (const [id, text] of [
+      ["whatif-steering", "They turn the wrong way"],
+      ["whatif-tanks", "Tanks empty"],
+      ["whatif-backs-out", "Stockholm backs out"],
+    ] as const) {
+      expect(screen.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByTestId(id)).toHaveTextContent(text);
+    }
+    expect(screen.getByTestId("shipwreck-editor")).not.toHaveTextContent(
+      /river|Storstad|Hawke/
+    );
+  });
+
+  it("taps the tanks' chip off and on as the real night broke them", () => {
+    const onGo = editor(doria);
+    fireEvent.click(screen.getByTestId("shipwreck-chip-deep"));
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "1 hole"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-chip-deep"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    const choice = onGo.mock.calls[0][0] as ShipWhatIf;
+    expect([...choice.ids].sort()).toEqual(["deep-stbd", "generator"]);
+    expect(choice).toMatchObject({ steeringWorks: false, tanksFull: false });
+  });
+
+  it("passes the right way: nothing to choose, and Go goes", () => {
+    const onGo = editor(doria);
+    fireEvent.click(screen.getByTestId("whatif-steering"));
+    expect(screen.getByTestId("whatif-steering")).toHaveTextContent(
+      "They pass the right way"
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "They pass the right way"
+    );
+    expect(screen.getByTestId("whatif-tanks")).toBeDisabled();
+    expect(screen.getByTestId("whatif-backs-out")).toBeDisabled();
+    expect(screen.getByTestId("shipwreck-chip-deep")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo.mock.calls[0][0]).toMatchObject({ steeringWorks: true });
+  });
+
+  it("fills her tanks with sea water, remembers it, and the real night empties them", () => {
+    const onGo = editor(doria, { ids: ["generator"], tanksFull: true });
+    expect(screen.getByTestId("whatif-tanks")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    expect(screen.getByTestId("whatif-tanks")).toHaveTextContent(
+      "Tanks filled with sea water"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo.mock.calls[0][0]).toMatchObject({
+      ids: ["generator"],
+      tanksFull: true,
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
+    expect(screen.getByTestId("whatif-tanks")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("asks a ship in her story how they turn, not about the Doria's tanks", () => {
+    editor(specFor("titanic", "doria"));
+    expect(screen.getByTestId("whatif-steering")).toBeInTheDocument();
+    expect(screen.queryByTestId("whatif-tanks")).toBeNull();
   });
 });

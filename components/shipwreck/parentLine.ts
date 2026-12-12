@@ -39,6 +39,10 @@ export const PARENT_LINES: Record<ShipId, string> = {
     "This is the battleship USS Arizona at Pearl Harbor, Hawaii, on 7 December 1941. Planes bombed the ships in the harbour, and a bomb set off her front magazine. 1,177 sailors were lost, and many still rest aboard her: her wreck is a memorial today. This game shows only the ship, never people.",
   endurance:
     "This is the Endurance, Ernest Shackleton's wooden ship, in the Weddell Sea near Antarctica in 1915. The pack ice trapped her for months, then crushed her; her crew of 28 camped on the ice and she sank on 21 November. Everyone survived: they sailed small boats to Elephant Island, six of them sailed on to South Georgia for help, and every one of the 28 came home. Her wreck was found in 2022, 3,008 m down. This game shows only the ship.",
+  doria:
+    "This is the Italian liner Andrea Doria in July 1956, on her last night before New York. In fog off Nantucket, the Swedish liner Stockholm crashed into her side. She leaned over but stayed afloat for 11 hours while ships raced to help, and about 1,660 people were rescued; 46 people on the Andrea Doria and 5 on the Stockholm died. The next morning she rolled over and sank. Her wreck lies on its side 75 m down. This game shows only the ship.",
+  stockholm:
+    "The Stockholm was a Swedish liner. In fog in July 1956 she crashed into the Andrea Doria, which sank the next morning. Her bow was crushed and five of her crew died, but she stayed afloat, took people aboard from the Doria and went back to New York. She got a new bow and sailed for about 70 more years under other names. This game shows only the ship.",
 };
 
 /** The Titanic's line (the 1.0 line). */

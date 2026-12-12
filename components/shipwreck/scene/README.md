@@ -984,10 +984,10 @@ HMS Hawke strikes the Olympic's starboard quarter off Cowes at 12:46 PM
 GMT on 20 September 1911 (spec R10–R12, R20). The rammer's data, path
 and the ram-mode seam are in `lib/shipwreck/ram/README.md`.
 
-| File                     | What                                                                                                                                                                                                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`, a ship of the game's `model/rammerGeometry.ts`), posed by `rammerPose` every frame, her bow crushed in the vertex shader. One draw call (the Atlantic Asphalt and the American Heritage: their full models). |
-| `model/hawkeGeometry.ts` | HMS Hawke: grey hull with a ram forefoot, two funnels, two masts, gun shields fore and aft, boats. About 506 triangles, one geometry with an `aPart` attribute.                                                                                                                                           |
+| File                     | What                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`, a ship of the game's `model/rammerGeometry.ts`), posed by `rammerPose` every frame, her bow crushed in the vertex shader. One draw call (the Atlantic Asphalt, the American Heritage, the Stockholm and the Andrea Doria: their full models). |
+| `model/hawkeGeometry.ts` | HMS Hawke: grey hull with a ram forefoot, two funnels, two masts, gun shields fore and aft, boats. About 506 triangles, one geometry with an `aPart` attribute.                                                                                                                                                                            |
 
 - **Settings** (`SCENE_SETTINGS.olympic`): the Lusitania's daylight
   pipeline and haze colours, the sun worked out for the place and time
@@ -1473,3 +1473,99 @@ every size, colour and place without a mark is ours.
 - **Not done:** the wheel-house taken to Ocean Camp as its galley [S]
   stays on her; her stern lamp's glow is small at a distance; checked in
   Chromium only, not yet on an iPad.
+
+## The Andrea Doria's night
+
+The Stockholm strikes the Andrea Doria's starboard side in fog off
+Nantucket at 11:10 PM EDT on 25 July 1956; she lies over to starboard
+all night and capsizes and sinks at 10:09 AM on the 26th (the Doria
+spec; her data and boats in `lib/shipwreck/ships/doria.ts`, the
+Stockholm's in `stockholm.ts`). Her story clock runs through a lapse
+(`DORIA_CLOCK_LAPSE`): the scripted times below are her clock's, shown
+through `doriaShownAt`.
+
+| File             | What                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `doriaNight.ts`  | Pure: her clock (`doriaClockS`, `doriaShownAt`), the Île de France's size, station and pose (`ilePoseInto`), her boxes and lights (`ileBoxes`, `ileLights`), and the plane's circle (`planePoseInto`).              |
+| `DoriaScene.tsx` | The Île de France (one vertex-coloured Lambert mesh, her flood glow by `days.day`; her lights one points draw) and the plane (one mesh), mounted in her story only. Three draws.                                    |
+| `doriaShots.ts`  | Pure: her cinematic shots (`doriaShot` by shown time and her events, `doriaView`).                                                                                                                                  |
+| `rammerCrush.ts` | The full model's bow crush: wraps every material of a rammer's full model (`addBowCrush`, chaining its own `onBeforeCompile`, a `-crush` program key) to squash and crumple its forward `crushM` in her ship frame. |
+| `plumbBoats.ts`  | A boat hanging plumb under its swung-out davit head while it is lowered (`hangPlumb`) and its launch point (`plumbLaunchXZ`), for a ship listing hard (`SceneSettings.boatsPlumb`).                                 |
+
+- **Settings** (`SCENE_SETTINGS.doria`): the days pipeline on her own
+  clock and place (`DORIA_PLACE`: 40.5° N 69.9° W, EDT, 25 July 1956,
+  heading 254°): `days.ts` `zoneDays` puts the sun where it was
+  (`zoneSunInto`, `sunPositionInto`: civil dawn 5:00, top edge up about
+  5:31, centre 5:34; 49° up in the east-south-east at 10 AM). Her sea
+  fog (`DORIA_SEA_FOG`, ours: `#262b31` as the Empress's): 600 m of
+  visibility through the blow to 12:30 AM, thinning to 1.5 km at 1:30,
+  3.5 km at 2:00 (the Île de France reads at 1.2 km), 8 km at 3:30 and
+  gone by 5:30 (`fogVisibilityM`, log-interpolated). `applyDaysFog`
+  thickens the scene fog to `mistDensity` of that visibility and turns
+  the sky to the fog (stars and glow faded, the sun dimmed) where it is
+  under 1.5 km, clear from 20 km; the fog takes the day's light. The
+  time button's other hours drop her place and fog and keep her heading.
+- **The Stockholm** (`Rammer.tsx`): her full model at every tier (the
+  low tier her lighter build) in the Doria's story and ram mode, and the
+  Doria's in the Stockholm's own story (the blow swapped). Both crush:
+  `rammerCrush.ts` squashes the forward `STOCKHOLM_CRUSH_FROM` (12.94 m)
+  into a pile 4–8 m deep (`fullCrushPileM`) and crumples it (sin folds
+  in all three axes, dark streaks and tears, facet normals), as the
+  stand-in's crush (ref-02). The crush is done in her ship frame
+  (`uCrushInv`/`uCrushWorld` from `whole.matrixWorld`), so it reaches her
+  paint, deck, hull, name, panes, line meshes, anchors and instanced
+  parts alike. A crushing full model is not set back
+  (`rammerCrushBack`): her crushed stem stays at the Doria's side, as
+  the stand-in's does. The Asphalt and the Heritage do not crush
+  (`rammerFullModelCrushes`).
+- **Her boats** (`doria.ts` `BOATS`, `Effects.tsx`): her eight starboard
+  boats (the even indices) lowered from 11:40 PM to 2:15 AM by scripted
+  `boat-lowered` events, each hanging plumb under its davit head down her
+  low side (`plumbBoats.ts`: at her list a boat stowed against her side
+  would go through it), then pulling away; her port boats stay in their
+  davits. In a crossover she lowers all sixteen (`crossoverBoats`).
+- **The Île de France** (`DoriaScene.tsx`, ours to the eye: 241 m, 28 m
+  beam, a black hull, white upperworks, two red funnels with black tops,
+  no logos): she comes up from astern from 1:45 AM and stands off from
+  2:00, 1.15 km off the Doria's starboard side and 250 m aft
+  (`ILE_STATION`), keeping station on her through the night, every
+  porthole, window and deck flood lit (fogged by hand in the points
+  shader), the floods fading with the day. At dawn she steams away for
+  New York with the people she rescued, as she did (she was on her way
+  there, and docked that day, when the Doria sank): from 5:45 AM (ours,
+  `ILE_LEAVES_S`) she works up to 10 m/s ahead along her heading over
+  ten minutes of the clock (`ileLeftM`), fades from 8 km off and is gone
+  at 14 km (about 6:13 AM: `ILE_FADE_FROM_M`, `ILE_GONE_M`; her mesh
+  turns transparent only while she fades). She is never there for the
+  capsize.
+- **The plane**: from 8:00 AM a small plane circles 420 m round her at
+  230 m (`planeGeometry` from `AirRaid.tsx`), a lap every 32 s.
+- **Cameras** (`doriaShots.ts`): the title circling her in the fog; from
+  her starboard bridge wing, the Stockholm coming out of the fog (to
+  10 s before); off her starboard bow, both ships as the Stockholm
+  closes; the blow close and low (to 8 s); the Stockholm's crushed bow as
+  she backs off (to 40 s; from forward of the stem and always outside
+  the Doria's side: `rammerBowAt`); her list from her starboard bow; from
+  her first boat, high off her starboard beam over her deck tipped
+  toward us (the starboard davits emptying, the port boats high on the
+  far side); from 1:45 AM high off her port quarter, the Île de France
+  lit beyond her; dawn from 4:40 low off her bow; from 6:30 the morning
+  from the air; from 8:50 her capsize from the air off her port bow, over
+  the empty morning sea (the Île de France gone); from 20 s before her bow goes under,
+  her stern going from the air over her port quarter (Harry Trask's
+  view); then her wreck under water off her deck side (also the
+  underwater camera). "Look at the wreck" (`WRECK_VIEW.doria`) stands off
+  her deck side above her port side, along her boat deck to her bow.
+  Hull boxes for both ships (`DORIA_HULL_BOXES`, `STOCKHOLM_HULL_BOXES`).
+  The pinned story shots (`storyShotFraming`) changed in her story only.
+- **Numbers** (high tier, `e2e/perf.spec.ts`): `shipwreck-doria-hit`
+  (1.5 s after the blow, both ships as full models, the Stockholm's bow
+  crushed) 78 draws and 308,559 triangles (the Empress's blow 62 and
+  199k with the Storstad's stand-in; the Heritage's 68 and 392k);
+  `shipwreck-stockholm-hit` (the Stockholm's own story, the Doria the
+  rammer) 78 and 306,063; `shipwreck-doria-ile` (2:20 AM, her boats out
+  and the Île de France lit) 61 and 196,835. The sim's whole run is done
+  in about 12 s in Chromium: played from the start at ×30 or ×100,
+  playback never waits on it.
+- **Not done:** the words and sounds for her boats and the Île de France
+  (Task 4); checked in Chromium only, not yet on an iPad.

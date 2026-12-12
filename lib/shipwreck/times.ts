@@ -81,6 +81,12 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: a month of days in the ice",
     chip: { top: "#7fa3c4", low: "#e8eef2", sea: "#c9d6de", sun: 0.2 },
   },
+  // 11:10 PM in fog off Nantucket, to 10:09 the next morning (R5): the
+  // foggy night's chip, dawn low down.
+  doria: {
+    label: "Real: 11:10 at night, in fog, to the morning",
+    chip: { top: "#0b1220", low: "#7a6a5a", sea: "#0a1520", sun: "moon" },
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -112,6 +118,8 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   triumph: null,
   // Her days and nights pass (R5): no one made-up hour is her real one.
   endurance: null,
+  // Her night passes into the morning (R5): no one made-up hour is hers.
+  doria: null,
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

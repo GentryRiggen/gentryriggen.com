@@ -115,9 +115,11 @@ export interface FunnelRecipe {
   hasWhistle: boolean;
   /**
    * Wide bands of colour over the funnel's own (fractions of its height
-   * from its foot; the Fitzgerald's buff band). None by default.
+   * from its foot; the Fitzgerald's buff band). None by default. With
+   * `realOnly`, in her real paints only: a fun paint leaves it off (the
+   * Andrea Doria's red and green bands, her line's colours).
    */
-  stripes?: { from: number; to: number; color: number }[];
+  stripes?: { from: number; to: number; color: number; realOnly?: true }[];
   /**
    * The fleet's mark on both sides: a five-pointed star with a letter
    * ("C") on it, centred at `z` (a fraction of the height), `r` m from its
@@ -406,6 +408,12 @@ export interface ShipPaint {
   /** The port of registry on the counter (default "LIVERPOOL"). */
   port?: string;
   /**
+   * What her bow names are painted on where it is not her topsides (the
+   * Andrea Doria's white top strake forward): the Name & funnels studio's
+   * preview ground at her real size (1.46). Missing: her topsides.
+   */
+  nameGround?: number;
+  /**
    * The names' lettering (default gilt serif): painted letters, one colour
    * on the bows and another on the counter.
    */
@@ -551,6 +559,18 @@ export interface Block {
   strip?: number;
   /** The forward end rounded in plan over this length, m. */
   roundFwd?: number;
+  /**
+   * The after end rounded in plan over this length, m (the Andrea Doria's
+   * terraces stepping down round her stern); none by default.
+   */
+  roundAft?: number;
+  /**
+   * The forward end's top leaning `lean` m forward of its foot (and its
+   * foot moved `foot` m forward, for a tier standing on a leaning one),
+   * sheared in over the last `over` m: a tier carrying a raked stem up
+   * past the hull (the Andrea Doria's forecastle). None by default.
+   */
+  rakeFwd?: { lean: number; over: number; foot?: number };
   /** plating: the hull's own black plates; shade: a wall in a promenade. */
   wall: "white" | "plating" | "shade";
   /** Paint the walls this colour instead (not for "plating"). */
