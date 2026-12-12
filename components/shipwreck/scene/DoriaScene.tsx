@@ -32,7 +32,8 @@ import type { SceneRuntime } from "./runtime";
 /**
  * The Andrea Doria's night around her (spec R10; README "The Andrea
  * Doria's night"): the Île de France standing off with every light on from
- * about 2 AM (`doriaNight.ts`), and the photographers' small plane
+ * about 2 AM and steaming away for New York at dawn, fading into the haze
+ * (`doriaNight.ts`), and the photographers' small plane
  * circling over her in the morning. Three draws (four more in the sea's
  * reflection at the high tier): the liner (one lofted, vertex-coloured
  * mesh, her white upperworks and red funnels lit by her floodlights at
@@ -169,6 +170,8 @@ function buildIle() {
       );
   };
   mat.customProgramCacheKey = () => "shipwreck-ile-de-france";
+  // Fades as she steams away at dawn (opaque until then).
+  mat.opacity = 1;
   const mesh = new Mesh(geo, mat);
   mesh.name = "ile-de-france";
 
@@ -258,9 +261,17 @@ export default function DoriaScene({ store, runtime }: DoriaSceneProps) {
       ile.group.rotation.set(0, p.yaw, 0);
       const days = runtime.days;
       const night = days ? 1 - days.day : 1;
-      ile.uFlood.value = night;
+      ile.uFlood.value = night * p.shown;
+      // Fading into the morning haze as she steams away (`shown` < 1).
+      const fading = p.shown < 1;
+      if (ile.mat.transparent !== fading) {
+        ile.mat.transparent = fading;
+        ile.mat.depthWrite = !fading;
+        ile.mat.needsUpdate = true;
+      }
+      ile.mat.opacity = p.shown;
       const u = ile.lightMat.uniforms;
-      u.uLight.value = days ? days.lights : 1;
+      u.uLight.value = (days ? days.lights : 1) * p.shown;
       const fog = scene.fog;
       u.uFog.value = fog instanceof FogExp2 ? fog.density : 0;
       u.uScale.value =

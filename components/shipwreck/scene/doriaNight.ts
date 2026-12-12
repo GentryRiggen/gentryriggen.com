@@ -1,4 +1,4 @@
-import { shownAtClock } from "@/lib/shipwreck/ships/clockLapse";
+import { shownAtClock, storyClockS } from "@/lib/shipwreck/ships/clockLapse";
 import { DORIA_CLOCK_LAPSE } from "@/lib/shipwreck/ships/doria";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 
@@ -6,7 +6,9 @@ import type { BodyPose } from "@/lib/shipwreck/sim/track";
  * The Andrea Doria's night around her (spec R10; README "The Andrea
  * Doria's night"), pure of three.js: where the Île de France stands off
  * with every light on, the box-and-light plan of her stand-in, and the
- * small plane circling in the morning (the photographers). `DoriaScene`
+ * small plane circling in the morning (the photographers). She steams away
+ * for New York at dawn, as she did, long before the Doria rolls over.
+ * `DoriaScene`
  * draws them; her shots (`doriaShots.ts`) frame them.
  *
  * Times are her clock's (seconds after 11:10 PM) put on the shown clock
@@ -59,19 +61,44 @@ export const ILE_STATION: readonly [number, number] = [-250, -1150];
 /** Where she came from: astern, out of what was left of the fog. */
 const ILE_FROM: readonly [number, number] = [-4500, -1500];
 
+/**
+ * She steamed away for New York at dawn with the people she had rescued
+ * (about 5:45 AM, ours; she docked there that day [WP-AD]): long gone
+ * when the Doria rolled over. Ahead along her heading, working up to
+ * `ILE_LEAVE_MS` over `ILE_LEAVE_RAMP_S` of the clock (ours), fading out
+ * from `ILE_FADE_FROM_M` to `ILE_GONE_M` away (the morning haze).
+ */
+export const ILE_LEAVES_S = doriaShownAt(5, 45);
+export const ILE_LEAVE_MS = 10;
+export const ILE_LEAVE_RAMP_S = 600;
+export const ILE_FADE_FROM_M = 8000;
+export const ILE_GONE_M = 14000;
+
+/** How far ahead of her station she has steamed at shown time t (m). */
+export function ileLeftM(t: number): number {
+  if (t <= ILE_LEAVES_S) return 0;
+  const c =
+    storyClockS({ clockLapse: DORIA_CLOCK_LAPSE }, t) - doriaClockS(5, 45);
+  const ramp = ILE_LEAVE_RAMP_S;
+  return c < ramp
+    ? (0.5 * ILE_LEAVE_MS * c * c) / ramp
+    : 0.5 * ILE_LEAVE_MS * ramp + ILE_LEAVE_MS * (c - ramp);
+}
+
 /** Her place and heading on the sea (scene axes: x, and earth y = −z). */
 export interface IlePose {
   x: number;
   y: number;
   yaw: number;
-  /** 0 not yet come, 1 there. */
+  /** 0 not yet come (or gone), 1 there; between, fading as she leaves. */
   shown: number;
 }
 
 /**
  * The Île de France at shown time `t` round the Doria's level pose `b`
  * (her place now; the liner keeps station on her through the night),
- * written into `out`. Not shown before `ILE_COMES_S`.
+ * written into `out`. Not shown before `ILE_COMES_S`; from `ILE_LEAVES_S`
+ * she steams away ahead and fades, gone past `ILE_GONE_M`.
  */
 export function ilePoseInto(
   b: Pick<BodyPose, "x" | "y" | "yaw">,
@@ -84,14 +111,19 @@ export function ilePoseInto(
   );
   // Slowing as she comes up (ease out).
   const e = 1 - (1 - u) * (1 - u);
-  const lx = ILE_FROM[0] + (ILE_STATION[0] - ILE_FROM[0]) * e;
+  const left = ileLeftM(t);
+  const lx = ILE_FROM[0] + (ILE_STATION[0] - ILE_FROM[0]) * e + left;
   const ly = ILE_FROM[1] + (ILE_STATION[1] - ILE_FROM[1]) * e;
   const c = Math.cos(b.yaw);
   const s = Math.sin(b.yaw);
   out.x = b.x + c * lx - s * ly;
   out.y = b.y + s * lx + c * ly;
   out.yaw = b.yaw;
-  out.shown = t >= ILE_COMES_S ? 1 : 0;
+  const fade = Math.min(
+    1,
+    Math.max(0, (left - ILE_FADE_FROM_M) / (ILE_GONE_M - ILE_FADE_FROM_M))
+  );
+  out.shown = t >= ILE_COMES_S ? 1 - fade : 0;
   return out;
 }
 

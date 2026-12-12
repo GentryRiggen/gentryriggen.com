@@ -1528,9 +1528,16 @@ through `doriaShownAt`.
   beam, a black hull, white upperworks, two red funnels with black tops,
   no logos): she comes up from astern from 1:45 AM and stands off from
   2:00, 1.15 km off the Doria's starboard side and 250 m aft
-  (`ILE_STATION`), keeping station on her until the end, every porthole,
-  window and deck flood lit (fogged by hand in the points shader), the
-  floods fading with the day.
+  (`ILE_STATION`), keeping station on her through the night, every
+  porthole, window and deck flood lit (fogged by hand in the points
+  shader), the floods fading with the day. At dawn she steams away for
+  New York with the people she rescued, as she did (she was on her way
+  there, and docked that day, when the Doria sank): from 5:45 AM (ours,
+  `ILE_LEAVES_S`) she works up to 10 m/s ahead along her heading over
+  ten minutes of the clock (`ileLeftM`), fades from 8 km off and is gone
+  at 14 km (about 6:13 AM: `ILE_FADE_FROM_M`, `ILE_GONE_M`; her mesh
+  turns transparent only while she fades). She is never there for the
+  capsize.
 - **The plane**: from 8:00 AM a small plane circles 420 m round her at
   230 m (`planeGeometry` from `AirRaid.tsx`), a lap every 32 s.
 - **Cameras** (`doriaShots.ts`): the title circling her in the fog; from
@@ -1543,8 +1550,8 @@ through `doriaShownAt`.
   toward us (the starboard davits emptying, the port boats high on the
   far side); from 1:45 AM high off her port quarter, the Île de France
   lit beyond her; dawn from 4:40 low off her bow; from 6:30 the morning
-  from the air; from 8:50 her capsize from the air off her port bow, the
-  Île de France whole beyond her; from 20 s before her bow goes under,
+  from the air; from 8:50 her capsize from the air off her port bow, over
+  the empty morning sea (the Île de France gone); from 20 s before her bow goes under,
   her stern going from the air over her port quarter (Harry Trask's
   view); then her wreck under water off her deck side (also the
   underwater camera). "Look at the wreck" (`WRECK_VIEW.doria`) stands off

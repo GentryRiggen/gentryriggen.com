@@ -254,11 +254,9 @@ export function doriaView(shot: DoriaShot, ctx: ShotContext): View {
     }
     case "doria-capsize": {
       // From the air off her port bow: she rolls away onto her side, her
-      // port side and her bottom rising toward the sky, the Île de France
-      // whole beyond her (the target leans her way to hold her in frame).
-      ilePoseInto(b, ctx.t, ile);
-      const her = levelToThree(b, [10, 0, 6]);
-      const tgt = between(her, [ile.x, 6, -ile.y], 0.12, 6);
+      // port side and her bottom rising toward the sky over the empty
+      // morning sea (the Île de France left for New York at dawn).
+      const tgt = levelToThree(b, [10, m * -10, 6]);
       return { pos: levelToThree(b, [210, m * 190, 100]), target: tgt };
     }
     case "doria-going": {
