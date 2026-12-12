@@ -121,6 +121,20 @@ describe("the Endurance in the pack ice", () => {
     expect(-rest.z - endurance.seaDepthM).toBeCloseTo(endurance.bowPloughM!, 0);
   });
 
+  it("would go stern first by physics alone, without the floe's hold", () => {
+    // The honesty the docs state (README "The ice's hold"): no hold on her
+    // stern, and physics takes her down by the stern (43 s, about 40°).
+    const grip = endurance.iceGrip!;
+    const free = { ...endurance, iceGrip: { ...grip, sternHold: undefined } };
+    const t = simulate(free, free.realNight, {});
+    expect(t.outcome).toBe("sank");
+    // Her bow is under already in the ice's pose: her attitude tells it.
+    const going = t.frames.find((f) => f.t >= t.sankAtT! - 1)!;
+    expect(going.bodies[0].pitch * DEG).toBeLessThan(-25);
+    expect(t.sankAtT! - ENDURANCE_RELEASE_T).toBeGreaterThan(35);
+    expect(t.sankAtT! - ENDURANCE_RELEASE_T).toBeLessThan(50);
+  });
+
   it("plays her five weeks in a few seconds", () => {
     expect(computeMs).toBeLessThan(15_000);
   });

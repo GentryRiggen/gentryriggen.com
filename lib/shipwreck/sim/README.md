@@ -3833,8 +3833,8 @@ seconds each shown step stands for (`clockLapse`), so her weeks of
 leaking are weeks of flow. The sub-step starts at 1 s when an opening
 opens and doubles to 120 s (`GRIP_STEP_MIN_S`, `GRIP_STEP_MAX_S`), never
 across a point of the pace or a pump switch; every flow closes at most
-`FLOW_CAP` of its gap in a step, so long steps stay stable. Against 1 s
-sub-steps her water is within 1% through 27 October 16:00 and within
+`FLOW_CAP` of its gap in a step, so long steps stay stable. Measured
+once (December 2026, not a test) against 1 s sub-steps, her water is within 1% through 27 October 16:00 and within
 about 5% at every later mark, and she sinks at the same second; her run
 computes in about 1.3 s (it took 110 s before the doubling).
 

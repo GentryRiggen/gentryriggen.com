@@ -26,7 +26,8 @@ Anti-goals: the fate of the dogs or the ship's cat, shown or said, ever
 (dogs are left out of the scene and the words entirely); anything scary
 about the men (they are safe on the ice; the words say so before the ship
 goes); invented holes (every opening is one South names); a rule that
-sinks her (the ice holds her; physics sinks her).
+sinks her (the ice holds her; physics sinks her: the ice's hold on her
+stern after the release, R4, only says where the floe still holds her).
 
 ## Sources
 
@@ -146,6 +147,24 @@ South and the photographs; + roll to starboard, + pitch bow down):
 A crossover takes the pace (heave by her draught over the Endurance's)
 and the release time. Her clock-time flooding: see R5.
 
+**Amendment (Task 1, controller ruling): the floe lets go of her bow
+first.** With every stated input in its range (KG, seam and rudder-post
+areas, cargo taken off), physics alone takes her down by the stern, 43 s
+after the release at about 40° (`endurance.test.ts` pins it). Only her
+centre of gravity about 1 m further forward, which no source gives,
+would put her bow first. South says that at Ocean Camp "only her stern
+[was] showing and her bows overridden and buried by the relentless pack",
+the pack's spurs "driven through her and holding her up", and that she
+"went down bows first, her stern raised in the air" with the stern "the
+last to go underwater". So the grip's release has a second stage,
+`iceGrip.sternHold`: at `releaseT` her bow is free and her stern is held
+at its point (heave and pitch about it by physics, a hinge); the floe lets
+the stern go after 60 shown s or at 25° by the head, whichever is first
+(ours), and physics owns her from there. A rule about where the ice holds
+her, documented with the stern-first result in `endurance.ts` and the sim
+README ("The ice's hold"). Sign: in the table above, pitch is written
+negative for bow down; the code uses + bow down (the sim's convention).
+
 R5. **The time-lapse is display only, except while the ice holds her.**
 `clockLapse` (Triumph's `clockLapse.ts`) maps shown seconds to her clock,
 start 18 Oct 1915 16:30 (`clockStartS` 59,400), and the HUD, timeline,
@@ -159,7 +178,7 @@ as every ship's. Her lapse (shown → clock, ours):
 | shown | clock date/time | rate   | what                                          |
 | ----- | --------------- | ------ | --------------------------------------------- |
 | 0     | 18 Oct 16:30    | ×5     | the heel at 16:45 (shown 180)                 |
-| 300   | 18 Oct 16:55    | ×29    | held heeled; upright at 19:45                 |
+| 300   | 18 Oct 16:55    | ×34    | held heeled; upright at 19:45                 |
 | 600   | 18 Oct 19:45    | ×≈860  | days in the ice                               |
 | 1200  | 24 Oct 18:30    | ×24    | the squeeze 18:45; pumps 20:00                |
 | 1500  | 24 Oct 20:30    | ×≈277  | pumping; 25 Oct                               |
