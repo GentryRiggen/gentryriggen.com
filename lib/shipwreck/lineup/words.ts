@@ -66,7 +66,11 @@ function asLongAs(
   dim: "long" | "tall" = "long"
 ): string {
   const a = amountWords(ratio);
-  const thing = `${a.n} ${plural(a, one, many)}${tail}`;
+  // Under one (the 44 m Endurance, 1.44): "half a football field".
+  const thing =
+    a.n === "half"
+      ? `half a ${one}${tail}`
+      : `${a.n} ${plural(a, one, many)}${tail}`;
   const more = dim === "long" ? "longer" : "taller";
   if (a.how === "more") return `A bit ${more} than ${thing}.`;
   return `${a.how === "almost" ? "Almost as" : "As"} ${dim} as ${thing}.`;

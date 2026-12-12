@@ -47,15 +47,42 @@ const GAP = 4;
 /** Smaller than this on screen, a thing carries no name (unless picked):
  *  low enough that, on a wide screen, the 90 m American Heritage standing
  *  and the Carpathia and the Atlantic Asphalt lying down are named
- *  (1.39), with room for a longer row (the Legend of the Seas, 1.40), and
- *  the 44 m Endurance standing (about 25 px tall, 1.44). */
+ *  (1.39), with room for a longer row (the Legend of the Seas, 1.40). The
+ *  shortest ship in the row is named however small (the 44 m Endurance
+ *  standing is about 25 px tall, 1.44), last, so only where there is room. */
 const MIN_W = 32;
-const MIN_H = 24;
+const MIN_H = 48;
 /** Rows a crowded name may lift before it gives way (six: the short
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
  *  Carpathia's). */
 const MAX_LIFTS = 6;
+
+/** The shortest ship in the whole row, on screen or not (her length is
+ *  the longer side of her boxes, lying or standing). */
+function shortestShip(placed: readonly Placed[]): string | null {
+  let id: string | null = null;
+  let best = Infinity;
+  for (const p of placed) {
+    if (p.item.kind !== "ship") continue;
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (const b of p.boxes) {
+      x0 = Math.min(x0, b.x0);
+      x1 = Math.max(x1, b.x1);
+      y0 = Math.min(y0, b.y0);
+      y1 = Math.max(y1, b.y1);
+    }
+    const length = Math.max(x1 - x0, y1 - y0);
+    if (length < best) {
+      best = length;
+      id = p.item.id;
+    }
+  }
+  return id;
+}
 
 export function placeLabels(
   placed: readonly Placed[],
@@ -85,6 +112,7 @@ export function placeLabels(
       longest = p.item.id;
     }
   }
+  const shortest = shortestShip(placed);
   for (const p of placed) {
     let x0 = Infinity;
     let x1 = -Infinity;
@@ -103,7 +131,8 @@ export function placeLabels(
     const on = p.item.id === selected;
     const sub = p.item.subName;
     const small = w < MIN_W && h < MIN_H;
-    if (!on && p.item.id !== longest && !sub && small) continue;
+    const named = on || p.item.id === longest || p.item.id === shortest;
+    if (!named && !sub && small) continue;
     if (z.x < 0 || a.x > size.w) continue;
     const text = p.item.shortName;
     const half = labelWidth(text, sub) / 2;

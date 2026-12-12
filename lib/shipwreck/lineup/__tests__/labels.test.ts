@@ -84,6 +84,24 @@ describe("placeLabels", () => {
     expect(overlap(ls)).toBeNull();
   });
 
+  it("names the 44 m Endurance, the shortest ship, on a phone, but no other small ship (1.44)", () => {
+    const size = { w: 390, h: 844 };
+    for (const mode of ["lie", "stand"] as const) {
+      const row = layoutLineup(mode);
+      const ls = placeLabels(
+        row,
+        fitView(rowBounds(row), size.w / size.h),
+        size,
+        null
+      );
+      const ids = ls.map((l) => l.id);
+      expect(ids).toContain("endurance");
+      expect(ids).not.toContain("carpathia");
+      expect(ids).not.toContain("arizona");
+      expect(overlap(ls)).toBeNull();
+    }
+  });
+
   it("names the Icon of the Seas and the Titanic, lying, on an upright iPad and a phone", () => {
     for (const size of [
       { w: 744, h: 1133 },
