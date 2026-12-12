@@ -36,7 +36,7 @@ while she is afloat and in one piece.
 | `hydrostatics.ts` | Volume, centre and cut of a slice under any plane: each section polygon clipped (Sutherland–Hodgman), shoelace, trapezoid along x, intervals the plane crosses split 8×.                          |
 | `mass.ts`         | The lightship as mass per station: hull steel by section area, superstructure by its boxes, machinery, coal and cargo by compartment kind, tilted to `lcg`.                                       |
 | `flooding.ts`     | Cells (compartments, part-compartments after the break, boxes): level solve, orifice inflow, weir spill, downflooding, burst vents, flow caps.                                                    |
-| `body.ts`         | Rigid-body motion (heave/surge of G, pitch, roll), strip-theory added mass, linear + quadratic damping, implicit; the flows and pumps applied each step.                                          |
+| `body.ts`         | Rigid-body motion (heave/surge of G, pitch, roll), strip-theory added mass, linear + quadratic damping, implicit; the flows and pumps applied each step; the floe's hinge (`stepHinged`).         |
 | `girder.ts`       | Shear and bending moment along the length; strength profile.                                                                                                                                      |
 | `descent.ts`      | The fall (drag, glide, tumble), the bow ploughing in, the stern landing.                                                                                                                          |
 | `events.ts`       | The closed `SimEventKind` set and event thresholds.                                                                                                                                               |
@@ -3017,6 +3017,30 @@ header of `ships/asphalt.ts`): VesselFinder, IMO 9798428 [VF]; [WC];
 | Her blow              | 7 knots at 75°, her bow pressed in 40 s; approach 7.5 m (her stem's front to the riverboat's centreline), crush 8.3 m; of its 126.9 MJ, 47 MJ to the wharf and the riverboat's far side | speed and angle (R4); the rest the ram model's, the wharf pinning the riverboat (`heritageHit.test.ts`) |
 | Her crushed bow (R7)  | floods her fore peak alone (her collision bulkhead holds): about 380 t, 0.35° by the head, upright, floating steady                                                                     | `asphalt.test.ts`                                                                                       |
 
+## The Endurance's data and sources
+
+Shackleton's Endurance in the Weddell Sea, 18 October to 21 November 1915
+(spec `docs/superpowers/specs/2026-12-11-shipwreck-endurance-design.md`,
+rulings R1–R7; every number and its source is in the header of
+`ships/endurance.ts`). Sources: Shackleton, _South_ (1919) [S];
+Wikipedia, "Endurance (1912 ship)" [WP]; Tuhkuri, "Why did Endurance
+sink?", _Polar Record_ (2025) [PR]; Royal Museums Greenwich [RMG]; NPR
+[NPR]; Frank Hurley's photographs.
+
+| Value                 | Data                                                                                                                                                                                                                     | Source / ruling                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Length, beam, draught | 43.9 m over her hull, 38.2 m LBP, 7.6 m, 3.5 m                                                                                                                                                                           | LOA, beam and draught [PR], [WP]; LBP ours (her 8.4 m engine room is 22% [PR]) |
+| Hull                  | full-bodied, rounded bilges, a raked stem and a counter stern; main deck 5.3 m at her side amidships, sheer to 6.7 m at the stem; Cb 0.59                                                                                | ours, from the photographs                                                     |
+| Displacement          | 617 t (what that hull displaces at 3.5 m), LCG over the centre of buoyancy                                                                                                                                               | ours (not published)                                                           |
+| KG (GM)               | 2.90 m (0.42 m), from a written weight estimate; range 2.7–3.1 m                                                                                                                                                         | ours (header: timber, iron, engine, coal, stores, rig, ballast)                |
+| Spaces                | seven, between six timber bulkheads to her main deck that leak at every join (`kind: "leak"`, 0.01 m²); the coffer-dam caulks one to 0.002 m² from 25 Oct 06:00                                                          | ours (no plan published); the coffer-dam [S] (R3, a time rule)                 |
+| Permeabilities        | 0.31–0.68: one less her timber (336 m³: sides 18–30 in, bow 52 in) and what she carried, space by space                                                                                                                  | sides and bow [WP], [PR]; the rest ours                                        |
+| Openings              | only those South names, at their times: the sternpost's started planking (24 Oct 18:45), six butts on her starboard side (26 Oct 19:00), the rudder-post and stern-post torn out and her deck edge opened (27 Oct 16:00) | [S] (R2); areas below                                                          |
+| Pumps                 | 0.012 m³/s, every space, from 24 Oct 20:00 (steam up) to 27 Oct 17:00 (fires drawn): `pumpsOn`                                                                                                                           | times [S] (R3); rate calibrated                                                |
+| The ice               | `iceGrip`: her pose from South's heel, lift, list and trim (R4) until 21 Nov 16:55; then the floe's hold on her stern (below)                                                                                            | [S], [PR] (R4)                                                                 |
+| What came off her     | `cargoOff`: boats, rations, sledges and camp gear (26 Oct), the mainmast above its break (28 Oct), the wheel-house, wood and planking (1 Nov), 2.5 t of provisions salvaged (5 Nov): 17.1 t                              | what and when [S]; most tonnes ours                                            |
+| Sea                   | 3,008 m, still; no shelter                                                                                                                                                                                               | her wreck's depth [NPR]                                                        |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3795,6 +3819,68 @@ Steering works (R9, `rammer.passBy`): the tanker steams past, no hole
 opens and the run records nothing of the blow (no `collision` event, as a
 rocks ship that misses); she stays upright and dry at the wharf. The same
 holds for every ship in her afternoon and for the swap.
+
+### The ice's hold (the Endurance's R4)
+
+The pack ice is a rule, as the wave and the rest aground are
+(`spec.iceGrip`, `run.ts` `stepIceGrip`). From the first event until
+`releaseT` her pose is the pace's (her heave, roll and pitch from
+South), her rates zero, and nothing else moves her. Her water stays
+physics: her openings, leaking joins and pumps flow at the heads that pose
+gives (`stepFloat` with `flowsOnly`), stepped through the story-clock
+seconds each shown step stands for (`clockLapse`), so her weeks of
+leaking are weeks of flow. The sub-step starts at 1 s when an opening
+opens and doubles to 120 s (`GRIP_STEP_MIN_S`, `GRIP_STEP_MAX_S`), never
+across a point of the pace or a pump switch; every flow closes at most
+`FLOW_CAP` of its gap in a step, so long steps stay stable. Against 1 s
+sub-steps her water is within 1% through 27 October 16:00 and within
+about 5% at every later mark, and she sinks at the same second; her run
+computes in about 1.3 s (it took 110 s before the doubling).
+
+The floe lets go of her bow first (`iceGrip.sternHold`, part of the same
+rule): at the release her sternpost (her after perpendicular, on her
+3.5 m waterline) stays at its earth point, and physics swings her about
+it (`body.ts` `stepHinged`: her weight and buoyancy about the hinge,
+heave and pitch together, the drag of her hull swinging, her roll held
+where the ice left it), until one shown minute has passed or she is 25°
+by the head; then she is free, from the swing's rates. Those two limits
+are ours: South has "her stern raised in the air". At 15° she would not
+yet be free (the hinge's balance, stern held, is about 11°).
+
+Physics without the stern hold takes her down stern first. Let go all
+at once, full of water, she trims by the stern: her 52 in bow timbers
+keep the sea out of her forward spaces (permeabilities 0.31 and 0.37),
+and her big floodable spaces are aft (the engine room 0.68). She goes
+under 43 s after the release at 39.6° stern down. Taking her story's
+weight off her (`cargoOff`) changes nothing there, nor do KG 2.7 or 3.1 m,
+her rudder-post opening ×0.5 or ×1.5, or her deck seams ×0.5 or ×2. Only
+her centre of gravity about 1 m forward of her centre of buoyancy (she
+would float 1 m by the head intact; no source says so) puts her bow
+first without the hold. With it she goes under bow first 46 s after the
+release (16:55:46; South: 17:00), 25.3° by the head at most and 20.8°
+as she goes, and comes to rest upright on the floor at 3,008 m.
+
+### The Endurance's calibration
+
+Her openings' areas and her pumps' rate are calibrated against South's
+pump story, each only within what the words allow, with the release and
+her end left to physics (`sim/__tests__/endurance.test.ts` pins it):
+
+| Value              | Calibrated                                               | Held in (the story holds)                                                           |
+| ------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Pumps              | 0.012 m³/s                                               | ×0.75 leaves 23 t aboard on 26 Oct (not held); ×1.5 holds the butts (nothing gains) |
+| Sternpost planking | 0.0012 m² each side                                      | ×0.5 never gains on the pumps; ×2 is never held                                     |
+| Butts              | 4½ in by 3 mm each, six                                  | ×0.5 gains only 18 t by the climax (never overmasters); ×2–×3 also tell the story   |
+| Rudder post        | 1.05 m² (12 in of post to her waterline), half each side | ours from the words; ×0.5–×1.5 move her sinking under 1 s                           |
+| Deck seams         | 0.02 m wide                                              | ours; ×0.5 / ×2 sink her at +49 / +43 s                                             |
+
+Her water, as the sim plays it: 30 t on 24 October 20:00, pumped down by
+about 04:00 on the 25th and held near 0 through 26 October 19:00; 26 t at
+21:00 that night (the boats lowered); 230 t at the climax (27 October
+16:00); 262 t when the fires are drawn; about 520 t, nearly full, when the
+ice lets her go. The pump-story values leave her end where it is (46 s
+after the release); her deck seams move it 43–49 s and KG 2.7–3.1 m 46–47
+s, always bows first, 25.3° by the head at most.
 
 ## Pass criteria (enforced by `__tests__/`)
 
