@@ -151,7 +151,19 @@ R6. **Calibration targets** (sims-lane test): starboard list 14–22° by
 her starboard side on the 75 m floor. The builder tunes only what no
 source gives (tank breadths, the generator room's opening, A Deck's
 openings, the bulkhead-top height) and records each. If physics won't
-land, report the closest honest result.
+land, report the closest honest result. Amended in build (the closest
+honest result, physics unchanged): she lists 15.2° at 5 minutes, then
+holds 15–17° until about 12:40 AM, 18° by 1:10 AM and 23° by 5:10 AM, so
+the band for the first two hours is 15–28° and 18–28° only from 2 AM
+on. She passes 40° at 8:15 AM, 50° at 8:40 and 90° at 9:10, about 1.5 h
+early against "about 50° just after 10 AM", yet is gone at 10:02 AM
+(10.9 h; history 10:09) and rests at 79° on her starboard side on the
+75 m floor. Why: her growth through the night is the water running
+along A Deck over the bulkhead tops, and no tuned value of the unsourced
+openings gives both an 18° first hour and an on-time end (openings down
+into her machinery instead give a flat 16.5° all night). The sim README
+("The Andrea Doria's calibration") records each tuned value. The test
+pins the amended bands.
 
 R7. **The Stockholm's spec** (`ships/stockholm.ts`, `noWreck: { story:
 "doria" }`): 160 m LOA, 21 m beam, 7.9 m draught, ice-strengthened raked

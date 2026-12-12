@@ -1,7 +1,8 @@
 # Shipwreck: the Andrea Doria and the Stockholm (plan)
 
 Spec: `docs/superpowers/specs/2026-12-12-shipwreck-doria-design.md`
-(rulings R1–R16). Branch `feat/shipwreck-doria`, target 1.45.0.
+(rulings R1–R16). Branch `feat/shipwreck-doria`, target 1.46.0 (1.45.0, "Make her yours",
+shipped first).
 Screenshots: `/Users/griggen/dev/code/personal/shipwreck-shots/doria/`
 (`NN-name.png` from 04 up; a line `NN-name.png — what it shows` in
 `captions.txt` per shot; `ref-00..03.png` are the reference photos).
@@ -36,8 +37,17 @@ checklist"); `git show --stat 2eb22cbe` (Empress + Storstad) and
    What if (two toggles, save fields), places, parent line, line-up,
    dive site and finds. Screenshots.
 5. **Release (R16).** e2e for her story, What if and a crossover; perf;
-   version 1.45.0 and changelog; ONE combined review (spec + quality),
+   version 1.46.0 and changelog; ONE combined review (spec + quality),
    fix Critical/Important; game-release-review; PR. Rebase on origin/main
    first (next free minor). **Merge on green CI and deploy (Gentry: ship
    to prod):** squash-merge, confirm the main deploy finishes and live
-   /shipwreck/versions shows 1.45.0. Fix forward if CI fails.
+   /shipwreck/versions shows 1.46.0. Fix forward if CI fails.
+
+## Done
+
+Tasks 1–4 are committed. R6 landed as the closest honest result and is
+amended in the spec (15–17° until about 12:40 AM, past 50° about 1.5 h
+early, gone at 10:02 AM). Task 5: the review's fixes (R6 amendment, more
+`lapseRun` refusals and the rammer's ×1 window check, comments, the
+fishing-nets find, the style studio on both ships), the e2e block, perf,
+1.46.0 and its changelog; the controller opens the PR and ships it.

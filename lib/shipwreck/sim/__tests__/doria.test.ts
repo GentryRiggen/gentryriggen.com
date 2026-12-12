@@ -35,7 +35,9 @@ import type { SimTrack } from "../track";
  * | Target (history)                       | Band          | The sim            |
  * | -------------------------------------- | ------------- | ------------------ |
  * | List by 5 min (18° "within minutes")   | 14–22°        | 15.2°              |
- * | List through the first hours (~22°)    | 18–28°        | 15–17° to 12:40,   |
+ * | List through the first hours (~22°)    | 18–28°;       | 15–17° to 12:40,   |
+ * |                                        | amended: 15–28|                    |
+ * |                                        | to 1:10 AM    |                    |
  * |                                        |               | 18° at 1:10 AM,    |
  * |                                        |               | 23° at 5:10 AM     |
  * | Past 40° (~40° when the captain left)  | about 9:00 AM | 8:15 AM            |
@@ -170,7 +172,9 @@ describe("the Andrea Doria's night by physics (R6)", () => {
     expect(list).toBeLessThanOrEqual(22);
   });
 
-  it("holds 15–28 deg through the night, 18–28 from 2 AM", () => {
+  // R6 as amended in build (the spec): 15–28° for the first two hours
+  // (she holds 15–17° until about 12:40 AM), 18–28° from 2 AM.
+  it("holds 15–28 deg for two hours, 18–28 from 2 AM (R6 amended)", () => {
     for (let h = 0.25; h <= 2; h += 0.25) {
       const list = listAt(tr, h * H);
       expect(list).toBeGreaterThanOrEqual(15);
