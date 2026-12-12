@@ -812,9 +812,10 @@ const CRUSHED_TIME_LINE =
   "The sun-and-moon button at the top changes the sky. Real is her month of days and nights in the ice, and Fun is other times to try. Water makes the sea clearer, so you can see under it.";
 
 /**
- * The ice's cards (the Endurance's month in the pack, spec R1-R5): the
+ * The ice's cards (the Endurance's month in the pack, spec R1-R6): the
  * squeeze, the leaks and the pumps, the ice holding her up, and the floe
- * letting her go. Everyone survived (R6). Task 4 refines the words.
+ * letting her go. Everyone survived (R6). Her What if "The ice lets go"
+ * (R8): no squeeze, out along a lead into open water.
  */
 function crushedHelp(
   topic: HelpTopic,
@@ -822,6 +823,7 @@ function crushedHelp(
   ship: ShipSpec
 ): Help {
   const own = ship.id === "endurance";
+  const free = ship.iceLetsGo === true;
   switch (topic) {
     case "water":
       return {
@@ -829,7 +831,9 @@ function crushedHelp(
         now: frame ? waterText(frame) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
-          "The ice squeezed her until the seams between her planks opened. The crew pumped day and night, but the water came in faster.",
+          free
+            ? "Here the ice never squeezes her, so her planks stay tight and no water comes in."
+            : "The ice squeezed her until the gaps between her planks opened. The crew pumped day and night, but the water came in faster.",
         ],
       };
     case "bow":
@@ -838,7 +842,9 @@ function crushedHelp(
         now: frame ? bowDownText(frame) : undefined,
         lines: [
           "How far the front of the ship tips down.",
-          "The ice pushed her back end up and piled onto her front, so her bow sank lower and lower.",
+          free
+            ? "No water comes in, so she stays level from front to back."
+            : "The ice pushed her back end up and piled onto her front, so her bow sank lower and lower.",
         ],
       };
     case "lean":
@@ -847,27 +853,39 @@ function crushedHelp(
         now: frame ? leanText(frame) : undefined,
         lines: [
           "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
-          "The ice decided her lean: it tipped her far over, set her upright again, then held her as it squeezed.",
+          free
+            ? "With no squeeze, she floats upright in the open water."
+            : "The ice decided her lean: it tipped her far over, set her upright again, then held her as it squeezed.",
         ],
       };
     case "power":
       return {
         title: "Power",
         now: frame ? powerText(frame, ship) : undefined,
-        lines: [
-          "A small engine made her electricity. After the crew left her, a light shone from her back all night, until the ice cut its wires.",
-        ],
+        lines: free
+          ? [
+              "Her steam engine turns her propeller, and a small engine makes her electricity. Her lights stay on.",
+            ]
+          : [
+              "A small engine made her electricity. After the crew left her, a light shone from her back all night, until the ice cut its wires.",
+            ],
       };
     case "controls":
     default:
       return {
         title: "How to watch",
         lines: [
-          own
-            ? "In 1915 the Endurance was trapped in the pack ice near Antarctica. The ice squeezed her for weeks, and her crew moved onto the ice. A month later the ice let her go, and she sank. Everyone survived."
-            : `In 1915 the pack ice near Antarctica trapped and crushed Shackleton's ship, the Endurance. Here the ${ship.name} is in her place.`,
+          free
+            ? own
+              ? "What if the ice had let the Endurance go? Here a long lane of open water opens, and she steams out of the pack ice."
+              : `What if the ice had let the Endurance go? Here the ${ship.name} is in her place, and she steams out of the pack ice.`
+            : own
+              ? "In 1915 the Endurance was trapped in the pack ice near Antarctica. The ice squeezed her for weeks, and her crew moved onto the ice. A month later the ice let her go, and she sank. Everyone survived."
+              : `In 1915 the pack ice near Antarctica trapped and crushed Shackleton's ship, the Endurance. Here the ${ship.name} is in her place. Everyone survived.`,
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
-          "Play and pause, and choose how fast the days go. The clock runs fast here: a month fits in about an hour and a half at ×1, so try ×10 or ×30.",
+          free
+            ? "Play and pause, and choose how fast time goes. The clock runs fast here: a day fits in about six minutes at ×1, so try ×10."
+            : "Play and pause, and choose how fast the days go. The clock runs fast here: a month fits in about an hour and a half at ×1, so try ×10 or ×30.",
           "Drag the timeline, or tap an icon on it, to jump to that moment.",
           ...(PLACES_BY_SHIP[ship.id].length > 0
             ? [

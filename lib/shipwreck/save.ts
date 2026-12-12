@@ -135,6 +135,11 @@ export interface ShipWhatIf {
    *  false: the fire, the real days). An optional field, so no new save
    *  version. */
   fireNeverStarts?: boolean;
+  /** The Endurance's month in the ice (1.44): a lead opens on 19 October
+   *  and she steams out into open water, the What-if toggle "The ice lets
+   *  go" (default false: the real month, crushed). An optional field, so
+   *  no new save version. */
+  iceLetsGo?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -291,6 +296,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         entry.steeringWorks = value.steeringWorks;
       if (typeof value.fireNeverStarts === "boolean")
         entry.fireNeverStarts = value.fireNeverStarts;
+      if (typeof value.iceLetsGo === "boolean")
+        entry.iceLetsGo = value.iceLetsGo;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

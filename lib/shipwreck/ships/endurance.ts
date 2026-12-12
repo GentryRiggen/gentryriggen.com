@@ -528,6 +528,91 @@ export const ENDURANCE_TIMES = {
 /** The ice lets her go (R4): 16:55 on 21 November. */
 export const ENDURANCE_RELEASE_T = ENDURANCE_TIMES.release;
 
+// ---------------------------------------------------------------------------
+// Her What if "The ice lets go" (R8; `iceLetsGoSpec`): no squeeze and no
+// openings; on 19 October, with steam up ("during that day the engineer
+// lit fires and got up steam" [S]; "our chance might come at any time"
+// [S], 20 Oct), a lead opens ahead of her and she steams out along it into
+// open water. Every time and speed here is ours: it never happened.
+
+/**
+ * Its time-lapse: [shown s, clock s after 16:30 on 18 October]. The night
+ * and the morning of the 19th pass quickly; the lead opens at 4:00 PM and
+ * from then the clock runs ×20 while she steams out (a look, as her path).
+ */
+export const ENDURANCE_LEAD_LAPSE: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [240, onOct(19, 15, 30)],
+  [300, onOct(19, 16)],
+  [390, onOct(19, 16, 30)],
+];
+
+const leadAt = (clockS: number) =>
+  round(shownAtClock({ clockLapse: ENDURANCE_LEAD_LAPSE }, clockS), 0.1);
+
+/** The What if's moments in shown seconds (ours). */
+export const ENDURANCE_LEAD_TIMES = {
+  /** The engineer lights her fires and gets up steam (19 Oct [S]). */
+  steam: leadAt(onOct(19, 9)),
+  /** The lead opens ahead of her (ours: 4:00 PM on 19 October). */
+  lead: 300,
+  /** Full ahead along the lead. */
+  sails: 320,
+  /** Out of the pack, into open water. */
+  openWater: 370,
+  /** Where the run ends: open water (her `shelter`). */
+  shelter: 390,
+} as const;
+
+/** Her look-speed out along the lead (m/s, ours: about 8 knots). */
+const LEAD_SPEED_MS = 4;
+
+/** [shown s, m/s]: still in the pool until the lead opens, then away. */
+const LEAD_SPEED: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [ENDURANCE_LEAD_TIMES.lead, 0],
+  [ENDURANCE_LEAD_TIMES.sails, LEAD_SPEED_MS],
+  [ENDURANCE_LEAD_TIMES.shelter + 60, LEAD_SPEED_MS],
+];
+
+function speedAt(t: number): number {
+  const s = LEAD_SPEED;
+  if (t <= s[0][0]) return s[0][1];
+  for (let k = 1; k < s.length; k += 1)
+    if (t <= s[k][0]) {
+      const [a, va] = s[k - 1];
+      const [b, vb] = s[k];
+      return va + ((vb - va) * (t - a)) / (b - a);
+    }
+  return s[s.length - 1][1];
+}
+
+type PathPoint = readonly [t: number, x: number, y: number, yawDeg: number];
+
+function buildLeadPath(): PathPoint[] {
+  const out: PathPoint[] = [[0, 0, 0, 0]];
+  const end = ENDURANCE_LEAD_TIMES.shelter + 30;
+  const dt = 0.5;
+  let x = 0;
+  for (let t = 0; t <= end + 1e-9; t += dt) {
+    const k = Math.round(t * 2) / 2;
+    if (k >= ENDURANCE_LEAD_TIMES.lead && k % 10 === 0)
+      out.push([k, round(x, 0.1), 0, 0]);
+    x += speedAt(t + dt / 2) * dt;
+  }
+  return out;
+}
+
+/** Her way in the What if: still in her pool, then straight ahead up the
+ *  lead (her heading at the first event; the scene's lead lies along it). */
+export const ENDURANCE_LEAD_PATH: readonly PathPoint[] = buildLeadPath();
+
+/** Where the What if's run ends. */
+export const ENDURANCE_LEAD_SHELTER = {
+  t: ENDURANCE_LEAD_TIMES.shelter,
+  name: "Open water, on her way to South Georgia",
+} as const;
+
 /**
  * The floe lets go of her bow first and holds her stern (header, "The
  * floe lets go"; ours): at her sternpost on her waterline, for up to a

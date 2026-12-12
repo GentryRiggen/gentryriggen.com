@@ -1318,3 +1318,36 @@ describe("save: the Carnival Triumph's What if (1.43)", () => {
     expect(bad.whatIfByShip).toEqual({ triumph: { ids: [] } });
   });
 });
+
+describe("save: the Endurance's What if (1.44)", () => {
+  const BASE = {
+    v: 1,
+    settings: { sound: true, speed: 30, camera: "orbit" },
+    seen: { realNight: true, endings: [] },
+    lastWhatIf: [],
+  };
+
+  it("round-trips the ice letting go", () => {
+    const v1 = parseSaveSalvaging(BASE)!.save;
+    const choice = { ids: [], iceLetsGo: true };
+    const next = withWhatIf({ ...v1, ship: "endurance" }, "endurance", choice);
+    const storage = new MemoryStorage();
+    writeSave(next, storage);
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(next);
+    expect(whatIfOf(back, "endurance")).toEqual(choice);
+  });
+
+  it("reads a save without it as the real month, and drops bad values", () => {
+    const old = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { endurance: { ids: [] } },
+    })!.save;
+    expect(whatIfOf(old, "endurance").iceLetsGo ?? false).toBe(false);
+    const bad = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { endurance: { ids: [], iceLetsGo: "yes" } },
+    })!.save;
+    expect(bad.whatIfByShip).toEqual({ endurance: { ids: [] } });
+  });
+});

@@ -1,11 +1,13 @@
 import { SHIPS } from "../../ships";
 import {
   ENDURANCE_CARGO_OFF,
+  ENDURANCE_LEAD_TIMES,
   ENDURANCE_RELEASE_T,
   ENDURANCE_STERN_HOLD,
   ENDURANCE_TIMES,
   endurance,
 } from "../../ships/endurance";
+import { iceLetsGoSpec } from "../../ships/iceLetsGo";
 import { earthZ, type Body } from "../body";
 import { simulate } from "../run";
 import type { SimTrack } from "../track";
@@ -121,5 +123,33 @@ describe("the Endurance in the pack ice", () => {
 
   it("plays her five weeks in a few seconds", () => {
     expect(computeMs).toBeLessThan(15_000);
+  });
+});
+
+describe('her What if "The ice lets go" (R8)', () => {
+  const free = iceLetsGoSpec(endurance);
+  let run: SimTrack;
+  beforeAll(() => {
+    run = simulate(free, free.realNight);
+  });
+
+  it("steams out along the lead to open water, dry and upright", () => {
+    expect(run.outcome).toBe("floated");
+    const kinds = run.events.map((e) => e.kind);
+    expect(kinds).toContain("sheltered");
+    expect(kinds).not.toContain("lights-out");
+    expect(run.endT).toBeCloseTo(ENDURANCE_LEAD_TIMES.shelter, 0);
+    for (const f of run.frames) expect(f.waterAboardT).toBe(0);
+    const last = run.frames[run.frames.length - 1].bodies[0];
+    expect(Math.abs(last.roll * DEG)).toBeLessThan(1);
+    expect(Math.abs(last.pitch * DEG)).toBeLessThan(1);
+    // Still in her pool until the lead opens, then away up it.
+    const x = (t: number) =>
+      (run.frames.find((f) => f.t >= t) ?? run.frames[run.frames.length - 1])
+        .bodies[0].x;
+    expect(Math.abs(x(ENDURANCE_LEAD_TIMES.lead - 10) - x(0))).toBeLessThan(
+      0.5
+    );
+    expect(x(ENDURANCE_LEAD_TIMES.shelter) - x(0)).toBeGreaterThan(200);
   });
 });

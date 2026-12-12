@@ -699,6 +699,14 @@ export interface ShipSpec {
    */
   fireNeverStarts?: true;
   /**
+   * The Endurance's What if "The ice lets go" (her R8), on a `"crushed"`
+   * story's spec only (`iceLetsGoSpec`): no squeeze and no openings; on
+   * 19 October a lead opens and she steams out along it into open water,
+   * her shelter. The words, the scene and the sounds read it. Missing:
+   * the real month in the ice.
+   */
+  iceLetsGo?: true;
+  /**
    * The ship that struck her (a `"collision"` story: the Olympic's HMS
    * Hawke): what struck her, where (`hitX`, ship frame), from which side,
    * at what angle and speed, and how long her run-in shows. Data only: the
