@@ -16,6 +16,7 @@ import {
   shortNameOf,
 } from "./ships/names";
 import { storyClockS, storyDayText } from "./ships/clockLapse";
+import { DORIA_TIMES } from "./ships/doria";
 import { titanic } from "./ships/titanic";
 import {
   ENDURANCE_BOATS,
@@ -111,9 +112,10 @@ export const STORY_SURVIVED: readonly ShipId[] = ["olympic", "triumph"];
 
 /**
  * The collision stories told at night (the Empress's Storstad crash, spec
- * R14): the others (the Olympic's Hawke crash) are an afternoon.
+ * R14; the Andrea Doria's fog off Nantucket): the others (the Olympic's
+ * Hawke crash) are an afternoon.
  */
-const NIGHT_COLLISIONS: readonly ShipId[] = ["empress"];
+const NIGHT_COLLISIONS: readonly ShipId[] = ["empress", "doria"];
 
 /**
  * Who strikes her in a collision story, as the words name her: "HMS
@@ -181,6 +183,34 @@ export function canPassBy(
     isShipRammerStory(ship) &&
     story !== undefined &&
     PASS_BY_STORIES.includes(story)
+  );
+}
+
+/**
+ * The Andrea Doria's night (her spec's R11): the Stockholm out of the fog
+ * at sea, or a ship in her story (the Stockholm struck by the Doria in the
+ * swap). Its own words: at sea, through the night to the morning.
+ */
+export function isDoriaStory(
+  ship: Partial<Pick<ShipSpec, "id" | "story" | "rammer" | "cause">>
+): boolean {
+  return (
+    ship.cause === "collision" &&
+    (ship.story ?? ship.id) === "doria" &&
+    isShipRammerStory(ship)
+  );
+}
+
+/**
+ * Her deep tanks filled with sea water (her What if, `tanksFullSpec`):
+ * the starboard tanks carry ballast. False for every other spec.
+ */
+function hasFullTanks(ship: Partial<Pick<ShipSpec, "id" | "compartments">>) {
+  return (
+    ship.id === "doria" &&
+    (ship.compartments ?? []).some(
+      (c) => c.id === "deep-stbd" && (c.cargoT ?? 0) > 0
+    )
   );
 }
 
@@ -370,6 +400,8 @@ export function runInCaption(
       return ramRunInCaption(ship, ship.rammer, t);
     if (ship.rammer && isRiverCrash(ship))
       return riverRunInCaption(ship, ship.rammer, t);
+    if (ship.rammer && isDoriaStory(ship))
+      return doriaRunInCaption(ship, ship.rammer, t);
     if (ship.rammer && isShipRammerStory(ship))
       return fogRunInCaption(ship, ship.rammer, t);
     const turn = ship.rammer ? rammerTurnAtS(ship.rammer) : 0;
@@ -524,6 +556,37 @@ function fogRunInCaption(
   return `${who} comes out of the fog, straight at her ${sideWord(rammer.side)} side!`;
 }
 
+/** The Doria's run-in: shown seconds before the blow when the two ships
+ *  see each other on radar and turn (her spec's R11). */
+export const DORIA_RADAR_S = 20;
+
+/**
+ * The Andrea Doria's run-in (her spec's R11): her last night before New
+ * York in thick fog at sea; both ships see each other on radar but guess
+ * wrong, one turning left and the other right, toward each other; the
+ * Stockholm out of the fog at her side. With "They pass the right way"
+ * (her R9: `passBy`) both turn right and pass safely. An accident in
+ * plain words: nobody attacks, no blame.
+ */
+function doriaRunInCaption(
+  ship: Partial<Pick<ShipSpec, "id" | "name">>,
+  rammer: NonNullable<ShipSpec["rammer"]>,
+  t: number
+): string {
+  const r = getShip(rammer.kind as ShipId);
+  if (t < -DORIA_RADAR_S)
+    return ship.id === "doria"
+      ? "It's her last night at sea before New York. Thick fog lies on the sea."
+      : `A night at sea near New York. Thick fog lies all around ${theShip({ id: ship.id ?? "doria", name: ship.name ?? "Andrea Doria" })}.`;
+  if (rammer.passBy)
+    return t >= -RAM_LATE_S
+      ? `${TheShip(r)} slides safely past in the fog.`
+      : "Both ships see each other on radar. This time they both turn right, so they will pass safely.";
+  if (t >= -RAM_LATE_S)
+    return `${TheShip(r)} comes out of the fog, straight at her ${sideWord(rammer.side)} side!`;
+  return "Both ships see each other on radar, but they guess wrong. One turns left, the other turns right, toward each other!";
+}
+
 /** A first hole this soon after the first event counts as the first moment (s). */
 const FIRST_HIT_SLACK_S = 1;
 
@@ -602,14 +665,23 @@ export function sinceText(
       ? `${hm(left)} before ${story.cause}`
       : story.justBefore;
   }
-  const total = Math.max(0, Math.floor(s / 60));
+  // On her story clock (the Andrea Doria's night runs faster after its
+  // first ten minutes).
+  const total = Math.max(
+    0,
+    Math.floor(
+      (storyClockS(ship, secondsAfter) - storyClockS(ship, firstHit)) / 60
+    )
+  );
   if (total < 1) return story.justHit;
   const since =
     ship.cause === "storm"
       ? `into ${story.cause}`
       : ship.cause === "fire"
         ? "since the fire started"
-        : `after ${story.cause}`;
+        : passesBy(ship)
+          ? "since they passed"
+          : `after ${story.cause}`;
   return `${hm(total)} ${since}`;
 }
 
@@ -679,6 +751,8 @@ export function captionText(
   // it): its own words in the sun at the wharf.
   if (ship.cause === "collision" && isRiverCrash(ship))
     return riverCaption(event, ship, ctx);
+  // The Andrea Doria's night (her spec's R11), or a ship in it: at sea.
+  if (isDoriaStory(ship)) return doriaCaption(event, ship, ctx);
   if (ship.cause === "collision" && isShipRammerStory(ship))
     return storstadCaption(event, ship, ctx);
   // A moment is only a wave, fire, air-raid or Storstad-crash ship's: no
@@ -1354,6 +1428,115 @@ function storstadCaption(
 }
 
 /**
+ * The Andrea Doria's captions (her spec's R11, or a ship in her story):
+ * the Stockholm's strong ice bow into her side, the sea pouring into her
+ * empty fuel tanks on that side and her lean, the boats on her high side
+ * that can't come down and the low side's that go down, the ships racing
+ * to help, the Île de France lighting up the night, everyone taken off,
+ * the Île de France steaming away at dawn, the planes in the morning, and
+ * her rolling over and sinking. Plain and exciting: no blame, no numbers
+ * of people lost.
+ */
+function doriaCaption(
+  e: Pick<CaptionEvent, "kind"> & { index?: number },
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const own = ship.id === "doria";
+  const full = hasFullTanks(ship);
+  const depth = `${ship.seaDepthM.toLocaleString("en-US")}\u00a0m`;
+  const R = RammerName(ship);
+  const lean = (ctx.listDeg ?? 1) >= 0 ? "right" : "left";
+  switch (e.kind) {
+    case "collision": {
+      if (passesBy(ship))
+        return `${R} passes safely, left side to left side. Nothing touches her!`;
+      const rammer = ship.rammer!;
+      // Her bow was built strong to push through ice (the Stockholm's).
+      const bow = rammer.kind === "stockholm" ? "strong ice bow" : "bow";
+      const bump = `Bump! ${R}'s ${bow} crashes into her ${sideWord(rammer.side)} side.`;
+      const holes = ctx.openings ?? ship.realNight;
+      if (holes.length === 0) return `${bump} Her side holds.`;
+      const tanks = holes.some((o) => o.compartmentId === "deep-stbd");
+      if (own && tanks && !full)
+        return `${bump} Sea water pours into her empty fuel tanks!`;
+      const n = Math.max(1, mainRoomsOpened(ship, holes));
+      const rooms = `${countWord(n).toLowerCase()} big ${n === 1 ? "room" : "rooms"}`;
+      return rammer.staysIn
+        ? `${bump} Her bow stays in the hole, like a plug, but water still squeezes into ${rooms}.`
+        : `${bump} Sea water pours into ${rooms}.`;
+    }
+    case "backs-out":
+      return `${R} backs away into the fog. Now the sea rushes in through the big hole.`;
+    case "leaning":
+      return own && !full
+        ? `Her empty fuel tanks on the ${lean} fill up with sea water, but the ones on the other side stay empty. She leans over to the ${lean}!`
+        : `She leans over to her ${lean} side.`;
+    case "boat-lowered":
+      if (ctx.first === false) return null;
+      return own && !full
+        ? "She leans so far that the lifeboats on her high side can't come down. The boats on her low side go down to the water, one by one."
+        : "The crew lower the first lifeboat.";
+    case "last-boat":
+      return own
+        ? "All eight boats on her low side are down in the water."
+        : "All her lifeboats are in the water.";
+    case "doria-sos":
+      return "She calls for help on her radio: SOS! Ships near and far turn around and race to help her.";
+    case "doria-help":
+      return "The first rescue ships come out of the fog and send their boats to her.";
+    case "doria-ile":
+      return "The big French liner Île de France arrives and turns on all her lights. Now everyone can see!";
+    case "doria-all-off":
+      return "The last people climb down into the boats. Nobody is left on board.";
+    case "doria-ile-leaves":
+      return "The sun is up. The Île de France steams away for New York, full of the people she rescued.";
+    case "doria-planes":
+      return "Planes fly over her, taking photos for the newspapers.";
+    case "on-her-side":
+      return `She rolls over onto her ${lean} side.`;
+    // Her lights in the morning daylight: only their going out is said.
+    case "lights-out":
+      return "Her last lights go out.";
+    case "forecastle-under":
+      return "Her front deck goes under the water.";
+    case "bridge-under":
+      return "The sea reaches her bridge.";
+    case "funnel-falls":
+      return ctx.first === false ? null : "Her big funnel dips into the sea.";
+    case "breakup":
+      return "The ship breaks in two.";
+    case "bow-under":
+      return "Her bow slips under the water.";
+    case "stern-under":
+      return ctx.endsFloated
+        ? "Her stern goes under."
+        : "Her stern slips under. She is gone.";
+    case "bow-lands":
+      return ctx.sternUnder
+        ? `Her bow touches the sea floor, ${depth} down.`
+        : `Her bow touches the sea floor, only ${depth} down. Her stern is still above the water!`;
+    case "stern-lands":
+      if (!ctx.sunk) return `Her stern touches the sea floor, ${depth} down.`;
+      return (ctx.restListDeg ?? 0) >= 45
+        ? `She lies on her side on the sea floor, ${depth} down.`
+        : `She lies on the sea floor, ${depth} down.`;
+    case "floating-steady":
+      if (passesBy(ship))
+        return "She sails on through the night toward New York.";
+      if (ctx.onFloor)
+        return "The water stops rising. She rests on the sea floor, still partly above the water.";
+      return full
+        ? "The water stops rising. With her tanks full, she leans only a little, and she is staying afloat!"
+        : "The water stops rising. Her walls are holding, and she is staying afloat!";
+    case "capsized":
+      return "She turns upside down.";
+    default:
+      return null;
+  }
+}
+
+/**
  * Which way she leans in the river crash: "toward the river" or "toward
  * the wharf" for a ship moored at it, else "to her left/right side".
  */
@@ -1636,13 +1819,29 @@ export const LEAD_MOMENT_KINDS = [
 ] as const;
 export type CrushedMomentKind =
   (typeof CRUSHED_MOMENT_KINDS)[number] | (typeof LEAD_MOMENT_KINDS)[number];
+/**
+ * The moments of the Andrea Doria's night (her spec's R11), at fixed
+ * times of her story clock (`DORIA_TIMES`): her SOS and the ships racing
+ * to help, the first rescue ships, the Île de France lit up, the last
+ * people off, the Île de France steaming away at dawn, and the planes.
+ */
+export const DORIA_MOMENT_KINDS = [
+  "doria-sos",
+  "doria-help",
+  "doria-ile",
+  "doria-all-off",
+  "doria-ile-leaves",
+  "doria-planes",
+] as const;
+export type DoriaMomentKind = (typeof DORIA_MOMENT_KINDS)[number];
 export type WaveMomentKind =
   | (typeof WAVE_MOMENT_KINDS)[number]
   | FireMomentKind
   | BombMomentKind
   | CollisionMomentKind
   | AdriftMomentKind
-  | CrushedMomentKind;
+  | CrushedMomentKind
+  | DoriaMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -1664,7 +1863,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (ADRIFT_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (CALM_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (CRUSHED_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    (LEAD_MOMENT_KINDS as readonly string[]).includes(kind)
+    (LEAD_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (DORIA_MOMENT_KINDS as readonly string[]).includes(kind)
   );
 }
 
@@ -1752,6 +1952,8 @@ export function captionEventsBetween(
   for (const m of adriftMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of crushedMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of doriaMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
 }
@@ -1882,6 +2084,40 @@ export function crushedMoments(
     if (f) out.push({ kind, t: f.t, realT: f.realT });
   }
   return out.sort((a, b) => a.t - b.t);
+}
+
+/** Each moment of the Andrea Doria's night: its shown second
+ *  (`DORIA_TIMES`, from her clock lapse; a ship in her story copies it). */
+export const DORIA_MOMENT_T: Readonly<Record<DoriaMomentKind, number>> = {
+  "doria-sos": DORIA_TIMES.sos,
+  "doria-help": DORIA_TIMES.helpArrives,
+  "doria-ile": DORIA_TIMES.ileDeFrance,
+  "doria-all-off": DORIA_TIMES.allOff,
+  "doria-ile-leaves": DORIA_TIMES.ileLeaves,
+  "doria-planes": DORIA_TIMES.planes,
+};
+
+/**
+ * The Andrea Doria's moments (empty for any other story, and when the
+ * ships pass safely): the first frame at or past each one's time, while
+ * she floats (nothing once she is gone).
+ */
+export function doriaMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "cause"> &
+    Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
+): WaveMoment[] {
+  if (!track || track.frames.length === 0) return [];
+  if (!isDoriaStory(ship) || passesBy(ship)) return [];
+  const frames = track.frames;
+  const out: WaveMoment[] = [];
+  for (const kind of DORIA_MOMENT_KINDS) {
+    const t = DORIA_MOMENT_T[kind];
+    if (track.sankAtT !== null && t >= track.sankAtT) continue;
+    const f = frames.find((x) => x.t >= t);
+    if (f) out.push({ kind, t: f.t, realT: f.realT });
+  }
+  return out;
 }
 
 /** The fires are said to burn this long after the blast (real s). */
@@ -2501,7 +2737,8 @@ export type MarkKind =
   | "shelter"
   | "torpedo"
   | "capsized"
-  | "bomb";
+  | "bomb"
+  | "rescue";
 
 export interface TimelineMark {
   kind: MarkKind;
@@ -2586,6 +2823,62 @@ const BOMB_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * The Andrea Doria's marks (her spec's R11): her low side's boats going
+ * down, her sinking (or staying afloat); the Île de France and her roll
+ * onto her side come from her moments (`doriaMarks`). No lights mark:
+ * they go out in the morning daylight.
+ */
+const DORIA_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "boat-lowered": ["boat", "Boats go down"],
+  "stern-under": ["sinks", "Sinks"],
+  "floating-steady": ["afloat", "Stays afloat"],
+  capsized: ["capsized", "Upside down"],
+};
+
+/**
+ * Her story's marks: her events', the Île de France arriving and her roll
+ * onto her side (the first frame past `STORSTAD_SIDE_DEG`), in time
+ * order, none past where her story ends. Nothing when the ships pass.
+ */
+function doriaMarks(
+  track: SimTrack,
+  ship: Pick<ShipSpec, "clockStartS"> &
+    Partial<
+      Pick<
+        ShipSpec,
+        "cause" | "id" | "story" | "rammer" | "clockLapse" | "clockDate"
+      >
+    >
+): TimelineMark[] {
+  if (passesBy(ship)) return [];
+  const out: TimelineMark[] = [];
+  const seen = new Set<MarkKind>();
+  const end = storyEndT(track, true) ?? Infinity;
+  const gone = track.sankAtT ?? Infinity;
+  const add = (kind: MarkKind, name: string, t: number, realT: number) => {
+    if (seen.has(kind) || t > end) return;
+    seen.add(kind);
+    out.push({
+      kind,
+      t,
+      realT,
+      label: `${name}, ${storyClockText(ship, realT)}`,
+    });
+  };
+  for (const e of track.events) {
+    const m = DORIA_MARK_OF[e.kind];
+    if (m) add(m[0], m[1], e.t, e.realT);
+  }
+  const ile = track.frames.find((f) => f.t >= DORIA_TIMES.ileDeFrance);
+  if (ile && ile.t < gone) add("rescue", "Île de France", ile.t, ile.realT);
+  const side = track.frames.find(
+    (f) => leanFromUpright(f.listDeg) >= STORSTAD_SIDE_DEG
+  );
+  if (side) add("capsized", "Rolls over", side.t, side.realT);
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/**
  * A torpedo this long after the first event earns its own mark (the
  * Carpathia's 10:50 AM torpedo, after the long wait); hits seconds apart
  * at the start sit on the start of the bar.
@@ -2610,6 +2903,7 @@ export function timelineMarks(
     > = titanic
 ): TimelineMark[] {
   if (!track) return [];
+  if (isDoriaStory(ship)) return doriaMarks(track, ship);
   const seen = new Set<MarkKind>();
   const out: TimelineMark[] = [];
   const river = ship.cause === "collision" && isRiverCrash(ship);
@@ -2687,6 +2981,7 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   torpedo: 2,
   capsized: 2,
   bomb: 2,
+  rescue: 2,
   iceberg: 1,
   rocket: 1,
   boat: 1,
@@ -2785,6 +3080,9 @@ export interface EndContext {
   /** The Storstad crash: the rammer kept her bow in the hole (the What-if
    *  toggle "Storstad backs out" off; default false). */
   bowStays?: boolean;
+  /** The Andrea Doria's What if: her deep tanks filled with sea water
+   *  (default false: empty, the real night). */
+  tanksFull?: boolean;
   /** The run's holes in her hull (a giant's double hull note; default
    *  her real night's). */
   openings?: readonly Opening[];
@@ -3191,6 +3489,7 @@ export function endWords(
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isRiverCrash(ship))
     return riverEnd(track, ship, holes, ctx, outcome);
+  if (isDoriaStory(ship)) return doriaEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isShipRammerStory(ship))
     return storstadEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision")
@@ -3586,6 +3885,112 @@ function storstadEnd(
   };
 }
 
+/** The rescue of her real night (her spec's facts: [WP-AD] [MARAD]). */
+export const DORIA_RESCUE =
+  "Five ships came and saved about 1,660 people: the Île de France, the Stockholm herself, the Pvt. William H. Thomas, the Cape Ann and the Edward H. Allen.";
+
+/** Her real night, for a What if's end card. */
+const DORIA_REAL =
+  "On the real night five ships saved about 1,660 people, and the next morning she rolled over and sank at 10:09\u00a0AM.";
+
+/** "10:01 AM" on her clock, without the day (her lapse's clock). */
+function clockOnly(
+  ship: Pick<ShipSpec, "clockStartS"> & Partial<Pick<ShipSpec, "clockLapse">>,
+  realT: number
+): string {
+  return clockText(storyClockS(ship, realT), ship.clockStartS).replace(
+    " ",
+    "\u00a0"
+  );
+}
+
+/**
+ * The Andrea Doria's ends (her own night, her spec's R11): her real run
+ * leads with the rescue (about 1,660 saved by five ships), then her
+ * sinking and why; "They pass the right way" sails her on to New York;
+ * "Tanks filled with sea water" says what the physics gave (how far she
+ * leaned); any other What if, the sim's outcome then her real night.
+ * Durations on her clock (her time-lapse), never shown seconds. No
+ * numbers of people lost.
+ */
+function doriaEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  holes: number,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const by = rammerName(ship);
+  if (passesBy(ship))
+    return {
+      outcome,
+      title: "She made it to New York!",
+      lines: [
+        "Both ships turned right in the fog and passed safely, left side to left side. The next morning she sailed into New York, right on time.",
+        DORIA_REAL,
+      ],
+    };
+  const full = ctx.tanksFull === true || hasFullTanks(ship);
+  const fixes = [
+    ...(full ? ["her fuel tanks full of sea water"] : []),
+    ...(ctx.bowStays ? [`${by}'s bow kept in the hole`] : []),
+  ];
+  const last = track.frames[track.frames.length - 1];
+  if (outcome === "floated") {
+    const onFloor = (last?.groundedParts.length ?? 0) > 0;
+    const most = Math.round(mostLean(track));
+    return {
+      outcome,
+      title: onFloor
+        ? "She came to rest on the sea floor."
+        : "She stayed afloat!",
+      lines: [
+        holes === 0
+          ? "With no hole in her side, she sailed on to New York."
+          : onFloor
+            ? "The sea there is not as deep as she is long, so she settled onto the bottom with part of her still above the water."
+            : full
+              ? `With her fuel tanks full of sea water, she sat lower and steadier. She leaned only about ${most}\u00b0, her walls held, and she stayed afloat.`
+              : fixes.length > 0
+                ? `With ${andList(fixes)}, her walls held, and the water stayed in the rooms ${by} opened.`
+                : `Her walls held, and the water stayed in the rooms ${by} opened.`,
+        DORIA_REAL,
+      ],
+    };
+  }
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  const fromHit = Math.max(
+    0,
+    storyClockS(ship, at) - storyClockS(ship, ctx.firstHitS ?? 0)
+  );
+  const onSide = leanFromUpright(last?.listDeg ?? 0) >= 45;
+  const side = (last?.listDeg ?? 0) >= 0 ? "right" : "left";
+  const lies = `She lies ${onSide ? `on her ${side} side, ` : ""}${depthWords(ship.seaDepthM)} down.`;
+  const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
+  const real = ctx.realSpot === true && fixes.length === 0;
+  if (real)
+    return {
+      outcome,
+      title: "About 1,660 people were saved!",
+      lines: [
+        DORIA_RESCUE,
+        `She stayed afloat for ${durationWords(fromHit)} after ${by} hit her. At ${clockOnly(ship, at)} she rolled over and ${broke}. ${lies}`,
+        "Why did she lean so far? Her fuel tanks were nearly empty. Sea water filled the ones on her right side, but the left ones stayed light.",
+      ],
+    };
+  return {
+    outcome,
+    title: `${ship.name} sank at ${clockOnly(ship, at)}`,
+    lines: [
+      `She ${broke} ${durationWords(fromHit)} after ${by} hit her. ${lies}`,
+      fixes.length > 0
+        ? `She had ${andList(fixes)}. ${DORIA_REAL}`
+        : DORIA_REAL,
+    ],
+  };
+}
+
 /** Her real afternoon, for her end card (the American Heritage's, R13). */
 const HERITAGE_REAL =
   "On the real afternoon she lay down on her side at the wharf about 22 minutes after the tanker hit her.";
@@ -3765,6 +4170,19 @@ function crossoverEnd(
       ],
     };
   }
+  // The Andrea Doria's fog with both ships turning the right way (her R9):
+  // nothing touched her.
+  if (isDoriaStory(ship) && passesBy(ship))
+    return {
+      outcome,
+      title: `The ${name} sailed on safely!`,
+      lines: [
+        "Both ships turned right in the fog and passed safely, left side to left side.",
+        swapped
+          ? `In real life the ${name} and the ${realName} turned toward each other in the fog, and the ${name}'s bow hit her.`
+          : `On the real night the two ships turned toward each other, and the Stockholm hit the ${realName}.`,
+      ],
+    };
   // Adrift (the Carnival Triumph's days, her R13): nothing opened her hull;
   // tugs towed her to Mobile, as they towed the real ship.
   if (ship.cause === "adrift" && outcome === "floated" && ship.fireNeverStarts)
@@ -3892,7 +4310,11 @@ function crossoverEnd(
     };
   const sank = track.events.find((e) => e.kind === "stern-under");
   const at = sank?.realT ?? track.sankAtT ?? track.endT;
-  const fromHit = Math.max(0, at - (ctx.firstHitS ?? 0));
+  // On her story's clock (a time-lapse story's hours, not shown seconds).
+  const fromHit = Math.max(
+    0,
+    storyClockS(ship, at) - storyClockS(ship, ctx.firstHitS ?? 0)
+  );
   const after =
     ship.cause === "storm"
       ? `the storm's ${storyClockText(ship, 0).replace(" ", "\u00a0")} report`
@@ -3906,9 +4328,14 @@ function crossoverEnd(
               ? `${what} hit her`
               : `${what} hit`;
   const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
+  // The Andrea Doria's night is one night and a morning: the time is
+  // enough (a month in the ice keeps its day).
+  const when = isDoriaStory(ship)
+    ? clockOnly(ship, at)
+    : storyClockText(ship, at);
   return {
     outcome,
-    title: `${name} sank at ${storyClockText(ship, at)}`,
+    title: `${name} sank at ${when}`,
     lines: [
       `She ${broke} ${durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
       vsReal,
@@ -4109,6 +4536,8 @@ export function historyNote(
     return "What really happened: a fuel pipe leaked, and the fire started by accident. Nobody was hurt, and all 4,229 people on board got home. The ship was fixed and sailed again, and in 2019 she got a new name, Carnival Sunrise. She is still sailing today.";
   if (ship.id === "heritage")
     return "What really happened: it was an accident. The tanker's steering broke. Everyone got off onto the wharf or was helped out of the river by the crews of boats nearby, and nobody died. The Atlantic Asphalt floated and was fine. Investigators are still checking why her steering broke. The American Heritage still lies on her side at the wharf, and workers are taking her apart.";
+  if (ship.id === "doria")
+    return "What really happened: it was an accident in thick fog. The real Andrea Doria sank at 10:09\u00a0AM, 11 hours after the crash. The Stockholm's bow was crushed, but she floated and reached New York under her own power with 545 of the people she rescued aboard. She got a new bow and sailed for about 70 more years under many names, the last one Astoria. Now she is being taken apart at Ghent, in Belgium. The Andrea Doria lies on her right side about 75\u00a0m down, and divers call her the Mount Everest of diving.";
   if (ship.id === "empress")
     return "What really happened: it was an accident in thick fog. The Storstad's bow was crumpled, but she stayed afloat and steamed on to the city of Quebec. The real Empress of Ireland sank in about 14 minutes. She lies on her side on the river bed, and divers visit her today.";
   if (ship.id === "olympic")

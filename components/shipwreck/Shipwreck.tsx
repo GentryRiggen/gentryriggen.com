@@ -964,6 +964,11 @@ export default function Shipwreck() {
             run!.mode === "real" ? "real" : (run!.choice.fireWater ?? "real"),
           seaCocks: run!.mode === "whatif" && run!.choice.seaCocks === true,
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,
+          // The Andrea Doria's tanks full of sea water (her R9).
+          tanksFull:
+            run!.mode === "whatif" &&
+            !steeredPast &&
+            run!.choice.tanksFull === true,
           // Her mine at her real spot only (the Run for Kea lesson).
           realSpot:
             run!.mode === "real" ||

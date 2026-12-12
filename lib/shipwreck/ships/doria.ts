@@ -401,7 +401,7 @@ function deepTanks(): Compartment[] {
   const y = DORIA_TANK_Y;
   const tank = { permeability: TANK_PERMEABILITY };
   return [
-    compartment("deep", "Tank room middle", "hold", BH[5], BH[4], {
+    compartment("deep", "Fuel tanks", "hold", BH[5], BH[4], {
       span: { side: "centre", y },
     }),
     compartment("deep-port", "Left fuel tanks", "hold", BH[5], BH[4], {
@@ -591,10 +591,23 @@ const at = (clockS: number) =>
 
 /** Each moment of her story: its shown second (from her clock). */
 export const DORIA_TIMES = {
+  /** Her SOS, and ships turning to help (ours: the words' moment, ten
+   *  minutes after the blow, as the clock's ×1 ends). */
+  sos: at(onNight(23, 20)),
+  /** The first rescue ships, the Cape Ann and the Pvt. William H. Thomas,
+   *  arrive and lower their boats (ours: about 12:45 AM). */
+  helpArrives: at(onNight(0, 45)),
   /** The Île de France arrives, about 2 AM [WP-AD]. */
   ileDeFrance: at(onNight(2)),
   /** Dawn off Nantucket (ours: 5:20 AM, late July). */
   dawn: at(onNight(5, 20)),
+  /** The last people taken off her (ours: about 5:30 AM). */
+  allOff: at(onNight(5, 30)),
+  /** The Île de France steams away for New York with the people she
+   *  rescued (ours: about 5:45 AM; she docked there that day). */
+  ileLeaves: at(onNight(5, 45)),
+  /** The photographers' planes over her (ours: from about 8 AM [PUL]). */
+  planes: at(onNight(8)),
   /** Gone at 10:09 AM [Hal] [SNAME]. */
   gone: at(onNight(10, 9)),
   /** The run's end: 2 PM, hours past history's end (ours). */
@@ -765,6 +778,8 @@ export const doria: ShipSpec = {
   seaDepthM: 75,
   clockStartS: CLOCK_START_S,
   clockLapse: DORIA_CLOCK_LAPSE,
+  // Her clock names the day: Wednesday 25 July 1956, then Thursday.
+  clockDate: { year: 1956, month: 7, day: 25 },
   lapsePhysics: true,
   cause: "collision",
   // Her way (R2): 21.8 knots at the blow, 15.6 a few seconds after [Hal];

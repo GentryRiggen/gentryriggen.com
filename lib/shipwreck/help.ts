@@ -6,6 +6,7 @@ import type { SimFrame } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import {
   STORY_SURVIVED,
+  isDoriaStory,
   isRiverCrash,
   isShipRammerStory,
   leanFromUpright,
@@ -549,6 +550,79 @@ function storstadHelp(
         lines: [
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
           "Play and pause, and choose how fast the night goes: ×1 is real time. On the real night she went down in about a quarter of an hour.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          PLACES_BY_SHIP[ship.id].length > 0
+            ? `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`
+            : "X-ray shows the water inside.",
+          "The camera button picks a view: the bridge, the stern, a lifeboat, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          TIME_LINE,
+        ],
+      };
+  }
+}
+
+/**
+ * The Andrea Doria's cards (her spec's R11, or a ship in her story): the
+ * Stockholm's bow into her side at sea, her empty fuel tanks on one side
+ * filling and her lean, her lights burning all night, and her night of
+ * eleven hours told faster than real time. An accident in plain words;
+ * nothing of people lost.
+ */
+function doriaHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const By = capital(rammerName(ship));
+  const own = ship.id === "doria";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a big hole in her side, and the sea poured into the rooms behind it.`,
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "On the real night the water came in on one side, so she leaned over to her side much more than she tipped to her front.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          own
+            ? "Near the end of her trip her big fuel tanks were nearly empty. The sea filled the ones on her right side, but the ones on her left stayed light, so she leaned over to the right, more and more, until she rolled over in the morning."
+            : "On the real night the sea filled the Andrea Doria's empty fuel tanks on her right side, so she leaned over to the right, more and more, until she rolled over in the morning.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "Her generators made the electricity for her lights.",
+          "On the real night her lights kept burning all night long, so the rescue boats could see her.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the night goes. Her night lasts about 11 hours, so the clock runs faster through the night, and slower again for the morning.",
           "Drag the timeline, or tap an icon on it, to jump to that moment.",
           PLACES_BY_SHIP[ship.id].length > 0
             ? `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`
@@ -1135,6 +1209,7 @@ export function helpFor(
   if (ship.cause === "rocks") return rocksHelp(topic, frame, ship);
   if (ship.cause === "collision" && isRiverCrash(ship))
     return riverHelp(topic, frame, ship);
+  if (isDoriaStory(ship)) return doriaHelp(topic, frame, ship);
   if (ship.cause === "collision" && isShipRammerStory(ship))
     return storstadHelp(topic, frame, ship);
   if (ship.cause === "collision") return collisionHelp(topic, frame, ship);

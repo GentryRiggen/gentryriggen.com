@@ -39,6 +39,8 @@ const MARK_ICON: Record<MarkKind, IconName> = {
   torpedo: "torpedo",
   capsized: "wave",
   bomb: "plane",
+  // The Île de France arriving to rescue (the Andrea Doria's night).
+  rescue: "afloat",
 };
 
 interface TimelineProps {

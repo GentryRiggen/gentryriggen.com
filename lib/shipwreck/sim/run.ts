@@ -1934,8 +1934,12 @@ function buildWorld(
     // A rocks ship's scripted events (her boats) follow her abandoning
     // ship, which only her drift brings (power lost on `pathWhenOpen`):
     // she does not lower boats while she sails on under her own power.
+    // A ship whose rammer passes her by (`passBy`: the Andrea Doria's
+    // "They pass the right way") is never hit, so lowers none either.
     scriptedNext:
-      spec.cause === "rocks" && !(drifts && pathOf(spec.headway, opts) !== null)
+      (spec.cause === "rocks" &&
+        !(drifts && pathOf(spec.headway, opts) !== null)) ||
+      (spec.cause === "collision" && spec.rammer?.passBy === true)
         ? spec.scripted.length
         : 0,
     // Counted from her first hit when it comes late (the U-boat alone).

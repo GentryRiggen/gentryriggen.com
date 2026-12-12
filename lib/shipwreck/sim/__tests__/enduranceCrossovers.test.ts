@@ -153,10 +153,11 @@ describe("the Endurance in every other wreck (R7)", () => {
     (wreck) => {
       const { spec, tr } = run("endurance", wreck);
       expect(tr.outcome).toBe(SHE_IN[wreck as Exclude<WreckId, "endurance">]);
-      // The ice, its clock and her gear stay in her own story.
+      // The ice, its clock and her gear stay in her own story; the
+      // story's own date comes with it (the Andrea Doria's night).
       expect(spec.iceGrip).toBeUndefined();
       expect(spec.cargoOff).toBeUndefined();
-      expect(spec.clockDate).toBeUndefined();
+      expect(spec.clockDate).toEqual(specFor(wreck, wreck).clockDate);
       expect(spec.cause).toBe(specFor(wreck, wreck).cause);
     },
     120_000
