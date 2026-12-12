@@ -184,6 +184,7 @@ const SCENES = [
   "shipwreck-asphalt-hit",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
+  "shipwreck-endurance",
   "shipwreck-dive-titanic-bow",
   "shipwreck-dive-lusitania",
   "shipwreck-dive-fitzgerald",
@@ -632,6 +633,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-heritage") &&
         !s.startsWith("shipwreck-asphalt") &&
         !s.startsWith("shipwreck-triumph") &&
+        !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
     )) {
       const m = JSON.parse(
@@ -1429,6 +1431,44 @@ test.describe("Shipwreck budget: the Carnival Triumph", () => {
       tow.triangles,
       "shipwreck-triumph-tow: triangles"
     ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Endurance", () => {
+  test.setTimeout(600_000);
+
+  test("the Endurance at the top tier: the Titanic's calm night like the Triumph", async ({
+    page,
+  }) => {
+    // Like for like with the Triumph (the Titanic's calm night, the same
+    // moment and camera): a small wooden ship, a fifth of the Triumph's
+    // triangles, but each of her rig parts (masts, yards, bowsprit, wheel,
+    // rudder, their rigging) is its own draw so her scene can bring it
+    // down (README, "The Endurance"): 83 calls against the Triumph's 48.
+    await page.goto(
+      "/shipwreck?scene&ship=endurance&wreck=titanic&like=1&quality=high"
+    );
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate(() => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(30);
+      h.setCamera!("cinematic");
+    });
+    await page.waitForTimeout(2500);
+    const night = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-endurance", night);
+    expect(night.calls, "shipwreck-endurance: draw calls").toBeLessThanOrEqual(
+      90
+    );
+    expect(
+      night.triangles,
+      "shipwreck-endurance: triangles"
+    ).toBeLessThanOrEqual(120_000);
   });
 });
 

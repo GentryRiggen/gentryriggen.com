@@ -2446,7 +2446,8 @@ recipe snapshots are unchanged):
 The extra draws are her rig parts (one mesh each, one line set each at
 high), so the scene can bring them down. In the game
 (`e2e/perf.spec.ts`): `shipwreck-endurance`, her on the Titanic's calm
-night like for like with the Triumph.
+night like for like with the Triumph: 83 draws, 60,307 triangles (the
+Triumph's 48 and 289,631); her rig parts are the extra draws.
 
 ### Sources
 

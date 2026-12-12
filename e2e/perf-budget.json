@@ -218,5 +218,9 @@
   "shipwreck-asphalt-hit": {
     "calls": 73,
     "triangles": 395827
+  },
+  "shipwreck-endurance": {
+    "calls": 83,
+    "triangles": 60307
   }
 }
