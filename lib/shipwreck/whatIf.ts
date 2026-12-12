@@ -3,6 +3,7 @@ import { getShip } from "./ships";
 import type { Opening, ShipSpec } from "./ships/types";
 import { FINISHER_SPOT, VENTS_SPOT, whatIfSpots } from "./sim/run";
 import {
+  canPassBy,
   clockText,
   isRiverCrash,
   isShipRammerStory,
@@ -214,7 +215,7 @@ export const MINE_TOGGLES: readonly MineToggle[] = [
 /** A Storstad-crash What-if toggle (the Empress's, spec R10; the
  *  American Heritage's, R9 of hers). */
 export interface CollisionToggle {
-  id: "steering" | "portholes" | "doors" | "backs-out";
+  id: "steering" | "portholes" | "doors" | "backs-out" | "tanks";
   /** Its picture. */
   icon: "wheel" | "porthole" | "door" | "collision";
   /** The button's words, on (the real night) or off. */
@@ -268,6 +269,22 @@ export function collisionToggles(spec: ShipSpec): CollisionToggle[] {
         ? `What if ${by}'s steering had worked? She would steam safely past.`
         : `On the real afternoon ${by}'s steering broke, and she turned toward the bank. What if it had worked?`,
     });
+  // The Andrea Doria's fog (her R9, T4 words refines): both ships turn
+  // the wrong way, as on the real night; off, they pass safely.
+  if (!river && canPassBy(spec))
+    out.push({
+      id: "steering",
+      icon: "wheel",
+      label: (on) =>
+        on ? "They turn the wrong way" : "They pass the right way",
+      aria: (on) =>
+        on
+          ? "The two ships turn toward each other, as on the real night: tap to make them pass"
+          : "The two ships turn the right way and pass safely: tap to make them turn wrong",
+      help: swapped
+        ? `What if both ships had turned the right way? ${By} would pass safely.`
+        : "In the fog, each ship guessed wrong which way the other was going, and they turned toward each other. What if they had both turned the right way?",
+    });
   if ((spec.portholes?.length ?? 0) > 0)
     out.push(
       ownRiver
@@ -318,6 +335,19 @@ export function collisionToggles(spec: ShipSpec): CollisionToggle[] {
             help: "Doors in her walls could not be shut in time, so water went from room to room.",
           }
     );
+  // The Andrea Doria's own tanks (her R9, T4 words refines): empty on the
+  // real night; on, filled with sea water (`tanksFullSpec`).
+  if (spec.id === "doria")
+    out.push({
+      id: "tanks",
+      icon: "door",
+      label: (on) => (on ? "Tanks empty" : "Tanks full of sea water"),
+      aria: (on) =>
+        on
+          ? "Her big fuel tanks are empty, as on the real night: tap to fill them with sea water"
+          : "Her big fuel tanks are full of sea water: tap to empty them",
+      help: "Her big fuel tanks were almost empty near the end of her trip, so she was light and tippy. What if they had been filled with sea water?",
+    });
   if ((spec.rammer?.holdS ?? 0) > 0)
     out.push({
       id: "backs-out",

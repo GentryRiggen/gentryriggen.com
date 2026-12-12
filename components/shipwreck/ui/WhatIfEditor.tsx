@@ -29,7 +29,12 @@ import {
   whatIfRealIds,
   whatIfSpots,
 } from "@/lib/shipwreck/sim/run";
-import { isShipRammerStory, rammerName, storyOf } from "@/lib/shipwreck/story";
+import {
+  isRiverCrash,
+  isShipRammerStory,
+  rammerName,
+  storyOf,
+} from "@/lib/shipwreck/story";
 import {
   FINISHER_LABEL,
   FIRE_WATER_CHOICES,
@@ -99,6 +104,9 @@ export interface WhatIfChoice {
   /** The Endurance's month in the ice only (her R8): a lead opens and she
    *  steams out into open water ("The ice lets go"). */
   iceLetsGo?: boolean;
+  /** The Andrea Doria's night only (her R9): her deep tanks full of sea
+   *  water ("Tanks full of sea water"). */
+  tanksFull?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -495,6 +503,9 @@ export default function WhatIfEditor({
   const river = storstad && crashToggles.some((t) => t.id === "steering");
   const [steering, setSteering] = useState(initial.steeringWorks !== true);
   const steersPast = river && !steering;
+  // The Andrea Doria's tanks (her R9): empty, as on the real night.
+  const hasTanks = storstad && crashToggles.some((t) => t.id === "tanks");
+  const [tanksEmpty, setTanksEmpty] = useState(initial.tanksFull !== true);
   // Adrift (the Carnival Triumph's days, her R11): the fire starts, as on
   // the real days; off, it never starts and she sails home on time.
   const [fireStarts, setFireStarts] = useState(
@@ -513,6 +524,7 @@ export default function WhatIfEditor({
     engines: runForKea,
     "backs-out": backsOut,
     steering,
+    tanks: tanksEmpty,
   };
   const flip: Record<MineToggle["id"] | CollisionToggle["id"], () => void> = {
     portholes: () => setPortholesOpen((v) => !v),
@@ -520,6 +532,7 @@ export default function WhatIfEditor({
     engines: () => setRunForKea((v) => !v),
     "backs-out": () => setBacksOut((v) => !v),
     steering: () => setSteering((v) => !v),
+    tanks: () => setTanksEmpty((v) => !v),
   };
   const selected = useMemo(
     () => new Set(ram ? [hitId] : ids),
@@ -608,7 +621,8 @@ export default function WhatIfEditor({
     (!fire || (water === "real" && !seaCocks)) &&
     (!adrift || fireStarts) &&
     (!crushed || iceHolds) &&
-    (!storstad || (portholesOpen && doorsStuck && backsOut && steering));
+    (!storstad ||
+      (portholesOpen && doorsStuck && backsOut && steering && tanksEmpty));
   // No damage at all is a storm ship's question too (every cover tight),
   // a rocks ship's (no tear, and she sails safely past) and an air raid's
   // (the big bomb misses, spec R12).
@@ -686,7 +700,10 @@ export default function WhatIfEditor({
         : ids.length === 1
           ? `Big bomb: ${spotLabel(spec, ids[0])}`
           : `${ids.length} big bombs`;
-  else if (steersPast) count = "Steering works: she steams past";
+  else if (steersPast)
+    count = isRiverCrash(spec)
+      ? "Steering works: she steams past"
+      : "They pass the right way";
   else if (storstad) {
     // A side bunker opens with its room's chip: count the chips.
     const n = ids.filter((id) => {
@@ -1313,6 +1330,7 @@ export default function WhatIfEditor({
                             doorsClosed: !doorsStuck,
                             bowStays: !backsOut,
                             ...(river ? { steeringWorks: !steering } : {}),
+                            ...(hasTanks ? { tanksFull: !tanksEmpty } : {}),
                           }
                         : hasPortholes
                           ? { ids, portholesOpen }

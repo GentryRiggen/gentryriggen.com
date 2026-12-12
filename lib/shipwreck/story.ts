@@ -165,6 +165,25 @@ export function isRiverCrash(
   );
 }
 
+/**
+ * The crashes whose What if can keep the ships apart (`RammerSpec.passBy`):
+ * the river crash (the Heritage's R9, "Steering works") and the Andrea
+ * Doria's fog (her R9, "They pass the right way").
+ */
+const PASS_BY_STORIES: readonly ShipId[] = ["heritage", "doria"];
+
+/** Can this crash's What if keep the ships apart (`passBy`)? */
+export function canPassBy(
+  ship: Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
+): boolean {
+  const story = ship.story ?? ship.id;
+  return (
+    isShipRammerStory(ship) &&
+    story !== undefined &&
+    PASS_BY_STORIES.includes(story)
+  );
+}
+
 /** Her rammer's steering works and she steams past (R9 of the Heritage). */
 function passesBy(ship: Partial<Pick<ShipSpec, "rammer">>): boolean {
   return ship.rammer?.passBy === true;

@@ -1351,3 +1351,44 @@ describe("save: the Endurance's What if (1.44)", () => {
     expect(bad.whatIfByShip).toEqual({ endurance: { ids: [] } });
   });
 });
+
+describe("save: the Andrea Doria's What if (1.45)", () => {
+  const BASE = {
+    v: 1,
+    settings: { sound: true, speed: 30, camera: "orbit" },
+    seen: { realNight: true, endings: [] },
+    lastWhatIf: [],
+  };
+
+  it("round-trips the tanks full and the ships passing", () => {
+    const v1 = parseSaveSalvaging(BASE)!.save;
+    const choice = {
+      ids: ["deep"],
+      portholesOpen: true,
+      doorsClosed: false,
+      bowStays: false,
+      steeringWorks: true,
+      tanksFull: true,
+    };
+    const next = withWhatIf({ ...v1, ship: "doria" }, "doria", choice);
+    const storage = new MemoryStorage();
+    writeSave(next, storage);
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(next);
+    expect(whatIfOf(back, "doria")).toEqual(choice);
+  });
+
+  it("reads a save without them as the real night, and drops bad values", () => {
+    const old = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { doria: { ids: ["deep"] } },
+    })!.save;
+    expect(whatIfOf(old, "doria").tanksFull ?? false).toBe(false);
+    expect(whatIfOf(old, "doria").steeringWorks ?? false).toBe(false);
+    const bad = parseSaveSalvaging({
+      ...BASE,
+      whatIfByShip: { doria: { ids: [], tanksFull: "yes", steeringWorks: 1 } },
+    })!.save;
+    expect(bad.whatIfByShip).toEqual({ doria: { ids: [] } });
+  });
+});
