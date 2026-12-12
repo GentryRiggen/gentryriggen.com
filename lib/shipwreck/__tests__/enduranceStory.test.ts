@@ -16,6 +16,7 @@ import { iceLetsGoSpec } from "../ships/iceLetsGo";
 import { PARENT_LINES } from "@/components/shipwreck/parentLine";
 import { ICE_LETS_GO_TOGGLE } from "../whatIf";
 import { helpFor, type HelpTopic } from "../help";
+import { PLACES_BY_SHIP } from "../places";
 import { titanic } from "../ships/titanic";
 import { triumph } from "../ships/triumph";
 import { SIM_EVENT_KINDS, type SimEvent } from "../sim/events";
@@ -429,5 +430,35 @@ describe('her What if "The ice lets go" (R8)', () => {
     expect(helpFor("controls", null, free).lines[0]).toMatch(
       /^What if the ice had let the Endurance go\?/
     );
+  });
+});
+
+describe("her places", () => {
+  it("are her forecastle, crow's nest, wheel, stern, the Ritz and engine room", () => {
+    const places = PLACES_BY_SHIP.endurance;
+    expect(places.map((p) => p.id)).toEqual([
+      "forecastle",
+      "crows-nest",
+      "wheel",
+      "stern-star",
+      "ritz",
+      "engine-room",
+    ]);
+    for (const p of places) {
+      const [x, y, z] = p.at;
+      expect(p.fact.length).toBeGreaterThan(30);
+      expect(p.fact).not.toMatch(ANIMALS);
+      expect(p.floorZ).toBeLessThanOrEqual(z);
+      expect(x).toBeGreaterThan(-22);
+      expect(x).toBeLessThan(23);
+      expect(Math.abs(y)).toBeLessThan(endurance.beam / 2);
+      if (p.compartmentId) {
+        const c = endurance.compartments.find((k) => k.id === p.compartmentId);
+        expect(c).toBeDefined();
+        expect(x).toBeGreaterThanOrEqual(c!.fromX);
+        expect(x).toBeLessThanOrEqual(c!.toX);
+        expect(z).toBeLessThan(endurance.sheerZ!(x));
+      }
+    }
   });
 });

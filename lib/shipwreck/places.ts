@@ -46,6 +46,8 @@ import {
   ENDURANCE_BH,
   ENDURANCE_DECKS,
   ENDURANCE_ENGINE,
+  ENDURANCE_MASTS_X,
+  ENDURANCE_TAFFRAIL_X,
   endurance,
 } from "./ships/endurance";
 import type { ShipId, ShipSpec } from "./ships/types";
@@ -216,8 +218,15 @@ export const ASPHALT_PLACE_IDS = [
   "lifeboat",
 ] as const;
 
-/** The Endurance's places (task 4 adds to them). */
-export const ENDURANCE_PLACE_IDS = ["ritz", "engine-room", "wheel"] as const;
+/** The Endurance's places, bow to stern up top, then inside her. */
+export const ENDURANCE_PLACE_IDS = [
+  "forecastle",
+  "crows-nest",
+  "wheel",
+  "stern-star",
+  "ritz",
+  "engine-room",
+] as const;
 
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
@@ -1598,19 +1607,47 @@ export const TRIUMPH_PLACES: Record<(typeof TRIUMPH_PLACE_IDS)[number], Place> =
   };
 
 /**
- * The Endurance's places (ours, from her data): the Ritz, the hold where
- * the men lived and slept that winter; her engine room; and her wheel, on
- * her deck aft. Task 4 adds to them.
+ * The Endurance's places (ours, from her data and her model): her front
+ * deck over her thick bow; the crow's-nest barrel high on her mainmast
+ * (`enduranceRecipe.ts`, `crowsNest`); her wheel on her deck aft; her
+ * stern with her gold name and the star; the Ritz, the hold where the men
+ * lived and slept that winter; and her engine room.
  */
 const E_RITZ_X = (ENDURANCE_BH.bunkers + ENDURANCE_BH.ritz) / 2;
+const E_FORECASTLE_X = 18;
+/** The crow's nest: on the main topmast's after side, its floor 28.6 m
+ *  over her keel (the model's). */
+const E_NEST_X = ENDURANCE_MASTS_X[1] + 0.25;
+const E_NEST_Z = 28.6;
 const E_ENGINE_X = (ENDURANCE_BH.afterHold + ENDURANCE_BH.engine) / 2;
-const E_WHEEL_X = -17;
+/** Her wheel right aft (the model's, `ENDURANCE_WHEEL`). */
+const E_WHEEL_X = -20.3;
 const E_LOWER = ENDURANCE_DECKS.find((d) => d.name === "Lower")!.z;
 
 export const ENDURANCE_PLACES: Record<
   (typeof ENDURANCE_PLACE_IDS)[number],
   Place
 > = {
+  forecastle: {
+    id: "forecastle",
+    label: "Forecastle",
+    fact: "Sailors call the front deck the forecastle. Under it her bow was built of oak more than a metre thick, to push through ice. Even so, the ice piled right over it.",
+    at: [E_FORECASTLE_X, 0, deckZAt("Main", E_FORECASTLE_X, endurance) + 1.2],
+    floorZ: deckZAt("Main", E_FORECASTLE_X, endurance),
+    compartmentId: null,
+    interior: false,
+    view: [12, -10, 6],
+  },
+  "crows-nest": {
+    id: "crows-nest",
+    label: "Crow's Nest",
+    fact: "A lookout climbed up to this barrel, high on her middle mast, to search the ice for a crack of open water she could sail through.",
+    at: [E_NEST_X, 0, E_NEST_Z + 1],
+    floorZ: E_NEST_Z,
+    compartmentId: null,
+    interior: false,
+    view: [-10, -12, 3],
+  },
   ritz: {
     id: "ritz",
     label: "The Ritz",
@@ -1631,10 +1668,20 @@ export const ENDURANCE_PLACES: Record<
     interior: true,
     view: [-8, 9, 4],
   },
+  "stern-star": {
+    id: "stern-star",
+    label: "Name and Star",
+    fact: "Her name is painted in gold across her stern, with a big star under it. She was first called Polaris, after the North Star, and she kept the star.",
+    at: [ENDURANCE_TAFFRAIL_X + 0.6, 0, 5.0],
+    floorZ: deckZAt("Main", ENDURANCE_TAFFRAIL_X + 0.6, endurance) - 1.5,
+    compartmentId: null,
+    interior: false,
+    view: [-12, 3, 1.5],
+  },
   wheel: {
     id: "wheel",
     label: "Ship's Wheel",
-    fact: "She was steered from a big wooden wheel at her back. Later the crew carried the little wheel-house across the ice to their camp and used it as a kitchen.",
+    fact: "She was steered from this big wooden wheel at her back. Later the crew carried the little wheel-house over it across the ice to their camp, and used it as their kitchen.",
     at: [E_WHEEL_X, 0, deckZAt("Main", E_WHEEL_X, endurance) + 1.4],
     floorZ: deckZAt("Main", E_WHEEL_X, endurance),
     compartmentId: null,
