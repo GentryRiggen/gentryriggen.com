@@ -10,7 +10,10 @@ import {
   type LiveryLook,
   type ShipSpec,
 } from "@/lib/shipwreck/ships/types";
+import { styleFactsOf } from "@/components/shipwreck/model/styleFacts";
+import type { ShipStyle } from "@/lib/shipwreck/style";
 import Icon from "./Icon";
+import StyleStudio, { type StudioTab } from "./StyleStudio";
 import { FOCUS, PANEL, ROUND, ROUND_ON } from "./styles";
 
 /** How long the words under a tap stay up (ms). */
@@ -26,6 +29,18 @@ interface LiveryButtonProps {
   onChange: (id: string) => void;
   /** Where the tray opens: beside the button (the HUD's rail) or above it. */
   bubble?: "left" | "above";
+  /**
+   * Her own style (1.45, "Make her yours") and what changes it: with
+   * `onStyle` the tray has a "Name & funnels" button that opens the
+   * studio (a ship with one paint opens it straight from the brush).
+   */
+  style?: ShipStyle | null;
+  onStyle?: (style: ShipStyle | null) => void;
+  /** The studio shows her name or her funnels (the camera can go there). */
+  onStudioTab?: (tab: StudioTab | null) => void;
+  /** Whether the studio was ever opened (else a "New!" on the brush). */
+  styledSeen?: boolean;
+  onStyledSeen?: () => void;
 }
 
 /**
@@ -163,22 +178,50 @@ export default function LiveryButton({
   livery,
   onChange,
   bubble = "left",
+  style = null,
+  onStyle,
+  onStudioTab,
+  styledSeen = true,
+  onStyledSeen,
 }: LiveryButtonProps) {
   const [open, setOpen] = useState(false);
+  const [studio, setStudio] = useState(false);
   const now = resolveLivery(spec, livery);
-  if (now === null) return null;
+  if (now === null && !onStyle) return null;
   const current = spec.liveries?.find((l) => l.id === now);
+  const look = current?.look ?? spec.liveries?.[0]?.look ?? null;
+  const isNew = !!onStyle && !styledSeen;
+
+  const openStudio = () => {
+    setOpen(false);
+    setStudio(true);
+    onStyledSeen?.();
+  };
+  const closeStudio = () => {
+    setStudio(false);
+    onStudioTab?.(null);
+  };
 
   return (
     <div className="relative">
       <button
         type="button"
-        aria-label={open ? "Close the paints" : "Paint: change her colours"}
-        aria-expanded={open}
+        aria-label={
+          open || studio
+            ? "Close the paints"
+            : now === null
+              ? "Make her yours: her name and funnels"
+              : "Paint: change her colours"
+        }
+        aria-expanded={open || studio}
         data-testid="shipwreck-livery"
-        data-current={now}
-        onClick={() => setOpen((o) => !o)}
-        className={`${open ? ROUND_ON : ROUND} relative`}
+        data-current={now ?? ""}
+        onClick={() => {
+          if (studio) closeStudio();
+          else if (now === null) openStudio();
+          else setOpen((o) => !o);
+        }}
+        className={`${open || studio ? ROUND_ON : ROUND} relative`}
       >
         <Icon name="brush" className="size-8" />
         {current && (
@@ -187,7 +230,25 @@ export default function LiveryButton({
             className="absolute bottom-0.5 right-0 h-4 w-6"
           />
         )}
+        {isNew && (
+          <span
+            data-testid="shipwreck-livery-new"
+            className="absolute -left-1 -top-1 rounded-full bg-amber-400 px-1.5 text-[0.65rem] font-black uppercase text-slate-950 shadow"
+          >
+            New!
+          </span>
+        )}
       </button>
+      {studio && onStyle && (
+        <StyleStudio
+          facts={styleFactsOf(spec)}
+          look={look}
+          style={style}
+          onChange={onStyle}
+          onClose={closeStudio}
+          onTab={onStudioTab}
+        />
+      )}
       {open && (
         <div
           role="dialog"
@@ -208,7 +269,25 @@ export default function LiveryButton({
           >
             <Icon name="close" className="size-5" />
           </button>
-          <PaintRows spec={spec} now={now} onChange={onChange} />
+          {now !== null && (
+            <PaintRows spec={spec} now={now} onChange={onChange} />
+          )}
+          {onStyle && (
+            <button
+              type="button"
+              data-testid="shipwreck-studio-open"
+              onClick={openStudio}
+              className={`relative flex min-h-14 touch-manipulation items-center justify-center gap-2 rounded-xl border-2 border-amber-300/70 bg-gradient-to-r from-amber-500/90 via-rose-500/90 to-sky-500/90 px-3 text-lg font-bold text-white shadow-lg active:scale-95 ${FOCUS}`}
+            >
+              <Icon name="pencil" className="size-6" />
+              Name &amp; funnels
+              {isNew && (
+                <span className="rounded-full bg-white px-1.5 text-xs font-black uppercase text-rose-600">
+                  New!
+                </span>
+              )}
+            </button>
+          )}
         </div>
       )}
     </div>

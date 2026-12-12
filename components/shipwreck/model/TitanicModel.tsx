@@ -26,6 +26,8 @@ interface TitanicModelProps {
    * built in.
    */
   livery?: string | null;
+  /** Her bow names painted BIG (a player's own style, 1.45): a rebuild. */
+  bigName?: boolean;
   /** The handles the scene drives each frame (see README.md). */
   ref?: Ref<TitanicHandles | null>;
   onReady?: (handles: TitanicHandles) => void;
@@ -42,6 +44,7 @@ export default function TitanicModel({
   breakX = null,
   quality = "high",
   livery = null,
+  bigName = false,
   ref,
   onReady,
 }: TitanicModelProps) {
@@ -49,8 +52,8 @@ export default function TitanicModel({
   const extra =
     livery && !spec.liveries?.some((l) => l.id === livery) ? livery : null;
   const model = useMemo(
-    () => createTitanicModel(spec, { quality, breakX, livery: extra }),
-    [spec, quality, breakX, extra]
+    () => createTitanicModel(spec, { quality, breakX, livery: extra, bigName }),
+    [spec, quality, breakX, extra, bigName]
   );
   useEffect(() => {
     if (livery) model.handles.setLivery(livery);

@@ -91,9 +91,22 @@ export type IconName =
   | "star"
   | "plane"
   | "memorial"
-  | "wheel";
+  | "wheel"
+  | "pencil"
+  | "funnel"
+  | "letters"
+  | "undo";
 
 const PATHS: Record<IconName, string> = {
+  // Make her yours: a pencil.
+  pencil: "M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5M4 20l4.5-1",
+  // A funnel: raked, its top and a band.
+  funnel: "M8 21l1.5-17h7L18 21M9.2 8h7.6M8.6 13h8.6",
+  // Letters: a capital A beside a small a.
+  letters:
+    "M3 19l5-14h1l5 14M5 14h7M20 19v-6a2.5 2.5 0 0 0-5 0M20 16h-3a2 2 0 1 0 0 3h3",
+  // Back to how she was: a curling arrow.
+  undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
   back: "M15 5l-7 7 7 7",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
   iceberg:

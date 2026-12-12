@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.45.0",
+    date: "2026-12-12",
+    title: "Make her yours: your own name and funnels on any ship",
+    highlights: [
+      "Tap the paint brush, then Name & funnels, to make any ship your own. Everything you change shows on the ship straight away, and the night waits while you work",
+      "Give her any name you like. Pick the letters (her own, Classic, Bold, Modern or Fancy), pick a colour, and choose BIG to paint your name huge down her side",
+      "Paint her funnels: pick a pattern (a black top, two bands, a big stripe, half and half or candy stripes), a funnel colour and a stripe colour",
+      "Put up to three letters on her funnels, on a circle, star, diamond or heart badge, in any colours",
+      "Each ship remembers her own name and funnels, in the game and in Line them up. Back to real puts her real name and funnels back",
+      "The names you type stay on your device. The game never sends them anywhere",
+    ],
+  },
+  {
     version: "1.44.0",
     date: "2026-12-11",
     title: "The Endurance, squeezed by the ice — and everyone survived",

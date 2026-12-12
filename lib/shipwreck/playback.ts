@@ -38,6 +38,7 @@ import { sampleTrack, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import { storyEndT } from "./story";
 import type { CameraId, Speed } from "./types";
+import type { ShipStyle } from "./style";
 
 /**
  * The night's playback: the sim runner's track as it is computed, the shown
@@ -356,6 +357,11 @@ export interface PlaybackState {
    */
   livery: string | null;
   /**
+   * Her own style (1.45, "Make her yours": a name, funnels; null: hers).
+   * The scene dresses the model live (a BIG name rebuilds it).
+   */
+  style: ShipStyle | null;
+  /**
    * The time of day shown (a `TimeId` she offers; null: her real one,
    * `sceneSettingsFor`). Back to her real one with each new ship.
    */
@@ -443,6 +449,8 @@ export interface PlaybackActions {
    * the run's time, playing state and frames stay as they are.
    */
   setLivery(id: string | null): void;
+  /** Dresses her in `style` (null: hers), live like `setLivery`. */
+  setStyle(style: ShipStyle | null): void;
   /** Shows her at time `id` (null: her real one), live: the run goes on. */
   setTime(id: string | null): void;
   /** How light the water is under the surface (0 her real water). */
@@ -567,6 +575,7 @@ const INITIAL: PlaybackState = {
   flyView: null,
   speedTouchedAt: -Infinity,
   livery: null,
+  style: null,
   time: null,
   underLight: 0,
 };
@@ -1013,6 +1022,7 @@ export function createPlaybackStore(
           // Her own default until the game applies her saved livery (the
           // same ship in another wreck keeps hers).
           livery: ship === was.ship ? was.livery : null,
+          style: ship === was.ship ? was.style : null,
           // Her real time again.
           time: null,
           ...walkOff(),
@@ -1263,6 +1273,9 @@ export function createPlaybackStore(
       },
       setLivery(livery) {
         if (livery !== get().livery) set({ livery });
+      },
+      setStyle(style) {
+        if (style !== get().style) set({ style });
       },
       setTime(time) {
         if (time !== get().time) set({ time });

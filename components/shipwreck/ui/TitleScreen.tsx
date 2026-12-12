@@ -24,6 +24,7 @@ import { PARENT_LINES } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
 import RammerPicker from "./RammerPicker";
+import type { ShipStyle } from "@/lib/shipwreck/style";
 import ShipPicture from "./ShipPicture";
 import { FOCUS, PANEL, PRIMARY, SECONDARY } from "./styles";
 import WreckPicker, {
@@ -61,6 +62,11 @@ interface TitleScreenProps {
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
   onLivery?: (id: string) => void;
+  /** Her own style (1.45, "Make her yours") and what changes it. */
+  style?: ShipStyle | null;
+  onStyle?: (style: ShipStyle | null) => void;
+  styledSeen?: boolean;
+  onStyledSeen?: () => void;
 }
 
 const COMING: string[] = [];
@@ -161,6 +167,10 @@ export default function TitleScreen({
   onLineUp,
   livery = null,
   onLivery,
+  style = null,
+  onStyle,
+  styledSeen = true,
+  onStyledSeen,
 }: TitleScreenProps) {
   const spec = specFor(ship, wreck);
   // Another ship's wreck (a crossover): the play button says so.
@@ -499,6 +509,16 @@ export default function TitleScreen({
                   onLivery(id);
                 }}
                 bubble="above"
+                style={style}
+                onStyle={
+                  onStyle &&
+                  ((next) => {
+                    setWrecksOpen(false);
+                    onStyle(next);
+                  })
+                }
+                styledSeen={styledSeen}
+                onStyledSeen={onStyledSeen}
               />
             </div>
           )}
