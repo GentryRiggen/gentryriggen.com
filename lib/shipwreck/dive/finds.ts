@@ -1090,8 +1090,9 @@ const ENDURANCE: readonly DiveFind[] = [
     name: "Her wheel",
     line: "The ship's wheel, still standing on her back deck.",
     fact: "The men steered her with this wheel. It is still standing up, right where they left it.",
-    // On her after deck (enduranceSheerZ(−17) 5.69 m) by the wheel-house.
-    where: { on: "hull", x: -17, y: 0, z: 6.6 },
+    // Right aft on her deck (enduranceSheerZ(−20.3) 5.89 m), its hub
+    // 1.15 m up: the model's wheel (ENDURANCE_WHEEL).
+    where: { on: "hull", x: -20.3, y: 0, z: 7.0 },
     look: "wheel",
     source: S.enduranceRmg,
   },
