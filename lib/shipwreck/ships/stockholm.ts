@@ -265,9 +265,11 @@ const SUPERSTRUCTURE: ShipSpec["superstructure"] = [
 const FUNNEL_X = -6;
 
 /**
- * Her paint (R13, T2 model refines): the Swedish American Line's white
- * hull and light-yellow funnel (the crowns on a blue disc are a logo:
- * left off). Just for fun, the liners' fun paints.
+ * Her paint (R13): the Swedish American Line's white hull, light-yellow
+ * funnel, masts, goalposts and derricks, and her name in navy on her bows
+ * (the crowns on a blue disc are a logo: left off). The model
+ * (`components/shipwreck/model/stockholmRecipe.ts`) draws it. Just for fun,
+ * the liners' fun paints.
  */
 const SAL_YELLOW = 0xf0cf5a;
 const WHITE = 0xf3f3ef;

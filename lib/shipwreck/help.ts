@@ -105,7 +105,9 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
   "endurance-1915":
     "Her colours in the ice, as we read the black-and-white photos taken on the trip: a black wooden hull with a white line at the rail, buff deckhouses and masts, and a pale funnel with a black top.",
   "italia-1956":
-    "Her real Italian Line colours in 1956: a black hull, white decks and a white funnel with a red top, with thin white and green lines under the red, like Italy's flag.",
+    "Her real Italian Line colours in 1956: a black hull with a thin white line, white decks and a white funnel with a thin black top and a wide red band, with thin white and green lines under the red, like Italy's flag.",
+  "italia-white":
+    "Ten years after she sank, her company painted its ships' hulls white. This is how she might have looked: a white hull and the same red, white and green funnel. She never wore it.",
   "swedish-american-1956":
     "Her real Swedish American Line colours in 1956: all white, with a yellow funnel.",
   "polaris-1912":

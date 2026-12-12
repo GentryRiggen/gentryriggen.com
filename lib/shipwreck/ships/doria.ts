@@ -601,13 +601,20 @@ export const DORIA_TIMES = {
 };
 
 /**
- * Her paint (R13, T2 model refines): the Italian Line's colours of 1956,
- * a black hull with a thin white line and white upperworks; her funnel
- * white with a wide red band under a thin black cap (and thin white and
- * green lines under the red). Just for fun, the liners' fun paints.
+ * Her paints (R13). Her own: the Italian Line's colours of 1956, a black
+ * hull with a thin white line, a white top strake forward with her name
+ * and white upperworks; her funnel white under a thin black cap, a wide
+ * red band, thin white and green lines (the Italian flag's colours) under
+ * it. The second, "her line's later white hull": the Italian Line painted
+ * its liners' hulls white from 1966 (the Cristoforo Colombo first), ten
+ * years after she was lost, so she never wore it; the same funnel. Just
+ * for fun, the liners' fun paints. No crest or logo anywhere (spec
+ * anti-goals). The tray's little funnel shows the red band as its top.
  */
 const ITALIA_RED = 0xc4232b;
 const DORIA_BLACK = 0x141416;
+const DORIA_WHITE = 0xeeeeea;
+const FUNNEL_WHITE = 0xf2f2ee;
 export const DORIA_LIVERIES: readonly Livery[] = [
   {
     id: "italia-1956",
@@ -615,11 +622,22 @@ export const DORIA_LIVERIES: readonly Livery[] = [
     year: 1956,
     default: true,
     sources: [
-      "The spec's colours row (Commons, [GOL]): black hull with a thin white line, white upperworks; funnel white, a wide red band under a thin black cap, thin white and green lines under it",
+      "The spec's colours row (Commons, [GOL]): black hull with a thin white line, a white top strake forward with her name, white upperworks; funnel white, a wide red band under a thin black cap, thin white and green lines under it",
     ],
     swatches: [DORIA_BLACK, ITALIA_RED],
-    funnelPaint: { funnel: 0xf2f2ee, top: ITALIA_RED },
-    look: { hull: DORIA_BLACK, funnel: 0xf2f2ee, top: ITALIA_RED },
+    funnelPaint: { funnel: FUNNEL_WHITE, top: ITALIA_RED },
+    look: { hull: DORIA_BLACK, funnel: FUNNEL_WHITE, top: ITALIA_RED },
+  },
+  {
+    id: "italia-white",
+    label: "Her line's later white hull",
+    year: 1966,
+    sources: [
+      "The Italian Line's liners went to white hulls from 1966 (the Cristoforo Colombo first; the spec's \"Facts changed from the brief\"): her shape and funnel, a white hull",
+    ],
+    swatches: [DORIA_WHITE, ITALIA_RED],
+    funnelPaint: { funnel: FUNNEL_WHITE, top: ITALIA_RED },
+    look: { hull: DORIA_WHITE, funnel: FUNNEL_WHITE, top: ITALIA_RED },
   },
   ...linerFun([], "italia-1956"),
 ];

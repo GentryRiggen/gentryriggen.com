@@ -22,6 +22,7 @@ import { arizona } from "@/lib/shipwreck/ships/arizona";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { britannic } from "@/lib/shipwreck/ships/britannic";
 import { concordia } from "@/lib/shipwreck/ships/concordia";
+import { doria } from "@/lib/shipwreck/ships/doria";
 import { empress } from "@/lib/shipwreck/ships/empress";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
@@ -34,6 +35,7 @@ import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { stockholm } from "@/lib/shipwreck/ships/stockholm";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
@@ -52,8 +54,8 @@ import type { TitanicHandles } from "./shipModel";
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
  * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=legend`, `&ship=wonder`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
- * `&ship=storstad`, `&ship=heritage`, `&ship=asphalt`, `&ship=triumph` or
- * `&ship=endurance`): orbit controls, a day light or
+ * `&ship=storstad`, `&ship=heritage`, `&ship=asphalt`, `&ship=triumph`,
+ * `&ship=endurance`, `&ship=doria` or `&ship=stockholm`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -279,6 +281,44 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     funnel: { pos: [40, 50, 50], target: [4, 36, 0] },
     keel: { pos: [-170, 60, 100], target: [-60, 18, 0] },
   },
+  // A 214 m liner of 1953: one big funnel, the bridge forward, the
+  // terraces and pools aft ("park": the pools from over her starboard
+  // quarter).
+  doria: {
+    bow: { pos: [236, 50, 150], target: [26, 20, 0] },
+    "bow-port": { pos: [236, 50, -150], target: [26, 20, 0] },
+    stern: { pos: [-214, 34, 112], target: [-70, 18, 0] },
+    side: { pos: [0, 24, 400], target: [-2, 24, 0] },
+    "side-port": { pos: [0, 24, -400], target: [-2, 24, 0] },
+    top: { pos: [-2, 360, 16], target: [-2, 0, 0] },
+    bridge: { pos: [96, 40, 52], target: [44, 30, 0] },
+    "bow-close": { pos: [150, 30, 58], target: [88, 20, 0] },
+    "stern-close": { pos: [-160, 30, 56], target: [-98, 18, 0] },
+    astern: { pos: [-170, 26, 0], target: [-108, 18, 0] },
+    "boat-deck": { pos: [52, 40, 50], target: [-10, 26, 8] },
+    funnel: { pos: [40, 50, 52], target: [-2, 36, 0] },
+    park: { pos: [-108, 66, 64], target: [-74, 22, 0] },
+    "stern-aerial": { pos: [-280, 200, 0], target: [-40, 20, 0] },
+    keel: { pos: [-200, 70, 112], target: [-70, 18, 0] },
+  },
+  // A 160 m motor liner of 1948: white, a raked ice bow, one squat funnel,
+  // kingposts fore and aft ("ahead": her bow, the part the crash crushes).
+  stockholm: {
+    bow: { pos: [180, 40, 116], target: [14, 14, 0] },
+    "bow-port": { pos: [180, 40, -116], target: [14, 14, 0] },
+    stern: { pos: [-160, 26, 90], target: [-50, 12, 0] },
+    side: { pos: [0, 18, 300], target: [0, 17, 0] },
+    "side-port": { pos: [0, 18, -300], target: [0, 17, 0] },
+    top: { pos: [0, 270, 12], target: [0, 0, 0] },
+    bridge: { pos: [62, 32, 40], target: [22, 22, 0] },
+    "bow-close": { pos: [112, 22, 44], target: [66, 12, 0] },
+    "stern-close": { pos: [-118, 20, 42], target: [-72, 10, 0] },
+    astern: { pos: [-124, 18, 0], target: [-78, 12, 0] },
+    ahead: { pos: [150, 14, 0], target: [60, 12, 0] },
+    "boat-deck": { pos: [40, 32, 40], target: [-6, 20, 6] },
+    funnel: { pos: [24, 38, 40], target: [-8, 26, 0] },
+    keel: { pos: [-150, 54, 88], target: [-50, 12, 0] },
+  },
   // A 300 ft paddlewheel riverboat: five white decks over a low black
   // hull, the wheel at her stern.
   heritage: {
@@ -410,7 +450,11 @@ function shipFromUrl(): ShipSpec {
                                     ? triumph
                                     : id === "endurance"
                                       ? endurance
-                                      : titanic;
+                                      : id === "doria"
+                                        ? doria
+                                        : id === "stockholm"
+                                          ? stockholm
+                                          : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */
