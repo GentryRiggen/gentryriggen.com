@@ -168,7 +168,7 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   legend: ["name", "slides", "aquadome", "pod"],
   wonder: ["name", "ultimate-abyss", "aquatheater", "pod"],
   // The Endurance's spec (R10): her wreck as filmed in 2022.
-  endurance: ["name", "star", "wheel", "foremast", "bow"],
+  endurance: ["name", "wheel", "anchor", "porthole", "foremast", "sea-lily"],
 };
 
 /**
@@ -258,6 +258,11 @@ describe("dive sites", () => {
       expect(site.realTripDown).toBe(realTripText(site.realDepthM));
       expect(site.intro.trim()).not.toBe("");
     }
+  });
+
+  it("says at the Endurance that her wreck is a monument: look, never touch", () => {
+    expect(DIVE_SITES.endurance?.intro).toMatch(/protected monument/);
+    expect(DIVE_SITES.endurance?.intro).toMatch(/never touch/);
   });
 
   it("says the Concordia was taken away in 2014", () => {

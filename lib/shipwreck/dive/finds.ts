@@ -1061,61 +1061,78 @@ const WONDER: readonly DiveFind[] = buriedHides([
 
 /**
  * The Endurance's finds (her wreck as it was filmed in 2022, the spec's
- * R10: look only, a protected monument). Places from endurance.ts (her
- * counter stern, sheer and masts); task 4 refines them with her model.
+ * R10: look only, a protected monument). Places from endurance.ts and her
+ * model (`enduranceRecipe.ts`): her name and star across her counter, her
+ * wheel right aft, her anchors at the hawse pipes, her sheer and masts.
  */
 const ENDURANCE: readonly DiveFind[] = [
   {
     id: "name",
-    name: "Her name",
-    line: "ENDURANCE, in gold letters across her stern.",
-    fact: "Her name is still easy to read, in bold gold letters, more than 100 years after she sank.",
-    // Across her counter (endurance.ts `sternX` at 5.1 m: x −21.2).
+    name: "Her name and star",
+    line: "ENDURANCE in gold letters across her stern, with a big star under it.",
+    fact: "Her name is still easy to read after more than 100 years under the sea. The star is from her first name, Polaris, the North Star.",
+    // Across her counter (endurance.ts `sternX` at 5.1 m: x −21.2), the
+    // polestar under it: the model draws both.
     where: { on: "hull", x: -21.3, y: 0, z: 5.1 },
     look: "name",
+    inModel: true,
     source: S.enduranceRmg,
-  },
-  {
-    id: "star",
-    name: "The star",
-    line: "A big five-pointed star on her stern, under her name.",
-    fact: "She was first named Polaris, after the North Star. When she became the Endurance she kept the star.",
-    // Under the name on her counter (`sternX` at 4.5 m: x −20.4).
-    where: { on: "hull", x: -20.5, y: 0, z: 4.5 },
-    look: "plate",
-    source: S.enduranceW,
   },
   {
     id: "wheel",
     name: "Her wheel",
-    line: "The ship's wheel, still standing on her back deck.",
-    fact: "The men steered her with this wheel. It is still standing up, right where they left it.",
+    line: "The ship's wheel, still standing on her back deck, with a big white sea anemone behind it.",
+    fact: "A sea anemone is a soft animal that holds on tight and waves its arms to catch food. This one sits behind the wheel as if it were steering the ship!",
     // Right aft on her deck (enduranceSheerZ(−20.3) 5.89 m), its hub
     // 1.15 m up: the model's wheel (ENDURANCE_WHEEL).
     where: { on: "hull", x: -20.3, y: 0, z: 7.0 },
     look: "wheel",
-    source: S.enduranceRmg,
+    inModel: true,
+    source: S.enduranceSm,
+  },
+  {
+    id: "anchor",
+    name: "Her anchor",
+    line: "One of her two anchors, still at her bow.",
+    fact: "Both of her anchors are still on her, right where they were when she sank.",
+    // Her port anchor at its hawse pipe (the model's: x 20.1, her side
+    // 0.77 m out at 5.74 m).
+    where: { on: "hull", x: 20.1, y: 0.85, z: 5.74 },
+    look: "anchor",
+    inModel: true,
+    source: S.enduranceNpr,
+  },
+  {
+    id: "porthole",
+    name: "A porthole",
+    line: "A round window in her wooden side, with a squat lobster scuttling past.",
+    fact: "A squat lobster looks like a little lobster, but it is a cousin of the hermit crab. Scientists had never seen one in this sea before.",
+    // Low in her starboard side aft, under her cabins (ours:
+    // enduranceHB(−14, 4.4) 2.64 m).
+    where: { on: "hull", x: -14, y: -2.7, z: 4.4 },
+    look: "porthole",
+    source: S.enduranceLs,
   },
   {
     id: "foremast",
     name: "Her front mast",
-    line: "The broken bottom of her front mast, lying across the deck.",
-    fact: "Her masts broke when the ice squeezed her. The bottom of the front one still lies across her deck.",
+    line: "The broken bottom of her front mast, lying across her deck.",
+    fact: "Her masts broke long ago. Now the bottom of the front one lies right across her deck.",
     // Her foremast (ENDURANCE_MASTS_X[0], 10.5) on her deck (5.70 m).
     where: { on: "hull", x: 10.5, y: 0, z: 6.1 },
     look: "mast",
     source: S.enduranceRmg,
   },
   {
-    id: "bow",
-    name: "Her bow",
-    line: "Her thick wooden bow, its planks still whole.",
-    fact: "Her bow was built extra thick to push through ice. The paint has worn off, but the wood is in good shape and the bolts still shine.",
-    // Her starboard bow, where the black paint is gone [RMG]
-    // (enduranceHB(19, 5) 0.99 m).
-    where: { on: "hull", x: 19, y: -1.05, z: 5 },
-    look: "bow",
-    source: S.enduranceRmg,
+    id: "sea-lily",
+    name: "A sea lily",
+    line: "A bright yellow sea lily growing on her deck.",
+    fact: "A sea lily looks like a flower on a stalk, but it is an animal, a cousin of the starfish. It catches tiny bits of food that drift down in the dark.",
+    // By her starboard rail amidships (ours: her deck at x 3 is 5.36 m,
+    // her side 3.72 m out).
+    where: { on: "hull", x: 3, y: -3.1, z: 5.4 },
+    look: "lily",
+    source: S.enduranceLs,
   },
 ];
 

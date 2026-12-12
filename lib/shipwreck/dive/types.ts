@@ -147,7 +147,9 @@ export type FindLook =
   | "window"
   | "shell"
   | "bow"
-  | "ledge";
+  | "ledge"
+  /** A stalked sea lily (a crinoid): the Endurance's. */
+  | "lily";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

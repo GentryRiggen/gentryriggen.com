@@ -136,6 +136,8 @@ const S = {
     "https://www.smithsonianmag.com/smart-news/shackletons-endurance-shipwreck-is-teeming-with-bizarre-ocean-life-180979719/",
   enduranceLs:
     "https://www.livescience.com/endurance-shipwreck-squat-lobster-sea-life",
+  enduranceNpr:
+    "https://www.npr.org/2022/03/09/1085432575/ernest-shackleton-ship-endurance-found-antarctica",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -226,9 +228,9 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   // The Weddell Sea floor, 3,008 m [WP]: her wreck sits upright [RMG],
   // "in a brilliant state of preservation" [WP], her planking "in good
   // condition" [RMG]. A protected historic
-  // site and monument under the Antarctic Treaty [WP]: look, never touch.
-  // Life only as her spec's sources report it (R34): squat lobsters [LS],
-  // anemones [SM]. The Endurance spec's R10; task 4 refines it.
+  // site and monument under the Antarctic Treaty [WP], [SM]: look, never
+  // touch. Life only as her spec's sources report it (R34): squat lobsters
+  // [LS], anemones and sea stars [SM], [LS]. The Endurance spec's R10.
   endurance: {
     story: "endurance",
     place: "the bottom of the Weddell Sea, near Antarctica",
@@ -243,6 +245,7 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     life: [
       { kind: "squat-lobster", count: 4, where: "hull" },
       { kind: "anemone", count: 6, where: "hull" },
+      { kind: "starfish", count: 3, where: "hull" },
     ],
     nets: [],
     realTripDown: realTripText(3008),
