@@ -47,6 +47,7 @@ import { createStoryReplayRunner } from "../storyReplay";
  * | Atlantic Asphalt        | floated | 1.8°        |
  * | Normandie               | floated | 3.4°        |
  * | Arizona                 | floated | 5.6°        |
+ * | Endurance               | floated | 5.1°        |
  *
  * "Just like the real wreck" (the default, `createStoryReplayRunner`)
  * copies her own run: every ship lists her 4.98° and is towed home.
@@ -67,6 +68,7 @@ import { createStoryReplayRunner } from "../storyReplay";
  * | American Heritage       | aground | on the 7.6 m floor at the wharf         |
  * | Normandie               | aground | on the mud at Pier 88, 23° at most      |
  * | Arizona                 | aground | settles on the harbour bottom, upright  |
+ * | Endurance               | sank    | 67 min after the ice lets her go        |
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -92,6 +94,7 @@ const IN_HER_STORY: Record<Exclude<ShipId, "triumph">, number> = {
   asphalt: 1.8,
   normandie: 3.4,
   arizona: 5.6,
+  endurance: 5.1,
 };
 
 const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
@@ -107,6 +110,7 @@ const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
   heritage: "aground",
   normandie: "aground",
   arizona: "aground",
+  endurance: "sank",
 };
 
 const deg = (r: number) => (r * 180) / Math.PI;
@@ -225,9 +229,11 @@ describe("the Carnival Triumph in every other wreck", () => {
     (wreck) => {
       const { spec, tr } = run("triumph", wreck);
       expect(tr.outcome).toBe(SHE_IN[wreck as Exclude<WreckId, "triumph">]);
-      // Her own fire, clock and list stay in her own story.
-      expect(spec.clockLapse).toBeUndefined();
-      expect(spec.blackout?.atT).toBeUndefined();
+      // Her own fire, clock and list stay in her own story (a story with
+      // a clock and a lights-out time of its own, the Endurance's, keeps
+      // those).
+      expect(spec.clockLapse).toBe(SHIPS[wreck].clockLapse);
+      expect(spec.blackout?.atT).toBe(SHIPS[wreck].blackout?.atT);
       expect(spec.heel?.muster?.perDisplacement).toBeUndefined();
     },
     120_000

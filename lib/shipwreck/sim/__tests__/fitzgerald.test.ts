@@ -288,7 +288,8 @@ describe("the Edmund Fitzgerald's data", () => {
     // Carpathia's way down is also in real time (ruling R22).
     // The Concordia's, the Poseidon's, the Carnival Triumph's, the Icon
     // class's and the Wonder's one funnel never falls either (`falls:
-    // false`), nor the Normandie's three (they lay down with her).
+    // false`), nor the Normandie's three (they lay down with her), nor
+    // the Endurance's (it came down with her masts on the ice).
     for (const id of SHIP_IDS.filter(
       (k) =>
         k !== "fitzgerald" &&
@@ -298,7 +299,8 @@ describe("the Edmund Fitzgerald's data", () => {
         k !== "icon" &&
         k !== "legend" &&
         k !== "wonder" &&
-        k !== "normandie"
+        k !== "normandie" &&
+        k !== "endurance"
     )) {
       expect(SHIPS[id].funnels.every((f) => f.falls === undefined)).toBe(true);
       expect(SHIPS[id].descentTimeScale).toBe(

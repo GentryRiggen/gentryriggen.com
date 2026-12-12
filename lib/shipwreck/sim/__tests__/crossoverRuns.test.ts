@@ -4,7 +4,7 @@ import { simulate } from "../run";
 /**
  * Any ship in any wreck: every crossover's real run plays to an end
  * without throwing, its frames finite, and ends one of the ways a run can
- * (a sims-lane test: about two minutes for all 42).
+ * (a sims-lane test: several minutes for every pair).
  */
 const PAIRS = SHIP_IDS.flatMap((ship) =>
   WRECK_IDS.filter((w) => w !== ship).map((wreck) => [ship, wreck] as const)
@@ -30,7 +30,9 @@ describe("crossover runs", () => {
         }
       if (tr.outcome === "sank") expect(tr.sankAtT).not.toBeNull();
     },
-    120_000
+    // The Normandie afloat to the end of the Endurance's night is the
+    // slowest pair (about 70 s alone).
+    300_000
   );
 
   // Pinned so a change to the crossover rules or a ship shows up here.

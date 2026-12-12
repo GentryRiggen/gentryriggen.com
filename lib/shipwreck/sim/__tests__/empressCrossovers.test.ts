@@ -35,6 +35,7 @@ import { simulate } from "../run";
  * | Atlantic Asphalt            | floated | a wing tank open, 12 t aboard              |
  * | Normandie                   | floated | floating steady                            |
  * | Arizona                     | sank    | rolls over, gone at 24 min                 |
+ * | Endurance                   | floated | a wooden hull: a little water, level       |
  *
  * The Empress in each other wreck (minutes after its first event):
  *
@@ -52,6 +53,7 @@ import { simulate } from "../run";
  * | Normandie               | aground | on the mud at Pier 88, 16° at most       |
  * | Arizona                 | aground | settles on the harbour bottom, upright   |
  * | Carnival Triumph        | floated | adrift, 5.6° list, towed to Mobile       |
+ * | Endurance               | sank    | 45 s after the ice lets her go           |
  *
  * The Storstad in each wreck: a laden shelter-deck collier with her
  * bulkheads to the upper deck, about 1 m over her waterline, she sinks
@@ -72,6 +74,7 @@ import { simulate } from "../run";
  * | Normandie                | floated | the hoses' water lies low in her             |
  * | Arizona                  | aground | settles upright on the harbour bottom        |
  * | Carnival Triumph         | floated | adrift (no hole), 5.6° list, towed to Mobile |
+ * | Endurance                | sank    | 26 s after the ice lets her go               |
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -94,6 +97,7 @@ const IN_EMPRESS: Record<Exclude<ShipId, "empress">, Outcome> = {
   asphalt: "floated",
   normandie: "floated",
   arizona: "sank",
+  endurance: "floated",
 };
 
 const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
@@ -109,6 +113,7 @@ const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
   heritage: "aground",
   normandie: "aground",
   arizona: "aground",
+  endurance: "sank",
 };
 
 const STORSTAD_IN: Record<WreckId, Outcome> = {
@@ -125,6 +130,7 @@ const STORSTAD_IN: Record<WreckId, Outcome> = {
   heritage: "aground",
   normandie: "floated",
   arizona: "aground",
+  endurance: "sank",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

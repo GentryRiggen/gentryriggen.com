@@ -11,8 +11,8 @@ import { ramRun } from "../ramSpec";
  * both runs, the struck ship's and the rammer's, play to an end the sim
  * already has, with no NaN, and each fate is recorded below (a
  * regression net: a physics change that moves one updates the table and
- * the ram README together). A sims-lane test (jest.sims.js): 272 pairs,
- * 544 runs, a few minutes.
+ * the ram README together). A sims-lane test (jest.sims.js): 342 pairs,
+ * 684 runs, a few minutes.
  *
  * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
  * (any end but floating); "floor" (the sim ends her `floated` in Cowes
@@ -281,6 +281,32 @@ set("wonder", {
 });
 FATES["arizona>wonder"] = ["afloat", "sank"];
 
+// The Endurance (1.44), 617 t of wood at her 10.2 knots. As the rammer
+// her blow's energy is under Minorsky's threshold (`damagedSteelM3`):
+// she dents nobody and nobody is holed, so both float on. As the target
+// (at 16 knots) a light ship gives way to the blow: the Storstad's, the
+// Carpathia's, the Fitzgerald's, the Heritage's and the Atlantic
+// Asphalt's blows are under the threshold too and hole nothing; every
+// other bow holes her (1–29 m² under her waterline) and she sinks in
+// 17–18 minutes, but for the Empress's shallow 0.8 m crush, which she
+// floats with (112 t aboard).
+const NOT_HOLED = new Set<string>([
+  ...SHIP_IDS.filter((t) => t !== "endurance").map((t) => `endurance>${t}`),
+  "storstad>endurance",
+  "carpathia>endurance",
+  "fitzgerald>endurance",
+  "heritage>endurance",
+  "asphalt>endurance",
+]);
+for (const r of SHIP_IDS) {
+  if (r === "endurance") continue;
+  FATES[`endurance>${r}`] = ["afloat", "afloat"];
+  FATES[`${r}>endurance`] = NOT_HOLED.has(`${r}>endurance`)
+    ? ["afloat", "afloat"]
+    : ["sank", "afloat"];
+}
+FATES["empress>endurance"] = ["afloat", "afloat"];
+
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
 function run(spec: ShipSpec): SimTrack {
@@ -326,9 +352,16 @@ describe("every ship rams every ship (ram mode)", () => {
     const target = run(ram.target);
     const rammer = run(ram.rammer!);
     const d = ram.damage!;
-    // A blow this hard always holes her, and her own bow floods.
-    expect(d.holed).toBe(true);
-    expect(ram.target.realNight.length).toBeGreaterThan(0);
+    // A blow this hard always holes her, and her own bow floods; but a
+    // blow under Minorsky's threshold (the Endurance's, `NOT_HOLED`)
+    // holes nothing.
+    if (NOT_HOLED.has(`${r}>${t}`)) {
+      expect(d.holed).toBe(false);
+      expect(ram.target.realNight).toEqual([]);
+    } else {
+      expect(d.holed).toBe(true);
+      expect(ram.target.realNight.length).toBeGreaterThan(0);
+    }
     // The whole of R_T, or the approach limit reached and reported.
     if (LIMITED.has(`${r}>${t}`)) {
       expect(d.approachM).toBeCloseTo(APPROACH_MAX_M, 6);

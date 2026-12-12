@@ -36,6 +36,7 @@ import { simulate } from "../run";
  * | Normandie               | floated |            |                         |
  * | Arizona                 | floated |            |                         |
  * | American Heritage       | floated |            | 210 t aboard            |
+ * | Endurance               | floated |            |                         |
  *
  * The Olympic in each other wreck (minutes after its first event) runs
  * as the Titanic does there (she is the Titanic's copy):
@@ -55,6 +56,7 @@ import { simulate } from "../run";
  * | American Heritage       | aground | on the 7.6 m floor at the wharf          |
  * | Atlantic Asphalt        | floated | about 3,300 t aboard, sheltered          |
  * | Carnival Triumph        | floated | adrift (no hole), towed to Mobile        |
+ * | Endurance               | sank    | 3 min after the ice lets her go          |
  */
 
 const OTHERS = SHIP_IDS.filter((id) => id !== "olympic");
@@ -79,6 +81,7 @@ const HAWKE_CRASH: Record<Exclude<ShipId, "olympic">, string> = {
   asphalt: "floated",
   normandie: "floated",
   arizona: "floated",
+  endurance: "floated",
 };
 
 const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
@@ -94,6 +97,7 @@ const IN_WRECK: Record<Exclude<WreckId, "olympic">, string> = {
   heritage: "aground",
   normandie: "aground",
   arizona: "aground",
+  endurance: "sank",
 };
 
 const ENDS = ["floated", "sank", "aground", "capsized"];

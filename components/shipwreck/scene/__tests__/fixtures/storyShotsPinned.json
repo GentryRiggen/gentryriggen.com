@@ -2133,5 +2133,171 @@
   ],
   "fitzgerald/arizona/listing/wreck/40": [
     183.221, 24.93, 123.339, 89.979, -9.07, 5.84
+  ],
+  "endurance/endurance/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -57.701, 10.611
+  ],
+  "endurance/endurance/afloat/along-hull/40": [
+    214.029, 12.5, 56.824, 144.871, 14.5, -4.144
+  ],
+  "endurance/endurance/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 32.455, 18.389
+  ],
+  "endurance/endurance/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "endurance/endurance/afloat/break/2400": [
+    43.263, 30, 375.758, 3.263, 12.5, 15.758
+  ],
+  "endurance/endurance/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 32.455, 18.389
+  ],
+  "endurance/endurance/broken/follow-bow/2400": [
+    11.798, -101.054, 176.548, 71.798, -91.054, 6.548
+  ],
+  "endurance/endurance/afloat/wreck/40": [
+    29.416, -7.5, 173.65, 89.416, 2.5, 3.65
+  ],
+  "titanic/endurance/listing/establishing/2400": [
+    -244.333, 109.746, 659.378, 42.218, 3.878, 16.335
+  ],
+  "titanic/endurance/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -130.638, -0.73
+  ],
+  "titanic/endurance/afloat/lifeboat/2400": [
+    -838.74, 2.2, -511.127, 20.097, 28, 13.392
+  ],
+  "titanic/endurance/listing/wide-starboard/40": [
+    -231.926, 45.6, 1051.005, 32.074, 6, 17.005
+  ],
+  "titanic/endurance/broken/break/2400": [
+    93.247, 61.2, 806.633, 5.247, 4, 14.633
+  ],
+  "titanic/endurance/afloat/plunge/40": [
+    -520.671, 2.2, -275.108, 20.097, 28, 13.392
+  ],
+  "titanic/endurance/listing/follow-bow/2400": [
+    29.979, -20.569, 175.84, 89.979, -10.569, 5.84
+  ],
+  "titanic/endurance/broken/wreck/40": [
+    11.798, -107.384, 176.548, 71.798, -97.384, 6.548
+  ],
+  "carpathia/endurance/afloat/establishing/2400": [
+    -246.649, 104.8, 653.651, 39.903, 8, 10.608
+  ],
+  "carpathia/endurance/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -3.527, 2.379
+  ],
+  "carpathia/endurance/broken/lifeboat/2400": [
+    -829.818, 2.2, -512.656, 15.072, 28, 13.358
+  ],
+  "carpathia/endurance/afloat/wide-starboard/40": [-234, 45.6, 1046, 30, 6, 12],
+  "carpathia/endurance/listing/break/2400": [
+    93.779, 54.509, 813.457, 5.779, 9.576, 21.457
+  ],
+  "carpathia/endurance/broken/plunge/40": [
+    -511.748, 2.2, -276.636, 15.072, 28, 13.358
+  ],
+  "carpathia/endurance/afloat/follow-bow/2400": [
+    29.416, -12, 173.65, 89.416, -2, 3.65
+  ],
+  "carpathia/endurance/listing/wreck/40": [
+    29.979, -18.739, 175.84, 89.979, -8.739, 5.84
+  ],
+  "concordia/endurance/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.321, 10.611
+  ],
+  "concordia/endurance/afloat/along-hull/40": [
+    297.019, 7.88, 129.986, 144.871, 9.88, -4.144
+  ],
+  "concordia/endurance/listing/lifeboat/2400": [
+    -837.319, 2.2, -509.36, 22.225, 28, 18.389
+  ],
+  "concordia/endurance/broken/wide-starboard/40": [
+    -224.974, 45.6, 1045.718, 39.026, 6, 11.718
+  ],
+  "concordia/endurance/afloat/break/2400": [
+    91.263, 56.544, 807.758, 3.263, 7.88, 15.758
+  ],
+  "concordia/endurance/listing/plunge/40": [
+    -519.249, 2.2, -273.34, 22.225, 28, 18.389
+  ],
+  "concordia/endurance/broken/follow-bow/2400": [
+    11.798, -105.674, 176.548, 71.798, -95.674, 6.548
+  ],
+  "concordia/endurance/afloat/wreck/40": [
+    29.416, -12.12, 173.65, 89.416, -2.12, 3.65
+  ],
+  "normandie/endurance/listing/establishing/2400": [
+    -244.333, 109.95, 659.378, 42.218, 3.708, 16.335
+  ],
+  "normandie/endurance/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -130.808, -0.73
+  ],
+  "normandie/endurance/afloat/lifeboat/2400": [
+    -838.74, 2.2, -511.127, 20.097, 28, 13.392
+  ],
+  "normandie/endurance/listing/wide-starboard/40": [
+    -231.926, 45.6, 1051.005, 32.074, 6, 17.005
+  ],
+  "normandie/endurance/broken/break/2400": [
+    93.247, 61.2, 806.633, 5.247, 4, 14.633
+  ],
+  "normandie/endurance/afloat/plunge/40": [
+    -520.671, 2.2, -275.108, 20.097, 28, 13.392
+  ],
+  "normandie/endurance/listing/follow-bow/2400": [
+    29.979, -20.739, 175.84, 89.979, -10.739, 5.84
+  ],
+  "normandie/endurance/broken/wreck/40": [
+    11.798, -107.554, 176.548, 71.798, -97.554, 6.548
+  ],
+  "heritage/endurance/afloat/establishing/2400": [
+    -246.649, 97.96, 653.651, 39.903, 13.7, 10.608
+  ],
+  "heritage/endurance/listing/along-hull/40": [
+    290.156, 6.193, 124.772, 146.908, 2.173, 2.379
+  ],
+  "heritage/endurance/broken/lifeboat/2400": [
+    -829.818, 2.2, -512.656, 15.072, 32.145, 13.358
+  ],
+  "heritage/endurance/afloat/wide-starboard/40": [
+    -234, 38.76, 1046, 30, 11.7, 12
+  ],
+  "heritage/endurance/listing/break/2400": [
+    93.779, 47.669, 813.457, 5.779, 15.276, 21.457
+  ],
+  "heritage/endurance/broken/plunge/40": [
+    -511.748, 2.2, -276.636, 15.072, 32.145, 13.358
+  ],
+  "heritage/endurance/afloat/follow-bow/2400": [
+    29.416, -6.3, 173.65, 89.416, 3.7, 3.65
+  ],
+  "heritage/endurance/listing/wreck/40": [
+    29.979, -13.039, 175.84, 89.979, -3.039, 5.84
+  ],
+  "fitzgerald/endurance/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.532, 10.611
+  ],
+  "fitzgerald/endurance/afloat/along-hull/40": [
+    297.019, 7.669, 129.986, 144.871, 9.669, -4.144
+  ],
+  "fitzgerald/endurance/listing/lifeboat/2400": [
+    -837.319, 2.2, -509.36, 22.225, 28, 18.389
+  ],
+  "fitzgerald/endurance/broken/wide-starboard/40": [
+    -224.974, 45.6, 1045.718, 39.026, 6, 11.718
+  ],
+  "fitzgerald/endurance/afloat/break/2400": [
+    91.263, 56.797, 807.758, 3.263, 7.669, 15.758
+  ],
+  "fitzgerald/endurance/listing/plunge/40": [
+    -519.249, 2.2, -273.34, 22.225, 28, 18.389
+  ],
+  "fitzgerald/endurance/broken/follow-bow/2400": [
+    11.798, -105.885, 176.548, 71.798, -95.885, 6.548
+  ],
+  "fitzgerald/endurance/afloat/wreck/40": [
+    29.416, -12.331, 173.65, 89.416, -2.331, 3.65
   ]
 }
