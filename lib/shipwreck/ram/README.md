@@ -197,6 +197,17 @@ is ours around them. The model's hole is longer (the tear while she
 steamed on at 21.8 kn) and its area (327 m²) is the footprint's, not a
 measured one.
 
+Against the measured V (1.45; `ships/doria.ts`, R3): the V is 15.24 m
+(50 ft) wide at her Upper Deck, tapering to a point under the water,
+123 m² with about 24 m² under the water. The Stockholm's own ram run
+into the real Doria (`sim/__tests__/stockholm.test.ts`) crushes her bow
+12.9 m and gives 227 m², 48.7 m² of it under the water, 27 m long, 4.2–18.2
+m over the Doria's keel, dragged aft into her boiler and generator rooms
+by the Doria's 21.8 knots (with the Doria stopped: 167 m², 54 m² under the
+water, into her tanks). The model's hole is about twice the V and twice
+its share under water: her real night keeps the measured V, never the
+model's hole.
+
 The Hawke's blow at 30° near the Olympic's stern: the hit is 117 m aft
 of her centre of mass (r ≈ 1.8 k), so her yaw leaves her a quarter of her
 effective mass there (÷ 4.25), and the energy is 50 MJ (R_T 0.36 m³; 66
@@ -210,7 +221,7 @@ area).
 ### Every pair (`__tests__/ramPairs.test.ts`, the sims lane)
 
 Default hit (her middle compartment, starboard, square on, steaming),
-about 580 s for all 210 pairs (every ship in `SHIP_IDS` both ways). Fates are the end card's (`ramFate`,
+all 420 pairs (every ship in `SHIP_IDS` both ways; the 78 with the Doria or the Stockholm take about 140 s). Fates are the end card's (`ramFate`,
 `fate.ts`): "sank" (any end but floating), "floor" (the
 sim ends her `floated` at the shelter but she broke, or both ends landed,
 or an end landed with its deck under: sunk onto the 20 m floor),
@@ -405,6 +416,43 @@ bow holes her and she sinks, but for the Empress's shallow 0.8 m crush.
 Her timber sides are steel to the ram model (a follow-up). No other
 pair's row changed.
 
+The Andrea Doria (1.45, about 30,000 t at 23 knots) and the Stockholm
+(about 15,300 t at 17 knots), from `RAM_TABLE=1` (p is the depth into
+the struck ship):
+
+| Rammer → target                                     | p (m)     | R_T used | Struck ship                                    | Rammer                 |
+| --------------------------------------------------- | --------- | -------- | ---------------------------------------------- | ---------------------- |
+| (any) → doria                                       | 3.4–13.8  | 96–100%  | afloat from every bow (13,350–13,670 t, level) | afloat (32–5,665 t)    |
+| heritage → doria                                    | 2.6       | 100%     | afloat (5,465 t)                               | afloat                 |
+| endurance → doria, stockholm; stockholm → endurance | 0         |          | afloat, not holed                              | afloat                 |
+| (any) → stockholm                                   | 7.3–10.5  | 34–100%  | **sank** at 5–6 min (29,675 t)                 | afloat (99–43,512 t)   |
+| storstad, heritage → stockholm                      | 2.9–3.3   | 100%     | afloat (3,980 t)                               | afloat                 |
+| doria → lusitania, empress, carpathia               | 9.8–13.4  | 100%     | **floor**                                      | afloat (414–420 t)     |
+| doria → poseidon, icon, legend                      | 18–24.2   | 100%     | **floor** (list 22–24°)                        | afloat (1,810 t)       |
+| doria → storstad, fitzgerald, stockholm             | 8.9–11.4  | 100%     | **sank** at 5–8 min                            | afloat (1,808–4,996 t) |
+| doria → arizona                                     | 16.2      | 100%     | **sank** at 10 min (keel up)                   | afloat (1,813 t)       |
+| doria → endurance                                   | 3.8       | 100%     | **sank** at 17 min                             | afloat (75 t)          |
+| doria → heritage                                    | 8.0       | 100%     | **capsized**                                   | afloat (420 t)         |
+| doria → (rest)                                      | 11.8–23.7 | 100%     | afloat (11,580–21,970 t, list up to 22°)       | afloat (409–4,993 t)   |
+| stockholm → lusitania, empress                      | 10–13.1   | 100%     | **floor**                                      | afloat (53–73 t)       |
+| stockholm → storstad, fitzgerald                    | 8.9–11.4  | 100%     | **sank** at 5–8 min                            | afloat (1,388 t)       |
+| stockholm → arizona                                 | 11.6      | 100%     | **sank** at 10 min (keel up)                   | afloat (1,389 t)       |
+| stockholm → heritage                                | 6.3       | 100%     | **capsized**                                   | afloat (70 t)          |
+| stockholm → (rest)                                  | 9.8–23.7  | 100%     | afloat (5,990–34,310 t, list up to 25.5°)      | afloat (23–1,389 t)    |
+
+The Doria in ram mode is struck in her middle at 16 knots, not in her
+real night: every bow floods about 13,400 t into her middle and she
+floats on, level (her real list comes from her empty wing tanks and the
+measured V, `ships/doria.ts`, not the ram model). The Stockholm is a
+1940s motor liner with her bulkheads up to her main deck: every blow into
+her middle but the Storstad's, the Heritage's and the Endurance's sinks
+her in 5–6 minutes. The tall, fast bows (the Poseidon's, the Triumph's,
+the Icon class's, the Wonder's and the Normandie's) into the Stockholm and
+the Wonder's into the Doria reach `APPROACH_MAX_M`: those 7 pairs join
+`LIMITED`. The Stockholm's bow into the Poseidon stops on a step in the
+steel swept and uses all of R_T but 0.06% (`STEPPED`). No other pair's
+row changed.
+
 What the table shows:
 
 - The Fitzgerald sinks in 7–8 minutes from every bow (her 44 m hold and
@@ -527,5 +575,7 @@ still the default (the Olympic ends "She made it home!").
 The spec's "Follow-ups" list: ram mode in other seas, choosing the angle,
 a two-part rammer, a `rammer` analytics enum, the Concordia's bulbous
 bow, the "never through" cap, the Britannic's hospital band and dazzle on
-the stand-in, a recoil per rammer, stopped targets, the Doria's hole
-widths and full-detail rammer models.
+the stand-in, a recoil per rammer, stopped targets and full-detail rammer models.
+(The Doria's hole widths are closed, 1.45: her real night uses the
+measured V, and `sim/__tests__/stockholm.test.ts` checks the ram model
+against it.)

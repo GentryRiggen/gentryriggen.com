@@ -307,6 +307,69 @@ for (const r of SHIP_IDS) {
 }
 FATES["empress>endurance"] = ["afloat", "afloat"];
 
+// The Andrea Doria (1.45) as the rammer, at her 23 knots: she floors the
+// Lusitania, the Empress, the Carpathia, the Icon-class sisters and the
+// Poseidon, sinks the Fitzgerald, the Storstad, the Stockholm, the Arizona
+// and the Endurance, rolls the Heritage keel up, and floats home (400 to
+// 5,000 t in her bow). The Stockholm (1.45) as the rammer, at her 17
+// knots: she floors the Lusitania and the Empress, sinks the Fitzgerald,
+// the Storstad and the Arizona, rolls the Heritage keel up, and floats
+// home (50 to 1,400 t in her bow); her blow into the Endurance is under
+// Minorsky's threshold.
+set("doria", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  poseidon: "floor",
+  icon: "floor",
+  legend: "floor",
+  heritage: "capsized",
+  arizona: "sank",
+  endurance: "sank",
+  stockholm: "sank",
+});
+set("stockholm", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  heritage: "capsized",
+  arizona: "sank",
+});
+NOT_HOLED.add("stockholm>endurance");
+// The Doria as the target, at 16 knots: every bow floods her middle
+// (about 13,400 t) and she floats on, level. The Stockholm as the target:
+// a 1940s motor liner with her bulkheads to her main deck, she sinks in 5
+// minutes from every blow into her middle but the Storstad's, the
+// Heritage's and the Endurance's.
+for (const r of SHIP_IDS) {
+  if (r !== "doria" && r !== "stockholm") {
+    FATES[`${r}>doria`] = ["afloat", "afloat"];
+    FATES[`${r}>stockholm`] = ["sank", "afloat"];
+  }
+}
+FATES["storstad>stockholm"] = ["afloat", "afloat"];
+FATES["heritage>stockholm"] = ["afloat", "afloat"];
+FATES["endurance>stockholm"] = ["afloat", "afloat"];
+// The tall, fast bows into the Stockholm and the Wonder's into the Doria
+// reach the approach limit.
+for (const key of [
+  "poseidon>stockholm",
+  "triumph>stockholm",
+  "icon>stockholm",
+  "legend>stockholm",
+  "wonder>stockholm",
+  "normandie>stockholm",
+  "wonder>doria",
+])
+  LIMITED.add(key);
+/** Pairs whose steel swept jumps where the approach stops (the search
+ *  lands on the step), so it uses all of R_T but 0.1%: the Stockholm's bow
+ *  into the Poseidon (1.45). */
+const STEPPED = new Set(["stockholm>poseidon"]);
+
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
 function run(spec: ShipSpec): SimTrack {
@@ -366,6 +429,8 @@ describe("every ship rams every ship (ram mode)", () => {
     if (LIMITED.has(`${r}>${t}`)) {
       expect(d.approachM).toBeCloseTo(APPROACH_MAX_M, 6);
       expect(d.absorbedFraction).toBeLessThan(1);
+    } else if (STEPPED.has(`${r}>${t}`)) {
+      expect(d.absorbedFraction).toBeGreaterThan(0.999);
     } else expect(d.absorbedFraction).toBeCloseTo(1, 3);
     const area = ram.target.realNight.reduce((s, o) => s + o.areaM2, 0);
     rows.push(
