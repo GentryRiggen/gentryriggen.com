@@ -1215,7 +1215,7 @@ const DORIA: readonly DiveFind[] = [
     id: "nets",
     name: "Fishing nets",
     line: "Old fishing nets caught on the arms that held her lifeboats.",
-    fact: "Fishing boats lost these nets on her long ago. Divers must swim very carefully so they never get tangled.",
+    fact: "Fishing nets have caught on her over the years. Divers must swim very carefully so they never get tangled.",
     // Her port davits on the Boat Deck (the site's nets: x −14).
     where: { on: "hull", x: -14, y: 12.5, z: 24.6 },
     look: "chain",
