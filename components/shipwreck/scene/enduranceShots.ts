@@ -150,16 +150,24 @@ export function enduranceView(shot: EnduranceShot, ctx: ShotContext): View {
         target: at(stern + 8, 0, 3),
       };
     case "ice-penguins": {
-      // Low behind the penguins and off to one side, so they stand in
-      // front with her beyond them.
-      const away = Math.atan2(CRACK.z, CRACK.x);
+      // Low, beside their crack: they stand near, three-quarters on,
+      // looking at her, with her beyond them. Aimed halfway between them
+      // and her so both share the frame.
+      const d = Math.hypot(CRACK.x, CRACK.z);
+      const ux = CRACK.x / d;
+      const uz = CRACK.z / d;
+      // Where they stand: about 10 m in from the crack, toward her.
+      const px = CRACK.x - ux * 10;
+      const pz = CRACK.z - uz * 10;
+      const cx = CRACK.x - uz * 9;
+      const cz = CRACK.z + ux * 9;
+      const toP = Math.atan2(pz - cz, px - cx);
+      const toHer = Math.atan2(-cz, -cx);
+      const mid =
+        toP + Math.atan2(Math.sin(toHer - toP), Math.cos(toHer - toP)) / 2;
       return {
-        pos: [
-          CRACK.x + Math.cos(away + 1.2) * 15,
-          2.2,
-          CRACK.z + Math.sin(away + 1.2) * 15,
-        ],
-        target: at(0, 0, 5),
+        pos: [cx, 2.5, cz],
+        target: [cx + Math.cos(mid) * 30, 1.5, cz + Math.sin(mid) * 30],
       };
     }
     case "ice-boats":
