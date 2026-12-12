@@ -1,6 +1,12 @@
 import type { ShipView } from "@/lib/shipwreck/playback";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
-import { bigBoard, canBeBig, realName } from "./shipStyle";
+import {
+  bigBoard,
+  bigLetters,
+  canBeBig,
+  realName,
+  topsidesOf,
+} from "./shipStyle";
 import { recipeFor } from "./shipModel";
 
 /**
@@ -11,8 +17,12 @@ import { recipeFor } from "./shipModel";
  */
 export interface StyleFacts {
   name: string;
-  /** Her lettering's colour (sRGB) and face. */
-  letters: { color: number; face: "serif" | "sans" | "heavy" };
+  /** Her lettering's colour (sRGB), at BIG size down her topsides
+   *  (`bigLetters`), and its face. */
+  letters: { color: number; big: number; face: "serif" | "sans" | "heavy" };
+  /** What her name is painted on at her real size (her topsides, or the
+   *  Andrea Doria's white strake: `ShipPaint.nameGround`), and BIG. */
+  ground: { real: number; big: number };
   canBeBig: boolean;
   funnels: number;
   /** Funnels with round sides (patterns and letters go on them). */
@@ -31,12 +41,17 @@ export function styleFactsOf(spec: ShipSpec): StyleFacts {
     name: real.name,
     letters: {
       color: style?.bow ?? 0xe2bf62,
+      big: bigLetters(r),
       face:
         style?.weight === "heavy"
           ? "heavy"
           : style?.font === "sans"
             ? "sans"
             : "serif",
+    },
+    ground: {
+      real: r.paint?.nameGround ?? topsidesOf(r),
+      big: topsidesOf(r),
     },
     canBeBig: spec.id !== "britannic" && canBeBig(r),
     funnels: r.funnels.length,

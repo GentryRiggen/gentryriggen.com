@@ -408,6 +408,12 @@ export interface ShipPaint {
   /** The port of registry on the counter (default "LIVERPOOL"). */
   port?: string;
   /**
+   * What her bow names are painted on where it is not her topsides (the
+   * Andrea Doria's white top strake forward): the Name & funnels studio's
+   * preview ground at her real size (1.46). Missing: her topsides.
+   */
+  nameGround?: number;
+  /**
    * The names' lettering (default gilt serif): painted letters, one colour
    * on the bows and another on the counter.
    */

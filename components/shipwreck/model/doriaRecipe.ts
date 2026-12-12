@@ -226,6 +226,8 @@ export function doriaRecipe(
     // Black capitals on the white strake forward (her photographs); gold
     // on the counter (ours), read on either hull.
     letters: { bow: 0x18191b, stern: 0xc9a03a, font: "sans" },
+    // The strake her bow names sit on (the Upper Deck's white tier).
+    nameGround: WHITE,
     hull: {
       topsides: white ? DORIA_WHITE_HULL : DORIA_BLACK,
       bottom: RED_BOTTOM,
