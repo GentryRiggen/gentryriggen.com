@@ -44,6 +44,8 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
 function migrated(stored: unknown): SaveData {
   const save = JSON.parse(JSON.stringify(stored));
   save.schema = SAVE_SCHEMA;
+  // Commander chatter came in 0.8.0: on unless turned off.
+  save.settings = { ...save.settings, isChatterOn: true };
   const noLegs = (c: object) => ({ ...c, legs: 0 });
   save.run.deck = save.run.deck.map(noLegs);
   const battle = save.run.battle;
@@ -244,7 +246,7 @@ describe("hardpoint save", () => {
   it("keeps the best run, counts and settings from a save cut off mid-write", () => {
     const save = {
       ...midBattle(),
-      settings: { isQuickEnemy: true, seenHowTo: true },
+      settings: { isQuickEnemy: true, seenHowTo: true, isChatterOn: false },
       best: { won: false, battlesWon: 4, mechsDestroyed: 17 },
       runsStarted: 9,
       runsWon: 2,
@@ -257,7 +259,7 @@ describe("hardpoint save", () => {
     expect(loaded.notice).toBe("reset");
     expect(loaded.save).toEqual({
       ...emptySave(),
-      settings: { isQuickEnemy: true, seenHowTo: true },
+      settings: { isQuickEnemy: true, seenHowTo: true, isChatterOn: false },
       best: { won: false, battlesWon: 4, mechsDestroyed: 17 },
       runsStarted: 9,
       runsWon: 2,
@@ -323,6 +325,7 @@ describe("the How to play flag", () => {
     expect(loaded.save.settings).toEqual({
       isQuickEnemy: true,
       seenHowTo: false,
+      isChatterOn: true,
     });
     expect(loaded.writable).toBe(true);
     expect(storage.data[`${CORRUPT_PREFIX}:9`]).toBeUndefined();
@@ -336,5 +339,39 @@ describe("the How to play flag", () => {
       storage
     );
     expect(loadSave(0, storage).save.settings.seenHowTo).toBe(true);
+  });
+});
+
+describe("the Commander chatter setting", () => {
+  it("starts on", () => {
+    expect(emptySave().settings.isChatterOn).toBe(true);
+  });
+
+  it("reads as on from a 0.7 save without it, with nothing to back up", () => {
+    const old = JSON.parse(JSON.stringify(midBattle()));
+    old.settings = { isQuickEnemy: false, seenHowTo: true };
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(3, storage);
+    expect(loaded.save.settings.isChatterOn).toBe(true);
+    expect(loaded.notice).toBeNull();
+    expect(storage.data[`${CORRUPT_PREFIX}:3`]).toBeUndefined();
+  });
+
+  it("stays off once turned off", () => {
+    const storage = memory();
+    const save = emptySave();
+    writeSave(
+      { ...save, settings: { ...save.settings, isChatterOn: false } },
+      storage
+    );
+    expect(loadSave(0, storage).save.settings.isChatterOn).toBe(false);
+  });
+
+  it("only a stored false turns it off", () => {
+    const parsed = parseSaveSalvaging({
+      ...emptySave(),
+      settings: { isChatterOn: "no" },
+    });
+    expect(parsed?.save.settings.isChatterOn).toBe(true);
   });
 });

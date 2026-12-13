@@ -18,10 +18,14 @@ import {
   startBattle,
   takeReward,
 } from "@/lib/hardpoint/run/run";
+import { lineFor, type Trigger } from "@/lib/hardpoint/run/chatter";
 import type { RewardPick as Pick, RunState } from "@/lib/hardpoint/run/types";
 import type { SaveData } from "@/lib/hardpoint/save";
+import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
+import CommanderEntrance from "./commander/CommanderEntrance";
 import { hpDisplay } from "./fonts";
+import PortraitGallery from "./commander/PortraitGallery";
 import HowToPlay from "./guide/HowToPlay";
 import ConfirmDialog from "./run/ConfirmDialog";
 import DeckSheet from "./run/DeckSheet";
@@ -47,18 +51,28 @@ function withRun(save: SaveData, run: RunState | null): SaveData {
   };
 }
 
-/** The battle in progress, ended for `winner` (test hooks only). */
-function forceEnd(run: RunState, winner: Side): RunState {
+/**
+ * The battle in progress (started from the ladder if need be), its loser's
+ * Walker at 0 but not yet finished: the end scene plays (test hooks only).
+ */
+function endedBattle(run: RunState, winner: Side): RunState | null {
   const started = run.phase === "ladder" ? startBattle(run) : run;
-  if (started.phase !== "battle" || !started.battle) return run;
+  if (started.phase !== "battle" || !started.battle) return null;
   const battle = JSON.parse(JSON.stringify(started.battle)) as BattleState;
   const loser = winner === "player" ? "enemy" : "player";
   battle.sides[loser].walker = 0;
   battle.winner = winner;
-  return finishBattle({ ...started, battle });
+  return { ...started, battle };
+}
+
+/** The battle in progress, ended for `winner` (test hooks only). */
+function forceEnd(run: RunState, winner: Side): RunState {
+  const ended = endedBattle(run, winner);
+  return ended ? finishBattle(ended) : run;
 }
 
 export default function Hardpoint() {
+  useHardpointSound();
   const { save, isLoaded, isLocked, notice, epoch, commit, persist, takeOver } =
     useHardpointSave();
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
@@ -69,6 +83,20 @@ export default function Hardpoint() {
   const [isDeckOpen, setIsDeckOpen] = useState(false);
   const [isConfirmingAbandon, setIsConfirmingAbandon] = useState(false);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
+  /** Every portrait in every expression (test hooks only). */
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  /**
+   * The battle whose commander is making their entrance (it shows when you
+   * tap Fight, not when a battle resumes after a reload).
+   */
+  const [entranceStage, setEntranceStage] = useState<number | null>(null);
+  /** Test hooks: a line to say now. */
+  const [forcedLine, setForcedLine] = useState<{
+    trigger: Trigger;
+    n: number;
+  } | null>(null);
+  /** Bumped when a test hook swaps the battle under the board. */
+  const [battleKey, setBattleKey] = useState(0);
 
   useVisibilityPause({ onPersist: persist });
 
@@ -76,9 +104,12 @@ export default function Hardpoint() {
   const isRunScreen = screen === "run" || (screen === null && !!run);
   /** The update pill would cover END TURN and the hand: it waits. */
   const isInBattle = isRunScreen && run?.phase === "battle";
-  /** The guide opens by itself once, over the first battle. */
+  const isEntranceShown =
+    isInBattle && run !== null && entranceStage === run.stage;
+  /** The guide opens by itself once, over the first battle (after the entrance). */
   const isHowToShown =
-    isHowToOpen || (isLoaded && isInBattle && !save.settings.seenHowTo);
+    isHowToOpen ||
+    (isLoaded && isInBattle && !isEntranceShown && !save.settings.seenHowTo);
 
   const handleCloseHowTo = useCallback(() => {
     setIsHowToOpen(false);
@@ -171,8 +202,40 @@ export default function Hardpoint() {
           setRun(takeReward(current, { index, unit }));
         },
         setRun: (next: RunState | null) => setRun(next),
+        /** The current commander's entrance (starting the battle if need be). */
+        showEntrance: () => {
+          const current = currentHardpointSave().run;
+          if (!current) return;
+          const started =
+            current.phase === "ladder" ? startBattle(current) : current;
+          if (started.phase !== "battle") return;
+          setRun(started);
+          setEntranceStage(started.stage);
+        },
+        /** The commander says a line for `trigger` now. */
+        say: (trigger: Trigger = "idle") =>
+          setForcedLine((f) => ({ trigger, n: (f?.n ?? 0) + 1 })),
+        /** Their Walker at 0: the blast and the defeat scene. */
+        defeatScene: () => {
+          const current = currentHardpointSave().run;
+          const ended = current && endedBattle(current, "player");
+          if (!ended) return;
+          setEntranceStage(null);
+          setBattleKey((k) => k + 1);
+          setRun(ended);
+        },
+        /** Your Walker at 0: they gloat. */
+        gloatScene: () => {
+          const current = currentHardpointSave().run;
+          const ended = current && endedBattle(current, "enemy");
+          if (!ended) return;
+          setEntranceStage(null);
+          setBattleKey((k) => k + 1);
+          setRun(ended);
+        },
         openDeck: () => setIsDeckOpen(true),
         openHowTo: () => setIsHowToOpen(true),
+        showPortraits: () => setIsGalleryOpen(true),
       }),
     [commit, setRun]
   );
@@ -183,7 +246,10 @@ export default function Hardpoint() {
         return (
           <Ladder
             run={current}
-            onFight={() => setRun(startBattle(current))}
+            onFight={() => {
+              setRun(startBattle(current));
+              setEntranceStage(current.stage);
+            }}
             onViewDeck={() => setIsDeckOpen(true)}
             onTitle={handleToTitle}
           />
@@ -194,23 +260,37 @@ export default function Hardpoint() {
         const commander = commanderAt(current.stage);
         const isLast = current.stage === RUN.battles - 1;
         return (
-          <Battle
-            key={`${current.seed}-${current.stage}-${epoch}`}
-            initial={battle}
-            enemyName={commander.name}
-            isQuickEnemy={save.settings.isQuickEnemy}
-            doneLabel={
-              battle.winner === "player"
-                ? isLast
-                  ? "Finish the run"
-                  : "Pick a reward"
-                : "See your run"
-            }
-            onDone={handleBattleDone}
-            onState={handleBattleState}
-            isPaused={isHowToShown}
-            onHelp={() => setIsHowToOpen(true)}
-          />
+          <>
+            <Battle
+              key={`${current.seed}-${current.stage}-${epoch}-${battleKey}`}
+              initial={battle}
+              enemyName={commander.name}
+              commander={commander}
+              isChatterOn={save.settings.isChatterOn}
+              forcedLine={forcedLine}
+              isQuickEnemy={save.settings.isQuickEnemy}
+              doneLabel={
+                battle.winner === "player"
+                  ? isLast
+                    ? "Finish the run"
+                    : "Pick a reward"
+                  : "See your run"
+              }
+              onDone={handleBattleDone}
+              onState={handleBattleState}
+              isPaused={isHowToShown || isEntranceShown}
+              onHelp={() => setIsHowToOpen(true)}
+            />
+            {isEntranceShown && (
+              <CommanderEntrance
+                key={current.stage}
+                commander={commander}
+                stage={current.stage}
+                line={lineFor(commander.id, "intro", battle.seed, 0)}
+                onDone={() => setEntranceStage(null)}
+              />
+            )}
+          </>
         );
       }
       case "reward":
@@ -249,10 +329,21 @@ export default function Hardpoint() {
           best={save.best}
           notice={notice}
           isQuickEnemy={save.settings.isQuickEnemy}
+          isChatterOn={save.settings.isChatterOn}
           onNewRun={handleNewRun}
           onContinue={() => setScreen("run")}
           onAbandon={() => setIsConfirmingAbandon(true)}
           onHowTo={() => setIsHowToOpen(true)}
+          onToggleChatter={() => {
+            const current = currentHardpointSave();
+            commit({
+              ...current,
+              settings: {
+                ...current.settings,
+                isChatterOn: !current.settings.isChatterOn,
+              },
+            });
+          }}
           onToggleQuick={() => {
             const current = currentHardpointSave();
             commit({
@@ -269,6 +360,9 @@ export default function Hardpoint() {
         <DeckSheet deck={run.deck} onClose={() => setIsDeckOpen(false)} />
       )}
       {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
+      {isGalleryOpen && (
+        <PortraitGallery onClose={() => setIsGalleryOpen(false)} />
+      )}
       {isConfirmingAbandon && (
         <ConfirmDialog
           title="Abandon this run?"

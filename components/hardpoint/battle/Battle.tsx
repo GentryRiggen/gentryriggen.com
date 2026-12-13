@@ -22,6 +22,13 @@ import type {
 } from "@/lib/hardpoint/battle/types";
 import { isHidden, otherSide, publicView } from "@/lib/hardpoint/battle/view";
 import { cloakedLine } from "@/lib/hardpoint/guide";
+import { type Trigger, victoryLine } from "@/lib/hardpoint/run/chatter";
+import { type Commander, surnameOf } from "@/lib/hardpoint/run/commanders";
+import CommanderChip from "../commander/CommanderChip";
+import CommanderDefeat from "../commander/CommanderDefeat";
+import SpeechBubble from "../commander/SpeechBubble";
+import { useChatter } from "../commander/useChatter";
+import WalkerBlast from "../commander/WalkerBlast";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -68,6 +75,12 @@ interface BattleProps {
   isPaused?: boolean;
   /** Opens the How to play guide; no "?" button without it. */
   onHelp?: () => void;
+  /** Who you're fighting: their face, their lines, their last words. */
+  commander?: Commander | null;
+  /** The Commander chatter setting (speech bubbles). */
+  isChatterOn?: boolean;
+  /** Test hooks: say a line for this trigger (`n` bumps to say another). */
+  forcedLine?: { trigger: Trigger; n: number } | null;
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -78,6 +91,9 @@ const AI_FAST_MS = 60;
 const QUICK_PACE = 0.4;
 /** Let the last blow land before the result covers the board. */
 const END_DELAY_MS = 1100;
+/** Their Walker blowing up takes a moment longer (the Warlord's longer still). */
+const BLAST_DELAY_MS = 1700;
+const BOSS_BLAST_DELAY_MS = 2100;
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
@@ -336,6 +352,9 @@ export default function Battle({
   onState,
   isPaused: isHeld = false,
   onHelp,
+  commander = null,
+  isChatterOn = true,
+  forcedLine = null,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -354,6 +373,8 @@ export default function Battle({
   const nextId = useRef(1);
   /** Pending effect timers (clearing fx, lines and banners). */
   const timers = useRef(new Set<number>());
+  const chatter = useChatter({ commander, battle, isChatterOn });
+  const { react: reactToEvents, clear: clearChatter, say } = chatter;
 
   useEffect(() => {
     battleRef.current = battle;
@@ -377,6 +398,7 @@ export default function Battle({
       setFx([]);
       setLines([]);
       setBanner(null);
+      clearChatter();
     },
     onVisible: () => setIsHiddenPause(false),
   });
@@ -648,10 +670,19 @@ export default function Battle({
       battleRef.current = result.state;
       setBattle(result.state);
       playEvents(result.events, isQuick, result.state);
+      reactToEvents(result.events, result.state, isQuick);
       return result.state;
     },
-    [playEvents]
+    [playEvents, reactToEvents]
   );
+
+  /** Only a new request (its `n`) says something. */
+  const lastForced = useRef(0);
+  useEffect(() => {
+    if (!forcedLine || forcedLine.n === lastForced.current) return;
+    lastForced.current = forcedLine.n;
+    say(forcedLine.trigger);
+  }, [forcedLine, say]);
 
   // The AI's turn: one move every AI_STEP_MS, paused while hidden.
   const isPaused = isHiddenPause || isHeld;
@@ -677,11 +708,19 @@ export default function Battle({
     return () => window.clearTimeout(timer);
   }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play]);
 
+  /** Their Walker is down: it blows apart before the scene takes over. */
+  const isBlast = battle.winner === "player" && !!commander;
+  const isBossBlast = isBlast && !!commander?.isBoss;
   useEffect(() => {
     if (!battle.winner) return;
-    const timer = window.setTimeout(() => setShowEnd(true), END_DELAY_MS);
+    const delay = isBossBlast
+      ? BOSS_BLAST_DELAY_MS
+      : isBlast
+        ? BLAST_DELAY_MS
+        : END_DELAY_MS;
+    const timer = window.setTimeout(() => setShowEnd(true), delay);
     return () => window.clearTimeout(timer);
-  }, [battle.winner]);
+  }, [battle.winner, isBlast, isBossBlast]);
 
   const targets = useMemo(
     () => targetsFor(battle, selection),
@@ -839,23 +878,33 @@ export default function Battle({
     >
       <div
         ref={frameRef}
-        className="relative flex h-full w-full max-w-[560px] flex-col gap-2"
+        className={`relative flex h-full w-full max-w-[560px] flex-col gap-2 ${isBlast ? "hp-quake" : ""}`}
       >
         <div className="flex items-stretch gap-2">
-          <WalkerBar
-            label={enemyName}
-            hull={enemy.walker}
-            max={enemy.walkerMax}
-            isEnemy
-            isTarget={!!enemyWalkerTarget}
-            isDimmed={isAiming && !enemyWalkerTarget}
-            preview={enemyWalkerTarget?.preview ?? null}
-            fx={fxFor(placeKey("enemy", "walker"))}
-            onTap={handleEnemyWalker}
-            gun={gunState(battle, "enemy")}
-            placeRef={placeRef(placeKey("enemy", "walker"))}
-            testId="hp-walker-enemy"
-          />
+          {commander && (
+            <CommanderChip
+              commander={commander}
+              expression={chatter.expression}
+              onTap={chatter.toggleCard}
+            />
+          )}
+          <div className="relative flex min-w-0 flex-1">
+            <WalkerBar
+              label={commander ? surnameOf(commander) : enemyName}
+              hull={enemy.walker}
+              max={enemy.walkerMax}
+              isEnemy
+              isTarget={!!enemyWalkerTarget}
+              isDimmed={isAiming && !enemyWalkerTarget}
+              preview={enemyWalkerTarget?.preview ?? null}
+              fx={fxFor(placeKey("enemy", "walker"))}
+              onTap={handleEnemyWalker}
+              gun={gunState(battle, "enemy")}
+              placeRef={placeRef(placeKey("enemy", "walker"))}
+              testId="hp-walker-enemy"
+            />
+            {isBlast && <WalkerBlast isBig={isBossBlast} />}
+          </div>
           <div
             className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-xl border border-[#7f1d1d]/60 bg-[#1a232d]/70 px-2.5 text-right text-xs leading-snug font-semibold text-[#e6edf0]/80`}
           >
@@ -946,6 +995,14 @@ export default function Battle({
           ))}
         </svg>
 
+        {commander && chatter.bubble && (
+          <SpeechBubble
+            key={chatter.bubble.id}
+            commander={commander}
+            bubble={chatter.bubble}
+          />
+        )}
+
         {banner && (
           <div
             key={banner.id}
@@ -966,13 +1023,23 @@ export default function Battle({
         )}
       </div>
 
-      {battle.winner && showEnd && (
+      {battle.winner && showEnd && isBlast && commander && (
+        <CommanderDefeat
+          commander={commander}
+          rounds={battle.round}
+          doneLabel={doneLabel}
+          onDone={() => onDone(battle)}
+        />
+      )}
+      {battle.winner && showEnd && !isBlast && (
         <EndOverlay
           winner={battle.winner}
           rounds={battle.round}
           enemyName={enemyName}
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
+          commander={commander}
+          gloat={commander ? victoryLine(commander.id, battle.seed) : null}
         />
       )}
     </div>

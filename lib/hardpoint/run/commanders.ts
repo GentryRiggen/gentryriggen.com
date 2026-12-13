@@ -1,14 +1,18 @@
 import type { CardSpec, UnitId } from "../battle/types";
 
+/** Who a commander is, for their portrait and their lines (0.8.0). */
+export type CommanderId =
+  "brix" | "okoro" | "rook" | "harrow" | "varga" | "kessra";
+
 /** A computer commander: one per battle of the run, the last is the boss. */
 export interface Commander {
+  id: CommanderId;
+  /** Rank and surname, "Sergeant Brix". */
   name: string;
   /** A few words under the name on the ladder. */
   title: string;
   /** What they say before the fight. */
   taunt: string;
-  /** The mech drawn on their ladder node. */
-  signature: UnitId;
   walker: number;
   deck: readonly CardSpec[];
   isBoss: boolean;
@@ -38,19 +42,19 @@ function cards(
  */
 export const COMMANDERS: readonly Commander[] = [
   {
+    id: "brix",
     name: "Sergeant Brix",
     title: "Scrapyard patrol",
     taunt: "Bolts and bad luck. Let's go.",
-    signature: "scout",
     walker: 10,
     deck: [...cards(7, "scout"), ...cards(4, "decoy"), ...cards(1, "brawler")],
     isBoss: false,
   },
   {
+    id: "okoro",
     name: "Captain Okoro",
     title: "Smoke and mirrors",
     taunt: "Half my mechs aren't real. The rest you'll never see.",
-    signature: "stalker",
     walker: 12,
     deck: [
       ...cards(5, "scout"),
@@ -61,10 +65,10 @@ export const COMMANDERS: readonly Commander[] = [
     isBoss: false,
   },
   {
+    id: "rook",
     name: "Major Rook",
     title: "The iron line",
     taunt: "Nothing gets past my front row.",
-    signature: "brawler",
     walker: 14,
     deck: [
       ...cards(6, "scout"),
@@ -75,10 +79,10 @@ export const COMMANDERS: readonly Commander[] = [
     isBoss: false,
   },
   {
+    id: "harrow",
     name: "Colonel Harrow",
     title: "Spot and strike",
     taunt: "My Spotters find it. My Lancers finish it.",
-    signature: "spotter",
     walker: 14,
     deck: [
       ...cards(4, "scout"),
@@ -92,10 +96,10 @@ export const COMMANDERS: readonly Commander[] = [
     isBoss: false,
   },
   {
+    id: "varga",
     name: "General Varga",
     title: "Guns and drones",
     taunt: "Show yourself once. My drones will do the rest.",
-    signature: "dronebay",
     walker: 14,
     deck: [
       ...cards(5, "scout"),
@@ -109,10 +113,10 @@ export const COMMANDERS: readonly Commander[] = [
     isBoss: false,
   },
   {
+    id: "kessra",
     name: "Warlord Kessra",
     title: "The last fortress",
     taunt: "Six battles to reach me. One to lose it all.",
-    signature: "brawler",
     walker: 28,
     deck: [
       ...cards(4, "scout"),
@@ -126,3 +130,13 @@ export const COMMANDERS: readonly Commander[] = [
     isBoss: true,
   },
 ];
+
+/** The rank half of a commander's name ("Sergeant"). */
+export function rankOf(commander: Commander): string {
+  return commander.name.split(" ")[0] ?? "";
+}
+
+/** The surname half of a commander's name ("Brix"). */
+export function surnameOf(commander: Commander): string {
+  return commander.name.split(" ").slice(1).join(" ");
+}

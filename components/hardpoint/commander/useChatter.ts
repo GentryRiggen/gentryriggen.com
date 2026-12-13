@@ -1,0 +1,156 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { BattleEvent, BattleState } from "@/lib/hardpoint/battle/types";
+import {
+  type ChatterState,
+  type Expression,
+  type Trigger,
+  QUIET,
+  lineFor,
+  nextLine,
+  reactionFor,
+  restingExpression,
+  triggersFor,
+  turnKey,
+} from "@/lib/hardpoint/run/chatter";
+import type { Commander } from "@/lib/hardpoint/run/commanders";
+import { playSound } from "../audio/sound";
+
+/** How long a line stays up. */
+export const BUBBLE_MS = 2600;
+/** How long the tap-to-read card stays up. */
+export const CARD_MS = 4500;
+/** How long a reaction face holds before they settle back. */
+export const REACTION_MS = 2600;
+
+export interface Bubble {
+  id: number;
+  text: string;
+  /** "line": something they said; "card": who they are (tapped). */
+  kind: "line" | "card";
+}
+
+interface UseChatterOptions {
+  commander: Commander | null;
+  battle: BattleState;
+  /** The Commander chatter setting: lines only (faces change either way). */
+  isChatterOn: boolean;
+}
+
+/**
+ * The commander's side of a battle: their face and their speech bubble.
+ * `react` takes each action's events; the rate limit and the line picks are
+ * lib/hardpoint/run/chatter.ts, so a reload says the same things.
+ */
+export function useChatter({
+  commander,
+  battle,
+  isChatterOn,
+}: UseChatterOptions) {
+  const [bubble, setBubble] = useState<Bubble | null>(null);
+  const [reaction, setReaction] = useState<{
+    id: number;
+    expression: Expression;
+  } | null>(null);
+  const chatter = useRef<ChatterState>(QUIET);
+  const actions = useRef(0);
+  const taps = useRef(0);
+  const nextId = useRef(1);
+  const timers = useRef(new Set<number>());
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
+
+  const later = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
+  }, []);
+
+  const show = useCallback(
+    (text: string, kind: Bubble["kind"]) => {
+      const id = nextId.current++;
+      setBubble({ id, text, kind });
+      if (kind === "line") playSound("blip");
+      later(
+        () => setBubble((b) => (b?.id === id ? null : b)),
+        kind === "card" ? CARD_MS : BUBBLE_MS
+      );
+    },
+    [later]
+  );
+
+  /** One action happened: maybe a new face, maybe a line. */
+  const react = useCallback(
+    (events: readonly BattleEvent[], after: BattleState, isQuick: boolean) => {
+      if (!commander) return;
+      actions.current += 1;
+      const triggers = triggersFor(events, after, chatter.current.said);
+      const face = reactionFor(triggers);
+      if (face) {
+        const id = nextId.current++;
+        setReaction({ id, expression: face });
+        later(() => setReaction((r) => (r?.id === id ? null : r)), REACTION_MS);
+      }
+      // Fast-forwarded turns stay quiet (a skipped line is said later).
+      if (!isChatterOn || isQuick) return;
+      const { trigger, state } = nextLine(
+        chatter.current,
+        triggers,
+        actions.current,
+        turnKey(after)
+      );
+      chatter.current = state;
+      if (trigger) {
+        show(lineFor(commander.id, trigger, after.seed, after.round), "line");
+      }
+    },
+    [commander, isChatterOn, later, show]
+  );
+
+  /** A line for `trigger` now, past the rate limit (test hooks). */
+  const say = useCallback(
+    (trigger: Trigger) => {
+      if (!commander) return;
+      taps.current += 1;
+      show(
+        lineFor(commander.id, trigger, battle.seed, battle.round, taps.current),
+        "line"
+      );
+    },
+    [battle.seed, battle.round, commander, show]
+  );
+
+  /** The chip was tapped: who they are, or put it away again. */
+  const toggleCard = useCallback(() => {
+    if (!commander) return;
+    if (bubble?.kind === "card") {
+      setBubble(null);
+      return;
+    }
+    taps.current += 1;
+    show(
+      lineFor(commander.id, "idle", battle.seed, battle.round, taps.current),
+      "card"
+    );
+  }, [battle.seed, battle.round, bubble, commander, show]);
+
+  /** The page hid: drop what's showing. */
+  const clear = useCallback(() => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current.clear();
+    setBubble(null);
+    setReaction(null);
+  }, []);
+
+  const expression: Expression = battle.winner
+    ? restingExpression(battle)
+    : (reaction?.expression ?? restingExpression(battle));
+
+  return { bubble, expression, react, say, toggleCard, clear };
+}

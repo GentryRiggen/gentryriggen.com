@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.8.0",
+    date: "2026-12-13",
+    title: "Commanders",
+    highlights: [
+      "Every commander has a face now: six new portraits, from Sergeant Brix's dented scrapyard helmet to Warlord Kessra's horned crown",
+      "Before each battle the commander walks in to introduce themselves, with their Walker's hull and a few words. Tap anywhere to skip straight to the fight. The Warlord arrives with warning stripes",
+      "In battle their face sits by their Walker and changes: smug, angry when you hit them hard, worried when their Walker is low, grinning when they hurt you",
+      "They talk back now and then: a short line when you break one of their mechs, when they break one of yours, or when a Walker takes a big hit. They brag and bluff, but they never tell you what to do",
+      "Tap their face to read who they are",
+      "Win and their Walker blows apart, they say their last words, and a big DEFEATED stamp lands. Lose and they gloat",
+      "New on the title screen: Commander chatter (turn their lines off) and Sound (a few new sounds for the commanders)",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "2026-12-13",
     title: "Legs",
