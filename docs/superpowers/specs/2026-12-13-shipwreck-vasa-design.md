@@ -45,6 +45,10 @@ her decks (the convention); changing any other ship's data or look.
   https://www.wgbh.org/news/2016-10-11/new-clues-emerge-in-centuries-old-swedish-shipwreck
 - [YACHT] Yacht.de, "Vasa: the biggest misconstruction of modern times":
   https://www.yacht.de/en/yachts/classics/vasa-the-biggest-misconstruction-of-modern-times/
+- [VM-EXC] Vasa Museum, "The excavation" (the sailors' chests):
+  https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-excavation
+- [VM-HR] Vasa Museum, "The Vasa Museum in an hour" (the lion figurehead):
+  https://www.vasamuseet.se/en/visit/always-at-the-vasa-museum/the-vasa-museum-in-a-hour
 - Reference photos: `shipwreck-shots/vasa/ref-00..04.png` (Wikimedia
   Commons; captions there).
 

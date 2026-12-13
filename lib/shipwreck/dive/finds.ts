@@ -1378,52 +1378,61 @@ const MARY: readonly DiveFind[] = [
 
 /**
  * The Vasa's finds (her spec's R12), placed in her frame (vasa.ts): her
- * lower gun deck at 5.5 m, her lower gunports' sills 6.0 m up, the orlop
- * at 3.6 m, her stem head at x 27.75. The markers' own looks (a cannon,
- * the lion, a chest, a lid) come with her words; these use the nearest
- * shapes the dive has. Each fact is checked against its source with her
- * words (her spec's R12: the builder verifies each).
+ * lower gun deck at 5.5 m, her lower gunports' sills 6.0 m up, her upper
+ * deck 9.9 m, the lion on her beakhead (vasaRecipe.ts: from x 30.9 at
+ * 10.35 m, tilted up). Each checked: 64 bronze guns, more than 50 raised
+ * in the 1660s with a diving bell, three left on her gun decks in 1961
+ * [WP-V]; the lion 3 m long holding the royal family's arms, the lion a
+ * symbol of Sweden's kings ([VM], "in an hour"); sailors' chests stacked
+ * toward the bow on both gun decks, with clothes, tools and small coins
+ * ([VM], "the excavation"); the lions' faces carved on the insides of the
+ * gunport lids, seen only when the lids were open [WP-V]. Her model draws
+ * the lion and the lids (`inModel`); the cannon pokes out of a lower
+ * gunport and the chest stands on her upper deck forward, where a diver
+ * can see it (the real chests were inside, on her gun decks).
  */
 const VASA: readonly DiveFind[] = [
   {
     id: "cannon",
     name: "A bronze cannon",
-    line: "A heavy bronze cannon that fired balls weighing 24 pounds, still at its gunport.",
-    fact: "In the 1660s divers went down in a diving bell and pulled up more than 50 of her cannons. Only three were still aboard when she was raised.",
-    // On her lower gun deck (5.5 m), inboard of a port-side port (her
-    // half-breadth there about 5.8 m): x −6.
-    where: { on: "hull", x: -6, y: 4.6, z: 6.1 },
-    look: "mast",
+    line: "One of her heavy bronze cannons, at a gunport on her lower gun deck.",
+    fact: "In the 1660s divers went down in a diving bell and pulled up more than 50 of her cannons. Only three were still aboard when she was raised in 1961.",
+    // A lower port on her port side (sill 6.0 m, 0.6 m square), x −6: on
+    // her side, so it looks out through the port.
+    where: { on: "hull", x: -6, y: 5.7, z: 6.3 },
+    look: "cannon",
     source: S.vasaW,
   },
   {
     id: "lion",
     name: "The lion figurehead",
-    line: "A big golden lion leaping forward at the very front of the ship.",
-    fact: "The lion stood for the King of Sweden, Gustav Adolf, who was called the Lion of the North.",
-    // On her beakhead, forward of her stem head (x 27.75, 11.0 m).
-    where: { on: "hull", x: 27.5, y: 0, z: 9.5 },
+    line: "A carved lion 3 m long, leaping from the very front of the ship.",
+    fact: "In its front paws it holds the coat of arms of the king's family. Lions stood for the kings of Sweden.",
+    // Her model's lion on the beakhead, forward of her stem head.
+    where: { on: "hull", x: 32.5, y: 0, z: 11.3 },
     look: "plaque",
-    source: S.vasaW,
+    inModel: true,
+    source: S.vasaHour,
   },
   {
     id: "chest",
-    name: "A sailor's chest",
-    line: "A wooden chest where a sailor kept his things.",
-    fact: "Chests like this still held their owners' clothes and tools when she was raised.",
-    // Low in her hold, on the orlop (3.6 m), aft of midships.
-    where: { on: "hull", x: -10, y: 1, z: 4.0 },
-    look: "hatch",
-    source: S.vasaW,
+    name: "A sailor's sea chest",
+    line: "A wooden chest, like the ones her sailors kept their things in.",
+    fact: "Chests full of sailors' things were stacked near her bow on both gun decks: spare clothes, tools for mending, and lots of small coins.",
+    // On her upper deck (9.9 m) forward, by the forecastle.
+    where: { on: "hull", x: 15, y: 1.5, z: 10.1 },
+    look: "chest",
+    source: S.vasaDig,
   },
   {
     id: "gunport-lid",
     name: "A gunport lid",
-    line: "The square lid of a gunport, with a carved lion's face on it.",
-    fact: "When the lids swung open, the painted lions' faces looked out at the enemy, ready to roar.",
-    // A lower port on her port side (sill 6.0 m, 0.6 m square), x −2.
-    where: { on: "hull", x: -2, y: 5.9, z: 6.3 },
+    line: "The lid of a gunport, swung open, with a carved lion's face on the inside.",
+    fact: "The lions were carved on the inside of the lids, so they only showed when the lids swung open for the cannons to fire.",
+    // A lower port's lid on her port side, x −2 (her model's lids).
+    where: { on: "hull", x: -2, y: 5.9, z: 6.9 },
     look: "window",
+    inModel: true,
     source: S.vasaW,
   },
 ];

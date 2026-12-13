@@ -157,7 +157,11 @@ export type FindLook =
   | "bow"
   | "ledge"
   /** A stalked sea lily (a crinoid): the Endurance's. */
-  | "lily";
+  | "lily"
+  /** A muzzle-loading cannon's barrel (the Vasa's). */
+  | "cannon"
+  /** A wooden sea chest (the Vasa's). */
+  | "chest";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

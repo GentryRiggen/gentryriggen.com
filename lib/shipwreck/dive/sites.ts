@@ -150,6 +150,12 @@ const S = {
     "https://www.smithsonianmag.com/history/how-a-near-shipwreck-on-a-luxury-ocean-liner-inspired-the-poseidon-adventure-and-a-decade-of-disaster-movies-180987806/",
   vasaW: "https://en.wikipedia.org/wiki/Vasa_(ship)",
   vasaFacts: "https://www.vasamuseet.se/en/explore/short-facts-about-vasa",
+  vasaAccident:
+    "https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-accident",
+  vasaDig:
+    "https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-excavation",
+  vasaHour:
+    "https://www.vasamuseet.se/en/visit/always-at-the-vasa-museum/the-vasa-museum-in-a-hour",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -347,12 +353,16 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   // can sink her). The mid North Atlantic of her story, 3,000 m (her
   // spec's seaDepthM, ours): the deep sea's dark water, no life drawn (no
   // source for her spot, R34).
-  // Stockholm harbour off Beckholmen, about 32 m [WP-V], as she lay
-  // before 1961: upright and whole, because no shipworms live in the
-  // Baltic's brackish water [WP-V]. Cold, dark green water (ours: no
-  // colour or visibility figure found, so a murky harbour's few metres).
-  // No life drawn (no source for her spot, R34). Her rig as the salvors
-  // left it, and her finds' own looks, come with her words.
+  // Stockholm harbour, 120 m off Beckholmen [VM], 32 m [WP-V], as she
+  // lay before 1961: whole, because no shipworms live in the Baltic's
+  // brackish water [WP-V]; the 17th-century salvors righted her [WP-V].
+  // Murky, dark and cold: "the water was murky … almost impenetrable
+  // darkness" (Franzén's divers, [VM]); her colour and visibility ours (a
+  // murky harbour's few metres). No life drawn (no source for her spot,
+  // R34). Her rig: the model's whole rig, canvas gone; in fact her
+  // topmasts were salvaged soon after she sank and only her lower fore and
+  // main masts stood when she was found [WP-V] (a follow-up for the model:
+  // the dive cannot yet leave out a ship's upper masts).
   vasa: {
     story: "vasa",
     place: "Stockholm harbour, in Sweden",
@@ -376,8 +386,8 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     nets: [],
     realTripDown: realTripText(32),
     intro:
-      "Stockholm harbour, 32 m down, in cold, dark green water that is part salty and part fresh. No shipworms live here to eat wood, so she lay whole for 333 years, until she was raised in 1961.",
-    sources: [S.vasaW, S.vasaFacts],
+      "Stockholm harbour, 32 m down, in cold, murky water that is part salty and part fresh. No shipworms live here to eat wood, so she lay mostly in one piece for 333 years, until she was raised in 1961.",
+    sources: [S.vasaW, S.vasaFacts, S.vasaAccident],
   },
 
   mary: {

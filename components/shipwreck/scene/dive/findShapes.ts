@@ -54,6 +54,9 @@ export const FIND_COLOR: Record<FindLook, number> = {
   ledge: 0x6f6b62,
   // The Endurance's bright yellow sea lily [LS], dimmed by the dark.
   lily: 0xc9a22a,
+  // Bronze gone dark, and dark oak (the Vasa's).
+  cannon: 0x6b5a32,
+  chest: 0x4e3826,
 };
 
 /** The glow's colour: a soft warm gold. */
@@ -360,6 +363,36 @@ function lily(): BufferGeometry {
   return merge(parts);
 }
 
+function cannon(): BufferGeometry {
+  // A bronze muzzle-loader's barrel looking out (+y) through a gunport:
+  // the breech inside her, the muzzle out past her side, its swell and
+  // rings (a 24-pounder's barrel is nearly 3 m; the part that shows).
+  return merge([
+    put(cyl(0.16, 0.22, 2.2, 12), [0, 0, 0]),
+    put(cyl(0.2, 0.2, 0.14, 12), [0, 1.05, 0]),
+    put(cyl(0.24, 0.24, 0.1, 12), [0, 0.2, 0]),
+    put(cyl(0.25, 0.25, 0.12, 12), [0, -0.9, 0]),
+  ]);
+}
+
+function chest(): BufferGeometry {
+  // A sea chest with its sloped lid and rope handles.
+  return merge([
+    put(new BoxGeometry(0.9, 0.42, 0.5), [0, 0.21, 0]),
+    put(new BoxGeometry(0.94, 0.08, 0.54), [0, 0.46, 0], [0.08, 0, 0]),
+    put(
+      new TorusGeometry(0.07, 0.02, 4, 8),
+      [-0.47, 0.3, 0],
+      [0, Math.PI / 2, 0]
+    ),
+    put(
+      new TorusGeometry(0.07, 0.02, 4, 8),
+      [0.47, 0.3, 0],
+      [0, Math.PI / 2, 0]
+    ),
+  ]);
+}
+
 const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   anchor,
   propeller,
@@ -384,6 +417,8 @@ const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   bow,
   ledge,
   lily,
+  cannon,
+  chest,
 };
 
 /** Builds a look's shape (the caller owns and disposes it). */
