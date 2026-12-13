@@ -1,7 +1,8 @@
 /**
  * Deck rules (0.12.0): a deck is exactly 15 cards, at most 2 copies of any
- * card, from at most 2 doctrines (Neutral cards don't count). Pure: the
- * deck builder, the save and the commanders' decks all check here.
+ * card, from at most 2 doctrines (Neutral cards don't count), and (0.13.0)
+ * only doctrines you have unlocked on the ranked ladder. Pure: the deck
+ * builder, the save and the commanders' decks all check here.
  */
 
 import {
@@ -14,6 +15,14 @@ import {
   doctrineOf,
 } from "../battle/cards";
 import type { CardId, Doctrine } from "../battle/types";
+import { DOCTRINE_UNLOCKS, isDoctrineOpen, rankName } from "../ranked/ranks";
+
+/** Every doctrine open: the commanders' decks, and the default. */
+export const ALL_DOCTRINES: readonly Doctrine[] = [
+  "assault",
+  "shadow",
+  "siege",
+];
 
 /** A deck's cards, in any order. */
 export type DeckList = readonly CardId[];
@@ -58,9 +67,13 @@ function orList(words: readonly string[]): string {
 /**
  * What is wrong with a deck, in plain words, or nothing when it is legal:
  * its size first, then any card over the copy limit, then too many
- * doctrines (naming the ones with the fewest cards, any of which would do).
+ * doctrines (naming the ones with the fewest cards, any of which would do),
+ * then any doctrine not yet unlocked ("Siege unlocks at Sergeant").
  */
-export function deckProblems(cards: DeckList): string[] {
+export function deckProblems(
+  cards: DeckList,
+  unlocked: readonly Doctrine[] = ALL_DOCTRINES
+): string[] {
   const problems: string[] = [];
   const unknown = cards.filter((id) => !isCardId(id));
   if (unknown.length > 0) {
@@ -93,21 +106,38 @@ export function deckProblems(cards: DeckList): string[] {
       `Only ${DECK_RULES.maxDoctrines} doctrines: remove ${orList(fewest)}`
     );
   }
+  for (const d of doctrines) {
+    if (!isDoctrineOpen(unlocked, d)) {
+      problems.push(
+        `${DOCTRINE_NAMES[d]} unlocks at ${rankName(DOCTRINE_UNLOCKS[d])}`
+      );
+    }
+  }
   return problems;
 }
 
-export function isDeckValid(cards: DeckList): boolean {
-  return deckProblems(cards).length === 0;
+export function isDeckValid(
+  cards: DeckList,
+  unlocked: readonly Doctrine[] = ALL_DOCTRINES
+): boolean {
+  return deckProblems(cards, unlocked).length === 0;
 }
 
 /**
- * Can `id` go in the deck now? Not past the deck size or the copy limit. A
- * third doctrine may go in (the builder lists it as a problem): blocking it
- * would make swapping doctrines fiddly.
+ * Can `id` go in the deck now? Not past the deck size or the copy limit,
+ * and not from a doctrine still locked. A third doctrine may go in (the
+ * builder lists it as a problem): blocking it would make swapping
+ * doctrines fiddly.
  */
-export function canAdd(cards: DeckList, id: CardId): boolean {
+export function canAdd(
+  cards: DeckList,
+  id: CardId,
+  unlocked: readonly Doctrine[] = ALL_DOCTRINES
+): boolean {
   return (
-    cards.length < DECK_RULES.size && copiesOf(cards, id) < DECK_RULES.maxCopies
+    cards.length < DECK_RULES.size &&
+    copiesOf(cards, id) < DECK_RULES.maxCopies &&
+    isDoctrineOpen(unlocked, doctrineOf(id))
   );
 }
 
