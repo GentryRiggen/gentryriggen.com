@@ -37,7 +37,8 @@ function cards(
  * 28-hull Walker. Orders (0.9.0): Okoro scans and jams, Varga brings a
  * Barrage, the boss a mix.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
- * player wins about 20% of runs and most reach battle 3. Even a Scout
+ * player wins about 20% of runs (17% with 0.9.0's orders) and most reach
+ * battle 3. Even a Scout
  * swarm beats the AI player now and then, so the early commanders
  * are deliberately light.
  */

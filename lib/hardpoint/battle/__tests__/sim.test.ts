@@ -164,7 +164,8 @@ describe("Hardpoint bot-vs-bot sim", () => {
       `New-mech deck vs starter: ${((mixedWins / GAMES) * 100).toFixed(1)}%`
     );
     // About 31% in 0.6.0; the 0.7.0 Spotter (2 attack) and Drone Bay (4
-    // hull) bring it near even.
+    // hull) bring it near even (45%); 39% since the 0.9.0 starter swapped a
+    // Decoy for a Scan.
     expect(mixedWins / GAMES).toBeGreaterThanOrEqual(0.35);
     expect(mixedWins / GAMES).toBeLessThanOrEqual(0.65);
   });
