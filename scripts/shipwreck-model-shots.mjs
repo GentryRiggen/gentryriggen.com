@@ -310,46 +310,92 @@ const MARY = [
   { id: "cunard-funnel", view: { camera: "funnel", livery: "cunard-1936" } },
   { id: "fun-white-star", view: { camera: "bow", livery: "fun-white-star" } },
 ];
+// The Vasa (she does not break): her port side and bow (her sails full to
+// port), her stern and its carvings, the lion, her rig, her gunports, the
+// three tiers, her museum paint, and three fun paints (shot last).
+const VASA = [
+  { id: "side-port-day", view: { camera: "side-port" } },
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "bow-day", view: { camera: "bow" } },
+  { id: "stern-day", view: { camera: "stern" } },
+  { id: "stern-close-day", view: { camera: "stern-close" } },
+  { id: "astern-day", view: { camera: "astern" } },
+  { id: "bow-close-day", view: { camera: "bow-close" } },
+  { id: "rig-day", view: { camera: "bridge" } },
+  { id: "gunports-day", view: { camera: "decks" } },
+  { id: "ahead-day", view: { camera: "ahead" } },
+  { id: "side-day", view: { camera: "side" } },
+  { id: "top-day", view: { camera: "top" } },
+  { id: "keel-day", view: { camera: "keel" } },
+  { id: "night-power-0", view: { camera: "bow-port", stage: "night" } },
+  { id: "side-medium", view: { camera: "side-port", quality: "medium" } },
+  { id: "bow-medium", view: { camera: "bow-port", quality: "medium" } },
+  { id: "side-low", view: { camera: "side-port", quality: "low" } },
+  { id: "bow-low", view: { camera: "bow-port", quality: "low" } },
+  {
+    id: "museum-side",
+    view: { camera: "side-port", livery: "museum-today" },
+  },
+  {
+    id: "museum-stern",
+    view: { camera: "stern-close", livery: "museum-today" },
+  },
+  { id: "museum-bow", view: { camera: "bow-close", livery: "museum-today" } },
+  {
+    id: "fun-black-gold",
+    view: { camera: "bow-port", livery: "fun-black-gold" },
+  },
+  {
+    id: "fun-royal-blue",
+    view: { camera: "bow-port", livery: "fun-royal-blue" },
+  },
+  {
+    id: "fun-ochre-green",
+    view: { camera: "bow-port", livery: "fun-ochre-green" },
+  },
+];
 const SHOTS =
-  ship === "mary"
-    ? MARY
-    : ship === "elizabeth"
-      ? ELIZABETH
-      : ship === "doria"
-        ? DORIA
-        : ship === "stockholm"
-          ? STOCKHOLM
-          : ship === "endurance"
-            ? ENDURANCE
-            : ship === "triumph"
-              ? TRIUMPH
-              : ship === "asphalt"
-                ? ASPHALT
-                : ship === "heritage"
-                  ? HERITAGE
-                  : ship === "empress"
-                    ? EMPRESS
-                    : ship === "storstad"
-                      ? STORSTAD
-                      : ship === "olympic"
-                        ? OLYMPIC
-                        : ship === "britannic"
-                          ? BRITANNIC
-                          : ship === "poseidon"
-                            ? POSEIDON
-                            : ICON_CLASS.has(ship)
-                              ? ICON
-                              : ship === "wonder"
-                                ? WONDER
-                                : ship === "normandie"
-                                  ? NORMANDIE
-                                  : ship === "concordia"
-                                    ? CONCORDIA
-                                    : UNBROKEN.has(ship)
-                                      ? COMMON.filter(
-                                          (s) => s.view.breakX === undefined
-                                        )
-                                      : COMMON;
+  ship === "vasa"
+    ? VASA
+    : ship === "mary"
+      ? MARY
+      : ship === "elizabeth"
+        ? ELIZABETH
+        : ship === "doria"
+          ? DORIA
+          : ship === "stockholm"
+            ? STOCKHOLM
+            : ship === "endurance"
+              ? ENDURANCE
+              : ship === "triumph"
+                ? TRIUMPH
+                : ship === "asphalt"
+                  ? ASPHALT
+                  : ship === "heritage"
+                    ? HERITAGE
+                    : ship === "empress"
+                      ? EMPRESS
+                      : ship === "storstad"
+                        ? STORSTAD
+                        : ship === "olympic"
+                          ? OLYMPIC
+                          : ship === "britannic"
+                            ? BRITANNIC
+                            : ship === "poseidon"
+                              ? POSEIDON
+                              : ICON_CLASS.has(ship)
+                                ? ICON
+                                : ship === "wonder"
+                                  ? WONDER
+                                  : ship === "normandie"
+                                    ? NORMANDIE
+                                    : ship === "concordia"
+                                      ? CONCORDIA
+                                      : UNBROKEN.has(ship)
+                                        ? COMMON.filter(
+                                            (s) => s.view.breakX === undefined
+                                          )
+                                        : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

@@ -511,15 +511,16 @@ export const VASA_WIND = {
 };
 
 // ---------------------------------------------------------------------------
-// Paints (R8; Task 2 refines the look).
+// Paints (R8): the model's colours (`components/shipwreck/model/
+// vasaRecipe.ts`, `VASA_LOOKS`; README, "The Vasa").
 
-const VASA_COLOURS = {
-  oak: 0x4a3524,
+export const VASA_COLOURS = {
+  oak: 0x6a4a30,
   red: 0x9a2a22,
   gold: 0xc9a03a,
   blue: 0x2f4f8a,
   darkOak: 0x2c2118,
-  tar: 0x1c1712,
+  darkerOak: 0x241b14,
 } as const;
 
 export const VASA_LIVERIES: readonly Livery[] = [
@@ -529,14 +530,15 @@ export const VASA_LIVERIES: readonly Livery[] = [
     year: 1628,
     default: true,
     sources: [
-      "The Vasa Museum's 1:10 model and colour research: dark oiled oak, red-painted bulwark panels and gunport lids' insides, carvings painted and gilded in red, blue and gold",
+      "The Vasa Museum's 1:10 model of her as she was in 1628 and its painted stern: oiled oak, red-painted bulwarks, castles, beakhead and gunport lids' insides (a gilded lion's face on each), the carvings painted and gilded in red, blue, green and gold",
+      'Wikipedia, "Vasa (ship)": over 500 sculptures, painted in bright colours',
     ],
     swatches: [VASA_COLOURS.oak, VASA_COLOURS.red],
     look: {
       hull: VASA_COLOURS.oak,
       funnel: VASA_COLOURS.red,
       top: VASA_COLOURS.gold,
-      band: VASA_COLOURS.gold,
+      band: VASA_COLOURS.red,
     },
   },
   {
@@ -544,13 +546,13 @@ export const VASA_LIVERIES: readonly Livery[] = [
     label: "In the museum today",
     year: 1990,
     sources: [
-      "Photographs of her in the Vasa Museum: dark unpainted oak, the carvings dark too",
+      "Photographs of her in the Vasa Museum, Stockholm: her oak nearly black-brown after 333 years in the Baltic and its conservation, her carvings the same dark wood (their paint long gone)",
     ],
-    swatches: [VASA_COLOURS.darkOak, VASA_COLOURS.tar],
+    swatches: [VASA_COLOURS.darkOak, VASA_COLOURS.darkerOak],
     look: {
       hull: VASA_COLOURS.darkOak,
       funnel: VASA_COLOURS.darkOak,
-      top: VASA_COLOURS.tar,
+      top: VASA_COLOURS.darkerOak,
     },
   },
   ...sailFun(),

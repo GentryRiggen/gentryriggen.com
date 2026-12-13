@@ -367,6 +367,9 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     age: 0.3,
     rusticles: false,
     woodGone: false,
+    // Her wood stayed (no shipworms), but her canvas rotted away: the dive
+    // leaves out her sails and flags while her hull and rig stand.
+    canvasGone: true,
     growth: "none",
     sediment: 0x4a4638,
     life: [],
