@@ -95,7 +95,9 @@ function infoLine(
     const short =
       def.cost > player.power
         ? ` Needs ⚡${def.cost}.`
-        : " Tap a glowing slot.";
+        : def.deploy === "back"
+          ? " Tap an empty back-row slot of yours."
+          : " Tap an empty slot of yours.";
     return `${cardName(card)} ⚡${def.cost} (${stats.atk} attack, ${stats.hull} hull). ${def.rule}${short}`;
   }
   if (selection?.kind === "gun") {
@@ -106,7 +108,7 @@ function infoLine(
     if (!mech) return "";
     const name = cardName(mech);
     return hasTargets
-      ? `${name} (${mech.atk} attack, ${mech.hull} hull): pick a glowing target.`
+      ? `${name} (${mech.atk} attack, ${mech.hull} hull): tap an enemy it can reach.`
       : `${name}: nothing in reach.`;
   }
   if (selection?.kind === "inspect") {

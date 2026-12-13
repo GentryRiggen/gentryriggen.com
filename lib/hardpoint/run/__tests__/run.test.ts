@@ -5,8 +5,10 @@ import {
   finishBattle,
   isBetterRun,
   newRun,
+  offerRewards,
   startBattle,
   takeReward,
+  upgradeTracks,
   upgraded,
 } from "../run";
 import type { Reward, RunState } from "../types";
@@ -154,6 +156,46 @@ describe("rewards", () => {
         expect(run.deck.find((c) => c.id === r.cardId)?.unit).not.toBe("decoy");
       }
     }
+  });
+});
+
+describe("upgrade offers", () => {
+  it("are always takeable, even when most tracks are maxed", () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const base = endBattle(startBattle(newRun(seed)), "player", 10);
+      // Max out a different share of the deck each time.
+      const deck = base.deck.map((c, i) =>
+        (i + seed) % 3 === 0
+          ? { ...c, guns: UPGRADES.maxSteps, plating: UPGRADES.maxSteps }
+          : (i + seed) % 3 === 1
+            ? { ...c, guns: UPGRADES.maxSteps }
+            : c
+      );
+      const run = { ...base, deck };
+      for (const [index, r] of offerRewards(run).entries()) {
+        if (r.kind !== "upgrade") continue;
+        const card = deck.find((c) => c.id === r.cardId)!;
+        expect(upgradeTracks(card)).toContain(r.track);
+        const next = takeReward(
+          { ...run, rewards: offerRewards(run) },
+          {
+            index,
+          }
+        );
+        expect(next.phase).toBe("ladder");
+      }
+    }
+  });
+
+  it("a deck with nothing left to upgrade gets no upgrade offers", () => {
+    const base = endBattle(startBattle(newRun(3)), "player", 10);
+    const deck = base.deck.map((c) => ({
+      ...c,
+      guns: UPGRADES.maxSteps,
+      plating: UPGRADES.maxSteps,
+    }));
+    const offers = offerRewards({ ...base, deck });
+    expect(offers.map((r) => r.kind)).toEqual(["recruit", "repair"]);
   });
 });
 

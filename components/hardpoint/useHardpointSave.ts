@@ -2,25 +2,89 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
+  SAVE_KEY,
   emptySave,
   loadSave,
   writeSave,
   type SaveData,
+  type SaveNotice,
 } from "@/lib/hardpoint/save";
+import {
+  HEARTBEAT_MS,
+  LOCK_KEY,
+  acquire,
+  heldByOther,
+  readLock,
+  release,
+} from "@/lib/hardpoint/tabLock";
 
 /**
  * The save as a tiny external store, read once after mount (never during
  * render, so the static page hydrates with the empty save) and written on
  * every change. The battle writes without re-rendering the page (`quiet`).
+ *
+ * One tab plays at a time (docs/games/foundation.md, "Saves and multiple
+ * tabs"): this tab holds a heartbeat lock while it plays, and a tab that
+ * finds a fresh lock shows "open in another tab" and never writes. Before
+ * every write the stored text is re-read: if another tab wrote since we
+ * last looked, its save is adopted instead of written over.
  */
 const SERVER_SNAPSHOT = emptySave();
-let current: SaveData = SERVER_SNAPSHOT;
+
+interface StoreState {
+  save: SaveData;
+  loaded: boolean;
+  /** Another tab is playing: this one shows a screen and never saves. */
+  locked: boolean;
+  notice: SaveNotice | null;
+  /** Bumped when another tab's save is adopted (the battle remounts). */
+  epoch: number;
+}
+
+const INITIAL: StoreState = {
+  save: SERVER_SNAPSHOT,
+  loaded: false,
+  locked: false,
+  notice: null,
+  epoch: 0,
+};
+
+let state: StoreState = INITIAL;
 let writable = false;
-let loaded = false;
+/** What storage held when this tab last read or wrote the save. */
+let lastRaw: string | null = null;
 const listeners = new Set<() => void>();
 
-function emit() {
-  listeners.forEach((l) => l());
+function newTabId(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+/** This tab's id for the single-writer lock. */
+const TAB_ID = newTabId();
+
+function storage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readRaw(): string | null {
+  try {
+    return storage()?.getItem(SAVE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function set(patch: Partial<StoreState>, quiet = false) {
+  state = { ...state, ...patch };
+  if (!quiet) listeners.forEach((l) => l());
 }
 
 function subscribe(listener: () => void): () => void {
@@ -28,52 +92,143 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-function load() {
-  if (loaded) return;
+/** Loads the latest stored save (another tab may have changed it). */
+function adoptStored(bumpEpoch: boolean) {
   const result = loadSave(Date.now());
-  current = result.save;
   writable = result.writable;
-  loaded = true;
-  emit();
+  lastRaw = readRaw();
+  set({
+    save: result.save,
+    notice: result.notice ?? state.notice,
+    epoch: bumpEpoch ? state.epoch + 1 : state.epoch,
+  });
+}
+
+function load() {
+  if (state.loaded) return;
+  const store = storage();
+  if (store && heldByOther(store, TAB_ID, Date.now())) {
+    set({ loaded: true, locked: true });
+    return;
+  }
+  if (store) acquire(store, TAB_ID, Date.now());
+  const result = loadSave(Date.now());
+  writable = result.writable;
+  lastRaw = readRaw();
+  set({ save: result.save, loaded: true, notice: result.notice });
+}
+
+/**
+ * Writes `save` unless this tab may not: false when another tab wrote since
+ * we last looked (its save is adopted instead).
+ */
+function write(save: SaveData): boolean {
+  if (!state.loaded || state.locked || !writable) return true;
+  if (readRaw() !== lastRaw) {
+    adoptStored(true);
+    return false;
+  }
+  if (writeSave(save)) {
+    lastRaw = readRaw();
+    if (state.notice === "unsaved") set({ notice: null }, true);
+  } else if (state.notice !== "unsaved") {
+    set({ notice: "unsaved" }, true);
+  }
+  return true;
+}
+
+/** Renews the lock; locks this tab out if another has taken over. */
+function heartbeat() {
+  const store = storage();
+  if (!store || !state.loaded || state.locked) return;
+  if (!acquire(store, TAB_ID, Date.now())) set({ locked: true });
+}
+
+/** A `storage` event from another tab. */
+function handleStorage(key: string | null) {
+  const store = storage();
+  if (!store || !state.loaded) return;
+  if (key === LOCK_KEY) {
+    const lock = readLock(store);
+    if (!state.locked && lock && lock.id !== TAB_ID) set({ locked: true });
+  } else if (key === SAVE_KEY && !state.locked) {
+    adoptStored(true);
+  }
+}
+
+/** "Play here": takes the lock and loads the latest save. */
+function takeOver() {
+  const store = storage();
+  if (store) acquire(store, TAB_ID, Date.now(), true);
+  set({ locked: false, loaded: true }, true);
+  adoptStored(true);
+}
+
+/** Gives the lock back (page hiding) so the next page load can take it. */
+function releaseLock() {
+  const store = storage();
+  if (store) release(store, TAB_ID);
 }
 
 /** Test seam: forget what was loaded so the next mount reads storage again. */
 export function resetHardpointSaveStore(): void {
-  current = SERVER_SNAPSHOT;
+  releaseLock();
   writable = false;
-  loaded = false;
-  emit();
+  lastRaw = null;
+  set(INITIAL);
 }
 
 export function currentHardpointSave(): SaveData {
-  return current;
+  return state.save;
 }
 
 export function useHardpointSave() {
-  const save = useSyncExternalStore(
+  const store = useSyncExternalStore(
     subscribe,
-    () => current,
-    () => SERVER_SNAPSHOT
-  );
-  const isLoaded = useSyncExternalStore(
-    subscribe,
-    () => loaded,
-    () => false
+    () => state,
+    () => INITIAL
   );
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+    const beat = window.setInterval(heartbeat, HEARTBEAT_MS);
+    const onStorage = (event: StorageEvent) => handleStorage(event.key);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") heartbeat();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pagehide", releaseLock);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(beat);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pagehide", releaseLock);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
 
   /** Replaces the save and writes it. `quiet`: no re-render (battle moves). */
   const commit = useCallback((next: SaveData, quiet = false) => {
-    current = next;
-    if (loaded && writable) writeSave(next);
-    if (!quiet) emit();
+    if (state.locked) return;
+    set({ save: next }, true);
+    // Another tab's newer save was adopted instead: show that one.
+    if (!write(next)) return;
+    if (!quiet) set({});
   }, []);
 
   /** Writes what is held now (on hide, pagehide and before an update). */
   const persist = useCallback(() => {
-    if (loaded && writable) writeSave(current);
+    write(state.save);
   }, []);
 
-  return { save, isLoaded, commit, persist };
+  return {
+    save: store.save,
+    isLoaded: store.loaded,
+    isLocked: store.locked,
+    notice: store.notice,
+    epoch: store.epoch,
+    commit,
+    persist,
+    takeOver,
+  };
 }

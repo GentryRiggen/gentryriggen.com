@@ -26,6 +26,7 @@ export const CHANGELOG: readonly Release[] = [
       "Spotter: when it's deployed, every enemy mech in its lane turns face-up, hidden Stalkers too",
       "Captain Okoro now hides Stalkers among his Decoys, Colonel Harrow brings Spotters and Lancers, and General Varga a Drone Bay",
       "Fixed: the enemy's Walker gun said USED through your whole turn. Now it says FIRED (it shot last turn) and is ready again on their turn",
+      "More fixes: two open tabs no longer save over each other (the second says Hardpoint is open in another tab, with Play here). An upgrade reward that couldn't be taken is offered again instead of doing nothing. A damaged save keeps your best run and says so on the title screen, as does a save that can't be written. Targets and the repair preview now stay still instead of pulsing, and the update button waits while How to play is open",
     ],
   },
   {

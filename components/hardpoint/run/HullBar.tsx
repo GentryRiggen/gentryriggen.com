@@ -54,7 +54,7 @@ export default function HullBar({
       <span className="relative block h-3 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60">
         {after !== undefined && (
           <span
-            className={`absolute inset-y-0 left-0 block animate-pulse rounded-full bg-[#4ade80] ${hullWidth((after / max) * 100)}`}
+            className={`absolute inset-y-0 left-0 block rounded-full bg-[#4ade80] ${hullWidth((after / max) * 100)}`}
           />
         )}
         <span

@@ -210,9 +210,9 @@ export function guidePanels(): GuidePanel[] {
       ),
       points: [
         `⚡ Power is ${N.startPower} on your first turn, then 1 more each turn, up to ${N.maxPower}. It refills every turn.`,
-        "Tap a card, then a glowing slot, to deploy it.",
+        "Tap a card, then an empty slot of yours, to deploy it.",
         "A new mech fires next turn: it shows a clock.",
-        "Tap a ready mech, then a glowing target. The preview shows the damage.",
+        "Tap a ready mech, then an enemy it can reach. The preview shows the damage.",
         "Done? Tap END TURN.",
       ],
     },

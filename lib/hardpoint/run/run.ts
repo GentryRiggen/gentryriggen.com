@@ -83,8 +83,8 @@ export function startBattle(run: RunState): RunState {
   return { ...run, phase: "battle", battle };
 }
 
-/** The tracks this card can still climb (none for a Decoy). */
-function upgradeTracks(card: DeckCard): Track[] {
+/** The tracks this card can still climb (none for a Decoy or a maxed track). */
+export function upgradeTracks(card: DeckCard): Track[] {
   if (!canUpgrade(card.unit)) return [];
   return TRACKS.filter((track) => card[track] < UPGRADES.maxSteps);
 }
@@ -198,7 +198,10 @@ export function upgraded(card: DeckCard, track: Track): DeckCard {
   return { ...card, [track]: Math.min(UPGRADES.maxSteps, card[track] + 1) };
 }
 
-/** What a finished (or abandoned) run goes down as. */
+/**
+ * What a finished run goes down as (an abandoned run is dropped, never
+ * recorded).
+ */
 export function recordOf(run: RunState): RunRecord {
   return {
     won: run.result === "won",

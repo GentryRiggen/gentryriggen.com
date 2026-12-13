@@ -4,7 +4,7 @@ import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
 import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
-  it("deploys a tapped card into a glowing slot, ready next turn", () => {
+  it("deploys a tapped card into a ringed empty slot, ready next turn", () => {
     render(
       <Battle
         initial={newBattle(7)}

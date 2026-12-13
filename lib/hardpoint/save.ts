@@ -15,7 +15,7 @@ import type {
   SideState,
   UnitId,
 } from "./battle/types";
-import { RUN, offerRewards } from "./run/run";
+import { RUN, offerRewards, upgradeTracks } from "./run/run";
 import type {
   DeckCard,
   Reward,
@@ -201,10 +201,14 @@ function parseReward(v: unknown, deck: DeckCard[]): Reward | null {
     const units = Array.isArray(v.units) ? v.units.filter(isUnit) : [];
     return units.length > 0 ? { kind: "recruit", units } : null;
   }
+  // An upgrade must still be takeable: a Decoy or a maxed track would leave
+  // "Take it" doing nothing, so such an offer is rolled again.
+  const card = deck.find((c) => c.id === v.cardId);
   if (
     v.kind === "upgrade" &&
-    deck.some((c) => c.id === v.cardId) &&
-    TRACKS.includes(v.track as Track)
+    card &&
+    TRACKS.includes(v.track as Track) &&
+    upgradeTracks(card).includes(v.track as Track)
   ) {
     return {
       kind: "upgrade",
@@ -371,6 +375,17 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
   }
 }
 
+/**
+ * Something the player should hear about the save, in one calm line on the
+ * title screen:
+ * - "reset": the stored save couldn't be read at all; a fresh one started
+ *   (the best run and totals are kept when they can be picked out).
+ * - "repaired": parts couldn't be read and were dropped or rebuilt.
+ * - "unsaved": progress can't be written (storage full or blocked).
+ * - "newer": written by a newer build; played but never written over.
+ */
+export type SaveNotice = "reset" | "repaired" | "unsaved" | "newer";
+
 export interface LoadResult {
   save: SaveData;
   /**
@@ -379,39 +394,109 @@ export interface LoadResult {
    */
   writable: boolean;
   newer: boolean;
+  notice: SaveNotice | null;
+}
+
+/** A whole number stored under `key` in damaged JSON text, if any. */
+function scrapeInt(text: string, key: string): number | undefined {
+  const match = new RegExp(`"${key}"\\s*:\\s*(\\d{1,9})`).exec(text);
+  return match ? Number(match[1]) : undefined;
 }
 
 /**
- * Reads the save. Missing: a fresh one. Damaged: salvaged, the original
- * backed up first (if that fails the main key is left alone). Never throws.
+ * What can still be kept from a save that won't parse as one: the best run,
+ * the run counts and the settings. Reads a JSON object's fields, or picks
+ * them out of the raw text when it isn't JSON at all.
+ */
+export function salvageScraps(raw: unknown, text: string): SaveData {
+  const save = emptySave();
+  let fields: Json = isObj(raw) ? raw : {};
+  if (!isObj(raw)) {
+    const best = /"best"\s*:\s*(\{[^{}]*\})/.exec(text);
+    let parsedBest: unknown = null;
+    try {
+      parsedBest = best ? JSON.parse(best[1]) : null;
+    } catch {
+      parsedBest = null;
+    }
+    fields = {
+      best: parsedBest,
+      runsStarted: scrapeInt(text, "runsStarted"),
+      runsWon: scrapeInt(text, "runsWon"),
+      settings: {
+        isQuickEnemy: /"isQuickEnemy"\s*:\s*true/.test(text),
+        seenHowTo: /"seenHowTo"\s*:\s*true/.test(text),
+      },
+    };
+  }
+  const settings = isObj(fields.settings) ? fields.settings : {};
+  return {
+    ...save,
+    settings: {
+      isQuickEnemy: settings.isQuickEnemy === true,
+      seenHowTo: settings.seenHowTo === true,
+    },
+    best: parseRecord(fields.best),
+    runsStarted: int(fields.runsStarted, 0, BIG, 0),
+    runsWon: int(fields.runsWon, 0, BIG, 0),
+  };
+}
+
+/**
+ * Reads the save. Missing: a fresh one. Damaged: salvaged (the best run and
+ * totals even from text that won't parse), the original backed up first (if
+ * that fails the main key is left alone). Never throws.
  */
 export function loadSave(
   nowMs: number,
   storage: StorageLike | null = browserStorage()
 ): LoadResult {
-  if (!storage) return { save: emptySave(), writable: false, newer: false };
+  const fresh = (notice: SaveNotice | null): LoadResult => ({
+    save: emptySave(),
+    writable: false,
+    newer: false,
+    notice,
+  });
+  if (!storage) return fresh("unsaved");
   let text: string | null;
   try {
     text = storage.getItem(SAVE_KEY);
   } catch {
-    return { save: emptySave(), writable: false, newer: false };
+    return fresh("unsaved");
   }
-  if (text === null) return { save: emptySave(), writable: true, newer: false };
+  if (text === null) {
+    return { save: emptySave(), writable: true, newer: false, notice: null };
+  }
+  let raw: unknown = undefined;
   let parsed: ParsedSave | null = null;
   try {
-    parsed = parseSaveSalvaging(JSON.parse(text));
+    raw = JSON.parse(text);
+    parsed = parseSaveSalvaging(raw);
   } catch {
     parsed = null;
   }
   const newer = parsed?.newer ?? false;
   if (parsed && parsed.skipped === 0) {
-    return { save: parsed.save, writable: !newer, newer };
+    return {
+      save: parsed.save,
+      writable: !newer,
+      newer,
+      notice: newer ? "newer" : null,
+    };
   }
   const saved = newer || backUp(text, storage, nowMs);
+  const writable = saved && !newer;
   return {
-    save: parsed?.save ?? emptySave(),
-    writable: saved && !newer,
+    save: parsed?.save ?? salvageScraps(raw, text),
+    writable,
     newer,
+    notice: newer
+      ? "newer"
+      : !writable
+        ? "unsaved"
+        : parsed
+          ? "repaired"
+          : "reset",
   };
 }
 
