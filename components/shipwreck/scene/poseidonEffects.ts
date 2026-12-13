@@ -9,6 +9,7 @@ import {
   type SimTrack,
 } from "@/lib/shipwreck/sim/track";
 import { shipToThreeInto, type V3 } from "./cameraMath";
+import { rogueGroup, waveStartT } from "@/lib/shipwreck/sim/wave";
 import type { SceneRuntime } from "./runtime";
 
 /**
@@ -67,31 +68,78 @@ function firstT(events: readonly SimEvent[], kind: string): number | null {
 }
 
 /**
- * The spray sheet's strength at shown time t (0–1): from the wave's hit
- * (`collision`) for WAVE_SPRAY_S, once; 0 before it, after it, and for a
- * run without one.
+ * Where and when the wave strikes her on screen. The Poseidon's rule wave:
+ * at the hit (`collision`), on her port side, its white water lasting
+ * while she floats. A blow wave (`wave.blow`, the Queen Mary's): when its
+ * crest reaches her (`waveStartT` of the run's rogue group: the blow), on
+ * the side it comes from (+1 port, −1 starboard, from the group's
+ * direction of travel), its white water gone `foamGoneS` after (she sails
+ * on); none when the run has no rogue group (from ahead: it is in her
+ * ride, she pitches over it).
  */
-export function waveSprayAt(events: readonly SimEvent[], t: number): number {
-  const c = firstT(events, "collision");
-  if (c === null) return 0;
-  const age = t - c;
+export interface WaveStrike {
+  t: number;
+  side: 1 | -1;
+  /** Shown s after the strike that the white water is gone, or null. */
+  foamGoneS: number | null;
+}
+
+/** A blow wave's white water thins out over this long after the strike. */
+export const BLOW_FOAM_GONE_S = 90;
+
+export function waveStrikeOf(
+  spec: Pick<ShipSpec, "wave">,
+  track: Pick<SimTrack, "events" | "storm">
+): WaveStrike | null {
+  if (spec.wave?.blow) {
+    const g = rogueGroup(track.storm);
+    if (!g) return null;
+    // Travelling toward her port side (sin > 0) it strikes her starboard.
+    const side = Math.sin((g.dirDeg * Math.PI) / 180) > 0 ? -1 : 1;
+    return { t: waveStartT(g), side, foamGoneS: BLOW_FOAM_GONE_S };
+  }
+  const c = firstT(track.events, "collision");
+  return c === null ? null : { t: c, side: 1, foamGoneS: null };
+}
+
+/**
+ * The spray sheet's strength at shown time t (0–1): from the wave's
+ * strike (`strikeT`; missing, the hit, `collision`) for WAVE_SPRAY_S,
+ * once; 0 before it, after it, and for a run without one.
+ */
+export function waveSprayAt(
+  events: readonly SimEvent[],
+  t: number,
+  strikeT: number | null = firstT(events, "collision")
+): number {
+  if (strikeT === null) return 0;
+  const age = t - strikeT;
   if (age < 0 || age > WAVE_SPRAY_S) return 0;
   return smoothstep(0, 0.25, age) * (1 - smoothstep(3.5, WAVE_SPRAY_S, age));
 }
 
 /**
- * The white water where she rolled (0–1) at shown time t: from the hit,
- * strong while the wave breaks over her and she rolls, then a churn that
- * thins over the minutes she floats keel up (her air escaping), gone a
- * minute after she is under.
+ * The white water where she rolled (0–1) at shown time t: from the hit
+ * (or `strike`'s time), strong while the wave breaks over her and she
+ * rolls, then a churn that thins over the minutes she floats keel up (her
+ * air escaping), gone a minute after she is under; a strike with
+ * `foamGoneS` (she sails on) thins to nothing by then.
  */
-export function rolledFoamAt(events: readonly SimEvent[], t: number): number {
-  const c = firstT(events, "collision");
+export function rolledFoamAt(
+  events: readonly SimEvent[],
+  t: number,
+  strike: WaveStrike | null = null
+): number {
+  const c = strike ? strike.t : firstT(events, "collision");
   if (c === null || t < c) return 0;
   const age = t - c;
   const under = firstT(events, "stern-under");
   const gone = under === null ? 1 : 1 - smoothstep(under, under + 60, t);
-  return smoothstep(0, 4, age) * (0.3 + 0.7 * Math.exp(-age / 60)) * gone;
+  const fades =
+    strike?.foamGoneS != null ? 1 - smoothstep(0, strike.foamGoneS, age) : 1;
+  return (
+    smoothstep(0, 4, age) * (0.3 + 0.7 * Math.exp(-age / 60)) * gone * fades
+  );
 }
 
 /** When air bubbles from her openings: from `capsized` to after she is under. */
@@ -128,6 +176,7 @@ export class PoseidonEffects {
   private keyTrack: SimTrack | null = null;
   private hitPose: BodyPose | null = null;
   private hitT = 0;
+  private strike: WaveStrike | null = null;
   private readonly p: V3 = [0, 0, 0];
   private readonly q: V3 = [0, 0, 0];
   private readonly pt = [0, 0, 0];
@@ -189,7 +238,8 @@ export class PoseidonEffects {
     const events = f.track.events;
     if (this.keyTrack !== f.track) {
       this.keyTrack = f.track;
-      const c = firstT(events, "collision");
+      this.strike = waveStrikeOf(this.spec, f.track);
+      const c = this.strike?.t ?? null;
       this.hitT = c ?? 0;
       this.hitPose =
         c === null ? null : { ...sampleTrack(f.track, c).bodies[0] };
@@ -199,7 +249,7 @@ export class PoseidonEffects {
 
     // The white water where she rolled: round her, spreading.
     const fp = this.runtime.foamPatch;
-    const foam = rolledFoamAt(events, f.t);
+    const foam = this.strike ? rolledFoamAt(events, f.t, this.strike) : 0;
     if (foam > 0 && body) {
       this.pt[0] = 0;
       this.pt[1] = 0;
@@ -224,16 +274,19 @@ export class PoseidonEffects {
   }
 
   /**
-   * The sheet of spray: the breaking crest running along her port side
-   * throws water up her side (to her top decks and over them) and across
-   * her to starboard, where the wave goes. Each drop from her port side
-   * at the waterline where she was at the hit (earth-fixed: she rolls
-   * away under it), ballistic, fading as it falls.
+   * The sheet of spray: the breaking crest running along her struck side
+   * (port on the Poseidon, `waveStrikeOf`) throws water up her side (to
+   * her top decks and over them) and across her, where the wave goes.
+   * Each drop from her struck side at the waterline where she was at the
+   * hit (earth-fixed: she rolls away under it), ballistic, fading as it
+   * falls.
    */
   private spray(f: PoseidonFrame, most: number) {
-    const amount = waveSprayAt(f.track.events, f.t);
+    const strike = this.strike;
+    const amount = strike ? waveSprayAt(f.track.events, f.t, strike.t) : 0;
     const pose = this.hitPose;
-    if (amount <= 0 || !pose) return;
+    if (amount <= 0 || !pose || !strike) return;
+    const side = strike.side;
     const age = f.t - this.hitT;
     const lo = this.sternX + 8;
     const hi = this.stemX - 12;
@@ -244,19 +297,19 @@ export class PoseidonEffects {
       if (tau < 0) continue;
       const x = lo + (hi - lo) * hash(k, 2);
       const hb = this.halfAt(x, Math.min(zw, this.spec.depth - 0.5));
-      // Her port side (ship y +) at the waterline, and across her.
+      // Her struck side (port: ship y +) at the waterline, and across her.
       this.pt[0] = x;
-      this.pt[1] = hb + 2;
+      this.pt[1] = side * (hb + 2);
       this.pt[2] = zw;
       shipToThreeInto(pose, this.pt, this.p);
-      this.pt[1] = -hb;
+      this.pt[1] = -side * hb;
       shipToThreeInto(pose, this.pt, this.q);
       let ax = this.q[0] - this.p[0];
       let az = this.q[2] - this.p[2];
       const l = Math.hypot(ax, az) || 1;
       ax /= l;
       az /= l;
-      // Up her side to her top decks (some over them), across to starboard.
+      // Up her side to her top decks (some over them), across her.
       const up = 16 + 22 * hash(k, 3);
       const across = 4 + 14 * hash(k, 4);
       const along = (hash(k, 5) - 0.5) * 6;

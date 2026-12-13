@@ -219,6 +219,10 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // view mirrored, from off her stern quarter and above her port side
   // (the frame rolls with her: "up" is mostly +y, her deck side +z).
   elizabeth: { target: [10, 0, 8], cam: [-250, 170, 250] },
+  // Nothing sinks her in her own story (the wave only heels her): from
+  // off her starboard quarter and above, as the Carnival Triumph's,
+  // farther back for her 311 m.
+  mary: { target: [-20, 0, 12], cam: [-230, -185, 70] },
 };
 
 /**
@@ -1085,6 +1089,8 @@ export default function Shipwreck() {
           fireWater:
             run!.mode === "real" ? "real" : (run!.choice.fireWater ?? "real"),
           seaCocks: run!.mode === "whatif" && run!.choice.seaCocks === true,
+          // The What-if wave (the Queen Mary's end words say what it did).
+          wave: run!.mode === "real" ? "real" : (run!.choice.wave ?? "real"),
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,
           // The Andrea Doria's tanks full of sea water (her R9).
           tanksFull:

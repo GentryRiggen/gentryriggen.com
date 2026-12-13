@@ -154,6 +154,7 @@ export default function NightScene({
   const days = isDays(settings);
   useEffect(() => {
     runtime.stormLight = settings.stormLight ?? null;
+    runtime.stormDusk = settings.stormDusk ?? null;
   }, [runtime, settings]);
   const storm = settings.storm === true;
   const haze = useMemo(() => new Color(settings.fog), [settings]);
@@ -249,7 +250,12 @@ export default function NightScene({
               clouds={settings.daylight?.clouds}
             />
           ) : storm && !settings.stars ? (
-            <StormSky runtime={runtime} fog={settings.fog} dpr={dpr} />
+            <StormSky
+              runtime={runtime}
+              fog={settings.fog}
+              dpr={dpr}
+              farLights={story === "fitzgerald"}
+            />
           ) : settings.mist ? null : (
             <Sky
               dpr={dpr}

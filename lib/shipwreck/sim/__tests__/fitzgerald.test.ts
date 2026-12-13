@@ -292,7 +292,8 @@ describe("the Edmund Fitzgerald's data", () => {
     // the Endurance's (it came down with her masts on the ice). The
     // Andrea Doria's way down plays at ×2 on her clock (×6 shown, with her
     // lapse's ×3: lapse physics). The Queen Elizabeth's two funnels lay
-    // down with her in the harbour, as the Normandie's.
+    // down with her in the harbour, as the Normandie's, and the Queen
+    // Mary's three stay on her (she never sank).
     for (const id of SHIP_IDS.filter(
       (k) =>
         k !== "fitzgerald" &&
@@ -305,7 +306,8 @@ describe("the Edmund Fitzgerald's data", () => {
         k !== "normandie" &&
         k !== "endurance" &&
         k !== "doria" &&
-        k !== "elizabeth"
+        k !== "elizabeth" &&
+        k !== "mary"
     )) {
       expect(SHIPS[id].funnels.every((f) => f.falls === undefined)).toBe(true);
       expect(SHIPS[id].descentTimeScale).toBe(

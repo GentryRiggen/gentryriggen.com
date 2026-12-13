@@ -7,6 +7,7 @@ import {
   SLOWMO_HALF,
   SLOWMO_HIT_BEFORE_S,
   SLOWMO_HIT_S,
+  SLOWMO_RIDE_OUT_S,
   slowMoSpeed,
   slowMoSpeedIn,
   slowMoWindows,
@@ -204,6 +205,32 @@ describe("slow motion at the big moments, every ship (1.48)", () => {
     expect(slowMoWindows(wave)).toEqual([
       { from: -6, to: 33, speed: 1, why: "capsize" },
     ]);
+  });
+
+  it("a rogue wave she rides out (the Queen Mary's) plays her lean and her rolls back at ×1", () => {
+    const storm = {
+      components: [],
+      hsM: 8,
+      windKn: 45,
+      groups: [
+        { t: 4.7, heightM: 28, count: 1, periodS: 13, dirDeg: 90, ride: false },
+      ],
+    } as const;
+    const rides = track(250, {
+      events: [ev("collision", 0), ev("sheltered", 245)],
+      outcome: "floated",
+      storm,
+    });
+    expect(slowMoWindows(rides)).toEqual([
+      { from: 4.7 - 6, to: 4.7 + SLOWMO_RIDE_OUT_S, speed: 1, why: "wave" },
+    ]);
+    expect(slowMoSpeed(rides, 15)).toBe(1);
+    expect(slowMoSpeed(rides, 120)).toBeNull();
+    // A group in her ride (a storm's sisters, from ahead) is no rogue wave.
+    const inRide = track(250, {
+      storm: { ...storm, groups: [{ ...storm.groups[0], ride: undefined }] },
+    });
+    expect(slowMoWindows(inRide)).toEqual([]);
   });
 
   it("outside the windows the chosen pace returns; a touched speed and other cameras still win", () => {

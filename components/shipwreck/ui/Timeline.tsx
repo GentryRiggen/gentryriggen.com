@@ -41,6 +41,8 @@ const MARK_ICON: Record<MarkKind, IconName> = {
   bomb: "plane",
   // The Île de France arriving to rescue (the Andrea Doria's night).
   rescue: "afloat",
+  // The Queen Mary's giant wave.
+  wave: "wave-big",
 };
 
 interface TimelineProps {

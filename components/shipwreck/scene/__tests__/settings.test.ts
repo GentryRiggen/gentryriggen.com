@@ -31,6 +31,7 @@ import {
   THALIA_DAYLIGHT,
   THALIA_HEADING_DEG,
 } from "../settings";
+import { stormDaylight, stormLightAt } from "../storm";
 import otherShips from "./fixtures/otherShipsSettings.json";
 import otherTimes from "./fixtures/otherShipsTimes.json";
 
@@ -624,5 +625,38 @@ describe("the American Heritage's midday on the Mississippi (R12)", () => {
     for (const id of WRECK_IDS)
       if (id !== "heritage")
         expect(SCENE_SETTINGS[id].daylight?.flowMs).toBeUndefined();
+  });
+});
+
+describe("the Queen Mary's gale (her R9)", () => {
+  it("is a darkened grey gale by day, falling toward dusk on her clock", () => {
+    const s = SCENE_SETTINGS.mary;
+    expect(s.timeOfDay).toBe("storm-dusk");
+    expect(s.storm).toBe(true);
+    expect(s.darkened).toBe(true);
+    expect(s.snow).toBeUndefined();
+    expect(s.stars).toBeUndefined();
+    expect(s.coast).toBe(false);
+    // No pinned light: her own fall from the grey afternoon.
+    expect(s.stormLight).toBeUndefined();
+    const rt = { stormLight: null, stormDusk: s.stormDusk! };
+    expect(stormLightAt(rt, -60)).toBeCloseTo(1, 9);
+    expect(stormLightAt(rt, 0)).toBeGreaterThan(0.9);
+    expect(stormLightAt(rt, 120)).toBeLessThan(stormLightAt(rt, 0));
+    expect(stormLightAt(rt, 300)).toBeCloseTo(s.stormDusk!.to, 9);
+    // Dusk, not night: the ship and the sea still read.
+    expect(s.stormDusk!.to).toBeGreaterThan(0.3);
+    // The time button's storm by day pins it, and keeps her darkened.
+    const day = sceneSettingsFor("mary", "storm-day");
+    expect(day.stormLight).toBe(1);
+    expect(day.darkened).toBe(true);
+    expect(stormLightAt({ ...rt, stormLight: 1 }, 300)).toBe(1);
+  });
+
+  it("leaves the Fitzgerald's light on her sun", () => {
+    expect(stormLightAt({ stormLight: null }, 0)).toBe(stormDaylight(0));
+    expect(stormLightAt({ stormLight: null, stormDusk: null }, 4000)).toBe(
+      stormDaylight(4000)
+    );
   });
 });

@@ -2785,5 +2785,77 @@
   ],
   "fitzgerald/elizabeth/afloat/harbour-rest/40": [
     -126.883, 120, 290.904, 30, 2, 12
-  ]
+  ],
+  "mary/mary/listing/gale/2400": [446.607, 60, 65.275, 30, 22, 12],
+  "mary/mary/broken/gale-wave/40": [360.482, 46, 207.912, -4.044, 12, 57.178],
+  "mary/mary/afloat/gale-hit/2400": [386.015, 56, 174.029, 12.282, 18, 29.637],
+  "mary/mary/listing/gale-heel/40": [351.222, 30, -73.538, 30, 22, 12],
+  "mary/mary/broken/gale-roll/2400": [-330.993, 40, 173.815, 30, 20, 12],
+  "mary/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12],
+  "titanic/mary/listing/gale/2400": [453.135, 60.595, 66.11, 30, 22, 12],
+  "titanic/mary/broken/gale-wave/40": [
+    366.193, 46.533, 210.274, -4.044, 12, 57.178
+  ],
+  "titanic/mary/afloat/gale-hit/2400": [
+    391.871, 56.595, 176.292, 12.282, 18, 29.637
+  ],
+  "titanic/mary/listing/gale-heel/40": [356.255, 30.125, -74.878, 30, 22, 12],
+  "titanic/mary/broken/gale-roll/2400": [-336.649, 40.313, 176.351, 30, 20, 12],
+  "titanic/mary/afloat/gale-on/40": [-181.869, 91.097, 451.076, 30, 20, 12],
+  "carpathia/mary/listing/gale/2400": [446.607, 60, 65.275, 30, 22, 12],
+  "carpathia/mary/broken/gale-wave/40": [
+    360.482, 46, 207.912, -4.044, 12, 57.178
+  ],
+  "carpathia/mary/afloat/gale-hit/2400": [
+    386.015, 56, 174.029, 12.282, 18, 29.637
+  ],
+  "carpathia/mary/listing/gale-heel/40": [351.222, 30, -73.538, 30, 22, 12],
+  "carpathia/mary/broken/gale-roll/2400": [-330.993, 40, 173.815, 30, 20, 12],
+  "carpathia/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12],
+  "concordia/mary/listing/gale/2400": [590.404, 73.116, 83.664, 30, 22, 12],
+  "concordia/mary/broken/gale-wave/40": [
+    486.302, 57.735, 259.94, -4.044, 12, 57.178
+  ],
+  "concordia/mary/afloat/gale-hit/2400": [
+    515.013, 69.116, 223.868, 12.282, 18, 29.637
+  ],
+  "concordia/mary/listing/gale-heel/40": [
+    462.095, 32.761, -103.062, 30, 22, 12
+  ],
+  "concordia/mary/broken/gale-roll/2400": [
+    -455.594, 46.903, 229.668, 30, 20, 12
+  ],
+  "concordia/mary/afloat/gale-on/40": [-250.602, 114.161, 593.517, 30, 20, 12],
+  "normandie/mary/listing/gale/2400": [472.525, 62.364, 68.59, 30, 22, 12],
+  "normandie/mary/broken/gale-wave/40": [
+    383.16, 48.115, 217.29, -4.044, 12, 57.178
+  ],
+  "normandie/mary/afloat/gale-hit/2400": [
+    409.265, 58.364, 183.012, 12.282, 18, 29.637
+  ],
+  "normandie/mary/listing/gale-heel/40": [371.205, 30.498, -78.859, 30, 22, 12],
+  "normandie/mary/broken/gale-roll/2400": [
+    -353.451, 41.244, 183.882, 30, 20, 12
+  ],
+  "normandie/mary/afloat/gale-on/40": [-191.578, 94.355, 471.197, 30, 20, 12],
+  "heritage/mary/listing/gale/2400": [446.607, 60, 65.275, 30, 22, 12],
+  "heritage/mary/broken/gale-wave/40": [
+    360.482, 46, 207.912, -4.044, 12, 57.178
+  ],
+  "heritage/mary/afloat/gale-hit/2400": [
+    386.015, 56, 174.029, 12.282, 18, 29.637
+  ],
+  "heritage/mary/listing/gale-heel/40": [351.222, 30, -73.538, 30, 22, 12],
+  "heritage/mary/broken/gale-roll/2400": [-330.993, 40, 173.815, 30, 20, 12],
+  "heritage/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12],
+  "fitzgerald/mary/listing/gale/2400": [446.607, 60, 65.275, 30, 22, 12],
+  "fitzgerald/mary/broken/gale-wave/40": [
+    360.482, 46, 207.912, -4.044, 12, 57.178
+  ],
+  "fitzgerald/mary/afloat/gale-hit/2400": [
+    386.015, 56, 174.029, 12.282, 18, 29.637
+  ],
+  "fitzgerald/mary/listing/gale-heel/40": [351.222, 30, -73.538, 30, 22, 12],
+  "fitzgerald/mary/broken/gale-roll/2400": [-330.993, 40, 173.815, 30, 20, 12],
+  "fitzgerald/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12]
 }

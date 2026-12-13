@@ -1109,6 +1109,108 @@ story it cannot run on one clock throws. Her run is about 11 s in
 Node (4 s to 9.35 h, the rest her capsize and sinking at the sim's fast
 step); the Titanic's is 0.6 s.
 
+## The blow (the Queen Mary, 1.48)
+
+The Poseidon's wave is a rule: `wave.peakDeg` sets how far she rolls.
+The Queen Mary's is physics with stated inputs (`wave.blow`, her spec's
+R4): a breaking crest's slam on her side, as a heeling moment, with
+nothing setting or limiting her roll. A wave has exactly one of the two
+(`buildWorld` throws on neither or both).
+
+The slam (`blowTerms`, `blowStruck`, `blowAim`, `blowStep`, `wave.ts`),
+from the breaking-wave impact model of Goda, Haranaka and Kitahata
+(1966) [GODA] and Wienke and Oumeraci (2005) [WO], with the load on the
+relative normal speed squared (standard slamming physics):
+
+- Pressure ½ ρ C_s v², C_s = 2π the slamming coefficient [WO] and v the
+  crest's speed against her struck band: v = c |sin β| − (her roll rate
+  × the band's lever about G), c = gT/2π the wave's speed (its group's
+  period). The sim has no sway, so her band's speed is her roll's alone.
+  While v > 0; it never reaches 0 (below).
+- The band it strikes: from η_b(1 − λ) to η_b over the still sea, with
+  η_b = 0.78 H the breaking crest's height (`crestRatio`) and λ = 0.46 the
+  curling share of it that strikes (`curl`) [GODA].
+- The struck area: her own side within the band (her hull from the keel
+  to `sheerZ(x)`, unioned with each superstructure box from its base to
+  its top), along `lengthM` of her (never more than her LBP) centred on
+  midships, measured once at the blow's start with her heel and heave
+  then (`earthZ`). A low ship whose side stops under the band takes less,
+  or none.
+- The moment: pressure × area × the lever ℓ (the struck area's centroid
+  height − G's height), turning her away from where the wave comes from
+  (β the wave's direction off her bow, as the wind's: full on the beam,
+  nothing from ahead). Signs: a wave travelling toward her port side
+  heels her to port. On a side at rest it is ½ ρ C_s (c sin β)² · area
+  · ℓ (`blowPeakMoment`).
+- In time it is triangular, Goda's: e(t) full at the strike, gone after
+  τ = λ η_b / c, the time the curl takes to sweep its own height.
+- Over each step (`blowStep`), the blow alone gives dv/dt = −K e(t) v²
+  with K = ½ ρ C_s · area · ℓ² / I (her roll inertia with its added
+  water, `rollInertia`), so 1/v grows by K ∫e: exact in closed form from
+  her roll rate at the step's start, with the triangle integrated exactly
+  (`blowImpulse`). The step's angular impulse is I (v_a − v_b) / ℓ. It is
+  the same at any step size (stepping the blow in 3, 7 or 40 steps gives
+  the whole blow's impulse to 1e-9); her other moments act through the
+  step as always. The run takes `FAST_STEP_S` from a second before the
+  blow on.
+- So the blow can never roll her band faster than the crest moves: her
+  rate stays under c |sin β| / ℓ however light she is, and a light ship
+  with a tall side takes far less than the still side's impulse.
+- It enters the roll equation as `heelM` on the whole hull only; roll is
+  never written. Her righting lever, roll inertia and damping (the
+  model's, unchanged) take it from there; `capsized` still fires past
+  `CAPSIZED_DEG`.
+- The rogue group is out of her swell ride (as the Poseidon's); with a
+  blow the swell's ride fades out over `fadeS` at the wave and back in
+  once the group has passed (`swellFade`, `groupPassT`).
+
+`smaller` (the What if's smaller wave) gives its own height; the blow's
+terms follow it. From ahead (sin β = 0) there is no blow.
+
+Physics against the Poseidon's rule: the rule is a calibrated peak; the
+blow's peak comes out of her hull, her inertia and the wave, so a crossover
+ship takes the blow on her own side at her own size, and a light one is
+bounded by the crest's speed instead of spun. For the Queen Mary the
+relative speed costs about 29% of the still side's impulse: her band
+reaches about 4.6 m/s (0.30 rad/s × 15.2 m) against the crest's 20.3 m/s,
+so the slam has lost about 40% by its end.
+
+Limits:
+
+- No wave-slope roll forcing from the giant crest itself, no green water
+  on her decks, and no sway (the blow turns her; it does not push her
+  sideways).
+- Her superstructure is sealed (R5): nothing floods through a door or
+  window, however far she heels.
+- Only the side within the band is struck; the crest's shape over her
+  length is a flat `lengthM`.
+- The relative speed is her roll's alone at the band's centroid (one
+  lever for the whole band), from her rate at each step's start; her
+  heave, sway and the crest's own slowing as it breaks are not in it.
+- A light ship with tall sealed decks still goes far: the American
+  Heritage in her wave rolls past her beam ends (about 120°) and comes
+  back, floating.
+
+`__tests__/waveBlow.test.ts` (fast lane, the box ship): the terms and
+the struck band on a box, a tall side and a deckhouse with a gap, none
+on a low side; the exact integral at three step sizes; no rule, roll
+never set, fast steps before the blow; the relative-speed slam (the still
+side's moment at the start, the closed form for the whole blow, the same
+in 3, 7 or 40 steps, nothing on a side already moving at the crest's
+speed); the rate jump within 3% of the relative-speed impulse / inertia;
+a light box under a tall deckhouse never rolls faster than c / ℓ (the
+still side's slam would spin her past it); port and starboard flip the
+sign, ahead is about nothing and the smaller wave under a quarter; the
+swell fades out and back; and `troops` (below).
+
+### Troops (`spec.troops`, `SimOptions.troops`)
+
+`troops: { massT, z }` is a load inside her displacement and KG: the
+people aboard. `SimOptions.troops: false` (not a What if: her spec's
+R8 drops it; the tests use it) runs her without it (`withoutTroops`, `run.ts`):
+displacement less `massT`, KG back to (D·KG − m·z) / (D − m). Default
+on. A crossover keeps the host's own `troops`.
+
 ## API notes
 
 - A track always has at least one frame (the ship at t = 0, a placeholder
@@ -3150,6 +3252,43 @@ Wikipedia, "RMS Queen Elizabeth" [WP-QE] and "List of shipwrecks in
 | Her time  | `ELIZABETH_CLOCK_LAPSE` (×1 for ten minutes, ×10 to 3 AM, ×3 after) with lapse physics (above)             |
 | Her rest  | on her starboard side [RMG], 75° (ours: her photographs, 70–85°; `aground` with `paceFromStart`)           |
 
+## The Queen Mary's data and sources
+
+The giant wave of December 1942, a troopship crossing in a winter gale
+(spec `docs/superpowers/specs/2026-12-12-shipwreck-queen-mary-design.md`,
+rulings R1–R12; every number and its source is in the header of
+`ships/mary.ts`, "ours" where none is published). Sources: Wikipedia,
+"RMS Queen Mary" [WP-QM] and "List of rogue wave incidents" [WP-RW];
+Smithsonian Magazine [SM]; Warfare History Network [WHN]; Ocean Liners
+Magazine [OLM]; "The Queen Mary's Stabilizers" [STAB]; Goda et al. (1966)
+[GODA] and Wienke and Oumeraci (2005) [WO] for the blow.
+
+| Value     | The Queen Mary                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| Size      | 310.7 m overall, 294.1 m LBP, 36.0 m beam, 11.8 m draught [WP-QM]; her sister's lines, copied (R1)           |
+| Condition | 77,392 t, KG 13.0 m without her soldiers (ours: GM about 1.6 m upright, 1930s express liners 0.8–3 m)        |
+| Soldiers  | 11,339 aboard at 110 kg each with kit (ours, 90–130 kg): 1,250 t at 24 m (ours: C to boat deck); `troops`    |
+| Loaded    | 78,642 t, KG 13.175 m, GM 1.43 m (below)                                                                     |
+| Spaces    | 14, bulkheads to D Deck (ours, as her sister's); four boiler rooms, two engine rooms                         |
+| Houses    | sealed (R5): no door or window floods                                                                        |
+| The wave  | one 28 m crest [WP-RW], 13 s (ours, 12–15 s), from her starboard beam (ours: she heels to port), a minute in |
+| The blow  | `MARY_BLOW`: λ 0.46, C_s 2π, η_b/H 0.78 [GODA] [WO], 150 m of her side (ours, 75–200 m)                      |
+| Storm     | a winter gale: Hs 8 m (ours, 6–10 m), 12 s, 45 kn, from her starboard beam                                   |
+| Clock     | 2:30 PM ship's time (ours: "a December afternoon"); `rideOut` within 5° after 240 s, `endS` 360 s            |
+| Sea       | 3,000 m (ours: the open North Atlantic, about 700 miles from Scotland)                                       |
+| Speed     | 28.5 kn service [WP-QM]                                                                                      |
+
+Her righting lever (GZ, m), pitch held at her settled trim, superstructure
+sealed:
+
+| Load               | GM (m) | 10°  | 20°  | 30°  | 40°  | 50°  | 60°  | 70°  | 80°  | 90°  |
+| ------------------ | ------ | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| With soldiers      | 1.43   | 0.27 | 0.65 | 1.20 | 1.93 | 2.96 | 4.48 | 5.66 | 6.64 | 7.34 |
+| Without (77,392 t) | 1.64   | 0.31 | 0.72 | 1.29 | 2.04 | 3.07 | 4.60 | 5.82 | 6.81 | 7.53 |
+
+Her lever still rises at 90° (her sealed houses): with them tight she
+cannot capsize from 52°, let alone her 39° (R5).
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -4058,6 +4197,66 @@ Her real run: 0.1° at noon, 3.0° at 6 PM, 13.7° at midnight, 20.6° at
 steady at 3:34, resting at 75° to starboard; about 3.9 minutes at ×30,
 about 20 s in Node. Her What ifs: a little water floats (2.6°); a lot
 goes over at about 10:30 PM; the sea cocks sit her down upright (6.9°).
+
+### The Queen Mary's calibration
+
+Nothing tuned: the blow's inputs are the published model's [GODA] [WO]
+and the ranges' middles, with the slam on the relative speed; her load
+is R2's; the gale's wind (`heel.wind`, 45 kn on her starboard beam,
+about 7,200 m² of her side, R3) lists her about 2° to port before the
+wave. Her real run: the blow at 4.7 s shown (the group locked onto the
+sea's crest), her peak 40.7° to port 4.0 s later; within 5° for good
+32.1 s after the wave (her steady 2° list keeps her rolls a little
+longer over 5°), and `rideOut` ends it "floated" at 244.8 s. The
+reported peak is "about 52°" [WP-RW]; the inputs were not moved toward
+it. Without the wind she peaks at 39.4°.
+
+Each input at its range's ends (peak heel to port, measured without the
+wind; the wind adds about 1.3° to each):
+
+| Case                         | Peak  |
+| ---------------------------- | ----- |
+| Real (L 150 m, C_s 2π, 13 s) | 39.4° |
+| L 75 m                       | 24.4° |
+| L 200 m                      | 46.1° |
+| C_s π                        | 24.4° |
+| T 12 s                       | 37.0° |
+| T 15 s                       | 44.1° |
+| KG + 0.3 m                   | 40.5° |
+| KG − 0.3 m                   | 38.5° |
+| Without her soldiers         | 39.0° |
+| Smaller wave (14 m)          | 6.7°  |
+| From ahead                   | 0.0°  |
+
+The peak grows with the impulse, less than linearly now (the relative
+speed takes more of a bigger blow); KG barely moves it. Without her
+soldiers she heels 40.1° (with the wind): the blow's half second is too
+short for her stability to matter; her inertia sets the peak.
+
+### The Queen Mary's crossovers
+
+Every other ship in her wave (`maryCrossovers.test.ts`), peak heel:
+
+| Ship                                               | Peak   | End                                    |
+| -------------------------------------------------- | ------ | -------------------------------------- |
+| Titanic, Olympic                                   | 22.6°  | floated                                |
+| Lusitania                                          | 21.3°  | floated                                |
+| Empress of Ireland                                 | 37.8°  | floated                                |
+| Britannic                                          | 15.3°  | floated                                |
+| Costa Concordia, Poseidon, Triumph                 | 35–37° | floated                                |
+| Icon, Legend, Wonder                               | 7–11°  | floated                                |
+| American Heritage                                  | 120°   | floated (past her beam ends, and back) |
+| Atlantic Asphalt                                   | 19.6°  | floated                                |
+| Normandie                                          | 41.5°  | floated                                |
+| Andrea Doria                                       | 43.4°  | floated                                |
+| Queen Elizabeth                                    | 40.2°  | floated                                |
+| Storstad, Carpathia, Arizona, Endurance, Stockholm | 0–1°   | floated (the band passes over them)    |
+| Edmund Fitzgerald                                  | 1.6°   | sank (her own hatches, 161 s)          |
+
+No ship rolls round: the test holds every one under 150°. The Queen
+Mary floats in every open-sea wreck, sinks in the Poseidon's (its rule),
+and settles onto the floor in the Heritage's, the Normandie's, the
+Arizona's and the Queen Elizabeth's.
 
 ### The Stockholm and the Doria's crossovers
 

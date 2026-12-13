@@ -43,7 +43,7 @@ describe("the Queen Elizabeth's data", () => {
   it("is in the registry, a fire in Hong Kong harbour at 11 AM", () => {
     expect(getShip("elizabeth")).toBe(elizabeth);
     expect(SHIPS.elizabeth).toBe(elizabeth);
-    expect(SHIP_IDS[SHIP_IDS.length - 1]).toBe("elizabeth");
+    expect(SHIP_IDS).toContain("elizabeth");
     expect(elizabeth.cause).toBe("fire");
     expect(elizabeth.clockStartS).toBe(11 * 3600);
     expect(elizabeth.clockDate).toEqual({ year: 1972, month: 1, day: 9 });

@@ -5,6 +5,7 @@ import { FINISHER_SPOT, VENTS_SPOT, whatIfSpots } from "./sim/run";
 import {
   canPassBy,
   clockText,
+  isGiantWave,
   isRiverCrash,
   isShipRammerStory,
   rammerName,
@@ -127,6 +128,53 @@ export const WAVE_CHOICES: readonly WaveChoice[] = [
     help: "The giant wave comes at her front, not her side.",
   },
 ];
+
+/**
+ * The Queen Mary's wave choices (her R8): the real giant wave on her right
+ * side, one half as tall (14 m), and one from ahead (no blow: she climbs
+ * over it). Her What if is the wave alone: nothing is smashed open.
+ */
+export const GIANT_WAVE_CHOICES: readonly WaveChoice[] = [
+  {
+    id: "real",
+    icon: "wave-big",
+    label: "Real wave",
+    aria: "Real wave: a giant wave, as tall as a nine-storey building, hits her right side",
+    help: "On the real afternoon a giant wave, 28 m tall, hit her right side.",
+  },
+  {
+    id: "smaller",
+    icon: "wave-small",
+    label: "Smaller wave",
+    aria: "Smaller wave: half as tall, it hits her right side",
+    help: "A wave half as tall: she only leans a little.",
+  },
+  {
+    id: "ahead",
+    icon: "wave-ahead",
+    label: "Wave from ahead",
+    aria: "Wave from ahead: the giant wave comes at her bow instead of her side",
+    help: "From ahead: she climbs over it.",
+  },
+];
+
+/**
+ * A wave ship's What-if waves: the Queen Mary's giant wave (her story, or
+ * a ship in it) has its own words; the Poseidon's are the rest.
+ */
+export function waveChoicesFor(
+  spec: Pick<ShipSpec, "id" | "cause"> & Partial<Pick<ShipSpec, "story">>
+): readonly WaveChoice[] {
+  return isGiantWave(spec) ? GIANT_WAVE_CHOICES : WAVE_CHOICES;
+}
+
+/**
+ * A wave ship whose What if is the wave alone (the Queen Mary's: no spots
+ * for it to smash), so the editor shows only the wave chooser.
+ */
+export function isWaveOnly(spec: ShipSpec): boolean {
+  return spec.cause === "wave" && whatIfSpots(spec).length === 0;
+}
 
 /** A wave What-if's choice in a few words: "7 smashed spots", "Nothing smashed". */
 export function waveChoiceText(ids: readonly string[]): string {

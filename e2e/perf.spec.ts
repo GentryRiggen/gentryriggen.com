@@ -188,6 +188,8 @@ const SCENES = [
   "shipwreck-doria-ile",
   "shipwreck-elizabeth-day",
   "shipwreck-elizabeth-night",
+  "shipwreck-mary-gale",
+  "shipwreck-mary-wave",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
   "shipwreck-endurance",
@@ -642,6 +644,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-doria") &&
         !s.startsWith("shipwreck-stockholm") &&
         !s.startsWith("shipwreck-elizabeth") &&
+        !s.startsWith("shipwreck-mary") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
@@ -1679,5 +1682,41 @@ test.describe("Shipwreck budget: the Queen Elizabeth", () => {
       m.triangles,
       "shipwreck-elizabeth-night: triangles"
     ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Queen Mary", () => {
+  test.setTimeout(420_000);
+
+  test("her winter gale at the top tier: the giant wave coming, then breaking on her", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=mary&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    const at = async (t: number) => {
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // The gale, the wall coming at her starboard side (shown -14 s).
+    record("shipwreck-mary-gale", await at(-14));
+    // Its crest breaking on her (about 4.7 s): the spray sheet over her.
+    record("shipwreck-mary-wave", await at(6));
+    for (const scene of SCENES.filter((s) => s.startsWith("shipwreck-mary"))) {
+      const m = JSON.parse(
+        fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
+      ) as Measurement;
+      expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
+      expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
+    }
   });
 });

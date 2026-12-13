@@ -246,5 +246,13 @@
   "shipwreck-elizabeth-night": {
     "calls": 68,
     "triangles": 304319
+  },
+  "shipwreck-mary-gale": {
+    "calls": 43,
+    "triangles": 242163
+  },
+  "shipwreck-mary-wave": {
+    "calls": 43,
+    "triangles": 242163
   }
 }

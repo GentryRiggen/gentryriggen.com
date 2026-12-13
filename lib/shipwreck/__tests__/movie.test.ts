@@ -172,6 +172,16 @@ describe("movieChapters", () => {
     expect(cs).toEqual(["Torpedo!", "Lights out"]);
   });
 
+  it("the Queen Mary makes it; the Poseidon stands up", () => {
+    const t = track([ev("collision", 0), ev("sheltered", 200)], 300, {
+      outcome: "floated",
+    });
+    expect(words(movieChapters(t, getShip("mary")))).toContain("She made it!");
+    expect(words(movieChapters(t, getShip("poseidon")))).toContain(
+      "She stands up!"
+    );
+  });
+
   it.each(WRECK_IDS.map((id) => [id]))(
     "%s: short, kind words, the first card at the hit",
     (id) => {

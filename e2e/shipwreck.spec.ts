@@ -2272,6 +2272,98 @@ test("the Queen Elizabeth's What if: a little water and she stays upright (1.47)
   expect(errors).toEqual([]);
 });
 
+/** Her lean on the end card ("leaned her 41°"), in degrees. */
+async function endCardLean(
+  end: import("@playwright/test").Locator
+): Promise<number> {
+  const m = /leaned her (?:only )?(\d+)°/.exec(await end.innerText());
+  expect(m).not.toBeNull();
+  return Number(m![1]);
+}
+
+test('the Queen Mary\'s real afternoon: the giant wave leans her far over, and she ends "She made it!" (1.52)', async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-mary").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "mary"
+  );
+  // Her run-in: the war, the gale, then the wave coming.
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    "December 1942"
+  );
+
+  // The wave strikes at 0: just after it, its caption.
+  await computeAll(page);
+  await page.evaluate(() => window.__shipwreck!.seek!(0.5));
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    "CRASH! The giant wave slams into her right side!"
+  );
+
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "She made it!" })
+  ).toBeVisible();
+  // The sim's own lean (never a rule), beside the reported 52°.
+  await expect(end).toContainText(
+    /The giant wave leaned her \d+° over to her left side, and then she rolled slowly back upright\./
+  );
+  expect(await endCardLean(end)).toBeGreaterThanOrEqual(20);
+  await expect(end).toContainText("said she leaned about 52°");
+  await expect(end).toContainText("Gourock, on the River Clyde in Scotland");
+  // Her epilogue: she never sank, a hotel at Long Beach today.
+  await expect(end).toContainText("hotel and museum at Long Beach, California");
+  await expect(end).not.toContainText(/capsized|upside down/i);
+  expect(errors).toEqual([]);
+});
+
+test("the Queen Mary's What if: a smaller wave leans her less, and she makes it (1.52)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-mary").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("shipwreck-editor")).toHaveAttribute(
+    "data-ship",
+    "mary"
+  );
+  const chip = page.getByTestId("whatif-wave-smaller");
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "She made it!" })
+  ).toBeVisible();
+  await expect(end).toContainText(
+    /A wave half as tall leaned her only \d+°, and she rocked back upright\./
+  );
+  // Less than the real wave's far-over lean (her story's end card says 20+).
+  expect(await endCardLean(end)).toBeLessThan(20);
+  await expect(end).toContainText("about 52°, said those aboard");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

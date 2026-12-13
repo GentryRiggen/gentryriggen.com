@@ -74,6 +74,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // Her clock names the story's dates (the Endurance's weeks).
     clockDate: story.clockDate,
     cause: story.cause,
+    // Her people (the Queen Mary's soldiers) are her load, not her
+    // story's: hers in every story, nobody else's in hers.
+    troops: host.troops,
     realNight,
     scripted: scriptedFor(host, story),
     preRollS: story.preRollS,
@@ -194,6 +197,10 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
           })),
           // Fitted to the Poseidon's own boxes (a rule): hers alone.
           boxFlood: undefined,
+          // The Queen Mary's blow (physics) comes along as it is: the sim
+          // strikes min(L, her LBP) of her side, so a short ship takes a
+          // shorter front.
+          blow: story.wave.blow,
         }
       : undefined,
     // Her wreck keeps the pose it lands in (no survey to lay it over); a

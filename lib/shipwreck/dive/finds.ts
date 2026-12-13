@@ -1304,6 +1304,78 @@ const ELIZABETH: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Queen Mary never sank: the giant wave of 1942 rolled her far over
+ * and she came back upright, and today she is a hotel at Long Beach,
+ * California [maryW]. She dives only when a What if or another ship's
+ * story sinks her (the Carnival Triumph's pattern). Each find sits on the
+ * piece her model draws (maryRecipe.ts), so the dive adds only its glint;
+ * every card says she never sank.
+ */
+const MARY: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "QUEEN MARY, in big letters on her bow.",
+    fact: "The real Queen Mary never sank. Since 1967 she has been a hotel and museum at Long Beach, California: you can even sleep aboard her!",
+    // maryRecipe.ts names: the port bow board at x 125.65 (stem − 30), z
+    // 32.2 (half up the forecastle's strake), her side there 13.0 m out
+    // (topHalfBreadth).
+    where: { on: "hull", x: 125.7, y: 13.0, z: 32.2 },
+    look: "name",
+    inModel: true,
+    source: S.maryW,
+  },
+  {
+    id: "funnels",
+    name: "Her funnels",
+    line: "Her three tall funnels, one behind another.",
+    fact: "She had three funnels, one more than her sister the Queen Elizabeth. The real ship never sank: you can see them at Long Beach today.",
+    // maryRecipe.ts funnels[0]: x 50, from the sun deck (38 m) to 55.2 m,
+    // oval, 4.6 m half-width across: its port side, halfway up.
+    where: { on: "hull", x: 50, y: 4.6, z: 46.5 },
+    look: "funnel",
+    inModel: true,
+    source: S.maryW,
+  },
+  {
+    id: "propeller",
+    name: "A propeller",
+    line: "One of her four big propellers, under her back end.",
+    fact: "Her four propellers made her fast: she won the Blue Riband for the fastest crossing of the Atlantic in 1936, and again in 1938. She never sank.",
+    // maryRecipe.ts propellers[3]: the starboard outer hub (AP + 36 =
+    // −111.05, −11.6, 3.6).
+    where: { on: "hull", x: -111.05, y: -11.6, z: 3.6 },
+    look: "propeller",
+    inModel: true,
+    source: S.maryW,
+  },
+  {
+    id: "anchor",
+    name: "Her anchor",
+    line: "Her big anchor, tucked in at her bow.",
+    fact: "In the war she carried troops, painted grey all over: sailors called her the Grey Ghost. In July 1943 she carried 16,683 people in one trip. She never sank.",
+    // maryRecipe.ts anchors[0]: the port anchor at stem − 11 (x 144.65),
+    // 3.6 m under her deck edge (z 28.04), on her side (y 7.10).
+    where: { on: "hull", x: 144.65, y: 7.1, z: 28.04 },
+    look: "anchor",
+    inModel: true,
+    source: S.maryWhn,
+  },
+  {
+    id: "crows-nest",
+    name: "Her crow's nest",
+    line: "A little lookout high on her front mast.",
+    fact: "In 1937 the writer Paul Gallico felt her roll hard in a storm. It gave him the idea for The Poseidon Adventure, a story of a ship turned over by a giant wave. The real Queen Mary never sank.",
+    // maryRecipe.ts masts[0] (fore, x 104): its crow's nest at z 45.0, 1 m
+    // round.
+    where: { on: "hull", x: 104, y: 0, z: 45.8 },
+    look: "mast",
+    inModel: true,
+    source: S.marySm,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1324,6 +1396,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   endurance: ENDURANCE,
   doria: DORIA,
   elizabeth: ELIZABETH,
+  mary: MARY,
 };
 
 const NONE: readonly DiveFind[] = [];

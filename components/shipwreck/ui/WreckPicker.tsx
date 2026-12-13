@@ -271,6 +271,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-slate-950 via-orange-950 to-orange-700",
     light: "moon",
   },
+  // A December afternoon gale on the North Atlantic (her R9): the storm's
+  // grey sky.
+  mary: {
+    icon: "wave",
+    word: "Winter gale",
+    says: "a giant wave in a winter gale on the North Atlantic, in the afternoon",
+    sky: "from-slate-400 via-slate-600 to-slate-800",
+    light: "sun",
+  },
 };
 
 /**
@@ -297,6 +306,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
     words: "leans over all night, then rolls over and sinks",
   },
   elizabeth: { icon: "wreck", words: "rolls onto her side in the harbour" },
+  mary: { icon: "afloat", words: "rolls far over, then rights herself" },
 };
 
 /** Spoken: "the Titanic's iceberg". */

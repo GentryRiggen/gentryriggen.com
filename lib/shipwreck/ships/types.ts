@@ -31,7 +31,8 @@ export type ShipId =
   | "endurance"
   | "doria"
   | "stockholm"
-  | "elizabeth";
+  | "elizabeth"
+  | "mary";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -277,6 +278,36 @@ export interface WaveGroup {
   /** `false`: left out of her ride (`waveRide`): her rogue wave
    *  (`ShipSpec.wave`), whose roll is a rule. Missing: in her ride. */
   ride?: false;
+}
+
+/**
+ * A breaking crest's blow on her side (`ShipSpec.wave.blow`, the Queen
+ * Mary's; physics with stated inputs, sim README "The blow"): the slam of
+ * a plunging breaker on a vertical face [GODA] [WO] on the relative
+ * normal speed squared, F = ½ ρ C_s v² · A while v > 0, with
+ * v = c |sin β| − her struck band's speed away from the crest (her roll
+ * rate × its lever about G), c = g T / 2π (the group's period), β the
+ * group's direction off her heading, and A her own side within the band
+ * from η_b (1 − λ) to η_b over the still sea (η_b = `crestRatio` × H, the
+ * variant's height) along min(L, LBP) (`blowStruck`). A heeling moment
+ * about her centre of gravity, triangular in time: full at the group's
+ * arrival, gone after τ = λ η_b / c (`blowStep`).
+ */
+export interface WaveBlow {
+  /** λ, the curling share of the breaking crest that strikes (0.46 for a
+   *  plunging breaker [WO]). */
+  curl: number;
+  /** C_s, the slamming coefficient (π [GODA], 2π [WO]). */
+  cs: number;
+  /** η_b / H, the breaking crest's height over the still sea as a share
+   *  of the wave's height (0.78 [GODA] [WO]). */
+  crestRatio: number;
+  /** L, the length of her side the breaking front strikes (m); never more
+   *  than her LBP. */
+  lengthM: number;
+  /** Her swell's ride fades out over this (real s) from the wave, and back
+   *  in over it once the group has passed (`swellFade`). */
+  fadeS: number;
 }
 
 /** A What-if spot of a wave ship (`ShipSpec.wave.spots`): what the wave
@@ -569,6 +600,15 @@ export interface ShipSpec {
   lcg: number; // mass and its centre (ship frame)
   /** Transverse centre of mass, + to port (m); default 0. */
   tcg?: number;
+  /**
+   * People carried on her story's crossing (the Queen Mary's soldiers in
+   * 1942): `massT` of her `displacementT`, their centre `z` (m over the
+   * keel) and part of her `kg`. `SimOptions.troops: false` takes them off
+   * at `z` (displacement and KG recomputed; at her `lcg`, so her trim is
+   * unchanged): `withoutTroops`. She carries them in every story she
+   * plays (they are her load, not her story's). Missing: none.
+   */
+  troops?: { massT: number; z: number };
   stations: readonly HullStation[]; // ≥ 41 stations, aft to fwd, the full hull to the top of the shelter deck
   sheerZ: (x: number) => number; // height of the uppermost continuous deck edge at x
   /**
@@ -1086,18 +1126,30 @@ export interface ShipSpec {
   /**
    * The rogue wave (a rule, not physics, for her roll): its group joins
    * her storm (`stormOf`), its biggest crest at her at `group.t`, and is
-   * left out of her ride (`ride: false`); from then her roll eases
-   * (smoothstep) to `peakDeg` over `rollS` real seconds, then physics owns
-   * it from rest (`wave.ts`). Missing: no wave.
+   * left out of her ride (`ride: false`). Then one of two:
+   *
+   * - the roll rule (`peakDeg`, `rollS`, the Poseidon's): her roll eases
+   *   (smoothstep) to `peakDeg` over `rollS` real seconds, then physics
+   *   owns it from rest (`wave.ts`);
+   * - the blow (`blow`, the Queen Mary's): physics only, a breaking
+   *   crest's slam on her side as a heeling moment (`WaveBlow`).
+   *
+   * A wave has exactly one (`buildWorld` refuses neither or both).
+   * Missing: no wave.
    */
   wave?: {
     group: WaveGroup;
-    /** The roll rule's peak (degrees, + to starboard). */
-    peakDeg: number;
-    /** Its duration (real s). */
-    rollS: number;
-    /** What if: the smaller wave (its height and its rule's peak). */
-    smaller: { heightM: number; peakDeg: number };
+    /** The roll rule's peak (degrees, + to starboard). Missing: no rule
+     *  (a `blow` wave). */
+    peakDeg?: number;
+    /** Its duration (real s). Missing: no rule (a `blow` wave). */
+    rollS?: number;
+    /** The breaking crest's blow (physics with stated inputs). Missing:
+     *  the roll rule. */
+    blow?: WaveBlow;
+    /** What if: the smaller wave (its height and, with the roll rule, its
+     *  rule's peak). */
+    smaller: { heightM: number; peakDeg?: number };
     /** What if: the wave from ahead (its direction); no roll rule, the
      *  group is in her ride. */
     ahead: { dirDeg: number };

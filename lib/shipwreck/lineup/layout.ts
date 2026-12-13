@@ -85,11 +85,31 @@ export function profileTop(spec: ShipSpec): number {
   return top;
 }
 
-/** Every ship the game knows, longest first (ties in the title's order). */
+/**
+ * Sisters that stand side by side in the row (1.48): the ship (key) goes
+ * just after her sister (value) wherever her own length would put her.
+ * The two Cunard Queens (314.2 m and 310.7 m) would otherwise have the
+ * Normandie (313.75 m) between them.
+ */
+export const LINEUP_SISTERS: Readonly<Partial<Record<string, string>>> = {
+  mary: "elizabeth",
+};
+
+/**
+ * Every ship the game knows, longest first (ties in the title's order),
+ * each of `LINEUP_SISTERS` moved next to her sister.
+ */
 export function lineupShips(): ShipSpec[] {
   const list = SHIP_IDS.map((id) => getShip(id));
   // Array.prototype.sort is stable (ES2019, Safari 10+).
-  return list.sort((a, b) => b.loa - a.loa);
+  list.sort((a, b) => b.loa - a.loa);
+  for (const [id, sister] of Object.entries(LINEUP_SISTERS)) {
+    const from = list.findIndex((s) => s.id === id);
+    if (from < 0 || !sister || !list.some((s) => s.id === sister)) continue;
+    const [ship] = list.splice(from, 1);
+    list.splice(list.findIndex((s) => s.id === sister) + 1, 0, ship);
+  }
+  return list;
 }
 
 function shipItem(spec: ShipSpec): LineupItem {

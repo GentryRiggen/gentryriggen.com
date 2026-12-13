@@ -1119,6 +1119,7 @@ function StormEnvironment({
   const water = useMemo(() => new Color(), []);
   const lightWater = useMemo(() => new Color(), []);
   const starlit = settings.stars === true;
+  const overcast = settings.overcast ?? 1;
   const starSky = useMemo(() => new Color(STARLIT.sky), []);
   const starGround = useMemo(() => new Color(STARLIT.ground), []);
   useFrame((state) => {
@@ -1170,7 +1171,7 @@ function StormEnvironment({
       fog.density =
         STORM_FOG_CLEAR + (STORM_FOG_SQUALL - STORM_FOG_CLEAR) * snow;
       (scene.background as Color).copy(fog.color);
-      lights.sky.intensity = 0.45 + 1.15 * d;
+      lights.sky.intensity = (0.45 + 1.15 * d) * overcast;
     }
     floor.m.visible = under && y < -SEA_DEPTH + 2500;
     // She ends 76 km from the origin: the floor follows the camera, moved

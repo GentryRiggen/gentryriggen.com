@@ -182,6 +182,78 @@ describe("placeLabels", () => {
   });
 });
 
+describe("the two Queens, and a longer row (1.48)", () => {
+  const WIDE = [
+    { w: 1133, h: 744 },
+    { w: 1180, h: 820 },
+    { w: 1280, h: 720 },
+  ];
+
+  it.each(WIDE)(
+    "names the Queen Mary and the Queen Elizabeth side by side at $w x $h, lying and standing",
+    (size) => {
+      for (const mode of ["lie", "stand"] as const) {
+        const row = layoutLineup(mode);
+        const ls = placeLabels(
+          row,
+          fitView(rowBounds(row), size.w / size.h),
+          size,
+          null
+        );
+        expect(ls.map((l) => l.id)).toEqual(
+          expect.arrayContaining(["mary", "elizabeth"])
+        );
+        expect(ls.find((l) => l.id === "mary")?.text).toBe("Queen Mary");
+        // A name there by the row's share alone never takes the shortest
+        // ship's room (the Endurance's, 1.44).
+        expect(ls.map((l) => l.id)).toContain("endurance");
+        expect(overlap(ls)).toBeNull();
+      }
+    }
+  );
+
+  it("names a small ship beside a big one on a wide screen however far out the view is, as in a longer row", () => {
+    // A longer row draws every ship smaller on screen; the floor there is
+    // a share of the biggest thing on screen, so the 90 m American
+    // Heritage keeps her name beside the Empire State Building and the
+    // Icon at any zoom (a pixel floor dropped her at the Queen Mary's row;
+    // the 44 m Endurance, the shortest, is named anyway).
+    const size = { w: 1133, h: 744 };
+    for (const mode of ["lie", "stand"] as const) {
+      const row = layoutLineup(mode).filter((p) =>
+        ["esb", "icon", "heritage", "endurance"].includes(p.item.id)
+      );
+      const fit = fitView(rowBounds(row), size.w / size.h);
+      for (const k of [1, 2, 4, 8]) {
+        const ids = placeLabels(
+          row,
+          { ...fit, halfW: fit.halfW * k },
+          size,
+          null
+        ).map((l) => l.id);
+        expect(ids).toEqual(
+          expect.arrayContaining(["esb", "icon", "heritage"])
+        );
+      }
+    }
+  });
+
+  it("names neither the school bus nor the whale in the whole row on a wide screen", () => {
+    const size = { w: 1133, h: 744 };
+    for (const mode of ["lie", "stand"] as const) {
+      const row = layoutLineup(mode);
+      const ids = placeLabels(
+        row,
+        fitView(rowBounds(row), size.w / size.h),
+        size,
+        null
+      ).map((l) => l.id);
+      expect(ids).not.toContain("bus");
+      expect(ids).not.toContain("whale");
+    }
+  });
+});
+
 describe("the Seas ships' whole names (1.41)", () => {
   const SEAS = [
     ["icon", "Icon"],

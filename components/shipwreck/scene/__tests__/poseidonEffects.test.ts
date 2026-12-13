@@ -1,16 +1,19 @@
 import { Group, Vector3 } from "three";
 import { applyBodyPose } from "@/components/shipwreck/model/pose";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { mary } from "@/lib/shipwreck/ships/mary";
 import { buildHull } from "@/lib/shipwreck/sim/geometry";
 import { simulate } from "@/lib/shipwreck/sim/run";
 import { sampleTrack, type BodyPose } from "@/lib/shipwreck/sim/track";
 import {
+  BLOW_FOAM_GONE_S,
   POSEIDON_PARTICLES,
   PoseidonEffects,
   WAVE_SPRAY_S,
   bubblesAt,
   rolledFoamAt,
   waveSprayAt,
+  waveStrikeOf,
   type PoseidonFrame,
 } from "../poseidonEffects";
 import { createSceneRuntime } from "../runtime";
@@ -160,5 +163,81 @@ describe("where she rolled, and keel up", () => {
     const n = fx.update(frameAt(ev("collision") + 1), 4990);
     expect(n).toBeLessThanOrEqual(size.length);
     expect(n).toBeGreaterThanOrEqual(4990);
+  });
+});
+
+describe("the Queen Mary's giant wave (a blow wave)", () => {
+  const real = simulate(mary, []);
+  const ahead = simulate(mary, [], { wave: "ahead" });
+  const maryHull = buildHull(mary);
+  const rogue = real.storm!.groups!.find((g) => g.ride === false)!;
+
+  function maryRig() {
+    const runtime = createSceneRuntime();
+    const pos = new Float32Array(POOL * 3);
+    const col = new Float32Array(POOL * 4);
+    const size = new Float32Array(POOL);
+    const fx = new PoseidonEffects(mary, maryHull, runtime, pos, col, size);
+    return { runtime, pos, fx };
+  }
+
+  function maryFrame(tr: typeof real, t: number): PoseidonFrame {
+    return {
+      track: tr,
+      frame: sampleTrack(tr, t),
+      openings: [],
+      t,
+      wall: 3.3,
+      quality: "high",
+      camX: 400,
+      camY: 40,
+      camZ: 300,
+      under: false,
+      white: 0.8,
+      lamps: 0,
+    };
+  }
+
+  it("strikes her starboard side when its crest reaches her, not at the first moment", () => {
+    const strike = waveStrikeOf(mary, real)!;
+    expect(strike.side).toBe(-1);
+    expect(strike.t).toBe(rogue.t);
+    expect(strike.t).toBeGreaterThan(0);
+    // The Poseidon's: at the hit, on her port side, as before.
+    expect(waveStrikeOf(poseidon, track)).toEqual({
+      t: ev("collision"),
+      side: 1,
+      foamGoneS: null,
+    });
+    // From ahead the wave is in her ride: no strike, no spray, no foam.
+    expect(waveStrikeOf(mary, ahead)).toBeNull();
+    const { fx, runtime } = maryRig();
+    expect(fx.update(maryFrame(ahead, rogue.t + 1), 0)).toBe(0);
+    expect(runtime.foamPatch[3]).toBe(0);
+  });
+
+  it("throws its spray up her starboard side", () => {
+    const { fx, pos } = maryRig();
+    const hitPose = sampleTrack(real, rogue.t).bodies[0];
+    expect(fx.update(maryFrame(real, rogue.t - 0.5), 0)).toBe(0);
+    const n = fx.update(maryFrame(real, rogue.t + 0.6), 0);
+    expect(fx.counts.spray).toBeGreaterThan(100);
+    let starboard = 0;
+    for (let k = 0; k < n; k += 1) {
+      const l = inShip(hitPose, [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]]);
+      if (l[1] < 0) starboard += 1;
+    }
+    expect(starboard / n).toBeGreaterThan(0.8);
+  });
+
+  it("leaves white water round her that is gone as she sails on", () => {
+    const strike = waveStrikeOf(mary, real)!;
+    expect(rolledFoamAt(real.events, strike.t - 1, strike)).toBe(0);
+    expect(rolledFoamAt(real.events, strike.t + 10, strike)).toBeGreaterThan(
+      0.4
+    );
+    expect(rolledFoamAt(real.events, strike.t + BLOW_FOAM_GONE_S, strike)).toBe(
+      0
+    );
   });
 });

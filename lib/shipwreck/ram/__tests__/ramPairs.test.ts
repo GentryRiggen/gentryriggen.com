@@ -391,6 +391,42 @@ for (const key of [
   "wonder>doria",
 ])
   LIMITED.add(key);
+// The Queen Mary (1.52) as the rammer, at her 28.5 knots and her loaded
+// 1942 78,642 t (heavier than her sister's light 1972 condition): she
+// floors the Lusitania, the Empress, the Carpathia, the Poseidon and the
+// Icon-class ships, sinks the Storstad, the Fitzgerald, the Arizona, the
+// Endurance and the Stockholm, rolls the Heritage keel up, and floats
+// home; into the Fitzgerald, the Poseidon, the Triumph, the Icon-class
+// ships, the Wonder and the Arizona her blow reaches the approach limit.
+// As the target, at 16 knots, every bow floods her middle and she floats
+// on.
+set("mary", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  poseidon: "floor",
+  icon: "floor",
+  legend: "floor",
+  wonder: "floor",
+  heritage: "capsized",
+  arizona: "sank",
+  endurance: "sank",
+  stockholm: "sank",
+});
+for (const r of SHIP_IDS)
+  if (r !== "mary") FATES[`${r}>mary`] = ["afloat", "afloat"];
+for (const t of [
+  "fitzgerald",
+  "poseidon",
+  "triumph",
+  "icon",
+  "legend",
+  "wonder",
+  "arizona",
+])
+  LIMITED.add(`mary>${t}`);
 /** Pairs whose steel swept jumps where the approach stops (the search
  *  lands on the step), so it uses all of R_T but 0.1%: the Stockholm's bow
  *  into the Poseidon (1.45). */

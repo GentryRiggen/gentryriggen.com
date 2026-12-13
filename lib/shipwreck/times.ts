@@ -8,7 +8,11 @@ import type { WreckId } from "./ships/types";
  */
 
 /** Ships whose real scene is a storm: they keep it, offered by day too. */
-const STORM_SHIPS: ReadonlySet<WreckId> = new Set(["fitzgerald", "poseidon"]);
+const STORM_SHIPS: ReadonlySet<WreckId> = new Set([
+  "fitzgerald",
+  "poseidon",
+  "mary",
+]);
 
 /** A time the button offers: "real" is her own (`SCENE_SETTINGS`). */
 export type TimeId =
@@ -93,6 +97,12 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: a Sunday in Hong Kong, into the night",
     chip: { top: "#03060f", low: "#6a3212", sea: "#061420", sun: "moon" },
   },
+  // 2:30 PM in a December gale on the North Atlantic (her R6): the storm
+  // by day's grey chip.
+  mary: {
+    label: "Real: a winter gale, 2:30 in the afternoon",
+    chip: CHIPS["storm-day"],
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -128,6 +138,8 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   doria: null,
   // Her day passes into the night (her clock): no one made-up hour is hers.
   elizabeth: null,
+  // A storm ship: she keeps her gale, offered by day (STORM_SHIPS).
+  mary: null,
 };
 
 /** Her real time first, then the others to try (by story: a ship plays
