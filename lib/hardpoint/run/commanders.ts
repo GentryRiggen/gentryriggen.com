@@ -20,8 +20,10 @@ function cards(count: number, unit: UnitId, guns = 0, plating = 0): CardSpec[] {
 }
 
 /**
- * The six commanders, in order. Decks get heavier (Brawlers, then a Lancer,
- * then Artillery) and the boss brings upgraded cards and a 28-hull Walker.
+ * The six commanders, in order. Decks get heavier (Brawlers, then Lancers,
+ * then Artillery), the middle three each bring a signature mech (Okoro's
+ * unseen Stalkers, Harrow's Spotters, Varga's Drone Bay) and the boss brings
+ * upgraded cards and a 28-hull Walker.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
  * player wins about 20-25% of runs and most reach battle 3. Even a Scout
  * swarm beats the AI player now and then, so the early commanders
@@ -40,10 +42,15 @@ export const COMMANDERS: readonly Commander[] = [
   {
     name: "Captain Okoro",
     title: "Smoke and mirrors",
-    taunt: "Half my mechs aren't real. Which half?",
-    signature: "decoy",
+    taunt: "Half my mechs aren't real. The rest you'll never see.",
+    signature: "stalker",
     walker: 12,
-    deck: [...cards(6, "scout"), ...cards(4, "decoy"), ...cards(2, "brawler")],
+    deck: [
+      ...cards(5, "scout"),
+      ...cards(4, "decoy"),
+      ...cards(1, "brawler"),
+      ...cards(2, "stalker"),
+    ],
     isBoss: false,
   },
   {
@@ -62,30 +69,32 @@ export const COMMANDERS: readonly Commander[] = [
   },
   {
     name: "Colonel Harrow",
-    title: "Lancer in the dark",
-    taunt: "One of these is a Lancer. Find it before it finds you.",
-    signature: "lancer",
+    title: "Spot and strike",
+    taunt: "My Spotters find it. My Lancers finish it.",
+    signature: "spotter",
     walker: 14,
     deck: [
-      ...cards(5, "scout"),
-      ...cards(3, "decoy"),
-      ...cards(3, "brawler"),
+      ...cards(4, "scout"),
+      ...cards(2, "decoy"),
+      ...cards(2, "brawler"),
+      ...cards(2, "spotter"),
+      ...cards(1, "lancer"),
       ...cards(1, "lancer", 1, 0),
     ],
     isBoss: false,
   },
   {
     name: "General Varga",
-    title: "Big guns",
-    taunt: "One big gun is all I need.",
-    signature: "artillery",
+    title: "Guns and drones",
+    taunt: "Show yourself once. My drones will do the rest.",
+    signature: "dronebay",
     walker: 14,
     deck: [
       ...cards(5, "scout"),
       ...cards(2, "decoy"),
       ...cards(2, "brawler"),
       ...cards(1, "lancer"),
-      ...cards(1, "artillery"),
+      ...cards(1, "dronebay"),
       ...cards(1, "artillery", 1, 0),
     ],
     isBoss: false,
