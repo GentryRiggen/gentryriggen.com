@@ -222,6 +222,78 @@ export default function DeckEditor({
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-4">
           <section
+            aria-label="Cards"
+            className="flex flex-col gap-2 md:col-start-1 md:row-start-1"
+          >
+            <div role="tablist" className="grid grid-cols-4 gap-1">
+              {DOCTRINES.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === d}
+                  data-testid={`hp-tab-${d}`}
+                  onClick={() => setTab(d)}
+                  className={`${DISPLAY} min-h-11 touch-manipulation rounded-xl border-2 text-sm font-bold tracking-wide uppercase focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                    tab === d
+                      ? DOCTRINE_TONE[d]
+                      : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
+                  }`}
+                >
+                  {DOCTRINE_NAMES[d]}
+                </button>
+              ))}
+            </div>
+            <ul data-testid="hp-pool" className="grid grid-cols-4 gap-2">
+              {poolOf(tab).map((id) => {
+                const def = cardDef(id);
+                const n = copiesOf(cards, id);
+                const isAddable = canAdd(cards, id);
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      data-testid={`hp-pool-${id}`}
+                      aria-label={`${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
+                      aria-disabled={!isAddable}
+                      onClick={() => handleAdd(id)}
+                      className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                        isAddable ? "active:scale-[.97]" : ""
+                      }`}
+                    >
+                      <span
+                        className={`relative block aspect-[3/4] w-full transition-opacity ${
+                          isAddable ? "" : "opacity-45"
+                        }`}
+                      >
+                        {/* Hand-sized type on a phone, the big face on an iPad. */}
+                        <span className="block h-full md:hidden">
+                          <CardFace unit={id} size="hand" />
+                        </span>
+                        <span className="hidden h-full md:block">
+                          <CardFace unit={id} size="large" />
+                        </span>
+                      </span>
+                      <span
+                        data-testid={`hp-pool-count-${id}`}
+                        className={`${DISPLAY} self-center rounded-md px-2 text-sm leading-snug font-black ${
+                          n > 0
+                            ? "bg-[#ffc145] text-[#1a1203]"
+                            : "bg-[#334155] text-[#e6edf0]"
+                        }`}
+                      >
+                        {n}/{DECK_RULES.maxCopies}
+                      </span>
+                      <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 md:text-[11px]">
+                        {def.rule}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <section
             aria-labelledby="hp-deck-list-title"
             className="flex flex-col gap-1.5 md:col-start-2 md:row-start-1"
           >
@@ -245,7 +317,7 @@ export default function DeckEditor({
             </div>
             {listed.length === 0 && (
               <p className="text-sm text-[#e6edf0]/50">
-                Empty. Tap cards below to add them.
+                Empty. Tap cards above to add them.
               </p>
             )}
             <ul data-testid="hp-deck-list" className="flex flex-wrap gap-1.5">
@@ -259,7 +331,7 @@ export default function DeckEditor({
                       data-testid={`hp-deck-card-${id}`}
                       aria-label={`${def.name}, ${n} in deck. Take one out.`}
                       onClick={() => handleRemove(id)}
-                      className={`flex min-h-10 w-full touch-manipulation items-center gap-1.5 rounded-xl border-2 px-2 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
+                      className={`flex min-h-9 w-full touch-manipulation items-center gap-1.5 rounded-lg border-2 px-1.5 text-left md:min-h-10 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
                     >
                       <span
                         className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-1 text-xs font-bold text-[#ffc145]`}
@@ -267,7 +339,7 @@ export default function DeckEditor({
                         ⚡{def.cost}
                       </span>
                       <span
-                        className={`${DISPLAY} min-w-0 flex-1 truncate text-sm font-bold text-[#e6edf0]`}
+                        className={`${DISPLAY} min-w-0 flex-1 truncate text-[13px] font-bold text-[#e6edf0] md:text-sm`}
                       >
                         {def.name}
                       </span>
@@ -275,76 +347,6 @@ export default function DeckEditor({
                         className={`${DISPLAY} text-sm font-bold text-[#e6edf0]/80`}
                       >
                         ×{n}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          <section
-            aria-label="Cards"
-            className="flex flex-col gap-2 md:col-start-1 md:row-start-1"
-          >
-            <div role="tablist" className="grid grid-cols-4 gap-1">
-              {DOCTRINES.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === d}
-                  data-testid={`hp-tab-${d}`}
-                  onClick={() => setTab(d)}
-                  className={`${DISPLAY} min-h-11 touch-manipulation rounded-xl border-2 text-sm font-bold tracking-wide uppercase focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-                    tab === d
-                      ? DOCTRINE_TONE[d]
-                      : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
-                  }`}
-                >
-                  {DOCTRINE_NAMES[d]}
-                </button>
-              ))}
-            </div>
-            <ul
-              data-testid="hp-pool"
-              className="grid grid-cols-3 gap-2 sm:grid-cols-4"
-            >
-              {poolOf(tab).map((id) => {
-                const def = cardDef(id);
-                const n = copiesOf(cards, id);
-                const isAddable = canAdd(cards, id);
-                return (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      data-testid={`hp-pool-${id}`}
-                      aria-label={`${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
-                      aria-disabled={!isAddable}
-                      onClick={() => handleAdd(id)}
-                      className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-                        isAddable ? "active:scale-[.97]" : ""
-                      }`}
-                    >
-                      <span
-                        className={`relative block aspect-[3/4] w-full transition-[filter] ${
-                          isAddable ? "" : "brightness-[.55] saturate-50"
-                        }`}
-                      >
-                        <CardFace unit={id} size="large" />
-                        <span
-                          data-testid={`hp-pool-count-${id}`}
-                          className={`${DISPLAY} absolute -top-1.5 -right-1.5 rounded-lg border-2 border-[#0b0f14] px-1.5 text-sm font-black ${
-                            n > 0
-                              ? "bg-[#ffc145] text-[#1a1203]"
-                              : "bg-[#334155] text-[#e6edf0]"
-                          }`}
-                        >
-                          {n}/{DECK_RULES.maxCopies}
-                        </span>
-                      </span>
-                      <span className="line-clamp-3 text-[11px] leading-snug text-[#e6edf0]/75">
-                        {def.rule}
                       </span>
                     </button>
                   </li>
