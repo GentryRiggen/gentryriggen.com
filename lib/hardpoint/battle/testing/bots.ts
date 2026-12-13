@@ -21,6 +21,7 @@ export function randomBot(seed: number): Bot {
 export interface GameResult {
   winner: Side | null;
   rounds: number;
+  state: BattleState;
 }
 
 /** Plays a whole game. Stops after `maxRounds` (winner null). */
@@ -35,5 +36,5 @@ export function playGame(
     s = apply(s, bots[s.active](s)).state;
     steps += 1;
   }
-  return { winner: s.winner, rounds: s.round };
+  return { winner: s.winner, rounds: s.round, state: s };
 }
