@@ -18,13 +18,19 @@ function fitStarter() {
   fireEvent.click(screen.getByTestId("hp-take-module"));
 }
 
+/** On the map, takes the first stop on the bottom row (always a battle). */
+function goFight() {
+  fireEvent.click(screen.getByTestId("hp-map-node-0-0"));
+  fireEvent.click(screen.getByTestId("hp-go"));
+}
+
 describe("How to play", () => {
   it("opens by itself over the first battle, once", () => {
     const first = render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
     expect(screen.queryByTestId("hp-howto")).toBeNull();
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    goFight();
     // The commander's entrance first; the guide waits for it.
     expect(screen.queryByTestId("hp-howto")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-entrance"));
@@ -82,7 +88,7 @@ describe("How to play", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    goFight();
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
     fireEvent.click(screen.getByTestId("hp-howto-close"));
     const round = stored().run.battle.round;

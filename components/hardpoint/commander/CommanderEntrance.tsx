@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { COMMANDERS, rankOf, surnameOf } from "@/lib/hardpoint/run/commanders";
+import { rankOf, surnameOf } from "@/lib/hardpoint/run/commanders";
+import { RUN } from "@/lib/hardpoint/run/run";
 import type { Commander } from "@/lib/hardpoint/run/commanders";
 import { MODULES } from "@/lib/hardpoint/run/modules";
 import ModuleIcon from "../run/ModuleIcon";
@@ -12,7 +13,7 @@ import { useTypewriter } from "./useTypewriter";
 
 interface CommanderEntranceProps {
   commander: Commander;
-  /** 0-based battle number. */
+  /** 0-based map row. */
   stage: number;
   /** What they say as they arrive (typed out). */
   line: string;
@@ -81,7 +82,7 @@ export default function CommanderEntrance({
         <p
           className={`${DISPLAY} hp-rise text-xs font-bold tracking-[0.3em] text-[#7dd3fc] uppercase`}
         >
-          Battle {stage + 1} of {COMMANDERS.length}
+          Row {stage + 1} of {RUN.rows}
         </p>
         {commander.isElite && (
           <p

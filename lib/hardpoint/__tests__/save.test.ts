@@ -1,17 +1,19 @@
-import { ladderRun } from "../run/testing/runs";
+import { enterFight, mapRun } from "../run/testing/runs";
 import { apply, legalActions } from "../battle/engine";
 import { aiBot, playGame } from "../battle/testing/bots";
 import save050 from "./fixtures/save-0.5.0.json";
 import save060 from "./fixtures/save-0.6.0.json";
 import save080 from "./fixtures/save-0.8.0.json";
 import save090 from "./fixtures/save-0.9.0.json";
+import save0100 from "./fixtures/save-0.10.0.json";
 import { NO_PERKS } from "../battle/perks";
 import { COMMANDERS } from "../run/commanders";
+import { legacyMap } from "../run/map";
 import { perksOf } from "../run/modules";
 import {
   finishBattle,
+  foeAt,
   newRun,
-  startBattle,
   takeModule,
   takeReward,
   upgradeTracks,
@@ -85,6 +87,35 @@ function migratedFrom3(stored: unknown): SaveData {
     s.hasFired = false;
     s.watchLane = perks.intel ? battle.seed % 3 : null;
   }
+  return migratedFrom4(save);
+}
+
+/**
+ * What a schema 4 save (0.10.0) reads as: the run carries on along the
+ * 0.10.0 ladder as a map, at the same place (one node a row, the path so
+ * far all 0s); a best run's rows are its battles won.
+ */
+function migratedFrom4(stored: unknown): SaveData {
+  const save = JSON.parse(JSON.stringify(stored));
+  save.schema = SAVE_SCHEMA;
+  if (save.best) {
+    save.best.rows = save.best.won ? 6 : save.best.battlesWon;
+  }
+  const run = save.run;
+  if (run) {
+    if (run.phase === "ladder") run.phase = "map";
+    const length =
+      run.phase === "battle"
+        ? run.stage + 1
+        : run.phase === "over"
+          ? run.result === "won"
+            ? 6
+            : run.stage + 1
+          : run.stage;
+    run.map = legacyMap();
+    run.path = Array.from({ length }, () => 0);
+    run.event = null;
+  }
   return save;
 }
 
@@ -111,7 +142,7 @@ function migrated(stored: unknown): SaveData {
 
 /** A save mid-battle, a few moves in. */
 function midBattle(): SaveData {
-  let run = startBattle(ladderRun(5));
+  let run = enterFight(mapRun(5));
   let battle = run.battle!;
   for (let i = 0; i < 3; i += 1) {
     battle = apply(battle, legalActions(battle)[0]).state;
@@ -122,7 +153,7 @@ function midBattle(): SaveData {
 
 /** A save on the reward pick, just after winning the first battle. */
 function onReward(): SaveData {
-  const run = startBattle(ladderRun(8));
+  const run = enterFight(mapRun(8));
   const battle = JSON.parse(JSON.stringify(run.battle));
   battle.winner = "player";
   battle.sides.enemy.walker = 0;
@@ -162,7 +193,7 @@ describe("hardpoint save", () => {
       }
       const unit = r.kind === "recruit" ? r.units[0] : undefined;
       // Every offer can be taken: "Take it" always moves on.
-      expect(takeReward(run, { index, unit }).phase).toBe("ladder");
+      expect(takeReward(run, { index, unit }).phase).toBe("map");
     });
   });
 
@@ -264,9 +295,189 @@ describe("hardpoint save", () => {
     // Winning it goes on as a 0.10.0 run would.
     const done = finishBattle({ ...run, battle: state });
     expect(done.phase).toBe("over");
-    // Written back as schema 4, it reads back the same.
+    // Written back as the current schema, it reads back the same.
     expect(writeSave(save, storage)).toBe(true);
     expect(loadSave(0, storage).save).toEqual(save);
+  });
+
+  it("migrates a 0.10.0 (schema 4) save mid-battle onto the ladder as a map, and plays on", () => {
+    const text = JSON.stringify(save0100);
+    const storage = memory({ [SAVE_KEY]: text });
+    const { save, writable, newer, notice } = loadSave(0, storage);
+    expect({ writable, newer, notice }).toEqual({
+      writable: true,
+      newer: false,
+      notice: null,
+    });
+    expect(save).toEqual(migratedFrom4(save0100));
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+    const run = save.run!;
+    // Battle 4 of the 0.10.0 ladder: Colonel Harrow, elite, on row 4.
+    expect(run).toMatchObject({
+      phase: "battle",
+      stage: 3,
+      path: [0, 0, 0, 0],
+    });
+    expect(run.map).toEqual(legacyMap());
+    expect(run.modules).toEqual(save0100.run.modules);
+    expect(run.deck).toEqual(save0100.run.deck);
+    expect(run.walker).toBe(save0100.run.walker);
+    const harrow = foeAt(run);
+    expect(harrow).toMatchObject({ id: "harrow", isElite: true, walker: 17 });
+    expect(run.battle!.sides.enemy.walkerMax).toBe(17);
+    expect(run.battle).toEqual(save0100.run.battle);
+    // It plays on: win this one, the elite module pick, then the rest of
+    // the ladder, Varga and the Warlord.
+    const { state } = playGame(run.battle!, { player: aiBot, enemy: aiBot });
+    const done = finishBattle({
+      ...run,
+      battle: { ...state, winner: "player" },
+    });
+    expect(done).toMatchObject({ phase: "reward", stage: 4 });
+    const picked = takeReward(done, { index: 0, unit: "scout" });
+    expect(picked.phase).toBe("module");
+    const onMap = takeModule(picked, picked.moduleOffer![0]);
+    expect(onMap).toMatchObject({ phase: "map", stage: 4 });
+    const varga = enterFight(onMap);
+    expect(foeAt(varga).id).toBe("varga");
+    // Written back as schema 5, it reads back the same.
+    expect(writeSave(save, storage)).toBe(true);
+    expect(loadSave(0, storage).save).toEqual(save);
+  });
+
+  it("carries a 0.10.0 run on from the ladder, a reward or a module pick", () => {
+    for (const [phase, stage, length] of [
+      ["ladder", 3, 3],
+      ["reward", 2, 2],
+      ["module", 2, 2],
+      ["over", 3, 4],
+    ] as const) {
+      const stored = JSON.parse(JSON.stringify(save0100));
+      stored.run.phase = phase;
+      stored.run.stage = stage;
+      stored.run.battle = null;
+      if (phase === "over") stored.run.result = "lost";
+      if (phase === "module") stored.run.moduleOffer = ["deepHand"];
+      if (phase === "reward") {
+        stored.run.rewards = [{ kind: "repair", amount: 8 }];
+      }
+      const { save, notice } = loadSave(
+        0,
+        memory({ [SAVE_KEY]: JSON.stringify(stored) })
+      );
+      expect({ phase, notice }).toEqual({ phase, notice: null });
+      const run = save.run!;
+      expect(run.phase).toBe(phase === "ladder" ? "map" : phase);
+      expect(run.path).toEqual(Array.from({ length }, () => 0));
+      expect(run.map.isLegacy).toBe(true);
+    }
+  });
+
+  it("round-trips a map mid-run: an event's outcome and a depot", () => {
+    const base = mapRun(606);
+    const index = base.map.rows[0].length - 1;
+    const rows = base.map.rows.map((row, r) =>
+      r === 1
+        ? row.map((n) => ({
+            kind: "event" as const,
+            next: n.next,
+            event: "wreck" as const,
+          }))
+        : row
+    );
+    const event: SaveData = {
+      ...emptySave(),
+      run: {
+        ...base,
+        map: { rows },
+        stage: 1,
+        path: [index, rows[0][index].next[0]],
+        phase: "event",
+        event: {
+          id: "wreck",
+          outcome: {
+            choice: 0,
+            hullFrom: 20,
+            hullTo: 20,
+            maxHull: 0,
+            added: [],
+            removed: [],
+            upgraded: { cardId: 6, track: "plating" },
+            then: "map",
+          },
+        },
+      },
+    };
+    const storage = memory();
+    writeSave(event, storage);
+    expect(loadSave(0, storage)).toMatchObject({ save: event, notice: null });
+    const depot: SaveData = {
+      ...emptySave(),
+      run: { ...event.run!, phase: "depot", event: null },
+    };
+    writeSave(depot, storage);
+    expect(loadSave(0, storage)).toMatchObject({ save: depot, notice: null });
+  });
+
+  it("a damaged map or path puts the run on the ladder, keeping everything else", () => {
+    const save = midBattle();
+    for (const damage of [
+      (r: { map: { rows: unknown[] } }) => (r.map.rows[2] = "x" as unknown),
+      (r: { path: number[] }) => (r.path = [7]),
+      (r: { map: { rows: { kind: string }[][] } }) =>
+        (r.map.rows[5][0].kind = "depot"),
+    ]) {
+      const raw = JSON.parse(JSON.stringify(save));
+      damage(raw.run);
+      const { save: loaded, notice } = loadSave(
+        1,
+        memory({ [SAVE_KEY]: JSON.stringify(raw) })
+      );
+      expect(notice).toBe("repaired");
+      expect(loaded.run).toMatchObject({
+        map: legacyMap(),
+        path: [0],
+        phase: "battle",
+        deck: save.run!.deck,
+      });
+    }
+  });
+
+  it("an event whose choice can't be read moves on; one never chosen opens again", () => {
+    const base = mapRun(17);
+    const rows = base.map.rows.map((row, r) =>
+      r === 0 || r === 5
+        ? row
+        : row.map((n) => ({
+            kind: "event" as const,
+            next: n.next,
+            event: "distress" as const,
+          }))
+    );
+    const run = {
+      ...base,
+      map: { rows },
+      stage: 1,
+      path: [0, rows[0][0].next[0]],
+      phase: "event",
+      event: { id: "distress", outcome: { choice: 9 } },
+    };
+    const chosen = parseSaveSalvaging({ ...emptySave(), run })!;
+    expect(chosen.skipped).toBe(1);
+    expect(chosen.save.run).toMatchObject({
+      phase: "map",
+      stage: 2,
+      event: null,
+    });
+    const missing = parseSaveSalvaging({
+      ...emptySave(),
+      run: { ...run, event: null },
+    })!;
+    expect(missing.save.run).toMatchObject({
+      phase: "event",
+      stage: 1,
+      event: { id: "distress", outcome: null },
+    });
   });
 
   it("keeps the Warlord's Scrap Shield up when a 0.9.0 save has her Walker unhit", () => {
@@ -291,7 +502,7 @@ describe("hardpoint save", () => {
     writeSave(save, storage);
     expect(loadSave(0, storage).save).toEqual(save);
     const fitted = takeModule(run, run.moduleOffer![0]);
-    const battle = startBattle(fitted);
+    const battle = enterFight(fitted);
     const withBattle: SaveData = { ...emptySave(), run: battle };
     writeSave(withBattle, storage);
     expect(loadSave(0, storage).save).toEqual(withBattle);
@@ -391,7 +602,7 @@ describe("hardpoint save", () => {
     expect(loadSave(0, memory()).save).toEqual(emptySave());
   });
 
-  it("a damaged battle drops back to the ladder and keeps the run", () => {
+  it("a damaged battle starts again at the same stop and keeps the run", () => {
     const save = midBattle();
     const raw = JSON.parse(JSON.stringify(save));
     raw.run.battle.sides.enemy.board = "nope";
@@ -399,11 +610,13 @@ describe("hardpoint save", () => {
     const { save: loaded, writable, notice } = loadSave(123, storage);
     expect(notice).toBe("repaired");
     expect(loaded.run).toMatchObject({
-      phase: "ladder",
-      battle: null,
+      phase: "battle",
       deck: save.run!.deck,
       walker: save.run!.walker,
+      map: save.run!.map,
+      path: save.run!.path,
     });
+    expect(loaded.run!.battle!.round).toBe(1);
     expect(writable).toBe(true);
     expect(storage.data[`${CORRUPT_PREFIX}:123`]).toBe(JSON.stringify(raw));
   });
@@ -419,6 +632,7 @@ describe("hardpoint save", () => {
   it("re-offers rewards that can't be read", () => {
     const raw = JSON.parse(JSON.stringify(midBattle()));
     raw.run.phase = "reward";
+    raw.run.stage = 1;
     raw.run.battle = null;
     raw.run.rewards = [{ kind: "teleport" }];
     const parsed = parseSaveSalvaging(raw)!;
@@ -434,7 +648,12 @@ describe("hardpoint save", () => {
     const { save } = parseSaveSalvaging(raw)!;
     expect(save.run?.walker).toBe(20);
     expect(save.run?.deck[0].guns).toBe(2);
-    expect(save.best).toEqual({ won: false, battlesWon: 6, mechsDestroyed: 0 });
+    expect(save.best).toEqual({
+      won: false,
+      battlesWon: 6,
+      mechsDestroyed: 0,
+      rows: 6,
+    });
   });
 
   it("never overwrites a newer build's save, or unreadable text", () => {
@@ -467,7 +686,7 @@ describe("hardpoint save", () => {
     expect(loaded.save).toEqual({
       ...emptySave(),
       settings: { isQuickEnemy: true, seenHowTo: true, isChatterOn: false },
-      best: { won: false, battlesWon: 4, mechsDestroyed: 17 },
+      best: { won: false, battlesWon: 4, mechsDestroyed: 17, rows: 4 },
       runsStarted: 9,
       runsWon: 2,
     });
@@ -488,6 +707,7 @@ describe("hardpoint save", () => {
       won: true,
       battlesWon: 6,
       mechsDestroyed: 30,
+      rows: 6,
     });
     expect(loaded.save.runsWon).toBe(1);
   });

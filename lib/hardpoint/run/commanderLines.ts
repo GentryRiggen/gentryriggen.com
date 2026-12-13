@@ -252,6 +252,11 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   },
   rook: {
     personality: "Perfectionist on the iron line",
+    eliteIntro: [
+      "Double ranks today. Every bolt torqued twice.",
+      "I rebuilt the line for you. It is flawless.",
+      "This formation took me a week. Admire it.",
+    ],
     lines: {
       intro: [
         "Front row in formation. Back row in formation. Begin.",
@@ -431,6 +436,11 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   },
   varga: {
     personality: "Bombastic gunner",
+    eliteIntro: [
+      "TWO drone bays! Because one was not loud enough!",
+      "I polished every barrel just for you!",
+      "The big guns came out. ALL of them!",
+    ],
     lines: {
       intro: [
         "BEHOLD! The loudest guns on the field!",

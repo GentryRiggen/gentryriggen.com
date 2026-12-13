@@ -2,8 +2,8 @@
  * Hardpoint's save: settings, the best run and the run in progress, battle
  * state included, so an update reload or iOS killing the tab resumes exactly
  * where it was. Versioned, validated and salvaging (the shape of
- * lib/flamelings/save.ts): a damaged battle drops back to the ladder rather
- * than losing the run, and anything that had to be dropped is backed up first.
+ * lib/flamelings/save.ts): a damaged battle restarts rather than losing the
+ * run, and anything that had to be dropped is backed up first.
  */
 
 import {
@@ -25,15 +25,31 @@ import type {
 import { LANES } from "./battle/cards";
 import { NO_PERKS, type Perks } from "./battle/perks";
 import {
-  commanderAt,
+  foeAt,
+  moduleCount,
   moduleOfferAt,
+  moduleSource,
   RUN,
+  offerCache,
   offerRewards,
+  rewardSource,
+  startBattle,
   upgradeTracks,
 } from "./run/run";
+import { type EventOutcome, isEventId } from "./run/events";
+import {
+  MAP,
+  type MapNode,
+  NODE_KINDS,
+  type NodeKind,
+  type RunMap,
+  isPathOn,
+  legacyMap,
+} from "./run/map";
 import { type ModuleId, isModuleId, perksOf } from "./run/modules";
 import type {
   DeckCard,
+  EventState,
   Reward,
   RunPhase,
   RunRecord,
@@ -56,8 +72,13 @@ export const SAVE_KEY = "hardpoint:v1";
  *   `watchLane`. An older run has no modules; a battle in progress from one
  *   gets the perks its commander's modules give (so what the chip shows is
  *   what plays).
+ * - 5: 0.11.0, the map: the run carries `map`, `path` and `event`, the
+ *   `ladder` phase is `map`, and new `event` and `depot` phases; the best
+ *   run carries `rows`. An older run (mid-ladder) carries on along the
+ *   0.10.0 ladder as a one-node-a-row map, at the same place: nothing about
+ *   it changes. An older best run's rows are its battles won.
  */
-export const SAVE_SCHEMA = 4;
+export const SAVE_SCHEMA = 5;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -125,10 +146,12 @@ const isCardId = (v: unknown): v is CardId =>
 const isSide = (v: unknown): v is Side => v === "player" || v === "enemy";
 
 const PHASES: readonly RunPhase[] = [
-  "ladder",
+  "map",
   "battle",
   "reward",
   "module",
+  "event",
+  "depot",
   "over",
 ];
 const TRACKS: readonly Track[] = UPGRADE_TRACKS;
@@ -369,10 +392,117 @@ function parseReward(v: unknown, deck: DeckCard[]): Reward | null {
 function parseStats(v: unknown): RunStats {
   const o = isObj(v) ? v : {};
   return {
-    battlesWon: int(o.battlesWon, 0, RUN.battles, 0),
+    battlesWon: int(o.battlesWon, 0, RUN.rows, 0),
     mechsDestroyed: int(o.mechsDestroyed, 0, BIG, 0),
     mechsLost: int(o.mechsLost, 0, BIG, 0),
   };
+}
+
+// --- The map: all or nothing (a half-read map is the ladder instead) ---
+
+const isKind = (v: unknown): v is NodeKind =>
+  typeof v === "string" && (NODE_KINDS as readonly string[]).includes(v);
+
+/** A stored map, or null if anything about its shape is off. */
+export function parseMap(v: unknown): RunMap | null {
+  if (!isObj(v) || !Array.isArray(v.rows) || v.rows.length !== MAP.rows) {
+    return null;
+  }
+  const stored = v.rows as unknown[];
+  const rows: MapNode[][] = [];
+  for (let r = 0; r < stored.length; r += 1) {
+    const row = stored[r];
+    const last = r === stored.length - 1;
+    const below = last ? 0 : (stored[r + 1] as unknown[] | undefined)?.length;
+    if (!Array.isArray(row) || row.length < 1 || row.length > MAP.maxNodes) {
+      return null;
+    }
+    if (typeof below !== "number") return null;
+    const nodes: MapNode[] = [];
+    for (const n of row) {
+      if (!isObj(n) || !isKind(n.kind) || !Array.isArray(n.next)) return null;
+      const next = n.next as unknown[];
+      const isOrdered = next.every(
+        (j, k) =>
+          isInt(j, 0, below - 1) && (k === 0 || j > (next[k - 1] as number))
+      );
+      if (!isOrdered) return null;
+      if (last ? next.length !== 0 : next.length < 1) return null;
+      if ((n.kind === "boss") !== last) return null;
+      if (n.kind === "event" && !isEventId(n.event)) return null;
+      const node: MapNode = { kind: n.kind, next: next as number[] };
+      if (n.kind === "event") node.event = n.event as MapNode["event"];
+      nodes.push(node);
+    }
+    rows.push(nodes);
+  }
+  return v.isLegacy === true ? { rows, isLegacy: true } : { rows };
+}
+
+/** How long the path is in each phase: the nodes taken so far. */
+function pathLengthFor(
+  phase: RunPhase,
+  stage: number,
+  result: RunState["result"]
+): number {
+  switch (phase) {
+    case "battle":
+    case "event":
+    case "depot":
+      return stage + 1;
+    case "over":
+      return result === "won" ? RUN.rows : stage + 1;
+    default:
+      return stage;
+  }
+}
+
+const isTrack = (v: unknown): v is Track => TRACKS.includes(v as Track);
+
+/** A stored event outcome, or null if anything about it is off. */
+function parseOutcome(v: unknown): EventOutcome | null {
+  if (
+    !isObj(v) ||
+    !isInt(v.choice, -1, 1) ||
+    !isInt(v.hullFrom, 0, 999) ||
+    !isInt(v.hullTo, 0, 999) ||
+    !isInt(v.maxHull, 0, 99) ||
+    !Array.isArray(v.added) ||
+    !v.added.every(isCardId) ||
+    !Array.isArray(v.removed) ||
+    !v.removed.every(isCardId) ||
+    !(v.then === "map" || v.then === "module" || v.then === "battle")
+  ) {
+    return null;
+  }
+  const up = v.upgraded;
+  if (
+    up !== null &&
+    !(isObj(up) && isInt(up.cardId, 1, BIG) && isTrack(up.track))
+  ) {
+    return null;
+  }
+  return {
+    choice: v.choice,
+    hullFrom: v.hullFrom,
+    hullTo: v.hullTo,
+    maxHull: v.maxHull,
+    added: v.added,
+    removed: v.removed,
+    upgraded:
+      up === null
+        ? null
+        : { cardId: up.cardId as number, track: up.track as Track },
+    then: v.then,
+  };
+}
+
+/** A stored event in progress, or null if anything about it is off. */
+function parseEvent(v: unknown): EventState | null {
+  if (!isObj(v) || !isEventId(v.id)) return null;
+  if (v.outcome === null) return { id: v.id, outcome: null };
+  const outcome = parseOutcome(v.outcome);
+  return outcome ? { id: v.id, outcome } : null;
 }
 
 interface ParsedRun {
@@ -381,9 +511,9 @@ interface ParsedRun {
 }
 
 /**
- * A stored run, salvaged: a bad card is dropped, a damaged battle goes back
- * to the ladder (the fight restarts), damaged rewards are offered again.
- * Null only when there is no usable seed or deck.
+ * A stored run, salvaged: a bad card is dropped, a damaged battle restarts,
+ * damaged rewards are offered again, a damaged map or path becomes the
+ * ladder. Null only when there is no usable seed or deck.
  */
 export function parseRun(v: unknown): ParsedRun {
   if (!isObj(v) || !isInt(v.seed, 0, 0xffffffff)) {
@@ -394,13 +524,15 @@ export function parseRun(v: unknown): ParsedRun {
   let skipped = badCards;
   const walkerMax = int(v.walkerMax, 1, 999, RUN.walkerMax);
   const maxId = Math.max(...deck.map((c) => c.id));
-  const stage = int(v.stage, 0, RUN.battles, 0);
-  let phase: RunPhase = PHASES.includes(v.phase as RunPhase)
-    ? (v.phase as RunPhase)
-    : "ladder";
+  const stage = int(v.stage, 0, RUN.rows, 0);
+  // The ladder (before 0.11.0) is the map.
+  const storedPhase = v.phase === "ladder" ? "map" : v.phase;
+  let phase: RunPhase = PHASES.includes(storedPhase as RunPhase)
+    ? (storedPhase as RunPhase)
+    : "map";
   const result = v.result === "won" || v.result === "lost" ? v.result : null;
-  if (phase === "over" && !result) phase = "ladder";
-  if (phase !== "over" && stage >= RUN.battles) phase = "over";
+  if (phase === "over" && !result) phase = "map";
+  if (phase !== "over" && stage >= RUN.rows) phase = "over";
   // Modules came in schema 4: an older run has none. Unknown or repeated
   // ids are dropped.
   const storedModules = Array.isArray(v.modules) ? v.modules : [];
@@ -408,6 +540,23 @@ export function parseRun(v: unknown): ParsedRun {
     (id, i): id is ModuleId => isModuleId(id) && storedModules.indexOf(id) === i
   );
   if (modules.length !== storedModules.length) skipped += 1;
+  const finalResult = phase === "over" ? (result ?? "won") : null;
+  // The map came in schema 5: an older run carries on along the 0.10.0
+  // ladder, at the same place. A damaged map or path does the same.
+  const length = pathLengthFor(phase, stage, finalResult);
+  const storedMap = v.map === undefined ? null : parseMap(v.map);
+  const storedPath = Array.isArray(v.path) ? v.path : null;
+  const isPathOk =
+    storedMap !== null &&
+    storedPath !== null &&
+    storedPath.length === length &&
+    storedPath.every((i) => isInt(i, 0, MAP.maxNodes - 1)) &&
+    isPathOn(storedMap, storedPath as number[]);
+  if (v.map !== undefined && !isPathOk) skipped += 1;
+  const map = isPathOk && storedMap ? storedMap : legacyMap();
+  const path = isPathOk
+    ? (storedPath as number[])
+    : Array.from({ length }, () => 0);
   const run: RunState = {
     seed: v.seed,
     stage,
@@ -419,21 +568,42 @@ export function parseRun(v: unknown): ParsedRun {
     stats: parseStats(v.stats),
     battle: null,
     rewards: null,
-    result: phase === "over" ? (result ?? "won") : null,
+    result: finalResult,
     modules,
     moduleOffer: null,
+    map,
+    path,
+    event: null,
   };
   if (phase === "battle") {
     // A battle saved before modules plays on with the perks its sides'
     // modules give (the player's from the run, the commander's innate).
     const battle = parseBattle(v.battle, {
       player: perksOf(modules),
-      enemy: perksOf(commanderAt(stage).modules),
+      enemy: perksOf(foeAt(run).modules),
     });
     if (battle) run.battle = battle;
     else {
-      run.phase = "ladder";
+      // The fight starts again, at the same node.
+      run.battle = startBattle(run).battle;
       skipped += 1;
+    }
+  }
+  if (phase === "event") {
+    const event = parseEvent(v.event);
+    if (event) run.event = event;
+    else {
+      skipped += 1;
+      // An unreadable choice may have been made (and paid for): move on.
+      // No choice yet: the event opens again.
+      const node = map.rows[stage]?.[path[stage]];
+      const wasChosen = isObj(v.event) && v.event.outcome != null;
+      if (!wasChosen && node?.kind === "event" && node.event) {
+        run.event = { id: node.event, outcome: null };
+      } else {
+        run.stage = stage + 1;
+        run.phase = "map";
+      }
     }
   }
   if (run.phase === "reward") {
@@ -444,7 +614,8 @@ export function parseRun(v: unknown): ParsedRun {
     if (rewards.length === stored.length && rewards.length > 0) {
       run.rewards = rewards;
     } else {
-      run.rewards = offerRewards(run);
+      run.rewards =
+        rewardSource(run) === "cache" ? offerCache(run) : offerRewards(run);
       skipped += 1;
     }
   }
@@ -456,9 +627,14 @@ export function parseRun(v: unknown): ParsedRun {
     if (offer.length > 0 && offer.length === stored.length) {
       run.moduleOffer = offer;
     } else {
-      const again = moduleOfferAt(run.seed, run.stage, modules);
+      const again = moduleOfferAt(
+        run.seed,
+        run.stage,
+        modules,
+        moduleCount(moduleSource(run))
+      );
       if (again.length > 0) run.moduleOffer = again;
-      else run.phase = "ladder";
+      else run.phase = "map";
       skipped += 1;
     }
   }
@@ -467,10 +643,13 @@ export function parseRun(v: unknown): ParsedRun {
 
 function parseRecord(v: unknown): RunRecord | null {
   if (!isObj(v)) return null;
+  const battlesWon = int(v.battlesWon, 0, RUN.rows, 0);
   return {
     won: v.won === true,
-    battlesWon: int(v.battlesWon, 0, RUN.battles, 0),
+    battlesWon,
     mechsDestroyed: int(v.mechsDestroyed, 0, BIG, 0),
+    // Before the map, one battle a row.
+    rows: int(v.rows, 0, RUN.rows, v.won === true ? RUN.rows : battlesWon),
   };
 }
 

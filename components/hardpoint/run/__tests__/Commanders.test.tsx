@@ -14,6 +14,7 @@ jest.mock("@/components/game-kit/useGameUpdate", () => ({
 
 interface Hooks {
   newRun: (seed: number) => void;
+  advance: (rows: number) => void;
   getRun: () => RunState | null;
   setRun: (run: RunState | null) => void;
   showEntrance: () => void;
@@ -45,13 +46,19 @@ function fitStarter() {
   fireEvent.click(screen.getByTestId("hp-take-module"));
 }
 
+/** On the map, takes the first stop on the bottom row (always a battle). */
+function goFight() {
+  fireEvent.click(screen.getByTestId("hp-map-node-0-0"));
+  fireEvent.click(screen.getByTestId("hp-go"));
+}
+
 describe("a commander's entrance", () => {
   it("plays when you tap Fight, and one tap goes to the battle", () => {
     seenGuide();
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    goFight();
     const entrance = screen.getByTestId("hp-entrance");
     expect(entrance).toHaveAttribute("data-boss", "false");
     expect(entrance).toHaveTextContent("Sergeant");
@@ -75,7 +82,7 @@ describe("a commander's entrance", () => {
     const first = render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    goFight();
     first.unmount();
     resetHardpointSaveStore();
     render(<Hardpoint />);
@@ -86,7 +93,8 @@ describe("a commander's entrance", () => {
   it("the Warlord arrives under a WARLORD banner", () => {
     render(<Hardpoint />);
     act(() => hooks().newRun(3));
-    act(() => hooks().setRun({ ...hooks().getRun()!, stage: 5 }));
+    act(() => hooks().advance(5));
+    expect(hooks().getRun()).toMatchObject({ phase: "map", stage: 5 });
     act(() => hooks().showEntrance());
     expect(screen.getByTestId("hp-entrance")).toHaveAttribute(
       "data-boss",

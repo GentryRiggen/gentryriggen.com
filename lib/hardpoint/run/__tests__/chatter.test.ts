@@ -15,7 +15,7 @@ import {
   victoryLine,
 } from "../chatter";
 import { COMMANDER_VOICES, TRIGGERS } from "../commanderLines";
-import { COMMANDERS } from "../commanders";
+import { COMMANDERS, ELITES } from "../commanders";
 
 const words = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
@@ -57,7 +57,14 @@ describe("commander lines", () => {
   );
 
   it("elite commanders have elite intros, and use them", () => {
-    for (const commander of COMMANDERS.filter((c) => c.isElite)) {
+    const elites = Object.values(ELITES).filter((c) => c !== undefined);
+    expect(elites.map((c) => c.id)).toEqual([
+      "okoro",
+      "rook",
+      "harrow",
+      "varga",
+    ]);
+    for (const commander of elites) {
       const elite = COMMANDER_VOICES[commander.id].eliteIntro ?? [];
       expect(elite.length).toBeGreaterThanOrEqual(2);
       expect(elite).toContain(introLine(commander, 7));

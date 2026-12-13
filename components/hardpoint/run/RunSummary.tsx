@@ -1,6 +1,5 @@
-import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
 import { MODULES } from "@/lib/hardpoint/run/modules";
-import { commanderAt, recordOf } from "@/lib/hardpoint/run/run";
+import { RUN, foeAt, recordOf } from "@/lib/hardpoint/run/run";
 import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
 import MechArt from "../battle/MechArt";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
@@ -35,13 +34,14 @@ const SPARKS = [
 
 function describeBest(best: RunRecord): string {
   if (best.won) return `Best run: won, ${best.mechsDestroyed} mechs destroyed`;
-  return `Best run: ${best.battlesWon} of ${COMMANDERS.length} battles won, ${best.mechsDestroyed} mechs destroyed`;
+  return `Best run: row ${best.rows} of ${RUN.rows} cleared, ${best.mechsDestroyed} mechs destroyed`;
 }
 
 function sameRecord(a: RunRecord, b: RunRecord | null): boolean {
   return (
     !!b &&
     a.won === b.won &&
+    a.rows === b.rows &&
     a.battlesWon === b.battlesWon &&
     a.mechsDestroyed === b.mechsDestroyed
   );
@@ -55,7 +55,7 @@ export default function RunSummary({
   onTitle,
 }: RunSummaryProps) {
   const isWin = run.result === "won";
-  const lostTo = commanderAt(run.stage);
+  const lostTo = foeAt(run);
   const isBest = sameRecord(recordOf(run), best);
   const stats = [
     { label: "Battles won", value: run.stats.battlesWon },
@@ -118,8 +118,8 @@ export default function RunSummary({
           </h1>
           <p className="mt-2 text-base text-[#e6edf0]/85">
             {isWin
-              ? `You beat all ${COMMANDERS.length} commanders. Warlord Kessra's fortress has fallen!`
-              : `${lostTo.name} stopped you at battle ${run.stage + 1} of ${COMMANDERS.length}.`}
+              ? `You crossed all ${RUN.rows} rows of the map. Warlord Kessra's fortress has fallen!`
+              : `${lostTo.name} stopped you on row ${run.stage + 1} of ${RUN.rows}.`}
           </p>
         </div>
 

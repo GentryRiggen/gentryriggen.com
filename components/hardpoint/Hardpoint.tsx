@@ -9,19 +9,32 @@ import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { randomSeed } from "@/lib/hardpoint/battle/rng";
 import type { BattleState, Side } from "@/lib/hardpoint/battle/types";
 import {
-  commanderAt,
+  chooseNode,
+  currentNode,
   finishBattle,
+  foeAt,
+  greedyDepot,
+  greedyEventChoice,
+  greedyModulePick,
+  greedyNode,
+  greedyPick,
   isBetterRun,
+  leaveEvent,
   newRun,
   recordOf,
-  RUN,
-  startBattle,
+  takeDepot,
   takeModule,
   takeReward,
 } from "@/lib/hardpoint/run/run";
+import { type EventId, chooseEvent } from "@/lib/hardpoint/run/events";
+import { isFight, reachableNodes } from "@/lib/hardpoint/run/map";
 import type { ModuleId } from "@/lib/hardpoint/run/modules";
 import { introLine, type Trigger } from "@/lib/hardpoint/run/chatter";
-import type { RewardPick as Pick, RunState } from "@/lib/hardpoint/run/types";
+import type {
+  DepotChoice,
+  RewardPick as Pick,
+  RunState,
+} from "@/lib/hardpoint/run/types";
 import type { SaveData } from "@/lib/hardpoint/save";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
@@ -31,9 +44,11 @@ import PortraitGallery from "./commander/PortraitGallery";
 import HowToPlay from "./guide/HowToPlay";
 import ConfirmDialog from "./run/ConfirmDialog";
 import DeckSheet from "./run/DeckSheet";
-import Ladder from "./run/Ladder";
+import DepotScreen from "./run/DepotScreen";
+import EventScreen from "./run/EventScreen";
 import ModulePick from "./run/ModulePick";
 import RewardPick from "./run/RewardPick";
+import RunMap from "./run/RunMap";
 import RunSummary from "./run/RunSummary";
 import TabLocked from "./TabLocked";
 import TitleScreen from "./run/TitleScreen";
@@ -55,11 +70,78 @@ function withRun(save: SaveData, run: RunState | null): SaveData {
 }
 
 /**
- * The battle in progress (started from the ladder if need be), its loser's
+ * On the map, takes the first next stop that is a fight (test hooks only):
+ * the run in battle, or as it was if no fight is in reach.
+ */
+function enterFight(run: RunState): RunState {
+  if (run.phase !== "map") return run;
+  const row = run.map.rows[run.path.length];
+  const index = reachableNodes(run.map, run.path).find(
+    (i) => row && isFight(row[i].kind)
+  );
+  return index === undefined ? run : chooseNode(run, index);
+}
+
+/**
+ * On the map, makes the first next stop `kind` (an event `event`) and
+ * takes it (test hooks only, for screenshots of each screen).
+ */
+function enterAs(
+  run: RunState,
+  kind: "depot" | "event" | "cache",
+  event: EventId = "wreck"
+): RunState {
+  if (run.phase !== "map") return run;
+  const row = run.path.length;
+  const index = reachableNodes(run.map, run.path)[0];
+  if (index === undefined) return run;
+  const rows = run.map.rows.map((r, i) =>
+    i === row
+      ? r.map((node, j) =>
+          j === index
+            ? kind === "event"
+              ? { kind, next: node.next, event }
+              : { kind, next: node.next }
+            : node
+        )
+      : r
+  );
+  return chooseNode({ ...run, map: { ...run.map, rows } }, index);
+}
+
+/**
+ * One step of a run played for you (test hooks only): greedy picks, and
+ * every fight won.
+ */
+function autoStep(run: RunState): RunState {
+  switch (run.phase) {
+    case "map":
+      return chooseNode(run, greedyNode(run));
+    case "battle":
+      return forceEnd(run, "player");
+    case "reward":
+      return takeReward(run, greedyPick(run));
+    case "module": {
+      const id = greedyModulePick(run);
+      return id ? takeModule(run, id) : { ...run, phase: "map" };
+    }
+    case "depot":
+      return takeDepot(run, greedyDepot(run));
+    case "event":
+      return leaveEvent(
+        run.event?.outcome ? run : chooseEvent(run, greedyEventChoice(run))
+      );
+    default:
+      return run;
+  }
+}
+
+/**
+ * The battle in progress (entered from the map if need be), its loser's
  * Walker at 0 but not yet finished: the end scene plays (test hooks only).
  */
 function endedBattle(run: RunState, winner: Side): RunState | null {
-  const started = run.phase === "ladder" ? startBattle(run) : run;
+  const started = enterFight(run);
   if (started.phase !== "battle" || !started.battle) return null;
   const battle = JSON.parse(JSON.stringify(started.battle)) as BattleState;
   const loser = winner === "player" ? "enemy" : "player";
@@ -177,6 +259,42 @@ export default function Hardpoint() {
     [setRun]
   );
 
+  /** Into the next stop: a fight starts with its commander's entrance. */
+  const handleGo = useCallback(
+    (index: number) => {
+      const current = currentHardpointSave().run;
+      if (!current) return;
+      const next = chooseNode(current, index);
+      setRun(next);
+      if (next.phase === "battle") setEntranceStage(next.stage);
+    },
+    [setRun]
+  );
+
+  const handleEventChoice = useCallback(
+    (index: number) => {
+      const current = currentHardpointSave().run;
+      if (current) setRun(chooseEvent(current, index));
+    },
+    [setRun]
+  );
+
+  const handleLeaveEvent = useCallback(() => {
+    const current = currentHardpointSave().run;
+    if (!current) return;
+    const next = leaveEvent(current);
+    setRun(next);
+    if (next.phase === "battle") setEntranceStage(next.stage);
+  }, [setRun]);
+
+  const handleDepot = useCallback(
+    (choice: DepotChoice) => {
+      const current = currentHardpointSave().run;
+      if (current) setRun(takeDepot(current, choice));
+    },
+    [setRun]
+  );
+
   const handleToTitle = useCallback(() => {
     // A finished run is done with once you leave its summary.
     if (currentHardpointSave().run?.phase === "over") setRun(null);
@@ -191,18 +309,53 @@ export default function Hardpoint() {
         getRun: () => currentHardpointSave().run,
         getState: () => currentHardpointSave().run?.battle ?? null,
         /**
-         * Starts a run from a fixed seed, on its ladder (the starter module
+         * Starts a run from a fixed seed, on its map (the starter module
          * pick skipped; `pick` keeps it).
          */
         newRun: (seed: number, pick = false) => {
           const run = newRun(seed);
           commit({
             ...currentHardpointSave(),
-            run: pick ? run : { ...run, phase: "ladder", moduleOffer: null },
+            run: pick ? run : { ...run, phase: "map", moduleOffer: null },
           });
           setScreen("run");
         },
-        /** Wins the current battle (starting it from the ladder): reward or victory. */
+        /** Takes next stop `index` on the map. */
+        pickNode: (index: number) => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(chooseNode(current, index));
+        },
+        /** Plays on for you (greedy, every fight won) until `rows` rows are done. */
+        advance: (rows: number) => {
+          let current = currentHardpointSave().run;
+          for (let guard = 0; current && guard < 60; guard += 1) {
+            if (current.phase === "over") break;
+            if (current.stage >= rows && current.phase === "map") break;
+            current = autoStep(current);
+          }
+          if (current) setRun(current);
+        },
+        /** Makes the next stop event `id` and goes there. */
+        showEvent: (id: EventId = "wreck") => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(enterAs(current, "event", id));
+        },
+        /** Makes the next stop a depot and goes there. */
+        showDepot: () => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(enterAs(current, "depot"));
+        },
+        /** Makes the next stop a supply cache and opens it. */
+        showCache: () => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(enterAs(current, "cache"));
+        },
+        /** Takes event choice `index`. */
+        eventChoice: (index: number) => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(chooseEvent(current, index));
+        },
+        /** Wins the current battle (entering one from the map): reward or victory. */
         winBattle: () => {
           const current = currentHardpointSave().run;
           if (current) setRun(forceEnd(current, "player"));
@@ -230,8 +383,7 @@ export default function Hardpoint() {
         showEntrance: () => {
           const current = currentHardpointSave().run;
           if (!current) return;
-          const started =
-            current.phase === "ladder" ? startBattle(current) : current;
+          const started = enterFight(current);
           if (started.phase !== "battle") return;
           setRun(started);
           setEntranceStage(started.stage);
@@ -266,23 +418,38 @@ export default function Hardpoint() {
 
   const renderRun = (current: RunState) => {
     switch (current.phase) {
-      case "ladder":
+      case "map":
         return (
-          <Ladder
+          <RunMap
+            key={`${current.seed}-${current.stage}`}
             run={current}
-            onFight={() => {
-              setRun(startBattle(current));
-              setEntranceStage(current.stage);
-            }}
+            onGo={handleGo}
             onViewDeck={() => setIsDeckOpen(true)}
             onTitle={handleToTitle}
+          />
+        );
+      case "event":
+        return (
+          <EventScreen
+            key={`${current.seed}-${current.stage}-event`}
+            run={current}
+            onChoose={handleEventChoice}
+            onContinue={handleLeaveEvent}
+          />
+        );
+      case "depot":
+        return (
+          <DepotScreen
+            key={`${current.seed}-${current.stage}-depot`}
+            run={current}
+            onTake={handleDepot}
           />
         );
       case "battle": {
         const battle = current.battle;
         if (!battle) return null;
-        const commander = commanderAt(current.stage);
-        const isLast = current.stage === RUN.battles - 1;
+        const commander = foeAt(current);
+        const isLast = currentNode(current)?.kind === "boss";
         return (
           <>
             <Battle
@@ -399,7 +566,7 @@ export default function Hardpoint() {
       {isConfirmingAbandon && (
         <ConfirmDialog
           title="Abandon this run?"
-          body="Your Walker, your deck and your place on the ladder will be gone for good."
+          body="Your Walker, your deck and your place on the map will be gone for good."
           confirmLabel="Abandon run"
           cancelLabel="Keep my run"
           onConfirm={() => {
