@@ -4,11 +4,11 @@ import { gameIconPaths } from "../metadata";
 
 const ROOT = path.join(__dirname, "../../..");
 
-describe("Broadside home-screen files", () => {
+describe("Hardpoint home-screen files", () => {
   const manifest = JSON.parse(
-    fs.readFileSync(path.join(ROOT, "public/broadside.webmanifest"), "utf8")
+    fs.readFileSync(path.join(ROOT, "public/hardpoint.webmanifest"), "utf8")
   );
-  const icons = gameIconPaths("broadside", 1);
+  const icons = gameIconPaths("hardpoint", 1);
 
   it("ships every versioned icon the page and manifest name", () => {
     for (const url of Object.values(icons)) {
@@ -22,7 +22,7 @@ describe("Broadside home-screen files", () => {
   });
 
   it("stays within its own scope", () => {
-    expect(manifest.start_url).toBe("/broadside");
-    expect(manifest.scope).toBe("/broadside");
+    expect(manifest.start_url).toBe("/hardpoint");
+    expect(manifest.scope).toBe("/hardpoint");
   });
 });

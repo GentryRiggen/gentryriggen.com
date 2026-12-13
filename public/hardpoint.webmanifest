@@ -1,0 +1,32 @@
+{
+  "name": "Hardpoint",
+  "short_name": "Hardpoint",
+  "description": "Three lanes, cloaked mechs and big guns: a card battler.",
+  "id": "/hardpoint",
+  "start_url": "/hardpoint",
+  "scope": "/hardpoint",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0b0f14",
+  "background_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "/hardpoint-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/hardpoint-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/hardpoint-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -10830,8 +10830,8 @@ button:focus-visible {
   }
 }
 
-/* ---- Broadside: bs- prefix ---- */
-@keyframes bs-bob {
+/* ---- Hardpoint: hp- prefix ---- */
+@keyframes hp-bob {
   0%,
   100% {
     transform: translateY(0) rotate(-1.5deg);
@@ -10840,7 +10840,7 @@ button:focus-visible {
     transform: translateY(-10px) rotate(1.5deg);
   }
 }
-@keyframes bs-rise {
+@keyframes hp-rise {
   from {
     opacity: 0;
     transform: translateY(18px);
@@ -10850,7 +10850,7 @@ button:focus-visible {
     transform: translateY(0);
   }
 }
-@keyframes bs-flash {
+@keyframes hp-flash {
   0%,
   100% {
     opacity: 0;
@@ -10859,19 +10859,19 @@ button:focus-visible {
     opacity: 0.9;
   }
 }
-.bs-bob {
-  animation: bs-bob 5s ease-in-out infinite;
+.hp-bob {
+  animation: hp-bob 5s ease-in-out infinite;
 }
-.bs-rise {
-  animation: bs-rise 0.6s ease-out both;
+.hp-rise {
+  animation: hp-rise 0.6s ease-out both;
 }
-.bs-flash {
-  animation: bs-flash 4.5s ease-out infinite;
+.hp-flash {
+  animation: hp-flash 4.5s ease-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .bs-bob,
-  .bs-rise,
-  .bs-flash {
+  .hp-bob,
+  .hp-rise,
+  .hp-flash {
     animation: none;
   }
 }
