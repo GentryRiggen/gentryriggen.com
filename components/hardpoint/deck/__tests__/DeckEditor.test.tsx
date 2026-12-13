@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { CardId } from "@/lib/hardpoint/battle/types";
-import { BLITZ, copies } from "@/lib/hardpoint/deck/presets";
+import type { CardId, Doctrine } from "@/lib/hardpoint/battle/types";
+import { BLITZ, VANGUARD, copies } from "@/lib/hardpoint/deck/presets";
+import { ALL_DOCTRINES } from "@/lib/hardpoint/deck/rules";
 import { NO_RECORD } from "@/lib/hardpoint/match";
 import type { DeckSlot } from "@/lib/hardpoint/save";
 import DeckEditor from "../DeckEditor";
@@ -10,12 +11,16 @@ function slot(cards: readonly CardId[], name = "Test"): DeckSlot {
   return { name, cards, record: NO_RECORD };
 }
 
-function renderEditor(cards: readonly CardId[]) {
+function renderEditor(
+  cards: readonly CardId[],
+  unlocked: readonly Doctrine[] = ALL_DOCTRINES
+) {
   const onSave = jest.fn();
   const onCancel = jest.fn();
   render(
     <DeckEditor
       deck={slot(cards)}
+      unlocked={unlocked}
       fallbackName="Deck 1"
       onSave={onSave}
       onCancel={onCancel}
@@ -92,6 +97,40 @@ describe("the deck editor", () => {
     );
   });
 
+  it("shows a locked doctrine's cards greyed, with when they unlock", () => {
+    const { onSave } = renderEditor(VANGUARD.cards, ["assault", "shadow"]);
+    expect(screen.getByTestId("hp-tab-siege")).toHaveAttribute(
+      "data-locked",
+      "true"
+    );
+    expect(screen.getByTestId("hp-tab-assault")).toHaveAttribute(
+      "data-locked",
+      "false"
+    );
+    fireEvent.click(screen.getByTestId("hp-tab-siege"));
+    expect(screen.getByTestId("hp-pool-locked")).toHaveTextContent(
+      "Siege unlocks at Sergeant on the ranked ladder."
+    );
+    expect(screen.getByTestId("hp-pool-lock-artillery")).toHaveTextContent(
+      "Unlocks at Sergeant"
+    );
+    // Tapping a locked card adds nothing.
+    fireEvent.click(screen.getByTestId("hp-deck-card-scout"));
+    fireEvent.click(screen.getByTestId("hp-pool-spotter"));
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("14/15");
+    expect(screen.queryByTestId("hp-deck-card-spotter")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-deck-save"));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("names a locked doctrine as a problem in a deck that has it", () => {
+    renderEditor(BLITZ.cards, ["assault", "shadow"]);
+    expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
+      "Siege unlocks at Sergeant"
+    );
+    expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
+  });
+
   it("Cancel leaves without saving", () => {
     const { onSave, onCancel } = renderEditor(BLITZ.cards);
     fireEvent.click(screen.getByTestId("hp-back"));
@@ -106,6 +145,7 @@ describe("the deck list", () => {
     render(
       <DeckSlots
         decks={[slot(BLITZ.cards, "Blitz"), slot([], "Empty")]}
+        unlocked={ALL_DOCTRINES}
         onEdit={onEdit}
         onBack={() => {}}
       />

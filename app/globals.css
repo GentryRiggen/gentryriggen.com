@@ -11533,6 +11533,98 @@ button:focus-visible {
   }
 }
 
+/* Hardpoint ranked (0.13.0): the result card. Each plays once. */
+@keyframes hp-star-in {
+  from {
+    transform: scale(0) rotate(-90deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.35) rotate(10deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes hp-star-out {
+  from {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(28px) rotate(35deg) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes hp-promote {
+  from {
+    transform: scale(0.2) rotate(-20deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.18) rotate(4deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes hp-rays {
+  from {
+    transform: scale(0.4) rotate(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25) rotate(60deg);
+    opacity: 0.35;
+  }
+}
+@keyframes hp-demote {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+    filter: saturate(1);
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+    filter: saturate(0.55);
+  }
+}
+.hp-star-in {
+  animation: hp-star-in 0.55s ease-out both;
+}
+.hp-star-out {
+  animation: hp-star-out 0.7s ease-in both;
+}
+.hp-promote {
+  animation: hp-promote 0.9s ease-out both;
+}
+.hp-rays {
+  animation: hp-rays 1.6s ease-out both;
+}
+.hp-demote {
+  animation: hp-demote 0.9s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-star-in,
+  .hp-promote,
+  .hp-demote {
+    animation: none;
+  }
+  .hp-star-out,
+  .hp-rays {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {
   0%,

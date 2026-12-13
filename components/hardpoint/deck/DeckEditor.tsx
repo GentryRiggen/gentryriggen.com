@@ -22,6 +22,11 @@ import {
   sortedCards,
 } from "@/lib/hardpoint/deck/rules";
 import {
+  DOCTRINE_UNLOCKS,
+  isDoctrineOpen,
+  rankName,
+} from "@/lib/hardpoint/ranked/ranks";
+import {
   DECK_NAME_MAX,
   type DeckSlot,
   cleanDeckName,
@@ -39,6 +44,8 @@ import DoctrineChip, { DOCTRINE_TONE } from "./DoctrineChip";
 
 interface DeckEditorProps {
   deck: DeckSlot;
+  /** Doctrines open on the ladder: the others show, greyed and locked. */
+  unlocked: readonly Doctrine[];
   /** The name it gets back if the typed one is blank. */
   fallbackName: string;
   onSave: (deck: DeckSlot) => void;
@@ -61,6 +68,21 @@ const BAR = [
 /** Cards of one doctrine, cheapest first. */
 function poolOf(doctrine: Doctrine): CardId[] {
   return sortedCards(CARD_IDS.filter((id) => doctrineOf(id) === doctrine));
+}
+
+/** A small padlock. */
+function LockIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className={className}>
+      <path
+        d="M5 7V5a3 3 0 0 1 6 0v2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+      />
+      <rect x={3} y={7} width={10} height={8} rx={1.5} fill="currentColor" />
+    </svg>
+  );
 }
 
 interface CurveProps {
@@ -99,11 +121,13 @@ function Curve({ cards }: CurveProps) {
  * Builds one deck: doctrine tabs over a pool of big cards (tap to add, with
  * a copy count on each), the deck as a list (tap to take one out), its
  * count, doctrines and curve, and what still breaks the rules in plain
- * words. Save waits until the deck is legal. No glow or pulse tells the
- * player what to add: the counts and the problems are plain text.
+ * words. Save waits until the deck is legal. A locked doctrine's cards
+ * show greyed with when they unlock. No glow or pulse tells the player
+ * what to add: the counts and the problems are plain text.
  */
 export default function DeckEditor({
   deck,
+  unlocked,
   fallbackName,
   onSave,
   onCancel,
@@ -113,14 +137,14 @@ export default function DeckEditor({
   const [tab, setTab] = useState<Doctrine>(
     doctrinesOf(deck.cards)[0] ?? "assault"
   );
-  const problems = deckProblems(cards);
+  const problems = deckProblems(cards, unlocked);
   const isValid = problems.length === 0;
   const doctrines = doctrinesOf(cards);
   const counts = copiesIn(cards);
   const listed = [...new Set(sortedCards(cards))];
 
   const handleAdd = (id: CardId) => {
-    if (canAdd(cards, id)) setCards([...cards, id]);
+    if (canAdd(cards, id, unlocked)) setCards([...cards, id]);
   };
 
   const handleRemove = (id: CardId) => {
@@ -226,35 +250,62 @@ export default function DeckEditor({
             className="flex flex-col gap-2 md:col-start-1 md:row-start-1"
           >
             <div role="tablist" className="grid grid-cols-4 gap-1">
-              {DOCTRINES.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === d}
-                  data-testid={`hp-tab-${d}`}
-                  onClick={() => setTab(d)}
-                  className={`${DISPLAY} min-h-11 touch-manipulation rounded-xl border-2 text-sm font-bold tracking-wide uppercase focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-                    tab === d
-                      ? DOCTRINE_TONE[d]
-                      : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
-                  }`}
-                >
-                  {DOCTRINE_NAMES[d]}
-                </button>
-              ))}
+              {DOCTRINES.map((d) => {
+                const isOpen = isDoctrineOpen(unlocked, d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === d}
+                    aria-label={
+                      isOpen
+                        ? DOCTRINE_NAMES[d]
+                        : `${DOCTRINE_NAMES[d]}, locked`
+                    }
+                    data-testid={`hp-tab-${d}`}
+                    data-locked={!isOpen}
+                    onClick={() => setTab(d)}
+                    className={`${DISPLAY} flex min-h-11 touch-manipulation items-center justify-center gap-1 rounded-xl border-2 text-sm font-bold tracking-wide uppercase focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                      tab === d
+                        ? DOCTRINE_TONE[d]
+                        : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
+                    }`}
+                  >
+                    {!isOpen && <LockIcon className="size-3.5 shrink-0" />}
+                    {DOCTRINE_NAMES[d]}
+                  </button>
+                );
+              })}
             </div>
+            {!isDoctrineOpen(unlocked, tab) && (
+              <p
+                data-testid="hp-pool-locked"
+                className="flex items-center gap-1.5 text-sm text-[#e6edf0]/75"
+              >
+                <LockIcon className="size-4 shrink-0" />
+                {DOCTRINE_NAMES[tab]} unlocks at{" "}
+                {rankName(DOCTRINE_UNLOCKS[tab])} on the ranked ladder.
+              </p>
+            )}
             <ul data-testid="hp-pool" className="grid grid-cols-4 gap-2">
               {poolOf(tab).map((id) => {
                 const def = cardDef(id);
                 const n = copiesOf(cards, id);
-                const isAddable = canAdd(cards, id);
+                const isOpen = isDoctrineOpen(unlocked, def.doctrine);
+                const isAddable = canAdd(cards, id, unlocked);
+                const unlockAt = rankName(DOCTRINE_UNLOCKS[def.doctrine]);
                 return (
                   <li key={id}>
                     <button
                       type="button"
                       data-testid={`hp-pool-${id}`}
-                      aria-label={`${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
+                      data-locked={!isOpen}
+                      aria-label={
+                        isOpen
+                          ? `${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`
+                          : `${def.name}, locked. Unlocks at ${unlockAt}.`
+                      }
                       aria-disabled={!isAddable}
                       onClick={() => handleAdd(id)}
                       className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
@@ -263,7 +314,11 @@ export default function DeckEditor({
                     >
                       <span
                         className={`relative block aspect-[3/4] w-full transition-opacity ${
-                          isAddable ? "" : "opacity-45"
+                          !isOpen
+                            ? "opacity-40 brightness-75 grayscale"
+                            : isAddable
+                              ? ""
+                              : "opacity-45"
                         }`}
                       >
                         {/* Hand-sized type on a phone, the big face on an iPad. */}
@@ -274,16 +329,26 @@ export default function DeckEditor({
                           <CardFace unit={id} size="large" />
                         </span>
                       </span>
-                      <span
-                        data-testid={`hp-pool-count-${id}`}
-                        className={`${DISPLAY} self-center rounded-md px-2 text-sm leading-snug font-black ${
-                          n > 0
-                            ? "bg-[#ffc145] text-[#1a1203]"
-                            : "bg-[#334155] text-[#e6edf0]"
-                        }`}
-                      >
-                        {n}/{DECK_RULES.maxCopies}
-                      </span>
+                      {isOpen ? (
+                        <span
+                          data-testid={`hp-pool-count-${id}`}
+                          className={`${DISPLAY} self-center rounded-md px-2 text-sm leading-snug font-black ${
+                            n > 0
+                              ? "bg-[#ffc145] text-[#1a1203]"
+                              : "bg-[#334155] text-[#e6edf0]"
+                          }`}
+                        >
+                          {n}/{DECK_RULES.maxCopies}
+                        </span>
+                      ) : (
+                        <span
+                          data-testid={`hp-pool-lock-${id}`}
+                          className={`${DISPLAY} flex items-center justify-center gap-1 self-stretch rounded-md border border-[#e6edf0]/25 bg-[#0b0f14]/70 px-1 py-0.5 text-center text-[10px] leading-tight font-bold text-[#e6edf0]/80`}
+                        >
+                          <LockIcon className="size-3 shrink-0" />
+                          <span>Unlocks at {unlockAt}</span>
+                        </span>
+                      )}
                       <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 md:text-[11px]">
                         {def.rule}
                       </span>

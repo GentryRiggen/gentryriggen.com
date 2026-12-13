@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
-import { BLITZ } from "@/lib/hardpoint/deck/presets";
+import { BLITZ, GHOST_OPS, VANGUARD } from "@/lib/hardpoint/deck/presets";
+import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
 import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
 import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
@@ -20,6 +21,8 @@ interface Hooks {
     slot?: number,
     deck?: CardId[]
   ) => boolean;
+  startRanked: (seed?: number) => boolean;
+  setRanked: (patch: Partial<RankedState>) => void;
   winBattle: () => void;
   loseBattle: () => void;
   getState: () => BattleState | null;
@@ -75,7 +78,12 @@ describe("Hardpoint battles", () => {
     expect(screen.getByTestId("hp-fight")).toHaveTextContent(
       "Pick an opponent"
     );
-    fireEvent.click(screen.getByTestId("hp-setup-deck-2"));
+    // Blitz needs Siege, which a new player hasn't unlocked yet.
+    expect(screen.getByTestId("hp-setup-deck-2")).toBeDisabled();
+    expect(screen.getByTestId("hp-setup-deck-2")).toHaveTextContent(
+      "Locked · Sergeant"
+    );
+    fireEvent.click(screen.getByTestId("hp-setup-deck-1"));
     fireEvent.click(screen.getByTestId("hp-setup-foe-harrow"));
     expect(screen.getByTestId("hp-fight")).toHaveTextContent("Fight Harrow");
     fireEvent.click(screen.getByTestId("hp-fight"));
@@ -83,11 +91,15 @@ describe("Hardpoint battles", () => {
     fireEvent.click(screen.getByTestId("hp-entrance"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     const match = stored().match;
-    expect(match).toMatchObject({ commander: "harrow", slot: 2 });
-    expect(match.decks.player).toEqual(BLITZ.cards);
+    expect(match).toMatchObject({
+      commander: "harrow",
+      slot: 1,
+      mode: "practice",
+    });
+    expect(match.decks.player).toEqual(GHOST_OPS.cards);
     expect(match.battle.sides.player.walker).toBe(20);
     expect(match.battle.sides.enemy.walker).toBe(20);
-    expect(stored().selectedDeck).toBe(2);
+    expect(stored().selectedDeck).toBe(1);
   });
 
   it("a win is recorded for you, the commander and the deck; Play again", () => {
@@ -160,7 +172,7 @@ describe("Hardpoint battles", () => {
           cards: BLITZ.cards.slice(0, 10),
           record: { won: 0, lost: 0 },
         },
-        { name: "Good", cards: BLITZ.cards, record: { won: 0, lost: 0 } },
+        { name: "Good", cards: VANGUARD.cards, record: { won: 0, lost: 0 } },
         { name: "Also short", cards: [], record: { won: 0, lost: 0 } },
       ],
       selectedDeck: 0,
@@ -178,6 +190,107 @@ describe("Hardpoint battles", () => {
       started = hooks().startBattle(1, "brix", 0);
     });
     expect(started).toBe(false);
+  });
+});
+
+/** Title → Ranked → Fight → past the entrance. */
+function fightRanked() {
+  fireEvent.click(screen.getByTestId("hp-ranked-open"));
+  fireEvent.click(screen.getByTestId("hp-rank-fight"));
+  fireEvent.click(screen.getByTestId("hp-entrance"));
+}
+
+describe("Hardpoint ranked", () => {
+  it("a new player is a Recruit facing Brix; a win earns a star", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-ranked-open")).toHaveTextContent("Recruit");
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    expect(screen.getByTestId("hp-rank-name")).toHaveTextContent("Recruit");
+    expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
+      "Sergeant Brix"
+    );
+    expect(screen.getByTestId("hp-next-unlock")).toHaveTextContent(
+      "Siege cards unlock at Sergeant."
+    );
+    fireEvent.click(screen.getByTestId("hp-rank-fight"));
+    fireEvent.click(screen.getByTestId("hp-entrance"));
+    expect(stored().match).toMatchObject({ commander: "brix", mode: "ranked" });
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
+      "Star earned"
+    );
+    expect(stored().ranked).toMatchObject({ rank: 0, stars: 1, streak: 1 });
+    fireEvent.click(screen.getByTestId("hp-rank-result-done"));
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-stars")).toHaveAttribute("data-filled", "1");
+    expect(screen.getByTestId("hp-rank-streak")).toHaveTextContent(
+      "Win streak: 1"
+    );
+  });
+
+  it("a promotion to Sergeant unlocks Siege and brings Rook", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => hooks().setRanked({ rank: 2, stars: 3 }));
+    fightRanked();
+    expect(stored().match.commander).toBe("okoro");
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-rank-result")).toHaveAttribute(
+      "data-kind",
+      "promoted"
+    );
+    expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
+      "Promoted!"
+    );
+    expect(screen.getByTestId("hp-unlocked-siege")).toBeInTheDocument();
+    expect(stored().ranked.doctrines).toEqual(["assault", "shadow", "siege"]);
+    fireEvent.click(screen.getByTestId("hp-rank-result-done"));
+    expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent("Major Rook");
+    // Blitz can play now.
+    expect(screen.getByTestId("hp-setup-deck-2")).not.toBeDisabled();
+  });
+
+  it("a loss on no stars demotes, soberly", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => hooks().setRanked({ rank: 4, stars: 0, streak: 2 }));
+    fightRanked();
+    act(() => hooks().loseBattle());
+    expect(screen.getByTestId("hp-rank-result")).toHaveAttribute(
+      "data-kind",
+      "demoted"
+    );
+    expect(stored().ranked).toMatchObject({ rank: 3, stars: 2, streak: 0 });
+  });
+
+  it("giving up a ranked battle shows what it cost", () => {
+    seenGuide();
+    const first = render(<Hardpoint />);
+    act(() => hooks().setRanked({ rank: 1, stars: 2 }));
+    fightRanked();
+    first.unmount();
+    resetHardpointSaveStore();
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-continue")).toHaveTextContent(
+      "Ranked vs Sergeant Brix"
+    );
+    fireEvent.click(screen.getByTestId("hp-forfeit"));
+    fireEvent.click(screen.getByText("Give up"));
+    expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
+      "Star lost"
+    );
+    expect(stored().ranked.stars).toBe(1);
+  });
+
+  it("practice leaves the ladder alone", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fight("kessra");
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
+    expect(stored().ranked).toMatchObject({ rank: 0, stars: 0, streak: 0 });
+    expect(stored().vs.kessra).toEqual({ won: 1, lost: 0 });
   });
 });
 
