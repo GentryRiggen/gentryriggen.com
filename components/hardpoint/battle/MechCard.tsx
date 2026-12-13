@@ -59,13 +59,11 @@ export default function MechCard({
         >
           ⚡{def.cost}
         </span>
-        {!isHand && (
+        {size === "board" && (
           <span
-            className={`${DISPLAY} min-w-0 truncate text-center leading-tight font-bold ${
-              isLarge ? "text-sm sm:text-base" : "text-[11px] sm:text-sm"
-            }`}
+            className={`${DISPLAY} min-w-0 truncate text-center text-[11px] leading-tight font-bold sm:text-sm`}
           >
-            {isLarge ? def.name : def.short}
+            {def.short}
           </span>
         )}
         <PatternGlyph
@@ -78,12 +76,19 @@ export default function MechCard({
       <MechArt
         unit={unit}
         className={`mx-auto min-h-0 flex-1 ${
-          isHand ? "w-[82%]" : "w-[66%] pb-1"
+          isHand ? "w-[82%]" : isLarge ? "w-[66%] pt-4 pb-6" : "w-[66%] pb-1"
         } ${isEnemy ? "-scale-x-100" : ""}`}
       />
       {isHand && (
         <p
           className={`${DISPLAY} truncate px-1 text-center text-[10px] leading-tight font-bold`}
+        >
+          {def.name}
+        </p>
+      )}
+      {isLarge && (
+        <p
+          className={`${DISPLAY} absolute inset-x-1 top-8 truncate text-center text-sm leading-tight font-bold sm:top-9 sm:text-base`}
         >
           {def.name}
         </p>

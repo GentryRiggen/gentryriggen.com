@@ -51,7 +51,7 @@ export default function DeckSheet({ deck, onClose }: DeckSheetProps) {
               aria-label={cardName(card)}
               className="aspect-[3/4]"
             >
-              <MechCard {...card} />
+              <MechCard {...card} size="large" />
             </li>
           ))}
         </ul>

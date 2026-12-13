@@ -31,7 +31,7 @@ const TILE_IDLE = "border-[#334155] bg-[#1a232d]/90 active:scale-[0.98]";
 const TILE_PICKED =
   "border-[#ffc145] bg-[#2a2310] shadow-[0_0_0_3px_rgba(255,193,69,.35),0_10px_30px_rgba(0,0,0,.5)]";
 /** A reward card: bigger than the board's. */
-const CARD = "h-36 w-[6.75rem] shrink-0 sm:h-44 sm:w-32";
+const CARD = "aspect-[3/4] min-w-0 max-w-[6.75rem] flex-1 sm:max-w-32";
 
 function TileTitle({ kicker, title }: { kicker: string; title: string }) {
   return (

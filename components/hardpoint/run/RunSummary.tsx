@@ -25,8 +25,8 @@ const SPARKS = [
   "left-[22%] top-[6%] [animation-delay:400ms]",
   "left-[78%] top-[10%] [animation-delay:200ms]",
   "left-[90%] top-[24%] [animation-delay:700ms]",
-  "left-[14%] top-[38%] [animation-delay:900ms]",
-  "left-[84%] top-[40%] [animation-delay:1100ms]",
+  "left-[5%] top-[30%] [animation-delay:900ms]",
+  "left-[93%] top-[33%] [animation-delay:1100ms]",
   "left-[50%] top-[4%] [animation-delay:600ms]",
 ];
 
@@ -86,7 +86,7 @@ export default function RunSummary({
           className={`relative grid size-28 place-items-center rounded-3xl ring-4 ${
             isWin
               ? "hp-bob bg-gradient-to-b from-[#fff7d6] to-[#ffc145] ring-[#d97706]"
-              : "bg-gradient-to-b from-[#3a4652] to-[#1f2731] ring-[#7f1d1d]"
+              : "bg-gradient-to-b from-[#c9d4da] to-[#7b8a96] ring-[#b91c1c]"
           }`}
         >
           <MechArt
