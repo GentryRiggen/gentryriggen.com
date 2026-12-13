@@ -1,0 +1,44 @@
+import { UNITS, emptyBoard } from "../cards";
+import { newBattle } from "../engine";
+import type { BattleState, Mech, Side, SlotIndex, UnitId } from "../types";
+
+let uid = 1000;
+
+export function mech(unit: UnitId, overrides: Partial<Mech> = {}): Mech {
+  uid += 1;
+  return {
+    uid,
+    unit,
+    hull: UNITS[unit].hull,
+    revealed: false,
+    deployedThisTurn: false,
+    hasAttacked: false,
+    ...overrides,
+  };
+}
+
+type Layout = Partial<Record<SlotIndex, Mech>>;
+
+/**
+ * A battle on the player's turn with power to spare and the given boards
+ * (slots not listed are empty).
+ */
+export function battle(
+  player: Layout = {},
+  enemy: Layout = {},
+  active: Side = "player"
+): BattleState {
+  const state = newBattle(42);
+  state.active = active;
+  for (const [side, layout] of [
+    ["player", player],
+    ["enemy", enemy],
+  ] as const) {
+    const board = emptyBoard();
+    for (const [slot, m] of Object.entries(layout)) board[Number(slot)] = m;
+    state.sides[side].board = board;
+    state.sides[side].power = 6;
+    state.sides[side].maxPower = 6;
+  }
+  return state;
+}

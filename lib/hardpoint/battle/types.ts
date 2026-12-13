@@ -1,0 +1,104 @@
+/**
+ * Hardpoint battle model. Everything here is plain JSON: a battle is fully
+ * determined by its seed and the actions taken, so it can be saved, replayed
+ * and (later) played over the network.
+ */
+
+export type Side = "player" | "enemy";
+
+export type UnitId = "scout" | "decoy" | "brawler" | "lancer" | "artillery";
+
+/**
+ * A slot on one side's 3x2 grid. Front row is 0..2, back row 3..5; the lane
+ * is `slot % 3`. Lane 0 is the left lane for both sides.
+ */
+export type SlotIndex = 0 | 1 | 2 | 3 | 4 | 5;
+
+export type Lane = 0 | 1 | 2;
+
+export interface Card {
+  uid: number;
+  unit: UnitId;
+}
+
+export interface Mech {
+  uid: number;
+  unit: UnitId;
+  hull: number;
+  /** Face-up to the opponent, for good. */
+  revealed: boolean;
+  /** Deployed this turn: can't attack until its side's next turn. */
+  deployedThisTurn: boolean;
+  hasAttacked: boolean;
+}
+
+/** Six slots, `null` when empty. */
+export type Board = (Mech | null)[];
+
+export interface SideState {
+  walker: number;
+  power: number;
+  maxPower: number;
+  /** Turns this side has started (1 on its first turn). */
+  turnsTaken: number;
+  /** Top of the deck is index 0. */
+  deck: Card[];
+  hand: Card[];
+  board: Board;
+  /** Damage the next empty-deck draw deals to this side's own Walker. */
+  fatigue: number;
+  gunUsed: boolean;
+}
+
+export interface BattleState {
+  seed: number;
+  /** Round number: both sides move once per round, the player first. */
+  round: number;
+  active: Side;
+  sides: Record<Side, SideState>;
+  winner: Side | null;
+}
+
+export type Target = { kind: "mech"; slot: SlotIndex } | { kind: "walker" };
+
+export type Action =
+  | { type: "deploy"; card: number; slot: SlotIndex }
+  | { type: "attack"; from: SlotIndex; target: Target }
+  | { type: "gun"; slot: SlotIndex }
+  | { type: "end" };
+
+/**
+ * What happened, in order, for the board to animate. `side` is always the
+ * owner of the thing the event is about (the hit mech's side for `hit`, the
+ * firing side for `attack`).
+ */
+export type BattleEvent =
+  | { type: "turnStart"; side: Side; round: number; power: number }
+  | { type: "draw"; side: Side; card: Card }
+  | { type: "burn"; side: Side; card: Card }
+  | { type: "fatigue"; side: Side; damage: number }
+  | { type: "deploy"; side: Side; slot: SlotIndex; uid: number }
+  | {
+      type: "attack";
+      side: Side;
+      from: SlotIndex | "walker";
+      target: Target;
+      damage: number;
+    }
+  | { type: "hit"; side: Side; slot: SlotIndex; damage: number; hull: number }
+  | {
+      type: "returnFire";
+      side: Side;
+      from: SlotIndex;
+      to: SlotIndex;
+      damage: number;
+    }
+  | { type: "reveal"; side: Side; slot: SlotIndex; unit: UnitId }
+  | { type: "destroy"; side: Side; slot: SlotIndex; unit: UnitId }
+  | { type: "walkerHit"; side: Side; damage: number; hull: number }
+  | { type: "win"; side: Side };
+
+export interface ApplyResult {
+  state: BattleState;
+  events: BattleEvent[];
+}

@@ -1,0 +1,129 @@
+import { chooseAction, predictAttack } from "../ai";
+import { UNITS } from "../cards";
+import { apply, legalActions, newBattle } from "../engine";
+import type { BattleState, Mech, UnitId } from "../types";
+import { isHidden, publicView } from "../view";
+import { aiBot } from "../testing/bots";
+import { battle, mech } from "../testing/fixtures";
+
+/** The same battle with every face-down player mech and card swapped. */
+function swapHidden(state: BattleState): BattleState {
+  const swap: Partial<Record<UnitId, UnitId>> = {
+    scout: "decoy",
+    decoy: "scout",
+    brawler: "lancer",
+    lancer: "brawler",
+  };
+  const copy = JSON.parse(JSON.stringify(state)) as BattleState;
+  const player = copy.sides.player;
+  player.board = player.board.map((m: Mech | null) => {
+    if (!m || m.revealed) return m;
+    const unit = swap[m.unit] ?? m.unit;
+    return { ...m, unit, hull: UNITS[unit].hull };
+  });
+  player.hand = player.hand.map((c) => ({
+    ...c,
+    unit: swap[c.unit] ?? c.unit,
+  }));
+  player.deck = [...player.deck].reverse();
+  return copy;
+}
+
+describe("publicView", () => {
+  it("shows the opponent's face-down mechs as cost only, hand as a count", () => {
+    const s = battle(
+      { 0: mech("lancer", { revealed: true }) },
+      { 0: mech("brawler"), 1: mech("scout", { revealed: true }) }
+    );
+    const view = publicView(s, "player");
+    const hidden = view.sides.enemy.board[0]!;
+    expect(isHidden(hidden)).toBe(true);
+    expect(hidden).toEqual({ uid: hidden.uid, hidden: true, cost: 3 });
+    expect(view.sides.enemy.board[1]).toMatchObject({ unit: "scout" });
+    expect(view.sides.enemy.hand).toBeNull();
+    expect(view.sides.enemy.handCount).toBe(s.sides.enemy.hand.length);
+    expect(view.sides.player.board[0]).toMatchObject({ unit: "lancer" });
+    expect(JSON.stringify(view.sides.enemy)).not.toContain("brawler");
+    expect(view.sides.player).not.toHaveProperty("deck");
+  });
+});
+
+describe("AI", () => {
+  it("never reads hidden info: same choices when hidden mechs are swapped", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      let s = newBattle(seed);
+      while (!s.winner && s.round <= 12) {
+        if (s.active === "enemy") {
+          const real = aiBot(s);
+          expect(aiBot(swapHidden(s))).toEqual(real);
+          checked += 1;
+          s = apply(s, real).state;
+        } else {
+          s = apply(s, aiBot(s)).state;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(200);
+  });
+
+  it("takes lethal when it can", () => {
+    const s = battle({}, { 1: mech("scout") }, "enemy");
+    s.sides.player.walker = 2;
+    s.sides.player.board[0] = mech("brawler");
+    expect(chooseAction(publicView(s, "enemy"))).toEqual({
+      type: "attack",
+      from: 1,
+      target: { kind: "walker" },
+    });
+  });
+
+  it("prefers a clean kill over a losing trade", () => {
+    const s = battle(
+      {
+        0: mech("scout", { revealed: true }),
+        1: mech("artillery", { revealed: true }),
+      },
+      { 0: mech("brawler"), 1: mech("scout") },
+      "enemy"
+    );
+    s.sides.enemy.hand = [];
+    expect(chooseAction(publicView(s, "enemy"))).toEqual({
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+  });
+
+  it("only picks legal actions and ends the turn eventually", () => {
+    let s = newBattle(99);
+    for (let i = 0; i < 400 && !s.winner; i += 1) {
+      const action = aiBot(s);
+      expect(legalActions(s)).toContainEqual(
+        action.type === "deploy"
+          ? expect.objectContaining({ type: "deploy", slot: action.slot })
+          : action
+      );
+      s = apply(s, action).state;
+    }
+    expect(s.winner).not.toBeNull();
+  });
+
+  it("previews a face-down target as every unit of its cost", () => {
+    const s = battle({ 0: mech("scout") }, { 0: mech("lancer") });
+    const outcomes = predictAttack(publicView(s, "player"), 0, {
+      kind: "mech",
+      slot: 0,
+    });
+    expect(outcomes.map((o) => o.unit).sort()).toEqual(["brawler", "lancer"]);
+    expect(outcomes.find((o) => o.unit === "lancer")).toMatchObject({
+      destroyed: true,
+      back: 0,
+    });
+    expect(outcomes.find((o) => o.unit === "brawler")).toMatchObject({
+      destroyed: false,
+      back: 3,
+      attackerDestroyed: true,
+    });
+  });
+});
