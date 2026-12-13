@@ -5,6 +5,7 @@
 
 import { EVER_ONWARD_VERSION } from "@/lib/ever-onward/version";
 import { FLAMELINGS_VERSION } from "@/lib/flamelings/version";
+import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { PLANE_BUILDER_VERSION } from "@/lib/plane-builder/version";
 import { PLANET_SMASHER_VERSION } from "@/lib/planet-smasher/version";
 import { SHIP_BUILDER_VERSION } from "@/lib/ship-builder/version";
@@ -32,6 +33,20 @@ export interface Game {
 }
 
 export const GAMES: readonly Game[] = [
+  {
+    id: "hardpoint",
+    name: "Hardpoint",
+    emoji: "🤖",
+    tagline: "a mech card battler, six commanders",
+    href: "/hardpoint",
+    version: HARDPOINT_VERSION,
+    command: "hardpoint",
+    aliases: ["mechs", "mech"],
+    blurb:
+      "Hardpoint, a mech card battler I'm building: cloaked mechs, three lanes and six commanders to topple 🤖",
+    launch: "Powering up the Walker...",
+    help: "Play my mech card battler",
+  },
   {
     id: "shipwreck",
     name: "Shipwreck",

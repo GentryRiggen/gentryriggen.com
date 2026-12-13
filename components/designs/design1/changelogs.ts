@@ -6,6 +6,7 @@
 
 import { CHANGELOG as EVER_ONWARD } from "@/lib/ever-onward/changelog";
 import { CHANGELOG as FLAMELINGS } from "@/lib/flamelings/changelog";
+import { CHANGELOG as HARDPOINT } from "@/lib/hardpoint/changelog";
 import { CHANGELOG as PLANE_BUILDER } from "@/lib/plane-builder/changelog";
 import { CHANGELOG as PLANET_SMASHER } from "@/lib/planet-smasher/changelog";
 import { CHANGELOG as SHIP_BUILDER } from "@/lib/ship-builder/changelog";
@@ -15,6 +16,7 @@ import type { ChangelogEntry } from "./releases";
 export const CHANGELOGS: Readonly<Record<string, readonly ChangelogEntry[]>> = {
   "ever-onward": EVER_ONWARD,
   flamelings: FLAMELINGS,
+  hardpoint: HARDPOINT,
   "plane-builder": PLANE_BUILDER,
   "planet-smasher": PLANET_SMASHER,
   "ship-builder": SHIP_BUILDER,
