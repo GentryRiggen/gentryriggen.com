@@ -148,6 +148,8 @@ const S = {
     "https://warfarehistorynetwork.com/article/rms-queen-marys-war-service-voyages-to-victory/",
   marySm:
     "https://www.smithsonianmag.com/history/how-a-near-shipwreck-on-a-luxury-ocean-liner-inspired-the-poseidon-adventure-and-a-decade-of-disaster-movies-180987806/",
+  vasaW: "https://en.wikipedia.org/wiki/Vasa_(ship)",
+  vasaFacts: "https://www.vasamuseet.se/en/explore/short-facts-about-vasa",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -345,6 +347,36 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   // can sink her). The mid North Atlantic of her story, 3,000 m (her
   // spec's seaDepthM, ours): the deep sea's dark water, no life drawn (no
   // source for her spot, R34).
+  // Stockholm harbour off Beckholmen, about 32 m [WP-V], as she lay
+  // before 1961: upright and whole, because no shipworms live in the
+  // Baltic's brackish water [WP-V]. Cold, dark green water (ours: no
+  // colour or visibility figure found, so a murky harbour's few metres).
+  // No life drawn (no source for her spot, R34). Her rig as the salvors
+  // left it, and her finds' own looks, come with her words.
+  vasa: {
+    story: "vasa",
+    place: "Stockholm harbour, in Sweden",
+    realDepthM: 32,
+    water: {
+      surface: 0x4f6e58,
+      deep: 0x15231b,
+      visibilityM: 3,
+      lightGoneM: 40,
+    },
+    // 333 years down, yet whole: no shipworms in the Baltic [WP-V].
+    age: 0.3,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x4a4638,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(32),
+    intro:
+      "Stockholm harbour, 32 m down, in cold, dark green water that is part salty and part fresh. No shipworms live here to eat wood, so she lay whole for 333 years, until she was raised in 1961.",
+    sources: [S.vasaW, S.vasaFacts],
+  },
+
   mary: {
     story: "mary",
     place: "the North Atlantic, about 700 miles from Scotland",
