@@ -19,7 +19,13 @@ function swapHidden(state: BattleState): BattleState {
   player.board = player.board.map((m: Mech | null) => {
     if (!m || m.revealed) return m;
     const unit = swap[m.unit] ?? m.unit;
-    return { ...m, unit, hull: UNITS[unit].hull };
+    return {
+      ...m,
+      unit,
+      atk: UNITS[unit].atk,
+      maxHull: UNITS[unit].hull,
+      hull: UNITS[unit].hull,
+    };
   });
   player.hand = player.hand.map((c) => ({
     ...c,
@@ -38,7 +44,13 @@ describe("publicView", () => {
     const view = publicView(s, "player");
     const hidden = view.sides.enemy.board[0]!;
     expect(isHidden(hidden)).toBe(true);
-    expect(hidden).toEqual({ uid: hidden.uid, hidden: true, cost: 3 });
+    expect(hidden).toEqual({
+      uid: hidden.uid,
+      hidden: true,
+      cost: 3,
+      guns: 0,
+      plating: 0,
+    });
     expect(view.sides.enemy.board[1]).toMatchObject({ unit: "scout" });
     expect(view.sides.enemy.hand).toBeNull();
     expect(view.sides.enemy.handCount).toBe(s.sides.enemy.hand.length);
@@ -125,5 +137,26 @@ describe("AI", () => {
       back: 3,
       attackerDestroyed: true,
     });
+  });
+});
+
+describe("predictAttack with upgrades", () => {
+  it("counts a face-down card's Plating, and an upgraded one is no Decoy", () => {
+    const s = battle(
+      { 0: mech("lancer", { revealed: true }) },
+      { 0: mech("scout", { plating: 1, hull: 4, maxHull: 4 }) }
+    );
+    const outcomes = predictAttack(publicView(s, "player"), 0, {
+      kind: "mech",
+      slot: 0,
+    });
+    expect(outcomes.map((o) => o.unit)).toEqual(["scout"]);
+    expect(outcomes[0].destroyed).toBe(true);
+    s.sides.player.board[0] = mech("scout", { revealed: true });
+    const weaker = predictAttack(publicView(s, "player"), 0, {
+      kind: "mech",
+      slot: 0,
+    });
+    expect(weaker[0]).toMatchObject({ destroyed: false, back: 2 });
   });
 });

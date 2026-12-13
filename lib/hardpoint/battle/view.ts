@@ -1,8 +1,18 @@
 import { UNITS } from "./cards";
-import type { BattleState, Card, Mech, Side, SideState } from "./types";
+import type {
+  BattleState,
+  Card,
+  Mech,
+  Side,
+  SideState,
+  Upgrades,
+} from "./types";
 
-/** A face-down enemy mech: only its cost (and identity for animation) shows. */
-export interface HiddenMech {
+/**
+ * A face-down enemy mech: only its cost, its upgrade badges (and identity
+ * for animation) show.
+ */
+export interface HiddenMech extends Upgrades {
   uid: number;
   hidden: true;
   cost: number;
@@ -12,6 +22,7 @@ export type SeenMech = Mech | HiddenMech;
 
 export interface SideView {
   walker: number;
+  walkerMax: number;
   power: number;
   maxPower: number;
   turnsTaken: number;
@@ -23,6 +34,7 @@ export interface SideView {
   board: (SeenMech | null)[];
   fatigue: number;
   gunUsed: boolean;
+  lost: number;
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -45,6 +57,7 @@ export function otherSide(side: Side): Side {
 function sideView(side: SideState, isMine: boolean): SideView {
   return {
     walker: side.walker,
+    walkerMax: side.walkerMax,
     power: side.power,
     maxPower: side.maxPower,
     turnsTaken: side.turnsTaken,
@@ -54,10 +67,17 @@ function sideView(side: SideState, isMine: boolean): SideView {
     board: side.board.map((mech) => {
       if (!mech) return null;
       if (isMine || mech.revealed) return { ...mech };
-      return { uid: mech.uid, hidden: true, cost: UNITS[mech.unit].cost };
+      return {
+        uid: mech.uid,
+        hidden: true,
+        cost: UNITS[mech.unit].cost,
+        guns: mech.guns,
+        plating: mech.plating,
+      };
     }),
     fatigue: side.fatigue,
     gunUsed: side.gunUsed,
+    lost: side.lost,
   };
 }
 

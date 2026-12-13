@@ -16,14 +16,30 @@ export type SlotIndex = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type Lane = 0 | 1 | 2;
 
-export interface Card {
-  uid: number;
+/**
+ * Upgrade steps a card carries from the run into battle (0 = none). Guns add
+ * attack, Plating adds hull; `UPGRADES` in cards.ts holds the numbers.
+ */
+export interface Upgrades {
+  guns: number;
+  plating: number;
+}
+
+/** What a deck is made of before a battle deals it: a unit and its upgrades. */
+export interface CardSpec extends Upgrades {
   unit: UnitId;
 }
 
-export interface Mech {
+export interface Card extends CardSpec {
+  uid: number;
+}
+
+/** A mech on the board. Its stats come from its card, upgrades included. */
+export interface Mech extends Upgrades {
   uid: number;
   unit: UnitId;
+  atk: number;
+  maxHull: number;
   hull: number;
   /** Face-up to the opponent, for good. */
   revealed: boolean;
@@ -37,6 +53,7 @@ export type Board = (Mech | null)[];
 
 export interface SideState {
   walker: number;
+  walkerMax: number;
   power: number;
   maxPower: number;
   /** Turns this side has started (1 on its first turn). */
@@ -48,6 +65,8 @@ export interface SideState {
   /** Damage the next empty-deck draw deals to this side's own Walker. */
   fatigue: number;
   gunUsed: boolean;
+  /** This side's mechs destroyed so far (decoys included). */
+  lost: number;
 }
 
 export interface BattleState {

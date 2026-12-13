@@ -1,4 +1,11 @@
-import type { Board, Lane, SlotIndex, UnitId } from "./types";
+import type {
+  Board,
+  CardSpec,
+  Lane,
+  SlotIndex,
+  UnitId,
+  Upgrades,
+} from "./types";
 
 /**
  * Which enemy slots a mech can hit. Data, so new units add easily.
@@ -15,6 +22,8 @@ export interface Pattern {
 export interface UnitDef {
   id: UnitId;
   name: string;
+  /** For the small board cards, where the full name won't fit. */
+  short: string;
   cost: number;
   atk: number;
   hull: number;
@@ -30,6 +39,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
     id: "scout",
     name: "Scout",
+    short: "Scout",
     cost: 1,
     atk: 2,
     hull: 2,
@@ -40,6 +50,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   decoy: {
     id: "decoy",
     name: "Holo Decoy",
+    short: "Decoy",
     cost: 1,
     atk: 0,
     hull: 1,
@@ -50,6 +61,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   brawler: {
     id: "brawler",
     name: "Brawler",
+    short: "Brawler",
     cost: 3,
     atk: 3,
     hull: 4,
@@ -60,6 +72,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   lancer: {
     id: "lancer",
     name: "Lancer",
+    short: "Lancer",
     cost: 3,
     atk: 4,
     hull: 2,
@@ -70,6 +83,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   artillery: {
     id: "artillery",
     name: "Artillery",
+    short: "Artillery",
     cost: 5,
     atk: 4,
     hull: 6,
@@ -95,6 +109,42 @@ export const STARTER_DECK: readonly UnitId[] = [
   "artillery",
   "artillery",
 ];
+
+/**
+ * Upgrade tracks: each step of Guns adds `gunsStep` attack, each step of
+ * Plating adds `platingStep` hull, up to `maxSteps` steps per track. A Decoy
+ * can't be upgraded (it can't attack and any hit pops it).
+ */
+export const UPGRADES = {
+  gunsStep: 1,
+  platingStep: 2,
+  maxSteps: 2,
+} as const;
+
+export const NO_UPGRADES: Upgrades = { guns: 0, plating: 0 };
+
+export function canUpgrade(unit: UnitId): boolean {
+  return UNITS[unit].pattern !== null;
+}
+
+/** A card's attack and hull with its upgrades. */
+export function statsOf(card: CardSpec): { atk: number; hull: number } {
+  const def = UNITS[card.unit];
+  return {
+    atk: def.atk + card.guns * UPGRADES.gunsStep,
+    hull: def.hull + card.plating * UPGRADES.platingStep,
+  };
+}
+
+/** Rough worth of a card for the AI, upgrades included. */
+export function valueOf(card: CardSpec): number {
+  return UNITS[card.unit].value + card.guns + card.plating;
+}
+
+/** Plain, unupgraded cards. */
+export function specsOf(units: readonly UnitId[]): CardSpec[] {
+  return units.map((unit) => ({ unit, ...NO_UPGRADES }));
+}
 
 /** The tunable numbers of a battle. */
 export const RULES = {

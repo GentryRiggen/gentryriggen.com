@@ -3,14 +3,17 @@ import {
   UNITS,
   backOf,
   canBombard,
+  canUpgrade,
   frontOf,
   isFront,
   laneOf,
   reachableSlots,
+  statsOf,
   unitsCosting,
+  valueOf,
 } from "./cards";
 import { viewActions } from "./engine";
-import type { Action, SlotIndex, Target, UnitId } from "./types";
+import type { Action, Card, SlotIndex, Target, UnitId } from "./types";
 import { type BattleView, type SeenMech, isHidden, otherSide } from "./view";
 
 /**
@@ -29,13 +32,46 @@ export interface AttackOutcome {
   attackerDestroyed: boolean;
 }
 
-/** What a mech in the view could be: itself, or every unit of its cost. */
-function candidates(mech: SeenMech): { unit: UnitId; hull: number }[] {
-  if (!isHidden(mech)) return [{ unit: mech.unit, hull: mech.hull }];
-  return unitsCosting(mech.cost).map((unit) => ({
-    unit,
-    hull: UNITS[unit].hull,
-  }));
+/** One thing a mech could be, with the stats it would have. */
+interface Candidate {
+  unit: UnitId;
+  atk: number;
+  hull: number;
+  maxHull: number;
+  value: number;
+}
+
+/**
+ * What a mech in the view could be: itself, or every unit of its cost
+ * carrying its (visible) upgrades. Upgraded means it can't be a Decoy.
+ */
+function candidates(mech: SeenMech): Candidate[] {
+  if (!isHidden(mech)) {
+    return [
+      {
+        unit: mech.unit,
+        atk: mech.atk,
+        hull: mech.hull,
+        maxHull: mech.maxHull,
+        value: valueOf(mech),
+      },
+    ];
+  }
+  const isUpgraded = mech.guns + mech.plating > 0;
+  const units = unitsCosting(mech.cost).filter(
+    (unit) => !isUpgraded || canUpgrade(unit)
+  );
+  return units.map((unit) => {
+    const spec = { unit, guns: mech.guns, plating: mech.plating };
+    const stats = statsOf(spec);
+    return {
+      unit,
+      atk: stats.atk,
+      hull: stats.hull,
+      maxHull: stats.hull,
+      value: valueOf(spec),
+    };
+  });
 }
 
 /**
@@ -51,7 +87,7 @@ export function predictAttack(
   const foe = view.sides[otherSide(view.me)];
   const attacker = from === "walker" ? null : me.board[from];
   if (attacker && isHidden(attacker)) return [];
-  const damage = attacker ? UNITS[attacker.unit].atk : RULES.gunDamage;
+  const damage = attacker ? attacker.atk : RULES.gunDamage;
   if (target.kind === "walker") {
     return [
       {
@@ -67,20 +103,20 @@ export function predictAttack(
   const defender = foe.board[target.slot];
   if (!defender) return [];
   const options = candidates(defender);
-  return options.map(({ unit, hull }) => {
-    const def = UNITS[unit];
-    const destroyed = !def.pattern || hull <= damage;
+  return options.map((c) => {
+    const def = UNITS[c.unit];
+    const destroyed = !def.pattern || c.hull <= damage;
     const answers =
       attacker !== null &&
       !destroyed &&
-      def.atk > 0 &&
+      c.atk > 0 &&
       reachableSlots(def.pattern, laneOf(target.slot), me.board).includes(
         from as SlotIndex
       );
-    const back = answers ? def.atk : 0;
+    const back = answers ? c.atk : 0;
     return {
       weight: 1 / options.length,
-      unit,
+      unit: c.unit,
       damage,
       destroyed,
       back,
@@ -89,17 +125,17 @@ export function predictAttack(
   });
 }
 
-/** Rough worth of a unit at `hull`. */
-function worth(unit: UnitId, hull: number): number {
-  const def = UNITS[unit];
-  return def.value * (0.5 + (0.5 * Math.max(0, hull)) / def.hull);
+/** Rough worth of a mech at `hull` of `maxHull`. */
+function worth(value: number, hull: number, maxHull: number): number {
+  return value * (0.5 + (0.5 * Math.max(0, hull)) / maxHull);
 }
 
 /** Expected value of a mech that may be face-down. */
 function seenWorth(mech: SeenMech): number {
   const options = candidates(mech);
   return (
-    options.reduce((sum, c) => sum + worth(c.unit, c.hull), 0) / options.length
+    options.reduce((sum, c) => sum + worth(c.value, c.hull, c.maxHull), 0) /
+    options.length
   );
 }
 
@@ -124,32 +160,32 @@ function scoreAttack(
   }
   const defender = foe.board[target.slot];
   if (!defender) return -Infinity;
+  // Outcomes come in the same order as the defender's candidates.
+  const options = candidates(defender);
   let score = 0;
-  for (const o of outcomes) {
-    const unit = o.unit as UnitId;
-    const def = UNITS[unit];
-    const hull = isHidden(defender) ? def.hull : defender.hull;
-    let s = o.destroyed
-      ? worth(unit, hull)
-      : (worth(unit, hull) * PARTIAL * o.damage) / def.hull;
+  outcomes.forEach((o, i) => {
+    const c = options[i];
+    const theirs = worth(c.value, c.hull, c.maxHull);
+    let s = o.destroyed ? theirs : (theirs * PARTIAL * o.damage) / c.maxHull;
     if (attacker && !isHidden(attacker) && o.back > 0) {
-      const mine = UNITS[attacker.unit];
+      const mine = worth(valueOf(attacker), attacker.hull, attacker.maxHull);
       s -= o.attackerDestroyed
-        ? worth(attacker.unit, attacker.hull)
-        : (worth(attacker.unit, attacker.hull) * PARTIAL * o.back) / mine.hull;
+        ? mine
+        : (mine * PARTIAL * o.back) / attacker.maxHull;
     }
     score += s * o.weight;
-  }
+  });
   // Learning what a face-down card is has some worth; showing yours costs.
   if (isHidden(defender)) score += 0.3;
   if (attacker && !isHidden(attacker) && !attacker.revealed) score -= 0.15;
   return score;
 }
 
-function scoreDeploy(view: BattleView, unit: UnitId, slot: SlotIndex): number {
+function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   const me = view.sides[view.me];
   const foe = view.sides[otherSide(view.me)];
-  const def = UNITS[unit];
+  const def = UNITS[card.unit];
+  const stats = statsOf(card);
   const lane = laneOf(slot);
   const front = isFront(slot);
   const myCount = me.board.filter(Boolean).length;
@@ -185,11 +221,11 @@ function scoreDeploy(view: BattleView, unit: UnitId, slot: SlotIndex): number {
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), after).includes(slot)) {
-        incoming += UNITS[c.unit].atk / options.length;
+        incoming += c.atk / options.length;
       }
     }
   });
-  if (incoming >= def.hull) score -= 0.3 * def.value;
+  if (incoming >= stats.hull) score -= 0.3 * valueOf(card);
 
   // Not overfilling: keep room, don't dump everything.
   if (myCount >= 4) score -= 0.8 * (myCount - 3);
@@ -203,7 +239,7 @@ export function scoreAction(view: BattleView, action: Action): number {
       return 0;
     case "deploy": {
       const card = view.sides[view.me].hand?.find((c) => c.uid === action.card);
-      return card ? scoreDeploy(view, card.unit, action.slot) : -Infinity;
+      return card ? scoreDeploy(view, card, action.slot) : -Infinity;
     }
     case "attack":
       return scoreAttack(view, action.from, action.target);
