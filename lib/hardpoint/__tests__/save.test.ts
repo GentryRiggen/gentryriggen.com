@@ -3,6 +3,7 @@ import { aiBot } from "../battle/testing/bots";
 import { COMMANDER_IDS } from "../commander/commanders";
 import { STARTER_DECKS } from "../deck/presets";
 import { startMatch } from "../match";
+import { RANK, newRanked, rankedAt } from "../ranked/ranks";
 import {
   CORRUPT_PREFIX,
   DECK_NAME_MAX,
@@ -22,6 +23,7 @@ import save090 from "./fixtures/save-0.9.0.json";
 import save0100 from "./fixtures/save-0.10.0.json";
 import save0110Battle from "./fixtures/save-0.11.0-battle.json";
 import save0110Map from "./fixtures/save-0.11.0-map.json";
+import save0120Battle from "./fixtures/save-0.12.0-battle.json";
 
 function memory(initial: Record<string, string> = {}): StorageLike & {
   data: Record<string, string>;
@@ -79,6 +81,9 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
         battlesWon: 2,
         mechsDestroyed: 9,
       },
+      // A player from before ranked: won a battle, so Private, with every
+      // doctrine open.
+      ranked: rankedAt(RANK.private, ["assault", "shadow", "siege"]),
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -106,6 +111,8 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
       mechsDestroyed: 31,
     });
     expect(loaded.save.settings).toEqual(save0110Map.settings);
+    // Won a whole run: Captain.
+    expect(loaded.save.ranked.rank).toBe(RANK.captain);
   });
 
   it.each([
@@ -174,7 +181,109 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
   });
 });
 
-describe("hardpoint save (schema 6)", () => {
+describe("hardpoint save: ranked arrives (schema 6)", () => {
+  it("carries a 0.12.0 save mid-battle onto the ladder, battle and all", () => {
+    const text = JSON.stringify(save0120Battle);
+    const storage = memory({ [SAVE_KEY]: text });
+    const loaded = loadSave(9, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.writable).toBe(true);
+    const save = loaded.save;
+    expect(save.schema).toBe(SAVE_SCHEMA);
+    // Reached Kessra in a run: Lieutenant, every doctrine open.
+    expect(save.ranked).toEqual(
+      rankedAt(RANK.lieutenant, ["assault", "shadow", "siege"])
+    );
+    // Everything else is as it was; the battle plays on, as practice.
+    expect(save.decks).toEqual(save0120Battle.decks);
+    expect(save.vs).toEqual(save0120Battle.vs);
+    expect(save.stats).toEqual(save0120Battle.stats);
+    expect(save.selectedDeck).toBe(1);
+    expect(save.match).toEqual({ ...save0120Battle.match, mode: "practice" });
+    const battle = save.match!.battle;
+    expect(battle.winner).toBeNull();
+    expect(apply(battle, legalActions(battle)[0]).state).toBeDefined();
+    // Written back as schema 7, the ladder is kept, not worked out again.
+    writeSave({ ...save, ranked: { ...save.ranked, stars: 2 } }, storage);
+    const again = loadSave(10, storage).save;
+    expect(again.schema).toBe(7);
+    expect(again.ranked.stars).toBe(2);
+  });
+
+  it("starts a schema 6 player who never fought as a new player", () => {
+    const raw = { ...JSON.parse(JSON.stringify(emptySave())), schema: 6 };
+    delete raw.ranked;
+    const parsed = parseSaveSalvaging(raw)!;
+    expect(parsed.skipped).toBe(0);
+    expect(parsed.save.ranked).toEqual(newRanked());
+    expect(parsed.save.ranked.doctrines).toEqual(["assault", "shadow"]);
+  });
+
+  it("starts a schema 6 player with a win at Private, every doctrine open", () => {
+    const raw = { ...JSON.parse(JSON.stringify(emptySave())), schema: 6 };
+    delete raw.ranked;
+    raw.stats.wins = 1;
+    expect(parseSaveSalvaging(raw)!.save.ranked).toEqual(
+      rankedAt(RANK.private, ["assault", "shadow", "siege"])
+    );
+    raw.vs.kessra = { won: 1, lost: 0 };
+    expect(parseSaveSalvaging(raw)!.save.ranked.rank).toBe(RANK.lieutenant);
+  });
+});
+
+describe("hardpoint save (schema 7)", () => {
+  it("round-trips the ladder and a ranked battle", () => {
+    const save: SaveData = {
+      ...midBattle(),
+      ranked: {
+        rank: RANK.major,
+        stars: 2,
+        streak: 4,
+        warlordWins: 0,
+        bestRank: RANK.colonel,
+        record: { won: 30, lost: 12 },
+        doctrines: ["assault", "shadow", "siege"],
+      },
+    };
+    save.match = { ...save.match!, mode: "ranked" };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(0, storage)).toMatchObject({ save, notice: null });
+  });
+
+  it("repairs a damaged ladder from the history", () => {
+    const raw = JSON.parse(JSON.stringify(midBattle()));
+    raw.ranked = "junk";
+    const parsed = parseSaveSalvaging(raw)!;
+    expect(parsed.skipped).toBe(1);
+    // 3 wins in the stats: Private.
+    expect(parsed.save.ranked.rank).toBe(RANK.private);
+  });
+
+  it("clamps the ladder's numbers and keeps the doctrines its rank opens", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.ranked = {
+      rank: RANK.captain,
+      stars: 9,
+      streak: -2,
+      bestRank: 1,
+      doctrines: ["shadow", "dragons"],
+    };
+    const parsed = parseSaveSalvaging(raw)!;
+    expect(parsed.skipped).toBe(0);
+    expect(parsed.save.ranked).toEqual({
+      rank: RANK.captain,
+      stars: 3,
+      streak: 0,
+      warlordWins: 0,
+      bestRank: RANK.captain,
+      record: { won: 0, lost: 0 },
+      doctrines: ["assault", "shadow", "siege"],
+    });
+  });
+});
+
+describe("hardpoint save (decks and battles)", () => {
   it("starts fresh with the three presets when nothing is stored", () => {
     const loaded = loadSave(0, memory());
     expect(loaded.save).toEqual(emptySave());
@@ -297,6 +406,7 @@ describe("hardpoint save (schema 6)", () => {
       ...midBattle(),
       settings: { isQuickEnemy: true, seenHowTo: true, isChatterOn: false },
       stats: { wins: 12, losses: 5, runsStarted: 9, runsWon: 2 },
+      ranked: { ...rankedAt(RANK.major, ["assault", "siege"]), stars: 2 },
       legacyBestRow: {
         won: false,
         rows: 4,
@@ -315,6 +425,11 @@ describe("hardpoint save (schema 6)", () => {
       settings: save.settings,
       stats: save.stats,
       legacyBestRow: save.legacyBestRow,
+      // The ladder too (its streak and record are lost).
+      ranked: {
+        ...rankedAt(RANK.major, ["assault", "shadow", "siege"]),
+        stars: 2,
+      },
     });
     expect(storage.data[`${CORRUPT_PREFIX}:7`]).toBe(cut);
   });
