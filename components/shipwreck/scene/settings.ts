@@ -279,6 +279,22 @@ export const DORIA_PLACE = {
   headingDeg: 254,
 } as const;
 
+/**
+ * The Queen Elizabeth's place, as the Seawise University (README "The
+ * Queen Elizabeth's day and night in Hong Kong"): Victoria Harbour's
+ * western anchorage off Tsing Yi [ZOL], about 22.33° N, 114.11° E, Hong
+ * Kong Time (UTC+8; no summer time in January), Sunday 9 January 1972.
+ * Moored at a buoy her bow lies into the north-east monsoon (ours: the
+ * winter wind; 30–60°).
+ */
+export const HONG_KONG_PLACE = {
+  latDeg: 22.33,
+  lonDeg: 114.11,
+  utcOffsetH: 8,
+  date: { year: 1972, month: 1, day: 9 },
+  headingDeg: 45,
+} as const;
+
 /** Seconds after midnight on 25 July 1956 of a time on her night. */
 function doriaClock(h: number, m = 0): number {
   return (h < 12 ? 24 + h : h) * 3600 + m * 60;
@@ -1134,6 +1150,30 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     },
     seaFog: DORIA_SEA_FOG,
     boatsPlumb: true,
+  },
+  // The Queen Elizabeth's Sunday in Hong Kong harbour (README "The Queen
+  // Elizabeth's day and night in Hong Kong"): days and nights from her
+  // story clock under Hong Kong's winter sun (`HONG_KONG_PLACE`): the
+  // fires break out in the late morning, dusk at about 6 PM, and she rolls
+  // over in the dark small hours of Monday, lit by the fire and the city.
+  // The harbour's green-grey water (ours) over the mud 15 m down. `sun`
+  // and `fog` are the midday's (the per-frame light replaces them).
+  elizabeth: {
+    timeOfDay: "days",
+    sun: { elevationDeg: 44, azimuthDeg: 180 },
+    fog: "#c8d0d6",
+    underwaterFog: "#2a4a44",
+    coast: false,
+    iceberg: false,
+    headingDeg: HONG_KONG_PLACE.headingDeg,
+    place: {
+      latDeg: HONG_KONG_PLACE.latDeg,
+      lonDeg: HONG_KONG_PLACE.lonDeg,
+      utcOffsetH: HONG_KONG_PLACE.utcOffsetH,
+      date: HONG_KONG_PLACE.date,
+    },
+    chop: 0.15,
+    clouds: 0.35,
   },
 };
 

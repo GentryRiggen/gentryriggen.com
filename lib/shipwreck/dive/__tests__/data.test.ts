@@ -171,6 +171,15 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   endurance: ["name", "wheel", "anchor", "porthole", "foremast", "sea-lily"],
   // The Andrea Doria's spec (R14): her wreck as divers find it today.
   doria: ["name", "statue", "bell", "china", "pool", "anemones", "nets"],
+  // The Queen Elizabeth's spec (R11): as she lay after the fire, 1972.
+  elizabeth: [
+    "anchor",
+    "propeller",
+    "windows",
+    "plaques",
+    "funnels",
+    "boilers",
+  ],
 };
 
 /**
@@ -212,6 +221,12 @@ function specSources(): Set<string> {
       block(read("2026-12-11-shipwreck-endurance-design.md"), "## Sources")
     ),
     ...urls(block(read("2026-12-12-shipwreck-doria-design.md"), "## Sources")),
+    ...urls(
+      block(
+        read("2026-12-12-shipwreck-queen-elizabeth-design.md"),
+        "## Sources"
+      )
+    ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),

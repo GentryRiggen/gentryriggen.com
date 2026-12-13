@@ -17,6 +17,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.47.0",
+    date: "2026-12-12",
+    title: "The Queen Elizabeth and the fire in Hong Kong harbour",
+    highlights: [
+      "The Queen Elizabeth is here! She was once the biggest passenger ship in the world, with two tall funnels, and in the war she raced soldiers across the ocean in secret",
+      "In 1972 she was being made into a floating school called the Seawise University, painted white, in Hong Kong harbour. On a Sunday morning fires break out in several places at once. People thought they were set on purpose, but no one was ever caught",
+      "Fireboats come from both sides and spray water on her all day and into the night. Watch the clock: the water pools up high in her burning decks, she leans more and more, and early on Monday morning she rolls over onto her right side in the shallow harbour. Nobody died",
+      "The game works out every minute of the water, and the clock runs fast through the night so you can watch it all in a few minutes",
+      "Hong Kong is all around: green hills, the city lighting up as it gets dark, and old junks with brown sails at anchor",
+      "What if? Spray less water and she stays upright. Spray more and she rolls over sooner. Or open her sea cocks to let the sea in low down, and she sits down on the harbour floor upright instead",
+      "Two real paints: the Seawise University's white, and her famous Cunard colours with a black hull and red funnels. And some fun paints too",
+      "Dive to her, only 15 m down in murky green water, as she lay after the fire. Find her sooty windows, a propeller and her brass fire plaques. Half of her sticks up out of the water",
+      "She can play every other ship's story, every other ship can play her fire, and she joins Line them up",
+    ],
+  },
+  {
     version: "1.46.0",
     date: "2026-12-12",
     title: "The Andrea Doria and the Stockholm in the fog",

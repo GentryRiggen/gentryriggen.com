@@ -141,6 +141,8 @@ const S = {
   doriaW: "https://en.wikipedia.org/wiki/SS_Andrea_Doria",
   doriaNjs:
     "https://njscuba.net/dive-sites/dive-sites-contents/deep-sea-chart/andrea-doria/7/",
+  elizabethW: "https://en.wikipedia.org/wiki/RMS_Queen_Elizabeth",
+  wrecks1972W: "https://en.wikipedia.org/wiki/List_of_shipwrecks_in_1972",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -298,6 +300,38 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Atlantic Ocean off Nantucket, 75 m down, in cold, dark water. She lies on her right side. Divers call her the Mount Everest of diving: be calm and careful here.",
     sources: [S.doriaW, S.doriaNjs],
+  },
+
+  // Victoria Harbour, Hong Kong, 15 m (ours: the western anchorage's
+  // 12–18 m, the sim's floor). Murky harbour water; as she lay after the
+  // fire in 1972, before she was cut up (1974–75) and her remains buried
+  // under the container terminal's reclaimed land [WP-QE]. No life drawn.
+  elizabeth: {
+    story: "elizabeth",
+    place: "Victoria Harbour, Hong Kong",
+    realDepthM: 15,
+    water: {
+      // Green-brown harbour water (ours: no colour figure found).
+      surface: 0x4a5a40,
+      deep: 0x141a12,
+      // A busy harbour's murk (ours, 1–4 m: no figure found).
+      visibilityM: 3,
+      lightGoneM: 12,
+      // A brighter lamp so her side reads in the murk (the Normandie's).
+      lampScale: 3,
+    },
+    // Days after the fire: burnt paint and soot, no growth yet.
+    age: 0.05,
+    rusticles: false,
+    woodGone: false,
+    growth: "none",
+    sediment: 0x4a4434,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(15),
+    intro:
+      "Victoria Harbour, Hong Kong, only 15 m down, in murky green water. This is how she lay after the fire. Later she was cut up, and land for a container port was built over what was left.",
+    sources: [S.elizabethW, S.wrecks1972W],
   },
 
   titanic: {

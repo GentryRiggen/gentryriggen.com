@@ -30,7 +30,8 @@ export type ShipId =
   | "arizona"
   | "endurance"
   | "doria"
-  | "stockholm";
+  | "stockholm"
+  | "elizabeth";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with

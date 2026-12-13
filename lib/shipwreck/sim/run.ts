@@ -3347,12 +3347,15 @@ const now = () =>
  * (`shownAtClock`) for the track. Her spec's times are shown seconds, as
  * every ship's; the run steps her clock seconds. Only the times her story
  * can have are moved (her openings', her scripted events', her headway's
- * profile and turn, `endS`, `shelter` and the run's `endT`); a spec with
- * any other timed field is refused rather than run half on each clock
- * (whole: `bomb` with its near misses, `heel` with its rock and muster,
- * `torpedo` with its stagger and finisher, `iceGrip`, `aground`'s pace,
- * the wave and the storm; and her own openings with a time: casings, sea
- * cocks, shoal and deck openings, which the run adds unmoved).
+ * profile, turn and drift path, her hoses' on and off, her blackout's
+ * time, her sea cocks' opening, `endS`, `shelter` and the run's `endT`);
+ * `aground`'s pace is taken only with `paceFromStart` (its times are then
+ * lengths of the rule's own roll, in the run's seconds: clock seconds,
+ * physics time); a spec with any other timed field is refused rather than
+ * run half on each clock (whole: `bomb` with its near misses, `heel` with
+ * its rock and muster, `torpedo` with its stagger and finisher,
+ * `iceGrip`, `aground` paced from the first event, the wave and the
+ * storm; and her own casings, shoal and deck openings with a time).
  *
  * Her rammer's times (`preRollS`, `rammer.approachS`, `rammer.holdS`) are
  * shown seconds the scene plays the ram by, while the blow's hole opens on
@@ -3376,22 +3379,18 @@ export function lapseRun(
   const unsupported = (
     [
       ["cargoOff", spec.cargoOff],
-      ["hoses", spec.hoses],
       ["iceGrip", spec.iceGrip],
       ["bomb", spec.bomb],
       ["wave", spec.wave],
       ["storm", spec.storm],
       ["heel", spec.heel],
-      ["blackout.atT", spec.blackout?.atT],
       ["pumpsOn", spec.pumpsOn],
-      ["aground", spec.aground],
+      ["aground", spec.aground?.paceFromStart ? undefined : spec.aground],
       ["rideOut", spec.rideOut],
       ["torpedo", spec.torpedo],
-      ["headway.path", spec.headway?.path],
       ["headway.pathToSea", spec.headway?.pathToSea],
       ["doors.shrink", spec.doors?.find((d) => d.shrink)],
       ["casings.t", spec.casings?.find((o) => o.t)],
-      ["seaCocks.t", spec.seaCocks?.find((o) => o.t)],
       ["shoalOpenings.t", spec.shoalOpenings?.find((o) => o.t)],
       ["deckOpenings.t", spec.deckOpenings?.find((o) => o.t)],
     ] as const
@@ -3423,8 +3422,19 @@ export function lapseRun(
           ...hw,
           ...(hw.profile ? { profile: pairs(hw.profile) } : {}),
           ...(hw.turn ? { turn: pairs(hw.turn) } : {}),
+          ...(hw.path ? { path: pairs(hw.path) } : {}),
         }
       : undefined,
+    hoses: spec.hoses?.map((h) => ({
+      ...h,
+      fromT: clock(h.fromT),
+      toT: clock(h.toT),
+    })),
+    seaCocks: spec.seaCocks?.map(timed),
+    blackout:
+      spec.blackout?.atT === undefined
+        ? spec.blackout
+        : { ...spec.blackout, atT: clock(spec.blackout.atT) },
     endS: spec.endS === undefined ? undefined : clock(spec.endS),
     shelter: spec.shelter
       ? { ...spec.shelter, t: clock(spec.shelter.t) }

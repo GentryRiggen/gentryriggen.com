@@ -1569,3 +1569,34 @@ through `doriaShownAt`.
   playback never waits on it.
 - **Not done:** the words and sounds for her boats and the Île de France
   (Task 4); checked in Chromium only, not yet on an iPad.
+
+## The Queen Elizabeth's day and night
+
+Her fire in Hong Kong harbour (spec
+`docs/superpowers/specs/2026-12-12-shipwreck-queen-elizabeth-design.md`,
+R8) under the `"days"` light (`HONG_KONG_PLACE`: Hong Kong's January sun
+from 11 AM into the small hours, on her story clock).
+
+- **The harbour** (`HongKongHarbour.tsx`, layout in `harbourLayout.ts`):
+  green hills all round (Tsing Yi close west, Kowloon's hills, the Peak
+  across the water, Lantau far off), the city's blocks on the shores of
+  Kowloon, the Island and Tsuen Wan, and junks at anchor with brown
+  battened sails, all ours (a hint of the place). One draw, built per
+  tier (520 / 340 / 160 blocks, 9 / 6 / 3 junks); the blocks' windows
+  light up from dusk (`runtime.days`).
+- **The fire** (`FireAtPier.tsx`, its look `HARBOUR_FIRE` in
+  `fireEffects.ts`, chosen by `fireLookFor(story)`): four fires at once
+  along her houses, spreading both ways, never out in her story; the
+  smoke on the north-east monsoon (ours). Times on her story clock
+  (`storyClockS`): her spec's hose times are shown seconds and are
+  converted the same way. Fireboats lie on both sides (no pier), and each
+  side's back off as she heels toward them (`fireboatSideAway`, the
+  look's `clearOnHeel`: never at Pier 88), so her roll never comes down
+  on them: five draws in all. The smoke's glow from
+  the fire below is faint by day.
+- **Cameras** (`harbourShots.ts`): the fire by day from off her starboard
+  quarter, the fireboats' arcs from behind her port boats, the night from
+  astern, her roll from off her starboard side, her rest from high over
+  the harbour; her bridge wing and stern views.
+- **Budget** (`e2e/perf.spec.ts`): `shipwreck-elizabeth-day` (2 PM) and
+  `shipwreck-elizabeth-night` (10 PM) at the top tier.

@@ -36,6 +36,7 @@ import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { stockholm } from "@/lib/shipwreck/ships/stockholm";
+import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
@@ -55,7 +56,7 @@ import type { TitanicHandles } from "./shipModel";
  * builds only; `&ship=lusitania`, `&ship=fitzgerald`, `&ship=carpathia`,
  * `&ship=britannic`, `&ship=concordia`, `&ship=poseidon`, `&ship=olympic`, `&ship=icon`, `&ship=legend`, `&ship=wonder`, `&ship=normandie`, `&ship=arizona`, `&ship=empress` or
  * `&ship=storstad`, `&ship=heritage`, `&ship=asphalt`, `&ship=triumph`,
- * `&ship=endurance`, `&ship=doria` or `&ship=stockholm`): orbit controls, a day light or
+ * `&ship=endurance`, `&ship=doria`, `&ship=stockholm` or `&ship=elizabeth`): orbit controls, a day light or
  * the night with bloom (`&livery=<id>` picks a livery, e.g.
  * `&ship=lusitania&livery=cunard-1907` or the Carpathia's `grey-1918`; the
  * old `&paint=dazzle|grey|cunard` still names hers, and the Britannic's
@@ -301,6 +302,24 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     "stern-aerial": { pos: [-280, 200, 0], target: [-40, 20, 0] },
     keel: { pos: [-200, 70, 112], target: [-70, 18, 0] },
   },
+  // The Queen Elizabeth: 314 m, her two funnels high amidships, the
+  // terraces aft (a sister of her size, the Queen Mary, would share
+  // these).
+  elizabeth: {
+    bow: { pos: [330, 70, 210], target: [20, 28, 0] },
+    "bow-port": { pos: [330, 70, -210], target: [20, 28, 0] },
+    stern: { pos: [-290, 30, 160], target: [-120, 20, 0] },
+    side: { pos: [0, 30, 560], target: [2, 30, 0] },
+    "side-port": { pos: [0, 30, -560], target: [2, 30, 0] },
+    top: { pos: [2, 520, 22], target: [2, 0, 0] },
+    bridge: { pos: [160, 54, 60], target: [86, 40, 0] },
+    "boat-deck": { pos: [40, 44, 56], target: [4, 35, 10] },
+    "bow-close": { pos: [205, 40, 66], target: [138, 28, 0] },
+    "stern-close": { pos: [-215, 22, 60], target: [-146, 18, 0] },
+    astern: { pos: [-225, 32, 0], target: [-150, 24, 0] },
+    funnel: { pos: [40, 72, 60], target: [6, 50, 0] },
+    keel: { pos: [-250, 80, 140], target: [-80, 30, 0] },
+  },
   // A 160 m motor liner of 1948: white, a raked ice bow, one squat funnel,
   // kingposts fore and aft ("ahead": her bow, the part the crash crushes).
   stockholm: {
@@ -454,7 +473,9 @@ function shipFromUrl(): ShipSpec {
                                         ? doria
                                         : id === "stockholm"
                                           ? stockholm
-                                          : titanic;
+                                          : id === "elizabeth"
+                                            ? elizabeth
+                                            : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

@@ -2219,6 +2219,59 @@ test("the Stockholm crash with other ships: the Titanic in the Andrea Doria's ni
   expect(errors).toEqual([]);
 });
 
+test("the Queen Elizabeth's real day: the fires in Hong Kong harbour, and she rolls onto her side early on Monday (1.47)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-elizabeth").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "elizabeth"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "aground");
+  await expect(
+    end.getByRole("heading", { name: "She rolled over in the harbour" })
+  ).toBeVisible();
+  // On her clock, early on Monday (lapse physics).
+  await expect(end).toContainText(/at \d:\d\d\sAM on Monday she rolled/);
+  await expect(end).toContainText("Nobody died");
+  await expect(end).not.toContainText(/sank/);
+  expect(errors).toEqual([]);
+});
+
+test("the Queen Elizabeth's What if: a little water and she stays upright (1.47)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-elizabeth").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("shipwreck-fire-water")).toBeVisible();
+  await page.getByTestId("whatif-water-little").click();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(
+    end.getByRole("heading", { name: "She stayed upright in the harbour!" })
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

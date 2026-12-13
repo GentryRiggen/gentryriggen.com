@@ -186,6 +186,8 @@ const SCENES = [
   "shipwreck-doria-hit",
   "shipwreck-stockholm-hit",
   "shipwreck-doria-ile",
+  "shipwreck-elizabeth-day",
+  "shipwreck-elizabeth-night",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
   "shipwreck-endurance",
@@ -639,6 +641,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-asphalt") &&
         !s.startsWith("shipwreck-doria") &&
         !s.startsWith("shipwreck-stockholm") &&
+        !s.startsWith("shipwreck-elizabeth") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
@@ -1621,4 +1624,57 @@ test.describe("Shipwreck budget: the dive", () => {
       expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
     });
   }
+});
+
+test.describe("Shipwreck budget: the Queen Elizabeth", () => {
+  test.setTimeout(420_000);
+
+  const at = async (page: Page, t: number) => {
+    await page.goto("/shipwreck?scene&ship=elizabeth&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    await page.evaluate((t) => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(t);
+      h.setCamera!("cinematic");
+    }, t);
+    await page.waitForTimeout(2500);
+    return measure(page, "__shipwreckRenderInfo");
+  };
+
+  test("the fire in Hong Kong harbour by day at the top tier: the fires, the fireboats both sides, the hills and the city", async ({
+    page,
+  }) => {
+    // 2 PM (shown 1620): the fires in four places, the hoses on from both
+    // sides (five fire draws), the harbour in one draw.
+    const m = await at(page, 1620);
+    record("shipwreck-elizabeth-day", m);
+    expect(m.calls, "shipwreck-elizabeth-day: draw calls").toBeLessThanOrEqual(
+      160
+    );
+    expect(
+      m.triangles,
+      "shipwreck-elizabeth-day: triangles"
+    ).toBeLessThanOrEqual(450_000);
+  });
+
+  test("her fire at night at the top tier: the glow, the city's lights", async ({
+    page,
+  }) => {
+    // 10 PM (shown 4500): the fire's height in the dark, her lean.
+    const m = await at(page, 4500);
+    record("shipwreck-elizabeth-night", m);
+    expect(
+      m.calls,
+      "shipwreck-elizabeth-night: draw calls"
+    ).toBeLessThanOrEqual(160);
+    expect(
+      m.triangles,
+      "shipwreck-elizabeth-night: triangles"
+    ).toBeLessThanOrEqual(450_000);
+  });
 });

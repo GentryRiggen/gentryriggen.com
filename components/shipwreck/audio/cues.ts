@@ -4,6 +4,8 @@ import type { ShipId, StormSpec } from "@/lib/shipwreck/ships/types";
 import { rampAt } from "@/lib/shipwreck/sim/waves";
 import { hitTimeS } from "@/lib/shipwreck/sim/run";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
+import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
+import { storyClockS } from "@/lib/shipwreck/ships/clockLapse";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import {
@@ -19,6 +21,7 @@ import {
   anyHoseOn,
   fireOutT,
   flameIntensity,
+  HARBOUR_FIRE,
 } from "@/components/shipwreck/scene/fireEffects";
 
 /** Every one-shot the night can make. No voices of any kind. */
@@ -330,6 +333,16 @@ export const TRIUMPH_FIRE_BED = 0.5;
 /** When her fire is out (her story's hoses stop: 8 PM). */
 const PIER_FIRE_OUT_T = fireOutT(normandie.hoses);
 
+/**
+ * The Queen Elizabeth's fire in Hong Kong harbour: as the Normandie's (no
+ * crash at the start, no boats, nothing fired; her list creaks), her fire
+ * and the fireboats' hoses beds. Her fire roars on all night, on her story
+ * clock (`storyClockS`).
+ */
+export const ELIZABETH_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
+  NORMANDIE_EVENT_CUES;
+const HARBOUR_HOSES_OFF_T = storyClockS(elizabeth, fireOutT(elizabeth.hoses));
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -345,6 +358,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "triumph") return TRIUMPH_EVENT_CUES;
   if (ship === "endurance") return ENDURANCE_EVENT_CUES;
   if (ship === "doria") return DORIA_EVENT_CUES;
+  if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -431,6 +445,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "normandie",
   "heritage",
   "doria",
+  "elizabeth",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
@@ -787,7 +802,13 @@ export function createCueScheduler(
           ? flameIntensity(i.t, PIER_FIRE_OUT_T)
           : ship === "triumph" && !i.noFire
             ? TRIUMPH_FIRE_BED * fireGlowAt(i.t)
-            : 0;
+            : ship === "elizabeth"
+              ? flameIntensity(
+                  storyClockS(elizabeth, i.t),
+                  HARBOUR_HOSES_OFF_T,
+                  HARBOUR_FIRE
+                )
+              : 0;
       bed.hose = f && anyHoseOn(f.hoseM3s) ? 1 : 0;
 
       const offshore = ship === "carpathia";

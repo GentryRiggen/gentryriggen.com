@@ -1,5 +1,6 @@
 import {
   SHIP_IDS,
+  SHIPS,
   WRECK_IDS,
   specFor,
   type ShipId,
@@ -83,6 +84,7 @@ const IN_FIRE: Record<Other, string> = {
   endurance: "floated",
   doria: "aground",
   stockholm: "floated",
+  elizabeth: "aground",
 };
 
 const IN_WRECK: Record<OtherWreck, string> = {
@@ -100,6 +102,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   arizona: "aground",
   endurance: "floated",
   doria: "floated",
+  elizabeth: "aground",
 };
 
 function run(ship: ShipId, wreck: WreckId) {
@@ -147,10 +150,20 @@ describe("the Normandie in every wreck (R19)", () => {
     (id) => {
       const { spec, tr } = run("normandie", id);
       expect(tr.outcome).toBe(IN_WRECK[id as OtherWreck]);
-      // No hoses, no sea cocks, the story's own step.
-      expect(spec.hoses).toBeUndefined();
-      expect(spec.seaCocks).toBeUndefined();
-      expect(spec.slowOnFloor).toBeUndefined();
+      // No hoses, no sea cocks, the story's own step: except in the other
+      // fire (the Queen Elizabeth's), where the fireboats' hoses play on
+      // her too (`hosesFor`) and her sea cocks open at its time.
+      if (id === "elizabeth") {
+        expect(spec.hoses?.map((h) => h.id)).toEqual(
+          SHIPS.elizabeth.hoses!.map((h) => h.id)
+        );
+        // Her own sea cocks, opened at the story's time (its What if).
+        expect(spec.seaCocks?.[0].t).toBe(SHIPS.elizabeth.seaCocks![0].t);
+      } else {
+        expect(spec.hoses).toBeUndefined();
+        expect(spec.seaCocks).toBeUndefined();
+        expect(spec.slowOnFloor).toBeUndefined();
+      }
     },
     300_000
   );

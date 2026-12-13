@@ -53,7 +53,7 @@ interface CruiseTerminalProps extends TerminalOptions {
   fromT: number;
 }
 
-function windowTexture(): CanvasTexture | null {
+export function windowTexture(): CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const n = 32;
   const c = document.createElement("canvas");

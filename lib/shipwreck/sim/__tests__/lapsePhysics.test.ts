@@ -91,6 +91,54 @@ describe("lapse physics (the Andrea Doria's R5)", () => {
     expect(lapseRun(shownOnly, [late], {}).openings[0]).toBe(late);
   });
 
+  it("moves her hoses, sea cocks, drift path and blackout onto her clock (the Queen Elizabeth's, 1.47)", () => {
+    const fire: ShipSpec = {
+      ...lapsed,
+      hoses: [
+        {
+          id: "h",
+          side: "port",
+          into: ["x"],
+          fromT: 900,
+          toT: 1100,
+          m3s: 0.1,
+        },
+      ],
+      seaCocks: [{ ...HOLE, t: 900 }],
+      headway: { startMs: 0, path: [[900, 0, 0, 0]] },
+      blackout: {
+        compartmentId: "stbd",
+        depthM: 2,
+        emergencyLight: 0,
+        atT: 900,
+      },
+      aground: {
+        restDeg: 75,
+        minListDeg: 45,
+        pace: [[900, 75]],
+        paceFromStart: true,
+      },
+    };
+    const run = lapseRun(fire, [], {});
+    const clock = storyClockS(fire, 900);
+    expect(clock).toBe(2100);
+    expect(run.spec.hoses![0].fromT).toBe(clock);
+    expect(run.spec.hoses![0].toT).toBe(storyClockS(fire, 1100));
+    expect(run.spec.seaCocks![0].t).toBe(clock);
+    expect(run.spec.headway!.path![0][0]).toBe(clock);
+    expect(run.spec.blackout!.atT).toBe(clock);
+    // `paceFromStart`: the pace's times are the rule's own lengths, kept.
+    expect(run.spec.aground!.pace[0][0]).toBe(900);
+    // An `aground` paced from the first event is still refused.
+    expect(() =>
+      lapseRun(
+        { ...fire, aground: { ...fire.aground!, paceFromStart: undefined } },
+        [],
+        {}
+      )
+    ).toThrow(/aground/);
+  });
+
   it("refuses a story it cannot run on one clock", () => {
     const pumped: ShipSpec = {
       ...lapsed,

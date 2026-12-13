@@ -238,5 +238,13 @@
   "shipwreck-doria-ile": {
     "calls": 61,
     "triangles": 196835
+  },
+  "shipwreck-elizabeth-day": {
+    "calls": 66,
+    "triangles": 304319
+  },
+  "shipwreck-elizabeth-night": {
+    "calls": 68,
+    "triangles": 304319
   }
 }
