@@ -115,6 +115,36 @@ should be generic enough that the theme can widen later.
   their other upgrade badges. In the battle: tap the mech, the slots it
   can step to show a steady dashed MOVE outline (apart from the attack
   targets), tap one; the mech stays picked up to fire.
+- **Orders (0.9.0):** one-shot tactic cards with no body, for deck
+  variety. Played from the hand for power at a legal target, an order
+  resolves at once and goes to its side's discard pile, face-up to both
+  sides (the battle flashes it for a moment). Orders can't be upgraded:
+  upgrade offers never pick one and `upgradeTracks` gives none. Every
+  order needs a legal target, worked out from public information only.
+
+  | Order        | Cost | Does                                                                   | Legal target                                    |
+  | ------------ | ---- | ---------------------------------------------------------------------- | ----------------------------------------------- |
+  | Scan         | 1    | reveals every enemy mech in a lane, Stalkers too; draw 1               | a lane not already all face-up                  |
+  | Overcharge   | 1    | +2 attack on that mech's next shot this turn (fades at end of turn)    | one of your ready mechs not already overcharged |
+  | EMP          | 2    | jammed: no firing, stepping or return fire until its owner's turn ends | a revealed enemy mech that can fire, not jammed |
+  | Field Repair | 2    | up to 4 hull on a mech, or 3 on your Walker (never past max)           | a damaged mech of yours, or your damaged Walker |
+  | Barrage      | 3    | 2 damage to every enemy mech in a lane, hidden ones too (hits reveal)  | a lane with an enemy mech in sight              |
+
+  Rulings: a jammed mech does **not** return fire (so an EMP also buys a
+  free hit this turn); the jam lasts through its owner's next turn and
+  ends as that turn ends, with a steady JAMMED badge. Only a revealed mech
+  can be jammed, so a face-down card never is. Barrage was 1 damage in
+  the first cut: the sims had it worth far less than the Brawler it
+  replaced (35%); at 2 it is about level (49%). An empty-looking lane is a
+  legal Scan (a Stalker may be there) but not a Barrage. An order's
+  target shows to the other side, except an unseen Stalker (nothing
+  shows); the AI never needs it (an Overcharge fades before it moves).
+  Cards: dark faces with an ORDER tag and flat icons. Tap one and its
+  targets get a steady highlight with a preview; a lane order lights
+  both slots of each legal lane. Save schema 3 (orders in decks, hands,
+  offers and discard piles; `jammed` and `boost` on mechs); a schema 2
+  save reads them as none.
+
 - **AI:** greedy, one action at a time, scored on public info only (it never
   peeks at hidden cards; the no-peek test swaps face-down cards and moves
   unseen Stalkers, with Legs on both sides); seeded RNG for shuffles and
@@ -126,13 +156,21 @@ should be generic enough that the theme can widen later.
   more the dearer it is (more again with a Drone Bay to use it), Spotters
   go where face-down cards are, Scouts ping lanes that look empty (where a
   Stalker would be), and a Drone Bay is worth what it has revealed to
-  shoot at.
+  shoot at. Orders are scored on what they do, less 0.55 a point of power
+  (so deploys usually come first): Scan for what it names plus the draw,
+  EMP for the shots it stops plus the free hits it opens, Field Repair for
+  the hull (more when it saves the mech), Overcharge for how much better
+  that mech's best shot gets, Barrage for each hit and what it shows.
 
 ## The run
 
 - 6 battles, ending with a boss admiral.
 - After each win pick 1 of 3: upgrade a mech along its fixed track (Guns
   I→II, Plating I→II, Legs), add a card, or repair the Command Walker.
+  About half the recruit offers put an order in the last place (0.9.0).
+- The starter deck has one Scan in place of a Decoy (0.9.0). Captain
+  Okoro brings Scan and EMP, General Varga a Barrage, Warlord Kessra
+  Overcharge, Field Repair and EMP.
 - Colonel Harrow (battle 4), General Varga and the boss each bring one
   card with Legs.
 - Lose: run over, summary, start again. Mid-run save (iOS kills backgrounded
@@ -154,8 +192,8 @@ portrait on an iPhone and on an iPad.
    bombard; greedy AI; bot-vs-bot sim in `jest.sims.js`; win/lose + play
    again; hit flash, sink and reveal flip. Tap to act (no drag), legal
    targets glow with a damage preview, pattern glyph on each card.
-3. Stalker, Drone Bay, Spotter (0.6.0); orders (Sonar, Torpedo, Repair,
-   Decoy) later.
+3. Stalker, Drone Bay, Spotter (0.6.0); orders (0.9.0: Scan, EMP, Field
+   Repair, Overcharge, Barrage).
 4. The run: 6 battles, Command Walker hull carried, rewards, mid-run save; list on
    the home page.
 5. Upgrade tracks: Guns and Plating (0.4.0), Legs and an AI that values

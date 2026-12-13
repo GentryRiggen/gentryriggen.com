@@ -15,6 +15,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.9.0",
+    date: "2026-12-13",
+    title: "Orders",
+    highlights: [
+      "New kind of card: orders. They have no mech. Play one for power and it happens at once, then it's used up. Orders are dark cards with an ORDER tag",
+      "Scan (1 power): shows every enemy mech in one lane, hidden Stalkers too, and you draw a card",
+      "EMP (2): pick an enemy mech you can see. It can't fire, step or hit back until its next turn is over. It wears a JAMMED badge until then",
+      "Field Repair (2): up to 4 hull back on one of your mechs, or 3 on your Walker",
+      "Overcharge (1): one of your ready mechs hits 2 harder on its next shot this turn",
+      "Barrage (3): 2 damage to every enemy mech in one lane, even hidden ones, and they show",
+      "Tap an order and the places it can go light up, with what it would do there. When anyone plays an order, it shows face-up for a moment, so you always see what they played",
+      "Your starting deck swaps a Holo Decoy for a Scan. Recruits after a win sometimes offer an order. Orders can't be upgraded",
+      "Captain Okoro scans and jams, General Varga brings a Barrage, and Warlord Kessra has a few tricks too. Commanders have something to say when you play a big order, and when they play theirs",
+      "How to play has a new Orders page",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2026-12-13",
     title: "Commanders",
