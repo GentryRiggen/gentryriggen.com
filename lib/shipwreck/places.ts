@@ -52,6 +52,7 @@ import {
 } from "./ships/endurance";
 import { DORIA_HIT_X, doria } from "./ships/doria";
 import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
+import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -249,6 +250,14 @@ export const STOCKHOLM_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Queen Elizabeth's places. */
+export const ELIZABETH_PLACE_IDS = [
+  "bridge",
+  "main-lounge",
+  "engine-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -269,7 +278,8 @@ export type PlaceId =
   | (typeof TRIUMPH_PLACE_IDS)[number]
   | (typeof ENDURANCE_PLACE_IDS)[number]
   | (typeof DORIA_PLACE_IDS)[number]
-  | (typeof STOCKHOLM_PLACE_IDS)[number];
+  | (typeof STOCKHOLM_PLACE_IDS)[number]
+  | (typeof ELIZABETH_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1858,6 +1868,69 @@ export const STOCKHOLM_PLACES: Record<
   },
 };
 
+/**
+ * The Queen Elizabeth's places, from her data (ships/elizabeth.ts) and
+ * model: her wheelhouse at the boat house's front (bridge box 78..92), her
+ * main lounge on the promenade deck between her funnels (the fires broke
+ * out in several places at once [OLM]: it is one of her burning decks),
+ * her forward engine room and her forward funnel. Plain facts; the fire's
+ * cause is only in the parent line and the help.
+ */
+const QE_BRIDGE_X = 86;
+const QE_LOUNGE_X = 6;
+const QE_FUNNEL = elizabeth.funnels[0];
+const qeMid = (id: string) => {
+  const c = elizabethComp(id);
+  return Math.round(((c.fromX + c.toX) / 2) * 10) / 10;
+};
+
+export const ELIZABETH_PLACES: Record<
+  (typeof ELIZABETH_PLACE_IDS)[number],
+  Place
+> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "The room of windows at the front of her top deck, where she was steered from. In the war she raced across the ocean alone, too fast for submarines to catch.",
+    at: [QE_BRIDGE_X, 0, deckZAt("Sun", QE_BRIDGE_X, elizabeth) + 1.6],
+    floorZ: deckZAt("Sun", QE_BRIDGE_X, elizabeth),
+    compartmentId: null,
+    interior: true,
+    view: [-18, -20, 8],
+  },
+  "main-lounge": {
+    id: "main-lounge",
+    label: "Main Lounge",
+    fact: "Her big lounge, with tall windows and wood panels. On her last day, fires broke out in several places at once, and her top decks burned.",
+    at: [QE_LOUNGE_X, 0, deckZAt("Promenade", QE_LOUNGE_X, elizabeth) + 2],
+    floorZ: deckZAt("Promenade", QE_LOUNGE_X, elizabeth),
+    compartmentId: null,
+    boxId: "promenade",
+    interior: true,
+    view: [-20, -26, 8],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "Steam from her boilers spun giant turbines here. They turned her four propellers, each one taller than two grown-ups.",
+    at: [qeMid("er-fwd"), 0, 6],
+    floorZ: deckZAt("Tank top", qeMid("er-fwd"), elizabeth),
+    compartmentId: "er-fwd",
+    interior: true,
+    view: [-14, -20, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "She had two funnels, one fewer than her older sister the Queen Mary. They stood up on their own, with no wires holding them.",
+    at: [QE_FUNNEL.x, 0, (QE_FUNNEL.baseZ + QE_FUNNEL.topZ) / 2],
+    floorZ: QE_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-24, -30, 8],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -1883,6 +1956,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   endurance: ENDURANCE_PLACE_IDS.map((id) => ENDURANCE_PLACES[id]),
   doria: DORIA_PLACE_IDS.map((id) => DORIA_PLACES[id]),
   stockholm: STOCKHOLM_PLACE_IDS.map((id) => STOCKHOLM_PLACES[id]),
+  elizabeth: ELIZABETH_PLACE_IDS.map((id) => ELIZABETH_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

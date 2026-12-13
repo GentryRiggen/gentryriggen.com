@@ -36,6 +36,7 @@ import Convoy from "./Convoy";
 import Effects from "./Effects";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
+import HongKongHarbour from "./HongKongHarbour";
 import AirRaid from "./AirRaid";
 import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
@@ -332,6 +333,11 @@ export default function NightScene({
             runtime={runtime}
           />
         )}
+        {/* Hong Kong harbour (the Queen Elizabeth's story): the green
+            hills, the city lighting up at dusk, junks at anchor. */}
+        {story === "elizabeth" && (
+          <HongKongHarbour store={store} runtime={runtime} />
+        )}
         {spec.hoses && (
           <FireAtPier
             key={`fire-${spec.id}`}
@@ -339,6 +345,7 @@ export default function NightScene({
             runtime={runtime}
             spec={spec}
             headingDeg={real.headingDeg ?? 90}
+            story={story}
           />
         )}
         {/* The air raid at Pearl Harbor: the harbour and the Vestal in her

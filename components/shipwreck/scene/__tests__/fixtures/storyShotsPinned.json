@@ -2680,5 +2680,110 @@
   ],
   "fitzgerald/doria/listing/doria-wreck/2400": [
     -26.097, -8, 115.818, 56.398, -10, 12.829
+  ],
+  "elizabeth/elizabeth/broken/harbour-fire/40": [
+    -230.895, 80, 311.222, 39.903, 32, 10.608
+  ],
+  "elizabeth/elizabeth/afloat/harbour-boats/2400": [
+    -54.467, 24, -157.898, 39.903, 34, 10.608
+  ],
+  "elizabeth/elizabeth/listing/harbour-night/40": [
+    -292.453, 30, 16.925, 30, 22, 12
+  ],
+  "elizabeth/elizabeth/broken/harbour-roll/2400": [
+    -61.319, 50, 368.175, 31.392, 12, 21.903
+  ],
+  "elizabeth/elizabeth/afloat/harbour-rest/40": [
+    -126.883, 120, 290.904, 30, 2, 12
+  ],
+  "titanic/elizabeth/listing/harbour-fire/2400": [
+    -230.895, 80, 311.222, 39.903, 32, 10.608
+  ],
+  "titanic/elizabeth/broken/harbour-boats/40": [
+    -54.467, 24, -157.898, 39.903, 34, 10.608
+  ],
+  "titanic/elizabeth/afloat/harbour-night/2400": [
+    -292.453, 30, 16.925, 30, 22, 12
+  ],
+  "titanic/elizabeth/listing/harbour-roll/40": [
+    -61.319, 50, 368.175, 31.392, 12, 21.903
+  ],
+  "titanic/elizabeth/broken/harbour-rest/2400": [
+    -130.285, 120, 290.96, 26.598, 2, 12.055
+  ],
+  "carpathia/elizabeth/afloat/harbour-fire/40": [
+    -230.895, 80, 311.222, 39.903, 32, 10.608
+  ],
+  "carpathia/elizabeth/listing/harbour-boats/2400": [
+    -54.467, 24, -157.898, 39.903, 34, 10.608
+  ],
+  "carpathia/elizabeth/broken/harbour-night/40": [
+    -292.453, 30, 16.925, 30, 22, 12
+  ],
+  "carpathia/elizabeth/afloat/harbour-roll/2400": [
+    -61.319, 50, 368.175, 31.392, 12, 21.903
+  ],
+  "carpathia/elizabeth/listing/harbour-rest/40": [
+    -125.699, 120, 293.764, 31.185, 2, 14.86
+  ],
+  "concordia/elizabeth/broken/harbour-fire/2400": [
+    -278.19, 88.383, 363.723, 39.903, 32, 10.608
+  ],
+  "concordia/elizabeth/afloat/harbour-boats/40": [
+    -70.949, 24, -187.327, 39.903, 34, 10.608
+  ],
+  "concordia/elizabeth/listing/harbour-night/2400": [
+    -348.768, 31.397, 17.785, 30, 22, 12
+  ],
+  "concordia/elizabeth/broken/harbour-roll/40": [
+    -77.51, 56.637, 428.651, 31.392, 12, 21.903
+  ],
+  "concordia/elizabeth/afloat/harbour-rest/2400": [
+    -154.283, 140.608, 339.614, 30, 2, 12
+  ],
+  "normandie/elizabeth/listing/harbour-fire/40": [
+    -230.895, 80, 311.222, 39.903, 32, 10.608
+  ],
+  "normandie/elizabeth/broken/harbour-boats/2400": [
+    -54.467, 24, -157.898, 39.903, 34, 10.608
+  ],
+  "normandie/elizabeth/afloat/harbour-night/40": [
+    -292.453, 30, 16.925, 30, 22, 12
+  ],
+  "normandie/elizabeth/listing/harbour-roll/2400": [
+    -61.319, 50, 368.175, 31.392, 12, 21.903
+  ],
+  "normandie/elizabeth/broken/harbour-rest/40": [
+    -130.285, 120, 290.96, 26.598, 2, 12.055
+  ],
+  "heritage/elizabeth/afloat/harbour-fire/2400": [
+    -230.895, 80, 311.222, 39.903, 32, 10.608
+  ],
+  "heritage/elizabeth/listing/harbour-boats/40": [
+    -54.467, 24, -157.898, 39.903, 34, 10.608
+  ],
+  "heritage/elizabeth/broken/harbour-night/2400": [
+    -292.453, 30, 16.925, 30, 22, 12
+  ],
+  "heritage/elizabeth/afloat/harbour-roll/40": [
+    -61.319, 50, 368.175, 31.392, 12, 21.903
+  ],
+  "heritage/elizabeth/listing/harbour-rest/2400": [
+    -125.699, 120, 293.764, 31.185, 5.077, 14.86
+  ],
+  "fitzgerald/elizabeth/broken/harbour-fire/40": [
+    -230.895, 80, 311.222, 39.903, 32, 10.608
+  ],
+  "fitzgerald/elizabeth/afloat/harbour-boats/2400": [
+    -54.467, 24, -157.898, 39.903, 34, 10.608
+  ],
+  "fitzgerald/elizabeth/listing/harbour-night/40": [
+    -292.453, 30, 16.925, 30, 22, 12
+  ],
+  "fitzgerald/elizabeth/broken/harbour-roll/2400": [
+    -61.319, 50, 368.175, 31.392, 12, 21.903
+  ],
+  "fitzgerald/elizabeth/afloat/harbour-rest/40": [
+    -126.883, 120, 290.904, 30, 2, 12
   ]
 }

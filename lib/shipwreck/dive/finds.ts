@@ -1223,6 +1223,87 @@ const DORIA: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Queen Elizabeth's finds as she lay on her right (starboard) side in
+ * Victoria Harbour after the fire, before she was cut up: her starboard
+ * side is in the water and the mud, her port side out of it, so her finds
+ * are on her starboard side (lie.ts hides any a rest leaves out of the
+ * water). Look-only: what was later saved from her is told in the facts
+ * [WP-QE].
+ */
+const ELIZABETH: readonly DiveFind[] = [
+  {
+    id: "anchor",
+    name: "Her anchor",
+    line: "Her big anchor, tucked in at her bow on her right side.",
+    fact: "One of her anchors was saved from the wreck, with big metal letters Q and E from her name. They were put on show in America.",
+    // elizabethRecipe.ts anchors: x stem − 11 = 148.2, z sheerZ − 3.6 =
+    // 28.05, starboard 6.62 m out (halfBreadthAt).
+    where: { on: "hull", x: 148.2, y: -6.7, z: 28 },
+    look: "anchor",
+    inModel: true,
+    source: S.elizabethW,
+  },
+  {
+    id: "propeller",
+    name: "A propeller",
+    line: "One of her four big propellers, on her right side.",
+    fact: "In 1940, in the war, she raced in secret from Scotland to New York with no passengers, to keep her safe from enemy bombs.",
+    // elizabethRecipe.ts propellers: the starboard outer hub [AP + 36 =
+    // −111, −11.6, 3.6].
+    where: { on: "hull", x: -111, y: -11.6, z: 3.6 },
+    look: "propeller",
+    inModel: true,
+    source: S.elizabethW,
+  },
+  {
+    id: "windows",
+    name: "Her long windows",
+    line: "A row of windows along her lounges, black with soot from the fire.",
+    fact: "Her new owner bought her to be a floating university, the Seawise University, sailing round the world with students.",
+    // elizabethRecipe.ts sideRow (main deck lounges): Top(x) + 1.7 =
+    // 30.3, her side 18 m out amidships (x 6, the main lounge).
+    where: { on: "hull", x: 6, y: -17.9, z: 30.3 },
+    look: "window",
+    inModel: true,
+    source: S.elizabethW,
+  },
+  {
+    id: "plaques",
+    name: "Fire plaques",
+    line: "Brass fire plaques on a wall in her lounges.",
+    fact: "Two of her brass fire plaques were saved from the wreck. Now they hang in a boat club in Hong Kong.",
+    // In her promenade lounges on the starboard side (ours: x −40, the
+    // promenade deck 31.8 m, 2 m inside her side).
+    where: { on: "hull", x: -40, y: -16, z: 33 },
+    look: "plaque",
+    source: S.elizabethW,
+  },
+  {
+    id: "funnels",
+    name: "Her funnels",
+    line: "Her two big funnels, lying on their sides in the water.",
+    fact: "Her designers left out a third funnel, to make more room on her decks for people and things.",
+    // spec.funnels[0] (x 34, from the sun deck at 38 m to 59.5 m): its
+    // starboard side low down (5.5 m out of the 5.6 m half-width).
+    where: { on: "hull", x: 34, y: -5.5, z: 42 },
+    look: "funnel",
+    inModel: true,
+    source: S.elizabethW,
+  },
+  {
+    id: "boilers",
+    name: "Her boilers",
+    line: "Deep inside her, the big boilers that made steam for her engines.",
+    fact: "When she was cut up, her keel, boilers and engines were left on the harbour floor. Land was later built over the place.",
+    // In her boiler rooms (ours: x −60, low inside her, on the centre
+    // line).
+    where: { on: "hull", x: -60, y: 0, z: 8 },
+    look: "boiler",
+    source: S.elizabethW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1242,6 +1323,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   wonder: WONDER,
   endurance: ENDURANCE,
   doria: DORIA,
+  elizabeth: ELIZABETH,
 };
 
 const NONE: readonly DiveFind[] = [];

@@ -59,6 +59,7 @@ import {
   poseidonSternView,
 } from "./poseidonShots";
 import { normandieBridgeView, normandieSternView } from "./normandieShots";
+import { elizabethBridgeView, elizabethSternView } from "./harbourShots";
 import {
   asphaltBridgeView,
   asphaltSternView,
@@ -753,6 +754,7 @@ function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonBridgeView(ctx);
   if (hasCruiseDeckViews(ctx.hull ?? ctx.ship)) return cruiseBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
   const b = ctx.bodies.find((x) => x.part === "bow") ?? ctx.bodies[0];
@@ -808,6 +810,7 @@ function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "poseidon") return poseidonSternView(ctx);
   if (hasCruiseDeckViews(ctx.hull ?? ctx.ship)) return cruiseSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieSternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);
   const b = ctx.bodies.find((x) => x.part === "stern") ?? ctx.bodies[0];

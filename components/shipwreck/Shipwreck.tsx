@@ -204,6 +204,11 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // middle, along her boat deck (her port boats still in their davits) to
   // her bow.
   doria: { target: [20, 0, 12], cam: [-70, 30, 70] },
+  // On her starboard side at 75° on the harbour floor, her port side and
+  // bottom up, her decks and funnels flat over the water: the Normandie's
+  // view mirrored, from off her stern quarter and above her port side
+  // (the frame rolls with her: "up" is mostly +y, her deck side +z).
+  elizabeth: { target: [10, 0, 8], cam: [-250, 170, 250] },
 };
 
 /**

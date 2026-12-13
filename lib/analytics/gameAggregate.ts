@@ -304,6 +304,7 @@ const SHIPWRECK_SHIP_ORDER = [
   "endurance",
   "doria",
   "stockholm",
+  "elizabeth",
 ];
 
 function averageByShip(

@@ -1,5 +1,6 @@
 import {
   SHIP_IDS,
+  SHIPS,
   WRECK_IDS,
   doria,
   specFor,
@@ -105,6 +106,7 @@ const IN_DORIA: Record<Exclude<ShipId, "doria">, Outcome> = {
   arizona: "floated",
   endurance: "sank",
   stockholm: "floated",
+  elizabeth: "floated",
 };
 
 const DORIA_IN: Record<Exclude<WreckId, "doria">, Outcome> = {
@@ -122,6 +124,7 @@ const DORIA_IN: Record<Exclude<WreckId, "doria">, Outcome> = {
   normandie: "aground",
   arizona: "aground",
   endurance: "sank",
+  elizabeth: "aground",
 };
 
 const STOCKHOLM_IN: Record<WreckId, Outcome> = {
@@ -140,6 +143,7 @@ const STOCKHOLM_IN: Record<WreckId, Outcome> = {
   arizona: "aground",
   endurance: "sank",
   doria: "floated",
+  elizabeth: "aground",
 };
 
 function run(ship: ShipId, wreck: WreckId) {
@@ -185,8 +189,9 @@ describe("the Andrea Doria in every other wreck (R7)", () => {
     (wreck) => {
       const { spec, tr } = run("doria", wreck);
       expect(tr.outcome).toBe(DORIA_IN[wreck as Exclude<WreckId, "doria">]);
-      // Another story's clock: no lapse physics of hers.
-      expect(spec.lapsePhysics).toBeUndefined();
+      // The story's own clock: lapse physics only where the story has
+      // them (the Queen Elizabeth's harbour fire).
+      expect(spec.lapsePhysics).toBe(SHIPS[wreck].lapsePhysics);
     },
     120_000
   );

@@ -20,26 +20,26 @@ import {
 import { useStore } from "zustand";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
-import type { ShipSpec } from "@/lib/shipwreck/ships/types";
+import { storyClockS } from "@/lib/shipwreck/ships/clockLapse";
+import type { ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { shipToThreeInto, type V3 } from "./cameraMath";
 import {
   arcPlans,
   arcPoint,
   FIRE_COUNTS,
-  FIRE_CONTROL_S,
-  FIRE_DAMP_S,
   FIREBOAT,
   FIREBOAT_AWAY_M,
-  fireboatAway,
+  fireboatSideAway,
   fireboatSpots,
+  fireLookFor,
   fireOutT,
   fireSpots,
   flameIntensity,
   hoseStrength,
+  PIER_FIRE,
   smokeIntensity,
-  SMOKE_DRIFT_MS,
-  SMOKE_RISE_MS,
+  smokeWet,
   spotLevel,
   windToThree,
   type ArcPlan,
@@ -59,7 +59,13 @@ import type { SceneRuntime } from "./runtime";
  * with her pose (her list); the arcs leave world-fixed nozzles and land on
  * her decks wherever they are now. Animation runs on the wall clock (the
  * smoke does not race at ×60); what burns, how hard and the hoses come
- * from shown time.
+ * from her story clock (`storyClockS`: shown time with no lapse).
+ *
+ * Her story picks the fire's look (`fireLookFor`): at Pier 88 the pier's
+ * hoses play on her starboard side; out in Hong Kong harbour (the Queen
+ * Elizabeth) fireboats lie on both sides, the fires start in several
+ * places at once, burn on after the hoses stop, and each side's boats
+ * back off as she heels toward them (`fireboatSideAway`): five draws.
  */
 
 interface FireAtPierProps {
@@ -68,6 +74,8 @@ interface FireAtPierProps {
   spec: ShipSpec;
   /** Her scene's heading (true °): the wind's way. */
   headingDeg: number;
+  /** Her wreck's story: the fire's look. */
+  story: WreckId;
 }
 
 const BILLBOARD_VERTEX = /* glsl */ `
@@ -313,24 +321,45 @@ export default function FireAtPier({
   runtime,
   spec,
   headingDeg,
+  story,
 }: FireAtPierProps) {
   const quality = useStore(store, (s) => s.quality);
   const reducedMotion = usePrefersReducedMotion();
   const counts = FIRE_COUNTS[quality];
-  const outT = useMemo(() => fireOutT(spec.hoses), [spec]);
+  const look = fireLookFor(story);
+  // At Pier 88 the pier's hoses; out in the harbour, fireboats both sides.
+  const atPier = look === PIER_FIRE;
+  // When the hoses stop, on her story clock (her spec's times are shown s).
+  const outT = useMemo(() => storyClockS(spec, fireOutT(spec.hoses)), [spec]);
   const layout = useMemo(() => pierLayout(spec), [spec]);
   const boatSpots = useMemo(() => fireboatSpots(spec, MAX_BOATS), [spec]);
-  const spots = useMemo(() => fireSpots(spec, FIRE_COUNTS.high.flames), [spec]);
+  const starboardSpots = useMemo(
+    () => (atPier ? [] : fireboatSpots(spec, MAX_BOATS, -1)),
+    [spec, atPier]
+  );
+  const spots = useMemo(
+    () => fireSpots(spec, FIRE_COUNTS.high.flames, look),
+    [spec, look]
+  );
   const plans = useMemo(
     () =>
-      arcPlans(spec, counts, {
-        apronY: layout.apronY,
-        roofZ: layout.ridgeZ,
-        deckZ: layout.deckZ,
-      }),
-    [spec, counts, layout]
+      arcPlans(
+        spec,
+        counts,
+        atPier
+          ? {
+              apronY: layout.apronY,
+              roofZ: layout.ridgeZ,
+              deckZ: layout.deckZ,
+            }
+          : null
+      ),
+    [spec, counts, layout, atPier]
   );
-  const wind = useMemo(() => windToThree(headingDeg), [headingDeg]);
+  const wind = useMemo(
+    () => windToThree(headingDeg, look.windFromDeg),
+    [headingDeg, look]
+  );
 
   // Materials: built once (a tier step rebuilds geometry, not programs).
   const mats = useMemo(() => {
@@ -419,6 +448,14 @@ export default function FireAtPier({
     m.name = "fireboats";
     return { geo, m };
   }, [boatSpots, counts.fireboats, mats]);
+  // Her starboard side's fireboats (out in the harbour only).
+  const starboardBoats = useMemo(() => {
+    if (starboardSpots.length === 0) return null;
+    const geo = fireboatGeometry(starboardSpots.slice(0, counts.fireboats));
+    const m = new Mesh(geo, mats.boat);
+    m.name = "fireboats-starboard";
+    return { geo, m };
+  }, [starboardSpots, counts.fireboats, mats]);
   useEffect(
     () => () => {
       flames.geo.dispose();
@@ -435,6 +472,7 @@ export default function FireAtPier({
   );
   useEffect(() => () => arcs.geo.dispose(), [arcs]);
   useEffect(() => () => boats.geo.dispose(), [boats]);
+  useEffect(() => () => starboardBoats?.geo.dispose(), [starboardBoats]);
 
   // The fire's glow on her, the pier, the water and the smoke's underside.
   const glow = useMemo(() => {
@@ -459,10 +497,11 @@ export default function FireAtPier({
   useFrame((state) => {
     const frame = runtime.frame;
     const s = store.getState();
-    const t = s.t;
+    // Her story clock: the fire's timeline and her hoses' times are on it.
+    const t = storyClockS(spec, s.t);
     const wall = state.clock.elapsedTime * (reducedMotion ? 0.5 : 1);
-    const flame = frame ? flameIntensity(t, outT) : 0;
-    const smokeK = frame ? smokeIntensity(t, outT) : 0;
+    const flame = frame ? flameIntensity(t, outT, look) : 0;
+    const smokeK = frame ? smokeIntensity(t, outT, look) : 0;
     const breakX = s.track?.breakX ?? null;
     const bodies = frame?.bodies ?? [];
     const bodyAt = (x: number): BodyPose | null => {
@@ -485,7 +524,7 @@ export default function FireAtPier({
     const fSize = flames.size.array as Float32Array;
     for (let i = 0; i < counts.flames; i += 1) {
       const spot: FireSpot = spots[i];
-      const lv = flame > 0 ? spotLevel(spot, t, outT) : 0;
+      const lv = flame > 0 ? spotLevel(spot, t, outT, look) : 0;
       const body = bodyAt(spot.x);
       if (lv <= 0.01 || !body) {
         fSize[i * 3] = 0;
@@ -533,7 +572,10 @@ export default function FireAtPier({
     // --- Smoke from what burns (or burnt), and steam where water lands.
     const n = counts.smoke;
     const nSteam = counts.steam;
-    const wet = smooth(FIRE_CONTROL_S, FIRE_CONTROL_S + FIRE_DAMP_S, t);
+    const wet = smokeWet(t, look);
+    // The fire lights its smoke from below: strongly at night, faintly
+    // by day (a story with days and nights, `runtime.days`).
+    const glowK = runtime.days ? 0.25 + 0.75 * (1 - runtime.days.day) : 1;
     // Spots that have caught (after the fire is out: every one that did).
     let caught = lit;
     if (caught === 0 && smokeK > 0)
@@ -567,17 +609,17 @@ export default function FireAtPier({
       shipToThreeInto(body, sp, p);
       const age = ph * life;
       const spread = (hash(i, 33) - 0.5) * age * 1.4;
-      const rise = SMOKE_RISE_MS * age * (1 - 0.3 * ph);
-      smoke.px[k] = p[0] + wind[0] * SMOKE_DRIFT_MS * age - wind[1] * spread;
+      const rise = look.smokeRiseMs * age * (1 - 0.3 * ph);
+      smoke.px[k] = p[0] + wind[0] * look.smokeDriftMs * age - wind[1] * spread;
       smoke.px[k + 1] = p[1] + 4 + rise;
       smoke.px[k + 2] =
-        p[2] + wind[1] * SMOKE_DRIFT_MS * age + wind[0] * spread;
+        p[2] + wind[1] * look.smokeDriftMs * age + wind[0] * spread;
       smoke.ps[k] = (14 + age * 2) * (0.8 + 0.4 * hash(i, 34));
       smoke.ps[k + 1] = hash(i, 35) * 6.283 + age * 0.03;
       smoke.ps[k + 2] = hash(i, 36);
       // Black-brown while it burns, greyer once wet; lit orange from below
       // by the fire, a little warm grey from the city's glow.
-      const under = flame * Math.pow(1 - ph, 4) * 0.55;
+      const under = flame * Math.pow(1 - ph, 4) * 0.55 * glowK;
       const base = 0.008 + 0.07 * wet;
       smoke.pc[i * 4] = base + 0.008 + 0.9 * under;
       smoke.pc[i * 4 + 1] = base + 0.006 + 0.28 * under;
@@ -661,11 +703,19 @@ export default function FireAtPier({
       smoke.size.needsUpdate = true;
     }
 
-    // --- The fireboats back off into the slip once the hoses stop.
-    const away = fireboatAway(t, outT);
+    // --- The fireboats back off once the hoses stop (into the slip at
+    // Pier 88), or, in the open harbour, sooner from a side she heels
+    // toward.
+    const listDeg = frame?.listDeg ?? 0;
+    const away = fireboatSideAway(t, outT, listDeg, 1, look);
     boats.m.position.z = -away;
-    // Gone up the river once they have backed off.
+    // Gone once they have backed off.
     boats.m.visible = away < FIREBOAT_AWAY_M - 1;
+    const awayS = fireboatSideAway(t, outT, listDeg, -1, look);
+    if (starboardBoats) {
+      starboardBoats.m.position.z = awayS;
+      starboardBoats.m.visible = awayS < FIREBOAT_AWAY_M - 1;
+    }
 
     // --- The arcs, while their hoses run.
     const S = counts.arcSegments;
@@ -679,7 +729,9 @@ export default function FireAtPier({
       if (strength <= 0 || !body) continue;
       // The nozzle (world-fixed; a fireboat's moves out with her).
       const a = scratch.a;
-      const fromY = plan.from[1] + (plan.boat !== null ? away : 0);
+      const fromY =
+        plan.from[1] +
+        (plan.boatSide === 1 ? away : plan.boatSide === -1 ? -awayS : 0);
       a[0] = plan.from[0];
       a[1] = plan.from[2];
       a[2] = -fromY;
@@ -747,6 +799,7 @@ export default function FireAtPier({
       <primitive object={flames.m} />
       <primitive object={arcs.m} />
       <primitive object={boats.m} />
+      {starboardBoats && <primitive object={starboardBoats.m} />}
       <primitive object={glow} />
     </>
   );

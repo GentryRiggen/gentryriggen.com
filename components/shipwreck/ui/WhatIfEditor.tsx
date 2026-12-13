@@ -40,6 +40,7 @@ import {
   FIRE_WATER_CHOICES,
   MINE_TOGGLES,
   SEA_COCKS_TOGGLE,
+  seaCocksToggleFor,
   FIRE_NEVER_STARTS_TOGGLE,
   ICE_LETS_GO_TOGGLE,
   STORM_LABEL,
@@ -246,6 +247,21 @@ function wordsOf(spec: ShipSpec) {
         go: "Go: start the night with these tears",
       };
     case "fire":
+      // The fire in Hong Kong harbour (the Queen Elizabeth's, or a ship in
+      // it): the Normandie's choices, the sea in place of the river.
+      if ((spec.story ?? spec.id) === "elizabeth")
+        return {
+          lead: "Choose how much water the fireboats spray, and her sea cocks. Will she roll over?",
+          group: "The water and her sea cocks",
+          diagram: `${spec.name}'s side, bow to the right. Red: the doors and windows low on her side where the sea can come in, and her sea cocks when they are open.`,
+          note: "Stern ← · → Bow. The fireboats spray water on her top decks. Red: where the sea can come in low down. White lines: watertight walls.",
+          real: "Like the real day",
+          realAria:
+            "Like the real day: the real amount of water, her sea cocks shut",
+          clear: "",
+          icon: "fire" as const,
+          go: "Go: start the fires with these choices",
+        };
       // The fire at Pier 88 (her own story or a ship in it): no spots to
       // tap, only the water poured on her and her sea cocks (spec R17).
       return {
@@ -937,7 +953,7 @@ export default function WhatIfEditor({
                 role="switch"
                 aria-checked={seaCocks}
                 data-testid="whatif-sea-cocks"
-                aria-label={SEA_COCKS_TOGGLE.aria(seaCocks)}
+                aria-label={seaCocksToggleFor(spec).aria(seaCocks)}
                 aria-describedby={`${helpId}-sea-cocks`}
                 onClick={() => setSeaCocks((v) => !v)}
                 className={`${seaCocks ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
@@ -962,7 +978,7 @@ export default function WhatIfEditor({
                 id={`${helpId}-sea-cocks`}
                 className="text-center text-xs leading-snug text-slate-300"
               >
-                {SEA_COCKS_TOGGLE.help}
+                {seaCocksToggleFor(spec).help}
               </p>
             </div>
           </div>

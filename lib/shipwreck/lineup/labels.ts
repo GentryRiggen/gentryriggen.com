@@ -55,9 +55,11 @@ const EDGE = 6;
  *  shortest ship in the row is named however small (the 44 m Endurance
  *  standing is about 25 px tall, 1.44), last, so only where there is room.
  *  30 px since the Andrea Doria and the Stockholm widened the row (1.45),
- *  so the 160 m Stockholm and the Carpathia lying down keep their names. */
-const MIN_W = 30;
-const MIN_H = 48;
+ *  so the 160 m Stockholm and the Carpathia lying down keep their names;
+ *  27 px wide and 46 px tall since the Queen Elizabeth lengthened it
+ *  (1.47), for the Stockholm lying and the American Heritage standing. */
+const MIN_W = 27;
+const MIN_H = 46;
 /** Rows a crowded name may lift before it gives way (six: the short
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the

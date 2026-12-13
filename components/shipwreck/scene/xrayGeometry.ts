@@ -1399,6 +1399,9 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // follow-up).
   doria: {},
   stockholm: {},
+  // None yet: her X-ray shows her spaces' water (her rooms are a
+  // follow-up).
+  elizabeth: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

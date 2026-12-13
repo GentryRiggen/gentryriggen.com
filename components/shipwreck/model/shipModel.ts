@@ -50,6 +50,7 @@ import { triumphRecipe } from "./triumphRecipe";
 import { isIconClass } from "@/lib/shipwreck/ships/icon";
 import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
+import { elizabethRecipe } from "./elizabethRecipe";
 import { enduranceRecipe } from "./enduranceRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
 import { doriaRecipe } from "./doriaRecipe";
@@ -281,6 +282,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "triumph",
     "endurance",
     "doria",
+    "elizabeth",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -331,7 +333,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                           ? doriaRecipe(spec, id)
                                           : spec.id === "stockholm"
                                             ? stockholmRecipe(spec)
-                                            : titanicRecipe(spec);
+                                            : spec.id === "elizabeth"
+                                              ? elizabethRecipe(spec, id)
+                                              : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

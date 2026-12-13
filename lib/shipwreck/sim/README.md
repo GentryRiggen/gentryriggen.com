@@ -1062,15 +1062,21 @@ real physics), so `lapsePhysics: true` runs her on her clock instead
 
 - Her spec's times stay shown seconds, as every ship's. The run moves
   every time it can have onto her clock (`storyClockS`): her openings'
-  `t`, her scripted events', her headway's `profile` and `turn`, `endS`,
-  `shelter` and the run's `endT`.
+  `t`, her scripted events', her headway's `profile`, `turn` and drift
+  `path`, her hoses' `fromT` and `toT`, her sea cocks' `t`, her
+  `blackout.atT`, `endS`, `shelter` and the run's `endT` (the hoses, sea
+  cocks, path and blackout since the Queen Elizabeth, 1.47).
+- `aground` runs only with `paceFromStart` (the Normandie's and the Queen
+  Elizabeth's rule): its pace's times are then lengths of the rule's own
+  roll, physics seconds on her clock, so they need no moving.
 - The sim steps her clock seconds; every time it writes (frames, her
   break, her sinking, the run's end) is re-timed to shown seconds by
   `shownAtClock` (the world's `shown`).
-- A spec with any other timed field (`cargoOff`, `hoses`, `iceGrip`,
-  `bomb`, `wave`, `storm`, `heel`, `blackout.atT`, `pumpsOn`, `aground`,
-  `rideOut`, `headway.path`, a shrinking door) is refused with an error
-  rather than run half on each clock.
+- A spec with any other timed field (`cargoOff`, `iceGrip`, `bomb`,
+  `wave`, `storm`, `heel`, `pumpsOn`, an `aground` paced from the first
+  event, `rideOut`, `headway.pathToSea`, a shrinking door, timed
+  casings, shoal or deck openings) is refused with an error rather than
+  run half on each clock.
 - A crossover (`ships/crossover.ts`) copies `lapsePhysics` with the lapse:
   every ship in the Doria's night runs on her clock.
 
@@ -1078,7 +1084,8 @@ real physics), so `lapsePhysics: true` runs her on her clock instead
 hour of her clock plays in the lapse's shown time, that the run is the
 clock run's physics frame for frame, re-timed, that a lapse without it
 still runs in shown seconds, that timed openings move onto her clock,
-and that a story it cannot run on one clock throws. Her run is about 11 s in
+that her hoses, sea cocks, drift path and blackout move too, and that a
+story it cannot run on one clock throws. Her run is about 11 s in
 Node (4 s to 9.35 h, the rest her capsize and sinking at the sim's fast
 step); the Titanic's is 0.6 s.
 
@@ -3098,6 +3105,31 @@ Andrea Doria" [SNAME]; PBS, Lost Liners [PBS].
 | Her time     | `DORIA_CLOCK_LAPSE` (×1 for ten minutes, ×8 through the night, ×3 from 8:30 AM) with lapse physics (above)                                     |                                                                                |
 | Her rest     | on her starboard side on the 75 m floor [WP-AD]                                                                                                | no wreck (`noWreck`, as the Storstad)                                          |
 
+## The Queen Elizabeth's data and sources
+
+The fire in Hong Kong harbour, 9–10 January 1972, as the Seawise
+University (spec
+`docs/superpowers/specs/2026-12-12-shipwreck-queen-elizabeth-design.md`,
+rulings R1–R11; every number and its source is in the header of
+`ships/elizabeth.ts`, "ours" where none is published). Sources:
+Wikipedia, "RMS Queen Elizabeth" [WP-QE] and "List of shipwrecks in
+1972" [WP-1972]; Royal Museums Greenwich [RMG]; Ocean Liners Magazine
+[OLM]; NAFI and History.com [NAFI]; Zolima CityMag [ZOL].
+
+| Value     | The Queen Elizabeth                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| Size      | 314.2 m overall, 294 m LBP (ours), 36.0 m beam, 11.8 m draught [WP-QE]                                     |
+| Condition | 62,000 t light for her refit, KG 13.0 m (ours: GM 1–3 m upright, as the Normandie's)                       |
+| Spaces    | 14, bulkheads to D Deck (ours); tween rooms over F Deck; her houses' rooms every 3 m (`rooms`)             |
+| The fire  | 11:00 AM on Sunday 9 Jan (ours: "late morning"), in several places at once [OLM]                           |
+| Hoses     | fireboats both sides, 0.125 m³/s in all, 58% from starboard, 11:30 AM to 7:00 AM (ours, calibrated)        |
+| Openings  | side doors (0.007 m², sills 14.6–16.6 m) and two scuttle rows (18.4, 21.2 m), all ours                     |
+| Moorings  | a one-point drift path holds her where she lay until she touches the floor (ours, as the Heritage's lines) |
+| Lights    | out at 12:30 PM, no emergency light (`blackout.atT`, a rule)                                               |
+| Sea       | 15 m (ours: the western anchorage, 12–18 m), harbour water 1,020 kg/m³                                     |
+| Her time  | `ELIZABETH_CLOCK_LAPSE` (×1 for ten minutes, ×10 to 3 AM, ×3 after) with lapse physics (above)             |
+| Her rest  | on her starboard side [RMG], 75° (ours: her photographs, 70–85°; `aground` with `paceFromStart`)           |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -3988,6 +4020,24 @@ The What ifs (`whatIf.ts`, the Doria only):
   ballast low in her (KG 9.21); the cells keep only what the tanks leave.
   The blow lists her 7.6° and she floats with 4,432 t aboard, 1.4° of
   trim (that night her tanks were empty [ADo]).
+
+### The Queen Elizabeth's calibration
+
+One dial, the hoses (R3): their total and the starboard side's share.
+Nothing else was tuned; her openings and rooms are the Normandie's
+recipe at her size.
+
+| Total (m³/s) | Starboard share | Result                                           |
+| ------------ | --------------- | ------------------------------------------------ |
+| 0.125        | 0.58 (chosen)   | 3° at dusk, 14° at midnight, past 45° at 3:19 AM |
+| 0.125        | 0.50            | still over to starboard, past 45° at 5:28 AM     |
+| 0.125        | 0.65            | past 45° at 1:21 AM                              |
+
+Her real run: 0.1° at noon, 3.0° at 6 PM, 13.7° at midnight, 20.6° at
+2 AM, 29.6° at 3 AM; bow and stern land at 3:07 AM, `aground` at 3:19,
+steady at 3:34, resting at 75° to starboard; about 3.9 minutes at ×30,
+about 20 s in Node. Her What ifs: a little water floats (2.6°); a lot
+goes over at about 10:30 PM; the sea cocks sit her down upright (6.9°).
 
 ### The Stockholm and the Doria's crossovers
 

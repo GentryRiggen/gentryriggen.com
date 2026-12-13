@@ -89,6 +89,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "Her real colours: a green hull with a red bottom, a white house at the back with her bridge on top, and a dark funnel with a light band. Her company's sign is left off.",
   "french-line-1935":
     "Her real French Line colours from 1935: a black hull, white decks and red funnels with black tops.",
+  "cunard-1946":
+    "Her real Cunard colours: a black hull, white decks and Cunard red funnels with black tops and two thin black stripes.",
+  "seawise-1972":
+    "Her new owner painted her white for her new life as the Seawise University. She was white on the day of the fire. Her yellow funnels are our best guess.",
   "lafayette-1942":
     "In 1942 the US Navy took her over to carry troops, named her USS Lafayette and painted her grey for the war. She was grey on the night of the fire.",
   "dark-grey-1941":
@@ -713,6 +717,89 @@ function riverHelp(
 }
 
 /**
+ * The fire in Hong Kong harbour's cards (the Queen Elizabeth's, or a ship
+ * in her place): the fireboats' water up high, her lean, the shallow
+ * harbour. The fire's cause in plain words, as the sources give it:
+ * thought to be set on purpose, never proven; nobody died.
+ */
+function harbourFireHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "elizabeth";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much water is inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "The fireboats' water landed high up on her top decks. Water up high, lying on one side, makes a ship lean.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down. Moored in the harbour, she stays nearly level from front to back.",
+          `The harbour is only about ${ship.seaDepthM} m deep, so she cannot go far down: she rests on the mud.`,
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "The water pooled high up, a little more on her right side. She leaned more and more, then sea water came in low on that side too.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "She was being fixed up, so her engines were cold and she made little power of her own.",
+          "The fireboats brought the water: none of it came from her own pumps.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "In January 1972, renamed Seawise University, she was being made into a floating school in Hong Kong harbour. On a Sunday, fires broke out in several places at once. They were thought to be set on purpose, but no one was ever caught, and nobody died. The fireboats' water stayed in her, and early the next day she rolled over onto her side."
+            : `In January 1972 the Queen Elizabeth caught fire in Hong Kong harbour. Here the ${ship.name} is moored in her place.`,
+          ...(own
+            ? [
+                "On the day of the fire she was painted white, as the Seawise University, and that is how she starts. The paint brush also has her famous Cunard colours: a black hull and red funnels.",
+              ]
+            : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the day and night go. From the fire to her roll is about 16 hours, so after the first ten minutes the clock runs fast, and slows again for her roll.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+          HARBOUR_FIRE_TIME_LINE,
+        ],
+      };
+  }
+}
+
+/** The controls card's time line for the fire in Hong Kong harbour. */
+const HARBOUR_FIRE_TIME_LINE =
+  "The sun-and-moon button at the top changes the sky. Real follows her day into the night, and Fun is other times to try. Water makes the harbour clearer, so you can see under it.";
+
+/**
  * The controls card's time line for the fire (R13): her story plays at
  * night, the time she rolled over, not a time she sank.
  */
@@ -1199,7 +1286,10 @@ export function helpFor(
   wave?: WaveVariant
 ): Help {
   if (ship.cause === "wave") return waveHelp(topic, frame, ship, wave);
-  if (ship.cause === "fire") return fireHelp(topic, frame, ship);
+  if (ship.cause === "fire")
+    return storyIdOf(ship) === "elizabeth"
+      ? harbourFireHelp(topic, frame, ship)
+      : fireHelp(topic, frame, ship);
   if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);

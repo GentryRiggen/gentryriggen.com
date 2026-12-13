@@ -202,6 +202,18 @@ export function isDoriaStory(
 }
 
 /**
+ * The fire in Hong Kong harbour (the Queen Elizabeth's day and night as
+ * the Seawise University, or a ship in it): a fire ship moored in the
+ * harbour, not at a pier: its own words (harbour, sea, Sunday), the
+ * Normandie's physics.
+ */
+export function isHarbourFire(
+  ship: Partial<Pick<ShipSpec, "id" | "story" | "cause">>
+): boolean {
+  return ship.cause === "fire" && (ship.story ?? ship.id) === "elizabeth";
+}
+
+/**
  * Her deep tanks filled with sea water (her What if, `tanksFullSpec`):
  * the starboard tanks carry ballast. False for every other spec.
  */
@@ -295,9 +307,11 @@ export function storyOf(
   if (ship.cause === "fire")
     return {
       cause: "the fire",
-      justHit: "The fire has started",
+      justHit: isHarbourFire(ship)
+        ? "The fires have started"
+        : "The fire has started",
       justBefore: "Just before the fire",
-      period: "afternoon and night",
+      period: isHarbourFire(ship) ? "day and night" : "afternoon and night",
       realLabel: "The real fire",
     };
   // Adrift (the Carnival Triumph's story): a fire, then days with no power.
@@ -741,7 +755,10 @@ export function captionText(
   ctx: CaptionContext = {}
 ): string | null {
   if (ship.cause === "wave") return waveCaption(event, ship, ctx);
-  if (ship.cause === "fire") return fireCaption(event, ctx);
+  if (ship.cause === "fire")
+    return isHarbourFire(ship)
+      ? harbourFireCaption(event, ctx)
+      : fireCaption(event, ctx);
   if (ship.cause === "adrift") return adriftCaption(event, ship);
   if (ship.cause === "crushed") return crushedCaption(event, ship);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
@@ -2227,7 +2244,8 @@ const fireMomentCache = new WeakMap<
  */
 export function fireMoments(
   track: SimTrack | null,
-  ship: Pick<ShipSpec, "cause"> & Partial<Pick<ShipSpec, "waterDensity">>
+  ship: Pick<ShipSpec, "cause"> &
+    Partial<Pick<ShipSpec, "waterDensity" | "clockLapse">>
 ): WaveMoment[] {
   if (!track || ship.cause !== "fire" || track.frames.length === 0) return [];
   const frames = track.frames;
@@ -2253,13 +2271,16 @@ export function fireMoments(
   for (let i = c.n; i < frames.length; i += 1) {
     const f = frames[i];
     const rate = (f.hoseM3s ?? []).reduce((a, b) => a + b, 0);
+    // On her story clock (lapse physics: the Queen Elizabeth's day runs
+    // fast after its first ten minutes; the hoses pour by clock seconds).
+    const clock = storyClockS(ship, f.realT);
     if (c.lastRealT !== null)
-      c.hoseT += rate * Math.max(0, f.realT - c.lastRealT) * rho;
-    c.lastRealT = f.realT;
+      c.hoseT += rate * Math.max(0, clock - c.lastRealT) * rho;
+    c.lastRealT = clock;
     const lean = leanFromUpright(f.listDeg);
     if (rate > 0) c.hosesSeen = true;
-    if (f.realT >= FIRE_SPREADS_S) mark("fire-spreads", f);
-    if (rate > 0 && f.realT >= HOSES_ON_S) mark("hoses-on", f);
+    if (clock >= FIRE_SPREADS_S) mark("fire-spreads", f);
+    if (rate > 0 && clock >= HOSES_ON_S) mark("hoses-on", f);
     if (c.hoseT >= POOLS_T) mark("water-pools", f);
     if (lean >= LEANING_DEG && lean < ROLLED_DEG) mark("leaning", f);
     if (c.hosesSeen && rate === 0 && lean < ROLLED_DEG) mark("fire-out", f);
@@ -2316,6 +2337,56 @@ function fireCaption(
         ? "She lies on her side in the mud by the pier, half out of the water."
         : null;
     // Nothing else happens in her story: no boats, rockets or steam.
+    default:
+      return null;
+  }
+}
+
+/**
+ * The fire in Hong Kong harbour's captions (the Queen Elizabeth's day and
+ * night): fires break out in several places at once on a Sunday morning;
+ * they spread; fireboats spray her; the water pools up high; she leans
+ * to one side; the sea comes in low on her side; in the dark early on
+ * Monday she rolls over onto her side in the shallow harbour. Plain and
+ * calm: no blame, no names (the parent line and the help say the fire
+ * was thought to be set on purpose), never "sank". Her lights were off
+ * for the refit: no lights caption.
+ */
+function harbourFireCaption(
+  e: Pick<CaptionEvent, "kind">,
+  ctx: CaptionContext
+): string | null {
+  const cocks = ctx.fire?.seaCocks === true;
+  switch (e.kind) {
+    case "collision":
+      return "On a Sunday morning in Hong Kong harbour, fires break out in several places at once on her top decks!";
+    case "fire-spreads":
+      return "The fires join up and spread. Thick smoke pours out of her.";
+    case "hoses-on":
+      return "Fireboats race out and spray water on her from both sides, lots and lots of it.";
+    case "water-pools":
+      return "The water has nowhere to go. It pools up high on her top decks.";
+    case "leaning":
+      return (ctx.listDeg ?? 1) > 0
+        ? "She starts to lean to her right side."
+        : "She starts to lean to her left side.";
+    case "fire-out":
+      return "The fireboats stop spraying, but the water is still in her.";
+    case "river-in":
+      return cocks
+        ? "Her sea cocks are open. Sea water pours in low down and fills her bottom."
+        : "Sea water comes in through doors and windows low on her side.";
+    case "bow-lands":
+    case "stern-lands":
+      return cocks
+        ? "She settles onto the mud of the harbour floor."
+        : "Her bottom touches the mud of the harbour floor.";
+    case "aground":
+      return "In the dark, early on Monday, she rolls over onto her side!";
+    case "floating-steady":
+      return (ctx.restListDeg ?? 0) >= ROLLED_DEG
+        ? "She lies on her side in the shallow harbour, half out of the water, still burning."
+        : null;
     default:
       return null;
   }
@@ -3374,6 +3445,69 @@ function fireEnd(
   };
 }
 
+/** The end card titles of the fire in Hong Kong harbour. */
+export const HARBOUR_ROLLED_TITLE = "She rolled over in the harbour";
+export const HARBOUR_UPRIGHT_TITLE =
+  "She sat down on the harbour floor, upright";
+
+/**
+ * The fire in Hong Kong harbour's ends (the Queen Elizabeth's), from the
+ * run's own outcome and lean, never from the choices: she rolled over
+ * onto her side, she sat down on the harbour floor upright, or she stayed
+ * upright at her moorings. Plain words; never "sank".
+ */
+function harbourFireEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const real =
+    "On the real night the fireboats poured so much water on her top decks that she rolled over onto her side early on Monday.";
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "She stayed upright in the harbour!",
+      lines: [
+        ctx.fireWater === "little"
+          ? "With less water sprayed on her, not enough pooled up high to roll her over."
+          : "Not enough water pooled up high on one side to roll her over.",
+        real,
+      ],
+    };
+  const rolled = mostLean(track) >= ROLLED_DEG;
+  if (!rolled)
+    return {
+      outcome,
+      title: HARBOUR_UPRIGHT_TITLE,
+      lines: [
+        ctx.seaCocks
+          ? "With her sea cocks open, the sea filled her bottom. She sat down on the mud of the harbour floor, upright, so she could not roll over."
+          : "The water made her so heavy that she sat down on the mud of the harbour floor, upright.",
+        real,
+      ],
+    };
+  const over = track.events.find((e) => e.kind === "aground");
+  // The clock time alone (her day is the next one in every run that goes
+  // over: "early on Monday").
+  const overT = over?.realT ?? track.endT;
+  const at = clockText(storyClockS(ship, overT), ship.clockStartS).replace(
+    " ",
+    "\u00a0"
+  );
+  const day = storyClockS(ship, overT) >= 13 * 3600 ? " on Monday" : "";
+  return {
+    outcome,
+    title: HARBOUR_ROLLED_TITLE,
+    lines: [
+      ctx.fireWater === "lot"
+        ? "The fireboats sprayed even more water on her top decks, and it pooled up high on one side."
+        : "The fireboats sprayed so much water on her top decks that it pooled up high on one side.",
+      `She leaned over more and more, and at ${at}${day} she rolled onto her side in the shallow harbour.`,
+    ],
+  };
+}
+
 /** The end card title of the Arizona's real morning (spec R9). */
 export const BOMB_SETTLED_TITLE = "She settled on the harbour bottom";
 
@@ -3482,7 +3616,10 @@ export function endWords(
     };
   }
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
-  if (ship.cause === "fire") return fireEnd(track, ship, ctx, outcome);
+  if (ship.cause === "fire")
+    return isHarbourFire(ship)
+      ? harbourFireEnd(track, ship, ctx, outcome)
+      : fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "adrift") return adriftEnd(track, ship, outcome);
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
@@ -4154,7 +4291,14 @@ function crossoverEnd(
   // The fire at Pier 88 (R19): the water poured on her top decks, physics
   // only; no rooms opened, nothing "sank".
   if (ship.cause === "fire")
-    return fireCrossoverEnd(track, name, realName, different, outcome);
+    return fireCrossoverEnd(
+      track,
+      name,
+      realName,
+      different,
+      outcome,
+      isHarbourFire(ship)
+    );
   // The river crash with the rammer's steering working (R9 of the
   // Heritage): nothing touched her.
   if (ship.cause === "collision" && isRiverCrash(ship) && passesBy(ship)) {
@@ -4349,13 +4493,17 @@ function fireCrossoverEnd(
   name: string,
   realName: string,
   different: string,
-  outcome: OutcomeId
+  outcome: OutcomeId,
+  harbour = false
 ): EndWords {
-  const vsReal = `The real ${realName} rolled over at the pier. ${different}`;
+  // The fire at Pier 88, or in Hong Kong harbour (the Queen Elizabeth's).
+  const where = harbour ? "in the harbour" : "at the pier";
+  const floor = harbour ? "harbour floor" : "river bottom";
+  const vsReal = `The real ${realName} rolled over ${where}. ${different}`;
   if (outcome === "floated")
     return {
       outcome,
-      title: `The ${name} stayed upright at the pier!`,
+      title: `The ${name} stayed upright ${where}!`,
       lines: [
         "The firefighters' water pooled on her top decks, but not enough to roll her over.",
         vsReal,
@@ -4364,22 +4512,25 @@ function fireCrossoverEnd(
   if (mostLean(track) >= ROLLED_DEG)
     return {
       outcome,
-      title: `The ${name} rolled over at the pier`,
+      title: `The ${name} rolled over ${where}`,
       lines: [
-        "The water the firefighters poured pooled up high on one side, and she rolled onto her side in the shallow river mud.",
+        harbour
+          ? "The water the fireboats sprayed pooled up high on one side, and she rolled onto her side in the shallow harbour."
+          : "The water the firefighters poured pooled up high on one side, and she rolled onto her side in the shallow river mud.",
         vsReal,
       ],
     };
   const lean = Math.round(
     leanFromUpright(track.frames[track.frames.length - 1]?.listDeg ?? 0)
   );
+  const by = harbour ? "on the harbour floor" : "by the pier";
   return {
     outcome,
-    title: `The ${name} sat down on the river bottom`,
+    title: `The ${name} sat down on the ${floor}`,
     lines: [
       lean >= 3
-        ? `The water made her so heavy that she sat down on the mud by the pier, leaning ${lean}\u00b0, still mostly out of the water.`
-        : "The water made her so heavy that she sat down on the mud by the pier, upright, still mostly out of the water.",
+        ? `The water made her so heavy that she sat down on the mud ${by}, leaning ${lean}\u00b0, still mostly out of the water.`
+        : `The water made her so heavy that she sat down on the mud ${by}, upright, still mostly out of the water.`,
       vsReal,
     ],
   };
@@ -4544,6 +4695,8 @@ export function historyNote(
     return "What really happened: nobody was hurt. The real Olympic went to Belfast, where she was built, to be mended. The shipyard borrowed a propeller shaft from her sister the Titanic, still being built there, so the Titanic sailed a little later.";
   if (ship.id === "arizona")
     return "What really happened: planes attacked the ships in Pearl Harbor that Sunday morning. At 8:06\u00a0AM a big bomb set off the Arizona's forward magazine, and she settled on the harbour bottom in about nine minutes. She is still there today, under a white memorial that people visit by boat.";
+  if (ship.id === "elizabeth")
+    return "What really happened: on Sunday 9 January 1972 fires broke out in several places at once. They were thought to be set on purpose, but no one was ever caught. Nobody died. On 10 January the fireboats' water rolled her onto her right side, and the fire burned on until 13 January. Her wreck was in a James Bond film, then was partly cut up for scrap. The rest lies buried under a container port.";
   if (ship.id === "normandie")
     return "What really happened: the fire started by accident at about 2:30\u00a0PM. It was out by the evening, but the water stayed in her, and at about 2:45\u00a0AM she rolled onto her side. She was never fixed: she was taken apart for scrap.";
   if (ship.id === "poseidon")

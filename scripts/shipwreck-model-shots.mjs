@@ -278,42 +278,59 @@ const STOCKHOLM = [
   { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
   { id: "fun-cunard", view: { camera: "bow", livery: "fun-cunard" } },
 ];
+// The Queen Elizabeth: her port bow and side, the funnels, keel up, the
+// Seawise University's white (both sides), a fun paint (shot last).
+const ELIZABETH = [
+  ...COMMON.filter((s) => !s.id.startsWith("broken")),
+  { id: "bow-port-day", view: { camera: "bow-port" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "keel-up-day", view: { camera: "keel", roll: 180 } },
+  { id: "cunard-bow", view: { camera: "bow", livery: "cunard-1946" } },
+  { id: "cunard-side", view: { camera: "side", livery: "cunard-1946" } },
+  {
+    id: "cunard-bow-port",
+    view: { camera: "bow-port", livery: "cunard-1946" },
+  },
+  { id: "fun-white-star", view: { camera: "bow", livery: "fun-white-star" } },
+];
 const SHOTS =
-  ship === "doria"
-    ? DORIA
-    : ship === "stockholm"
-      ? STOCKHOLM
-      : ship === "endurance"
-        ? ENDURANCE
-        : ship === "triumph"
-          ? TRIUMPH
-          : ship === "asphalt"
-            ? ASPHALT
-            : ship === "heritage"
-              ? HERITAGE
-              : ship === "empress"
-                ? EMPRESS
-                : ship === "storstad"
-                  ? STORSTAD
-                  : ship === "olympic"
-                    ? OLYMPIC
-                    : ship === "britannic"
-                      ? BRITANNIC
-                      : ship === "poseidon"
-                        ? POSEIDON
-                        : ICON_CLASS.has(ship)
-                          ? ICON
-                          : ship === "wonder"
-                            ? WONDER
-                            : ship === "normandie"
-                              ? NORMANDIE
-                              : ship === "concordia"
-                                ? CONCORDIA
-                                : UNBROKEN.has(ship)
-                                  ? COMMON.filter(
-                                      (s) => s.view.breakX === undefined
-                                    )
-                                  : COMMON;
+  ship === "elizabeth"
+    ? ELIZABETH
+    : ship === "doria"
+      ? DORIA
+      : ship === "stockholm"
+        ? STOCKHOLM
+        : ship === "endurance"
+          ? ENDURANCE
+          : ship === "triumph"
+            ? TRIUMPH
+            : ship === "asphalt"
+              ? ASPHALT
+              : ship === "heritage"
+                ? HERITAGE
+                : ship === "empress"
+                  ? EMPRESS
+                  : ship === "storstad"
+                    ? STORSTAD
+                    : ship === "olympic"
+                      ? OLYMPIC
+                      : ship === "britannic"
+                        ? BRITANNIC
+                        : ship === "poseidon"
+                          ? POSEIDON
+                          : ICON_CLASS.has(ship)
+                            ? ICON
+                            : ship === "wonder"
+                              ? WONDER
+                              : ship === "normandie"
+                                ? NORMANDIE
+                                : ship === "concordia"
+                                  ? CONCORDIA
+                                  : UNBROKEN.has(ship)
+                                    ? COMMON.filter(
+                                        (s) => s.view.breakX === undefined
+                                      )
+                                    : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

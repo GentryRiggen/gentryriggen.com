@@ -262,6 +262,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-indigo-950 via-slate-900 to-sky-950",
     light: "moon",
   },
+  // A Sunday in Hong Kong harbour into the night, when she rolled over:
+  // the night's sky, lit orange by the fire.
+  elizabeth: {
+    icon: "fire",
+    word: "Fire",
+    says: "fires in Hong Kong harbour, from day into the night",
+    sky: "from-slate-950 via-orange-950 to-orange-700",
+    light: "moon",
+  },
 };
 
 /**
@@ -287,6 +296,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
     icon: "sinks",
     words: "leans over all night, then rolls over and sinks",
   },
+  elizabeth: { icon: "wreck", words: "rolls onto her side in the harbour" },
 };
 
 /** Spoken: "the Titanic's iceberg". */

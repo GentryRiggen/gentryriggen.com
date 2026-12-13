@@ -14,9 +14,11 @@ import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { doria } from "@/lib/shipwreck/ships/doria";
+import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { stockholm } from "@/lib/shipwreck/ships/stockholm";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
+import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import {
@@ -380,6 +382,14 @@ export const DORIA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(doria);
 export const STOCKHOLM_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(stockholm);
 
+/**
+ * The Queen Elizabeth's (lib/shipwreck/ships/elizabeth.ts), made as the
+ * Carpathia's: her hull to her main deck, her beam across, then her
+ * superstructure's boxes. Funnels and masts are not boxed.
+ */
+export const ELIZABETH_HULL_BOXES: readonly HullBox[] =
+  carpathiaBoxes(elizabeth);
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "normandie") return NORMANDIE_HULL_BOXES;
@@ -387,6 +397,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "asphalt") return ASPHALT_HULL_BOXES;
   if (ship === "doria") return DORIA_HULL_BOXES;
   if (ship === "stockholm") return STOCKHOLM_HULL_BOXES;
+  if (ship === "elizabeth") return ELIZABETH_HULL_BOXES;
   if (isIconClass(ship)) return ICON_HULL_BOXES;
   if (ship === "wonder") return WONDER_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
@@ -650,7 +661,9 @@ export type ShotId =
   // The Endurance's month in the ice (enduranceShots.ts).
   | EnduranceShot
   // The Andrea Doria's night (doriaShots.ts).
-  | DoriaShot;
+  | DoriaShot
+  // The Queen Elizabeth's fire in Hong Kong harbour (harbourShots.ts).
+  | HarbourShot;
 
 export interface View {
   pos: V3;
@@ -892,6 +905,7 @@ export function cinematicShot(
   if (ship === "normandie") return hit ? normandieShot(track, t) : "pier-fire";
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
+  if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   if (ship === "endurance")
@@ -1580,6 +1594,12 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "pier-roll":
     case "pier-rest":
       return normandieView(shot, ctx);
+    case "harbour-fire":
+    case "harbour-boats":
+    case "harbour-night":
+    case "harbour-roll":
+    case "harbour-rest":
+      return harbourView(shot, ctx);
     case "fog-night":
     case "fog-run-in":
     case "fog-closing":

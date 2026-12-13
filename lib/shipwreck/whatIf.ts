@@ -451,6 +451,33 @@ export const SEA_COCKS_TOGGLE = {
 };
 
 /**
+ * The same toggle in the fire in Hong Kong harbour (the Queen Elizabeth's,
+ * or a ship in it): valves low in her hull opened from 2 PM, the sea
+ * filling her bottom to set her down upright on the harbour floor. Nobody
+ * offered it on the real day: a What if only.
+ */
+export const HARBOUR_SEA_COCKS_TOGGLE = {
+  ...SEA_COCKS_TOGGLE,
+  aria: (on: boolean) =>
+    on
+      ? "Open her sea cocks: on. Sea water comes in low down from 2 PM. Tap to keep them shut"
+      : "Open her sea cocks: off, shut as on the real day. Tap to open them",
+  help: "What if valves low in her hull were opened, so the sea filled her bottom and set her down upright on the harbour floor?",
+};
+
+/** The sea cocks' toggle for a fire ship's story. */
+export function seaCocksToggleFor(spec: Pick<ShipSpec, "id" | "story">): {
+  icon: "sea-cocks";
+  label: string;
+  aria: (on: boolean) => string;
+  help: string;
+} {
+  return (spec.story ?? spec.id) === "elizabeth"
+    ? HARBOUR_SEA_COCKS_TOGGLE
+    : SEA_COCKS_TOGGLE;
+}
+
+/**
  * The Carnival Triumph's What if (her R11), for her days or any ship in
  * them: on, the fuel pipe leaks and the fire starts, as on the real days;
  * off, "The fire never starts" and she sails home to Galveston on time.
