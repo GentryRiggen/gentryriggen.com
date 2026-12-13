@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cardDef } from "@/lib/hardpoint/battle/cards";
 import {
   RUN,
@@ -50,9 +50,18 @@ export default function DepotScreen({ run, onTake }: DepotScreenProps) {
   const [cardId, setCardId] = useState<number | null>(null);
   const [track, setTrack] = useState<Track | null>(null);
   const [isRepair, setIsRepair] = useState(false);
+  const tracksRef = useRef<HTMLDivElement>(null);
   const deck = sortedDeck(run.deck);
   const card = run.deck.find((c) => c.id === cardId) ?? null;
   const repairTo = Math.min(run.walkerMax, run.walker + RUN.depotRepair);
+
+  // The track tiles sit under the whole deck: bring them into view once a
+  // card is picked, so the next step is on screen.
+  useEffect(() => {
+    if (mode === "upgrade" && cardId !== null) {
+      tracksRef.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [mode, cardId]);
 
   const choice: DepotChoice | null =
     mode === "menu"
@@ -75,7 +84,9 @@ export default function DepotScreen({ run, onTake }: DepotScreenProps) {
   const takeLabel = !choice
     ? mode === "menu"
       ? "Tap a job"
-      : "Tap a card"
+      : mode === "upgrade" && card
+        ? "Pick an upgrade"
+        : "Tap a card"
     : choice.kind === "repair"
       ? `Repair +${repairTo - run.walker}`
       : choice.kind === "remove" && card
@@ -207,7 +218,7 @@ export default function DepotScreen({ run, onTake }: DepotScreenProps) {
                 })}
               </ul>
               {mode === "upgrade" && card && (
-                <div className="flex flex-col gap-2">
+                <div ref={tracksRef} className="flex flex-col gap-2">
                   {upgradeTracks(card).map((t) => (
                     <button
                       key={t}
