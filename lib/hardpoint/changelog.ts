@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.11.0",
+    date: "2026-12-13",
+    title: "The map",
+    highlights: [
+      "New: the map. The ladder is gone. A run now climbs a map of 6 rows, and you pick where to go next. Every road ends at Warlord Kessra",
+      "Tap a stop to see what's there, then tap the big button to go. The road you took stays lit, the stops you can reach have an outline, and the rest are dimmed",
+      "Battles and elite fights sit on the map with the commander's face on them. Every road has 3 or 4 fights before the Warlord. Some roads have elites and some go round them. Major Rook and General Varga can be elites now too",
+      "Depots: the crew has time for one job. Repair your Walker by 8, upgrade any card one step, or leave a card behind. Your deck can't go below 8 cards",
+      "Caches: a free crate. Pick 1 of 2 things, a little smaller than a battle reward",
+      "Events: eight things that can happen on the road, like a wreck in the dunes, a deserter selling a module, or a burning ammo dump. Each has two choices, and the cost is written on the button before you pick",
+      "One event is a swarm of scrap drones: fight through them for a reward, or take the long way round and lose 2 hull",
+      "A run you started before this update carries on along its old ladder, so nothing is lost",
+      "Warlord Kessra and General Varga are tuned for the new map",
+    ],
+  },
+  {
     version: "0.10.0",
     date: "2026-12-13",
     title: "Modules and elite fights",
