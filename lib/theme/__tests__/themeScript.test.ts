@@ -1,5 +1,6 @@
 import {
   EVER_ONWARD_THEME_COLOR,
+  BROADSIDE_THEME_COLOR,
   FLAMELINGS_THEME_COLOR,
   SHIPWRECK_THEME_COLOR,
   TERM_THEME_KEY,
@@ -151,4 +152,18 @@ it("drops a saved terminal theme the light/dark toggle has moved away from", () 
     droppedTermTheme: true,
   });
   expect(run("/", "dark", "not-a-theme").droppedTermTheme).toBe(true);
+});
+
+it("keeps Broadside its own navy, light or dark", () => {
+  for (const path of [
+    "/broadside",
+    "/broadside/",
+    "/broadside.html",
+    "/broadside/versions",
+  ]) {
+    expect(run(path).themeColor).toBe(BROADSIDE_THEME_COLOR);
+    expect(run(path, "light").themeColor).toBe(BROADSIDE_THEME_COLOR);
+  }
+  expect(run("/broadsidex", "light").themeColor).toBe("#ffffff");
+  expect(fixedThemeColor("/broadside/versions")).toBe(BROADSIDE_THEME_COLOR);
 });
