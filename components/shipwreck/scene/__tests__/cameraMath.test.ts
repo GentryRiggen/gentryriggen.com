@@ -1507,3 +1507,86 @@ describe("the Empress's foggy night on camera (R13)", () => {
     expect(underwaterView(c)).toEqual(shotView("fog-wreck", c));
   });
 });
+
+describe("the Titanic's opening shot and the iceberg", () => {
+  // As `Iceberg.tsx` draws it: 105 m forward and 46 m out to starboard at
+  // the hit, slipping astern 0.38 m/s and out 0.06 m/s; about 42 × 30 m
+  // round (up to 1.32 × that with its noise), its peak about 50 m up.
+  const BERG_R = 42 * 1.32;
+  const BERG_TOP = 38 * 1.32;
+  const bergAt = (t: number) => [105 - t * 0.38, 46 + t * 0.06];
+  const afloat: BodyPose = {
+    part: "whole",
+    x: 0,
+    y: 0,
+    z: -10.5,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  };
+  const ctx = (t: number, wall: number, iceberg: boolean): ShotContext => ({
+    t,
+    wall,
+    bodies: [afloat],
+    breakX: null,
+    seaDepthM: 3800,
+    ship: "titanic",
+    hull: "titanic",
+    hitX: 10,
+    hitAt: [10, 0, 20],
+    iceberg,
+  });
+  // Her port side (three z −14) and her funnels' tops, bow to stern.
+  const hers: number[][] = [];
+  for (let x = -130; x <= 130; x += 10)
+    for (const z of [1, 10, 20]) hers.push(shipToThree(afloat, [x, 14, z]));
+
+  /** Whether a sight line passes through the berg's bounds. */
+  function blocked(cam: readonly number[], p: readonly number[], t: number) {
+    const [bx, bz] = bergAt(t);
+    for (let i = 0; i <= 200; i += 1) {
+      const s = i / 200;
+      const x = cam[0] + (p[0] - cam[0]) * s;
+      const y = cam[1] + (p[1] - cam[1]) * s;
+      const z = cam[2] + (p[2] - cam[2]) * s;
+      if (y < BERG_TOP && Math.hypot(x - bx, z - bz) < BERG_R) return true;
+    }
+    return false;
+  }
+
+  it("stands on her port side, the berg's far side, from the first frame", () => {
+    for (let t = 0; t < 600; t += 20)
+      for (const wall of [0, 300, 5000]) {
+        const v = shotView("establishing", ctx(t, wall, true));
+        // Still while paused: the night turns it, not the wall clock.
+        expect(v).toEqual(shotView("establishing", ctx(t, 0, true)));
+        // Port is three −z; the berg is out to starboard.
+        expect(v.pos[2]).toBeLessThan(-150);
+        // Pulled back for a portrait screen, pushed in by its move: every
+        // sight line to her port side and funnels clears the berg.
+        for (const k of [0.9, 1, 1.5, 2.8]) {
+          const cam = [
+            v.target[0] + (v.pos[0] - v.target[0]) * k,
+            v.pos[1],
+            v.target[2] + (v.pos[2] - v.target[2]) * k,
+          ];
+          for (const p of hers) expect(blocked(cam, p, t)).toBe(false);
+        }
+      }
+  });
+
+  it("the old starboard opening had the berg in front of her", () => {
+    const v = shotView("establishing", ctx(0, 0, false));
+    const stbd = [];
+    for (let x = -130; x <= 130; x += 10)
+      stbd.push(shipToThree(afloat, [x, -14, 10]));
+    expect(stbd.filter((p) => blocked(v.pos, p, 0)).length).toBeGreaterThan(5);
+  });
+
+  it("keeps the title's look (no berg before the hit)", () => {
+    const v = shotView("establishing", ctx(0, 0, false));
+    expect(v.pos[2]).toBeGreaterThan(0);
+    // The title's slow drift by the wall clock stays.
+    expect(shotView("establishing", ctx(0, 100, false)).pos).not.toEqual(v.pos);
+  });
+});

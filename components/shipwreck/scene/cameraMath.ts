@@ -703,6 +703,12 @@ export interface ShotContext {
   /** The screen's lens: a giant (`framesBySize`) is framed to fit it. */
   lens?: ShotLens;
   /**
+   * The iceberg is drawn (the Titanic's night after the hit, `Iceberg.tsx`:
+   * off her starboard bow, slipping astern): her opening shot stands on
+   * her port side, the berg's far side, so it never hides her.
+   */
+  iceberg?: boolean;
+  /**
    * The camera's framings of a giant, kept between frames (the scene's
    * camera; tests leave it out to frame every call afresh).
    */
@@ -1672,7 +1678,12 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "astern":
       return fitzgeraldView(shot, ctx);
     case "establishing": {
-      const a = 0.55 + ctx.t * 0.0006 + ctx.wall * 0.004;
+      // With the iceberg by her (it sits off her starboard bow and slips
+      // astern along that side), off her port bow instead, the berg
+      // behind her: turning only with the night (still while paused).
+      const a = ctx.iceberg
+        ? -(0.55 + Math.max(0, ctx.t) * 0.0006)
+        : 0.55 + ctx.t * 0.0006 + ctx.wall * 0.004;
       const tgt = shipToThree(w, [10, 0, 16]);
       return {
         // Close enough that the ship fills the frame for the opening minutes.

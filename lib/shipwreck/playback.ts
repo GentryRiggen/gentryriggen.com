@@ -77,6 +77,22 @@ export const SLOWMO_SEAS = { before: 30 } as const;
 export const SLOWMO_HALF = { before: 3, after: 3, speed: 0.5 } as const;
 /** A wave ship's roll-over at ×1: seconds before the wave, after keel up. */
 export const SLOWMO_WAVE = { before: 6, after: 8 } as const;
+/**
+ * Any keel up (a `capsized` event): from this long before it to
+ * SLOWMO_WAVE.after after, at ×1. One that comes this soon after the
+ * first event (the wave ship's roll) starts at the wave instead
+ * (SLOWMO_WAVE.before before it).
+ */
+export const SLOWMO_CAPSIZE = { before: 30 } as const;
+/** Each funnel's fall (a `funnel-falls` event) at ×1. */
+export const SLOWMO_FUNNEL = { before: 6, after: 10 } as const;
+/**
+ * The hit on any ship (1.48): a run with a hole that opens this soon
+ * after the first event (or a torpedo's explosion) plays SLOWMO_HIT_BEFORE_S
+ * before the first event to SLOWMO_HIT_S after its last hit at ×1. A hole
+ * that opens later (the Endurance's squeeze, days on) is not the hit.
+ */
+export const SLOWMO_HIT_OPENS_S = SLOWMO_HIT_S;
 /** A storm ship's run starts at this speed at most (her 3¾ hours). */
 export const STORM_START_SPEED = 10;
 /** A speed the player touched this recently (s) overrides the slow-mo. */
@@ -338,6 +354,12 @@ export interface PlaybackState {
   /** True while the cinematic camera holds ×1 for the break or the plunge. */
   slowMo: boolean;
   camera: CameraId;
+  /**
+   * Movie mode ("Watch the movie"): the cinematic camera with the HUD tucked
+   * away, letterbox bars and chapter cards. Goes off by itself whenever the
+   * camera is anything but cinematic (any touch hands control back).
+   */
+  movie: boolean;
   walk: WalkState;
   dive: DiveState;
   quality: QualityTier;
@@ -402,6 +424,8 @@ export interface PlaybackActions {
   /** Jumps to `t`, clamped to [minT, computedT] (not while a tail run holds). */
   seek(t: number): void;
   setCamera(camera: CameraId): void;
+  /** Movie mode on (the cinematic camera) or off (the camera as it is). */
+  setMovie(on: boolean): void;
   /** Switches to the free camera from the current view, without a snap. */
   takeControl(): void;
   /** Walk the deck (no-op for a ship without a walk map). */
@@ -573,6 +597,7 @@ const INITIAL: PlaybackState = {
   speed: 10,
   slowMo: false,
   camera: "orbit",
+  movie: false,
   walk: WALK_OFF,
   dive: DIVE_OFF,
   // iPad first: start at medium; the scene's PerformanceMonitor steps up.
@@ -615,50 +640,199 @@ export function speedOnGoingIn(
   return {};
 }
 
+/** Why the cinematic camera slows down (`SlowMoWindow.why`). */
+export type SlowMoWhy =
+  "hit" | "break" | "funnel" | "plunge" | "capsize" | "seas" | "fall";
+
+/** A stretch of shown time the cinematic camera plays at `speed`. */
+export interface SlowMoWindow {
+  from: number;
+  to: number;
+  speed: number;
+  why: SlowMoWhy;
+}
+
+/** What of the run (not the track) the hit windows need. */
+export interface SlowMoRun {
+  openings?: readonly Opening[];
+  hits?: readonly number[];
+  hitTimesS?: readonly number[] | null;
+}
+
 /**
- * The speed the cinematic camera holds at `t` (1, or ½ for a storm ship's
- * fall to the floor), or null outside the slow-mo windows. Per ship from
- * the track: the liners' windows are the break and the plunge; a storm
- * ship's add her big seas through bow-under (`SLOWMO_SEAS`) and her fall
- * (`SLOWMO_HALF`).
+ * Every slow-mo window of a run, sorted by `from` (they may overlap: the
+ * speed at a moment is the slowest window holding it, `slowMoSpeedIn`).
+ * Display time only: read from the track's events and times, never
+ * changing the track, the sim or the runner.
+ *
+ * - hit: the first event (any cause: iceberg, torpedo, mine, rocks, a
+ *   collision, a bomb) on a run whose hole opens with it (`SLOWMO_HIT_*`;
+ *   a torpedo's run-in before it and its later hits after it). A ship with
+ *   her own hits (`run.hitTimesS`): each of those instead. Needs `run`.
+ * - break, plunge: `SLOWMO_BREAK`, `SLOWMO_PLUNGE`.
+ * - funnel: each `funnel-falls` (`SLOWMO_FUNNEL`).
+ * - capsize: keel up (`SLOWMO_CAPSIZE`; the wave ship's from the wave).
+ * - seas, fall: a storm ship's (no keel up) big seas through bow-under at
+ *   ×1 (`SLOWMO_SEAS`), her parts' fall at ×½ (`SLOWMO_HALF`).
  */
-export function slowMoSpeed(track: SimTrack | null, t: number): number | null {
-  if (!track) return null;
-  // A wave ship's roll-over plays at ×1, from just before the wave to just
-  // after she is keel up (a run that capsizes has no storm seas window: her
-  // sea is one wave and a long float).
-  const capsized = track.events.find((e) => e.kind === "capsized");
-  if (capsized) {
-    if (t >= -SLOWMO_WAVE.before && t <= capsized.t + SLOWMO_WAVE.after)
-      return 1;
-  } else if (track.storm) {
-    let under: number | null = null;
-    let lands: number | null = null;
-    let sternLands: number | null = null;
-    for (const e of track.events) {
-      if (e.kind === "bow-under" && under === null) under = e.t;
-      if (e.kind === "bow-lands" && lands === null) lands = e.t;
-      if (e.kind === "stern-lands" && sternLands === null) sternLands = e.t;
+export function slowMoWindows(
+  track: SimTrack | null,
+  run?: SlowMoRun
+): readonly SlowMoWindow[] {
+  if (!track) return NO_WINDOWS;
+  const out: SlowMoWindow[] = [];
+  const push = (from: number, to: number, why: SlowMoWhy, speed = 1) =>
+    out.push({ from, to, speed, why });
+  let capsized: number | null = null;
+  let under: number | null = null;
+  let lands: number | null = null;
+  let sternLands: number | null = null;
+  let explosion = false;
+  let atStart = false;
+  for (const e of track.events) {
+    if (e.kind === "capsized" && capsized === null) capsized = e.t;
+    else if (e.kind === "bow-under" && under === null) under = e.t;
+    else if (e.kind === "bow-lands" && lands === null) lands = e.t;
+    else if (e.kind === "stern-lands" && sternLands === null) sternLands = e.t;
+    else if (e.kind === "explosion") explosion = true;
+    else if (e.kind === "funnel-falls")
+      push(e.t - SLOWMO_FUNNEL.before, e.t + SLOWMO_FUNNEL.after, "funnel");
+    if (Math.abs(e.t) < 1) atStart = true;
+  }
+  // The hit.
+  if (run) {
+    const openings = run.openings ?? [];
+    if (openings.length > 0) {
+      if (run.hitTimesS) {
+        for (const h of run.hitTimesS)
+          push(h - SLOWMO_HIT_BEFORE_S, h + SLOWMO_HIT_S, "hit");
+      } else if (
+        explosion ||
+        (atStart && openings.some((o) => (o.t ?? 0) <= SLOWMO_HIT_OPENS_S))
+      ) {
+        const n = Math.max(run.hits?.length ?? 1, 1);
+        push(-SLOWMO_HIT_BEFORE_S, SLOWMO_HIT_S + hitTimeS(n - 1, n), "hit");
+      }
     }
-    const first = lands ?? track.brokeAtT;
-    const last = sternLands ?? track.sankAtT;
-    if (
-      first !== null &&
-      last !== null &&
-      t >= first - SLOWMO_HALF.before &&
-      t <= last + SLOWMO_HALF.after
-    )
-      return SLOWMO_HALF.speed;
+  }
+  const b = track.brokeAtT;
+  if (b !== null)
+    push(b - SLOWMO_BREAK.before, b + SLOWMO_BREAK.after, "break");
+  const s = track.sankAtT;
+  if (s !== null)
+    push(s - SLOWMO_PLUNGE.before, s + SLOWMO_PLUNGE.after, "plunge");
+  if (capsized !== null) {
+    // Keel up at ×1. A wave ship's roll follows her wave at once: from
+    // just before the wave (a run that capsizes has no storm seas window:
+    // her sea is one wave and a long float).
+    const from =
+      capsized <= SLOWMO_CAPSIZE.before
+        ? -SLOWMO_WAVE.before
+        : capsized - SLOWMO_CAPSIZE.before;
+    push(from, capsized + SLOWMO_WAVE.after, "capsize");
+  } else if (track.storm) {
+    const first = lands ?? b;
+    const last = sternLands ?? s;
+    if (first !== null && last !== null)
+      push(
+        first - SLOWMO_HALF.before,
+        last + SLOWMO_HALF.after,
+        "fall",
+        SLOWMO_HALF.speed
+      );
     const groups = track.storm.groups;
     if (under !== null && groups && groups.length > 0) {
       let seas = groups[0].t;
       for (const g of groups) seas = Math.min(seas, g.t);
-      const b = track.brokeAtT;
+      // Joined to the break's window: no ×100 gap between them.
       const end = Math.max(under, b !== null ? b - SLOWMO_BREAK.before : under);
-      if (t >= Math.min(seas, under) - SLOWMO_SEAS.before && t <= end) return 1;
+      push(Math.min(seas, under) - SLOWMO_SEAS.before, end, "seas");
     }
   }
-  return inLinerWindow(track, t) ? 1 : null;
+  return out.sort((x, y) => x.from - y.from);
+}
+
+const NO_WINDOWS: readonly SlowMoWindow[] = [];
+
+/** The slowest window holding `t`, or null outside them all. */
+export function slowMoSpeedIn(
+  windows: readonly SlowMoWindow[],
+  t: number
+): number | null {
+  let speed: number | null = null;
+  for (const w of windows)
+    if (t >= w.from && t <= w.to && (speed === null || w.speed < speed))
+      speed = w.speed;
+  return speed;
+}
+
+/**
+ * `slowMoWindows`, cached per track object (`effectiveSpeed` runs every
+ * frame): recomputed when the run's arrays or the track's events and times
+ * change (the runner's live arrays grow while computing).
+ */
+interface WindowsCache {
+  /** With the run's hit windows (`effectiveSpeed`) or without. */
+  withRun: boolean;
+  openings: SlowMoRun["openings"];
+  hits: SlowMoRun["hits"];
+  hitTimesS: SlowMoRun["hitTimesS"];
+  events: number;
+  brokeAtT: number | null;
+  sankAtT: number | null;
+  windows: readonly SlowMoWindow[];
+}
+const windowsCache = new WeakMap<SimTrack, WindowsCache[]>();
+
+function cachedWindows(
+  track: SimTrack,
+  run: SlowMoRun | null
+): readonly SlowMoWindow[] {
+  let list = windowsCache.get(track);
+  if (!list) {
+    list = [];
+    windowsCache.set(track, list);
+  }
+  const withRun = run !== null;
+  for (const c of list)
+    if (
+      c.withRun === withRun &&
+      (!withRun ||
+        (c.openings === run.openings &&
+          c.hits === run.hits &&
+          c.hitTimesS === run.hitTimesS)) &&
+      c.events === track.events.length &&
+      c.brokeAtT === track.brokeAtT &&
+      c.sankAtT === track.sankAtT
+    )
+      return c.windows;
+  const windows = slowMoWindows(track, run ?? undefined);
+  // One entry with the run's hits and one without (`slowMoSpeed`).
+  const at = list.findIndex((c) => c.withRun === withRun);
+  const entry: WindowsCache = {
+    withRun,
+    openings: run?.openings,
+    hits: run?.hits,
+    hitTimesS: run?.hitTimesS,
+    events: track.events.length,
+    brokeAtT: track.brokeAtT,
+    sankAtT: track.sankAtT,
+    windows,
+  };
+  if (at >= 0) list[at] = entry;
+  else list.push(entry);
+  return windows;
+}
+
+/**
+ * The speed the cinematic camera holds at `t` from the track alone (1, or
+ * ½ for a storm ship's fall to the floor), or null outside its windows:
+ * every window of `slowMoWindows` but the hit (which needs the run's
+ * holes: `effectiveSpeed`).
+ */
+export function slowMoSpeed(track: SimTrack | null, t: number): number | null {
+  if (!track) return null;
+  return slowMoSpeedIn(cachedWindows(track, null), t);
 }
 
 /** True when `t` is inside the slow-mo windows of `track`. */
@@ -666,18 +840,11 @@ export function inSlowMoWindow(track: SimTrack | null, t: number): boolean {
   return slowMoSpeed(track, t) !== null;
 }
 
-/** The break's and the plunge's windows (every ship). */
-function inLinerWindow(track: SimTrack, t: number): boolean {
-  const b = track.brokeAtT;
-  if (b !== null && t >= b - SLOWMO_BREAK.before && t <= b + SLOWMO_BREAK.after)
-    return true;
-  const s = track.sankAtT;
-  return (
-    s !== null && t >= s - SLOWMO_PLUNGE.before && t <= s + SLOWMO_PLUNGE.after
-  );
-}
-
-/** True in the first seconds after a torpedo's hit (see SLOWMO_HIT_S). */
+/**
+ * True around the hit (see `slowMoWindows`): from SLOWMO_HIT_BEFORE_S
+ * before the first event to SLOWMO_HIT_S after the last torpedo's hit, on
+ * a run with a hole opening at once (or a torpedo's explosion).
+ */
 export function inHitWindow(
   track: SimTrack | null,
   openings: readonly Opening[] | undefined,
@@ -685,15 +852,12 @@ export function inHitWindow(
   /** The run's torpedo hits: the window runs on until the last one's. */
   hitCount = 1
 ): boolean {
-  return (
-    track !== null &&
-    (openings?.length ?? 0) > 0 &&
-    t <=
-      SLOWMO_HIT_S +
-        hitTimeS(Math.max(hitCount, 1) - 1, Math.max(hitCount, 1)) &&
-    t >= -SLOWMO_HIT_BEFORE_S &&
-    track.events.some((e) => e.kind === "explosion")
-  );
+  if (!track) return false;
+  const windows = slowMoWindows(track, {
+    openings,
+    hits: Array.from({ length: Math.max(hitCount, 1) }, () => 0),
+  });
+  return windows.some((w) => w.why === "hit" && t >= w.from && t <= w.to);
 }
 
 /**
@@ -713,25 +877,26 @@ export function inOwnHitWindow(
   return false;
 }
 
-/** The speed playback actually runs at. */
+/**
+ * The speed playback actually runs at: on the cinematic camera, the
+ * slowest `slowMoWindows` window holding `t` (unless the player touched
+ * the speed in the last SPEED_TOUCH_HOLD_S), else the chosen speed. In
+ * movie mode the chosen speed is only the base pace: the windows always
+ * hold, however recently it was touched.
+ */
 export function effectiveSpeed(
   s: Pick<
     PlaybackState,
     "track" | "t" | "speed" | "camera" | "speedTouchedAt"
-  > & {
-    openings?: readonly Opening[];
-    hits?: readonly number[];
-    hitTimesS?: readonly number[] | null;
-  },
+  > &
+    Partial<Pick<PlaybackState, "movie">> &
+    SlowMoRun,
   nowS: number
 ): number {
   if (s.camera !== "cinematic") return s.speed;
-  if (nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
-  const slow = slowMoSpeed(s.track, s.t);
-  if (slow !== null) return slow;
-  if (s.hitTimesS)
-    return inOwnHitWindow(s.track, s.openings, s.t, s.hitTimesS) ? 1 : s.speed;
-  return inHitWindow(s.track, s.openings, s.t, s.hits?.length) ? 1 : s.speed;
+  if (!s.movie && nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
+  if (!s.track) return s.speed;
+  return slowMoSpeedIn(cachedWindows(s.track, s), s.t) ?? s.speed;
 }
 
 /**
@@ -813,7 +978,7 @@ export function createPlaybackStore(
   // A ram run's runner (the same object as `runner`), for her rammer's track.
   let ramRunner: RamRunner | null = null;
 
-  return createStore<PlaybackState & PlaybackActions>()((set, get) => {
+  const store = createStore<PlaybackState & PlaybackActions>()((set, get) => {
     /**
      * Walk and dive off, the camera back to orbit if it was walking or
      * diving (callers that pick a camera put theirs after it).
@@ -986,6 +1151,7 @@ export function createPlaybackStore(
           minT,
           tail,
           slowMo: false,
+          movie: false,
           place: null,
           ...walkOff(),
           snapId: get().snapId + 1,
@@ -1148,6 +1314,14 @@ export function createPlaybackStore(
         // Only its own buttons dive (startDive).
         if (camera === "dive") return;
         set({ ...walkOff(), camera, snapId: get().snapId + 1 });
+      },
+      setMovie(on) {
+        if (!on) {
+          if (get().movie) set({ movie: false });
+          return;
+        }
+        if (get().camera !== "cinematic") get().setCamera("cinematic");
+        set({ movie: true });
       },
       takeControl() {
         if (get().camera !== "orbit") set({ ...walkOff(), camera: "orbit" });
@@ -1331,6 +1505,12 @@ export function createPlaybackStore(
       },
     };
   });
+  // Movie mode is the cinematic camera's: any other camera ends it (a touch
+  // hands control to the free camera, a camera button, a walk or a dive).
+  store.subscribe((s) => {
+    if (s.movie && s.camera !== "cinematic") store.setState({ movie: false });
+  });
+  return store;
 }
 
 /** The game's one playback store. */

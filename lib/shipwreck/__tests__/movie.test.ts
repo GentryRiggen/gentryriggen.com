@@ -1,0 +1,197 @@
+import {
+  CHAPTER_GAP_S,
+  MAX_CHAPTERS,
+  chapterText,
+  movieChapters,
+} from "../movie";
+import { WRECK_IDS, getShip } from "../ships";
+import { fitzgerald } from "../ships/fitzgerald";
+import { lusitania } from "../ships/lusitania";
+import { titanic } from "../ships/titanic";
+import { SIM_EVENT_KINDS, type SimEvent } from "../sim/events";
+import type { SimFrame, SimTrack } from "../sim/track";
+
+/** Never on a card: anyone hurt, or numbers of people. */
+const UNKIND =
+  /\b(die[ds]?|dying|dead|deaths?|kill\w*|drown\w*|scream\w*|victims?|bodies|lives|lost|trapped|panic\w*|hurt)\b/i;
+
+function frame(t: number): SimFrame {
+  return {
+    t,
+    realT: t,
+    bodies: [{ part: "whole", x: 0, y: 0, z: 0, pitch: 0, roll: 0, yaw: 0 }],
+    water: [],
+    waterAboardT: 0,
+    trimDeg: 0,
+    listDeg: 0,
+    power: 1,
+    groundedParts: [],
+  };
+}
+
+const ev = (kind: SimEvent["kind"], t: number, index?: number): SimEvent =>
+  index === undefined ? { kind, t, realT: t } : { kind, t, realT: t, index };
+
+function track(
+  events: SimEvent[],
+  endT: number,
+  extra: Partial<SimTrack> = {}
+): SimTrack {
+  const frames: SimFrame[] = [];
+  for (let t = 0; t <= endT; t += 10) frames.push(frame(t));
+  return {
+    frames,
+    events,
+    outcome: "sank",
+    sankAtT: null,
+    brokeAtT: null,
+    breakX: null,
+    endT,
+    ...extra,
+  };
+}
+
+/** A Titanic-shaped night, much shorter. */
+const NIGHT = track(
+  [
+    ev("collision", 0),
+    ev("rocket", 600, 0),
+    ev("boat-lowered", 1200, 3),
+    ev("boat-lowered", 1300, 0),
+    ev("rocket", 1400, 1),
+    ev("lights-out", 2000),
+    ev("breakup", 3000),
+    ev("stern-under", 3100),
+    ev("bow-lands", 3200),
+    ev("stern-lands", 3260),
+  ],
+  3300,
+  { sankAtT: 3100, brokeAtT: 3000 }
+);
+
+const words = (cs: { words: string }[]) => cs.map((c) => c.words);
+
+describe("movieChapters", () => {
+  it("gives none without a track", () => {
+    expect(movieChapters(null, titanic)).toEqual([]);
+  });
+
+  it("names the night's turning points in time order, with the clock", () => {
+    const cs = movieChapters(NIGHT, titanic, { openings: titanic.realNight });
+    expect(words(cs)).toEqual([
+      "Iceberg!",
+      "Rockets in the sky",
+      "Lifeboats away",
+      "Lights out",
+      "She breaks in two",
+      "Down she goes",
+      "On the sea floor",
+    ]);
+    expect(chapterText(cs[0])).toBe("11:40 PM \u2014 Iceberg!");
+    // The first boat down (whatever its number), only once.
+    expect(cs[2].t).toBe(1200);
+    for (let i = 1; i < cs.length; i += 1)
+      expect(cs[i].t).toBeGreaterThan(cs[i - 1].t);
+  });
+
+  it("keeps the more important of two close cards", () => {
+    const t = track(
+      [
+        ev("collision", 0),
+        ev("lights-out", 500),
+        ev("breakup", 510),
+        ev("boat-lowered", 900, 0),
+        ev("rocket", 905, 0),
+      ],
+      1000
+    );
+    const cs = movieChapters(t, titanic);
+    // The break beats the lights; on a tie, the earlier one stays.
+    expect(words(cs)).toEqual([
+      "Iceberg!",
+      "She breaks in two",
+      "Lifeboats away",
+    ]);
+    for (let i = 1; i < cs.length; i += 1)
+      expect(cs[i].t - cs[i - 1].t).toBeGreaterThanOrEqual(CHAPTER_GAP_S);
+  });
+
+  it("never says the same words twice (her bow and stern landing)", () => {
+    const cs = movieChapters(NIGHT, titanic);
+    expect(words(cs).filter((w) => w === "On the sea floor")).toHaveLength(1);
+  });
+
+  it(`caps the cards at ${MAX_CHAPTERS}`, () => {
+    const kinds: SimEvent["kind"][] = [
+      "rocket",
+      "boat-lowered",
+      "last-boat",
+      "lights-out",
+      "funnel-falls",
+      "breakup",
+      "bow-under",
+      "stern-under",
+      "bow-lands",
+      "floating-steady",
+    ];
+    const t = track(
+      [ev("collision", 0), ...kinds.map((k, i) => ev(k, 200 * (i + 1), 0))],
+      2400
+    );
+    const cs = movieChapters(t, titanic);
+    expect(cs.length).toBe(MAX_CHAPTERS);
+    expect(cs[0].words).toBe("Iceberg!");
+  });
+
+  it("says only what her story says (no rockets or boats in the storm)", () => {
+    const t = track(
+      [
+        ev("collision", 0),
+        ev("rocket", 300, 0),
+        ev("boat-lowered", 600, 0),
+        ev("hatch-fails", 900, 1),
+        ev("bow-under", 1200),
+        ev("stern-under", 1260),
+      ],
+      1400
+    );
+    const cs = words(movieChapters(t, fitzgerald));
+    expect(cs[0]).toBe("The big storm");
+    expect(cs).not.toContain("Rockets in the sky");
+    expect(cs).not.toContain("Lifeboats away");
+    expect(cs).toContain("Waves over the deck");
+    expect(cs).toContain("She dives!");
+  });
+
+  it("the Lusitania: a torpedo, and no rockets", () => {
+    const t = track(
+      [ev("collision", 0), ev("rocket", 200, 0), ev("lights-out", 400)],
+      600
+    );
+    const cs = words(movieChapters(t, lusitania, { hits: 1 }));
+    expect(cs).toEqual(["Torpedo!", "Lights out"]);
+  });
+
+  it.each(WRECK_IDS.map((id) => [id]))(
+    "%s: short, kind words, the first card at the hit",
+    (id) => {
+      const spec = getShip(id);
+      // Every kind of event, a minute apart.
+      const t = track(
+        SIM_EVENT_KINDS.map((k, i) => ev(k, i * 60, 0)),
+        SIM_EVENT_KINDS.length * 60
+      );
+      const cs = movieChapters(t, spec, { openings: spec.realNight });
+      expect(cs.length).toBeGreaterThanOrEqual(1);
+      expect(cs[0].t).toBe(0);
+      expect(cs.length).toBeLessThanOrEqual(MAX_CHAPTERS);
+      for (const c of cs) {
+        const n = c.words.trim().split(/\s+/).length;
+        expect(n).toBeGreaterThanOrEqual(1);
+        expect(n).toBeLessThanOrEqual(5);
+        expect(c.words).not.toMatch(UNKIND);
+        expect(c.clock).toMatch(/\d:\d\d (AM|PM)/);
+      }
+    }
+  );
+});

@@ -109,6 +109,7 @@ import DiveHud from "./ui/DiveHud";
 import { sceneHooks } from "./scene/sceneHooks";
 import EndCard from "./ui/EndCard";
 import Hud from "./ui/Hud";
+import MovieOverlay, { CutDip } from "./ui/MovieOverlay";
 import NightPanels from "./ui/NightPanels";
 import ShipwreckErrorBoundary from "./ui/ShipwreckErrorBoundary";
 import TitleScreen from "./ui/TitleScreen";
@@ -257,6 +258,8 @@ interface Run {
   choice: WhatIfChoice;
   /** A ram run's rammer and where her bow hit (R19), or null. */
   ram: { kind: ShipId; choice: RamChoice } | null;
+  /** Started as "Watch the movie" (Watch again plays it as a movie too). */
+  movie: boolean;
   startedAtMs: number;
 }
 
@@ -299,6 +302,8 @@ export default function Shipwreck() {
   // own HUD; the end card waits for Back up (R25).
   const diving = useStore(playback, (s) => s.dive.phase !== "off");
   const playingShip = useStore(playback, (s) => s.ship);
+  // Movie mode: the HUD tucked away, the movie's bars and cards instead.
+  const movie = useStore(playback, (s) => s.movie);
   const showEnd =
     screen === "night" && run !== null && atEnd && !endDismissed && !diving;
 
@@ -398,7 +403,7 @@ export default function Shipwreck() {
   );
 
   const startRun = useCallback(
-    (mode: RunMode, choice: WhatIfChoice) => {
+    (mode: RunMode, choice: WhatIfChoice, asMovie = false) => {
       const s = playback.getState();
       const id = shipRef.current;
       const story = wreckRef.current;
@@ -547,6 +552,9 @@ export default function Shipwreck() {
         -Infinity
       );
       s.play();
+      // "Watch the movie": the cinematic camera (set just above) with the
+      // HUD tucked away, bars and chapter cards; a touch hands control back.
+      if (asMovie) s.setMovie(true);
       const holes = new Set(openings.map((o) => o.compartmentId)).size;
       trackStart(mode, mode === "real" ? 0 : choice.ids.length, id);
       update((v) =>
@@ -569,6 +577,7 @@ export default function Shipwreck() {
         holes,
         choice: { ...choice, ids: [...choice.ids] },
         ram,
+        movie: asMovie,
         startedAtMs: Date.now(),
       }));
       recorded.current = null;
@@ -660,6 +669,12 @@ export default function Shipwreck() {
     persist();
   }, [atEnd, run, update, persist]);
 
+  // The end card ends the movie: its bars and touch layer would sit over
+  // the card's buttons (Watch again plays it as a movie again).
+  useEffect(() => {
+    if (showEnd && movie) playback.getState().setMovie(false);
+  }, [showEnd, movie]);
+
   // After "Look at the wreck", going back in time (Play from the end, or a
   // scrub) brings the end card back when the story ends again.
   useEffect(
@@ -672,6 +687,7 @@ export default function Shipwreck() {
 
   const leaveNight = useCallback(() => {
     playback.getState().leaveWalk();
+    playback.getState().setMovie(false);
     const s = playback.getState();
     if (run && recorded.current !== run.id) {
       // Left before the end: count it if they watched a minute or more.
@@ -722,10 +738,17 @@ export default function Shipwreck() {
         undefined,
         sceneHooks(playback, runtime)
       );
+    const scene = sceneHooks(playback, runtime);
     return installTestHooks(
       () => screenRef.current,
       undefined,
-      sceneHooks(playback, runtime),
+      {
+        ...scene,
+        getState: () => ({
+          ...scene.getState(),
+          movie: playback.getState().movie,
+        }),
+      },
       {
         setShip: (id) => {
           if (!(SHIP_IDS as readonly string[]).includes(id)) return;
@@ -771,6 +794,15 @@ export default function Shipwreck() {
           startRun("real", {
             ids: realWhatIfIds(specFor(shipRef.current, wreckRef.current)),
           }),
+        startMovie: () =>
+          startRun(
+            "real",
+            {
+              ids: realWhatIfIds(specFor(shipRef.current, wreckRef.current)),
+              portholesOpen: true,
+            },
+            true
+          ),
         startWhatIf: (
           ids,
           portholesOpen,
@@ -990,6 +1022,9 @@ export default function Shipwreck() {
           <ShipwreckErrorBoundary>
             <NightScene store={playback} runtime={runtime} />
           </ShipwreckErrorBoundary>
+          {/* The movie camera's dip to black at a cut (title too), under
+              every bit of UI. */}
+          <CutDip runtime={runtime} />
         </div>
       )}
       {screen === "lineup" && (
@@ -1013,6 +1048,13 @@ export default function Shipwreck() {
           rammedOnce={hasRammed(save)}
           onRealNight={() =>
             startRun("real", { ids: realWhatIfIds(spec), portholesOpen: true })
+          }
+          onMovie={() =>
+            startRun(
+              "real",
+              { ids: realWhatIfIds(spec), portholesOpen: true },
+              true
+            )
           }
           onWhatIf={() => setScreen("editor")}
           onLineUp={() => setScreen("lineup")}
@@ -1050,7 +1092,7 @@ export default function Shipwreck() {
           onSpeed={onSpeed}
           sound={sound}
           side={panels}
-          hidden={showEnd || diving}
+          hidden={showEnd || diving || movie}
           onLivery={saveLivery}
           savedLivery={savedLivery}
           onStyle={chooseStyle}
@@ -1069,6 +1111,9 @@ export default function Shipwreck() {
           ship={playingShip}
           onLeave={leaveDive}
         />
+      )}
+      {screen === "night" && run && (
+        <MovieOverlay store={playback} runtime={runtime} onSpeed={onSpeed} />
       )}
       {words && (
         <EndCard
@@ -1097,7 +1142,7 @@ export default function Shipwreck() {
               ? () => beginDive("end")
               : undefined
           }
-          onWatchAgain={() => startRun(run!.mode, run!.choice)}
+          onWatchAgain={() => startRun(run!.mode, run!.choice, run!.movie)}
           onWhatIf={goEditor}
         />
       )}
