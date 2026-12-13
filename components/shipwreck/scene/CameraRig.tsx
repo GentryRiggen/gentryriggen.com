@@ -234,6 +234,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       b: [0, 0, 0] as V3,
       ship: [0, 0, 0] as V3,
       shakePos: [0, 0, 0],
+      shaken: [0, 0, 0] as V3,
+      opts: { framed: false, along: null as V3 | null },
       shakeAim: [0, 0, 0],
       /** The unmoved camera is inside her already (on her deck). */
       unmovedInside: false,
@@ -765,7 +767,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
           s.kind,
           wall - s.moveAt,
           wall,
-          { framed: view.framed === true || giant, along },
+          setMoveOpts(movie.opts, view.framed === true || giant, along),
           movie.moved
         );
         movie.unmovedInside = insideHer(u.pos);
@@ -790,8 +792,14 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             movie.shakePos,
             movie.shakeAim
           );
+          // The kick only where a move may go (never into her, through
+          // the floor or the sea); the aim's jitter always.
+          const k = movie.shaken;
+          for (let i = 0; i < 3; i += 1)
+            k[i] = shown.pos[i] + movie.shakePos[i];
+          const kickOk = moveOk(k, shown.pos as V3);
           for (let i = 0; i < 3; i += 1) {
-            shown.pos[i] += movie.shakePos[i];
+            if (kickOk) shown.pos[i] = k[i];
             shown.target[i] += movie.shakeAim[i];
           }
         }
@@ -853,6 +861,17 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     runtime.underwater = camera.position.y < sea.atCamera;
   }, -1);
 
+  /** The move's options, rewritten in place (no allocation per frame). */
+  function setMoveOpts(
+    o: { framed: boolean; along: V3 | null },
+    framed: boolean,
+    along: V3 | null
+  ) {
+    o.framed = framed;
+    o.along = along;
+    return o;
+  }
+
   /** Her heading on the sea (three.js, horizontal), into scratch. */
   function headingOf(pose: BodyPose | undefined): V3 | null {
     if (!pose) return null;
@@ -884,7 +903,11 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
   function moveOk(pt: V3, unmovedPos: V3): boolean {
     const floor = ground ? ground(pt[0], pt[2]) : -SEA_DEPTH;
     if (pt[1] < floor + 3) return false;
-    if (!sameSideOfSea(pt[1], unmovedPos[1])) return false;
+    // The sea's own surface here (a storm's waves, not y = 0).
+    const storm = runtime.sea.storm !== null;
+    const seaHere = storm ? runtime.seaY(pt[0], pt[2]) : 0;
+    const seaThere = storm ? runtime.seaY(unmovedPos[0], unmovedPos[2]) : 0;
+    if (!sameSideOfSea(pt[1] - seaHere, unmovedPos[1] - seaThere)) return false;
     return movie.unmovedInside || !insideHer(pt);
   }
 

@@ -403,7 +403,7 @@ export default function Shipwreck() {
   );
 
   const startRun = useCallback(
-    (mode: RunMode, choice: WhatIfChoice, movie = false) => {
+    (mode: RunMode, choice: WhatIfChoice, asMovie = false) => {
       const s = playback.getState();
       const id = shipRef.current;
       const story = wreckRef.current;
@@ -554,7 +554,7 @@ export default function Shipwreck() {
       s.play();
       // "Watch the movie": the cinematic camera (set just above) with the
       // HUD tucked away, bars and chapter cards; a touch hands control back.
-      if (movie) s.setMovie(true);
+      if (asMovie) s.setMovie(true);
       const holes = new Set(openings.map((o) => o.compartmentId)).size;
       trackStart(mode, mode === "real" ? 0 : choice.ids.length, id);
       update((v) =>
@@ -577,7 +577,7 @@ export default function Shipwreck() {
         holes,
         choice: { ...choice, ids: [...choice.ids] },
         ram,
-        movie,
+        movie: asMovie,
         startedAtMs: Date.now(),
       }));
       recorded.current = null;
@@ -687,6 +687,7 @@ export default function Shipwreck() {
 
   const leaveNight = useCallback(() => {
     playback.getState().leaveWalk();
+    playback.getState().setMovie(false);
     const s = playback.getState();
     if (run && recorded.current !== run.id) {
       // Left before the end: count it if they watched a minute or more.

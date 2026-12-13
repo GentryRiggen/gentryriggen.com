@@ -269,11 +269,13 @@ shot framed for landscape still fits the ship.
   (deck, astern) only sways; any other shot pushes in 6% and cranes up
   3% (≤ 4 m). A giant's framed view never pushes in: it pulls back 4%
   (and slides 3%, swings ±5°), so she still fits. Each moved camera keeps
-  over the floor (3 m), on its own side of the sea's surface and out of
+  over the floor (3 m), on its own side of the sea's surface (a storm's
+  local waves, `runtime.seaY`) and out of
   her hull boxes (1 m margin); where it would not, the move stops at the
   edge (`settleMove`) and grows back at 25%/s. An impact
   (`runtime.shake(0–1)`) kicks the camera up to 25 cm and its aim up to
-  0.23° (× strength²), dying away linearly in 0.5 s. Reduced motion: no
+  0.23° (× strength²), dying away linearly in 0.5 s; the kick is dropped where it would
+  go into her, the floor or the sea (the aim's jitter stays). Reduced motion: no
   dip, no moves, no sway, no shake.
   In a crossover a story's shots stand back by `crossoverScale` (her size
   over the story ship's, at most 2.2). The giants (the Icon class and the
@@ -295,8 +297,8 @@ shot framed for landscape still fits the ship.
   `boats` / `port-boats`, `bow-down`, `grounded` then `grounded-below` (bow
   on the floor, stern up), `on-floor`. Her shots stand at `levelToThree`
   points (her heading, not her list), so a list never tips them under.
-  The cinematic camera plays her hit at ×1 for its first 20 s
-  (`inHitWindow`). Her boat camera is off the starboard quarter (her boats
+  The cinematic camera plays her hit at ×1 from 20 s before to 20 s
+  after (`slowMoWindows`). Her boat camera is off the starboard quarter (her boats
   got away from that side); bridge and stern views are hers.
 - **Movie mode** (1.49, "Watch the movie" on the title's dock): the real
   night on the cinematic camera with `playback.movie` on. The HUD is
@@ -309,7 +311,7 @@ shot framed for landscape still fits the ship.
   transparent layer over it all takes any touch (or Escape) and calls
   `takeControl()`: the free camera, the HUD back, movie off. The end card
   turns movie off. `CutDip` (the same file) draws `runtime.movieDip` over
-  the canvas on every screen. Every story ship's real night gives at
+  the canvas (the title and the night; not the line-up). Every story ship's real night gives at
   least 3 chapters (`lib/shipwreck/__tests__/movieNights.test.ts`, sims
   lane).
 - **walk** (first person, the Titanic and the Lusitania): the eyes 1.6 m
