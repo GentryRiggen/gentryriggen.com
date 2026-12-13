@@ -2,6 +2,7 @@ import type {
   Board,
   CardId,
   CardSpec,
+  Doctrine,
   Lane,
   OrderId,
   SlotIndex,
@@ -40,6 +41,8 @@ export interface UnitDef {
   kind: "mech";
   id: UnitId;
   name: string;
+  /** Which doctrine it belongs to, for deck building (0.12.0). */
+  doctrine: Doctrine;
   /** For the small board cards, where the full name won't fit. */
   short: string;
   cost: number;
@@ -56,6 +59,11 @@ export interface UnitDef {
    */
   stealth: boolean;
   scan: DeployScan | null;
+  /**
+   * Legs built in (the Strider): once a turn it may step one slot, by the
+   * move rules.
+   */
+  legs: boolean;
   /** Rough worth for the AI's trades. */
   value: number;
   /** One line for the card's info panel. */
@@ -75,11 +83,13 @@ const PLAIN = {
   deploy: "any",
   stealth: false,
   scan: null,
+  legs: false,
 } as const;
 
 export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
     id: "scout",
+    doctrine: "assault",
     name: "Scout",
     short: "Scout",
     cost: 1,
@@ -93,6 +103,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   decoy: {
     id: "decoy",
+    doctrine: "shadow",
     name: "Holo Decoy",
     short: "Decoy",
     cost: 1,
@@ -105,6 +116,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   spotter: {
     id: "spotter",
+    doctrine: "siege",
     name: "Spotter",
     short: "Spotter",
     cost: 2,
@@ -120,6 +132,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   stalker: {
     id: "stalker",
+    doctrine: "shadow",
     name: "Stalker",
     short: "Stalker",
     cost: 2,
@@ -131,8 +144,23 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 3.5,
     rule: "Unseen by the enemy, even when it fires. Hits its lane past guards.",
   },
+  strider: {
+    id: "strider",
+    doctrine: "assault",
+    name: "Strider",
+    short: "Strider",
+    cost: 2,
+    atk: 2,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    legs: true,
+    value: 2.8,
+    rule: "Legs built in: steps one slot a turn. Hits like a Scout.",
+  },
   brawler: {
     id: "brawler",
+    doctrine: "neutral",
     name: "Brawler",
     short: "Brawler",
     cost: 3,
@@ -145,6 +173,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   lancer: {
     id: "lancer",
+    doctrine: "assault",
     name: "Lancer",
     short: "Lancer",
     cost: 3,
@@ -157,6 +186,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   dronebay: {
     id: "dronebay",
+    doctrine: "siege",
     name: "Drone Bay",
     short: "Drones",
     cost: 4,
@@ -178,6 +208,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   artillery: {
     id: "artillery",
+    doctrine: "siege",
     name: "Artillery",
     short: "Artillery",
     cost: 5,
@@ -206,6 +237,8 @@ export interface OrderDef {
   kind: "order";
   id: OrderId;
   name: string;
+  /** Which doctrine it belongs to, for deck building (0.12.0). */
+  doctrine: Doctrine;
   short: string;
   cost: number;
   aim: OrderAim;
@@ -236,6 +269,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   scan: {
     kind: "order",
     id: "scan",
+    doctrine: "shadow",
     name: "Scan",
     short: "Scan",
     cost: 1,
@@ -247,6 +281,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   emp: {
     kind: "order",
     id: "emp",
+    doctrine: "shadow",
     name: "EMP",
     short: "EMP",
     cost: 2,
@@ -258,6 +293,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   fieldRepair: {
     kind: "order",
     id: "fieldRepair",
+    doctrine: "neutral",
     name: "Field Repair",
     short: "Repair",
     cost: 2,
@@ -269,6 +305,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   overcharge: {
     kind: "order",
     id: "overcharge",
+    doctrine: "assault",
     name: "Overcharge",
     short: "Overch.",
     cost: 1,
@@ -280,6 +317,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   barrage: {
     kind: "order",
     id: "barrage",
+    doctrine: "siege",
     name: "Barrage",
     short: "Barrage",
     cost: 3,
@@ -306,6 +344,37 @@ export function isUnit(id: CardId): id is UnitId {
 /** A card's definition, mech or order. */
 export function cardDef(id: CardId): UnitDef | OrderDef {
   return isOrder(id) ? ORDERS[id] : UNITS[id];
+}
+
+/** The doctrines, in the order the deck builder shows them. */
+export const DOCTRINES: readonly Doctrine[] = [
+  "assault",
+  "shadow",
+  "siege",
+  "neutral",
+];
+
+export const DOCTRINE_NAMES: Readonly<Record<Doctrine, string>> = {
+  assault: "Assault",
+  shadow: "Shadow",
+  siege: "Siege",
+  neutral: "Neutral",
+};
+
+/**
+ * What a deck must be (0.12.0): exactly `size` cards, at most `maxCopies`
+ * of any one card, from at most `maxDoctrines` doctrines (Neutral cards
+ * don't count).
+ */
+export const DECK_RULES = {
+  size: 15,
+  maxCopies: 2,
+  maxDoctrines: 2,
+} as const;
+
+/** A card's doctrine. */
+export function doctrineOf(id: CardId): Doctrine {
+  return cardDef(id).doctrine;
 }
 
 /** What a card costs to play. */

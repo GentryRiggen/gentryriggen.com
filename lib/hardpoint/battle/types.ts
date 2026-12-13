@@ -18,7 +18,8 @@ export type UnitId =
   | "artillery"
   | "stalker"
   | "dronebay"
-  | "spotter";
+  | "spotter"
+  | "strider";
 
 /**
  * One-shot tactic cards (0.9.0): played from the hand for power, they
@@ -28,6 +29,12 @@ export type OrderId = "scan" | "emp" | "fieldRepair" | "overcharge" | "barrage";
 
 /** Anything a deck can hold: a mech or an order. */
 export type CardId = UnitId | OrderId;
+
+/**
+ * A card's doctrine (0.12.0): a deck may use at most two, and Neutral
+ * cards don't count.
+ */
+export type Doctrine = "assault" | "shadow" | "siege" | "neutral";
 
 /**
  * A slot on one side's 3x2 grid. Front row is 0..2, back row 3..5; the lane

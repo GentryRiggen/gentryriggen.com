@@ -184,6 +184,27 @@ function Spotter() {
   );
 }
 
+/** Long legs mid-stride, a light hull and a short gun: built to walk. */
+function Strider() {
+  return (
+    <>
+      <polyline points="26,22 16,32 22,45" strokeWidth={3.5} className={LEG} />
+      <polyline points="34,22 44,30 40,45" strokeWidth={3.5} className={LEG} />
+      <rect x={16} y={44} width={10} height={3} rx={1} className={BODY} />
+      <rect x={36} y={44} width={10} height={3} rx={1} className={BODY} />
+      <circle cx={16} cy={32} r={2.5} className={BODY} />
+      <circle cx={44} cy={30} r={2.5} className={BODY} />
+      <path d="M20 10 h18 l6 6 v7 h-24 z" className={BODY} />
+      <rect x={42} y={17} width={16} height={3} className={BODY} />
+      <rect x={34} y={12} width={6} height={3} className={VISOR} />
+      <g className="fill-none stroke-[#1a2028] [stroke-linecap:round]">
+        <line x1={4} y1={40} x2={12} y2={40} strokeWidth={1.5} />
+        <line x1={6} y1={35} x2={12} y2={35} strokeWidth={1.5} />
+      </g>
+    </>
+  );
+}
+
 const ART: Record<UnitId, () => React.JSX.Element> = {
   scout: Scout,
   decoy: Decoy,
@@ -193,6 +214,7 @@ const ART: Record<UnitId, () => React.JSX.Element> = {
   stalker: Stalker,
   dronebay: DroneBay,
   spotter: Spotter,
+  strider: Strider,
 };
 
 /** A flat mech silhouette in profile, facing right. */

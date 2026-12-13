@@ -751,8 +751,9 @@ export function apply(state: BattleState, action: Action): ApplyResult {
       const stats = statsOf({ ...card, unit });
       const hull = stats.hull + extraHull(me.perks, UNITS[unit].cost);
       // Servo Legs: every mech that can take Legs has them.
+      // A Strider has Legs built in.
       const legs =
-        me.perks.freeLegs && canTakeTrack(unit, "legs")
+        UNITS[unit].legs || (me.perks.freeLegs && canTakeTrack(unit, "legs"))
           ? Math.max(1, card.legs)
           : card.legs;
       me.board[action.slot] = {
