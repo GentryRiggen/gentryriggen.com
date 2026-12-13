@@ -9,6 +9,9 @@ export type Fx =
   | { id: number; kind: "deploy"; place: PlaceKey }
   | { id: number; kind: "fire"; place: PlaceKey };
 
+/** What drew a line: a mech's shot, a return shot or a Walker gun. */
+export type FxLineKind = "attack" | "returnFire" | "gun";
+
 /** An attack line across the board, in frame pixels. */
 export interface FxLine {
   id: number;
@@ -17,6 +20,9 @@ export interface FxLine {
   x2: number;
   y2: number;
   isEnemy: boolean;
+  kind: FxLineKind;
+  /** A word or two at the line's middle ("Walker gun", "ANY LANE"). */
+  label: string | null;
 }
 
 export interface Banner {
@@ -27,3 +33,6 @@ export interface Banner {
 
 /** How long effects stay mounted. */
 export const FX_MS = 950;
+
+/** Lines stay a little longer so a shot can be followed to its shooter. */
+export const LINE_MS = 1250;

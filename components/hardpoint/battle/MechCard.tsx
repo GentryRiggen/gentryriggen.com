@@ -1,5 +1,6 @@
 import { UNITS, statsOf } from "@/lib/hardpoint/battle/cards";
 import type { Lane, UnitId } from "@/lib/hardpoint/battle/types";
+import { reachTag } from "@/lib/hardpoint/guide";
 import { DISPLAY } from "../styles";
 import MechArt from "./MechArt";
 import PatternGlyph from "./PatternGlyph";
@@ -43,6 +44,8 @@ export default function MechCard({
   const isDamaged = current < stats.hull;
   const isHand = size === "hand";
   const isLarge = size === "large";
+  /** "ANY LANE" on Artillery: its reach isn't just its own lane. */
+  const tag = reachTag(def.pattern);
   return (
     <div
       className={`relative flex h-full w-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-b from-[#f2f6f8] to-[#c9d4da] text-[#1a2028] ${
@@ -73,6 +76,20 @@ export default function MechCard({
           className={`shrink-0 ${isHand ? "w-5" : isLarge ? "w-7" : "w-6"}`}
         />
       </div>
+      {tag && (
+        <span
+          data-testid="hp-reach-tag"
+          className={`${DISPLAY} shrink-0 rounded bg-[#ea580c] px-1 leading-tight font-bold tracking-wide whitespace-nowrap text-white ${
+            isLarge
+              ? "absolute top-14 left-1/2 z-10 -translate-x-1/2 text-[10px] sm:top-16 sm:text-xs"
+              : isHand
+                ? "mx-auto -mt-0.5 text-[7px]"
+                : "mx-auto -mt-0.5 text-[8px] sm:text-[10px]"
+          }`}
+        >
+          {tag}
+        </span>
+      )}
       <MechArt
         unit={unit}
         className={`mx-auto min-h-0 flex-1 ${

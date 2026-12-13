@@ -4,16 +4,21 @@ import { DISPLAY } from "../styles";
 interface PowerPipsProps {
   power: number;
   maxPower: number;
+  testId?: string;
 }
 
 /** Power left this turn: lit bolts, spent bolts, locked slots. */
-export default function PowerPips({ power, maxPower }: PowerPipsProps) {
+export default function PowerPips({
+  power,
+  maxPower,
+  testId = "hp-power",
+}: PowerPipsProps) {
   const pips = Array.from({ length: RULES.maxPower }, (_, i) =>
     i < power ? "lit" : i < maxPower ? "spent" : "locked"
   );
   return (
     <div
-      data-testid="hp-power"
+      data-testid={testId}
       aria-label={`Power ${power} of ${maxPower}`}
       className="flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-[#7c4204]/60 bg-[#1a232d]/70 px-2"
     >
