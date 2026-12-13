@@ -19,6 +19,7 @@ import path from "path";
  * <why>` in a comment on its line or the line above.
  */
 export const GAME_DIRS = [
+  "components/broadside",
   "components/ever-onward",
   "components/flamelings",
   "components/shipwreck",

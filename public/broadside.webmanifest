@@ -1,0 +1,32 @@
+{
+  "name": "Broadside",
+  "short_name": "Broadside",
+  "description": "Lanes, hidden fleets and big guns: a card battler at sea.",
+  "id": "/broadside",
+  "start_url": "/broadside",
+  "scope": "/broadside",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0a1726",
+  "background_color": "#0a1726",
+  "icons": [
+    {
+      "src": "/broadside-icons/icon-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/broadside-icons/icon-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/broadside-icons/icon-512-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
