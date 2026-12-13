@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Screenshots of every ram-mode rammer drawn as her full model (1.53), at
+ * Screenshots of every ram-mode rammer drawn as her full model (1.54), at
  * the aimed hit camera: the cinematic "hit" shot 1.5 s after the blow, her
  * bow against the struck ship's side and crushing.
  *
@@ -25,7 +25,7 @@ const CAPTIONS = join(OUT, "captions.txt");
 /** Shown seconds after the blow (the perf budget's ram moment). */
 const AT_S = 1.5;
 
-/** The rammers that had a plain block before 1.53, in the picker's order. */
+/** The rammers that had a plain block before 1.54, in the picker's order. */
 const RAMMERS = [
   ["titanic", "RMS Titanic"],
   ["olympic", "RMS Olympic"],

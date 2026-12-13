@@ -11,7 +11,7 @@ import {
  * crumpled where it went into the Doria's side, as the 1956 photographs
  * show it (a ragged face of folded white plates, torn and streaked dark).
  *
- * Every full-model rammer's but the river pair's (1.53, `Rammer.tsx`): the
+ * Every full-model rammer's but the river pair's (1.54, `Rammer.tsx`): the
  * crush on every material of a built model (her hull, paint, deck, bronze,
  * name, pane and line materials), so her anchors, rails, wires, lit panes and the forecastle's
  * fittings forward of the line go with the plating. Everything forward of

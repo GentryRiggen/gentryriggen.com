@@ -14,7 +14,7 @@ import { createBowCrush, fullCrushPileM } from "../rammerCrush";
 /** The river pair keep their bows whole (the tanker barely dented). */
 const UNCRUSHED = ["asphalt", "heritage"];
 
-describe("which rammers are drawn as their full model (R12, 1.53)", () => {
+describe("which rammers are drawn as their full model (R12, 1.54)", () => {
   it("draws every ship of the game as her full model", () => {
     for (const id of SHIP_IDS) expect(rammerDrawsFullModel(id)).toBe(true);
   });

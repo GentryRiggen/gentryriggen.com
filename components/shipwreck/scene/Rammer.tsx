@@ -72,7 +72,7 @@ import type { SceneRuntime } from "./runtime";
  *   reflection at the high tier). Beside, then turning in; her ram bow
  *   smashed and her scripted heel, as on the real afternoon.
  * - Every ship of the game (`rammerDrawsFullModel`; ram mode, the story
- *   rammers and their crossovers, since 1.53): her own detailed model in
+ *   rammers and their crossovers, since 1.54): her own detailed model in
  *   her paint (the save's for her ship, `PlaybackState.ram.livery`),
  *   placed by her own bow (`bowXM`, her model's stem: its hull is lofted
  *   from the same stations): straight in, then her place and heading from
@@ -105,7 +105,7 @@ const UNCRUSHED_FULL_MODELS: ReadonlySet<RammerKind> = new Set([
 
 /**
  * Whether the rammer `kind` is drawn as her full model: every ship of the
- * game, at every tier (1.53; the Atlantic Asphalt, the American Heritage,
+ * game, at every tier (1.54; the Atlantic Asphalt, the American Heritage,
  * the Stockholm and the Andrea Doria before), else HMS Hawke's own model.
  */
 export function rammerDrawsFullModel(kind: RammerKind): boolean {

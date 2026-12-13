@@ -21,7 +21,7 @@ jest.mock("../../model/textures", () => {
 });
 
 /**
- * Every ship is a full-model rammer (1.53): her pose puts her bow's stem
+ * Every ship is a full-model rammer (1.54): her pose puts her bow's stem
  * (`bowOf(spec).stemX`, from the sim's hull) at the struck side, so her
  * model's hull must end there too, or the blow lands in the air or inside
  * her. Her hull mesh's foremost vertex, at the low tier (the same lofted

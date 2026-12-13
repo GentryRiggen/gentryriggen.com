@@ -23,7 +23,7 @@ works her holes out from the collision (below).
 | `fate.ts`                                     | `ramFate(track)`: a ram run's ship "sank", "floor" (sunk onto the 20 m floor though the sim ends her `floated`), "capsized" (floating rolled past 90°, 1.39), "filling" (afloat when the run ended but her water still rising, `SimTrack.stillFilling`: not sunk, not safe) or "afloat"; `ramSank`. The end card (`ramEndWords`, `ramOutcomeOf` in `story.ts`: "floor" records `sank` or `broke-in-two`) and the dive (`canDive(track, done, ram)`) read it.                                                                                              |
 | `motion.ts`                                   | `rammerPose(rammer, t, target, out)`: the rammer's place, heading, heel and how smashed her bow is at shown time `t` (contact at 0), from the struck ship's place, heading, speed and half-breadth at the hit. Pure, closed form, no allocation with `out`. `rammerTurnAtS`, `rammerSpray`, `rammerCrushBack`, `rammerBody`.                                                                                                                                                                                                                              |
 | `components/shipwreck/model/hawkeGeometry.ts` | The Hawke's model: one `BufferGeometry`, bow at +x, waterline at y 0, an `aPart` per vertex (hull, deck, houses, funnels, masts, gun shields, guns, boats). About 506 triangles.                                                                                                                                                                                                                                                                                                                                                                          |
-| `components/shipwreck/scene/Rammer.tsx`       | Draws the Hawke (`buildHawke`) or a ship of the game's full model (`TitanicModel`, 1.53) posed by `rammerPose` (a ship of the game through `rammerBody`, from her own sim), crushes the bow (the Hawke's in her vertex shader, a full model's with `rammerCrush.ts`), and writes `SceneRuntime.rammer` for the spray, her wake and the camera.                                                                                                                                                                                                            |
+| `components/shipwreck/scene/Rammer.tsx`       | Draws the Hawke (`buildHawke`) or a ship of the game's full model (`TitanicModel`, 1.54) posed by `rammerPose` (a ship of the game through `rammerBody`, from her own sim), crushes the bow (the Hawke's in her vertex shader, a full model's with `rammerCrush.ts`), and writes `SceneRuntime.rammer` for the spray, her wake and the camera.                                                                                                                                                                                                            |
 
 ## The path (`motion.ts`)
 
@@ -781,7 +781,7 @@ What the table shows:
 
 ## The scene (ram mode, R14–R17)
 
-- **Her model** (1.53): her own full model (`TitanicModel`, the one she
+- **Her model** (1.54): her own full model (`TitanicModel`, the one she
   has on the stage) in the paint saved for her ship (`RamStage.livery`),
   her hospital band and dazzle included. Her hull is lofted from the same
   stations as the sim's, so her model's stem is `bowOf(spec).stemX`, the
@@ -789,7 +789,7 @@ What the table shows:
   every ship within 0.3 m). Her detail (`rammerModelQuality`): medium on
   the medium and high tiers (high for the story pairs' rammers, the
   Asphalt, the Heritage, the Stockholm and the Doria), low on low. Until
-  1.53 every ship but those four was a 1,500–1,900-triangle stand-in
+  1.54 every ship but those four was a 1,500–1,900-triangle stand-in
   (`rammerGeometry.ts`, removed).
 - **Her pose** (`rammerBody`, `motion.ts`): place and heading from
   `rammerPose`, height, pitch and roll from her own sim's frame
@@ -813,7 +813,7 @@ What the table shows:
 - **Perf**: `shipwreck-ram-hit` in `e2e/perf-budget.json` (the Fitzgerald
   into the Titanic, 1.5 s after the blow, high tier): 74 draws and 298k
   triangles with her stand-in, 98 and 376k with her medium-detail model
-  (1.53; both drawn twice, with the sea's reflection).
+  (1.54; both drawn twice, with the sea's reflection).
 - **Screenshots**: `scripts/shipwreck-rammer-shots.mjs` shoots every
   rammer at the aimed hit camera.
 

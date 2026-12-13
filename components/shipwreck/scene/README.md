@@ -200,7 +200,7 @@ collision-story run settled (`steady`) by the shelter's time ends there
 The scene: `ShipOnStage` builds her model from `specFor(ship, wreck)` (the
 ram spec would rebuild it per choice) but takes her pre-roll and wake from
 the ram spec's `headway` (`way`), so a stopped target sits still. The
-rammer is her full model (1.53; the Atlantic Asphalt and the American
+rammer is her full model (1.54; the Atlantic Asphalt and the American
 Heritage set back by their crush, every other ship's bow crushed) in the
 paint saved for her ship (`ram.livery`), posed by `rammerBody` (her sim's
 height, pitch and roll), her bow crushed by `crushM` (details in
@@ -1094,7 +1094,7 @@ and the ram-mode seam are in `lib/shipwreck/ram/README.md`.
 
 | File                     | What                                                                                                                                                                                                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`, one draw call; every ship of the game her full model, 1.53, `rammerCrush.ts` crushing her bow but the river pair's), posed by `rammerPose` every frame. |
+| `Rammer.tsx`             | The ship that struck her (`spec.rammer.kind`; the Hawke's model is `model/hawkeGeometry.ts`, one draw call; every ship of the game her full model, 1.54, `rammerCrush.ts` crushing her bow but the river pair's), posed by `rammerPose` every frame. |
 | `model/hawkeGeometry.ts` | HMS Hawke: grey hull with a ram forefoot, two funnels, two masts, gun shields fore and aft, boats. About 506 triangles, one geometry with an `aPart` attribute.                                                                                      |
 
 - **Settings** (`SCENE_SETTINGS.olympic`): the Lusitania's daylight
@@ -1275,7 +1275,7 @@ R13). The rammer's data and path are in `lib/shipwreck/ram/README.md`.
   water (`#0a2224`, ours) over the mud 40 m down. The time button's other
   hours drop the fog.
 - **The Storstad** (`Rammer.tsx`): any rammer that is a `ShipId` draws
-  as her full model (1.53; her stand-in before) in her real paint (the
+  as her full model (1.54; her stand-in before) in her real paint (the
   save's `ram.livery` only in ram mode), her bow crushed, posed by
   `rammerPose`
   (straight in at 10 kn, 79°, the Empress stopped) and `rammerBody` with
@@ -1669,7 +1669,7 @@ through `doriaShownAt`.
   (1.5 s after the blow, both ships as full models, the Stockholm's bow
   crushed) 78 draws and 308,559 triangles (the Empress's blow 62 and
   199k with the Storstad's stand-in, 77 and 241k with her medium-detail
-  model since 1.53; the Heritage's 68 and 392k);
+  model since 1.54; the Heritage's 68 and 392k);
   `shipwreck-stockholm-hit` (the Stockholm's own story, the Doria the
   rammer) 78 and 306,063; `shipwreck-doria-ile` (2:20 AM, her boats out
   and the Île de France lit) 61 and 196,835. The sim's whole run is done
