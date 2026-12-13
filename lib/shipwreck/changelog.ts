@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.52.0",
+    date: "2026-12-13",
+    title: "The Queen Mary and the giant wave of 1942",
+    highlights: [
+      'The Queen Mary is here! She is the Queen Elizabeth\'s older sister, a fast ocean liner with three tall funnels, and she never sank. Her story ends "She made it!"',
+      "In December 1942, in the Second World War, she is painted grey and carrying about 10,000 troops across the Atlantic to Scotland. Far out at sea, in a winter gale with waves as big as houses, a giant wave about 28 m high (as tall as a nine-storey building) crashes into her right side",
+      "Watch her lean far over to her left, then roll slowly back upright. The game works out her lean from the wave and her shape, and shows it beside the 52° the people aboard said they felt. A couple of days later she reaches Scotland, and today she is a hotel at Long Beach, California, where you can even sleep aboard",
+      "The winter gale is all around her: a grey sky, huge seas, spray up her side, and the light fading toward dusk. She sails with her lights hidden, as ships did in the war",
+      "What if? Choose a smaller wave, half as tall, and she only leans a little. Or send the wave from ahead, and she climbs right over it",
+      "Two real paints: her wartime grey from 1942 (people called her the Grey Ghost), and her Cunard colours from 1936, with a black hull, white on top and red funnels with black tops. And some fun paints too",
+      "Line them up! The two Queens stand side by side with their names, and the names in the line-up fit better now",
+      "She can play every other ship's story, and every ship can try her giant wave. If a pretend wreck sinks her, you can dive to her and find her name, her funnels, a propeller and her anchor",
+    ],
+  },
+  {
     version: "1.51.0",
     date: "2026-12-12",
     title: "Aim it yourself: the ship crash 2.0",
