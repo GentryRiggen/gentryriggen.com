@@ -1,8 +1,8 @@
 # Hardpoint — design
 
 A lane-based card battler with walking war machines (mechs). You build
-your own 15-card deck and battle computer commanders, one battle at a
-time; ranked play comes next. Lives at `/hardpoint` (it shipped first as
+your own 15-card deck and climb a ranked ladder against computer
+commanders, one battle at a time (0.13.0). Lives at `/hardpoint` (it shipped first as
 "Broadside" with warships; Gentry dropped ships on 2026-12-13 — save a
 Battleship-style game for his kids later — and picked mechs because
 "upgrade your components" is literally what mechs do; `/broadside`
@@ -13,7 +13,7 @@ the other games.
 roguelike: runs up a ladder and then a map, with rewards, upgrade tracks,
 modules, elites, depots, caches and events. It grew more systems than
 decisions, so 0.12.0 cut all of it. The game is now the battle plus your
-own deck; the next step is ranked battles (0.13.0).
+own deck, and (0.13.0) a ranked ladder to climb with it.
 
 ## Why
 
@@ -38,7 +38,7 @@ should be generic enough that the theme can widen later.
 - PvP against people (ranked comes first against computer opponents; the
   battle model stays deterministic and serialisable so PvP can come).
 - Hundreds of cards, packs, crafting, shops of random cards. Every card is
-  open to every player from the start.
+  open to every player (Siege after a few ranked wins, since 0.13.0).
 - 3D, physics, sound design beyond a few cues.
 - Ties to Ship Builder's parts.
 
@@ -92,13 +92,14 @@ should be generic enough that the theme can widen later.
   | Brawler    | 3    | 3/4      | front of its lane, or the back if the front is empty             |                                                                  |
   | Lancer     | 3    | 4/2      | either slot of its lane, past a guard                            |                                                                  |
   | Drone Bay  | 4    | 2/4      | any **revealed** enemy mech, any lane, either row, past a guard  | back row only; never takes return fire; can't bombard the Walker |
-  | Artillery  | 5    | 4/6      | the front of any lane, or its back if that lane's front is empty |                                                                  |
+  | Artillery  | 6    | 4/6      | the front of any lane, or its back if that lane's front is empty |                                                                  |
 
   The Drone Bay was 1/3 in the first cut; the bot sims had it the weakest
   card by far, so it hits for 2. In 0.7.0, with the AI valuing what reveals
   win, a deck with Spotters and a Drone Bay still lost about 30% to the
   starter deck, so the Spotter hits for 2 (was 1) and the Drone Bay has 4
-  hull (was 3): that deck now wins about 45%.
+  hull (was 3): that deck now wins about 45%. Artillery cost 5 until
+  0.13.0: a deck with two beat every other deck in the sims.
 
 - **Stalkers (0.6.0):** to the opponent a Stalker's slot looks empty (no
   cost), in their view and on their board, and it stays that way after it
@@ -139,11 +140,14 @@ should be generic enough that the theme can widen later.
 
   | Order        | Cost | Does                                                                   | Legal target                                    |
   | ------------ | ---- | ---------------------------------------------------------------------- | ----------------------------------------------- |
-  | Scan         | 1    | reveals every enemy mech in a lane, Stalkers too; draw 1               | a lane not already all face-up                  |
+  | Scan         | 0    | reveals every enemy mech in a lane, Stalkers too; draw 1               | a lane not already all face-up                  |
   | Overcharge   | 1    | +2 attack on that mech's next shot this turn (fades at end of turn)    | one of your ready mechs not already overcharged |
-  | EMP          | 2    | jammed: no firing, stepping or return fire until its owner's turn ends | a revealed enemy mech that can fire, not jammed |
+  | EMP          | 1    | jammed: no firing, stepping or return fire until its owner's turn ends | a revealed enemy mech that can fire, not jammed |
   | Field Repair | 2    | up to 4 hull on a mech, or 3 on your Walker (never past max)           | a damaged mech of yours, or your damaged Walker |
   | Barrage      | 3    | 2 damage to every enemy mech in a lane, hidden ones too (hits reveal)  | a lane with an enemy mech in sight              |
+
+  Scan cost 1 and EMP 2 until 0.13.0: Shadow was the weakest doctrine
+  (Ghost Ops won about 33% against Kessra).
 
   Rulings: a jammed mech does **not** return fire (so an EMP also buys a
   free hit this turn); the jam lasts through its owner's next turn and
@@ -195,23 +199,26 @@ should be generic enough that the theme can widen later.
   | Neutral  | Brawler, Field Repair                  | muscle and repairs, for any deck |
 
   One doctrine plus Neutral is 6 cards, so 12 at most: every legal deck
-  has two doctrines (a big one and a splash is fine).
+  has two doctrines (a big one and a splash is fine). Since 0.13.0 a deck
+  may only use doctrines unlocked on the ranked ladder (below).
 
 - **Slots:** three deck slots, each a name (16 characters, never leaves
-  the device), its cards and its win/loss record. New players (and
-  players coming from runs) get the presets: **Blitz** (Assault + Siege
-  splash), **Ghost Ops** (Shadow + Assault), **Long Guns** (Siege +
-  Shadow). Editable like any deck.
+  the device), its cards and its win/loss record. The presets are
+  **Vanguard** (Assault + a Shadow splash, the starter, 0.13.0),
+  **Blitz** (Assault + Siege splash), **Ghost Ops** (Shadow + Assault)
+  and **Long Guns** (Siege + Shadow); new players get Vanguard, Ghost
+  Ops and Blitz (which waits for Siege). Editable like any deck.
 - **Builder:** Title → Decks → a slot. Doctrine tabs over the card pool
   (big cards, tap to add, an "n/2" count on each), your deck as a list
   (tap to take one out), a 15-card counter, the doctrines in use, a tiny
   cost curve and the problems in plain words. Save waits until the deck
   is legal; nothing pulses to say what to add.
-- **Play:** Title → Battle → pick a legal deck → pick one of six
-  commanders (portrait, tagline, their deck's doctrines, your record
-  against them) → entrance → battle → defeat scene or gloat → back to the
-  picker with Play again. A battle in progress waits on the title
-  (Continue, or Give up, which counts as a loss).
+- **Practice** (the 0.12.0 picker): Title → Practice → pick a legal
+  deck → pick one of six commanders (portrait, tagline, their deck's
+  doctrines, your record against them) → entrance → battle → defeat
+  scene or gloat → back to the picker with Play again. No rank effect. A
+  battle in progress waits on the title (Continue, or Give up, which
+  counts as a loss).
 - **Commanders** each play a legal 15-card deck of two doctrines and
   the same 20-hull Walker; they differ only by deck (`lib/hardpoint/
 commander/commanders.ts`). Easiest first: Sergeant Brix (Assault and
@@ -220,8 +227,11 @@ commander/commanders.ts`). Easiest first: Sergeant Brix (Assault and
   (Siege guns and drones), Warlord Kessra (Assault and Siege, no fillers).
 - **Tuning** (`lib/hardpoint/deck/__tests__/matrix.test.ts`, sims lane):
   every preset and commander deck plays every other, AI vs AI from both
-  seats, 200 games a pairing. Presets must win 35–65% against each other;
-  presets' average win rate must fall from Brix to Kessra. At 0.12.0:
+  seats, 200 games a pairing. Presets must win 40–60% against each other;
+  a Shadow-heavy deck ("Shade": every Shadow card twice, Assault to
+  finish) must average 40%+ against them and never fall under 30%;
+  presets' average win rate must fall from Brix to Kessra, with Kessra
+  30–40%. At 0.12.0:
 
   | Preset (row) | Blitz | Ghost Ops | Long Guns | Brix | Okoro | Rook | Harrow | Varga | Kessra |
   | ------------ | ----- | --------- | --------- | ---- | ----- | ---- | ------ | ----- | ------ |
@@ -229,28 +239,92 @@ commander/commanders.ts`). Easiest first: Sergeant Brix (Assault and
   | Ghost Ops    | 47%   | –         | 51%       | 87%  | 76%   | 57%  | 56%    | 45%   | 33%    |
   | Long Guns    | 45%   | 46%       | –         | 93%  | 83%   | 64%  | 52%    | 38%   | 28%    |
 
-  Artillery was the swing card (a deck with two beat everything): the
-  presets carry at most one, Rook and Harrow none.
+  At 0.13.0 (Scan 0, EMP 1, Artillery 6; Vanguard and Shade added):
+
+  | Row       | Vanguard | Blitz | Ghost Ops | Long Guns | Shade | Brix | Okoro | Rook | Harrow | Varga | Kessra |
+  | --------- | -------- | ----- | --------- | --------- | ----- | ---- | ----- | ---- | ------ | ----- | ------ |
+  | Vanguard  | –        | 57%   | 43%       | 47%       | 53%   | 86%  | 73%   | 60%  | 49%    | 40%   | 42%    |
+  | Blitz     | 47%      | –     | 42%       | 47%       | 56%   | 88%  | 72%   | 57%  | 55%    | 52%   | 42%    |
+  | Ghost Ops | 59%      | 60%   | –         | 54%       | 59%   | 85%  | 75%   | 58%  | 50%    | 49%   | 45%    |
+  | Long Guns | 55%      | 47%   | 50%       | –         | 68%   | 93%  | 80%   | 68%  | 46%    | 37%   | 30%    |
+  | Shade     | 47%      | 44%   | 42%       | 33%       | –     |      |       |      |        |       |        |
+
+  Presets' average: Brix 88%, Okoro 75%, Rook 61%, Harrow 50%, Varga
+  44%, Kessra 39%. Shade was 31–46% against the presets before (36%
+  against Blitz and Ghost Ops); Long Guns still beats it (Spotters and
+  drones counter hidden mechs, by design). A Blitz with two Artillery
+  went from 52–69% against the presets (50% against Kessra) to 38–60%
+  (41%). Artillery was the swing card: the presets carry at most one,
+  Rook and Harrow none.
 
 - **Save schema 6** (`localStorage["hardpoint:v1"]`, `lib/hardpoint/
 save.ts`): settings, stats (wins, losses, and the old run counts), the
   three deck slots, the selected slot, win/loss per commander and per
-  slot, the old best run (`legacyBestRow`, kept for ranked) and the
-  battle in progress (`match`: commander, slot, both decks, the battle).
+  slot, the old best run (`legacyBestRow`) and the battle in progress
+  (`match`: commander, slot, both decks, the battle). Schema 7 is below.
   A schema 5 or older save keeps its settings and stats, gets the
   presets, ends any run (a battle in one too), is backed up, and the
   title says once: "Runs are retired: build your own deck now. Your
   stats are kept."
 
-## Ranked (next, 0.13.0)
+## Ranked (0.13.0)
 
-Single battles against the six commanders are the practice range. Ranked
-is the point: a ladder of tiers climbed by winning battles with your own
-decks against computer opponents (later, people), with wins and losses
-moving you up and down. Open questions for 0.13.0: tiers and stars or a
-rating; whether opponents' decks come from the commanders, from a pool
-of generated legal decks, or from other players' published decks; and
-whether the old best run (`legacyBestRow`) earns a starting badge.
+Gentry's call: "Ranked ladder instead of runs", kept simple (runs and
+modules were confusing). Rules and data in `lib/hardpoint/ranked/
+ranks.ts` (pure, `ranks.test.ts` covers every rule).
+
+- **Ranks:** Recruit, Private, Corporal, Sergeant, Lieutenant, Captain,
+  Major, Colonel, General, Warlord, 3 stars each. A win is +1 star; win
+  on 3 stars and you are promoted (0 stars on the new rank). A loss is
+  -1 star; lose on 0 stars and you drop a rank (arriving with 2 stars,
+  so one win doesn't bounce you straight back up). **Floors:** Recruit,
+  Sergeant, Captain and General; once reached you never drop below one.
+  **Streak:** the third win in a row and every win after it while the
+  streak lasts earns +1 bonus star, below Colonel only. Bonus stars carry
+  past a promotion. **Warlord** is the top: each win adds a Warlord
+  victory; stars still count there (cap 3) and a loss on 0 drops you to
+  General.
+- **Opponents by rank:** Brix (Recruit, Private), Okoro (Corporal), Rook
+  (Sergeant), Harrow (Lieutenant, Captain), Varga (Major, Colonel),
+  Kessra (General, Warlord). One deck per commander; the matrix keeps
+  them ordered.
+- **Doctrine unlocks:** a deck needs two doctrines to reach 15 cards,
+  so a new player starts with **Assault and Shadow** (Shadow "unlocks"
+  at Recruit rather than Corporal) and **Siege unlocks at Sergeant**, the
+  first floor, so it can never lock again. The deck rules take the
+  unlocked doctrines: a locked one is a plain problem ("Siege unlocks at
+  Sergeant") and its cards can't be added; this holds for practice too,
+  so unlocks mean something. The builder shows locked cards greyed with
+  "Unlocks at Sergeant"; a deck slot with one says "Locked · Sergeant".
+- **Players from before ranked** (a schema 6 save with any battle
+  played, or any runs or an old best run) get every doctrine and start
+  on: Captain if they won a whole run; Lieutenant if a run reached
+  Kessra or they beat her in a 0.12.0 battle; Private with any win at
+  all; else Recruit.
+- **Flow:** Title (main button Ranked, with your badge and stars) → the
+  rank screen (badge, stars, streak, floor, Warlord victories; the next
+  opponent's portrait, tagline and doctrines; the deck picker; "All
+  ranks" opens the whole ladder) → Fight → entrance → battle → defeat
+  scene or gloat → "See your rank" → the result card (the star won pops
+  in, a star lost falls away, once; a promotion lands the new badge in
+  a burst of rays, a demotion is plain grey; any doctrine unlocked is
+  named) → Continue, back to the rank screen. Giving up a ranked battle
+  shows the card too. Practice is the secondary button.
+- **Badges** (`components/hardpoint/ranked/RankBadge.tsx`): flat SVG
+  shield plates; 1–3 chevrons for Recruit to Corporal and a rocker for
+  Sergeant (steel), 1–2 bars for Lieutenant and Captain (sky), 1–3
+  stars for Major to General (amber), a horned crown for the Warlord
+  (red and gold).
+- **Save schema 7:** `ranked` (rank, stars, streak, warlordWins,
+  bestRank, record, doctrines) and `match.mode` ("ranked" or
+  "practice"). A schema 6 save is placed on the ladder as above and its
+  battle in progress plays on as practice (fixture
+  `save-0.12.0-battle.json`). A damaged ladder is rebuilt from the
+  history; text that won't parse still gives up its rank and stars.
+  `finishMatch` (`lib/hardpoint/ranked/finish.ts`) puts a result on the
+  totals, the records and, for ranked, the ladder.
+
+Later, maybe: seasons, people's published decks as opponents, PvP.
 
 ## Look
 
@@ -269,7 +343,8 @@ portrait on an iPhone and on an iPad.
    retired in 0.12.0).
 5. Your own deck: doctrines, the Strider, deck slots and builder, presets,
    commanders with legal decks, single battles (0.12.0).
-6. Ranked (0.13.0).
+6. Ranked: the ladder, badges, doctrine unlocks, and a balance pass
+   for Shadow and Artillery (0.13.0).
 
 ## Left to the builder
 

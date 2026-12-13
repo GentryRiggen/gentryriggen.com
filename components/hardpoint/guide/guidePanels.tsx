@@ -11,6 +11,11 @@ import {
 } from "@/lib/hardpoint/guide";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
 import { doctrinesOf } from "@/lib/hardpoint/deck/rules";
+import {
+  DOCTRINE_UNLOCKS,
+  RANKED_RULES,
+  rankName,
+} from "@/lib/hardpoint/ranked/ranks";
 import CardBack from "../battle/CardBack";
 import DoctrineChip from "../deck/DoctrineChip";
 import MechArt from "../battle/MechArt";
@@ -217,8 +222,9 @@ export function guidePanels(): GuidePanel[] {
       art: <GoalArt />,
       points: [
         `Win a battle by destroying the enemy Command Walker. Both start with ${N.walkerHull} hull.`,
-        "Tap Battle, pick one of your decks, then a commander. Sergeant Brix is the easiest, Warlord Kessra the hardest.",
-        "Your wins and losses are kept for each commander and each deck.",
+        `Ranked: a win earns a star, a loss costs one. Fill ${RANKED_RULES.starsPerRank} stars and win again to be promoted. Your rank picks who you fight, from Sergeant Brix up to Warlord Kessra.`,
+        "Floor ranks keep you safe: once you reach one, you never drop below it.",
+        "Practice: fight any commander, any time. It doesn't change your rank.",
       ],
     },
     {
@@ -229,6 +235,7 @@ export function guidePanels(): GuidePanel[] {
         `A deck is exactly ${N.deckSize} cards, at most ${N.maxCopies} of any card.`,
         `Every card has a doctrine. A deck uses at most ${N.maxDoctrines}; Neutral cards are free.`,
         "You have three decks, ready to play. Change them under Decks on the title screen.",
+        `New players have Assault and Shadow. Siege unlocks at ${rankName(DOCTRINE_UNLOCKS.siege)}.`,
       ],
     },
     {

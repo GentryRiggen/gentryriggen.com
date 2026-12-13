@@ -53,7 +53,7 @@ function Chevron({ y, color }: { y: number; color: string }) {
 function Insignia({ rank, color }: { rank: number; color: string }) {
   if (rank <= RANK.sergeant) {
     const count = Math.min(rank + 1, 3);
-    const top = rank === RANK.sergeant ? 9 : 27 - count * 5;
+    const top = rank === RANK.sergeant ? 11 : 27 - count * 5;
     return (
       <g>
         {Array.from({ length: count }, (_, i) => (
@@ -62,7 +62,7 @@ function Insignia({ rank, color }: { rank: number; color: string }) {
         {rank === RANK.sergeant && (
           // The rocker under a sergeant's chevrons.
           <path
-            d="M15 46 Q32 56 49 46"
+            d="M15 47 Q32 57 49 47"
             fill="none"
             stroke={color}
             strokeWidth={5}
