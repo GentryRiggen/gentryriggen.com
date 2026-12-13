@@ -42,15 +42,31 @@ describe("Hosting targets", () => {
   });
 });
 
-describe("Broadside caching", () => {
+describe("Hardpoint redirects", () => {
+  it("sends the old /broadside name to /hardpoint", () => {
+    const redirects = (
+      target("main") as unknown as {
+        redirects: { source: string; destination: string }[];
+      }
+    ).redirects;
+    for (const source of ["/broadside", "/broadside/**"]) {
+      expect(redirects).toContainEqual(
+        expect.objectContaining({ source, destination: "/hardpoint" })
+      );
+    }
+    for (const r of redirects) expect(r.source).not.toBe(r.destination);
+  });
+});
+
+describe("Hardpoint caching", () => {
   it.each([
-    "/broadside",
-    "/broadside.html",
-    "/broadside/versions",
-    "/broadside/versions.html",
-    "/broadside.webmanifest",
-    "/broadside/version.json",
-    "/broadside-icons/**",
+    "/hardpoint",
+    "/hardpoint.html",
+    "/hardpoint/versions",
+    "/hardpoint/versions.html",
+    "/hardpoint.webmanifest",
+    "/hardpoint/version.json",
+    "/hardpoint-icons/**",
   ])("%s is revalidated, so deploys land", (source) => {
     expect(headersFor(target("main"), source)).toContainEqual({
       key: "Cache-Control",
@@ -60,7 +76,7 @@ describe("Broadside caching", () => {
 
   it("lists the icons rule after the year-long image rule so it wins", () => {
     const sources = target("main").headers.map((h) => h.source);
-    expect(sources.indexOf("/broadside-icons/**")).toBeGreaterThan(
+    expect(sources.indexOf("/hardpoint-icons/**")).toBeGreaterThan(
       sources.findIndex((s) => s.startsWith("**/*.@("))
     );
   });

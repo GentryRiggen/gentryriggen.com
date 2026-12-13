@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+    <defs>
+      <radialGradient id="bg" cx="0.5" cy="0.4" r="0.8">
+        <stop offset="0" stop-color="#2a3a48" />
+        <stop offset="1" stop-color="#0b0f14" />
+      </radialGradient>
+    </defs>
+    <rect width="120" height="120" rx="26" fill="url(#bg)" />
+    <g opacity="0.07" fill="#ffc145"><rect x="24" y="0" width="14.399999999999999" height="120" rx="2.4"/><rect x="52.8" y="0" width="14.399999999999999" height="120" rx="2.4"/><rect x="81.60000000000001" y="0" width="14.399999999999999" height="120" rx="2.4"/></g>
+    <svg x="0" y="0" width="120" height="120" viewBox="0 0 120 120">
+<defs>
+  <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#eef3f5"/><stop offset="1" stop-color="#c3ced4"/>
+  </linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffd166"/><stop offset="0.5" stop-color="#f59e0b"/><stop offset="1" stop-color="#ffc145"/>
+  </linearGradient>
+  <radialGradient id="boom" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#fff6c2"/><stop offset="0.35" stop-color="#ffc23d"/><stop offset="0.75" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="hazard" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="8" height="8" fill="#1a2028"/><rect width="4" height="8" fill="#f59e0b"/>
+  </pattern>
+</defs>
+<!-- back card: face down, a target sight (the cloaked enemy) -->
+<g transform="rotate(16 60 64)">
+  <rect x="40" y="16" width="56" height="80" rx="8" fill="#1a232d" stroke="url(#amber)" stroke-width="3.5"/>
+  <rect x="45" y="21" width="46" height="70" rx="4" fill="none" stroke="#f59e0b" stroke-width="1" opacity="0.5"/>
+  <circle cx="78" cy="38" r="11" fill="none" stroke="#ffc145" stroke-width="2.5"/>
+  <circle cx="78" cy="38" r="4.5" fill="none" stroke="#ffc145" stroke-width="2"/>
+  <path d="M78 23 V31 M78 45 V53 M63 38 H71 M85 38 H93" stroke="#ffc145" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+<!-- front card: a walker firing its shoulder cannon -->
+<g transform="rotate(-10 56 66)">
+  <rect x="22" y="26" width="58" height="82" rx="8" fill="url(#card)" stroke="url(#amber)" stroke-width="4"/>
+  <rect x="28" y="32" width="46" height="70" rx="4" fill="none" stroke="#f59e0b" stroke-width="1.2" opacity="0.6"/>
+  <rect x="28" y="94" width="46" height="8" fill="url(#hazard)"/>
+  <!-- legs: reverse-jointed -->
+  <g fill="none" stroke="#1a2028" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 72 L35 82 L41 92" stroke-width="5.5"/>
+    <path d="M58 72 L64 82 L59 92" stroke-width="5.5"/>
+  </g>
+  <rect x="34" y="90.5" width="12" height="3.5" rx="1.5" fill="#1a2028"/>
+  <rect x="54" y="90.5" width="12" height="3.5" rx="1.5" fill="#1a2028"/>
+  <!-- torso -->
+  <path d="M36 57 L62 57 L67 65 L61 75 L39 75 L33 65 Z" fill="#1a2028"/>
+  <path d="M40 62 L52 62 L50 67 L41 67 Z" fill="#ffc145"/>
+  <!-- missile pod and shoulder cannon -->
+  <rect x="33" y="49" width="12" height="8" rx="1.5" fill="#1a2028"/>
+  <circle cx="36.5" cy="53" r="1.4" fill="#f59e0b"/><circle cx="41" cy="53" r="1.4" fill="#f59e0b"/>
+  <rect x="50" y="51" width="10" height="7" rx="1.5" fill="#1a2028"/>
+  <rect x="56" y="51.5" width="22" height="4" rx="2" fill="#1a2028" transform="rotate(-12 56 53.5)"/>
+  <!-- muzzle blast -->
+  <circle cx="81" cy="47" r="15" fill="url(#boom)"/>
+  <path d="M81 32 L84 43 L96 40 L87 47 L97 54 L85 51 L81 62 L77 51 L65 54 L75 47 L66 40 L78 43 Z" fill="#ffd34d"/>
+  <circle cx="81" cy="47" r="4" fill="#fffbe6"/>
+</g>
+</svg>
+  </svg>

@@ -1,5 +1,5 @@
 import { CHANGELOG } from "../changelog";
-import { BROADSIDE_VERSION } from "../version";
+import { HARDPOINT_VERSION } from "../version";
 
 const parse = (version: string) => version.split(".").map(Number);
 
@@ -13,8 +13,8 @@ function isNewer(a: string, b: string): boolean {
 
 describe("changelog", () => {
   it("has an entry for the current version at the top", () => {
-    // Bumped the version? Add its release notes to lib/broadside/changelog.ts.
-    expect(CHANGELOG[0].version).toBe(BROADSIDE_VERSION);
+    // Bumped the version? Add its release notes to lib/hardpoint/changelog.ts.
+    expect(CHANGELOG[0].version).toBe(HARDPOINT_VERSION);
   });
 
   it("gives every release a version, date, title and highlights", () => {

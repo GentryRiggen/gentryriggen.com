@@ -6,6 +6,16 @@
       "public": "out",
       "redirects": [
         {
+          "source": "/broadside",
+          "destination": "/hardpoint",
+          "type": 301
+        },
+        {
+          "source": "/broadside/**",
+          "destination": "/hardpoint",
+          "type": 301
+        },
+        {
           "source": "/little-machines",
           "destination": "/ever-onward",
           "type": 301
@@ -280,7 +290,7 @@
           ]
         },
         {
-          "source": "/broadside",
+          "source": "/hardpoint",
           "headers": [
             {
               "key": "Cache-Control",
@@ -289,7 +299,7 @@
           ]
         },
         {
-          "source": "/broadside.html",
+          "source": "/hardpoint.html",
           "headers": [
             {
               "key": "Cache-Control",
@@ -298,7 +308,7 @@
           ]
         },
         {
-          "source": "/broadside/versions",
+          "source": "/hardpoint/versions",
           "headers": [
             {
               "key": "Cache-Control",
@@ -307,7 +317,7 @@
           ]
         },
         {
-          "source": "/broadside/versions.html",
+          "source": "/hardpoint/versions.html",
           "headers": [
             {
               "key": "Cache-Control",
@@ -316,7 +326,7 @@
           ]
         },
         {
-          "source": "/broadside.webmanifest",
+          "source": "/hardpoint.webmanifest",
           "headers": [
             {
               "key": "Cache-Control",
@@ -325,7 +335,7 @@
           ]
         },
         {
-          "source": "/broadside/version.json",
+          "source": "/hardpoint/version.json",
           "headers": [
             {
               "key": "Cache-Control",
@@ -334,7 +344,7 @@
           ]
         },
         {
-          "source": "/broadside-icons/**",
+          "source": "/hardpoint-icons/**",
           "headers": [
             {
               "key": "Cache-Control",
