@@ -1396,7 +1396,7 @@ const VASA: readonly DiveFind[] = [
     id: "cannon",
     name: "A bronze cannon",
     line: "One of her heavy bronze cannons, at a gunport on her lower gun deck.",
-    fact: "In the 1660s divers went down in a diving bell and pulled up more than 50 of her cannons. Only three were still aboard when she was raised in 1961.",
+    fact: "In the 1660s divers went down in a diving bell and pulled up more than 50 of her cannons. A few were still aboard when she was raised in 1961.",
     // A lower port on her port side (sill 6.0 m, 0.6 m square), x −6: on
     // her side, so it looks out through the port.
     where: { on: "hull", x: -6, y: 5.7, z: 6.3 },

@@ -14,6 +14,7 @@ import {
 import { useStore } from "zustand";
 import type { PlaybackStore, QualityTier } from "@/lib/shipwreck/playback";
 import type { SceneRuntime } from "./runtime";
+import { repairZeroNormals } from "../model/geoBuffer";
 import {
   boatPoseAt,
   enToThree,
@@ -702,6 +703,7 @@ function toGeometry(l: Lists, aName: string): BufferGeometry {
   geo.setAttribute(aName, new BufferAttribute(new Float32Array(l.a), 1));
   geo.setIndex(uprightWinding(l.pos, l.idx));
   geo.computeVertexNormals();
+  repairZeroNormals(geo);
   return geo;
 }
 

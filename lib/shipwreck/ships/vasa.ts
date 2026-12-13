@@ -454,8 +454,9 @@ const WIND_LEVER =
  * event (t = 0) is 3:44:30 PM (ours): a letter of the time says she set
  * sail "between 15:00 and 16:00" [VM-FAQ] ("after vespers" [CMU]); ours
  * 3:30 PM, the window's middle. She had come about 1,000 m at about
- * 2 knots (her `headway`) when the first gust came at 3:45 PM (ours),
- * about 18 minutes of sailing in all ("about 20 minutes" [VM-FAQ]); the
+ * 2 knots (her `headway`) when the first gust came at 3:45 PM (ours);
+ * she sinks at about 3:48 PM, about 18 minutes from setting sail
+ * ("about 20 minutes" [VM-FAQ]); the
  * second came about a minute later (ours). A minute's run-in under sail
  * plays before (`preRollS`).
  */
@@ -471,7 +472,8 @@ export const VASA_TIMES = {
 /** Her clock at the first event: 3:44:30 PM. */
 export const VASA_CLOCK_START_S = 15 * 3600 + 44 * 60 + 30;
 
-/** Each gust's rise, hold and fall (ours: "about 20 s" each). */
+/** Each gust's rise, hold and fall (ours: about half a minute in all,
+ *  about 20 s near its full strength). */
 const GUST_SHAPE = { riseS: 6, holdS: 14, fallS: 8 } as const;
 /** The breeze and the gusts (knots; ours, R3): a light breeze of about
  *  4 m/s (3–5), the first gust about 6 m/s, the second about 8 m/s

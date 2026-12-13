@@ -22,7 +22,7 @@ export const CHANGELOG: readonly Release[] = [
     title: "The Vasa, the ship that sank in her own harbour",
     highlights: [
       "A new ship: the Swedish warship Vasa, from 1628. She is the oldest ship in the game and the first sailing ship, with three masts, square sails, two decks of cannons (64 of them) and a big stern covered in carvings painted red, blue and gold",
-      "Her story: on a sunny Sunday afternoon in Stockholm, crowds watch her set off on her very first trip. She was too tall and too light at the bottom. One puff of wind leans her over and she comes back up. The next one leans her further, the sea pours in through her open gun windows, and she sinks in about two minutes, before she has even left the harbour",
+      "Her story: on a sunny Sunday afternoon in Stockholm, crowds watch her set off on her very first trip. She was too tall and too light at the bottom. One puff of wind leans her over and she comes back up. The next one leans her further, the sea pours in through her open gun windows, and she sinks in about two and a half minutes, before she has even left the harbour",
       "It is all real physics: the wind pushing on her sails against how hard she pushes back. The game shows how far she leans and when the water gets in, and you can see her mast tops sticking out of the water afterwards",
       "What if? Shut her gun windows, put more heavy stones in the bottom of her, or sail on a day with no gusts. Each one changes what happens, and the end card tells you why",
       "Stockholm harbour in 1628: the old castle with its tall tower, church spires, windmills on the hills, little rowing boats, and a cannon fired to say goodbye",

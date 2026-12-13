@@ -84,9 +84,12 @@ describe("each ship's liveries (R28)", () => {
       expect(l.sources.length).toBeGreaterThan(0);
       expect(l.swatches).toHaveLength(2);
       if (/-\d{4}$/.test(l.id)) expect(l.year).toBe(Number(l.id.slice(-4)));
-      // A fun paint's look is of her own day (the Vasa's, the 1600s).
+      // A fun paint's look is of her own day: after 1900, but a ship
+      // older than that (the Vasa, 1628) takes paints of her own century.
       else if (l.fun)
-        expect(l.year).toBeGreaterThan(Math.min(1900, spec.year - 50));
+        expect(l.year).toBeGreaterThan(
+          spec.year < 1900 ? spec.year - 50 : 1900
+        );
       else expect(l.year).toBeGreaterThan(1900);
     }
     // The default livery is the 1.x look (the model's spec.funnelPaint).
