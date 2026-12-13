@@ -4,14 +4,14 @@
  * run (with the battle in progress) saves and resumes exactly.
  */
 
-import type { BattleState, CardSpec, UnitId } from "../battle/types";
+import type { BattleState, CardSpec, Track, UnitId } from "../battle/types";
+
+export type { Track };
 
 /** A card in your run deck. `id` is stable for the whole run. */
 export interface DeckCard extends CardSpec {
   id: number;
 }
-
-export type Track = "guns" | "plating";
 
 export type Reward =
   | { kind: "upgrade"; cardId: number; track: Track }

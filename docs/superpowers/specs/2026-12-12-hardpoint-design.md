@@ -75,15 +75,18 @@ should be generic enough that the theme can widen later.
   | ---------- | ---- | -------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
   | Scout      | 1    | 2/2      | front of its lane, or the back if the front is empty             | deployed, pings its lane: any Stalker there is revealed          |
   | Holo Decoy | 1    | 0/1      | never fires                                                      | any hit pops it; in front it still guards                        |
-  | Spotter    | 2    | 1/3      | front of its lane, or the back if the front is empty             | deployed, reveals every enemy mech in its lane, Stalkers too     |
+  | Spotter    | 2    | 2/3      | front of its lane, or the back if the front is empty             | deployed, reveals every enemy mech in its lane, Stalkers too     |
   | Stalker    | 2    | 3/2      | either slot of its lane, past a guard                            | truly hidden (see below); firing doesn't reveal it               |
   | Brawler    | 3    | 3/4      | front of its lane, or the back if the front is empty             |                                                                  |
   | Lancer     | 3    | 4/2      | either slot of its lane, past a guard                            |                                                                  |
-  | Drone Bay  | 4    | 2/3      | any **revealed** enemy mech, any lane, either row, past a guard  | back row only; never takes return fire; can't bombard the Walker |
+  | Drone Bay  | 4    | 2/4      | any **revealed** enemy mech, any lane, either row, past a guard  | back row only; never takes return fire; can't bombard the Walker |
   | Artillery  | 5    | 4/6      | the front of any lane, or its back if that lane's front is empty |                                                                  |
 
   The Drone Bay was 1/3 in the first cut; the bot sims had it the weakest
-  card by far, so it hits for 2.
+  card by far, so it hits for 2. In 0.7.0, with the AI valuing what reveals
+  win, a deck with Spotters and a Drone Bay still lost about 30% to the
+  starter deck, so the Spotter hits for 2 (was 1) and the Drone Bay has 4
+  hull (was 3): that deck now wins about 45%.
 
 - **Stalkers (0.6.0):** to the opponent a Stalker's slot looks empty (no
   cost), in their view and on their board, and it stays that way after it
@@ -99,15 +102,39 @@ should be generic enough that the theme can widen later.
   peeks (the no-peek test also moves hidden Stalkers around).
 - **Cloaked and costs:** a Stalker is never face-down (it is unseen or
   revealed), so a face-down 2 is a Spotter and a face-down 4 a Drone Bay.
-- **Legs upgrade:** move one slot per turn (the chess movement).
+- **Legs upgrade (0.7.0):** a one-step upgrade track. Once a turn a mech
+  with Legs may step to an adjacent **empty** slot of its own: left or
+  right in its row, or front/back in its lane (never diagonal). It costs no
+  power, can come before or after the mech's attack, and not on the turn
+  it is deployed. Stepping reveals nothing: a face-down card stays
+  face-down (the opponent sees the card back slide), an unseen Stalker
+  stays unseen (nothing shows). Deploy scans (Scout ping, Spotter) happen
+  only on deploy, never on a step. A mech only steps where it could be
+  deployed, so a Drone Bay with Legs slides along the back row. A Decoy
+  takes no upgrades, Legs included. Face-down cards show a LEGS badge like
+  their other upgrade badges. In the battle: tap the mech, the slots it
+  can step to show a steady dashed MOVE outline (apart from the attack
+  targets), tap one; the mech stays picked up to fire.
 - **AI:** greedy, one action at a time, scored on public info only (it never
-  peeks at hidden cards); seeded RNG for shuffles and tie-breaks.
+  peeks at hidden cards; the no-peek test swaps face-down cards and moves
+  unseen Stalkers, with Legs on both sides); seeded RNG for shuffles and
+  tie-breaks. A step is scored by how much better the board stands after
+  it (lanes held, back mechs guarded, mechs out of reach of a killing
+  shot, open lanes to bombard) plus what it does for that mech's shot this
+  turn, so it steps into a clear lane and then bombards, or fires first and
+  steps after. Information has worth: a hit on a face-down card is worth
+  more the dearer it is (more again with a Drone Bay to use it), Spotters
+  go where face-down cards are, Scouts ping lanes that look empty (where a
+  Stalker would be), and a Drone Bay is worth what it has revealed to
+  shoot at.
 
 ## The run
 
 - 6 battles, ending with a boss admiral.
 - After each win pick 1 of 3: upgrade a mech along its fixed track (Guns
-  I→II→III, Plating I→II, Legs), add a card, or repair the Command Walker.
+  I→II, Plating I→II, Legs), add a card, or repair the Command Walker.
+- Colonel Harrow (battle 4), General Varga and the boss each bring one
+  card with Legs.
 - Lose: run over, summary, start again. Mid-run save (iOS kills backgrounded
   tabs).
 
@@ -131,7 +158,8 @@ portrait on an iPhone and on an iPad.
    Decoy) later.
 4. The run: 6 battles, Command Walker hull carried, rewards, mid-run save; list on
    the home page.
-5. Upgrade tracks incl. Engine movement.
+5. Upgrade tracks: Guns and Plating (0.4.0), Legs and an AI that values
+   information (0.7.0).
 6. Captain personalities, boss, sound, analytics.
 
 ## Left to the builder

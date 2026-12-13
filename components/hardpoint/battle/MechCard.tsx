@@ -2,6 +2,7 @@ import { UNITS, statsOf } from "@/lib/hardpoint/battle/cards";
 import type { Lane, UnitId } from "@/lib/hardpoint/battle/types";
 import { unitTag } from "@/lib/hardpoint/guide";
 import { DISPLAY } from "../styles";
+import LegsBadge from "./LegsBadge";
 import MechArt from "./MechArt";
 import PatternGlyph from "./PatternGlyph";
 import UpgradePips from "./UpgradePips";
@@ -12,6 +13,8 @@ interface MechCardProps {
   unit: UnitId;
   guns?: number;
   plating?: number;
+  /** Has Legs: a LEGS badge between the stats. */
+  legs?: number;
   /** Current hull; defaults to full. */
   hull?: number;
   lane?: Lane;
@@ -33,6 +36,7 @@ export default function MechCard({
   unit,
   guns = 0,
   plating = 0,
+  legs = 0,
   hull,
   lane = 1,
   isEnemy = false,
@@ -106,6 +110,11 @@ export default function MechCard({
           {def.name}
         </p>
       )}
+      {isLarge && legs > 0 && (
+        <span className="absolute inset-x-0 bottom-9 z-10 flex justify-center sm:bottom-10">
+          <LegsBadge className="text-[11px] sm:text-xs" />
+        </span>
+      )}
       {isLarge && (
         <p
           className={`${DISPLAY} absolute inset-x-1 top-8 truncate text-center text-sm leading-tight font-bold sm:top-9 sm:text-base`}
@@ -128,9 +137,18 @@ export default function MechCard({
             {stats.atk}
           </span>
         </span>
-        {isCloaked && (
-          <span className="mb-0.5 truncate rounded bg-[#1a2028]/85 px-1 text-[8px] leading-tight tracking-wide text-[#7dd3fc] sm:text-[10px]">
-            CLOAKED
+        {(isCloaked || (legs > 0 && !isLarge)) && (
+          <span className="mb-0.5 flex min-w-0 flex-col items-center gap-px">
+            {legs > 0 && !isLarge && (
+              <LegsBadge
+                className={isHand ? "text-[8px]" : "text-[8px] sm:text-[10px]"}
+              />
+            )}
+            {isCloaked && (
+              <span className="truncate rounded bg-[#1a2028]/85 px-1 text-[8px] leading-tight tracking-wide text-[#7dd3fc] sm:text-[10px]">
+                CLOAKED
+              </span>
+            )}
           </span>
         )}
         <span className="flex flex-col items-end">

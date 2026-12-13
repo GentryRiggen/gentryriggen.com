@@ -1,21 +1,24 @@
 import { DISPLAY } from "../styles";
+import LegsBadge from "./LegsBadge";
 import UpgradePips from "./UpgradePips";
 
 interface CardBackProps {
   cost: number;
   guns?: number;
   plating?: number;
+  legs?: number;
   className?: string;
 }
 
 /**
  * A cloaked enemy mech: hazard stripes, a question mark and its cost. Its
- * upgrade badges show (what it is doesn't).
+ * upgrade badges show, Legs too (what it is doesn't).
  */
 export default function CardBack({
   cost,
   guns = 0,
   plating = 0,
+  legs = 0,
   className = "",
 }: CardBackProps) {
   return (
@@ -32,9 +35,10 @@ export default function CardBack({
       >
         ⚡{cost}
       </span>
-      {guns + plating > 0 && (
-        <span className="absolute inset-x-1.5 bottom-1 flex justify-between text-xl">
+      {guns + plating + legs > 0 && (
+        <span className="absolute inset-x-1.5 bottom-1 flex items-end justify-between text-xl">
           <UpgradePips steps={guns} track="guns" />
+          {legs > 0 && <LegsBadge className="text-[8px] sm:text-[10px]" />}
           <UpgradePips steps={plating} track="plating" />
         </span>
       )}

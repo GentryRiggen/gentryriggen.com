@@ -6,7 +6,7 @@
  * than losing the run, and anything that had to be dropped is backed up first.
  */
 
-import { UNIT_IDS, UPGRADES } from "./battle/cards";
+import { TRACK_MAX, UNIT_IDS, UPGRADE_TRACKS } from "./battle/cards";
 import type {
   BattleState,
   Card,
@@ -27,8 +27,13 @@ import type {
 } from "./run/types";
 
 export const SAVE_KEY = "hardpoint:v1";
-/** Bump when the shape changes; older saves are migrated on load. */
-export const SAVE_SCHEMA = 1;
+/**
+ * Bump when the shape changes; older saves are migrated on load.
+ * - 1: 0.4.0 to 0.6.0.
+ * - 2: 0.7.0, Legs: cards and mechs carry `legs`, mechs `hasMoved`. A
+ *   schema 1 save reads them as 0 and false.
+ */
+export const SAVE_SCHEMA = 2;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -87,11 +92,13 @@ const isUnit = (v: unknown): v is UnitId =>
 const isSide = (v: unknown): v is Side => v === "player" || v === "enemy";
 
 const PHASES: readonly RunPhase[] = ["ladder", "battle", "reward", "over"];
-const TRACKS: readonly Track[] = ["guns", "plating"];
+const TRACKS: readonly Track[] = UPGRADE_TRACKS;
 
 // --- Battle state: all or nothing (a half-read battle is no battle) ---
 
-const isStep = (v: unknown) => isInt(v, 0, UPGRADES.maxSteps);
+const isStep = (track: Track, v: unknown) => isInt(v, 0, TRACK_MAX[track]);
+/** Legs came in schema 2: missing reads as none. */
+const isLegs = (v: unknown) => v === undefined || isStep("legs", v);
 const BIG = 1e6;
 
 function isCard(v: unknown): v is Card {
@@ -99,8 +106,9 @@ function isCard(v: unknown): v is Card {
     isObj(v) &&
     isInt(v.uid, 0, BIG) &&
     isUnit(v.unit) &&
-    isStep(v.guns) &&
-    isStep(v.plating)
+    isStep("guns", v.guns) &&
+    isStep("plating", v.plating) &&
+    isLegs(v.legs)
   );
 }
 
@@ -109,15 +117,37 @@ function isMech(v: unknown): v is Mech {
     isObj(v) &&
     isInt(v.uid, 0, BIG) &&
     isUnit(v.unit) &&
-    isStep(v.guns) &&
-    isStep(v.plating) &&
+    isStep("guns", v.guns) &&
+    isStep("plating", v.plating) &&
+    isLegs(v.legs) &&
     isInt(v.atk, 0, 99) &&
     isInt(v.maxHull, 1, 99) &&
     isInt(v.hull, 1, 99) &&
     typeof v.revealed === "boolean" &&
     typeof v.deployedThisTurn === "boolean" &&
-    typeof v.hasAttacked === "boolean"
+    typeof v.hasAttacked === "boolean" &&
+    (v.hasMoved === undefined || typeof v.hasMoved === "boolean")
   );
+}
+
+/** Schema 1 to 2: a card without Legs has none. */
+function migrateCard(card: Card): Card {
+  return { ...card, legs: card.legs ?? 0 };
+}
+
+/** Schema 1 to 2: a mech without Legs has none, and hasn't moved. */
+function migrateMech(mech: Mech | null): Mech | null {
+  if (!mech) return null;
+  return { ...mech, legs: mech.legs ?? 0, hasMoved: mech.hasMoved ?? false };
+}
+
+function migrateSide(side: SideState): SideState {
+  return {
+    ...side,
+    deck: side.deck.map(migrateCard),
+    hand: side.hand.map(migrateCard),
+    board: side.board.map(migrateMech),
+  };
 }
 
 function isSideState(v: unknown): v is SideState {
@@ -160,7 +190,10 @@ export function parseBattle(v: unknown): BattleState | null {
     round: v.round,
     active: v.active,
     winner: v.winner,
-    sides: { player: v.sides.player, enemy: v.sides.enemy },
+    sides: {
+      player: migrateSide(v.sides.player),
+      enemy: migrateSide(v.sides.enemy),
+    },
   };
 }
 
@@ -185,8 +218,9 @@ function parseDeck(v: unknown): { deck: DeckCard[]; skipped: number } {
     deck.push({
       id: entry.id,
       unit: entry.unit,
-      guns: int(entry.guns, 0, UPGRADES.maxSteps, 0),
-      plating: int(entry.plating, 0, UPGRADES.maxSteps, 0),
+      guns: int(entry.guns, 0, TRACK_MAX.guns, 0),
+      plating: int(entry.plating, 0, TRACK_MAX.plating, 0),
+      legs: int(entry.legs, 0, TRACK_MAX.legs, 0),
     });
   }
   return { deck, skipped };

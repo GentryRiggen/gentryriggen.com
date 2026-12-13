@@ -431,6 +431,7 @@ describe("card instances", () => {
       cost: 3,
       guns: 1,
       plating: 0,
+      legs: 0,
     });
   });
 });

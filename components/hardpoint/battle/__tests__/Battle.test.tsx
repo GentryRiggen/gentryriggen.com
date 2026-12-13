@@ -187,3 +187,49 @@ describe("gunState", () => {
     expect(gunState(s, "player")).toBe("fired");
   });
 });
+
+describe("Battle: Legs", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("shows MOVE slots apart from targets, steps, and keeps the mech picked up", () => {
+    const state = battle(
+      { 0: mech("brawler", { legs: 1 }), 3: mech("scout") },
+      { 0: mech("scout", { revealed: true }) }
+    );
+    render(
+      <Battle
+        initial={state}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    const from = screen.getByTestId("hp-slot-player-0");
+    expect(from.querySelector("[data-testid=hp-legs-badge]")).not.toBeNull();
+    fireEvent.click(from);
+    // The enemy Scout is an attack target; slot 1 is a step, not a target.
+    expect(screen.getByTestId("hp-slot-enemy-0").className).toContain(
+      "hp-target"
+    );
+    const step = screen.getByTestId("hp-slot-player-1");
+    expect(step).toHaveTextContent("Move");
+    expect(step.className).not.toContain("hp-target");
+    // Slot 3 is taken: no step there.
+    expect(screen.getByTestId("hp-slot-player-3")).not.toHaveTextContent(
+      "Move"
+    );
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(/MOVE/);
+    fireEvent.click(step);
+    const moved = screen.getByTestId("hp-slot-player-1");
+    expect(moved).toHaveAccessibleName(/front middle, Brawler \(Legs\)/);
+    expect(screen.getByTestId("hp-slot-player-0")).toHaveAccessibleName(
+      /empty/
+    );
+    // Still picked up: lane 1 is clear, so it can fire at the Walker.
+    expect(screen.getByTestId("hp-walker-enemy").className).toContain(
+      "hp-target"
+    );
+    expect(screen.queryByText("Move")).toBeNull();
+  });
+});

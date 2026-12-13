@@ -52,7 +52,10 @@ function swapHidden(state: BattleState): BattleState {
   return copy;
 }
 
-/** A deck with every new mech in it, for both sides. */
+/**
+ * A deck with every new mech in it, for both sides; every other card has
+ * Legs (the Stalkers too), so moves and hidden moves come up.
+ */
 const MIXED = specsOf([
   "scout",
   "scout",
@@ -66,7 +69,7 @@ const MIXED = specsOf([
   "dronebay",
   "dronebay",
   "artillery",
-]);
+]).map((c, i) => (i % 2 === 1 ? { ...c, legs: 1 } : c));
 
 describe("publicView", () => {
   it("shows the opponent's face-down mechs as cost only, hand as a count", () => {
@@ -83,6 +86,7 @@ describe("publicView", () => {
       cost: 3,
       guns: 0,
       plating: 0,
+      legs: 0,
     });
     expect(view.sides.enemy.board[1]).toMatchObject({ unit: "scout" });
     expect(view.sides.enemy.hand).toBeNull();
@@ -97,6 +101,8 @@ describe("AI", () => {
   it("never reads hidden info: same choices when hidden mechs are swapped or Stalkers moved", () => {
     let checked = 0;
     let withStalker = 0;
+    let moves = 0;
+    let hiddenMoves = 0;
     for (let seed = 1; seed <= 80; seed += 1) {
       // Half the games bring Stalkers, Spotters and Drone Bays.
       let s =
@@ -113,12 +119,22 @@ describe("AI", () => {
           }
           s = apply(s, real).state;
         } else {
-          s = apply(s, aiBot(s)).state;
+          const action = aiBot(s);
+          const mover =
+            action.type === "move" && s.sides.player.board[action.from];
+          if (mover) {
+            moves += 1;
+            if (mover.unit === "stalker" && !mover.revealed) hiddenMoves += 1;
+          }
+          s = apply(s, action).state;
         }
       }
     }
     expect(checked).toBeGreaterThan(400);
     expect(withStalker).toBeGreaterThan(50);
+    // The player's mechs stepped about, unseen Stalkers too.
+    expect(moves).toBeGreaterThan(20);
+    expect(hiddenMoves).toBeGreaterThan(0);
   });
 
   it("takes lethal when it can", () => {

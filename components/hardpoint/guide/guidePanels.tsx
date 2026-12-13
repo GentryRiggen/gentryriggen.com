@@ -4,6 +4,7 @@ import {
   GUIDE_NUMBERS as N,
   cloakedCosts,
   cloakedOptions,
+  legsLine,
   unitGuides,
 } from "@/lib/hardpoint/guide";
 import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
@@ -213,6 +214,7 @@ export function guidePanels(): GuidePanel[] {
         "Tap a card, then an empty slot of yours, to deploy it.",
         "A new mech fires next turn: it shows a clock.",
         "Tap a ready mech, then an enemy it can reach. The preview shows the damage.",
+        legsLine(),
         "Done? Tap END TURN.",
       ],
     },

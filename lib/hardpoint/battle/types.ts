@@ -26,12 +26,17 @@ export type Lane = 0 | 1 | 2;
 
 /**
  * Upgrade steps a card carries from the run into battle (0 = none). Guns add
- * attack, Plating adds hull; `UPGRADES` in cards.ts holds the numbers.
+ * attack, Plating adds hull, Legs (one step) let it move one slot a turn;
+ * `UPGRADES` in cards.ts holds the numbers.
  */
 export interface Upgrades {
   guns: number;
   plating: number;
+  legs: number;
 }
+
+/** An upgrade track. */
+export type Track = keyof Upgrades;
 
 /** What a deck is made of before a battle deals it: a unit and its upgrades. */
 export interface CardSpec extends Upgrades {
@@ -57,6 +62,8 @@ export interface Mech extends Upgrades {
   /** Deployed this turn: can't attack until its side's next turn. */
   deployedThisTurn: boolean;
   hasAttacked: boolean;
+  /** Took its Legs step this turn (added in 0.7.0). */
+  hasMoved: boolean;
 }
 
 /** Six slots, `null` when empty. */
@@ -95,6 +102,8 @@ export type Action =
   | { type: "deploy"; card: number; slot: SlotIndex }
   | { type: "attack"; from: SlotIndex; target: Target }
   | { type: "gun"; slot: SlotIndex }
+  /** A mech with Legs steps to an adjacent empty slot of its own. */
+  | { type: "move"; from: SlotIndex; to: SlotIndex }
   | { type: "end" };
 
 /**
@@ -108,6 +117,11 @@ export type BattleEvent =
   | { type: "burn"; side: Side; card: Card }
   | { type: "fatigue"; side: Side; damage: number }
   | { type: "deploy"; side: Side; slot: SlotIndex; uid: number }
+  /**
+   * A mech of `side` stepped from `from` to `to`. Always sent; the board only
+   * animates it when the viewer can see the mech (never an unseen Stalker).
+   */
+  | { type: "move"; side: Side; from: SlotIndex; to: SlotIndex; uid: number }
   | {
       type: "attack";
       side: Side;

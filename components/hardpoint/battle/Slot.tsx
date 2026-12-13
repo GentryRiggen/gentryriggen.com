@@ -4,8 +4,9 @@ import { type SeenMech, isHidden } from "@/lib/hardpoint/battle/view";
 import { DISPLAY } from "../styles";
 import CardBack from "./CardBack";
 import { cardName } from "./cardName";
-import type { Fx } from "./fx";
+import type { Fx, SlideFrom } from "./fx";
 import FxLayer from "./FxLayer";
+import { BootIcon } from "./LegsBadge";
 import MechCard from "./MechCard";
 import PreviewBadge from "./PreviewBadge";
 import WakingBadge from "./WakingBadge";
@@ -16,6 +17,8 @@ interface SlotProps {
   slot: SlotIndex;
   mech: SeenMech | null;
   isTarget: boolean;
+  /** An empty slot of yours the selected mech can step to (Legs). */
+  isMoveTarget?: boolean;
   isDimmed: boolean;
   isReady: boolean;
   /** Fired this turn: dimmed. */
@@ -32,9 +35,20 @@ interface SlotProps {
 function describe(side: Side, slot: SlotIndex, mech: SeenMech | null): string {
   const where = `${side === "player" ? "Your" : "Enemy"} ${slot < 3 ? "front" : "back"} ${["left", "middle", "right"][laneOf(slot)]}`;
   if (!mech) return `${where}, empty`;
-  if (isHidden(mech)) return `${where}, cloaked mech costing ${mech.cost}`;
+  if (isHidden(mech)) {
+    const legs = mech.legs > 0 ? ", with Legs" : "";
+    return `${where}, cloaked mech costing ${mech.cost}${legs}`;
+  }
   return `${where}, ${cardName(mech)} ${mech.hull} hull`;
 }
+
+/** A moved card's slide in, by where it came from (keyframes in globals.css). */
+const SLIDE: Record<SlideFrom, string> = {
+  left: "hp-slide-from-left",
+  right: "hp-slide-from-right",
+  above: "hp-slide-from-above",
+  below: "hp-slide-from-below",
+};
 
 /** One board slot: empty, a card face or a cloaked card back. */
 export default function Slot({
@@ -42,6 +56,7 @@ export default function Slot({
   slot,
   mech,
   isTarget,
+  isMoveTarget = false,
   isDimmed,
   isReady,
   isSpent,
@@ -57,6 +72,8 @@ export default function Slot({
   const isRevealing = fx.some((f) => f.kind === "reveal");
   const isDeploying = fx.some((f) => f.kind === "deploy");
   const isFiring = fx.some((f) => f.kind === "fire");
+  const arrived = fx.find((f) => f.kind === "move");
+  const slide = arrived?.kind === "move" ? SLIDE[arrived.from] : "";
   return (
     <button
       ref={placeRef}
@@ -79,7 +96,16 @@ export default function Slot({
               : ""
       } ${isHit ? "hp-shake" : ""} ${isFiring ? "z-10 motion-safe:scale-[1.06]" : ""}`}
     >
-      {!mech ? (
+      {!mech && isMoveTarget ? (
+        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#7dd3fc] bg-[#0b2130]/60 text-[#7dd3fc]">
+          <BootIcon className="size-5" />
+          <span
+            className={`${DISPLAY} text-xs font-bold tracking-wide uppercase`}
+          >
+            Move
+          </span>
+        </span>
+      ) : !mech ? (
         <span
           className={`flex h-full w-full items-center justify-center rounded-xl border-2 border-dashed ${
             isTarget
@@ -102,19 +128,21 @@ export default function Slot({
           cost={mech.cost}
           guns={mech.guns}
           plating={mech.plating}
-          className={isDeploying ? "hp-pop" : ""}
+          legs={mech.legs}
+          className={isDeploying ? "hp-pop" : slide}
         />
       ) : (
         <MechCard
           unit={mech.unit}
           guns={mech.guns}
           plating={mech.plating}
+          legs={mech.legs}
           hull={mech.hull}
           lane={laneOf(slot)}
           isEnemy={isEnemy}
           isCloaked={!isEnemy && !mech.revealed}
           isFound={mech.revealed}
-          className={`${isRevealing ? "hp-flip" : isDeploying ? "hp-pop" : ""} ${
+          className={`${isRevealing ? "hp-flip" : isDeploying ? "hp-pop" : slide} ${
             isSpent ? "brightness-75 grayscale-[60%]" : ""
           }`}
         />

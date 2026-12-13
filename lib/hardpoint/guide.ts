@@ -8,6 +8,7 @@ import {
   UNITS,
   UNIT_IDS,
   type Pattern,
+  canTakeTrack,
   unitsCosting,
 } from "./battle/cards";
 import type { UnitId } from "./battle/types";
@@ -119,6 +120,24 @@ export function cloakedOptions(cost: number, isUpgraded = false): string {
 export function cloakedLine(cost: number, isUpgraded = false): string {
   const ups = isUpgraded ? " It's upgraded." : "";
   return `Cloaked: ${cloakedOptions(cost, isUpgraded)}.${ups} It shows itself when it fires or is hit.`;
+}
+
+/**
+ * The guide's one line on Legs. Which units keep to the back row when they
+ * step comes from the rules data.
+ */
+export function legsLine(): string {
+  const backOnly = UNIT_IDS.filter(
+    (id) => canTakeTrack(id, "legs") && UNITS[id].deploy === "back"
+  ).map((id) => withArticle(UNITS[id].name));
+  const back = backOnly.length
+    ? ` ${capitalise(backOnly.join(" or "))} keeps to the back row.`
+    : "";
+  return `Legs (an upgrade): once a turn, tap the mech, then MOVE to step to an empty slot next to it. No power, it stays cloaked, and it can still fire.${back}`;
+}
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Every cost a face-down card can have, cheapest first. */

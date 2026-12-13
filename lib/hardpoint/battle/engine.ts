@@ -9,6 +9,7 @@ import {
   emptyBoard,
   frontOf,
   laneOf,
+  moveSlots,
   reachableSlots,
   specsOf,
   statsOf,
@@ -87,6 +88,7 @@ export function newBattle(
       unit: spec.unit,
       guns: spec.guns,
       plating: spec.plating,
+      legs: spec.legs,
     }));
   const starter = specsOf(STARTER_DECK);
   const state: BattleState = {
@@ -176,6 +178,7 @@ function startTurn(
     if (mech) {
       mech.deployedThisTurn = false;
       mech.hasAttacked = false;
+      mech.hasMoved = false;
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
@@ -193,6 +196,14 @@ export function isReady(mech: Mech): boolean {
   );
 }
 
+/**
+ * A mech that may take its Legs step now: it has Legs, wasn't deployed this
+ * turn and hasn't moved yet (firing first is fine).
+ */
+export function canMove(mech: Mech): boolean {
+  return mech.legs > 0 && !mech.deployedThisTurn && !mech.hasMoved;
+}
+
 /** Every legal action for the side shown in `view`, `end` last. */
 export function viewActions(view: BattleView): Action[] {
   if (view.winner || view.active !== view.me) return [];
@@ -203,13 +214,21 @@ export function viewActions(view: BattleView): Action[] {
   for (const card of me.hand ?? []) {
     if (UNITS[card.unit].cost > me.power) continue;
     // Two identical cards make the same moves; offer the first only.
-    const kind = `${card.unit}:${card.guns}:${card.plating}`;
+    const kind = `${card.unit}:${card.guns}:${card.plating}:${card.legs}`;
     if (seenCards.has(kind)) continue;
     seenCards.add(kind);
     for (const slot of SLOTS) {
       if (!me.board[slot] && canDeployAt(card.unit, slot)) {
         actions.push({ type: "deploy", card: card.uid, slot });
       }
+    }
+  }
+  for (const from of SLOTS) {
+    const mech = me.board[from];
+    if (!mech || isHidden(mech) || !canMove(mech)) continue;
+    // Your own board holds no secrets from you: moves need no guessing.
+    for (const to of moveSlots(mech.unit, from, me.board)) {
+      actions.push({ type: "move", from, to });
     }
   }
   for (const from of SLOTS) {
@@ -444,12 +463,14 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         unit: card.unit,
         guns: card.guns,
         plating: card.plating,
+        legs: card.legs,
         atk: stats.atk,
         maxHull: stats.hull,
         hull: stats.hull,
         revealed: false,
         deployedThisTurn: true,
         hasAttacked: false,
+        hasMoved: false,
       };
       events.push({ type: "deploy", side, slot: action.slot, uid: card.uid });
       scanLane(next, side, action.slot, events);
@@ -458,6 +479,22 @@ export function apply(state: BattleState, action: Action): ApplyResult {
     case "attack":
       resolveAttack(next, action, events);
       break;
+    case "move": {
+      // Stepping is quiet: it costs nothing and reveals nothing (an unseen
+      // Stalker stays unseen; a face-down card stays face-down).
+      const mech = me.board[action.from] as Mech;
+      mech.hasMoved = true;
+      me.board[action.to] = mech;
+      me.board[action.from] = null;
+      events.push({
+        type: "move",
+        side,
+        from: action.from,
+        to: action.to,
+        uid: mech.uid,
+      });
+      break;
+    }
     case "gun": {
       me.gunUsed = true;
       events.push({

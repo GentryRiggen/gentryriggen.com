@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { upgradeSteps } from "@/lib/hardpoint/battle/cards";
 import { sortedDeck } from "@/lib/hardpoint/run/run";
 import type { DeckCard } from "@/lib/hardpoint/run/types";
 import { cardName } from "../battle/cardName";
@@ -19,7 +20,7 @@ export default function DeckSheet({ deck, onClose }: DeckSheetProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  const upgradedCount = deck.filter((c) => c.guns + c.plating > 0).length;
+  const upgradedCount = deck.filter((c) => upgradeSteps(c) > 0).length;
   return (
     <div
       role="dialog"

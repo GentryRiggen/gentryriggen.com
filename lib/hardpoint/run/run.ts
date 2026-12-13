@@ -1,10 +1,12 @@
 import {
   STARTER_DECK,
+  TRACK_MAX,
   UNITS,
   UNIT_IDS,
-  UPGRADES,
-  canUpgrade,
+  UPGRADE_TRACKS,
+  canTakeTrack,
   specsOf,
+  upgradeSteps,
 } from "../battle/cards";
 import { newBattle } from "../battle/engine";
 import { mulberry32, shuffle } from "../battle/rng";
@@ -31,7 +33,7 @@ export const RUN = {
   recruitChoices: 3,
 } as const;
 
-export const TRACKS: readonly Track[] = ["guns", "plating"];
+export const TRACKS: readonly Track[] = UPGRADE_TRACKS;
 
 /** A stable 32-bit mix of a seed and some small numbers. */
 export function mixSeed(seed: number, ...parts: number[]): number {
@@ -85,11 +87,13 @@ export function startBattle(run: RunState): RunState {
 
 /** The tracks this card can still climb (none for a Decoy or a maxed track). */
 export function upgradeTracks(card: DeckCard): Track[] {
-  if (!canUpgrade(card.unit)) return [];
-  return TRACKS.filter((track) => card[track] < UPGRADES.maxSteps);
+  return TRACKS.filter(
+    (track) => canTakeTrack(card.unit, track) && card[track] < TRACK_MAX[track]
+  );
 }
 
-const kindOf = (card: DeckCard) => `${card.unit}:${card.guns}:${card.plating}`;
+const kindOf = (card: DeckCard) =>
+  `${card.unit}:${card.guns}:${card.plating}:${card.legs}`;
 
 /**
  * The three offers after winning at `run.stage - 1`, seeded by the run:
@@ -176,7 +180,10 @@ export function takeReward(run: RunState, pick: RewardPick): RunState {
       if (!unit || !reward.units.includes(unit)) return run;
       return {
         ...done,
-        deck: [...run.deck, { id: run.nextCardId, unit, guns: 0, plating: 0 }],
+        deck: [
+          ...run.deck,
+          { id: run.nextCardId, unit, guns: 0, plating: 0, legs: 0 },
+        ],
         nextCardId: run.nextCardId + 1,
       };
     }
@@ -195,7 +202,7 @@ export function takeReward(run: RunState, pick: RewardPick): RunState {
 
 /** The card an upgrade reward would make (for the before/after). */
 export function upgraded(card: DeckCard, track: Track): DeckCard {
-  return { ...card, [track]: Math.min(UPGRADES.maxSteps, card[track] + 1) };
+  return { ...card, [track]: Math.min(TRACK_MAX[track], card[track] + 1) };
 }
 
 /**
@@ -224,10 +231,17 @@ export function sortedDeck(deck: readonly DeckCard[]): DeckCard[] {
     (a, b) =>
       UNITS[a.unit].cost - UNITS[b.unit].cost ||
       a.unit.localeCompare(b.unit) ||
-      b.guns + b.plating - (a.guns + a.plating) ||
+      upgradeSteps(b) - upgradeSteps(a) ||
       a.id - b.id
   );
 }
+
+/** How much the greedy pick likes each track, on top of the card's worth. */
+const GREEDY_TRACK: Record<Track, number> = {
+  guns: 0.5,
+  plating: 0,
+  legs: 0.25,
+};
 
 /** Greedy reward choice for the sim (and a sensible default). */
 export function greedyPick(run: RunState): RewardPick {
@@ -242,7 +256,7 @@ export function greedyPick(run: RunState): RewardPick {
     if (reward.kind !== "upgrade") return;
     const card = run.deck.find((c) => c.id === reward.cardId);
     if (!card) return;
-    const score = UNITS[card.unit].value + (reward.track === "guns" ? 0.5 : 0);
+    const score = UNITS[card.unit].value + GREEDY_TRACK[reward.track];
     if (score > bestScore) {
       bestScore = score;
       best = { index };

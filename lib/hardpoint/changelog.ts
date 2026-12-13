@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.7.0",
+    date: "2026-12-13",
+    title: "Legs",
+    highlights: [
+      "A new upgrade after a win: Legs. A mech with Legs can step one slot a turn to an empty slot next to it: left, right, forward or back",
+      "Stepping costs no power and doesn't give the mech away: a cloaked card stays cloaked, and a hidden Stalker stays hidden. It can step before or after it fires, but not on the turn it's deployed",
+      "Tap the mech: the slots it can step to show MOVE. Tap one and the mech stays picked, so you can still fire. Cards with Legs show a LEGS badge",
+      "A Drone Bay with Legs slides along the back row only. Decoys can't take Legs",
+      "Smarter enemies: they step into an open lane to hit your Walker, out of reach of a shot that would destroy them, and in front of a mech to guard it. They also value finding your hidden cards, send Spotters where your face-down cards are, and only build a Drone Bay when it has something to shoot",
+      "From Colonel Harrow on, commanders bring a mech with Legs, the boss too",
+      "Spotters now hit for 2 (was 1) and a Drone Bay has 4 hull (was 3): decks with them were losing too often",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "2026-12-13",
     title: "New mechs: Stalker, Drone Bay, Spotter",

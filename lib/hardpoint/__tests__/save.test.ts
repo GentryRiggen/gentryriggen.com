@@ -1,5 +1,7 @@
 import { apply, legalActions } from "../battle/engine";
+import { aiBot, playGame } from "../battle/testing/bots";
 import save050 from "./fixtures/save-0.5.0.json";
+import save060 from "./fixtures/save-0.6.0.json";
 import {
   finishBattle,
   newRun,
@@ -33,6 +35,26 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
       delete data[k];
     },
   };
+}
+
+/**
+ * What a schema 1 save (0.4.0 to 0.6.0) reads as: the same, with no Legs on
+ * any card or mech and no mech moved.
+ */
+function migrated(stored: unknown): SaveData {
+  const save = JSON.parse(JSON.stringify(stored));
+  save.schema = SAVE_SCHEMA;
+  const noLegs = (c: object) => ({ ...c, legs: 0 });
+  save.run.deck = save.run.deck.map(noLegs);
+  const battle = save.run.battle;
+  for (const side of [battle.sides.player, battle.sides.enemy]) {
+    side.deck = side.deck.map(noLegs);
+    side.hand = side.hand.map(noLegs);
+    side.board = side.board.map((m: object | null) =>
+      m ? { ...m, legs: 0, hasMoved: false } : null
+    );
+  }
+  return save;
 }
 
 /** A save mid-battle, a few moves in. */
@@ -97,13 +119,50 @@ describe("hardpoint save", () => {
     const storage = memory({ [SAVE_KEY]: text });
     const { save, writable, newer } = loadSave(0, storage);
     expect({ writable, newer }).toEqual({ writable: true, newer: false });
-    expect(save).toEqual(save050);
+    expect(save).toEqual(migrated(save050));
     // Nothing was backed up: the save read cleanly.
     expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
     const battle = save.run!.battle!;
     expect(save.run!.phase).toBe("battle");
     const next = apply(battle, legalActions(battle)[0]);
     expect(next.state).not.toEqual(battle);
+  });
+
+  it("migrates a 0.6.0 save with a run and a battle in progress, and plays on", () => {
+    const text = JSON.stringify(save060);
+    const storage = memory({ [SAVE_KEY]: text });
+    const { save, writable, newer, notice } = loadSave(0, storage);
+    expect({ writable, newer, notice }).toEqual({
+      writable: true,
+      newer: false,
+      notice: null,
+    });
+    expect(save).toEqual(migrated(save060));
+    // A clean migration backs nothing up.
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+    const run = save.run!;
+    expect(run.phase).toBe("battle");
+    expect(run.deck.some((c) => c.guns > 0)).toBe(true);
+    const battle = run.battle!;
+    expect(battle.sides.player.board.some(Boolean)).toBe(true);
+    // Plays on to the end with the new rules.
+    const { winner } = playGame(battle, { player: aiBot, enemy: aiBot });
+    expect(winner).not.toBeNull();
+    // Written back as schema 2, it reads back the same.
+    expect(writeSave(save, storage)).toBe(true);
+    expect(loadSave(0, storage).save).toEqual(save);
+  });
+
+  it("round-trips a run with Legs and a mech that has moved", () => {
+    const save = midBattle();
+    const run = save.run!;
+    run.deck[0] = { ...run.deck[0], legs: 1 };
+    const board = run.battle!.sides.player.board;
+    const slot = board.findIndex(Boolean);
+    if (slot >= 0) board[slot] = { ...board[slot]!, legs: 1, hasMoved: true };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(0, storage).save).toEqual(save);
   });
 
   it("round-trips a run with its battle in progress exactly", () => {

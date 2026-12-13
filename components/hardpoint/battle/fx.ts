@@ -9,7 +9,12 @@ export type Fx =
   | { id: number; kind: "deploy"; place: PlaceKey }
   | { id: number; kind: "fire"; place: PlaceKey }
   /** A Spotter (or a Scout's ping) looking over this slot. */
-  | { id: number; kind: "scan"; place: PlaceKey };
+  | { id: number; kind: "scan"; place: PlaceKey }
+  /** A mech with Legs arrived here, sliding in from the slot beside it. */
+  | { id: number; kind: "move"; place: PlaceKey; from: SlideFrom };
+
+/** Where, on screen, a moved card slides in from. */
+export type SlideFrom = "left" | "right" | "above" | "below";
 
 /**
  * What drew a line: a mech's shot, a return shot, a Walker gun, a Drone

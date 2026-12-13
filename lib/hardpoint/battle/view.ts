@@ -9,8 +9,8 @@ import type {
 } from "./types";
 
 /**
- * A face-down enemy mech: only its cost, its upgrade badges (and identity
- * for animation) show.
+ * A face-down enemy mech: only its cost, its upgrade badges (Legs too) and
+ * identity for animation show.
  */
 export interface HiddenMech extends Upgrades {
   uid: number;
@@ -80,6 +80,7 @@ function sideView(side: SideState, isMine: boolean): SideView {
         cost: UNITS[mech.unit].cost,
         guns: mech.guns,
         plating: mech.plating,
+        legs: mech.legs,
       };
     }),
     fatigue: side.fatigue,

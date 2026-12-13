@@ -12,6 +12,7 @@ import { publicView } from "@/lib/hardpoint/battle/view";
 /** What the player has picked up. */
 export type Selection =
   | { kind: "card"; uid: number }
+  /** A ready mech: where it can fire, and (with Legs) where it can step. */
   | { kind: "mech"; slot: SlotIndex }
   | { kind: "gun" }
   | { kind: "inspect"; side: Side; slot: SlotIndex }
@@ -37,6 +38,7 @@ export interface Preview {
 
 export interface TargetOption {
   action: Action;
+  /** Attacks only (a deploy or a step has nothing to preview). */
   preview: Preview | null;
 }
 
@@ -70,7 +72,8 @@ export function summarize(outcomes: AttackOutcome[]): Preview | null {
 
 /**
  * Where the current selection can go, keyed by board place, each with the
- * action to play and a damage preview. Only the player's own information is
+ * action to play and a damage preview. A selected mech with Legs also gets
+ * the empty slots of yours it can step to. Only the player's own information is
  * used, so previews never give a hidden card away.
  */
 export function targetsFor(
@@ -94,6 +97,13 @@ export function targetsFor(
     return out;
   }
   for (const action of actions) {
+    if (
+      selection.kind === "mech" &&
+      action.type === "move" &&
+      action.from === selection.slot
+    ) {
+      out.set(placeKey("player", action.to), { action, preview: null });
+    }
     if (
       selection.kind === "mech" &&
       action.type === "attack" &&
