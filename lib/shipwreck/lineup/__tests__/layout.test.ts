@@ -5,6 +5,7 @@ import {
   LIE_GAP_M,
   hitTest,
   layoutLineup,
+  LINEUP_SISTERS,
   lineupShips,
   profileTop,
   rowBounds,
@@ -29,8 +30,15 @@ describe("lineupShips", () => {
   it("has every ship in the registry once, longest first", () => {
     const list = lineupShips();
     expect(list.map((s) => s.id).sort()).toEqual([...SHIP_IDS].sort());
-    for (let i = 1; i < list.length; i++)
-      expect(list[i - 1].loa).toBeGreaterThanOrEqual(list[i].loa);
+    // Longest first, but for a sister moved next to hers.
+    const rest = list.filter((s) => !(s.id in LINEUP_SISTERS));
+    for (let i = 1; i < rest.length; i++)
+      expect(rest[i - 1].loa).toBeGreaterThanOrEqual(rest[i].loa);
+  });
+
+  it("stands the two Queens side by side, the Queen Mary after her sister", () => {
+    const ids = lineupShips().map((s) => s.id);
+    expect(ids.indexOf("mary")).toBe(ids.indexOf("elizabeth") + 1);
   });
 
   it("keeps the registry order for ships of the same length", () => {
