@@ -37,6 +37,7 @@ downloaded: every texture is drawn into a canvas once.
 | `poseidonRecipe.ts`   | The Poseidon's (made up, ours): her tiers on the cruise kit, balconies decks 7–11, the boat recess on deck 4 with 24 boats, the stepped front and bridge on deck 9, one raked tapering funnel with a fin and the gold wave, the ballroom's drum and ribbed glass dome, twin screws and rudders.                                                                                                                                                 |
 | `iconRecipe.ts`       | The Icon of the Seas's (real, 2024): broad white tiers on the cruise kit, overhanging her hull from deck 8 up, balconies decks 8–15, the stern's two towers and arch, 36 boats in the recess on deck 5, the bridge block and the AquaDome's wide, low glass teardrop on it, the water park, two ringed funnels side by side, her big name and crown-and-anchor signs, three pods.                                                               |
 | `enduranceRecipe.ts`  | The Endurance's (R12): black wooden hull with a white rail line, carved name boards and a gilt name and polestar on her round counter, the barquentine rig (four furled yards on the fore, gaffs on the main and mizzen, the crow's nest) as rig parts, one small funnel, three houses and the wheel-house, three boats outboard on davits, one screw, the rudder as its own part; her paints `endurance-1915` and `polaris-1912`.              |
+| `vasaRecipe.ts`       | The Vasa's (1628): oak hull with wales and strakes, 48 gunports with their lids up and bronze muzzles, red castles and bulwarks with gilded carvings, the beakhead and lion, the carved stern, three masts and the bowsprit with four sails set and six furled (`sails`, `prisms`, `panels`), Swedish flags; paints `colours-1628`, `museum-today` and `sailFun`.                                                                               |
 | `rock.ts`             | The rock stuck in her side (R21): `createRockMesh`, `disposeRockMesh`.                                                                                                                                                                                                                                                                                                                                                                          |
 | `bowBend.ts`          | The bent bow (R12): `hardLandingAt`, `bowBend(t, landedAt)`, `bendShipPoint`, `applyBowBend`.                                                                                                                                                                                                                                                                                                                                                   |
 | `breakCut.ts`         | The jagged tear through `breakX` and which half a point belongs to.                                                                                                                                                                                                                                                                                                                                                                             |
@@ -2761,3 +2762,151 @@ Cunard colours); shots with
 
 At night (bloom) she draws 38. No case in `e2e/perf-budget.json` yet
 (the scene task adds one).
+
+## The Vasa
+
+`vasaRecipe.ts` (spec `2026-12-13-shipwreck-vasa-design.md`, R1, R8): the
+Swedish warship of 1628 that capsized in Stockholm harbour on her maiden
+voyage, the game's first sailing warship. Sized from her data
+(`lib/shipwreck/ships/vasa.ts`: 47.5 m between perpendiculars, 11.7 m
+beam, her decks, her castles' boxes, her four gunport rows, her main
+truck 52.5 m over her keel). Check her with `/shipwreck?model&ship=vasa`
+(`&livery=museum-today`) and
+`node scripts/shipwreck-model-shots.mjs <url> <dir> vasa`.
+
+New in the kit (every other ship builds exactly as before; the frozen
+recipe snapshots are unchanged):
+
+- `ShipRecipe.sails` (`Sail`): a sheet from its head (on its yard) to its
+  foot, bellied along `toward` (most low in its middle, nothing at its
+  yard and edges), both sides; a lateen gives three corners; `flag` waves
+  along its fly instead and may carry a Nordic `cross` (cells of their
+  own, sharp edges). Grid 2×2 at low, 5×4 medium, 8×6 high. Drawn in the
+  paint list's wooden tail (`ShipPartData.wood`), so no draw of its own,
+  and `setWoodGone(true)` hides it.
+- `DiveSite.canvasGone`: the dive calls `setWoodGone` for it too (her
+  canvas rotted; her wood stayed: `woodGone` stays false, and her
+  `age` 0.3).
+- `ShipRecipe.prisms` (`Prism`): any simple outline (earcut) with a
+  thickness, in any plane: her lions, figures, crown, shield, sheaf, the
+  knee of her head, her transom board.
+- `ShipRecipe.panels` (`Panel`): painted quads (her ports' dark openings).
+- `ShipPaint.hull.strakes`: planking in the hull shader (strakes this wide
+  following the sheer, each a shade lighter or darker, a dark seam
+  between, faded out where finer than a pixel; a matter hull). Program key
+  `-strakes`; missing on every other ship.
+- `ShipRecipe.trimFollowsFunnel`: in a fun paint her red trim (every box,
+  prism, panel, slide, rig spar and block wall in `paint.funnel`) takes
+  the fun paint's `funnel`, and her oak parts (the knee, the lids'
+  outsides) its topsides.
+
+### Sources
+
+- [VM] The Vasa Museum's 1:10 model of her as she was in 1628 and its
+  painted stern (`shipwreck-shots/vasa/ref-02`), the colour reference;
+  photographs of her in the museum (ref-00, ref-01, ref-03) and raised in
+  1961 (ref-04): the shape, the wales, the ports, the beakhead, the stern.
+- [WP] Wikipedia, "Vasa (ship)": her size, 69 m sparred, ten sails, 64
+  guns, over 500 sculptures painted in bright colours.
+- [VM-ACC] the museum's "The accident": the four sails set that day, the
+  gunports open.
+
+### What is hers
+
+- **Hull.** Her data's hull, drawn with a square stern above the tuck
+  (`createHullSurface`'s counter: from x −12, 3.9 m half-breadth,
+  exponent 8, from 5.0 to 6.5 m) and a bluff bow under the beakhead
+  (from x 14, exponent 2.2, from 7.5 to 10 m). Oiled oak with strakes
+  0.42 m wide, darker under her waterline; four wales following her
+  sheer (5.25, 5.75, 7.6, 9.62 m over the keel amidships); strong
+  tumblehome (her data's).
+- **Gunports.** Twelve a side on each gun deck, evenly along her data's
+  rows (`vasaGunports`: x −17 to 17, each at the row's height plus her
+  sheer's rise, the sim's rule), 0.6 m square: the dark opening, the lid
+  hinged at its top and swung up 72° (oak outside, red inside with a
+  gilded lion's face, as on her model), the bronze muzzle. Two stern
+  chase ports on each gun deck in her counter (look only).
+- **Castles and bulwarks.** Her data's forecastle, quarterdeck, poop and
+  stern top, their sides red with gilded mouldings and balustrades and
+  painted and gilded figures; the waist's red bulwark with its gilded rail
+  and brackets.
+- **Bow.** The beakhead bulkhead (the forecastle's red front, with
+  figures), the beakhead's platform, the knee of her head with a gilded
+  moulding, the red head rails with figures, the gilded lion leaping from
+  the knee's tip (outline, mane and body thicker for volume), catheads
+  with anchors.
+- **Stern.** A red transom board from her upper deck to an arched crest:
+  the lower gallery's windows either side of the Vasa sheaf, the royal
+  arms (the blue shield with its gold cross under the crown, two gilded
+  lions rampant holding it), figures, gilded bands and medallions, the
+  three lanterns over the taffrail; a quarter gallery at each corner
+  (windows, gilded frames, a domed cap, a pendant); her rudder; the
+  ensign staff.
+- **Rig** (`VASA_RIG`, `VASA_YARDS`, ours from her model; R1's 52.5 m main
+  truck): fore 18.5 m (top 25.5, truck 46.5), main −1 (top 28.5, truck
+  52.5), mizzen −15.5 on the quarterdeck (top 24, truck 35), round tops
+  with red rims; the bowsprit from her forecastle at 30° steeve, 25 m (69.7
+  m sparred over her taffrail), its spritsail yard and sprit topmast.
+  Square yards braced 22° to the wind on her starboard beam (port arms
+  aft). Set: the foresail, the fore and main topsails, the lateen mizzen,
+  full to port (about 590 m² as drawn; her data's 600, centre about 22 m
+  over her waterline against its 20). Furled on their yards: the main
+  course, both topgallants, the mizzen topsail, the spritsail and the
+  sprit topsail. Her lower shrouds and stays are thin ropes (medium and
+  high); ratlines, topmast shrouds and backstays are lines (high). Swedish
+  flags (blue, a yellow cross at 5:2:9 along the fly) at her three trucks
+  and on her ensign staff, flying to port. All rig parts are `fixed`
+  (nothing of hers moves on its own).
+- No funnels, boats, panes or smoke.
+
+### Her paint box (R8)
+
+- `colours-1628` (default): oiled oak, red bulwarks, castles, beakhead,
+  tops' rims and port lids' insides, carvings gilded and painted red,
+  blue, green and flesh.
+- `museum-today`: nearly black-brown oak, every carving, rail and deck the
+  same dark wood, the guns' bronze and the lanterns' glass dark. Her sails
+  and flags stay (a livery is paint only).
+- Fun paints: the sailing set (`sailFun()`): black and gold (the
+  Sovereign of the Seas, 1637), ochre and green, royal blue and gold
+  (France's flagships of the 1660s), red and black, light oak; each
+  repaints her hull and (through `trimFollowsFunnel`) her red trim.
+
+### The aged wreck (her dive)
+
+The wreck look (`addWreckLook`) darkens and silts her hull, castles,
+carvings and spars as any ship; `canvasGone` takes her sails and flags
+away. Her masts, yards and rigging stand (her rig was partly standing
+when she sank; how much of it the salvors left is her dive's words, Task
+4). She lies upright (her data).
+
+### Budget
+
+Measured with `scripts/shipwreck-model-shots.mjs` (day, no
+post-processing; the night stage's bloom draws 21).
+
+| Tier   | Draws | Triangles |
+| ------ | ----- | --------- |
+| high   | 4     | 53,574    |
+| medium | 3     | 27,458    |
+| low    | 3     | 11,510    |
+
+Hull, paint (her sails in its tail), deck and lines (high). No case in
+`e2e/perf-budget.json` yet (the scene task adds one).
+
+### Assumptions and departures
+
+- Her stern and bow above the water are drawn squarer and bluffer than
+  her data's offsets (the sim keeps its finer ends: buoyancy above her
+  waterline only).
+- Every spar's height and length, the wales' heights, the lid angle, the
+  carvings' places and shapes are ours, from her model and photographs.
+  The carvings are simplified outlines (about 60 figures, not her 500).
+- The castles are her data's boxes with upright sides (her tumblehome
+  carried on up is not drawn).
+- The knee of her head and the beakhead are look only (no sim volume).
+- Her ports are drawn as twelve evenly spaced openings along her data's
+  rows; the sim floods through each row as one continuous opening of the
+  same area.
+- Medium draws no lines (the kit's rule): her lower shrouds and stays are
+  ropes there, the ratlines only at high.
