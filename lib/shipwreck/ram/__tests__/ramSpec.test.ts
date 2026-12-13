@@ -21,7 +21,9 @@ describe("serviceSpeedKn (R5)", () => {
   it("is set on every ship", () => {
     for (const id of SHIP_IDS) {
       const kn = SHIPS[id].serviceSpeedKn;
-      expect(kn).toBeGreaterThanOrEqual(10);
+      // The Vasa sails at about 6 knots (her spec's R12); every steamer
+      // and motor ship at 10 or more.
+      expect(kn).toBeGreaterThanOrEqual(id === "vasa" ? 6 : 10);
       expect(kn).toBeLessThanOrEqual(30);
     }
     expect(SHIPS.olympic.serviceSpeedKn).toBe(SHIPS.titanic.serviceSpeedKn);

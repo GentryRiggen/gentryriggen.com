@@ -481,6 +481,79 @@ const POLAR_FUN: readonly FunDef[] = [
   },
 ];
 
+/**
+ * A 17th-century warship's (the Vasa's): colours other navies' great ships
+ * of her day wore (Task 2 of the Vasa refines them). Her "funnel" is her
+ * rig: the masts' colour, the tray's swatch.
+ */
+const SAIL_FUN: readonly FunDef[] = [
+  {
+    id: "fun-black-gold",
+    label: "Black and gold",
+    year: 1637,
+    paint: {
+      topsides: 0x16171a,
+      bottom: 0x3a2a22,
+      sheerLine: GOLD,
+      funnel: GOLD,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-ochre-green",
+    label: "Ochre and green",
+    year: 1660,
+    paint: {
+      topsides: 0xb0823a,
+      bottom: 0x3a2a22,
+      sheerLine: 0x2f5a3a,
+      funnel: 0x2f5a3a,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-royal-blue",
+    label: "Royal blue and gold",
+    year: 1668,
+    paint: {
+      topsides: 0x23396b,
+      bottom: 0x3a2a22,
+      sheerLine: GOLD,
+      funnel: GOLD,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-red-black",
+    label: "Red and black",
+    year: 1640,
+    paint: {
+      topsides: 0x8a2a22,
+      bottom: 0x16171a,
+      sheerLine: 0x16171a,
+      funnel: 0x16171a,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-natural-oak",
+    label: "Natural oak",
+    year: 1628,
+    paint: {
+      topsides: 0x9a7448,
+      bottom: 0x4a3524,
+      sheerLine: 0xe6dfcc,
+      funnel: 0x9a7448,
+      funnelTop: TOP,
+      mast: 0xa9835a,
+    },
+  },
+];
+
 function toLivery(d: FunDef, from?: string): Livery {
   return {
     id: d.id,
@@ -625,6 +698,11 @@ export function cruiseFun(): readonly Livery[] {
 /** A wooden polar ship's fun paints (the Endurance's). */
 export function polarFun(): readonly Livery[] {
   return POLAR_FUN.map((d) => toLivery(d));
+}
+
+/** A 17th-century warship's fun paints (the Vasa's). */
+export function sailFun(): readonly Livery[] {
+  return SAIL_FUN.map((d) => toLivery(d));
 }
 
 /** A riverboat's fun paints (the American Heritage's). */

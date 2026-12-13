@@ -2857,5 +2857,155 @@
   ],
   "fitzgerald/mary/listing/gale-heel/40": [351.222, 30, -73.538, 30, 22, 12],
   "fitzgerald/mary/broken/gale-roll/2400": [-330.993, 40, 173.815, 30, 20, 12],
-  "fitzgerald/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12]
+  "fitzgerald/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12],
+  "vasa/vasa/listing/establishing/2400": [
+    -88.032, 52, 308.628, 42.218, 8.908, 16.335
+  ],
+  "vasa/vasa/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -125.608, -0.73
+  ],
+  "vasa/vasa/afloat/lifeboat/2400": [
+    -370.283, 2.2, -225.026, 20.097, 31.2, 13.392
+  ],
+  "vasa/vasa/listing/wide-starboard/40": [
+    -87.926, 24, 487.005, 32.074, 8.109, 17.005
+  ],
+  "vasa/vasa/broken/break/2400": [45.247, 30, 374.633, 5.247, 5.229, 14.633],
+  "vasa/vasa/afloat/plunge/40": [-225.706, 2.2, -117.744, 20.097, 31.2, 13.392],
+  "vasa/vasa/listing/follow-bow/2400": [
+    183.221, 28.461, 123.339, 89.979, -5.539, 5.84
+  ],
+  "vasa/vasa/broken/wreck/40": [165.039, -2, 124.047, 71.798, -92.354, 6.548],
+  "titanic/vasa/afloat/establishing/2400": [
+    -246.649, 106.996, 653.651, 39.903, 6.17, 10.608
+  ],
+  "titanic/vasa/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.357, 2.379
+  ],
+  "titanic/vasa/broken/lifeboat/2400": [
+    -829.818, 2.2, -512.656, 15.072, 28, 13.358
+  ],
+  "titanic/vasa/afloat/wide-starboard/40": [-234, 45.6, 1046, 30, 6, 12],
+  "titanic/vasa/listing/break/2400": [
+    93.779, 56.705, 813.457, 5.779, 7.746, 21.457
+  ],
+  "titanic/vasa/broken/plunge/40": [
+    -511.748, 2.2, -276.636, 15.072, 28, 13.358
+  ],
+  "titanic/vasa/afloat/follow-bow/2400": [
+    182.658, 30.17, 121.149, 89.416, -3.83, 3.65
+  ],
+  "titanic/vasa/listing/wreck/40": [
+    183.221, 23.431, 123.339, 89.979, -10.569, 5.84
+  ],
+  "carpathia/vasa/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.201, 10.611
+  ],
+  "carpathia/vasa/afloat/along-hull/40": [
+    297.019, 8, 129.986, 144.871, 10, -4.144
+  ],
+  "carpathia/vasa/listing/lifeboat/2400": [
+    -837.319, 2.2, -509.36, 22.225, 28, 18.389
+  ],
+  "carpathia/vasa/broken/wide-starboard/40": [
+    -224.974, 45.6, 1045.718, 39.026, 6, 11.718
+  ],
+  "carpathia/vasa/afloat/break/2400": [91.263, 56.4, 807.758, 3.263, 8, 15.758],
+  "carpathia/vasa/listing/plunge/40": [
+    -519.249, 2.2, -273.34, 22.225, 28, 18.389
+  ],
+  "carpathia/vasa/broken/follow-bow/2400": [
+    165.039, -2, 124.047, 71.798, -95.554, 6.548
+  ],
+  "carpathia/vasa/afloat/wreck/40": [182.658, 32, 121.149, 89.416, -2, 3.65],
+  "concordia/vasa/listing/establishing/2400": [
+    -244.333, 107.694, 659.378, 42.218, 5.588, 16.335
+  ],
+  "concordia/vasa/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -128.928, -0.73
+  ],
+  "concordia/vasa/afloat/lifeboat/2400": [
+    -838.74, 2.2, -511.127, 20.097, 28, 13.392
+  ],
+  "concordia/vasa/listing/wide-starboard/40": [
+    -231.926, 45.6, 1051.005, 32.074, 6, 17.005
+  ],
+  "concordia/vasa/broken/break/2400": [93.247, 61.2, 806.633, 5.247, 4, 14.633],
+  "concordia/vasa/afloat/plunge/40": [
+    -520.671, 2.2, -275.108, 20.097, 28, 13.392
+  ],
+  "concordia/vasa/listing/follow-bow/2400": [
+    183.221, 25.141, 123.339, 89.979, -8.859, 5.84
+  ],
+  "concordia/vasa/broken/wreck/40": [
+    165.039, -2, 124.047, 71.798, -95.674, 6.548
+  ],
+  "normandie/vasa/afloat/establishing/2400": [
+    -246.649, 107.2, 653.651, 39.903, 6, 10.608
+  ],
+  "normandie/vasa/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.527, 2.379
+  ],
+  "normandie/vasa/broken/lifeboat/2400": [
+    -829.818, 2.2, -512.656, 15.072, 28, 13.358
+  ],
+  "normandie/vasa/afloat/wide-starboard/40": [-234, 45.6, 1046, 30, 6, 12],
+  "normandie/vasa/listing/break/2400": [
+    93.779, 56.909, 813.457, 5.779, 7.576, 21.457
+  ],
+  "normandie/vasa/broken/plunge/40": [
+    -511.748, 2.2, -276.636, 15.072, 28, 13.358
+  ],
+  "normandie/vasa/afloat/follow-bow/2400": [
+    182.658, 30, 121.149, 89.416, -4, 3.65
+  ],
+  "normandie/vasa/listing/wreck/40": [
+    183.221, 23.261, 123.339, 89.979, -10.739, 5.84
+  ],
+  "heritage/vasa/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -56.501, 10.611
+  ],
+  "heritage/vasa/afloat/along-hull/40": [
+    261.649, 13.7, 98.804, 144.871, 15.7, -4.144
+  ],
+  "heritage/vasa/listing/lifeboat/2400": [
+    -637.497, 2.2, -386.672, 22.225, 33.655, 18.389
+  ],
+  "heritage/vasa/broken/wide-starboard/40": [
+    -163.601, 36.394, 805.339, 39.026, 6, 11.718
+  ],
+  "heritage/vasa/afloat/break/2400": [
+    70.805, 41.223, 623.638, 3.263, 13.7, 15.758
+  ],
+  "heritage/vasa/listing/plunge/40": [
+    -393.37, 2.2, -205.521, 22.225, 33.655, 18.389
+  ],
+  "heritage/vasa/broken/follow-bow/2400": [
+    165.039, -2, 124.047, 71.798, -89.854, 6.548
+  ],
+  "heritage/vasa/afloat/wreck/40": [246.86, 61.111, 202.053, 89.416, 3.7, 3.65],
+  "fitzgerald/vasa/listing/establishing/2400": [
+    -244.333, 107.947, 659.378, 42.218, 5.377, 16.335
+  ],
+  "fitzgerald/vasa/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -129.139, -0.73
+  ],
+  "fitzgerald/vasa/afloat/lifeboat/2400": [
+    -838.74, 2.2, -511.127, 20.097, 28, 13.392
+  ],
+  "fitzgerald/vasa/listing/wide-starboard/40": [
+    -231.926, 45.6, 1051.005, 32.074, 6, 17.005
+  ],
+  "fitzgerald/vasa/broken/break/2400": [
+    93.247, 61.2, 806.633, 5.247, 4, 14.633
+  ],
+  "fitzgerald/vasa/afloat/plunge/40": [
+    -520.671, 2.2, -275.108, 20.097, 28, 13.392
+  ],
+  "fitzgerald/vasa/listing/follow-bow/2400": [
+    183.221, 24.93, 123.339, 89.979, -9.07, 5.84
+  ],
+  "fitzgerald/vasa/broken/wreck/40": [
+    165.039, -2, 124.047, 71.798, -95.885, 6.548
+  ]
 }

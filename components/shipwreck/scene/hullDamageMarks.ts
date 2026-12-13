@@ -101,6 +101,7 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
       return "dent";
     case "fire":
     case "adrift":
+    case "gust":
       return null;
   }
 }

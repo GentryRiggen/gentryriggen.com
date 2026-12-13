@@ -351,6 +351,19 @@ const HARBOUR_HOSES_OFF_T = storyClockS(elizabeth, fireOutT(elizabeth.hoses));
  */
 export const MARY_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {};
 
+/**
+ * The Vasa's afternoon: nothing strikes her (no scrape at the first
+ * moment), no rockets, no electric lights in 1628; the sea's rush through
+ * her gunports and her settling keep the shared cues. Her gusts and salute
+ * come with her scene.
+ */
+export const VASA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: undefined,
+  rocket: undefined,
+  "lights-out": undefined,
+};
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -368,6 +381,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "doria") return DORIA_EVENT_CUES;
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
   if (ship === "mary") return MARY_EVENT_CUES;
+  if (ship === "vasa") return VASA_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -456,6 +470,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "doria",
   "elizabeth",
   "mary",
+  "vasa",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;

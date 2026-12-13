@@ -580,12 +580,23 @@ function heelFor(
   if (h.wind) {
     const mine = windage(host);
     const theirs = windage(story);
+    // A story ship under sail (the Vasa's): her sails' share of the wind is
+    // hers alone. Another ship in her story sets no sails, so only the
+    // hull's share (her side and castles) is scaled to hers, at the hull
+    // share's own lever; the gusts and the heeled-sail power come along.
+    const sails = h.wind.sails;
+    const hullArea = sails ? h.wind.areaM2 - sails.areaM2 : h.wind.areaM2;
+    const hullLever = sails
+      ? (h.wind.areaM2 * h.wind.leverM - sails.areaM2 * sails.leverM) / hullArea
+      : h.wind.leverM;
+    const { sails: _sails, ...rest } = h.wind;
+    void _sails;
     out.wind = {
-      ...h.wind,
-      areaM2: Math.round(h.wind.areaM2 * (mine.area / theirs.area)),
+      ...rest,
+      areaM2: Math.round(hullArea * (mine.area / theirs.area)),
       // The lever is from the middle of the side under water.
       leverM:
-        h.wind.leverM +
+        hullLever +
         (mine.height + host.draught / 2) -
         (theirs.height + story.draught / 2),
     };

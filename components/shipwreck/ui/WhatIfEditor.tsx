@@ -46,6 +46,8 @@ import {
   seaCocksToggleFor,
   FIRE_NEVER_STARTS_TOGGLE,
   ICE_LETS_GO_TOGGLE,
+  GUST_TOGGLES,
+  gustChoiceText,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   isWaveOnly,
@@ -116,6 +118,12 @@ export interface WhatIfChoice {
   /** The Andrea Doria's night only (her R9): her deep tanks full of sea
    *  water ("Tanks full of sea water"). */
   tanksFull?: boolean;
+  /** The Vasa's afternoon only: 150 more tonnes of stone low in her hold
+   *  ("More ballast"). */
+  ballast?: boolean;
+  /** The Vasa's afternoon only: the gusts blow (default true; off is
+   *  "No gusts", the light breeze alone). */
+  gusts?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -367,6 +375,21 @@ function wordsOf(spec: ShipSpec) {
         icon: "crushed" as const,
         go: "Go: start the days with these choices",
       };
+    case "gust":
+      // The wind (the Vasa's afternoon, or a ship in it): nothing opens
+      // her hull; her What if is three switches (gunports, ballast, gusts).
+      return {
+        lead: "Two gusts of wind leaned her over until the sea came in through her open gunports. What would have saved her?",
+        group: "Her hull",
+        diagram: `${spec.name}'s side, bow to the right. Nothing opens her hull in this story: the sea comes in through her gunports if she leans far enough.`,
+        note: "Stern ← · → Bow.",
+        real: "Like the real afternoon",
+        realAria:
+          "Like the real afternoon: gunports open, the real ballast, and the gusts blow",
+        clear: "",
+        icon: "wind" as const,
+        go: "Go: start the afternoon with these choices",
+      };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
       // big bomb lands, or nowhere (spec R12). The near misses always
@@ -550,12 +573,15 @@ export default function WhatIfEditor({
   // The ice (the Endurance's story): the squeeze opens her own seams, so
   // no spots to tap either; her toggle is "The ice lets go" (R8).
   const crushed = spec.cause === "crushed";
+  // The wind (the Vasa's story): no spots either; her switches are her
+  // gunports, her ballast and the gusts.
+  const gust = spec.cause === "gust";
   // A wave ship: seven spots the wave smashes, and how big a wave; the
   // Queen Mary's wave has no spots (her R8): the wave chooser alone.
   const wavy = spec.cause === "wave";
   const waveOnly = isWaveOnly(spec);
   const waves = waveChoicesFor(spec);
-  const noSpots = fire || adrift || crushed || waveOnly;
+  const noSpots = fire || adrift || crushed || gust || waveOnly;
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
   const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -620,6 +646,20 @@ export default function WhatIfEditor({
   // The ice (the Endurance's month, her R8): it holds her, as in the real
   // month; off, it lets go and she steams out into open water.
   const [iceHolds, setIceHolds] = useState(initial.iceLetsGo !== true);
+  // The wind (the Vasa's afternoon): each switch on as on the real one.
+  // Her gunports are the run's `portholesOpen`.
+  const [realBallast, setRealBallast] = useState(initial.ballast !== true);
+  const [gustsBlow, setGustsBlow] = useState(initial.gusts !== false);
+  const gustOn: Record<(typeof GUST_TOGGLES)[number]["id"], boolean> = {
+    gunports: portholesOpen,
+    ballast: realBallast,
+    gusts: gustsBlow,
+  };
+  const gustFlip: Record<(typeof GUST_TOGGLES)[number]["id"], () => void> = {
+    gunports: () => setPortholesOpen((v) => !v),
+    ballast: () => setRealBallast((v) => !v),
+    gusts: () => setGustsBlow((v) => !v),
+  };
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   // Its aim (2.0): the angle and speed start from the save's.
   const [hitId, setHitId] = useState(() => {
@@ -725,6 +765,7 @@ export default function WhatIfEditor({
     (!fire || (water === "real" && !seaCocks)) &&
     (!adrift || fireStarts) &&
     (!crushed || iceHolds) &&
+    (!gust || (portholesOpen && realBallast && gustsBlow)) &&
     (!storstad ||
       (portholesOpen && doorsStuck && backsOut && steering && tanksEmpty));
   // No damage at all is a storm ship's question too (every cover tight),
@@ -781,6 +822,7 @@ export default function WhatIfEditor({
     count = fireStarts ? "The real days" : "No fire: home on time";
   else if (crushed)
     count = iceHolds ? "The real days in the ice" : "The ice lets go";
+  else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -1178,6 +1220,40 @@ export default function WhatIfEditor({
           </div>
         )}
 
+        {gust && (
+          <div
+            role="group"
+            aria-label="Her gunports, her ballast and the wind"
+            className="flex flex-wrap items-start justify-center gap-3"
+          >
+            {GUST_TOGGLES.map((t) => (
+              <div
+                key={t.id}
+                className="flex max-w-56 flex-col items-center gap-1"
+              >
+                <button
+                  type="button"
+                  data-testid={`whatif-gust-${t.id}`}
+                  aria-pressed={gustOn[t.id]}
+                  aria-label={t.aria(gustOn[t.id])}
+                  aria-describedby={`${helpId}-gust-${t.id}`}
+                  onClick={gustFlip[t.id]}
+                  className={`${gustOn[t.id] ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+                >
+                  <Icon name={t.icon} className="size-7 shrink-0" />
+                  {t.label(gustOn[t.id])}
+                </button>
+                <p
+                  id={`${helpId}-gust-${t.id}`}
+                  className="text-center text-xs leading-snug text-slate-300"
+                >
+                  {t.help}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
         {mine && (
           <div
             role="group"
@@ -1484,6 +1560,8 @@ export default function WhatIfEditor({
                   setTanksEmpty(true);
                   setFireStarts(true);
                   setIceHolds(true);
+                  setRealBallast(true);
+                  setGustsBlow(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1593,7 +1671,14 @@ export default function WhatIfEditor({
                                       }
                                     : crushed
                                       ? { ids: [], iceLetsGo: !iceHolds }
-                                      : { ids }
+                                      : gust
+                                        ? {
+                                            ids: [],
+                                            portholesOpen,
+                                            ballast: !realBallast,
+                                            gusts: gustsBlow,
+                                          }
+                                        : { ids }
                 )
               }
               className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${

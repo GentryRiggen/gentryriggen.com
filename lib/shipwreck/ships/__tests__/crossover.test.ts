@@ -67,7 +67,10 @@ describe("any ship in any wreck (crossover specs)", () => {
     const named = (id: string) => rooms.has(id) || boxes.has(id);
     // Days adrift open nothing (the Carnival Triumph's R1), nor does a
     // wave's blow (the Queen Mary's R5: her hull stays tight).
-    const opensNothing = spec.cause === "adrift" || !!spec.wave?.blow;
+    // Nothing opens her in the days adrift, the Queen Mary's blow or the
+    // Vasa's gusts (her gunports are her own `portholes`).
+    const opensNothing =
+      spec.cause === "adrift" || spec.cause === "gust" || !!spec.wave?.blow;
     if (opensNothing) expect(spec.realNight).toEqual([]);
     else expect(spec.realNight.length).toBeGreaterThan(0);
     for (const o of spec.realNight) {
@@ -103,9 +106,16 @@ describe("any ship in any wreck (crossover specs)", () => {
     }
     if (spec.cause === "torpedo") {
       expect(spec.torpedo).toBeDefined();
-      expect(torpedoHits(spec, real).length).toBe(
-        torpedoHits(story, whatIfRealIds(story)).length
-      );
+      // A ship of one room (the Vasa's open hold) takes the story's hits
+      // in that room as one hole, then any finisher; every other ship
+      // takes each in a room of its own.
+      const storyHits = torpedoHits(story, whatIfRealIds(story)).length;
+      if (spec.compartments.length > 1)
+        expect(torpedoHits(spec, real).length).toBe(storyHits);
+      else {
+        expect(torpedoHits(spec, real).length).toBeGreaterThan(0);
+        expect(torpedoHits(spec, real).length).toBeLessThanOrEqual(storyHits);
+      }
       // Her real run's holes are the What if of her real spots.
       expect(hullOpenings(openings)).toEqual(spec.realNight);
     }

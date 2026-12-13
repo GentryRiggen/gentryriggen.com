@@ -65,6 +65,9 @@ export function bedTargets(s: BedState, on: boolean) {
   // The Queen Mary's winter gale: a day bed, the storm's wind and breaking
   // seas, her engines turning (she steamed on through it).
   const gale = s.ship === "mary";
+  // The Vasa's afternoon in Stockholm harbour: a day bed, a light breeze,
+  // no engines (she sailed).
+  const sail = s.ship === "vasa";
   const day =
     s.ship === "lusitania" ||
     storm ||
@@ -73,12 +76,13 @@ export function bedTargets(s: BedState, on: boolean) {
     solent ||
     adrift ||
     ice ||
-    gale;
+    gale ||
+    sail;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
   const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
   const wind = storm || gale ? (s.wind ?? 0) : 0;
-  const breeze = ocean ? BREEZE : ice ? ICE_BREEZE : wind;
+  const breeze = ocean ? BREEZE : ice || sail ? ICE_BREEZE : wind;
   return {
     // The storm's breaking seas are a little louder than a calm sea; the
     // ice's sea laps only in its leads.
@@ -92,7 +96,7 @@ export function bedTargets(s: BedState, on: boolean) {
     // Her engines are a lower thrum, a little under the liners'.
     // (In the ice her fires were banked: no engines.)
     engines:
-      day && !ice
+      day && !ice && !sail
         ? BED_LEVEL.engines *
           above *
           p2 *
@@ -337,7 +341,7 @@ export function createBeds(engine: VoiceEngine): Beds {
       const blow =
         s.ship === "carpathia"
           ? BREEZE
-          : s.ship === "endurance"
+          : s.ship === "endurance" || s.ship === "vasa"
             ? ICE_BREEZE
             : (s.wind ?? 0);
       windFilter.frequency.setTargetAtTime(350 + 650 * blow, now, 0.8);

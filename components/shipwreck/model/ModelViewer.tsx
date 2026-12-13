@@ -38,6 +38,7 @@ import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { stockholm } from "@/lib/shipwreck/ships/stockholm";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
+import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
@@ -495,7 +496,9 @@ function shipFromUrl(): ShipSpec {
                                             ? elizabeth
                                             : id === "mary"
                                               ? mary
-                                              : titanic;
+                                              : id === "vasa"
+                                                ? vasa
+                                                : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

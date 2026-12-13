@@ -32,6 +32,8 @@ export interface LineupItem {
   lengthM: number;
   /** Its height (a ship: keel to her highest funnel or house), m. */
   heightM: number;
+  /** A ship's year (the oldest in the row is always named: the Vasa). */
+  year?: number;
 }
 
 export interface Box {
@@ -123,6 +125,7 @@ function shipItem(spec: ShipSpec): LineupItem {
     ...(subName ? { subName } : {}),
     lengthM: spec.loa,
     heightM: profileTop(spec),
+    year: spec.year,
   };
 }
 

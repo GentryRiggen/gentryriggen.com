@@ -138,6 +138,11 @@ const WHAT_IF: Record<
     label: "What if? Choose whether the ice lets her go",
     icon: "crushed",
   },
+  // The wind (the Vasa): her gunports, more ballast, or no gusts (R7).
+  gust: {
+    label: "What if? Shut her gunports, add more ballast, or calm the gusts",
+    icon: "wind",
+  },
 };
 
 /**
@@ -165,6 +170,9 @@ function goesLike(wreck: WreckId): string {
   // The Queen Mary's wave heels her far over, and she rolls back upright.
   if (wreck === "mary")
     return `she leans far over and rolls back upright just as the ${name} did.`;
+  // The wind: gusts heel her until the sea pours in at her gunports.
+  if (getShip(wreck).cause === "gust")
+    return `the gusts lean her over and she sinks just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;

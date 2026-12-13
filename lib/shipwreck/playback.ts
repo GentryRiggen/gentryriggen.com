@@ -181,6 +181,8 @@ export type RunOptions = Pick<
   | "wave"
   | "fireWater"
   | "seaCocks"
+  | "ballast"
+  | "gusts"
 >;
 
 /** And what the scene needs to know of it (not the sim). */
@@ -1197,9 +1199,11 @@ export function createPlaybackStore(
         // ship always gets her lit passage first, whichever rooms the rock
         // opens (even none: she sails past).
         // A rammer steaming past (steering works) still comes up the river.
+        // So does the wind's (the Vasa sails out before the first gust).
         const pre =
           spec.cause === "rocks" ||
           spec.cause === "wave" ||
+          spec.cause === "gust" ||
           steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
             ? (spec.preRollS ?? 0)

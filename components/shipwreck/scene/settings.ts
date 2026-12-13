@@ -1225,6 +1225,24 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     overcast: 2.6,
     darkened: true,
   },
+  // 4:15 PM on Sunday 10 August 1628 (old style; 20 August new style) in
+  // Stockholm harbour, 59.3° N (the spec's R9; a placeholder until the
+  // harbour scene, Task 3 of the Vasa): a sunny summer afternoon, the sun
+  // about 24° up in the west-south-west (worked out for 16:15 local solar
+  // time, declination +12.5°), the Lusitania's afternoon haze over calm
+  // water, and the Baltic's green-brown brackish water under it. Her
+  // heading about 112° (east-south-east, out toward Saltsjön; ours), so
+  // the south-south-west wind is on her starboard beam (her R3).
+  vasa: {
+    timeOfDay: "afternoon",
+    sun: { elevationDeg: 24, azimuthDeg: 245 },
+    fog: "#c4d2dc",
+    underwaterFog: "#2a4a3a",
+    coast: false,
+    iceberg: false,
+    headingDeg: 112,
+    chop: 0.1,
+  },
 };
 
 /**

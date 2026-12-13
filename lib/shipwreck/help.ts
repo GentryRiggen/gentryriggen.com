@@ -124,6 +124,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "Her real Swedish American Line colours in 1956: all white, with a yellow funnel.",
   "polaris-1912":
     "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
+  "colours-1628":
+    "Her colours when she was new, as the museum's experts worked them out from tiny bits of paint: dark oak, red, and hundreds of carvings painted and gilded in red, blue and gold.",
+  "museum-today":
+    "How she looks in the Vasa Museum today: the paint has gone, and her oak has turned dark brown after 333 years in the sea.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -991,6 +995,75 @@ const CRUSHED_TIME_LINE =
  * letting her go. Everyone survived (R6). Her What if "The ice lets go"
  * (R8): no squeeze, out along a lead into open water.
  */
+/**
+ * The wind's cards (the Vasa's afternoon, or a ship in it). Short for now;
+ * the Vasa's words (her gunports, her ballast, the inquiry) fill them out.
+ */
+function gustHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "vasa";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "Nothing broke her hull. When the wind leaned her far enough, the sea poured in through her open gunports, the square holes her cannons fired through.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "The water came in along her side, so she leaned over more than she tipped forward.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          "The wind pushes on her tall sails and leans her over. A ship with heavy weight low down stands back up; she had too little.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        lines: [
+          "She had no engines and no electricity: it was 1628. The wind in her sails moved her, and candles and lanterns lit her inside.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "In 1628 the new Swedish warship Vasa set sail from Stockholm on her first voyage. Two gusts of wind leaned her over, and she sank in the harbour."
+            : `In 1628 the warship Vasa sank in Stockholm harbour when gusts of wind leaned her over. Here the ${ship.name} is in her place.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
 function crushedHelp(
   topic: HelpTopic,
   frame: SimFrame | null,
@@ -1384,6 +1457,7 @@ export function helpFor(
       : fireHelp(topic, frame, ship);
   if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
+  if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);

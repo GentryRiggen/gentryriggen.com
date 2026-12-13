@@ -13,6 +13,7 @@ import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
+import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -266,6 +267,9 @@ export const TRIUMPH_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(triumph);
 export const ENDURANCE_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(endurance);
 
+/** The Vasa's hull boxes: her stations' outline (no funnels, no houses). */
+export const VASA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(vasa);
+
 /**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
@@ -414,6 +418,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
   if (ship === "triumph") return TRIUMPH_HULL_BOXES;
   if (ship === "endurance") return ENDURANCE_HULL_BOXES;
+  if (ship === "vasa") return VASA_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -894,7 +899,8 @@ export function underwaterView(ctx: ShotContext): View {
  * calm ship), or a ship adrift (the Carnival Triumph: a fire, no hole),
  * or one the ice crushes (the Endurance: the floes heel her before any
  * opening), or one a wave's blow heels (`blow`, the Queen Mary: nothing
- * opens her).
+ * opens her), or the wind's (the Vasa: the gusts heel her before her
+ * gunports dip).
  */
 export function cinematicHit(
   openingCount: number,
@@ -904,7 +910,11 @@ export function cinematicHit(
 ): boolean {
   return (
     openingCount > 0 ||
-    ((cause === "storm" || cause === "adrift" || cause === "crushed" || blow) &&
+    ((cause === "storm" ||
+      cause === "adrift" ||
+      cause === "crushed" ||
+      cause === "gust" ||
+      blow) &&
       !preview)
   );
 }

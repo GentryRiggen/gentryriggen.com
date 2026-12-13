@@ -563,6 +563,74 @@ export const ICE_LETS_GO_TOGGLE = {
   help: "What if a lane of open water had opened? With steam up, she could have sailed out.",
 };
 
+/**
+ * The wind's What if (the Vasa's afternoon, or a ship in it): three
+ * switches, each on as on the real afternoon. Her gunports open (the run's
+ * `portholesOpen`), no extra ballast (`SimOptions.ballast`), the gusts
+ * blowing (`SimOptions.gusts`). Each is a real argument of 1628: the
+ * inquiry asked who left the ports open; her captain said she had all
+ * the ballast there was room for; the wind was "a little gust".
+ */
+export interface GustToggle {
+  id: "gunports" | "ballast" | "gusts";
+  icon: "porthole" | "anchor" | "wind";
+  /** The button's words, on (as on the real afternoon) or off. */
+  label: (real: boolean) => string;
+  /** Its spoken label, with what tapping it does. */
+  aria: (real: boolean) => string;
+  /** One short line under it. */
+  help: string;
+}
+
+export const GUST_TOGGLES: readonly GustToggle[] = [
+  {
+    id: "gunports",
+    icon: "porthole",
+    label: (real) => (real ? "Gunports open" : "Gunports shut"),
+    aria: (real) =>
+      real
+        ? "Gunports open, as on the real afternoon: tap to shut them"
+        : "Gunports shut: tap to open them, as on the real afternoon",
+    help: "Her lower gunports were open for a salute. Shut, the sea has to climb much higher to get in.",
+  },
+  {
+    id: "ballast",
+    icon: "anchor",
+    label: (real) => (real ? "The real ballast" : "More ballast"),
+    aria: (real) =>
+      real
+        ? "The real ballast: tap to stow 150 more tonnes of stone low in her hold"
+        : "150 more tonnes of stone low in her hold: tap for the real ballast",
+    help: "Heavy stones low down help a ship stand up. She had room for only about 120 tonnes.",
+  },
+  {
+    id: "gusts",
+    icon: "wind",
+    label: (real) => (real ? "Gusts blow" : "No gusts"),
+    aria: (real) =>
+      real
+        ? "The gusts blow, as on the real afternoon: tap for a light breeze only"
+        : "A light breeze only, no gusts: tap so the gusts blow",
+    help: "Two gusts of wind leaned her over that afternoon. What if the breeze had stayed light?",
+  },
+];
+
+/** A wind What-if's choice in a few words: "Gunports shut · more ballast". */
+export function gustChoiceText(
+  portsOpen: boolean,
+  ballast: boolean,
+  gusts: boolean
+): string {
+  const changed = [
+    ...(portsOpen ? [] : ["Gunports shut"]),
+    ...(ballast ? ["more ballast"] : []),
+    ...(gusts ? [] : ["no gusts"]),
+  ];
+  if (changed.length === 0) return "The real afternoon";
+  const text = changed.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A fire What-if's choice in a few words: "The real amount · sea cocks open". */
 export function fireChoiceText(
   water: WhatIfFireWater,

@@ -193,6 +193,15 @@ export interface ShipWhatIf {
    *  false: empty, the real night). The toggle "They pass the right way"
    *  is `steeringWorks`. An optional field, so no new save version. */
   tanksFull?: boolean;
+  /** The Vasa's afternoon (1.55): 150 more tonnes of stone ballast low in
+   *  her hold, the What-if toggle "More ballast" (default false: the real
+   *  afternoon). Her gunports are `portholesOpen`. An optional field, so
+   *  no new save version. */
+  ballast?: boolean;
+  /** The Vasa's afternoon (1.55): whether the gusts blow (default true;
+   *  false is the toggle "No gusts", the light breeze alone). An optional
+   *  field, so no new save version. */
+  gusts?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -360,6 +369,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         entry.iceLetsGo = value.iceLetsGo;
       if (typeof value.tanksFull === "boolean")
         entry.tanksFull = value.tanksFull;
+      if (typeof value.ballast === "boolean") entry.ballast = value.ballast;
+      if (typeof value.gusts === "boolean") entry.gusts = value.gusts;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

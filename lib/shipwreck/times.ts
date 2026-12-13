@@ -126,6 +126,8 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: a winter gale, 2:30 in the afternoon",
     chip: CHIPS["storm-day"],
   },
+  // A sunny August afternoon in Stockholm harbour, 1628 (her R6, R9).
+  vasa: { label: "Real: 4:15 in the afternoon", chip: CHIPS.afternoon },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -165,6 +167,7 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   // A storm ship: she keeps her gale, offered by day (STORM_SHIPS) and
   // at night (STORM_NIGHT_SHIPS).
   mary: null,
+  vasa: "afternoon",
 };
 
 /** Her real time first, then the others to try (by story: a ship plays
