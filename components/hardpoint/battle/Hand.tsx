@@ -1,5 +1,6 @@
 import { UNITS } from "@/lib/hardpoint/battle/cards";
 import type { Card } from "@/lib/hardpoint/battle/types";
+import { cardName } from "./cardName";
 import MechCard from "./MechCard";
 
 interface HandProps {
@@ -50,7 +51,7 @@ export default function Hand({
             key={card.uid}
             type="button"
             data-testid={`hp-hand-${card.unit}`}
-            aria-label={`${UNITS[card.unit].name}, costs ${UNITS[card.unit].cost}${canAfford ? "" : ", not enough power"}`}
+            aria-label={`${cardName(card)}, costs ${UNITS[card.unit].cost}${canAfford ? "" : ", not enough power"}`}
             aria-pressed={isSelected}
             onClick={(event) => {
               event.stopPropagation();
@@ -62,7 +63,12 @@ export default function Hand({
                 : `${FAN[offset] ?? ""} shadow-[0_6px_14px_rgba(0,0,0,.5)]`
             } ${canAfford ? "" : "brightness-[.6] saturate-50"}`}
           >
-            <MechCard unit={card.unit} isCompact />
+            <MechCard
+              unit={card.unit}
+              guns={card.guns}
+              plating={card.plating}
+              size="hand"
+            />
           </button>
         );
       })}

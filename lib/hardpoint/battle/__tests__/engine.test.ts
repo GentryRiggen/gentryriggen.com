@@ -1,7 +1,15 @@
-import { RULES, UNITS, glyphCells, reachableSlots } from "../cards";
+import {
+  RULES,
+  UNITS,
+  UPGRADES,
+  glyphCells,
+  reachableSlots,
+  specsOf,
+} from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
 import type { Action, BattleState, SlotIndex } from "../types";
-import { battle, mech } from "../testing/fixtures";
+import { battle, card, mech } from "../testing/fixtures";
+import { publicView } from "../view";
 
 function attackTargets(state: BattleState, from: SlotIndex) {
   return legalActions(state)
@@ -47,7 +55,9 @@ describe("setup", () => {
 
   it("draws 1 a turn, burns past 6 in hand", () => {
     let s = newBattle(3);
-    s = endTurn(s).state; // enemy draws to 5
+    s = endTurn(s).state; // enemy's first turn: no draw, 4 cards
+    expect(s.sides.enemy.hand).toHaveLength(4);
+    s = endTurn(endTurn(s).state).state; // enemy to 5
     expect(s.sides.enemy.hand).toHaveLength(5);
     s = endTurn(endTurn(s).state).state; // enemy to 6
     expect(s.sides.enemy.hand).toHaveLength(6);
@@ -59,7 +69,8 @@ describe("setup", () => {
   });
 
   it("fatigue hits your own Walker for 2, then 3, ...", () => {
-    let s = newBattle(5);
+    // Past the enemy's first turn (which never draws).
+    let s = endTurn(endTurn(newBattle(5)).state).state;
     s.sides.enemy.deck = [];
     let r = endTurn(s);
     expect(r.events).toContainEqual({
@@ -101,7 +112,7 @@ describe("deploy", () => {
 
   it("can't deploy what you can't afford", () => {
     const s = battle();
-    s.sides.player.hand = [{ uid: 900, unit: "artillery" }];
+    s.sides.player.hand = [card(900, "artillery")];
     s.sides.player.power = 4;
     expect(() => apply(s, { type: "deploy", card: 900, slot: 0 })).toThrow();
   });
@@ -159,9 +170,7 @@ describe("targeting", () => {
     ]);
     const enemy = { 0: mech("scout"), 4: mech("scout") };
     expect(attackTargets(battle({ 3: mech("artillery") }, enemy), 3)).toEqual([
-      0,
-      4,
-      "walker",
+      0, 4,
     ]);
   });
 
@@ -350,5 +359,110 @@ describe("walker gun", () => {
   it("can't target a face-down mech", () => {
     const s = battle({}, { 0: mech("scout") });
     expect(() => apply(s, { type: "gun", slot: 0 })).toThrow();
+  });
+});
+
+describe("card instances", () => {
+  it("deploys an upgraded card with its own attack and hull", () => {
+    const s = battle();
+    s.sides.player.hand = [{ ...card(700, "brawler"), guns: 2, plating: 1 }];
+    const r = apply(s, { type: "deploy", card: 700, slot: 0 });
+    expect(r.state.sides.player.board[0]).toMatchObject({
+      unit: "brawler",
+      guns: 2,
+      plating: 1,
+      atk: UNITS.brawler.atk + 2 * UPGRADES.gunsStep,
+      maxHull: UNITS.brawler.hull + UPGRADES.platingStep,
+      hull: UNITS.brawler.hull + UPGRADES.platingStep,
+    });
+  });
+
+  it("fights with the mech's own stats, both ways", () => {
+    const s = battle(
+      { 0: mech("scout", { atk: 5 }) },
+      { 0: mech("brawler", { atk: 1, hull: 8, maxHull: 8 }) }
+    );
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r.state.sides.enemy.board[0]?.hull).toBe(3);
+    expect(r.state.sides.player.board[0]?.hull).toBe(1);
+  });
+
+  it("takes both decks and Walkers from the options", () => {
+    const s = newBattle(4, {
+      decks: {
+        player: specsOf(["lancer", "lancer", "lancer", "lancer"]),
+        enemy: specsOf(["scout", "scout", "scout", "scout", "scout"]),
+      },
+      walkers: { player: { hull: 13, max: 20 }, enemy: { hull: 28, max: 28 } },
+    });
+    expect(s.sides.player.walker).toBe(13);
+    expect(s.sides.player.walkerMax).toBe(20);
+    expect(s.sides.enemy.walker).toBe(28);
+    expect(
+      [...s.sides.player.hand, ...s.sides.player.deck].every(
+        (c) => c.unit === "lancer"
+      )
+    ).toBe(true);
+    expect(s.sides.enemy.hand).toHaveLength(4);
+    expect(s.sides.enemy.deck).toHaveLength(1);
+  });
+
+  it("counts each side's destroyed mechs", () => {
+    const s = battle({ 0: mech("lancer") }, { 0: mech("scout") });
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r.state.sides.enemy.lost).toBe(1);
+    expect(r.state.sides.player.lost).toBe(0);
+  });
+
+  it("shows a face-down mech's upgrades but not what it is", () => {
+    const s = battle({}, { 0: mech("lancer", { guns: 1 }) });
+    const seen = publicView(s, "player").sides.enemy.board[0];
+    expect(seen).toEqual({
+      uid: seen?.uid,
+      hidden: true,
+      cost: 3,
+      guns: 1,
+      plating: 0,
+    });
+  });
+});
+
+describe("0.3.0 review rules", () => {
+  it("Artillery bombards only when its own lane is clear", () => {
+    const blocked = battle({ 0: mech("artillery") }, { 0: mech("scout") });
+    expect(attackTargets(blocked, 0)).toEqual([0]);
+    const clear = battle({ 0: mech("artillery") }, { 1: mech("scout") });
+    expect(attackTargets(clear, 0)).toEqual([1, "walker"]);
+  });
+
+  it("the second side starts its first turn with exactly 4 cards", () => {
+    const s = newBattle(3);
+    const r = endTurn(s);
+    expect(r.state.active).toBe("enemy");
+    expect(r.state.sides.enemy.hand).toHaveLength(4);
+    expect(r.events.some((e) => e.type === "draw")).toBe(false);
+    const back = endTurn(r.state);
+    expect(back.state.sides.player.hand.length).toBe(
+      s.sides.player.hand.length + 1
+    );
+  });
+});
+
+describe("going second", () => {
+  it("gets one extra power on its first turn only", () => {
+    const first = endTurn(newBattle(3)).state;
+    expect(first.sides.enemy.maxPower).toBe(RULES.startPower + 1);
+    const second = endTurn(endTurn(first).state).state;
+    expect(second.sides.enemy.maxPower).toBe(RULES.startPower + 1);
+    const third = endTurn(endTurn(second).state).state;
+    expect(third.sides.enemy.maxPower).toBe(RULES.startPower + 2);
   });
 });

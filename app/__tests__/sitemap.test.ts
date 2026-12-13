@@ -9,6 +9,7 @@ describe("sitemap", () => {
       "https://gentryriggen.com/planet-smasher",
       "https://gentryriggen.com/flamelings",
       "https://gentryriggen.com/shipwreck",
+      "https://gentryriggen.com/hardpoint",
       "https://gentryriggen.com/ever-onward",
     ]);
   });

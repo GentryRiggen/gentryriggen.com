@@ -1,4 +1,3 @@
-import { RULES } from "@/lib/hardpoint/battle/cards";
 import { DISPLAY } from "../styles";
 import type { Fx } from "./fx";
 import FxLayer from "./FxLayer";
@@ -7,6 +6,7 @@ import type { Preview } from "./targeting";
 interface WalkerBarProps {
   label: string;
   hull: number;
+  max: number;
   isEnemy: boolean;
   /** Glows as a target (bombard, or the gun ready to pick). */
   isTarget: boolean;
@@ -19,10 +19,42 @@ interface WalkerBarProps {
   testId: string;
 }
 
+/** Bar widths in 5% steps, written out so Tailwind keeps every class. */
+const WIDTHS = [
+  "w-0",
+  "w-[5%]",
+  "w-[10%]",
+  "w-[15%]",
+  "w-[20%]",
+  "w-[25%]",
+  "w-[30%]",
+  "w-[35%]",
+  "w-[40%]",
+  "w-[45%]",
+  "w-[50%]",
+  "w-[55%]",
+  "w-[60%]",
+  "w-[65%]",
+  "w-[70%]",
+  "w-[75%]",
+  "w-[80%]",
+  "w-[85%]",
+  "w-[90%]",
+  "w-[95%]",
+  "w-full",
+] as const;
+
+/** The nearest 5% step, never empty while any hull is left. */
+export function hullWidth(percent: number): string {
+  const step = Math.round(percent / 5);
+  return WIDTHS[percent > 0 ? Math.max(1, step) : 0];
+}
+
 /** A Command Walker's hull bar. The enemy's is a bombard target. */
 export default function WalkerBar({
   label,
   hull,
+  max,
   isEnemy,
   isTarget,
   isActive = false,
@@ -33,7 +65,7 @@ export default function WalkerBar({
   placeRef,
   testId,
 }: WalkerBarProps) {
-  const percent = Math.max(0, Math.min(100, (hull / RULES.walkerHull) * 100));
+  const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   const isHit = fx.some((f) => f.kind === "hit");
   const fill =
     percent > 50
@@ -48,7 +80,7 @@ export default function WalkerBar({
       ref={placeRef}
       type="button"
       data-testid={testId}
-      aria-label={`${label}: ${hull} of ${RULES.walkerHull} hull${isTarget ? ", target" : ""}`}
+      aria-label={`${label}: ${hull} of ${max} hull${isTarget ? ", target" : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         onTap();
@@ -71,14 +103,12 @@ export default function WalkerBar({
           className={`${DISPLAY} text-base leading-none font-bold text-[#e6edf0]`}
         >
           {hull}
-          <span className="text-xs opacity-60">/{RULES.walkerHull}</span>
+          <span className="text-xs opacity-60">/{max}</span>
         </span>
       </span>
       <span className="block h-3 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60">
         <span
-          className={`block h-full rounded-full transition-[width] duration-500 ${fill}`}
-          // Dynamic width: a value, not a style choice.
-          style={{ width: `${percent}%` }}
+          className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
         />
       </span>
       {preview && (

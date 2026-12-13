@@ -102,6 +102,28 @@ describe("shipwreck command", () => {
   });
 });
 
+describe("hardpoint command", () => {
+  it.each(["hardpoint", "mechs", "HARDPOINT"])(
+    "responds to %s with a blurb, a link, and a navigation target",
+    (input) => {
+      const result = getCommandResponse(input, []);
+      render(<>{result.output}</>);
+
+      expect(screen.getByText(/a mech card battler/)).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /\/hardpoint/ })).toHaveAttribute(
+        "href",
+        "/hardpoint"
+      );
+      expect(result.navigateTo).toBe("/hardpoint");
+    }
+  );
+
+  it("is listed in help", () => {
+    const result = getCommandResponse("help", []);
+    expect(result.output).toEqual(expect.stringMatching(/^\s+hardpoint\s/m));
+  });
+});
+
 describe("ever onward command", () => {
   it.each([
     "onward",

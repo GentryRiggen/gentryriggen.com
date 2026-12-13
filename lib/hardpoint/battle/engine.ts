@@ -7,6 +7,8 @@ import {
   emptyBoard,
   laneOf,
   reachableSlots,
+  specsOf,
+  statsOf,
 } from "./cards";
 import { mulberry32, shuffle } from "./rng";
 import type {
@@ -15,21 +17,37 @@ import type {
   BattleEvent,
   BattleState,
   Card,
+  CardSpec,
   Mech,
   Side,
   SideState,
   SlotIndex,
-  UnitId,
 } from "./types";
 import { type BattleView, isHidden, otherSide, publicView } from "./view";
 
-export interface NewBattleOptions {
-  decks?: Partial<Record<Side, readonly UnitId[]>>;
+/** A Walker's hull going into a battle (a run carries damage between them). */
+export interface WalkerStart {
+  hull: number;
+  max: number;
 }
 
-function newSide(deck: Card[]): SideState {
+export interface NewBattleOptions {
+  /** Each side's deck; the starter deck when left out. */
+  decks?: Partial<Record<Side, readonly CardSpec[]>>;
+  /** Each side's Walker; full at `RULES.walkerHull` when left out. */
+  walkers?: Partial<Record<Side, WalkerStart>>;
+}
+
+const FULL_WALKER: WalkerStart = {
+  hull: RULES.walkerHull,
+  max: RULES.walkerHull,
+};
+
+function newSide(deck: Card[], walker: WalkerStart): SideState {
+  const max = Math.max(1, Math.round(walker.max));
   return {
-    walker: RULES.walkerHull,
+    walker: Math.min(max, Math.max(1, Math.round(walker.hull))),
+    walkerMax: max,
     power: 0,
     maxPower: 0,
     turnsTaken: 0,
@@ -38,6 +56,7 @@ function newSide(deck: Card[]): SideState {
     board: emptyBoard(),
     fatigue: RULES.fatigueStart,
     gunUsed: false,
+    lost: 0,
   };
 }
 
@@ -51,16 +70,28 @@ export function newBattle(
 ): BattleState {
   const random = mulberry32(seed);
   let nextUid = 1;
-  const deal = (units: readonly UnitId[]): Card[] =>
-    shuffle(units, random).map((unit) => ({ uid: nextUid++, unit }));
+  const deal = (specs: readonly CardSpec[]): Card[] =>
+    shuffle(specs, random).map((spec) => ({
+      uid: nextUid++,
+      unit: spec.unit,
+      guns: spec.guns,
+      plating: spec.plating,
+    }));
+  const starter = specsOf(STARTER_DECK);
   const state: BattleState = {
     seed,
     round: 1,
     active: "player",
     winner: null,
     sides: {
-      player: newSide(deal(options.decks?.player ?? STARTER_DECK)),
-      enemy: newSide(deal(options.decks?.enemy ?? STARTER_DECK)),
+      player: newSide(
+        deal(options.decks?.player ?? starter),
+        options.walkers?.player ?? FULL_WALKER
+      ),
+      enemy: newSide(
+        deal(options.decks?.enemy ?? starter),
+        options.walkers?.enemy ?? FULL_WALKER
+      ),
     },
   };
   const ignored: BattleEvent[] = [];
@@ -120,7 +151,14 @@ function startTurn(
   const s = state.sides[side];
   state.active = side;
   s.turnsTaken += 1;
-  s.maxPower = Math.min(RULES.maxPower, RULES.startPower + (s.turnsTaken - 1));
+  // The player always moves first; the second side's first turn gets a
+  // little extra power to make up for it (keeps AI vs AI near even).
+  const catchUp =
+    s.turnsTaken === 1 && side === "enemy" ? RULES.secondSidePower : 0;
+  s.maxPower = Math.min(
+    RULES.maxPower,
+    RULES.startPower + (s.turnsTaken - 1) + catchUp
+  );
   s.power = s.maxPower;
   s.gunUsed = false;
   for (const mech of s.board) {
@@ -130,7 +168,9 @@ function startTurn(
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
-  if (shouldDraw) draw(state, side, events);
+  // No draw on a side's first turn: the second side's extra opening card
+  // is its whole head start (exactly 4 cards on its first turn).
+  if (shouldDraw && s.turnsTaken > 1) draw(state, side, events);
 }
 
 /** A mech that may attack now. */
@@ -148,12 +188,13 @@ export function viewActions(view: BattleView): Action[] {
   const me = view.sides[view.me];
   const foe = view.sides[otherSide(view.me)];
   const actions: Action[] = [];
-  const seenCards = new Set<UnitId>();
+  const seenCards = new Set<string>();
   for (const card of me.hand ?? []) {
     if (UNITS[card.unit].cost > me.power) continue;
-    // Two copies of a card make the same moves; offer the first only.
-    if (seenCards.has(card.unit)) continue;
-    seenCards.add(card.unit);
+    // Two identical cards make the same moves; offer the first only.
+    const kind = `${card.unit}:${card.guns}:${card.plating}`;
+    if (seenCards.has(kind)) continue;
+    seenCards.add(kind);
     for (const slot of SLOTS) {
       if (!me.board[slot])
         actions.push({ type: "deploy", card: card.uid, slot });
@@ -232,6 +273,7 @@ function hitMech(
   });
   if (mech.hull > 0) return false;
   state.sides[side].board[slot] = null;
+  state.sides[side].lost += 1;
   events.push({ type: "destroy", side, slot, unit: mech.unit });
   return true;
 }
@@ -244,7 +286,7 @@ function resolveAttack(
   const side = state.active;
   const foe = otherSide(side);
   const attacker = state.sides[side].board[action.from] as Mech;
-  const atk = UNITS[attacker.unit].atk;
+  const atk = attacker.atk;
   attacker.hasAttacked = true;
   reveal(side, action.from, attacker, events);
   events.push({
@@ -262,21 +304,20 @@ function resolveAttack(
   const destroyed = hitMech(state, foe, to, atk, events);
   if (destroyed) return;
   const defender = state.sides[foe].board[to] as Mech;
-  const def = UNITS[defender.unit];
   const canAnswer = reachableSlots(
-    def.pattern,
+    UNITS[defender.unit].pattern,
     laneOf(to),
     state.sides[side].board
   ).includes(action.from);
-  if (!canAnswer || def.atk <= 0) return;
+  if (!canAnswer || defender.atk <= 0) return;
   events.push({
     type: "returnFire",
     side: foe,
     from: to,
     to: action.from,
-    damage: def.atk,
+    damage: defender.atk,
   });
-  hitMech(state, side, action.from, def.atk, events);
+  hitMech(state, side, action.from, defender.atk, events);
 }
 
 /**
@@ -297,10 +338,15 @@ export function apply(state: BattleState, action: Action): ApplyResult {
       const index = me.hand.findIndex((c) => c.uid === action.card);
       const [card] = me.hand.splice(index, 1);
       me.power -= UNITS[card.unit].cost;
+      const stats = statsOf(card);
       me.board[action.slot] = {
         uid: card.uid,
         unit: card.unit,
-        hull: UNITS[card.unit].hull,
+        guns: card.guns,
+        plating: card.plating,
+        atk: stats.atk,
+        maxHull: stats.hull,
+        hull: stats.hull,
         revealed: false,
         deployedThisTurn: true,
         hasAttacked: false,

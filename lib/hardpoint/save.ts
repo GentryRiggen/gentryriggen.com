@@ -1,0 +1,422 @@
+/**
+ * Hardpoint's save: settings, the best run and the run in progress, battle
+ * state included, so an update reload or iOS killing the tab resumes exactly
+ * where it was. Versioned, validated and salvaging (the shape of
+ * lib/flamelings/save.ts): a damaged battle drops back to the ladder rather
+ * than losing the run, and anything that had to be dropped is backed up first.
+ */
+
+import { UNIT_IDS, UPGRADES } from "./battle/cards";
+import type {
+  BattleState,
+  Card,
+  Mech,
+  Side,
+  SideState,
+  UnitId,
+} from "./battle/types";
+import { RUN, offerRewards } from "./run/run";
+import type {
+  DeckCard,
+  Reward,
+  RunPhase,
+  RunRecord,
+  RunState,
+  RunStats,
+  Track,
+} from "./run/types";
+
+export const SAVE_KEY = "hardpoint:v1";
+/** Bump when the shape changes; older saves are migrated on load. */
+export const SAVE_SCHEMA = 1;
+export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
+const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
+export const BACKUPS_KEPT = 3;
+/** More cards than any run can reach: a bigger deck is junk. */
+const MAX_DECK = 60;
+
+export interface Settings {
+  /** Enemy turns play at speed. */
+  isQuickEnemy: boolean;
+}
+
+export interface SaveData {
+  v: 1;
+  schema: number;
+  settings: Settings;
+  best: RunRecord | null;
+  runsStarted: number;
+  runsWon: number;
+  run: RunState | null;
+}
+
+export function emptySave(): SaveData {
+  return {
+    v: 1,
+    schema: SAVE_SCHEMA,
+    settings: { isQuickEnemy: false },
+    best: null,
+    runsStarted: 0,
+    runsWon: 0,
+    run: null,
+  };
+}
+
+type Json = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Json =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isInt = (v: unknown, lo: number, hi: number): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+
+function int(v: unknown, lo: number, hi: number, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v)
+    ? Math.min(hi, Math.max(lo, Math.round(v)))
+    : fallback;
+}
+
+const isUnit = (v: unknown): v is UnitId =>
+  typeof v === "string" && (UNIT_IDS as readonly string[]).includes(v);
+
+const isSide = (v: unknown): v is Side => v === "player" || v === "enemy";
+
+const PHASES: readonly RunPhase[] = ["ladder", "battle", "reward", "over"];
+const TRACKS: readonly Track[] = ["guns", "plating"];
+
+// --- Battle state: all or nothing (a half-read battle is no battle) ---
+
+const isStep = (v: unknown) => isInt(v, 0, UPGRADES.maxSteps);
+const BIG = 1e6;
+
+function isCard(v: unknown): v is Card {
+  return (
+    isObj(v) &&
+    isInt(v.uid, 0, BIG) &&
+    isUnit(v.unit) &&
+    isStep(v.guns) &&
+    isStep(v.plating)
+  );
+}
+
+function isMech(v: unknown): v is Mech {
+  return (
+    isObj(v) &&
+    isInt(v.uid, 0, BIG) &&
+    isUnit(v.unit) &&
+    isStep(v.guns) &&
+    isStep(v.plating) &&
+    isInt(v.atk, 0, 99) &&
+    isInt(v.maxHull, 1, 99) &&
+    isInt(v.hull, 1, 99) &&
+    typeof v.revealed === "boolean" &&
+    typeof v.deployedThisTurn === "boolean" &&
+    typeof v.hasAttacked === "boolean"
+  );
+}
+
+function isSideState(v: unknown): v is SideState {
+  return (
+    isObj(v) &&
+    isInt(v.walkerMax, 1, 999) &&
+    isInt(v.walker, 0, v.walkerMax) &&
+    isInt(v.power, 0, 99) &&
+    isInt(v.maxPower, 0, 99) &&
+    isInt(v.turnsTaken, 0, BIG) &&
+    isInt(v.fatigue, 0, BIG) &&
+    isInt(v.lost, 0, BIG) &&
+    typeof v.gunUsed === "boolean" &&
+    Array.isArray(v.deck) &&
+    v.deck.every(isCard) &&
+    Array.isArray(v.hand) &&
+    v.hand.every(isCard) &&
+    Array.isArray(v.board) &&
+    v.board.length === 6 &&
+    v.board.every((m) => m === null || isMech(m))
+  );
+}
+
+/** A stored battle, or null if anything about it is off. */
+export function parseBattle(v: unknown): BattleState | null {
+  if (
+    !isObj(v) ||
+    !isInt(v.seed, 0, 0xffffffff) ||
+    !isInt(v.round, 1, BIG) ||
+    !isSide(v.active) ||
+    !(v.winner === null || isSide(v.winner)) ||
+    !isObj(v.sides) ||
+    !isSideState(v.sides.player) ||
+    !isSideState(v.sides.enemy)
+  ) {
+    return null;
+  }
+  return {
+    seed: v.seed,
+    round: v.round,
+    active: v.active,
+    winner: v.winner,
+    sides: { player: v.sides.player, enemy: v.sides.enemy },
+  };
+}
+
+// --- The run: salvaged field by field ---
+
+function parseDeck(v: unknown): { deck: DeckCard[]; skipped: number } {
+  const deck: DeckCard[] = [];
+  let skipped = 0;
+  const ids = new Set<number>();
+  for (const entry of Array.isArray(v) ? v : []) {
+    if (
+      !isObj(entry) ||
+      !isInt(entry.id, 1, BIG) ||
+      ids.has(entry.id) ||
+      !isUnit(entry.unit) ||
+      deck.length >= MAX_DECK
+    ) {
+      skipped += 1;
+      continue;
+    }
+    ids.add(entry.id);
+    deck.push({
+      id: entry.id,
+      unit: entry.unit,
+      guns: int(entry.guns, 0, UPGRADES.maxSteps, 0),
+      plating: int(entry.plating, 0, UPGRADES.maxSteps, 0),
+    });
+  }
+  return { deck, skipped };
+}
+
+function parseReward(v: unknown, deck: DeckCard[]): Reward | null {
+  if (!isObj(v)) return null;
+  if (v.kind === "repair") {
+    return { kind: "repair", amount: int(v.amount, 1, 99, RUN.repair) };
+  }
+  if (v.kind === "recruit") {
+    const units = Array.isArray(v.units) ? v.units.filter(isUnit) : [];
+    return units.length > 0 ? { kind: "recruit", units } : null;
+  }
+  if (
+    v.kind === "upgrade" &&
+    deck.some((c) => c.id === v.cardId) &&
+    TRACKS.includes(v.track as Track)
+  ) {
+    return {
+      kind: "upgrade",
+      cardId: v.cardId as number,
+      track: v.track as Track,
+    };
+  }
+  return null;
+}
+
+function parseStats(v: unknown): RunStats {
+  const o = isObj(v) ? v : {};
+  return {
+    battlesWon: int(o.battlesWon, 0, RUN.battles, 0),
+    mechsDestroyed: int(o.mechsDestroyed, 0, BIG, 0),
+    mechsLost: int(o.mechsLost, 0, BIG, 0),
+  };
+}
+
+interface ParsedRun {
+  run: RunState | null;
+  skipped: number;
+}
+
+/**
+ * A stored run, salvaged: a bad card is dropped, a damaged battle goes back
+ * to the ladder (the fight restarts), damaged rewards are offered again.
+ * Null only when there is no usable seed or deck.
+ */
+export function parseRun(v: unknown): ParsedRun {
+  if (!isObj(v) || !isInt(v.seed, 0, 0xffffffff)) {
+    return { run: null, skipped: v === null || v === undefined ? 0 : 1 };
+  }
+  const { deck, skipped: badCards } = parseDeck(v.deck);
+  if (deck.length === 0) return { run: null, skipped: 1 };
+  let skipped = badCards;
+  const walkerMax = int(v.walkerMax, 1, 999, RUN.walkerMax);
+  const maxId = Math.max(...deck.map((c) => c.id));
+  const stage = int(v.stage, 0, RUN.battles, 0);
+  let phase: RunPhase = PHASES.includes(v.phase as RunPhase)
+    ? (v.phase as RunPhase)
+    : "ladder";
+  const result = v.result === "won" || v.result === "lost" ? v.result : null;
+  if (phase === "over" && !result) phase = "ladder";
+  if (phase !== "over" && stage >= RUN.battles) phase = "over";
+  const run: RunState = {
+    seed: v.seed,
+    stage,
+    phase,
+    walker: int(v.walker, phase === "over" ? 0 : 1, walkerMax, walkerMax),
+    walkerMax,
+    deck,
+    nextCardId: Math.max(int(v.nextCardId, 1, BIG, 1), maxId + 1),
+    stats: parseStats(v.stats),
+    battle: null,
+    rewards: null,
+    result: phase === "over" ? (result ?? "won") : null,
+  };
+  if (phase === "battle") {
+    const battle = parseBattle(v.battle);
+    if (battle) run.battle = battle;
+    else {
+      run.phase = "ladder";
+      skipped += 1;
+    }
+  }
+  if (run.phase === "reward") {
+    const stored = Array.isArray(v.rewards) ? v.rewards : [];
+    const rewards = stored
+      .map((r) => parseReward(r, deck))
+      .filter((r): r is Reward => r !== null);
+    if (rewards.length === stored.length && rewards.length > 0) {
+      run.rewards = rewards;
+    } else {
+      run.rewards = offerRewards(run);
+      skipped += 1;
+    }
+  }
+  return { run, skipped };
+}
+
+function parseRecord(v: unknown): RunRecord | null {
+  if (!isObj(v)) return null;
+  return {
+    won: v.won === true,
+    battlesWon: int(v.battlesWon, 0, RUN.battles, 0),
+    mechsDestroyed: int(v.mechsDestroyed, 0, BIG, 0),
+  };
+}
+
+export interface ParsedSave {
+  save: SaveData;
+  /** Parts that could not be read as stored (so back the original up). */
+  skipped: number;
+  /** Written by a newer build: play it, never write over it. */
+  newer: boolean;
+}
+
+/** Reads a save, salvaging what it can. Null when it is unreadable. */
+export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
+  if (!isObj(raw) || raw.v !== 1) return null;
+  const schema = int(raw.schema, 1, BIG, 1);
+  const settings = isObj(raw.settings) ? raw.settings : {};
+  const { run, skipped } = parseRun(raw.run);
+  return {
+    save: {
+      v: 1,
+      schema: Math.max(schema, SAVE_SCHEMA),
+      settings: { isQuickEnemy: settings.isQuickEnemy === true },
+      best: parseRecord(raw.best),
+      runsStarted: int(raw.runsStarted, 0, BIG, 0),
+      runsWon: int(raw.runsWon, 0, BIG, 0),
+      run,
+    },
+    skipped,
+    newer: schema > SAVE_SCHEMA,
+  };
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
+}
+
+function browserStorage(): StorageLike | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves `text` in a new timestamped slot and keeps only the last three. */
+function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
+  try {
+    let index: string[] = [];
+    try {
+      const stored = JSON.parse(storage.getItem(BACKUP_INDEX_KEY) ?? "[]");
+      if (Array.isArray(stored)) {
+        index = stored.filter((k): k is string => typeof k === "string");
+      }
+    } catch {
+      index = [];
+    }
+    if (index.some((k) => storage.getItem(k) === text)) return true;
+    let key = `${CORRUPT_PREFIX}:${nowMs}`;
+    for (let n = 1; index.includes(key); n++) {
+      key = `${CORRUPT_PREFIX}:${nowMs}-${n}`;
+    }
+    storage.setItem(key, text);
+    index.push(key);
+    while (index.length > BACKUPS_KEPT) {
+      const old = index.shift();
+      if (old) storage.removeItem?.(old);
+    }
+    storage.setItem(BACKUP_INDEX_KEY, JSON.stringify(index));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface LoadResult {
+  save: SaveData;
+  /**
+   * False when the stored save could not be read or backed up before being
+   * replaced, or is from a newer build: play on, but never overwrite it.
+   */
+  writable: boolean;
+  newer: boolean;
+}
+
+/**
+ * Reads the save. Missing: a fresh one. Damaged: salvaged, the original
+ * backed up first (if that fails the main key is left alone). Never throws.
+ */
+export function loadSave(
+  nowMs: number,
+  storage: StorageLike | null = browserStorage()
+): LoadResult {
+  if (!storage) return { save: emptySave(), writable: false, newer: false };
+  let text: string | null;
+  try {
+    text = storage.getItem(SAVE_KEY);
+  } catch {
+    return { save: emptySave(), writable: false, newer: false };
+  }
+  if (text === null) return { save: emptySave(), writable: true, newer: false };
+  let parsed: ParsedSave | null = null;
+  try {
+    parsed = parseSaveSalvaging(JSON.parse(text));
+  } catch {
+    parsed = null;
+  }
+  const newer = parsed?.newer ?? false;
+  if (parsed && parsed.skipped === 0) {
+    return { save: parsed.save, writable: !newer, newer };
+  }
+  const saved = newer || backUp(text, storage, nowMs);
+  return {
+    save: parsed?.save ?? emptySave(),
+    writable: saved && !newer,
+    newer,
+  };
+}
+
+/** Writes the save; false (never throws) if storage refuses. */
+export function writeSave(
+  save: SaveData,
+  storage: StorageLike | null = browserStorage()
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -11041,7 +11041,22 @@ button:focus-visible {
 .hp-pop {
   animation: hp-pop 0.25s ease-out both;
 }
+@keyframes hp-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: rotate(45deg) scale(0.5);
+  }
+  50% {
+    opacity: 1;
+    transform: rotate(45deg) scale(1.2);
+  }
+}
+.hp-twinkle {
+  animation: hp-twinkle 1.6s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
+  .hp-twinkle,
   .hp-bob,
   .hp-rise,
   .hp-flash,

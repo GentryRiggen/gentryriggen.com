@@ -1,0 +1,64 @@
+/**
+ * Hardpoint run model: six battles against computer commanders, your Walker's
+ * damage carried between them, and a reward after each win. Plain JSON, so a
+ * run (with the battle in progress) saves and resumes exactly.
+ */
+
+import type { BattleState, CardSpec, UnitId } from "../battle/types";
+
+/** A card in your run deck. `id` is stable for the whole run. */
+export interface DeckCard extends CardSpec {
+  id: number;
+}
+
+export type Track = "guns" | "plating";
+
+export type Reward =
+  | { kind: "upgrade"; cardId: number; track: Track }
+  /** Add one of these units to the deck (the player picks). */
+  | { kind: "recruit"; units: UnitId[] }
+  | { kind: "repair"; amount: number };
+
+/** Which offer was taken, and for a recruit, which unit. */
+export interface RewardPick {
+  index: number;
+  unit?: UnitId;
+}
+
+/**
+ * - `ladder`: between battles, the commander map.
+ * - `battle`: a battle is in progress (`battle` holds it).
+ * - `reward`: just won, picking a reward (`rewards` holds the offers).
+ * - `over`: won or lost (`result`).
+ */
+export type RunPhase = "ladder" | "battle" | "reward" | "over";
+
+export interface RunStats {
+  battlesWon: number;
+  /** Enemy mechs destroyed over the run. */
+  mechsDestroyed: number;
+  /** Your mechs destroyed over the run. */
+  mechsLost: number;
+}
+
+export interface RunState {
+  seed: number;
+  /** The battle being fought or up next, 0-based; RUN.battles once all won. */
+  stage: number;
+  phase: RunPhase;
+  walker: number;
+  walkerMax: number;
+  deck: DeckCard[];
+  nextCardId: number;
+  stats: RunStats;
+  battle: BattleState | null;
+  rewards: Reward[] | null;
+  result: "won" | "lost" | null;
+}
+
+/** A finished run, kept as the best (and shown on the summary). */
+export interface RunRecord {
+  won: boolean;
+  battlesWon: number;
+  mechsDestroyed: number;
+}

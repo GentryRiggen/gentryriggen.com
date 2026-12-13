@@ -1,4 +1,4 @@
-import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
+import { battle, card, mech } from "@/lib/hardpoint/battle/testing/fixtures";
 import { placeKey, summarize, targetsFor } from "../targeting";
 
 describe("targetsFor", () => {
@@ -22,7 +22,7 @@ describe("targetsFor", () => {
 
   it("lists empty own slots for an affordable card", () => {
     const s = battle({ 0: mech("scout") });
-    s.sides.player.hand = [{ uid: 501, unit: "brawler" }];
+    s.sides.player.hand = [card(501, "brawler")];
     const targets = targetsFor(s, { kind: "card", uid: 501 });
     expect(targets.size).toBe(5);
     expect(targets.has(placeKey("player", 0))).toBe(false);

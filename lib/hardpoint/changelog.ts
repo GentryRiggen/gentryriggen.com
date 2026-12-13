@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.4.0",
+    date: "2026-12-13",
+    title: "Runs",
+    highlights: [
+      "Start a run: beat six computer commanders in a row, from Sergeant Brix up to the boss, Warlord Kessra, and her huge Walker",
+      "Your Command Walker keeps its damage from battle to battle, so look after it",
+      "After every win, pick a reward: upgrade a card's Guns or Plating, recruit a new mech, or repair your Walker",
+      "Upgraded cards show little badges and their new numbers. Tap View deck on the map to see your whole deck",
+      "Your run saves as you play, even in the middle of a battle. Close the game and carry on later",
+      "A run summary shows how far you got and your best run. Quick enemy turns is a new setting on the title screen",
+      "Fixes: Holo Decoys fit on small screens, a mech that just landed shows a clock instead of looking used up, every mech can only hit the Walker when its own lane is clear, and the side going second starts with 4 cards",
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2026-12-13",
     title: "First battle",

@@ -4,16 +4,18 @@ import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 interface EndOverlayProps {
   winner: Side;
   rounds: number;
-  onPlayAgain: () => void;
-  onTitle: () => void;
+  enemyName: string;
+  doneLabel: string;
+  onDone: () => void;
 }
 
-/** Victory or defeat, with a rematch. */
+/** Victory or defeat, and on with the run. */
 export default function EndOverlay({
   winner,
   rounds,
-  onPlayAgain,
-  onTitle,
+  enemyName,
+  doneLabel,
+  onDone,
 }: EndOverlayProps) {
   const isWin = winner === "player";
   return (
@@ -37,26 +39,17 @@ export default function EndOverlay({
         </h2>
         <p className="mt-2 text-base text-[#e6edf0]/85">
           {isWin
-            ? `Their Command Walker is down after ${rounds} rounds.`
-            : `Your Command Walker fell after ${rounds} rounds.`}
+            ? `${enemyName}'s Command Walker is down after ${rounds} rounds.`
+            : `${enemyName} toppled your Command Walker after ${rounds} rounds.`}
         </p>
-        <div className="mt-6 flex flex-col gap-3">
-          <button
-            type="button"
-            data-testid="hp-play-again"
-            onClick={onPlayAgain}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-xl font-bold`}
-          >
-            Play again
-          </button>
-          <button
-            type="button"
-            onClick={onTitle}
-            className="min-h-14 touch-manipulation rounded-2xl border-2 border-[#7dd3fc]/60 text-lg font-semibold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
-          >
-            Title
-          </button>
-        </div>
+        <button
+          type="button"
+          data-testid="hp-end-done"
+          onClick={onDone}
+          className={`${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-xl font-bold`}
+        >
+          {doneLabel}
+        </button>
       </div>
     </div>
   );

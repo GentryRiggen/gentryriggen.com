@@ -1,16 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
-import { UNITS, unitsCosting } from "@/lib/hardpoint/battle/cards";
-import {
-  apply,
-  isLegal,
-  isReady,
-  legalActions,
-  newBattle,
-} from "@/lib/hardpoint/battle/engine";
+import { UNITS, statsOf, unitsCosting } from "@/lib/hardpoint/battle/cards";
+import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
   BattleEvent,
@@ -26,6 +21,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import { cardName } from "./cardName";
 import EndOverlay from "./EndOverlay";
 import { type Banner, FX_MS, type Fx, type FxLine } from "./fx";
 import Hand from "./Hand";
@@ -41,10 +37,16 @@ import {
 import WalkerBar from "./WalkerBar";
 
 interface BattleProps {
-  seed: number;
-  onPlayAgain: () => void;
-  onTitle: () => void;
-  /** Reports every new state (test hooks). */
+  /** Where to start: a new battle, or one restored from the save. */
+  initial: BattleState;
+  /** The commander's name, for the Walker bar and the result. */
+  enemyName: string;
+  /** Play the enemy's turns at speed (a setting). */
+  isQuickEnemy?: boolean;
+  /** The result's button: on to the reward, or to the run summary. */
+  doneLabel: string;
+  onDone: (state: BattleState) => void;
+  /** Reports every new state (the save and the test hooks). */
   onState?: (state: BattleState) => void;
 }
 
@@ -52,6 +54,8 @@ interface BattleProps {
 const AI_STEP_MS = 450;
 const AI_FIRST_MS = 750;
 const AI_FAST_MS = 60;
+/** The quick-enemy setting: same effects, shorter waits. */
+const QUICK_PACE = 0.4;
 /** Let the last blow land before the result covers the board. */
 const END_DELAY_MS = 1100;
 
@@ -70,11 +74,12 @@ function infoLine(
     const card = player.hand.find((c) => c.uid === selection.uid);
     if (!card) return "";
     const def = UNITS[card.unit];
+    const stats = statsOf(card);
     const short =
       def.cost > player.power
         ? ` Needs ⚡${def.cost}.`
         : " Tap a glowing slot.";
-    return `${def.name} ⚡${def.cost} (${def.atk} attack, ${def.hull} hull). ${def.rule}${short}`;
+    return `${cardName(card)} ⚡${def.cost} (${stats.atk} attack, ${stats.hull} hull). ${def.rule}${short}`;
   }
   if (selection?.kind === "gun") {
     return "Walker gun: 1 damage to a revealed enemy mech, once a turn.";
@@ -82,10 +87,10 @@ function infoLine(
   if (selection?.kind === "mech") {
     const mech = player.board[selection.slot];
     if (!mech) return "";
-    const def = UNITS[mech.unit];
+    const name = cardName(mech);
     return hasTargets
-      ? `${def.name} (${def.atk} attack, ${mech.hull} hull): pick a glowing target.`
-      : `${def.name}: nothing in reach.`;
+      ? `${name} (${mech.atk} attack, ${mech.hull} hull): pick a glowing target.`
+      : `${name}: nothing in reach.`;
   }
   if (selection?.kind === "inspect") {
     const seen = publicView(state, "player").sides[selection.side].board[
@@ -93,8 +98,12 @@ function infoLine(
     ];
     if (!seen) return "";
     if (isHidden(seen)) {
-      const names = unitsCosting(seen.cost).map((u) => UNITS[u].name);
-      return `Cloaked ⚡${seen.cost}: could be ${names.join(" or ")}.`;
+      const isUpgraded = seen.guns + seen.plating > 0;
+      const names = unitsCosting(seen.cost)
+        .filter((u) => !isUpgraded || UNITS[u].pattern)
+        .map((u) => UNITS[u].name);
+      const ups = isUpgraded ? " Upgraded." : "";
+      return `Cloaked ⚡${seen.cost}: could be ${names.join(" or ")}.${ups}`;
     }
     const def = UNITS[seen.unit];
     const status =
@@ -105,7 +114,7 @@ function infoLine(
           : seen.hasAttacked
             ? " Already fired this turn."
             : "";
-    return `${def.name} (${def.atk} attack, ${seen.hull} hull). ${def.rule}${status}`;
+    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}`;
   }
   if (isTurnDone(state)) return "Nothing left to do. End your turn.";
   const canGun = legalActions(state).some((a) => a.type === "gun");
@@ -116,12 +125,14 @@ function infoLine(
 
 /** One battle against the computer: the board, the hand and the AI's turn. */
 export default function Battle({
-  seed,
-  onPlayAgain,
-  onTitle,
+  initial,
+  enemyName,
+  isQuickEnemy = false,
+  doneLabel,
+  onDone,
   onState,
 }: BattleProps) {
-  const [battle, setBattle] = useState<BattleState>(() => newBattle(seed));
+  const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
   const [fx, setFx] = useState<Fx[]>([]);
   const [lines, setLines] = useState<FxLine[]>([]);
@@ -135,7 +146,9 @@ export default function Battle({
   const frameRef = useRef<HTMLDivElement>(null);
   const places = useRef(new Map<PlaceKey, HTMLElement>());
   const nextId = useRef(1);
-  const timers = useRef<number[]>([]);
+  /** Pending effect timers (clearing fx, lines and banners). */
+  const timers = useRef(new Set<number>());
+  const isReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     battleRef.current = battle;
@@ -150,7 +163,16 @@ export default function Battle({
   );
 
   useVisibilityPause({
-    onHidden: () => setIsPaused(true),
+    onHidden: () => {
+      setIsPaused(true);
+      // Effects are moment-to-moment: drop them rather than let them pile
+      // up or fire against a hidden page.
+      timers.current.forEach((t) => window.clearTimeout(t));
+      timers.current.clear();
+      setFx([]);
+      setLines([]);
+      setBanner(null);
+    },
     onVisible: () => setIsPaused(false),
   });
 
@@ -163,7 +185,11 @@ export default function Battle({
   );
 
   const later = useCallback((fn: () => void, ms: number) => {
-    timers.current.push(window.setTimeout(fn, ms));
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
   }, []);
 
   const centre = useCallback((key: PlaceKey) => {
@@ -285,6 +311,14 @@ export default function Battle({
         addedLines.length = 0;
         text = null;
       }
+      if (isReducedMotion) {
+        // No flying attack lines or spark bursts; numbers and banners stay
+        // (CSS stills their motion).
+        addedLines.length = 0;
+        for (let i = added.length - 1; i >= 0; i -= 1) {
+          if (added[i].kind === "fire") added.splice(i, 1);
+        }
+      }
       if (added.length) {
         setFx((list) => [...list, ...added]);
         const ids = new Set(added.map((f) => f.id));
@@ -304,7 +338,7 @@ export default function Battle({
         later(() => setBanner((b) => (b?.id === shown.id ? null : b)), 1100);
       }
     },
-    [centre, later]
+    [centre, later, isReducedMotion]
   );
 
   const play = useCallback(
@@ -330,11 +364,10 @@ export default function Battle({
       return;
     }
     if (isPaused) return;
+    const pace = isQuickEnemy ? QUICK_PACE : 1;
     const delay = isFast
       ? AI_FAST_MS
-      : enemyTurnStart.current
-        ? AI_FIRST_MS
-        : AI_STEP_MS;
+      : (enemyTurnStart.current ? AI_FIRST_MS : AI_STEP_MS) * pace;
     const timer = window.setTimeout(() => {
       enemyTurnStart.current = false;
       const state = battleRef.current;
@@ -342,7 +375,7 @@ export default function Battle({
       play(chooseAction(publicView(state, "enemy")), isFast);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [battle, isEnemyTurn, isPaused, isFast, play]);
+  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play]);
 
   useEffect(() => {
     if (!battle.winner) return;
@@ -443,11 +476,13 @@ export default function Battle({
           side === "player" &&
           selection.slot === slot;
         const ownReady = own !== null && isPlayerTurn && readySlots.has(slot);
+        const canFire = own !== null && !!UNITS[own.unit].pattern;
         const isOwnSpent =
-          own !== null &&
+          canFire &&
           isPlayerTurn &&
-          !isReady(own) &&
-          !!UNITS[own.unit].pattern;
+          !!own?.hasAttacked &&
+          !own.deployedThisTurn;
+        const isWaking = canFire && !!own?.deployedThisTurn;
         const isDimmed =
           !!seen &&
           !target &&
@@ -463,6 +498,7 @@ export default function Battle({
             isDimmed={isDimmed}
             isReady={ownReady && !isAiming}
             isSpent={isOwnSpent}
+            isWaking={isWaking}
             isSelected={isSelected}
             preview={target?.preview ?? null}
             fx={fxFor(key)}
@@ -490,8 +526,9 @@ export default function Battle({
       >
         <div className="flex items-stretch gap-2">
           <WalkerBar
-            label="Enemy Walker"
+            label={enemyName}
             hull={enemy.walker}
+            max={enemy.walkerMax}
             isEnemy
             isTarget={!!enemyWalkerTarget}
             isDimmed={isAiming && !enemyWalkerTarget}
@@ -524,6 +561,7 @@ export default function Battle({
           <WalkerBar
             label="Your Walker"
             hull={player.walker}
+            max={player.walkerMax}
             isEnemy={false}
             isTarget={false}
             isActive={canGun && !selection}
@@ -625,8 +663,9 @@ export default function Battle({
         <EndOverlay
           winner={battle.winner}
           rounds={battle.round}
-          onPlayAgain={onPlayAgain}
-          onTitle={onTitle}
+          enemyName={enemyName}
+          doneLabel={doneLabel}
+          onDone={() => onDone(battle)}
         />
       )}
     </div>

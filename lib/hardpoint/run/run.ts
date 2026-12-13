@@ -1,0 +1,258 @@
+import {
+  STARTER_DECK,
+  UNITS,
+  UNIT_IDS,
+  UPGRADES,
+  canUpgrade,
+  specsOf,
+} from "../battle/cards";
+import { newBattle } from "../battle/engine";
+import { mulberry32, shuffle } from "../battle/rng";
+import type { UnitId } from "../battle/types";
+import { COMMANDERS, type Commander } from "./commanders";
+import type {
+  DeckCard,
+  Reward,
+  RewardPick,
+  RunRecord,
+  RunState,
+  Track,
+} from "./types";
+
+/** The tunable numbers of a run. */
+export const RUN = {
+  battles: COMMANDERS.length,
+  walkerStart: 20,
+  walkerMax: 20,
+  repair: 8,
+  /** Free repairs after every win, before the reward pick. */
+  patchUp: 4,
+  /** Units a Recruit offer shows. */
+  recruitChoices: 3,
+} as const;
+
+export const TRACKS: readonly Track[] = ["guns", "plating"];
+
+/** A stable 32-bit mix of a seed and some small numbers. */
+export function mixSeed(seed: number, ...parts: number[]): number {
+  let h = (seed ^ 0x9e3779b9) >>> 0;
+  for (const part of parts) {
+    h = Math.imul(h ^ (part + 0x7f4a7c15), 0x85ebca6b) >>> 0;
+    h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35) >>> 0;
+    h ^= h >>> 16;
+  }
+  return h >>> 0;
+}
+
+export function commanderAt(stage: number): Commander {
+  return COMMANDERS[Math.min(COMMANDERS.length - 1, Math.max(0, stage))];
+}
+
+export function newRun(seed: number): RunState {
+  const deck: DeckCard[] = specsOf(STARTER_DECK).map((spec, i) => ({
+    id: i + 1,
+    ...spec,
+  }));
+  return {
+    seed: seed >>> 0,
+    stage: 0,
+    phase: "ladder",
+    walker: RUN.walkerStart,
+    walkerMax: RUN.walkerMax,
+    deck,
+    nextCardId: deck.length + 1,
+    stats: { battlesWon: 0, mechsDestroyed: 0, mechsLost: 0 },
+    battle: null,
+    rewards: null,
+    result: null,
+  };
+}
+
+/** Starts (or restarts) the battle against the current commander. */
+export function startBattle(run: RunState): RunState {
+  if (run.phase !== "ladder" && run.phase !== "battle") return run;
+  const commander = commanderAt(run.stage);
+  const battle = newBattle(mixSeed(run.seed, run.stage, 1), {
+    decks: { player: run.deck, enemy: commander.deck },
+    walkers: {
+      player: { hull: run.walker, max: run.walkerMax },
+      enemy: { hull: commander.walker, max: commander.walker },
+    },
+  });
+  return { ...run, phase: "battle", battle };
+}
+
+/** The tracks this card can still climb (none for a Decoy). */
+function upgradeTracks(card: DeckCard): Track[] {
+  if (!canUpgrade(card.unit)) return [];
+  return TRACKS.filter((track) => card[track] < UPGRADES.maxSteps);
+}
+
+const kindOf = (card: DeckCard) => `${card.unit}:${card.guns}:${card.plating}`;
+
+/**
+ * The three offers after winning at `run.stage - 1`, seeded by the run:
+ * a Field repair when the Walker is damaged, a Recruit, and upgrades to fill
+ * (never two upgrades to the same kind of card on the same track).
+ */
+export function offerRewards(run: RunState): Reward[] {
+  const random = mulberry32(mixSeed(run.seed, run.stage, 2));
+  const upgrades: Reward[] = [];
+  const seen = new Set<string>();
+  for (const card of shuffle(run.deck, random)) {
+    for (const track of shuffle(upgradeTracks(card), random)) {
+      const key = `${kindOf(card)}:${track}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      upgrades.push({ kind: "upgrade", cardId: card.id, track });
+    }
+  }
+  const recruit: Reward = {
+    kind: "recruit",
+    units: shuffle(UNIT_IDS, random).slice(0, RUN.recruitChoices),
+  };
+  const isDamaged = run.walker < run.walkerMax;
+  // A deck with nothing left to upgrade just gets fewer offers.
+  const offers: Reward[] = upgrades.slice(0, isDamaged ? 1 : 2);
+  offers.push(recruit);
+  if (isDamaged) offers.push({ kind: "repair", amount: RUN.repair });
+  return offers;
+}
+
+/**
+ * Ends the battle in progress (it must have a winner): carries the Walker's
+ * hull and the run stats, then moves to the reward pick, the next battle or
+ * the end of the run.
+ */
+export function finishBattle(run: RunState): RunState {
+  const battle = run.battle;
+  if (run.phase !== "battle" || !battle?.winner) return run;
+  const stats = {
+    battlesWon: run.stats.battlesWon + (battle.winner === "player" ? 1 : 0),
+    mechsDestroyed: run.stats.mechsDestroyed + battle.sides.enemy.lost,
+    mechsLost: run.stats.mechsLost + battle.sides.player.lost,
+  };
+  if (battle.winner === "enemy") {
+    return {
+      ...run,
+      phase: "over",
+      walker: 0,
+      stats,
+      battle: null,
+      result: "lost",
+    };
+  }
+  const stage = run.stage + 1;
+  const after: RunState = {
+    ...run,
+    stage,
+    walker: Math.min(
+      run.walkerMax,
+      Math.max(1, battle.sides.player.walker) + RUN.patchUp
+    ),
+    stats,
+    battle: null,
+  };
+  if (stage >= RUN.battles) {
+    return { ...after, phase: "over", result: "won" };
+  }
+  return { ...after, phase: "reward", rewards: offerRewards(after) };
+}
+
+/** Takes a reward (a recruit needs one of its offered units). */
+export function takeReward(run: RunState, pick: RewardPick): RunState {
+  const reward = run.rewards?.[pick.index];
+  if (run.phase !== "reward" || !reward) return run;
+  const done = { ...run, phase: "ladder" as const, rewards: null };
+  switch (reward.kind) {
+    case "repair":
+      return {
+        ...done,
+        walker: Math.min(run.walkerMax, run.walker + reward.amount),
+      };
+    case "recruit": {
+      const unit = pick.unit;
+      if (!unit || !reward.units.includes(unit)) return run;
+      return {
+        ...done,
+        deck: [...run.deck, { id: run.nextCardId, unit, guns: 0, plating: 0 }],
+        nextCardId: run.nextCardId + 1,
+      };
+    }
+    case "upgrade": {
+      const card = run.deck.find((c) => c.id === reward.cardId);
+      if (!card || !upgradeTracks(card).includes(reward.track)) return run;
+      return {
+        ...done,
+        deck: run.deck.map((c) =>
+          c.id === card.id ? { ...c, [reward.track]: c[reward.track] + 1 } : c
+        ),
+      };
+    }
+  }
+}
+
+/** The card an upgrade reward would make (for the before/after). */
+export function upgraded(card: DeckCard, track: Track): DeckCard {
+  return { ...card, [track]: Math.min(UPGRADES.maxSteps, card[track] + 1) };
+}
+
+/** What a finished (or abandoned) run goes down as. */
+export function recordOf(run: RunState): RunRecord {
+  return {
+    won: run.result === "won",
+    battlesWon: run.stats.battlesWon,
+    mechsDestroyed: run.stats.mechsDestroyed,
+  };
+}
+
+/** Is `a` a better run than `b`? Wins first, then battles, then kills. */
+export function isBetterRun(a: RunRecord, b: RunRecord | null): boolean {
+  if (!b) return true;
+  if (a.won !== b.won) return a.won;
+  if (a.battlesWon !== b.battlesWon) return a.battlesWon > b.battlesWon;
+  return a.mechsDestroyed > b.mechsDestroyed;
+}
+
+/** Deck order for showing: by cost, then name, upgraded first. */
+export function sortedDeck(deck: readonly DeckCard[]): DeckCard[] {
+  return [...deck].sort(
+    (a, b) =>
+      UNITS[a.unit].cost - UNITS[b.unit].cost ||
+      a.unit.localeCompare(b.unit) ||
+      b.guns + b.plating - (a.guns + a.plating) ||
+      a.id - b.id
+  );
+}
+
+/** Greedy reward choice for the sim (and a sensible default). */
+export function greedyPick(run: RunState): RewardPick {
+  const offers = run.rewards ?? [];
+  const repair = offers.findIndex((r) => r.kind === "repair");
+  if (repair >= 0 && run.walker <= run.walkerMax - RUN.repair) {
+    return { index: repair };
+  }
+  let best: RewardPick | null = null;
+  let bestScore = -Infinity;
+  offers.forEach((reward, index) => {
+    if (reward.kind !== "upgrade") return;
+    const card = run.deck.find((c) => c.id === reward.cardId);
+    if (!card) return;
+    const score = UNITS[card.unit].value + (reward.track === "guns" ? 0.5 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = { index };
+    }
+  });
+  if (best) return best;
+  const recruit = offers.findIndex((r) => r.kind === "recruit");
+  if (recruit >= 0) {
+    const reward = offers[recruit] as Extract<Reward, { kind: "recruit" }>;
+    const unit = [...reward.units].sort(
+      (a, b) => UNITS[b].value - UNITS[a].value
+    )[0] as UnitId;
+    return { index: recruit, unit };
+  }
+  return { index: Math.max(0, repair) };
+}

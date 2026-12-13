@@ -5,6 +5,11 @@ export interface GameCard {
 }
 
 export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
+  hardpoint: {
+    image: "/home/games/hardpoint.jpg",
+    description:
+      "A mech card battler. Deploy cloaked mechs across three lanes, beat six computer commanders in a row and upgrade your deck as you go.",
+  },
   shipwreck: {
     image: "/home/games/shipwreck.jpg",
     description:
