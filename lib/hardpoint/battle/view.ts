@@ -1,6 +1,8 @@
 import { UNITS } from "./cards";
+import type { Perks } from "./perks";
 import type {
   BattleState,
+  Lane,
   Card,
   Mech,
   Side,
@@ -37,6 +39,14 @@ export interface SideView {
   lost: number;
   /** Orders played: face-up to both sides. */
   discard: Card[];
+  /** Module hooks: public, like the modules themselves (0.10.0). */
+  perks: Perks;
+  /** Walker hits still to be prevented (Scrap Shield). */
+  shield: number;
+  /** Fired a shot this turn (Hot Barrels). */
+  hasFired: boolean;
+  /** The lane this side watches (Intel Feed), or null. */
+  watchLane: Lane | null;
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -89,6 +99,10 @@ function sideView(side: SideState, isMine: boolean): SideView {
     gunUsed: side.gunUsed,
     lost: side.lost,
     discard: side.discard.map((card) => ({ ...card })),
+    perks: { ...side.perks },
+    shield: side.shield,
+    hasFired: side.hasFired,
+    watchLane: side.watchLane,
   };
 }
 

@@ -18,7 +18,8 @@ import {
   upgradeSteps,
   valueOf,
 } from "./cards";
-import { isReady, viewActions } from "./engine";
+import { extraHull, isReady, viewActions } from "./engine";
+import { NO_PERKS, type Perks } from "./perks";
 import type {
   Action,
   Card,
@@ -65,9 +66,10 @@ interface Candidate {
 
 /**
  * What a mech in the view could be: itself, or every unit of its cost
- * carrying its (visible) upgrades. Upgraded means it can't be a Decoy.
+ * carrying its (visible) upgrades and the hull its side's perks (public)
+ * give it. Upgraded means it can't be a Decoy.
  */
-function candidates(mech: SeenMech): Candidate[] {
+function candidates(mech: SeenMech, perks: Perks = NO_PERKS): Candidate[] {
   if (!isHidden(mech)) {
     return [
       {
@@ -91,11 +93,12 @@ function candidates(mech: SeenMech): Candidate[] {
       legs: mech.legs,
     };
     const stats = statsOf(spec);
+    const hull = stats.hull + extraHull(perks, mech.cost);
     return {
       unit,
       atk: stats.atk,
-      hull: stats.hull,
-      maxHull: stats.hull,
+      hull,
+      maxHull: hull,
       value: valueOf(spec),
     };
   });
@@ -114,15 +117,23 @@ export function predictAttack(
   const foe = view.sides[otherSide(view.me)];
   const attacker = from === "walker" ? null : me.board[from];
   if (attacker && isHidden(attacker)) return [];
-  // An Overcharge adds to the shot.
-  const damage = attacker ? attacker.atk + attacker.boost : RULES.gunDamage;
+  // An Overcharge adds to the shot, Hot Barrels to the turn's first.
+  const damage = attacker
+    ? attacker.atk +
+      attacker.boost +
+      (me.hasFired ? 0 : me.perks.firstShotBonus)
+    : RULES.gunDamage;
   if (target.kind === "walker") {
+    // A Targeting Uplink adds to a mech's shot; a Scrap Shield stops the
+    // hit outright.
+    const bombard = attacker ? damage + me.perks.bombardBonus : damage;
+    const dealt = foe.shield > 0 ? 0 : bombard;
     return [
       {
         weight: 1,
         unit: null,
-        damage,
-        destroyed: damage >= foe.walker,
+        damage: dealt,
+        destroyed: dealt > 0 && dealt >= foe.walker,
         back: 0,
         attackerDestroyed: false,
       },
@@ -130,16 +141,24 @@ export function predictAttack(
   }
   const defender = foe.board[target.slot];
   if (!defender) return [];
-  const options = candidates(defender);
+  const options = candidates(defender, foe.perks);
   // A jammed mech can't hit back (only a face-up mech can be jammed).
   const isJammed = !isHidden(defender) && defender.jammed;
   const attackerDef = attacker ? UNITS[attacker.unit] : null;
   // Drones can't be answered at all.
   const isRemote = !!attackerDef?.pattern?.remote;
-  // Firing reveals the attacker (not a Stalker) before any reply comes.
-  const after = me.board.map((m, i) =>
-    m && i === from && !attackerDef?.stealth ? { ...m, revealed: true } : m
-  );
+  // Firing reveals the attacker (not a Stalker) before any reply comes; the
+  // reply is aimed as the defender sees our board (our other unseen
+  // Stalkers are empty slots to it). A Ghost Protocol mech stays cloaked.
+  const after = me.board.map((m, i) => {
+    if (!m || isHidden(m)) return m;
+    if (i === from) {
+      return attackerDef?.stealth || me.perks.ghost
+        ? m
+        : { ...m, revealed: true };
+    }
+    return isUnseen(m) ? null : m;
+  });
   return options.map((c) => {
     const def = UNITS[c.unit];
     const destroyed = !def.pattern || c.hull <= damage;
@@ -230,12 +249,17 @@ function scoreAttack(
     const { damage, destroyed } = outcomes[0];
     if (destroyed) return LETHAL;
     const urgency = foe.walker <= 8 ? 1.5 : 1;
+    // Knocking out a Scrap Shield is worth about half a real hit.
+    if (foe.shield > 0) {
+      const atk = attacker && !isHidden(attacker) ? attacker.atk : 0;
+      return (atk * WALKER_POINT * urgency) / 2;
+    }
     return damage * WALKER_POINT * urgency;
   }
   const defender = foe.board[target.slot];
   if (!defender) return -Infinity;
   // Outcomes come in the same order as the defender's candidates.
-  const options = candidates(defender);
+  const options = candidates(defender, foe.perks);
   let score = 0;
   outcomes.forEach((o, i) => {
     const c = options[i];
@@ -256,6 +280,7 @@ function scoreAttack(
     attacker &&
     !isHidden(attacker) &&
     !attacker.revealed &&
+    !me.perks.ghost &&
     !UNITS[attacker.unit].stealth
   ) {
     score -= 0.15;
@@ -278,7 +303,7 @@ function incomingAt(
   foe.board.forEach((mech, i) => {
     // A jammed mech can't fire on its next turn.
     if (!mech || (!isHidden(mech) && mech.jammed)) return;
-    const options = candidates(mech);
+    const options = candidates(mech, foe.perks);
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
@@ -296,10 +321,15 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   const unit = card.unit;
   const def = UNITS[unit];
   const stats = statsOf({ ...card, unit });
+  const hull = stats.hull + extraHull(me.perks, def.cost);
   const lane = laneOf(slot);
   const front = isFront(slot);
   const myCount = me.board.filter(Boolean).length;
+  /** Their Intel Feed shows anything that enters this lane. */
+  const isWatched = foe.watchLane === lane;
   let score = 0.6 + def.cost * 0.35;
+  // A Stalker walking into a watched lane gives itself away.
+  if (def.stealth && isWatched) score -= 0.4;
 
   // Holding lanes: an empty lane lets their mechs bombard our Walker.
   const laneEmpty = !me.board[frontOf(lane)] && !me.board[backOf(lane)];
@@ -325,7 +355,8 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   const there = [frontOf(lane), backOf(lane)].map((s) => foe.board[s]);
   // A Spotter's look down the lane names every face-down card there, and
   // an empty-looking lane may hide a Stalker.
-  if (def.scan === "lane") {
+  // Their Signal Jammer: a Spotter's look shows nothing.
+  if (def.scan === "lane" && !foe.perks.jammer) {
     for (const m of there) {
       if (m && isHidden(m)) score += SPOTTER_INFO * infoWorth(view, m.cost);
     }
@@ -345,11 +376,11 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
 
   // Danger: what their board could do to it next turn. Nothing can aim at a
   // Stalker they haven't found.
-  if (!def.stealth) {
+  if (!def.stealth || isWatched) {
     const after = me.board.map((m, i) =>
       i === slot ? { revealed: false } : m
     );
-    if (incomingAt(view, after, slot) >= stats.hull) {
+    if (incomingAt(view, after, slot) >= hull) {
       score -= 0.3 * valueOf(card);
     }
   }
@@ -473,7 +504,9 @@ function scoreScan(view: BattleView, lane: Lane): number {
   const me = view.sides[view.me];
   const foe = view.sides[otherSide(view.me)];
   let score = 0;
-  for (const slot of [frontOf(lane), backOf(lane)]) {
+  // Their Signal Jammer: a Scan shows nothing (it still draws).
+  const shown = foe.perks.jammer ? [] : [frontOf(lane), backOf(lane)];
+  for (const slot of shown) {
     const m = foe.board[slot];
     if (m && isHidden(m)) score += SPOTTER_INFO * infoWorth(view, m.cost);
     else if (!m && foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE * 2;
@@ -496,7 +529,7 @@ function scoreBarrage(view: BattleView, lane: Lane): number {
       if (foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE;
       continue;
     }
-    const options = candidates(m);
+    const options = candidates(m, foe.perks);
     for (const c of options) {
       const theirs = worth(c.value, c.hull, c.maxHull);
       const destroyed = !UNITS[c.unit].pattern || c.hull <= damage;

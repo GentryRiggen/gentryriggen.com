@@ -5,6 +5,7 @@
  */
 
 import type { BattleState, CardId, CardSpec, Track } from "../battle/types";
+import type { ModuleId } from "./modules";
 
 export type { Track };
 
@@ -32,9 +33,11 @@ export interface RewardPick {
  * - `ladder`: between battles, the commander map.
  * - `battle`: a battle is in progress (`battle` holds it).
  * - `reward`: just won, picking a reward (`rewards` holds the offers).
+ * - `module`: picking a module (`moduleOffer` holds the offers): at the
+ *   start of a run, and after the reward for an elite win (0.10.0).
  * - `over`: won or lost (`result`).
  */
-export type RunPhase = "ladder" | "battle" | "reward" | "over";
+export type RunPhase = "ladder" | "battle" | "reward" | "module" | "over";
 
 export interface RunStats {
   battlesWon: number;
@@ -57,6 +60,10 @@ export interface RunState {
   battle: BattleState | null;
   rewards: Reward[] | null;
   result: "won" | "lost" | null;
+  /** Modules fitted this run, oldest first (0.10.0). */
+  modules: ModuleId[];
+  /** The module pick on offer (phase `module`), else null. */
+  moduleOffer: ModuleId[] | null;
 }
 
 /** A finished run, kept as the best (and shown on the summary). */

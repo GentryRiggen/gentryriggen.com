@@ -16,9 +16,11 @@ import {
   recordOf,
   RUN,
   startBattle,
+  takeModule,
   takeReward,
 } from "@/lib/hardpoint/run/run";
-import { lineFor, type Trigger } from "@/lib/hardpoint/run/chatter";
+import type { ModuleId } from "@/lib/hardpoint/run/modules";
+import { introLine, type Trigger } from "@/lib/hardpoint/run/chatter";
 import type { RewardPick as Pick, RunState } from "@/lib/hardpoint/run/types";
 import type { SaveData } from "@/lib/hardpoint/save";
 import { useHardpointSound } from "./audio/useHardpointSound";
@@ -30,6 +32,7 @@ import HowToPlay from "./guide/HowToPlay";
 import ConfirmDialog from "./run/ConfirmDialog";
 import DeckSheet from "./run/DeckSheet";
 import Ladder from "./run/Ladder";
+import ModulePick from "./run/ModulePick";
 import RewardPick from "./run/RewardPick";
 import RunSummary from "./run/RunSummary";
 import TabLocked from "./TabLocked";
@@ -166,6 +169,14 @@ export default function Hardpoint() {
     [setRun]
   );
 
+  const handleTakeModule = useCallback(
+    (id: ModuleId) => {
+      const current = currentHardpointSave().run;
+      if (current) setRun(takeModule(current, id));
+    },
+    [setRun]
+  );
+
   const handleToTitle = useCallback(() => {
     // A finished run is done with once you leave its summary.
     if (currentHardpointSave().run?.phase === "over") setRun(null);
@@ -179,9 +190,16 @@ export default function Hardpoint() {
         getSave: () => currentHardpointSave(),
         getRun: () => currentHardpointSave().run,
         getState: () => currentHardpointSave().run?.battle ?? null,
-        /** Starts a run from a fixed seed, on its ladder. */
-        newRun: (seed: number) => {
-          commit({ ...currentHardpointSave(), run: newRun(seed) });
+        /**
+         * Starts a run from a fixed seed, on its ladder (the starter module
+         * pick skipped; `pick` keeps it).
+         */
+        newRun: (seed: number, pick = false) => {
+          const run = newRun(seed);
+          commit({
+            ...currentHardpointSave(),
+            run: pick ? run : { ...run, phase: "ladder", moduleOffer: null },
+          });
           setScreen("run");
         },
         /** Wins the current battle (starting it from the ladder): reward or victory. */
@@ -200,6 +218,12 @@ export default function Hardpoint() {
           if (!current || !reward) return;
           const unit = reward.kind === "recruit" ? reward.units[0] : undefined;
           setRun(takeReward(current, { index, unit }));
+        },
+        /** Fits module `index` of the pick on offer. */
+        takeModule: (index = 0) => {
+          const current = currentHardpointSave().run;
+          const id = current?.moduleOffer?.[index];
+          if (current && id) setRun(takeModule(current, id));
         },
         setRun: (next: RunState | null) => setRun(next),
         /** The current commander's entrance (starting the battle if need be). */
@@ -268,6 +292,7 @@ export default function Hardpoint() {
               commander={commander}
               isChatterOn={save.settings.isChatterOn}
               forcedLine={forcedLine}
+              modules={current.modules}
               isQuickEnemy={save.settings.isQuickEnemy}
               doneLabel={
                 battle.winner === "player"
@@ -286,7 +311,7 @@ export default function Hardpoint() {
                 key={current.stage}
                 commander={commander}
                 stage={current.stage}
-                line={lineFor(commander.id, "intro", battle.seed, 0)}
+                line={introLine(commander, battle.seed)}
                 onDone={() => setEntranceStage(null)}
               />
             )}
@@ -299,6 +324,14 @@ export default function Hardpoint() {
             key={`${current.seed}-${current.stage}`}
             run={current}
             onTake={handleTakeReward}
+          />
+        );
+      case "module":
+        return (
+          <ModulePick
+            key={`${current.seed}-${current.stage}-module`}
+            run={current}
+            onTake={handleTakeModule}
           />
         );
       case "over":

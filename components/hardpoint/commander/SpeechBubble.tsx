@@ -1,5 +1,6 @@
 import { COMMANDER_VOICES } from "@/lib/hardpoint/run/commanderLines";
 import type { Commander } from "@/lib/hardpoint/run/commanders";
+import { MODULES } from "@/lib/hardpoint/run/modules";
 import { DISPLAY } from "../styles";
 import type { Bubble } from "./useChatter";
 
@@ -34,11 +35,26 @@ export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
               {commander.name}
             </p>
             <p className="text-xs leading-tight text-[#1a2028]/70">
+              {commander.isElite ? "Elite · " : ""}
               {commander.title} · {COMMANDER_VOICES[commander.id].personality}
             </p>
             <p className="mt-1 text-xs leading-snug text-[#1a2028]/80 italic">
               “{commander.taunt}”
             </p>
+            {commander.modules.map((id) => (
+              <p
+                key={id}
+                data-testid="hp-speech-module"
+                className="mt-1 text-xs leading-snug text-[#1a2028]/85"
+              >
+                <span
+                  className={`${DISPLAY} font-bold text-[#991b1b] uppercase`}
+                >
+                  {MODULES[id].name}:
+                </span>{" "}
+                {MODULES[id].effect}
+              </p>
+            ))}
           </>
         )}
         <p

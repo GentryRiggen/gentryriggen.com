@@ -1,12 +1,18 @@
+import { ladderRun } from "../run/testing/runs";
 import { apply, legalActions } from "../battle/engine";
 import { aiBot, playGame } from "../battle/testing/bots";
 import save050 from "./fixtures/save-0.5.0.json";
 import save060 from "./fixtures/save-0.6.0.json";
 import save080 from "./fixtures/save-0.8.0.json";
+import save090 from "./fixtures/save-0.9.0.json";
+import { NO_PERKS } from "../battle/perks";
+import { COMMANDERS } from "../run/commanders";
+import { perksOf } from "../run/modules";
 import {
   finishBattle,
   newRun,
   startBattle,
+  takeModule,
   takeReward,
   upgradeTracks,
 } from "../run/run";
@@ -44,7 +50,6 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
  */
 function migratedFrom2(stored: unknown): SaveData {
   const save = JSON.parse(JSON.stringify(stored));
-  save.schema = SAVE_SCHEMA;
   save.settings = { isChatterOn: true, ...save.settings };
   const battle = save.run.battle;
   for (const side of [battle.sides.player, battle.sides.enemy]) {
@@ -52,6 +57,33 @@ function migratedFrom2(stored: unknown): SaveData {
       m ? { ...m, jammed: false, boost: 0 } : null
     );
     side.discard = [];
+  }
+  return migratedFrom3(save);
+}
+
+/**
+ * What a schema 3 save (0.9.0) reads as: no modules on the run; a battle in
+ * progress gets the perks of its sides' modules (none for the player, the
+ * commander's innate ones) and nothing fired yet. A Scrap Shield on a Walker
+ * already hit is spent.
+ */
+function migratedFrom3(stored: unknown): SaveData {
+  const save = JSON.parse(JSON.stringify(stored));
+  save.schema = SAVE_SCHEMA;
+  save.run.modules = [];
+  save.run.moduleOffer = null;
+  const battle = save.run.battle;
+  const fill = {
+    player: NO_PERKS,
+    enemy: perksOf(COMMANDERS[save.run.stage].modules),
+  };
+  for (const side of ["player", "enemy"] as const) {
+    const s = battle.sides[side];
+    const perks = fill[side];
+    s.perks = perks;
+    s.shield = s.walker < s.walkerMax ? 0 : perks.walkerShield;
+    s.hasFired = false;
+    s.watchLane = perks.intel ? battle.seed % 3 : null;
   }
   return save;
 }
@@ -79,7 +111,7 @@ function migrated(stored: unknown): SaveData {
 
 /** A save mid-battle, a few moves in. */
 function midBattle(): SaveData {
-  let run = startBattle(newRun(5));
+  let run = startBattle(ladderRun(5));
   let battle = run.battle!;
   for (let i = 0; i < 3; i += 1) {
     battle = apply(battle, legalActions(battle)[0]).state;
@@ -90,7 +122,7 @@ function midBattle(): SaveData {
 
 /** A save on the reward pick, just after winning the first battle. */
 function onReward(): SaveData {
-  const run = startBattle(newRun(8));
+  const run = startBattle(ladderRun(8));
   const battle = JSON.parse(JSON.stringify(run.battle));
   battle.winner = "player";
   battle.sides.enemy.walker = 0;
@@ -202,6 +234,87 @@ describe("hardpoint save", () => {
     expect(after.sides.player.discard.map((c) => c.unit)).toEqual(["scan"]);
     const { winner } = playGame(after, { player: aiBot, enemy: aiBot });
     expect(winner).not.toBeNull();
+  });
+
+  it("migrates a 0.9.0 (schema 3) save mid-battle, and plays on with modules", () => {
+    const text = JSON.stringify(save090);
+    const storage = memory({ [SAVE_KEY]: text });
+    const { save, writable, newer, notice } = loadSave(0, storage);
+    expect({ writable, newer, notice }).toEqual({
+      writable: true,
+      newer: false,
+      notice: null,
+    });
+    expect(save).toEqual(migratedFrom3(save090));
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+    const run = save.run!;
+    expect(run.phase).toBe("battle");
+    expect(run.modules).toEqual([]);
+    // The Warlord's Scrap Shield comes with her, already spent: her Walker
+    // was hit before the save.
+    const enemy = run.battle!.sides.enemy;
+    expect(enemy.walker).toBeLessThan(enemy.walkerMax);
+    expect(enemy.perks.walkerShield).toBe(1);
+    expect(enemy.shield).toBe(0);
+    const { winner, state } = playGame(run.battle!, {
+      player: aiBot,
+      enemy: aiBot,
+    });
+    expect(winner).not.toBeNull();
+    // Winning it goes on as a 0.10.0 run would.
+    const done = finishBattle({ ...run, battle: state });
+    expect(done.phase).toBe("over");
+    // Written back as schema 4, it reads back the same.
+    expect(writeSave(save, storage)).toBe(true);
+    expect(loadSave(0, storage).save).toEqual(save);
+  });
+
+  it("keeps the Warlord's Scrap Shield up when a 0.9.0 save has her Walker unhit", () => {
+    const stored = JSON.parse(JSON.stringify(save090));
+    const enemy = stored.run.battle.sides.enemy;
+    enemy.walker = enemy.walkerMax;
+    const { save } = loadSave(
+      0,
+      memory({ [SAVE_KEY]: JSON.stringify(stored) })
+    );
+    expect(save).toEqual(migratedFrom3(stored));
+    const migratedEnemy = save.run!.battle!.sides.enemy;
+    expect(migratedEnemy.perks.walkerShield).toBe(1);
+    expect(migratedEnemy.shield).toBe(1);
+  });
+
+  it("round-trips modules and a module pick", () => {
+    const run = newRun(31);
+    expect(run.phase).toBe("module");
+    const save: SaveData = { ...emptySave(), run };
+    const storage = memory({});
+    writeSave(save, storage);
+    expect(loadSave(0, storage).save).toEqual(save);
+    const fitted = takeModule(run, run.moduleOffer![0]);
+    const battle = startBattle(fitted);
+    const withBattle: SaveData = { ...emptySave(), run: battle };
+    writeSave(withBattle, storage);
+    expect(loadSave(0, storage).save).toEqual(withBattle);
+  });
+
+  it("drops unknown modules and re-offers a damaged module pick", () => {
+    const run = newRun(31);
+    const storage = memory({
+      [SAVE_KEY]: JSON.stringify({
+        ...emptySave(),
+        run: {
+          ...run,
+          modules: ["hotBarrels", "laserSword", "hotBarrels"],
+          moduleOffer: ["nope"],
+        },
+      }),
+    });
+    const { save, notice } = loadSave(0, storage);
+    expect(notice).toBe("repaired");
+    expect(save.run!.modules).toEqual(["hotBarrels"]);
+    expect(save.run!.phase).toBe("module");
+    expect(save.run!.moduleOffer!.length).toBeGreaterThan(0);
+    expect(save.run!.moduleOffer).not.toContain("hotBarrels");
   });
 
   it("round-trips orders in the deck, the hand, the discard and a jam", () => {

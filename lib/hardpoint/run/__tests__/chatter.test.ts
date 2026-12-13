@@ -5,6 +5,7 @@ import {
   QUIET,
   type ChatterState,
   defeatSpeech,
+  introLine,
   lineFor,
   nextLine,
   reactionFor,
@@ -49,14 +50,28 @@ describe("commander lines", () => {
       expect(voice.defeat.length).toBeGreaterThanOrEqual(2);
       expect(voice.defeat.length).toBeLessThanOrEqual(3);
       expect(voice.victory.length).toBeGreaterThanOrEqual(3);
+      const elite = voice.eliteIntro ?? [];
+      expect(elite.filter((l) => words(l) < 4 || words(l) > 12)).toEqual([]);
+      expect(new Set(elite).size).toBe(elite.length);
     }
   );
+
+  it("elite commanders have elite intros, and use them", () => {
+    for (const commander of COMMANDERS.filter((c) => c.isElite)) {
+      const elite = COMMANDER_VOICES[commander.id].eliteIntro ?? [];
+      expect(elite.length).toBeGreaterThanOrEqual(2);
+      expect(elite).toContain(introLine(commander, 7));
+    }
+    const brix = COMMANDERS[0];
+    expect(COMMANDER_VOICES.brix.lines.intro).toContain(introLine(brix, 7));
+  });
 
   it("never tells the player what to do", () => {
     const all = Object.values(COMMANDER_VOICES).flatMap((v) => [
       ...Object.values(v.lines).flat(),
       ...v.defeat,
       ...v.victory,
+      ...(v.eliteIntro ?? []),
     ]);
     expect(all.filter((line) => NUDGE.test(line))).toEqual([]);
   });

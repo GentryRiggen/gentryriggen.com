@@ -39,11 +39,18 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+/** A new run opens on the starter module pick: fit the first offer. */
+function fitStarter() {
+  fireEvent.click(screen.getByTestId("hp-module-offer-0"));
+  fireEvent.click(screen.getByTestId("hp-take-module"));
+}
+
 describe("a commander's entrance", () => {
   it("plays when you tap Fight, and one tap goes to the battle", () => {
     seenGuide();
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     fireEvent.click(screen.getByTestId("hp-fight"));
     const entrance = screen.getByTestId("hp-entrance");
     expect(entrance).toHaveAttribute("data-boss", "false");
@@ -67,6 +74,7 @@ describe("a commander's entrance", () => {
     seenGuide();
     const first = render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     fireEvent.click(screen.getByTestId("hp-fight"));
     first.unmount();
     resetHardpointSaveStore();

@@ -9,6 +9,7 @@ import {
   backOf,
   canBombard,
   canDeployAt,
+  canTakeTrack,
   costOf,
   emptyBoard,
   frontOf,
@@ -19,6 +20,7 @@ import {
   specsOf,
   statsOf,
 } from "./cards";
+import { HEAVY_COST, NO_PERKS, type Perks } from "./perks";
 import { mulberry32, shuffle } from "./rng";
 import type {
   Action,
@@ -56,6 +58,8 @@ export interface NewBattleOptions {
   decks?: Partial<Record<Side, readonly CardSpec[]>>;
   /** Each side's Walker; full at `RULES.walkerHull` when left out. */
   walkers?: Partial<Record<Side, WalkerStart>>;
+  /** Each side's module hooks (0.10.0); none when left out. */
+  perks?: Partial<Record<Side, Perks>>;
 }
 
 const FULL_WALKER: WalkerStart = {
@@ -63,7 +67,12 @@ const FULL_WALKER: WalkerStart = {
   max: RULES.walkerHull,
 };
 
-function newSide(deck: Card[], walker: WalkerStart): SideState {
+function newSide(
+  deck: Card[],
+  walker: WalkerStart,
+  perks: Perks,
+  watchLane: Lane | null
+): SideState {
   const max = Math.max(1, Math.round(walker.max));
   return {
     walker: Math.min(max, Math.max(1, Math.round(walker.hull))),
@@ -78,28 +87,67 @@ function newSide(deck: Card[], walker: WalkerStart): SideState {
     gunUsed: false,
     lost: 0,
     discard: [],
+    perks: { ...perks },
+    shield: perks.walkerShield,
+    hasFired: false,
+    watchLane,
   };
 }
 
+/** Salt for the Intel Feed lane stream. */
+const INTEL_SALT = 0x27d4eb2f;
+
+/** Most cards this side may hold (Deep Hand adds to it). */
+export function handMaxOf(side: SideState): number {
+  return RULES.handMax + side.perks.handBonus;
+}
+
+/** The hull a mech of this cost gets from its side's perks on deploy. */
+export function extraHull(perks: Perks, cost: number): number {
+  return cost >= HEAVY_COST ? perks.heavyHull : 0;
+}
+
+/** Salt for the uid stream, so dealing uids never moves the deck shuffle. */
+const UID_SALT = 0x5bd1e995;
+
 /**
- * A new battle, the player to move. Card uids are dealt after the shuffle,
- * so a face-down card's uid says nothing about what it is.
+ * A new battle, the player to move. Card uids come from a shuffled pool of
+ * their own (a second seeded stream, both sides drawing from it), so a
+ * card's uid says nothing about what it is, whose deck it came from or
+ * where it sat in that deck: draw order stays secret.
  */
 export function newBattle(
   seed: number,
   options: NewBattleOptions = {}
 ): BattleState {
   const random = mulberry32(seed);
-  let nextUid = 1;
+  const starter = specsOf(STARTER_DECK);
+  const playerSpecs = options.decks?.player ?? starter;
+  const enemySpecs = options.decks?.enemy ?? starter;
+  const uids = shuffle(
+    Array.from(
+      { length: playerSpecs.length + enemySpecs.length },
+      (_, i) => i + 1
+    ),
+    mulberry32((seed ^ UID_SALT) >>> 0)
+  );
+  let nextUid = 0;
+  const playerPerks = options.perks?.player ?? NO_PERKS;
+  const enemyPerks = options.perks?.enemy ?? NO_PERKS;
+  // Intel Feed lanes come from their own stream too (the shuffle stays put).
+  const intel = mulberry32((seed ^ INTEL_SALT) >>> 0);
+  const watch = (perks: Perks): Lane | null =>
+    perks.intel ? (Math.floor(intel() * LANES.length) as Lane) : null;
+  const playerWatch = watch(playerPerks);
+  const enemyWatch = watch(enemyPerks);
   const deal = (specs: readonly CardSpec[]): Card[] =>
     shuffle(specs, random).map((spec) => ({
-      uid: nextUid++,
+      uid: uids[nextUid++],
       unit: spec.unit,
       guns: spec.guns,
       plating: spec.plating,
       legs: spec.legs,
     }));
-  const starter = specsOf(STARTER_DECK);
   const state: BattleState = {
     seed,
     round: 1,
@@ -107,22 +155,25 @@ export function newBattle(
     winner: null,
     sides: {
       player: newSide(
-        deal(options.decks?.player ?? starter),
-        options.walkers?.player ?? FULL_WALKER
+        deal(playerSpecs),
+        options.walkers?.player ?? FULL_WALKER,
+        playerPerks,
+        playerWatch
       ),
       enemy: newSide(
-        deal(options.decks?.enemy ?? starter),
-        options.walkers?.enemy ?? FULL_WALKER
+        deal(enemySpecs),
+        options.walkers?.enemy ?? FULL_WALKER,
+        enemyPerks,
+        enemyWatch
       ),
     },
   };
   const ignored: BattleEvent[] = [];
-  for (let i = 0; i < RULES.openingHand; i += 1) {
-    draw(state, "player", ignored);
-  }
-  for (let i = 0; i < RULES.openingHand + RULES.secondSideExtra; i += 1) {
-    draw(state, "enemy", ignored);
-  }
+  const opening = RULES.openingHand + playerPerks.openingBonus;
+  for (let i = 0; i < opening; i += 1) draw(state, "player", ignored);
+  const second =
+    RULES.openingHand + RULES.secondSideExtra + enemyPerks.openingBonus;
+  for (let i = 0; i < second; i += 1) draw(state, "enemy", ignored);
   startTurn(state, "player", ignored, false);
   return state;
 }
@@ -138,6 +189,12 @@ function damageWalker(
   events: BattleEvent[]
 ): void {
   const s = state.sides[side];
+  // Scrap Shield: the hit is stopped outright.
+  if (damage > 0 && s.shield > 0) {
+    s.shield -= 1;
+    events.push({ type: "shield", side, prevented: damage });
+    return;
+  }
   s.walker = Math.max(0, s.walker - damage);
   events.push({ type: "walkerHit", side, damage, hull: s.walker });
   if (s.walker <= 0 && !state.winner) {
@@ -156,7 +213,7 @@ function draw(state: BattleState, side: Side, events: BattleEvent[]): void {
     damageWalker(state, side, damage, events);
     return;
   }
-  if (s.hand.length >= RULES.handMax) {
+  if (s.hand.length >= handMaxOf(s)) {
     events.push({ type: "burn", side, card });
     return;
   }
@@ -177,12 +234,15 @@ function startTurn(
   // little extra power to make up for it (keeps AI vs AI near even).
   const catchUp =
     s.turnsTaken === 1 && side === "enemy" ? RULES.secondSidePower : 0;
+  // Quick Deploy: more on the first turn only.
+  const quick = s.turnsTaken === 1 ? s.perks.firstTurnPower : 0;
   s.maxPower = Math.min(
     RULES.maxPower,
-    RULES.startPower + (s.turnsTaken - 1) + catchUp
+    RULES.startPower + (s.turnsTaken - 1) + catchUp + quick
   );
   s.power = s.maxPower;
   s.gunUsed = false;
+  s.hasFired = false;
   for (const mech of s.board) {
     if (mech) {
       mech.deployedThisTurn = false;
@@ -398,7 +458,44 @@ function hitMech(
   state.sides[side].board[slot] = null;
   state.sides[side].lost += 1;
   events.push({ type: "destroy", side, slot, unit: mech.unit });
+  // Salvage Rig: the side whose turn it is gains power for each enemy mech
+  // destroyed.
+  const active = state.sides[state.active];
+  if (side !== state.active && active.perks.salvagePower > 0) {
+    active.power += active.perks.salvagePower;
+    events.push({
+      type: "salvage",
+      side: state.active,
+      power: active.perks.salvagePower,
+    });
+  }
   return true;
+}
+
+/**
+ * Intel Feed: a mech of `side` now standing at `slot` is revealed if that
+ * lane is the one the other side watches.
+ */
+function watched(
+  state: BattleState,
+  side: Side,
+  slot: SlotIndex,
+  events: BattleEvent[]
+): void {
+  const mech = state.sides[side].board[slot];
+  const watcher = otherSide(side);
+  const lane = laneOf(slot);
+  if (
+    !mech ||
+    mech.revealed ||
+    state.sides[watcher].watchLane !== lane ||
+    // Signal Jammer: the feed shows nothing.
+    state.sides[side].perks.jammer
+  ) {
+    return;
+  }
+  events.push({ type: "intel", side: watcher, lane });
+  reveal(side, slot, mech, events);
 }
 
 /**
@@ -435,6 +532,22 @@ function blockedLane(action: Extract<Action, { type: "attack" }>): Lane {
   return target.kind === "walker" ? laneOf(action.from) : laneOf(target.slot);
 }
 
+/**
+ * The attacker's board as the defender sees it when deciding return fire:
+ * the shooter shows (the shot came from there), and every other unseen
+ * Stalker is an empty slot. So whether a shot is answered never depends on
+ * a Stalker the defender can't see (one standing guard in front of the
+ * shooter doesn't stop the answer, and so doesn't give itself away).
+ */
+export function answerBoard<T extends Mech | null>(
+  board: readonly T[],
+  from: SlotIndex
+): (T | null)[] {
+  return board.map((mech, slot) =>
+    slot !== from && mech && isUnseen(mech) ? null : mech
+  );
+}
+
 function resolveAttack(
   state: BattleState,
   action: Extract<Action, { type: "attack" }>,
@@ -444,11 +557,12 @@ function resolveAttack(
   const foe = otherSide(side);
   const attacker = state.sides[side].board[action.from] as Mech;
   const def = UNITS[attacker.unit];
-  // Bumped into an unseen Stalker: it shows itself, nothing is spent and
-  // the attacker may pick again (like a deploy refused by "Something is
-  // already there").
+  // Bumped into an unseen Stalker: it shows itself and the shot is spent
+  // (the mech stays put). A free bump would be a free scan.
   const blocked = blockers(state, action);
   if (blocked.length > 0) {
+    attacker.hasAttacked = true;
+    attacker.boost = 0;
     events.push({
       type: "blocked",
       side,
@@ -460,21 +574,30 @@ function resolveAttack(
     }
     return;
   }
-  // An Overcharge adds to this shot only.
-  const atk = attacker.atk + attacker.boost;
+  // An Overcharge adds to this shot only; Hot Barrels to the turn's first.
+  const me = state.sides[side];
+  const atk =
+    attacker.atk + attacker.boost + (me.hasFired ? 0 : me.perks.firstShotBonus);
   attacker.boost = 0;
   attacker.hasAttacked = true;
-  // A Stalker fires from the shadows: firing doesn't give it away.
-  if (!def.stealth) reveal(side, action.from, attacker, events);
+  me.hasFired = true;
+  // A Stalker fires from the shadows: firing doesn't give it away. With
+  // Ghost Protocol, no mech's does.
+  if (!def.stealth && !me.perks.ghost) {
+    reveal(side, action.from, attacker, events);
+  }
+  // Targeting Uplink: shots at the Walker hit harder.
+  const isBombard = action.target.kind === "walker";
+  const damage = isBombard ? atk + me.perks.bombardBonus : atk;
   events.push({
     type: "attack",
     side,
     from: action.from,
     target: action.target,
-    damage: atk,
+    damage,
   });
   if (action.target.kind === "walker") {
-    damageWalker(state, foe, atk, events);
+    damageWalker(state, foe, damage, events);
     return;
   }
   const to = action.target.slot;
@@ -487,7 +610,7 @@ function resolveAttack(
   const canAnswer = reachableSlots(
     UNITS[defender.unit].pattern,
     laneOf(to),
-    state.sides[side].board
+    answerBoard(state.sides[side].board, action.from)
   ).includes(action.from);
   if (!canAnswer || defender.atk <= 0) return;
   events.push({
@@ -517,6 +640,9 @@ function scanLane(
   const foe = otherSide(side);
   const board = state.sides[foe].board;
   const lane = laneOf(slot);
+  // Signal Jammer: a Spotter's look shows nothing (a Scout's ping still
+  // finds Stalkers).
+  if (kind === "lane" && state.sides[foe].perks.jammer) return;
   const found = [frontOf(lane), backOf(lane)].filter((s) => {
     const m = board[s];
     return m !== null && !m.revealed && (kind === "lane" || isUnseen(m));
@@ -551,9 +677,11 @@ function playOrder(
   switch (id) {
     case "scan": {
       if (target.kind !== "lane") return;
+      // Signal Jammer: the Scan shows nothing (the card is still drawn).
+      const isJammed = state.sides[foe].perks.jammer;
       for (const slot of laneSlots(target.lane)) {
         const mech = theirs[slot];
-        if (mech) reveal(foe, slot, mech, events);
+        if (mech && !isJammed) reveal(foe, slot, mech, events);
       }
       for (let i = 0; i < ORDER_RULES.scanDraw; i += 1) {
         draw(state, side, events);
@@ -621,15 +749,21 @@ export function apply(state: BattleState, action: Action): ApplyResult {
       const unit = card.unit as Mech["unit"];
       me.power -= UNITS[unit].cost;
       const stats = statsOf({ ...card, unit });
+      const hull = stats.hull + extraHull(me.perks, UNITS[unit].cost);
+      // Servo Legs: every mech that can take Legs has them.
+      const legs =
+        me.perks.freeLegs && canTakeTrack(unit, "legs")
+          ? Math.max(1, card.legs)
+          : card.legs;
       me.board[action.slot] = {
         uid: card.uid,
         unit,
         guns: card.guns,
         plating: card.plating,
-        legs: card.legs,
+        legs,
         atk: stats.atk,
-        maxHull: stats.hull,
-        hull: stats.hull,
+        maxHull: hull,
+        hull,
         revealed: false,
         deployedThisTurn: true,
         hasAttacked: false,
@@ -638,6 +772,7 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         boost: 0,
       };
       events.push({ type: "deploy", side, slot: action.slot, uid: card.uid });
+      watched(next, side, action.slot, events);
       scanLane(next, side, action.slot, events);
       break;
     }
@@ -658,18 +793,21 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         to: action.to,
         uid: mech.uid,
       });
+      // Stepping into a watched lane is the one step that shows.
+      watched(next, side, action.to, events);
       break;
     }
     case "gun": {
       me.gunUsed = true;
+      const damage = RULES.gunDamage;
       events.push({
         type: "attack",
         side,
         from: "walker",
         target: { kind: "mech", slot: action.slot },
-        damage: RULES.gunDamage,
+        damage,
       });
-      hitMech(next, otherSide(side), action.slot, RULES.gunDamage, events);
+      hitMech(next, otherSide(side), action.slot, damage, events);
       break;
     }
     case "order":

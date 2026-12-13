@@ -1,3 +1,4 @@
+import { ladderRun } from "../testing/runs";
 import {
   ORDER_IDS,
   STARTER_DECK,
@@ -11,9 +12,9 @@ import {
   RUN,
   finishBattle,
   isBetterRun,
-  newRun,
   offerRewards,
   startBattle,
+  takeModule,
   takeReward,
   upgradeTracks,
   upgraded,
@@ -31,18 +32,20 @@ function endBattle(run: RunState, winner: "player" | "enemy", hull = 12) {
 }
 
 function winTo(stage: number, hull = 12): RunState {
-  let run = newRun(42);
+  let run = ladderRun(42);
   while (run.stage < stage) {
     run = endBattle(startBattle(run), "player", hull);
     if (run.phase === "reward")
       run = takeReward(run, { index: 0, unit: "scout" });
+    if (run.phase === "module" && run.moduleOffer)
+      run = takeModule(run, run.moduleOffer[0]);
   }
   return run;
 }
 
 describe("a run", () => {
   it("starts on the ladder with the starter deck and a full Walker", () => {
-    const run = newRun(7);
+    const run = ladderRun(7);
     expect(run).toMatchObject({ stage: 0, phase: "ladder", walker: 20 });
     expect(run.deck.map((c) => c.unit)).toEqual([...STARTER_DECK]);
     expect(new Set(run.deck.map((c) => c.id)).size).toBe(run.deck.length);
@@ -50,11 +53,11 @@ describe("a run", () => {
   });
 
   it("fights each commander with both decks and the carried Walker", () => {
-    const run = startBattle({ ...newRun(7), walker: 13 });
+    const run = startBattle({ ...ladderRun(7), walker: 13 });
     expect(run.phase).toBe("battle");
     expect(run.battle?.sides.player.walker).toBe(13);
     expect(run.battle?.sides.enemy.walker).toBe(COMMANDERS[0].walker);
-    expect(startBattle({ ...newRun(7), walker: 13 })).toEqual(run);
+    expect(startBattle({ ...ladderRun(7), walker: 13 })).toEqual(run);
   });
 
   it("the boss brings a 28-hull Walker", () => {
@@ -65,7 +68,7 @@ describe("a run", () => {
   });
 
   it("a win carries hull (plus the patch-up), counts stats and offers rewards", () => {
-    const run = endBattle(startBattle(newRun(7)), "player", 9);
+    const run = endBattle(startBattle(ladderRun(7)), "player", 9);
     expect(run).toMatchObject({
       stage: 1,
       phase: "reward",
@@ -77,7 +80,7 @@ describe("a run", () => {
   });
 
   it("a loss ends the run", () => {
-    const run = endBattle(startBattle(newRun(7)), "enemy");
+    const run = endBattle(startBattle(ladderRun(7)), "enemy");
     expect(run).toMatchObject({ phase: "over", result: "lost", walker: 0 });
   });
 
@@ -90,7 +93,7 @@ describe("a run", () => {
 
 describe("rewards", () => {
   const afterWin = (hull: number) =>
-    endBattle(startBattle(newRun(99)), "player", hull);
+    endBattle(startBattle(ladderRun(99)), "player", hull);
 
   it("are seeded: the same run offers the same three", () => {
     expect(afterWin(10).rewards).toEqual(afterWin(10).rewards);
@@ -158,7 +161,11 @@ describe("rewards", () => {
 
   it("never offers to upgrade a Decoy", () => {
     for (let seed = 1; seed <= 50; seed += 1) {
-      const run = endBattle(startBattle(newRun(seed)), "player", RUN.walkerMax);
+      const run = endBattle(
+        startBattle(ladderRun(seed)),
+        "player",
+        RUN.walkerMax
+      );
       for (const r of run.rewards ?? []) {
         if (r.kind !== "upgrade") continue;
         expect(run.deck.find((c) => c.id === r.cardId)?.unit).not.toBe("decoy");
@@ -174,7 +181,7 @@ describe("orders in a run", () => {
 
   it("are never offered as an upgrade, and have no tracks", () => {
     for (let seed = 1; seed <= 50; seed += 1) {
-      const base = endBattle(startBattle(newRun(seed)), "player", 10);
+      const base = endBattle(startBattle(ladderRun(seed)), "player", 10);
       // A deck full of orders, plus the starter.
       const orders = ORDER_IDS.map((unit, i) => ({
         id: 100 + i,
@@ -197,7 +204,7 @@ describe("orders in a run", () => {
     let withOrder = 0;
     const SEEDS = 200;
     for (let seed = 1; seed <= SEEDS; seed += 1) {
-      const run = endBattle(startBattle(newRun(seed)), "player", 10);
+      const run = endBattle(startBattle(ladderRun(seed)), "player", 10);
       const index = run.rewards!.findIndex((r) => r.kind === "recruit");
       const recruit = run.rewards![index] as Extract<
         Reward,
@@ -234,7 +241,7 @@ describe("orders in a run", () => {
 describe("upgrade offers", () => {
   it("are always takeable, even when most tracks are maxed", () => {
     for (let seed = 1; seed <= 60; seed += 1) {
-      const base = endBattle(startBattle(newRun(seed)), "player", 10);
+      const base = endBattle(startBattle(ladderRun(seed)), "player", 10);
       // Max out a different share of the deck each time.
       const deck = base.deck.map((c, i) =>
         (i + seed) % 3 === 0
@@ -260,7 +267,7 @@ describe("upgrade offers", () => {
   });
 
   it("a deck with nothing left to upgrade gets no upgrade offers", () => {
-    const base = endBattle(startBattle(newRun(3)), "player", 10);
+    const base = endBattle(startBattle(ladderRun(3)), "player", 10);
     const deck = base.deck.map((c) => ({
       ...c,
       guns: UPGRADES.maxSteps,

@@ -1,8 +1,10 @@
 import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import { MODULES } from "@/lib/hardpoint/run/modules";
 import { commanderAt, recordOf } from "@/lib/hardpoint/run/run";
 import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
 import MechArt from "../battle/MechArt";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
+import ModuleIcon from "./ModuleIcon";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -137,6 +139,26 @@ export default function RunSummary({
             </div>
           ))}
         </dl>
+
+        {run.modules.length > 0 && (
+          <ul
+            data-testid="hp-summary-modules"
+            aria-label="Your modules"
+            className="hp-rise flex w-full flex-wrap justify-center gap-2 [animation-delay:200ms]"
+          >
+            {run.modules.map((id) => (
+              <li
+                key={id}
+                className="flex items-center gap-1.5 rounded-xl border border-[#7c4204] bg-[#141b22] py-1 pr-2.5 pl-1"
+              >
+                <ModuleIcon id={id} className="size-7" />
+                <span className={`${DISPLAY} text-sm font-bold text-[#e6edf0]`}>
+                  {MODULES[id].name}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {best && (
           <p

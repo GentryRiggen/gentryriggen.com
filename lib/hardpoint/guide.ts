@@ -15,6 +15,7 @@ import {
   unitsCosting,
 } from "./battle/cards";
 import type { OrderId, UnitId } from "./battle/types";
+import { MODULE_PICKS } from "./run/modules";
 import { RUN } from "./run/run";
 
 /** Which enemy slots a pattern reaches, in one plain line. */
@@ -57,7 +58,7 @@ export function unitNotes(unit: UnitId): string[] {
   return [
     def.deploy === "back" ? "Back row only." : "",
     def.stealth
-      ? "Hidden: the enemy sees an empty slot, even after it fires. A Scout's ping, a Spotter or being hit shows it."
+      ? "Hidden: the enemy sees an empty slot, even after it fires. A Scout's ping, a Spotter or being hit shows it. An enemy shot that bumps into it shows it too, and that shot is spent."
       : "",
     def.scan === "lane"
       ? "Deployed, it shows every enemy mech in its lane, Stalkers too."
@@ -196,4 +197,6 @@ export const GUIDE_NUMBERS = {
   secondPower: RULES.startPower + RULES.secondSidePower,
   gunDamage: RULES.gunDamage,
   patchUp: RUN.patchUp,
+  startModules: MODULE_PICKS.start,
+  eliteModules: MODULE_PICKS.elite,
 } as const;

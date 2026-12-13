@@ -12,10 +12,17 @@ beforeEach(() => {
   resetHardpointSaveStore();
 });
 
+/** A new run opens on the starter module pick: fit the first offer. */
+function fitStarter() {
+  fireEvent.click(screen.getByTestId("hp-module-offer-0"));
+  fireEvent.click(screen.getByTestId("hp-take-module"));
+}
+
 describe("How to play", () => {
   it("opens by itself over the first battle, once", () => {
     const first = render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     expect(screen.queryByTestId("hp-howto")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-fight"));
     // The commander's entrance first; the guide waits for it.
@@ -74,6 +81,7 @@ describe("How to play", () => {
   it("the battle's ? button opens it without leaving the battle", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     fireEvent.click(screen.getByTestId("hp-fight"));
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
     fireEvent.click(screen.getByTestId("hp-howto-close"));

@@ -1,3 +1,4 @@
+import { MODULE_PICKS } from "../run/modules";
 import {
   ORDERS,
   ORDER_IDS,
@@ -125,6 +126,8 @@ describe("the How to play guide", () => {
       secondPower: RULES.startPower + RULES.secondSidePower,
       gunDamage: RULES.gunDamage,
       patchUp: RUN.patchUp,
+      startModules: MODULE_PICKS.start,
+      eliteModules: MODULE_PICKS.elite,
     });
   });
 });

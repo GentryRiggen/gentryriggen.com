@@ -1,7 +1,7 @@
 import { newRun, RUN } from "../run";
 import { autoplayRun } from "../testing/autoplay";
 
-const RUNS = 200;
+const RUNS = 1000;
 
 describe("Hardpoint run sim (AI plays, greedy rewards)", () => {
   it("most runs reach battle 3, and roughly 15-35% win", () => {
@@ -34,7 +34,7 @@ describe("Hardpoint run sim (AI plays, greedy rewards)", () => {
       ].join("\n")
     );
     expect(stalled).toBe(0);
-    expect(reached[2] / RUNS).toBeGreaterThanOrEqual(0.5);
+    expect(reached[2] / RUNS).toBeGreaterThanOrEqual(0.75);
     expect(wins / RUNS).toBeGreaterThanOrEqual(0.15);
     expect(wins / RUNS).toBeLessThanOrEqual(0.35);
   });
