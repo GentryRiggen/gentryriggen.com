@@ -20,7 +20,15 @@ import {
   commanderById,
 } from "@/lib/hardpoint/commander/commanders";
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
-import { type Match, startMatch, withResult } from "@/lib/hardpoint/match";
+import { type Match, type MatchMode, startMatch } from "@/lib/hardpoint/match";
+import { finishMatch } from "@/lib/hardpoint/ranked/finish";
+import {
+  type RankOutcome,
+  type RankedState,
+  clampRank,
+  doctrinesAt,
+  opponentFor,
+} from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot, SaveData } from "@/lib/hardpoint/save";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
@@ -33,47 +41,25 @@ import HowToPlay from "./guide/HowToPlay";
 import BattleSetup from "./menu/BattleSetup";
 import ConfirmDialog from "./menu/ConfirmDialog";
 import TitleScreen from "./menu/TitleScreen";
+import RankResult from "./ranked/RankResult";
+import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
 
-type Screen = "title" | "decks" | "edit" | "setup" | "battle";
+type Screen =
+  "title" | "decks" | "edit" | "setup" | "ranked" | "result" | "battle";
 
-/**
- * The battle in progress is over: the result goes on your totals, your
- * record against that commander and the deck slot you brought, and the
- * battle is cleared.
- */
-function withMatchResult(save: SaveData, isWin: boolean): SaveData {
-  const match = save.match;
-  if (!match) return save;
-  const decks = save.decks.map((deck, i) =>
-    i === match.slot
-      ? { ...deck, record: withResult(deck.record, isWin) }
-      : deck
-  );
-  return {
-    ...save,
-    stats: {
-      ...save.stats,
-      wins: save.stats.wins + (isWin ? 1 : 0),
-      losses: save.stats.losses + (isWin ? 0 : 1),
-    },
-    vs: {
-      ...save.vs,
-      [match.commander]: withResult(save.vs[match.commander], isWin),
-    },
-    decks,
-    match: null,
-  };
-}
+/** Where the deck list's Back goes. */
+type DecksBack = "title" | "setup" | "ranked";
 
 /** Your selected deck if it can play, else your first one that can. */
 function readyDeck(save: SaveData): number | null {
-  if (isDeckValid(save.decks[save.selectedDeck]?.cards ?? [])) {
+  const open = save.ranked.doctrines;
+  if (isDeckValid(save.decks[save.selectedDeck]?.cards ?? [], open)) {
     return save.selectedDeck;
   }
-  const index = save.decks.findIndex((d) => isDeckValid(d.cards));
+  const index = save.decks.findIndex((d) => isDeckValid(d.cards, open));
   return index < 0 ? null : index;
 }
 
@@ -99,8 +85,9 @@ export default function Hardpoint() {
   const [screen, setScreen] = useState<Screen>("title");
   /** The deck slot open in the editor. */
   const [editing, setEditing] = useState(0);
-  /** Where the deck list's Back goes. */
-  const [decksBack, setDecksBack] = useState<"title" | "setup">("title");
+  const [decksBack, setDecksBack] = useState<DecksBack>("title");
+  /** What the last ranked battle did, for the result card. */
+  const [outcome, setOutcome] = useState<RankOutcome | null>(null);
   /** Who you just fought: picked already when you come back to the picker. */
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
@@ -152,16 +139,23 @@ export default function Hardpoint() {
     [commit]
   );
 
-  const openSetup = useCallback(() => {
-    const current = currentHardpointSave();
-    const ready = readyDeck(current);
-    if (ready !== null && ready !== current.selectedDeck) {
-      commit({ ...current, selectedDeck: ready });
-    }
-    setScreen("setup");
-  }, [commit]);
+  /** Opens the practice picker or the rank screen, a ready deck picked. */
+  const openPicker = useCallback(
+    (to: "setup" | "ranked") => {
+      const current = currentHardpointSave();
+      const ready = readyDeck(current);
+      if (ready !== null && ready !== current.selectedDeck) {
+        commit({ ...current, selectedDeck: ready });
+      }
+      setScreen(to);
+    },
+    [commit]
+  );
 
-  const openDecks = useCallback((back: "title" | "setup") => {
+  const openSetup = useCallback(() => openPicker("setup"), [openPicker]);
+  const openRanked = useCallback(() => openPicker("ranked"), [openPicker]);
+
+  const openDecks = useCallback((back: DecksBack) => {
     setDecksBack(back);
     setScreen("decks");
   }, []);
@@ -191,16 +185,22 @@ export default function Hardpoint() {
       commander: CommanderId,
       seed = randomSeed(),
       slot?: number,
-      deckOverride?: readonly CardId[]
+      deckOverride?: readonly CardId[],
+      mode: MatchMode = "practice"
     ) => {
       const current = currentHardpointSave();
       const at = slot ?? current.selectedDeck;
       const deck = deckOverride ?? current.decks[at]?.cards;
-      if (!deck || (!deckOverride && !isDeckValid(deck))) return false;
+      if (
+        !deck ||
+        (!deckOverride && !isDeckValid(deck, current.ranked.doctrines))
+      ) {
+        return false;
+      }
       commit({
         ...current,
         selectedDeck: at,
-        match: startMatch(seed, commander, at, deck),
+        match: startMatch(seed, commander, at, deck, mode),
       });
       setLastOpponent(commander);
       setBattleKey((k) => k + 1);
@@ -217,6 +217,40 @@ export default function Hardpoint() {
     [startBattle]
   );
 
+  /** Ranked: your rank's commander, entrance first. */
+  const handleRankedFight = useCallback(() => {
+    const rank = currentHardpointSave().ranked.rank;
+    if (
+      startBattle(
+        opponentFor(rank),
+        randomSeed(),
+        undefined,
+        undefined,
+        "ranked"
+      )
+    ) {
+      setIsEntranceOn(true);
+    }
+  }, [startBattle]);
+
+  /**
+   * The battle in progress is over: the result is recorded, then the
+   * result card (ranked) or the practice picker.
+   */
+  const endMatch = useCallback(
+    (isWin: boolean) => {
+      const current = currentHardpointSave();
+      if (!current.match) return;
+      setLastOpponent(current.match.commander);
+      const finished = finishMatch(current, isWin);
+      commit(finished.save);
+      setIsEntranceOn(false);
+      setOutcome(finished.outcome);
+      return finished.outcome;
+    },
+    [commit]
+  );
+
   const handleBattleState = useCallback(
     (battle: BattleState) => {
       const current = currentHardpointSave();
@@ -228,24 +262,23 @@ export default function Hardpoint() {
 
   const handleBattleDone = useCallback(
     (battle: BattleState) => {
-      const current = currentHardpointSave();
-      if (!current.match) return;
-      setLastOpponent(current.match.commander);
-      commit(withMatchResult(current, battle.winner === "player"));
-      setIsEntranceOn(false);
-      setScreen("setup");
+      const result = endMatch(battle.winner === "player");
+      setScreen(result ? "result" : "setup");
     },
-    [commit]
+    [endMatch]
   );
 
-  /** Giving up counts as a loss (a battle already won still counts as won). */
+  /**
+   * Giving up counts as a loss (a battle already won still counts as won);
+   * a ranked one shows what it did to your rank.
+   */
   const handleForfeit = useCallback(() => {
     setIsConfirmingForfeit(false);
     const current = currentHardpointSave();
     if (!current.match) return;
-    setLastOpponent(current.match.commander);
-    commit(withMatchResult(current, current.match.battle.winner === "player"));
-  }, [commit]);
+    const result = endMatch(current.match.battle.winner === "player");
+    if (result) setScreen("result");
+  }, [endMatch]);
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
   const replaceMatch = useCallback(
@@ -284,21 +317,43 @@ export default function Hardpoint() {
           for (const action of actions) battle = apply(battle, action).state;
           replaceMatch({ ...current, battle });
         },
-        /** Ends the battle in progress and goes back to the picker. */
-        winBattle: () => {
-          const current = currentHardpointSave();
-          if (!current.match) return;
-          setLastOpponent(current.match.commander);
-          commit(withMatchResult(current, true));
-          setScreen("setup");
+        /**
+         * Starts a ranked battle from a fixed seed against your rank's
+         * commander (no entrance).
+         */
+        startRanked: (seed = 1) => {
+          setIsEntranceOn(false);
+          const rank = currentHardpointSave().ranked.rank;
+          return startBattle(
+            opponentFor(rank),
+            seed,
+            undefined,
+            undefined,
+            "ranked"
+          );
         },
-        loseBattle: () => {
+        /**
+         * Ends the battle in progress: the result card (ranked) or the
+         * picker (practice).
+         */
+        winBattle: () => setScreen(endMatch(true) ? "result" : "setup"),
+        loseBattle: () => setScreen(endMatch(false) ? "result" : "setup"),
+        /** Puts you anywhere on the ladder (doctrines follow the rank). */
+        setRanked: (patch: Partial<RankedState>) => {
           const current = currentHardpointSave();
-          if (!current.match) return;
-          setLastOpponent(current.match.commander);
-          commit(withMatchResult(current, false));
-          setScreen("setup");
+          const rank = clampRank(patch.rank ?? current.ranked.rank);
+          commit({
+            ...current,
+            ranked: {
+              ...current.ranked,
+              ...patch,
+              rank,
+              bestRank: Math.max(current.ranked.bestRank, rank),
+              doctrines: patch.doctrines ?? doctrinesAt(rank),
+            },
+          });
         },
+        openRanked: () => openRanked(),
         /** The commander's entrance (starting a battle if need be). */
         showEntrance: (commander: CommanderId = "brix") => {
           if (!currentHardpointSave().match) startBattle(commander, 1);
@@ -327,7 +382,15 @@ export default function Hardpoint() {
         openHowTo: () => setIsHowToOpen(true),
         showPortraits: () => setIsGalleryOpen(true),
       }),
-    [commit, openDecks, openSetup, replaceMatch, startBattle]
+    [
+      commit,
+      endMatch,
+      openDecks,
+      openRanked,
+      openSetup,
+      replaceMatch,
+      startBattle,
+    ]
   );
 
   const renderScreen = () => {
@@ -343,7 +406,9 @@ export default function Hardpoint() {
             isChatterOn={save.settings.isChatterOn}
             forcedLine={forcedLine}
             isQuickEnemy={save.settings.isQuickEnemy}
-            doneLabel="Back to battles"
+            doneLabel={
+              match.mode === "ranked" ? "See your rank" : "Back to battles"
+            }
             onDone={handleBattleDone}
             onState={handleBattleState}
             isPaused={isHowToShown || isEntranceShown}
@@ -365,12 +430,13 @@ export default function Hardpoint() {
         return (
           <DeckSlots
             decks={save.decks}
+            unlocked={save.ranked.doctrines}
             onEdit={(slot) => {
               setEditing(slot);
               setScreen("edit");
             }}
             onBack={() =>
-              decksBack === "setup" ? openSetup() : setScreen("title")
+              decksBack === "title" ? setScreen("title") : openPicker(decksBack)
             }
           />
         );
@@ -381,6 +447,7 @@ export default function Hardpoint() {
           <DeckEditor
             key={editing}
             deck={deck}
+            unlocked={save.ranked.doctrines}
             fallbackName={`Deck ${editing + 1}`}
             onSave={handleSaveDeck}
             onCancel={() => setScreen("decks")}
@@ -392,6 +459,7 @@ export default function Hardpoint() {
           <BattleSetup
             decks={save.decks}
             selectedDeck={save.selectedDeck}
+            unlocked={save.ranked.doctrines}
             vs={save.vs}
             lastOpponent={lastOpponent}
             onSelectDeck={handleSelectDeck}
@@ -400,16 +468,36 @@ export default function Hardpoint() {
             onBack={() => setScreen("title")}
           />
         );
+      case "ranked":
+        return (
+          <RankScreen
+            ranked={save.ranked}
+            decks={save.decks}
+            selectedDeck={save.selectedDeck}
+            vs={save.vs}
+            onSelectDeck={handleSelectDeck}
+            onFight={handleRankedFight}
+            onEditDecks={() => openDecks("ranked")}
+            onBack={() => setScreen("title")}
+          />
+        );
+      case "result":
+        return outcome ? (
+          <RankResult outcome={outcome} onContinue={openRanked} />
+        ) : null;
       default:
         return (
           <TitleScreen
             isLoaded={isLoaded}
             foe={match ? commanderById(match.commander) : null}
+            foeMode={match?.mode ?? null}
+            ranked={save.ranked}
             stats={save.stats}
             notice={notice}
             isQuickEnemy={save.settings.isQuickEnemy}
             isChatterOn={save.settings.isChatterOn}
-            onBattle={openSetup}
+            onRanked={openRanked}
+            onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onContinue={() => {
               setIsEntranceOn(false);
@@ -437,7 +525,11 @@ export default function Hardpoint() {
       {isConfirmingForfeit && (
         <ConfirmDialog
           title="Give up this battle?"
-          body="It counts as a loss, for you and for your deck."
+          body={
+            match?.mode === "ranked"
+              ? "It counts as a ranked loss, for you and for your deck."
+              : "It counts as a loss, for you and for your deck."
+          }
           confirmLabel="Give up"
           cancelLabel="Keep fighting"
           onConfirm={handleForfeit}

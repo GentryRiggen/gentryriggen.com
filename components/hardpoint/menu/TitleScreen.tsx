@@ -1,9 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
+import type { MatchMode } from "@/lib/hardpoint/match";
+import { type RankedState, rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { hardpointChannels } from "../audio/sound";
+import RankBadge from "../ranked/RankBadge";
+import StarRow from "../ranked/StarRow";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -18,13 +22,17 @@ interface TitleScreenProps {
   isLoaded: boolean;
   /** Who the battle in progress is against, if one is. */
   foe: Commander | null;
+  /** Whether that battle is ranked or practice. */
+  foeMode: MatchMode | null;
+  ranked: RankedState;
   stats: Stats;
   /** Something to say about the save (reset, repaired, retired, can't save). */
   notice?: SaveNotice | null;
   isQuickEnemy: boolean;
   /** Commanders talk in battle. */
   isChatterOn: boolean;
-  onBattle: () => void;
+  onRanked: () => void;
+  onPractice: () => void;
   onDecks: () => void;
   onContinue: () => void;
   onForfeit: () => void;
@@ -95,11 +103,14 @@ export function noticeLine(notice: SaveNotice): string {
 export default function TitleScreen({
   isLoaded,
   foe,
+  foeMode,
+  ranked,
   stats,
   notice = null,
   isQuickEnemy,
   isChatterOn,
-  onBattle,
+  onRanked,
+  onPractice,
   onDecks,
   onContinue,
   onForfeit,
@@ -145,7 +156,7 @@ export default function TitleScreen({
             HARDPOINT
           </h1>
           <p className="mt-2 text-lg font-semibold text-[#7dd3fc]">
-            Build your deck. Topple six commanders.
+            Build your deck. Climb the ranks.
           </p>
         </div>
         <div
@@ -163,7 +174,7 @@ export default function TitleScreen({
               >
                 <span className="text-xl">Continue battle</span>
                 <span className="text-xs font-semibold opacity-80">
-                  vs {foe.name}
+                  {foeMode === "ranked" ? "Ranked" : "Practice"} vs {foe.name}
                 </span>
               </button>
               <button
@@ -176,14 +187,38 @@ export default function TitleScreen({
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              data-testid="hp-battle-open"
-              onClick={onBattle}
-              className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 px-8 text-xl font-bold`}
-            >
-              Battle
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="hp-ranked-open"
+                onClick={onRanked}
+                aria-label={`Ranked: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
+                className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 text-left font-bold`}
+              >
+                <RankBadge
+                  rank={ranked.rank}
+                  className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)]"
+                />
+                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span className="text-2xl">Ranked</span>
+                  <span className="flex items-center gap-1.5 text-sm font-semibold">
+                    {rankName(ranked.rank)}
+                    <StarRow
+                      filled={ranked.stars}
+                      className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
+                    />
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="hp-battle-open"
+                onClick={onPractice}
+                className={`${GHOST_BUTTON} min-h-12 text-base`}
+              >
+                Practice
+              </button>
+            </>
           )}
           <button
             type="button"

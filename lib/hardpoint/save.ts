@@ -1,6 +1,6 @@
 /**
- * Hardpoint's save: settings, your three deck slots, your records and any
- * battle in progress (both decks included), so an update reload or iOS
+ * Hardpoint's save: settings, your three deck slots, your records, your
+ * place on the ranked ladder and any battle in progress (both decks included), so an update reload or iOS
  * killing the tab resumes exactly where it was. Versioned, validated and
  * salvaging (the shape of lib/flamelings/save.ts): a damaged part is
  * rebuilt rather than losing the rest, and anything that had to be dropped
@@ -11,6 +11,7 @@ import { UNIT_IDS } from "./battle/cards";
 import type {
   BattleState,
   Card,
+  Doctrine,
   Mech,
   Side,
   SideState,
@@ -21,9 +22,17 @@ import {
   type CommanderId,
   isCommanderId,
 } from "./commander/commanders";
-import { PRESET_DECKS } from "./deck/presets";
+import { STARTER_DECKS } from "./deck/presets";
 import { type DeckList, isCardId } from "./deck/rules";
-import { type Match, NO_RECORD, type WinLoss } from "./match";
+import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
+import {
+  RANKED_RULES,
+  type RankHistory,
+  type RankedState,
+  TOP_RANK,
+  doctrinesAt,
+  startingRanked,
+} from "./ranked/ranks";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -39,8 +48,13 @@ export const SAVE_KEY = "hardpoint:v1";
  *   settings, its run counts and its best run (as `legacyBestRow`), gets
  *   the three preset decks, and ends any run in progress (a battle in one
  *   too) with a notice on the title.
+ * - 7: 0.13.0, ranked: your rank, stars, streak, Warlord victories, best
+ *   rank, ranked record and unlocked doctrines (`ranked`), and a battle in
+ *   progress says whether it is ranked or practice (`match.mode`). A
+ *   schema 6 or older save starts on the ladder from its history
+ *   (`startingRanked`); its battle in progress is practice.
  */
-export const SAVE_SCHEMA = 6;
+export const SAVE_SCHEMA = 7;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -107,13 +121,15 @@ export interface SaveData {
   /** Your record against each commander. */
   vs: Record<CommanderId, WinLoss>;
   legacyBestRow: LegacyBestRow | null;
+  /** Your place on the ranked ladder (0.13.0). */
+  ranked: RankedState;
   /** The battle in progress, if any. */
   match: Match | null;
 }
 
 /** The preset deck for slot `i`. */
 export function presetSlot(i: number): DeckSlot {
-  const preset = PRESET_DECKS[i % PRESET_DECKS.length];
+  const preset = STARTER_DECKS[i % STARTER_DECKS.length];
   return { name: preset.name, cards: [...preset.cards], record: NO_RECORD };
 }
 
@@ -133,7 +149,24 @@ export function emptySave(): SaveData {
     selectedDeck: 0,
     vs: noRecords(),
     legacyBestRow: null,
+    ranked: startingRanked(historyOf(null, null, null)),
     match: null,
+  };
+}
+
+/** What a save from before ranked says about its player. */
+function historyOf(
+  stats: Stats | null,
+  vs: Record<CommanderId, WinLoss> | null,
+  legacyBestRow: LegacyBestRow | null
+): RankHistory {
+  return {
+    wins: stats?.wins ?? 0,
+    losses: stats?.losses ?? 0,
+    runsStarted: stats?.runsStarted ?? 0,
+    runsWon: stats?.runsWon ?? 0,
+    hasBeatenKessra: (vs?.kessra.won ?? 0) > 0,
+    legacyBestRow,
   };
 }
 
@@ -289,9 +322,12 @@ export function parseMatch(v: unknown): Match | null {
   const enemy = parseDeckList(v.decks.enemy);
   const battle = parseBattle(v.battle);
   if (!player || !enemy || !battle) return null;
+  // Before 0.13.0 every battle was picked on the battle picker: practice.
+  const mode: MatchMode = v.mode === "ranked" ? "ranked" : "practice";
   return {
     commander: v.commander,
     slot: v.slot,
+    mode,
     decks: { player: [...player], enemy: [...enemy] },
     battle,
   };
@@ -356,6 +392,31 @@ function parseBestRow(v: unknown): LegacyBestRow | null {
   };
 }
 
+const isDoctrine = (v: unknown): v is Doctrine =>
+  v === "assault" || v === "shadow" || v === "siege";
+
+/**
+ * A stored place on the ladder, salvaged field by field, or null when
+ * there is none to read (the caller starts one from the history).
+ */
+function parseRanked(v: unknown): RankedState | null {
+  if (!isObj(v) || !isInt(v.rank, 0, TOP_RANK)) return null;
+  const rank = v.rank;
+  const stored = Array.isArray(v.doctrines) ? v.doctrines : [];
+  const open = new Set([...stored.filter(isDoctrine), ...doctrinesAt(rank)]);
+  return {
+    rank,
+    stars: int(v.stars, 0, RANKED_RULES.starsPerRank, 0),
+    streak: int(v.streak, 0, BIG, 0),
+    warlordWins: int(v.warlordWins, 0, BIG, 0),
+    bestRank: int(v.bestRank, rank, TOP_RANK, rank),
+    record: parseRecord(v.record),
+    doctrines: (["assault", "shadow", "siege"] as const).filter((d) =>
+      open.has(d)
+    ),
+  };
+}
+
 function parseSettings(v: unknown): Settings {
   const settings = isObj(v) ? v : {};
   return {
@@ -383,16 +444,18 @@ function fromRuns(raw: Json): ParsedSave {
   const save = emptySave();
   const runsStarted = int(raw.runsStarted, 0, BIG, 0);
   const legacyBestRow = parseBestRow(raw.best);
+  const stats: Stats = {
+    ...save.stats,
+    runsStarted,
+    runsWon: int(raw.runsWon, 0, BIG, 0),
+  };
   return {
     save: {
       ...save,
       settings: parseSettings(raw.settings),
-      stats: {
-        ...save.stats,
-        runsStarted,
-        runsWon: int(raw.runsWon, 0, BIG, 0),
-      },
+      stats,
       legacyBestRow,
+      ranked: startingRanked(historyOf(stats, null, legacyBestRow)),
     },
     skipped: 0,
     newer: false,
@@ -404,27 +467,40 @@ function fromRuns(raw: Json): ParsedSave {
 export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (!isObj(raw) || raw.v !== 1) return null;
   const schema = int(raw.schema, 1, BIG, 1);
-  if (schema < SAVE_SCHEMA) return fromRuns(raw);
+  // Before decks (0.12.0, schema 6) a save played runs.
+  if (schema < 6) return fromRuns(raw);
   const { decks, skipped: badDecks } = parseDecks(raw.decks);
   let skipped = badDecks;
   const match = raw.match == null ? null : parseMatch(raw.match);
   if (raw.match != null && !match) skipped += 1;
-  const stats = isObj(raw.stats) ? raw.stats : {};
+  const rawStats = isObj(raw.stats) ? raw.stats : {};
+  const stats: Stats = {
+    wins: int(rawStats.wins, 0, BIG, 0),
+    losses: int(rawStats.losses, 0, BIG, 0),
+    runsStarted: int(rawStats.runsStarted, 0, BIG, 0),
+    runsWon: int(rawStats.runsWon, 0, BIG, 0),
+  };
+  const vs = parseVs(raw.vs);
+  const legacyBestRow = parseBestRow(raw.legacyBestRow);
+  // Schema 6 had no ladder: start one from the history. A schema 7 save
+  // whose ladder can't be read is repaired the same way.
+  let ranked = schema >= 7 ? parseRanked(raw.ranked) : null;
+  if (!ranked) {
+    if (schema >= 7) skipped += 1;
+    ranked = startingRanked(historyOf(stats, vs, legacyBestRow));
+  }
   return {
     save: {
       v: 1,
-      schema,
+      // A schema 6 save is a schema 7 one now (a newer one keeps its own).
+      schema: Math.max(schema, SAVE_SCHEMA),
       settings: parseSettings(raw.settings),
-      stats: {
-        wins: int(stats.wins, 0, BIG, 0),
-        losses: int(stats.losses, 0, BIG, 0),
-        runsStarted: int(stats.runsStarted, 0, BIG, 0),
-        runsWon: int(stats.runsWon, 0, BIG, 0),
-      },
+      stats,
       decks,
       selectedDeck: int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0),
-      vs: parseVs(raw.vs),
-      legacyBestRow: parseBestRow(raw.legacyBestRow),
+      vs,
+      legacyBestRow,
+      ranked,
       match,
     },
     skipped,
@@ -532,6 +608,7 @@ export function salvageScraps(raw: unknown, text: string): SaveData {
         runsStarted: scrapeInt(text, "runsStarted"),
         runsWon: scrapeInt(text, "runsWon"),
       },
+      ranked: scrapeRanked(text),
       settings: {
         isQuickEnemy: /"isQuickEnemy"\s*:\s*true/.test(text),
         seenHowTo: /"seenHowTo"\s*:\s*true/.test(text),
@@ -540,17 +617,36 @@ export function salvageScraps(raw: unknown, text: string): SaveData {
     };
   }
   // A runs-era object keeps its counts at the top.
-  const stats = isObj(fields.stats) ? fields.stats : fields;
+  const counts = isObj(fields.stats) ? fields.stats : fields;
+  const stats: Stats = {
+    wins: int(counts.wins, 0, BIG, 0),
+    losses: int(counts.losses, 0, BIG, 0),
+    runsStarted: int(counts.runsStarted, 0, BIG, 0),
+    runsWon: int(counts.runsWon, 0, BIG, 0),
+  };
+  const legacyBestRow = parseBestRow(fields.legacyBestRow ?? fields.best);
   return {
     ...save,
     settings: parseSettings(fields.settings),
-    stats: {
-      wins: int(stats.wins, 0, BIG, 0),
-      losses: int(stats.losses, 0, BIG, 0),
-      runsStarted: int(stats.runsStarted, 0, BIG, 0),
-      runsWon: int(stats.runsWon, 0, BIG, 0),
-    },
-    legacyBestRow: parseBestRow(fields.legacyBestRow ?? fields.best),
+    stats,
+    legacyBestRow,
+    ranked:
+      parseRanked(fields.ranked) ??
+      startingRanked(historyOf(stats, null, legacyBestRow)),
+  };
+}
+
+/** The ladder picked out of damaged text: rank, stars and doctrines. */
+function scrapeRanked(text: string): Json | null {
+  const rank = scrapeInt(text, "rank");
+  if (rank === undefined) return null;
+  const doctrines = /"doctrines"\s*:\s*\[([^\]]*)\]/.exec(text)?.[1] ?? "";
+  return {
+    rank,
+    stars: scrapeInt(text, "stars"),
+    warlordWins: scrapeInt(text, "warlordWins"),
+    bestRank: scrapeInt(text, "bestRank"),
+    doctrines: [...doctrines.matchAll(/"(\w+)"/g)].map((m) => m[1]),
   };
 }
 

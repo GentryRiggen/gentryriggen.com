@@ -15,6 +15,24 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.13.0",
+    date: "2026-12-13",
+    title: "Ranked",
+    highlights: [
+      "New: Ranked, the big button on the title. Climb 10 ranks, from Recruit to Warlord, by winning battles with your own deck",
+      "Each rank has 3 stars. Win and you get a star. Fill all 3 and win once more to be promoted. Lose and a star goes. Lose with no stars and you drop a rank",
+      "Recruit, Sergeant, Captain and General are floor ranks: once you get there, you can never drop below",
+      "Win 3 in a row and every win after that gives a bonus star, until you reach Colonel",
+      "Your rank picks who you fight: Sergeant Brix for new recruits, all the way up to Warlord Kessra for Generals and Warlords. At the top, every win counts as a Warlord victory",
+      "After a ranked battle you see the star you won or lost. Promotions get a big moment",
+      "Each rank has its own badge. Tap All ranks to see them all",
+      "New players start with Assault and Shadow cards and a new deck, Vanguard. Siege cards unlock at Sergeant. Locked cards show in the deck builder, greyed out",
+      "If you played before, every card is open and you start higher up, depending on how far you got",
+      "The old battle picker is now Practice: fight anyone, any time, and your rank stays the same",
+      "Card changes: Scan now costs 0, EMP costs 1, and Artillery costs 6. Shadow decks are stronger, and two Artillery no longer beat everything",
+    ],
+  },
+  {
     version: "0.12.0",
     date: "2026-12-13",
     title: "Build your own deck",

@@ -8,10 +8,17 @@ import { newBattle } from "./battle/engine";
 import type { BattleState, CardId, Side } from "./battle/types";
 import { type CommanderId, commanderById } from "./commander/commanders";
 
+/**
+ * Ranked (0.13.0): the result moves you on the ladder. Practice: a battle
+ * from the battle picker, with no rank effect.
+ */
+export type MatchMode = "ranked" | "practice";
+
 export interface Match {
   commander: CommanderId;
   /** The deck slot you brought: its record gets the result. */
   slot: number;
+  mode: MatchMode;
   /** Both decks as they were when the battle began. */
   decks: Record<Side, CardId[]>;
   battle: BattleState;
@@ -30,13 +37,15 @@ export function startMatch(
   seed: number,
   commander: CommanderId,
   slot: number,
-  deck: readonly CardId[]
+  deck: readonly CardId[],
+  mode: MatchMode = "practice"
 ): Match {
   const theirs = [...commanderById(commander).deck];
   const mine = [...deck];
   return {
     commander,
     slot,
+    mode,
     decks: { player: mine, enemy: theirs },
     battle: newBattle(seed >>> 0, { decks: { player: mine, enemy: theirs } }),
   };

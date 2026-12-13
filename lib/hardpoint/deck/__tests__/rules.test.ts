@@ -99,8 +99,8 @@ describe("deck rules", () => {
   it("counts copies, the curve and the deck order", () => {
     expect(copiesOf(LEGAL, "scout")).toBe(2);
     expect(copiesOf(LEGAL, "decoy")).toBe(0);
-    // Costs 1, 2, 3, 4, 5+.
-    expect(manaCurve(LEGAL)).toEqual([2, 6, 5, 0, 2]);
+    // Costs 0, 1, 2, 3, 4, 5+.
+    expect(manaCurve(LEGAL)).toEqual([0, 2, 6, 5, 0, 2]);
     expect(manaCurve(LEGAL).reduce((a, b) => a + b, 0)).toBe(15);
     const sorted = sortedCards(LEGAL);
     expect(sorted[0]).toBe("scout");
@@ -117,8 +117,8 @@ describe("deck rules", () => {
 });
 
 describe("preset decks", () => {
-  it("are three legal decks with names", () => {
-    expect(PRESET_DECKS).toHaveLength(3);
+  it("are four legal decks with names", () => {
+    expect(PRESET_DECKS).toHaveLength(4);
     for (const preset of PRESET_DECKS) {
       expect({
         name: preset.name,
@@ -129,11 +129,13 @@ describe("preset decks", () => {
 
   it("each lean on their own doctrines", () => {
     expect(PRESET_DECKS.map((p) => p.name)).toEqual([
+      "Vanguard",
       "Blitz",
       "Ghost Ops",
       "Long Guns",
     ]);
     expect(PRESET_DECKS.map((p) => doctrinesOf(p.cards))).toEqual([
+      ["assault", "shadow"],
       ["assault", "siege"],
       ["assault", "shadow"],
       ["shadow", "siege"],

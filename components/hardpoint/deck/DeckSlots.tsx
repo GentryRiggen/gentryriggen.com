@@ -1,4 +1,5 @@
 import { DECK_RULES } from "@/lib/hardpoint/battle/cards";
+import type { Doctrine } from "@/lib/hardpoint/battle/types";
 import { recordLine } from "@/lib/hardpoint/match";
 import { deckProblems, doctrinesOf } from "@/lib/hardpoint/deck/rules";
 import type { DeckSlot } from "@/lib/hardpoint/save";
@@ -8,12 +9,19 @@ import DoctrineChip from "./DoctrineChip";
 
 interface DeckSlotsProps {
   decks: readonly DeckSlot[];
+  /** Doctrines open on the ladder. */
+  unlocked: readonly Doctrine[];
   onEdit: (slot: number) => void;
   onBack: () => void;
 }
 
 /** Your three decks: each one's name, doctrines and whether it can play. */
-export default function DeckSlots({ decks, onEdit, onBack }: DeckSlotsProps) {
+export default function DeckSlots({
+  decks,
+  unlocked,
+  onEdit,
+  onBack,
+}: DeckSlotsProps) {
   return (
     <main
       data-testid="hp-decks"
@@ -27,7 +35,7 @@ export default function DeckSlots({ decks, onEdit, onBack }: DeckSlotsProps) {
         </p>
         <ul className="flex flex-col gap-3">
           {decks.map((deck, i) => {
-            const problems = deckProblems(deck.cards);
+            const problems = deckProblems(deck.cards, unlocked);
             const isValid = problems.length === 0;
             const played = deck.record.won + deck.record.lost > 0;
             return (

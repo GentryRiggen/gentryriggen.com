@@ -1,8 +1,8 @@
 /**
- * The three preset decks (0.12.0): they fill the deck slots for a new
- * player (and one coming from runs), so a battle is one tap away. Each is
- * legal and has its own way to win; players can edit them. Tuned with the
- * doctrine matrix sim (lib/hardpoint/deck/__tests__/matrix.test.ts).
+ * The preset decks (0.12.0): they fill the deck slots for a new player,
+ * so a battle is one tap away. Each is legal and has its own way to win;
+ * players can edit them. Tuned with the doctrine matrix sim
+ * (lib/hardpoint/deck/__tests__/matrix.test.ts).
  */
 
 import type { CardId } from "../battle/types";
@@ -16,6 +16,25 @@ export interface DeckPreset {
 export function copies(count: number, id: CardId): CardId[] {
   return Array.from({ length: count }, () => id);
 }
+
+/**
+ * Vanguard (0.13.0), the starter: Assault mechs with a little Shadow, the
+ * two doctrines a new player has (Siege unlocks on the ranked ladder).
+ */
+export const VANGUARD: DeckPreset = {
+  name: "Vanguard",
+  cards: [
+    ...copies(2, "scout"),
+    ...copies(2, "strider"),
+    ...copies(2, "lancer"),
+    ...copies(2, "overcharge"),
+    ...copies(2, "brawler"),
+    ...copies(1, "fieldRepair"),
+    ...copies(2, "stalker"),
+    ...copies(1, "emp"),
+    ...copies(1, "scan"),
+  ],
+};
 
 /**
  * Blitz: cheap Assault mechs and Neutral muscle, with a little Siege
@@ -73,9 +92,20 @@ export const LONG_GUNS: DeckPreset = {
   ],
 };
 
-/** The presets, in slot order. */
+/** Every preset (the matrix sim plays them all). */
 export const PRESET_DECKS: readonly DeckPreset[] = [
+  VANGUARD,
   BLITZ,
   GHOST_OPS,
   LONG_GUNS,
+];
+
+/**
+ * A new player's three deck slots, in order: two they can play from the
+ * start, and Blitz, which waits for Siege.
+ */
+export const STARTER_DECKS: readonly DeckPreset[] = [
+  VANGUARD,
+  GHOST_OPS,
+  BLITZ,
 ];
