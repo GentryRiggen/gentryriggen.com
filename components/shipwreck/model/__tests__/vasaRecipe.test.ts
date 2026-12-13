@@ -188,4 +188,16 @@ describe("the Vasa's model", () => {
     expect(site.woodGone).toBe(false);
     expect(site.canvasGone).toBe(true);
   });
+
+  it("has a real normal at every vertex (a zero one is NaN in the shader)", () => {
+    const m = createTitanicModel(vasa, { quality: "high", breakX: null });
+    for (const mesh of meshes(m.handles.root)) {
+      const n = mesh.geometry.getAttribute("normal");
+      if (!n) continue;
+      for (let i = 0; i < n.count; i += 1)
+        expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeGreaterThan(
+          0.5
+        );
+    }
+  });
 });
