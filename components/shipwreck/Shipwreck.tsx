@@ -238,9 +238,10 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // farther back for her 311 m.
   mary: { target: [-20, 0, 12], cam: [-230, -185, 70] },
   // Upright on the floor 32 m down (her wreck sat upright [WP]), her
-  // masts' tops near the surface: from over her port quarter, along her
-  // gun decks to her bow (the Endurance's view, scaled to her).
-  vasa: { target: [-4, 0, 8], cam: [-60, 45, 26] },
+  // masts' tops near the surface: from close over her port quarter (the
+  // harbour's murk hides her from farther), along her carved quarter and
+  // gun decks to her bow.
+  vasa: { target: [0, 0, 8], cam: [-30, 24, 20] },
 };
 
 /**

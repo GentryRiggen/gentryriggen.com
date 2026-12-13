@@ -22,6 +22,7 @@ import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
 import { galeShot, galeView, type GaleShot } from "./galeShots";
+import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import {
@@ -680,7 +681,9 @@ export type ShotId =
   // The Queen Elizabeth's fire in Hong Kong harbour (harbourShots.ts).
   | HarbourShot
   // The Queen Mary's winter gale (galeShots.ts).
-  | GaleShot;
+  | GaleShot
+  // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
+  | VasaShot;
 
 export interface View {
   pos: V3;
@@ -922,7 +925,7 @@ export function cinematicHit(
 /** Which scripted shot plays at `t` (cinematic camera). */
 export function cinematicShot(
   track: Pick<SimTrack, "events" | "brokeAtT" | "sankAtT"> &
-    Partial<Pick<SimTrack, "storm">>,
+    Partial<Pick<SimTrack, "storm" | "frames">>,
   t: number,
   ship: ShipId = "titanic",
   /** False for a run with no holes (the title's calm ship). */
@@ -944,6 +947,7 @@ export function cinematicShot(
   if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "mary") return hit ? galeShot(track, t) : "gale";
+  if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   if (ship === "endurance")
@@ -1645,6 +1649,12 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gale-roll":
     case "gale-on":
       return galeView(shot, ctx);
+    case "vasa-sail":
+    case "vasa-gust":
+    case "vasa-ports":
+    case "vasa-over":
+    case "vasa-gone":
+      return vasaView(shot, ctx);
     case "fog-night":
     case "fog-run-in":
     case "fog-closing":
