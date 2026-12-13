@@ -986,3 +986,31 @@ describe("the Normandie on the title screen (the fire at Pier 88)", () => {
     ).toHaveAccessibleName(/^What happens: the Normandie's wreck, /);
   });
 });
+
+describe("Watch the movie", () => {
+  it("is a big button in the dock that starts the movie", () => {
+    const onMovie = jest.fn();
+    const onRealNight = jest.fn();
+    render(
+      <TitleScreen
+        ship="titanic"
+        onShip={() => {}}
+        onRealNight={onRealNight}
+        onMovie={onMovie}
+        onWhatIf={() => {}}
+      />
+    );
+    const button = screen.getByRole("button", { name: "Watch the movie" });
+    expect(button).toHaveAttribute("data-testid", "shipwreck-movie");
+    expect(button).toHaveTextContent("Watch the movie");
+    expect(button.className).toMatch(/min-h-16/);
+    fireEvent.click(button);
+    expect(onMovie).toHaveBeenCalledTimes(1);
+    expect(onRealNight).not.toHaveBeenCalled();
+  });
+
+  it("is not offered without a handler", () => {
+    title("titanic");
+    expect(screen.queryByTestId("shipwreck-movie")).toBeNull();
+  });
+});

@@ -395,7 +395,9 @@ describe("slow-mo", () => {
       effectiveSpeed({ ...run, hits: Array(7).fill(60), t: 30 }, 1000)
     ).toBe(1);
     expect(effectiveSpeed({ ...run, t: 30 }, 1000)).toBe(100);
-    // No hole (the title's calm ship), and the Titanic's night: as before.
+    // No hole (the title's calm ship), and a track with no first event (no
+    // blow: since 1.48 a hole at the first event is the hit on any ship,
+    // explosion or not; see slowMo.test.ts).
     expect(effectiveSpeed({ ...run, openings: [], t: 5 }, 1000)).toBe(100);
     expect(effectiveSpeed({ ...base, openings: [hole], t: 5 }, 1000)).toBe(100);
   });

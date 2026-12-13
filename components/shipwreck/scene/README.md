@@ -103,24 +103,25 @@ UI only calls actions. Read state in React with
 
 State (`PlaybackState`):
 
-| Field                           | Meaning                                                                                                                                                                                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ship`                          | The ship on the stage (`ShipId`). `start` sets it; `setShip` changes it and drops the run. The scene builds this ship (the rig is keyed by ship: the old model is disposed).                                                                     |
-| `track`                         | The `SimTrack` so far (null before `start`). A new object each pump.                                                                                                                                                                             |
-| `openings`                      | The holes this run started with.                                                                                                                                                                                                                 |
-| `preview`                       | The title's stage (`start(..., { preview: true })`): the storm's sea and her ride run on the wall clock while paused.                                                                                                                            |
-| `computedT`, `done`, `progress` | How far the runner has got (`computedT` = last frame's shown time). Show computed vs not on the timeline.                                                                                                                                        |
-| `t`                             | Shown seconds after the collision (11:40 PM). The clock is `(CLOCK_START_S + t) mod 86400`.                                                                                                                                                      |
-| `realT`                         | Real seconds after the collision at `t` (from the sim's frames). Differs from `t` during the way down (×6): show the real clock from it.                                                                                                         |
-| `playing`, `speed`              | Play state and the chosen speed (1, 10, 30, 100). Playback stops at the end of a finished track.                                                                                                                                                 |
-| `slowMo`                        | True while the cinematic camera holds a slower speed (`slowMoSpeed`: ×1 around the break and the plunge; a storm ship also from her big seas through bow-under, and ×½ as her parts fall; `speed` keeps the choice).                             |
-| `camera`                        | `CameraId`: `orbit` (free), `bridge`, `stern`, `lifeboat`, `underwater`, `cinematic`, `walk`, `dive`. Starts `orbit`. `dive` only through `startDive` (`setCamera("dive")` is ignored; the picker leaves it out).                                |
-| `dive`                          | The dive: `phase` (`off`, `down` the way down, `on`), `from` (`end` or `wreck`: where Back up returns), `seq` (bumped per dive: the runner rebuilds), `found` (her ship's found ids), `lastFound` (`{ id, n }`, `n` counting this dive's finds). |
-| `quality`                       | `high` / `medium` / `low`. Starts `medium`; the PerformanceMonitor steps it (reflection only at high; never up on touch devices). The ship models are always built at `MODEL_QUALITY` (`ShipRig.tsx`), so a step never rebuilds them.            |
-| `xray`                          | The cutaway on/off.                                                                                                                                                                                                                              |
-| `place`, `placeWaterM`          | The selected place and the water over its floor (m, live, ±5 cm; `waterHereText(m)` words it).                                                                                                                                                   |
-| `snapId`, `flyId`, `flyView`    | Internal: bumps the camera rig reads.                                                                                                                                                                                                            |
-| `speedTouchedAt`                | When the player last chose a speed (wall seconds).                                                                                                                                                                                               |
+| Field                           | Meaning                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ship`                          | The ship on the stage (`ShipId`). `start` sets it; `setShip` changes it and drops the run. The scene builds this ship (the rig is keyed by ship: the old model is disposed).                                                                                                    |
+| `track`                         | The `SimTrack` so far (null before `start`). A new object each pump.                                                                                                                                                                                                            |
+| `openings`                      | The holes this run started with.                                                                                                                                                                                                                                                |
+| `preview`                       | The title's stage (`start(..., { preview: true })`): the storm's sea and her ride run on the wall clock while paused.                                                                                                                                                           |
+| `computedT`, `done`, `progress` | How far the runner has got (`computedT` = last frame's shown time). Show computed vs not on the timeline.                                                                                                                                                                       |
+| `t`                             | Shown seconds after the collision (11:40 PM). The clock is `(CLOCK_START_S + t) mod 86400`.                                                                                                                                                                                     |
+| `realT`                         | Real seconds after the collision at `t` (from the sim's frames). Differs from `t` during the way down (×6): show the real clock from it.                                                                                                                                        |
+| `playing`, `speed`              | Play state and the chosen speed (1, 10, 30, 100). Playback stops at the end of a finished track.                                                                                                                                                                                |
+| `slowMo`                        | True while the cinematic camera holds a slower speed (`slowMoSpeed` from `slowMoWindows`: ×1 around the hit, each funnel's fall, the break, the plunge and keel up; a storm ship also from her big seas through bow-under, and ×½ as her parts fall; `speed` keeps the choice). |
+| `movie`                         | Movie mode ("Watch the movie", 1.49): the cinematic camera with the HUD tucked away, letterbox bars and chapter cards (`ui/MovieOverlay.tsx`). `setMovie(on)`; off by itself whenever the camera is not cinematic (a touch hands control back).                                 |
+| `camera`                        | `CameraId`: `orbit` (free), `bridge`, `stern`, `lifeboat`, `underwater`, `cinematic`, `walk`, `dive`. Starts `orbit`. `dive` only through `startDive` (`setCamera("dive")` is ignored; the picker leaves it out).                                                               |
+| `dive`                          | The dive: `phase` (`off`, `down` the way down, `on`), `from` (`end` or `wreck`: where Back up returns), `seq` (bumped per dive: the runner rebuilds), `found` (her ship's found ids), `lastFound` (`{ id, n }`, `n` counting this dive's finds).                                |
+| `quality`                       | `high` / `medium` / `low`. Starts `medium`; the PerformanceMonitor steps it (reflection only at high; never up on touch devices). The ship models are always built at `MODEL_QUALITY` (`ShipRig.tsx`), so a step never rebuilds them.                                           |
+| `xray`                          | The cutaway on/off.                                                                                                                                                                                                                                                             |
+| `place`, `placeWaterM`          | The selected place and the water over its floor (m, live, ±5 cm; `waterHereText(m)` words it).                                                                                                                                                                                  |
+| `snapId`, `flyId`, `flyView`    | Internal: bumps the camera rig reads.                                                                                                                                                                                                                                           |
+| `speedTouchedAt`                | When the player last chose a speed (wall seconds).                                                                                                                                                                                                                              |
 
 Actions: `start(spec, openings, { portholesOpen? })`, `setShip(id)`,
 `pump(budgetMs?)`, `tick(dt, nowS)`,
@@ -140,7 +141,26 @@ else changes; `ShipRig` repaints the built models live: model README,
 
 Helpers: `phaseAt(track, t)` (`settling`, `lifeboats`, `final-plunge`,
 `breakup`, `descent`, `wreck`, `afloat`), `eventsSeen(track, t)`,
-`realTimeAt(track, t)`, `effectiveSpeed`, `inSlowMoWindow`.
+`realTimeAt(track, t)`, `effectiveSpeed`, `inSlowMoWindow`,
+`slowMoWindows`.
+
+**Slow motion at the big moments (every ship).** The cinematic camera
+plays the night faster than real, but drops to ×1 around its big moments
+and then goes back to the chosen pace. `slowMoWindows(track, run)` lists
+them, each with its reason. The hit is 20 s before the first event to
+20 s after it (or after the last torpedo's hit), on any ship whose hole
+opens with that first event: an iceberg, torpedo, mine, rocks, collision
+or bomb. A ship with her own hit times (the Carpathia, the Arizona) gets a
+window round each one instead. Each funnel's fall: 6 s before to 10 s
+after. The break: 30 s before to 45 s after; the plunge: 45 s before to
+15 s after. Keel up: 30 s before to 8 s after (a wave ship's roll starts
+at her wave). A storm ship adds her big seas at ×1 and her parts' fall at
+×½. Where windows overlap, the slowest wins. Stories with no hole at
+their start (the Carnival Triumph adrift, the Endurance's slow squeeze, a
+title preview) get no hit window, so a days-long story is never held at
+×1 for long. A speed the player touched in the last 10 s always wins, and
+other cameras play at the chosen speed. Only the shown time's pace
+changes: the sim, the track and the runner are never touched.
 
 Lists for buttons: `CAMERA_IDS` (`lib/shipwreck/types.ts`),
 `PLACES_BY_SHIP[ship]` and `placeFor(ship, id)` (label, fact, position;
@@ -229,7 +249,32 @@ shot framed for landscape still fits the ship.
 - **cinematic**: shots keyed to the track's events (`cinematicShot`):
   establishing, along the hull, the lifeboat view from the first rocket,
   wide starboard after the last boat, the break, the plunge from the boats,
-  follow the bow, the wreck. Critically damped between shots.
+  follow the bow, the wreck. Shots cut, never drift (`movieCamera.ts`,
+  `stepCut`): a new shot dips to black and back in `CUT_DIP_S` (0.35 s,
+  wall time, `runtime.movieDip`, drawn by the movie overlay); the old shot
+  keeps tracking her until the darkest moment, then the camera jumps
+  (springs and the giant's pull-back reset). Another change mid-dip cuts
+  to the latest shot once, or turns the dip round from its darkness: no
+  flicker. A seek, reduced motion and the Poseidon's keel-up hand-over cut
+  plainly. Within a shot the camera is critically damped toward it (her
+  moving) and lives a little (`shotKind`, `shotMove`, wall time since the
+  cut, bounded so the paused title never wanders): `establishing` (each
+  story's opening) pushes in up to 10% over 20 s; `along` (along-hull)
+  slides with her camera and target up to 10% of the distance (≤ 30 m)
+  toward her bow; `wreck` (the wreck, on-floor, `*-wreck`, `*-under`,
+  `*-floor`, dives, any camera under the sea) swings ±10° round its
+  target over 50 s at its own height; `water` (lifeboat, boats, any
+  camera within 8 m above the sea) pushes in 5% and sways as if held in a
+  boat (≤ 12 cm up, 8 cm across, the aim ±0.14°, 0.2–0.5 Hz); `aboard`
+  (deck, astern) only sways; any other shot pushes in 6% and cranes up
+  3% (≤ 4 m). A giant's framed view never pushes in: it pulls back 4%
+  (and slides 3%, swings ±5°), so she still fits. Each moved camera keeps
+  over the floor (3 m), on its own side of the sea's surface and out of
+  her hull boxes (1 m margin); where it would not, the move stops at the
+  edge (`settleMove`) and grows back at 25%/s. An impact
+  (`runtime.shake(0–1)`) kicks the camera up to 25 cm and its aim up to
+  0.23° (× strength²), dying away linearly in 0.5 s. Reduced motion: no
+  dip, no moves, no sway, no shake.
   In a crossover a story's shots stand back by `crossoverScale` (her size
   over the story ship's, at most 2.2). The giants (the Icon class and the
   Wonder, `framesBySize`) are framed by their own size instead
@@ -253,6 +298,20 @@ shot framed for landscape still fits the ship.
   The cinematic camera plays her hit at ×1 for its first 20 s
   (`inHitWindow`). Her boat camera is off the starboard quarter (her boats
   got away from that side); bridge and stern views are hers.
+- **Movie mode** (1.49, "Watch the movie" on the title's dock): the real
+  night on the cinematic camera with `playback.movie` on. The HUD is
+  hidden; `ui/MovieOverlay.tsx` draws thin letterbox bars (8vh plus the
+  safe-area inset on each edge) and a chapter card at each story beat
+  (`movieChapters` in `lib/shipwreck/movie.ts`: the clock plus 1–5 big
+  plain words, only where the story's own caption speaks of that event,
+  at least 30 shown s apart, 10 s inside a slow-mo window, at most 8; in
+  0.4 s, held 2.5 s, out 0.6 s; no fade with reduced motion). A
+  transparent layer over it all takes any touch (or Escape) and calls
+  `takeControl()`: the free camera, the HUD back, movie off. The end card
+  turns movie off. `CutDip` (the same file) draws `runtime.movieDip` over
+  the canvas on every screen. Every story ship's real night gives at
+  least 3 chapters (`lib/shipwreck/__tests__/movieNights.test.ts`, sims
+  lane).
 - **walk** (first person, the Titanic and the Lusitania): the eyes 1.6 m
   over her deck (straight up from the feet, so a list never tilts the
   view; yaw and pitch are the player's look only, no roll, no head bob),

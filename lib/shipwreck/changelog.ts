@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.49.0",
+    date: "2026-12-12",
+    title: "Watch the movie",
+    highlights: [
+      "A new Watch the movie button on the title screen. It plays her real story like a film, with the buttons tucked away so you can just watch",
+      "The movie camera now cuts from shot to shot with a quick blink to black, like a real film, instead of sliding slowly across the sea",
+      "Inside each shot the camera moves a little: it creeps closer at the start, slides along her side, circles slowly round the wreck, and bobs gently when it sits low on the water like a lifeboat",
+      "Black film bars at the top and bottom, and a big card at each part of the story with the time and a few words, like 11:40 PM Iceberg! or A funnel falls",
+      "The big moments slow down for every ship: the hit, a funnel falling, the ship breaking in two, the last plunge and rolling over all play at real speed, then the movie speeds up again",
+      "Touch the screen at any time to take the camera yourself and get the buttons back",
+    ],
+  },
+  {
     version: "1.47.0",
     date: "2026-12-12",
     title: "The Queen Elizabeth and the fire in Hong Kong harbour",

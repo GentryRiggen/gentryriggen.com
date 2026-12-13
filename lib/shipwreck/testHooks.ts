@@ -93,6 +93,8 @@ export interface ScenePlaybackInfo {
   playing: boolean;
   speed: number;
   slowMo: boolean;
+  /** Movie mode ("Watch the movie"): the game's hooks only (not `?scene`). */
+  movie?: boolean;
   done: boolean;
   computedT: number;
   progress: number;
@@ -246,6 +248,8 @@ export interface ShipwreckGameHooks {
    *  "britannic"). */
   ship(): string;
   startReal(): void;
+  /** "Watch the movie": her real run in movie mode, as its button does. */
+  startMovie(): void;
   /**
    * Starts a What if with these spots chosen (compartments open; a torpedo
    * or mine ship: where they hit; a storm ship: her leaking hatches, vents

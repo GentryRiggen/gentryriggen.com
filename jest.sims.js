@@ -54,6 +54,7 @@ module.exports = [
   "lib/ever-onward/universes/smile/__tests__/town.test.ts",
   "lib/ever-onward/universes/smile/__tests__/world.test.ts",
   "lib/plane-builder/balance/__tests__/balance.test.ts",
+  "lib/shipwreck/__tests__/movieNights.test.ts",
   "lib/shipwreck/__tests__/normandieEnds.test.ts",
   "lib/shipwreck/dive/__tests__/lieSims.test.ts",
   "lib/shipwreck/dive/__tests__/subSims.test.ts",

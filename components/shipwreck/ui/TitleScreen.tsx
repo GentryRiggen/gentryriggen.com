@@ -61,6 +61,11 @@ interface TitleScreenProps {
   /** A ship crash has been played: its card's "New!" is gone (1.34.1). */
   rammedOnce?: boolean;
   onRealNight: () => void;
+  /**
+   * "Watch the movie": the same run as Play, filmed by the movie camera
+   * with the HUD tucked away until a touch.
+   */
+  onMovie?: () => void;
   onWhatIf: () => void;
   /** Line them up: every ship side by side at her real size. */
   onLineUp?: () => void;
@@ -174,6 +179,7 @@ export default function TitleScreen({
   onRammer,
   rammedOnce = true,
   onRealNight,
+  onMovie,
   onWhatIf,
   onLineUp,
   livery = null,
@@ -471,7 +477,13 @@ export default function TitleScreen({
             </div>
           ))}
         </div>
-        <div className="flex w-full max-w-xl flex-wrap items-center sm:w-auto sm:max-w-none short:w-auto short:max-w-none justify-center gap-2 pb-2 sm:flex-nowrap sm:gap-3 short:flex-nowrap short:pb-1">
+        {/* What to do: one row on a wide or short screen; on a phone or an
+            upright iPad the movie button wraps onto a row of its own. */}
+        <div
+          className={`flex w-full max-w-xl flex-wrap items-center justify-center gap-2 pb-2 sm:w-auto sm:max-w-none sm:gap-3 short:w-auto short:max-w-none short:pb-1 ${
+            onMovie ? "lg:flex-nowrap" : "sm:flex-nowrap"
+          } short:flex-nowrap`}
+        >
           <button
             type="button"
             data-testid="shipwreck-real-night"
@@ -539,6 +551,20 @@ export default function TitleScreen({
                 onStyledSeen={onStyledSeen}
               />
             </div>
+          )}
+          {onMovie && (
+            // A round button on a short screen (a phone on its side), where
+            // the row has no room for the words.
+            <button
+              type="button"
+              data-testid="shipwreck-movie"
+              aria-label="Watch the movie"
+              onClick={onMovie}
+              className={`${SECONDARY} w-full px-4 sm:w-auto sm:px-7 short:w-16 short:shrink-0 short:px-0`}
+            >
+              <Icon name="cinematic" className="size-7 shrink-0 sm:size-8" />
+              <span className="short:hidden">Watch the movie</span>
+            </button>
           )}
         </div>
       </div>

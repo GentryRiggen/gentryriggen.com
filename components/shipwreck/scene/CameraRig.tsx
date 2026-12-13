@@ -18,7 +18,11 @@ import { OrbitControls } from "three-stdlib";
 import { placeFor } from "@/lib/shipwreck/places";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { storyIdOf, type ShipSpec } from "@/lib/shipwreck/ships/types";
-import { createFrame, sampleTrackInto } from "@/lib/shipwreck/sim/track";
+import {
+  createFrame,
+  sampleTrackInto,
+  type BodyPose,
+} from "@/lib/shipwreck/sim/track";
 import { partAt } from "@/lib/shipwreck/xray";
 import {
   FITZGERALD_WIDE_SHOTS,
@@ -71,6 +75,19 @@ import { torpedoHole, trackSideY } from "./Torpedo";
 import { DIVE_FOV, DIVE_NEAR_M, diveFar } from "./diveCamera";
 import { insideFov, viewDirection, WALK_OUTSIDE_FOV } from "./walkCamera";
 import { sceneSettingsFor } from "./settings";
+import {
+  createCut,
+  decayShake,
+  insideBoxes,
+  resetCut,
+  sameSideOfSea,
+  settleMove,
+  shakeOffset,
+  shotKind,
+  shotMove,
+  stepCut,
+  type ShotKind,
+} from "./movieCamera";
 
 /**
  * Every camera. `orbit` is the free camera: one finger orbits, pinch or the
@@ -90,6 +107,11 @@ interface Fly {
 }
 
 const FLY_DISTANCE = 26;
+const PARTS: readonly PartName[] = ["whole", "bow", "stern"];
+const ORIGIN: readonly number[] = [0, 0, 0];
+const UNIT_X: readonly number[] = [1, 0, 0];
+/** A cinematic move cut short (into her) grows back this fast (share/s). */
+const MOVE_REGROW = 0.25;
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_PX = 28;
 
@@ -152,6 +174,12 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     dir: [0, 0, 0] as V3,
     /** Whether the dive's lens is on (the scene's goes back when it ends). */
     diveLens: false,
+    /** The cinematic cut (dip to black) running now (`movieCamera.ts`). */
+    cut: createCut(),
+    /** The shot's move: its kind, when it began (wall s), its share now. */
+    kind: "default" as ShotKind,
+    moveAt: 0,
+    moveScale: 1,
   });
   const reducedMotion = useMemo(
     () =>
@@ -192,6 +220,23 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       inv: new Matrix4(),
       localRay: new Ray(),
       box: new Box3(),
+    }),
+    []
+  );
+  // The cinematic camera's moves and shake (no allocation per frame).
+  const movie = useMemo(
+    () => ({
+      unmoved: { pos: [0, 0, 0], target: [0, 0, 0] } as View,
+      moved: { pos: [0, 0, 0], target: [0, 0, 0] } as View,
+      settled: { pos: [0, 0, 0], target: [0, 0, 0] } as View,
+      along: [0, 0, 0] as V3,
+      a: [0, 0, 0] as V3,
+      b: [0, 0, 0] as V3,
+      ship: [0, 0, 0] as V3,
+      shakePos: [0, 0, 0],
+      shakeAim: [0, 0, 0],
+      /** The unmoved camera is inside her already (on her deck). */
+      unmovedInside: false,
     }),
     []
   );
@@ -386,6 +431,11 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       flyToPlace();
     }
     const d = Math.min(0.1, dt);
+    // The movie dip and the shake: only the cinematic camera writes a dip;
+    // a shake dies away in 0.5 s (none with reduced motion).
+    runtime.movieDip = 0;
+    runtime.shakeLevel = reducedMotion ? 0 : decayShake(runtime.shakeLevel, dt);
+    if (p.camera !== "cinematic") resetCut(s.cut);
 
     if (s.diveLens && p.camera !== "dive") {
       // The dive ended: the scene's own lens (the Canvas's), not whatever
@@ -625,10 +675,18 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                               : story === "doria"
                                 ? "doria-night"
                                 : "establishing";
-        // Reduced motion: cut between the shots instead of flying.
-        if (reducedMotion && shot !== s.shot) cut = true;
-        s.shot = shot;
-        view = shotView(shot, ctx);
+        // A new shot dips to black and back (the old one holds until the
+        // darkest moment); reduced motion or a seek: a plain cut.
+        stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);
+        if (s.cut.cutNow) cut = true;
+        runtime.movieDip = s.cut.dip;
+        s.shot = s.cut.shown;
+        view = shotView(s.shot as ShotId, ctx);
+        if (s.cut.cutNow) {
+          s.kind = shotKind(s.shot, view);
+          s.moveAt = state.clock.elapsedTime;
+          s.moveScale = 1;
+        }
       }
       // Keel up, the cameras that stand on her or by her hand over to the
       // free camera (the Poseidon), from her keel-up shot: never upside
@@ -638,6 +696,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       if (handOver) {
         view = shotView("poseidon-keel", ctx);
         cut = true;
+        runtime.movieDip = 0;
+        resetCut(s.cut);
       }
       if (snap || cut) {
         s.pos = [...view.pos];
@@ -686,12 +746,58 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
           snap || cut ? want : want + (s.back - want) * Math.exp(-2.5 * d);
         back = s.back;
       }
-      camera.position.set(
-        s.tgt[0] + (s.pos[0] - s.tgt[0]) * back,
-        s.pos[1],
-        s.tgt[2] + (s.pos[2] - s.tgt[2]) * back
-      );
-      controls.target.set(s.tgt[0], s.tgt[1], s.tgt[2]);
+      const u = movie.unmoved;
+      u.pos[0] = s.tgt[0] + (s.pos[0] - s.tgt[0]) * back;
+      u.pos[1] = s.pos[1];
+      u.pos[2] = s.tgt[2] + (s.pos[2] - s.tgt[2]) * back;
+      u.target[0] = s.tgt[0];
+      u.target[1] = s.tgt[1];
+      u.target[2] = s.tgt[2];
+      u.framed = view.framed;
+      let shown: View = u;
+      if (p.camera === "cinematic" && !handOver && !reducedMotion) {
+        // The life inside the shot (slow, bounded), never into her,
+        // through the floor or across the sea's surface.
+        const wall = state.clock.elapsedTime;
+        const along = s.kind === "along" ? headingOf(frame.bodies[0]) : null;
+        shotMove(
+          u,
+          s.kind,
+          wall - s.moveAt,
+          wall,
+          { framed: view.framed === true || giant, along },
+          movie.moved
+        );
+        movie.unmovedInside = insideHer(u.pos);
+        s.moveScale = settleMove(
+          u,
+          movie.moved,
+          Math.min(1, s.moveScale + MOVE_REGROW * d),
+          moveOk,
+          movie.settled
+        );
+        shown = movie.settled;
+        // An impact's kick (`runtime.shake`).
+        if (runtime.shakeLevel > 0) {
+          shakeOffset(
+            runtime.shakeLevel,
+            wall,
+            Math.hypot(
+              shown.pos[0] - shown.target[0],
+              shown.pos[1] - shown.target[1],
+              shown.pos[2] - shown.target[2]
+            ),
+            movie.shakePos,
+            movie.shakeAim
+          );
+          for (let i = 0; i < 3; i += 1) {
+            shown.pos[i] += movie.shakePos[i];
+            shown.target[i] += movie.shakeAim[i];
+          }
+        }
+      }
+      camera.position.set(shown.pos[0], shown.pos[1], shown.pos[2]);
+      controls.target.set(shown.target[0], shown.target[1], shown.target[2]);
       camera.lookAt(controls.target);
       reanchor();
       if (handOver) p.takeControl();
@@ -710,7 +816,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       : clampAboveFloor(tp, SEA_DEPTH, 1);
     controls.target.set(t2[0], t2[1], t2[2]);
     if (!p.xray && frame && p.camera === "orbit") {
-      for (const n of ["whole", "bow", "stern"] as PartName[]) {
+      for (const n of PARTS) {
         const g = runtime.part(n);
         if (!g) continue;
         const pose = frame.bodies.find((b) => b.part === n) ?? frame.bodies[0];
@@ -746,6 +852,41 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     }
     runtime.underwater = camera.position.y < sea.atCamera;
   }, -1);
+
+  /** Her heading on the sea (three.js, horizontal), into scratch. */
+  function headingOf(pose: BodyPose | undefined): V3 | null {
+    if (!pose) return null;
+    shipToThreeInto(pose, ORIGIN, movie.a);
+    shipToThreeInto(pose, UNIT_X, movie.b);
+    movie.along[0] = movie.b[0] - movie.a[0];
+    movie.along[1] = 0;
+    movie.along[2] = movie.b[2] - movie.a[2];
+    return movie.along;
+  }
+
+  /** Whether a three.js point is inside her hull boxes (any part). */
+  function insideHer(pt: readonly number[]): boolean {
+    for (const n of PARTS) {
+      const g = runtime.part(n);
+      if (!g) continue;
+      const l = g.worldToLocal(tmp.a.set(pt[0], pt[1], pt[2]));
+      // Local three axes to ship frame.
+      movie.ship[0] = l.x;
+      movie.ship[1] = -l.z;
+      movie.ship[2] = l.y;
+      if (insideBoxes(movie.ship, boxes, 1)) return true;
+    }
+    return false;
+  }
+
+  /** A moved cinematic camera: over the floor, its own side of the sea,
+   *  and not into her (unless the shot itself stands in her, on deck). */
+  function moveOk(pt: V3, unmovedPos: V3): boolean {
+    const floor = ground ? ground(pt[0], pt[2]) : -SEA_DEPTH;
+    if (pt[1] < floor + 3) return false;
+    if (!sameSideOfSea(pt[1], unmovedPos[1])) return false;
+    return movie.unmovedInside || !insideHer(pt);
+  }
 
   return null;
 }
