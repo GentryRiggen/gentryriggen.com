@@ -206,6 +206,12 @@ export interface SimOptions {
   /** Her people aboard (`spec.troops`): false takes them off
    *  (`withoutTroops`). Default true. */
   troops?: boolean;
+  /** Her extra ballast stowed (`spec.ballast`, the Vasa's What if "More
+   *  ballast"): `withBallast`. Default false. */
+  ballast?: boolean;
+  /** The wind's gusts (`spec.heel.wind.gusts`): false leaves the steady
+   *  breeze alone (`withoutGusts`). Default true. */
+  gusts?: boolean;
 }
 
 /**
@@ -222,6 +228,38 @@ export function withoutTroops(spec: ShipSpec): ShipSpec {
     displacementT: d,
     kg: (spec.displacementT * spec.kg - tr.massT * tr.z) / d,
     troops: undefined,
+  };
+}
+
+/**
+ * Her spec with her extra ballast stowed (`spec.ballast`, a What if): its
+ * mass on her displacement at its height, her KG recomputed (at her `lcg`,
+ * so her trim is unchanged), and the stone's own room taken out of its
+ * space (that space's `permeability` the one her file worked out). A ship
+ * with none: as she is.
+ */
+export function withBallast(spec: ShipSpec): ShipSpec {
+  const b = spec.ballast;
+  if (!b) return spec;
+  const d = spec.displacementT + b.massT;
+  return {
+    ...spec,
+    displacementT: d,
+    kg: (spec.displacementT * spec.kg + b.massT * b.z) / d,
+    compartments: spec.compartments.map((c) =>
+      c.id === b.compartmentId ? { ...c, permeability: b.permeability } : c
+    ),
+    ballast: undefined,
+  };
+}
+
+/** Her spec with the steady breeze alone (`SimOptions.gusts: false`). */
+export function withoutGusts(spec: ShipSpec): ShipSpec {
+  const wind = spec.heel?.wind;
+  if (!wind?.gusts) return spec;
+  return {
+    ...spec,
+    heel: { ...spec.heel, wind: { ...wind, gusts: undefined } },
   };
 }
 
@@ -263,10 +301,12 @@ export function whatIfSpots(spec: ShipSpec): string[] {
   // A fire's What if is the water and the sea cocks (`SimOptions`), no spots.
   // Nothing opened an adrift ship's hull (the Carnival Triumph): none.
   // The ice's squeeze (the Endurance): its What if is `iceLetsGo`.
+  // The wind (the Vasa): her What if is her gunports, ballast and gusts.
   if (
     spec.cause === "fire" ||
     spec.cause === "adrift" ||
-    spec.cause === "crushed"
+    spec.cause === "crushed" ||
+    spec.cause === "gust"
   )
     return [];
   if (spec.cause === "storm") {
@@ -306,8 +346,10 @@ export function whatIfOpenings(
   // are the ice's (the Endurance's seams, opened by the squeeze).
   if (spec.cause === "fire" || spec.cause === "crushed")
     return [...spec.realNight];
-  // Adrift (the Carnival Triumph): nothing opens her hull, whatever is chosen.
-  if (spec.cause === "adrift") return [];
+  // Adrift (the Carnival Triumph): nothing opens her hull, whatever is
+  // chosen. Nor does the wind (the Vasa): her open gunports are her
+  // `portholes`, opened by `portholesOpen`.
+  if (spec.cause === "adrift" || spec.cause === "gust") return [];
   if (spec.cause === "storm") return stormOpenings(spec, ids);
   if (spec.cause === "torpedo")
     return spec.torpedo
@@ -430,7 +472,8 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
   if (
     spec.cause === "fire" ||
     spec.cause === "adrift" ||
-    spec.cause === "crushed"
+    spec.cause === "crushed" ||
+    spec.cause === "gust"
   )
     return [];
   // An air raid's real spot: where the big bomb struck.
@@ -947,7 +990,8 @@ function settle(w: World): void {
       -Infinity,
       null,
       PUMP_DEPTH_M,
-      windHeel(w.spec, body.yaw)
+      // The steady breeze only: her gusts come after the first event.
+      windHeel(w.spec, body.yaw, body.roll)
     );
   else stepFloat(body, SIM_STEP_S, false, 0);
   w.settleLeft -= SIM_STEP_S;
@@ -1558,19 +1602,70 @@ function musterHeel(spec: ShipSpec, t: number): number {
   return -u * m.massT * 1000 * GRAV * m.y;
 }
 
+/** Smoothstep on 0..1 (clamped). */
+function smooth01(u: number): number {
+  const v = u <= 0 ? 0 : u >= 1 ? 1 : u;
+  return v * v * (3 - 2 * v);
+}
+
+/**
+ * The wind's speed (knots) at shown second t (`spec.heel.wind`): the
+ * steady breeze, or the strongest gust then (each a smoothstep rise from
+ * the breeze to its top speed, a hold, and a smoothstep fall). Null t: the
+ * breeze alone (the settle). Exported for its test.
+ */
+export function windKnAt(
+  wind: NonNullable<NonNullable<ShipSpec["heel"]>["wind"]>,
+  t: number | null
+): number {
+  let kn = wind.kn;
+  if (t === null || !wind.gusts) return kn;
+  for (const g of wind.gusts) {
+    const u = t - g.t;
+    if (u <= 0) continue;
+    const share =
+      u < g.riseS
+        ? smooth01(u / g.riseS)
+        : u < g.riseS + g.holdS
+          ? 1
+          : 1 - smooth01((u - g.riseS - g.holdS) / g.fallS);
+    kn = max(kn, wind.kn + (g.kn - wind.kn) * share);
+  }
+  return kn;
+}
+
 /**
  * The wind's heeling moment (`spec.heel.wind`, N·m, + to starboard) on a
- * hull heading `yaw`: ½ ρ_air C_d A V² · cos β |cos β| · h, β the wind's
- * angle off her beam (cos β = sin α, α its bearing from her bow).
+ * hull heading `yaw`, heeled `roll`, at shown second t (null: the settle,
+ * the breeze alone): ½ ρ_air C_d A V(t)² · cos β |cos β| · h, β the wind's
+ * angle off her beam (cos β = sin α, α its bearing from her bow), times
+ * cosⁿ(roll) with her `heelPower` n, 0 past her beam ends (her sails in
+ * the sea; no factor without a `heelPower`). Exported for its test.
  */
-function windHeel(spec: ShipSpec, yaw: number): number {
+export function windHeel(
+  spec: ShipSpec,
+  yaw: number,
+  roll: number,
+  t: number | null = null
+): number {
   const wind = spec.heel?.wind;
   if (!wind) return 0;
-  const v = wind.kn * KNOT_MS;
+  const v = windKnAt(wind, t) * KNOT_MS;
   const s = sin(wind.fromDeg * DEG - yaw);
-  return (
-    0.5 * AIR_DENSITY * wind.cd * wind.areaM2 * v * v * s * abs(s) * wind.leverM
-  );
+  const m =
+    0.5 *
+    AIR_DENSITY *
+    wind.cd *
+    wind.areaM2 *
+    v *
+    v *
+    s *
+    abs(s) *
+    wind.leverM;
+  // Past her beam ends her sails and side are in the sea: no wind on them.
+  return wind.heelPower === undefined
+    ? m
+    : m * Math.pow(max(0, cos(roll)), wind.heelPower);
 }
 
 const pathBuf: [number, number, number, number] = [0, 0, 0, 0];
@@ -1646,8 +1741,8 @@ function portholeOpenings(
           o: {
             x,
             y: sign * hullHalfBreadth(hull, x, z),
-            zLow: z - PORTHOLE_HEIGHT_M / 2,
-            zHigh: z + PORTHOLE_HEIGHT_M / 2,
+            zLow: z - (row.heightM ?? PORTHOLE_HEIGHT_M) / 2,
+            zHigh: z + (row.heightM ?? PORTHOLE_HEIGHT_M) / 2,
             area: (row.openM2PerM * len) / parts,
           },
         });
@@ -3156,7 +3251,7 @@ function step(w: World): void {
           floorFor(w, b),
           w.sea,
           w.pumpDepth,
-          (spec.heel?.wind ? windHeel(spec, b.yaw) : 0) +
+          (spec.heel?.wind ? windHeel(spec, b.yaw, b.roll, w.t) : 0) +
             (spec.heel?.muster ? musterHeel(spec, w.t) : 0) +
             (w.blow && b.part === "whole" ? blowHeel(w, b, dt) : 0),
           hinge !== null
@@ -3191,9 +3286,13 @@ function step(w: World): void {
             w.girderState
           );
         }
+        // Her cells forward of midships all under (a ship of one space
+        // from stern to stem, the Vasa's, has none: never by this test).
+        const fwdCells = b.cells.filter((c) => c.slice.xFrom >= 0);
         if (
           b.part === "whole" &&
-          b.cells.filter((c) => c.slice.xFrom >= 0).every((c) => c.zMax < 0)
+          fwdCells.length > 0 &&
+          fwdCells.every((c) => c.zMax < 0)
         )
           once(w, "bow-under", "bow-under");
         if (b.top < -0.5) {
@@ -3298,7 +3397,8 @@ function step(w: World): void {
             w.spec.cause === "fire" ||
             w.spec.cause === "bomb" ||
             w.spec.cause === "adrift" ||
-            w.spec.cause === "crushed") &&
+            w.spec.cause === "crushed" ||
+            w.spec.cause === "gust") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&
@@ -3691,9 +3791,19 @@ export function createSimRunner(
   shownOpts: SimOptions = {}
 ): SimRunner {
   // Lapse physics: her clock's inputs, the track re-timed (`lapseRun`);
-  // her people taken off first (`SimOptions.troops`).
+  // her people taken off first (`SimOptions.troops`), her extra ballast
+  // stowed (`SimOptions.ballast`) and her gusts left out
+  // (`SimOptions.gusts`) if the run asks.
+  const loaded =
+    shownOpts.ballast === true ? withBallast(shownSpec) : shownSpec;
   const { spec, openings, opts, shown } = lapseRun(
-    shownOpts.troops === false ? withoutTroops(shownSpec) : shownSpec,
+    shownOpts.gusts === false
+      ? withoutGusts(
+          shownOpts.troops === false ? withoutTroops(loaded) : loaded
+        )
+      : shownOpts.troops === false
+        ? withoutTroops(loaded)
+        : loaded,
     shownOpenings,
     shownOpts
   );

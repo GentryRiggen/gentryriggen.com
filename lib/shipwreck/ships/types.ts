@@ -32,7 +32,8 @@ export type ShipId =
   | "doria"
   | "stockholm"
   | "elizabeth"
-  | "mary";
+  | "mary"
+  | "vasa";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -187,6 +188,29 @@ export interface PortholeRow {
    * cell, a bunker's shell).
    */
   inboard?: boolean;
+  /**
+   * Each opening's height (m), centred on `z`: a gunport is taller than a
+   * porthole (the Vasa's, 0.6 m square). Missing: PORTHOLE_HEIGHT_M
+   * (0.4 m, every earlier ship).
+   */
+  heightM?: number;
+}
+
+/**
+ * A gust (`ShipSpec.heel.wind.gusts`, the Vasa's): the wind's speed eases
+ * up from the breeze's (`wind.kn`) to `kn` over `riseS` from shown `t`,
+ * holds there for `holdS`, and eases back down over `fallS` (each ease a
+ * smoothstep, so the speed has no corners). Where two overlap, the
+ * stronger wins.
+ */
+export interface Gust {
+  /** Shown s the wind begins to rise. */
+  t: number;
+  riseS: number;
+  holdS: number;
+  fallS: number;
+  /** The gust's top speed (knots). */
+  kn: number;
 }
 
 /**
@@ -609,6 +633,21 @@ export interface ShipSpec {
    * plays (they are her load, not her story's). Missing: none.
    */
   troops?: { massT: number; z: number };
+  /**
+   * Extra ballast a What if can stow in her (the Vasa's "More ballast":
+   * stone low in her hold): `SimOptions.ballast` adds `massT` at `z` (m
+   * over the keel; at her `lcg`, so her trim is unchanged) to her
+   * displacement and KG (`withBallast`), and the stone's own volume is
+   * taken out of space `compartmentId`'s permeability, which becomes
+   * `permeability` (worked out in her file from her hull). She carries it
+   * only in the What if, in every story. Missing: none.
+   */
+  ballast?: {
+    massT: number;
+    z: number;
+    compartmentId: string;
+    permeability: number;
+  };
   stations: readonly HullStation[]; // ≥ 41 stations, aft to fwd, the full hull to the top of the shelter deck
   sheerZ: (x: number) => number; // height of the uppermost continuous deck edge at x
   /**
@@ -746,7 +785,10 @@ export interface ShipSpec {
     | "adrift"
     /** The pack ice squeezed her until her seams opened, held her up full
      *  of water for weeks, then let her go (the Endurance). */
-    | "crushed";
+    | "crushed"
+    /** Nothing opened her hull: gusts of wind on her sails heeled her
+     *  until the sea poured in through her open gunports (the Vasa). */
+    | "gust";
   /**
    * The Carnival Triumph's What if "The fire never starts" (her R11), on an
    * `"adrift"` story's spec only (`fireNeverStartsSpec`): no fire, her
@@ -1015,10 +1057,31 @@ export interface ShipSpec {
   heel?: {
     wind?: {
       fromDeg: number;
+      /** The steady breeze (knots): the settle's, and between gusts. */
       kn: number;
       areaM2: number;
       leverM: number;
       cd: number;
+      /**
+       * Gusts on top of the breeze (`Gust`, the Vasa's): V(t) in the
+       * moment is the strongest gust's speed then, else `kn`. Her settle
+       * sees only the breeze; `SimOptions.gusts: false` leaves them out.
+       * Missing: the steady wind (every earlier ship).
+       */
+      gusts?: readonly Gust[];
+      /**
+       * n in a factor cosⁿ(heel) on the moment: a heeled sail shows less
+       * area to the wind and its lever drops (the US Navy's wind-heel
+       * lever takes n = 2). Missing: no factor (every earlier ship).
+       */
+      heelPower?: number;
+      /**
+       * Her sails' part of `areaM2` (m²) and their centre's lever (m, as
+       * `leverM`): another ship in this story sets no sails, so a
+       * crossover scales only the rest (her hull and castles) by windage.
+       * Missing: no sails (all of `areaM2` is her side).
+       */
+      sails?: { areaM2: number; leverM: number };
     };
     rock?: { t: number; massT: number; x: number; y: number; z: number };
     /**
