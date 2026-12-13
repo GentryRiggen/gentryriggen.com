@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.56.0",
+    date: "2026-12-13",
+    title: "Ship crash challenges",
+    highlights: [
+      'Tap the yellow "Challenges" button on the title screen for 12 ship crash puzzles. Each one picks two ships and asks you to do something: sink a giant cruise ship with a little old one, keep a ship floating, roll a riverboat upside down, break a ship in two, or keep a ship still filling with water when time runs out',
+      "Aim the crash yourself: where the front of the ship hits, the angle, the speed, and the sea (some challenges pick the sea for you)",
+      "Win up to three stars on each. The second and third stars ask for a little more, like going slower, coming from ahead, or sinking her faster. Don't win any? The end card gives you a hint",
+      'The end card shows your stars, with "Try again" and "Next challenge" buttons. Your best stars are saved on this device',
+      "The challenges use the game's real physics, so every one has been checked: each can be won with three stars, and just pressing Go straight away never wins",
+    ],
+  },
+  {
     version: "1.55.1",
     date: "2026-12-13",
     title: "The Queen Mary's movie, and the Andrea Doria's drift",

@@ -17,7 +17,7 @@ describe("useShipwreckSave", () => {
     expect(result.current.save.settings.speed).toBe(30);
   });
 
-  it("writes a stored v1 save back as v2 on persist, nothing lost", () => {
+  it("writes a stored v1 save back as v3 on persist, nothing lost", () => {
     window.localStorage.setItem(
       SAVE_KEY,
       JSON.stringify({
@@ -31,7 +31,7 @@ describe("useShipwreckSave", () => {
     const { result } = renderHook(() => useShipwreckSave());
     act(() => result.current.persist());
     expect(JSON.parse(window.localStorage.getItem(SAVE_KEY) ?? "{}")).toEqual({
-      v: 2,
+      v: 3,
       settings: { sound: false, speed: 30, camera: "orbit" },
       seen: { realNight: true, endings: ["sank"], walked: true },
       lastWhatIf: ["br6"],
@@ -54,13 +54,13 @@ describe("useShipwreckSave", () => {
   });
 
   it("never writes over a newer build's save", () => {
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 3 }));
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4 }));
     const { result } = renderHook(() => useShipwreckSave());
     act(() => {
       result.current.update((s) => ({ ...s, lastWhatIf: ["x"] }));
     });
     act(() => result.current.persist());
-    expect(window.localStorage.getItem(SAVE_KEY)).toBe('{"v":3}');
+    expect(window.localStorage.getItem(SAVE_KEY)).toBe('{"v":4}');
   });
 
   it("keeps another tab's finds on persist, here and in storage", () => {
@@ -85,7 +85,7 @@ describe("useShipwreckSave", () => {
 
   it("stops writing once a newer build's save appears", () => {
     const { result } = renderHook(() => useShipwreckSave());
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 3 }));
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4 }));
     act(() => result.current.persist());
     window.localStorage.removeItem(SAVE_KEY);
     act(() => result.current.persist());

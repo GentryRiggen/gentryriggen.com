@@ -70,6 +70,8 @@ interface TitleScreenProps {
   onWhatIf: () => void;
   /** Line them up: every ship side by side at her real size. */
   onLineUp?: () => void;
+  /** Opens the ship crash challenges (1.56). */
+  onChallenges?: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
   onLivery?: (id: string) => void;
@@ -186,6 +188,7 @@ export default function TitleScreen({
   onMovie,
   onWhatIf,
   onLineUp,
+  onChallenges,
   livery = null,
   onLivery,
   style = null,
@@ -325,6 +328,21 @@ export default function TitleScreen({
                     : PARENT_LINES[ship]}
           </span>
         </button>
+        {onChallenges && (
+          // The challenges (1.56): one big, bright way in, under the
+          // grown-ups' line, so a young player finds it without opening
+          // anything.
+          <button
+            type="button"
+            data-testid="shipwreck-challenges-open"
+            aria-label="Ship crash challenges: puzzles to win stars"
+            onClick={onChallenges}
+            className={`pointer-events-auto mt-1 inline-flex min-h-14 touch-manipulation items-center gap-2 rounded-full border border-amber-200 bg-amber-300 px-6 text-xl font-bold text-slate-950 shadow-lg shadow-black/40 hover:bg-amber-200 active:scale-95 short:mt-0 short:min-h-11 short:text-base ${FOCUS}`}
+          >
+            <Icon name="star" className="size-6 fill-slate-950" />
+            Challenges
+          </button>
+        )}
       </div>
 
       {/* Bottom dock: the ships, then what to do. */}

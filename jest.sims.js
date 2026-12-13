@@ -61,6 +61,7 @@ module.exports = [
   "lib/shipwreck/dive/__tests__/lieSims.test.ts",
   "lib/shipwreck/dive/__tests__/subSims.test.ts",
   "lib/shipwreck/interior/__tests__/concordiaPosesFixture.test.ts",
+  "lib/shipwreck/ram/__tests__/challengeSims.test.ts",
   "lib/shipwreck/ram/__tests__/ramDive.test.ts",
   "lib/shipwreck/ram/__tests__/ramPairs.test.ts",
   "lib/shipwreck/sim/__tests__/arizona.test.ts",

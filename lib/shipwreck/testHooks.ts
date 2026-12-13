@@ -3,7 +3,14 @@ import { TEST_HOOKS_ENABLED, createTestHooks } from "@/lib/game-kit/testHooks";
 export { TEST_HOOKS_ENABLED };
 
 export type ShipwreckScreen =
-  "title" | "editor" | "night" | "end" | "model" | "scene" | "lineup";
+  | "title"
+  | "editor"
+  | "night"
+  | "end"
+  | "model"
+  | "scene"
+  | "lineup"
+  | "challenges";
 
 /** What the dev/e2e model viewer (`/shipwreck?model`) shows. */
 export interface ModelViewOptions {
@@ -355,6 +362,29 @@ export interface ShipwreckGameHooks {
     rammerFate: string | null;
     rammerSank: boolean | null;
   } | null;
+  /**
+   * Ship crash challenges (1.56). Opens a challenge's aim screen at its
+   * start, as its card does (an unknown id is ignored).
+   */
+  openChallenge(id: string): void;
+  /**
+   * Plays a try at the open challenge (its aim screen must be showing),
+   * as Go does: the room her bow hits (missing: her middle), the side,
+   * whether she is stopped, the angle, the speed and the sea (a locked sea
+   * wins). Defaults as the aim screen's start.
+   */
+  playChallenge(aim: {
+    hitCompartmentId?: string;
+    side?: string;
+    stopped?: boolean;
+    angleDeg?: number;
+    speed?: string;
+    sea?: string;
+  }): void;
+  /** The best stars saved for each challenge won (by id). */
+  challengeStars(): Record<string, number>;
+  /** Once a challenge's try is done: its id and the stars it won. */
+  getChallengeEnd(): { id: string; stars: number } | null;
   /** Paints the ship on the stage in livery `id`, as the paint button does. */
   setLivery(id: string): void;
   /** Her livery now (null: a ship with one paint). */

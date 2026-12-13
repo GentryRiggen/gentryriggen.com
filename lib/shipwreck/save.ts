@@ -21,20 +21,22 @@ import {
 } from "./types";
 
 /**
- * The save is settings, a few flags and the dive's finds, so there is no
- * tab lock: with two tabs open the last writer wins, which costs a sound
- * toggle. Finds are the exception: `persistSave` merges each ship's finds
+ * The save is settings, a few flags, the dive's finds and the challenges'
+ * stars, so there is no tab lock: with two tabs open the last writer wins,
+ * which costs a sound toggle. Finds and stars are the exception:
+ * `persistSave` merges each ship's finds and each challenge's best stars
  * with the stored save's, so neither tab loses the other's.
  */
 export interface ShipwreckSave {
   /**
-   * 2 since the dive (R26), which added `found`. A v1 save is read as v2
-   * with nothing converted (its fields all still hold) and written back as
-   * v2. Why a bump and not just another optional field: an older build
-   * (another tab, or a cached page) drops fields it does not know and writes
-   * the save back, which would silently lose every find. That build reads
-   * `v > 1` as a newer build's save and never overwrites it, so finds are
-   * safe.
+   * 3 since the ship crash challenges (1.56), which added `stars`; 2 since
+   * the dive (R26), which added `found`. A v1 or v2 save is read as v3 with
+   * nothing converted (its fields all still hold: a v2 save simply has no
+   * stars yet) and written back as v3. Why a bump and not just another
+   * optional field: an older build (another tab, or a cached page) drops
+   * fields it does not know and writes the save back, which would silently
+   * lose every find or star. That build reads `v` above its own as a newer
+   * build's save and never overwrites it, so finds and stars are safe.
    */
   v: typeof SAVE_VERSION;
   settings: { sound: boolean; speed: Speed; camera: CameraId };
@@ -124,7 +126,18 @@ export interface ShipwreckSave {
    * Missing: nothing found yet.
    */
   found?: Partial<Record<ShipId, string[]>>;
+  /**
+   * The best stars won on each ship crash challenge (save v3, 1.56): 1, 2
+   * or 3 by challenge id (`ram/challenges.ts`). Ids shaped like
+   * `CHALLENGE_KEY` are kept even when this build does not know them (a
+   * newer build's challenge), at most `MAX_CHALLENGE_STARS`; anything else
+   * is dropped on its own when read, never the save. Missing: none won.
+   */
+  stars?: Record<string, StarCount>;
 }
+
+/** A challenge's stars as the save keeps them (none won: no entry). */
+export type StarCount = 1 | 2 | 3;
 
 /**
  * A ship's last What if?: the spots chosen (any number, for every ship:
@@ -213,7 +226,7 @@ export const SAVE_SHIP_IDS: readonly ShipId[] = SHIP_IDS;
  * The save's shape version (see `ShipwreckSave.v`). The key keeps its v1
  * name: a newer shape is told by `v`, so older builds see it and keep off.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = "shipwreck:v1";
 /**
  * 1.15 remembered a first walk here, outside the save. 1.16 reads it once
@@ -233,6 +246,10 @@ const FIND_ID = /^[a-z0-9-]{1,48}$/;
 /** The most finds a ship keeps (her dive has far fewer). */
 export const MAX_FOUND_PER_SHIP = 32;
 const NO_FINDS: readonly string[] = Object.freeze([]);
+/** A challenge id ("empress-fast"). */
+const CHALLENGE_KEY = /^[a-z0-9-]{1,48}$/;
+/** The most challenges a save keeps stars for (the game has far fewer). */
+export const MAX_CHALLENGE_STARS = 64;
 
 export function emptySave(): ShipwreckSave {
   return {
@@ -271,7 +288,7 @@ export interface ParsedSave {
 /**
  * Reads a save, salvaging what it can: an unknown camera, speed or ending
  * from another build falls back to its default and the rest is kept. Null
- * only when the save as a whole is unreadable. A v1 save comes back as v2
+ * only when the save as a whole is unreadable. A v1 or v2 save comes back as v3
  * with nothing converted; above `SAVE_VERSION` it is a newer build's.
  */
 export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
@@ -367,6 +384,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   }
   const found = parseFound(raw.found);
   if (found) save.found = found;
+  const stars = parseStars(raw.stars);
+  if (stars) save.stars = stars;
   return { save, newer: raw.v > SAVE_VERSION };
 }
 
@@ -389,6 +408,28 @@ function parseFound(raw: unknown): Partial<Record<ShipId, string[]>> | null {
     if (ids.length > 0) byShip[ship] = ids;
   }
   return Object.keys(byShip).length > 0 ? byShip : null;
+}
+
+function isStars(v: unknown): v is StarCount {
+  return v === 1 || v === 2 || v === 3;
+}
+
+/**
+ * `stars` entry by entry: an id of the wrong shape or a value that is not
+ * 1, 2 or 3 is dropped on its own, never the save; past
+ * `MAX_CHALLENGE_STARS` the rest are dropped. Null when nothing is left.
+ */
+function parseStars(raw: unknown): Record<string, StarCount> | null {
+  if (!isObj(raw)) return null;
+  const out: Record<string, StarCount> = {};
+  let n = 0;
+  for (const [id, value] of Object.entries(raw)) {
+    if (n >= MAX_CHALLENGE_STARS) break;
+    if (!CHALLENGE_KEY.test(id) || !isStars(value)) continue;
+    out[id] = value;
+    n += 1;
+  }
+  return n > 0 ? out : null;
 }
 
 function isShipId(v: unknown): v is ShipId {
@@ -698,6 +739,48 @@ export function withStoredFound(
   return found ? { ...save, found } : save;
 }
 
+/** The best stars won on challenge `id` (0: none yet). */
+export function starsOf(save: ShipwreckSave, id: string): 0 | StarCount {
+  const stars = save.stars;
+  if (!stars || !hasOwn(stars, id)) return 0;
+  return isStars(stars[id]) ? stars[id] : 0;
+}
+
+/**
+ * The save with `stars` won on challenge `id`, kept only when better than
+ * the best so far. The same save when it is not, when `stars` is not 1 to
+ * 3, when the id is not shaped like one, or when a new id would pass
+ * `MAX_CHALLENGE_STARS`.
+ */
+export function withStars(
+  save: ShipwreckSave,
+  id: string,
+  stars: number
+): ShipwreckSave {
+  if (!CHALLENGE_KEY.test(id) || !isStars(stars)) return save;
+  const had = starsOf(save, id);
+  if (stars <= had) return save;
+  if (had === 0 && Object.keys(save.stars ?? {}).length >= MAX_CHALLENGE_STARS)
+    return save;
+  return { ...save, stars: { ...save.stars, [id]: stars } };
+}
+
+/**
+ * The save with each challenge's stars merged with `stored`'s (another
+ * tab's): the better of the two for each. The same save when that adds
+ * nothing.
+ */
+export function withStoredStars(
+  save: ShipwreckSave,
+  stored: ShipwreckSave["stars"]
+): ShipwreckSave {
+  if (!stored) return save;
+  let out = save;
+  for (const id of Object.keys(stored))
+    if (isStars(stored[id])) out = withStars(out, id, stored[id]);
+  return out;
+}
+
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -864,7 +947,8 @@ export function writeSave(
 export interface PersistResult {
   /** Written. */
   ok: boolean;
-  /** The save as written (finds merged with the stored save's), or as given. */
+  /** The save as written (finds and stars merged with the stored save's),
+   *  or as given. */
   save: ShipwreckSave;
   /** The stored save is a newer build's: nothing was written. */
   newer: boolean;
@@ -873,8 +957,9 @@ export interface PersistResult {
 /**
  * Writes the save the safe way for two tabs: reads the stored save first;
  * a newer build's is left alone (nothing written); otherwise each ship's
- * finds are merged with the stored ones (`withStoredFound`; junk in them
- * is dropped per entry, as on load) and the merged save is written. Stored
+ * finds and each challenge's best stars are merged with the stored ones
+ * (`withStoredFound`, `withStoredStars`; junk in them is dropped per
+ * entry, as on load) and the merged save is written. Stored
  * text that cannot be read at all (it went bad after load, say) is backed
  * up first, as on load; if that backup fails nothing is written. The
  * caller keeps `save` from the result. Never throws.
@@ -900,7 +985,11 @@ export function persistSave(
       parsed = null;
     }
     if (parsed?.newer) return { ok: false, save, newer: true };
-    if (parsed) merged = withStoredFound(save, parsed.save.found);
+    if (parsed)
+      merged = withStoredStars(
+        withStoredFound(save, parsed.save.found),
+        parsed.save.stars
+      );
     else if (!backUp(text, storage, nowMs))
       return { ok: false, save, newer: false };
   }
