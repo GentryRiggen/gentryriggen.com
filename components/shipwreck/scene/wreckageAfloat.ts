@@ -1,3 +1,4 @@
+import { BufferAttribute, TorusGeometry, type BufferGeometry } from "three";
 import type { QualityTier } from "@/lib/shipwreck/playback";
 
 /**
@@ -17,6 +18,56 @@ export const WRECKAGE_COUNT: Record<QualityTier, number> = {
   medium: 70,
   low: 30,
 };
+
+/**
+ * A lifebuoy's ring (1.53): its outside radius and its tube's (m, the
+ * classic 76 cm ring), the bands of red and white around it, and how
+ * finely it is cut (a few hundred triangles each, one instanced draw).
+ */
+export const LIFEBUOY_RING = {
+  outerM: 0.38,
+  tubeM: 0.08,
+  bands: 8,
+  around: 16,
+  tube: 6,
+} as const;
+/** Its bands' colours (linear): orange-red and white. */
+export const LIFEBUOY_RED: readonly [number, number, number] = [
+  0.88, 0.2, 0.08,
+];
+export const LIFEBUOY_WHITE: readonly [number, number, number] = [
+  0.92, 0.92, 0.88,
+];
+
+/**
+ * A lifebuoy: a ring lying flat (its hole through y, up), each triangle
+ * coloured by the band it sits in, so every band has a clean edge
+ * (vertex colours: `vertexColors` on its material).
+ */
+export function lifebuoyGeometry(): BufferGeometry {
+  const { outerM, tubeM, bands, around, tube } = LIFEBUOY_RING;
+  const torus = new TorusGeometry(outerM - tubeM, tubeM, tube, around);
+  torus.rotateX(-Math.PI / 2);
+  const g = torus.toNonIndexed();
+  torus.dispose();
+  const pos = g.getAttribute("position");
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i += 3) {
+    // The triangle's middle: its angle around the ring picks the band.
+    let x = 0;
+    let z = 0;
+    for (let k = 0; k < 3; k += 1) {
+      x += pos.getX(i + k);
+      z += pos.getZ(i + k);
+    }
+    const a = (Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2);
+    const band = Math.floor((a / (Math.PI * 2)) * bands) % bands;
+    const c = band % 2 === 0 ? LIFEBUOY_RED : LIFEBUOY_WHITE;
+    for (let k = 0; k < 3; k += 1) colors.set(c, (i + k) * 3);
+  }
+  g.setAttribute("color", new BufferAttribute(colors, 3));
+  return g;
+}
 
 /** Pieces surface over this many shown seconds after she goes. */
 export const WRECKAGE_RISE_S = 60;

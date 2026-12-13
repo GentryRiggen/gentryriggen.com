@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.55.0",
+    date: "2026-12-13",
+    title: "The movie, polished",
+    highlights: [
+      'When the Andrea Doria or the Queen Elizabeth rolls over onto her side, the movie slows down so you can watch it, with a big "She rolls over!" card. Other ships that roll onto their side, like the Empress of Ireland and the Britannic, get it too',
+      "Put a ship in another ship's story and you now see the sea pouring in through her holes, just like in the ship's own story",
+      "When you pause, the white water behind the ship stops too, instead of sliding along while she stands still",
+      "The lifebuoys floating where a ship went down are now real rings with a hole in the middle and red and white stripes, not flat orange circles",
+      "On a phone held upright, the movie steps back so a ship coming at her (like the Stockholm) stays in the picture instead of being cut off at the edge",
+    ],
+  },
+  {
     version: "1.54.0",
     date: "2026-12-13",
     title: "Real ships in the ship crash",

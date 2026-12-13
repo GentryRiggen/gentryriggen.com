@@ -2,7 +2,7 @@ import type { RunOpening, ShipSpec } from "../ships/types";
 import { rotateYaw } from "./body";
 import type { SimEvent } from "./events";
 import type { SimOptions, SimRunner } from "./run";
-import type { BodyPose, SimFrame, SimTrack } from "./track";
+import type { BodyPose, SimFrame, SimTrack, TrackHole } from "./track";
 
 /**
  * "Just like the real wreck" (1.29): another ship in a story (a crossover,
@@ -20,6 +20,10 @@ import type { BodyPose, SimFrame, SimTrack } from "./track";
  * - Water: each of her compartments takes the fill of the story's
  *   compartment at the same share of the length; her named boxes take the
  *   nearest named box's, when the story has any.
+ * - Holes (1.53): the story's holes moved onto her hull the way a
+ *   crossover's openings are (the same share of her length, breadth and
+ *   height), each frame's flow scaled with the hole's area so the water
+ *   rushes in as fast: the scene's white water at them (`holeM3s`).
  * - Events: the story's, less the ones that name things she may not have
  *   (a funnel, a hatch, a lifeboat): her funnels fall only by number if
  *   she has that funnel, her hatches only if she has that hatch, and her
@@ -68,9 +72,11 @@ export function createStoryReplayRunner(
     const key = `${frames.length}:${src.events.length}:${inner.done}:${src.breakX}:${src.sankAtT}`;
     if (cache && key === cacheKey) return cache;
     cacheKey = key;
+    const holes = src.holes ? map.holes(src.holes) : undefined;
     cache = {
       ...src,
       frames,
+      ...(holes ? { holes } : {}),
       events: map.events(src, inner.done),
       breakX: src.breakX === null ? null : src.breakX * map.fx,
     };
@@ -97,6 +103,9 @@ interface ReplayMap {
   /** Her length over the story's. */
   fx: number;
   frame(f: SimFrame, storyBreakX: number | null): SimFrame;
+  /** The story's holes on her hull (the same array for the same input:
+   *  the scene caches per array). */
+  holes(src: readonly TrackHole[]): TrackHole[];
   events(src: SimTrack, done: boolean): SimEvent[];
 }
 
@@ -185,6 +194,48 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
 
   const tonnes = spec.displacementT / story.displacementT;
 
+  // Story heights onto hers: under the waterline by draught, above it by
+  // freeboard (as a crossover's openings are moved, `crossover.ts`).
+  const fy = spec.beam / story.beam;
+  const z = (v: number): number => {
+    if (v <= story.draught) return (v / story.draught) * spec.draught;
+    const free = (v - story.draught) / Math.max(1, story.depth - story.draught);
+    return spec.draught + free * (spec.depth - spec.draught);
+  };
+  // A hole's area grows with her length and draught; its flow with it, so
+  // the sea comes in at the story's speed.
+  const areaScale = fx * (spec.draught / story.draught);
+  const roomAt = (x: number): number => {
+    const comps = spec.compartments;
+    let best = 0;
+    let bestD = Infinity;
+    comps.forEach((c, k) => {
+      const inside = c.fromX <= x && x < c.toX;
+      const main = !c.span || c.span.side === "centre";
+      const d = inside ? (main ? -2 : -1) : Math.abs((c.fromX + c.toX) / 2 - x);
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    });
+    return best;
+  };
+  const boxAt = (x: number): number => {
+    let best = -1;
+    let bestD = Infinity;
+    spec.superstructure.forEach((b, k) => {
+      const d =
+        b.fromX <= x && x < b.toX ? -1 : Math.abs((b.fromX + b.toX) / 2 - x);
+      if (d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    });
+    return best;
+  };
+  let holesFor: readonly TrackHole[] | null = null;
+  let holesOut: TrackHole[] = [];
+
   const pose = (
     p: BodyPose,
     breakX: number | null,
@@ -232,11 +283,31 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
         power: f.power,
         groundedParts: f.groundedParts,
       };
+      if (f.holeM3s) frame.holeM3s = f.holeM3s.map((q) => q * areaScale);
       if (boxFrom && f.boxWater)
         frame.boxWater = boxFrom.map((k) =>
           k >= 0 ? (f.boxWater?.[k] ?? 0) : 0
         );
       return frame;
+    },
+    holes(src) {
+      if (src === holesFor) return holesOut;
+      holesFor = src;
+      holesOut = src.map((h) => {
+        const x = h.x * fx;
+        return {
+          ...h,
+          x,
+          y: h.y * fy,
+          zLow: z(h.zLow),
+          zHigh: z(h.zHigh),
+          areaM2: h.areaM2 * areaScale,
+          // A deckhouse hole stays one: her deckhouse there.
+          room: h.room < 0 ? -1 : roomAt(x),
+          box: h.room < 0 ? boxAt(x) : -1,
+        };
+      });
+      return holesOut;
     },
     events(src, done) {
       const funnels = spec.funnels;

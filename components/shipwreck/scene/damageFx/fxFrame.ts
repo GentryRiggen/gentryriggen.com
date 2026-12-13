@@ -25,6 +25,11 @@ export interface DamageFxFrame {
   t: number;
   /** Wall-clock seconds (droplets' motion; not the story's time). */
   wall: number;
+  /**
+   * Wall seconds counted only while the run plays (1.53): her wake and
+   * bow wave run on it, so they stand still with her when paused.
+   */
+  played: number;
   /** Wall seconds since the last frame (clamped to 0.1). */
   dt: number;
   quality: QualityTier;

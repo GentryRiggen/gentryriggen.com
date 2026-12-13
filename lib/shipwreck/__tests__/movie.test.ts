@@ -3,10 +3,14 @@ import {
   MAX_CHAPTERS,
   chapterText,
   movieChapters,
+  ROLL_WORDS,
 } from "../movie";
+import { rollOver } from "../playback";
 import { WRECK_IDS, getShip } from "../ships";
 import { fitzgerald } from "../ships/fitzgerald";
 import { lusitania } from "../ships/lusitania";
+import { doria } from "../ships/doria";
+import { elizabeth } from "../ships/elizabeth";
 import { titanic } from "../ships/titanic";
 import { SIM_EVENT_KINDS, type SimEvent } from "../sim/events";
 import type { SimFrame, SimTrack } from "../sim/track";
@@ -204,4 +208,58 @@ describe("movieChapters", () => {
       }
     }
   );
+});
+
+describe("her roll onto her side gets its card in its slow motion (1.53)", () => {
+  /** Her lean ramps from `t0` at `degPerS`, to 150°. */
+  function rolling(
+    events: SimEvent[],
+    endT: number,
+    t0: number,
+    degPerS: number,
+    extra: Partial<SimTrack> = {}
+  ): SimTrack {
+    const tr = track(events, endT, extra);
+    for (const f of tr.frames)
+      f.listDeg = f.t < t0 ? 5 : Math.min(150, 5 + (f.t - t0) * degPerS);
+    return tr;
+  }
+
+  it('the Andrea Doria: "She rolls over!" as she goes, not the lean\'s earlier card', () => {
+    const tr = rolling(
+      [
+        ev("collision", 0),
+        ev("bow-under", 3700),
+        ev("stern-under", 3800),
+        ev("stern-lands", 3850),
+      ],
+      3900,
+      2000,
+      0.5,
+      { sankAtT: 3800 }
+    );
+    const r = rollOver(tr)!;
+    const cs = movieChapters(tr, doria, { openings: doria.realNight });
+    const card = cs.find((c) => c.words === ROLL_WORDS)!;
+    expect(card.t).toBe(r.t);
+    expect(card.t).toBeGreaterThanOrEqual(r.from);
+    expect(card.t).toBeLessThanOrEqual(r.to);
+    expect(words(cs)).not.toContain("Over on her side");
+    expect(words(cs).filter((w) => w === ROLL_WORDS)).toHaveLength(1);
+  });
+
+  it("the Queen Elizabeth: her card moves into her slow lean", () => {
+    const tr = rolling(
+      [ev("collision", 0), ev("aground", 2600), ev("floating-steady", 3500)],
+      3500,
+      2000,
+      0.05,
+      { outcome: "aground" }
+    );
+    const r = rollOver(tr)!;
+    const cs = movieChapters(tr, elizabeth, {});
+    const rolls = cs.filter((c) => c.words === ROLL_WORDS);
+    expect(rolls).toHaveLength(1);
+    expect(rolls[0].t).toBe(r.t);
+  });
 });

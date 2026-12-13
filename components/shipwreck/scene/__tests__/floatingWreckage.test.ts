@@ -1,7 +1,11 @@
 import {
   DRIFT_MAX_MS,
   DRIFT_MIN_MS,
+  LIFEBUOY_RED,
+  LIFEBUOY_RING,
+  LIFEBUOY_WHITE,
   WRECKAGE_COUNT,
+  lifebuoyGeometry,
   WRECKAGE_RISE_S,
   seedOf,
   shipDrift,
@@ -42,6 +46,47 @@ describe("wreckagePieces", () => {
     // Lifebuoys orange-red or white.
     for (const p of ps.filter((q) => q.kind === "buoy"))
       expect(p.r).toBeGreaterThan(0.8);
+  });
+});
+
+describe("lifebuoyGeometry (1.53)", () => {
+  const g = lifebuoyGeometry();
+  const pos = g.getAttribute("position");
+  const col = g.getAttribute("color");
+
+  it("is a ring lying flat, with a hole through the middle", () => {
+    g.computeBoundingBox();
+    const box = g.boundingBox!;
+    const { outerM, tubeM } = LIFEBUOY_RING;
+    expect(box.max.x).toBeCloseTo(outerM, 2);
+    expect(box.max.z).toBeCloseTo(outerM, 2);
+    // Its tube cut in six: a little under its round height.
+    expect(box.max.y).toBeLessThanOrEqual(tubeM + 1e-6);
+    expect(box.max.y).toBeGreaterThan(0.8 * tubeM);
+    // No point nearer the middle than the hole's edge.
+    let inner = Infinity;
+    for (let i = 0; i < pos.count; i += 1)
+      inner = Math.min(inner, Math.hypot(pos.getX(i), pos.getZ(i)));
+    expect(inner).toBeGreaterThan(outerM - 2.1 * tubeM);
+    expect(inner).toBeLessThan(outerM - 1.5 * tubeM);
+  });
+
+  it("is cheap: a few hundred triangles", () => {
+    expect(pos.count / 3).toBeLessThanOrEqual(256);
+  });
+
+  it("has red and white bands, half each, a whole band per triangle", () => {
+    let red = 0;
+    let white = 0;
+    for (let i = 0; i < col.count; i += 3) {
+      const c = [col.getX(i), col.getY(i), col.getZ(i)];
+      for (let k = 1; k < 3; k += 1)
+        expect([col.getX(i + k), col.getY(i + k), col.getZ(i + k)]).toEqual(c);
+      if (c[1] === Math.fround(LIFEBUOY_RED[1])) red += 1;
+      else if (c[1] === Math.fround(LIFEBUOY_WHITE[1])) white += 1;
+    }
+    expect(red + white).toBe(col.count / 3);
+    expect(red).toBe(white);
   });
 });
 

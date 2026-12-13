@@ -182,6 +182,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
      *  and turn it eases to, when it was worked out (wall s) and for which
      *  screen shape. */
     fit: { back: 1, pan: 0, wide: false, at: -1e9, aspect: 0 },
+    /** The second ship's points for the portrait fit (reused). */
+    others: [] as V3[],
     /** Wall time the movie spent paused (its shots' own drifts stop). */
     pausedWall: 0,
     down: { x: 0, y: 0, at: 0 },
@@ -791,16 +793,21 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             spec.id,
             p.track?.breakX ?? null
           );
-          // What struck her, while drawn, stays in her wide shots too.
-          if (ctx.rammerAt) pts.push(ctx.rammerAt);
-          if (ctx.rammerBowAt) pts.push(ctx.rammerBowAt);
+          // What struck her, while drawn, stays whole in her wide shots
+          // too: its stem, middle and stern (`portraitFit`'s others).
+          const others = s.others;
+          others.length = 0;
+          if (ctx.rammerBowAt) others.push(ctx.rammerBowAt);
+          if (ctx.rammerAt) others.push(ctx.rammerAt);
+          if (ctx.rammerSternAt) others.push(ctx.rammerSternAt);
           portraitFit(
             held,
             pts,
             cam.aspect,
             cam.fov,
             reducedMotion ? 0 : moveReach(s.kind, giant),
-            s.fit
+            s.fit,
+            others
           );
           s.fit.at = wall;
           s.fit.aspect = cam.aspect;
