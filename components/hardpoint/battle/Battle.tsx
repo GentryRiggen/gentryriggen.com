@@ -574,7 +574,7 @@ export default function Battle({
             card = { id: id(), card: e.card, side: e.side };
             if (!isOrder(e.card.unit)) break;
             const order = e.card.unit;
-            const places = orderPlaces(order, e.target);
+            const places = orderPlaces(order, e.target, e.side);
             if (order === "scan" && e.target.kind === "lane") {
               const foe = otherSide(e.side);
               const l = line(

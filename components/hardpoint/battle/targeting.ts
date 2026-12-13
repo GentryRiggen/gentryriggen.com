@@ -24,6 +24,7 @@ import type {
 import {
   type BattleView,
   isHidden,
+  otherSide,
   publicView,
 } from "@/lib/hardpoint/battle/view";
 
@@ -154,11 +155,18 @@ export function targetsFor(
   return out;
 }
 
-/** Where an order's target sits on the board: one place, or a whole lane. */
-export function orderPlaces(id: OrderId, target: OrderTarget): PlaceKey[] {
+/**
+ * Where an order played by `by` lands on the board: one place, or both
+ * slots of a lane.
+ */
+export function orderPlaces(
+  id: OrderId,
+  target: OrderTarget,
+  by: Side = "player"
+): PlaceKey[] {
   const aim = ORDERS[id].aim;
   const side: Side =
-    aim === "enemyLane" || aim === "enemyMech" ? "enemy" : "player";
+    aim === "enemyLane" || aim === "enemyMech" ? otherSide(by) : by;
   switch (target.kind) {
     case "lane":
       return [

@@ -1,5 +1,5 @@
 import { battle, card, mech } from "@/lib/hardpoint/battle/testing/fixtures";
-import { placeKey, summarize, targetsFor } from "../targeting";
+import { orderPlaces, placeKey, summarize, targetsFor } from "../targeting";
 
 describe("targetsFor", () => {
   it("previews a hidden target honestly, from public info only", () => {
@@ -90,6 +90,20 @@ describe("targetsFor: orders (0.9.0)", () => {
       main: "+1",
       tone: "heal",
     });
+  });
+
+  it("places an order by whoever played it", () => {
+    const lane = { kind: "lane", lane: 2 } as const;
+    expect(orderPlaces("barrage", lane, "enemy")).toEqual([
+      placeKey("player", 2),
+      placeKey("player", 5),
+    ]);
+    expect(orderPlaces("emp", { kind: "mech", slot: 4 }, "enemy")).toEqual([
+      placeKey("player", 4),
+    ]);
+    expect(orderPlaces("fieldRepair", { kind: "walker" }, "enemy")).toEqual([
+      placeKey("enemy", "walker"),
+    ]);
   });
 
   it("plays the copy tapped, not the first one", () => {
