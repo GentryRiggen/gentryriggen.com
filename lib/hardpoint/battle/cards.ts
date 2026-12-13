@@ -80,7 +80,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     scan: "stealth",
     value: 2,
-    rule: "Hits the front of its lane, or the back if the front is empty. Deployed, it pings its lane for Stalkers.",
+    rule: "Hits the front of its lane, or an open back. Pings for Stalkers.",
   },
   decoy: {
     id: "decoy",
@@ -105,7 +105,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     scan: "lane",
     value: 2.5,
-    rule: "Deployed, it shows every enemy mech in its lane, Stalkers too. Hits the front of its lane, or the back if the front is empty.",
+    rule: "Deployed, shows every enemy mech in its lane. Hits like a Scout.",
   },
   stalker: {
     id: "stalker",
@@ -118,7 +118,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     stealth: true,
     value: 3.5,
-    rule: "Hidden: the enemy sees an empty slot, even after it fires. Hits either slot of its lane, past a guard.",
+    rule: "Unseen by the enemy, even when it fires. Hits its lane past guards.",
   },
   brawler: {
     id: "brawler",
@@ -162,7 +162,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     deploy: "back",
     value: 4,
-    rule: "Back row only. Its drones hit any revealed enemy mech, anywhere, and nothing hits back. Can't hit the Walker.",
+    rule: "Back row. Drones hit any revealed mech, no hit back, no Walker.",
   },
   artillery: {
     id: "artillery",

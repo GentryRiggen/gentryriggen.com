@@ -113,6 +113,7 @@ export default function Slot({
           lane={laneOf(slot)}
           isEnemy={isEnemy}
           isCloaked={!isEnemy && !mech.revealed}
+          isFound={mech.revealed}
           className={`${isRevealing ? "hp-flip" : isDeploying ? "hp-pop" : ""} ${
             isSpent ? "brightness-75 grayscale-[60%]" : ""
           }`}

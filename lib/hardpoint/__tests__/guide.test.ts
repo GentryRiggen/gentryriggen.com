@@ -52,6 +52,7 @@ describe("the How to play guide", () => {
     expect(unitTag("artillery")).toBe("ANY LANE");
     expect(unitTag("dronebay")).toBe("ANY REVEALED");
     expect(unitTag("stalker")).toBe("HIDDEN");
+    expect(unitTag("stalker", true)).toBe("FOUND");
     expect(unitTag("lancer")).toBeNull();
   });
 

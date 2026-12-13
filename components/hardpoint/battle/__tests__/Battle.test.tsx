@@ -136,4 +136,39 @@ describe("Battle: reading the board", () => {
         .querySelector("[data-testid=hp-reach-tag]")
     ).toHaveTextContent("ANY LANE");
   });
+
+  it("tags a Stalker HIDDEN and a Drone Bay ANY REVEALED", () => {
+    render(
+      <Battle
+        initial={battle({ 0: mech("stalker"), 4: mech("dronebay") })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    const tag = (slot: number) =>
+      screen
+        .getByTestId(`hp-slot-player-${slot}`)
+        .querySelector("[data-testid=hp-reach-tag]");
+    expect(tag(0)).toHaveTextContent("HIDDEN");
+    expect(tag(4)).toHaveTextContent("ANY REVEALED");
+  });
+
+  it("shows an enemy's unseen Stalker as an empty slot", () => {
+    render(
+      <Battle
+        initial={battle({}, { 2: mech("stalker"), 1: mech("spotter") })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    expect(screen.getByTestId("hp-slot-enemy-2")).toHaveAccessibleName(
+      "Enemy front right, empty"
+    );
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      "Cloaked: a Spotter."
+    );
+  });
 });

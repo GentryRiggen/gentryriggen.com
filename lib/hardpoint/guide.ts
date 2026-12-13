@@ -37,11 +37,12 @@ export function reachLine(pattern: Pattern | null): string {
 
 /**
  * The few words on a card for what makes it different, or null:
- * "HIDDEN" (a Stalker), "ANY REVEALED" (drones), "ANY LANE" (Artillery).
+ * "HIDDEN" (a Stalker; "FOUND" once the enemy has seen it), "ANY REVEALED"
+ * (drones), "ANY LANE" (Artillery).
  */
-export function unitTag(unit: UnitId): string | null {
+export function unitTag(unit: UnitId, isFound = false): string | null {
   const def = UNITS[unit];
-  if (def.stealth) return "HIDDEN";
+  if (def.stealth) return isFound ? "FOUND" : "HIDDEN";
   if (def.pattern?.revealedOnly) return "ANY REVEALED";
   return def.pattern?.lanes === "any" ? "ANY LANE" : null;
 }

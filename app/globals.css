@@ -11159,6 +11159,47 @@ button:focus-visible {
   }
 }
 
+/* Hardpoint 0.6: drones fly as a dotted swarm; a Spotter's sweep down a lane */
+@keyframes hp-drones {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 60;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hp-scan {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.hp-drones {
+  stroke-dasharray: 3 7;
+  animation: hp-drones 1.2s linear both;
+}
+.hp-scan {
+  animation: hp-scan 1.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-drones {
+    stroke-dasharray: 3 7;
+    animation: hp-label 1.2s linear both;
+  }
+}
+
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {
   0%,

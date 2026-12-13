@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
-import { RULES, UNITS, laneOf, statsOf } from "@/lib/hardpoint/battle/cards";
+import {
+  RULES,
+  UNITS,
+  backOf,
+  frontOf,
+  laneOf,
+  statsOf,
+} from "@/lib/hardpoint/battle/cards";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
@@ -190,7 +197,58 @@ function AttackLine({ line: l }: AttackLineProps) {
       </g>
     );
   }
+  if (l.kind === "scan") {
+    return (
+      <g>
+        <line
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          strokeWidth={16}
+          strokeLinecap="round"
+          className="hp-scan stroke-[#7dd3fc]/25"
+        />
+        <line
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          strokeWidth={2}
+          strokeLinecap="round"
+          className="hp-tracer stroke-[#7dd3fc]"
+        />
+        {label}
+      </g>
+    );
+  }
   const tone = LINE_TONE[l.isEnemy ? "enemy" : "player"];
+  if (l.kind === "drones") {
+    // Three dotted paths fanning out and back in: a small swarm.
+    const dx = l.x2 - l.x1;
+    const dy = l.y2 - l.y1;
+    const length = Math.hypot(dx, dy) || 1;
+    return (
+      <g>
+        {[-24, 0, 24].map((offset) => {
+          const cx = midX + (-dy / length) * offset;
+          const cy = midY + (dx / length) * offset;
+          return (
+            <path
+              key={offset}
+              d={`M${l.x1} ${l.y1} Q${cx} ${cy} ${l.x2} ${l.y2}`}
+              fill="none"
+              strokeWidth={4}
+              strokeLinecap="round"
+              className={`hp-drones ${tone.core}`}
+            />
+          );
+        })}
+        <circle cx={l.x2} cy={l.y2} r={8} className={`hp-label ${tone.end}`} />
+        {label}
+      </g>
+    );
+  }
   const isReturn = l.kind === "returnFire";
   const animation = l.isEnemy ? "hp-line-slow" : "hp-line";
   return (
@@ -309,9 +367,14 @@ export default function Battle({
     };
   }, []);
 
-  /** Turns engine events into effects: lines, shakes, numbers, flips. */
+  /**
+   * Turns engine events into effects: lines, shakes, numbers, flips. `after`
+   * is the state they led to (a shooter's slot that still looks empty to
+   * the player is an unseen Stalker).
+   */
   const playEvents = useCallback(
-    (events: BattleEvent[], isQuick: boolean) => {
+    (events: BattleEvent[], isQuick: boolean, after: BattleState) => {
+      const seenAfter = publicView(after, "player");
       const added: Fx[] = [];
       const addedLines: FxLine[] = [];
       let text: Banner | null = null;
@@ -349,22 +412,73 @@ export default function Battle({
                 ? placeKey(foe, "walker")
                 : placeKey(foe, e.target.slot);
             const isGun = e.from === "walker";
+            const shooter =
+              e.from === "walker" ? null : after.sides[e.side].board[e.from];
+            const isDrones = !!shooter && !!UNITS[shooter.unit].pattern?.remote;
+            // Fired from a slot that still looks empty: a Stalker.
+            const isUnseen =
+              e.from !== "walker" && !seenAfter.sides.enemy.board[e.from];
+            const isOwnUnseen =
+              e.side === "player" &&
+              !!shooter &&
+              UNITS[shooter.unit].stealth &&
+              !shooter.revealed;
             // Only a mech that reaches any lane can fire across: say so.
             const isAcross =
               !isGun &&
               e.target.kind === "mech" &&
               laneOf(e.from as SlotIndex) !== laneOf(e.target.slot);
+            const label = isGun
+              ? "Walker gun"
+              : isDrones
+                ? "DRONES"
+                : e.side === "enemy" && isUnseen
+                  ? "STALKER"
+                  : isOwnUnseen
+                    ? "UNSEEN"
+                    : isAcross
+                      ? "ANY LANE"
+                      : null;
             const l = line(
               from,
               to,
               e.side === "enemy",
-              isGun ? "gun" : "attack",
-              isGun ? "Walker gun" : isAcross ? "ANY LANE" : null
+              isGun ? "gun" : isDrones ? "drones" : "attack",
+              label
             );
             if (l) addedLines.push(l);
             added.push({ id: id(), kind: "fire", place: from });
             break;
           }
+          case "scan": {
+            const foe = otherSide(e.side);
+            const l = line(
+              placeKey(e.side, e.slot),
+              placeKey(foe, backOf(e.lane)),
+              e.side === "enemy",
+              "scan",
+              e.kind === "lane" ? "SPOTTED" : "PING"
+            );
+            if (l) addedLines.push(l);
+            for (const slot of [frontOf(e.lane), backOf(e.lane)]) {
+              added.push({
+                id: id(),
+                kind: "scan",
+                place: placeKey(foe, slot),
+              });
+            }
+            break;
+          }
+          case "blocked":
+            text = {
+              id: id(),
+              text:
+                e.side === "player"
+                  ? "Something is in the way!"
+                  : "They ran into your Stalker",
+              tone: "warn",
+            };
+            break;
           case "returnFire": {
             const l = line(
               placeKey(e.side, e.from),
@@ -472,7 +586,7 @@ export default function Battle({
       const result = apply(battleRef.current, action);
       battleRef.current = result.state;
       setBattle(result.state);
-      playEvents(result.events, isQuick);
+      playEvents(result.events, isQuick, result.state);
       return result.state;
     },
     [playEvents]
