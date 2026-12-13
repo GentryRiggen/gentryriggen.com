@@ -249,6 +249,7 @@ describe("HoleJets", () => {
     frame: sampleTrack(track, t),
     t,
     wall: 3.2,
+    played: 3.2,
     dt: 1 / 60,
     quality: "high",
     reducedMotion: false,

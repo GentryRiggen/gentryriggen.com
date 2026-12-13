@@ -91,6 +91,7 @@ function fxFrame(
     frame: tr.frames[Math.max(0, i)],
     t,
     wall: 12.3,
+    played: 12.3,
     dt: 1 / 60,
     quality: "high",
     reducedMotion: false,
@@ -307,6 +308,21 @@ describe("WakeFx", () => {
     for (let t = 0; t <= 200; t += 1)
       sideways.push(frame(t, [pose("whole", { y: 3 * t })]));
     expect(draw(fxFrame(track(sideways), 100)).n).toBe(0);
+  });
+
+  it("stands still while paused: played time, not the wall clock (1.53)", () => {
+    const fx = new WakeFx(spec, hull);
+    const a = draw(fxFrame(fast, 100, { wall: 5, played: 40 }), fx);
+    const b = draw(fxFrame(fast, 100, { wall: 95, played: 40 }), fx);
+    expect(b.n).toBe(a.n);
+    expect(Array.from(b.P.subarray(0, b.n * 3))).toEqual(
+      Array.from(a.P.subarray(0, a.n * 3))
+    );
+    // Playing on, it flows.
+    const c = draw(fxFrame(fast, 100, { wall: 5, played: 41.5 }), fx);
+    expect(Array.from(c.P.subarray(0, c.n * 3))).not.toEqual(
+      Array.from(a.P.subarray(0, a.n * 3))
+    );
   });
 
   it("is the same picture at a time however she got there (seeking)", () => {

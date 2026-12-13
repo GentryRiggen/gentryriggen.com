@@ -346,6 +346,7 @@ export default function Effects({
     []
   );
 
+  const playedRef = useRef(0);
   useFrame((state, dt) => {
     const s = store.getState();
     const track = s.track;
@@ -392,6 +393,9 @@ export default function Effects({
     }
     const t = s.t;
     const wall = state.clock.elapsedTime;
+    // The rammer's wake runs on played time: still while paused.
+    if (s.playing) playedRef.current += Math.min(0.1, dt);
+    const played = playedRef.current;
     if (launch.current.track !== track) {
       launch.current = {
         track,
@@ -556,7 +560,7 @@ export default function Effects({
       const half = rm.sternM;
       for (let k = 0; k < 70; k += 1) {
         // Two arms back from her stem, outside her side.
-        const u = (((hash(k, 41) + wall * 0.35) % 1) + 1) % 1;
+        const u = (((hash(k, 41) + played * 0.35) % 1) + 1) % 1;
         const d = u * 34;
         const side = k % 2 === 0 ? 1 : -1;
         const lat = side * (1.5 + 0.62 * d + hash(k, 42) * 1.5);
@@ -575,7 +579,7 @@ export default function Effects({
       const len = rm.speedMs * 16;
       for (let k = 0; k < 130; k += 1) {
         // Her wake: churned water behind her stern, spreading and fading.
-        const u = (((hash(k, 44) + wall * 0.12) % 1) + 1) % 1;
+        const u = (((hash(k, 44) + played * 0.12) % 1) + 1) % 1;
         const d = u * len;
         const lat = (hash(k, 45) - 0.5) * (7 + 0.12 * d);
         const b =

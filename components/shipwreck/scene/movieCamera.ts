@@ -455,6 +455,11 @@ export const PORTRAIT_FILL = 0.95;
 export const WIDE_REF_ASPECT = 1180 / 820;
 /** A portrait fit stands back at most this many times as far. */
 export const PORTRAIT_FIT_MAX = 2.8;
+/**
+ * With a second ship in the shot (what struck her, 1.53): a portrait fit
+ * may stand back this far, so both stay whole.
+ */
+export const PORTRAIT_FIT_TWO_MAX = 4;
 /** A portrait fit turns the aim across at most this far (rad, 12°). */
 export const PORTRAIT_PAN_MAX = (12 * Math.PI) / 180;
 
@@ -560,6 +565,55 @@ export function frameEdge(
 }
 
 /**
+ * `p` pulled in to the edge of the frame of a camera at `pos` looking at
+ * `target` (`tanX` across, `tanY` up, as `frameEdge`), at its own depth:
+ * itself when inside, null when behind the camera.
+ */
+export function clipToFrame(
+  pos: readonly number[],
+  target: readonly number[],
+  p: readonly number[],
+  tanX: number,
+  tanY: number
+): number[] | null {
+  let fx = target[0] - pos[0];
+  let fy = target[1] - pos[1];
+  let fz = target[2] - pos[2];
+  const fl = Math.hypot(fx, fy, fz);
+  if (!(fl > 1e-6)) return null;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  let rx = -fz;
+  let rz = fx;
+  const rl = Math.hypot(rx, rz);
+  if (rl < 1e-6) {
+    rx = 1;
+    rz = 0;
+  } else {
+    rx /= rl;
+    rz /= rl;
+  }
+  const ux = -rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy;
+  const dx = p[0] - pos[0];
+  const dy = p[1] - pos[1];
+  const dz = p[2] - pos[2];
+  const depth = dx * fx + dy * fy + dz * fz;
+  if (depth <= 1) return null;
+  const xm = tanX * depth;
+  const ym = tanY * depth;
+  const x = Math.max(-xm, Math.min(xm, dx * rx + dz * rz));
+  const y = Math.max(-ym, Math.min(ym, dx * ux + dy * uy + dz * uz));
+  return [
+    pos[0] + fx * depth + rx * x + ux * y,
+    pos[1] + fy * depth + uy * y,
+    pos[2] + fz * depth + rz * x + uz * y,
+  ];
+}
+
+/**
  * The turn across (rad, right +) that puts `pts` in the middle of the
  * view across, from a camera at `pos` looking at `target` (level angles),
  * at most `PORTRAIT_PAN_MAX` either way.
@@ -606,6 +660,14 @@ export interface PortraitFit {
  * comes (`reach`, `moveReach`): between 1 (never closer than the shot)
  * and `PORTRAIT_FIT_MAX`. A close shot that crops her by design (or
  * nothing of her above the sea): `portraitPullBack`, no turn.
+ *
+ * `others` (1.53): a second ship's points (what struck her: its stem,
+ * middle and stern). When any of them is in the landscape shot, the fit
+ * holds what that shot holds of both ships (every point pulled in to the
+ * landscape frame's edge, `clipToFrame`), up to `PORTRAIT_FIT_TWO_MAX`,
+ * so a phone held upright shows both ships as an iPad on its side does,
+ * never her and half of the other, even in a shot too close to hold all
+ * of her.
  */
 export function portraitFit(
   view: View,
@@ -613,7 +675,8 @@ export function portraitFit(
   aspect: number,
   fovDeg: number,
   reach = 0,
-  out: PortraitFit = { back: 1, pan: 0, wide: false }
+  out: PortraitFit = { back: 1, pan: 0, wide: false },
+  others: readonly (readonly number[])[] = []
 ): PortraitFit {
   out.back = portraitPullBack(aspect);
   out.pan = 0;
@@ -621,22 +684,34 @@ export function portraitFit(
   if (!(aspect > 0) || !(aspect < 1) || pts.length === 0) return out;
   const tanY = Math.tan((fovDeg * Math.PI) / 360);
   if (!(tanY > 0) || !Number.isFinite(tanY)) return out;
+  const wideX = tanY * WIDE_REF_ASPECT;
   // Wide: all of her in the shot itself on a landscape screen.
-  if (frameEdge(view.pos, view.target, pts, tanY * WIDE_REF_ASPECT, tanY) > 1)
-    return out;
+  const hers = frameEdge(view.pos, view.target, pts, wideX, tanY) <= 1;
+  // Two ships: any of the other in the landscape shot.
+  const two = others.some(
+    (p) => frameEdge(view.pos, view.target, [p], wideX, tanY) <= 1
+  );
+  if (!hers && !two) return out;
   out.wide = true;
   const tanX = tanY * aspect;
   const r = reach > 0 ? Math.min(reach, 0.5) : 0;
   const cam = [0, 0, 0];
   const aim = [0, 0, 0];
-  const at = (b: number) => {
+  // Both ships as the landscape shot holds them (fitting the other whole
+  // stands so far back that the fog of the fog nights swallows both).
+  let all: readonly (readonly number[])[] = pts;
+  if (two)
+    all = [...pts, ...others]
+      .map((p) => clipToFrame(view.pos, view.target, p, wideX, tanY))
+      .filter((q): q is number[] => q !== null);
+  function at(b: number) {
     standShot(view, b, 0, 0, cam, aim);
-    const pan = centringPan(cam, aim, pts);
+    const pan = centringPan(cam, aim, all);
     standShot(view, b, pan, r, cam, aim);
-    return { pan, edge: frameEdge(cam, aim, pts, tanX, tanY) };
-  };
+    return { pan, edge: frameEdge(cam, aim, all, tanX, tanY) };
+  }
   let lo = 1;
-  let hi = PORTRAIT_FIT_MAX;
+  let hi = all === pts ? PORTRAIT_FIT_MAX : PORTRAIT_FIT_TWO_MAX;
   const near = at(lo);
   if (near.edge <= PORTRAIT_FILL) {
     out.back = lo;

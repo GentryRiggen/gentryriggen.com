@@ -11,7 +11,7 @@
  */
 import type { Opening, ShipSpec } from "./ships/types";
 import type { SimTrack } from "./sim/track";
-import { slowMoSpeed } from "./playback";
+import { rollOver, slowMoSpeed } from "./playback";
 import {
   captionContext,
   captionEventsBetween,
@@ -54,6 +54,8 @@ export const CHAPTER_GAP_S = 30;
 export const CHAPTER_SLOWMO_GAP_S = 10;
 /** At most this many cards in a run. */
 export const MAX_CHAPTERS = 8;
+/** Her roll onto her side's card (`rollOver`), in its slow motion. */
+export const ROLL_WORDS = "She rolls over!";
 /** Kinds whose first one alone gets a card ("Lifeboats away"). */
 const FIRST_ONLY: readonly string[] = [
   "rocket",
@@ -179,11 +181,9 @@ function chapterFor(
     case "stern-lands":
       return p(bottomWords(ship), 7);
     case "capsized":
-      return cause === "wave" ? p("Upside down!", 9) : p("She rolls over!", 8);
+      return cause === "wave" ? p("Upside down!", 9) : p(ROLL_WORDS, 8);
     case "aground":
-      return cause === "rocks"
-        ? p("On the rocks!", 8)
-        : p("She rolls over!", 9);
+      return cause === "rocks" ? p("On the rocks!", 8) : p(ROLL_WORDS, 9);
     case "floating-steady":
       if (cause === "rocks" && ctx.aground) return p("Resting on the rocks", 6);
       // Her roll onto her side has its own card.
@@ -319,6 +319,10 @@ export function movieChapters(
   );
   const candidates: (MovieChapter & { rank: number })[] = [];
   const seenKinds = new Set<string>();
+  // A roll onto her side (no keel up): one card as she goes over, in its
+  // slow motion, instead of the lean's earlier "on her side" or "rolls
+  // over" (1.53). From her frames, never her name.
+  const roll = rollOver(track);
   for (const ev of evs) {
     // Only the first rocket, boat or funnel, said as the first one.
     const firstOnly = FIRST_ONLY.includes(ev.kind);
@@ -337,6 +341,7 @@ export function movieChapters(
     if (!caption) continue;
     const c = chapterFor(e, spec, caption, opts, ctx);
     if (!c) continue;
+    if (roll && (e.kind === "on-her-side" || c.words === ROLL_WORDS)) continue;
     candidates.push({
       t: e.t,
       clock: storyClockText(spec, e.realT),
@@ -344,11 +349,18 @@ export function movieChapters(
       rank: c.rank,
     });
   }
+  if (roll)
+    candidates.push({
+      t: roll.t,
+      clock: storyClockText(spec, roll.realT),
+      words: ROLL_WORDS,
+      rank: 9,
+    });
   // The most important first (the earlier on a tie), each kept if it is
   // far enough from every card already kept and says something new.
   const byRank = [...candidates].sort((a, b) => b.rank - a.rank || a.t - b.t);
   // Played at ×1 or slower from one to the other: closer is fine.
-  const slow = (t: number) => slowMoSpeed(track, t) !== null;
+  const slow = (t: number) => (slowMoSpeed(track, t) ?? Infinity) <= 1;
   const tooClose = (a: number, b: number) => {
     const d = Math.abs(a - b);
     if (d >= CHAPTER_GAP_S) return false;

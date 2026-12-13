@@ -13,6 +13,9 @@ import {
   ORBIT,
   PORTRAIT_FILL,
   PORTRAIT_FIT_MAX,
+  PORTRAIT_FIT_TWO_MAX,
+  clipToFrame,
+  WIDE_REF_ASPECT,
   PUSH_IN,
   SHAKE,
   SHAKE_S,
@@ -443,6 +446,140 @@ describe("portraitFit (the cinematic camera on a portrait screen)", () => {
           Math.min(across(old, aspect).share, 0.8)
         );
       });
+
+  it("keeps a second ship whole on a phone held upright, as the landscape shot shows it (1.53)", () => {
+    const v = shotView("establishing", ctx(0, true));
+    const tanY = Math.tan((FOV * Math.PI) / 360);
+    // A second ship beside her, across the view: right at the landscape
+    // shot's edge (inside it), well outside her own portrait fit.
+    const fx = v.target[0] - v.pos[0];
+    const fz = v.target[2] - v.pos[2];
+    const fl = Math.hypot(fx, fz);
+    const right = [-fz / fl, 0, fx / fl];
+    const depth = Math.hypot(fx, v.target[1] - v.pos[1], fz);
+    const across = 0.9 * tanY * WIDE_REF_ASPECT * depth;
+    const at = (k: number, y: number) => [
+      v.target[0] + right[0] * across * k,
+      y,
+      v.target[2] + right[2] * across * k,
+    ];
+    const other = [at(0.8, 0), at(0.95, 5), at(1, 0)];
+    expect(
+      frameEdge(v.pos, v.target, other, tanY * WIDE_REF_ASPECT, tanY)
+    ).toBeLessThanOrEqual(1);
+    for (const aspect of [390 / 844, 744 / 1133]) {
+      const alone = portraitFit(v, pts, aspect, FOV, PUSH_IN.establishing);
+      const two = portraitFit(
+        v,
+        pts,
+        aspect,
+        FOV,
+        PUSH_IN.establishing,
+        undefined,
+        other
+      );
+      expect(two.wide).toBe(true);
+      expect(two.back).toBeGreaterThan(alone.back);
+      expect(two.back).toBeLessThanOrEqual(PORTRAIT_FIT_TWO_MAX);
+      // Both whole through the shot's move.
+      const u = view([0, 0, 0], [0, 0, 0]);
+      standShot(v, two.back, two.pan, 0, u.pos, u.target);
+      for (let t = 0; t <= 60; t += 2) {
+        const m = shotMove(u, "establishing", t, t);
+        expect(
+          frameEdge(m.pos, m.target, [...pts, ...other], tanY * aspect, tanY)
+        ).toBeLessThanOrEqual(PORTRAIT_FILL + 0.01);
+      }
+    }
+  });
+
+  it("a close two-ship shot (the Stockholm closing in) holds both as landscape does (1.53)", () => {
+    // The rig's numbers for the Andrea Doria's "doria-closing" 6 s before
+    // the blow, on a phone (390×844): too close to hold all of her even on
+    // a landscape iPad, the Stockholm in the shot beside her.
+    const v = view([136.21, 34, 120], [-38.26, 8, 63.32]);
+    const her = [
+      [-176.79, 28, 13.85],
+      [37.41, 28, 13.85],
+      [-176.79, 28, -13.85],
+      [37.41, 28, -13.85],
+      [-176.79, 0, 13.85],
+      [37.41, 0, 13.85],
+      [-176.79, 0, -13.85],
+      [37.41, 0, -13.85],
+    ];
+    const stockholm = [
+      [1.57, 0, 58.9],
+      [-43.73, 5, 126.05],
+      [-87.95, 0, 191.61],
+    ];
+    const aspect = 390 / 844;
+    const tanY = Math.tan((FOV * Math.PI) / 360);
+    const wideX = tanY * WIDE_REF_ASPECT;
+    expect(frameEdge(v.pos, v.target, her, wideX, tanY)).toBeGreaterThan(1);
+    const alone = portraitFit(v, her, aspect, FOV, moveReach("default"));
+    expect(alone.back).toBe(portraitPullBack(aspect));
+    const two = portraitFit(
+      v,
+      her,
+      aspect,
+      FOV,
+      moveReach("default"),
+      undefined,
+      stockholm
+    );
+    expect(two.wide).toBe(true);
+    expect(two.back).toBeGreaterThan(alone.back);
+    // What landscape holds of both ships, inside the phone's frame.
+    const held = [...her, ...stockholm]
+      .map((p) => clipToFrame(v.pos, v.target, p, wideX, tanY))
+      .filter((p): p is number[] => p !== null);
+    const u = view([0, 0, 0], [0, 0, 0]);
+    standShot(v, two.back, two.pan, 0, u.pos, u.target);
+    expect(
+      frameEdge(u.pos, u.target, held, tanY * aspect, tanY)
+    ).toBeLessThanOrEqual(1);
+    // The Stockholm's stem and middle whole on the phone.
+    expect(
+      frameEdge(u.pos, u.target, stockholm.slice(0, 2), tanY * aspect, tanY)
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it("clipToFrame pulls a point in to the frame's edge at its depth", () => {
+    const pos = [0, 0, 0];
+    const target = [0, 0, -100];
+    const tan = Math.tan((FOV * Math.PI) / 360);
+    expect(clipToFrame(pos, target, [5, 2, -50], tan, tan)).toEqual([
+      5, 2, -50,
+    ]);
+    const q = clipToFrame(pos, target, [500, 0, -50], tan, tan)!;
+    expect(q[2]).toBeCloseTo(-50, 6);
+    expect(frameEdge(pos, target, [q], tan, tan)).toBeCloseTo(1, 6);
+    expect(clipToFrame(pos, target, [0, 0, 10], tan, tan)).toBeNull();
+  });
+
+  it("leaves out a second ship the landscape shot does not show (1.53)", () => {
+    const v = shotView("establishing", ctx(0, true));
+    // Far behind the camera's back: in no shot.
+    const behind = [
+      v.pos[0] * 3 - v.target[0] * 2,
+      0,
+      v.pos[2] * 3 - v.target[2] * 2,
+    ];
+    for (const aspect of [390 / 844, 744 / 1133]) {
+      const alone = portraitFit(v, pts, aspect, FOV, PUSH_IN.establishing);
+      const two = portraitFit(
+        v,
+        pts,
+        aspect,
+        FOV,
+        PUSH_IN.establishing,
+        undefined,
+        [behind]
+      );
+      expect(two).toEqual(alone);
+    }
+  });
 
   it("lets her fill an iPad held upright far more than the fixed pull-back", () => {
     const aspect = 744 / 1133;

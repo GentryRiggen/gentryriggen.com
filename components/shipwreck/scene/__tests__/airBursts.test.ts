@@ -218,6 +218,7 @@ function frameOf(
     frame: track.frames[i],
     t,
     wall: 7.25,
+    played: 7.25,
     dt: 1 / 60,
     quality: "high",
     reducedMotion: false,

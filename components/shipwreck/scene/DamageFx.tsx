@@ -146,7 +146,7 @@ export default function DamageFx({
       new HitBursts(spec, hull),
       new PlungeWhirl(spec, hull),
     ];
-    const frame = { spec, hull } as DamageFxFrame;
+    const frame = { spec, hull, played: 0 } as DamageFxFrame;
     return { effects, frame };
   }, [spec]);
 
@@ -175,6 +175,8 @@ export default function DamageFx({
     f.t = s.t;
     f.wall = state.clock.elapsedTime;
     f.dt = Math.min(0.1, dt);
+    // Her wake's clock: still while paused (she is not moving).
+    if (s.playing) f.played += f.dt;
     f.quality = s.quality;
     f.reducedMotion = reducedMotion;
     f.day = day;

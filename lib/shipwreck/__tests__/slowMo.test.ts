@@ -8,6 +8,8 @@ import {
   SLOWMO_HIT_BEFORE_S,
   SLOWMO_HIT_S,
   SLOWMO_RIDE_OUT_S,
+  SLOWMO_ROLL,
+  rollOver,
   slowMoSpeed,
   slowMoSpeedIn,
   slowMoWindows,
@@ -347,5 +349,84 @@ describe("slow motion at the big moments, every ship (1.48)", () => {
     expect(store.getState().track!.frames).toBe(tr.frames);
     expect(store.getState().track!.events).toBe(tr.events);
     expect(advances).toBe(1);
+  });
+});
+
+/** A night whose lean follows `lean(t)` (degrees), a frame each 10 s. */
+function leaning(
+  endT: number,
+  lean: (t: number) => number,
+  extra: Partial<SimTrack> = {}
+): SimTrack {
+  const tr = track(endT, extra);
+  for (const f of tr.frames) f.listDeg = lean(f.t);
+  return tr;
+}
+
+describe("her roll onto her side, from her frames (1.53)", () => {
+  const ramp = (t0: number, degPerS: number) => (t: number) =>
+    t < t0 ? 10 : Math.min(150, 10 + (t - t0) * degPerS);
+
+  it("a quick roll over (the Andrea Doria's) plays at ×1, through 105°", () => {
+    const tr = leaning(4000, ramp(2000, 0.5));
+    const r = rollOver(tr)!;
+    // 60° at 2100, 105° at 2190.
+    expect(r.t).toBe(2100);
+    expect(r.from).toBe(2100 - SLOWMO_ROLL.pad);
+    expect(r.to).toBe(2190 + SLOWMO_ROLL.pad);
+    expect(r.speed).toBe(1);
+    expect(slowMoWindows(tr)).toContainEqual({
+      from: r.from,
+      to: r.to,
+      speed: 1,
+      why: "roll",
+    });
+    expect(slowMoSpeed(tr, 2150)).toBe(1);
+  });
+
+  it("a slow lean onto her side (the Queen Elizabeth's) plays at ×10 to her end", () => {
+    const tr = leaning(3000, ramp(1000, 0.04), { outcome: "aground" });
+    const r = rollOver(tr)!;
+    expect(r.t).toBe(2250);
+    expect(r.to).toBe(3000 + SLOWMO_ROLL.pad);
+    expect(r.speed).toBe(SLOWMO_ROLL.slowSpeed);
+    // Under a ×100 pace it slows to ×10; never speeds up a ×1 pace.
+    const at = { track: tr, t: 2500, camera: "cinematic" as const };
+    expect(
+      effectiveSpeed({ ...at, speed: 100, speedTouchedAt: -Infinity }, 0)
+    ).toBe(10);
+    expect(
+      effectiveSpeed({ ...at, speed: 1, speedTouchedAt: -Infinity }, 0)
+    ).toBe(1);
+  });
+
+  it("either way, read from the lean (port or starboard), never a name", () => {
+    const tr = leaning(4000, (t) => -ramp(2000, 0.5)(t));
+    expect(rollOver(tr)?.t).toBe(2100);
+  });
+
+  it("none for a small list, a keel up (its own window), a storm, or after she sank", () => {
+    expect(rollOver(leaning(4000, () => 40))).toBeNull();
+    const keelUp = leaning(4000, ramp(2000, 0.5), {
+      events: [ev("collision", 0), ev("capsized", 2400)],
+    });
+    expect(rollOver(keelUp)).toBeNull();
+    expect(slowMoWindows(keelUp).some((w) => w.why === "roll")).toBe(false);
+    const storm = leaning(4000, ramp(2000, 0.5), {
+      storm: {} as SimTrack["storm"],
+    });
+    expect(rollOver(storm)).toBeNull();
+    // Her lean on the way down (after the last of her went under).
+    expect(
+      rollOver(leaning(4000, ramp(2000, 0.5), { sankAtT: 2050 }))
+    ).toBeNull();
+  });
+
+  it("follows the frames as they grow (the runner's live arrays)", () => {
+    const tr = leaning(2000, () => 10);
+    expect(slowMoSpeed(tr, 1900)).toBeNull();
+    for (let t = 2010; t <= 2200; t += 10)
+      tr.frames.push({ ...tr.frames[0], t, realT: t, listDeg: 61 });
+    expect(slowMoSpeed(tr, 2100)).toBe(SLOWMO_ROLL.slowSpeed);
   });
 });

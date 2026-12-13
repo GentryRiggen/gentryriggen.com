@@ -133,6 +133,7 @@ describe("PlungeWhirl", () => {
       frame: track.frames[0],
       t,
       wall: 0,
+      played: 0,
       dt: 1 / 60,
       quality: "high",
       reducedMotion: false,

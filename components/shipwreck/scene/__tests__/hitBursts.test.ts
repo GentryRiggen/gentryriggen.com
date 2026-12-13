@@ -263,6 +263,7 @@ function fxFrame(
     frame: track.frames[0],
     t,
     wall: 3.7,
+    played: 3.7,
     dt: 1 / 60,
     quality: "high",
     reducedMotion: false,

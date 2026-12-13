@@ -642,7 +642,7 @@ export class WakeFx implements DamageEffect {
     const peels = Math.ceil((budget * SHARE_PEEL * more) / BOW_STREAK);
     const peelLen = Math.min(0.35 * this.lengthM, 4 * bowLen);
     // A fixed rate: one tied to her (changing) speed would make the
-    // phase, wall × rate, jump as she slows.
+    // phase, played × rate, jump as she slows.
     const rate = 0.12 * calm;
     const k = this.sizeK;
     const p = this.at;
@@ -653,7 +653,7 @@ export class WakeFx implements DamageEffect {
       const h2 = fxHash(s, peel ? 5.3 : 2.7);
       const h3 = fxHash(s, peel ? 6.7 : 3.9);
       const len = peel ? peelLen : bowLen;
-      const u = frac(h1 + f.wall * rate);
+      const u = frac(h1 + f.played * rate);
       // The curl crowds against her stem (a standing wave: foam runs
       // through it, slowing as it falls away aft).
       const d0 = (peel ? u : Math.pow(u, 1.5)) * len;
@@ -747,7 +747,7 @@ export class WakeFx implements DamageEffect {
       // Sliding aft (1 at the bow end, 0 at her stern); denser forward,
       // where the band is whitest.
       const q = Math.pow(
-        frac((slot + 0.6 * h1) / perSide - f.wall * rate),
+        frac((slot + 0.6 * h1) / perSide - f.played * rate),
         BAND_FORWARD
       );
       const x0 = xLo + (xTop - xLo) * q;
@@ -758,7 +758,7 @@ export class WakeFx implements DamageEffect {
       const o0 = 0.05 + h2 * thick;
       const size0 = k * (1.2 + 0.3 * h3 + 0.3 * q * shape.bow);
       const gap = BAND_GAP * size0;
-      const fl = 0.8 + 0.2 * Math.sin(f.wall * 1.7 * calm + s * 1.9);
+      const fl = 0.8 + 0.2 * Math.sin(f.played * 1.7 * calm + s * 1.9);
       // Whitest forward, thinning amidships, a little again at her quarter.
       const white = Math.min(1, 0.6 + 0.4 * q * q + 0.25 * Math.pow(1 - q, 6));
       const a = white * wash * fl * Math.min(1, q * 10, (1 - q) * 10 + 0.4);
@@ -823,7 +823,7 @@ export class WakeFx implements DamageEffect {
       // arm's age runs at 1 s a second, so it stays put on the sea; the
       // churn crowds close astern, where the white water is thickest.
       const life = arm ? ARM_LIFE_S : CHURN_LIFE_S;
-      const v = frac((slot + 0.7 * h1) / slots + (f.wall * calm) / life);
+      const v = frac((slot + 0.7 * h1) / slots + (f.played * calm) / life);
       const age = arm ? v * life : life * Math.pow(v, 1.3);
       if (!this.sternAt(f, part, f.t - age, t0, v0)) continue;
       const bx = this.place.x;

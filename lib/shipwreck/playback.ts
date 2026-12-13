@@ -36,6 +36,7 @@ import { createRamRunner, type RamRunner } from "./sim/ramRunner";
 import { createStoryReplayRunner } from "./sim/storyReplay";
 import { sampleTrack, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
+import { leanFromUpright } from "./lean";
 import { storyEndT } from "./story";
 import type { CameraId, Speed } from "./types";
 import type { ShipStyle } from "./style";
@@ -90,6 +91,21 @@ export const SLOWMO_RIDE_OUT_S = 40;
  * (SLOWMO_WAVE.before before it).
  */
 export const SLOWMO_CAPSIZE = { before: 30 } as const;
+/**
+ * A roll onto her side with no keel up (1.53: the Andrea Doria's roll
+ * over, the Queen Elizabeth's at her wharf), read from her frames: from
+ * `pad` before her lean passes `fromDeg` to `pad` after it passes `toDeg`
+ * (or her last frame afloat). Played at ×1 when she rolls through it at
+ * `fastDegS` or faster, else at ×`slowSpeed` (a slow lean of minutes is
+ * still watched, as a roll, not a blink at ×100).
+ */
+export const SLOWMO_ROLL = {
+  fromDeg: 60,
+  toDeg: 105,
+  pad: 10,
+  fastDegS: 0.25,
+  slowSpeed: 10,
+} as const;
 /** Each funnel's fall (a `funnel-falls` event) at ×1. */
 export const SLOWMO_FUNNEL = { before: 6, after: 10 } as const;
 /**
@@ -648,7 +664,15 @@ export function speedOnGoingIn(
 
 /** Why the cinematic camera slows down (`SlowMoWindow.why`). */
 export type SlowMoWhy =
-  "hit" | "break" | "funnel" | "plunge" | "capsize" | "wave" | "seas" | "fall";
+  | "hit"
+  | "break"
+  | "funnel"
+  | "plunge"
+  | "capsize"
+  | "roll"
+  | "wave"
+  | "seas"
+  | "fall";
 
 /** A stretch of shown time the cinematic camera plays at `speed`. */
 export interface SlowMoWindow {
@@ -678,6 +702,8 @@ export interface SlowMoRun {
  * - break, plunge: `SLOWMO_BREAK`, `SLOWMO_PLUNGE`.
  * - funnel: each `funnel-falls` (`SLOWMO_FUNNEL`).
  * - capsize: keel up (`SLOWMO_CAPSIZE`; the wave ship's from the wave).
+ * - roll: her roll onto her side, no keel up and no storm (`rollOver`,
+ *   `SLOWMO_ROLL`).
  * - wave: a rogue wave (a storm group out of her ride) she rides out with
  *   no keel up, from just before its crest (`SLOWMO_RIDE_OUT_S`).
  * - seas, fall: a storm ship's (no keel up) big seas through bow-under at
@@ -738,7 +764,10 @@ export function slowMoWindows(
         ? -SLOWMO_WAVE.before
         : capsized - SLOWMO_CAPSIZE.before;
     push(from, capsized + SLOWMO_WAVE.after, "capsize");
-  } else if (track.storm) {
+  } else if (!track.storm) {
+    const roll = rollOver(track);
+    if (roll) push(roll.from, roll.to, "roll", roll.speed);
+  } else {
     // A rogue wave she rides out (the group out of her ride): her lean and
     // her rolls back upright at ×1.
     for (const g of track.storm.groups ?? [])
@@ -767,6 +796,58 @@ export function slowMoWindows(
 
 const NO_WINDOWS: readonly SlowMoWindow[] = [];
 
+/** Her roll onto her side (`SLOWMO_ROLL`): its window and its speed. */
+export interface RollOver {
+  /** Shown s her lean passes `SLOWMO_ROLL.fromDeg`: the movie's card. */
+  t: number;
+  realT: number;
+  from: number;
+  to: number;
+  speed: number;
+}
+
+/**
+ * Her roll onto her side, from her frames while she is afloat (up to her
+ * sinking): the first time her lean from upright passes
+ * `SLOWMO_ROLL.fromDeg` and the first after it past `toDeg` (or her last
+ * frame afloat). Null when she never leans that far, or the track is a
+ * storm's or has a keel up (those have their own windows). Data only:
+ * no ship ids.
+ */
+export function rollOver(track: SimTrack | null): RollOver | null {
+  if (!track || track.storm) return null;
+  if (track.events.some((e) => e.kind === "capsized")) return null;
+  const frames = track.frames;
+  const last = track.sankAtT ?? Infinity;
+  let a = -1;
+  let b = -1;
+  for (let i = 0; i < frames.length; i += 1) {
+    const f = frames[i];
+    if (f.t > last) break;
+    const lean = leanFromUpright(f.listDeg);
+    if (a < 0) {
+      if (lean >= SLOWMO_ROLL.fromDeg) a = i;
+    } else if (lean >= SLOWMO_ROLL.toDeg) {
+      b = i;
+      break;
+    } else b = i;
+  }
+  if (a < 0) return null;
+  if (b < 0) b = a;
+  const fa = frames[a];
+  const fb = frames[b];
+  const span = Math.max(1e-6, fb.t - fa.t);
+  const rate =
+    (leanFromUpright(fb.listDeg) - leanFromUpright(fa.listDeg)) / span;
+  return {
+    t: fa.t,
+    realT: fa.realT,
+    from: fa.t - SLOWMO_ROLL.pad,
+    to: fb.t + SLOWMO_ROLL.pad,
+    speed: rate >= SLOWMO_ROLL.fastDegS ? 1 : SLOWMO_ROLL.slowSpeed,
+  };
+}
+
 /** The slowest window holding `t`, or null outside them all. */
 export function slowMoSpeedIn(
   windows: readonly SlowMoWindow[],
@@ -791,6 +872,8 @@ interface WindowsCache {
   hits: SlowMoRun["hits"];
   hitTimesS: SlowMoRun["hitTimesS"];
   events: number;
+  /** Her frames so far (the roll window reads them). */
+  frames: number;
   brokeAtT: number | null;
   sankAtT: number | null;
   windows: readonly SlowMoWindow[];
@@ -815,6 +898,7 @@ function cachedWindows(
           c.hits === run.hits &&
           c.hitTimesS === run.hitTimesS)) &&
       c.events === track.events.length &&
+      c.frames === track.frames.length &&
       c.brokeAtT === track.brokeAtT &&
       c.sankAtT === track.sankAtT
     )
@@ -828,6 +912,7 @@ function cachedWindows(
     hits: run?.hits,
     hitTimesS: run?.hitTimesS,
     events: track.events.length,
+    frames: track.frames.length,
     brokeAtT: track.brokeAtT,
     sankAtT: track.sankAtT,
     windows,
@@ -909,7 +994,9 @@ export function effectiveSpeed(
   if (s.camera !== "cinematic") return s.speed;
   if (!s.movie && nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
   if (!s.track) return s.speed;
-  return slowMoSpeedIn(cachedWindows(s.track, s), s.t) ?? s.speed;
+  const w = slowMoSpeedIn(cachedWindows(s.track, s), s.t);
+  // A window never speeds her up (a slow roll's ×10 under a ×1 pace).
+  return w === null ? s.speed : Math.min(w, s.speed);
 }
 
 /**

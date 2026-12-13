@@ -61,6 +61,35 @@ describe("story replay", () => {
     expect(run.events.some((e) => e.kind === "breakup")).toBe(true);
   });
 
+  it("keeps the story's holes and their flow, on her hull (1.53)", () => {
+    const real = storyRun("titanic");
+    const run = replay("lusitania", "titanic");
+    const host = SHIPS.lusitania;
+    const story = SHIPS.titanic;
+    expect(real.holes?.length).toBeGreaterThan(0);
+    expect(run.holes).toHaveLength(real.holes!.length);
+    const fx = host.lbp / story.lbp;
+    run.holes!.forEach((h, k) => {
+      const s = real.holes![k];
+      expect(h.x).toBeCloseTo(s.x * fx, 6);
+      expect(h.side).toBe(s.side);
+      expect(h.t).toBe(s.t);
+      expect(h.zLow).toBeLessThan(h.zHigh);
+      expect(h.areaM2).toBeGreaterThan(0);
+    });
+    // The same array each time the track is read (the scene caches by it).
+    expect(run.holes).toBe(run.holes);
+    // Each frame's flow, sized with the hole: the same rush speed.
+    const scale = run.holes![0].areaM2 / real.holes![0].areaM2;
+    const i = real.frames.findIndex((f) => (f.holeM3s?.[0] ?? 0) > 0);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(run.frames[i].holeM3s).toHaveLength(real.holes!.length);
+    expect(run.frames[i].holeM3s![0]).toBeCloseTo(
+      real.frames[i].holeM3s![0] * scale,
+      6
+    );
+  });
+
   it("floats at her own draught before the hit", () => {
     const run = replay("lusitania", "titanic");
     const spec = SHIPS.lusitania;

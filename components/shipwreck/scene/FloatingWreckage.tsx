@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable react-hooks/immutability -- three.js objects and the scene runtime are mutated in the frame loop by design */
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
@@ -18,7 +17,9 @@ import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import { plungeSources, type PlungeSource } from "./damageFx/plungeWhirl";
 import { useWarmProgram } from "./dive/useWarmProgram";
 import {
+  LIFEBUOY_RING,
   WRECKAGE_COUNT,
+  lifebuoyGeometry,
   seedOf,
   shipDrift,
   wreckageAt,
@@ -32,8 +33,10 @@ import type { SceneRuntime } from "./runtime";
  * planks, deck chairs, crates and lifebuoys popping up over the first
  * minute after each part goes (`plungeSources`, the whirl's places), then
  * drifting slowly outward and with her current, bobbing on the sea, still
- * there at the end. One instanced draw (a flat octagon scaled per piece),
- * left out of the sea's reflection (`runtime.noMirror`). Placed from the
+ * there at the end. One instanced draw (a flat octagon scaled per piece)
+ * and one for the lifebuoys (a red and white banded ring,
+ * `lifebuoyGeometry`, 1.53), left out of the sea's reflection
+ * (`runtime.noMirror`). Placed from the
  * shown time, so seeking shows the same layout. Not drawn before she goes,
  * in X-ray, inside her, diving, under the sea, once she is gone from the
  * stage, or in the pack ice outside the open lead.
@@ -71,11 +74,30 @@ export default function FloatingWreckage({
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.name = "floating-wreckage";
+    // The lifebuoys: rings, their bands in the geometry's colours.
+    const buoySlot = new Int32Array(max).fill(-1);
+    let buoys = 0;
+    pieces.forEach((p, i) => {
+      if (p.kind === "buoy") buoySlot[i] = buoys++;
+    });
+    const ringGeo = lifebuoyGeometry();
+    const ringMat = new MeshLambertMaterial({ vertexColors: true });
+    const rings = new InstancedMesh(ringGeo, ringMat, Math.max(1, buoys));
+    rings.instanceMatrix.setUsage(DynamicDrawUsage);
+    rings.count = 0;
+    rings.frustumCulled = false;
+    rings.visible = false;
+    rings.name = "floating-lifebuoys";
     return {
       pieces,
       geo,
       mat,
       mesh,
+      ringGeo,
+      ringMat,
+      rings,
+      buoySlot,
+      buoys,
       dummy: new Object3D(),
       hidden: new Matrix4().makeScale(0, 0, 0),
       place: { x: 0, z: 0, yaw: 0, rise: 0 } as WreckagePlace,
@@ -89,16 +111,22 @@ export default function FloatingWreckage({
 
   useEffect(() => {
     const list = runtime.noMirror;
-    list.push(parts.mesh);
+    list.push(parts.mesh, parts.rings);
     return () => {
-      const i = list.indexOf(parts.mesh);
-      if (i >= 0) list.splice(i, 1);
+      for (const m of [parts.mesh, parts.rings]) {
+        const i = list.indexOf(m);
+        if (i >= 0) list.splice(i, 1);
+      }
       parts.geo.dispose();
       parts.mat.dispose();
       parts.mesh.dispose();
+      parts.ringGeo.dispose();
+      parts.ringMat.dispose();
+      parts.rings.dispose();
     };
   }, [parts, runtime]);
   useWarmProgram(parts.mesh);
+  useWarmProgram(parts.rings);
 
   useFrame((state) => {
     const { mesh, pieces, dummy, place, cache } = parts;
@@ -116,6 +144,7 @@ export default function FloatingWreckage({
       (lead !== null && (lead[2] <= 0 || lead[3] <= 0));
     if (hidden) {
       mesh.visible = false;
+      parts.rings.visible = false;
       return;
     }
     if (cache.track !== track) {
@@ -126,6 +155,7 @@ export default function FloatingWreckage({
     const sources = cache.sources;
     if (sources.length === 0 || s.t < sources[0].t) {
       mesh.visible = false;
+      parts.rings.visible = false;
       return;
     }
 
@@ -134,15 +164,25 @@ export default function FloatingWreckage({
     const bobAmp = reducedMotion ? 0.04 : 0.12;
     const rock = reducedMotion ? 0.03 : 0.08;
     const count = WRECKAGE_COUNT[s.quality];
+    const { rings, buoySlot } = parts;
     let shown = 0;
+    let ringsShown = 0;
+    let ringCount = 0;
     for (let i = 0; i < count; i += 1) {
       const p = pieces[i];
+      const slot = buoySlot[i];
+      if (slot >= 0) {
+        ringCount = slot + 1;
+        // Drawn as a ring (below); never the flat disc.
+        mesh.setMatrixAt(i, parts.hidden);
+      }
       const src =
         sources[
           Math.min(sources.length - 1, Math.floor(p.src * sources.length))
         ];
       if (!wreckageAt(p, t - src.t, cache.drift, place)) {
-        mesh.setMatrixAt(i, parts.hidden);
+        if (slot >= 0) rings.setMatrixAt(slot, parts.hidden);
+        else mesh.setMatrixAt(i, parts.hidden);
         continue;
       }
       const x = src.x + place.x;
@@ -151,7 +191,8 @@ export default function FloatingWreckage({
         const dx = (x - lead[0]) / lead[2];
         const dz = (z - lead[1]) / lead[3];
         if (dx * dx + dz * dz > 0.8) {
-          mesh.setMatrixAt(i, parts.hidden);
+          if (slot >= 0) rings.setMatrixAt(slot, parts.hidden);
+          else mesh.setMatrixAt(i, parts.hidden);
           continue;
         }
       }
@@ -167,6 +208,15 @@ export default function FloatingWreckage({
         place.yaw,
         Math.sin(wall * 0.6 + p.phase * 0.7) * rock
       );
+      if (slot >= 0) {
+        // The ring is built to her size (`LIFEBUOY_RING`): her diameter.
+        const k = p.sx / (2 * LIFEBUOY_RING.outerM);
+        dummy.scale.set(k, k, k);
+        dummy.updateMatrix();
+        rings.setMatrixAt(slot, dummy.matrix);
+        ringsShown += 1;
+        continue;
+      }
       dummy.scale.set(p.sx, p.sy, p.sz);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -175,7 +225,15 @@ export default function FloatingWreckage({
     mesh.count = count;
     mesh.visible = shown > 0;
     mesh.instanceMatrix.needsUpdate = true;
+    rings.count = ringCount;
+    rings.visible = ringsShown > 0;
+    rings.instanceMatrix.needsUpdate = true;
   }, -1.4);
 
-  return <primitive object={parts.mesh} />;
+  return (
+    <>
+      <primitive object={parts.mesh} />
+      <primitive object={parts.rings} />
+    </>
+  );
 }
