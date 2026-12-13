@@ -29,6 +29,7 @@ export const CHANGELOG: readonly Release[] = [
       "Two real paints: her wartime grey from 1942 (people called her the Grey Ghost), and her Cunard colours from 1936, with a black hull, white on top and red funnels with black tops. And some fun paints too",
       "Line them up! The two Queens stand side by side with their names, and the names in the line-up fit better now",
       "She can play every other ship's story, and every ship can try her giant wave. If a pretend wreck sinks her, you can dive to her and find her name, her funnels, a propeller and her anchor",
+      'Watch the movie with her too: her giant wave plays in slow motion and ends "She made it!". When the Poseidon rides out her wave and stands back up, that plays slowly now too',
     ],
   },
   {
