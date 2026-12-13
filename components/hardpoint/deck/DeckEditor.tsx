@@ -162,7 +162,7 @@ export default function DeckEditor({
       data-testid="hp-deck-editor"
       className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-full w-full max-w-md flex-col gap-2 md:max-w-4xl">
+      <div className="flex h-full w-full max-w-md flex-col gap-2 sm:max-w-2xl md:max-w-4xl">
         <ScreenHeader title="" backLabel="Cancel" onBack={onCancel}>
           <button
             type="button"
@@ -322,10 +322,10 @@ export default function DeckEditor({
                         }`}
                       >
                         {/* Hand-sized type on a phone, the big face on an iPad. */}
-                        <span className="block h-full md:hidden">
+                        <span className="block h-full sm:hidden">
                           <CardFace unit={id} size="hand" />
                         </span>
-                        <span className="hidden h-full md:block">
+                        <span className="hidden h-full sm:block">
                           <CardFace unit={id} size="large" />
                         </span>
                       </span>
@@ -349,7 +349,7 @@ export default function DeckEditor({
                           <span>Unlocks at {unlockAt}</span>
                         </span>
                       )}
-                      <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 md:text-[11px]">
+                      <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
                         {def.rule}
                       </span>
                     </button>
