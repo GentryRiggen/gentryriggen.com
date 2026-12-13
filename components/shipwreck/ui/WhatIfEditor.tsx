@@ -11,8 +11,11 @@ import {
 } from "@/lib/shipwreck/save";
 import {
   RAM_TARGET_MAX_KN,
+  type RamSea,
+  type RamSpeed,
+  clampRamAngle,
   defaultRamCompartmentId,
-  ramRun,
+  isRamSea,
 } from "@/lib/shipwreck/ram/ramSpec";
 import { getShip } from "@/lib/shipwreck/ships";
 import { shortNameOf } from "@/lib/shipwreck/ships/names";
@@ -60,6 +63,10 @@ import {
 } from "@/lib/shipwreck/whatIf";
 import HullDiagram from "./HullDiagram";
 import Icon, { type IconName } from "./Icon";
+import { snapAimAngle } from "@/lib/shipwreck/ram/aimGeometry";
+import RamAim from "./RamAim";
+import RamSeaButtons from "./RamSeaButtons";
+import RamSpeedButtons from "./RamSpeedButtons";
 import { FOCUS, PANEL, PRIMARY, ROUND, SECONDARY } from "./styles";
 
 /**
@@ -115,6 +122,14 @@ export interface WhatIfChoice {
   ramSide?: "port" | "starboard";
   /** Ram mode only: the struck ship stopped (default steaming). */
   ramStopped?: boolean;
+  /** Ram mode only (2.0 aim): degrees between the two courses (90 square
+   *  on, under 90 from astern, over 90 from ahead). */
+  ramAngleDeg?: number;
+  /** Ram mode only (2.0 aim): the rammer's speed. */
+  ramSpeed?: RamSpeed;
+  /** Ram mode only (2.0): the sea, the Hawke crash's sunny afternoon or
+   *  the Empress's foggy night. Missing: the Hawke's. */
+  ramSea?: RamSea;
 }
 
 interface WhatIfEditorProps {
@@ -129,21 +144,34 @@ interface WhatIfEditorProps {
    * she is steaming or stopped; `initial` is not used (not saved).
    */
   rammer?: ShipId;
+  /**
+   * Ram mode 2.0: the aim to start from (the save's angle, speed and sea,
+   * kept across ships), and optionally the room her bow hits (a test
+   * hook's; missing or unknown: her middle room). Missing: square on, full
+   * speed, the Hawke's sea.
+   */
+  ramAim?: {
+    angleDeg: number;
+    speed: RamSpeed;
+    sea?: RamSea;
+    hitCompartmentId?: string;
+  };
 }
 
 /** A ram What if's words (R12): her bow, one hit, both ships' fates. */
-function ramWordsOf(spec: ShipSpec, rammer: ShipId) {
+function ramWordsOf(spec: ShipSpec, rammer: ShipId, sea: RamSea) {
   const r = `the ${shortNameOf(getShip(rammer))}`;
+  const when = sea === "empress" ? "night" : "afternoon";
   return {
-    lead: `Tap where ${r}'s bow hits. Will they float?`,
+    lead: `Aim ${r} at her side. Will they float?`,
     group: `Where ${r}'s bow hits`,
-    diagram: `${spec.name}'s side, bow to the right. Tap a compartment to choose where ${r}'s bow hits.`,
-    note: `Stern ← · → Bow. Red: the hole ${r}'s bow makes. White lines: watertight walls.`,
+    diagram: `${spec.name} from above, bow to the right. Drag ${r} to choose where her bow hits.`,
+    note: `Drag ${r} along her side. Turn the round handle to aim. Red: the hole.`,
     real: "",
     realAria: "",
     clear: "",
     icon: "collision" as const,
-    go: `Go: start the afternoon with ${r} bumping into her here`,
+    go: `Go: start the ${when} with ${r} bumping into her here`,
   };
 }
 
@@ -472,6 +500,7 @@ export default function WhatIfEditor({
   onBack,
   onGo,
   rammer,
+  ramAim,
 }: WhatIfEditorProps) {
   // Ram mode (R12): another ship bumps into her in the Hawke crash.
   const ram = rammer !== undefined && spec.cause === "collision";
@@ -498,7 +527,11 @@ export default function WhatIfEditor({
   // Lusitania; a mine ship's are among her toggles).
   const hasPortholes = torpedo && (spec.portholes?.length ?? 0) > 0;
   const helpId = useId();
-  const words = ram ? ramWordsOf(spec, rammer) : wordsOf(spec);
+  // Ram mode's sea (2.0): starts from the save's.
+  const [ramSea, setRamSea] = useState<RamSea>(() =>
+    isRamSea(ramAim?.sea) ? ramAim.sea : "olympic"
+  );
+  const words = ram ? ramWordsOf(spec, rammer, ramSea) : wordsOf(spec);
   const spots = useMemo(() => whatIfSpots(spec), [spec]);
   const real = useMemo(() => realWhatIfIds(spec), [spec]);
   const [ids, setIds] = useState<string[]>(() => {
@@ -553,9 +586,26 @@ export default function WhatIfEditor({
   // month; off, it lets go and she steams out into open water.
   const [iceHolds, setIceHolds] = useState(initial.iceLetsGo !== true);
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
-  const [hitId, setHitId] = useState(() => defaultRamCompartmentId(spec));
+  // Its aim (2.0): the angle and speed start from the save's.
+  const [hitId, setHitId] = useState(() => {
+    const asked = ramAim?.hitCompartmentId;
+    return asked &&
+      spec.compartments.some(
+        (c) => c.id === asked && (!c.span || c.span.side === "centre")
+      )
+      ? asked
+      : defaultRamCompartmentId(spec);
+  });
   const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
   const [ramStopped, setRamStopped] = useState(false);
+  // Snapped as the picture snaps it, so the picture, its preview and the
+  // run agree (a saved or hooked 37° is 35° everywhere).
+  const [ramAngle, setRamAngle] = useState(() =>
+    snapAimAngle(clampRamAngle(ramAim?.angleDeg))
+  );
+  const [ramSpeed, setRamSpeed] = useState<RamSpeed>(
+    () => ramAim?.speed ?? "full"
+  );
   const toggleOn: Record<MineToggle["id"] | CollisionToggle["id"], boolean> = {
     portholes: portholesOpen,
     doors: doorsStuck,
@@ -580,14 +630,11 @@ export default function WhatIfEditor({
   const hasFinisher = spots.includes(FINISHER_SPOT);
   const finisherOn = selected.has(FINISHER_SPOT);
   const hitIds = ids.filter((id) => id !== FINISHER_SPOT);
+  // Ram mode draws its hole in the aim picture (`RamAim`), not here.
   const openings = useMemo(
     () =>
       ram
-        ? ramRun(spec.id, rammer, {
-            hitCompartmentId: hitId,
-            side: ramSide,
-            stopped: ramStopped,
-          }).target.realNight
+        ? []
         : fire && seaCocks
           ? [...whatIfOpenings(spec, ids), ...(spec.seaCocks ?? [])]
           : steersPast
@@ -595,26 +642,9 @@ export default function WhatIfEditor({
             : storstad && !backsOut
               ? bowStaysOpenings(whatIfOpenings(spec, ids))
               : whatIfOpenings(spec, ids),
-    [
-      ram,
-      rammer,
-      spec,
-      ids,
-      hitId,
-      ramSide,
-      ramStopped,
-      fire,
-      seaCocks,
-      storstad,
-      backsOut,
-      steersPast,
-    ]
+    [ram, spec, ids, fire, seaCocks, storstad, backsOut, steersPast]
   );
   const toggle = (id: string) => {
-    if (ram) {
-      if (spec.compartments.some((c) => c.id === id)) setHitId(id);
-      return;
-    }
     if (!spots.includes(id)) return;
     // Steering works: nothing hits her, so there is nothing to choose.
     if (steersPast) return;
@@ -630,23 +660,22 @@ export default function WhatIfEditor({
   // Bow first: the order a player reads the ship from the hit side.
   // A rocks ship's nine named spaces get chips (her stores and workrooms
   // along the middle are tapped on the hull, so Go stays on a short screen).
-  const chips =
-    ram || storstad
-      ? spec.compartments
-          .filter((c) => (!c.span || c.span.side === "centre") && !c.noChip)
-          .map((c) => c.id)
-          .reverse()
-      : storm
+  const chips = storstad
+    ? spec.compartments
+        .filter((c) => (!c.span || c.span.side === "centre") && !c.noChip)
+        .map((c) => c.id)
+        .reverse()
+    : storm
+      ? spots
+      : wavy
         ? spots
-        : wavy
-          ? spots
-          : [...spots]
-              .reverse()
-              .filter(
-                (id) =>
-                  id !== FINISHER_SPOT &&
-                  !spec.compartments.find((c) => c.id === id)?.noChip
-              );
+        : [...spots]
+            .reverse()
+            .filter(
+              (id) =>
+                id !== FINISHER_SPOT &&
+                !spec.compartments.find((c) => c.id === id)?.noChip
+            );
   const groups = storm ? stormSpotGroups(spec) : null;
   const isReal =
     ids.length === real.length &&
@@ -673,11 +702,10 @@ export default function WhatIfEditor({
     bomb ||
     steersPast ||
     ids.length > 0;
-  const ramName = ram ? `the ${shortNameOf(getShip(rammer))}` : "";
 
   // A crash's chip is hit when anything it opens is open.
   const chipOn = (id: string) =>
-    storstad && !ram
+    storstad
       ? strikeGroupOf(spec, id, spots, real).some((x) => ids.includes(x))
       : selected.has(id);
   const chip = (id: string, short?: string) => {
@@ -686,13 +714,9 @@ export default function WhatIfEditor({
       <button
         key={id}
         type="button"
-        role={ram ? "radio" : "checkbox"}
+        role="checkbox"
         aria-checked={on}
-        aria-label={
-          ram
-            ? `${spotLabel(spec, id)}: ${on ? `${ramName}'s bow hits here` : `tap for ${ramName}'s bow to hit here`}`
-            : spotAria(spec, id, on)
-        }
+        aria-label={spotAria(spec, id, on)}
         data-testid={`shipwreck-chip-${id}`}
         disabled={steersPast}
         onClick={() => toggle(id)}
@@ -791,41 +815,57 @@ export default function WhatIfEditor({
         }`}
       >
         <div className={`${PANEL} p-2 sm:p-4`}>
-          <HullDiagram
-            spec={spec}
-            // The ice that lets go never opens her seams.
-            openings={
-              crushed && !iceHolds
-                ? []
-                : openings.filter((o): o is Opening => !isDeckOpening(o))
-            }
-            selected={selected}
-            // The fire's What if is the water and the sea cocks: her plan
-            // only shows them (nothing to tap).
-            onToggle={noSpots ? undefined : toggle}
-            title={words.diagram}
-            // A mine ship's three toggles need the room: a shorter plan.
-            className={
-              mine
-                ? "block h-auto max-h-[28vh] w-full"
-                : // On a short landscape screen (an iPad mini's 744 px) the
-                  // plan gives way so Go keeps its full size on screen.
-                  "block h-auto w-full [@media(max-height:800px)]:max-h-[32vh]"
-            }
-          />
+          {ram ? (
+            <RamAim
+              spec={spec}
+              rammer={rammer}
+              value={{ hitId, side: ramSide, angleDeg: ramAngle }}
+              stopped={ramStopped}
+              speed={ramSpeed}
+              sea={ramSea}
+              onAim={(next) => {
+                setHitId(next.hitId);
+                setRamSide(next.side);
+                setRamAngle(next.angleDeg);
+              }}
+            />
+          ) : (
+            <HullDiagram
+              spec={spec}
+              // The ice that lets go never opens her seams.
+              openings={
+                crushed && !iceHolds
+                  ? []
+                  : openings.filter((o): o is Opening => !isDeckOpening(o))
+              }
+              selected={selected}
+              // The fire's What if is the water and the sea cocks: her plan
+              // only shows them (nothing to tap).
+              onToggle={noSpots ? undefined : toggle}
+              title={words.diagram}
+              // A mine ship's three toggles need the room: a shorter plan.
+              className={
+                mine
+                  ? "block h-auto max-h-[28vh] w-full"
+                  : // On a short landscape screen (an iPad mini's 744 px) the
+                    // plan gives way so Go keeps its full size on screen.
+                    "block h-auto w-full [@media(max-height:800px)]:max-h-[32vh]"
+              }
+            />
+          )}
           <p className="px-1 pt-1 text-xs text-slate-400 sm:text-sm">
             {words.note}
           </p>
         </div>
 
-        {!noSpots && (
+        {!noSpots && !ram && (
           <div
             className={
               storm
                 ? "flex flex-col items-center gap-2"
                 : "flex flex-wrap justify-center gap-1.5"
             }
-            role={ram ? "radiogroup" : "group"}
+            role="group"
             aria-label={words.group}
           >
             {groups ? (
@@ -1177,6 +1217,12 @@ export default function WhatIfEditor({
                 </button>
               ))}
             </div>
+            <RamSpeedButtons
+              rammer={rammer}
+              speed={ramSpeed}
+              onSpeed={setRamSpeed}
+            />
+            <RamSeaButtons sea={ramSea} onSea={setRamSea} />
           </div>
         )}
 
@@ -1356,7 +1402,14 @@ export default function WhatIfEditor({
               onClick={() =>
                 onGo(
                   ram
-                    ? { ids: [hitId], ramSide, ramStopped }
+                    ? {
+                        ids: [hitId],
+                        ramSide,
+                        ramStopped,
+                        ramAngleDeg: ramAngle,
+                        ramSpeed,
+                        ramSea,
+                      }
                     : mine
                       ? {
                           ids,

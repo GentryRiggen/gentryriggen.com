@@ -1,4 +1,12 @@
 import { hasOwn } from "@/lib/game-kit/compat";
+import {
+  RAM_ANGLE_DEG,
+  clampRamAngle,
+  isRamSea,
+  isRamSpeed,
+  type RamSea,
+  type RamSpeed,
+} from "./ram/ramSpec";
 import type { RammerKind } from "./ram/types";
 import { SHIP_IDS, defaultWreckOf, isWreckId } from "./ships";
 import type { ShipId, WreckId } from "./ships/types";
@@ -75,6 +83,19 @@ export interface ShipwreckSave {
    * it on a write loses only this choice (back to HMS Hawke), never a find.
    */
   rammer?: RammerKind;
+  /**
+   * How the blow in a ship crash is aimed (ram mode 2.0, "aim it
+   * yourself"): the angle between the two courses (whole degrees,
+   * `clampRamAngle`), the rammer's speed and the sea (the Hawke crash's
+   * or the Empress's fog). Missing, or any part missing: square on
+   * (`RAM_ANGLE_DEG`) at full speed in the Hawke's sea; the defaults are
+   * never stored. Kept across ships and wrecks like `rammer`. A bad part is
+   * dropped on load on its own and an angle out of range is clamped, never
+   * a reset. An optional field on save v2 (as `rammer`): an older v2 build
+   * that drops it on a write loses only this choice (back to square on at
+   * full speed in the Hawke's sea), never a find.
+   */
+  ramAim?: { angleDeg?: number; speed?: RamSpeed; sea?: RamSea };
   /**
    * The last What if? of every other ship (1.1). The Titanic's stays in
    * `lastWhatIf`, where 1.0 kept it.
@@ -291,6 +312,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (typeof raw.likeStory === "boolean") save.likeStory = raw.likeStory;
   if (isRammer(raw.rammer) && raw.rammer !== shipOf(save))
     save.rammer = raw.rammer;
+  const ramAim = parseRamAim(raw.ramAim);
+  if (ramAim) save.ramAim = ramAim;
   if (isObj(raw.whatIfByShip)) {
     const byShip: Partial<Record<ShipId, ShipWhatIf>> = {};
     for (const [ship, value] of Object.entries(raw.whatIfByShip)) {
@@ -376,6 +399,37 @@ function isRammer(v: unknown): v is RammerKind {
   return v === "hawke" || isShipId(v);
 }
 
+type StoredRamAim = NonNullable<ShipwreckSave["ramAim"]>;
+
+/**
+ * `ramAim` part by part: a missing or unreadable angle, speed or sea is
+ * dropped on its own, an angle out of range is clamped, and the defaults
+ * are left out. Null when nothing is left.
+ */
+function parseRamAim(raw: unknown): StoredRamAim | null {
+  if (!isObj(raw)) return null;
+  const angleDeg =
+    typeof raw.angleDeg === "number" && Number.isFinite(raw.angleDeg)
+      ? clampRamAngle(raw.angleDeg)
+      : RAM_ANGLE_DEG;
+  const speed = isRamSpeed(raw.speed) ? raw.speed : "full";
+  const sea = isRamSea(raw.sea) ? raw.sea : "olympic";
+  return storedRamAim(angleDeg, speed, sea);
+}
+
+/** An aim as stored: the defaults left out, null when all are defaults. */
+function storedRamAim(
+  angleDeg: number,
+  speed: RamSpeed,
+  sea: RamSea
+): StoredRamAim | null {
+  const aim: StoredRamAim = {};
+  if (angleDeg !== RAM_ANGLE_DEG) aim.angleDeg = angleDeg;
+  if (speed !== "full") aim.speed = speed;
+  if (sea !== "olympic") aim.sea = sea;
+  return Object.keys(aim).length > 0 ? aim : null;
+}
+
 function parseIds(raw: unknown): string[] {
   const ids: string[] = [];
   for (const id of Array.isArray(raw) ? raw : []) {
@@ -434,6 +488,57 @@ export function withRammer(
     return out;
   }
   return save.rammer === rammer ? save : { ...save, rammer };
+}
+
+/**
+ * How the blow in a ship crash is aimed (ram mode 2.0): the save's angle,
+ * speed and sea, square on (`RAM_ANGLE_DEG`) at full speed in the Hawke's
+ * sea when none is kept.
+ */
+export function ramAimOf(save: ShipwreckSave): {
+  angleDeg: number;
+  speed: RamSpeed;
+  sea: RamSea;
+} {
+  const aim = save.ramAim;
+  return {
+    angleDeg:
+      aim?.angleDeg === undefined ? RAM_ANGLE_DEG : clampRamAngle(aim.angleDeg),
+    speed: isRamSpeed(aim?.speed) ? aim.speed : "full",
+    sea: isRamSea(aim?.sea) ? aim.sea : "olympic",
+  };
+}
+
+/**
+ * The save with the blow aimed: each part given replaces the kept one (an
+ * angle is clamped, an unknown speed or sea ignored), each part left out
+ * stays. The defaults leave no field; the same save comes back when
+ * nothing changes.
+ */
+export function withRamAim(
+  save: ShipwreckSave,
+  aim: { angleDeg?: number; speed?: RamSpeed; sea?: RamSea }
+): ShipwreckSave {
+  const now = ramAimOf(save);
+  const next = storedRamAim(
+    aim.angleDeg === undefined ? now.angleDeg : clampRamAngle(aim.angleDeg),
+    isRamSpeed(aim.speed) ? aim.speed : now.speed,
+    isRamSea(aim.sea) ? aim.sea : now.sea
+  );
+  const kept = save.ramAim;
+  if (
+    next?.angleDeg === kept?.angleDeg &&
+    next?.speed === kept?.speed &&
+    next?.sea === kept?.sea &&
+    (next === null) === (kept === undefined)
+  )
+    return save;
+  if (!next) {
+    const out = { ...save };
+    delete out.ramAim;
+    return out;
+  }
+  return { ...save, ramAim: next };
 }
 
 /**

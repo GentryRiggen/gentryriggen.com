@@ -694,12 +694,18 @@ export interface ShotContext {
   rammerAt?: V3;
   /** Its stem (three.js, at the sea), while drawn. */
   rammerBowAt?: V3;
+  /** Its stern (three.js, at the sea), while drawn. Missing: as far
+   *  behind her middle (`rammerAt`) as her stem is ahead. */
+  rammerSternAt?: V3;
   /** The side it struck (`RammerSpec.side`): the collision story's shots
    *  stand on that side. Missing: starboard (the Hawke's). */
   hitSide?: "port" | "starboard";
   /** Ram mode's straight run-in (`RammerSpec.path`): the run-in shot
    *  widens to hold both ships. */
   straightRunIn?: boolean;
+  /** A ram-mode blow (`RammerSpec.ram`, 2.0 aim): the hit shot turns
+   *  with the rammer's angle (`aimedHitView`). */
+  aimed?: boolean;
   /** The screen's lens: a giant (`framesBySize`) is framed to fit it. */
   lens?: ShotLens;
   /**
@@ -1958,6 +1964,61 @@ export function ramRunInView(
   return { pos, target: mid };
 }
 
+/** The shortest rammer the aimed hit shot is framed for (m; ours: a
+ *  small bow still gets a shot that shows the struck ship's side). */
+const AIM_MIN_LENGTH_M = 100;
+
+/**
+ * Ram mode's hit shot, turned with the aim (2.0): a fixed three-quarter
+ * view. With H the hit at her side, S her fore-and-aft axis, N her
+ * outward normal on the struck side (toward the rammer) and R the
+ * rammer's length (stem `rammerBowAt` to stern `rammerSternAt`; at least
+ * `AIM_MIN_LENGTH_M`), the camera stands at H + S·(±0.9 R) + N·(0.6 R) +
+ * up·(0.25 R), at the struck ship's end away from the rammer's stern, so
+ * the rammer crosses the frame side-on, the hit sits where the two hulls
+ * meet and the struck ship runs away into the distance; it looks at H
+ * raised 5 m. Kept above the sea and floor. Unchanged when it is not an
+ * aimed blow or she is not drawn. Numbers ours.
+ */
+export function aimedHitView(
+  base: View,
+  ctx: ShotContext,
+  pose: BodyPose,
+  hitX: number,
+  side: 1 | -1
+): View {
+  const mid = ctx.rammerAt;
+  const bow = ctx.rammerBowAt;
+  if (!ctx.aimed || !mid || !bow) return base;
+  const stern: V3 = ctx.rammerSternAt ?? [
+    2 * mid[0] - bow[0],
+    mid[1],
+    2 * mid[2] - bow[2],
+  ];
+  const r = Math.max(
+    AIM_MIN_LENGTH_M,
+    Math.hypot(stern[0] - bow[0], stern[2] - bow[2])
+  );
+  // Her level frame on the sea: along her (S), out on the struck side (N).
+  const h = levelToThree(pose, [hitX, 0, 0]);
+  const ax = levelToThree(pose, [hitX + 1, 0, 0]);
+  const s = [ax[0] - h[0], ax[2] - h[2]];
+  const ay = levelToThree(pose, [hitX, side * -1, 0]);
+  const n = [ay[0] - h[0], ay[2] - h[2]];
+  // The end away from the rammer's stern (square on: ahead).
+  const sternAlong = (stern[0] - h[0]) * s[0] + (stern[2] - h[2]) * s[1];
+  const k = sternAlong > 1 ? -1 : 1;
+  const pos: V3 = [
+    h[0] + s[0] * k * 0.9 * r + n[0] * 0.6 * r,
+    Math.max(8, 0.25 * r),
+    h[2] + s[1] * k * 0.9 * r + n[1] * 0.6 * r,
+  ];
+  return {
+    pos: clampAboveFloor(pos, ctx.seaDepthM),
+    target: [h[0], 5, h[2]],
+  };
+}
+
 function olympicView(shot: ShotId, ctx: ShotContext): View {
   const b = bowBody(ctx);
   const hitX = ctx.hitX ?? -119.6;
@@ -1982,10 +2043,12 @@ function olympicView(shot: ShotId, ctx: ShotContext): View {
       // Low off her starboard quarter, looking at the blow: the spray, the
       // Hawke's bow against her side; pulling back a little.
       const k = 1 + Math.min(Math.max(0, ctx.t), OLYMPIC_HIT_SHOT_S) / 24;
-      return {
+      const base = {
         pos: levelToThree(b, [hitX + 75 * k, m * -110 * k, 14 + 4 * k]),
         target: shipToThree(b, [hitX - 12, m * -8, 9]),
       };
+      // Ram mode: turned with the aim, clear of the rammer.
+      return aimedHitView(base, ctx, b, hitX, m);
     }
     case "hawke-astern": {
       // Off her starboard quarter, ahead of the hit, looking aft: her stern

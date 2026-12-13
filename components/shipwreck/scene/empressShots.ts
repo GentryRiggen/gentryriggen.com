@@ -2,6 +2,7 @@ import { EMPRESS_HIT_X } from "@/lib/shipwreck/ships/empress";
 import type { SimEvent } from "@/lib/shipwreck/sim/events";
 import type { BodyPose, SimTrack } from "@/lib/shipwreck/sim/track";
 import {
+  aimedHitView,
   levelToThree,
   shipToThree,
   type ShotContext,
@@ -151,10 +152,12 @@ export function empressView(shot: EmpressShot, ctx: ShotContext): View {
       // blow: the Storstad's bow in her side, the spray; pulling back a
       // little.
       const k = 1 + Math.min(Math.max(0, ctx.t), EMPRESS_HIT_SHOT_S) / 24;
-      return {
+      const base = {
         pos: levelToThree(b, [hitX + 50 * k, m * -70 * k, 11 + 4 * k]),
         target: shipToThree(b, [hitX - 10, m * -10, 10]),
       };
+      // Ram mode in her fog: turned with the aim, clear of the rammer.
+      return aimedHitView(base, ctx, b, hitX, m);
     }
     case "fog-apart": {
       // Higher off her starboard bow: the gash in her side, the Storstad

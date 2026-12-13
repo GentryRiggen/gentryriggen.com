@@ -14,11 +14,13 @@ import {
   loadSaveResult,
   parseSaveSalvaging,
   persistSave,
+  ramAimOf,
   rammerOf,
   shipOf,
   whatIfOf,
   withFound,
   withLivery,
+  withRamAim,
   withRammer,
   withShip,
   withWalked,
@@ -1206,6 +1208,197 @@ describe("ram mode's rammer (R20)", () => {
     const parsed = parseSaveSalvaging(JSON.parse(JSON.stringify(save)))!;
     expect(parsed.newer).toBe(false);
     expect(parsed.save).toEqual(save);
+  });
+});
+
+describe("ram mode 2.0's aim (ramAim)", () => {
+  const base = { v: 2, settings: {}, seen: {}, lastWhatIf: [] };
+
+  it("reads an older save without it as square on at full speed", () => {
+    const old = parseSaveSalvaging({ ...base, rammer: "fitzgerald" })!.save;
+    expect(old.ramAim).toBeUndefined();
+    expect(ramAimOf(old)).toEqual({
+      angleDeg: 90,
+      speed: "full",
+      sea: "olympic",
+    });
+    expect(ramAimOf(emptySave())).toEqual({
+      angleDeg: 90,
+      speed: "full",
+      sea: "olympic",
+    });
+  });
+
+  it("round-trips through the stored save with nothing else changed", () => {
+    const save = withRamAim(
+      withRammer(
+        { ...emptySave(), ship: "titanic", found: { titanic: ["bell"] } },
+        "fitzgerald"
+      ),
+      { angleDeg: 35, speed: "half" }
+    );
+    expect(save.ramAim).toEqual({ angleDeg: 35, speed: "half" });
+    const storage = new MemoryStorage();
+    writeSave(save, storage);
+    const back = loadSave(NOW, storage);
+    expect(back).toEqual(save);
+    expect(ramAimOf(back)).toEqual({
+      angleDeg: 35,
+      speed: "half",
+      sea: "olympic",
+    });
+  });
+
+  it("drops a bad part on its own, never the rest", () => {
+    const badSpeed = parseSaveSalvaging({
+      ...base,
+      ship: "lusitania",
+      rammer: "fitzgerald",
+      ramAim: { angleDeg: 40, speed: "ludicrous" },
+    })!.save;
+    expect(badSpeed.ramAim).toEqual({ angleDeg: 40 });
+    expect(badSpeed.ship).toBe("lusitania");
+    expect(badSpeed.rammer).toBe("fitzgerald");
+    expect(ramAimOf(badSpeed)).toEqual({
+      angleDeg: 40,
+      speed: "full",
+      sea: "olympic",
+    });
+    for (const angleDeg of ["40", null, NaN, Infinity, { deg: 40 }]) {
+      const parsed = parseSaveSalvaging({
+        ...base,
+        ramAim: { angleDeg, speed: "slow" },
+      })!.save;
+      expect(parsed.ramAim).toEqual({ speed: "slow" });
+    }
+    for (const ramAim of ["half", 7, null, [], { angleDeg: "x", speed: 1 }]) {
+      const parsed = parseSaveSalvaging({ ...base, ramAim })!;
+      expect(parsed.save.ramAim).toBeUndefined();
+      expect(ramAimOf(parsed.save)).toEqual({
+        angleDeg: 90,
+        speed: "full",
+        sea: "olympic",
+      });
+    }
+  });
+
+  it("clamps an angle out of range to whole degrees in 20..160", () => {
+    const aimOf = (angleDeg: number) =>
+      parseSaveSalvaging({ ...base, ramAim: { angleDeg } })!.save.ramAim;
+    expect(aimOf(5)).toEqual({ angleDeg: 20 });
+    expect(aimOf(-90)).toEqual({ angleDeg: 20 });
+    expect(aimOf(400)).toEqual({ angleDeg: 160 });
+    expect(aimOf(44.6)).toEqual({ angleDeg: 45 });
+    expect(ramAimOf({ ...emptySave(), ramAim: { angleDeg: 900 } })).toEqual({
+      angleDeg: 160,
+      speed: "full",
+      sea: "olympic",
+    });
+  });
+
+  it("never stores the defaults", () => {
+    expect(
+      parseSaveSalvaging({ ...base, ramAim: { angleDeg: 90, speed: "full" } })!
+        .save.ramAim
+    ).toBeUndefined();
+    expect(
+      parseSaveSalvaging({ ...base, ramAim: { angleDeg: 90, speed: "half" } })!
+        .save.ramAim
+    ).toEqual({ speed: "half" });
+  });
+
+  it("is chosen with withRamAim: the same save when nothing changes", () => {
+    const save = emptySave();
+    expect(withRamAim(save, {})).toBe(save);
+    expect(withRamAim(save, { angleDeg: 90, speed: "full" })).toBe(save);
+    const aimed = withRamAim(save, { angleDeg: 30 });
+    expect(aimed.ramAim).toEqual({ angleDeg: 30 });
+    expect(withRamAim(aimed, { angleDeg: 30 })).toBe(aimed);
+    expect(withRamAim(aimed, {})).toBe(aimed);
+    // Each part given replaces only its own.
+    const half = withRamAim(aimed, { speed: "half" });
+    expect(half.ramAim).toEqual({ angleDeg: 30, speed: "half" });
+    expect(withRamAim(half, { speed: "half", angleDeg: 30 })).toBe(half);
+    // An angle out of range is clamped before it is kept.
+    expect(withRamAim(save, { angleDeg: 10 }).ramAim).toEqual({
+      angleDeg: 20,
+    });
+  });
+
+  it("removes the field when both parts go back to the defaults", () => {
+    const aimed = withRamAim(emptySave(), { angleDeg: 120, speed: "slow" });
+    const square = withRamAim(aimed, { angleDeg: 90 });
+    expect(square.ramAim).toEqual({ speed: "slow" });
+    const back = withRamAim(square, { speed: "full" });
+    expect("ramAim" in back).toBe(false);
+    expect(ramAimOf(back)).toEqual({
+      angleDeg: 90,
+      speed: "full",
+      sea: "olympic",
+    });
+  });
+
+  it("is kept across ships and wrecks", () => {
+    const save = withRamAim(
+      { ...emptySave(), ship: "titanic", wreck: "olympic" },
+      { angleDeg: 50, speed: "slow" }
+    );
+    const lusi = withShip(save, "lusitania");
+    expect(lusi.ramAim).toEqual({ angleDeg: 50, speed: "slow" });
+  });
+
+  it("keeps the sea (2.0): the Hawke's left out, the Empress's fog stored", () => {
+    const save = emptySave();
+    expect(withRamAim(save, { sea: "olympic" })).toBe(save);
+    const fog = withRamAim(save, { sea: "empress" });
+    expect(fog.ramAim).toEqual({ sea: "empress" });
+    expect(ramAimOf(fog)).toEqual({
+      angleDeg: 90,
+      speed: "full",
+      sea: "empress",
+    });
+    expect(withRamAim(fog, { sea: "empress" })).toBe(fog);
+    // Each part given replaces only its own; the sea stays.
+    const aimed = withRamAim(fog, { angleDeg: 40, speed: "half" });
+    expect(aimed.ramAim).toEqual({
+      angleDeg: 40,
+      speed: "half",
+      sea: "empress",
+    });
+    // Back to the Hawke's sea at the defaults: no field.
+    const back = withRamAim(aimed, {
+      angleDeg: 90,
+      speed: "full",
+      sea: "olympic",
+    });
+    expect("ramAim" in back).toBe(false);
+    // An unknown sea is ignored (the kept one stays).
+    expect(withRamAim(fog, { sea: "atlantis" as unknown as "olympic" })).toBe(
+      fog
+    );
+    // Round trip through storage, the rest kept.
+    const storage = new MemoryStorage();
+    const stored = withRamAim(
+      withRammer({ ...emptySave(), ship: "titanic" }, "fitzgerald"),
+      { sea: "empress", speed: "slow" }
+    );
+    writeSave(stored, storage);
+    expect(loadSave(NOW, storage)).toEqual(stored);
+  });
+
+  it("drops a bad sea on load on its own, and never stores the Hawke's", () => {
+    const bad = parseSaveSalvaging({
+      ...base,
+      ramAim: { angleDeg: 40, sea: "atlantis" },
+    })!.save;
+    expect(bad.ramAim).toEqual({ angleDeg: 40 });
+    expect(ramAimOf(bad).sea).toBe("olympic");
+    expect(
+      parseSaveSalvaging({ ...base, ramAim: { sea: "olympic" } })!.save.ramAim
+    ).toBeUndefined();
+    expect(
+      parseSaveSalvaging({ ...base, ramAim: { sea: "empress" } })!.save.ramAim
+    ).toEqual({ sea: "empress" });
   });
 });
 

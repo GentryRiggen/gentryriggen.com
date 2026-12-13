@@ -2,7 +2,8 @@ import { leanFromUpright } from "./lean";
 import { ramFate, ramSank, type RamFate } from "./ram/fate";
 import { rammerHitXFor } from "./ram/hit";
 import { rammerTurnAtS } from "./ram/motion";
-import { isRamSpec } from "./ram/ramSpec";
+import { ramAimKind } from "./ram/aimGeometry";
+import { RAM_SPEED_FRACTION, isRamSpec, ramSeaOf } from "./ram/ramSpec";
 import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
@@ -477,10 +478,13 @@ function sailingTodayNote(
 /**
  * Ram mode's run-in (R18): the rammer steams straight at her side, then
  * can't stop in time (an accident, never an attack). The first line names
- * a made-up ship as one (R3).
+ * a made-up ship as one (R3). Aimed (2.0): a slanting blow "comes up from
+ * behind" or "comes from ahead" and turns in at her side, and a slow one
+ * goes "slowly". In the Empress's sea (2.0) the night's fog lies on the
+ * river first (as her story's run-in), then the rammer comes out of it.
  */
 function ramRunInCaption(
-  ship: Partial<Pick<ShipSpec, "id" | "name" | "headway">>,
+  ship: Partial<Pick<ShipSpec, "id" | "name" | "headway" | "story">>,
   rammer: NonNullable<ShipSpec["rammer"]>,
   t: number
 ): string {
@@ -488,10 +492,27 @@ function ramRunInCaption(
   if (t >= -RAM_LATE_S) return `Oh no! ${TheShip(r)} can't stop in time!`;
   const target = { id: ship.id ?? "titanic", name: ship.name ?? "Titanic" };
   const side = sideWord(rammer.side);
-  const line =
-    ship.headway?.startMs === 0
-      ? `${TheShip(target)} has stopped. ${TheShip(r)} steams straight at her ${side} side.`
-      : `${TheShip(r)} steams straight at ${theShip(target)}'s ${side} side.`;
+  // Slow: nearer the Slow choice's share of her service speed than Half's.
+  const slow =
+    rammer.speedKn <
+    (r.serviceSpeedKn * (RAM_SPEED_FRACTION.slow + RAM_SPEED_FRACTION.half)) /
+      2;
+  const kind = ramAimKind(rammer.angleDeg);
+  const how =
+    kind === "square"
+      ? slow
+        ? "steams slowly toward"
+        : "steams straight at"
+      : `comes${slow ? " slowly" : ""} ${kind === "astern" ? "up from behind" : "from ahead"} and turns in at`;
+  const stopped = ship.headway?.startMs === 0;
+  const fog = (ship.story ?? ship.id) === "empress";
+  const line = !fog
+    ? stopped
+      ? `${TheShip(target)} has stopped. ${TheShip(r)} ${how} her ${side} side.`
+      : `${TheShip(r)} ${how} ${theShip(target)}'s ${side} side.`
+    : t < -FOG_SEEN_S
+      ? `Thick fog lies on the river in the middle of the night. ${TheShip(target)} ${stopped ? "has stopped to wait" : "steams on through it"}.`
+      : `${TheShip(r)} comes out of the fog! She ${how} ${theShip(target)}'s ${side} side.`;
   const note = madeUpNote(r, target);
   return note ? `${line} ${note}` : line;
 }
@@ -770,7 +791,12 @@ export function captionText(
     return riverCaption(event, ship, ctx);
   // The Andrea Doria's night (her spec's R11), or a ship in it: at sea.
   if (isDoriaStory(ship)) return doriaCaption(event, ship, ctx);
-  if (ship.cause === "collision" && isShipRammerStory(ship))
+  // Ram mode in the Empress's sea (2.0) gets the river's words too, with
+  // ram mode's bump (`storstadCaption`'s "collision").
+  if (
+    ship.cause === "collision" &&
+    (isShipRammerStory(ship) || ramSeaOf(ship) === "empress")
+  )
     return storstadCaption(event, ship, ctx);
   // A moment is only a wave, fire, air-raid or Storstad-crash ship's: no
   // other ship's story has one.
@@ -1383,6 +1409,8 @@ function storstadCaption(
   const lean = (ctx.listDeg ?? 1) >= 0 ? "right" : "left";
   switch (e.kind) {
     case "collision": {
+      // Ram mode in her sea (2.0): ram mode's bump and water words.
+      if (isRamSpec(ship)) return ramBumpCaption(ship, ctx);
       const rammer = ship.rammer!;
       const holes = ctx.openings ?? ship.realNight;
       const where = betweenFunnels(ship, rammer.hitX)
@@ -4593,7 +4621,7 @@ export function ramEndWords(
         : rSank
           ? `${R} ${rGone}, ${theShip(ship)} stayed afloat`
           : "Both ships stayed afloat!";
-  const sea = `The sea off Cowes is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
+  const sea = `${ramSeaName(ship)} is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
   const lines: string[] = [];
   // The struck ship.
   if (tFate === "sank") {
@@ -4624,7 +4652,7 @@ export function ramEndWords(
     );
   }
   // The rammer.
-  const rSea = `The sea off Cowes is only ${depthWords(rammerSpec.seaDepthM)} deep, so part of her is still above the water.`;
+  const rSea = `${ramSeaName(ship)} is only ${depthWords(rammerSpec.seaDepthM)} deep, so part of her is still above the water.`;
   lines.push(
     rFate === "sank"
       ? `${R}'s crumpled front filled with water, and she sank${tSank ? " too" : ""}.`
@@ -4648,14 +4676,37 @@ export function ramEndWords(
   return { outcome, title, lines };
 }
 
+/** Where a ram run's sea is, as the end card names it: "The sea off
+ *  Cowes" (the Hawke crash's), or "The river there" (the Empress's). */
+function ramSeaName(
+  ship: Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
+): string {
+  return ramSeaOf(ship) === "empress" ? "The river there" : "The sea off Cowes";
+}
+
 /**
  * Ram mode's "What really happened" (R18): this crash never happened; the
- * Olympic's real afternoon with HMS Hawke.
+ * Olympic's real afternoon with HMS Hawke, or (in the Empress's sea, 2.0)
+ * the Empress's real night with the Storstad. The Storstad in her own sea
+ * replaces the struck ship instead; the Storstad into the Empress there
+ * did happen, and the note says so (only the aim was the player's).
  */
 export function ramHistoryNote(
-  ship: Pick<ShipSpec, "id" | "name">,
+  ship: Pick<ShipSpec, "id" | "name"> &
+    Partial<Pick<ShipSpec, "story" | "rammer">>,
   rammer: Pick<ShipSpec, "id" | "name">
 ): string {
+  if (ramSeaOf(ship) === "empress") {
+    const empress = getShip("empress");
+    const storstad = getShip("storstad");
+    const night = `the ${empress.name}'s night in the fog`;
+    if (ship.id === "empress" && rammer.id === "storstad")
+      return `${TheShip(storstad)} really did bump into the ${empress.name} that night. This time you aimed her yourself. ${historyNote(empress)}`;
+    if (rammer.id === "storstad")
+      return `This never really happened: it was ${night} with ${theShip(storstad)} bumping into ${theShip(ship)} instead of the ${empress.name}. ${historyNote(empress)}`;
+    const into = ship.id === "empress" ? "her" : theShip(ship);
+    return `This never really happened: it was ${night} with ${theShip(rammer)} bumping into ${into} instead of ${theShip(storstad)}. ${historyNote(empress)}`;
+  }
   const olympic = getShip("olympic");
   const who =
     ship.id === "olympic"

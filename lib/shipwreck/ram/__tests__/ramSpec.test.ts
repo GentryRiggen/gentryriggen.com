@@ -55,6 +55,7 @@ describe("ramRun", () => {
       bowXM: bowOf(SHIPS.fitzgerald).stemX,
       crushM: run.damage!.reachM,
       approachM: run.damage!.approachM,
+      ram: true,
     });
     expect(RAM_ANGLE_DEG).toBe(90);
     // Her way: the story's 16 knots (hers is 21), losing it as the story's.

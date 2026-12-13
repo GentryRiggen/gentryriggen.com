@@ -72,4 +72,10 @@ export interface RammerSpec {
    * false.
    */
   passBy?: boolean;
+  /**
+   * A ram-mode rammer (`ramRun`): a ship of the game the player aimed at
+   * her, in either ram sea (`isRamSpec` reads it). Missing: a story's own
+   * rammer (HMS Hawke, the Storstad, the Stockholm, ...).
+   */
+  ram?: true;
 }

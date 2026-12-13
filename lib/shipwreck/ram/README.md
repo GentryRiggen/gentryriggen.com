@@ -10,20 +10,20 @@ works her holes out from the collision (below).
 
 ## Files
 
-| File                                           | What                                                                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types.ts`                                     | `RammerSpec`: which model (`kind`), where along her (`hitX`, struck ship's frame), which side, the angle and speed at contact, how long her run-in is shown (`approachS`). A ship carries one as `ShipSpec.rammer`.                                                                                                                           |
-| `hawke.ts`                                     | HMS Hawke's particulars, cited (118.1 m, 18.29 m beam, 7.24 m draught, two funnels, two masts).                                                                                                                                                                                                                                               |
-| `hit.ts`                                       | `rammerHitXFor(spec, openedIds)`: where the bow strikes in a run (the real place, or a What if's aftmost chosen room).                                                                                                                                                                                                                        |
-| `bow.ts`                                       | `BowShape`: a rammer's breadth at each height a distance aft of her foremost point, her forefoot, stem top and decks. `bowOf(spec)` from her own hull, `HAWKE_BOW` from the Hawke's model, `wedgeBow` from particulars (the calibration's real ships).                                                                                        |
-| `energy.ts`                                    | Minorsky (R7, R8): `collisionEnergyMJ`, `effectiveMassesT` (yaw), `damagedSteelM3`, `ramDamage` (the approach, the swept hole, the tear, `absorbedFraction`, `rammerAfterMs`), `innerHole`, `EFFECTIVE_PLATE_M` (the one fitted constant).                                                                                                    |
-| `openings.ts`                                  | `ramOpenings(target, bow, hit)` (R9: the struck ship's `Opening`s, one per room crossed, the wing rule), `crushOpenings(spec, reachM)` (R10: the rammer's crushed bow), `ramTargetAt`.                                                                                                                                                        |
-| `ramSpec.ts`                                   | `ramRun(target, kind, choice)`: the struck ship's run spec and the rammer's (cached per choice); `ramTargetSpec`, `ramRammerSpec`, `ramRunOpenings`, `defaultRamCompartmentId`, `isRamMode`.                                                                                                                                                  |
-| `fate.ts`                                      | `ramFate(track)`: a ram run's ship "sank", "floor" (sunk onto the 20 m floor though the sim ends her `floated`), "capsized" (floating rolled past 90°, 1.39) or "afloat"; `ramSank`. The end card (`ramEndWords`, `ramOutcomeOf` in `story.ts`: "floor" records `sank` or `broke-in-two`) and the dive (`canDive(track, done, ram)`) read it. |
-| `motion.ts`                                    | `rammerPose(rammer, t, target, out)`: the rammer's place, heading, heel and how smashed her bow is at shown time `t` (contact at 0), from the struck ship's place, heading, speed and half-breadth at the hit. Pure, closed form, no allocation with `out`. `rammerTurnAtS`, `rammerSpray`, `rammerCrushBack`, `rammerBody`.                  |
-| `components/shipwreck/model/hawkeGeometry.ts`  | The Hawke's model: one `BufferGeometry`, bow at +x, waterline at y 0, an `aPart` per vertex (hull, deck, houses, funnels, masts, gun shields, guns, boats). About 506 triangles.                                                                                                                                                              |
-| `components/shipwreck/model/rammerGeometry.ts` | A ship of the game's stand-in as a rammer (below, "The scene"), and `standInPaint`.                                                                                                                                                                                                                                                           |
-| `components/shipwreck/scene/Rammer.tsx`        | Draws the Hawke (`buildHawke`) or a ship of the game's stand-in (`buildStandIn`) posed by `rammerPose` (the stand-in through `rammerBody`, from her own sim), crushes the bow in the vertex shader, and writes `SceneRuntime.rammer` for the spray, her wake and the camera. One draw call.                                                   |
+| File                                           | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types.ts`                                     | `RammerSpec`: which model (`kind`), where along her (`hitX`, struck ship's frame), which side, the angle and speed at contact, how long her run-in is shown (`approachS`). A ship carries one as `ShipSpec.rammer`.                                                                                                                                                                                                                                                                    |
+| `hawke.ts`                                     | HMS Hawke's particulars, cited (118.1 m, 18.29 m beam, 7.24 m draught, two funnels, two masts).                                                                                                                                                                                                                                                                                                                                                                                        |
+| `hit.ts`                                       | `rammerHitXFor(spec, openedIds)`: where the bow strikes in a run (the real place, or a What if's aftmost chosen room).                                                                                                                                                                                                                                                                                                                                                                 |
+| `bow.ts`                                       | `BowShape`: a rammer's breadth at each height a distance aft of her foremost point, her forefoot, stem top and decks. `bowOf(spec)` from her own hull, `HAWKE_BOW` from the Hawke's model, `wedgeBow` from particulars (the calibration's real ships).                                                                                                                                                                                                                                 |
+| `energy.ts`                                    | Minorsky (R7, R8): `collisionEnergyMJ`, `effectiveMassesT` (yaw), `damagedSteelM3`, `ramDamage` (the approach, the swept hole, the tear, `absorbedFraction`, `rammerAfterMs`; 2.0: the blow's `normalMs` and `tangentialMs`, the `gashLengthM`), `innerHole`, `EFFECTIVE_PLATE_M` (the one fitted constant).                                                                                                                                                                           |
+| `openings.ts`                                  | `ramOpenings(target, bow, hit)` (R9: the struck ship's `Opening`s, one per room crossed, the wing rule), `crushOpenings(spec, reachM)` (R10: the rammer's crushed bow), `ramTargetAt`.                                                                                                                                                                                                                                                                                                 |
+| `ramSpec.ts`                                   | `ramRun(target, kind, choice)`: the struck ship's run spec and the rammer's (cached per choice, the aim included); `ramTargetSpec`, `ramRammerSpec`, `ramRunOpenings`, `defaultRamCompartmentId`, `isRamMode`; the aim (2.0): `RamChoice.angleDeg`, `speed`, `RAM_SPEEDS`, `RAM_SPEED_FRACTION`, `clampRamAngle`, `isRamSpeed`; the sea (2.0): `RamChoice.sea`, `RamSea`, `RAM_SEAS`, `isRamSea`, `ramSeaOfChoice`, `ramSeaOf`; `isRamSpec` reads the ram-run marker `RammerSpec.ram`. |
+| `fate.ts`                                      | `ramFate(track)`: a ram run's ship "sank", "floor" (sunk onto the 20 m floor though the sim ends her `floated`), "capsized" (floating rolled past 90°, 1.39) or "afloat"; `ramSank`. The end card (`ramEndWords`, `ramOutcomeOf` in `story.ts`: "floor" records `sank` or `broke-in-two`) and the dive (`canDive(track, done, ram)`) read it.                                                                                                                                          |
+| `motion.ts`                                    | `rammerPose(rammer, t, target, out)`: the rammer's place, heading, heel and how smashed her bow is at shown time `t` (contact at 0), from the struck ship's place, heading, speed and half-breadth at the hit. Pure, closed form, no allocation with `out`. `rammerTurnAtS`, `rammerSpray`, `rammerCrushBack`, `rammerBody`.                                                                                                                                                           |
+| `components/shipwreck/model/hawkeGeometry.ts`  | The Hawke's model: one `BufferGeometry`, bow at +x, waterline at y 0, an `aPart` per vertex (hull, deck, houses, funnels, masts, gun shields, guns, boats). About 506 triangles.                                                                                                                                                                                                                                                                                                       |
+| `components/shipwreck/model/rammerGeometry.ts` | A ship of the game's stand-in as a rammer (below, "The scene"), and `standInPaint`.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `components/shipwreck/scene/Rammer.tsx`        | Draws the Hawke (`buildHawke`) or a ship of the game's stand-in (`buildStandIn`) posed by `rammerPose` (the stand-in through `rammerBody`, from her own sim), crushes the bow in the vertex shader, and writes `SceneRuntime.rammer` for the spray, her wake and the camera. One draw call.                                                                                                                                                                                            |
 
 ## The path (`motion.ts`)
 
@@ -60,14 +60,17 @@ heel, purity, and that her bow never ends up inside the struck hull after
 
 Ram mode is the Hawke crash with another rammer (spec, "Approaches" 1):
 the Solent's sea, light, shelter (Cowes Roads at 40 minutes) and words.
-Choosing HMS Hawke (or her own ship) is the story exactly as it is.
+Choosing HMS Hawke (or her own ship) is the story exactly as it is. Since
+2.0 the What if can move the crash to the Empress's foggy night instead
+(below, "The sea").
 
 ### The blow (`energy.ts`, R7)
 
 - The rammer at her service speed (`ShipSpec.serviceSpeedKn`, sourced in
   each ship's file: the Titanic, Olympic and Britannic 21 kn, the
   Lusitania 25, the Fitzgerald 14, the Carpathia 14, the Concordia 19.6,
-  the Poseidon 20, ours, in her peers' range), square on (90°).
+  the Poseidon 20, ours, in her peers' range), square on (90°): 1.x's
+  blow and 2.0's default. 2.0 lets the player aim it (below, "The aim").
 - The struck ship at the story's 16 kn or her own service speed if lower
   (the Fitzgerald and the Carpathia 14), or stopped (What if).
 - E = ½ μ v_n², v_n = v_R sin θ. The rammer's effective mass: her mass
@@ -87,6 +90,168 @@ Choosing HMS Hawke (or her own ship) is the story exactly as it is.
   stops where her damage stops (below), and the wharf and her far side
   take the rest: 47 MJ of the 126.9 (`pinnedMJ`; `absorbedFraction`
   0.51). Every other target, and ram mode, is free.
+
+### The aim (2.0, `ramSpec.ts`)
+
+The player chooses the angle and the rammer's speed; everything else is
+1.x's physics, unchanged.
+
+- **The angle** (`RamChoice.angleDeg`): degrees between the two courses,
+  20° to 160° (`RAM_ANGLE_MIN_DEG`, `RAM_ANGLE_MAX_DEG`), whole degrees
+  (`clampRamAngle`; bad input is 90). 90 is square on. Under 90 she comes
+  from astern, as the Hawke did (30°): her way along the side partly
+  matches the struck ship's. Over 90 she comes from ahead and the two
+  ships' way along the side adds up. The scene's `rammerPose` takes any
+  angle.
+- **The speed** (`RamChoice.speed`): Slow, Half or Full, a share of her
+  service speed (`RAM_SPEED_FRACTION`: 0.5, 0.7, 1). Full is 1.x's. The
+  shares follow the engine-order telegraph: one large bulk carrier's
+  table gives 7.0 kn at slow ahead and 10.0 at half ahead against 11.9 at
+  full ahead, loaded (0.59, 0.84) [TK]; full ahead is a manoeuvring speed
+  under her full sea speed (the pilot card lists both [ICS]). Against a
+  sea speed about 2 kn over full ahead (ours) that is about 0.5 and 0.7.
+  Rounded, ours; not tuned to give dents.
+- **Missing is the default**: no angle and no speed is 90° at Full, the
+  same cached run as spelling them out, and 1.x's runs are unchanged to
+  the last bit (`__tests__/ramPinned.test.ts`, nine choices pinned from
+  1.47.0 in `ramPinned.json`).
+- **The blow's two parts** (`RamDamage.normalMs`, `tangentialMs`): `v_n =
+v_R sin θ` closes on her side; it is the only way lost (E = ½ μ v_n²),
+  so the energy is symmetric about 90° (60° and 120° lose the same). `v_t
+= v_R cos θ − v_T` (+ forward along her) runs along her side and only
+  slides the bow: the tear, `|v_t| · 2 · approach / v_R`, capped at 30 m.
+- **The gash** (`RamDamage.gashLengthM`): the hole's whole length along
+  her side, foremost end to aftmost at any height (`hole.lengthM`): the
+  oblique footprint (each bow section's width / sin θ) plus the slide. 0
+  for a dent.
+- **The rammer** after an angled blow: her crush is `reachM` along her own
+  line as before (`crushOpenings`), and her way after keeps what ran
+  along the struck side, `v_c sin θ + v_R cos² θ`: the shallower the
+  blow, the more way she keeps (the Carpathia into the Titanic: 1.6 m/s
+  square on, 5.8 at 30°).
+
+What an aimed blow honestly gives (`__tests__/ramAim.test.ts`, the
+explorations behind it in the 2.0 PR):
+
+- **Deepest square on, mostly.** The Fitzgerald into the Titanic
+  (steaming): 10.4 m in at 90°, 10.3 at 75°, 6.1 at 45°, 0.9 at 20°, 4.6
+  at 135°, 0.7 at 160°. Not every pair: the Stockholm into the Doria goes
+  12.5 m in at 75° against 12.3 at 90° (its oblique footprint slides less
+  and spends less steel on her shell).
+- **A glancing blow into a stopped ship tears a longer, shallower gash.**
+  The Concordia into a stopped Lusitania: 40 m along her and 3.2 m in at
+  20°, 16 m and 13.4 m (her centreline) square on; it runs along her
+  wing bunkers (three wing rooms) instead of into the boiler room behind
+  one. A stopped target is mirror-symmetric: from ahead at 150° is from
+  astern at 30°, the tear the other way.
+- **Not always longer: from astern into a steaming ship it is shorter.**
+  The Fitzgerald at 20° nearly keeps pace with the Titanic along her side
+  (`v_t` about −1.5 m/s) with an eighth of the square-on energy: 11.5 m
+  of gash into one room, against 30 m into three square on. From ahead
+  (160°) the slide is fast (`v_t` −15 m/s) but the energy as small: 12
+  m. The model does not make a glancing blow long for its own sake.
+- **Slow blows** (every pair of the game's ships, 420, hit in her middle,
+  steaming, square on): at Slow 352 hole her and 68 dent; at Half 363
+  and 57. Every dent is a blow under Minorsky's 32.7 MJ (`holed` false,
+  nothing opens on either ship): the Endurance's own blows and every bow
+  into her (Half: but the Lusitania's, the Normandie's and the Queen
+  Elizabeth's), the American Heritage's light bow into every ship, and at
+  Slow the Storstad into the Empress, the Carpathia, the American
+  Heritage, the Atlantic Asphalt and the Stockholm, and the Fitzgerald,
+  the Carpathia, the Atlantic Asphalt and the Stockholm into the
+  American Heritage. A slow liner still holes a liner: the Fitzgerald at
+  7 kn puts 154 MJ into the Titanic.
+- **Rulings kept** (`energy.ts` header): the slide stays frictionless and
+  `TEAR_CAP_M` stays 30 m. Pedersen and Zhang (1998, "On impact mechanics
+  in ship collisions", Marine Structures 11) add contact friction: a
+  sliding bow's tangential impulse is μ times the normal one, so the
+  slide slows and its work is lost too, most at shallow angles and into
+  fast targets. Minorsky's line was fitted to the normal energy alone,
+  and `EFFECTIVE_PLATE_M` on that: adding the friction work would count
+  energy his 26 collisions did not, need a refit, and move every
+  square-on blow into a steaming ship (her own way is all tangential).
+  Frictionless, the slide is an upper bound and the energy a lower one.
+  The cap already binds square on (the Titanic into the Fitzgerald), and
+  binds most on blows from ahead, where the two ships' way along the side
+  adds up (the Concordia into the steaming Lusitania from 75° on); no source gives a glancing gash another one. Both are
+  follow-ups (below).
+- **Cost**: a fresh `ramRun` (a new aim) takes about 60–80 ms in jest
+  (the Fitzgerald into the Titanic, 141 angles: median 63 ms, max 84;
+  the first run of a pair, with her hull and bow built, 78–95 ms), so a
+  live preview can recompute as the angle is dragged, best throttled to
+  whole degrees (the cache key is whole degrees).
+
+Sources: [TK] Takagi, Tokyo University of Marine Science and Technology,
+"Engine orders" (kaiyodai.ac.jp, ime/0008); [ICS] ICS Bridge Procedures
+Guide, checklist C1 (pilot card: full sea speed, full, half, slow and
+dead slow ahead); Pedersen, P. T. and Zhang, S. (1998), "On impact
+mechanics in ship collisions", Marine Structures 11(10), 429–449.
+
+### The sea (2.0, `ramSpec.ts`)
+
+The What if picks where the two ships meet (`RamChoice.sea`, two big
+picture buttons next to Moving and Stopped: "Sunny day" and "Foggy
+night", `shipwreck-ram-sea-olympic` and `-empress`). The real afternoon
+(not a What if) is always the Hawke's sea. The choice is kept in the
+save with the aim (`ramAim.sea`, the default never stored).
+
+- **"olympic"** (the default): the Hawke crash's, the Solent off Cowes
+  at 12:46 PM, 20 m, the shelter in Cowes Roads. Missing is this sea:
+  the same cache key and the same runs as before
+  (`__tests__/ramPinned.test.ts`).
+- **"empress"**: the Empress's night, fog on the St. Lawrence off
+  Pointe-au-Père at 1:55 AM, 40 m, river water (1,020 kg/m³), no
+  shelter: she sinks or floats on physics, and a ship that floats waits
+  out the night as the Empress's What if does. It was picked because it
+  is already a collision story whose scene, marks and camera follow
+  whatever rammer the spec carries (`spec.rammer`); the Titanic's sea
+  (an iceberg's story) and the rest are not.
+- **How**: the struck ship is `specFor(target, sea)` and the rammer
+  `specFor(kind, sea)`, with only her damage, her rammer and her way
+  changed, as before. The Storstad's own blow (`holdS`, `driftMs`) is not
+  carried: ram mode's rammer comes straight in and backs off as in the
+  Hawke's sea.
+- **The marker** (`RammerSpec.ram`, set by `ramRun`): `isRamSpec` reads
+  it, not the story, so a ram run in the Empress's sea is never taken
+  for the Storstad crash (`isShipRammerStory` false: no Storstad
+  toggles, captions or end card). `sim/run.ts`'s ram shelter rule reads
+  the same marker.
+
+Rulings:
+
+- **HMS Hawke or her own ship**: the Hawke crash as it is, whatever sea is
+  asked (`ramRun` gives `specFor(target, "olympic")`). The Hawke belongs
+  to the Solent, and the Empress's fog with no ship of the game in it is
+  the Storstad's own story, which the wreck picker already plays. The sea
+  buttons show only with a ship of the game as the rammer.
+- **The Empress struck in her own sea** by another ship: her own spec
+  with that rammer instead of the Storstad. **The Storstad as the
+  rammer**: her own crossover into the story, no rammer of her own. **The
+  Storstad into the Empress** there is the real pair aimed the player's
+  way; the history note says so.
+- **Words** (`story.ts`): the run-in starts in the fog ("Thick fog lies
+  on the river in the middle of the night", her stopped to wait or
+  steaming on), then the rammer "comes out of the fog" with the aim's
+  words; the blow is ram mode's ("Bump! ... bow hits her"); the rest are
+  the Storstad crash's river words (the river reaches the bridge, the
+  river bed). The end card names the river ("The river there is only
+  40 m deep"), and the history note is the Empress's night "instead of
+  the Storstad" (or, for the Storstad, "instead of the Empress of
+  Ireland"). The help cards are the Storstad crash's (`storstadHelp`);
+  the Hawke's sea keeps `collisionHelp`.
+- **Sounds**: the Empress's cues are the Olympic's (no Storstad-only
+  sound), so nothing changes.
+- **Analytics**: none added (`shipwreck_start` and `shipwreck_end` carry
+  no rammer or sea).
+
+What it gives (a probe, not pinned; Full, square on, her middle room):
+the Storstad into the stopped Empress sinks her in about 25 minutes (the
+real one: 14), where in the Hawke's 20 m she settles on the floor; the
+Fitzgerald into the Empress sinks her in about 11 minutes; the Titanic
+into the Fitzgerald sinks her in 2 minutes (8 in the Hawke's sea); the
+Fitzgerald into the Titanic leaves her afloat in both seas; and the
+Empress into the Storstad leaves her on the 40 m bed, part of her still
+up, where in the Hawke's sea she sinks.
 
 ### How far in (R8)
 
@@ -177,7 +342,10 @@ not 0), losing it with the story's half-life.
 | `BOW_STATIONS`        | 512             | Her hull resampled finer than the sim's 128 (about 0.5 m apart): a bow changes quickly |
 | `STEM_MIN_HB_M`       | 0.05 m          | Ours: narrower is a station's stem line, not hull                                      |
 | `FOREFOOT_SPAN_M`     | 15 m            | Ours: her forefoot is her lowest bottom over her forward 15 m                          |
-| `RAM_ANGLE_DEG`       | 90°             | Spec R6                                                                                |
+| `RAM_ANGLE_DEG`       | 90°             | Spec R6: the default aim, every 1.x blow                                               |
+| `RAM_ANGLE_MIN_DEG`   | 20°             | Ours: the aim's shallowest (from astern)                                               |
+| `RAM_ANGLE_MAX_DEG`   | 160°            | Ours: the aim's steepest from ahead (mirror of 20°)                                    |
+| `RAM_SPEED_FRACTION`  | 0.5, 0.7, 1     | Slow, Half, Full: the telegraph's slow and half ahead [TK], [ICS] (above); ours        |
 | `RAM_TARGET_MAX_KN`   | 16 kn           | The story's (R5)                                                                       |
 | `RAM_APPROACH_S`      | 30 s            | The story's run-in                                                                     |
 | The Hawke's bow decks | 8.4, 5.6, 0.5 m | Ours: forecastle, upper deck at the waist's height, protective deck at the bow         |
@@ -218,6 +386,56 @@ real hole flooded two rooms; her real afternoon keeps its calibrated
 holes and never uses this model (her trim does not depend on their
 area).
 
+### Stopped ships rarely sink (2.0)
+
+Stopped, the struck ship floats far more often than steaming: over every
+pair (462, default hit, square on, Full), 92 stopped targets end not
+afloat against 215 steaming. That is honest physics, not a bug:
+
+- **The same energy.** Square on, her own way is along her length, at
+  right angles to the blow: Minorsky's energy is the rammer's alone,
+  the same whether she steams or not (the Fitzgerald into the Titanic,
+  617 MJ both ways; the Titanic into the Poseidon, 1,820 MJ).
+- **No slide, no gash.** The tear along her side is `(v_R cos θ − v_T)·t`:
+  square on and stopped it is 0, so the hole is only the bow's own
+  footprint (8–16 m), where her 16 knots drag it aft into a long gash
+  (20–36 m). Over every pair the hole under the water averages 43 m²
+  stopped against 159 m² steaming, and floods 1.7 rooms (a mid-room hit:
+  one room and its wing) against 3.2. The Titanic into the Poseidon:
+  53 m² into two rooms stopped, 267 m² into six steaming.
+- **History agrees.** The Empress, nearly stopped, took a punch: about
+  32.5 m² (350 sq ft, the inquiry). The Doria, steaming, took a long
+  gash dragged aft by her way.
+- Contact friction (Pedersen and Zhang 1998) adds energy only while the
+  ships slide, so it would not hole a stopped ship more either.
+
+**What was wrong (fixed in 2.0): the shelter rule.** The collision
+story ends a whole, floating ship "floated" at Cowes Roads at 40 minutes,
+which fits the Olympic's two small holes but called ram targets afloat
+while they were still filling fast: the stopped Lusitania, from every
+bow, had about 43,340 t aboard, a 19° list and 6,350 t more in the last
+five minutes. Now a ram run's struck ship makes shelter only once her
+water has stopped rising (`steady`, or her averaged inflow under
+`STEADY_INFLOW_M3S`), or once she is already lost in this table's terms
+(on the floor or rolled past 90°, as before); otherwise the run goes on
+(`ramShelterHolds` in `sim/run.ts`). The Olympic's real afternoon, the
+rammer's own run and every other story are unchanged. It moved 59 fates,
+every one afloat to **floor**:
+
+- **Steaming (30):** the Poseidon from every bow but the Carpathia's,
+  the Storstad's, the Heritage's and the Endurance's (on the floor by
+  46–72 minutes, 75,000–120,000 t); the Wonder from every bow but the
+  Lusitania's, the Empress's, the Storstad's, the Carpathia's, the
+  Heritage's, the Doria's, the Stockholm's and the Endurance's (about
+  150 t more every five minutes at 40; on the floor by 84–116 minutes,
+  about 50,000 t, list 28°); the Icon class from the Atlantic Asphalt
+  (about 58,000 t, list 26°, by 115 minutes); the Lusitania from the
+  Heritage.
+- **Stopped (29):** the Lusitania from every bow that holes her (on the
+  floor by 50 minutes, about 59,500 t); the Poseidon from the Fitzgerald,
+  the Icon class, the Wonder, the Triumph, the Arizona and the Atlantic
+  Asphalt; the Wonder from the Icon class.
+
 ### Every pair (`__tests__/ramPairs.test.ts`, the sims lane)
 
 Default hit (her middle compartment, starboard, square on, steaming),
@@ -237,20 +455,20 @@ crush (m), the hole's area and its part under water (m²).
 | titanic    | carpathia   | 9.8      | 19.0      | 495, 194         | afloat (5986 t)                                                                                                                                                                                                                | afloat (994 t)                   |
 | titanic    | britannic   | 14.3     | 22.1      | 1202, 294        | afloat (15213 t, list 6.4°)                                                                                                                                                                                                    | afloat (994 t)                   |
 | titanic    | concordia   | 17.8     | 19.2      | 621, 233         | afloat, steady (11578 t)                                                                                                                                                                                                       | afloat (993 t)                   |
-| titanic    | poseidon    | 18.0     | 43.1      | 1109, 267        | afloat (74095 t, list 19.2°)                                                                                                                                                                                                   | afloat (2733 t)                  |
+| titanic    | poseidon    | 18.0     | 43.1      | 1109, 267        | **floor** (118725 t, list 4.8°)                                                                                                                                                                                                | afloat (2733 t)                  |
 | olympic    | (any)       |          |           |                  | as the Titanic (her copy)                                                                                                                                                                                                      | as the Titanic                   |
 | lusitania  | titanic     | 14.1     | 28.5      | 609, 284         | afloat (14616 t)                                                                                                                                                                                                               | afloat (1029 t)                  |
 | lusitania  | fitzgerald  | 11.4     | 61.4      | 743, 264         | **sank** at 8 min (R_T 65%)                                                                                                                                                                                                    | afloat (4838 t)                  |
 | lusitania  | carpathia   | 9.8      | 26.3      | 570, 232         | **floor** (30489 t)                                                                                                                                                                                                            | afloat (1029 t)                  |
 | lusitania  | britannic   | 14.3     | 29.5      | 1182, 286        | afloat (15177 t, list 6.3°)                                                                                                                                                                                                    | afloat (1029 t)                  |
 | lusitania  | concordia   | 17.8     | 26.0      | 634, 249         | afloat, steady (11579 t)                                                                                                                                                                                                       | afloat (1029 t)                  |
-| lusitania  | poseidon    | 18.0     | 58.9      | 1115, 269        | afloat (54457 t, list 25.8°)                                                                                                                                                                                                   | afloat (4838 t)                  |
+| lusitania  | poseidon    | 18.0     | 58.9      | 1115, 269        | **floor** (78967 t, list 19.2°)                                                                                                                                                                                                | afloat (4838 t)                  |
 | fitzgerald | titanic     | 10.4     | 10.4      | 337, 210         | afloat, steady (14617 t)                                                                                                                                                                                                       | afloat (1564 t)                  |
 | fitzgerald | lusitania   | 10.3     | 10.3      | 576, 208         | **floor** (72734 t)                                                                                                                                                                                                            | afloat (1564 t)                  |
 | fitzgerald | carpathia   | 9.1      | 9.1       | 332, 156         | afloat (5989 t)                                                                                                                                                                                                                | afloat (1564 t)                  |
 | fitzgerald | britannic   | 11.0     | 11.0      | 700, 224         | afloat (15218 t, list 6.7°)                                                                                                                                                                                                    | afloat (1564 t)                  |
 | fitzgerald | concordia   | 11.4     | 11.4      | 359, 220         | afloat, steady (11577 t)                                                                                                                                                                                                       | afloat (1565 t)                  |
-| fitzgerald | poseidon    | 18.0     | 31.1      | 899, 306         | afloat (48924 t, list 26.6°)                                                                                                                                                                                                   | afloat (6654 t)                  |
+| fitzgerald | poseidon    | 18.0     | 31.1      | 899, 306         | **floor** (118978 t, list 4.8°)                                                                                                                                                                                                | afloat (6654 t)                  |
 | carpathia  | titanic     | 7.6      | 7.6       | 287, 121         | afloat, steady (7311 t)                                                                                                                                                                                                        | afloat (99 t)                    |
 | carpathia  | lusitania   | 7.6      | 7.6       | 443, 120         | **floor** (72730 t)                                                                                                                                                                                                            | afloat (98 t)                    |
 | carpathia  | fitzgerald  | 10.9     | 11.7      | 462, 176         | **sank** at 7 min                                                                                                                                                                                                              | afloat (2294 t)                  |
@@ -263,7 +481,7 @@ crush (m), the hole's area and its part under water (m²).
 | concordia  | fitzgerald  | 11.4     | 74.7      | 261, 16          | **sank** at 8 min (R_T 87%)                                                                                                                                                                                                    | afloat (9569 t)                  |
 | concordia  | carpathia   | 9.8      | 40.8      | 289, 13          | **floor** (30489 t)                                                                                                                                                                                                            | afloat (2146 t)                  |
 | concordia  | britannic   | 14.3     | 43.0      | 651, 14          | afloat (15228 t, list 6.6°)                                                                                                                                                                                                    | afloat (2146 t)                  |
-| concordia  | poseidon    | 18.0     | 49.2      | 627, 15          | afloat (83737 t, list 16.0°)                                                                                                                                                                                                   | afloat (2146 t)                  |
+| concordia  | poseidon    | 18.0     | 49.2      | 627, 15          | **floor** (118116 t, list 5.0°)                                                                                                                                                                                                | afloat (2146 t)                  |
 | poseidon   | titanic     | 14.1     | 45.2      | 347, 34          | afloat (623 t, list 4.8°)                                                                                                                                                                                                      | afloat (1786 t)                  |
 | poseidon   | lusitania   | 13.4     | 43.2      | 655, 33          | **floor** (72730 t)                                                                                                                                                                                                            | afloat (1786 t)                  |
 | poseidon   | fitzgerald  | 11.4     | 70.3      | 310, 38          | **sank** at 7 min (R_T 18%)                                                                                                                                                                                                    | afloat (2464 t)                  |
@@ -276,7 +494,7 @@ crush (m), the hole's area and its part under water (m²).
 | normandie  | carpathia   | 9.8      | 57.8      | 605, 241         | **floor** (30489 t)                                                                                                                                                                                                            | afloat (3777 t)                  |
 | normandie  | britannic   | 14.3     | 65.2      | 1130, 248        | afloat (15218 t, list 6.7°; R_T 86%)                                                                                                                                                                                           | afloat (8521 t)                  |
 | normandie  | concordia   | 17.8     | 58.0      | 658, 247         | afloat, steady (11577 t)                                                                                                                                                                                                       | afloat (3778 t)                  |
-| normandie  | poseidon    | 18.0     | 65.4      | 1088, 252        | afloat (73796 t, list 20.6°; R_T 65%)                                                                                                                                                                                          | afloat (8520 t)                  |
+| normandie  | poseidon    | 18.0     | 65.4      | 1088, 252        | **floor** (117174 t, list 5.2°)                                                                                                                                                                                                | afloat (8520 t)                  |
 | normandie  | icon        | 24.2     | 65.4      | 1132, 260        | **floor** (82190 t, list 24.1°; R_T 56%)                                                                                                                                                                                       | afloat (8523 t)                  |
 | (any)      | normandie   |          | 8.0–48.9  | 285–685, 12–294  | afloat from every bow (13043–15124 t, list under 2°)                                                                                                                                                                           | afloat                           |
 | arizona    | titanic     | 14.1     | 19.4      | 511, 295         | afloat (14615 t, list 1.2°)                                                                                                                                                                                                    | afloat (2711 t)                  |
@@ -285,7 +503,7 @@ crush (m), the hole's area and its part under water (m²).
 | arizona    | carpathia   | 9.8      | 16.2      | 461, 195         | **floor** (30488 t)                                                                                                                                                                                                            | afloat (2709 t)                  |
 | arizona    | britannic   | 14.3     | 19.0      | 997, 291         | afloat (15220 t, list 6.5°)                                                                                                                                                                                                    | afloat (2711 t)                  |
 | arizona    | concordia   | 17.8     | 19.6      | 490, 267         | afloat, steady (15778 t)                                                                                                                                                                                                       | afloat (2708 t)                  |
-| arizona    | poseidon    | 18.0     | 34.3      | 1013, 306        | afloat (61983 t, list 24.2°)                                                                                                                                                                                                   | **sank** at 13 min (rolled over) |
+| arizona    | poseidon    | 18.0     | 34.3      | 1013, 306        | **floor** (118417 t, list 4.9°)                                                                                                                                                                                                | **sank** at 13 min (rolled over) |
 | arizona    | icon        | 24.2     | 39.2      | 1105, 351        | **floor** (128398 t, list 13.3°)                                                                                                                                                                                               | **sank** at 13 min (rolled over) |
 | arizona    | normandie   | 17.9     | 20.5      | 514, 289         | afloat (22777 t, list 3.4°)                                                                                                                                                                                                    | afloat (2712 t)                  |
 | (any)      | arizona     | 16.2     | 9.3–74.2  | 146–445, 17–304  | **sank**, rolled over, at 5–30 min from every bow but the Lusitania's and the Concordia's (afloat, steady, about 13,860 t); R_T 53–75% from the Poseidon, the Icon and the Normandie                                           | afloat                           |
@@ -297,7 +515,7 @@ crush (m), the hole's area and its part under water (m²).
 | empress    | carpathia   | 9.6      | 9.7       | 349, 119         | afloat (5989 t, list 0.7°)                                                                                                                                                                                                     | afloat (166 t)                   |
 | empress    | britannic   | 11.4     | 11.4      | 694, 165         | afloat (15206 t, list 6.5°)                                                                                                                                                                                                    | afloat (762 t)                   |
 | empress    | concordia   | 11.6     | 11.6      | 355, 161         | afloat, steady (11577 t)                                                                                                                                                                                                       | afloat (763 t)                   |
-| empress    | poseidon    | 17.2     | 17.2      | 960, 248         | afloat (57195 t, list 26.1°)                                                                                                                                                                                                   | afloat (763 t)                   |
+| empress    | poseidon    | 17.2     | 17.2      | 960, 248         | **floor** (75266 t, list 21.1°)                                                                                                                                                                                                | afloat (763 t)                   |
 | empress    | icon        | 19.1     | 19.1      | 968, 256         | afloat (17812 t, list 13.1°)                                                                                                                                                                                                   | afloat (763 t)                   |
 | empress    | normandie   | 11.5     | 11.5      | 347, 155         | afloat (14411 t, list 0.5°)                                                                                                                                                                                                    | afloat (763 t)                   |
 | empress    | arizona     | 11.2     | 12.6      | 249, 166         | **sank** at 10 min, list 180°                                                                                                                                                                                                  | afloat (763 t)                   |
@@ -317,7 +535,7 @@ crush (m), the hole's area and its part under water (m²).
 | (any)      | storstad    | 8.9      | 10.1–70.5 | 124–372, 15–250  | **sank** at 5–9 min from every bow (12,229 t)                                                                                                                                                                                  | afloat (763–8522 t)              |
 | heritage   | titanic     | 3.5      | 3.5       | 22, 5            | afloat (738 t, list 2.5°)                                                                                                                                                                                                      | afloat, steady (32 t)            |
 | heritage   | olympic     |          |           |                  | as the Titanic                                                                                                                                                                                                                 | as the Titanic                   |
-| heritage   | lusitania   | 2.4      | 2.4       | 14, 1            | afloat (51775 t, list 6.2°)                                                                                                                                                                                                    | afloat, steady (0 t)             |
+| heritage   | lusitania   | 2.4      | 2.4       | 14, 1            | **floor** (59051 t, list 0.5°)                                                                                                                                                                                                 | afloat, steady (0 t)             |
 | heritage   | empress     | 3.1      | 3.1       | 24, 3            | **floor** (36561 t)                                                                                                                                                                                                            | afloat, steady (32 t)            |
 | heritage   | storstad    | 2.3      | 2.3       | 11, 1            | afloat, steady (2043 t)                                                                                                                                                                                                        | afloat, steady (0 t)             |
 | heritage   | fitzgerald  | 2.5      | 2.5       | 13, 1            | afloat, steady (0 t)                                                                                                                                                                                                           | afloat, steady (32 t)            |
@@ -338,8 +556,8 @@ crush (m), the hole's area and its part under water (m²).
 | asphalt    | carpathia   | 7.1      | 7.1       | 264, 88          | afloat (5991 t)                                                                                                                                                                                                                | afloat, steady (381 t)           |
 | asphalt    | britannic   | 7.8      | 7.8       | 458, 110         | afloat (15228 t, list 6.6°)                                                                                                                                                                                                    | afloat, steady (381 t)           |
 | asphalt    | concordia   | 8.4      | 8.4       | 261, 121         | afloat, steady (11576 t)                                                                                                                                                                                                       | afloat, steady (381 t)           |
-| asphalt    | poseidon    | 12.0     | 12.0      | 664, 195         | afloat (26152 t, list 25.0°)                                                                                                                                                                                                   | afloat (380 t)                   |
-| asphalt    | icon        | 13.4     | 13.4      | 686, 208         | afloat (18147 t, list 13.7°)                                                                                                                                                                                                   | afloat (381 t)                   |
+| asphalt    | poseidon    | 12.0     | 12.0      | 664, 195         | **floor** (84440 t, list 16.8°)                                                                                                                                                                                                | afloat (380 t)                   |
+| asphalt    | icon        | 13.4     | 13.4      | 686, 208         | **floor** (58018 t, list 26.3°)                                                                                                                                                                                                | afloat (381 t)                   |
 | asphalt    | heritage    | 3.7      | 4.4       | 56, 18           | **capsized** (14233 t, list 180°: keel up)                                                                                                                                                                                     | afloat, steady (381 t)           |
 | asphalt    | normandie   | 8.5      | 8.5       | 259, 116         | afloat (14414 t)                                                                                                                                                                                                               | afloat, steady (381 t)           |
 | asphalt    | arizona     | 8.0      | 9.0       | 201, 121         | **sank** at 10 min (52170 t, list 180.0°)                                                                                                                                                                                      | afloat, steady (380 t)           |
@@ -355,18 +573,36 @@ test prints every row with `RAM_TABLE=1`.)
 The Wonder of the Seas (1.40, about 100,000 t at 22 knots) in ram mode,
 from `RAM_TABLE=1` (crush, approach, hole and R_T used):
 
-| Rammer → target     | Crush, approach (m) | R_T used | Struck ship                                         | Rammer                                 |
-| ------------------- | ------------------- | -------- | --------------------------------------------------- | -------------------------------------- |
-| (any) → wonder      | 3.7–23.7, 3.7–63.6  | 49–100%  | afloat from every bow (3,400–32,500 t, list 12–23°) | afloat; the Arizona **sank** at 13 min |
-| wonder → titanic    | 14.1, 61.2          | 70%      | afloat (14,617 t, list 1.2°)                        | afloat (5,668 t)                       |
-| wonder → lusitania  | 13.4, 61.5          | 73%      | **floor** (72,732 t)                                | afloat                                 |
-| wonder → empress    | 10.0, 62.5          | 93%      | **floor** (37,711 t)                                | afloat                                 |
-| wonder → storstad   | 8.9, 63.7           | 55%      | **sank** at 5 min                                   | afloat                                 |
-| wonder → fitzgerald | 11.4, 63.6          | 26%      | **sank** at 8 min                                   | afloat                                 |
-| wonder → carpathia  | 9.8, 62.2           | 88%      | **floor** (30,488 t)                                | afloat                                 |
-| wonder → icon       | 24.2, 61.5          | 31%      | **floor** (139,444 t, list 10.9°)                   | afloat                                 |
-| wonder → heritage   | 8.0, 15.2           | 100%     | **capsized** (keel up)                              | afloat (1,021 t)                       |
-| wonder → (rest)     | 11.8–18.0, 31.9–65  | 33–100%  | afloat (11,600–84,000 t)                            | afloat (4,200–5,700 t)                 |
+| Rammer → target     | Crush, approach (m) | R_T used | Struck ship                                                                                                                                                                                                                                    | Rammer                                 |
+| ------------------- | ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| (any) → wonder      | 3.7–23.7, 3.7–63.6  | 49–100%  | **floor** (about 50,300 t, list 28°) from every big bow (2.0: the shelter waits for her water); afloat (3,400–22,000 t) from the Lusitania, the Empress, the Storstad, the Carpathia, the Heritage, the Doria, the Stockholm and the Endurance | afloat; the Arizona **sank** at 13 min |
+| wonder → titanic    | 14.1, 61.2          | 70%      | afloat (14,617 t, list 1.2°)                                                                                                                                                                                                                   | afloat (5,668 t)                       |
+| wonder → lusitania  | 13.4, 61.5          | 73%      | **floor** (72,732 t)                                                                                                                                                                                                                           | afloat                                 |
+| wonder → empress    | 10.0, 62.5          | 93%      | **floor** (37,711 t)                                                                                                                                                                                                                           | afloat                                 |
+| wonder → storstad   | 8.9, 63.7           | 55%      | **sank** at 5 min                                                                                                                                                                                                                              | afloat                                 |
+| wonder → fitzgerald | 11.4, 63.6          | 26%      | **sank** at 8 min                                                                                                                                                                                                                              | afloat                                 |
+| wonder → carpathia  | 9.8, 62.2           | 88%      | **floor** (30,488 t)                                                                                                                                                                                                                           | afloat                                 |
+| wonder → icon       | 24.2, 61.5          | 31%      | **floor** (139,444 t, list 10.9°)                                                                                                                                                                                                              | afloat                                 |
+| wonder → heritage   | 8.0, 15.2           | 100%     | **capsized** (keel up)                                                                                                                                                                                                                         | afloat (1,021 t)                       |
+| wonder → (rest)     | 11.8–18.0, 31.9–65  | 33–100%  | afloat (11,600–84,000 t)                                                                                                                                                                                                                       | afloat (4,200–5,700 t)                 |
+
+The Queen Elizabeth (1.47, about 83,000 t at 28.5 knots) as the rammer
+(added in 2.0, from `RAM_TABLE=1`: 1.47 left her out of the table). Her
+blow outruns the approach limit (R_T 54–99% used) into all but the
+Lusitania, the Empress, the Carpathia, the Concordia, the Heritage, the
+Normandie, the Endurance, the Doria and the Stockholm; her own crushed
+bow floods 5,000–10,000 t and she floats home from every blow:
+
+| Struck ship                       | Crush (m) | Struck ship's fate                                   |
+| --------------------------------- | --------- | ---------------------------------------------------- |
+| the Storstad, the Stockholm       | 66–69     | **sank** at 5 min                                    |
+| the Fitzgerald                    | 69.1      | **sank** at 8 min (R_T 54%)                          |
+| the Arizona                       | 70.6      | **sank** at 10 min, rolled over                      |
+| the Endurance                     | 19.7      | **sank** at 17 min                                   |
+| the Heritage                      | 27.1      | **capsized** (keel up)                               |
+| the Lusitania, Empress, Carpathia | 52–65     | **floor** (30,500–72,700 t)                          |
+| the Icon class, Poseidon, Wonder  | 65–67     | **floor** (50,300–119,300 t)                         |
+| the rest                          | 38–68     | afloat (13,500–21,500 t; the Britannic listing 6.1°) |
 
 Her bow is raked and flared, its foremost point (her stem's top) 13 m
 over her waterline: it goes through to the struck ship's centreline and
@@ -572,10 +808,14 @@ still the default (the Olympic ends "She made it home!").
 
 ## Still to do
 
-The spec's "Follow-ups" list: ram mode in other seas, choosing the angle,
-a two-part rammer, a `rammer` analytics enum, the Concordia's bulbous
+The spec's "Follow-ups" list: ram mode in more seas (the angle is chosen
+since 2.0, and the Empress's fog is a second sea), a two-part rammer, a `rammer` analytics enum, the Concordia's bulbous
 bow, the "never through" cap, the Britannic's hospital band and dazzle on
 the stand-in, a recoil per rammer, stopped targets and full-detail rammer models.
+From 2.0's aim: contact friction for glancing blows (Pedersen and Zhang
+1998; needs Minorsky's energy refitted, so every blow would move), a
+gash length bounded by the contact itself rather than `TEAR_CAP_M`, and
+the bow's tear continuing while it lies in her side after the stop.
 (The Doria's hole widths are closed, 1.45: her real night uses the
 measured V, and `sim/__tests__/stockholm.test.ts` checks the ram model
 against it.)

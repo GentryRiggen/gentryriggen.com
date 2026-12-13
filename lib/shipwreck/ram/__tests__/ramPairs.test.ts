@@ -52,6 +52,16 @@ const SINK_THREE: Partial<Record<ShipId, Fate>> = {
 set("britannic", { ...SINK_THREE, icon: "floor" });
 set("concordia", { ...SINK_THREE, icon: "floor" });
 set("poseidon", { ...SINK_THREE, icon: "floor" });
+// The Queen Elizabeth (1.47, about 83,000 t at 28.5 knots) as the
+// rammer (added in 2.0: 1.47 left her out of this table).
+set("elizabeth", {
+  lusitania: "floor",
+  carpathia: "floor",
+  fitzgerald: "sank",
+  icon: "floor",
+  legend: "floor",
+  arizona: "sank",
+});
 // The Icon (about 110,000 t at 22 knots) as the rammer: she sends the
 // Lusitania, the Carpathia and the Poseidon to the floor, sinks the
 // Fitzgerald and floats the rest home.
@@ -170,6 +180,22 @@ FATES["triumph>heritage"] = ["afloat", "afloat"];
  *  (1.35) are the two big cruise ships: her flared bow and their deep
  *  sides hold the approach to its limit both ways. */
 const LIMITED = new Set([
+  // The Queen Elizabeth (1.47, added in 2.0): her blow outruns the
+  // approach limit into all but the Lusitania, the Empress, the
+  // Carpathia, the Concordia, the Heritage, the Normandie, the
+  // Endurance, the Doria and the Stockholm.
+  "elizabeth>titanic",
+  "elizabeth>olympic",
+  "elizabeth>storstad",
+  "elizabeth>fitzgerald",
+  "elizabeth>britannic",
+  "elizabeth>poseidon",
+  "elizabeth>triumph",
+  "elizabeth>icon",
+  "elizabeth>legend",
+  "elizabeth>wonder",
+  "elizabeth>asphalt",
+  "elizabeth>arizona",
   "lusitania>fitzgerald",
   "concordia>fitzgerald",
   "poseidon>fitzgerald",
@@ -369,6 +395,55 @@ for (const key of [
  *  lands on the step), so it uses all of R_T but 0.1%: the Stockholm's bow
  *  into the Poseidon (1.45). */
 const STEPPED = new Set(["stockholm>poseidon"]);
+
+// The shelter waits for her water (2.0, `ramShelterHolds` in
+// `sim/run.ts`): Cowes Roads at 40 minutes no longer calls a struck ship
+// afloat while she is still filling. Struck at 16 knots, the Poseidon
+// (7,500 to 16,000 t more in the five minutes before 40 from the bigger
+// bows) and the Wonder (about 150 t more, listing 13°) were called afloat;
+// run on, they rest on the 20 m floor, the Poseidon by 46 to 72 minutes,
+// the Wonder by 84 to 116 with about 50,000 t aboard and a 28° list. So
+// does the Lusitania from the Heritage's bow (7,000 t more in those five
+// minutes), and the Icon class from the Atlantic Asphalt's. The smaller
+// bows (the Carpathia's, the Storstad's, the Heritage's, the Doria's, the
+// Endurance's; into the Wonder, the Lusitania's, the Empress's and the
+// Stockholm's too) leave them settled or filling slowly, and afloat.
+for (const r of [
+  "titanic",
+  "olympic",
+  "lusitania",
+  "empress",
+  "fitzgerald",
+  "britannic",
+  "concordia",
+  "normandie",
+  "arizona",
+  "triumph",
+  "wonder",
+  "asphalt",
+  "stockholm",
+  "elizabeth",
+] as const)
+  FATES[`${r}>poseidon`] = ["floor", FATES[`${r}>poseidon`]?.[1] ?? "afloat"];
+for (const r of [
+  "titanic",
+  "olympic",
+  "fitzgerald",
+  "britannic",
+  "concordia",
+  "poseidon",
+  "icon",
+  "legend",
+  "normandie",
+  "arizona",
+  "triumph",
+  "asphalt",
+  "elizabeth",
+] as const)
+  FATES[`${r}>wonder`] = ["floor", FATES[`${r}>wonder`]?.[1] ?? "afloat"];
+FATES["heritage>lusitania"] = ["floor", "afloat"];
+FATES["asphalt>icon"] = ["floor", "afloat"];
+FATES["asphalt>legend"] = ["floor", "afloat"];
 
 const ENDS = ["floated", "sank", "aground", "capsized"];
 

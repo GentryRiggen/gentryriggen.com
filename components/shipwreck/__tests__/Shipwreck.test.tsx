@@ -1068,6 +1068,109 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
     expect(currentShipwreckSave().whatIfByShip?.olympic).toBeUndefined();
   });
 
+  it("the aimed What if: the editor starts from the saved aim, Go keeps it", () => {
+    render(<Shipwreck />);
+    act(() => {
+      window.__shipwreck?.setShip?.("olympic");
+      window.__shipwreck?.setRammer?.("carpathia");
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-what-if"));
+    // Nothing saved: square on at full speed.
+    expect(screen.getByTestId("shipwreck-ram-aim")).toHaveAttribute(
+      "data-angle",
+      "90"
+    );
+    act(() => window.__shipwreck?.setRamAim?.(40, "br2", "slow"));
+    expect(currentShipwreckSave().ramAim).toEqual({
+      angleDeg: 40,
+      speed: "slow",
+    });
+    const aim = screen.getByTestId("shipwreck-ram-aim");
+    expect(aim).toHaveAttribute("data-angle", "40");
+    expect(aim).toHaveAttribute("data-hit", "br2");
+    expect(screen.getByTestId("shipwreck-ram-speed-slow")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(window.__shipwreck?.getRamBlow?.()).toBeNull();
+
+    fireEvent.click(screen.getByTestId("shipwreck-ram-speed-half"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    const s = playback.getState();
+    expect(s.ram).toEqual({
+      kind: "carpathia",
+      choice: {
+        hitCompartmentId: "br2",
+        side: "starboard",
+        angleDeg: 40,
+        speed: "half",
+      },
+    });
+    // The aim is kept for the next crash, on any ship.
+    expect(currentShipwreckSave().ramAim).toEqual({
+      angleDeg: 40,
+      speed: "half",
+    });
+    const blow = window.__shipwreck?.getRamBlow?.();
+    expect(blow).toMatchObject({ angleDeg: 40, speed: "half" });
+    expect(blow!.speedKn).toBeGreaterThan(0);
+    expect(blow!.gashM).toBeGreaterThanOrEqual(0);
+    expect(blow!.openings).toBe(s.openings.length);
+
+    // Back to the editor on another ship: the kept aim.
+    fireEvent.click(screen.getByLabelText("Back to the title"));
+    act(() => {
+      window.__shipwreck?.setShip?.("titanic");
+      window.__shipwreck?.setWreck?.("olympic");
+      window.__shipwreck?.setRammer?.("carpathia");
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-what-if"));
+    expect(screen.getByTestId("shipwreck-ram-aim")).toHaveAttribute(
+      "data-angle",
+      "40"
+    );
+    expect(screen.getByTestId("shipwreck-ram-speed-half")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  });
+
+  it("startRamWhatIf takes the angle and speed; a square, full blow saves none", () => {
+    render(<Shipwreck />);
+    act(() => {
+      window.__shipwreck?.setShip?.("olympic");
+      window.__shipwreck?.setRammer?.("fitzgerald");
+    });
+    act(() =>
+      window.__shipwreck?.startRamWhatIf?.("br4", "port", false, 200, "slow")
+    );
+    expect(playback.getState().ram?.choice).toEqual({
+      hitCompartmentId: "br4",
+      side: "port",
+      angleDeg: 160,
+      speed: "slow",
+    });
+    expect(window.__shipwreck?.getRamBlow?.()).toMatchObject({
+      angleDeg: 160,
+      speed: "slow",
+    });
+    expect(currentShipwreckSave().ramAim).toEqual({
+      angleDeg: 160,
+      speed: "slow",
+    });
+    act(() =>
+      window.__shipwreck?.startRamWhatIf?.(
+        undefined,
+        undefined,
+        false,
+        90,
+        "full"
+      )
+    );
+    expect(playback.getState().ram?.choice).toEqual({});
+    expect(currentShipwreckSave().ramAim).toBeUndefined();
+  });
+
   it("her own ship as rammer reads as HMS Hawke, and picking the rammer's ship drops it", () => {
     render(<Shipwreck />);
     act(() => {

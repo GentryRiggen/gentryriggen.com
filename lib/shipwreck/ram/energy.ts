@@ -48,6 +48,27 @@ import type { BowShape } from "./bow";
  *   go in (`2 · approach / v_R`, even deceleration), capped at
  *   `TEAR_CAP_M` (30 m, ours). It runs aft when she is faster along her
  *   side than the rammer (she steams on past the bow), forward when slower.
+ * - The blow's two parts (2.0, the aim; `RamDamage.normalMs`,
+ *   `tangentialMs`): `v_n = v_R sin θ` closes on her side and is the only
+ *   way lost (E above); `v_t = v_R cos θ − v_T` runs along her side and
+ *   only slides the bow (the tear). θ is the angle between the two
+ *   courses: under 90° the rammer comes from astern (her way along the
+ *   side partly matches the struck ship's), over 90° from ahead (the two
+ *   add up). The gash (`gashLengthM`) is the hole's whole length along
+ *   her side: the bow's oblique footprint plus the slide.
+ * - Ruling, friction (2.0): the slide is frictionless, as above. Pedersen
+ *   and Zhang (1998, "On impact mechanics in ship collisions", Marine
+ *   Structures 11) add contact friction: a sliding bow's tangential
+ *   impulse is μ times the normal one, so the slide slows and its work is
+ *   lost too (more at shallow angles and fast targets, where v_t ≫ v_n).
+ *   It is left out because Minorsky's line was fitted to the normal
+ *   energy alone and `EFFECTIVE_PLATE_M` was fitted on it: adding the
+ *   friction work would count energy his 26 collisions did not, need a
+ *   refit, and change every square-on blow into a steaming ship (her v_T
+ *   is all tangential). Frictionless, the slide is an upper bound and the
+ *   energy a lower bound. `TEAR_CAP_M` stays too: it already binds square
+ *   on (the Titanic into the Fitzgerald), and no source gives a glancing
+ *   gash a different one.
  * - `EFFECTIVE_PLATE_M` is the one fitted constant: 10.3 mm puts the
  *   Stockholm 9.0 m into the Andrea Doria (about 30 ft, spec "Real
  *   collisions"; stand-in particulars in `energy.test.ts`). It is thinner
@@ -192,6 +213,16 @@ export interface RamDamage {
   /** How far the bow slid along her side (m), and which way (+ forward). */
   tearM: number;
   tearDir: 1 | -1;
+  /** The rammer's closing speed normal to her side, `v_R sin θ` (m/s): the
+   *  only part of the blow whose way is lost (header). */
+  normalMs: number;
+  /** The rammer's speed along her side relative to her, `v_R cos θ − v_T`
+   *  (m/s, + forward along her): it only slides the bow (the tear). */
+  tangentialMs: number;
+  /** The gash: the hole's whole length along her side (m, `hole.lengthM`:
+   *  its foremost end to its aftmost at any height, the slide included). 0
+   *  for a dent. */
+  gashLengthM: number;
   /** The rammer's speed along her own course just after the blow (m/s). */
   rammerAfterMs: number;
   hole: HoleSection;
@@ -544,6 +575,9 @@ export function ramDamage(
   const energyMJ = collisionEnergyMJ(bow.massT, target.massT, blow, target);
   const steelM3 = damagedSteelM3(energyMJ);
   const after = rammerAfterMs(bow.massT, target, blow);
+  const th = (blow.angleDeg * Math.PI) / 180;
+  const normalMs = blow.speedMs * Math.sin(th);
+  const tangentialMs = blow.speedMs * Math.cos(th) - target.speedMs;
   const none: RamDamage = {
     energyMJ,
     steelM3,
@@ -555,6 +589,9 @@ export function ramDamage(
     reachM: 0,
     tearM: 0,
     tearDir: 1,
+    normalMs,
+    tangentialMs,
+    gashLengthM: 0,
     rammerAfterMs: after,
     hole: {
       areaM2: 0,
@@ -616,6 +653,9 @@ export function ramDamage(
     reachM: x,
     tearM: Math.abs(ap.tear),
     tearDir: ap.tear < 0 ? -1 : 1,
+    normalMs,
+    tangentialMs,
+    gashLengthM: hole.lengthM,
     rammerAfterMs: after,
     hole,
   };

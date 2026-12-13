@@ -210,6 +210,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       frame: createFrame(),
       rammer: [0, 0, 0] as V3,
       rammerBow: [0, 0, 0] as V3,
+      rammerStern: [0, 0, 0] as V3,
     }),
     []
   );
@@ -650,9 +651,13 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             rammerBowAt: ram.shown
               ? setRammerBow(hitScratch.rammerBow, ram)
               : undefined,
+            rammerSternAt: ram.shown
+              ? setRammerStern(hitScratch.rammerStern, ram)
+              : undefined,
             // Its side and run-in (ram mode's shots mirror and widen).
             hitSide: spec.rammer?.side,
             straightRunIn: spec.rammer?.path === "straight",
+            aimed: spec.rammer?.ram === true,
             // Where it struck: her first frame, into scratch arrays.
             hitAt:
               hole && p.track && p.track.frames.length > 0
@@ -1116,6 +1121,18 @@ function setRammerBow(out: V3, r: { bowX: number; bowZ: number }): V3 {
   out[0] = r.bowX;
   out[1] = 0;
   out[2] = r.bowZ;
+  return out;
+}
+
+/** Its stern, on the sea (three.js): `sternM` aft of her origin along
+ *  her heading. */
+function setRammerStern(
+  out: V3,
+  r: { x: number; z: number; heading: number; sternM: number }
+): V3 {
+  out[0] = r.x - r.sternM * Math.cos(r.heading);
+  out[1] = 0;
+  out[2] = r.z + r.sternM * Math.sin(r.heading);
   return out;
 }
 
