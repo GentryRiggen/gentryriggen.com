@@ -1,4 +1,3 @@
-import type { QualityTier } from "@/lib/shipwreck/playback";
 import { isGiant } from "@/lib/shipwreck/ships/names";
 import type { Opening, ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
@@ -7,9 +6,8 @@ import {
   sectionAt,
   type HullModel,
 } from "@/lib/shipwreck/sim/geometry";
-import type { BodyPose, SimTrack } from "@/lib/shipwreck/sim/track";
+import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { earthZ } from "@/lib/shipwreck/xray";
-import { shipToThreeInto, type V3 } from "./cameraMath";
 
 /**
  * Visible damage on a giant's hull (Seas upgrades R5): the Icon, Legend
@@ -17,7 +15,7 @@ import { shipToThreeInto, type V3 } from "./cameraMath";
  * whose holes mostly land in a 6 m side tank and flood it quietly (honest
  * physics: the sim README's Icon section). So a kid sees what happened,
  * each opening of the run is drawn on her side where the sim put it, from
- * its own time on, and water pours in while the sim fills that space:
+ * its own time on:
  *
  * - `hullDamageOf`: the list, built once per run from its openings (empty
  *   for every other ship, so no other ship's look changes). An iceberg's,
@@ -28,10 +26,9 @@ import { shipToThreeInto, type V3 } from "./cameraMath";
  *   A fire opens no hull (her side doors were open): none.
  * - `shownDamageCount`: how many are on her at the shown time (the list is
  *   in time order, so a draw count is enough).
- * - `jetAmount` and `HullJets`: the white water at each hole near the
- *   waterline, only while its space fills (the track's fill rising), gone
- *   once it is full or settled, or the hole is deep under (nothing shows
- *   from above) or dry above the sea.
+ *
+ * The water pouring in at the holes is `damageFx/holeJets.ts` (every
+ * ship, by the sim's own inflow at each hole).
  */
 
 export type DamageKind = "scrape" | "hole" | "dent";
@@ -370,234 +367,4 @@ export function anyOverSea(
     }
   }
   return false;
-}
-
-/**
- * The fill (0..1) of a mark's space at shown `t`, from the track's frames
- * (interpolated; no allocation): its room's `water`, or its box's
- * `boxWater` (0 when the track has none).
- */
-export function fillAt(
-  track: SimTrack,
-  d: Pick<HullDamage, "room" | "box">,
-  t: number
-): number {
-  const frames = track.frames;
-  if (frames.length === 0) return 0;
-  const last = frames.length - 1;
-  if (t <= frames[0].t) return fillOf(track, d, 0);
-  if (t >= frames[last].t) return fillOf(track, d, last);
-  let lo = 0;
-  let hi = last;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (frames[mid].t <= t) lo = mid;
-    else hi = mid;
-  }
-  const a = frames[lo].t;
-  const b = frames[hi].t;
-  const u = b > a ? (t - a) / (b - a) : 0;
-  const va = fillOf(track, d, lo);
-  return va + (fillOf(track, d, hi) - va) * u;
-}
-
-function fillOf(
-  track: SimTrack,
-  d: Pick<HullDamage, "room" | "box">,
-  i: number
-): number {
-  const f = track.frames[i];
-  return d.room >= 0 ? (f.water[d.room] ?? 0) : (f.boxWater?.[d.box] ?? 0);
-}
-
-/** Seconds back the fill is compared over (is it still rising?). */
-export const JET_WINDOW_S = 15;
-/** Fill rising slower than this (per second) is settled: no jet. */
-export const JET_MIN_RATE = 2e-5;
-/** A rate this fast or more pours at full strength. */
-export const JET_FULL_RATE = 5e-4;
-/** A hole whose top is deeper than this under the sea shows no jet (m). */
-export const JET_DEEP_M = 6;
-/** From this depth (m) the jet fades out toward `JET_DEEP_M`. */
-export const JET_FADE_M = 3;
-
-/**
- * How strongly water pours in at a hole (0..1): only while its space is
- * filling (`fillNow` above `fillBefore`, `windowS` apart) and not full,
- * and only when the hole reaches the sea (`bottomUnderM`, its lowest
- * point's depth, ≥ −0.2) without being deep under (`topUnderM`, its
- * highest point's depth, under `JET_DEEP_M`; fading from `JET_FADE_M`).
- */
-export function jetAmount(
-  fillNow: number,
-  fillBefore: number,
-  windowS: number,
-  topUnderM: number,
-  bottomUnderM: number
-): number {
-  if (fillNow >= 0.995) return 0;
-  if (bottomUnderM < -0.2) return 0;
-  if (topUnderM >= JET_DEEP_M) return 0;
-  const rate = (fillNow - fillBefore) / Math.max(1e-3, windowS);
-  if (!(rate > JET_MIN_RATE)) return 0;
-  const flow = clamp(rate / JET_FULL_RATE, 0.3, 1);
-  const deep = clamp(
-    (JET_DEEP_M - topUnderM) / (JET_DEEP_M - JET_FADE_M),
-    0,
-    1
-  );
-  // Fades as the space nears full.
-  const full = clamp((0.995 - fillNow) / 0.05, 0, 1);
-  return flow * deep * full;
-}
-
-/** Particles per jet by tier, and the most for all jets together. */
-export const JET_PARTICLES: Record<
-  QualityTier,
-  { perJet: number; cap: number }
-> = {
-  high: { perJet: 90, cap: 720 },
-  medium: { perJet: 60, cap: 420 },
-  low: { perJet: 24, cap: 160 },
-};
-
-function hash(a: number, b = 0): number {
-  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-/** What one frame's jets need (filled in place by the caller). */
-export interface JetFrame {
-  track: SimTrack;
-  /** Her pose now (whole ship). */
-  pose: BodyPose;
-  t: number;
-  /** Wall-clock seconds (the droplets' motion). */
-  wall: number;
-  quality: QualityTier;
-  /** The sea's height (three y) at a three.js (x, z); flat sea: 0. */
-  seaY: (x: number, z: number) => number;
-}
-
-/**
- * The white water pouring in at her holes, written into an additive
- * points buffer (as `Effects`' white water): droplets thrown up beside the
- * hole and drawn in to it, plus churn on the sea there. Scratch held here:
- * no allocation per frame.
- */
-export class HullJets {
-  private readonly p: V3 = [0, 0, 0];
-  private readonly w0: V3 = [0, 0, 0];
-  private readonly wn: V3 = [0, 0, 0];
-  private readonly wa: V3 = [0, 0, 0];
-  private readonly amounts: Float64Array;
-
-  constructor(private readonly damage: readonly HullDamage[]) {
-    this.amounts = new Float64Array(damage.length);
-  }
-
-  /** Each mark's jet now (0..1), into `amounts`; returns how many pour. */
-  private measure(f: JetFrame): number {
-    const shown = shownDamageCount(this.damage, f.t);
-    let live = 0;
-    const pose = f.pose;
-    for (let i = 0; i < this.damage.length; i += 1) {
-      this.amounts[i] = 0;
-      if (i >= shown) continue;
-      const d = this.damage[i];
-      const now = fillAt(f.track, d, f.t);
-      const before = fillAt(f.track, d, Math.max(d.t, f.t - JET_WINDOW_S));
-      const window = f.t - Math.max(d.t, f.t - JET_WINDOW_S);
-      if (window <= 0.5) continue;
-      const top = -earthZ(pose, d.x, d.y, d.zHigh);
-      const bottom = -earthZ(pose, d.x, d.y, d.zLow);
-      const a = jetAmount(now, before, window, top, bottom);
-      this.amounts[i] = a;
-      if (a > 0) live += 1;
-    }
-    return live;
-  }
-
-  /**
-   * Writes the jets' droplets from index `n` of the buffers (3 floats a
-   * point for position and colour, 1 for size), at most `pool`; returns
-   * the new count.
-   */
-  update(
-    f: JetFrame,
-    P: Float32Array,
-    C: Float32Array,
-    S: Float32Array,
-    n: number,
-    pool: number
-  ): number {
-    const pose = f.pose;
-    // Lying far over (or keel up), her side is not where the sea is.
-    if (Math.abs(Math.cos(pose.pitch) * Math.cos(pose.roll)) < 0.3) return n;
-    const live = this.measure(f);
-    if (live === 0) return n;
-    const tier = JET_PARTICLES[f.quality];
-    const per = Math.min(tier.perJet, Math.floor(tier.cap / live));
-    const cp = Math.cos(pose.pitch);
-    const cr = Math.cos(pose.roll);
-    for (let i = 0; i < this.damage.length; i += 1) {
-      const amount = this.amounts[i];
-      if (amount <= 0) continue;
-      const d = this.damage[i];
-      const out = d.side === "port" ? 1 : -1;
-      // Where her side meets the sea over the hole (kept in the hole's
-      // height range): the ship-frame z whose earth height is 0.
-      const zc = (d.zLow + d.zHigh) / 2;
-      const ez = earthZ(pose, d.x, d.y, zc);
-      const zw = Math.min(d.zHigh, Math.max(d.zLow, zc - ez / (cp * cr)));
-      this.p[0] = d.x;
-      this.p[1] = d.y;
-      this.p[2] = zw;
-      shipToThreeInto(pose, this.p, this.w0);
-      this.p[1] = d.y + out;
-      shipToThreeInto(pose, this.p, this.wn);
-      this.p[0] = d.x + 1;
-      this.p[1] = d.y;
-      shipToThreeInto(pose, this.p, this.wa);
-      // Unit outward and along (three axes), flattened onto the sea.
-      let nx = this.wn[0] - this.w0[0];
-      let nz = this.wn[2] - this.w0[2];
-      const nl = Math.hypot(nx, nz) || 1;
-      nx /= nl;
-      nz /= nl;
-      let ax = this.wa[0] - this.w0[0];
-      let az = this.wa[2] - this.w0[2];
-      const al = Math.hypot(ax, az) || 1;
-      ax /= al;
-      az /= al;
-      const sea = f.seaY(this.w0[0], this.w0[2]);
-      const size = clamp(Math.sqrt(Math.max(0, d.areaM2)), 0.5, 4);
-      const reach = 1.5 + size;
-      // Along a scrape's seam; at a hole or a dent, across the hole.
-      const spread =
-        d.kind === "scrape" ? d.lengthM * 0.8 : clamp(size * 1.15, 0.8, 6);
-      for (let k = 0; k < per && n < pool; k += 1) {
-        const life = 0.7 + 0.6 * hash(k, i + 51);
-        const a = (((f.wall / life + hash(k, i + 52)) % 1) + 1) % 1;
-        // Thrown up off the sea beside her, falling in to the hole.
-        const off = reach * (1 - a) * (0.4 + 0.6 * hash(k, i + 53));
-        const along = (hash(k, i + 54) - 0.5) * spread;
-        const up = (0.6 + 1.6 * hash(k, i + 55)) * size * a * (1 - a) * 2;
-        P[n * 3] = this.w0[0] + nx * off + ax * along;
-        P[n * 3 + 1] = sea + 0.15 + up;
-        P[n * 3 + 2] = this.w0[2] + nz * off + az * along;
-        const b =
-          amount *
-          0.6 *
-          (0.55 + 0.45 * (1 - a)) *
-          (0.8 + 0.4 * hash(k, i + 56));
-        C[n * 3] = b;
-        C[n * 3 + 1] = b * 1.02;
-        C[n * 3 + 2] = b * 1.05;
-        S[n] = (0.6 + 1.0 * hash(k, i + 57)) * (0.6 + size * 0.25);
-        n += 1;
-      }
-    }
-    return n;
-  }
 }

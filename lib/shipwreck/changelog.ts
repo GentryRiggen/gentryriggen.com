@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.50.0",
+    date: "2026-12-12",
+    title: "See the damage",
+    highlights: [
+      "Now you can see what the water is doing! White water pours in at every hole while she floods, strong at first and weaker as the room inside fills up, and it stops when the hole goes deep under",
+      "Every hit makes a splash: the iceberg's long scrape down the Titanic's side, a torpedo's or a mine's tall plume of spray, a ship ramming her side. The camera gives a little jolt too (not if your device asks for less motion)",
+      "As her rooms fill, the air inside gets pushed out, so white spray bursts out of her hatches and vents, and the sea bubbles over her as she goes under",
+      "A ship that is still moving pushes up a white bow wave and leaves a foamy wake, big when she is fast, fading away as she slows down",
+      "Where she goes under, the foam swirls round and round, and bits of wood, deck chairs, crates and lifebuoys float up and drift away on the sea",
+      "All of it follows the game's real numbers for how fast the water comes in, and you can scrub the clock back and forth to watch it again",
+    ],
+  },
+  {
     version: "1.49.0",
     date: "2026-12-12",
     title: "Watch the movie",

@@ -592,6 +592,14 @@ From there it is water like any other: a level surface in its room, out
 through openings under it, down through floor openings. Only the whole
 hull afloat takes it (nothing after a break). `SimFrame.hoseM3s` gives each
 hose's rate now (0 while off; the nearer frame's when sampled, no fade).
+`SimTrack.holes` lists the run's own hull holes (the given openings and,
+with `shoal`, the shoal strips; not portholes, casings, sea cocks or deck
+openings), and each frame's `SimFrame.holeM3s` the sea's inflow through
+each now (m³/s, to 1e-3, 0 until it opens; `sampleTrack` blends it): a
+read of the state in `frame()` by `seaInflow`'s orifice law on its four
+strips (ram head included), wherever a break moved it, never fed back.
+A ship with trapped air is read without the air's head. The scene's
+white water at the holes (`damageFx/holeJets.ts`) draws from it.
 A run with hoses and no `boxWaterAtSide` would weigh box water on the
 centre line; the Normandie sets `boxWaterAtSide`, so her box water weighs
 at its level-surface centroid (`solveLevel`'s `wy`): the free-surface

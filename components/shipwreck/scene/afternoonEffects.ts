@@ -1121,25 +1121,32 @@ export class AfternoonEffects {
     const { h, ox, oz } = at;
     const sprayN = Math.round(count * this.share);
     for (let k = 0; k < sprayN; k += 1) {
-      const a = age - hash(k, 11) * 0.35;
+      // A plume, not a pill: droplets leave over most of a second, each
+      // thrown to its own height (the core highest) and fanned out in a
+      // cone, so the top breaks up and falls back as separate drops.
+      const a = age - hash(k, 11) * 0.9;
       if (a < 0) continue;
-      const vy = up0 + upVar * hash(k, 12);
+      const core = hash(k, 21);
+      const vy = (up0 + upVar * hash(k, 12)) * (0.35 + 0.65 * core);
       const vo = out0 + outVar * hash(k, 13);
-      const va = (hash(k, 14) - 0.5) * 6;
+      const ang = hash(k, 14) * Math.PI * 2;
+      const fan = vy * (0.06 + 0.24 * (1 - core) * hash(k, 22));
       const drag = (1 - Math.exp(-a * 0.8)) / 0.8;
       const y = vy * drag - 0.5 * G * a * a * 0.85;
       if (y < -0.5) continue;
       const dark = hash(k, 15) < darkShare;
-      const c = dark ? 0.12 : 0.9;
+      const c = dark ? 0.12 : 0.92;
+      // Falling drops thin out (they spread into spray as they come down).
+      const falling = vy - G * 0.85 * a < 0;
       this.emit(
-        h[0] + ox * vo * drag + va * drag * 0.4,
+        h[0] + ox * vo * drag + Math.cos(ang) * fan * drag,
         Math.max(0.2, y),
-        h[2] + oz * vo * drag + va * drag * 0.4,
+        h[2] + oz * vo * drag + Math.sin(ang) * fan * drag,
         c,
         c,
         c * 1.02,
-        Math.min(1, 6 - a) * 0.85,
-        (dark ? 1.4 : 2.2 + 2.5 * hash(k, 16)) * (1 + a * 0.35)
+        Math.min(1, 6 - a) * (falling ? 0.55 : 0.8),
+        (dark ? 0.9 : 0.8 + 1.3 * hash(k, 16)) * (1 + a * 0.15)
       );
     }
     // The spray hanging and drifting after the column falls.
