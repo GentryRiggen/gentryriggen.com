@@ -45,6 +45,14 @@ export default function MechCard({
   const isLarge = size === "large";
   /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */
   const tag = unitTag(unit, isFound);
+  const isBoard = size === "board";
+  /**
+   * On the board LEGS sits up top, under the name, so CLOAKED has the feet
+   * to itself; in the hand there is no CLOAKED, so it stays between the
+   * stats.
+   */
+  const isLegsUp = legs && isBoard;
+  const isLegsLow = legs && isHand;
   return (
     <div
       className={`relative flex h-full w-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-b from-[#f2f6f8] to-[#c9d4da] text-[#1a2028] ${
@@ -61,7 +69,7 @@ export default function MechCard({
         >
           ⚡{def.cost}
         </span>
-        {size === "board" && (
+        {isBoard && (
           <span
             className={`${DISPLAY} min-w-0 truncate text-center text-[11px] leading-tight font-bold sm:text-sm`}
           >
@@ -75,6 +83,11 @@ export default function MechCard({
           className={`shrink-0 ${isHand ? "w-5" : isLarge ? "w-7" : "w-6"}`}
         />
       </div>
+      {isLegsUp && (
+        <span className="mx-auto -mt-0.5 flex shrink-0">
+          <LegsBadge className="text-[8px] sm:text-[10px]" />
+        </span>
+      )}
       {tag && (
         <span
           data-testid="hp-reach-tag"
@@ -124,13 +137,9 @@ export default function MechCard({
         }`}
       >
         <span className="text-[#b45309]">{def.atk}</span>
-        {(isCloaked || (legs && !isLarge)) && (
+        {(isCloaked || isLegsLow) && (
           <span className="mb-0.5 flex min-w-0 flex-col items-center gap-px">
-            {legs && !isLarge && (
-              <LegsBadge
-                className={isHand ? "text-[8px]" : "text-[8px] sm:text-[10px]"}
-              />
-            )}
+            {isLegsLow && <LegsBadge className="text-[8px]" />}
             {isCloaked && (
               <span className="truncate rounded bg-[#1a2028]/85 px-1 text-[8px] leading-tight tracking-wide text-[#7dd3fc] sm:text-[10px]">
                 CLOAKED
