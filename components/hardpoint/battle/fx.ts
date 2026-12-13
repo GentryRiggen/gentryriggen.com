@@ -1,4 +1,4 @@
-import type { UnitId } from "@/lib/hardpoint/battle/types";
+import type { Card, Side, UnitId } from "@/lib/hardpoint/battle/types";
 import type { PlaceKey } from "./targeting";
 
 /** A short-lived visual effect on one board place. */
@@ -11,7 +11,23 @@ export type Fx =
   /** A Spotter (or a Scout's ping) looking over this slot. */
   | { id: number; kind: "scan"; place: PlaceKey }
   /** A mech with Legs arrived here, sliding in from the slot beside it. */
-  | { id: number; kind: "move"; place: PlaceKey; from: SlideFrom };
+  | { id: number; kind: "move"; place: PlaceKey; from: SlideFrom }
+  /** Orders (0.9.0): a Barrage shell landing, an EMP's burst, an Overcharge. */
+  | { id: number; kind: "shell"; place: PlaceKey }
+  | { id: number; kind: "emp"; place: PlaceKey }
+  | { id: number; kind: "charge"; place: PlaceKey }
+  /** A Field Repair's mended hull, floating up in green. */
+  | { id: number; kind: "heal"; place: PlaceKey; amount: number };
+
+/** An order just played, shown face-up for a moment for both sides to read. */
+export interface PlayedCard {
+  id: number;
+  card: Card;
+  side: Side;
+}
+
+/** How long a played order stays up. */
+export const PLAYED_MS = 1300;
 
 /** Where, on screen, a moved card slides in from. */
 export type SlideFrom = "left" | "right" | "above" | "below";

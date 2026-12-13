@@ -1,13 +1,31 @@
 import { type AttackOutcome, predictAttack } from "@/lib/hardpoint/battle/ai";
-import { UNITS } from "@/lib/hardpoint/battle/cards";
+import {
+  ORDERS,
+  ORDER_RULES,
+  UNITS,
+  backOf,
+  costOf,
+  frontOf,
+  canUpgrade,
+  isOrder,
+  statsOf,
+  unitsCosting,
+  upgradeSteps,
+} from "@/lib/hardpoint/battle/cards";
 import { legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
   BattleState,
+  OrderId,
+  OrderTarget,
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
-import { publicView } from "@/lib/hardpoint/battle/view";
+import {
+  type BattleView,
+  isHidden,
+  publicView,
+} from "@/lib/hardpoint/battle/view";
 
 /** What the player has picked up. */
 export type Selection =
@@ -28,18 +46,22 @@ export function placeKey(side: Side, slot: SlotIndex | "walker"): PlaceKey {
 }
 
 export interface Preview {
-  /** "-3", "DESTROYED", "-3 ?". */
+  /** "-3", "DESTROYED", "-3 ?", "+4", "JAM". */
   main: string;
   /** "takes 2 back", "may hit back", or null. */
   back: string | null;
   /** The attacker would (or might) be destroyed by the reply. */
   isRisky: boolean;
+  /** Not damage: a repair ("heal") or another effect ("info"). */
+  tone?: "heal" | "info";
 }
 
 export interface TargetOption {
   action: Action;
-  /** Attacks only (a deploy or a step has nothing to preview). */
+  /** Attacks and orders (a deploy or a step has nothing to preview). */
   preview: Preview | null;
+  /** An order aimed at an empty-looking slot: what to write there. */
+  label?: string;
 }
 
 /** Sums up the possible outcomes in words, honest about what is unknown. */
@@ -86,7 +108,10 @@ export function targetsFor(
   const actions = legalActions(state);
   if (selection.kind === "card") {
     const card = state.sides.player.hand.find((c) => c.uid === selection.uid);
-    if (!card || UNITS[card.unit].cost > state.sides.player.power) return out;
+    if (!card || costOf(card.unit) > state.sides.player.power) return out;
+    if (isOrder(card.unit)) {
+      return orderTargetsFor(view, actions, card.uid, card.unit);
+    }
     for (const action of actions) {
       if (action.type !== "deploy") continue;
       out.set(placeKey("player", action.slot), {
@@ -123,6 +148,118 @@ export function targetsFor(
       out.set(placeKey("enemy", action.slot), {
         action,
         preview: summarize(predictAttack(view, "walker", target)),
+      });
+    }
+  }
+  return out;
+}
+
+/** Where an order's target sits on the board: one place, or a whole lane. */
+export function orderPlaces(id: OrderId, target: OrderTarget): PlaceKey[] {
+  const aim = ORDERS[id].aim;
+  const side: Side =
+    aim === "enemyLane" || aim === "enemyMech" ? "enemy" : "player";
+  switch (target.kind) {
+    case "lane":
+      return [
+        placeKey(side, frontOf(target.lane)),
+        placeKey(side, backOf(target.lane)),
+      ];
+    case "mech":
+      return [placeKey(side, target.slot)];
+    case "walker":
+      return [placeKey(side, "walker")];
+  }
+}
+
+/** What an order would do to the thing in one place, honest about unknowns. */
+function orderPreview(
+  view: BattleView,
+  id: OrderId,
+  place: PlaceKey
+): Preview | null {
+  const [side, at] = place.split("-") as [Side, string];
+  const sideView = view.sides[side];
+  if (at === "walker") {
+    const amount = Math.min(
+      ORDER_RULES.repairWalker,
+      sideView.walkerMax - sideView.walker
+    );
+    return { main: `+${amount}`, back: null, isRisky: false, tone: "heal" };
+  }
+  const seen = sideView.board[Number(at) as SlotIndex];
+  if (!seen) return null;
+  switch (id) {
+    case "scan":
+      return isHidden(seen)
+        ? { main: "SHOW", back: null, isRisky: false, tone: "info" }
+        : null;
+    case "barrage": {
+      // Like an attack's preview: "-2 ?" when a face-down card might pop.
+      const damage = ORDER_RULES.barrageDamage;
+      const options = isHidden(seen)
+        ? unitsCosting(seen.cost)
+            .filter((unit) => upgradeSteps(seen) === 0 || canUpgrade(unit))
+            .map((unit) => ({
+              unit,
+              hull: statsOf({ ...seen, unit }).hull,
+            }))
+        : [{ unit: seen.unit, hull: seen.hull }];
+      const kills = options.filter(
+        (o) => !UNITS[o.unit].pattern || o.hull <= damage
+      ).length;
+      const main =
+        kills === options.length
+          ? "DESTROYED"
+          : kills > 0
+            ? `-${damage} ?`
+            : `-${damage}`;
+      return { main, back: null, isRisky: false };
+    }
+    case "emp":
+      return {
+        main: "JAM",
+        back: "no hitting back",
+        isRisky: false,
+        tone: "info",
+      };
+    case "overcharge":
+      return {
+        main: `+${ORDER_RULES.overchargeAtk}`,
+        back: "next shot",
+        isRisky: false,
+        tone: "info",
+      };
+    case "fieldRepair": {
+      if (isHidden(seen)) return null;
+      const amount = Math.min(ORDER_RULES.repairMech, seen.maxHull - seen.hull);
+      return { main: `+${amount}`, back: null, isRisky: false, tone: "heal" };
+    }
+  }
+}
+
+/**
+ * The places an order in hand can go: each legal target's place (both
+ * slots of a lane for a lane order), with what it would do there.
+ */
+function orderTargetsFor(
+  view: BattleView,
+  actions: readonly Action[],
+  uid: number,
+  id: OrderId
+): Map<PlaceKey, TargetOption> {
+  const out = new Map<PlaceKey, TargetOption>();
+  const hand = view.sides[view.me].hand ?? [];
+  for (const action of actions) {
+    if (action.type !== "order") continue;
+    // Only one copy of each order is offered: play the one tapped.
+    const offered = hand.find((c) => c.uid === action.card);
+    if (offered?.unit !== id) continue;
+    for (const place of orderPlaces(id, action.target)) {
+      out.set(place, {
+        action: { ...action, card: uid },
+        preview: orderPreview(view, id, place),
+        label: ORDERS[id].short,
       });
     }
   }

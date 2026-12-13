@@ -11452,6 +11452,87 @@ button:focus-visible {
   }
 }
 
+/* Hardpoint orders (0.9.0): a Barrage shell, its burst, an EMP's ring, and
+   a played order shown face-up for a moment. Effects only, never a pulse
+   that points at a move. */
+@keyframes hp-shell {
+  from {
+    top: -40%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    top: 35%;
+    opacity: 0;
+  }
+}
+@keyframes hp-burst {
+  0%,
+  35% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes hp-emp {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes hp-played {
+  from {
+    transform: translateY(16px) scale(0.85);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-8px) scale(0.95);
+    opacity: 0;
+  }
+}
+.hp-shell {
+  animation: hp-shell 0.45s ease-in both;
+}
+.hp-burst {
+  animation: hp-burst 0.7s ease-out both;
+}
+.hp-emp {
+  animation: hp-emp 0.8s ease-out both;
+}
+.hp-played {
+  animation: hp-played 1.3s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-shell {
+    display: none;
+  }
+  .hp-burst,
+  .hp-emp,
+  .hp-played {
+    animation: hp-label 1.2s linear both;
+  }
+}
+
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {
   0%,

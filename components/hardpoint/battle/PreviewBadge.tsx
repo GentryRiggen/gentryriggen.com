@@ -5,7 +5,10 @@ interface PreviewBadgeProps {
   preview: Preview;
 }
 
-/** The damage preview over a target: "-3", "DESTROYED", "takes 2 back". */
+/**
+ * The preview over a target: "-3", "DESTROYED", "takes 2 back", or what an
+ * order does there ("+4", "JAM").
+ */
 export default function PreviewBadge({ preview }: PreviewBadgeProps) {
   return (
     <span className="hp-pop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#0b0f14]/70">
@@ -13,7 +16,11 @@ export default function PreviewBadge({ preview }: PreviewBadgeProps) {
         className={`${DISPLAY} text-center leading-none font-bold drop-shadow-[0_2px_0_#000] ${
           preview.main === "DESTROYED"
             ? "text-sm text-[#ffc145] sm:text-base"
-            : "text-xl text-[#fca5a5]"
+            : preview.tone === "heal"
+              ? "text-xl text-[#86efac]"
+              : preview.tone === "info"
+                ? "text-xl text-[#7dd3fc]"
+                : "text-xl text-[#fca5a5]"
         }`}
       >
         {preview.main}

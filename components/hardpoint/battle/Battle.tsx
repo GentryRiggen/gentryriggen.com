@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import {
+  ORDERS,
   RULES,
   UNITS,
   backOf,
   frontOf,
+  isOrder,
   laneOf,
   statsOf,
   upgradeSteps,
@@ -45,15 +47,19 @@ import {
   type FxLine,
   type FxLineKind,
   LINE_MS,
+  PLAYED_MS,
+  type PlayedCard,
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
+import OrderCard from "./OrderCard";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
 import {
   type PlaceKey,
   type Selection,
   type TargetOption,
+  orderPlaces,
   placeKey,
   targetsFor,
 } from "./targeting";
@@ -95,6 +101,14 @@ const END_DELAY_MS = 1100;
 const BLAST_DELAY_MS = 1700;
 const BOSS_BLAST_DELAY_MS = 2100;
 
+/** What to tap for each kind of order. */
+const ORDER_AIM_WORDS = {
+  enemyLane: "Tap a lane.",
+  enemyMech: "Tap one.",
+  ownMech: "Tap one.",
+  ownMechOrWalker: "Tap one.",
+} as const;
+
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
 
@@ -109,8 +123,19 @@ function infoLine(
   if (selection?.kind === "card") {
     const card = player.hand.find((c) => c.uid === selection.uid);
     if (!card) return "";
-    const def = UNITS[card.unit];
-    const stats = statsOf(card);
+    if (isOrder(card.unit)) {
+      const order = ORDERS[card.unit];
+      const how =
+        order.cost > player.power
+          ? `Needs ⚡${order.cost}.`
+          : targets.size === 0
+            ? "Nothing to aim it at right now."
+            : ORDER_AIM_WORDS[order.aim];
+      return `${order.name} ⚡${order.cost}: ${order.rule} ${how}`;
+    }
+    const unit = card.unit;
+    const def = UNITS[unit];
+    const stats = statsOf({ ...card, unit });
     const short =
       def.cost > player.power
         ? ` Needs ⚡${def.cost}.`
@@ -162,7 +187,10 @@ function infoLine(
           ? " Stepped this turn."
           : " Legs: can step one slot a turn."
         : "";
-    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}`;
+    const jammed = seen.jammed ? " Jammed until its next turn ends." : "";
+    const charged =
+      seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
+    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -361,6 +389,8 @@ export default function Battle({
   const [fx, setFx] = useState<Fx[]>([]);
   const [lines, setLines] = useState<FxLine[]>([]);
   const [banner, setBanner] = useState<Banner | null>(null);
+  /** An order just played, face-up for a moment (either side's). */
+  const [played, setPlayed] = useState<PlayedCard | null>(null);
   /** The page is hidden. */
   const [isHiddenPause, setIsHiddenPause] = useState(false);
   /** The round whose enemy turn the player asked to fast-forward. */
@@ -398,6 +428,7 @@ export default function Battle({
       setFx([]);
       setLines([]);
       setBanner(null);
+      setPlayed(null);
       clearChatter();
     },
     onVisible: () => setIsHiddenPause(false),
@@ -444,6 +475,10 @@ export default function Battle({
       const added: Fx[] = [];
       const addedLines: FxLine[] = [];
       let text: Banner | null = null;
+      let card: PlayedCard | null = null;
+      /** A place the player can see (an unseen Stalker's slot shows nothing). */
+      const isSeen = (side: Side, slot: SlotIndex) =>
+        !!seenAfter.sides[side].board[slot];
       const id = () => nextId.current++;
       const line = (
         from: PlaceKey,
@@ -533,6 +568,61 @@ export default function Battle({
                 place: placeKey(foe, slot),
               });
             }
+            break;
+          }
+          case "order": {
+            card = { id: id(), card: e.card, side: e.side };
+            if (!isOrder(e.card.unit)) break;
+            const order = e.card.unit;
+            const places = orderPlaces(order, e.target);
+            if (order === "scan" && e.target.kind === "lane") {
+              const foe = otherSide(e.side);
+              const l = line(
+                placeKey(e.side, "walker"),
+                placeKey(foe, backOf(e.target.lane)),
+                e.side === "enemy",
+                "scan",
+                "SCAN"
+              );
+              if (l) addedLines.push(l);
+            }
+            const kind =
+              order === "scan"
+                ? "scan"
+                : order === "barrage"
+                  ? "shell"
+                  : order === "emp"
+                    ? "emp"
+                    : order === "overcharge"
+                      ? "charge"
+                      : null;
+            if (!kind) break;
+            for (const place of places) {
+              const [side, at] = place.split("-") as [Side, string];
+              // Lanes show whole; a mech shows only if the player can see it.
+              if (
+                e.target.kind === "mech" &&
+                !isSeen(side, Number(at) as SlotIndex)
+              ) {
+                continue;
+              }
+              added.push({ id: id(), kind, place });
+            }
+            break;
+          }
+          case "repair": {
+            if (e.target.kind === "mech" && !isSeen(e.side, e.target.slot)) {
+              break;
+            }
+            added.push({
+              id: id(),
+              kind: "heal",
+              place:
+                e.target.kind === "walker"
+                  ? placeKey(e.side, "walker")
+                  : placeKey(e.side, e.target.slot),
+              amount: e.amount,
+            });
             break;
           }
           case "blocked":
@@ -658,6 +748,15 @@ export default function Battle({
         setBanner(shown);
         later(() => setBanner((b) => (b?.id === shown.id ? null : b)), 1100);
       }
+      // A played order always shows, fast-forward too: it is face-up news.
+      if (card) {
+        const shown = card;
+        setPlayed(shown);
+        later(
+          () => setPlayed((p) => (p?.id === shown.id ? null : p)),
+          isQuick ? PLAYED_MS / 2 : PLAYED_MS
+        );
+      }
     },
     [centre, later]
   );
@@ -736,7 +835,16 @@ export default function Battle({
       a.type === "attack" || a.type === "move" ? [a.from] : []
     )
   );
-  const isAiming = selection?.kind === "mech" || selection?.kind === "gun";
+  const player = battle.sides.player;
+  const selectedCard =
+    selection?.kind === "card"
+      ? (player.hand.find((c) => c.uid === selection.uid) ?? null)
+      : null;
+  /** An order picked up: its targets light, everything else dims. */
+  const isOrderAim =
+    !!selectedCard && isOrder(selectedCard.unit) && targets.size > 0;
+  const isAiming =
+    selection?.kind === "mech" || selection?.kind === "gun" || isOrderAim;
   const isPlacing = selection?.kind === "card" && targets.size > 0;
 
   const fxFor = (key: PlaceKey) => fx.filter((f) => f.place === key);
@@ -795,6 +903,12 @@ export default function Battle({
 
   const handleOwnWalker = () => {
     if (isEnemyTurn) return setFastRound(battle.round);
+    const target = targets.get(placeKey("player", "walker"));
+    if (target) {
+      play(target.action);
+      setSelection(null);
+      return;
+    }
     if (!canGun) {
       return setSelection(
         selection?.kind === "walker" ? null : { kind: "walker", side: "player" }
@@ -857,6 +971,7 @@ export default function Battle({
             isWaking={isWaking}
             isSelected={isSelected}
             preview={target?.preview ?? null}
+            targetLabel={target?.label ?? null}
             fx={fxFor(key)}
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
@@ -867,8 +982,8 @@ export default function Battle({
   );
 
   const enemy = view.sides.enemy;
-  const player = battle.sides.player;
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
+  const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
   return (
     <div
@@ -944,11 +1059,12 @@ export default function Battle({
             hull={player.walker}
             max={player.walkerMax}
             isEnemy={false}
-            isTarget={false}
+            isTarget={!!ownWalkerTarget}
+            isDimmed={isOrderAim && !ownWalkerTarget}
             gun={
               selection?.kind === "gun" ? "armed" : gunState(battle, "player")
             }
-            preview={null}
+            preview={ownWalkerTarget?.preview ?? null}
             fx={fxFor(placeKey("player", "walker"))}
             onTap={handleOwnWalker}
             placeRef={placeRef(placeKey("player", "walker"))}
@@ -1001,6 +1117,36 @@ export default function Battle({
             commander={commander}
             bubble={chatter.bubble}
           />
+        )}
+
+        {played && (
+          <div
+            key={played.id}
+            data-testid="hp-played"
+            className="pointer-events-none absolute inset-x-0 top-[24%] z-40 flex justify-center"
+          >
+            <div className="hp-played flex flex-col items-center gap-1">
+              <span
+                className={`${DISPLAY} rounded-md px-2 text-xs font-bold tracking-wide uppercase ${
+                  played.side === "player"
+                    ? "bg-[#1a1408]/90 text-[#ffc145]"
+                    : "bg-[#1a0808]/90 text-[#fca5a5]"
+                }`}
+              >
+                {played.side === "player" ? "You play" : "They play"}
+              </span>
+              <span className="block aspect-[3/4] w-28 shadow-[0_12px_30px_rgba(0,0,0,.7)] sm:w-32">
+                {isOrder(played.card.unit) && (
+                  <OrderCard
+                    order={played.card.unit}
+                    isEnemy={played.side === "enemy"}
+                    size="large"
+                    showRule
+                  />
+                )}
+              </span>
+            </div>
+          </div>
         )}
 
         {banner && (

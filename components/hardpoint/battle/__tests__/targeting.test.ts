@@ -54,3 +54,50 @@ describe("targetsFor", () => {
     ).toEqual({ main: "DESTROYED", back: null, isRisky: false });
   });
 });
+
+describe("targetsFor: orders (0.9.0)", () => {
+  it("a lane order lights both slots of each legal lane, with a preview", () => {
+    const s = battle(
+      {},
+      { 1: mech("lancer"), 4: mech("brawler", { revealed: true }) }
+    );
+    s.sides.player.hand = [card(900, "barrage")];
+    const targets = targetsFor(s, { kind: "card", uid: 900 });
+    expect([...targets.keys()].sort()).toEqual(
+      [placeKey("enemy", 1), placeKey("enemy", 4)].sort()
+    );
+    const action = {
+      type: "order",
+      card: 900,
+      target: { kind: "lane", lane: 1 },
+    };
+    expect(targets.get(placeKey("enemy", 1))).toMatchObject({
+      action,
+      // A face-down 3 is a Lancer (2 hull) or a Brawler (4): it might pop.
+      preview: { main: "-2 ?" },
+      label: "Barrage",
+    });
+    expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-2");
+  });
+
+  it("Field Repair can aim at your own Walker", () => {
+    const s = battle();
+    s.sides.player.hand = [card(900, "fieldRepair")];
+    s.sides.player.walker = s.sides.player.walkerMax - 1;
+    const targets = targetsFor(s, { kind: "card", uid: 900 });
+    expect([...targets.keys()]).toEqual([placeKey("player", "walker")]);
+    expect(targets.get(placeKey("player", "walker"))?.preview).toMatchObject({
+      main: "+1",
+      tone: "heal",
+    });
+  });
+
+  it("plays the copy tapped, not the first one", () => {
+    const s = battle({}, { 0: mech("brawler", { revealed: true }) });
+    s.sides.player.hand = [card(900, "emp"), card(901, "emp")];
+    const targets = targetsFor(s, { kind: "card", uid: 901 });
+    expect(targets.get(placeKey("enemy", 0))?.action).toMatchObject({
+      card: 901,
+    });
+  });
+});
