@@ -1278,7 +1278,8 @@ test.describe("Shipwreck budget: ram mode", () => {
   test("the Fitzgerald bumping into the Titanic at the top tier: the blow", async ({
     page,
   }) => {
-    // Both ships on the stage: her stand-in model and both sims.
+    // Both ships on the stage: her full model (medium detail, 1.53) and
+    // both sims.
     await page.goto(
       "/shipwreck?scene&ship=titanic&wreck=olympic&rammer=fitzgerald&quality=high"
     );
@@ -1309,8 +1310,9 @@ test.describe("Shipwreck budget: the Empress", () => {
   test("the Storstad's bow in her side in the fog at the top tier: the blow", async ({
     page,
   }) => {
-    // Her foggy night (no sky drawn) with the Storstad's stand-in at her
-    // side: the budget grows only by the Storstad over a liner's scene.
+    // Her foggy night (no sky drawn) with the Storstad's model (medium
+    // detail, 1.53) at her side: the budget grows only by the Storstad
+    // over a liner's scene.
     await page.goto("/shipwreck?scene&ship=empress&quality=high");
     await page.waitForFunction(
       () => window.__shipwreck?.getState?.().done === true,

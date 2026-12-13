@@ -2,7 +2,7 @@ import { SEA_WAVES_GLSL } from "../seaWaves";
 import { STORM_SEA_GLSL } from "../StormSea";
 import { SEA_FRAGMENT } from "../Sea";
 import { TORPEDO_FRAGMENT } from "../Torpedo";
-import { RAMMER_GLSL, STAND_IN_GLSL } from "../Rammer";
+import { RAMMER_GLSL } from "../Rammer";
 import { BOW_CRUSH_GLSL } from "../rammerCrush";
 import { ILE_LIGHT_GLSL } from "../DoriaScene";
 import { FIRE_GLSL } from "../FireAtPier";
@@ -54,9 +54,6 @@ const SHADERS: Record<string, string> = {
   // 1.31: HMS Hawke's paint and her crushed bow.
   "rammer vertex": RAMMER_GLSL.vertex,
   "rammer fragment": RAMMER_GLSL.fragment,
-  // Ram mode: a ship of the game's stand-in, her crushed bow and paint.
-  "stand-in rammer vertex": STAND_IN_GLSL.vertex,
-  "stand-in rammer fragment": STAND_IN_GLSL.fragment,
   // 1.45: a full-model rammer's crushed bow (the Stockholm's).
   "bow crush vertex": BOW_CRUSH_GLSL.vertex,
   "bow crush fragment": BOW_CRUSH_GLSL.fragment,
