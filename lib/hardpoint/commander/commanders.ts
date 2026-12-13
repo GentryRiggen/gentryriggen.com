@@ -69,16 +69,16 @@ export const COMMANDERS: readonly Commander[] = [
     name: "Major Rook",
     title: "The iron line",
     taunt: "Nothing gets past my front row.",
-    // A Neutral and Siege wall.
+    // Front-row muscle, Spotters and Barrages behind it.
     deck: [
       ...copies(2, "brawler"),
       ...copies(2, "fieldRepair"),
       ...copies(2, "spotter"),
-      ...copies(2, "artillery"),
-      ...copies(1, "barrage"),
+      ...copies(2, "barrage"),
       ...copies(2, "scout"),
       ...copies(2, "strider"),
       ...copies(2, "lancer"),
+      ...copies(1, "overcharge"),
     ],
     isBoss: false,
   },
@@ -87,15 +87,14 @@ export const COMMANDERS: readonly Commander[] = [
     name: "Colonel Harrow",
     title: "Spot and strike",
     taunt: "My Spotters find it. My hunters finish it.",
-    // Shadow and Siege: find them, then hunt them.
+    // Shadow and Siege: find them, jam them, drone them.
     deck: [
       ...copies(2, "spotter"),
       ...copies(2, "dronebay"),
       ...copies(1, "barrage"),
-      ...copies(1, "artillery"),
       ...copies(2, "stalker"),
       ...copies(2, "scan"),
-      ...copies(1, "emp"),
+      ...copies(2, "emp"),
       ...copies(2, "brawler"),
       ...copies(2, "fieldRepair"),
     ],
@@ -106,14 +105,14 @@ export const COMMANDERS: readonly Commander[] = [
     name: "General Varga",
     title: "Guns and drones",
     taunt: "Show yourself once. My drones will do the rest.",
-    // Siege guns.
+    // Siege guns and drones, Assault to hold the front.
     deck: [
-      ...copies(2, "artillery"),
+      ...copies(1, "artillery"),
       ...copies(2, "dronebay"),
       ...copies(2, "spotter"),
       ...copies(2, "barrage"),
       ...copies(2, "brawler"),
-      ...copies(1, "fieldRepair"),
+      ...copies(2, "fieldRepair"),
       ...copies(2, "scout"),
       ...copies(2, "lancer"),
     ],
@@ -128,9 +127,8 @@ export const COMMANDERS: readonly Commander[] = [
     deck: [
       ...copies(2, "lancer"),
       ...copies(2, "strider"),
-      ...copies(1, "scout"),
-      ...copies(1, "overcharge"),
       ...copies(2, "artillery"),
+      ...copies(2, "dronebay"),
       ...copies(2, "spotter"),
       ...copies(1, "barrage"),
       ...copies(2, "brawler"),

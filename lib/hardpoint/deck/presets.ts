@@ -18,9 +18,10 @@ export function copies(count: number, id: CardId): CardId[] {
 }
 
 /**
- * Blitz: cheap Assault mechs and Neutral muscle, a few Siege cards to
- * see what is coming. (Assault and Neutral alone stop at 12 cards: six
- * cards, two copies each.)
+ * Blitz: cheap Assault mechs and Neutral muscle, with a little Siege
+ * (Spotters, one Artillery, one Barrage). Assault and Neutral alone stop
+ * at 12 cards (six cards, two copies each), so every deck needs a second
+ * doctrine.
  */
 export const BLITZ: DeckPreset = {
   name: "Blitz",
@@ -30,40 +31,45 @@ export const BLITZ: DeckPreset = {
     ...copies(2, "lancer"),
     ...copies(2, "overcharge"),
     ...copies(2, "brawler"),
-    ...copies(2, "fieldRepair"),
+    ...copies(1, "fieldRepair"),
     ...copies(2, "spotter"),
+    ...copies(1, "artillery"),
     ...copies(1, "barrage"),
   ],
 };
 
-/** Ghost Ops: unseen Stalkers, fakes and jams, Assault to finish. */
+/** Ghost Ops: unseen Stalkers and jams, fast Assault mechs to finish. */
 export const GHOST_OPS: DeckPreset = {
   name: "Ghost Ops",
   cards: [
     ...copies(2, "stalker"),
-    ...copies(2, "decoy"),
-    ...copies(2, "scan"),
+    ...copies(1, "scan"),
     ...copies(2, "emp"),
     ...copies(2, "scout"),
     ...copies(2, "lancer"),
-    ...copies(1, "strider"),
+    ...copies(2, "strider"),
+    ...copies(2, "overcharge"),
     ...copies(2, "brawler"),
   ],
 };
 
-/** Long Guns: Artillery and drones from the back, Shadow to see by. */
+/**
+ * Long Guns: one Artillery and a Drone Bay behind Spotters, Shadow
+ * fakes and jams to buy them time.
+ */
 export const LONG_GUNS: DeckPreset = {
   name: "Long Guns",
   cards: [
-    ...copies(2, "artillery"),
-    ...copies(2, "dronebay"),
+    ...copies(1, "artillery"),
+    ...copies(1, "dronebay"),
     ...copies(2, "spotter"),
     ...copies(1, "barrage"),
-    ...copies(2, "stalker"),
-    ...copies(1, "scan"),
-    ...copies(1, "decoy"),
+    ...copies(1, "stalker"),
+    ...copies(2, "scan"),
+    ...copies(2, "emp"),
+    ...copies(2, "decoy"),
     ...copies(2, "brawler"),
-    ...copies(2, "fieldRepair"),
+    ...copies(1, "fieldRepair"),
   ],
 };
 
