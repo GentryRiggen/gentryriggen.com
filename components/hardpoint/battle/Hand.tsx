@@ -67,6 +67,7 @@ export default function Hand({
               unit={card.unit}
               guns={card.guns}
               plating={card.plating}
+              legs={card.legs}
               size="hand"
             />
           </button>

@@ -11185,6 +11185,50 @@ button:focus-visible {
     animation: hp-label 1.2s linear both;
   }
 }
+/* Hardpoint 0.7: a mech with Legs slides in from the slot it left (one
+   slot plus the 0.5rem gap between slots) */
+@keyframes hp-slide {
+  from {
+    transform: translate(var(--hp-sx, 0), var(--hp-sy, 0));
+  }
+  to {
+    transform: none;
+  }
+}
+.hp-slide-from-left,
+.hp-slide-from-right,
+.hp-slide-from-above,
+.hp-slide-from-below {
+  animation: hp-slide 0.35s ease-out both;
+}
+.hp-slide-from-left {
+  --hp-sx: calc(-100% - 0.5rem);
+}
+.hp-slide-from-right {
+  --hp-sx: calc(100% + 0.5rem);
+}
+.hp-slide-from-above {
+  --hp-sy: calc(-100% - 0.5rem);
+}
+.hp-slide-from-below {
+  --hp-sy: calc(100% + 0.5rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-slide-from-left,
+  .hp-slide-from-right,
+  .hp-slide-from-above,
+  .hp-slide-from-below {
+    animation: hp-slide-fade 0.35s linear both;
+  }
+}
+@keyframes hp-slide-fade {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {

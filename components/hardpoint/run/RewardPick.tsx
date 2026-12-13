@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { UNITS } from "@/lib/hardpoint/battle/cards";
+import { UNITS, UPGRADES } from "@/lib/hardpoint/battle/cards";
 import type { UnitId } from "@/lib/hardpoint/battle/types";
 import { commanderAt, upgraded } from "@/lib/hardpoint/run/run";
 import type {
   Reward,
   RewardPick as Pick,
   RunState,
+  Track,
 } from "@/lib/hardpoint/run/types";
 import { cardName } from "../battle/cardName";
 import MechCard from "../battle/MechCard";
@@ -48,6 +49,25 @@ function TileTitle({ kicker, title }: { kicker: string; title: string }) {
   );
 }
 
+/** Each upgrade track's name, and what one step does for a card. */
+const TRACK_WORDS: Record<
+  Track,
+  { kicker: string; what: (name: string) => string }
+> = {
+  guns: {
+    kicker: "Guns",
+    what: (name) => `+${UPGRADES.gunsStep} attack for one ${name}`,
+  },
+  plating: {
+    kicker: "Plating",
+    what: (name) => `+${UPGRADES.platingStep} hull for one ${name}`,
+  },
+  legs: {
+    kicker: "Legs",
+    what: (name) => `One ${name} can step a slot a turn`,
+  },
+};
+
 /** After a win: pick one of three, then take it. */
 export default function RewardPick({ run, onTake }: RewardPickProps) {
   const [picked, setPicked] = useState<Pick | null>(null);
@@ -63,10 +83,7 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
       const card = run.deck.find((c) => c.id === reward.cardId);
       if (!card) return null;
       const after = upgraded(card, reward.track);
-      const what =
-        reward.track === "guns"
-          ? `+1 attack for one ${UNITS[card.unit].name}`
-          : `+2 hull for one ${UNITS[card.unit].name}`;
+      const words = TRACK_WORDS[reward.track];
       return (
         <button
           type="button"
@@ -77,8 +94,8 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
           className={`${TILE} ${isPicked(index) ? TILE_PICKED : TILE_IDLE}`}
         >
           <TileTitle
-            kicker={reward.track === "guns" ? "Guns" : "Plating"}
-            title={what}
+            kicker={words.kicker}
+            title={words.what(UNITS[card.unit].name)}
           />
           <span className="flex items-center justify-center gap-3">
             <span className={CARD}>

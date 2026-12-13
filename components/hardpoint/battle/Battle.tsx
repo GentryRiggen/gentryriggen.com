@@ -10,6 +10,7 @@ import {
   frontOf,
   laneOf,
   statsOf,
+  upgradeSteps,
 } from "@/lib/hardpoint/battle/cards";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
@@ -37,6 +38,7 @@ import {
   type FxLine,
   type FxLineKind,
   LINE_MS,
+  type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
 import PowerPips from "./PowerPips";
@@ -44,6 +46,7 @@ import Slot from "./Slot";
 import {
   type PlaceKey,
   type Selection,
+  type TargetOption,
   placeKey,
   targetsFor,
 } from "./targeting";
@@ -82,7 +85,7 @@ const BACK: readonly SlotIndex[] = [3, 4, 5];
 function infoLine(
   state: BattleState,
   selection: Selection,
-  hasTargets: boolean
+  targets: ReadonlyMap<PlaceKey, TargetOption>
 ): string {
   const player = state.sides.player;
   if (state.winner) return "";
@@ -107,9 +110,18 @@ function infoLine(
     const mech = player.board[selection.slot];
     if (!mech) return "";
     const name = cardName(mech);
-    return hasTargets
-      ? `${name} (${mech.atk} attack, ${mech.hull} hull): tap an enemy it can reach.`
-      : `${name}: nothing in reach.`;
+    const options = [...targets.values()];
+    const canHit = options.some((t) => t.action.type === "attack");
+    const canStep = options.some((t) => t.action.type === "move");
+    const stats = `${name} (${mech.atk} attack, ${mech.hull} hull)`;
+    if (canHit && canStep) {
+      return `${stats}: tap an enemy it can reach, or MOVE to step one slot.`;
+    }
+    if (canHit) return `${stats}: tap an enemy it can reach.`;
+    if (canStep) {
+      return `${stats}: tap MOVE to step one slot. Nothing to fire at from here.`;
+    }
+    return `${name}: nothing in reach.`;
   }
   if (selection?.kind === "inspect") {
     const seen = publicView(state, "player").sides[selection.side].board[
@@ -117,7 +129,7 @@ function infoLine(
     ];
     if (!seen) return "";
     if (isHidden(seen)) {
-      return cloakedLine(seen.cost, seen.guns + seen.plating > 0);
+      return cloakedLine(seen.cost, upgradeSteps(seen) > 0);
     }
     const def = UNITS[seen.unit];
     const status =
@@ -128,7 +140,13 @@ function infoLine(
           : seen.hasAttacked
             ? " Already fired this turn."
             : "";
-    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}`;
+    const legs =
+      selection.side === "player" && seen.legs > 0
+        ? seen.hasMoved
+          ? " Stepped this turn."
+          : " Legs: can step one slot a turn."
+        : "";
+    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -150,6 +168,20 @@ function infoLine(
 export function gunState(battle: BattleState, side: Side): GunState {
   if (!battle.sides[side].gunUsed) return "available";
   return battle.active === side ? "used" : "fired";
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Which way a card that moved from `a` to `b` slides in from, on screen. */
+function slideFrom(a: Point | null, b: Point | null): SlideFrom | null {
+  if (!a || !b) return null;
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
+  return dy < 0 ? "above" : "below";
 }
 
 /** Line colours: yours amber, theirs red; return shots thinner. */
@@ -539,6 +571,23 @@ export default function Battle({
               place: placeKey(e.side, e.slot),
             });
             break;
+          case "move": {
+            // An unseen Stalker's step stays unseen.
+            if (!seenAfter.sides[e.side].board[e.to]) break;
+            const from = slideFrom(
+              centre(placeKey(e.side, e.from)),
+              centre(placeKey(e.side, e.to))
+            );
+            if (from) {
+              added.push({
+                id: id(),
+                kind: "move",
+                place: placeKey(e.side, e.to),
+                from,
+              });
+            }
+            break;
+          }
           case "turnStart":
             text = {
               id: id(),
@@ -642,8 +691,11 @@ export default function Battle({
   const view = useMemo(() => publicView(battle, "player"), [battle]);
   const isPlayerTurn = battle.active === "player" && !battle.winner;
   const canGun = isPlayerTurn && actions.some((a) => a.type === "gun");
+  /** Your mechs that can still act: fire, or step (Legs). */
   const readySlots = new Set(
-    actions.flatMap((a) => (a.type === "attack" ? [a.from] : []))
+    actions.flatMap((a) =>
+      a.type === "attack" || a.type === "move" ? [a.from] : []
+    )
   );
   const isAiming = selection?.kind === "mech" || selection?.kind === "gun";
   const isPlacing = selection?.kind === "card" && targets.size > 0;
@@ -662,8 +714,15 @@ export default function Battle({
     }
     const target = targets.get(placeKey(side, slot));
     if (target) {
-      play(target.action);
-      setSelection(null);
+      const next = play(target.action);
+      // A step keeps the mech picked up, so it can still fire from there.
+      const to = target.action.type === "move" ? target.action.to : null;
+      const canAct =
+        to !== null &&
+        legalActions(next).some(
+          (a) => (a.type === "attack" || a.type === "move") && a.from === to
+        );
+      setSelection(canAct && to !== null ? { kind: "mech", slot: to } : null);
       return;
     }
     const mech = battle.sides[side].board[slot];
@@ -737,7 +796,8 @@ export default function Battle({
           canFire &&
           isPlayerTurn &&
           !!own?.hasAttacked &&
-          !own.deployedThisTurn;
+          !own.deployedThisTurn &&
+          !readySlots.has(slot);
         const isWaking = canFire && !!own?.deployedThisTurn;
         const isDimmed =
           !!seen &&
@@ -750,7 +810,8 @@ export default function Battle({
             side={side}
             slot={slot}
             mech={seen}
-            isTarget={!!target}
+            isTarget={!!target && target.action.type !== "move"}
+            isMoveTarget={target?.action.type === "move"}
             isDimmed={isDimmed}
             isReady={ownReady && !isAiming}
             isSpent={isOwnSpent}
@@ -864,7 +925,7 @@ export default function Battle({
           aria-live="polite"
           className="line-clamp-2 min-h-[2.5rem] px-1 text-center text-[13px] leading-tight text-[#e6edf0]/90"
         >
-          {infoLine(battle, selection, targets.size > 0)}
+          {infoLine(battle, selection, targets)}
         </p>
 
         <Hand

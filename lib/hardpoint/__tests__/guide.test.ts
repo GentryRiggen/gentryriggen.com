@@ -3,6 +3,7 @@ import {
   GUIDE_NUMBERS,
   cloakedCosts,
   cloakedLine,
+  legsLine,
   reachLine,
   stealthUnits,
   unitGuides,
@@ -116,5 +117,14 @@ describe("the How to play guide", () => {
       gunDamage: RULES.gunDamage,
       patchUp: RUN.patchUp,
     });
+  });
+});
+
+describe("the guide's Legs line", () => {
+  it("says how to step, and which units keep to the back row", () => {
+    const line = legsLine();
+    expect(line).toMatch(/once a turn/);
+    expect(line).toMatch(/MOVE/);
+    expect(line).toContain(`A ${UNITS.dronebay.name} keeps to the back row.`);
   });
 });
