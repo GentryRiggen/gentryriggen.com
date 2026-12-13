@@ -1178,10 +1178,12 @@ test.describe("Shipwreck budget: the Wonder and the Legend", () => {
     // like for like with the Icon (the Wonder's default story; the
     // Legend's is the Poseidon's party, cheaper still), "Like the
     // Titanic" (`&like=1`) as players see it: held to the Icon's own
-    // budget (48 calls, 429,751 triangles).
+    // budget (48 calls, 429,751 triangles), plus 2 since 1.50 for the
+    // damage effects live at that moment (the holes' water and the berg's
+    // spray in one points draw, and the plunge's floating wreckage).
     const SHIPS = [
-      { ship: "wonder", calls: 48, triangles: 429_751 },
-      { ship: "legend", calls: 48, triangles: 429_751 },
+      { ship: "wonder", calls: 50, triangles: 429_751 },
+      { ship: "legend", calls: 50, triangles: 429_751 },
     ] as const;
     for (const { ship, calls, triangles } of SHIPS) {
       const scene = `shipwreck-${ship}`;
@@ -1491,8 +1493,9 @@ test.describe("Shipwreck budget: the Carnival Triumph", () => {
       30
     );
     record("shipwreck-triumph", night);
+    // (+2 since 1.50: the damage effects, as the Wonder and the Legend.)
     expect(night.calls, "shipwreck-triumph: draw calls").toBeLessThanOrEqual(
-      48
+      50
     );
     expect(night.triangles, "shipwreck-triumph: triangles").toBeLessThanOrEqual(
       430_000

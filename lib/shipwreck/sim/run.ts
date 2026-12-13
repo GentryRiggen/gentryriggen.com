@@ -81,10 +81,13 @@ import {
 } from "./events";
 import {
   type Cell,
+  type CellOpening,
   type DeckCellOpening,
   type DeckSea,
+  headLevel,
   makeAirStep,
   makeCell,
+  orifice,
 } from "./flooding";
 import {
   type HullModel,
@@ -110,7 +113,7 @@ import { type MassModel, buildMass, massOf } from "./mass";
 import { bombOpenings, hasBigBomb, hasBlast, holdsRealBlast } from "./bomb";
 import { holdsRealMine, mineOpenings } from "./mine";
 import { floorAt, floorTopNear, seabedSlopeNear } from "./seabed";
-import type { BodyPose, SimFrame, SimTrack } from "./track";
+import type { BodyPose, SimFrame, SimTrack, TrackHole } from "./track";
 import { GROUP_RELOCK_S, lockGroups, stormOf } from "./waves";
 import { rideWeight, waveRide } from "./waveRide";
 import {
@@ -792,6 +795,12 @@ interface World {
   /** Lapse physics (`spec.lapsePhysics`): the shown second of a clock
    *  second, for the track; null: the run's time is shown time. */
   shown: ((clockS: number) => number) | null;
+  /** The run's holes for the track (`SimTrack.holes`), each one's opening
+   *  (the object a cell holds, wherever a break moves it) and where it was
+   *  last found, for the frames' `holeM3s` (read only: no physics). */
+  holes: TrackHole[];
+  holeOpenings: CellOpening[];
+  holeAt: { body: Body; cell: Cell }[];
 }
 
 /**
@@ -1690,6 +1699,8 @@ function buildWorld(
   for (const o of given)
     if (isDeckOpening(o)) deckGiven.push(o);
     else openings.push(o);
+  // The run's own holes (`SimTrack.holes`): these, and the shoal's strips.
+  const givenHoles = openings.length;
   // Her sea cocks, opened on purpose (`spec.seaCocks`), with the option.
   if (opts.seaCocks && spec.seaCocks) openings.push(...spec.seaCocks);
   // Her casings, part of her (`spec.casings`): in every run.
@@ -1841,7 +1852,8 @@ function buildWorld(
     : openings;
   // Each into its compartment, or into the box it names (`superstructure[i].id`).
   const all = hullOpenings
-    .map((o) => {
+    .map((o, n) => {
+      const hole = n < givenHoles || n >= openings.length;
       const i = spec.compartments.findIndex((c) => c.id === o.compartmentId);
       const k =
         i >= 0
@@ -1853,8 +1865,10 @@ function buildWorld(
             i,
             box: k,
             o: cellOpening(hull, o, spec.superstructure[k]),
+            hole,
+            side: o.side,
           }
-        : { t: o.t ?? 0, i, o: cellOpening(hull, o) };
+        : { t: o.t ?? 0, i, o: cellOpening(hull, o), hole, side: o.side };
     })
     .filter((p) => p.i >= 0 || p.box !== undefined);
   const pending: RunHole[] = all
@@ -1881,6 +1895,7 @@ function buildWorld(
   if (ramX !== undefined)
     for (const p of pending.concat(timed)) if (p.o.x >= ramX) p.o.ram = true;
   const pendingDeck = deckOpenings(spec, deckList, opts, body.deckWater);
+  const holeList = all.filter((p) => p.hole);
   const variant = opts.wave ?? "real";
   const storm = stormOf(spec, variant) ?? null;
   const peak = rulePeakDeg(spec, variant);
@@ -2020,6 +2035,19 @@ function buildWorld(
         : [],
     hoses: hosesOf(spec, opts, body.boxes),
     shown,
+    holes: holeList.map((p) => ({
+      x: p.o.x,
+      y: p.o.y,
+      zLow: p.o.zLow,
+      zHigh: p.o.zHigh,
+      areaM2: p.o.area,
+      t: p.t <= 0 ? 0 : shown === null ? p.t : shown(p.t),
+      side: p.side,
+      room: p.i,
+      box: p.box ?? -1,
+    })),
+    holeOpenings: holeList.map((p) => p.o),
+    holeAt: [],
     probe: opts.probe,
     forecastle: fwdBox
       ? { x: (fwdBox.fromX + fwdBox.toX) / 2, z: fwdBox.topZ }
@@ -2118,7 +2146,60 @@ function frame(w: World): SimFrame {
     ...(deck ? { deckWater: Array.from(deck.vol) } : {}),
     ...(boxWater ? { boxWater } : {}),
     ...(hoseM3s ? { hoseM3s } : {}),
+    ...(w.holes.length > 0 ? { holeM3s: holeFlows(w) } : {}),
   };
+}
+
+/**
+ * Each hole's sea inflow now (m³/s, + in, to 1e-3), a pure read of the
+ * state: `seaInflow`'s orifice law over the opening's four strips, the
+ * sea's head (plus the ram head on a `ram` opening) less the water's
+ * inside its cell, at its body's pose. 0 until it opens (in no cell). A
+ * ship with trapped air (`Body.air`) is read without the air's head (a
+ * look, not the step's flow).
+ */
+function holeFlows(w: World): number[] {
+  const out: number[] = [];
+  for (let k = 0; k < w.holeOpenings.length; k += 1) {
+    const o = w.holeOpenings[k];
+    // Not open yet: in no cell (no search).
+    if (w.holes[k].t > shownOf(w, w.t)) {
+      out.push(0);
+      continue;
+    }
+    let at: { body: Body; cell: Cell } | undefined = w.holeAt[k];
+    if (!at || !w.bodies.includes(at.body) || !at.cell.openings.includes(o)) {
+      at = undefined;
+      for (const body of w.bodies) {
+        const cell = body.all.find((c) => c.openings.includes(o));
+        if (cell) {
+          at = { body, cell };
+          break;
+        }
+      }
+      if (at) w.holeAt[k] = at;
+    }
+    out.push(at ? Math.round(holeFlow(at.body, at.cell, o) * 1000) / 1000 : 0);
+  }
+  return out;
+}
+
+function holeFlow(b: Body, c: Cell, o: CellOpening): number {
+  const [nx, ny, nz] = upOf(b);
+  const full = c.water >= c.cap;
+  const inside = full ? headLevel(c) : c.water > 0 ? c.level : -Infinity;
+  const strip = o.area / 4;
+  const dyn = o.ram ? (b.ramHead ?? 0) : 0;
+  let q = 0;
+  for (let k = 0; k < 4; k += 1) {
+    const z = o.zLow + ((o.zHigh - o.zLow) * (k + 0.5)) / 4;
+    const ze = b.z + nx * o.x + ny * o.y + nz * z;
+    const hs = max(0, -ze);
+    const hi = max(0, inside - ze);
+    if (hs <= 0 && hi <= 0) continue;
+    q += orifice(strip, (dyn > 0 && hs > 0 ? hs + dyn : hs) - hi);
+  }
+  return q;
 }
 
 /** 0..1 fill per superstructure box (spec order), its parts summed. */
@@ -3335,6 +3416,7 @@ function trackOf(w: World): SimTrack {
     breakX: w.breakX,
     endT: shownOf(w, w.t),
     ...(w.sea?.storm ? { storm: w.sea.storm, stormScale: w.sea.scale } : {}),
+    ...(w.holes.length > 0 ? { holes: w.holes } : {}),
   };
 }
 

@@ -26,8 +26,11 @@ from one **playback store** (`lib/shipwreck/playback.ts`); the DOM UI
 | `Sea.tsx`                | One quad: procedural ripples, Fresnel, planar reflection at the high tier (mirrored camera, half-res target, mip blur), seen from below. By day (`DAY` define): sun glitter, lit water, Snell's window, her wake (centre and Kelvin arms, from `runtime.wake`).                                                                                                                                                  |
 | `Environment.tsx`        | Night: starlight, night fog, under-water fog by depth, the mud floor, the lamp. Afternoon: the sun (directional) and sky light, haze, green water dimming with depth, light shafts, sand and shingle with caustics.                                                                                                                                                                                              |
 | `Effects.tsx`            | Lifeboats (swing out, lower, row away, lanterns), steam/smoke, rockets, funnels falling, break sparks, white water. One `Points` draw. By day a second, blended `Points`: smoke from four funnels (thinning with her steam), steam, the hit's water column and the second explosion, rockets' smoke (no stars or flash by day); boats hang plumb from their falls (starboard far out, port in against her side). |
+| `DamageFx.tsx`           | The damage made visible (`damageFx/`, below): one blended `Points` draw for the holes' jets, the hits' bursts, air bursting out, the bow wave and wake, the whirl where she goes under; kicks the movie camera's `runtime.shake` at each hit. Hidden in X-ray, inside her, diving, once `shipGone`.                                                                                                              |
+| `damageFx/`              | `fxFrame.ts` (the shared frame, `FxBuffer`, `FX_BUDGET` per tier), `holeJets.ts`, `hitBursts.ts`, `airBursts.ts`, `wakeFx.ts`, `plungeWhirl.ts`: one class each with `update(frame, buffer)`, pure mappings exported and tested.                                                                                                                                                                                 |
+| `FloatingWreckage.tsx`   | Planks, deck chairs, crates and lifebuoys left floating where she went under, drifting (`wreckageAfloat.ts`, pure). One instanced draw, left out of the reflection.                                                                                                                                                                                                                                              |
 | `HullDamage.tsx`         | A giant's holes on her side (Seas upgrades R5): every mark's pieces in one instanced mesh (a scraped rim and a dark core each), a child of her whole model's group, shown from each opening's time; none in the X-ray, from over the sea while all are under it, or in the sea's reflection (`runtime.unmirrored`). One draw while shown.                                                                        |
-| `hullDamageMarks.ts`     | Pure: `showsHullDamage` (the Icon, Legend, Wonder), `hullDamageOf` (a run's openings as scrapes, holes and dents, laid in pieces on her plating), `shownDamageCount`, `anyOverSea`, `fillAt`, `jetAmount` and `HullJets` (white water pouring in while the hole's room fills, into `Effects`' points, fewer per tier).                                                                                           |
+| `hullDamageMarks.ts`     | Pure: `showsHullDamage` (the Icon, Legend, Wonder), `hullDamageOf` (a run's openings as scrapes, holes and dents, laid in pieces on her plating), `shownDamageCount`, `anyOverSea`. (The water at the holes is `damageFx/holeJets.ts`, for every ship.)                                                                                                                                                          |
 | `XRay.tsx`               | Ghost hull, compartment water cut at the sim's level, bulkheads, red openings, place blockouts and the pins.                                                                                                                                                                                                                                                                                                     |
 | `PlacePins.tsx`          | The place pins: DOM buttons over the canvas, shown in X-ray or at a place (XRay moves them each frame and writes the live water depth).                                                                                                                                                                                                                                                                          |
 | `Iceberg.tsx`            | The procedural iceberg, off the starboard bow at the collision, drifting astern.                                                                                                                                                                                                                                                                                                                                 |
@@ -1704,3 +1707,58 @@ from 11 AM into the small hours, on her story clock).
   the harbour; her bridge wing and stern views.
 - **Budget** (`e2e/perf.spec.ts`): `shipwreck-elizabeth-day` (2 PM) and
   `shipwreck-elizabeth-night` (10 PM) at the top tier.
+
+## The damage made visible (1.50)
+
+What the sim is doing, shown as water and wreckage, for every ship and
+crossover (`DamageFx.tsx`, `damageFx/`, `FloatingWreckage.tsx`). Every
+effect reads the track at the shown time (seeking shows the right moment),
+never writes to the sim, allocates nothing per frame and keeps to its
+`FX_BUDGET` per quality tier. Reduced motion calms them all and turns the
+jolt off. Cost: +2 draws (the points, the wreckage; the wreckage is left
+out of the sea's reflection).
+
+- **Water pouring in** (`holeJets.ts`): `HoleJets`, the white water at each
+  of the run's holes (`SimTrack.holes`), driven by the sim's own inflow
+  through it (`SimFrame.holeM3s`). `jetOf(q, area, topUnder, bottomUnder)`
+  maps the inflow to strength, reach, spray height and droplet size (jet
+  speed v = q/(Cd·A)). Nothing for a trickle, a hole dry above the sea or
+  one 6 m under (fading from 3 m); it fades as her space fills because the
+  flow falls. Placed where her side meets the sea over the hole, on the
+  part holding it after a break; none while she lies far over. The giants
+  use it too (their old fill-rate `HullJets` is gone). A crossover's replay
+  carries no `holeM3s`, so it shows none (a follow-up).
+- **Hit bursts** (`hitBursts.ts`): `hitsOf(spec, track, openings)` lists
+  each hit of a run from what is in it (her openings' times and places,
+  the `collision`/`explosion` events, the rammer's `hitX`, the bombs' near
+  misses): the berg's scrape spread forward to aft over 10 s, a torpedo or
+  mine per moment her holes open, a ram at the collision. `HitBursts`
+  draws spray thrown up and out from her side and a spreading foam ring,
+  fading over 6–8 shown s (by day a torpedo's or mine's adds only low spray
+  under the afternoon's column, which is now a plume of separate drops).
+  `impactShakeAt` gives each hit's jolt (m, dying within 1.5 shown s; the
+  berg's a gentle rumble), passed to the movie camera's `runtime.shake`
+  while playing (never paused, never with reduced motion).
+- **Air bursting out** (`airBursts.ts`): water coming into a compartment
+  pushes the same volume of air out through the hatches, vents and funnel
+  casings over it (vents per spec: deck openings, else funnels plus sheer
+  points). The rate is (fill now − fill 6 s earlier) × capacity, from the
+  track; `airBurstOf(rate, depth)` gives white gouts from a vent about a
+  metre over the sea, a boil on the sea over one up to 10 m under, a faint
+  whisper from a high one, nothing from a deep one. Each vent rides its own
+  part after the break. Off while the Poseidon's own bubbles show.
+- **Wake and bow wave** (`wakeFx.ts`): her speed through the water from the
+  track itself (`hullSpeedAt`: horizontal movement per real second over
+  ±2 s, along her heading only, so a ram's shove or a wave makes none).
+  `wakeOf` turns it into a bow wave (about 0.8·v²/2g high: 4 m at 20
+  knots, a ripple at 3), a churned wake 24 s of travel long laid where her
+  stern really was (a turning ship's bends) and a faint wash along her
+  sides, on top of the sea shader's long wake.
+- **Where she goes under** (`plungeWhirl.ts`, `FloatingWreckage.tsx`):
+  `plungeSources` finds each place a part went under (her last-out end at
+  `sankAtT`, plus a broken part that went well before); none unless the
+  outcome is `"sank"`. A whirl of foam turns slowly by shown time,
+  tightening and fading over 150 s. Wreckage (120/70/30 by tier) pops up
+  over the first minute and drifts outward on a per-ship current, bobbing
+  on `seaY`, never sinking. Clipped to the open lead in the pack ice;
+  hidden under the sea.

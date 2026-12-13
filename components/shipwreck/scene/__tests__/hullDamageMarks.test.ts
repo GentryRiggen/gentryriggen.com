@@ -1,21 +1,14 @@
 import { SHIP_IDS, WRECK_IDS, getShip, specFor } from "@/lib/shipwreck/ships";
 import type { ShipId, ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
 import { hullOpenings } from "@/lib/shipwreck/ships/types";
-import type { SimFrame, SimTrack } from "@/lib/shipwreck/sim/track";
 import {
-  HullJets,
-  JET_DEEP_M,
-  JET_PARTICLES,
   anyOverSea,
   MERGE_M,
   PIECE_M,
   damageKindOf,
-  fillAt,
   hullDamageOf,
-  jetAmount,
   showsHullDamage,
   shownDamageCount,
-  type JetFrame,
 } from "../hullDamageMarks";
 
 const GIANTS: readonly ShipId[] = ["icon", "legend", "wonder"];
@@ -179,121 +172,5 @@ describe("anyOverSea: marks all under the sea need no draw from over it", () => 
     const spec = specFor("wonder", "olympic");
     const marks = hullDamageOf(spec, runOpenings(spec));
     expect(anyOverSea(marks, marks.length, level(spec))).toBe(true);
-  });
-});
-
-describe("jetAmount: water pours in only while the space fills", () => {
-  it("pours while filling, at a waterline hole", () => {
-    expect(jetAmount(0.3, 0.2, 15, 1, 3)).toBeGreaterThan(0);
-  });
-  it("stops when the fill settles or the space is full", () => {
-    expect(jetAmount(0.3, 0.3, 15, 1, 3)).toBe(0);
-    expect(jetAmount(1, 0.9, 15, 1, 3)).toBe(0);
-  });
-  it("stops when the hole is deep under or dry above the sea", () => {
-    expect(jetAmount(0.3, 0.2, 15, JET_DEEP_M + 0.1, JET_DEEP_M + 4)).toBe(0);
-    expect(jetAmount(0.3, 0.2, 15, -3, -1)).toBe(0);
-    // Fading with depth.
-    expect(jetAmount(0.3, 0.2, 15, 5, 8)).toBeLessThan(
-      jetAmount(0.3, 0.2, 15, 1, 3)
-    );
-  });
-});
-
-/** A still track: her keel at her draught, the hole's room filling from
- *  `from` to `to` seconds, then settled. */
-function stillTrack(spec: ShipSpec, room: number, from: number, to: number) {
-  const frames: SimFrame[] = [];
-  for (let t = 0; t <= to + 600; t += 5) {
-    const water = spec.compartments.map(() => 0);
-    water[room] = Math.min(1, Math.max(0, (t - from) / (to - from))) * 0.5;
-    frames.push({
-      t,
-      realT: t,
-      bodies: [
-        {
-          part: "whole",
-          x: 0,
-          y: 0,
-          z: -spec.draught,
-          pitch: 0,
-          roll: 0,
-          yaw: 0,
-        },
-      ],
-      water,
-      waterAboardT: 0,
-      trimDeg: 0,
-      listDeg: 0,
-      power: 1,
-      groundedParts: [],
-    });
-  }
-  return {
-    frames,
-    events: [],
-    outcome: "floated",
-    sankAtT: null,
-    brokeAtT: null,
-    breakX: null,
-    endT: to + 600,
-  } satisfies SimTrack;
-}
-
-describe("HullJets", () => {
-  const spec = specFor("wonder", "olympic");
-  const marks = hullDamageOf(spec, runOpenings(spec));
-  const room = marks[0].room;
-  const track = stillTrack(spec, room, 0, 1200);
-  const frame = (
-    t: number,
-    quality: JetFrame["quality"] = "high"
-  ): JetFrame => ({
-    track,
-    pose: track.frames[0].bodies[0],
-    t,
-    wall: 3.2,
-    quality,
-    seaY: () => 0,
-  });
-  const run = (f: JetFrame) => {
-    const P = new Float32Array(3000 * 3);
-    const C = new Float32Array(3000 * 3);
-    const S = new Float32Array(3000);
-    return { n: new HullJets(marks).update(f, P, C, S, 0, 3000), P };
-  };
-
-  it("pours at the ram's hole while her room fills, and stops after", () => {
-    expect(fillAt(track, marks[0], 600)).toBeCloseTo(0.25);
-    const filling = run(frame(600));
-    expect(filling.n).toBeGreaterThan(0);
-    // Every droplet on or over the sea, beside her starboard side.
-    for (let i = 0; i < filling.n; i += 1) {
-      expect(filling.P[i * 3 + 1]).toBeGreaterThanOrEqual(0);
-      expect(filling.P[i * 3 + 2]).toBeGreaterThan(0);
-    }
-    expect(run(frame(1500)).n).toBe(0);
-  });
-
-  it("uses fewer droplets on lower tiers", () => {
-    const high = run(frame(600, "high")).n;
-    const low = run(frame(600, "low")).n;
-    expect(low).toBeLessThan(high);
-    expect(low).toBeLessThanOrEqual(JET_PARTICLES.low.cap);
-  });
-
-  it("is nothing before the hit", () => {
-    const later = marks.map((m) => ({ ...m, t: 500 }));
-    const P = new Float32Array(9000);
-    expect(
-      new HullJets(later).update(
-        frame(400),
-        P,
-        P,
-        new Float32Array(3000),
-        0,
-        3000
-      )
-    ).toBe(0);
   });
 });

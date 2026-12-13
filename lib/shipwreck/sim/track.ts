@@ -52,6 +52,35 @@ export interface SimFrame {
    * (the fire at Pier 88): the scene's arcs and spray. Missing otherwise.
    */
   hoseM3s?: number[];
+  /**
+   * The sea coming in through each of the run's holes now (m³/s, + in,
+   * as `SimTrack.holes`; 0 before it opens; negative while water runs out
+   * of it), only for a run with holes: the scene's white water at them.
+   * Missing otherwise.
+   */
+  holeM3s?: number[];
+}
+
+/**
+ * One of a run's damage holes (`SimTrack.holes`): the hull openings it
+ * was given (and its shoal strips with `SimOptions.shoal`), not portholes,
+ * casings, sea cocks or deck openings. Ship frame, as the sim placed it.
+ */
+export interface TrackHole {
+  /** Along her (m) and across (m, + to port: her side's half-breadth). */
+  x: number;
+  y: number;
+  /** Its height range over the keel (m). */
+  zLow: number;
+  zHigh: number;
+  areaM2: number;
+  /** Shown seconds it opens (0: at the first event). */
+  t: number;
+  side: "port" | "starboard";
+  /** Index into `spec.compartments`, or −1 (a superstructure box). */
+  room: number;
+  /** Index into `spec.superstructure`, or −1 (a hull room). */
+  box: number;
 }
 
 export interface SimTrack {
@@ -75,6 +104,9 @@ export interface SimTrack {
   storm?: StormSpec;
   /** The run's `STORM_SCALE` (calmer 0.6, real 1, worse 1.25), with `storm`. */
   stormScale?: number;
+  /** The run's holes, in a fixed order (each frame's `holeM3s`); missing
+   *  for a run with none. */
+  holes?: TrackHole[];
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -163,6 +195,13 @@ export function sampleTrack(track: SimTrack, t: number): SimFrame {
     ...((u < 0.5 ? a : b).hoseM3s
       ? { hoseM3s: (u < 0.5 ? a : b).hoseM3s }
       : {}),
+    ...(a.holeM3s && b.holeM3s && a.holeM3s.length === b.holeM3s.length
+      ? {
+          holeM3s: a.holeM3s.map((v, k) =>
+            lerp(v, (b.holeM3s as number[])[k], u)
+          ),
+        }
+      : {}),
   };
 }
 
@@ -250,6 +289,13 @@ export function sampleTrackInto(
   const hoses = (u < 0.5 ? a : b).hoseM3s;
   if (hoses) out.hoseM3s = hoses;
   else if (out.hoseM3s) out.hoseM3s = undefined;
+  const ha = a.holeM3s;
+  const hb = b.holeM3s;
+  if (ha && hb && ha.length === hb.length) {
+    const hw = out.holeM3s ?? (out.holeM3s = []);
+    hw.length = ha.length;
+    for (let k = 0; k < ha.length; k += 1) hw[k] = lerp(ha[k], hb[k], u);
+  } else if (out.holeM3s) out.holeM3s = undefined;
   return out;
 }
 

@@ -33,7 +33,9 @@ import Nets from "./dive/Nets";
 import Rusticles from "./dive/Rusticles";
 import SeaLife from "./dive/SeaLife";
 import Convoy from "./Convoy";
+import DamageFx from "./DamageFx";
 import Effects from "./Effects";
+import FloatingWreckage from "./FloatingWreckage";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
 import HongKongHarbour from "./HongKongHarbour";
@@ -378,6 +380,24 @@ export default function NightScene({
           spec={spec}
           settings={real}
           dark={!day && isDaylit(real)}
+        />
+        {/* The damage made visible (holes, hits, air, wake, the whirl):
+            one draw of points, and the wreckage left floating: one more. */}
+        <DamageFx
+          key={`damage-fx-${spec.id}`}
+          store={store}
+          runtime={runtime}
+          spec={spec}
+          day={day}
+          reducedMotion={reducedMotion}
+        />
+        <FloatingWreckage
+          key={`floating-${spec.id}`}
+          store={store}
+          runtime={runtime}
+          spec={spec}
+          day={day}
+          reducedMotion={reducedMotion}
         />
         <XRay store={store} runtime={runtime} spec={spec} />
         <Interior
