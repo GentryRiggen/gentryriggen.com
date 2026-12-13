@@ -11,23 +11,29 @@ import {
 } from "../Rammer";
 import { createBowCrush, fullCrushPileM } from "../rammerCrush";
 
-const FULL = ["asphalt", "heritage", "stockholm", "doria"];
+/** The river pair keep their bows whole (the tanker barely dented). */
+const UNCRUSHED = ["asphalt", "heritage"];
 
-describe("which rammers are drawn as their full model (R12)", () => {
-  it("draws the Atlantic Asphalt, the American Heritage, the Stockholm and the Andrea Doria as their full models", () => {
-    for (const id of FULL) expect(rammerDrawsFullModel(id as never)).toBe(true);
+describe("which rammers are drawn as their full model (R12, 1.54)", () => {
+  it("draws every ship of the game as her full model", () => {
+    for (const id of SHIP_IDS) expect(rammerDrawsFullModel(id)).toBe(true);
   });
 
-  it("keeps the stand-in for every other ship and the Hawke's own model", () => {
+  it("keeps the Hawke's own model", () => {
     expect(rammerDrawsFullModel("hawke")).toBe(false);
-    for (const id of SHIP_IDS)
-      if (!FULL.includes(id)) expect(rammerDrawsFullModel(id)).toBe(false);
   });
 
-  it("builds her as on the stage on medium and high, lighter on low", () => {
-    expect(rammerModelQuality("high")).toBe("high");
-    expect(rammerModelQuality("medium")).toBe("high");
-    expect(rammerModelQuality("low")).toBe("low");
+  it("builds the story pairs' rammers as on the stage, the rest at medium, lighter on low", () => {
+    for (const id of ["asphalt", "heritage", "stockholm", "doria"] as const) {
+      expect(rammerModelQuality("high", id)).toBe("high");
+      expect(rammerModelQuality("medium", id)).toBe("high");
+      expect(rammerModelQuality("low", id)).toBe("low");
+    }
+    for (const id of ["fitzgerald", "icon", "titanic", "storstad"] as const) {
+      expect(rammerModelQuality("high", id)).toBe("medium");
+      expect(rammerModelQuality("medium", id)).toBe("medium");
+      expect(rammerModelQuality("low", id)).toBe("low");
+    }
   });
 
   it("draws the other ship in full in both river crashes and in ram mode", () => {
@@ -62,14 +68,12 @@ describe("the Stockholm in full with her crushed bow (the Doria's R8)", () => {
     }
   });
 
-  it("crushes the Stockholm's and the Doria's bows, never the river pair's", () => {
+  it("crushes every full model's bow but the river pair's", () => {
     expect(rammerFullModelCrushes("stockholm")).toBe(true);
     expect(rammerFullModelCrushes("doria")).toBe(true);
-    expect(rammerFullModelCrushes("asphalt")).toBe(false);
-    expect(rammerFullModelCrushes("heritage")).toBe(false);
     expect(rammerFullModelCrushes("hawke")).toBe(false);
     for (const id of SHIP_IDS)
-      if (!FULL.includes(id)) expect(rammerFullModelCrushes(id)).toBe(false);
+      expect(rammerFullModelCrushes(id)).toBe(!UNCRUSHED.includes(id));
   });
 
   it("crushes her bow as far as her model was built to crush, and no farther back", () => {

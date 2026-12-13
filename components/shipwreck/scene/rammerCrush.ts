@@ -11,16 +11,18 @@ import {
  * crumpled where it went into the Doria's side, as the 1956 photographs
  * show it (a ragged face of folded white plates, torn and streaked dark).
  *
- * The stand-in's crush (`STAND_IN_GLSL`, `Rammer.tsx`) on every material of
- * a built model: her hull, paint, deck, bronze, name, pane and line
- * materials, so her anchors, rails, wires, lit panes and the forecastle's
+ * Every full-model rammer's but the river pair's (1.54, `Rammer.tsx`): the
+ * crush on every material of a built model (her hull, paint, deck, bronze,
+ * name, pane and line materials), so her anchors, rails, wires, lit panes and the forecastle's
  * fittings forward of the line go with the plating. Everything forward of
  * `x0 = bowX − crushM·smashed − pile` (her ship frame) is squashed into
  * `pile` metres and crumpled: folded sideways and back, its top torn and
  * sagging, flat-shaded by its own folds (the normal from the screen-space
- * derivatives), scraped and streaked dark. Her stem ends up exactly where
- * the stand-in's does (`bowX − crushM·smashed`), so the same pose keeps it
- * at the struck ship's side. Unsmashed (0) it is the model as built.
+ * derivatives), scraped and streaked dark. Her stem ends up at
+ * `bowX − crushM·smashed`, so her pose keeps it at the struck ship's side.
+ * Fittings ahead of her stem (the Endurance's bowsprit, a jackstaff) fold
+ * back onto the crushed face as she is smashed. Unsmashed (0) it is the
+ * model as built.
  *
  * Every mesh is crushed in her ship frame however it is placed (the
  * boats' and panes' instances, the funnels' and masts' groups): a
@@ -107,6 +109,10 @@ float inPile = step(x0, cs.x);
 float k = clamp((cs.x - x0) / max(uCrushBowX - x0, 0.001), 0.0, 1.0);
 float amp = k * inPile * clamp(crushLen / 4.0, 0.0, 1.0);
 cs.x = mix(cs.x, x0 + k * uCrushPile, inPile);
+// Fittings ahead of her stem (a bowsprit, a jackstaff, an anchor's
+// crown): as built until the blow, folded back onto the crushed face
+// with the smash.
+cs.x += max(vCrushP.x - uCrushBowX, 0.0) * (1.0 - uCrushSmash);
 // Crumpled plates: folded sideways and back, the top torn and sagging.
 float f1 = sin(vCrushP.y * 0.9 + vCrushP.x * 1.7);
 float f2 = sin(vCrushP.y * 2.3 - vCrushP.x * 0.9 + vCrushP.z * 1.3);

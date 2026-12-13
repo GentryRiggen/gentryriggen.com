@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.54.0",
+    date: "2026-12-13",
+    title: "Real ships in the ship crash",
+    highlights: [
+      "In the ship crash, every ship that bumps into another now looks like herself up close. Before, most of them were a plain block shape: now the Titanic, the Fitzgerald, the Icon of the Seas, the Endurance and all the others come in as their real models, with their funnels, lifeboats, windows and paint",
+      "Her front end crumples where it hits the other ship's side, right at the splash, and she wears the paint you picked for her",
+      "The Storstad hitting the Empress of Ireland in the fog is her real model too",
+    ],
+  },
+  {
     version: "1.53.0",
     date: "2026-12-13",
     title: "The Queen Mary's giant wave at night",
