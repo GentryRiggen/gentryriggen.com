@@ -12,12 +12,16 @@ import type { SimTrack } from "../sim/track";
  * ram mode's words call her sunk, the README's "floor"); "capsized": the
  * sim ends her floated, but rolled past `CAPSIZED_DEG` (on her beam ends
  * or keel up, held up by the air in her tall upperworks: the American
- * Heritage struck by a liner), which is no ship afloat (1.39); "afloat":
- * the rest (an end may touch the floor while she floats).
+ * Heritage struck by a liner), which is no ship afloat (1.39); "filling":
+ * the run ended (the night's end, or the Empress's river, which has no
+ * shelter) with her afloat but her water still rising
+ * (`SimTrack.stillFilling`), which is no ship safe either, though she has
+ * not sunk; "afloat": the rest (an end may touch the floor while
+ * she floats).
  *
  * Pure and dependency-light (the dive's `canDive` reads it too).
  */
-export type RamFate = "sank" | "floor" | "capsized" | "afloat";
+export type RamFate = "sank" | "floor" | "capsized" | "filling" | "afloat";
 
 /** Rolled past this at her run's end (degrees from upright), a ship the
  *  sim ends floated is capsized. */
@@ -34,11 +38,13 @@ export function ramFate(track: SimTrack): RamFate {
     return "floor";
   const last = track.frames[track.frames.length - 1];
   if (last && leanFromUpright(last.listDeg) > CAPSIZED_DEG) return "capsized";
+  if (track.stillFilling) return "filling";
   return "afloat";
 }
 
 /** Whether a ram-mode fate counts as sunk in the words (and the hooks):
- *  every fate but afloat (capsized included). */
+ *  sank, floor and capsized. Neither afloat nor still filling (she has
+ *  not gone down, though she is not safe). */
 export function ramSank(fate: RamFate): boolean {
-  return fate !== "afloat";
+  return fate !== "afloat" && fate !== "filling";
 }

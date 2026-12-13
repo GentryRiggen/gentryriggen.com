@@ -104,6 +104,43 @@ describe("ramFate: rolled past 90° is capsized, not afloat (1.39)", () => {
   });
 });
 
+/** Floated when the run ended, her water still rising (no shelter). */
+const FILLING = () => track("floated", [], { stillFilling: true });
+
+describe("ramFate: still filling at the end is not afloat", () => {
+  it("reads a struck ship still taking water at the end as filling", () => {
+    expect(ramFate(FILLING())).toBe("filling");
+    // Not sunk (she has not gone down), but not safe either.
+    expect(ramSank("filling")).toBe(false);
+    // Lost anyway: the floor and a capsize still come first.
+    expect(
+      ramFate(
+        track("floated", ["bow-lands", "stern-lands"], { stillFilling: true })
+      )
+    ).toBe("floor");
+    expect(ramFate({ ...ROLLED(150), stillFilling: true })).toBe("capsized");
+  });
+
+  it("never says she stayed afloat while she was still filling", () => {
+    const run = ramRun("lusitania", "titanic", { stopped: true });
+    const both = ramEndWords(FILLING(), AFLOAT(), run.target, run.rammer!);
+    expect(both.title).toBe("The Lusitania was still filling with water");
+    expect(both.title).not.toMatch(/stayed afloat/);
+    expect(both.lines[0]).toMatch(/still pouring into the Lusitania/);
+    expect(both.lines[0]).not.toMatch(/floated on/);
+    // She was still afloat when the run ended: the sim's ending.
+    expect(both.outcome).toBe("floated");
+    const rammerSank = ramEndWords(FILLING(), SANK(), run.target, run.rammer!);
+    expect(rammerSank.title).toBe(
+      "The Titanic sank, and the Lusitania was still filling with water"
+    );
+    // A steady struck ship keeps 2.0's words.
+    expect(ramEndWords(AFLOAT(), AFLOAT(), run.target, run.rammer!).title).toBe(
+      "Both ships stayed afloat!"
+    );
+  });
+});
+
 describe("ramOutcomeOf (the ending a ram run records)", () => {
   it("records a struck ship on the floor as sunk, or broken in two", () => {
     expect(ramOutcomeOf(FLOOR())).toBe("sank");

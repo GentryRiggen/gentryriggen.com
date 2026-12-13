@@ -4892,7 +4892,9 @@ export { ramFate, ramSank, type RamFate } from "./ram/fate";
  * so the card says "Look at the wreck" and finds no `floated` ending):
  * `broke-in-two` if she broke, else `sank`; "capsized" (rolled past 90°,
  * floating so) is `capsized`, never `floated`. Any other fate is the
- * sim's own ending (`outcomeOf`).
+ * sim's own ending (`outcomeOf`): "filling" records `floated` (she was
+ * still afloat when the run ended), though her card says she was still
+ * filling.
  */
 export function ramOutcomeOf(track: SimTrack): OutcomeId {
   const fate = ramFate(track);
@@ -4930,6 +4932,8 @@ export function ramEndWords(
   // A capsized ship (rolled past 90°, floating so) is no ship afloat: it
   // "turned over" (1.39).
   const tGone = ramGoneWords(tFate);
+  // Afloat at the end but her water still rising: not "stayed afloat".
+  const tFilling = tFate === "filling";
   const rGone = ramGoneWords(rFate);
   const title =
     tSank && rSank
@@ -4939,8 +4943,12 @@ export function ramEndWords(
       : tSank
         ? `${T} ${tGone}`
         : rSank
-          ? `${R} ${rGone}, ${theShip(ship)} stayed afloat`
-          : "Both ships stayed afloat!";
+          ? tFilling
+            ? `${R} ${rGone}, and ${theShip(ship)} was still filling with water`
+            : `${R} ${rGone}, ${theShip(ship)} stayed afloat`
+          : tFilling
+            ? `${T} was still filling with water`
+            : "Both ships stayed afloat!";
   const sea = `${ramSeaName(ship)} is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
   const lines: string[] = [];
   // The struck ship.
@@ -4959,6 +4967,10 @@ export function ramEndWords(
   } else if (tFate === "capsized") {
     lines.push(
       `${T} filled with water on one side and rolled right over. She floats on her side or upside down, held up by the air trapped in her decks.`
+    );
+  } else if (tFilling) {
+    lines.push(
+      `Water was still pouring into ${theShip(ship)} when time ran out. She was still floating, but getting lower, so she was not safe yet.`
     );
   } else {
     const holes = ship.realNight;

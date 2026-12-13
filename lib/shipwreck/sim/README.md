@@ -366,15 +366,19 @@ Missing: the 1.0 pumps (`PUMP_M3S` from the machinery spaces under
 shown time `shelter.t`, the run logs `sheltered` and ends there,
 `floated` (she reached Whitefish Bay).
 
-Ram mode's struck ship (2.0; `isRamTarget` in `run.ts`, ram mode's
-`isRamSpec` inlined) makes shelter only once she is also `steady` (her
+Ram mode's struck ship (2.0; `isRamSpec`, from `ram/marker.ts`, a
+module of type imports only so the sim can read it without a cycle)
+makes shelter only once she is also `steady` (her
 water has stopped rising, `floating-steady`). Cowes Roads at 40 minutes
 fits the Olympic's afternoon, two small holes settled long before, but a
 ram blow can leave her still filling then: a stopped Lusitania, struck by
 any bow, had about 43,000 t aboard, a 19° list and 6,350 t more in the
 last five minutes, and was called afloat; run on, she rests on the 20 m
 floor. So a ram target still filling runs on until she settles (the
-shelter rule then), sinks, or the night ends. The Olympic's real
+shelter rule then), sinks, or the night ends. If the night ends (or the
+Empress's river, which has no shelter, reaches its end) with her still
+filling by the same test, the track says so (`SimTrack.stillFilling`) and
+ram mode calls her "filling", never afloat. The Olympic's real
 afternoon (HMS Hawke), the rammer's own run and every other story keep
 the rule exactly.
 
