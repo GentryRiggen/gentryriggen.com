@@ -117,7 +117,7 @@ export default function RankResult({ outcome, onContinue }: RankResultProps) {
         {isPromoted && (
           <div
             aria-hidden="true"
-            className="hp-rays pointer-events-none absolute -inset-16 rounded-full bg-[repeating-conic-gradient(rgba(255,193,69,.45)_0deg_9deg,transparent_9deg_30deg)] [mask-image:radial-gradient(circle,black_30%,transparent_70%)]"
+            className="hp-rays pointer-events-none absolute -inset-16 rounded-full bg-[repeating-conic-gradient(rgba(255,193,69,.45)_0deg_9deg,transparent_9deg_30deg)] hp-rays-mask"
           />
         )}
         <RankBadge

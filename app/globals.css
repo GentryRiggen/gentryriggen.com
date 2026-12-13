@@ -11609,6 +11609,12 @@ button:focus-visible {
 .hp-rays {
   animation: hp-rays 1.6s ease-out both;
 }
+/* The promotion rays fade out from the badge. Safari before 15.4 only
+   knows the prefixed property. */
+.hp-rays-mask {
+  -webkit-mask-image: radial-gradient(circle, black 30%, transparent 70%);
+  mask-image: radial-gradient(circle, black 30%, transparent 70%);
+}
 .hp-demote {
   animation: hp-demote 0.9s ease-out both;
 }
