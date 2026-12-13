@@ -1,7 +1,7 @@
 import { apply, legalActions } from "../battle/engine";
 import { aiBot } from "../battle/testing/bots";
 import { COMMANDER_IDS } from "../commander/commanders";
-import { PRESET_DECKS } from "../deck/presets";
+import { STARTER_DECKS } from "../deck/presets";
 import { startMatch } from "../match";
 import {
   CORRUPT_PREFIX,
@@ -40,7 +40,7 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
 }
 
 /** The preset decks, as a new save holds them. */
-const PRESET_SLOTS = PRESET_DECKS.map((p) => ({
+const PRESET_SLOTS = STARTER_DECKS.map((p) => ({
   name: p.name,
   cards: [...p.cards],
   record: { won: 0, lost: 0 },

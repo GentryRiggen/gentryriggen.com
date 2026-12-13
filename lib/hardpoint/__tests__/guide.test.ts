@@ -109,13 +109,13 @@ describe("the How to play guide", () => {
   });
 
   it("names what a cloaked card could be from its cost", () => {
-    expect(cloakedCosts()).toEqual([1, 2, 3, 4, 5]);
+    expect(cloakedCosts()).toEqual([1, 2, 3, 4, 6]);
     // A Stalker never shows a card: a face-down 2 is a Spotter or a Strider.
     expect(cloakedLine(2)).toMatch(/^Cloaked: a Spotter or a Strider\./);
     expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay\./);
     expect(cloakedLine(1)).toMatch(/^Cloaked: a Scout or a Holo Decoy\./);
     expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
-    expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
+    expect(cloakedLine(6)).toMatch(/^Cloaked: an Artillery\./);
   });
 
   it("quotes the rules' own numbers", () => {

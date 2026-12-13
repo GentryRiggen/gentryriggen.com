@@ -47,16 +47,20 @@ describe("orders: the cards", () => {
       expect(isUnit(id)).toBe(false);
       expect(ORDERS[id].kind).toBe("order");
     }
-    expect(ORDERS.scan.cost).toBe(1);
-    expect(ORDERS.emp.cost).toBe(2);
+    expect(ORDERS.scan.cost).toBe(0);
+    expect(ORDERS.emp.cost).toBe(1);
     expect(ORDERS.fieldRepair.cost).toBe(2);
     expect(ORDERS.overcharge.cost).toBe(1);
     expect(ORDERS.barrage.cost).toBe(3);
   });
 
   it("can't be deployed, and need the power", () => {
-    const s = holding(battle({}, { 0: mech("brawler") }), ["scan"]);
+    // An EMP (cost 1) with no power left: a Scan costs nothing (0.13.0).
+    const s = holding(battle({}, { 0: mech("brawler", { revealed: true }) }), [
+      "emp",
+    ]);
     expect(isLegal(s, { type: "deploy", card: 900, slot: 0 })).toBe(false);
+    expect(targetsOf(s, 900)).not.toEqual([]);
     s.sides.player.power = 0;
     expect(targetsOf(s, 900)).toEqual([]);
     expect(isLegal(s, order(900, lane(0)))).toBe(false);

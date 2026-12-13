@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
-import { BLITZ, LONG_GUNS } from "@/lib/hardpoint/deck/presets";
+import { BLITZ } from "@/lib/hardpoint/deck/presets";
 import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
 import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
@@ -84,7 +84,7 @@ describe("Hardpoint battles", () => {
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     const match = stored().match;
     expect(match).toMatchObject({ commander: "harrow", slot: 2 });
-    expect(match.decks.player).toEqual(LONG_GUNS.cards);
+    expect(match.decks.player).toEqual(BLITZ.cards);
     expect(match.battle.sides.player.walker).toBe(20);
     expect(match.battle.sides.enemy.walker).toBe(20);
     expect(stored().selectedDeck).toBe(2);

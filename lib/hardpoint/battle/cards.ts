@@ -208,7 +208,8 @@ export const UNITS: Record<UnitId, UnitDef> = {
     doctrine: "siege",
     name: "Artillery",
     short: "Artillery",
-    cost: 5,
+    // 5 until 0.13.0: a deck with two beat every other deck in the sims.
+    cost: 6,
     atk: 4,
     hull: 6,
     pattern: { ...LANE, lanes: "any" },
@@ -269,7 +270,9 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     doctrine: "shadow",
     name: "Scan",
     short: "Scan",
-    cost: 1,
+    // 1 until 0.13.0, and EMP 2: Shadow was the weakest doctrine (Ghost
+    // Ops won about 33% against Kessra).
+    cost: 0,
     aim: "enemyLane",
     value: 2,
     rule: `Shows every enemy mech in a lane, Stalkers too. Draw ${ORDER_RULES.scanDraw} card.`,
@@ -281,7 +284,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     doctrine: "shadow",
     name: "EMP",
     short: "EMP",
-    cost: 2,
+    cost: 1,
     aim: "enemyMech",
     value: 3,
     rule: "A revealed enemy mech can't fire, step or hit back till its next turn ends.",

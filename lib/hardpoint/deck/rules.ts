@@ -112,7 +112,7 @@ export function canAdd(cards: DeckList, id: CardId): boolean {
 }
 
 /** The cheapest and dearest card costs, for the mana curve. */
-export const CURVE_COSTS: readonly number[] = [1, 2, 3, 4, 5];
+export const CURVE_COSTS: readonly number[] = [0, 1, 2, 3, 4, 5];
 
 /** How many cards cost each of `CURVE_COSTS` (dearer ones count as the last). */
 export function manaCurve(cards: DeckList): number[] {

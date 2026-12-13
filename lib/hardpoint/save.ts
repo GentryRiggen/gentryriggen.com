@@ -21,7 +21,7 @@ import {
   type CommanderId,
   isCommanderId,
 } from "./commander/commanders";
-import { PRESET_DECKS } from "./deck/presets";
+import { STARTER_DECKS } from "./deck/presets";
 import { type DeckList, isCardId } from "./deck/rules";
 import { type Match, NO_RECORD, type WinLoss } from "./match";
 
@@ -113,7 +113,7 @@ export interface SaveData {
 
 /** The preset deck for slot `i`. */
 export function presetSlot(i: number): DeckSlot {
-  const preset = PRESET_DECKS[i % PRESET_DECKS.length];
+  const preset = STARTER_DECKS[i % STARTER_DECKS.length];
   return { name: preset.name, cards: [...preset.cards], record: NO_RECORD };
 }
 
