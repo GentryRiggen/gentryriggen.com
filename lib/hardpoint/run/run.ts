@@ -1,16 +1,20 @@
 import {
+  ORDER_IDS,
   STARTER_DECK,
   TRACK_MAX,
   UNITS,
   UNIT_IDS,
   UPGRADE_TRACKS,
   canTakeTrack,
+  cardDef,
+  costOf,
+  isUnit,
   specsOf,
   upgradeSteps,
 } from "../battle/cards";
 import { newBattle } from "../battle/engine";
 import { mulberry32, shuffle } from "../battle/rng";
-import type { UnitId } from "../battle/types";
+import type { CardId } from "../battle/types";
 import { COMMANDERS, type Commander } from "./commanders";
 import type {
   DeckCard,
@@ -29,8 +33,10 @@ export const RUN = {
   repair: 8,
   /** Free repairs after every win, before the reward pick. */
   patchUp: 4,
-  /** Units a Recruit offer shows. */
+  /** Cards a Recruit offer shows. */
   recruitChoices: 3,
+  /** How often (out of 1) a Recruit offer swaps its last mech for an order. */
+  recruitOrderChance: 0.5,
 } as const;
 
 export const TRACKS: readonly Track[] = UPGRADE_TRACKS;
@@ -85,7 +91,10 @@ export function startBattle(run: RunState): RunState {
   return { ...run, phase: "battle", battle };
 }
 
-/** The tracks this card can still climb (none for a Decoy or a maxed track). */
+/**
+ * The tracks this card can still climb (none for a Decoy, an order or a
+ * maxed track).
+ */
 export function upgradeTracks(card: DeckCard): Track[] {
   return TRACKS.filter(
     (track) => canTakeTrack(card.unit, track) && card[track] < TRACK_MAX[track]
@@ -112,10 +121,15 @@ export function offerRewards(run: RunState): Reward[] {
       upgrades.push({ kind: "upgrade", cardId: card.id, track });
     }
   }
-  const recruit: Reward = {
-    kind: "recruit",
-    units: shuffle(UNIT_IDS, random).slice(0, RUN.recruitChoices),
-  };
+  // Mechs, and about half the time one order in the last place.
+  const units: CardId[] = shuffle(UNIT_IDS, random).slice(
+    0,
+    RUN.recruitChoices
+  );
+  if (random() < RUN.recruitOrderChance) {
+    units[units.length - 1] = shuffle(ORDER_IDS, random)[0];
+  }
+  const recruit: Reward = { kind: "recruit", units };
   const isDamaged = run.walker < run.walkerMax;
   // A deck with nothing left to upgrade just gets fewer offers.
   const offers: Reward[] = upgrades.slice(0, isDamaged ? 1 : 2);
@@ -164,7 +178,7 @@ export function finishBattle(run: RunState): RunState {
   return { ...after, phase: "reward", rewards: offerRewards(after) };
 }
 
-/** Takes a reward (a recruit needs one of its offered units). */
+/** Takes a reward (a recruit needs one of its offered cards). */
 export function takeReward(run: RunState, pick: RewardPick): RunState {
   const reward = run.rewards?.[pick.index];
   if (run.phase !== "reward" || !reward) return run;
@@ -229,7 +243,7 @@ export function isBetterRun(a: RunRecord, b: RunRecord | null): boolean {
 export function sortedDeck(deck: readonly DeckCard[]): DeckCard[] {
   return [...deck].sort(
     (a, b) =>
-      UNITS[a.unit].cost - UNITS[b.unit].cost ||
+      costOf(a.unit) - costOf(b.unit) ||
       a.unit.localeCompare(b.unit) ||
       upgradeSteps(b) - upgradeSteps(a) ||
       a.id - b.id
@@ -255,7 +269,7 @@ export function greedyPick(run: RunState): RewardPick {
   offers.forEach((reward, index) => {
     if (reward.kind !== "upgrade") return;
     const card = run.deck.find((c) => c.id === reward.cardId);
-    if (!card) return;
+    if (!card || !isUnit(card.unit)) return;
     const score = UNITS[card.unit].value + GREEDY_TRACK[reward.track];
     if (score > bestScore) {
       bestScore = score;
@@ -267,8 +281,8 @@ export function greedyPick(run: RunState): RewardPick {
   if (recruit >= 0) {
     const reward = offers[recruit] as Extract<Reward, { kind: "recruit" }>;
     const unit = [...reward.units].sort(
-      (a, b) => UNITS[b].value - UNITS[a].value
-    )[0] as UnitId;
+      (a, b) => cardDef(b).value - cardDef(a).value
+    )[0];
     return { index: recruit, unit };
   }
   return { index: Math.max(0, repair) };

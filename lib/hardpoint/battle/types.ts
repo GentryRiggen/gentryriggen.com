@@ -17,6 +17,15 @@ export type UnitId =
   | "spotter";
 
 /**
+ * One-shot tactic cards (0.9.0): played from the hand for power, they
+ * resolve at once and go to the discard pile. No body, no upgrades.
+ */
+export type OrderId = "scan" | "emp" | "fieldRepair" | "overcharge" | "barrage";
+
+/** Anything a deck can hold: a mech or an order. */
+export type CardId = UnitId | OrderId;
+
+/**
  * A slot on one side's 3x2 grid. Front row is 0..2, back row 3..5; the lane
  * is `slot % 3`. Lane 0 is the left lane for both sides.
  */
@@ -38,9 +47,13 @@ export interface Upgrades {
 /** An upgrade track. */
 export type Track = keyof Upgrades;
 
-/** What a deck is made of before a battle deals it: a unit and its upgrades. */
+/**
+ * What a deck is made of before a battle deals it: a card and its upgrades.
+ * `unit` names an order too (the field kept its name so older saves read
+ * as they are); an order's upgrades are always 0.
+ */
 export interface CardSpec extends Upgrades {
-  unit: UnitId;
+  unit: CardId;
 }
 
 export interface Card extends CardSpec {
@@ -64,6 +77,13 @@ export interface Mech extends Upgrades {
   hasAttacked: boolean;
   /** Took its Legs step this turn (added in 0.7.0). */
   hasMoved: boolean;
+  /**
+   * Hit by an EMP (0.9.0): it can't attack, move or return fire until the
+   * end of its owner's next turn.
+   */
+  jammed: boolean;
+  /** Overcharge (0.9.0): extra attack on its next shot this turn. */
+  boost: number;
 }
 
 /** Six slots, `null` when empty. */
@@ -85,6 +105,8 @@ export interface SideState {
   gunUsed: boolean;
   /** This side's mechs destroyed so far (decoys included). */
   lost: number;
+  /** Orders played, oldest first: face-up to both sides (0.9.0). */
+  discard: Card[];
 }
 
 export interface BattleState {
@@ -98,12 +120,20 @@ export interface BattleState {
 
 export type Target = { kind: "mech"; slot: SlotIndex } | { kind: "walker" };
 
+/**
+ * What an order aims at. Whose mech or Walker comes from the order
+ * (`ORDERS[id].aim`): an EMP's mech is the enemy's, a Field Repair's yours.
+ */
+export type OrderTarget = Target | { kind: "lane"; lane: Lane };
+
 export type Action =
   | { type: "deploy"; card: number; slot: SlotIndex }
   | { type: "attack"; from: SlotIndex; target: Target }
   | { type: "gun"; slot: SlotIndex }
   /** A mech with Legs steps to an adjacent empty slot of its own. */
   | { type: "move"; from: SlotIndex; to: SlotIndex }
+  /** Plays an order card from the hand at a target (0.9.0). */
+  | { type: "order"; card: number; target: OrderTarget }
   | { type: "end" };
 
 /**
@@ -158,6 +188,19 @@ export type BattleEvent =
   | { type: "blocked"; side: Side; from: SlotIndex; lane: Lane }
   | { type: "destroy"; side: Side; slot: SlotIndex; unit: UnitId }
   | { type: "walkerHit"; side: Side; damage: number; hull: number }
+  /**
+   * `side` played an order, face-up for both sides. Its effects follow as
+   * their own events (reveals, a draw, hits, a repair).
+   */
+  | { type: "order"; side: Side; card: Card; target: OrderTarget }
+  /** A Field Repair mended `side`'s mech (or Walker) by `amount`. */
+  | {
+      type: "repair";
+      side: Side;
+      target: Target;
+      amount: number;
+      hull: number;
+    }
   | { type: "win"; side: Side };
 
 export interface ApplyResult {

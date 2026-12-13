@@ -1,4 +1,4 @@
-import type { CardSpec, UnitId } from "../battle/types";
+import type { CardId, CardSpec } from "../battle/types";
 
 /** Who a commander is, for their portrait and their lines (0.8.0). */
 export type CommanderId =
@@ -21,7 +21,7 @@ export interface Commander {
 /** `count` copies of a unit, optionally upgraded. */
 function cards(
   count: number,
-  unit: UnitId,
+  unit: CardId,
   guns = 0,
   plating = 0,
   legs = 0
@@ -34,7 +34,8 @@ function cards(
  * then Artillery), the middle three each bring a signature mech (Okoro's
  * unseen Stalkers, Harrow's Spotters, Varga's Drone Bay), from Harrow on
  * a few cards have Legs (0.7.0), and the boss brings upgraded cards and a
- * 28-hull Walker.
+ * 28-hull Walker. Orders (0.9.0): Okoro scans and jams, Varga brings a
+ * Barrage, the boss a mix.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
  * player wins about 20% of runs and most reach battle 3. Even a Scout
  * swarm beats the AI player now and then, so the early commanders
@@ -57,10 +58,12 @@ export const COMMANDERS: readonly Commander[] = [
     taunt: "Half my mechs aren't real. The rest you'll never see.",
     walker: 12,
     deck: [
-      ...cards(5, "scout"),
-      ...cards(4, "decoy"),
+      ...cards(4, "scout"),
+      ...cards(3, "decoy"),
       ...cards(1, "brawler"),
       ...cards(2, "stalker"),
+      ...cards(1, "scan"),
+      ...cards(1, "emp"),
     ],
     isBoss: false,
   },
@@ -103,11 +106,12 @@ export const COMMANDERS: readonly Commander[] = [
     walker: 14,
     deck: [
       ...cards(5, "scout"),
-      ...cards(2, "decoy"),
+      ...cards(1, "decoy"),
       ...cards(1, "brawler"),
       ...cards(1, "brawler", 0, 0, 1),
       ...cards(1, "lancer"),
       ...cards(1, "dronebay"),
+      ...cards(1, "barrage"),
       ...cards(1, "artillery", 1, 0),
     ],
     isBoss: false,
@@ -119,9 +123,12 @@ export const COMMANDERS: readonly Commander[] = [
     taunt: "Six battles to reach me. One to lose it all.",
     walker: 28,
     deck: [
-      ...cards(4, "scout"),
+      ...cards(3, "scout"),
       ...cards(1, "scout", 1, 0),
-      ...cards(3, "decoy"),
+      ...cards(1, "decoy"),
+      ...cards(1, "overcharge"),
+      ...cards(1, "fieldRepair"),
+      ...cards(1, "emp"),
       ...cards(2, "brawler"),
       ...cards(1, "brawler", 0, 1, 1),
       ...cards(1, "lancer", 1, 0),

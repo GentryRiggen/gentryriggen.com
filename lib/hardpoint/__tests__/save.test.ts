@@ -2,6 +2,7 @@ import { apply, legalActions } from "../battle/engine";
 import { aiBot, playGame } from "../battle/testing/bots";
 import save050 from "./fixtures/save-0.5.0.json";
 import save060 from "./fixtures/save-0.6.0.json";
+import save080 from "./fixtures/save-0.8.0.json";
 import {
   finishBattle,
   newRun,
@@ -38,12 +39,29 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
 }
 
 /**
+ * What a schema 2 save (0.7.0 to 0.8.0) reads as: the same, with no mech
+ * jammed or overcharged and empty discard piles.
+ */
+function migratedFrom2(stored: unknown): SaveData {
+  const save = JSON.parse(JSON.stringify(stored));
+  save.schema = SAVE_SCHEMA;
+  save.settings = { isChatterOn: true, ...save.settings };
+  const battle = save.run.battle;
+  for (const side of [battle.sides.player, battle.sides.enemy]) {
+    side.board = side.board.map((m: object | null) =>
+      m ? { ...m, jammed: false, boost: 0 } : null
+    );
+    side.discard = [];
+  }
+  return save;
+}
+
+/**
  * What a schema 1 save (0.4.0 to 0.6.0) reads as: the same, with no Legs on
- * any card or mech and no mech moved.
+ * any card or mech and no mech moved (then on as schema 2).
  */
 function migrated(stored: unknown): SaveData {
   const save = JSON.parse(JSON.stringify(stored));
-  save.schema = SAVE_SCHEMA;
   // Commander chatter came in 0.8.0: on unless turned off.
   save.settings = { ...save.settings, isChatterOn: true };
   const noLegs = (c: object) => ({ ...c, legs: 0 });
@@ -56,7 +74,7 @@ function migrated(stored: unknown): SaveData {
       m ? { ...m, legs: 0, hasMoved: false } : null
     );
   }
-  return save;
+  return migratedFrom2(save);
 }
 
 /** A save mid-battle, a few moves in. */
@@ -150,9 +168,85 @@ describe("hardpoint save", () => {
     // Plays on to the end with the new rules.
     const { winner } = playGame(battle, { player: aiBot, enemy: aiBot });
     expect(winner).not.toBeNull();
-    // Written back as schema 2, it reads back the same.
+    // Written back as the current schema, it reads back the same.
     expect(writeSave(save, storage)).toBe(true);
     expect(loadSave(0, storage).save).toEqual(save);
+  });
+
+  it("migrates a 0.8.0 (schema 2) save mid-battle, and plays on with orders", () => {
+    const text = JSON.stringify(save080);
+    const storage = memory({ [SAVE_KEY]: text });
+    const { save, writable, newer, notice } = loadSave(0, storage);
+    expect({ writable, newer, notice }).toEqual({
+      writable: true,
+      newer: false,
+      notice: null,
+    });
+    expect(save).toEqual(migratedFrom2(save080));
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+    const run = save.run!;
+    expect(run.phase).toBe("battle");
+    expect(run.deck.some((c) => c.legs > 0)).toBe(true);
+    // An order recruited now joins the old deck, and the battle plays on.
+    const battle = run.battle!;
+    battle.sides.player.hand.push({
+      uid: 999,
+      unit: "scan",
+      guns: 0,
+      plating: 0,
+      legs: 0,
+    });
+    const scan = legalActions(battle).find((a) => a.type === "order");
+    expect(scan).toBeDefined();
+    const after = apply(battle, scan!).state;
+    expect(after.sides.player.discard.map((c) => c.unit)).toEqual(["scan"]);
+    const { winner } = playGame(after, { player: aiBot, enemy: aiBot });
+    expect(winner).not.toBeNull();
+  });
+
+  it("round-trips orders in the deck, the hand, the discard and a jam", () => {
+    const save = midBattle();
+    const run = save.run!;
+    run.deck.push({ id: 99, unit: "barrage", guns: 0, plating: 0, legs: 0 });
+    run.nextCardId = 100;
+    const battle = run.battle!;
+    battle.sides.player.hand.push({
+      uid: 500,
+      unit: "emp",
+      guns: 0,
+      plating: 0,
+      legs: 0,
+    });
+    battle.sides.enemy.discard.push({
+      uid: 501,
+      unit: "overcharge",
+      guns: 0,
+      plating: 0,
+      legs: 0,
+    });
+    const slot = battle.sides.player.board.findIndex(Boolean);
+    const board = battle.sides.player.board;
+    if (slot >= 0) board[slot] = { ...board[slot]!, jammed: true, boost: 2 };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(0, storage)).toMatchObject({ save, notice: null });
+  });
+
+  it("drops upgrades stored on an order, and offers orders in a recruit", () => {
+    const save = onReward();
+    const raw = JSON.parse(JSON.stringify(save));
+    raw.run.deck.push({ id: 77, unit: "emp", guns: 2, plating: 1, legs: 1 });
+    raw.run.rewards = [{ kind: "recruit", units: ["scout", "barrage"] }];
+    const { save: loaded } = loadSave(
+      0,
+      memory({ [SAVE_KEY]: JSON.stringify(raw) })
+    );
+    const emp = loaded.run!.deck.find((c) => c.id === 77)!;
+    expect(emp).toEqual({ id: 77, unit: "emp", guns: 0, plating: 0, legs: 0 });
+    expect(upgradeTracks(emp)).toEqual([]);
+    expect(loaded.run!.rewards).toEqual([
+      { kind: "recruit", units: ["scout", "barrage"] },
+    ]);
   });
 
   it("round-trips a run with Legs and a mech that has moved", () => {
