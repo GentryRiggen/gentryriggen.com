@@ -254,5 +254,13 @@
   "shipwreck-mary-wave": {
     "calls": 43,
     "triangles": 242163
+  },
+  "shipwreck-vasa-harbour": {
+    "calls": 40,
+    "triangles": 158531
+  },
+  "shipwreck-vasa-gust": {
+    "calls": 39,
+    "triangles": 158531
   }
 }

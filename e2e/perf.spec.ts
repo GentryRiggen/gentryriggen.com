@@ -190,6 +190,8 @@ const SCENES = [
   "shipwreck-elizabeth-night",
   "shipwreck-mary-gale",
   "shipwreck-mary-wave",
+  "shipwreck-vasa-harbour",
+  "shipwreck-vasa-gust",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
   "shipwreck-endurance",
@@ -645,6 +647,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-stockholm") &&
         !s.startsWith("shipwreck-elizabeth") &&
         !s.startsWith("shipwreck-mary") &&
+        !s.startsWith("shipwreck-vasa") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
@@ -1714,6 +1717,42 @@ test.describe("Shipwreck budget: the Queen Mary", () => {
     // Its crest breaking on her (about 4.7 s): the spray sheet over her.
     record("shipwreck-mary-wave", await at(6));
     for (const scene of SCENES.filter((s) => s.startsWith("shipwreck-mary"))) {
+      const m = JSON.parse(
+        fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
+      ) as Measurement;
+      expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
+      expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
+    }
+  });
+});
+
+test.describe("Shipwreck budget: the Vasa", () => {
+  test.setTimeout(420_000);
+
+  test("her afternoon in Stockholm harbour at the top tier: the salute, then the second gust", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=vasa&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    const at = async (t: number) => {
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // Under sail, the salute's smoke, the town and the castle behind her.
+    record("shipwreck-vasa-harbour", await at(-55));
+    // The second gust's dark water on her, Södermalm's bluffs beyond.
+    record("shipwreck-vasa-gust", await at(97));
+    for (const scene of SCENES.filter((s) => s.startsWith("shipwreck-vasa"))) {
       const m = JSON.parse(
         fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
       ) as Measurement;
