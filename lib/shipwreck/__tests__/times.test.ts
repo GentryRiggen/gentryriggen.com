@@ -27,6 +27,22 @@ describe("times of day (1.9)", () => {
     expect(day.stormLight).toBe(1);
   });
 
+  it("the Queen Mary's gale by day is real: the storm at night besides", () => {
+    expect(timesOf("mary").map((o) => o.id)).toEqual([
+      "real",
+      "storm-day",
+      "storm-night",
+    ]);
+    expect(timesOf("mary")[2].label).toBe("The storm at night");
+    // Already a night (the Poseidon), or into black night before she goes
+    // down (the Fitzgerald): no second night.
+    expect(timesOf("poseidon").map((o) => o.id)).not.toContain("storm-night");
+    expect(timesOf("fitzgerald").map((o) => o.id)).not.toContain("storm-night");
+    // A save from 1.53 opened where she lacks it: her real hour.
+    expect(resolveTime("titanic", "storm-night")).toBe("real");
+    expect(resolveTime("mary", "storm-night")).toBe("storm-night");
+  });
+
   it("each liner's real hour is not offered again as a fun one", () => {
     expect(timesOf("titanic").map((o) => o.id)).not.toContain("night");
     expect(timesOf("lusitania").map((o) => o.id)).not.toContain("afternoon");

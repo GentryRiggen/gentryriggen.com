@@ -14,9 +14,23 @@ const STORM_SHIPS: ReadonlySet<WreckId> = new Set([
   "mary",
 ]);
 
+/**
+ * Storm ships offered the storm at night too (1.53): those whose real
+ * storm is by day. The Poseidon's is already a night (stars over the
+ * swell) and the Fitzgerald's runs into black night before she goes
+ * down, so a night would only repeat their real hours.
+ */
+const STORM_NIGHT_SHIPS: ReadonlySet<WreckId> = new Set(["mary"]);
+
 /** A time the button offers: "real" is her own (`SCENE_SETTINGS`). */
 export type TimeId =
-  "real" | "morning" | "afternoon" | "sunset" | "night" | "storm-day";
+  | "real"
+  | "morning"
+  | "afternoon"
+  | "sunset"
+  | "night"
+  | "storm-day"
+  | "storm-night";
 
 /** How a time looks on its chip (an SVG: a sky, a sun or moon, the sea). */
 export interface TimeChip {
@@ -25,8 +39,11 @@ export interface TimeChip {
   low: string;
   /** The sea (sRGB hex). */
   sea: string;
-  /** The sun (its height on the chip, 0 the horizon to 1 the top), or the moon. */
-  sun: number | "moon" | "cloud";
+  /**
+   * The sun (its height on the chip, 0 the horizon to 1 the top), the
+   * moon, a cloud, or the moon behind a storm cloud with a lightning bolt.
+   */
+  sun: number | "moon" | "cloud" | "storm-moon";
 }
 
 export interface TimeOption {
@@ -42,6 +59,12 @@ const CHIPS: Record<Exclude<TimeId, "real">, TimeChip> = {
   sunset: { top: "#3b3f78", low: "#f08a4a", sea: "#3a3a5c", sun: 0.08 },
   night: { top: "#03060f", low: "#16213a", sea: "#050b16", sun: "moon" },
   "storm-day": { top: "#6d777d", low: "#9aa4a8", sea: "#3c4a4c", sun: "cloud" },
+  "storm-night": {
+    top: "#0b1322",
+    low: "#2c3b52",
+    sea: "#0e1a28",
+    sun: "storm-moon",
+  },
 };
 
 /** Her real hour, as a young player hears it, and its chip. */
@@ -111,6 +134,7 @@ const LABELS: Record<Exclude<TimeId, "real">, string> = {
   sunset: "Sunset",
   night: "Night, with stars",
   "storm-day": "The storm by day",
+  "storm-night": "The storm at night",
 };
 
 /** Her own words for the time button's by-day choice. */
@@ -138,7 +162,8 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   doria: null,
   // Her day passes into the night (her clock): no one made-up hour is hers.
   elizabeth: null,
-  // A storm ship: she keeps her gale, offered by day (STORM_SHIPS).
+  // A storm ship: she keeps her gale, offered by day (STORM_SHIPS) and
+  // at night (STORM_NIGHT_SHIPS).
   mary: null,
 };
 
@@ -147,7 +172,9 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
 export function timesOf(ship: WreckId): TimeOption[] {
   const real: TimeOption = { id: "real", ...REAL[ship] };
   const others: Exclude<TimeId, "real">[] = STORM_SHIPS.has(ship)
-    ? ["storm-day"]
+    ? STORM_NIGHT_SHIPS.has(ship)
+      ? ["storm-day", "storm-night"]
+      : ["storm-day"]
     : (["morning", "afternoon", "sunset", "night"] as const).filter(
         (id) => id !== REAL_IS[ship]
       );

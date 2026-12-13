@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.53.0",
+    date: "2026-12-13",
+    title: "The Queen Mary's giant wave at night",
+    highlights: [
+      'Play the Queen Mary\'s giant wave at night! Tap the time button and pick "The storm at night": a dark, stormy sky with the moon glowing behind the clouds',
+      "Lightning flashes now and then, lighting up the sky, the sea and the ship for a moment. If your device is set to reduce motion, there is no lightning",
+      "The moonlight shines on the white tops of the waves and on her grey sides, so you can still see her and the giant wave clearly. She still hides her own lights, as ships did in the war",
+      "The movie and the slow-motion wave work at night too",
+    ],
+  },
+  {
     version: "1.52.2",
     date: "2026-12-13",
     title: "Still filling is not safe",

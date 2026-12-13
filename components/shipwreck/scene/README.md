@@ -1791,6 +1791,24 @@ README "The blow").
   light: her panes stay dark glass (power 0), no floodlights, no lit
   rows on the sea (`lampsOf`, `deckLightsOf`). At every hour of the time
   button, and for any ship in her story.
+- **The storm at night** (1.53, the time button's `"storm-night"`, only
+  for storm ships whose real storm is by day: hers; the Poseidon's is
+  already a night and the Fitzgerald's runs into black night before she
+  goes down): her settings with `stormDusk` dropped, the light pinned at
+  0.2 (`STORM_NIGHT_LOOK`), a blue-grey haze and `moonlit`. A full moon
+  above the overcast (`STORM_NIGHT` in `storm.ts`): `StormSky` draws its
+  glow through the cloud where the cinematic shots of the wave and her
+  heel look; `StormEnvironment`'s sky light turns moon blue over a dark
+  sea and is 1.5 times the overcast's, so her grey reads; white water
+  keeps 0.42 of the light (`StormSea`'s `uWhite`). Lightning
+  (`lightningAt`, on shown time so a seek, the slow motion and the movie
+  see the same strokes; off with reduced motion: `runtime.lightning`)
+  adds up to 0.45 to the pinned light in about two of every three 9 s
+  windows, two quick flashes a stroke, so the sky, sea, spray and green
+  water flash together. She stays darkened. A look for a young player,
+  not a record: her crossing had no lightning on record, and a moonless
+  overcast would hide a blacked-out ship. No new draws (43 calls at her
+  perf shots, as by day).
 - **The minute before the wave**: her sim starts at the first event, so
   for a ship without way (no run-in) the scene stood on her first frame
   with the sea's time stopped at 0. For a blow wave (`spec.wave.blow`) the

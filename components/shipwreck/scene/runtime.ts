@@ -290,6 +290,11 @@ export interface SceneRuntime {
   stormLight: number | null;
   /** A storm's light on her story's clock (`SceneSettings.stormDusk`), or null. */
   stormDusk: SceneSettings["stormDusk"] | null;
+  /**
+   * Lightning in the pinned storm light (`SceneSettings.moonlit`, the
+   * storm at night; off for a player who asks for reduced motion).
+   */
+  lightning: boolean;
   /** How light the water is under the surface (the store's `underLight`). */
   underLight: 0 | 1 | 2;
   /**
@@ -476,6 +481,7 @@ export function createSceneRuntime(): SceneRuntime {
     lampPower: 0,
     stormLight: null,
     stormDusk: null,
+    lightning: false,
     underLight: 0,
     foamPatch: new Float32Array(4),
     underGlow: 0,

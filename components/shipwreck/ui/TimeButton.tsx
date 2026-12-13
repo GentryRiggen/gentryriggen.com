@@ -88,6 +88,17 @@ export function TimeChipArt({
           fillOpacity={0.55}
         />
       )}
+      {chip.sun === "storm-moon" && (
+        <>
+          <circle cx={30} cy={7} r={4} fill="#e2e8f0" />
+          <path
+            d="M14 15a4 4 0 0 1 4-4 5 5 0 0 1 9-1 4 4 0 0 1 6 3 3 3 0 0 1 0 6H16a3 3 0 0 1-2-4z"
+            fill="#64748b"
+            fillOpacity={0.85}
+          />
+          <path d="M22 13l-3 4h3l-2 4 5-5h-3l2-3z" fill="#fde68a" />
+        </>
+      )}
       <rect x={0} y={21} width={48} height={9} fill={chip.sea} />
     </svg>
   );

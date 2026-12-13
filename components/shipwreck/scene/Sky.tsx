@@ -32,6 +32,7 @@ import {
 } from "./settings";
 import {
   ANDERSON,
+  STORM_NIGHT,
   WHITEFISH_PERIOD_S,
   WHITEFISH_POINT,
   andersonAsternM,
@@ -607,6 +608,11 @@ interface StormSkyProps {
    * her story's only. Missing: none.
    */
   farLights?: boolean;
+  /**
+   * The storm at night (`SceneSettings.moonlit`): the moon's glow through
+   * the cloud (`STORM_NIGHT`) in place of the hidden sun's. Missing: none.
+   */
+  moon?: boolean;
 }
 
 /**
@@ -622,6 +628,7 @@ export function StormSky({
   fog,
   dpr,
   farLights = false,
+  moon = false,
 }: StormSkyProps) {
   const sky = useMemo(() => {
     const geo = new SphereGeometry(RADIUS * 1.05, 32, 16);
@@ -694,16 +701,24 @@ export function StormSky({
     (u.uZenith.value as Color)
       .setRGB(0.085, 0.095, 0.105, LinearSRGBColorSpace)
       .multiplyScalar(0.01 + 0.99 * d);
-    const sun = stormSun(t);
-    const dir = sunDirectionInto(sun, FITZGERALD_HEADING_DEG, scratch.dir);
-    (u.uSunDir.value as Vector3).set(dir[0], dir[1], dir[2]).normalize();
-    const glow = Math.min(1, Math.max(0, (sun.elevationDeg + 3) / 9)) * d;
-    (u.uGlow.value as Color).setRGB(
-      0.3 * glow,
-      0.25 * glow,
-      0.2 * glow,
-      LinearSRGBColorSpace
-    );
+    if (moon) {
+      // The moon above the overcast: a cold glow where it is.
+      const [mx, my, mz] = STORM_NIGHT.moonDir;
+      (u.uSunDir.value as Vector3).set(mx, my, mz).normalize();
+      const [gr, gg, gb] = STORM_NIGHT.glow;
+      (u.uGlow.value as Color).setRGB(gr, gg, gb, LinearSRGBColorSpace);
+    } else {
+      const sun = stormSun(t);
+      const dir = sunDirectionInto(sun, FITZGERALD_HEADING_DEG, scratch.dir);
+      (u.uSunDir.value as Vector3).set(dir[0], dir[1], dir[2]).normalize();
+      const glow = Math.min(1, Math.max(0, (sun.elevationDeg + 3) / 9)) * d;
+      (u.uGlow.value as Color).setRGB(
+        0.3 * glow,
+        0.25 * glow,
+        0.2 * glow,
+        LinearSRGBColorSpace
+      );
+    }
     // The sea's own time, continuous (no wrap: a jump in the scud; the
     // hash takes its cell mod 289, so a large drift keeps its precision).
     u.uTime.value = runtime.sea.t;

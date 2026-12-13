@@ -34,7 +34,7 @@ import {
 import { polarDays } from "./polarDays";
 import type { SceneRuntime } from "./runtime";
 import { meshGeometry, useGiglio } from "./Coast";
-import { snowAt, stormLightAt } from "./storm";
+import { STORM_NIGHT, lightningAt, snowAt, stormLightAt } from "./storm";
 import {
   UNDER_LIGHT_DAY_GAIN,
   UNDER_LIGHT_NIGHT_WATER,
@@ -1122,6 +1122,15 @@ function StormEnvironment({
   const overcast = settings.overcast ?? 1;
   const starSky = useMemo(() => new Color(STARLIT.sky), []);
   const starGround = useMemo(() => new Color(STARLIT.ground), []);
+  const moonlit = settings.moonlit === true;
+  const moon = useMemo(
+    () => ({
+      sky: new Color(STORM_NIGHT.sky),
+      ground: new Color(STORM_NIGHT.ground),
+      flash: new Color(STORM_NIGHT.flashColor),
+    }),
+    []
+  );
   useFrame((state) => {
     const y = camera.position.y;
     const under = runtime.underwater;
@@ -1172,6 +1181,13 @@ function StormEnvironment({
         STORM_FOG_CLEAR + (STORM_FOG_SQUALL - STORM_FOG_CLEAR) * snow;
       (scene.background as Color).copy(fog.color);
       lights.sky.intensity = (0.45 + 1.15 * d) * overcast;
+      if (moonlit) {
+        // Moonlight: blue on her, the dark sea under; white in a stroke.
+        const f = runtime.lightning ? lightningAt(t) : 0;
+        lights.sky.color.copy(moon.sky).lerp(moon.flash, f);
+        lights.sky.groundColor.copy(moon.ground).lerp(lights.dayGround, f);
+        lights.sky.intensity *= STORM_NIGHT.gain;
+      }
     }
     floor.m.visible = under && y < -SEA_DEPTH + 2500;
     // She ends 76 km from the origin: the floor follows the camera, moved
