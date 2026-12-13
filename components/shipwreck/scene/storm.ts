@@ -132,19 +132,94 @@ export function stormDaylight(t: number): number {
 }
 
 /**
+ * The storm at night (the time button's, 1.53; README "The Queen Mary's
+ * gale"): a full moon somewhere above the overcast, so the cloud glows
+ * where it is and a cold blue light reaches her and the sea, and now and
+ * then lightning. A look, not a night's record: her real crossing had no
+ * lightning on record, and a moonless overcast would leave a darkened
+ * troopship invisible, so the moon and the flashes are there for a young
+ * player to see her, the sea and the giant wave. She stays darkened.
+ *
+ * The light pinned, the haze and the water: `STORM_NIGHT_LOOK`.
+ *
+ * - `sky`, `ground`: the moonlight on her (the overcast's sky light),
+ *   blue above, the dark sea below (sRGB hex), and `gain` its strength
+ *   over the overcast's at that light, so her grey hull reads.
+ * - `white`: white water's floor of light (whitecaps, the crest's foam),
+ *   as `STORM_NIGHT_WHITE` but brighter: the moon catches it.
+ * - `glow`: the moon's glow through the cloud (linear), `moonDir` where
+ *   (scene x, y, z, about unit: 18° up, where her cinematic shots of the
+ *   wave coming and of her heel look, so it is in them).
+ * - `flash`: lightning's share of light added at a stroke's peak, and
+ *   `flashColor` the light it throws (sRGB hex).
+ */
+export const STORM_NIGHT = {
+  sky: 0x8fa8d0,
+  ground: 0x0e1826,
+  gain: 1.5,
+  white: 0.42,
+  glow: [0.55, 0.6, 0.72] as const,
+  moonDir: [-0.92, 0.31, -0.25] as const,
+  flash: 0.45,
+  flashColor: 0xe6eeff,
+} as const;
+
+/** Seconds between the chances of a lightning stroke. */
+const LIGHTNING_EVERY_S = 9;
+/** A stroke's flicker: when each flash comes after the first, and how bright. */
+const LIGHTNING_STROKES = [
+  [0, 1],
+  [0.2, 0.65],
+] as const;
+
+function hash1(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * Lightning at shown time t (0 none to 1 a stroke's peak): about two in
+ * every three 9 s windows hold one stroke, at a place in the window from
+ * a hash of it (the same t always gives the same light: a seek, a replay
+ * and the movie see the same flashes). A stroke is two quick flashes
+ * (each a 40 ms rise and a 0.12 s fall), never more than two in a second.
+ */
+export function lightningAt(t: number): number {
+  const k = Math.floor(t / LIGHTNING_EVERY_S);
+  const h = hash1(k);
+  if (h < 0.33) return 0;
+  const start = 1 + (LIGHTNING_EVERY_S - 3) * hash1(k + 0.5);
+  const u = t - k * LIGHTNING_EVERY_S - start;
+  if (u < 0 || u > 1.2) return 0;
+  let v = 0;
+  for (const [at, peak] of LIGHTNING_STROKES) {
+    const s = u - at;
+    if (s < 0) continue;
+    const f = s < 0.04 ? s / 0.04 : Math.exp(-(s - 0.04) / 0.12);
+    v = Math.max(v, peak * f);
+  }
+  return v;
+}
+
+/**
  * The storm's light at shown time t: the time button's pinned light
- * (`SceneRuntime.stormLight`: the storm by day), else her story's own
- * fall toward dusk (`SceneRuntime.stormDusk`, the Queen Mary's), else the
- * Fitzgerald's sun (`stormDaylight`).
+ * (`SceneRuntime.stormLight`: the storm by day or at night, with its
+ * lightning when `lightning`), else her story's own fall toward dusk
+ * (`SceneRuntime.stormDusk`, the Queen Mary's), else the Fitzgerald's
+ * sun (`stormDaylight`).
  */
 export function stormLightAt(
   rt: {
     stormLight: number | null;
     stormDusk?: SceneSettings["stormDusk"] | null;
+    lightning?: boolean;
   },
   t: number
 ): number {
-  if (rt.stormLight !== null) return rt.stormLight;
+  if (rt.stormLight !== null)
+    return rt.lightning
+      ? Math.min(1, rt.stormLight + STORM_NIGHT.flash * lightningAt(t))
+      : rt.stormLight;
   const dusk = rt.stormDusk;
   if (dusk)
     return (

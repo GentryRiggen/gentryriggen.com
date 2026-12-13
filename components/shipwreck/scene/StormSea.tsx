@@ -22,7 +22,7 @@ import { MAX_LAMPS, type SceneRuntime } from "./runtime";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { WaveFieldArrays } from "@/lib/shipwreck/sim/waves";
 import type { SceneSettings } from "./settings";
-import { STORM_NIGHT_WHITE, stormLightAt } from "./storm";
+import { STORM_NIGHT, STORM_NIGHT_WHITE, stormLightAt } from "./storm";
 import {
   SEA_MAX_GROUPS,
   SEA_WAVES_GLSL,
@@ -525,7 +525,12 @@ export default function StormSea({
       (u.uSkyHigh.value as Color).copy(fogColor).multiplyScalar(STAR_SEA.high);
       u.uLight.value = STAR_SEA.light;
     }
-    u.uWhite.value = starlit ? STAR_SEA.white : STORM_NIGHT_WHITE;
+    // (By moonlight: the whitecaps and the crest's foam catch the moon.)
+    u.uWhite.value = starlit
+      ? STAR_SEA.white
+      : settings.moonlit
+        ? STORM_NIGHT.white
+        : STORM_NIGHT_WHITE;
     u.uUnderGlow.value = runtime.underGlow;
     // Where she rolled over (none on other seas).
     const fp = runtime.foamPatch;

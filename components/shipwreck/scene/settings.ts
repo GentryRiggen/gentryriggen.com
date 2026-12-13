@@ -193,6 +193,13 @@ export interface SceneSettings {
    */
   stars?: true;
   /**
+   * A storm by moonlight (the time button's "The storm at night", 1.53,
+   * `STORM_NIGHT` in storm.ts): the overcast's light pinned dark, the
+   * moon's glow through the cloud, a blue moonlight on her, bright white
+   * water, and lightning now and then. Missing: the overcast (or `stars`).
+   */
+  moonlit?: true;
+  /**
    * Fog on the water at night (the Empress's on the St. Lawrence): the
    * night's fog above the water pushed in to `visibilityM` (`mistDensity`),
    * in the colour `fog`, the sky drawn as the fog (no stars through it)
@@ -1230,6 +1237,20 @@ export const POSEIDON_DAY_LOOK = {
   underwaterFog: "#1a4a66",
 } as const;
 
+/**
+ * The storm at night (the time button's, 1.53; the rest of its look is
+ * `STORM_NIGHT` in storm.ts): the storm's light pinned (0 night to 1 the
+ * grey afternoon), the sky, haze and sea darker than her real dusk
+ * (0.42); a blue-grey haze the moon lights in the spray (darkened with
+ * that light, so about slate at the horizon); and the night sea's dark
+ * blue-green water under it (ours).
+ */
+export const STORM_NIGHT_LOOK = {
+  stormLight: 0.2,
+  fog: "#7486a3",
+  underwaterFog: "#0c2a3c",
+} as const;
+
 // --- The time button (1.9): any ship at another hour, live (the
 // options and their chips: `lib/shipwreck/times.ts`).
 
@@ -1243,6 +1264,13 @@ function buildTime(ship: WreckId, id: TimeId): SceneSettings {
     const { stars: _night, ...day } = real;
     void _night;
     return { ...day, ...POSEIDON_DAY_LOOK, stormLight: 1 };
+  }
+  if (id === "storm-night") {
+    // Her gale (her sea, her darkened ship) by moonlight: the light
+    // pinned dark in place of her fall to dusk, lightning now and then.
+    const { stormDusk: _dusk, ...night } = real;
+    void _dusk;
+    return { ...night, ...STORM_NIGHT_LOOK, moonlit: true };
   }
   // Her place stays (the coast, the iceberg, the convoy, her heading and
   // her wake's path); the sky, the light and the water change.

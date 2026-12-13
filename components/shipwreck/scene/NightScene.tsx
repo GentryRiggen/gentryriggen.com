@@ -155,7 +155,9 @@ export default function NightScene({
   useEffect(() => {
     runtime.stormLight = settings.stormLight ?? null;
     runtime.stormDusk = settings.stormDusk ?? null;
-  }, [runtime, settings]);
+    // The storm at night's lightning (none for reduced motion: flashes).
+    runtime.lightning = settings.moonlit === true && !reducedMotion;
+  }, [runtime, settings, reducedMotion]);
   const storm = settings.storm === true;
   const haze = useMemo(() => new Color(settings.fog), [settings]);
   const sunDir = useMemo(
@@ -255,6 +257,7 @@ export default function NightScene({
               fog={settings.fog}
               dpr={dpr}
               farLights={story === "fitzgerald"}
+              moon={settings.moonlit === true}
             />
           ) : settings.mist ? null : (
             <Sky

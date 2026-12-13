@@ -31,7 +31,12 @@ import {
   THALIA_DAYLIGHT,
   THALIA_HEADING_DEG,
 } from "../settings";
-import { stormDaylight, stormLightAt } from "../storm";
+import {
+  STORM_NIGHT,
+  lightningAt,
+  stormDaylight,
+  stormLightAt,
+} from "../storm";
 import otherShips from "./fixtures/otherShipsSettings.json";
 import otherTimes from "./fixtures/otherShipsTimes.json";
 
@@ -651,6 +656,53 @@ describe("the Queen Mary's gale (her R9)", () => {
     expect(day.stormLight).toBe(1);
     expect(day.darkened).toBe(true);
     expect(stormLightAt({ ...rt, stormLight: 1 }, 300)).toBe(1);
+  });
+
+  it("plays her gale by moonlight at night, still darkened (1.53)", () => {
+    const real = SCENE_SETTINGS.mary;
+    const s = sceneSettingsFor("mary", "storm-night");
+    expect(s.moonlit).toBe(true);
+    expect(s.storm).toBe(true);
+    expect(s.darkened).toBe(true);
+    expect(s.stars).toBeUndefined();
+    expect(s.stormDusk).toBeUndefined();
+    // Darker than her real dusk, never black: the wave and she still read.
+    expect(s.stormLight!).toBeLessThan(real.stormDusk!.to);
+    expect(s.stormLight!).toBeGreaterThan(0.1);
+    // Her place and her lighter overcast stay.
+    expect(s.overcast).toBe(real.overcast);
+    expect(s.headingDeg).toBe(real.headingDeg);
+    // A blue night haze.
+    const fog = new Color(s.fog);
+    expect(fog.b).toBeGreaterThan(fog.r);
+    // White water brighter than the dark storm's floor.
+    expect(STORM_NIGHT.white).toBeGreaterThan(0.18);
+  });
+
+  it("flashes lightning into the pinned night light, only when on", () => {
+    const rt = { stormLight: 0.2, stormDusk: null };
+    const ts = Array.from({ length: 9000 }, (_, i) => -100 + i * 0.05);
+    // Off (and for reduced motion): the pinned light, flat.
+    expect(ts.every((t) => stormLightAt(rt, t) === 0.2)).toBe(true);
+    const on = { ...rt, lightning: true };
+    const lit = ts.map((t) => stormLightAt(on, t));
+    expect(Math.min(...lit)).toBe(0.2);
+    expect(Math.max(...lit)).toBeGreaterThan(0.6);
+    expect(Math.max(...lit)).toBeLessThanOrEqual(1);
+    // Mostly dark: flashes are brief.
+    const flashing = lit.filter((v) => v > 0.25).length / lit.length;
+    expect(flashing).toBeGreaterThan(0.005);
+    expect(flashing).toBeLessThan(0.08);
+    // The same t, the same light (a seek and the movie agree).
+    expect(lightningAt(123.45)).toBe(lightningAt(123.45));
+    // Never more than two flashes (rises past half) in any second.
+    for (let a = 0; a < ts.length - 20; a += 1) {
+      let rises = 0;
+      for (let i = a + 1; i <= a + 20; i += 1)
+        if (lightningAt(ts[i]) > 0.5 && lightningAt(ts[i - 1]) <= 0.5)
+          rises += 1;
+      expect(rises).toBeLessThanOrEqual(2);
+    }
   });
 
   it("leaves the Fitzgerald's light on her sun", () => {
