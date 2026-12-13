@@ -22,7 +22,16 @@ import type {
   SideState,
   UnitId,
 } from "./battle/types";
-import { RUN, offerRewards, upgradeTracks } from "./run/run";
+import { LANES } from "./battle/cards";
+import { NO_PERKS, type Perks } from "./battle/perks";
+import {
+  commanderAt,
+  moduleOfferAt,
+  RUN,
+  offerRewards,
+  upgradeTracks,
+} from "./run/run";
+import { type ModuleId, isModuleId, perksOf } from "./run/modules";
 import type {
   DeckCard,
   Reward,
@@ -42,8 +51,13 @@ export const SAVE_KEY = "hardpoint:v1";
  * - 3: 0.9.0, Orders: a card may be an order (decks, hands, recruit
  *   offers), mechs carry `jammed` and `boost`, each side a `discard` pile.
  *   An older save reads them as false, 0 and empty.
+ * - 4: 0.10.0, Modules: the run carries `modules` and `moduleOffer` (and a
+ *   `module` phase); each battle side `perks`, `shield`, `hasFired` and
+ *   `watchLane`. An older run has no modules; a battle in progress from one
+ *   gets the perks its commander's modules give (so what the chip shows is
+ *   what plays).
  */
-export const SAVE_SCHEMA = 3;
+export const SAVE_SCHEMA = 4;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -110,7 +124,13 @@ const isCardId = (v: unknown): v is CardId =>
 
 const isSide = (v: unknown): v is Side => v === "player" || v === "enemy";
 
-const PHASES: readonly RunPhase[] = ["ladder", "battle", "reward", "over"];
+const PHASES: readonly RunPhase[] = [
+  "ladder",
+  "battle",
+  "reward",
+  "module",
+  "over",
+];
 const TRACKS: readonly Track[] = UPGRADE_TRACKS;
 
 // --- Battle state: all or nothing (a half-read battle is no battle) ---
@@ -173,14 +193,55 @@ function migrateMech(mech: Mech | null): Mech | null {
   };
 }
 
-/** Schema 2 to 3: no orders played yet, so the discard pile is empty. */
-function migrateSide(side: SideState): SideState {
+/** Perks stored with a battle side, each field checked (missing: none). */
+function parsePerks(v: unknown): Perks | null {
+  if (!isObj(v)) return null;
+  const out: Record<string, number | boolean> = { ...NO_PERKS };
+  for (const [key, none] of Object.entries(NO_PERKS)) {
+    const value = v[key];
+    if (value === undefined) continue;
+    if (typeof none === "boolean") {
+      if (typeof value !== "boolean") return null;
+      out[key] = value;
+    } else {
+      if (!isInt(value, 0, 99)) return null;
+      out[key] = value;
+    }
+  }
+  return out as unknown as Perks;
+}
+
+const isLane = (v: unknown) =>
+  v === null || (LANES as readonly unknown[]).includes(v);
+
+/**
+ * Schema 2 to 3: no orders played yet, so the discard pile is empty.
+ * Schema 3 to 4: no perks unless `fill` gives the ones its modules would.
+ */
+function migrateSide(
+  side: SideState,
+  seed: number,
+  fill: Perks = NO_PERKS
+): SideState {
+  const stored = side.perks === undefined ? null : parsePerks(side.perks);
+  const perks = stored ?? fill;
+  // An Intel Feed filled in mid-battle watches a lane picked from the seed.
+  const watchLane =
+    side.watchLane !== undefined
+      ? side.watchLane
+      : perks.intel
+        ? LANES[seed % LANES.length]
+        : null;
   return {
     ...side,
     deck: side.deck.map(migrateCard),
     hand: side.hand.map(migrateCard),
     board: side.board.map(migrateMech),
     discard: (side.discard ?? []).map(migrateCard),
+    perks,
+    shield: side.shield ?? perks.walkerShield,
+    hasFired: side.hasFired ?? false,
+    watchLane,
   };
 }
 
@@ -203,12 +264,22 @@ function isSideState(v: unknown): v is SideState {
     v.board.length === 6 &&
     v.board.every((m) => m === null || isMech(m)) &&
     (v.discard === undefined ||
-      (Array.isArray(v.discard) && v.discard.every(isCard)))
+      (Array.isArray(v.discard) && v.discard.every(isCard))) &&
+    (v.perks === undefined || parsePerks(v.perks) !== null) &&
+    (v.shield === undefined || isInt(v.shield, 0, 99)) &&
+    (v.hasFired === undefined || typeof v.hasFired === "boolean") &&
+    (v.watchLane === undefined || isLane(v.watchLane))
   );
 }
 
-/** A stored battle, or null if anything about it is off. */
-export function parseBattle(v: unknown): BattleState | null {
+/**
+ * A stored battle, or null if anything about it is off. `fill`: the perks
+ * a side gets when the battle was saved before perks existed.
+ */
+export function parseBattle(
+  v: unknown,
+  fill: Partial<Record<Side, Perks>> = {}
+): BattleState | null {
   if (
     !isObj(v) ||
     !isInt(v.seed, 0, 0xffffffff) ||
@@ -227,8 +298,8 @@ export function parseBattle(v: unknown): BattleState | null {
     active: v.active,
     winner: v.winner,
     sides: {
-      player: migrateSide(v.sides.player),
-      enemy: migrateSide(v.sides.enemy),
+      player: migrateSide(v.sides.player, v.seed, fill.player),
+      enemy: migrateSide(v.sides.enemy, v.seed, fill.enemy),
     },
   };
 }
@@ -326,6 +397,13 @@ export function parseRun(v: unknown): ParsedRun {
   const result = v.result === "won" || v.result === "lost" ? v.result : null;
   if (phase === "over" && !result) phase = "ladder";
   if (phase !== "over" && stage >= RUN.battles) phase = "over";
+  // Modules came in schema 4: an older run has none. Unknown or repeated
+  // ids are dropped.
+  const storedModules = Array.isArray(v.modules) ? v.modules : [];
+  const modules = storedModules.filter(
+    (id, i): id is ModuleId => isModuleId(id) && storedModules.indexOf(id) === i
+  );
+  if (modules.length !== storedModules.length) skipped += 1;
   const run: RunState = {
     seed: v.seed,
     stage,
@@ -338,9 +416,16 @@ export function parseRun(v: unknown): ParsedRun {
     battle: null,
     rewards: null,
     result: phase === "over" ? (result ?? "won") : null,
+    modules,
+    moduleOffer: null,
   };
   if (phase === "battle") {
-    const battle = parseBattle(v.battle);
+    // A battle saved before modules plays on with the perks its sides'
+    // modules give (the player's from the run, the commander's innate).
+    const battle = parseBattle(v.battle, {
+      player: perksOf(modules),
+      enemy: perksOf(commanderAt(stage).modules),
+    });
     if (battle) run.battle = battle;
     else {
       run.phase = "ladder";
@@ -356,6 +441,20 @@ export function parseRun(v: unknown): ParsedRun {
       run.rewards = rewards;
     } else {
       run.rewards = offerRewards(run);
+      skipped += 1;
+    }
+  }
+  if (run.phase === "module") {
+    const stored = Array.isArray(v.moduleOffer) ? v.moduleOffer : [];
+    const offer = stored.filter(
+      (id): id is ModuleId => isModuleId(id) && !modules.includes(id)
+    );
+    if (offer.length > 0 && offer.length === stored.length) {
+      run.moduleOffer = offer;
+    } else {
+      const again = moduleOfferAt(run.seed, run.stage, modules);
+      if (again.length > 0) run.moduleOffer = again;
+      else run.phase = "ladder";
       skipped += 1;
     }
   }

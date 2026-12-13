@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { COMMANDERS, rankOf, surnameOf } from "@/lib/hardpoint/run/commanders";
 import type { Commander } from "@/lib/hardpoint/run/commanders";
+import { MODULES } from "@/lib/hardpoint/run/modules";
+import ModuleIcon from "../run/ModuleIcon";
 import { playSound } from "../audio/sound";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
@@ -25,7 +27,7 @@ const STRIPES =
  * Before each battle the commander slides in: portrait, rank and name,
  * title, tagline, their Walker, and a line typed out. One tap anywhere goes
  * straight to the fight. The Warlord arrives with warning stripes and a
- * WARLORD banner.
+ * WARLORD banner; an elite with a skull tab. Their modules are listed.
  */
 export default function CommanderEntrance({
   commander,
@@ -81,6 +83,14 @@ export default function CommanderEntrance({
         >
           Battle {stage + 1} of {COMMANDERS.length}
         </p>
+        {commander.isElite && (
+          <p
+            data-testid="hp-entrance-elite"
+            className={`${DISPLAY} hp-rise -mt-1 flex items-center gap-1.5 rounded-md border border-[#450a0a] bg-[repeating-linear-gradient(135deg,#b91c1c_0_8px,#450a0a_8px_16px)] px-2 py-0.5 text-xs font-bold tracking-[0.2em] text-[#fff7ed] uppercase`}
+          >
+            ☠ Elite · beat them for a module
+          </p>
+        )}
         {isBoss && (
           <p
             data-testid="hp-entrance-warlord"
@@ -154,6 +164,29 @@ export default function CommanderEntrance({
             <span className="text-xs opacity-60"> hull</span>
           </span>
         </div>
+        {commander.modules.length > 0 && (
+          <ul
+            data-testid="hp-entrance-modules"
+            className="hp-enter flex w-full flex-col gap-1.5 [animation-delay:360ms]"
+          >
+            {commander.modules.map((id) => (
+              <li
+                key={id}
+                className="flex items-center gap-2 rounded-xl border border-[#7f1d1d] bg-[#1a0f12]/80 px-2 py-1.5 text-left"
+              >
+                <ModuleIcon id={id} className="size-8 shrink-0" />
+                <span className="min-w-0 text-xs leading-snug text-[#e6edf0]/85">
+                  <span
+                    className={`${DISPLAY} font-bold text-[#fca5a5] uppercase`}
+                  >
+                    {MODULES[id].name}
+                  </span>{" "}
+                  {MODULES[id].effect}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
         <button
           type="button"
           data-testid="hp-entrance-go"

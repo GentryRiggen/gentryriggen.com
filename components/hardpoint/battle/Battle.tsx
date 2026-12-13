@@ -26,11 +26,13 @@ import { isHidden, otherSide, publicView } from "@/lib/hardpoint/battle/view";
 import { cloakedLine } from "@/lib/hardpoint/guide";
 import { type Trigger, victoryLine } from "@/lib/hardpoint/run/chatter";
 import { type Commander, surnameOf } from "@/lib/hardpoint/run/commanders";
+import { MODULES, type ModuleId } from "@/lib/hardpoint/run/modules";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
 import WalkerBlast from "../commander/WalkerBlast";
+import ModuleStrip from "../run/ModuleStrip";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -87,6 +89,8 @@ interface BattleProps {
   isChatterOn?: boolean;
   /** Test hooks: say a line for this trigger (`n` bumps to say another). */
   forcedLine?: { trigger: Trigger; n: number } | null;
+  /** Your modules (0.10.0): a strip to tap and read. */
+  modules?: readonly ModuleId[];
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -144,8 +148,12 @@ function infoLine(
           : " Tap an empty slot of yours.";
     return `${cardName(card)} ⚡${def.cost} (${stats.atk} attack, ${stats.hull} hull). ${def.rule}${short}`;
   }
+  if (selection?.kind === "module") {
+    const def = MODULES[selection.id];
+    return `${def.name}: ${def.effect}`;
+  }
   if (selection?.kind === "gun") {
-    return "Walker gun: 1 damage to a revealed enemy mech, once a turn.";
+    return `Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn.`;
   }
   if (selection?.kind === "mech") {
     const mech = player.board[selection.slot];
@@ -193,9 +201,14 @@ function infoLine(
     return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}`;
   }
   if (selection?.kind === "walker") {
+    const shield =
+      state.sides[selection.side].shield > 0
+        ? " Its Scrap Shield stops the next hit."
+        : "";
     if (selection.side === "enemy") {
-      return "Enemy Walker: a mech can fire at it when its own lane has no enemy mechs.";
+      return `Enemy Walker: a mech can fire at it when its own lane has no enemy mechs.${shield}`;
     }
+    if (shield) return `Your Walker.${shield}`;
     return player.gunUsed
       ? "Your Walker gun has fired this turn. It's ready again next turn."
       : `Your Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn. Nothing revealed to hit yet.`;
@@ -383,6 +396,7 @@ export default function Battle({
   commander = null,
   isChatterOn = true,
   forcedLine = null,
+  modules = [],
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -626,6 +640,33 @@ export default function Battle({
             });
             break;
           }
+          case "shield":
+            text = {
+              id: id(),
+              text:
+                e.side === "player"
+                  ? "Scrap Shield took the hit"
+                  : "Their Scrap Shield took it",
+              tone: "warn",
+            };
+            break;
+          case "salvage":
+            text = {
+              id: id(),
+              text: `${e.side === "player" ? "Salvage" : "They salvage"}: +${e.power} power`,
+              tone: e.side,
+            };
+            break;
+          case "intel":
+            text = {
+              id: id(),
+              text:
+                e.side === "player"
+                  ? "Intel Feed: spotted"
+                  : "Their Intel Feed spotted it",
+              tone: "warn",
+            };
+            break;
           case "blocked":
             text = {
               id: id(),
@@ -927,6 +968,15 @@ export default function Battle({
     );
   };
 
+  const handleModule = (id: ModuleId) => {
+    if (isEnemyTurn) return setFastRound(battle.round);
+    setSelection(
+      selection?.kind === "module" && selection.id === id
+        ? null
+        : { kind: "module", id }
+    );
+  };
+
   const handleEndTurn = () => {
     if (!isPlayerTurn) return;
     setSelection(null);
@@ -973,6 +1023,7 @@ export default function Battle({
             isSelected={isSelected}
             preview={target?.preview ?? null}
             targetLabel={target?.label ?? null}
+            isWatched={battle.sides[otherSide(side)].watchLane === laneOf(slot)}
             fx={fxFor(key)}
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
@@ -1016,6 +1067,7 @@ export default function Battle({
               fx={fxFor(placeKey("enemy", "walker"))}
               onTap={handleEnemyWalker}
               gun={gunState(battle, "enemy")}
+              shield={enemy.shield}
               placeRef={placeRef(placeKey("enemy", "walker"))}
               testId="hp-walker-enemy"
             />
@@ -1065,6 +1117,7 @@ export default function Battle({
             gun={
               selection?.kind === "gun" ? "armed" : gunState(battle, "player")
             }
+            shield={player.shield}
             preview={ownWalkerTarget?.preview ?? null}
             fx={fxFor(placeKey("player", "walker"))}
             onTap={handleOwnWalker}
@@ -1086,13 +1139,22 @@ export default function Battle({
           </button>
         </div>
 
-        <p
-          data-testid="hp-info"
-          aria-live="polite"
-          className="line-clamp-2 min-h-[2.5rem] px-1 text-center text-[13px] leading-tight text-[#e6edf0]/90"
-        >
-          {infoLine(battle, selection, targets)}
-        </p>
+        <div className="flex items-center gap-2">
+          <ModuleStrip
+            modules={modules}
+            selected={selection?.kind === "module" ? selection.id : null}
+            onTap={handleModule}
+          />
+          <p
+            data-testid="hp-info"
+            aria-live="polite"
+            className={`line-clamp-2 min-h-[2.5rem] min-w-0 flex-1 px-1 text-[13px] leading-tight text-[#e6edf0]/90 ${
+              modules.length > 0 ? "text-left" : "text-center"
+            }`}
+          >
+            {infoLine(battle, selection, targets)}
+          </p>
+        </div>
 
         <Hand
           cards={player.hand}

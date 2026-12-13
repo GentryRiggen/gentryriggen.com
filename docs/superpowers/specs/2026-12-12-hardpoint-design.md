@@ -170,7 +170,7 @@ should be generic enough that the theme can widen later.
 
 ## The run
 
-- 6 battles, ending with a boss admiral.
+- 6 battles, ending with a boss (Warlord Kessra).
 - After each win pick 1 of 3: upgrade a mech along its fixed track (Guns
   I→II, Plating I→II, Legs), add a card, or repair the Command Walker.
   About half the recruit offers put an order in the last place (0.9.0).
@@ -181,6 +181,56 @@ should be generic enough that the theme can widen later.
   card with Legs.
 - Lose: run over, summary, start again. Mid-run save (iOS kills backgrounded
   tabs).
+- **Elite fights (0.10.0):** battles 2 and 4 (Captain Okoro, Colonel Harrow)
+  are elite: tougher decks (a few upgraded cards) and bigger Walkers (15 and
+  17), a red skull tab on the ladder and on the entrance card, and their own
+  entrance lines. Beating one gives a module pick (1 of 3) after the normal
+  reward. The boss can't drop one (the run ends).
+- **Modules (0.10.0):** run-long passive bonuses, like relics. Each run
+  opens on a pick of 1 of 2 random modules; each elite win offers 1 of 3
+  the run doesn't have (seeded by the run). Modules are data
+  (`lib/hardpoint/run/modules.ts`): a name, plain words and the **perks**
+  they switch on (`lib/hardpoint/battle/perks.ts`). The engine and the AI
+  read only the summed perks, never a module id, and the same hooks serve
+  both sides. Perks are public (in `publicView`): both sides see what the
+  other has fitted. Every commander after Brix has one innate module:
+  Okoro Signal Jammer, Rook Reinforced Frame, Harrow Intel Feed, Varga
+  Targeting Uplink, Kessra Scrap Shield.
+
+  | Module           | Does                                                                     |
+  | ---------------- | ------------------------------------------------------------------------ |
+  | Reinforced Frame | +2 hull on every mech costing 4 or more you deploy                       |
+  | Targeting Uplink | your mechs' shots at the enemy Walker hit +2                             |
+  | Quick Deploy     | +1 power on your first turn                                              |
+  | Salvage Rig      | +1 power each time you destroy an enemy mech on your turn                |
+  | Spare Parts      | +5 Walker hull after each battle you win                                 |
+  | Signal Jammer    | enemy Scans, Spotters and Intel Feeds show nothing of yours (pings do)   |
+  | Hot Barrels      | your first shot each turn hits +1 (a bump doesn't use it)                |
+  | Deep Hand        | hold 7 cards, and start each battle with 1 more                          |
+  | Ghost Protocol   | your mechs stay cloaked when they fire (a hit still shows them)          |
+  | Servo Legs       | every mech you deploy has Legs (not a Decoy)                             |
+  | Scrap Shield     | the first hit on your Walker each battle does nothing (fatigue included) |
+  | Intel Feed       | one enemy lane (seeded) is watched: a mech that enters it is revealed    |
+
+  Rulings and tuning: the first cut followed Gentry's examples closer, and
+  the run sim had two of them far ahead of the rest (a lone module from the
+  start, runs won: Reinforced Frame at +1 hull on every mech 67%, a 2-damage
+  Walker gun 72%, against 19% with none; a 2-damage gun kills a Scout or a
+  Decoy every turn for free). So the Frame is +2 on mechs costing 4 or
+  more, and the Uplink adds to bombards instead. Ghost Protocol ("once
+  each, back row") and Overclocked Legs ("Legs mechs step twice") did
+  nothing measurable, so Ghost covers every mech's every shot and Servo
+  Legs gives every mech Legs. Now a lone starting module wins 13–33% of
+  runs. Salvage Rig pays on each kill on your own turn (power is no use on
+  theirs). An Intel Feed lane is picked from its own seeded stream, like
+  card uids, so the deck shuffle stays put. The modules UI: a row of
+  icons on the ladder and beside the battle's info line (tap one to read
+  it there), a SHIELD tab on a shielded Walker, and a steady eye on the
+  slots of a watched lane. Kessra's deck traded her Decoy for a second
+  Guns Lancer (the run sim: the AI player beat her 77% of the time with
+  modules, 59% now; whole runs win 21%).
+  Save schema 4: an older run has no modules; a battle in progress from
+  one gets its commander's perks.
 
 ## Look
 
@@ -205,6 +255,7 @@ portrait on an iPhone and on an iPad.
 5. Upgrade tracks: Guns and Plating (0.4.0), Legs and an AI that values
    information (0.7.0).
 6. Captain personalities, boss, sound, analytics.
+7. Modules and elite fights (0.10.0).
 
 ## Left to the builder
 

@@ -16,6 +16,13 @@ import { newBattle } from "../battle/engine";
 import { mulberry32, shuffle } from "../battle/rng";
 import type { CardId } from "../battle/types";
 import { COMMANDERS, type Commander } from "./commanders";
+import {
+  MODULE_PICKS,
+  type ModuleId,
+  greedyModule,
+  offerModules,
+  perksOf,
+} from "./modules";
 import type {
   DeckCard,
   Reward,
@@ -57,15 +64,30 @@ export function commanderAt(stage: number): Commander {
   return COMMANDERS[Math.min(COMMANDERS.length - 1, Math.max(0, stage))];
 }
 
+/** The module pick on offer at `stage` (the start of the run is stage 0). */
+export function moduleOfferAt(
+  seed: number,
+  stage: number,
+  owned: readonly ModuleId[]
+): ModuleId[] {
+  return offerModules(
+    mixSeed(seed, stage, 3),
+    owned,
+    stage === 0 ? MODULE_PICKS.start : MODULE_PICKS.elite
+  );
+}
+
+/** A new run: it opens on the pick of a starter module. */
 export function newRun(seed: number): RunState {
   const deck: DeckCard[] = specsOf(STARTER_DECK).map((spec, i) => ({
     id: i + 1,
     ...spec,
   }));
+  const start = seed >>> 0;
   return {
-    seed: seed >>> 0,
+    seed: start,
     stage: 0,
-    phase: "ladder",
+    phase: "module",
     walker: RUN.walkerStart,
     walkerMax: RUN.walkerMax,
     deck,
@@ -74,6 +96,8 @@ export function newRun(seed: number): RunState {
     battle: null,
     rewards: null,
     result: null,
+    modules: [],
+    moduleOffer: moduleOfferAt(start, 0, []),
   };
 }
 
@@ -87,6 +111,7 @@ export function startBattle(run: RunState): RunState {
       player: { hull: run.walker, max: run.walkerMax },
       enemy: { hull: commander.walker, max: commander.walker },
     },
+    perks: { player: perksOf(run.modules), enemy: perksOf(commander.modules) },
   });
   return { ...run, phase: "battle", battle };
 }
@@ -162,12 +187,14 @@ export function finishBattle(run: RunState): RunState {
     };
   }
   const stage = run.stage + 1;
+  // Spare Parts mends a little more on top of the patch-up.
+  const mend = RUN.patchUp + perksOf(run.modules).repairAfter;
   const after: RunState = {
     ...run,
     stage,
     walker: Math.min(
       run.walkerMax,
-      Math.max(1, battle.sides.player.walker) + RUN.patchUp
+      Math.max(1, battle.sides.player.walker) + mend
     ),
     stats,
     battle: null,
@@ -178,11 +205,25 @@ export function finishBattle(run: RunState): RunState {
   return { ...after, phase: "reward", rewards: offerRewards(after) };
 }
 
+/**
+ * Where a run goes once the reward is taken: a module pick after beating an
+ * elite (while there are modules left), else the ladder.
+ */
+function afterReward(run: RunState): RunState {
+  const beaten = commanderAt(run.stage - 1);
+  const offer = beaten.isElite
+    ? moduleOfferAt(run.seed, run.stage, run.modules)
+    : [];
+  return offer.length > 0
+    ? { ...run, phase: "module", rewards: null, moduleOffer: offer }
+    : { ...run, phase: "ladder", rewards: null, moduleOffer: null };
+}
+
 /** Takes a reward (a recruit needs one of its offered cards). */
 export function takeReward(run: RunState, pick: RewardPick): RunState {
   const reward = run.rewards?.[pick.index];
   if (run.phase !== "reward" || !reward) return run;
-  const done = { ...run, phase: "ladder" as const, rewards: null };
+  const done = afterReward(run);
   switch (reward.kind) {
     case "repair":
       return {
@@ -212,6 +253,23 @@ export function takeReward(run: RunState, pick: RewardPick): RunState {
       };
     }
   }
+}
+
+/** Fits a module from the pick on offer, then on to the ladder. */
+export function takeModule(run: RunState, id: ModuleId): RunState {
+  if (run.phase !== "module" || !run.moduleOffer?.includes(id)) return run;
+  if (run.modules.includes(id)) return run;
+  return {
+    ...run,
+    phase: "ladder",
+    modules: [...run.modules, id],
+    moduleOffer: null,
+  };
+}
+
+/** Greedy module choice for the sim (and a sensible default). */
+export function greedyModulePick(run: RunState): ModuleId | null {
+  return greedyModule(run.moduleOffer ?? []);
 }
 
 /** The card an upgrade reward would make (for the before/after). */

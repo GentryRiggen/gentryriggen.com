@@ -21,6 +21,7 @@ import type {
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
+import type { ModuleId } from "@/lib/hardpoint/run/modules";
 import {
   type BattleView,
   isHidden,
@@ -37,6 +38,8 @@ export type Selection =
   | { kind: "inspect"; side: Side; slot: SlotIndex }
   /** A Walker tapped just to read about it. */
   | { kind: "walker"; side: Side }
+  /** One of your modules, tapped to read it (0.10.0). */
+  | { kind: "module"; id: ModuleId }
   | null;
 
 /** A board place: a slot or a Walker. */

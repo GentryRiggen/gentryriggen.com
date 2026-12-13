@@ -1,4 +1,5 @@
 import type { CardId, CardSpec } from "../battle/types";
+import type { ModuleId } from "./modules";
 
 /** Who a commander is, for their portrait and their lines (0.8.0). */
 export type CommanderId =
@@ -16,6 +17,13 @@ export interface Commander {
   walker: number;
   deck: readonly CardSpec[];
   isBoss: boolean;
+  /**
+   * An elite fight (0.10.0): a tougher deck and Walker, a skull on the
+   * ladder, and a module pick after the reward for beating them.
+   */
+  isElite: boolean;
+  /** Their innate modules (0.10.0), public like yours. */
+  modules: readonly ModuleId[];
 }
 
 /** `count` copies of a unit, optionally upgraded. */
@@ -35,10 +43,12 @@ function cards(
  * unseen Stalkers, Harrow's Spotters, Varga's Drone Bay), from Harrow on
  * a few cards have Legs (0.7.0), and the boss brings upgraded cards and a
  * 28-hull Walker. Orders (0.9.0): Okoro scans and jams, Varga brings a
- * Barrage, the boss a mix.
+ * Barrage, the boss a mix. Modules (0.10.0): Okoro (battle 2) and Harrow
+ * (battle 4) are elite fights, with tougher decks and Walkers, and every
+ * commander after Brix has one innate module.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
- * player wins about 20% of runs (17% with 0.9.0's orders) and most reach
- * battle 3. Even a Scout
+ * player wins about 20% of runs (17% with 0.9.0's orders, 21% with 0.10.0's
+ * modules and elites, greedy picks) and most reach battle 3. Even a Scout
  * swarm beats the AI player now and then, so the early commanders
  * are deliberately light.
  */
@@ -51,22 +61,28 @@ export const COMMANDERS: readonly Commander[] = [
     walker: 10,
     deck: [...cards(7, "scout"), ...cards(4, "decoy"), ...cards(1, "brawler")],
     isBoss: false,
+    isElite: false,
+    modules: [],
   },
   {
     id: "okoro",
     name: "Captain Okoro",
     title: "Smoke and mirrors",
     taunt: "Half my mechs aren't real. The rest you'll never see.",
-    walker: 12,
+    walker: 15,
     deck: [
       ...cards(4, "scout"),
-      ...cards(3, "decoy"),
+      ...cards(2, "decoy"),
       ...cards(1, "brawler"),
-      ...cards(2, "stalker"),
+      ...cards(1, "brawler", 1, 0),
+      ...cards(1, "stalker"),
+      ...cards(1, "stalker", 1, 0),
       ...cards(1, "scan"),
       ...cards(1, "emp"),
     ],
     isBoss: false,
+    isElite: true,
+    modules: ["signalJammer"],
   },
   {
     id: "rook",
@@ -81,23 +97,27 @@ export const COMMANDERS: readonly Commander[] = [
       ...cards(1, "lancer"),
     ],
     isBoss: false,
+    isElite: false,
+    modules: ["reinforcedFrame"],
   },
   {
     id: "harrow",
     name: "Colonel Harrow",
     title: "Spot and strike",
     taunt: "My Spotters find it. My Lancers finish it.",
-    walker: 14,
+    walker: 17,
     deck: [
       ...cards(4, "scout"),
-      ...cards(2, "decoy"),
-      ...cards(1, "brawler"),
-      ...cards(1, "brawler", 0, 0, 1),
+      ...cards(1, "decoy"),
+      ...cards(1, "brawler", 0, 1),
+      ...cards(1, "brawler", 0, 1, 1),
       ...cards(2, "spotter"),
       ...cards(1, "lancer"),
-      ...cards(1, "lancer", 1, 0),
+      ...cards(2, "lancer", 1, 0),
     ],
     isBoss: false,
+    isElite: true,
+    modules: ["intelFeed"],
   },
   {
     id: "varga",
@@ -116,6 +136,8 @@ export const COMMANDERS: readonly Commander[] = [
       ...cards(1, "artillery", 1, 0),
     ],
     isBoss: false,
+    isElite: false,
+    modules: ["targetingUplink"],
   },
   {
     id: "kessra",
@@ -126,16 +148,17 @@ export const COMMANDERS: readonly Commander[] = [
     deck: [
       ...cards(3, "scout"),
       ...cards(1, "scout", 1, 0),
-      ...cards(1, "decoy"),
       ...cards(1, "overcharge"),
       ...cards(1, "fieldRepair"),
       ...cards(1, "emp"),
       ...cards(2, "brawler"),
       ...cards(1, "brawler", 0, 1, 1),
-      ...cards(1, "lancer", 1, 0),
+      ...cards(2, "lancer", 1, 0),
       ...cards(1, "artillery"),
     ],
     isBoss: true,
+    isElite: false,
+    modules: ["scrapShield"],
   },
 ];
 

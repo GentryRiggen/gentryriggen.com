@@ -196,6 +196,7 @@ export function guidePanels(): GuidePanel[] {
         "Win a battle by destroying the enemy Command Walker.",
         `A run is ${N.commanders} battles against ${N.commanders} commanders, each one tougher.`,
         `Damage to your Walker carries over. After a win it patches up ${N.patchUp}, and you pick a reward: an upgrade, a new mech or a repair.`,
+        `Modules are bonuses for the whole run. Pick one of ${N.startModules} to start; beat an elite (the skull on the ladder) for one of ${N.eliteModules} more. Commanders have modules too.`,
         "If your Walker falls, the run is over.",
       ],
     },

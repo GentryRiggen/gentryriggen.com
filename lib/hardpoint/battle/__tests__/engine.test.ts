@@ -1,5 +1,6 @@
 import {
   RULES,
+  STARTER_DECK,
   UNITS,
   UPGRADES,
   costOf,
@@ -9,6 +10,7 @@ import {
   specsOf,
 } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
+import { mulberry32, shuffle } from "../rng";
 import type { Action, BattleState, SlotIndex } from "../types";
 import { battle, card, mech } from "../testing/fixtures";
 import { publicView } from "../view";
@@ -54,13 +56,16 @@ describe("setup", () => {
   });
 
   it("dealing uids leaves the shuffle alone", () => {
-    // Seed 7's deck order is the same with or without the uid stream.
-    const a = newBattle(7);
-    const b = newBattle(7);
-    expect(a.sides.player.deck.map((c) => c.unit)).toEqual(
-      b.sides.player.deck.map((c) => c.unit)
-    );
-    expect(a).toEqual(b);
+    // The deck order is the seed's own shuffle, as before uids had a stream.
+    const random = mulberry32(7);
+    const player = shuffle(specsOf(STARTER_DECK), random).map((c) => c.unit);
+    const enemy = shuffle(specsOf(STARTER_DECK), random).map((c) => c.unit);
+    const s = newBattle(7);
+    const order = (side: "player" | "enemy") =>
+      [...s.sides[side].hand, ...s.sides[side].deck].map((c) => c.unit);
+    expect(order("player")).toEqual(player);
+    expect(order("enemy")).toEqual(enemy);
+    expect(newBattle(7)).toEqual(s);
   });
 
   it("deals 12-card decks: 3 to the player, 4 to the side going second", () => {

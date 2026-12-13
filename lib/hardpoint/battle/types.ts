@@ -1,3 +1,7 @@
+import type { Perks } from "./perks";
+
+export type { Perks };
+
 /**
  * Hardpoint battle model. Everything here is plain JSON: a battle is fully
  * determined by its seed and the actions taken, so it can be saved, replayed
@@ -107,6 +111,14 @@ export interface SideState {
   lost: number;
   /** Orders played, oldest first: face-up to both sides (0.9.0). */
   discard: Card[];
+  /** This side's module hooks, public to both sides (0.10.0). */
+  perks: Perks;
+  /** Walker hits still to be prevented (Scrap Shield). */
+  shield: number;
+  /** Fired a mech's shot this turn (Hot Barrels counts the first). */
+  hasFired: boolean;
+  /** The enemy lane this side watches (Intel Feed), or null. */
+  watchLane: Lane | null;
 }
 
 export interface BattleState {
@@ -202,6 +214,15 @@ export type BattleEvent =
       amount: number;
       hull: number;
     }
+  /** `side`'s Walker shield took a hit for it (Scrap Shield). */
+  | { type: "shield"; side: Side; prevented: number }
+  /** `side` gained power from a destroyed enemy mech (Salvage Rig). */
+  | { type: "salvage"; side: Side; power: number }
+  /**
+   * An enemy mech entered the lane `side` watches (Intel Feed): its reveal
+   * event follows.
+   */
+  | { type: "intel"; side: Side; lane: Lane }
   | { type: "win"; side: Side };
 
 export interface ApplyResult {

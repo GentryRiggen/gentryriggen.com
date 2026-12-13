@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import Hardpoint from "../../Hardpoint";
 import { resetHardpointSaveStore } from "../../useHardpointSave";
-import { newRun } from "@/lib/hardpoint/run/run";
+import { ladderRun } from "@/lib/hardpoint/run/testing/runs";
 import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
 
@@ -14,6 +14,7 @@ interface Hooks {
   winBattle: () => void;
   loseBattle: () => void;
   takeReward: (index: number) => void;
+  takeModule: (index?: number) => void;
   getRun: () => { phase: string; stage: number; deck: unknown[] } | null;
 }
 
@@ -37,10 +38,17 @@ function otherTabLock() {
   );
 }
 
+/** A new run opens on the starter module pick: fit the first offer. */
+function fitStarter() {
+  fireEvent.click(screen.getByTestId("hp-module-offer-0"));
+  fireEvent.click(screen.getByTestId("hp-take-module"));
+}
+
 describe("Hardpoint runs", () => {
   it("new run → ladder → battle saved as it goes", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
     expect(screen.getByTestId("hp-node-0")).toHaveAttribute(
       "data-state",
@@ -60,6 +68,7 @@ describe("Hardpoint runs", () => {
   it("a win offers rewards; taking one returns to the ladder one rung up", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-reward")).toBeInTheDocument();
     const take = screen.getByTestId("hp-take-reward");
@@ -78,6 +87,7 @@ describe("Hardpoint runs", () => {
   it("resumes a saved run straight into it after a reload", () => {
     const first = render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     fireEvent.click(screen.getByTestId("hp-fight"));
     first.unmount();
     resetHardpointSaveStore();
@@ -88,6 +98,7 @@ describe("Hardpoint runs", () => {
   it("a loss shows the summary and records the best run", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     act(() => hooks().winBattle());
     act(() => hooks().takeReward(0));
     act(() => hooks().loseBattle());
@@ -105,6 +116,7 @@ describe("Hardpoint runs", () => {
   it("abandoning asks first", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     fireEvent.click(screen.getByRole("button", { name: /title/i }));
     fireEvent.click(screen.getByTestId("hp-abandon"));
     fireEvent.click(screen.getByRole("button", { name: "Keep my run" }));
@@ -118,9 +130,11 @@ describe("Hardpoint runs", () => {
   it("beating all six is a victory", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     for (let i = 0; i < 5; i += 1) {
       act(() => hooks().winBattle());
       act(() => hooks().takeReward(0));
+      if (hooks().getRun()?.phase === "module") act(() => hooks().takeModule());
     }
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-summary")).toHaveAttribute(
@@ -131,9 +145,61 @@ describe("Hardpoint runs", () => {
     expect(stored()).toMatchObject({ runsWon: 1, best: { won: true } });
   });
 
+  it("a new run opens on a pick of 2 modules; the one fitted shows on the ladder", () => {
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-new-run"));
+    expect(screen.getByTestId("hp-module-pick")).toHaveAttribute(
+      "data-start",
+      "true"
+    );
+    expect(screen.queryByTestId("hp-module-offer-2")).toBeNull();
+    const take = screen.getByTestId("hp-take-module");
+    expect(take).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-module-offer-1"));
+    fireEvent.click(take);
+    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+    const fitted = stored().run.modules;
+    expect(fitted).toHaveLength(1);
+    fireEvent.click(screen.getByTestId(`hp-modules-${fitted[0]}`));
+    expect(screen.getByTestId("hp-module-read")).toHaveTextContent(":");
+  });
+
+  it("marks the elite fights, and beating one offers a module after the reward", () => {
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
+    expect(screen.getByTestId("hp-node-1")).toHaveAttribute(
+      "data-elite",
+      "true"
+    );
+    expect(screen.getByTestId("hp-node-3")).toHaveAttribute(
+      "data-elite",
+      "true"
+    );
+    expect(screen.getByTestId("hp-node-0")).toHaveAttribute(
+      "data-elite",
+      "false"
+    );
+    act(() => hooks().winBattle());
+    act(() => hooks().takeReward(0));
+    // Brix isn't elite: straight back to the ladder.
+    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+    act(() => hooks().winBattle());
+    act(() => hooks().takeReward(0));
+    expect(screen.getByTestId("hp-module-pick")).toHaveAttribute(
+      "data-start",
+      "false"
+    );
+    expect(screen.getByTestId("hp-module-offer-2")).toBeInTheDocument();
+    fitStarter();
+    expect(stored().run.modules).toHaveLength(2);
+    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+  });
+
   it("shows the deck sheet", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     fireEvent.click(screen.getByTestId("hp-view-deck"));
     expect(screen.getByTestId("hp-deck")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem", { name: /scout/i })).toHaveLength(3);
@@ -144,7 +210,7 @@ describe("Hardpoint runs", () => {
 
 describe("Hardpoint in two tabs", () => {
   it("shows 'open in another tab' while another tab plays, and Play here takes over", () => {
-    const save = { ...emptySave(), runsStarted: 1, run: newRun(4) };
+    const save = { ...emptySave(), runsStarted: 1, run: ladderRun(4) };
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
     otherTabLock();
     render(<Hardpoint />);
@@ -163,6 +229,7 @@ describe("Hardpoint in two tabs", () => {
   it("locks itself, without writing, when another tab takes over mid-run", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     const before = localStorage.getItem(SAVE_KEY);
     otherTabLock();
     act(() => {
@@ -179,12 +246,13 @@ describe("Hardpoint in two tabs", () => {
   it("a stale tab adopts newer progress instead of writing over it", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
+    fitStarter();
     // Another tab (say, after this one's lock went stale while hidden)
     // moved on: a different run, further along.
     const newer = {
       ...emptySave(),
       runsStarted: 5,
-      run: { ...newRun(77), stage: 2 },
+      run: { ...ladderRun(77), stage: 2 },
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(newer));
     // This tab's next move must not clobber it.

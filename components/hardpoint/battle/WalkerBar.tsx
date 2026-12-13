@@ -20,6 +20,8 @@ interface WalkerBarProps {
   testId: string;
   /** The Walker's gun chip; left out for a bar with no gun (the guide). */
   gun?: GunState;
+  /** Hits its Scrap Shield will still stop (0.10.0): a steady badge. */
+  shield?: number;
 }
 
 /**
@@ -130,6 +132,7 @@ export default function WalkerBar({
   placeRef,
   testId,
   gun,
+  shield = 0,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   const isHit = fx.some((f) => f.kind === "hit");
@@ -148,7 +151,7 @@ export default function WalkerBar({
       ref={placeRef}
       type="button"
       data-testid={testId}
-      aria-label={`${label}: ${hull} of ${max} hull${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
+      aria-label={`${label}: ${hull} of ${max} hull${shield > 0 ? ", shielded" : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         onTap();
@@ -182,6 +185,14 @@ export default function WalkerBar({
         </span>
       </span>
       {gun && <GunChip state={gun} testId={`${testId}-gun`} />}
+      {shield > 0 && (
+        <span
+          data-testid={`${testId}-shield`}
+          className={`${DISPLAY} pointer-events-none absolute -top-2 left-2 rounded-md border border-[#0b0f14] bg-[#7dd3fc] px-1 text-[9px] leading-tight font-bold tracking-wide text-[#0b0f14] uppercase`}
+        >
+          ⛨ Shield
+        </span>
+      )}
       {preview && (
         <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">
           <span

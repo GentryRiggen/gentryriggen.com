@@ -8,7 +8,7 @@
 import { costOf } from "../battle/cards";
 import type { BattleEvent, BattleState, Side } from "../battle/types";
 import { COMMANDER_VOICES, TRIGGERS, type Trigger } from "./commanderLines";
-import type { CommanderId } from "./commanders";
+import type { Commander, CommanderId } from "./commanders";
 import { mixSeed } from "./run";
 
 export type { Trigger };
@@ -220,6 +220,18 @@ export function lineFor(
     COMMANDER_VOICES[id].lines[trigger],
     mixSeed(seed, TRIGGERS.indexOf(trigger), round, salt)
   );
+}
+
+/**
+ * Their entrance line: an elite fight has its own, when they have any
+ * (0.10.0).
+ */
+export function introLine(commander: Commander, seed: number): string {
+  const elite = COMMANDER_VOICES[commander.id].eliteIntro;
+  if (commander.isElite && elite && elite.length > 0) {
+    return pick(elite, mixSeed(seed, TRIGGERS.indexOf("intro"), 0));
+  }
+  return lineFor(commander.id, "intro", seed, 0);
 }
 
 /** What they say over your loss. */

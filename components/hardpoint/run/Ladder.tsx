@@ -1,4 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import { MODULES, type ModuleId } from "@/lib/hardpoint/run/modules";
 import type { RunState } from "@/lib/hardpoint/run/types";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import {
@@ -9,7 +13,10 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import EliteMark from "./EliteMark";
 import HullBar from "./HullBar";
+import ModuleIcon from "./ModuleIcon";
+import ModuleStrip from "./ModuleStrip";
 
 interface LadderProps {
   run: RunState;
@@ -21,8 +28,9 @@ interface LadderProps {
 type NodeState = "done" | "current" | "locked";
 
 /**
- * The run map: six commanders, the boss at the top, your Walker and deck
- * below, and the button into the next fight.
+ * The run map: six commanders, the boss at the top (elites marked with a
+ * skull, each commander's module beside their hull), your Walker, modules
+ * and deck below, and the button into the next fight.
  */
 export default function Ladder({
   run,
@@ -31,6 +39,7 @@ export default function Ladder({
   onTitle,
 }: LadderProps) {
   const current = COMMANDERS[run.stage];
+  const [reading, setReading] = useState<ModuleId | null>(null);
   const nodes = COMMANDERS.map((commander, i) => ({
     commander,
     index: i,
@@ -81,8 +90,14 @@ export default function Ladder({
                     : state === "done"
                       ? "border-[#7c4204]/70 bg-[#1a1408]/70"
                       : "border-[#334155] bg-[#141b22]/80"
-                } ${commander.isBoss && state !== "current" ? "border-[#7f1d1d]" : ""}`}
+                } ${commander.isBoss && state !== "current" ? "border-[#7f1d1d]" : ""} ${
+                  commander.isElite && state === "locked"
+                    ? "border-[#7f1d1d]/70"
+                    : ""
+                }`}
+                data-elite={commander.isElite}
               >
+                {commander.isElite && <EliteMark isDim={state === "locked"} />}
                 <span
                   className={`relative block size-11 shrink-0 rounded-xl ${
                     state === "locked"
@@ -123,9 +138,22 @@ export default function Ladder({
                     }`}
                   >
                     {commander.isBoss ? "Boss · " : ""}
+                    {commander.isElite ? "Elite · " : ""}
                     {commander.title}
                   </span>
                 </span>
+                {commander.modules.map((id) => (
+                  <span
+                    key={id}
+                    role="img"
+                    aria-label={`Module: ${MODULES[id].name}`}
+                    className={`grid size-8 shrink-0 place-items-center rounded-lg border border-[#7f1d1d] bg-[#0b0f14]/60 ${
+                      state === "locked" ? "opacity-40" : ""
+                    }`}
+                  >
+                    <ModuleIcon id={id} className="size-6" />
+                  </span>
+                ))}
                 <span
                   className={`${DISPLAY} shrink-0 text-right text-xs leading-tight font-bold ${
                     state === "locked" ? "text-[#e6edf0]/35" : "text-[#fca5a5]"
@@ -145,6 +173,24 @@ export default function Ladder({
         >
           “{current.taunt}”
         </p>
+
+        {run.modules.length > 0 && (
+          <div className="flex items-center gap-2">
+            <ModuleStrip
+              modules={run.modules}
+              selected={reading}
+              onTap={(id) => setReading(reading === id ? null : id)}
+            />
+            <p
+              data-testid="hp-module-read"
+              className="min-w-0 flex-1 text-xs leading-snug text-[#e6edf0]/80"
+            >
+              {reading
+                ? `${MODULES[reading].name}: ${MODULES[reading].effect}`
+                : "Your modules. Tap one to read it."}
+            </p>
+          </div>
+        )}
 
         <div className="flex items-stretch gap-2">
           <HullBar

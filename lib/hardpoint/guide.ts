@@ -15,6 +15,7 @@ import {
   unitsCosting,
 } from "./battle/cards";
 import type { OrderId, UnitId } from "./battle/types";
+import { MODULE_PICKS } from "./run/modules";
 import { RUN } from "./run/run";
 
 /** Which enemy slots a pattern reaches, in one plain line. */
@@ -196,4 +197,6 @@ export const GUIDE_NUMBERS = {
   secondPower: RULES.startPower + RULES.secondSidePower,
   gunDamage: RULES.gunDamage,
   patchUp: RUN.patchUp,
+  startModules: MODULE_PICKS.start,
+  eliteModules: MODULE_PICKS.elite,
 } as const;

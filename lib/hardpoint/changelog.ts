@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.10.0",
+    date: "2026-12-13",
+    title: "Modules and elite fights",
+    highlights: [
+      "New: modules. A module is a bonus your Walker keeps for the whole run, like a lucky charm. Twelve to find, each with its own little icon",
+      "Every run starts with a choice of two modules. Pick one before the first fight",
+      "Battles 2 and 4 are now elite fights, marked with a skull on the ladder. Captain Okoro and Colonel Harrow bring tougher decks and bigger Walkers. Beat one and, after your reward, you pick one of three new modules",
+      "Some of the modules: Reinforced Frame (big mechs get 2 extra hull), Hot Barrels (your first shot each turn hits 1 harder), Deep Hand (hold 7 cards and start with one more), Scrap Shield (the first hit on your Walker does nothing), Intel Feed (one enemy lane is watched, and anything that walks into it shows)",
+      "Your modules sit in a small row on the ladder and in battle. Tap one to read what it does. The end of a run lists the ones you had",
+      "Commanders have a module too, shown when they walk in and when you tap their face. Warlord Kessra has a Scrap Shield, so her first hit is free",
+      "Warlord Kessra's deck is a little tougher, to make up for your modules",
+      "Fairer hidden cards: a hidden Stalker that fires is no longer named, whether it gets shot back never gives away a hidden Stalker, and card numbers say nothing about the order you'll draw them",
+      "Bumping into a hidden Stalker now uses up that mech's shot for the turn. It still shows the Stalker",
+    ],
+  },
+  {
     version: "0.9.0",
     date: "2026-12-13",
     title: "Orders",

@@ -63,6 +63,11 @@ export interface CommanderVoice {
   defeat: readonly string[];
   /** Over your loss: one of these. */
   victory: readonly string[];
+  /**
+   * The entrance line when they are an elite fight (0.10.0), in place of
+   * `lines.intro`.
+   */
+  eliteIntro?: readonly string[];
 }
 
 export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
@@ -155,6 +160,11 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   },
   okoro: {
     personality: "Sly trickster",
+    eliteIntro: [
+      "For you, I brought out my very best mirrors.",
+      "No more little tricks. Tonight, the grand illusion.",
+      "You made it this far? Then I stop holding back.",
+    ],
     lines: {
       intro: [
         "Look closely. Is anything here real?",
@@ -329,6 +339,11 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   },
   harrow: {
     personality: "Cold hunter",
+    eliteIntro: [
+      "For this hunt, I brought the heavy rifles.",
+      "I have studied every step you took. Every one.",
+      "No more watching. Tonight I take the trophy.",
+    ],
     lines: {
       intro: [
         "I've been watching you since the gate.",
