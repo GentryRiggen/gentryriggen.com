@@ -6,6 +6,14 @@
  * keeping both ships in a two-ship shot.
  *
  *   node scripts/shipwreck-polish-shots.mjs <baseURL> <before|after> [only]
+ *   node scripts/shipwreck-polish-shots.mjs <baseURL> night [only]
+ *
+ * `night` (1.55.1) takes `NIGHT_SHOTS` instead: the same fixes under the
+ * time button's "storm-night" sky (the Queen Mary's wave, 1.53), saved as
+ * `<OUT>-night/NN-<id>.png`. A shot's `time` is set through the hooks'
+ * `setTime` once the run is computed; `like: false` plays her own physics
+ * in another ship's story (the scene's `&like=0`; for the movie, a save
+ * with `likeStory: false` seeded before the page loads).
  *
  * Needs a running dev server built with `NEXT_PUBLIC_E2E=1` (the movie
  * shots use the game's hooks): `NEXT_PUBLIC_E2E=1 npx next dev --webpack`.
@@ -30,13 +38,14 @@ import sharp from "sharp";
 
 const [baseURL = "http://localhost:3000", phase = "", only = ""] =
   process.argv.slice(2);
-if (phase !== "before" && phase !== "after") {
+if (phase !== "before" && phase !== "after" && phase !== "night") {
   console.error(
-    "usage: node scripts/shipwreck-polish-shots.mjs <baseURL> <before|after> [only]"
+    "usage: node scripts/shipwreck-polish-shots.mjs <baseURL> <before|after|night> [only]"
   );
   process.exit(1);
 }
-const OUT = "/Users/griggen/dev/code/personal/shipwreck-shots/polish";
+const NIGHT = phase === "night";
+const OUT = `/Users/griggen/dev/code/personal/shipwreck-shots/polish${NIGHT ? "-night" : ""}`;
 const CAPTIONS = join(OUT, "captions.txt");
 const IPAD = { width: 1133, height: 744 };
 const PHONE = { width: 390, height: 844 };
@@ -127,16 +136,107 @@ const SHOTS = [
   },
 ];
 
+/** 1.55.0's fixes under the storm at night (1.55.1): only her wave has it. */
+const NIGHT_SHOTS = [
+  {
+    id: "mary-wave",
+    kind: "cinematic",
+    ship: "mary",
+    time: "storm-night",
+    at: "collision",
+    offset: 8,
+    caption:
+      "Queen Mary at the storm at night, the cinematic camera 8 s after the giant wave, at her furthest lean: the night's look the other shots sit in",
+  },
+  {
+    id: "mary-paused",
+    kind: "pausedPair",
+    ship: "mary",
+    time: "storm-night",
+    at: "collision",
+    offset: 8,
+    view: { target: [-120, 0, 0], sea: true, cam: [-140, -170, 60] },
+    caption:
+      "Queen Mary paused at her furthest lean, the storm at night: two frames 2 s apart and their difference ×4 (left to right). She has no way in her wave, so no wake; what moves while paused is the sea's own ripples, and the lightning holds (it runs on shown time)",
+  },
+  {
+    id: "fitzgerald-lifebuoys",
+    kind: "level",
+    ship: "fitzgerald",
+    query: "wreck=mary&like=0",
+    time: "storm-night",
+    at: "end",
+    view: {
+      target: [-95, 0, 0],
+      sea: true,
+      from: { at: "stern-under" },
+      cam: [-45, -35, 9],
+    },
+    // The rings sit at the wide view's left: that corner at 3x pixels.
+    scale: 3,
+    clip: { x: 0, y: 420, width: 300, height: 140 },
+    caption:
+      "Edmund Fitzgerald in the Queen Mary's wave (her own physics: she sinks of her leaking hatches), the storm at night: close on the lifebuoys where she went down (the next shot's lower left corner, rendered at 3x)",
+  },
+  {
+    id: "fitzgerald-lifebuoys-wide",
+    kind: "level",
+    ship: "fitzgerald",
+    query: "wreck=mary&like=0",
+    time: "storm-night",
+    at: "end",
+    view: {
+      target: [-95, 0, 0],
+      sea: true,
+      from: { at: "stern-under" },
+      cam: [-45, -35, 9],
+    },
+    caption: "The same, from further off: the lifebuoys on the dark storm sea",
+  },
+  {
+    id: "heritage-lean",
+    kind: "cinematic",
+    ship: "heritage",
+    query: "wreck=mary&like=0",
+    time: "storm-night",
+    at: "collision",
+    offset: 7,
+    caption:
+      "Herald of Free Enterprise in the Queen Mary's wave (her own physics), the storm at night, the cinematic camera at her furthest lean (122° at 7 s, then back): past her beam ends and back is no roll onto her side, so no roll slow motion or card (rollOver, 1.55.0)",
+  },
+  {
+    id: "mary-day",
+    kind: "level",
+    ship: "mary",
+    time: "storm-day",
+    at: "collision",
+    offset: 8,
+    view: { target: [-120, 0, 0], sea: true, cam: [-140, -170, 60] },
+    caption: "For comparison: the Queen Mary paused as in 02, the storm by day",
+  },
+];
+
 const pad = (n) => String(n).padStart(2, "0");
 const fileFor = (k, id) =>
-  `${pad(phase === "before" ? 2 * k - 1 : 2 * k)}-${phase}-${id}.png`;
+  NIGHT
+    ? `${pad(k)}-${id}.png`
+    : `${pad(phase === "before" ? 2 * k - 1 : 2 * k)}-${phase}-${id}.png`;
+
+/** A shot's sky (`time`), once the run is computed. */
+async function setTimeOf(page, shot) {
+  if (!shot.time) return;
+  await page.evaluate((id) => window.__shipwreck.setTime(id), shot.time);
+  await page.waitForTimeout(1500);
+}
 
 function writeCaption(file, caption) {
   const prev = existsSync(CAPTIONS)
     ? readFileSync(CAPTIONS, "utf8").split("\n").filter(Boolean)
     : [];
   const lines = prev.filter((l) => !l.startsWith(`${file} — `));
-  lines.push(`${file} — ${caption} (${phase})`);
+  lines.push(
+    NIGHT ? `${file} — ${caption}` : `${file} — ${caption} (${phase})`
+  );
   lines.sort();
   writeFileSync(CAPTIONS, lines.join("\n") + "\n");
 }
@@ -370,7 +470,10 @@ async function openUntil(page, url, ready, arg) {
 }
 
 async function openScene(shot) {
-  const page = await browser.newPage({ viewport: shot.viewport ?? IPAD });
+  const page = await browser.newPage({
+    viewport: shot.viewport ?? IPAD,
+    deviceScaleFactor: shot.scale ?? 1,
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   const q = shot.query ? `&${shot.query}` : "";
   await openUntil(
@@ -380,33 +483,44 @@ async function openScene(shot) {
     shot.ship
   );
   await computeAll(page);
+  await setTimeOf(page, shot);
   return page;
 }
 
 async function openMovie(shot) {
   const page = await browser.newPage({ viewport: shot.viewport ?? IPAD });
   page.on("pageerror", (e) => errors.push(e.message));
+  // Her own physics in another ship's story: a save saying so.
+  if (shot.like === false)
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        "shipwreck:v1",
+        JSON.stringify({ v: 2, likeStory: false })
+      )
+    );
   await openUntil(
     page,
     `${baseURL}/shipwreck`,
     () => Boolean(window.__shipwreck?.startMovie),
     null
   );
+  const wreck = shot.wreck ?? shot.ship;
   // One step at a time: each waits for the game to take it.
   await page.evaluate((s) => window.__shipwreck.setShip(s), shot.ship);
   await page.waitForFunction((s) => window.__shipwreck.ship() === s, shot.ship);
-  await page.evaluate((s) => window.__shipwreck.setWreck(s), shot.ship);
+  await page.evaluate((w) => window.__shipwreck.setWreck(w), wreck);
   await page.waitForTimeout(500);
   await page.evaluate(() => window.__shipwreck.startMovie());
   await page.waitForFunction(
-    (s) =>
+    ({ s, w }) =>
       window.__shipwreck?.getState?.().movie === true &&
       window.__shipwreck.getState().ship === s &&
-      window.__shipwreck.getState().wreck === s,
-    shot.ship,
+      window.__shipwreck.getState().wreck === w,
+    { s: shot.ship, w: wreck },
     { timeout: 300000 }
   );
   await computeAll(page);
+  await setTimeOf(page, shot);
   return page;
 }
 
@@ -506,7 +620,10 @@ async function take(shot, file) {
     await settledCamera(page);
     await page.waitForTimeout(3000);
     if (shot.kind === "level") {
-      await page.screenshot({ path: join(OUT, file) });
+      await page.screenshot({
+        path: join(OUT, file),
+        ...(shot.clip ? { clip: shot.clip } : {}),
+      });
       return "";
     }
     // pausedPair: two frames 2 s apart and their difference.
@@ -553,9 +670,9 @@ async function take(shot, file) {
 }
 
 try {
-  const list = SHOTS.map((s, i) => ({ ...s, k: i + 1 })).filter(
-    (s) => !pick || pick.includes(s.id)
-  );
+  const list = (NIGHT ? NIGHT_SHOTS : SHOTS)
+    .map((s, i) => ({ ...s, k: i + 1 }))
+    .filter((s) => !pick || pick.includes(s.id));
   for (const shot of list) {
     const file = fileFor(shot.k, shot.id);
     try {

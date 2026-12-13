@@ -186,6 +186,27 @@ describe("movieChapters", () => {
     );
   });
 
+  it("the Queen Mary's wave: her lean, her roll back, the gale on", () => {
+    // 41° over at 10 s, upright by 40 s (her real night, shorter).
+    const lean: Record<number, number> = { 10: -41, 20: -30, 30: -15 };
+    const t = track([ev("collision", 0), ev("sheltered", 300)], 300, {
+      outcome: "floated",
+    });
+    for (const f of t.frames) f.listDeg = lean[f.t] ?? 0;
+    const cs = words(
+      movieChapters(t, getShip("mary"), {
+        wave: {
+          variant: "real",
+          smashed: false,
+        },
+      })
+    );
+    expect(cs).toContain("She rolls back up!");
+    expect(cs).toContain("The worst is over");
+    expect(cs).toContain("She made it!");
+    expect(cs.length).toBeGreaterThanOrEqual(3);
+  });
+
   it.each(WRECK_IDS.map((id) => [id]))(
     "%s: short, kind words, the first card at the hit",
     (id) => {

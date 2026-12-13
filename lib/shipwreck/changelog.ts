@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.55.1",
+    date: "2026-12-13",
+    title: "The Queen Mary's movie, and the Andrea Doria's drift",
+    highlights: [
+      'The Queen Mary\'s movie now has more chapter cards: "She rolls back up!" as she comes upright after the giant wave, and "The worst is over" as she sails on through the storm. Before, it jumped straight from the wave to "She made it!"',
+      "After the Stockholm hits her, the Andrea Doria now drifts to a stop in about a quarter of an hour, as her story says. Before, she kept drifting slowly for almost an hour",
+    ],
+  },
+  {
     version: "1.55.0",
     date: "2026-12-13",
     title: "The movie, polished",

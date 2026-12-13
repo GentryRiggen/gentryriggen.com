@@ -223,6 +223,17 @@ function chapterFor(
       return p("She leans over", cause === "fire" ? 7 : 6);
     case "on-her-side":
       return cause === "wave" ? null : p("Over on her side", 7);
+    // The giant wave's moments (the Queen Mary's, 1.52). Past her side she
+    // is rolling over: "rolling" and "capsized" have those cards.
+    case "leans-most":
+      if (/past her side/.test(caption)) return null;
+      return /steep as a slide/.test(caption)
+        ? p("She leans way over!", 8)
+        : p("She rocks", 4);
+    case "rolls-back":
+      return p("She rolls back up!", 8);
+    case "steams-on":
+      return p("The worst is over", 6);
     // An air raid.
     case "planes-pass":
       return p("More planes", 5);
