@@ -3,8 +3,11 @@ import {
   SLOTS,
   STARTER_DECK,
   UNITS,
+  backOf,
   canBombard,
+  canDeployAt,
   emptyBoard,
+  frontOf,
   laneOf,
   reachableSlots,
   specsOf,
@@ -18,12 +21,20 @@ import type {
   BattleState,
   Card,
   CardSpec,
+  Lane,
   Mech,
   Side,
   SideState,
   SlotIndex,
+  Target,
 } from "./types";
-import { type BattleView, isHidden, otherSide, publicView } from "./view";
+import {
+  type BattleView,
+  isHidden,
+  isUnseen,
+  otherSide,
+  publicView,
+} from "./view";
 
 /** A Walker's hull going into a battle (a run carries damage between them). */
 export interface WalkerStart {
@@ -196,8 +207,9 @@ export function viewActions(view: BattleView): Action[] {
     if (seenCards.has(kind)) continue;
     seenCards.add(kind);
     for (const slot of SLOTS) {
-      if (!me.board[slot])
+      if (!me.board[slot] && canDeployAt(card.unit, slot)) {
         actions.push({ type: "deploy", card: card.uid, slot });
+      }
     }
   }
   for (const from of SLOTS) {
@@ -221,7 +233,11 @@ export function viewActions(view: BattleView): Action[] {
   return actions;
 }
 
-/** Every legal action for the side to move. Uses public information only. */
+/**
+ * Every legal action for the side to move. Uses public information only, so
+ * an attack may aim past (or bombard through) a Stalker the side can't see:
+ * `apply` then bumps into it instead (see `blockers`).
+ */
 export function legalActions(state: BattleState): Action[] {
   return viewActions(publicView(state, state.active));
 }
@@ -236,7 +252,11 @@ export function isLegal(state: BattleState, action: Action): boolean {
     const me = state.sides[state.active];
     const card = me.hand.find((c) => c.uid === action.card);
     if (!card || state.winner) return false;
-    return UNITS[card.unit].cost <= me.power && !me.board[action.slot];
+    return (
+      UNITS[card.unit].cost <= me.power &&
+      !me.board[action.slot] &&
+      canDeployAt(card.unit, action.slot)
+    );
   }
   return legalActions(state).some((a) => sameAction(a, action));
 }
@@ -278,6 +298,40 @@ function hitMech(
   return true;
 }
 
+/**
+ * Unseen Stalkers that stop an attack the attacker could see no reason not
+ * to make: one guarding the back slot it aimed at, or any in the lane it
+ * tried to bombard through. Empty when the attack goes ahead.
+ */
+function blockers(
+  state: BattleState,
+  action: Extract<Action, { type: "attack" }>
+): SlotIndex[] {
+  const side = state.active;
+  const real = state.sides[otherSide(side)].board;
+  const attacker = state.sides[side].board[action.from] as Mech;
+  const pattern = UNITS[attacker.unit].pattern;
+  const lane = laneOf(action.from);
+  const unseenIn = (slots: SlotIndex[]) =>
+    slots.filter((slot) => {
+      const mech = real[slot];
+      return mech !== null && isUnseen(mech);
+    });
+  if (action.target.kind === "walker") {
+    return canBombard(pattern, lane, real)
+      ? []
+      : unseenIn([frontOf(lane), backOf(lane)]);
+  }
+  const slot = action.target.slot;
+  if (reachableSlots(pattern, lane, real).includes(slot)) return [];
+  return unseenIn([frontOf(laneOf(slot))]);
+}
+
+function blockedLane(action: Extract<Action, { type: "attack" }>): Lane {
+  const target: Target = action.target;
+  return target.kind === "walker" ? laneOf(action.from) : laneOf(target.slot);
+}
+
 function resolveAttack(
   state: BattleState,
   action: Extract<Action, { type: "attack" }>,
@@ -286,9 +340,27 @@ function resolveAttack(
   const side = state.active;
   const foe = otherSide(side);
   const attacker = state.sides[side].board[action.from] as Mech;
+  const def = UNITS[attacker.unit];
+  // Bumped into an unseen Stalker: it shows itself, nothing is spent and
+  // the attacker may pick again (like a deploy refused by "Something is
+  // already there").
+  const blocked = blockers(state, action);
+  if (blocked.length > 0) {
+    events.push({
+      type: "blocked",
+      side,
+      from: action.from,
+      lane: blockedLane(action),
+    });
+    for (const slot of blocked) {
+      reveal(foe, slot, state.sides[foe].board[slot] as Mech, events);
+    }
+    return;
+  }
   const atk = attacker.atk;
   attacker.hasAttacked = true;
-  reveal(side, action.from, attacker, events);
+  // A Stalker fires from the shadows: firing doesn't give it away.
+  if (!def.stealth) reveal(side, action.from, attacker, events);
   events.push({
     type: "attack",
     side,
@@ -302,7 +374,8 @@ function resolveAttack(
   }
   const to = action.target.slot;
   const destroyed = hitMech(state, foe, to, atk, events);
-  if (destroyed) return;
+  // Drones aren't the bay: nothing can shoot back at them.
+  if (destroyed || def.pattern?.remote) return;
   const defender = state.sides[foe].board[to] as Mech;
   const canAnswer = reachableSlots(
     UNITS[defender.unit].pattern,
@@ -317,7 +390,34 @@ function resolveAttack(
     to: action.from,
     damage: defender.atk,
   });
+  // Being hit reveals the attacker, a Stalker too.
   hitMech(state, side, action.from, defender.atk, events);
+}
+
+/**
+ * A just-deployed mech's look down its lane: a Spotter shows every enemy
+ * mech there, a Scout's ping finds Stalkers.
+ */
+function scanLane(
+  state: BattleState,
+  side: Side,
+  slot: SlotIndex,
+  events: BattleEvent[]
+): void {
+  const mech = state.sides[side].board[slot] as Mech;
+  const kind = UNITS[mech.unit].scan;
+  if (!kind) return;
+  const foe = otherSide(side);
+  const board = state.sides[foe].board;
+  const lane = laneOf(slot);
+  const found = [frontOf(lane), backOf(lane)].filter((s) => {
+    const m = board[s];
+    return m !== null && !m.revealed && (kind === "lane" || isUnseen(m));
+  });
+  // A Scout's ping says nothing when it finds nothing.
+  if (kind === "stealth" && found.length === 0) return;
+  events.push({ type: "scan", side, slot, lane, kind });
+  for (const s of found) reveal(foe, s, board[s] as Mech, events);
 }
 
 /**
@@ -352,6 +452,7 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         hasAttacked: false,
       };
       events.push({ type: "deploy", side, slot: action.slot, uid: card.uid });
+      scanLane(next, side, action.slot, events);
       break;
     }
     case "attack":

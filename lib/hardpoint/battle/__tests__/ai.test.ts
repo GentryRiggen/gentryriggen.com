@@ -1,23 +1,30 @@
 import { chooseAction, predictAttack } from "../ai";
-import { UNITS } from "../cards";
+import { UNITS, specsOf } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
 import type { BattleState, Mech, UnitId } from "../types";
 import { isHidden, publicView } from "../view";
 import { aiBot } from "../testing/bots";
 import { battle, mech } from "../testing/fixtures";
 
-/** The same battle with every face-down player mech and card swapped. */
+/**
+ * The same battle with every face-down player mech and card swapped, and
+ * every unseen Stalker moved to another empty slot (or gone).
+ */
 function swapHidden(state: BattleState): BattleState {
   const swap: Partial<Record<UnitId, UnitId>> = {
     scout: "decoy",
     decoy: "scout",
     brawler: "lancer",
     lancer: "brawler",
+    stalker: "spotter",
+    spotter: "stalker",
   };
   const copy = JSON.parse(JSON.stringify(state)) as BattleState;
   const player = copy.sides.player;
-  player.board = player.board.map((m: Mech | null) => {
+  const board = player.board.map((m: Mech | null) => {
     if (!m || m.revealed) return m;
+    // A Stalker isn't face-down, it's unseen: moved below instead.
+    if (m.unit === "stalker" || m.unit === "spotter") return m;
     const unit = swap[m.unit] ?? m.unit;
     return {
       ...m,
@@ -27,6 +34,16 @@ function swapHidden(state: BattleState): BattleState {
       hull: UNITS[unit].hull,
     };
   });
+  const unseen = board.flatMap((m, i) =>
+    m && m.unit === "stalker" && !m.revealed ? [i] : []
+  );
+  for (const from of unseen) {
+    const stalker = board[from];
+    board[from] = null;
+    const to = board.findIndex((m, i) => !m && i !== from);
+    if (to >= 0 && (to + from) % 2 === 0) board[to] = stalker;
+  }
+  player.board = board;
   player.hand = player.hand.map((c) => ({
     ...c,
     unit: swap[c.unit] ?? c.unit,
@@ -34,6 +51,22 @@ function swapHidden(state: BattleState): BattleState {
   player.deck = [...player.deck].reverse();
   return copy;
 }
+
+/** A deck with every new mech in it, for both sides. */
+const MIXED = specsOf([
+  "scout",
+  "scout",
+  "decoy",
+  "stalker",
+  "stalker",
+  "spotter",
+  "spotter",
+  "brawler",
+  "lancer",
+  "dronebay",
+  "dronebay",
+  "artillery",
+]);
 
 describe("publicView", () => {
   it("shows the opponent's face-down mechs as cost only, hand as a count", () => {
@@ -61,22 +94,31 @@ describe("publicView", () => {
 });
 
 describe("AI", () => {
-  it("never reads hidden info: same choices when hidden mechs are swapped", () => {
+  it("never reads hidden info: same choices when hidden mechs are swapped or Stalkers moved", () => {
     let checked = 0;
-    for (let seed = 1; seed <= 40; seed += 1) {
-      let s = newBattle(seed);
+    let withStalker = 0;
+    for (let seed = 1; seed <= 80; seed += 1) {
+      // Half the games bring Stalkers, Spotters and Drone Bays.
+      let s =
+        seed % 2 === 0
+          ? newBattle(seed)
+          : newBattle(seed, { decks: { player: MIXED, enemy: MIXED } });
       while (!s.winner && s.round <= 12) {
         if (s.active === "enemy") {
           const real = aiBot(s);
           expect(aiBot(swapHidden(s))).toEqual(real);
           checked += 1;
+          if (s.sides.player.board.some((m) => m?.unit === "stalker")) {
+            withStalker += 1;
+          }
           s = apply(s, real).state;
         } else {
           s = apply(s, aiBot(s)).state;
         }
       }
     }
-    expect(checked).toBeGreaterThan(200);
+    expect(checked).toBeGreaterThan(400);
+    expect(withStalker).toBeGreaterThan(50);
   });
 
   it("takes lethal when it can", () => {

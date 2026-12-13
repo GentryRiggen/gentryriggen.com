@@ -1,11 +1,13 @@
-import { RULES, UNITS, UNIT_IDS } from "../battle/cards";
+import { RULES, UNITS, UNIT_IDS, type Pattern } from "../battle/cards";
 import {
   GUIDE_NUMBERS,
   cloakedCosts,
   cloakedLine,
   reachLine,
-  reachTag,
+  stealthUnits,
   unitGuides,
+  unitNotes,
+  unitTag,
 } from "../guide";
 import { RUN } from "../run/run";
 
@@ -21,6 +23,7 @@ describe("the How to play guide", () => {
         atk: def.atk,
         hull: def.hull,
         line: reachLine(def.pattern),
+        notes: unitNotes(g.id),
       });
       const reach = !def.pattern
         ? "never"
@@ -37,31 +40,63 @@ describe("the How to play guide", () => {
         .filter((g) => g.reach === reach)
         .map((g) => g.id)
         .sort();
-    expect(by("lane")).toEqual(["brawler", "lancer", "scout"]);
-    expect(by("any")).toEqual(["artillery"]);
+    expect(by("lane")).toEqual([
+      "brawler",
+      "lancer",
+      "scout",
+      "spotter",
+      "stalker",
+    ]);
+    expect(by("any")).toEqual(["artillery", "dronebay"]);
     expect(by("never")).toEqual(["decoy"]);
-    expect(reachTag(UNITS.artillery.pattern)).toBe("ANY LANE");
-    expect(reachTag(UNITS.lancer.pattern)).toBeNull();
+    expect(unitTag("artillery")).toBe("ANY LANE");
+    expect(unitTag("dronebay")).toBe("ANY REVEALED");
+    expect(unitTag("stalker")).toBe("HIDDEN");
+    expect(unitTag("lancer")).toBeNull();
+  });
+
+  it("notes what the new mechs do besides firing", () => {
+    expect(unitNotes("dronebay")).toEqual(["Back row only."]);
+    expect(unitNotes("stalker")[0]).toMatch(
+      /^Hidden: the enemy sees an empty slot/
+    );
+    expect(unitNotes("spotter")[0]).toMatch(/every enemy mech in its lane/);
+    expect(unitNotes("scout")[0]).toMatch(/pings its lane/);
+    expect(unitNotes("brawler")).toEqual([]);
+    expect(reachLine(UNITS.dronebay.pattern)).toBe(
+      "Any lane: any revealed enemy mech, front or back, even past a guard. Nothing can hit back. Can't fire at the Walker."
+    );
+    expect(stealthUnits()).toEqual(["stalker"]);
   });
 
   it("words every reach shape plainly", () => {
+    const base: Pattern = {
+      lanes: "own",
+      ignoresGuard: false,
+      revealedOnly: false,
+      bombards: true,
+      remote: false,
+    };
     expect(reachLine(null)).toMatch(/^Never fires/);
-    expect(reachLine({ lanes: "own", ignoresGuard: false })).toBe(
+    expect(reachLine(base)).toBe(
       "Its own lane only: the front, or the back when the front is empty."
     );
-    expect(reachLine({ lanes: "own", ignoresGuard: true })).toMatch(
+    expect(reachLine({ ...base, ignoresGuard: true })).toMatch(
       /own lane only.*past a guard/i
     );
-    expect(reachLine({ lanes: "any", ignoresGuard: false })).toBe(
+    expect(reachLine({ ...base, lanes: "any" })).toBe(
       "Any lane: the front of any lane, or the back of a lane whose front is empty."
     );
-    expect(reachLine({ lanes: "any", ignoresGuard: true })).toMatch(
+    expect(reachLine({ ...base, lanes: "any", ignoresGuard: true })).toMatch(
       /^Any lane.*past a guard/
     );
   });
 
   it("names what a cloaked card could be from its cost", () => {
-    expect(cloakedCosts()).toEqual([1, 3, 5]);
+    expect(cloakedCosts()).toEqual([1, 2, 3, 4, 5]);
+    // A Stalker never shows a card: a face-down 2 is a Spotter.
+    expect(cloakedLine(2)).toMatch(/^Cloaked: a Spotter\./);
+    expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay\./);
     expect(cloakedLine(1)).toMatch(/^Cloaked: a Scout or a Holo Decoy\./);
     expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);

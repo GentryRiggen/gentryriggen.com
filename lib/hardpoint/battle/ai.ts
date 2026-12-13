@@ -103,14 +103,22 @@ export function predictAttack(
   const defender = foe.board[target.slot];
   if (!defender) return [];
   const options = candidates(defender);
+  const attackerDef = attacker ? UNITS[attacker.unit] : null;
+  // Drones can't be answered at all.
+  const isRemote = !!attackerDef?.pattern?.remote;
+  // Firing reveals the attacker (not a Stalker) before any reply comes.
+  const after = me.board.map((m, i) =>
+    m && i === from && !attackerDef?.stealth ? { ...m, revealed: true } : m
+  );
   return options.map((c) => {
     const def = UNITS[c.unit];
     const destroyed = !def.pattern || c.hull <= damage;
     const answers =
       attacker !== null &&
+      !isRemote &&
       !destroyed &&
       c.atk > 0 &&
-      reachableSlots(def.pattern, laneOf(target.slot), me.board).includes(
+      reachableSlots(def.pattern, laneOf(target.slot), after).includes(
         from as SlotIndex
       );
     const back = answers ? c.atk : 0;
@@ -175,9 +183,17 @@ function scoreAttack(
     }
     score += s * o.weight;
   });
-  // Learning what a face-down card is has some worth; showing yours costs.
+  // Learning what a face-down card is has some worth; showing yours costs
+  // (a Stalker never shows by firing).
   if (isHidden(defender)) score += 0.3;
-  if (attacker && !isHidden(attacker) && !attacker.revealed) score -= 0.15;
+  if (
+    attacker &&
+    !isHidden(attacker) &&
+    !attacker.revealed &&
+    !UNITS[attacker.unit].stealth
+  ) {
+    score -= 0.15;
+  }
   return score;
 }
 
@@ -212,11 +228,20 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
     else if (reachableSlots(pattern, lane, foe.board).length > 0) score += 0.3;
   }
 
-  // Danger: what their board could do to it next turn.
-  const after = me.board.map((m, i) => (i === slot ? ({} as object) : m));
+  // A Spotter's look down the lane: face-down cards there get named, and
+  // an empty-looking lane may hide a Stalker.
+  if (def.scan === "lane") {
+    const there = [frontOf(lane), backOf(lane)].map((s) => foe.board[s]);
+    const hidden = there.filter((m) => m && isHidden(m)).length;
+    score += 0.45 * hidden + (there.some((m) => !m) ? 0.15 : 0);
+  }
+
+  // Danger: what their board could do to it next turn. Nothing can aim at a
+  // Stalker they haven't found.
+  const after = me.board.map((m, i) => (i === slot ? { revealed: false } : m));
   let incoming = 0;
   foe.board.forEach((mech, i) => {
-    if (!mech) return;
+    if (!mech || def.stealth) return;
     const options = candidates(mech);
     for (const c of options) {
       const p = UNITS[c.unit].pattern;

@@ -1,6 +1,6 @@
 import { UNITS, statsOf } from "@/lib/hardpoint/battle/cards";
 import type { Lane, UnitId } from "@/lib/hardpoint/battle/types";
-import { reachTag } from "@/lib/hardpoint/guide";
+import { unitTag } from "@/lib/hardpoint/guide";
 import { DISPLAY } from "../styles";
 import MechArt from "./MechArt";
 import PatternGlyph from "./PatternGlyph";
@@ -44,8 +44,8 @@ export default function MechCard({
   const isDamaged = current < stats.hull;
   const isHand = size === "hand";
   const isLarge = size === "large";
-  /** "ANY LANE" on Artillery: its reach isn't just its own lane. */
-  const tag = reachTag(def.pattern);
+  /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */
+  const tag = unitTag(unit);
   return (
     <div
       className={`relative flex h-full w-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-b from-[#f2f6f8] to-[#c9d4da] text-[#1a2028] ${
