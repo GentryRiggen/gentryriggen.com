@@ -2281,7 +2281,7 @@ async function endCardLean(
   return Number(m![1]);
 }
 
-test('the Queen Mary\'s real afternoon: the giant wave leans her far over, and she ends "She made it!" (1.50)', async ({
+test('the Queen Mary\'s real afternoon: the giant wave leans her far over, and she ends "She made it!" (1.52)', async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -2328,7 +2328,7 @@ test('the Queen Mary\'s real afternoon: the giant wave leans her far over, and s
   expect(errors).toEqual([]);
 });
 
-test("the Queen Mary's What if: a smaller wave leans her less, and she makes it (1.50)", async ({
+test("the Queen Mary's What if: a smaller wave leans her less, and she makes it (1.52)", async ({
   page,
 }) => {
   test.setTimeout(420_000);

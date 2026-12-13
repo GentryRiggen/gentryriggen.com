@@ -78,6 +78,12 @@ export const SLOWMO_HALF = { before: 3, after: 3, speed: 0.5 } as const;
 /** A wave ship's roll-over at ×1: seconds before the wave, after keel up. */
 export const SLOWMO_WAVE = { before: 6, after: 8 } as const;
 /**
+ * A rogue wave she rides out (no keel up: the Queen Mary's, 1.52; the
+ * Poseidon's smaller wave) at ×1: from SLOWMO_WAVE.before before its crest
+ * to this long after it, her lean and her rolls back upright.
+ */
+export const SLOWMO_RIDE_OUT_S = 40;
+/**
  * Any keel up (a `capsized` event): from this long before it to
  * SLOWMO_WAVE.after after, at ×1. One that comes this soon after the
  * first event (the wave ship's roll) starts at the wave instead
@@ -642,7 +648,7 @@ export function speedOnGoingIn(
 
 /** Why the cinematic camera slows down (`SlowMoWindow.why`). */
 export type SlowMoWhy =
-  "hit" | "break" | "funnel" | "plunge" | "capsize" | "seas" | "fall";
+  "hit" | "break" | "funnel" | "plunge" | "capsize" | "wave" | "seas" | "fall";
 
 /** A stretch of shown time the cinematic camera plays at `speed`. */
 export interface SlowMoWindow {
@@ -672,6 +678,8 @@ export interface SlowMoRun {
  * - break, plunge: `SLOWMO_BREAK`, `SLOWMO_PLUNGE`.
  * - funnel: each `funnel-falls` (`SLOWMO_FUNNEL`).
  * - capsize: keel up (`SLOWMO_CAPSIZE`; the wave ship's from the wave).
+ * - wave: a rogue wave (a storm group out of her ride) she rides out with
+ *   no keel up, from just before its crest (`SLOWMO_RIDE_OUT_S`).
  * - seas, fall: a storm ship's (no keel up) big seas through bow-under at
  *   ×1 (`SLOWMO_SEAS`), her parts' fall at ×½ (`SLOWMO_HALF`).
  */
@@ -731,6 +739,11 @@ export function slowMoWindows(
         : capsized - SLOWMO_CAPSIZE.before;
     push(from, capsized + SLOWMO_WAVE.after, "capsize");
   } else if (track.storm) {
+    // A rogue wave she rides out (the group out of her ride): her lean and
+    // her rolls back upright at ×1.
+    for (const g of track.storm.groups ?? [])
+      if (g.ride === false)
+        push(g.t - SLOWMO_WAVE.before, g.t + SLOWMO_RIDE_OUT_S, "wave");
     const first = lands ?? b;
     const last = sternLands ?? s;
     if (first !== null && last !== null)

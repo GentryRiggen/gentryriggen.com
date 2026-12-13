@@ -197,6 +197,8 @@ function chapterFor(
     case "sheltered":
       if (cause === "adrift") return p("Home at last", 9);
       if (cause === "crushed") return p("Free at last!", 9);
+      // The Queen Mary rides out her blow (1.52): her end card's words.
+      if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
       return p("Safe at last", 9);
     case "hatch-fails":

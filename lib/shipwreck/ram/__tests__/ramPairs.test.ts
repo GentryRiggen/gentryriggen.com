@@ -391,51 +391,30 @@ for (const key of [
   "wonder>doria",
 ])
   LIMITED.add(key);
-// The Queen Elizabeth (1.47) as the rammer, at her 28.5 knots: she floors
-// the Lusitania, the Empress, the Carpathia and the Icon-class sisters,
-// sinks the Storstad, the Fitzgerald, the Arizona, the Endurance and the
-// Stockholm, rolls the Heritage keel up, and floats home (about 9,900 t
-// in her bow, 5,100 t into the low ships); into twelve of them her blow
-// reaches the approach limit. As the target, at 16 knots, every bow
-// floods her middle (about 16,900 t) and she floats on.
-const ELIZABETH_SINKS: Partial<Record<ShipId, Fate>> = {
+// The Queen Mary (1.52) as the rammer, at her 28.5 knots and her loaded
+// 1942 78,642 t (heavier than her sister's light 1972 condition): she
+// floors the Lusitania, the Empress, the Carpathia, the Poseidon and the
+// Icon-class ships, sinks the Storstad, the Fitzgerald, the Arizona, the
+// Endurance and the Stockholm, rolls the Heritage keel up, and floats
+// home; into the Fitzgerald, the Poseidon, the Triumph, the Icon-class
+// ships, the Wonder and the Arizona her blow reaches the approach limit.
+// As the target, at 16 knots, every bow floods her middle and she floats
+// on.
+set("mary", {
   lusitania: "floor",
   empress: "floor",
   storstad: "sank",
   fitzgerald: "sank",
   carpathia: "floor",
+  poseidon: "floor",
   icon: "floor",
   legend: "floor",
+  wonder: "floor",
   heritage: "capsized",
   arizona: "sank",
   endurance: "sank",
   stockholm: "sank",
-};
-set("elizabeth", ELIZABETH_SINKS);
-for (const r of SHIP_IDS)
-  if (r !== "elizabeth") FATES[`${r}>elizabeth`] = ["afloat", "afloat"];
-for (const t of [
-  "titanic",
-  "olympic",
-  "storstad",
-  "fitzgerald",
-  "britannic",
-  "poseidon",
-  "triumph",
-  "icon",
-  "legend",
-  "wonder",
-  "asphalt",
-  "arizona",
-])
-  LIMITED.add(`elizabeth>${t}`);
-// The Queen Mary (1.48) as the rammer, at her 28.5 knots: her sister's
-// fates, and she floats home (about 12,100 t in her bow, 4,300 t into the
-// low ships); into the Fitzgerald, the Poseidon, the Triumph, the
-// Icon-class ships, the Wonder and the Arizona her blow reaches the
-// approach limit. As the target, at 16 knots, every bow floods her middle
-// (up to 25,500 t) and she floats on.
-set("mary", ELIZABETH_SINKS);
+});
 for (const r of SHIP_IDS)
   if (r !== "mary") FATES[`${r}>mary`] = ["afloat", "afloat"];
 for (const t of [
