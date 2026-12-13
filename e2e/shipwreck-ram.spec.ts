@@ -321,6 +321,91 @@ test("an aimed blow: twisted shallow, at half speed, plays to an end", async ({
   expect(errors).toEqual([]);
 });
 
+test("on a phone held upright the turn handle never covers a word, and Go is on screen", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.evaluate(() => window.__shipwreck!.setWreck!("olympic"));
+  await page.evaluate(() => window.__shipwreck!.setRammer!("fitzgerald"));
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.rammer!()))
+    .toBe("fitzgerald");
+  await page.getByTestId("shipwreck-what-if").click();
+  const aim = page.getByTestId("shipwreck-ram-aim");
+  await expect(aim).toBeVisible();
+  const arrow = page.getByTestId("shipwreck-ram-aim-arrow");
+  const twist = page.getByTestId("shipwreck-ram-aim-twist");
+
+  // Go is on screen without scrolling.
+  const go = await page.getByTestId("shipwreck-go").boundingBox();
+  expect(go).not.toBeNull();
+  expect(go!.y + go!.height).toBeLessThanOrEqual(844);
+
+  // Every corner of the aim: both sides, her two end rooms and the middle,
+  // the shallowest, square and steepest angles.
+  for (const sideKey of ["ArrowUp", "ArrowDown"]) {
+    for (const roomKey of ["Home", "End", null]) {
+      await arrow.focus();
+      await arrow.press(sideKey);
+      if (roomKey) await arrow.press(roomKey);
+      for (const angleKeys of [
+        ["Home"],
+        ["End"],
+        ["Home", ...Array(14).fill("ArrowRight")],
+      ]) {
+        await twist.focus();
+        for (const k of angleKeys) await twist.press(k);
+        await expect(aim).not.toHaveAttribute("data-stale", "true");
+        const where = await aim.getAttribute("data-angle");
+        const hit = await page.evaluate(() => {
+          const box = (el: Element) => el.getBoundingClientRect();
+          const svg = document.querySelector(
+            '[data-testid="shipwreck-ram-aim"] svg'
+          )!;
+          const handle = box(
+            document.querySelectorAll(
+              '[data-testid="shipwreck-ram-aim-twist"] circle'
+            )[1]
+          );
+          const words = [
+            ...svg.querySelectorAll("text"),
+            ...document.querySelectorAll(
+              '[data-testid="shipwreck-editor"] p, [data-testid="shipwreck-editor"] h1'
+            ),
+          ].map(box);
+          const s = box(svg);
+          const overlaps = words.filter(
+            (w) =>
+              w.width > 0 &&
+              handle.left < w.right &&
+              w.left < handle.right &&
+              handle.top < w.bottom &&
+              w.top < handle.bottom
+          ).length;
+          return {
+            size: handle.width,
+            inside:
+              handle.top >= s.top - 0.5 &&
+              handle.bottom <= s.bottom + 0.5 &&
+              handle.left + handle.width / 2 >= s.left - 0.5 &&
+              handle.right - handle.width / 2 <= s.right + 0.5,
+            overlaps,
+          };
+        });
+        expect(hit.size, `handle at ${where}°`).toBeGreaterThanOrEqual(44);
+        expect(hit.inside, `handle at ${where}° in the picture`).toBe(true);
+        expect(hit.overlaps, `handle at ${where}° over words`).toBe(0);
+      }
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test("the Titanic bumps into the Fitzgerald: she sinks, and her wreck can be dived", async ({
   page,
   browserName,

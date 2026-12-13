@@ -870,7 +870,7 @@ export default function WhatIfEditor({
               <li
                 key={goal}
                 data-won={won}
-                className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold sm:text-base ${
+                className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold sm:min-h-11 sm:text-base ${
                   won
                     ? "border-amber-300/60 bg-amber-300/20 text-amber-50"
                     : "border-white/15 bg-slate-900/80 text-slate-100"
@@ -1257,12 +1257,14 @@ export default function WhatIfEditor({
         {ram && (
           <div
             data-testid="whatif-ram"
-            className="flex flex-wrap items-center justify-center gap-3"
+            // On a phone the four groups pack into two rows: side and
+            // moving, then speed and sea (1.56.1).
+            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 sm:gap-3"
           >
             <div
               role="radiogroup"
               aria-label="Which side her bow hits"
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-1 sm:gap-1.5"
             >
               {RAM_SIDES.map((o) => (
                 <button
@@ -1273,7 +1275,7 @@ export default function WhatIfEditor({
                   aria-label={o.aria}
                   data-testid={`whatif-ram-side-${o.id}`}
                   onClick={() => setRamSide(o.id)}
-                  className={`min-h-14 touch-manipulation rounded-full border px-4 text-base font-semibold ${
+                  className={`min-h-11 touch-manipulation rounded-full border px-2.5 text-sm font-semibold sm:min-h-14 sm:px-4 sm:text-base ${
                     ramSide === o.id
                       ? "border-sky-300 bg-sky-500 text-white"
                       : "border-white/15 bg-slate-900/80 text-slate-200"
@@ -1286,7 +1288,7 @@ export default function WhatIfEditor({
             <div
               role="radiogroup"
               aria-label={`Is the ${shortNameOf(spec)} moving?`}
-              className="flex items-center gap-1.5"
+              className="flex items-center gap-1 sm:gap-1.5"
             >
               {[false, true].map((stop) => (
                 <button
@@ -1301,7 +1303,7 @@ export default function WhatIfEditor({
                   }
                   data-testid={`whatif-ram-${stop ? "stopped" : "steaming"}`}
                   onClick={() => setRamStopped(stop)}
-                  className={`min-h-14 touch-manipulation rounded-full border px-4 text-base font-semibold ${
+                  className={`min-h-11 touch-manipulation rounded-full border px-2.5 text-sm font-semibold sm:min-h-14 sm:px-4 sm:text-base ${
                     ramStopped === stop
                       ? "border-sky-300 bg-sky-500 text-white"
                       : "border-white/15 bg-slate-900/80 text-slate-200"
@@ -1520,10 +1522,25 @@ export default function WhatIfEditor({
             )}
           </div>
 
-          <div className="flex items-center justify-center gap-4">
+          <div
+            data-testid="shipwreck-go-row"
+            className={
+              ram
+                ? // A phone held upright: Go stays at the bottom while the
+                  // rest scrolls (the editor pads by the safe area, and a
+                  // sticky row stops above that padding). Not on a phone on
+                  // its side: there it would sit over the aim picture.
+                  "z-10 flex items-center justify-center gap-4 max-sm:sticky max-sm:bottom-0 max-sm:self-center max-sm:rounded-full max-sm:bg-slate-950/80 max-sm:py-1 max-sm:pl-4 max-sm:pr-1 max-sm:shadow-lg max-sm:shadow-black/40 max-sm:backdrop-blur-md"
+                : "flex items-center justify-center gap-4"
+            }
+          >
             <p
               data-testid="shipwreck-hole-count"
-              className="text-xl font-semibold text-white"
+              className={
+                ram
+                  ? "min-w-0 text-lg font-semibold leading-tight text-white sm:text-xl"
+                  : "text-xl font-semibold text-white"
+              }
             >
               {count}
             </p>
@@ -1579,7 +1596,9 @@ export default function WhatIfEditor({
                                       : { ids }
                 )
               }
-              className={`${PRIMARY} min-w-36 disabled:cursor-not-allowed disabled:opacity-40`}
+              className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${
+                ram ? "min-w-28 sm:min-w-36" : "min-w-36"
+              }`}
             >
               Go
               <Icon name="go" className="size-7" />
