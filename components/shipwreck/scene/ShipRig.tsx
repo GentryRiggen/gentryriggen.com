@@ -63,6 +63,9 @@ import { walkHullPower } from "./walkCamera";
 
 /** Seconds between the points of a turning ship's wake (8 points: 140 s). */
 const WAKE_STEP_S = 20;
+/** Her wake is drawn in full from this starting speed (m/s, 8 knots);
+ *  slower, in proportion (every steamer in the game starts faster). */
+export const WAKE_FULL_MS = 4;
 
 /** Warm-up frames for the split model (drawn under the whole ship). */
 const WARM_FRAMES = 3;
@@ -711,9 +714,11 @@ export default function ShipRig({
         scratch.pathP[2] = spec.draught;
         sternUp = shipToThreeInto(now, scratch.pathP, scratch.lamp)[1] > -4;
       }
-      wake.amount = steaming
-        ? 1
-        : Math.min(1, speed / way.startMs) * (sternUp ? 1 : 0);
+      // A slow ship's wake is faint (the Vasa's 2 knots under sail): full
+      // from `WAKE_FULL_MS` up, which every steamer's speed is.
+      wake.amount =
+        (steaming ? 1 : Math.min(1, speed / way.startMs) * (sternUp ? 1 : 0)) *
+        Math.min(1, way.startMs / WAKE_FULL_MS);
       wake.length = Math.max(
         steaming ? 900 : 0,
         Math.min(900, Math.hypot(now.x - start.x, now.y - start.y))

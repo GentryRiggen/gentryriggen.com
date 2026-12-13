@@ -346,6 +346,12 @@ export interface PlaybackState {
    * are open: the captions' words. Null for the other stories.
    */
   fireRun: { water: FireWater; seaCocks: boolean } | null;
+  /**
+   * A wind ship's run (the Vasa's afternoon): whether the gusts blow
+   * (`SimOptions.gusts`), so the scene shows them on the water and the
+   * sound blows them. Null for the other stories.
+   */
+  windRun: { gusts: boolean } | null;
   /** Water over the selected place's floor (m), updated by the scene. */
   placeWaterM: number;
   /** The last computed frame's time (s); playback and seeks stop here. */
@@ -609,6 +615,7 @@ const INITIAL: PlaybackState = {
   rammerTrack: null,
   waveRun: null,
   fireRun: null,
+  windRun: null,
   placeWaterM: 0,
   computedT: 0,
   done: false,
@@ -1247,6 +1254,10 @@ export function createPlaybackStore(
                   seaCocks: !likeStory && run.seaCocks === true,
                 }
               : null,
+          windRun:
+            spec.cause === "gust"
+              ? { gusts: likeStory || run.gusts !== false }
+              : null,
           computedT: 0,
           done: false,
           progress: 0,
@@ -1286,6 +1297,7 @@ export function createPlaybackStore(
           rammerTrack: null,
           waveRun: null,
           fireRun: null,
+          windRun: null,
           computedT: 0,
           done: false,
           progress: 0,

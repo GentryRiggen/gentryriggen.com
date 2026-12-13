@@ -7,6 +7,7 @@ import { BOW_CRUSH_GLSL } from "../rammerCrush";
 import { ILE_LIGHT_GLSL } from "../DoriaScene";
 import { FIRE_GLSL } from "../FireAtPier";
 import { SKYLINE_GLSL } from "../Pier88";
+import { VASA_WIND_GLSL } from "../VasaWind";
 import { waterShaders } from "../../interior/water";
 import {
   carShaders,
@@ -68,6 +69,11 @@ const SHADERS: Record<string, string> = {
   "hose arc fragment": FIRE_GLSL.arcFragment,
   "skyline vertex": SKYLINE_GLSL.vertex,
   "skyline fragment": SKYLINE_GLSL.fragment,
+  // The Vasa's gusts on the water and her salute's smoke.
+  "vasa gust water vertex": VASA_WIND_GLSL.waterVertex,
+  "vasa gust water fragment": VASA_WIND_GLSL.waterFragment,
+  "vasa salute vertex": VASA_WIND_GLSL.puffVertex,
+  "vasa salute fragment": VASA_WIND_GLSL.puffFragment,
   // 1.18: her glass cars' own light, on her modern metal.
   ...(() => {
     const metal = roomShaders("metal", 26);
