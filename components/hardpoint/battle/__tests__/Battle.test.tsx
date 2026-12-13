@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
-import Battle from "../Battle";
+import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
   it("deploys a tapped card into a glowing slot, ready next turn", () => {
@@ -170,5 +170,20 @@ describe("Battle: reading the board", () => {
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
       "Cloaked: a Spotter."
     );
+  });
+});
+
+describe("gunState", () => {
+  it("shows each side's gun for that side's own turn", () => {
+    const s = battle();
+    s.sides.enemy.gunUsed = true;
+    // The enemy fired on its turn: on the player's turn it reads "fired",
+    // never "used" (it's ready again on the enemy's next turn).
+    expect(gunState(s, "enemy")).toBe("fired");
+    expect(gunState(s, "player")).toBe("available");
+    s.active = "enemy";
+    expect(gunState(s, "enemy")).toBe("used");
+    s.sides.player.gunUsed = true;
+    expect(gunState(s, "player")).toBe("fired");
   });
 });

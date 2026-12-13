@@ -18,16 +18,18 @@ interface WalkerBarProps {
   onTap: () => void;
   placeRef: (el: HTMLElement | null) => void;
   testId: string;
-  /** Your own Walker's gun chip; left out on the enemy's bar. */
+  /** The Walker's gun chip; left out for a bar with no gun (the guide). */
   gun?: GunState;
 }
 
 /**
  * The Walker gun chip, state only (no glow asking to be used). available: it
  * hasn't fired this turn; armed: you tapped it and are picking a target;
- * used: it fired this turn.
+ * used: it fired this turn (its own side's turn); fired: it fired on its
+ * side's last turn and is ready again on the next (seen during the other
+ * side's turn).
  */
-export type GunState = "available" | "armed" | "used";
+export type GunState = "available" | "armed" | "used" | "fired";
 
 const GUN_CHIP: Record<GunState, { text: string; className: string }> = {
   available: {
@@ -42,12 +44,17 @@ const GUN_CHIP: Record<GunState, { text: string; className: string }> = {
     text: "used",
     className: "border-[#475569] bg-[#0b0f14]/60 text-[#94a3b8]",
   },
+  fired: {
+    text: "fired",
+    className: "border-[#7c4204]/70 bg-[#0b0f14]/60 text-[#e6edf0]/75",
+  },
 };
 
 const GUN_WORDS: Record<GunState, string> = {
   available: "gun available",
   armed: "gun aiming",
   used: "gun used this turn",
+  fired: "gun fired last turn, ready again next turn",
 };
 
 interface GunChipProps {

@@ -47,7 +47,7 @@ import {
   placeKey,
   targetsFor,
 } from "./targeting";
-import WalkerBar from "./WalkerBar";
+import WalkerBar, { type GunState } from "./WalkerBar";
 
 interface BattleProps {
   /** Where to start: a new battle, or one restored from the save. */
@@ -138,6 +138,16 @@ function infoLine(
   }
   // The same words every turn: the game doesn't point at moves.
   return "Your turn. Tap anything to read it.";
+}
+
+/**
+ * A Walker gun chip, for that side's own turn: "used" while it is that
+ * side's turn and the gun has fired; "fired" (it shot last turn, and is
+ * ready again on its next one) while the other side moves.
+ */
+export function gunState(battle: BattleState, side: Side): GunState {
+  if (!battle.sides[side].gunUsed) return "available";
+  return battle.active === side ? "used" : "fired";
 }
 
 /** Line colours: yours amber, theirs red; return shots thinner. */
@@ -779,7 +789,7 @@ export default function Battle({
             preview={enemyWalkerTarget?.preview ?? null}
             fx={fxFor(placeKey("enemy", "walker"))}
             onTap={handleEnemyWalker}
-            gun={enemy.gunUsed ? "used" : "available"}
+            gun={gunState(battle, "enemy")}
             placeRef={placeRef(placeKey("enemy", "walker"))}
             testId="hp-walker-enemy"
           />
@@ -824,11 +834,7 @@ export default function Battle({
             isEnemy={false}
             isTarget={false}
             gun={
-              selection?.kind === "gun"
-                ? "armed"
-                : player.gunUsed
-                  ? "used"
-                  : "available"
+              selection?.kind === "gun" ? "armed" : gunState(battle, "player")
             }
             preview={null}
             fx={fxFor(placeKey("player", "walker"))}
