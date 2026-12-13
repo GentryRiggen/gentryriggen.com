@@ -9,9 +9,11 @@ import {
   DECK_NAME_MAX,
   SAVE_KEY,
   SAVE_SCHEMA,
+  cleanDeckName,
   emptySave,
   loadSave,
   parseSaveSalvaging,
+  presetSlot,
   writeSave,
   type SaveData,
   type StorageLike,
@@ -40,6 +42,8 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
     },
   };
 }
+
+const NO_WINS = { won: 0, lost: 0 };
 
 /** The preset decks, as a new save holds them. */
 const PRESET_SLOTS = STARTER_DECKS.map((p) => ({
@@ -419,7 +423,8 @@ describe("hardpoint save (decks and battles)", () => {
     const cut = text.slice(0, text.indexOf('"match"') + 40);
     const storage = memory({ [SAVE_KEY]: cut });
     const loaded = loadSave(7, storage);
-    expect(loaded.notice).toBe("reset");
+    // Every deck slot was picked out, so it was repaired, not reset.
+    expect(loaded.notice).toBe("repaired");
     expect(loaded.save).toEqual({
       ...emptySave(),
       settings: save.settings,
@@ -432,6 +437,78 @@ describe("hardpoint save (decks and battles)", () => {
       },
     });
     expect(storage.data[`${CORRUPT_PREFIX}:7`]).toBe(cut);
+  });
+
+  it("keeps custom decks from a save cut off mid-write", () => {
+    const save: SaveData = {
+      ...midBattle(),
+      decks: [
+        { name: 'Tin "Can"', cards: ["scout", "scout"], record: NO_WINS },
+        { name: "Second", cards: ["decoy"], record: NO_WINS },
+        { name: "Third", cards: [], record: NO_WINS },
+      ],
+    };
+    const text = JSON.stringify(save);
+    const cut = text.slice(0, text.indexOf('"match"') + 40);
+    const loaded = loadSave(7, memory({ [SAVE_KEY]: cut }));
+    expect(loaded.notice).toBe("repaired");
+    expect(loaded.save.decks.map((d) => [d.name, d.cards])).toEqual([
+      ['Tin "Can"', ["scout", "scout"]],
+      ["Second", ["decoy"]],
+      ["Third", []],
+    ]);
+  });
+
+  it("says the decks were reset when it can't pick them out", () => {
+    const save: SaveData = {
+      ...emptySave(),
+      decks: [
+        { name: "Mine", cards: ["scout"], record: NO_WINS },
+        { name: "Lost", cards: ["decoy"], record: NO_WINS },
+        presetSlot(2),
+      ],
+    };
+    const text = JSON.stringify(save);
+    // Cut inside the second slot: the first survives, the rest are presets.
+    const cut = text.slice(0, text.indexOf('"Lost"') + 3);
+    const loaded = loadSave(7, memory({ [SAVE_KEY]: cut }));
+    expect(loaded.notice).toBe("reset");
+    expect(loaded.save.decks[0]).toMatchObject({
+      name: "Mine",
+      cards: ["scout"],
+    });
+    expect(loaded.save.decks.slice(1)).toEqual(PRESET_SLOTS.slice(1));
+  });
+
+  it("keeps custom decks from a JSON object that isn't a save", () => {
+    const decks = [
+      { name: "A", cards: ["scout"], record: { won: 2, lost: 1 } },
+      { name: "B", cards: ["decoy"], record: NO_WINS },
+      { name: "C", cards: [], record: NO_WINS },
+    ];
+    const loaded = loadSave(
+      1,
+      memory({ [SAVE_KEY]: JSON.stringify({ v: 9, decks }) })
+    );
+    expect(loaded.notice).toBe("repaired");
+    expect(loaded.save.decks).toEqual(decks);
+  });
+
+  it("says the decks were reset when a parsed slot is damaged", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.decks[1] = { name: 5, cards: "junk" };
+    const loaded = loadSave(1, memory({ [SAVE_KEY]: JSON.stringify(raw) }));
+    expect(loaded.notice).toBe("decksReset");
+    expect(loaded.save.decks).toEqual(PRESET_SLOTS);
+  });
+
+  it("cuts a long deck name by characters, never through an emoji", () => {
+    const name = "Mech squad 🤖🤖🤖🤖🤖🤖";
+    const clean = cleanDeckName(name, "Fallback");
+    expect(Array.from(clean)).toHaveLength(DECK_NAME_MAX);
+    expect(clean).toBe("Mech squad 🤖🤖🤖🤖🤖");
+    expect(clean).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    expect(cleanDeckName("   ", "Fallback")).toBe("Fallback");
   });
 
   it("keeps the old best run and counts from a runs-era JSON it can't read", () => {

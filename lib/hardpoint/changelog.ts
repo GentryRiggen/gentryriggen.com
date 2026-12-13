@@ -15,6 +15,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.13.1",
+    date: "2026-12-13",
+    title: "Polish",
+    highlights: [
+      "Fixed: a bonus star from a win streak could promote you on its own. Now it fills your stars up to 3, and you still need one more win to be promoted",
+      "A Strider that steps turns face up. A cloaked card that moves could only be a Strider anyway, so now that's the rule",
+      "On a phone, your deck shows above the cards while you build it, so you can see what's in it without scrolling",
+      "The commander's lines sit beside their picture, so they don't cover your opponent's cards",
+      "Barrage and Scan outline the whole lane you aim at",
+      "A card someone plays shows smaller, at their side of the board, so it doesn't hide the battle",
+      "Tidier cards on the board, and the help line under your Walker never gets cut off halfway",
+      "The ranked screen and the deck builder fit an iPad better",
+      "If your save gets damaged, your own decks are kept when they can be. If they can't, the title says your decks were reset",
+      "Starting a battle twice by accident no longer throws away the one you're in",
+    ],
+  },
+  {
     version: "0.13.0",
     date: "2026-12-13",
     title: "Ranked",

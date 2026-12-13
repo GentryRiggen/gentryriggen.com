@@ -122,14 +122,15 @@ should be generic enough that the theme can widen later.
 - **Cloaked and costs:** a Stalker is never face-down (it is unseen or
   revealed), so a face-down 2 is a Spotter or a Strider and a face-down 4
   a Drone Bay. A face-down 2 that steps is a Strider: the card back slides,
-  so stepping gives that away (accepted; the Strider is the only mover).
+  so since 0.13.1 a step reveals it (the leak became the rule).
 - **Legs and the Strider (0.7.0, a card since 0.12.0):** Legs was an
   upgrade track in runs; now it is built into one card, the **Strider**
   (Assault, cost 2, 2/3, hits like a Scout). Once a turn a Strider may step
   to an adjacent **empty** slot of its own: left or right in its row, or
   front/back in its lane (never diagonal). It costs no power, can come
   before or after its attack, and not on the turn it is deployed.
-  Stepping reveals nothing (deploy scans happen only on deploy). In the
+  Stepping reveals the Strider (0.13.1; deploy scans still happen only on
+  deploy). In the
   battle: tap it, the slots it can step to show a steady dashed MOVE
   outline (apart from the attack targets), tap one; it stays picked up to
   fire. Cards show a LEGS badge.
@@ -280,8 +281,10 @@ ranks.ts` (pure, `ranks.test.ts` covers every rule).
   so one win doesn't bounce you straight back up). **Floors:** Recruit,
   Sergeant, Captain and General; once reached you never drop below one.
   **Streak:** the third win in a row and every win after it while the
-  streak lasts earns +1 bonus star, below Colonel only. Bonus stars carry
-  past a promotion. **Warlord** is the top: each win adds a Warlord
+  streak lasts earns +1 bonus star, below Colonel only. The bonus fills
+  stars up to 3 but never promotes on its own (0.13.1): promotion always
+  takes a win at 3 stars. It does land on the new rank when the win itself
+  promoted. **Warlord** is the top: each win adds a Warlord
   victory; stars still count there (cap 3) and a loss on 0 drops you to
   General.
 - **Opponents by rank:** Brix (Recruit, Private), Okoro (Corporal), Rook

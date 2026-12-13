@@ -88,9 +88,11 @@ function recordLine(stats: Stats): string | null {
 export function noticeLine(notice: SaveNotice): string {
   switch (notice) {
     case "reset":
-      return "Your save couldn't be read, so it started fresh. Your stats were kept where they could be.";
+      return "Your save couldn't be read, so it started fresh. Your decks were reset; your stats and rank were kept where they could be.";
     case "repaired":
       return "Part of your save couldn't be read, so it was repaired.";
+    case "decksReset":
+      return "Part of your save couldn't be read, so it was repaired. Your decks were reset.";
     case "retired":
       return "Runs are retired: build your own deck now. Your stats are kept.";
     case "unsaved":

@@ -98,8 +98,8 @@ export interface Stats {
 }
 
 /**
- * The best run from before 0.12.0 (runs are retired), kept for the ranked
- * ladder to come.
+ * The best run from before 0.12.0 (runs are retired). It placed the player
+ * on the ranked ladder when 0.13.0 came in (`startingRanked`).
  */
 export interface LegacyBestRow {
   won: boolean;
@@ -340,35 +340,51 @@ function parseRecord(v: unknown): WinLoss {
   return { won: int(o.won, 0, BIG, 0), lost: int(o.lost, 0, BIG, 0) };
 }
 
-/** A deck name: trimmed, single spaced, at most `DECK_NAME_MAX` long. */
+/**
+ * A deck name: trimmed, single spaced, at most `DECK_NAME_MAX` characters
+ * (counted in code points, so an emoji is never cut in half).
+ */
 export function cleanDeckName(name: string, fallback: string): string {
-  const clean = name.replace(/\s+/g, " ").trim().slice(0, DECK_NAME_MAX);
+  const spaced = name.replace(/\s+/g, " ").trim();
+  const clean = Array.from(spaced).slice(0, DECK_NAME_MAX).join("").trim();
   return clean || fallback;
 }
 
+/** One stored deck slot, or null if it can't be read. */
+function parseDeckSlot(v: unknown, i: number): DeckSlot | null {
+  const cards = isObj(v) ? parseDeckList(v.cards) : null;
+  if (!isObj(v) || !cards || typeof v.name !== "string") return null;
+  return {
+    name: cleanDeckName(v.name, presetSlot(i).name),
+    cards,
+    record: parseRecord(v.record),
+  };
+}
+
+interface ParsedDecks {
+  decks: DeckSlot[];
+  skipped: number;
+  /** At least one slot went back to its preset. */
+  isReset: boolean;
+}
+
 /**
- * The stored deck slots. A damaged slot becomes its preset again (and
- * counts as skipped); a deck that breaks the rules is kept as it is (the
- * builder shows what to fix).
+ * The stored deck slots. A damaged or missing slot becomes its preset
+ * again (and counts as skipped); a deck that breaks the rules is kept as it
+ * is (the builder shows what to fix).
  */
-function parseDecks(v: unknown): { decks: DeckSlot[]; skipped: number } {
+function parseDecks(v: unknown): ParsedDecks {
   const stored = Array.isArray(v) ? v : [];
   let skipped = stored.length === DECK_SLOTS ? 0 : 1;
+  let isReset = false;
   const decks = Array.from({ length: DECK_SLOTS }, (_, i): DeckSlot => {
-    const slot = stored[i];
-    const preset = presetSlot(i);
-    const cards = isObj(slot) ? parseDeckList(slot.cards) : null;
-    if (!isObj(slot) || !cards || typeof slot.name !== "string") {
-      if (i < stored.length) skipped += 1;
-      return preset;
-    }
-    return {
-      name: cleanDeckName(slot.name, preset.name),
-      cards,
-      record: parseRecord(slot.record),
-    };
+    const slot = parseDeckSlot(stored[i], i);
+    if (slot) return slot;
+    if (i < stored.length) skipped += 1;
+    isReset = true;
+    return presetSlot(i);
   });
-  return { decks, skipped };
+  return { decks, skipped, isReset };
 }
 
 function parseVs(v: unknown): Record<CommanderId, WinLoss> {
@@ -437,6 +453,8 @@ export interface ParsedSave {
    * retired (any run in progress ended). Back the original up.
    */
   retired: boolean;
+  /** A deck slot couldn't be read and went back to its preset. */
+  decksReset: boolean;
 }
 
 /** A schema 5 or older save: runs retired, presets in, stats kept. */
@@ -460,6 +478,8 @@ function fromRuns(raw: Json): ParsedSave {
     skipped: 0,
     newer: false,
     retired: raw.run != null || runsStarted > 0 || legacyBestRow !== null,
+    // Runs had no decks of their own: the presets are new, not a reset.
+    decksReset: false,
   };
 }
 
@@ -469,7 +489,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   const schema = int(raw.schema, 1, BIG, 1);
   // Before decks (0.12.0, schema 6) a save played runs.
   if (schema < 6) return fromRuns(raw);
-  const { decks, skipped: badDecks } = parseDecks(raw.decks);
+  const {
+    decks,
+    skipped: badDecks,
+    isReset: decksReset,
+  } = parseDecks(raw.decks);
   let skipped = badDecks;
   const match = raw.match == null ? null : parseMatch(raw.match);
   if (raw.match != null && !match) skipped += 1;
@@ -506,6 +530,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     skipped,
     newer: schema > SAVE_SCHEMA,
     retired: false,
+    decksReset,
   };
 }
 
@@ -557,14 +582,19 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
  * Something the player should hear about the save, in one calm line on the
  * title screen:
  * - "reset": the stored save couldn't be read at all; a fresh one started
- *   (the stats and settings are kept when they can be picked out).
- * - "repaired": parts couldn't be read and were dropped or rebuilt.
+ *   with the preset decks (the stats, settings and rank are kept when they
+ *   can be picked out).
+ * - "repaired": parts couldn't be read and were dropped or rebuilt; every
+ *   deck was kept.
+ * - "decksReset": parts couldn't be read, and a deck among them went back
+ *   to its preset.
  * - "retired": a save from the runs era (before 0.12.0); runs are gone, the
  *   stats are kept and the preset decks are in.
  * - "unsaved": progress can't be written (storage full or blocked).
  * - "newer": written by a newer build; played but never written over.
  */
-export type SaveNotice = "reset" | "repaired" | "retired" | "unsaved" | "newer";
+export type SaveNotice =
+  "reset" | "repaired" | "decksReset" | "retired" | "unsaved" | "newer";
 
 export interface LoadResult {
   save: SaveData;
@@ -584,12 +614,40 @@ function scrapeInt(text: string, key: string): number | undefined {
 }
 
 /**
- * What can still be kept from a save that won't parse as one: the stats,
- * the old best run and the settings. Reads a JSON object's fields, or picks
- * them out of the raw text when it isn't JSON at all. The decks go back to
- * the presets.
+ * The deck slots picked out of damaged text, in order: each `{"name": ...,
+ * "cards": [...]}` after `"decks"` (the shape `writeSave` stores).
  */
-export function salvageScraps(raw: unknown, text: string): SaveData {
+function scrapeDecks(text: string): unknown[] {
+  const at = text.search(/"decks"\s*:\s*\[/);
+  if (at < 0) return [];
+  const slot =
+    /\{\s*"name"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"cards"\s*:\s*(\[[^\]]*\])/g;
+  slot.lastIndex = at;
+  const found: unknown[] = [];
+  for (let m = slot.exec(text); m && found.length < DECK_SLOTS;) {
+    try {
+      found.push({ name: JSON.parse(m[1]), cards: JSON.parse(m[2]) });
+    } catch {
+      break;
+    }
+    m = slot.exec(text);
+  }
+  return found;
+}
+
+export interface Scraps {
+  save: SaveData;
+  /** A deck slot couldn't be picked out and went back to its preset. */
+  decksReset: boolean;
+}
+
+/**
+ * What can still be kept from a save that won't parse as one: the deck
+ * slots, the stats, the rank, the old best run and the settings. Reads a
+ * JSON object's fields, or picks them out of the raw text when it isn't
+ * JSON at all. A deck slot that can't be found goes back to its preset.
+ */
+export function salvageScraps(raw: unknown, text: string): Scraps {
   const save = emptySave();
   let fields: Json = isObj(raw) ? raw : {};
   if (!isObj(raw)) {
@@ -609,6 +667,7 @@ export function salvageScraps(raw: unknown, text: string): SaveData {
         runsWon: scrapeInt(text, "runsWon"),
       },
       ranked: scrapeRanked(text),
+      decks: scrapeDecks(text),
       settings: {
         isQuickEnemy: /"isQuickEnemy"\s*:\s*true/.test(text),
         seenHowTo: /"seenHowTo"\s*:\s*true/.test(text),
@@ -625,14 +684,19 @@ export function salvageScraps(raw: unknown, text: string): SaveData {
     runsWon: int(counts.runsWon, 0, BIG, 0),
   };
   const legacyBestRow = parseBestRow(fields.legacyBestRow ?? fields.best);
+  const { decks, isReset } = parseDecks(fields.decks);
   return {
-    ...save,
-    settings: parseSettings(fields.settings),
-    stats,
-    legacyBestRow,
-    ranked:
-      parseRanked(fields.ranked) ??
-      startingRanked(historyOf(stats, null, legacyBestRow)),
+    save: {
+      ...save,
+      settings: parseSettings(fields.settings),
+      stats,
+      decks,
+      legacyBestRow,
+      ranked:
+        parseRanked(fields.ranked) ??
+        startingRanked(historyOf(stats, null, legacyBestRow)),
+    },
+    decksReset: isReset,
   };
 }
 
@@ -701,18 +765,25 @@ export function loadSave(
   }
   const saved = newer || backUp(text, storage, nowMs);
   const writable = saved && !newer;
+  const kept = parsed
+    ? { save: parsed.save, decksReset: parsed.decksReset }
+    : salvageScraps(raw, text);
   return {
-    save: parsed?.save ?? salvageScraps(raw, text),
+    save: kept.save,
     writable,
     newer,
     notice: newer
       ? "newer"
       : !writable
         ? "unsaved"
-        : parsed
-          ? "repaired"
-          : "reset",
+        : damageNotice(parsed !== null, kept.decksReset),
   };
+}
+
+/** What a damaged save says: was it read at all, and did its decks last? */
+function damageNotice(isParsed: boolean, decksReset: boolean): SaveNotice {
+  if (!decksReset) return "repaired";
+  return isParsed ? "decksReset" : "reset";
 }
 
 /** Writes the save; false (never throws) if storage refuses. */

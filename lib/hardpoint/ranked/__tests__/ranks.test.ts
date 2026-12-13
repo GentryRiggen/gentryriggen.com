@@ -91,28 +91,43 @@ describe("a ranked win", () => {
   });
 
   it("third in a row earns a bonus star, and every win after it", () => {
-    let s = at(RANK.recruit);
+    let s = at(RANK.private);
     s = win(s).after;
     s = win(s).after;
     expect(s).toMatchObject({ stars: 2, streak: 2 });
+    // Two stars: the win fills the rank, the bonus has no room left.
     const third = win(s);
-    expect(third.isBonus).toBe(true);
-    expect(third.starsWon).toBe(2);
-    // 2 stars, +1 fills the rank, the bonus promotes.
+    expect(third.isBonus).toBe(false);
+    expect(third.starsWon).toBe(1);
     expect(third.after).toMatchObject({
       rank: RANK.private,
-      stars: 0,
+      stars: 3,
       streak: 3,
     });
-    const fourth = win(third.after);
+    expect(third.isPromoted).toBe(false);
+    const fourth = win(at(RANK.private, 0, 3));
     expect(fourth.isBonus).toBe(true);
+    expect(fourth.starsWon).toBe(2);
     expect(fourth.after).toMatchObject({ rank: RANK.private, stars: 2 });
+  });
+
+  it("never promotes on the bonus star alone", () => {
+    const out = win(at(RANK.private, 2, 4));
+    expect(out.after).toMatchObject({ rank: RANK.private, stars: 3 });
+    expect(out.isPromoted).toBe(false);
+    expect(out.isBonus).toBe(false);
+    expect(out.starsWon).toBe(1);
+    // The next win, at three stars, is the one that promotes.
+    const next = win(out.after);
+    expect(next.isPromoted).toBe(true);
+    expect(next.after.rank).toBe(RANK.corporal);
   });
 
   it("carries a bonus star past a promotion", () => {
     const out = win(at(RANK.corporal, 3, 2));
     expect(out.after).toMatchObject({ rank: RANK.sergeant, stars: 1 });
     expect(out.isPromoted).toBe(true);
+    expect(out.isBonus).toBe(true);
   });
 
   it("earns no bonus star from Colonel up", () => {

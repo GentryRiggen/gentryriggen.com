@@ -59,11 +59,17 @@ describe("Legs: the move", () => {
     const { state, events } = apply(s, move(0, 1));
     const moved = state.sides.player.board[1]!;
     expect(state.sides.player.board[0]).toBeNull();
-    expect(moved).toMatchObject({ unit: "strider", hull: 1, hasMoved: true });
+    expect(moved).toMatchObject({
+      unit: "strider",
+      hull: 1,
+      hasMoved: true,
+      revealed: true,
+    });
     expect(moved.uid).toBe(s.sides.player.board[0]!.uid);
     expect(state.sides.player.power).toBe(power);
     expect(events).toEqual([
       { type: "move", side: "player", from: 0, to: 1, uid: moved.uid },
+      { type: "reveal", side: "player", slot: 1, unit: "strider" },
     ]);
   });
 
@@ -110,16 +116,30 @@ describe("Legs: the move", () => {
     ).toBe(false);
   });
 
-  it("doesn't reveal it: the opponent sees the same face-down card, moved", () => {
+  it("reveals it: a face-down card that steps is a Strider, so it shows", () => {
     const s = battle({}, { 0: mech("strider") }, "enemy");
     const before = publicView(s, "player").sides.enemy.board[0];
-    const { state } = apply(s, move(0, 1));
-    expect(state.sides.enemy.board[1]?.revealed).toBe(false);
+    // Face-down, a 2 could be a Spotter or a Strider.
+    expect(before).toEqual({ uid: before?.uid, hidden: true, cost: 2 });
+    const { state, events } = apply(s, move(0, 1));
+    expect(state.sides.enemy.board[1]?.revealed).toBe(true);
     const seen = publicView(state, "player").sides.enemy.board;
     expect(seen[0]).toBeNull();
-    expect(seen[1]).toEqual(before);
-    // A face-down 2: a Spotter or a Strider, as far as they can tell.
-    expect(seen[1]).toEqual({ uid: seen[1]?.uid, hidden: true, cost: 2 });
+    expect(seen[1]).toMatchObject({ unit: "strider", revealed: true });
+    // The slide plays first, then the card turns over where it landed.
+    expect(events.map((e) => e.type)).toEqual(["move", "reveal"]);
+    expect(events[1]).toEqual({
+      type: "reveal",
+      side: "enemy",
+      slot: 1,
+      unit: "strider",
+    });
+  });
+
+  it("a Strider already showing steps with no second reveal", () => {
+    const s = battle({ 0: mech("strider", { revealed: true }) });
+    const { events } = apply(s, move(0, 1));
+    expect(events.map((e) => e.type)).toEqual(["move"]);
   });
 });
 

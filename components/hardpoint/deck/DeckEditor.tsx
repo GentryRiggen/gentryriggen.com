@@ -162,7 +162,7 @@ export default function DeckEditor({
       data-testid="hp-deck-editor"
       className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-full w-full max-w-md flex-col gap-2 md:max-w-4xl">
+      <div className="flex h-full w-full max-w-md flex-col gap-2 sm:max-w-2xl md:max-w-4xl">
         <ScreenHeader title="" backLabel="Cancel" onBack={onCancel}>
           <button
             type="button"
@@ -266,7 +266,7 @@ export default function DeckEditor({
                     data-testid={`hp-tab-${d}`}
                     data-locked={!isOpen}
                     onClick={() => setTab(d)}
-                    className={`${DISPLAY} flex min-h-11 touch-manipulation items-center justify-center gap-1 rounded-xl border-2 text-sm font-bold tracking-wide uppercase focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                    className={`${DISPLAY} flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-1 rounded-xl border-2 px-1 text-[13px] font-bold whitespace-nowrap uppercase sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
                       tab === d
                         ? DOCTRINE_TONE[d]
                         : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
@@ -322,10 +322,10 @@ export default function DeckEditor({
                         }`}
                       >
                         {/* Hand-sized type on a phone, the big face on an iPad. */}
-                        <span className="block h-full md:hidden">
+                        <span className="block h-full sm:hidden">
                           <CardFace unit={id} size="hand" />
                         </span>
-                        <span className="hidden h-full md:block">
+                        <span className="hidden h-full sm:block">
                           <CardFace unit={id} size="large" />
                         </span>
                       </span>
@@ -349,7 +349,7 @@ export default function DeckEditor({
                           <span>Unlocks at {unlockAt}</span>
                         </span>
                       )}
-                      <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 md:text-[11px]">
+                      <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
                         {def.rule}
                       </span>
                     </button>
@@ -358,14 +358,17 @@ export default function DeckEditor({
               })}
             </ul>
           </section>
+          {/* On a phone the deck sits above the pool as a strip that stays
+              in view while you scroll the cards; on an iPad it's a column. */}
           <section
             aria-labelledby="hp-deck-list-title"
-            className="flex flex-col gap-1.5 md:col-start-2 md:row-start-1"
+            data-testid="hp-deck-strip"
+            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#334155] bg-[#111820]/95 pb-2 md:static md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
           >
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="hp-deck-list-title"
-                className={`${DISPLAY} text-sm font-bold tracking-wide text-[#e6edf0]/70 uppercase`}
+                className={`${DISPLAY} text-xs font-bold tracking-wide text-[#e6edf0]/70 uppercase md:text-sm`}
               >
                 Your deck · tap to take out
               </h2>
@@ -374,7 +377,7 @@ export default function DeckEditor({
                   type="button"
                   data-testid="hp-deck-clear"
                   onClick={() => setCards([])}
-                  className={`${DISPLAY} min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+                  className={`${DISPLAY} min-h-8 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] md:min-h-9 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
                 >
                   Clear
                 </button>
@@ -382,10 +385,13 @@ export default function DeckEditor({
             </div>
             {listed.length === 0 && (
               <p className="text-sm text-[#e6edf0]/50">
-                Empty. Tap cards above to add them.
+                Empty. Tap cards to add them.
               </p>
             )}
-            <ul data-testid="hp-deck-list" className="flex flex-wrap gap-1.5">
+            <ul
+              data-testid="hp-deck-list"
+              className="flex max-h-[7.25rem] flex-wrap gap-1 overflow-y-auto overscroll-contain md:max-h-none md:gap-1.5 md:overflow-visible"
+            >
               {listed.map((id) => {
                 const def = cardDef(id);
                 const n = counts.get(id) ?? 0;
@@ -396,20 +402,20 @@ export default function DeckEditor({
                       data-testid={`hp-deck-card-${id}`}
                       aria-label={`${def.name}, ${n} in deck. Take one out.`}
                       onClick={() => handleRemove(id)}
-                      className={`flex min-h-9 w-full touch-manipulation items-center gap-1.5 rounded-lg border-2 px-1.5 text-left md:min-h-10 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
+                      className={`flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-lg border-2 px-1 text-left md:min-h-10 md:gap-1.5 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
                     >
                       <span
-                        className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-1 text-xs font-bold text-[#ffc145]`}
+                        className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-0.5 text-[11px] font-bold text-[#ffc145] md:px-1 md:text-xs`}
                       >
                         ⚡{def.cost}
                       </span>
                       <span
-                        className={`${DISPLAY} min-w-0 flex-1 truncate text-[13px] font-bold text-[#e6edf0] md:text-sm`}
+                        className={`${DISPLAY} min-w-0 flex-1 truncate text-xs font-bold text-[#e6edf0] md:text-sm`}
                       >
                         {def.name}
                       </span>
                       <span
-                        className={`${DISPLAY} text-sm font-bold text-[#e6edf0]/80`}
+                        className={`${DISPLAY} text-xs font-bold text-[#e6edf0]/80 md:text-sm`}
                       >
                         ×{n}
                       </span>

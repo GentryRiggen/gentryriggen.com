@@ -75,6 +75,17 @@ function endedMatch(match: Match, winner: Side): Match {
   return { ...match, battle };
 }
 
+interface StartOptions {
+  seed?: number;
+  /** The deck slot to fight with (the selected one by default). */
+  slot?: number;
+  /** Cards to fight with instead of a slot's (test hooks: any cards). */
+  deck?: readonly CardId[];
+  mode?: MatchMode;
+  /** Throw away a battle in progress (test hooks only). */
+  isReplacing?: boolean;
+}
+
 export default function Hardpoint() {
   useHardpointSound();
   const { save, isLoaded, isLocked, notice, epoch, commit, persist, takeOver } =
@@ -179,16 +190,26 @@ export default function Hardpoint() {
     [commit, editing]
   );
 
-  /** Starts a battle: your selected deck against `commander`, entrance first. */
+  /**
+   * Starts a battle: your selected deck against `commander`, entrance
+   * first. Refused while a battle is in progress (a double tap, or a
+   * picker left open in another tab): the battle in progress shows instead,
+   * so a match is never thrown away. Only the test hooks may replace one.
+   */
   const startBattle = useCallback(
-    (
-      commander: CommanderId,
-      seed = randomSeed(),
-      slot?: number,
-      deckOverride?: readonly CardId[],
-      mode: MatchMode = "practice"
-    ) => {
+    (commander: CommanderId, options: StartOptions = {}) => {
+      const {
+        seed = randomSeed(),
+        slot,
+        deck: deckOverride,
+        mode = "practice",
+        isReplacing = false,
+      } = options;
       const current = currentHardpointSave();
+      if (current.match && !isReplacing) {
+        setScreen("battle");
+        return false;
+      }
       const at = slot ?? current.selectedDeck;
       const deck = deckOverride ?? current.decks[at]?.cards;
       if (
@@ -220,15 +241,7 @@ export default function Hardpoint() {
   /** Ranked: your rank's commander, entrance first. */
   const handleRankedFight = useCallback(() => {
     const rank = currentHardpointSave().ranked.rank;
-    if (
-      startBattle(
-        opponentFor(rank),
-        randomSeed(),
-        undefined,
-        undefined,
-        "ranked"
-      )
-    ) {
+    if (startBattle(opponentFor(rank), { mode: "ranked" })) {
       setIsEntranceOn(true);
     }
   }, [startBattle]);
@@ -299,6 +312,7 @@ export default function Hardpoint() {
         /**
          * Starts a battle from a fixed seed (no entrance): deck slot `slot`
          * (the selected one by default), or `deck` as given (any cards).
+         * Replaces any battle in progress.
          */
         startBattle: (
           seed: number,
@@ -307,7 +321,12 @@ export default function Hardpoint() {
           deck?: CardId[]
         ) => {
           setIsEntranceOn(false);
-          return startBattle(commander, seed, slot, deck);
+          return startBattle(commander, {
+            seed,
+            slot,
+            deck,
+            isReplacing: true,
+          });
         },
         /** Plays `actions` for whoever's turn it is, then shows the board. */
         play: (actions: Action[]) => {
@@ -324,13 +343,11 @@ export default function Hardpoint() {
         startRanked: (seed = 1) => {
           setIsEntranceOn(false);
           const rank = currentHardpointSave().ranked.rank;
-          return startBattle(
-            opponentFor(rank),
+          return startBattle(opponentFor(rank), {
             seed,
-            undefined,
-            undefined,
-            "ranked"
-          );
+            mode: "ranked",
+            isReplacing: true,
+          });
         },
         /**
          * Ends the battle in progress: the result card (ranked) or the
@@ -356,7 +373,9 @@ export default function Hardpoint() {
         openRanked: () => openRanked(),
         /** The commander's entrance (starting a battle if need be). */
         showEntrance: (commander: CommanderId = "brix") => {
-          if (!currentHardpointSave().match) startBattle(commander, 1);
+          if (!currentHardpointSave().match) {
+            startBattle(commander, { seed: 1 });
+          }
           setScreen("battle");
           setIsEntranceOn(true);
         },

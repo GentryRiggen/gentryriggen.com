@@ -18,6 +18,11 @@ interface SlotProps {
   slot: SlotIndex;
   mech: SeenMech | null;
   isTarget: boolean;
+  /**
+   * A target draws its own ring; false when the board outlines the whole
+   * lane instead (Barrage, Scan).
+   */
+  isRinged?: boolean;
   /** An empty slot of yours the selected mech can step to (Legs). */
   isMoveTarget?: boolean;
   isDimmed: boolean;
@@ -57,6 +62,7 @@ export default function Slot({
   slot,
   mech,
   isTarget,
+  isRinged = true,
   isMoveTarget = false,
   isDimmed,
   isReady,
@@ -90,7 +96,9 @@ export default function Slot({
         isDimmed ? "opacity-35" : ""
       } ${isSelected ? "z-10 -translate-y-1 scale-[1.04]" : ""} ${
         isTarget
-          ? "hp-target"
+          ? isRinged
+            ? "hp-target"
+            : ""
           : isReady
             ? "hp-ready"
             : isFiring && isEnemy

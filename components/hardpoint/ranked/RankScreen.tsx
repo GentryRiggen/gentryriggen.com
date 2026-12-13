@@ -81,9 +81,10 @@ export default function RankScreen({
   return (
     <main
       data-testid="hp-rank"
-      className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`flex h-full w-full justify-center sm:items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-full w-full max-w-md flex-col gap-3">
+      {/* A phone fills the screen; an iPad gets a wider column, centred. */}
+      <div className="flex h-full w-full max-w-md flex-col gap-3 sm:h-auto sm:max-h-full sm:max-w-xl">
         <ScreenHeader title="Ranked" onBack={onBack}>
           <button
             type="button"
@@ -94,7 +95,7 @@ export default function RankScreen({
             All ranks ›
           </button>
         </ScreenHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial">
           <section
             data-testid="hp-rank-card"
             aria-label={`${rankName(ranked.rank)}, ${ranked.stars} stars`}

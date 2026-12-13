@@ -26,6 +26,7 @@ interface Hooks {
   winBattle: () => void;
   loseBattle: () => void;
   getState: () => BattleState | null;
+  openSetup: () => void;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -294,6 +295,27 @@ describe("Hardpoint ranked", () => {
   });
 });
 
+describe("starting a battle", () => {
+  it("never throws away a battle in progress", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => {
+      hooks().startBattle(5, "brix");
+    });
+    const before = stored().match;
+    expect(before.commander).toBe("brix");
+    // A picker reached while the battle is on (another tab, a stale screen).
+    act(() => hooks().openSetup());
+    fireEvent.click(screen.getByTestId("hp-setup-foe-harrow"));
+    fireEvent.click(screen.getByTestId("hp-fight"));
+    expect(stored().match.commander).toBe("brix");
+    expect(stored().match.battle.seed).toBe(before.battle.seed);
+    // The battle in progress shows instead.
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-entrance")).toBeNull();
+  });
+});
+
 describe("Hardpoint after runs", () => {
   it("an old save on the run map says runs are retired and keeps its stats", () => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(mapSave));
@@ -367,7 +389,7 @@ describe("Hardpoint save notices", () => {
     );
     render(<Hardpoint />);
     expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
-      /couldn't be read, so it started fresh/
+      /couldn't be read, so it started fresh. Your decks were reset/
     );
     expect(screen.getByTestId("hp-title-record")).toHaveTextContent(
       "4 wins · 2 losses"

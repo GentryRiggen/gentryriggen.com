@@ -113,6 +113,13 @@ const ORDER_AIM_WORDS = {
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
 
+/** A lane order's target (Barrage, Scan): outlined as one column. */
+function isLaneTarget(target: TargetOption | undefined): boolean {
+  return (
+    target?.action.type === "order" && target.action.target.kind === "lane"
+  );
+}
+
 function infoLine(
   state: BattleState,
   selection: Selection,
@@ -962,6 +969,7 @@ export default function Battle({
             slot={slot}
             mech={seen}
             isTarget={!!target && target.action.type !== "move"}
+            isRinged={!isLaneTarget(target)}
             isMoveTarget={target?.action.type === "move"}
             isDimmed={isDimmed}
             isReady={ownReady && !isAiming}
@@ -978,6 +986,42 @@ export default function Battle({
       })}
     </div>
   );
+
+  /**
+   * One side's two rows. A lane order's targets get one tall outline per
+   * lane, spanning both slots, rather than a ring on each.
+   */
+  const renderHalf = (
+    side: Side,
+    rows: readonly [readonly SlotIndex[], readonly SlotIndex[]]
+  ) => {
+    const lanes = FRONT.map((slot) =>
+      isLaneTarget(targets.get(placeKey(side, slot)))
+    );
+    return (
+      <div className="relative flex min-h-0 flex-[2] flex-col gap-2">
+        {renderRow(side, rows[0])}
+        {renderRow(side, rows[1])}
+        {lanes.some(Boolean) && (
+          <div
+            aria-hidden="true"
+            data-testid={`hp-lanes-${side}`}
+            className="pointer-events-none absolute inset-0 z-20 flex gap-2"
+          >
+            {lanes.map((isOn, lane) => (
+              <span
+                key={lane}
+                data-testid={
+                  isOn ? `hp-lane-target-${side}-${lane}` : undefined
+                }
+                className={`min-w-0 flex-1 rounded-xl ${isOn ? "hp-target" : ""}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const enemy = view.sides.enemy;
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
@@ -1041,14 +1085,12 @@ export default function Battle({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          {renderRow("enemy", BACK)}
-          {renderRow("enemy", FRONT)}
+          {renderHalf("enemy", [BACK, FRONT])}
           <div
             aria-hidden="true"
             className="h-2.5 shrink-0 rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
           />
-          {renderRow("player", FRONT)}
-          {renderRow("player", BACK)}
+          {renderHalf("player", [FRONT, BACK])}
         </div>
 
         <div className="flex items-stretch gap-2">
@@ -1086,7 +1128,7 @@ export default function Battle({
         <p
           data-testid="hp-info"
           aria-live="polite"
-          className="line-clamp-2 min-h-[2.5rem] px-1 text-center text-[13px] leading-tight text-pretty text-[#e6edf0]/90"
+          className="line-clamp-2 h-10 shrink-0 px-1 text-center text-[13px] leading-5 text-pretty text-[#e6edf0]/90"
         >
           {infoLine(battle, selection, targets)}
         </p>
@@ -1117,11 +1159,17 @@ export default function Battle({
           />
         )}
 
+        {/* An order just played, at the edge of the side that played it
+            (theirs over the top bar, yours over your hand), so it never
+            hides the lanes it hits. */}
         {played && (
           <div
             key={played.id}
             data-testid="hp-played"
-            className="pointer-events-none absolute inset-x-0 top-[24%] z-40 flex justify-center"
+            data-side={played.side}
+            className={`pointer-events-none absolute right-0 z-40 flex justify-end ${
+              played.side === "player" ? "bottom-0" : "top-0"
+            }`}
           >
             <div className="hp-played flex flex-col items-center gap-1">
               <span
@@ -1133,7 +1181,7 @@ export default function Battle({
               >
                 {played.side === "player" ? "You play" : "They play"}
               </span>
-              <span className="block aspect-[3/4] w-28 shadow-[0_12px_30px_rgba(0,0,0,.7)] sm:w-32">
+              <span className="block aspect-[3/4] w-24 shadow-[0_12px_30px_rgba(0,0,0,.7)] sm:w-28">
                 {isOrder(played.card.unit) && (
                   <OrderCard
                     order={played.card.unit}
