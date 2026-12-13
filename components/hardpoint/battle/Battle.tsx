@@ -187,7 +187,7 @@ function infoLine(
           ? " Stepped this turn."
           : " Legs: can step one slot a turn."
         : "";
-    const jammed = seen.jammed ? " Jammed until its next turn ends." : "";
+    const jammed = seen.jammed ? " Jammed for a turn." : "";
     const charged =
       seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
     return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}`;
