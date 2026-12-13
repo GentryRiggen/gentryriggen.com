@@ -1,0 +1,397 @@
+{
+  "v": 1,
+  "schema": 4,
+  "settings": {
+    "isQuickEnemy": false,
+    "seenHowTo": true,
+    "isChatterOn": true
+  },
+  "best": null,
+  "runsStarted": 3,
+  "runsWon": 0,
+  "run": {
+    "seed": 31346,
+    "stage": 3,
+    "phase": "battle",
+    "walker": 18,
+    "walkerMax": 20,
+    "deck": [
+      {
+        "id": 1,
+        "unit": "scout",
+        "guns": 1,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 2,
+        "unit": "scout",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 3,
+        "unit": "scout",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 4,
+        "unit": "decoy",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 5,
+        "unit": "scan",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 6,
+        "unit": "brawler",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 7,
+        "unit": "brawler",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 8,
+        "unit": "brawler",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 9,
+        "unit": "lancer",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 10,
+        "unit": "lancer",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 11,
+        "unit": "artillery",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 12,
+        "unit": "artillery",
+        "guns": 0,
+        "plating": 0,
+        "legs": 1
+      }
+    ],
+    "nextCardId": 13,
+    "stats": {
+      "battlesWon": 3,
+      "mechsDestroyed": 19,
+      "mechsLost": 13
+    },
+    "battle": {
+      "seed": 3632667299,
+      "round": 2,
+      "active": "player",
+      "winner": null,
+      "sides": {
+        "player": {
+          "walker": 18,
+          "walkerMax": 20,
+          "power": 3,
+          "maxPower": 3,
+          "turnsTaken": 2,
+          "deck": [
+            {
+              "uid": 21,
+              "unit": "scout",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 15,
+              "unit": "brawler",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 11,
+              "unit": "lancer",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 9,
+              "unit": "lancer",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 3,
+              "unit": "brawler",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 1,
+              "unit": "decoy",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 13,
+              "unit": "scan",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 7,
+              "unit": "brawler",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            }
+          ],
+          "hand": [
+            {
+              "uid": 22,
+              "unit": "artillery",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 4,
+              "unit": "artillery",
+              "guns": 0,
+              "plating": 0,
+              "legs": 1
+            }
+          ],
+          "board": [
+            {
+              "uid": 23,
+              "unit": "scout",
+              "guns": 1,
+              "plating": 0,
+              "legs": 0,
+              "atk": 3,
+              "maxHull": 2,
+              "hull": 2,
+              "revealed": true,
+              "deployedThisTurn": false,
+              "hasAttacked": true,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            {
+              "uid": 14,
+              "unit": "scout",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0,
+              "atk": 2,
+              "maxHull": 2,
+              "hull": 2,
+              "revealed": false,
+              "deployedThisTurn": false,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            null,
+            null,
+            null,
+            null
+          ],
+          "fatigue": 2,
+          "gunUsed": false,
+          "lost": 0,
+          "discard": [],
+          "perks": {
+            "heavyHull": 0,
+            "bombardBonus": 2,
+            "firstTurnPower": 0,
+            "salvagePower": 0,
+            "repairAfter": 5,
+            "jammer": false,
+            "firstShotBonus": 0,
+            "handBonus": 0,
+            "openingBonus": 0,
+            "ghost": false,
+            "freeLegs": false,
+            "walkerShield": 0,
+            "intel": false
+          },
+          "shield": 0,
+          "hasFired": true,
+          "watchLane": null
+        },
+        "enemy": {
+          "walker": 12,
+          "walkerMax": 17,
+          "power": 0,
+          "maxPower": 3,
+          "turnsTaken": 1,
+          "deck": [
+            {
+              "uid": 20,
+              "unit": "lancer",
+              "guns": 1,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 5,
+              "unit": "scout",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 8,
+              "unit": "scout",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 16,
+              "unit": "scout",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 12,
+              "unit": "spotter",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 24,
+              "unit": "lancer",
+              "guns": 1,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 6,
+              "unit": "lancer",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 10,
+              "unit": "scout",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            }
+          ],
+          "hand": [
+            {
+              "uid": 19,
+              "unit": "spotter",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 17,
+              "unit": "decoy",
+              "guns": 0,
+              "plating": 0,
+              "legs": 0
+            },
+            {
+              "uid": 2,
+              "unit": "brawler",
+              "guns": 0,
+              "plating": 1,
+              "legs": 0
+            }
+          ],
+          "board": [
+            null,
+            null,
+            {
+              "uid": 18,
+              "unit": "brawler",
+              "guns": 0,
+              "plating": 1,
+              "legs": 1,
+              "atk": 3,
+              "maxHull": 6,
+              "hull": 6,
+              "revealed": false,
+              "deployedThisTurn": true,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            null,
+            null,
+            null
+          ],
+          "fatigue": 2,
+          "gunUsed": false,
+          "lost": 0,
+          "discard": [],
+          "perks": {
+            "heavyHull": 0,
+            "bombardBonus": 0,
+            "firstTurnPower": 0,
+            "salvagePower": 0,
+            "repairAfter": 0,
+            "jammer": false,
+            "firstShotBonus": 0,
+            "handBonus": 0,
+            "openingBonus": 0,
+            "ghost": false,
+            "freeLegs": false,
+            "walkerShield": 0,
+            "intel": true
+          },
+          "shield": 0,
+          "hasFired": false,
+          "watchLane": 2
+        }
+      }
+    },
+    "rewards": null,
+    "result": null,
+    "modules": ["spareParts", "targetingUplink"],
+    "moduleOffer": null
+  }
+}

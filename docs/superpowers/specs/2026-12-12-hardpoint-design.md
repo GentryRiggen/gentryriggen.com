@@ -170,7 +170,8 @@ should be generic enough that the theme can widen later.
 
 ## The run
 
-- 6 battles, ending with a boss (Warlord Kessra).
+- A map of 6 rows ending with a boss (Warlord Kessra); until 0.11.0 a
+  ladder of 6 battles. See "The map" below.
 - After each win pick 1 of 3: upgrade a mech along its fixed track (Guns
   I→II, Plating I→II, Legs), add a card, or repair the Command Walker.
   About half the recruit offers put an order in the last place (0.9.0).
@@ -181,7 +182,7 @@ should be generic enough that the theme can widen later.
   card with Legs.
 - Lose: run over, summary, start again. Mid-run save (iOS kills backgrounded
   tabs).
-- **Elite fights (0.10.0):** battles 2 and 4 (Captain Okoro, Colonel Harrow)
+- **Elite fights (0.10.0):** on the 0.10.0 ladder, battles 2 and 4 (Captain Okoro, Colonel Harrow)
   are elite: tougher decks (a few upgraded cards) and bigger Walkers (15 and
   17), a red skull tab on the ladder and on the entrance card, and their own
   entrance lines. Beating one gives a module pick (1 of 3) after the normal
@@ -239,6 +240,61 @@ should be generic enough that the theme can widen later.
   one gets its commander's perks, and a Scrap Shield counts as spent if
   that Walker is already damaged.
 
+- **The map (0.11.0):** replaces the ladder (`lib/hardpoint/run/map.ts`,
+  pure and seeded). Six rows climb to the boss. Rows 1–5 have 2–3 nodes,
+  each linked to 1–2 nodes in the next row, and links never cross (a
+  staircase). Row 1 is all battles; rows 2–5 draw battle 40, elite 16,
+  depot 14, cache 13, event 17, and the draw is rejected (up to 400 tries,
+  then a hand-made fallback map) unless every path meets 3–4 fights before
+  the boss, at most two elites, at least one path meets an elite, and at
+  least one path meets no elite before row 4. Each row keeps its commander
+  (Brix, Okoro, Rook, Harrow, Varga; Kessra is always the boss), so the
+  escalation is unchanged; an elite node is that row's elite form. `stage`
+  now counts rows cleared and `path` holds the node taken in each row. No
+  path is marked as recommended: the reachable stops wear a steady outline,
+  the road taken is solid, the rest are dimmed, and a tap shows a preview
+  before the player commits.
+
+  | Elite          | Walker | Deck                               |
+  | -------------- | ------ | ---------------------------------- |
+  | Captain Okoro  | 15     | the 0.10.0 elite                   |
+  | Major Rook     | 18     | two Plated Brawlers, a Guns Lancer |
+  | Colonel Harrow | 17     | the 0.10.0 elite                   |
+  | General Varga  | 16     | two Drone Bays                     |
+
+  An elite win gives the usual reward, then a module pick of 3.
+
+  - **Depot:** one job: repair the Walker +8, upgrade any card one step
+    (card, then track), or remove a card (never below 8).
+  - **Cache:** pick 1 of 2: always a recruit (1 of 2 cards), plus either
+    a first-step upgrade or +5 hull when damaged (seeded). No second
+    steps.
+  - **Events:** eight, each with two choices and its cost written on the
+    button. A choice that costs hull needs more hull than the cost. If
+    neither choice is open, the only button is "Move on".
+
+  | Event              | Choice 1                                              | Choice 2                      |
+  | ------------------ | ----------------------------------------------------- | ----------------------------- |
+  | Wreck in the dunes | +1 Plating on a mech                                  | tow it: a random mech, 3 hull |
+  | The deserter       | pick 1 of 2 modules, 4 hull                           | send him away                 |
+  | Scrap drone swarm  | a short fight (Brix's swarm, Walker 7), then a reward | the long way round, 2 hull    |
+  | Burning ammo dump  | +1 Guns on a mech, 2 hull                             | +3 hull                       |
+  | Field crew         | +5 hull                                               | max hull +2 (and +2 hull)     |
+  | Supply train       | a random order, 2 hull                                | let it pass                   |
+  | Scrap trader       | weakest mech leaves, +2 hull                          | no deal                       |
+  | Distress call      | a Spotter joins, 2 hull                               | keep radio silence            |
+
+  Tuning: plain Varga plays artillery with a 12-hull Walker; Kessra has a
+  28-hull Walker and three plain Brawlers. Run sim (1,000 runs, greedy AI
+  player picking paths, depots and events): 24% won, 93% reach row 3,
+  3.8 fights a run; random paths 23% won, 94% reach row 3 (0.10.0 ladder:
+  22% won, 82% reached battle 3).
+  Save schema 5: a schema 4 run (a ladder) becomes a one-node-a-row map
+  (Brix, elite Okoro, Rook, elite Harrow, Varga, Kessra) with its path
+  filled in, so a run or battle in progress carries on where it was. A map
+  that fails the rules falls back to that ladder; an event whose choice
+  can't be read moves on.
+
 ## Look
 
 Flat, bold, card-table art: gunmetal hangar, hazard-amber frames, steel cards with
@@ -263,6 +319,7 @@ portrait on an iPhone and on an iPad.
    information (0.7.0).
 6. Captain personalities, boss, sound, analytics.
 7. Modules and elite fights (0.10.0).
+8. The map: a branching run with depots, caches and events (0.11.0).
 
 ## Left to the builder
 

@@ -1,5 +1,5 @@
 import { NO_PERKS } from "../../battle/perks";
-import { COMMANDERS } from "../commanders";
+import { COMMANDERS, ELITES } from "../commanders";
 import {
   MODULES,
   MODULE_IDS,
@@ -11,14 +11,14 @@ import {
 } from "../modules";
 import {
   RUN,
-  commanderAt,
   finishBattle,
   newRun,
+  nodeAt,
   startBattle,
   takeModule,
   takeReward,
 } from "../run";
-import { ladderRun } from "../testing/runs";
+import { enterFight, ladderRun } from "../testing/runs";
 import type { RunState } from "../types";
 
 /** Ends the battle in progress as a win, the Walker at `hull`. */
@@ -84,7 +84,7 @@ describe("modules in a run", () => {
     expect(startBattle(run)).toBe(run);
     const fitted = takeModule(run, run.moduleOffer![1]);
     expect(fitted).toMatchObject({
-      phase: "ladder",
+      phase: "map",
       modules: [run.moduleOffer![1]],
       moduleOffer: null,
     });
@@ -99,46 +99,45 @@ describe("modules in a run", () => {
     );
   });
 
-  it("battles 2 and 4 are elite, and only they drop a module pick", () => {
-    expect(COMMANDERS.map((c) => c.isElite)).toEqual([
-      false,
-      true,
-      false,
-      true,
-      false,
-      false,
-    ]);
+  it("only elite wins drop a module pick (rows 2 and 4 on the ladder)", () => {
+    expect(COMMANDERS.some((c) => c.isElite)).toBe(false);
+    expect(Object.values(ELITES).every((c) => c?.isElite)).toBe(true);
     let run = ladderRun(3);
     const picks: number[] = [];
-    while (run.stage < RUN.battles - 1) {
-      run = win(startBattle(run));
+    while (run.stage < RUN.rows - 1) {
+      run = win(enterFight(run));
       run = takeReward(run, { index: 0, unit: "scout" });
       if (run.phase === "module") {
         picks.push(run.stage);
         expect(run.moduleOffer).toHaveLength(MODULE_PICKS.elite);
-        expect(commanderAt(run.stage - 1).isElite).toBe(true);
+        expect(nodeAt(run, run.stage - 1)?.kind).toBe("elite");
         run = takeModule(run, run.moduleOffer![0]);
       }
-      expect(run.phase).toBe("ladder");
+      expect(run.phase).toBe("map");
     }
     expect(picks).toEqual([2, 4]);
     expect(run.modules).toHaveLength(2);
     // The boss ends the run: no pick.
-    expect(win(startBattle(run)).phase).toBe("over");
+    expect(win(enterFight(run)).phase).toBe("over");
   });
 
   it("each side's modules reach the battle as perks", () => {
-    const run = { ...ladderRun(8), stage: 5, modules: ["hotBarrels" as const] };
-    const battle = startBattle(run).battle!;
+    const run = {
+      ...ladderRun(8),
+      stage: 5,
+      path: [0, 0, 0, 0, 0],
+      modules: ["hotBarrels" as const],
+    };
+    const battle = enterFight(run).battle!;
     expect(battle.sides.player.perks).toEqual(perksOf(["hotBarrels"]));
     expect(battle.sides.enemy.perks).toEqual(perksOf(COMMANDERS[5].modules));
     expect(battle.sides.enemy.shield).toBe(1);
   });
 
   it("Spare Parts mends more after each win", () => {
-    const plain = win(startBattle(ladderRun(4)), 6);
+    const plain = win(enterFight(ladderRun(4)), 6);
     const spare = win(
-      startBattle({ ...ladderRun(4), modules: ["spareParts"] }),
+      enterFight({ ...ladderRun(4), modules: ["spareParts"] }),
       6
     );
     expect(spare.walker - plain.walker).toBe(MODULE_RULES.spareParts);

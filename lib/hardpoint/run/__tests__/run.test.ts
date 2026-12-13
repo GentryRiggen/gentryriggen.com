@@ -1,4 +1,4 @@
-import { ladderRun } from "../testing/runs";
+import { enterFight, ladderRun } from "../testing/runs";
 import {
   ORDER_IDS,
   STARTER_DECK,
@@ -13,7 +13,6 @@ import {
   finishBattle,
   isBetterRun,
   offerRewards,
-  startBattle,
   takeModule,
   takeReward,
   upgradeTracks,
@@ -34,7 +33,7 @@ function endBattle(run: RunState, winner: "player" | "enemy", hull = 12) {
 function winTo(stage: number, hull = 12): RunState {
   let run = ladderRun(42);
   while (run.stage < stage) {
-    run = endBattle(startBattle(run), "player", hull);
+    run = endBattle(enterFight(run), "player", hull);
     if (run.phase === "reward")
       run = takeReward(run, { index: 0, unit: "scout" });
     if (run.phase === "module" && run.moduleOffer)
@@ -44,48 +43,50 @@ function winTo(stage: number, hull = 12): RunState {
 }
 
 describe("a run", () => {
-  it("starts on the ladder with the starter deck and a full Walker", () => {
+  it("starts on the map with the starter deck and a full Walker", () => {
     const run = ladderRun(7);
-    expect(run).toMatchObject({ stage: 0, phase: "ladder", walker: 20 });
+    expect(run).toMatchObject({ stage: 0, phase: "map", walker: 20 });
     expect(run.deck.map((c) => c.unit)).toEqual([...STARTER_DECK]);
     expect(new Set(run.deck.map((c) => c.id)).size).toBe(run.deck.length);
     expect(JSON.parse(JSON.stringify(run))).toEqual(run);
   });
 
   it("fights each commander with both decks and the carried Walker", () => {
-    const run = startBattle({ ...ladderRun(7), walker: 13 });
+    const run = enterFight({ ...ladderRun(7), walker: 13 });
     expect(run.phase).toBe("battle");
     expect(run.battle?.sides.player.walker).toBe(13);
     expect(run.battle?.sides.enemy.walker).toBe(COMMANDERS[0].walker);
-    expect(startBattle({ ...ladderRun(7), walker: 13 })).toEqual(run);
+    expect(enterFight({ ...ladderRun(7), walker: 13 })).toEqual(run);
+    expect(run.path).toEqual([0]);
   });
 
   it("the boss brings a 28-hull Walker", () => {
-    const boss = startBattle(winTo(5));
+    const boss = enterFight(winTo(5));
     expect(boss.stage).toBe(5);
     expect(boss.battle?.sides.enemy.walker).toBe(28);
     expect(COMMANDERS[5].isBoss).toBe(true);
   });
 
   it("a win carries hull (plus the patch-up), counts stats and offers rewards", () => {
-    const run = endBattle(startBattle(ladderRun(7)), "player", 9);
+    const run = endBattle(enterFight(ladderRun(7)), "player", 9);
     expect(run).toMatchObject({
       stage: 1,
       phase: "reward",
       walker: 9 + RUN.patchUp,
       battle: null,
+      path: [0],
       stats: { battlesWon: 1, mechsDestroyed: 3, mechsLost: 2 },
     });
     expect(run.rewards).toHaveLength(3);
   });
 
   it("a loss ends the run", () => {
-    const run = endBattle(startBattle(ladderRun(7)), "enemy");
+    const run = endBattle(enterFight(ladderRun(7)), "enemy");
     expect(run).toMatchObject({ phase: "over", result: "lost", walker: 0 });
   });
 
-  it("winning the sixth battle wins the run", () => {
-    const run = endBattle(startBattle(winTo(5)), "player");
+  it("beating the boss wins the run", () => {
+    const run = endBattle(enterFight(winTo(5)), "player");
     expect(run).toMatchObject({ phase: "over", result: "won", stage: 6 });
     expect(run.stats.battlesWon).toBe(6);
   });
@@ -93,7 +94,7 @@ describe("a run", () => {
 
 describe("rewards", () => {
   const afterWin = (hull: number) =>
-    endBattle(startBattle(ladderRun(99)), "player", hull);
+    endBattle(enterFight(ladderRun(99)), "player", hull);
 
   it("are seeded: the same run offers the same three", () => {
     expect(afterWin(10).rewards).toEqual(afterWin(10).rewards);
@@ -121,7 +122,7 @@ describe("rewards", () => {
     expect(takeReward(run, { index }).walker).toBe(
       Math.min(RUN.walkerMax, 10 + RUN.patchUp + RUN.repair)
     );
-    expect(takeReward(run, { index }).phase).toBe("ladder");
+    expect(takeReward(run, { index }).phase).toBe("map");
   });
 
   it("recruit adds the chosen offered unit with a new id", () => {
@@ -162,7 +163,7 @@ describe("rewards", () => {
   it("never offers to upgrade a Decoy", () => {
     for (let seed = 1; seed <= 50; seed += 1) {
       const run = endBattle(
-        startBattle(ladderRun(seed)),
+        enterFight(ladderRun(seed)),
         "player",
         RUN.walkerMax
       );
@@ -181,7 +182,7 @@ describe("orders in a run", () => {
 
   it("are never offered as an upgrade, and have no tracks", () => {
     for (let seed = 1; seed <= 50; seed += 1) {
-      const base = endBattle(startBattle(ladderRun(seed)), "player", 10);
+      const base = endBattle(enterFight(ladderRun(seed)), "player", 10);
       // A deck full of orders, plus the starter.
       const orders = ORDER_IDS.map((unit, i) => ({
         id: 100 + i,
@@ -204,7 +205,7 @@ describe("orders in a run", () => {
     let withOrder = 0;
     const SEEDS = 200;
     for (let seed = 1; seed <= SEEDS; seed += 1) {
-      const run = endBattle(startBattle(ladderRun(seed)), "player", 10);
+      const run = endBattle(enterFight(ladderRun(seed)), "player", 10);
       const index = run.rewards!.findIndex((r) => r.kind === "recruit");
       const recruit = run.rewards![index] as Extract<
         Reward,
@@ -241,7 +242,7 @@ describe("orders in a run", () => {
 describe("upgrade offers", () => {
   it("are always takeable, even when most tracks are maxed", () => {
     for (let seed = 1; seed <= 60; seed += 1) {
-      const base = endBattle(startBattle(ladderRun(seed)), "player", 10);
+      const base = endBattle(enterFight(ladderRun(seed)), "player", 10);
       // Max out a different share of the deck each time.
       const deck = base.deck.map((c, i) =>
         (i + seed) % 3 === 0
@@ -261,13 +262,13 @@ describe("upgrade offers", () => {
             index,
           }
         );
-        expect(next.phase).toBe("ladder");
+        expect(next.phase).toBe("map");
       }
     }
   });
 
   it("a deck with nothing left to upgrade gets no upgrade offers", () => {
-    const base = endBattle(startBattle(ladderRun(3)), "player", 10);
+    const base = endBattle(enterFight(ladderRun(3)), "player", 10);
     const deck = base.deck.map((c) => ({
       ...c,
       guns: UPGRADES.maxSteps,
@@ -280,15 +281,17 @@ describe("upgrade offers", () => {
 });
 
 describe("best run", () => {
-  it("prefers a win, then more battles, then more kills", () => {
-    const run = (won: boolean, battlesWon: number, mechsDestroyed: number) => ({
-      won,
-      battlesWon,
-      mechsDestroyed,
-    });
-    expect(isBetterRun(run(false, 1, 0), null)).toBe(true);
-    expect(isBetterRun(run(true, 6, 1), run(false, 5, 99))).toBe(true);
-    expect(isBetterRun(run(false, 3, 0), run(false, 2, 40))).toBe(true);
-    expect(isBetterRun(run(false, 3, 5), run(false, 3, 6))).toBe(false);
+  it("prefers a win, then more rows, then more battles, then more kills", () => {
+    const run = (
+      won: boolean,
+      rows: number,
+      battlesWon: number,
+      mechsDestroyed: number
+    ) => ({ won, rows, battlesWon, mechsDestroyed });
+    expect(isBetterRun(run(false, 1, 1, 0), null)).toBe(true);
+    expect(isBetterRun(run(true, 6, 5, 1), run(false, 5, 5, 99))).toBe(true);
+    expect(isBetterRun(run(false, 4, 3, 0), run(false, 3, 3, 40))).toBe(true);
+    expect(isBetterRun(run(false, 4, 3, 0), run(false, 4, 2, 40))).toBe(true);
+    expect(isBetterRun(run(false, 3, 3, 5), run(false, 3, 3, 6))).toBe(false);
   });
 });

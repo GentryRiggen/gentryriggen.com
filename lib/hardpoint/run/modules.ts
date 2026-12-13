@@ -159,6 +159,8 @@ export const MODULE_PICKS = {
   start: 2,
   /** After an elite win: one of three. */
   elite: 3,
+  /** From an event (the deserter's crate, 0.11.0): one of two. */
+  event: 2,
 } as const;
 
 /**

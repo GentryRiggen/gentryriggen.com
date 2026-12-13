@@ -118,7 +118,7 @@ describe("the How to play guide", () => {
 
   it("quotes the rules' own numbers", () => {
     expect(GUIDE_NUMBERS).toEqual({
-      commanders: RUN.battles,
+      rows: RUN.rows,
       startPower: RULES.startPower,
       maxPower: RULES.maxPower,
       openingHand: RULES.openingHand,

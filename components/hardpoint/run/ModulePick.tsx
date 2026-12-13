@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MODULES, type ModuleId } from "@/lib/hardpoint/run/modules";
-import { commanderAt } from "@/lib/hardpoint/run/run";
+import { commanderFor, moduleSource, nodeAt } from "@/lib/hardpoint/run/run";
 import type { RunState } from "@/lib/hardpoint/run/types";
 import {
   AMBER_BUTTON,
@@ -25,16 +25,43 @@ const TILE_IDLE = "border-[#334155] bg-[#1a232d]/90 active:scale-[0.98]";
 const TILE_PICKED =
   "border-[#ffc145] bg-[#2a2310] shadow-[0_0_0_3px_rgba(255,193,69,.35),0_10px_30px_rgba(0,0,0,.5)]";
 
+/** The kicker, heading and line, by where the pick came from. */
+function wordsFor(run: RunState) {
+  const source = moduleSource(run);
+  if (source === "start") {
+    return {
+      kicker: "Before the first fight",
+      title: "Fit a module",
+      line: "It stays with your Walker for the whole run.",
+    };
+  }
+  if (source === "event") {
+    return {
+      kicker: "The deserter's crate",
+      title: "Pick a module",
+      line: "He kept his side of the deal.",
+    };
+  }
+  const row = run.stage - 1;
+  const beaten = commanderFor(nodeAt(run, row)?.kind ?? "elite", row);
+  return {
+    kicker: "Elite salvage",
+    title: "Pick a module",
+    line: `${beaten.name}'s Walker had something worth taking.`,
+  };
+}
+
 /**
  * A module pick, in the reward style: one of two to start a run, one of
- * three after beating an elite. Tap one, then fit it.
+ * three after beating an elite, one of two from the deserter. Tap one,
+ * then fit it.
  */
 export default function ModulePick({ run, onTake }: ModulePickProps) {
   const [picked, setPicked] = useState<ModuleId | null>(null);
   const [reading, setReading] = useState<ModuleId | null>(null);
   const offer = run.moduleOffer ?? [];
-  const isStart = run.stage === 0;
-  const beaten = isStart ? null : commanderAt(run.stage - 1);
+  const isStart = moduleSource(run) === "start";
+  const words = wordsFor(run);
   return (
     <div
       data-testid="hp-module-pick"
@@ -46,18 +73,14 @@ export default function ModulePick({ run, onTake }: ModulePickProps) {
           <p
             className={`${DISPLAY} text-xs font-bold tracking-[0.25em] text-[#7dd3fc] uppercase`}
           >
-            {isStart ? "Before the first fight" : "Elite salvage"}
+            {words.kicker}
           </p>
           <h1
             className={`${DISPLAY} text-3xl font-black tracking-wide text-[#ffc145] drop-shadow-[0_3px_0_#7c4204]`}
           >
-            {isStart ? "Fit a module" : "Pick a module"}
+            {words.title}
           </h1>
-          <p className="text-sm text-[#e6edf0]/75">
-            {beaten
-              ? `${beaten.name}'s Walker had something worth taking.`
-              : "It stays with your Walker for the whole run."}
-          </p>
+          <p className="text-sm text-[#e6edf0]/75">{words.line}</p>
         </div>
         <ul className="flex min-h-0 flex-1 flex-col justify-center gap-3 overflow-y-auto px-1 py-1">
           {offer.map((id, i) => {

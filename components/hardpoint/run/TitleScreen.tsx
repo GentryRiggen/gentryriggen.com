@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import { RUN } from "@/lib/hardpoint/run/run";
 import type { SaveNotice } from "@/lib/hardpoint/save";
 import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
@@ -70,7 +70,7 @@ function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
 function bestLine(best: RunRecord): string {
   return best.won
     ? `Best run: Warlord Kessra beaten! ${best.mechsDestroyed} mechs destroyed`
-    : `Best run: ${best.battlesWon} of ${COMMANDERS.length} battles won`;
+    : `Best run: row ${best.rows} of ${RUN.rows} cleared`;
 }
 
 /** The save notice in one calm line. */
@@ -159,8 +159,8 @@ export default function TitleScreen({
               >
                 <span className="text-xl">Continue run</span>
                 <span className="text-xs font-semibold opacity-80">
-                  Battle {Math.min(run.stage + 1, COMMANDERS.length)} of{" "}
-                  {COMMANDERS.length} · Walker {run.walker}/{run.walkerMax}
+                  Row {Math.min(run.stage + 1, RUN.rows)} of {RUN.rows} · Walker{" "}
+                  {run.walker}/{run.walkerMax}
                 </span>
               </button>
               <button

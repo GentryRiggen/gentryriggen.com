@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import Hardpoint from "../../Hardpoint";
 import { resetHardpointSaveStore } from "../../useHardpointSave";
 import { ladderRun } from "@/lib/hardpoint/run/testing/runs";
+import type { RunState } from "@/lib/hardpoint/run/types";
 import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
 
@@ -15,7 +16,9 @@ interface Hooks {
   loseBattle: () => void;
   takeReward: (index: number) => void;
   takeModule: (index?: number) => void;
-  getRun: () => { phase: string; stage: number; deck: unknown[] } | null;
+  advance: (rows: number) => void;
+  setRun: (run: RunState | null) => void;
+  getRun: () => RunState | null;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -44,28 +47,49 @@ function fitStarter() {
   fireEvent.click(screen.getByTestId("hp-take-module"));
 }
 
+/** On the map, takes the first stop on the bottom row (always a battle). */
+function goFight() {
+  fireEvent.click(screen.getByTestId("hp-map-node-0-0"));
+  fireEvent.click(screen.getByTestId("hp-go"));
+}
+
 describe("Hardpoint runs", () => {
-  it("new run → ladder → battle saved as it goes", () => {
+  it("new run → map → battle saved as it goes", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
-    expect(screen.getByTestId("hp-node-0")).toHaveAttribute(
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-map-node-0-0")).toHaveAttribute(
       "data-state",
-      "current"
+      "reachable"
     );
-    expect(screen.getByTestId("hp-node-5")).toHaveAttribute(
+    expect(screen.getByTestId("hp-map-node-5-0")).toHaveAttribute(
       "data-state",
-      "locked"
+      "ahead"
     );
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    // Nothing to confirm until a stop is tapped; tapping it shows what it is.
+    expect(screen.getByTestId("hp-go")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-map-node-0-0"));
+    expect(screen.getByTestId("hp-node-preview")).toHaveTextContent(
+      "Sergeant Brix"
+    );
+    expect(screen.getByTestId("hp-go")).toHaveTextContent(
+      "Fight Sergeant Brix"
+    );
+    // The boss can be read from afar, but not gone to.
+    fireEvent.click(screen.getByTestId("hp-map-node-5-0"));
+    expect(screen.getByTestId("hp-node-preview")).toHaveTextContent(
+      /Warlord Kessra.*Out of reach/
+    );
+    expect(screen.getByTestId("hp-go")).toBeDisabled();
+    goFight();
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(stored().run.phase).toBe("battle");
     expect(stored().run.battle.round).toBe(1);
     expect(stored().runsStarted).toBe(1);
   });
 
-  it("a win offers rewards; taking one returns to the ladder one rung up", () => {
+  it("a win offers rewards; taking one returns to the map one row up", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
@@ -76,19 +100,20 @@ describe("Hardpoint runs", () => {
     fireEvent.click(screen.getByTestId("hp-reward-0"));
     expect(take).toBeEnabled();
     fireEvent.click(take);
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
-    expect(screen.getByTestId("hp-node-0")).toHaveAttribute(
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-map-node-0-0")).toHaveAttribute(
       "data-state",
-      "done"
+      "current"
     );
     expect(stored().run.stage).toBe(1);
+    expect(stored().run.path).toEqual([0]);
   });
 
   it("resumes a saved run straight into it after a reload", () => {
     const first = render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    goFight();
     first.unmount();
     resetHardpointSaveStore();
     render(<Hardpoint />);
@@ -107,7 +132,7 @@ describe("Hardpoint runs", () => {
       "lost"
     );
     expect(screen.getByTestId("hp-best")).toHaveTextContent(/new best/i);
-    expect(stored().best).toMatchObject({ won: false, battlesWon: 1 });
+    expect(stored().best).toMatchObject({ won: false, battlesWon: 1, rows: 1 });
     fireEvent.click(screen.getByTestId("hp-summary-title"));
     expect(screen.getByTestId("hp-new-run")).toBeInTheDocument();
     expect(stored().run).toBeNull();
@@ -127,15 +152,15 @@ describe("Hardpoint runs", () => {
     expect(stored().run).toBeNull();
   });
 
-  it("beating all six is a victory", () => {
+  it("beating the Warlord at the top of the map is a victory", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    for (let i = 0; i < 5; i += 1) {
-      act(() => hooks().winBattle());
-      act(() => hooks().takeReward(0));
-      if (hooks().getRun()?.phase === "module") act(() => hooks().takeModule());
-    }
+    act(() => hooks().advance(5));
+    expect(screen.getByTestId("hp-map-node-5-0")).toHaveAttribute(
+      "data-state",
+      "reachable"
+    );
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-summary")).toHaveAttribute(
       "data-result",
@@ -157,7 +182,7 @@ describe("Hardpoint runs", () => {
     expect(take).toBeDisabled();
     fireEvent.click(screen.getByTestId("hp-module-offer-1"));
     fireEvent.click(take);
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
     const fitted = stored().run.modules;
     expect(fitted).toHaveLength(1);
     fireEvent.click(screen.getByTestId(`hp-modules-${fitted[0]}`));
@@ -168,22 +193,21 @@ describe("Hardpoint runs", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fitStarter();
-    expect(screen.getByTestId("hp-node-1")).toHaveAttribute(
-      "data-elite",
-      "true"
+    const map = hooks().getRun()!.map;
+    map.rows.forEach((row, r) =>
+      row.forEach((node, i) =>
+        expect(screen.getByTestId(`hp-map-node-${r}-${i}`)).toHaveAttribute(
+          "data-elite",
+          String(node.kind === "elite")
+        )
+      )
     );
-    expect(screen.getByTestId("hp-node-3")).toHaveAttribute(
-      "data-elite",
-      "true"
-    );
-    expect(screen.getByTestId("hp-node-0")).toHaveAttribute(
-      "data-elite",
-      "false"
-    );
+    // On the 0.10.0 ladder, row 2 is an elite.
+    act(() => hooks().setRun(ladderRun(5)));
     act(() => hooks().winBattle());
     act(() => hooks().takeReward(0));
-    // Brix isn't elite: straight back to the ladder.
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+    // Brix isn't elite: straight back to the map.
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
     act(() => hooks().winBattle());
     act(() => hooks().takeReward(0));
     expect(screen.getByTestId("hp-module-pick")).toHaveAttribute(
@@ -192,8 +216,8 @@ describe("Hardpoint runs", () => {
     );
     expect(screen.getByTestId("hp-module-offer-2")).toBeInTheDocument();
     fitStarter();
-    expect(stored().run.modules).toHaveLength(2);
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+    expect(stored().run.modules).toHaveLength(1);
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
   });
 
   it("shows the deck sheet", () => {
@@ -220,7 +244,7 @@ describe("Hardpoint in two tabs", () => {
     expect(screen.queryByTestId("hp-new-run")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-play-here"));
     expect(screen.queryByTestId("hp-tab-locked")).toBeNull();
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(LOCK_KEY)!).id).not.toBe(
       "other-tab"
     );
@@ -252,16 +276,16 @@ describe("Hardpoint in two tabs", () => {
     const newer = {
       ...emptySave(),
       runsStarted: 5,
-      run: { ...ladderRun(77), stage: 2 },
+      run: { ...ladderRun(77), stage: 2, path: [0, 0] },
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(newer));
     // This tab's next move must not clobber it.
-    fireEvent.click(screen.getByTestId("hp-fight"));
+    goFight();
     expect(stored()).toEqual(newer);
-    expect(screen.getByTestId("hp-ladder")).toBeInTheDocument();
-    expect(screen.getByTestId("hp-node-2")).toHaveAttribute(
+    expect(screen.getByTestId("hp-map")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-map-node-2-0")).toHaveAttribute(
       "data-state",
-      "current"
+      "reachable"
     );
   });
 });
@@ -277,7 +301,7 @@ describe("Hardpoint save notices", () => {
       "Your save couldn't be read, so it started fresh. Your best run was kept."
     );
     expect(screen.getByTestId("hp-title-best")).toHaveTextContent(
-      "3 of 6 battles won"
+      "row 3 of 6 cleared"
     );
   });
 

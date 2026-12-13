@@ -189,7 +189,7 @@ export function orderGuides(): OrderGuide[] {
 
 /** The numbers the guide quotes, straight from the rules. */
 export const GUIDE_NUMBERS = {
-  commanders: RUN.battles,
+  rows: RUN.rows,
   startPower: RULES.startPower,
   maxPower: RULES.maxPower,
   openingHand: RULES.openingHand,
