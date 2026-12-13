@@ -230,6 +230,97 @@ test("a ram What if on her left side with the Titanic stopped plays to an end", 
   expect(errors).toEqual([]);
 });
 
+/**
+ * Drags the aim's twist handle around her hit until the blow's angle reads
+ * below `belowDeg` (2.0). The pointer circles the arrow's middle wide
+ * enough to take in both ends, so whichever end the arrow turns about, a
+ * full sweep points it every way; it stops at the first shallow reading.
+ */
+async function twistAimBelow(page: Page, belowDeg: number) {
+  const aim = page.getByTestId("shipwreck-ram-aim");
+  await aim.scrollIntoViewIfNeeded();
+  const arrow = await page.getByTestId("shipwreck-ram-aim-arrow").boundingBox();
+  const handle = await page
+    .getByTestId("shipwreck-ram-aim-twist")
+    .boundingBox();
+  expect(arrow).not.toBeNull();
+  expect(handle).not.toBeNull();
+  const cx = arrow!.x + arrow!.width / 2;
+  const cy = arrow!.y + arrow!.height / 2;
+  const hx = handle!.x + handle!.width / 2;
+  const hy = handle!.y + handle!.height / 2;
+  const r = Math.max(40, 1.5 * Math.hypot(hx - cx, hy - cy));
+  const start = Math.atan2(hy - cy, hx - cx);
+  const angleNow = async () => Number(await aim.getAttribute("data-angle"));
+  await page.mouse.move(hx, hy);
+  await page.mouse.down();
+  for (const dir of [1, -1]) {
+    for (let step = 1; step <= 36; step++) {
+      const a = start + (dir * step * Math.PI) / 18;
+      await page.mouse.move(cx + r * Math.cos(a), cy + r * Math.sin(a), {
+        steps: 2,
+      });
+      if ((await angleNow()) < belowDeg) {
+        await page.mouse.up();
+        return angleNow();
+      }
+    }
+  }
+  await page.mouse.up();
+  return angleNow();
+}
+
+test("an aimed blow: twisted shallow, at half speed, plays to an end", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "WebGL is only reliable in Chromium");
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await openGame(page);
+  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.evaluate(() => window.__shipwreck!.setWreck!("olympic"));
+  await page.evaluate(() => window.__shipwreck!.setRammer!("fitzgerald"));
+  await expect
+    .poll(() => page.evaluate(() => window.__shipwreck!.rammer!()))
+    .toBe("fitzgerald");
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("whatif-ram")).toBeVisible();
+  const aim = page.getByTestId("shipwreck-ram-aim");
+  await expect(aim).toBeVisible();
+  // Square on until twisted.
+  await expect(aim).toHaveAttribute("data-angle", "90");
+
+  // Twist her round to a glancing blow, as the Hawke came in.
+  const angleDeg = await twistAimBelow(page, 50);
+  expect(angleDeg).toBeGreaterThanOrEqual(20);
+  expect(angleDeg).toBeLessThan(50);
+  await page.getByTestId("shipwreck-ram-speed-half").click();
+  await expect(page.getByTestId("shipwreck-ram-speed-half")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(page.getByTestId("shipwreck-ram-speed-full")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  // The aim holds once the pointer lets go.
+  await expect(aim).toHaveAttribute("data-angle", String(angleDeg));
+
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const blow = await page.evaluate(() => window.__shipwreck!.getRamBlow!());
+  expect(blow).not.toBeNull();
+  expect(blow).toMatchObject({ angleDeg, speed: "half" });
+  expect(blow!.speedKn).toBeGreaterThan(0);
+
+  await toEndCard(page);
+  const ram = await page.evaluate(() => window.__shipwreck!.getRamEnd!());
+  expect(ram).not.toBeNull();
+  expect(ram!.rammer).toBe("fitzgerald");
+  expect(errors).toEqual([]);
+});
+
 test("the Titanic bumps into the Fitzgerald: she sinks, and her wreck can be dived", async ({
   page,
   browserName,

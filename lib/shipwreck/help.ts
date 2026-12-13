@@ -1,5 +1,6 @@
 import { interiorFor } from "./interior";
 import { PLACES_BY_SHIP } from "./places";
+import { ramSeaOf } from "./ram/ramSpec";
 import { titanic } from "./ships/titanic";
 import { resolveLivery, storyIdOf, type ShipSpec } from "./ships/types";
 import type { SimFrame } from "./sim/track";
@@ -1300,7 +1301,12 @@ export function helpFor(
   if (ship.cause === "collision" && isRiverCrash(ship))
     return riverHelp(topic, frame, ship);
   if (isDoriaStory(ship)) return doriaHelp(topic, frame, ship);
-  if (ship.cause === "collision" && isShipRammerStory(ship))
+  // The Storstad crash's cards, and ram mode's in the Empress's sea (2.0):
+  // each ram sea gets its story's cards (the Hawke sea `collisionHelp`).
+  if (
+    ship.cause === "collision" &&
+    (isShipRammerStory(ship) || ramSeaOf(ship) === "empress")
+  )
     return storstadHelp(topic, frame, ship);
   if (ship.cause === "collision") return collisionHelp(topic, frame, ship);
   switch (topic) {

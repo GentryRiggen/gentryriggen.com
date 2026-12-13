@@ -856,10 +856,12 @@ describe("What if? for a collision ship (the Olympic, spec R16)", () => {
   });
 });
 
-describe("What if? in ram mode (R12)", () => {
-  function ramEditor(ship: "titanic" | "olympic" = "titanic") {
+describe("What if? in ram mode (R12, 2.0 aim)", () => {
+  function ramEditor(
+    ramAim?: React.ComponentProps<typeof WhatIfEditor>["ramAim"]
+  ) {
     const onGo = jest.fn();
-    const spec = specFor(ship, "olympic");
+    const spec = specFor("titanic", "olympic");
     render(
       <WhatIfEditor
         spec={spec}
@@ -867,47 +869,77 @@ describe("What if? in ram mode (R12)", () => {
         onBack={() => {}}
         onGo={onGo}
         rammer="fitzgerald"
+        ramAim={ramAim}
       />
     );
     return { onGo, spec };
   }
 
-  it("asks where the Fitzgerald's bow hits, one compartment, her middle first", () => {
+  it("aims the Fitzgerald at her middle room, square on at full speed", () => {
     const { onGo, spec } = ramEditor();
     expect(
-      screen.getByText("Tap where the Fitzgerald's bow hits. Will they float?")
+      screen.getByText("Aim the Fitzgerald at her side. Will they float?")
     ).toBeInTheDocument();
-    const group = screen.getByRole("radiogroup", {
-      name: "Where the Fitzgerald's bow hits",
-    });
-    const on = within(group)
-      .getAllByRole("radio")
-      .filter((b) => b.getAttribute("aria-checked") === "true");
-    expect(on).toHaveLength(1);
     const mid = defaultRamCompartmentId(spec);
-    expect(on[0]).toHaveAttribute("data-testid", `shipwreck-chip-${mid}`);
-    // No real preset or Clear: her bow always hits somewhere.
+    const aim = screen.getByTestId("shipwreck-ram-aim");
+    expect(aim).toHaveAttribute("data-hit", mid);
+    expect(aim).toHaveAttribute("data-angle", "90");
+    // The aim picture replaces the side profile and the room chips.
+    expect(screen.queryByTestId(`shipwreck-chip-${mid}`)).toBeNull();
     expect(screen.queryByTestId("shipwreck-preset-real")).toBeNull();
     expect(screen.queryByTestId("shipwreck-preset-clear")).toBeNull();
+    expect(screen.getByTestId("shipwreck-ram-speed-full")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
     fireEvent.click(screen.getByTestId("shipwreck-go"));
     expect(onGo).toHaveBeenCalledWith({
       ids: [mid],
       ramSide: "starboard",
       ramStopped: false,
+      ramAngleDeg: 90,
+      ramSpeed: "full",
+      ramSea: "olympic",
     });
   });
 
-  it("a single choice, the side and steaming or stopped", () => {
+  it("starts from the saved aim and a room asked for", () => {
+    const { onGo } = ramEditor({
+      angleDeg: 35,
+      speed: "slow",
+      hitCompartmentId: "br2",
+    });
+    const aim = screen.getByTestId("shipwreck-ram-aim");
+    expect(aim).toHaveAttribute("data-angle", "35");
+    expect(aim).toHaveAttribute("data-hit", "br2");
+    expect(screen.getByTestId("shipwreck-ram-speed-slow")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ids: ["br2"],
+        ramAngleDeg: 35,
+        ramSpeed: "slow",
+      })
+    );
+  });
+
+  it("an unknown or side room asked for falls back to her middle one", () => {
+    const { spec } = ramEditor({
+      angleDeg: 90,
+      speed: "full",
+      hitCompartmentId: "nope",
+    });
+    expect(screen.getByTestId("shipwreck-ram-aim")).toHaveAttribute(
+      "data-hit",
+      defaultRamCompartmentId(spec)
+    );
+  });
+
+  it("the side, steaming or stopped, the speed and the aim's keys reach Go", () => {
     const { onGo } = ramEditor();
-    fireEvent.click(screen.getByTestId("shipwreck-chip-br4"));
-    fireEvent.click(screen.getByTestId("shipwreck-chip-br2"));
-    expect(screen.getByTestId("shipwreck-chip-br4")).toHaveAttribute(
-      "aria-checked",
-      "false"
-    );
-    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
-      "Hits:"
-    );
     const port = screen.getByTestId("whatif-ram-side-port");
     expect(port).toHaveAttribute("aria-label", "Her left (port) side");
     expect(port).toHaveTextContent("Left side");
@@ -916,6 +948,10 @@ describe("What if? in ram mode (R12)", () => {
       "Her right (starboard) side"
     );
     fireEvent.click(port);
+    expect(screen.getByTestId("shipwreck-ram-aim")).toHaveAttribute(
+      "data-side",
+      "port"
+    );
     // Moving or Stopped (not "Steaming": a word for older readers).
     expect(screen.getByTestId("whatif-ram-steaming")).toHaveTextContent(
       "Moving"
@@ -925,12 +961,73 @@ describe("What if? in ram mode (R12)", () => {
       "aria-checked",
       "true"
     );
+    fireEvent.click(screen.getByTestId("shipwreck-ram-speed-half"));
+    expect(screen.getByTestId("shipwreck-ram-speed-half")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByTestId("shipwreck-ram-speed-full")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    // The arrow's keys: a room toward her stern, turned to 70°.
+    fireEvent.keyDown(screen.getByTestId("shipwreck-ram-aim-arrow"), {
+      key: "Home",
+    });
+    const twist = screen.getByTestId("shipwreck-ram-aim-twist");
+    for (let i = 0; i < 4; i += 1)
+      fireEvent.keyDown(twist, { key: "ArrowLeft" });
+    const hit = screen
+      .getByTestId("shipwreck-ram-aim")
+      .getAttribute("data-hit");
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Hits:"
+    );
     fireEvent.click(screen.getByTestId("shipwreck-go"));
     expect(onGo).toHaveBeenCalledWith({
-      ids: ["br2"],
+      ids: [hit],
       ramSide: "port",
       ramStopped: true,
+      ramAngleDeg: 70,
+      ramSpeed: "half",
+      ramSea: "olympic",
     });
+  });
+
+  it("picks the sea: a sunny day off Cowes or a foggy night (2.0)", () => {
+    const { onGo } = ramEditor();
+    const sunny = screen.getByTestId("shipwreck-ram-sea-olympic");
+    const foggy = screen.getByTestId("shipwreck-ram-sea-empress");
+    expect(sunny).toHaveAttribute("aria-pressed", "true");
+    expect(foggy).toHaveAttribute("aria-pressed", "false");
+    expect(sunny).toHaveTextContent("Sunny day");
+    expect(foggy).toHaveTextContent("Foggy night");
+    expect(foggy.getAttribute("aria-label")).toMatch(/St\. Lawrence/);
+    expect(screen.getByTestId("shipwreck-go")).toHaveAttribute(
+      "aria-label",
+      "Go: start the afternoon with the Fitzgerald bumping into her here"
+    );
+    fireEvent.click(foggy);
+    expect(foggy).toHaveAttribute("aria-pressed", "true");
+    expect(sunny).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("shipwreck-go")).toHaveAttribute(
+      "aria-label",
+      "Go: start the night with the Fitzgerald bumping into her here"
+    );
+    // The Storstad crash's toggles never show in ram mode.
+    expect(screen.queryByTestId("whatif-backs-out")).toBeNull();
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenCalledWith(
+      expect.objectContaining({ ramSea: "empress" })
+    );
+  });
+
+  it("starts from the saved sea", () => {
+    ramEditor({ angleDeg: 90, speed: "full", sea: "empress" });
+    expect(screen.getByTestId("shipwreck-ram-sea-empress")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
   });
 
   it("HMS Hawke's What if is unchanged", () => {

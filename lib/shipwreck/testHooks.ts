@@ -299,13 +299,47 @@ export interface ShipwreckGameHooks {
   /**
    * Starts a ram What if (the chosen rammer, the Hawke crash): the
    * compartment her bow hits (default her middle one), the side ("port" |
-   * "starboard", default starboard) and whether she is stopped.
+   * "starboard", default starboard), whether she is stopped, and the aim
+   * (2.0): the angle between the two courses (degrees, clamped to
+   * 20..160; default 90, square on) and the rammer's speed ("slow" |
+   * "half" | "full", default full) and the sea (2.0: "olympic", the Hawke
+   * crash's sunny afternoon, the default, or "empress", the Empress's
+   * foggy night). An angle, speed or sea given is kept in the save as the
+   * editor's Go keeps it.
    */
   startRamWhatIf(
     hitCompartmentId?: string,
     side?: string,
-    stopped?: boolean
+    stopped?: boolean,
+    angleDeg?: number,
+    speed?: string,
+    sea?: string
   ): void;
+  /**
+   * Sets the ram What if's aim without dragging (2.0): saves the angle
+   * (clamped to 20..160) and speed, if given, as Go does, and starts the
+   * editor over from them with her bow at `hitCompartmentId` (a main room;
+   * missing or unknown: her middle one). Use on the editor screen.
+   */
+  setRamAim(angleDeg?: number, hitCompartmentId?: string, speed?: string): void;
+  /**
+   * The blow of the ram run on the stage (2.0), null outside one: its
+   * angle (degrees between the two courses) and speed choice, the
+   * rammer's speed then (knots), whether it holed her, how deep the bow
+   * went in (m), the gash along her side (m, 0 for a dent) and how many
+   * openings her run has.
+   */
+  getRamBlow(): {
+    angleDeg: number;
+    speed: string;
+    /** The sea (2.0): "olympic" or "empress". */
+    sea: string;
+    speedKn: number;
+    holed: boolean;
+    penetrationM: number;
+    gashM: number;
+    openings: number;
+  } | null;
   /**
    * Once the run is done: each ship's fate in ram-mode words ("sank" |
    * "floor" | "capsized" | "afloat"; "floor" is sunk onto the shallow

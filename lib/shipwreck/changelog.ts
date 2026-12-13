@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.51.0",
+    date: "2026-12-12",
+    title: "Aim it yourself: the ship crash 2.0",
+    highlights: [
+      "In the ship crash's What if?, aim the bump yourself! Drag the little ship along the side to choose where it hits, and twist the round blue handle to turn it",
+      "Straight at her side goes in deepest. A slanted bump scrapes along her side instead: a long, low cut that can open more rooms",
+      "Pick the speed: Slow, Half or Full. A slow bump is weaker, and sometimes it is only a dent with no hole",
+      "Pick the sea: the sunny afternoon off Cowes, or the foggy night on the St. Lawrence river where the Empress of Ireland was hit",
+      "The camera turns with your aim at the bump, so you see both ships and the hole",
+      "The game remembers your aim, speed and sea for next time",
+    ],
+  },
+  {
     version: "1.50.0",
     date: "2026-12-12",
     title: "See the damage",

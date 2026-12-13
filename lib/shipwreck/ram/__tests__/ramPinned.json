@@ -1,0 +1,1045 @@
+{
+  "fitzgerald into titanic {}": {
+    "damage": {
+      "energyMJ": 617.1625312149458,
+      "steelM3": 12.382680746079359,
+      "absorbedFraction": 1,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 10.402694300282747,
+      "approachM": 10.402694300282747,
+      "reachM": 10.402694300282747,
+      "tearM": 23.774377254611014,
+      "tearDir": -1,
+      "rammerAfterMs": 2.505239939668021,
+      "hole": {
+        "areaM2": 336.5269589589837,
+        "underwaterM2": 209.72995616646887,
+        "zLow": 1.4990000000000006,
+        "zHigh": 14.29291702803444,
+        "lengthM": 30.173280298450827,
+        "fromM": -30.376620291089942,
+        "toM": -0.20333999263911617,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "engine",
+          "areaM2": 65.68803789615951,
+          "zLow": 1.4990000000000006,
+          "zHigh": 9.83,
+          "x": -31.582851156085994,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "engine",
+          "areaM2": 41.3917536214873,
+          "zLow": 9.83,
+          "zHigh": 14.159647058992414,
+          "x": -32.25831014554497,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br1",
+          "areaM2": 91.4743800000002,
+          "zLow": 1.4990000000000006,
+          "zHigh": 9.83,
+          "x": -21.64,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br1",
+          "areaM2": 47.53952470773678,
+          "zLow": 9.83,
+          "zHigh": 14.159647058992414,
+          "x": -21.64,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br2",
+          "areaM2": 52.56753827030958,
+          "zLow": 1.4990000000000006,
+          "zHigh": 9.83,
+          "x": -12.149743637222404,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br2",
+          "areaM2": 37.86572446329092,
+          "zLow": 9.83,
+          "zHigh": 14.29291702803444,
+          "x": -11.681669996319558,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 8.23,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "fitzgerald",
+        "hitX": -7.01,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 14,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 108.76,
+        "crushM": 10.402694300282747,
+        "approachM": 10.402694300282747
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 46.64014158137875,
+          "zLow": 0,
+          "zHigh": 10.331,
+          "x": 98.35730569971726,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 46.64014158137875,
+          "zLow": 0,
+          "zHigh": 10.331,
+          "x": 98.35730569971726,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 2.51,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "titanic into fitzgerald {}": {
+    "damage": {
+      "energyMJ": 1429.844415492223,
+      "steelM3": 29.600517277377605,
+      "absorbedFraction": 1,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 11.43,
+      "approachM": 54.923572225961834,
+      "reachM": 56.662341757211834,
+      "tearM": 30,
+      "tearDir": -1,
+      "rammerAfterMs": 5.666311689888308,
+      "hole": {
+        "areaM2": 384.5949830109912,
+        "underwaterM2": 266.04994188798145,
+        "zLow": 5.342948306008566e-16,
+        "zHigh": 11.898881955902324,
+        "lengthM": 33.58930384807551,
+        "fromM": -33.26525397752838,
+        "toM": 0.324049870547125,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "tank3-s",
+          "areaM2": 85.28087143290941,
+          "zLow": 5.342948306008566e-16,
+          "zHigh": 8.331,
+          "x": -15.078108353511961,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "tank3-s",
+          "areaM2": 39.57873701540654,
+          "zLow": 8.331,
+          "zHigh": 11.898881955902324,
+          "x": -15.260126988764192,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold3",
+          "areaM2": 80.09279435475221,
+          "zLow": 5.342948306008566e-16,
+          "zHigh": 8.331,
+          "x": -14.65106783818555,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold3",
+          "areaM2": 36.34879522572059,
+          "zLow": 8.331,
+          "zHigh": 11.898881955902324,
+          "x": -14.769174056976102,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "tank2-s",
+          "areaM2": 180.76907045507156,
+          "zLow": 5.342948306008566e-16,
+          "zHigh": 8.331,
+          "x": 1.4183435062317047,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "tank2-s",
+          "areaM2": 78.96630410760433,
+          "zLow": 8.331,
+          "zHigh": 11.898881955902324,
+          "x": 1.534524935273562,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold2",
+          "areaM2": 171.85913374477178,
+          "zLow": 5.342948306008566e-16,
+          "zHigh": 8.331,
+          "x": 0.8668161585035001,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold2",
+          "areaM2": 74.9695511423224,
+          "zLow": 8.331,
+          "zHigh": 11.898881955902324,
+          "x": 0.9629255995486146,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 7.2,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "titanic",
+        "hitX": 12.344999999999999,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 21,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 130.29999999999998,
+        "crushM": 56.662341757211834,
+        "approachM": 54.923572225961834
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "hold3",
+          "areaM2": 107.3097714340426,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 73.63765824278815,
+          "side": "port"
+        },
+        {
+          "compartmentId": "hold3",
+          "areaM2": 107.3097714340426,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 73.63765824278815,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold2",
+          "areaM2": 81.66352550258638,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 86.76,
+          "side": "port"
+        },
+        {
+          "compartmentId": "hold2",
+          "areaM2": 81.66352550258638,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 86.76,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold1",
+          "areaM2": 51.78309328184925,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 102.3,
+          "side": "port"
+        },
+        {
+          "compartmentId": "hold1",
+          "areaM2": 51.78309328184925,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 102.3,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 26.140782789877097,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 116.02,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 26.140782789877097,
+          "zLow": 0,
+          "zHigh": 11.83,
+          "x": 116.02,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 5.67,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "fitzgerald into titanic {\"stopped\":true}": {
+    "damage": {
+      "energyMJ": 617.1625312149458,
+      "steelM3": 12.382680746079359,
+      "absorbedFraction": 0.9999999999739163,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 14.097,
+      "approachM": 23.385295697953552,
+      "reachM": 23.385295697953552,
+      "tearM": 2.863872752361319e-15,
+      "tearDir": 1,
+      "rammerAfterMs": 2.505239939668021,
+      "hole": {
+        "areaM2": 175.53901311048995,
+        "underwaterM2": 108.89748688749991,
+        "zLow": 1.4990000000000006,
+        "zHigh": 14.29291702803444,
+        "lengthM": 16.25893115445075,
+        "fromM": -8.129465577225373,
+        "toM": 8.129465577225375,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "br2",
+          "areaM2": 108.89748688750008,
+          "zLow": 1.4990000000000006,
+          "zHigh": 9.83,
+          "x": -7.009999999999998,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br2",
+          "areaM2": 66.64152622299017,
+          "zLow": 9.83,
+          "zHigh": 14.29291702803444,
+          "x": -7.009999999999999,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 0,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "fitzgerald",
+        "hitX": -7.01,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 14,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 108.76,
+        "crushM": 23.385295697953552,
+        "approachM": 23.385295697953552
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "tank1-p",
+          "areaM2": 93.07100353117536,
+          "zLow": 0,
+          "zHigh": 10.331,
+          "x": 85.37470430204645,
+          "side": "port"
+        },
+        {
+          "compartmentId": "tank1-s",
+          "areaM2": 93.07100353117536,
+          "zLow": 0,
+          "zHigh": 10.331,
+          "x": 85.37470430204645,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 84.50747633045685,
+          "zLow": 0,
+          "zHigh": 10.331,
+          "x": 88.74,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 84.50747633045685,
+          "zLow": 0,
+          "zHigh": 10.331,
+          "x": 88.74,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 2.51,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "carpathia into lusitania {\"hitCompartmentId\":\"turbine\",\"side\":\"port\"}": {
+    "damage": {
+      "energyMJ": 305.5544619470519,
+      "steelM3": 5.780814871759574,
+      "absorbedFraction": 0.9999999999645571,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 7.457758372183888,
+      "approachM": 7.457758372183888,
+      "reachM": 7.471998459613135,
+      "tearM": 17.04400378363655,
+      "tearDir": -1,
+      "rammerAfterMs": 2.834137221329198,
+      "hole": {
+        "areaM2": 237.1010566273382,
+        "underwaterM2": 80.3615421534328,
+        "zLow": 2.584811493143745,
+        "zHigh": 18.284557620257075,
+        "lengthM": 19.774282546500885,
+        "fromM": -20.04871895038302,
+        "toM": -0.2744364038821338,
+        "rows": 89
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "aux",
+          "areaM2": 29.719395992443648,
+          "zLow": 2.584811493143745,
+          "zHigh": 9.35,
+          "x": -66.06366677142107,
+          "side": "port"
+        },
+        {
+          "compartmentId": "aux",
+          "areaM2": 49.809315280979185,
+          "zLow": 9.35,
+          "zHigh": 18.1081559783794,
+          "x": -66.7243594751915,
+          "side": "port"
+        },
+        {
+          "compartmentId": "turbine",
+          "areaM2": 50.64214616098927,
+          "zLow": 2.7612131350214235,
+          "zHigh": 9.35,
+          "x": -58.25429292750697,
+          "side": "port"
+        },
+        {
+          "compartmentId": "turbine",
+          "areaM2": 106.93019919292588,
+          "zLow": 9.35,
+          "zHigh": 18.284557620257075,
+          "x": -56.83721820194107,
+          "side": "port"
+        }
+      ],
+      "headway": {
+        "startMs": 8.23,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "carpathia",
+        "hitX": -49.9,
+        "side": "port",
+        "angleDeg": 90,
+        "speedKn": 14,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 83.13000000000001,
+        "crushM": 7.471998459613135,
+        "approachM": 7.457758372183888
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 14.613281212665594,
+          "zLow": 0,
+          "zHigh": 10,
+          "x": 75.65800154038688,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 14.613281212665594,
+          "zLow": 0,
+          "zHigh": 10,
+          "x": 75.65800154038688,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 2.83,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "lusitania into carpathia {}": {
+    "damage": {
+      "energyMJ": 1262.3128985567416,
+      "steelM3": 26.051120732134354,
+      "absorbedFraction": 0.9999999996787278,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 9.83,
+      "approachM": 25.531930800061673,
+      "reachM": 26.259958143811673,
+      "tearM": 28.586939366634923,
+      "tearDir": -1,
+      "rammerAfterMs": 7.617026477498592,
+      "hole": {
+        "areaM2": 449.6716936388285,
+        "underwaterM2": 231.86727868617086,
+        "zLow": -1.3877787807814457e-17,
+        "zHigh": 15.111573904552872,
+        "lengthM": 31.14681717973822,
+        "fromM": -31.490057176933664,
+        "toM": -0.3432399971954443,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "hold4",
+          "areaM2": 26.92331079241846,
+          "zLow": -1.3877787807814457e-17,
+          "zHigh": 8,
+          "x": -26.93738737553059,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "hold4",
+          "areaM2": 29.42697392675269,
+          "zLow": 8,
+          "zHigh": 15.111573904552872,
+          "x": -27.24502858846683,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "engine",
+          "areaM2": 136.00000000000014,
+          "zLow": -1.3877787807814457e-17,
+          "zHigh": 8,
+          "x": -16.5,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "engine",
+          "areaM2": 120.89675637739896,
+          "zLow": 8,
+          "zHigh": 15.111573904552872,
+          "x": -16.5,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "boiler-stbd",
+          "areaM2": 68.94396789375237,
+          "zLow": -1.3877787807814457e-17,
+          "zHigh": 8,
+          "x": -3.373380834612531,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "boiler-stbd",
+          "areaM2": 67.48068464850608,
+          "zLow": 8,
+          "zHigh": 15.111573904552872,
+          "x": -3.171619998597722,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "boiler",
+          "areaM2": 60.16086957990105,
+          "zLow": -1.3877787807814457e-17,
+          "zHigh": 8,
+          "x": -4.048752606785157,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "boiler",
+          "areaM2": 59.74865658472273,
+          "zLow": 8,
+          "zHigh": 15.111573904552872,
+          "x": -3.687854534576133,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 7.2,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "lusitania",
+        "hitX": 2,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 25,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 116.49000000000001,
+        "crushM": 26.259958143811673,
+        "approachM": 25.531930800061673
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "hold1",
+          "areaM2": 42.91426660157976,
+          "zLow": 0,
+          "zHigh": 11.35,
+          "x": 90.23004185618834,
+          "side": "port"
+        },
+        {
+          "compartmentId": "hold1",
+          "areaM2": 42.91426660157976,
+          "zLow": 0,
+          "zHigh": 11.35,
+          "x": 90.23004185618834,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 23.149755779509192,
+          "zLow": 0,
+          "zHigh": 11.35,
+          "x": 102.7,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 23.149755779509192,
+          "zLow": 0,
+          "zHigh": 11.35,
+          "x": 102.7,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 7.62,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "poseidon into titanic {}": {
+    "damage": {
+      "energyMJ": 1697.5229351483713,
+      "steelM3": 35.27167235483837,
+      "absorbedFraction": 0.9998840168853729,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 14.097000000000001,
+      "approachM": 45.2013407391496,
+      "reachM": 45.2013407391496,
+      "tearM": 30,
+      "tearDir": -1,
+      "rammerAfterMs": 4.823513140185334,
+      "hole": {
+        "areaM2": 346.6559450807263,
+        "underwaterM2": 33.70046518732489,
+        "zLow": 8.591478656563465,
+        "zHigh": 18.73,
+        "lengthM": 43.167516492424554,
+        "fromM": -39.028259890609355,
+        "toM": 4.139256601815198,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "engine",
+          "areaM2": 16.01413232932914,
+          "zLow": 8.591478656563465,
+          "zHigh": 9.83,
+          "x": -33.725852377023045,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "engine",
+          "areaM2": 144.27357462786446,
+          "zLow": 9.83,
+          "zHigh": 18.73,
+          "x": -36.584129945304674,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br1",
+          "areaM2": 13.598964350933286,
+          "zLow": 8.591478656563465,
+          "zHigh": 9.83,
+          "x": -21.64,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br1",
+          "areaM2": 97.72200000000124,
+          "zLow": 9.83,
+          "zHigh": 18.73,
+          "x": -21.64,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br2",
+          "areaM2": 4.087368507062821,
+          "zLow": 8.591478656563465,
+          "zHigh": 9.83,
+          "x": -14.38484888844548,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "br2",
+          "areaM2": 70.95990526553943,
+          "zLow": 9.83,
+          "zHigh": 18.73,
+          "x": -9.5103716990924,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 8.23,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "poseidon",
+        "hitX": -7.01,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 20,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 156.95,
+        "crushM": 45.2013407391496,
+        "approachM": 45.2013407391496
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "wtc19",
+          "areaM2": 60.87912285274744,
+          "zLow": 0,
+          "zHigh": 10.4,
+          "x": 111.74865926085039,
+          "side": "port"
+        },
+        {
+          "compartmentId": "wtc19",
+          "areaM2": 60.87912285274744,
+          "zLow": 0,
+          "zHigh": 10.4,
+          "x": 111.74865926085039,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "wtc20",
+          "areaM2": 44.49722873226244,
+          "zLow": 0,
+          "zHigh": 10.4,
+          "x": 119.75,
+          "side": "port"
+        },
+        {
+          "compartmentId": "wtc20",
+          "areaM2": 44.49722873226244,
+          "zLow": 0,
+          "zHigh": 10.4,
+          "x": 119.75,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 4.82,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "asphalt into heritage {}": {
+    "damage": {
+      "energyMJ": 72.438528980521,
+      "steelM3": 0.8419179868754448,
+      "absorbedFraction": 1,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 3.6510580801405013,
+      "approachM": 3.6510580801405013,
+      "reachM": 4.4249143056568805,
+      "tearM": 6.736775384289815,
+      "tearDir": -1,
+      "rammerAfterMs": 5.65481378481743,
+      "hole": {
+        "areaM2": 55.51561134199901,
+        "underwaterM2": 17.67194362187266,
+        "zLow": 1.3183898417423734e-16,
+        "zHigh": 8.599999999999998,
+        "lengthM": 8.596456273765787,
+        "fromM": -8.143345883519213,
+        "toM": 0.4531103902465736,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "deck2",
+          "areaM2": 9.542555927981883,
+          "zLow": 6.5,
+          "zHigh": 8.599999999999998,
+          "x": -8.784525016783416,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "engine",
+          "areaM2": 3.3058200731545115,
+          "zLow": 1.3183898417423734e-16,
+          "zHigh": 2.3,
+          "x": -12.071672941759607,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "engine",
+          "areaM2": 3.7638421493802743,
+          "zLow": 2.3,
+          "zHigh": 6.5,
+          "x": -11.553438674451932,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "crew3",
+          "areaM2": 14.366123548718143,
+          "zLow": 1.3183898417423734e-16,
+          "zHigh": 2.3,
+          "x": -7.813905375738531,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "crew3",
+          "areaM2": 24.53726964276433,
+          "zLow": 2.3,
+          "zHigh": 6.5,
+          "x": -7.773444804876713,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 6.17,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "asphalt",
+        "hitX": -5,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 13,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 80.9,
+        "crushM": 4.4249143056568805,
+        "approachM": 3.6510580801405013
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 6.645477004929716,
+          "zLow": 1.3621498828325835,
+          "zHigh": 8.9,
+          "x": 76.47508569434312,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 6.645477004929716,
+          "zLow": 1.3621498828325835,
+          "zHigh": 8.9,
+          "x": 76.47508569434312,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 5.65,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "stockholm into doria {\"stopped\":true,\"side\":\"port\"}": {
+    "damage": {
+      "energyMJ": 440.9036470059612,
+      "steelM3": 8.648382351821212,
+      "absorbedFraction": 1,
+      "pinnedMJ": 0,
+      "holed": true,
+      "penetrationM": 13.75,
+      "approachM": 29.000812189187855,
+      "reachM": 29.000812189187855,
+      "tearM": 3.551575182016245e-15,
+      "tearDir": 1,
+      "rammerAfterMs": 2.4527769694090673,
+      "hole": {
+        "areaM2": 105.79790378405666,
+        "underwaterM2": 42.18227711254922,
+        "zLow": 1.3609475262368782,
+        "zHigh": 17.87565010530895,
+        "lengthM": 8.496040006521234,
+        "fromM": -4.248020003260616,
+        "toM": 4.248020003260619,
+        "rows": 96
+      }
+    },
+    "target": {
+      "realNight": [
+        {
+          "compartmentId": "boiler",
+          "areaM2": 42.18227711254916,
+          "zLow": 1.3609475262368782,
+          "zHigh": 9.1,
+          "x": 5.585000000000002,
+          "side": "port"
+        },
+        {
+          "compartmentId": "boiler",
+          "areaM2": 63.61562667150731,
+          "zLow": 9.1,
+          "zHigh": 17.87565010530895,
+          "x": 5.585000000000003,
+          "side": "port"
+        }
+      ],
+      "headway": {
+        "startMs": 0,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "stockholm",
+        "hitX": 5.585000000000001,
+        "side": "port",
+        "angleDeg": 90,
+        "speedKn": 17,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 81,
+        "crushM": 29.000812189187855,
+        "approachM": 29.000812189187855
+      }
+    },
+    "rammer": {
+      "realNight": [
+        {
+          "compartmentId": "hold1",
+          "areaM2": 41.575039582688255,
+          "zLow": 0,
+          "zHigh": 9.9,
+          "x": 51.999187810812145,
+          "side": "port"
+        },
+        {
+          "compartmentId": "hold1",
+          "areaM2": 41.575039582688255,
+          "zLow": 0,
+          "zHigh": 9.9,
+          "x": 51.999187810812145,
+          "side": "starboard"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 14.646881124252063,
+          "zLow": 0.16094752623687875,
+          "zHigh": 9.9,
+          "x": 66.5,
+          "side": "port"
+        },
+        {
+          "compartmentId": "fore-peak",
+          "areaM2": 14.646881124252063,
+          "zLow": 0.16094752623687875,
+          "zHigh": 9.9,
+          "x": 66.5,
+          "side": "starboard"
+        }
+      ],
+      "headway": {
+        "startMs": 2.45,
+        "halfLifeS": 150
+      }
+    }
+  },
+  "storstad into endurance {}": {
+    "damage": {
+      "energyMJ": 10.814665715116954,
+      "steelM3": 0,
+      "absorbedFraction": 1,
+      "pinnedMJ": 0,
+      "holed": false,
+      "penetrationM": 0,
+      "approachM": 0,
+      "reachM": 0,
+      "tearM": 0,
+      "tearDir": 1,
+      "rammerAfterMs": 4.8675290998101,
+      "hole": {
+        "areaM2": 0,
+        "underwaterM2": 0,
+        "zLow": 0,
+        "zHigh": 0,
+        "lengthM": 0,
+        "fromM": 0,
+        "toM": 0,
+        "rows": 0
+      }
+    },
+    "target": {
+      "realNight": [],
+      "headway": {
+        "startMs": 5.25,
+        "halfLifeS": 150
+      },
+      "rammer": {
+        "kind": "storstad",
+        "hitX": -0.6000000000000001,
+        "side": "starboard",
+        "angleDeg": 90,
+        "speedKn": 10,
+        "approachS": 30,
+        "path": "straight",
+        "bowXM": 67.57000000000001,
+        "crushM": 0,
+        "approachM": 0
+      }
+    },
+    "rammer": {
+      "realNight": [],
+      "headway": {
+        "startMs": 4.87,
+        "halfLifeS": 150
+      }
+    }
+  }
+}

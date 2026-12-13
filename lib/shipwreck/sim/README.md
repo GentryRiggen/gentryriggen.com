@@ -366,6 +366,18 @@ Missing: the 1.0 pumps (`PUMP_M3S` from the machinery spaces under
 shown time `shelter.t`, the run logs `sheltered` and ends there,
 `floated` (she reached Whitefish Bay).
 
+Ram mode's struck ship (2.0; `isRamTarget` in `run.ts`, ram mode's
+`isRamSpec` inlined) makes shelter only once she is also `steady` (her
+water has stopped rising, `floating-steady`). Cowes Roads at 40 minutes
+fits the Olympic's afternoon, two small holes settled long before, but a
+ram blow can leave her still filling then: a stopped Lusitania, struck by
+any bow, had about 43,000 t aboard, a 19° list and 6,350 t more in the
+last five minutes, and was called afloat; run on, she rests on the 20 m
+floor. So a ram target still filling runs on until she settles (the
+shelter rule then), sinks, or the night ends. The Olympic's real
+afternoon (HMS Hawke), the rammer's own run and every other story keep
+the rule exactly.
+
 **Steady headway (1.3).** `headway` without `halfLifeS`: u₀ (her engine
 still turning) until the step after `bow-under`, then
 `u₀·2^(−(t − t_under)/HEADWAY_LOST_HALF_LIFE_S)` (45 s: a flooded hull

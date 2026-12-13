@@ -32,10 +32,17 @@ import {
   steeringWorksSpec,
 } from "@/lib/shipwreck/playback";
 import {
-  isRamMode,
-  ramRun,
-  ramRunOpenings,
+  RAM_ANGLE_DEG,
   type RamChoice,
+  type RamSea,
+  type RamSpeed,
+  clampRamAngle,
+  isRamMode,
+  isRamSea,
+  isRamSpeed,
+  ramRun,
+  ramSeaOfChoice,
+  ramRunOpenings,
 } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import {
@@ -44,6 +51,7 @@ import {
   hasWalked,
   likeStoryOf,
   liveryOf,
+  ramAimOf,
   styleOf,
   withStyle,
   hasStyled,
@@ -54,6 +62,7 @@ import {
   withFound,
   withLivery,
   withRammed,
+  withRamAim,
   withRammer,
   withShip,
   withWalked,
@@ -246,6 +255,11 @@ function ramRammer(
   return story === "olympic" && isRamMode(ship, rammer) ? rammer : null;
 }
 
+/** Two decimals, for the test hooks' numbers. */
+function round2(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
 interface Run {
   id: number;
   ship: ShipId;
@@ -293,6 +307,11 @@ export default function Shipwreck() {
   const [run, setRun] = useState<Run | null>(null);
   const [endDismissed, setEndDismissed] = useState(false);
   const [newEnding, setNewEnding] = useState(false);
+  // The ram aim's room asked by the `setRamAim` hook: `n` remounts the
+  // editor so it starts from it (and the save's angle and speed).
+  const [ramAimAsk, setRamAimAsk] = useState<{ hitId?: string; n: number }>({
+    n: 0,
+  });
   const recorded = useRef<number | null>(null);
   const atEnd = useAtStoryEnd(playback);
   // Only whether there is a track: the runner stores a new track object
@@ -410,12 +429,27 @@ export default function Shipwreck() {
       // Ram mode (R19): her holes worked out from the blow, the default hit
       // for the real run, the What if's hit, side and way otherwise.
       const kind = ramRammer(id, story, rammerOf(saveRef.current));
+      // The aim (2.0): the defaults (square on, full speed) are left out.
+      const ramAngle =
+        choice.ramAngleDeg === undefined
+          ? RAM_ANGLE_DEG
+          : clampRamAngle(choice.ramAngleDeg);
+      const ramSpeed: RamSpeed = isRamSpeed(choice.ramSpeed)
+        ? choice.ramSpeed
+        : "full";
+      // The sea (2.0): the What if's; the real afternoon is the Hawke's.
+      const ramSea: RamSea = isRamSea(choice.ramSea)
+        ? choice.ramSea
+        : "olympic";
       const ramChoice: RamChoice =
         kind && mode === "whatif"
           ? {
               ...(choice.ids[0] ? { hitCompartmentId: choice.ids[0] } : {}),
               ...(choice.ramSide ? { side: choice.ramSide } : {}),
               ...(choice.ramStopped ? { stopped: true } : {}),
+              ...(ramAngle !== RAM_ANGLE_DEG ? { angleDeg: ramAngle } : {}),
+              ...(ramSpeed !== "full" ? { speed: ramSpeed } : {}),
+              ...(ramSea !== "olympic" ? { sea: ramSea } : {}),
             }
           : {};
       const ram = kind ? { kind, choice: ramChoice } : null;
@@ -558,9 +592,21 @@ export default function Shipwreck() {
       const holes = new Set(openings.map((o) => o.compartmentId)).size;
       trackStart(mode, mode === "real" ? 0 : choice.ids.length, id);
       update((v) =>
-        // A ship crash played: its card's "New!" goes (1.34.1).
+        // A ship crash played: its card's "New!" goes (1.34.1). Its What
+        // if's aim and sea are kept for the next one (2.0), on any ship.
         ram
-          ? withRammed(v)
+          ? mode === "whatif" &&
+            (choice.ramAngleDeg !== undefined ||
+              choice.ramSpeed !== undefined ||
+              choice.ramSea !== undefined)
+            ? withRamAim(withRammed(v), {
+                ...(choice.ramAngleDeg !== undefined
+                  ? { angleDeg: ramAngle }
+                  : {}),
+                ...(choice.ramSpeed !== undefined ? { speed: ramSpeed } : {}),
+                ...(choice.ramSea !== undefined ? { sea: ramSea } : {}),
+              })
+            : withRammed(v)
           : // Her real run seen.
             mode === "real"
             ? { ...v, seen: { ...v.seen, realNight: true } }
@@ -769,14 +815,52 @@ export default function Shipwreck() {
           chooseRammer(id as RammerKind);
         },
         rammer: () => rammerOf(currentShipwreckSave()),
-        startRamWhatIf: (hitCompartmentId, side, stopped) =>
+        startRamWhatIf: (
+          hitCompartmentId,
+          side,
+          stopped,
+          angleDeg,
+          speed,
+          sea
+        ) =>
           startRun("whatif", {
             ids: hitCompartmentId ? [hitCompartmentId] : [],
             ...(side === "port" || side === "starboard"
               ? { ramSide: side }
               : {}),
             ...(stopped === true ? { ramStopped: true } : {}),
+            ...(typeof angleDeg === "number" && Number.isFinite(angleDeg)
+              ? { ramAngleDeg: angleDeg }
+              : {}),
+            ...(isRamSpeed(speed) ? { ramSpeed: speed } : {}),
+            ...(isRamSea(sea) ? { ramSea: sea } : {}),
           }),
+        setRamAim: (angleDeg, hitCompartmentId, speed) => {
+          update((v) =>
+            withRamAim(v, {
+              ...(typeof angleDeg === "number" && Number.isFinite(angleDeg)
+                ? { angleDeg }
+                : {}),
+              ...(isRamSpeed(speed) ? { speed } : {}),
+            })
+          );
+          setRamAimAsk((a) => ({ hitId: hitCompartmentId, n: a.n + 1 }));
+        },
+        getRamBlow: () => {
+          const s = playback.getState();
+          if (!s.ram) return null;
+          const { target, damage } = ramRun(s.ship, s.ram.kind, s.ram.choice);
+          return {
+            angleDeg: clampRamAngle(s.ram.choice.angleDeg ?? RAM_ANGLE_DEG),
+            speed: s.ram.choice.speed ?? "full",
+            sea: ramSeaOfChoice(s.ram.choice),
+            speedKn: target.rammer?.speedKn ?? 0,
+            holed: damage?.holed ?? false,
+            penetrationM: round2(damage?.penetrationM ?? 0),
+            gashM: round2(damage?.gashLengthM ?? 0),
+            openings: target.realNight.length,
+          };
+        },
         getRamEnd: () => {
           const s = playback.getState();
           if (!s.done || !s.track) return null;
@@ -872,6 +956,7 @@ export default function Shipwreck() {
     pickWreck,
     chooseLivery,
     chooseRammer,
+    update,
     runtime,
   ]);
 
@@ -1068,7 +1153,7 @@ export default function Shipwreck() {
       )}
       {screen === "editor" && (
         <WhatIfEditor
-          key={`${ship}>${wreck}<${ramKind ?? "hawke"}`}
+          key={`${ship}>${wreck}<${ramKind ?? "hawke"}#${ramAimAsk.n}`}
           spec={spec}
           initial={
             wreck === ship && !ramKind
@@ -1076,6 +1161,16 @@ export default function Shipwreck() {
               : { ids: realWhatIfIds(spec) }
           }
           rammer={ramKind ?? undefined}
+          ramAim={
+            ramKind
+              ? {
+                  ...ramAimOf(save),
+                  ...(ramAimAsk.hitId
+                    ? { hitCompartmentId: ramAimAsk.hitId }
+                    : {}),
+                }
+              : undefined
+          }
           onBack={() => setScreen("title")}
           onGo={(choice) => startRun("whatif", choice)}
         />
