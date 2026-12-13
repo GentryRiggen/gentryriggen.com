@@ -47,6 +47,7 @@ describe("How to play", () => {
       "goal",
       "turn",
       "reach",
+      "orders",
       "guard",
       "walker",
       "cloaked",

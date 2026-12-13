@@ -1,6 +1,15 @@
-import { RULES, UNITS, UNIT_IDS, type Pattern } from "../battle/cards";
+import {
+  ORDERS,
+  ORDER_IDS,
+  RULES,
+  UNITS,
+  UNIT_IDS,
+  type Pattern,
+} from "../battle/cards";
 import {
   GUIDE_NUMBERS,
+  ORDER_AIM_LINE,
+  orderGuides,
   cloakedCosts,
   cloakedLine,
   legsLine,
@@ -126,5 +135,25 @@ describe("the guide's Legs line", () => {
     expect(line).toMatch(/once a turn/);
     expect(line).toMatch(/MOVE/);
     expect(line).toContain(`A ${UNITS.dronebay.name} keeps to the back row.`);
+  });
+});
+
+describe("the guide's orders", () => {
+  it("has one row per order, from that order's own data", () => {
+    const guides = orderGuides();
+    expect(guides.map((g) => g.id).sort()).toEqual([...ORDER_IDS].sort());
+    for (const g of guides) {
+      const def = ORDERS[g.id];
+      expect(g).toEqual({
+        id: g.id,
+        name: def.name,
+        cost: def.cost,
+        line: def.rule,
+        aim: ORDER_AIM_LINE[def.aim],
+      });
+    }
+    // Cheapest first.
+    const costs = guides.map((g) => g.cost);
+    expect(costs).toEqual([...costs].sort((a, b) => a - b));
   });
 });

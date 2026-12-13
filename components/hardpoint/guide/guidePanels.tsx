@@ -5,11 +5,13 @@ import {
   cloakedCosts,
   cloakedOptions,
   legsLine,
+  orderGuides,
   unitGuides,
 } from "@/lib/hardpoint/guide";
 import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
 import CardBack from "../battle/CardBack";
 import MechArt from "../battle/MechArt";
+import OrderArt from "../battle/OrderArt";
 import PatternGlyph from "../battle/PatternGlyph";
 import PowerPips from "../battle/PowerPips";
 import WalkerBar from "../battle/WalkerBar";
@@ -134,6 +136,38 @@ function UnitsArt() {
   );
 }
 
+function OrdersArt() {
+  return (
+    <ul className="flex flex-col gap-2" data-testid="hp-guide-orders">
+      {orderGuides().map((o) => (
+        <li
+          key={o.id}
+          data-testid={`hp-guide-order-${o.id}`}
+          className="flex items-center gap-2.5 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+        >
+          <span className="shrink-0 rounded-md border border-[#d97706] bg-gradient-to-b from-[#2b3a47] to-[#121920] p-0.5">
+            <OrderArt order={o.id} className="block w-10" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span
+                className={`${DISPLAY} text-lg leading-tight font-bold text-[#e6edf0]`}
+              >
+                {o.name}
+              </span>
+              <span className="text-sm text-[#e6edf0]/70">⚡{o.cost}</span>
+            </p>
+            <p className="text-[15px] leading-snug text-[#e6edf0]/90">
+              {o.line}
+            </p>
+            <p className="text-sm leading-snug text-[#7dd3fc]/90">{o.aim}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function CloakedArt() {
   return (
     <div className="mx-auto grid w-full max-w-[340px] grid-cols-3 gap-2">
@@ -224,6 +258,17 @@ export function guidePanels(): GuidePanel[] {
       art: <UnitsArt />,
       points: [
         "A card's little grid is the enemy's side. Solid: it can hit there. Outlined: only when that lane's front is empty. Blue: only a revealed mech there.",
+      ],
+    },
+    {
+      id: "orders",
+      title: "Orders",
+      art: <OrdersArt />,
+      points: [
+        "Orders are one-shot cards with no mech: dark, with an ORDER tag.",
+        "Tap one, then a lit target. It happens at once, then the card is spent.",
+        "Each needs something to aim at. Played orders show face-up to both sides, theirs too.",
+        "Orders can't be upgraded. Recruits after a win sometimes offer one.",
       ],
     },
     {
