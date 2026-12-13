@@ -22,6 +22,8 @@ import type { CommanderId } from "./commanders";
  *   you found it).
  * - `lowHull`: their Walker is at 30% or less (once a battle).
  * - `playerLowHull`: yours is (once a battle).
+ * - `playerBigOrder`: you played an order costing 2 or more (0.9.0).
+ * - `theyOrder`: they played an order (0.9.0).
  * - `idle`: now and then as their turn starts, a word about nothing.
  */
 export type Trigger =
@@ -34,6 +36,8 @@ export type Trigger =
   | "stalkerRevealed"
   | "lowHull"
   | "playerLowHull"
+  | "playerBigOrder"
+  | "theyOrder"
   | "idle";
 
 export const TRIGGERS: readonly Trigger[] = [
@@ -47,6 +51,8 @@ export const TRIGGERS: readonly Trigger[] = [
   "lowHull",
   "playerLowHull",
   "idle",
+  "playerBigOrder",
+  "theyOrder",
 ];
 
 export interface CommanderVoice {
@@ -116,6 +122,18 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
         "Almost ready for the crusher, aren't you?",
         "One more shove and you're scrap.",
         "I can smell the burnt wiring from here.",
+      ],
+      playerBigOrder: [
+        "Hey! No fancy tricks in my yard!",
+        "What's that? A coupon? Rude!",
+        "Paperwork won't save you from the crusher.",
+        "Ooh, fancy. My crusher doesn't care.",
+      ],
+      theyOrder: [
+        "Found this in the scrap pile. Watch.",
+        "Bit of yard magic. Mostly duct tape.",
+        "I read one book. This was in it.",
+        "Surprise! Junk with a plan!",
       ],
       idle: [
         "Hurry up. My crusher's getting cold.",
@@ -192,6 +210,18 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
         "Almost gone! Just like magic!",
         "Shall I make the rest vanish too?",
       ],
+      playerBigOrder: [
+        "Oh, a trick of your own? Cute.",
+        "Stealing my act? I'm flattered.",
+        "Ooh, sparkly. Mine are sparklier.",
+        "A card up your sleeve! Mine has dozens.",
+      ],
+      theyOrder: [
+        "Pick a card. Any card. Too late!",
+        "A little sleight of hand.",
+        "Watch closely. No, closer. Gotcha.",
+        "And now, the trick behind the trick.",
+      ],
       idle: [
         "Count my mechs. Now count again.",
         "I have a secret. Several, actually.",
@@ -266,6 +296,18 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
         "Structural failure is close. I can tell.",
         "Your armour fails inspection. Badly.",
         "Your formation is collapsing. Predictably.",
+      ],
+      playerBigOrder: [
+        "That move is not in the manual.",
+        "Improvisation. How very untidy.",
+        "Irregular. Deeply, deeply irregular.",
+        "I will be filing a complaint.",
+      ],
+      theyOrder: [
+        "Standard procedure. Section four.",
+        "By the book. Always by the book.",
+        "Order issued. Order obeyed.",
+        "Exactly as rehearsed. Twice.",
       ],
       idle: [
         "My line is ready. Is yours?",
@@ -342,6 +384,18 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
         "You're leaving a trail of sparks.",
         "Wounded. Just how I like them.",
       ],
+      playerBigOrder: [
+        "The prey has tricks. Interesting.",
+        "Hm. You've read the field well.",
+        "Clever. Cleverness won't hide you.",
+        "Bold move. I've noted it.",
+      ],
+      theyOrder: [
+        "A snare, set quietly.",
+        "Every hunter carries a few tricks.",
+        "Hold still. This won't take long.",
+        "The trap was always there.",
+      ],
       idle: [
         "I know exactly where you'll be.",
         "Silence. That's when I hunt best.",
@@ -417,6 +471,18 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
         "Hear that creaking? That's your Walker giving up!",
         "Almost time for the grand finale!",
       ],
+      playerBigOrder: [
+        "Ha! Cute! Now watch a REAL show!",
+        "Tricks?! Where are your big guns?!",
+        "Bah! I've seen bigger bangs at breakfast!",
+        "Oho! Somebody's been reading my playbook!",
+      ],
+      theyOrder: [
+        "INCOMING! Cover your ears!",
+        "Fire mission, compliments of Varga!",
+        "Stand back! This part's LOUD!",
+        "A little gift from the big guns!",
+      ],
       idle: [
         "Have I mentioned my guns? They're huge.",
         "My drones are bored. Entertain them!",
@@ -491,6 +557,18 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
         "Shall I make it quick? No.",
         "Your end is a cold one.",
         "It was always going to end this way.",
+      ],
+      playerBigOrder: [
+        "A clever little trick. How brave.",
+        "You've learned something. Too late.",
+        "Struggle all you like.",
+        "Interesting. It changes nothing.",
+      ],
+      theyOrder: [
+        "My orders are never refused.",
+        "Kneel. That was not a request.",
+        "The fortress answers. It always does.",
+        "Every move here is mine to make.",
       ],
       idle: [
         "The fortress is patient. So am I.",

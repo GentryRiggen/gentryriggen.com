@@ -161,6 +161,28 @@ describe("what a commander reacts to", () => {
     ]);
   });
 
+  it("notices a big order of yours, and brags about theirs (0.9.0)", () => {
+    const played = (
+      side: "player" | "enemy",
+      unit: "scan" | "barrage"
+    ): BattleEvent => ({
+      type: "order",
+      side,
+      card: { uid: 1, unit, guns: 0, plating: 0, legs: 0 },
+      target: { kind: "lane", lane: 0 },
+    });
+    expect(triggersFor([played("player", "barrage")], state())).toEqual([
+      "playerBigOrder",
+    ]);
+    // A cheap Scan of yours is no big deal.
+    expect(triggersFor([played("player", "scan")], state())).toEqual([]);
+    expect(triggersFor([played("enemy", "scan")], state())).toEqual([
+      "theyOrder",
+    ]);
+    expect(reactionFor(["playerBigOrder"])).toBe("rattled");
+    expect(reactionFor(["theyOrder"])).toBe("gloat");
+  });
+
   it("says nothing once the battle is won or lost", () => {
     const over = state((s) => {
       s.winner = "player";
