@@ -367,7 +367,7 @@ describe("Hardpoint save notices", () => {
     );
     render(<Hardpoint />);
     expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
-      /couldn't be read, so it started fresh/
+      /couldn't be read, so it started fresh. Your decks were reset/
     );
     expect(screen.getByTestId("hp-title-record")).toHaveTextContent(
       "4 wins · 2 losses"
