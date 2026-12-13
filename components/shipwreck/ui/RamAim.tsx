@@ -56,6 +56,12 @@ import { spotLabel } from "@/lib/shipwreck/whatIf";
  * bow tip. Arrow keys do both (focus the little ship: ← → rooms, ↑ ↓
  * side; focus the handle: ← → turn).
  *
+ * On a phone held upright (1.56.1) the picture is narrow, so the handle
+ * grows to a finger's width and stands out on its stem: the picture then
+ * stands taller, with room above and below her for the handle at its
+ * farthest and, beyond that, for the side words, so the handle never
+ * covers a word in or under the picture.
+ *
  * The hole her bow makes is drawn in red along the side, from the blow's
  * own run (`ramRun`). Working a blow out takes tens of milliseconds (an
  * old iPad: a few hundred), so the hole is only worked out once the aim
@@ -66,6 +72,8 @@ import { spotLabel } from "@/lib/shipwreck/whatIf";
 /** The smallest a handle is on screen (px): a finger's width (the
  *  foundation's 44 px minimum, with room). */
 const AIM_MIN_TOUCH_PX = 48;
+/** The smallest the picture's words are on screen (px). */
+const AIM_MIN_LABEL_PX = 11;
 /** How long the aim rests before its hole is worked out (ms). */
 export const AIM_SETTLE_MS = 120;
 
@@ -186,18 +194,50 @@ export default function RamAim({
   // Grown (a small screen), the handle stands out past her stern on a
   // short stem along her line, so it never hides the little ship; the
   // twist still turns her about her tip (the finger's line from it).
-  const stemM = handleK > 1 ? handleK * AIM_HANDLE_R * 1.15 : 0;
+  const grown = handleK > 1;
+  const stemFull = grown ? handleK * AIM_HANDLE_R * 1.15 : 0;
   const backLen = Math.hypot(
     pose.tail.x - pose.tip.x,
     pose.tail.y - pose.tip.y
   );
-  const handleAt =
-    stemM > 0 && backLen > 0
+  const back =
+    backLen > 0
       ? {
-          x: pose.tail.x + ((pose.tail.x - pose.tip.x) / backLen) * stemM,
-          y: pose.tail.y + ((pose.tail.y - pose.tip.y) / backLen) * stemM,
+          x: (pose.tail.x - pose.tip.x) / backLen,
+          y: (pose.tail.y - pose.tip.y) / backLen,
         }
+      : { x: 0, y: 0 };
+  // At her very ends at a shallow aim the stem shortens so the handle's
+  // middle stays on the picture (else it hangs off the screen's edge).
+  const stemRoom =
+    back.x < 0
+      ? pose.tail.x / -back.x
+      : back.x > 0
+        ? (layout.width - pose.tail.x) / back.x
+        : Infinity;
+  const stemM = Math.max(0, Math.min(stemFull, stemRoom));
+  const handleAt =
+    stemM > 0
+      ? { x: pose.tail.x + back.x * stemM, y: pose.tail.y + back.y * stemM }
       : pose.tail;
+  // The side words: a readable size on a phone.
+  const labelSize = Math.max(22, AIM_MIN_LABEL_PX * unitsPerPx);
+  // Grown, the picture stands taller (header): above and below her, room
+  // for the handle at its farthest from her side, then the side words.
+  const padY = grown
+    ? Math.max(
+        0,
+        Math.ceil(
+          AIM_ARROW_LEN +
+            stemFull +
+            handleK * AIM_HANDLE_R +
+            6 +
+            labelSize * 1.35 -
+            (layout.cy - layout.halfB * layout.k)
+        )
+      )
+    : 0;
+  const viewH = layout.height + 2 * padY;
   // The aim as last reported, for the moves between two renders.
   const aimRef = useRef<RamAimValue>({ hitId: room.id, side, angleDeg });
   useLayoutEffect(() => {
@@ -285,13 +325,14 @@ export default function RamAim({
   const toView = (e: PointerEvent<Element>): AimPoint | null => {
     const svg = svgRef.current;
     if (!svg) return null;
-    return clientToView(
+    const p = clientToView(
       svg.getBoundingClientRect(),
       layout.width,
-      layout.height,
+      viewH,
       e.clientX,
       e.clientY
     );
+    return { x: p.x, y: p.y - padY };
   };
 
   const moveTo = (p: AimPoint, dx: number) => {
@@ -409,7 +450,12 @@ export default function RamAim({
   const r = `the ${shortNameOf(getShip(rammer))}`;
   const roomIndex = layout.rooms.findIndex((x) => x.id === room.id);
   const wakes = WAKES[speed];
-  const labelY = { port: 26, starboard: layout.height - 12 };
+  const labelY = grown
+    ? {
+        port: -padY + 4 + labelSize,
+        starboard: layout.height + padY - labelSize * 0.55,
+      }
+    : { port: 26, starboard: layout.height - 12 };
   const words = aimWords(angleDeg);
   const result = stale
     ? "…"
@@ -432,7 +478,7 @@ export default function RamAim({
     >
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${layout.width} ${layout.height}`}
+        viewBox={`0 ${-padY} ${layout.width} ${viewH}`}
         role="group"
         aria-label={`${spec.name} from above, bow to the right, and ${r} aiming at her ${sideWord(side)} side. Drag ${r} to move where she hits; turn the round handle to change her angle.`}
         onPointerDown={onSurfaceDown}
@@ -448,8 +494,9 @@ export default function RamAim({
           </clipPath>
         </defs>
         <rect
+          y={-padY}
           width={layout.width}
-          height={layout.height}
+          height={viewH}
           rx={18}
           fill="#0c4a6e"
           fillOpacity={0.35}
@@ -460,7 +507,7 @@ export default function RamAim({
             key={s}
             x={16}
             y={labelY[s]}
-            fontSize={22}
+            fontSize={labelSize}
             fontWeight={600}
             fill={s === side ? "#fde68a" : "#94a3b8"}
             pointerEvents="none"
@@ -470,8 +517,8 @@ export default function RamAim({
         ))}
         <text
           x={toViewX(layout, layout.x1) + 10}
-          y={layout.cy + 8}
-          fontSize={22}
+          y={layout.cy + labelSize * 0.36}
+          fontSize={labelSize}
           fontWeight={600}
           fill="#cbd5e1"
           pointerEvents="none"

@@ -129,6 +129,91 @@ describe("RamAim", () => {
     expect((76 * k * 350) / layout.width).toBeGreaterThanOrEqual(44);
   });
 
+  describe("on a phone held upright (1.56.1)", () => {
+    const W = 350;
+    // The picture drawn W px wide at its own shape (its viewBox as drawn).
+    beforeEach(() => {
+      jest
+        .spyOn(SVGElement.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: SVGElement) {
+          const vb = (this.closest("svg")?.getAttribute("viewBox") ?? "")
+            .split(" ")
+            .map(Number);
+          const h = vb.length === 4 ? (W * vb[3]) / vb[2] : W;
+          return {
+            left: 0,
+            top: 0,
+            x: 0,
+            y: 0,
+            width: W,
+            height: h,
+            right: W,
+            bottom: h,
+            toJSON: () => ({}),
+          } as DOMRect;
+        });
+    });
+    const viewBox = () =>
+      aim()
+        .querySelector("svg")!
+        .getAttribute("viewBox")!
+        .split(" ")
+        .map(Number);
+
+    it("stands taller, with the handle and the side words clear of each other", () => {
+      render(<Harness />);
+      const [, minY, , h] = viewBox();
+      expect(minY).toBeLessThan(0);
+      expect(h).toBeGreaterThan(layout.height);
+      const arrow = screen.getByTestId("shipwreck-ram-aim-arrow");
+      const twist = screen.getByTestId("shipwreck-ram-aim-twist");
+      const labels = [...aim().querySelectorAll("svg > text")].slice(0, 2);
+      for (const side of ["ArrowUp", "ArrowDown"]) {
+        for (const room of ["Home", "End"]) {
+          for (const angle of ["Home", "End"]) {
+            fireEvent.keyDown(arrow, { key: side });
+            fireEvent.keyDown(arrow, { key: room });
+            fireEvent.keyDown(twist, { key: angle });
+            const m = /translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)/.exec(
+              twist.getAttribute("transform")!
+            )!;
+            const [x, y, k] = [Number(m[1]), Number(m[2]), Number(m[3])];
+            const r = 38 * k;
+            // Inside the picture (its middle on it, side to side).
+            expect(y - r).toBeGreaterThanOrEqual(minY);
+            expect(y + r).toBeLessThanOrEqual(minY + h);
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(x).toBeLessThanOrEqual(layout.width);
+            // Never over a side word: the top one is above it, the
+            // bottom one below.
+            const size = Number(labels[0].getAttribute("font-size"));
+            expect(Number(labels[0].getAttribute("y"))).toBeLessThan(y - r);
+            expect(Number(labels[1].getAttribute("y")) - size).toBeGreaterThan(
+              y + r
+            );
+          }
+        }
+      }
+    });
+
+    it("a tap lands where it is drawn on the taller picture", () => {
+      render(<Harness />);
+      const svg = aim().querySelector("svg")!;
+      const [, minY, vw] = viewBox();
+      const s = W / vw;
+      const first = layout.rooms[0];
+      // Her left side at her first room, on the screen.
+      const y = layout.cy - layout.halfBreadthAt(first.midX) * layout.k - 10;
+      fireEvent.pointerDown(
+        svg,
+        pointer(toViewX(layout, first.midX) * s, (y - minY) * s)
+      );
+      fireEvent.pointerUp(svg, pointer(0, 0));
+      expect(aim()).toHaveAttribute("data-hit", first.id);
+      expect(aim()).toHaveAttribute("data-side", "port");
+    });
+  });
+
   it("dragging the arrow along her side snaps it to a room", () => {
     const onAim = jest.fn();
     render(<Harness onAim={onAim} />);

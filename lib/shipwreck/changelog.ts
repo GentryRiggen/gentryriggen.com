@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.56.1",
+    date: "2026-12-13",
+    title: "Aiming a ship crash on a phone",
+    highlights: [
+      "On a phone held upright, the round handle you turn to aim the crash no longer hangs over the words under the picture. The picture is taller now, so the handle always stays inside it",
+      "The side, moving, speed and sea buttons sit closer together on a phone, so the Go button fits on the screen. If you still need to scroll, Go stays at the bottom where you can reach it",
+      'The "Left side", "Right side" and "Bow" words in the picture are bigger on a phone, so they are easier to read',
+    ],
+  },
+  {
     version: "1.56.0",
     date: "2026-12-13",
     title: "Ship crash challenges",

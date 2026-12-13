@@ -35,7 +35,7 @@ function SunnyPicture() {
     <svg
       viewBox="0 0 48 28"
       aria-hidden="true"
-      className="h-8 w-14 shrink-0"
+      className="h-6 w-10 shrink-0 sm:h-8 sm:w-14"
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
@@ -56,7 +56,7 @@ function FoggyPicture() {
     <svg
       viewBox="0 0 48 28"
       aria-hidden="true"
-      className="h-8 w-14 shrink-0"
+      className="h-6 w-10 shrink-0 sm:h-8 sm:w-14"
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
@@ -83,7 +83,7 @@ export default function RamSeaButtons({
     <div
       role="group"
       aria-label="Which sea they meet in"
-      className="flex items-center gap-1.5"
+      className="flex items-center gap-1 sm:gap-1.5"
     >
       {RAM_SEAS.map((s) => {
         const on = s === sea;
@@ -97,7 +97,7 @@ export default function RamSeaButtons({
             aria-label={off ? `${SAY[s]}. Not in this challenge` : SAY[s]}
             data-testid={`shipwreck-ram-sea-${s}`}
             onClick={() => onSea(s)}
-            className={`flex min-h-16 min-w-24 touch-manipulation flex-col items-center justify-center rounded-2xl border px-2 py-1 text-sm font-semibold leading-tight active:scale-95 disabled:opacity-30 ${
+            className={`flex min-h-12 min-w-[4.5rem] touch-manipulation flex-col items-center justify-center rounded-2xl border px-1 py-1 text-sm font-semibold leading-tight active:scale-95 disabled:opacity-30 sm:min-h-16 sm:min-w-24 sm:px-2 ${
               on
                 ? "border-sky-300 bg-sky-500 text-white dark:bg-sky-500"
                 : "border-white/15 bg-slate-900/80 text-slate-200 dark:bg-slate-900/80"
