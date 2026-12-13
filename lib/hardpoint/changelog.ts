@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.3.0",
+    date: "2026-12-13",
+    title: "First battle",
+    highlights: [
+      "Tap Deploy to fight a computer commander across three lanes",
+      "Your mechs land cloaked: the enemy sees only what they cost until they fire or get hit",
+      "Scouts, Brawlers, Lancers, Artillery and Holo Decoys, each hitting different slots (the little grid on every card shows where)",
+      "Front mechs guard the back row, hit mechs shoot back if they can reach, and an open lane lets you hit their Command Walker",
+      "Your Command Walker's gun can plink any revealed mech once a turn",
+      "Tap a target to see the damage before you fire. Topple their Walker to win",
+    ],
+  },
+  {
     version: "0.2.0",
     date: "2026-12-13",
     title: "Mechs, not ships",

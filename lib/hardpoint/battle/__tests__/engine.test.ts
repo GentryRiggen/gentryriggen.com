@@ -1,0 +1,354 @@
+import { RULES, UNITS, glyphCells, reachableSlots } from "../cards";
+import { apply, legalActions, newBattle } from "../engine";
+import type { Action, BattleState, SlotIndex } from "../types";
+import { battle, mech } from "../testing/fixtures";
+
+function attackTargets(state: BattleState, from: SlotIndex) {
+  return legalActions(state)
+    .filter(
+      (a): a is Extract<Action, { type: "attack" }> =>
+        a.type === "attack" && a.from === from
+    )
+    .map((a) => (a.target.kind === "walker" ? "walker" : a.target.slot));
+}
+
+function endTurn(state: BattleState) {
+  return apply(state, { type: "end" });
+}
+
+describe("setup", () => {
+  it("is deterministic from the seed and plain JSON", () => {
+    const a = newBattle(7);
+    expect(newBattle(7)).toEqual(a);
+    expect(JSON.parse(JSON.stringify(a))).toEqual(a);
+    expect(newBattle(8)).not.toEqual(a);
+  });
+
+  it("deals 12-card decks: 3 to the player, 4 to the side going second", () => {
+    const s = newBattle(1);
+    expect(s.active).toBe("player");
+    expect(s.sides.player.hand).toHaveLength(3);
+    expect(s.sides.enemy.hand).toHaveLength(4);
+    expect(s.sides.player.deck.length + 3).toBe(12);
+    expect(s.sides.enemy.deck.length + 4).toBe(12);
+    expect(s.sides.player.walker).toBe(20);
+  });
+
+  it("power is 2 on the first turn, +1 a turn to 6, and refills", () => {
+    let s = newBattle(1);
+    const seen: number[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      seen.push(s.sides.player.power);
+      s = endTurn(endTurn(s).state).state;
+    }
+    expect(seen).toEqual([2, 3, 4, 5, 6, 6]);
+    expect(s.sides.enemy.maxPower).toBe(6);
+  });
+
+  it("draws 1 a turn, burns past 6 in hand", () => {
+    let s = newBattle(3);
+    s = endTurn(s).state; // enemy draws to 5
+    expect(s.sides.enemy.hand).toHaveLength(5);
+    s = endTurn(endTurn(s).state).state; // enemy to 6
+    expect(s.sides.enemy.hand).toHaveLength(6);
+    const { state, events } = endTurn(endTurn(s).state);
+    expect(state.sides.enemy.hand).toHaveLength(6);
+    expect(events.some((e) => e.type === "burn" && e.side === "enemy")).toBe(
+      true
+    );
+  });
+
+  it("fatigue hits your own Walker for 2, then 3, ...", () => {
+    let s = newBattle(5);
+    s.sides.enemy.deck = [];
+    let r = endTurn(s);
+    expect(r.events).toContainEqual({
+      type: "fatigue",
+      side: "enemy",
+      damage: 2,
+    });
+    expect(r.state.sides.enemy.walker).toBe(18);
+    r = endTurn(endTurn(r.state).state);
+    expect(r.state.sides.enemy.walker).toBe(15);
+    s = r.state;
+    s.sides.enemy.walker = 3;
+    s.sides.enemy.fatigue = 4;
+    r = endTurn(endTurn(s).state);
+    expect(r.state.winner).toBe("player");
+  });
+});
+
+describe("deploy", () => {
+  it("goes into an empty own slot, costs power and starts face-down", () => {
+    const s = newBattle(11);
+    const card = s.sides.player.hand.find((c) => UNITS[c.unit].cost <= 2)!;
+    const { state, events } = apply(s, {
+      type: "deploy",
+      card: card.uid,
+      slot: 4,
+    });
+    expect(state.sides.player.board[4]).toMatchObject({
+      unit: card.unit,
+      revealed: false,
+      deployedThisTurn: true,
+    });
+    expect(state.sides.player.power).toBe(2 - UNITS[card.unit].cost);
+    expect(events[0]).toMatchObject({ type: "deploy", slot: 4 });
+    expect(() =>
+      apply(state, { type: "deploy", card: card.uid, slot: 4 })
+    ).toThrow();
+  });
+
+  it("can't deploy what you can't afford", () => {
+    const s = battle();
+    s.sides.player.hand = [{ uid: 900, unit: "artillery" }];
+    s.sides.player.power = 4;
+    expect(() => apply(s, { type: "deploy", card: 900, slot: 0 })).toThrow();
+  });
+
+  it("a mech can't attack the turn it is deployed", () => {
+    const s = battle({ 0: mech("scout", { deployedThisTurn: true }) });
+    expect(attackTargets(s, 0)).toEqual([]);
+  });
+
+  it("each ready mech attacks once per turn", () => {
+    const s = battle({ 0: mech("scout") });
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "walker" },
+    });
+    expect(attackTargets(r.state, 0)).toEqual([]);
+    const next = endTurn(endTurn(r.state).state).state;
+    expect(attackTargets(next, 0)).toContain("walker");
+  });
+});
+
+describe("targeting", () => {
+  const full = {
+    0: mech("brawler"),
+    1: mech("brawler"),
+    2: mech("brawler"),
+    3: mech("scout"),
+    4: mech("scout"),
+    5: mech("scout"),
+  };
+
+  it("Scout and Brawler hit the front of their lane, not a guarded back", () => {
+    expect(attackTargets(battle({ 1: mech("scout") }, full), 1)).toEqual([1]);
+    expect(attackTargets(battle({ 4: mech("brawler") }, full), 4)).toEqual([1]);
+  });
+
+  it("Scout and Brawler hit the back when no front guards it", () => {
+    const enemy = { 3: mech("scout") };
+    expect(attackTargets(battle({ 0: mech("scout") }, enemy), 0)).toEqual([3]);
+    expect(attackTargets(battle({ 0: mech("brawler") }, enemy), 0)).toEqual([
+      3,
+    ]);
+  });
+
+  it("Lancer hits either slot of its lane, ignoring guard", () => {
+    expect(attackTargets(battle({ 2: mech("lancer") }, full), 2)).toEqual([
+      2, 5,
+    ]);
+  });
+
+  it("Artillery hits the front of any lane, or an unguarded back", () => {
+    expect(attackTargets(battle({ 3: mech("artillery") }, full), 3)).toEqual([
+      0, 1, 2,
+    ]);
+    const enemy = { 0: mech("scout"), 4: mech("scout") };
+    expect(attackTargets(battle({ 3: mech("artillery") }, enemy), 3)).toEqual([
+      0,
+      4,
+      "walker",
+    ]);
+  });
+
+  it("Holo Decoy can't attack", () => {
+    expect(attackTargets(battle({ 0: mech("decoy") }, full), 0)).toEqual([]);
+  });
+
+  it("the pattern glyph matches the rules", () => {
+    expect(glyphCells(UNITS.scout.pattern, 1)).toEqual([
+      "none",
+      "hit",
+      "none",
+      "none",
+      "maybe",
+      "none",
+    ]);
+    expect(glyphCells(UNITS.lancer.pattern, 0).slice(0, 4)).toEqual([
+      "hit",
+      "none",
+      "none",
+      "hit",
+    ]);
+    expect(glyphCells(UNITS.decoy.pattern, 0)).not.toContain("hit");
+    expect(reachableSlots(null, 0, [])).toEqual([]);
+  });
+});
+
+describe("bombard", () => {
+  it("only when the mech's own lane holds no enemy mech", () => {
+    expect(attackTargets(battle({ 0: mech("scout") }, {}), 0)).toEqual([
+      "walker",
+    ]);
+    expect(
+      attackTargets(battle({ 0: mech("scout") }, { 3: mech("decoy") }), 0)
+    ).toEqual([3]);
+    expect(
+      attackTargets(battle({ 0: mech("scout") }, { 1: mech("decoy") }), 0)
+    ).toEqual(["walker"]);
+  });
+
+  it("hits the Walker for the mech's attack and can win", () => {
+    const s = battle({ 0: mech("lancer") });
+    const r = apply(s, { type: "attack", from: 0, target: { kind: "walker" } });
+    expect(r.state.sides.enemy.walker).toBe(16);
+    s.sides.enemy.walker = 3;
+    const win = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "walker" },
+    });
+    expect(win.state.winner).toBe("player");
+    expect(win.events.at(-1)).toEqual({ type: "win", side: "player" });
+    expect(legalActions(win.state)).toEqual([]);
+  });
+});
+
+describe("combat", () => {
+  it("damage persists; hull 0 is destroyed", () => {
+    const s = battle(
+      { 0: mech("scout"), 3: mech("scout") },
+      {
+        0: mech("artillery"),
+      }
+    );
+    const r1 = apply(s, {
+      type: "attack",
+      from: 3,
+      target: { kind: "mech", slot: 0 },
+    });
+    // No reply: the back Scout is guarded by the front one.
+    expect(r1.state.sides.enemy.board[0]?.hull).toBe(4);
+    const r2 = apply(r1.state, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r2.state.sides.enemy.board[0]?.hull).toBe(2);
+    const r3 = apply(r2.state, { type: "gun", slot: 0 });
+    expect(r3.state.sides.enemy.board[0]?.hull).toBe(1);
+  });
+
+  it("return fire when the defender survives and can reach the attacker", () => {
+    const s = battle({ 0: mech("scout") }, { 0: mech("brawler") });
+    const { state, events } = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(events.map((e) => e.type)).toEqual([
+      "reveal",
+      "attack",
+      "reveal",
+      "hit",
+      "returnFire",
+      "hit",
+      "destroy",
+    ]);
+    expect(state.sides.enemy.board[0]?.hull).toBe(2);
+    expect(state.sides.player.board[0]).toBeNull();
+  });
+
+  it("no return fire when the defender can't reach (guarded Lancer)", () => {
+    const s = battle(
+      { 0: mech("scout"), 3: mech("lancer") },
+      { 0: mech("artillery") }
+    );
+    const { state, events } = apply(s, {
+      type: "attack",
+      from: 3,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(events.some((e) => e.type === "returnFire")).toBe(false);
+    expect(state.sides.player.board[3]?.hull).toBe(2);
+  });
+
+  it("no return fire from a destroyed defender or a Decoy", () => {
+    const s = battle({ 0: mech("brawler") }, { 0: mech("scout") });
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r.events.some((e) => e.type === "returnFire")).toBe(false);
+    expect(r.state.sides.enemy.board[0]).toBeNull();
+  });
+
+  it("hitting a Decoy destroys and reveals it", () => {
+    const s = battle({ 0: mech("scout") }, { 0: mech("decoy") });
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r.events).toContainEqual({
+      type: "reveal",
+      side: "enemy",
+      slot: 0,
+      unit: "decoy",
+    });
+    expect(r.events).toContainEqual({
+      type: "destroy",
+      side: "enemy",
+      slot: 0,
+      unit: "decoy",
+    });
+  });
+
+  it("attacking, being attacked and returning fire reveal for good", () => {
+    const s = battle({ 0: mech("scout") }, { 0: mech("artillery") });
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r.state.sides.enemy.board[0]?.revealed).toBe(true);
+    // The Scout died to return fire; check a survivor instead.
+    const s2 = battle({ 0: mech("brawler") }, { 0: mech("brawler") });
+    const r2 = apply(s2, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(r2.state.sides.player.board[0]?.revealed).toBe(true);
+    expect(r2.state.sides.enemy.board[0]?.revealed).toBe(true);
+    const later = endTurn(endTurn(r2.state).state).state;
+    expect(later.sides.enemy.board[0]?.revealed).toBe(true);
+  });
+});
+
+describe("walker gun", () => {
+  it("deals 1 to a revealed enemy mech, once per turn", () => {
+    const s = battle(
+      {},
+      { 0: mech("brawler", { revealed: true }), 1: mech("scout") }
+    );
+    const guns = legalActions(s).filter((a) => a.type === "gun");
+    expect(guns).toEqual([{ type: "gun", slot: 0 }]);
+    const r = apply(s, { type: "gun", slot: 0 });
+    expect(r.state.sides.enemy.board[0]?.hull).toBe(3);
+    expect(legalActions(r.state).some((a) => a.type === "gun")).toBe(false);
+    expect(r.state.sides.enemy.board[0]?.hull).toBe(
+      UNITS.brawler.hull - RULES.gunDamage
+    );
+  });
+
+  it("can't target a face-down mech", () => {
+    const s = battle({}, { 0: mech("scout") });
+    expect(() => apply(s, { type: "gun", slot: 0 })).toThrow();
+  });
+});

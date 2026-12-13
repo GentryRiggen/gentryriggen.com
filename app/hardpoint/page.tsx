@@ -7,7 +7,7 @@ const game = gameMetadata({
   slug: "hardpoint",
   title: "Hardpoint",
   description:
-    "A card battler at sea: three lanes, a hidden fleet and a flagship to sink. Short runs against computer captains.",
+    "A card battler with mechs: three lanes, cloaked mechs and a Command Walker to topple. Short battles against computer commanders.",
   themeColor: HARDPOINT_THEME_COLOR,
   statusBar: "black",
   iconVersion: 1,

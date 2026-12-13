@@ -1,0 +1,80 @@
+import { UNITS } from "./cards";
+import type { BattleState, Card, Mech, Side, SideState } from "./types";
+
+/** A face-down enemy mech: only its cost (and identity for animation) shows. */
+export interface HiddenMech {
+  uid: number;
+  hidden: true;
+  cost: number;
+}
+
+export type SeenMech = Mech | HiddenMech;
+
+export interface SideView {
+  walker: number;
+  power: number;
+  maxPower: number;
+  turnsTaken: number;
+  /** Your own hand; `null` for the opponent's. */
+  hand: Card[] | null;
+  handCount: number;
+  /** Deck order is secret even from its owner. */
+  deckCount: number;
+  board: (SeenMech | null)[];
+  fatigue: number;
+  gunUsed: boolean;
+}
+
+/** What one side can see. The AI decides from this and nothing else. */
+export interface BattleView {
+  me: Side;
+  round: number;
+  active: Side;
+  winner: Side | null;
+  sides: Record<Side, SideView>;
+}
+
+export function isHidden(mech: SeenMech): mech is HiddenMech {
+  return "hidden" in mech;
+}
+
+export function otherSide(side: Side): Side {
+  return side === "player" ? "enemy" : "player";
+}
+
+function sideView(side: SideState, isMine: boolean): SideView {
+  return {
+    walker: side.walker,
+    power: side.power,
+    maxPower: side.maxPower,
+    turnsTaken: side.turnsTaken,
+    hand: isMine ? side.hand.map((card) => ({ ...card })) : null,
+    handCount: side.hand.length,
+    deckCount: side.deck.length,
+    board: side.board.map((mech) => {
+      if (!mech) return null;
+      if (isMine || mech.revealed) return { ...mech };
+      return { uid: mech.uid, hidden: true, cost: UNITS[mech.unit].cost };
+    }),
+    fatigue: side.fatigue,
+    gunUsed: side.gunUsed,
+  };
+}
+
+/**
+ * Redacts `state` for `side`: the opponent's face-down mechs become cost
+ * only, the opponent's hand becomes a count and both decks become counts.
+ */
+export function publicView(state: BattleState, side: Side): BattleView {
+  const foe = otherSide(side);
+  return {
+    me: side,
+    round: state.round,
+    active: state.active,
+    winner: state.winner,
+    sides: {
+      [side]: sideView(state.sides[side], true),
+      [foe]: sideView(state.sides[foe], false),
+    } as Record<Side, SideView>,
+  };
+}
