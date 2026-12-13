@@ -3,6 +3,7 @@ import type {
   CardSpec,
   Lane,
   SlotIndex,
+  Track,
   UnitId,
   Upgrades,
 } from "./types";
@@ -99,7 +100,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Spotter",
     short: "Spotter",
     cost: 2,
-    atk: 1,
+    // 1 attack until 0.7.0: even played well, a deck with Spotters lost
+    // about 30% to the starter deck in the sims.
+    atk: 2,
     hull: 3,
     pattern: LANE,
     ...PLAIN,
@@ -149,9 +152,10 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Drone Bay",
     short: "Drones",
     cost: 4,
-    // 1 attack in the first cut: the sims had it the weakest card by far.
+    // 1/3 in the first cut and 2/3 in 0.6.0: the sims had it the weakest
+    // card by far, then still a drag on any deck.
     atk: 2,
-    hull: 3,
+    hull: 4,
     pattern: {
       lanes: "any",
       ignoresGuard: true,
@@ -197,8 +201,9 @@ export const STARTER_DECK: readonly UnitId[] = [
 
 /**
  * Upgrade tracks: each step of Guns adds `gunsStep` attack, each step of
- * Plating adds `platingStep` hull, up to `maxSteps` steps per track. A Decoy
- * can't be upgraded (it can't attack and any hit pops it).
+ * Plating adds `platingStep` hull, up to `maxSteps` steps on each. Legs is a
+ * single step: the mech may move one slot a turn. A Decoy can't be upgraded
+ * (it can't attack and any hit pops it).
  */
 export const UPGRADES = {
   gunsStep: 1,
@@ -206,14 +211,41 @@ export const UPGRADES = {
   maxSteps: 2,
 } as const;
 
-export const NO_UPGRADES: Upgrades = { guns: 0, plating: 0 };
+/** The most steps each track has. */
+export const TRACK_MAX: Readonly<Record<Track, number>> = {
+  guns: UPGRADES.maxSteps,
+  plating: UPGRADES.maxSteps,
+  legs: 1,
+};
 
+export const UPGRADE_TRACKS: readonly Track[] = ["guns", "plating", "legs"];
+
+export const NO_UPGRADES: Upgrades = { guns: 0, plating: 0, legs: 0 };
+
+/** Can this unit take upgrades at all? (Not a Decoy.) */
 export function canUpgrade(unit: UnitId): boolean {
   return UNITS[unit].pattern !== null;
 }
 
+/**
+ * Can this unit climb `track`? Every unit that can be upgraded takes every
+ * track: a Drone Bay with Legs still keeps to the back row (it only moves
+ * where it could be deployed).
+ */
+export function canTakeTrack(unit: UnitId, track: Track): boolean {
+  return canUpgrade(unit) && TRACK_MAX[track] > 0;
+}
+
+/** Steps on every track: a face-down card's badges count as upgrades too. */
+export function upgradeSteps(card: Upgrades): number {
+  return card.guns + card.plating + card.legs;
+}
+
 /** A card's attack and hull with its upgrades. */
-export function statsOf(card: CardSpec): { atk: number; hull: number } {
+export function statsOf(card: Pick<CardSpec, "unit" | "guns" | "plating">): {
+  atk: number;
+  hull: number;
+} {
   const def = UNITS[card.unit];
   return {
     atk: def.atk + card.guns * UPGRADES.gunsStep,
@@ -221,9 +253,14 @@ export function statsOf(card: CardSpec): { atk: number; hull: number } {
   };
 }
 
+/** What Legs add to a card's worth for the AI. */
+const LEGS_VALUE = 0.5;
+
 /** Rough worth of a card for the AI, upgrades included. */
 export function valueOf(card: CardSpec): number {
-  return UNITS[card.unit].value + card.guns + card.plating;
+  return (
+    UNITS[card.unit].value + card.guns + card.plating + card.legs * LEGS_VALUE
+  );
 }
 
 /** Plain, unupgraded cards. */
@@ -326,6 +363,33 @@ export function canBombard(
 /** May a unit be deployed into `slot` (if it is empty)? */
 export function canDeployAt(unit: UnitId, slot: SlotIndex): boolean {
   return UNITS[unit].deploy === "any" || !isFront(slot);
+}
+
+/**
+ * The slots next to `slot` on the same side: left and right in its row,
+ * and the other row of its lane. Never diagonal.
+ */
+export function neighbours(slot: SlotIndex): SlotIndex[] {
+  const lane = laneOf(slot);
+  const row = isFront(slot) ? 0 : 3;
+  const out: SlotIndex[] = [];
+  if (lane > 0) out.push((row + lane - 1) as SlotIndex);
+  if (lane < 2) out.push((row + lane + 1) as SlotIndex);
+  out.push(isFront(slot) ? backOf(lane) : frontOf(lane));
+  return out;
+}
+
+/**
+ * Where a mech with Legs at `from` may step on its own `board`: an empty
+ * neighbouring slot it could also be deployed in (a Drone Bay keeps to the
+ * back row).
+ */
+export function moveSlots(
+  unit: UnitId,
+  from: SlotIndex,
+  board: Occupancy
+): SlotIndex[] {
+  return neighbours(from).filter((to) => !board[to] && canDeployAt(unit, to));
 }
 
 /**

@@ -1,4 +1,4 @@
-import { specsOf } from "../cards";
+import { STARTER_DECK, specsOf } from "../cards";
 import { newBattle } from "../engine";
 import { aiBot, playGame, randomBot } from "../testing/bots";
 
@@ -90,6 +90,29 @@ describe("Hardpoint bot-vs-bot sim", () => {
     expect(rate).toBeLessThanOrEqual(0.6);
   });
 
+  it("a deck with Legs against the starter deck: the AI uses its moves", () => {
+    // The starter deck, half of it with Legs.
+    const legs = specsOf(STARTER_DECK).map((c, i) =>
+      i % 2 === 0 ? { ...c, legs: 1 } : c
+    );
+    let legsWins = 0;
+    for (let seed = 1; seed <= GAMES; seed += 1) {
+      const side = seed % 2 === 0 ? "player" : "enemy";
+      const decks = side === "player" ? { player: legs } : { enemy: legs };
+      const result = playGame(newBattle(seed, { decks }), {
+        player: aiBot,
+        enemy: aiBot,
+      });
+      if (result.winner === side) legsWins += 1;
+    }
+    console.log(
+      `Legs deck vs starter: ${((legsWins / GAMES) * 100).toFixed(1)}%`
+    );
+    // An upgrade should help, not swing it.
+    expect(legsWins / GAMES).toBeGreaterThanOrEqual(0.5);
+    expect(legsWins / GAMES).toBeLessThanOrEqual(0.75);
+  });
+
   it("the new-mech deck against the starter deck, each side half the time", () => {
     let mixedWins = 0;
     for (let seed = 1; seed <= GAMES; seed += 1) {
@@ -105,8 +128,9 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `New-mech deck vs starter: ${((mixedWins / GAMES) * 100).toFixed(1)}%`
     );
-    // The AI plays the new mechs below the starter's (it values the
-    // information they win poorly), but a broken unit would sink this.
-    expect(mixedWins / GAMES).toBeGreaterThanOrEqual(0.2);
+    // About 31% in 0.6.0; the 0.7.0 Spotter (2 attack) and Drone Bay (4
+    // hull) bring it near even.
+    expect(mixedWins / GAMES).toBeGreaterThanOrEqual(0.35);
+    expect(mixedWins / GAMES).toBeLessThanOrEqual(0.65);
   });
 });

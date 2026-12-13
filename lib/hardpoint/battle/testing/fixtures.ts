@@ -23,6 +23,7 @@ export function mech(unit: UnitId, overrides: Partial<Mech> = {}): Mech {
     revealed: false,
     deployedThisTurn: false,
     hasAttacked: false,
+    hasMoved: false,
     ...overrides,
   };
 }

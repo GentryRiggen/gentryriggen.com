@@ -1,5 +1,7 @@
 import {
+  LANES,
   RULES,
+  SLOTS,
   UNITS,
   backOf,
   canBombard,
@@ -10,11 +12,18 @@ import {
   reachableSlots,
   statsOf,
   unitsCosting,
+  upgradeSteps,
   valueOf,
 } from "./cards";
-import { viewActions } from "./engine";
+import { isReady, viewActions } from "./engine";
 import type { Action, Card, SlotIndex, Target, UnitId } from "./types";
-import { type BattleView, type SeenMech, isHidden, otherSide } from "./view";
+import {
+  type BattleView,
+  type SeenMech,
+  isHidden,
+  isUnseen,
+  otherSide,
+} from "./view";
 
 /**
  * One possible result of an attack, seen from the attacker's side. A
@@ -57,12 +66,17 @@ function candidates(mech: SeenMech): Candidate[] {
       },
     ];
   }
-  const isUpgraded = mech.guns + mech.plating > 0;
+  const isUpgraded = upgradeSteps(mech) > 0;
   const units = unitsCosting(mech.cost).filter(
     (unit) => !isUpgraded || canUpgrade(unit)
   );
   return units.map((unit) => {
-    const spec = { unit, guns: mech.guns, plating: mech.plating };
+    const spec = {
+      unit,
+      guns: mech.guns,
+      plating: mech.plating,
+      legs: mech.legs,
+    };
     const stats = statsOf(spec);
     return {
       unit,
@@ -151,6 +165,41 @@ const WALKER_POINT = 0.8;
 const PARTIAL = 0.6;
 const LETHAL = 1000;
 
+/**
+ * What learning what a hidden enemy is is worth: more for a dearer card,
+ * and more again with a Drone Bay to send at it (drones and the Walker gun
+ * only hit revealed mechs).
+ */
+const INFO_BASE = 0.15;
+const INFO_PER_COST = 0.1;
+const INFO_PER_BAY = 0.5;
+/** A Spotter names a whole lane at once, without trading for it. */
+const SPOTTER_INFO = 1.4;
+/** A Drone Bay with no revealed target, and one per revealed target. */
+const BAY_IDLE = -0.6;
+const BAY_PER_TARGET = 0.45;
+/** A Scout's ping down a lane that looks empty: a Stalker may be there. */
+const PROBE = 0.35;
+/** Moving must beat standing still by this much (no shuffling about). */
+const MOVE_COST = 0.15;
+
+/** Drone Bays the AI has on the board or in hand. */
+function droneBays(view: BattleView): number {
+  const me = view.sides[view.me];
+  const bays = (unit: UnitId) => UNITS[unit].pattern?.revealedOnly === true;
+  return (
+    me.board.filter((m) => m && !isHidden(m) && bays(m.unit)).length +
+    (me.hand ?? []).filter((c) => bays(c.unit)).length
+  );
+}
+
+function infoWorth(view: BattleView, cost: number): number {
+  return (
+    (INFO_BASE + INFO_PER_COST * cost) *
+    (1 + INFO_PER_BAY * Math.min(1, droneBays(view)))
+  );
+}
+
 function scoreAttack(
   view: BattleView,
   from: SlotIndex | "walker",
@@ -183,9 +232,9 @@ function scoreAttack(
     }
     score += s * o.weight;
   });
-  // Learning what a face-down card is has some worth; showing yours costs
-  // (a Stalker never shows by firing).
-  if (isHidden(defender)) score += 0.3;
+  // A hit shows what a face-down card is (when it survives to be seen);
+  // showing yours costs a little (a Stalker never shows by firing).
+  if (isHidden(defender)) score += infoWorth(view, defender.cost);
   if (
     attacker &&
     !isHidden(attacker) &&
@@ -195,6 +244,31 @@ function scoreAttack(
     score -= 0.15;
   }
   return score;
+}
+
+/**
+ * Expected damage the opponent's visible mechs could aim at `slot` next
+ * turn, against our `board` (a hidden Stalker still guards: a shot past it
+ * bumps into it).
+ */
+function incomingAt(
+  view: BattleView,
+  board: readonly (SeenMech | { revealed: boolean } | null)[],
+  slot: SlotIndex
+): number {
+  const foe = view.sides[otherSide(view.me)];
+  let incoming = 0;
+  foe.board.forEach((mech, i) => {
+    if (!mech) return;
+    const options = candidates(mech);
+    for (const c of options) {
+      const p = UNITS[c.unit].pattern;
+      if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
+        incoming += c.atk / options.length;
+      }
+    }
+  });
+  return incoming;
 }
 
 function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
@@ -228,33 +302,117 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
     else if (reachableSlots(pattern, lane, foe.board).length > 0) score += 0.3;
   }
 
-  // A Spotter's look down the lane: face-down cards there get named, and
+  const there = [frontOf(lane), backOf(lane)].map((s) => foe.board[s]);
+  // A Spotter's look down the lane names every face-down card there, and
   // an empty-looking lane may hide a Stalker.
   if (def.scan === "lane") {
-    const there = [frontOf(lane), backOf(lane)].map((s) => foe.board[s]);
-    const hidden = there.filter((m) => m && isHidden(m)).length;
-    score += 0.45 * hidden + (there.some((m) => !m) ? 0.15 : 0);
+    for (const m of there) {
+      if (m && isHidden(m)) score += SPOTTER_INFO * infoWorth(view, m.cost);
+    }
+    if (there.some((m) => !m) && foe.turnsTaken > 0) score += 0.15;
+  }
+  // A Scout's ping: worth more where the lane looks empty, since that is
+  // where a Stalker would be (and where our bombards would bump into it).
+  if (def.scan === "stealth" && foe.turnsTaken > 0 && there.every((m) => !m)) {
+    score += PROBE;
+  }
+  // Drones only hit what has been revealed: a Bay with nothing to shoot
+  // at is idle.
+  if (pattern?.revealedOnly) {
+    const targets = foe.board.filter((m) => m && !isHidden(m)).length;
+    score += targets === 0 ? BAY_IDLE : BAY_PER_TARGET * Math.min(3, targets);
   }
 
   // Danger: what their board could do to it next turn. Nothing can aim at a
   // Stalker they haven't found.
-  const after = me.board.map((m, i) => (i === slot ? { revealed: false } : m));
-  let incoming = 0;
-  foe.board.forEach((mech, i) => {
-    if (!mech || def.stealth) return;
-    const options = candidates(mech);
-    for (const c of options) {
-      const p = UNITS[c.unit].pattern;
-      if (reachableSlots(p, laneOf(i as SlotIndex), after).includes(slot)) {
-        incoming += c.atk / options.length;
-      }
+  if (!def.stealth) {
+    const after = me.board.map((m, i) =>
+      i === slot ? { revealed: false } : m
+    );
+    if (incomingAt(view, after, slot) >= stats.hull) {
+      score -= 0.3 * valueOf(card);
     }
-  });
-  if (incoming >= stats.hull) score -= 0.3 * valueOf(card);
+  }
 
   // Not overfilling: keep room, don't dump everything.
   if (myCount >= 4) score -= 0.8 * (myCount - 3);
   return score;
+}
+
+/** The best attack `from` could make now (0 when nothing is worth it). */
+function bestAttack(view: BattleView, from: SlotIndex): number {
+  const me = view.sides[view.me];
+  const foe = view.sides[otherSide(view.me)];
+  const mech = me.board[from];
+  if (!mech || isHidden(mech) || !isReady(mech)) return 0;
+  const pattern = UNITS[mech.unit].pattern;
+  let best = 0;
+  for (const slot of reachableSlots(pattern, laneOf(from), foe.board)) {
+    best = Math.max(best, scoreAttack(view, from, { kind: "mech", slot }));
+  }
+  if (canBombard(pattern, laneOf(from), foe.board)) {
+    best = Math.max(best, scoreAttack(view, from, { kind: "walker" }));
+  }
+  return best;
+}
+
+/**
+ * How well placed our board is for their next turn: lanes held (an empty
+ * one lets them bombard), back mechs guarded, mechs out of reach of what
+ * could destroy them, each where its pattern likes to stand, and lanes we
+ * could bombard through.
+ */
+function boardScore(view: BattleView, board: (SeenMech | null)[]): number {
+  const foe = view.sides[otherSide(view.me)];
+  let score = 0;
+  for (const lane of LANES) {
+    if (board[frontOf(lane)] || board[backOf(lane)]) score += 1;
+  }
+  for (const slot of SLOTS) {
+    const mech = board[slot];
+    if (!mech || isHidden(mech)) continue;
+    const value = worth(valueOf(mech), mech.hull, mech.maxHull);
+    const pattern = UNITS[mech.unit].pattern;
+    const front = isFront(slot);
+    if (!front && board[frontOf(laneOf(slot))]) score += 0.25 * value;
+    if (!isUnseen(mech)) {
+      const incoming = incomingAt(view, board, slot);
+      score -=
+        incoming >= mech.hull
+          ? 0.5 * value
+          : (0.15 * value * incoming) / mech.maxHull;
+    }
+    const sitsBack =
+      pattern && (pattern.ignoresGuard || pattern.lanes === "any");
+    if (sitsBack) score += front ? -0.3 : 0.3;
+    else score += front ? 0.2 : -0.15;
+    if (pattern && canBombard(pattern, laneOf(slot), foe.board)) score += 0.4;
+  }
+  return score;
+}
+
+/**
+ * A Legs step: how much better our board stands after it, plus what it
+ * does for this mech's attack this turn. A step that opens a better shot
+ * (a clear lane to bombard through) is worth that shot, so it is taken
+ * before firing; one that loses a shot counts the loss, so the mech fires
+ * first and steps after.
+ */
+function scoreMove(view: BattleView, from: SlotIndex, to: SlotIndex): number {
+  const me = view.sides[view.me];
+  const board = [...me.board];
+  board[to] = board[from];
+  board[from] = null;
+  const moved: BattleView = {
+    ...view,
+    sides: { ...view.sides, [view.me]: { ...me, board } },
+  };
+  let score = boardScore(view, board) - boardScore(view, me.board);
+  const here = bestAttack(view, from);
+  const there = bestAttack(moved, to);
+  if (there > here) score += there;
+  else score += there - here;
+  return score - MOVE_COST;
 }
 
 /** How much the AI likes `action`. Ending the turn scores 0. */
@@ -270,6 +428,8 @@ export function scoreAction(view: BattleView, action: Action): number {
       return scoreAttack(view, action.from, action.target);
     case "gun":
       return scoreAttack(view, "walker", { kind: "mech", slot: action.slot });
+    case "move":
+      return scoreMove(view, action.from, action.to);
   }
 }
 

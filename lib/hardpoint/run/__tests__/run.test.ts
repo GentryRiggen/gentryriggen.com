@@ -1,4 +1,9 @@
-import { STARTER_DECK, UPGRADES } from "../../battle/cards";
+import {
+  STARTER_DECK,
+  TRACK_MAX,
+  UPGRADES,
+  upgradeSteps,
+} from "../../battle/cards";
 import { COMMANDERS } from "../commanders";
 import {
   RUN,
@@ -138,9 +143,10 @@ describe("rewards", () => {
     const next = takeReward(run, { index });
     const card = next.deck.find((c) => c.id === offer.cardId)!;
     expect(card[offer.track]).toBe(1);
-    expect(next.deck.filter((c) => c.guns + c.plating > 0)).toHaveLength(1);
-    const maxed = { ...card, [offer.track]: UPGRADES.maxSteps };
-    expect(upgraded(maxed, offer.track)[offer.track]).toBe(UPGRADES.maxSteps);
+    expect(next.deck.filter((c) => upgradeSteps(c) > 0)).toHaveLength(1);
+    const max = TRACK_MAX[offer.track];
+    const maxed = { ...card, [offer.track]: max };
+    expect(upgraded(maxed, offer.track)[offer.track]).toBe(max);
     const stuck = {
       ...run,
       deck: run.deck.map((c) => (c.id === card.id ? maxed : c)),
@@ -168,7 +174,7 @@ describe("upgrade offers", () => {
         (i + seed) % 3 === 0
           ? { ...c, guns: UPGRADES.maxSteps, plating: UPGRADES.maxSteps }
           : (i + seed) % 3 === 1
-            ? { ...c, guns: UPGRADES.maxSteps }
+            ? { ...c, guns: UPGRADES.maxSteps, legs: TRACK_MAX.legs }
             : c
       );
       const run = { ...base, deck };
@@ -193,6 +199,7 @@ describe("upgrade offers", () => {
       ...c,
       guns: UPGRADES.maxSteps,
       plating: UPGRADES.maxSteps,
+      legs: TRACK_MAX.legs,
     }));
     const offers = offerRewards({ ...base, deck });
     expect(offers.map((r) => r.kind)).toEqual(["recruit", "repair"]);

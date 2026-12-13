@@ -15,17 +15,24 @@ export interface Commander {
 }
 
 /** `count` copies of a unit, optionally upgraded. */
-function cards(count: number, unit: UnitId, guns = 0, plating = 0): CardSpec[] {
-  return Array.from({ length: count }, () => ({ unit, guns, plating }));
+function cards(
+  count: number,
+  unit: UnitId,
+  guns = 0,
+  plating = 0,
+  legs = 0
+): CardSpec[] {
+  return Array.from({ length: count }, () => ({ unit, guns, plating, legs }));
 }
 
 /**
  * The six commanders, in order. Decks get heavier (Brawlers, then Lancers,
  * then Artillery), the middle three each bring a signature mech (Okoro's
- * unseen Stalkers, Harrow's Spotters, Varga's Drone Bay) and the boss brings
- * upgraded cards and a 28-hull Walker.
+ * unseen Stalkers, Harrow's Spotters, Varga's Drone Bay), from Harrow on
+ * a few cards have Legs (0.7.0), and the boss brings upgraded cards and a
+ * 28-hull Walker.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
- * player wins about 20-25% of runs and most reach battle 3. Even a Scout
+ * player wins about 20% of runs and most reach battle 3. Even a Scout
  * swarm beats the AI player now and then, so the early commanders
  * are deliberately light.
  */
@@ -76,7 +83,8 @@ export const COMMANDERS: readonly Commander[] = [
     deck: [
       ...cards(4, "scout"),
       ...cards(2, "decoy"),
-      ...cards(2, "brawler"),
+      ...cards(1, "brawler"),
+      ...cards(1, "brawler", 0, 0, 1),
       ...cards(2, "spotter"),
       ...cards(1, "lancer"),
       ...cards(1, "lancer", 1, 0),
@@ -92,7 +100,8 @@ export const COMMANDERS: readonly Commander[] = [
     deck: [
       ...cards(5, "scout"),
       ...cards(2, "decoy"),
-      ...cards(2, "brawler"),
+      ...cards(1, "brawler"),
+      ...cards(1, "brawler", 0, 0, 1),
       ...cards(1, "lancer"),
       ...cards(1, "dronebay"),
       ...cards(1, "artillery", 1, 0),
@@ -110,7 +119,7 @@ export const COMMANDERS: readonly Commander[] = [
       ...cards(1, "scout", 1, 0),
       ...cards(3, "decoy"),
       ...cards(2, "brawler"),
-      ...cards(1, "brawler", 0, 1),
+      ...cards(1, "brawler", 0, 1, 1),
       ...cards(1, "lancer", 1, 0),
       ...cards(1, "artillery"),
     ],
