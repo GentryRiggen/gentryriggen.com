@@ -26,6 +26,7 @@ interface Hooks {
   winBattle: () => void;
   loseBattle: () => void;
   getState: () => BattleState | null;
+  openSetup: () => void;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -291,6 +292,27 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
     expect(stored().ranked).toMatchObject({ rank: 0, stars: 0, streak: 0 });
     expect(stored().vs.kessra).toEqual({ won: 1, lost: 0 });
+  });
+});
+
+describe("starting a battle", () => {
+  it("never throws away a battle in progress", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => {
+      hooks().startBattle(5, "brix");
+    });
+    const before = stored().match;
+    expect(before.commander).toBe("brix");
+    // A picker reached while the battle is on (another tab, a stale screen).
+    act(() => hooks().openSetup());
+    fireEvent.click(screen.getByTestId("hp-setup-foe-harrow"));
+    fireEvent.click(screen.getByTestId("hp-fight"));
+    expect(stored().match.commander).toBe("brix");
+    expect(stored().match.battle.seed).toBe(before.battle.seed);
+    // The battle in progress shows instead.
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-entrance")).toBeNull();
   });
 });
 
