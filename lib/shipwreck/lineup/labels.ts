@@ -48,19 +48,31 @@ const GAP = 4;
  *  a name of wide letters (the Endurance's, at the row's end, 1.44) draws
  *  a few px wider than it. */
 const EDGE = 6;
-/** Smaller than this on screen, a thing carries no name (unless picked):
- *  low enough that, on a wide screen, the 90 m American Heritage standing
- *  and the Carpathia and the Atlantic Asphalt lying down are named
- *  (1.39), with room for a longer row (the Legend of the Seas, 1.40). The
- *  shortest ship in the row is named however small (the 44 m Endurance
- *  standing is about 25 px tall, 1.44), last, so only where there is room.
- *  30 px since the Andrea Doria and the Stockholm widened the row (1.45),
- *  so the 160 m Stockholm and the Carpathia lying down keep their names;
- *  27 px wide and 46 px tall since the Queen Elizabeth lengthened it
- *  (1.47), for the Stockholm lying and the American Heritage standing;
- *  45 px tall since the Queen Mary did (1.48), for the Heritage standing. */
+/** Smaller than this on screen, a thing carries no name (unless picked,
+ *  or big enough beside the row, below) on a screen narrower than
+ *  `ROOM_W`: a phone's whole row names only its biggest few. The shortest
+ *  ship in the row is named however small (the 44 m Endurance standing is
+ *  about 25 px tall, 1.44), last, so only where there is room. Never
+ *  lowered for a new ship: a longer row names fewer ships on a phone, as
+ *  it should. */
 const MIN_W = 27;
 const MIN_H = 45;
+/** A screen at least this wide (an iPad on its side, a laptop) has room
+ *  for the row's names: there a thing is named when it is big beside the
+ *  biggest thing on screen (`ROW_SHARE`), not by its pixels. */
+const ROOM_W = 1000;
+/** On a wide screen, a thing at least this share of the biggest thing on
+ *  screen (its longer side against the other's) is big enough for a name:
+ *  the 90 m American Heritage beside the Empire State Building, lying or
+ *  standing, but not the school bus or the whale. A share of the row's own
+ *  sizes, so a ship added to the row (which shrinks every ship on screen
+ *  together) never takes another's name away (1.48: the pixel floors fell
+ *  with every longer row, 1.39 to 1.48). */
+const ROW_SHARE = 1 / 6;
+/** Added to the rank of a name there by `ROW_SHARE` alone: after every
+ *  name the pixel floor allows, and after the shortest ship's (the
+ *  Endurance keeps hers on a wide screen, 1.44). */
+const BY_SHARE_LAST = -1e9;
 /** Rows a crowded name may lift before it gives way (six: the short
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
@@ -93,6 +105,24 @@ function shortestShip(placed: readonly Placed[]): string | null {
   return id;
 }
 
+/** A thing's box on screen: its top left (`a`) and bottom right (`z`). */
+function screenBox(p: Placed, view: View, size: Size) {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  for (const b of p.boxes) {
+    x0 = Math.min(x0, b.x0);
+    x1 = Math.max(x1, b.x1);
+    y0 = Math.min(y0, b.y0);
+    y1 = Math.max(y1, b.y1);
+  }
+  return {
+    a: toScreen(view, size, x0, y1),
+    z: toScreen(view, size, x1, y0),
+  };
+}
+
 export function placeLabels(
   placed: readonly Placed[],
   view: View,
@@ -122,24 +152,27 @@ export function placeLabels(
     }
   }
   const shortest = shortestShip(placed);
-  for (const p of placed) {
-    let x0 = Infinity;
-    let x1 = -Infinity;
-    let y0 = Infinity;
-    let y1 = -Infinity;
-    for (const b of p.boxes) {
-      x0 = Math.min(x0, b.x0);
-      x1 = Math.max(x1, b.x1);
-      y0 = Math.min(y0, b.y0);
-      y1 = Math.max(y1, b.y1);
+  // The biggest thing on screen (its longer side, px): what `ROW_SHARE`
+  // measures against on a wide screen.
+  const wide = size.w >= ROOM_W;
+  let biggest = 0;
+  if (wide)
+    for (const p of placed) {
+      const { a, z } = screenBox(p, view, size);
+      if (z.x < 0 || a.x > size.w) continue;
+      biggest = Math.max(biggest, z.x - a.x, z.y - a.y);
     }
-    const a = toScreen(view, size, x0, y1);
-    const z = toScreen(view, size, x1, y0);
+  for (const p of placed) {
+    const { a, z } = screenBox(p, view, size);
     const w = z.x - a.x;
     const h = z.y - a.y;
     const on = p.item.id === selected;
     const sub = p.item.subName;
-    const small = w < MIN_W && h < MIN_H;
+    const tiny = w < MIN_W && h < MIN_H;
+    // Big enough only beside the row (a wide screen's share): named after
+    // everything else, the shortest ship too, so only where there is room.
+    const byShare = tiny && wide && Math.max(w, h) >= ROW_SHARE * biggest;
+    const small = tiny && !byShare;
     const named = on || p.item.id === longest || p.item.id === shortest;
     if (!named && !sub && small) continue;
     if (z.x < 0 || a.x > size.w) continue;
@@ -160,7 +193,9 @@ export function placeLabels(
       // sisters of one length): they keep the row's order.
       rank: on
         ? Infinity
-        : (sub ? SUB_FIRST : 0) + Math.round(Math.max(w, h) * 1000) / 1000,
+        : (sub ? SUB_FIRST : 0) +
+          (byShare && !named ? BY_SHARE_LAST : 0) +
+          Math.round(Math.max(w, h) * 1000) / 1000,
     });
   }
   candidates.sort((p, q) => q.rank - p.rank);

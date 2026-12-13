@@ -128,6 +128,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         "She is still sailing today, with a new name: the Carnival Sunrise."
       );
+    // The Queen Mary never sank (her R6): a hotel at Long Beach today.
+    else if (spec.id === "mary")
+      lines.push(
+        "She never sank: she has been a hotel at Long Beach, California, since 1967."
+      );
     const play = field.playM ?? field.lengthM;
     if (mode === "stand") {
       lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);

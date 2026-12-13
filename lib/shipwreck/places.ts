@@ -259,8 +259,13 @@ export const ELIZABETH_PLACE_IDS = [
   "funnel",
 ] as const;
 
-/** The Queen Mary's places (a placeholder set; her own words are Task 4's). */
-export const MARY_PLACE_IDS = ["bridge", "engine-room", "funnel"] as const;
+/** The Queen Mary's places. */
+export const MARY_PLACE_IDS = [
+  "bridge",
+  "promenade",
+  "engine-room",
+  "funnel",
+] as const;
 
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
@@ -1938,10 +1943,14 @@ export const ELIZABETH_PLACES: Record<
 
 /**
  * The Queen Mary's places, from her data (ships/mary.ts): her wheelhouse
- * at the boat house's front (bridge box 78..92), her forward engine room
- * and her first funnel. Plain facts.
+ * at the boat house's front (bridge box 78..92), her promenade deck's
+ * house (where troops were berthed in the war, her R2), her forward engine
+ * room and her first funnel. Plain facts, each sourced in her spec's
+ * Facts table: the wave's place [WP-RW], her record load [WHN] [OLM], the
+ * Blue Riband [WP-QM] and Long Beach today [WP-QM].
  */
 const QM_BRIDGE_X = 86;
+const QM_PROM_X = 10;
 const QM_FUNNEL = mary.funnels[0];
 const qmMid = (id: string) => {
   const c = maryComp(id);
@@ -1952,17 +1961,28 @@ export const MARY_PLACES: Record<(typeof MARY_PLACE_IDS)[number], Place> = {
   bridge: {
     id: "bridge",
     label: "Bridge",
-    fact: "The room of windows at the front of her top deck, where she was steered from. In the war she raced across the ocean alone, too fast for submarines to catch.",
+    fact: "Where she was steered from. In December 1942, about 700 miles from Scotland in a winter gale, a giant wave came at her right side.",
     at: [QM_BRIDGE_X, 0, deckZAt("Sun", QM_BRIDGE_X, mary) + 1.6],
     floorZ: deckZAt("Sun", QM_BRIDGE_X, mary),
     compartmentId: null,
     interior: true,
     view: [-18, -20, 8],
   },
+  promenade: {
+    id: "promenade",
+    label: "Promenade Deck",
+    fact: "In the war, troops slept all over her decks. In July 1943 she carried 16,683 people in one trip: still the most ever on one ship.",
+    at: [QM_PROM_X, 0, deckZAt("Promenade", QM_PROM_X, mary) + 2],
+    floorZ: deckZAt("Promenade", QM_PROM_X, mary),
+    compartmentId: null,
+    boxId: "promenade",
+    interior: true,
+    view: [-20, -26, 8],
+  },
   "engine-room": {
     id: "engine-room",
     label: "Engine Room",
-    fact: "Steam from her boilers spun giant turbines here. They turned her four propellers.",
+    fact: "Steam from her boilers spun giant turbines here, turning her four propellers. In 1936, and again in 1938, she won the Blue Riband for the fastest crossing of the Atlantic.",
     at: [qmMid("er-fwd"), 0, 6],
     floorZ: deckZAt("Tank top", qmMid("er-fwd"), mary),
     compartmentId: "er-fwd",
@@ -1972,7 +1992,7 @@ export const MARY_PLACES: Record<(typeof MARY_PLACE_IDS)[number], Place> = {
   funnel: {
     id: "funnel",
     label: "Funnel",
-    fact: "She had three funnels, one more than her younger sister the Queen Elizabeth.",
+    fact: "She had three funnels, one more than her sister the Queen Elizabeth. You can still see them today at Long Beach, California, where she is a hotel.",
     at: [QM_FUNNEL.x, 0, (QM_FUNNEL.baseZ + QM_FUNNEL.topZ) / 2],
     floorZ: QM_FUNNEL.baseZ,
     compartmentId: null,

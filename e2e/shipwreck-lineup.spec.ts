@@ -10,9 +10,10 @@ import { SHIP_IDS } from "@/lib/shipwreck/ships";
  * down: the budget rises to 214, keeping a little headroom. 1.44's
  * Endurance takes it to 216 lying down: the budget rises to 224. 1.46's
  * Andrea Doria and Stockholm take it to 236 lying down (20 more): the
- * budget rises to 244.
+ * budget rises to 244. 1.47's Queen Elizabeth and 1.48's Queen Mary take
+ * it to 258 lying down (22 more): the budget rises to 266.
  */
-const CALL_BUDGET = 244;
+const CALL_BUDGET = 266;
 
 async function openLineUp(page: Page) {
   await page.goto("/shipwreck");

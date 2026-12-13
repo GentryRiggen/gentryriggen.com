@@ -48,7 +48,8 @@ import {
   ICE_LETS_GO_TOGGLE,
   STORM_LABEL,
   TO_SEA_TOGGLE,
-  WAVE_CHOICES,
+  isWaveOnly,
+  waveChoicesFor,
   bowStaysOpenings,
   collisionToggles,
   type CollisionToggle,
@@ -249,6 +250,20 @@ function wordsOf(spec: ShipSpec) {
         go: "Go: start the afternoon with these torpedoes",
       };
     case "wave":
+      // The Queen Mary's giant wave (her R8, or a ship in it): nothing for
+      // the wave to smash, only which wave comes.
+      if (isWaveOnly(spec))
+        return {
+          lead: "Choose the wave. Will she roll back up?",
+          group: "The wave",
+          diagram: "",
+          note: "",
+          real: `Like the real ${storyOf(spec).period}`,
+          realAria: `Like the real ${storyOf(spec).period}: the giant wave hits her right side`,
+          clear: "",
+          icon: "wave" as const,
+          go: `Go: start the ${storyOf(spec).period} with this wave`,
+        };
       return {
         lead: "Tap what the wave smashes, and choose the wave. Will she turn over?",
         group: "What the wave smashes",
@@ -518,9 +533,12 @@ export default function WhatIfEditor({
   // The ice (the Endurance's story): the squeeze opens her own seams, so
   // no spots to tap either; her toggle is "The ice lets go" (R8).
   const crushed = spec.cause === "crushed";
-  const noSpots = fire || adrift || crushed;
-  // A wave ship: seven spots the wave smashes, and how big a wave.
+  // A wave ship: seven spots the wave smashes, and how big a wave; the
+  // Queen Mary's wave has no spots (her R8): the wave chooser alone.
   const wavy = spec.cause === "wave";
+  const waveOnly = isWaveOnly(spec);
+  const waves = waveChoicesFor(spec);
+  const noSpots = fire || adrift || crushed || waveOnly;
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
   const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -736,6 +754,8 @@ export default function WhatIfEditor({
   let count: string;
   if (ram) count = `Hits: ${spotLabel(spec, hitId)}`;
   else if (storm) count = stormChoiceText(spec, ids);
+  else if (waveOnly)
+    count = waves.find((w) => w.id === wave)?.label ?? "Real wave";
   else if (wavy) count = waveChoiceText(ids);
   else if (fire) count = fireChoiceText(water, seaCocks);
   else if (adrift)
@@ -814,49 +834,52 @@ export default function WhatIfEditor({
           side ? "max-w-3xl" : "max-w-4xl"
         }`}
       >
-        <div className={`${PANEL} p-2 sm:p-4`}>
-          {ram ? (
-            <RamAim
-              spec={spec}
-              rammer={rammer}
-              value={{ hitId, side: ramSide, angleDeg: ramAngle }}
-              stopped={ramStopped}
-              speed={ramSpeed}
-              sea={ramSea}
-              onAim={(next) => {
-                setHitId(next.hitId);
-                setRamSide(next.side);
-                setRamAngle(next.angleDeg);
-              }}
-            />
-          ) : (
-            <HullDiagram
-              spec={spec}
-              // The ice that lets go never opens her seams.
-              openings={
-                crushed && !iceHolds
-                  ? []
-                  : openings.filter((o): o is Opening => !isDeckOpening(o))
-              }
-              selected={selected}
-              // The fire's What if is the water and the sea cocks: her plan
-              // only shows them (nothing to tap).
-              onToggle={noSpots ? undefined : toggle}
-              title={words.diagram}
-              // A mine ship's three toggles need the room: a shorter plan.
-              className={
-                mine
-                  ? "block h-auto max-h-[28vh] w-full"
-                  : // On a short landscape screen (an iPad mini's 744 px) the
-                    // plan gives way so Go keeps its full size on screen.
-                    "block h-auto w-full [@media(max-height:800px)]:max-h-[32vh]"
-              }
-            />
-          )}
-          <p className="px-1 pt-1 text-xs text-slate-400 sm:text-sm">
-            {words.note}
-          </p>
-        </div>
+        {/* The giant wave smashes nothing: no plan to show (her R8). */}
+        {!waveOnly && (
+          <div className={`${PANEL} p-2 sm:p-4`}>
+            {ram ? (
+              <RamAim
+                spec={spec}
+                rammer={rammer}
+                value={{ hitId, side: ramSide, angleDeg: ramAngle }}
+                stopped={ramStopped}
+                speed={ramSpeed}
+                sea={ramSea}
+                onAim={(next) => {
+                  setHitId(next.hitId);
+                  setRamSide(next.side);
+                  setRamAngle(next.angleDeg);
+                }}
+              />
+            ) : (
+              <HullDiagram
+                spec={spec}
+                // The ice that lets go never opens her seams.
+                openings={
+                  crushed && !iceHolds
+                    ? []
+                    : openings.filter((o): o is Opening => !isDeckOpening(o))
+                }
+                selected={selected}
+                // The fire's What if is the water and the sea cocks: her plan
+                // only shows them (nothing to tap).
+                onToggle={noSpots ? undefined : toggle}
+                title={words.diagram}
+                // A mine ship's three toggles need the room: a shorter plan.
+                className={
+                  mine
+                    ? "block h-auto max-h-[28vh] w-full"
+                    : // On a short landscape screen (an iPad mini's 744 px) the
+                      // plan gives way so Go keeps its full size on screen.
+                      "block h-auto w-full [@media(max-height:800px)]:max-h-[32vh]"
+                }
+              />
+            )}
+            <p className="px-1 pt-1 text-xs text-slate-400 sm:text-sm">
+              {words.note}
+            </p>
+          </div>
+        )}
 
         {!noSpots && !ram && (
           <div
@@ -1291,7 +1314,42 @@ export default function WhatIfEditor({
                 ))}
               </div>
             )}
-            {wavy && (
+            {wavy && waveOnly && (
+              // The wave alone (the Queen Mary's): three big cards, each
+              // with what it does, in place of the plan and its spots.
+              <div
+                role="radiogroup"
+                aria-label="The wave"
+                data-testid="shipwreck-wave"
+                className="flex w-full flex-wrap items-stretch justify-center gap-2 sm:gap-3"
+              >
+                {waves.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={wave === w.id}
+                    aria-label={w.aria}
+                    data-testid={`whatif-wave-${w.id}`}
+                    onClick={() => setWave(w.id)}
+                    className={`flex min-h-28 w-40 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border px-3 py-3 text-center sm:w-52 ${
+                      wave === w.id
+                        ? "border-sky-300 bg-sky-500 text-white"
+                        : "border-white/15 bg-slate-900/80 text-slate-200"
+                    } ${FOCUS}`}
+                  >
+                    <Icon name={w.icon} className="size-12 shrink-0" />
+                    <span className="text-base font-semibold sm:text-lg">
+                      {w.label}
+                    </span>
+                    <span className="text-xs leading-snug opacity-90 sm:text-sm">
+                      {w.help}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {wavy && !waveOnly && (
               <div className="flex flex-col items-center gap-1">
                 <div
                   role="radiogroup"
@@ -1300,7 +1358,7 @@ export default function WhatIfEditor({
                   data-testid="shipwreck-wave"
                   className="flex items-center gap-1.5"
                 >
-                  {WAVE_CHOICES.map((w) => (
+                  {waves.map((w) => (
                     <button
                       key={w.id}
                       type="button"
@@ -1324,7 +1382,7 @@ export default function WhatIfEditor({
                   id={`${helpId}-wave`}
                   className="text-center text-xs leading-snug text-slate-300"
                 >
-                  {WAVE_CHOICES.find((w) => w.id === wave)?.help}
+                  {waves.find((w) => w.id === wave)?.help}
                 </p>
               </div>
             )}

@@ -187,7 +187,7 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
     "boilers",
   ],
   // The Queen Mary's spec (R12): she never sank, only a What if.
-  mary: ["name", "funnels", "propeller", "anchor"],
+  mary: ["name", "funnels", "propeller", "anchor", "crows-nest"],
 };
 
 /**

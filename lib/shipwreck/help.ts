@@ -1236,6 +1236,9 @@ function giantWaveHelp(
   ship: ShipSpec,
   variant: WaveVariant = "real"
 ): Help {
+  // Her own words (her troops, her engines, the 52°) only for her: a ship
+  // in her wave is told what the wave does to her.
+  const own = ship.id === "mary";
   switch (topic) {
     case "water":
       return {
@@ -1243,7 +1246,9 @@ function giantWaveHelp(
         now: frame ? waterText(frame) : undefined,
         lines: [
           "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
-          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The wave hit her hard, but her doors and windows held, so the sea stayed outside.`,
+          own
+            ? `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The wave hit her hard, but her doors and windows held, so the sea stayed outside.`
+            : `${ship.name} weighs about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t.`,
         ],
       };
     case "bow":
@@ -1261,17 +1266,29 @@ function giantWaveHelp(
         lines: [
           "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
           variant === "ahead"
-            ? "The wave came at her bow, not her side, so it lifted her and hardly leaned her at all."
-            : "The wave slammed into her right side and pushed her far over to the left. Her weight, low down in her hull, swung her back upright.",
+            ? "The wave comes at her bow, not her side, so it lifts her and hardly leans her at all."
+            : variant === "smaller"
+              ? "A wave half as tall slams into her right side and pushes her a little way over to the left."
+              : own
+                ? "The giant wave slams into her right side and pushes her far over to the left. Her weight, low down in her hull, swings her back upright."
+                : "The giant wave slams into her right side and pushes her over to the left. How far depends on her size, her weight and her shape.",
+          ...(own
+            ? [
+                "The game works out her lean from the wave's size and her shape. The troops and crew aboard said she leaned about 52\u00b0 that day.",
+              ]
+            : []),
         ],
       };
     case "power":
       return {
         title: "Power",
         now: frame ? powerText(frame) : undefined,
-        lines: [
-          "Her steam turbines turned her four propellers, and turbo-generators made the electricity for her lights.",
-        ],
+        lines: own
+          ? [
+              "Her steam turbines turned her four propellers, and turbo-generators made the electricity for her lights.",
+              "She was fast: in 1936, and again in 1938, she won the Blue Riband for the fastest crossing of the Atlantic.",
+            ]
+          : ["How much of her lights and machinery still have power."],
       };
     case "controls":
     default:

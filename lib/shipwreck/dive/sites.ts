@@ -146,6 +146,8 @@ const S = {
   maryW: "https://en.wikipedia.org/wiki/RMS_Queen_Mary",
   maryWhn:
     "https://warfarehistorynetwork.com/article/rms-queen-marys-war-service-voyages-to-victory/",
+  marySm:
+    "https://www.smithsonianmag.com/history/how-a-near-shipwreck-on-a-luxury-ocean-liner-inspired-the-poseidon-adventure-and-a-decade-of-disaster-movies-180987806/",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -345,7 +347,7 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   // source for her spot, R34).
   mary: {
     story: "mary",
-    place: "the middle of the North Atlantic, far from land",
+    place: "the North Atlantic, about 700 miles from Scotland",
     realDepthM: 3000,
     water: ABYSS,
     // A hull lying since her story's 1942 (only ever in a What if).
@@ -358,7 +360,7 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     nets: [],
     realTripDown: realTripText(3000),
     intro:
-      "The North Atlantic, 3,000 m down, where no sunlight reaches. No ship lies here for real: the Queen Mary never sank, and today she is a hotel at Long Beach, California. This is only a What if.",
+      "The North Atlantic, about 700 miles from Scotland and 3,000 m down, where no sunlight reaches. No ship lies here for real: the Queen Mary never sank, and today she is a hotel at Long Beach, California. This is only a What if.",
     sources: [S.maryW],
   },
 

@@ -275,7 +275,7 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
   // grey sky.
   mary: {
     icon: "wave",
-    word: "Giant wave",
+    word: "Winter gale",
     says: "a giant wave in a winter gale on the North Atlantic, in the afternoon",
     sky: "from-slate-400 via-slate-600 to-slate-800",
     light: "sun",

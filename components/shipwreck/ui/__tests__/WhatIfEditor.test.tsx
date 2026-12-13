@@ -16,6 +16,7 @@ import { empress } from "@/lib/shipwreck/ships/empress";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { specFor } from "@/lib/shipwreck/ships";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
+import { mary } from "@/lib/shipwreck/ships/mary";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
@@ -785,6 +786,47 @@ describe("What if? for a wave ship (the Poseidon, 1.11)", () => {
     editor(concordia);
     expect(screen.queryByTestId("shipwreck-wave")).toBeNull();
     expect(screen.queryByTestId("whatif-wave-real")).toBeNull();
+  });
+});
+
+describe("What if? for the Queen Mary's giant wave (her R8)", () => {
+  it("shows only the wave chooser: no plan, no spots, no Clear", () => {
+    editor(mary);
+    expect(
+      screen.getByText("Choose the wave. Will she roll back up?")
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("shipwreck-diagram-body")).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.queryByTestId("shipwreck-preset-clear")).toBeNull();
+    expect(screen.queryByText(/smashes/)).toBeNull();
+    const chooser = screen.getByRole("radiogroup", { name: "The wave" });
+    expect(within(chooser).getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByTestId("whatif-wave-smaller")).toHaveTextContent(
+      "A wave half as tall: she only leans a little."
+    );
+    expect(screen.getByTestId("whatif-wave-ahead")).toHaveTextContent(
+      "From ahead: she climbs over it."
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Real wave"
+    );
+  });
+
+  it("goes with the chosen wave, and the real preset puts it back", () => {
+    const onGo = editor(mary);
+    fireEvent.click(screen.getByTestId("whatif-wave-ahead"));
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Wave from ahead"
+    );
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenLastCalledWith({ ids: [], wave: "ahead" });
+    fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenLastCalledWith({ ids: [], wave: "real" });
   });
 });
 

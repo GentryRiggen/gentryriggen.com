@@ -25,6 +25,7 @@ import {
   storyOf,
 } from "@/lib/shipwreck/story";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
+import { isWaveOnly } from "@/lib/shipwreck/whatIf";
 import { PARENT_LINES } from "../parentLine";
 import Icon, { type IconName } from "./Icon";
 import LiveryButton from "./LiveryButton";
@@ -159,9 +160,9 @@ function goesLike(wreck: WreckId): string {
   // The Queen Elizabeth burned all day and rolled over in the night.
   if (wreck === "elizabeth")
     return `she burns and leans over through the night and rolls onto her side just as the ${name} did, at the same pace.`;
-  // The Queen Mary's wave heels her far over, and she rights herself.
+  // The Queen Mary's wave heels her far over, and she rolls back upright.
   if (wreck === "mary")
-    return `she rolls far over and rights herself just as the ${name} did.`;
+    return `she leans far over and rolls back upright just as the ${name} did.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;
@@ -208,12 +209,18 @@ export default function TitleScreen({
       ? ", how the ships turn, and her tanks"
       : ", and how the ships turn";
   const whatIf =
-    spec.cause === "collision"
+    // The Queen Mary's giant wave (her R8): the wave alone, no spots.
+    isWaveOnly(spec)
       ? {
-          ...WHAT_IF.collision,
-          label: `What if? Choose where ${rammerName(spec)}'s bow hits${extra}`,
+          label: "What if? Choose the wave: how big, and where it comes from",
+          icon: "wave" as const,
         }
-      : WHAT_IF[spec.cause];
+      : spec.cause === "collision"
+        ? {
+            ...WHAT_IF.collision,
+            label: `What if? Choose where ${rammerName(spec)}'s bow hits${extra}`,
+          }
+        : WHAT_IF[spec.cause];
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9 of the Empress): her own line, then the swap.
   const swapped = crossover && getShip(wreck).rammer?.kind === ship;
@@ -310,7 +317,7 @@ export default function TitleScreen({
                         )} Here the ${spec.name} takes her place: ${
                         likeStory && onLikeStory
                           ? STORY_SURVIVED.includes(wreck) &&
-                            getShip(wreck).cause !== "adrift"
+                            getShip(wreck).cause === "collision"
                             ? `she settles and stays afloat just as the ${getShip(wreck).name} did.`
                             : goesLike(wreck)
                           : "what happens next is the game's physics, not history."

@@ -215,6 +215,17 @@ export function isHarbourFire(
 }
 
 /**
+ * The Queen Mary's giant wave (her December 1942 afternoon, or a ship in
+ * it): a wave story she survived, with its own words (the gale, the
+ * troops, her lean and her roll back up); the Poseidon's are a night's.
+ */
+export function isGiantWave(
+  ship: Partial<Pick<ShipSpec, "id" | "story" | "cause">>
+): boolean {
+  return ship.cause === "wave" && (ship.story ?? ship.id) === "mary";
+}
+
+/**
  * Her deep tanks filled with sea water (her What if, `tanksFullSpec`):
  * the starboard tanks carry ballast. False for every other spec.
  */
@@ -266,13 +277,21 @@ export function storyOf(
       realLabel: "The real morning",
     };
   }
+  // The Queen Mary's giant wave came on a December afternoon (her R6).
+  if (ship.cause === "wave" && storyIdFor(ship) === "mary")
+    return {
+      cause: "the giant wave",
+      justHit: "Just hit by the giant wave",
+      justBefore: "Just before the giant wave",
+      period: "afternoon",
+      realLabel: "The real afternoon",
+    };
   if (ship.cause === "wave")
     return {
       cause: "the wave",
       justHit: "Just hit by the wave",
       justBefore: "Just before the wave",
-      // The Queen Mary's wave came on a December afternoon (her R6).
-      period: storyIdFor(ship) === "mary" ? "afternoon" : "night",
+      period: "night",
       realLabel: "The big wave",
     };
   if (ship.cause === "rocks")
@@ -393,6 +412,9 @@ export function runInCaption(
   /** A wave ship: which wave is coming (default the real one). */
   wave: WaveVariant = "real"
 ): string | null {
+  // The Queen Mary's giant wave: the war, the gale, then the wave.
+  if (ship.cause === "wave" && storyIdFor(ship) === "mary")
+    return giantWaveRunIn(ship, t, wave);
   // A wave ship: all lit up on New Year's Eve, then the wave is seen.
   if (ship.cause === "wave") {
     const late = t >= -(ship.preRollS ?? 60) * 0.4;
@@ -430,6 +452,31 @@ export function runInCaption(
   return hits > 1
     ? `${countWord(hits)} torpedoes are coming! Their white trails of bubbles streak toward her ${side} side.`
     : `A torpedo is coming! Its white trail of bubbles streaks toward her ${side} side.`;
+}
+
+/**
+ * The Queen Mary's run-in (her R6, R10): a minute before the wave, in
+ * three lines: the war and her troops (or the ship in her place), the
+ * winter gale, then the wave coming at her right side (the gale's wave
+ * comes from her starboard beam, R3). "Troops", never "soldiers".
+ */
+function giantWaveRunIn(
+  ship: Partial<Pick<ShipSpec, "id" | "name" | "preRollS">>,
+  t: number,
+  wave: WaveVariant
+): string {
+  const pre = ship.preRollS ?? 60;
+  if (t < -pre * (2 / 3))
+    return ship.id === "mary"
+      ? "December 1942, in the Second World War. The Queen Mary, painted grey, is carrying about 10,000 troops across the Atlantic to Scotland."
+      : `December 1942, in the Second World War. The ${ship.name ?? "ship"} is crossing the Atlantic to Scotland, in the Queen Mary's place.`;
+  if (t < -pre / 3)
+    return "A winter gale is blowing, far out at sea. The waves are as big as houses.";
+  return wave === "smaller"
+    ? "A big wave is coming at her right side!"
+    : wave === "ahead"
+      ? "A giant wave is coming straight at her bow!"
+      : "A giant wave is coming at her right side! It's as tall as a nine-storey building!";
 }
 
 /** Ram mode's last words before the blow (s before it): she can't stop. */
@@ -473,6 +520,9 @@ function sailingTodayNote(
   // another ship's story or a crash, she says so.
   if (ships.some((s) => s.id === "triumph"))
     return "The real Carnival Triumph has never sunk: she sails today as the Carnival Sunrise. This was pretend.";
+  // The Queen Mary (her R6) never sank: she is a hotel at Long Beach.
+  if (ships.some((s) => s.id === "mary"))
+    return "The real Queen Mary never sank: today she is a hotel at Long Beach, California. This was pretend.";
   return null;
 }
 
@@ -776,7 +826,10 @@ export function captionText(
   ship: ShipSpec = titanic,
   ctx: CaptionContext = {}
 ): string | null {
-  if (ship.cause === "wave") return waveCaption(event, ship, ctx);
+  if (ship.cause === "wave")
+    return isGiantWave(ship)
+      ? giantWaveCaption(event, ship, ctx)
+      : waveCaption(event, ship, ctx);
   if (ship.cause === "fire")
     return isHarbourFire(ship)
       ? harbourFireCaption(event, ctx)
@@ -1762,6 +1815,18 @@ export const FIRE_MOMENT_KINDS = [
 ] as const;
 export type FireMomentKind = (typeof FIRE_MOMENT_KINDS)[number];
 /**
+ * The moments of the Queen Mary's giant wave (her R6), found in her
+ * frames: her lean at its furthest, her roll back upright after a big
+ * lean, and the gale blowing on once she is upright and dry. Every ship
+ * in her wave has them (the sim's numbers, never a rule).
+ */
+export const GIANT_WAVE_MOMENT_KINDS = [
+  "leans-most",
+  "rolls-back",
+  "steams-on",
+] as const;
+export type GiantWaveMomentKind = (typeof GIANT_WAVE_MOMENT_KINDS)[number];
+/**
  * The moments of an air raid (the Arizona's morning, spec R9, R11), from
  * her data and frames: each formation of planes after the first, each near
  * miss, the fires after the blast, and (her own story only, once she rests
@@ -1883,6 +1948,7 @@ export type DoriaMomentKind = (typeof DORIA_MOMENT_KINDS)[number];
 export type WaveMomentKind =
   | (typeof WAVE_MOMENT_KINDS)[number]
   | FireMomentKind
+  | GiantWaveMomentKind
   | BombMomentKind
   | CollisionMomentKind
   | AdriftMomentKind
@@ -1904,6 +1970,7 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
   return (
     (WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (FIRE_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (GIANT_WAVE_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (BOMB_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (COLLISION_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (ADRIFT_MOMENT_KINDS as readonly string[]).includes(kind) ||
@@ -1932,13 +1999,15 @@ const BALLROOM_FULL = 0.9;
  */
 export function waveMoments(
   track: SimTrack | null,
-  ship: Pick<ShipSpec, "id" | "cause" | "superstructure">
+  ship: Pick<ShipSpec, "id" | "cause" | "superstructure"> &
+    Partial<Pick<ShipSpec, "story">>
 ): WaveMoment[] {
   if (!track || ship.cause !== "wave" || track.frames.length === 0) return [];
   const out: WaveMoment[] = [];
   const frames = track.frames;
   const mark = (kind: WaveMomentKind, f: { t: number; realT: number }) =>
     out.push({ kind, t: f.t, realT: f.realT });
+  if (isGiantWave(ship)) out.push(...giantWaveMoments(track));
   // She rolls on only when she goes past her side: a lean that she
   // recovers from is no "rolling over".
   const rollsOver = frames.some((f) => leanFromUpright(f.listDeg) >= 90);
@@ -1971,6 +2040,60 @@ export function waveMoments(
     }
   }
   return out.sort((a, b) => a.t - b.t);
+}
+
+/** The giant wave's blow and her roll after it come within this long of
+ *  the wave (shown s): her peak is 9 s after it, a light ship's roll past
+ *  her side and back about 20 s (sim README, her crossovers). */
+const GIANT_WAVE_ROLL_S = 60;
+/** Her lean at its furthest is worth a caption from this far (deg): the
+ *  gale's own wind lists her about 2° (her R3). */
+const LEAN_WORTH_SAYING_DEG = 5;
+/** A lean this far or more is "far over": her roll back is told. */
+const FAR_OVER_DEG = 20;
+/** Back within this (deg), she is upright again. */
+const UPRIGHT_AGAIN_DEG = 10;
+/** The gale blows on this long after the wave (shown s). */
+const STEAMS_ON_S = 90;
+/** Dry enough to steam on (t of water aboard): not sinking. */
+const STEAMS_ON_DRY_T = 100;
+
+/**
+ * The giant wave's moments (the Queen Mary's, her R6), from the frames:
+ * her lean at its furthest in the wave's first minute, her roll back
+ * upright after a lean of `FAR_OVER_DEG` or more, and the gale blowing on
+ * once she is upright and dry (never while the sea is in her).
+ */
+function giantWaveMoments(track: SimTrack): WaveMoment[] {
+  const out: WaveMoment[] = [];
+  const frames = track.frames;
+  let peak: (typeof frames)[number] | null = null;
+  for (const f of frames) {
+    if (f.t < 0 || f.t > GIANT_WAVE_ROLL_S) continue;
+    if (!peak || leanFromUpright(f.listDeg) > leanFromUpright(peak.listDeg))
+      peak = f;
+  }
+  const most = peak ? leanFromUpright(peak.listDeg) : 0;
+  if (peak && most >= LEAN_WORTH_SAYING_DEG)
+    out.push({ kind: "leans-most", t: peak.t, realT: peak.realT });
+  if (peak && most >= FAR_OVER_DEG) {
+    const back = frames.find(
+      (f) => f.t > peak.t && leanFromUpright(f.listDeg) <= UPRIGHT_AGAIN_DEG
+    );
+    if (back) out.push({ kind: "rolls-back", t: back.t, realT: back.realT });
+  }
+  const sinking = track.events.find(
+    (e) => e.kind === "bow-under" || e.kind === "stern-under"
+  );
+  const on = frames.find(
+    (f) =>
+      f.t >= STEAMS_ON_S &&
+      leanFromUpright(f.listDeg) <= UPRIGHT_AGAIN_DEG &&
+      (f.waterAboardT ?? 0) < STEAMS_ON_DRY_T
+  );
+  if (on && (!sinking || sinking.t > on.t))
+    out.push({ kind: "steams-on", t: on.t, realT: on.realT });
+  return out;
 }
 
 /**
@@ -2765,6 +2888,62 @@ function waveCaption(
   }
 }
 
+/**
+ * The Queen Mary's giant wave's captions (her R6, R10), for her or any
+ * ship in her wave: the wave striking her right side, her lean at its
+ * furthest (the run's own number), her roll back upright, the gale blowing
+ * on, and "She made it!". Plain and exciting; no blame; nobody in danger.
+ * A ship the wave sends under (the Edmund Fitzgerald's hatches) gets plain
+ * words for that too.
+ */
+function giantWaveCaption(
+  e: Pick<CaptionEvent, "kind">,
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const variant = ctx.wave?.variant ?? "real";
+  const lean = Math.round(leanFromUpright(ctx.listDeg ?? 0));
+  const side = (ctx.listDeg ?? -1) < 0 ? "left" : "right";
+  switch (e.kind) {
+    case "collision":
+      if (variant === "smaller") return "The wave crashes into her right side!";
+      if (variant === "ahead")
+        return "The giant wave meets her bow. Up she climbs!";
+      return "CRASH! The giant wave slams into her right side!";
+    case "leans-most":
+      if (lean >= 90) return `She rolls right past her side, ${lean}° over!`;
+      if (lean >= FAR_OVER_DEG)
+        return `She leans ${lean}° over to her ${side}! Her decks are as steep as a slide.`;
+      return `She leans ${lean}° to her ${side}, then rocks back.`;
+    case "rolling":
+      return "She's rolling over…";
+    case "on-her-side":
+      return "She's on her side…";
+    case "rolls-back":
+      return "Slowly, slowly, she rolls back upright!";
+    case "steams-on":
+      return "The worst is over. She steams on through the gale toward Scotland.";
+    case "sheltered":
+      return ship.id === "mary"
+        ? "She made it! The Queen Mary sails on to Scotland."
+        : "She made it through the giant wave!";
+    case "hatch-fails":
+      return "A hatch cover gives way, and the sea pours in.";
+    case "lights-out":
+      return "Her lights go out.";
+    case "capsized":
+      return "She's upside down!";
+    case "bow-under":
+      return "Too much sea has come in. She's sinking.";
+    case "stern-under":
+      return "She slips under the waves.";
+    case "bow-lands":
+      return `She rests on the ocean floor, ${ship.seaDepthM.toLocaleString("en-US")} metres down.`;
+    default:
+      return null;
+  }
+}
+
 /** What the track says about the run at an event's time (for its caption). */
 export function captionContext(
   track: SimTrack | null,
@@ -2838,7 +3017,8 @@ export type MarkKind =
   | "torpedo"
   | "capsized"
   | "bomb"
-  | "rescue";
+  | "rescue"
+  | "wave";
 
 export interface TimelineMark {
   kind: MarkKind;
@@ -2908,6 +3088,22 @@ const CRUSHED_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   "floating-steady": ["afloat", "Stays afloat"],
   // Her What if (R8): the open water (her shelter's name).
   sheltered: ["shelter", "Open water"],
+};
+
+/**
+ * The giant wave's marks (the Queen Mary's afternoon, her R6): the wave
+ * and her riding it out ("She made it", the sim's `sheltered` once she is
+ * steady again: not Whitefish Bay); a ship the wave sends under sinks.
+ */
+const GIANT_WAVE_MARK_OF: Partial<
+  Record<SimEvent["kind"], [MarkKind, string]>
+> = {
+  collision: ["wave", "Giant wave"],
+  sheltered: ["shelter", "She made it"],
+  "lights-out": ["lights", "Lights out"],
+  "hatch-fails": ["hatch", "A hatch cover gives way"],
+  capsized: ["capsized", "Upside down"],
+  "stern-under": ["sinks", "Sinks"],
 };
 
 /**
@@ -3008,8 +3204,9 @@ export function timelineMarks(
   const out: TimelineMark[] = [];
   const river = ship.cause === "collision" && isRiverCrash(ship);
   for (const e of track.events) {
-    const m =
-      ship.cause === "fire"
+    const m = isGiantWave(ship)
+      ? GIANT_WAVE_MARK_OF[e.kind]
+      : ship.cause === "fire"
         ? FIRE_MARK_OF[e.kind]
         : ship.cause === "adrift"
           ? ADRIFT_MARK_OF[e.kind]
@@ -3029,7 +3226,10 @@ export function timelineMarks(
       continue;
     seen.add(m[0]);
     // Her shelter's own name (Cowes Roads); Whitefish Bay without one.
-    const name = e.kind === "sheltered" ? (ship.shelter?.name ?? m[1]) : m[1];
+    const name =
+      e.kind === "sheltered" && !isGiantWave(ship)
+        ? (ship.shelter?.name ?? m[1])
+        : m[1];
     out.push({
       kind: m[0],
       t: e.t,
@@ -3082,6 +3282,7 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   capsized: 2,
   bomb: 2,
   rescue: 2,
+  wave: 2,
   iceberg: 1,
   rocket: 1,
   boat: 1,
@@ -3186,6 +3387,8 @@ export interface EndContext {
   /** The run's holes in her hull (a giant's double hull note; default
    *  her real night's). */
   openings?: readonly Opening[];
+  /** Wave ships: the What-if wave (default "real"). */
+  wave?: WaveVariant;
 }
 
 /**
@@ -3403,6 +3606,52 @@ function waveEnd(
     lines: [
       "Air caught inside her held her up, like a cup pushed upside down into the bath. As it leaked out, the sea took its place and she went down.",
       `She rests upside down on the ocean floor, ${depth} down.`,
+    ],
+  };
+}
+
+/** Her reported lean in the giant wave (deg): "listed briefly about 52
+ *  degrees" [WP-RW], a retold account, not a log reading (her spec). */
+export const MARY_REPORTED_LEAN_DEG = 52;
+/** Where she reached Scotland (her spec's ruling: Gourock, where her
+ *  crossings ran to and whence she sailed on 23 December 1942 [OLM]). */
+const MARY_LANDFALL =
+  "She steamed on, and a couple of days later she reached Gourock, on the River Clyde in Scotland.";
+
+/**
+ * The Queen Mary's own end (her R6): she always rides the wave out (her
+ * hull is tight, R5), so "She made it!" with the run's own lean beside the
+ * reported 52° (the game's physics against what those aboard said; never
+ * "a few degrees more and she would have capsized": her righting lever
+ * still rises at 70°). Her What ifs say what the other wave did.
+ */
+function giantWaveEnd(
+  track: SimTrack,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const lean = Math.round(mostLean(track));
+  const wave = ctx.wave ?? "real";
+  const reported = `The troops and crew aboard said she leaned about ${MARY_REPORTED_LEAN_DEG}°. Nobody could measure it exactly: this game works her lean out from the wave and her shape.`;
+  if (lean >= FAR_OVER_DEG)
+    return {
+      outcome,
+      title: "She made it!",
+      lines: [
+        `The giant wave leaned her ${lean}° over to her left side, and then she rolled slowly back upright.`,
+        reported,
+        MARY_LANDFALL,
+      ],
+    };
+  return {
+    outcome,
+    title: "She made it!",
+    lines: [
+      wave === "ahead"
+        ? `The wave came at her bow, so she climbed up and over it, leaning only ${lean}°.`
+        : `A wave half as tall leaned her only ${lean}°, and she rocked back upright.`,
+      `On the real afternoon the giant wave hit her right side and leaned her far over: about ${MARY_REPORTED_LEAN_DEG}°, said those aboard.`,
+      MARY_LANDFALL,
     ],
   };
 }
@@ -3644,6 +3893,8 @@ export function endWords(
       lines: end.lines.map((l, i) => (i === last ? `${l} ${today}` : l)),
     };
   }
+  if (ship.cause === "wave" && isGiantWave(ship) && outcome === "floated")
+    return giantWaveEnd(track, ctx, outcome);
   if (ship.cause === "wave") return waveEnd(track, ship, outcome);
   if (ship.cause === "fire")
     return isHarbourFire(ship)
@@ -4379,6 +4630,9 @@ function crossoverEnd(
   // The ice (the Endurance's month in the pack): weeks, not minutes.
   if (ship.cause === "crushed")
     return crushedCrossoverEnd(track, ship, name, realName, different, outcome);
+  // The Queen Mary's giant wave (her R6): how far the wave leaned her.
+  if (isGiantWave(ship) && outcome === "floated")
+    return giantWaveCrossoverEnd(track, ship, name, realName, different, ctx);
   // The story's own ship stayed afloat (the Olympic): say so (R14, R15).
   // The Storstad struck by the Empress: she really stayed afloat.
   const survived = STORY_SURVIVED.includes(real.id) || swapped;
@@ -4513,6 +4767,57 @@ function crossoverEnd(
       `She ${broke} ${durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
       vsReal,
     ],
+  };
+}
+
+/**
+ * Another ship that rode out the Queen Mary's giant wave (her R6): her own
+ * lean decides (physics: the wave's blow on her own side against her own
+ * stability, sim README "The Queen Mary's crossovers"). A small lean is
+ * told why: a giant too heavy to push, or a ship whose sides were lower
+ * than the breaking crest's curl.
+ */
+function giantWaveCrossoverEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  name: string,
+  realName: string,
+  different: string,
+  ctx: EndContext
+): EndWords {
+  const lean = Math.round(mostLean(track));
+  const wave = ctx.wave ?? "real";
+  const vsReal = `The real ${realName} leaned far over too, and rolled back upright. ${different}`;
+  if (lean >= 90)
+    return {
+      outcome: "floated",
+      title: `The ${name} rolled past her side, and back!`,
+      lines: [
+        `The giant wave rolled her ${lean}°, right past her side, but she swung back upright.`,
+        vsReal,
+      ],
+    };
+  if (lean >= FAR_OVER_DEG)
+    return {
+      outcome: "floated",
+      title: `The ${name} rolled back upright!`,
+      lines: [
+        `The giant wave leaned her ${lean}° over to her left side, and she rolled back upright.`,
+        vsReal,
+      ],
+    };
+  const why =
+    wave === "ahead"
+      ? `The wave came at her bow, so she climbed over it, leaning only ${lean}°.`
+      : wave === "smaller"
+        ? `The smaller wave leaned her only ${lean}°.`
+        : isGiant(ship)
+          ? `She is so big and heavy that the giant wave leaned her only ${lean}°.`
+          : `The wave's curling top broke high, over her lower sides, so it leaned her only ${lean}°.`;
+  return {
+    outcome: "floated",
+    title: `The ${name} rode out the giant wave!`,
+    lines: [why, vsReal],
   };
 }
 
@@ -4751,8 +5056,9 @@ export function historyNote(
     return "What really happened: on Sunday 9 January 1972 fires broke out in several places at once. They were thought to be set on purpose, but no one was ever caught. Nobody died. On 10 January the fireboats' water rolled her onto her right side, and the fire burned on until 13 January. Her wreck was in a James Bond film, then was partly cut up for scrap. The rest lies buried under a container port.";
   if (ship.id === "normandie")
     return "What really happened: the fire started by accident at about 2:30\u00a0PM. It was out by the evening, but the water stayed in her, and at about 2:45\u00a0AM she rolled onto her side. She was never fixed: she was taken apart for scrap.";
+  // Her epilogue (R6): she never sank; she is a hotel at Long Beach.
   if (ship.id === "mary")
-    return "What really happened: in December 1942 a giant wave struck the Queen Mary's side in a winter gale, with about 10,000 soldiers aboard. She rolled far over, then slowly came back upright, and reached Scotland two days later. She never sank: today she is a hotel and museum at Long Beach, California.";
+    return "What happened next: she never sank. She sailed on until 1967, and ever since she has been a hotel and museum at Long Beach, California. You can even sleep aboard her today!";
   if (ship.id === "poseidon")
     return "What really happened: nothing. The Poseidon is a made-up ship. Real ships have met waves nearly this big, and this shows what physics says could happen to a ship turned upside down.";
   if (ship.id === "carpathia")
