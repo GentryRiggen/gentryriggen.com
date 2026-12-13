@@ -153,7 +153,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     legs: true,
     value: 2.8,
-    rule: "Legs built in: steps one slot a turn. Hits like a Scout.",
+    rule: "Legs built in: steps one slot a turn, and stepping shows it. Hits like a Scout.",
   },
   brawler: {
     id: "brawler",

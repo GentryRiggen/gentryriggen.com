@@ -423,7 +423,7 @@ export function guidePanels(): GuidePanel[] {
       art: <CloakedArt />,
       points: [
         "Enemy cards are face-down. You see only the cost.",
-        "A card shows itself when it fires or is hit. Yours say CLOAKED until the enemy has seen them.",
+        "A card shows itself when it fires, steps or is hit. Yours say CLOAKED until the enemy has seen them.",
         `A ${UNITS.stalker.name} shows no card at all: its slot looks empty, even after it fires. A ${UNITS.scout.name} deployed in its lane, a ${UNITS.spotter.name} or a hit shows it. Aim past one, or at the Walker through its lane, and you bump into it: it shows, and that mech's shot is spent for the turn.`,
         `The enemy goes second, so it starts with ${N.secondHand} cards and ${N.secondPower} power. You start with ${N.openingHand} cards and ${N.startPower} power.`,
       ],

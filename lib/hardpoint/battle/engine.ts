@@ -643,8 +643,9 @@ export function apply(state: BattleState, action: Action): ApplyResult {
       resolveAttack(next, action, events);
       break;
     case "move": {
-      // Stepping is quiet: it costs nothing and reveals nothing (an unseen
-      // Stalker stays unseen; a face-down card stays face-down).
+      // Stepping costs nothing but shows the card: a face-down 2 that steps
+      // is a Strider, so it turns face up rather than hide what the slide
+      // gives away (0.13.1).
       const mech = me.board[action.from] as Mech;
       mech.hasMoved = true;
       me.board[action.to] = mech;
@@ -656,6 +657,7 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         to: action.to,
         uid: mech.uid,
       });
+      reveal(side, action.to, mech, events);
       break;
     }
     case "gun": {

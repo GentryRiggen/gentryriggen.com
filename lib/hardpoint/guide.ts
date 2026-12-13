@@ -125,7 +125,7 @@ export function cloakedOptions(cost: number): string {
 
 /** The info line for a face-down enemy card. */
 export function cloakedLine(cost: number): string {
-  return `Cloaked: ${cloakedOptions(cost)}. It shows itself when it fires or is hit.`;
+  return `Cloaked: ${cloakedOptions(cost)}. It shows itself when it fires, steps or is hit.`;
 }
 
 /** The mechs with Legs built in ("the Strider"). */
@@ -139,7 +139,7 @@ function legsNames(): string {
 /** The guide's one line on Legs. */
 export function legsLine(): string {
   const who = legsNames();
-  return `Legs (${who}): once a turn, tap it, then MOVE to step to an empty slot next to it. No power, it stays cloaked, and it can still fire.`;
+  return `Legs (${who}): once a turn, tap it, then MOVE to step to an empty slot next to it. No power, and it can still fire, but stepping shows what it is.`;
 }
 
 /** Every cost a face-down card can have, cheapest first. */
