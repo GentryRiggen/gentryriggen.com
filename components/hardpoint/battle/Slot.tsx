@@ -3,6 +3,7 @@ import type { Side, SlotIndex } from "@/lib/hardpoint/battle/types";
 import { type SeenMech, isHidden } from "@/lib/hardpoint/battle/view";
 import { DISPLAY } from "../styles";
 import CardBack from "./CardBack";
+import { cardName } from "./cardName";
 import type { Fx } from "./fx";
 import FxLayer from "./FxLayer";
 import MechCard from "./MechCard";
@@ -15,7 +16,10 @@ interface SlotProps {
   isTarget: boolean;
   isDimmed: boolean;
   isReady: boolean;
+  /** Fired this turn: dimmed. */
   isSpent: boolean;
+  /** Deployed this turn: a clock badge, ready next turn. */
+  isWaking: boolean;
   isSelected: boolean;
   preview: Preview | null;
   fx: Fx[];
@@ -27,7 +31,7 @@ function describe(side: Side, slot: SlotIndex, mech: SeenMech | null): string {
   const where = `${side === "player" ? "Your" : "Enemy"} ${slot < 3 ? "front" : "back"} ${["left", "middle", "right"][laneOf(slot)]}`;
   if (!mech) return `${where}, empty`;
   if (isHidden(mech)) return `${where}, cloaked mech costing ${mech.cost}`;
-  return `${where}, ${mech.unit} ${mech.hull} hull`;
+  return `${where}, ${cardName(mech)} ${mech.hull} hull`;
 }
 
 /** One board slot: empty, a card face or a cloaked card back. */
@@ -39,6 +43,7 @@ export default function Slot({
   isDimmed,
   isReady,
   isSpent,
+  isWaking,
   isSelected,
   preview,
   fx,
@@ -85,10 +90,17 @@ export default function Slot({
           )}
         </span>
       ) : isHidden(mech) ? (
-        <CardBack cost={mech.cost} className={isDeploying ? "hp-pop" : ""} />
+        <CardBack
+          cost={mech.cost}
+          guns={mech.guns}
+          plating={mech.plating}
+          className={isDeploying ? "hp-pop" : ""}
+        />
       ) : (
         <MechCard
           unit={mech.unit}
+          guns={mech.guns}
+          plating={mech.plating}
           hull={mech.hull}
           lane={laneOf(slot)}
           isEnemy={isEnemy}
@@ -97,6 +109,33 @@ export default function Slot({
             isSpent ? "brightness-75 grayscale-[60%]" : ""
           }`}
         />
+      )}
+      {isWaking && mech && (
+        <span
+          data-testid={`hp-waking-${slot}`}
+          className="pointer-events-none absolute -top-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border-2 border-[#7dd3fc] bg-[#0b141a] px-1.5 py-px shadow-[0_2px_6px_rgba(0,0,0,.6)]"
+        >
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5">
+            <circle
+              cx={8}
+              cy={8}
+              r={6.5}
+              strokeWidth={2}
+              className="fill-none stroke-[#7dd3fc]"
+            />
+            <path
+              d="M8 4.5 V8 L10.5 9.5"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              className="fill-none stroke-[#7dd3fc]"
+            />
+          </svg>
+          <span
+            className={`${DISPLAY} text-[9px] leading-none font-bold tracking-wide text-[#7dd3fc] uppercase`}
+          >
+            Next turn
+          </span>
+        </span>
       )}
       {preview && (
         <span className="hp-pop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#0b0f14]/70">

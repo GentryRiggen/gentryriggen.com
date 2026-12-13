@@ -1,12 +1,23 @@
 import { DISPLAY } from "../styles";
+import UpgradePips from "./UpgradePips";
 
 interface CardBackProps {
   cost: number;
+  guns?: number;
+  plating?: number;
   className?: string;
 }
 
-/** A cloaked enemy mech: hazard stripes, a question mark and its cost. */
-export default function CardBack({ cost, className = "" }: CardBackProps) {
+/**
+ * A cloaked enemy mech: hazard stripes, a question mark and its cost. Its
+ * upgrade badges show (what it is doesn't).
+ */
+export default function CardBack({
+  cost,
+  guns = 0,
+  plating = 0,
+  className = "",
+}: CardBackProps) {
   return (
     <div
       className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-[#b91c1c] bg-[repeating-linear-gradient(45deg,#2a3440_0_9px,#1f2731_9px_18px)] ${className}`}
@@ -21,6 +32,12 @@ export default function CardBack({ cost, className = "" }: CardBackProps) {
       >
         ⚡{cost}
       </span>
+      {guns + plating > 0 && (
+        <span className="absolute inset-x-1.5 bottom-1 flex justify-between text-xl">
+          <UpgradePips steps={guns} track="guns" />
+          <UpgradePips steps={plating} track="plating" />
+        </span>
+      )}
     </div>
   );
 }

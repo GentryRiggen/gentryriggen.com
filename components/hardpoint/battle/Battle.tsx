@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
-import { UNITS, unitsCosting } from "@/lib/hardpoint/battle/cards";
+import { UNITS, statsOf, unitsCosting } from "@/lib/hardpoint/battle/cards";
 import {
   apply,
   isLegal,
-  isReady,
   legalActions,
   newBattle,
 } from "@/lib/hardpoint/battle/engine";
@@ -26,6 +25,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import { cardName } from "./cardName";
 import EndOverlay from "./EndOverlay";
 import { type Banner, FX_MS, type Fx, type FxLine } from "./fx";
 import Hand from "./Hand";
@@ -70,11 +70,12 @@ function infoLine(
     const card = player.hand.find((c) => c.uid === selection.uid);
     if (!card) return "";
     const def = UNITS[card.unit];
+    const stats = statsOf(card);
     const short =
       def.cost > player.power
         ? ` Needs ⚡${def.cost}.`
         : " Tap a glowing slot.";
-    return `${def.name} ⚡${def.cost} (${def.atk} attack, ${def.hull} hull). ${def.rule}${short}`;
+    return `${cardName(card)} ⚡${def.cost} (${stats.atk} attack, ${stats.hull} hull). ${def.rule}${short}`;
   }
   if (selection?.kind === "gun") {
     return "Walker gun: 1 damage to a revealed enemy mech, once a turn.";
@@ -82,10 +83,10 @@ function infoLine(
   if (selection?.kind === "mech") {
     const mech = player.board[selection.slot];
     if (!mech) return "";
-    const def = UNITS[mech.unit];
+    const name = cardName(mech);
     return hasTargets
-      ? `${def.name} (${def.atk} attack, ${mech.hull} hull): pick a glowing target.`
-      : `${def.name}: nothing in reach.`;
+      ? `${name} (${mech.atk} attack, ${mech.hull} hull): pick a glowing target.`
+      : `${name}: nothing in reach.`;
   }
   if (selection?.kind === "inspect") {
     const seen = publicView(state, "player").sides[selection.side].board[
@@ -93,8 +94,12 @@ function infoLine(
     ];
     if (!seen) return "";
     if (isHidden(seen)) {
-      const names = unitsCosting(seen.cost).map((u) => UNITS[u].name);
-      return `Cloaked ⚡${seen.cost}: could be ${names.join(" or ")}.`;
+      const isUpgraded = seen.guns + seen.plating > 0;
+      const names = unitsCosting(seen.cost)
+        .filter((u) => !isUpgraded || UNITS[u].pattern)
+        .map((u) => UNITS[u].name);
+      const ups = isUpgraded ? " Upgraded." : "";
+      return `Cloaked ⚡${seen.cost}: could be ${names.join(" or ")}.${ups}`;
     }
     const def = UNITS[seen.unit];
     const status =
@@ -105,7 +110,7 @@ function infoLine(
           : seen.hasAttacked
             ? " Already fired this turn."
             : "";
-    return `${def.name} (${def.atk} attack, ${seen.hull} hull). ${def.rule}${status}`;
+    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}`;
   }
   if (isTurnDone(state)) return "Nothing left to do. End your turn.";
   const canGun = legalActions(state).some((a) => a.type === "gun");
@@ -443,11 +448,13 @@ export default function Battle({
           side === "player" &&
           selection.slot === slot;
         const ownReady = own !== null && isPlayerTurn && readySlots.has(slot);
+        const canFire = own !== null && !!UNITS[own.unit].pattern;
         const isOwnSpent =
-          own !== null &&
+          canFire &&
           isPlayerTurn &&
-          !isReady(own) &&
-          !!UNITS[own.unit].pattern;
+          !!own?.hasAttacked &&
+          !own.deployedThisTurn;
+        const isWaking = canFire && !!own?.deployedThisTurn;
         const isDimmed =
           !!seen &&
           !target &&
@@ -463,6 +470,7 @@ export default function Battle({
             isDimmed={isDimmed}
             isReady={ownReady && !isAiming}
             isSpent={isOwnSpent}
+            isWaking={isWaking}
             isSelected={isSelected}
             preview={target?.preview ?? null}
             fx={fxFor(key)}
@@ -492,6 +500,7 @@ export default function Battle({
           <WalkerBar
             label="Enemy Walker"
             hull={enemy.walker}
+            max={enemy.walkerMax}
             isEnemy
             isTarget={!!enemyWalkerTarget}
             isDimmed={isAiming && !enemyWalkerTarget}
@@ -524,6 +533,7 @@ export default function Battle({
           <WalkerBar
             label="Your Walker"
             hull={player.walker}
+            max={player.walkerMax}
             isEnemy={false}
             isTarget={false}
             isActive={canGun && !selection}
