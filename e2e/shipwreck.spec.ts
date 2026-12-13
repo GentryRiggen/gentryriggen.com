@@ -2364,7 +2364,7 @@ test("the Queen Mary's What if: a smaller wave leans her less, and she makes it 
   expect(errors).toEqual([]);
 });
 
-test("the Vasa's real afternoon: the gusts, the sea through her gunports, and she sinks in her harbour (1.55)", async ({
+test("the Vasa's real afternoon: the gusts, the sea through her gunports, and she sinks in her harbour (1.57)", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -2409,7 +2409,7 @@ test("the Vasa's real afternoon: the gusts, the sea through her gunports, and sh
   expect(errors).toEqual([]);
 });
 
-test("the Vasa's What if: with her gunports shut she leans far but sails on (1.55)", async ({
+test("the Vasa's What if: with her gunports shut she leans far but sails on (1.57)", async ({
   page,
 }) => {
   test.setTimeout(420_000);
