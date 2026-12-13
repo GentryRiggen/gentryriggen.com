@@ -118,6 +118,10 @@ const HB = BEAM / 2;
 const DRAUGHT = 4.8;
 /** Displacement [WP]. */
 export const VASA_DISPLACEMENT_T = 1210;
+/** Her keel to her mainmast's truck, estimated [WP]: in 32 m of water
+ *  her mast tops stood out of it ("two of the masts stuck out above the
+ *  water" [VM-ACC]). */
+export const VASA_MAST_TRUCK_Z = 52.5;
 /** Stockholm harbour's brackish water (ours, 1,002–1,006 kg/m³). */
 export const VASA_WATER_DENSITY = 1004;
 
@@ -530,7 +534,7 @@ export const VASA_LIVERIES: readonly Livery[] = [
     year: 1628,
     default: true,
     sources: [
-      "The Vasa Museum's 1:10 model of her as she was in 1628 and its painted stern: oiled oak, red-painted bulwarks, castles, beakhead and gunport lids' insides (a gilded lion's face on each), the carvings painted and gilded in red, blue, green and gold",
+      "The Vasa Museum's 1:10 model of her as she was in 1628 and its painted stern: oiled oak, red-painted bulwarks, castles, beakhead and gunport lids' insides (a carved lion's face on each), the carvings painted and gilded in red, blue, green and gold",
       'Wikipedia, "Vasa (ship)": over 500 sculptures, painted in bright colours',
     ],
     swatches: [VASA_COLOURS.oak, VASA_COLOURS.red],

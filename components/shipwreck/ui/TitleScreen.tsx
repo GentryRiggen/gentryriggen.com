@@ -172,7 +172,7 @@ function goesLike(wreck: WreckId): string {
     return `she leans far over and rolls back upright just as the ${name} did.`;
   // The wind: gusts heel her until the sea pours in at her gunports.
   if (getShip(wreck).cause === "gust")
-    return `the gusts lean her over and she sinks just as the ${name} did, at the same pace.`;
+    return `the gusts lean her over until the sea pours in, and she sinks just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;
@@ -231,7 +231,11 @@ export default function TitleScreen({
             ...WHAT_IF.collision,
             label: `What if? Choose where ${rammerName(spec)}'s bow hits${extra}`,
           }
-        : WHAT_IF[spec.cause];
+        : // A ship in the Vasa's afternoon has no gunports or stone to
+          // add: only the gusts (`gustTogglesFor`).
+          spec.cause === "gust" && spec.id !== "vasa"
+          ? { ...WHAT_IF.gust, label: "What if? Calm the gusts" }
+          : WHAT_IF[spec.cause];
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9 of the Empress): her own line, then the swap.
   const swapped = crossover && getShip(wreck).rammer?.kind === ship;

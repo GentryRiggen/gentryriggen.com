@@ -3650,6 +3650,9 @@ function trackOf(w: World): SimTrack {
     breakX: w.breakX,
     endT: shownOf(w, w.t),
     ...(w.sea?.storm ? { storm: w.sea.storm, stormScale: w.sea.scale } : {}),
+    ...(w.spec.heel?.wind?.gusts?.length
+      ? { gusts: w.spec.heel.wind.gusts }
+      : {}),
     ...(w.holes.length > 0 ? { holes: w.holes } : {}),
     ...(w.stillFilling ? { stillFilling: true } : {}),
   };

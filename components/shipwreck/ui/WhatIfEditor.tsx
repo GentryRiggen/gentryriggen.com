@@ -48,6 +48,7 @@ import {
   ICE_LETS_GO_TOGGLE,
   GUST_TOGGLES,
   gustChoiceText,
+  gustTogglesFor,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   isWaveOnly,
@@ -379,7 +380,10 @@ function wordsOf(spec: ShipSpec) {
       // The wind (the Vasa's afternoon, or a ship in it): nothing opens
       // her hull; her What if is three switches (gunports, ballast, gusts).
       return {
-        lead: "Two gusts of wind leaned her over until the sea came in through her open gunports. What would have saved her?",
+        lead:
+          spec.id === "vasa"
+            ? "Two gusts of wind leaned her over until the sea came in through her open gunports. What would have saved her?"
+            : `Two gusts of wind sank the Vasa here. What if the ${spec.name} met them?`,
         group: "Her hull",
         diagram: `${spec.name}'s side, bow to the right. Nothing opens her hull in this story: the sea comes in through her gunports if she leans far enough.`,
         note: "Stern ← · → Bow.",
@@ -1223,10 +1227,14 @@ export default function WhatIfEditor({
         {gust && (
           <div
             role="group"
-            aria-label="Her gunports, her ballast and the wind"
+            aria-label={
+              spec.id === "vasa"
+                ? "Her gunports, her ballast and the wind"
+                : "The wind"
+            }
             className="flex flex-wrap items-start justify-center gap-3"
           >
-            {GUST_TOGGLES.map((t) => (
+            {gustTogglesFor(spec).map((t) => (
               <div
                 key={t.id}
                 className="flex max-w-56 flex-col items-center gap-1"

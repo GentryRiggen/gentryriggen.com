@@ -204,12 +204,24 @@ function chapterFor(
       // The Queen Mary rides out her blow (1.52): her end card's words.
       if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
+      if (cause === "gust") return p("Sailing on!", 9);
       return p("Safe at last", 9);
     case "hatch-fails":
       return p("Waves over the deck", 6);
-    // The wind's afternoon (the Vasa's): the sea through her gunports.
     case "forecastle-under":
-      return cause === "gust" ? p("The sea pours in!", 8) : null;
+      return null;
+    // The wind's afternoon (the Vasa's): each gust, her coming back up,
+    // the sea through her gunports, going over, her mast tops.
+    case "gust":
+      return (e.index ?? 0) === 0 ? p("A gust!", 7) : p("Another gust!", 7);
+    case "gust-back":
+      return p("Back up!", 5);
+    case "sea-in":
+      return p("The sea pours in!", 8);
+    case "goes-over":
+      return p("Over she goes!", 8);
+    case "mast-tops":
+      return p("Her mast tops show", 5);
     case "radio":
       if (cause === "storm")
         return e.index === 1

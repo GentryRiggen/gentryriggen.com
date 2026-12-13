@@ -1,4 +1,4 @@
-import type { StormSpec } from "../ships/types";
+import type { Gust, StormSpec } from "../ships/types";
 import type { SimEvent } from "./events";
 
 /**
@@ -104,6 +104,13 @@ export interface SimTrack {
   storm?: StormSpec;
   /** The run's `STORM_SCALE` (calmer 0.6, real 1, worse 1.25), with `storm`. */
   stormScale?: number;
+  /**
+   * The wind's gusts as the run used them (`heel.wind.gusts`, shown s):
+   * the Vasa's afternoon, or a ship in it. Missing when none blew (every
+   * other story, and her What if "No gusts"), so her words and marks tell
+   * only the gusts that came.
+   */
+  gusts?: readonly Gust[];
   /** The run's holes, in a fixed order (each frame's `holeM3s`); missing
    *  for a run with none. */
   holes?: TrackHole[];

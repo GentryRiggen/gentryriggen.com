@@ -133,6 +133,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         "She never sank: she has been a hotel at Long Beach, California, since 1967."
       );
+    // The Vasa (her R11): the oldest by far, and her museum today.
+    else if (spec.id === "vasa")
+      lines.push(
+        `The oldest ship in the game: she sank in ${spec.year}, ${getShip("titanic").year - spec.year} years before the ${getShip("titanic").name}. Today she is in the Vasa Museum in Stockholm.`
+      );
     const play = field.playM ?? field.lengthM;
     if (mode === "stand") {
       lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);

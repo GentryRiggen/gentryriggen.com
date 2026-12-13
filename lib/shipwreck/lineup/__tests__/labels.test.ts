@@ -112,6 +112,25 @@ describe("placeLabels", () => {
     }
   });
 
+  it("names the Vasa, the oldest ship (1628), beside the giants on a phone and a wide screen (1.55)", () => {
+    for (const size of [
+      { w: 390, h: 844 },
+      { w: 1133, h: 744 },
+    ])
+      for (const mode of ["lie", "stand"] as const) {
+        const row = layoutLineup(mode);
+        const ls = placeLabels(
+          row,
+          fitView(rowBounds(row), size.w / size.h),
+          size,
+          null
+        );
+        const vasa = ls.find((l) => l.id === "vasa");
+        expect([mode, size.w, vasa?.text]).toEqual([mode, size.w, "Vasa"]);
+        expect(overlap(ls)).toBeNull();
+      }
+  });
+
   it("names the Icon of the Seas and the Titanic, lying, on an upright iPad and a phone", () => {
     for (const size of [
       { w: 744, h: 1133 },

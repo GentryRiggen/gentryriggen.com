@@ -80,7 +80,11 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
         // A wave ship's run-in has two lines, and a collision ship's (the
         // Hawke turning in; the Storstad out of the fog): say the next as
         // it comes (or the right one after a seek).
-        const twoLines = ship.cause === "wave" || ship.cause === "collision";
+        // The wind's run-in (the Vasa's) has three.
+        const twoLines =
+          ship.cause === "wave" ||
+          ship.cause === "collision" ||
+          ship.cause === "gust";
         if (!(prev.t < 0) || (twoLines && run !== say(prev.t)))
           if (run) setText(`${storyClockText(ship, s.t)} — ${run}`);
         return;

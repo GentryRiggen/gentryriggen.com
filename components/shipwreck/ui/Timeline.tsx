@@ -43,6 +43,9 @@ const MARK_ICON: Record<MarkKind, IconName> = {
   rescue: "afloat",
   // The Queen Mary's giant wave.
   wave: "wave-big",
+  // The Vasa's gusts, and the sea through her gunports.
+  gust: "wind",
+  ports: "porthole",
 };
 
 interface TimelineProps {
