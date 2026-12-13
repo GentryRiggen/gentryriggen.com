@@ -331,9 +331,10 @@ export const MARY_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Her funnels [WP-QM]: three, evenly spaced, the after one shorter in her
-// profile (a ruling: tops about 55 m over the keel, Task 2's model may
-// refine them). They never fall.
+// Her funnels [WP-QM]: three, evenly spaced about 42 m apart (her side-on
+// photographs: 42–46 m), their tops all about 55 m over the keel (about
+// equal in her side-on wartime photograph; a ruling, 53–57 m). They never
+// fall. The model's funnels (oval, guyed, two bands) are `maryRecipe.ts`.
 
 const FUNNELS: ShipSpec["funnels"] = [
   { x: 50, baseZ: SUN_Z, topZ: 55.2, dummy: false, falls: false },
@@ -349,8 +350,15 @@ const FUNNELS: ShipSpec["funnels"] = [
 // thin black bands. Then the liners' fun paints (not `fun-cunard`: Cunard's
 // red funnels are her own).
 
-/** Light Sea Gray (ours: the US Navy's 5-L, about #9A9C9E, in sRGB). */
-const SEA_GRAY = 0x9a9c9e;
+/** "Light Sea Gray" [WHN] (ours: not one of the US Navy's standard names;
+ *  a medium grey near its 5-H haze gray, about #7E8387, in sRGB: #808387,
+ *  so she reads grey beside white in the model's daylight, as in her
+ *  wartime photographs; the 5-L light gray, about #9A9C9E, drew nearly
+ *  white there). */
+export const MARY_SEA_GRAY = 0x808387;
+const SEA_GRAY = MARY_SEA_GRAY;
+/** Her wartime bottom: dark red under the grey (ours, from her photographs). */
+export const MARY_WAR_BOTTOM = 0x6b2a24;
 const GREY_FUNNEL = { funnel: SEA_GRAY, top: SEA_GRAY };
 const CUNARD_FUNNEL = { funnel: 0xcc5a28, top: 0x16171a };
 
@@ -365,7 +373,7 @@ export const MARY_LIVERIES: readonly Livery[] = [
       'Warfare History Network [WHN]: painted "Light Sea Gray" as a troopship from 1940, the "Grey Ghost"',
       "Photographs of her as a troopship, 1940–46: grey hull, upperworks and funnels over a dark red bottom",
     ],
-    swatches: [SEA_GRAY, 0x6b2a24],
+    swatches: [SEA_GRAY, MARY_WAR_BOTTOM],
     funnelPaint: GREY_FUNNEL,
     look: { hull: SEA_GRAY, funnel: GREY_FUNNEL.funnel, top: GREY_FUNNEL.top },
   },

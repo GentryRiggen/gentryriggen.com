@@ -2684,3 +2684,81 @@ post-processing).
 
 At night (bloom) both draw 33. Neither has a case in
 `e2e/perf-budget.json` yet.
+
+## The Queen Mary
+
+`maryRecipe.ts` (spec R7): Cunard's Queen Mary of 1936, built from her
+sister's recipe (`elizabethRecipe.ts`, copied, never shared). Sized from
+her data (`lib/shipwreck/ships/mary.ts`: 310.7 m overall, 36 m beam, her
+decks, her five superstructure boxes, her three funnels' places). Check
+her with `/shipwreck?model&ship=mary` (`&livery=cunard-1936` for her
+Cunard colours); shots with
+`node scripts/shipwreck-model-shots.mjs <url> <dir> mary`.
+
+### Her paints
+
+- `grey-1942` (default, her story's): "Light Sea Gray" [WHN] hull,
+  houses, funnels (tops too), masts, boats and fittings over a dark red
+  bottom (no boot-topping band). QUEEN MARY stays on her bows in black:
+  her May 1940 photograph in grey (Sydney) shows it, and no photograph in
+  hand shows it painted out by 1942 (ours). No Carley rafts (optional,
+  left out).
+- `cunard-1936`: black hull over a red boot-topping, white upperworks,
+  Cunard red funnels with black tops and two thin black bands (counted on
+  her Long Beach photograph: two show over her houses on each funnel),
+  buff masts; QUEEN MARY in black on the forecastle's white strake, QUEEN
+  MARY / LIVERPOOL in white on her black counter.
+- The liners' fun paints (not `fun-cunard`), painted over `cunard-1936`.
+- The name boards share one texture across her paints, so the lettering
+  is the same in both (black on the bows, white on the counter).
+
+### Sources
+
+- Wikimedia Commons (references in `shipwreck-shots/queen-mary`): HMT
+  Queen Mary in grey in Sydney Harbour, 1940–45 (side on), her grey bow in
+  Sydney, May 1940, the Cunard White Star postcard, the builder's models
+  of both Queens in Glasgow, and the ship at Long Beach, 2011.
+- [WP-QM] for her size; [WHN] for her wartime grey.
+
+### Rulings (ours, from her photographs)
+
+- Funnels: oval, 13.6 by 9.2 m at the foot (12–17 by 8–11 m), 0.92 taper,
+  raked 2.5° (1.5–4°), all the same height (the data's 55.2 m; about
+  equal in the side-on wartime photograph). Black top 4.5 m (4–5.5 m),
+  bands at 0.34 and 0.54 of the height. Each stands on a stepped casing
+  1.4 m wider all round and 1.5 m high on the sun house's roof. Guyed:
+  four guys a side per funnel from the upper band to the sun house's roof
+  edges (rigging, the same in every paint).
+- Forecastle: raised one deck (2.8 m) for the last 40 m (34–46 m), its
+  sides flush with hers and leaning with the stem; the well deck between
+  it and her houses carries the foremast (12 m forward of the front,
+  10–16 m), two cranes and two hatches.
+- Stepped front: the promenade house rounded over 16 m (12–18 m), the
+  bridge tier (the data's `bridge` box) over 14 m, the forward block's top
+  tier set back 3 m (2–5 m) and rounded over 10 m, the wheelhouse and the
+  bridge wings on its roof.
+- Masts: the foremast in the well deck, its crow's nest; the mainmast at
+  the boat deck's after end (6 m abaft the boat house), mastheads 70 and
+  66 m over the keel (64–72 m).
+- Boats: 24, 12 a side (20–28), from 7 m inside the boat house's after
+  end to 4 m forward of her first funnel, under davits.
+
+### Departures
+
+- The forward block's top tier (`forward-house`, on the sun deck from
+  x 54 to 89) is look only: her data's `sun` box ends at x 62. It is
+  above the wave's struck band and out of the water to past 52°.
+- Funnel places are the data's (x 50, 8, −34). Her photographs disagree
+  by up to 15 m (the side-on wartime one puts them further forward, the
+  Long Beach one about where they are); kept.
+
+### Budget
+
+| Tier   | Queen Mary (draws / triangles, day, side view) |
+| ------ | ---------------------------------------------- |
+| high   | 21 / 123,170                                   |
+| medium | 14 / 73,402                                    |
+| low    | 12 / 52,816                                    |
+
+At night (bloom) she draws 38. No case in `e2e/perf-budget.json` yet
+(the scene task adds one).
