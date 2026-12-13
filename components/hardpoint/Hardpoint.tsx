@@ -70,6 +70,8 @@ export default function Hardpoint() {
 
   const run = save.run;
   const isRunScreen = screen === "run" || (screen === null && !!run);
+  /** The update pill would cover END TURN and the hand: it waits. */
+  const isInBattle = isRunScreen && run?.phase === "battle";
 
   const setRun = useCallback(
     (next: RunState | null) => {
@@ -250,7 +252,7 @@ export default function Hardpoint() {
           onCancel={() => setIsConfirmingAbandon(false)}
         />
       )}
-      {isUpdateReady && (
+      {isUpdateReady && !isInBattle && (
         <UpdatePill
           onUpdate={update}
           testId="hardpoint-update"

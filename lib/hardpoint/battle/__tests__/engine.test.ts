@@ -55,7 +55,9 @@ describe("setup", () => {
 
   it("draws 1 a turn, burns past 6 in hand", () => {
     let s = newBattle(3);
-    s = endTurn(s).state; // enemy draws to 5
+    s = endTurn(s).state; // enemy's first turn: no draw, 4 cards
+    expect(s.sides.enemy.hand).toHaveLength(4);
+    s = endTurn(endTurn(s).state).state; // enemy to 5
     expect(s.sides.enemy.hand).toHaveLength(5);
     s = endTurn(endTurn(s).state).state; // enemy to 6
     expect(s.sides.enemy.hand).toHaveLength(6);
@@ -67,7 +69,8 @@ describe("setup", () => {
   });
 
   it("fatigue hits your own Walker for 2, then 3, ...", () => {
-    let s = newBattle(5);
+    // Past the enemy's first turn (which never draws).
+    let s = endTurn(endTurn(newBattle(5)).state).state;
     s.sides.enemy.deck = [];
     let r = endTurn(s);
     expect(r.events).toContainEqual({
@@ -167,9 +170,7 @@ describe("targeting", () => {
     ]);
     const enemy = { 0: mech("scout"), 4: mech("scout") };
     expect(attackTargets(battle({ 3: mech("artillery") }, enemy), 3)).toEqual([
-      0,
-      4,
-      "walker",
+      0, 4,
     ]);
   });
 
@@ -431,5 +432,37 @@ describe("card instances", () => {
       guns: 1,
       plating: 0,
     });
+  });
+});
+
+describe("0.3.0 review rules", () => {
+  it("Artillery bombards only when its own lane is clear", () => {
+    const blocked = battle({ 0: mech("artillery") }, { 0: mech("scout") });
+    expect(attackTargets(blocked, 0)).toEqual([0]);
+    const clear = battle({ 0: mech("artillery") }, { 1: mech("scout") });
+    expect(attackTargets(clear, 0)).toEqual([1, "walker"]);
+  });
+
+  it("the second side starts its first turn with exactly 4 cards", () => {
+    const s = newBattle(3);
+    const r = endTurn(s);
+    expect(r.state.active).toBe("enemy");
+    expect(r.state.sides.enemy.hand).toHaveLength(4);
+    expect(r.events.some((e) => e.type === "draw")).toBe(false);
+    const back = endTurn(r.state);
+    expect(back.state.sides.player.hand.length).toBe(
+      s.sides.player.hand.length + 1
+    );
+  });
+});
+
+describe("going second", () => {
+  it("gets one extra power on its first turn only", () => {
+    const first = endTurn(newBattle(3)).state;
+    expect(first.sides.enemy.maxPower).toBe(RULES.startPower + 1);
+    const second = endTurn(endTurn(first).state).state;
+    expect(second.sides.enemy.maxPower).toBe(RULES.startPower + 1);
+    const third = endTurn(endTurn(second).state).state;
+    expect(third.sides.enemy.maxPower).toBe(RULES.startPower + 2);
   });
 });

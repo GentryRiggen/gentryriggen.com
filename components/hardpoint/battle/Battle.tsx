@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import { UNITS, statsOf, unitsCosting } from "@/lib/hardpoint/battle/cards";
@@ -145,7 +146,9 @@ export default function Battle({
   const frameRef = useRef<HTMLDivElement>(null);
   const places = useRef(new Map<PlaceKey, HTMLElement>());
   const nextId = useRef(1);
-  const timers = useRef<number[]>([]);
+  /** Pending effect timers (clearing fx, lines and banners). */
+  const timers = useRef(new Set<number>());
+  const isReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     battleRef.current = battle;
@@ -160,7 +163,16 @@ export default function Battle({
   );
 
   useVisibilityPause({
-    onHidden: () => setIsPaused(true),
+    onHidden: () => {
+      setIsPaused(true);
+      // Effects are moment-to-moment: drop them rather than let them pile
+      // up or fire against a hidden page.
+      timers.current.forEach((t) => window.clearTimeout(t));
+      timers.current.clear();
+      setFx([]);
+      setLines([]);
+      setBanner(null);
+    },
     onVisible: () => setIsPaused(false),
   });
 
@@ -173,7 +185,11 @@ export default function Battle({
   );
 
   const later = useCallback((fn: () => void, ms: number) => {
-    timers.current.push(window.setTimeout(fn, ms));
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
   }, []);
 
   const centre = useCallback((key: PlaceKey) => {
@@ -295,6 +311,14 @@ export default function Battle({
         addedLines.length = 0;
         text = null;
       }
+      if (isReducedMotion) {
+        // No flying attack lines or spark bursts; numbers and banners stay
+        // (CSS stills their motion).
+        addedLines.length = 0;
+        for (let i = added.length - 1; i >= 0; i -= 1) {
+          if (added[i].kind === "fire") added.splice(i, 1);
+        }
+      }
       if (added.length) {
         setFx((list) => [...list, ...added]);
         const ids = new Set(added.map((f) => f.id));
@@ -314,7 +338,7 @@ export default function Battle({
         later(() => setBanner((b) => (b?.id === shown.id ? null : b)), 1100);
       }
     },
-    [centre, later]
+    [centre, later, isReducedMotion]
   );
 
   const play = useCallback(

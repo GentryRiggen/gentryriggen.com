@@ -152,8 +152,10 @@ export const RULES = {
   startPower: 2,
   maxPower: 6,
   openingHand: 3,
-  /** Extra opening cards for the side going second. */
+  /** Extra opening cards for the side going second (it skips turn one's draw). */
   secondSideExtra: 1,
+  /** Extra power on the second side's first turn. */
+  secondSidePower: 1,
   handMax: 6,
   fatigueStart: 2,
   gunDamage: 1,
@@ -205,16 +207,17 @@ export function reachableSlots(
   return out;
 }
 
-/** May bombard: some lane it reaches holds no enemy mech at all. */
+/**
+ * May bombard the enemy Walker: its own lane holds no enemy mech at all.
+ * Own lane for every unit, Artillery included (its reach is for mechs).
+ */
 export function canBombard(
   pattern: Pattern | null,
   lane: Lane,
   enemy: Occupancy
 ): boolean {
   if (!pattern) return false;
-  return lanesFor(pattern, lane).some(
-    (l) => !enemy[frontOf(l)] && !enemy[backOf(l)]
-  );
+  return !enemy[frontOf(lane)] && !enemy[backOf(lane)];
 }
 
 /** Units sharing a cost: what a face-down card with that cost could be. */

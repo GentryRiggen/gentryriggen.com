@@ -53,12 +53,14 @@ should be generic enough that the theme can widen later.
 - **Board:** two sides, three lanes, a front and a back row per lane (3x2 per
   side).
 - **Command Walker off the grid:** 20 hull, shown as a bar. Win by sinking theirs.
-  A mech whose lane has **no enemy front mech** may bombard the enemy Command Walker
-  instead of attacking a mech. The Command Walker has a 1-damage gun it may fire at
+  A mech whose own lane has **no enemy mechs** (front or back) may bombard the
+  enemy Command Walker instead of attacking a mech. Own lane for every unit,
+  Artillery included. The Command Walker has a 1-damage gun it may fire at
   any revealed enemy mech each turn, so no turn is dead. Command Walker hull carries
   across the run (gives Repair a point).
 - **Turn:** power starts at 2, +1 per turn to 6, refills each turn. Draw 3 to
-  start, 1 per turn. Deploy cards, then each ready mech attacks once. Mechs
+  start, 1 per turn. The side going second starts with 4, skips its first
+  turn's draw and gets +1 power on its first turn (AI vs AI stays near even). Deploy cards, then each ready mech attacks once. Mechs
   can't attack the turn they are deployed.
 - **Guard:** a front mech shields the back slot of its lane from lane-bound
   attackers.
@@ -69,15 +71,15 @@ should be generic enough that the theme can widen later.
   when it attacks or is hit. Damage is fixed, no dice.
 - **Targeting table:**
 
-  | Mech                | Cost | Atk/Hull | Hits                                                         |
-  | ------------------- | ---- | -------- | ------------------------------------------------------------ |
-  | Scout               | 1    | 2/2      | front slot in its lane                                       |
-  | Brawler             | 3    | 3/4      | front in its lane, or back if no guard                       |
-  | Artillery           | 5    | 4/7      | the front slot of any lane                                   |
-  | Stalker (later)     | 2    | 3/2      | slot looks empty; Scouts depth-charge Stalkers in their lane |
-  | Drone Bay (later)   | 4    | 1/2      | back row only; any revealed mech                             |
-  | Spotter (later)     | 2    | 1/3      | reveals its lane on deploy                                   |
-  | Decoy order (later) | 1    | –        | a fake `?`                                                   |
+  | Mech                | Cost | Atk/Hull | Hits                                                             |
+  | ------------------- | ---- | -------- | ---------------------------------------------------------------- |
+  | Scout               | 1    | 2/2      | front slot in its lane                                           |
+  | Brawler             | 3    | 3/4      | front in its lane, or back if no guard                           |
+  | Artillery           | 5    | 4/6      | the front of any lane, or its back if that lane's front is empty |
+  | Stalker (later)     | 2    | 3/2      | slot looks empty; Scouts depth-charge Stalkers in their lane     |
+  | Drone Bay (later)   | 4    | 1/2      | back row only; any revealed mech                                 |
+  | Spotter (later)     | 2    | 1/3      | reveals its lane on deploy                                       |
+  | Decoy order (later) | 1    | –        | a fake `?`                                                       |
 
 - **Legs upgrade:** move one slot per turn (the chess movement).
 - **AI:** greedy, one action at a time, scored on public info only (it never

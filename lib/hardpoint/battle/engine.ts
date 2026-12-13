@@ -151,7 +151,14 @@ function startTurn(
   const s = state.sides[side];
   state.active = side;
   s.turnsTaken += 1;
-  s.maxPower = Math.min(RULES.maxPower, RULES.startPower + (s.turnsTaken - 1));
+  // The player always moves first; the second side's first turn gets a
+  // little extra power to make up for it (keeps AI vs AI near even).
+  const catchUp =
+    s.turnsTaken === 1 && side === "enemy" ? RULES.secondSidePower : 0;
+  s.maxPower = Math.min(
+    RULES.maxPower,
+    RULES.startPower + (s.turnsTaken - 1) + catchUp
+  );
   s.power = s.maxPower;
   s.gunUsed = false;
   for (const mech of s.board) {
@@ -161,7 +168,9 @@ function startTurn(
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
-  if (shouldDraw) draw(state, side, events);
+  // No draw on a side's first turn: the second side's extra opening card
+  // is its whole head start (exactly 4 cards on its first turn).
+  if (shouldDraw && s.turnsTaken > 1) draw(state, side, events);
 }
 
 /** A mech that may attack now. */

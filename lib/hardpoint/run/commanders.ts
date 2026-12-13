@@ -24,7 +24,7 @@ function cards(count: number, unit: UnitId, guns = 0, plating = 0): CardSpec[] {
  * then Artillery) and the boss brings upgraded cards and a 28-hull Walker.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
  * player wins about 20-25% of runs and most reach battle 3. Even a Scout
- * swarm beats the AI player about one time in ten, so the early commanders
+ * swarm beats the AI player now and then, so the early commanders
  * are deliberately light.
  */
 export const COMMANDERS: readonly Commander[] = [
@@ -54,9 +54,9 @@ export const COMMANDERS: readonly Commander[] = [
     walker: 14,
     deck: [
       ...cards(6, "scout"),
-      ...cards(4, "decoy"),
-      ...cards(1, "brawler"),
-      ...cards(1, "brawler", 0, 1),
+      ...cards(3, "decoy"),
+      ...cards(2, "brawler"),
+      ...cards(1, "lancer"),
     ],
     isBoss: false,
   },
@@ -70,7 +70,7 @@ export const COMMANDERS: readonly Commander[] = [
       ...cards(5, "scout"),
       ...cards(3, "decoy"),
       ...cards(3, "brawler"),
-      ...cards(1, "lancer"),
+      ...cards(1, "lancer", 1, 0),
     ],
     isBoss: false,
   },
@@ -82,10 +82,11 @@ export const COMMANDERS: readonly Commander[] = [
     walker: 14,
     deck: [
       ...cards(5, "scout"),
-      ...cards(3, "decoy"),
+      ...cards(2, "decoy"),
       ...cards(2, "brawler"),
       ...cards(1, "lancer"),
       ...cards(1, "artillery"),
+      ...cards(1, "artillery", 1, 0),
     ],
     isBoss: false,
   },
@@ -97,10 +98,12 @@ export const COMMANDERS: readonly Commander[] = [
     walker: 28,
     deck: [
       ...cards(4, "scout"),
-      ...cards(2, "scout", 1, 0),
+      ...cards(1, "scout", 1, 0),
       ...cards(3, "decoy"),
-      ...cards(1, "brawler"),
-      ...cards(2, "brawler", 0, 1),
+      ...cards(2, "brawler"),
+      ...cards(1, "brawler", 0, 1),
+      ...cards(1, "lancer", 1, 0),
+      ...cards(1, "artillery"),
     ],
     isBoss: true,
   },
