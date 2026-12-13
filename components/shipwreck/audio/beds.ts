@@ -25,6 +25,13 @@ export const STEAM_DUCKED = 0.35;
 export const BREEZE = 0.3;
 /** The quiet wind over the Endurance's pack ice (0..1 of the wind bed). */
 export const ICE_BREEZE = 0.4;
+/** The Vasa's breeze (as the ice's), up to this at a gust's height. */
+export const VASA_GUST_BREEZE = 0.9;
+/** The Vasa's wind bed (0..1) with a gust's share `gust` (0..1) over it. */
+export function vasaBreeze(gust: number): number {
+  const g = Math.min(1, Math.max(0, gust));
+  return ICE_BREEZE + (VASA_GUST_BREEZE - ICE_BREEZE) * g;
+}
 /** The sea's lapping under the pack ice: only in the leads. */
 export const ICE_SEA = 0.25;
 
@@ -82,7 +89,14 @@ export function bedTargets(s: BedState, on: boolean) {
   // gets under way again), still gated by her power.
   const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
   const wind = storm || gale ? (s.wind ?? 0) : 0;
-  const breeze = ocean ? BREEZE : ice || sail ? ICE_BREEZE : wind;
+  // (The Vasa's breeze swells with each gust: `wind` is the gust's share.)
+  const breeze = ocean
+    ? BREEZE
+    : ice
+      ? ICE_BREEZE
+      : sail
+        ? vasaBreeze(s.wind ?? 0)
+        : wind;
   return {
     // The storm's breaking seas are a little louder than a calm sea; the
     // ice's sea laps only in its leads.
@@ -341,9 +355,11 @@ export function createBeds(engine: VoiceEngine): Beds {
       const blow =
         s.ship === "carpathia"
           ? BREEZE
-          : s.ship === "endurance" || s.ship === "vasa"
+          : s.ship === "endurance"
             ? ICE_BREEZE
-            : (s.wind ?? 0);
+            : s.ship === "vasa"
+              ? vasaBreeze(s.wind ?? 0)
+              : (s.wind ?? 0);
       windFilter.frequency.setTargetAtTime(350 + 650 * blow, now, 0.8);
       // The open Atlantic's swell is deeper and slower than a calm sea's.
       const deep = s.ship === "carpathia";

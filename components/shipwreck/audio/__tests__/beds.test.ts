@@ -26,6 +26,16 @@ describe("bed targets", () => {
     ).toBe(0);
   });
 
+  it("gives the Vasa a light breeze that swells with a gust, and no engines", () => {
+    const calm = bedTargets({ ...base, ship: "vasa", wind: 0 }, true);
+    const gust = bedTargets({ ...base, ship: "vasa", wind: 1 }, true);
+    expect(calm.wind).toBeCloseTo(BED_LEVEL.wind * 0.4);
+    expect(gust.wind).toBeGreaterThan(calm.wind * 2);
+    expect(gust.engines).toBe(0);
+    expect(gust.hum).toBe(0);
+    expect(gust.night).toBe(0);
+  });
+
   it("is silent when sound is off", () => {
     const t = bedTargets({ ...base, steam: true }, false);
     expect(Object.values(t).every((v) => v === 0)).toBe(true);

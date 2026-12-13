@@ -6,6 +6,8 @@ import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import { mary } from "@/lib/shipwreck/ships/mary";
+import { VASA_GUSTS } from "@/lib/shipwreck/ships/vasa";
+import { SALUTE_T } from "@/components/shipwreck/scene/vasaMoments";
 import { simulate } from "@/lib/shipwreck/sim/run";
 import { ENDURANCE_SCENE_CUES } from "@/components/shipwreck/scene/enduranceIce";
 import {
@@ -25,6 +27,9 @@ import {
   MARY_EVENT_CUES,
   windAt,
   eventCuesFor,
+  vasaGustWind,
+  vasaSceneCues,
+  VASA_EVENT_CUES,
   createCueScheduler,
   frameNear,
   LIST_CREAK_FROM_DEG,
@@ -155,6 +160,72 @@ describe("event to cue", () => {
     expect(own).toContain("penguin");
     // Her timbers groan while the floes squeeze her, even at x30.
     expect(played.filter((c) => c === "timbers").length).toBeGreaterThan(20);
+  });
+
+  describe("the Vasa's afternoon", () => {
+    // Her sea comes aboard at 104 s and she is past 45° at 117 s.
+    const vasaFrames = [
+      { t: 0, trimDeg: 0, power: 1, listDeg: -3, waterAboardT: 0 },
+      { t: 104, trimDeg: 0, power: 1, listDeg: -14, waterAboardT: 2 },
+      { t: 117, trimDeg: 0, power: 1, listDeg: -50, waterAboardT: 90 },
+    ] as SimFrame[];
+
+    function play(noGusts: boolean): Cue[] {
+      const played: Cue[] = [];
+      const s = createCueScheduler((cue) => played.push(cue));
+      const events: SimEvent[] = [];
+      for (let k = 0; -60 + k <= 130; k += 1)
+        s.update(
+          events,
+          vasaFrames,
+          input({
+            t: -60 + k,
+            now: 100 + k * 0.1,
+            speed: 10,
+            ship: "vasa",
+            noGusts,
+          })
+        );
+      return played;
+    }
+
+    it("has no scrape, rockets or electric lights", () => {
+      expect(eventCuesFor("vasa")).toBe(VASA_EVENT_CUES);
+      expect(VASA_EVENT_CUES.collision).toBeUndefined();
+      expect(VASA_EVENT_CUES.rocket).toBeUndefined();
+      expect(VASA_EVENT_CUES["lights-out"]).toBeUndefined();
+    });
+
+    it("fires the salute, then each gust, the sea at her ports and her timbers", () => {
+      expect(vasaSceneCues(vasaFrames)).toEqual([
+        { t: SALUTE_T, cue: "cannon" },
+        ...VASA_GUSTS.map((g) => ({ t: g.t, cue: "gust" })),
+        { t: 104, cue: "rush" },
+        { t: 117, cue: "timbers" },
+      ]);
+      const own = play(false).filter((c) => c !== "creak" && c !== "gull");
+      expect(own).toEqual([
+        "cannon",
+        ...VASA_GUSTS.map(() => "gust"),
+        "rush",
+        "timbers",
+      ]);
+    });
+
+    it("has no gusts' wind in the breeze-alone What if", () => {
+      const own = play(true).filter((c) => c !== "creak" && c !== "gull");
+      expect(own).toEqual(["cannon", "rush", "timbers"]);
+    });
+
+    it("swells her wind bed with each gust, the stronger gust louder", () => {
+      const [g1, g2] = VASA_GUSTS;
+      expect(vasaGustWind(g1.t - 1)).toBe(0);
+      const at1 = vasaGustWind(g1.t + g1.riseS + 1);
+      const at2 = vasaGustWind(g2.t + g2.riseS + 1);
+      expect(at1).toBeGreaterThan(0.5);
+      expect(at2).toBeGreaterThan(at1);
+      expect(vasaGustWind(g2.t + g2.riseS + 1, true)).toBe(0);
+    });
   });
 
   it("keeps the Endurance's ice sounds silent on a seek", () => {

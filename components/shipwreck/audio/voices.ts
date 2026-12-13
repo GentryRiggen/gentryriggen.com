@@ -470,6 +470,74 @@ const VOICES: Record<Cue, Voice> = {
     }
   },
   // A big storm swell passing under her: a slow low swell of sea.
+  // The Vasa's salute: one gun across the harbour, a short hard bang and
+  // its roll back off the shores.
+  cannon(e, t, l) {
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 0.35,
+      filter: "lowpass",
+      freq: 1800,
+      freqEnd: 300,
+      gain: 0.09 * l,
+      attack: 0.005,
+    });
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 1.2,
+      freq: 70,
+      freqEnd: 34,
+      gain: 0.1 * l,
+      attack: 0.01,
+    });
+    noise(e, {
+      buffer: e.brown,
+      start: t + 0.25,
+      duration: 3.5,
+      filter: "lowpass",
+      freq: 160,
+      freqEnd: 70,
+      gain: 0.06 * l,
+      attack: 0.3,
+    });
+  },
+  // A gust: the wind rising through her rigging and over the water, then
+  // easing.
+  gust(e, t, l) {
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 7,
+      filter: "bandpass",
+      freq: 420,
+      freqEnd: 900,
+      q: 0.9,
+      gain: 0.05 * l,
+      attack: 2.2,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t + 0.8,
+      duration: 6,
+      filter: "bandpass",
+      freq: 1500,
+      freqEnd: 2200,
+      q: 4,
+      gain: 0.015 * l,
+      attack: 2,
+    });
+    noise(e, {
+      buffer: e.brown,
+      start: t,
+      duration: 7,
+      filter: "lowpass",
+      freq: 220,
+      gain: 0.05 * l,
+      attack: 2.4,
+    });
+  },
   swell(e, t, l) {
     noise(e, {
       buffer: e.brown,
