@@ -227,7 +227,7 @@ export default function Hud({
     ship.clockLapse ? Math.floor(s.realT) : Math.floor(s.realT / 60) * 60
   );
   // The shown time turns with the story's own minute, so a clock that
-  // starts mid-minute (the Vasa's 4:14:30 PM) agrees with the captions.
+  // starts mid-minute (the Vasa's 3:44:30 PM) agrees with the captions.
   const shownT = useStore(store, (s) =>
     ship.clockLapse
       ? Math.floor(s.realT)

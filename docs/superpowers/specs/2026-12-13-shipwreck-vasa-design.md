@@ -70,8 +70,9 @@ her decks (the convention); changing any other ship's data or look.
 
 **Changed from the brief while checking:**
 
-- **Time she sailed:** no source gives 4 PM; they say "in the afternoon"
-  and "after vespers". The game's 4:00 PM is a ruling (R6).
+- **Time she sailed:** not 4 PM: the museum's FAQ quotes a letter of the
+  time, "set to sail between 15:00 and 16:00" (https://faq.vasamuseet.se/category/45?lang=en).
+  The game's 3:30 PM is the window's middle (R6, changed in Task 4).
 - **Aboard:** sources give "100–150"; [CMU] says 125 crew, wives and
   children aboard and "at least fifty" dead; the museum says "around
   thirty". The game says about 30 (the museum's).
@@ -136,9 +137,9 @@ the gun deck on her low side and runs down hatches and gratings into the
 hold (the `tweenDeck` model, or whatever the engine supports best: the
 builder picks and documents). No rule floods or sinks her.
 
-R6. **Her story's clock and end.** 4:00 PM she sets sail (ours: "in the
+R6. **Her story's clock and end.** 3:30 PM she sets sail (ours: "in the
 afternoon", "after vespers"); a short run-in under sail (`preRollS`
-about 60 s); the first gust at about 4:15 PM (ours: about 1,000 m at
+about 60 s); the first gust at about 3:45 PM (ours: about 1,000 m at
 about 1 m/s, 2 knots, her `headway`); the second about a minute later
 (ours). Physics then. She lies upright on the floor at 32 m (`seaDepthM`;
 her wreck sat upright [WP]), her masts' tops above the water (52.5 m

@@ -3347,20 +3347,20 @@ rulings R1–R12; every number and its source is in the header of
 facts" [VM-FAQ]; the Carnegie Mellon case study after Borgenstam and
 Sandström (1995) and the inquest [CMU]; WGBH (2016), Fred Hocker [WGBH].
 
-| Value     | The Vasa                                                                                                   |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| Size      | 47.5 m LBP, 11.7 m beam, 4.8 m draught [WP]; 53.3 m over stem and stern (her hull; 69 m sparred)           |
-| Hull      | ours, from the museum's photographs and model: narrow V-ish bottom, widest at 5.5 m, strong tumblehome     |
-| Condition | 1,210 t [WP] in 1,004 kg/m³ water (ours, 1,002–1,006); floats at 4.79 m; KM 5.86 m                         |
-| Mass      | an estimate (ours: timber, castles, guns, rig, 120 t of stone, stores): KG 5.56 m                          |
-| Stability | KG 5.561 m, GM 0.3 m (ours, 0.2–0.45 m: the 30 men's test, "rocking violently" [CMU])                      |
-| Spaces    | one hold from stem to stern, cut at her lower gun deck (`tweenDeck`, no walls); permeability 0.767         |
-| Gunports  | 12 a side on each gun deck, 0.6 m square; lower sills 1.2 m over her waterline (ours, 1.0–1.4), all open   |
-| The wind  | from her starboard beam (SSW [CMU]); breeze 4 m/s, gusts 6 and 8 m/s (ours, 3–5 and 5–10)                  |
-| Windage   | four sails 600 m² at 20 m (ours, 500–700) and her side and castles 380 m² at 4 m; C_d 1.2 (ours, 1.0–1.4)  |
-| Clock     | t = 0 at 4:14:30 PM (ours); first gust 4:15:00, second 4:16:00; a minute's run-in; headway 1 m/s (2 knots) |
-| Sea       | 32 m [WP]; she sank about 120 m from shore                                                                 |
-| What if   | gunports shut; 150 t more stone at 1.5 m (ours); no gusts                                                  |
+| Value     | The Vasa                                                                                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size      | 47.5 m LBP, 11.7 m beam, 4.8 m draught [WP]; 53.3 m over stem and stern (her hull; 69 m sparred)                                                            |
+| Hull      | ours, from the museum's photographs and model: narrow V-ish bottom, widest at 5.5 m, strong tumblehome                                                      |
+| Condition | 1,210 t [WP] in 1,004 kg/m³ water (ours, 1,002–1,006); floats at 4.79 m; KM 5.86 m                                                                          |
+| Mass      | an estimate (ours: timber, castles, guns, rig, 120 t of stone, stores): KG 5.56 m                                                                           |
+| Stability | KG 5.561 m, GM 0.3 m (ours, 0.2–0.45 m: the 30 men's test, "rocking violently" [CMU])                                                                       |
+| Spaces    | one hold from stem to stern, cut at her lower gun deck (`tweenDeck`, no walls); permeability 0.767                                                          |
+| Gunports  | 12 a side on each gun deck, 0.6 m square; lower sills 1.2 m over her waterline (ours, 1.0–1.4), all open                                                    |
+| The wind  | from her starboard beam (SSW [CMU]); breeze 4 m/s, gusts 6 and 8 m/s (ours, 3–5 and 5–10)                                                                   |
+| Windage   | four sails 600 m² at 20 m (ours, 500–700) and her side and castles 380 m² at 4 m; C_d 1.2 (ours, 1.0–1.4)                                                   |
+| Clock     | t = 0 at 3:44:30 PM (ours; she set sail "between 15:00 and 16:00" [VM-FAQ]); first gust 3:45:00, second 3:46:00; a minute's run-in; headway 1 m/s (2 knots) |
+| Sea       | 32 m [WP]; she sank about 120 m from shore                                                                                                                  |
+| What if   | gunports shut; 150 t more stone at 1.5 m (ours); no gusts                                                                                                   |
 
 Her righting lever (GZ, m) at GM 0.3 m, from her hull (trim free):
 
@@ -4388,12 +4388,12 @@ lane). The 30 men's test (2.4 t moved 4 m off her centre line, calm):
 1.51° at rest, 1.86° at the first swing.
 
 Her real afternoon: in the breeze she settles at 3.0° to port. The first
-gust (t 30, 4:15:00 PM) leans her to 7.8° (t 45) and she comes back by
-herself (3.1° by t 80). The second (t 90, 4:16:00 PM) leans her past
+gust (t 30, 3:45:00 PM) leans her to 7.8° (t 45) and she comes back by
+herself (3.1° by t 80). The second (t 90, 3:46:00 PM) leans her past
 12° at t 100; the sea reaches her lower gunports' sills and pours in at
-t 104 (14 s after the gust began, 15.9° heel, 4:16:14 PM); she is at 65°
+t 104 (14 s after the gust began, 15.9° heel, 3:46:14 PM); she is at 65°
 by t 120 and on her beam ends from about t 145, and sinks at t 242.6
-(4:18:33 PM, 2 min 33 s after the second gust). She settles upright on
+(3:48:33 PM, 2 min 33 s after the second gust). She settles upright on
 the floor. The history: "she heeled over" in a gust, came back, and the
 next leaned her until water came in at her lower ports; she sank
 "within minutes" [WP] [VM-ACC].

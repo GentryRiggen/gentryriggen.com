@@ -52,7 +52,7 @@ function peakOf(track: SimTrack, from = -Infinity, to = Infinity): number {
 const run = (o: SimOptions = {}) => simulate(vasa, [], o);
 const linesOf = (track: SimTrack, ship = vasa) =>
   captionEventsBetween(track, ship, -1, track.endT + 1).map((e) =>
-    // Without the clock ("4:15 PM — ").
+    // Without the clock ("3:45 PM — ").
     (captionFor(e, ship, captionContext(track, e.t, e)) ?? "").replace(
       /^[^—]* — /,
       ""
@@ -166,10 +166,10 @@ describe("the Vasa's story words", () => {
       "ports",
       "sinks",
     ]);
-    expect(marks[0].label).toBe("First gust, 4:15 PM");
-    expect(marks[1].label).toBe("Second gust, 4:16 PM");
-    expect(marks[2].label).toMatch(/^Sea through the gunports, 4:16 PM$/);
-    expect(marks[3].label).toMatch(/^Sinks, 4:1\d PM$/);
+    expect(marks[0].label).toBe("First gust, 3:45 PM");
+    expect(marks[1].label).toBe("Second gust, 3:46 PM");
+    expect(marks[2].label).toMatch(/^Sea through the gunports, 3:46 PM$/);
+    expect(marks[3].label).toMatch(/^Sinks, 3:4\d PM$/);
     const safe = timelineMarks(shut, vasa);
     expect(safe.map((x) => x.kind)).toEqual(["gust", "gust", "shelter"]);
     expect(safe[2].label).toMatch(/^On her way to Älvsnabben, /);
@@ -179,7 +179,7 @@ describe("the Vasa's story words", () => {
   it("ends her real afternoon with the run's numbers, the people once, and 1961", () => {
     const w = endWords(real, vasa, 0, {});
     expect(w.outcome).toBe("sank");
-    expect(w.title).toMatch(/^Vasa sank at 4:1\d PM$/);
+    expect(w.title).toMatch(/^Vasa sank at 3:4\d PM$/);
     const text = w.lines.join(" ");
     const g1 = peakOf(real, VASA_TIMES.gust1, VASA_TIMES.gust2);
     expect(text).toContain(`The first gust leaned her ${g1}°`);

@@ -2384,7 +2384,7 @@ test("the Vasa's real afternoon: the gusts, the sea through her gunports, and sh
     "10 August 1628"
   );
 
-  // The first gust begins at 4:15:00 PM (t 30): just after it, its words.
+  // The first gust begins at 3:45:00 PM (t 30): just after it, its words.
   await computeAll(page);
   await page.evaluate(() => window.__shipwreck!.seek!(30.5));
   await expect(page.getByTestId("shipwreck-caption")).toContainText(
@@ -2396,7 +2396,7 @@ test("the Vasa's real afternoon: the gusts, the sea through her gunports, and sh
   await expect(end).toBeVisible({ timeout: 60_000 });
   await expect(end).toHaveAttribute("data-outcome", "sank");
   await expect(
-    end.getByRole("heading", { name: /^Vasa sank at 4:1\d PM$/ })
+    end.getByRole("heading", { name: /^Vasa sank at 3:4\d PM$/ })
   ).toBeVisible();
   // The run's own lean and time, the people once, and her raising.
   await expect(end).toContainText(

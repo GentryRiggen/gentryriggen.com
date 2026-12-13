@@ -888,15 +888,15 @@ export const THALIA_DAYLIGHT: DaylightLook = {
 };
 
 /**
- * The Vasa's afternoon: 4:14:30 PM local time on 10 August 1628 (Julian,
+ * The Vasa's afternoon: 3:44:30 PM local time on 10 August 1628 (Julian,
  * Sweden's calendar then; 20 August Gregorian), read as local mean time at
- * Stockholm (18.07° E, 1 h 12 min ahead of Greenwich): 15:02:15 UTC. The
- * sun is then about 26° up a little south of west-south-west.
+ * Stockholm (18.07° E, 1 h 12 min ahead of Greenwich): 14:32:15 UTC. The
+ * sun is then about 28° up in the west-south-west.
  */
 const STOCKHOLM_SUN = sunPosition(
   STOCKHOLM_PLACE.latDeg,
   STOCKHOLM_PLACE.lonDeg,
-  Date.UTC(1628, 7, 20, 15, 2, 15)
+  Date.UTC(1628, 7, 20, 14, 32, 15)
 );
 
 /**
@@ -1268,9 +1268,9 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     overcast: 2.6,
     darkened: true,
   },
-  // 4:14 PM on Sunday 10 August 1628 in Stockholm harbour (her R6, R9;
+  // 3:44 PM on Sunday 10 August 1628 in Stockholm harbour (her R6, R9;
   // README "The Vasa's afternoon"): a sunny, warm August afternoon, her
-  // own sun about 26° up in the west-south-west (worked out above), a clear
+  // own sun about 28° up in the west-south-west (worked out above), a clear
   // sky with a few fair-weather clouds, calm water with cat's-paws, the
   // town, the bluffs and the islands round her (`StockholmHarbour`), and
   // under the surface the Baltic's green-brown brackish water down to the

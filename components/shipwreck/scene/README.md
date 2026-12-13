@@ -1875,8 +1875,8 @@ the `"afternoon"` light. Everything here is a look; her heel is the sim's
   building is ours. Sources: [WP] "Vasa (ship)",
   https://en.wikipedia.org/wiki/Vasa_(ship); [CMU] (the spec's); [WP-TK]
   "Tre Kronor (castle)", https://en.wikipedia.org/wiki/Tre_Kronor_(castle).
-- **Settings** (`SCENE_SETTINGS.vasa`, `STOCKHOLM_DAYLIGHT`): 4:14:30 PM
-  local mean time on 20 August 1628 (Gregorian), so the sun is about 26°
+- **Settings** (`SCENE_SETTINGS.vasa`, `STOCKHOLM_DAYLIGHT`): 3:44:30 PM
+  local mean time on 20 August 1628 (Gregorian), so the sun is about 28°
   up in the west-south-west (`sunPosition`); a clear sky with a few
   clouds, a calm sea (low ripple, a strong mirror), a warm haze, the
   harbour's dark green water below.

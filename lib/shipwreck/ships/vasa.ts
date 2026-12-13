@@ -451,23 +451,25 @@ const WIND_LEVER =
 
 /**
  * Her story's times (R6), shown seconds after the first event. The first
- * event (t = 0) is 4:14:30 PM (ours): she sailed "in the afternoon", "after
- * vespers" [CMU], at 4:00 PM (ours) and had come about 1,000 m at about
- * 2 knots (her `headway`) when the first gust came at 4:15 PM (ours); the
+ * event (t = 0) is 3:44:30 PM (ours): a letter of the time says she set
+ * sail "between 15:00 and 16:00" [VM-FAQ] ("after vespers" [CMU]); ours
+ * 3:30 PM, the window's middle. She had come about 1,000 m at about
+ * 2 knots (her `headway`) when the first gust came at 3:45 PM (ours),
+ * about 18 minutes of sailing in all ("about 20 minutes" [VM-FAQ]); the
  * second came about a minute later (ours). A minute's run-in under sail
  * plays before (`preRollS`).
  */
 export const VASA_TIMES = {
-  /** The first gust begins to rise (4:15:00 PM). */
+  /** The first gust begins to rise (3:45:00 PM). */
   gust1: 30,
-  /** The second (4:16:00 PM). */
+  /** The second (3:46:00 PM). */
   gust2: 90,
   /** On her way to Älvsnabben (a run she survives): ten minutes after the
    *  second gust. */
   shelter: 90 + 600,
 } as const;
-/** Her clock at the first event: 4:14:30 PM. */
-export const VASA_CLOCK_START_S = 16 * 3600 + 14 * 60 + 30;
+/** Her clock at the first event: 3:44:30 PM. */
+export const VASA_CLOCK_START_S = 15 * 3600 + 44 * 60 + 30;
 
 /** Each gust's rise, hold and fall (ours: "about 20 s" each). */
 const GUST_SHAPE = { riseS: 6, holdS: 14, fallS: 8 } as const;

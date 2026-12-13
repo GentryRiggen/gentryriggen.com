@@ -15,7 +15,7 @@ import type { QualityTier } from "@/lib/shipwreck/playback";
  * Södermalm's shore, a little south of east as the shore bends toward
  * Danvikstull), so the sim's wind on her starboard beam blows from 190°
  * (between the south-west breeze [WP] and the south-south-west one [CMU]).
- * The scene's origin is her place at the first event (t = 0, 4:14:30 PM):
+ * The scene's origin is her place at the first event (t = 0, 3:44:30 PM):
  * 250 m short of where she sank along her course (the sim's run carries her
  * there by the time she goes down), about 59.3204° N 18.0957° E.
  *
