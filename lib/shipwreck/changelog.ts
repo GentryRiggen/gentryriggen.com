@@ -26,7 +26,8 @@ export const CHANGELOG: readonly Release[] = [
       "Inside each shot the camera moves a little: it creeps closer at the start, slides along her side, circles slowly round the wreck, and bobs gently when it sits low on the water like a lifeboat",
       "Black film bars at the top and bottom, and a big card at each part of the story with the time and a few words, like 11:40 PM Iceberg! or A funnel falls",
       "The big moments slow down for every ship: the hit, a funnel falling, the ship breaking in two, the last plunge and rolling over all play at real speed, then the movie speeds up again",
-      "Touch the screen at any time to take the camera yourself and get the buttons back",
+      "The speed buttons, pause and the time slider stay in a thin bar at the bottom of the movie. Pick any speed and the big moments still slow down, then the movie speeds up again. The bar hides when you just watch: tap the bottom to bring it back",
+      "Touch the ship at any time to take the camera yourself and get all the buttons back",
     ],
   },
   {
