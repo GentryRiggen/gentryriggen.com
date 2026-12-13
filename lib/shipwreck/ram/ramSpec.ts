@@ -3,8 +3,11 @@ import { SHIPS, specFor } from "../ships";
 import type { Compartment, Opening, ShipId, ShipSpec } from "../ships/types";
 import { bowOf } from "./bow";
 import type { RamDamage } from "./energy";
+import { isRamSpec } from "./marker";
 import { crushOpenings, ramOpenings } from "./openings";
 import type { RammerKind } from "./types";
+
+export { isRamSpec };
 
 /**
  * Ram mode's runs (spec R4–R6, R9, R10, R12, R13): the struck ship's spec
@@ -52,7 +55,8 @@ import type { RammerKind } from "./types";
  *   side she keeps, `v_R cos² θ`), losing it with the story's half-life
  *   (engines stopped after the blow). The sim decides whether she floats.
  * - Every spec is cached by its choice (as `specFor` caches crossovers),
- *   so the same choice gives the same object.
+ *   so the same choice gives the same object while it is cached: the
+ *   last `RAM_RUN_CACHE_MAX` choices used (an LRU).
  */
 
 /** The What-if choices of a ram run (R12). */
@@ -166,19 +170,6 @@ export function defaultRamCompartmentId(spec: ShipSpec): string {
   return room.id;
 }
 
-/**
- * Is this spec a ram run's (ram mode: a ship of the game bumping into her
- * in either sea, `ramRun(...).target`)? Read from the marker `ramRun` sets
- * on her rammer (`RammerSpec.ram`). A story's own rammer (the Storstad in
- * the Empress's night, or the Empress in the Storstad's) is not: its
- * words are the story's, not ram mode's.
- */
-export function isRamSpec(
-  spec: Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
-): boolean {
-  return spec.rammer?.ram === true;
-}
-
 /** A ram run's sea, from her spec (null for any other spec). */
 export function ramSeaOf(
   spec: Partial<Pick<ShipSpec, "id" | "story" | "rammer">>
@@ -192,7 +183,40 @@ export function isRamMode(target: ShipId, kind: RammerKind): kind is ShipId {
   return kind !== "hawke" && kind !== target;
 }
 
+/**
+ * How many ram runs the cache keeps: the most recently used ones (a small
+ * LRU). The aim screen asks for a new run at every settled aim, so an
+ * unbounded cache grew for the whole session; the run being played and
+ * the aim being shown are always the most recent, so they stay the same
+ * objects while they are in use.
+ */
+export const RAM_RUN_CACHE_MAX = 32;
+
 const runs = new Map<string, RamRun>();
+
+/** The cached run for a key, now the most recently used, or undefined. */
+function cachedRun(key: string): RamRun | undefined {
+  const run = runs.get(key);
+  if (run === undefined) return undefined;
+  // A Map keeps insertion order: re-inserting makes it the newest.
+  runs.delete(key);
+  runs.set(key, run);
+  return run;
+}
+
+/** Caches a run, dropping the least recently used past the cap. */
+function cacheRun(key: string, run: RamRun): void {
+  runs.set(key, run);
+  while (runs.size > RAM_RUN_CACHE_MAX) {
+    const oldest = runs.keys().next().value as string;
+    runs.delete(oldest);
+  }
+}
+
+/** How many ram runs are cached now (tests). */
+export function ramRunCacheSize(): number {
+  return runs.size;
+}
 
 /**
  * The ram run for a target, a rammer and a choice (header). HMS Hawke (or
@@ -220,7 +244,7 @@ export function ramRun(
   // Missing and the explicit defaults (90°, "full", the Hawke's sea) are
   // one entry, and the default sea's key is 2.0's.
   const key = `${targetId}<${kind}|${hitId}|${side}|${stopped ? 1 : 0}|${angleDeg}|${speed}${sea === "olympic" ? "" : `|${sea}`}`;
-  const hit = runs.get(key);
+  const hit = cachedRun(key);
   if (hit) return hit;
 
   const comp = base.compartments.find((c) => c.id === hitId)!;
@@ -265,7 +289,7 @@ export function ramRun(
     rammer: undefined,
   };
   const run = { target, rammer, damage };
-  runs.set(key, run);
+  cacheRun(key, run);
   return run;
 }
 

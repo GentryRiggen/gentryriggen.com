@@ -7,10 +7,12 @@ import { crushOpenings } from "../openings";
 import {
   RAM_ANGLE_DEG,
   RAM_APPROACH_S,
+  RAM_RUN_CACHE_MAX,
   defaultRamCompartmentId,
   isRamMode,
   ramRammerSpec,
   ramRun,
+  ramRunCacheSize,
   ramRunOpenings,
   ramTargetSpec,
 } from "../ramSpec";
@@ -101,6 +103,24 @@ describe("ramRun", () => {
     const a = ramRun("britannic", "concordia", { side: "port" });
     expect(ramRun("britannic", "concordia", { side: "port" })).toBe(a);
     expect(ramRun("britannic", "concordia")).not.toBe(a);
+  });
+
+  it("keeps only the most recently used runs (a small LRU)", () => {
+    const dropped = ramRun("britannic", "concordia", { speed: "slow" });
+    const kept = ramRun("britannic", "concordia", { angleDeg: 21 });
+    // Every aim the aim screen could settle on: far more than the cap.
+    for (let deg = 22; deg <= 160; deg += 1) {
+      ramRun("britannic", "concordia", { angleDeg: deg });
+      // Used again each time: the run being played stays cached.
+      expect(ramRun("britannic", "concordia", { angleDeg: 21 })).toBe(kept);
+      expect(ramRunCacheSize()).toBeLessThanOrEqual(RAM_RUN_CACHE_MAX);
+    }
+    expect(ramRunCacheSize()).toBe(RAM_RUN_CACHE_MAX);
+    // The least recently used was dropped: asked again, it is worked out
+    // afresh, the same run in a new object.
+    const back = ramRun("britannic", "concordia", { speed: "slow" });
+    expect(back).not.toBe(dropped);
+    expect(back).toEqual(dropped);
   });
 
   it("runs through the existing What-if path: her real ids give her holes", () => {

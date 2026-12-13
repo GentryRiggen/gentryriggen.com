@@ -20,8 +20,9 @@ import { ramRun } from "../ramSpec";
  * 20 m floor, or an end is down there with its deck under: in that shallow
  * sea she has sunk onto the bottom with her upperworks out, and the words
  * call her sunk); "capsized" (floated, but rolled past 90°: keel up or on
- * her side, 1.39); "afloat" (the rest, whether steady or still taking
- * water slowly: the story's shelter rule, R4).
+ * her side, 1.39); "filling" (the struck ship afloat when the night ended
+ * with her water still rising, `SimTrack.stillFilling`, 1.52.2); "afloat"
+ * (the rest: steady, or slowly enough that the shelter rule holds, R4).
  *
  * Each blow also uses the whole of Minorsky's steel (R_T), unless the
  * approach reached `APPROACH_MAX_M`; `LIMITED` lists the pairs that do
@@ -64,12 +65,16 @@ set("elizabeth", {
 });
 // The Icon (about 110,000 t at 22 knots) as the rammer: she sends the
 // Lusitania, the Carpathia and the Poseidon to the floor, sinks the
-// Fitzgerald and floats the rest home.
+// Fitzgerald and floats the rest home. The Normandie (her hole the
+// deepest any bow gives her, 294 m² under water) is still filling when
+// the night ends (about 17,100 t, list 1°): "filling", not afloat
+// (1.52.2; 2.0 called her afloat).
 set("icon", {
   lusitania: "floor",
   carpathia: "floor",
   poseidon: "floor",
   fitzgerald: "sank",
+  normandie: "filling",
 });
 // The Normandie (1.36) as the rammer, at her 29 knots: she sends the
 // Lusitania, the Carpathia and the Icon to the floor and sinks the

@@ -1,5 +1,6 @@
 import { shownAtClock, storyClockS } from "../ships/clockLapse";
 import { CAPSIZED_DEG as RAM_CAPSIZED_DEG } from "../ram/fate";
+import { isRamSpec } from "../ram/marker";
 import {
   type BulkheadDoor,
   type CargoOff,
@@ -740,6 +741,9 @@ interface World {
   frames: SimFrame[];
   done: boolean;
   outcome: SimTrack["outcome"];
+  /** A ram run's struck ship ended floated with her water still rising
+   *  (`SimTrack.stillFilling`). */
+  stillFilling: boolean;
   endT: number;
   girderState: GirderState;
   strength: Float64Array;
@@ -2012,6 +2016,7 @@ function buildWorld(
     frames: [],
     done: false,
     outcome: "floated",
+    stillFilling: false,
     endT: opts.endT ?? spec.endS ?? END_T,
     girderState: { hog: new Float64Array(0), worst: 0, worstX: 0, worstHog: 0 },
     strength: strengthProfile(hull.xs, spec.compartments),
@@ -3353,7 +3358,10 @@ function step(w: World): void {
     w.t >= spec.shelter.t &&
     !w.broken &&
     whole.mode === "float" &&
-    (!isRamTarget(spec) || ramShelterHolds(w, whole))
+    // A ram run's struck ship (ram mode: a ship of the game bumping into
+    // her); the Olympic's real afternoon (HMS Hawke), every other story
+    // and the rammer's own run (no `rammer`) keep the rule exactly.
+    (!isRamSpec(spec) || ramShelterHolds(w, whole))
   ) {
     // Still afloat and whole when she would reach shelter: she made it.
     // A ram run's struck ship only once her water has stopped rising, or
@@ -3385,6 +3393,15 @@ function step(w: World): void {
           : spec.endS !== undefined && afloat.some((b) => cos(b.roll) < 0)
             ? "capsized"
             : "floated";
+    // A ram run's struck ship the night's end finds afloat with her water
+    // still rising (the shelter rule's own measure, `ramShelterHolds`):
+    // still filling, not safe (`SimTrack.stillFilling`).
+    if (
+      w.outcome === "floated" &&
+      isRamSpec(spec) &&
+      !ramShelterHolds(w, whole)
+    )
+      w.stillFilling = true;
   }
   if (w.done && w.frames[w.frames.length - 1].t < shownOf(w, w.t))
     w.frames.push(frame(w));
@@ -3411,27 +3428,10 @@ function settledAtShelter(w: World): boolean {
 }
 
 /**
- * Is this the struck ship of a ram run (ram mode: a ship of the game
- * bumping into her in the Hawke crash)? Her shelter rule waits for her
- * water (`ramShelterHolds`). The Olympic's real afternoon (HMS Hawke),
- * every other story and the rammer's own run (no `rammer`) keep the rule
- * exactly.
- *
- * `ram/ramSpec.ts`'s `isRamSpec`, inlined: the ships' modules import this
- * one, so importing it here would close a cycle. Both forms: the marker
- * (`rammer.ram`) and the older test (the collision story, a rammer that
- * is not the Hawke).
- */
-function isRamTarget(spec: ShipSpec): boolean {
-  const rammer = spec.rammer;
-  if (!rammer) return false;
-  if ("ram" in rammer && rammer.ram === true) return true;
-  return (spec.story ?? spec.id) === "olympic" && rammer.kind !== "hawke";
-}
-
-/**
- * A ram run's struck ship, whole and afloat at or after the shelter's
- * time: does the shelter rule hold for her yet? The collision story's
+ * A ram run's struck ship (`isRamSpec`), whole and afloat at or after the
+ * shelter's time: does the shelter rule hold for her yet? (At the night's
+ * end, with no shelter or before it holds, the same test says whether she
+ * is still filling: `SimTrack.stillFilling`.) The collision story's
  * rule calls her safe at Cowes Roads at 40 minutes, which fits the
  * Olympic's afternoon (two small holes, settled long before), but a ram
  * blow can leave her still filling then: a stopped Lusitania, from every
@@ -3551,6 +3551,7 @@ function trackOf(w: World): SimTrack {
     endT: shownOf(w, w.t),
     ...(w.sea?.storm ? { storm: w.sea.storm, stormScale: w.sea.scale } : {}),
     ...(w.holes.length > 0 ? { holes: w.holes } : {}),
+    ...(w.stillFilling ? { stillFilling: true } : {}),
   };
 }
 

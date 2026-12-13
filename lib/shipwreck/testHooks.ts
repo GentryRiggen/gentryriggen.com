@@ -342,8 +342,9 @@ export interface ShipwreckGameHooks {
   } | null;
   /**
    * Once the run is done: each ship's fate in ram-mode words ("sank" |
-   * "floor" | "capsized" | "afloat"; "floor" is sunk onto the shallow
-   * floor, "capsized" rolled past 90° and floating so) and
+   * "floor" | "capsized" | "filling" | "afloat"; "floor" is sunk onto the
+   * shallow floor, "capsized" rolled past 90° and floating so, "filling"
+   * afloat at the end with her water still rising) and
    * whether it counts as sunk; the rammer's null outside a ram run. Null
    * while the run is computing.
    */

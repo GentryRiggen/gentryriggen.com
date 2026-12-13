@@ -107,6 +107,14 @@ export interface SimTrack {
   /** The run's holes, in a fixed order (each frame's `holeM3s`); missing
    *  for a run with none. */
   holes?: TrackHole[];
+  /**
+   * A ram run's struck ship (`isRamSpec`) the run's end found `floated`
+   * with her water still rising (the shelter rule's measure: not steady,
+   * her averaged inflow at least `STEADY_INFLOW_M3S`, and not already on
+   * the floor or rolled over): still filling, not safe (ram mode's fate
+   * "filling"). Missing for every other run and end.
+   */
+  stillFilling?: true;
 }
 
 function lerp(a: number, b: number, t: number): number {
