@@ -408,6 +408,7 @@ export default function Effects({
     }
     const events = track.events;
     const sternX = spec.stations[0]?.x ?? -138.5;
+    const bowX = spec.stations[spec.stations.length - 1]?.x ?? 138.5;
     const main =
       frame.bodies.find((b) => b.part === "stern") ?? frame.bodies[0];
     const models: TitanicHandles[] = [];
@@ -1042,8 +1043,12 @@ export default function Effects({
         at.bodies.find(
           (b) => b.part === (e.kind === "bow-under" ? "bow" : "stern")
         ) ?? at.bodies[0];
-      // (Near her stern: no further aft than 10 m in from it.)
-      const x0 = e.kind === "bow-under" ? 60 : Math.max(-100, sternX + 10);
+      // (Near her ends: no further out than 10 m in from them, so a small
+      // ship's boil is over her and not out past her bow.)
+      const x0 =
+        e.kind === "bow-under"
+          ? Math.min(60, bowX - 10)
+          : Math.max(-100, sternX + 10);
       const c = shipToThree(body, [x0, 0, 10]);
       const fade = Math.min(1, age * 2) * (1 - age / 40);
       // On the storm's sea, where it is now.
