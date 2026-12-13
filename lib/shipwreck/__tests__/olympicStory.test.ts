@@ -168,10 +168,11 @@ describe("the Olympic's words", () => {
       "Stays afloat, 1:21 PM",
       "Cowes Roads, 1:26 PM",
     ]);
-    // A ship without a shelter of her own keeps the old label.
+    // A ship without a shelter of her own never borrows another's place
+    // (once "Whitefish Bay", the Fitzgerald's: 1.52.1).
     expect(
       timelineMarks(track({ events: [ev("sheltered", 60)] }), titanic)[0].label
-    ).toBe("Whitefish Bay, 11:41 PM");
+    ).toBe("She made it, 11:41 PM");
   });
 
   it("words a What if that floats, rests on the floor, or sinks", () => {

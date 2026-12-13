@@ -24,6 +24,22 @@ export function bowUnderRealT(track: Pick<SimTrack, "events">): number | null {
 }
 
 /**
+ * The storm sea's time (real seconds) at shown time `t`, given her track's
+ * first frame and the sampled frame's real time. Before the first frame the
+ * sampled frame is clamped to it (her run-in, the Poseidon's and the Queen
+ * Mary's minute before the wave), so the sea runs on at the shown time from
+ * there instead of standing still; from the first frame on it is the
+ * frame's own real time. Continuous at the first frame.
+ */
+export function seaTimeAt(
+  first: { t: number; realT: number },
+  t: number,
+  frameRealT: number
+): number {
+  return t < first.t ? first.realT + (t - first.t) : frameRealT;
+}
+
+/**
  * Writes `body` plus her ride into `out` (no allocation; `ride` is a
  * 3-long scratch) and returns the ride's weight (0: `out` is `body`).
  * `realT` is the frame's real time (the fade), `seaT` the sea's time (the

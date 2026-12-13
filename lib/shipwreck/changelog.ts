@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.52.1",
+    date: "2026-12-13",
+    title: "The Poseidon's sea moves again",
+    highlights: [
+      "On the Poseidon's New Year's Eve, the sea stood still for the first minute while the giant wave was coming. Now the waves roll from the very start, and the giant wave comes in from far away",
+      'When the Poseidon rides out her wave, the end of her timeline said "Whitefish Bay". That is the Edmund Fitzgerald\'s place on Lake Superior, not hers! Now it says what she did: "Stands up again", or "Rides over the wave"',
+    ],
+  },
+  {
     version: "1.52.0",
     date: "2026-12-13",
     title: "The Queen Mary and the giant wave of 1942",
