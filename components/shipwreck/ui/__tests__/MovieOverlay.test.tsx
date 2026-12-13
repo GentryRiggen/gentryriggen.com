@@ -9,6 +9,7 @@ import MovieOverlay, {
   CHAPTER_OUT_MS,
   CutDip,
 } from "../MovieOverlay";
+import { MAX_FRAME_MS } from "../MovieControls";
 
 function frame(t: number): SimFrame {
   return {
@@ -78,7 +79,7 @@ describe("MovieOverlay", () => {
   it("starting at the hit, shows its card first", () => {
     const { store } = setup();
     act(() => store.getState().setMovie(true));
-    expect(chapter()?.textContent).toBe("11:40 PMIceberg!");
+    expect(chapter()?.textContent).toBe("11:40 PM — Iceberg!");
   });
 
   it("shows a card as playback passes a chapter, then lets it go", () => {
@@ -90,9 +91,10 @@ describe("MovieOverlay", () => {
     act(() => store.setState({ t: 590 }));
     expect(chapter()).toBeNull();
     act(() => store.setState({ t: 601 }));
-    expect(chapter()?.textContent).toBe("11:50 PMRockets in the sky");
+    expect(chapter()?.textContent).toBe("11:50 PM — Rockets in the sky");
     act(() => {
-      jest.advanceTimersByTime(CHAPTER_IN_MS + CHAPTER_HOLD_MS);
+      // Counted from its first drawn frame (16 ms frames).
+      jest.advanceTimersByTime(CHAPTER_IN_MS + CHAPTER_HOLD_MS + 50);
     });
     expect(chapter()?.className).toMatch(/opacity-0/);
     act(() => {
@@ -120,6 +122,127 @@ describe("MovieOverlay", () => {
     act(() => store.setState({ t: 2450 }));
     for (let t = 2460; t <= 2510; t += 10) act(() => store.setState({ t }));
     expect(chapter()?.textContent).toMatch(/She breaks in two/);
+  });
+
+  /** Reduced motion asked for (or not) through matchMedia. */
+  function reducedMotion(on: boolean) {
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: on && query.includes("reduce"),
+      media: query,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
+  }
+
+  describe.each([
+    ["normal motion", false],
+    ["reduced motion", true],
+  ])("the first card holds (%s)", (_name, reduced) => {
+    const media = window.matchMedia;
+    afterEach(() => {
+      window.matchMedia = media;
+    });
+
+    it("is there and visible 2 s after it comes, gone by 3.6 s", () => {
+      reducedMotion(reduced);
+      // The night as Watch the movie starts it: a new run (snapId bumped,
+      // the track still being computed), the cinematic camera, playing.
+      const store = createPlaybackStore();
+      render(<MovieOverlay store={store} runtime={createSceneRuntime()} />);
+      act(() => {
+        store.setState({ track: null, t: 0, snapId: 4, done: false });
+        store.getState().setCamera("cinematic");
+        store.getState().setSpeed(30, -Infinity);
+        store.getState().play();
+        store.getState().setMovie(true);
+      });
+      // The runner's first pumps: the track grows, t still 0.
+      act(() => store.setState({ track: night(), computedT: 100 }));
+      act(() => store.setState({ track: night(), computedT: 200 }));
+      expect(chapter()?.textContent).toBe("11:40 PM — Iceberg!");
+      act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      act(() => store.setState({ track: night(), computedT: 300 }));
+      expect(chapter()).not.toBeNull();
+      expect(chapter()?.className).toMatch(/opacity-100/);
+      act(() => {
+        jest.advanceTimersByTime(1600);
+      });
+      expect(chapter()).toBeNull();
+    });
+  });
+
+  it("a stall (one frame seconds long) counts as one short frame: the card stays", () => {
+    const frames: FrameRequestCallback[] = [];
+    const raf = jest
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb) => {
+        frames.push(cb);
+        return frames.length;
+      });
+    try {
+      const { store } = setup();
+      act(() => store.getState().setMovie(true));
+      const step = (ts: number) =>
+        act(() => {
+          const due = frames.splice(0);
+          for (const cb of due) cb(ts);
+        });
+      step(0);
+      // The scene's first build: 6.4 s of wall time with no frame drawn
+      // (a wall-clock timer would have spent the card's whole life here).
+      act(() => {
+        jest.advanceTimersByTime(6400);
+      });
+      step(6400);
+      expect(chapter()?.className).toMatch(/opacity-100/);
+      // Counted only MAX_FRAME_MS: still held for the rest of its time.
+      let ts = 6400;
+      while (ts < 6400 + CHAPTER_IN_MS + CHAPTER_HOLD_MS - MAX_FRAME_MS - 50) {
+        ts += 16;
+        step(ts);
+      }
+      expect(chapter()?.className).toMatch(/opacity-100/);
+      for (let i = 0; i < 80; i++) step((ts += 16));
+      expect(chapter()).toBeNull();
+    } finally {
+      raf.mockRestore();
+    }
+  });
+
+  it("a seek drops the card; only a chapter right where it lands shows", () => {
+    const { store } = setup();
+    act(() => store.setState({ t: 550 }));
+    act(() => store.getState().setMovie(true));
+    act(() => store.setState({ t: 601 }));
+    expect(chapter()?.textContent).toMatch(/Rockets/);
+    // A small scrub forward (well under CHAPTER_SEEK_S), past nothing.
+    act(() => store.getState().seek(650));
+    expect(chapter()).toBeNull();
+    // Scrubbed forward over the lights: no card for what it skipped.
+    act(() => store.getState().seek(1520));
+    expect(chapter()).toBeNull();
+    expect(store.getState().movie).toBe(true);
+    // Back to the very start: the first chapter is right there.
+    act(() => store.getState().seek(0));
+    expect(chapter()?.textContent).toMatch(/Iceberg/);
+  });
+
+  it("bars: thin in portrait, 8vh in landscape, each padded by its inset", () => {
+    const { store } = setup();
+    act(() => store.getState().setMovie(true));
+    for (const edge of ["top", "bottom"]) {
+      const bar = screen.getByTestId(`shipwreck-movie-bar-${edge}`);
+      expect(bar.className).toContain(
+        `h-[calc(8vh+env(safe-area-inset-${edge}))]`
+      );
+      expect(bar.className).toContain(
+        `portrait:h-[calc(1.5rem+env(safe-area-inset-${edge}))]`
+      );
+    }
   });
 
   it("any touch, or Escape, hands control back", () => {

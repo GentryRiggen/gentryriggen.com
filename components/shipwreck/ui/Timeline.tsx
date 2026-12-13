@@ -45,13 +45,21 @@ const MARK_ICON: Record<MarkKind, IconName> = {
 
 interface TimelineProps {
   store: PlaybackStore;
+  /**
+   * The event icons above the bar (default on). Off: just the bar, with no
+   * room above it (the movie's slim control bar).
+   */
+  marks?: boolean;
 }
 
 /**
  * The night from 11:40 PM (the afternoon from 2:10 PM, the storm from 3:30 PM) to the end: the computed part lit, the rest dim,
  * event icons above (tap to jump), drag anywhere to seek (within computed).
  */
-export default function Timeline({ store }: TimelineProps) {
+export default function Timeline({
+  store,
+  marks: withMarks = true,
+}: TimelineProps) {
   const end = useTimelineEnd(store);
   // A torpedo's run-in starts before the hit (negative time): the bar runs
   // from there.
@@ -149,9 +157,13 @@ export default function Timeline({ store }: TimelineProps) {
     // would otherwise sit on the speed buttons).
     // The wrapper lets drags through to the 3D view; only the icons and the
     // bar take touches.
-    <div className="pointer-events-none relative mt-12 min-w-0 flex-1 pt-12 sm:mt-0">
+    <div
+      className={`pointer-events-none relative min-w-0 flex-1 ${
+        withMarks ? "mt-12 pt-12 sm:mt-0" : ""
+      }`}
+    >
       {shown.map((m, i) =>
-        walking || rows[i] < 0 ? null : (
+        !withMarks || walking || rows[i] < 0 ? null : (
           <button
             key={m.kind}
             type="button"

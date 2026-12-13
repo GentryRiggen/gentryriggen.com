@@ -249,14 +249,21 @@ shot framed for landscape still fits the ship.
 - **cinematic**: shots keyed to the track's events (`cinematicShot`):
   establishing, along the hull, the lifeboat view from the first rocket,
   wide starboard after the last boat, the break, the plunge from the boats,
-  follow the bow, the wreck. Shots cut, never drift (`movieCamera.ts`,
+  follow the bow, the wreck. After the hit (the iceberg drawn,
+  `ShotContext.iceberg`) the establishing shot stands off her port bow,
+  the berg's far side, turning only with the night (not the wall clock),
+  so the berg (off her starboard bow, slipping astern) never hides her;
+  the title's calm ship (no berg) keeps the starboard view and its slow
+  drift. Shots cut, never drift (`movieCamera.ts`,
   `stepCut`): a new shot dips to black and back in `CUT_DIP_S` (0.35 s,
   wall time, `runtime.movieDip`, drawn by the movie overlay); the old shot
   keeps tracking her until the darkest moment, then the camera jumps
   (springs and the giant's pull-back reset). Another change mid-dip cuts
   to the latest shot once, or turns the dip round from its darkness: no
   flicker. A seek, reduced motion and the Poseidon's keel-up hand-over cut
-  plainly. Within a shot the camera is critically damped toward it (her
+  plainly (a seek mid-dip clears the black at once). A paused movie
+  holds its shot: the shots' own wall-clock drifts stop with it
+  (`pausedWall`), only the bounded move below lives on. Within a shot the camera is critically damped toward it (her
   moving) and lives a little (`shotKind`, `shotMove`, wall time since the
   cut, bounded so the paused title never wanders): `establishing` (each
   story's opening) pushes in up to 10% over 20 s; `along` (along-hull)
@@ -267,8 +274,8 @@ shot framed for landscape still fits the ship.
   camera within 8 m above the sea) pushes in 5% and sways as if held in a
   boat (≤ 12 cm up, 8 cm across, the aim ±0.14°, 0.2–0.5 Hz); `aboard`
   (deck, astern) only sways; any other shot pushes in 6% and cranes up
-  3% (≤ 4 m). A giant's framed view never pushes in: it pulls back 4%
-  (and slides 3%, swings ±5°), so she still fits. Each moved camera keeps
+  3% (≤ 4 m). A giant's framed view holds its distance (no push, no
+  pull-back on top of its framing; it slides 3%, swings ±5°). Each moved camera keeps
   over the floor (3 m), on its own side of the sea's surface (a storm's
   local waves, `runtime.seaY`) and out of
   her hull boxes (1 m margin); where it would not, the move stops at the
@@ -292,6 +299,23 @@ shot framed for landscape still fits the ship.
   moves to her middle. Framed shots skip the portrait pull-back (the
   rig eases between framed and story shots). Every other ship's shots are
   pinned (`__tests__/storyShotFraming.test.ts`).
+  Portrait (`portraitFit`, cinematic camera, screens narrower than
+  square, shots above the sea and off her deck): a wide shot (all of
+  what of her is above the sea, plus what struck her while drawn, inside
+  the shot on a landscape iPad, `WIDE_REF_ASPECT`) turns its aim up to
+  12° to put her in the middle across and stands back across (its height
+  kept) just until her furthest point is 95% of the way to the frame's
+  edge (`PORTRAIT_FILL`) at the closest its move comes (`moveReach`:
+  establishing 10%, default 6%, water 5%); 1–2.8×, in fog no further
+  than the fixed pull-back or the fog's `clearM`. So she spans about
+  82–84% of the width at the cut and 92–93% at the end of a push-in
+  (the Titanic's establishing, phone and iPad upright; 56–76% before),
+  never cropped. Re-fitted 4× a second, eased (2.5/s), jumping only at a
+  cut or a seek. A close shot that crops her by design, a shot on her
+  deck, under the sea, or a landscape screen: the fixed
+  `portraitPullBack` as before (the Fitzgerald's wide shots that are not
+  wide by that test keep her `fitAcross` rule). Giants' framed shots: no
+  pull-back at all.
   The Lusitania's (`cinematicShot(track, t, "lusitania", hit)`): `afternoon`
   (no hole: the title), `hit` (0–40 s, low off the starboard bow), `list`,
   `boats` / `port-boats`, `bow-down`, `grounded` then `grounded-below` (bow
@@ -302,13 +326,32 @@ shot framed for landscape still fits the ship.
   got away from that side); bridge and stern views are hers.
 - **Movie mode** (1.49, "Watch the movie" on the title's dock): the real
   night on the cinematic camera with `playback.movie` on. The HUD is
-  hidden; `ui/MovieOverlay.tsx` draws thin letterbox bars (8vh plus the
-  safe-area inset on each edge) and a chapter card at each story beat
+  hidden; `ui/MovieOverlay.tsx` draws letterbox bars (8vh plus the
+  safe-area inset on each edge in landscape; in portrait only the inset
+  plus 1.5rem) and a chapter card at each story beat, just above the
+  bottom bar (or the control bar while it is up)
   (`movieChapters` in `lib/shipwreck/movie.ts`: the clock plus 1–5 big
   plain words, only where the story's own caption speaks of that event,
   at least 30 shown s apart, 10 s inside a slow-mo window, at most 8; in
-  0.4 s, held 2.5 s, out 0.6 s; no fade with reduced motion). A
-  transparent layer over it all takes any touch (or Escape) and calls
+  0.4 s, held 2.5 s, out 0.6 s; no fade with reduced motion; a hidden
+  " — " reads it as one line). A card is timed on drawn frames
+  (`runFrameClock` in `ui/MovieControls.tsx`, each frame counting at most
+  250 ms), not wall time: the night's first seconds can stall the page
+  for seconds (the scene's build, shader compiles), and a wall-clock
+  timer spent the first card's whole life on undrawn frames. A seek
+  (`snapId` bumps, `t` goes back or jumps on 90 s) drops the card; only a
+  chapter right where it lands shows. `ui/MovieControls.tsx` is a slim
+  bar over the bottom letterbox bar (padded by the bottom and side
+  insets): play/pause, the ×N speeds and the timeline (`Timeline` with
+  `marks={false}`). It starts shown, fades after 3 s of drawn frames with
+  no touch while playing (stays while paused), and its strip, the full
+  width of the bottom, always takes touches: a tap there brings it back
+  and never ends the movie (a mouse moving over the picture shows it
+  too). In movie mode the chosen speed is the base pace: the slow-mo
+  windows always drop to ×1 (`effectiveSpeed` ignores the
+  SPEED_TOUCH_HOLD_S hold while `movie`), the chosen speed stays picked
+  and a "Slow motion" label shows (`playback.slowMo`). A transparent layer
+  over the rest takes any touch (or Escape) and calls
   `takeControl()`: the free camera, the HUD back, movie off. The end card
   turns movie off. `CutDip` (the same file) draws `runtime.movieDip` over
   the canvas (the title and the night; not the line-up). Every story ship's real night gives at

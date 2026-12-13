@@ -11,7 +11,12 @@
  * - **Shake**: an impact's kick, a few decimetres at most, gone in 0.5 s
  *   (`decayShake`, `shakeOffset`).
  */
-import type { HullBox, V3, View } from "./cameraMath";
+import {
+  portraitPullBack,
+  type HullBox,
+  type V3,
+  type View,
+} from "./cameraMath";
 
 // ---------------------------------------------------------------------------
 // Cuts
@@ -217,8 +222,6 @@ export function shotKind(id: string, view: View): ShotKind {
 /** The most a push-in closes (share of the distance), and over (s). */
 export const PUSH_IN = { establishing: 0.1, water: 0.05, default: 0.06 };
 const PUSH_S = 20;
-/** A framed (giant's) shot pulls back this share instead: she still fits. */
-export const FRAMED_PULL_BACK = 0.04;
 /** The crane up of a default shot: share of the distance, at most (m). */
 const CRANE = { share: 0.03, maxM: 4 };
 /** The slide along her: share of the distance, at most (m), over (s). */
@@ -238,7 +241,8 @@ export const SWAY = { upM: 0.12, sideM: 0.08, aimRad: 0.0025 };
 const ABOARD_SWAY = 0.6;
 
 export interface MoveOptions {
-  /** A framed (giant's) view: never closer. */
+  /** A framed (giant's) view: fitted to the screen already, so it holds
+   *  its distance (never closer, and no pull-back on top). */
   framed?: boolean;
   /** Her heading, three.js (horizontal unit): the way `along` slides. */
   along?: readonly number[] | null;
@@ -282,9 +286,10 @@ export function shotMove(
   const rz = flat > 1e-6 ? dx / flat : 0;
   const framed = opts.framed === true;
 
-  // Push in (pull back on a framed view).
-  const pushMax =
-    kind === "establishing"
+  // Push in (a framed view holds its distance).
+  const pushMax = framed
+    ? 0
+    : kind === "establishing"
       ? PUSH_IN.establishing
       : kind === "water"
         ? PUSH_IN.water
@@ -292,7 +297,7 @@ export function shotMove(
           ? PUSH_IN.default
           : 0;
   if (pushMax > 0) {
-    const f = (framed ? -FRAMED_PULL_BACK : pushMax) * smooth(since / PUSH_S);
+    const f = pushMax * smooth(since / PUSH_S);
     out.pos[0] += dx * f;
     out.pos[1] += dy * f;
     out.pos[2] += dz * f;
@@ -435,6 +440,224 @@ export function sameSideOfSea(
 ): boolean {
   const need = Math.min(clearM, Math.abs(unmovedY));
   return unmovedY >= 0 ? y >= need : y <= -need;
+}
+
+// ---------------------------------------------------------------------------
+// The portrait fit
+
+/**
+ * On a portrait screen a wide shot stands back until her furthest point
+ * from the frame's middle is this share of the half-width (or the
+ * half-height), at the closest the shot's move brings the camera.
+ */
+export const PORTRAIT_FILL = 0.95;
+/** The landscape screen a wide shot holds all of her on (an iPad's). */
+export const WIDE_REF_ASPECT = 1180 / 820;
+/** A portrait fit stands back at most this many times as far. */
+export const PORTRAIT_FIT_MAX = 2.8;
+/** A portrait fit turns the aim across at most this far (rad, 12°). */
+export const PORTRAIT_PAN_MAX = (12 * Math.PI) / 180;
+
+/**
+ * The most a shot's move (`shotMove`) brings its camera closer to what it
+ * looks at, as a share of the distance (the slide along her and the swing
+ * round a wreck counted as that much): the portrait fit leaves room for it.
+ */
+export function moveReach(kind: ShotKind, framed = false): number {
+  if (framed) return 0;
+  switch (kind) {
+    case "establishing":
+      return PUSH_IN.establishing;
+    case "water":
+      return PUSH_IN.water;
+    case "default":
+      return PUSH_IN.default;
+    case "along":
+      return SLIDE.share;
+    case "wreck":
+      return Math.sin(ORBIT.maxRad);
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Where the rig stands a shot (`view`) on a narrow screen, into `cam` and
+ * `aim`: `back` times as far from its target across (its height kept),
+ * the aim turned `pan` rad across (right +) round the camera, then
+ * `reach` of the way in toward that aim (the shot's move).
+ */
+export function standShot(
+  view: View,
+  back: number,
+  pan: number,
+  reach: number,
+  cam: number[],
+  aim: number[]
+): void {
+  const [tx, ty, tz] = view.target;
+  const cx = tx + (view.pos[0] - tx) * back;
+  const cy = view.pos[1];
+  const cz = tz + (view.pos[2] - tz) * back;
+  const dx = tx - cx;
+  const dz = tz - cz;
+  const c = Math.cos(pan);
+  const s = Math.sin(pan);
+  aim[0] = cx + dx * c - dz * s;
+  aim[1] = ty;
+  aim[2] = cz + dx * s + dz * c;
+  cam[0] = cx + (aim[0] - cx) * reach;
+  cam[1] = cy + (aim[1] - cy) * reach;
+  cam[2] = cz + (aim[2] - cz) * reach;
+}
+
+/**
+ * How far out the furthest of `pts` sits from the middle of the frame of
+ * a camera at `pos` looking at `target` (1: on its edge; ∞: one is behind
+ * the camera), across (`tanX`) or up (`tanY`), as `pointsInFrame`.
+ */
+export function frameEdge(
+  pos: readonly number[],
+  target: readonly number[],
+  pts: readonly (readonly number[])[],
+  tanX: number,
+  tanY: number
+): number {
+  let fx = target[0] - pos[0];
+  let fy = target[1] - pos[1];
+  let fz = target[2] - pos[2];
+  const fl = Math.hypot(fx, fy, fz);
+  if (!(fl > 1e-6)) return Infinity;
+  fx /= fl;
+  fy /= fl;
+  fz /= fl;
+  let rx = -fz;
+  let rz = fx;
+  const rl = Math.hypot(rx, rz);
+  if (rl < 1e-6) {
+    rx = 1;
+    rz = 0;
+  } else {
+    rx /= rl;
+    rz /= rl;
+  }
+  const ux = -rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy;
+  let edge = 0;
+  for (const p of pts) {
+    const dx = p[0] - pos[0];
+    const dy = p[1] - pos[1];
+    const dz = p[2] - pos[2];
+    const depth = dx * fx + dy * fy + dz * fz;
+    if (depth <= 1) return Infinity;
+    const x = Math.abs(dx * rx + dz * rz) / (tanX * depth);
+    const y = Math.abs(dx * ux + dy * uy + dz * uz) / (tanY * depth);
+    if (x > edge) edge = x;
+    if (y > edge) edge = y;
+  }
+  return edge;
+}
+
+/**
+ * The turn across (rad, right +) that puts `pts` in the middle of the
+ * view across, from a camera at `pos` looking at `target` (level angles),
+ * at most `PORTRAIT_PAN_MAX` either way.
+ */
+export function centringPan(
+  pos: readonly number[],
+  target: readonly number[],
+  pts: readonly (readonly number[])[]
+): number {
+  const fx = target[0] - pos[0];
+  const fz = target[2] - pos[2];
+  if (!(Math.hypot(fx, fz) > 1e-6) || pts.length === 0) return 0;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const p of pts) {
+    const vx = p[0] - pos[0];
+    const vz = p[2] - pos[2];
+    const a = Math.atan2(vz * fx - vx * fz, vx * fx + vz * fz);
+    if (a < lo) lo = a;
+    if (a > hi) hi = a;
+  }
+  const mid = (lo + hi) / 2;
+  return Math.max(-PORTRAIT_PAN_MAX, Math.min(PORTRAIT_PAN_MAX, mid));
+}
+
+/** The cinematic camera's stand on a screen: pull-back and turn. */
+export interface PortraitFit {
+  /** Times as far from the target across (its height kept). */
+  back: number;
+  /** The aim's turn across, round the camera (rad, right +). */
+  pan: number;
+  /** Fitted to her (a wide shot on a portrait screen). */
+  wide: boolean;
+}
+
+/**
+ * Where a cinematic shot above the sea stands on a screen this shape
+ * (w / h; `fovDeg` vertical), written into `out`. Landscape (1 and
+ * wider): `portraitPullBack`, as every preset, no turn. Portrait: a wide
+ * shot (all of `pts`, what of her is above the sea, inside the shot on a
+ * landscape iPad, `WIDE_REF_ASPECT`) turns to put her in the middle across
+ * (`centringPan`) and stands back just until her furthest point is
+ * `PORTRAIT_FILL` of the way to the frame's edge at the closest its move
+ * comes (`reach`, `moveReach`): between 1 (never closer than the shot)
+ * and `PORTRAIT_FIT_MAX`. A close shot that crops her by design (or
+ * nothing of her above the sea): `portraitPullBack`, no turn.
+ */
+export function portraitFit(
+  view: View,
+  pts: readonly (readonly number[])[],
+  aspect: number,
+  fovDeg: number,
+  reach = 0,
+  out: PortraitFit = { back: 1, pan: 0, wide: false }
+): PortraitFit {
+  out.back = portraitPullBack(aspect);
+  out.pan = 0;
+  out.wide = false;
+  if (!(aspect > 0) || !(aspect < 1) || pts.length === 0) return out;
+  const tanY = Math.tan((fovDeg * Math.PI) / 360);
+  if (!(tanY > 0) || !Number.isFinite(tanY)) return out;
+  // Wide: all of her in the shot itself on a landscape screen.
+  if (frameEdge(view.pos, view.target, pts, tanY * WIDE_REF_ASPECT, tanY) > 1)
+    return out;
+  out.wide = true;
+  const tanX = tanY * aspect;
+  const r = reach > 0 ? Math.min(reach, 0.5) : 0;
+  const cam = [0, 0, 0];
+  const aim = [0, 0, 0];
+  const at = (b: number) => {
+    standShot(view, b, 0, 0, cam, aim);
+    const pan = centringPan(cam, aim, pts);
+    standShot(view, b, pan, r, cam, aim);
+    return { pan, edge: frameEdge(cam, aim, pts, tanX, tanY) };
+  };
+  let lo = 1;
+  let hi = PORTRAIT_FIT_MAX;
+  const near = at(lo);
+  if (near.edge <= PORTRAIT_FILL) {
+    out.back = lo;
+    out.pan = near.pan;
+    return out;
+  }
+  let best = at(hi);
+  if (best.edge <= PORTRAIT_FILL) {
+    for (let i = 0; i < 22; i += 1) {
+      const mid = (lo + hi) / 2;
+      const m = at(mid);
+      if (m.edge > PORTRAIT_FILL) lo = mid;
+      else {
+        hi = mid;
+        best = m;
+      }
+    }
+  }
+  out.back = hi;
+  out.pan = best.pan;
+  return out;
 }
 
 // ---------------------------------------------------------------------------

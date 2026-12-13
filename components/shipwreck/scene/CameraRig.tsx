@@ -47,6 +47,7 @@ import {
   portraitPullBack,
   FOG_CLEAR_SHARE,
   createFrameCache,
+  framePoints,
   framesBySize,
   shotView,
   torpedoInView,
@@ -79,7 +80,10 @@ import {
   createCut,
   decayShake,
   insideBoxes,
+  moveReach,
+  portraitFit,
   resetCut,
+  standShot,
   sameSideOfSea,
   settleMove,
   shakeOffset,
@@ -112,6 +116,8 @@ const ORIGIN: readonly number[] = [0, 0, 0];
 const UNIT_X: readonly number[] = [1, 0, 0];
 /** A cinematic move cut short (into her) grows back this fast (share/s). */
 const MOVE_REGROW = 0.25;
+/** The cinematic camera's portrait fit is worked out again this often (s). */
+const FIT_EVERY_S = 0.25;
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_PX = 28;
 
@@ -167,8 +173,16 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     flyId: 0,
     lastTap: { at: -1e9, x: 0, y: 0 },
     shot: "" as string,
-    /** The portrait pull-back now (eased for a giant, see below). */
+    /** The portrait pull-back now (eased, see below). */
     back: 1,
+    /** The aim's turn across now (rad, eased): a portrait fit's. */
+    pan: 0,
+    /** The cinematic camera's portrait fit (`portraitFit`): the pull-back
+     *  and turn it eases to, when it was worked out (wall s) and for which
+     *  screen shape. */
+    fit: { back: 1, pan: 0, wide: false, at: -1e9, aspect: 0 },
+    /** Wall time the movie spent paused (its shots' own drifts stop). */
+    pausedWall: 0,
     down: { x: 0, y: 0, at: 0 },
     walked: false,
     dir: [0, 0, 0] as V3,
@@ -208,6 +222,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       story: null as string | null,
       time: undefined as string | null | undefined,
       clearM: undefined as number | undefined,
+      iceberg: false,
     }),
     []
   );
@@ -236,6 +251,8 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       shakePos: [0, 0, 0],
       shaken: [0, 0, 0] as V3,
       opts: { framed: false, along: null as V3 | null },
+      /** The shot as the springs hold it (scratch). */
+      held: { pos: [0, 0, 0], target: [0, 0, 0] } as View,
       shakeAim: [0, 0, 0],
       /** The unmoved camera is inside her already (on her deck). */
       unmovedInside: false,
@@ -438,6 +455,10 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     runtime.movieDip = 0;
     runtime.shakeLevel = reducedMotion ? 0 : decayShake(runtime.shakeLevel, dt);
     if (p.camera !== "cinematic") resetCut(s.cut);
+    // A paused movie holds its shot: the shots' own slow drifts (by wall
+    // time) stop with it; only the bounded move inside the shot lives on.
+    if (p.movie && !p.playing && p.camera === "cinematic") s.pausedWall += dt;
+    const shotWall = state.clock.elapsedTime - s.pausedWall;
 
     if (s.diveLens && p.camera !== "dive") {
       // The dive ended: the scene's own lens (the Canvas's), not whatever
@@ -590,7 +611,11 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
         lensScratch.clearM = mist
           ? mist.visibilityM * FOG_CLEAR_SHARE
           : undefined;
+        lensScratch.iceberg = sceneSettingsFor(story, p.time).iceberg;
       }
+      // The iceberg as `Iceberg.tsx` draws it (after the hit, for an hour).
+      const iceberg =
+        lensScratch.iceberg && p.openings.length > 0 && p.t < 3600;
       const lens = lensScratch.lens;
       lens.aspect = cam.aspect;
       lens.fovDeg = cam.fov;
@@ -598,7 +623,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       const ctx: ShotContext = own
         ? {
             t: p.t,
-            wall: state.clock.elapsedTime,
+            wall: shotWall,
             bodies: frame.bodies,
             breakX: p.track?.breakX ?? null,
             seaDepthM: SEA_DEPTH,
@@ -609,10 +634,11 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             hitAt: p.track!.frames.length > 0 ? hitScratch.out : undefined,
             lens,
             framing,
+            iceberg,
           }
         : {
             t: p.t,
-            wall: state.clock.elapsedTime,
+            wall: shotWall,
             bodies: frame.bodies,
             breakX: p.track?.breakX ?? null,
             seaDepthM: SEA_DEPTH,
@@ -638,6 +664,7 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                 : undefined,
             lens,
             framing,
+            iceberg,
           };
       let view: View;
       let cut = false;
@@ -711,50 +738,82 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
         dampSpring(s.pos, s.posV, view.pos, 1.6, d);
       }
       const giant = framesBySize(spec.id);
-      // Portrait screens are narrow: stand further back so a shot framed
-      // for landscape still fits the ship across.
-      // (Across only: the height is the shot's, so a camera on the water
-      // stays on the water.)
-      // (Not so far in her green water, where 200 m is lost in the murk.)
-      // Her length across a portrait screen in her wide shots (1.15 × her
-      // length shows); under water at most 1.2 (lost in the dark water).
-      const pull = portraitPullBack(cam.aspect);
-      let back =
-        story !== "titanic" && s.pos[1] < 0 ? Math.min(1.2, pull) : pull;
-      if (
-        story === "fitzgerald" &&
-        p.camera === "cinematic" &&
-        s.pos[1] >= 0 &&
-        cam.aspect < 1.2 &&
-        FITZGERALD_WIDE_SHOTS.includes(s.shot as ShotId)
-      )
-        back = Math.min(
-          2.8,
-          Math.max(
-            back,
-            fitAcross(
-              cam.aspect,
-              cam.fov,
-              Math.hypot(s.pos[0] - s.tgt[0], s.pos[2] - s.tgt[2]),
-              1.15 * spec.loa
-            )
-          )
-        );
-      // A giant's framed shot is fitted to this screen already (no
-      // pull-back); eased, so going under (a story shot again) never jumps.
-      if (giant) {
-        const want = view.framed ? 1 : back;
-        s.back =
-          snap || cut ? want : want + (s.back - want) * Math.exp(-2.5 * d);
-        back = s.back;
+      // The shot as the springs hold it now (scratch).
+      const held = movie.held;
+      for (let i = 0; i < 3; i += 1) {
+        held.pos[i] = s.pos[i];
+        held.target[i] = s.tgt[i];
       }
+      // Portrait screens are narrow: stand further back across (the height
+      // is the shot's, so a camera on the water stays on the water).
+      // Presets: `portraitPullBack`. Under the sea (not the Titanic's): at
+      // most 1.2 (lost in the dark water).
+      const pull = portraitPullBack(cam.aspect);
+      const under = s.pos[1] < 0;
+      let want = story !== "titanic" && under ? Math.min(1.2, pull) : pull;
+      let wantPan = 0;
+      if (view.framed) {
+        // A giant's framed shot is fitted to this screen already: no
+        // pull-back on top.
+        want = 1;
+      } else if (
+        p.camera === "cinematic" &&
+        !under &&
+        cam.aspect < 1 &&
+        s.kind !== "aboard"
+      ) {
+        // The cinematic camera on a portrait screen: a wide shot stands
+        // back just until her length fills the width, leaving room for the
+        // shot's move (`portraitFit`); worked out a few times a second.
+        const wall = state.clock.elapsedTime;
+        if (
+          snap ||
+          cut ||
+          s.fit.aspect !== cam.aspect ||
+          wall - s.fit.at >= FIT_EVERY_S ||
+          wall < s.fit.at
+        ) {
+          const pts = framePoints(
+            frame.bodies,
+            spec.id,
+            p.track?.breakX ?? null
+          );
+          // What struck her, while drawn, stays in her wide shots too.
+          if (ctx.rammerAt) pts.push(ctx.rammerAt);
+          if (ctx.rammerBowAt) pts.push(ctx.rammerBowAt);
+          portraitFit(
+            held,
+            pts,
+            cam.aspect,
+            cam.fov,
+            reducedMotion ? 0 : moveReach(s.kind, giant),
+            s.fit
+          );
+          s.fit.at = wall;
+          s.fit.aspect = cam.aspect;
+        }
+        want = s.fit.back;
+        wantPan = s.fit.pan;
+        // In fog no further than the old pull-back or what the fog lets
+        // be seen (`lens.clearM`).
+        if (lens.clearM !== undefined && want > pull) {
+          const far = Math.hypot(s.pos[0] - s.tgt[0], s.pos[2] - s.tgt[2]);
+          if (far > 0) want = Math.min(want, Math.max(pull, lens.clearM / far));
+        }
+        // Her storm's wide shots too close to hold all of her even on a
+        // landscape iPad: as before, her length across (`fitzgeraldBack`).
+        if (!s.fit.wide) want = Math.max(want, fitzgeraldBack(pull));
+      } else if (p.camera === "cinematic" && !under && cam.aspect < 1.2) {
+        // Nearly square (1–1.2), or on her deck: as before.
+        want = Math.max(want, fitzgeraldBack(pull));
+      }
+      // Eased, so a fit worked out again or going under (a giant's story
+      // shot again) never jumps; a cut or a seek jumps with the shot.
+      const ease = snap || cut ? 0 : Math.exp(-2.5 * d);
+      s.back = want + (s.back - want) * ease;
+      s.pan = wantPan + (s.pan - wantPan) * ease;
       const u = movie.unmoved;
-      u.pos[0] = s.tgt[0] + (s.pos[0] - s.tgt[0]) * back;
-      u.pos[1] = s.pos[1];
-      u.pos[2] = s.tgt[2] + (s.pos[2] - s.tgt[2]) * back;
-      u.target[0] = s.tgt[0];
-      u.target[1] = s.tgt[1];
-      u.target[2] = s.tgt[2];
+      standShot(held, s.back, s.pan, 0, u.pos, u.target);
       u.framed = view.framed;
       let shown: View = u;
       if (p.camera === "cinematic" && !handOver && !reducedMotion) {
@@ -860,6 +919,34 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
     }
     runtime.underwater = camera.position.y < sea.atCamera;
   }, -1);
+
+  /**
+   * The Fitzgerald's wide shots above the sea on a narrow screen (before
+   * the portrait fit, and still where that one does not fit her): back
+   * until 1.15 × her length fits across, at least `pull`, at most 2.8.
+   * Any other shot or ship: `pull`.
+   */
+  function fitzgeraldBack(pull: number): number {
+    const s = st.current;
+    const cam = camera as PerspectiveCamera;
+    if (
+      story !== "fitzgerald" ||
+      !FITZGERALD_WIDE_SHOTS.includes(s.shot as ShotId)
+    )
+      return pull;
+    return Math.min(
+      2.8,
+      Math.max(
+        pull,
+        fitAcross(
+          cam.aspect,
+          cam.fov,
+          Math.hypot(s.pos[0] - s.tgt[0], s.pos[2] - s.tgt[2]),
+          1.15 * spec.loa
+        )
+      )
+    );
+  }
 
   /** The move's options, rewritten in place (no allocation per frame). */
   function setMoveOpts(

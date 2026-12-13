@@ -50,6 +50,123 @@ test("Watch the movie: no HUD, bars and the first chapter; a tap gives the HUD b
   expect(errors).toEqual([]);
 });
 
+test("movie mode: the first card holds, then speed, pause and scrub keep the movie", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.startMovie));
+  await page.getByTestId("shipwreck-movie").click();
+  await page.waitForFunction(
+    () => window.__shipwreck?.getState?.().movie === true
+  );
+  const state = () => page.evaluate(() => window.__shipwreck!.getState!());
+
+  // The first card ("11:40 PM — Iceberg!") fades in and holds: watched in
+  // the page on every frame (a poll from here can miss most of it), fully
+  // shown for at least 2 s before it fades.
+  const card = page.getByTestId("shipwreck-movie-chapter");
+  const held = await page.evaluate(
+    () =>
+      new Promise<{ text: string; ms: number }>((resolve) => {
+        let from: number | null = null;
+        let text = "";
+        const look = () => {
+          const el = document.querySelector<HTMLElement>(
+            '[data-testid="shipwreck-movie-chapter"]'
+          );
+          const full =
+            el !== null && Number(getComputedStyle(el).opacity) > 0.99;
+          const now = performance.now();
+          if (full && from === null) {
+            from = now;
+            text = el!.textContent ?? "";
+          }
+          if (!full && from !== null) {
+            resolve({ text, ms: now - from });
+            return;
+          }
+          requestAnimationFrame(look);
+        };
+        look();
+      })
+  );
+  expect(held.text).toBe("11:40 PM — Iceberg!");
+  expect(held.ms).toBeGreaterThanOrEqual(2000);
+
+  // Thin bars in portrait (the inset plus 1.5rem; no inset here).
+  const bottomBar = (await page
+    .getByTestId("shipwreck-movie-bar-bottom")
+    .boundingBox())!;
+  expect(bottomBar.height).toBeLessThan(30);
+
+  const controls = page.getByTestId("shipwreck-movie-controls");
+  /** The bar fades when left alone: a tap on its strip brings it back. */
+  const showControls = async () => {
+    if ((await controls.getAttribute("data-shown")) !== "true")
+      await page
+        .getByTestId("shipwreck-movie-controls-strip")
+        .click({ position: { x: 4, y: 4 } });
+    await expect(controls).toHaveAttribute("data-shown", "true");
+  };
+
+  // A speed: the base pace; still the movie on the cinematic camera.
+  await showControls();
+  await page.getByTestId("shipwreck-movie-speed-100").click();
+  let s = await state();
+  expect(s.speed).toBe(100);
+  expect(s.movie).toBe(true);
+  expect(s.camera).toBe("cinematic");
+  await showControls();
+  await page.getByTestId("shipwreck-movie-speed-10").click();
+  expect((await state()).speed).toBe(10);
+
+  // Pause: the bar stays up while paused.
+  await showControls();
+  await page.getByTestId("shipwreck-movie-play").click();
+  s = await state();
+  expect(s.playing).toBe(false);
+  expect(s.movie).toBe(true);
+  expect(s.camera).toBe("cinematic");
+
+  // Scrub: a tap on the bar's timeline seeks; still the movie, and no
+  // card left over from before.
+  const before = s.t;
+  const slider = controls.getByTestId("shipwreck-timeline");
+  const box = (await slider.boundingBox())!;
+  await slider.click({ position: { x: box.width * 0.3, y: box.height / 2 } });
+  await page.waitForFunction((t0) => {
+    const st = window.__shipwreck!.getState!();
+    return Math.abs(st.t - t0) > 1;
+  }, before);
+  s = await state();
+  expect(s.movie).toBe(true);
+  expect(s.camera).toBe("cinematic");
+  await expect(card).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  await expect(card).toHaveCount(0);
+
+  // Play again from there.
+  await showControls();
+  await page.getByTestId("shipwreck-movie-play").click();
+  s = await state();
+  expect(s.playing).toBe(true);
+  expect(s.movie).toBe(true);
+  // Landscape: the bars are 8vh again.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect
+    .poll(
+      async () =>
+        (await page.getByTestId("shipwreck-movie-bar-bottom").boundingBox())!
+          .height
+    )
+    .toBeGreaterThan(30);
+  expect(errors).toEqual([]);
+});
+
 // The dock fits the movie button on a phone each way and an iPad each way.
 for (const [width, height] of [
   [390, 844],

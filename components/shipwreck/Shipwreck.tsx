@@ -1113,7 +1113,7 @@ export default function Shipwreck() {
         />
       )}
       {screen === "night" && run && (
-        <MovieOverlay store={playback} runtime={runtime} />
+        <MovieOverlay store={playback} runtime={runtime} onSpeed={onSpeed} />
       )}
       {words && (
         <EndCard

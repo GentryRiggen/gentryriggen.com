@@ -880,18 +880,21 @@ export function inOwnHitWindow(
 /**
  * The speed playback actually runs at: on the cinematic camera, the
  * slowest `slowMoWindows` window holding `t` (unless the player touched
- * the speed in the last SPEED_TOUCH_HOLD_S), else the chosen speed.
+ * the speed in the last SPEED_TOUCH_HOLD_S), else the chosen speed. In
+ * movie mode the chosen speed is only the base pace: the windows always
+ * hold, however recently it was touched.
  */
 export function effectiveSpeed(
   s: Pick<
     PlaybackState,
     "track" | "t" | "speed" | "camera" | "speedTouchedAt"
   > &
+    Partial<Pick<PlaybackState, "movie">> &
     SlowMoRun,
   nowS: number
 ): number {
   if (s.camera !== "cinematic") return s.speed;
-  if (nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
+  if (!s.movie && nowS - s.speedTouchedAt < SPEED_TOUCH_HOLD_S) return s.speed;
   if (!s.track) return s.speed;
   return slowMoSpeedIn(cachedWindows(s.track, s), s.t) ?? s.speed;
 }

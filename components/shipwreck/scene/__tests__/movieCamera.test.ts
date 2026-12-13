@@ -1,8 +1,18 @@
-import type { View } from "../cameraMath";
+import { getShip } from "@/lib/shipwreck/ships";
+import type { BodyPose } from "@/lib/shipwreck/sim/track";
+import {
+  framePoints,
+  portraitPullBack,
+  shotView,
+  type ShotContext,
+  type ShotId,
+  type View,
+} from "../cameraMath";
 import {
   CUT_DIP_S,
-  FRAMED_PULL_BACK,
   ORBIT,
+  PORTRAIT_FILL,
+  PORTRAIT_FIT_MAX,
   PUSH_IN,
   SHAKE,
   SHAKE_S,
@@ -11,12 +21,16 @@ import {
   createCut,
   cutDip,
   decayShake,
+  frameEdge,
   insideBoxes,
+  moveReach,
+  portraitFit,
   sameSideOfSea,
   settleMove,
   shakeOffset,
   shotKind,
   shotMove,
+  standShot,
   stepCut,
   type ShotKind,
 } from "../movieCamera";
@@ -115,6 +129,32 @@ describe("stepCut", () => {
     expect(f[f.length - 1].dip).toBe(0);
   });
 
+  it("a seek mid-dip clears the black at once (no stuck dip)", () => {
+    const c = createCut();
+    stepCut(c, "a", 0, true);
+    stepCut(c, "b", 1, false);
+    stepCut(c, "b", 1 + CUT_DIP_S / 2 - 0.01, false);
+    expect(c.dip).toBeGreaterThan(0.9);
+    // The seek (a `snapId` bump): a plain cut to where it landed.
+    stepCut(c, "c", 1.2, true);
+    expect(c.dip).toBe(0);
+    expect(c.shown).toBe("c");
+    expect(c.cutNow).toBe(true);
+    // And it stays clear while that shot holds.
+    for (let t = 1.2; t < 3; t += 1 / 60) {
+      stepCut(c, "c", t, false);
+      expect(c.dip).toBe(0);
+      expect(c.cutNow).toBe(false);
+    }
+    // A seek that lands on the same shot mid-dip clears it too.
+    stepCut(c, "d", 3, false);
+    stepCut(c, "d", 3 + CUT_DIP_S / 4, false);
+    expect(c.dip).toBeGreaterThan(0.3);
+    stepCut(c, "c", 3 + CUT_DIP_S / 4 + 0.01, true);
+    expect(c.dip).toBe(0);
+    expect(c.shown).toBe("c");
+  });
+
   it("a long frame still switches and clears", () => {
     const c = createCut();
     stepCut(c, "a", 0, true);
@@ -206,7 +246,7 @@ describe("shotMove", () => {
     }
   });
 
-  it("never pushes in on a framed view (a giant still fits)", () => {
+  it("never pushes in on a framed view, nor pulls back (a giant still fits)", () => {
     const f = view([600, 80, 500], [0, 20, 0], true);
     const fd = dist(f.pos, f.target);
     for (const k of kinds)
@@ -215,11 +255,15 @@ describe("shotMove", () => {
         expect(dist(m.pos, m.target)).toBeGreaterThanOrEqual(fd - 0.5);
         expect(m.framed).toBe(true);
       }
-    const held = shotMove(f, "establishing", 600, 600, { framed: true });
-    expect(dist(held.pos, held.target)).toBeCloseTo(
-      fd * (1 + FRAMED_PULL_BACK),
-      3
-    );
+    // Framing fitted her to the screen already: no pull-back on top.
+    for (const k of ["establishing", "default"] as ShotKind[]) {
+      const held = shotMove(f, k, 600, 600, { framed: true });
+      expect(dist(held.pos, held.target)).toBeCloseTo(fd, 6);
+    }
+    // On the water only its sway (a few decimetres).
+    const sway = shotMove(f, "water", 600, 600, { framed: true });
+    expect(Math.abs(dist(sway.pos, sway.target) - fd)).toBeLessThan(0.5);
+    for (const k of kinds) expect(moveReach(k, true)).toBe(0);
   });
 
   it("pushes in on an establishing shot, at most 10%", () => {
@@ -306,5 +350,138 @@ describe("shake", () => {
     }
     shakeOffset(0, 1.234, 300, pos, aim);
     expect([...pos, ...aim].every((x) => Math.abs(x) === 0)).toBe(true);
+  });
+});
+
+describe("portraitFit (the cinematic camera on a portrait screen)", () => {
+  const FOV = 42;
+  const titanic = getShip("titanic");
+  const afloat: BodyPose = {
+    part: "whole",
+    x: 0,
+    y: 0,
+    z: -titanic.draught,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  };
+  const pts = framePoints([afloat], "titanic", null);
+  const ctx = (t: number, iceberg = false): ShotContext => ({
+    t,
+    wall: 0,
+    bodies: [afloat],
+    breakX: null,
+    seaDepthM: titanic.seaDepthM,
+    ship: "titanic",
+    hull: "titanic",
+    hitX: 10,
+    hitAt: [10, 0, 20],
+    iceberg,
+  });
+  /** Her share of the width (left edge to right edge, 0–1 of it). */
+  function across(v: View, aspect: number) {
+    const tanX = Math.tan((FOV * Math.PI) / 360) * aspect;
+    let fx = v.target[0] - v.pos[0];
+    const fy = v.target[1] - v.pos[1];
+    let fz = v.target[2] - v.pos[2];
+    const fl = Math.hypot(fx, fy, fz);
+    fx /= fl;
+    fz /= fl;
+    const rl = Math.hypot(fx, fz);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const p of pts) {
+      const d = [p[0] - v.pos[0], p[1] - v.pos[1], p[2] - v.pos[2]];
+      const depth = (d[0] * fx * fl + d[1] * fy + d[2] * fz * fl) / fl;
+      const x = (d[0] * -fz + d[2] * fx) / rl / (tanX * depth);
+      lo = Math.min(lo, x);
+      hi = Math.max(hi, x);
+    }
+    return { share: (hi - lo) / 2, lo, hi };
+  }
+  function stood(v: View, aspect: number, kind: ShotKind) {
+    const f = portraitFit(v, pts, aspect, FOV, moveReach(kind));
+    const u = view([0, 0, 0], [0, 0, 0]);
+    standShot(v, f.back, f.pan, 0, u.pos, u.target);
+    return { f, u };
+  }
+
+  // A phone and an iPad held upright, an iPad mini's 3:4.
+  for (const aspect of [390 / 844, 744 / 1133, 0.75])
+    for (const [shot, t, iceberg] of [
+      ["establishing", 0, true],
+      ["establishing", 0, false],
+      ["establishing", 400, true],
+      ["wide-starboard", 3000, false],
+      ["break", 3000, false],
+    ] as [ShotId, number, boolean][])
+      it(`fills ${aspect.toFixed(2)} across with her in ${shot} (t ${t}${iceberg ? ", berg" : ""}), never cropped by its move`, () => {
+        const v = shotView(shot, ctx(t, iceberg));
+        const kind = shotKind(shot, v);
+        const { f, u } = stood(v, aspect, kind);
+        expect(f.back).toBeGreaterThanOrEqual(1);
+        expect(f.back).toBeLessThan(PORTRAIT_FIT_MAX);
+        const tanY = Math.tan((FOV * Math.PI) / 360);
+        // From the cut to the end of its move: most of the width, whole.
+        let most = 0;
+        for (let s = 0; s <= 60; s += 0.5) {
+          const m = shotMove(u, kind, s, s);
+          const a = across(m, aspect);
+          expect(a.share).toBeGreaterThan(0.8);
+          most = Math.max(most, a.share);
+          expect(
+            frameEdge(m.pos, m.target, pts, tanY * aspect, tanY)
+          ).toBeLessThanOrEqual(PORTRAIT_FILL + 0.01);
+        }
+        // At the closest of its move she reaches the fill (85–96%).
+        expect(most).toBeGreaterThan(0.85);
+        expect(most).toBeLessThanOrEqual(PORTRAIT_FILL + 0.01);
+        // Bigger than the old fixed pull-back made her (at least as big).
+        const old = view([0, 0, 0], [0, 0, 0]);
+        standShot(v, portraitPullBack(aspect), 0, 0, old.pos, old.target);
+        expect(across(u, aspect).share).toBeGreaterThanOrEqual(
+          Math.min(across(old, aspect).share, 0.8)
+        );
+      });
+
+  it("lets her fill an iPad held upright far more than the fixed pull-back", () => {
+    const aspect = 744 / 1133;
+    const v = shotView("establishing", ctx(0, true));
+    const old = view([0, 0, 0], [0, 0, 0]);
+    standShot(v, portraitPullBack(aspect), 0, 0, old.pos, old.target);
+    expect(across(old, aspect).share).toBeLessThan(0.6);
+    const { u } = stood(v, aspect, "establishing");
+    expect(across(u, aspect).share).toBeGreaterThan(0.8);
+  });
+
+  it("leaves landscape screens as they were", () => {
+    const v = shotView("establishing", ctx(0, true));
+    for (const aspect of [1, 1.1, 1180 / 820, 844 / 390]) {
+      const f = portraitFit(v, pts, aspect, FOV, PUSH_IN.establishing);
+      expect(f.back).toBe(portraitPullBack(aspect));
+      expect(f.pan).toBe(0);
+    }
+  });
+
+  it("keeps the fixed pull-back for a close shot that crops her by design", () => {
+    const v = shotView("along-hull", ctx(900));
+    for (const aspect of [390 / 844, 744 / 1133]) {
+      const f = portraitFit(v, pts, aspect, FOV, moveReach("along"));
+      expect(f.back).toBe(portraitPullBack(aspect));
+      expect(f.pan).toBe(0);
+    }
+    // Nothing of her above the sea: the same.
+    const f = portraitFit(v, [], 0.5, FOV);
+    expect(f.back).toBe(portraitPullBack(0.5));
+  });
+
+  it("stands as the rig did with the fixed pull-back and no turn", () => {
+    const v = view([200, 30, 150], [0, 10, 0]);
+    const u = view([0, 0, 0], [0, 0, 0]);
+    standShot(v, 1.5, 0, 0, u.pos, u.target);
+    expect(u.pos[0]).toBeCloseTo(300, 9);
+    expect(u.pos[1]).toBe(30);
+    expect(u.pos[2]).toBeCloseTo(225, 9);
+    expect(u.target).toEqual([0, 10, 0]);
   });
 });

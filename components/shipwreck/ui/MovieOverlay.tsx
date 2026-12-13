@@ -4,14 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { movieChapters, type MovieChapter } from "@/lib/shipwreck/movie";
+import MovieControls, { runFrameClock, useIdleShown } from "./MovieControls";
 import {
   stageSpec,
   type PlaybackState,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
+import type { Speed } from "@/lib/shipwreck/types";
 
-/** A card fades in over this long (wall ms)... */
+/**
+ * A card fades in over this long (ms of drawn frames, `runFrameClock`: a
+ * stall in the night's first seconds never eats the card)...
+ */
 export const CHAPTER_IN_MS = 400;
 /** ...stays this long... */
 export const CHAPTER_HOLD_MS = 2500;
@@ -31,6 +36,8 @@ interface MovieOverlayProps {
   /** The scene's runtime (the cut's dip is `CutDip`'s; kept for the
    *  overlay's own per-frame needs). */
   runtime: SceneRuntime;
+  /** A speed chosen on the movie's bar, kept as the player's (the save). */
+  onSpeed?: (speed: Speed) => void;
 }
 
 interface Card extends MovieChapter {
@@ -87,8 +94,10 @@ function chapterCache() {
 }
 
 /**
- * The chapter card playback has just passed (forward motion only: after a
- * seek, nothing stale), or null.
+ * The chapter card playback has just passed (forward motion only), or
+ * null. A seek (the store's `snapId` bumps; or `t` goes back, or jumps on
+ * more than CHAPTER_SEEK_S) drops the card: only a chapter right where it
+ * lands shows (scrubbed back to the very start: the first one again).
  */
 function useChapterCard(store: PlaybackStore): Card | null {
   const [card, setCard] = useState<Card | null>(null);
@@ -98,17 +107,25 @@ function useChapterCard(store: PlaybackStore): Card | null {
     // The last time checked (null: the movie is off). An event right at
     // the time the movie starts (or a seek lands) still counts.
     let lastT: number | null = null;
+    let lastSnap = 0;
     const check = (s: PlaybackState) => {
       if (!s.movie) {
         if (lastT !== null) setCard(null);
         lastT = null;
         return;
       }
-      if (lastT === null) lastT = s.t - 1e-6;
-      else if (s.t < lastT || s.t - lastT > CHAPTER_SEEK_S) {
+      if (lastT === null) {
+        lastT = s.t - 1e-6;
+        lastSnap = s.snapId;
+      } else if (
+        s.snapId !== lastSnap ||
+        s.t < lastT ||
+        s.t - lastT > CHAPTER_SEEK_S
+      ) {
         // Back to the start, a scrub, a new run: drop the card.
         setCard(null);
         lastT = s.t - 1e-6;
+        lastSnap = s.snapId;
       }
       if (!(s.t > lastT) || !s.track) return;
       const list = chaptersOf(s);
@@ -128,7 +145,10 @@ function useChapterCard(store: PlaybackStore): Card | null {
 
 /**
  * The movie's chapter card: fades in, holds, fades out (no fade with
- * reduced motion), then goes.
+ * reduced motion), then goes. Timed on drawn frames (`runFrameClock`), not
+ * wall time: the night's first seconds can stall the page for seconds (the
+ * scene's build, shader compiles), and a wall-clock timer spent the first
+ * card's whole life on frames never drawn (1.49's "Iceberg!" vanished).
  */
 function ChapterCard({
   card,
@@ -140,21 +160,23 @@ function ChapterCard({
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced);
   useEffect(() => {
-    let raf = 0;
-    if (!reduced) raf = requestAnimationFrame(() => setShown(true));
-    const out = setTimeout(
-      () => setShown(false),
-      CHAPTER_IN_MS + CHAPTER_HOLD_MS
-    );
-    const gone = setTimeout(
-      () => onDone(card.id),
-      CHAPTER_IN_MS + CHAPTER_HOLD_MS + (reduced ? 0 : CHAPTER_OUT_MS)
-    );
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(out);
-      clearTimeout(gone);
-    };
+    const id = card.id;
+    let phase: "new" | "in" | "out" = "new";
+    return runFrameClock((ms) => {
+      // From the second frame (the card drawn clear once): fade in.
+      if (phase === "new" && ms > 0) {
+        phase = "in";
+        if (!reduced) setShown(true);
+      }
+      if (phase !== "out" && ms >= CHAPTER_IN_MS + CHAPTER_HOLD_MS) {
+        phase = "out";
+        setShown(false);
+      }
+      if (ms < CHAPTER_IN_MS + CHAPTER_HOLD_MS + (reduced ? 0 : CHAPTER_OUT_MS))
+        return true;
+      onDone(id);
+      return false;
+    });
   }, [card.id, reduced, onDone]);
   const fade = reduced
     ? "transition-none"
@@ -170,6 +192,8 @@ function ChapterCard({
     >
       <p className="text-lg font-semibold tracking-wide text-white/90 sm:text-2xl dark:text-white/90">
         {card.clock}
+        {/* Read as one line: "11:40 PM — Iceberg!" */}
+        <span className="sr-only"> — </span>
       </p>
       <p className="text-5xl font-black leading-tight text-white sm:text-7xl dark:text-white">
         {card.words}
@@ -179,31 +203,45 @@ function ChapterCard({
 }
 
 /**
- * Movie mode's overlay ("Watch the movie"): thin letterbox bars, a big
- * chapter card at each turning point of the night ("11:40 PM — Iceberg!"),
- * and a clear layer over the whole screen: any touch (or Escape) hands the
+ * Movie mode's overlay ("Watch the movie"): letterbox bars (thin in
+ * portrait), a big chapter card at each turning point of the night
+ * ("11:40 PM — Iceberg!"), a slim control bar over the bottom bar
+ * (`MovieControls`: play/pause, speeds, the scrubber; it fades after
+ * CONTROLS_IDLE_MS and a touch on its strip brings it back), and a clear
+ * layer over the rest of the screen: a touch there (or Escape) hands the
  * camera back. Renders nothing while the movie is off.
  */
-export default function MovieOverlay({ store }: MovieOverlayProps) {
+export default function MovieOverlay({ store, onSpeed }: MovieOverlayProps) {
   const movie = useStore(store, (s) => s.movie);
+  if (!movie) return null;
+  return <MovieOn store={store} onSpeed={onSpeed} />;
+}
+
+/** The overlay while the movie plays (its controls start shown). */
+interface MovieOnProps {
+  store: PlaybackStore;
+  onSpeed?: (speed: Speed) => void;
+}
+
+function MovieOn({ store, onSpeed }: MovieOnProps) {
   const card = useChapterCard(store);
   const [doneId, setDoneId] = useState(0);
+  const playing = useStore(store, (s) => s.playing);
+  const [controls, poke] = useIdleShown(playing);
   useEffect(() => {
-    if (!movie) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") store.getState().takeControl();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [movie, store]);
-  if (!movie) return null;
+  }, [store]);
   const live = card && card.id !== doneId ? card : null;
   const stop = () => {
     if (store.getState().movie) store.getState().takeControl();
   };
   return (
     // safe-area-ok: a full-screen layer; its bars pad by the insets and
-    // its only control is the whole screen
+    // its controls (MovieControls) pad by them too
     <div className="absolute inset-0 z-20">
       {/* safe-area-ok: a clear full-screen tap target, no edge controls */}
       <button
@@ -212,6 +250,11 @@ export default function MovieOverlay({ store }: MovieOverlayProps) {
         data-testid="shipwreck-movie-touch"
         className="pointer-events-auto absolute inset-0 h-full w-full cursor-pointer bg-transparent focus:outline-none dark:bg-transparent"
         onPointerDown={stop}
+        onPointerMove={(e) => {
+          // A mouse moving over the picture shows the controls (a finger
+          // can only move after it touched: that already stopped it).
+          if (e.pointerType === "mouse") poke();
+        }}
         onClick={stop}
       />
       <div
@@ -221,19 +264,32 @@ export default function MovieOverlay({ store }: MovieOverlayProps) {
       >
         <div
           data-testid="shipwreck-movie-bar-top"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[calc(8vh+env(safe-area-inset-top))] bg-black dark:bg-black"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[calc(8vh+env(safe-area-inset-top))] bg-black portrait:h-[calc(1.5rem+env(safe-area-inset-top))] dark:bg-black"
         />
         <div
           data-testid="shipwreck-movie-bar-bottom"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(8vh+env(safe-area-inset-bottom))] bg-black dark:bg-black"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(8vh+env(safe-area-inset-bottom))] bg-black portrait:h-[calc(1.5rem+env(safe-area-inset-bottom))] dark:bg-black"
         />
       </div>
       <div
         aria-live="polite"
-        className={`pointer-events-none absolute inset-x-0 bottom-[calc(8vh+env(safe-area-inset-bottom)+1.5rem)] flex justify-center pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]`}
+        data-testid="shipwreck-movie-card-slot"
+        className={`pointer-events-none absolute inset-x-0 flex justify-center pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[bottom] duration-300 motion-reduce:transition-none ${
+          controls
+            ? // Just above the control bar (two rows on a narrow screen).
+              "bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+8.5rem)] sm:bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+5rem)]"
+            : // Just above the bottom letterbox bar.
+              "bottom-[calc(8vh+env(safe-area-inset-bottom)+1.5rem)] portrait:bottom-[calc(3rem+env(safe-area-inset-bottom))]"
+        }`}
       >
         {live && <ChapterCard key={live.id} card={live} onDone={setDoneId} />}
       </div>
+      <MovieControls
+        store={store}
+        shown={controls}
+        onPoke={poke}
+        onSpeed={onSpeed}
+      />
     </div>
   );
 }

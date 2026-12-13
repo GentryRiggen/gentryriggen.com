@@ -219,6 +219,51 @@ describe("slow motion at the big moments, every ship (1.48)", () => {
     expect(effectiveSpeed({ ...run, t: 10, camera: "orbit" }, 1000)).toBe(100);
   });
 
+  it("in movie mode the chosen speed is the base pace: a just-touched speed never skips a window", () => {
+    const tr = track(10000, { brokeAtT: 8000 });
+    const run = { ...movie, track: tr, openings: [hole], hits: [] };
+    const touched = { ...run, speedTouchedAt: 995, movie: true };
+    expect(effectiveSpeed({ ...touched, t: 10 }, 1000)).toBe(1);
+    expect(effectiveSpeed({ ...touched, t: 8000 }, 1000)).toBe(1);
+    // Out of the windows: the pace chosen.
+    expect(effectiveSpeed({ ...touched, t: 3000 }, 1000)).toBe(100);
+    expect(effectiveSpeed({ ...touched, t: 3000, speed: 30 }, 1000)).toBe(30);
+    // Movie off (or not said): the touch still wins, as before.
+    expect(effectiveSpeed({ ...touched, t: 10, movie: false }, 1000)).toBe(100);
+  });
+
+  it("the store: setSpeed and seek keep movie mode; ticks in a window run at ×1 with slowMo on", () => {
+    const store = createPlaybackStore();
+    const tr = track(10000, { brokeAtT: 8000 });
+    store.setState({
+      track: tr,
+      done: true,
+      computedT: 10000,
+      openings: [hole],
+      hits: [],
+      t: 3000,
+    });
+    store.getState().setMovie(true);
+    store.getState().play();
+    store.getState().setSpeed(30, 1000);
+    expect(store.getState().movie).toBe(true);
+    expect(store.getState().camera).toBe("cinematic");
+    store.getState().tick(1, 1000.5);
+    expect(store.getState().t).toBeCloseTo(3030);
+    expect(store.getState().slowMo).toBe(false);
+    store.getState().seek(7990);
+    expect(store.getState().movie).toBe(true);
+    expect(store.getState().camera).toBe("cinematic");
+    // Into the break's window a second after the touch: ×1 all the same.
+    store.getState().tick(1, 1001);
+    expect(store.getState().t).toBeCloseTo(7991);
+    expect(store.getState().slowMo).toBe(true);
+    store.getState().pause();
+    expect(store.getState().movie).toBe(true);
+    store.getState().play();
+    expect(store.getState().movie).toBe(true);
+  });
+
   it("follows a track whose events grow (the runner's live arrays)", () => {
     const tr = track(5000);
     const run = { ...movie, track: tr };
