@@ -13,6 +13,8 @@ import { FOCUS } from "./styles";
 interface RamSeaButtonsProps {
   sea: RamSea;
   onSea: (sea: RamSea) => void;
+  /** A challenge's sea (1.56): the only one on, the other's button off. */
+  locked?: RamSea;
 }
 
 const WORD: Record<RamSea, string> = {
@@ -72,7 +74,11 @@ function FoggyPicture() {
   );
 }
 
-export default function RamSeaButtons({ sea, onSea }: RamSeaButtonsProps) {
+export default function RamSeaButtons({
+  sea,
+  onSea,
+  locked,
+}: RamSeaButtonsProps) {
   return (
     <div
       role="group"
@@ -81,15 +87,17 @@ export default function RamSeaButtons({ sea, onSea }: RamSeaButtonsProps) {
     >
       {RAM_SEAS.map((s) => {
         const on = s === sea;
+        const off = locked !== undefined && s !== locked;
         return (
           <button
             key={s}
             type="button"
             aria-pressed={on}
-            aria-label={SAY[s]}
+            disabled={off}
+            aria-label={off ? `${SAY[s]}. Not in this challenge` : SAY[s]}
             data-testid={`shipwreck-ram-sea-${s}`}
             onClick={() => onSea(s)}
-            className={`flex min-h-16 min-w-24 touch-manipulation flex-col items-center justify-center rounded-2xl border px-2 py-1 text-sm font-semibold leading-tight active:scale-95 ${
+            className={`flex min-h-16 min-w-24 touch-manipulation flex-col items-center justify-center rounded-2xl border px-2 py-1 text-sm font-semibold leading-tight active:scale-95 disabled:opacity-30 ${
               on
                 ? "border-sky-300 bg-sky-500 text-white dark:bg-sky-500"
                 : "border-white/15 bg-slate-900/80 text-slate-200 dark:bg-slate-900/80"

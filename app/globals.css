@@ -10324,9 +10324,28 @@ button:focus-visible {
 .sw-badge {
   animation: sw-badge 1.4s ease-in-out 3;
 }
+/* A challenge's stars pop in one by one on the end card (1.56). */
+@keyframes sw-star-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.25) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sw-star-pop {
+  animation: sw-star-pop 0.45s ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
   .sw-pop-in,
-  .sw-badge {
+  .sw-badge,
+  .sw-star-pop {
     animation: none;
   }
 }

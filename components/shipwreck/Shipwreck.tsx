@@ -46,6 +46,17 @@ import {
 } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import {
+  type ChallengeId,
+  type ChallengeSetup,
+  type Stars,
+  challengeOf,
+  challengeResultOf,
+  isChallengeId,
+  judge,
+  nextChallengeId,
+  startSetupOf,
+} from "@/lib/shipwreck/ram/challenges";
+import {
   foundOf,
   hasRammed,
   hasWalked,
@@ -58,8 +69,10 @@ import {
   withStyled,
   rammerOf,
   shipOf,
+  starsOf,
   whatIfOf,
   withFound,
+  withStars,
   withLivery,
   withRammed,
   withRamAim,
@@ -116,6 +129,7 @@ import { useShipwreckSound } from "./audio/useShipwreckSound";
 import { createSceneRuntime } from "./scene/runtime";
 import DiveHud from "./ui/DiveHud";
 import { sceneHooks } from "./scene/sceneHooks";
+import ChallengeGrid from "./ui/ChallengeGrid";
 import EndCard from "./ui/EndCard";
 import Hud from "./ui/Hud";
 import MovieOverlay, { CutDip } from "./ui/MovieOverlay";
@@ -276,12 +290,22 @@ interface Run {
   choice: WhatIfChoice;
   /** A ram run's rammer and where her bow hit (R19), or null. */
   ram: { kind: ShipId; choice: RamChoice } | null;
+  /** A ship crash challenge's try (1.56): which, and its aim. */
+  challenge: { id: ChallengeId; setup: ChallengeSetup } | null;
   /** Started as "Watch the movie" (Watch again plays it as a movie too). */
   movie: boolean;
   startedAtMs: number;
 }
 
-type Screen = "title" | "editor" | "night" | "lineup";
+type Screen = "title" | "editor" | "night" | "lineup" | "challenges";
+
+/** A challenge being played (1.56) and the aim its screen starts from
+ *  (`n` remounts the aim screen at it). */
+interface ActiveChallenge {
+  id: ChallengeId;
+  aim: ChallengeSetup;
+  n: number;
+}
 
 /**
  * Behind the title and the editor her run is only her opening moment: a
@@ -316,6 +340,18 @@ export default function Shipwreck() {
   const [ramAimAsk, setRamAimAsk] = useState<{ hitId?: string; n: number }>({
     n: 0,
   });
+  // A ship crash challenge being played (1.56): its aim screen and runs
+  // stage its two ships, never the save's choices.
+  const [challenge, setChallenge] = useState<ActiveChallenge | null>(null);
+  const challengeRef = useRef<ActiveChallenge | null>(null);
+  useEffect(() => {
+    challengeRef.current = challenge;
+  });
+  // The last challenge try's stars, for the test hooks (null while one
+  // is playing).
+  const challengeEndRef = useRef<{ id: ChallengeId; stars: Stars } | null>(
+    null
+  );
   const recorded = useRef<number | null>(null);
   const atEnd = useAtStoryEnd(playback);
   // Only whether there is a track: the runner stores a new track object
@@ -353,12 +389,16 @@ export default function Shipwreck() {
   // the first commit the save hook has just loaded it (its effect runs
   // first) but `ship` is still the server snapshot's Titanic, which would
   // build the Titanic once before a saved Lusitania.
+  // A challenge's aim screen stages her (the struck ship) in the Hawke
+  // crash's waters instead.
+  const challengeShip = challenge ? challengeOf(challenge.id)?.target : null;
   useEffect(() => {
     if (!isGame || screen === "night") return;
     const s = playback.getState();
     const now = currentShipwreckSave();
-    const id = shipOf(now);
-    const story = wreckOf(now);
+    const onAim = screen === "editor" && challengeShip;
+    const id = onAim ? challengeShip : shipOf(now);
+    const story = onAim ? "olympic" : wreckOf(now);
     if (
       s.ship !== id ||
       stageStory(s) !== story ||
@@ -373,7 +413,7 @@ export default function Shipwreck() {
     }
     s.pause();
     s.setCamera("cinematic");
-  }, [isGame, screen, ship, wreck]);
+  }, [isGame, screen, ship, wreck, challengeShip]);
 
   const shipRef = useRef(ship);
   const wreckRef = useRef(wreck);
@@ -428,11 +468,17 @@ export default function Shipwreck() {
   const startRun = useCallback(
     (mode: RunMode, choice: WhatIfChoice, asMovie = false) => {
       const s = playback.getState();
-      const id = shipRef.current;
-      const story = wreckRef.current;
+      // A challenge (1.56): its two ships in the Hawke crash's waters,
+      // whatever the title has chosen.
+      const active = challengeRef.current;
+      const ch = active ? (challengeOf(active.id) ?? null) : null;
+      const id = ch ? ch.target : shipRef.current;
+      const story: WreckId = ch ? "olympic" : wreckRef.current;
       // Ram mode (R19): her holes worked out from the blow, the default hit
       // for the real run, the What if's hit, side and way otherwise.
-      const kind = ramRammer(id, story, rammerOf(saveRef.current));
+      const kind = ch
+        ? ch.rammer
+        : ramRammer(id, story, rammerOf(saveRef.current));
       // The aim (2.0): the defaults (square on, full speed) are left out.
       const ramAngle =
         choice.ramAngleDeg === undefined
@@ -441,10 +487,10 @@ export default function Shipwreck() {
       const ramSpeed: RamSpeed = isRamSpeed(choice.ramSpeed)
         ? choice.ramSpeed
         : "full";
-      // The sea (2.0): the What if's; the real afternoon is the Hawke's.
-      const ramSea: RamSea = isRamSea(choice.ramSea)
-        ? choice.ramSea
-        : "olympic";
+      // The sea (2.0): the What if's; the real afternoon is the Hawke's;
+      // a challenge's own, when it locks one.
+      const ramSea: RamSea =
+        ch?.sea ?? (isRamSea(choice.ramSea) ? choice.ramSea : "olympic");
       const ramChoice: RamChoice =
         kind && mode === "whatif"
           ? {
@@ -597,9 +643,11 @@ export default function Shipwreck() {
       trackStart(mode, mode === "real" ? 0 : choice.ids.length, id);
       update((v) =>
         // A ship crash played: its card's "New!" goes (1.34.1). Its What
-        // if's aim and sea are kept for the next one (2.0), on any ship.
+        // if's aim and sea are kept for the next one (2.0), on any ship;
+        // a challenge's are its own (1.56).
         ram
-          ? mode === "whatif" &&
+          ? !ch &&
+            mode === "whatif" &&
             (choice.ramAngleDeg !== undefined ||
               choice.ramSpeed !== undefined ||
               choice.ramSea !== undefined)
@@ -627,10 +675,27 @@ export default function Shipwreck() {
         holes,
         choice: { ...choice, ids: [...choice.ids] },
         ram,
+        challenge:
+          ch && ram
+            ? {
+                id: ch.id,
+                setup: {
+                  ...(ram.choice.hitCompartmentId
+                    ? { hitCompartmentId: ram.choice.hitCompartmentId }
+                    : {}),
+                  side: choice.ramSide ?? "starboard",
+                  stopped: choice.ramStopped === true,
+                  angleDeg: ramAngle,
+                  speed: ramSpeed,
+                  sea: ramSea,
+                },
+              }
+            : null,
         movie: asMovie,
         startedAtMs: Date.now(),
       }));
       recorded.current = null;
+      challengeEndRef.current = null;
       setEndDismissed(false);
       setNewEnding(false);
       setScreen("night");
@@ -716,6 +781,13 @@ export default function Shipwreck() {
         ...v,
         seen: { ...v.seen, endings: [...v.seen.endings, outcome] },
       }));
+    // A challenge's try (1.56): its stars, the best of them kept.
+    const ch = run.challenge ? challengeOf(run.challenge.id) : undefined;
+    if (ch && run.challenge) {
+      const stars = judge(ch, run.challenge.setup, challengeResultOf(tr));
+      challengeEndRef.current = { id: ch.id, stars };
+      if (stars > 0) update((v) => withStars(v, ch.id, stars));
+    }
     persist();
   }, [atEnd, run, update, persist]);
 
@@ -763,8 +835,27 @@ export default function Shipwreck() {
 
   const goTitle = useCallback(() => {
     leaveNight();
-    setScreen("title");
+    // A challenge's run goes back to the challenges (1.56).
+    if (challengeRef.current) {
+      setChallenge(null);
+      setScreen("challenges");
+    } else setScreen("title");
   }, [leaveNight]);
+  /** Opens a challenge's aim screen at `aim` (its start when missing). */
+  const openChallenge = useCallback(
+    (id: ChallengeId, aim?: ChallengeSetup) => {
+      const c = challengeOf(id);
+      if (!c) return;
+      leaveNight();
+      setChallenge((now) => ({
+        id,
+        aim: aim ?? startSetupOf(c),
+        n: (now?.n ?? 0) + 1,
+      }));
+      setScreen("editor");
+    },
+    [leaveNight]
+  );
   const goEditor = useCallback(() => {
     leaveNight();
     setScreen("editor");
@@ -934,6 +1025,29 @@ export default function Shipwreck() {
           if (!s.done || !s.track) return null;
           return s.ram ? ramOutcomeOf(s.track) : outcomeOf(s.track);
         },
+        openChallenge: (id) => {
+          if (isChallengeId(id)) openChallenge(id);
+        },
+        playChallenge: (aim) => {
+          if (!challengeRef.current) return;
+          startRun("whatif", {
+            ids: aim.hitCompartmentId ? [aim.hitCompartmentId] : [],
+            ...(aim.side === "port" || aim.side === "starboard"
+              ? { ramSide: aim.side }
+              : {}),
+            ...(aim.stopped === true ? { ramStopped: true } : {}),
+            ...(typeof aim.angleDeg === "number" &&
+            Number.isFinite(aim.angleDeg)
+              ? { ramAngleDeg: aim.angleDeg }
+              : {}),
+            ramSpeed: isRamSpeed(aim.speed)
+              ? aim.speed
+              : (challengeOf(challengeRef.current.id)?.startSpeed ?? "full"),
+            ...(isRamSea(aim.sea) ? { ramSea: aim.sea } : {}),
+          });
+        },
+        challengeStars: () => ({ ...currentShipwreckSave().stars }),
+        getChallengeEnd: () => challengeEndRef.current,
         setLivery: (id) => {
           const own = getShip(playback.getState().ship);
           if (own.liveries?.some((l) => l.id === id)) chooseLivery(id);
@@ -960,6 +1074,7 @@ export default function Shipwreck() {
     pickWreck,
     chooseLivery,
     chooseRammer,
+    openChallenge,
     update,
     runtime,
   ]);
@@ -1033,6 +1148,14 @@ export default function Shipwreck() {
   if (isModelView && ModelViewer) return <ModelViewer hooksRef={modelHooks} />;
   if (isSceneView && SceneCheck) return <SceneCheck runtime={runtime} />;
 
+  // The challenge being played (its aim screen) and the one the run on
+  // the stage tried (its end card).
+  const activeChallenge = challenge
+    ? (challengeOf(challenge.id) ?? null)
+    : null;
+  const runChallenge = run?.challenge
+    ? (challengeOf(run.challenge.id) ?? null)
+    : null;
   // At the end the run is done, so the track no longer changes.
   const endTrack = showEnd && hasTrack ? playback.getState().track : null;
   const runRam = run?.ram ?? null;
@@ -1149,6 +1272,7 @@ export default function Shipwreck() {
           }
           onWhatIf={() => setScreen("editor")}
           onLineUp={() => setScreen("lineup")}
+          onChallenges={() => setScreen("challenges")}
           livery={savedLivery}
           onLivery={chooseLivery}
           style={savedStyle}
@@ -1157,7 +1281,47 @@ export default function Shipwreck() {
           onStyledSeen={onStyledSeen}
         />
       )}
-      {screen === "editor" && (
+      {screen === "challenges" && (
+        <ChallengeGrid
+          starsOf={(id) => starsOf(save, id)}
+          onPick={(id) => openChallenge(id)}
+          onBack={() => {
+            setChallenge(null);
+            setScreen("title");
+          }}
+        />
+      )}
+      {screen === "editor" && activeChallenge && challenge && (
+        <WhatIfEditor
+          key={`challenge:${challenge.id}#${challenge.n}`}
+          spec={specFor(activeChallenge.target, "olympic")}
+          initial={{ ids: [] }}
+          rammer={activeChallenge.rammer}
+          ramAim={{
+            angleDeg: challenge.aim.angleDeg,
+            speed: challenge.aim.speed,
+            sea: challenge.aim.sea,
+            side: challenge.aim.side,
+            stopped: challenge.aim.stopped,
+            ...(challenge.aim.hitCompartmentId
+              ? { hitCompartmentId: challenge.aim.hitCompartmentId }
+              : {}),
+          }}
+          challenge={{
+            title: activeChallenge.title,
+            lead: activeChallenge.lead,
+            stars: activeChallenge.stars.map((r) => r.words),
+            best: starsOf(save, activeChallenge.id),
+            ...(activeChallenge.sea ? { sea: activeChallenge.sea } : {}),
+          }}
+          onBack={() => {
+            setChallenge(null);
+            setScreen("challenges");
+          }}
+          onGo={(choice) => startRun("whatif", choice)}
+        />
+      )}
+      {screen === "editor" && !activeChallenge && (
         <WhatIfEditor
           key={`${ship}>${wreck}<${ramKind ?? "hawke"}#${ramAimAsk.n}`}
           spec={spec}
@@ -1245,6 +1409,24 @@ export default function Shipwreck() {
           }
           onWatchAgain={() => startRun(run!.mode, run!.choice, run!.movie)}
           onWhatIf={goEditor}
+          challenge={
+            runChallenge
+              ? {
+                  stars: endTrack
+                    ? judge(
+                        runChallenge,
+                        run!.challenge!.setup,
+                        challengeResultOf(endTrack)
+                      )
+                    : 0,
+                  goals: runChallenge.stars.map((r) => r.words),
+                  hint: runChallenge.hint,
+                  onTryAgain: () =>
+                    openChallenge(runChallenge.id, run!.challenge!.setup),
+                  onNext: () => openChallenge(nextChallengeId(runChallenge.id)),
+                }
+              : undefined
+          }
         />
       )}
       {isUpdateReady && (

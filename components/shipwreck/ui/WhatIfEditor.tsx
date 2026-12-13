@@ -156,6 +156,22 @@ interface WhatIfEditorProps {
     speed: RamSpeed;
     sea?: RamSea;
     hitCompartmentId?: string;
+    /** The struck side to start from (missing: starboard). */
+    side?: "port" | "starboard";
+    /** Start with her stopped (missing: moving). */
+    stopped?: boolean;
+  };
+  /**
+   * A ship crash challenge (1.56, ram mode only): its words head the
+   * screen with its three stars' goals (`best` of them already won), and
+   * a locked sea leaves the other sea's button off.
+   */
+  challenge?: {
+    title: string;
+    lead: string;
+    stars: readonly string[];
+    best: number;
+    sea?: RamSea;
   };
 }
 
@@ -516,6 +532,7 @@ export default function WhatIfEditor({
   onGo,
   rammer,
   ramAim,
+  challenge,
 }: WhatIfEditorProps) {
   // Ram mode (R12): another ship bumps into her in the Hawke crash.
   const ram = rammer !== undefined && spec.cause === "collision";
@@ -546,8 +563,8 @@ export default function WhatIfEditor({
   const hasPortholes = torpedo && (spec.portholes?.length ?? 0) > 0;
   const helpId = useId();
   // Ram mode's sea (2.0): starts from the save's.
-  const [ramSea, setRamSea] = useState<RamSea>(() =>
-    isRamSea(ramAim?.sea) ? ramAim.sea : "olympic"
+  const [ramSea, setRamSea] = useState<RamSea>(
+    () => challenge?.sea ?? (isRamSea(ramAim?.sea) ? ramAim.sea : "olympic")
   );
   const words = ram ? ramWordsOf(spec, rammer, ramSea) : wordsOf(spec);
   const spots = useMemo(() => whatIfSpots(spec), [spec]);
@@ -614,8 +631,10 @@ export default function WhatIfEditor({
       ? asked
       : defaultRamCompartmentId(spec);
   });
-  const [ramSide, setRamSide] = useState<"port" | "starboard">("starboard");
-  const [ramStopped, setRamStopped] = useState(false);
+  const [ramSide, setRamSide] = useState<"port" | "starboard">(
+    () => ramAim?.side ?? "starboard"
+  );
+  const [ramStopped, setRamStopped] = useState(() => ramAim?.stopped === true);
   // Snapped as the picture snaps it, so the picture, its preview and the
   // run agree (a saved or hooked 37° is 35° everywhere).
   const [ramAngle, setRamAngle] = useState(() =>
@@ -815,19 +834,71 @@ export default function WhatIfEditor({
       <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label="Back to the title"
+          aria-label={
+            challenge ? "Back to the challenges" : "Back to the title"
+          }
           onClick={onBack}
           className={ROUND}
         >
           <Icon name="back" className="size-8" />
         </button>
         <div className="min-w-0">
-          <h1 className="text-3xl font-semibold text-white sm:text-4xl">
-            What if?
+          <h1
+            className={
+              challenge
+                ? "text-xl font-semibold leading-tight text-white sm:text-3xl"
+                : "text-3xl font-semibold text-white sm:text-4xl"
+            }
+          >
+            {challenge ? challenge.title : "What if?"}
           </h1>
-          <p className="text-base text-slate-300 sm:text-lg">{words.lead}</p>
+          <p className="text-base text-slate-300 sm:text-lg">
+            {challenge ? challenge.lead : words.lead}
+          </p>
         </div>
       </div>
+      {challenge && (
+        // The three stars' goals: what to do, and what is already won.
+        <ol
+          aria-label="Stars to win"
+          data-testid="shipwreck-challenge-goals"
+          className="mt-2 flex flex-wrap justify-center gap-2"
+        >
+          {challenge.stars.map((goal, i) => {
+            const won = i < challenge.best;
+            return (
+              <li
+                key={goal}
+                data-won={won}
+                className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold sm:text-base ${
+                  won
+                    ? "border-amber-300/60 bg-amber-300/20 text-amber-50"
+                    : "border-white/15 bg-slate-900/80 text-slate-100"
+                }`}
+              >
+                <span
+                  role="img"
+                  aria-label={`${i + 1} ${i === 0 ? "star" : "stars"}${won ? ", won" : ""}:`}
+                  className="inline-flex"
+                >
+                  {Array.from({ length: i + 1 }, (_, k) => (
+                    <Icon
+                      key={k}
+                      name="star"
+                      className={`size-5 ${
+                        won
+                          ? "fill-amber-300 text-amber-300"
+                          : "fill-transparent text-amber-300"
+                      }`}
+                    />
+                  ))}
+                </span>
+                {goal}
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
       <div
         className={`mx-auto flex w-full flex-1 flex-col justify-center gap-3 py-3 sm:gap-4 sm:py-4 ${
@@ -1245,7 +1316,11 @@ export default function WhatIfEditor({
               speed={ramSpeed}
               onSpeed={setRamSpeed}
             />
-            <RamSeaButtons sea={ramSea} onSea={setRamSea} />
+            <RamSeaButtons
+              sea={ramSea}
+              onSea={setRamSea}
+              locked={challenge?.sea}
+            />
           </div>
         )}
 
