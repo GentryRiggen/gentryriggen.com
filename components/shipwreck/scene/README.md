@@ -1668,7 +1668,8 @@ through `doriaShownAt`.
 - **Numbers** (high tier, `e2e/perf.spec.ts`): `shipwreck-doria-hit`
   (1.5 s after the blow, both ships as full models, the Stockholm's bow
   crushed) 78 draws and 308,559 triangles (the Empress's blow 62 and
-  199k with the Storstad's stand-in; the Heritage's 68 and 392k);
+  199k with the Storstad's stand-in, 77 and 241k with her medium-detail
+  model since 1.53; the Heritage's 68 and 392k);
   `shipwreck-stockholm-hit` (the Stockholm's own story, the Doria the
   rammer) 78 and 306,063; `shipwreck-doria-ile` (2:20 AM, her boats out
   and the Île de France lit) 61 and 196,835. The sim's whole run is done

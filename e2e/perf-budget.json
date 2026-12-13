@@ -172,8 +172,8 @@
     "triangles": 167889
   },
   "shipwreck-ram-hit": {
-    "calls": 74,
-    "triangles": 298227
+    "calls": 98,
+    "triangles": 375827
   },
   "shipwreck-icon": {
     "calls": 48,
@@ -192,8 +192,8 @@
     "triangles": 98279
   },
   "shipwreck-empress-hit": {
-    "calls": 62,
-    "triangles": 198651
+    "calls": 77,
+    "triangles": 240921
   },
   "shipwreck-heritage-hit": {
     "calls": 68,
