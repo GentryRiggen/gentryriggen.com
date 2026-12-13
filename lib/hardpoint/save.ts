@@ -48,6 +48,11 @@ export interface Settings {
    * the first battle). Added in 0.5.0: older saves read it as false.
    */
   seenHowTo: boolean;
+  /**
+   * Commanders talk in battle (speech bubbles). Added in 0.8.0: missing
+   * reads as on, so older saves need no migration.
+   */
+  isChatterOn: boolean;
 }
 
 export interface SaveData {
@@ -64,7 +69,7 @@ export function emptySave(): SaveData {
   return {
     v: 1,
     schema: SAVE_SCHEMA,
-    settings: { isQuickEnemy: false, seenHowTo: false },
+    settings: { isQuickEnemy: false, seenHowTo: false, isChatterOn: true },
     best: null,
     runsStarted: 0,
     runsWon: 0,
@@ -354,6 +359,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       settings: {
         isQuickEnemy: settings.isQuickEnemy === true,
         seenHowTo: settings.seenHowTo === true,
+        isChatterOn: settings.isChatterOn !== false,
       },
       best: parseRecord(raw.best),
       runsStarted: int(raw.runsStarted, 0, BIG, 0),
@@ -460,6 +466,7 @@ export function salvageScraps(raw: unknown, text: string): SaveData {
       settings: {
         isQuickEnemy: /"isQuickEnemy"\s*:\s*true/.test(text),
         seenHowTo: /"seenHowTo"\s*:\s*true/.test(text),
+        isChatterOn: !/"isChatterOn"\s*:\s*false/.test(text),
       },
     };
   }
@@ -469,6 +476,7 @@ export function salvageScraps(raw: unknown, text: string): SaveData {
     settings: {
       isQuickEnemy: settings.isQuickEnemy === true,
       seenHowTo: settings.seenHowTo === true,
+      isChatterOn: settings.isChatterOn !== false,
     },
     best: parseRecord(fields.best),
     runsStarted: int(fields.runsStarted, 0, BIG, 0),

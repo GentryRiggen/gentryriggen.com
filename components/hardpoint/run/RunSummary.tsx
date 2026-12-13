@@ -2,6 +2,7 @@ import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
 import { commanderAt, recordOf } from "@/lib/hardpoint/run/run";
 import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
 import MechArt from "../battle/MechArt";
+import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -89,10 +90,19 @@ export default function RunSummary({
               : "bg-gradient-to-b from-[#c9d4da] to-[#7b8a96] ring-[#b91c1c]"
           }`}
         >
-          <MechArt
-            unit={isWin ? "artillery" : lostTo.signature}
-            className={`w-20 ${isWin ? "" : "-scale-x-100 opacity-80"}`}
-          />
+          {isWin ? (
+            <MechArt unit="artillery" className="w-20" />
+          ) : (
+            <span
+              className={`absolute inset-0 block overflow-hidden rounded-3xl ${PORTRAIT_TILE[lostTo.id]}`}
+            >
+              <Portrait
+                id={lostTo.id}
+                expression="gloat"
+                className={PORTRAIT_FILL}
+              />
+            </span>
+          )}
         </div>
         <div className="hp-rise">
           <h1

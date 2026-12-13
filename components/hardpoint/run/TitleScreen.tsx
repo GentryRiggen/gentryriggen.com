@@ -4,6 +4,7 @@ import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
 import type { SaveNotice } from "@/lib/hardpoint/save";
 import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
+import { hardpointChannels } from "../audio/sound";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -21,11 +22,49 @@ interface TitleScreenProps {
   /** Something to say about the save (reset, repaired, can't save). */
   notice?: SaveNotice | null;
   isQuickEnemy: boolean;
+  /** Commanders talk in battle. */
+  isChatterOn: boolean;
   onNewRun: () => void;
   onContinue: () => void;
   onAbandon: () => void;
   onHowTo: () => void;
   onToggleQuick: () => void;
+  onToggleChatter: () => void;
+}
+
+interface SwitchProps {
+  label: string;
+  isOn: boolean;
+  testId: string;
+  onToggle: () => void;
+}
+
+/** A setting's on/off switch. */
+function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isOn}
+      data-testid={testId}
+      onClick={onToggle}
+      className="flex min-h-11 touch-manipulation items-center justify-between gap-2 rounded-xl px-2 text-sm font-semibold text-[#e6edf0]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+    >
+      {label}
+      <span
+        aria-hidden="true"
+        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
+          isOn ? "bg-[#d97706]" : "bg-[#334155]"
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[#e6edf0] transition-transform ${
+            isOn ? "translate-x-4" : ""
+          }`}
+        />
+      </span>
+    </button>
+  );
 }
 
 function bestLine(best: RunRecord): string {
@@ -56,12 +95,15 @@ export default function TitleScreen({
   best,
   notice = null,
   isQuickEnemy,
+  isChatterOn,
   onNewRun,
   onContinue,
   onAbandon,
   onHowTo,
   onToggleQuick,
+  onToggleChatter,
 }: TitleScreenProps) {
+  const isSoundOn = hardpointChannels.effects.useValue();
   const isOngoing = !!run && run.phase !== "over";
   return (
     <>
@@ -148,28 +190,26 @@ export default function TitleScreen({
           >
             How to play
           </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isQuickEnemy}
-            data-testid="hp-quick"
-            onClick={onToggleQuick}
-            className="flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-xl text-sm font-semibold text-[#e6edf0]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
-          >
-            Quick enemy turns
-            <span
-              aria-hidden="true"
-              className={`relative h-6 w-10 rounded-full transition-colors ${
-                isQuickEnemy ? "bg-[#d97706]" : "bg-[#334155]"
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[#e6edf0] transition-transform ${
-                  isQuickEnemy ? "translate-x-4" : ""
-                }`}
-              />
-            </span>
-          </button>
+          <div className="flex flex-col">
+            <Switch
+              label="Quick enemy turns"
+              isOn={isQuickEnemy}
+              testId="hp-quick"
+              onToggle={onToggleQuick}
+            />
+            <Switch
+              label="Commander chatter"
+              isOn={isChatterOn}
+              testId="hp-chatter"
+              onToggle={onToggleChatter}
+            />
+            <Switch
+              label="Sound"
+              isOn={isSoundOn}
+              testId="hp-sound"
+              onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
+            />
+          </div>
         </div>
         {isLoaded && notice && (
           <p

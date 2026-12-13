@@ -1,6 +1,6 @@
 import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
 import type { RunState } from "@/lib/hardpoint/run/types";
-import MechArt from "../battle/MechArt";
+import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -84,16 +84,19 @@ export default function Ladder({
                 } ${commander.isBoss && state !== "current" ? "border-[#7f1d1d]" : ""}`}
               >
                 <span
-                  className={`relative grid size-11 shrink-0 place-items-center rounded-xl ${
+                  className={`relative block size-11 shrink-0 rounded-xl ${
                     state === "locked"
                       ? "bg-[#1f2731]"
-                      : "bg-gradient-to-b from-[#f2f6f8] to-[#c9d4da]"
+                      : PORTRAIT_TILE[commander.id]
                   }`}
                 >
-                  <MechArt
-                    unit={commander.signature}
-                    className={`w-9 -scale-x-100 ${state === "locked" ? "opacity-30 brightness-0 invert" : ""}`}
-                  />
+                  <span className="absolute inset-0 block overflow-hidden rounded-xl">
+                    <Portrait
+                      id={commander.id}
+                      expression={state === "done" ? "defeated" : "smug"}
+                      className={`${PORTRAIT_FILL} ${state === "locked" ? "opacity-30 brightness-0 invert" : ""}`}
+                    />
+                  </span>
                   {state === "done" && (
                     <span className="absolute -right-1.5 -bottom-1.5 grid size-5 place-items-center rounded-full border-2 border-[#1a1408] bg-[#22c55e] text-xs font-black text-[#052e16]">
                       ✓

@@ -18,6 +18,9 @@ describe("How to play", () => {
     fireEvent.click(screen.getByTestId("hp-new-run"));
     expect(screen.queryByTestId("hp-howto")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-fight"));
+    // The commander's entrance first; the guide waits for it.
+    expect(screen.queryByTestId("hp-howto")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-entrance"));
     expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("hp-howto-close"));
@@ -71,6 +74,7 @@ describe("How to play", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-new-run"));
     fireEvent.click(screen.getByTestId("hp-fight"));
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     fireEvent.click(screen.getByTestId("hp-howto-close"));
     const round = stored().run.battle.round;
     fireEvent.click(screen.getByTestId("hp-help"));
