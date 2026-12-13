@@ -43,11 +43,11 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `AI vs AI: first player wins ${(rate * 100).toFixed(1)}%, median ${median(rounds)} rounds, max ${Math.max(...rounds)}`
     );
-    expect(rate).toBeGreaterThanOrEqual(0.35);
-    expect(rate).toBeLessThanOrEqual(0.65);
+    expect(rate).toBeGreaterThanOrEqual(0.4);
+    expect(rate).toBeLessThanOrEqual(0.6);
   });
 
-  it("AI beats a random-move bot at least 80% of the time", () => {
+  it("AI beats a random-move bot at least 95% of the time", () => {
     const rounds: number[] = [];
     let aiWins = 0;
     for (let seed = 1; seed <= GAMES; seed += 1) {
@@ -67,7 +67,7 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `AI vs random: AI wins ${(rate * 100).toFixed(1)}%, median ${median(rounds)} rounds`
     );
-    expect(rate).toBeGreaterThanOrEqual(0.8);
+    expect(rate).toBeGreaterThanOrEqual(0.95);
   });
 
   it("AI vs AI with the new mechs: still near even, and games end", () => {
@@ -86,8 +86,8 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `AI vs AI, new mechs: first player wins ${(rate * 100).toFixed(1)}%, median ${median(rounds)} rounds`
     );
-    expect(rate).toBeGreaterThanOrEqual(0.35);
-    expect(rate).toBeLessThanOrEqual(0.65);
+    expect(rate).toBeGreaterThanOrEqual(0.4);
+    expect(rate).toBeLessThanOrEqual(0.6);
   });
 
   it("the new-mech deck against the starter deck, each side half the time", () => {
@@ -105,5 +105,8 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `New-mech deck vs starter: ${((mixedWins / GAMES) * 100).toFixed(1)}%`
     );
+    // The AI plays the new mechs below the starter's (it values the
+    // information they win poorly), but a broken unit would sink this.
+    expect(mixedWins / GAMES).toBeGreaterThanOrEqual(0.2);
   });
 });
