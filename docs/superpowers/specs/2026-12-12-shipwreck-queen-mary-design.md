@@ -99,6 +99,8 @@ crest, period 13 s (ours, 12–15 s: a steep winter North Atlantic wave
 that breaks), from her starboard beam (ours: the side is not recorded;
 she heels to port). Her storm around it: a winter gale, Hs 8 m (ours,
 6–10 m: a 28 m wave is a rogue at over twice Hs), 12 s, 45 kn wind.
+The wind heels her too (`heel.wind`, as the Concordia's: about
+7,200 m² of her side, lever 16.8 m, C_d 1.0): about 2° to port.
 
 R4. **The blow (physics with stated inputs; `wave.blow`, new).** A
 breaking crest's slam on her side [GODA] [WO], on the relative normal

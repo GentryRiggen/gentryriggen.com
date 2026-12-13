@@ -4202,14 +4202,17 @@ goes over at about 10:30 PM; the sea cocks sit her down upright (6.9°).
 
 Nothing tuned: the blow's inputs are the published model's [GODA] [WO]
 and the ranges' middles, with the slam on the relative speed; her load
-is R2's. Her real run: the blow at 4.7 s shown (the group locked onto
-the sea's crest), her peak 39.4° to port 4.1 s later, then 15.3° to
-starboard at 19.9 s, 4.8° to port at 32.9 s, 1.5° at 46.3 s; within 5°
-for good 20.7 s after the wave, and `rideOut` ends it "floated" at
-244.8 s. The reported peak is "about 52°" [WP-RW]; the inputs were not
-moved toward it.
+is R2's; the gale's wind (`heel.wind`, 45 kn on her starboard beam,
+about 7,200 m² of her side, R3) lists her about 2° to port before the
+wave. Her real run: the blow at 4.7 s shown (the group locked onto the
+sea's crest), her peak 40.7° to port 4.0 s later; within 5° for good
+32.1 s after the wave (her steady 2° list keeps her rolls a little
+longer over 5°), and `rideOut` ends it "floated" at 244.8 s. The
+reported peak is "about 52°" [WP-RW]; the inputs were not moved toward
+it. Without the wind she peaks at 39.4°.
 
-Each input at its range's ends (peak heel, to port):
+Each input at its range's ends (peak heel to port, measured without the
+wind; the wind adds about 1.3° to each):
 
 | Case                         | Peak  |
 | ---------------------------- | ----- |
@@ -4227,8 +4230,8 @@ Each input at its range's ends (peak heel, to port):
 
 The peak grows with the impulse, less than linearly now (the relative
 speed takes more of a bigger blow); KG barely moves it. Without her
-soldiers she heels 39.0°: the blow's half second is too short for her
-stability to matter; her inertia sets the peak.
+soldiers she heels 40.1° (with the wind): the blow's half second is too
+short for her stability to matter; her inertia sets the peak.
 
 ### The Queen Mary's crossovers
 

@@ -449,6 +449,24 @@ export const MARY_BLOW = {
   fadeS: 5,
 };
 
+/**
+ * The gale's wind on her side (R3, physics with stated inputs: `heel.wind`,
+ * as the Concordia's): 45 kn from her starboard beam, the same side as the
+ * wave, on her side's area above the water (ours, from her profile: the
+ * hull's 300 m × 17 m over the water, the three tiers of houses and the
+ * three funnels, about 7,200 m²), its centre about 11 m over the water,
+ * so 16.8 m over the middle of her side under water (11 m + half her
+ * 11.5 m draught), C_d 1.0 (the Concordia's). It heels her about 2° to
+ * port before the wave comes.
+ */
+export const MARY_WIND = {
+  fromDeg: -90,
+  kn: 45,
+  areaM2: 7200,
+  leverM: 16.8,
+  cd: 1.0,
+};
+
 export const mary: ShipSpec = {
   id: "mary",
   name: "Queen Mary",
@@ -488,6 +506,7 @@ export const mary: ShipSpec = {
   // The wave reaches her a minute into her story (R6).
   preRollS: 60,
   storm: STORM,
+  heel: { wind: MARY_WIND },
   wave: {
     group: { t: 0, heightM: 28, count: 1, periodS: 13, dirDeg: 90 },
     blow: MARY_BLOW,
