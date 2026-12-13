@@ -124,6 +124,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "Her real Swedish American Line colours in 1956: all white, with a yellow funnel.",
   "polaris-1912":
     "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
+  "colours-1628":
+    "Her colours when she was new, as the museum's experts worked them out from tiny bits of paint left on her carvings: oak, red, and about 500 carved sculptures painted in bright colours, some with gold.",
+  "museum-today":
+    "How she looks in the Vasa Museum today: her paint has gone, and her oak turned dark brown in her 333 years under the water.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -991,6 +995,97 @@ const CRUSHED_TIME_LINE =
  * letting her go. Everyone survived (R6). Her What if "The ice lets go"
  * (R8): no squeeze, out along a lead into open water.
  */
+/**
+ * The wind's cards (the Vasa's afternoon, or a ship in it; her R10): her
+ * open gunports, the 30 men's test, her four sails of ten, the ship that
+ * sank before she left the harbour. Facts from her spec's table ([WP],
+ * [VM-ACC]); a ship in her place is told only what the wind does.
+ */
+function gustHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "vasa";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: own
+          ? [
+              "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+              "Nothing broke her hull. When the wind leaned her far enough, the sea poured in through her open gunports: the square holes her cannons fired through.",
+            ]
+          : [
+              "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+              "Nothing breaks her hull here: only if the wind leaned her far enough could the sea come in.",
+            ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down.",
+          "The wind pushes on her side, so she leans over more than she tips forward.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: own
+          ? [
+              "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+              "The wind pushes on her tall sails and leans her over. Heavy weight low down stands a ship back up, and she had too little.",
+              "Before she sailed, 30 men ran back and forth across her deck to test her. She rocked so much that the test was stopped after only three runs.",
+            ]
+          : [
+              "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+              "With no sails up, the gusts push only on her hull and lean her a little. The Vasa's tall sails caught much more wind.",
+            ],
+      };
+    case "power":
+      return own
+        ? {
+            title: "Power",
+            lines: [
+              "She had no engines and no electricity: it was 1628. The wind in her sails moved her.",
+              "She had ten sails. Only four of them were up that afternoon.",
+            ],
+          }
+        : {
+            title: "Power",
+            now: frame ? powerText(frame) : undefined,
+            lines: ["How much of her lights and machinery still have power."],
+          };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "In 1628 the brand-new Swedish warship Vasa set off from Stockholm on her very first voyage. Two gusts of wind leaned her over, and she sank before she had even left the harbour."
+            : `In 1628 the warship Vasa sank in Stockholm harbour when gusts of wind leaned her over. Here the ${ship.name} is in her place.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes: ×1 is real time. The first gust comes half a minute in.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          own
+            ? "The camera button picks a view: her poop deck, where her captain stood, the stern, under the water, or the movie camera."
+            : "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
 function crushedHelp(
   topic: HelpTopic,
   frame: SimFrame | null,
@@ -1384,6 +1479,7 @@ export function helpFor(
       : fireHelp(topic, frame, ship);
   if (ship.cause === "adrift") return adriftHelp(topic, frame, ship);
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
+  if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);

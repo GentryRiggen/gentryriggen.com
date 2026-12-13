@@ -2857,5 +2857,86 @@
   ],
   "fitzgerald/mary/listing/gale-heel/40": [351.222, 30, -73.538, 30, 22, 12],
   "fitzgerald/mary/broken/gale-roll/2400": [-330.993, 40, 173.815, 30, 20, 12],
-  "fitzgerald/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12]
+  "fitzgerald/mary/afloat/gale-on/40": [-178.601, 90, 444.303, 30, 20, 12],
+  "vasa/vasa/listing/vasa-sail/2400": [160.212, 20, 90.643, 23.78, 16, 10.855],
+  "vasa/vasa/broken/vasa-gust/40": [-78.769, 50, -43.401, 44.078, 4, 40.316],
+  "vasa/vasa/afloat/vasa-ports/2400": [53.306, 3.2, -37.728, 25.482, 5, 8.596],
+  "vasa/vasa/listing/vasa-over/40": [158.574, 26, 64.618, 28.052, 3, -1.864],
+  "vasa/vasa/broken/vasa-gone/2400": [123.778, 14, 69.496, 30, 12, 12],
+  "titanic/vasa/afloat/vasa-sail/40": [
+    323.931, 24.8, 186.39, 23.78, 16, 10.855
+  ],
+  "titanic/vasa/listing/vasa-gust/2400": [
+    -226.185, 105.2, -143.863, 44.078, 4, 40.316
+  ],
+  "titanic/vasa/broken/vasa-ports/40": [86.695, 3.2, -93.315, 25.482, 5, 8.596],
+  "titanic/vasa/afloat/vasa-over/2400": [
+    315.202, 53.6, 144.396, 28.052, 3, -1.864
+  ],
+  "titanic/vasa/listing/vasa-gone/40": [236.311, 16.4, 138.49, 30, 12, 12],
+  "carpathia/vasa/broken/vasa-sail/2400": [
+    323.931, 24.8, 186.39, 23.78, 16, 10.855
+  ],
+  "carpathia/vasa/afloat/vasa-gust/40": [
+    -226.185, 105.2, -143.863, 44.078, 4, 40.316
+  ],
+  "carpathia/vasa/listing/vasa-ports/2400": [
+    86.695, 3.2, -93.315, 25.482, 5, 8.596
+  ],
+  "carpathia/vasa/broken/vasa-over/40": [
+    315.202, 53.6, 144.396, 28.052, 3, -1.864
+  ],
+  "carpathia/vasa/afloat/vasa-gone/2400": [236.311, 16.4, 138.49, 30, 12, 12],
+  "concordia/vasa/listing/vasa-sail/40": [
+    323.931, 24.8, 186.39, 23.78, 16, 10.855
+  ],
+  "concordia/vasa/broken/vasa-gust/2400": [
+    -226.185, 105.2, -143.863, 44.078, 4, 40.316
+  ],
+  "concordia/vasa/afloat/vasa-ports/40": [
+    86.695, 3.2, -93.315, 25.482, 5, 8.596
+  ],
+  "concordia/vasa/listing/vasa-over/2400": [
+    315.202, 53.6, 144.396, 28.052, 3, -1.864
+  ],
+  "concordia/vasa/broken/vasa-gone/40": [236.311, 16.4, 138.49, 30, 12, 12],
+  "normandie/vasa/afloat/vasa-sail/2400": [
+    323.931, 24.8, 186.39, 23.78, 16, 10.855
+  ],
+  "normandie/vasa/listing/vasa-gust/40": [
+    -226.185, 105.2, -143.863, 44.078, 4, 40.316
+  ],
+  "normandie/vasa/broken/vasa-ports/2400": [
+    86.695, 3.2, -93.315, 25.482, 5, 8.596
+  ],
+  "normandie/vasa/afloat/vasa-over/40": [
+    315.202, 53.6, 144.396, 28.052, 3, -1.864
+  ],
+  "normandie/vasa/listing/vasa-gone/2400": [236.311, 16.4, 138.49, 30, 12, 12],
+  "heritage/vasa/broken/vasa-sail/40": [
+    254.153, 22.754, 145.582, 23.78, 16, 10.855
+  ],
+  "heritage/vasa/afloat/vasa-gust/2400": [
+    -163.356, 81.674, -101.046, 44.078, 4, 40.316
+  ],
+  "heritage/vasa/listing/vasa-ports/40": [
+    72.464, 3.2, -69.624, 25.482, 5, 8.596
+  ],
+  "heritage/vasa/broken/vasa-over/2400": [
+    248.446, 41.837, 110.394, 28.052, 3, -1.864
+  ],
+  "heritage/vasa/afloat/vasa-gone/40": [188.349, 15.377, 109.084, 30, 12, 12],
+  "fitzgerald/vasa/listing/vasa-sail/2400": [
+    323.931, 24.8, 186.39, 23.78, 16, 10.855
+  ],
+  "fitzgerald/vasa/broken/vasa-gust/40": [
+    -226.185, 105.2, -143.863, 44.078, 4, 40.316
+  ],
+  "fitzgerald/vasa/afloat/vasa-ports/2400": [
+    86.695, 3.2, -93.315, 25.482, 5, 8.596
+  ],
+  "fitzgerald/vasa/listing/vasa-over/40": [
+    315.202, 53.6, 144.396, 28.052, 3, -1.864
+  ],
+  "fitzgerald/vasa/broken/vasa-gone/2400": [236.311, 16.4, 138.49, 30, 12, 12]
 }

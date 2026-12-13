@@ -459,6 +459,12 @@ export interface ShipPaint {
     boot?: number;
     /** The boot-top rising into a wave at the bow (the Icon's own paint). */
     sweep?: HullSweep;
+    /**
+     * Planking drawn on the hull (the Vasa's): strakes this wide (m),
+     * following the sheer, each a little lighter or darker than the next,
+     * with a dark seam between. Missing: none (every earlier ship).
+     */
+    strakes?: number;
   };
   /** Lifeboats: topsides and bottom (default white, varnished gunwale). */
   boat?: { hull: number; bottom: number; cover?: number };
@@ -876,6 +882,78 @@ export interface ShipRecipe {
    * plating. Missing: a riveted steel hull.
    */
   planked?: true;
+  /**
+   * Sails (the Vasa's, set and furled canvas, and her flags): see `Sail`.
+   * Drawn in the wooden tail of her paint list (`ShipPartData.wood`), so a
+   * dive whose wood is gone (`DiveSite.woodGone`: rotted canvas) leaves
+   * them out. Missing: none.
+   */
+  sails?: Sail[];
+  /**
+   * Flat shapes cut from a board (the Vasa's carvings, her figurehead and
+   * the knee of her head): see `Prism`. Missing: none.
+   */
+  prisms?: Prism[];
+  /**
+   * Painted quads (her gunports' dark openings, painted panels laid on her
+   * side): see `Panel`. Missing: none.
+   */
+  panels?: Panel[];
+  /**
+   * Her trim follows a fun paint (the Vasa's red): every box, prism, panel,
+   * slide, rig spar and block wall painted her `paint.funnel` takes the
+   * fun paint's `funnel`, and those painted her topsides' colour its
+   * topsides (`withFunPaint`). Missing: they keep their colours.
+   */
+  trimFollowsFunnel?: true;
+}
+
+/**
+ * A sail or a flag (the Vasa's): a sheet of canvas from its head (`head`,
+ * on its yard: the two ends) down to its foot (`foot`: the two clews; a
+ * lateen's three corners give `foot[0]` = `head[0]`, its tack), bellied
+ * `belly` m along `toward` (a unit vector: to leeward) at its middle,
+ * nothing at its yard and its edges. Drawn on both sides. A `flag` waves
+ * along its fly instead (the hoist, `head[0]` to `foot[0]`, on its staff)
+ * and may carry a `cross` (a Nordic cross: `u` and `v` its middle as
+ * shares of the fly and the hoist, `width` as a share of the hoist).
+ */
+export interface Sail {
+  head: [V3, V3];
+  foot: [V3, V3];
+  belly: number;
+  toward: V3;
+  color: number;
+  flag?: true;
+  cross?: { color: number; u: number; v: number; width: number };
+  /** Left out below this level; default always drawn. */
+  lod?: DetailLevel;
+}
+
+/**
+ * A flat shape with a thickness (the Vasa's lion, her carvings): the
+ * outline `pts` (any simple polygon, in order) in the plane through `o`
+ * spanned by the unit axes `u` and `v` (a point (a, b) is o + a·u + b·v),
+ * `depth` m thick across it (centred on the plane), in `color`.
+ */
+export interface Prism {
+  o: V3;
+  u: V3;
+  v: V3;
+  pts: [number, number][];
+  depth: number;
+  color: number;
+  /** Left out below this level; default always drawn. */
+  lod?: DetailLevel;
+}
+
+/** A painted quad, corners in order round its edge, facing `n`. */
+export interface Panel {
+  pts: [V3, V3, V3, V3];
+  n: V3;
+  color: number;
+  /** Left out below this level; default always drawn. */
+  lod?: DetailLevel;
 }
 
 /**

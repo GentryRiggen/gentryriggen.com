@@ -237,6 +237,11 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // off her starboard quarter and above, as the Carnival Triumph's,
   // farther back for her 311 m.
   mary: { target: [-20, 0, 12], cam: [-230, -185, 70] },
+  // Upright on the floor 32 m down (her wreck sat upright [WP]), her
+  // masts' tops near the surface: from close over her port quarter (the
+  // harbour's murk hides her from farther), along her carved quarter and
+  // gun decks to her bow.
+  vasa: { target: [0, 0, 8], cam: [-30, 24, 20] },
 };
 
 /**
@@ -611,6 +616,15 @@ export default function Shipwreck() {
               seaCocks: mode === "whatif" && choice.seaCocks === true,
             }
           : {};
+      // The wind's ballast and gusts (the Vasa's What if; her real
+      // afternoon had no extra ballast and both gusts).
+      const gust =
+        runSpec.cause === "gust"
+          ? {
+              ballast: mode === "whatif" && choice.ballast === true,
+              gusts: mode === "real" || choice.gusts !== false,
+            }
+          : {};
       s.start(tanksFull ? tanksFullSpec(runSpec) : runSpec, openings, {
         portholesOpen,
         storm,
@@ -619,6 +633,7 @@ export default function Shipwreck() {
         ...toSea,
         ...wave,
         ...fire,
+        ...gust,
         // Another ship in a story: just like its ship, if chosen (1.29).
         // Never in ram mode (always physics).
         likeStory: !ram && mode === "real" && likeStoryOf(saveRef.current),
@@ -995,7 +1010,9 @@ export default function Shipwreck() {
           bowStays,
           steeringWorks,
           fireNeverStarts,
-          iceLetsGo
+          iceLetsGo,
+          ballast,
+          gusts
         ) =>
           startRun("whatif", {
             ids,
@@ -1019,6 +1036,8 @@ export default function Shipwreck() {
             ...(steeringWorks === true ? { steeringWorks } : {}),
             ...(fireNeverStarts === true ? { fireNeverStarts } : {}),
             ...(iceLetsGo === true ? { iceLetsGo } : {}),
+            ...(ballast === true ? { ballast } : {}),
+            ...(gusts === false ? { gusts } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -1212,6 +1231,9 @@ export default function Shipwreck() {
           fireWater:
             run!.mode === "real" ? "real" : (run!.choice.fireWater ?? "real"),
           seaCocks: run!.mode === "whatif" && run!.choice.seaCocks === true,
+          // The wind's What if (the Vasa's ballast and gusts).
+          ballast: run!.mode === "whatif" && run!.choice.ballast === true,
+          gusts: run!.mode === "real" || run!.choice.gusts !== false,
           // The What-if wave (the Queen Mary's end words say what it did).
           wave: run!.mode === "real" ? "real" : (run!.choice.wave ?? "real"),
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,

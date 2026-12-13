@@ -2364,6 +2364,86 @@ test("the Queen Mary's What if: a smaller wave leans her less, and she makes it 
   expect(errors).toEqual([]);
 });
 
+test("the Vasa's real afternoon: the gusts, the sea through her gunports, and she sinks in her harbour (1.57)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-vasa").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "vasa"
+  );
+  // Her run-in: the salute, Sunday 10 August 1628.
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    "10 August 1628"
+  );
+
+  // The first gust begins at 3:45:00 PM (t 30): just after it, its words.
+  await computeAll(page);
+  await page.evaluate(() => window.__shipwreck!.seek!(30.5));
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    "Whoosh! A gust of wind fills her sails."
+  );
+
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(
+    end.getByRole("heading", { name: /^Vasa sank at 3:4\d PM$/ })
+  ).toBeVisible();
+  // The run's own lean and time, the people once, and her raising.
+  await expect(end).toContainText(
+    /The first gust leaned her \d+°, and she came back up\./
+  );
+  await expect(end).toContainText("open gunports");
+  await expect(end).toContainText("about 30 did not");
+  await expect(end).toContainText("On 24 April 1961");
+  await expect(end).toContainText("Vasa Museum in Stockholm");
+  expect(errors).toEqual([]);
+});
+
+test("the Vasa's What if: with her gunports shut she leans far but sails on (1.57)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-vasa").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("shipwreck-editor")).toHaveAttribute(
+    "data-ship",
+    "vasa"
+  );
+  const ports = page.getByTestId("whatif-gust-gunports");
+  await ports.click();
+  await expect(ports).toHaveAttribute("aria-pressed", "false");
+  await expect(ports).toHaveText("Gunports shut");
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "She sailed on!" })
+  ).toBeVisible();
+  await expect(end).toContainText(
+    /With her gunports shut, the gusts leaned her as far as \d+°, but no water could get in/
+  );
+  await expect(end).toContainText("In real life the second gust");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

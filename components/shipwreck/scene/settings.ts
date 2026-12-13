@@ -2,6 +2,7 @@ import { Color, LinearSRGBColorSpace } from "three";
 import type { WreckId } from "@/lib/shipwreck/ships/types";
 import { resolveTime, type TimeId } from "@/lib/shipwreck/times";
 import { PIER88_HEADING_DEG } from "./pierLayout";
+import { STOCKHOLM_PLACE } from "./stockholmLayout";
 
 /**
  * Each ship's scene: the hour, the sun, the fog above and below the sea,
@@ -886,6 +887,48 @@ export const THALIA_DAYLIGHT: DaylightLook = {
   flowMs: 0.3,
 };
 
+/**
+ * The Vasa's afternoon: 3:44:30 PM local time on 10 August 1628 (Julian,
+ * Sweden's calendar then; 20 August Gregorian), read as local mean time at
+ * Stockholm (18.07° E, 1 h 12 min ahead of Greenwich): 14:32:15 UTC. The
+ * sun is then about 28° up in the west-south-west.
+ */
+const STOCKHOLM_SUN = sunPosition(
+  STOCKHOLM_PLACE.latDeg,
+  STOCKHOLM_PLACE.lonDeg,
+  Date.UTC(1628, 7, 20, 14, 32, 15)
+);
+
+/**
+ * Stockholm harbour on a sunny August afternoon (her R9; colours ours,
+ * tuned on screenshots): a clear blue sky with a few small fair-weather
+ * clouds, a warm sun, a light summer haze over the town; the harbour's
+ * calm water (a light breeze: small ripples, a fair mirror), its
+ * brackish Baltic water green-brown and murky a few metres down, over a
+ * grey clay floor (her wreck lay in clay).
+ */
+export const STOCKHOLM_DAYLIGHT: DaylightLook = {
+  zenith: [0.05, 0.17, 0.56],
+  hazeDensity: 0.00009,
+  seaDeep: [0.008, 0.03, 0.036],
+  seaScatter: [0.012, 0.042, 0.04],
+  seaUnder: [0.16, 0.3, 0.24],
+  deepWater: "#0f2a20",
+  underDensity: [0.04, 0.06],
+  sunUnder: "#a8c8a0",
+  shafts: [0.4, 0.6, 0.45],
+  floor: "#4e4a40",
+  caustics: 0.05,
+  sunColor: 0xfff0d6,
+  sunIntensity: 4,
+  skyColor: 0xaac8ec,
+  skyGround: 0x3a4a3c,
+  skyIntensity: 0.95,
+  ripple: 0.24,
+  clouds: 0.16,
+  mirror: 0.7,
+};
+
 export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
   titanic: {
     timeOfDay: "night",
@@ -1224,6 +1267,27 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     stormDusk: { fromT: -60, toT: 250, from: 1, to: 0.42 },
     overcast: 2.6,
     darkened: true,
+  },
+  // 3:44 PM on Sunday 10 August 1628 in Stockholm harbour (her R6, R9;
+  // README "The Vasa's afternoon"): a sunny, warm August afternoon, her
+  // own sun about 28° up in the west-south-west (worked out above), a clear
+  // sky with a few fair-weather clouds, calm water with cat's-paws, the
+  // town, the bluffs and the islands round her (`StockholmHarbour`), and
+  // under the surface the Baltic's green-brown brackish water down to the
+  // clay 32 m below. Her heading east along Södermalm's shore
+  // (`STOCKHOLM_PLACE`), so the sim's beam wind comes from about 190°.
+  vasa: {
+    timeOfDay: "afternoon",
+    sun: {
+      elevationDeg: round2(STOCKHOLM_SUN.elevationDeg),
+      azimuthDeg: round2(STOCKHOLM_SUN.azimuthDeg),
+    },
+    fog: "#c9d6e2",
+    underwaterFog: "#2a4433",
+    coast: false,
+    iceberg: false,
+    headingDeg: STOCKHOLM_PLACE.headingDeg,
+    daylight: STOCKHOLM_DAYLIGHT,
   },
 };
 

@@ -66,6 +66,7 @@ import {
 import { normandieBridgeView, normandieSternView } from "./normandieShots";
 import { elizabethBridgeView, elizabethSternView } from "./harbourShots";
 import { maryBridgeView, marySternView } from "./galeShots";
+import { vasaBridgeView, vasaSternView } from "./vasaShots";
 import {
   asphaltBridgeView,
   asphaltSternView,
@@ -718,7 +719,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                                 ? "doria-night"
                                 : story === "mary"
                                   ? "gale"
-                                  : "establishing";
+                                  : story === "vasa"
+                                    ? "vasa-sail"
+                                    : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);
@@ -1027,6 +1030,7 @@ function bridgeView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "mary") return maryBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "vasa") return vasaBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
   const b = ctx.bodies.find((x) => x.part === "bow") ?? ctx.bodies[0];
@@ -1084,6 +1088,7 @@ function sternView(ctx: ShotContext): View {
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "mary") return marySternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "vasa") return vasaSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);
   const b = ctx.bodies.find((x) => x.part === "stern") ?? ctx.bodies[0];

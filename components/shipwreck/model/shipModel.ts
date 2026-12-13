@@ -51,6 +51,7 @@ import { isIconClass } from "@/lib/shipwreck/ships/icon";
 import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { elizabethRecipe } from "./elizabethRecipe";
+import { vasaRecipe } from "./vasaRecipe";
 import { maryRecipe } from "./maryRecipe";
 import { enduranceRecipe } from "./enduranceRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
@@ -285,6 +286,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "doria",
     "elizabeth",
     "mary",
+    "vasa",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -339,7 +341,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                               ? elizabethRecipe(spec, id)
                                               : spec.id === "mary"
                                                 ? maryRecipe(spec, id)
-                                                : titanicRecipe(spec);
+                                                : spec.id === "vasa"
+                                                  ? vasaRecipe(spec, id)
+                                                  : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;
@@ -850,6 +854,9 @@ function buildModel(
       relief: r.paint.hull?.relief,
       boot: r.paint.hull?.boot,
       ...(r.paint.hull?.sweep && { sweep: r.paint.hull.sweep }),
+      ...(r.paint.hull?.strakes !== undefined && {
+        strakes: r.paint.hull.strakes,
+      }),
       ...(r.paint.band && {
         band: { ...r.paint.band, sheer0: spec.sheerZ(0) },
       }),

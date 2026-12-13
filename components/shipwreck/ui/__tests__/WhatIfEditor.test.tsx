@@ -17,6 +17,7 @@ import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { specFor } from "@/lib/shipwreck/ships";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { mary } from "@/lib/shipwreck/ships/mary";
+import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
@@ -827,6 +828,67 @@ describe("What if? for the Queen Mary's giant wave (her R8)", () => {
     fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
     fireEvent.click(screen.getByTestId("shipwreck-go"));
     expect(onGo).toHaveBeenLastCalledWith({ ids: [], wave: "real" });
+  });
+});
+
+describe("What if? for the Vasa's gusts (her R7)", () => {
+  it("shows her three switches with their spoken words, no spots", () => {
+    editor(vasa, { ids: [], portholesOpen: true });
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    const group = screen.getByRole("group", {
+      name: "Her gunports, her ballast and the wind",
+    });
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      "Gunports open",
+      "Ballast as it was",
+      "Gusts",
+    ]);
+    for (const b of buttons) expect(b).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("whatif-gust-gunports")).toHaveAccessibleName(
+      "Gunports open, as on the real afternoon: tap to shut them"
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "The real afternoon"
+    );
+  });
+
+  it("goes with her gunports shut, and the real preset puts every switch back", () => {
+    const onGo = editor(vasa, { ids: [], portholesOpen: true });
+    const ports = screen.getByTestId("whatif-gust-gunports");
+    fireEvent.click(ports);
+    expect(ports).toHaveTextContent("Gunports shut");
+    expect(ports).toHaveAttribute("aria-pressed", "false");
+    expect(ports).toHaveAccessibleName(
+      "Gunports shut: tap to open them, as on the real afternoon"
+    );
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Gunports shut"
+    );
+    fireEvent.click(screen.getByTestId("whatif-gust-gusts"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenLastCalledWith({
+      ids: [],
+      portholesOpen: false,
+      ballast: false,
+      gusts: false,
+    });
+    fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
+    fireEvent.click(screen.getByTestId("shipwreck-go"));
+    expect(onGo).toHaveBeenLastCalledWith({
+      ids: [],
+      portholesOpen: true,
+      ballast: false,
+      gusts: true,
+    });
+  });
+
+  it("gives a ship in her afternoon only the gusts", () => {
+    editor(specFor("titanic", "vasa"), { ids: [], portholesOpen: true });
+    const group = screen.getByRole("group", { name: "The wind" });
+    expect(within(group).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByTestId("whatif-gust-gunports")).toBeNull();
+    expect(screen.queryByTestId("whatif-gust-ballast")).toBeNull();
   });
 });
 

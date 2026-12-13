@@ -98,10 +98,52 @@ export class GeoBuffer {
       )
     );
     g.computeVertexNormals();
+    repairZeroNormals(g);
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
   }
+}
+
+/**
+ * Gives every zero-length vertex normal a real one, and returns how many it
+ * mended. `computeVertexNormals` leaves a vertex at zero when its faces
+ * cancel (a thin carving's two sides meeting at a point) or have no area (a
+ * triangular sail's corner). Normalised in a shader that is NaN, and one
+ * NaN pixel through the bloom is a white glare or a black screen. Such a
+ * vertex takes the normal of the first face with area it is on, else
+ * straight up.
+ */
+export function repairZeroNormals(g: BufferGeometry): number {
+  const n = g.getAttribute("normal");
+  const p = g.getAttribute("position");
+  if (!n || !p) return 0;
+  const bad = new Set<number>();
+  for (let i = 0; i < n.count; i += 1) {
+    const l = Math.hypot(n.getX(i), n.getY(i), n.getZ(i));
+    if (!(l > 1e-6)) bad.add(i);
+  }
+  if (bad.size === 0) return 0;
+  const mended = bad.size;
+  const at = (i: number): V3 => [p.getX(i), p.getY(i), p.getZ(i)];
+  const index = g.getIndex();
+  const tris = index ? index.count / 3 : p.count / 3;
+  const vert = (k: number): number => (index ? index.getX(k) : k);
+  for (let t = 0; t < tris && bad.size > 0; t += 1) {
+    const ids = [vert(t * 3), vert(t * 3 + 1), vert(t * 3 + 2)];
+    if (!ids.some((i) => bad.has(i))) continue;
+    const [a, b, c] = ids.map(at);
+    const f = cross(sub(b, a), sub(c, a));
+    const l = Math.hypot(f[0], f[1], f[2]);
+    if (!(l > 1e-12)) continue;
+    for (const i of ids) {
+      if (!bad.delete(i)) continue;
+      n.setXYZ(i, f[0] / l, f[1] / l, f[2] / l);
+    }
+  }
+  for (const i of bad) n.setXYZ(i, 0, 1, 0);
+  n.needsUpdate = true;
+  return mended;
 }
 
 // ---------------------------------------------------------------------------

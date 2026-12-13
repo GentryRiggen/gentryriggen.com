@@ -1215,6 +1215,50 @@ R8 drops it; the tests use it) runs her without it (`withoutTroops`, `run.ts`):
 displacement less `massT`, KG back to (D·KG − m·z) / (D − m). Default
 on. A crossover keeps the host's own `troops`.
 
+## Gusts and heeled sails (the Vasa, 1.55)
+
+The Vasa's wind is physics with stated inputs, as the Queen Mary's blow:
+nothing sets or limits her heel. Two additions to `heel.wind`
+(`windHeel`, `windKnAt`, `run.ts`); a wind with neither runs exactly as
+before (bit-identical: `gustWind.test.ts` checks the moment ignores her
+heel and the time without them).
+
+- **Gusts** (`heel.wind.gusts`): each `{ t, riseS, holdS, fallS, kn }`.
+  The wind's speed at shown second t is the steady breeze (`kn`), or the
+  strongest gust then: a smoothstep rise from the breeze to the gust's
+  speed, a hold, and a smoothstep fall back. The settle (300 s before
+  t = 0) feels the breeze alone, so she starts at the breeze's heel; the
+  step feels the gusts.
+- **Heeled sails** (`heel.wind.heelPower`, n): the moment
+  ½ ρ_air C_d A V² sin α |sin α| h falls as cosⁿ of her heel, and is 0
+  past her beam ends (her sails and side in the sea). A heeled sail shows
+  less of itself to the wind and its centre drops toward her waterline;
+  cos² is the US Navy's wind-heel lever (DDS 079-1). Without a power the
+  moment ignores her heel (every other ship's wind).
+- **Sails** (`heel.wind.sails`): the sails' own area and lever within
+  `areaM2` and `leverM`. Only a crossover reads them (below).
+- **`SimOptions.gusts: false`** runs her in the breeze alone
+  (`withoutGusts`); a What if.
+- **`spec.ballast` and `SimOptions.ballast: true`** (`withBallast`):
+  extra ballast stowed: its mass on her displacement at its height, her KG
+  recomputed, and its space's permeability the one her file worked out
+  (the stone's own room taken out). A What if; default off.
+- **`PortholeRow.heightM`**: a row's opening height (default
+  `PORTHOLE_HEIGHT_M`); her gunports are 0.6 m square.
+
+Another ship in a sailing ship's story sets no sails: `heelFor`
+(`crossover.ts`) scales only the hull's share of the story's windage
+(`areaM2 − sails.areaM2`, at that share's own lever, from `leverM` and
+`sails.leverM`) by her own side and upperworks, and keeps the gusts and
+the power. A sailing ship in another story keeps her own hull's windage,
+no sails (the story's wind scaled as every ship's).
+
+The box-ship test (`gustWind.test.ts`, the fast lane): the wind's speed
+in time; the moment's cos² and its zero past 90°; a beam wind heeling a
+box to the angle where M₀·cos²φ meets Δ·g·sinφ·(GM + ½BM·tan²φ) (within
+5%); a held gust leaning her to that angle at the gust's speed and back;
+the breeze alone the same run as no gusts; and the ballast.
+
 ## API notes
 
 - A track always has at least one frame (the ship at t = 0, a placeholder
@@ -3293,6 +3337,41 @@ sealed:
 Her lever still rises at 90° (her sealed houses): with them tight she
 cannot capsize from 52°, let alone her 39° (R5).
 
+## The Vasa's data and sources
+
+The Swedish warship's maiden voyage, Stockholm harbour, 10 August 1628
+(spec `docs/superpowers/specs/2026-12-13-shipwreck-vasa-design.md`,
+rulings R1–R12; every number and its source is in the header of
+`ships/vasa.ts`, "ours" where none is published). Sources: Wikipedia,
+"Vasa (ship)" [WP]; the Vasa Museum's "The accident" [VM-ACC] and "Short
+facts" [VM-FAQ]; the Carnegie Mellon case study after Borgenstam and
+Sandström (1995) and the inquest [CMU]; WGBH (2016), Fred Hocker [WGBH].
+
+| Value     | The Vasa                                                                                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size      | 47.5 m LBP, 11.7 m beam, 4.8 m draught [WP]; 53.3 m over stem and stern (her hull; 69 m sparred)                                                            |
+| Hull      | ours, from the museum's photographs and model: narrow V-ish bottom, widest at 5.5 m, strong tumblehome                                                      |
+| Condition | 1,210 t [WP] in 1,004 kg/m³ water (ours, 1,002–1,006); floats at 4.79 m; KM 5.86 m                                                                          |
+| Mass      | an estimate (ours: timber, castles, guns, rig, 120 t of stone, stores): KG 5.56 m                                                                           |
+| Stability | KG 5.561 m, GM 0.3 m (ours, 0.2–0.45 m: the 30 men's test, "rocking violently" [CMU])                                                                       |
+| Spaces    | one hold from stem to stern, cut at her lower gun deck (`tweenDeck`, no walls); permeability 0.767                                                          |
+| Gunports  | 12 a side on each gun deck, 0.6 m square; lower sills 1.2 m over her waterline (ours, 1.0–1.4), all open                                                    |
+| The wind  | from her starboard beam (SSW [CMU]); breeze 4 m/s, gusts 6 and 8 m/s (ours, 3–5 and 5–10)                                                                   |
+| Windage   | four sails 600 m² at 20 m (ours, 500–700) and her side and castles 380 m² at 4 m; C_d 1.2 (ours, 1.0–1.4)                                                   |
+| Clock     | t = 0 at 3:44:30 PM (ours; she set sail "between 15:00 and 16:00" [VM-FAQ]); first gust 3:45:00, second 3:46:00; a minute's run-in; headway 1 m/s (2 knots) |
+| Sea       | 32 m [WP]; she sank about 120 m from shore                                                                                                                  |
+| What if   | gunports shut; 150 t more stone at 1.5 m (ours); no gusts                                                                                                   |
+
+Her righting lever (GZ, m) at GM 0.3 m, from her hull (trim free):
+
+| Heel | 5°    | 10°   | 15°   | 20°   | 30°   | 40°   | 50°   | 60°   | 70°   |
+| ---- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
+| GZ   | 0.026 | 0.045 | 0.058 | 0.064 | 0.069 | 0.086 | 0.147 | 0.274 | 0.309 |
+
+Flat from 15° to 30°: a little more wind leans her a lot further. Her
+tumblehome and castles lift it past 40°, but by then (about 15°) her
+lower gunports are under.
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -4299,6 +4378,79 @@ portholes open; the tables are in its header):
   Concordia's, the Poseidon's and the Endurance's); she floats in the
   Olympic's, the Empress's, the Britannic's, the Triumph's and the
   Normandie's; aground in the Heritage's and the Arizona's.
+
+### The Vasa's calibration
+
+Nothing tuned to the story: her inputs are the ranges' middles, her GM
+the value her mass estimate gives, and her heel comes only from the
+wind's moment against her own stability (`vasa.test.ts`, the sims
+lane). The 30 men's test (2.4 t moved 4 m off her centre line, calm):
+1.51° at rest, 1.86° at the first swing.
+
+Her real afternoon: in the breeze she settles at 3.0° to port. The first
+gust (t 30, 3:45:00 PM) leans her to 7.8° (t 45) and she comes back by
+herself (3.1° by t 80). The second (t 90, 3:46:00 PM) leans her past
+12° at t 100; the sea reaches her lower gunports' sills and pours in at
+t 104 (14 s after the gust began, 15.9° heel, 3:46:14 PM); she is at 65°
+by t 120 and on her beam ends from about t 145, and sinks at t 242.6
+(3:48:33 PM, 2 min 33 s after the second gust). She settles upright on
+the floor. The history: "she heeled over" in a gust, came back, and the
+next leaned her until water came in at her lower ports; she sank
+"within minutes" [WP] [VM-ACC].
+
+Her What ifs (peak heel after the second gust):
+
+| What if                | End     | Peak  |
+| ---------------------- | ------- | ----- |
+| Real                   | sank    | 81°   |
+| Gunports shut          | floated | 16.9° |
+| More ballast (150 t)   | floated | 5.0°  |
+| No gusts               | floated | 3.0°  |
+| Shut and more ballast  | floated | 5.0°  |
+| More ballast, no gusts | floated | 1.0°  |
+
+Each input at its range's ends (the rest as they are; when water first
+comes aboard, and her heel then):
+
+| Case               | End     | Gust 1 | Gust 2 | Water at      | Sank at |
+| ------------------ | ------- | ------ | ------ | ------------- | ------- |
+| Real               | sank    | 7.8°   | 81°    | t 104 (15.9°) | t 243   |
+| GM 0.2 m           | sank    | 81°    |        | t 51 (14.1°)  | t 197   |
+| GM 0.45 m          | floated | 5.2°   | 10.0°  |               |         |
+| Sails 500 m²       | floated | 6.6°   | 13.7°  | t 108 (13.7°) |         |
+| Sails 700 m²       | sank    | 9.2°   | 84°    | t 102 (16.7°) | t 238   |
+| C_d 1.0            | floated | 6.4°   | 13.2°  |               |         |
+| C_d 1.4            | sank    | 9.4°   | 84°    | t 102 (17.1°) | t 238   |
+| Breeze 3 m/s       | sank    | 8.1°   | 82°    | t 104 (16.0°) | t 242   |
+| Breeze 5 m/s       | sank    | 7.5°   | 81°    | t 103 (15.0°) | t 243   |
+| Second gust 5 m/s  | floated | 3.0°   | 5.1°   |               |         |
+| Second gust 10 m/s | sank    | 14.7°  | 88°    | t 47 (14.1°)  | t 231   |
+| Lower sills 1.0 m  | sank    | 7.8°   | 83°    | t 102 (14.3°) | t 239   |
+| Lower sills 1.4 m  | sank    | 7.8°   | 58°    | t 106 (16.6°) | t 253   |
+
+(The first gust is 0.75 of the second in the gust rows. With the second
+at 10 m/s, the first, 7.5 m/s, is enough.) She is close to the edge at
+her real inputs: a 20% smaller sail area, a lower C_d, a GM of 0.45 m
+or a second gust under about 6 m/s and she rides it out; the breeze and
+the sill height barely move it. That is the history's point (and the
+inquest's): a ship this tender sank in a light wind. Her outcome at the
+middles is the physics', not a target.
+
+### The Vasa's crossovers
+
+The Vasa in another wreck (`vasaCrossovers.test.ts`): one open hold, so
+any hole sinks her: she sinks in every open-sea wreck, settles onto the
+floor in the Heritage's, the Normandie's, the Arizona's and the Queen
+Elizabeth's, rolls past her beam ends in the Poseidon's wave and the
+Queen Mary's blow, and in the Carnival Triumph's days the list's weight
+(about 18 t at 4 m, scaled by her displacement) leans her past her lower
+gunports and she sinks (`triumphCrossovers.test.ts` keeps her out of its
+"every ship lists a little" table).
+
+Every other ship in her afternoon sets no sails: the hull share of her
+windage, scaled by theirs (126–19,500 m²), with her gusts and cos². All
+float on to the shelter (ten minutes after the second gust) within 2° of
+upright.
 
 ## Pass criteria (enforced by `__tests__/`)
 

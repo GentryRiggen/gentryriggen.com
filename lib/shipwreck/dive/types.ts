@@ -75,6 +75,14 @@ export interface DiveSite {
    */
   woodGone: boolean;
   /**
+   * Her sails and flags rotted away (the Vasa's): the dive does not draw a
+   * model's canvas (`ShipRecipe.sails`, drawn in the same tail of her
+   * paint list as wooden houses, so `setWoodGone` takes it away; a ship
+   * with both loses both). Missing: her canvas stays (no other ship has
+   * any).
+   */
+  canvasGone?: true;
+  /**
    * What grows on her: "seagrass" is a seagrass floor round her (drawn by
    * the place's own floor) and only a little algae on her hull.
    */
@@ -149,7 +157,11 @@ export type FindLook =
   | "bow"
   | "ledge"
   /** A stalked sea lily (a crinoid): the Endurance's. */
-  | "lily";
+  | "lily"
+  /** A muzzle-loading cannon's barrel (the Vasa's). */
+  | "cannon"
+  /** A wooden sea chest (the Vasa's). */
+  | "chest";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

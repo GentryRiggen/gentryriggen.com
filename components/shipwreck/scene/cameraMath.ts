@@ -13,6 +13,7 @@ import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
+import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -21,6 +22,7 @@ import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
 import { galeShot, galeView, type GaleShot } from "./galeShots";
+import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import {
@@ -266,6 +268,9 @@ export const TRIUMPH_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(triumph);
 export const ENDURANCE_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(endurance);
 
+/** The Vasa's hull boxes: her stations' outline (no funnels, no houses). */
+export const VASA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(vasa);
+
 /**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
@@ -414,6 +419,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "concordia") return CONCORDIA_HULL_BOXES;
   if (ship === "triumph") return TRIUMPH_HULL_BOXES;
   if (ship === "endurance") return ENDURANCE_HULL_BOXES;
+  if (ship === "vasa") return VASA_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -675,7 +681,9 @@ export type ShotId =
   // The Queen Elizabeth's fire in Hong Kong harbour (harbourShots.ts).
   | HarbourShot
   // The Queen Mary's winter gale (galeShots.ts).
-  | GaleShot;
+  | GaleShot
+  // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
+  | VasaShot;
 
 export interface View {
   pos: V3;
@@ -894,7 +902,8 @@ export function underwaterView(ctx: ShotContext): View {
  * calm ship), or a ship adrift (the Carnival Triumph: a fire, no hole),
  * or one the ice crushes (the Endurance: the floes heel her before any
  * opening), or one a wave's blow heels (`blow`, the Queen Mary: nothing
- * opens her).
+ * opens her), or the wind's (the Vasa: the gusts heel her before her
+ * gunports dip).
  */
 export function cinematicHit(
   openingCount: number,
@@ -904,7 +913,11 @@ export function cinematicHit(
 ): boolean {
   return (
     openingCount > 0 ||
-    ((cause === "storm" || cause === "adrift" || cause === "crushed" || blow) &&
+    ((cause === "storm" ||
+      cause === "adrift" ||
+      cause === "crushed" ||
+      cause === "gust" ||
+      blow) &&
       !preview)
   );
 }
@@ -912,7 +925,7 @@ export function cinematicHit(
 /** Which scripted shot plays at `t` (cinematic camera). */
 export function cinematicShot(
   track: Pick<SimTrack, "events" | "brokeAtT" | "sankAtT"> &
-    Partial<Pick<SimTrack, "storm">>,
+    Partial<Pick<SimTrack, "storm" | "frames">>,
   t: number,
   ship: ShipId = "titanic",
   /** False for a run with no holes (the title's calm ship). */
@@ -934,6 +947,7 @@ export function cinematicShot(
   if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "mary") return hit ? galeShot(track, t) : "gale";
+  if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   if (ship === "endurance")
@@ -1635,6 +1649,12 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gale-roll":
     case "gale-on":
       return galeView(shot, ctx);
+    case "vasa-sail":
+    case "vasa-gust":
+    case "vasa-ports":
+    case "vasa-over":
+    case "vasa-gone":
+      return vasaView(shot, ctx);
     case "fog-night":
     case "fog-run-in":
     case "fog-closing":

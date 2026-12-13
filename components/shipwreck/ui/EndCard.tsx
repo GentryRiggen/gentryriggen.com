@@ -245,7 +245,10 @@ export default function EndCard({
                         // fire in her engine room.
                         cause === "adrift"
                         ? "fire"
-                        : cause
+                        : // The wind (the Vasa): her What if is the gusts.
+                          cause === "gust"
+                          ? "wind"
+                          : cause
                   }
                   className="size-7"
                 />

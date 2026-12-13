@@ -66,6 +66,12 @@ export const CAMERA_LABEL: Record<CameraId, string> = {
   dive: "Dive",
 };
 
+/** A camera's name for her: a sailing ship (the Vasa) has no bridge, so
+ *  that view stands on her poop deck, where her captain stood. */
+export function cameraLabel(id: CameraId, shipId: string): string {
+  return id === "bridge" && shipId === "vasa" ? "Poop deck" : CAMERA_LABEL[id];
+}
+
 const CAMERA_ICON: Record<CameraId, IconName> = {
   orbit: "orbit",
   bridge: "bridge",
@@ -219,6 +225,13 @@ export default function Hud({
   // shown minute is hours).
   const clockT = useStore(store, (s) =>
     ship.clockLapse ? Math.floor(s.realT) : Math.floor(s.realT / 60) * 60
+  );
+  // The shown time turns with the story's own minute, so a clock that
+  // starts mid-minute (the Vasa's 3:44:30 PM) agrees with the captions.
+  const shownT = useStore(store, (s) =>
+    ship.clockLapse
+      ? Math.floor(s.realT)
+      : Math.floor((ship.clockStartS + s.realT) / 60) * 60 - ship.clockStartS
   );
   const hits = useStore(store, (s) => s.hits.length);
   // A first torpedo that comes later (the Carpathia's U-boat alone): the
@@ -385,7 +398,7 @@ export default function Hud({
                 data-testid="shipwreck-clock"
                 className="text-3xl font-semibold tabular-nums leading-tight text-white sm:text-4xl"
               >
-                {clockText(storyClockS(ship, clockT), ship.clockStartS)}
+                {clockText(storyClockS(ship, shownT), ship.clockStartS)}
               </span>
               <span className="text-sm text-slate-300 sm:text-base">
                 {sinceText(clockT, ship, hits, firstHit)}
@@ -462,7 +475,7 @@ export default function Hud({
                   <button
                     key={id}
                     type="button"
-                    aria-label={`Camera: ${CAMERA_LABEL[id]}`}
+                    aria-label={`Camera: ${cameraLabel(id, ship.id)}`}
                     aria-pressed={camera === id}
                     data-testid={`shipwreck-camera-${id}`}
                     disabled={id === "walk" && !hasFrame}
@@ -485,7 +498,7 @@ export default function Hud({
                       name={CAMERA_ICON[id]}
                       className="size-7 short:sm:size-6"
                     />
-                    {CAMERA_LABEL[id]}
+                    {cameraLabel(id, ship.id)}
                   </button>
                 ))}
                 {/* Start inside: pictures under Walk the deck, one row where
@@ -601,7 +614,7 @@ export default function Hud({
                   </button>
                   <button
                     type="button"
-                    aria-label={`Cameras (now: ${CAMERA_LABEL[camera]})`}
+                    aria-label={`Cameras (now: ${cameraLabel(camera, ship.id)})`}
                     aria-expanded={panel === "cameras"}
                     data-testid="shipwreck-cameras-button"
                     onClick={() =>

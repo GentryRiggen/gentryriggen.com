@@ -8,6 +8,7 @@ import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { storyClockS } from "@/lib/shipwreck/ships/clockLapse";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
+import { VASA_GUSTS, VASA_WIND } from "@/lib/shipwreck/ships/vasa";
 import {
   TRIUMPH_CALM_TIMES,
   TRIUMPH_TIMES,
@@ -17,6 +18,13 @@ import {
   ENDURANCE_SCENE_CUES,
   squeezeAt,
 } from "@/components/shipwreck/scene/enduranceIce";
+import {
+  firstWaterT,
+  gustDarkness,
+  gustShare,
+  heelPastT,
+  SALUTE_T,
+} from "@/components/shipwreck/scene/vasaMoments";
 import {
   anyHoseOn,
   fireOutT,
@@ -57,7 +65,9 @@ export type Cue =
   | "crack"
   | "timbers"
   | "mastCrash"
-  | "penguin";
+  | "penguin"
+  | "cannon"
+  | "gust";
 
 /** Which event makes which cue (events not listed make none). */
 export const EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
@@ -351,6 +361,53 @@ const HARBOUR_HOSES_OFF_T = storyClockS(elizabeth, fireOutT(elizabeth.hoses));
  */
 export const MARY_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {};
 
+/**
+ * The Vasa's afternoon: nothing strikes her (no scrape at the first
+ * moment), no rockets, no electric lights in 1628; the sea's rush through
+ * her gunports and her settling keep the shared cues. Her gusts and salute
+ * come with her scene.
+ */
+export const VASA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  ...EVENT_CUES,
+  collision: undefined,
+  rocket: undefined,
+  "lights-out": undefined,
+};
+
+/**
+ * The Vasa's own sounds at shown times, from her run (`noGusts`: the "No
+ * gusts" What if, the breeze alone): the salute as she gets under way;
+ * each gust's wind; the sea rushing in at her gunports when it first comes
+ * aboard; her timbers groaning as she goes over. Her gulls and her heel's
+ * creaks come with the shared scheduler.
+ */
+export function vasaSceneCues(
+  frames: readonly SimFrame[],
+  noGusts = false
+): { t: number; cue: Cue }[] {
+  const out: { t: number; cue: Cue }[] = [{ t: SALUTE_T, cue: "cannon" }];
+  if (!noGusts) for (const g of VASA_GUSTS) out.push({ t: g.t, cue: "gust" });
+  const water = firstWaterT(frames);
+  if (water !== null) out.push({ t: water, cue: "rush" });
+  const over = heelPastT(frames);
+  if (over !== null) out.push({ t: over, cue: "timbers" });
+  return out.sort((a, b) => a.t - b.t);
+}
+
+const VASA_GUST_LOUD = gustDarkness(VASA_WIND);
+/**
+ * How hard the Vasa's wind blows over her breeze at shown `t` (0..1): each
+ * gust's share, the stronger gust louder (her wind bed swells with it).
+ */
+export function vasaGustWind(t: number, noGusts = false): number {
+  if (noGusts) return 0;
+  let w = 0;
+  VASA_GUSTS.forEach((g, k) => {
+    w = Math.max(w, gustShare(g, t) * VASA_GUST_LOUD[k]);
+  });
+  return w;
+}
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -368,6 +425,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "doria") return DORIA_EVENT_CUES;
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
   if (ship === "mary") return MARY_EVENT_CUES;
+  if (ship === "vasa") return VASA_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -423,6 +481,9 @@ export const CUE_GAP_S: Record<Cue, number> = {
   timbers: 2,
   mastCrash: 2,
   penguin: 2,
+  // The Vasa's own, at her story's times (`vasaSceneCues`).
+  cannon: 4,
+  gust: 6,
 };
 
 /** The Endurance's timbers groan once the squeeze passes this (0..1)... */
@@ -456,6 +517,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "doria",
   "elizabeth",
   "mary",
+  "vasa",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
@@ -505,6 +567,8 @@ export interface CueInput {
   /** The Endurance's What if with the ice letting go (her R8): no cracks,
    *  no groaning timbers, no masts crashing. */
   iceFree?: boolean;
+  /** The Vasa's What if with no gusts (the breeze alone): no gust's wind. */
+  noGusts?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -540,7 +604,8 @@ export interface BedState {
   speed: number;
   /** Which ship's afternoon or night the beds make (Titanic if absent). */
   ship?: ShipId;
-  /** 0..1 how hard the wind blows (the storm's, rising with its sea). */
+  /** 0..1 how hard the wind blows (the storm's, rising with its sea; the
+   *  Vasa's gusts over her breeze). */
   wind?: number;
   /** 0..1 the water around the walker inside her (left out: none). */
   wet?: number;
@@ -630,6 +695,8 @@ export function createCueScheduler(
     timbers: -Infinity,
     mastCrash: -Infinity,
     penguin: -Infinity,
+    cannon: -Infinity,
+    gust: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;
@@ -645,6 +712,12 @@ export function createCueScheduler(
   let gulls = 0;
   /** The walk's splash count last seen (null before the first update). */
   let lastSplash: number | null = null;
+  /** The Vasa's own cues, worked out once per run (and its gusts). */
+  let vasa: {
+    frames: readonly SimFrame[];
+    noGusts: boolean;
+    cues: { t: number; cue: Cue }[];
+  } | null = null;
 
   /**
    * Plays a cue unless thinned by speed or within its gap. `scheduled`: a
@@ -690,6 +763,7 @@ export function createCueScheduler(
       steamOn = false;
       nextCreakAt = 0;
       nextGullAt = 0;
+      vasa = null;
     },
     update(list, frames, i) {
       const ship = i.ship ?? "titanic";
@@ -755,6 +829,16 @@ export function createCueScheduler(
           for (const c of ENDURANCE_SCENE_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.4 : 1, i, true);
+        // The Vasa's afternoon: her salute, the gusts, the sea at her
+        // gunports, her timbers as she goes over.
+        if (ship === "vasa") {
+          const noGusts = !!i.noGusts;
+          if (!vasa || vasa.frames !== frames || vasa.noGusts !== noGusts)
+            vasa = { frames, noGusts, cues: vasaSceneCues(frames, noGusts) };
+          for (const c of vasa.cues)
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.4 : 1, i, true);
+        }
         // The Andrea Doria's night: the Île de France's whistle, the plane.
         if (ship === "doria" && !i.noBlow)
           for (const c of DORIA_CUES)
@@ -804,7 +888,10 @@ export function createCueScheduler(
       bed.speed = i.speed;
       bed.ship = ship;
       bed.way = i.way;
-      bed.wind = windAt(i.storm, i.stormScale ?? 1, i.t);
+      bed.wind =
+        ship === "vasa"
+          ? vasaGustWind(i.t, i.noGusts)
+          : windAt(i.storm, i.stormScale ?? 1, i.t);
       // The fire at Pier 88 roars and crackles as it burns; the hoses rush.
       // The Carnival Triumph's is gentle: her fire at the stern, put out.
       bed.fire =
@@ -823,10 +910,13 @@ export function createCueScheduler(
 
       const offshore = ship === "carpathia";
       const rare = offshore ? CARPATHIA_GULL_RARITY : 1;
-      // Her afternoon (or the Britannic's morning): a gull now and then, far
-      // off, while she is upright.
+      // Her afternoon (or the Britannic's morning, the Vasa's harbour): a
+      // gull now and then, far off, while she is upright.
       if (
-        (ship === "lusitania" || ship === "britannic" || offshore) &&
+        (ship === "lusitania" ||
+          ship === "britannic" ||
+          ship === "vasa" ||
+          offshore) &&
         i.playing &&
         !i.underwater &&
         bed.strain < GULL_UNTIL_STRAIN &&

@@ -25,6 +25,7 @@ import {
   ENDURANCE_TIMES,
 } from "./ships/endurance";
 import { TRIUMPH_CALM_TIMES, TRIUMPH_TIMES } from "./ships/triumph";
+import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import {
   hullOpenings,
   type Opening,
@@ -32,7 +33,7 @@ import {
   type ShipSpec,
 } from "./ships/types";
 import type { SimEvent } from "./sim/events";
-import { eventsBetween, type SimTrack } from "./sim/track";
+import { eventsBetween, type SimFrame, type SimTrack } from "./sim/track";
 import type { WaveVariant } from "./sim/wave";
 import type { OutcomeId } from "./types";
 
@@ -94,9 +95,23 @@ type StoryShip = Pick<ShipSpec, "cause"> &
   Partial<
     Pick<
       ShipSpec,
-      "id" | "story" | "rammer" | "clockLapse" | "fireNeverStarts" | "iceLetsGo"
+      | "id"
+      | "story"
+      | "rammer"
+      | "clockLapse"
+      | "fireNeverStarts"
+      | "iceLetsGo"
+      | "heel"
     >
   >;
+
+/**
+ * The shown second the first gust begins (a `"gust"` story, the Vasa's:
+ * `heel.wind.gusts`), else 0. Her clock's words count from it.
+ */
+export function firstGustT(ship: Partial<Pick<ShipSpec, "heel">>): number {
+  return ship.heel?.wind?.gusts?.[0]?.t ?? 0;
+}
 
 /** The story a ship's words tell: a crossover's wreck, else her own. */
 function storyIdFor(ship: StoryShip): ShipId | undefined {
@@ -353,6 +368,15 @@ export function storyOf(
       period: "days adrift",
       realLabel: "The real days adrift",
     };
+  // The wind (the Vasa's afternoon, R6): the first gust on her sails.
+  if (ship.cause === "gust")
+    return {
+      cause: "the first gust",
+      justHit: "A gust fills her sails",
+      justBefore: "Sailing out in a light breeze",
+      period: "afternoon",
+      realLabel: "The real afternoon",
+    };
   // Crushed (the Endurance's month in the pack): the ice's first squeeze.
   if (ship.cause === "crushed")
     return {
@@ -429,6 +453,9 @@ export function runInCaption(
   // A rocks ship sails in close to the island, all lit up, before the rock.
   if (ship.cause === "rocks")
     return "She sails close to the island, all lit up.";
+  // The wind (the Vasa's afternoon, R6): out across the harbour under
+  // sail, crowds on the shore.
+  if (ship.cause === "gust") return gustRunIn(ship, t);
   // A collision ship steams down the Solent with the cruiser beside her,
   // then the cruiser turns in (from her helm going over: `rammerTurnAtS`).
   // Ram mode's rammer steams straight at her; the Storstad comes out of
@@ -445,7 +472,7 @@ export function runInCaption(
     const turn = ship.rammer ? rammerTurnAtS(ship.rammer) : 0;
     return t >= turn
       ? "HMS Hawke turns toward her!"
-      : "She steams past the town of Cowes, with the navy ship HMS Hawke beside her.";
+      : `She ${goesNow(ship)} past the town of Cowes, with the navy ship HMS Hawke beside her.`;
   }
   if (ship.cause !== "torpedo") return null;
   const side = ship.torpedo?.side ?? "starboard";
@@ -477,6 +504,30 @@ function giantWaveRunIn(
     : wave === "ahead"
       ? "A giant wave is coming straight at her bow!"
       : "A giant wave is coming at her right side! It's as tall as a nine-storey building!";
+}
+
+/**
+ * The wind's run-in (the Vasa's afternoon, R6, R9), in three parts as the
+ * scene plays them: the salute's puff and the crowds; her four sails of
+ * ten, out from below the Tre Kronor castle; her open gunports and the
+ * light breeze. "The gun ports were open, and a salute was fired"; "four
+ * of Vasa's ten sails were raised"; "moored below the Tre Kronor castle"
+ * [VM-ACC]. A ship in her place sets no sails.
+ */
+function gustRunIn(
+  ship: Partial<Pick<ShipSpec, "id" | "name" | "preRollS">>,
+  t: number
+): string {
+  const pre = ship.preRollS ?? 60;
+  const own = ship.id === "vasa";
+  if (t < -pre * (2 / 3))
+    return own
+      ? "BOOM! The brand-new warship Vasa fires a salute. It's Sunday 10 August 1628, and crowds in Stockholm have come to watch her very first voyage."
+      : `It's Sunday 10 August 1628 in Stockholm harbour. The ${ship.name ?? "ship"} sets off in the Vasa's place, with crowds watching from the shore.`;
+  if (!own) return "A light breeze is blowing across the harbour.";
+  if (t < -pre / 3)
+    return "She has sailed out from below the king's castle, Tre Kronor. Four of her ten sails are up.";
+  return "Her gunports are open, not far above the water, and a light breeze is blowing.";
 }
 
 /** Ram mode's last words before the blow (s before it): she can't stop. */
@@ -526,6 +577,27 @@ function sailingTodayNote(
   return null;
 }
 
+/** The Vasa in another ship's story (her R10): where she really went. */
+function vasaNote(ship: Pick<ShipSpec, "id">): string | null {
+  return ship.id === "vasa"
+    ? "The real Vasa never sailed out of Stockholm harbour: she sank there in 1628, on her very first voyage."
+    : null;
+}
+
+/**
+ * "sails" for a ship with no engines (the Vasa: no funnels), else
+ * "steams": how a ship goes, in a sentence about her.
+ */
+function goesWord(ship: Partial<Pick<ShipSpec, "id" | "funnels">>): string {
+  const spec = ship.funnels ?? (ship.id ? getShip(ship.id).funnels : null);
+  return spec && spec.length === 0 ? "sailed" : "steamed";
+}
+
+/** "sails" or "steams" (present tense of `goesWord`). */
+function goesNow(ship: Partial<Pick<ShipSpec, "id" | "funnels">>): string {
+  return goesWord(ship) === "sailed" ? "sails" : "steams";
+}
+
 /**
  * Ram mode's run-in (R18): the rammer steams straight at her side, then
  * can't stop in time (an accident, never an attack). The first line names
@@ -552,8 +624,8 @@ function ramRunInCaption(
   const how =
     kind === "square"
       ? slow
-        ? "steams slowly toward"
-        : "steams straight at"
+        ? `${goesNow(r)} slowly toward`
+        : `${goesNow(r)} straight at`
       : `comes${slow ? " slowly" : ""} ${kind === "astern" ? "up from behind" : "from ahead"} and turns in at`;
   const stopped = ship.headway?.startMs === 0;
   const fog = (ship.story ?? ship.id) === "empress";
@@ -562,7 +634,7 @@ function ramRunInCaption(
       ? `${TheShip(target)} has stopped. ${TheShip(r)} ${how} her ${side} side.`
       : `${TheShip(r)} ${how} ${theShip(target)}'s ${side} side.`
     : t < -FOG_SEEN_S
-      ? `Thick fog lies on the river in the middle of the night. ${TheShip(target)} ${stopped ? "has stopped to wait" : "steams on through it"}.`
+      ? `Thick fog lies on the river in the middle of the night. ${TheShip(target)} ${stopped ? "has stopped to wait" : `${goesNow(target)} on through it`}.`
       : `${TheShip(r)} comes out of the fog! She ${how} ${theShip(target)}'s ${side} side.`;
   const note = madeUpNote(r, target);
   return note ? `${line} ${note}` : line;
@@ -744,6 +816,13 @@ export function sinceText(
     const min = Math.max(0, Math.floor(secondsAfter / 60));
     return min < 1 ? story.justHit : `${hm(min)} since the planes came`;
   }
+  // The wind (the Vasa's): from the first gust, not from t = 0.
+  if (ship.cause === "gust") {
+    const g = secondsAfter - firstGustT(ship);
+    if (g < 0) return story.justBefore;
+    const min = Math.floor(g / 60);
+    return min < 1 ? story.justHit : `${hm(min)} after ${story.cause}`;
+  }
   const s = secondsAfter - firstHit;
   if (s < 0) {
     const left = Math.ceil(-s / 60);
@@ -836,6 +915,7 @@ export function captionText(
       : fireCaption(event, ctx);
   if (ship.cause === "adrift") return adriftCaption(event, ship);
   if (ship.cause === "crushed") return crushedCaption(event, ship);
+  if (ship.cause === "gust") return gustCaption(event, ship, ctx);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
@@ -1945,6 +2025,23 @@ export const DORIA_MOMENT_KINDS = [
   "doria-planes",
 ] as const;
 export type DoriaMomentKind = (typeof DORIA_MOMENT_KINDS)[number];
+/**
+ * The moments of the wind's afternoon (the Vasa's, her R6), from the
+ * run's gusts (`SimTrack.gusts`) and frames: each gust coming, her lean at
+ * its furthest in a gust and her coming back up (the sim's numbers, never
+ * a rule), the sea first coming in through her gunports, her going over
+ * onto her side, and her mast tops still out of the water once she rests
+ * on the harbour floor.
+ */
+export const GUST_MOMENT_KINDS = [
+  "gust",
+  "gust-leans",
+  "gust-back",
+  "sea-in",
+  "goes-over",
+  "mast-tops",
+] as const;
+export type GustMomentKind = (typeof GUST_MOMENT_KINDS)[number];
 export type WaveMomentKind =
   | (typeof WAVE_MOMENT_KINDS)[number]
   | FireMomentKind
@@ -1953,7 +2050,8 @@ export type WaveMomentKind =
   | CollisionMomentKind
   | AdriftMomentKind
   | CrushedMomentKind
-  | DoriaMomentKind;
+  | DoriaMomentKind
+  | GustMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -1977,7 +2075,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (CALM_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (CRUSHED_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (LEAD_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    (DORIA_MOMENT_KINDS as readonly string[]).includes(kind)
+    (DORIA_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (GUST_MOMENT_KINDS as readonly string[]).includes(kind)
   );
 }
 
@@ -2096,6 +2195,87 @@ function giantWaveMoments(track: SimTrack): WaveMoment[] {
   return out;
 }
 
+/** A gust's lean is worth a caption from this far (deg). */
+const GUST_LEAN_WORTH_DEG = 5;
+/** Back within this of her lean as the gust came (deg): she is back up. */
+const GUST_BACK_DEG = 1.5;
+/** A gust's lean is looked for this long after it ends (shown s). */
+const GUST_AFTER_S = 30;
+/** Water aboard (t) that counts as the sea coming in (the scene's too). */
+const SEA_IN_T = 0.5;
+/** Past this lean (deg) she is going over onto her side (the scene's
+ *  boats set off then too). */
+const GOES_OVER_DEG = 45;
+
+/**
+ * The wind's moments (the Vasa's afternoon, or a ship in it; empty for any
+ * other story), from the run's own gusts (`SimTrack.gusts`: none in the
+ * What if "No gusts") and frames. Each gust as it comes; her lean at its
+ * furthest in a gust of `GUST_LEAN_WORTH_DEG` or more, and her coming back
+ * up, both only while the sea is still outside her; the sea first coming
+ * in; her heel past `GOES_OVER_DEG`; and (the Vasa herself, whose masts
+ * stand taller than her harbour is deep) her mast tops out of the water
+ * once she rests on the floor.
+ */
+export function gustMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "id" | "cause"> & Partial<Pick<ShipSpec, "seaDepthM">>
+): WaveMoment[] {
+  if (!track || ship.cause !== "gust" || track.frames.length === 0) return [];
+  const frames = track.frames;
+  const out: WaveMoment[] = [];
+  const at = (kind: GustMomentKind, f: SimFrame, index?: number) =>
+    out.push({
+      kind,
+      t: f.t,
+      realT: f.realT,
+      ...(index !== undefined ? { index } : {}),
+    });
+  const gone = track.sankAtT ?? Infinity;
+  const seaIn = frames.find((f) => f.waterAboardT > SEA_IN_T) ?? null;
+  const dryUntil = seaIn?.t ?? Infinity;
+  const gusts = track.gusts ?? [];
+  gusts.forEach((g, i) => {
+    const start = frames.find((f) => f.t >= g.t);
+    if (!start || start.t >= gone) return;
+    at("gust", start, i);
+    const end = Math.min(
+      g.t + g.riseS + g.holdS + g.fallS + GUST_AFTER_S,
+      gusts[i + 1]?.t ?? Infinity
+    );
+    let peak: SimFrame | null = null;
+    for (const f of frames) {
+      if (f.t < g.t || f.t > end) continue;
+      if (!peak || leanFromUpright(f.listDeg) > leanFromUpright(peak.listDeg))
+        peak = f;
+    }
+    if (!peak || peak.t >= dryUntil) return;
+    const from = leanFromUpright(start.listDeg);
+    if (leanFromUpright(peak.listDeg) - from < GUST_LEAN_WORTH_DEG / 2) return;
+    if (leanFromUpright(peak.listDeg) < GUST_LEAN_WORTH_DEG) return;
+    at("gust-leans", peak, i);
+    const back = frames.find(
+      (f) => f.t > peak.t && leanFromUpright(f.listDeg) <= from + GUST_BACK_DEG
+    );
+    if (back && back.t < dryUntil) at("gust-back", back, i);
+  });
+  if (seaIn && seaIn.t < gone) at("sea-in", seaIn);
+  const over = frames.find((f) => leanFromUpright(f.listDeg) >= GOES_OVER_DEG);
+  if (over && over.t < gone) at("goes-over", over);
+  // Her mast tops: only the Vasa's own masts, once she rests on the floor.
+  const rest = track.events.find((e) => e.kind === "stern-lands");
+  if (
+    ship.id === "vasa" &&
+    track.sankAtT !== null &&
+    rest &&
+    VASA_MAST_TRUCK_Z > (ship.seaDepthM ?? Infinity)
+  ) {
+    const f = frames.find((x) => x.t >= Math.max(rest.t, track.sankAtT!) + 3);
+    if (f) at("mast-tops", f);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
 /**
  * Every event and moment in (from, to], in time order: what the captions
  * walk through (`eventsBetween` plus a wave ship's moments).
@@ -2123,6 +2303,8 @@ export function captionEventsBetween(
   for (const m of crushedMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of doriaMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of gustMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
 }
@@ -2687,6 +2869,82 @@ function crushedCaption(
 }
 
 /**
+ * The wind's captions (the Vasa's afternoon, or a ship in it, her R6):
+ * each gust, her lean (the run's own number) and her coming back up, the
+ * sea through her open gunports, her going over, sinking in front of the
+ * crowds (gently: most got away) and her mast tops out of the water. Calm,
+ * and no electric lights in 1628 (nothing on the dynamo's flicker). A
+ * ship in her afternoon sets no sails: the gusts blow, the words say what
+ * they did to her.
+ */
+function gustCaption(
+  e: Pick<CaptionEvent, "kind" | "index">,
+  ship: Pick<ShipSpec, "id" | "name" | "seaDepthM"> &
+    Partial<Pick<ShipSpec, "heel">>,
+  ctx: CaptionContext
+): string | null {
+  const She = TheShip(ship);
+  const own = ship.id === "vasa";
+  const lean = Math.round(leanFromUpright(ctx.listDeg ?? 0));
+  const side = sideWord((ctx.listDeg ?? 0) < 0 ? "port" : "starboard");
+  switch (e.kind) {
+    case "collision":
+      return own
+        ? "She sails out past the cliffs of Södermalm with four of her ten sails up, leaning a little in the light breeze."
+        : `${She} heads out across the harbour in the light breeze.`;
+    case "gust": {
+      const gusts = ship.heel?.wind?.gusts ?? [];
+      const i = e.index ?? 0;
+      const stronger = i > 0 && (gusts[i]?.kn ?? 0) > (gusts[i - 1]?.kn ?? 0);
+      if (i === 0)
+        return own
+          ? "Whoosh! A gust of wind fills her sails."
+          : "Whoosh! A gust of wind blows across the harbour.";
+      return stronger
+        ? "Here comes another gust, stronger this time!"
+        : "Here comes another gust!";
+    }
+    case "gust-leans":
+      return `The gust leans her ${lean}° over to her ${side}!`;
+    case "gust-back":
+      return (e.index ?? 0) === 0
+        ? "She comes back up. Phew!"
+        : "She comes back up again. Phew!";
+    case "sea-in":
+      return own
+        ? "Oh no! She leans so far that the sea pours in through her open gunports!"
+        : "Oh no! She leans so far that the sea starts to pour in!";
+    case "goes-over":
+      return "She can't come back up this time. Over she goes, onto her side!";
+    case "bow-under":
+    case "stern-under":
+      return own
+        ? "She sinks, right in front of the crowds watching from the shore. Most of the people aboard get away: the little boats that followed her pick them up."
+        : `${She} sinks. Most of the people aboard get away: the little boats that followed her pick them up.`;
+    case "bow-lands":
+    case "stern-lands":
+      // Leaning on her side, an end can touch the floor before the last
+      // of her goes under: the floor is told once she has sunk.
+      return ctx.sunk
+        ? `She settles on the harbour floor, ${depthWords(ship.seaDepthM)} down, in the cold, dark water.`
+        : null;
+    case "mast-tops":
+      return "The tops of her masts still stick up out of the water, and people who can't swim hold on to them until a boat comes.";
+    case "capsized":
+      return "She has turned right over.";
+    case "sheltered":
+      return own
+        ? "She sails on safely out of the harbour, on her way to Älvsnabben!"
+        : `${She} goes on safely out of the harbour!`;
+    case "floating-steady":
+      return "She stays afloat.";
+    // Her deck going under comes after the sea is in her: no new words.
+    default:
+      return null;
+  }
+}
+
+/**
  * Her What if "The ice lets go" (R8): the same evening in the pool, steam
  * up the next day, a long lead of open water ahead, and out she goes. It
  * never happened: the end card says so.
@@ -2922,7 +3180,7 @@ function giantWaveCaption(
     case "rolls-back":
       return "Slowly, slowly, she rolls back upright!";
     case "steams-on":
-      return "The worst is over. She steams on through the gale toward Scotland.";
+      return `The worst is over. She ${goesNow(ship)} on through the gale toward Scotland.`;
     case "sheltered":
       return ship.id === "mary"
         ? "She made it! The Queen Mary sails on to Scotland."
@@ -3018,7 +3276,9 @@ export type MarkKind =
   | "capsized"
   | "bomb"
   | "rescue"
-  | "wave";
+  | "wave"
+  | "gust"
+  | "ports";
 
 export interface TimelineMark {
   kind: MarkKind;
@@ -3090,6 +3350,63 @@ const CRUSHED_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   // Her What if (R8): the open water (her shelter's name).
   sheltered: ["shelter", "Open water"],
 };
+
+/**
+ * The wind's marks (the Vasa's afternoon): her sinking, or her sailing on
+ * (her shelter's name); the gusts and the sea coming in come from her
+ * moments (`gustMarks`).
+ */
+const GUST_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  "stern-under": ["sinks", "Sinks"],
+  capsized: ["capsized", "Upside down"],
+  sheltered: ["shelter", "She made it"],
+};
+
+/** "First gust", "Second gust", … */
+const GUST_ORDINALS = ["First", "Second", "Third", "Fourth"];
+
+/**
+ * The wind's marks (the Vasa's afternoon, or a ship in it): each gust
+ * that blew, the sea first coming in (her gunports, for her), and her
+ * sinking or sailing on (her shelter's name), in time order.
+ */
+function gustMarks(
+  track: SimTrack,
+  ship: Pick<ShipSpec, "clockStartS" | "id" | "cause"> &
+    Partial<
+      Pick<ShipSpec, "shelter" | "seaDepthM" | "clockLapse" | "clockDate">
+    >
+): TimelineMark[] {
+  const out: TimelineMark[] = [];
+  const add = (kind: MarkKind, name: string, t: number, realT: number) =>
+    out.push({
+      kind,
+      t,
+      realT,
+      label: `${name}, ${storyClockText(ship, realT)}`,
+    });
+  for (const m of gustMoments(track, ship)) {
+    if (m.kind === "gust") {
+      const n = GUST_ORDINALS[m.index ?? 0] ?? "Another";
+      add("gust", `${n} gust`, m.t, m.realT);
+    } else if (m.kind === "sea-in")
+      add(
+        "ports",
+        ship.id === "vasa" ? "Sea through the gunports" : "The sea comes in",
+        m.t,
+        m.realT
+      );
+  }
+  const seen = new Set<MarkKind>();
+  for (const e of track.events) {
+    const m = GUST_MARK_OF[e.kind];
+    if (!m || seen.has(m[0])) continue;
+    seen.add(m[0]);
+    const name = e.kind === "sheltered" ? (ship.shelter?.name ?? m[1]) : m[1];
+    add(m[0], name, e.t, e.realT);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
 
 /**
  * The giant wave's marks (the Queen Mary's afternoon, her R6): the wave
@@ -3201,6 +3518,12 @@ export function timelineMarks(
 ): TimelineMark[] {
   if (!track) return [];
   if (isDoriaStory(ship)) return doriaMarks(track, ship);
+  if (ship.cause === "gust")
+    return gustMarks(track, {
+      ...ship,
+      id: ship.id ?? "vasa",
+      cause: "gust",
+    });
   const seen = new Set<MarkKind>();
   const out: TimelineMark[] = [];
   const river = ship.cause === "collision" && isRiverCrash(ship);
@@ -3287,6 +3610,8 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   bomb: 2,
   rescue: 2,
   wave: 2,
+  gust: 2,
+  ports: 2,
   iceberg: 1,
   rocket: 1,
   boat: 1,
@@ -3393,6 +3718,10 @@ export interface EndContext {
   openings?: readonly Opening[];
   /** Wave ships: the What-if wave (default "real"). */
   wave?: WaveVariant;
+  /** The wind (the Vasa's): her extra ballast stowed (default false). */
+  ballast?: boolean;
+  /** The wind (the Vasa's): the gusts blew (default true). */
+  gusts?: boolean;
 }
 
 /**
@@ -3898,8 +4227,9 @@ export function endWords(
             ],
           }
         : crossed;
-    // A real ship sailing today (R6): her note says this was pretend.
-    const today = sailingTodayNote(ship);
+    // A real ship sailing today (R6): her note says this was pretend. The
+    // Vasa (her R10) never left Stockholm harbour.
+    const today = sailingTodayNote(ship) ?? vasaNote(ship);
     if (!today) return end;
     const last = end.lines.length - 1;
     return {
@@ -3916,6 +4246,7 @@ export function endWords(
       : fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "adrift") return adriftEnd(track, ship, outcome);
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
+  if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isRiverCrash(ship))
@@ -4113,6 +4444,110 @@ function crushedEnd(
     lines: [
       `The ice squeezed the ${ship.name} for weeks, and everyone moved safely onto the ice. When it let her go, she sank ${endFirst(track)}: ${storyClockText(ship, at)}. She lies ${depthWords(ship.seaDepthM)} down.`,
       CRUSHED_JOURNEY,
+    ],
+  };
+}
+
+/** What a wind What if changed, in words ("her gunports shut"). */
+function gustChoices(ctx: EndContext): string[] {
+  return [
+    ...(ctx.portholesOpen === false ? ["her gunports shut"] : []),
+    ...(ctx.ballast === true ? ["more ballast in her hold"] : []),
+    ...(ctx.gusts === false ? ["no gusts"] : []),
+  ];
+}
+
+/**
+ * Her epilogue (R10): found by Anders Franzén in 1956; she broke the
+ * surface on 24 April 1961 with her hull largely intact after 333 years
+ * [WP], [VM]; no shipworm in the Baltic's brackish water [WP]; the Vasa
+ * Museum, about 1.5 million visitors a year [VM].
+ */
+export const VASA_RAISED =
+  "She lay 32 m down for 333 years, until Anders Franzén found her in 1956. On 24 April 1961 she came up again, mostly in one piece: no shipworms live in the Baltic to eat her wood. Today she is in the Vasa Museum in Stockholm, and more than a million people visit her every year.";
+
+/**
+ * Her lesson (R10): top-heavy, and the stability test before she sailed:
+ * "Thirty men ran back and forth across the upper deck … the admiral
+ * stopped the test after they had made only three trips" [WP].
+ */
+export const VASA_TEST =
+  "She was too tall, with too little weight down low. Before she sailed, 30 men ran back and forth across her deck to test her, and she rocked so much that the test was stopped after only three runs.";
+
+/** The real afternoon, for a What if's end. */
+const VASA_REAL =
+  "In real life the second gust leaned her so far that the sea poured in through her open gunports, and she sank.";
+
+/** "about 2½ minutes" (to the nearest half minute). */
+function aboutMinutes(seconds: number): string {
+  const halves = Math.max(1, Math.round(seconds / 30));
+  const whole = Math.floor(halves / 2);
+  const n = halves % 2 === 1 ? `${whole === 0 ? "" : whole}\u00bd` : `${whole}`;
+  return `about ${n} ${halves <= 2 ? "minute" : "minutes"}`;
+}
+
+/** Her lean at its furthest in a gust (deg, the run's own), or 0. */
+function gustLean(track: SimTrack, index: number): number {
+  const m = gustMoments(track, { id: "vasa", cause: "gust" }).find(
+    (x) => x.kind === "gust-leans" && (x.index ?? 0) === index
+  );
+  const f = m ? track.frames.find((x) => x.t >= m.t) : undefined;
+  return f ? Math.round(leanFromUpright(f.listDeg)) : 0;
+}
+
+/**
+ * The wind's end (the Vasa's afternoon, R6, R7, R10): she sank in her own
+ * harbour, or (a What if) sailed on, said honestly with the run's own
+ * lean and times. Gentle: most got away; about 30 did not (said once).
+ */
+function gustEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const choices = gustChoices(ctx);
+  const lean = Math.round(mostLean(track));
+  if (outcome === "floated") {
+    const shut = ctx.portholesOpen === false;
+    const how =
+      ctx.gusts === false
+        ? `the light breeze leaned her only ${lean}°`
+        : lean >= 10 && shut
+          ? `the gusts leaned her as far as ${lean}°, but no water could get in`
+          : lean >= 10
+            ? `the gusts leaned her as far as ${lean}°`
+            : `the gusts leaned her only ${lean}°`;
+    const lead = choices.length > 0 ? `With ${andList(choices)}, ` : "Here ";
+    return {
+      outcome,
+      title: "She sailed on!",
+      lines: [
+        `${lead}${how}, and she sailed on out of the harbour, on her way to Älvsnabben.`,
+        ctx.ballast === true
+          ? `${VASA_REAL} Her captain said she already had all the ballast there was room for, and more would have put her gunports even nearer the water.`
+          : VASA_REAL,
+        VASA_TEST,
+      ],
+    };
+  }
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  const gusts = track.gusts ?? [];
+  const last = gusts[gusts.length - 1];
+  const first = gustLean(track, 0);
+  const went =
+    choices.length > 0
+      ? `With ${andList(choices)}, she still sank, ${aboutMinutes(at - firstGustT(ship))} after the first gust.`
+      : gusts.length >= 2 && first > 0 && last
+        ? `The first gust leaned her ${first}°, and she came back up. The second leaned her so far that the sea poured in through her open gunports, and she sank ${aboutMinutes(at - last.t)} later, right in her own harbour.`
+        : `She sank ${aboutMinutes(at - firstGustT(ship))} after the first gust, right in her own harbour.`;
+  return {
+    outcome,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${storyClockText(ship, at)}`,
+    lines: [
+      `${went} Most of the people aboard got away; about 30 did not.`,
+      VASA_RAISED,
     ],
   };
 }
@@ -4575,7 +5010,9 @@ function crossoverEnd(
                     ? "the fire"
                     : ship.cause === "crushed"
                       ? "the ice"
-                      : "the iceberg";
+                      : ship.cause === "gust"
+                        ? "the gusts"
+                        : "the iceberg";
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9): in real life she struck, and floated.
   const swapped = real.rammer?.kind === ship.id;
@@ -4644,6 +5081,22 @@ function crossoverEnd(
   // The ice (the Endurance's month in the pack): weeks, not minutes.
   if (ship.cause === "crushed")
     return crushedCrossoverEnd(track, ship, name, realName, different, outcome);
+  // The wind (the Vasa's afternoon): nothing opened her hull.
+  // She sets no sails (sim README, "The Vasa's crossovers"): the gusts
+  // push only on her hull, so her lean is the run's own.
+  if (ship.cause === "gust" && outcome === "floated") {
+    const lean = Math.round(mostLean(track));
+    return {
+      outcome,
+      title: `The ${name} ${goesWord(ship)} on!`,
+      lines: [
+        lean < 10
+          ? `With no sails up for the wind to push, the gusts leaned her only ${lean}°, and she went on out of the harbour.`
+          : `The gusts leaned her ${lean}°, but she came back up and went on out of the harbour.`,
+        `The real ${realName} sank in a few minutes, leaned over by the gusts on her tall sails. ${different}`,
+      ],
+    };
+  }
   // The Queen Mary's giant wave (her R6): how far the wave leaned her.
   if (isGiantWave(ship) && outcome === "floated")
     return giantWaveCrossoverEnd(track, ship, name, realName, different, ctx);
@@ -4765,9 +5218,11 @@ function crossoverEnd(
           ? "hitting the iceberg"
           : ship.cause === "adrift"
             ? "the fire"
-            : ship.cause === "collision"
-              ? `${what} hit her`
-              : `${what} hit`;
+            : ship.cause === "gust"
+              ? "the first gust"
+              : ship.cause === "collision"
+                ? `${what} hit her`
+                : `${what} hit`;
   const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
   // The Andrea Doria's night is one night and a morning: the time is
   // enough (a month in the ice keeps its day).
@@ -5064,6 +5519,10 @@ export function historyNote(
       return `This never really happened: in real life it was the ${ship.name} that bumped into the ${END_NAME[real.id] ?? real.name}. ${historyNote(real)}`;
     return `This was the ${END_NAME[real.id] ?? real.name}'s ${storyOf(real).period} with the ${ship.name} in it instead. ${historyNote(real)}`;
   }
+  // Her end card says the people and her raising (R10): the note says
+  // only how she went, so nothing is said twice.
+  if (ship.id === "vasa")
+    return "What really happened: on Sunday 10 August 1628 the brand-new warship Vasa set sail from Stockholm on her very first voyage. She sank after only about 1,300 m, 120 m from the island of Beckholmen.";
   if (ship.id === "endurance")
     return "What really happened: she sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, upright, her name still gold. She is a protected monument.";
   if (ship.id === "triumph")

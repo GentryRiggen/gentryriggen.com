@@ -54,6 +54,7 @@ import { DORIA_HIT_X, doria } from "./ships/doria";
 import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
 import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import { mary, maryComp } from "./ships/mary";
+import { VASA_HOLD, VASA_STEM_X, VASA_STERN_X, vasa } from "./ships/vasa";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -267,6 +268,14 @@ export const MARY_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Vasa's places. */
+export const VASA_PLACE_IDS = [
+  "lion",
+  "lower-gun-deck",
+  "hold",
+  "carved-stern",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -289,7 +298,8 @@ export type PlaceId =
   | (typeof DORIA_PLACE_IDS)[number]
   | (typeof STOCKHOLM_PLACE_IDS)[number]
   | (typeof ELIZABETH_PLACE_IDS)[number]
-  | (typeof MARY_PLACE_IDS)[number];
+  | (typeof MARY_PLACE_IDS)[number]
+  | (typeof VASA_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2001,6 +2011,61 @@ export const MARY_PLACES: Record<(typeof MARY_PLACE_IDS)[number], Place> = {
   },
 };
 
+/**
+ * The Vasa's places, from her data (ships/vasa.ts): the lion at her bow,
+ * her lower gun deck amidships (whose open ports let the sea in), her hold
+ * (her ballast stone) and her carved stern. Plain facts, checked: the
+ * lion 3 m long, holding the Vasa dynasty's arms, the lion a symbol of
+ * Sweden's kings [VM]; 64 guns, 48 of them 24-pounders [VM]; the gunports
+ * open [VM-ACC]; the ballast "as there was room for" [CMU]; close to 500
+ * sculptures, brightly painted, some gilded [WP].
+ */
+const VASA_GUN_X = 0;
+const VASA_HOLD_X = -4;
+
+export const VASA_PLACES: Record<(typeof VASA_PLACE_IDS)[number], Place> = {
+  lion: {
+    id: "lion",
+    label: "Lion Figurehead",
+    fact: "A carved lion 3 m long leaps from the front of her beakhead, ready to pounce. It holds the coat of arms of the king's family in its front paws: lions stood for Sweden's kings.",
+    at: [VASA_STEM_X, 0, deckZAt("Upper", VASA_STEM_X, vasa)],
+    floorZ: deckZAt("Upper", VASA_STEM_X, vasa),
+    compartmentId: null,
+    interior: false,
+    view: [14, -12, 3],
+  },
+  "lower-gun-deck": {
+    id: "lower-gun-deck",
+    label: "Lower Gun Deck",
+    fact: "She carried 64 cannons on two gun decks: 48 of them were big 24-pounders. On the afternoon she sailed, the gunports on this deck were open, not far above the water.",
+    at: [VASA_GUN_X, 0, deckZAt("Lower gun", VASA_GUN_X, vasa) + 1.2],
+    floorZ: deckZAt("Lower gun", VASA_GUN_X, vasa),
+    compartmentId: VASA_HOLD,
+    interior: true,
+    view: [-8, 9, 3],
+  },
+  hold: {
+    id: "hold",
+    label: "Hold",
+    fact: "Stones were stowed down here as ballast, to help her stand up. Her captain said she had as much as there was room for, but it was not enough.",
+    at: [VASA_HOLD_X, 0, 2.4],
+    floorZ: 0.6,
+    compartmentId: VASA_HOLD,
+    interior: true,
+    view: [-8, 9, 4],
+  },
+  "carved-stern": {
+    id: "carved-stern",
+    label: "Carved Stern",
+    fact: "She had about 500 carved sculptures, painted in bright colours, some with gold. The biggest crowd of them is here, on her tall stern.",
+    at: [VASA_STERN_X + 0.5, 0, 15],
+    floorZ: deckZAt("Upper", VASA_STERN_X + 0.5, vasa),
+    compartmentId: null,
+    interior: false,
+    view: [-16, 4, 2],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2028,6 +2093,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   stockholm: STOCKHOLM_PLACE_IDS.map((id) => STOCKHOLM_PLACES[id]),
   elizabeth: ELIZABETH_PLACE_IDS.map((id) => ELIZABETH_PLACES[id]),
   mary: MARY_PLACE_IDS.map((id) => MARY_PLACES[id]),
+  vasa: VASA_PLACE_IDS.map((id) => VASA_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

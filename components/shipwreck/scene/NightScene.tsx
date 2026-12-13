@@ -39,6 +39,8 @@ import FloatingWreckage from "./FloatingWreckage";
 import Environment from "./Environment";
 import FireAtPier from "./FireAtPier";
 import HongKongHarbour from "./HongKongHarbour";
+import StockholmHarbour from "./StockholmHarbour";
+import VasaWind from "./VasaWind";
 import AirRaid from "./AirRaid";
 import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
@@ -348,6 +350,20 @@ export default function NightScene({
             hills, the city lighting up at dusk, junks at anchor. */}
         {story === "elizabeth" && (
           <HongKongHarbour store={store} runtime={runtime} />
+        )}
+        {/* Stockholm harbour (the Vasa's story): Södermalm's bluffs, the
+            town and the Tre Kronor, the islands, small boats, the people
+            on the quay; the gusts on the water and the salute. */}
+        {story === "vasa" && (
+          <>
+            <StockholmHarbour store={store} runtime={runtime} />
+            <VasaWind
+              key={`wind-${spec.id}`}
+              store={store}
+              runtime={runtime}
+              spec={spec}
+            />
+          </>
         )}
         {spec.hoses && (
           <FireAtPier

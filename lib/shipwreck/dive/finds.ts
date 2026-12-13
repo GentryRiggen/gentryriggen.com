@@ -1376,6 +1376,67 @@ const MARY: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Vasa's finds (her spec's R12), placed in her frame (vasa.ts): her
+ * lower gun deck at 5.5 m, her lower gunports' sills 6.0 m up, her upper
+ * deck 9.9 m, the lion on her beakhead (vasaRecipe.ts: from x 30.9 at
+ * 10.35 m, tilted up). Each checked: 64 bronze guns, more than 50 raised
+ * in the 1660s with a diving bell, three left on her gun decks in 1961
+ * [WP-V]; the lion 3 m long holding the royal family's arms, the lion a
+ * symbol of Sweden's kings ([VM], "in an hour"); sailors' chests stacked
+ * toward the bow on both gun decks, with clothes, tools and small coins
+ * ([VM], "the excavation"); the lions' faces carved on the insides of the
+ * gunport lids, seen only when the lids were open [WP-V]. Her model draws
+ * the lion and the lids (`inModel`); the cannon pokes out of a lower
+ * gunport and the chest stands on her upper deck forward, where a diver
+ * can see it (the real chests were inside, on her gun decks).
+ */
+const VASA: readonly DiveFind[] = [
+  {
+    id: "cannon",
+    name: "A bronze cannon",
+    line: "One of her heavy bronze cannons, at a gunport on her lower gun deck.",
+    fact: "In the 1660s divers went down in a diving bell and pulled up more than 50 of her cannons. A few were still aboard when she was raised in 1961.",
+    // A lower port on her port side (sill 6.0 m, 0.6 m square), x −6: on
+    // her side, so it looks out through the port.
+    where: { on: "hull", x: -6, y: 5.7, z: 6.3 },
+    look: "cannon",
+    source: S.vasaW,
+  },
+  {
+    id: "lion",
+    name: "The lion figurehead",
+    line: "A carved lion 3 m long, leaping from the very front of the ship.",
+    fact: "In its front paws it holds the coat of arms of the king's family. Lions stood for the kings of Sweden.",
+    // Her model's lion on the beakhead, forward of her stem head.
+    where: { on: "hull", x: 32.5, y: 0, z: 11.3 },
+    look: "plaque",
+    inModel: true,
+    source: S.vasaHour,
+  },
+  {
+    id: "chest",
+    name: "A sailor's sea chest",
+    line: "A wooden chest, like the ones her sailors kept their things in.",
+    fact: "Chests full of sailors' things were stacked near her bow on both gun decks: spare clothes, tools for mending, and lots of small coins.",
+    // On her upper deck (9.9 m) forward, by the forecastle.
+    where: { on: "hull", x: 15, y: 1.5, z: 10.1 },
+    look: "chest",
+    source: S.vasaDig,
+  },
+  {
+    id: "gunport-lid",
+    name: "A gunport lid",
+    line: "The lid of a gunport, swung open, with a carved lion's face on the inside.",
+    fact: "The lions were carved on the inside of the lids, so they only showed when the lids swung open for the cannons to fire.",
+    // A lower port's lid on her port side, x −2 (her model's lids).
+    where: { on: "hull", x: -2, y: 5.9, z: 6.9 },
+    look: "window",
+    inModel: true,
+    source: S.vasaW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1397,6 +1458,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   doria: DORIA,
   elizabeth: ELIZABETH,
   mary: MARY,
+  vasa: VASA,
 };
 
 const NONE: readonly DiveFind[] = [];

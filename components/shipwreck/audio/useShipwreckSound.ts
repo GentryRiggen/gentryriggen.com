@@ -176,6 +176,8 @@ export function useShipwreckSound(
         noFire: s.fireNeverStarts,
         // The ice lets go (the Endurance's What if): no squeeze.
         iceFree: s.iceLetsGo,
+        // No gusts (the Vasa's What if): the breeze alone.
+        noGusts: s.windRun?.gusts === false,
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

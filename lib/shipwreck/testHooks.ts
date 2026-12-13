@@ -276,7 +276,10 @@ export interface ShipwreckGameHooks {
    * and for the Carnival Triumph's days (or a ship in them) whether the
    * fire never starts and she sails home on time ("The fire never
    * starts"), and for the Endurance's month in the ice (or a ship in it)
-   * whether the ice lets go and she steams out ("The ice lets go").
+   * whether the ice lets go and she steams out ("The ice lets go"), and
+   * for the Vasa's afternoon (or a ship in it) whether 150 more tonnes of
+   * ballast are stowed and whether the gusts blow (her gunports are
+   * `portholesOpen`).
    */
   startWhatIf(
     ids: string[],
@@ -291,7 +294,9 @@ export interface ShipwreckGameHooks {
     bowStays?: boolean,
     steeringWorks?: boolean,
     fireNeverStarts?: boolean,
-    iceLetsGo?: boolean
+    iceLetsGo?: boolean,
+    ballast?: boolean,
+    gusts?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

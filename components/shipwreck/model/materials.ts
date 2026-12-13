@@ -245,6 +245,12 @@ export interface HullPaint {
    * has it, switched off by a paint without it.
    */
   sweep?: HullSweep;
+  /**
+   * Planking (the Vasa's, `ShipPaint.hull.strakes`): strakes this wide
+   * (m) following the sheer, built into the shader when her default paint
+   * has it. Missing: none.
+   */
+  strakes?: number;
 }
 
 /**
@@ -386,6 +392,25 @@ function hullMaterial(
         uSweepLine: { value: sw.uSweepLine },
       }
     : null;
+  const straked = paint.strakes !== undefined;
+  const strakeUniforms = straked
+    ? { uStrake: { value: paint.strakes ?? 0.4 } }
+    : null;
+  // Each strake a little lighter or darker than the next (a hash of its
+  // number), a dark seam between; faded out where the strakes are finer
+  // than the pixels, so far off she is plain wood.
+  const strakeGlsl = straked
+    ? `
+  {
+    float pq = (vSheer - z) / uStrake;
+    float w = fwidth(pq);
+    float fade = 1.0 - smoothstep(0.15, 0.45, w);
+    float d = 0.5 - abs(fract(pq) - 0.5);
+    float seam = 1.0 - smoothstep(0.05, 0.05 + w + 1e-4, d);
+    float tone = fract(sin(floor(pq) * 12.9898) * 43758.5453);
+    paint *= mix(1.0, (0.9 + 0.16 * tone) * (1.0 - 0.45 * seam), fade);
+  }`
+    : "";
   const band = paint.band;
   const bandUniforms = band && {
     uGreen: { value: linear(band.color) },
@@ -440,7 +465,8 @@ function hullMaterial(
       shader.uniforms,
       uniforms,
       bandUniforms ?? {},
-      sweepUniforms ?? {}
+      sweepUniforms ?? {},
+      strakeUniforms ?? {}
     );
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -460,7 +486,7 @@ uniform float uBootTop;
 uniform vec3 uRed;
 uniform vec3 uBoot;
 uniform vec3 uBlack;
-uniform vec3 uGold;${
+uniform vec3 uGold;${straked ? "\nuniform float uStrake;" : ""}${
           band
             ? `
 uniform vec3 uGreen;
@@ -496,7 +522,7 @@ float hullGlossy = 0.0;${dazzled ? DAZZLE_GLSL : ""}`
     (1.0 - smoothstep(vSheer - 0.1 - aa, vSheer - 0.1 + aa, z));
   paint = mix(paint, uRed, red);
   paint = mix(paint, uBoot, boot);${swept ? HULL_SWEEP_GLSL : ""}
-  paint = mix(paint, uGold, gold);${bandGlsl}
+  paint = mix(paint, uGold, gold);${bandGlsl}${strakeGlsl}
   hullGlossy = 1.0 - red;
   if (!gl_FrontFacing) { paint = vec3(0.012, 0.009, 0.007); hullGlossy = 0.0; }
   diffuseColor.rgb *= paint;
@@ -505,13 +531,18 @@ float hullGlossy = 0.0;${dazzled ? DAZZLE_GLSL : ""}`
       .replace(
         "#include <roughnessmap_fragment>",
         `#include <roughnessmap_fragment>
-roughnessFactor = mix(0.85, 0.48, hullGlossy);`
+roughnessFactor = mix(0.85, ${straked ? "0.74" : "0.48"}, hullGlossy);`
       );
   };
   m.customProgramCacheKey = () =>
-    `shipwreck-hull-${rivets ? 1 : 0}${dazzled ? "-dazzle" : ""}${band ? "-band" : ""}${swept ? "-sweep" : ""}`;
+    `shipwreck-hull-${rivets ? 1 : 0}${dazzled ? "-dazzle" : ""}${band ? "-band" : ""}${swept ? "-sweep" : ""}${straked ? "-strakes" : ""}`;
   // The shader reads these objects every frame (tests read them too).
-  m.userData.hullUniforms = { ...uniforms, ...bandUniforms, ...sweepUniforms };
+  m.userData.hullUniforms = {
+    ...uniforms,
+    ...bandUniforms,
+    ...sweepUniforms,
+    ...strakeUniforms,
+  };
   return {
     m,
     set(next) {
@@ -526,6 +557,8 @@ roughnessFactor = mix(0.85, 0.48, hullGlossy);`
       m.normalScale.set(r, r);
       dazzleOn.value = next.dazzle && next.dazzleOn !== false ? 1 : 0;
       if (bandUniforms) setBand(bandUniforms, next.band);
+      if (strakeUniforms && next.strakes !== undefined)
+        strakeUniforms.uStrake.value = next.strakes;
       if (sweepUniforms) {
         const v = sweepValues(next.sweep);
         sweepUniforms.uSweep.value = v.uSweep;

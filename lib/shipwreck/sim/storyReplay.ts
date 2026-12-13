@@ -53,6 +53,8 @@ export function createStoryReplayRunner(
     ...(story.cause === "fire"
       ? { fireWater: "real" as const, seaCocks: false }
       : {}),
+    // The wind's real afternoon: no extra ballast, both gusts.
+    ...(story.cause === "gust" ? { ballast: false, gusts: true } : {}),
   });
   const map = replayMap(spec, story);
   const frames: SimFrame[] = [];

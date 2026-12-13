@@ -1,4 +1,4 @@
-import type { BufferGeometry } from "three";
+import { ShapeUtils, Vector2, type BufferGeometry } from "three";
 import { TEAR_AMPLITUDE, isInPart, tearX, type ShipPart } from "./breakCut";
 import { domeNormal, domePlan } from "./cruiseKit";
 import {
@@ -9,6 +9,7 @@ import {
   cross,
   cylinder,
   dome,
+  dot,
   polygon,
   quad,
   rgb,
@@ -27,7 +28,9 @@ import type {
   LightSpot,
   MastRecipe,
   Placement,
+  Prism,
   RigPart,
+  Sail,
   ShipRecipe,
   V3,
   Wire,
@@ -2340,6 +2343,171 @@ function buildCounterStars(ctx: Ctx): void {
   }
 }
 
+/** A sail's grid (cells along its head, down its height) per quality. */
+const SAIL_GRID: Record<QualitySettings["detail"], [number, number]> = {
+  0: [2, 2],
+  1: [5, 4],
+  2: [8, 6],
+};
+
+/** A sail's point at (u along its head, v down to its foot). */
+function sailPoint(s: Sail, u: number, v: number): V3 {
+  const lerp = (a: V3, b: V3, t: number): V3 => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+  const p = lerp(
+    lerp(s.head[0], s.head[1], u),
+    lerp(s.foot[0], s.foot[1], u),
+    v
+  );
+  // A sail bellies most low in its middle (its head is on the yard); a
+  // flag waves along its fly from the staff.
+  const k = s.flag
+    ? Math.sin(Math.PI * 1.5 * u) * Math.min(1, u * 4)
+    : (Math.sin(Math.PI * u) * Math.sin(0.62 * Math.PI * v)) /
+      Math.sin(0.62 * Math.PI);
+  return add(p, scale(s.toward, s.belly * k));
+}
+
+/** The breaks along a flag's fly or hoist: its cross's edges added in. */
+function sailBreaks(n: number, mid?: number, half?: number): number[] {
+  const out = new Set<number>();
+  for (let i = 0; i <= n; i += 1) out.add(i / n);
+  if (mid !== undefined && half !== undefined) {
+    out.add(Math.max(0, mid - half));
+    out.add(Math.min(1, mid + half));
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * A sail (`ShipRecipe.sails`) into `buf`: a grid bellied to leeward, both
+ * sides; a flag's cross in cells of their own (sharp edges).
+ */
+function drawSail(buf: GeoBuffer, s: Sail, detail: QualitySettings["detail"]) {
+  const [nu, nv] = SAIL_GRID[detail];
+  const c = s.cross;
+  // The cross's half width along each, as shares of the fly and the hoist.
+  const flyLen = Math.hypot(...sub(s.head[1], s.head[0]));
+  const hoistLen = Math.hypot(...sub(s.foot[0], s.head[0]));
+  const hv = c ? c.width / 2 : 0;
+  const hu = c ? (c.width * hoistLen) / Math.max(1e-6, flyLen) / 2 : 0;
+  const us = sailBreaks(c ? Math.max(nu, 4) : nu, c?.u, c ? hu : undefined);
+  const vs = sailBreaks(c ? Math.max(nv, 2) : nv, c?.v, c ? hv : undefined);
+  const plain = rgb(s.color);
+  const crossRgb = c ? rgb(c.color) : plain;
+  const colourAt = (u: number, v: number): RGB =>
+    c && (Math.abs(u - c.u) < hu || Math.abs(v - c.v) < hv) ? crossRgb : plain;
+  // The face toward `toward`, then the other.
+  const n0 = cross(
+    sub(sailPoint(s, 0.6, 0.5), sailPoint(s, 0.4, 0.5)),
+    sub(sailPoint(s, 0.5, 0.6), sailPoint(s, 0.5, 0.4))
+  );
+  const flip = dot(n0, s.toward) < 0;
+  for (const side of [1, -1]) {
+    const off = scale(s.toward, side * 0.01);
+    if (!c) {
+      const ids: number[][] = vs.map((v) =>
+        us.map((u) => buf.vertex(add(sailPoint(s, u, v), off), plain))
+      );
+      for (let j = 0; j < vs.length - 1; j += 1)
+        for (let i = 0; i < us.length - 1; i += 1) {
+          const a = ids[j][i];
+          const b = ids[j][i + 1];
+          const d = ids[j + 1][i + 1];
+          const e = ids[j + 1][i];
+          if (side > 0 !== flip) {
+            buf.tri(a, b, d);
+            buf.tri(a, d, e);
+          } else {
+            buf.tri(a, d, b);
+            buf.tri(a, e, d);
+          }
+        }
+      continue;
+    }
+    for (let j = 0; j < vs.length - 1; j += 1)
+      for (let i = 0; i < us.length - 1; i += 1) {
+        const col = colourAt((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2);
+        const corners: [V3, V3, V3, V3] = [
+          add(sailPoint(s, us[i], vs[j]), off),
+          add(sailPoint(s, us[i + 1], vs[j]), off),
+          add(sailPoint(s, us[i + 1], vs[j + 1]), off),
+          add(sailPoint(s, us[i], vs[j + 1]), off),
+        ];
+        quad(buf, corners, scale(s.toward, side), col);
+      }
+  }
+}
+
+/** A flat shape with a thickness (`ShipRecipe.prisms`) into `buf`. */
+function drawPrism(buf: GeoBuffer, p: Prism): void {
+  const n = cross(p.u, p.v);
+  const at = (a: number, b: number, k: number): V3 => [
+    p.o[0] + a * p.u[0] + b * p.v[0] + k * n[0],
+    p.o[1] + a * p.u[1] + b * p.v[1] + k * n[1],
+    p.o[2] + a * p.u[2] + b * p.v[2] + k * n[2],
+  ];
+  const col = rgb(p.color);
+  const h = p.depth / 2;
+  const contour = p.pts.map(([a, b]) => new Vector2(a, b));
+  const ccw = !ShapeUtils.isClockWise(contour);
+  const tris = ShapeUtils.triangulateShape(contour, []);
+  for (const k of [h, -h]) {
+    const ids = p.pts.map(([a, b]) => buf.vertex(at(a, b, k), col));
+    for (const [a, b, c] of tris) {
+      // Front (+n) counter-clockwise seen from +n; back the other way.
+      if (k > 0 === ccw) buf.tri(ids[a], ids[b], ids[c]);
+      else buf.tri(ids[a], ids[c], ids[b]);
+    }
+  }
+  // Its edge: a quad per side, facing out of the outline.
+  const m = p.pts.length;
+  for (let i = 0; i < m; i += 1) {
+    const [a0, b0] = p.pts[i];
+    const [a1, b1] = p.pts[(i + 1) % m];
+    const da = a1 - a0;
+    const db = b1 - b0;
+    // Outward in the plane: right of the edge for a counter-clockwise run.
+    const oa = ccw ? db : -db;
+    const ob = ccw ? -da : da;
+    const out: V3 = [
+      oa * p.u[0] + ob * p.v[0],
+      oa * p.u[1] + ob * p.v[1],
+      oa * p.u[2] + ob * p.v[2],
+    ];
+    quad(
+      buf,
+      [at(a0, b0, -h), at(a1, b1, -h), at(a1, b1, h), at(a0, b0, h)],
+      out,
+      col
+    );
+  }
+}
+
+/**
+ * A sailing ship's parts (the Vasa's): her sails and flags into the wooden
+ * tail (rotted canvas: `setWoodGone`), her carvings (`prisms`) and painted
+ * quads (`panels`) into the paint list.
+ */
+function buildSailingParts(ctx: Ctx): void {
+  const { r, q } = ctx;
+  for (const s of r.sails ?? []) {
+    if ((s.lod ?? 0) > q.detail || !inPart(ctx, s.head[0])) continue;
+    drawSail(ctx.d.wood, s, q.detail);
+  }
+  for (const p of r.prisms ?? []) {
+    if ((p.lod ?? 0) > q.detail || !inPart(ctx, p.o)) continue;
+    drawPrism(ctx.d.paint, p);
+  }
+  for (const pn of r.panels ?? []) {
+    if ((pn.lod ?? 0) > q.detail || !inPart(ctx, pn.pts[0])) continue;
+    quad(ctx.d.paint, pn.pts, pn.n, rgb(pn.color));
+  }
+}
+
 /**
  * The counter's surface x at (y, z), by bisection near the stern. On the
  * centre line it is where the hull starts at that height (any breadth at
@@ -2501,6 +2669,7 @@ export function buildShipPart(
   buildCruiseParts(ctx);
   buildNames(ctx);
   buildCounterStars(ctx);
+  buildSailingParts(ctx);
   buildLinesAndInstances(ctx);
   return d;
 }

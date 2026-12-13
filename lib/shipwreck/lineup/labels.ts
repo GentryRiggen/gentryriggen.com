@@ -79,6 +79,24 @@ const BY_SHARE_LAST = -1e9;
  *  Carpathia's). */
 const MAX_LIFTS = 6;
 
+/** The oldest ship in the whole row (the Vasa, 1628, 1.55: three
+ *  centuries older than the rest, so she is named wherever she is on
+ *  screen, as the shortest ship is), or null if none has a year. */
+function oldestShip(placed: readonly Placed[]): string | null {
+  let id: string | null = null;
+  let best = Infinity;
+  for (const p of placed)
+    if (
+      p.item.kind === "ship" &&
+      p.item.year !== undefined &&
+      p.item.year < best
+    ) {
+      best = p.item.year;
+      id = p.item.id;
+    }
+  return id;
+}
+
 /** The shortest ship in the whole row, on screen or not (her length is
  *  the longer side of her boxes, lying or standing). */
 function shortestShip(placed: readonly Placed[]): string | null {
@@ -152,6 +170,7 @@ export function placeLabels(
     }
   }
   const shortest = shortestShip(placed);
+  const oldest = oldestShip(placed);
   // The biggest thing on screen (its longer side, px): what `ROW_SHARE`
   // measures against on a wide screen.
   const wide = size.w >= ROOM_W;
@@ -173,7 +192,11 @@ export function placeLabels(
     // everything else, the shortest ship too, so only where there is room.
     const byShare = tiny && wide && Math.max(w, h) >= ROW_SHARE * biggest;
     const small = tiny && !byShare;
-    const named = on || p.item.id === longest || p.item.id === shortest;
+    const named =
+      on ||
+      p.item.id === longest ||
+      p.item.id === shortest ||
+      p.item.id === oldest;
     if (!named && !sub && small) continue;
     if (z.x < 0 || a.x > size.w) continue;
     const text = p.item.shortName;

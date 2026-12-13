@@ -16,6 +16,8 @@ interface FunDef {
   /** The year the look is of (for the save and the words). */
   year: number;
   paint: FunPaint;
+  /** What it is like, where a set says more than the shared line. */
+  source?: string;
 }
 
 const BLACK = 0x121315;
@@ -481,12 +483,98 @@ const POLAR_FUN: readonly FunDef[] = [
   },
 ];
 
+/**
+ * A 17th-century warship's (the Vasa's): colours other navies' great ships
+ * of her century wore, never hers. Black, red, green and ochre were the
+ * common paints of the 1600s (blue and gold costly, for flagships);
+ * England's Sovereign of the Seas (1637) was black and gold, France's
+ * flagships of the 1660s blue and gold. Her "funnel" is her red trim (her
+ * recipe's `trimFollowsFunnel`: bulwarks, castles, port lids' insides).
+ */
+const SAIL_FUN: readonly FunDef[] = [
+  {
+    id: "fun-black-gold",
+    label: "Black and gold",
+    year: 1637,
+    source:
+      "Just for fun: black and gold, like England's Sovereign of the Seas (1637)",
+    paint: {
+      topsides: 0x16171a,
+      bottom: 0x3a2a22,
+      sheerLine: GOLD,
+      funnel: GOLD,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-ochre-green",
+    label: "Ochre and green",
+    year: 1660,
+    source:
+      "Just for fun: ochre and green, common paints on ships of her century (green the Dutch favourite)",
+    paint: {
+      topsides: 0xb0823a,
+      bottom: 0x3a2a22,
+      sheerLine: 0x2f5a3a,
+      funnel: 0x2f5a3a,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-royal-blue",
+    label: "Royal blue and gold",
+    year: 1668,
+    source:
+      "Just for fun: blue and gold, like France's royal flagships of the 1660s",
+    paint: {
+      topsides: 0x23396b,
+      bottom: 0x3a2a22,
+      sheerLine: GOLD,
+      funnel: GOLD,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-red-black",
+    label: "Red and black",
+    year: 1640,
+    source:
+      "Just for fun: red and black, common paints on ships of her century",
+    paint: {
+      topsides: 0x8a2a22,
+      bottom: 0x16171a,
+      sheerLine: 0x16171a,
+      funnel: 0x16171a,
+      funnelTop: TOP,
+      mast: 0x7a5232,
+    },
+  },
+  {
+    id: "fun-natural-oak",
+    label: "Natural oak",
+    year: 1628,
+    source:
+      "Just for fun: bare light oak, as many ships of her century went unpainted",
+    paint: {
+      topsides: 0x9a7448,
+      bottom: 0x4a3524,
+      sheerLine: 0xe6dfcc,
+      funnel: 0x9a7448,
+      funnelTop: TOP,
+      mast: 0xa9835a,
+    },
+  },
+];
+
 function toLivery(d: FunDef, from?: string): Livery {
   return {
     id: d.id,
     label: d.label,
     year: d.year,
-    sources: ["Just for fun: colours real ships of her kind wore"],
+    sources: [d.source ?? "Just for fun: colours real ships of her kind wore"],
     swatches: [d.paint.topsides, d.paint.funnel],
     funnelPaint: { funnel: d.paint.funnel, top: d.paint.funnelTop },
     look: {
@@ -625,6 +713,11 @@ export function cruiseFun(): readonly Livery[] {
 /** A wooden polar ship's fun paints (the Endurance's). */
 export function polarFun(): readonly Livery[] {
   return POLAR_FUN.map((d) => toLivery(d));
+}
+
+/** A 17th-century warship's fun paints (the Vasa's). */
+export function sailFun(): readonly Livery[] {
+  return SAIL_FUN.map((d) => toLivery(d));
 }
 
 /** A riverboat's fun paints (the American Heritage's). */

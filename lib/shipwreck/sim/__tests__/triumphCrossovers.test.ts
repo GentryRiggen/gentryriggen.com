@@ -51,6 +51,12 @@ import { createStoryReplayRunner } from "../storyReplay";
  * | Andrea Doria            | floated | 7.3°        |
  * | Stockholm               | floated | 5.9°        |
  *
+ * The Vasa (1.55) does not ride it out: with her 0.3 m GM and flat
+ * righting curve, the list's weight (about 18 t at 4 m off her centre
+ * line, scaled by her 1,210 t) leans her past 15°, her open lower
+ * gunports dip, and she sinks about 2 minutes after the weight is all
+ * aboard (shown 1,021 s).
+ *
  * "Just like the real wreck" (the default, `createStoryReplayRunner`)
  * copies her own run: every ship lists her 4.98° and is towed home.
  *
@@ -76,10 +82,11 @@ import { createStoryReplayRunner } from "../storyReplay";
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
 
-const OTHERS = SHIP_IDS.filter((id) => id !== "triumph");
+/** Every other ship but the Vasa, who sinks in her days (her own test). */
+const OTHERS = SHIP_IDS.filter((id) => id !== "triumph" && id !== "vasa");
 const OTHER_WRECKS = WRECK_IDS.filter((id) => id !== "triumph");
 
-const IN_HER_STORY: Record<Exclude<ShipId, "triumph">, number> = {
+const IN_HER_STORY: Record<Exclude<ShipId, "triumph" | "vasa">, number> = {
   titanic: 8.2,
   olympic: 8.2,
   lusitania: 8.6,
@@ -121,6 +128,7 @@ const SHE_IN: Record<Exclude<WreckId, "triumph">, Outcome> = {
   doria: "floated",
   elizabeth: "aground",
   mary: "floated",
+  vasa: "floated",
 };
 
 const deg = (r: number) => (r * 180) / Math.PI;
@@ -167,12 +175,23 @@ describe("every ship in her days adrift (R13)", () => {
       expect(roll).toBeGreaterThan(0.5);
       expect(roll).toBeLessThan(12);
       expect(roll).toBeCloseTo(
-        IN_HER_STORY[id as Exclude<ShipId, "triumph">],
+        IN_HER_STORY[id as Exclude<ShipId, "triumph" | "vasa">],
         0
       );
     },
     120_000
   );
+
+  it("the Vasa lists past her open gunports and sinks", () => {
+    const { spec, tr } = run("vasa", "triumph");
+    expect(spec.cause).toBe("adrift");
+    expect(spec.realNight).toEqual([]);
+    expect(tr.outcome).toBe("sank");
+    // After the list's weight is aboard (shown 900), through her ports.
+    const under = tr.events.find((e) => e.kind === "forecastle-under");
+    expect(under?.t).toBeGreaterThan(880);
+    expect(tr.sankAtT).toBeGreaterThan(under!.t);
+  }, 120_000);
 
   it.each(["titanic", "icon", "heritage"] as ShipId[])(
     "just like the real Carnival Triumph, the %s gets home",

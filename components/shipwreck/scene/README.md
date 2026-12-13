@@ -1844,3 +1844,83 @@ README "The blow").
   waves do; her heel creaks (`LIST_CREAK_SHIPS`); a day gale bed: the
   storm's wind and seas, her engines turning.
 - **Not done**: her X-ray rooms (a follow-up); checked in Chromium only.
+
+## The Vasa's afternoon
+
+Stockholm harbour on Sunday 10 August 1628 (spec
+`docs/superpowers/specs/2026-12-13-shipwreck-vasa-design.md`, R6, R9) under
+the `"afternoon"` light. Everything here is a look; her heel is the sim's
+(the gusts on her sails, sim README "Gusts").
+
+| File                   | What                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stockholmLayout.ts`   | Pure: the earth frame (`STOCKHOLM_PLACE`, `enToThree`), the shores, islands, spires, the castle's blocks, houses, trees, windmills, people, and the small boats (`boatPoseAt`). |
+| `StockholmHarbour.tsx` | The harbour: one land draw (shores, islands, town, castle, spires, windmills, trees, waving people) and one boats draw (each boat placed in the shader from `uBoat`).           |
+| `vasaMoments.ts`       | Pure: the gusts as the water shows them (`gustShare`, the sim's shape; `gustShareAt`, the front coming down the wind), the salute, when the sea comes in, when she goes over.   |
+| `VasaWind.tsx`         | The gusts' dark water and the breeze's cat's-paws (one transparent draw on the sea), the salute's smoke (one points draw).                                                      |
+| `vasaShots.ts`         | Pure: her cinematic shots (under sail, the gust, her ports, going over, gone) and her quarterdeck and stern views.                                                              |
+
+- **The earth frame** (`stockholmLayout.ts`'s header): x along her heading
+  at t = 0, z to starboard. Her heading is ours, 100° (east along
+  Södermalm's shore, "under the lee of the bluffs to the south" [WP]); the
+  origin is her place at t = 0 (about 59.3204° N 18.0957° E), 250 m short
+  of where she sank "just south of the Gustav V dock on Beckholmen" [WP],
+  about 120 m from shore [WP]. Places are metres east and north of the
+  origin, read off a modern map and the town plan of the 1620s (ours, to
+  tens of metres): Stadsholmen with the Tre Kronor castle (three gilded
+  crowns on its spire, ours; it burned on 7 May 1697 [WP-TK]), the Great
+  Church and Riddarholmen's church; Skeppsholmen and Kastellholmen,
+  Blasieholmen beyond; Djurgården's woods to the north; Södermalm's bluffs
+  and windmills to the south; Beckholmen's rock. Every height, count and
+  building is ours. Sources: [WP] "Vasa (ship)",
+  https://en.wikipedia.org/wiki/Vasa_(ship); [CMU] (the spec's); [WP-TK]
+  "Tre Kronor (castle)", https://en.wikipedia.org/wiki/Tre_Kronor_(castle).
+- **Settings** (`SCENE_SETTINGS.vasa`, `STOCKHOLM_DAYLIGHT`): 3:44:30 PM
+  local mean time on 20 August 1628 (Gregorian), so the sun is about 28°
+  up in the west-south-west (`sunPosition`); a clear sky with a few
+  clouds, a calm sea (low ripple, a strong mirror), a warm haze, the
+  harbour's dark green water below.
+- **The land** (`StockholmHarbour.tsx`): built in rings out from the
+  water's edge; faces are wound to look up (`uprightWinding`), as a ring
+  folds over itself at a concave shore. Per tier: 420 / 300 / 160 houses,
+  700 / 420 / 200 trees, 90 / 60 / 30 people (they wave until she goes
+  over), 9 / 7 / 4 boats. Hidden in the dive.
+- **The wind** (`VasaWind.tsx`): the breeze's cat's-paws drift down the
+  wind; each gust is a band a few hundred metres across whose front comes
+  down the wind at the gust's own speed, from the same `heel.wind.gusts`
+  the sim heels her with (`gustShareAt`), so the dark water reaches her
+  as her heel begins (none in the "No gusts" What if: `windRun`). Its
+  noise is wrapped every 256 cells: `sin()` of a large argument is NaN on
+  some GPUs, a black screen through the bloom. Off in X-ray and the dive,
+  and out of the sea's reflection (`runtime.noMirror`).
+- **The salute** (`SALUTE_T`, −58 s): a puff from her foremost starboard
+  gunport, a flash for its first quarter second, drifting downwind for
+  30 s.
+- **Her wake** follows her speed (`WAKE_FULL_MS` in `ShipRig.tsx`): full
+  from 4 m/s; she makes 1.
+- **The boats** (`boatPoseAt`): sailing boats go along their heading;
+  rowing boats lie still, swinging; the first three row over to where she
+  went down (round her mast tops, 18–30 m off, at 1.2 m/s) from when she
+  heels past 45° (`rescueOf`), 4 s apart. None row if she rides it out.
+- **Cameras** (`vasaShots.ts`, her moments from the run's own track):
+  under sail from ahead and to starboard (the title's shot too); from 8 s
+  before the first gust, high off her port quarter looking across her to
+  the gust's water coming from starboard; low by her port side from 4 s
+  before the sea first comes aboard; from ahead and to starboard once she
+  heels past 45°; from 20 s before she sinks, low off where she went
+  down, her mast tops over the water. Back under sail 40 s after the
+  second gust if she rides it out. Her bridge camera stands at the
+  quarterdeck's break (a sailing ship's captain conned her from aft), her
+  stern camera over her taffrail to starboard of the lateen. "Look at the
+  wreck": close over her port quarter (the murk hides her from farther).
+- **Sound** (`audio/cues.ts` `vasaSceneCues`, `audio/beds.ts`): one gun at
+  the salute; a gust's wind at each gust (none with no gusts); the sea's
+  rush when it first comes aboard; her timbers as she goes over; her
+  heel's creaks (`LIST_CREAK_SHIPS`), gulls while she is upright, the
+  shared plunge and landing. A day bed: a light breeze that swells with
+  each gust (`vasaBreeze`), lapping water, no engines.
+- **Budget** (`e2e/perf.spec.ts`): `shipwreck-vasa-harbour` (the salute,
+  −55 s) 40 calls, 159k triangles; `shipwreck-vasa-gust` (the second
+  gust, 97 s) 39 calls, 159k triangles, at the top tier.
+- **Not done**: her gun decks and hold in X-ray (her X-ray shows her
+  spaces' water, as the Queen Mary's); checked in Chromium only.

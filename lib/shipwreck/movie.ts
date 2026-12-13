@@ -76,6 +76,8 @@ function bottomWords(ship: Ship): string {
   if (ship.cause === "collision" && (ship.story ?? ship.id) === "empress")
     return "On the river bed";
   if (ship.cause === "crushed") return "On the sea floor";
+  // The Vasa's afternoon: Stockholm harbour.
+  if (ship.cause === "gust") return "On the harbour floor";
   return "On the sea floor";
 }
 
@@ -111,6 +113,8 @@ function hitWords(
       return ship.fireNeverStarts ? "Sailing home" : "Engine fire!";
     case "crushed":
       return "Stuck in the ice";
+    case "gust":
+      return "Setting sail";
     case "bomb":
       return "Planes!";
     case "collision":
@@ -169,7 +173,7 @@ function chapterFor(
     case "bow-under":
       if (cause === "storm") return p("She dives!", 9);
       if (cause === "wave") return p("She's sinking", 6);
-      if (cause === "crushed" || cause === "adrift")
+      if (cause === "crushed" || cause === "adrift" || cause === "gust")
         return p("She's going!", 6);
       return p("The bow goes under", 5);
     case "stern-under":
@@ -200,9 +204,24 @@ function chapterFor(
       // The Queen Mary rides out her blow (1.52): her end card's words.
       if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
+      if (cause === "gust") return p("Sailing on!", 9);
       return p("Safe at last", 9);
     case "hatch-fails":
       return p("Waves over the deck", 6);
+    case "forecastle-under":
+      return null;
+    // The wind's afternoon (the Vasa's): each gust, her coming back up,
+    // the sea through her gunports, going over, her mast tops.
+    case "gust":
+      return (e.index ?? 0) === 0 ? p("A gust!", 7) : p("Another gust!", 7);
+    case "gust-back":
+      return p("Back up!", 5);
+    case "sea-in":
+      return p("The sea pours in!", 8);
+    case "goes-over":
+      return p("Over she goes!", 8);
+    case "mast-tops":
+      return p("Her mast tops show", 5);
     case "radio":
       if (cause === "storm")
         return e.index === 1
