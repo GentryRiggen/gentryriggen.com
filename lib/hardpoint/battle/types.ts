@@ -182,8 +182,9 @@ export type BattleEvent =
     }
   /**
    * `side`'s attack from `from` ran into a hidden Stalker in `lane` (it
-   * guards, or blocks a shot at the Walker). Nothing is spent; the Stalker
-   * is revealed (its own reveal events follow).
+   * guards, or blocks a shot at the Walker). The shot is spent (the mech
+   * has attacked this turn) and the Stalker is revealed (its own reveal
+   * events follow).
    */
   | { type: "blocked"; side: Side; from: SlotIndex; lane: Lane }
   | { type: "destroy"; side: Side; slot: SlotIndex; unit: UnitId }

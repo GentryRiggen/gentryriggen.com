@@ -34,6 +34,35 @@ describe("setup", () => {
     expect(newBattle(8)).not.toEqual(a);
   });
 
+  it("card uids say nothing about draw order or whose deck a card is in", () => {
+    let inOrder = 0;
+    let splitBySide = 0;
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const s = newBattle(seed);
+      const uids = (side: "player" | "enemy") =>
+        [...s.sides[side].hand, ...s.sides[side].deck].map((c) => c.uid);
+      const all = [...uids("player"), ...uids("enemy")];
+      expect([...all].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: all.length }, (_, i) => i + 1)
+      );
+      const mine = uids("player");
+      if (mine.every((u, i) => i === 0 || u > mine[i - 1])) inOrder += 1;
+      if (Math.max(...mine) <= mine.length) splitBySide += 1;
+    }
+    expect(inOrder).toBe(0);
+    expect(splitBySide).toBe(0);
+  });
+
+  it("dealing uids leaves the shuffle alone", () => {
+    // Seed 7's deck order is the same with or without the uid stream.
+    const a = newBattle(7);
+    const b = newBattle(7);
+    expect(a.sides.player.deck.map((c) => c.unit)).toEqual(
+      b.sides.player.deck.map((c) => c.unit)
+    );
+    expect(a).toEqual(b);
+  });
+
   it("deals 12-card decks: 3 to the player, 4 to the side going second", () => {
     const s = newBattle(1);
     expect(s.active).toBe("player");

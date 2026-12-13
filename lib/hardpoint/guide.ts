@@ -57,7 +57,7 @@ export function unitNotes(unit: UnitId): string[] {
   return [
     def.deploy === "back" ? "Back row only." : "",
     def.stealth
-      ? "Hidden: the enemy sees an empty slot, even after it fires. A Scout's ping, a Spotter or being hit shows it."
+      ? "Hidden: the enemy sees an empty slot, even after it fires. A Scout's ping, a Spotter or being hit shows it. An enemy shot that bumps into it shows it too, and that shot is spent."
       : "",
     def.scan === "lane"
       ? "Deployed, it shows every enemy mech in its lane, Stalkers too."

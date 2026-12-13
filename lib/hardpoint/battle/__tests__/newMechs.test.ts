@@ -75,7 +75,7 @@ describe("Stalker", () => {
     expect(r.state.sides.player.board[0]).toBeNull();
   });
 
-  it("an attack aimed past an unseen Stalker bumps into it: revealed, nothing spent", () => {
+  it("an attack aimed past an unseen Stalker bumps into it: revealed, the shot spent", () => {
     // From the player's side the enemy's left front looks empty, so the
     // back Artillery looks open to a Brawler.
     const s = battle(
@@ -94,13 +94,39 @@ describe("Stalker", () => {
       { type: "blocked", side: "player", from: 0, lane: 0 },
       { type: "reveal", side: "enemy", slot: 0, unit: "stalker" },
     ]);
+    // The bump costs the shot: the Brawler stays put and can't fire again
+    // this turn (a free bump would be a free scan).
     expect(r.state.sides.player.board[0]).toMatchObject({
-      hasAttacked: false,
+      hasAttacked: true,
       revealed: false,
     });
     expect(r.state.sides.enemy.board[3]?.hull).toBe(UNITS.artillery.hull);
-    // Now it guards in plain sight: the Brawler hits it instead.
-    expect(attackTargets(r.state, 0)).toEqual([0]);
+    expect(attackTargets(r.state, 0)).toEqual([]);
+    // Next turn it guards in plain sight: the Brawler hits it instead.
+    const next = { ...r.state, sides: { ...r.state.sides } };
+    next.sides.player = {
+      ...next.sides.player,
+      board: next.sides.player.board.map((m) =>
+        m ? { ...m, hasAttacked: false } : m
+      ),
+    };
+    expect(attackTargets(next, 0)).toEqual([0]);
+  });
+
+  it("a bump spends an Overcharge with the shot", () => {
+    const s = battle(
+      { 0: mech("brawler", { boost: 2 }) },
+      { 0: mech("stalker"), 3: mech("artillery") }
+    );
+    const r = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 3 },
+    });
+    expect(r.state.sides.player.board[0]).toMatchObject({
+      hasAttacked: true,
+      boost: 0,
+    });
   });
 
   it("blocks a shot at the Walker through its lane, and shows itself", () => {
@@ -115,7 +141,8 @@ describe("Stalker", () => {
       lane: 1,
     });
     expect(r.state.sides.enemy.board[4]?.revealed).toBe(true);
-    expect(attackTargets(r.state, 1)).toEqual([4]);
+    expect(r.state.sides.player.board[1]?.hasAttacked).toBe(true);
+    expect(attackTargets(r.state, 1)).toEqual([]);
   });
 
   it("the Walker gun can't aim at what it can't see", () => {
@@ -279,5 +306,49 @@ describe("AI and the new mechs", () => {
     s.sides.enemy.hand = [card(902, "dronebay")];
     const action = chooseAction(publicView(s, "enemy"));
     if (action.type === "deploy") expect(action.slot).toBeGreaterThan(2);
+  });
+});
+
+describe("return fire and unseen Stalkers", () => {
+  const shot: Action = {
+    type: "attack",
+    from: 3,
+    target: { kind: "mech", slot: 0 },
+  };
+  /** A back Lancer shoots an enemy Brawler that may answer down the lane. */
+  const scene = (front: ReturnType<typeof mech> | null) =>
+    battle(
+      {
+        3: mech("lancer", { hull: 9, maxHull: 9 }),
+        ...(front ? { 0: front } : {}),
+      },
+      { 0: mech("brawler", { hull: 9, maxHull: 9, revealed: true }) }
+    );
+  const answered = (s: BattleState) =>
+    apply(s, shot).events.some((e) => e.type === "returnFire");
+
+  it("is decided as the defender sees the board: an unseen guard changes nothing", () => {
+    // The Brawler can't see the Stalker in front of the Lancer, so its
+    // answer goes as if the lane's front were empty.
+    expect(answered(scene(null))).toBe(true);
+    expect(answered(scene(mech("stalker")))).toBe(true);
+    // The Stalker stays unseen.
+    const r = apply(scene(mech("stalker")), shot);
+    expect(r.state.sides.player.board[0]?.revealed).toBe(false);
+    // A guard the defender can see does stop it.
+    expect(answered(scene(mech("stalker", { revealed: true })))).toBe(false);
+    expect(answered(scene(mech("scout")))).toBe(false);
+  });
+
+  it("the AI's prediction agrees with the engine", () => {
+    for (const front of [null, mech("stalker"), mech("scout")]) {
+      const s = scene(front);
+      const [outcome] = predictAttack(
+        publicView(s, "player"),
+        3,
+        shot.type === "attack" ? shot.target : { kind: "walker" }
+      );
+      expect(outcome.back > 0).toBe(answered(s));
+    }
   });
 });

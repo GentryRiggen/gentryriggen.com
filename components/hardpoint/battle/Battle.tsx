@@ -516,7 +516,8 @@ export default function Battle({
             const shooter =
               e.from === "walker" ? null : after.sides[e.side].board[e.from];
             const isDrones = !!shooter && !!UNITS[shooter.unit].pattern?.remote;
-            // Fired from a slot that still looks empty: a Stalker.
+            // Fired from a slot that still looks empty to the player: it
+            // stays unnamed (a Stalker is only named when it is revealed).
             const isUnseen =
               e.from !== "walker" && !seenAfter.sides.enemy.board[e.from];
             const isOwnUnseen =
@@ -534,7 +535,7 @@ export default function Battle({
               : isDrones
                 ? "DRONES"
                 : e.side === "enemy" && isUnseen
-                  ? "STALKER"
+                  ? "UNSEEN"
                   : isOwnUnseen
                     ? "UNSEEN"
                     : isAcross
@@ -630,7 +631,7 @@ export default function Battle({
               id: id(),
               text:
                 e.side === "player"
-                  ? "Something is in the way!"
+                  ? "Something is in the way! Shot spent"
                   : "They ran into your Stalker",
               tone: "warn",
             };

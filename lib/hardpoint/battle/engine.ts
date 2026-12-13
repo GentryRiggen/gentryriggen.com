@@ -81,25 +81,39 @@ function newSide(deck: Card[], walker: WalkerStart): SideState {
   };
 }
 
+/** Salt for the uid stream, so dealing uids never moves the deck shuffle. */
+const UID_SALT = 0x5bd1e995;
+
 /**
- * A new battle, the player to move. Card uids are dealt after the shuffle,
- * so a face-down card's uid says nothing about what it is.
+ * A new battle, the player to move. Card uids come from a shuffled pool of
+ * their own (a second seeded stream, both sides drawing from it), so a
+ * card's uid says nothing about what it is, whose deck it came from or
+ * where it sat in that deck: draw order stays secret.
  */
 export function newBattle(
   seed: number,
   options: NewBattleOptions = {}
 ): BattleState {
   const random = mulberry32(seed);
-  let nextUid = 1;
+  const starter = specsOf(STARTER_DECK);
+  const playerSpecs = options.decks?.player ?? starter;
+  const enemySpecs = options.decks?.enemy ?? starter;
+  const uids = shuffle(
+    Array.from(
+      { length: playerSpecs.length + enemySpecs.length },
+      (_, i) => i + 1
+    ),
+    mulberry32((seed ^ UID_SALT) >>> 0)
+  );
+  let nextUid = 0;
   const deal = (specs: readonly CardSpec[]): Card[] =>
     shuffle(specs, random).map((spec) => ({
-      uid: nextUid++,
+      uid: uids[nextUid++],
       unit: spec.unit,
       guns: spec.guns,
       plating: spec.plating,
       legs: spec.legs,
     }));
-  const starter = specsOf(STARTER_DECK);
   const state: BattleState = {
     seed,
     round: 1,
@@ -107,13 +121,10 @@ export function newBattle(
     winner: null,
     sides: {
       player: newSide(
-        deal(options.decks?.player ?? starter),
+        deal(playerSpecs),
         options.walkers?.player ?? FULL_WALKER
       ),
-      enemy: newSide(
-        deal(options.decks?.enemy ?? starter),
-        options.walkers?.enemy ?? FULL_WALKER
-      ),
+      enemy: newSide(deal(enemySpecs), options.walkers?.enemy ?? FULL_WALKER),
     },
   };
   const ignored: BattleEvent[] = [];
@@ -435,6 +446,22 @@ function blockedLane(action: Extract<Action, { type: "attack" }>): Lane {
   return target.kind === "walker" ? laneOf(action.from) : laneOf(target.slot);
 }
 
+/**
+ * The attacker's board as the defender sees it when deciding return fire:
+ * the shooter shows (the shot came from there), and every other unseen
+ * Stalker is an empty slot. So whether a shot is answered never depends on
+ * a Stalker the defender can't see (one standing guard in front of the
+ * shooter doesn't stop the answer, and so doesn't give itself away).
+ */
+export function answerBoard<T extends Mech | null>(
+  board: readonly T[],
+  from: SlotIndex
+): (T | null)[] {
+  return board.map((mech, slot) =>
+    slot !== from && mech && isUnseen(mech) ? null : mech
+  );
+}
+
 function resolveAttack(
   state: BattleState,
   action: Extract<Action, { type: "attack" }>,
@@ -444,11 +471,12 @@ function resolveAttack(
   const foe = otherSide(side);
   const attacker = state.sides[side].board[action.from] as Mech;
   const def = UNITS[attacker.unit];
-  // Bumped into an unseen Stalker: it shows itself, nothing is spent and
-  // the attacker may pick again (like a deploy refused by "Something is
-  // already there").
+  // Bumped into an unseen Stalker: it shows itself and the shot is spent
+  // (the mech stays put). A free bump would be a free scan.
   const blocked = blockers(state, action);
   if (blocked.length > 0) {
+    attacker.hasAttacked = true;
+    attacker.boost = 0;
     events.push({
       type: "blocked",
       side,
@@ -487,7 +515,7 @@ function resolveAttack(
   const canAnswer = reachableSlots(
     UNITS[defender.unit].pattern,
     laneOf(to),
-    state.sides[side].board
+    answerBoard(state.sides[side].board, action.from)
   ).includes(action.from);
   if (!canAnswer || defender.atk <= 0) return;
   events.push({

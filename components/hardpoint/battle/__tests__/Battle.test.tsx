@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
+import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
 import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
@@ -231,5 +232,81 @@ describe("Battle: Legs", () => {
       "hp-target"
     );
     expect(screen.queryByText("Move")).toBeNull();
+  });
+});
+
+describe("Battle: hidden information", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("never names an unseen enemy Stalker when it fires", () => {
+    // Their Stalker sits behind a Decoy; our Scout can't answer past it.
+    const state = battle(
+      { 0: mech("scout") },
+      { 0: mech("decoy"), 3: mech("stalker") },
+      "enemy"
+    );
+    state.sides.enemy.hand = [];
+    const { container } = render(
+      <Battle
+        initial={state}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    const labels = new Set<string>();
+    for (let t = 0; t < 4000; t += 50) {
+      act(() => jest.advanceTimersByTime(50));
+      container.querySelectorAll("svg text").forEach((el) => {
+        labels.add(el.textContent ?? "");
+      });
+    }
+    expect(labels.has("UNSEEN")).toBe(true);
+    expect(labels.has("STALKER")).toBe(false);
+  });
+
+  it("drops a commander's line and its timers when the page hides", () => {
+    const { rerender } = render(
+      <Battle
+        initial={battle()}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        commander={COMMANDERS[0]}
+        forcedLine={{ trigger: "idle", n: 1 }}
+      />
+    );
+    expect(screen.getByTestId("hp-speech")).toBeInTheDocument();
+    expect(jest.getTimerCount()).toBeGreaterThan(0);
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.queryByTestId("hp-speech")).toBeNull();
+    // Nothing left ticking against the hidden page (the bubble's timer too).
+    expect(jest.getTimerCount()).toBe(0);
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "visible",
+    });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    rerender(
+      <Battle
+        initial={battle()}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        commander={COMMANDERS[0]}
+        forcedLine={{ trigger: "idle", n: 1 }}
+      />
+    );
+    // The same request doesn't speak again after coming back.
+    expect(screen.queryByTestId("hp-speech")).toBeNull();
   });
 });

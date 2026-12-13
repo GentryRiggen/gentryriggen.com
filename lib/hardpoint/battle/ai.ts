@@ -136,10 +136,14 @@ export function predictAttack(
   const attackerDef = attacker ? UNITS[attacker.unit] : null;
   // Drones can't be answered at all.
   const isRemote = !!attackerDef?.pattern?.remote;
-  // Firing reveals the attacker (not a Stalker) before any reply comes.
-  const after = me.board.map((m, i) =>
-    m && i === from && !attackerDef?.stealth ? { ...m, revealed: true } : m
-  );
+  // Firing reveals the attacker (not a Stalker) before any reply comes; the
+  // reply is aimed as the defender sees our board (our other unseen
+  // Stalkers are empty slots to it).
+  const after = me.board.map((m, i) => {
+    if (!m || isHidden(m)) return m;
+    if (i === from) return attackerDef?.stealth ? m : { ...m, revealed: true };
+    return isUnseen(m) ? null : m;
+  });
   return options.map((c) => {
     const def = UNITS[c.unit];
     const destroyed = !def.pattern || c.hull <= damage;

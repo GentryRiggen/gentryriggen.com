@@ -96,8 +96,14 @@ should be generic enough that the theme can widen later.
   deploy "into" a Stalker; the same question comes up for attacks instead.
   A hidden Stalker still guards and still blocks bombards: an attack the
   opponent aims past it (or a bombard through its lane) is refused with
-  "Something is in the way!", the Stalker is revealed, and nothing is
-  spent (the attacker may pick again). Legal moves are worked out from
+  "Something is in the way!", the Stalker is revealed, and the shot is
+  spent (0.10.0: the mech stays put and has attacked this turn; a free bump
+  was a free scan). Return fire is decided as the defender sees the
+  attacker's board (0.10.0): the shooter shows, any other unseen Stalker is
+  an empty slot, so an unseen guard never changes whether a shot is
+  answered (and never gives itself away). An unseen Stalker that fires is
+  labelled UNSEEN, never named. Card uids come from their own shuffled pool,
+  so they say nothing about draw order. Legal moves are worked out from
   public information only, so the AI can try such a shot too; it never
   peeks (the no-peek test also moves hidden Stalkers around).
 - **Cloaked and costs:** a Stalker is never face-down (it is unseen or
