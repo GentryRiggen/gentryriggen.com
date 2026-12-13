@@ -1,7 +1,7 @@
-import { UNITS } from "@/lib/hardpoint/battle/cards";
+import { costOf, isOrder } from "@/lib/hardpoint/battle/cards";
 import type { Card } from "@/lib/hardpoint/battle/types";
+import CardFace from "./CardFace";
 import { cardName } from "./cardName";
-import MechCard from "./MechCard";
 
 interface HandProps {
   cards: Card[];
@@ -45,13 +45,15 @@ export default function Hand({
       {cards.map((card, i) => {
         const offset = String(i - (cards.length - 1) / 2);
         const isSelected = card.uid === selectedUid;
-        const canAfford = UNITS[card.unit].cost <= power && isPlayerTurn;
+        const cost = costOf(card.unit);
+        const canAfford = cost <= power && isPlayerTurn;
+        const kind = isOrder(card.unit) ? " order" : "";
         return (
           <button
             key={card.uid}
             type="button"
             data-testid={`hp-hand-${card.unit}`}
-            aria-label={`${cardName(card)}, costs ${UNITS[card.unit].cost}${canAfford ? "" : ", not enough power"}`}
+            aria-label={`${cardName(card)}${kind}, costs ${cost}${canAfford ? "" : ", not enough power"}`}
             aria-pressed={isSelected}
             onClick={(event) => {
               event.stopPropagation();
@@ -63,13 +65,7 @@ export default function Hand({
                 : `${FAN[offset] ?? ""} shadow-[0_6px_14px_rgba(0,0,0,.5)]`
             } ${canAfford ? "" : "brightness-[.6] saturate-50"}`}
           >
-            <MechCard
-              unit={card.unit}
-              guns={card.guns}
-              plating={card.plating}
-              legs={card.legs}
-              size="hand"
-            />
+            <CardFace {...card} size="hand" />
           </button>
         );
       })}

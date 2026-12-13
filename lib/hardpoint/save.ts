@@ -6,10 +6,17 @@
  * than losing the run, and anything that had to be dropped is backed up first.
  */
 
-import { TRACK_MAX, UNIT_IDS, UPGRADE_TRACKS } from "./battle/cards";
+import {
+  CARD_IDS,
+  TRACK_MAX,
+  UNIT_IDS,
+  UPGRADE_TRACKS,
+  isOrder,
+} from "./battle/cards";
 import type {
   BattleState,
   Card,
+  CardId,
   Mech,
   Side,
   SideState,
@@ -32,8 +39,11 @@ export const SAVE_KEY = "hardpoint:v1";
  * - 1: 0.4.0 to 0.6.0.
  * - 2: 0.7.0, Legs: cards and mechs carry `legs`, mechs `hasMoved`. A
  *   schema 1 save reads them as 0 and false.
+ * - 3: 0.9.0, Orders: a card may be an order (decks, hands, recruit
+ *   offers), mechs carry `jammed` and `boost`, each side a `discard` pile.
+ *   An older save reads them as false, 0 and empty.
  */
-export const SAVE_SCHEMA = 2;
+export const SAVE_SCHEMA = 3;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -94,6 +104,10 @@ function int(v: unknown, lo: number, hi: number, fallback: number): number {
 const isUnit = (v: unknown): v is UnitId =>
   typeof v === "string" && (UNIT_IDS as readonly string[]).includes(v);
 
+/** A mech or an order. */
+const isCardId = (v: unknown): v is CardId =>
+  typeof v === "string" && (CARD_IDS as readonly string[]).includes(v);
+
 const isSide = (v: unknown): v is Side => v === "player" || v === "enemy";
 
 const PHASES: readonly RunPhase[] = ["ladder", "battle", "reward", "over"];
@@ -110,10 +124,12 @@ function isCard(v: unknown): v is Card {
   return (
     isObj(v) &&
     isInt(v.uid, 0, BIG) &&
-    isUnit(v.unit) &&
+    isCardId(v.unit) &&
     isStep("guns", v.guns) &&
     isStep("plating", v.plating) &&
-    isLegs(v.legs)
+    isLegs(v.legs) &&
+    // An order never carries upgrades.
+    (!isOrder(v.unit) || (v.guns === 0 && v.plating === 0 && !v.legs))
   );
 }
 
@@ -131,7 +147,9 @@ function isMech(v: unknown): v is Mech {
     typeof v.revealed === "boolean" &&
     typeof v.deployedThisTurn === "boolean" &&
     typeof v.hasAttacked === "boolean" &&
-    (v.hasMoved === undefined || typeof v.hasMoved === "boolean")
+    (v.hasMoved === undefined || typeof v.hasMoved === "boolean") &&
+    (v.jammed === undefined || typeof v.jammed === "boolean") &&
+    (v.boost === undefined || isInt(v.boost, 0, 99))
   );
 }
 
@@ -140,18 +158,29 @@ function migrateCard(card: Card): Card {
   return { ...card, legs: card.legs ?? 0 };
 }
 
-/** Schema 1 to 2: a mech without Legs has none, and hasn't moved. */
+/**
+ * Schema 1 to 2: a mech without Legs has none, and hasn't moved. Schema 2
+ * to 3: it isn't jammed or overcharged.
+ */
 function migrateMech(mech: Mech | null): Mech | null {
   if (!mech) return null;
-  return { ...mech, legs: mech.legs ?? 0, hasMoved: mech.hasMoved ?? false };
+  return {
+    ...mech,
+    legs: mech.legs ?? 0,
+    hasMoved: mech.hasMoved ?? false,
+    jammed: mech.jammed ?? false,
+    boost: mech.boost ?? 0,
+  };
 }
 
+/** Schema 2 to 3: no orders played yet, so the discard pile is empty. */
 function migrateSide(side: SideState): SideState {
   return {
     ...side,
     deck: side.deck.map(migrateCard),
     hand: side.hand.map(migrateCard),
     board: side.board.map(migrateMech),
+    discard: (side.discard ?? []).map(migrateCard),
   };
 }
 
@@ -172,7 +201,9 @@ function isSideState(v: unknown): v is SideState {
     v.hand.every(isCard) &&
     Array.isArray(v.board) &&
     v.board.length === 6 &&
-    v.board.every((m) => m === null || isMech(m))
+    v.board.every((m) => m === null || isMech(m)) &&
+    (v.discard === undefined ||
+      (Array.isArray(v.discard) && v.discard.every(isCard)))
   );
 }
 
@@ -213,19 +244,21 @@ function parseDeck(v: unknown): { deck: DeckCard[]; skipped: number } {
       !isObj(entry) ||
       !isInt(entry.id, 1, BIG) ||
       ids.has(entry.id) ||
-      !isUnit(entry.unit) ||
+      !isCardId(entry.unit) ||
       deck.length >= MAX_DECK
     ) {
       skipped += 1;
       continue;
     }
     ids.add(entry.id);
+    // An order takes no upgrades: any stored on one are dropped.
+    const plain = isOrder(entry.unit);
     deck.push({
       id: entry.id,
       unit: entry.unit,
-      guns: int(entry.guns, 0, TRACK_MAX.guns, 0),
-      plating: int(entry.plating, 0, TRACK_MAX.plating, 0),
-      legs: int(entry.legs, 0, TRACK_MAX.legs, 0),
+      guns: plain ? 0 : int(entry.guns, 0, TRACK_MAX.guns, 0),
+      plating: plain ? 0 : int(entry.plating, 0, TRACK_MAX.plating, 0),
+      legs: plain ? 0 : int(entry.legs, 0, TRACK_MAX.legs, 0),
     });
   }
   return { deck, skipped };
@@ -237,7 +270,7 @@ function parseReward(v: unknown, deck: DeckCard[]): Reward | null {
     return { kind: "repair", amount: int(v.amount, 1, 99, RUN.repair) };
   }
   if (v.kind === "recruit") {
-    const units = Array.isArray(v.units) ? v.units.filter(isUnit) : [];
+    const units = Array.isArray(v.units) ? v.units.filter(isCardId) : [];
     return units.length > 0 ? { kind: "recruit", units } : null;
   }
   // An upgrade must still be takeable: a Decoy or a maxed track would leave

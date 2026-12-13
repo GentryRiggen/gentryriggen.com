@@ -3,7 +3,7 @@ import { upgradeSteps } from "@/lib/hardpoint/battle/cards";
 import { sortedDeck } from "@/lib/hardpoint/run/run";
 import type { DeckCard } from "@/lib/hardpoint/run/types";
 import { cardName } from "../battle/cardName";
-import MechCard from "../battle/MechCard";
+import CardFace from "../battle/CardFace";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 
 interface DeckSheetProps {
@@ -52,7 +52,7 @@ export default function DeckSheet({ deck, onClose }: DeckSheetProps) {
               aria-label={cardName(card)}
               className="aspect-[3/4]"
             >
-              <MechCard {...card} size="large" />
+              <CardFace {...card} size="large" />
             </li>
           ))}
         </ul>

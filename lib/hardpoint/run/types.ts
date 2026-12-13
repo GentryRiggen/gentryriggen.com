@@ -4,7 +4,7 @@
  * run (with the battle in progress) saves and resumes exactly.
  */
 
-import type { BattleState, CardSpec, Track, UnitId } from "../battle/types";
+import type { BattleState, CardId, CardSpec, Track } from "../battle/types";
 
 export type { Track };
 
@@ -15,14 +15,17 @@ export interface DeckCard extends CardSpec {
 
 export type Reward =
   | { kind: "upgrade"; cardId: number; track: Track }
-  /** Add one of these units to the deck (the player picks). */
-  | { kind: "recruit"; units: UnitId[] }
+  /**
+   * Add one of these cards to the deck (the player picks). Mechs, and
+   * sometimes an order (0.9.0; the field kept its name for older saves).
+   */
+  | { kind: "recruit"; units: CardId[] }
   | { kind: "repair"; amount: number };
 
 /** Which offer was taken, and for a recruit, which unit. */
 export interface RewardPick {
   index: number;
-  unit?: UnitId;
+  unit?: CardId;
 }
 
 /**

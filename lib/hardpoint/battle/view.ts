@@ -35,6 +35,8 @@ export interface SideView {
   fatigue: number;
   gunUsed: boolean;
   lost: number;
+  /** Orders played: face-up to both sides. */
+  discard: Card[];
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -86,13 +88,17 @@ function sideView(side: SideState, isMine: boolean): SideView {
     fatigue: side.fatigue,
     gunUsed: side.gunUsed,
     lost: side.lost,
+    discard: side.discard.map((card) => ({ ...card })),
   };
 }
 
 /**
  * Redacts `state` for `side`: the opponent's face-down mechs become cost
  * only, their unseen Stalkers become empty slots, the opponent's hand
- * becomes a count and both decks become counts.
+ * becomes a count and both decks become counts. Played orders (the discard
+ * piles) are face-up for both. A face-up mech shows whether it is jammed
+ * (an EMP is public); a face-down card never is (only a revealed mech can
+ * be jammed).
  */
 export function publicView(state: BattleState, side: Side): BattleView {
   const foe = otherSide(side);

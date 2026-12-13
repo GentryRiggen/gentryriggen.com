@@ -2,7 +2,9 @@ import {
   RULES,
   UNITS,
   UPGRADES,
+  costOf,
   glyphCells,
+  isUnit,
   reachableSlots,
   specsOf,
 } from "../cards";
@@ -92,7 +94,9 @@ describe("setup", () => {
 describe("deploy", () => {
   it("goes into an empty own slot, costs power and starts face-down", () => {
     const s = newBattle(11);
-    const card = s.sides.player.hand.find((c) => UNITS[c.unit].cost <= 2)!;
+    const card = s.sides.player.hand.find(
+      (c) => isUnit(c.unit) && costOf(c.unit) <= 2
+    )!;
     const { state, events } = apply(s, {
       type: "deploy",
       card: card.uid,
@@ -103,7 +107,7 @@ describe("deploy", () => {
       revealed: false,
       deployedThisTurn: true,
     });
-    expect(state.sides.player.power).toBe(2 - UNITS[card.unit].cost);
+    expect(state.sides.player.power).toBe(2 - costOf(card.unit));
     expect(events[0]).toMatchObject({ type: "deploy", slot: 4 });
     expect(() =>
       apply(state, { type: "deploy", card: card.uid, slot: 4 })

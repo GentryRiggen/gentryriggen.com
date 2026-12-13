@@ -185,7 +185,9 @@ export default function WalkerBar({
       {preview && (
         <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">
           <span
-            className={`${DISPLAY} text-2xl font-bold text-[#fca5a5] drop-shadow-[0_2px_0_#000]`}
+            className={`${DISPLAY} text-2xl font-bold drop-shadow-[0_2px_0_#000] ${
+              preview.tone === "heal" ? "text-[#86efac]" : "text-[#fca5a5]"
+            }`}
           >
             {preview.main}
           </span>

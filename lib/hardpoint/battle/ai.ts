@@ -1,5 +1,7 @@
 import {
   LANES,
+  ORDERS,
+  ORDER_RULES,
   RULES,
   SLOTS,
   UNITS,
@@ -8,6 +10,7 @@ import {
   canUpgrade,
   frontOf,
   isFront,
+  isOrder,
   laneOf,
   reachableSlots,
   statsOf,
@@ -16,7 +19,17 @@ import {
   valueOf,
 } from "./cards";
 import { isReady, viewActions } from "./engine";
-import type { Action, Card, SlotIndex, Target, UnitId } from "./types";
+import type {
+  Action,
+  Card,
+  Lane,
+  Mech,
+  OrderId,
+  OrderTarget,
+  SlotIndex,
+  Target,
+  UnitId,
+} from "./types";
 import {
   type BattleView,
   type SeenMech,
@@ -101,7 +114,8 @@ export function predictAttack(
   const foe = view.sides[otherSide(view.me)];
   const attacker = from === "walker" ? null : me.board[from];
   if (attacker && isHidden(attacker)) return [];
-  const damage = attacker ? attacker.atk : RULES.gunDamage;
+  // An Overcharge adds to the shot.
+  const damage = attacker ? attacker.atk + attacker.boost : RULES.gunDamage;
   if (target.kind === "walker") {
     return [
       {
@@ -117,6 +131,8 @@ export function predictAttack(
   const defender = foe.board[target.slot];
   if (!defender) return [];
   const options = candidates(defender);
+  // A jammed mech can't hit back (only a face-up mech can be jammed).
+  const isJammed = !isHidden(defender) && defender.jammed;
   const attackerDef = attacker ? UNITS[attacker.unit] : null;
   // Drones can't be answered at all.
   const isRemote = !!attackerDef?.pattern?.remote;
@@ -130,6 +146,7 @@ export function predictAttack(
     const answers =
       attacker !== null &&
       !isRemote &&
+      !isJammed &&
       !destroyed &&
       c.atk > 0 &&
       reachableSlots(def.pattern, laneOf(target.slot), after).includes(
@@ -189,7 +206,7 @@ function droneBays(view: BattleView): number {
   const bays = (unit: UnitId) => UNITS[unit].pattern?.revealedOnly === true;
   return (
     me.board.filter((m) => m && !isHidden(m) && bays(m.unit)).length +
-    (me.hand ?? []).filter((c) => bays(c.unit)).length
+    (me.hand ?? []).filter((c) => !isOrder(c.unit) && bays(c.unit)).length
   );
 }
 
@@ -259,7 +276,8 @@ function incomingAt(
   const foe = view.sides[otherSide(view.me)];
   let incoming = 0;
   foe.board.forEach((mech, i) => {
-    if (!mech) return;
+    // A jammed mech can't fire on its next turn.
+    if (!mech || (!isHidden(mech) && mech.jammed)) return;
     const options = candidates(mech);
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
@@ -274,8 +292,10 @@ function incomingAt(
 function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   const me = view.sides[view.me];
   const foe = view.sides[otherSide(view.me)];
-  const def = UNITS[card.unit];
-  const stats = statsOf(card);
+  if (isOrder(card.unit)) return -Infinity;
+  const unit = card.unit;
+  const def = UNITS[unit];
+  const stats = statsOf({ ...card, unit });
   const lane = laneOf(slot);
   const front = isFront(slot);
   const myCount = me.board.filter(Boolean).length;
@@ -415,6 +435,155 @@ function scoreMove(view: BattleView, from: SlotIndex, to: SlotIndex): number {
   return score - MOVE_COST;
 }
 
+/**
+ * What a point of power spent on an order could have bought instead: an
+ * order must beat this to be played (deploys usually come first, and an
+ * order takes what power is left).
+ */
+const ORDER_POWER = 0.55;
+/** A card drawn now. */
+const DRAW_WORTH = 0.9;
+/** A slot that looks empty might hide a Stalker for a Scan or a Barrage. */
+const UNSEEN_CHANCE = 0.2;
+
+/** The view with one of our mechs (or one of theirs) changed. */
+function withMech(
+  view: BattleView,
+  side: "me" | "foe",
+  slot: SlotIndex,
+  change: Partial<Mech>
+): BattleView {
+  const who = side === "me" ? view.me : otherSide(view.me);
+  const board = view.sides[who].board.map((m, i) =>
+    i === slot && m && !isHidden(m) ? { ...m, ...change } : m
+  );
+  return {
+    ...view,
+    sides: { ...view.sides, [who]: { ...view.sides[who], board } },
+  };
+}
+
+/** Our best attacks this turn, summed over every ready mech. */
+function attackPotential(view: BattleView): number {
+  return SLOTS.reduce<number>((sum, slot) => sum + bestAttack(view, slot), 0);
+}
+
+/** A Scan: what it names in the lane, plus the card it draws. */
+function scoreScan(view: BattleView, lane: Lane): number {
+  const me = view.sides[view.me];
+  const foe = view.sides[otherSide(view.me)];
+  let score = 0;
+  for (const slot of [frontOf(lane), backOf(lane)]) {
+    const m = foe.board[slot];
+    if (m && isHidden(m)) score += SPOTTER_INFO * infoWorth(view, m.cost);
+    else if (!m && foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE * 2;
+  }
+  // A draw from an empty deck hurts (the Scan's own slot leaves room in
+  // the hand, so the card never burns).
+  if (me.deckCount === 0) score -= me.fatigue * WALKER_POINT;
+  else score += DRAW_WORTH * ORDER_RULES.scanDraw;
+  return score;
+}
+
+/** A Barrage: each mech it hits in the lane, and what it shows. */
+function scoreBarrage(view: BattleView, lane: Lane): number {
+  const foe = view.sides[otherSide(view.me)];
+  const damage = ORDER_RULES.barrageDamage;
+  let score = 0;
+  for (const slot of [frontOf(lane), backOf(lane)]) {
+    const m = foe.board[slot];
+    if (!m) {
+      if (foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE;
+      continue;
+    }
+    const options = candidates(m);
+    for (const c of options) {
+      const theirs = worth(c.value, c.hull, c.maxHull);
+      const destroyed = !UNITS[c.unit].pattern || c.hull <= damage;
+      score +=
+        (destroyed ? theirs : (theirs * PARTIAL * damage) / c.maxHull) /
+        options.length;
+    }
+    if (isHidden(m)) score += infoWorth(view, m.cost);
+  }
+  return score;
+}
+
+/**
+ * An EMP on their mech at `slot`: the shots it can't take on its next turn,
+ * and the free hits ours get on it now (it can't hit back).
+ */
+function scoreEmp(view: BattleView, slot: SlotIndex): number {
+  const me = view.sides[view.me];
+  const target = view.sides[otherSide(view.me)].board[slot];
+  if (!target || isHidden(target)) return -Infinity;
+  const pattern = UNITS[target.unit].pattern;
+  const lane = laneOf(slot);
+  const threats = reachableSlots(pattern, lane, me.board).length;
+  const threat =
+    canBombard(pattern, lane, me.board) || threats > 0
+      ? target.atk * (canBombard(pattern, lane, me.board) ? WALKER_POINT : 0.6)
+      : 0;
+  const jammed = withMech(view, "foe", slot, { jammed: true });
+  return threat + attackPotential(jammed) - attackPotential(view);
+}
+
+/** A Field Repair: the hull it mends, more when that saves the mech. */
+function scoreRepair(view: BattleView, target: OrderTarget): number {
+  const me = view.sides[view.me];
+  if (target.kind === "walker") {
+    const amount = Math.min(ORDER_RULES.repairWalker, me.walkerMax - me.walker);
+    const urgency = me.walker <= 8 ? 1.5 : 1;
+    return amount * WALKER_POINT * 0.6 * urgency;
+  }
+  if (target.kind !== "mech") return -Infinity;
+  const mech = me.board[target.slot];
+  if (!mech || isHidden(mech)) return -Infinity;
+  const amount = Math.min(ORDER_RULES.repairMech, mech.maxHull - mech.hull);
+  const value = valueOf(mech);
+  let score =
+    worth(value, mech.hull + amount, mech.maxHull) -
+    worth(value, mech.hull, mech.maxHull);
+  const incoming = isUnseen(mech) ? 0 : incomingAt(view, me.board, target.slot);
+  if (incoming >= mech.hull && incoming < mech.hull + amount) {
+    score += 0.5 * value;
+  }
+  return score;
+}
+
+/** An Overcharge: how much better that mech's best shot gets. */
+function scoreOvercharge(view: BattleView, slot: SlotIndex): number {
+  const boosted = withMech(view, "me", slot, {
+    boost: ORDER_RULES.overchargeAtk,
+  });
+  return bestAttack(boosted, slot) - bestAttack(view, slot);
+}
+
+/** How much the AI likes playing order `id` at `target`, power counted. */
+function scoreOrder(
+  view: BattleView,
+  id: OrderId,
+  target: OrderTarget
+): number {
+  const cost = ORDERS[id].cost * ORDER_POWER;
+  switch (id) {
+    case "scan":
+      return target.kind === "lane" ? scoreScan(view, target.lane) - cost : 0;
+    case "barrage":
+      return target.kind === "lane"
+        ? scoreBarrage(view, target.lane) - cost
+        : 0;
+    case "emp":
+      return target.kind === "mech" ? scoreEmp(view, target.slot) - cost : 0;
+    case "fieldRepair":
+      return scoreRepair(view, target) - cost;
+    case "overcharge":
+      return target.kind === "mech"
+        ? scoreOvercharge(view, target.slot) - cost
+        : 0;
+  }
+}
+
 /** How much the AI likes `action`. Ending the turn scores 0. */
 export function scoreAction(view: BattleView, action: Action): number {
   switch (action.type) {
@@ -430,6 +599,12 @@ export function scoreAction(view: BattleView, action: Action): number {
       return scoreAttack(view, "walker", { kind: "mech", slot: action.slot });
     case "move":
       return scoreMove(view, action.from, action.to);
+    case "order": {
+      const card = view.sides[view.me].hand?.find((c) => c.uid === action.card);
+      return card && isOrder(card.unit)
+        ? scoreOrder(view, card.unit, action.target)
+        : -Infinity;
+    }
   }
 }
 

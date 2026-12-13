@@ -1,7 +1,9 @@
 import type {
   Board,
+  CardId,
   CardSpec,
   Lane,
+  OrderId,
   SlotIndex,
   Track,
   UnitId,
@@ -35,6 +37,7 @@ export interface Pattern {
 export type DeployScan = "lane" | "stealth";
 
 export interface UnitDef {
+  kind: "mech";
   id: UnitId;
   name: string;
   /** For the small board cards, where the full name won't fit. */
@@ -67,7 +70,12 @@ const LANE: Pattern = {
   bombards: true,
   remote: false,
 };
-const PLAIN = { deploy: "any", stealth: false, scan: null } as const;
+const PLAIN = {
+  kind: "mech",
+  deploy: "any",
+  stealth: false,
+  scan: null,
+} as const;
 
 export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
@@ -184,12 +192,138 @@ export const UNITS: Record<UnitId, UnitDef> = {
 
 export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
 
-export const STARTER_DECK: readonly UnitId[] = [
+/**
+ * What an order aims at:
+ * - "enemyLane": one enemy lane (both its slots).
+ * - "enemyMech": one revealed enemy mech that can still fire.
+ * - "ownMech": one of your mechs.
+ * - "ownMechOrWalker": one of your mechs, or your Walker.
+ */
+export type OrderAim =
+  "enemyLane" | "enemyMech" | "ownMech" | "ownMechOrWalker";
+
+export interface OrderDef {
+  kind: "order";
+  id: OrderId;
+  name: string;
+  short: string;
+  cost: number;
+  aim: OrderAim;
+  /** Rough worth, for recruit picks (the AI scores each play on its own). */
+  value: number;
+  /** One line for the card and the info panel. */
+  rule: string;
+  /** A few words for the small card face. */
+  blurb: string;
+}
+
+/** The tunable numbers of the orders. */
+export const ORDER_RULES = {
+  scanDraw: 1,
+  repairMech: 4,
+  repairWalker: 3,
+  overchargeAtk: 2,
+  /** 1 in the first cut: the sims had a Barrage worth far less than a Brawler. */
+  barrageDamage: 2,
+} as const;
+
+/**
+ * Orders (0.9.0): one-shot tactics. Played from the hand for power at a
+ * legal target, they resolve at once and go to the discard pile, face-up
+ * for both sides. They can't be upgraded.
+ */
+export const ORDERS: Record<OrderId, OrderDef> = {
+  scan: {
+    kind: "order",
+    id: "scan",
+    name: "Scan",
+    short: "Scan",
+    cost: 1,
+    aim: "enemyLane",
+    value: 2,
+    rule: `Shows every enemy mech in a lane, Stalkers too. Draw ${ORDER_RULES.scanDraw} card.`,
+    blurb: "Show a lane, draw 1",
+  },
+  emp: {
+    kind: "order",
+    id: "emp",
+    name: "EMP",
+    short: "EMP",
+    cost: 2,
+    aim: "enemyMech",
+    value: 3,
+    rule: "A revealed enemy mech can't fire, step or hit back till its next turn ends.",
+    blurb: "Jam a revealed mech",
+  },
+  fieldRepair: {
+    kind: "order",
+    id: "fieldRepair",
+    name: "Field Repair",
+    short: "Repair",
+    cost: 2,
+    aim: "ownMechOrWalker",
+    value: 2.5,
+    rule: `Up to ${ORDER_RULES.repairMech} hull back on a mech of yours, or ${ORDER_RULES.repairWalker} on your Walker.`,
+    blurb: `+${ORDER_RULES.repairMech} mech or +${ORDER_RULES.repairWalker} Walker`,
+  },
+  overcharge: {
+    kind: "order",
+    id: "overcharge",
+    name: "Overcharge",
+    short: "Overch.",
+    cost: 1,
+    aim: "ownMech",
+    value: 2,
+    rule: `A ready mech of yours hits +${ORDER_RULES.overchargeAtk} harder on its next shot this turn.`,
+    blurb: `+${ORDER_RULES.overchargeAtk} attack, one shot`,
+  },
+  barrage: {
+    kind: "order",
+    id: "barrage",
+    name: "Barrage",
+    short: "Barrage",
+    cost: 3,
+    aim: "enemyLane",
+    value: 3.5,
+    rule: `${ORDER_RULES.barrageDamage} damage to every enemy mech in a lane, hidden ones too.`,
+    blurb: `${ORDER_RULES.barrageDamage} damage to a lane`,
+  },
+};
+
+export const ORDER_IDS = Object.keys(ORDERS) as OrderId[];
+
+/** Every card there is: mechs, then orders. */
+export const CARD_IDS: readonly CardId[] = [...UNIT_IDS, ...ORDER_IDS];
+
+export function isOrder(id: CardId): id is OrderId {
+  return Object.prototype.hasOwnProperty.call(ORDERS, id);
+}
+
+export function isUnit(id: CardId): id is UnitId {
+  return Object.prototype.hasOwnProperty.call(UNITS, id);
+}
+
+/** A card's definition, mech or order. */
+export function cardDef(id: CardId): UnitDef | OrderDef {
+  return isOrder(id) ? ORDERS[id] : UNITS[id];
+}
+
+/** What a card costs to play. */
+export function costOf(id: CardId): number {
+  return cardDef(id).cost;
+}
+
+/**
+ * The player's first deck. One Scan took a Decoy's place in 0.9.0 (the
+ * sims had the two about level; the Scan gives a new player an order to
+ * try from the first battle).
+ */
+export const STARTER_DECK: readonly CardId[] = [
   "scout",
   "scout",
   "scout",
   "decoy",
-  "decoy",
+  "scan",
   "brawler",
   "brawler",
   "brawler",
@@ -222,9 +356,9 @@ export const UPGRADE_TRACKS: readonly Track[] = ["guns", "plating", "legs"];
 
 export const NO_UPGRADES: Upgrades = { guns: 0, plating: 0, legs: 0 };
 
-/** Can this unit take upgrades at all? (Not a Decoy.) */
-export function canUpgrade(unit: UnitId): boolean {
-  return UNITS[unit].pattern !== null;
+/** Can this card take upgrades at all? (Not a Decoy, never an order.) */
+export function canUpgrade(id: CardId): boolean {
+  return isUnit(id) && UNITS[id].pattern !== null;
 }
 
 /**
@@ -232,8 +366,8 @@ export function canUpgrade(unit: UnitId): boolean {
  * track: a Drone Bay with Legs still keeps to the back row (it only moves
  * where it could be deployed).
  */
-export function canTakeTrack(unit: UnitId, track: Track): boolean {
-  return canUpgrade(unit) && TRACK_MAX[track] > 0;
+export function canTakeTrack(id: CardId, track: Track): boolean {
+  return canUpgrade(id) && TRACK_MAX[track] > 0;
 }
 
 /** Steps on every track: a face-down card's badges count as upgrades too. */
@@ -242,7 +376,11 @@ export function upgradeSteps(card: Upgrades): number {
 }
 
 /** A card's attack and hull with its upgrades. */
-export function statsOf(card: Pick<CardSpec, "unit" | "guns" | "plating">): {
+export function statsOf(card: {
+  unit: UnitId;
+  guns: number;
+  plating: number;
+}): {
   atk: number;
   hull: number;
 } {
@@ -259,12 +397,12 @@ const LEGS_VALUE = 0.5;
 /** Rough worth of a card for the AI, upgrades included. */
 export function valueOf(card: CardSpec): number {
   return (
-    UNITS[card.unit].value + card.guns + card.plating + card.legs * LEGS_VALUE
+    cardDef(card.unit).value + card.guns + card.plating + card.legs * LEGS_VALUE
   );
 }
 
 /** Plain, unupgraded cards. */
-export function specsOf(units: readonly UnitId[]): CardSpec[] {
+export function specsOf(units: readonly CardId[]): CardSpec[] {
   return units.map((unit) => ({ unit, ...NO_UPGRADES }));
 }
 

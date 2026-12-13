@@ -4,14 +4,17 @@
  */
 
 import {
+  ORDERS,
+  ORDER_IDS,
   RULES,
   UNITS,
   UNIT_IDS,
+  type OrderAim,
   type Pattern,
   canTakeTrack,
   unitsCosting,
 } from "./battle/cards";
-import type { UnitId } from "./battle/types";
+import type { OrderId, UnitId } from "./battle/types";
 import { RUN } from "./run/run";
 
 /** Which enemy slots a pattern reaches, in one plain line. */
@@ -151,6 +154,36 @@ export function cloakedCosts(): number[] {
 /** The units that hide completely (Stalkers), for the guide's note. */
 export function stealthUnits(): UnitId[] {
   return UNIT_IDS.filter((id) => UNITS[id].stealth);
+}
+
+/** What an order can be aimed at, in a few plain words. */
+export const ORDER_AIM_LINE: Record<OrderAim, string> = {
+  enemyLane: "Aim: one enemy lane.",
+  enemyMech: "Aim: one revealed enemy mech.",
+  ownMech: "Aim: one of your ready mechs.",
+  ownMechOrWalker: "Aim: a damaged mech of yours, or your Walker.",
+};
+
+export interface OrderGuide {
+  id: OrderId;
+  name: string;
+  cost: number;
+  line: string;
+  aim: string;
+}
+
+/** One guide row per order, cheapest first. */
+export function orderGuides(): OrderGuide[] {
+  return ORDER_IDS.map((id) => {
+    const def = ORDERS[id];
+    return {
+      id,
+      name: def.name,
+      cost: def.cost,
+      line: def.rule,
+      aim: ORDER_AIM_LINE[def.aim],
+    };
+  }).sort((a, b) => a.cost - b.cost);
 }
 
 /** The numbers the guide quotes, straight from the rules. */

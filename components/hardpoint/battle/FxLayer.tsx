@@ -17,7 +17,10 @@ const SPARKS = [
   "[--hp-dx:-8px] [--hp-dy:26px]",
 ];
 
-/** Floating damage numbers, destroyed-mech ghosts, sparks and scans. */
+/**
+ * Floating damage (and repair) numbers, destroyed-mech ghosts, sparks,
+ * scans, and the orders' shells, bursts and charges.
+ */
 export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
   if (fx.length === 0) return null;
   return (
@@ -47,6 +50,44 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
               key={f.id}
               className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-xl bg-[#7dd3fc]/25 ring-2 ring-[#7dd3fc]"
             />
+          );
+        }
+        if (f.kind === "shell") {
+          // A shell streaks down and bursts.
+          return (
+            <span
+              key={f.id}
+              className="pointer-events-none absolute inset-0 z-10 overflow-visible"
+            >
+              <span className="hp-shell absolute top-0 left-1/2 block h-7 w-1.5 -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent to-[#ffc145]" />
+              <span className="hp-burst absolute top-1/2 left-1/2 block size-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff7d6_0%,#f59e0b_45%,transparent_70%)]" />
+            </span>
+          );
+        }
+        if (f.kind === "emp") {
+          return (
+            <span
+              key={f.id}
+              className="hp-emp pointer-events-none absolute inset-0 z-10 rounded-xl ring-4 ring-[#7dd3fc] bg-[#7dd3fc]/20"
+            />
+          );
+        }
+        if (f.kind === "charge") {
+          return (
+            <span
+              key={f.id}
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-xl bg-[#ffc145]/25 ring-2 ring-[#ffc145]"
+            />
+          );
+        }
+        if (f.kind === "heal") {
+          return (
+            <span
+              key={f.id}
+              className={`${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-3xl font-bold text-[#86efac] [-webkit-text-stroke:1.5px_#052e16]`}
+            >
+              +{f.amount}
+            </span>
           );
         }
         if (f.kind === "hit") {

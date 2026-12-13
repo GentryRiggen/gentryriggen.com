@@ -1,7 +1,7 @@
 import { chooseAction, predictAttack } from "../ai";
 import { UNITS, specsOf } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
-import type { BattleState, Mech, UnitId } from "../types";
+import type { BattleState, CardId, Mech, UnitId } from "../types";
 import { isHidden, publicView } from "../view";
 import { aiBot } from "../testing/bots";
 import { battle, mech } from "../testing/fixtures";
@@ -44,9 +44,19 @@ function swapHidden(state: BattleState): BattleState {
     if (to >= 0 && (to + from) % 2 === 0) board[to] = stalker;
   }
   player.board = board;
+  // The hand swaps orders for other orders, and mechs for orders too.
+  const handSwap: Partial<Record<CardId, CardId>> = {
+    ...swap,
+    scout: "scan",
+    scan: "scout",
+    emp: "barrage",
+    barrage: "emp",
+    fieldRepair: "overcharge",
+    overcharge: "fieldRepair",
+  };
   player.hand = player.hand.map((c) => ({
     ...c,
-    unit: swap[c.unit] ?? c.unit,
+    unit: handSwap[c.unit] ?? c.unit,
   }));
   player.deck = [...player.deck].reverse();
   return copy;
@@ -70,6 +80,22 @@ const MIXED = specsOf([
   "dronebay",
   "artillery",
 ]).map((c, i) => (i % 2 === 1 ? { ...c, legs: 1 } : c));
+
+/** A deck with every order in it, for both sides (0.9.0). */
+const ORDERED = specsOf([
+  "scout",
+  "scout",
+  "stalker",
+  "spotter",
+  "brawler",
+  "lancer",
+  "artillery",
+  "scan",
+  "emp",
+  "fieldRepair",
+  "overcharge",
+  "barrage",
+]);
 
 describe("publicView", () => {
   it("shows the opponent's face-down mechs as cost only, hand as a count", () => {
@@ -103,12 +129,15 @@ describe("AI", () => {
     let withStalker = 0;
     let moves = 0;
     let hiddenMoves = 0;
+    let orders = 0;
     for (let seed = 1; seed <= 80; seed += 1) {
-      // Half the games bring Stalkers, Spotters and Drone Bays.
-      let s =
-        seed % 2 === 0
-          ? newBattle(seed)
-          : newBattle(seed, { decks: { player: MIXED, enemy: MIXED } });
+      // A third of the games bring Stalkers, Spotters and Drone Bays, and
+      // a third every order.
+      const decks = [undefined, MIXED, ORDERED][seed % 3];
+      let s = newBattle(
+        seed,
+        decks && { decks: { player: decks, enemy: decks } }
+      );
       while (!s.winner && s.round <= 12) {
         if (s.active === "enemy") {
           const real = aiBot(s);
@@ -117,6 +146,7 @@ describe("AI", () => {
           if (s.sides.player.board.some((m) => m?.unit === "stalker")) {
             withStalker += 1;
           }
+          if (real.type === "order") orders += 1;
           s = apply(s, real).state;
         } else {
           const action = aiBot(s);
@@ -135,6 +165,7 @@ describe("AI", () => {
     // The player's mechs stepped about, unseen Stalkers too.
     expect(moves).toBeGreaterThan(20);
     expect(hiddenMoves).toBeGreaterThan(0);
+    expect(orders).toBeGreaterThan(20);
   });
 
   it("takes lethal when it can", () => {

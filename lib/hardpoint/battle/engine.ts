@@ -1,4 +1,7 @@
 import {
+  LANES,
+  ORDERS,
+  ORDER_RULES,
   RULES,
   SLOTS,
   STARTER_DECK,
@@ -6,8 +9,10 @@ import {
   backOf,
   canBombard,
   canDeployAt,
+  costOf,
   emptyBoard,
   frontOf,
+  isOrder,
   laneOf,
   moveSlots,
   reachableSlots,
@@ -24,6 +29,8 @@ import type {
   CardSpec,
   Lane,
   Mech,
+  OrderId,
+  OrderTarget,
   Side,
   SideState,
   SlotIndex,
@@ -31,6 +38,7 @@ import type {
 } from "./types";
 import {
   type BattleView,
+  type SeenMech,
   isHidden,
   isUnseen,
   otherSide,
@@ -69,6 +77,7 @@ function newSide(deck: Card[], walker: WalkerStart): SideState {
     fatigue: RULES.fatigueStart,
     gunUsed: false,
     lost: 0,
+    discard: [],
   };
 }
 
@@ -192,6 +201,7 @@ export function isReady(mech: Mech): boolean {
   return (
     !mech.deployedThisTurn &&
     !mech.hasAttacked &&
+    !mech.jammed &&
     UNITS[mech.unit].pattern !== null
   );
 }
@@ -201,7 +211,61 @@ export function isReady(mech: Mech): boolean {
  * turn and hasn't moved yet (firing first is fine).
  */
 export function canMove(mech: Mech): boolean {
-  return mech.legs > 0 && !mech.deployedThisTurn && !mech.hasMoved;
+  return (
+    mech.legs > 0 && !mech.deployedThisTurn && !mech.hasMoved && !mech.jammed
+  );
+}
+
+/** A face-up mech in a view (never a face-down card or an empty slot). */
+function faceUp(seen: SeenMech | null): Mech | null {
+  return seen && !isHidden(seen) ? seen : null;
+}
+
+/**
+ * Where an order may go, for the side shown in `view`. Public information
+ * only, and never a wasted play:
+ * - Scan: a lane that isn't already all face-up (a slot that looks empty
+ *   may hold an unseen Stalker).
+ * - Barrage: a lane with an enemy mech in sight (hidden Stalkers behind or
+ *   in front of it are hit too).
+ * - EMP: a revealed enemy mech that can fire and isn't jammed already.
+ * - Field Repair: a damaged mech of yours, or your damaged Walker.
+ * - Overcharge: a ready mech of yours not already overcharged.
+ */
+export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
+  const me = view.sides[view.me];
+  const foe = view.sides[otherSide(view.me)].board;
+  const lanes = (keep: (lane: Lane) => boolean): OrderTarget[] =>
+    LANES.filter(keep).map((lane) => ({ kind: "lane", lane }));
+  const mechs = (
+    board: readonly (SeenMech | null)[],
+    keep: (mech: Mech) => boolean
+  ): OrderTarget[] =>
+    SLOTS.filter((slot) => {
+      const mech = faceUp(board[slot]);
+      return mech !== null && keep(mech);
+    }).map((slot) => ({ kind: "mech", slot }));
+  const damaged = (mech: Mech) => mech.hull < mech.maxHull;
+  switch (ORDERS[id].aim) {
+    case "enemyLane":
+      return id === "scan"
+        ? lanes(
+            (lane) => !faceUp(foe[frontOf(lane)]) || !faceUp(foe[backOf(lane)])
+          )
+        : lanes((lane) => !!foe[frontOf(lane)] || !!foe[backOf(lane)]);
+    case "enemyMech":
+      return mechs(
+        foe,
+        (mech) => !mech.jammed && UNITS[mech.unit].pattern !== null
+      );
+    case "ownMech":
+      return mechs(me.board, (mech) => isReady(mech) && mech.boost === 0);
+    case "ownMechOrWalker":
+      return [
+        ...mechs(me.board, damaged),
+        ...(me.walker < me.walkerMax ? [{ kind: "walker" as const }] : []),
+      ];
+  }
 }
 
 /** Every legal action for the side shown in `view`, `end` last. */
@@ -212,13 +276,20 @@ export function viewActions(view: BattleView): Action[] {
   const actions: Action[] = [];
   const seenCards = new Set<string>();
   for (const card of me.hand ?? []) {
-    if (UNITS[card.unit].cost > me.power) continue;
+    if (costOf(card.unit) > me.power) continue;
     // Two identical cards make the same moves; offer the first only.
     const kind = `${card.unit}:${card.guns}:${card.plating}:${card.legs}`;
     if (seenCards.has(kind)) continue;
     seenCards.add(kind);
+    const id = card.unit;
+    if (isOrder(id)) {
+      for (const target of orderTargets(view, id)) {
+        actions.push({ type: "order", card: card.uid, target });
+      }
+      continue;
+    }
     for (const slot of SLOTS) {
-      if (!me.board[slot] && canDeployAt(card.unit, slot)) {
+      if (!me.board[slot] && canDeployAt(id, slot)) {
         actions.push({ type: "deploy", card: card.uid, slot });
       }
     }
@@ -265,16 +336,29 @@ function sameAction(a: Action, b: Action): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Is `action` legal for the side to move? (Any copy of a card may deploy.) */
+/**
+ * Is `action` legal for the side to move? (Any copy of a card may deploy or
+ * be played.)
+ */
 export function isLegal(state: BattleState, action: Action): boolean {
   if (action.type === "deploy") {
     const me = state.sides[state.active];
     const card = me.hand.find((c) => c.uid === action.card);
-    if (!card || state.winner) return false;
+    if (!card || state.winner || isOrder(card.unit)) return false;
     return (
       UNITS[card.unit].cost <= me.power &&
       !me.board[action.slot] &&
       canDeployAt(card.unit, action.slot)
+    );
+  }
+  if (action.type === "order") {
+    const me = state.sides[state.active];
+    const card = me.hand.find((c) => c.uid === action.card);
+    if (!card || state.winner || !isOrder(card.unit)) return false;
+    if (ORDERS[card.unit].cost > me.power) return false;
+    const view = publicView(state, state.active);
+    return orderTargets(view, card.unit).some(
+      (t) => JSON.stringify(t) === JSON.stringify(action.target)
     );
   }
   return legalActions(state).some((a) => sameAction(a, action));
@@ -376,7 +460,9 @@ function resolveAttack(
     }
     return;
   }
-  const atk = attacker.atk;
+  // An Overcharge adds to this shot only.
+  const atk = attacker.atk + attacker.boost;
+  attacker.boost = 0;
   attacker.hasAttacked = true;
   // A Stalker fires from the shadows: firing doesn't give it away.
   if (!def.stealth) reveal(side, action.from, attacker, events);
@@ -396,6 +482,8 @@ function resolveAttack(
   // Drones aren't the bay: nothing can shoot back at them.
   if (destroyed || def.pattern?.remote) return;
   const defender = state.sides[foe].board[to] as Mech;
+  // A jammed mech can't hit back.
+  if (defender.jammed) return;
   const canAnswer = reachableSlots(
     UNITS[defender.unit].pattern,
     laneOf(to),
@@ -440,6 +528,79 @@ function scanLane(
 }
 
 /**
+ * Resolves an order: it leaves the hand for the discard pile, face-up, and
+ * does its one thing at once.
+ */
+function playOrder(
+  state: BattleState,
+  action: Extract<Action, { type: "order" }>,
+  events: BattleEvent[]
+): void {
+  const side = state.active;
+  const foe = otherSide(side);
+  const me = state.sides[side];
+  const index = me.hand.findIndex((c) => c.uid === action.card);
+  const [card] = me.hand.splice(index, 1);
+  const id = card.unit as OrderId;
+  me.power -= ORDERS[id].cost;
+  me.discard.push(card);
+  const target = action.target;
+  events.push({ type: "order", side, card: { ...card }, target });
+  const theirs = state.sides[foe].board;
+  const laneSlots = (lane: Lane): SlotIndex[] => [frontOf(lane), backOf(lane)];
+  switch (id) {
+    case "scan": {
+      if (target.kind !== "lane") return;
+      for (const slot of laneSlots(target.lane)) {
+        const mech = theirs[slot];
+        if (mech) reveal(foe, slot, mech, events);
+      }
+      for (let i = 0; i < ORDER_RULES.scanDraw; i += 1) {
+        draw(state, side, events);
+      }
+      return;
+    }
+    case "barrage": {
+      if (target.kind !== "lane") return;
+      for (const slot of laneSlots(target.lane)) {
+        hitMech(state, foe, slot, ORDER_RULES.barrageDamage, events);
+      }
+      return;
+    }
+    case "emp": {
+      if (target.kind !== "mech") return;
+      const mech = theirs[target.slot];
+      if (mech) mech.jammed = true;
+      return;
+    }
+    case "overcharge": {
+      if (target.kind !== "mech") return;
+      const mech = me.board[target.slot];
+      if (mech) mech.boost += ORDER_RULES.overchargeAtk;
+      return;
+    }
+    case "fieldRepair": {
+      if (target.kind === "walker") {
+        const amount = Math.min(
+          ORDER_RULES.repairWalker,
+          me.walkerMax - me.walker
+        );
+        me.walker += amount;
+        events.push({ type: "repair", side, target, amount, hull: me.walker });
+        return;
+      }
+      if (target.kind !== "mech") return;
+      const mech = me.board[target.slot];
+      if (!mech) return;
+      const amount = Math.min(ORDER_RULES.repairMech, mech.maxHull - mech.hull);
+      mech.hull += amount;
+      events.push({ type: "repair", side, target, amount, hull: mech.hull });
+      return;
+    }
+  }
+}
+
+/**
  * Plays `action` for the side to move. Pure: returns a new state and the
  * events to animate. Throws on an illegal action.
  */
@@ -456,11 +617,13 @@ export function apply(state: BattleState, action: Action): ApplyResult {
     case "deploy": {
       const index = me.hand.findIndex((c) => c.uid === action.card);
       const [card] = me.hand.splice(index, 1);
-      me.power -= UNITS[card.unit].cost;
-      const stats = statsOf(card);
+      // isLegal refuses an order here.
+      const unit = card.unit as Mech["unit"];
+      me.power -= UNITS[unit].cost;
+      const stats = statsOf({ ...card, unit });
       me.board[action.slot] = {
         uid: card.uid,
-        unit: card.unit,
+        unit,
         guns: card.guns,
         plating: card.plating,
         legs: card.legs,
@@ -471,6 +634,8 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         deployedThisTurn: true,
         hasAttacked: false,
         hasMoved: false,
+        jammed: false,
+        boost: 0,
       };
       events.push({ type: "deploy", side, slot: action.slot, uid: card.uid });
       scanLane(next, side, action.slot, events);
@@ -507,8 +672,19 @@ export function apply(state: BattleState, action: Action): ApplyResult {
       hitMech(next, otherSide(side), action.slot, RULES.gunDamage, events);
       break;
     }
+    case "order":
+      playOrder(next, action, events);
+      break;
     case "end": {
       const foe = otherSide(side);
+      // A jam lasts to the end of its owner's turn; an unused Overcharge
+      // fades with the turn it was played in.
+      for (const mech of me.board) {
+        if (mech) {
+          mech.jammed = false;
+          mech.boost = 0;
+        }
+      }
       if (foe === "player") next.round += 1;
       startTurn(next, foe, events, true);
       break;

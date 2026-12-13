@@ -1,7 +1,9 @@
 import {
+  ORDER_IDS,
   STARTER_DECK,
   TRACK_MAX,
   UPGRADES,
+  isOrder,
   upgradeSteps,
 } from "../../battle/cards";
 import { COMMANDERS } from "../commanders";
@@ -126,7 +128,7 @@ describe("rewards", () => {
     expect(offer.units).toHaveLength(3);
     const next = takeReward(run, { index, unit: offer.units[1] });
     expect(next.deck).toHaveLength(run.deck.length + 1);
-    expect(next.deck.at(-1)).toMatchObject({
+    expect(next.deck[next.deck.length - 1]).toMatchObject({
       unit: offer.units[1],
       id: run.nextCardId,
     });
@@ -160,6 +162,70 @@ describe("rewards", () => {
       for (const r of run.rewards ?? []) {
         if (r.kind !== "upgrade") continue;
         expect(run.deck.find((c) => c.id === r.cardId)?.unit).not.toBe("decoy");
+      }
+    }
+  });
+});
+
+describe("orders in a run", () => {
+  it("the starter deck holds one Scan", () => {
+    expect(STARTER_DECK.filter((id) => isOrder(id))).toEqual(["scan"]);
+  });
+
+  it("are never offered as an upgrade, and have no tracks", () => {
+    for (let seed = 1; seed <= 50; seed += 1) {
+      const base = endBattle(startBattle(newRun(seed)), "player", 10);
+      // A deck full of orders, plus the starter.
+      const orders = ORDER_IDS.map((unit, i) => ({
+        id: 100 + i,
+        unit,
+        guns: 0,
+        plating: 0,
+        legs: 0,
+      }));
+      const run = { ...base, deck: [...base.deck, ...orders] };
+      for (const r of offerRewards(run)) {
+        if (r.kind !== "upgrade") continue;
+        const card = run.deck.find((c) => c.id === r.cardId)!;
+        expect(isOrder(card.unit)).toBe(false);
+      }
+      for (const card of orders) expect(upgradeTracks(card)).toEqual([]);
+    }
+  });
+
+  it("recruit offers sometimes include one order, and it can be taken", () => {
+    let withOrder = 0;
+    const SEEDS = 200;
+    for (let seed = 1; seed <= SEEDS; seed += 1) {
+      const run = endBattle(startBattle(newRun(seed)), "player", 10);
+      const index = run.rewards!.findIndex((r) => r.kind === "recruit");
+      const recruit = run.rewards![index] as Extract<
+        Reward,
+        { kind: "recruit" }
+      >;
+      const orders = recruit.units.filter((id) => isOrder(id));
+      expect(orders.length).toBeLessThanOrEqual(1);
+      expect(recruit.units).toHaveLength(RUN.recruitChoices);
+      if (orders.length === 0) continue;
+      withOrder += 1;
+      const next = takeReward(run, { index, unit: orders[0] });
+      expect(next.deck[next.deck.length - 1]).toMatchObject({
+        unit: orders[0],
+        guns: 0,
+      });
+    }
+    expect(withOrder / SEEDS).toBeGreaterThan(0.3);
+    expect(withOrder / SEEDS).toBeLessThan(0.7);
+  });
+
+  it("some commanders bring orders", () => {
+    const withOrders = COMMANDERS.filter((c) =>
+      c.deck.some((card) => isOrder(card.unit))
+    ).map((c) => c.id);
+    expect(withOrders).toEqual(["okoro", "varga", "kessra"]);
+    for (const c of COMMANDERS) {
+      for (const card of c.deck) {
+        if (isOrder(card.unit)) expect(upgradeSteps(card)).toBe(0);
       }
     }
   });

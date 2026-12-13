@@ -20,6 +20,41 @@ const MIXED = specsOf([
   "artillery",
 ]);
 
+/** The 0.8.0 starter deck: twelve mechs, no orders. */
+const NO_ORDERS = specsOf([
+  "scout",
+  "scout",
+  "scout",
+  "decoy",
+  "decoy",
+  "brawler",
+  "brawler",
+  "brawler",
+  "lancer",
+  "lancer",
+  "artillery",
+  "artillery",
+]);
+
+/**
+ * The same deck with every order (0.9.0) in place of five mechs: both
+ * Decoys, a Scout, a Brawler and a Lancer.
+ */
+const WITH_ORDERS = specsOf([
+  "scout",
+  "scout",
+  "scan",
+  "overcharge",
+  "emp",
+  "brawler",
+  "brawler",
+  "fieldRepair",
+  "lancer",
+  "barrage",
+  "artillery",
+  "artillery",
+]);
+
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];
@@ -129,8 +164,41 @@ describe("Hardpoint bot-vs-bot sim", () => {
       `New-mech deck vs starter: ${((mixedWins / GAMES) * 100).toFixed(1)}%`
     );
     // About 31% in 0.6.0; the 0.7.0 Spotter (2 attack) and Drone Bay (4
-    // hull) bring it near even.
+    // hull) bring it near even (45%); 39% since the 0.9.0 starter swapped a
+    // Decoy for a Scan.
     expect(mixedWins / GAMES).toBeGreaterThanOrEqual(0.35);
     expect(mixedWins / GAMES).toBeLessThanOrEqual(0.65);
+  });
+
+  it("a deck with orders against the same deck without, each side half the time", () => {
+    let ordersWins = 0;
+    const played = new Map<string, number>();
+    for (let seed = 1; seed <= GAMES; seed += 1) {
+      const side = seed % 2 === 0 ? "player" : "enemy";
+      const decks =
+        side === "player"
+          ? { player: WITH_ORDERS, enemy: NO_ORDERS }
+          : { player: NO_ORDERS, enemy: WITH_ORDERS };
+      const result = playGame(newBattle(seed, { decks }), {
+        player: aiBot,
+        enemy: aiBot,
+      });
+      if (result.winner === side) ordersWins += 1;
+      for (const card of result.state.sides[side].discard) {
+        played.set(card.unit, (played.get(card.unit) ?? 0) + 1);
+      }
+    }
+    const rate = ordersWins / GAMES;
+    const perGame = [...played]
+      .map(([id, n]) => `${id} ${(n / GAMES).toFixed(2)}`)
+      .join(", ");
+    console.log(
+      `Orders deck vs no orders: ${(rate * 100).toFixed(1)}% (played per game: ${perGame})`
+    );
+    // Orders should earn their place, not swing a battle.
+    expect(rate).toBeGreaterThanOrEqual(0.4);
+    expect(rate).toBeLessThanOrEqual(0.6);
+    // The AI plays every order now and then.
+    expect(played.size).toBe(5);
   });
 });

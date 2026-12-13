@@ -3,6 +3,7 @@ import { newBattle } from "../engine";
 import type {
   BattleState,
   Card,
+  CardId,
   Mech,
   Side,
   SlotIndex,
@@ -24,12 +25,14 @@ export function mech(unit: UnitId, overrides: Partial<Mech> = {}): Mech {
     deployedThisTurn: false,
     hasAttacked: false,
     hasMoved: false,
+    jammed: false,
+    boost: 0,
     ...overrides,
   };
 }
 
-/** A plain card for a hand. */
-export function card(uid: number, unit: UnitId): Card {
+/** A plain card for a hand (a mech or an order). */
+export function card(uid: number, unit: CardId): Card {
   return { uid, unit, ...NO_UPGRADES };
 }
 

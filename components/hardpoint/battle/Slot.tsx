@@ -9,6 +9,7 @@ import FxLayer from "./FxLayer";
 import { BootIcon } from "./LegsBadge";
 import MechCard from "./MechCard";
 import PreviewBadge from "./PreviewBadge";
+import StatusBadge from "./StatusBadge";
 import WakingBadge from "./WakingBadge";
 import type { Preview } from "./targeting";
 
@@ -27,6 +28,8 @@ interface SlotProps {
   isWaking: boolean;
   isSelected: boolean;
   preview: Preview | null;
+  /** An order aimed at this (empty-looking) slot: its name, not "Deploy". */
+  targetLabel?: string | null;
   fx: Fx[];
   onTap: () => void;
   placeRef: (el: HTMLElement | null) => void;
@@ -39,7 +42,8 @@ function describe(side: Side, slot: SlotIndex, mech: SeenMech | null): string {
     const legs = mech.legs > 0 ? ", with Legs" : "";
     return `${where}, cloaked mech costing ${mech.cost}${legs}`;
   }
-  return `${where}, ${cardName(mech)} ${mech.hull} hull`;
+  const jammed = mech.jammed ? ", jammed" : "";
+  return `${where}, ${cardName(mech)} ${mech.hull} hull${jammed}`;
 }
 
 /** A moved card's slide in, by where it came from (keyframes in globals.css). */
@@ -63,6 +67,7 @@ export default function Slot({
   isWaking,
   isSelected,
   preview,
+  targetLabel = null,
   fx,
   onTap,
   placeRef,
@@ -119,7 +124,7 @@ export default function Slot({
             <span
               className={`${DISPLAY} text-xs font-bold tracking-wide text-[#7dd3fc] uppercase`}
             >
-              Deploy
+              {targetLabel ?? "Deploy"}
             </span>
           )}
         </span>
@@ -148,6 +153,16 @@ export default function Slot({
         />
       )}
       {isWaking && mech && <WakingBadge testId={`hp-waking-${slot}`} />}
+      {mech && !isHidden(mech) && mech.jammed && (
+        <StatusBadge kind="jammed" testId={`hp-jammed-${side}-${slot}`} />
+      )}
+      {mech && !isHidden(mech) && mech.boost > 0 && !mech.jammed && (
+        <StatusBadge
+          kind="charged"
+          amount={mech.boost}
+          testId={`hp-charged-${slot}`}
+        />
+      )}
       {preview && <PreviewBadge preview={preview} />}
       <FxLayer fx={fx} isEnemy={isEnemy} />
     </button>

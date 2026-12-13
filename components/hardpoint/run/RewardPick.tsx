@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { UNITS, UPGRADES } from "@/lib/hardpoint/battle/cards";
-import type { UnitId } from "@/lib/hardpoint/battle/types";
+import { UPGRADES, cardDef, isOrder } from "@/lib/hardpoint/battle/cards";
+import type { CardId } from "@/lib/hardpoint/battle/types";
 import { commanderAt, upgraded } from "@/lib/hardpoint/run/run";
 import type {
   Reward,
@@ -11,7 +11,7 @@ import type {
   Track,
 } from "@/lib/hardpoint/run/types";
 import { cardName } from "../battle/cardName";
-import MechCard from "../battle/MechCard";
+import CardFace from "../battle/CardFace";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -75,7 +75,7 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
   const beaten = commanderAt(run.stage - 1);
   const next = commanderAt(run.stage);
 
-  const isPicked = (index: number, unit?: UnitId) =>
+  const isPicked = (index: number, unit?: CardId) =>
     picked?.index === index && (unit === undefined || picked.unit === unit);
 
   const renderOffer = (reward: Reward, index: number) => {
@@ -95,11 +95,11 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
         >
           <TileTitle
             kicker={words.kicker}
-            title={words.what(UNITS[card.unit].name)}
+            title={words.what(cardDef(card.unit).name)}
           />
           <span className="flex items-center justify-center gap-3">
             <span className={CARD}>
-              <MechCard {...card} size="large" />
+              <CardFace {...card} size="large" />
             </span>
             <span
               aria-hidden="true"
@@ -108,7 +108,7 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
               →
             </span>
             <span className={CARD}>
-              <MechCard
+              <CardFace
                 {...after}
                 size="large"
                 className="shadow-[0_0_18px_rgba(255,193,69,.55)]"
@@ -124,7 +124,14 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
           data-testid={`hp-reward-${index}`}
           className={`${TILE} ${isPicked(index) ? TILE_PICKED : TILE_IDLE}`}
         >
-          <TileTitle kicker="Recruit" title="Add a new card to your deck" />
+          <TileTitle
+            kicker="Recruit"
+            title={
+              reward.units.some(isOrder)
+                ? "Add a mech or an order to your deck"
+                : "Add a new card to your deck"
+            }
+          />
           <span className="flex justify-center gap-2">
             {reward.units.map((unit) => (
               <button
@@ -132,7 +139,7 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
                 type="button"
                 data-testid={`hp-recruit-${unit}`}
                 aria-pressed={isPicked(index, unit)}
-                aria-label={`Recruit a ${UNITS[unit].name}`}
+                aria-label={`Recruit ${isOrder(unit) ? "the order" : "a"} ${cardDef(unit).name}`}
                 onClick={() => setPicked({ index, unit })}
                 className={`${CARD} touch-manipulation rounded-xl transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
                   isPicked(index, unit)
@@ -140,7 +147,13 @@ export default function RewardPick({ run, onTake }: RewardPickProps) {
                     : "active:scale-95"
                 }`}
               >
-                <MechCard unit={unit} size="large" />
+                <CardFace
+                  unit={unit}
+                  guns={0}
+                  plating={0}
+                  legs={0}
+                  size="large"
+                />
               </button>
             ))}
           </span>

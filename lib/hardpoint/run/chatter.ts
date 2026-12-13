@@ -5,6 +5,7 @@
  * reload says the same thing.
  */
 
+import { costOf } from "../battle/cards";
 import type { BattleEvent, BattleState, Side } from "../battle/types";
 import { COMMANDER_VOICES, TRIGGERS, type Trigger } from "./commanderLines";
 import type { CommanderId } from "./commanders";
@@ -44,7 +45,9 @@ const PRIORITY: readonly Trigger[] = [
   "playerBigHit",
   "theyHitWalkerHard",
   "stalkerRevealed",
+  "playerBigOrder",
   "playerHitsWalker",
+  "theyOrder",
   "idle",
 ];
 
@@ -55,7 +58,12 @@ const REACTION: Partial<Record<Trigger, Expression>> = {
   theyDestroyMech: "gloat",
   theyHitWalkerHard: "gloat",
   playerLowHull: "gloat",
+  playerBigOrder: "rattled",
+  theyOrder: "gloat",
 };
+
+/** An order this dear (or dearer) played by you is a big one. */
+export const BIG_ORDER = 2;
 
 /** The commander is always the enemy side. */
 const THEM: Side = "enemy";
@@ -90,6 +98,10 @@ export function triggersFor(
         break;
       case "destroy":
         found.add(e.side === THEM ? "playerDestroysMech" : "theyDestroyMech");
+        break;
+      case "order":
+        if (e.side === THEM) found.add("theyOrder");
+        else if (costOf(e.card.unit) >= BIG_ORDER) found.add("playerBigOrder");
         break;
       case "reveal":
         if (e.side === THEM && e.unit === "stalker") {
