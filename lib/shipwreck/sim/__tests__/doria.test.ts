@@ -129,6 +129,15 @@ describe("the Andrea Doria's blow (R2, R3)", () => {
     expect(doria.headway!.startMs).toBeCloseTo((21.8 * 1852) / 3600, 6);
   });
 
+  it("loses her way in about a quarter of an hour of her clock", () => {
+    // The profile is in shown seconds; her lapse moves it onto her clock
+    // (×8 after the first ten minutes), so its stop is read there.
+    const profile = doria.headway!.profile!;
+    const [stopShown, stopMs] = profile[profile.length - 1];
+    expect(stopMs).toBe(0);
+    expect(storyClockS(doria, stopShown)).toBeCloseTo(15 * 60, 0);
+  });
+
   it("opens the measured V into the starboard tanks and the generator room", () => {
     const into = new Set(doria.realNight.map((o) => o.compartmentId));
     expect([...into].sort()).toEqual(["deep-stbd", "generator"]);

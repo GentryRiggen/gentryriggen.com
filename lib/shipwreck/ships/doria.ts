@@ -788,7 +788,10 @@ export const doria: ShipSpec = {
   cause: "collision",
   // Her way (R2): 21.8 knots at the blow, 15.6 a few seconds after [Hal];
   // then her engines stopped and she lost her way (ours: about a quarter
-  // of an hour).
+  // of an hour of her clock). The pairs are shown seconds, moved onto her
+  // clock by her lapse: the first ten minutes are ×1, so her stop, 15
+  // clock minutes in, is `at(15 * 60)` (shown 637.5 s), not shown 900 s
+  // (50 clock minutes at the night's ×8).
   headway: {
     startMs: 21.8 * (1852 / 3600),
     profile: [
@@ -796,7 +799,7 @@ export const doria: ShipSpec = {
       [5, 15.6 * (1852 / 3600)],
       [120, 9 * (1852 / 3600)],
       [480, 3 * (1852 / 3600)],
-      [900, 0],
+      [at(15 * 60), 0],
     ],
   },
   // The Stockholm's run-in before the blow (R2).
