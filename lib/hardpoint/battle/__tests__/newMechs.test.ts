@@ -31,8 +31,8 @@ describe("Stalker", () => {
     });
   });
 
-  it("is never face-down: a cost-2 card back can only be a Spotter", () => {
-    expect(unitsCosting(2)).toEqual(["spotter"]);
+  it("is never face-down: a cost-2 card back is a Spotter or a Strider", () => {
+    expect(unitsCosting(2)).toEqual(["spotter", "strider"]);
   });
 
   it("hits either slot of its lane past a guard, and stays hidden after", () => {

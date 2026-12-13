@@ -1,5 +1,5 @@
 import type { Side } from "@/lib/hardpoint/battle/types";
-import type { Commander } from "@/lib/hardpoint/run/commanders";
+import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 
@@ -46,7 +46,7 @@ function Gloat({ commander, line }: GloatProps) {
   );
 }
 
-/** Victory or defeat, and on with the run. */
+/** Victory or defeat, then back to the battle picker. */
 export default function EndOverlay({
   winner,
   rounds,

@@ -1,5 +1,5 @@
-import type { Expression } from "@/lib/hardpoint/run/chatter";
-import type { Commander } from "@/lib/hardpoint/run/commanders";
+import type { Expression } from "@/lib/hardpoint/commander/chatter";
+import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
 
 interface CommanderChipProps {

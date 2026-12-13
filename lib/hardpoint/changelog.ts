@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.12.0",
+    date: "2026-12-13",
+    title: "Build your own deck",
+    highlights: [
+      "Big change: runs are gone. No more map, rewards, depots, events, elites or modules. Now you build your own deck and pick who to fight",
+      "Tap Decks on the title to build. You have three decks. Each one needs exactly 15 cards, with at most 2 of any card",
+      "Cards come in doctrines: Assault (fast and cheap), Shadow (hidden and tricky), Siege (sees and hits from the back) and Neutral. A deck can use 2 doctrines, and Neutral cards are free",
+      'The builder tells you in plain words what\'s wrong (like "Needs 15 cards (has 13)"), and Save waits until the deck is ready',
+      "Three decks are ready to play: Blitz, Ghost Ops and Long Guns. Change them however you like",
+      "New card: the Strider, an Assault mech with Legs built in. Once a turn it can step to an empty slot next to it",
+      "Tap Battle, pick your deck, then pick any of the six commanders. Each one has their own deck, and every Walker has 20 hull. Sergeant Brix is the easiest, Warlord Kessra the hardest",
+      "After a battle you're back at the picker, with Play again. Your wins and losses are counted for each commander and each deck",
+      "Your settings and your win counts are kept. A run you were in the middle of is over, and the title says so once",
+    ],
+  },
+  {
     version: "0.11.0",
     date: "2026-12-13",
     title: "The map",

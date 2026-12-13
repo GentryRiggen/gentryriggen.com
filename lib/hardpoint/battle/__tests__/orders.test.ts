@@ -1,5 +1,5 @@
 import { chooseAction } from "../ai";
-import { ORDERS, ORDER_IDS, ORDER_RULES, canUpgrade, isOrder } from "../cards";
+import { ORDERS, ORDER_IDS, ORDER_RULES, isOrder, isUnit } from "../cards";
 import { apply, isLegal, legalActions, orderTargets } from "../engine";
 import { battle, card, mech } from "../testing/fixtures";
 import type { Action, BattleState, OrderId, OrderTarget, Side } from "../types";
@@ -44,7 +44,7 @@ describe("orders: the cards", () => {
     ]);
     for (const id of ORDER_IDS) {
       expect(isOrder(id)).toBe(true);
-      expect(canUpgrade(id)).toBe(false);
+      expect(isUnit(id)).toBe(false);
       expect(ORDERS[id].kind).toBe("order");
     }
     expect(ORDERS.scan.cost).toBe(1);
@@ -133,7 +133,7 @@ describe("Barrage", () => {
         {},
         {
           2: mech("decoy"),
-          5: mech("stalker", { plating: 1, maxHull: 4, hull: 4 }),
+          5: mech("stalker", { maxHull: 4, hull: 4 }),
           1: mech("scout"),
         }
       ),
@@ -180,7 +180,7 @@ describe("EMP", () => {
 
   it("jams it: no hitting back now, no attacks or steps on its next turn", () => {
     const s = empState();
-    s.sides.enemy.board[0] = mech("brawler", { revealed: true, legs: 1 });
+    s.sides.enemy.board[0] = mech("strider", { revealed: true });
     let state = apply(s, order(900, at(0))).state;
     expect(state.sides.enemy.board[0]!.jammed).toBe(true);
     // Our Scout hits it and takes nothing back.
@@ -192,7 +192,7 @@ describe("EMP", () => {
     expect(hit.events.some((e) => e.type === "returnFire")).toBe(false);
     expect(hit.state.sides.player.board[0]!.hull).toBe(2);
     state = apply(hit.state, { type: "end" }).state;
-    // Their turn: the jammed Brawler can't fire or step.
+    // Their turn: the jammed Strider can't fire or step.
     const theirs = legalActions(state);
     expect(theirs.some((a) => a.type === "attack" && a.from === 0)).toBe(false);
     expect(theirs.some((a) => a.type === "move" && a.from === 0)).toBe(false);

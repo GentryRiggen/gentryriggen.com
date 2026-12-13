@@ -1,24 +1,26 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
-import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
+import type { CardId } from "@/lib/hardpoint/battle/types";
 import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
   it("deploys a tapped card into a ringed empty slot, ready next turn", () => {
+    const cheap: CardId[] = ["scout", "decoy", "brawler", "lancer"];
     render(
       <Battle
-        initial={newBattle(7)}
+        initial={newBattle(7, { decks: { player: [...cheap, ...cheap] } })}
         enemyName="Sergeant Brix"
         doneLabel="Claim reward"
         onDone={() => {}}
       />
     );
-    const cheap = screen
+    const ones = screen
       .getAllByRole("button", { name: /costs 1/ })
       .filter((b) => !/not enough/.test(b.getAttribute("aria-label") ?? ""));
-    expect(cheap.length).toBeGreaterThan(0);
-    fireEvent.click(cheap[0]);
+    expect(ones.length).toBeGreaterThan(0);
+    fireEvent.click(ones[0]);
     const slot = screen.getByTestId("hp-slot-player-0");
     expect(slot.className).toContain("hp-target");
     fireEvent.click(slot);
@@ -42,22 +44,6 @@ describe("Battle", () => {
     );
     expect(screen.getByTestId("hp-walker-enemy")).toHaveAccessibleName(
       /Sergeant Brix: 20 of 20 hull/
-    );
-  });
-
-  it("reads a tapped module beside the strip, its last word kept on its line", () => {
-    render(
-      <Battle
-        initial={newBattle(7)}
-        enemyName="Sergeant Brix"
-        doneLabel="Claim reward"
-        modules={["hotBarrels"]}
-        onDone={() => {}}
-      />
-    );
-    fireEvent.click(screen.getByTestId("hp-modules-hotBarrels"));
-    expect(screen.getByTestId("hp-info").textContent).toBe(
-      "Hot Barrels: Your first shot each turn hits\u00a0+1."
     );
   });
 });
@@ -185,7 +171,7 @@ describe("Battle: reading the board", () => {
     );
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Spotter."
+      "Cloaked: a Spotter or a Strider."
     );
   });
 });
@@ -211,7 +197,7 @@ describe("Battle: Legs", () => {
 
   it("shows MOVE slots apart from targets, steps, and keeps the mech picked up", () => {
     const state = battle(
-      { 0: mech("brawler", { legs: 1 }), 3: mech("scout") },
+      { 0: mech("strider"), 3: mech("scout") },
       { 0: mech("scout", { revealed: true }) }
     );
     render(
@@ -239,7 +225,7 @@ describe("Battle: Legs", () => {
     expect(screen.getByTestId("hp-info")).toHaveTextContent(/MOVE/);
     fireEvent.click(step);
     const moved = screen.getByTestId("hp-slot-player-1");
-    expect(moved).toHaveAccessibleName(/front middle, Brawler \(Legs\)/);
+    expect(moved).toHaveAccessibleName(/front middle, Strider/);
     expect(screen.getByTestId("hp-slot-player-0")).toHaveAccessibleName(
       /empty/
     );

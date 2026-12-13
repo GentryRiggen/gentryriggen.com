@@ -1,13 +1,11 @@
 import type {
   Board,
   CardId,
-  CardSpec,
+  Doctrine,
   Lane,
   OrderId,
   SlotIndex,
-  Track,
   UnitId,
-  Upgrades,
 } from "./types";
 
 /**
@@ -40,6 +38,8 @@ export interface UnitDef {
   kind: "mech";
   id: UnitId;
   name: string;
+  /** Which doctrine it belongs to, for deck building (0.12.0). */
+  doctrine: Doctrine;
   /** For the small board cards, where the full name won't fit. */
   short: string;
   cost: number;
@@ -56,6 +56,11 @@ export interface UnitDef {
    */
   stealth: boolean;
   scan: DeployScan | null;
+  /**
+   * Legs built in (the Strider): once a turn it may step one slot, by the
+   * move rules.
+   */
+  legs: boolean;
   /** Rough worth for the AI's trades. */
   value: number;
   /** One line for the card's info panel. */
@@ -75,11 +80,13 @@ const PLAIN = {
   deploy: "any",
   stealth: false,
   scan: null,
+  legs: false,
 } as const;
 
 export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
     id: "scout",
+    doctrine: "assault",
     name: "Scout",
     short: "Scout",
     cost: 1,
@@ -93,6 +100,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   decoy: {
     id: "decoy",
+    doctrine: "shadow",
     name: "Holo Decoy",
     short: "Decoy",
     cost: 1,
@@ -105,6 +113,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   spotter: {
     id: "spotter",
+    doctrine: "siege",
     name: "Spotter",
     short: "Spotter",
     cost: 2,
@@ -120,6 +129,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   stalker: {
     id: "stalker",
+    doctrine: "shadow",
     name: "Stalker",
     short: "Stalker",
     cost: 2,
@@ -131,8 +141,23 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 3.5,
     rule: "Unseen by the enemy, even when it fires. Hits its lane past guards.",
   },
+  strider: {
+    id: "strider",
+    doctrine: "assault",
+    name: "Strider",
+    short: "Strider",
+    cost: 2,
+    atk: 2,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    legs: true,
+    value: 2.8,
+    rule: "Legs built in: steps one slot a turn. Hits like a Scout.",
+  },
   brawler: {
     id: "brawler",
+    doctrine: "neutral",
     name: "Brawler",
     short: "Brawler",
     cost: 3,
@@ -145,6 +170,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   lancer: {
     id: "lancer",
+    doctrine: "assault",
     name: "Lancer",
     short: "Lancer",
     cost: 3,
@@ -157,6 +183,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   dronebay: {
     id: "dronebay",
+    doctrine: "siege",
     name: "Drone Bay",
     short: "Drones",
     cost: 4,
@@ -178,6 +205,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   artillery: {
     id: "artillery",
+    doctrine: "siege",
     name: "Artillery",
     short: "Artillery",
     cost: 5,
@@ -206,10 +234,12 @@ export interface OrderDef {
   kind: "order";
   id: OrderId;
   name: string;
+  /** Which doctrine it belongs to, for deck building (0.12.0). */
+  doctrine: Doctrine;
   short: string;
   cost: number;
   aim: OrderAim;
-  /** Rough worth, for recruit picks (the AI scores each play on its own). */
+  /** Rough worth (the AI scores each play on its own). */
   value: number;
   /** One line for the card and the info panel. */
   rule: string;
@@ -230,12 +260,13 @@ export const ORDER_RULES = {
 /**
  * Orders (0.9.0): one-shot tactics. Played from the hand for power at a
  * legal target, they resolve at once and go to the discard pile, face-up
- * for both sides. They can't be upgraded.
+ * for both sides.
  */
 export const ORDERS: Record<OrderId, OrderDef> = {
   scan: {
     kind: "order",
     id: "scan",
+    doctrine: "shadow",
     name: "Scan",
     short: "Scan",
     cost: 1,
@@ -247,6 +278,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   emp: {
     kind: "order",
     id: "emp",
+    doctrine: "shadow",
     name: "EMP",
     short: "EMP",
     cost: 2,
@@ -258,6 +290,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   fieldRepair: {
     kind: "order",
     id: "fieldRepair",
+    doctrine: "neutral",
     name: "Field Repair",
     short: "Repair",
     cost: 2,
@@ -269,6 +302,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   overcharge: {
     kind: "order",
     id: "overcharge",
+    doctrine: "assault",
     name: "Overcharge",
     short: "Overch.",
     cost: 1,
@@ -280,6 +314,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   barrage: {
     kind: "order",
     id: "barrage",
+    doctrine: "siege",
     name: "Barrage",
     short: "Barrage",
     cost: 3,
@@ -308,102 +343,45 @@ export function cardDef(id: CardId): UnitDef | OrderDef {
   return isOrder(id) ? ORDERS[id] : UNITS[id];
 }
 
+/** The doctrines, in the order the deck builder shows them. */
+export const DOCTRINES: readonly Doctrine[] = [
+  "assault",
+  "shadow",
+  "siege",
+  "neutral",
+];
+
+export const DOCTRINE_NAMES: Readonly<Record<Doctrine, string>> = {
+  assault: "Assault",
+  shadow: "Shadow",
+  siege: "Siege",
+  neutral: "Neutral",
+};
+
+/**
+ * What a deck must be (0.12.0): exactly `size` cards, at most `maxCopies`
+ * of any one card, from at most `maxDoctrines` doctrines (Neutral cards
+ * don't count).
+ */
+export const DECK_RULES = {
+  size: 15,
+  maxCopies: 2,
+  maxDoctrines: 2,
+} as const;
+
+/** A card's doctrine. */
+export function doctrineOf(id: CardId): Doctrine {
+  return cardDef(id).doctrine;
+}
+
 /** What a card costs to play. */
 export function costOf(id: CardId): number {
   return cardDef(id).cost;
 }
 
-/**
- * The player's first deck. One Scan took a Decoy's place in 0.9.0 (the
- * sims had the two about level; the Scan gives a new player an order to
- * try from the first battle).
- */
-export const STARTER_DECK: readonly CardId[] = [
-  "scout",
-  "scout",
-  "scout",
-  "decoy",
-  "scan",
-  "brawler",
-  "brawler",
-  "brawler",
-  "lancer",
-  "lancer",
-  "artillery",
-  "artillery",
-];
-
-/**
- * Upgrade tracks: each step of Guns adds `gunsStep` attack, each step of
- * Plating adds `platingStep` hull, up to `maxSteps` steps on each. Legs is a
- * single step: the mech may move one slot a turn. A Decoy can't be upgraded
- * (it can't attack and any hit pops it).
- */
-export const UPGRADES = {
-  gunsStep: 1,
-  platingStep: 2,
-  maxSteps: 2,
-} as const;
-
-/** The most steps each track has. */
-export const TRACK_MAX: Readonly<Record<Track, number>> = {
-  guns: UPGRADES.maxSteps,
-  plating: UPGRADES.maxSteps,
-  legs: 1,
-};
-
-export const UPGRADE_TRACKS: readonly Track[] = ["guns", "plating", "legs"];
-
-export const NO_UPGRADES: Upgrades = { guns: 0, plating: 0, legs: 0 };
-
-/** Can this card take upgrades at all? (Not a Decoy, never an order.) */
-export function canUpgrade(id: CardId): boolean {
-  return isUnit(id) && UNITS[id].pattern !== null;
-}
-
-/**
- * Can this unit climb `track`? Every unit that can be upgraded takes every
- * track: a Drone Bay with Legs still keeps to the back row (it only moves
- * where it could be deployed).
- */
-export function canTakeTrack(id: CardId, track: Track): boolean {
-  return canUpgrade(id) && TRACK_MAX[track] > 0;
-}
-
-/** Steps on every track: a face-down card's badges count as upgrades too. */
-export function upgradeSteps(card: Upgrades): number {
-  return card.guns + card.plating + card.legs;
-}
-
-/** A card's attack and hull with its upgrades. */
-export function statsOf(card: {
-  unit: UnitId;
-  guns: number;
-  plating: number;
-}): {
-  atk: number;
-  hull: number;
-} {
-  const def = UNITS[card.unit];
-  return {
-    atk: def.atk + card.guns * UPGRADES.gunsStep,
-    hull: def.hull + card.plating * UPGRADES.platingStep,
-  };
-}
-
-/** What Legs add to a card's worth for the AI. */
-const LEGS_VALUE = 0.5;
-
-/** Rough worth of a card for the AI, upgrades included. */
-export function valueOf(card: CardSpec): number {
-  return (
-    cardDef(card.unit).value + card.guns + card.plating + card.legs * LEGS_VALUE
-  );
-}
-
-/** Plain, unupgraded cards. */
-export function specsOf(units: readonly CardId[]): CardSpec[] {
-  return units.map((unit) => ({ unit, ...NO_UPGRADES }));
+/** Rough worth of a card for the AI's trades. */
+export function valueOf(id: CardId): number {
+  return cardDef(id).value;
 }
 
 /** The tunable numbers of a battle. */
@@ -518,7 +496,7 @@ export function neighbours(slot: SlotIndex): SlotIndex[] {
 }
 
 /**
- * Where a mech with Legs at `from` may step on its own `board`: an empty
+ * Where a mech with Legs (a Strider) at `from` may step on its own `board`: an empty
  * neighbouring slot it could also be deployed in (a Drone Bay keeps to the
  * back row).
  */

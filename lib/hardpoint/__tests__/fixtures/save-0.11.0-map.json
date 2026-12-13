@@ -1,0 +1,200 @@
+{
+  "v": 1,
+  "schema": 5,
+  "settings": {
+    "isQuickEnemy": false,
+    "seenHowTo": true,
+    "isChatterOn": true
+  },
+  "best": {
+    "won": true,
+    "battlesWon": 5,
+    "mechsDestroyed": 31,
+    "rows": 6
+  },
+  "runsStarted": 7,
+  "runsWon": 1,
+  "run": {
+    "seed": 99,
+    "stage": 0,
+    "phase": "map",
+    "walker": 20,
+    "walkerMax": 20,
+    "deck": [
+      {
+        "id": 1,
+        "unit": "scout",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 2,
+        "unit": "scout",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 3,
+        "unit": "scout",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 4,
+        "unit": "decoy",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 5,
+        "unit": "scan",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 6,
+        "unit": "brawler",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 7,
+        "unit": "brawler",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 8,
+        "unit": "brawler",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 9,
+        "unit": "lancer",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 10,
+        "unit": "lancer",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 11,
+        "unit": "artillery",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      },
+      {
+        "id": 12,
+        "unit": "artillery",
+        "guns": 0,
+        "plating": 0,
+        "legs": 0
+      }
+    ],
+    "nextCardId": 13,
+    "stats": {
+      "battlesWon": 0,
+      "mechsDestroyed": 0,
+      "mechsLost": 0
+    },
+    "battle": null,
+    "rewards": null,
+    "result": null,
+    "modules": [],
+    "moduleOffer": null,
+    "map": {
+      "rows": [
+        [
+          {
+            "kind": "battle",
+            "next": [0]
+          },
+          {
+            "kind": "battle",
+            "next": [0, 1]
+          },
+          {
+            "kind": "battle",
+            "next": [1, 2]
+          }
+        ],
+        [
+          {
+            "kind": "battle",
+            "next": [0]
+          },
+          {
+            "kind": "battle",
+            "next": [0]
+          },
+          {
+            "kind": "elite",
+            "next": [1, 2]
+          }
+        ],
+        [
+          {
+            "kind": "cache",
+            "next": [0]
+          },
+          {
+            "kind": "battle",
+            "next": [0]
+          },
+          {
+            "kind": "depot",
+            "next": [0, 1]
+          }
+        ],
+        [
+          {
+            "kind": "event",
+            "next": [0, 1],
+            "event": "wreck"
+          },
+          {
+            "kind": "elite",
+            "next": [1, 2]
+          }
+        ],
+        [
+          {
+            "kind": "elite",
+            "next": [0]
+          },
+          {
+            "kind": "battle",
+            "next": [0]
+          },
+          {
+            "kind": "cache",
+            "next": [0]
+          }
+        ],
+        [
+          {
+            "kind": "boss",
+            "next": []
+          }
+        ]
+      ]
+    },
+    "path": [],
+    "event": null
+  }
+}

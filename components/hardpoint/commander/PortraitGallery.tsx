@@ -1,5 +1,5 @@
-import { EXPRESSIONS } from "@/lib/hardpoint/run/chatter";
-import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import { EXPRESSIONS } from "@/lib/hardpoint/commander/chatter";
+import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
 import { DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_TILE } from "./Portrait";
 

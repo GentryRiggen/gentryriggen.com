@@ -1,12 +1,19 @@
 # Hardpoint — design
 
-A lane-based card battler with walking war machines (mechs), played against
-computer commanders in short roguelike runs. Lives at `/hardpoint` (it
-shipped first as "Broadside" with warships; Gentry dropped ships on
-2026-12-13 — save a Battleship-style game for his kids later — and picked
-mechs because "upgrade your components" is literally what mechs do;
-`/broadside` redirects). Built on the game kit, installable to the home
-screen like the other games.
+A lane-based card battler with walking war machines (mechs). You build
+your own 15-card deck and battle computer commanders, one battle at a
+time; ranked play comes next. Lives at `/hardpoint` (it shipped first as
+"Broadside" with warships; Gentry dropped ships on 2026-12-13 — save a
+Battleship-style game for his kids later — and picked mechs because
+"upgrade your components" is literally what mechs do; `/broadside`
+redirects). Built on the game kit, installable to the home screen like
+the other games.
+
+**Direction change (0.12.0).** From 0.4.0 to 0.11.0 Hardpoint was a
+roguelike: runs up a ladder and then a map, with rewards, upgrade tracks,
+modules, elites, depots, caches and events. It grew more systems than
+decisions, so 0.12.0 cut all of it. The game is now the battle plus your
+own deck; the next step is ranked battles (0.13.0).
 
 ## Why
 
@@ -19,17 +26,19 @@ should be generic enough that the theme can widen later.
 
 ## Goals
 
-- A run is about 15–20 minutes; a single battle about 2–4 minutes.
+- A battle is about 2–4 minutes, and you can start one in two taps.
 - Every turn has a real decision: what to deploy, where, what to attack,
   whether to spend power scouting.
-- Replays stay fresh: enemy squads, hidden positions and upgrade picks vary.
+- Deck building is the long game: small rules, few cards, every card with
+  a job, so a deck says something about how you play.
 - Ship often: playable from the first release, improved in many small pieces.
 
 ## Non-goals (for now)
 
-- PvP (later; the battle model stays deterministic and serialisable so it can
-  come).
-- Deck-building with hundreds of cards, packs, shops of random cards.
+- PvP against people (ranked comes first against computer opponents; the
+  battle model stays deterministic and serialisable so PvP can come).
+- Hundreds of cards, packs, crafting, shops of random cards. Every card is
+  open to every player from the start.
 - 3D, physics, sound design beyond a few cues.
 - Ties to Ship Builder's parts.
 
@@ -42,11 +51,14 @@ should be generic enough that the theme can widen later.
 
 ## Approaches considered
 
-1. **Runs, like Slay the Spire (picked).** A chain of ~8 captains ending with
-   a boss admiral. After each win, pick which mech climbs its fixed upgrade
-   track. Lose and start over. Best for "play it all the time".
-2. Campaign ladder with permanent upgrades: satisfying once, little replay.
-3. Endless ranked duels: simplest, stales fastest.
+1. **Runs, like Slay the Spire (0.4.0–0.11.0, retired).** Fun to build,
+   but every new system (upgrade tracks, modules, elites, the map, events)
+   added screens more than decisions, and a run's deck was mostly decided
+   by its rewards, not by the player.
+2. **Your own deck, then ranked (picked in 0.12.0).** The battle is the
+   game; deck building is the strategy between battles. Small, legible
+   rules (15 cards, 2 copies, 2 doctrines) leave room for many decks.
+3. Campaign ladder with permanent upgrades: satisfying once, little replay.
 
 ## The battle (after the 3-hat review)
 
@@ -56,8 +68,8 @@ should be generic enough that the theme can widen later.
   A mech whose own lane has **no enemy mechs** (front or back) may bombard the
   enemy Command Walker instead of attacking a mech. Own lane for every unit,
   Artillery included. The Command Walker has a 1-damage gun it may fire at
-  any revealed enemy mech each turn, so no turn is dead. Command Walker hull carries
-  across the run (gives Repair a point).
+  any revealed enemy mech each turn, so no turn is dead. Every Walker has 20 hull,
+  yours and every commander's (0.12.0).
 - **Turn:** power starts at 2, +1 per turn to 6, refills each turn. Draw 3 to
   start, 1 per turn. The side going second starts with 4, skips its first
   turn's draw and gets +1 power on its first turn (AI vs AI stays near even). Deploy cards, then each ready mech attacks once. Mechs
@@ -107,26 +119,23 @@ should be generic enough that the theme can widen later.
   public information only, so the AI can try such a shot too; it never
   peeks (the no-peek test also moves hidden Stalkers around).
 - **Cloaked and costs:** a Stalker is never face-down (it is unseen or
-  revealed), so a face-down 2 is a Spotter and a face-down 4 a Drone Bay.
-- **Legs upgrade (0.7.0):** a one-step upgrade track. Once a turn a mech
-  with Legs may step to an adjacent **empty** slot of its own: left or
-  right in its row, or front/back in its lane (never diagonal). It costs no
-  power, can come before or after the mech's attack, and not on the turn
-  it is deployed. Stepping reveals nothing: a face-down card stays
-  face-down (the opponent sees the card back slide), an unseen Stalker
-  stays unseen (nothing shows). Deploy scans (Scout ping, Spotter) happen
-  only on deploy, never on a step. A mech only steps where it could be
-  deployed, so a Drone Bay with Legs slides along the back row. A Decoy
-  takes no upgrades, Legs included. Face-down cards show a LEGS badge like
-  their other upgrade badges. In the battle: tap the mech, the slots it
-  can step to show a steady dashed MOVE outline (apart from the attack
-  targets), tap one; the mech stays picked up to fire.
+  revealed), so a face-down 2 is a Spotter or a Strider and a face-down 4
+  a Drone Bay. A face-down 2 that steps is a Strider: the card back slides,
+  so stepping gives that away (accepted; the Strider is the only mover).
+- **Legs and the Strider (0.7.0, a card since 0.12.0):** Legs was an
+  upgrade track in runs; now it is built into one card, the **Strider**
+  (Assault, cost 2, 2/3, hits like a Scout). Once a turn a Strider may step
+  to an adjacent **empty** slot of its own: left or right in its row, or
+  front/back in its lane (never diagonal). It costs no power, can come
+  before or after its attack, and not on the turn it is deployed.
+  Stepping reveals nothing (deploy scans happen only on deploy). In the
+  battle: tap it, the slots it can step to show a steady dashed MOVE
+  outline (apart from the attack targets), tap one; it stays picked up to
+  fire. Cards show a LEGS badge.
 - **Orders (0.9.0):** one-shot tactic cards with no body, for deck
   variety. Played from the hand for power at a legal target, an order
   resolves at once and goes to its side's discard pile, face-up to both
-  sides (the battle flashes it for a moment). Orders can't be upgraded:
-  upgrade offers never pick one and `upgradeTracks` gives none. Every
-  order needs a legal target, worked out from public information only.
+  sides (the battle flashes it for a moment). Every order needs a legal target, worked out from public information only.
 
   | Order        | Cost | Does                                                                   | Legal target                                    |
   | ------------ | ---- | ---------------------------------------------------------------------- | ----------------------------------------------- |
@@ -168,132 +177,80 @@ should be generic enough that the theme can widen later.
   the hull (more when it saves the mech), Overcharge for how much better
   that mech's best shot gets, Barrage for each hit and what it shows.
 
-## The run
+## Decks (0.12.0)
 
-- A map of 6 rows ending with a boss (Warlord Kessra); until 0.11.0 a
-  ladder of 6 battles. See "The map" below.
-- After each win pick 1 of 3: upgrade a mech along its fixed track (Guns
-  I→II, Plating I→II, Legs), add a card, or repair the Command Walker.
-  About half the recruit offers put an order in the last place (0.9.0).
-- The starter deck has one Scan in place of a Decoy (0.9.0). Captain
-  Okoro brings Scan and EMP, General Varga a Barrage, Warlord Kessra
-  Overcharge, Field Repair and EMP.
-- Colonel Harrow (battle 4), General Varga and the boss each bring one
-  card with Legs.
-- Lose: run over, summary, start again. Mid-run save (iOS kills backgrounded
-  tabs).
-- **Elite fights (0.10.0):** on the 0.10.0 ladder, battles 2 and 4 (Captain Okoro, Colonel Harrow)
-  are elite: tougher decks (a few upgraded cards) and bigger Walkers (15 and
-  17), a red skull tab on the ladder and on the entrance card, and their own
-  entrance lines. Beating one gives a module pick (1 of 3) after the normal
-  reward. The boss can't drop one (the run ends).
-- **Modules (0.10.0):** run-long passive bonuses, like relics. Each run
-  opens on a pick of 1 of 2 random modules; each elite win offers 1 of 3
-  the run doesn't have (seeded by the run). Modules are data
-  (`lib/hardpoint/run/modules.ts`): a name, plain words and the **perks**
-  they switch on (`lib/hardpoint/battle/perks.ts`). The engine and the AI
-  read only the summed perks, never a module id, and the same hooks serve
-  both sides. Perks are public (in `publicView`): both sides see what the
-  other has fitted. Every commander after Brix has one innate module:
-  Okoro Signal Jammer, Rook Reinforced Frame, Harrow Intel Feed, Varga
-  Targeting Uplink, Kessra Scrap Shield.
+- **Rules** (`DECK_RULES` in `lib/hardpoint/battle/cards.ts`, checked by
+  `lib/hardpoint/deck/rules.ts`): exactly 15 cards, at most 2 copies of a
+  card, cards from at most 2 doctrines. Neutral cards are free. The
+  validator returns plain problems ("Needs 15 cards (has 13)", "Max 2
+  Lancers", "Only 2 doctrines: remove Siege or Shadow", naming the
+  doctrines with the fewest cards).
+- **Doctrines:**
 
-  | Module           | Does                                                                     |
-  | ---------------- | ------------------------------------------------------------------------ |
-  | Reinforced Frame | +2 hull on every mech costing 4 or more you deploy                       |
-  | Targeting Uplink | your mechs' shots at the enemy Walker hit +2                             |
-  | Quick Deploy     | +1 power on your first turn                                              |
-  | Salvage Rig      | +1 power each time you destroy an enemy mech on your turn                |
-  | Spare Parts      | +5 Walker hull after each battle you win                                 |
-  | Signal Jammer    | enemy Scans, Spotters and Intel Feeds show nothing of yours (pings do)   |
-  | Hot Barrels      | your first shot each turn hits +1 (a bump doesn't use it)                |
-  | Deep Hand        | hold 7 cards, and start each battle with 1 more                          |
-  | Ghost Protocol   | your mechs stay cloaked when they fire (a hit still shows them)          |
-  | Servo Legs       | every mech you deploy has Legs (not a Decoy)                             |
-  | Scrap Shield     | the first hit on your Walker each battle does nothing (fatigue included) |
-  | Intel Feed       | one enemy lane (seeded) is watched: a mech that enters it is revealed    |
+  | Doctrine | Cards                                  | Plays like                       |
+  | -------- | -------------------------------------- | -------------------------------- |
+  | Assault  | Scout, Lancer, Strider, Overcharge     | fast, cheap, hits hard early     |
+  | Shadow   | Stalker, Holo Decoy, Scan, EMP         | hidden threats, fakes and jams   |
+  | Siege    | Artillery, Drone Bay, Spotter, Barrage | sees and hits from the back      |
+  | Neutral  | Brawler, Field Repair                  | muscle and repairs, for any deck |
 
-  Rulings and tuning: the first cut followed Gentry's examples closer, and
-  the run sim had two of them far ahead of the rest (a lone module from the
-  start, runs won: Reinforced Frame at +1 hull on every mech 67%, a 2-damage
-  Walker gun 72%, against 19% with none; a 2-damage gun kills a Scout or a
-  Decoy every turn for free). So the Frame is +2 on mechs costing 4 or
-  more, and the Uplink adds to bombards instead. Ghost Protocol ("once
-  each, back row") and Overclocked Legs ("Legs mechs step twice") did
-  nothing measurable, so Ghost covers every mech's every shot and Servo
-  Legs gives every mech Legs. Now a lone starting module wins 13–33% of
-  runs. Salvage Rig pays on each kill on your own turn (power is no use on
-  theirs). An Intel Feed lane is picked from its own seeded stream, like
-  card uids, so the deck shuffle stays put. The modules UI: a row of
-  icons on the ladder and beside the battle's info line (tap one to read
-  it there), a SHIELD tab on a shielded Walker, and a steady eye on the
-  slots of a watched lane. Kessra's deck traded her Decoy for a second
-  Guns Lancer (the run sim: the AI player beat her 77% of the time with
-  modules, 59% then; whole runs won 21%). A second pass: Okoro won 72% made
-  battle 2 a wall that ended about 30% of runs, and Rook at 98% was a free
-  win. Okoro's Brawlers lost their gun upgrade (about 83% won), Rook traded a
-  Decoy for a third Brawler and went to a 16-hull Walker (about 92%), and
-  Kessra traded a Scout for a Plated Brawler, holding whole runs at 22% with
-  82% reaching battle 3. The run sim now plays 1,000 runs: at 200, the same
-  tuning read anywhere from 18% to 22%.
-  Save schema 4: an older run has no modules; a battle in progress from
-  one gets its commander's perks, and a Scrap Shield counts as spent if
-  that Walker is already damaged.
+  One doctrine plus Neutral is 6 cards, so 12 at most: every legal deck
+  has two doctrines (a big one and a splash is fine).
 
-- **The map (0.11.0):** replaces the ladder (`lib/hardpoint/run/map.ts`,
-  pure and seeded). Six rows climb to the boss. Rows 1–5 have 2–3 nodes,
-  each linked to 1–2 nodes in the next row, and links never cross (a
-  staircase). Row 1 is all battles; rows 2–5 draw battle 40, elite 16,
-  depot 14, cache 13, event 17, and the draw is rejected (up to 400 tries,
-  then a hand-made fallback map) unless every path meets 3–4 fights before
-  the boss, at most two elites, at least one path meets an elite, and at
-  least one path meets no elite before row 4. Each row keeps its commander
-  (Brix, Okoro, Rook, Harrow, Varga; Kessra is always the boss), so the
-  escalation is unchanged; an elite node is that row's elite form. `stage`
-  now counts rows cleared and `path` holds the node taken in each row. No
-  path is marked as recommended: the reachable stops wear a steady outline,
-  the road taken is solid, the rest are dimmed, and a tap shows a preview
-  before the player commits.
+- **Slots:** three deck slots, each a name (16 characters, never leaves
+  the device), its cards and its win/loss record. New players (and
+  players coming from runs) get the presets: **Blitz** (Assault + Siege
+  splash), **Ghost Ops** (Shadow + Assault), **Long Guns** (Siege +
+  Shadow). Editable like any deck.
+- **Builder:** Title → Decks → a slot. Doctrine tabs over the card pool
+  (big cards, tap to add, an "n/2" count on each), your deck as a list
+  (tap to take one out), a 15-card counter, the doctrines in use, a tiny
+  cost curve and the problems in plain words. Save waits until the deck
+  is legal; nothing pulses to say what to add.
+- **Play:** Title → Battle → pick a legal deck → pick one of six
+  commanders (portrait, tagline, their deck's doctrines, your record
+  against them) → entrance → battle → defeat scene or gloat → back to the
+  picker with Play again. A battle in progress waits on the title
+  (Continue, or Give up, which counts as a loss).
+- **Commanders** each play a legal 15-card deck of two doctrines and
+  the same 20-hull Walker; they differ only by deck (`lib/hardpoint/
+commander/commanders.ts`). Easiest first: Sergeant Brix (Assault and
+  Shadow scraps), Captain Okoro (Shadow tricks), Major Rook (Assault front
+  row, Siege behind), Colonel Harrow (Siege and Shadow), General Varga
+  (Siege guns and drones), Warlord Kessra (Assault and Siege, no fillers).
+- **Tuning** (`lib/hardpoint/deck/__tests__/matrix.test.ts`, sims lane):
+  every preset and commander deck plays every other, AI vs AI from both
+  seats, 200 games a pairing. Presets must win 35–65% against each other;
+  presets' average win rate must fall from Brix to Kessra. At 0.12.0:
 
-  | Elite          | Walker | Deck                               |
-  | -------------- | ------ | ---------------------------------- |
-  | Captain Okoro  | 15     | the 0.10.0 elite                   |
-  | Major Rook     | 18     | two Plated Brawlers, a Guns Lancer |
-  | Colonel Harrow | 17     | the 0.10.0 elite                   |
-  | General Varga  | 16     | two Drone Bays                     |
+  | Preset (row) | Blitz | Ghost Ops | Long Guns | Brix | Okoro | Rook | Harrow | Varga | Kessra |
+  | ------------ | ----- | --------- | --------- | ---- | ----- | ---- | ------ | ----- | ------ |
+  | Blitz        | –     | 50%       | 54%       | 90%  | 82%   | 56%  | 59%    | 50%   | 43%    |
+  | Ghost Ops    | 47%   | –         | 51%       | 87%  | 76%   | 57%  | 56%    | 45%   | 33%    |
+  | Long Guns    | 45%   | 46%       | –         | 93%  | 83%   | 64%  | 52%    | 38%   | 28%    |
 
-  An elite win gives the usual reward, then a module pick of 3.
+  Artillery was the swing card (a deck with two beat everything): the
+  presets carry at most one, Rook and Harrow none.
 
-  - **Depot:** one job: repair the Walker +8, upgrade any card one step
-    (card, then track), or remove a card (never below 8).
-  - **Cache:** pick 1 of 2: always a recruit (1 of 2 cards), plus either
-    a first-step upgrade or +5 hull when damaged (seeded). No second
-    steps.
-  - **Events:** eight, each with two choices and its cost written on the
-    button. A choice that costs hull needs more hull than the cost. If
-    neither choice is open, the only button is "Move on".
+- **Save schema 6** (`localStorage["hardpoint:v1"]`, `lib/hardpoint/
+save.ts`): settings, stats (wins, losses, and the old run counts), the
+  three deck slots, the selected slot, win/loss per commander and per
+  slot, the old best run (`legacyBestRow`, kept for ranked) and the
+  battle in progress (`match`: commander, slot, both decks, the battle).
+  A schema 5 or older save keeps its settings and stats, gets the
+  presets, ends any run (a battle in one too), is backed up, and the
+  title says once: "Runs are retired: build your own deck now. Your
+  stats are kept."
 
-  | Event              | Choice 1                                              | Choice 2                      |
-  | ------------------ | ----------------------------------------------------- | ----------------------------- |
-  | Wreck in the dunes | +1 Plating on a mech                                  | tow it: a random mech, 3 hull |
-  | The deserter       | pick 1 of 2 modules, 4 hull                           | send him away                 |
-  | Scrap drone swarm  | a short fight (Brix's swarm, Walker 7), then a reward | the long way round, 2 hull    |
-  | Burning ammo dump  | +1 Guns on a mech, 2 hull                             | +3 hull                       |
-  | Field crew         | +5 hull                                               | max hull +2 (and +2 hull)     |
-  | Supply train       | a random order, 2 hull                                | let it pass                   |
-  | Scrap trader       | weakest mech leaves, +2 hull                          | no deal                       |
-  | Distress call      | a Spotter joins, 2 hull                               | keep radio silence            |
+## Ranked (next, 0.13.0)
 
-  Tuning: plain Varga plays artillery with a 12-hull Walker; Kessra has a
-  28-hull Walker and three plain Brawlers. Run sim (1,000 runs, greedy AI
-  player picking paths, depots and events): 24% won, 93% reach row 3,
-  3.8 fights a run; random paths 23% won, 94% reach row 3 (0.10.0 ladder:
-  22% won, 82% reached battle 3).
-  Save schema 5: a schema 4 run (a ladder) becomes a one-node-a-row map
-  (Brix, elite Okoro, Rook, elite Harrow, Varga, Kessra) with its path
-  filled in, so a run or battle in progress carries on where it was. A map
-  that fails the rules falls back to that ladder; an event whose choice
-  can't be read moves on.
+Single battles against the six commanders are the practice range. Ranked
+is the point: a ladder of tiers climbed by winning battles with your own
+decks against computer opponents (later, people), with wins and losses
+moving you up and down. Open questions for 0.13.0: tiers and stars or a
+rating; whether opponents' decks come from the commanders, from a pool
+of generated legal decks, or from other players' published decks; and
+whether the old best run (`legacyBestRow`) earns a starting badge.
 
 ## Look
 
@@ -305,21 +262,14 @@ portrait on an iPhone and on an iPad.
 ## Shipping plan (small pieces, straight to production)
 
 1. Scaffold: route, icon, title screen, versions page, home-screen files,
-   theme colour, caching. Unlisted on the home page until playable.
-2. A playable battle: pure seeded serialisable model; Scout, Brawler,
-   Artillery; face-down with cost shown; guard, return fire, open-lane
-   bombard; greedy AI; bot-vs-bot sim in `jest.sims.js`; win/lose + play
-   again; hit flash, sink and reveal flip. Tap to act (no drag), legal
-   targets glow with a damage preview, pattern glyph on each card.
-3. Stalker, Drone Bay, Spotter (0.6.0); orders (0.9.0: Scan, EMP, Field
-   Repair, Overcharge, Barrage).
-4. The run: 6 battles, Command Walker hull carried, rewards, mid-run save; list on
-   the home page.
-5. Upgrade tracks: Guns and Plating (0.4.0), Legs and an AI that values
-   information (0.7.0).
-6. Captain personalities, boss, sound, analytics.
-7. Modules and elite fights (0.10.0).
-8. The map: a branching run with depots, caches and events (0.11.0).
+   theme colour, caching.
+2. A playable battle: pure seeded serialisable model, greedy AI, bot sims.
+3. Stalker, Drone Bay, Spotter (0.6.0); orders (0.9.0).
+4. Runs, upgrades, commanders, modules, elites and the map (0.4.0–0.11.0;
+   retired in 0.12.0).
+5. Your own deck: doctrines, the Strider, deck slots and builder, presets,
+   commanders with legal decks, single battles (0.12.0).
+6. Ranked (0.13.0).
 
 ## Left to the builder
 

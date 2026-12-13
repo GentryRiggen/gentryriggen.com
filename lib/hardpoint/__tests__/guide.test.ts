@@ -1,11 +1,13 @@
-import { MODULE_PICKS } from "../run/modules";
 import {
+  CARD_IDS,
+  DECK_RULES,
   ORDERS,
   ORDER_IDS,
   RULES,
   UNITS,
   UNIT_IDS,
   type Pattern,
+  doctrineOf,
 } from "../battle/cards";
 import {
   GUIDE_NUMBERS,
@@ -13,6 +15,7 @@ import {
   orderGuides,
   cloakedCosts,
   cloakedLine,
+  doctrineGuides,
   legsLine,
   reachLine,
   stealthUnits,
@@ -20,7 +23,6 @@ import {
   unitNotes,
   unitTag,
 } from "../guide";
-import { RUN } from "../run/run";
 
 describe("the How to play guide", () => {
   it("has one line per unit, made from that unit's own data", () => {
@@ -57,6 +59,7 @@ describe("the How to play guide", () => {
       "scout",
       "spotter",
       "stalker",
+      "strider",
     ]);
     expect(by("any")).toEqual(["artillery", "dronebay"]);
     expect(by("never")).toEqual(["decoy"]);
@@ -75,6 +78,7 @@ describe("the How to play guide", () => {
     expect(unitNotes("spotter")[0]).toMatch(/every enemy mech in its lane/);
     expect(unitNotes("scout")[0]).toMatch(/pings its lane/);
     expect(unitNotes("brawler")).toEqual([]);
+    expect(unitNotes("strider")).toEqual([legsLine()]);
     expect(reachLine(UNITS.dronebay.pattern)).toBe(
       "Any lane: any revealed enemy mech, front or back, even past a guard. Nothing can hit back. Can't fire at the Walker."
     );
@@ -106,38 +110,35 @@ describe("the How to play guide", () => {
 
   it("names what a cloaked card could be from its cost", () => {
     expect(cloakedCosts()).toEqual([1, 2, 3, 4, 5]);
-    // A Stalker never shows a card: a face-down 2 is a Spotter.
-    expect(cloakedLine(2)).toMatch(/^Cloaked: a Spotter\./);
+    // A Stalker never shows a card: a face-down 2 is a Spotter or a Strider.
+    expect(cloakedLine(2)).toMatch(/^Cloaked: a Spotter or a Strider\./);
     expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay\./);
     expect(cloakedLine(1)).toMatch(/^Cloaked: a Scout or a Holo Decoy\./);
     expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
-    // An upgraded 1 can't be a Decoy: Decoys never take upgrades.
-    expect(cloakedLine(1, true)).toMatch(/^Cloaked: a Scout\. It's upgraded/);
   });
 
   it("quotes the rules' own numbers", () => {
     expect(GUIDE_NUMBERS).toEqual({
-      rows: RUN.rows,
+      deckSize: DECK_RULES.size,
+      maxCopies: DECK_RULES.maxCopies,
+      maxDoctrines: DECK_RULES.maxDoctrines,
+      walkerHull: RULES.walkerHull,
       startPower: RULES.startPower,
       maxPower: RULES.maxPower,
       openingHand: RULES.openingHand,
       secondHand: RULES.openingHand + RULES.secondSideExtra,
       secondPower: RULES.startPower + RULES.secondSidePower,
       gunDamage: RULES.gunDamage,
-      patchUp: RUN.patchUp,
-      startModules: MODULE_PICKS.start,
-      eliteModules: MODULE_PICKS.elite,
     });
   });
 });
 
 describe("the guide's Legs line", () => {
-  it("says how to step, and which units keep to the back row", () => {
+  it("says how to step, and who has Legs", () => {
     const line = legsLine();
-    expect(line).toMatch(/once a turn/);
+    expect(line).toMatch(/^Legs \(the Strider\): once a turn/);
     expect(line).toMatch(/MOVE/);
-    expect(line).toContain(`A ${UNITS.dronebay.name} keeps to the back row.`);
   });
 });
 
@@ -158,5 +159,28 @@ describe("the guide's orders", () => {
     // Cheapest first.
     const costs = guides.map((g) => g.cost);
     expect(costs).toEqual([...costs].sort((a, b) => a - b));
+  });
+});
+
+describe("the guide's doctrines", () => {
+  it("lists every card once, under its own doctrine", () => {
+    const guides = doctrineGuides();
+    expect(guides.map((g) => g.name)).toEqual([
+      "Assault",
+      "Shadow",
+      "Siege",
+      "Neutral",
+    ]);
+    const all = guides.flatMap((g) => g.cards);
+    expect([...all].sort()).toEqual([...CARD_IDS].sort());
+    for (const g of guides) {
+      expect(g.cards.every((c) => doctrineOf(c) === g.id)).toBe(true);
+    }
+    expect(guides[0].cards).toEqual([
+      "overcharge",
+      "scout",
+      "strider",
+      "lancer",
+    ]);
   });
 });
