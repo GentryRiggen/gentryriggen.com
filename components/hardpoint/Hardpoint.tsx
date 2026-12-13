@@ -2,10 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import UpdatePill from "@/components/update/UpdatePill";
+import { randomSeed } from "@/lib/hardpoint/battle/rng";
+import type { BattleState } from "@/lib/hardpoint/battle/types";
+import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
+import Battle from "./battle/Battle";
 import { hpDisplay } from "./fonts";
 import {
   AMBER_BUTTON,
@@ -16,13 +21,58 @@ import {
   HANGAR_BG,
 } from "./styles";
 
-/** Nothing to save yet: the title screen has no state. */
+/** Nothing to save yet: a battle is short and starts fresh. */
 const NO_SAVE = () => {};
 
 export default function Hardpoint() {
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
     saveNow: NO_SAVE,
   });
+  /** The battle's seed, or null on the title screen. */
+  const [seed, setSeed] = useState<number | null>(null);
+  const stateRef = useRef<BattleState | null>(null);
+
+  useEffect(
+    () =>
+      createTestHooks("__hardpoint", {
+        getState: () => stateRef.current,
+        /** Starts (or restarts) a battle from a fixed seed. */
+        setSeed: (next: number) => setSeed(next),
+      }),
+    []
+  );
+
+  const handleState = useCallback((state: BattleState) => {
+    stateRef.current = state;
+  }, []);
+
+  if (seed !== null) {
+    return (
+      <GameShell
+        className={`${hpDisplay.variable} ${HANGAR_BG}`}
+        testId="hardpoint-root"
+      >
+        <Battle
+          key={seed}
+          seed={seed}
+          onPlayAgain={() => setSeed(randomSeed())}
+          onTitle={() => {
+            stateRef.current = null;
+            setSeed(null);
+          }}
+          onState={handleState}
+        />
+        {isUpdateReady && (
+          <UpdatePill
+            onUpdate={update}
+            testId="hardpoint-update"
+            label="New orders arrived — tap to update"
+            buttonClassName={`${AMBER_BUTTON} pointer-events-auto min-h-12 px-5 text-base font-bold`}
+          />
+        )}
+      </GameShell>
+    );
+  }
 
   return (
     <GameShell
@@ -68,14 +118,12 @@ export default function Hardpoint() {
         <div className="hp-rise flex flex-col items-center gap-3 [animation-delay:300ms]">
           <button
             type="button"
-            disabled
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 px-8 text-xl font-bold disabled:cursor-not-allowed disabled:opacity-60`}
+            data-testid="hp-deploy"
+            onClick={() => setSeed(randomSeed())}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 px-8 text-xl font-bold`}
           >
             Deploy
           </button>
-          <p className="text-sm text-[#e6edf0]/70">
-            The first battle drops in the next release.
-          </p>
         </div>
         <Link
           href="/hardpoint/versions"

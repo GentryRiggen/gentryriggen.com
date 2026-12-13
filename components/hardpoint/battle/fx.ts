@@ -1,0 +1,29 @@
+import type { UnitId } from "@/lib/hardpoint/battle/types";
+import type { PlaceKey } from "./targeting";
+
+/** A short-lived visual effect on one board place. */
+export type Fx =
+  | { id: number; kind: "hit"; place: PlaceKey; amount: number }
+  | { id: number; kind: "reveal"; place: PlaceKey }
+  | { id: number; kind: "destroy"; place: PlaceKey; unit: UnitId }
+  | { id: number; kind: "deploy"; place: PlaceKey }
+  | { id: number; kind: "fire"; place: PlaceKey };
+
+/** An attack line across the board, in frame pixels. */
+export interface FxLine {
+  id: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  isEnemy: boolean;
+}
+
+export interface Banner {
+  id: number;
+  text: string;
+  tone: "player" | "enemy" | "warn";
+}
+
+/** How long effects stay mounted. */
+export const FX_MS = 950;

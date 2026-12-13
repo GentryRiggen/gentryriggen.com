@@ -10868,11 +10868,207 @@ button:focus-visible {
 .hp-flash {
   animation: hp-flash 4.5s ease-out infinite;
 }
+/* Hardpoint battle */
+@keyframes hp-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-1deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(1deg);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes hp-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1);
+  }
+}
+@keyframes hp-flip {
+  from {
+    transform: perspective(400px) rotateY(90deg);
+  }
+  to {
+    transform: perspective(400px) rotateY(0);
+  }
+}
+@keyframes hp-collapse {
+  0% {
+    opacity: 1;
+    transform: none;
+    filter: brightness(2);
+  }
+  30% {
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px) scaleY(0.3) rotate(8deg);
+  }
+}
+@keyframes hp-spark {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--hp-dx), var(--hp-dy)) scale(0.3);
+  }
+}
+@keyframes hp-ready {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px #f59e0b,
+      0 0 10px rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px #ffc145,
+      0 0 22px rgba(255, 193, 69, 0.7);
+  }
+}
+@keyframes hp-target {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 3px #7dd3fc,
+      0 0 12px rgba(125, 211, 252, 0.4);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px #e0f2fe,
+      0 0 26px rgba(125, 211, 252, 0.8);
+  }
+}
+@keyframes hp-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+@keyframes hp-line {
+  0% {
+    stroke-dashoffset: 600;
+    opacity: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes hp-banner {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes hp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-shake {
+  animation: hp-shake 0.35s ease-out;
+}
+.hp-float {
+  animation: hp-float 0.9s ease-out both;
+}
+.hp-flip {
+  animation: hp-flip 0.4s ease-out;
+}
+.hp-collapse {
+  animation: hp-collapse 0.6s ease-in both;
+}
+.hp-spark {
+  animation: hp-spark 0.55s ease-out both;
+}
+.hp-ready {
+  animation: hp-ready 1.6s ease-in-out infinite;
+}
+.hp-target {
+  animation: hp-target 1.1s ease-in-out infinite;
+}
+.hp-pulse {
+  animation: hp-pulse 1.2s ease-in-out infinite;
+}
+.hp-line {
+  stroke-dasharray: 600;
+  animation: hp-line 0.7s ease-out both;
+}
+.hp-banner {
+  animation: hp-banner 1.1s ease-out both;
+}
+.hp-pop {
+  animation: hp-pop 0.25s ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
   .hp-bob,
   .hp-rise,
-  .hp-flash {
+  .hp-flash,
+  .hp-shake,
+  .hp-flip,
+  .hp-spark,
+  .hp-ready,
+  .hp-target,
+  .hp-pulse,
+  .hp-pop {
     animation: none;
+  }
+  .hp-collapse {
+    animation: hp-banner 0.6s linear both;
+  }
+  .hp-float {
+    animation: hp-banner 0.9s linear both;
+  }
+  .hp-line {
+    stroke-dasharray: none;
+    animation: hp-banner 0.7s linear both;
+  }
+  .hp-ready {
+    box-shadow: 0 0 0 2px #f59e0b;
+  }
+  .hp-target {
+    box-shadow: 0 0 0 3px #7dd3fc;
   }
 }
 
