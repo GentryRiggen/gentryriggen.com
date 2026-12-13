@@ -1,0 +1,339 @@
+import type { ReactNode } from "react";
+import { UNITS } from "@/lib/hardpoint/battle/cards";
+import {
+  GUIDE_NUMBERS as N,
+  cloakedCosts,
+  cloakedOptions,
+  unitGuides,
+} from "@/lib/hardpoint/guide";
+import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import CardBack from "../battle/CardBack";
+import MechArt from "../battle/MechArt";
+import PatternGlyph from "../battle/PatternGlyph";
+import PowerPips from "../battle/PowerPips";
+import WalkerBar from "../battle/WalkerBar";
+import { DISPLAY } from "../styles";
+import GuideBoard from "./GuideBoard";
+
+export interface GuidePanel {
+  id: string;
+  title: string;
+  /** A small, still picture made of the battle's own pieces. */
+  art: ReactNode;
+  points: readonly ReactNode[];
+  /** A one-line tip under the points. */
+  tip?: string;
+}
+
+const REACH_CHIP = {
+  lane: { text: "Own lane", className: "bg-[#0b2130] text-[#7dd3fc]" },
+  any: { text: "Any lane", className: "bg-[#ea580c] text-white" },
+  never: { text: "Never fires", className: "bg-[#334155] text-[#cbd5e1]" },
+} as const;
+
+const noop = () => {};
+
+function GoalArt() {
+  return (
+    <div className="mx-auto flex w-full max-w-[340px] flex-col gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
+        {COMMANDERS.map((c, i) => (
+          <div
+            key={c.name}
+            className={`rounded-lg border-2 px-1.5 py-1 text-center ${
+              i === 0
+                ? "border-[#ffc145] bg-[#2a2310]"
+                : "border-[#7f1d1d]/70 bg-[#1a0f12]/60"
+            }`}
+          >
+            <p
+              className={`${DISPLAY} truncate text-[11px] leading-tight font-bold text-[#fca5a5]`}
+            >
+              {i + 1}. {c.name}
+            </p>
+            <p className="text-[11px] leading-tight text-[#e6edf0]/70">
+              Walker {c.walker}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="flex h-16">
+        <WalkerBar
+          label="Your Walker"
+          hull={14}
+          max={20}
+          isEnemy={false}
+          isTarget={false}
+          preview={null}
+          fx={[]}
+          onTap={noop}
+          placeRef={noop}
+          testId="hp-guide-walker-goal"
+        />
+      </div>
+    </div>
+  );
+}
+
+function UnitsArt() {
+  return (
+    <ul className="flex flex-col gap-2" data-testid="hp-guide-units">
+      {unitGuides().map((u) => {
+        const chip = REACH_CHIP[u.reach];
+        return (
+          <li
+            key={u.id}
+            data-testid={`hp-guide-unit-${u.id}`}
+            className="flex items-center gap-2.5 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+          >
+            <div className="flex w-11 shrink-0 flex-col items-center gap-1">
+              <span className="rounded-md bg-gradient-to-b from-[#f2f6f8] to-[#c9d4da] p-0.5">
+                <MechArt unit={u.id} className="block w-9" />
+              </span>
+              <span className="rounded-md bg-[#e6edf0] p-0.5">
+                <PatternGlyph
+                  pattern={UNITS[u.id].pattern}
+                  lane={1}
+                  className="block w-9"
+                />
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span
+                  className={`${DISPLAY} text-lg leading-tight font-bold text-[#e6edf0]`}
+                >
+                  {u.name}
+                </span>
+                <span className="text-sm text-[#e6edf0]/70">
+                  ⚡{u.cost} · {u.atk} attack · {u.hull} hull
+                </span>
+                <span
+                  className={`${DISPLAY} rounded px-1.5 text-[11px] leading-snug font-bold tracking-wide uppercase ${chip.className}`}
+                >
+                  {chip.text}
+                </span>
+              </p>
+              <p className="text-[15px] leading-snug text-[#e6edf0]/90">
+                {u.line}
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CloakedArt() {
+  return (
+    <div className="mx-auto grid w-full max-w-[340px] grid-cols-3 gap-2">
+      {cloakedCosts().map((cost) => (
+        <div key={cost} className="flex flex-col items-center gap-1.5">
+          <div className="h-24 w-full">
+            <CardBack cost={cost} />
+          </div>
+          <p className="text-center text-sm leading-tight text-[#e6edf0]/90">
+            {cloakedOptions(cost)}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The guide, panel by panel. Every rule and number comes from the game data. */
+export function guidePanels(): GuidePanel[] {
+  return [
+    {
+      id: "goal",
+      title: "Topple their Walker",
+      art: <GoalArt />,
+      points: [
+        "Win a battle by destroying the enemy Command Walker.",
+        `A run is ${N.commanders} battles against ${N.commanders} commanders, each one tougher.`,
+        `Damage to your Walker carries over. After a win it patches up ${N.patchUp}, and you pick a reward: an upgrade, a new mech or a repair.`,
+        "If your Walker falls, the run is over.",
+      ],
+    },
+    {
+      id: "turn",
+      title: "Your turn",
+      art: (
+        <div className="flex flex-col items-center gap-2">
+          <GuideBoard
+            rows={[
+              {
+                kind: "cards",
+                side: "enemy",
+                cells: [
+                  {
+                    cost: UNITS.brawler.cost,
+                    glow: "target",
+                    preview: {
+                      main: `-${UNITS.scout.atk} ?`,
+                      back: "may hit back",
+                      isRisky: true,
+                    },
+                  },
+                  null,
+                  null,
+                ],
+              },
+              { kind: "line" },
+              {
+                kind: "cards",
+                side: "player",
+                cells: [
+                  { unit: "scout", glow: "selected" },
+                  { unit: "brawler", isWaking: true },
+                  null,
+                ],
+              },
+            ]}
+            arrows={[{ from: [2, 0], to: [0, 0], tone: "player" }]}
+          />
+          <PowerPips
+            power={N.startPower}
+            maxPower={N.startPower}
+            testId="hp-guide-power"
+          />
+        </div>
+      ),
+      points: [
+        `⚡ Power is ${N.startPower} on your first turn, then 1 more each turn, up to ${N.maxPower}. It refills every turn.`,
+        "Tap a card, then a glowing slot, to deploy it.",
+        "A new mech fires next turn: it shows a clock.",
+        "Tap a ready mech, then a glowing target. The preview shows the damage.",
+        "Done? Tap END TURN.",
+      ],
+    },
+    {
+      id: "reach",
+      title: "Who can hit what",
+      art: <UnitsArt />,
+      points: [
+        "A card's little grid is the enemy's side. Solid: it can hit there. Outlined: only when that lane's front is empty.",
+      ],
+    },
+    {
+      id: "guard",
+      title: "Guards & return fire",
+      art: (
+        <GuideBoard
+          rows={[
+            {
+              kind: "cards",
+              side: "enemy",
+              cells: [{ unit: "lancer", glow: "dim" }, null, { unit: "scout" }],
+            },
+            {
+              kind: "cards",
+              side: "enemy",
+              cells: [
+                {
+                  unit: "brawler",
+                  glow: "target",
+                  preview: {
+                    main: `-${UNITS.scout.atk}`,
+                    back: `takes ${UNITS.brawler.atk} back`,
+                    isRisky: true,
+                  },
+                },
+                null,
+                null,
+              ],
+            },
+            { kind: "line" },
+            {
+              kind: "cards",
+              side: "player",
+              cells: [
+                { unit: "scout", glow: "selected" },
+                null,
+                { unit: "brawler" },
+              ],
+            },
+          ]}
+          arrows={[
+            { from: [3, 0], to: [1, 0], tone: "player" },
+            { from: [3, 2], to: [0, 2], tone: "player", label: "open" },
+          ]}
+        />
+      ),
+      points: [
+        "A front mech guards the one behind it. Most mechs must knock out the front one first.",
+        "An empty front leaves the back open. A Lancer fires past a guard.",
+        "If the mech you hit survives and can reach yours, it hits back at once.",
+        `The preview warns you: a red “takes ${UNITS.brawler.atk} back” means your mech won't survive.`,
+      ],
+    },
+    {
+      id: "walker",
+      title: "Hitting the Walker",
+      art: (
+        <GuideBoard
+          rows={[
+            {
+              kind: "walker",
+              side: "enemy",
+              label: "Enemy Walker",
+              hull: 12,
+              max: 14,
+              isTarget: true,
+              preview: {
+                main: `-${UNITS.lancer.atk}`,
+                back: null,
+                isRisky: false,
+              },
+            },
+            {
+              kind: "cards",
+              side: "enemy",
+              cells: [null, null, { unit: "brawler", glow: "dim" }],
+            },
+            { kind: "line" },
+            {
+              kind: "cards",
+              side: "player",
+              cells: [
+                { unit: "scout" },
+                { unit: "lancer", glow: "selected" },
+                null,
+              ],
+            },
+            {
+              kind: "walker",
+              side: "player",
+              label: "Your Walker",
+              hull: 16,
+              max: 20,
+              gun: "available",
+            },
+          ]}
+          arrows={[
+            { from: [3, 1], to: [0, 1], tone: "player" },
+            { from: [4, 2], to: [1, 2], tone: "gun", label: "Walker gun" },
+          ]}
+        />
+      ),
+      points: [
+        "A mech can fire at the enemy Walker only when its own lane has no enemy mechs. Artillery too.",
+        "So keep a mech in every lane, or theirs get a clear shot at yours.",
+        `Each Walker has a ${N.gunDamage}-damage gun (the Gun chip). Once a turn it hits any revealed enemy mech, in any lane. Tap your Walker to aim it.`,
+        "Their gun can hit any of your mechs that has fired or been hit.",
+      ],
+    },
+    {
+      id: "cloaked",
+      title: "Cloaked cards",
+      art: <CloakedArt />,
+      points: [
+        "Enemy cards are face-down. You see only the cost and any upgrade badges.",
+        "A card shows itself when it fires or is hit. Yours say CLOAKED until the enemy has seen them.",
+        `The enemy goes second, so it starts with ${N.secondHand} cards and ${N.secondPower} power. You start with ${N.openingHand} cards and ${N.startPower} power.`,
+      ],
+      tip: "Tip: cheap Scouts are great for poking hidden cards.",
+    },
+  ];
+}

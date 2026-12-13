@@ -22,6 +22,7 @@ import type { RewardPick as Pick, RunState } from "@/lib/hardpoint/run/types";
 import type { SaveData } from "@/lib/hardpoint/save";
 import Battle from "./battle/Battle";
 import { hpDisplay } from "./fonts";
+import HowToPlay from "./guide/HowToPlay";
 import ConfirmDialog from "./run/ConfirmDialog";
 import DeckSheet from "./run/DeckSheet";
 import Ladder from "./run/Ladder";
@@ -65,6 +66,7 @@ export default function Hardpoint() {
   const [screen, setScreen] = useState<"title" | "run" | null>(null);
   const [isDeckOpen, setIsDeckOpen] = useState(false);
   const [isConfirmingAbandon, setIsConfirmingAbandon] = useState(false);
+  const [isHowToOpen, setIsHowToOpen] = useState(false);
 
   useVisibilityPause({ onPersist: persist });
 
@@ -72,6 +74,20 @@ export default function Hardpoint() {
   const isRunScreen = screen === "run" || (screen === null && !!run);
   /** The update pill would cover END TURN and the hand: it waits. */
   const isInBattle = isRunScreen && run?.phase === "battle";
+  /** The guide opens by itself once, over the first battle. */
+  const isHowToShown =
+    isHowToOpen || (isLoaded && isInBattle && !save.settings.seenHowTo);
+
+  const handleCloseHowTo = useCallback(() => {
+    setIsHowToOpen(false);
+    const current = currentHardpointSave();
+    if (!current.settings.seenHowTo) {
+      commit({
+        ...current,
+        settings: { ...current.settings, seenHowTo: true },
+      });
+    }
+  }, [commit]);
 
   const setRun = useCallback(
     (next: RunState | null) => {
@@ -154,6 +170,7 @@ export default function Hardpoint() {
         },
         setRun: (next: RunState | null) => setRun(next),
         openDeck: () => setIsDeckOpen(true),
+        openHowTo: () => setIsHowToOpen(true),
       }),
     [commit, setRun]
   );
@@ -189,6 +206,8 @@ export default function Hardpoint() {
             }
             onDone={handleBattleDone}
             onState={handleBattleState}
+            isPaused={isHowToShown}
+            onHelp={() => setIsHowToOpen(true)}
           />
         );
       }
@@ -228,17 +247,23 @@ export default function Hardpoint() {
           onNewRun={handleNewRun}
           onContinue={() => setScreen("run")}
           onAbandon={() => setIsConfirmingAbandon(true)}
-          onToggleQuick={() =>
+          onHowTo={() => setIsHowToOpen(true)}
+          onToggleQuick={() => {
+            const current = currentHardpointSave();
             commit({
-              ...currentHardpointSave(),
-              settings: { isQuickEnemy: !save.settings.isQuickEnemy },
-            })
-          }
+              ...current,
+              settings: {
+                ...current.settings,
+                isQuickEnemy: !current.settings.isQuickEnemy,
+              },
+            });
+          }}
         />
       )}
       {isDeckOpen && run && (
         <DeckSheet deck={run.deck} onClose={() => setIsDeckOpen(false)} />
       )}
+      {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
       {isConfirmingAbandon && (
         <ConfirmDialog
           title="Abandon this run?"

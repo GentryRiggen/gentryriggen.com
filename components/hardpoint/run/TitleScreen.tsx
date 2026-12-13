@@ -21,6 +21,7 @@ interface TitleScreenProps {
   onNewRun: () => void;
   onContinue: () => void;
   onAbandon: () => void;
+  onHowTo: () => void;
   onToggleQuick: () => void;
 }
 
@@ -38,6 +39,7 @@ export default function TitleScreen({
   onNewRun,
   onContinue,
   onAbandon,
+  onHowTo,
   onToggleQuick,
 }: TitleScreenProps) {
   const isOngoing = !!run && run.phase !== "over";
@@ -118,6 +120,14 @@ export default function TitleScreen({
               New run
             </button>
           )}
+          <button
+            type="button"
+            data-testid="hp-howto-open"
+            onClick={onHowTo}
+            className={`${GHOST_BUTTON} min-h-12 text-base`}
+          >
+            How to play
+          </button>
           <button
             type="button"
             role="switch"

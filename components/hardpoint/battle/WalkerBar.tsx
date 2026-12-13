@@ -1,3 +1,4 @@
+import { RULES } from "@/lib/hardpoint/battle/cards";
 import { DISPLAY } from "../styles";
 import type { Fx } from "./fx";
 import FxLayer from "./FxLayer";
@@ -17,6 +18,63 @@ interface WalkerBarProps {
   onTap: () => void;
   placeRef: (el: HTMLElement | null) => void;
   testId: string;
+  /** Your own Walker's gun chip; left out on the enemy's bar. */
+  gun?: GunState;
+}
+
+/**
+ * The Walker gun chip, state only (no glow asking to be used). available: it
+ * hasn't fired this turn; armed: you tapped it and are picking a target;
+ * used: it fired this turn.
+ */
+export type GunState = "available" | "armed" | "used";
+
+const GUN_CHIP: Record<GunState, { text: string; className: string }> = {
+  available: {
+    text: `${RULES.gunDamage} dmg`,
+    className: "border-[#7c4204] bg-[#0b0f14]/60 text-[#ffc145]",
+  },
+  armed: {
+    text: `${RULES.gunDamage} dmg`,
+    className: "border-[#7dd3fc] bg-[#0b2130] text-[#7dd3fc]",
+  },
+  used: {
+    text: "used",
+    className: "border-[#475569] bg-[#0b0f14]/60 text-[#94a3b8]",
+  },
+};
+
+const GUN_WORDS: Record<GunState, string> = {
+  available: "gun available",
+  armed: "gun aiming",
+  used: "gun used this turn",
+};
+
+interface GunChipProps {
+  state: GunState;
+  testId: string;
+}
+
+function GunChip({ state, testId }: GunChipProps) {
+  const chip = GUN_CHIP[state];
+  return (
+    <span
+      data-testid={testId}
+      data-gun={state}
+      className={`${DISPLAY} flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-lg border-2 px-1 text-[10px] leading-tight font-bold whitespace-nowrap uppercase ${chip.className}`}
+    >
+      <span className="flex items-center gap-0.5">
+        <span
+          aria-hidden="true"
+          className={state === "used" ? "grayscale" : ""}
+        >
+          🎯
+        </span>
+        Gun
+      </span>
+      <span>{chip.text}</span>
+    </span>
+  );
 }
 
 /** Bar widths in 5% steps, written out so Tailwind keeps every class. */
@@ -64,9 +122,12 @@ export default function WalkerBar({
   onTap,
   placeRef,
   testId,
+  gun,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   const isHit = fx.some((f) => f.kind === "hit");
+  /** Its gun just fired: a sky-blue glow, like the tracer. */
+  const isFiring = fx.some((f) => f.kind === "fire");
   const fill =
     percent > 50
       ? isEnemy
@@ -80,18 +141,18 @@ export default function WalkerBar({
       ref={placeRef}
       type="button"
       data-testid={testId}
-      aria-label={`${label}: ${hull} of ${max} hull${isTarget ? ", target" : ""}`}
+      aria-label={`${label}: ${hull} of ${max} hull${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
       onClick={(event) => {
         event.stopPropagation();
         onTap();
       }}
-      className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation flex-col justify-center gap-1 rounded-xl border-2 bg-[#1a232d] px-3 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl border-2 bg-[#1a232d] px-3 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
         isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
       } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
         isDimmed ? "opacity-50" : ""
-      } ${isHit ? "hp-shake" : ""}`}
+      } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
     >
-      <span className="flex items-baseline justify-between gap-2">
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
         <span
           className={`${DISPLAY} truncate text-xs font-bold tracking-wide uppercase ${
             isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
@@ -99,18 +160,21 @@ export default function WalkerBar({
         >
           {label}
         </span>
-        <span
-          className={`${DISPLAY} text-base leading-none font-bold text-[#e6edf0]`}
-        >
-          {hull}
-          <span className="text-xs opacity-60">/{max}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="block h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60">
+            <span
+              className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
+            />
+          </span>
+          <span
+            className={`${DISPLAY} shrink-0 text-base leading-none font-bold text-[#e6edf0]`}
+          >
+            {hull}
+            <span className="text-xs opacity-60">/{max}</span>
+          </span>
         </span>
       </span>
-      <span className="block h-3 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60">
-        <span
-          className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
-        />
-      </span>
+      {gun && <GunChip state={gun} testId={`${testId}-gun`} />}
       {preview && (
         <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">
           <span

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
+import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
 import Battle from "../Battle";
 
 describe("Battle", () => {
@@ -41,5 +42,98 @@ describe("Battle", () => {
     expect(screen.getByTestId("hp-walker-enemy")).toHaveAccessibleName(
       /Sergeant Brix: 20 of 20 hull/
     );
+  });
+});
+
+describe("Battle: reading the board", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("holds the enemy's turn while paused", () => {
+    const states: string[] = [];
+    const { rerender } = render(
+      <Battle
+        initial={battle({}, {}, "enemy")}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        onState={(s) => states.push(JSON.stringify(s))}
+        isPaused
+      />
+    );
+    act(() => jest.advanceTimersByTime(5000));
+    expect(new Set(states).size).toBe(1);
+    rerender(
+      <Battle
+        initial={battle({}, {}, "enemy")}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        onState={(s) => states.push(JSON.stringify(s))}
+      />
+    );
+    act(() => jest.advanceTimersByTime(5000));
+    expect(new Set(states).size).toBeGreaterThan(1);
+  });
+
+  it("shows the Walker gun's state, without nudging", () => {
+    const state = battle({}, { 0: mech("brawler", { revealed: true }) });
+    render(
+      <Battle
+        initial={state}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        onHelp={() => {}}
+      />
+    );
+    const gun = screen.getByTestId("hp-walker-player-gun");
+    expect(gun).toHaveAttribute("data-gun", "available");
+    expect(gun.className).not.toMatch(/hp-ready|hp-pulse/);
+    expect(screen.getByTestId("hp-end-turn").className).not.toMatch(/hp-pulse/);
+    fireEvent.click(gun);
+    expect(screen.getByTestId("hp-walker-player-gun")).toHaveAttribute(
+      "data-gun",
+      "armed"
+    );
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-0"));
+    expect(screen.getByTestId("hp-walker-player-gun")).toHaveAttribute(
+      "data-gun",
+      "used"
+    );
+    expect(screen.getByTestId("hp-walker-player-gun")).toHaveTextContent(
+      /gun\s*used/i
+    );
+  });
+
+  it("explains a cloaked enemy card when tapped", () => {
+    render(
+      <Battle
+        initial={battle({}, { 1: mech("lancer") })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      "Cloaked: a Brawler or a Lancer."
+    );
+  });
+
+  it("tags Artillery as reaching any lane", () => {
+    render(
+      <Battle
+        initial={battle({ 0: mech("artillery") })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    expect(
+      screen
+        .getByTestId("hp-slot-player-0")
+        .querySelector("[data-testid=hp-reach-tag]")
+    ).toHaveTextContent("ANY LANE");
   });
 });

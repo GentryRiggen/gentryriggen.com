@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.5.0",
+    date: "2026-12-13",
+    title: "How to play",
+    highlights: [
+      "A new How to play guide: six short pages on the goal, your turn, who can hit what, guards, hitting the Walker and cloaked cards. Swipe or tap Next",
+      "It opens by itself before your first battle. Open it again any time from How to play on the title screen or the ? button in a battle (the enemy waits while you read)",
+      "Artillery cards now say ANY LANE: they can hit the front of any lane, not just their own",
+      "Both Walker bars show their gun: 1 DMG while it can still fire this turn, USED once it has. Tap your Walker to aim yours",
+      "Shots are easier to follow: the enemy mech that fires lights up red, enemy shots stay on screen a little longer, Walker guns fire a thin blue tracer, and a shot across lanes is labelled ANY LANE",
+      "Tap any card, or a Walker, to read what it is. A face-down enemy card tells you what it could be, like a Brawler or a Lancer",
+      "END TURN no longer pulses, and ready mechs glow without blinking: the game shows you what's ready, never what to do",
+    ],
+  },
+  {
     version: "0.4.0",
     date: "2026-12-13",
     title: "Runs",

@@ -15,6 +15,8 @@ export type Selection =
   | { kind: "mech"; slot: SlotIndex }
   | { kind: "gun" }
   | { kind: "inspect"; side: Side; slot: SlotIndex }
+  /** A Walker tapped just to read about it. */
+  | { kind: "walker"; side: Side }
   | null;
 
 /** A board place: a slot or a Walker. */
@@ -115,13 +117,4 @@ export function targetsFor(
     }
   }
   return out;
-}
-
-/** Nothing left to do but end the turn. */
-export function isTurnDone(state: BattleState): boolean {
-  return (
-    state.active === "player" &&
-    !state.winner &&
-    legalActions(state).every((a) => a.type === "end")
-  );
 }

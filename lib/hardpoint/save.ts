@@ -38,6 +38,11 @@ const MAX_DECK = 60;
 export interface Settings {
   /** Enemy turns play at speed. */
   isQuickEnemy: boolean;
+  /**
+   * The How to play guide has been shown (it opens by itself once, before
+   * the first battle). Added in 0.5.0: older saves read it as false.
+   */
+  seenHowTo: boolean;
 }
 
 export interface SaveData {
@@ -54,7 +59,7 @@ export function emptySave(): SaveData {
   return {
     v: 1,
     schema: SAVE_SCHEMA,
-    settings: { isQuickEnemy: false },
+    settings: { isQuickEnemy: false, seenHowTo: false },
     best: null,
     runsStarted: 0,
     runsWon: 0,
@@ -308,7 +313,10 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     save: {
       v: 1,
       schema: Math.max(schema, SAVE_SCHEMA),
-      settings: { isQuickEnemy: settings.isQuickEnemy === true },
+      settings: {
+        isQuickEnemy: settings.isQuickEnemy === true,
+        seenHowTo: settings.seenHowTo === true,
+      },
       best: parseRecord(raw.best),
       runsStarted: int(raw.runsStarted, 0, BIG, 0),
       runsWon: int(raw.runsWon, 0, BIG, 0),

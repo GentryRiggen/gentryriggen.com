@@ -122,3 +122,32 @@ describe("hardpoint save", () => {
     expect(writeSave(emptySave(), broken)).toBe(false);
   });
 });
+
+describe("the How to play flag", () => {
+  it("starts unseen", () => {
+    expect(emptySave().settings.seenHowTo).toBe(false);
+  });
+
+  it("reads as unseen from a 0.4 save without it, with nothing to back up", () => {
+    const old = JSON.parse(JSON.stringify(midBattle()));
+    old.settings = { isQuickEnemy: true };
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(9, storage);
+    expect(loaded.save.settings).toEqual({
+      isQuickEnemy: true,
+      seenHowTo: false,
+    });
+    expect(loaded.writable).toBe(true);
+    expect(storage.data[`${CORRUPT_PREFIX}:9`]).toBeUndefined();
+  });
+
+  it("keeps it once seen", () => {
+    const storage = memory();
+    const save = emptySave();
+    writeSave(
+      { ...save, settings: { ...save.settings, seenHowTo: true } },
+      storage
+    );
+    expect(loadSave(0, storage).save.settings.seenHowTo).toBe(true);
+  });
+});
