@@ -338,6 +338,12 @@ export interface PlaybackState {
   /** True while the cinematic camera holds ×1 for the break or the plunge. */
   slowMo: boolean;
   camera: CameraId;
+  /**
+   * Movie mode ("Watch the movie"): the cinematic camera with the HUD tucked
+   * away, letterbox bars and chapter cards. Goes off by itself whenever the
+   * camera is anything but cinematic (any touch hands control back).
+   */
+  movie: boolean;
   walk: WalkState;
   dive: DiveState;
   quality: QualityTier;
@@ -402,6 +408,8 @@ export interface PlaybackActions {
   /** Jumps to `t`, clamped to [minT, computedT] (not while a tail run holds). */
   seek(t: number): void;
   setCamera(camera: CameraId): void;
+  /** Movie mode on (the cinematic camera) or off (the camera as it is). */
+  setMovie(on: boolean): void;
   /** Switches to the free camera from the current view, without a snap. */
   takeControl(): void;
   /** Walk the deck (no-op for a ship without a walk map). */
@@ -573,6 +581,7 @@ const INITIAL: PlaybackState = {
   speed: 10,
   slowMo: false,
   camera: "orbit",
+  movie: false,
   walk: WALK_OFF,
   dive: DIVE_OFF,
   // iPad first: start at medium; the scene's PerformanceMonitor steps up.
@@ -813,7 +822,7 @@ export function createPlaybackStore(
   // A ram run's runner (the same object as `runner`), for her rammer's track.
   let ramRunner: RamRunner | null = null;
 
-  return createStore<PlaybackState & PlaybackActions>()((set, get) => {
+  const store = createStore<PlaybackState & PlaybackActions>()((set, get) => {
     /**
      * Walk and dive off, the camera back to orbit if it was walking or
      * diving (callers that pick a camera put theirs after it).
@@ -986,6 +995,7 @@ export function createPlaybackStore(
           minT,
           tail,
           slowMo: false,
+          movie: false,
           place: null,
           ...walkOff(),
           snapId: get().snapId + 1,
@@ -1148,6 +1158,14 @@ export function createPlaybackStore(
         // Only its own buttons dive (startDive).
         if (camera === "dive") return;
         set({ ...walkOff(), camera, snapId: get().snapId + 1 });
+      },
+      setMovie(on) {
+        if (!on) {
+          if (get().movie) set({ movie: false });
+          return;
+        }
+        if (get().camera !== "cinematic") get().setCamera("cinematic");
+        set({ movie: true });
       },
       takeControl() {
         if (get().camera !== "orbit") set({ ...walkOff(), camera: "orbit" });
@@ -1331,6 +1349,12 @@ export function createPlaybackStore(
       },
     };
   });
+  // Movie mode is the cinematic camera's: any other camera ends it (a touch
+  // hands control to the free camera, a camera button, a walk or a dive).
+  store.subscribe((s) => {
+    if (s.movie && s.camera !== "cinematic") store.setState({ movie: false });
+  });
+  return store;
 }
 
 /** The game's one playback store. */

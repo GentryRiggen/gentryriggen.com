@@ -301,6 +301,19 @@ export interface SceneRuntime {
    * decks under the water (the Poseidon keel up). 0 for every other ship.
    */
   underGlow: number;
+  /**
+   * The cinematic camera's dip to black at a cut (0 clear – 1 black),
+   * written by the camera rig each frame; the movie overlay draws it.
+   */
+  movieDip: number;
+  /**
+   * An impact's camera shake on the cinematic camera (0–1, a small kick
+   * that dies away in 0.5 s; nothing with reduced motion). The damage
+   * effects call it; the camera rig reads and decays `shakeLevel`.
+   */
+  shake(strength?: number): void;
+  /** The shake now (0–1), decayed by the camera rig. */
+  shakeLevel: number;
 }
 
 /** The dive as the scene sees it (`SceneRuntime.dive`). */
@@ -462,6 +475,11 @@ export function createSceneRuntime(): SceneRuntime {
     underLight: 0,
     foamPatch: new Float32Array(4),
     underGlow: 0,
+    movieDip: 0,
+    shakeLevel: 0,
+    shake(strength = 1) {
+      rt.shakeLevel = Math.max(rt.shakeLevel, Math.min(1, strength));
+    },
   };
   return rt;
 }
