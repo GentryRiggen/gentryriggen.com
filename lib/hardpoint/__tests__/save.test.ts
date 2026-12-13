@@ -1,4 +1,5 @@
 import { apply, legalActions } from "../battle/engine";
+import save050 from "./fixtures/save-0.5.0.json";
 import { newRun, startBattle } from "../run/run";
 import {
   CORRUPT_PREFIX,
@@ -40,6 +41,20 @@ function midBattle(): SaveData {
 }
 
 describe("hardpoint save", () => {
+  it("loads a 0.5.0 save with a battle in progress, as stored, and plays on", () => {
+    const text = JSON.stringify(save050);
+    const storage = memory({ [SAVE_KEY]: text });
+    const { save, writable, newer } = loadSave(0, storage);
+    expect({ writable, newer }).toEqual({ writable: true, newer: false });
+    expect(save).toEqual(save050);
+    // Nothing was backed up: the save read cleanly.
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+    const battle = save.run!.battle!;
+    expect(save.run!.phase).toBe("battle");
+    const next = apply(battle, legalActions(battle)[0]);
+    expect(next.state).not.toEqual(battle);
+  });
+
   it("round-trips a run with its battle in progress exactly", () => {
     const storage = memory();
     const save = midBattle();
