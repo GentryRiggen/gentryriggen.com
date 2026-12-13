@@ -4,12 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import { UNITS, statsOf, unitsCosting } from "@/lib/hardpoint/battle/cards";
-import {
-  apply,
-  isLegal,
-  legalActions,
-  newBattle,
-} from "@/lib/hardpoint/battle/engine";
+import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
   BattleEvent,
@@ -41,10 +36,16 @@ import {
 import WalkerBar from "./WalkerBar";
 
 interface BattleProps {
-  seed: number;
-  onPlayAgain: () => void;
-  onTitle: () => void;
-  /** Reports every new state (test hooks). */
+  /** Where to start: a new battle, or one restored from the save. */
+  initial: BattleState;
+  /** The commander's name, for the Walker bar and the result. */
+  enemyName: string;
+  /** Play the enemy's turns at speed (a setting). */
+  isQuickEnemy?: boolean;
+  /** The result's button: on to the reward, or to the run summary. */
+  doneLabel: string;
+  onDone: (state: BattleState) => void;
+  /** Reports every new state (the save and the test hooks). */
   onState?: (state: BattleState) => void;
 }
 
@@ -52,6 +53,8 @@ interface BattleProps {
 const AI_STEP_MS = 450;
 const AI_FIRST_MS = 750;
 const AI_FAST_MS = 60;
+/** The quick-enemy setting: same effects, shorter waits. */
+const QUICK_PACE = 0.4;
 /** Let the last blow land before the result covers the board. */
 const END_DELAY_MS = 1100;
 
@@ -121,12 +124,14 @@ function infoLine(
 
 /** One battle against the computer: the board, the hand and the AI's turn. */
 export default function Battle({
-  seed,
-  onPlayAgain,
-  onTitle,
+  initial,
+  enemyName,
+  isQuickEnemy = false,
+  doneLabel,
+  onDone,
   onState,
 }: BattleProps) {
-  const [battle, setBattle] = useState<BattleState>(() => newBattle(seed));
+  const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
   const [fx, setFx] = useState<Fx[]>([]);
   const [lines, setLines] = useState<FxLine[]>([]);
@@ -335,11 +340,10 @@ export default function Battle({
       return;
     }
     if (isPaused) return;
+    const pace = isQuickEnemy ? QUICK_PACE : 1;
     const delay = isFast
       ? AI_FAST_MS
-      : enemyTurnStart.current
-        ? AI_FIRST_MS
-        : AI_STEP_MS;
+      : (enemyTurnStart.current ? AI_FIRST_MS : AI_STEP_MS) * pace;
     const timer = window.setTimeout(() => {
       enemyTurnStart.current = false;
       const state = battleRef.current;
@@ -347,7 +351,7 @@ export default function Battle({
       play(chooseAction(publicView(state, "enemy")), isFast);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [battle, isEnemyTurn, isPaused, isFast, play]);
+  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play]);
 
   useEffect(() => {
     if (!battle.winner) return;
@@ -498,7 +502,7 @@ export default function Battle({
       >
         <div className="flex items-stretch gap-2">
           <WalkerBar
-            label="Enemy Walker"
+            label={enemyName}
             hull={enemy.walker}
             max={enemy.walkerMax}
             isEnemy
@@ -635,8 +639,9 @@ export default function Battle({
         <EndOverlay
           winner={battle.winner}
           rounds={battle.round}
-          onPlayAgain={onPlayAgain}
-          onTitle={onTitle}
+          enemyName={enemyName}
+          doneLabel={doneLabel}
+          onDone={() => onDone(battle)}
         />
       )}
     </div>

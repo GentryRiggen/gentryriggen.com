@@ -1,137 +1,255 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
+import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
-import { randomSeed } from "@/lib/hardpoint/battle/rng";
-import type { BattleState } from "@/lib/hardpoint/battle/types";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
-import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
+import { randomSeed } from "@/lib/hardpoint/battle/rng";
+import type { BattleState, Side } from "@/lib/hardpoint/battle/types";
+import {
+  commanderAt,
+  finishBattle,
+  isBetterRun,
+  newRun,
+  recordOf,
+  RUN,
+  startBattle,
+  takeReward,
+} from "@/lib/hardpoint/run/run";
+import type { RewardPick as Pick, RunState } from "@/lib/hardpoint/run/types";
+import type { SaveData } from "@/lib/hardpoint/save";
 import Battle from "./battle/Battle";
 import { hpDisplay } from "./fonts";
-import {
-  AMBER_BUTTON,
-  DISPLAY,
-  SAFE_BOTTOM,
-  SAFE_SIDES,
-  SAFE_TOP,
-  HANGAR_BG,
-} from "./styles";
+import ConfirmDialog from "./run/ConfirmDialog";
+import DeckSheet from "./run/DeckSheet";
+import Ladder from "./run/Ladder";
+import RewardPick from "./run/RewardPick";
+import RunSummary from "./run/RunSummary";
+import TitleScreen from "./run/TitleScreen";
+import { AMBER_BUTTON, HANGAR_BG } from "./styles";
+import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
 
-/** Nothing to save yet: a battle is short and starts fresh. */
-const NO_SAVE = () => {};
+/** A run moved on: a finished run also updates the best run and the counts. */
+function withRun(save: SaveData, run: RunState | null): SaveData {
+  const isEnding =
+    run?.phase === "over" && save.run?.phase !== "over" && run.result;
+  if (!run || !isEnding) return { ...save, run };
+  const record = recordOf(run);
+  return {
+    ...save,
+    run,
+    best: isBetterRun(record, save.best) ? record : save.best,
+    runsWon: save.runsWon + (record.won ? 1 : 0),
+  };
+}
+
+/** The battle in progress, ended for `winner` (test hooks only). */
+function forceEnd(run: RunState, winner: Side): RunState {
+  const started = run.phase === "ladder" ? startBattle(run) : run;
+  if (started.phase !== "battle" || !started.battle) return run;
+  const battle = JSON.parse(JSON.stringify(started.battle)) as BattleState;
+  const loser = winner === "player" ? "enemy" : "player";
+  battle.sides[loser].walker = 0;
+  battle.winner = winner;
+  return finishBattle({ ...started, battle });
+}
 
 export default function Hardpoint() {
+  const { save, isLoaded, commit, persist } = useHardpointSave();
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
-    saveNow: NO_SAVE,
+    saveNow: persist,
   });
-  /** The battle's seed, or null on the title screen. */
-  const [seed, setSeed] = useState<number | null>(null);
-  const stateRef = useRef<BattleState | null>(null);
+  /** "title", "run", or null: decide from the save (resume a run). */
+  const [screen, setScreen] = useState<"title" | "run" | null>(null);
+  const [isDeckOpen, setIsDeckOpen] = useState(false);
+  const [isConfirmingAbandon, setIsConfirmingAbandon] = useState(false);
+
+  useVisibilityPause({ onPersist: persist });
+
+  const run = save.run;
+  const isRunScreen = screen === "run" || (screen === null && !!run);
+
+  const setRun = useCallback(
+    (next: RunState | null) => {
+      commit(withRun(currentHardpointSave(), next));
+    },
+    [commit]
+  );
+
+  const handleNewRun = useCallback(() => {
+    const current = currentHardpointSave();
+    commit({
+      ...current,
+      runsStarted: current.runsStarted + 1,
+      run: newRun(randomSeed()),
+    });
+    setIsDeckOpen(false);
+    setScreen("run");
+  }, [commit]);
+
+  const handleBattleState = useCallback(
+    (battle: BattleState) => {
+      const current = currentHardpointSave();
+      if (current.run?.phase !== "battle") return;
+      commit({ ...current, run: { ...current.run, battle } }, true);
+    },
+    [commit]
+  );
+
+  const handleBattleDone = useCallback(
+    (battle: BattleState) => {
+      const current = currentHardpointSave().run;
+      if (current?.phase !== "battle") return;
+      setRun(finishBattle({ ...current, battle }));
+    },
+    [setRun]
+  );
+
+  const handleTakeReward = useCallback(
+    (pick: Pick) => {
+      const current = currentHardpointSave().run;
+      if (current) setRun(takeReward(current, pick));
+    },
+    [setRun]
+  );
+
+  const handleToTitle = useCallback(() => {
+    // A finished run is done with once you leave its summary.
+    if (currentHardpointSave().run?.phase === "over") setRun(null);
+    setIsDeckOpen(false);
+    setScreen("title");
+  }, [setRun]);
 
   useEffect(
     () =>
       createTestHooks("__hardpoint", {
-        getState: () => stateRef.current,
-        /** Starts (or restarts) a battle from a fixed seed. */
-        setSeed: (next: number) => setSeed(next),
+        getSave: () => currentHardpointSave(),
+        getRun: () => currentHardpointSave().run,
+        getState: () => currentHardpointSave().run?.battle ?? null,
+        /** Starts a run from a fixed seed, on its ladder. */
+        newRun: (seed: number) => {
+          commit({ ...currentHardpointSave(), run: newRun(seed) });
+          setScreen("run");
+        },
+        /** Wins the current battle (starting it from the ladder): reward or victory. */
+        winBattle: () => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(forceEnd(current, "player"));
+        },
+        loseBattle: () => {
+          const current = currentHardpointSave().run;
+          if (current) setRun(forceEnd(current, "enemy"));
+        },
+        /** Takes reward `index` (a recruit takes its first unit). */
+        takeReward: (index: number) => {
+          const current = currentHardpointSave().run;
+          const reward = current?.rewards?.[index];
+          if (!current || !reward) return;
+          const unit = reward.kind === "recruit" ? reward.units[0] : undefined;
+          setRun(takeReward(current, { index, unit }));
+        },
+        setRun: (next: RunState | null) => setRun(next),
+        openDeck: () => setIsDeckOpen(true),
       }),
-    []
+    [commit, setRun]
   );
 
-  const handleState = useCallback((state: BattleState) => {
-    stateRef.current = state;
-  }, []);
-
-  if (seed !== null) {
-    return (
-      <GameShell
-        className={`${hpDisplay.variable} ${HANGAR_BG}`}
-        testId="hardpoint-root"
-      >
-        <Battle
-          key={seed}
-          seed={seed}
-          onPlayAgain={() => setSeed(randomSeed())}
-          onTitle={() => {
-            stateRef.current = null;
-            setSeed(null);
-          }}
-          onState={handleState}
-        />
-        {isUpdateReady && (
-          <UpdatePill
-            onUpdate={update}
-            testId="hardpoint-update"
-            label="New orders arrived — tap to update"
-            buttonClassName={`${AMBER_BUTTON} pointer-events-auto min-h-12 px-5 text-base font-bold`}
+  const renderRun = (current: RunState) => {
+    switch (current.phase) {
+      case "ladder":
+        return (
+          <Ladder
+            run={current}
+            onFight={() => setRun(startBattle(current))}
+            onViewDeck={() => setIsDeckOpen(true)}
+            onTitle={handleToTitle}
           />
-        )}
-      </GameShell>
-    );
-  }
+        );
+      case "battle": {
+        const battle = current.battle;
+        if (!battle) return null;
+        const commander = commanderAt(current.stage);
+        const isLast = current.stage === RUN.battles - 1;
+        return (
+          <Battle
+            key={`${current.seed}-${current.stage}`}
+            initial={battle}
+            enemyName={commander.name}
+            isQuickEnemy={save.settings.isQuickEnemy}
+            doneLabel={
+              battle.winner === "player"
+                ? isLast
+                  ? "Finish the run"
+                  : "Pick a reward"
+                : "See your run"
+            }
+            onDone={handleBattleDone}
+            onState={handleBattleState}
+          />
+        );
+      }
+      case "reward":
+        return (
+          <RewardPick
+            key={`${current.seed}-${current.stage}`}
+            run={current}
+            onTake={handleTakeReward}
+          />
+        );
+      case "over":
+        return (
+          <RunSummary
+            run={current}
+            best={save.best}
+            onNewRun={handleNewRun}
+            onTitle={handleToTitle}
+          />
+        );
+    }
+  };
 
   return (
     <GameShell
       className={`${hpDisplay.variable} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
-      {/* safe-area-ok: decorative lanes behind everything, nothing touchable */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex justify-center gap-[12%] opacity-[0.07]"
-      >
-        <div className="w-[12%] bg-[#7dd3fc]" />
-        <div className="w-[12%] bg-[#7dd3fc]" />
-        <div className="w-[12%] bg-[#7dd3fc]" />
-      </div>
-      <main
-        className={`relative flex h-full flex-col items-center justify-center gap-6 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
-      >
-        <div className="hp-bob relative w-56 sm:w-72">
-          <Image
-            src="/hardpoint-icons/icon-512-v1.png"
-            alt=""
-            width={512}
-            height={512}
-            priority
-            className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.55)] ring-2 ring-[#d97706]/60"
-          />
-          <div
-            aria-hidden="true"
-            className="hp-flash pointer-events-none absolute inset-0 rounded-[22%] bg-[radial-gradient(circle_at_70%_55%,rgba(255,193,69,.55),transparent_55%)]"
-          />
-        </div>
-        <div className="hp-rise [animation-delay:150ms]">
-          <h1
-            className={`${DISPLAY} text-5xl font-black tracking-[0.06em] text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] sm:text-6xl`}
-          >
-            HARDPOINT
-          </h1>
-          <p className="mt-2 text-lg font-semibold text-[#7dd3fc]">
-            Three lanes. Cloaked mechs. Topple their Command Walker.
-          </p>
-        </div>
-        <div className="hp-rise flex flex-col items-center gap-3 [animation-delay:300ms]">
-          <button
-            type="button"
-            data-testid="hp-deploy"
-            onClick={() => setSeed(randomSeed())}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 px-8 text-xl font-bold`}
-          >
-            Deploy
-          </button>
-        </div>
-        <Link
-          href="/hardpoint/versions"
-          className="hp-rise text-sm font-semibold text-[#ffc145] underline decoration-[#d97706] underline-offset-4 [animation-delay:450ms]"
-        >
-          What&apos;s new · v{HARDPOINT_VERSION}
-        </Link>
-      </main>
+      {isRunScreen && run ? (
+        renderRun(run)
+      ) : (
+        <TitleScreen
+          isLoaded={isLoaded}
+          run={run}
+          best={save.best}
+          isQuickEnemy={save.settings.isQuickEnemy}
+          onNewRun={handleNewRun}
+          onContinue={() => setScreen("run")}
+          onAbandon={() => setIsConfirmingAbandon(true)}
+          onToggleQuick={() =>
+            commit({
+              ...currentHardpointSave(),
+              settings: { isQuickEnemy: !save.settings.isQuickEnemy },
+            })
+          }
+        />
+      )}
+      {isDeckOpen && run && (
+        <DeckSheet deck={run.deck} onClose={() => setIsDeckOpen(false)} />
+      )}
+      {isConfirmingAbandon && (
+        <ConfirmDialog
+          title="Abandon this run?"
+          body="Your Walker, your deck and your place on the ladder will be gone for good."
+          confirmLabel="Abandon run"
+          cancelLabel="Keep my run"
+          onConfirm={() => {
+            setIsConfirmingAbandon(false);
+            setRun(null);
+          }}
+          onCancel={() => setIsConfirmingAbandon(false)}
+        />
+      )}
       {isUpdateReady && (
         <UpdatePill
           onUpdate={update}
