@@ -106,6 +106,7 @@ const IN_EMPRESS: Record<Exclude<ShipId, "empress">, Outcome> = {
   stockholm: "floated",
   elizabeth: "floated",
   mary: "floated",
+  vasa: "sank",
 };
 
 const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
@@ -125,6 +126,7 @@ const EMPRESS_IN: Record<Exclude<WreckId, "empress">, Outcome> = {
   doria: "floated",
   elizabeth: "aground",
   mary: "floated",
+  vasa: "floated",
 };
 
 const STORSTAD_IN: Record<WreckId, Outcome> = {
@@ -145,6 +147,7 @@ const STORSTAD_IN: Record<WreckId, Outcome> = {
   doria: "floated",
   elizabeth: "floated",
   mary: "floated",
+  vasa: "floated",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

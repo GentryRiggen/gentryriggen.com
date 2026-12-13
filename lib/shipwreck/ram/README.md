@@ -451,7 +451,7 @@ was still pouring in when time ran out (her recorded ending stays
 ### Every pair (`__tests__/ramPairs.test.ts`, the sims lane)
 
 Default hit (her middle compartment, starboard, square on, steaming),
-all 420 pairs (every ship in `SHIP_IDS` both ways; the 78 with the Doria or the Stockholm take about 140 s). Fates are the end card's (`ramFate`,
+all 552 pairs (every ship in `SHIP_IDS` both ways; the 78 with the Doria or the Stockholm take about 140 s). Fates are the end card's (`ramFate`,
 `fate.ts`): "sank" (any end but floating), "floor" (the
 sim ends her `floated` at the shelter but she broke, or both ends landed,
 or an end landed with its deck under: sunk onto the 20 m floor),
@@ -778,6 +778,14 @@ What the table shows:
   30–39 m into the Fitzgerald, the Poseidon and the Icon, flooding her
   forward magazines, and she rolls over too. Her wing spaces and bulges
   (a follow-up) would hold her up longer.
+- The Vasa (1.55, about 1,210 t of oak at her 6 knots under sail): her
+  blow is under Minorsky's threshold into every ship (as the Endurance's
+  at 10 knots), so she holes none and both float on (`NOT_HOLED`). As
+  the target, at 16 knots, she is one open hold from stem to stern: every
+  bow that holes her sinks her but the Atlantic Asphalt's (its small hole
+  high in her side), and the Storstad's, the Heritage's and the
+  Endurance's blows are under the threshold. Her timber sides are steel
+  to the ram model, as the Endurance's.
 
 ## The scene (ram mode, R14–R17)
 

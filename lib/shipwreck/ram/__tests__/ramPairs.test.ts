@@ -11,8 +11,8 @@ import { ramRun } from "../ramSpec";
  * both runs, the struck ship's and the rammer's, play to an end the sim
  * already has, with no NaN, and each fate is recorded below (a
  * regression net: a physics change that moves one updates the table and
- * the ram README together). A sims-lane test (jest.sims.js): 342 pairs,
- * 684 runs, a few minutes.
+ * the ram README together). A sims-lane test (jest.sims.js): 552 pairs,
+ * 1,104 runs, a few minutes.
  *
  * Fates are the end card's (`ramFate`, `lib/shipwreck/story.ts`): "sank"
  * (any end but floating); "floor" (the sim ends her `floated` in Cowes
@@ -485,6 +485,24 @@ for (const r of [
 FATES["heritage>lusitania"] = ["floor", "afloat"];
 FATES["asphalt>icon"] = ["floor", "afloat"];
 FATES["asphalt>legend"] = ["floor", "afloat"];
+
+// The Vasa (1.55, about 1,210 t at her 6 knots under sail) as the
+// rammer: her oak bow's blow is under Minorsky's threshold into every
+// ship, so she holes none and floats on. As the target, at 16 knots: one
+// open hold from stem to stern, so every bow that holes her sinks her but
+// the Atlantic Asphalt's (a small hole high in her side); the Storstad's,
+// the Heritage's and the Endurance's blows are under the threshold.
+for (const t of SHIP_IDS)
+  if (t !== "vasa") {
+    FATES[`vasa>${t}`] = ["afloat", "afloat"];
+    NOT_HOLED.add(`vasa>${t}`);
+    FATES[`${t}>vasa`] = ["sank", "afloat"];
+  }
+for (const r of ["storstad", "heritage", "endurance"] as const) {
+  FATES[`${r}>vasa`] = ["afloat", "afloat"];
+  NOT_HOLED.add(`${r}>vasa`);
+}
+FATES["asphalt>vasa"] = ["afloat", "afloat"];
 
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
