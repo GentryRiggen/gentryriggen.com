@@ -73,9 +73,10 @@ her decks (the convention); changing any other ship's data or look.
 - **Time she sailed:** not 4 PM: the museum's FAQ quotes a letter of the
   time, "set to sail between 15:00 and 16:00" (https://faq.vasamuseet.se/category/45?lang=en).
   The game's 3:30 PM is the window's middle (R6, changed in Task 4).
-- **Aboard:** sources give "100–150"; [CMU] says 125 crew, wives and
-  children aboard and "at least fifty" dead; the museum says "around
-  thirty". The game says about 30 (the museum's).
+- **Aboard:** sources differ: the brief's 100–150; [CMU] 125 crew, wives
+  and children and "at least fifty" dead; the museum's FAQ "between
+  150-200 people onboard" and "around thirty" dead. The game says about
+  30 died (the museum's) and does not give a number aboard.
 - **Ballast:** no tonnage is published in what we read (the brief's "too
   little ballast" stands as the cause; Hansson testified there was as
   much "as there was room for" [CMU]). Ours: 120 t (R2).

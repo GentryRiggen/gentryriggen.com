@@ -2,7 +2,7 @@
 
 Spec: `docs/superpowers/specs/2026-12-13-shipwreck-vasa-design.md`
 (rulings R1–R12). Branch `feat/shipwreck-vasa` from origin/main 1.54.0;
-target **1.55.0** (take the next free minor if main moves; rebase right
+target **1.55.0**, shipped as **1.57.0** (main moved to 1.56.1; take the next free minor if main moves; rebase right
 before merging). Screenshots: `/Users/griggen/dev/code/personal/shipwreck-shots/vasa/`
 (`NN-name.png` from 05; a line `NN-name.png — what it shows` in
 `captions.txt` per shot; real in-game captures only).
@@ -37,9 +37,9 @@ checklist"); `git show --stat 155e84e4` (Queen Mary) and `d11c2d1f`
    (raised 1961, the museum), help and fact cards, What if UI (gunports,
    ballast, gusts), places, parent line, line-up label, dive site and
    finds, movie chapters, ram pairs. Screenshots.
-5. **Release.** e2e for her story and a What if; perf; version 1.55.0 and
+5. **Release.** e2e for her story and a What if; perf; version 1.57.0 and
    changelog; ONE combined review (spec + quality), fix Critical/Important;
    game-release-review; PR with AI footer. Rebase on origin/main first
    (next free minor). **Merge on green CI and deploy (Gentry: ship to
    prod):** squash-merge, confirm the main deploy finishes and live
-   /shipwreck/versions shows 1.55.0. Fix forward if CI fails.
+   /shipwreck/versions shows 1.57.0. Fix forward if CI fails.
