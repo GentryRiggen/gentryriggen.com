@@ -75,6 +75,14 @@ export interface DiveSite {
    */
   woodGone: boolean;
   /**
+   * Her sails and flags rotted away (the Vasa's): the dive does not draw a
+   * model's canvas (`ShipRecipe.sails`, drawn in the same tail of her
+   * paint list as wooden houses, so `setWoodGone` takes it away; a ship
+   * with both loses both). Missing: her canvas stays (no other ship has
+   * any).
+   */
+  canvasGone?: true;
+  /**
    * What grows on her: "seagrass" is a seagrass floor round her (drawn by
    * the place's own floor) and only a little algae on her hull.
    */

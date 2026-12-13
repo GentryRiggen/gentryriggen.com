@@ -854,6 +854,9 @@ function buildModel(
       relief: r.paint.hull?.relief,
       boot: r.paint.hull?.boot,
       ...(r.paint.hull?.sweep && { sweep: r.paint.hull.sweep }),
+      ...(r.paint.hull?.strakes !== undefined && {
+        strakes: r.paint.hull.strakes,
+      }),
       ...(r.paint.band && {
         band: { ...r.paint.band, sheer0: spec.sheerZ(0) },
       }),

@@ -52,12 +52,37 @@ export function withFunPaint(base: ShipRecipe, fun: FunPaint): ShipRecipe {
       f.wave?.realOnly ||
       f.stripes?.some((st) => st.realOnly)
   );
+  // A sailing warship's red trim (the Vasa's) takes the fun paint's
+  // "funnel" colour wherever it is painted, and her parts in her topsides'
+  // oak (the knee of her head, the gunport lids' outsides) its topsides.
+  const trim = base.trimFollowsFunnel ? own.funnel : null;
+  const retrim = (c: number) =>
+    c === trim ? fun.funnel : c === oldTopsides ? fun.topsides : c;
   return {
     ...base,
     paint,
     blocks: base.blocks?.map((b) =>
-      b.wallColor === oldTopsides ? { ...b, wallColor: fun.topsides } : b
+      b.wallColor === oldTopsides
+        ? { ...b, wallColor: fun.topsides }
+        : trim !== null && b.wallColor === trim
+          ? { ...b, wallColor: fun.funnel }
+          : b
     ),
+    ...(trim !== null && {
+      boxes: base.boxes?.map((b) => ({ ...b, color: retrim(b.color) })),
+      prisms: base.prisms?.map((p) => ({ ...p, color: retrim(p.color) })),
+      panels: base.panels?.map((p) => ({ ...p, color: retrim(p.color) })),
+      slides: base.slides?.map((sl) => ({ ...sl, color: retrim(sl.color) })),
+      rig: base.rig?.map((part) => ({
+        ...part,
+        spars: part.spars.map((sp) =>
+          typeof sp.paint === "number" ? { ...sp, paint: retrim(sp.paint) } : sp
+        ),
+        boxes: part.boxes?.map((b) =>
+          typeof b.paint === "number" ? { ...b, paint: retrim(b.paint) } : b
+        ),
+      })),
+    }),
     // A warship's turrets and gun houses are painted her topsides' colour
     // (the Arizona's): they follow it too.
     ...(base.paintedBoxes && {

@@ -144,7 +144,7 @@ export default function DiveRunner({ store, runtime, spec }: DiveRunnerProps) {
     const lights = lightsOf(runtime);
     if (lights[0] !== s.aged[0] || lights[1] !== s.aged[1]) {
       setWreckLook(lights, dive.site, dive.lie.centre);
-      setWoodGone(runtime, dive.site.woodGone);
+      setWoodGone(runtime, dive.site.woodGone || !!dive.site.canvasGone);
       s.aged = lights;
     }
     // The store's finds (the save's and this dive's) are the truth.
