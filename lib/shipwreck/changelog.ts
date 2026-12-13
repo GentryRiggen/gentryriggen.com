@@ -17,6 +17,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.52.2",
+    date: "2026-12-13",
+    title: "Still filling is not safe",
+    highlights: [
+      'In Ram mode, a ship can still be taking on water when time runs out. Before, the end card said she "stayed afloat", which was not fair: she was getting lower and lower. Now it says water was still pouring into her, so she was not safe yet',
+      "That changes the Icon of the Seas and the Legend of the Seas bumping into the Normandie: the Normandie is still filling when time runs out",
+      "Ram mode also remembers only your most recent crashes now, so a long time spent aiming no longer fills up your device's memory",
+    ],
+  },
+  {
     version: "1.52.1",
     date: "2026-12-13",
     title: "The Poseidon's sea moves again",
