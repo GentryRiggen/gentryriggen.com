@@ -15,7 +15,7 @@ import { useTypewriter } from "./useTypewriter";
 interface CommanderDefeatProps {
   commander: Commander;
   rounds: number;
-  /** On to the reward, or (the Warlord) to the run's summary. */
+  /** What the button after the stamp says (Back to battles, See your rank). */
   doneLabel: string;
   onDone: () => void;
 }

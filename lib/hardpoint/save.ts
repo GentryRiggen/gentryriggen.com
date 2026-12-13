@@ -98,8 +98,8 @@ export interface Stats {
 }
 
 /**
- * The best run from before 0.12.0 (runs are retired), kept for the ranked
- * ladder to come.
+ * The best run from before 0.12.0 (runs are retired). It placed the player
+ * on the ranked ladder when 0.13.0 came in (`startingRanked`).
  */
 export interface LegacyBestRow {
   won: boolean;

@@ -35,8 +35,8 @@ export default function TabLocked({ onPlayHere }: TabLockedProps) {
           Hardpoint is open in another tab
         </h1>
         <p className="text-lg font-semibold text-[#e6edf0]/85">
-          Only one tab can command your Walker at a time, so your run never gets
-          mixed up.
+          Only one tab can command your Walker at a time, so your battle never
+          gets mixed up.
         </p>
         <button
           type="button"
