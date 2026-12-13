@@ -105,11 +105,11 @@ function storyIdFor(ship: StoryShip): ShipId | undefined {
 
 /**
  * The stories whose own ship really stayed afloat (spec R14, R15): the
- * Olympic's Hawke crash and the Carnival Triumph's days adrift. Another
- * ship in one of them is told that the real ship floated, never that she
- * "did not".
+ * Olympic's Hawke crash, the Carnival Triumph's days adrift and the Queen
+ * Mary's giant wave. Another ship in one of them is told that the real
+ * ship floated, never that she "did not".
  */
-export const STORY_SURVIVED: readonly ShipId[] = ["olympic", "triumph"];
+export const STORY_SURVIVED: readonly ShipId[] = ["olympic", "triumph", "mary"];
 
 /**
  * The collision stories told at night (the Empress's Storstad crash, spec
@@ -271,7 +271,8 @@ export function storyOf(
       cause: "the wave",
       justHit: "Just hit by the wave",
       justBefore: "Just before the wave",
-      period: "night",
+      // The Queen Mary's wave came on a December afternoon (her R6).
+      period: storyIdFor(ship) === "mary" ? "afternoon" : "night",
       realLabel: "The big wave",
     };
   if (ship.cause === "rocks")
@@ -4750,6 +4751,8 @@ export function historyNote(
     return "What really happened: on Sunday 9 January 1972 fires broke out in several places at once. They were thought to be set on purpose, but no one was ever caught. Nobody died. On 10 January the fireboats' water rolled her onto her right side, and the fire burned on until 13 January. Her wreck was in a James Bond film, then was partly cut up for scrap. The rest lies buried under a container port.";
   if (ship.id === "normandie")
     return "What really happened: the fire started by accident at about 2:30\u00a0PM. It was out by the evening, but the water stayed in her, and at about 2:45\u00a0AM she rolled onto her side. She was never fixed: she was taken apart for scrap.";
+  if (ship.id === "mary")
+    return "What really happened: in December 1942 a giant wave struck the Queen Mary's side in a winter gale, with about 10,000 soldiers aboard. She rolled far over, then slowly came back upright, and reached Scotland two days later. She never sank: today she is a hotel and museum at Long Beach, California.";
   if (ship.id === "poseidon")
     return "What really happened: nothing. The Poseidon is a made-up ship. Real ships have met waves nearly this big, and this shows what physics says could happen to a ship turned upside down.";
   if (ship.id === "carpathia")

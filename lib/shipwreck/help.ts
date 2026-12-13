@@ -39,7 +39,9 @@ function liveryLines(ship: ShipSpec): string[] {
   // her pier and the American Heritage lies down at her wharf: no sinking.
   const story = storyIdOf(ship);
   // Adrift (the Carnival Triumph's story): nothing opens her hull.
+  // The Queen Mary's wave (a wave story that survived): she rolls back.
   return (ship.cause === "collision" && STORY_SURVIVED.includes(story)) ||
+    (ship.cause === "wave" && STORY_SURVIVED.includes(story)) ||
     (ship.cause === "collision" && isRiverCrash(ship)) ||
     ship.cause === "fire" ||
     ship.cause === "adrift"
@@ -91,6 +93,10 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
   "french-line-1935":
     "Her real French Line colours from 1935: a black hull, white decks and red funnels with black tops.",
   "cunard-1946":
+    "Her real Cunard colours: a black hull, white decks and Cunard red funnels with black tops and two thin black stripes.",
+  "grey-1942":
+    "In the Second World War she carried troops, painted grey all over so she was harder to see at sea. Sailors called her the Grey Ghost. She was grey on the day of the giant wave.",
+  "cunard-1936":
     "Her real Cunard colours: a black hull, white decks and Cunard red funnels with black tops and two thin black stripes.",
   "seawise-1972":
     "Her new owner painted her white for her new life as the Seawise University. She was white on the day of the fire. Her yellow funnels are our best guess.",
@@ -1219,6 +1225,71 @@ function waveHelp(
   }
 }
 
+/**
+ * The Queen Mary's giant wave (her story, or a ship in it): a wave's blow
+ * heels her far over and she rolls back (physics: no rule). Plain words,
+ * no people.
+ */
+function giantWaveHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec,
+  variant: WaveVariant = "real"
+): Help {
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The wave hit her hard, but her doors and windows held, so the sea stayed outside.`,
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: [
+          "How far the front of the ship tips down. In a gale she pitches up and down on every wave.",
+        ],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          variant === "ahead"
+            ? "The wave came at her bow, not her side, so it lifted her and hardly leaned her at all."
+            : "The wave slammed into her right side and pushed her far over to the left. Her weight, low down in her hull, swung her back upright.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "Her steam turbines turned her four propellers, and turbo-generators made the electricity for her lights.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes: ×1 is real time. The wave comes a minute in, so watch it at ×1.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+          "The camera button picks a view: the bridge, the stern, a lifeboat, under the water, or the movie camera.",
+          ...liveryLines(ship),
+          TIME_LINE,
+        ],
+      };
+  }
+}
+
 /** The storm ship's cards (the Fitzgerald's): a laker in a lake storm. */
 function stormHelp(
   topic: HelpTopic,
@@ -1286,7 +1357,10 @@ export function helpFor(
   ship: ShipSpec = titanic,
   wave?: WaveVariant
 ): Help {
-  if (ship.cause === "wave") return waveHelp(topic, frame, ship, wave);
+  if (ship.cause === "wave")
+    return storyIdOf(ship) === "mary"
+      ? giantWaveHelp(topic, frame, ship, wave)
+      : waveHelp(topic, frame, ship, wave);
   if (ship.cause === "fire")
     return storyIdOf(ship) === "elizabeth"
       ? harbourFireHelp(topic, frame, ship)

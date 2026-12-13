@@ -159,6 +159,9 @@ function goesLike(wreck: WreckId): string {
   // The Queen Elizabeth burned all day and rolled over in the night.
   if (wreck === "elizabeth")
     return `she burns and leans over through the night and rolls onto her side just as the ${name} did, at the same pace.`;
+  // The Queen Mary's wave heels her far over, and she rights herself.
+  if (wreck === "mary")
+    return `she rolls far over and rights herself just as the ${name} did.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;

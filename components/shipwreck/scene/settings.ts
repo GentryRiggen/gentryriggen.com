@@ -1175,6 +1175,21 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     chop: 0.15,
     clouds: 0.35,
   },
+  // A December afternoon gale in the mid North Atlantic (her R9; a
+  // placeholder until her scene: the Fitzgerald's storm pipeline, its light
+  // pinned to a grey afternoon, no snow): the sea is her track's own waves
+  // (her gale and the giant wave's group), the deep Atlantic's dark water
+  // under it down to her 3,000 m floor.
+  mary: {
+    timeOfDay: "storm-dusk",
+    sun: null,
+    fog: "#7d878d",
+    underwaterFog: "#123447",
+    coast: false,
+    iceberg: false,
+    storm: true,
+    stormLight: 0.9,
+  },
 };
 
 /**

@@ -67,7 +67,7 @@ describe("the Poseidon's real night", () => {
     expect(ev("collision")[0].t).toBe(0);
     expect(list360(frameAt(15).listDeg)).toBeGreaterThanOrEqual(90);
     expect(
-      list360(frameAt(poseidon.wave!.rollS).listDeg)
+      list360(frameAt(poseidon.wave!.rollS!).listDeg)
     ).toBeGreaterThanOrEqual(150);
     expect(ev("capsized")).toHaveLength(1);
   });

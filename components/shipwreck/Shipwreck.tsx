@@ -219,6 +219,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // view mirrored, from off her stern quarter and above her port side
   // (the frame rolls with her: "up" is mostly +y, her deck side +z).
   elizabeth: { target: [10, 0, 8], cam: [-250, 170, 250] },
+  // Nothing sinks her in her own story (the wave only heels her): from
+  // off her starboard quarter and above, as the Carnival Triumph's.
+  mary: { target: [-20, 0, 12], cam: [-200, -160, 60] },
 };
 
 /**

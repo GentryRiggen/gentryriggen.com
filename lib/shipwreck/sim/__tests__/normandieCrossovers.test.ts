@@ -85,6 +85,7 @@ const IN_FIRE: Record<Other, string> = {
   doria: "aground",
   stockholm: "floated",
   elizabeth: "aground",
+  mary: "aground",
 };
 
 const IN_WRECK: Record<OtherWreck, string> = {
@@ -103,6 +104,7 @@ const IN_WRECK: Record<OtherWreck, string> = {
   endurance: "floated",
   doria: "floated",
   elizabeth: "aground",
+  mary: "floated",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

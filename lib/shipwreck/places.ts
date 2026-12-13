@@ -53,6 +53,7 @@ import {
 import { DORIA_HIT_X, doria } from "./ships/doria";
 import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
 import { elizabeth, elizabethComp } from "./ships/elizabeth";
+import { mary, maryComp } from "./ships/mary";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -258,6 +259,9 @@ export const ELIZABETH_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Queen Mary's places (a placeholder set; her own words are Task 4's). */
+export const MARY_PLACE_IDS = ["bridge", "engine-room", "funnel"] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -279,7 +283,8 @@ export type PlaceId =
   | (typeof ENDURANCE_PLACE_IDS)[number]
   | (typeof DORIA_PLACE_IDS)[number]
   | (typeof STOCKHOLM_PLACE_IDS)[number]
-  | (typeof ELIZABETH_PLACE_IDS)[number];
+  | (typeof ELIZABETH_PLACE_IDS)[number]
+  | (typeof MARY_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -1931,6 +1936,51 @@ export const ELIZABETH_PLACES: Record<
   },
 };
 
+/**
+ * The Queen Mary's places, from her data (ships/mary.ts): her wheelhouse
+ * at the boat house's front (bridge box 78..92), her forward engine room
+ * and her first funnel. Plain facts.
+ */
+const QM_BRIDGE_X = 86;
+const QM_FUNNEL = mary.funnels[0];
+const qmMid = (id: string) => {
+  const c = maryComp(id);
+  return Math.round(((c.fromX + c.toX) / 2) * 10) / 10;
+};
+
+export const MARY_PLACES: Record<(typeof MARY_PLACE_IDS)[number], Place> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "The room of windows at the front of her top deck, where she was steered from. In the war she raced across the ocean alone, too fast for submarines to catch.",
+    at: [QM_BRIDGE_X, 0, deckZAt("Sun", QM_BRIDGE_X, mary) + 1.6],
+    floorZ: deckZAt("Sun", QM_BRIDGE_X, mary),
+    compartmentId: null,
+    interior: true,
+    view: [-18, -20, 8],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "Steam from her boilers spun giant turbines here. They turned her four propellers.",
+    at: [qmMid("er-fwd"), 0, 6],
+    floorZ: deckZAt("Tank top", qmMid("er-fwd"), mary),
+    compartmentId: "er-fwd",
+    interior: true,
+    view: [-14, -20, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "She had three funnels, one more than her younger sister the Queen Elizabeth.",
+    at: [QM_FUNNEL.x, 0, (QM_FUNNEL.baseZ + QM_FUNNEL.topZ) / 2],
+    floorZ: QM_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-24, -30, 8],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -1957,6 +2007,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   doria: DORIA_PLACE_IDS.map((id) => DORIA_PLACES[id]),
   stockholm: STOCKHOLM_PLACE_IDS.map((id) => STOCKHOLM_PLACES[id]),
   elizabeth: ELIZABETH_PLACE_IDS.map((id) => ELIZABETH_PLACES[id]),
+  mary: MARY_PLACE_IDS.map((id) => MARY_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

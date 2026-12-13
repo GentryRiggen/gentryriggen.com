@@ -97,6 +97,12 @@ describe("dive finds", () => {
       expect(cardText(f)).toMatch(/never sank|still sailing/);
   });
 
+  it("says on every Queen Mary card that she never sank", () => {
+    for (const f of findsFor("mary")) expect(cardText(f)).toMatch(/never sank/);
+    expect(DIVE_SITES.mary?.intro).toMatch(/never sank/);
+    expect(DIVE_SITES.mary?.intro).toMatch(/Long Beach/);
+  });
+
   it("says on every Concordia card that she was taken away in 2014", () => {
     for (const f of findsFor("concordia"))
       expect(cardText(f)).toContain("2014");
@@ -180,6 +186,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
     "funnels",
     "boilers",
   ],
+  // The Queen Mary's spec (R12): she never sank, only a What if.
+  mary: ["name", "funnels", "propeller", "anchor"],
 };
 
 /**
@@ -226,6 +234,9 @@ function specSources(): Set<string> {
         read("2026-12-12-shipwreck-queen-elizabeth-design.md"),
         "## Sources"
       )
+    ),
+    ...urls(
+      block(read("2026-12-12-shipwreck-queen-mary-design.md"), "## Sources")
     ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")

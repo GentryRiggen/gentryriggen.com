@@ -118,8 +118,13 @@ import type { BodyPose, SimFrame, SimTrack, TrackHole } from "./track";
 import { GROUP_RELOCK_S, lockGroups, stormOf } from "./waves";
 import { rideWeight, waveRide } from "./waveRide";
 import {
+  type BlowTerms,
   CAPSIZED_DEG,
   type WaveVariant,
+  blowImpulse,
+  blowPeakMoment,
+  blowStruck,
+  blowTerms,
   groupPassed,
   rogueGroup,
   rulePeakDeg,
@@ -195,6 +200,26 @@ export interface SimOptions {
   /** Open her sea cocks (`spec.seaCocks`): added to the run's openings.
    *  Default false. */
   seaCocks?: boolean;
+  /** Her people aboard (`spec.troops`): false takes them off
+   *  (`withoutTroops`). Default true. */
+  troops?: boolean;
+}
+
+/**
+ * Her spec without the people she carries (`spec.troops`): their mass off
+ * her displacement at their height, her KG recomputed (at her `lcg`, so
+ * her trim is unchanged). A ship with none: as she is.
+ */
+export function withoutTroops(spec: ShipSpec): ShipSpec {
+  const tr = spec.troops;
+  if (!tr) return spec;
+  const d = spec.displacementT - tr.massT;
+  return {
+    ...spec,
+    displacementT: d,
+    kg: (spec.displacementT * spec.kg - tr.massT * tr.z) / d,
+    troops: undefined,
+  };
 }
 
 /** A fire's water (`SimOptions.fireWater`). */
@@ -783,6 +808,10 @@ interface World {
     on: boolean;
     done: boolean;
   } | null;
+  /** The wave's blow (`spec.wave.blow`, physics), or null (none): its
+   *  terms for the run's variant, and once it has begun its start (real s)
+   *  and peak moment (N·m, + to starboard; null until then). */
+  blow: { terms: BlowTerms; t0: number; mPeak: number | null } | null;
   /** `capsized` has fired: shown time runs `capsizeScale` slower. */
   capsized: boolean;
   capsizeScale: number;
@@ -1900,6 +1929,18 @@ function buildWorld(
   const variant = opts.wave ?? "real";
   const storm = stormOf(spec, variant) ?? null;
   const peak = rulePeakDeg(spec, variant);
+  // A wave is the roll rule or the blow, never both or neither.
+  const wv = spec.wave;
+  if (
+    wv &&
+    (wv.blow
+      ? wv.peakDeg !== undefined || wv.rollS !== undefined
+      : wv.peakDeg === undefined || wv.rollS === undefined)
+  )
+    throw new Error(
+      `${spec.id}: a wave has the roll rule (peakDeg, rollS) or a blow`
+    );
+  const terms = blowTerms(spec, variant, spec.waterDensity ?? RHO);
   // Her storm's groups as given, a wave ship's rogue wave the last.
   const rawGroups = withWave(spec.storm, spec, variant)?.groups ?? [];
 
@@ -2028,6 +2069,7 @@ function buildWorld(
       peak === null
         ? null
         : { peak: peak * DEG, t0: 0, roll0: 0, on: false, done: false },
+    blow: terms ? { terms, t0: 0, mPeak: null } : null,
     capsized: false,
     capsizeScale: spec.capsizeTimeScale ?? 1,
     boxFlood:
@@ -2580,6 +2622,35 @@ function touched(w: World, b: Body): void {
   if (stern) once(w, "stern-lands", "stern-lands");
 }
 
+/**
+ * The wave's blow (`spec.wave.blow`, physics) on the whole hull over the
+ * step from real second `w.realT` to + dt: its moment averaged over the
+ * step (N·m, + to starboard), the triangle's exact integral over it
+ * (`blowImpulse`) over dt, so the angular impulse is the same at any
+ * step. Its peak is fixed the step it begins: her side in the band
+ * (`blowStruck`), the lever from G's height over the still sea and the
+ * group's direction off her heading then.
+ */
+function blowHeel(w: World, b: Body, dt: number): number {
+  const blow = w.blow as NonNullable<World["blow"]>;
+  const ta = w.realT;
+  if (blow.mPeak === null) {
+    const g = rogueOrWave(w);
+    if (!g || w.broken) return 0;
+    const t0 = waveStartT(g);
+    if (ta + dt <= t0) return 0;
+    blow.t0 = t0;
+    const struck = blowStruck(w.spec, blow.terms, (x, z) => earthZ(b, x, 0, z));
+    blow.mPeak = blowPeakMoment(
+      blow.terms,
+      struck,
+      earthOf(b, b.gx, b.gy, b.gz)[2],
+      b.yaw
+    );
+  }
+  return blowImpulse(blow.mPeak, blow.t0, blow.terms.tauS, ta, ta + dt) / dt;
+}
+
 /** Her rogue wave's group as the run has it (`spec.wave`), or null. */
 function rogueOrWave(w: World): WaveGroup | null {
   const g = rogueGroup(w.sea?.storm);
@@ -2610,11 +2681,12 @@ function stepWaveRule(w: World, b: Body, rollBefore: number, tEnd: number) {
     // Small steps from the wave on (her roll moves fast).
     w.fast = true;
   }
-  const r = ruleRoll(rule.roll0, rule.peak, rule.t0, wave.rollS, tEnd, ruleBuf);
+  const rollS = wave.rollS as number;
+  const r = ruleRoll(rule.roll0, rule.peak, rule.t0, rollS, tEnd, ruleBuf);
   const g = earthOf(b, b.gx, b.gy, b.gz);
   b.roll = r[0];
   b.wr = r[1];
-  if (tEnd >= rule.t0 + wave.rollS) {
+  if (tEnd >= rule.t0 + rollS) {
     b.roll = rule.peak;
     b.wr = 0;
     rule.on = false;
@@ -2622,7 +2694,7 @@ function stepWaveRule(w: World, b: Body, rollBefore: number, tEnd: number) {
   }
   placeAbout(b, [b.gx, b.gy, b.gz], g);
   updateBounds(b);
-  if (w.boxFlood.length > 0) floodBoxes(w, b, (tEnd - rule.t0) / wave.rollS);
+  if (w.boxFlood.length > 0) floodBoxes(w, b, (tEnd - rule.t0) / rollS);
 }
 
 /**
@@ -2969,6 +3041,11 @@ function step(w: World): void {
     w.blastAt = null;
     if (w.bodies.some((b) => b.mode === "float")) emit(w, "explosion");
   }
+  // Small steps from just before the wave's blow on (her roll moves fast).
+  if (w.blow && !w.fast) {
+    const g = rogueOrWave(w);
+    if (g && w.realT + SIM_STEP_S > waveStartT(g)) w.fast = true;
+  }
   const compressed = w.bodies.every((b) => b.mode !== "float");
   const dt = w.steady
     ? SIM_STEP_S
@@ -3069,7 +3146,8 @@ function step(w: World): void {
           w.sea,
           w.pumpDepth,
           (spec.heel?.wind ? windHeel(spec, b.yaw) : 0) +
-            (spec.heel?.muster ? musterHeel(spec, w.t) : 0),
+            (spec.heel?.muster ? musterHeel(spec, w.t) : 0) +
+            (w.blow && b.part === "whole" ? blowHeel(w, b, dt) : 0),
           hinge !== null
         );
         // Her stern still in the floe's hold (`iceGrip.sternHold`).
@@ -3605,9 +3683,10 @@ export function createSimRunner(
   shownOpenings: readonly RunOpening[],
   shownOpts: SimOptions = {}
 ): SimRunner {
-  // Lapse physics: her clock's inputs, the track re-timed (`lapseRun`).
+  // Lapse physics: her clock's inputs, the track re-timed (`lapseRun`);
+  // her people taken off first (`SimOptions.troops`).
   const { spec, openings, opts, shown } = lapseRun(
-    shownSpec,
+    shownOpts.troops === false ? withoutTroops(shownSpec) : shownSpec,
     shownOpenings,
     shownOpts
   );

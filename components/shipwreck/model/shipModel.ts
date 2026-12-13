@@ -335,7 +335,16 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                             ? stockholmRecipe(spec)
                                             : spec.id === "elizabeth"
                                               ? elizabethRecipe(spec, id)
-                                              : titanicRecipe(spec);
+                                              : spec.id === "mary"
+                                                ? // Her sister's recipe in
+                                                  // Cunard paint on her hull
+                                                  // and funnels until her own
+                                                  // (Task 2 of her plan).
+                                                  elizabethRecipe(
+                                                    spec,
+                                                    "cunard-1946"
+                                                  )
+                                                : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

@@ -2785,5 +2785,157 @@
   ],
   "fitzgerald/elizabeth/afloat/harbour-rest/40": [
     -126.883, 120, 290.904, 30, 2, 12
+  ],
+  "mary/mary/listing/establishing/2400": [
+    -88.032, 52, 308.628, 42.218, 1.908, 16.335
+  ],
+  "mary/mary/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -132.608, -0.73
+  ],
+  "mary/mary/afloat/lifeboat/2400": [
+    -370.283, 2.2, -225.026, 20.097, 28, 13.392
+  ],
+  "mary/mary/listing/wide-starboard/40": [
+    -87.926, 24, 487.005, 32.074, 6, 17.005
+  ],
+  "mary/mary/broken/break/2400": [45.247, 30, 374.633, 5.247, 4, 14.633],
+  "mary/mary/afloat/plunge/40": [-225.706, 2.2, -117.744, 20.097, 28, 13.392],
+  "mary/mary/listing/follow-bow/2400": [
+    29.979, -22.539, 175.84, 89.979, -12.539, 5.84
+  ],
+  "mary/mary/broken/wreck/40": [
+    11.798, -109.354, 176.548, 71.798, -99.354, 6.548
+  ],
+  "titanic/mary/afloat/establishing/2400": [
+    -92.389, 52.718, 307.48, 39.903, 6.17, 10.608
+  ],
+  "titanic/mary/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.357, 2.379
+  ],
+  "titanic/mary/broken/lifeboat/2400": [
+    -374.986, 2.2, -229.485, 15.072, 28, 13.358
+  ],
+  "titanic/mary/afloat/wide-starboard/40": [-91.88, 24.282, 489.364, 30, 6, 12],
+  "titanic/mary/listing/break/2400": [
+    46.406, 30.349, 387.097, 5.779, 7.746, 21.457
+  ],
+  "titanic/mary/broken/plunge/40": [
+    -228.144, 2.2, -120.523, 15.072, 28, 13.358
+  ],
+  "titanic/mary/afloat/follow-bow/2400": [
+    29.416, -13.83, 173.65, 89.416, -3.83, 3.65
+  ],
+  "titanic/mary/listing/wreck/40": [
+    29.979, -20.569, 175.84, 89.979, -10.569, 5.84
+  ],
+  "carpathia/mary/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.201, 10.611
+  ],
+  "carpathia/mary/afloat/along-hull/40": [
+    214.029, 8, 56.824, 144.871, 10, -4.144
+  ],
+  "carpathia/mary/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 28, 18.389
+  ],
+  "carpathia/mary/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "carpathia/mary/afloat/break/2400": [43.263, 30, 375.758, 3.263, 8, 15.758],
+  "carpathia/mary/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 28, 18.389
+  ],
+  "carpathia/mary/broken/follow-bow/2400": [
+    11.798, -105.554, 176.548, 71.798, -95.554, 6.548
+  ],
+  "carpathia/mary/afloat/wreck/40": [29.416, -12, 173.65, 89.416, -2, 3.65],
+  "concordia/mary/listing/establishing/2400": [
+    -132.99, 68.019, 409.516, 42.218, 5.588, 16.335
+  ],
+  "concordia/mary/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -128.928, -0.73
+  ],
+  "concordia/mary/afloat/lifeboat/2400": [
+    -505.028, 2.2, -307.318, 20.097, 28, 13.392
+  ],
+  "concordia/mary/listing/wide-starboard/40": [
+    -129.346, 30.213, 649.23, 32.074, 6, 17.005
+  ],
+  "concordia/mary/broken/break/2400": [
+    59.053, 38.974, 498.891, 5.247, 4, 14.633
+  ],
+  "concordia/mary/afloat/plunge/40": [
+    -310.548, 2.2, -163.007, 20.097, 28, 13.392
+  ],
+  "concordia/mary/listing/follow-bow/2400": [
+    29.979, -18.859, 175.84, 89.979, -8.859, 5.84
+  ],
+  "concordia/mary/broken/wreck/40": [
+    11.798, -105.674, 176.548, 71.798, -95.674, 6.548
+  ],
+  "normandie/mary/afloat/establishing/2400": [
+    -98.451, 54.862, 321.085, 39.903, 6, 10.608
+  ],
+  "normandie/mary/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -5.527, 2.379
+  ],
+  "normandie/mary/broken/lifeboat/2400": [
+    -392.861, 2.2, -240.614, 15.072, 28, 13.358
+  ],
+  "normandie/mary/afloat/wide-starboard/40": [
+    -97.465, 25.12, 511.24, 30, 6, 12
+  ],
+  "normandie/mary/listing/break/2400": [
+    48.267, 31.395, 403.853, 5.779, 7.576, 21.457
+  ],
+  "normandie/mary/broken/plunge/40": [
+    -239.289, 2.2, -126.658, 15.072, 28, 13.358
+  ],
+  "normandie/mary/afloat/follow-bow/2400": [
+    29.416, -14, 173.65, 89.416, -4, 3.65
+  ],
+  "normandie/mary/listing/wreck/40": [
+    29.979, -20.739, 175.84, 89.979, -10.739, 5.84
+  ],
+  "heritage/mary/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -56.501, 10.611
+  ],
+  "heritage/mary/afloat/along-hull/40": [
+    214.029, 13.7, 56.824, 144.871, 15.7, -4.144
+  ],
+  "heritage/mary/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 33.655, 18.389
+  ],
+  "heritage/mary/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "heritage/mary/afloat/break/2400": [43.263, 30, 375.758, 3.263, 13.7, 15.758],
+  "heritage/mary/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 33.655, 18.389
+  ],
+  "heritage/mary/broken/follow-bow/2400": [
+    11.798, -99.854, 176.548, 71.798, -89.854, 6.548
+  ],
+  "heritage/mary/afloat/wreck/40": [29.416, -6.3, 173.65, 89.416, 3.7, 3.65],
+  "fitzgerald/mary/listing/establishing/2400": [
+    -88.032, 52, 308.628, 42.218, 5.377, 16.335
+  ],
+  "fitzgerald/mary/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -129.139, -0.73
+  ],
+  "fitzgerald/mary/afloat/lifeboat/2400": [
+    -370.283, 2.2, -225.026, 20.097, 28, 13.392
+  ],
+  "fitzgerald/mary/listing/wide-starboard/40": [
+    -87.926, 24, 487.005, 32.074, 6, 17.005
+  ],
+  "fitzgerald/mary/broken/break/2400": [45.247, 30, 374.633, 5.247, 4, 14.633],
+  "fitzgerald/mary/afloat/plunge/40": [
+    -225.706, 2.2, -117.744, 20.097, 28, 13.392
+  ],
+  "fitzgerald/mary/listing/follow-bow/2400": [
+    29.979, -19.07, 175.84, 89.979, -9.07, 5.84
+  ],
+  "fitzgerald/mary/broken/wreck/40": [
+    11.798, -105.885, 176.548, 71.798, -95.885, 6.548
   ]
 }

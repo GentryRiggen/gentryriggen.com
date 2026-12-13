@@ -1,10 +1,10 @@
 import type { Opening, ShipSpec, StormSpec, WaveGroup } from "../ships/types";
-import { GRAV } from "./constants";
+import { GRAV, RHO } from "./constants";
 
 export { CAPSIZED_DEG } from "./constants";
 
 // Local bindings: global lookups are slow inside test sandboxes (vm).
-const { max, sqrt } = Math;
+const { abs, max, min, sin, sqrt } = Math;
 
 /**
  * The rogue wave (`ShipSpec.wave`, the Poseidon): a rule, not physics, for
@@ -15,6 +15,10 @@ const { max, sqrt } = Math;
  * her roll rate zeroed and physics owns her roll (sim README, "The wave").
  * The What-if variants: the real wave, a smaller one (its own height and
  * peak) and one from ahead (no rule: she rides over it).
+ *
+ * Or the blow (`wave.blow`, the Queen Mary): no rule at all; the breaking
+ * crest's slam on her side is a heeling moment in her roll equation
+ * (`blowTerms`, `blowPeakMoment`, `blowImpulse`; sim README, "The blow").
  */
 
 export type WaveVariant = "real" | "smaller" | "ahead";
@@ -58,8 +62,153 @@ export function rulePeakDeg(
   variant: WaveVariant
 ): number | null {
   const wave = spec.wave;
-  if (!wave || variant === "ahead") return null;
-  return variant === "smaller" ? wave.smaller.peakDeg : wave.peakDeg;
+  // A blow wave has no rule, ever: physics owns her roll.
+  if (!wave || variant === "ahead" || wave.blow) return null;
+  return (variant === "smaller" ? wave.smaller.peakDeg : wave.peakDeg) ?? null;
+}
+
+const DEG = Math.PI / 180;
+
+/**
+ * The blow of a variant's group (`wave.blow`): its pressure, band and
+ * timing; where it strikes her (`blowStruck`) and its lever are the run's
+ * at the blow. Null: no blow.
+ *
+ * c = g T / 2π (deep water, the group's period); η_b = crestRatio · H (the
+ * variant's height); the struck band λ η_b tall, from η_b (1 − λ) to η_b
+ * over the still sea, along min(L, LBP) of her side centred on midships;
+ * the slam's pressure ½ ρ C_s c² [GODA] [WO]; τ = λ η_b / c (the curl
+ * sweeping its own height).
+ */
+export interface BlowTerms {
+  /** ½ ρ C_s c² (Pa). */
+  pressurePa: number;
+  /** The band's foot and top over the still sea (m). */
+  zLo: number;
+  zHi: number;
+  /** The length of her side it strikes, min(L, LBP) (m). */
+  lengthM: number;
+  /** τ, how long it lasts (s). */
+  tauS: number;
+  /** The group's direction (rad, + toward port, from her heading at the
+   *  first event). */
+  dirRad: number;
+}
+
+export function blowTerms(
+  spec: ShipSpec,
+  variant: WaveVariant,
+  rho = RHO
+): BlowTerms | null {
+  const blow = spec.wave?.blow;
+  if (!blow) return null;
+  const g = waveGroupOf(spec, variant);
+  const c = (GRAV * g.periodS) / TWO_PI;
+  const crest = blow.crestRatio * g.heightM;
+  const band = blow.curl * crest;
+  return {
+    pressurePa: 0.5 * rho * blow.cs * c * c,
+    zLo: crest - band,
+    zHi: crest,
+    lengthM: min(blow.lengthM, spec.lbp),
+    tauS: band / c,
+    dirRad: g.dirDeg * DEG,
+  };
+}
+
+/** Stations along the struck length (`blowStruck`). */
+const STRUCK_STEPS = 60;
+
+/**
+ * Where the blow strikes her: her side within the band, along the struck
+ * length centred on midships (`terms.lengthM`). Her side at x stands from
+ * the keel to her deck edge (`sheerZ`) and up every superstructure box
+ * over x (from its `baseZ`, or the deck edge, to its `topZ`), set back or
+ * not; `earthZ(x, z)` gives a ship-frame point's height over the still
+ * sea at her pose. A crest breaking over a low ship strikes only what
+ * stands in the band (the rest is green water over her: not modelled).
+ * Returns the struck area (m²) and its centroid's height over the still
+ * sea (m).
+ */
+export function blowStruck(
+  spec: Pick<ShipSpec, "sheerZ" | "superstructure">,
+  terms: BlowTerms,
+  earthZ: (x: number, z: number) => number
+): { areaM2: number; midZ: number } {
+  const dx = terms.lengthM / STRUCK_STEPS;
+  let area = 0;
+  let moment = 0;
+  const spans: [number, number][] = [];
+  for (let i = 0; i < STRUCK_STEPS; i += 1) {
+    const x = -terms.lengthM / 2 + (i + 0.5) * dx;
+    const deck = spec.sheerZ(x);
+    spans.length = 0;
+    spans.push([earthZ(x, 0), earthZ(x, deck)]);
+    for (const s of spec.superstructure)
+      if (x >= s.fromX && x <= s.toX) {
+        const z0 = s.baseZ ?? deck;
+        spans.push([earthZ(x, z0), earthZ(x, max(z0, s.topZ))]);
+      }
+    // The union of her side's spans, clipped to the band.
+    spans.sort((a, b) => a[0] - b[0]);
+    let lo = -Infinity;
+    let hi = -Infinity;
+    const add = () => {
+      const a = max(lo, terms.zLo);
+      const b = min(hi, terms.zHi);
+      if (b > a) {
+        area += (b - a) * dx;
+        moment += ((b * b - a * a) / 2) * dx;
+      }
+    };
+    for (const [a, b] of spans) {
+      if (a > hi) {
+        add();
+        lo = a;
+        hi = b;
+      } else hi = max(hi, b);
+    }
+    add();
+  }
+  return { areaM2: area, midZ: area > 0 ? moment / area : 0 };
+}
+
+/**
+ * The blow's peak heeling moment (N·m, + to starboard) on a hull heading
+ * `yaw` (rad) whose centre of gravity is `zG` (m) over the still sea,
+ * struck over `struck` (`blowStruck`): pressure · area · (midZ − zG) ·
+ * sin β |sin β|, β the group's direction off her heading. It heels her
+ * away from where the wave comes from (a group travelling toward port
+ * heels her to port: negative); zero from ahead.
+ */
+export function blowPeakMoment(
+  terms: BlowTerms,
+  struck: { areaM2: number; midZ: number },
+  zG: number,
+  yaw: number
+): number {
+  const s = sin(terms.dirRad - yaw);
+  return -terms.pressurePa * struck.areaM2 * (struck.midZ - zG) * s * abs(s);
+}
+
+/**
+ * The blow's angular impulse (N·m·s) over [ta, tb]: the integral of its
+ * triangular moment, `mPeak` at `t0` falling linearly to 0 at t0 + τ.
+ * Exact for any step, so the whole blow is mPeak · τ / 2 however the run
+ * steps through it.
+ */
+export function blowImpulse(
+  mPeak: number,
+  t0: number,
+  tauS: number,
+  ta: number,
+  tb: number
+): number {
+  const upTo = (t: number) => {
+    const u = min(max(t - t0, 0), tauS);
+    return mPeak * (u - (u * u) / (2 * tauS));
+  };
+  return upTo(tb) - upTo(ta);
 }
 
 /** Smoothstep on [0, 1]: 3u² − 2u³ (zero slope at both ends). */
@@ -114,8 +263,11 @@ export function waveStartT(g: WaveGroup): number {
  * The share of the swell's ride she keeps at real time t (`waveRide`'s
  * component weight): 1 before her rogue wave, easing to 0 over `rollS`
  * from it (her ride is for a ship right way up; the rule owns her roll),
- * 0 after. 1 for any ship without one, and from ahead (the group is in
- * her ride). The sim and the scene both call this.
+ * 0 after. A blow wave (`wave.blow`): easing to 0 over `blow.fadeS` from
+ * the wave and back to 1 over it once the group has passed (`groupPassT`),
+ * so the kinematic ride never fights her big roll. 1 for any ship without
+ * one, and from ahead (the group is in her ride). The sim and the scene
+ * both call this.
  */
 export function swellFade(
   spec: ShipSpec,
@@ -126,7 +278,14 @@ export function swellFade(
   if (!wave) return 1;
   const g = rogueGroup(storm);
   if (!g) return 1;
-  return 1 - smoothstep((t - waveStartT(g)) / wave.rollS);
+  if (wave.blow) {
+    const fade = wave.blow.fadeS;
+    return max(
+      1 - smoothstep((t - waveStartT(g)) / fade),
+      smoothstep((t - groupPassT(g)) / fade)
+    );
+  }
+  return 1 - smoothstep((t - waveStartT(g)) / (wave.rollS as number));
 }
 
 /**
@@ -134,10 +293,15 @@ export function swellFade(
  * widths past her (at its group speed g/2ω), as `waves.ts` cuts it off.
  */
 export function groupPassed(g: WaveGroup, t: number): boolean {
+  return t > groupPassT(g);
+}
+
+/** When the group has passed her (real s): `groupPassed`'s threshold. */
+export function groupPassT(g: WaveGroup): number {
   const w = TWO_PI / g.periodS;
   const k = (w * w) / GRAV;
   const len = (g.count * (TWO_PI / k)) / FWHM_SIGMAS;
-  return t > g.t + (GROUP_CUTOFF * len) / (GRAV / (2 * w));
+  return g.t + (GROUP_CUTOFF * len) / (GRAV / (2 * w));
 }
 
 /** The What-if spots of a wave ship: `wave.spots`, aft to forward. */

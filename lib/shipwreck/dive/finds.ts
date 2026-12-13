@@ -1304,6 +1304,60 @@ const ELIZABETH: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Queen Mary never sank: the giant wave of 1942 rolled her far over
+ * and she came back upright, and today she is a hotel at Long Beach,
+ * California [maryW]. She dives only when a What if or another ship's
+ * story sinks her (the Carnival Triumph's pattern). Positions are in her
+ * spec's frame (mary.ts); the dive draws a marker at each until her model
+ * (Task 2) places them on its pieces. Every card says she never sank.
+ */
+const MARY: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "QUEEN MARY, on her bow.",
+    fact: "The real Queen Mary never sank. Today she is a hotel and museum at Long Beach, California.",
+    // High on her port bow (mary.ts: x 140, z 28; her side there about
+    // 7.5 m out).
+    where: { on: "hull", x: 140, y: 7.6, z: 28 },
+    look: "name",
+    source: S.maryW,
+  },
+  {
+    id: "funnels",
+    name: "Her funnels",
+    line: "Her three tall funnels, one behind another.",
+    fact: "She had three funnels, one more than her sister the Queen Elizabeth. The real ship never sank: she is a hotel at Long Beach today.",
+    // Over the first funnel's top (mary.ts funnels[0]: x 50, top 55.2 m).
+    where: { on: "hull", x: 50, y: 0, z: 56 },
+    look: "funnel",
+    source: S.maryW,
+  },
+  {
+    id: "propeller",
+    name: "A propeller",
+    line: "One of her four big propellers, under her back end.",
+    fact: "Her four propellers made her one of the fastest ships on the ocean: she won the Blue Riband for the fastest crossing. She never sank.",
+    // Her starboard outer hub, her sister's place (AP + 36 = −111, −11.6,
+    // 3.6: elizabethRecipe.ts).
+    where: { on: "hull", x: -111, y: -11.6, z: 3.6 },
+    look: "propeller",
+    source: S.maryW,
+  },
+  {
+    id: "anchor",
+    name: "Her anchor",
+    line: "Her big anchor, tucked in at her bow.",
+    fact: "In the war she carried soldiers, painted grey all over: sailors called her the Grey Ghost. She never sank.",
+    // Stem − 11 m (x 144.6), 3.6 m under her deck edge (z 28), her side
+    // there about 7 m out (her sister's anchor, elizabethRecipe.ts).
+    where: { on: "hull", x: 144.6, y: 7.1, z: 28 },
+    look: "anchor",
+    source: S.maryWhn,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1324,6 +1378,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   endurance: ENDURANCE,
   doria: DORIA,
   elizabeth: ELIZABETH,
+  mary: MARY,
 };
 
 const NONE: readonly DiveFind[] = [];
