@@ -54,6 +54,7 @@ import {
   earthZ,
   makeTrappedAir,
   placeAbout,
+  rollInertia,
   stepFloat,
   stepHinged,
   turnTo,
@@ -121,8 +122,9 @@ import {
   type BlowTerms,
   CAPSIZED_DEG,
   type WaveVariant,
-  blowImpulse,
-  blowPeakMoment,
+  type BlowAim,
+  blowAim,
+  blowStep,
   blowStruck,
   blowTerms,
   groupPassed,
@@ -811,7 +813,7 @@ interface World {
   /** The wave's blow (`spec.wave.blow`, physics), or null (none): its
    *  terms for the run's variant, and once it has begun its start (real s)
    *  and peak moment (N·m, + to starboard; null until then). */
-  blow: { terms: BlowTerms; t0: number; mPeak: number | null } | null;
+  blow: { terms: BlowTerms; t0: number; aim: BlowAim | null } | null;
   /** `capsized` has fired: shown time runs `capsizeScale` slower. */
   capsized: boolean;
   capsizeScale: number;
@@ -2069,7 +2071,7 @@ function buildWorld(
       peak === null
         ? null
         : { peak: peak * DEG, t0: 0, roll0: 0, on: false, done: false },
-    blow: terms ? { terms, t0: 0, mPeak: null } : null,
+    blow: terms ? { terms, t0: 0, aim: null } : null,
     capsized: false,
     capsizeScale: spec.capsizeTimeScale ?? 1,
     boxFlood:
@@ -2624,31 +2626,35 @@ function touched(w: World, b: Body): void {
 
 /**
  * The wave's blow (`spec.wave.blow`, physics) on the whole hull over the
- * step from real second `w.realT` to + dt: its moment averaged over the
- * step (N·m, + to starboard), the triangle's exact integral over it
- * (`blowImpulse`) over dt, so the angular impulse is the same at any
- * step. Its peak is fixed the step it begins: her side in the band
+ * step from real second `w.realT` to + dt: its angular impulse over the
+ * step (`blowStep`: the slam on her band's speed relative to the crest's,
+ * from her roll rate at the step's start, under Goda's triangle
+ * integrated exactly) over dt, as a moment (N·m, + to starboard). Where
+ * it strikes is fixed the step it begins: her side in the band
  * (`blowStruck`), the lever from G's height over the still sea and the
  * group's direction off her heading then.
  */
 function blowHeel(w: World, b: Body, dt: number): number {
   const blow = w.blow as NonNullable<World["blow"]>;
   const ta = w.realT;
-  if (blow.mPeak === null) {
+  if (blow.aim === null) {
     const g = rogueOrWave(w);
     if (!g || w.broken) return 0;
     const t0 = waveStartT(g);
     if (ta + dt <= t0) return 0;
     blow.t0 = t0;
     const struck = blowStruck(w.spec, blow.terms, (x, z) => earthZ(b, x, 0, z));
-    blow.mPeak = blowPeakMoment(
+    blow.aim = blowAim(
       blow.terms,
       struck,
       earthOf(b, b.gx, b.gy, b.gz)[2],
       b.yaw
     );
   }
-  return blowImpulse(blow.mPeak, blow.t0, blow.terms.tauS, ta, ta + dt) / dt;
+  const ir = rollInertia(b);
+  const t0 = blow.t0;
+  const tau = blow.terms.tauS;
+  return blowStep(blow.aim, ir, b.wr, t0, tau, ta, ta + dt) / dt;
 }
 
 /** Her rogue wave's group as the run has it (`spec.wave`), or null. */

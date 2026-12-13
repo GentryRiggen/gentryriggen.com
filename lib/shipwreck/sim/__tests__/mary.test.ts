@@ -140,12 +140,12 @@ describe("the Queen Mary's real run (R4–R6)", () => {
   const real = ride();
 
   it("heels far to port, rights herself and rides it out", () => {
-    // Her peak (the README's calibration: about 48° to port).
+    // Her peak (the README's calibration: about 39° to port).
     process.stdout.write(
       `Queen Mary: peak ${real.peakDeg.toFixed(1)}° ${real.peakAfterS.toFixed(1)} s after the wave; back within 5° ${real.backAfterS.toFixed(1)} s after it; ${real.outcome} at ${real.endT.toFixed(1)} s\n`
     );
-    expect(real.peakDeg).toBeLessThan(-40);
-    expect(real.peakDeg).toBeGreaterThan(-58);
+    expect(real.peakDeg).toBeLessThan(-30);
+    expect(real.peakDeg).toBeGreaterThan(-55);
     expect(real.peakAfterS).toBeGreaterThan(0);
     expect(real.peakAfterS).toBeLessThan(10);
     expect(real.backAfterS).toBeLessThan(90);
@@ -155,14 +155,16 @@ describe("the Queen Mary's real run (R4–R6)", () => {
     expect(real.endT).toBeLessThan(mary.endS!);
   });
 
-  it("without her soldiers, heels no further (R8)", () => {
+  it("heels about as far without her soldiers (R2: her inertia sets it)", () => {
+    // Not a What if (R8): lighter and stiffer, she heels a fraction of a
+    // degree less, as the blow's half second is too short for her
+    // stability to matter (README, her calibration).
     const light = ride({ troops: false });
     process.stdout.write(
       `Queen Mary, no soldiers: peak ${light.peakDeg.toFixed(1)}°\n`
     );
-    // Lighter and stiffer, she heels a little less (about 0.2°: the
-    // blow's impulse sets most of it, README).
     expect(Math.abs(light.peakDeg)).toBeLessThanOrEqual(Math.abs(real.peakDeg));
+    expect(Math.abs(real.peakDeg) - Math.abs(light.peakDeg)).toBeLessThan(2);
     expect(light.outcome).toBe("floated");
   });
 

@@ -345,6 +345,12 @@ export interface AgroundState {
 }
 
 /** Earth up in the ship frame. */
+/** Her roll inertia with the water's added share (kg·m²): the roll
+ *  equation's, and the wave's blow's (`blowStep`). */
+export function rollInertia(b: Pick<Body, "mass" | "beam">): number {
+  return b.mass * (ROLL_GYRATION * b.beam) ** 2 * (1 + ROLL_ADDED);
+}
+
 export function upOf(b: Body): [number, number, number] {
   const cp = cos(b.pitch);
   return [-sin(b.pitch), cp * sin(b.roll), cp * cos(b.roll)];
@@ -872,7 +878,7 @@ export function stepFloat(
   const mn = b.mass + strip * s2;
   const mt = b.mass + AXIAL_ADDED_MASS * rho * vol;
   const ipe = ip + strip * max(0, s2xx - 2 * gx * s2x + gx * gx * s2);
-  const ir = b.mass * (ROLL_GYRATION * b.beam) ** 2 * (1 + ROLL_ADDED);
+  const ir = rollInertia(b);
 
   // Linear damping from the waterplane's stiffness.
   const awp = lean > 0.3 ? ch / lean : 0;

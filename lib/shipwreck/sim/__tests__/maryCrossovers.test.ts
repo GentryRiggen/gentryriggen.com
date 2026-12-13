@@ -19,11 +19,14 @@ import { simulate } from "../run";
  * floor.
  *
  * In her wave every ship takes the blow (R4) on her own side within the
- * breaking band (`blowStruck`): the liners heel far and right themselves,
- * the low or small ships hardly feel it (the blow passes over their
- * sides), and the American Heritage, a 90 m riverboat with tall decks,
- * turns over. The Edmund Fitzgerald sinks of her own leaking hatches in
- * the gale, as in her own story.
+ * breaking band (`blowStruck`), with the slam on the band's speed
+ * relative to the crest's: the liners heel far and right themselves, the
+ * low or small ships hardly feel it (the blow passes over their sides),
+ * and the American Heritage, a 90 m riverboat with tall sealed decks,
+ * rolls past her beam ends (about 120°) and comes back. No ship rolls
+ * round: the relative speed bounds the blow's impulse. The Edmund
+ * Fitzgerald sinks of her own leaking hatches in the gale, as in her own
+ * story.
  */
 
 type Outcome = "floated" | "sank" | "aground" | "capsized";
@@ -62,7 +65,7 @@ const IN_HER_WAVE: Record<Exclude<ShipId, "mary">, Outcome> = {
   icon: "floated",
   legend: "floated",
   wonder: "floated",
-  heritage: "capsized", // the riverboat's tall side takes the blow
+  heritage: "floated", // past her beam ends and back
   asphalt: "floated",
   normandie: "floated",
   arizona: "floated",
@@ -106,6 +109,9 @@ describe("every other ship in her giant wave", () => {
     (ship) => {
       const { spec, tr } = play(ship, "mary");
       expect(tr.outcome).toBe(IN_HER_WAVE[ship as Exclude<ShipId, "mary">]);
+      // Never round and over: at most past her beam ends once.
+      for (const f of tr.frames)
+        expect(Math.abs(f.bodies[0].roll)).toBeLessThan(Math.PI * (5 / 6));
       // The story's blow, with her own hull taking it.
       expect(spec.wave?.blow).toBeDefined();
       expect(spec.realNight).toEqual([]);

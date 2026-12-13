@@ -29,7 +29,7 @@ checklist"); `git show --stat d11c2d1f` (Queen Elizabeth) and `50df8cf2`
 3. **Scene (R9).** The winter gale at day to dusk, the giant wave,
    cameras and shots, cues; perf case and budget. Screenshots.
 4. **Words and modes (R6, R8, R10–R12).** Captions, end card ("She made
-   it!") and the Long Beach epilogue, help, What if (soldiers, the wave),
+   it!") and the Long Beach epilogue, help, What if (the wave: real, smaller, from ahead),
    places, parent line, line-up (both Queens, label floor reworked), dive
    site and look-only finds. Screenshots.
 5. **Release.** e2e for her story and a What if; perf; version 1.48.0 and

@@ -283,13 +283,15 @@ export interface WaveGroup {
 /**
  * A breaking crest's blow on her side (`ShipSpec.wave.blow`, the Queen
  * Mary's; physics with stated inputs, sim README "The blow"): the slam of
- * a plunging breaker on a vertical face [GODA] [WO],
- * F = ½ ρ C_s c² · λ η_b · min(L, LBP), with c = g T / 2π (the group's
- * period) and η_b = `crestRatio` × H (the variant's height), as a heeling
- * moment about her centre of gravity (lever: the struck band's middle,
- * η_b (1 − λ/2) over the still sea, less G's height), times sin β |sin β|
- * (β the group's direction off her heading), triangular in time: full at
- * the group's arrival, gone after τ = λ η_b / c.
+ * a plunging breaker on a vertical face [GODA] [WO] on the relative
+ * normal speed squared, F = ½ ρ C_s v² · A while v > 0, with
+ * v = c |sin β| − her struck band's speed away from the crest (her roll
+ * rate × its lever about G), c = g T / 2π (the group's period), β the
+ * group's direction off her heading, and A her own side within the band
+ * from η_b (1 − λ) to η_b over the still sea (η_b = `crestRatio` × H, the
+ * variant's height) along min(L, LBP) (`blowStruck`). A heeling moment
+ * about her centre of gravity, triangular in time: full at the group's
+ * arrival, gone after τ = λ η_b / c (`blowStep`).
  */
 export interface WaveBlow {
   /** λ, the curling share of the breaking crest that strikes (0.46 for a

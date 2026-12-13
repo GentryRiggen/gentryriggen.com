@@ -18,7 +18,7 @@ const { abs, max, min, sin, sqrt } = Math;
  *
  * Or the blow (`wave.blow`, the Queen Mary): no rule at all; the breaking
  * crest's slam on her side is a heeling moment in her roll equation
- * (`blowTerms`, `blowPeakMoment`, `blowImpulse`; sim README, "The blow").
+ * (`blowTerms`, `blowAim`, `blowStep`; sim README, "The blow").
  */
 
 export type WaveVariant = "real" | "smaller" | "ahead";
@@ -81,8 +81,12 @@ const DEG = Math.PI / 180;
  * sweeping its own height).
  */
 export interface BlowTerms {
-  /** ½ ρ C_s c² (Pa). */
+  /** ½ ρ C_s c² (Pa): the slam on a side standing still, square on. */
   pressurePa: number;
+  /** ½ ρ C_s (Pa per (m/s)²): the slam per relative speed squared. */
+  slamPa: number;
+  /** c, the crest's speed (m/s). */
+  speedMps: number;
   /** The band's foot and top over the still sea (m). */
   zLo: number;
   zHi: number;
@@ -108,6 +112,8 @@ export function blowTerms(
   const band = blow.curl * crest;
   return {
     pressurePa: 0.5 * rho * blow.cs * c * c,
+    slamPa: 0.5 * rho * blow.cs,
+    speedMps: c,
     zLo: crest - band,
     zHi: crest,
     lengthM: min(blow.lengthM, spec.lbp),
@@ -174,12 +180,44 @@ export function blowStruck(
 }
 
 /**
- * The blow's peak heeling moment (N·m, + to starboard) on a hull heading
- * `yaw` (rad) whose centre of gravity is `zG` (m) over the still sea,
- * struck over `struck` (`blowStruck`): pressure · area · (midZ − zG) ·
- * sin β |sin β|, β the group's direction off her heading. It heels her
- * away from where the wave comes from (a group travelling toward port
- * heels her to port: negative); zero from ahead.
+ * How the blow meets her (`blowAim`): the slam per relative speed squared
+ * on her struck area (N per (m/s)²), the struck area's lever about G (m,
+ * ≥ 0), the way it turns her (−1 to port, +1 to starboard, 0 none) and
+ * the crest's speed normal to her side, c |sin β| (m/s).
+ */
+export interface BlowAim {
+  forcePerV2: number;
+  leverM: number;
+  dir: -1 | 0 | 1;
+  normalMps: number;
+}
+
+/**
+ * The blow on a hull heading `yaw` (rad) whose centre of gravity is `zG`
+ * (m) over the still sea, struck over `struck` (`blowStruck`), β the
+ * group's direction off her heading. It heels her away from where the
+ * wave comes from (a group travelling toward port heels her to port).
+ */
+export function blowAim(
+  terms: BlowTerms,
+  struck: { areaM2: number; midZ: number },
+  zG: number,
+  yaw: number
+): BlowAim {
+  const s = sin(terms.dirRad - yaw);
+  const lever = struck.midZ - zG;
+  const turn = -Math.sign(s) * Math.sign(lever);
+  return {
+    forcePerV2: terms.slamPa * struck.areaM2,
+    leverM: abs(lever),
+    dir: struck.areaM2 > 0 && turn !== 0 ? (turn as -1 | 1) : 0,
+    normalMps: terms.speedMps * abs(s),
+  };
+}
+
+/**
+ * The blow's peak heeling moment (N·m, + to starboard) on a side standing
+ * still (her roll rate 0): ½ ρ C_s (c sin β)² · area · lever.
  */
 export function blowPeakMoment(
   terms: BlowTerms,
@@ -187,8 +225,39 @@ export function blowPeakMoment(
   zG: number,
   yaw: number
 ): number {
-  const s = sin(terms.dirRad - yaw);
-  return -terms.pressurePa * struck.areaM2 * (struck.midZ - zG) * s * abs(s);
+  const a = blowAim(terms, struck, zG, yaw);
+  return a.dir * a.forcePerV2 * a.normalMps ** 2 * a.leverM;
+}
+
+/**
+ * The blow's angular impulse (N·m·s, + to starboard) over [ta, tb] on a
+ * hull of roll inertia `ir` (kg·m²) rolling at `wr` (rad/s) at ta: the
+ * slam goes with the relative normal speed squared, v = c |sin β| − her
+ * struck band's own speed away from the crest (her roll rate × the
+ * band's lever about G; the sim has no sway), F = ½ ρ C_s v² · area while
+ * v > 0, under Goda's triangle e(t) (`blowImpulse` with a peak of 1). The
+ * blow alone over the step: dv/dt = −(F/v²) (lever² / ir) e(t) v², so
+ * 1/v grows by K ∫e, K = (F/v²) · lever² / ir, exact for any step from
+ * her rate at its start (her other moments act through the step as
+ * always). v never reaches 0: her band never outruns the crest.
+ */
+export function blowStep(
+  aim: BlowAim,
+  ir: number,
+  wr: number,
+  t0: number,
+  tauS: number,
+  ta: number,
+  tb: number
+): number {
+  if (aim.dir === 0 || aim.leverM === 0) return 0;
+  const va = aim.normalMps - aim.dir * wr * aim.leverM;
+  if (va <= 0) return 0;
+  const k = (aim.forcePerV2 * aim.leverM * aim.leverM) / ir;
+  const e = blowImpulse(1, t0, tauS, ta, tb);
+  if (e <= 0) return 0;
+  const vb = va / (1 + va * k * e);
+  return (aim.dir * ir * (va - vb)) / aim.leverM;
 }
 
 /**
