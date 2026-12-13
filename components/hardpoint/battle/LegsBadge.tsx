@@ -22,8 +22,8 @@ interface LegsBadgeProps {
 }
 
 /**
- * "LEGS" next to a card's upgrade pips: this mech may step one slot a turn.
- * Decorative: the card's label says it in words.
+ * "LEGS" between a card's stats: this mech (a Strider) may step one slot a
+ * turn. Decorative: the card's label says it in words.
  */
 export default function LegsBadge({ className = "" }: LegsBadgeProps) {
   return (

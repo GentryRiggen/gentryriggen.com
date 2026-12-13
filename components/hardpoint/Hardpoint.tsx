@@ -6,154 +6,87 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { apply } from "@/lib/hardpoint/battle/engine";
 import { randomSeed } from "@/lib/hardpoint/battle/rng";
-import type { BattleState, Side } from "@/lib/hardpoint/battle/types";
-import {
-  chooseNode,
-  currentNode,
-  finishBattle,
-  foeAt,
-  greedyDepot,
-  greedyEventChoice,
-  greedyModulePick,
-  greedyNode,
-  greedyPick,
-  isBetterRun,
-  leaveEvent,
-  newRun,
-  recordOf,
-  takeDepot,
-  takeModule,
-  takeReward,
-} from "@/lib/hardpoint/run/run";
-import { type EventId, chooseEvent } from "@/lib/hardpoint/run/events";
-import { isFight, reachableNodes } from "@/lib/hardpoint/run/map";
-import type { ModuleId } from "@/lib/hardpoint/run/modules";
-import { introLine, type Trigger } from "@/lib/hardpoint/run/chatter";
 import type {
-  DepotChoice,
-  RewardPick as Pick,
-  RunState,
-} from "@/lib/hardpoint/run/types";
-import type { SaveData } from "@/lib/hardpoint/save";
+  Action,
+  BattleState,
+  CardId,
+  Side,
+} from "@/lib/hardpoint/battle/types";
+import { introLine, type Trigger } from "@/lib/hardpoint/commander/chatter";
+import {
+  type CommanderId,
+  commanderById,
+} from "@/lib/hardpoint/commander/commanders";
+import { isDeckValid } from "@/lib/hardpoint/deck/rules";
+import { type Match, startMatch, withResult } from "@/lib/hardpoint/match";
+import type { DeckSlot, SaveData } from "@/lib/hardpoint/save";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
 import CommanderEntrance from "./commander/CommanderEntrance";
-import { hpDisplay } from "./fonts";
 import PortraitGallery from "./commander/PortraitGallery";
+import DeckEditor from "./deck/DeckEditor";
+import DeckSlots from "./deck/DeckSlots";
+import { hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
-import ConfirmDialog from "./run/ConfirmDialog";
-import DeckSheet from "./run/DeckSheet";
-import DepotScreen from "./run/DepotScreen";
-import EventScreen from "./run/EventScreen";
-import ModulePick from "./run/ModulePick";
-import RewardPick from "./run/RewardPick";
-import RunMap from "./run/RunMap";
-import RunSummary from "./run/RunSummary";
+import BattleSetup from "./menu/BattleSetup";
+import ConfirmDialog from "./menu/ConfirmDialog";
+import TitleScreen from "./menu/TitleScreen";
 import TabLocked from "./TabLocked";
-import TitleScreen from "./run/TitleScreen";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
 
-/** A run moved on: a finished run also updates the best run and the counts. */
-function withRun(save: SaveData, run: RunState | null): SaveData {
-  const isEnding =
-    run?.phase === "over" && save.run?.phase !== "over" && run.result;
-  if (!run || !isEnding) return { ...save, run };
-  const record = recordOf(run);
+type Screen = "title" | "decks" | "edit" | "setup" | "battle";
+
+/**
+ * The battle in progress is over: the result goes on your totals, your
+ * record against that commander and the deck slot you brought, and the
+ * battle is cleared.
+ */
+function withMatchResult(save: SaveData, isWin: boolean): SaveData {
+  const match = save.match;
+  if (!match) return save;
+  const decks = save.decks.map((deck, i) =>
+    i === match.slot
+      ? { ...deck, record: withResult(deck.record, isWin) }
+      : deck
+  );
   return {
     ...save,
-    run,
-    best: isBetterRun(record, save.best) ? record : save.best,
-    runsWon: save.runsWon + (record.won ? 1 : 0),
+    stats: {
+      ...save.stats,
+      wins: save.stats.wins + (isWin ? 1 : 0),
+      losses: save.stats.losses + (isWin ? 0 : 1),
+    },
+    vs: {
+      ...save.vs,
+      [match.commander]: withResult(save.vs[match.commander], isWin),
+    },
+    decks,
+    match: null,
   };
 }
 
-/**
- * On the map, takes the first next stop that is a fight (test hooks only):
- * the run in battle, or as it was if no fight is in reach.
- */
-function enterFight(run: RunState): RunState {
-  if (run.phase !== "map") return run;
-  const row = run.map.rows[run.path.length];
-  const index = reachableNodes(run.map, run.path).find(
-    (i) => row && isFight(row[i].kind)
-  );
-  return index === undefined ? run : chooseNode(run, index);
-}
-
-/**
- * On the map, makes the first next stop `kind` (an event `event`) and
- * takes it (test hooks only, for screenshots of each screen).
- */
-function enterAs(
-  run: RunState,
-  kind: "depot" | "event" | "cache",
-  event: EventId = "wreck"
-): RunState {
-  if (run.phase !== "map") return run;
-  const row = run.path.length;
-  const index = reachableNodes(run.map, run.path)[0];
-  if (index === undefined) return run;
-  const rows = run.map.rows.map((r, i) =>
-    i === row
-      ? r.map((node, j) =>
-          j === index
-            ? kind === "event"
-              ? { kind, next: node.next, event }
-              : { kind, next: node.next }
-            : node
-        )
-      : r
-  );
-  return chooseNode({ ...run, map: { ...run.map, rows } }, index);
-}
-
-/**
- * One step of a run played for you (test hooks only): greedy picks, and
- * every fight won.
- */
-function autoStep(run: RunState): RunState {
-  switch (run.phase) {
-    case "map":
-      return chooseNode(run, greedyNode(run));
-    case "battle":
-      return forceEnd(run, "player");
-    case "reward":
-      return takeReward(run, greedyPick(run));
-    case "module": {
-      const id = greedyModulePick(run);
-      return id ? takeModule(run, id) : { ...run, phase: "map" };
-    }
-    case "depot":
-      return takeDepot(run, greedyDepot(run));
-    case "event":
-      return leaveEvent(
-        run.event?.outcome ? run : chooseEvent(run, greedyEventChoice(run))
-      );
-    default:
-      return run;
+/** Your selected deck if it can play, else your first one that can. */
+function readyDeck(save: SaveData): number | null {
+  if (isDeckValid(save.decks[save.selectedDeck]?.cards ?? [])) {
+    return save.selectedDeck;
   }
+  const index = save.decks.findIndex((d) => isDeckValid(d.cards));
+  return index < 0 ? null : index;
 }
 
 /**
- * The battle in progress (entered from the map if need be), its loser's
- * Walker at 0 but not yet finished: the end scene plays (test hooks only).
+ * The battle in progress with `winner`'s opponent's Walker at 0 but not yet
+ * finished: the end scene plays (test hooks only).
  */
-function endedBattle(run: RunState, winner: Side): RunState | null {
-  const started = enterFight(run);
-  if (started.phase !== "battle" || !started.battle) return null;
-  const battle = JSON.parse(JSON.stringify(started.battle)) as BattleState;
+function endedMatch(match: Match, winner: Side): Match {
+  const battle = JSON.parse(JSON.stringify(match.battle)) as BattleState;
   const loser = winner === "player" ? "enemy" : "player";
   battle.sides[loser].walker = 0;
   battle.winner = winner;
-  return { ...started, battle };
-}
-
-/** The battle in progress, ended for `winner` (test hooks only). */
-function forceEnd(run: RunState, winner: Side): RunState {
-  const ended = endedBattle(run, winner);
-  return ended ? finishBattle(ended) : run;
+  return { ...match, battle };
 }
 
 export default function Hardpoint() {
@@ -163,18 +96,22 @@ export default function Hardpoint() {
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
     saveNow: persist,
   });
-  /** "title", "run", or null: decide from the save (resume a run). */
-  const [screen, setScreen] = useState<"title" | "run" | null>(null);
-  const [isDeckOpen, setIsDeckOpen] = useState(false);
-  const [isConfirmingAbandon, setIsConfirmingAbandon] = useState(false);
+  const [screen, setScreen] = useState<Screen>("title");
+  /** The deck slot open in the editor. */
+  const [editing, setEditing] = useState(0);
+  /** Where the deck list's Back goes. */
+  const [decksBack, setDecksBack] = useState<"title" | "setup">("title");
+  /** Who you just fought: picked already when you come back to the picker. */
+  const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
+  const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
   /** Every portrait in every expression (test hooks only). */
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   /**
-   * The battle whose commander is making their entrance (it shows when you
-   * tap Fight, not when a battle resumes after a reload).
+   * The commander is making their entrance: it shows when you tap Fight,
+   * not when a battle resumes after a reload.
    */
-  const [entranceStage, setEntranceStage] = useState<number | null>(null);
+  const [isEntranceOn, setIsEntranceOn] = useState(false);
   /** Test hooks: a line to say now. */
   const [forcedLine, setForcedLine] = useState<{
     trigger: Trigger;
@@ -185,12 +122,9 @@ export default function Hardpoint() {
 
   useVisibilityPause({ onPersist: persist });
 
-  const run = save.run;
-  const isRunScreen = screen === "run" || (screen === null && !!run);
-  /** The update pill would cover END TURN and the hand: it waits. */
-  const isInBattle = isRunScreen && run?.phase === "battle";
-  const isEntranceShown =
-    isInBattle && run !== null && entranceStage === run.stage;
+  const match = save.match;
+  const isInBattle = screen === "battle" && match !== null;
+  const isEntranceShown = isInBattle && isEntranceOn;
   /** The guide opens by itself once, over the first battle (after the entrance). */
   const isHowToShown =
     isHowToOpen ||
@@ -207,307 +141,284 @@ export default function Hardpoint() {
     }
   }, [commit]);
 
-  const setRun = useCallback(
-    (next: RunState | null) => {
-      commit(withRun(currentHardpointSave(), next));
+  const toggleSetting = useCallback(
+    (key: "isQuickEnemy" | "isChatterOn") => {
+      const current = currentHardpointSave();
+      commit({
+        ...current,
+        settings: { ...current.settings, [key]: !current.settings[key] },
+      });
     },
     [commit]
   );
 
-  const handleNewRun = useCallback(() => {
+  const openSetup = useCallback(() => {
     const current = currentHardpointSave();
-    commit({
-      ...current,
-      runsStarted: current.runsStarted + 1,
-      run: newRun(randomSeed()),
-    });
-    setIsDeckOpen(false);
-    setScreen("run");
+    const ready = readyDeck(current);
+    if (ready !== null && ready !== current.selectedDeck) {
+      commit({ ...current, selectedDeck: ready });
+    }
+    setScreen("setup");
   }, [commit]);
+
+  const openDecks = useCallback((back: "title" | "setup") => {
+    setDecksBack(back);
+    setScreen("decks");
+  }, []);
+
+  const handleSelectDeck = useCallback(
+    (slot: number) => {
+      commit({ ...currentHardpointSave(), selectedDeck: slot });
+    },
+    [commit]
+  );
+
+  const handleSaveDeck = useCallback(
+    (deck: DeckSlot) => {
+      const current = currentHardpointSave();
+      commit({
+        ...current,
+        decks: current.decks.map((d, i) => (i === editing ? deck : d)),
+      });
+      setScreen("decks");
+    },
+    [commit, editing]
+  );
+
+  /** Starts a battle: your selected deck against `commander`, entrance first. */
+  const startBattle = useCallback(
+    (
+      commander: CommanderId,
+      seed = randomSeed(),
+      slot?: number,
+      deckOverride?: readonly CardId[]
+    ) => {
+      const current = currentHardpointSave();
+      const at = slot ?? current.selectedDeck;
+      const deck = deckOverride ?? current.decks[at]?.cards;
+      if (!deck || (!deckOverride && !isDeckValid(deck))) return false;
+      commit({
+        ...current,
+        selectedDeck: at,
+        match: startMatch(seed, commander, at, deck),
+      });
+      setLastOpponent(commander);
+      setBattleKey((k) => k + 1);
+      setScreen("battle");
+      return true;
+    },
+    [commit]
+  );
+
+  const handleFight = useCallback(
+    (commander: CommanderId) => {
+      if (startBattle(commander)) setIsEntranceOn(true);
+    },
+    [startBattle]
+  );
 
   const handleBattleState = useCallback(
     (battle: BattleState) => {
       const current = currentHardpointSave();
-      if (current.run?.phase !== "battle") return;
-      commit({ ...current, run: { ...current.run, battle } }, true);
+      if (!current.match) return;
+      commit({ ...current, match: { ...current.match, battle } }, true);
     },
     [commit]
   );
 
   const handleBattleDone = useCallback(
     (battle: BattleState) => {
-      const current = currentHardpointSave().run;
-      if (current?.phase !== "battle") return;
-      setRun(finishBattle({ ...current, battle }));
+      const current = currentHardpointSave();
+      if (!current.match) return;
+      setLastOpponent(current.match.commander);
+      commit(withMatchResult(current, battle.winner === "player"));
+      setIsEntranceOn(false);
+      setScreen("setup");
     },
-    [setRun]
+    [commit]
   );
 
-  const handleTakeReward = useCallback(
-    (pick: Pick) => {
-      const current = currentHardpointSave().run;
-      if (current) setRun(takeReward(current, pick));
+  /** Giving up counts as a loss (a battle already won still counts as won). */
+  const handleForfeit = useCallback(() => {
+    setIsConfirmingForfeit(false);
+    const current = currentHardpointSave();
+    if (!current.match) return;
+    setLastOpponent(current.match.commander);
+    commit(withMatchResult(current, current.match.battle.winner === "player"));
+  }, [commit]);
+
+  /** Test hooks: swaps the battle in progress and remounts the board. */
+  const replaceMatch = useCallback(
+    (next: Match) => {
+      setIsEntranceOn(false);
+      setBattleKey((k) => k + 1);
+      commit({ ...currentHardpointSave(), match: next });
+      setScreen("battle");
     },
-    [setRun]
+    [commit]
   );
-
-  const handleTakeModule = useCallback(
-    (id: ModuleId) => {
-      const current = currentHardpointSave().run;
-      if (current) setRun(takeModule(current, id));
-    },
-    [setRun]
-  );
-
-  /** Into the next stop: a fight starts with its commander's entrance. */
-  const handleGo = useCallback(
-    (index: number) => {
-      const current = currentHardpointSave().run;
-      if (!current) return;
-      const next = chooseNode(current, index);
-      setRun(next);
-      if (next.phase === "battle") setEntranceStage(next.stage);
-    },
-    [setRun]
-  );
-
-  const handleEventChoice = useCallback(
-    (index: number) => {
-      const current = currentHardpointSave().run;
-      if (current) setRun(chooseEvent(current, index));
-    },
-    [setRun]
-  );
-
-  const handleLeaveEvent = useCallback(() => {
-    const current = currentHardpointSave().run;
-    if (!current) return;
-    const next = leaveEvent(current);
-    setRun(next);
-    if (next.phase === "battle") setEntranceStage(next.stage);
-  }, [setRun]);
-
-  const handleDepot = useCallback(
-    (choice: DepotChoice) => {
-      const current = currentHardpointSave().run;
-      if (current) setRun(takeDepot(current, choice));
-    },
-    [setRun]
-  );
-
-  const handleToTitle = useCallback(() => {
-    // A finished run is done with once you leave its summary.
-    if (currentHardpointSave().run?.phase === "over") setRun(null);
-    setIsDeckOpen(false);
-    setScreen("title");
-  }, [setRun]);
 
   useEffect(
     () =>
       createTestHooks("__hardpoint", {
         getSave: () => currentHardpointSave(),
-        getRun: () => currentHardpointSave().run,
-        getState: () => currentHardpointSave().run?.battle ?? null,
+        getState: () => currentHardpointSave().match?.battle ?? null,
         /**
-         * Starts a run from a fixed seed, on its map (the starter module
-         * pick skipped; `pick` keeps it).
+         * Starts a battle from a fixed seed (no entrance): deck slot `slot`
+         * (the selected one by default), or `deck` as given (any cards).
          */
-        newRun: (seed: number, pick = false) => {
-          const run = newRun(seed);
-          commit({
-            ...currentHardpointSave(),
-            run: pick ? run : { ...run, phase: "map", moduleOffer: null },
-          });
-          setScreen("run");
+        startBattle: (
+          seed: number,
+          commander: CommanderId = "brix",
+          slot?: number,
+          deck?: CardId[]
+        ) => {
+          setIsEntranceOn(false);
+          return startBattle(commander, seed, slot, deck);
         },
-        /** Takes next stop `index` on the map. */
-        pickNode: (index: number) => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(chooseNode(current, index));
+        /** Plays `actions` for whoever's turn it is, then shows the board. */
+        play: (actions: Action[]) => {
+          const current = currentHardpointSave().match;
+          if (!current) return;
+          let battle = current.battle;
+          for (const action of actions) battle = apply(battle, action).state;
+          replaceMatch({ ...current, battle });
         },
-        /** Plays on for you (greedy, every fight won) until `rows` rows are done. */
-        advance: (rows: number) => {
-          let current = currentHardpointSave().run;
-          for (let guard = 0; current && guard < 60; guard += 1) {
-            if (current.phase === "over") break;
-            if (current.stage >= rows && current.phase === "map") break;
-            current = autoStep(current);
-          }
-          if (current) setRun(current);
-        },
-        /** Makes the next stop event `id` and goes there. */
-        showEvent: (id: EventId = "wreck") => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(enterAs(current, "event", id));
-        },
-        /** Makes the next stop a depot and goes there. */
-        showDepot: () => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(enterAs(current, "depot"));
-        },
-        /** Makes the next stop a supply cache and opens it. */
-        showCache: () => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(enterAs(current, "cache"));
-        },
-        /** Takes event choice `index`. */
-        eventChoice: (index: number) => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(chooseEvent(current, index));
-        },
-        /** Wins the current battle (entering one from the map): reward or victory. */
+        /** Ends the battle in progress and goes back to the picker. */
         winBattle: () => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(forceEnd(current, "player"));
+          const current = currentHardpointSave();
+          if (!current.match) return;
+          setLastOpponent(current.match.commander);
+          commit(withMatchResult(current, true));
+          setScreen("setup");
         },
         loseBattle: () => {
-          const current = currentHardpointSave().run;
-          if (current) setRun(forceEnd(current, "enemy"));
+          const current = currentHardpointSave();
+          if (!current.match) return;
+          setLastOpponent(current.match.commander);
+          commit(withMatchResult(current, false));
+          setScreen("setup");
         },
-        /** Takes reward `index` (a recruit takes its first unit). */
-        takeReward: (index: number) => {
-          const current = currentHardpointSave().run;
-          const reward = current?.rewards?.[index];
-          if (!current || !reward) return;
-          const unit = reward.kind === "recruit" ? reward.units[0] : undefined;
-          setRun(takeReward(current, { index, unit }));
-        },
-        /** Fits module `index` of the pick on offer. */
-        takeModule: (index = 0) => {
-          const current = currentHardpointSave().run;
-          const id = current?.moduleOffer?.[index];
-          if (current && id) setRun(takeModule(current, id));
-        },
-        setRun: (next: RunState | null) => setRun(next),
-        /** The current commander's entrance (starting the battle if need be). */
-        showEntrance: () => {
-          const current = currentHardpointSave().run;
-          if (!current) return;
-          const started = enterFight(current);
-          if (started.phase !== "battle") return;
-          setRun(started);
-          setEntranceStage(started.stage);
+        /** The commander's entrance (starting a battle if need be). */
+        showEntrance: (commander: CommanderId = "brix") => {
+          if (!currentHardpointSave().match) startBattle(commander, 1);
+          setScreen("battle");
+          setIsEntranceOn(true);
         },
         /** The commander says a line for `trigger` now. */
         say: (trigger: Trigger = "idle") =>
           setForcedLine((f) => ({ trigger, n: (f?.n ?? 0) + 1 })),
         /** Their Walker at 0: the blast and the defeat scene. */
         defeatScene: () => {
-          const current = currentHardpointSave().run;
-          const ended = current && endedBattle(current, "player");
-          if (!ended) return;
-          setEntranceStage(null);
-          setBattleKey((k) => k + 1);
-          setRun(ended);
+          const current = currentHardpointSave().match;
+          if (current) replaceMatch(endedMatch(current, "player"));
         },
         /** Your Walker at 0: they gloat. */
         gloatScene: () => {
-          const current = currentHardpointSave().run;
-          const ended = current && endedBattle(current, "enemy");
-          if (!ended) return;
-          setEntranceStage(null);
-          setBattleKey((k) => k + 1);
-          setRun(ended);
+          const current = currentHardpointSave().match;
+          if (current) replaceMatch(endedMatch(current, "enemy"));
         },
-        openDeck: () => setIsDeckOpen(true),
+        openSetup: () => openSetup(),
+        openDecks: () => openDecks("title"),
+        editDeck: (slot = 0) => {
+          setEditing(slot);
+          setScreen("edit");
+        },
         openHowTo: () => setIsHowToOpen(true),
         showPortraits: () => setIsGalleryOpen(true),
       }),
-    [commit, setRun]
+    [commit, openDecks, openSetup, replaceMatch, startBattle]
   );
 
-  const renderRun = (current: RunState) => {
-    switch (current.phase) {
-      case "map":
-        return (
-          <RunMap
-            key={`${current.seed}-${current.stage}`}
-            run={current}
-            onGo={handleGo}
-            onViewDeck={() => setIsDeckOpen(true)}
-            onTitle={handleToTitle}
+  const renderScreen = () => {
+    if (screen === "battle" && match) {
+      const commander = commanderById(match.commander);
+      return (
+        <>
+          <Battle
+            key={`${epoch}-${battleKey}`}
+            initial={match.battle}
+            enemyName={commander.name}
+            commander={commander}
+            isChatterOn={save.settings.isChatterOn}
+            forcedLine={forcedLine}
+            isQuickEnemy={save.settings.isQuickEnemy}
+            doneLabel="Back to battles"
+            onDone={handleBattleDone}
+            onState={handleBattleState}
+            isPaused={isHowToShown || isEntranceShown}
+            onHelp={() => setIsHowToOpen(true)}
           />
-        );
-      case "event":
-        return (
-          <EventScreen
-            key={`${current.seed}-${current.stage}-event`}
-            run={current}
-            onChoose={handleEventChoice}
-            onContinue={handleLeaveEvent}
-          />
-        );
-      case "depot":
-        return (
-          <DepotScreen
-            key={`${current.seed}-${current.stage}-depot`}
-            run={current}
-            onTake={handleDepot}
-          />
-        );
-      case "battle": {
-        const battle = current.battle;
-        if (!battle) return null;
-        const commander = foeAt(current);
-        const isLast = currentNode(current)?.kind === "boss";
-        return (
-          <>
-            <Battle
-              key={`${current.seed}-${current.stage}-${epoch}-${battleKey}`}
-              initial={battle}
-              enemyName={commander.name}
+          {isEntranceShown && (
+            <CommanderEntrance
+              key={`${match.commander}-${battleKey}`}
               commander={commander}
-              isChatterOn={save.settings.isChatterOn}
-              forcedLine={forcedLine}
-              modules={current.modules}
-              isQuickEnemy={save.settings.isQuickEnemy}
-              doneLabel={
-                battle.winner === "player"
-                  ? isLast
-                    ? "Finish the run"
-                    : "Pick a reward"
-                  : "See your run"
-              }
-              onDone={handleBattleDone}
-              onState={handleBattleState}
-              isPaused={isHowToShown || isEntranceShown}
-              onHelp={() => setIsHowToOpen(true)}
+              line={introLine(commander, match.battle.seed)}
+              onDone={() => setIsEntranceOn(false)}
             />
-            {isEntranceShown && (
-              <CommanderEntrance
-                key={current.stage}
-                commander={commander}
-                stage={current.stage}
-                line={introLine(commander, battle.seed)}
-                onDone={() => setEntranceStage(null)}
-              />
-            )}
-          </>
+          )}
+        </>
+      );
+    }
+    switch (screen) {
+      case "decks":
+        return (
+          <DeckSlots
+            decks={save.decks}
+            onEdit={(slot) => {
+              setEditing(slot);
+              setScreen("edit");
+            }}
+            onBack={() =>
+              decksBack === "setup" ? openSetup() : setScreen("title")
+            }
+          />
+        );
+      case "edit": {
+        const deck = save.decks[editing];
+        if (!deck) return null;
+        return (
+          <DeckEditor
+            key={editing}
+            deck={deck}
+            fallbackName={`Deck ${editing + 1}`}
+            onSave={handleSaveDeck}
+            onCancel={() => setScreen("decks")}
+          />
         );
       }
-      case "reward":
+      case "setup":
         return (
-          <RewardPick
-            key={`${current.seed}-${current.stage}`}
-            run={current}
-            onTake={handleTakeReward}
+          <BattleSetup
+            decks={save.decks}
+            selectedDeck={save.selectedDeck}
+            vs={save.vs}
+            lastOpponent={lastOpponent}
+            onSelectDeck={handleSelectDeck}
+            onFight={handleFight}
+            onEditDecks={() => openDecks("setup")}
+            onBack={() => setScreen("title")}
           />
         );
-      case "module":
+      default:
         return (
-          <ModulePick
-            key={`${current.seed}-${current.stage}-module`}
-            run={current}
-            onTake={handleTakeModule}
-          />
-        );
-      case "over":
-        return (
-          <RunSummary
-            run={current}
-            best={save.best}
-            onNewRun={handleNewRun}
-            onTitle={handleToTitle}
+          <TitleScreen
+            isLoaded={isLoaded}
+            foe={match ? commanderById(match.commander) : null}
+            stats={save.stats}
+            notice={notice}
+            isQuickEnemy={save.settings.isQuickEnemy}
+            isChatterOn={save.settings.isChatterOn}
+            onBattle={openSetup}
+            onDecks={() => openDecks("title")}
+            onContinue={() => {
+              setIsEntranceOn(false);
+              setScreen("battle");
+            }}
+            onForfeit={() => setIsConfirmingForfeit(true)}
+            onHowTo={() => setIsHowToOpen(true)}
+            onToggleChatter={() => toggleSetting("isChatterOn")}
+            onToggleQuick={() => toggleSetting("isQuickEnemy")}
           />
         );
     }
@@ -518,62 +429,19 @@ export default function Hardpoint() {
       className={`${hpDisplay.variable} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
-      {isLocked ? (
-        <TabLocked onPlayHere={takeOver} />
-      ) : isRunScreen && run ? (
-        renderRun(run)
-      ) : (
-        <TitleScreen
-          isLoaded={isLoaded}
-          run={run}
-          best={save.best}
-          notice={notice}
-          isQuickEnemy={save.settings.isQuickEnemy}
-          isChatterOn={save.settings.isChatterOn}
-          onNewRun={handleNewRun}
-          onContinue={() => setScreen("run")}
-          onAbandon={() => setIsConfirmingAbandon(true)}
-          onHowTo={() => setIsHowToOpen(true)}
-          onToggleChatter={() => {
-            const current = currentHardpointSave();
-            commit({
-              ...current,
-              settings: {
-                ...current.settings,
-                isChatterOn: !current.settings.isChatterOn,
-              },
-            });
-          }}
-          onToggleQuick={() => {
-            const current = currentHardpointSave();
-            commit({
-              ...current,
-              settings: {
-                ...current.settings,
-                isQuickEnemy: !current.settings.isQuickEnemy,
-              },
-            });
-          }}
-        />
-      )}
-      {isDeckOpen && run && (
-        <DeckSheet deck={run.deck} onClose={() => setIsDeckOpen(false)} />
-      )}
+      {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
       {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
       {isGalleryOpen && (
         <PortraitGallery onClose={() => setIsGalleryOpen(false)} />
       )}
-      {isConfirmingAbandon && (
+      {isConfirmingForfeit && (
         <ConfirmDialog
-          title="Abandon this run?"
-          body="Your Walker, your deck and your place on the map will be gone for good."
-          confirmLabel="Abandon run"
-          cancelLabel="Keep my run"
-          onConfirm={() => {
-            setIsConfirmingAbandon(false);
-            setRun(null);
-          }}
-          onCancel={() => setIsConfirmingAbandon(false)}
+          title="Give up this battle?"
+          body="It counts as a loss, for you and for your deck."
+          confirmLabel="Give up"
+          cancelLabel="Keep fighting"
+          onConfirm={handleForfeit}
+          onCancel={() => setIsConfirmingForfeit(false)}
         />
       )}
       {/* Not over a battle (END TURN, the hand) or the guide's buttons. */}

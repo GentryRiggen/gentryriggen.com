@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SAVE_KEY } from "@/lib/hardpoint/save";
-import Hardpoint from "../../Hardpoint";
-import { resetHardpointSaveStore } from "../../useHardpointSave";
+import Hardpoint from "../Hardpoint";
+import { resetHardpointSaveStore } from "../useHardpointSave";
 
 function stored() {
   return JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
@@ -12,25 +12,20 @@ beforeEach(() => {
   resetHardpointSaveStore();
 });
 
-/** A new run opens on the starter module pick: fit the first offer. */
-function fitStarter() {
-  fireEvent.click(screen.getByTestId("hp-module-offer-0"));
-  fireEvent.click(screen.getByTestId("hp-take-module"));
-}
-
-/** On the map, takes the first stop on the bottom row (always a battle). */
-function goFight() {
-  fireEvent.click(screen.getByTestId("hp-map-node-0-0"));
-  fireEvent.click(screen.getByTestId("hp-go"));
+/** Title → Battle → Brix → Fight. */
+function fight() {
+  fireEvent.click(screen.getByTestId("hp-battle-open"));
+  fireEvent.click(screen.getByTestId("hp-setup-foe-brix"));
+  fireEvent.click(screen.getByTestId("hp-fight"));
 }
 
 describe("How to play", () => {
   it("opens by itself over the first battle, once", () => {
     const first = render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-new-run"));
-    fitStarter();
+    fireEvent.click(screen.getByTestId("hp-battle-open"));
     expect(screen.queryByTestId("hp-howto")).toBeNull();
-    goFight();
+    fireEvent.click(screen.getByTestId("hp-setup-foe-brix"));
+    fireEvent.click(screen.getByTestId("hp-fight"));
     // The commander's entrance first; the guide waits for it.
     expect(screen.queryByTestId("hp-howto")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-entrance"));
@@ -42,8 +37,21 @@ describe("How to play", () => {
     first.unmount();
     resetHardpointSaveStore();
     render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-continue"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-howto")).toBeNull();
+  });
+
+  it("explains the deck rules and the doctrines", () => {
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-howto-open"));
+    fireEvent.click(screen.getByTestId("hp-howto-next"));
+    const page = screen.getByTestId("hp-howto-page");
+    expect(page).toHaveAttribute("data-panel", "decks");
+    expect(page).toHaveTextContent(/15 cards/);
+    expect(screen.getByTestId("hp-guide-doctrines")).toHaveTextContent(
+      /Shadow/
+    );
   });
 
   it("pages through every panel to Got it", () => {
@@ -58,6 +66,7 @@ describe("How to play", () => {
     }
     expect(ids).toEqual([
       "goal",
+      "decks",
       "turn",
       "reach",
       "orders",
@@ -73,6 +82,10 @@ describe("How to play", () => {
     fireEvent.click(screen.getByTestId("hp-howto-open"));
     fireEvent.click(screen.getByTestId("hp-howto-next"));
     fireEvent.click(screen.getByTestId("hp-howto-next"));
+    fireEvent.click(screen.getByTestId("hp-howto-next"));
+    expect(screen.getByTestId("hp-guide-unit-strider")).toHaveTextContent(
+      /legs/i
+    );
     expect(screen.getByTestId("hp-guide-unit-artillery")).toHaveTextContent(
       /any lane/i
     );
@@ -86,17 +99,15 @@ describe("How to play", () => {
 
   it("the battle's ? button opens it without leaving the battle", () => {
     render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-new-run"));
-    fitStarter();
-    goFight();
+    fight();
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
     fireEvent.click(screen.getByTestId("hp-howto-close"));
-    const round = stored().run.battle.round;
+    const round = stored().match.battle.round;
     fireEvent.click(screen.getByTestId("hp-help"));
     expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("hp-howto")).toBeNull();
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
-    expect(stored().run.battle.round).toBe(round);
+    expect(stored().match.battle.round).toBe(round);
   });
 });

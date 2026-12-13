@@ -1,14 +1,11 @@
 import type {
   Board,
   CardId,
-  CardSpec,
   Doctrine,
   Lane,
   OrderId,
   SlotIndex,
-  Track,
   UnitId,
-  Upgrades,
 } from "./types";
 
 /**
@@ -242,7 +239,7 @@ export interface OrderDef {
   short: string;
   cost: number;
   aim: OrderAim;
-  /** Rough worth, for recruit picks (the AI scores each play on its own). */
+  /** Rough worth (the AI scores each play on its own). */
   value: number;
   /** One line for the card and the info panel. */
   rule: string;
@@ -263,7 +260,7 @@ export const ORDER_RULES = {
 /**
  * Orders (0.9.0): one-shot tactics. Played from the hand for power at a
  * legal target, they resolve at once and go to the discard pile, face-up
- * for both sides. They can't be upgraded.
+ * for both sides.
  */
 export const ORDERS: Record<OrderId, OrderDef> = {
   scan: {
@@ -382,97 +379,9 @@ export function costOf(id: CardId): number {
   return cardDef(id).cost;
 }
 
-/**
- * The player's first deck. One Scan took a Decoy's place in 0.9.0 (the
- * sims had the two about level; the Scan gives a new player an order to
- * try from the first battle).
- */
-export const STARTER_DECK: readonly CardId[] = [
-  "scout",
-  "scout",
-  "scout",
-  "decoy",
-  "scan",
-  "brawler",
-  "brawler",
-  "brawler",
-  "lancer",
-  "lancer",
-  "artillery",
-  "artillery",
-];
-
-/**
- * Upgrade tracks: each step of Guns adds `gunsStep` attack, each step of
- * Plating adds `platingStep` hull, up to `maxSteps` steps on each. Legs is a
- * single step: the mech may move one slot a turn. A Decoy can't be upgraded
- * (it can't attack and any hit pops it).
- */
-export const UPGRADES = {
-  gunsStep: 1,
-  platingStep: 2,
-  maxSteps: 2,
-} as const;
-
-/** The most steps each track has. */
-export const TRACK_MAX: Readonly<Record<Track, number>> = {
-  guns: UPGRADES.maxSteps,
-  plating: UPGRADES.maxSteps,
-  legs: 1,
-};
-
-export const UPGRADE_TRACKS: readonly Track[] = ["guns", "plating", "legs"];
-
-export const NO_UPGRADES: Upgrades = { guns: 0, plating: 0, legs: 0 };
-
-/** Can this card take upgrades at all? (Not a Decoy, never an order.) */
-export function canUpgrade(id: CardId): boolean {
-  return isUnit(id) && UNITS[id].pattern !== null;
-}
-
-/**
- * Can this unit climb `track`? Every unit that can be upgraded takes every
- * track: a Drone Bay with Legs still keeps to the back row (it only moves
- * where it could be deployed).
- */
-export function canTakeTrack(id: CardId, track: Track): boolean {
-  return canUpgrade(id) && TRACK_MAX[track] > 0;
-}
-
-/** Steps on every track: a face-down card's badges count as upgrades too. */
-export function upgradeSteps(card: Upgrades): number {
-  return card.guns + card.plating + card.legs;
-}
-
-/** A card's attack and hull with its upgrades. */
-export function statsOf(card: {
-  unit: UnitId;
-  guns: number;
-  plating: number;
-}): {
-  atk: number;
-  hull: number;
-} {
-  const def = UNITS[card.unit];
-  return {
-    atk: def.atk + card.guns * UPGRADES.gunsStep,
-    hull: def.hull + card.plating * UPGRADES.platingStep,
-  };
-}
-
-/** What Legs add to a card's worth for the AI. */
-const LEGS_VALUE = 0.5;
-
-/** Rough worth of a card for the AI, upgrades included. */
-export function valueOf(card: CardSpec): number {
-  return (
-    cardDef(card.unit).value + card.guns + card.plating + card.legs * LEGS_VALUE
-  );
-}
-
-/** Plain, unupgraded cards. */
-export function specsOf(units: readonly CardId[]): CardSpec[] {
-  return units.map((unit) => ({ unit, ...NO_UPGRADES }));
+/** Rough worth of a card for the AI's trades. */
+export function valueOf(id: CardId): number {
+  return cardDef(id).value;
 }
 
 /** The tunable numbers of a battle. */
@@ -587,7 +496,7 @@ export function neighbours(slot: SlotIndex): SlotIndex[] {
 }
 
 /**
- * Where a mech with Legs at `from` may step on its own `board`: an empty
+ * Where a mech with Legs (a Strider) at `from` may step on its own `board`: an empty
  * neighbouring slot it could also be deployed in (a Drone Bay keeps to the
  * back row).
  */

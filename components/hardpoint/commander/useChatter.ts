@@ -13,8 +13,8 @@ import {
   restingExpression,
   triggersFor,
   turnKey,
-} from "@/lib/hardpoint/run/chatter";
-import type { Commander } from "@/lib/hardpoint/run/commanders";
+} from "@/lib/hardpoint/commander/chatter";
+import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import { playSound } from "../audio/sound";
 
 /** How long a line stays up. */
@@ -41,7 +41,7 @@ interface UseChatterOptions {
 /**
  * The commander's side of a battle: their face and their speech bubble.
  * `react` takes each action's events; the rate limit and the line picks are
- * lib/hardpoint/run/chatter.ts, so a reload says the same things.
+ * lib/hardpoint/commander/chatter.ts, so a reload says the same things.
  */
 export function useChatter({
   commander,

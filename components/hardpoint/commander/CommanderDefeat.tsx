@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import { defeatSpeech } from "@/lib/hardpoint/run/chatter";
-import { surnameOf, type Commander } from "@/lib/hardpoint/run/commanders";
+import { defeatSpeech } from "@/lib/hardpoint/commander/chatter";
+import {
+  surnameOf,
+  type Commander,
+} from "@/lib/hardpoint/commander/commanders";
 import { playSound } from "../audio/sound";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";

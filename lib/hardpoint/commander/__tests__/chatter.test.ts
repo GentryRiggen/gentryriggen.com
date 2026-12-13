@@ -15,7 +15,7 @@ import {
   victoryLine,
 } from "../chatter";
 import { COMMANDER_VOICES, TRIGGERS } from "../commanderLines";
-import { COMMANDERS, ELITES } from "../commanders";
+import { COMMANDERS } from "../commanders";
 
 const words = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
@@ -50,27 +50,15 @@ describe("commander lines", () => {
       expect(voice.defeat.length).toBeGreaterThanOrEqual(2);
       expect(voice.defeat.length).toBeLessThanOrEqual(3);
       expect(voice.victory.length).toBeGreaterThanOrEqual(3);
-      const elite = voice.eliteIntro ?? [];
-      expect(elite.filter((l) => words(l) < 4 || words(l) > 12)).toEqual([]);
-      expect(new Set(elite).size).toBe(elite.length);
     }
   );
 
-  it("elite commanders have elite intros, and use them", () => {
-    const elites = Object.values(ELITES).filter((c) => c !== undefined);
-    expect(elites.map((c) => c.id)).toEqual([
-      "okoro",
-      "rook",
-      "harrow",
-      "varga",
-    ]);
-    for (const commander of elites) {
-      const elite = COMMANDER_VOICES[commander.id].eliteIntro ?? [];
-      expect(elite.length).toBeGreaterThanOrEqual(2);
-      expect(elite).toContain(introLine(commander, 7));
+  it("enters with one of their intro lines", () => {
+    for (const commander of COMMANDERS) {
+      expect(COMMANDER_VOICES[commander.id].lines.intro).toContain(
+        introLine(commander, 7)
+      );
     }
-    const brix = COMMANDERS[0];
-    expect(COMMANDER_VOICES.brix.lines.intro).toContain(introLine(brix, 7));
   });
 
   it("never tells the player what to do", () => {
@@ -78,7 +66,6 @@ describe("commander lines", () => {
       ...Object.values(v.lines).flat(),
       ...v.defeat,
       ...v.victory,
-      ...(v.eliteIntro ?? []),
     ]);
     expect(all.filter((line) => NUDGE.test(line))).toEqual([]);
   });
@@ -190,7 +177,7 @@ describe("what a commander reacts to", () => {
     ): BattleEvent => ({
       type: "order",
       side,
-      card: { uid: 1, unit, guns: 0, plating: 0, legs: 0 },
+      card: { uid: 1, unit },
       target: { kind: "lane", lane: 0 },
     });
     expect(triggersFor([played("player", "barrage")], state())).toEqual([

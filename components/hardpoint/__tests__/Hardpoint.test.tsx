@@ -1,0 +1,299 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import { BLITZ, LONG_GUNS } from "@/lib/hardpoint/deck/presets";
+import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
+import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
+import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
+import Hardpoint from "../Hardpoint";
+import { resetHardpointSaveStore } from "../useHardpointSave";
+
+let mockUpdateReady = false;
+jest.mock("@/components/game-kit/useGameUpdate", () => ({
+  useGameUpdate: () => ({ isUpdateReady: mockUpdateReady, update: () => {} }),
+}));
+
+interface Hooks {
+  startBattle: (
+    seed: number,
+    commander?: CommanderId,
+    slot?: number,
+    deck?: CardId[]
+  ) => boolean;
+  winBattle: () => void;
+  loseBattle: () => void;
+  getState: () => BattleState | null;
+}
+
+const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
+
+function stored() {
+  return JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
+}
+
+/** A save that has already shown the How to play guide. */
+function seenGuide(extra: Record<string, unknown> = {}) {
+  const save = emptySave();
+  localStorage.setItem(
+    SAVE_KEY,
+    JSON.stringify({
+      ...save,
+      settings: { ...save.settings, seenHowTo: true },
+      ...extra,
+    })
+  );
+}
+
+beforeEach(() => {
+  resetHardpointSaveStore();
+  localStorage.clear();
+  mockUpdateReady = false;
+});
+
+/** Another tab's fresh heartbeat. */
+function otherTabLock() {
+  localStorage.setItem(
+    LOCK_KEY,
+    JSON.stringify({ id: "other-tab", at: Date.now() })
+  );
+}
+
+/** Title → Battle → pick `foe` → Fight → past the entrance. */
+function fight(foe: CommanderId = "brix") {
+  fireEvent.click(screen.getByTestId("hp-battle-open"));
+  fireEvent.click(screen.getByTestId(`hp-setup-foe-${foe}`));
+  fireEvent.click(screen.getByTestId("hp-fight"));
+  fireEvent.click(screen.getByTestId("hp-entrance"));
+}
+
+describe("Hardpoint battles", () => {
+  it("title → pick a deck and a commander → battle, saved as it goes", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-battle-open"));
+    expect(screen.getByTestId("hp-fight")).toBeDisabled();
+    expect(screen.getByTestId("hp-fight")).toHaveTextContent(
+      "Pick an opponent"
+    );
+    fireEvent.click(screen.getByTestId("hp-setup-deck-2"));
+    fireEvent.click(screen.getByTestId("hp-setup-foe-harrow"));
+    expect(screen.getByTestId("hp-fight")).toHaveTextContent("Fight Harrow");
+    fireEvent.click(screen.getByTestId("hp-fight"));
+    expect(screen.getByTestId("hp-entrance")).toHaveTextContent("Harrow");
+    fireEvent.click(screen.getByTestId("hp-entrance"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    const match = stored().match;
+    expect(match).toMatchObject({ commander: "harrow", slot: 2 });
+    expect(match.decks.player).toEqual(LONG_GUNS.cards);
+    expect(match.battle.sides.player.walker).toBe(20);
+    expect(match.battle.sides.enemy.walker).toBe(20);
+    expect(stored().selectedDeck).toBe(2);
+  });
+
+  it("a win is recorded for you, the commander and the deck; Play again", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fight("okoro");
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-fight")).toHaveTextContent("Play again");
+    expect(screen.getByTestId("hp-setup-record-okoro")).toHaveTextContent(
+      "You: 1–0"
+    );
+    const save = stored();
+    expect(save.match).toBeNull();
+    expect(save.stats).toMatchObject({ wins: 1, losses: 0 });
+    expect(save.vs.okoro).toEqual({ won: 1, lost: 0 });
+    expect(save.decks[0].record).toEqual({ won: 1, lost: 0 });
+    fireEvent.click(screen.getByTestId("hp-fight"));
+    expect(stored().match.commander).toBe("okoro");
+  });
+
+  it("a loss is recorded too", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fight();
+    act(() => hooks().loseBattle());
+    const save = stored();
+    expect(save.stats).toMatchObject({ wins: 0, losses: 1 });
+    expect(save.vs.brix).toEqual({ won: 0, lost: 1 });
+    expect(save.decks[0].record).toEqual({ won: 0, lost: 1 });
+  });
+
+  it("a battle in progress waits on the title: Continue resumes it, without the entrance", () => {
+    seenGuide();
+    const first = render(<Hardpoint />);
+    fight("rook");
+    const state = hooks().getState();
+    first.unmount();
+    resetHardpointSaveStore();
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-title")).toHaveTextContent("Rook");
+    fireEvent.click(screen.getByTestId("hp-continue"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-entrance")).toBeNull();
+    expect(hooks().getState()).toEqual(state);
+  });
+
+  it("giving up asks first, and counts as a loss", () => {
+    seenGuide();
+    const first = render(<Hardpoint />);
+    fight();
+    first.unmount();
+    resetHardpointSaveStore();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-forfeit"));
+    fireEvent.click(screen.getByText("Keep fighting"));
+    expect(stored().match).not.toBeNull();
+    fireEvent.click(screen.getByTestId("hp-forfeit"));
+    fireEvent.click(screen.getByText("Give up"));
+    expect(stored().match).toBeNull();
+    expect(stored().stats.losses).toBe(1);
+    expect(screen.getByTestId("hp-battle-open")).toBeInTheDocument();
+  });
+
+  it("a deck that breaks the rules can't be brought", () => {
+    seenGuide({
+      decks: [
+        {
+          name: "Short",
+          cards: BLITZ.cards.slice(0, 10),
+          record: { won: 0, lost: 0 },
+        },
+        { name: "Good", cards: BLITZ.cards, record: { won: 0, lost: 0 } },
+        { name: "Also short", cards: [], record: { won: 0, lost: 0 } },
+      ],
+      selectedDeck: 0,
+    });
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-battle-open"));
+    expect(screen.getByTestId("hp-setup-deck-0")).toBeDisabled();
+    // The first ready deck is picked for you.
+    expect(screen.getByTestId("hp-setup-deck-1")).toHaveAttribute(
+      "aria-checked",
+      "true"
+    );
+    let started = true;
+    act(() => {
+      started = hooks().startBattle(1, "brix", 0);
+    });
+    expect(started).toBe(false);
+  });
+});
+
+describe("Hardpoint after runs", () => {
+  it("an old save on the run map says runs are retired and keeps its stats", () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(mapSave));
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      "Runs are retired: build your own deck now. Your stats are kept."
+    );
+    expect(screen.queryByTestId("hp-continue")).toBeNull();
+    expect(stored().decks).toHaveLength(3);
+  });
+});
+
+describe("Hardpoint in two tabs", () => {
+  it("shows 'open in another tab' while another tab plays, and Play here takes over", () => {
+    otherTabLock();
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-tab-locked")).toHaveTextContent(
+      "Hardpoint is open in another tab"
+    );
+    expect(screen.queryByTestId("hp-battle-open")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-play-here"));
+    expect(screen.queryByTestId("hp-tab-locked")).toBeNull();
+    expect(screen.getByTestId("hp-battle-open")).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(LOCK_KEY)!).id).not.toBe(
+      "other-tab"
+    );
+  });
+
+  it("locks itself, without writing, when another tab takes over mid-battle", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fight();
+    const before = localStorage.getItem(SAVE_KEY);
+    otherTabLock();
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: LOCK_KEY }));
+    });
+    expect(screen.getByTestId("hp-tab-locked")).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+
+  it("a stale tab adopts newer progress instead of writing over it", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-battle-open"));
+    // Another tab moved on: more wins, a renamed deck.
+    const newer = {
+      ...stored(),
+      stats: { wins: 9, losses: 2, runsStarted: 0, runsWon: 0 },
+    };
+    newer.decks[0] = { ...newer.decks[0], name: "Other tab" };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(newer));
+    // This tab's next write must not clobber it.
+    fireEvent.click(screen.getByTestId("hp-setup-deck-1"));
+    expect(stored()).toEqual(newer);
+    expect(screen.getByTestId("hp-setup-deck-0")).toHaveTextContent(
+      "Other tab"
+    );
+  });
+});
+
+describe("Hardpoint save notices", () => {
+  it("says calmly on the title when a save had to start fresh", () => {
+    localStorage.setItem(
+      SAVE_KEY,
+      '{"v":1,"schema":6,"stats":{"wins":4,"losses":2},"decks":[{"na'
+    );
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      /couldn't be read, so it started fresh/
+    );
+    expect(screen.getByTestId("hp-title-record")).toHaveTextContent(
+      "4 wins · 2 losses"
+    );
+  });
+
+  it("says so when progress can't be written", () => {
+    render(<Hardpoint />);
+    const setItem = jest
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+    fireEvent.click(screen.getByTestId("hp-quick"));
+    setItem.mockRestore();
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      /can't be saved right now/
+    );
+    // A later write that works clears it.
+    fireEvent.click(screen.getByTestId("hp-quick"));
+    expect(screen.queryByTestId("hp-save-notice")).toBeNull();
+  });
+});
+
+describe("the update pill", () => {
+  it("waits while the How to play guide is open", () => {
+    mockUpdateReady = true;
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hardpoint-update")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-howto-open"));
+    expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
+    expect(screen.queryByTestId("hardpoint-update")).toBeNull();
+  });
+
+  it("waits during a battle", () => {
+    mockUpdateReady = true;
+    seenGuide();
+    render(<Hardpoint />);
+    fight();
+    expect(screen.queryByTestId("hardpoint-update")).toBeNull();
+  });
+});

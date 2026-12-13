@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
-import { UNITS } from "@/lib/hardpoint/battle/cards";
+import { UNITS, cardDef } from "@/lib/hardpoint/battle/cards";
 import {
   GUIDE_NUMBERS as N,
   cloakedCosts,
   cloakedOptions,
+  doctrineGuides,
   legsLine,
   orderGuides,
   unitGuides,
 } from "@/lib/hardpoint/guide";
-import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
+import { doctrinesOf } from "@/lib/hardpoint/deck/rules";
 import CardBack from "../battle/CardBack";
+import DoctrineChip from "../deck/DoctrineChip";
 import MechArt from "../battle/MechArt";
 import OrderArt from "../battle/OrderArt";
 import PatternGlyph from "../battle/PatternGlyph";
@@ -54,8 +57,10 @@ function GoalArt() {
             >
               {i + 1}. {c.name}
             </p>
-            <p className="text-[11px] leading-tight text-[#e6edf0]/70">
-              Walker {c.walker}
+            <p className="mt-0.5 flex justify-center gap-0.5">
+              {doctrinesOf(c.deck).map((d) => (
+                <DoctrineChip key={d} doctrine={d} size="small" />
+              ))}
             </p>
           </div>
         ))}
@@ -75,6 +80,24 @@ function GoalArt() {
         />
       </div>
     </div>
+  );
+}
+
+function DoctrinesArt() {
+  return (
+    <ul className="flex flex-col gap-1.5" data-testid="hp-guide-doctrines">
+      {doctrineGuides().map((d) => (
+        <li
+          key={d.id}
+          className="flex items-center gap-2 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+        >
+          <DoctrineChip doctrine={d.id} className="w-20 justify-center" />
+          <span className="min-w-0 text-sm leading-snug text-[#e6edf0]/90">
+            {d.cards.map((c) => cardDef(c).name).join(", ")}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -193,11 +216,19 @@ export function guidePanels(): GuidePanel[] {
       title: "Topple their Walker",
       art: <GoalArt />,
       points: [
-        "Win a battle by destroying the enemy Command Walker.",
-        `A run climbs a map of ${N.rows} rows to Warlord Kessra. Pick your path: battles, elites, depots, supply caches and events. Commanders get tougher row by row.`,
-        `Damage to your Walker carries over. After a win it patches up ${N.patchUp}, and you pick a reward: an upgrade, a new mech or a repair.`,
-        `Modules are bonuses for the whole run. Pick one of ${N.startModules} to start; beat an elite (the skull on the map) for one of ${N.eliteModules} more. Commanders have modules too.`,
-        "If your Walker falls, the run is over.",
+        `Win a battle by destroying the enemy Command Walker. Both start with ${N.walkerHull} hull.`,
+        "Tap Battle, pick one of your decks, then a commander. Sergeant Brix is the easiest, Warlord Kessra the hardest.",
+        "Your wins and losses are kept for each commander and each deck.",
+      ],
+    },
+    {
+      id: "decks",
+      title: "Your deck",
+      art: <DoctrinesArt />,
+      points: [
+        `A deck is exactly ${N.deckSize} cards, at most ${N.maxCopies} of any card.`,
+        `Every card has a doctrine. A deck uses at most ${N.maxDoctrines}; Neutral cards are free.`,
+        "You have three decks, ready to play. Change them under Decks on the title screen.",
       ],
     },
     {
@@ -269,7 +300,6 @@ export function guidePanels(): GuidePanel[] {
         "Orders are one-shot cards with no mech: dark, with an ORDER tag.",
         "Tap one, then a lit target. It happens at once, then the card is spent.",
         "Each needs something to aim at. Played orders show face-up to both sides, theirs too.",
-        "Orders can't be upgraded. Recruits after a win sometimes offer one.",
       ],
     },
     {
@@ -385,7 +415,7 @@ export function guidePanels(): GuidePanel[] {
       title: "Cloaked cards",
       art: <CloakedArt />,
       points: [
-        "Enemy cards are face-down. You see only the cost and any upgrade badges.",
+        "Enemy cards are face-down. You see only the cost.",
         "A card shows itself when it fires or is hit. Yours say CLOAKED until the enemy has seen them.",
         `A ${UNITS.stalker.name} shows no card at all: its slot looks empty, even after it fires. A ${UNITS.scout.name} deployed in its lane, a ${UNITS.spotter.name} or a hit shows it. Aim past one, or at the Walker through its lane, and you bump into it: it shows, and that mech's shot is spent for the turn.`,
         `The enemy goes second, so it starts with ${N.secondHand} cards and ${N.secondPower} power. You start with ${N.openingHand} cards and ${N.startPower} power.`,

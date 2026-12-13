@@ -1,4 +1,4 @@
-import { NO_UPGRADES, UNITS, emptyBoard } from "../cards";
+import { UNITS, emptyBoard } from "../cards";
 import { newBattle } from "../engine";
 import type {
   BattleState,
@@ -17,7 +17,6 @@ export function mech(unit: UnitId, overrides: Partial<Mech> = {}): Mech {
   return {
     uid,
     unit,
-    ...NO_UPGRADES,
     atk: UNITS[unit].atk,
     maxHull: UNITS[unit].hull,
     hull: UNITS[unit].hull,
@@ -33,7 +32,7 @@ export function mech(unit: UnitId, overrides: Partial<Mech> = {}): Mech {
 
 /** A plain card for a hand (a mech or an order). */
 export function card(uid: number, unit: CardId): Card {
-  return { uid, unit, ...NO_UPGRADES };
+  return { uid, unit };
 }
 
 type Layout = Partial<Record<SlotIndex, Mech>>;

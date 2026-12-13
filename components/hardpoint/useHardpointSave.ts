@@ -116,6 +116,9 @@ function load() {
   writable = result.writable;
   lastRaw = readRaw();
   set({ save: result.save, loaded: true, notice: result.notice });
+  // A runs-era save is carried into decks: store it now, so the notice
+  // shows once rather than on every load until the first change.
+  if (result.notice === "retired") write(result.save);
 }
 
 /**

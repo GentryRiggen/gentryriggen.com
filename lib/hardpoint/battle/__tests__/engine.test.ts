@@ -1,14 +1,12 @@
 import {
   RULES,
-  STARTER_DECK,
   UNITS,
-  UPGRADES,
   costOf,
   glyphCells,
   isUnit,
   reachableSlots,
-  specsOf,
 } from "../cards";
+import { BLITZ } from "../../deck/presets";
 import { apply, legalActions, newBattle } from "../engine";
 import { mulberry32, shuffle } from "../rng";
 import type { Action, BattleState, SlotIndex } from "../types";
@@ -58,8 +56,8 @@ describe("setup", () => {
   it("dealing uids leaves the shuffle alone", () => {
     // The deck order is the seed's own shuffle, as before uids had a stream.
     const random = mulberry32(7);
-    const player = shuffle(specsOf(STARTER_DECK), random).map((c) => c.unit);
-    const enemy = shuffle(specsOf(STARTER_DECK), random).map((c) => c.unit);
+    const player = shuffle(BLITZ.cards, random);
+    const enemy = shuffle(BLITZ.cards, random);
     const s = newBattle(7);
     const order = (side: "player" | "enemy") =>
       [...s.sides[side].hand, ...s.sides[side].deck].map((c) => c.unit);
@@ -68,13 +66,13 @@ describe("setup", () => {
     expect(newBattle(7)).toEqual(s);
   });
 
-  it("deals 12-card decks: 3 to the player, 4 to the side going second", () => {
+  it("deals 15-card decks: 3 to the player, 4 to the side going second", () => {
     const s = newBattle(1);
     expect(s.active).toBe("player");
     expect(s.sides.player.hand).toHaveLength(3);
     expect(s.sides.enemy.hand).toHaveLength(4);
-    expect(s.sides.player.deck.length + 3).toBe(12);
-    expect(s.sides.enemy.deck.length + 4).toBe(12);
+    expect(s.sides.player.deck.length + 3).toBe(15);
+    expect(s.sides.enemy.deck.length + 4).toBe(15);
     expect(s.sides.player.walker).toBe(20);
   });
 
@@ -401,17 +399,15 @@ describe("walker gun", () => {
 });
 
 describe("card instances", () => {
-  it("deploys an upgraded card with its own attack and hull", () => {
+  it("deploys a card with its card data's attack and hull", () => {
     const s = battle();
-    s.sides.player.hand = [{ ...card(700, "brawler"), guns: 2, plating: 1 }];
+    s.sides.player.hand = [card(700, "brawler")];
     const r = apply(s, { type: "deploy", card: 700, slot: 0 });
     expect(r.state.sides.player.board[0]).toMatchObject({
       unit: "brawler",
-      guns: 2,
-      plating: 1,
-      atk: UNITS.brawler.atk + 2 * UPGRADES.gunsStep,
-      maxHull: UNITS.brawler.hull + UPGRADES.platingStep,
-      hull: UNITS.brawler.hull + UPGRADES.platingStep,
+      atk: UNITS.brawler.atk,
+      maxHull: UNITS.brawler.hull,
+      hull: UNITS.brawler.hull,
     });
   });
 
@@ -429,17 +425,16 @@ describe("card instances", () => {
     expect(r.state.sides.player.board[0]?.hull).toBe(1);
   });
 
-  it("takes both decks and Walkers from the options", () => {
+  it("takes both decks from the options; both Walkers start full", () => {
     const s = newBattle(4, {
       decks: {
-        player: specsOf(["lancer", "lancer", "lancer", "lancer"]),
-        enemy: specsOf(["scout", "scout", "scout", "scout", "scout"]),
+        player: ["lancer", "lancer", "lancer", "lancer"],
+        enemy: ["scout", "scout", "scout", "scout", "scout"],
       },
-      walkers: { player: { hull: 13, max: 20 }, enemy: { hull: 28, max: 28 } },
     });
-    expect(s.sides.player.walker).toBe(13);
-    expect(s.sides.player.walkerMax).toBe(20);
-    expect(s.sides.enemy.walker).toBe(28);
+    expect(s.sides.player.walker).toBe(RULES.walkerHull);
+    expect(s.sides.player.walkerMax).toBe(RULES.walkerHull);
+    expect(s.sides.enemy.walker).toBe(RULES.walkerHull);
     expect(
       [...s.sides.player.hand, ...s.sides.player.deck].every(
         (c) => c.unit === "lancer"
@@ -460,17 +455,10 @@ describe("card instances", () => {
     expect(r.state.sides.player.lost).toBe(0);
   });
 
-  it("shows a face-down mech's upgrades but not what it is", () => {
-    const s = battle({}, { 0: mech("lancer", { guns: 1 }) });
+  it("shows a face-down mech's cost but not what it is", () => {
+    const s = battle({}, { 0: mech("lancer") });
     const seen = publicView(s, "player").sides.enemy.board[0];
-    expect(seen).toEqual({
-      uid: seen?.uid,
-      hidden: true,
-      cost: 3,
-      guns: 1,
-      plating: 0,
-      legs: 0,
-    });
+    expect(seen).toEqual({ uid: seen?.uid, hidden: true, cost: 3 });
   });
 });
 

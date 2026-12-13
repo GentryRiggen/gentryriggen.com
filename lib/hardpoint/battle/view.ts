@@ -1,20 +1,12 @@
 import { UNITS } from "./cards";
-import type { Perks } from "./perks";
-import type {
-  BattleState,
-  Lane,
-  Card,
-  Mech,
-  Side,
-  SideState,
-  Upgrades,
-} from "./types";
+import type { BattleState, Card, Mech, Side, SideState } from "./types";
 
 /**
- * A face-down enemy mech: only its cost, its upgrade badges (Legs too) and
- * identity for animation show.
+ * A face-down enemy mech: only its cost and identity for animation show.
+ * (Its Legs don't show: a Strider is a face-down 2 like a Spotter until
+ * it steps.)
  */
-export interface HiddenMech extends Upgrades {
+export interface HiddenMech {
   uid: number;
   hidden: true;
   cost: number;
@@ -39,14 +31,6 @@ export interface SideView {
   lost: number;
   /** Orders played: face-up to both sides. */
   discard: Card[];
-  /** Module hooks: public, like the modules themselves (0.10.0). */
-  perks: Perks;
-  /** Walker hits still to be prevented (Scrap Shield). */
-  shield: number;
-  /** Fired a shot this turn (Hot Barrels). */
-  hasFired: boolean;
-  /** The lane this side watches (Intel Feed), or null. */
-  watchLane: Lane | null;
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -90,19 +74,12 @@ function sideView(side: SideState, isMine: boolean): SideView {
         uid: mech.uid,
         hidden: true,
         cost: UNITS[mech.unit].cost,
-        guns: mech.guns,
-        plating: mech.plating,
-        legs: mech.legs,
       };
     }),
     fatigue: side.fatigue,
     gunUsed: side.gunUsed,
     lost: side.lost,
     discard: side.discard.map((card) => ({ ...card })),
-    perks: { ...side.perks },
-    shield: side.shield,
-    hasFired: side.hasFired,
-    watchLane: side.watchLane,
   };
 }
 

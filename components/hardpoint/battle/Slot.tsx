@@ -30,29 +30,15 @@ interface SlotProps {
   preview: Preview | null;
   /** An order aimed at this (empty-looking) slot: its name, not "Deploy". */
   targetLabel?: string | null;
-  /**
-   * In the lane an Intel Feed watches (0.10.0): a steady eye in the corner
-   * (a mech that enters it is revealed).
-   */
-  isWatched?: boolean;
   fx: Fx[];
   onTap: () => void;
   placeRef: (el: HTMLElement | null) => void;
 }
 
-function describe(
-  side: Side,
-  slot: SlotIndex,
-  mech: SeenMech | null,
-  isWatched: boolean
-): string {
-  const watchedWords = isWatched ? ", watched by an Intel Feed" : "";
+function describe(side: Side, slot: SlotIndex, mech: SeenMech | null): string {
   const where = `${side === "player" ? "Your" : "Enemy"} ${slot < 3 ? "front" : "back"} ${["left", "middle", "right"][laneOf(slot)]}`;
-  if (!mech) return `${where}, empty${watchedWords}`;
-  if (isHidden(mech)) {
-    const legs = mech.legs > 0 ? ", with Legs" : "";
-    return `${where}, cloaked mech costing ${mech.cost}${legs}`;
-  }
+  if (!mech) return `${where}, empty`;
+  if (isHidden(mech)) return `${where}, cloaked mech costing ${mech.cost}`;
   const jammed = mech.jammed ? ", jammed" : "";
   return `${where}, ${cardName(mech)} ${mech.hull} hull${jammed}`;
 }
@@ -79,7 +65,6 @@ export default function Slot({
   isSelected,
   preview,
   targetLabel = null,
-  isWatched = false,
   fx,
   onTap,
   placeRef,
@@ -96,7 +81,7 @@ export default function Slot({
       ref={placeRef}
       type="button"
       data-testid={`hp-slot-${side}-${slot}`}
-      aria-label={describe(side, slot, mech, isWatched)}
+      aria-label={describe(side, slot, mech)}
       onClick={(event) => {
         event.stopPropagation();
         onTap();
@@ -141,19 +126,10 @@ export default function Slot({
           )}
         </span>
       ) : isHidden(mech) ? (
-        <CardBack
-          cost={mech.cost}
-          guns={mech.guns}
-          plating={mech.plating}
-          legs={mech.legs}
-          className={isDeploying ? "hp-pop" : slide}
-        />
+        <CardBack cost={mech.cost} className={isDeploying ? "hp-pop" : slide} />
       ) : (
         <MechCard
           unit={mech.unit}
-          guns={mech.guns}
-          plating={mech.plating}
-          legs={mech.legs}
           hull={mech.hull}
           lane={laneOf(slot)}
           isEnemy={isEnemy}
@@ -174,18 +150,6 @@ export default function Slot({
           amount={mech.boost}
           testId={`hp-charged-${slot}`}
         />
-      )}
-      {isWatched && (
-        <span
-          data-testid={`hp-watched-${side}-${slot}`}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0.5 left-0.5 grid size-5 place-items-center rounded-md bg-[#0b0f14]/80"
-        >
-          <svg viewBox="0 0 16 16" className="size-4">
-            <path d="M1 8 Q8 2 15 8 Q8 14 1 8 Z" className="fill-[#7dd3fc]" />
-            <circle cx={8} cy={8} r={2.2} className="fill-[#0b0f14]" />
-          </svg>
-        </span>
       )}
       {preview && <PreviewBadge preview={preview} />}
       <FxLayer fx={fx} isEnemy={isEnemy} />

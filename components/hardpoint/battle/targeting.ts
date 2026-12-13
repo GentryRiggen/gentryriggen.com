@@ -6,11 +6,8 @@ import {
   backOf,
   costOf,
   frontOf,
-  canUpgrade,
   isOrder,
-  statsOf,
   unitsCosting,
-  upgradeSteps,
 } from "@/lib/hardpoint/battle/cards";
 import { legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
@@ -21,7 +18,6 @@ import type {
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
-import type { ModuleId } from "@/lib/hardpoint/run/modules";
 import {
   type BattleView,
   isHidden,
@@ -32,14 +28,12 @@ import {
 /** What the player has picked up. */
 export type Selection =
   | { kind: "card"; uid: number }
-  /** A ready mech: where it can fire, and (with Legs) where it can step. */
+  /** A ready mech: where it can fire, and (a Strider) where it can step. */
   | { kind: "mech"; slot: SlotIndex }
   | { kind: "gun" }
   | { kind: "inspect"; side: Side; slot: SlotIndex }
   /** A Walker tapped just to read about it. */
   | { kind: "walker"; side: Side }
-  /** One of your modules, tapped to read it (0.10.0). */
-  | { kind: "module"; id: ModuleId }
   | null;
 
 /** A board place: a slot or a Walker. */
@@ -209,12 +203,10 @@ function orderPreview(
       // Like an attack's preview: "-2 ?" when a face-down card might pop.
       const damage = ORDER_RULES.barrageDamage;
       const options = isHidden(seen)
-        ? unitsCosting(seen.cost)
-            .filter((unit) => upgradeSteps(seen) === 0 || canUpgrade(unit))
-            .map((unit) => ({
-              unit,
-              hull: statsOf({ ...seen, unit }).hull,
-            }))
+        ? unitsCosting(seen.cost).map((unit) => ({
+            unit,
+            hull: UNITS[unit].hull,
+          }))
         : [{ unit: seen.unit, hull: seen.hull }];
       const kills = options.filter(
         (o) => !UNITS[o.unit].pattern || o.hull <= damage

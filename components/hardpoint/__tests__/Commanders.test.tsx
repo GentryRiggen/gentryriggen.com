@@ -1,23 +1,22 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
-import { COMMANDER_VOICES } from "@/lib/hardpoint/run/commanderLines";
-import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
-import type { RunState } from "@/lib/hardpoint/run/types";
+import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
+import {
+  COMMANDERS,
+  type CommanderId,
+} from "@/lib/hardpoint/commander/commanders";
 import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
-import Battle from "../../battle/Battle";
-import Hardpoint from "../../Hardpoint";
-import { resetHardpointSaveStore } from "../../useHardpointSave";
+import Battle from "../battle/Battle";
+import Hardpoint from "../Hardpoint";
+import { resetHardpointSaveStore } from "../useHardpointSave";
 
 jest.mock("@/components/game-kit/useGameUpdate", () => ({
   useGameUpdate: () => ({ isUpdateReady: false, update: () => {} }),
 }));
 
 interface Hooks {
-  newRun: (seed: number) => void;
-  advance: (rows: number) => void;
-  getRun: () => RunState | null;
-  setRun: (run: RunState | null) => void;
-  showEntrance: () => void;
+  startBattle: (seed: number, commander?: CommanderId) => boolean;
+  showEntrance: (commander?: CommanderId) => void;
   defeatScene: () => void;
   gloatScene: () => void;
 }
@@ -40,30 +39,26 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-/** A new run opens on the starter module pick: fit the first offer. */
-function fitStarter() {
-  fireEvent.click(screen.getByTestId("hp-module-offer-0"));
-  fireEvent.click(screen.getByTestId("hp-take-module"));
-}
-
-/** On the map, takes the first stop on the bottom row (always a battle). */
-function goFight() {
-  fireEvent.click(screen.getByTestId("hp-map-node-0-0"));
-  fireEvent.click(screen.getByTestId("hp-go"));
+/** Title → Battle → pick `foe` → Fight. */
+function pickAndFight(foe: CommanderId) {
+  fireEvent.click(screen.getByTestId("hp-battle-open"));
+  fireEvent.click(screen.getByTestId(`hp-setup-foe-${foe}`));
+  fireEvent.click(screen.getByTestId("hp-fight"));
 }
 
 describe("a commander's entrance", () => {
   it("plays when you tap Fight, and one tap goes to the battle", () => {
     seenGuide();
     render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-new-run"));
-    fitStarter();
-    goFight();
+    pickAndFight("brix");
     const entrance = screen.getByTestId("hp-entrance");
     expect(entrance).toHaveAttribute("data-boss", "false");
     expect(entrance).toHaveTextContent("Sergeant");
     expect(entrance).toHaveTextContent("Brix");
-    expect(screen.getByTestId("hp-entrance-hull")).toHaveTextContent("10");
+    expect(screen.getByTestId("hp-entrance-hull")).toHaveTextContent("20");
+    expect(screen.getByTestId("hp-entrance-doctrines")).toHaveTextContent(
+      /assault/i
+    );
     const line = screen
       .getByTestId("hp-entrance-line")
       .getAttribute("aria-label");
@@ -77,25 +72,10 @@ describe("a commander's entrance", () => {
     );
   });
 
-  it("doesn't replay when a battle resumes after a reload", () => {
-    seenGuide();
-    const first = render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-new-run"));
-    fitStarter();
-    goFight();
-    first.unmount();
-    resetHardpointSaveStore();
-    render(<Hardpoint />);
-    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
-    expect(screen.queryByTestId("hp-entrance")).toBeNull();
-  });
-
   it("the Warlord arrives under a WARLORD banner", () => {
+    seenGuide();
     render(<Hardpoint />);
-    act(() => hooks().newRun(3));
-    act(() => hooks().advance(5));
-    expect(hooks().getRun()).toMatchObject({ phase: "map", stage: 5 });
-    act(() => hooks().showEntrance());
+    pickAndFight("kessra");
     expect(screen.getByTestId("hp-entrance")).toHaveAttribute(
       "data-boss",
       "true"
@@ -134,7 +114,7 @@ describe("commanders in battle", () => {
         enemyName={okoro.name}
         commander={okoro}
         isChatterOn={isChatterOn}
-        doneLabel="Pick a reward"
+        doneLabel="Back to battles"
         onDone={() => {}}
       />
     );
@@ -180,7 +160,7 @@ describe("commanders in battle", () => {
         initial={battle()}
         enemyName={rook.name}
         commander={rook}
-        doneLabel="Pick a reward"
+        doneLabel="Back to battles"
         onDone={() => {}}
       />
     );
@@ -196,7 +176,9 @@ describe("commanders in battle", () => {
   it("their Walker blows up, they say their last words, then the stamp", () => {
     seenGuide();
     render(<Hardpoint />);
-    act(() => hooks().newRun(3));
+    act(() => {
+      hooks().startBattle(3);
+    });
     act(() => hooks().defeatScene());
     expect(screen.getByTestId("hp-walker-blast")).toBeInTheDocument();
     act(() => {
@@ -214,13 +196,16 @@ describe("commanders in battle", () => {
       /Brix\s*defeated/i
     );
     fireEvent.click(scene);
-    expect(screen.getByTestId("hp-reward")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
+    expect(stored().vs.brix).toEqual({ won: 1, lost: 0 });
   });
 
   it("when you lose, they gloat", () => {
     seenGuide();
     render(<Hardpoint />);
-    act(() => hooks().newRun(3));
+    act(() => {
+      hooks().startBattle(3);
+    });
     act(() => hooks().gloatScene());
     act(() => {
       jest.advanceTimersByTime(1500);

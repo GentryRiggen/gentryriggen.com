@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { RUN } from "@/lib/hardpoint/run/run";
-import type { SaveNotice } from "@/lib/hardpoint/save";
-import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
+import type { Commander } from "@/lib/hardpoint/commander/commanders";
+import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { hardpointChannels } from "../audio/sound";
 import {
@@ -15,18 +14,20 @@ import {
 } from "../styles";
 
 interface TitleScreenProps {
-  /** Hide the run buttons until the save is read (no flash of "New run"). */
+  /** Hide the buttons until the save is read (no flash of "Battle"). */
   isLoaded: boolean;
-  run: RunState | null;
-  best: RunRecord | null;
-  /** Something to say about the save (reset, repaired, can't save). */
+  /** Who the battle in progress is against, if one is. */
+  foe: Commander | null;
+  stats: Stats;
+  /** Something to say about the save (reset, repaired, retired, can't save). */
   notice?: SaveNotice | null;
   isQuickEnemy: boolean;
   /** Commanders talk in battle. */
   isChatterOn: boolean;
-  onNewRun: () => void;
+  onBattle: () => void;
+  onDecks: () => void;
   onContinue: () => void;
-  onAbandon: () => void;
+  onForfeit: () => void;
   onHowTo: () => void;
   onToggleQuick: () => void;
   onToggleChatter: () => void;
@@ -67,21 +68,23 @@ function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
   );
 }
 
-function bestLine(best: RunRecord): string {
-  return best.won
-    ? `Best run: Warlord Kessra beaten! ${best.mechsDestroyed} mechs destroyed`
-    : `Best run: row ${best.rows} of ${RUN.rows} cleared`;
+/** "12 wins · 5 losses", or nothing before the first battle. */
+function recordLine(stats: Stats): string | null {
+  if (stats.wins + stats.losses === 0) return null;
+  const word = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
+  return `${word(stats.wins, "win", "wins")} · ${word(stats.losses, "loss", "losses")}`;
 }
 
 /** The save notice in one calm line. */
-export function noticeLine(notice: SaveNotice, best: RunRecord | null): string {
+export function noticeLine(notice: SaveNotice): string {
   switch (notice) {
     case "reset":
-      return best
-        ? "Your save couldn't be read, so it started fresh. Your best run was kept."
-        : "Your save couldn't be read, so it started fresh.";
+      return "Your save couldn't be read, so it started fresh. Your stats were kept where they could be.";
     case "repaired":
       return "Part of your save couldn't be read, so it was repaired.";
+    case "retired":
+      return "Runs are retired: build your own deck now. Your stats are kept.";
     case "unsaved":
       return "Progress can't be saved right now: this browser's storage is full or blocked.";
     case "newer":
@@ -91,20 +94,21 @@ export function noticeLine(notice: SaveNotice, best: RunRecord | null): string {
 
 export default function TitleScreen({
   isLoaded,
-  run,
-  best,
+  foe,
+  stats,
   notice = null,
   isQuickEnemy,
   isChatterOn,
-  onNewRun,
+  onBattle,
+  onDecks,
   onContinue,
-  onAbandon,
+  onForfeit,
   onHowTo,
   onToggleQuick,
   onToggleChatter,
 }: TitleScreenProps) {
   const isSoundOn = hardpointChannels.effects.useValue();
-  const isOngoing = !!run && run.phase !== "over";
+  const record = recordLine(stats);
   return (
     <>
       {/* safe-area-ok: decorative lanes behind everything, nothing touchable */}
@@ -141,7 +145,7 @@ export default function TitleScreen({
             HARDPOINT
           </h1>
           <p className="mt-2 text-lg font-semibold text-[#7dd3fc]">
-            Six commanders. One Walker. Topple them all.
+            Build your deck. Topple six commanders.
           </p>
         </div>
         <div
@@ -149,7 +153,7 @@ export default function TitleScreen({
             isLoaded ? "" : "invisible"
           }`}
         >
-          {isOngoing && run ? (
+          {foe ? (
             <>
               <button
                 type="button"
@@ -157,31 +161,38 @@ export default function TitleScreen({
                 onClick={onContinue}
                 className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-8 leading-tight font-bold`}
               >
-                <span className="text-xl">Continue run</span>
+                <span className="text-xl">Continue battle</span>
                 <span className="text-xs font-semibold opacity-80">
-                  Row {Math.min(run.stage + 1, RUN.rows)} of {RUN.rows} · Walker{" "}
-                  {run.walker}/{run.walkerMax}
+                  vs {foe.name}
                 </span>
               </button>
               <button
                 type="button"
-                data-testid="hp-abandon"
-                onClick={onAbandon}
+                data-testid="hp-forfeit"
+                onClick={onForfeit}
                 className={`${GHOST_BUTTON} min-h-12 border-[#f87171]/50 text-base text-[#fca5a5]`}
               >
-                Abandon run
+                Forfeit battle
               </button>
             </>
           ) : (
             <button
               type="button"
-              data-testid="hp-new-run"
-              onClick={onNewRun}
+              data-testid="hp-battle-open"
+              onClick={onBattle}
               className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 px-8 text-xl font-bold`}
             >
-              New run
+              Battle
             </button>
           )}
+          <button
+            type="button"
+            data-testid="hp-decks-open"
+            onClick={onDecks}
+            className={`${GHOST_BUTTON} min-h-12 text-base`}
+          >
+            Decks
+          </button>
           <button
             type="button"
             data-testid="hp-howto-open"
@@ -217,15 +228,15 @@ export default function TitleScreen({
             data-testid="hp-save-notice"
             className="max-w-xs text-sm text-[#7dd3fc]/90"
           >
-            {noticeLine(notice, best)}
+            {noticeLine(notice)}
           </p>
         )}
-        {isLoaded && best && (
+        {isLoaded && record && (
           <p
-            data-testid="hp-title-best"
+            data-testid="hp-title-record"
             className="text-sm font-semibold text-[#e6edf0]/70"
           >
-            {bestLine(best)}
+            {record}
           </p>
         )}
         <Link

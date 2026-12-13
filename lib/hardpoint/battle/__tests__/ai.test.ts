@@ -1,5 +1,5 @@
 import { chooseAction, predictAttack } from "../ai";
-import { UNITS, specsOf } from "../cards";
+import { UNITS } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
 import type { BattleState, CardId, Mech, UnitId } from "../types";
 import { isHidden, publicView } from "../view";
@@ -25,7 +25,8 @@ function swapHidden(state: BattleState): BattleState {
     if (!m || m.revealed) return m;
     // A Stalker isn't face-down, it's unseen: moved below instead.
     if (m.unit === "stalker" || m.unit === "spotter") return m;
-    const unit = swap[m.unit] ?? m.unit;
+    // A face-down Strider looks like a Spotter (both cost 2).
+    const unit = m.unit === "strider" ? "spotter" : (swap[m.unit] ?? m.unit);
     return {
       ...m,
       unit,
@@ -63,10 +64,10 @@ function swapHidden(state: BattleState): BattleState {
 }
 
 /**
- * A deck with every new mech in it, for both sides; every other card has
- * Legs (the Stalkers too), so moves and hidden moves come up.
+ * A deck with every newer mech in it, for both sides; Striders too, so
+ * moves and hidden moves come up.
  */
-const MIXED = specsOf([
+const MIXED: CardId[] = [
   "scout",
   "scout",
   "decoy",
@@ -79,10 +80,13 @@ const MIXED = specsOf([
   "dronebay",
   "dronebay",
   "artillery",
-]).map((c, i) => (i % 2 === 1 ? { ...c, legs: 1 } : c));
+  "strider",
+  "strider",
+  "strider",
+];
 
 /** A deck with every order in it, for both sides (0.9.0). */
-const ORDERED = specsOf([
+const ORDERED: CardId[] = [
   "scout",
   "scout",
   "stalker",
@@ -95,7 +99,7 @@ const ORDERED = specsOf([
   "fieldRepair",
   "overcharge",
   "barrage",
-]);
+];
 
 describe("publicView", () => {
   it("shows the opponent's face-down mechs as cost only, hand as a count", () => {
@@ -110,9 +114,6 @@ describe("publicView", () => {
       uid: hidden.uid,
       hidden: true,
       cost: 3,
-      guns: 0,
-      plating: 0,
-      legs: 0,
     });
     expect(view.sides.enemy.board[1]).toMatchObject({ unit: "scout" });
     expect(view.sides.enemy.hand).toBeNull();
@@ -154,7 +155,7 @@ describe("AI", () => {
             action.type === "move" && s.sides.player.board[action.from];
           if (mover) {
             moves += 1;
-            if (mover.unit === "stalker" && !mover.revealed) hiddenMoves += 1;
+            if (!mover.revealed) hiddenMoves += 1;
           }
           s = apply(s, action).state;
         }
@@ -162,7 +163,7 @@ describe("AI", () => {
     }
     expect(checked).toBeGreaterThan(400);
     expect(withStalker).toBeGreaterThan(50);
-    // The player's mechs stepped about, unseen Stalkers too.
+    // The player's Striders stepped about, face-down ones too.
     expect(moves).toBeGreaterThan(20);
     expect(hiddenMoves).toBeGreaterThan(0);
     expect(orders).toBeGreaterThan(20);
@@ -229,23 +230,17 @@ describe("AI", () => {
   });
 });
 
-describe("predictAttack with upgrades", () => {
-  it("counts a face-down card's Plating, and an upgraded one is no Decoy", () => {
+describe("predictAttack on a face-down 2", () => {
+  it("weighs a Spotter and a Strider alike (a Stalker is never face-down)", () => {
     const s = battle(
       { 0: mech("lancer", { revealed: true }) },
-      { 0: mech("scout", { plating: 1, hull: 4, maxHull: 4 }) }
+      { 0: mech("strider") }
     );
     const outcomes = predictAttack(publicView(s, "player"), 0, {
       kind: "mech",
       slot: 0,
     });
-    expect(outcomes.map((o) => o.unit)).toEqual(["scout"]);
-    expect(outcomes[0].destroyed).toBe(true);
-    s.sides.player.board[0] = mech("scout", { revealed: true });
-    const weaker = predictAttack(publicView(s, "player"), 0, {
-      kind: "mech",
-      slot: 0,
-    });
-    expect(weaker[0]).toMatchObject({ destroyed: false, back: 2 });
+    expect(outcomes.map((o) => o.unit)).toEqual(["spotter", "strider"]);
+    expect(outcomes.every((o) => o.destroyed && o.weight === 0.5)).toBe(true);
   });
 });

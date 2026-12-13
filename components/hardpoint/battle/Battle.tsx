@@ -11,8 +11,6 @@ import {
   frontOf,
   isOrder,
   laneOf,
-  statsOf,
-  upgradeSteps,
 } from "@/lib/hardpoint/battle/cards";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
@@ -24,15 +22,16 @@ import type {
 } from "@/lib/hardpoint/battle/types";
 import { isHidden, otherSide, publicView } from "@/lib/hardpoint/battle/view";
 import { cloakedLine } from "@/lib/hardpoint/guide";
-import { type Trigger, victoryLine } from "@/lib/hardpoint/run/chatter";
-import { type Commander, surnameOf } from "@/lib/hardpoint/run/commanders";
-import { MODULES, type ModuleId } from "@/lib/hardpoint/run/modules";
+import { type Trigger, victoryLine } from "@/lib/hardpoint/commander/chatter";
+import {
+  type Commander,
+  surnameOf,
+} from "@/lib/hardpoint/commander/commanders";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
 import WalkerBlast from "../commander/WalkerBlast";
-import ModuleStrip from "../run/ModuleStrip";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -74,7 +73,7 @@ interface BattleProps {
   enemyName: string;
   /** Play the enemy's turns at speed (a setting). */
   isQuickEnemy?: boolean;
-  /** The result's button: on to the reward, or to the run summary. */
+  /** The result's button ("Back to battles"). */
   doneLabel: string;
   onDone: (state: BattleState) => void;
   /** Reports every new state (the save and the test hooks). */
@@ -89,8 +88,6 @@ interface BattleProps {
   isChatterOn?: boolean;
   /** Test hooks: say a line for this trigger (`n` bumps to say another). */
   forcedLine?: { trigger: Trigger; n: number } | null;
-  /** Your modules (0.10.0): a strip to tap and read. */
-  modules?: readonly ModuleId[];
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -137,22 +134,14 @@ function infoLine(
             : ORDER_AIM_WORDS[order.aim];
       return `${order.name} ⚡${order.cost}: ${order.rule} ${how}`;
     }
-    const unit = card.unit;
-    const def = UNITS[unit];
-    const stats = statsOf({ ...card, unit });
+    const def = UNITS[card.unit];
     const short =
       def.cost > player.power
         ? ` Needs ⚡${def.cost}.`
         : def.deploy === "back"
           ? " Tap an empty back-row slot of yours."
           : " Tap an empty slot of yours.";
-    return `${cardName(card)} ⚡${def.cost} (${stats.atk} attack, ${stats.hull} hull). ${def.rule}${short}`;
-  }
-  if (selection?.kind === "module") {
-    const def = MODULES[selection.id];
-    // A no-break space keeps the last word off a line of its own beside the
-    // strip, where text-pretty isn't supported (older iPads).
-    return `${def.name}: ${def.effect}`.replace(/ (\S+)$/, "\u00a0$1");
+    return `${cardName(card)} ⚡${def.cost} (${def.atk} attack, ${def.hull} hull). ${def.rule}${short}`;
   }
   if (selection?.kind === "gun") {
     return `Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn.`;
@@ -179,9 +168,7 @@ function infoLine(
       selection.slot
     ];
     if (!seen) return "";
-    if (isHidden(seen)) {
-      return cloakedLine(seen.cost, upgradeSteps(seen) > 0);
-    }
+    if (isHidden(seen)) return cloakedLine(seen.cost);
     const def = UNITS[seen.unit];
     const status =
       selection.side === "enemy"
@@ -192,7 +179,7 @@ function infoLine(
             ? " Already fired this turn."
             : "";
     const legs =
-      selection.side === "player" && seen.legs > 0
+      selection.side === "player" && def.legs
         ? seen.hasMoved
           ? " Stepped this turn."
           : " Legs: can step one slot a turn."
@@ -203,14 +190,9 @@ function infoLine(
     return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}`;
   }
   if (selection?.kind === "walker") {
-    const shield =
-      state.sides[selection.side].shield > 0
-        ? " Its Scrap Shield stops the next hit."
-        : "";
     if (selection.side === "enemy") {
-      return `Enemy Walker: a mech can fire at it when its own lane has no enemy mechs.${shield}`;
+      return "Enemy Walker: a mech can fire at it when its own lane has no enemy mechs.";
     }
-    if (shield) return `Your Walker.${shield}`;
     return player.gunUsed
       ? "Your Walker gun has fired this turn. It's ready again next turn."
       : `Your Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn. Nothing revealed to hit yet.`;
@@ -398,7 +380,6 @@ export default function Battle({
   commander = null,
   isChatterOn = true,
   forcedLine = null,
-  modules = [],
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -642,33 +623,6 @@ export default function Battle({
             });
             break;
           }
-          case "shield":
-            text = {
-              id: id(),
-              text:
-                e.side === "player"
-                  ? "Scrap Shield took the hit"
-                  : "Their Scrap Shield took it",
-              tone: "warn",
-            };
-            break;
-          case "salvage":
-            text = {
-              id: id(),
-              text: `${e.side === "player" ? "Salvage" : "They salvage"}: +${e.power} power`,
-              tone: e.side,
-            };
-            break;
-          case "intel":
-            text = {
-              id: id(),
-              text:
-                e.side === "player"
-                  ? "Intel Feed: spotted"
-                  : "Their Intel Feed spotted it",
-              tone: "warn",
-            };
-            break;
           case "blocked":
             text = {
               id: id(),
@@ -970,15 +924,6 @@ export default function Battle({
     );
   };
 
-  const handleModule = (id: ModuleId) => {
-    if (isEnemyTurn) return setFastRound(battle.round);
-    setSelection(
-      selection?.kind === "module" && selection.id === id
-        ? null
-        : { kind: "module", id }
-    );
-  };
-
   const handleEndTurn = () => {
     if (!isPlayerTurn) return;
     setSelection(null);
@@ -1025,7 +970,6 @@ export default function Battle({
             isSelected={isSelected}
             preview={target?.preview ?? null}
             targetLabel={target?.label ?? null}
-            isWatched={battle.sides[otherSide(side)].watchLane === laneOf(slot)}
             fx={fxFor(key)}
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
@@ -1069,7 +1013,6 @@ export default function Battle({
               fx={fxFor(placeKey("enemy", "walker"))}
               onTap={handleEnemyWalker}
               gun={gunState(battle, "enemy")}
-              shield={enemy.shield}
               placeRef={placeRef(placeKey("enemy", "walker"))}
               testId="hp-walker-enemy"
             />
@@ -1119,7 +1062,6 @@ export default function Battle({
             gun={
               selection?.kind === "gun" ? "armed" : gunState(battle, "player")
             }
-            shield={player.shield}
             preview={ownWalkerTarget?.preview ?? null}
             fx={fxFor(placeKey("player", "walker"))}
             onTap={handleOwnWalker}
@@ -1141,22 +1083,13 @@ export default function Battle({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <ModuleStrip
-            modules={modules}
-            selected={selection?.kind === "module" ? selection.id : null}
-            onTap={handleModule}
-          />
-          <p
-            data-testid="hp-info"
-            aria-live="polite"
-            className={`line-clamp-2 min-h-[2.5rem] min-w-0 flex-1 px-1 text-[13px] leading-tight text-pretty text-[#e6edf0]/90 ${
-              modules.length > 0 ? "text-left" : "text-center"
-            }`}
-          >
-            {infoLine(battle, selection, targets)}
-          </p>
-        </div>
+        <p
+          data-testid="hp-info"
+          aria-live="polite"
+          className="line-clamp-2 min-h-[2.5rem] px-1 text-center text-[13px] leading-tight text-pretty text-[#e6edf0]/90"
+        >
+          {infoLine(battle, selection, targets)}
+        </p>
 
         <Hand
           cards={player.hand}

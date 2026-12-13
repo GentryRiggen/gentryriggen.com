@@ -1,9 +1,14 @@
 /**
  * Words for the How to play guide and the battle's info line, built from the
- * rules data (`UNITS`, `RULES`, `RUN`) so they can't drift from the engine.
+ * rules data (`UNITS`, `RULES`, `DECK_RULES`) so they can't drift from the
+ * engine.
  */
 
 import {
+  CARD_IDS,
+  DECK_RULES,
+  DOCTRINES,
+  DOCTRINE_NAMES,
   ORDERS,
   ORDER_IDS,
   RULES,
@@ -11,12 +16,12 @@ import {
   UNIT_IDS,
   type OrderAim,
   type Pattern,
-  canTakeTrack,
+  cardDef,
+  costOf,
+  doctrineOf,
   unitsCosting,
 } from "./battle/cards";
-import type { OrderId, UnitId } from "./battle/types";
-import { MODULE_PICKS } from "./run/modules";
-import { RUN } from "./run/run";
+import type { CardId, Doctrine, OrderId, UnitId } from "./battle/types";
 
 /** Which enemy slots a pattern reaches, in one plain line. */
 export function reachLine(pattern: Pattern | null): string {
@@ -66,6 +71,7 @@ export function unitNotes(unit: UnitId): string[] {
     def.scan === "stealth"
       ? "Deployed, it pings its lane: any Stalker there shows."
       : "",
+    def.legs ? legsLine() : "",
   ].filter(Boolean);
 }
 
@@ -112,36 +118,28 @@ function withArticle(name: string): string {
  * "a Scout or a Holo Decoy": what a face-down card of `cost` could be (never
  * a Stalker: it shows no card at all).
  */
-export function cloakedOptions(cost: number, isUpgraded = false): string {
-  const names = unitsCosting(cost)
-    // Upgrades only go on mechs that fire.
-    .filter((id) => !isUpgraded || UNITS[id].pattern)
-    .map((id) => withArticle(UNITS[id].name));
+export function cloakedOptions(cost: number): string {
+  const names = unitsCosting(cost).map((id) => withArticle(UNITS[id].name));
   return names.length ? names.join(" or ") : "something unknown";
 }
 
 /** The info line for a face-down enemy card. */
-export function cloakedLine(cost: number, isUpgraded = false): string {
-  const ups = isUpgraded ? " It's upgraded." : "";
-  return `Cloaked: ${cloakedOptions(cost, isUpgraded)}.${ups} It shows itself when it fires or is hit.`;
+export function cloakedLine(cost: number): string {
+  return `Cloaked: ${cloakedOptions(cost)}. It shows itself when it fires or is hit.`;
 }
 
-/**
- * The guide's one line on Legs. Which units keep to the back row when they
- * step comes from the rules data.
- */
+/** The mechs with Legs built in ("the Strider"). */
+function legsNames(): string {
+  const names = UNIT_IDS.filter((id) => UNITS[id].legs).map(
+    (id) => `the ${UNITS[id].name}`
+  );
+  return names.join(" and ");
+}
+
+/** The guide's one line on Legs. */
 export function legsLine(): string {
-  const backOnly = UNIT_IDS.filter(
-    (id) => canTakeTrack(id, "legs") && UNITS[id].deploy === "back"
-  ).map((id) => withArticle(UNITS[id].name));
-  const back = backOnly.length
-    ? ` ${capitalise(backOnly.join(" or "))} keeps to the back row.`
-    : "";
-  return `Legs (an upgrade): once a turn, tap the mech, then MOVE to step to an empty slot next to it. No power, it stays cloaked, and it can still fire.${back}`;
-}
-
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const who = legsNames();
+  return `Legs (${who}): once a turn, tap it, then MOVE to step to an empty slot next to it. No power, it stays cloaked, and it can still fire.`;
 }
 
 /** Every cost a face-down card can have, cheapest first. */
@@ -187,16 +185,35 @@ export function orderGuides(): OrderGuide[] {
   }).sort((a, b) => a.cost - b.cost);
 }
 
+export interface DoctrineGuide {
+  id: Doctrine;
+  name: string;
+  /** Its cards, cheapest first. */
+  cards: CardId[];
+}
+
+/** Each doctrine and its cards, in the builder's order. */
+export function doctrineGuides(): DoctrineGuide[] {
+  return DOCTRINES.map((id) => ({
+    id,
+    name: DOCTRINE_NAMES[id],
+    cards: CARD_IDS.filter((c) => doctrineOf(c) === id).sort(
+      (a, b) =>
+        costOf(a) - costOf(b) || cardDef(a).name.localeCompare(cardDef(b).name)
+    ),
+  }));
+}
+
 /** The numbers the guide quotes, straight from the rules. */
 export const GUIDE_NUMBERS = {
-  rows: RUN.rows,
+  deckSize: DECK_RULES.size,
+  maxCopies: DECK_RULES.maxCopies,
+  maxDoctrines: DECK_RULES.maxDoctrines,
+  walkerHull: RULES.walkerHull,
   startPower: RULES.startPower,
   maxPower: RULES.maxPower,
   openingHand: RULES.openingHand,
   secondHand: RULES.openingHand + RULES.secondSideExtra,
   secondPower: RULES.startPower + RULES.secondSidePower,
   gunDamage: RULES.gunDamage,
-  patchUp: RUN.patchUp,
-  startModules: MODULE_PICKS.start,
-  eliteModules: MODULE_PICKS.elite,
 } as const;

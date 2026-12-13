@@ -1,5 +1,5 @@
-import type { Expression } from "@/lib/hardpoint/run/chatter";
-import type { CommanderId } from "@/lib/hardpoint/run/commanders";
+import type { Expression } from "@/lib/hardpoint/commander/chatter";
+import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 
 /**
  * The six commanders as flat SVG busts in the icon's style: dark #1a2028

@@ -1,7 +1,3 @@
-import type { Perks } from "./perks";
-
-export type { Perks };
-
 /**
  * Hardpoint battle model. Everything here is plain JSON: a battle is fully
  * determined by its seed and the actions taken, so it can be saved, replayed
@@ -45,34 +41,18 @@ export type SlotIndex = 0 | 1 | 2 | 3 | 4 | 5;
 export type Lane = 0 | 1 | 2;
 
 /**
- * Upgrade steps a card carries from the run into battle (0 = none). Guns add
- * attack, Plating adds hull, Legs (one step) let it move one slot a turn;
- * `UPGRADES` in cards.ts holds the numbers.
+ * A card in a deck or a hand. `unit` names an order too (the field kept
+ * its name from when every card was a mech). What it does comes from its
+ * card data: a Strider's Legs are built in (0.12.0; before that, Legs,
+ * Guns and Plating were run upgrades).
  */
-export interface Upgrades {
-  guns: number;
-  plating: number;
-  legs: number;
-}
-
-/** An upgrade track. */
-export type Track = keyof Upgrades;
-
-/**
- * What a deck is made of before a battle deals it: a card and its upgrades.
- * `unit` names an order too (the field kept its name so older saves read
- * as they are); an order's upgrades are always 0.
- */
-export interface CardSpec extends Upgrades {
+export interface Card {
+  uid: number;
   unit: CardId;
 }
 
-export interface Card extends CardSpec {
-  uid: number;
-}
-
-/** A mech on the board. Its stats come from its card, upgrades included. */
-export interface Mech extends Upgrades {
+/** A mech on the board. Its stats come from its card. */
+export interface Mech {
   uid: number;
   unit: UnitId;
   atk: number;
@@ -86,7 +66,7 @@ export interface Mech extends Upgrades {
   /** Deployed this turn: can't attack until its side's next turn. */
   deployedThisTurn: boolean;
   hasAttacked: boolean;
-  /** Took its Legs step this turn (added in 0.7.0). */
+  /** Took its Legs step this turn (a Strider; added in 0.7.0). */
   hasMoved: boolean;
   /**
    * Hit by an EMP (0.9.0): it can't attack, move or return fire until the
@@ -118,14 +98,6 @@ export interface SideState {
   lost: number;
   /** Orders played, oldest first: face-up to both sides (0.9.0). */
   discard: Card[];
-  /** This side's module hooks, public to both sides (0.10.0). */
-  perks: Perks;
-  /** Walker hits still to be prevented (Scrap Shield). */
-  shield: number;
-  /** Fired a mech's shot this turn (Hot Barrels counts the first). */
-  hasFired: boolean;
-  /** The enemy lane this side watches (Intel Feed), or null. */
-  watchLane: Lane | null;
 }
 
 export interface BattleState {
@@ -149,7 +121,7 @@ export type Action =
   | { type: "deploy"; card: number; slot: SlotIndex }
   | { type: "attack"; from: SlotIndex; target: Target }
   | { type: "gun"; slot: SlotIndex }
-  /** A mech with Legs steps to an adjacent empty slot of its own. */
+  /** A mech with Legs (a Strider) steps to an adjacent empty slot of its own. */
   | { type: "move"; from: SlotIndex; to: SlotIndex }
   /** Plays an order card from the hand at a target (0.9.0). */
   | { type: "order"; card: number; target: OrderTarget }
@@ -221,15 +193,6 @@ export type BattleEvent =
       amount: number;
       hull: number;
     }
-  /** `side`'s Walker shield took a hit for it (Scrap Shield). */
-  | { type: "shield"; side: Side; prevented: number }
-  /** `side` gained power from a destroyed enemy mech (Salvage Rig). */
-  | { type: "salvage"; side: Side; power: number }
-  /**
-   * An enemy mech entered the lane `side` watches (Intel Feed): its reveal
-   * event follows.
-   */
-  | { type: "intel"; side: Side; lane: Lane }
   | { type: "win"; side: Side };
 
 export interface ApplyResult {

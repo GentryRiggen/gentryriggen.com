@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect } from "react";
-import { rankOf, surnameOf } from "@/lib/hardpoint/run/commanders";
-import { RUN } from "@/lib/hardpoint/run/run";
-import type { Commander } from "@/lib/hardpoint/run/commanders";
-import { MODULES } from "@/lib/hardpoint/run/modules";
-import ModuleIcon from "../run/ModuleIcon";
+import { RULES } from "@/lib/hardpoint/battle/cards";
+import {
+  type Commander,
+  rankOf,
+  surnameOf,
+} from "@/lib/hardpoint/commander/commanders";
+import { doctrinesOf } from "@/lib/hardpoint/deck/rules";
 import { playSound } from "../audio/sound";
+import DoctrineChip from "../deck/DoctrineChip";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
 import { useTypewriter } from "./useTypewriter";
 
 interface CommanderEntranceProps {
   commander: Commander;
-  /** 0-based map row. */
-  stage: number;
   /** What they say as they arrive (typed out). */
   line: string;
   onDone: () => void;
@@ -26,13 +27,12 @@ const STRIPES =
 
 /**
  * Before each battle the commander slides in: portrait, rank and name,
- * title, tagline, their Walker, and a line typed out. One tap anywhere goes
- * straight to the fight. The Warlord arrives with warning stripes and a
- * WARLORD banner; an elite with a skull tab. Their modules are listed.
+ * title, tagline, their doctrines, their Walker, and a line typed out. One
+ * tap anywhere goes straight to the fight. The Warlord arrives with warning
+ * stripes and a WARLORD banner.
  */
 export default function CommanderEntrance({
   commander,
-  stage,
   line,
   onDone,
 }: CommanderEntranceProps) {
@@ -80,18 +80,13 @@ export default function CommanderEntrance({
       )}
       <div className="relative flex w-full max-w-sm flex-col items-center gap-3 text-center">
         <p
-          className={`${DISPLAY} hp-rise text-xs font-bold tracking-[0.3em] text-[#7dd3fc] uppercase`}
+          data-testid="hp-entrance-doctrines"
+          className="hp-rise flex items-center gap-1.5"
         >
-          Row {stage + 1} of {RUN.rows}
+          {doctrinesOf(commander.deck).map((d) => (
+            <DoctrineChip key={d} doctrine={d} />
+          ))}
         </p>
-        {commander.isElite && (
-          <p
-            data-testid="hp-entrance-elite"
-            className={`${DISPLAY} hp-rise -mt-1 flex items-center gap-1.5 rounded-md border border-[#450a0a] bg-[repeating-linear-gradient(135deg,#b91c1c_0_8px,#450a0a_8px_16px)] px-2 py-0.5 text-xs font-bold tracking-[0.2em] text-[#fff7ed] uppercase`}
-          >
-            ☠ Elite · beat them for a module
-          </p>
-        )}
         {isBoss && (
           <p
             data-testid="hp-entrance-warlord"
@@ -161,33 +156,10 @@ export default function CommanderEntrance({
             data-testid="hp-entrance-hull"
             className={`${DISPLAY} shrink-0 text-lg leading-none font-bold text-[#e6edf0]`}
           >
-            {commander.walker}
+            {RULES.walkerHull}
             <span className="text-xs opacity-60"> hull</span>
           </span>
         </div>
-        {commander.modules.length > 0 && (
-          <ul
-            data-testid="hp-entrance-modules"
-            className="hp-enter flex w-full flex-col gap-1.5 [animation-delay:360ms]"
-          >
-            {commander.modules.map((id) => (
-              <li
-                key={id}
-                className="flex items-center gap-2 rounded-xl border border-[#7f1d1d] bg-[#1a0f12]/80 px-2 py-1.5 text-left"
-              >
-                <ModuleIcon id={id} className="size-8 shrink-0" />
-                <span className="min-w-0 text-xs leading-snug text-[#e6edf0]/85">
-                  <span
-                    className={`${DISPLAY} font-bold text-[#fca5a5] uppercase`}
-                  >
-                    {MODULES[id].name}
-                  </span>{" "}
-                  {MODULES[id].effect}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
         <button
           type="button"
           data-testid="hp-entrance-go"

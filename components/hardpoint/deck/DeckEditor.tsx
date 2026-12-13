@@ -1,0 +1,359 @@
+"use client";
+
+import { useState } from "react";
+import {
+  CARD_IDS,
+  DECK_RULES,
+  DOCTRINES,
+  DOCTRINE_NAMES,
+  cardDef,
+  costOf,
+  doctrineOf,
+} from "@/lib/hardpoint/battle/cards";
+import type { CardId, Doctrine } from "@/lib/hardpoint/battle/types";
+import {
+  CURVE_COSTS,
+  canAdd,
+  copiesIn,
+  copiesOf,
+  deckProblems,
+  doctrinesOf,
+  manaCurve,
+  sortedCards,
+} from "@/lib/hardpoint/deck/rules";
+import {
+  DECK_NAME_MAX,
+  type DeckSlot,
+  cleanDeckName,
+} from "@/lib/hardpoint/save";
+import CardFace from "../battle/CardFace";
+import ScreenHeader from "../menu/ScreenHeader";
+import {
+  AMBER_BUTTON,
+  DISPLAY,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
+import DoctrineChip, { DOCTRINE_TONE } from "./DoctrineChip";
+
+interface DeckEditorProps {
+  deck: DeckSlot;
+  /** The name it gets back if the typed one is blank. */
+  fallbackName: string;
+  onSave: (deck: DeckSlot) => void;
+  onCancel: () => void;
+}
+
+/** Bar heights for the mana curve, by count (8 or more fills it). */
+const BAR = [
+  "h-0",
+  "h-[3px]",
+  "h-[6px]",
+  "h-[9px]",
+  "h-[12px]",
+  "h-[15px]",
+  "h-[18px]",
+  "h-[21px]",
+  "h-[24px]",
+] as const;
+
+/** Cards of one doctrine, cheapest first. */
+function poolOf(doctrine: Doctrine): CardId[] {
+  return sortedCards(CARD_IDS.filter((id) => doctrineOf(id) === doctrine));
+}
+
+interface CurveProps {
+  cards: readonly CardId[];
+}
+
+/** How many cards cost 1, 2, 3, 4 and 5+: tiny bars. */
+function Curve({ cards }: CurveProps) {
+  const curve = manaCurve(cards);
+  return (
+    <div
+      data-testid="hp-deck-curve"
+      aria-label={`Costs: ${curve.map((n, i) => `${n} at ${CURVE_COSTS[i]}`).join(", ")}`}
+      className="flex items-end gap-1"
+    >
+      {curve.map((count, i) => (
+        <span key={i} className="flex w-4 flex-col items-center gap-0.5">
+          <span className="flex h-[24px] w-full items-end">
+            <span
+              className={`block w-full rounded-sm bg-[#ffc145] ${BAR[Math.min(count, BAR.length - 1)]}`}
+            />
+          </span>
+          <span
+            className={`${DISPLAY} text-[10px] leading-none font-bold text-[#e6edf0]/60`}
+          >
+            {CURVE_COSTS[i]}
+            {i === CURVE_COSTS.length - 1 ? "+" : ""}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Builds one deck: doctrine tabs over a pool of big cards (tap to add, with
+ * a copy count on each), the deck as a list (tap to take one out), its
+ * count, doctrines and curve, and what still breaks the rules in plain
+ * words. Save waits until the deck is legal. No glow or pulse tells the
+ * player what to add: the counts and the problems are plain text.
+ */
+export default function DeckEditor({
+  deck,
+  fallbackName,
+  onSave,
+  onCancel,
+}: DeckEditorProps) {
+  const [name, setName] = useState(deck.name);
+  const [cards, setCards] = useState<CardId[]>([...deck.cards]);
+  const [tab, setTab] = useState<Doctrine>(
+    doctrinesOf(deck.cards)[0] ?? "assault"
+  );
+  const problems = deckProblems(cards);
+  const isValid = problems.length === 0;
+  const doctrines = doctrinesOf(cards);
+  const counts = copiesIn(cards);
+  const listed = [...new Set(sortedCards(cards))];
+
+  const handleAdd = (id: CardId) => {
+    if (canAdd(cards, id)) setCards([...cards, id]);
+  };
+
+  const handleRemove = (id: CardId) => {
+    const at = cards.lastIndexOf(id);
+    if (at >= 0) setCards([...cards.slice(0, at), ...cards.slice(at + 1)]);
+  };
+
+  const handleSave = () => {
+    if (!isValid) return;
+    onSave({ ...deck, name: cleanDeckName(name, fallbackName), cards });
+  };
+
+  return (
+    <main
+      data-testid="hp-deck-editor"
+      className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+    >
+      <div className="flex h-full w-full max-w-md flex-col gap-2 md:max-w-4xl">
+        <ScreenHeader title="" backLabel="Cancel" onBack={onCancel}>
+          <button
+            type="button"
+            data-testid="hp-deck-save"
+            disabled={!isValid}
+            onClick={handleSave}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-11 shrink-0 px-5 text-lg font-bold disabled:opacity-40`}
+          >
+            Save
+          </button>
+        </ScreenHeader>
+        <label className="flex items-center gap-2">
+          <span className="sr-only">Deck name</span>
+          <input
+            data-testid="hp-deck-name"
+            value={name}
+            maxLength={DECK_NAME_MAX}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={fallbackName}
+            onChange={(event) => setName(event.target.value)}
+            className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-xl border-2 border-[#334155] bg-[#0b0f14]/60 px-3 text-xl font-bold text-[#e6edf0] placeholder:text-[#e6edf0]/40 focus-visible:border-[#7dd3fc] focus-visible:outline-none`}
+          />
+        </label>
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-[#334155] bg-[#1a232d]/90 px-3 py-2">
+          <span
+            data-testid="hp-deck-count"
+            className={`${DISPLAY} shrink-0 text-2xl leading-none font-black ${
+              cards.length === DECK_RULES.size
+                ? "text-[#86efac]"
+                : "text-[#e6edf0]"
+            }`}
+          >
+            {cards.length}
+            <span className="text-sm opacity-60">/{DECK_RULES.size}</span>
+          </span>
+          <span
+            data-testid="hp-deck-doctrines"
+            aria-label={`Doctrines: ${doctrines.map((d) => DOCTRINE_NAMES[d]).join(", ") || "none yet"}`}
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
+          >
+            {doctrines.map((d) => (
+              <DoctrineChip
+                key={d}
+                doctrine={d}
+                className={
+                  doctrines.length > DECK_RULES.maxDoctrines
+                    ? "ring-2 ring-[#f87171]"
+                    : ""
+                }
+              />
+            ))}
+            {Array.from(
+              {
+                length: Math.max(0, DECK_RULES.maxDoctrines - doctrines.length),
+              },
+              (_, i) => (
+                <span
+                  key={`free-${i}`}
+                  aria-hidden="true"
+                  className={`${DISPLAY} rounded-md border border-dashed border-[#e6edf0]/30 px-1.5 py-0.5 text-xs leading-tight font-bold text-[#e6edf0]/40 uppercase`}
+                >
+                  Free
+                </span>
+              )
+            )}
+          </span>
+          <Curve cards={cards} />
+        </div>
+        <ul
+          data-testid="hp-deck-problems"
+          aria-live="polite"
+          className="min-h-5 text-sm leading-snug text-[#fca5a5]"
+        >
+          {isValid ? (
+            <li className="text-[#86efac]">Ready to battle.</li>
+          ) : (
+            problems.map((p) => <li key={p}>{p}</li>)
+          )}
+        </ul>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-4">
+          <section
+            aria-labelledby="hp-deck-list-title"
+            className="flex flex-col gap-1.5 md:col-start-2 md:row-start-1"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2
+                id="hp-deck-list-title"
+                className={`${DISPLAY} text-sm font-bold tracking-wide text-[#e6edf0]/70 uppercase`}
+              >
+                Your deck · tap to take out
+              </h2>
+              {cards.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="hp-deck-clear"
+                  onClick={() => setCards([])}
+                  className={`${DISPLAY} min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {listed.length === 0 && (
+              <p className="text-sm text-[#e6edf0]/50">
+                Empty. Tap cards below to add them.
+              </p>
+            )}
+            <ul data-testid="hp-deck-list" className="flex flex-wrap gap-1.5">
+              {listed.map((id) => {
+                const def = cardDef(id);
+                const n = counts.get(id) ?? 0;
+                return (
+                  <li key={id} className="md:w-full">
+                    <button
+                      type="button"
+                      data-testid={`hp-deck-card-${id}`}
+                      aria-label={`${def.name}, ${n} in deck. Take one out.`}
+                      onClick={() => handleRemove(id)}
+                      className={`flex min-h-10 w-full touch-manipulation items-center gap-1.5 rounded-xl border-2 px-2 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
+                    >
+                      <span
+                        className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-1 text-xs font-bold text-[#ffc145]`}
+                      >
+                        ⚡{def.cost}
+                      </span>
+                      <span
+                        className={`${DISPLAY} min-w-0 flex-1 truncate text-sm font-bold text-[#e6edf0]`}
+                      >
+                        {def.name}
+                      </span>
+                      <span
+                        className={`${DISPLAY} text-sm font-bold text-[#e6edf0]/80`}
+                      >
+                        ×{n}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section
+            aria-label="Cards"
+            className="flex flex-col gap-2 md:col-start-1 md:row-start-1"
+          >
+            <div role="tablist" className="grid grid-cols-4 gap-1">
+              {DOCTRINES.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === d}
+                  data-testid={`hp-tab-${d}`}
+                  onClick={() => setTab(d)}
+                  className={`${DISPLAY} min-h-11 touch-manipulation rounded-xl border-2 text-sm font-bold tracking-wide uppercase focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                    tab === d
+                      ? DOCTRINE_TONE[d]
+                      : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
+                  }`}
+                >
+                  {DOCTRINE_NAMES[d]}
+                </button>
+              ))}
+            </div>
+            <ul
+              data-testid="hp-pool"
+              className="grid grid-cols-3 gap-2 sm:grid-cols-4"
+            >
+              {poolOf(tab).map((id) => {
+                const def = cardDef(id);
+                const n = copiesOf(cards, id);
+                const isAddable = canAdd(cards, id);
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      data-testid={`hp-pool-${id}`}
+                      aria-label={`${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
+                      aria-disabled={!isAddable}
+                      onClick={() => handleAdd(id)}
+                      className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                        isAddable ? "active:scale-[.97]" : ""
+                      }`}
+                    >
+                      <span
+                        className={`relative block aspect-[3/4] w-full transition-[filter] ${
+                          isAddable ? "" : "brightness-[.55] saturate-50"
+                        }`}
+                      >
+                        <CardFace unit={id} size="large" />
+                        <span
+                          data-testid={`hp-pool-count-${id}`}
+                          className={`${DISPLAY} absolute -top-1.5 -right-1.5 rounded-lg border-2 border-[#0b0f14] px-1.5 text-sm font-black ${
+                            n > 0
+                              ? "bg-[#ffc145] text-[#1a1203]"
+                              : "bg-[#334155] text-[#e6edf0]"
+                          }`}
+                        >
+                          {n}/{DECK_RULES.maxCopies}
+                        </span>
+                      </span>
+                      <span className="line-clamp-3 text-[11px] leading-snug text-[#e6edf0]/75">
+                        {def.rule}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
