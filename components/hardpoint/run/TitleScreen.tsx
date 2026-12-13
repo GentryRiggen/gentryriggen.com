@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { COMMANDERS } from "@/lib/hardpoint/run/commanders";
+import type { SaveNotice } from "@/lib/hardpoint/save";
 import type { RunRecord, RunState } from "@/lib/hardpoint/run/types";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import {
@@ -17,6 +18,8 @@ interface TitleScreenProps {
   isLoaded: boolean;
   run: RunState | null;
   best: RunRecord | null;
+  /** Something to say about the save (reset, repaired, can't save). */
+  notice?: SaveNotice | null;
   isQuickEnemy: boolean;
   onNewRun: () => void;
   onContinue: () => void;
@@ -31,10 +34,27 @@ function bestLine(best: RunRecord): string {
     : `Best run: ${best.battlesWon} of ${COMMANDERS.length} battles won`;
 }
 
+/** The save notice in one calm line. */
+export function noticeLine(notice: SaveNotice, best: RunRecord | null): string {
+  switch (notice) {
+    case "reset":
+      return best
+        ? "Your save couldn't be read, so it started fresh. Your best run was kept."
+        : "Your save couldn't be read, so it started fresh.";
+    case "repaired":
+      return "Part of your save couldn't be read, so it was repaired.";
+    case "unsaved":
+      return "Progress can't be saved right now: this browser's storage is full or blocked.";
+    case "newer":
+      return "This save is from a newer Hardpoint. Reload to update; nothing is saved until then.";
+  }
+}
+
 export default function TitleScreen({
   isLoaded,
   run,
   best,
+  notice = null,
   isQuickEnemy,
   onNewRun,
   onContinue,
@@ -151,6 +171,15 @@ export default function TitleScreen({
             </span>
           </button>
         </div>
+        {isLoaded && notice && (
+          <p
+            role="status"
+            data-testid="hp-save-notice"
+            className="max-w-xs text-sm text-[#7dd3fc]/90"
+          >
+            {noticeLine(notice, best)}
+          </p>
+        )}
         {isLoaded && best && (
           <p
             data-testid="hp-title-best"

@@ -6,7 +6,15 @@
 
 export type Side = "player" | "enemy";
 
-export type UnitId = "scout" | "decoy" | "brawler" | "lancer" | "artillery";
+export type UnitId =
+  | "scout"
+  | "decoy"
+  | "brawler"
+  | "lancer"
+  | "artillery"
+  | "stalker"
+  | "dronebay"
+  | "spotter";
 
 /**
  * A slot on one side's 3x2 grid. Front row is 0..2, back row 3..5; the lane
@@ -41,7 +49,10 @@ export interface Mech extends Upgrades {
   atk: number;
   maxHull: number;
   hull: number;
-  /** Face-up to the opponent, for good. */
+  /**
+   * Face-up to the opponent, for good. A Stalker that isn't revealed is
+   * truly hidden: its slot looks empty to the opponent.
+   */
   revealed: boolean;
   /** Deployed this turn: can't attack until its side's next turn. */
   deployedThisTurn: boolean;
@@ -113,6 +124,24 @@ export type BattleEvent =
       damage: number;
     }
   | { type: "reveal"; side: Side; slot: SlotIndex; unit: UnitId }
+  /**
+   * A mech deployed by `side` at `slot` looked down its lane at the enemy:
+   * "lane" (a Spotter: every enemy mech there shows) or "stealth" (a Scout
+   * sensing Stalkers; only sent when it found one).
+   */
+  | {
+      type: "scan";
+      side: Side;
+      slot: SlotIndex;
+      lane: Lane;
+      kind: "lane" | "stealth";
+    }
+  /**
+   * `side`'s attack from `from` ran into a hidden Stalker in `lane` (it
+   * guards, or blocks a shot at the Walker). Nothing is spent; the Stalker
+   * is revealed (its own reveal events follow).
+   */
+  | { type: "blocked"; side: Side; from: SlotIndex; lane: Lane }
   | { type: "destroy"; side: Side; slot: SlotIndex; unit: UnitId }
   | { type: "walkerHit"; side: Side; damage: number; hull: number }
   | { type: "win"; side: Side };

@@ -13,13 +13,15 @@ interface PatternGlyphProps {
 const CELL = {
   hit: "bg-[#ea580c]",
   maybe: "border-[1.5px] border-[#ea580c] bg-[#fdba74]/40",
+  seen: "bg-[#0284c7]",
   none: "bg-[#1a2028]/25",
 } as const;
 
 /**
  * The 3x2 grid of enemy cells this mech can hit, laid out as the enemy grid
  * looks from its owner's side (front row nearest the line). Solid: always
- * hittable; outlined: only when that lane's front is empty.
+ * hittable; outlined: only when that lane's front is empty; blue: only a
+ * revealed mech there (drones).
  */
 export default function PatternGlyph({
   pattern,

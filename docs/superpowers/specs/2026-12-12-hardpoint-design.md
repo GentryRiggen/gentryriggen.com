@@ -69,18 +69,36 @@ should be generic enough that the theme can widen later.
 - **Cloaked:** a deployed mech is face-down to the enemy, but its **power
   cost is shown**, so you can reason about it. It flips (revealed for good)
   when it attacks or is hit. Damage is fixed, no dice.
-- **Targeting table:**
+- **Targeting table** (matches `UNITS` in `lib/hardpoint/battle/cards.ts`):
 
-  | Mech                | Cost | Atk/Hull | Hits                                                             |
-  | ------------------- | ---- | -------- | ---------------------------------------------------------------- |
-  | Scout               | 1    | 2/2      | front slot in its lane                                           |
-  | Brawler             | 3    | 3/4      | front in its lane, or back if no guard                           |
-  | Artillery           | 5    | 4/6      | the front of any lane, or its back if that lane's front is empty |
-  | Stalker (later)     | 2    | 3/2      | slot looks empty; Scouts depth-charge Stalkers in their lane     |
-  | Drone Bay (later)   | 4    | 1/2      | back row only; any revealed mech                                 |
-  | Spotter (later)     | 2    | 1/3      | reveals its lane on deploy                                       |
-  | Decoy order (later) | 1    | –        | a fake `?`                                                       |
+  | Mech       | Cost | Atk/Hull | Hits                                                             | Also                                                             |
+  | ---------- | ---- | -------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+  | Scout      | 1    | 2/2      | front of its lane, or the back if the front is empty             | deployed, pings its lane: any Stalker there is revealed          |
+  | Holo Decoy | 1    | 0/1      | never fires                                                      | any hit pops it; in front it still guards                        |
+  | Spotter    | 2    | 1/3      | front of its lane, or the back if the front is empty             | deployed, reveals every enemy mech in its lane, Stalkers too     |
+  | Stalker    | 2    | 3/2      | either slot of its lane, past a guard                            | truly hidden (see below); firing doesn't reveal it               |
+  | Brawler    | 3    | 3/4      | front of its lane, or the back if the front is empty             |                                                                  |
+  | Lancer     | 3    | 4/2      | either slot of its lane, past a guard                            |                                                                  |
+  | Drone Bay  | 4    | 2/3      | any **revealed** enemy mech, any lane, either row, past a guard  | back row only; never takes return fire; can't bombard the Walker |
+  | Artillery  | 5    | 4/6      | the front of any lane, or its back if that lane's front is empty |                                                                  |
 
+  The Drone Bay was 1/3 in the first cut; the bot sims had it the weakest
+  card by far, so it hits for 2.
+
+- **Stalkers (0.6.0):** to the opponent a Stalker's slot looks empty (no
+  cost), in their view and on their board, and it stays that way after it
+  fires. It is revealed for good by a Scout deployed in its lane, a Spotter,
+  return fire or any hit; the Walker gun can't aim at it (it only hits
+  revealed mechs). Each side deploys only to its own grid, so nobody can
+  deploy "into" a Stalker; the same question comes up for attacks instead.
+  A hidden Stalker still guards and still blocks bombards: an attack the
+  opponent aims past it (or a bombard through its lane) is refused with
+  "Something is in the way!", the Stalker is revealed, and nothing is
+  spent (the attacker may pick again). Legal moves are worked out from
+  public information only, so the AI can try such a shot too; it never
+  peeks (the no-peek test also moves hidden Stalkers around).
+- **Cloaked and costs:** a Stalker is never face-down (it is unseen or
+  revealed), so a face-down 2 is a Spotter and a face-down 4 a Drone Bay.
 - **Legs upgrade:** move one slot per turn (the chess movement).
 - **AI:** greedy, one action at a time, scored on public info only (it never
   peeks at hidden cards); seeded RNG for shuffles and tie-breaks.
@@ -109,7 +127,8 @@ portrait on an iPhone and on an iPad.
    bombard; greedy AI; bot-vs-bot sim in `jest.sims.js`; win/lose + play
    again; hit flash, sink and reveal flip. Tap to act (no drag), legal
    targets glow with a damage preview, pattern glyph on each card.
-3. Sub, Drone Bay, Spotter, orders (Sonar, Torpedo, Repair, Decoy).
+3. Stalker, Drone Bay, Spotter (0.6.0); orders (Sonar, Torpedo, Repair,
+   Decoy) later.
 4. The run: 6 battles, Command Walker hull carried, rewards, mid-run save; list on
    the home page.
 5. Upgrade tracks incl. Engine movement.

@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
-import Battle from "../Battle";
+import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
-  it("deploys a tapped card into a glowing slot, ready next turn", () => {
+  it("deploys a tapped card into a ringed empty slot, ready next turn", () => {
     render(
       <Battle
         initial={newBattle(7)}
@@ -135,5 +135,55 @@ describe("Battle: reading the board", () => {
         .getByTestId("hp-slot-player-0")
         .querySelector("[data-testid=hp-reach-tag]")
     ).toHaveTextContent("ANY LANE");
+  });
+
+  it("tags a Stalker HIDDEN and a Drone Bay ANY REVEALED", () => {
+    render(
+      <Battle
+        initial={battle({ 0: mech("stalker"), 4: mech("dronebay") })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    const tag = (slot: number) =>
+      screen
+        .getByTestId(`hp-slot-player-${slot}`)
+        .querySelector("[data-testid=hp-reach-tag]");
+    expect(tag(0)).toHaveTextContent("HIDDEN");
+    expect(tag(4)).toHaveTextContent("ANY REVEALED");
+  });
+
+  it("shows an enemy's unseen Stalker as an empty slot", () => {
+    render(
+      <Battle
+        initial={battle({}, { 2: mech("stalker"), 1: mech("spotter") })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    expect(screen.getByTestId("hp-slot-enemy-2")).toHaveAccessibleName(
+      "Enemy front right, empty"
+    );
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      "Cloaked: a Spotter."
+    );
+  });
+});
+
+describe("gunState", () => {
+  it("shows each side's gun for that side's own turn", () => {
+    const s = battle();
+    s.sides.enemy.gunUsed = true;
+    // The enemy fired on its turn: on the player's turn it reads "fired",
+    // never "used" (it's ready again on the enemy's next turn).
+    expect(gunState(s, "enemy")).toBe("fired");
+    expect(gunState(s, "player")).toBe("available");
+    s.active = "enemy";
+    expect(gunState(s, "enemy")).toBe("used");
+    s.sides.player.gunUsed = true;
+    expect(gunState(s, "player")).toBe("fired");
   });
 });

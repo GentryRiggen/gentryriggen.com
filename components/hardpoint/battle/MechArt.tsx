@@ -96,12 +96,103 @@ function Artillery() {
   );
 }
 
+/** Low and crouched, a long blade-gun, a shimmer trailing off its back. */
+function Stalker() {
+  return (
+    <>
+      <g className="fill-none stroke-[#1a2028] [stroke-dasharray:3_3] [stroke-linecap:round]">
+        <line x1={3} y1={17} x2={12} y2={17} strokeWidth={1.5} />
+        <line x1={1} y1={22} x2={11} y2={22} strokeWidth={1.5} />
+        <line x1={4} y1={27} x2={13} y2={27} strokeWidth={1.5} />
+      </g>
+      <polyline
+        points="22,24 31,32 24,40 29,46"
+        strokeWidth={3}
+        className={LEG}
+      />
+      <polyline
+        points="32,24 41,32 34,40 39,46"
+        strokeWidth={3}
+        className={LEG}
+      />
+      <path d="M14 20 L38 13 L50 18 L48 24 L17 27 Z" className={BODY} />
+      <rect x={44} y={21} width={17} height={2} className={BODY} />
+      <rect x={41} y={16} width={6} height={2} className={VISOR} />
+    </>
+  );
+}
+
+/** A squat hangar on stubby legs, its drones streaming out ahead. */
+function DroneBay() {
+  const drones: readonly [number, number][] = [
+    [47, 13],
+    [58, 21],
+    [49, 30],
+  ];
+  return (
+    <>
+      <path d="M4 24 L10 16 H32 L38 24 V38 H4 Z" className={BODY} />
+      <rect x={12} y={13} width={16} height={3} rx={1} className={BODY} />
+      <rect x={30} y={27} width={6} height={3} className={VISOR} />
+      {[7, 15, 25, 33].map((x) => (
+        <rect key={x} x={x} y={37} width={4} height={7} className={BODY} />
+      ))}
+      <rect x={4} y={43} width={36} height={3} rx={1} className={BODY} />
+      {drones.map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x - 5} y={y} width={10} height={2} rx={1} className={BODY} />
+          <rect
+            x={x - 3}
+            y={y + 2}
+            width={6}
+            height={4}
+            rx={1.5}
+            className={BODY}
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** A slim walker under a big sensor dish, signal arcs reaching out. */
+function Spotter() {
+  return (
+    <>
+      <polyline points="27,31 22,38 27,45" strokeWidth={3} className={LEG} />
+      <polyline points="35,31 30,38 35,45" strokeWidth={3} className={LEG} />
+      <rect x={22} y={44} width={8} height={3} rx={1} className={BODY} />
+      <rect x={30} y={44} width={8} height={3} rx={1} className={BODY} />
+      <rect x={20} y={23} width={22} height={9} rx={2} className={BODY} />
+      <rect x={37} y={26} width={5} height={3} className={VISOR} />
+      <rect x={28} y={13} width={3} height={11} className={BODY} />
+      <path d="M14 8 Q22 24 42 12 Q27 15 14 8 Z" className={BODY} />
+      <line
+        x1={28}
+        y1={14}
+        x2={35}
+        y2={4}
+        strokeWidth={1.5}
+        className="stroke-[#1a2028]"
+      />
+      <circle cx={35} cy={4} r={2.5} className={VISOR} />
+      <g className="fill-none stroke-[#1a2028] [stroke-linecap:round]">
+        <path d="M48 7 q4 4 0 8" strokeWidth={2} />
+        <path d="M53 4 q6 7 0 14" strokeWidth={2} />
+      </g>
+    </>
+  );
+}
+
 const ART: Record<UnitId, () => React.JSX.Element> = {
   scout: Scout,
   decoy: Decoy,
   brawler: Brawler,
   lancer: Lancer,
   artillery: Artillery,
+  stalker: Stalker,
+  dronebay: DroneBay,
+  spotter: Spotter,
 };
 
 /** A flat mech silhouette in profile, facing right. */

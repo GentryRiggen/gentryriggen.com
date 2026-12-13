@@ -50,6 +50,11 @@ export function isHidden(mech: SeenMech): mech is HiddenMech {
   return "hidden" in mech;
 }
 
+/** A Stalker the opponent hasn't found: to them its slot is empty. */
+export function isUnseen(mech: Mech): boolean {
+  return UNITS[mech.unit].stealth && !mech.revealed;
+}
+
 export function otherSide(side: Side): Side {
   return side === "player" ? "enemy" : "player";
 }
@@ -67,6 +72,8 @@ function sideView(side: SideState, isMine: boolean): SideView {
     board: side.board.map((mech) => {
       if (!mech) return null;
       if (isMine || mech.revealed) return { ...mech };
+      // Truly hidden: not even a cost shows.
+      if (isUnseen(mech)) return null;
       return {
         uid: mech.uid,
         hidden: true,
@@ -83,7 +90,8 @@ function sideView(side: SideState, isMine: boolean): SideView {
 
 /**
  * Redacts `state` for `side`: the opponent's face-down mechs become cost
- * only, the opponent's hand becomes a count and both decks become counts.
+ * only, their unseen Stalkers become empty slots, the opponent's hand
+ * becomes a count and both decks become counts.
  */
 export function publicView(state: BattleState, side: Side): BattleView {
   const foe = otherSide(side);

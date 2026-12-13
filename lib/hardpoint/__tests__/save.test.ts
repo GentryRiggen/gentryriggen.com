@@ -1,5 +1,12 @@
 import { apply, legalActions } from "../battle/engine";
-import { newRun, startBattle } from "../run/run";
+import save050 from "./fixtures/save-0.5.0.json";
+import {
+  finishBattle,
+  newRun,
+  startBattle,
+  takeReward,
+  upgradeTracks,
+} from "../run/run";
 import {
   CORRUPT_PREFIX,
   SAVE_KEY,
@@ -39,13 +46,77 @@ function midBattle(): SaveData {
   return { ...emptySave(), runsStarted: 1, run };
 }
 
+/** A save on the reward pick, just after winning the first battle. */
+function onReward(): SaveData {
+  const run = startBattle(newRun(8));
+  const battle = JSON.parse(JSON.stringify(run.battle));
+  battle.winner = "player";
+  battle.sides.enemy.walker = 0;
+  return {
+    ...emptySave(),
+    runsStarted: 1,
+    run: finishBattle({ ...run, battle }),
+  };
+}
+
 describe("hardpoint save", () => {
+  it("rolls again a stored upgrade that can't be taken (a Decoy, a maxed track)", () => {
+    const save = onReward();
+    const raw = JSON.parse(JSON.stringify(save));
+    const decoy = raw.run.deck.find(
+      (c: { unit: string }) => c.unit === "decoy"
+    );
+    const brawler = raw.run.deck.find(
+      (c: { unit: string }) => c.unit === "brawler"
+    );
+    brawler.guns = 2;
+    raw.run.rewards = [
+      { kind: "upgrade", cardId: decoy.id, track: "guns" },
+      { kind: "upgrade", cardId: brawler.id, track: "guns" },
+      { kind: "recruit", units: ["scout", "lancer", "spotter"] },
+    ];
+    const { save: loaded } = loadSave(
+      0,
+      memory({ [SAVE_KEY]: JSON.stringify(raw) })
+    );
+    const run = loaded.run!;
+    expect(run.phase).toBe("reward");
+    run.rewards!.forEach((r, index) => {
+      if (r.kind === "upgrade") {
+        const card = run.deck.find((c) => c.id === r.cardId)!;
+        expect(upgradeTracks(card)).toContain(r.track);
+      }
+      const unit = r.kind === "recruit" ? r.units[0] : undefined;
+      // Every offer can be taken: "Take it" always moves on.
+      expect(takeReward(run, { index, unit }).phase).toBe("ladder");
+    });
+  });
+
+  it("loads a 0.5.0 save with a battle in progress, as stored, and plays on", () => {
+    const text = JSON.stringify(save050);
+    const storage = memory({ [SAVE_KEY]: text });
+    const { save, writable, newer } = loadSave(0, storage);
+    expect({ writable, newer }).toEqual({ writable: true, newer: false });
+    expect(save).toEqual(save050);
+    // Nothing was backed up: the save read cleanly.
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+    const battle = save.run!.battle!;
+    expect(save.run!.phase).toBe("battle");
+    const next = apply(battle, legalActions(battle)[0]);
+    expect(next.state).not.toEqual(battle);
+  });
+
   it("round-trips a run with its battle in progress exactly", () => {
     const storage = memory();
     const save = midBattle();
     expect(writeSave(save, storage)).toBe(true);
     const loaded = loadSave(0, storage);
-    expect(loaded).toEqual({ save, writable: true, newer: false });
+    expect(loaded).toEqual({
+      save,
+      writable: true,
+      newer: false,
+      notice: null,
+    });
   });
 
   it("starts fresh when nothing is stored", () => {
@@ -57,7 +128,8 @@ describe("hardpoint save", () => {
     const raw = JSON.parse(JSON.stringify(save));
     raw.run.battle.sides.enemy.board = "nope";
     const storage = memory({ [SAVE_KEY]: JSON.stringify(raw) });
-    const { save: loaded, writable } = loadSave(123, storage);
+    const { save: loaded, writable, notice } = loadSave(123, storage);
+    expect(notice).toBe("repaired");
     expect(loaded.run).toMatchObject({
       phase: "ladder",
       battle: null,
@@ -101,12 +173,68 @@ describe("hardpoint save", () => {
     const newer = { ...midBattle(), schema: SAVE_SCHEMA + 1 };
     expect(
       loadSave(0, memory({ [SAVE_KEY]: JSON.stringify(newer) }))
-    ).toMatchObject({ writable: false, newer: true });
+    ).toMatchObject({ writable: false, newer: true, notice: "newer" });
     const junk = memory({ [SAVE_KEY]: "{not json" });
     const loaded = loadSave(5, junk);
     expect(loaded.save).toEqual(emptySave());
     expect(loaded.writable).toBe(true);
+    expect(loaded.notice).toBe("reset");
     expect(junk.data[`${CORRUPT_PREFIX}:5`]).toBe("{not json");
+  });
+
+  it("keeps the best run, counts and settings from a save cut off mid-write", () => {
+    const save = {
+      ...midBattle(),
+      settings: { isQuickEnemy: true, seenHowTo: true },
+      best: { won: false, battlesWon: 4, mechsDestroyed: 17 },
+      runsStarted: 9,
+      runsWon: 2,
+    };
+    const text = JSON.stringify(save);
+    // Truncated inside the run: not JSON any more.
+    const cut = text.slice(0, text.indexOf('"run"') + 40);
+    const storage = memory({ [SAVE_KEY]: cut });
+    const loaded = loadSave(7, storage);
+    expect(loaded.notice).toBe("reset");
+    expect(loaded.save).toEqual({
+      ...emptySave(),
+      settings: { isQuickEnemy: true, seenHowTo: true },
+      best: { won: false, battlesWon: 4, mechsDestroyed: 17 },
+      runsStarted: 9,
+      runsWon: 2,
+    });
+    expect(storage.data[`${CORRUPT_PREFIX}:7`]).toBe(cut);
+  });
+
+  it("keeps the best run from a JSON save it can't read as one", () => {
+    const storage = memory({
+      [SAVE_KEY]: JSON.stringify({
+        v: 7,
+        best: { won: true, battlesWon: 6, mechsDestroyed: 30 },
+        runsWon: 1,
+      }),
+    });
+    const loaded = loadSave(1, storage);
+    expect(loaded.notice).toBe("reset");
+    expect(loaded.save.best).toEqual({
+      won: true,
+      battlesWon: 6,
+      mechsDestroyed: 30,
+    });
+    expect(loaded.save.runsWon).toBe(1);
+  });
+
+  it("says so when the save can't be written over safely", () => {
+    const full: StorageLike = {
+      getItem: (k) => (k === SAVE_KEY ? "{not json" : null),
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(loadSave(0, full)).toMatchObject({
+      writable: false,
+      notice: "unsaved",
+    });
   });
 
   it("never throws when storage does", () => {

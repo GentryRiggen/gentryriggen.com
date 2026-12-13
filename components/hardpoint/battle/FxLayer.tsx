@@ -17,7 +17,7 @@ const SPARKS = [
   "[--hp-dx:-8px] [--hp-dy:26px]",
 ];
 
-/** Floating damage numbers, destroyed-mech ghosts and sparks. */
+/** Floating damage numbers, destroyed-mech ghosts, sparks and scans. */
 export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
   if (fx.length === 0) return null;
   return (
@@ -39,6 +39,14 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
                 />
               ))}
             </span>
+          );
+        }
+        if (f.kind === "scan") {
+          return (
+            <span
+              key={f.id}
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-xl bg-[#7dd3fc]/25 ring-2 ring-[#7dd3fc]"
+            />
           );
         }
         if (f.kind === "hit") {

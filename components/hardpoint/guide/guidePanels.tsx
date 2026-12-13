@@ -117,6 +117,14 @@ function UnitsArt() {
               <p className="text-[15px] leading-snug text-[#e6edf0]/90">
                 {u.line}
               </p>
+              {u.notes.map((note) => (
+                <p
+                  key={note}
+                  className="text-sm leading-snug text-[#7dd3fc]/90"
+                >
+                  {note}
+                </p>
+              ))}
             </div>
           </li>
         );
@@ -202,9 +210,9 @@ export function guidePanels(): GuidePanel[] {
       ),
       points: [
         `⚡ Power is ${N.startPower} on your first turn, then 1 more each turn, up to ${N.maxPower}. It refills every turn.`,
-        "Tap a card, then a glowing slot, to deploy it.",
+        "Tap a card, then an empty slot of yours, to deploy it.",
         "A new mech fires next turn: it shows a clock.",
-        "Tap a ready mech, then a glowing target. The preview shows the damage.",
+        "Tap a ready mech, then an enemy it can reach. The preview shows the damage.",
         "Done? Tap END TURN.",
       ],
     },
@@ -213,7 +221,7 @@ export function guidePanels(): GuidePanel[] {
       title: "Who can hit what",
       art: <UnitsArt />,
       points: [
-        "A card's little grid is the enemy's side. Solid: it can hit there. Outlined: only when that lane's front is empty.",
+        "A card's little grid is the enemy's side. Solid: it can hit there. Outlined: only when that lane's front is empty. Blue: only a revealed mech there.",
       ],
     },
     {
@@ -331,6 +339,7 @@ export function guidePanels(): GuidePanel[] {
       points: [
         "Enemy cards are face-down. You see only the cost and any upgrade badges.",
         "A card shows itself when it fires or is hit. Yours say CLOAKED until the enemy has seen them.",
+        `A ${UNITS.stalker.name} shows no card at all: its slot looks empty, even after it fires. A ${UNITS.scout.name} deployed in its lane, a ${UNITS.spotter.name} or a hit shows it. Aim past one, or at the Walker through its lane, and you bump into it: it shows, and nothing is spent.`,
         `The enemy goes second, so it starts with ${N.secondHand} cards and ${N.secondPower} power. You start with ${N.openingHand} cards and ${N.startPower} power.`,
       ],
       tip: "Tip: cheap Scouts are great for poking hidden cards.",

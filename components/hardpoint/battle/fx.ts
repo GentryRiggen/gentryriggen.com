@@ -7,10 +7,15 @@ export type Fx =
   | { id: number; kind: "reveal"; place: PlaceKey }
   | { id: number; kind: "destroy"; place: PlaceKey; unit: UnitId }
   | { id: number; kind: "deploy"; place: PlaceKey }
-  | { id: number; kind: "fire"; place: PlaceKey };
+  | { id: number; kind: "fire"; place: PlaceKey }
+  /** A Spotter (or a Scout's ping) looking over this slot. */
+  | { id: number; kind: "scan"; place: PlaceKey };
 
-/** What drew a line: a mech's shot, a return shot or a Walker gun. */
-export type FxLineKind = "attack" | "returnFire" | "gun";
+/**
+ * What drew a line: a mech's shot, a return shot, a Walker gun, a Drone
+ * Bay's swarm or a look down a lane.
+ */
+export type FxLineKind = "attack" | "returnFire" | "gun" | "drones" | "scan";
 
 /** An attack line across the board, in frame pixels. */
 export interface FxLine {

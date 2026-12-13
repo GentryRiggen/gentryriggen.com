@@ -28,6 +28,7 @@ import DeckSheet from "./run/DeckSheet";
 import Ladder from "./run/Ladder";
 import RewardPick from "./run/RewardPick";
 import RunSummary from "./run/RunSummary";
+import TabLocked from "./TabLocked";
 import TitleScreen from "./run/TitleScreen";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
@@ -58,7 +59,8 @@ function forceEnd(run: RunState, winner: Side): RunState {
 }
 
 export default function Hardpoint() {
-  const { save, isLoaded, commit, persist } = useHardpointSave();
+  const { save, isLoaded, isLocked, notice, epoch, commit, persist, takeOver } =
+    useHardpointSave();
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
     saveNow: persist,
   });
@@ -193,7 +195,7 @@ export default function Hardpoint() {
         const isLast = current.stage === RUN.battles - 1;
         return (
           <Battle
-            key={`${current.seed}-${current.stage}`}
+            key={`${current.seed}-${current.stage}-${epoch}`}
             initial={battle}
             enemyName={commander.name}
             isQuickEnemy={save.settings.isQuickEnemy}
@@ -236,13 +238,16 @@ export default function Hardpoint() {
       className={`${hpDisplay.variable} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
-      {isRunScreen && run ? (
+      {isLocked ? (
+        <TabLocked onPlayHere={takeOver} />
+      ) : isRunScreen && run ? (
         renderRun(run)
       ) : (
         <TitleScreen
           isLoaded={isLoaded}
           run={run}
           best={save.best}
+          notice={notice}
           isQuickEnemy={save.settings.isQuickEnemy}
           onNewRun={handleNewRun}
           onContinue={() => setScreen("run")}
@@ -277,7 +282,8 @@ export default function Hardpoint() {
           onCancel={() => setIsConfirmingAbandon(false)}
         />
       )}
-      {isUpdateReady && !isInBattle && (
+      {/* Not over a battle (END TURN, the hand) or the guide's buttons. */}
+      {isUpdateReady && !isInBattle && !isHowToShown && (
         <UpdatePill
           onUpdate={update}
           testId="hardpoint-update"

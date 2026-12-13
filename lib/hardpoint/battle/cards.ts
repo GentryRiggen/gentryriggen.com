@@ -13,11 +13,25 @@ import type {
  * - `lanes`: its own lane only, or any lane.
  * - `ignoresGuard`: a back slot can be hit even when a front mech guards it.
  *   Otherwise a lane's back slot is hittable only when its front is empty.
+ * - `revealedOnly`: only mechs face-up to it (the Drone Bay's drones).
+ * - `bombards`: may fire at the enemy Walker through a clear lane.
+ * - `remote`: its shots can't be answered by return fire (drones aren't
+ *   the bay).
  */
 export interface Pattern {
   lanes: "own" | "any";
   ignoresGuard: boolean;
+  revealedOnly: boolean;
+  bombards: boolean;
+  remote: boolean;
 }
+
+/**
+ * What a mech does the moment it is deployed:
+ * - "lane": shows every enemy mech in its lane (the Spotter).
+ * - "stealth": shows any Stalker in its lane (the Scout's ping).
+ */
+export type DeployScan = "lane" | "stealth";
 
 export interface UnitDef {
   id: UnitId;
@@ -29,11 +43,30 @@ export interface UnitDef {
   hull: number;
   /** `null`: can't attack (and never returns fire). */
   pattern: Pattern | null;
+  /** Where it may be deployed: any empty slot, or the back row only. */
+  deploy: "any" | "back";
+  /**
+   * Truly hidden until revealed: the opponent sees an empty slot (no cost),
+   * and firing doesn't give it away. A Scout's ping, a Spotter, being hit
+   * or bumped into reveals it.
+   */
+  stealth: boolean;
+  scan: DeployScan | null;
   /** Rough worth for the AI's trades. */
   value: number;
   /** One line for the card's info panel. */
   rule: string;
 }
+
+/** The usual shapes, so each unit only spells out what is different. */
+const LANE: Pattern = {
+  lanes: "own",
+  ignoresGuard: false,
+  revealedOnly: false,
+  bombards: true,
+  remote: false,
+};
+const PLAIN = { deploy: "any", stealth: false, scan: null } as const;
 
 export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
@@ -43,9 +76,11 @@ export const UNITS: Record<UnitId, UnitDef> = {
     cost: 1,
     atk: 2,
     hull: 2,
-    pattern: { lanes: "own", ignoresGuard: false },
+    pattern: LANE,
+    ...PLAIN,
+    scan: "stealth",
     value: 2,
-    rule: "Hits the front of its lane, or the back if the front is empty.",
+    rule: "Hits the front of its lane, or an open back. Pings for Stalkers.",
   },
   decoy: {
     id: "decoy",
@@ -55,8 +90,35 @@ export const UNITS: Record<UnitId, UnitDef> = {
     atk: 0,
     hull: 1,
     pattern: null,
+    ...PLAIN,
     value: 1,
     rule: "A fake. Can't attack, but it looks like a Scout and guards.",
+  },
+  spotter: {
+    id: "spotter",
+    name: "Spotter",
+    short: "Spotter",
+    cost: 2,
+    atk: 1,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    scan: "lane",
+    value: 2.5,
+    rule: "Deployed, shows every enemy mech in its lane. Hits like a Scout.",
+  },
+  stalker: {
+    id: "stalker",
+    name: "Stalker",
+    short: "Stalker",
+    cost: 2,
+    atk: 3,
+    hull: 2,
+    pattern: { ...LANE, ignoresGuard: true },
+    ...PLAIN,
+    stealth: true,
+    value: 3.5,
+    rule: "Unseen by the enemy, even when it fires. Hits its lane past guards.",
   },
   brawler: {
     id: "brawler",
@@ -65,7 +127,8 @@ export const UNITS: Record<UnitId, UnitDef> = {
     cost: 3,
     atk: 3,
     hull: 4,
-    pattern: { lanes: "own", ignoresGuard: false },
+    pattern: LANE,
+    ...PLAIN,
     value: 4,
     rule: "Hits the front of its lane, or the back if nothing guards it.",
   },
@@ -76,9 +139,30 @@ export const UNITS: Record<UnitId, UnitDef> = {
     cost: 3,
     atk: 4,
     hull: 2,
-    pattern: { lanes: "own", ignoresGuard: true },
+    pattern: { ...LANE, ignoresGuard: true },
+    ...PLAIN,
     value: 4,
     rule: "Hits either slot of its lane, even past a guard.",
+  },
+  dronebay: {
+    id: "dronebay",
+    name: "Drone Bay",
+    short: "Drones",
+    cost: 4,
+    // 1 attack in the first cut: the sims had it the weakest card by far.
+    atk: 2,
+    hull: 3,
+    pattern: {
+      lanes: "any",
+      ignoresGuard: true,
+      revealedOnly: true,
+      bombards: false,
+      remote: true,
+    },
+    ...PLAIN,
+    deploy: "back",
+    value: 4,
+    rule: "Back row. Drones hit any revealed mech, no hit back, no Walker.",
   },
   artillery: {
     id: "artillery",
@@ -87,7 +171,8 @@ export const UNITS: Record<UnitId, UnitDef> = {
     cost: 5,
     atk: 4,
     hull: 6,
-    pattern: { lanes: "any", ignoresGuard: false },
+    pattern: { ...LANE, lanes: "any" },
+    ...PLAIN,
     value: 6,
     rule: "Hits the front of any lane, or the back of an unguarded one.",
   },
@@ -180,8 +265,20 @@ export function backOf(lane: Lane): SlotIndex {
   return (lane + 3) as SlotIndex;
 }
 
-/** Anything that knows which slots are taken (a real or a redacted board). */
+/**
+ * Anything that knows which slots are taken (a real or a redacted board).
+ * A slot is face-up when its object says `revealed: true` (a redacted
+ * face-down card has no `revealed` at all).
+ */
 export type Occupancy = readonly (object | null)[];
+
+function isFaceUp(seen: object | null): boolean {
+  return (
+    seen !== null &&
+    "revealed" in seen &&
+    (seen as { revealed: unknown }).revealed === true
+  );
+}
 
 function lanesFor(pattern: Pattern, lane: Lane): readonly Lane[] {
   return pattern.lanes === "own" ? [lane] : LANES;
@@ -189,7 +286,8 @@ function lanesFor(pattern: Pattern, lane: Lane): readonly Lane[] {
 
 /**
  * Enemy slots a mech with `pattern` standing in `lane` can hit right now.
- * Depends only on which enemy slots are filled, never on what fills them.
+ * Depends only on which enemy slots are filled (and, for drones, which are
+ * face-up), never on what fills them.
  */
 export function reachableSlots(
   pattern: Pattern | null,
@@ -197,46 +295,61 @@ export function reachableSlots(
   enemy: Occupancy
 ): SlotIndex[] {
   if (!pattern) return [];
+  const canSee = (slot: SlotIndex) =>
+    !!enemy[slot] && (!pattern.revealedOnly || isFaceUp(enemy[slot]));
   const out: SlotIndex[] = [];
   for (const l of lanesFor(pattern, lane)) {
     const front = frontOf(l);
     const back = backOf(l);
-    if (enemy[front]) out.push(front);
-    if (enemy[back] && (pattern.ignoresGuard || !enemy[front])) out.push(back);
+    if (canSee(front)) out.push(front);
+    if (canSee(back) && (pattern.ignoresGuard || !enemy[front])) {
+      out.push(back);
+    }
   }
   return out;
 }
 
 /**
  * May bombard the enemy Walker: its own lane holds no enemy mech at all.
- * Own lane for every unit, Artillery included (its reach is for mechs).
+ * Own lane for every unit, Artillery included (its reach is for mechs); a
+ * Drone Bay never does.
  */
 export function canBombard(
   pattern: Pattern | null,
   lane: Lane,
   enemy: Occupancy
 ): boolean {
-  if (!pattern) return false;
+  if (!pattern?.bombards) return false;
   return !enemy[frontOf(lane)] && !enemy[backOf(lane)];
 }
 
-/** Units sharing a cost: what a face-down card with that cost could be. */
-export function unitsCosting(cost: number): UnitId[] {
-  return UNIT_IDS.filter((id) => UNITS[id].cost === cost);
+/** May a unit be deployed into `slot` (if it is empty)? */
+export function canDeployAt(unit: UnitId, slot: SlotIndex): boolean {
+  return UNITS[unit].deploy === "any" || !isFront(slot);
 }
 
-export type GlyphCell = "hit" | "maybe" | "none";
+/**
+ * What a face-down card with this cost could be. A Stalker is never
+ * face-down (it is unseen, or revealed), so it never counts.
+ */
+export function unitsCosting(cost: number): UnitId[] {
+  return UNIT_IDS.filter((id) => UNITS[id].cost === cost && !UNITS[id].stealth);
+}
+
+export type GlyphCell = "hit" | "maybe" | "seen" | "none";
 
 /**
  * The 3x2 pattern glyph: which enemy cells a unit in `lane` aims at, front
- * row first. "maybe": only when that lane's front is empty.
+ * row first. "maybe": only when that lane's front is empty; "seen": only a
+ * revealed mech there.
  */
 export function glyphCells(pattern: Pattern | null, lane: Lane): GlyphCell[] {
   const cells: GlyphCell[] = ["none", "none", "none", "none", "none", "none"];
   if (!pattern) return cells;
+  const hit: GlyphCell = pattern.revealedOnly ? "seen" : "hit";
   for (const l of lanesFor(pattern, lane)) {
-    cells[l] = "hit";
-    cells[l + 3] = pattern.ignoresGuard ? "hit" : "maybe";
+    cells[l] = hit;
+    cells[l + 3] = pattern.ignoresGuard ? hit : "maybe";
   }
   return cells;
 }

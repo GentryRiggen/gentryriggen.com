@@ -15,6 +15,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.6.0",
+    date: "2026-12-13",
+    title: "New mechs: Stalker, Drone Bay, Spotter",
+    highlights: [
+      "New mechs: Stalker, Drone Bay, Spotter. Find them in Recruit rewards after a win (your starting deck stays the same)",
+      "Stalker: the enemy sees an empty slot, with no cost, even after it fires. It hits either slot of its lane, past a guard. A Scout deployed in its lane, a Spotter, or a hit shows it",
+      "Aim past a hidden Stalker, or at the Walker through its lane, and you bump into it: it shows itself and your mech can still pick another shot",
+      "Drone Bay: back row only. Its drones hit any revealed enemy mech, in any lane, and nothing can hit back. It can't hit the Walker",
+      "Spotter: when it's deployed, every enemy mech in its lane turns face-up, hidden Stalkers too",
+      "Captain Okoro now hides Stalkers among his Decoys, Colonel Harrow brings Spotters and Lancers, and General Varga a Drone Bay",
+      "Fixed: the enemy's Walker gun said USED through your whole turn. Now it says FIRED (it shot last turn) and is ready again on their turn",
+      "More fixes: two open tabs no longer save over each other (the second says Hardpoint is open in another tab, with Play here). An upgrade reward that couldn't be taken is offered again instead of doing nothing. A damaged save keeps your best run and says so on the title screen, as does a save that can't be written. Targets and the repair preview now stay still instead of pulsing, and the update button waits while How to play is open",
+    ],
+  },
+  {
     version: "0.5.0",
     date: "2026-12-13",
     title: "How to play",
