@@ -1403,6 +1403,8 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   // follow-up).
   elizabeth: {},
   // None yet: her rooms in X-ray are a follow-up (her spec's non-goals).
+  // None yet: her X-ray shows her spaces (her rooms are a follow-up,
+  // her spec's non-goals).
   mary: {},
 };
 

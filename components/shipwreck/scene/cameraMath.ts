@@ -15,10 +15,12 @@ import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
+import { mary } from "@/lib/shipwreck/ships/mary";
 import { stockholm } from "@/lib/shipwreck/ships/stockholm";
 import { empressShot, empressView, type EmpressShot } from "./empressShots";
 import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
+import { galeShot, galeView, type GaleShot } from "./galeShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import {
@@ -390,6 +392,13 @@ export const STOCKHOLM_HULL_BOXES: readonly HullBox[] =
 export const ELIZABETH_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(elizabeth);
 
+/**
+ * The Queen Mary's (lib/shipwreck/ships/mary.ts), as her sister's: her
+ * hull to her main deck, her beam across, then her superstructure's
+ * boxes. Funnels and masts are not boxed.
+ */
+export const MARY_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(mary);
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "normandie") return NORMANDIE_HULL_BOXES;
@@ -398,6 +407,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "doria") return DORIA_HULL_BOXES;
   if (ship === "stockholm") return STOCKHOLM_HULL_BOXES;
   if (ship === "elizabeth") return ELIZABETH_HULL_BOXES;
+  if (ship === "mary") return MARY_HULL_BOXES;
   if (isIconClass(ship)) return ICON_HULL_BOXES;
   if (ship === "wonder") return WONDER_HULL_BOXES;
   if (ship === "poseidon") return POSEIDON_HULL_BOXES;
@@ -663,7 +673,9 @@ export type ShotId =
   // The Andrea Doria's night (doriaShots.ts).
   | DoriaShot
   // The Queen Elizabeth's fire in Hong Kong harbour (harbourShots.ts).
-  | HarbourShot;
+  | HarbourShot
+  // The Queen Mary's winter gale (galeShots.ts).
+  | GaleShot;
 
 export interface View {
   pos: V3;
@@ -881,23 +893,26 @@ export function underwaterView(ctx: ShotContext): View {
  * the playback, so a storm run has none yet is still a run, not the title's
  * calm ship), or a ship adrift (the Carnival Triumph: a fire, no hole),
  * or one the ice crushes (the Endurance: the floes heel her before any
- * opening).
+ * opening), or one a wave's blow heels (`blow`, the Queen Mary: nothing
+ * opens her).
  */
 export function cinematicHit(
   openingCount: number,
   cause: ShipSpec["cause"],
-  preview: boolean
+  preview: boolean,
+  blow = false
 ): boolean {
   return (
     openingCount > 0 ||
-    ((cause === "storm" || cause === "adrift" || cause === "crushed") &&
+    ((cause === "storm" || cause === "adrift" || cause === "crushed" || blow) &&
       !preview)
   );
 }
 
 /** Which scripted shot plays at `t` (cinematic camera). */
 export function cinematicShot(
-  track: Pick<SimTrack, "events" | "brokeAtT" | "sankAtT">,
+  track: Pick<SimTrack, "events" | "brokeAtT" | "sankAtT"> &
+    Partial<Pick<SimTrack, "storm">>,
   t: number,
   ship: ShipId = "titanic",
   /** False for a run with no holes (the title's calm ship). */
@@ -918,6 +933,7 @@ export function cinematicShot(
   if (ship === "empress") return hit ? empressShot(track, t) : "fog-night";
   if (ship === "doria") return hit ? doriaShot(track, t) : "doria-night";
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
+  if (ship === "mary") return hit ? galeShot(track, t) : "gale";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   if (ship === "endurance")
@@ -1612,6 +1628,13 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "harbour-roll":
     case "harbour-rest":
       return harbourView(shot, ctx);
+    case "gale":
+    case "gale-wave":
+    case "gale-hit":
+    case "gale-heel":
+    case "gale-roll":
+    case "gale-on":
+      return galeView(shot, ctx);
     case "fog-night":
     case "fog-run-in":
     case "fog-closing":

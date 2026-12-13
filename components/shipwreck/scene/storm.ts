@@ -2,6 +2,7 @@ import type { QualityTier } from "@/lib/shipwreck/playback";
 import {
   FITZGERALD_HEADING_DEG,
   sunPosition,
+  type SceneSettings,
   type SunAngles,
 } from "./settings";
 
@@ -131,14 +132,25 @@ export function stormDaylight(t: number): number {
 }
 
 /**
- * The storm's light at shown time t, or the time button's pinned light
- * (`SceneRuntime.stormLight`: the storm by day).
+ * The storm's light at shown time t: the time button's pinned light
+ * (`SceneRuntime.stormLight`: the storm by day), else her story's own
+ * fall toward dusk (`SceneRuntime.stormDusk`, the Queen Mary's), else the
+ * Fitzgerald's sun (`stormDaylight`).
  */
 export function stormLightAt(
-  rt: { stormLight: number | null },
+  rt: {
+    stormLight: number | null;
+    stormDusk?: SceneSettings["stormDusk"] | null;
+  },
   t: number
 ): number {
-  return rt.stormLight ?? stormDaylight(t);
+  if (rt.stormLight !== null) return rt.stormLight;
+  const dusk = rt.stormDusk;
+  if (dusk)
+    return (
+      dusk.from + (dusk.to - dusk.from) * smoothstep(dusk.fromT, dusk.toT, t)
+    );
+  return stormDaylight(t);
 }
 
 /** Shown seconds after 3:30 PM for h:mm PM. */

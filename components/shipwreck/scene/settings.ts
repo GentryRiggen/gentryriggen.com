@@ -164,6 +164,25 @@ export interface SceneSettings {
    * following the clock (`stormDaylight`): the time button's storm by day.
    */
   stormLight?: number;
+  /**
+   * A storm's light on her story's own clock (the Queen Mary's gale), in
+   * place of the Fitzgerald's sun (`stormDaylight`): `from` (0 night to 1
+   * the grey afternoon) at shown time `fromT`, easing to `to` at `toT`,
+   * held either side. A pinned `stormLight` (the time button) wins.
+   */
+  stormDusk?: { fromT: number; toT: number; from: number; to: number };
+  /**
+   * The storm's overcast light on her above the water, as a share of the
+   * Fitzgerald's (a look: the Fitzgerald's dark grey afternoon on Lake
+   * Superior leaves a grey ship nearly black). Missing: 1.
+   */
+  overcast?: number;
+  /**
+   * A ship darkened at sea (wartime, the Queen Mary's 1942 crossing): no
+   * light shows from her portholes, decks or floodlights in her story, at
+   * any hour. Missing: lit as her hour has it.
+   */
+  darkened?: true;
   /** A daylit scene's look of its own (the time button's sunset). */
   dayLook?: DayLook;
   /**
@@ -1175,20 +1194,29 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     chop: 0.15,
     clouds: 0.35,
   },
-  // A December afternoon gale in the mid North Atlantic (her R9; a
-  // placeholder until her scene: the Fitzgerald's storm pipeline, its light
-  // pinned to a grey afternoon, no snow): the sea is her track's own waves
-  // (her gale and the giant wave's group), the deep Atlantic's dark water
-  // under it down to her 3,000 m floor.
+  // 2:30 PM ship's time on a December afternoon in the mid North Atlantic,
+  // some 700 miles from Scotland (her R6, R9; README "The Queen Mary's
+  // gale"): the storm's pipeline under a low grey overcast, its light
+  // falling from the grey afternoon toward dusk over her story
+  // (`stormDusk`, a look: her story is minutes long, so the dark comes on
+  // faster than the sun's) and lighter than the Fitzgerald's on her
+  // (`overcast`, so her wartime grey reads grey, not black), the sea her
+  // track's own (her gale and the giant wave's group, `StormSea`), a
+  // grey-green horizon in the spray,
+  // no snow, no coast. She sails darkened (a troopship in wartime: no
+  // light shows). Under the surface the deep Atlantic's grey-blue water
+  // down to her 3,000 m floor.
   mary: {
     timeOfDay: "storm-dusk",
     sun: null,
-    fog: "#7d878d",
+    fog: "#7f8a8c",
     underwaterFog: "#123447",
     coast: false,
     iceberg: false,
     storm: true,
-    stormLight: 0.9,
+    stormDusk: { fromT: -60, toT: 250, from: 1, to: 0.42 },
+    overcast: 2.6,
+    darkened: true,
   },
 };
 

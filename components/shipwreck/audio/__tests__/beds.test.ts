@@ -287,6 +287,21 @@ describe("voices", () => {
     expect(under.rumble).toBeGreaterThan(0);
   });
 
+  it("has a day gale bed for the Queen Mary: wind, seas and her engines", () => {
+    const g = bedTargets(
+      { ...base, ship: "mary", wind: 0.75, strain: 0.9, power: 1 },
+      true
+    );
+    expect(g.wind).toBeGreaterThan(0);
+    expect(g.wash).toBeGreaterThan(0);
+    expect(g.engines).toBeGreaterThan(0);
+    expect(g.hum).toBe(0);
+    expect(g.night).toBe(0);
+    const sum = Object.values(g).reduce((a, b) => a + b, 0);
+    const cues = 4 * VOICE_PEAK_MAX * CUE_BUS_LEVEL;
+    expect((cues + sum) * 0.8).toBeLessThan(0.3);
+  });
+
   it("leaves the liners' beds without wind", () => {
     for (const ship of ["titanic", "lusitania"] as const) {
       const t = bedTargets({ ...base, ship, wind: 1 }, true);

@@ -1762,3 +1762,66 @@ out of the sea's reflection).
   over the first minute and drifts outward on a per-ship current, bobbing
   on `seaY`, never sinking. Clipped to the open lead in the pack ice;
   hidden under the sea.
+
+## The Queen Mary's gale
+
+Her giant wave of December 1942 (spec
+`docs/superpowers/specs/2026-12-12-shipwreck-queen-mary-design.md`, R6,
+R9) on the storm's pipeline (`timeOfDay: "storm-dusk"`, `storm: true`).
+Everything here is a look; her roll is the sim's (the wave's blow, sim
+README "The blow").
+
+| File           | What                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `galeShots.ts` | Pure: her cinematic shots (the gale, the wave, the hit, the heel, the roll, steaming on), her bridge and stern views. |
+
+- **Settings** (`SCENE_SETTINGS.mary`): 2:30 PM ship's time in the mid
+  North Atlantic. A low grey overcast (the Fitzgerald's `StormSky`, its
+  far lights hers only now: `farLights`), no snow, no coast. The light is
+  her story's own (`stormDusk`, read by `stormLightAt`): the grey
+  afternoon at the start, easing to 0.42 of it (dusk's gloom) by her end
+  at about 4 minutes (a look: her story is minutes long, so it darkens
+  faster than the sun would; the time button's storm by day pins it at
+  1). Her overcast is 2.6 times the Fitzgerald's on the model
+  (`overcast`, `StormEnvironment`), so her wartime grey reads grey, not
+  black. The sea is her track's own (her gale, Hs 8 m, and the giant
+  wave's group drawn by the rogue wave's look, `rogueLookOf`, as the
+  Poseidon's).
+- **Darkened** (`darkened`): a troopship at sea in wartime shows no
+  light: her panes stay dark glass (power 0), no floodlights, no lit
+  rows on the sea (`lampsOf`, `deckLightsOf`). At every hour of the time
+  button, and for any ship in her story.
+- **The minute before the wave**: her sim starts at the first event, so
+  for a ship without way (no run-in) the scene stood on her first frame
+  with the sea's time stopped at 0. For a blow wave (`spec.wave.blow`) the
+  sea's time is the shown time through the pre-roll (`ShipRig.tsx`), so
+  the gale runs and the giant wave comes in from afar, its envelope at
+  the group's speed. (The Poseidon's pre-roll is unchanged: a follow-up.)
+- **The strike** (`waveStrikeOf`, `poseidonEffects.ts`): a blow wave
+  strikes when its crest reaches her (`waveStartT` of the run's rogue
+  group, about 4.7 s after the first event), on the side it comes from
+  (starboard: its spray sheet goes up her starboard side and over her);
+  its white water round her is gone 90 s later (`BLOW_FOAM_GONE_S`: she
+  sails on). From ahead (the What if) the group is in her ride: no
+  strike, no spray. The Poseidon's strike is as before (the hit, port).
+- **No wake**: the sim has her without way (her heel is the story), so
+  none is drawn; the gale's white water and the foam at her hull read in
+  its place.
+- **Cameras** (`galeShots.ts`, `MARY_HULL_BOXES` by the Carpathia's rule):
+  a slow circle off her starboard bow in the gale (the title's shot too);
+  from 30 s before the strike, high off her starboard bow on the wave's
+  side, the wall passing under us and closing on her; the crest breaking
+  on her from closer; from 2.5 s after, her heel from ahead (she lies over
+  to port, to the right of the frame); from 14 s, her roll back from
+  astern and to starboard; from 60 s, a slow wide drift off her starboard
+  quarter into the dusk. Every moment from the run's own wave, so a
+  What-if wave is framed by its time. A blow run is a run with no
+  openings (`cinematicHit`'s `blow`). Her bridge camera stands on her
+  starboard wing (the high side, the wave's), her stern camera over her
+  after terraces.
+- **Sound** (`audio/cues.ts`, `audio/beds.ts`): no event cues (her
+  `collision` marks the wave's coming, not a blow on her); the giant
+  wave's crash is her storm's group breaking on her as every storm's
+  waves do; her heel creaks (`LIST_CREAK_SHIPS`); a day gale bed: the
+  storm's wind and seas, her engines turning.
+- **Not done**: her X-ray rooms (a follow-up); checked in Chromium only.

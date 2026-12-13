@@ -62,6 +62,9 @@ export function bedTargets(s: BedState, on: boolean) {
   const adrift = s.ship === "triumph";
   // The Endurance's days in the ice: a day bed too (her polar spring).
   const ice = s.ship === "endurance";
+  // The Queen Mary's winter gale: a day bed, the storm's wind and breaking
+  // seas, her engines turning (she steamed on through it).
+  const gale = s.ship === "mary";
   const day =
     s.ship === "lusitania" ||
     storm ||
@@ -69,11 +72,12 @@ export function bedTargets(s: BedState, on: boolean) {
     ocean ||
     solent ||
     adrift ||
-    ice;
+    ice ||
+    gale;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
   const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
-  const wind = storm ? (s.wind ?? 0) : 0;
+  const wind = storm || gale ? (s.wind ?? 0) : 0;
   const breeze = ocean ? BREEZE : ice ? ICE_BREEZE : wind;
   return {
     // The storm's breaking seas are a little louder than a calm sea; the

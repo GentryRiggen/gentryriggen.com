@@ -343,6 +343,14 @@ export const ELIZABETH_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
   NORMANDIE_EVENT_CUES;
 const HARBOUR_HOSES_OFF_T = storyClockS(elizabeth, fireOutT(elizabeth.hoses));
 
+/**
+ * The Queen Mary's gale: no event makes a cue (her `collision` marks the
+ * wave's coming, not a blow on her). The giant wave's crash is her storm's
+ * group breaking on her (as every storm's waves), her heel creaks
+ * (`LIST_CREAK_SHIPS`), and the gale's wind and seas are her beds.
+ */
+export const MARY_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {};
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -359,6 +367,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "endurance") return ENDURANCE_EVENT_CUES;
   if (ship === "doria") return DORIA_EVENT_CUES;
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
+  if (ship === "mary") return MARY_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -446,6 +455,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "heritage",
   "doria",
   "elizabeth",
+  "mary",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;

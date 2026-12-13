@@ -12,6 +12,7 @@ import type { PlaceId } from "@/lib/shipwreck/places";
 import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
 import type { DaysLight } from "./days";
+import type { SceneSettings } from "./settings";
 import type { WalkerView } from "./walkCamera";
 import {
   boardingElevation,
@@ -287,6 +288,8 @@ export interface SceneRuntime {
    * the clock (`stormLightAt`).
    */
   stormLight: number | null;
+  /** A storm's light on her story's clock (`SceneSettings.stormDusk`), or null. */
+  stormDusk: SceneSettings["stormDusk"] | null;
   /** How light the water is under the surface (the store's `underLight`). */
   underLight: 0 | 1 | 2;
   /**
@@ -472,6 +475,7 @@ export function createSceneRuntime(): SceneRuntime {
     lampCount: 0,
     lampPower: 0,
     stormLight: null,
+    stormDusk: null,
     underLight: 0,
     foamPatch: new Float32Array(4),
     underGlow: 0,

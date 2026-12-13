@@ -65,6 +65,7 @@ import {
 } from "./poseidonShots";
 import { normandieBridgeView, normandieSternView } from "./normandieShots";
 import { elizabethBridgeView, elizabethSternView } from "./harbourShots";
+import { maryBridgeView, marySternView } from "./galeShots";
 import {
   asphaltBridgeView,
   asphaltSternView,
@@ -683,7 +684,12 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
               p.track,
               p.t,
               story,
-              cinematicHit(p.openings.length, spec.cause, p.preview),
+              cinematicHit(
+                p.openings.length,
+                spec.cause,
+                p.preview,
+                spec.wave?.blow !== undefined
+              ),
               p.fireNeverStarts || p.iceLetsGo
             )
           : story === "lusitania" || story === "carpathia"
@@ -708,7 +714,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
                               ? "ice-calm"
                               : story === "doria"
                                 ? "doria-night"
-                                : "establishing";
+                                : story === "mary"
+                                  ? "gale"
+                                  : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);
@@ -1011,6 +1019,7 @@ function bridgeView(ctx: ShotContext): View {
   if (hasCruiseDeckViews(ctx.hull ?? ctx.ship)) return cruiseBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethBridgeView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "mary") return maryBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageBridgeView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltBridgeView(ctx);
   const b = ctx.bodies.find((x) => x.part === "bow") ?? ctx.bodies[0];
@@ -1067,6 +1076,7 @@ function sternView(ctx: ShotContext): View {
   if (hasCruiseDeckViews(ctx.hull ?? ctx.ship)) return cruiseSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "normandie") return normandieSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "elizabeth") return elizabethSternView(ctx);
+  if ((ctx.hull ?? ctx.ship) === "mary") return marySternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "heritage") return heritageSternView(ctx);
   if ((ctx.hull ?? ctx.ship) === "asphalt") return asphaltSternView(ctx);
   const b = ctx.bodies.find((x) => x.part === "stern") ?? ctx.bodies[0];

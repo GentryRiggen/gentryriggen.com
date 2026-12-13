@@ -23,6 +23,7 @@ import { ENDURANCE_SHOTS } from "../enduranceShots";
 import { DORIA_SHOTS } from "../doriaShots";
 import { NORMANDIE_SHOTS } from "../normandieShots";
 import { HARBOUR_SHOTS } from "../harbourShots";
+import { GALE_SHOTS } from "../galeShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
 /**
@@ -108,6 +109,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return DORIA_SHOTS;
     case "elizabeth":
       return HARBOUR_SHOTS;
+    case "mary":
+      return GALE_SHOTS;
     default:
       return TITANIC_SHOTS;
   }

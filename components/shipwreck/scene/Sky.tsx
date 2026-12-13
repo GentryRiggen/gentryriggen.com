@@ -602,6 +602,11 @@ interface StormSkyProps {
   /** The fog's colour by day (sRGB hex): the horizon in the snow. */
   fog: string;
   dpr: number;
+  /**
+   * The Fitzgerald's far lights (the Anderson astern, Whitefish Point):
+   * her story's only. Missing: none.
+   */
+  farLights?: boolean;
 }
 
 /**
@@ -612,7 +617,12 @@ interface StormSkyProps {
  * astern (`andersonAsternM`), and Whitefish Point's light ahead only when
  * it is lit (`whitefishLit`: a calmer What-if storm). Two draws.
  */
-export function StormSky({ runtime, fog, dpr }: StormSkyProps) {
+export function StormSky({
+  runtime,
+  fog,
+  dpr,
+  farLights = false,
+}: StormSkyProps) {
   const sky = useMemo(() => {
     const geo = new SphereGeometry(RADIUS * 1.05, 32, 16);
     const mat = new ShaderMaterial({
@@ -676,7 +686,7 @@ export function StormSky({ runtime, fog, dpr }: StormSkyProps) {
     sky.dome.position.copy(cam);
     const under = runtime.underwater;
     sky.dome.visible = !under;
-    sky.lights.visible = !under;
+    sky.lights.visible = !under && farLights;
     const u = sky.mat.uniforms;
     const t = runtime.frame?.t ?? 0;
     const d = stormLightAt(runtime, t);

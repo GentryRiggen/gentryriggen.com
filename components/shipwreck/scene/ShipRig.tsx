@@ -76,7 +76,8 @@ function lampsOf(
   spec: ShipSpec,
   settings: SceneSettings
 ): [number, number, number][] {
-  if (isDaylit(settings)) return [];
+  // By day, or darkened at sea (wartime): none.
+  if (isDaylit(settings) || settings.darkened) return [];
   // Adrift (the Carnival Triumph's days): her Tent City's lanterns on her
   // top open deck, lit at night (`adriftLanternsOf`).
   if (spec.cause === "adrift" && !spec.fireNeverStarts)
@@ -123,7 +124,10 @@ function lampsOf(
  * the model's shaders are not touched). The liners have none.
  */
 export function deckLightsOf(spec: ShipSpec): [number, number, number][] {
-  const storm = SCENE_SETTINGS[storyIdOf(spec)].storm;
+  const real = SCENE_SETTINGS[storyIdOf(spec)];
+  const storm = real.storm;
+  // (Darkened at sea, the Queen Mary's wartime gale: no light shows.)
+  if (real.darkened) return [];
   if (storm && spec.cause === "wave") return cruiseSideLights(spec);
   if (!storm || !spec.openDeck) return [];
   const { fromX, toX } = spec.openDeck;
@@ -296,7 +300,12 @@ export default function ShipRig({
   const lampStrength = settings.storm && spec.cause !== "wave" ? 260 : 900;
   // In the storm her lights are on all afternoon (the overcast is dim).
   // Days and nights: her clock's share (`runtime.days.lights`), per frame.
-  const lightShare = isDaylit(settings) ? DAY_LIGHTS : 1;
+  // Darkened at sea (wartime): no light at all, her panes dark glass.
+  const lightShare = settings.darkened
+    ? 0
+    : isDaylit(settings)
+      ? DAY_LIGHTS
+      : 1;
   const days = isDays(settings);
   const adrift = spec.cause === "adrift";
   // Her Tent City lanterns at night (not in her What if with no fire).
@@ -479,7 +488,13 @@ export default function ShipRig({
     sea.storm = track.storm ?? null;
     sea.scale = track.stormScale ?? 1;
     sea.field = seaFieldOf(track);
-    sea.t = frame.realT + (s.preview ? state.clock.elapsedTime : 0);
+    // A blow wave's run (the Queen Mary's) has no way, so her first frame
+    // stands for the minute before the wave; the gale runs on through it
+    // (the sea at the shown time), so the giant wave comes in from afar.
+    const seaRunsIn = s.t < 0 && !way && spec.wave?.blow !== undefined;
+    sea.t =
+      (seaRunsIn ? s.t : frame.realT) +
+      (s.preview ? state.clock.elapsedTime : 0);
     if (sea.storm) {
       const rode = Object.assign(scratch.rode ?? { ...frame }, frame);
       // (A frame without deck water, after the break, must not keep the

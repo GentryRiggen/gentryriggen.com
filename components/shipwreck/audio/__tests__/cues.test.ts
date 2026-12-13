@@ -5,6 +5,8 @@ import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
+import { mary } from "@/lib/shipwreck/ships/mary";
+import { simulate } from "@/lib/shipwreck/sim/run";
 import { ENDURANCE_SCENE_CUES } from "@/components/shipwreck/scene/enduranceIce";
 import {
   ARIZONA_EVENT_CUES,
@@ -20,6 +22,7 @@ import {
   OLYMPIC_EVENT_CUES,
   EMPRESS_EVENT_CUES,
   HERITAGE_EVENT_CUES,
+  MARY_EVENT_CUES,
   windAt,
   eventCuesFor,
   createCueScheduler,
@@ -431,6 +434,7 @@ describe("her list creaks (the Concordia)", () => {
       "heritage",
       "doria",
       "elizabeth",
+      "mary",
     ]);
     expect(LIST_CREAK_FROM_DEG).toBe(5);
     expect(LIST_CREAK_FULL_DEG).toBe(40);
@@ -1099,5 +1103,48 @@ describe("the fire at Pier 88 (R21)", () => {
     const other = setup([], [hosing(3600, false)]);
     other.run({ t: 3600, ship: "titanic" });
     expect(other.s.bed.fire).toBe(0);
+  });
+});
+
+describe("the Queen Mary's gale", () => {
+  const track = simulate(mary, []);
+  const storm = track.storm!;
+  const rogue = storm.groups!.find((g) => g.ride === false)!;
+
+  it("makes no cue of her events (the wave's coming is not a blow on her)", () => {
+    expect(eventCuesFor("mary")).toBe(MARY_EVENT_CUES);
+    expect(MARY_EVENT_CUES).toEqual({});
+  });
+
+  it("crashes the giant wave on her once, as its crest reaches her", () => {
+    const played: [Cue, number][] = [];
+    let at = 0;
+    const s = createCueScheduler((cue) => played.push([cue, at]));
+    for (let t = -60; t <= 60; t += 0.5) {
+      at = t;
+      s.update(
+        track.events,
+        track.frames,
+        input({ t, now: 200 + t, ship: "mary", storm, stormScale: 1 })
+      );
+    }
+    const crashes = played.filter(([c]) => c === "waveCrash");
+    expect(crashes).toHaveLength(1);
+    expect(crashes[0][1]).toBeGreaterThanOrEqual(rogue.t);
+    expect(crashes[0][1]).toBeLessThan(rogue.t + 0.5);
+    // Nothing of the Titanic's (no scrape, no rockets).
+    expect(played.map(([c]) => c)).not.toContain("scrape");
+  });
+
+  it("creaks as she heels over to the wave, not in the gale before it", () => {
+    expect(LIST_CREAK_SHIPS).toContain("mary");
+    const { s, run } = setup([], track.frames);
+    run({ t: -10, ship: "mary", storm });
+    expect(s.bed.strain).toBe(0);
+    const peak = track.frames.reduce((a, f) =>
+      Math.abs(f.listDeg) > Math.abs(a.listDeg) ? f : a
+    );
+    run({ t: peak.t, now: 101, ship: "mary", storm });
+    expect(s.bed.strain).toBeGreaterThan(0.8);
   });
 });

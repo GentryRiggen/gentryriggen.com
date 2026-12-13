@@ -7,6 +7,7 @@ import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import { mary } from "@/lib/shipwreck/ships/mary";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import type { SimRunner } from "@/lib/shipwreck/sim/run";
 import type { SimEvent } from "@/lib/shipwreck/sim/events";
@@ -451,5 +452,11 @@ describe("the Poseidon's lights (Task 9)", () => {
     );
     expect(after.lit).toBe(0);
     expect(after.emergency).toBe(poseidon.blackout!.emergencyLight);
+  });
+});
+
+describe("the Queen Mary's wartime gale", () => {
+  it("shows no light on the sea: she sails darkened", () => {
+    expect(deckLightsOf(mary)).toEqual([]);
   });
 });
