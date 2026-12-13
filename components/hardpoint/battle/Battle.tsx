@@ -6,6 +6,7 @@ import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import { UNITS, unitsCosting } from "@/lib/hardpoint/battle/cards";
 import {
   apply,
+  isLegal,
   isReady,
   legalActions,
   newBattle,
@@ -308,6 +309,8 @@ export default function Battle({
 
   const play = useCallback(
     (action: Action, isQuick = false) => {
+      // A double tap can land after the state moved on: ignore stale moves.
+      if (!isLegal(battleRef.current, action)) return battleRef.current;
       const result = apply(battleRef.current, action);
       battleRef.current = result.state;
       setBattle(result.state);

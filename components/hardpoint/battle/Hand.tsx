@@ -36,7 +36,7 @@ export default function Hand({
   return (
     <div
       data-testid="hp-hand"
-      className="flex h-28 items-end justify-center gap-1.5 px-1 sm:h-32"
+      className="flex h-28 items-end justify-center gap-1.5 px-1 sm:h-32 [@media(max-height:700px)]:h-24"
     >
       {cards.length === 0 && (
         <p className="self-center text-sm text-[#e6edf0]/50">Hand empty</p>

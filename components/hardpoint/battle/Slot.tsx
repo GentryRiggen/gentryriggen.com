@@ -60,7 +60,7 @@ export default function Slot({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 touch-manipulation rounded-xl transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 touch-manipulation rounded-xl transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
         isDimmed ? "opacity-35" : ""
       } ${isSelected ? "z-10 -translate-y-1 scale-[1.04]" : ""} ${
         isTarget ? "hp-target" : isReady ? "hp-ready" : ""
