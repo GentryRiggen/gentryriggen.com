@@ -35,7 +35,7 @@ import type { SimEvent } from "@/lib/shipwreck/sim/events";
 import { earthZ } from "@/lib/shipwreck/xray";
 import { rockLodgedT } from "./giglio";
 import { seaFieldOf } from "./seaWaves";
-import { ridePose } from "./stormRide";
+import { ridePose, seaTimeAt } from "./stormRide";
 import { shipToThreeInto, trackSpeedAt, type V3 } from "./cameraMath";
 import { MAX_LAMPS, WAKE_PATH_POINTS, type SceneRuntime } from "./runtime";
 import {
@@ -488,12 +488,12 @@ export default function ShipRig({
     sea.storm = track.storm ?? null;
     sea.scale = track.stormScale ?? 1;
     sea.field = seaFieldOf(track);
-    // A blow wave's run (the Queen Mary's) has no way, so her first frame
-    // stands for the minute before the wave; the gale runs on through it
-    // (the sea at the shown time), so the giant wave comes in from afar.
-    const seaRunsIn = s.t < 0 && !way && spec.wave?.blow !== undefined;
+    // A wave ship's run-in (the Poseidon's, the Queen Mary's) has no way,
+    // so her first frame stands for the minute before the wave; the sea
+    // runs on through it (the sea at the shown time), so the giant wave
+    // comes in from afar and the water never stands still.
     sea.t =
-      (seaRunsIn ? s.t : frame.realT) +
+      seaTimeAt(track.frames[0], s.t, frame.realT) +
       (s.preview ? state.clock.elapsedTime : 0);
     if (sea.storm) {
       const rode = Object.assign(scratch.rode ?? { ...frame }, frame);

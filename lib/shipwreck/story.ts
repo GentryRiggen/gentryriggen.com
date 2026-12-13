@@ -3036,7 +3036,8 @@ const MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   "stern-under": ["sinks", "Sinks"],
   "floating-steady": ["afloat", "Stays afloat"],
   "hatch-fails": ["hatch", "A hatch cover gives way"],
-  sheltered: ["shelter", "Whitefish Bay"],
+  // Her own shelter's name stands in for this (`timelineMarks`).
+  sheltered: ["shelter", "She made it"],
   "torpedo-hit": ["torpedo", "Torpedo"],
   aground: ["aground", "Stern on the rocks"],
   capsized: ["capsized", "Upside down"],
@@ -3225,11 +3226,14 @@ export function timelineMarks(
     )
       continue;
     seen.add(m[0]);
-    // Her shelter's own name (Cowes Roads); Whitefish Bay without one.
+    // Her shelter's own name (Cowes Roads, Whitefish Bay). A wave ship
+    // with none (the Poseidon, out on the open sea) rode the wave out:
+    // what she did, as her end says.
     const name =
-      e.kind === "sheltered" && !isGiantWave(ship)
-        ? (ship.shelter?.name ?? m[1])
-        : m[1];
+      e.kind !== "sheltered" || isGiantWave(ship)
+        ? m[1]
+        : (ship.shelter?.name ??
+          (ship.cause === "wave" ? rideOutMark(track) : m[1]));
     out.push({
       kind: m[0],
       t: e.t,
@@ -3547,6 +3551,16 @@ function depthWords(seaDepthM: number): string {
 
 /** She leaned this far or less: the wave only rocked her (degrees). */
 const RODE_OVER_DEG = 15;
+
+/**
+ * A wave ship's end mark when she rides the wave out (the Poseidon's, as
+ * `waveEnd` words it): she stood up again, or the wave went under her.
+ */
+function rideOutMark(track: Pick<SimTrack, "frames">): string {
+  return track.frames.some((f) => leanFromUpright(f.listDeg) > RODE_OVER_DEG)
+    ? "Stands up again"
+    : "Rides over the wave";
+}
 
 /**
  * A wave ship's ends (the Poseidon's), from the run's own outcome and

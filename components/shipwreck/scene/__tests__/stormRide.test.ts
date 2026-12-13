@@ -7,7 +7,7 @@ import {
   rideWeight,
   waveRide,
 } from "@/lib/shipwreck/sim/waveRide";
-import { bowUnderRealT, ridePose } from "../stormRide";
+import { bowUnderRealT, ridePose, seaTimeAt } from "../stormRide";
 
 /**
  * Her ride on the waves on screen (`stormRide.ts`) is the sim's own
@@ -109,5 +109,36 @@ describe("her ride on screen", () => {
       ).toBe(0);
       expect(out).toEqual(b);
     }
+  });
+});
+
+/**
+ * The sea's time in the run-in (1.52.1): before her track's first frame the
+ * shown time is clamped to that frame, so a sea drawn at the frame's real
+ * time stood still for the Poseidon's whole minute before the wave. The sea
+ * runs on at the shown time instead, and meets the frame's own time at it.
+ */
+describe("the sea's time before her first frame", () => {
+  const first = { t: 0, realT: 0 };
+
+  it("runs on through the Poseidon's minute before the wave", () => {
+    // Her clamped first frame's real time is 0 for every shown t < 0.
+    const a = seaTimeAt(first, -60, 0);
+    const b = seaTimeAt(first, -30, 0);
+    const c = seaTimeAt(first, -1, 0);
+    expect(a).toBe(-60);
+    expect(b).toBe(-30);
+    expect(c).toBe(-1);
+  });
+
+  it("is the frame's own real time from her first frame on", () => {
+    expect(seaTimeAt(first, 0, 0)).toBe(0);
+    expect(seaTimeAt(first, 12, 70)).toBe(70);
+  });
+
+  it("follows a track that starts in the run-in (a ram's)", () => {
+    const ram = { t: -40, realT: -40 };
+    expect(seaTimeAt(ram, -20, -20)).toBe(-20);
+    expect(seaTimeAt(ram, -50, -40)).toBe(-50);
   });
 });
