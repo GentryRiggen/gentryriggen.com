@@ -209,12 +209,16 @@ export function applyResult(before: RankedState, isWin: boolean): RankOutcome {
   let isHeldByFloor = false;
   if (isWin) {
     const streak = before.streak + 1;
+    after = gainStar({ ...before, streak, record });
+    // The streak bonus fills stars up to a full rank but never promotes on
+    // its own: promotion always takes a win at three stars. It can still
+    // land on a new rank when the win itself promoted.
     isBonus =
       streak >= RANKED_RULES.streakForBonus &&
-      before.rank < RANKED_RULES.bonusBelow;
+      before.rank < RANKED_RULES.bonusBelow &&
+      after.stars < RANKED_RULES.starsPerRank;
+    if (isBonus) after = { ...after, stars: after.stars + 1 };
     starsWon = isBonus ? 2 : 1;
-    after = { ...before, streak, record };
-    for (let i = 0; i < starsWon; i += 1) after = gainStar(after);
     if (before.rank === TOP_RANK) {
       after = { ...after, warlordWins: before.warlordWins + 1 };
     }
