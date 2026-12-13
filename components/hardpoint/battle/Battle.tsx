@@ -150,7 +150,9 @@ function infoLine(
   }
   if (selection?.kind === "module") {
     const def = MODULES[selection.id];
-    return `${def.name}: ${def.effect}`;
+    // A no-break space keeps the last word off a line of its own beside the
+    // strip, where text-pretty isn't supported (older iPads).
+    return `${def.name}: ${def.effect}`.replace(/ (\S+)$/, "\u00a0$1");
   }
   if (selection?.kind === "gun") {
     return `Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn.`;
@@ -1148,7 +1150,7 @@ export default function Battle({
           <p
             data-testid="hp-info"
             aria-live="polite"
-            className={`line-clamp-2 min-h-[2.5rem] min-w-0 flex-1 px-1 text-[13px] leading-tight text-[#e6edf0]/90 ${
+            className={`line-clamp-2 min-h-[2.5rem] min-w-0 flex-1 px-1 text-[13px] leading-tight text-pretty text-[#e6edf0]/90 ${
               modules.length > 0 ? "text-left" : "text-center"
             }`}
           >

@@ -239,7 +239,11 @@ function migrateSide(
     board: side.board.map(migrateMech),
     discard: (side.discard ?? []).map(migrateCard),
     perks,
-    shield: side.shield ?? perks.walkerShield,
+    // A Walker already hit this battle has had its first hit: a Scrap Shield
+    // filled in mid-battle is spent. (Only a commander's can be: an older
+    // save has no player modules, and their Walker starts each fight full.)
+    shield:
+      side.shield ?? (side.walker < side.walkerMax ? 0 : perks.walkerShield),
     hasFired: side.hasFired ?? false,
     watchLane,
   };

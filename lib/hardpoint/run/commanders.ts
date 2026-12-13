@@ -47,8 +47,9 @@ function cards(
  * (battle 4) are elite fights, with tougher decks and Walkers, and every
  * commander after Brix has one innate module.
  * Tuned with the run sim (lib/hardpoint/run/__tests__/sim.test.ts): an AI
- * player wins about 20% of runs (17% with 0.9.0's orders, 21% with 0.10.0's
- * modules and elites, greedy picks) and most reach battle 3. Even a Scout
+ * player wins about 20% of runs (17% with 0.9.0's orders, about 22% with
+ * 0.10.0's modules and elites, greedy picks) and over 80% reach battle 3:
+ * Okoro's elite fight is won about 85% of the time, Rook's about 90%. Even a Scout
  * swarm beats the AI player now and then, so the early commanders
  * are deliberately light.
  */
@@ -73,8 +74,7 @@ export const COMMANDERS: readonly Commander[] = [
     deck: [
       ...cards(4, "scout"),
       ...cards(2, "decoy"),
-      ...cards(1, "brawler"),
-      ...cards(1, "brawler", 1, 0),
+      ...cards(2, "brawler"),
       ...cards(1, "stalker"),
       ...cards(1, "stalker", 1, 0),
       ...cards(1, "scan"),
@@ -89,11 +89,11 @@ export const COMMANDERS: readonly Commander[] = [
     name: "Major Rook",
     title: "The iron line",
     taunt: "Nothing gets past my front row.",
-    walker: 14,
+    walker: 16,
     deck: [
       ...cards(6, "scout"),
-      ...cards(3, "decoy"),
-      ...cards(2, "brawler"),
+      ...cards(2, "decoy"),
+      ...cards(3, "brawler"),
       ...cards(1, "lancer"),
     ],
     isBoss: false,
@@ -146,12 +146,13 @@ export const COMMANDERS: readonly Commander[] = [
     taunt: "Six battles to reach me. One to lose it all.",
     walker: 28,
     deck: [
-      ...cards(3, "scout"),
+      ...cards(2, "scout"),
       ...cards(1, "scout", 1, 0),
       ...cards(1, "overcharge"),
       ...cards(1, "fieldRepair"),
       ...cards(1, "emp"),
       ...cards(2, "brawler"),
+      ...cards(1, "brawler", 0, 1),
       ...cards(1, "brawler", 0, 1, 1),
       ...cards(2, "lancer", 1, 0),
       ...cards(1, "artillery"),

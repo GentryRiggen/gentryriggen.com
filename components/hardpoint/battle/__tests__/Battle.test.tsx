@@ -44,6 +44,22 @@ describe("Battle", () => {
       /Sergeant Brix: 20 of 20 hull/
     );
   });
+
+  it("reads a tapped module beside the strip, its last word kept on its line", () => {
+    render(
+      <Battle
+        initial={newBattle(7)}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        modules={["hotBarrels"]}
+        onDone={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByTestId("hp-modules-hotBarrels"));
+    expect(screen.getByTestId("hp-info").textContent).toBe(
+      "Hot Barrels: Your first shot each turn hits\u00a0+1."
+    );
+  });
 });
 
 describe("Battle: reading the board", () => {

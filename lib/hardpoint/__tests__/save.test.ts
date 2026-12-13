@@ -64,7 +64,8 @@ function migratedFrom2(stored: unknown): SaveData {
 /**
  * What a schema 3 save (0.9.0) reads as: no modules on the run; a battle in
  * progress gets the perks of its sides' modules (none for the player, the
- * commander's innate ones) and nothing fired yet.
+ * commander's innate ones) and nothing fired yet. A Scrap Shield on a Walker
+ * already hit is spent.
  */
 function migratedFrom3(stored: unknown): SaveData {
   const save = JSON.parse(JSON.stringify(stored));
@@ -80,7 +81,7 @@ function migratedFrom3(stored: unknown): SaveData {
     const s = battle.sides[side];
     const perks = fill[side];
     s.perks = perks;
-    s.shield = perks.walkerShield;
+    s.shield = s.walker < s.walkerMax ? 0 : perks.walkerShield;
     s.hasFired = false;
     s.watchLane = perks.intel ? battle.seed % 3 : null;
   }
@@ -249,10 +250,12 @@ describe("hardpoint save", () => {
     const run = save.run!;
     expect(run.phase).toBe("battle");
     expect(run.modules).toEqual([]);
-    // The Warlord's Scrap Shield comes with her into the battle.
+    // The Warlord's Scrap Shield comes with her, already spent: her Walker
+    // was hit before the save.
     const enemy = run.battle!.sides.enemy;
+    expect(enemy.walker).toBeLessThan(enemy.walkerMax);
     expect(enemy.perks.walkerShield).toBe(1);
-    expect(enemy.shield).toBe(1);
+    expect(enemy.shield).toBe(0);
     const { winner, state } = playGame(run.battle!, {
       player: aiBot,
       enemy: aiBot,
@@ -264,6 +267,20 @@ describe("hardpoint save", () => {
     // Written back as schema 4, it reads back the same.
     expect(writeSave(save, storage)).toBe(true);
     expect(loadSave(0, storage).save).toEqual(save);
+  });
+
+  it("keeps the Warlord's Scrap Shield up when a 0.9.0 save has her Walker unhit", () => {
+    const stored = JSON.parse(JSON.stringify(save090));
+    const enemy = stored.run.battle.sides.enemy;
+    enemy.walker = enemy.walkerMax;
+    const { save } = loadSave(
+      0,
+      memory({ [SAVE_KEY]: JSON.stringify(stored) })
+    );
+    expect(save).toEqual(migratedFrom3(stored));
+    const migratedEnemy = save.run!.battle!.sides.enemy;
+    expect(migratedEnemy.perks.walkerShield).toBe(1);
+    expect(migratedEnemy.shield).toBe(1);
   });
 
   it("round-trips modules and a module pick", () => {

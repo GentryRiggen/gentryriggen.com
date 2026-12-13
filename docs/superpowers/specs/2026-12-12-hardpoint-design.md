@@ -228,9 +228,16 @@ should be generic enough that the theme can widen later.
   it there), a SHIELD tab on a shielded Walker, and a steady eye on the
   slots of a watched lane. Kessra's deck traded her Decoy for a second
   Guns Lancer (the run sim: the AI player beat her 77% of the time with
-  modules, 59% now; whole runs win 21%).
+  modules, 59% then; whole runs won 21%). A second pass: Okoro won 72% made
+  battle 2 a wall that ended about 30% of runs, and Rook at 98% was a free
+  win. Okoro's Brawlers lost their gun upgrade (about 83% won), Rook traded a
+  Decoy for a third Brawler and went to a 16-hull Walker (about 92%), and
+  Kessra traded a Scout for a Plated Brawler, holding whole runs at 22% with
+  82% reaching battle 3. The run sim now plays 1,000 runs: at 200, the same
+  tuning read anywhere from 18% to 22%.
   Save schema 4: an older run has no modules; a battle in progress from
-  one gets its commander's perks.
+  one gets its commander's perks, and a Scrap Shield counts as spent if
+  that Walker is already damaged.
 
 ## Look
 
