@@ -146,7 +146,7 @@ _As built (0.19):_ tiers are set per card. Barrage (4) is tier 1 and Artillery (
 4. **0.17 Scrap and the Workshop.** Earning Scrap, the tree screen, the Workshop and the Colours branch.
 5. **0.19 Clearance.** Tier caps, par by rank, the par + 2 rule and deck rank on the rank screen.
 6. **0.20.x Arsenal.** The unique cards, shipped one faction at a time.
-7. **0.21 Seasons.** The season clock, the soft reset, prestige marks and the Hall of Service.
+7. **0.21 Seasons** (shipped as 0.21.0). The season clock (6 weeks from 14 December 2026 UTC, on the device), the soft reset (3 ranks, no stars), prestige marks, the season-end scene, the Hall of Service and prestige Colours (a trim at mark I, a paint at mark II).
 
 ## 9. Risks
 

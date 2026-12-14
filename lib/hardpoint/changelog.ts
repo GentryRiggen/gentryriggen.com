@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.21.0",
+    date: "2026-12-13",
+    title: "Seasons and prestige",
+    highlights: [
+      "Ranked now runs in seasons of 6 weeks. Season 1 began on 14 December. The rank screen and the title show the season and how many days are left",
+      "When a season ends, every faction's ladder drops 3 ranks with no stars (Warlord goes back to Major) and climbs again. You keep your Scrap, everything you bought, your factions and your records",
+      "End a season at Warlord and that faction earns a prestige mark: I, then II, then III. It shows on your Walker and on the faction's badge, and it is for looks only, never power",
+      "Faction leaders greet a commander who wears a mark as an equal. Marshal Vane and Boss Rattle manage it, just about",
+      "The first time you open Hardpoint after a season ends, you see how each faction finished, any mark it earned and where it starts the new season",
+      "The Hall of Service, opened from the rank screen, keeps each faction's best rank in every season and the marks it holds",
+      "Prestige Colours, a new row in each faction tree: a gold trim for your first mark and a parade paint for your second, bought with Scrap. Something to spend Scrap on once the tree is done",
+    ],
+  },
+  {
     version: "0.19.1",
     date: "2026-12-13",
     title: "A new look",
