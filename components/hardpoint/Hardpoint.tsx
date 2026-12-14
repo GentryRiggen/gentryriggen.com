@@ -33,10 +33,10 @@ import {
   drillTaunt,
   drillTitle,
 } from "@/lib/hardpoint/drills/drills";
+import { finishDrill as finishDrillMatch } from "@/lib/hardpoint/drills/finish";
 import {
   type DrillProgress,
   isTrainingOver,
-  withDrillWon,
 } from "@/lib/hardpoint/drills/progress";
 import {
   type Match,
@@ -201,6 +201,8 @@ export default function Hardpoint() {
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false);
+  /** What Graduation just paid (only the first one pays). */
+  const [graduationScrap, setGraduationScrap] = useState(0);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
   /** Every portrait in every expression (test hooks only). */
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -441,10 +443,9 @@ export default function Hardpoint() {
     (isWin: boolean): Screen => {
       const current = currentHardpointSave();
       const index = current.match?.drill ?? 0;
-      const drills = isWin
-        ? withDrillWon(current.drills, index)
-        : current.drills;
-      commit({ ...current, drills, match: null });
+      const finished = finishDrillMatch(current, isWin);
+      commit(finished.save);
+      setGraduationScrap(finished.scrap);
       setIsEntranceOn(false);
       return isWin && index === DRILL_COUNT - 1 ? "graduated" : "drills";
     },
@@ -868,7 +869,11 @@ export default function Hardpoint() {
         ) : null;
       case "graduated":
         return save.career.first ? (
-          <Graduation faction={save.career.first} onDone={openRanked} />
+          <Graduation
+            faction={save.career.first}
+            scrap={graduationScrap}
+            onDone={openRanked}
+          />
         ) : null;
       case "result":
         return outcome ? (

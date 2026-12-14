@@ -20,14 +20,20 @@ import LeaderSays from "./LeaderSays";
 
 interface GraduationProps {
   faction: FactionId;
+  /** Scrap it paid into your faction's tree (the first time only). */
+  scrap?: number;
   onDone: () => void;
 }
 
 /**
- * Graduation won (0.16.0): the Recruit badge, stamped, and your leader's
+ * Graduation won (0.18.0): the Recruit badge, stamped, and your leader's
  * welcome. The button goes to the ladder.
  */
-export default function Graduation({ faction, onDone }: GraduationProps) {
+export default function Graduation({
+  faction,
+  scrap = 0,
+  onDone,
+}: GraduationProps) {
   useEffect(() => {
     playSound("stamp");
   }, []);
@@ -63,6 +69,14 @@ export default function Graduation({ faction, onDone }: GraduationProps) {
       <p className="text-base font-semibold text-[#e6edf0]/85">
         {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
       </p>
+      {scrap > 0 && (
+        <p
+          data-testid="hp-graduated-scrap"
+          className={`${DISPLAY} -mt-3 text-sm font-bold text-[#ffc145]`}
+        >
+          +{scrap} Scrap: your first, for the {FACTIONS[faction].short} tree
+        </p>
+      )}
       <div className="w-full max-w-sm">
         <LeaderSays
           faction={faction}

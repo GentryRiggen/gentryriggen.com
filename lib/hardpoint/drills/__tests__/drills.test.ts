@@ -8,6 +8,8 @@ import {
   drillMatch,
   drillTitle,
 } from "../drills";
+import { emptySave, withFirstFaction } from "../../save";
+import { GRADUATION_SCRAP, finishDrill } from "../finish";
 import { DRILL_LINES, drillLine } from "../leaderLines";
 import {
   NO_DRILLS,
@@ -122,5 +124,43 @@ describe("drill progress", () => {
     const p = { ...NO_DRILLS, skipped: true };
     expect(isTrainingOver(p)).toBe(true);
     expect(isGraduated(p)).toBe(false);
+  });
+});
+
+describe("finishing a drill", () => {
+  const trainee = (cleared: number, index: number) => ({
+    ...withFirstFaction(emptySave(), "brass", () => 0.1),
+    drills: { cleared, skipped: false },
+    match: drillMatch(1, index, "brass"),
+  });
+
+  it("a win opens the next drill and counts nowhere else", () => {
+    const save = trainee(0, 0);
+    const { save: after, isGraduation, scrap } = finishDrill(save, true);
+    expect(after.drills.cleared).toBe(1);
+    expect(after.match).toBeNull();
+    expect(after.stats).toEqual(save.stats);
+    expect(after.career).toEqual(save.career);
+    expect(after.trees).toEqual(save.trees);
+    expect([isGraduation, scrap]).toEqual([false, 0]);
+  });
+
+  it("a loss changes nothing but the battle", () => {
+    const after = finishDrill(trainee(2, 2), false).save;
+    expect(after.drills.cleared).toBe(2);
+    expect(after.match).toBeNull();
+  });
+
+  it("the first Graduation pays your first Scrap, once", () => {
+    const first = finishDrill(trainee(5, 5), true);
+    expect(first.isGraduation).toBe(true);
+    expect(first.save.trees.brass.scrap).toBe(GRADUATION_SCRAP);
+    expect(first.save.drills.cleared).toBe(DRILL_COUNT);
+    const again = finishDrill(
+      { ...first.save, match: drillMatch(2, 5, "brass") },
+      true
+    );
+    expect(again.scrap).toBe(0);
+    expect(again.save.trees.brass.scrap).toBe(GRADUATION_SCRAP);
   });
 });

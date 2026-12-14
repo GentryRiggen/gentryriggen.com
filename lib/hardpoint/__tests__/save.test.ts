@@ -513,6 +513,30 @@ describe("hardpoint save: the Proving Grounds (schema 10)", () => {
     });
   });
 
+  it("a 0.17.0 save (schema 11) gets drills by its ranked history", () => {
+    const at17 = (record: { won: number; lost: number }) => {
+      const picked = withFirstFaction(emptySave(), "rattlers", () => 0.2);
+      const save: Record<string, unknown> = {
+        ...picked,
+        schema: 11,
+        career: {
+          ...picked.career,
+          ladders: {
+            ...picked.career.ladders,
+            rattlers: { ...picked.career.ladders.rattlers, record },
+          },
+        },
+      };
+      delete save.drills;
+      return loadSave(0, memory({ [SAVE_KEY]: JSON.stringify(save) }));
+    };
+    const fresh = at17({ won: 0, lost: 0 });
+    expect(fresh.notice).toBeNull();
+    expect(fresh.save.schema).toBe(SAVE_SCHEMA);
+    expect(fresh.save.drills).toEqual({ cleared: 0, skipped: false });
+    expect(at17({ won: 2, lost: 0 }).save.drills.skipped).toBe(true);
+  });
+
   it("keeps drill progress and a drill in progress across a reload", () => {
     const picked = withFirstFaction(emptySave(), "brass", () => 0.1);
     const drill = drillMatch(7, 2, "brass");
