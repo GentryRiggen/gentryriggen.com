@@ -87,7 +87,7 @@ export const SAVE_KEY = "hardpoint:v1";
  *   schema 8 or older save gets its most-used deck's faction first, with
  *   its rank, and every faction it has a deck of unlocked
  *   (`careerFromLegacy`), with one "ladders" title notice.
- * - 10: 0.16.0 (the Proving Grounds, built on its own branch).
+ * - 10: skipped (0.17.0 shipped before 0.16.0, which takes 12).
  * - 11: 0.17.0, Scrap and the faction trees: `trees` holds each
  *   faction's Scrap, the Colours bought and the ones worn. The Workshop
  *   is bought with Scrap now (it stays in `career.workshop`); an older
