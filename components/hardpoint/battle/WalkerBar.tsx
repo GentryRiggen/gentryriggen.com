@@ -35,6 +35,8 @@ interface WalkerBarProps {
   portrait?: React.ReactNode;
   /** Your faction's prestige mark (0.21.0): a tab on the top-left edge. */
   mark?: React.ReactNode;
+  /** A tablet's bar (0.21.1): taller, with bigger type. */
+  isBig?: boolean;
 }
 
 /**
@@ -77,15 +79,20 @@ interface GunChipProps {
   state: GunState;
   damage: number;
   testId: string;
+  isBig: boolean;
 }
 
-function GunChip({ state, damage, testId }: GunChipProps) {
+function GunChip({ state, damage, testId, isBig }: GunChipProps) {
   const chip = GUN_CHIP[state];
   return (
     <span
       data-testid={testId}
       data-gun={state}
-      className={`${DISPLAY} flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-lg border-2 px-1 text-[10px] leading-tight font-bold whitespace-nowrap uppercase ${chip.className}`}
+      className={`${DISPLAY} flex shrink-0 flex-col items-center justify-center rounded-lg border-2 leading-tight font-bold whitespace-nowrap uppercase ${
+        isBig
+          ? "min-h-14 min-w-16 px-2 text-xs"
+          : "min-h-11 min-w-11 px-1 text-[10px]"
+      } ${chip.className}`}
     >
       <span className="flex items-center gap-0.5">
         <span
@@ -153,16 +160,19 @@ export default function WalkerBar({
   panel,
   portrait,
   mark,
+  isBig = false,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
   const isShort = max < RULES.walkerHull;
   const count = (
     <span
-      className={`${DISPLAY} shrink-0 text-base leading-none font-bold text-[#e6edf0]`}
+      className={`${DISPLAY} shrink-0 leading-none font-bold text-[#e6edf0] ${isBig ? "text-2xl" : "text-base"}`}
     >
       {hull}
-      <span className="text-xs opacity-60">/{max}</span>
+      <span className={`opacity-60 ${isBig ? "text-sm" : "text-xs"}`}>
+        /{max}
+      </span>
     </span>
   );
   const trackWidth = isShort
@@ -190,7 +200,11 @@ export default function WalkerBar({
           event.stopPropagation();
           onTap();
         }}
-        className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl border-2 bg-[#1a232d] text-left ${portrait ? "pr-2.5 pl-1.5" : "px-2.5"} transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+        className={`relative flex min-w-0 flex-1 touch-manipulation items-center rounded-xl border-2 bg-[#1a232d] text-left ${
+          isBig
+            ? `min-h-[4.5rem] gap-3 ${portrait ? "pr-3 pl-2" : "px-3.5"}`
+            : `min-h-16 gap-2 ${portrait ? "pr-2.5 pl-1.5" : "px-2.5"}`
+        } transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
           isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
         } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-50" : ""
@@ -212,13 +226,15 @@ export default function WalkerBar({
             )}
           </span>
         )}
-        <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+        <span
+          className={`flex min-w-0 flex-1 flex-col justify-center ${isBig ? "gap-1.5" : "gap-1"}`}
+        >
           {/* The name gets the whole first row (the enemy's surname is
               never squeezed); your own short label shares it with the
               number so your track runs the full width. */}
           <span className="flex min-w-0 items-baseline justify-between gap-1.5">
             <span
-              className={`${DISPLAY} min-w-0 truncate text-xs font-bold tracking-wide uppercase ${
+              className={`${DISPLAY} min-w-0 truncate font-bold tracking-wide uppercase ${isBig ? "text-sm" : "text-xs"} ${
                 isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
               }`}
             >
@@ -236,7 +252,9 @@ export default function WalkerBar({
           </span>
           {/* A smaller Walker's track is shorter: the handicap shows as the
               dashed stretch a full Walker would have. */}
-          <span className="flex h-3 items-center gap-1.5">
+          <span
+            className={`flex items-center gap-1.5 ${isBig ? "h-4" : "h-3"}`}
+          >
             <span className="flex h-full min-w-0 flex-1 items-center">
               <span
                 data-testid={`${testId}-track`}
@@ -257,7 +275,12 @@ export default function WalkerBar({
           </span>
         </span>
         {gun && (
-          <GunChip state={gun} damage={gunDamage} testId={`${testId}-gun`} />
+          <GunChip
+            state={gun}
+            damage={gunDamage}
+            testId={`${testId}-gun`}
+            isBig={isBig}
+          />
         )}
         {preview && (
           <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">

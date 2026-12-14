@@ -36,6 +36,7 @@ import CommanderDefeat from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
+import useHardpointLayout from "../useHardpointLayout";
 import WalkerBlast from "../commander/WalkerBlast";
 import TraitBadge from "../faction/TraitBadge";
 import TraitPanel from "../faction/TraitPanel";
@@ -463,6 +464,10 @@ export default function Battle({
 
   const battleRef = useRef(battle);
   const frameRef = useRef<HTMLDivElement>(null);
+  /** phone: the tuned column; tall and wide: an iPad's room (0.21.1). */
+  const layout = useHardpointLayout();
+  const isRoomy = layout !== "phone";
+  const isWide = layout === "wide";
   const places = useRef(new Map<PlaceKey, HTMLElement>());
   const nextId = useRef(1);
   /** Pending effect timers (clearing fx, lines and banners). */
@@ -1064,8 +1069,11 @@ export default function Battle({
   /** Your paint and trim: set on your half of the board and your hand. */
   const ownColours = look ?? colourClass(colours);
 
+  /** Room between slots: a little more on a tablet. */
+  const rowGap = isRoomy ? "gap-3" : "gap-2";
+
   const renderRow = (side: Side, slots: readonly SlotIndex[]) => (
-    <div className="flex min-h-0 flex-1 gap-2">
+    <div className={`flex min-h-0 flex-1 ${rowGap}`}>
       {slots.map((slot) => {
         const key = placeKey(side, slot);
         const target = targets.get(key);
@@ -1129,7 +1137,7 @@ export default function Battle({
     return (
       <div
         data-testid={`hp-half-${side}`}
-        className={`relative flex min-h-0 flex-[2] flex-col gap-2 ${side === "player" ? ownColours : ""}`}
+        className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${side === "player" ? ownColours : ""}`}
       >
         {renderRow(side, rows[0])}
         {renderRow(side, rows[1])}
@@ -1137,7 +1145,7 @@ export default function Battle({
           <div
             aria-hidden="true"
             data-testid={`hp-lanes-${side}`}
-            className="pointer-events-none absolute inset-0 z-20 flex gap-2"
+            className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
           >
             {lanes.map((isOn, lane) => (
               <span
@@ -1175,174 +1183,298 @@ export default function Battle({
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
+  const enemyCounts = (
+    <div
+      className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-xl border border-[#7f1d1d]/60 bg-[#1a232d]/70 text-right leading-snug font-semibold text-[#e6edf0]/80 ${
+        isRoomy ? "px-4 text-sm" : "px-1.5 text-[11px] sm:px-2.5 sm:text-xs"
+      }`}
+    >
+      <span>deck {enemy.deckCount}</span>
+      <span>hand {enemy.handCount}</span>
+    </div>
+  );
+
+  const helpButton = onHelp && (
+    <button
+      type="button"
+      data-testid="hp-help"
+      aria-label="How to play"
+      onClick={(event) => {
+        event.stopPropagation();
+        onHelp();
+      }}
+      className={`${DISPLAY} flex shrink-0 touch-manipulation items-center justify-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#1a232d]/70 font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+        isRoomy ? "min-h-14 w-16 text-2xl" : "min-h-11 w-11 text-xl"
+      }`}
+    >
+      ?
+    </button>
+  );
+
+  /** Their face, their Walker, and (not beside the board) their counts. */
+  const topBar = (
+    <div className={`flex items-stretch ${isRoomy ? "gap-3" : "gap-2"}`}>
+      {commander && (
+        <CommanderChip
+          commander={commander}
+          expression={chatter.expression}
+          onTap={chatter.toggleCard}
+          isBig={isRoomy}
+        />
+      )}
+      <div className="relative flex min-w-0 flex-1">
+        <WalkerBar
+          label={commander ? surnameOf(commander) : enemyName}
+          hull={enemy.walker}
+          max={enemy.walkerMax}
+          isEnemy
+          isTarget={!!enemyWalkerTarget}
+          isDimmed={isAiming && !enemyWalkerTarget}
+          preview={enemyWalkerTarget?.preview ?? null}
+          fx={fxFor(placeKey("enemy", "walker"))}
+          onTap={handleEnemyWalker}
+          gun={gunState(battle, "enemy")}
+          gunDamage={gunDamage(enemy.faction)}
+          trait={enemyTrait.badge}
+          panel={enemyTrait.panel}
+          placeRef={placeRef(placeKey("enemy", "walker"))}
+          testId="hp-walker-enemy"
+          isBig={isRoomy}
+        />
+        {isBlast && <WalkerBlast isBig={isBossBlast} />}
+      </div>
+      {enemyCounts}
+      {helpButton}
+    </div>
+  );
+
+  const speechLane = hasLineLane && (
+    // The commander's lines get a lane of their own, so a line never
+    // hides a card in their back row.
+    <div data-testid="hp-speech-lane" className="relative h-10 shrink-0">
+      {lineBubble}
+    </div>
+  );
+
+  const board = (
+    <div className={`flex min-h-0 flex-1 flex-col ${rowGap}`}>
+      {renderHalf("enemy", [BACK, FRONT])}
+      <div className="relative h-2.5 shrink-0">
+        <div
+          aria-hidden="true"
+          className="h-full rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
+        />
+        {/* An order just played (either side's), on the hazard line:
+            it fits the gap between the front rows, so it never hides a
+            card, END TURN or the hand. The info line reads it out. */}
+        {played && isOrder(played.card.unit) && (
+          <div
+            key={`played-${played.id}`}
+            aria-hidden="true"
+            data-testid="hp-played"
+            data-side={played.side}
+            className="pointer-events-none absolute inset-x-0 top-1/2 z-40 -mt-3 flex justify-center"
+          >
+            <PlayedOrder order={played.card.unit} side={played.side} />
+          </div>
+        )}
+      </div>
+      {renderHalf("player", [FRONT, BACK])}
+    </div>
+  );
+
+  const ownWalker = (
+    <WalkerBar
+      label="Your Walker"
+      shortLabel="You"
+      hull={player.walker}
+      max={player.walkerMax}
+      isEnemy={false}
+      isTarget={!!ownWalkerTarget}
+      isDimmed={isOrderAim && !ownWalkerTarget}
+      gun={selection?.kind === "gun" ? "armed" : gunState(battle, "player")}
+      gunDamage={gunDamage(player.faction)}
+      trait={ownTrait.badge}
+      panel={ownTrait.panel}
+      mark={marks > 0 ? <PrestigeMark marks={marks} size="small" /> : null}
+      portrait={
+        ownLeader && (
+          <span
+            aria-hidden="true"
+            data-testid="hp-own-leader"
+            data-leader={ownLeader.id}
+            className={`relative shrink-0 overflow-hidden rounded-lg ${isRoomy ? "h-14 w-11" : "h-12 w-9"} ${PORTRAIT_TILE[ownLeader.id]}`}
+          >
+            {/* Wider than its tile and sunk below it, so the head
+                fills the tile and the bob never shows a gap. */}
+            <span className="absolute -bottom-3 left-1/2 block w-[150%] -translate-x-1/2">
+              <span className="hp-bob block">
+                <Portrait id={ownLeader.id} className="block w-full" />
+              </span>
+            </span>
+          </span>
+        )
+      }
+      preview={ownWalkerTarget?.preview ?? null}
+      fx={fxFor(placeKey("player", "walker"))}
+      onTap={handleOwnWalker}
+      placeRef={placeRef(placeKey("player", "walker"))}
+      testId="hp-walker-player"
+      isBig={isRoomy}
+    />
+  );
+
+  const powerPips = (
+    <PowerPips
+      power={player.power}
+      maxPower={player.maxPower}
+      isBig={isRoomy}
+    />
+  );
+
+  const endTurn = (
+    <button
+      type="button"
+      data-testid="hp-end-turn"
+      disabled={!isPlayerTurn}
+      onClick={(event) => {
+        event.stopPropagation();
+        handleEndTurn();
+      }}
+      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-tight font-bold disabled:opacity-40 ${
+        isWide
+          ? "min-h-[4.5rem] flex-1 px-4 text-2xl tracking-wide"
+          : isRoomy
+            ? "min-h-[4.5rem] w-40 px-3 text-xl"
+            : "min-h-16 w-24 px-2 text-base sm:w-28"
+      }`}
+    >
+      END TURN
+    </button>
+  );
+
+  const infoText =
+    played && !selection
+      ? playedLine(played)
+      : infoLine(battle, selection, targets);
+
+  /**
+   * What's selected, or what just happened. Beside the board (wide) it
+   * reads in a framed panel at the top of the column.
+   */
+  const info = isWide ? (
+    <div className="relative z-20 flex min-h-[5.5rem] shrink-0 items-center rounded-xl border-2 border-[#334155] bg-[#10161d]/85 px-4 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,.35)]">
+      <p
+        data-testid="hp-info"
+        aria-live="polite"
+        className="line-clamp-3 w-full text-base leading-6 text-pretty text-[#e6edf0]/90"
+      >
+        {infoText}
+      </p>
+    </div>
+  ) : (
+    <p
+      data-testid="hp-info"
+      aria-live="polite"
+      className={`relative z-20 line-clamp-2 shrink-0 px-1 text-center text-pretty text-[#e6edf0]/90 ${
+        isRoomy ? "h-12 text-base leading-6" : "h-10 text-[13px] leading-5"
+      }`}
+    >
+      {infoText}
+    </p>
+  );
+
+  const hand = (
+    <Hand
+      className={ownColours}
+      cards={player.hand}
+      power={player.power}
+      selectedUid={selection?.kind === "card" ? selection.uid : null}
+      isPlayerTurn={isPlayerTurn}
+      onTap={handleCard}
+      layout={layout}
+    />
+  );
+
+  const bannerEl = banner && (
+    <div
+      key={`banner-${banner.id}`}
+      className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
+    >
+      <span
+        className={`hp-banner ${DISPLAY} rounded-xl border-2 px-5 py-2 text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,.6)] ${
+          banner.tone === "player"
+            ? "border-[#ffc145] bg-[#1a1408]/90 text-[#ffc145]"
+            : banner.tone === "enemy"
+              ? "border-[#ef4444] bg-[#1a0808]/90 text-[#fca5a5]"
+              : "border-[#7dd3fc] bg-[#0b141a]/90 text-[#7dd3fc]"
+        }`}
+      >
+        {banner.text}
+      </span>
+    </div>
+  );
+
   return (
     <div
       className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       onClick={handleCancel}
       data-testid="hp-battle"
+      data-layout={layout}
     >
       <div
         ref={frameRef}
-        className={`relative flex h-full w-full max-w-[560px] flex-col gap-2 ${isBlast ? "hp-quake" : ""}`}
+        className={`relative flex h-full w-full ${
+          isWide
+            ? "max-w-[1400px] flex-row gap-6"
+            : isRoomy
+              ? "max-w-[860px] flex-col gap-2.5"
+              : "max-w-[560px] flex-col gap-2"
+        } ${isBlast ? "hp-quake" : ""}`}
       >
-        <div className="flex items-stretch gap-2">
-          {commander && (
-            <CommanderChip
-              commander={commander}
-              expression={chatter.expression}
-              onTap={chatter.toggleCard}
-            />
-          )}
-          <div className="relative flex min-w-0 flex-1">
-            <WalkerBar
-              label={commander ? surnameOf(commander) : enemyName}
-              hull={enemy.walker}
-              max={enemy.walkerMax}
-              isEnemy
-              isTarget={!!enemyWalkerTarget}
-              isDimmed={isAiming && !enemyWalkerTarget}
-              preview={enemyWalkerTarget?.preview ?? null}
-              fx={fxFor(placeKey("enemy", "walker"))}
-              onTap={handleEnemyWalker}
-              gun={gunState(battle, "enemy")}
-              gunDamage={gunDamage(enemy.faction)}
-              trait={enemyTrait.badge}
-              panel={enemyTrait.panel}
-              placeRef={placeRef(placeKey("enemy", "walker"))}
-              testId="hp-walker-enemy"
-            />
-            {isBlast && <WalkerBlast isBig={isBossBlast} />}
-          </div>
-          <div
-            className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-xl border border-[#7f1d1d]/60 bg-[#1a232d]/70 px-1.5 text-right text-[11px] leading-snug font-semibold text-[#e6edf0]/80 sm:px-2.5 sm:text-xs`}
-          >
-            <span>deck {enemy.deckCount}</span>
-            <span>hand {enemy.handCount}</span>
-          </div>
-          {onHelp && (
-            <button
-              type="button"
-              data-testid="hp-help"
-              aria-label="How to play"
-              onClick={(event) => {
-                event.stopPropagation();
-                onHelp();
-              }}
-              className={`${DISPLAY} flex min-h-11 w-11 shrink-0 touch-manipulation items-center justify-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#1a232d]/70 text-xl font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
-            >
-              ?
-            </button>
-          )}
-        </div>
-
-        {hasLineLane && (
-          // The commander's lines get a lane of their own, so a line never
-          // hides a card in their back row.
-          <div data-testid="hp-speech-lane" className="relative h-10 shrink-0">
-            {lineBubble}
-          </div>
-        )}
-
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          {renderHalf("enemy", [BACK, FRONT])}
-          <div className="relative h-2.5 shrink-0">
+        {isWide ? (
+          <>
+            {/* On its side: the board fills the height on the left;
+                what's selected, the hand, your Walker and END TURN fill a
+                column beside it, so nothing scrolls. The column is as wide
+                as two rows of cards can be and still fit the height. */}
+            <div className="relative flex min-w-0 flex-1 flex-col gap-2.5">
+              {topBar}
+              {speechLane}
+              {board}
+              {bannerEl}
+            </div>
             <div
-              aria-hidden="true"
-              className="h-full rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
-            />
-            {/* An order just played (either side's), on the hazard line:
-                it fits the gap between the front rows, so it never hides a
-                card, END TURN or the hand. The info line reads it out. */}
-            {played && isOrder(played.card.unit) && (
-              <div
-                key={`played-${played.id}`}
-                aria-hidden="true"
-                data-testid="hp-played"
-                data-side={played.side}
-                className="pointer-events-none absolute inset-x-0 top-1/2 z-40 -mt-3 flex justify-center"
-              >
-                <PlayedOrder order={played.card.unit} side={played.side} />
+              data-testid="hp-side"
+              className="flex w-[min(52%,calc((100vh-300px)*1.1))] shrink-0 flex-col gap-3"
+            >
+              {info}
+              <div className="flex min-h-0 flex-1 flex-col justify-center">
+                {hand}
               </div>
-            )}
-          </div>
-          {renderHalf("player", [FRONT, BACK])}
-        </div>
-
-        <div className="flex items-stretch gap-2">
-          <WalkerBar
-            label="Your Walker"
-            shortLabel="You"
-            hull={player.walker}
-            max={player.walkerMax}
-            isEnemy={false}
-            isTarget={!!ownWalkerTarget}
-            isDimmed={isOrderAim && !ownWalkerTarget}
-            gun={
-              selection?.kind === "gun" ? "armed" : gunState(battle, "player")
-            }
-            gunDamage={gunDamage(player.faction)}
-            trait={ownTrait.badge}
-            panel={ownTrait.panel}
-            mark={
-              marks > 0 ? <PrestigeMark marks={marks} size="small" /> : null
-            }
-            portrait={
-              ownLeader && (
-                <span
-                  aria-hidden="true"
-                  data-testid="hp-own-leader"
-                  data-leader={ownLeader.id}
-                  className={`relative h-12 w-9 shrink-0 overflow-hidden rounded-lg ${PORTRAIT_TILE[ownLeader.id]}`}
-                >
-                  {/* Wider than its tile and sunk below it, so the head
-                      fills the tile and the bob never shows a gap. */}
-                  <span className="absolute -bottom-3 left-1/2 block w-[150%] -translate-x-1/2">
-                    <span className="hp-bob block">
-                      <Portrait id={ownLeader.id} className="block w-full" />
-                    </span>
-                  </span>
-                </span>
-              )
-            }
-            preview={ownWalkerTarget?.preview ?? null}
-            fx={fxFor(placeKey("player", "walker"))}
-            onTap={handleOwnWalker}
-            placeRef={placeRef(placeKey("player", "walker"))}
-            testId="hp-walker-player"
-          />
-          <PowerPips power={player.power} maxPower={player.maxPower} />
-          <button
-            type="button"
-            data-testid="hp-end-turn"
-            disabled={!isPlayerTurn}
-            onClick={(event) => {
-              event.stopPropagation();
-              handleEndTurn();
-            }}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-16 w-24 shrink-0 px-2 text-base leading-tight font-bold disabled:opacity-40 sm:w-28`}
-          >
-            END TURN
-          </button>
-        </div>
-
-        <p
-          data-testid="hp-info"
-          aria-live="polite"
-          className="relative z-20 line-clamp-2 h-10 shrink-0 px-1 text-center text-[13px] leading-5 text-pretty text-[#e6edf0]/90"
-        >
-          {played && !selection
-            ? playedLine(played)
-            : infoLine(battle, selection, targets)}
-        </p>
-
-        <Hand
-          className={ownColours}
-          cards={player.hand}
-          power={player.power}
-          selectedUid={selection?.kind === "card" ? selection.uid : null}
-          isPlayerTurn={isPlayerTurn}
-          onTap={handleCard}
-        />
+              <div className="flex items-stretch">{ownWalker}</div>
+              <div className="flex items-stretch gap-3">
+                {powerPips}
+                {endTurn}
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            {topBar}
+            {speechLane}
+            {board}
+            <div
+              className={`flex items-stretch ${isRoomy ? "gap-3" : "gap-2"}`}
+            >
+              {ownWalker}
+              {powerPips}
+              {endTurn}
+            </div>
+            {info}
+            {hand}
+          </>
+        )}
 
         {/* safe-area-ok: attack lines over the board, nothing touchable */}
         <svg
@@ -1363,27 +1495,11 @@ export default function Battle({
               key={`bubble-${chatter.bubble.id}`}
               commander={commander}
               bubble={chatter.bubble}
+              position={isRoomy ? "top-[5.4rem]" : undefined}
             />
           )}
 
-        {banner && (
-          <div
-            key={`banner-${banner.id}`}
-            className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
-          >
-            <span
-              className={`hp-banner ${DISPLAY} rounded-xl border-2 px-5 py-2 text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,.6)] ${
-                banner.tone === "player"
-                  ? "border-[#ffc145] bg-[#1a1408]/90 text-[#ffc145]"
-                  : banner.tone === "enemy"
-                    ? "border-[#ef4444] bg-[#1a0808]/90 text-[#fca5a5]"
-                    : "border-[#7dd3fc] bg-[#0b141a]/90 text-[#7dd3fc]"
-              }`}
-            >
-              {banner.text}
-            </span>
-          </div>
-        )}
+        {!isWide && bannerEl}
       </div>
 
       {battle.winner === "player" && showEnd && colours?.banner && (

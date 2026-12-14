@@ -3,6 +3,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* Landscape phones and other short screens. */
 @custom-variant short (@media (max-height: 32rem));
+/* Hardpoint on a tablet (0.21.1): an iPad held upright, and an iPad (or a
+   desktop window) on its side. Kept in step with
+   components/hardpoint/useHardpointLayout.ts, which picks the same layouts
+   in script. */
+@custom-variant hp-tall (@media (orientation: portrait) and (min-width: 720px) and (min-height: 960px));
+@custom-variant hp-wide (@media (orientation: landscape) and (min-width: 1024px) and (min-height: 700px));
 
 /* Firebase App Check loads reCAPTCHA Enterprise, whose badge sits over the
    bottom-right corner on phones. Google allows hiding it when the page says
