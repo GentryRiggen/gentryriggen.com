@@ -725,6 +725,7 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
     }
     // The anti-aircraft shells' black bursts round the high planes: each
     // where a plane was when it burst (level frame, as the planes are).
+    // None with reduced motion (as the tracers): sudden bursts in the sky.
     const cand = scratch.cand;
     let nc = 0;
     const take = () => {
@@ -737,7 +738,7 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
       nc += 1;
     };
     for (let i = 0; i < counts.flak; i += 1) {
-      const born = flakBorn(i, counts.flak, t);
+      const born = reducedMotion ? null : flakBorn(i, counts.flak, t);
       if (born === null || born < AA_FROM || born > AA_TO) {
         hide();
         continue;

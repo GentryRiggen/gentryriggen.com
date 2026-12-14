@@ -511,12 +511,8 @@ FATES["asphalt>vasa"] = ["afloat", "afloat"];
 // Carpathia, the Poseidon and the Icon-class sisters, sinks the
 // Storstad, the Fitzgerald, the Arizona, the Endurance, the Stockholm and
 // the Vasa, rolls the Heritage keel up, and floats home (about 6,300 t in
-// her crushed bow). As the target, at 16 knots: her watertight bulkheads
-// end at her second deck, 2.9 m over her waterline (her own story's,
-// R1), so a bow that holes two of her spaces floods over them and she
-// settles onto the 20 m floor, from every rammer but the Storstad's and
-// the Heritage's small holes (and the Endurance's and the Vasa's blows,
-// under the threshold).
+// her crushed bow, rechecked with her 1.62 bulkheads; about 1,800 t after the Heritage
+// and the Vasa, 200 t after the Endurance). As the target, see below.
 set("lexington", {
   lusitania: "floor",
   empress: "floor",

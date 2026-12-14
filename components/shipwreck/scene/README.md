@@ -1964,7 +1964,8 @@ the run's scripted `explosion`s; the fire is not in the sim.
   and tracer streams in the flames' draw from four of her gun sites (the
   quad 1.1-inch forward and aft, 20 mm at each end of her port edge) and
   two escorts, each at the nearest plane within `TRACER_RANGE_M` with a
-  little scatter. No new draws. Reduced motion: flak only, no tracers.
+  little scatter. No new draws. Reduced motion: no flak and no tracers
+  (her own fire's smoke stays).
 - **The blasts** (`blastLook`): an orange fireball and dark rolls up out
   of her forward flight deck by the forward lift (12:47, the biggest), at
   the second big one in the forward lift's well, out of her port side for

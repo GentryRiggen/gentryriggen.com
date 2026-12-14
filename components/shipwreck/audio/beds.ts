@@ -111,12 +111,13 @@ export function bedTargets(s: BedState, on: boolean) {
       above *
       (1 + 0.2 * wind + (ocean ? 0.2 : 0)) *
       (ice ? ICE_SEA : 1),
-    hum: day ? 0 : BED_LEVEL.hum * above * p2,
+    // (A ship with no engines, `sails`: no machinery under the story.)
+    hum: day || s.sails ? 0 : BED_LEVEL.hum * above * p2,
     night: day ? 0 : BED_LEVEL.night,
     // Her engines are a lower thrum, a little under the liners'.
     // (In the ice her fires were banked: no engines.)
     engines:
-      day && !ice && !sail
+      day && !ice && !sail && !s.sails
         ? BED_LEVEL.engines *
           above *
           p2 *

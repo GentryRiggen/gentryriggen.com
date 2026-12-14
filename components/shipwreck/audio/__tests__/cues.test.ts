@@ -401,6 +401,19 @@ describe("seeks", () => {
     expect(s.bed.steam).toBe(false);
   });
 
+  it("lets off no steam for a ship with no engines (the Vasa)", () => {
+    const events = [ev(10, "steam-start"), ev(50, "steam-stop")];
+    const { s, run } = setup(events);
+    run({ t: 0, sails: true });
+    run({ t: 11, now: 101, sails: true });
+    expect(s.bed.steam).toBe(false);
+    expect(s.bed.sails).toBe(true);
+    // The same story on a steamship vents.
+    run({ t: 12, now: 102 });
+    expect(s.bed.steam).toBe(true);
+    expect(s.bed.sails).toBe(false);
+  });
+
   it("starts over for a new run", () => {
     const first = [ev(5, "collision")];
     const second = [ev(5, "collision")];
@@ -961,6 +974,22 @@ describe("the Britannic's morning", () => {
       "whistle",
       "funnel",
     ]);
+  });
+
+  it("blows no whistle and drops no funnel for a sailing ship in her story", () => {
+    const evs = [
+      ev(0, "collision"),
+      ev(0, "explosion"),
+      ev(3600, "radio"),
+      ev(3700, "funnel-falls"),
+    ];
+    const { played, run } = setup(evs);
+    const vasa = { ship: "britannic" as const, sails: true };
+    run({ t: 0, ...vasa });
+    run({ t: 1, now: 101, ...vasa });
+    run({ t: 3601, now: 200, ...vasa });
+    run({ t: 3701, now: 201, ...vasa });
+    expect(played.filter((c) => c !== "gull")).toEqual(["mine"]);
   });
 
   it("makes no cue for events she never reaches or that a seek skips", () => {

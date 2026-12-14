@@ -6,7 +6,7 @@ import { cardWords } from "../lineup/words";
 import { layoutLineup } from "../lineup/layout";
 import { PLACES_BY_SHIP } from "../places";
 import { ramRun } from "../ram/ramSpec";
-import { WRECK_IDS, specFor } from "../ships";
+import { SHIP_IDS, WRECK_IDS, getShip, isSailingShip, specFor } from "../ships";
 import { VASA_LIVERIES, VASA_TIMES, vasa } from "../ships/vasa";
 import { SIM_EVENT_KINDS } from "../sim/events";
 import { simulate, type SimOptions } from "../sim/run";
@@ -426,5 +426,14 @@ describe("the Vasa in another ship's story", () => {
     expect(captionText({ kind: "steams-on" }, ship, {})).toMatch(
       /She sails on through the gale/
     );
+  });
+});
+
+describe("a sailing ship, from her data", () => {
+  it("is the Vasa alone (no funnels), in her own story or another's", () => {
+    const sailing = SHIP_IDS.filter((id) => isSailingShip(getShip(id)));
+    expect(sailing).toEqual(["vasa"]);
+    for (const wreck of WRECK_IDS)
+      expect(isSailingShip(specFor("vasa", wreck))).toBe(true);
   });
 });
