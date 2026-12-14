@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { SAVE_VERSION } from "../lib/shipwreck/save";
 
 /**
  * Dive the wreck (spec 2026-12-05): a finished run that rests on the floor
@@ -197,7 +198,7 @@ test("the Titanic: dive to 3,800 m with no new shader, find her anchors, keep th
   const save = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("shipwreck:v1") ?? "null")
   );
-  expect(save.v).toBe(2);
+  expect(save.v).toBe(SAVE_VERSION);
   expect(save.found.titanic).toContain(first.id);
   expect(errors).toEqual([]);
 });
