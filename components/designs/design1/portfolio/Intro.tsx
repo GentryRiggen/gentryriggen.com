@@ -3,7 +3,7 @@ import Image from "next/image";
 const FACTS = [
   "Director of Software Engineering",
   "15 years shipping",
-  "Building with AI",
+  "Dad",
   "Colorado",
 ];
 
@@ -52,9 +52,14 @@ export default function Intro() {
           John Burns Research and Consulting
         </a>
         , where we&apos;re rebuilding the platform and putting AI into the
-        products our clients use every day. I still write code most days, mostly
-        alongside AI agents, and 15 years in I&apos;m more excited about
-        building than ever.
+        products our clients use every day. These days I don&apos;t write or
+        review code myself. I describe what I want, and AI agents build it
+        inside a harness of tests, checks and other agents reviewing their work.
+      </p>
+
+      <p className="mt-4 max-w-3xl text-lg leading-relaxed text-term-text">
+        Outside work I&apos;m in Colorado with my family, and I build games for
+        my boys. You can play them below.
       </p>
 
       <ul className="mt-6 flex flex-wrap gap-2 font-mono text-xs">
