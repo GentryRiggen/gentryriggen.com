@@ -10368,11 +10368,40 @@ button:focus-visible {
 .sw-star-pop {
   animation: sw-star-pop 0.45s ease-out both;
 }
+/* A new sticker slaps on (1.58): drops in big and tilted, lands with a
+   little bounce, and stays a touch crooked like a real sticker. */
+@keyframes sw-sticker-slap {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-24deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-2deg);
+  }
+  65% {
+    transform: scale(1.08) rotate(-7deg);
+  }
+  82% {
+    transform: scale(0.97) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-5deg);
+  }
+}
+.sw-sticker-slap {
+  animation: sw-sticker-slap 0.6s ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
   .sw-pop-in,
   .sw-badge,
   .sw-star-pop {
     animation: none;
+  }
+  .sw-sticker-slap {
+    animation: none;
+    transform: rotate(-5deg);
   }
 }
 

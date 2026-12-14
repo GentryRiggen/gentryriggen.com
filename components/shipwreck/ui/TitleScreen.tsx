@@ -24,6 +24,7 @@ import {
   rammerName,
   storyOf,
 } from "@/lib/shipwreck/story";
+import { ALL_STICKERS } from "@/lib/shipwreck/stickers";
 import { SHIPWRECK_VERSION } from "@/lib/shipwreck/version";
 import { isWaveOnly } from "@/lib/shipwreck/whatIf";
 import { PARENT_LINES } from "../parentLine";
@@ -75,6 +76,9 @@ interface TitleScreenProps {
   /** "My photos" (1.59): shown once the album has a photo. */
   photoCount?: number;
   onPhotos?: () => void;
+  /** Opens the Captain's sticker book (1.58), and how many are earned. */
+  onStickers?: () => void;
+  stickerCount?: number;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
   livery?: string | null;
   onLivery?: (id: string) => void;
@@ -202,6 +206,8 @@ export default function TitleScreen({
   onChallenges,
   photoCount = 0,
   onPhotos,
+  onStickers,
+  stickerCount = 0,
   livery = null,
   onLivery,
   style = null,
@@ -349,7 +355,7 @@ export default function TitleScreen({
           {onChallenges && (
             // The challenges (1.56): one big, bright way in, under the
             // grown-ups' line, so a young player finds it without opening
-            // anything.
+            // anything; the sticker book (1.60) beside it.
             <button
               type="button"
               data-testid="shipwreck-challenges-open"
@@ -359,6 +365,24 @@ export default function TitleScreen({
             >
               <Icon name="star" className="size-6 fill-slate-950" />
               Challenges
+            </button>
+          )}
+          {onStickers && (
+            <button
+              type="button"
+              data-testid="shipwreck-stickers-open-book"
+              aria-label={`Sticker book: ${stickerCount} of ${ALL_STICKERS.length} stickers`}
+              onClick={onStickers}
+              className={`pointer-events-auto inline-flex min-h-14 touch-manipulation items-center gap-2 rounded-full border border-pink-200 bg-pink-400 px-5 text-xl font-bold text-slate-950 shadow-lg shadow-black/40 hover:bg-pink-300 active:scale-95 short:min-h-11 short:text-base ${FOCUS}`}
+            >
+              <Icon name="sticker" className="size-6 fill-white" />
+              Stickers
+              <span
+                data-testid="shipwreck-stickers-title-count"
+                className="rounded-full bg-slate-950/80 px-2 py-0.5 text-sm font-bold text-pink-100"
+              >
+                {stickerCount} / {ALL_STICKERS.length}
+              </span>
             </button>
           )}
           {onPhotos && photoCount > 0 && (
