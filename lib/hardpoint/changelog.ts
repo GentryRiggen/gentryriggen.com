@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.23.2",
+    date: "2026-12-14",
+    title: "A way out",
+    highlights: [
+      "You can now give up a battle from inside it: tap ? at the top, then Give up. It asks first, and it counts as a loss. A drill counts nowhere, and Practice takes you back to the title screen",
+      "A battle you give up (or forfeit after a reload) pays no Scrap. A loss you fight to the end still pays 1",
+      "When a new faction recruits you, the big button now switches you to them: their starter deck is the one you bring to Ranked next. Close keeps your old deck",
+      "In the deck builder, switching faction now asks before taking cards out, and says how many. If none would go, it just switches",
+      'Fixed: the deck builder\'s "Your deck" strip let the cards scrolling under it show through',
+      "Fixed: if the device's clock went back after a season ended, the season could show more days left than a season has",
+      "On an iPad, the Ranked screen's opponent card now shows their faction's trait at the bottom instead of an empty space",
+    ],
+  },
+  {
     version: "0.23.1",
     date: "2026-12-14",
     title: "Names that fit",
