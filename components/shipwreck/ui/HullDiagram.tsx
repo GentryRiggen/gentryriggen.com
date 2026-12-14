@@ -351,16 +351,16 @@ export default function HullDiagram({
                 y1={Z(deck)}
                 x2={X(m.x)}
                 y2={Z(deck + tall)}
-                strokeWidth={1.6}
+                strokeWidth={0.7}
               />
               {[0.45, 0.8].map((k) => (
                 <line
                   key={k}
-                  x1={X(m.x - tall * (0.5 - k * 0.25))}
+                  x1={X(m.x - tall * (0.32 - k * 0.15))}
                   y1={Z(deck + tall * k)}
-                  x2={X(m.x + tall * (0.5 - k * 0.25))}
+                  x2={X(m.x + tall * (0.32 - k * 0.15))}
                   y2={Z(deck + tall * k)}
-                  strokeWidth={1.4}
+                  strokeWidth={0.6}
                 />
               ))}
             </g>

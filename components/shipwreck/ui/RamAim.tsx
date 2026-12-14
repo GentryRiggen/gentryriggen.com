@@ -487,7 +487,7 @@ export default function RamAim({
         onPointerUp={end}
         onPointerCancel={end}
         onLostPointerCapture={end}
-        className="block h-auto w-full overflow-visible touch-none select-none [@media(max-height:800px)]:max-h-[42vh]"
+        className="block h-auto w-full overflow-visible touch-none select-none [@media(max-height:800px)]:max-h-[42vh] [@media(max-width:480px)_and_(max-height:800px)]:max-h-[26vh]"
       >
         <defs>
           <clipPath id={`${uid}-hull`}>

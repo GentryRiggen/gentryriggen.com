@@ -898,7 +898,9 @@ export default function WhatIfEditor({
           >
             {challenge ? challenge.title : "What if?"}
           </h1>
-          <p className="text-base text-slate-300 sm:text-lg">
+          <p
+            className={`text-slate-300 sm:text-lg ${challenge ? "text-sm" : "text-base"}`}
+          >
             {challenge ? challenge.lead : words.lead}
           </p>
         </div>
