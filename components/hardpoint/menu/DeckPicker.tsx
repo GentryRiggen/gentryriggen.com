@@ -33,8 +33,8 @@ export const UNPICKED = "border-[#334155] bg-[#1a232d]/90";
 /**
  * Which deck to bring, each in its faction's colour: every unlocked
  * faction's starter (with a lock: it can't be edited yet), then your own
- * decks. Only ready ones can be picked. The pick stays highlighted;
- * nothing flashes.
+ * decks. Only ready ones can be picked; one that isn't says why on it
+ * (over its Clearance, say). The pick stays highlighted; nothing flashes.
  */
 export default function DeckPicker({
   choices,
@@ -96,9 +96,14 @@ export default function DeckPicker({
                 <span className="min-w-0 truncate">{choice.name}</span>
               </span>
               <FactionBadge faction={choice.faction} size="small" />
-              <span className="mt-auto text-xs text-[#e6edf0]/60">
+              <span
+                data-testid={`hp-setup-deck-note-${refKey(choice.ref)}`}
+                className={`mt-auto text-xs ${
+                  choice.isReady ? "text-[#e6edf0]/60" : "text-[#fca5a5]/90"
+                }`}
+              >
                 {!choice.isReady
-                  ? "Needs fixing"
+                  ? (choice.problem ?? "Needs fixing")
                   : ladder
                     ? `${rankName(ladder.rank)} · ${ladder.stars}/${starsFor(ladder.rank)}★`
                     : `${choice.isStarter ? "Starter · " : ""}${recordLine(choice.record)}`}

@@ -11,6 +11,7 @@ import {
 import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
+import type { ClearanceBy } from "@/lib/hardpoint/deck/choices";
 import {
   CURVE_COSTS,
   canAdd,
@@ -21,6 +22,7 @@ import {
   manaCurve,
   sortedCards,
 } from "@/lib/hardpoint/deck/rules";
+import { capsAt, tierCounts, tierOf } from "@/lib/hardpoint/deck/tiers";
 import {
   DECK_NAME_MAX,
   type DeckSlot,
@@ -47,6 +49,11 @@ interface DeckEditorProps {
    * lock. A deck of a locked faction opens on the first of these.
    */
   factions?: readonly FactionId[];
+  /**
+   * Each faction's fielded Clearance (0.19.0): how many tier 2 and tier 3
+   * cards its decks may carry.
+   */
+  clearance: ClearanceBy;
   /** The name it gets back if the typed one is blank. */
   fallbackName: string;
   onSave: (deck: DeckSlot) => void;
@@ -107,24 +114,76 @@ function Curve({ cards }: CurveProps) {
   );
 }
 
+interface CapsProps {
+  cards: readonly CardId[];
+  clearance: number;
+}
+
+/**
+ * The faction's Clearance and its heavy-card caps, as counts against
+ * limits ("Tier 2 3/4"): red only when the deck is over.
+ */
+function Caps({ cards, clearance }: CapsProps) {
+  const caps = capsAt(clearance);
+  const has = tierCounts(cards);
+  const rows = [
+    { tier: 2, has: has.tier2, cap: caps.tier2 },
+    { tier: 3, has: has.tier3, cap: caps.tier3 },
+  ];
+  return (
+    <p
+      data-testid="hp-deck-caps"
+      data-clearance={clearance}
+      aria-label={`Clearance ${clearance}: ${rows.map((r) => `tier ${r.tier}, ${r.has} of ${r.cap}`).join("; ")}`}
+      className="flex items-center gap-3 px-1 text-sm leading-none"
+    >
+      <span
+        className={`${DISPLAY} rounded-md border border-[#7dd3fc]/50 px-1.5 py-1 text-xs font-black tracking-wide text-[#7dd3fc]`}
+      >
+        Clearance {clearance}
+      </span>
+      {rows.map((r) => (
+        <span
+          key={r.tier}
+          data-testid={`hp-deck-cap-${r.tier}`}
+          data-over={r.has > r.cap}
+          className={`${DISPLAY} font-bold ${
+            r.has > r.cap ? "text-[#fca5a5]" : "text-[#e6edf0]/75"
+          }`}
+        >
+          Tier {r.tier}{" "}
+          <span className="tabular-nums">
+            {r.has}/{r.cap}
+          </span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 interface PoolCardProps {
   id: CardId;
   cards: readonly CardId[];
   faction: FactionId;
+  clearance: number;
   onAdd: (id: CardId) => void;
 }
 
-/** One card of the pool: its big face, its copy count and its rule. */
-function PoolCard({ id, cards, faction, onAdd }: PoolCardProps) {
+/**
+ * One card of the pool: its big face, its copy count, its tier when it is
+ * a heavy card (tier 1 is unmarked filler), and its rule.
+ */
+function PoolCard({ id, cards, faction, clearance, onAdd }: PoolCardProps) {
   const def = cardDef(id);
   const n = copiesOf(cards, id);
-  const isAddable = canAdd(cards, id, faction);
+  const tier = tierOf(id);
+  const isAddable = canAdd(cards, id, faction, clearance);
   return (
     <li>
       <button
         type="button"
         data-testid={`hp-pool-${id}`}
-        aria-label={`${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
+        aria-label={`${def.name}, costs ${costOf(id)}${tier > 1 ? `, tier ${tier}` : ""}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
         aria-disabled={!isAddable}
         onClick={() => onAdd(id)}
         className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
@@ -144,15 +203,25 @@ function PoolCard({ id, cards, faction, onAdd }: PoolCardProps) {
             <CardFace unit={id} size="large" owner={null} />
           </span>
         </span>
-        <span
-          data-testid={`hp-pool-count-${id}`}
-          className={`${DISPLAY} self-center rounded-md px-2 text-sm leading-snug font-black ${
-            n > 0
-              ? "bg-[#ffc145] text-[#1a1203]"
-              : "bg-[#334155] text-[#e6edf0]"
-          }`}
-        >
-          {n}/{DECK_RULES.maxCopies}
+        <span className="flex items-center justify-center gap-1">
+          <span
+            data-testid={`hp-pool-count-${id}`}
+            className={`${DISPLAY} rounded-md px-2 text-sm leading-snug font-black ${
+              n > 0
+                ? "bg-[#ffc145] text-[#1a1203]"
+                : "bg-[#334155] text-[#e6edf0]"
+            }`}
+          >
+            {n}/{DECK_RULES.maxCopies}
+          </span>
+          {tier > 1 && (
+            <span
+              data-testid={`hp-pool-tier-${id}`}
+              className={`${DISPLAY} rounded-md border border-[#7dd3fc]/50 px-1 text-[11px] leading-snug font-bold text-[#7dd3fc]`}
+            >
+              T{tier}
+            </span>
+          )}
         </span>
         <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
           {def.rule}
@@ -177,6 +246,7 @@ const POOL_GRID = "grid grid-cols-4 gap-2";
 export default function DeckEditor({
   deck,
   factions = FACTION_IDS,
+  clearance,
   fallbackName,
   onSave,
   onCancel,
@@ -192,7 +262,8 @@ export default function DeckEditor({
       ? [...deck.cards]
       : deck.cards.filter((id) => isInPool(id, startFaction))
   );
-  const problems = deckProblems(cards, faction);
+  const fielded = clearance[faction];
+  const problems = deckProblems(cards, faction, fielded);
   const isValid = problems.length === 0;
   const counts = copiesIn(cards);
   const listed = [...new Set(sortedCards(cards))];
@@ -208,7 +279,7 @@ export default function DeckEditor({
   };
 
   const handleAdd = (id: CardId) => {
-    if (canAdd(cards, id, faction)) setCards([...cards, id]);
+    if (canAdd(cards, id, faction, fielded)) setCards([...cards, id]);
   };
 
   const handleRemove = (id: CardId) => {
@@ -315,6 +386,7 @@ export default function DeckEditor({
           </span>
           <Curve cards={cards} />
         </div>
+        <Caps cards={cards} clearance={fielded} />
         <ul
           data-testid="hp-deck-problems"
           aria-live="polite"
@@ -358,6 +430,7 @@ export default function DeckEditor({
                   id={id}
                   cards={cards}
                   faction={faction}
+                  clearance={fielded}
                   onAdd={handleAdd}
                 />
               ))}
@@ -375,6 +448,7 @@ export default function DeckEditor({
                   id={id}
                   cards={cards}
                   faction={faction}
+                  clearance={fielded}
                   onAdd={handleAdd}
                 />
               ))}
