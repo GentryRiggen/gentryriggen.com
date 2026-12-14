@@ -32,6 +32,7 @@ import {
 import CardFace from "../battle/CardFace";
 import FactionBadge from "../faction/FactionBadge";
 import LockIcon from "./LockIcon";
+import ConfirmDialog from "../menu/ConfirmDialog";
 import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
@@ -263,8 +264,8 @@ const POOL_GRID = "grid grid-cols-4 gap-2 md:gap-3 hp-wide:grid-cols-5";
 
 /**
  * Builds one deck: a faction picker (the deck is that faction's cards plus
- * Neutral ones; switching drops the other faction's cards, Cancel brings
- * them back), the leader and trait, the pool as big cards (the faction's
+ * Neutral ones; switching drops the other faction's cards, asking first
+ * when there are any (0.23.2), and Cancel brings them back), the leader and trait, the pool as big cards (the faction's
  * own, then Neutral apart; tap to add, with a copy count on each), the
  * deck as a list (tap to take one out), its count and curve, and what
  * still breaks the rules in plain words. Save waits until the deck is
@@ -285,6 +286,8 @@ export default function DeckEditor({
     ? deck.faction
     : (factions[0] ?? deck.faction);
   const [faction, setFaction] = useState<FactionId>(startFaction);
+  /** A switch that would take cards out, waiting for a yes. */
+  const [pending, setPending] = useState<FactionId | null>(null);
   // A deck moved off a locked faction keeps only what its new one allows.
   const [cards, setCards] = useState<CardId[]>(() =>
     startFaction === deck.faction
@@ -302,11 +305,21 @@ export default function DeckEditor({
   const leader = leaderOf(faction);
   const tone = factionStyle(faction);
 
-  const handleFaction = (next: FactionId) => {
-    if (next === faction || !factions.includes(next)) return;
+  const switchTo = (next: FactionId) => {
+    setPending(null);
     setFaction(next);
     setCards(cards.filter((id) => isInPool(id, next)));
   };
+
+  const handleFaction = (next: FactionId) => {
+    if (next === faction || !factions.includes(next)) return;
+    if (cards.some((id) => !isInPool(id, next))) setPending(next);
+    else switchTo(next);
+  };
+
+  const dropped = pending
+    ? cards.filter((id) => !isInPool(id, pending)).length
+    : 0;
 
   const handleAdd = (id: CardId) => {
     if (canAdd(cards, id, faction, fielded, owned)) setCards([...cards, id]);
@@ -432,7 +445,7 @@ export default function DeckEditor({
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-4 hp-wide:grid-cols-[minmax(0,1fr)_20rem] hp-wide:gap-6">
           <section
             aria-label="Cards"
-            className="flex flex-col gap-2 md:col-start-1 md:row-start-1"
+            className="isolate flex flex-col gap-2 md:col-start-1 md:row-start-1"
           >
             <p
               data-testid="hp-deck-leader"
@@ -491,7 +504,7 @@ export default function DeckEditor({
           <section
             aria-labelledby="hp-deck-list-title"
             data-testid="hp-deck-strip"
-            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#334155] bg-[#111820]/95 pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
+            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#334155] bg-[#111820] pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
           >
             <div className="relative z-[1] flex items-center justify-between gap-2">
               <h2
@@ -560,6 +573,16 @@ export default function DeckEditor({
           </section>
         </div>
       </div>
+      {pending && (
+        <ConfirmDialog
+          title={`Switch to ${FACTIONS[pending].short}?`}
+          body={`${dropped} ${info.short} ${dropped === 1 ? "card" : "cards"} will be taken out.`}
+          confirmLabel="Switch"
+          cancelLabel={`Keep ${info.short}`}
+          onConfirm={() => switchTo(pending)}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </main>
   );
 }
