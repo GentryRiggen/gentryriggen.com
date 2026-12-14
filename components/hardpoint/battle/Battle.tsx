@@ -1243,7 +1243,7 @@ export default function Battle({
         <p
           data-testid="hp-info"
           aria-live="polite"
-          className="line-clamp-2 h-10 shrink-0 px-1 text-center text-[13px] leading-5 text-pretty text-[#e6edf0]/90"
+          className="relative z-20 line-clamp-2 h-10 shrink-0 px-1 text-center text-[13px] leading-5 text-pretty text-[#e6edf0]/90"
         >
           {played && !selection
             ? playedLine(played)

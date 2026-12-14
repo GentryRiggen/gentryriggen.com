@@ -28,6 +28,7 @@ import {
 } from "@/lib/hardpoint/save";
 import CardFace from "../battle/CardFace";
 import FactionBadge from "../faction/FactionBadge";
+import LockIcon from "./LockIcon";
 import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
@@ -41,6 +42,11 @@ import {
 
 interface DeckEditorProps {
   deck: DeckSlot;
+  /**
+   * The factions whose decks may be built (0.15.0); the others show a
+   * lock. A deck of a locked faction opens on the first of these.
+   */
+  factions?: readonly FactionId[];
   /** The name it gets back if the typed one is blank. */
   fallbackName: string;
   onSave: (deck: DeckSlot) => void;
@@ -170,13 +176,22 @@ const POOL_GRID = "grid grid-cols-4 gap-2";
  */
 export default function DeckEditor({
   deck,
+  factions = FACTION_IDS,
   fallbackName,
   onSave,
   onCancel,
 }: DeckEditorProps) {
   const [name, setName] = useState(deck.name);
-  const [faction, setFaction] = useState<FactionId>(deck.faction);
-  const [cards, setCards] = useState<CardId[]>([...deck.cards]);
+  const startFaction = factions.includes(deck.faction)
+    ? deck.faction
+    : (factions[0] ?? deck.faction);
+  const [faction, setFaction] = useState<FactionId>(startFaction);
+  // A deck moved off a locked faction keeps only what its new one allows.
+  const [cards, setCards] = useState<CardId[]>(() =>
+    startFaction === deck.faction
+      ? [...deck.cards]
+      : deck.cards.filter((id) => isInPool(id, startFaction))
+  );
   const problems = deckProblems(cards, faction);
   const isValid = problems.length === 0;
   const counts = copiesIn(cards);
@@ -187,7 +202,7 @@ export default function DeckEditor({
   const tone = factionStyle(faction);
 
   const handleFaction = (next: FactionId) => {
-    if (next === faction) return;
+    if (next === faction || !factions.includes(next)) return;
     setFaction(next);
     setCards(cards.filter((id) => isInPool(id, next)));
   };
@@ -250,6 +265,7 @@ export default function DeckEditor({
         >
           {FACTION_IDS.map((f) => {
             const isPicked = f === faction;
+            const isOpen = factions.includes(f);
             const style = factionStyle(f);
             return (
               <button
@@ -257,7 +273,8 @@ export default function DeckEditor({
                 type="button"
                 role="radio"
                 aria-checked={isPicked}
-                aria-label={FACTIONS[f].name}
+                aria-label={`${FACTIONS[f].name}${isOpen ? "" : ", locked"}`}
+                aria-disabled={!isOpen}
                 data-testid={`hp-faction-pick-${f}`}
                 onClick={() => handleFaction(f)}
                 className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-0.5 text-[10px] leading-tight font-bold tracking-tight whitespace-nowrap uppercase min-[400px]:text-[11px] sm:flex-row sm:gap-1.5 sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
@@ -266,10 +283,14 @@ export default function DeckEditor({
                     : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/55"
                 }`}
               >
-                <FactionEmblem
-                  faction={f}
-                  className={`size-4 ${isPicked ? "" : "opacity-60"}`}
-                />
+                {isOpen ? (
+                  <FactionEmblem
+                    faction={f}
+                    className={`size-4 ${isPicked ? "" : "opacity-60"}`}
+                  />
+                ) : (
+                  <LockIcon className="size-4 opacity-60" />
+                )}
                 <span className="max-w-full overflow-hidden">
                   {FACTIONS[f].short}
                 </span>

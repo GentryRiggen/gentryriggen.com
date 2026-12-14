@@ -7,9 +7,15 @@ import {
   copies,
 } from "@/lib/hardpoint/deck/presets";
 import { NO_RECORD } from "@/lib/hardpoint/match";
-import type { DeckSlot } from "@/lib/hardpoint/save";
+import {
+  type DeckSlot,
+  emptySave,
+  withFirstFaction,
+} from "@/lib/hardpoint/save";
+import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import DeckEditor from "../DeckEditor";
 import DeckSlots from "../DeckSlots";
+import StarterDeck from "../StarterDeck";
 
 function slot(
   cards: readonly CardId[],
@@ -156,7 +162,9 @@ describe("the deck list", () => {
           slot(RATTLE_RUSH.cards, "rattlers", "Rush"),
           slot([], "brass", "Empty"),
         ]}
+        career={veteranSave().career}
         onEdit={onEdit}
+        onViewStarter={() => {}}
         onBack={() => {}}
       />
     );
@@ -179,5 +187,75 @@ describe("the deck list", () => {
     );
     fireEvent.click(screen.getByTestId("hp-deck-slot-1"));
     expect(onEdit).toHaveBeenCalledWith(1);
+  });
+});
+
+describe("a new player's decks (0.15.0)", () => {
+  const career = withFirstFaction(emptySave(), "quiet", () => 0.5).career;
+
+  it("show the starter under a lock, and no own decks until the Workshop", () => {
+    const onViewStarter = jest.fn();
+    render(
+      <DeckSlots
+        decks={[slot(STILL_WATER.cards, "quiet", "Mine")]}
+        career={career}
+        onEdit={() => {}}
+        onViewStarter={onViewStarter}
+        onBack={() => {}}
+      />
+    );
+    const starter = screen.getByTestId("hp-deck-starter-quiet");
+    expect(starter).toHaveAttribute("data-locked", "true");
+    expect(starter).toHaveTextContent("Earn the Workshop: reach Corporal");
+    expect(screen.queryByTestId("hp-deck-slot-0")).toBeNull();
+    expect(screen.getByTestId("hp-workshop-locked")).toHaveTextContent(
+      "Reach Corporal with Quiet"
+    );
+    expect(screen.getByTestId("hp-decks-locked")).toHaveTextContent(
+      "Brass Legion"
+    );
+    expect(screen.queryByTestId("hp-deck-starter-brass")).toBeNull();
+    fireEvent.click(starter);
+    expect(onViewStarter).toHaveBeenCalledWith("quiet");
+  });
+
+  it("the starter reads only: its cards and a lock", () => {
+    render(
+      <StarterDeck faction="quiet" hasWorkshop={false} onBack={() => {}} />
+    );
+    expect(screen.getByTestId("hp-starter-lock")).toHaveTextContent(
+      "Earn the Workshop"
+    );
+    expect(screen.getByTestId("hp-starter-card-stalker")).toHaveTextContent(
+      "×2"
+    );
+    expect(screen.queryByTestId("hp-deck-save")).toBeNull();
+  });
+
+  it("the editor offers only factions whose decks are open", () => {
+    const onSave = jest.fn();
+    render(
+      <DeckEditor
+        deck={slot(IRON_LINE.cards, "brass")}
+        factions={["quiet"]}
+        fallbackName="Deck 1"
+        onSave={onSave}
+        onCancel={() => {}}
+      />
+    );
+    // A Brass deck opens as a Quiet one: Brass's own cards are gone.
+    expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
+      "data-faction",
+      "quiet"
+    );
+    expect(screen.getByTestId("hp-faction-pick-brass")).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+    fireEvent.click(screen.getByTestId("hp-faction-pick-brass"));
+    expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
+      "data-faction",
+      "quiet"
+    );
   });
 });

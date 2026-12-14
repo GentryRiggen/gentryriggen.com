@@ -3,9 +3,11 @@ import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
-import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
+import { SAVE_KEY, emptySave, withFirstFaction } from "@/lib/hardpoint/save";
+import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
 import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
+import save140 from "@/lib/hardpoint/__tests__/fixtures/save-0.14.0-ranked.json";
 import Hardpoint from "../Hardpoint";
 import { resetHardpointSaveStore } from "../useHardpointSave";
 
@@ -22,7 +24,7 @@ interface Hooks {
     deck?: CardId[]
   ) => boolean;
   startRanked: (seed?: number) => boolean;
-  setRanked: (patch: Partial<RankedState>) => void;
+  setRanked: (patch: Partial<RankedState>, faction?: string) => void;
   winBattle: () => void;
   loseBattle: () => void;
   getState: () => BattleState | null;
@@ -37,7 +39,7 @@ function stored() {
 
 /** A save that has already shown the How to play guide. */
 function seenGuide(extra: Record<string, unknown> = {}) {
-  const save = emptySave();
+  const save = veteranSave();
   localStorage.setItem(
     SAVE_KEY,
     JSON.stringify({
@@ -231,8 +233,8 @@ describe("Hardpoint battles", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-battle-open"));
     expect(screen.getByTestId("hp-setup-deck-0")).toBeDisabled();
-    // The first ready deck is picked for you.
-    expect(screen.getByTestId("hp-setup-deck-1")).toHaveAttribute(
+    // The first ready deck is picked for you: the first faction's starter.
+    expect(screen.getByTestId("hp-setup-deck-brass")).toHaveAttribute(
       "aria-checked",
       "true"
     );
@@ -274,7 +276,13 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
       "Star earned"
     );
-    expect(stored().ranked).toMatchObject({ rank: 0, stars: 1, streak: 1 });
+    expect(stored().career.ladders.rattlers).toMatchObject({
+      rank: 0,
+      stars: 1,
+      streak: 1,
+    });
+    // Ranked as the Rattlers: no other ladder moved.
+    expect(stored().career.ladders.brass.record).toEqual({ won: 0, lost: 0 });
     fireEvent.click(screen.getByTestId("hp-rank-result-done"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
     expect(screen.getByTestId("hp-stars")).toHaveAttribute("data-filled", "1");
@@ -283,12 +291,18 @@ describe("Hardpoint ranked", () => {
     );
   });
 
-  it("a promotion to Sergeant brings Rook", () => {
+  it("a promotion to Sergeant, and the bag brings Brass's Rook next", () => {
     seenGuide();
     render(<Hardpoint />);
     act(() => hooks().setRanked({ rank: 2, stars: 3 }));
     fightRanked();
-    expect(stored().match.commander).toBe("okoro");
+    expect(stored().match).toMatchObject({
+      commander: "brix",
+      ladder: "rattlers",
+    });
+    // As sharp as a Corporal's opponent, with a Walker to match.
+    expect(stored().match.noise).toBe(2.2);
+    expect(stored().match.battle.sides.enemy.walkerMax).toBe(16);
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-rank-result")).toHaveAttribute(
       "data-kind",
@@ -296,9 +310,6 @@ describe("Hardpoint ranked", () => {
     );
     expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
       "Promoted!"
-    );
-    expect(screen.getByTestId("hp-rank-result-next")).toHaveTextContent(
-      "Major Rook"
     );
     fireEvent.click(screen.getByTestId("hp-rank-result-done"));
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent("Major Rook");
@@ -317,7 +328,12 @@ describe("Hardpoint ranked", () => {
       "data-kind",
       "demoted"
     );
-    expect(stored().ranked).toMatchObject({ rank: 3, stars: 2, streak: 0 });
+    // Sergeant holds 4 stars: one short of full.
+    expect(stored().career.ladders.rattlers).toMatchObject({
+      rank: 3,
+      stars: 3,
+      streak: 0,
+    });
   });
 
   it("giving up a ranked battle shows what it cost", () => {
@@ -336,7 +352,7 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
       "Star lost"
     );
-    expect(stored().ranked.stars).toBe(1);
+    expect(stored().career.ladders.rattlers.stars).toBe(1);
   });
 
   it("practice leaves the ladder alone", () => {
@@ -345,7 +361,11 @@ describe("Hardpoint ranked", () => {
     fight("kessra");
     act(() => hooks().winBattle());
     expect(screen.getByTestId("hp-setup")).toBeInTheDocument();
-    expect(stored().ranked).toMatchObject({ rank: 0, stars: 0, streak: 0 });
+    expect(stored().career.ladders.rattlers).toMatchObject({
+      rank: 0,
+      stars: 0,
+      streak: 0,
+    });
     expect(stored().vs.kessra).toEqual({ won: 1, lost: 0 });
   });
 });
@@ -385,6 +405,7 @@ describe("Hardpoint after runs", () => {
 
 describe("Hardpoint in two tabs", () => {
   it("shows 'open in another tab' while another tab plays, and Play here takes over", () => {
+    seenGuide({ stats: { wins: 4, losses: 2, runsStarted: 0, runsWon: 0 } });
     otherTabLock();
     render(<Hardpoint />);
     expect(screen.getByTestId("hp-tab-locked")).toHaveTextContent(
@@ -452,6 +473,7 @@ describe("Hardpoint save notices", () => {
   });
 
   it("says so when progress can't be written", () => {
+    seenGuide();
     render(<Hardpoint />);
     const setItem = jest
       .spyOn(Storage.prototype, "setItem")
@@ -472,6 +494,7 @@ describe("Hardpoint save notices", () => {
 describe("the update pill", () => {
   it("waits while the How to play guide is open", () => {
     mockUpdateReady = true;
+    seenGuide();
     render(<Hardpoint />);
     expect(screen.getByTestId("hardpoint-update")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("hp-howto-open"));
@@ -485,5 +508,89 @@ describe("the update pill", () => {
     render(<Hardpoint />);
     fight();
     expect(screen.queryByTestId("hardpoint-update")).toBeNull();
+  });
+});
+
+describe("the faction pick and a ladder per faction (0.15.0)", () => {
+  it("a new player picks a faction first; the others stay locked", () => {
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-faction-pick")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-title")).toBeNull();
+    expect(screen.getByTestId("hp-pick-confirm")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-pick-brass"));
+    expect(screen.getByTestId("hp-pick-pitch")).toHaveTextContent("Dug In");
+    expect(screen.getByTestId("hp-pick-pitch")).toHaveTextContent(
+      "Marshal Vane"
+    );
+    fireEvent.click(screen.getByTestId("hp-pick-quiet"));
+    expect(screen.getByTestId("hp-pick-pitch")).toHaveAttribute(
+      "data-faction",
+      "quiet"
+    );
+    fireEvent.click(screen.getByTestId("hp-pick-confirm"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-ranked-open")).toHaveTextContent(
+      "Quiet · Recruit"
+    );
+    const career = stored().career;
+    expect(career).toMatchObject({
+      first: "quiet",
+      unlocked: ["quiet"],
+      workshop: [],
+    });
+    expect(stored().selectedDeck).toBe("quiet");
+    // Ranked: only the locked starter to bring.
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    expect(screen.getByTestId("hp-setup-deck-quiet")).toHaveAttribute(
+      "data-starter",
+      "true"
+    );
+    expect(screen.queryByTestId("hp-setup-deck-0")).toBeNull();
+    expect(screen.queryByTestId("hp-setup-deck-brass")).toBeNull();
+    expect(screen.getByTestId("hp-rank-foe-sharpness")).toHaveTextContent(
+      "Sloppy"
+    );
+  });
+
+  it("reaching Sergeant brings your nemesis to recruit you, once", () => {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        ...withFirstFaction(emptySave(), "rattlers", () => 0.1),
+        settings: { ...emptySave().settings, seenHowTo: true },
+      })
+    );
+    render(<Hardpoint />);
+    act(() => hooks().setRanked({ rank: 2, stars: 3 }));
+    fightRanked();
+    act(() => hooks().winBattle());
+    // The result first, then the scene.
+    expect(screen.queryByTestId("hp-recruit")).toBeNull();
+    expect(screen.getByTestId("hp-rank-result-workshop")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-rank-result-done"));
+    expect(screen.getByTestId("hp-recruit")).toHaveAttribute(
+      "data-faction",
+      "brass"
+    );
+    expect(screen.getByTestId("hp-recruit-line")).toHaveAttribute(
+      "aria-label",
+      "Clearly you've noticed we're better. Sensible."
+    );
+    fireEvent.click(screen.getByTestId("hp-recruit-join"));
+    expect(screen.queryByTestId("hp-recruit")).toBeNull();
+    expect(stored().career).toMatchObject({
+      unlocked: ["rattlers", "brass"],
+      workshop: ["rattlers"],
+      recruits: [],
+    });
+    expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
+  });
+
+  it("a 0.14.0 player is told where their rank went", () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save140));
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      "Your rank went to Red Rattlers, the faction you played most. The Quiet is yours too, from Recruit."
+    );
   });
 });

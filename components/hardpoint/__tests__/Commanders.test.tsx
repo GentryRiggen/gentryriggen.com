@@ -5,7 +5,8 @@ import {
   COMMANDERS,
   type CommanderId,
 } from "@/lib/hardpoint/commander/commanders";
-import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
+import { SAVE_KEY } from "@/lib/hardpoint/save";
+import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import Battle from "../battle/Battle";
 import Hardpoint from "../Hardpoint";
 import { resetHardpointSaveStore } from "../useHardpointSave";
@@ -27,7 +28,7 @@ const stored = () => JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
 
 /** A save that has already shown the How to play guide. */
 function seenGuide() {
-  const save = emptySave();
+  const save = veteranSave();
   localStorage.setItem(
     SAVE_KEY,
     JSON.stringify({ ...save, settings: { ...save.settings, seenHowTo: true } })
@@ -90,6 +91,7 @@ describe("a commander's entrance", () => {
 
 describe("the Commander chatter setting", () => {
   it("switches from the title and is saved", () => {
+    seenGuide();
     render(<Hardpoint />);
     const chatter = screen.getByTestId("hp-chatter");
     expect(chatter).toHaveAttribute("aria-checked", "true");

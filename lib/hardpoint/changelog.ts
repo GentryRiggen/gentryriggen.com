@@ -15,6 +15,24 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.15.0",
+    date: "2026-12-13",
+    title: "Pick your faction",
+    highlights: [
+      "New players start by picking a faction. The four leaders line up; tap one to hear their pitch, read their faction's special rule and see its cards. The other factions join you later",
+      "Each faction climbs its own ladder, from Recruit to Warlord. Ranks from Recruit to Corporal take 3 stars, Sergeant to Captain take 4, and Major to General take 5",
+      "Sergeant, Captain and General are floor ranks: once you reach one, you can't drop below it. Three wins in a row earn a bonus star, but only below Captain",
+      "Reach Sergeant, Captain and General, with any faction, to unlock the others one at a time. The first to come is the faction that has beaten you most, and its leader comes to recruit you",
+      "The ranked screen shows who you fight next first: their faction, their commander and how sharp they play. Then you pick which of your factions to bring",
+      "Opponents come from all four factions in turn, your own included. Below Captain you meet a faction's lieutenant; from Captain up, its leader in person",
+      "Low ranks face sloppy opponents with smaller Walkers. They play sharper with every rank you climb",
+      "Each faction starts with its own locked starter deck. Reach Corporal with a faction to build and edit your own decks for it",
+      "Already playing? Your rank went to the faction you played most, and every faction you had a deck for is yours, decks and all. The others start at Recruit",
+      "Fixed: a card you pick up no longer covers the line that says what it does",
+      "Fixed: the list of ranks has a Back button at the top, so you can't get stuck in it on a phone",
+    ],
+  },
+  {
     version: "0.14.0",
     date: "2026-12-13",
     title: "Factions",

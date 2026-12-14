@@ -1,0 +1,407 @@
+{
+  "v": 1,
+  "schema": 8,
+  "settings": {
+    "isQuickEnemy": true,
+    "seenHowTo": true,
+    "isChatterOn": false
+  },
+  "stats": {
+    "wins": 16,
+    "losses": 11,
+    "runsStarted": 4,
+    "runsWon": 0
+  },
+  "decks": [
+    {
+      "name": "Vanguard",
+      "faction": "rattlers",
+      "cards": [
+        "scout",
+        "scout",
+        "strider",
+        "strider",
+        "lancer",
+        "lancer",
+        "overcharge",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "militia",
+        "militia",
+        "fieldRepair",
+        "flare"
+      ],
+      "record": {
+        "won": 9,
+        "lost": 4
+      }
+    },
+    {
+      "name": "Ghost Ops",
+      "faction": "quiet",
+      "cards": [
+        "stalker",
+        "stalker",
+        "decoy",
+        "emp",
+        "emp",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "shade",
+        "shade",
+        "decoy",
+        "militia",
+        "militia",
+        "fieldRepair",
+        "flare"
+      ],
+      "record": {
+        "won": 5,
+        "lost": 6
+      }
+    },
+    {
+      "name": "Long Guns",
+      "faction": "rattlers",
+      "cards": [
+        "lancer",
+        "lancer",
+        "strider",
+        "strider",
+        "overcharge",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "fieldRepair",
+        "scout",
+        "scout",
+        "militia",
+        "militia",
+        "flare"
+      ],
+      "record": {
+        "won": 2,
+        "lost": 1
+      }
+    }
+  ],
+  "selectedDeck": 1,
+  "vs": {
+    "brix": {
+      "won": 6,
+      "lost": 1
+    },
+    "okoro": {
+      "won": 4,
+      "lost": 3
+    },
+    "rook": {
+      "won": 3,
+      "lost": 4
+    },
+    "harrow": {
+      "won": 2,
+      "lost": 2
+    },
+    "varga": {
+      "won": 1,
+      "lost": 1
+    },
+    "kessra": {
+      "won": 0,
+      "lost": 0
+    },
+    "vane": {
+      "won": 0,
+      "lost": 0
+    },
+    "rattle": {
+      "won": 0,
+      "lost": 0
+    },
+    "wren": {
+      "won": 0,
+      "lost": 0
+    },
+    "pell": {
+      "won": 0,
+      "lost": 0
+    }
+  },
+  "legacyBestRow": {
+    "won": false,
+    "rows": 4,
+    "battlesWon": 3,
+    "mechsDestroyed": 14
+  },
+  "ranked": {
+    "rank": 4,
+    "stars": 2,
+    "streak": 2,
+    "warlordWins": 0,
+    "bestRank": 5,
+    "record": {
+      "won": 12,
+      "lost": 7
+    }
+  },
+  "match": {
+    "commander": "rook",
+    "slot": 1,
+    "mode": "ranked",
+    "decks": {
+      "player": [
+        "stalker",
+        "stalker",
+        "decoy",
+        "emp",
+        "emp",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "shade",
+        "shade",
+        "decoy",
+        "militia",
+        "militia",
+        "fieldRepair",
+        "flare"
+      ],
+      "enemy": [
+        "bulwark",
+        "bulwark",
+        "mortar",
+        "mortar",
+        "barrage",
+        "barrage",
+        "artillery",
+        "militia",
+        "militia",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "fieldRepair",
+        "flare",
+        "flare"
+      ]
+    },
+    "battle": {
+      "seed": 424242,
+      "round": 2,
+      "active": "enemy",
+      "winner": null,
+      "sides": {
+        "player": {
+          "faction": "quiet",
+          "hotStartUsed": false,
+          "walker": 17,
+          "walkerMax": 20,
+          "power": 0,
+          "maxPower": 3,
+          "turnsTaken": 2,
+          "deck": [
+            {
+              "uid": 27,
+              "unit": "decoy"
+            },
+            {
+              "uid": 2,
+              "unit": "brawler"
+            },
+            {
+              "uid": 7,
+              "unit": "shade"
+            },
+            {
+              "uid": 4,
+              "unit": "emp"
+            },
+            {
+              "uid": 5,
+              "unit": "stalker"
+            },
+            {
+              "uid": 20,
+              "unit": "brawler"
+            },
+            {
+              "uid": 17,
+              "unit": "fieldRepair"
+            },
+            {
+              "uid": 18,
+              "unit": "fieldRepair"
+            },
+            {
+              "uid": 25,
+              "unit": "decoy"
+            },
+            {
+              "uid": 21,
+              "unit": "emp"
+            },
+            {
+              "uid": 22,
+              "unit": "stalker"
+            }
+          ],
+          "hand": [
+            {
+              "uid": 12,
+              "unit": "flare"
+            },
+            {
+              "uid": 11,
+              "unit": "militia"
+            }
+          ],
+          "board": [
+            {
+              "uid": 10,
+              "unit": "militia",
+              "atk": 1,
+              "maxHull": 2,
+              "hull": 2,
+              "revealed": false,
+              "deployedThisTurn": false,
+              "hasAttacked": true,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0,
+              "hitThisTurn": false
+            },
+            null,
+            {
+              "uid": 6,
+              "unit": "shade",
+              "atk": 3,
+              "maxHull": 4,
+              "hull": 4,
+              "revealed": false,
+              "deployedThisTurn": true,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0,
+              "hitThisTurn": false
+            },
+            null,
+            null,
+            null
+          ],
+          "fatigue": 2,
+          "gunUsed": false,
+          "lost": 0,
+          "discard": []
+        },
+        "enemy": {
+          "faction": "brass",
+          "hotStartUsed": false,
+          "walker": 17,
+          "walkerMax": 18,
+          "power": 0,
+          "maxPower": 3,
+          "turnsTaken": 2,
+          "deck": [
+            {
+              "uid": 15,
+              "unit": "bulwark"
+            },
+            {
+              "uid": 16,
+              "unit": "flare"
+            },
+            {
+              "uid": 30,
+              "unit": "artillery"
+            },
+            {
+              "uid": 19,
+              "unit": "flare"
+            },
+            {
+              "uid": 26,
+              "unit": "barrage"
+            },
+            {
+              "uid": 8,
+              "unit": "barrage"
+            },
+            {
+              "uid": 9,
+              "unit": "militia"
+            },
+            {
+              "uid": 13,
+              "unit": "mortar"
+            },
+            {
+              "uid": 3,
+              "unit": "bulwark"
+            },
+            {
+              "uid": 1,
+              "unit": "mortar"
+            }
+          ],
+          "hand": [
+            {
+              "uid": 28,
+              "unit": "militia"
+            },
+            {
+              "uid": 29,
+              "unit": "fieldRepair"
+            },
+            {
+              "uid": 24,
+              "unit": "fieldRepair"
+            }
+          ],
+          "board": [
+            null,
+            {
+              "uid": 14,
+              "unit": "brawler",
+              "atk": 3,
+              "maxHull": 4,
+              "hull": 4,
+              "revealed": true,
+              "deployedThisTurn": false,
+              "hasAttacked": true,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0,
+              "hitThisTurn": false
+            },
+            {
+              "uid": 23,
+              "unit": "brawler",
+              "atk": 3,
+              "maxHull": 4,
+              "hull": 4,
+              "revealed": false,
+              "deployedThisTurn": true,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0,
+              "hitThisTurn": false
+            },
+            null,
+            null,
+            null
+          ],
+          "fatigue": 2,
+          "gunUsed": false,
+          "lost": 0,
+          "discard": []
+        }
+      }
+    }
+  }
+}

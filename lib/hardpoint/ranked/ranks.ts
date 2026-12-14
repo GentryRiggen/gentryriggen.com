@@ -1,44 +1,49 @@
 /**
- * The ranked ladder (0.13.0): ten ranks of three stars, climbed by beating
- * the commander your rank is matched with. Pure data and rules: the save
- * keeps a `RankedState`, a finished ranked battle goes through
- * `applyResult`, and the screens only read.
+ * The ranked ladders (0.13.0; one per faction since 0.15.0): ten ranks,
+ * climbed by winning. Pure data and rules: the save keeps a `RankedState`
+ * per faction, a finished ranked battle goes through `applyResult`, and
+ * the screens only read.
  *
- * - A win is +1 star. Win again on 3 stars and you are promoted (0 stars).
- * - A loss is -1 star. Lose on 0 stars and you drop a rank (2 stars),
- *   except at a floor rank: once reached, you never drop below it.
+ * - Stars to fill a rank: 3 from Recruit to Corporal, 4 from Sergeant to
+ *   Captain, 5 from Major up (`starsFor`).
+ * - A win is +1 star. Win again on a full rank and you are promoted (0
+ *   stars).
+ * - A loss is -1 star. Lose on 0 stars and you drop a rank (one star short
+ *   of full there), except at a floor rank (Sergeant, Captain, General):
+ *   once reached, you never drop below it.
  * - The third win in a row, and every win after it while the streak
- *   lasts, is worth an extra star, below Colonel only.
+ *   lasts, is worth an extra star, below Captain only.
  * - Warlord is the top: wins there count as Warlord victories (stars cap
- *   at 3 and still guard against a drop to General).
- *
- * Doctrines unlocked as you climbed until 0.14.0; every faction is open
- * now.
+ *   and still guard against a drop to General).
+ * - Who you fight (`opponentFor`): a lieutenant of the opponent's faction
+ *   below Captain, its leader from Captain up, as sharp as your rank says
+ *   (`SHARPNESS`). Which faction comes next is ./career.ts's shuffle bag.
  */
 
 import type { CommanderId } from "../commander/commanders";
+import type { FactionId } from "../battle/types";
 import { NO_RECORD, type WinLoss, withResult } from "../match";
 
 export interface RankDef {
   name: string;
   /** Once reached, a loss never takes you below this rank. */
   isFloor: boolean;
-  /** Who you fight at this rank. */
-  opponent: CommanderId;
+  /** Stars to fill this rank (a win on a full rank promotes). */
+  stars: number;
 }
 
 /** The ranks, lowest first. A rank is its index here. */
 export const RANKS: readonly RankDef[] = [
-  { name: "Recruit", isFloor: true, opponent: "brix" },
-  { name: "Private", isFloor: false, opponent: "brix" },
-  { name: "Corporal", isFloor: false, opponent: "okoro" },
-  { name: "Sergeant", isFloor: true, opponent: "rook" },
-  { name: "Lieutenant", isFloor: false, opponent: "harrow" },
-  { name: "Captain", isFloor: true, opponent: "harrow" },
-  { name: "Major", isFloor: false, opponent: "varga" },
-  { name: "Colonel", isFloor: false, opponent: "varga" },
-  { name: "General", isFloor: true, opponent: "kessra" },
-  { name: "Warlord", isFloor: false, opponent: "kessra" },
+  { name: "Recruit", isFloor: true, stars: 3 },
+  { name: "Private", isFloor: false, stars: 3 },
+  { name: "Corporal", isFloor: false, stars: 3 },
+  { name: "Sergeant", isFloor: true, stars: 4 },
+  { name: "Lieutenant", isFloor: false, stars: 4 },
+  { name: "Captain", isFloor: true, stars: 4 },
+  { name: "Major", isFloor: false, stars: 5 },
+  { name: "Colonel", isFloor: false, stars: 5 },
+  { name: "General", isFloor: true, stars: 5 },
+  { name: "Warlord", isFloor: false, stars: 5 },
 ];
 
 /** A rank by name, for readable rules and tests. */
@@ -58,19 +63,79 @@ export const RANK = {
 export const TOP_RANK = RANKS.length - 1;
 
 export const RANKED_RULES = {
-  starsPerRank: 3,
+  /** The most stars any rank holds. */
+  maxStars: 5,
   /** The win in a row that starts earning the bonus star. */
   streakForBonus: 3,
   /** The bonus star is earned only below this rank. */
-  bonusBelow: RANK.colonel,
-  /** Stars you have after dropping a rank. */
-  starsAfterDrop: 2,
+  bonusBelow: RANK.captain,
+  /** Reaching one of these (with any faction) unlocks the next faction. */
+  unlockAt: [RANK.sergeant, RANK.captain, RANK.general],
+  /** Reaching this with a faction opens its deck editing (0.15.0). */
+  workshopAt: RANK.corporal,
 } as const;
 
-/** Your place on the ladder, as the save keeps it. */
+/** How sharply the AI plays at a rank (0.15.0): sloppy low, sharp high. */
+export interface Sharpness {
+  /** How much each move's worth is blurred (lib/hardpoint/battle/ai.ts). */
+  noise: number;
+  /** Their Walker's hull: below 20 low down, always shown. */
+  walkerHull: number;
+  /** One word for it, on the rank screen. */
+  label: string;
+  /** 1 to 5, drawn as pips. */
+  pips: number;
+}
+
+/** Each rank's opponent sharpness, lowest rank first. */
+export const SHARPNESS: readonly Sharpness[] = [
+  { noise: 3, walkerHull: 14, label: "Sloppy", pips: 1 },
+  { noise: 2.6, walkerHull: 15, label: "Sloppy", pips: 1 },
+  { noise: 2.2, walkerHull: 16, label: "Careless", pips: 2 },
+  { noise: 1.7, walkerHull: 17, label: "Careless", pips: 2 },
+  { noise: 1.2, walkerHull: 18, label: "Steady", pips: 3 },
+  { noise: 0.8, walkerHull: 20, label: "Steady", pips: 3 },
+  { noise: 0.5, walkerHull: 20, label: "Sharp", pips: 4 },
+  { noise: 0.3, walkerHull: 20, label: "Sharp", pips: 4 },
+  { noise: 0.15, walkerHull: 20, label: "Ruthless", pips: 5 },
+  { noise: 0, walkerHull: 20, label: "Ruthless", pips: 5 },
+];
+
+/** How sharp your opponent plays at `rank`. */
+export function sharpnessAt(rank: number): Sharpness {
+  return SHARPNESS[clampRank(rank)];
+}
+
+/**
+ * Each faction's lieutenant: who you fight from that faction below
+ * Captain. From Captain up its leader comes in person.
+ */
+export const LIEUTENANTS: Readonly<Record<FactionId, CommanderId>> = {
+  brass: "rook",
+  rattlers: "brix",
+  quiet: "okoro",
+  overwatch: "harrow",
+};
+
+/** The leader of each faction (the same ids as `LEADERS`). */
+const LEADER_IDS: Readonly<Record<FactionId, CommanderId>> = {
+  brass: "vane",
+  rattlers: "rattle",
+  quiet: "wren",
+  overwatch: "pell",
+};
+
+/** Who fights for `faction` against a player at `rank`. */
+export function opponentFor(faction: FactionId, rank: number): CommanderId {
+  return clampRank(rank) < RANK.captain
+    ? LIEUTENANTS[faction]
+    : LEADER_IDS[faction];
+}
+
+/** Your place on one faction's ladder, as the save keeps it. */
 export interface RankedState {
   rank: number;
-  /** 0 to 3, on this rank. */
+  /** 0 to `starsFor(rank)`, on this rank. */
   stars: number;
   /** Ranked wins in a row (a loss resets it). */
   streak: number;
@@ -95,7 +160,7 @@ export function rankedAt(rank: number): RankedState {
   };
 }
 
-/** A new player: Recruit. */
+/** A new ladder: Recruit. */
 export function newRanked(): RankedState {
   return rankedAt(RANK.recruit);
 }
@@ -109,9 +174,9 @@ export function rankName(rank: number): string {
   return RANKS[clampRank(rank)].name;
 }
 
-/** Who you fight at `rank`. */
-export function opponentFor(rank: number): CommanderId {
-  return RANKS[clampRank(rank)].opponent;
+/** Stars that fill `rank`. */
+export function starsFor(rank: number): number {
+  return RANKS[clampRank(rank)].stars;
 }
 
 /** The lowest rank a loss can take you to from `rank`. */
@@ -141,13 +206,11 @@ export interface RankOutcome {
 
 /** One star up: promotes from a full rank (Warlord just caps). */
 function gainStar(state: RankedState): RankedState {
+  const full = starsFor(state.rank);
   if (state.rank === TOP_RANK) {
-    return {
-      ...state,
-      stars: Math.min(RANKED_RULES.starsPerRank, state.stars + 1),
-    };
+    return { ...state, stars: Math.min(full, state.stars + 1) };
   }
-  if (state.stars < RANKED_RULES.starsPerRank) {
+  if (state.stars < full) {
     return { ...state, stars: state.stars + 1 };
   }
   return { ...state, rank: state.rank + 1, stars: 0 };
@@ -170,7 +233,7 @@ export function applyResult(before: RankedState, isWin: boolean): RankOutcome {
     isBonus =
       streak >= RANKED_RULES.streakForBonus &&
       before.rank < RANKED_RULES.bonusBelow &&
-      after.stars < RANKED_RULES.starsPerRank;
+      after.stars < starsFor(after.rank);
     if (isBonus) after = { ...after, stars: after.stars + 1 };
     starsWon = isBonus ? 2 : 1;
     if (before.rank === TOP_RANK) {
@@ -186,7 +249,8 @@ export function applyResult(before: RankedState, isWin: boolean): RankOutcome {
     after = {
       ...before,
       rank: before.rank - 1,
-      stars: RANKED_RULES.starsAfterDrop,
+      // One star short of full: a win fills it, the next promotes.
+      stars: starsFor(before.rank - 1) - 1,
       streak: 0,
       record,
     };

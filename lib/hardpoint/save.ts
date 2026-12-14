@@ -8,7 +8,8 @@
  */
 
 import { DECK_RULES, UNIT_IDS, factionOf, isInPool } from "./battle/cards";
-import { isFactionId, majorityFaction } from "./battle/factions";
+import { FACTION_IDS, isFactionId, majorityFaction } from "./battle/factions";
+import { mixSeed, mulberry32 } from "./battle/rng";
 import type {
   BattleState,
   Card,
@@ -24,14 +25,24 @@ import {
   type CommanderId,
   isCommanderId,
 } from "./commander/commanders";
+import type { DeckRef } from "./deck/choices";
 import { STARTER_BY_FACTION, STARTER_DECKS } from "./deck/presets";
 import { type DeckList, copiesOf, isCardId } from "./deck/rules";
 import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
 import {
-  RANKED_RULES,
+  type Career,
+  careerFromLegacy,
+  newCareer,
+  pickFaction,
+  shuffledFactions,
+} from "./ranked/career";
+import {
   type RankHistory,
   type RankedState,
   TOP_RANK,
+  isVeteran,
+  newRanked,
+  starsFor,
   startingRanked,
 } from "./ranked/ranks";
 
@@ -59,8 +70,16 @@ export const SAVE_KEY = "hardpoint:v1";
  *   faction (`faction`, `hotStartUsed`; a mech's `hitThisTurn`). A schema
  *   7 or older deck joins its majority faction (`joinFaction`) with a
  *   title notice; a battle in progress plays on without traits.
+ * - 9: 0.15.0, a ladder per faction: `career` (your first faction, the
+ *   unlocked ones, whose decks you may edit, a ladder each, the next
+ *   opponents' factions, unlock scenes to show, starter records) takes
+ *   the place of `ranked`; `selectedDeck` and `match.slot` may name a
+ *   faction's starter; a ranked battle says its `ladder` and `noise`. A
+ *   schema 8 or older save gets its most-used deck's faction first, with
+ *   its rank, and every faction it has a deck of unlocked
+ *   (`careerFromLegacy`), with one "ladders" title notice.
  */
-export const SAVE_SCHEMA = 8;
+export const SAVE_SCHEMA = 9;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -124,13 +143,19 @@ export interface SaveData {
   stats: Stats;
   /** Always `DECK_SLOTS` long. */
   decks: DeckSlot[];
-  /** The slot the Battle screen picks by default. */
-  selectedDeck: number;
+  /**
+   * The deck the battle screens pick by default: a slot, or a faction's
+   * starter (0.15.0).
+   */
+  selectedDeck: DeckRef;
   /** Your record against each commander. */
   vs: Record<CommanderId, WinLoss>;
   legacyBestRow: LegacyBestRow | null;
-  /** Your place on the ranked ladder (0.13.0). */
-  ranked: RankedState;
+  /**
+   * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
+   * 0.13.0).
+   */
+  career: Career;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -162,9 +187,62 @@ export function emptySave(): SaveData {
     selectedDeck: 0,
     vs: noRecords(),
     legacyBestRow: null,
-    ranked: startingRanked(historyOf(null, null, null)),
+    career: newCareer(),
     match: null,
   };
+}
+
+/**
+ * A new player picked `faction`: it's theirs, with its starter selected,
+ * and their three deck slots wait empty, in that faction, for when its
+ * decks can be built.
+ */
+export function withFirstFaction(
+  save: SaveData,
+  faction: FactionId,
+  random: () => number
+): SaveData {
+  return {
+    ...save,
+    career: pickFaction(save.career, faction, random),
+    decks: Array.from({ length: DECK_SLOTS }, (_, i) => ({
+      name: `Deck ${i + 1}`,
+      faction,
+      cards: [],
+      record: { ...NO_RECORD },
+    })),
+    selectedDeck: faction,
+  };
+}
+
+/** A seeded random from a save's numbers: a migration replays the same. */
+function saveRandom(stats: Stats): () => number {
+  return mulberry32(
+    mixSeed(stats.wins, stats.losses, stats.runsStarted, stats.runsWon, 15)
+  );
+}
+
+/**
+ * The career of a save from before 0.15.0 (its one ladder and its decks):
+ * see `careerFromLegacy`.
+ */
+function legacyCareer(
+  ranked: RankedState,
+  decks: readonly DeckSlot[],
+  selectedDeck: number,
+  stats: Stats
+): Career {
+  return careerFromLegacy(
+    {
+      ranked,
+      decks: decks.map((d) => ({
+        faction: d.faction,
+        battles: d.record.won + d.record.lost,
+      })),
+      selectedDeck,
+    },
+    saveRandom(stats)
+  );
 }
 
 /** What a save from before ranked says about its player. */
@@ -338,20 +416,33 @@ function parseDeckList(v: unknown): DeckList | null {
 /** A stored battle in progress, or null if anything about it is off. */
 export function parseMatch(v: unknown): Match | null {
   if (!isObj(v) || !isCommanderId(v.commander)) return null;
-  if (!isInt(v.slot, 0, DECK_SLOTS - 1) || !isObj(v.decks)) return null;
+  const slot = parseDeckRef(v.slot);
+  if (slot === null || !isObj(v.decks)) return null;
   const player = parseDeckList(v.decks.player);
   const enemy = parseDeckList(v.decks.enemy);
   const battle = parseBattle(v.battle);
   if (!player || !enemy || !battle) return null;
   // Before 0.13.0 every battle was picked on the battle picker: practice.
   const mode: MatchMode = v.mode === "ranked" ? "ranked" : "practice";
+  const noise =
+    typeof v.noise === "number" && Number.isFinite(v.noise) && v.noise >= 0
+      ? Math.min(v.noise, 99)
+      : undefined;
   return {
     commander: v.commander,
-    slot: v.slot,
+    slot,
     mode,
+    ...(mode === "ranked" && isFactionId(v.ladder) ? { ladder: v.ladder } : {}),
+    ...(noise !== undefined ? { noise } : {}),
     decks: { player: [...player], enemy: [...enemy] },
     battle,
   };
+}
+
+/** A deck slot's index or a faction's id (its starter), or null. */
+function parseDeckRef(v: unknown): DeckRef | null {
+  if (isFactionId(v)) return v;
+  return isInt(v, 0, DECK_SLOTS - 1) ? v : null;
 }
 
 // --- Decks and records: salvaged field by field ---
@@ -489,20 +580,54 @@ function parseBestRow(v: unknown): LegacyBestRow | null {
 }
 
 /**
- * A stored place on the ladder, salvaged field by field, or null when
+ * A stored place on a ladder, salvaged field by field, or null when
  * there is none to read (the caller starts one from the history). A
- * schema 7 ladder's doctrines are left behind: every faction is open.
+ * schema 7 ladder's doctrines are left behind.
  */
 function parseRanked(v: unknown): RankedState | null {
   if (!isObj(v) || !isInt(v.rank, 0, TOP_RANK)) return null;
   const rank = v.rank;
   return {
     rank,
-    stars: int(v.stars, 0, RANKED_RULES.starsPerRank, 0),
+    stars: int(v.stars, 0, starsFor(rank), 0),
     streak: int(v.streak, 0, BIG, 0),
     warlordWins: int(v.warlordWins, 0, BIG, 0),
     bestRank: int(v.bestRank, rank, TOP_RANK, rank),
     record: parseRecord(v.record),
+  };
+}
+
+/** Stored faction ids, known and each once. */
+function parseFactionList(v: unknown): FactionId[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter(isFactionId))];
+}
+
+/**
+ * A stored career (schema 9), salvaged field by field, or null when there
+ * is none to read. A ladder that can't be read starts at Recruit.
+ */
+function parseCareer(v: unknown, stats: Stats): Career | null {
+  if (!isObj(v)) return null;
+  let unlocked = parseFactionList(v.unlocked);
+  const first = isFactionId(v.first) ? v.first : (unlocked[0] ?? null);
+  if (first && !unlocked.includes(first)) unlocked = [first, ...unlocked];
+  if (!first) unlocked = [];
+  const ladders = isObj(v.ladders) ? v.ladders : {};
+  const starters = isObj(v.starters) ? v.starters : {};
+  const bag = parseFactionList(v.bag);
+  return {
+    first,
+    unlocked,
+    workshop: parseFactionList(v.workshop).filter((f) => unlocked.includes(f)),
+    ladders: Object.fromEntries(
+      FACTION_IDS.map((f) => [f, parseRanked(ladders[f]) ?? newRanked()])
+    ) as Record<FactionId, RankedState>,
+    bag: bag.length > 0 || !first ? bag : shuffledFactions(saveRandom(stats)),
+    recruits: parseFactionList(v.recruits).filter((f) => unlocked.includes(f)),
+    starters: Object.fromEntries(
+      FACTION_IDS.map((f) => [f, parseRecord(starters[f])])
+    ) as Record<FactionId, WinLoss>,
   };
 }
 
@@ -530,6 +655,8 @@ export interface ParsedSave {
   decksReset: boolean;
   /** Decks from before factions joined one (0.14.0): tell the player. */
   joined: boolean;
+  /** A save from before a ladder per faction (0.15.0): tell the player. */
+  laddered: boolean;
 }
 
 /** A schema 5 or older save: runs retired, presets in, stats kept. */
@@ -542,20 +669,26 @@ function fromRuns(raw: Json): ParsedSave {
     runsStarted,
     runsWon: int(raw.runsWon, 0, BIG, 0),
   };
+  const ranked = startingRanked(historyOf(stats, null, legacyBestRow));
+  const retired = raw.run != null || runsStarted > 0 || legacyBestRow !== null;
   return {
     save: {
       ...save,
       settings: parseSettings(raw.settings),
       stats,
       legacyBestRow,
-      ranked: startingRanked(historyOf(stats, null, legacyBestRow)),
+      // A player who never played picks a faction like a new one.
+      career: retired
+        ? legacyCareer(ranked, save.decks, 0, stats)
+        : save.career,
     },
     skipped: 0,
     newer: false,
-    retired: raw.run != null || runsStarted > 0 || legacyBestRow !== null,
+    retired,
     // Runs had no decks of their own: the presets are new, not a reset.
     decksReset: false,
     joined: false,
+    laddered: false,
   };
 }
 
@@ -583,13 +716,30 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   };
   const vs = parseVs(raw.vs);
   const legacyBestRow = parseBestRow(raw.legacyBestRow);
-  // Schema 6 had no ladder: start one from the history. A schema 7 save
-  // whose ladder can't be read is repaired the same way.
-  let ranked = schema >= 7 ? parseRanked(raw.ranked) : null;
-  if (!ranked) {
-    if (schema >= 7) skipped += 1;
-    ranked = startingRanked(historyOf(stats, vs, legacyBestRow));
+  const storedSelected: DeckRef = isFactionId(raw.selectedDeck)
+    ? raw.selectedDeck
+    : int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0);
+  let career = schema >= 9 ? parseCareer(raw.career, stats) : null;
+  if (schema >= 9 && !career) skipped += 1;
+  let selectedDeck: DeckRef = storedSelected;
+  if (!career) {
+    // Schema 6 had no ladder: start one from the history. A schema 7 or 8
+    // save whose ladder can't be read is repaired the same way. Then the
+    // one ladder becomes the first faction's (0.15.0).
+    let ranked = schema >= 7 ? parseRanked(raw.ranked) : null;
+    if (!ranked) {
+      if (schema >= 7) skipped += 1;
+      ranked = startingRanked(historyOf(stats, vs, legacyBestRow));
+    }
+    const slot = typeof selectedDeck === "number" ? selectedDeck : 0;
+    career = legacyCareer(ranked, decks, slot, stats);
+    selectedDeck = slot;
   }
+  // A ranked battle from before a ladder per faction counts on the first.
+  const ladderedMatch =
+    match && match.mode === "ranked" && !match.ladder && career.first
+      ? { ...match, ladder: career.first }
+      : match;
   return {
     save: {
       v: 1,
@@ -598,11 +748,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       settings: parseSettings(raw.settings),
       stats,
       decks,
-      selectedDeck: int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0),
+      selectedDeck,
       vs,
       legacyBestRow,
-      ranked,
-      match,
+      career,
+      match: ladderedMatch,
     },
     skipped,
     newer: schema > SAVE_SCHEMA,
@@ -610,6 +760,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     decksReset,
     // Only an older save's decks join factions: a newer one's are its own.
     joined: joined && schema < 8,
+    laddered: schema < 9,
   };
 }
 
@@ -671,6 +822,8 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
  *   stats are kept and the preset decks are in.
  * - "factions": a save from before factions (0.14.0); each deck joined
  *   its majority faction, and cards from other factions were swapped out.
+ * - "ladders": a save from before a ladder per faction (0.15.0); its rank
+ *   went to its first faction, and its decks' factions are unlocked.
  * - "unsaved": progress can't be written (storage full or blocked).
  * - "newer": written by a newer build; played but never written over.
  */
@@ -680,6 +833,7 @@ export type SaveNotice =
   | "decksReset"
   | "retired"
   | "factions"
+  | "ladders"
   | "unsaved"
   | "newer";
 
@@ -777,16 +931,23 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   };
   const legacyBestRow = parseBestRow(fields.legacyBestRow ?? fields.best);
   const { decks, isReset } = parseDecks(fields.decks);
+  const history = historyOf(stats, null, legacyBestRow);
+  const ranked = parseRanked(fields.ranked);
+  // Nothing says they ever played: they pick a faction like a new player.
+  const career =
+    parseCareer(fields.career, stats) ??
+    (ranked || isVeteran(history)
+      ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
+      : newCareer());
   return {
     save: {
       ...save,
       settings: parseSettings(fields.settings),
       stats,
       decks,
+      selectedDeck: career.first ?? 0,
       legacyBestRow,
-      ranked:
-        parseRanked(fields.ranked) ??
-        startingRanked(historyOf(stats, null, legacyBestRow)),
+      career,
     },
     decksReset: isReset,
   };
@@ -847,12 +1008,18 @@ export function loadSave(
   }
   if (parsed && parsed.skipped === 0) {
     // Joining factions is announced, not damage: the backup is a courtesy.
-    if (parsed.joined) backUp(text, storage, nowMs);
+    if (parsed.joined || parsed.laddered) backUp(text, storage, nowMs);
     return {
       save: parsed.save,
       writable: !newer,
       newer,
-      notice: newer ? "newer" : parsed.joined ? "factions" : null,
+      notice: newer
+        ? "newer"
+        : parsed.joined
+          ? "factions"
+          : parsed.laddered
+            ? "ladders"
+            : null,
     };
   }
   const saved = newer || backUp(text, storage, nowMs);

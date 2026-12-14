@@ -1,5 +1,12 @@
-import { commanderById, surnameOf } from "@/lib/hardpoint/commander/commanders";
-import { RANKS, TOP_RANK } from "@/lib/hardpoint/ranked/ranks";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
+import {
+  RANK,
+  RANKED_RULES,
+  RANKS,
+  TOP_RANK,
+  sharpnessAt,
+} from "@/lib/hardpoint/ranked/ranks";
 import FactionBadge from "../faction/FactionBadge";
 import {
   DISPLAY,
@@ -9,10 +16,12 @@ import {
   SAFE_TOP,
 } from "../styles";
 import RankBadge from "./RankBadge";
+import SharpnessPips from "./SharpnessPips";
 
 interface RankLadderProps {
-  /** Your rank: its row stays highlighted. */
+  /** Your rank on `faction`'s ladder: its row stays highlighted. */
   rank: number;
+  faction: FactionId;
   onClose: () => void;
 }
 
@@ -20,7 +29,11 @@ interface RankLadderProps {
  * Every rank, top first: its badge, who you fight there and their faction,
  * and the floors. Opt-in, from the rank screen's "All ranks".
  */
-export default function RankLadder({ rank, onClose }: RankLadderProps) {
+export default function RankLadder({
+  rank,
+  faction,
+  onClose,
+}: RankLadderProps) {
   const ranks = RANKS.map((def, i) => ({ def, i })).reverse();
   return (
     <div
@@ -28,22 +41,37 @@ export default function RankLadder({ rank, onClose }: RankLadderProps) {
       aria-modal="true"
       aria-labelledby="hp-ladder-title"
       data-testid="hp-ladder"
-      className={`fixed inset-0 z-50 flex justify-center overflow-y-auto bg-[#0b0f14] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-[#0b0f14] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex h-fit w-full max-w-md flex-col gap-3">
+        {/* A way out at the top: the list is taller than a phone, and the
+            Close button at the bottom can sit out of reach. */}
+        <button
+          type="button"
+          data-testid="hp-ladder-back"
+          onClick={onClose}
+          className={`${DISPLAY} flex min-h-11 w-fit shrink-0 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 px-3 text-base font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+        >
+          ‹ Back
+        </button>
         <h2
           id="hp-ladder-title"
-          className={`${DISPLAY} text-2xl font-black tracking-wide text-[#ffc145]`}
+          className={`${DISPLAY} flex flex-wrap items-center gap-2 text-2xl font-black tracking-wide text-[#ffc145]`}
         >
           The ranks
+          <FactionBadge faction={faction} isFull />
         </h2>
         <p className="text-sm text-[#e6edf0]/75">
-          Win for a star. Three stars and another win: promoted. A loss costs a
-          star. Floor ranks are safe: you never drop below one.
+          Each faction climbs its own ladder. Win for a star; fill a rank and
+          win again to be promoted. A loss costs a star. Floor ranks are safe:
+          you never drop below one. Three wins in a row earn a bonus star below
+          Captain. Reaching Sergeant, Captain and General, with any faction,
+          unlocks the next one. {FACTIONS[faction].short} decks can be edited
+          from Corporal.
         </p>
         <ol className="flex flex-col gap-1.5">
           {ranks.map(({ def, i }) => {
-            const foe = commanderById(def.opponent);
+            const sharp = sharpnessAt(i);
             const isYou = i === rank;
             return (
               <li
@@ -65,9 +93,14 @@ export default function RankLadder({ rank, onClose }: RankLadderProps) {
                       <span className="ml-2 text-xs text-[#ffc145]">YOU</span>
                     )}
                   </span>
-                  <span className="truncate text-xs text-[#e6edf0]/65">
-                    vs {surnameOf(foe)}
-                    {i === TOP_RANK ? " · wins count as victories" : ""}
+                  <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-[#e6edf0]/65">
+                    {def.stars}★ ·{" "}
+                    {i < RANK.captain ? "lieutenants" : "leaders"}
+                    <SharpnessPips pips={sharp.pips} />
+                    {i === TOP_RANK ? " · victories" : ""}
+                    {(RANKED_RULES.unlockAt as readonly number[]).includes(i)
+                      ? " · unlocks a faction"
+                      : ""}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-0.5">
@@ -78,7 +111,6 @@ export default function RankLadder({ rank, onClose }: RankLadderProps) {
                       Floor
                     </span>
                   )}
-                  <FactionBadge faction={foe.faction} size="small" />
                 </span>
               </li>
             );

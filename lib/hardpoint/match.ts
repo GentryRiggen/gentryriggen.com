@@ -20,6 +20,7 @@ import {
   type CommanderId,
   commanderById,
 } from "./commander/commanders";
+import type { DeckRef } from "./deck/choices";
 
 /**
  * Ranked (0.13.0): the result moves you on the ladder. Practice: a battle
@@ -29,9 +30,22 @@ export type MatchMode = "ranked" | "practice";
 
 export interface Match {
   commander: CommanderId;
-  /** The deck slot you brought: its record gets the result. */
-  slot: number;
+  /**
+   * The deck you brought (a slot, or a faction's starter since 0.15.0):
+   * its record gets the result.
+   */
+  slot: DeckRef;
   mode: MatchMode;
+  /**
+   * The faction ladder a ranked battle counts on (0.15.0). Missing: a
+   * battle from before, which counts on your first faction's.
+   */
+  ladder?: FactionId;
+  /**
+   * How much the opponent misjudges in this battle (0.15.0: set by your
+   * rank). Missing: the commander's own `noise`.
+   */
+  noise?: number;
   /** Both decks as they were when the battle began. */
   decks: Record<Side, CardId[]>;
   battle: BattleState;
@@ -45,31 +59,55 @@ export interface WinLoss {
 
 export const NO_RECORD: WinLoss = { won: 0, lost: 0 };
 
+/** How a ranked opponent plays, set by your rank (0.15.0). */
+export interface MatchFoe {
+  noise: number;
+  walkerHull: number;
+}
+
 /**
- * A new battle: `deck` of `faction` (from deck slot `slot`) against
- * `commander`, each side with its faction's trait.
+ * A new battle: `deck` of `faction` (from `slot`) against `commander`,
+ * each side with its faction's trait. A ranked one names its `ladder` and
+ * plays the opponent as sharp as `foe` says (the commander's own
+ * sharpness without it).
  */
 export function startMatch(
   seed: number,
   commander: CommanderId,
-  slot: number,
+  slot: DeckRef,
   deck: readonly CardId[],
   faction: FactionId,
-  mode: MatchMode = "practice"
+  mode: MatchMode = "practice",
+  foe?: MatchFoe
 ): Match {
-  const foe = commanderById(commander);
-  const theirs = [...foe.deck];
+  const them = commanderById(commander);
+  const theirs = [...them.deck];
   const mine = [...deck];
   return {
     commander,
     slot,
     mode,
+    ...(mode === "ranked" ? { ladder: faction } : {}),
+    ...(foe ? { noise: foe.noise } : {}),
     decks: { player: mine, enemy: theirs },
     battle: newBattle(seed >>> 0, {
       decks: { player: mine, enemy: theirs },
-      factions: { player: faction, enemy: foe.faction },
-      walkerHull: { enemy: foe.walkerHull },
+      factions: { player: faction, enemy: them.faction },
+      walkerHull: { enemy: foe?.walkerHull ?? them.walkerHull },
     }),
+  };
+}
+
+/**
+ * The commander as they play in `match`: as sharp as the match says, with
+ * the Walker they brought.
+ */
+export function matchCommander(match: Match): Commander {
+  const base = commanderById(match.commander);
+  return {
+    ...base,
+    noise: match.noise ?? base.noise,
+    walkerHull: match.battle.sides.enemy.walkerMax,
   };
 }
 

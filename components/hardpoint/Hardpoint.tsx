@@ -7,7 +7,7 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
 import { apply } from "@/lib/hardpoint/battle/engine";
-import { randomSeed } from "@/lib/hardpoint/battle/rng";
+import { mulberry32, randomSeed } from "@/lib/hardpoint/battle/rng";
 import type {
   Action,
   BattleState,
@@ -20,22 +20,46 @@ import {
   type CommanderId,
   commanderById,
 } from "@/lib/hardpoint/commander/commanders";
+import {
+  type DeckRef,
+  choiceOf,
+  deckChoices,
+  readyChoice,
+} from "@/lib/hardpoint/deck/choices";
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
-import { type Match, type MatchMode, startMatch } from "@/lib/hardpoint/match";
+import {
+  type Match,
+  type MatchFoe,
+  type MatchMode,
+  matchCommander,
+  startMatch,
+} from "@/lib/hardpoint/match";
+import {
+  type Career,
+  type CareerOutcome,
+  hasWorkshop,
+  nextFoe,
+} from "@/lib/hardpoint/ranked/career";
 import { finishMatch } from "@/lib/hardpoint/ranked/finish";
 import {
-  type RankOutcome,
   type RankedState,
   clampRank,
-  opponentFor,
+  sharpnessAt,
 } from "@/lib/hardpoint/ranked/ranks";
-import type { DeckSlot, SaveData } from "@/lib/hardpoint/save";
+import {
+  type DeckSlot,
+  type SaveData,
+  withFirstFaction,
+} from "@/lib/hardpoint/save";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
 import CommanderEntrance from "./commander/CommanderEntrance";
 import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
 import DeckSlots from "./deck/DeckSlots";
+import StarterDeck from "./deck/StarterDeck";
+import FactionPick from "./faction/FactionPick";
+import FactionRecruit from "./faction/FactionRecruit";
 import { hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
 import BattleSetup from "./menu/BattleSetup";
@@ -54,19 +78,41 @@ import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
 const CardGallery = lazy(() => import("./faction/CardGallery"));
 
 type Screen =
-  "title" | "decks" | "edit" | "setup" | "ranked" | "result" | "battle";
+  | "title"
+  | "decks"
+  | "edit"
+  | "starter"
+  | "setup"
+  | "ranked"
+  | "result"
+  | "battle";
 
 /** Where the deck list's Back goes. */
 type DecksBack = "title" | "setup" | "ranked";
 
 /** Your selected deck if it can play, else your first one that can. */
-function readyDeck(save: SaveData): number | null {
-  const selected = save.decks[save.selectedDeck];
-  if (selected && isDeckValid(selected.cards, selected.faction)) {
-    return save.selectedDeck;
-  }
-  const index = save.decks.findIndex((d) => isDeckValid(d.cards, d.faction));
-  return index < 0 ? null : index;
+function readyDeck(save: SaveData): DeckRef | null {
+  return readyChoice(save.decks, save.career, save.selectedDeck)?.ref ?? null;
+}
+
+/** The faction you play now: your selected deck's, else your first. */
+function activeFaction(save: SaveData): FactionId {
+  return (
+    readyChoice(save.decks, save.career, save.selectedDeck)?.faction ??
+    save.career.first ??
+    "brass"
+  );
+}
+
+/**
+ * Your next ranked opponent playing your selected deck: the bag's faction,
+ * the commander your rank meets there, as sharp as your rank.
+ */
+function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
+  const faction = activeFaction(save);
+  const rank = save.career.ladders[faction].rank;
+  const { noise, walkerHull } = sharpnessAt(rank);
+  return { id: nextFoe(save.career, faction), foe: { noise, walkerHull } };
 }
 
 /**
@@ -83,13 +129,15 @@ function endedMatch(match: Match, winner: Side): Match {
 
 interface StartOptions {
   seed?: number;
-  /** The deck slot to fight with (the selected one by default). */
-  slot?: number;
+  /** The deck to fight with (the selected one by default). */
+  slot?: DeckRef;
   /** Cards to fight with instead of a slot's (test hooks: any cards). */
   deck?: readonly CardId[];
   /** The faction to fight as with `deck` (the slot's by default). */
   faction?: FactionId;
   mode?: MatchMode;
+  /** How a ranked opponent plays (set by your rank). */
+  foe?: MatchFoe;
   /** Throw away a battle in progress (test hooks only). */
   isReplacing?: boolean;
 }
@@ -106,7 +154,9 @@ export default function Hardpoint() {
   const [editing, setEditing] = useState(0);
   const [decksBack, setDecksBack] = useState<DecksBack>("title");
   /** What the last ranked battle did, for the result card. */
-  const [outcome, setOutcome] = useState<RankOutcome | null>(null);
+  const [outcome, setOutcome] = useState<CareerOutcome | null>(null);
+  /** The starter deck open read-only. */
+  const [viewing, setViewing] = useState<FactionId>("brass");
   /** Who you just fought: picked already when you come back to the picker. */
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
@@ -181,11 +231,31 @@ export default function Hardpoint() {
   }, []);
 
   const handleSelectDeck = useCallback(
-    (slot: number) => {
-      commit({ ...currentHardpointSave(), selectedDeck: slot });
+    (ref: DeckRef) => {
+      commit({ ...currentHardpointSave(), selectedDeck: ref });
     },
     [commit]
   );
+
+  /** First launch: the faction you picked is yours. */
+  const handlePickFaction = useCallback(
+    (faction: FactionId) => {
+      const current = currentHardpointSave();
+      if (current.career.first) return;
+      commit(withFirstFaction(current, faction, mulberry32(randomSeed())));
+      setScreen("title");
+    },
+    [commit]
+  );
+
+  /** The recruiting scene is done: it never shows again. */
+  const handleRecruitDone = useCallback(() => {
+    const current = currentHardpointSave();
+    commit({
+      ...current,
+      career: { ...current.career, recruits: current.career.recruits.slice(1) },
+    });
+  }, [commit]);
 
   const handleSaveDeck = useCallback(
     (deck: DeckSlot) => {
@@ -213,6 +283,7 @@ export default function Hardpoint() {
         deck: deckOverride,
         faction: factionOverride,
         mode = "practice",
+        foe,
         isReplacing = false,
       } = options;
       const current = currentHardpointSave();
@@ -221,16 +292,16 @@ export default function Hardpoint() {
         return false;
       }
       const at = slot ?? current.selectedDeck;
-      const slotDeck = current.decks[at];
-      const deck = deckOverride ?? slotDeck?.cards;
-      const faction = factionOverride ?? slotDeck?.faction ?? "brass";
+      const choice = choiceOf(current.decks, current.career, at);
+      const deck = deckOverride ?? choice?.cards;
+      const faction = factionOverride ?? choice?.faction ?? "brass";
       if (!deck || (!deckOverride && !isDeckValid(deck, faction))) {
         return false;
       }
       commit({
         ...current,
         selectedDeck: at,
-        match: startMatch(seed, commander, at, deck, faction, mode),
+        match: startMatch(seed, commander, at, deck, faction, mode, foe),
       });
       setLastOpponent(commander);
       setBattleKey((k) => k + 1);
@@ -247,10 +318,10 @@ export default function Hardpoint() {
     [startBattle]
   );
 
-  /** Ranked: your rank's commander, entrance first. */
+  /** Ranked: the next opponent, as sharp as your rank, entrance first. */
   const handleRankedFight = useCallback(() => {
-    const rank = currentHardpointSave().ranked.rank;
-    if (startBattle(opponentFor(rank), { mode: "ranked" })) {
+    const { id, foe } = rankedFoe(currentHardpointSave());
+    if (startBattle(id, { mode: "ranked", foe })) {
       setIsEntranceOn(true);
     }
   }, [startBattle]);
@@ -327,7 +398,7 @@ export default function Hardpoint() {
         startBattle: (
           seed: number,
           commander: CommanderId = "brix",
-          slot?: number,
+          slot?: DeckRef,
           deck?: CardId[],
           faction?: FactionId
         ) => {
@@ -354,10 +425,11 @@ export default function Hardpoint() {
          */
         startRanked: (seed = 1) => {
           setIsEntranceOn(false);
-          const rank = currentHardpointSave().ranked.rank;
-          return startBattle(opponentFor(rank), {
+          const { id, foe } = rankedFoe(currentHardpointSave());
+          return startBattle(id, {
             seed,
             mode: "ranked",
+            foe,
             isReplacing: true,
           });
         },
@@ -367,19 +439,42 @@ export default function Hardpoint() {
          */
         winBattle: () => setScreen(endMatch(true) ? "result" : "setup"),
         loseBattle: () => setScreen(endMatch(false) ? "result" : "setup"),
-        /** Puts you anywhere on the ladder. */
-        setRanked: (patch: Partial<RankedState>) => {
+        /**
+         * Puts you anywhere on a faction's ladder (the one you play now by
+         * default).
+         */
+        setRanked: (patch: Partial<RankedState>, faction?: FactionId) => {
           const current = currentHardpointSave();
-          const rank = clampRank(patch.rank ?? current.ranked.rank);
+          const f = faction ?? activeFaction(current);
+          const ladder = current.career.ladders[f];
+          const rank = clampRank(patch.rank ?? ladder.rank);
           commit({
             ...current,
-            ranked: {
-              ...current.ranked,
-              ...patch,
-              rank,
-              bestRank: Math.max(current.ranked.bestRank, rank),
+            career: {
+              ...current.career,
+              ladders: {
+                ...current.career.ladders,
+                [f]: {
+                  ...ladder,
+                  ...patch,
+                  rank,
+                  bestRank: Math.max(ladder.bestRank, rank),
+                },
+              },
             },
           });
+        },
+        /** Changes your career (unlocked factions, the bag...). */
+        setCareer: (patch: Partial<Career>) => {
+          const current = currentHardpointSave();
+          commit({ ...current, career: { ...current.career, ...patch } });
+        },
+        /** First launch: picks `faction` as if tapped. */
+        pickFaction: (faction: FactionId) => handlePickFaction(faction),
+        /** Opens a faction's starter deck, read-only. */
+        viewStarter: (faction: FactionId) => {
+          setViewing(faction);
+          setScreen("starter");
         },
         openRanked: () => openRanked(),
         /** The commander's entrance (starting a battle if need be). */
@@ -417,6 +512,7 @@ export default function Hardpoint() {
     [
       commit,
       endMatch,
+      handlePickFaction,
       openDecks,
       openRanked,
       openSetup,
@@ -426,8 +522,11 @@ export default function Hardpoint() {
   );
 
   const renderScreen = () => {
+    if (isLoaded && !save.career.first && !match) {
+      return <FactionPick onPick={handlePickFaction} />;
+    }
     if (screen === "battle" && match) {
-      const commander = commanderById(match.commander);
+      const commander = matchCommander(match);
       return (
         <>
           <Battle
@@ -462,9 +561,14 @@ export default function Hardpoint() {
         return (
           <DeckSlots
             decks={save.decks}
+            career={save.career}
             onEdit={(slot) => {
               setEditing(slot);
               setScreen("edit");
+            }}
+            onViewStarter={(faction) => {
+              setViewing(faction);
+              setScreen("starter");
             }}
             onBack={() =>
               decksBack === "title" ? setScreen("title") : openPicker(decksBack)
@@ -478,16 +582,27 @@ export default function Hardpoint() {
           <DeckEditor
             key={editing}
             deck={deck}
+            factions={save.career.unlocked.filter((f) =>
+              hasWorkshop(save.career, f)
+            )}
             fallbackName={`Deck ${editing + 1}`}
             onSave={handleSaveDeck}
             onCancel={() => setScreen("decks")}
           />
         );
       }
+      case "starter":
+        return (
+          <StarterDeck
+            faction={viewing}
+            hasWorkshop={hasWorkshop(save.career, viewing)}
+            onBack={() => setScreen("decks")}
+          />
+        );
       case "setup":
         return (
           <BattleSetup
-            decks={save.decks}
+            choices={deckChoices(save.decks, save.career)}
             selectedDeck={save.selectedDeck}
             vs={save.vs}
             lastOpponent={lastOpponent}
@@ -500,8 +615,8 @@ export default function Hardpoint() {
       case "ranked":
         return (
           <RankScreen
-            ranked={save.ranked}
-            decks={save.decks}
+            career={save.career}
+            choices={deckChoices(save.decks, save.career)}
             selectedDeck={save.selectedDeck}
             vs={save.vs}
             onSelectDeck={handleSelectDeck}
@@ -520,7 +635,9 @@ export default function Hardpoint() {
             isLoaded={isLoaded}
             foe={match ? commanderById(match.commander) : null}
             foeMode={match?.mode ?? null}
-            ranked={save.ranked}
+            ranked={save.career.ladders[activeFaction(save)]}
+            faction={activeFaction(save)}
+            career={save.career}
             stats={save.stats}
             notice={notice}
             isQuickEnemy={save.settings.isQuickEnemy}
@@ -547,6 +664,17 @@ export default function Hardpoint() {
       testId="hardpoint-root"
     >
       {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
+      {isLoaded &&
+        !isLocked &&
+        screen !== "battle" &&
+        screen !== "result" &&
+        save.career.recruits.length > 0 && (
+          <FactionRecruit
+            key={save.career.recruits[0]}
+            faction={save.career.recruits[0]}
+            onDone={handleRecruitDone}
+          />
+        )}
       {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
       {isGalleryOpen && (
         <PortraitGallery onClose={() => setIsGalleryOpen(false)} />

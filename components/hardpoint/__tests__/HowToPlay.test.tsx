@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SAVE_KEY } from "@/lib/hardpoint/save";
+import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import Hardpoint from "../Hardpoint";
 import { resetHardpointSaveStore } from "../useHardpointSave";
 
@@ -10,6 +11,8 @@ function stored() {
 beforeEach(() => {
   localStorage.clear();
   resetHardpointSaveStore();
+  // Past the faction pick, the guide not seen yet.
+  localStorage.setItem(SAVE_KEY, JSON.stringify(veteranSave()));
 });
 
 /** Title → Battle → Brix → Fight. */

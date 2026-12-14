@@ -1,9 +1,12 @@
-import { COMMANDER_IDS } from "../../commander/commanders";
+import { FACTION_IDS } from "../../battle/factions";
+import { commanderById } from "../../commander/commanders";
 import { PRESET_DECKS } from "../../deck/presets";
 import { isDeckValid } from "../../deck/rules";
 import {
+  LIEUTENANTS,
   RANK,
   RANKS,
+  SHARPNESS,
   TOP_RANK,
   type RankHistory,
   type RankedState,
@@ -13,6 +16,8 @@ import {
   opponentFor,
   rankName,
   rankedAt,
+  sharpnessAt,
+  starsFor,
   startingRanked,
 } from "../ranks";
 
@@ -46,14 +51,44 @@ describe("the ranks", () => {
     ]);
   });
 
-  it("match easier commanders to lower ranks, every one of them", () => {
-    const order = RANKS.map((r) => COMMANDER_IDS.indexOf(r.opponent));
-    for (let i = 1; i < order.length; i += 1) {
-      expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]);
+  it("take 3 stars from Recruit to Corporal, 4 to Captain, 5 above", () => {
+    expect(RANKS.map((r) => r.stars)).toEqual([3, 3, 3, 4, 4, 4, 5, 5, 5, 5]);
+    expect(starsFor(RANK.corporal)).toBe(3);
+    expect(starsFor(RANK.sergeant)).toBe(4);
+    expect(starsFor(RANK.captain)).toBe(4);
+    expect(starsFor(RANK.major)).toBe(5);
+    expect(starsFor(RANK.general)).toBe(5);
+  });
+
+  it("meet a faction's lieutenant below Captain and its leader from Captain up", () => {
+    for (const f of FACTION_IDS) {
+      for (let r = 0; r <= TOP_RANK; r += 1) {
+        const foe = commanderById(opponentFor(f, r));
+        expect(foe.faction).toBe(f);
+        expect(foe.isLeader).toBe(r >= RANK.captain);
+      }
+      expect(opponentFor(f, RANK.lieutenant)).toBe(LIEUTENANTS[f]);
     }
-    expect(new Set(RANKS.map((r) => r.opponent)).size).toBe(6);
-    expect(opponentFor(RANK.recruit)).toBe("brix");
-    expect(opponentFor(RANK.warlord)).toBe("kessra");
+    expect(opponentFor("rattlers", RANK.recruit)).toBe("brix");
+    expect(opponentFor("brass", RANK.captain)).toBe("vane");
+  });
+
+  it("play sloppy at Recruit and sharper at every rank after", () => {
+    expect(SHARPNESS).toHaveLength(RANKS.length);
+    for (let r = 1; r <= TOP_RANK; r += 1) {
+      expect(sharpnessAt(r).noise).toBeLessThan(sharpnessAt(r - 1).noise);
+      expect(sharpnessAt(r).walkerHull).toBeGreaterThanOrEqual(
+        sharpnessAt(r - 1).walkerHull
+      );
+      expect(sharpnessAt(r).pips).toBeGreaterThanOrEqual(
+        sharpnessAt(r - 1).pips
+      );
+    }
+    expect(sharpnessAt(RANK.recruit).label).toBe("Sloppy");
+    expect(sharpnessAt(RANK.warlord)).toMatchObject({
+      noise: 0,
+      walkerHull: 20,
+    });
   });
 
   it("know each rank's floor", () => {
@@ -129,19 +164,38 @@ describe("a ranked win", () => {
     expect(out.isBonus).toBe(true);
   });
 
-  it("earns no bonus star from Colonel up", () => {
-    expect(win(at(RANK.major, 0, 5)).isBonus).toBe(true);
-    const out = win(at(RANK.colonel, 0, 5));
-    expect(out.isBonus).toBe(false);
-    expect(out.after.stars).toBe(1);
-    expect(win(at(RANK.general, 0, 5)).isBonus).toBe(false);
+  it("fills four stars at Sergeant before promoting", () => {
+    expect(win(at(RANK.sergeant, 3)).after).toMatchObject({
+      rank: RANK.sergeant,
+      stars: 4,
+    });
+    expect(win(at(RANK.sergeant, 4)).after).toMatchObject({
+      rank: RANK.lieutenant,
+      stars: 0,
+    });
   });
 
-  it("as Warlord counts a Warlord victory, and stars stop at three", () => {
-    const out = win(at(RANK.warlord, 3, 4));
+  it("fills five stars from Major", () => {
+    expect(win(at(RANK.major, 4)).after).toMatchObject({
+      rank: RANK.major,
+      stars: 5,
+    });
+    expect(win(at(RANK.major, 5)).isPromoted).toBe(true);
+  });
+
+  it("earns no bonus star from Captain up", () => {
+    expect(win(at(RANK.lieutenant, 0, 5)).isBonus).toBe(true);
+    const out = win(at(RANK.captain, 0, 5));
+    expect(out.isBonus).toBe(false);
+    expect(out.after.stars).toBe(1);
+    expect(win(at(RANK.major, 0, 5)).isBonus).toBe(false);
+  });
+
+  it("as Warlord counts a Warlord victory, and stars stop at five", () => {
+    const out = win(at(RANK.warlord, 5, 4));
     expect(out.after).toMatchObject({
       rank: RANK.warlord,
-      stars: 3,
+      stars: 5,
       warlordWins: 1,
     });
     expect(out.isPromoted).toBe(false);
@@ -149,7 +203,7 @@ describe("a ranked win", () => {
   });
 
   it("promotes General to Warlord, no victory counted yet", () => {
-    const out = win(at(RANK.general, 3));
+    const out = win(at(RANK.general, 5));
     expect(out.after).toMatchObject({ rank: TOP_RANK, warlordWins: 0 });
   });
 });
@@ -166,11 +220,13 @@ describe("a ranked loss", () => {
     expect(out.after.record).toEqual({ won: 0, lost: 1 });
   });
 
-  it("on no stars drops a rank, with two stars there", () => {
+  it("on no stars drops a rank, one star short of full there", () => {
     const out = lose(at(RANK.corporal, 0));
     expect(out.after).toMatchObject({ rank: RANK.private, stars: 2 });
     expect(out.isDemoted).toBe(true);
     expect(out.after.bestRank).toBe(RANK.corporal);
+    expect(lose(at(RANK.lieutenant, 0)).after.stars).toBe(3);
+    expect(lose(at(RANK.colonel, 0)).after.stars).toBe(4);
   });
 
   it("never drops below a floor", () => {
@@ -196,7 +252,7 @@ describe("a ranked loss", () => {
     const out = lose({ ...at(RANK.warlord, 0), warlordWins: 5 });
     expect(out.after).toMatchObject({
       rank: RANK.general,
-      stars: 2,
+      stars: 4,
       warlordWins: 5,
     });
   });

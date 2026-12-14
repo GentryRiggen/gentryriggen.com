@@ -1,10 +1,10 @@
-import { commanderById } from "@/lib/hardpoint/commander/commanders";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
 import {
-  RANKED_RULES,
-  type RankOutcome,
+  RANK,
   TOP_RANK,
-  opponentFor,
   rankName,
+  starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
 import {
   AMBER_BUTTON,
@@ -18,7 +18,7 @@ import RankBadge from "./RankBadge";
 import StarRow from "./StarRow";
 
 interface RankResultProps {
-  outcome: RankOutcome;
+  outcome: CareerOutcome;
   onContinue: () => void;
 }
 
@@ -29,7 +29,7 @@ interface Words {
 }
 
 /** The headline and one plain line for what the ladder did. */
-function wordsFor(outcome: RankOutcome): Words {
+function wordsFor(outcome: CareerOutcome): Words {
   const { after, before } = outcome;
   const name = rankName(after.rank);
   if (outcome.isPromoted) {
@@ -61,9 +61,9 @@ function wordsFor(outcome: RankOutcome): Words {
       title: outcome.isBonus ? "Two stars!" : "Star earned",
       line: outcome.isBonus
         ? `${after.streak} wins in a row: a bonus star.`
-        : after.stars === RANKED_RULES.starsPerRank
-          ? "Three stars. Win once more to be promoted."
-          : `${RANKED_RULES.starsPerRank - after.stars} more to fill ${name}.`,
+        : after.stars === starsFor(after.rank)
+          ? "All stars filled. Win once more to be promoted."
+          : `${starsFor(after.rank) - after.stars} more to fill ${name}.`,
       tone: "win",
     };
   }
@@ -97,8 +97,7 @@ export default function RankResult({ outcome, onContinue }: RankResultProps) {
   const { after } = outcome;
   const words = wordsFor(outcome);
   const isPromoted = outcome.isPromoted;
-  const next = commanderById(opponentFor(after.rank));
-  const hasNewFoe = next.id !== opponentFor(outcome.before.rank);
+  const isLeadersNow = outcome.isPromoted && after.rank === RANK.captain;
   const gained = outcome.isPromoted
     ? after.stars
     : Math.min(outcome.starsWon, after.stars);
@@ -113,6 +112,7 @@ export default function RankResult({ outcome, onContinue }: RankResultProps) {
       >
         Ranked · {outcome.isWin ? "Victory" : "Defeat"}
       </p>
+      <FactionBadge faction={outcome.faction} isFull />
       <div className="relative flex size-48 items-center justify-center">
         {isPromoted && (
           <div
@@ -146,18 +146,27 @@ export default function RankResult({ outcome, onContinue }: RankResultProps) {
         </p>
         <StarRow
           filled={after.stars}
+          total={starsFor(after.rank)}
           gained={gained}
           lostAt={outcome.isStarLost ? after.stars : null}
           size="large"
         />
         <p className="max-w-xs text-base text-[#e6edf0]/85">{words.line}</p>
-        {hasNewFoe && (
+        {isLeadersNow && (
           <p
             data-testid="hp-rank-result-next"
-            className="flex flex-wrap items-center justify-center gap-1.5 text-sm text-[#e6edf0]/70"
+            className="max-w-xs text-sm text-[#e6edf0]/70"
           >
-            Next up: {next.name}
-            <FactionBadge faction={next.faction} size="small" />
+            From now on the faction leaders fight you themselves.
+          </p>
+        )}
+        {outcome.isWorkshopOpened && (
+          <p
+            data-testid="hp-rank-result-workshop"
+            className="max-w-xs text-sm font-semibold text-[#86efac]"
+          >
+            You can build your own {FACTIONS[outcome.faction].short} decks now,
+            under Decks.
           </p>
         )}
       </div>
