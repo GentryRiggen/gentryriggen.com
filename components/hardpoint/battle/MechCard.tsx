@@ -155,7 +155,7 @@ export default function MechCard({
               ? `w-[88%] pb-3 ${hasTop ? "pt-2" : ""}`
               : isLarge
                 ? `w-[76%] pb-7 sm:pb-8 ${hasTop ? "pt-5" : "pt-2"}`
-                : `w-[86%] pb-3 sm:pb-6 ${hasTop ? "pt-2.5" : ""}`
+                : `w-[86%] pb-3 sm:pb-6 hp-big:pb-1 ${hasTop ? "pt-2.5" : ""}`
           } ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-60" : ""}`}
         />
         <span
