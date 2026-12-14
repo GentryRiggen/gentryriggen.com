@@ -906,7 +906,10 @@ function buildBlocks(ctx: Ctx, blocks: Block[]): void {
     const R = b.roundFwd ?? 0;
     const RA = b.roundAft ?? 0;
     const hw = (x: number): number => {
-      const w = b.halfWidth ?? Math.max(0, edge(x) - (b.inset ?? 0));
+      const w =
+        b.halfWidthAt?.(x) ??
+        b.halfWidth ??
+        Math.max(0, edge(x) - (b.inset ?? 0));
       if (RA > 0 && x < b.x0 + RA) {
         const t = Math.min(1, (b.x0 + RA - x) / RA);
         return w * Math.sqrt(Math.max(0, 1 - t * t));
@@ -1008,12 +1011,15 @@ function platingBlock(
   const { r } = ctx;
   const span = r.hull.xMax - r.hull.xMin;
   const rows = [0, 0.5, 1];
+  // Its height at x: `h`, or up to a level top (`topZ`).
+  const top = b.topZ;
+  const hAt = (x: number): number => (top === undefined ? b.h : top - zb(x));
   const wall = (x: number, s: 1 | -1): Column => {
     const sheer = r.spec.sheerZ(x);
     const p = rows.map((k): V3 => [
       x,
       s * hw(x),
-      zb(x) + b.h * (s > 0 ? k : 1 - k),
+      zb(x) + hAt(x) * (s > 0 ? k : 1 - k),
     ]);
     // Girth runs down from the deck edge, so it is negative up here.
     const g = p.map((q) => sheer - q[2]);
@@ -1034,7 +1040,7 @@ function platingBlock(
       const p: V3[] = [0, 1, 2, 3, 4].map((k) => [
         x,
         w * (1 - k / 2),
-        zb(x) + b.h,
+        zb(x) + hAt(x),
       ]);
       return {
         p,

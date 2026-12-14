@@ -1,5 +1,5 @@
 import { shownAtClock } from "./clockLapse";
-import { warshipFun } from "./funPaints";
+import { carrierFun } from "./funPaints";
 import {
   LEX_BEAM,
   LEX_DECK,
@@ -644,7 +644,7 @@ export const LEXINGTON_LIVERIES: readonly Livery[] = [
     funnelPaint: { funnel: LIGHT_GREY, top: TOP_BLACK },
     look: { hull: LIGHT_GREY, funnel: LIGHT_GREY, top: TOP_BLACK },
   },
-  ...warshipFun("navy-blue-1942"),
+  ...carrierFun("navy-blue-1942"),
 ];
 
 export const lexington: ShipSpec = {

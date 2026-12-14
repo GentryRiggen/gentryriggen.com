@@ -705,6 +705,37 @@ export function warshipFun(from?: string): readonly Livery[] {
   return WARSHIP_FUN.map((d) => toLivery(d, from));
 }
 
+/**
+ * An aircraft carrier's (the Lexington's): the battleships' set without
+ * Measure 21's navy blue (really hers at the Coral Sea), with the Ocean
+ * Gray that Measure 14 carriers wore in 1941–42 (never hers).
+ */
+const CARRIER_EXTRA: readonly FunDef[] = [
+  {
+    id: "fun-ocean-grey",
+    label: "Ocean grey",
+    year: 1942,
+    paint: {
+      topsides: 0x66707a,
+      bottom: 0x3a2a26,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0x66707a,
+      funnelTop: 0x18191b,
+      mast: 0x66707a,
+      boat: { hull: 0x66707a, bottom: 0x66707a },
+    },
+  },
+];
+
+/** A carrier's fun paints (the Lexington's), painted over livery `from`. */
+export function carrierFun(from?: string): readonly Livery[] {
+  return [
+    ...WARSHIP_FUN.filter((d) => d.id !== "fun-navy-blue"),
+    ...CARRIER_EXTRA,
+  ].map((d) => toLivery(d, from));
+}
+
 /** A modern cruise ship's fun paints (the Costa Concordia's). */
 export function cruiseFun(): readonly Livery[] {
   return CRUISE_FUN.map((d) => toLivery(d));

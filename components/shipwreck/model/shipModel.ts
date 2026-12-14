@@ -1180,7 +1180,7 @@ function buildModel(
       const f = recipe.funnels[i];
       const fg = new Group();
       fg.name = `funnel-${i}`;
-      toThree([f.x, 0, f.baseZ], fg.position);
+      toThree([f.x, f.y ?? 0, f.baseZ], fg.position);
       funnelMeshes[i] = addMesh(
         fg,
         funnelGeometry(f, q, recipe.paint),

@@ -98,6 +98,11 @@ export interface FunnelRecipe {
    * of the centre line (the Icon's pair); missing: one on the centre line.
    */
   twinY?: number;
+  /**
+   * Its middle this far off the centre line (ship y: + to port; the
+   * Lexington's funnel on her starboard side); missing: on the centre line.
+   */
+  y?: number;
   baseZ: number;
   topZ: number;
   dummy: boolean;
@@ -561,6 +566,17 @@ export interface Block {
   inset?: number;
   /** Or at this fixed half-width. */
   halfWidth?: number;
+  /**
+   * Or this half-width at x (the Lexington's flight deck, narrowing to its
+   * forward end); before `halfWidth` and `inset`. Missing: those.
+   */
+  halfWidthAt?: (x: number) => number;
+  /**
+   * A plating block's top at this height, level from end to end (the
+   * Lexington's hangar sides up to her flat flight deck over a sheered
+   * hull): `h` is ignored. Missing: `h` over the deck, following its sheer.
+   */
+  topZ?: number;
   /** Only a strip this wide inboard of each side wall (a bulwark). */
   strip?: number;
   /** The forward end rounded in plan over this length, m. */
