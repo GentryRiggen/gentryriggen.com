@@ -193,7 +193,21 @@ export default function WalkerBar({
           isDimmed ? "opacity-50" : ""
         } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
       >
-        {portrait}
+        {portrait && (
+          // On a phone the bar is too narrow for a name beside the hull
+          // count, so the short label rides on the face as a nameplate.
+          <span className="relative flex shrink-0">
+            {portrait}
+            {shortLabel && (
+              <span
+                aria-hidden="true"
+                className={`${DISPLAY} absolute inset-x-0 bottom-0 rounded-b-lg bg-[#0b0f14]/85 text-center text-[9px] leading-[13px] font-bold tracking-wider text-[#ffc145] uppercase sm:hidden`}
+              >
+                {shortLabel}
+              </span>
+            )}
+          </span>
+        )}
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
           {/* The name gets the whole first row (the enemy's surname is
               never squeezed); your own short label shares it with the
@@ -206,7 +220,8 @@ export default function WalkerBar({
             >
               {shortLabel ? (
                 <>
-                  <span className="sm:hidden">{shortLabel}</span>
+                  {/* With a face, the phone's label is its nameplate. */}
+                  {!portrait && <span className="sm:hidden">{shortLabel}</span>}
                   <span className="hidden sm:inline">{label}</span>
                 </>
               ) : (
