@@ -171,7 +171,7 @@ export function orderPlaces(
     aim === "enemyLane" ||
     aim === "enemyMech" ||
     aim === "enemySlot" ||
-    aim === "enemyRevealed";
+    aim === "enemyAnySlot";
   const side: Side = isAtEnemy ? otherSide(by) : by;
   switch (target.kind) {
     case "lane":
@@ -290,13 +290,28 @@ function orderPreview(
         tone: "info",
       };
     case "orbitalLance": {
-      if (isHidden(seen)) return null;
-      if (seen.shielded) return { main: "-0", back: null, isRisky: false };
       const damage = hitDamage(
         sideView.faction,
         slot,
         ORDER_RULES.orbitalDamage
       );
+      if (isHidden(seen)) {
+        const hulls = unitsCosting(seen.cost, sideView.faction).map(
+          (unit) => UNITS[unit].hull
+        );
+        const kills = hulls.filter((h) => h <= damage).length;
+        return {
+          main:
+            kills === hulls.length
+              ? "DESTROYED"
+              : kills > 0
+                ? `-${damage} ?`
+                : `-${damage}`,
+          back: null,
+          isRisky: false,
+        };
+      }
+      if (seen.shielded) return { main: "-0", back: null, isRisky: false };
       return {
         main: seen.hull <= damage ? "DESTROYED" : `-${damage}`,
         back: null,

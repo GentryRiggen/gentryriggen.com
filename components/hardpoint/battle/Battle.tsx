@@ -138,7 +138,7 @@ const ORDER_AIM_WORDS = {
   ownMech: "Tap one.",
   ownMechOrWalker: "Tap one.",
   enemySlot: "Tap an enemy slot.",
-  enemyRevealed: "Tap one.",
+  enemyAnySlot: "Tap an enemy slot.",
   ownSide: "Tap one of your lit mechs to play it.",
 } as const;
 

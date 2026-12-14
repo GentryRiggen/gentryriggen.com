@@ -59,11 +59,20 @@ interface Candidate {
   hull: number;
   maxHull: number;
   value: number;
+  /** How likely it is to be this, out of 1. */
+  share: number;
 }
 
 /**
+ * How much a face-down guess weighs a unique card against a base one: few
+ * decks carry the Arsenal's cards, and none below a Captain's opponent.
+ */
+const ARSENAL_GUESS = 0.1;
+
+/**
  * What a mech in the view could be: itself, or every unit of its cost in
- * its side's faction (public), each at full hull.
+ * its side's faction (public), each at full hull, a unique card less
+ * likely than a base one.
  */
 function candidates(
   mech: SeenMech,
@@ -77,15 +86,20 @@ function candidates(
         hull: mech.hull,
         maxHull: mech.maxHull,
         value: valueOf(mech.unit),
+        share: 1,
       },
     ];
   }
-  return unitsCosting(mech.cost, faction).map((unit) => ({
+  const units = unitsCosting(mech.cost, faction);
+  const weightOf = (unit: UnitId) => (UNITS[unit].arsenal ? ARSENAL_GUESS : 1);
+  const total = units.reduce((sum, unit) => sum + weightOf(unit), 0);
+  return units.map((unit) => ({
     unit,
     atk: UNITS[unit].atk,
     hull: UNITS[unit].hull,
     maxHull: UNITS[unit].hull,
     value: valueOf(unit),
+    share: weightOf(unit) / total,
   }));
 }
 
@@ -154,7 +168,7 @@ export function predictAttack(
       );
     const back = answers ? hitDamage(me.faction, from as SlotIndex, c.atk) : 0;
     return {
-      weight: 1 / options.length,
+      weight: c.share,
       unit: c.unit,
       damage,
       destroyed,
@@ -172,9 +186,9 @@ function worth(value: number, hull: number, maxHull: number): number {
 /** Expected value of a mech that may be face-down. */
 function seenWorth(mech: SeenMech, faction: FactionId | null): number {
   const options = candidates(mech, faction);
-  return (
-    options.reduce((sum, c) => sum + worth(c.value, c.hull, c.maxHull), 0) /
-    options.length
+  return options.reduce(
+    (sum, c) => sum + worth(c.value, c.hull, c.maxHull) * c.share,
+    0
   );
 }
 
@@ -294,7 +308,7 @@ function incomingAt(
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
-        incoming += hitDamage(mine, slot, c.atk) / options.length;
+        incoming += hitDamage(mine, slot, c.atk) * c.share;
       }
     }
   });
@@ -560,8 +574,7 @@ function scoreBarrage(view: BattleView, lane: Lane): number {
       const theirs = worth(c.value, c.hull, c.maxHull);
       const destroyed = !UNITS[c.unit].pattern || c.hull <= dealt;
       score +=
-        (destroyed ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) /
-        options.length;
+        (destroyed ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) * c.share;
     }
     if (isHidden(m)) score += infoWorth(view, m.cost);
   }
@@ -678,8 +691,7 @@ function scoreBlackout(view: BattleView, lane: Lane): number {
     }
     if (isHidden(m)) {
       const options = candidates(m, foe.faction);
-      score +=
-        (0.6 * options.reduce((sum, c) => sum + c.atk, 0)) / options.length;
+      score += 0.6 * options.reduce((sum, c) => sum + c.atk * c.share, 0);
       continue;
     }
     if (m.jammed || !UNITS[m.unit].pattern) continue;
@@ -688,11 +700,25 @@ function scoreBlackout(view: BattleView, lane: Lane): number {
   return score;
 }
 
-/** An Orbital Lance at their revealed mech at `slot`. */
+/**
+ * An Orbital Lance at their `slot`: what it would do to the mech there
+ * (a face-down card guessed), or the chance an empty-looking slot hides
+ * an unseen one.
+ */
 function scoreOrbitalLance(view: BattleView, slot: SlotIndex): number {
   const foe = view.sides[otherSide(view.me)];
   const m = foe.board[slot];
-  if (!m || isHidden(m)) return -Infinity;
+  if (!m) return foe.turnsTaken > 0 ? UNSEEN_CHANCE * 3 : -Infinity;
+  if (isHidden(m)) {
+    const dealt = hitDamage(foe.faction, slot, ORDER_RULES.orbitalDamage);
+    const options = candidates(m, foe.faction);
+    return options.reduce((sum, c) => {
+      const theirs = worth(c.value, c.hull, c.maxHull);
+      const hit =
+        c.hull <= dealt ? theirs : (theirs * PARTIAL * dealt) / c.maxHull;
+      return sum + hit * c.share;
+    }, 0);
+  }
   if (m.shielded) return 0;
   const dealt = hitDamage(foe.faction, slot, ORDER_RULES.orbitalDamage);
   const theirs = worth(valueOf(m.unit), m.hull, m.maxHull);

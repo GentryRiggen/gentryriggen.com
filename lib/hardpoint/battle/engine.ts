@@ -360,8 +360,10 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
         kind: "mech" as const,
         slot,
       }));
-    case "enemyRevealed":
-      return mechs(foe, () => true);
+    case "enemyAnySlot":
+      // Any of the six: a face-up mech, a face-down card, or a slot that
+      // looks empty (an unseen mech may stand there).
+      return SLOTS.map((slot) => ({ kind: "mech" as const, slot }));
     case "ownSide":
       // Never a wasted play: something of yours it would change.
       return SLOTS.some((slot) => {

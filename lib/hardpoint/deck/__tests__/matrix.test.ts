@@ -12,6 +12,12 @@
  *   the Bulwark became a 0/6 wall, the Mortar hits for 3 and the Picket
  *   for 2 (lib/hardpoint/battle/cards.ts).
  *
+ * - The Arsenal (0.20.0): the four leaders' decks, each with both its
+ *   faction's unique cards (one tier 3), what you meet from Captain up.
+ *   Held to 35–65%; the first sims had the Quiet at 70% (the Wraith was
+ *   4/3) and Overwatch at 64% against the Rattlers (the Hunter-Killer 3/2,
+ *   the Orbital Lance at revealed mechs only).
+ *
  * - The counters should go round, Brass > Rattlers > Quiet > Overwatch >
  *   Brass, each winning about 55–60% and never past 62%, with the even
  *   pairings (Brass and the Quiet, the Rattlers and Overwatch) at 45–55%.
@@ -29,7 +35,7 @@ import {
 } from "../../battle/testing/bots";
 import type { CardId, FactionId } from "../../battle/types";
 import { COMMANDERS } from "../../commander/commanders";
-import { COMMANDER_DECKS, PRESET_DECKS } from "../presets";
+import { COMMANDER_DECKS, LEADER_DECKS, PRESET_DECKS } from "../presets";
 
 /** Games per faction pairing, split evenly between the two seats. */
 const GAMES = Number(process.env.HP_MATRIX_GAMES ?? 400);
@@ -55,6 +61,13 @@ const AT_C2: Entrant[] = PRESET_DECKS.map((p) => ({
   name: `${p.name.split(" ")[0]} C2`,
   faction: p.faction,
   cards: COMMANDER_DECKS[p.faction],
+  bot: aiBot,
+}));
+/** Each faction with its unique cards: the leaders' decks. */
+const ARSENAL_DECKS: Entrant[] = PRESET_DECKS.map((p) => ({
+  name: `${p.name.split(" ")[0]} Ars`,
+  faction: p.faction,
+  cards: LEADER_DECKS[p.faction],
   bot: aiBot,
 }));
 const FOES: Entrant[] = COMMANDERS.map((c) => ({
@@ -115,11 +128,14 @@ describe("Hardpoint faction matrix", () => {
   let rates = new Map<string, number>();
   /** The same at C2. */
   let ratesC2 = new Map<string, number>();
+  /** The same with the Arsenal's cards. */
+  let ratesArsenal = new Map<string, number>();
   const vsFoe = new Map<string, number>();
 
   beforeAll(() => {
     rates = pairings(STARTERS);
     ratesC2 = pairings(AT_C2);
+    ratesArsenal = pairings(ARSENAL_DECKS);
     STARTERS.forEach((a) => {
       for (const foe of FOES) {
         vsFoe.set(`${a.faction}|${foe.name}`, winRate(a, foe, FOE_GAMES));
@@ -149,6 +165,18 @@ describe("Hardpoint faction matrix", () => {
           );
         }).join("")}`
     );
+    const rowsArsenal = ARSENAL_DECKS.map(
+      (a) =>
+        `${a.name.padEnd(12)}${ARSENAL_DECKS.map((b) => {
+          const rate = ratesArsenal.get(`${a.faction}|${b.faction}`);
+          return (a === b || rate === undefined ? "  -  " : pct(rate)).padStart(
+            8
+          );
+        }).join("")}`
+    );
+    console.log(
+      `With the Arsenal (the leaders' decks):\n${rowsArsenal.join("\n")}`
+    );
     console.log(
       `Starter (row) win rate at C1, AI vs AI, ${GAMES} games a pairing (${FOE_GAMES} against a commander):\n${header}\n${rows.join("\n")}\n\nAt C2 (four heavy cards):\n${rowsC2.join("\n")}`
     );
@@ -167,6 +195,12 @@ describe("Hardpoint faction matrix", () => {
   it("at C2 no pairing is lopsided: every deck wins 38–62% against every other", () => {
     for (const [pair, rate] of ratesC2) {
       expect([pair, rate >= 0.38 && rate <= 0.62]).toEqual([pair, true]);
+    }
+  });
+
+  it("with the Arsenal no pairing is a lost cause: every deck wins 35–65%", () => {
+    for (const [pair, rate] of ratesArsenal) {
+      expect([pair, rate >= 0.35 && rate <= 0.65]).toEqual([pair, true]);
     }
   });
 

@@ -368,8 +368,10 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Wraith",
     short: "Wraith",
     cost: 4,
-    atk: 4,
-    hull: 3,
+    // 4/3 in the design: with Fade hiding it again each turn, the Quiet's
+    // leader deck won 70% in the Arsenal matrix.
+    atk: 3,
+    hull: 2,
     pattern: LANE,
     ...PLAIN,
     stealth: true,
@@ -384,8 +386,10 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Hunter-Killer",
     short: "Hunter",
     cost: 3,
-    atk: 3,
-    hull: 2,
+    // 3/2 in the design: it picked off revealed Rattlers and Brass with
+    // nothing hitting back (Overwatch's leader deck won 64% against them).
+    atk: 2,
+    hull: 3,
     pattern: DRONES,
     ...PLAIN,
     arsenal: true,
@@ -403,7 +407,7 @@ export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
  * - "ownMech": one of your mechs.
  * - "ownMechOrWalker": one of your mechs, or your Walker.
  * - "enemySlot": one enemy slot that isn't face-up (the Flare).
- * - "enemyRevealed": one revealed enemy mech (the Orbital Lance).
+ * - "enemyAnySlot": any one enemy slot, seen or not (the Orbital Lance).
  * - "ownSide": no aim, your whole side at once (Hold the Line, All-In).
  */
 export type OrderAim =
@@ -412,7 +416,7 @@ export type OrderAim =
   | "ownMech"
   | "ownMechOrWalker"
   | "enemySlot"
-  | "enemyRevealed"
+  | "enemyAnySlot"
   | "ownSide";
 
 export interface OrderDef {
@@ -583,10 +587,10 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     name: "Orbital Lance",
     short: "Lance",
     cost: 6,
-    aim: "enemyRevealed",
+    aim: "enemyAnySlot",
     value: 6,
-    rule: `${ORDER_RULES.orbitalDamage} damage to one revealed enemy mech. No hit back.`,
-    blurb: `${ORDER_RULES.orbitalDamage} damage, one mech`,
+    rule: `${ORDER_RULES.orbitalDamage} damage to whatever stands in one enemy slot, seen or not.`,
+    blurb: `${ORDER_RULES.orbitalDamage} damage, one slot`,
     arsenal: true,
   },
 };

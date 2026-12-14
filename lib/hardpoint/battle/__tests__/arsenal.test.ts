@@ -348,6 +348,7 @@ describe("Wraith (the Quiet)", () => {
       { player: "quiet" }
     );
     s.sides.player.gunUsed = true;
+    s.sides.player.hand = [];
     expect(chooseAction(publicView(s, "player"))).toEqual(attack(0, walker));
   });
 });
@@ -444,7 +445,7 @@ describe("Hunter-Killer (Overwatch)", () => {
 });
 
 describe("Orbital Lance (Overwatch)", () => {
-  it("aims at any revealed enemy mech, jammed or not", () => {
+  it("aims at any enemy slot, seen, face-down or looking empty", () => {
     const s = withHand(
       battle(
         {},
@@ -456,10 +457,26 @@ describe("Orbital Lance (Overwatch)", () => {
       ),
       "orbitalLance"
     );
-    expect(orderTargets(publicView(s, "player"), "orbitalLance")).toEqual([
-      atMech(0),
-      atMech(4),
-    ]);
+    expect(orderTargets(publicView(s, "player"), "orbitalLance")).toEqual(
+      ([0, 1, 2, 3, 4, 5] as const).map(atMech)
+    );
+  });
+
+  it("hits an unseen mech in a slot that looks empty, and shows it", () => {
+    const s = withHand(
+      battle({}, { 4: mech("stalker", { hull: 9, maxHull: 9 }) }),
+      "orbitalLance"
+    );
+    expect(publicView(s, "player").sides.enemy.board[4]).toBeNull();
+    const { state } = apply(s, {
+      type: "order",
+      card: 900,
+      target: atMech(4),
+    });
+    expect(state.sides.enemy.board[4]?.hull).toBe(
+      9 - ORDER_RULES.orbitalDamage
+    );
+    expect(state.sides.enemy.board[4]?.revealed).toBe(true);
   });
 
   it("deals its damage to that mech, Dug In softening it", () => {
