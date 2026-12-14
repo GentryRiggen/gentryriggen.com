@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.23.0",
+    date: "2026-12-14",
+    title: "Commanders who think ahead",
+    highlights: [
+      "The top commanders now think a move ahead. Before each move they try their best few ideas, imagine how you might answer and what they could do next, and pick the one that works out best",
+      "You meet them at General and Warlord, so the top of the ladder is hard to earn. Below General nothing changes",
+      "The four faction leaders, General Varga and Warlord Kessra think ahead in Practice too",
+      "They still never peek. They can't see your hand, your deck or your face-down cards, so they guess from what is on the table, the same as you",
+    ],
+  },
+  {
     version: "0.22.4",
     date: "2026-12-14",
     title: "Counters that go round",

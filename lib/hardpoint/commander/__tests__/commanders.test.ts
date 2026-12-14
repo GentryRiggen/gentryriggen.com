@@ -3,7 +3,7 @@ import { ARSENAL, isArsenal } from "../../battle/cards";
 import { apply, legalActions } from "../../battle/engine";
 import { FACTION_IDS } from "../../battle/factions";
 import { publicView } from "../../battle/view";
-import { commanderMove, startMatch } from "../../match";
+import { commanderMove, matchCommander, startMatch } from "../../match";
 import { deckProblems } from "../../deck/rules";
 import { MAX_CLEARANCE, MIN_CLEARANCE, fitDeck } from "../../deck/tiers";
 import { parAt } from "../../ranked/par";
@@ -128,9 +128,10 @@ describe("commanders", () => {
 });
 
 describe("a commander's move", () => {
-  it("is legal, the same on a reload, and plain AI when perfectly sharp", () => {
+  it("is legal, the same on a reload, and plain AI at noise 0 without look-ahead", () => {
     const brix = commanderById("brix");
-    const varga = commanderById("varga");
+    // Varga looks ahead since 0.23.0; without it she is the plain AI.
+    const varga = { ...commanderById("varga"), isSharp: false };
     expect(brix.noise).toBeGreaterThan(0);
     expect(varga.noise).toBe(0);
     let battle = startMatch(9, "brix", 0, LEADERS[0].deck, "brass").battle;
@@ -152,5 +153,42 @@ describe("a commander's move", () => {
         battle = apply(battle, legalActions(battle).at(-1)!).state;
       }
     }
+  });
+});
+
+describe("who looks a move ahead (0.23.0)", () => {
+  const foe = (isSharp: boolean) => ({
+    noise: isSharp ? 0.15 : 0.8,
+    isSharp,
+    walkerHull: 20,
+    clearance: 2,
+  });
+
+  it("the leaders, Varga and Kessra do in Practice; the others don't", () => {
+    expect(LEADERS.every((l) => l.isSharp)).toBe(true);
+    expect(COMMANDERS.filter((c) => c.isSharp).map((c) => c.id)).toEqual([
+      "varga",
+      "kessra",
+    ]);
+    const practice = startMatch(1, "vane", 0, LEADERS[0].deck, "brass");
+    expect(matchCommander(practice).isSharp).toBe(true);
+  });
+
+  it("in ranked your rank says, and a battle from before plays on greedy", () => {
+    const at = (isSharp: boolean) =>
+      startMatch(
+        1,
+        "vane",
+        0,
+        LEADERS[0].deck,
+        "brass",
+        "ranked",
+        foe(isSharp)
+      );
+    expect(matchCommander(at(true)).isSharp).toBe(true);
+    expect(matchCommander(at(false)).isSharp).toBe(false);
+    const before = { ...at(true) };
+    delete before.isSharp;
+    expect(matchCommander(before).isSharp).toBe(false);
   });
 });

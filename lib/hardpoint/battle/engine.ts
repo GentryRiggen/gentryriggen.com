@@ -808,6 +808,16 @@ export function apply(state: BattleState, action: Action): ApplyResult {
   if (!isLegal(state, action)) {
     throw new Error(`Illegal action: ${JSON.stringify(action)}`);
   }
+  return applyTrusted(state, action);
+}
+
+/**
+ * `apply` without the legality check, for the AI's look-ahead (0.23.0),
+ * which only ever plays actions `viewActions` offered for the side to move
+ * and plays thousands of them a decision. Anything else goes through
+ * `apply`.
+ */
+export function applyTrusted(state: BattleState, action: Action): ApplyResult {
   const next = clone(state);
   const events: BattleEvent[] = [];
   const side = next.active;

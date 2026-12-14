@@ -697,7 +697,8 @@ describe("hardpoint save (the ladder)", () => {
       slot: "brass",
       mode: "ranked",
       ladder: "brass",
-      noise: 0.5,
+      noise: 0.15,
+      isSharp: true,
     };
     save.seasons = newSeasons(save.career.ladders);
     const storage = memory();

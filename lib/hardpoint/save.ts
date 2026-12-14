@@ -518,6 +518,7 @@ export function parseMatch(v: unknown): Match | null {
     ...(mode === "ranked" && isFactionId(v.ladder) ? { ladder: v.ladder } : {}),
     ...(mode === "drill" && drill !== null ? { drill } : {}),
     ...(noise !== undefined ? { noise } : {}),
+    ...(v.isSharp === true ? { isSharp: true } : {}),
     decks: { player: [...player], enemy: [...enemy] },
     battle,
   };

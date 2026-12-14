@@ -6,6 +6,7 @@
 
 import { chooseAction } from "./battle/ai";
 import { newBattle } from "./battle/engine";
+import { chooseSharpAction } from "./battle/lookahead";
 import { mixSeed, mulberry32 } from "./battle/rng";
 import type {
   Action,
@@ -50,6 +51,12 @@ export interface Match {
    * rank). Missing: the commander's own `noise`.
    */
   noise?: number;
+  /**
+   * The opponent looks a move ahead (0.23.0: set by your rank, General
+   * up). Missing with `noise` set: a ranked battle from before, played on
+   * greedy. Missing without it: the commander's own `isSharp`.
+   */
+  isSharp?: boolean;
   /** Both decks as they were when the battle began. */
   decks: Record<Side, CardId[]>;
   battle: BattleState;
@@ -66,6 +73,8 @@ export const NO_RECORD: WinLoss = { won: 0, lost: 0 };
 /** How a ranked opponent plays, set by your rank (0.15.0). */
 export interface MatchFoe {
   noise: number;
+  /** Looks a move ahead (lib/hardpoint/battle/lookahead.ts, 0.23.0). */
+  isSharp: boolean;
   walkerHull: number;
   /** Their par Clearance (0.19.0): their deck is trimmed to fit it. */
   clearance: number;
@@ -97,6 +106,7 @@ export function startMatch(
     mode,
     ...(mode === "ranked" ? { ladder: faction } : {}),
     ...(foe ? { noise: foe.noise } : {}),
+    ...(foe?.isSharp ? { isSharp: true } : {}),
     decks: { player: mine, enemy: theirs },
     battle: newBattle(seed >>> 0, {
       decks: { player: mine, enemy: theirs },
@@ -115,14 +125,18 @@ export function matchCommander(match: Match): Commander {
   return {
     ...base,
     noise: match.noise ?? base.noise,
+    // A ranked battle (one with `noise`) says; Practice is the commander's.
+    isSharp: match.noise === undefined ? base.isSharp : match.isSharp === true,
     walkerHull: match.battle.sides.enemy.walkerMax,
   };
 }
 
 /**
  * The commander's next move in `battle` (they are the side to move), from
- * what they can see, as sharply as they play. Seeded by the battle and the
- * position, so a reload makes the same move.
+ * what they can see, as sharply as they play: a sharp one looks a move
+ * ahead (./battle/lookahead.ts). Seeded by the battle and the position
+ * (nothing the commander can't see but the seed), so a reload makes the
+ * same move.
  */
 export function commanderMove(
   battle: BattleState,
@@ -131,20 +145,24 @@ export function commanderMove(
   const side = battle.active;
   const me = battle.sides[side];
   const view = publicView(battle, side);
-  if (commander.noise <= 0) return chooseAction(view);
+  if (commander.noise <= 0 && !commander.isSharp) return chooseAction(view);
   const onBoard = me.board.filter(Boolean).length;
-  const random = mulberry32(
-    mixSeed(
-      battle.seed,
-      battle.round,
-      me.power,
-      me.hand.length,
-      onBoard,
-      me.deck.length,
-      battle.sides.player.walker
-    )
+  const seed = mixSeed(
+    battle.seed,
+    battle.round,
+    me.power,
+    me.hand.length,
+    onBoard,
+    me.deck.length,
+    battle.sides.player.walker
   );
-  return chooseAction(view, { noise: commander.noise, random });
+  if (commander.isSharp) {
+    return chooseSharpAction(view, { seed, noise: commander.noise });
+  }
+  return chooseAction(view, {
+    noise: commander.noise,
+    random: mulberry32(seed),
+  });
 }
 
 /** A record with one more win (or loss). */
