@@ -1,70 +1,90 @@
-import { CARD_IDS, DECK_RULES, cardDef } from "../../battle/cards";
+import { CARD_IDS, DECK_RULES, cardDef, factionOf } from "../../battle/cards";
+import { FACTION_IDS } from "../../battle/factions";
 import type { CardId } from "../../battle/types";
-import { PRESET_DECKS, copies } from "../presets";
+import {
+  PRESET_DECKS,
+  STARTER_BY_FACTION,
+  STARTER_DECKS,
+  copies,
+} from "../presets";
 import {
   canAdd,
   copiesOf,
   deckProblems,
-  doctrinesOf,
   isDeckValid,
+  isNeutral,
   manaCurve,
+  offFaction,
   pluralName,
   sortedCards,
 } from "../rules";
 
-/** A legal Assault and Siege deck. */
+/** A legal Brass Legion deck: its own cards and Neutral ones. */
 const LEGAL: CardId[] = [
-  ...copies(2, "scout"),
-  ...copies(2, "strider"),
-  ...copies(2, "lancer"),
+  ...copies(2, "bulwark"),
+  ...copies(2, "mortar"),
+  ...copies(2, "barrage"),
+  ...copies(2, "artillery"),
+  ...copies(2, "militia"),
   ...copies(2, "brawler"),
   ...copies(2, "fieldRepair"),
-  ...copies(2, "artillery"),
-  ...copies(2, "spotter"),
-  ...copies(1, "barrage"),
+  ...copies(1, "flare"),
 ];
 
 describe("deck rules", () => {
   it("accepts a legal deck", () => {
     expect(LEGAL).toHaveLength(DECK_RULES.size);
-    expect(deckProblems(LEGAL)).toEqual([]);
-    expect(isDeckValid(LEGAL)).toBe(true);
+    expect(deckProblems(LEGAL, "brass")).toEqual([]);
+    expect(isDeckValid(LEGAL, "brass")).toBe(true);
   });
 
   it("needs exactly 15 cards", () => {
-    expect(deckProblems(LEGAL.slice(0, 13))).toEqual([
+    expect(deckProblems(LEGAL.slice(0, 13), "brass")).toEqual([
       "Needs 15 cards (has 13)",
     ]);
-    expect(deckProblems([])).toEqual(["Needs 15 cards (has 0)"]);
-    expect(deckProblems([...LEGAL, "barrage"])).toEqual([
+    expect(deckProblems([], "brass")).toEqual(["Needs 15 cards (has 0)"]);
+    expect(deckProblems([...LEGAL, "flare"], "brass")).toEqual([
       "Only 15 cards: remove 1 (has 16)",
     ]);
   });
 
   it("allows at most 2 of any card, named in the plural", () => {
-    const three = [...LEGAL.slice(0, 14), "lancer"] as CardId[];
-    expect(deckProblems(three)).toEqual(["Max 2 Lancers"]);
-    const decoys = [...LEGAL.slice(0, 12), ...copies(3, "artillery")];
-    expect(deckProblems(decoys)).toContain("Max 2 Artillery");
+    const three = [...LEGAL.slice(0, 14), "bulwark"] as CardId[];
+    expect(deckProblems(three, "brass")).toEqual(["Max 2 Bulwarks"]);
+    const guns = [...LEGAL.slice(0, 12), ...copies(3, "artillery")];
+    expect(deckProblems(guns, "brass")).toContain("Max 2 Artillery");
   });
 
-  it("allows 2 doctrines, Neutral free, and names the smallest to drop", () => {
-    // Assault 6, Siege 5, Shadow 2: drop Shadow or Siege.
+  it("holds one faction plus Neutral", () => {
+    // Neutral cards go in any faction's deck.
+    for (const faction of FACTION_IDS) {
+      expect(offFaction(LEGAL, faction).every((id) => !isNeutral(id))).toBe(
+        true
+      );
+    }
+    // The same deck is no Rattlers deck: its Brass cards are strangers.
+    expect(isDeckValid(LEGAL, "rattlers")).toBe(false);
+    expect(offFaction(LEGAL, "rattlers")).toEqual([
+      "artillery",
+      "bulwark",
+      "mortar",
+      "barrage",
+    ]);
+  });
+
+  it("names the off-faction cards, each once", () => {
     const mixed: CardId[] = [
-      ...LEGAL.slice(0, 6),
-      ...copies(2, "brawler"),
-      ...copies(2, "artillery"),
-      ...copies(2, "spotter"),
-      ...copies(1, "barrage"),
+      ...LEGAL.slice(0, 11),
       ...copies(2, "stalker"),
+      ...copies(2, "scout"),
     ];
     expect(mixed).toHaveLength(15);
-    expect(doctrinesOf(mixed)).toEqual(["assault", "shadow", "siege"]);
-    expect(deckProblems(mixed)).toEqual([
-      "Only 2 doctrines: remove Shadow or Siege",
+    expect(deckProblems(mixed, "brass")).toEqual([
+      "Not Brass Legion cards: remove Scouts and Stalkers",
     ]);
-    // Neutral cards never count.
-    expect(doctrinesOf(copies(2, "brawler"))).toEqual([]);
+    expect(deckProblems([...LEGAL.slice(0, 14), "emp"], "brass")).toEqual([
+      "Not Brass Legion cards: remove EMPs",
+    ]);
   });
 
   it("lists every problem at once, size first", () => {
@@ -73,37 +93,41 @@ describe("deck rules", () => {
       ...copies(1, "stalker"),
       ...copies(1, "artillery"),
     ];
-    expect(deckProblems(bad)).toEqual([
+    expect(deckProblems(bad, "rattlers")).toEqual([
       "Needs 15 cards (has 5)",
       "Max 2 Scouts",
-      "Only 2 doctrines: remove Shadow or Siege",
+      "Not Red Rattlers cards: remove Stalkers and Artillery",
     ]);
   });
 
   it("counts unknown cards as a problem, never as cards", () => {
     const junk = [...LEGAL.slice(0, 14), "torpedo"] as unknown as CardId[];
-    expect(deckProblems(junk)).toEqual([
+    expect(deckProblems(junk, "brass")).toEqual([
       "Unknown cards: 1",
       "Needs 15 cards (has 14)",
     ]);
   });
 
-  it("adds a card only under the size and copy limits", () => {
-    expect(canAdd(LEGAL.slice(0, 14), "barrage")).toBe(true);
-    expect(canAdd(LEGAL, "dronebay")).toBe(false);
-    expect(canAdd(copies(2, "scout"), "scout")).toBe(false);
-    // A third doctrine may go in; the builder lists it as a problem.
-    expect(canAdd(LEGAL.slice(0, 14), "stalker")).toBe(true);
+  it("adds a card only under the size and copy limits, from the pool", () => {
+    expect(canAdd(LEGAL.slice(0, 14), "flare", "brass")).toBe(true);
+    expect(canAdd(LEGAL, "militia", "brass")).toBe(false);
+    expect(canAdd(copies(2, "scout"), "scout", "rattlers")).toBe(false);
+    // Neutral cards in any deck; another faction's card never.
+    for (const faction of FACTION_IDS) {
+      expect(canAdd([], "brawler", faction)).toBe(true);
+    }
+    expect(canAdd(LEGAL.slice(0, 14), "stalker", "brass")).toBe(false);
+    expect(canAdd([], "stalker", "quiet")).toBe(true);
   });
 
   it("counts copies, the curve and the deck order", () => {
-    expect(copiesOf(LEGAL, "scout")).toBe(2);
+    expect(copiesOf(LEGAL, "bulwark")).toBe(2);
     expect(copiesOf(LEGAL, "decoy")).toBe(0);
     // Costs 0, 1, 2, 3, 4, 5+.
-    expect(manaCurve(LEGAL)).toEqual([0, 2, 6, 5, 0, 2]);
+    expect(manaCurve(LEGAL)).toEqual([0, 3, 6, 4, 0, 2]);
     expect(manaCurve(LEGAL).reduce((a, b) => a + b, 0)).toBe(15);
     const sorted = sortedCards(LEGAL);
-    expect(sorted[0]).toBe("scout");
+    expect(sorted[0]).toBe("flare");
     expect(sorted[sorted.length - 1]).toBe("artillery");
   });
 
@@ -113,32 +137,42 @@ describe("deck rules", () => {
     }
     expect(pluralName("decoy")).toBe("Holo Decoys");
     expect(pluralName("artillery")).toBe("Artillery");
+    expect(pluralName("militia")).toBe("Militia");
   });
 });
 
 describe("preset decks", () => {
-  it("are four legal decks with names", () => {
+  it("are four legal decks with names, one per faction", () => {
     expect(PRESET_DECKS).toHaveLength(4);
+    expect(PRESET_DECKS.map((p) => p.faction)).toEqual(FACTION_IDS);
     for (const preset of PRESET_DECKS) {
       expect({
         name: preset.name,
-        problems: deckProblems(preset.cards),
+        problems: deckProblems(preset.cards, preset.faction),
       }).toEqual({ name: preset.name, problems: [] });
+      expect(STARTER_BY_FACTION[preset.faction]).toBe(preset);
     }
   });
 
-  it("each lean on their own doctrines", () => {
+  it("each lean on their own faction's cards", () => {
     expect(PRESET_DECKS.map((p) => p.name)).toEqual([
-      "Vanguard",
-      "Blitz",
-      "Ghost Ops",
-      "Long Guns",
+      "Iron Line",
+      "Rattle Rush",
+      "Still Water",
+      "Long Watch",
     ]);
-    expect(PRESET_DECKS.map((p) => doctrinesOf(p.cards))).toEqual([
-      ["assault", "shadow"],
-      ["assault", "siege"],
-      ["assault", "shadow"],
-      ["assault", "siege"],
+    for (const preset of PRESET_DECKS) {
+      const own = preset.cards.filter((id) => factionOf(id) === preset.faction);
+      expect(own.length).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it("fill a new player's three slots with three factions", () => {
+    expect(STARTER_DECKS.map((p) => p.name)).toEqual([
+      "Rattle Rush",
+      "Iron Line",
+      "Still Water",
     ]);
+    expect(new Set(STARTER_DECKS.map((p) => p.faction)).size).toBe(3);
   });
 });

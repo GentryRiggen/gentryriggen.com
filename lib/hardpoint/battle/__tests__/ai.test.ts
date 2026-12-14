@@ -1,32 +1,35 @@
 import { chooseAction, predictAttack } from "../ai";
-import { UNITS } from "../cards";
+import { UNITS, UNIT_IDS } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
-import type { BattleState, CardId, Mech, UnitId } from "../types";
+import type { BattleState, CardId, FactionId, Mech, UnitId } from "../types";
 import { isHidden, publicView } from "../view";
 import { aiBot } from "../testing/bots";
 import { battle, mech } from "../testing/fixtures";
 
 /**
- * The same battle with every face-down player mech and card swapped, and
- * every unseen Stalker moved to another empty slot (or gone).
+ * The same battle with every face-down player mech and card swapped for
+ * another of its cost, and every unseen Stalker or Shade moved to another
+ * empty slot (or gone).
  */
 function swapHidden(state: BattleState): BattleState {
   const swap: Partial<Record<UnitId, UnitId>> = {
     scout: "decoy",
-    decoy: "scout",
+    decoy: "picket",
+    picket: "militia",
+    militia: "scout",
     brawler: "lancer",
     lancer: "brawler",
-    stalker: "spotter",
-    spotter: "stalker",
+    // A face-down Strider looks like a Spotter (all of them cost 2).
+    strider: "spotter",
+    bulwark: "mortar",
+    mortar: "bulwark",
   };
   const copy = JSON.parse(JSON.stringify(state)) as BattleState;
   const player = copy.sides.player;
   const board = player.board.map((m: Mech | null) => {
     if (!m || m.revealed) return m;
-    // A Stalker isn't face-down, it's unseen: moved below instead.
-    if (m.unit === "stalker" || m.unit === "spotter") return m;
-    // A face-down Strider looks like a Spotter (both cost 2).
-    const unit = m.unit === "strider" ? "spotter" : (swap[m.unit] ?? m.unit);
+    // A Stalker or a Shade isn't face-down, it's unseen: moved below.
+    const unit = swap[m.unit] ?? m.unit;
     return {
       ...m,
       unit,
@@ -36,13 +39,13 @@ function swapHidden(state: BattleState): BattleState {
     };
   });
   const unseen = board.flatMap((m, i) =>
-    m && m.unit === "stalker" && !m.revealed ? [i] : []
+    m && UNITS[m.unit].stealth && !m.revealed ? [i] : []
   );
   for (const from of unseen) {
-    const stalker = board[from];
+    const stealthy = board[from];
     board[from] = null;
     const to = board.findIndex((m, i) => !m && i !== from);
-    if (to >= 0 && (to + from) % 2 === 0) board[to] = stalker;
+    if (to >= 0 && (to + from) % 2 === 0) board[to] = stealthy;
   }
   player.board = board;
   // The hand swaps orders for other orders, and mechs for orders too.
@@ -53,7 +56,9 @@ function swapHidden(state: BattleState): BattleState {
     emp: "barrage",
     barrage: "emp",
     fieldRepair: "overcharge",
-    overcharge: "fieldRepair",
+    overcharge: "flare",
+    flare: "fieldRepair",
+    shade: "militia",
   };
   player.hand = player.hand.map((c) => ({
     ...c,
@@ -85,7 +90,7 @@ const MIXED: CardId[] = [
   "strider",
 ];
 
-/** A deck with every order in it, for both sides (0.9.0). */
+/** A deck with every order in it, for both sides (0.9.0, Flare 0.14.0). */
 const ORDERED: CardId[] = [
   "scout",
   "scout",
@@ -99,6 +104,29 @@ const ORDERED: CardId[] = [
   "fieldRepair",
   "overcharge",
   "barrage",
+  "flare",
+];
+
+/**
+ * The 0.14.0 mechs, Striders to step about and Shades to hide. Mostly the
+ * Quiet's, so the side that plays it fades (0.14.0).
+ */
+const STEPPERS: CardId[] = [
+  "strider",
+  "strider",
+  "strider",
+  "strider",
+  "shade",
+  "shade",
+  "stalker",
+  "decoy",
+  "decoy",
+  "militia",
+  "picket",
+  "bulwark",
+  "mortar",
+  "brawler",
+  "flare",
 ];
 
 describe("publicView", () => {
@@ -131,42 +159,55 @@ describe("AI", () => {
     let moves = 0;
     let hiddenMoves = 0;
     let orders = 0;
-    for (let seed = 1; seed <= 80; seed += 1) {
-      // A third of the games bring Stalkers, Spotters and Drone Bays, and
-      // a third every order.
-      const decks = [undefined, MIXED, ORDERED][seed % 3];
+    let fades = 0;
+    let fadedChecks = 0;
+    for (let seed = 1; seed <= 120; seed += 1) {
+      // Every fourth game brings Stalkers, Spotters and Drone Bays, every
+      // fourth every order, and every fourth Striders, Shades and Fade.
+      const decks = [undefined, MIXED, ORDERED, STEPPERS][seed % 4];
       let s = newBattle(
         seed,
         decks && { decks: { player: decks, enemy: decks } }
       );
       while (!s.winner && s.round <= 12) {
+        const action = aiBot(s);
+        const mover =
+          action.type === "move" && s.sides[s.active].board[action.from];
+        if (mover) {
+          moves += 1;
+          if (!mover.revealed) hiddenMoves += 1;
+        }
         if (s.active === "enemy") {
-          const real = aiBot(s);
-          expect(aiBot(swapHidden(s))).toEqual(real);
+          expect(aiBot(swapHidden(s))).toEqual(action);
           checked += 1;
-          if (s.sides.player.board.some((m) => m?.unit === "stalker")) {
+          if (s.sides.player.board.some((m) => m && UNITS[m.unit].stealth)) {
             withStalker += 1;
           }
-          if (real.type === "order") orders += 1;
-          s = apply(s, real).state;
-        } else {
-          const action = aiBot(s);
-          const mover =
-            action.type === "move" && s.sides.player.board[action.from];
-          if (mover) {
-            moves += 1;
-            if (!mover.revealed) hiddenMoves += 1;
+          // A mech that faded: its owner's view still knows it.
+          if (
+            s.sides.player.board.some(
+              (m) =>
+                m && !m.revealed && !UNITS[m.unit].stealth && m.hull < m.maxHull
+            )
+          ) {
+            fadedChecks += 1;
           }
-          s = apply(s, action).state;
+          if (action.type === "order") orders += 1;
         }
+        const r = apply(s, action);
+        fades += r.events.filter((e) => e.type === "fade").length;
+        s = r.state;
       }
     }
     expect(checked).toBeGreaterThan(400);
     expect(withStalker).toBeGreaterThan(50);
-    // The player's Striders stepped about, face-down ones too.
+    // Striders stepped about, face-down ones too.
     expect(moves).toBeGreaterThan(20);
     expect(hiddenMoves).toBeGreaterThan(0);
     expect(orders).toBeGreaterThan(20);
+    // Quiet mechs went face-down again, some of them hurt (0.14.0).
+    expect(fades).toBeGreaterThan(50);
+    expect(fadedChecks).toBeGreaterThan(10);
   });
 
   it("takes lethal when it can", () => {
@@ -231,16 +272,41 @@ describe("AI", () => {
 });
 
 describe("predictAttack on a face-down 2", () => {
-  it("weighs a Spotter and a Strider alike (a Stalker is never face-down)", () => {
-    const s = battle(
-      { 0: mech("lancer", { revealed: true }) },
-      { 0: mech("strider") }
+  const facedown2 = (enemy: FactionId | null) =>
+    predictAttack(
+      publicView(
+        battle(
+          { 0: mech("lancer", { revealed: true }) },
+          { 0: mech("strider") },
+          "player",
+          { enemy }
+        ),
+        "player"
+      ),
+      0,
+      { kind: "mech", slot: 0 }
     );
-    const outcomes = predictAttack(publicView(s, "player"), 0, {
-      kind: "mech",
-      slot: 0,
-    });
-    expect(outcomes.map((o) => o.unit)).toEqual(["spotter", "strider"]);
-    expect(outcomes.every((o) => o.destroyed && o.weight === 0.5)).toBe(true);
+
+  it("weighs every cost-2 mech alike (a Stalker is never face-down)", () => {
+    const outcomes = facedown2(null);
+    expect(outcomes.map((o) => o.unit)).toEqual(
+      UNIT_IDS.filter((id) => UNITS[id].cost === 2 && !UNITS[id].stealth)
+    );
+    expect(outcomes.map((o) => o.unit)).not.toContain("stalker");
+    expect(
+      outcomes.every((o) => o.destroyed && o.weight === 1 / outcomes.length)
+    ).toBe(true);
+  });
+
+  it("weighs only the cards their faction could field (0.14.0)", () => {
+    expect(facedown2("rattlers").map((o) => [o.unit, o.weight])).toEqual([
+      ["strider", 1],
+    ]);
+    expect(facedown2("overwatch").map((o) => o.unit)).toEqual(["spotter"]);
+    expect(
+      facedown2("brass")
+        .map((o) => o.unit)
+        .sort()
+    ).toEqual(["bulwark", "mortar"]);
   });
 });

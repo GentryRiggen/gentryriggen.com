@@ -6,7 +6,7 @@ import {
   isUnit,
   reachableSlots,
 } from "../cards";
-import { BLITZ } from "../../deck/presets";
+import { RATTLE_RUSH } from "../../deck/presets";
 import { apply, legalActions, newBattle } from "../engine";
 import { mulberry32, shuffle } from "../rng";
 import type { Action, BattleState, SlotIndex } from "../types";
@@ -56,8 +56,8 @@ describe("setup", () => {
   it("dealing uids leaves the shuffle alone", () => {
     // The deck order is the seed's own shuffle, as before uids had a stream.
     const random = mulberry32(7);
-    const player = shuffle(BLITZ.cards, random);
-    const enemy = shuffle(BLITZ.cards, random);
+    const player = shuffle(RATTLE_RUSH.cards, random);
+    const enemy = shuffle(RATTLE_RUSH.cards, random);
     const s = newBattle(7);
     const order = (side: "player" | "enemy") =>
       [...s.sides[side].hand, ...s.sides[side].deck].map((c) => c.unit);
@@ -125,7 +125,8 @@ describe("setup", () => {
 
 describe("deploy", () => {
   it("goes into an empty own slot, costs power and starts face-down", () => {
-    const s = newBattle(11);
+    // No factions: Hot Start would let a cheap mech fire at once.
+    const s = newBattle(11, { factions: { player: null, enemy: null } });
     const card = s.sides.player.hand.find(
       (c) => isUnit(c.unit) && costOf(c.unit) <= 2
     )!;
@@ -266,7 +267,7 @@ describe("bombard", () => {
 describe("combat", () => {
   it("damage persists; hull 0 is destroyed", () => {
     const s = battle(
-      { 0: mech("scout"), 3: mech("scout") },
+      { 0: mech("scout", { atk: 2 }), 3: mech("scout", { atk: 2 }) },
       {
         0: mech("artillery"),
       }
@@ -304,7 +305,9 @@ describe("combat", () => {
       "hit",
       "destroy",
     ]);
-    expect(state.sides.enemy.board[0]?.hull).toBe(2);
+    expect(state.sides.enemy.board[0]?.hull).toBe(
+      UNITS.brawler.hull - UNITS.scout.atk
+    );
     expect(state.sides.player.board[0]).toBeNull();
   });
 
@@ -319,7 +322,7 @@ describe("combat", () => {
       target: { kind: "mech", slot: 0 },
     });
     expect(events.some((e) => e.type === "returnFire")).toBe(false);
-    expect(state.sides.player.board[3]?.hull).toBe(2);
+    expect(state.sides.player.board[3]?.hull).toBe(UNITS.lancer.hull);
   });
 
   it("no return fire from a destroyed defender or a Decoy", () => {
@@ -422,7 +425,7 @@ describe("card instances", () => {
       target: { kind: "mech", slot: 0 },
     });
     expect(r.state.sides.enemy.board[0]?.hull).toBe(3);
-    expect(r.state.sides.player.board[0]?.hull).toBe(1);
+    expect(r.state.sides.player.board[0]?.hull).toBe(UNITS.scout.hull - 1);
   });
 
   it("takes both decks from the options; both Walkers start full", () => {

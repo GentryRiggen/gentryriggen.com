@@ -1,5 +1,12 @@
 import { chooseAction } from "../ai";
-import { ORDERS, ORDER_IDS, ORDER_RULES, isOrder, isUnit } from "../cards";
+import {
+  ORDERS,
+  ORDER_IDS,
+  ORDER_RULES,
+  UNITS,
+  isOrder,
+  isUnit,
+} from "../cards";
 import { apply, isLegal, legalActions, orderTargets } from "../engine";
 import { battle, card, mech } from "../testing/fixtures";
 import type { Action, BattleState, OrderId, OrderTarget, Side } from "../types";
@@ -41,6 +48,7 @@ describe("orders: the cards", () => {
       "fieldRepair",
       "overcharge",
       "barrage",
+      "flare",
     ]);
     for (const id of ORDER_IDS) {
       expect(isOrder(id)).toBe(true);
@@ -52,6 +60,7 @@ describe("orders: the cards", () => {
     expect(ORDERS.fieldRepair.cost).toBe(2);
     expect(ORDERS.overcharge.cost).toBe(1);
     expect(ORDERS.barrage.cost).toBe(3);
+    expect(ORDERS.flare.cost).toBe(1);
   });
 
   it("can't be deployed, and need the power", () => {
@@ -151,7 +160,8 @@ describe("Barrage", () => {
       revealed: true,
       hull: 4 - ORDER_RULES.barrageDamage,
     });
-    expect(enemy[1]!.hull).toBe(2);
+    // Lane 1 is untouched.
+    expect(enemy[1]!.hull).toBe(UNITS.scout.hull);
     expect(state.sides.enemy.lost).toBe(1);
     expect(events.filter((e) => e.type === "hit")).toHaveLength(2);
   });
@@ -184,7 +194,12 @@ describe("EMP", () => {
 
   it("jams it: no hitting back now, no attacks or steps on its next turn", () => {
     const s = empState();
-    s.sides.enemy.board[0] = mech("strider", { revealed: true });
+    // Tough enough to live through the Scout's shot.
+    s.sides.enemy.board[0] = mech("strider", {
+      revealed: true,
+      hull: 9,
+      maxHull: 9,
+    });
     let state = apply(s, order(900, at(0))).state;
     expect(state.sides.enemy.board[0]!.jammed).toBe(true);
     // Our Scout hits it and takes nothing back.
@@ -194,7 +209,7 @@ describe("EMP", () => {
       target: { kind: "mech", slot: 0 },
     });
     expect(hit.events.some((e) => e.type === "returnFire")).toBe(false);
-    expect(hit.state.sides.player.board[0]!.hull).toBe(2);
+    expect(hit.state.sides.player.board[0]!.hull).toBe(UNITS.scout.hull);
     state = apply(hit.state, { type: "end" }).state;
     // Their turn: the jammed Strider can't fire or step.
     const theirs = legalActions(state);
@@ -231,7 +246,7 @@ describe("Field Repair", () => {
     expect(state.sides.player.board[0]!.hull).toBe(1 + ORDER_RULES.repairMech);
     expect(events[1]).toMatchObject({ type: "repair", amount: 4, hull: 5 });
     const small = apply(state, order(901, at(1))).state;
-    expect(small.sides.player.board[1]!.hull).toBe(2);
+    expect(small.sides.player.board[1]!.hull).toBe(UNITS.scout.hull);
   });
 
   it("mends 3 on your Walker, never past its max", () => {
@@ -249,7 +264,7 @@ describe("Field Repair", () => {
 });
 
 describe("Overcharge", () => {
-  it("adds 2 to a ready mech's next shot this turn only", () => {
+  it("adds to a ready mech's next shot this turn only", () => {
     const s = holding(battle({ 0: mech("scout") }), ["overcharge"]);
     const state = apply(s, order(900, at(0))).state;
     expect(state.sides.player.board[0]!.boost).toBe(ORDER_RULES.overchargeAtk);
@@ -260,10 +275,15 @@ describe("Overcharge", () => {
       target: { kind: "walker" },
     });
     expect(events.find((e) => e.type === "attack")).toMatchObject({
-      damage: 2 + ORDER_RULES.overchargeAtk,
+      damage: UNITS.scout.atk + ORDER_RULES.overchargeAtk,
     });
-    expect(after.sides.enemy.walker).toBe(walker - 4);
-    expect(after.sides.player.board[0]).toMatchObject({ boost: 0, atk: 2 });
+    expect(after.sides.enemy.walker).toBe(
+      walker - UNITS.scout.atk - ORDER_RULES.overchargeAtk
+    );
+    expect(after.sides.player.board[0]).toMatchObject({
+      boost: 0,
+      atk: UNITS.scout.atk,
+    });
   });
 
   it("aims only at a ready mech, and fades at the end of the turn", () => {

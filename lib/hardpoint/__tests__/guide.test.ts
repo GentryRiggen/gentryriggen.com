@@ -7,16 +7,20 @@ import {
   UNITS,
   UNIT_IDS,
   type Pattern,
-  doctrineOf,
+  costOf,
+  factionOf,
 } from "../battle/cards";
+import { FACTIONS, FACTION_IDS, TRAIT_RULES } from "../battle/factions";
 import {
   GUIDE_NUMBERS,
   ORDER_AIM_LINE,
   orderGuides,
   cloakedCosts,
   cloakedLine,
-  doctrineGuides,
+  cloakedOptions,
+  factionGuides,
   legsLine,
+  neutralCards,
   reachLine,
   stealthUnits,
   unitGuides,
@@ -55,18 +59,24 @@ describe("the How to play guide", () => {
         .sort();
     expect(by("lane")).toEqual([
       "brawler",
+      "bulwark",
       "lancer",
+      "militia",
+      "picket",
       "scout",
+      "shade",
       "spotter",
       "stalker",
       "strider",
     ]);
-    expect(by("any")).toEqual(["artillery", "dronebay"]);
+    expect(by("any")).toEqual(["artillery", "dronebay", "mortar"]);
     expect(by("never")).toEqual(["decoy"]);
     expect(unitTag("artillery")).toBe("ANY LANE");
     expect(unitTag("dronebay")).toBe("ANY REVEALED");
     expect(unitTag("stalker")).toBe("HIDDEN");
     expect(unitTag("stalker", true)).toBe("FOUND");
+    expect(unitTag("shade")).toBe("HIDDEN");
+    expect(unitTag("mortar")).toBe("ANY LANE");
     expect(unitTag("lancer")).toBeNull();
   });
 
@@ -82,13 +92,24 @@ describe("the How to play guide", () => {
     expect(reachLine(UNITS.dronebay.pattern)).toBe(
       "Any lane: any revealed enemy mech, front or back, even past a guard. Nothing can hit back. Can't fire at the Walker."
     );
-    expect(stealthUnits()).toEqual(["stalker"]);
+    expect(stealthUnits()).toEqual(["stalker", "shade"]);
+    expect(unitNotes("shade")[0]).toMatch(
+      /^Hidden: the enemy sees an empty slot/
+    );
+    expect(unitNotes("mortar")).toEqual(["Back row only."]);
+    expect(reachLine(UNITS.mortar.pattern)).toBe(
+      "Any lane: the front row only."
+    );
+    expect(reachLine(UNITS.picket.pattern)).toBe(
+      "Its own lane only: the front, or the back when the front is empty. Nothing can hit back."
+    );
   });
 
   it("words every reach shape plainly", () => {
     const base: Pattern = {
       lanes: "own",
       ignoresGuard: false,
+      frontOnly: false,
       revealedOnly: false,
       bombards: true,
       remote: false,
@@ -106,23 +127,37 @@ describe("the How to play guide", () => {
     expect(reachLine({ ...base, lanes: "any", ignoresGuard: true })).toMatch(
       /^Any lane.*past a guard/
     );
+    expect(reachLine({ ...base, lanes: "any", frontOnly: true })).toBe(
+      "Any lane: the front row only."
+    );
   });
 
   it("names what a cloaked card could be from its cost", () => {
-    expect(cloakedCosts()).toEqual([1, 2, 3, 4, 6]);
-    // A Stalker never shows a card: a face-down 2 is a Spotter or a Strider.
-    expect(cloakedLine(2)).toMatch(/^Cloaked: a Spotter or a Strider\./);
+    expect(cloakedCosts()).toEqual([1, 2, 3, 4, 5]);
+    // A Stalker never shows a card, nor a Shade.
+    expect(cloakedLine(2)).toMatch(
+      /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar\./
+    );
     expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay\./);
-    expect(cloakedLine(1)).toMatch(/^Cloaked: a Scout or a Holo Decoy\./);
     expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
-    expect(cloakedLine(6)).toMatch(/^Cloaked: an Artillery\./);
+    expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
+  });
+
+  it("narrows a cloaked card to its side's faction and Neutral (0.14.0)", () => {
+    expect(cloakedLine(2, "rattlers")).toMatch(/^Cloaked: a Strider\./);
+    expect(cloakedOptions(1, "quiet")).toBe("a Holo Decoy or a Militia");
+    expect(cloakedOptions(1, "overwatch")).toBe("a Militia or a Picket");
+    // The Quiet's 3 is a Shade (unseen) or a Brawler: a card back is a Brawler.
+    expect(cloakedOptions(3, "quiet")).toBe("a Brawler");
+    expect(cloakedOptions(2, "brass")).toBe("a Bulwark or a Mortar");
   });
 
   it("quotes the rules' own numbers", () => {
     expect(GUIDE_NUMBERS).toEqual({
       deckSize: DECK_RULES.size,
       maxCopies: DECK_RULES.maxCopies,
-      maxDoctrines: DECK_RULES.maxDoctrines,
+      watchtowerGun: TRAIT_RULES.watchtowerGun,
+      hotStartCost: TRAIT_RULES.hotStartCost,
       walkerHull: RULES.walkerHull,
       startPower: RULES.startPower,
       maxPower: RULES.maxPower,
@@ -162,25 +197,49 @@ describe("the guide's orders", () => {
   });
 });
 
-describe("the guide's doctrines", () => {
-  it("lists every card once, under its own doctrine", () => {
-    const guides = doctrineGuides();
+describe("the guide's factions", () => {
+  it("lists every card once, under its own faction or Neutral", () => {
+    const guides = factionGuides();
     expect(guides.map((g) => g.name)).toEqual([
-      "Assault",
-      "Shadow",
-      "Siege",
-      "Neutral",
+      "Brass Legion",
+      "Red Rattlers",
+      "The Quiet",
+      "Overwatch",
     ]);
-    const all = guides.flatMap((g) => g.cards);
+    const all = [...guides.flatMap((g) => g.cards), ...neutralCards()];
     expect([...all].sort()).toEqual([...CARD_IDS].sort());
     for (const g of guides) {
-      expect(g.cards.every((c) => doctrineOf(c) === g.id)).toBe(true);
+      expect(g.cards.every((c) => factionOf(c) === g.id)).toBe(true);
+      expect(g).toMatchObject(FACTIONS[g.id]);
     }
-    expect(guides[0].cards).toEqual([
+    expect(guides[1].cards).toEqual([
       "overcharge",
       "scout",
       "strider",
       "lancer",
     ]);
+  });
+
+  it("shares the Neutral cards, cheapest first", () => {
+    const neutral = neutralCards();
+    expect([...neutral].sort()).toEqual([
+      "brawler",
+      "fieldRepair",
+      "flare",
+      "militia",
+    ]);
+    const costs = neutral.map(costOf);
+    expect(costs).toEqual([...costs].sort((a, b) => a - b));
+  });
+
+  it("gives each faction one trait in one plain line", () => {
+    const traits = FACTION_IDS.map((id) => FACTIONS[id].trait);
+    expect(new Set(traits).size).toBe(4);
+    expect(FACTIONS.overwatch.traitRule).toContain(
+      String(TRAIT_RULES.watchtowerGun)
+    );
+    expect(FACTIONS.rattlers.traitRule).toContain(
+      String(TRAIT_RULES.hotStartCost)
+    );
   });
 });

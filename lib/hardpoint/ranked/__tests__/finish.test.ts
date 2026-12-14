@@ -9,7 +9,14 @@ function inBattle(mode: "ranked" | "practice"): SaveData {
   return {
     ...save,
     ranked: { ...rankedAt(RANK.private), stars: 3 },
-    match: startMatch(5, "brix", 1, save.decks[1].cards, mode),
+    match: startMatch(
+      5,
+      "brix",
+      1,
+      save.decks[1].cards,
+      save.decks[1].faction,
+      mode
+    ),
   };
 }
 

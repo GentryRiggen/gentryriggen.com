@@ -1,0 +1,390 @@
+{
+  "v": 1,
+  "schema": 7,
+  "settings": {
+    "isQuickEnemy": true,
+    "seenHowTo": true,
+    "isChatterOn": false
+  },
+  "stats": {
+    "wins": 16,
+    "losses": 11,
+    "runsStarted": 4,
+    "runsWon": 0
+  },
+  "decks": [
+    {
+      "name": "Vanguard",
+      "cards": [
+        "scout",
+        "scout",
+        "strider",
+        "strider",
+        "lancer",
+        "lancer",
+        "overcharge",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "stalker",
+        "stalker",
+        "emp",
+        "scan"
+      ],
+      "record": {
+        "won": 9,
+        "lost": 4
+      }
+    },
+    {
+      "name": "Ghost Ops",
+      "cards": [
+        "stalker",
+        "stalker",
+        "decoy",
+        "emp",
+        "emp",
+        "scan",
+        "scan",
+        "lancer",
+        "lancer",
+        "strider",
+        "strider",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair"
+      ],
+      "record": {
+        "won": 5,
+        "lost": 6
+      }
+    },
+    {
+      "name": "Long Guns",
+      "cards": [
+        "artillery",
+        "dronebay",
+        "spotter",
+        "barrage",
+        "barrage",
+        "lancer",
+        "lancer",
+        "strider",
+        "strider",
+        "overcharge",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "fieldRepair"
+      ],
+      "record": {
+        "won": 2,
+        "lost": 1
+      }
+    }
+  ],
+  "selectedDeck": 1,
+  "vs": {
+    "brix": {
+      "won": 6,
+      "lost": 1
+    },
+    "okoro": {
+      "won": 4,
+      "lost": 3
+    },
+    "rook": {
+      "won": 3,
+      "lost": 4
+    },
+    "harrow": {
+      "won": 2,
+      "lost": 2
+    },
+    "varga": {
+      "won": 1,
+      "lost": 1
+    },
+    "kessra": {
+      "won": 0,
+      "lost": 0
+    }
+  },
+  "legacyBestRow": {
+    "won": false,
+    "rows": 4,
+    "battlesWon": 3,
+    "mechsDestroyed": 14
+  },
+  "ranked": {
+    "rank": 4,
+    "stars": 2,
+    "streak": 2,
+    "warlordWins": 0,
+    "bestRank": 5,
+    "record": {
+      "won": 12,
+      "lost": 7
+    },
+    "doctrines": ["assault", "shadow", "siege"]
+  },
+  "match": {
+    "commander": "rook",
+    "slot": 1,
+    "mode": "ranked",
+    "decks": {
+      "player": [
+        "stalker",
+        "stalker",
+        "decoy",
+        "emp",
+        "emp",
+        "scan",
+        "scan",
+        "lancer",
+        "lancer",
+        "strider",
+        "strider",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair"
+      ],
+      "enemy": [
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "fieldRepair",
+        "spotter",
+        "spotter",
+        "barrage",
+        "barrage",
+        "scout",
+        "scout",
+        "strider",
+        "strider",
+        "lancer",
+        "lancer",
+        "overcharge"
+      ]
+    },
+    "battle": {
+      "seed": 31337,
+      "round": 4,
+      "active": "player",
+      "winner": null,
+      "sides": {
+        "player": {
+          "walker": 15,
+          "walkerMax": 20,
+          "power": 5,
+          "maxPower": 5,
+          "turnsTaken": 4,
+          "deck": [
+            {
+              "uid": 3,
+              "unit": "fieldRepair"
+            },
+            {
+              "uid": 20,
+              "unit": "stalker"
+            },
+            {
+              "uid": 22,
+              "unit": "stalker"
+            },
+            {
+              "uid": 26,
+              "unit": "scan"
+            },
+            {
+              "uid": 6,
+              "unit": "strider"
+            },
+            {
+              "uid": 11,
+              "unit": "lancer"
+            },
+            {
+              "uid": 10,
+              "unit": "decoy"
+            },
+            {
+              "uid": 2,
+              "unit": "strider"
+            }
+          ],
+          "hand": [
+            {
+              "uid": 14,
+              "unit": "overcharge"
+            },
+            {
+              "uid": 15,
+              "unit": "emp"
+            },
+            {
+              "uid": 8,
+              "unit": "brawler"
+            }
+          ],
+          "board": [
+            null,
+            {
+              "uid": 9,
+              "unit": "brawler",
+              "atk": 3,
+              "maxHull": 4,
+              "hull": 3,
+              "revealed": true,
+              "deployedThisTurn": false,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            null,
+            null,
+            {
+              "uid": 1,
+              "unit": "lancer",
+              "atk": 4,
+              "maxHull": 2,
+              "hull": 2,
+              "revealed": false,
+              "deployedThisTurn": false,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            null
+          ],
+          "fatigue": 2,
+          "gunUsed": false,
+          "lost": 0,
+          "discard": [
+            {
+              "uid": 21,
+              "unit": "scan"
+            },
+            {
+              "uid": 27,
+              "unit": "emp"
+            }
+          ]
+        },
+        "enemy": {
+          "walker": 17,
+          "walkerMax": 20,
+          "power": 1,
+          "maxPower": 4,
+          "turnsTaken": 3,
+          "deck": [
+            {
+              "uid": 17,
+              "unit": "spotter"
+            },
+            {
+              "uid": 12,
+              "unit": "strider"
+            },
+            {
+              "uid": 4,
+              "unit": "barrage"
+            },
+            {
+              "uid": 30,
+              "unit": "scout"
+            },
+            {
+              "uid": 25,
+              "unit": "scout"
+            },
+            {
+              "uid": 18,
+              "unit": "lancer"
+            },
+            {
+              "uid": 29,
+              "unit": "barrage"
+            },
+            {
+              "uid": 19,
+              "unit": "lancer"
+            },
+            {
+              "uid": 28,
+              "unit": "spotter"
+            }
+          ],
+          "hand": [
+            {
+              "uid": 16,
+              "unit": "fieldRepair"
+            },
+            {
+              "uid": 23,
+              "unit": "overcharge"
+            },
+            {
+              "uid": 13,
+              "unit": "fieldRepair"
+            }
+          ],
+          "board": [
+            {
+              "uid": 24,
+              "unit": "brawler",
+              "atk": 3,
+              "maxHull": 4,
+              "hull": 3,
+              "revealed": true,
+              "deployedThisTurn": false,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            {
+              "uid": 7,
+              "unit": "brawler",
+              "atk": 3,
+              "maxHull": 4,
+              "hull": 4,
+              "revealed": false,
+              "deployedThisTurn": true,
+              "hasAttacked": false,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            {
+              "uid": 5,
+              "unit": "strider",
+              "atk": 2,
+              "maxHull": 3,
+              "hull": 3,
+              "revealed": true,
+              "deployedThisTurn": false,
+              "hasAttacked": true,
+              "hasMoved": false,
+              "jammed": false,
+              "boost": 0
+            },
+            null,
+            null,
+            null
+          ],
+          "fatigue": 2,
+          "gunUsed": true,
+          "lost": 0,
+          "discard": []
+        }
+      }
+    }
+  }
+}
