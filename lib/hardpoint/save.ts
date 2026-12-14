@@ -26,6 +26,8 @@ import {
   isCommanderId,
 } from "./commander/commanders";
 import type { DeckRef } from "./deck/choices";
+import { DRILL_COUNT } from "./drills/drills";
+import { type DrillProgress, NO_DRILLS, legacyDrills } from "./drills/progress";
 import { STARTER_BY_FACTION, STARTER_DECKS } from "./deck/presets";
 import { type DeckList, copiesOf, isCardId } from "./deck/rules";
 import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
@@ -87,17 +89,23 @@ export const SAVE_KEY = "hardpoint:v1";
  *   schema 8 or older save gets its most-used deck's faction first, with
  *   its rank, and every faction it has a deck of unlocked
  *   (`careerFromLegacy`), with one "ladders" title notice.
- * - 10: skipped (0.17.0 shipped before 0.16.0, which takes 12).
+ * - 10: skipped (0.17.0 shipped before the Proving Grounds).
  * - 11: 0.17.0, Scrap and the faction trees: `trees` holds each
  *   faction's Scrap, the Colours bought and the ones worn. The Workshop
  *   is bought with Scrap now (it stays in `career.workshop`); an older
  *   save keeps every Workshop it had and gets one free for each faction
  *   already at Corporal or above (`grandfatherWorkshops`), and starts
  *   with no Scrap. No notice: nothing is lost.
+ * - 12: 0.18.0, the Proving Grounds: `drills` (drills won, training
+ *   skipped), and a battle in progress may be a drill (`match.mode`
+ *   "drill", `match.drill`). An older save with any ranked history has
+ *   skipped training (`legacyDrills`); anyone else starts it.
  */
-export const SAVE_SCHEMA = 11;
+export const SAVE_SCHEMA = 12;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
+/** The first schema with `drills`. */
+const DRILLS_SCHEMA = 12;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -176,6 +184,8 @@ export interface SaveData {
   career: Career;
   /** Each faction's Scrap and Colours (0.17.0). */
   trees: Trees;
+  /** The Proving Grounds (0.18.0): drills won, or skipped. */
+  drills: DrillProgress;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -209,6 +219,7 @@ export function emptySave(): SaveData {
     legacyBestRow: null,
     career: newCareer(),
     trees: newTrees(),
+    drills: { ...NO_DRILLS },
     match: null,
   };
 }
@@ -233,6 +244,7 @@ export function withFirstFaction(
       record: { ...NO_RECORD },
     })),
     selectedDeck: faction,
+    drills: { ...NO_DRILLS },
   };
 }
 
@@ -444,7 +456,14 @@ export function parseMatch(v: unknown): Match | null {
   const battle = parseBattle(v.battle);
   if (!player || !enemy || !battle) return null;
   // Before 0.13.0 every battle was picked on the battle picker: practice.
-  const mode: MatchMode = v.mode === "ranked" ? "ranked" : "practice";
+  // A drill (0.16.0) names its drill; without one it plays as practice.
+  const drill = isInt(v.drill, 0, DRILL_COUNT - 1) ? v.drill : null;
+  const mode: MatchMode =
+    v.mode === "ranked"
+      ? "ranked"
+      : v.mode === "drill" && drill !== null
+        ? "drill"
+        : "practice";
   const noise =
     typeof v.noise === "number" && Number.isFinite(v.noise) && v.noise >= 0
       ? Math.min(v.noise, 99)
@@ -454,6 +473,7 @@ export function parseMatch(v: unknown): Match | null {
     slot,
     mode,
     ...(mode === "ranked" && isFactionId(v.ladder) ? { ladder: v.ladder } : {}),
+    ...(mode === "drill" && drill !== null ? { drill } : {}),
     ...(noise !== undefined ? { noise } : {}),
     decks: { player: [...player], enemy: [...enemy] },
     battle,
@@ -702,6 +722,15 @@ function parseTrees(v: unknown): Trees {
   ) as Trees;
 }
 
+/** Stored training progress (schema 12), salvaged field by field. */
+function parseDrills(v: unknown): DrillProgress | null {
+  if (!isObj(v)) return null;
+  return {
+    cleared: int(v.cleared, 0, DRILL_COUNT, 0),
+    skipped: v.skipped === true,
+  };
+}
+
 function parseSettings(v: unknown): Settings {
   const settings = isObj(v) ? v : {};
   return {
@@ -742,16 +771,19 @@ function fromRuns(raw: Json): ParsedSave {
   };
   const ranked = startingRanked(historyOf(stats, null, legacyBestRow));
   const retired = raw.run != null || runsStarted > 0 || legacyBestRow !== null;
+  // A player who never played picks a faction like a new one.
+  const career = retired
+    ? legacyCareer(ranked, save.decks, 0, stats)
+    : save.career;
   return {
     save: {
       ...save,
       settings: parseSettings(raw.settings),
       stats,
       legacyBestRow,
-      // A player who never played picks a faction like a new one.
-      career: retired
-        ? legacyCareer(ranked, save.decks, 0, stats)
-        : save.career,
+      career,
+      // A runs veteran has played enough to skip training.
+      drills: retired ? { cleared: 0, skipped: true } : { ...NO_DRILLS },
     },
     skipped: 0,
     newer: false,
@@ -808,6 +840,10 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   }
   // Scrap and the trees came in 0.17.0: the Workshops already earned stay.
   if (schema < TREES_SCHEMA) career = grandfatherWorkshops(career);
+  // Training came in with schema 12: a ranked veteran skips it.
+  let drills = schema >= DRILLS_SCHEMA ? parseDrills(raw.drills) : null;
+  if (schema >= DRILLS_SCHEMA && !drills) skipped += 1;
+  drills ??= legacyDrills(career);
   // A ranked battle from before a ladder per faction counts on the first.
   const ladderedMatch =
     match && match.mode === "ranked" && !match.ladder && career.first
@@ -826,6 +862,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       legacyBestRow,
       career,
       trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
+      drills,
       match: ladderedMatch,
     },
     skipped,
@@ -1024,6 +1061,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       legacyBestRow,
       career,
       trees: parseTrees(fields.trees),
+      drills: parseDrills(fields.drills) ?? legacyDrills(career),
     },
     decksReset: isReset,
   };

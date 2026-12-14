@@ -24,9 +24,10 @@ import type { DeckRef } from "./deck/choices";
 
 /**
  * Ranked (0.13.0): the result moves you on the ladder. Practice: a battle
- * from the battle picker, with no rank effect.
+ * from the battle picker, with no rank effect. Drill (0.16.0): a Proving
+ * Grounds drill, counted nowhere but the training.
  */
-export type MatchMode = "ranked" | "practice";
+export type MatchMode = "ranked" | "practice" | "drill";
 
 export interface Match {
   commander: CommanderId;
@@ -36,6 +37,8 @@ export interface Match {
    */
   slot: DeckRef;
   mode: MatchMode;
+  /** A drill's index in `DRILLS` (lib/hardpoint/drills), drills only. */
+  drill?: number;
   /**
    * The faction ladder a ranked battle counts on (0.15.0). Missing: a
    * battle from before, which counts on your first faction's.

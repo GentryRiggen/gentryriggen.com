@@ -1,0 +1,160 @@
+{
+  "v": 1,
+  "schema": 9,
+  "settings": {
+    "isQuickEnemy": false,
+    "seenHowTo": true,
+    "isChatterOn": true
+  },
+  "stats": {
+    "wins": 2,
+    "losses": 1,
+    "runsStarted": 0,
+    "runsWon": 0
+  },
+  "decks": [
+    {
+      "name": "Deck 1",
+      "faction": "quiet",
+      "cards": [],
+      "record": {
+        "won": 0,
+        "lost": 0
+      }
+    },
+    {
+      "name": "Deck 2",
+      "faction": "quiet",
+      "cards": [],
+      "record": {
+        "won": 0,
+        "lost": 0
+      }
+    },
+    {
+      "name": "Deck 3",
+      "faction": "quiet",
+      "cards": [],
+      "record": {
+        "won": 0,
+        "lost": 0
+      }
+    }
+  ],
+  "selectedDeck": "quiet",
+  "vs": {
+    "brix": {
+      "won": 0,
+      "lost": 0
+    },
+    "okoro": {
+      "won": 0,
+      "lost": 0
+    },
+    "rook": {
+      "won": 0,
+      "lost": 0
+    },
+    "harrow": {
+      "won": 0,
+      "lost": 0
+    },
+    "varga": {
+      "won": 0,
+      "lost": 0
+    },
+    "kessra": {
+      "won": 0,
+      "lost": 0
+    },
+    "vane": {
+      "won": 0,
+      "lost": 0
+    },
+    "rattle": {
+      "won": 0,
+      "lost": 0
+    },
+    "wren": {
+      "won": 0,
+      "lost": 0
+    },
+    "pell": {
+      "won": 0,
+      "lost": 0
+    }
+  },
+  "legacyBestRow": null,
+  "career": {
+    "first": "quiet",
+    "unlocked": ["quiet"],
+    "workshop": [],
+    "ladders": {
+      "brass": {
+        "rank": 0,
+        "stars": 0,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 0,
+        "record": {
+          "won": 0,
+          "lost": 0
+        }
+      },
+      "rattlers": {
+        "rank": 0,
+        "stars": 0,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 0,
+        "record": {
+          "won": 0,
+          "lost": 0
+        }
+      },
+      "quiet": {
+        "rank": 0,
+        "stars": 0,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 0,
+        "record": {
+          "won": 0,
+          "lost": 0
+        }
+      },
+      "overwatch": {
+        "rank": 0,
+        "stars": 0,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 0,
+        "record": {
+          "won": 0,
+          "lost": 0
+        }
+      }
+    },
+    "bag": ["quiet", "brass", "overwatch", "rattlers"],
+    "recruits": [],
+    "starters": {
+      "brass": {
+        "won": 0,
+        "lost": 0
+      },
+      "rattlers": {
+        "won": 0,
+        "lost": 0
+      },
+      "quiet": {
+        "won": 0,
+        "lost": 0
+      },
+      "overwatch": {
+        "won": 0,
+        "lost": 0
+      }
+    }
+  },
+  "match": null
+}

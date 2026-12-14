@@ -42,6 +42,7 @@ import type {
   SideState,
   SlotIndex,
   Target,
+  UnitId,
 } from "./types";
 import {
   type BattleView,
@@ -65,6 +66,23 @@ export interface NewBattleOptions {
    * commander's visible handicap or edge (0.14.0), shown on its hull bar.
    */
   walkerHull?: Partial<Record<Side, number>>;
+  /**
+   * Deal these sides' decks in the order given, top first (a training
+   * drill's script, 0.16.0), instead of shuffled.
+   */
+  ordered?: Partial<Record<Side, boolean>>;
+  /** Mechs already standing when the battle begins (a drill's setup). */
+  boards?: Partial<Record<Side, readonly PresetMech[]>>;
+}
+
+/** A mech on the board from the start: ready to fire on its first turn. */
+export interface PresetMech {
+  slot: SlotIndex;
+  unit: UnitId;
+  /** Face-up from the start (a Stalker stays unseen without it). */
+  revealed?: boolean;
+  /** Already damaged: its hull now (full without it). */
+  hull?: number;
 }
 
 /** The faction most of a deck's cards come from (Neutral left out). */
@@ -115,16 +133,25 @@ export function newBattle(
     const chosen = options.factions?.[side];
     return chosen === undefined ? deckFaction(deck) : chosen;
   };
+  const presets = (side: Side) => options.boards?.[side] ?? [];
   const uids = shuffle(
     Array.from(
-      { length: playerDeck.length + enemyDeck.length },
+      {
+        length:
+          playerDeck.length +
+          enemyDeck.length +
+          presets("player").length +
+          presets("enemy").length,
+      },
       (_, i) => i + 1
     ),
     mulberry32((seed ^ UID_SALT) >>> 0)
   );
   let nextUid = 0;
-  const deal = (cards: readonly CardId[]): Card[] =>
-    shuffle(cards, random).map((unit) => ({ uid: uids[nextUid++], unit }));
+  const deal = (cards: readonly CardId[], side: Side): Card[] =>
+    (options.ordered?.[side] ? [...cards] : shuffle(cards, random)).map(
+      (unit) => ({ uid: uids[nextUid++], unit })
+    );
   const state: BattleState = {
     seed,
     round: 1,
@@ -132,23 +159,49 @@ export function newBattle(
     winner: null,
     sides: {
       player: newSide(
-        deal(playerDeck),
+        deal(playerDeck, "player"),
         factionFor("player", playerDeck),
         options.walkerHull?.player ?? RULES.walkerHull
       ),
       enemy: newSide(
-        deal(enemyDeck),
+        deal(enemyDeck, "enemy"),
         factionFor("enemy", enemyDeck),
         options.walkerHull?.enemy ?? RULES.walkerHull
       ),
     },
   };
+  for (const side of ["player", "enemy"] as const) {
+    for (const preset of presets(side)) {
+      state.sides[side].board[preset.slot] = presetMech(
+        preset,
+        uids[nextUid++]
+      );
+    }
+  }
   const ignored: BattleEvent[] = [];
   for (let i = 0; i < RULES.openingHand; i += 1) draw(state, "player", ignored);
   const second = RULES.openingHand + RULES.secondSideExtra;
   for (let i = 0; i < second; i += 1) draw(state, "enemy", ignored);
   startTurn(state, "player", ignored, false);
   return state;
+}
+
+function presetMech(preset: PresetMech, uid: number): Mech {
+  const def = UNITS[preset.unit];
+  return {
+    uid,
+    unit: preset.unit,
+    atk: def.atk,
+    maxHull: def.hull,
+    hull: Math.max(1, Math.min(def.hull, preset.hull ?? def.hull)),
+    revealed: preset.revealed === true,
+    deployedThisTurn: false,
+    hasAttacked: false,
+    hasMoved: false,
+    jammed: false,
+    boost: 0,
+    hitThisTurn: false,
+  };
 }
 
 function clone(state: BattleState): BattleState {

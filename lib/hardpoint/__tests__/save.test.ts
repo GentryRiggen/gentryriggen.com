@@ -5,6 +5,7 @@ import type { BattleState, CardId, Mech } from "../battle/types";
 import { COMMANDER_IDS } from "../commander/commanders";
 import { STARTER_DECKS } from "../deck/presets";
 import { copiesOf, deckProblems } from "../deck/rules";
+import { drillMatch } from "../drills/drills";
 import { startMatch } from "../match";
 import { RANK, newRanked, rankedAt } from "../ranked/ranks";
 import { newTrees } from "../tree/tree";
@@ -35,6 +36,7 @@ import save0120Battle from "./fixtures/save-0.12.0-battle.json";
 import save0133Ranked from "./fixtures/save-0.13.3-ranked.json";
 import save0140Ranked from "./fixtures/save-0.14.0-ranked.json";
 import save0150Career from "./fixtures/save-0.15.0-career.json";
+import save0150Picked from "./fixtures/save-0.15.0-picked.json";
 
 function memory(initial: Record<string, string> = {}): StorageLike & {
   data: Record<string, string>;
@@ -130,6 +132,8 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
           rattlers: rankedAt(RANK.private),
         }),
       }),
+      // A runs veteran skips the Proving Grounds.
+      drills: { cleared: 0, skipped: true },
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -465,6 +469,13 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
     expect(again.save.schema).toBe(SAVE_SCHEMA);
   });
 
+  it("a ranked veteran skips the Proving Grounds", () => {
+    expect(loaded140().loaded.save.drills).toEqual({
+      cleared: 0,
+      skipped: true,
+    });
+  });
+
   it("a new save has no faction yet: the pick comes first", () => {
     expect(emptySave().career.first).toBeNull();
     const picked = withFirstFaction(emptySave(), "quiet", () => 0.3);
@@ -474,6 +485,68 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
     const storage = memory();
     writeSave(picked, storage);
     expect(loadSave(0, storage).save).toEqual(picked);
+  });
+});
+
+describe("hardpoint save: the Proving Grounds (schema 10)", () => {
+  it("a 0.15.0 player with no ranked history starts training", () => {
+    expect(save0150Picked.schema).toBe(9);
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(save0150Picked) });
+    const loaded = loadSave(5, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.writable).toBe(true);
+    expect(loaded.save.schema).toBe(SAVE_SCHEMA);
+    expect(loaded.save.drills).toEqual({ cleared: 0, skipped: false });
+    // Everything else is as it was.
+    expect(loaded.save.career.first).toBe("quiet");
+    expect(loaded.save.stats).toEqual(save0150Picked.stats);
+    expect(loaded.save.decks).toEqual(save0150Picked.decks);
+  });
+
+  it("a 0.15.0 player with any ranked battle skips it", () => {
+    const veteran = JSON.parse(JSON.stringify(save0150Picked));
+    veteran.career.ladders.quiet.record = { won: 0, lost: 1 };
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(veteran) });
+    expect(loadSave(5, storage).save.drills).toEqual({
+      cleared: 0,
+      skipped: true,
+    });
+  });
+
+  it("keeps drill progress and a drill in progress across a reload", () => {
+    const picked = withFirstFaction(emptySave(), "brass", () => 0.1);
+    const drill = drillMatch(7, 2, "brass");
+    const save = {
+      ...picked,
+      drills: { cleared: 2, skipped: false },
+      match: drill,
+    };
+    const storage = memory();
+    writeSave(save, storage);
+    const again = loadSave(0, storage).save;
+    expect(again.drills).toEqual({ cleared: 2, skipped: false });
+    expect(again.match).toEqual(drill);
+    expect(again.match?.mode).toBe("drill");
+  });
+
+  it("salvages damaged progress", () => {
+    const picked = withFirstFaction(emptySave(), "brass", () => 0.1);
+    const storage = memory({
+      [SAVE_KEY]: JSON.stringify({
+        ...picked,
+        drills: { cleared: 99, skipped: "yes" },
+      }),
+    });
+    expect(loadSave(0, storage).save.drills).toEqual({
+      cleared: 6,
+      skipped: false,
+    });
+  });
+
+  it("a new player starts the drills after the pick", () => {
+    expect(emptySave().drills).toEqual({ cleared: 0, skipped: false });
+    const picked = withFirstFaction(emptySave(), "quiet", () => 0.3);
+    expect(picked.drills).toEqual({ cleared: 0, skipped: false });
   });
 });
 
