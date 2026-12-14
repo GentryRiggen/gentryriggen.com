@@ -34,10 +34,10 @@ interface ClearanceBranchProps {
 
 const LEVELS = Array.from({ length: MAX_CLEARANCE }, (_, i) => i + 1);
 
-/** "5 tier 2 · 1 tier 3": what a Clearance allows. */
+/** "5 tier 2 cards and 1 tier 3": what a Clearance allows, in a sentence. */
 export function capsLine(clearance: number): string {
   const caps = capsAt(clearance);
-  return `${caps.tier2} tier 2 · ${caps.tier3} tier 3`;
+  return `${caps.tier2} tier 2 cards and ${caps.tier3 === 0 ? "no" : caps.tier3} tier 3`;
 }
 
 /**
@@ -91,7 +91,7 @@ export default function ClearanceBranch({
             Clearance {fielded}
           </span>
           <span className="text-sm leading-snug text-[#e6edf0]/75">
-            Your {short} decks carry up to {capsLine(fielded)} cards.
+            Your {short} decks carry up to {capsLine(fielded)}.
           </span>
           <span
             data-testid="hp-tree-clearance-par"
@@ -139,7 +139,7 @@ export default function ClearanceBranch({
               Next: Clearance {next}
             </span>
             <span className="text-sm leading-snug text-[#e6edf0]/70">
-              Up to {capsLine(next)} cards.
+              Up to {capsLine(next)}.
             </span>
             {waitsFor && (
               <span

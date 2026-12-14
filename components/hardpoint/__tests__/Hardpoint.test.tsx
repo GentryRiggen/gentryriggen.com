@@ -690,7 +690,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
     fireEvent.click(screen.getByTestId("hp-tree-buy-clearance"));
     expect(screen.getByTestId("hp-buy-detail")).toHaveTextContent(
-      "up to 4 tier 2 · 0 tier 3 cards"
+      "up to 4 tier 2 cards and no tier 3"
     );
     fireEvent.click(screen.getByTestId("hp-buy-confirm"));
     expect(stored().trees.rattlers).toMatchObject({

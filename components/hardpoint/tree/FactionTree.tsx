@@ -148,7 +148,7 @@ export default function FactionTree({
           : COLOURS[pending].name;
   const pendingDetail =
     pending !== null && isClearanceId(pending)
-      ? `Your ${def.short} decks may then carry up to ${capsLine(clearanceLevel(pending))} cards.`
+      ? `Your ${def.short} decks may then carry up to ${capsLine(clearanceLevel(pending))}.`
       : undefined;
 
   return (
