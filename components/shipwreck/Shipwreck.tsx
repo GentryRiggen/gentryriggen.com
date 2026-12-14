@@ -256,6 +256,7 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // harbour's murk hides her from farther), along her carved quarter and
   // gun decks to her bow.
   vasa: { target: [0, 0, 8], cam: [-30, 24, 20] },
+  lexington: { target: [10, 0, 14], cam: [-230, 170, 90] },
 };
 
 /**
@@ -937,7 +938,10 @@ export default function Shipwreck() {
           fireNeverStarts,
           iceLetsGo,
           ballast,
-          gusts
+          gusts,
+          fuelPurged,
+          aerialTorpedoes,
+          scuttle
         ) =>
           startRun("whatif", {
             ids,
@@ -963,6 +967,9 @@ export default function Shipwreck() {
             ...(iceLetsGo === true ? { iceLetsGo } : {}),
             ...(ballast === true ? { ballast } : {}),
             ...(gusts === false ? { gusts } : {}),
+            ...(fuelPurged === true ? { fuelPurged } : {}),
+            ...(aerialTorpedoes === false ? { aerialTorpedoes } : {}),
+            ...(scuttle === false ? { scuttle } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -1199,6 +1206,11 @@ export default function Shipwreck() {
           // The wind's What if (the Vasa's ballast and gusts).
           ballast: run!.mode === "whatif" && run!.choice.ballast === true,
           gusts: run!.mode === "real" || run!.choice.gusts !== false,
+          // The airstrike's What ifs (the Lexington's).
+          fuelPurged: run!.mode === "whatif" && run!.choice.fuelPurged === true,
+          aerialTorpedoes:
+            run!.mode === "real" || run!.choice.aerialTorpedoes !== false,
+          scuttle: run!.mode === "real" || run!.choice.scuttle !== false,
           // The What-if wave (the Queen Mary's end words say what it did).
           wave: run!.mode === "real" ? "real" : (run!.choice.wave ?? "real"),
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,

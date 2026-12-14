@@ -333,7 +333,7 @@ export default function DiveHud({
       data-phase={phase}
       className="pointer-events-none absolute inset-0 z-20"
     >
-      <DiveRim />
+      <DiveRim rov={site?.rov === true} />
       {phase === "on" && <WalkLookLayer />}
 
       {/* The way down: tap anywhere to be there now. */}

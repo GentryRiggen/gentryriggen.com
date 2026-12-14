@@ -57,6 +57,8 @@ export const FIND_COLOR: Record<FindLook, number> = {
   // Bronze gone dark, and dark oak (the Vasa's).
   cannon: 0x6b5a32,
   chest: 0x4e3826,
+  // A 1942 navy plane's blue-grey under the silt (the Lexington's).
+  plane: 0x56606a,
 };
 
 /** The glow's colour: a soft warm gold. */
@@ -393,6 +395,28 @@ function chest(): BufferGeometry {
   ]);
 }
 
+function plane(): BufferGeometry {
+  // A 1942 navy plane sitting on the sea floor (the Lexington's: a
+  // Wildcat about 8.8 m long and 11.6 m across): its body along x (nose
+  // +x), its wings across z, its tail, its cockpit and propeller. Rests
+  // on y = 0.
+  const half = Math.PI / 2;
+  return merge([
+    // The body, thick behind the engine and thin at the tail.
+    put(cyl(0.7, 0.22, 8.2, 10), [0, 0.95, 0], [0, 0, -half]),
+    // The engine's round cowling and the propeller.
+    put(cyl(0.75, 0.75, 0.9, 12), [4.4, 0.95, 0], [0, 0, half]),
+    put(new BoxGeometry(0.12, 2.8, 0.26), [4.9, 0.95, 0]),
+    // The wings, low on the body.
+    put(new BoxGeometry(2.1, 0.16, 11.6), [1.0, 0.55, 0]),
+    // The cockpit's canopy.
+    put(new BoxGeometry(2.0, 0.5, 0.75), [0.6, 1.75, 0]),
+    // The tail: its flat plane and its fin.
+    put(new BoxGeometry(1.1, 0.12, 3.8), [-3.7, 1.05, 0]),
+    put(new BoxGeometry(1.3, 1.6, 0.12), [-3.8, 1.8, 0]),
+  ]);
+}
+
 const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   anchor,
   propeller,
@@ -419,6 +443,7 @@ const BUILDERS: Record<FindLook, () => BufferGeometry> = {
   lily,
   cannon,
   chest,
+  plane,
 };
 
 /** Builds a look's shape (the caller owns and disposes it). */

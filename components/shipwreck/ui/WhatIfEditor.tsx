@@ -49,6 +49,8 @@ import {
   GUST_TOGGLES,
   gustChoiceText,
   gustTogglesFor,
+  STRIKE_TOGGLES,
+  strikeChoiceText,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   isWaveOnly,
@@ -125,6 +127,15 @@ export interface WhatIfChoice {
   /** The Vasa's afternoon only: the gusts blow (default true; off is
    *  "No gusts", the light breeze alone). */
   gusts?: boolean;
+  /** The Lexington's day only: her fuel lines emptied and filled with
+   *  CO2 ("Fuel lines emptied"). */
+  fuelPurged?: boolean;
+  /** The Lexington's day only: the planes' torpedoes hit her (default
+   *  true; off is "Only the bombs"). */
+  aerialTorpedoes?: boolean;
+  /** The Lexington's day only: her escort's torpedoes sink her that
+   *  evening (default true; off is "Not sunk that evening"). */
+  scuttle?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -394,6 +405,25 @@ function wordsOf(spec: ShipSpec) {
         icon: "wind" as const,
         go: "Go: start the afternoon with these choices",
       };
+    case "airstrike":
+      // The airstrike (the Lexington's day, or a ship in it; her R8):
+      // nothing to tap on her hull; her What if is three switches (her
+      // fuel lines, the planes' torpedoes, her escort's torpedoes).
+      return {
+        lead:
+          spec.id === "lexington"
+            ? "Torpedoes and bombs from planes hit her; then fumes from her fuel blew up inside her. What would have saved her?"
+            : `Planes hit the Lexington here. What if the ${spec.name} met them?`,
+        group: "Her hull",
+        diagram: `${spec.name}'s side, bow to the right. The planes' torpedoes strike her left side.`,
+        note: "Stern ← · → Bow.",
+        real: "Like the real day",
+        realAria:
+          "Like the real day: her fuel lines full, the torpedoes hit, and she is sunk that evening",
+        clear: "",
+        icon: "plane" as const,
+        go: "Go: start the day with these choices",
+      };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
       // big bomb lands, or nowhere (spec R12). The near misses always
@@ -580,12 +610,15 @@ export default function WhatIfEditor({
   // The wind (the Vasa's story): no spots either; her switches are her
   // gunports, her ballast and the gusts.
   const gust = spec.cause === "gust";
+  // The airstrike (the Lexington's story): no spots either; her switches
+  // are her fuel lines, the torpedoes and her escort's torpedoes.
+  const strike = spec.cause === "airstrike";
   // A wave ship: seven spots the wave smashes, and how big a wave; the
   // Queen Mary's wave has no spots (her R8): the wave chooser alone.
   const wavy = spec.cause === "wave";
   const waveOnly = isWaveOnly(spec);
   const waves = waveChoicesFor(spec);
-  const noSpots = fire || adrift || crushed || gust || waveOnly;
+  const noSpots = fire || adrift || crushed || gust || strike || waveOnly;
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
   const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -664,6 +697,23 @@ export default function WhatIfEditor({
     ballast: () => setRealBallast((v) => !v),
     gusts: () => setGustsBlow((v) => !v),
   };
+  // The airstrike (the Lexington's day): each switch on as on the real one.
+  const [fuelFull, setFuelFull] = useState(initial.fuelPurged !== true);
+  const [torpedoesHit, setTorpedoesHit] = useState(
+    initial.aerialTorpedoes !== false
+  );
+  const [scuttled, setScuttled] = useState(initial.scuttle !== false);
+  const strikeOn: Record<(typeof STRIKE_TOGGLES)[number]["id"], boolean> = {
+    fuel: fuelFull,
+    torpedoes: torpedoesHit,
+    scuttle: scuttled,
+  };
+  const strikeFlip: Record<(typeof STRIKE_TOGGLES)[number]["id"], () => void> =
+    {
+      fuel: () => setFuelFull((v) => !v),
+      torpedoes: () => setTorpedoesHit((v) => !v),
+      scuttle: () => setScuttled((v) => !v),
+    };
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   // Its aim (2.0): the angle and speed start from the save's.
   const [hitId, setHitId] = useState(() => {
@@ -770,6 +820,7 @@ export default function WhatIfEditor({
     (!adrift || fireStarts) &&
     (!crushed || iceHolds) &&
     (!gust || (portholesOpen && realBallast && gustsBlow)) &&
+    (!strike || (fuelFull && torpedoesHit && scuttled)) &&
     (!storstad ||
       (portholesOpen && doorsStuck && backsOut && steering && tanksEmpty));
   // No damage at all is a storm ship's question too (every cover tight),
@@ -827,6 +878,7 @@ export default function WhatIfEditor({
   else if (crushed)
     count = iceHolds ? "The real days in the ice" : "The ice lets go";
   else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
+  else if (strike) count = strikeChoiceText(!fuelFull, torpedoesHit, scuttled);
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -1266,6 +1318,44 @@ export default function WhatIfEditor({
           </div>
         )}
 
+        {strike && (
+          <div
+            role="group"
+            aria-label={
+              spec.id === "lexington"
+                ? "Her fuel lines, the torpedoes and that evening"
+                : "The planes and that evening"
+            }
+            className="flex flex-wrap items-start justify-center gap-3"
+          >
+            {STRIKE_TOGGLES.map((t) => (
+              <div
+                key={t.id}
+                className="flex max-w-56 flex-col items-center gap-1"
+              >
+                <button
+                  type="button"
+                  data-testid={`whatif-strike-${t.id}`}
+                  aria-pressed={strikeOn[t.id]}
+                  aria-label={t.aria(strikeOn[t.id])}
+                  aria-describedby={`${helpId}-strike-${t.id}`}
+                  onClick={strikeFlip[t.id]}
+                  className={`${strikeOn[t.id] ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
+                >
+                  <Icon name={t.icon} className="size-7 shrink-0" />
+                  {t.label(strikeOn[t.id])}
+                </button>
+                <p
+                  id={`${helpId}-strike-${t.id}`}
+                  className="text-center text-xs leading-snug text-slate-300"
+                >
+                  {t.help}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
         {mine && (
           <div
             role="group"
@@ -1574,6 +1664,9 @@ export default function WhatIfEditor({
                   setIceHolds(true);
                   setRealBallast(true);
                   setGustsBlow(true);
+                  setFuelFull(true);
+                  setTorpedoesHit(true);
+                  setScuttled(true);
                 }}
                 className={`${SECONDARY} min-h-14 px-5 text-base sm:text-lg`}
               >
@@ -1690,7 +1783,14 @@ export default function WhatIfEditor({
                                             ballast: !realBallast,
                                             gusts: gustsBlow,
                                           }
-                                        : { ids }
+                                        : strike
+                                          ? {
+                                              ids: [],
+                                              fuelPurged: !fuelFull,
+                                              aerialTorpedoes: torpedoesHit,
+                                              scuttle: scuttled,
+                                            }
+                                          : { ids }
                 )
               }
               className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${

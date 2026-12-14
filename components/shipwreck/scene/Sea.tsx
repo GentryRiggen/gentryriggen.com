@@ -450,9 +450,11 @@ export default function Sea({ runtime, quality, xray, settings }: SeaProps) {
   // colours from `runtime.days` each frame (dark at night).
   const days = settings?.timeOfDay === "days";
   const day = settings ? isDaylit(settings) || days : false;
-  const ripple = settings?.daylight?.ripple;
-  const whitecaps = settings?.daylight?.whitecaps;
-  const mirrorAmt = settings?.daylight?.mirror;
+  // (A days scene's own sea: `SceneSettings.daysSea`, the Lexington's.)
+  const ownSea = days ? settings?.daysSea : undefined;
+  const ripple = settings?.daylight?.ripple ?? ownSea?.ripple;
+  const whitecaps = settings?.daylight?.whitecaps ?? ownSea?.whitecaps;
+  const mirrorAmt = settings?.daylight?.mirror ?? ownSea?.mirror;
   const flow = settings?.daylight?.flowMs;
   // Her turn for Kea: the morning's wake follows her stern's path.
   const curved = settings?.wakePath === true;

@@ -1924,3 +1924,79 @@ the `"afternoon"` light. Everything here is a look; her heel is the sim's
   gust, 97 s) 39 calls, 159k triangles, at the top tier.
 - **Not done**: her gun decks and hold in X-ray (her X-ray shows her
   spaces' water, as the Queen Mary's); checked in Chromium only.
+
+## The Lexington's day
+
+The Coral Sea on 8 May 1942 (spec
+`docs/superpowers/specs/2026-12-13-shipwreck-lexington-design.md`, R10)
+under the `"days"` light, from the attack at 11:18 AM to her sinking at
+7:52 PM. Everything here is a look: her flooding, list and sinking are the
+sim's (her openings: the aerial torpedoes', the Phelps's); her blasts are
+the run's scripted `explosion`s; the fire is not in the sim.
+
+| File              | What                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coralMoments.ts` | Pure: the planes' passes, the torpedo planes, the bombs (two hits, four near misses), each blast's look, the fire's growth (`fireAt`), the escorts, boats, rafts, Phelps. |
+| `CoralSea.tsx`    | The attack and its aftermath: planes and bombs (two instanced draws), splash columns, fireballs, smoke (one blended draw), the flames (one additive draw), a glow light.  |
+| `CoralFleet.tsx`  | Her screen: cruisers and destroyers (two instanced draws, built from boxes), the boats and rafts (one instanced draw).                                                    |
+| `coralShots.ts`   | Pure: her cinematic shots (fleet, torpedo, bombs, steaming, blast, fire close and wide, abandon, Phelps, sinking, gone) and her bridge and stern views.                   |
+| `Torpedo.tsx`     | `airstrike`: the aerial torpedoes' and the Phelps's wakes from her `torpedo` and `scuttle` openings (`airstrikeTorpedoes`), no hole drawn (the sim's openings are hers).  |
+
+- **Settings** (`SCENE_SETTINGS.lexington`, `daysSea`): her own day sea
+  (a moderate swell, a little whitecap, a softer mirror) and scattered
+  cumulus (`DaySky` `clouds`, dimmed by the sky's light after sunset);
+  the sun at noon is in the north, so her port side is lit through the
+  middle of the day, her starboard quarter in the afternoon.
+- **The attack**: plain dark planes with no markings (AirRaid's
+  `planeGeometry`, 1.8× so they read at her distance). Two high passes
+  before the first hit, two torpedo planes low on her port side (each
+  flies in to its drop 700 m off, `DROP_RANGE_M`, then climbs away over
+  her), the dive bombers down at 70° to a 260 m release (`diveAt`), a
+  last high pass. The hits flash where they struck (her port forward gun
+  gallery, the port side of her funnel) and leave a small fire; the near
+  misses throw up columns beside her.
+- **The blasts** (`blastLook`): an orange fireball and dark rolls up out
+  of her forward flight deck by the forward lift (12:47, the biggest), at
+  the second big one in the forward lift's well, out of her port side for
+  3:25, at the after lift for the warheads at 5:27; then a black tower
+  that climbs about 30 m a second and leans aft with her speed and the
+  wind. The latest blast is drawn; an older one's tower fades.
+- **The fire** (`fireAt`): grows from the first blast forward of her
+  island and spreads aft with each blast (the keys in `FIRE_KEYS`) until
+  her whole hangar is burning by the warheads' blast; flames on her deck,
+  in her hangar's side openings and the forward lift's well; its smoke
+  pours aft downwind. Still burning as she goes under.
+- **The escorts** (`ESCORTS`): three cruisers and six destroyers at one to
+  two kilometres (where each stood is ours). Three destroyers come
+  alongside over the four minutes before abandon ship (two to starboard,
+  one to port) and stand off after her captain is off; the boats row
+  between them and her side, the rafts drift by her. No people anywhere.
+- **The Phelps**: closes to 760 m off her side before her first torpedo,
+  fires two to port and swings round her bow for the third to starboard;
+  the wakes come from the `scuttle` openings. The last blast at her
+  sinking is at the sea where she goes down.
+- **Crossovers**: another ship in her story gets the same attack, with the
+  bombs and blasts placed on her own deck (`onHull`, `deckTopAt`).
+- **Cameras** (`coralShots.ts`, her moments from the run's own events):
+  high off her port bow before the attack (the title's shot too); far out
+  on her port bow behind the torpedo planes from 22 s before the first
+  hit; low off her port beam under the dive bombers; off her starboard
+  quarter steaming on; off her port bow for each blast (5 s before to
+  50 s after); off her starboard side for the fire, close and wide in
+  turn; low off her starboard side for abandon ship; high off her
+  starboard quarter for the Phelps; off her starboard bow going down;
+  the sea where she went. Her bridge camera stands on the island's
+  navigating bridge, her stern camera over her after round-down.
+- **Sound** (`audio/cues.ts` `LEXINGTON_EVENT_CUES`, `LEXINGTON_SCENE_CUES`,
+  `lexingtonFireBed`; `audio/beds.ts`): the Arizona's planes for each
+  pass, the bombs' whistle and splash, a muffled `torpedo` for the aerial
+  torpedoes and the Phelps's, the deep `boom` for her blasts, the shared
+  thuds. A day bed: the trade wind's breeze, her engines following her
+  way, the fire's roar growing with the fire.
+- **Budget** (`e2e/perf.spec.ts`): `shipwreck-lexington-attack` (30 s)
+  51 calls, 150k triangles; `shipwreck-lexington-fire` (3,000 s) 49 calls,
+  151k triangles, at the top tier. The low tier draws 33 to 35 calls,
+  75k triangles (no escort ring, fewer puffs and flames).
+- **Not done**: the planes' anti-aircraft fire and her guns; the rafts are
+  small and mostly hidden by the destroyers alongside; checked in
+  Chromium only.

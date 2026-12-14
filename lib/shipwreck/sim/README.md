@@ -3372,6 +3372,36 @@ Flat from 15° to 30°: a little more wind leans her a lot further. Her
 tumblehome and castles lift it past 40°, but by then (about 15°) her
 lower gunports are under.
 
+## The Lexington's data and sources
+
+The aircraft carrier USS Lexington (CV-2) in the Battle of the Coral Sea,
+8 May 1942 (spec `docs/superpowers/specs/2026-12-13-shipwreck-lexington-
+design.md`, rulings R1–R14; every number and its source is in the header
+of `ships/lexington.ts`, "ours" where none is published). Sources:
+Wikipedia, "USS Lexington (CV-2)" [WP] and "Lexington-class aircraft
+carrier" [WPc]; Bureau of Ships War Damage Report No. 16 [WDR]; Captain
+Sherman's action report [SHR]; the deck log [LOG]; the 2018 finds [PR]
+[NT] [NG]; the profile drawing NARA 76058200 (her frames).
+
+| Value     | The Lexington                                                                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size      | 259.08 m LBP, 270.66 m overall, 32.13 m beam [WP]; frames 4 ft apart                                                                            |
+| Hull      | ours, a battlecruiser's fine lines: Cb 0.55, a clipper stem, a cruiser stern; hull to the hangar deck (16.4 m), the hangar a box to 22.9 m      |
+| Condition | 9.3 m (ours, 9.0–9.9: the class's deep load 30 ft 5 in [WPc]); 43,563 t; KM 14.41 m; LCB −5.55 m                                                |
+| Mass      | an estimate (ours: hull, machinery, armour, flight deck, guns, air group, fuel, gasoline, stores): KG 11.40 m, a solid GM of 3.01 m             |
+| Stability | KG 12.206 m, GM 2.2 m (ours, 2–3 m; 0.81 m over the estimate: its spread and her tanks' free surface)                                           |
+| Spaces    | ten, bulkheads at frames 10–190, tops at her second deck (12.2 m, ours); frames 50–165 split into a centre and two wings outboard of 10 m       |
+| Wings     | permeability 0.6 (ours, 0.4–0.6: her empty sluice tanks [WDR]); weeps 0.01 m² into her boiler rooms (ours, 0.005–0.02)                          |
+| Torpedoes | two to port, frames 60–65 and 85 [WDR]: 10 m² each (ours, 6–15), 2–6 m under her waterline                                                      |
+| Bombs     | no hull openings [WDR]; the near miss's fragments 0.05 m² at frame 87 (ours, 0.02–0.1)                                                          |
+| Oil moved | 375 t across 23 m (ours: calibrated so she is level 1 h 20 min after the hits [WDR]), 11:25 AM to 12:40 PM                                      |
+| Blasts    | scripted at 12:47, 1:19, 2:42, 3:25 and 5:27 PM [WDR] [WP]; two torn bulkheads (2 m², ours); the 3:25 blast's hole 3 m² above her waterline     |
+| Her way   | 25 knots, 30 at once, 25; 20 after the 2:42 blast (ours); stopped by 4:50 PM [WDR]                                                              |
+| The end   | abandon ship 5:07 PM [SHR]; the escort's torpedoes 7:15, 7:20 and 7:31 PM (ours), two to port, one to starboard [WDR], 15 m² each (ours, 10–20) |
+| Clock     | t = 0 at 11:20 AM; ×1 for the attack, ×8 and ×6 through the afternoon, ×2 for the end, ×12 to midnight; 90 s of run-in; lapse physics           |
+| Sea       | 3,000 m [WP]                                                                                                                                    |
+| What if   | fuel lines emptied; only the bombs (no torpedoes); not sunk that evening                                                                        |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -4451,6 +4481,94 @@ Every other ship in her afternoon sets no sails: the hull share of her
 windage, scaled by theirs (126–19,500 m²), with her gusts and cos². All
 float on to the shelter (ten minutes after the second gust) within 2° of
 upright.
+
+### The Lexington's calibration
+
+Two inputs are calibrated, each inside its range: her GM (2.2 m, low in
+2–3 m) with her wings' permeability (0.6, high in 0.4–0.6), so the
+aerial torpedoes list her as the damage report says (6–7°), and the oil
+her crew moved (375 t), so she is level when it says. A third input
+sets when she sinks: the escort's torpedoes' times. No source gives them
+(the damage report: two hits to port, then one to starboard; sunk "about
+2000"); ours are 7:15, 7:20 and 7:31 PM, and the third's time is chosen
+so her sinking falls near history's. She sinks about 21 minutes after
+the third torpedo whatever its time, so her 7:52 PM is that choice, not
+a test of the physics. What the physics decides is that one or two
+torpedoes leave her afloat, that three sink her, and how long she takes
+(`lexington.test.ts`, the sims lane).
+
+Her real day: the torpedoes list her 6.95° to port about a minute after
+the hits (the history: 6–7° [WDR]); about 720 t of sea water in her port
+wings. The oil (less than that water, about 6% of her fuel: the
+starboard sluice tanks had room for it) brings her under 1.5° by about
+12:23 PM and to 0.0° at 12:40, and she stays level all afternoon. Her
+blasts open nothing under her waterline. Her boats from 5:07 to 5:45
+PM. The escort's first two torpedoes leave her afloat; after the third
+(7:31 PM) her spaces fill over her second deck one by one. Her bow goes
+under at 7:47 PM, and she sinks at 7:52:26 PM (history: 7:52 PM [WP],
+7:56 in her log [LOG]), bow first: she rolls to about 140° and pitches
+about 80° on her way down, and lands upright (roll 0.3°, pitch 2.9°).
+The history says she went down "on an even keel"; the plunge is the
+physics' own (a follow-up): the roll is the angle's meaning breaking
+down as she points nearly straight down, not a capsize (all three holes
+to port gives the same), and the oil's moment is a fixed roll torque
+whatever her pose (`body.ts`); leaving it out moves her sinking about
+two shown minutes.
+
+Her list after the hits, at the ends of her GM and wing permeability:
+
+| GM    | 0.4   | 0.5   | 0.6   |
+| ----- | ----- | ----- | ----- |
+| 2.2 m | 4.53° | 5.74° | 6.95° |
+| 2.6 m | 3.76° | 4.70° | 5.63° |
+| 2.9 m | 3.34° | 4.13° | 4.91° |
+
+The torpedo holes barely matter: 6, 10 and 15 m² give 6.69°, 6.95° and
+7.34° (the wings fill either way). Her sinking: the escort's holes at
+10, 15 and 20 m² sink her at 7:53:12, 7:52:26 and 7:52:06 PM; her
+bulkheads' tops 0.5 m lower or higher at 7:50:32 and 7:53:54 PM. Only
+one or two of the escort's torpedoes: she floats.
+
+Her What ifs:
+
+| What if               | End     | What happens                                                           |
+| --------------------- | ------- | ---------------------------------------------------------------------- |
+| Real                  | sank    | 6.95° list, level by 12:40, five blasts, boats, sinks 7:52 PM          |
+| Fuel lines emptied    | floated | the same list and levelling; no blasts; steady, with the fleet at 1:50 |
+| Only the bombs        | floated | no list, almost no water; with the fleet at 1:50                       |
+| Not sunk that evening | floated | her five blasts and the boats; afloat and level at midnight            |
+
+With the fuel lines emptied or no torpedoes there is no vapour, so no
+blasts, no abandon and no escort's torpedoes (`airstrikeRun`); she
+keeps her way. Not sunk that evening, her blasts open only the one hole
+above her waterline and two bulkheads: she floats on (the sim cannot say
+whether the fires would have finished her). No What if was tuned to
+save her.
+
+### The Lexington's crossovers
+
+The Lexington in another wreck (`lexingtonCrossovers.test.ts`): a big,
+stiff ship with deep side protection, she floats in most stories (the
+Normandie's fire lists her 23°, the Queen Elizabeth's and the Queen
+Mary's 22°); the Carpathia's three torpedoes, the Poseidon's wave and
+the Endurance's ice sink her, and she settles on the floor in the
+Heritage's and the Arizona's harbours. Her own day's oil (`muster.ownList`)
+and torn bulkheads (`kind: "damage"`) stay hers.
+
+Every other ship in her day takes the story's two aerial torpedoes and
+the 3:25 blast's hole (moved to the same share of her length), the
+scripted blasts, and the escort's three torpedoes at evening; no ship
+moves oil to level herself. Within the attack's half hour the
+Lusitania, the Fitzgerald, the Carpathia, the Stockholm and the Vasa
+sink; the Heritage at 12:04 PM, the Empress at 1:09, the Doria at 1:47,
+the Arizona at 3:29 and the Endurance at 4:13. The rest last the
+afternoon and sink to the escort's torpedoes: the Storstad at 7:22 PM,
+the Titanic and the Olympic at 8:16, the Queen Mary at 8:28, the
+Icon-class sisters at 9:50 and the Poseidon at 10:50.
+The Britannic, the Concordia, the Carnival Triumph, the Wonder, the
+Atlantic Asphalt, the Normandie and the Queen Elizabeth float to
+midnight. The blasts are scripted events for every ship (the builder's
+choice, R14: no ship's own gasoline tanks are looked for).
 
 ## Pass criteria (enforced by `__tests__/`)
 

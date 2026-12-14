@@ -2444,6 +2444,86 @@ test("the Vasa's What if: with her gunports shut she leans far but sails on (1.5
   expect(errors).toEqual([]);
 });
 
+test("the Lexington's real day: the torpedoes, level again, the blasts, and the Phelps sinks her at 7:52 PM (1.61)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-lexington").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  expect(await page.evaluate(() => window.__shipwreck!.getState!().ship)).toBe(
+    "lexington"
+  );
+  // Her run-in: Friday 8 May 1942, and the date on her clock.
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    "8 May 1942"
+  );
+  await expect(page.getByTestId("shipwreck-clock-day")).toHaveText("Fri 8 May");
+
+  // The first bomb (t 75): its words; then her lean, the run's own.
+  await computeAll(page);
+  await page.evaluate(() => window.__shipwreck!.seek!(76));
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    "A bomb hits her!"
+  );
+  await page.evaluate(() => window.__shipwreck!.seek!(131));
+  await expect(page.getByTestId("shipwreck-caption")).toContainText(
+    /She leans [67]° to the left/
+  );
+
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(
+    end.getByRole("heading", {
+      name: /^Lexington sank at 7:5\d\sPM$/,
+    })
+  ).toBeVisible();
+  await expect(end).toContainText("the Phelps's torpedoes");
+  await expect(end).toContainText("research ship Petrel");
+  await expect(end).toContainText("What really happened");
+  expect(errors).toEqual([]);
+});
+
+test("the Lexington's What if: with her fuel lines emptied she is back with the fleet (1.61)", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-lexington").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await expect(page.getByTestId("shipwreck-editor")).toHaveAttribute(
+    "data-ship",
+    "lexington"
+  );
+  const fuel = page.getByTestId("whatif-strike-fuel");
+  await fuel.click();
+  await expect(fuel).toHaveAttribute("aria-pressed", "false");
+  await expect(fuel).toHaveText("Fuel lines emptied");
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(
+    end.getByRole("heading", { name: "Back with the fleet!" })
+  ).toBeVisible();
+  await expect(end).toContainText("there were no fumes to blow up");
+  await expect(end).toContainText("On the real day");
+  expect(errors).toEqual([]);
+});
+
 test("the Normandie's paint tray has her French Line paint and her USS Lafayette grey (1.36)", async ({
   page,
 }) => {

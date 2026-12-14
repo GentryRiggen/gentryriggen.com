@@ -280,7 +280,9 @@ export interface ShipwreckGameHooks {
    * whether the ice lets go and she steams out ("The ice lets go"), and
    * for the Vasa's afternoon (or a ship in it) whether 150 more tonnes of
    * ballast are stowed and whether the gusts blow (her gunports are
-   * `portholesOpen`).
+   * `portholesOpen`), and for the Lexington's day (or a ship in it)
+   * whether her fuel lines are emptied, whether the planes' torpedoes hit
+   * and whether her escort's torpedoes sink her that evening.
    */
   startWhatIf(
     ids: string[],
@@ -297,7 +299,10 @@ export interface ShipwreckGameHooks {
     fireNeverStarts?: boolean,
     iceLetsGo?: boolean,
     ballast?: boolean,
-    gusts?: boolean
+    gusts?: boolean,
+    fuelPurged?: boolean,
+    aerialTorpedoes?: boolean,
+    scuttle?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

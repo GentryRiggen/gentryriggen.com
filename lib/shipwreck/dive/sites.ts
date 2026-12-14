@@ -156,6 +156,13 @@ const S = {
     "https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-excavation",
   vasaHour:
     "https://www.vasamuseet.se/en/visit/always-at-the-vasa-museum/the-vasa-museum-in-a-hour",
+  lexW: "https://en.wikipedia.org/wiki/USS_Lexington_(CV-2)",
+  lexPr:
+    "https://prnewswire.com/news-releases/wreckage-from-the-uss-lexington-cv-2-located-in-the-coral-sea-76-years-after-the-aircraft-carrier-was-sunk-during-world-war-ii-300608295.html",
+  lexNg:
+    "https://www.nationalgeographic.com/adventure/article/paul-allen-lexington-underwater-discovery-spd",
+  lexF4f:
+    "https://usnhistory.navylive.dodlive.mil/Recent/Article-View/Article/2686864/newly-discovered-wreck-of-uss-lexington-reveals-rare-f4f-wildcat",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -388,6 +395,32 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "Stockholm harbour, 32 m down, in cold, murky water that is part salty and part fresh. No shipworms live here to eat wood, so she lay mostly in one piece for 333 years, until she was raised in 1961.",
     sources: [S.vasaW, S.vasaFacts, S.vasaAccident],
+  },
+
+  // The Coral Sea, about 3,000 m down, more than 800 km off Queensland
+  // [WP] [PR]: found on 4 March 2018 by the Petrel's underwater robot (an
+  // ROV) [WP], so the dive is that robot's camera on its cable (`rov`:
+  // a look and words only). The deep sea's dark, clear water (the
+  // Endurance's `ABYSS`); no life drawn (no source reports any at her
+  // spot, R34). Her age: 76 years in deep, cold water, "taken a toll"
+  // [NG] (ours).
+  lexington: {
+    story: "lexington",
+    place: "the Coral Sea, off Australia",
+    realDepthM: 3000,
+    water: ABYSS,
+    age: 0.5,
+    rusticles: false,
+    woodGone: false,
+    growth: "sparse",
+    sediment: 0x5f5a52,
+    life: [],
+    nets: [],
+    rov: true,
+    realTripDown: realTripText(3000),
+    intro:
+      "The Coral Sea, 3,000 m down, in cold, dark, clear water. No diver can go this deep, so you're the Petrel's underwater robot, on a long cable from the ship far above. In 2018 a robot like this found her.",
+    sources: [S.lexW, S.lexPr, S.lexNg],
   },
 
   mary: {

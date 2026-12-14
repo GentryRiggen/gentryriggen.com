@@ -25,6 +25,7 @@ import { NORMANDIE_SHOTS } from "../normandieShots";
 import { HARBOUR_SHOTS } from "../harbourShots";
 import { GALE_SHOTS } from "../galeShots";
 import { VASA_SHOTS } from "../vasaShots";
+import { CORAL_SHOTS } from "../coralShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
 /**
@@ -114,6 +115,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return GALE_SHOTS;
     case "vasa":
       return VASA_SHOTS;
+    case "lexington":
+      return CORAL_SHOTS;
     default:
       return TITANIC_SHOTS;
   }

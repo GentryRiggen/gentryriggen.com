@@ -83,6 +83,13 @@ export interface DiveSite {
    */
   canvasGone?: true;
   /**
+   * Too deep for any diver or crewed sub (the Lexington's 3,000 m, found
+   * by the Petrel's ROV): the dive is the robot's camera on its cable. A
+   * look and words only (the dive's window, `DiveRim`); it moves as the
+   * sub does. Missing: the little crewed sub.
+   */
+  rov?: true;
+  /**
    * What grows on her: "seagrass" is a seagrass floor round her (drawn by
    * the place's own floor) and only a little algae on her hull.
    */
@@ -161,7 +168,9 @@ export type FindLook =
   /** A muzzle-loading cannon's barrel (the Vasa's). */
   | "cannon"
   /** A wooden sea chest (the Vasa's). */
-  | "chest";
+  | "chest"
+  /** A 1942 navy plane on the sea floor (the Lexington's). */
+  | "plane";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

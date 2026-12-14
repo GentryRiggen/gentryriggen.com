@@ -44,6 +44,7 @@ function goesWithNoSpots(spec: ShipSpec, choice: RunChoice): boolean {
     c === "adrift" ||
     c === "crushed" ||
     c === "gust" ||
+    c === "airstrike" ||
     isWaveOnly(spec)
   )
     return true;
@@ -71,6 +72,10 @@ function kindToggles(spec: ShipSpec): RunChoice[] {
     add({ ballast: true });
     add({ gusts: false });
     add({ ballast: true, gusts: false });
+  }
+  if (spec.cause === "airstrike") {
+    add({ fuelPurged: true });
+    add({ aerialTorpedoes: false });
   }
   if (crash.includes("steering")) add({ steeringWorks: true });
   return out;

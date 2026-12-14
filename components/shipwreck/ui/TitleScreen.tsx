@@ -150,6 +150,13 @@ const WHAT_IF: Record<
     label: "What if? Shut her gunports, add more ballast, or calm the gusts",
     icon: "wind",
   },
+  // The airstrike (the Lexington): her fuel lines, the torpedoes, the
+  // scuttling (her R8).
+  airstrike: {
+    label:
+      "What if? Empty her fuel lines, leave out the torpedoes, or don't sink her",
+    icon: "plane",
+  },
 };
 
 /**
@@ -180,6 +187,9 @@ function goesLike(wreck: WreckId): string {
   // The wind: gusts heel her until the sea pours in at her gunports.
   if (getShip(wreck).cause === "gust")
     return `the gusts lean her over until the sea pours in, and she sinks just as the ${name} did, at the same pace.`;
+  // The airstrike: a long afternoon afloat and burning, sunk that evening.
+  if (getShip(wreck).cause === "airstrike")
+    return `she burns all afternoon and sinks that evening just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;

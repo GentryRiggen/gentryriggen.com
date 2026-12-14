@@ -262,5 +262,13 @@
   "shipwreck-vasa-gust": {
     "calls": 39,
     "triangles": 158531
+  },
+  "shipwreck-lexington-attack": {
+    "calls": 51,
+    "triangles": 150091
+  },
+  "shipwreck-lexington-fire": {
+    "calls": 49,
+    "triangles": 150603
   }
 }

@@ -126,8 +126,31 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
   "colours-1628":
     "Her colours when she was new, as the museum's experts worked them out from tiny bits of paint left on her carvings: oak, red, and about 500 carved sculptures painted in bright colours, some with gold.",
+  "navy-blue-1942":
+    "In 1942 the navy painted her dark navy blue all over, with a dark blue flight deck, so planes flying high above could hardly spot her on the sea. No paper says for sure what she wore in the Coral Sea, but every photo of that day shows her dark all over.",
+  "measure-one-1941":
+    "In 1941 the navy painted her dark grey, with a pretend white wave at her bow to make her look faster than she was.",
+  "light-grey-1938":
+    "In peacetime she wore the navy's light grey all over, with a wooden flight deck the colour of honey.",
   "museum-today":
     "How she looks in the Vasa Museum today: her paint has gone, and her oak turned dark brown in her 333 years under the water.",
+};
+
+/**
+ * The Lexington's fun paints, each in a young player's words (paints
+ * navy ships really wore in other years, never hers: `carrierFun`).
+ */
+const CARRIER_FUN_WORDS: Readonly<Record<string, string>> = {
+  "fun-white-fleet":
+    "Just for fun: white with buff funnels, like the navy's Great White Fleet that sailed around the world in 1907, before there were any aircraft carriers. She never wore it.",
+  "fun-two-greys":
+    "Just for fun: dark grey low down and light grey up high, a navy paint from 1944, two years after she sank. She never wore it.",
+  "fun-dazzle":
+    "Just for fun: zigzag stripes called dazzle, like ships wore in 1918, to make it hard to tell which way a ship was going. She never wore them.",
+  "fun-haze-grey":
+    "Just for fun: the light haze grey navy ships have worn since about 1950. She never wore it.",
+  "fun-ocean-grey":
+    "Just for fun: a blue-grey called ocean grey, which some aircraft carriers wore in 1942 to blend in with the sea. She never wore it: in the Coral Sea she was dark navy blue.",
 };
 
 /** What the paint brush says when tapped: the livery she is in now. */
@@ -139,7 +162,8 @@ export function liveryHelp(ship: ShipSpec, id: string | null): Help | null {
     title: livery.label,
     lines: [
       livery.fun
-        ? "Just for fun: real ships of her day wore colours like these, but she never did."
+        ? ((ship.id === "lexington" ? CARRIER_FUN_WORDS[livery.id] : null) ??
+          "Just for fun: real ships of her day wore colours like these, but she never did.")
         : (LIVERY_WORDS[livery.id] ??
           `${ship.name} as she was in ${livery.year}.`),
       "Tap another paint to compare.",
@@ -1174,6 +1198,104 @@ const BOMB_TIME_LINE =
   "The sun-and-moon button at the top changes the sky. Real is the morning it really happened, and Fun is other times to try. Water makes the harbour clearer, so you can see under it.";
 
 /**
+ * The airstrike's cards (the Lexington's day, or a ship in it; her R11):
+ * the torpedoes' list and the oil moved across her, the blasts of fuel
+ * vapour, her long afternoon, and her own fact cards, each from her
+ * spec's Facts: Lady Lex [WP]; the first battle in which the carriers
+ * never saw each other [WPcs]; begun as battlecruiser CC-1 and finished as
+ * a carrier under the Washington Treaty [WP]; her generators lit Tacoma
+ * from 17 December 1929 to 16 January 1930 [WP] [NS]; the shoes lined up
+ * on her flight deck [DVIDS]; her captain the last to leave, his
+ * executive officer just before him on his order [SHR]; Wags lowered to
+ * a destroyer in a life jacket, and saved [DMN]. Planes, bombs and
+ * torpedoes in the attack; nobody hurt is ever told here (the parent
+ * line says it once).
+ */
+function airstrikeHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "lexington";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          own
+            ? "Her sides had a bulge of extra rooms, built to soak up a torpedo's blast. The torpedoes flooded some of them, but the walls inside held."
+            : "The torpedoes let the sea into the rooms along her left side.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: own
+          ? [
+              "How far the front of the ship tips down.",
+              "Her long, thin bow was built for speed. She was started in 1921 as a battlecruiser, a big, fast ship with big guns. Then countries agreed to build fewer big warships, so she was finished as an aircraft carrier instead.",
+            ]
+          : ["How far the front of the ship tips down."],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: own
+          ? [
+              "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+              "The torpedoes leaned her to the left. Fuel oil was pumped from tanks on her left side to tanks on her right, and she stood up straight again.",
+            ]
+          : [
+              "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+            ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: own
+          ? [
+              "How much of her lights and machinery still have power.",
+              "Her boilers made steam, the steam spun giant generators, and electric motors turned her propellers. After the torpedoes she still steamed fast. The fires stopped her engines that afternoon.",
+              "In the winter of 1929 the city of Tacoma ran short of electricity, so she tied up there, and her generators lit up the whole city for a month!",
+            ]
+          : ["How much of her lights and machinery still have power."],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? 'On 8 May 1942, in the Coral Sea, planes hit the aircraft carrier Lexington with torpedoes and bombs. Her nickname was "Lady Lex". It was the first battle between aircraft carriers that never saw each other: only their planes met.'
+            : `On 8 May 1942 planes hit the aircraft carrier Lexington in the Coral Sea. Here the ${ship.name} is in her place.`,
+          ...(own
+            ? [
+                "When it was time to leave her, everyone took off their shoes and lined them up in neat pairs on her flight deck. Then they climbed down ropes into the warm sea.",
+                "Her captain was the last to leave. Just before him went his second-in-command, because the captain told him to. The captain's dog, Wags, was lowered to a destroyer in a life jacket, and he was saved!",
+              ]
+            : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes. At ×1 the attack is real time; her long afternoon runs faster, so try ×10 or ×30.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
+/**
  * The air raid's cards (the Arizona's morning, spec R9): planes and bombs,
  * her magazine, the shallow harbour. The loss of life is told only in the
  * parent line, never on these cards or in the captions.
@@ -1481,6 +1603,7 @@ export function helpFor(
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
+  if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);

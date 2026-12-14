@@ -55,6 +55,7 @@ import { STOCKHOLM_BH, stockholm } from "./ships/stockholm";
 import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import { mary, maryComp } from "./ships/mary";
 import { VASA_HOLD, VASA_STEM_X, VASA_STERN_X, vasa } from "./ships/vasa";
+import { lexington, lexingtonComp } from "./ships/lexington";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -276,6 +277,15 @@ export const VASA_PLACE_IDS = [
   "carved-stern",
 ] as const;
 
+/** The USS Lexington's places. */
+export const LEXINGTON_PLACE_IDS = [
+  "flight-deck",
+  "island",
+  "hangar",
+  "boiler-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -299,7 +309,8 @@ export type PlaceId =
   | (typeof STOCKHOLM_PLACE_IDS)[number]
   | (typeof ELIZABETH_PLACE_IDS)[number]
   | (typeof MARY_PLACE_IDS)[number]
-  | (typeof VASA_PLACE_IDS)[number];
+  | (typeof VASA_PLACE_IDS)[number]
+  | (typeof LEXINGTON_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2066,6 +2077,88 @@ export const VASA_PLACES: Record<(typeof VASA_PLACE_IDS)[number], Place> = {
   },
 };
 
+/**
+ * The USS Lexington's places, from her data (ships/lexington.ts): her
+ * flight deck, her island and her great funnel on her starboard side, her
+ * hangar and her forward boiler rooms (where the second torpedo struck).
+ * Plain facts, checked: a flight deck 866 ft long [WP]; the hangar 424 ft
+ * [WP]; sixteen boilers, her turbo-electric plant [WPc]; she powered the
+ * city of Tacoma for a month, 1929–30 [WP].
+ */
+const LEX_ISLAND = lexington.superstructure.find((b) => b.id === "island")!;
+const LEX_FUNNEL = lexington.funnels[0];
+/** Her island and funnel stand at her starboard deck edge (ours). */
+const LEX_STARBOARD_Y = -13.5;
+const lexMid = (id: string) => {
+  const c = lexingtonComp(id);
+  return Math.round(((c.fromX + c.toX) / 2) * 10) / 10;
+};
+
+export const LEXINGTON_PLACES: Record<
+  (typeof LEXINGTON_PLACE_IDS)[number],
+  Place
+> = {
+  "flight-deck": {
+    id: "flight-deck",
+    label: "Flight Deck",
+    fact: "Her flight deck was 264 m long, almost three football fields, made of wooden planks. Her planes took off from it and landed on it again.",
+    at: [-40, 0, deckZAt("Flight", -40, lexington) + 1.5],
+    floorZ: deckZAt("Flight", -40, lexington),
+    compartmentId: null,
+    interior: false,
+    view: [-40, -40, 20],
+  },
+  island: {
+    id: "island",
+    label: "Island",
+    fact: "She was steered from this tower on the side of her deck, called the island, so her planes had the whole deck to themselves.",
+    at: [
+      (LEX_ISLAND.fromX + LEX_ISLAND.toX) / 2,
+      LEX_STARBOARD_Y,
+      LEX_ISLAND.topZ - 2,
+    ],
+    floorZ: LEX_ISLAND.baseZ ?? 0,
+    compartmentId: null,
+    interior: false,
+    view: [-20, -26, 6],
+  },
+  hangar: {
+    id: "hangar",
+    label: "Hangar",
+    fact: "Under the flight deck was a big room for her planes, 129 m long. Lifts carried the planes up to the deck.",
+    at: [10, 0, deckZAt("Hangar", 10, lexington) + 2],
+    floorZ: deckZAt("Hangar", 10, lexington),
+    compartmentId: null,
+    boxId: "hangar",
+    interior: true,
+    view: [-24, -14, 4],
+  },
+  "boiler-room": {
+    id: "boiler-room",
+    label: "Boiler Rooms",
+    fact: "Her sixteen boilers made steam to spin generators, and electric motors turned her four propellers. Once her power even lit up a whole city.",
+    at: [lexMid("boilers-fwd"), 0, 5],
+    floorZ: deckZAt("Hold", lexMid("boilers-fwd"), lexington),
+    compartmentId: "boilers-fwd",
+    interior: true,
+    view: [-16, -20, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "Her one huge, flat-sided funnel stood on the edge of her deck. The smoke from all sixteen boilers came out of it.",
+    at: [
+      LEX_FUNNEL.x,
+      LEX_STARBOARD_Y,
+      (LEX_FUNNEL.baseZ + LEX_FUNNEL.topZ) / 2,
+    ],
+    floorZ: LEX_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-28, -34, 8],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2094,6 +2187,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   elizabeth: ELIZABETH_PLACE_IDS.map((id) => ELIZABETH_PLACES[id]),
   mary: MARY_PLACE_IDS.map((id) => MARY_PLACES[id]),
   vasa: VASA_PLACE_IDS.map((id) => VASA_PLACES[id]),
+  lexington: LEXINGTON_PLACE_IDS.map((id) => LEXINGTON_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

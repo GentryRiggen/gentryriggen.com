@@ -1408,6 +1408,7 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   mary: {},
   // Walking her gun decks is a follow-up (her spec's non-goals).
   vasa: {},
+  lexington: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

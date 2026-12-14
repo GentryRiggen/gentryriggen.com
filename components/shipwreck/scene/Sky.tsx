@@ -407,6 +407,12 @@ const daySkyFragment = /* glsl */ `
     float thick = smoothstep(1.0 - CLOUDS, 1.0, cl);
     vec3 cloudC = mix(vec3(0.78, 0.8, 0.82), vec3(0.42, 0.45, 0.5), thick);
     cloudC += uSunColor * 0.25 * pow(cs, 6.0) * (1.0 - thick);
+    #ifdef CLOUD_DIM
+    // Days and nights: the clouds as light as the haze round them, so
+    // they darken at dusk and go dark at night (the Lexington's days).
+    cloudC *= clamp(dot(uHorizon, vec3(0.3, 0.59, 0.11)) * 1.7, 0.0, 1.0);
+    cloudC += uGlow * 0.6 * (1.0 - thick);
+    #endif
     float far = exp(-h * 7.0);
     cover *= 1.0 - far * 0.85;
     c = mix(c, cloudC, cover);
@@ -457,8 +463,15 @@ export function DaySky({
       fragmentShader: daySkyFragment,
       side: BackSide,
       depthWrite: false,
-      // A define, so a clear sky's program stays as it was.
-      defines: clouds !== undefined ? { CLOUDS: clouds.toFixed(3) } : undefined,
+      // A define, so a clear sky's program stays as it was (and the
+      // clouds dim with the light only on the days pipeline).
+      defines:
+        clouds !== undefined
+          ? {
+              CLOUDS: clouds.toFixed(3),
+              ...(runtime ? { CLOUD_DIM: "" } : {}),
+            }
+          : undefined,
       uniforms: {
         uSunDir: { value: new Vector3() },
         uSunColor: { value: new Color().setRGB(1, 0.93, 0.82) },
@@ -472,7 +485,7 @@ export function DaySky({
     dome.renderOrder = -10;
     dome.frustumCulled = false;
     return { dome, geo, mat };
-  }, [clouds]);
+  }, [clouds, runtime]);
   useEffect(() => {
     (sky.mat.uniforms.uSunDir.value as Vector3)
       .set(sunDir[0], sunDir[1], sunDir[2])

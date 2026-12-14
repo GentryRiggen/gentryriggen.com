@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/immutability -- three.js objects are mutated in the frame loop by design */
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Group,
   Mesh,
@@ -17,6 +17,8 @@ import {
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { Opening, ShipSpec } from "@/lib/shipwreck/ships/types";
+import type { TorpedoHit } from "@/lib/shipwreck/sim/run";
+import type { SceneRuntime } from "./runtime";
 import { isDaylit, sceneSettingsFor } from "./settings";
 import TrackPoses from "./torpedoPose";
 
@@ -168,11 +170,33 @@ export const TORPEDO_FRAGMENT = /* glsl */ `
 
 interface TorpedoProps {
   store: PlaybackStore;
+  /**
+   * An airstrike's torpedoes (the Lexington's day): one track for each of
+   * the run's openings from a torpedo (the planes' aerial torpedoes, then
+   * the escort's), at its own time, place and side, in place of
+   * `PlaybackState.torpedoes` (her cause is no torpedo ship's).
+   */
+  airstrike?: boolean;
+  /** Days and nights: the froth's light follows the day's white. */
+  runtime?: SceneRuntime;
+}
+
+/** An airstrike run's torpedoes, from its openings (in landing order). */
+export function airstrikeTorpedoes(openings: readonly Opening[]): TorpedoHit[] {
+  return openings
+    .filter((o) => o.from === "torpedo" || o.from === "scuttle")
+    .map((o) => ({ x: o.x, t: o.t ?? 0, side: o.side, finisher: false }))
+    .sort((a, b) => a.t - b.t);
 }
 
 type TrackMesh = Mesh<PlaneGeometry, ShaderMaterial>;
 
-export default function Torpedo({ store }: TorpedoProps) {
+export default function Torpedo({ store, airstrike, runtime }: TorpedoProps) {
+  // An airstrike's torpedoes, worked out once per run (its openings).
+  const strikes = useRef<{
+    openings: readonly Opening[] | null;
+    hits: TorpedoHit[];
+  }>({ openings: null, hits: [] });
   const rig = useMemo(() => {
     // Along +y: from the hull (v = 0) out to the firing point (v = 1).
     const geo = new PlaneGeometry(1, 1, 1, 1);
@@ -231,15 +255,23 @@ export default function Torpedo({ store }: TorpedoProps) {
 
   useFrame(() => {
     const s = store.getState();
-    const torpedoes = s.torpedoes;
-    const hole = torpedoes.length > 0 ? null : torpedoHole(s.openings);
+    if (airstrike && strikes.current.openings !== s.openings)
+      strikes.current = {
+        openings: s.openings,
+        hits: airstrikeTorpedoes(s.openings),
+      };
+    const torpedoes = airstrike ? strikes.current.hits : s.torpedoes;
+    const hole =
+      airstrike || torpedoes.length > 0 ? null : torpedoHole(s.openings);
     const n = torpedoes.length > 0 ? torpedoes.length : hole ? 1 : 0;
     const ready = s.track !== null && s.track.frames.length > 0;
     const spec = stageSpec(s);
     // The froth is unlit: dim at night (the time button's starry night).
-    const light = isDaylit(sceneSettingsFor(stageStory(s), s.time))
-      ? 1
-      : NIGHT_TRACK_LIGHT;
+    const light = runtime?.days
+      ? Math.max(NIGHT_TRACK_LIGHT, runtime.days.white)
+      : isDaylit(sceneSettingsFor(stageStory(s), s.time))
+        ? 1
+        : NIGHT_TRACK_LIGHT;
     // Where they struck, on the sea at the moment of each hit (they stay
     // there as she steams on).
     for (let k = 0; k < Math.max(n, rig.tracks.length); k += 1) {

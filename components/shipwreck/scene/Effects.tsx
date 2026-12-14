@@ -449,7 +449,7 @@ export default function Effects({
         // her wreck [WP] (funnelWreck.ts).
         const rf = mdl.recipe.funnels[i];
         if (wreckPose && rf) {
-          toThree([rf.x, 0, rf.baseZ], f.position);
+          toThree([rf.x, rf.y ?? 0, rf.baseZ], f.position);
           f.scale.set(1, 1, 1);
           const age = tf === undefined ? -1 : t - tf - FUNNEL_TOPPLE_S;
           if (age > 0) {

@@ -10,6 +10,11 @@ import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import { VASA_GUSTS, VASA_WIND } from "@/lib/shipwreck/ships/vasa";
 import {
+  LEX_EXPLOSION,
+  LEXINGTON_TIMES,
+  lexington,
+} from "@/lib/shipwreck/ships/lexington";
+import {
   TRIUMPH_CALM_TIMES,
   TRIUMPH_TIMES,
 } from "@/lib/shipwreck/ships/triumph";
@@ -31,6 +36,14 @@ import {
   flameIntensity,
   HARBOUR_FIRE,
 } from "@/components/shipwreck/scene/fireEffects";
+import {
+  blastTimes,
+  bombsFor,
+  explosionsOf,
+  fireAt,
+  isPhelpsHit,
+  LEVEL_PASSES,
+} from "@/components/shipwreck/scene/coralMoments";
 
 /** Every one-shot the night can make. No voices of any kind. */
 export type Cue =
@@ -408,6 +421,53 @@ export function vasaGustWind(t: number, noGusts = false): number {
   return w;
 }
 
+/**
+ * The Lexington's Coral Sea (spec R10, reusing the Arizona's sounds): the
+ * first aerial torpedo's hit a muffled `torpedo` (her `collision`), her
+ * gasoline vapour's blasts the deep `boom` (the Phelps's torpedoes are
+ * `torpedo`s: `lexingtonCueFor`), her settling the shared thuds. No
+ * rockets, no lights going out; no guns, no voices.
+ */
+export const LEXINGTON_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  collision: "torpedo",
+  explosion: "boom",
+  "bow-lands": "thud",
+  "stern-lands": "thud",
+};
+
+/** Her event's cue: the Phelps's torpedoes thud, her blasts boom. */
+export function lexingtonCueFor(e: SimEvent): Cue | undefined {
+  if (e.kind === "explosion" && e.index !== undefined && isPhelpsHit(e.index))
+    return "torpedo";
+  return LEXINGTON_EVENT_CUES[e.kind];
+}
+
+/**
+ * The Lexington's attack at its story times (every run of her story): each
+ * pass of planes a drone flying over, the second aerial torpedo's hit, each
+ * bomb's whistle and splash or blast.
+ */
+export const LEXINGTON_SCENE_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: LEXINGTON_TIMES.planes, cue: "planes" as Cue },
+  ...LEVEL_PASSES.map((p) => ({ t: p.t, cue: "planes" as Cue })),
+  { t: LEXINGTON_TIMES.torpedo2, cue: "torpedo" as Cue },
+  ...bombsFor(lexington).map((b) => ({ t: b.t, cue: "bombFall" as Cue })),
+].sort((a, b) => a.t - b.t);
+
+/**
+ * Her fire's bed (0..1) at shown `t` from the run's events: it grows from
+ * the first blast with the fire (`fireAt`) and stops as she goes under.
+ */
+export function lexingtonFireBed(
+  events: readonly SimEvent[],
+  t: number
+): number {
+  const ex = explosionsOf(events);
+  const sunk = ex.find((e) => e.index === LEX_EXPLOSION.sinking);
+  if (sunk && t >= sunk.t) return 0;
+  return fireAt(blastTimes(ex), t).k;
+}
+
 /** The event-to-cue map for a ship (the Titanic's is `EVENT_CUES`). */
 export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "normandie") return NORMANDIE_EVENT_CUES;
@@ -426,6 +486,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
   if (ship === "mary") return MARY_EVENT_CUES;
   if (ship === "vasa") return VASA_EVENT_CUES;
+  if (ship === "lexington") return LEXINGTON_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -798,7 +859,9 @@ export function createCueScheduler(
               ? undefined
               : ship === "carpathia"
                 ? carpathiaCueFor(e, list)
-                : cue;
+                : ship === "lexington"
+                  ? lexingtonCueFor(e)
+                  : cue;
           if (hit) fire(hit, i.underwater ? 0.5 : 1, i);
         }
         // A multi-torpedo run's later hits land staggered after t = 0.
@@ -819,6 +882,12 @@ export function createCueScheduler(
             if (m.t > lastT && m.t <= i.t)
               fire("bombFall", i.underwater ? 0.5 : 1, i, true);
         }
+        // The Coral Sea attack: the planes' passes, the second torpedo,
+        // the bombs whistling down.
+        if (ship === "lexington")
+          for (const c of LEXINGTON_SCENE_CUES)
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // The Carnival Triumph's own sounds at her story's times.
         if (ship === "triumph")
           for (const c of i.noFire ? TRIUMPH_CALM_CUES : TRIUMPH_CUES)
@@ -905,7 +974,9 @@ export function createCueScheduler(
                   HARBOUR_HOSES_OFF_T,
                   HARBOUR_FIRE
                 )
-              : 0;
+              : ship === "lexington"
+                ? lexingtonFireBed(list, i.t)
+                : 0;
       bed.hose = f && anyHoseOn(f.hoseM3s) ? 1 : 0;
 
       const offshore = ship === "carpathia";

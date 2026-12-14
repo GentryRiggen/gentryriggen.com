@@ -38,6 +38,7 @@ downloaded: every texture is drawn into a canvas once.
 | `iconRecipe.ts`       | The Icon of the Seas's (real, 2024): broad white tiers on the cruise kit, overhanging her hull from deck 8 up, balconies decks 8–15, the stern's two towers and arch, 36 boats in the recess on deck 5, the bridge block and the AquaDome's wide, low glass teardrop on it, the water park, two ringed funnels side by side, her big name and crown-and-anchor signs, three pods.                                                               |
 | `enduranceRecipe.ts`  | The Endurance's (R12): black wooden hull with a white rail line, carved name boards and a gilt name and polestar on her round counter, the barquentine rig (four furled yards on the fore, gaffs on the main and mizzen, the crow's nest) as rig parts, one small funnel, three houses and the wheel-house, three boats outboard on davits, one screw, the rudder as its own part; her paints `endurance-1915` and `polaris-1912`.              |
 | `vasaRecipe.ts`       | The Vasa's (1628): oak hull with wales and strakes, 48 gunports with their lids up and bronze muzzles, red castles and bulwarks with gilded carvings, the beakhead and lion, the carved stern, three masts and the bowsprit with four sails set and six furled (`sails`, `prisms`, `panels`), Swedish flags; paints `colours-1628`, `museum-today` and `sailFun`.                                                                               |
+| `lexingtonRecipe.ts`  | The Lexington's (1942): her battlecruiser hull, the hangar's plated sides to a level flight deck (planks, lines, round-downs, two lifts), the island and the flat-sided funnel to starboard (`FunnelRecipe.y`), four 5-inch galleries, seven quad 1.1-inch tubs, 20 mm (high), boat pockets, 23 planes parked aft (boxes and prisms in the paint list); paints `navy-blue-1942`, `measure-one-1941`, `light-grey-1938` and `carrierFun`.        |
 | `rock.ts`             | The rock stuck in her side (R21): `createRockMesh`, `disposeRockMesh`.                                                                                                                                                                                                                                                                                                                                                                          |
 | `bowBend.ts`          | The bent bow (R12): `hardLandingAt`, `bowBend(t, landedAt)`, `bendShipPoint`, `applyBowBend`.                                                                                                                                                                                                                                                                                                                                                   |
 | `breakCut.ts`         | The jagged tear through `breakX` and which half a point belongs to.                                                                                                                                                                                                                                                                                                                                                                             |
@@ -2910,3 +2911,128 @@ Hull, paint (her sails in its tail), deck and lines (high). No case in
   same area.
 - Medium draws no lines (the kit's rule): her lower shrouds and stays are
   ropes there, the ratlines only at high.
+
+## The Lexington
+
+`lexingtonRecipe.ts` (spec `2026-12-13-shipwreck-lexington-design.md`, R9,
+R12): USS Lexington (CV-2) at the Coral Sea, 8 May 1942, the game's first
+aircraft carrier. Sized from her data (`lib/shipwreck/ships/lexington.ts`
+and `lexingtonHull.ts`: 888 ft overall, 105 ft 5 in beam, her decks, her
+hangar and island boxes, her funnel's place and height). Check her with
+`/shipwreck?model&ship=lexington` (`&livery=measure-one-1941`) and
+`node scripts/shipwreck-model-shots.mjs <url> <dir> lexington`.
+
+New in the kit (every other ship builds exactly as before):
+
+- `FunnelRecipe.y`: a funnel off the centre line (hers, to starboard);
+  the funnel group's origin moves with it (`shipModel.ts`, and the
+  Britannic's funnel-wreck path in `Effects.tsx`).
+- `Block.topZ`: a plating block's top level from end to end (her hangar's
+  sides from her sheered hangar deck up to the flat flight deck); `h` is
+  ignored.
+- `Block.halfWidthAt(x)`: a block's half-width as a function (her flight
+  deck narrowing forward).
+- `carrierFun(from)` in `funPaints.ts`: the battleships' fun set without
+  Measure 21's navy blue (really hers), plus Ocean Gray.
+
+### Sources
+
+- Refs in `shipwreck-shots/lexington` (README there): the Bureau's
+  outboard profile (refs 01–03: frames, the galleries, the boat pockets),
+  the Nov 1941 overhead (ref 04), San Diego Oct 1941 (ref 05, the false
+  bow wave), the 8 May 1942 broadside (ref 08), the deck shots (09, 10),
+  1938 (ref 16), the planes (17–20).
+- [WP], [WPc], [IM], [NS], [SHR] as her spec: sizes, lifts, guns, paints,
+  the air group.
+
+### What is hers
+
+- **Hull.** Her data's lines, a cruiser stern rounded in plan
+  (`sternRound` 7 m). The hangar's sides are her hull's plating carried
+  up from her hangar deck (her data's sheer) to the flight deck, level,
+  from the hangar's after end (frame 208) to the bow; the boot-top and
+  paint run on unbroken. Boat pockets (three to port, one to starboard,
+  boats in them), the hangar's row of small square ports (medium, high).
+- **Flight deck.** x −130 to 134 (264 m), 32.3 m wide, narrowing from x
+  95 to 21 m at its front; drawn level at her data's 22.9 m (the recipe's
+  `deckZ("Flight")`; her other decks follow the sheer), with round-downs
+  (1.5 m aft over 9 m, 0.9 m forward over 7 m) and a 1.2 m edge girder.
+  Planks in the deck list, tinted Deck Blue (natural teak in 1938). The
+  centre line (broken at the lifts), two lines across near each end,
+  short edge lines (medium, high). Lifts: forward 30 × 60 ft at x 44, aft
+  30 × 36 ft at x −40, a shade lighter with a dark gap round them.
+  Girders under the overhang, catwalks along the edges (medium, high).
+- **Island and funnel** (to starboard; her data's x). The island's
+  navigating levels, the bridge with wings and windows, the pilot house,
+  the tripod (pole, two legs aft, the tower round it, a searchlight
+  platform, the main control top and its director, topmast and yard to 35
+  m over the deck). The funnel: a superellipse slab 27 × 9.2 m (exponent
+  6), its outboard face 1 m outside the deck edge, the uptake casing down
+  her side, eight oval openings low on its outboard face (ref 08),
+  stepped platforms with searchlights on its after face, two forward, a
+  ledge round the top, a 1.2 m black top. Aerials from the yard to the
+  funnel's top (high).
+- **Guns.** Twelve 5-inch/25 in four galleries (frames 37–54 and 164–180
+  each side), no shields; seven quad 1.1-inch mounts in octagonal tubs on
+  the 8-inch turrets' sites (two at turrets 1, 2 and 4, one at 3; no 8-inch
+  turrets); 22 single 20 mm along the catwalks (high only).
+- **Planes** (`LEX_PLANES`): 6 F4F-3 Wildcats nearest, 9 SBD Dauntlesses,
+  8 TBD-1 Devastators aft, all facing forward, tail-down. Spread wings on
+  the Wildcats and Dauntlesses (neither folded), the Devastators' outer
+  panels folded straight up. Blue-grey over light grey; the star in a blue
+  disc on both upper wings and both fuselage sides (the white star from
+  medium, the red centre at high), red and white rudder stripes (high).
+  Each plane is a dozen boxes and its markings' prisms in the paint list:
+  no draws of their own, low tier four to six boxes each.
+- **Fittings.** The aircraft crane forward of the island, aerial masts at
+  the deck edges (medium, high), jack and ensign staffs, LEXINGTON on her
+  stern, four screws (the outer pair on bossings), one rudder under her
+  cruiser stern's foot.
+
+### Her paint box (R9)
+
+- `navy-blue-1942` (default): Navy Blue 5-N all over (hull, island,
+  funnel, guns' tubs, topmast), Deck Blue planks, black funnel top.
+- `measure-one-1941`: Dark Gray 5-D, Light Gray topmast and yard (above
+  the funnel's top), Deck Blue planks, the false bow wave (the hull
+  shader's `sweep`, white from x 72 to the stem, rising 6.5 m; every
+  paint carries the sweep with `rise` 0 so the shader has it).
+- `light-grey-1938`: light grey all over, the funnel's black top edge,
+  natural teak (no Saratoga stripe).
+- Fun paints (`carrierFun`, over the navy blue): Great White Fleet, Two
+  greys, Zigzag dazzle (colours only), Haze grey, Ocean grey. Her island,
+  galleries and tubs (painted boxes) take the fun topsides; the funnel
+  the fun funnel colour.
+
+### Budget
+
+Measured with `scripts/shipwreck-model-shots.mjs` (day, side view, no
+post-processing).
+
+| Tier   | Draws | Triangles |
+| ------ | ----- | --------- |
+| high   | 7     | 70,704    |
+| medium | 6     | 38,740    |
+| low    | 6     | 14,108    |
+
+Hull, paint (her planes in it), deck, the funnel, the name, the screws
+and lines (high). No case in `e2e/perf-budget.json` yet (the scene task
+adds one).
+
+### Assumptions and departures
+
+- The island's and funnel's places are her data's (funnel at frame 108,
+  island frames 80–95); refs 07 and 08 disagree with each other by up to
+  20 m, kept. Every height on the island and tripod, the funnel's
+  footprint, the galleries' and pockets' frames, the lifts' places and the
+  quad sites are ours from the refs.
+- The flight deck is level; the sim's hangar box is level too. Her hull
+  falls in under it toward both ends (her data's deck edge), so the deck
+  overhangs on girders there.
+- A livery is paint only: the 1941 and 1938 paints keep her 1942 guns and
+  planes (no 8-inch turrets, no biplanes), and the planes keep their May
+  1942 markings in every paint.
+- The planes are merged into the paint list instead of instanced meshes:
+  no draw calls at all; about 13k triangles at high, 9k at medium, 1.3k
+  at low.
+- No radar, no rails or life nets, no people (the convention).

@@ -22,9 +22,10 @@ describe("serviceSpeedKn (R5)", () => {
     for (const id of SHIP_IDS) {
       const kn = SHIPS[id].serviceSpeedKn;
       // The Vasa sails at about 6 knots (her spec's R12); every steamer
-      // and motor ship at 10 or more.
+      // and motor ship at 10 or more. The Lexington, built on a
+      // battlecruiser's hull, was designed for 33.
       expect(kn).toBeGreaterThanOrEqual(id === "vasa" ? 6 : 10);
-      expect(kn).toBeLessThanOrEqual(30);
+      expect(kn).toBeLessThanOrEqual(id === "lexington" ? 34 : 30);
     }
     expect(SHIPS.olympic.serviceSpeedKn).toBe(SHIPS.titanic.serviceSpeedKn);
   });

@@ -44,6 +44,8 @@ import HongKongHarbour from "./HongKongHarbour";
 import StockholmHarbour from "./StockholmHarbour";
 import VasaWind from "./VasaWind";
 import AirRaid from "./AirRaid";
+import CoralFleet from "./CoralFleet";
+import CoralSea from "./CoralSea";
 import PearlHarbor from "./PearlHarbor";
 import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
@@ -248,6 +250,7 @@ export default function NightScene({
                 horizon={haze}
                 look={dayLookOf(settings)}
                 runtime={runtime}
+                clouds={settings.daysSea?.clouds}
               />
               <Sky dpr={dpr} runtime={runtime} starsOnly />
             </>
@@ -390,6 +393,26 @@ export default function NightScene({
             runtime={runtime}
             spec={spec}
           />
+        )}
+        {/* The Coral Sea (the Lexington's story, or a ship in it): the
+            planes, bombs, blasts and fire, her escorts, abandon ship's
+            boats and rafts, the Phelps, and the torpedoes' wakes. */}
+        {spec.airstrike && (
+          <HideWhileDiving runtime={runtime} name="dive-hides-coral">
+            <CoralSea
+              key={`coral-${spec.id}`}
+              store={store}
+              runtime={runtime}
+              spec={spec}
+            />
+            <CoralFleet
+              key={`fleet-${spec.id}`}
+              store={store}
+              runtime={runtime}
+              spec={spec}
+            />
+            <Torpedo store={store} airstrike runtime={runtime} />
+          </HideWhileDiving>
         )}
         {spec.bomb && (
           <AirRaid

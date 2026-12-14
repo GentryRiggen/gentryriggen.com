@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.61.0",
+    date: "2026-12-14",
+    title: "The USS Lexington, the aircraft carrier of the Coral Sea",
+    highlights: [
+      "A new ship: the USS Lexington, called Lady Lex, the game's first aircraft carrier. She has a flight deck as long as almost three football fields, a giant flat funnel, and her planes parked on deck",
+      "Her story is 8 May 1942 in the warm Coral Sea: planes come with torpedoes and bombs, she leans over, and her sailors pump oil across her until she is level again",
+      "Then fuel vapour from cracked gasoline tanks blows up deep inside her, the fire spreads, everyone climbs down ropes into the sea, and that evening a destroyer, the USS Phelps, sinks her",
+      "Fact cards: her sailors lined their shoes up on the deck before they left, the captain was the last one off, and his dog Wags was saved in a life jacket",
+      "What if? Empty her fuel lines and fill them with gas that can't burn (what the Navy did after the battle), send only the bombs, or keep the Phelps from sinking her",
+      "Dive to her 3 km down as the robot sub that found her in 2018, and look for her name on her stern and the Wildcat plane with Felix the Cat on it",
+      "Paint her in her 1942 navy blue, her 1941 dark grey, her 1930s light grey, or fun paints, and see how long she is in Line them up",
+    ],
+  },
+  {
     version: "1.60.1",
     date: "2026-12-14",
     title: "Little fixes for phones and photos",

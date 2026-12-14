@@ -86,6 +86,7 @@ describe("the Carpathia's data", () => {
       "elizabeth",
       "mary",
       "vasa",
+      "lexington",
     ]);
     expect(carpathia.cause).toBe("torpedo");
     expect(carpathia.clockStartS).toBe(9 * 3600 + 15 * 60); // 9:15 AM

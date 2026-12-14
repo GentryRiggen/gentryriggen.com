@@ -4,6 +4,7 @@ import { ramDamage } from "../ram/energy";
 import { ramTargetAt } from "../ram/openings";
 import type { RammerSpec } from "../ram/types";
 import { KNOT_MS } from "../sim/constants";
+import { LEX_EXPLOSION } from "./lexington";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
 import {
@@ -168,6 +169,14 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
           })),
         }
       : undefined,
+    // The airstrike (the Lexington's): the story's times and What-if data;
+    // its openings (each tagged `from`) are moved with `realNight`, its
+    // blasts come as the story's scripted explosions. Her own torn
+    // bulkheads stay hers (`doors`, above): another ship's bulkheads were
+    // not where the blasts tore hers, so the blasts' damage in another
+    // ship is only the one hull opening the story names (moved as every
+    // opening is).
+    airstrike: story.airstrike,
     headway: story.headway ? headwayFor(story.headway, map) : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash: story.gash
@@ -495,7 +504,19 @@ function scriptedFor(host: ShipSpec, story: ShipSpec): ScriptedEvent[] {
   const isBoat = (e: ScriptedEvent) => e.kind === "boat-lowered";
   const storyBoats = story.scripted.filter(isBoat);
   const hostBoats = (host.crossoverBoats ?? host.scripted).filter(isBoat);
-  const out = story.scripted.filter((e) => !isBoat(e));
+  // The Lexington's last blast, "three extremely heavy explosions" as she
+  // went down [SHR], is hers at her own sinking's time: another ship in
+  // her story sinks (or floats) by her own physics, so she does not get it.
+  const out = story.scripted.filter(
+    (e) =>
+      !isBoat(e) &&
+      !(
+        story.id === "lexington" &&
+        host.id !== "lexington" &&
+        e.kind === "explosion" &&
+        e.index === LEX_EXPLOSION.sinking
+      )
+  );
   if (storyBoats.length > 0 && hostBoats.length > 0) {
     const s0 = storyBoats[0].t;
     const s1 = storyBoats[storyBoats.length - 1].t;
@@ -610,8 +631,10 @@ function heelFor(
     };
   // Weight moved across her: to the same share of her beam; a story's
   // list weight (`perDisplacement`, the Carnival Triumph's bilge water)
-  // scaled by her displacement, so she lists about as much.
-  if (h.muster)
+  // scaled by her displacement, so she lists about as much. The story's
+  // crew levelling their own ship (`ownList`, the Lexington's oil) moves
+  // nothing in another: her list is her own physics.
+  if (h.muster && !h.muster.ownList)
     out.muster = {
       ...h.muster,
       y: map.y(h.muster.y),

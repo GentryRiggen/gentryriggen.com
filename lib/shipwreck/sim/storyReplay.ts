@@ -55,6 +55,10 @@ export function createStoryReplayRunner(
       : {}),
     // The wind's real afternoon: no extra ballast, both gusts.
     ...(story.cause === "gust" ? { ballast: false, gusts: true } : {}),
+    // The airstrike's real day: the torpedoes, the blasts, the scuttling.
+    ...(story.cause === "airstrike"
+      ? { fuelPurged: false, aerialTorpedoes: true, scuttle: true }
+      : {}),
   });
   const map = replayMap(spec, story);
   const frames: SimFrame[] = [];

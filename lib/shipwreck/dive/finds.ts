@@ -1437,6 +1437,87 @@ const VASA: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Lexington's finds (her spec's R13), placed in her frame
+ * (lexington.ts): her stern at x −135.6, her hangar deck 16.4 m up
+ * amidships (17.4 m at the stern), her beam 32.1 m. Each checked: the
+ * nameplate on her stern, by which the Petrel's robot knew her [WP];
+ * seven Devastators, three Dauntlesses and one Wildcat on the floor near
+ * her [WP]; the Wildcat F-5 with Felix the Cat holding a bomb and four
+ * little flags by its cockpit (its pilot's tally) [NHHC-F4F]; "a gun
+ * sticks out from the sunken ship" [NG]; the planes' stars, the white
+ * star in a blue circle with a red centre of early 1942 [NHHC-F4F]. Where
+ * the planes lie beside her is ours (off her port side: her heading on
+ * the floor is not known), each a plane shape (`findShapes.ts` "plane").
+ * Look only: nothing is taken from a war grave.
+ */
+const LEXINGTON: readonly DiveFind[] = [
+  {
+    id: "nameplate",
+    name: "Her nameplate",
+    line: "Her name in big steel letters across her stern: LEXINGTON.",
+    fact: "In 2018 the Petrel's underwater robot shone its lights on these letters, and that is how the explorers knew for sure they had found her.",
+    // Across her stern, under her hangar deck's edge (her stern x −135.6,
+    // the deck 17.4 m up there).
+    where: { on: "hull", x: -134.8, y: 0, z: 15.4 },
+    look: "name",
+    // Her model's stern name board (lexingtonRecipe.ts `names`).
+    inModel: true,
+    source: S.lexW,
+  },
+  {
+    id: "wildcat",
+    name: "A Wildcat fighter",
+    line: "One of her little fighter planes, sitting on the sand near her.",
+    fact: "By its cockpit is a cartoon cat, Felix, holding a bomb, and four little flags: its pilot's score from air battles. The paint still shows after 76 years under the sea.",
+    // On the floor off her port quarter (ours).
+    where: { on: "floor", x: -70, y: 45 },
+    look: "plane",
+    source: S.lexF4f,
+  },
+  {
+    id: "devastator",
+    name: "A Devastator torpedo plane",
+    line: "A torpedo plane from her deck, resting on the sea floor.",
+    fact: "Eleven of her planes were found on the sea floor near her: seven Devastators, three Dauntlesses and one Wildcat.",
+    // On the floor off her port beam (ours).
+    where: { on: "floor", x: 10, y: 55 },
+    look: "plane",
+    source: S.lexW,
+  },
+  {
+    id: "dauntless",
+    name: "A Dauntless dive bomber",
+    line: "A dive bomber from her deck, lying on the sand.",
+    fact: "Dive bombers like this one flew from her deck. Three of them were found down here beside her.",
+    // On the floor off her port bow (ours).
+    where: { on: "floor", x: 70, y: 50 },
+    look: "plane",
+    source: S.lexW,
+  },
+  {
+    id: "stars",
+    name: "A plane's star",
+    line: "A white star in a blue circle, still on a plane's wing.",
+    fact: "Her planes wore white stars so other ships could tell they were friends. In early 1942 the star had a red dot in the middle.",
+    // Another Devastator, further out off her port beam (ours).
+    where: { on: "floor", x: -15, y: 75 },
+    look: "plane",
+    source: S.lexF4f,
+  },
+  {
+    id: "gun",
+    name: "One of her guns",
+    line: "A gun on her side, still pointing out over the sea floor.",
+    fact: "Her guns were still there in 2018, sticking out from the wreck, 3,000 m down.",
+    // A 5-inch gallery on her port side forward, at her hangar deck
+    // (ours: the 2018 pictures show a gun, not which one).
+    where: { on: "hull", x: 80, y: 15.6, z: 17 },
+    look: "cannon",
+    source: S.lexNg,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1459,6 +1540,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   elizabeth: ELIZABETH,
   mary: MARY,
   vasa: VASA,
+  lexington: LEXINGTON,
 };
 
 const NONE: readonly DiveFind[] = [];

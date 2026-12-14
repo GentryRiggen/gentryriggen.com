@@ -288,6 +288,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-amber-200 via-sky-400 to-sky-700",
     light: "sun",
   },
+  // A clear late morning in the Coral Sea, 1942, into the evening (her
+  // clock): a bright tropical sky, dusk low down.
+  lexington: {
+    icon: "plane",
+    word: "Planes",
+    says: "planes with torpedoes and bombs in the Coral Sea, on a sunny day in 1942",
+    sky: "from-sky-300 via-sky-500 to-orange-400",
+    light: "sun",
+  },
 };
 
 /**
@@ -316,6 +325,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   elizabeth: { icon: "wreck", words: "rolls onto her side in the harbour" },
   mary: { icon: "afloat", words: "rolls far over, then rights herself" },
   vasa: { icon: "sinks", words: "leans over in the gusts and sinks" },
+  lexington: {
+    icon: "sinks",
+    words: "burns all afternoon, then sinks that evening",
+  },
 };
 
 /** Spoken: "the Titanic's iceberg". */

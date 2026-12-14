@@ -26,6 +26,7 @@ import {
 } from "./ships/endurance";
 import { TRIUMPH_CALM_TIMES, TRIUMPH_TIMES } from "./ships/triumph";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
+import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
 import {
   hullOpenings,
   type Opening,
@@ -377,6 +378,16 @@ export function storyOf(
       period: "afternoon",
       realLabel: "The real afternoon",
     };
+  // The airstrike (the Lexington's day, her R8): the planes' attack late
+  // in the morning, then a long afternoon into the night.
+  if (ship.cause === "airstrike")
+    return {
+      cause: "the planes",
+      justHit: "The planes attack!",
+      justBefore: "The planes are coming",
+      period: "day",
+      realLabel: "The real day",
+    };
   // Crushed (the Endurance's month in the pack): the ice's first squeeze.
   if (ship.cause === "crushed")
     return {
@@ -456,6 +467,9 @@ export function runInCaption(
   // The wind (the Vasa's afternoon, R6): out across the harbour under
   // sail, crowds on the shore.
   if (ship.cause === "gust") return gustRunIn(ship, t);
+  // The airstrike (the Lexington's day): the planes coming in over the
+  // sea, from carriers far out of sight (planes only, no people, R11).
+  if (ship.cause === "airstrike") return strikeRunIn(ship, t);
   // A collision ship steams down the Solent with the cruiser beside her,
   // then the cruiser turns in (from her helm going over: `rammerTurnAtS`).
   // Ram mode's rammer steams straight at her; the Storstad comes out of
@@ -530,6 +544,28 @@ function gustRunIn(
   return "Her gunports are open, not far above the water, and a light breeze is blowing.";
 }
 
+/**
+ * The airstrike's run-in (the Lexington's day, her R7, R11), in three
+ * parts as the scene plays them: her morning at sea, the planes coming
+ * from carriers far out of sight (the first battle in which the carriers
+ * never saw each other [WPcs]), then the torpedo planes low and the dive
+ * bombers high. Planes only, no people, no nation named.
+ */
+function strikeRunIn(
+  ship: Partial<Pick<ShipSpec, "id" | "name" | "preRollS">>,
+  t: number
+): string {
+  const pre = ship.preRollS ?? 90;
+  const own = ship.id === "lexington";
+  if (t < -pre * (2 / 3))
+    return own
+      ? "It's Friday 8 May 1942, a sunny late morning in the Coral Sea. The aircraft carrier Lexington, Lady Lex, steams fast with her planes on her deck."
+      : `It's Friday 8 May 1942, a sunny late morning in the Coral Sea. The ${ship.name ?? "ship"} steams along in the Lexington's place.`;
+  if (t < -pre / 3)
+    return "Planes are coming! They have flown a long way, from aircraft carriers far out of sight. In this battle the carriers never saw each other.";
+  return "Torpedo planes skim in low over the waves, and dive bombers tip over high above her!";
+}
+
 /** Ram mode's last words before the blow (s before it): she can't stop. */
 export const RAM_LATE_S = 8;
 
@@ -581,6 +617,13 @@ function sailingTodayNote(
 function vasaNote(ship: Pick<ShipSpec, "id">): string | null {
   return ship.id === "vasa"
     ? "The real Vasa never sailed out of Stockholm harbour: she sank there in 1628, on her very first voyage."
+    : null;
+}
+
+/** The Lexington in another ship's story (her R14): who she really was. */
+function lexingtonNote(ship: Pick<ShipSpec, "id">): string | null {
+  return ship.id === "lexington"
+    ? "The real Lexington was an aircraft carrier: planes sank her in the Coral Sea in 1942."
     : null;
 }
 
@@ -842,11 +885,13 @@ export function sinceText(
   const since =
     ship.cause === "storm"
       ? `into ${story.cause}`
-      : ship.cause === "fire"
-        ? "since the fire started"
-        : passesBy(ship)
-          ? "since they passed"
-          : `after ${story.cause}`;
+      : ship.cause === "airstrike"
+        ? "since the planes came"
+        : ship.cause === "fire"
+          ? "since the fire started"
+          : passesBy(ship)
+            ? "since they passed"
+            : `after ${story.cause}`;
   return `${hm(total)} ${since}`;
 }
 
@@ -917,6 +962,7 @@ export function captionText(
   if (ship.cause === "crushed") return crushedCaption(event, ship);
   if (ship.cause === "gust") return gustCaption(event, ship, ctx);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
+  if (ship.cause === "airstrike") return airstrikeCaption(event, ship, ctx);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
   // The river crash (the American Heritage's afternoon, or a ship in
@@ -2046,6 +2092,25 @@ export const GUST_MOMENT_KINDS = [
   "mast-tops",
 ] as const;
 export type GustMomentKind = (typeof GUST_MOMENT_KINDS)[number];
+/**
+ * The moments of the airstrike's day (the Lexington's, or a ship in it;
+ * her R3–R5), from her story's times (`LEXINGTON_TIMES`) and the run's
+ * frames and holes: the second torpedo (only when the run has the
+ * torpedoes), the near miss and the two bombs (every run's: her bombs
+ * opened no plating [WDR], so the sim has no events for them), her lean
+ * after the hits and her coming back level (the sim's numbers), the
+ * planes gone, and the fire spreading after the first blast.
+ */
+export const STRIKE_MOMENT_KINDS = [
+  "strike-torpedo",
+  "strike-near-miss",
+  "strike-bomb",
+  "strike-leans",
+  "strike-planes-gone",
+  "strike-level",
+  "strike-fire",
+] as const;
+export type StrikeMomentKind = (typeof STRIKE_MOMENT_KINDS)[number];
 export type WaveMomentKind =
   | (typeof WAVE_MOMENT_KINDS)[number]
   | FireMomentKind
@@ -2055,7 +2120,8 @@ export type WaveMomentKind =
   | AdriftMomentKind
   | CrushedMomentKind
   | DoriaMomentKind
-  | GustMomentKind;
+  | GustMomentKind
+  | StrikeMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -2080,7 +2146,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (CRUSHED_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (LEAD_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (DORIA_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    (GUST_MOMENT_KINDS as readonly string[]).includes(kind)
+    (GUST_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (STRIKE_MOMENT_KINDS as readonly string[]).includes(kind)
   );
 }
 
@@ -2310,7 +2377,73 @@ export function captionEventsBetween(
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of gustMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of strikeMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
+}
+
+/** Her lean after the torpedoes worth saying (degrees). */
+export const STRIKE_LEAN_WORTH_DEG = 2;
+/** Back within this of level counts as level again (degrees). */
+export const STRIKE_LEVEL_DEG = 0.5;
+/** Shown seconds after the last bomb that her lean is said. */
+const STRIKE_LEAN_AFTER_S = 20;
+/** Shown seconds after the first blast that the fire is said to spread
+ *  (about 20 minutes on her clock, ×8 through the afternoon). */
+export const STRIKE_FIRE_AFTER_S = 150;
+
+/**
+ * The airstrike's moments (empty for any other story): see
+ * `STRIKE_MOMENT_KINDS`. Her lean is said once the bombs have fallen, at
+ * the run's own lean then; "level again" is the first frame back within
+ * `STRIKE_LEVEL_DEG` after it (none if she never leaned, or never came
+ * back), before the first blast.
+ */
+export function strikeMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "cause">
+): WaveMoment[] {
+  if (!track || ship.cause !== "airstrike" || track.frames.length === 0)
+    return [];
+  const T = LEXINGTON_TIMES;
+  const frames = track.frames;
+  const end = track.sankAtT ?? track.endT;
+  const out: WaveMoment[] = [];
+  const at = (kind: StrikeMomentKind, t: number, index?: number) => {
+    const f = frames.find((x) => x.t >= t);
+    if (!f || f.t > end) return null;
+    out.push({
+      kind,
+      t: f.t,
+      realT: f.realT,
+      ...(index !== undefined ? { index } : {}),
+    });
+    return f;
+  };
+  // The second torpedo: a hole the run opens at its time.
+  if (track.holes?.some((h) => Math.abs(h.t - T.torpedo2) < 1))
+    at("strike-torpedo", T.torpedo2);
+  at("strike-near-miss", T.nearMiss);
+  at("strike-bomb", T.bomb1, 0);
+  at("strike-bomb", T.bomb2, 1);
+  const leanAt = frames.find((x) => x.t >= T.bomb2 + STRIKE_LEAN_AFTER_S);
+  if (leanAt && leanFromUpright(leanAt.listDeg) >= STRIKE_LEAN_WORTH_DEG) {
+    at("strike-leans", leanAt.t);
+    const blast = track.events.find((e) => e.kind === "explosion");
+    const back = frames.find(
+      (x) =>
+        x.t > leanAt.t &&
+        leanFromUpright(x.listDeg) <= STRIKE_LEVEL_DEG &&
+        x.t < (blast?.t ?? Infinity)
+    );
+    if (back) at("strike-level", back.t);
+  }
+  at("strike-planes-gone", T.attackOver);
+  const blast = track.events.find(
+    (e) => e.kind === "explosion" && (e.index ?? 0) === LEX_EXPLOSION.firstBlast
+  );
+  if (blast) at("strike-fire", blast.t + STRIKE_FIRE_AFTER_S);
+  return out.sort((a, b) => a.t - b.t);
 }
 
 /**
@@ -3016,6 +3149,110 @@ function calmCaption(
 }
 
 /**
+ * The airstrike's words (the Lexington's day, or a ship in it; her R3–R6,
+ * R11): the planes' torpedoes and bombs, her lean and the oil moved to
+ * level her, the blasts of fuel vapour inside her and the fire, abandon
+ * ship, the Phelps's torpedoes, the end. Planes, bombs and torpedoes
+ * only: no people drawn or named, no nation. Her explosions are numbered
+ * as `LEX_EXPLOSION` (0–4 her blasts, 5–7 the Phelps's torpedoes, 8 as
+ * she sinks). Facts [SHR] [WDR] [WP]: the bombs by her port forward
+ * 5-inch guns and by her funnel; the 12:47 vapour blast set off by a
+ * spark; the second big blast at 2:42 PM, after which the fires were out
+ * of control; the 3:25 PM blast through her side; her own torpedo
+ * warheads in the fire at 5:27 PM; "three extremely heavy explosions" as
+ * she went. A ship in her place has no airplane fuel aboard: her blasts
+ * are only the story's (crossover.ts), said as such.
+ */
+function airstrikeCaption(
+  e: Pick<CaptionEvent, "kind" | "index">,
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const She = TheShip(ship);
+  const own = ship.id === "lexington";
+  const torpedoes =
+    ctx.openings === undefined ||
+    ctx.openings.some((o) => o.from === "torpedo");
+  const first = e.index === 0 || e.index === undefined;
+  switch (e.kind) {
+    case "collision":
+      return torpedoes
+        ? "SPLASH! A torpedo from a low plane hits her left side with a BOOM!"
+        : "The torpedo planes drop their torpedoes, and every one misses!";
+    case "strike-torpedo":
+      return "BOOM! A second torpedo hits her left side, further back.";
+    case "strike-near-miss":
+      return "A bomb whistles down and just misses. SPLASH: a tall column of water beside her!";
+    case "strike-bomb":
+      return (e.index ?? 0) === 0
+        ? own
+          ? "A bomb hits her! It bursts by the guns on her left side, near the front."
+          : "A bomb hits her, near the front!"
+        : own
+          ? "Another bomb hits, up by her huge funnel. Smoke pours out."
+          : "Another bomb hits her, near the middle.";
+    case "strike-leans": {
+      const deg = Math.round(leanFromUpright(ctx.listDeg ?? 0));
+      const side = (ctx.listDeg ?? 0) < 0 ? "left" : "right";
+      return `Water has come in where the torpedoes hit. She leans ${deg}\u00b0 to the ${side}.`;
+    }
+    case "strike-planes-gone":
+      return "The planes fly away. The attack is over, and she is still steaming fast!";
+    case "strike-level":
+      return ship.heel?.muster
+        ? "Oil is pumped from her left side over to her right, and she's level again! It looks like she will be fine."
+        : "She's level again! It looks like she will be fine.";
+    case "strike-fire":
+      return "The fire spreads below her decks. Thick black smoke pours out of her.";
+    case "explosion": {
+      const i = e.index ?? 0;
+      if (i === LEX_EXPLOSION.firstBlast)
+        return own
+          ? "BOOM! The torpedoes had cracked her airplane fuel tanks. Fumes leaked out, and a spark set them off deep inside her!"
+          : "BOOM! A big explosion deep inside her, just when the Lexington's did. Fires start below her decks.";
+      if (i === 1)
+        return "Another explosion booms inside her. The fires spread.";
+      if (i === 2)
+        return "Another huge blast! Now the fires are spreading too fast to put out.";
+      if (i === 3)
+        return own
+          ? "A blast blows a hole in her side, high above the water."
+          : "Another blast booms inside her.";
+      if (i < LEX_EXPLOSION.firstPhelps)
+        return own
+          ? "BOOM! The torpedoes kept for her own planes blow up in the fire."
+          : "Another big explosion booms inside her.";
+      if (i === LEX_EXPLOSION.firstPhelps)
+        return "The destroyer Phelps fires torpedoes to sink her, so she won't be left burning on the sea. A torpedo hits!";
+      if (i < LEX_EXPLOSION.sinking)
+        return "Another torpedo from the Phelps hits her.";
+      return "Three huge explosions rumble deep inside her as she goes down.";
+    }
+    case "boat-lowered":
+      return first
+        ? "Abandon ship! Ropes hang down her sides into the warm sea, and the ships around her come close to pick everyone up."
+        : null;
+    case "last-boat":
+      return "Everyone is off her and safe on the other ships. She burns on, alone.";
+    case "bow-under":
+      return "Her bow slips under the water.";
+    case "stern-under":
+      return `${She} sinks, still burning, into the dark sea.`;
+    case "bow-lands":
+    case "stern-lands":
+      return first
+        ? `She settles on the sea floor${leanFromUpright(ctx.listDeg ?? 0) < 20 ? ", upright," : ""} ${depthWords(ship.seaDepthM)} down.`
+        : null;
+    case "floating-steady":
+      return "The water inside her stops rising. She is staying afloat!";
+    case "sheltered":
+      return `${She} is back with the fleet, still afloat!`;
+    default:
+      return null;
+  }
+}
+
+/**
  * An air raid's captions (the Arizona's morning, spec R9): the planes, the
  * near misses' splashes, the big bomb, her magazine's blast, the fires,
  * her settling on the harbour bottom, and today's memorial. Planes and
@@ -3282,7 +3519,8 @@ export type MarkKind =
   | "rescue"
   | "wave"
   | "gust"
-  | "ports";
+  | "ports"
+  | "fire";
 
 export interface TimelineMark {
   kind: MarkKind;
@@ -3433,6 +3671,37 @@ const GIANT_WAVE_MARK_OF: Partial<
  * bottom (her stern landing); "Stays afloat" when the bomb misses. No
  * lights in daylight.
  */
+/**
+ * The airstrike's marks (the Lexington's day, or a ship in it): the
+ * planes' attack, the first big blast (12:47 PM), abandon ship, the
+ * Phelps's first torpedo, and her end: sunk, afloat at midnight (not
+ * sunk that evening) or back with the fleet (no blasts).
+ */
+function strikeMarkOf(
+  e: Pick<SimEvent, "kind" | "index">
+): [MarkKind, string] | undefined {
+  switch (e.kind) {
+    case "collision":
+      return ["bomb", "Planes attack"];
+    case "explosion":
+      return (e.index ?? 0) === LEX_EXPLOSION.firstBlast
+        ? ["fire", "Big blast"]
+        : (e.index ?? 0) === LEX_EXPLOSION.firstPhelps
+          ? ["torpedo", "The Phelps"]
+          : undefined;
+    case "boat-lowered":
+      return ["boat", "Abandon ship"];
+    case "stern-under":
+      return ["sinks", "Sinks"];
+    case "floating-steady":
+      return ["afloat", "Stays afloat"];
+    case "sheltered":
+      return ["shelter", "Back with the fleet"];
+    default:
+      return undefined;
+  }
+}
+
 const BOMB_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   "torpedo-hit": ["bomb", "Big bomb"],
   "stern-lands": ["sinks", "On the bottom"],
@@ -3542,9 +3811,11 @@ export function timelineMarks(
             ? CRUSHED_MARK_OF[e.kind]
             : ship.cause === "bomb"
               ? BOMB_MARK_OF[e.kind]
-              : river
-                ? riverMarkOf(e.kind, track)
-                : MARK_OF[e.kind];
+              : ship.cause === "airstrike"
+                ? strikeMarkOf(e)
+                : river
+                  ? riverMarkOf(e.kind, track)
+                  : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -3616,6 +3887,7 @@ export const MARK_PRIORITY: Record<MarkKind, number> = {
   wave: 2,
   gust: 2,
   ports: 2,
+  fire: 2,
   iceberg: 1,
   rocket: 1,
   boat: 1,
@@ -3726,6 +3998,13 @@ export interface EndContext {
   ballast?: boolean;
   /** The wind (the Vasa's): the gusts blew (default true). */
   gusts?: boolean;
+  /** The airstrike (the Lexington's): her fuel lines emptied and filled
+   *  with CO2 (default false). */
+  fuelPurged?: boolean;
+  /** The airstrike: the planes' torpedoes hit her (default true). */
+  aerialTorpedoes?: boolean;
+  /** The airstrike: her escort's torpedoes sank her (default true). */
+  scuttle?: boolean;
 }
 
 /**
@@ -4197,6 +4476,81 @@ function bombEnd(
   };
 }
 
+/**
+ * Her wreck found (her R13): on 4 March 2018 by the research ship Petrel,
+ * about 3,000 m down, her main section upright, her planes on the sea
+ * floor nearby [PR] [WP]; the Petrel's underwater robot (an ROV) read her
+ * nameplate [WP].
+ */
+export const LEX_FOUND =
+  "In 2018 the research ship Petrel sent an underwater robot down on a long cable and found her, about 3,000\u00a0m down, sitting upright on the sea floor. Her planes sit on the sand beside her, their stars still showing.";
+
+/** Her real day, for a What if's end ([WDR] [WP]). */
+const LEX_REAL =
+  "On the real day, at 12:47\u00a0PM, fumes from her cracked fuel tanks blew up inside her, and the fires spread all afternoon. That evening the destroyer Phelps sank her with torpedoes, at 7:52\u00a0PM.";
+
+/** What an airstrike What if changed, in words ("her fuel lines emptied"). */
+function strikeChoices(ctx: EndContext): string[] {
+  return [
+    ...(ctx.fuelPurged === true ? ["her fuel lines emptied"] : []),
+    ...(ctx.aerialTorpedoes === false ? ["only the bombs"] : []),
+    ...(ctx.scuttle === false ? ["no Phelps"] : []),
+  ];
+}
+
+/**
+ * The airstrike's ends (the Lexington's day; her R8): back with the fleet
+ * (no vapour: her fuel lines emptied, or no torpedoes to crack her
+ * tanks), afloat and burning at midnight (not sunk that evening: no claim
+ * she could have been saved), or sunk. Each from the run: the end card
+ * says what happened, never more. The loss of life is only in the parent
+ * line.
+ */
+function airstrikeEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  ctx: EndContext,
+  outcome: OutcomeId
+): EndWords {
+  const blasts = track.events.some((e) => e.kind === "explosion");
+  const home = track.events.some((e) => e.kind === "sheltered");
+  if (outcome === "floated" && !blasts)
+    return {
+      outcome,
+      title: home ? "Back with the fleet!" : "She stayed afloat!",
+      lines: [
+        ctx.aerialTorpedoes === false
+          ? "With no torpedoes, her fuel tanks never cracked, so there were no fumes to blow up. The bombs did only a little damage, and she steamed on with the fleet."
+          : "The torpedoes leaned her over, and oil pumped across her stood her up again. With her fuel lines emptied and filled with a gas that can't burn, there were no fumes to blow up, and she steamed on with the fleet.",
+        ctx.fuelPurged === true
+          ? `${LEX_REAL} After this battle, the navy did just this on its carriers.`
+          : LEX_REAL,
+      ],
+    };
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "Still afloat at midnight",
+      lines: [
+        "Nobody sank her that evening. At midnight she was still afloat, burning and drifting, with no one aboard. No one can say whether she could have been saved.",
+        LEX_REAL,
+      ],
+    };
+  // One day: the time is enough (the Andrea Doria's end card's way).
+  const at = track.sankAtT ?? track.endT;
+  const choices = strikeChoices(ctx);
+  return {
+    outcome,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${clockOnly(ship, at)}`,
+    lines: [
+      choices.length > 0
+        ? `With ${andList(choices)}, she still sank.`
+        : "After the fires had burned all afternoon, the Phelps's torpedoes flooded her, room after room, until she went down.",
+      LEX_FOUND,
+    ],
+  };
+}
+
 /** The end card's words. `holes` is how many compartments were opened. */
 export function endWords(
   track: SimTrack,
@@ -4233,7 +4587,8 @@ export function endWords(
         : crossed;
     // A real ship sailing today (R6): her note says this was pretend. The
     // Vasa (her R10) never left Stockholm harbour.
-    const today = sailingTodayNote(ship) ?? vasaNote(ship);
+    const today =
+      sailingTodayNote(ship) ?? vasaNote(ship) ?? lexingtonNote(ship);
     if (!today) return end;
     const last = end.lines.length - 1;
     return {
@@ -4252,6 +4607,8 @@ export function endWords(
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
+  if (ship.cause === "airstrike")
+    return airstrikeEnd(track, ship, ctx, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isRiverCrash(ship))
     return riverEnd(track, ship, holes, ctx, outcome);
@@ -5016,7 +5373,9 @@ function crossoverEnd(
                       ? "the ice"
                       : ship.cause === "gust"
                         ? "the gusts"
-                        : "the iceberg";
+                        : ship.cause === "airstrike"
+                          ? "the planes"
+                          : "the iceberg";
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9): in real life she struck, and floated.
   const swapped = real.rammer?.kind === ship.id;
@@ -5100,6 +5459,31 @@ function crossoverEnd(
         `The real ${realName} sank in a few minutes, leaned over by the gusts on her tall sails. ${different}`,
       ],
     };
+  }
+  // The airstrike (the Lexington's day, her R14): back with the fleet
+  // when nothing blew up in her, else afloat at midnight (not sunk that
+  // evening). Honest: no claim she could have been saved.
+  if (ship.cause === "airstrike" && outcome === "floated") {
+    const home = track.events.some((e) => e.kind === "sheltered");
+    return home
+      ? {
+          outcome,
+          title: `The ${name} made it back to the fleet!`,
+          lines: [
+            ctx.aerialTorpedoes === false
+              ? "With no torpedoes, only the bombs hit her, and nothing blew up inside her. She steamed on with the fleet."
+              : "The planes' torpedoes and bombs hit her, but nothing blew up inside her, and she steamed on with the fleet.",
+            `The real ${realName} sank that evening. ${different}`,
+          ],
+        }
+      : {
+          outcome,
+          title: `The ${name} was still afloat at midnight`,
+          lines: [
+            "Nobody sank her that evening. At midnight she was still afloat, burning and drifting. No one can say whether she could have been saved.",
+            `The real ${realName} was sunk that evening. ${different}`,
+          ],
+        };
   }
   // The Queen Mary's giant wave (her R6): how far the wave leaned her.
   if (isGiantWave(ship) && outcome === "floated")
@@ -5224,9 +5608,11 @@ function crossoverEnd(
             ? "the fire"
             : ship.cause === "gust"
               ? "the first gust"
-              : ship.cause === "collision"
-                ? `${what} hit her`
-                : `${what} hit`;
+              : ship.cause === "airstrike"
+                ? "the planes came"
+                : ship.cause === "collision"
+                  ? `${what} hit her`
+                  : `${what} hit`;
   const broke = outcome === "broke-in-two" ? "broke in two and sank" : "sank";
   // The Andrea Doria's night is one night and a morning: the time is
   // enough (a month in the ice keeps its day).
@@ -5539,6 +5925,10 @@ export function historyNote(
     return "What really happened: it was an accident in thick fog. The Storstad's bow was crumpled, but she stayed afloat and steamed on to the city of Quebec. The real Empress of Ireland sank in about 14 minutes. She lies on her side on the river bed, and divers visit her today.";
   if (ship.id === "olympic")
     return "What really happened: nobody was hurt. The real Olympic went to Belfast, where she was built, to be mended. The shipyard borrowed a propeller shaft from her sister the Titanic, still being built there, so the Titanic sailed a little later.";
+  // Her end card says where she was found (R13): the note says only how
+  // she went.
+  if (ship.id === "lexington")
+    return "What really happened: on 8 May 1942, in the Battle of the Coral Sea, planes hit the aircraft carrier Lexington with two torpedoes and two bombs. Oil pumped across her stood her up straight again, but at 12:47\u00a0PM fumes from her cracked fuel tanks blew up inside her, and the fires spread. Everyone left her from 5:07\u00a0PM, and that evening the destroyer Phelps sank her with torpedoes. She went down at 7:52\u00a0PM.";
   if (ship.id === "arizona")
     return "What really happened: planes attacked the ships in Pearl Harbor that Sunday morning. At 8:06\u00a0AM a big bomb set off the Arizona's forward magazine, and she settled on the harbour bottom in about nine minutes. She is still there today, under a white memorial that people visit by boat.";
   if (ship.id === "elizabeth")

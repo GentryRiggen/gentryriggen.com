@@ -33,7 +33,8 @@ export type ShipId =
   | "stockholm"
   | "elizabeth"
   | "mary"
-  | "vasa";
+  | "vasa"
+  | "lexington";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -122,6 +123,40 @@ export interface Opening {
   side: "port" | "starboard";
   /** Shown seconds after the first event when it opens (default 0). */
   t?: number;
+  /**
+   * What made it, in an airstrike story (the Lexington's, `AirstrikeSpec`):
+   * an aerial torpedo, a bomb (or a near miss's fragments), a blast of the
+   * gasoline vapour inside her, or the escort's torpedoes that scuttled
+   * her. Her What ifs leave openings out by it (`airstrikeRun`); a
+   * crossover moves it with the opening. Missing: the story's own damage.
+   */
+  from?: "torpedo" | "bomb" | "blast" | "scuttle";
+}
+
+/**
+ * An airstrike story's times and What-if data (the USS Lexington's, the
+ * Coral Sea, 8 May 1942): her real damage is in `realNight` (each opening
+ * tagged `from`), her blasts and the abandon in `scripted`, her torn
+ * bulkheads in `doors` (`kind: "damage"`, opening at their blast), her
+ * oil moved across her in `heel.muster`. Her What ifs (`SimOptions`
+ * `fuelPurged`, `torpedoes`, `scuttle`) take them out (`airstrikeRun`,
+ * sim/run.ts).
+ */
+export interface AirstrikeSpec {
+  /** Shown s of her gasoline vapour's blasts (each a scripted `explosion`
+   *  before `scuttleT`). They came from the torpedoes' cracked tanks: a
+   *  run without the torpedoes, or with her fuel lines purged, has none,
+   *  nor the fire, the abandon and the scuttling that followed. */
+  blastTs: readonly number[];
+  /** Shown s the escort's first torpedo comes (the scuttling): openings
+   *  `from: "scuttle"` and every explosion from then are hers;
+   *  `SimOptions.scuttle: false` leaves them out. */
+  scuttleT: number;
+  /** Her way with her engines kept (no blasts: `fuelPurged`, `torpedoes:
+   *  false`), as `headway.profile` ([shown s, m/s]). */
+  keptWay: readonly (readonly [t: number, ms: number])[];
+  /** Where a run without the blasts ends, if she is still afloat. */
+  shelter: { t: number; name: string };
 }
 
 /** Weight taken off her at a time (`ShipSpec.cargoOff`). */
@@ -795,7 +830,11 @@ export interface ShipSpec {
     | "crushed"
     /** Nothing opened her hull: gusts of wind on her sails heeled her
      *  until the sea poured in through her open gunports (the Vasa). */
-    | "gust";
+    | "gust"
+    /** Planes from carriers out of sight: aerial torpedoes and bombs, then
+     *  the gasoline vapour's blasts and fire inside her, then her own
+     *  escort's torpedoes (the Lexington, `airstrike`). */
+    | "airstrike";
   /**
    * The Carnival Triumph's What if "The fire never starts" (her R11), on an
    * `"adrift"` story's spec only (`fireNeverStartsSpec`): no fire, her
@@ -1109,6 +1148,13 @@ export interface ShipSpec {
        * over). Missing: the mass as given (every other story's people).
        */
       perDisplacement?: true;
+      /**
+       * Her crew's answer to her own list (the Lexington's oil, moved
+       * across her to bring her level): another ship in this story (a
+       * crossover) lists as her own physics takes her, so moves none.
+       * Missing: the weight moves in every ship of the story.
+       */
+      ownList?: true;
     };
   };
   /**
@@ -1277,6 +1323,9 @@ export interface ShipSpec {
   casings?: readonly Opening[];
   /** An air raid's bombs (`BombSpec`, the Arizona's). Missing: none. */
   bomb?: BombSpec;
+  /** An airstrike story's times and What-if data (`AirstrikeSpec`, the
+   *  Lexington's). Missing: none. */
+  airstrike?: AirstrikeSpec;
   /**
    * Her run keeps the slow step and frames (`SIM_STEP_S`, `SLOW_FRAME_S`)
    * while she floats, the floor touching or not (a rule of the step, not

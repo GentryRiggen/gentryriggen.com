@@ -647,6 +647,75 @@ export function gustChoiceText(
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * The airstrike's What if (the Lexington's day, or a ship in it; her
+ * R8): three switches, each on as on the real day. Her fuel lines as
+ * they were (`SimOptions.fuelPurged` off: the navy emptied them and
+ * filled them with CO2 only after the Coral Sea), the planes' torpedoes
+ * (`SimOptions.aerialTorpedoes`: the vapour came from the tanks they
+ * cracked), and the Phelps's torpedoes that evening (`SimOptions.scuttle`).
+ * Planes, bombs and torpedoes only, no people.
+ */
+export interface StrikeToggle {
+  id: "fuel" | "torpedoes" | "scuttle";
+  icon: "fire" | "torpedo" | "sinks";
+  /** The button's words, on (as on the real day) or off. */
+  label: (real: boolean) => string;
+  /** Its spoken label, with what tapping it does. */
+  aria: (real: boolean) => string;
+  /** One short line under it. */
+  help: string;
+}
+
+export const STRIKE_TOGGLES: readonly StrikeToggle[] = [
+  {
+    id: "fuel",
+    icon: "fire",
+    label: (real) => (real ? "Fuel lines full" : "Fuel lines emptied"),
+    aria: (real) =>
+      real
+        ? "Fuel lines full of airplane fuel, as on the real day: tap to empty them and fill them with a gas that can't burn"
+        : "Fuel lines emptied and filled with a gas that can't burn: tap to fill them with airplane fuel, as on the real day",
+    help: "Fumes from her airplane fuel blew up inside her. After this battle the navy emptied fuel lines and filled them with carbon dioxide, the bubbly gas in fizzy drinks, which can't burn.",
+  },
+  {
+    id: "torpedoes",
+    icon: "torpedo",
+    label: (real) => (real ? "Torpedoes hit" : "Only the bombs"),
+    aria: (real) =>
+      real
+        ? "The planes' torpedoes hit her, as on the real day: tap so only the bombs hit"
+        : "Only the bombs hit: tap so the torpedoes hit too, as on the real day",
+    help: "The torpedoes cracked her fuel tanks, and fumes leaked out. What if only the bombs had hit?",
+  },
+  {
+    id: "scuttle",
+    icon: "sinks",
+    label: (real) => (real ? "Sunk that evening" : "Not sunk that evening"),
+    aria: (real) =>
+      real
+        ? "The destroyer Phelps sinks her that evening, as on the real day: tap so it doesn't"
+        : "Not sunk that evening: tap so the destroyer Phelps sinks her, as on the real day",
+    help: "That evening the destroyer Phelps sank her with torpedoes, so she wouldn't be left burning. What if it hadn't?",
+  },
+];
+
+/** An airstrike What-if's choice in a few words: "Fuel lines emptied". */
+export function strikeChoiceText(
+  fuelPurged: boolean,
+  aerialTorpedoes: boolean,
+  scuttle: boolean
+): string {
+  const changed = [
+    ...(fuelPurged ? ["Fuel lines emptied"] : []),
+    ...(aerialTorpedoes ? [] : ["only the bombs"]),
+    ...(scuttle ? [] : ["not sunk that evening"]),
+  ];
+  if (changed.length === 0) return "The real day";
+  const text = changed.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A fire What-if's choice in a few words: "The real amount · sea cocks open". */
 export function fireChoiceText(
   water: WhatIfFireWater,

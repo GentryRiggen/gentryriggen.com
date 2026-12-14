@@ -138,6 +138,11 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         `The oldest ship in the game: she sank in ${spec.year}, ${getShip("titanic").year - spec.year} years before the ${getShip("titanic").name}. Today she is in the Vasa Museum in Stockholm.`
       );
+    // The Lexington (her R12): the game's first aircraft carrier.
+    else if (spec.id === "lexington")
+      lines.push(
+        "The game's first aircraft carrier: planes took off and landed on her long, flat flight deck. She sank in the Coral Sea in 1942."
+      );
     const play = field.playM ?? field.lengthM;
     if (mode === "stand") {
       lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);
