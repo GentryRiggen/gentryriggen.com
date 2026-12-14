@@ -726,22 +726,23 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
     // The anti-aircraft shells' black bursts round the high planes: each
     // where a plane was when it burst (level frame, as the planes are).
     const cand = scratch.cand;
+    let nc = 0;
+    const take = () => {
+      if (pl[2] < FLAK_MIN_Z) return;
+      if (!cand[nc]) cand[nc] = [0, 0, 0, 0];
+      cand[nc][0] = pl[0];
+      cand[nc][1] = pl[1];
+      cand[nc][2] = pl[2];
+      cand[nc][3] = pl[3];
+      nc += 1;
+    };
     for (let i = 0; i < counts.flak; i += 1) {
       const born = flakBorn(i, counts.flak, t);
       if (born === null || born < AA_FROM || born > AA_TO) {
         hide();
         continue;
       }
-      let nc = 0;
-      const take = () => {
-        if (pl[2] < FLAK_MIN_Z) return;
-        if (!cand[nc]) cand[nc] = [0, 0, 0, 0];
-        cand[nc][0] = pl[0];
-        cand[nc][1] = pl[1];
-        cand[nc][2] = pl[2];
-        cand[nc][3] = pl[3];
-        nc += 1;
-      };
+      nc = 0;
       for (const pass of LEVEL_PASSES)
         for (let j = 0; j < pass.n; j += 1)
           if (levelPassAt(pass, j, born, pl)) take();

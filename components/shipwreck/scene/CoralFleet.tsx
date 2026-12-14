@@ -38,7 +38,7 @@ import {
   type EscortKind,
   type FleetMoments,
 } from "./coralMoments";
-import { shipToThree } from "./cameraMath";
+import { shipToThreeInto } from "./cameraMath";
 import type { SceneRuntime } from "./runtime";
 
 /**
@@ -302,6 +302,7 @@ export default function CoralFleet({ store, runtime, spec }: CoralFleetProps) {
       c: { x: 0, y: 0, heading: 0, shown: 0 } as Craft,
       r: { x: 0, side: 1 as 1 | -1, shown: 0 },
       top: [0, 0, 0] as [number, number, number],
+      tp: [0, 0, 0] as [number, number, number],
     }),
     []
   );
@@ -403,7 +404,7 @@ export default function CoralFleet({ store, runtime, spec }: CoralFleetProps) {
       top[1] = r.side * (half + 0.4);
       top[2] = deckTopAt(spec, x) - 0.5;
       // Ship frame → three (her list and trim too).
-      const tp = shipToThree(body, top);
+      const tp = shipToThreeInto(body, top, scratch.tp);
       if (tp[1] <= 0.5) {
         craft.m.setMatrixAt(k, zero);
         continue;

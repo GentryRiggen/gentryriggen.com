@@ -102,10 +102,13 @@ export function usePhotoSnap({
             type: blob.type || "image/jpeg",
           })
         )
-        .then(() => savedRef.current?.())
-        .catch(() => {
-          if (mine === generation.current) setSnap({ ...ready, notKept: true });
-        });
+        .then(
+          () => savedRef.current?.(),
+          () => {
+            if (mine === generation.current)
+              setSnap({ ...ready, notKept: true });
+          }
+        );
     } catch {
       if (mine === generation.current) setSnap({ status: "failed", facts });
     } finally {

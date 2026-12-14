@@ -466,7 +466,7 @@ export function lexingtonFireBed(
 ): number {
   const ex = explosionsOf(events);
   const sunk = ex.find((e) => e.index === LEX_EXPLOSION.sinking);
-  if (sunk && t >= sunk.t) return 0;
+  if (sunk) return t >= sunk.t ? 0 : fireAt(blastTimes(ex), t).k;
   const under = events.find((e) => e.kind === "stern-under");
   if (under && t >= under.t) return 0;
   return fireAt(blastTimes(ex), t).k;
