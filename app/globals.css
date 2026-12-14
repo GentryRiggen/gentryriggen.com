@@ -11028,6 +11028,18 @@ button:focus-visible {
 .hp-pop {
   animation: hp-pop 0.25s ease-out both;
 }
+/* A face changing expression: a bump, never a fade (it stays readable). */
+@keyframes hp-bump {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: none;
+  }
+}
+.hp-bump {
+  animation: hp-bump 0.25s ease-out both;
+}
 @keyframes hp-twinkle {
   0%,
   100% {

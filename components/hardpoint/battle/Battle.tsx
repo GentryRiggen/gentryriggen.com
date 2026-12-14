@@ -17,6 +17,7 @@ import type {
   Action,
   BattleEvent,
   BattleState,
+  FactionId,
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
@@ -988,6 +989,15 @@ export default function Battle({
     );
   };
 
+  /**
+   * The faction a side's cards look like: its own, or for a side playing
+   * without a trait (a drill, 0.16.0) its commander's, so the backs and
+   * frames still wear their colours. Looks only: no trait comes with it.
+   */
+  const lookOf = (side: Side): FactionId | null =>
+    battle.sides[side].faction ??
+    (side === "enemy" ? (commander?.faction ?? null) : null);
+
   /** A side's trait badge and, while it is open, its panel. */
   const traitFor = (side: Side) => {
     const faction = battle.sides[side].faction;
@@ -1071,7 +1081,7 @@ export default function Battle({
             isSelected={isSelected}
             preview={target?.preview ?? null}
             targetLabel={target?.label ?? null}
-            faction={view.sides[side].faction}
+            faction={lookOf(side)}
             fx={fxFor(key)}
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}

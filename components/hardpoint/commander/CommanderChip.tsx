@@ -33,7 +33,7 @@ export default function CommanderChip({
         className={`absolute inset-0 block ${
           expression === "angry" || expression === "defeated"
             ? "hp-shake"
-            : "hp-pop"
+            : "hp-bump"
         }`}
       >
         <Portrait
