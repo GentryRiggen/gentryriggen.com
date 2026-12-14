@@ -933,9 +933,10 @@ describe("seasons and prestige (0.21.0)", () => {
       .getAttribute("aria-label");
     expect(PEER_LINES.rattle).toContain(line);
     fireEvent.click(screen.getByTestId("hp-entrance"));
-    expect(screen.getByTestId("hp-walker-player")).toContainElement(
-      screen.getByTestId("hp-prestige-mark")
-    );
+    // A tab on the bar's edge, beside its button.
+    expect(
+      screen.getByTestId("hp-walker-player").parentElement
+    ).toContainElement(screen.getByTestId("hp-prestige-mark"));
     expect(screen.getByTestId("hp-prestige-mark")).toHaveAttribute(
       "data-marks",
       "2"
