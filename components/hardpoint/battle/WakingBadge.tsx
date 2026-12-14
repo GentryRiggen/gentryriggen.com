@@ -1,36 +1,51 @@
+import type { PartSize } from "../faction/CardParts";
 import { DISPLAY } from "../styles";
 
 interface WakingBadgeProps {
+  size: PartSize;
   testId?: string;
 }
 
-/** The clock on a mech deployed this turn: it fires next turn. */
-export default function WakingBadge({ testId }: WakingBadgeProps) {
+const CHIP: Record<PartSize, string> = {
+  hand: "px-1 py-px",
+  board: "px-1 py-[2px] sm:py-[3px]",
+  large: "px-1.5 py-1",
+};
+
+const ICON: Record<PartSize, string> = {
+  hand: "size-[9px]",
+  board: "size-[11px] sm:size-3.5",
+  large: "size-4",
+};
+
+/**
+ * The clock on a mech deployed this turn: it fires next turn (0.22.3: a
+ * chip in the header where the cost was, the art dimmed under it, instead
+ * of a badge across the art). A steady mark, never a pulse.
+ */
+export default function WakingBadge({ size, testId }: WakingBadgeProps) {
   return (
     <span
       data-testid={testId}
-      className="pointer-events-none absolute top-[64%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border-2 border-[#7dd3fc] bg-[#0b141a]/90 px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)]"
+      title="Fires next turn"
+      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[5px] border border-[#7dd3fc]/70 bg-[#0b141a] leading-none text-[#7dd3fc] shadow-[inset_0_1px_0_rgba(255,255,255,.06)] ${CHIP[size]}`}
     >
-      <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5">
+      <svg aria-hidden="true" viewBox="0 0 16 16" className={ICON[size]}>
         <circle
           cx={8}
           cy={8}
-          r={6.5}
+          r={6.3}
           strokeWidth={2}
-          className="fill-none stroke-[#7dd3fc]"
+          className="fill-none stroke-current"
         />
         <path
-          d="M8 4.5 V8 L10.5 9.5"
-          strokeWidth={1.8}
+          d="M8 4.4 V8 L10.6 9.6"
+          strokeWidth={1.9}
           strokeLinecap="round"
-          className="fill-none stroke-[#7dd3fc]"
+          className="fill-none stroke-current"
         />
       </svg>
-      <span
-        className={`${DISPLAY} text-[9px] leading-none font-bold tracking-wide text-[#7dd3fc] uppercase`}
-      >
-        Next turn
-      </span>
+      <span className="sr-only">Fires next turn</span>
     </span>
   );
 }

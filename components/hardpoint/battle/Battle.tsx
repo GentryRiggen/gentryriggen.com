@@ -50,7 +50,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import { cardName } from "./cardName";
+import { cardName, statLine } from "./cardName";
 import EndOverlay from "./EndOverlay";
 import {
   type Hit,
@@ -190,7 +190,7 @@ function infoLine(
           : def.deploy === "front"
             ? " Tap an empty front-row slot of yours."
             : " Tap an empty slot of yours.";
-    return `${cardName(card)} ⚡${def.cost} (${def.atk} attack, ${def.hull} hull). ${def.rule}${short}`;
+    return `${cardName(card)} ⚡${def.cost} (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
   }
   const gun = gunDamage(player.faction);
   if (selection?.kind === "gun") {
@@ -210,7 +210,7 @@ function infoLine(
     const options = [...targets.values()];
     const canHit = options.some((t) => t.action.type === "attack");
     const canStep = options.some((t) => t.action.type === "move");
-    const stats = `${name} (${mech.atk} attack, ${mech.hull} hull)`;
+    const stats = `${name} (${statLine(mech.atk, mech.hull)})`;
     if (canHit && canStep) {
       return `${stats}: tap an enemy it can reach, or MOVE to step one slot.`;
     }
@@ -249,7 +249,7 @@ function infoLine(
     const held = seen.shielded
       ? " Holding the line: the next hit does nothing."
       : "";
-    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}${held}`;
+    return `${cardName(seen)} (${statLine(seen.atk, seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -1084,7 +1084,8 @@ export default function Battle({
           side === "player" &&
           selection.slot === slot;
         const ownReady = own !== null && isPlayerTurn && readySlots.has(slot);
-        const canFire = own !== null && !!UNITS[own.unit].pattern;
+        const canFire =
+          own !== null && !!UNITS[own.unit].pattern && UNITS[own.unit].atk > 0;
         const isOwnSpent =
           canFire &&
           isPlayerTurn &&

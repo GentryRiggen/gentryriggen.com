@@ -24,7 +24,7 @@ import FactionBadge from "../faction/FactionBadge";
 import { factionCard, factionStyle } from "../faction/factionStyle";
 import MechArt from "../battle/MechArt";
 import OrderArt from "../battle/OrderArt";
-import PatternGlyph from "../battle/PatternGlyph";
+import { ReachGlyph } from "../battle/PatternGlyph";
 import PowerPips from "../battle/PowerPips";
 import WalkerBar from "../battle/WalkerBar";
 import { DISPLAY } from "../styles";
@@ -155,7 +155,8 @@ function UnitsArt() {
                 <MechArt unit={u.id} className="block w-9" />
               </span>
               <span className="rounded-md">
-                <PatternGlyph
+                <ReachGlyph
+                  atk={u.atk}
                   pattern={UNITS[u.id].pattern}
                   lane={1}
                   className="block w-9"
@@ -170,7 +171,8 @@ function UnitsArt() {
                   {u.name}
                 </span>
                 <span className="text-sm text-[#e6edf0]/70">
-                  ⚡{u.cost} · {u.atk} attack · {u.hull} hull
+                  ⚡{u.cost} · {u.atk > 0 ? `${u.atk} attack · ` : ""}
+                  {u.hull} hull
                 </span>
                 <span
                   className={`${DISPLAY} rounded px-1.5 text-[11px] leading-snug font-bold tracking-wide uppercase ${chip.className}`}

@@ -555,8 +555,11 @@ const BLACKOUT_HEM =
   "L61 17 L57 21.4 L53.4 18 L49 22.4 L45 18.6 L41 22 L37.4 18.2 L33 22.6 L29 18.8 L25 22 L21 18.2 L17 21.8 L13 18.4 L9 22.2 L5.6 18.4 L3 20";
 
 /**
- * The Quiet, Blackout: a shroud dropped over a whole lane. Both mechs
- * under it gone dark, visors dead, static where their light was.
+ * The Quiet, Blackout: a shroud dropped over a whole lane, the Quiet's
+ * slit diamond on it. Both mechs under it gone dark, visors dead, static
+ * where their light was. 0.22.3 lifted it: the mechs are lit plate under
+ * the shroud's shadow and the hem edge is bright, so it reads on a phone
+ * without losing the night.
  */
 function Blackout() {
   return (
@@ -569,9 +572,9 @@ function Blackout() {
           width={26}
           height={43}
           rx={2}
-          strokeWidth={0.7}
+          strokeWidth={0.8}
           strokeDasharray="2 1.6"
-          className="fill-none stroke-[#5eead4]/35"
+          className="fill-[#5eead4]/[.06] stroke-[#5eead4]/55"
         />
       ))}
       <g strokeWidth={0.6} strokeLinejoin="round" className={INK}>
@@ -582,18 +585,22 @@ function Blackout() {
               y={36}
               width={4}
               height={8}
-              className="fill-[#39424c]"
+              className="fill-[#5d6874]"
             />
             <rect
               x={x + 14.4}
               y={36}
               width={4}
               height={8}
-              className="fill-[#39424c]"
+              className="fill-[#5d6874]"
             />
             <path
               d={`M${x + 4} 27 Q${x + 4} 25 ${x + 6} 25 H${x + 20} Q${x + 22} 25 ${x + 22} 27 V37 H${x + 4} Z`}
-              className="fill-[#5b6672]"
+              className="fill-[#7b8794]"
+            />
+            <path
+              d={`M${x + 13} 25.4 V36.6`}
+              className="fill-none stroke-[#5d6874]"
             />
             <rect
               x={x + 4}
@@ -601,7 +608,7 @@ function Blackout() {
               width={18}
               height={2.4}
               rx={1}
-              className="fill-[#7d8996]"
+              className="fill-[#a3afbb]"
             />
             <rect
               x={x + 7}
@@ -609,7 +616,7 @@ function Blackout() {
               width={12}
               height={10}
               rx={1.4}
-              className="fill-[#5b6672]"
+              className="fill-[#7b8794]"
             />
             <rect
               x={x + 9}
@@ -621,31 +628,42 @@ function Blackout() {
           </g>
         ))}
       </g>
+      {/* The shroud's shadow falling on the mechs' shoulders. */}
+      <path
+        d={`M62 12 ${BLACKOUT_HEM} L3 26 H61 Z`}
+        className="fill-[#05080a]/45"
+      />
       {/* The shroud coming down, its hem ragged and cold-edged. */}
       <path
         d={`M2 1 H62 V12 ${BLACKOUT_HEM} Z`}
         strokeWidth={0.6}
         strokeLinejoin="round"
-        className={`fill-[#05080a] ${INK}`}
+        className={`fill-[#101b1f] ${INK}`}
       />
-      <g strokeWidth={1} strokeLinecap="round" className="stroke-[#2b383e]">
-        <path d="M10 2 V18 M20 2 V16.6 M30 2 V17 M40 2 V18.6 M50 2 V17.4" />
+      <g strokeWidth={1} strokeLinecap="round" className="stroke-[#2f4a50]">
+        <path d="M8 2 V17.6 M16 2 V17 M48 2 V17.4 M56 2 V16.6" />
       </g>
+      {/* The Quiet's slit diamond, stitched on the shroud. */}
+      <path
+        d="M32 3.2 L37.6 9.6 L32 16 L26.4 9.6 Z"
+        strokeWidth={0.9}
+        strokeLinejoin="round"
+        className="fill-[#1c262b] stroke-[#5eead4]/80"
+      />
+      <path
+        d="M28.8 9.6 H35.2"
+        strokeWidth={1.2}
+        strokeLinecap="round"
+        className="stroke-[#2dd4bf]"
+      />
       <path
         d={`M62 12 ${BLACKOUT_HEM}`}
-        strokeWidth={0.8}
+        strokeWidth={1.1}
         strokeLinejoin="round"
-        className="fill-none stroke-[#2dd4bf]"
+        className="fill-none stroke-[#5eead4]"
       />
       {/* Static where the lane's light was. */}
-      <rect
-        x={3}
-        y={29}
-        width={58}
-        height={3.6}
-        className="fill-[#05080a]/75"
-      />
-      <g strokeWidth={0.8} className="stroke-[#5eead4]/60">
+      <g strokeWidth={0.8} className="stroke-[#99f6e4]/75">
         <path d="M4 24 H8 M24 24 H33 M44 24 H47" />
         <path d="M5 30 H16 M21 30 H39 M45 30 H60" />
         <path d="M8 31.8 H12 M27 31.8 H34 M50 31.8 H57" />

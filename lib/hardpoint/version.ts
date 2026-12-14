@@ -1,1 +1,1 @@
-export const HARDPOINT_VERSION = "0.22.1";
+export const HARDPOINT_VERSION = "0.22.3";

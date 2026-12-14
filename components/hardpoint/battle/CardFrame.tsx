@@ -1,6 +1,6 @@
 import type { CardFaction, Side } from "@/lib/hardpoint/battle/types";
 import {
-  ArsenalMark,
+  ArsenalRibbon,
   FactionCrest,
   type PartSize,
   WindowCorners,
@@ -29,8 +29,8 @@ interface CardFrameProps {
  * header band and its rule, then the body. Brass adds an inner hairline
  * (a double frame); the Quiet one cold line down the left edge. Whose
  * card it is shows as a separate outer ring. An Arsenal card swaps the
- * header rule for its faction's foil and runs the same foil round the
- * inside of the frame (the window's sheen and mark are `ArtWindow`'s).
+ * header rule for its ARSENAL ribbon and runs the same foil round the
+ * inside of the frame (the window's sheen is `ArtWindow`'s).
  */
 export default function CardFrame({
   faction,
@@ -62,15 +62,15 @@ export default function CardFrame({
       >
         {header}
       </div>
-      <span
-        aria-hidden="true"
-        data-testid="hp-card-stripe"
-        className={`block shrink-0 ${
-          isArsenal
-            ? `h-[2px] ${FACTION_FOIL[faction].rim}`
-            : `h-[2px] ${look.rule}`
-        }`}
-      />
+      {isArsenal ? (
+        <ArsenalRibbon faction={faction} size={size} />
+      ) : (
+        <span
+          aria-hidden="true"
+          data-testid="hp-card-stripe"
+          className={`block h-[2px] shrink-0 ${look.rule}`}
+        />
+      )}
       {children}
       {footer}
       {/* A trim from the faction tree (0.17.0) draws an inner line too;
@@ -126,15 +126,14 @@ function FoilRim({ faction, isLarge }: FoilRimProps) {
 interface ArtWindowProps {
   faction: CardFaction;
   size: PartSize;
-  /** An Arsenal card: a sheen behind the art and the mark (0.22.0). */
+  /** An Arsenal card: a sheen behind the art (0.22.0). */
   isArsenal?: boolean;
   children: React.ReactNode;
 }
 
 /**
  * The art's window: the faction's backdrop, texture, crest and corners.
- * An Arsenal card adds a faint diagonal sheen behind the art and wears its
- * mark in the top-right corner.
+ * An Arsenal card adds a faint diagonal sheen behind the art.
  */
 export function ArtWindow({
   faction,
@@ -160,15 +159,8 @@ export function ArtWindow({
         isMono
         className={`pointer-events-none absolute top-1/2 left-1/2 h-[78%] -translate-x-1/2 -translate-y-1/2 ${look.watermark}`}
       />
-      <WindowCorners faction={faction} size={size} isLeftOnly={isArsenal} />
+      <WindowCorners faction={faction} size={size} />
       {children}
-      {isArsenal && (
-        <ArsenalMark
-          faction={faction}
-          size={size}
-          className="pointer-events-none absolute top-[3px] right-[3px] z-10"
-        />
-      )}
     </div>
   );
 }

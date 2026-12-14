@@ -4,7 +4,6 @@ import CardBack from "../battle/CardBack";
 import MechCard from "../battle/MechCard";
 import PreviewBadge from "../battle/PreviewBadge";
 import type { Preview } from "../battle/targeting";
-import WakingBadge from "../battle/WakingBadge";
 import WalkerBar, { type GunState } from "../battle/WalkerBar";
 import { DISPLAY } from "../styles";
 
@@ -107,9 +106,13 @@ function Cell({ cell, side }: CellProps) {
       ) : "cost" in cell ? (
         <CardBack cost={cell.cost} faction="quiet" />
       ) : (
-        <MechCard unit={cell.unit} lane={1} isEnemy={side === "enemy"} />
+        <MechCard
+          unit={cell.unit}
+          lane={1}
+          isEnemy={side === "enemy"}
+          isWaking={cell.isWaking}
+        />
       )}
-      {cell && "unit" in cell && cell.isWaking && <WakingBadge />}
       {cell?.preview && <PreviewBadge preview={cell.preview} />}
     </div>
   );

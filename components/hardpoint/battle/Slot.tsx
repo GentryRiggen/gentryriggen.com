@@ -10,7 +10,6 @@ import { BootIcon } from "./LegsBadge";
 import MechCard from "./MechCard";
 import PreviewBadge from "./PreviewBadge";
 import StatusBadge from "./StatusBadge";
-import WakingBadge from "./WakingBadge";
 import type { Preview } from "./targeting";
 
 interface SlotProps {
@@ -152,12 +151,13 @@ export default function Slot({
           isEnemy={isEnemy}
           isCloaked={!isEnemy && !mech.revealed}
           isFound={mech.revealed}
+          isWaking={isWaking}
+          wakingTestId={`hp-waking-${slot}`}
           className={`${isRevealing || isFading ? "hp-flip" : isDeploying ? "hp-pop" : slide} ${
             isSpent ? "brightness-75 grayscale-[60%]" : ""
           }`}
         />
       )}
-      {isWaking && mech && <WakingBadge testId={`hp-waking-${slot}`} />}
       {mech && !isHidden(mech) && mech.jammed && (
         <StatusBadge kind="jammed" testId={`hp-jammed-${side}-${slot}`} />
       )}
