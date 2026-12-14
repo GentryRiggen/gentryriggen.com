@@ -6,22 +6,26 @@
  * C2 (the commanders' decks, four heavy cards, what ranked opponents carry
  * from Private up and what a player with Clearance 2 can build).
  *
- * - C1 is held to the same 38–62% as C2 since 0.22.0. Brass's starter
- *   is the same at both (its pool is 16 cards, so it can't drop a heavy
- *   card the way the others drop a Brawler), so the fix was card numbers:
- *   the Bulwark became a 0/6 wall, the Mortar hits for 3 and the Picket
- *   for 2 (lib/hardpoint/battle/cards.ts).
+ * - C1 is held to the same 38–62% as C2 since 0.22.0, when the fix was
+ *   card numbers: the Bulwark became a 0/6 wall, the Mortar hits for 3
+ *   and the Picket for 2 (lib/hardpoint/battle/cards.ts). Until 0.22.4
+ *   Brass's starter was its C2 deck too, and Brass fell behind at C2; now
+ *   its starter gives up a Brawler like the others (../presets.ts).
  *
  * - The Arsenal (0.22.0): the four leaders' decks, each with both its
  *   faction's unique cards (one tier 3), what you meet from Captain up.
- *   Held to 35–65%; the first sims had the Quiet at 70% (the Wraith was
- *   4/3) and Overwatch at 64% against the Rattlers (the Hunter-Killer 3/2,
- *   the Orbital Lance at revealed mechs only).
+ *   The first sims had the Quiet at 70% (the Wraith was 4/3) and Overwatch
+ *   at 64% against the Rattlers (the Hunter-Killer 3/2, the Orbital Lance
+ *   at revealed mechs only). Held to 35–65% until 0.22.4, 38–62% since.
  *
- * - The counters should go round, Brass > Rattlers > Quiet > Overwatch >
- *   Brass, each winning about 55–60% and never past 62%, with the even
- *   pairings (Brass and the Quiet, the Rattlers and Overwatch) at 45–55%.
- *   0.14.0 holds every pairing to 38–62%; the cycle is still to tune.
+ * - The counters go round, Brass > Rattlers > Quiet > Overwatch > Brass,
+ *   each winning about 55–60% and never past 62%, with the even pairings
+ *   (Brass and the Quiet, the Rattlers and Overwatch) at 45–55%. 0.14.0
+ *   held every pairing to 38–62%; 0.22.4 tuned the cycle in (4000 games a
+ *   pairing, about ±1.6 points: each counter 55–59% at C1, C2 and with
+ *   the Arsenal) and this test holds its direction at all three: each
+ *   counter wins more than half its games. Still off: the Rattlers win
+ *   41–44% against Overwatch at C1 and C2, an even pairing.
  * - The commanders are ordered by how hard they are, Brix easiest and
  *   Kessra hardest (the ranked ladder matches them to ranks in that order).
  */
@@ -188,19 +192,36 @@ describe("Hardpoint faction matrix", () => {
     }
   });
 
-  // The aim is each counter at 55–60% and the even pairings at 45–55%.
-  // 0.14.0 ships short of it (each counter at 45–53%: see the changelog
-  // notes in lib/hardpoint/battle/cards.ts), so this holds the line that
-  // matters on a ladder: no faction pairing is a lost cause.
+  // The line that matters on a ladder: no faction pairing is a lost cause.
+  // The cycle's direction is held below; its 55–60% is the sims' aim, too
+  // close to the noise of 400 games to assert.
   it("at C2 no pairing is lopsided: every deck wins 38–62% against every other", () => {
     for (const [pair, rate] of ratesC2) {
       expect([pair, rate >= 0.38 && rate <= 0.62]).toEqual([pair, true]);
     }
   });
 
-  it("with the Arsenal no pairing is a lost cause: every deck wins 35–65%", () => {
+  it("with the Arsenal no pairing is lopsided: every deck wins 38–62%", () => {
     for (const [pair, rate] of ratesArsenal) {
-      expect([pair, rate >= 0.35 && rate <= 0.65]).toEqual([pair, true]);
+      expect([pair, rate >= 0.38 && rate <= 0.62]).toEqual([pair, true]);
+    }
+  });
+
+  // Brass > Rattlers > Quiet > Overwatch > Brass (design section 2).
+  const COUNTERS: readonly [FactionId, FactionId][] = [
+    ["brass", "rattlers"],
+    ["rattlers", "quiet"],
+    ["quiet", "overwatch"],
+    ["overwatch", "brass"],
+  ];
+
+  it("the counters go round at every Clearance: each wins more than half", () => {
+    const levels = { C1: rates, C2: ratesC2, Arsenal: ratesArsenal };
+    for (const [level, table] of Object.entries(levels)) {
+      for (const [a, b] of COUNTERS) {
+        const rate = table.get(`${a}|${b}`) ?? 0;
+        expect([level, a, b, rate > 0.5]).toEqual([level, a, b, true]);
+      }
     }
   });
 

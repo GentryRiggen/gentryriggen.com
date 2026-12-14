@@ -54,7 +54,7 @@ export interface Commander {
  * each is a lieutenant of a faction and plays a legal deck of it. Decks of
  * one faction differ by a card at most, so they differ by how sharply they
  * play (`noise`) and, for the first ones, a smaller Walker anyone can see;
- * Kessra carries a second Artillery. Tuned with the faction matrix sim
+ * Kessra plays as sharply as Varga, with a Flare traded for a Militia. Tuned with the faction matrix sim
  * (lib/hardpoint/deck/__tests__/matrix.test.ts): the starters in the AI's
  * hands beat Brix most and Kessra least.
  */
@@ -125,8 +125,11 @@ export const COMMANDERS: readonly Commander[] = [
     title: "The last fortress",
     taunt: "Many have come this far. None went further.",
     faction: "brass",
-    deck: swapCard(COMMANDER_DECKS.brass, "flare", "artillery"),
-    noise: 1.5,
+    // Two Artillery and two Militia (the Brass deck carries two Artillery
+    // since 0.22.4). Noise 1.5 until then: with Brass's numbers trimmed for
+    // the counters she fell behind Varga, so she now plays as sharply.
+    deck: swapCard(COMMANDER_DECKS.brass, "flare", "militia"),
+    noise: 0,
     walkerHull: 20,
     isBoss: true,
     isLeader: false,

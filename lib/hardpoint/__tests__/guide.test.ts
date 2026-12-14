@@ -148,10 +148,10 @@ describe("the How to play guide", () => {
     expect(cloakedLine(2)).toMatch(
       /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar\./
     );
-    expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay or a Wrecker\./);
-    expect(cloakedLine(3)).toMatch(
-      /^Cloaked: a Brawler or a Lancer or a Hunter-Killer\./
+    expect(cloakedLine(4)).toMatch(
+      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer\./
     );
+    expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
   });
 

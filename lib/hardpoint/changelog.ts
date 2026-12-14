@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.22.4",
+    date: "2026-12-14",
+    title: "Counters that go round",
+    highlights: [
+      "Each faction now has one it is good against and one it struggles with, the way they were designed: Brass beats the Rattlers, the Rattlers beat the Quiet, the Quiet beat Overwatch and Overwatch beats Brass. Each wins those games a bit more than half the time, never by a mile",
+      "Brass now holds off the Rattlers: the Lancer hits for 3, not 4, so it no longer punches straight through Brass's walls",
+      "Overwatch now has the edge on Brass: the Drone Bay hits for 5, a Bulwark has 5 hull, not 6, and Artillery hits for 3, not 4, so it can't wreck a Drone Bay in one shot",
+      "Iron Line, the Brass starter, carries two Artillery and one Brawler. Brass commanders carry two of each, so Brass keeps up at Clearance 2",
+      "Rattle Rush, the Rattlers starter, carries one Lancer and two Brawlers, so the Rattlers beat the Quiet more often from the start",
+      "Arsenal cards: the Wraith hits for 2, not 3, so the Quiet's leader no longer beats the Rattlers'. The Hunter-Killer costs 4, not 3, and the Cathedral costs 5, not 6",
+      "Warlord Kessra now plays as sharply as General Varga, so she stays the hardest commander",
+    ],
+  },
+  {
     version: "0.22.3",
     date: "2026-12-14",
     title: "Sharper cards, bigger iPad screens",

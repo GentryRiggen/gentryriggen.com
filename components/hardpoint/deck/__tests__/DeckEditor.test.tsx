@@ -4,7 +4,7 @@ import {
   IRON_LINE,
   RATTLE_RUSH,
   STILL_WATER,
-  copies,
+  swapCard,
 } from "@/lib/hardpoint/deck/presets";
 import { NO_RECORD } from "@/lib/hardpoint/match";
 import {
@@ -119,10 +119,10 @@ describe("the deck editor", () => {
       "aria-checked",
       "true"
     );
-    // Scouts, Striders, Lancers and Overcharges go; the 7 Neutral stay.
-    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("7/15");
+    // Scouts, Striders, Lancers and Overcharges go; the 8 Neutral stay.
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("8/15");
     expect(screen.queryByTestId("hp-deck-card-scout")).toBeNull();
-    expect(screen.getByTestId("hp-deck-card-brawler")).toHaveTextContent("×1");
+    expect(screen.getByTestId("hp-deck-card-brawler")).toHaveTextContent("×2");
     expect(screen.getByTestId("hp-pool-stalker")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-pool-scout")).toBeNull();
     expect(screen.getByTestId("hp-deck-leader")).toHaveTextContent(/Wren/);
@@ -147,10 +147,7 @@ describe("the deck editor", () => {
   });
 
   it("names off-faction cards as the problem, and Save waits", () => {
-    const cards: CardId[] = [
-      ...IRON_LINE.cards.filter((id) => id !== "artillery"),
-      ...copies(1, "scout"),
-    ];
+    const cards: CardId[] = swapCard(IRON_LINE.cards, "artillery", "scout");
     renderEditor(cards, "brass");
     expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
       "Not Brass Legion cards: remove Scouts"

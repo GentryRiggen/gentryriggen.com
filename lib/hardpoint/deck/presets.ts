@@ -9,10 +9,15 @@
  * 15-card deck holds two of each but one. Each starter picks that one.
  *
  * Starters are Clearance 1 (0.19.0): at most 3 tier 2 cards and no tier
- * 3. The Rattlers, the Quiet and Overwatch each gave up a Brawler for it.
- * The commanders still carry that Brawler (`COMMANDER_DECKS`), and a
- * ranked commander trims it at par C1 (../deck/tiers.ts `fitDeck`), back
- * to the starter.
+ * 3. Brass, the Quiet and Overwatch each gave up a Brawler for it, the
+ * Rattlers a Lancer (0.22.4). The commanders still carry that card
+ * (`COMMANDER_DECKS`), and a ranked commander trims a heavy card at par C1
+ * (../deck/tiers.ts `fitDeck`): back to the starter, but for the
+ * Rattlers, who keep both Lancers and give up a Brawler.
+ *
+ * Which card each starter gives up is balance (0.22.4, the faction matrix
+ * in ./__tests__/matrix.test.ts): with two Lancers the Rattlers beat the
+ * Quiet only half the time, and with two Brawlers Brass beat Overwatch.
  */
 
 import type { CardId, FactionId } from "../battle/types";
@@ -28,7 +33,7 @@ export function copies(count: number, id: CardId): CardId[] {
   return Array.from({ length: count }, () => id);
 }
 
-/** Brass Legion: Bulwarks up front, Mortars and one Artillery behind. */
+/** Brass Legion: Bulwarks up front, Mortars and Artillery behind. */
 export const IRON_LINE: DeckPreset = {
   name: "Iron Line",
   faction: "brass",
@@ -36,9 +41,9 @@ export const IRON_LINE: DeckPreset = {
     ...copies(2, "bulwark"),
     ...copies(2, "mortar"),
     ...copies(2, "barrage"),
-    ...copies(1, "artillery"),
+    ...copies(2, "artillery"),
     ...copies(2, "militia"),
-    ...copies(2, "brawler"),
+    ...copies(1, "brawler"),
     ...copies(2, "fieldRepair"),
     ...copies(2, "flare"),
   ],
@@ -51,10 +56,10 @@ export const RATTLE_RUSH: DeckPreset = {
   cards: [
     ...copies(2, "scout"),
     ...copies(2, "strider"),
-    ...copies(2, "lancer"),
+    ...copies(1, "lancer"),
     ...copies(2, "overcharge"),
     ...copies(2, "militia"),
-    ...copies(1, "brawler"),
+    ...copies(2, "brawler"),
     ...copies(2, "fieldRepair"),
     ...copies(2, "flare"),
   ],
@@ -132,14 +137,15 @@ export function swapCard(
 }
 
 /**
- * What each faction's commanders carry (0.19.0): the starter with its
- * second Brawler back, as every deck was before Clearance (Brass's starter
- * is the same). Practice plays it as it is; ranked trims it to the
- * opponent's par.
+ * What each faction's commanders carry (0.19.0): the starter with the
+ * heavy card it gave up back, for a filler, as every deck was before
+ * Clearance (Brass's was the starter until 0.22.4, the one deck that
+ * didn't grow at Clearance 2, and it fell behind there). Practice plays
+ * it as it is; ranked trims it to the opponent's par.
  */
 export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
-  brass: IRON_LINE.cards,
-  rattlers: swapCard(RATTLE_RUSH.cards, "flare", "brawler"),
+  brass: swapCard(IRON_LINE.cards, "militia", "brawler"),
+  rattlers: swapCard(RATTLE_RUSH.cards, "flare", "lancer"),
   quiet: swapCard(STILL_WATER.cards, "flare", "brawler"),
   overwatch: swapCard(LONG_WATCH.cards, "militia", "brawler"),
 };
@@ -161,11 +167,14 @@ function swapAll(
  * faction's unique cards in, two of the first and one of the second, for
  * the filler they replace. They fight from Captain up, where par allows
  * one tier 3 card, so ranked trims nothing (`fitDeck`) until a lower par.
+ * Marshal Vane keeps one Artillery and two Brawlers (the Brass deck
+ * before 0.22.4): with two Artillery and the Cathedral Brass's leader
+ * beat Overwatch's.
  */
 export const LEADER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
   brass: swapAll(
     COMMANDER_DECKS.brass,
-    ["flare", "flare", "militia"],
+    ["artillery", "flare", "flare"],
     ["holdTheLine", "holdTheLine", "cathedral"]
   ),
   rattlers: swapAll(
