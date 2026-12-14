@@ -42,18 +42,45 @@ const ACCENT: Record<CommanderId, Accent> = {
 export const PORTRAIT_FILL =
   "pointer-events-none absolute inset-x-0 bottom-0 w-full";
 
-/** The tile behind a portrait: steel, tinted to the commander. */
+/**
+ * Each faction's ground: a dark tile in its palette with a soft pool of its
+ * accent behind the head, so the dark silhouettes still read.
+ */
+const BRASS_TILE =
+  "bg-[radial-gradient(ellipse_at_50%_38%,rgba(232,200,114,.32),transparent_62%),linear-gradient(to_bottom,#4a1a20,#1c0a0d)]";
+const RATTLER_TILE =
+  "bg-[radial-gradient(ellipse_at_50%_38%,rgba(249,115,22,.34),transparent_62%),linear-gradient(to_bottom,#43200f,#150b07)]";
+const QUIET_TILE =
+  "bg-[radial-gradient(ellipse_at_50%_38%,rgba(94,234,212,.24),transparent_62%),linear-gradient(to_bottom,#1d252d,#07090c)]";
+const OVERWATCH_TILE =
+  "bg-[radial-gradient(ellipse_at_50%_38%,rgba(96,165,250,.34),transparent_62%),linear-gradient(to_bottom,#1a3150,#08111d)]";
+
+/** The tile behind a portrait: dark, in the commander's faction palette. */
 export const PORTRAIT_TILE: Record<CommanderId, string> = {
-  brix: "bg-gradient-to-b from-[#f5efe2] to-[#cdbf9f]",
-  okoro: "bg-gradient-to-b from-[#e6f4f1] to-[#a9c6c0]",
-  rook: "bg-gradient-to-b from-[#f2ece0] to-[#bfae92]",
-  harrow: "bg-gradient-to-b from-[#eef3e4] to-[#b3c09a]",
-  varga: "bg-gradient-to-b from-[#f8ece2] to-[#d4b49a]",
-  kessra: "bg-gradient-to-b from-[#f3e3e6] to-[#b98a92]",
-  vane: "bg-gradient-to-b from-[#efe2cc] to-[#b38f6a]",
-  rattle: "bg-gradient-to-b from-[#f3e0d2] to-[#c9906f]",
-  wren: "bg-gradient-to-b from-[#cfdcda] to-[#7d9894]",
-  pell: "bg-gradient-to-b from-[#c8d6e4] to-[#7e96b0]",
+  brix: RATTLER_TILE,
+  okoro: QUIET_TILE,
+  rook: BRASS_TILE,
+  harrow: OVERWATCH_TILE,
+  varga: OVERWATCH_TILE,
+  kessra: BRASS_TILE,
+  vane: BRASS_TILE,
+  rattle: RATTLER_TILE,
+  wren: QUIET_TILE,
+  pell: OVERWATCH_TILE,
+};
+
+/** A thin rim light in the faction's accent along the top edges. */
+const RIM: Record<CommanderId, string> = {
+  brix: "drop-shadow-[0_-0.6px_0.4px_rgba(249,115,22,.85)]",
+  okoro: "drop-shadow-[0_-0.6px_0.4px_rgba(94,234,212,.75)]",
+  rook: "drop-shadow-[0_-0.6px_0.4px_rgba(232,200,114,.85)]",
+  harrow: "drop-shadow-[0_-0.6px_0.4px_rgba(96,165,250,.85)]",
+  varga: "drop-shadow-[0_-0.6px_0.4px_rgba(96,165,250,.85)]",
+  kessra: "drop-shadow-[0_-0.6px_0.4px_rgba(232,200,114,.85)]",
+  vane: "drop-shadow-[0_-0.6px_0.4px_rgba(232,200,114,.85)]",
+  rattle: "drop-shadow-[0_-0.6px_0.4px_rgba(249,115,22,.85)]",
+  wren: "drop-shadow-[0_-0.6px_0.4px_rgba(94,234,212,.75)]",
+  pell: "drop-shadow-[0_-0.6px_0.4px_rgba(96,165,250,.85)]",
 };
 
 interface EyeProps {
@@ -76,7 +103,7 @@ function Eye({ x, y, side, w, expression, accent }: EyeProps) {
       const inner = x - side * h;
       return (
         <polygon
-          points={`${inner},${y - 0.6} ${outer},${y - 1.6} ${outer},${y + 1.2} ${inner},${y + 1.2}`}
+          points={`${inner},${y - 0.3} ${outer},${y - 1.2} ${outer},${y + 0.8} ${inner},${y + 0.8}`}
           className={accent.fill}
         />
       );
@@ -87,7 +114,7 @@ function Eye({ x, y, side, w, expression, accent }: EyeProps) {
       const inner = x - side * h;
       return (
         <polygon
-          points={`${outer},${y - 2.6} ${inner},${y + 0.2} ${inner},${y + 1.8} ${outer},${y + 1.8}`}
+          points={`${outer},${y - 2.2} ${inner},${y + 0.2} ${inner},${y + 1.2} ${outer},${y + 0.6}`}
           className={accent.fill}
         />
       );
@@ -95,8 +122,8 @@ function Eye({ x, y, side, w, expression, accent }: EyeProps) {
     case "rattled":
       return (
         <g className="hp-flicker">
-          <circle cx={x} cy={y} r={w * 0.36} className={accent.fill} />
-          <circle cx={x} cy={y} r={w * 0.14} className={VOID} />
+          <circle cx={x} cy={y} r={w * 0.3} className={accent.fill} />
+          <circle cx={x} cy={y} r={w * 0.12} className={VOID} />
         </g>
       );
     case "gloat":
@@ -245,6 +272,7 @@ function Overlay({ expression }: { expression: Expression }) {
     case "angry":
       return (
         <g
+          transform="translate(53 10) scale(.6) translate(-53 -10)"
           strokeWidth={1.6}
           strokeLinecap="round"
           className="fill-none stroke-[#ef4444]"
@@ -256,8 +284,8 @@ function Overlay({ expression }: { expression: Expression }) {
       return (
         <g>
           <path
-            d="M52 14 Q49 19 52 21 Q55 19 52 14 Z"
-            className="fill-[#7dd3fc]"
+            d="M52 15 Q50.2 18 52 19.2 Q53.8 18 52 15 Z"
+            className="fill-[#7dd3fc]/80"
           />
           <path
             d="M10 12 l2 3 l3 -1 l-2 3 l2 3 l-3 -1 l-2 3 l0 -3 l-3 -1 l3 -1 z"
@@ -1160,10 +1188,25 @@ export default function Portrait({
       viewBox="0 0 64 64"
       aria-hidden="true"
       data-expression={expression}
-      className={`overflow-visible ${className}`}
+      className={`overflow-visible ${RIM[id]} ${className}`}
     >
       {bust}
       <g transform={POSE[expression]}>{head}</g>
+      {/* Key light from the upper left: one lit plane, one shadow side. */}
+      <defs>
+        <linearGradient id="hp-portrait-shade" x1="0" y1="0" x2="1" y2="0.35">
+          <stop offset="0" stopColor="#fff" stopOpacity={0.07} />
+          <stop offset="0.5" stopColor="#000" stopOpacity={0} />
+          <stop offset="1" stopColor="#000" stopOpacity={0.32} />
+        </linearGradient>
+      </defs>
+      <rect
+        x={-8}
+        y={-8}
+        width={80}
+        height={80}
+        fill="url(#hp-portrait-shade)"
+      />
       <Overlay expression={expression} />
     </svg>
   );
