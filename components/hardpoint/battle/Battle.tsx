@@ -17,6 +17,7 @@ import type {
   Action,
   BattleEvent,
   BattleState,
+  FactionId,
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
@@ -49,6 +50,11 @@ import {
 } from "../styles";
 import { cardName } from "./cardName";
 import EndOverlay from "./EndOverlay";
+import {
+  type Hit,
+  biggestHits,
+  hitsTaken,
+} from "@/lib/hardpoint/battle/hitLog";
 import {
   type Banner,
   FX_MS,
@@ -101,6 +107,8 @@ interface BattleProps {
    * trim on your own cards only, and a banner when you win.
    */
   colours?: Equipped | null;
+  /** Fight it again from the loss card (a drill, 0.18.0). */
+  onAgain?: () => void;
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -419,6 +427,7 @@ export default function Battle({
   isChatterOn = true,
   forcedLine = null,
   colours = null,
+  onAgain,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -432,6 +441,8 @@ export default function Battle({
   /** The round whose enemy turn the player asked to fast-forward. */
   const [fastRound, setFastRound] = useState<number | null>(null);
   const [showEnd, setShowEnd] = useState(false);
+  /** The hits you took this visit, for "What hit you" on a loss. */
+  const [hits, setHits] = useState<Hit[]>([]);
 
   const battleRef = useRef(battle);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -811,6 +822,8 @@ export default function Battle({
       // A double tap can land after the state moved on: ignore stale moves.
       if (!isLegal(battleRef.current, action)) return battleRef.current;
       const result = apply(battleRef.current, action);
+      const taken = hitsTaken(battleRef.current, result.events);
+      if (taken.length > 0) setHits((h) => [...h, ...taken]);
       battleRef.current = result.state;
       setBattle(result.state);
       playEvents(result.events, isQuick, result.state);
@@ -976,6 +989,15 @@ export default function Battle({
     );
   };
 
+  /**
+   * The faction a side's cards look like: its own, or for a side playing
+   * without a trait (a drill, 0.16.0) its commander's, so the backs and
+   * frames still wear their colours. Looks only: no trait comes with it.
+   */
+  const lookOf = (side: Side): FactionId | null =>
+    battle.sides[side].faction ??
+    (side === "enemy" ? (commander?.faction ?? null) : null);
+
   /** A side's trait badge and, while it is open, its panel. */
   const traitFor = (side: Side) => {
     const faction = battle.sides[side].faction;
@@ -1059,7 +1081,7 @@ export default function Battle({
             isSelected={isSelected}
             preview={target?.preview ?? null}
             targetLabel={target?.label ?? null}
-            faction={view.sides[side].faction}
+            faction={lookOf(side)}
             fx={fxFor(key)}
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
@@ -1204,7 +1226,7 @@ export default function Battle({
         <div className="flex items-stretch gap-2">
           <WalkerBar
             label="Your Walker"
-            shortLabel={ownLeader ? "You" : undefined}
+            shortLabel="You"
             hull={player.walker}
             max={player.walkerMax}
             isEnemy={false}
@@ -1342,6 +1364,8 @@ export default function Battle({
           onDone={() => onDone(battle)}
           commander={commander}
           gloat={commander ? victoryLine(commander.id, battle.seed) : null}
+          hits={biggestHits(hits)}
+          onAgain={onAgain}
         />
       )}
     </div>

@@ -50,6 +50,8 @@ const INITIAL: StoreState = {
 };
 
 let state: StoreState = INITIAL;
+/** Notices of a planned change, not damage: shown once, then gone. */
+const ANNOUNCED: readonly SaveNotice[] = ["retired", "factions", "ladders"];
 let writable = false;
 /** What storage held when this tab last read or wrote the save. */
 let lastRaw: string | null = null;
@@ -116,9 +118,10 @@ function load() {
   writable = result.writable;
   lastRaw = readRaw();
   set({ save: result.save, loaded: true, notice: result.notice });
-  // A runs-era save is carried into decks: store it now, so the notice
-  // shows once rather than on every load until the first change.
-  if (result.notice === "retired") write(result.save);
+  // A migrated save (runs retired, decks joined factions, a ladder per
+  // faction) is stored now, so its notice shows once rather than on every
+  // load until the first change.
+  if (result.notice && ANNOUNCED.includes(result.notice)) write(result.save);
 }
 
 /**
@@ -138,6 +141,13 @@ function write(save: SaveData): boolean {
     set({ notice: "unsaved" }, true);
   }
   return true;
+}
+
+/** Hides the save notice (an announced one is already written). */
+function dismissNotice() {
+  if (state.notice !== "unsaved" && state.notice !== "newer") {
+    set({ notice: null });
+  }
 }
 
 /** Renews the lock; locks this tab out if another has taken over. */
@@ -233,5 +243,6 @@ export function useHardpointSave() {
     commit,
     persist,
     takeOver,
+    dismissNotice,
   };
 }

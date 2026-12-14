@@ -4,6 +4,8 @@ import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import type { MatchMode } from "@/lib/hardpoint/match";
+import { DRILL_COUNT } from "@/lib/hardpoint/drills/drills";
+import { type DrillProgress, nextDrill } from "@/lib/hardpoint/drills/progress";
 import type { Career } from "@/lib/hardpoint/ranked/career";
 import {
   type RankedState,
@@ -42,6 +44,14 @@ interface TitleScreenProps {
   isQuickEnemy: boolean;
   /** Commanders talk in battle. */
   isChatterOn: boolean;
+  /**
+   * Training still to do (0.16.0): the Proving Grounds take Ranked's
+   * place until you graduate or skip. Null when it's over.
+   */
+  training?: DrillProgress | null;
+  onTraining?: () => void;
+  /** Hides the save notice for good (it was written on load). */
+  onDismissNotice?: () => void;
   onRanked: () => void;
   onPractice: () => void;
   onDecks: () => void;
@@ -143,6 +153,9 @@ export default function TitleScreen({
   notice = null,
   isQuickEnemy,
   isChatterOn,
+  training = null,
+  onTraining,
+  onDismissNotice,
   onRanked,
   onPractice,
   onDecks,
@@ -208,7 +221,12 @@ export default function TitleScreen({
               >
                 <span className="text-xl">Continue battle</span>
                 <span className="text-xs font-semibold opacity-80">
-                  {foeMode === "ranked" ? "Ranked" : "Practice"} vs {foe.name}
+                  {foeMode === "ranked"
+                    ? "Ranked"
+                    : foeMode === "drill"
+                      ? "Training"
+                      : "Practice"}{" "}
+                  vs {foe.name}
                 </span>
               </button>
               <button
@@ -218,6 +236,31 @@ export default function TitleScreen({
                 className={`${GHOST_BUTTON} min-h-12 border-[#f87171]/50 text-base text-[#fca5a5]`}
               >
                 Forfeit battle
+              </button>
+            </>
+          ) : training ? (
+            <>
+              <button
+                type="button"
+                data-testid="hp-training-open"
+                onClick={onTraining}
+                className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-6 leading-tight font-bold`}
+              >
+                <span className="text-2xl">Proving Grounds</span>
+                <span className="text-sm font-semibold opacity-80">
+                  {FACTIONS[faction].short} ·{" "}
+                  {nextDrill(training) === DRILL_COUNT - 1
+                    ? "Graduation"
+                    : `Drill ${nextDrill(training) + 1} of ${DRILL_COUNT}`}
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="hp-battle-open"
+                onClick={onPractice}
+                className={`${GHOST_BUTTON} min-h-12 text-base`}
+              >
+                Practice
               </button>
             </>
           ) : (
@@ -293,13 +336,26 @@ export default function TitleScreen({
           </div>
         </div>
         {isLoaded && notice && (
-          <p
-            role="status"
-            data-testid="hp-save-notice"
-            className="max-w-xs text-sm text-[#7dd3fc]/90"
-          >
-            {noticeLine(notice, career)}
-          </p>
+          <div className="flex max-w-xs items-start gap-1">
+            <p
+              role="status"
+              data-testid="hp-save-notice"
+              className="min-w-0 flex-1 text-sm text-[#7dd3fc]/90"
+            >
+              {noticeLine(notice, career)}
+            </p>
+            {onDismissNotice && (
+              <button
+                type="button"
+                data-testid="hp-save-notice-dismiss"
+                aria-label="Dismiss"
+                onClick={onDismissNotice}
+                className="-mt-2 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-xl text-lg font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+              >
+                ✕
+              </button>
+            )}
+          </div>
         )}
         {isLoaded && record && (
           <p

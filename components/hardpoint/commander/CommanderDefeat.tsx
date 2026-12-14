@@ -9,6 +9,7 @@ import {
 } from "@/lib/hardpoint/commander/commanders";
 import { playSound } from "../audio/sound";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
+import TopExit from "../menu/TopExit";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
 import { useTypewriter } from "./useTypewriter";
 
@@ -95,6 +96,7 @@ export default function CommanderDefeat({
             : "bg-[radial-gradient(circle_at_50%_35%,rgba(255,193,69,.3),transparent_60%)]"
         }`}
       />
+      <TopExit label="Back" testId="hp-defeat-back" onClick={onDone} />
       <div className="relative flex w-full max-w-sm flex-col items-center gap-4 text-center">
         <div
           className={`relative overflow-hidden rounded-3xl ring-4 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${

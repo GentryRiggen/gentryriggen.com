@@ -15,6 +15,24 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.18.0",
+    date: "2026-12-13",
+    title: "The Proving Grounds",
+    highlights: [
+      "New players train after picking a faction: six short drills in the Proving Grounds, each against a commander with a small Walker",
+      "The drills are Teeth, Open Door, The Wall, Ghosts and The Bluff. Each sets up one kind of trouble, and nobody tells you the answer. Graduation, the sixth, is a full battle against the lieutenant of the faction that counters yours",
+      "Win Graduation to join your faction's ladder as a Recruit, with your first 3 Scrap",
+      "Each drill opens on a title card with its commander's taunt, and your faction's leader has something to say between drills",
+      "Lose a drill and you can go again straight away. Tap What hit you to see the three biggest hits you took, as plain facts",
+      "Already know the game? Skip training from the Proving Grounds. Players who have fought a ranked battle skip it automatically",
+      "Lose any battle and you can now tap What hit you",
+      "Every full-screen card now has a way out at the top: battle results, rank results, a commander's entrance and defeat, a faction recruiting you, and the faction pick",
+      "Fixed: your Walker's bar now says YOU on a phone, not YOUR WAL…",
+      "Fixed: a save notice (factions, ladders) shows once, and you can dismiss it",
+      "Fixed: the commander's face in battle no longer fades out when their expression changes",
+    ],
+  },
+  {
     version: "0.17.0",
     date: "2026-12-13",
     title: "Scrap and the faction tree",

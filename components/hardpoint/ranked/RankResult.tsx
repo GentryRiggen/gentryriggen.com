@@ -15,6 +15,7 @@ import {
 } from "../styles";
 import FactionBadge from "../faction/FactionBadge";
 import ScrapTally from "../tree/ScrapTally";
+import TopExit from "../menu/TopExit";
 import RankBadge from "./RankBadge";
 import StarRow from "./StarRow";
 
@@ -114,6 +115,7 @@ export default function RankResult({
       data-kind={words.tone}
       className={`relative flex h-full w-full flex-col items-center justify-center gap-5 overflow-hidden px-6 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
+      <TopExit label="Back" testId="hp-rank-result-back" onClick={onContinue} />
       <p
         className={`${DISPLAY} text-sm font-bold tracking-[0.2em] text-[#e6edf0]/60 uppercase`}
       >

@@ -28,6 +28,17 @@ import {
 } from "@/lib/hardpoint/deck/choices";
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
 import {
+  DRILL_COUNT,
+  drillMatch,
+  drillTaunt,
+  drillTitle,
+} from "@/lib/hardpoint/drills/drills";
+import { finishDrill as finishDrillMatch } from "@/lib/hardpoint/drills/finish";
+import {
+  type DrillProgress,
+  isTrainingOver,
+} from "@/lib/hardpoint/drills/progress";
+import {
   type Match,
   type MatchFoe,
   type MatchMode,
@@ -63,6 +74,8 @@ import CommanderEntrance from "./commander/CommanderEntrance";
 import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
 import DeckSlots from "./deck/DeckSlots";
+import Graduation from "./drills/Graduation";
+import ProvingGrounds from "./drills/ProvingGrounds";
 import StarterDeck from "./deck/StarterDeck";
 import FactionPick from "./faction/FactionPick";
 import FactionRecruit from "./faction/FactionRecruit";
@@ -93,6 +106,8 @@ type Screen =
   | "ranked"
   | "result"
   | "tree"
+  | "drills"
+  | "graduated"
   | "battle";
 
 /** Where the deck list's Back goes. */
@@ -155,8 +170,17 @@ interface StartOptions {
 
 export default function Hardpoint() {
   useHardpointSound();
-  const { save, isLoaded, isLocked, notice, epoch, commit, persist, takeOver } =
-    useHardpointSave();
+  const {
+    save,
+    isLoaded,
+    isLocked,
+    notice,
+    epoch,
+    commit,
+    persist,
+    takeOver,
+    dismissNotice,
+  } = useHardpointSave();
   const { isUpdateReady, update } = useGameUpdate("hardpoint", {
     saveNow: persist,
   });
@@ -176,6 +200,9 @@ export default function Hardpoint() {
   /** Who you just fought: picked already when you come back to the picker. */
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
+  const [isConfirmingSkip, setIsConfirmingSkip] = useState(false);
+  /** What Graduation just paid (only the first one pays). */
+  const [graduationScrap, setGraduationScrap] = useState(0);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
   /** Every portrait in every expression (test hooks only). */
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -259,7 +286,8 @@ export default function Hardpoint() {
       const current = currentHardpointSave();
       if (current.career.first) return;
       commit(withFirstFaction(current, faction, mulberry32(randomSeed())));
-      setScreen("title");
+      // Training comes next (0.16.0).
+      setScreen("drills");
     },
     [commit]
   );
@@ -370,6 +398,75 @@ export default function Hardpoint() {
   }, [startBattle]);
 
   /**
+   * Starts drill `index` of the Proving Grounds as your first faction,
+   * its title card first (`isCard`). Refused while another battle is in
+   * progress, like any battle, unless `isReplacing` (Again, test hooks).
+   */
+  const startDrill = useCallback(
+    (
+      index: number,
+      isCard = true,
+      isReplacing = false,
+      seed = randomSeed()
+    ) => {
+      const current = currentHardpointSave();
+      if (current.match && !isReplacing) {
+        setScreen("battle");
+        return false;
+      }
+      const faction = current.career.first;
+      if (!faction) return false;
+      const at = Math.max(0, Math.min(DRILL_COUNT - 1, Math.floor(index)));
+      commit({ ...current, match: drillMatch(seed, at, faction) });
+      setBattleKey((k) => k + 1);
+      setIsEntranceOn(isCard);
+      setScreen("battle");
+      return true;
+    },
+    [commit]
+  );
+
+  /** Your drills as they stand now, changed by `change`. */
+  const setDrills = useCallback(
+    (change: (drills: DrillProgress) => DrillProgress) => {
+      const current = currentHardpointSave();
+      commit({ ...current, drills: change(current.drills) });
+    },
+    [commit]
+  );
+
+  /**
+   * A drill is over: a win opens the next one (Graduation won shows the
+   * scene); nothing else is counted anywhere. Where to go next.
+   */
+  const finishDrill = useCallback(
+    (isWin: boolean): Screen => {
+      const current = currentHardpointSave();
+      const index = current.match?.drill ?? 0;
+      const finished = finishDrillMatch(current, isWin);
+      commit(finished.save);
+      setGraduationScrap(finished.scrap);
+      setIsEntranceOn(false);
+      return isWin && index === DRILL_COUNT - 1 ? "graduated" : "drills";
+    },
+    [commit]
+  );
+
+  /** Leaves a drill's title card without fighting. */
+  const handleDrillBack = useCallback(() => {
+    const current = currentHardpointSave();
+    if (current.match?.mode === "drill") commit({ ...current, match: null });
+    setIsEntranceOn(false);
+    setScreen("drills");
+  }, [commit]);
+
+  const handleSkipTraining = useCallback(() => {
+    setIsConfirmingSkip(false);
+    setDrills((drills) => ({ ...drills, skipped: true }));
+    setScreen("title");
+  }, [setDrills]);
+
+  /**
    * The battle in progress is over: the result is recorded, then the
    * result card (ranked) or the practice picker.
    */
@@ -397,12 +494,21 @@ export default function Hardpoint() {
     [commit]
   );
 
-  const handleBattleDone = useCallback(
-    (battle: BattleState) => {
-      const result = endMatch(battle.winner === "player");
-      setScreen(result ? "result" : "setup");
+  /** Ends the battle in progress either way, and goes where it leads. */
+  const endBattle = useCallback(
+    (isWin: boolean) => {
+      if (currentHardpointSave().match?.mode === "drill") {
+        setScreen(finishDrill(isWin));
+        return;
+      }
+      setScreen(endMatch(isWin) ? "result" : "setup");
     },
-    [endMatch]
+    [endMatch, finishDrill]
+  );
+
+  const handleBattleDone = useCallback(
+    (battle: BattleState) => endBattle(battle.winner === "player"),
+    [endBattle]
   );
 
   /**
@@ -413,9 +519,14 @@ export default function Hardpoint() {
     setIsConfirmingForfeit(false);
     const current = currentHardpointSave();
     if (!current.match) return;
-    const result = endMatch(current.match.battle.winner === "player");
+    const isWin = current.match.battle.winner === "player";
+    if (current.match.mode === "drill") {
+      setScreen(finishDrill(isWin));
+      return;
+    }
+    const result = endMatch(isWin);
     if (result) setScreen("result");
-  }, [endMatch]);
+  }, [endMatch, finishDrill]);
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
   const replaceMatch = useCallback(
@@ -481,8 +592,21 @@ export default function Hardpoint() {
          * Ends the battle in progress: the result card (ranked) or the
          * picker (practice).
          */
-        winBattle: () => setScreen(endMatch(true) ? "result" : "setup"),
-        loseBattle: () => setScreen(endMatch(false) ? "result" : "setup"),
+        winBattle: () => endBattle(true),
+        loseBattle: () => endBattle(false),
+        /**
+         * Starts Proving Grounds drill `index` (0 to 5) from a fixed seed,
+         * its title card first unless `isCard` is false. Replaces any
+         * battle in progress.
+         */
+        startDrill: (index = 0, seed = 1, isCard = true) =>
+          startDrill(index, isCard, true, seed),
+        /** Skips training, as the drill screen's Skip training does. */
+        skipDrills: () => setDrills((d) => ({ ...d, skipped: true })),
+        /** Sets your training progress (drills won, skipped). */
+        setDrills: (patch: Partial<DrillProgress>) =>
+          setDrills((d) => ({ ...d, ...patch })),
+        openDrills: () => setScreen("drills"),
         /**
          * Puts you anywhere on a faction's ladder (the one you play now by
          * default).
@@ -572,8 +696,11 @@ export default function Hardpoint() {
       }),
     [
       commit,
+      endBattle,
       endMatch,
       handlePickFaction,
+      setDrills,
+      startDrill,
       openDecks,
       openRanked,
       openSetup,
@@ -589,6 +716,9 @@ export default function Hardpoint() {
     }
     if (screen === "battle" && match) {
       const commander = matchCommander(match);
+      const isDrill = match.mode === "drill";
+      const drillIndex = match.drill ?? 0;
+      const faction = match.battle.sides.player.faction ?? "brass";
       return (
         <>
           <Battle
@@ -605,9 +735,16 @@ export default function Hardpoint() {
                 : null
             }
             doneLabel={
-              match.mode === "ranked" ? "See your rank" : "Back to battles"
+              isDrill
+                ? "Back to training"
+                : match.mode === "ranked"
+                  ? "See your rank"
+                  : "Back to battles"
             }
             onDone={handleBattleDone}
+            onAgain={
+              isDrill ? () => startDrill(drillIndex, false, true) : undefined
+            }
             onState={handleBattleState}
             isPaused={isHowToShown || isEntranceShown}
             onHelp={() => setIsHowToOpen(true)}
@@ -616,7 +753,13 @@ export default function Hardpoint() {
             <CommanderEntrance
               key={`${match.commander}-${battleKey}`}
               commander={commander}
-              line={introLine(commander, match.battle.seed)}
+              line={
+                isDrill
+                  ? drillTaunt(drillIndex, faction)
+                  : introLine(commander, match.battle.seed)
+              }
+              drillTitle={isDrill ? drillTitle(drillIndex) : undefined}
+              onBack={isDrill ? handleDrillBack : undefined}
               onDone={() => setIsEntranceOn(false)}
             />
           )}
@@ -714,6 +857,24 @@ export default function Hardpoint() {
             }
           />
         );
+      case "drills":
+        return save.career.first ? (
+          <ProvingGrounds
+            faction={save.career.first}
+            progress={save.drills}
+            onStart={(index) => startDrill(index)}
+            onSkip={() => setIsConfirmingSkip(true)}
+            onBack={() => setScreen("title")}
+          />
+        ) : null;
+      case "graduated":
+        return save.career.first ? (
+          <Graduation
+            faction={save.career.first}
+            scrap={graduationScrap}
+            onDone={openRanked}
+          />
+        ) : null;
       case "result":
         return outcome ? (
           <RankResult
@@ -735,6 +896,13 @@ export default function Hardpoint() {
             notice={notice}
             isQuickEnemy={save.settings.isQuickEnemy}
             isChatterOn={save.settings.isChatterOn}
+            training={
+              save.career.first && !isTrainingOver(save.drills)
+                ? save.drills
+                : null
+            }
+            onTraining={() => setScreen("drills")}
+            onDismissNotice={dismissNotice}
             onRanked={openRanked}
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
@@ -777,13 +945,25 @@ export default function Hardpoint() {
           <CardGallery onClose={() => setIsCardGalleryOpen(false)} />
         </Suspense>
       )}
+      {isConfirmingSkip && (
+        <ConfirmDialog
+          title="Skip training?"
+          body="The drills are for new commanders. You go straight to the ladder, as a Recruit."
+          confirmLabel="Skip training"
+          cancelLabel="Keep training"
+          onConfirm={handleSkipTraining}
+          onCancel={() => setIsConfirmingSkip(false)}
+        />
+      )}
       {isConfirmingForfeit && (
         <ConfirmDialog
           title="Give up this battle?"
           body={
             match?.mode === "ranked"
               ? "It counts as a ranked loss, for you and for your deck."
-              : "It counts as a loss, for you and for your deck."
+              : match?.mode === "drill"
+                ? "A drill counts nowhere. You can fight it again any time."
+                : "It counts as a loss, for you and for your deck."
           }
           confirmLabel="Give up"
           cancelLabel="Keep fighting"

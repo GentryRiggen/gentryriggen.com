@@ -2,17 +2,24 @@ import { test, expect, type Page } from "@playwright/test";
 
 /**
  * Hardpoint's core loop, local only (untagged, so Chromium alone runs it):
- * pick a deck, fight a ranked battle, deploy a card, end the turn, win
- * (through the test hooks), and the star you earned survives a reload.
+ * pick a faction, train in the Proving Grounds (a drill's title card, a
+ * real move, a loss with Again and What hit you, Graduation), then win a
+ * ranked battle, and the star survives a reload. A second test skips
+ * training.
  */
 
 interface Ranked {
+  [key: string]: unknown;
   rank: number;
   stars: number;
 }
 
 interface HardpointHooks {
-  getSave: () => { ranked: Ranked; selectedDeck: number; match: unknown };
+  getSave: () => {
+    career: { first: string | null; ladders: Record<string, Ranked> };
+    drills: { cleared: number; skipped: boolean };
+    match: { mode: string; drill?: number } | null;
+  };
   getState: () => {
     active: "player" | "enemy";
     winner: string | null;
@@ -25,46 +32,34 @@ interface HardpointHooks {
     };
   } | null;
   winBattle: () => void;
+  startDrill: (index?: number, seed?: number, isCard?: boolean) => boolean;
+  setDrills: (patch: { cleared?: number; skipped?: boolean }) => void;
+  skipDrills: () => void;
+  pickFaction: (faction: string) => void;
 }
 
-/**
- * The starter decks' mechs that go in any empty slot, by cost (a Mortar or
- * a Drone Bay keeps to the back row, so it is left out).
- */
+type Win = { __hardpoint: HardpointHooks };
+
+/** The cheap mechs that go in any empty slot, by cost. */
 const MECH_COST: Record<string, number> = {
   militia: 1,
   scout: 1,
   picket: 1,
   bulwark: 2,
   strider: 2,
-  stalker: 2,
   spotter: 2,
   lancer: 3,
   brawler: 3,
-  shade: 3,
 };
 
-const hooks = (page: Page) =>
-  page.evaluate(() =>
-    Boolean((window as unknown as { __hardpoint?: unknown }).__hardpoint)
-  );
+const hasHooks = (page: Page) =>
+  page.evaluate(() => Boolean((window as unknown as Partial<Win>).__hardpoint));
 
-function ranked(page: Page): Promise<Ranked> {
-  return page.evaluate(
-    () =>
-      (
-        window as unknown as { __hardpoint: HardpointHooks }
-      ).__hardpoint.getSave().ranked
-  );
-}
+const save = (page: Page) =>
+  page.evaluate(() => (window as unknown as Win).__hardpoint.getSave());
 
-function battleState(page: Page) {
-  return page.evaluate(() =>
-    (
-      window as unknown as { __hardpoint: HardpointHooks }
-    ).__hardpoint.getState()
-  );
-}
+const battleState = (page: Page) =>
+  page.evaluate(() => (window as unknown as Win).__hardpoint.getState());
 
 /** Your turn again: END TURN is back. */
 async function waitForPlayerTurn(page: Page) {
@@ -73,104 +68,126 @@ async function waitForPlayerTurn(page: Page) {
   });
 }
 
-test("pick a deck, win a ranked battle, and the star survives a reload", async ({
-  page,
-}) => {
+function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(`console: ${m.text()}`);
   });
+  return errors;
+}
 
+test("pick a faction, train, graduate, and win a ranked star", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
   await page.goto("/hardpoint");
-  await expect.poll(() => hooks(page)).toBe(true);
-  const before = await ranked(page);
+  await expect.poll(() => hasHooks(page)).toBe(true);
 
-  // Ranked, with the second starter deck (Brass Legion) picked.
-  await page.getByTestId("hp-ranked-open").click();
-  await expect(page.getByTestId("hp-rank")).toBeVisible();
-  await page.getByTestId("hp-setup-deck-1").click();
-  await expect(page.getByTestId("hp-setup-deck-1")).toHaveAttribute(
-    "aria-checked",
-    "true"
-  );
-  await page.getByTestId("hp-rank-fight").click();
+  // The pick: Brass, then straight to training.
+  await expect(page.getByTestId("hp-faction-pick")).toBeVisible();
+  await expect(page.getByTestId("hp-pick-home")).toBeVisible();
+  await page.getByTestId("hp-pick-brass").click();
+  await page.getByTestId("hp-pick-confirm").click();
+  await expect(page.getByTestId("hp-drills")).toHaveAttribute("data-next", "0");
 
-  // The commander's entrance, then the first battle's How to play.
-  await page.getByTestId("hp-entrance").click();
-  const howTo = page.getByTestId("hp-howto-close");
-  await expect(howTo).toBeVisible();
-  await howTo.click();
+  // Drill 1's title card, then the first battle's How to play.
+  await page.getByTestId("hp-drills-start").click();
+  await expect(page.getByTestId("hp-drill-title")).toHaveText("Drill 1: Teeth");
+  await expect(page.getByTestId("hp-entrance-back")).toBeVisible();
+  await page.getByTestId("hp-entrance-go").click();
+  await page.getByTestId("hp-howto-close").click();
   await expect(page.getByTestId("hp-battle")).toBeVisible();
-  expect(
-    await page.evaluate(
-      () =>
-        (
-          window as unknown as { __hardpoint: HardpointHooks }
-        ).__hardpoint.getSave().selectedDeck
-    )
-  ).toBe(1);
+  expect((await save(page)).match).toMatchObject({ mode: "drill", drill: 0 });
 
-  // Both Walkers wear their trait; your leader stands by yours.
-  await expect(page.getByTestId("hp-trait-player")).toHaveText(/Dug In/);
-  await expect(page.getByTestId("hp-trait-enemy")).toHaveText(/Hot Start/);
-  await expect(page.getByTestId("hp-own-leader")).toBeVisible();
-  await page.getByTestId("hp-trait-enemy").click();
-  await expect(page.getByTestId("hp-trait-panel-enemy")).toContainText(
-    "Red Rattlers"
+  // Deploy a mech: your Walker says YOU on a phone-wide board too.
+  await waitForPlayerTurn(page);
+  const state = await battleState(page);
+  const card = state?.sides.player.hand.find(
+    (c) => (MECH_COST[c.unit] ?? 99) <= state.sides.player.power
   );
-  await page.getByTestId("hp-trait-enemy").click();
-  await expect(page.getByTestId("hp-trait-panel-enemy")).toHaveCount(0);
-
-  // Deploy a mech (ending turns until one is in hand and affordable).
-  let deployed = false;
-  for (let turn = 0; turn < 6 && !deployed; turn += 1) {
-    await waitForPlayerTurn(page);
-    const state = await battleState(page);
-    const card = state?.sides.player.hand.find(
-      (c) => (MECH_COST[c.unit] ?? 99) <= state.sides.player.power
-    );
-    const empty = state?.sides.player.board.findIndex((m) => m === null);
-    if (card && empty !== undefined && empty >= 0) {
-      const onBoard = state!.sides.player.board.filter(Boolean).length;
-      await page.getByTestId(`hp-hand-${card.unit}`).first().click();
-      const slot = page.getByTestId(`hp-slot-player-${empty}`);
-      await expect(slot).toHaveClass(/hp-target/);
-      await slot.click();
-      await expect
-        .poll(
-          async () =>
-            (await battleState(page))?.sides.player.board.filter(Boolean).length
-        )
-        .toBe(onBoard + 1);
-      deployed = true;
-    }
-    await page.getByTestId("hp-end-turn").click();
-    await expect(page.getByTestId("hp-end-turn")).toBeDisabled();
-  }
-  expect(deployed).toBe(true);
+  expect(card).toBeTruthy();
+  await page.getByTestId(`hp-hand-${card!.unit}`).first().click();
+  await page.getByTestId("hp-slot-player-0").click();
+  await expect
+    .poll(async () => (await battleState(page))?.sides.player.board[0])
+    .not.toBeNull();
+  await page.getByTestId("hp-end-turn").click();
   await waitForPlayerTurn(page);
 
-  // Win through the hooks: the result card shows the star.
-  await page.evaluate(() =>
-    (
-      window as unknown as { __hardpoint: HardpointHooks }
-    ).__hardpoint.winBattle()
+  // Win through the hooks: drill 2 opens.
+  await page.evaluate(() => (window as unknown as Win).__hardpoint.winBattle());
+  await expect(page.getByTestId("hp-drills")).toHaveAttribute("data-next", "1");
+  await expect(page.getByTestId("hp-drill-0")).toHaveAttribute(
+    "data-state",
+    "won"
   );
-  await expect(page.getByTestId("hp-rank-result")).toBeVisible();
-  const after = await ranked(page);
-  expect(after.rank * 10 + after.stars).toBeGreaterThan(
-    before.rank * 10 + before.stars
-  );
-  await page.getByTestId("hp-rank-result-done").click();
 
-  // The save survives a reload: same rank and stars, no battle left over.
-  await page.reload();
-  await expect.poll(() => hooks(page)).toBe(true);
-  expect(await ranked(page)).toEqual(after);
-  await page.getByTestId("hp-ranked-open").click();
-  await expect(page.getByTestId("hp-stars")).toHaveAccessibleName(
-    `${after.stars} of 3 stars`
+  // The Wall, doing nothing: their guns win. Again, and What hit you.
+  await page.evaluate(() =>
+    (window as unknown as Win).__hardpoint.startDrill(2, 1, false)
   );
+  for (let turn = 0; turn < 10; turn += 1) {
+    if (await page.getByTestId("hp-end").isVisible()) break;
+    const now = await battleState(page);
+    if (now?.winner) break;
+    if (
+      now?.active === "player" &&
+      (await page.getByTestId("hp-end-turn").isEnabled())
+    ) {
+      await page.getByTestId("hp-end-turn").click();
+    }
+    await page.waitForTimeout(1500);
+  }
+  await expect(page.getByTestId("hp-end")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("hp-end-back")).toBeVisible();
+  await page.getByTestId("hp-hits-toggle").click();
+  await expect(page.getByTestId("hp-hits")).toContainText(/Their \w+ hit your/);
+  await page.getByTestId("hp-end-again").click();
+  await expect(page.getByTestId("hp-end")).toHaveCount(0);
+  expect((await save(page)).match).toMatchObject({ mode: "drill", drill: 2 });
+
+  // Graduation: the nemesis's lieutenant, then the scene and the ladder.
+  await page.evaluate(() => {
+    const hooks = (window as unknown as Win).__hardpoint;
+    hooks.setDrills({ cleared: 5 });
+    hooks.startDrill(5, 1, false);
+    hooks.winBattle();
+  });
+  await expect(page.getByTestId("hp-graduated")).toBeVisible();
+  await expect(page.getByTestId("hp-graduated-scrap")).toContainText("+3");
+  await page.getByTestId("hp-graduated-done").click();
+  await expect(page.getByTestId("hp-rank")).toBeVisible();
+
+  // A ranked win: a star, kept across a reload.
+  await page.getByTestId("hp-rank-fight").click();
+  await page.getByTestId("hp-entrance").click();
+  await expect(page.getByTestId("hp-battle")).toBeVisible();
+  await page.evaluate(() => (window as unknown as Win).__hardpoint.winBattle());
+  await expect(page.getByTestId("hp-rank-result")).toBeVisible();
+  const after = (await save(page)).career.ladders.brass;
+  expect(after.stars).toBeGreaterThan(0);
+  await page.getByTestId("hp-rank-result-done").click();
+  await page.reload();
+  await expect.poll(() => hasHooks(page)).toBe(true);
+  const reloaded = await save(page);
+  expect(reloaded.career.ladders.brass).toMatchObject(after);
+  expect(reloaded.drills.cleared).toBe(6);
+  await expect(page.getByTestId("hp-ranked-open")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a player who knows the game skips training", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/hardpoint");
+  await expect.poll(() => hasHooks(page)).toBe(true);
+  await page.evaluate(() =>
+    (window as unknown as Win).__hardpoint.pickFaction("quiet")
+  );
+  await page.getByTestId("hp-drills-skip").click();
+  await page.getByTestId("hp-confirm").click();
+  await expect(page.getByTestId("hp-ranked-open")).toContainText("Quiet");
+  expect((await save(page)).drills).toEqual({ cleared: 0, skipped: true });
   expect(errors).toEqual([]);
 });
