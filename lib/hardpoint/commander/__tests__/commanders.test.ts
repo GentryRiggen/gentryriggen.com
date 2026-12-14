@@ -1,10 +1,13 @@
 import { chooseAction } from "../../battle/ai";
+import { ARSENAL, isArsenal } from "../../battle/cards";
 import { apply, legalActions } from "../../battle/engine";
 import { FACTION_IDS } from "../../battle/factions";
 import { publicView } from "../../battle/view";
 import { commanderMove, startMatch } from "../../match";
 import { deckProblems } from "../../deck/rules";
 import { MAX_CLEARANCE, MIN_CLEARANCE, fitDeck } from "../../deck/tiers";
+import { parAt } from "../../ranked/par";
+import { RANK } from "../../ranked/ranks";
 import { COMMANDER_VOICES } from "../commanderLines";
 import {
   COMMANDERS,
@@ -45,22 +48,43 @@ describe("commanders", () => {
     expect(OPPONENTS.map((c) => c.id)).toEqual(COMMANDER_IDS);
   });
 
-  it.each(OPPONENTS.map((c) => [c.id, c]))(
+  it.each(COMMANDERS.map((c) => [c.id, c]))(
     "%s plays a 15-card deck legal for their faction at Clearance 2",
     (_, commander) => {
       expect(deckProblems(commander.deck, commander.faction, 2)).toEqual([]);
     }
   );
 
+  // Leaders fight from Captain up (par C6) with their unique cards in.
+  it.each(LEADERS.map((c) => [c.id, c]))(
+    "%s plays a 15-card deck with both its unique cards, legal at Captain's par",
+    (_, leader) => {
+      const arsenal = ARSENAL[leader.faction];
+      expect(arsenal.every((id) => leader.deck.includes(id))).toBe(true);
+      expect(
+        deckProblems(leader.deck, leader.faction, parAt(RANK.captain), arsenal)
+      ).toEqual([]);
+    }
+  );
+
+  it("only the leaders carry unique cards", () => {
+    for (const c of COMMANDERS) expect(c.deck.some(isArsenal)).toBe(false);
+  });
+
   it.each(OPPONENTS.map((c) => [c.id, c]))(
     "%s trims to a legal deck at every par",
     (_, commander) => {
       for (let par = MIN_CLEARANCE; par <= MAX_CLEARANCE; par += 1) {
         const fitted = fitDeck(commander.deck, commander.faction, par);
-        expect([par, deckProblems(fitted, commander.faction, par)]).toEqual([
+        expect([
           par,
-          [],
-        ]);
+          deckProblems(
+            fitted,
+            commander.faction,
+            par,
+            ARSENAL[commander.faction]
+          ),
+        ]).toEqual([par, []]);
       }
     }
   );

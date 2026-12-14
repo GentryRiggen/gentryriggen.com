@@ -86,6 +86,7 @@ import {
   buyItem,
   equipColour,
   fieldedClearances,
+  ownedArsenals,
   ownedClearances,
 } from "@/lib/hardpoint/tree/tree";
 import { useHardpointSound } from "./audio/useHardpointSound";
@@ -160,7 +161,8 @@ function readyDeck(save: SaveData, mode: MatchMode): DeckRef | null {
       save.decks,
       save.career,
       save.selectedDeck,
-      clearanceFor(save, mode)
+      clearanceFor(save, mode),
+      ownedArsenals(save.trees)
     )?.ref ?? null
   );
 }
@@ -172,7 +174,8 @@ function activeFaction(save: SaveData): FactionId {
       save.decks,
       save.career,
       save.selectedDeck,
-      clearanceFor(save, "ranked")
+      clearanceFor(save, "ranked"),
+      ownedArsenals(save.trees)
     )?.faction ??
     save.career.first ??
     "brass"
@@ -468,12 +471,20 @@ export default function Hardpoint() {
       }
       const at = slot ?? current.selectedDeck;
       const clearance = clearanceFor(current, mode);
-      const choice = choiceOf(current.decks, current.career, at, clearance);
+      const arsenal = ownedArsenals(current.trees);
+      const choice = choiceOf(
+        current.decks,
+        current.career,
+        at,
+        clearance,
+        arsenal
+      );
       const deck = deckOverride ?? choice?.cards;
       const faction = factionOverride ?? choice?.faction ?? "brass";
       if (
         !deck ||
-        (!deckOverride && !isDeckValid(deck, faction, clearance[faction]))
+        (!deckOverride &&
+          !isDeckValid(deck, faction, clearance[faction], arsenal[faction]))
       ) {
         return false;
       }
@@ -940,6 +951,7 @@ export default function Hardpoint() {
               hasWorkshop(save.career, f)
             )}
             clearance={fieldedClearances(save.career, save.trees)}
+            arsenal={ownedArsenals(save.trees)}
             fallbackName={`Deck ${editing + 1}`}
             onSave={handleSaveDeck}
             onCancel={() => setScreen("decks")}
@@ -960,7 +972,8 @@ export default function Hardpoint() {
             choices={deckChoices(
               save.decks,
               save.career,
-              ownedClearances(save.trees)
+              ownedClearances(save.trees),
+              ownedArsenals(save.trees)
             )}
             selectedDeck={save.selectedDeck}
             vs={save.vs}
@@ -978,7 +991,8 @@ export default function Hardpoint() {
             choices={deckChoices(
               save.decks,
               save.career,
-              fieldedClearances(save.career, save.trees)
+              fieldedClearances(save.career, save.trees),
+              ownedArsenals(save.trees)
             )}
             selectedDeck={save.selectedDeck}
             vs={save.vs}

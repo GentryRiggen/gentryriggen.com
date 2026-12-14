@@ -34,12 +34,12 @@ describe("Legs: where a Strider may step", () => {
     expect(movesFrom(s, 1)).toEqual([2, 4]);
   });
 
-  it("only a mech with Legs moves: the Strider has them built in", () => {
+  it("only a mech with Legs moves: the Strider and the Wrecker", () => {
     expect(
       Object.values(UNITS)
         .filter((u) => u.legs)
         .map((u) => u.id)
-    ).toEqual(["strider"]);
+    ).toEqual(["strider", "wrecker"]);
     const s = battle({ 1: mech("brawler") });
     expect(movesFrom(s, 1)).toEqual([]);
     expect(isLegal(s, move(1, 2))).toBe(false);

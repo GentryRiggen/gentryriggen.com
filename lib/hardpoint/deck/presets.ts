@@ -143,3 +143,44 @@ export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
   quiet: swapCard(STILL_WATER.cards, "flare", "brawler"),
   overwatch: swapCard(LONG_WATCH.cards, "militia", "brawler"),
 };
+
+/** A deck with `drop` swapped out for `add`, card for card, in order. */
+function swapAll(
+  cards: readonly CardId[],
+  drop: readonly CardId[],
+  add: readonly CardId[]
+): CardId[] {
+  return drop.reduce<CardId[]>(
+    (deck, id, i) => swapCard(deck, id, add[i]),
+    [...cards]
+  );
+}
+
+/**
+ * What the four leaders carry (0.20.0): their commanders' deck with the
+ * faction's unique cards in, two of the first and one of the second, for
+ * the filler they replace. They fight from Captain up, where par allows
+ * one tier 3 card, so ranked trims nothing (`fitDeck`) until a lower par.
+ */
+export const LEADER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+  brass: swapAll(
+    COMMANDER_DECKS.brass,
+    ["flare", "flare", "militia"],
+    ["holdTheLine", "holdTheLine", "cathedral"]
+  ),
+  rattlers: swapAll(
+    COMMANDER_DECKS.rattlers,
+    ["flare", "militia", "militia"],
+    ["wrecker", "wrecker", "allIn"]
+  ),
+  quiet: swapAll(
+    COMMANDER_DECKS.quiet,
+    ["flare", "militia", "militia"],
+    ["wraith", "wraith", "blackout"]
+  ),
+  overwatch: swapAll(
+    COMMANDER_DECKS.overwatch,
+    ["militia", "flare", "fieldRepair"],
+    ["hunterKiller", "hunterKiller", "orbitalLance"]
+  ),
+};

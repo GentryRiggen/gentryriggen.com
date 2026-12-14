@@ -13,6 +13,7 @@ import {
   UNIT_IDS,
   type OrderAim,
   type Pattern,
+  canBeFaceDown,
   cardDef,
   costOf,
   poolOf,
@@ -67,6 +68,17 @@ export function unitNotes(unit: UnitId): string[] {
   const def = UNITS[unit];
   return [
     def.deploy === "back" ? "Back row only." : "",
+    def.deploy === "front" ? "Front row only." : "",
+    def.landsFaceUp ? "Lands face-up: it never hides." : "",
+    def.guardsNear
+      ? "Guards the back slots of its own lane and the lanes beside it."
+      : "",
+    def.bombardBonus > 0
+      ? `Hits the enemy Walker for ${def.bombardBonus} more.`
+      : "",
+    def.slipsPast
+      ? "While unseen it can hit the enemy Walker even past their mechs."
+      : "",
     def.stealth
       ? "Hidden: the enemy sees an empty slot, even after it fires. A Scout's ping, a Spotter or being hit shows it. An enemy shot that bumps into it shows it too, and that shot is spent."
       : "",
@@ -103,12 +115,16 @@ export function unitGuides(): UnitGuide[] {
       cost: def.cost,
       atk: def.atk,
       hull: def.hull,
-      reach: !def.pattern
-        ? "never"
-        : def.pattern.lanes === "any"
-          ? "any"
-          : "lane",
-      line: reachLine(def.pattern),
+      reach:
+        !def.pattern || def.atk <= 0
+          ? "never"
+          : def.pattern.lanes === "any"
+            ? "any"
+            : "lane",
+      line:
+        def.pattern && def.atk <= 0
+          ? "Never fires and never hits back, but in front it still guards."
+          : reachLine(def.pattern),
       notes: unitNotes(id),
     };
   }).sort((a, b) => a.cost - b.cost);
@@ -158,9 +174,7 @@ export function legsLine(): string {
 
 /** Every cost a face-down card can have, cheapest first. */
 export function cloakedCosts(): number[] {
-  const costs = UNIT_IDS.filter((id) => !UNITS[id].stealth).map(
-    (id) => UNITS[id].cost
-  );
+  const costs = UNIT_IDS.filter(canBeFaceDown).map((id) => UNITS[id].cost);
   return [...new Set(costs)].sort((a, b) => a - b);
 }
 
@@ -176,6 +190,8 @@ export const ORDER_AIM_LINE: Record<OrderAim, string> = {
   ownMech: "Aim: one of your ready mechs.",
   ownMechOrWalker: "Aim: a damaged mech of yours, or your Walker.",
   enemySlot: "Aim: one enemy slot that isn't face-up.",
+  enemyRevealed: "Aim: one revealed enemy mech.",
+  ownSide: "No aim: your whole side at once.",
 };
 
 export interface OrderGuide {

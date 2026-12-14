@@ -1,6 +1,6 @@
 import type { CardFaction } from "@/lib/hardpoint/battle/types";
 import { DISPLAY } from "../styles";
-import { factionCard } from "./factionStyle";
+import { FACTION_FOIL, factionCard } from "./factionStyle";
 
 /**
  * The parts every card face shares (0.14.0 art pass): the cost gem, the
@@ -285,6 +285,8 @@ export function FactionCrest({
 interface CornersProps {
   faction: CardFaction;
   size: PartSize;
+  /** The right corner holds the Arsenal's mark instead (0.20.0). */
+  isLeftOnly?: boolean;
 }
 
 const CORNER_SIZE: Record<PartSize, string> = {
@@ -298,13 +300,22 @@ const CORNER_SIZE: Record<PartSize, string> = {
  * brackets with a rivet, the Rattlers' chrome bolts on a welded gusset,
  * Overwatch's registration ticks. The Quiet and Neutral keep them bare.
  */
-export function WindowCorners({ faction, size }: CornersProps) {
+export function WindowCorners({
+  faction,
+  size,
+  isLeftOnly = false,
+}: CornersProps) {
   if (faction === "quiet" || faction === "neutral") return null;
   const box = `pointer-events-none absolute top-[3px] ${CORNER_SIZE[size]}`;
   return (
     <>
       <Corner faction={faction} className={`${box} left-[3px]`} />
-      <Corner faction={faction} className={`${box} right-[3px] -scale-x-100`} />
+      {!isLeftOnly && (
+        <Corner
+          faction={faction}
+          className={`${box} right-[3px] -scale-x-100`}
+        />
+      )}
     </>
   );
 }
@@ -341,6 +352,47 @@ function Corner({ faction, className }: CornerProps) {
           className="fill-none stroke-[#93c5fd]/80"
         />
       )}
+    </svg>
+  );
+}
+
+const MARK_SIZE: Record<PartSize, string> = {
+  hand: "size-[11px]",
+  board: "size-3 sm:size-3.5",
+  large: "size-4",
+};
+
+interface ArsenalMarkProps {
+  faction: CardFaction;
+  size: PartSize;
+  className?: string;
+}
+
+/**
+ * The Arsenal's mark (0.20.0): a four-point star on a diamond in the
+ * faction's metal, in the art window's top-right corner of every unique
+ * card (where the faction's corner mark would be).
+ */
+export function ArsenalMark({
+  faction,
+  size,
+  className = "",
+}: ArsenalMarkProps) {
+  const foil = FACTION_FOIL[faction];
+  return (
+    <svg
+      aria-hidden="true"
+      data-testid="hp-arsenal-mark"
+      viewBox="0 0 14 14"
+      className={`${MARK_SIZE[size]} ${className}`}
+    >
+      <path d="M7 0.2 13.8 7 7 13.8 0.2 7z" className="fill-black/70" />
+      <path d="M7 1.2 12.8 7 7 12.8 1.2 7z" className={foil.markEdge} />
+      <path d="M7 2.9 11.1 7 7 11.1 2.9 7z" className={foil.markPlate} />
+      <path
+        d="M7 3.6 7.8 6.2 10.4 7 7.8 7.8 7 10.4 6.2 7.8 3.6 7 6.2 6.2z"
+        className={foil.markStar}
+      />
     </svg>
   );
 }

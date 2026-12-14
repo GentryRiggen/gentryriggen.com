@@ -350,6 +350,408 @@ function Flare() {
   );
 }
 
+/* ================= The Arsenal (0.20.0) ================= */
+
+interface TowerShieldProps {
+  x: number;
+  y: number;
+  scale: number;
+  /** A back-rank shield: darker, so the front one stands out. */
+  isBack?: boolean;
+}
+
+/** A brass-rimmed tower shield wearing the Legion's chevron. */
+function TowerShield({ x, y, scale, isBack = false }: TowerShieldProps) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <path
+        d="M-9 0 H9 V25 Q9 34 0 41 Q-9 34 -9 25 Z"
+        className={isBack ? "fill-[#9c7a34]" : "fill-[#c9a24a]"}
+      />
+      <path
+        d="M-6.5 2.5 H6.5 V25 Q6.5 32.5 0 38 Q-6.5 32.5 -6.5 25 Z"
+        className={isBack ? "fill-[#4f1620]" : "fill-[#6e1f2b]"}
+      />
+      <path
+        d="M0 2.5 V38 Q-6.5 32.5 -6.5 25 V2.5 Z"
+        className={`${BARE} ${isBack ? "fill-[#33090f]" : "fill-[#471119]"}`}
+      />
+      <path
+        d="M-5.5 22 L0 16.5 L5.5 22 V25.5 L0 20 L-5.5 25.5 Z"
+        className={isBack ? "fill-[#c9a24a]" : "fill-[#efd38a]"}
+      />
+      <circle cx={0} cy={9} r={2.4} className="fill-[#c9a24a]" />
+      <circle cx={0} cy={9} r={1} className={`${BARE} fill-[#6e1f2b]`} />
+    </g>
+  );
+}
+
+/**
+ * Brass, Hold the Line: a shield wall, the front shield taking a round
+ * on its face and throwing it off in sparks.
+ */
+function HoldTheLine() {
+  return (
+    <>
+      <rect
+        x={4}
+        y={44}
+        width={56}
+        height={2.4}
+        rx={0.6}
+        className="fill-[#471119]"
+      />
+      <g strokeLinejoin="round" className="stroke-[#14060a]" strokeWidth={0.7}>
+        <TowerShield x={15} y={7} scale={0.86} isBack />
+        <TowerShield x={49} y={7} scale={0.86} isBack />
+        <TowerShield x={32} y={3} scale={1} />
+      </g>
+      <path
+        d="M62 1 L44 10.6"
+        strokeWidth={1.1}
+        strokeDasharray="2 1.6"
+        strokeLinecap="round"
+        className="stroke-[#efd38a]/55"
+      />
+      <g strokeWidth={1.1} strokeLinecap="round" className="stroke-[#ffd27a]">
+        <path d="M41 9 L45 3.4 M42.6 11.6 L49 9.6 M41.4 14.4 L46.6 17.6 M37.6 8 L36.8 2.6" />
+      </g>
+      <path
+        d="M39.6 6.4 L40.8 9.6 L44 10.4 L40.8 11.4 L39.6 14.6 L38.4 11.4 L35.2 10.4 L38.4 9.6 Z"
+        className="fill-[#ffd27a]"
+      />
+      <circle cx={39.6} cy={10.4} r={1.4} className="fill-white" />
+    </>
+  );
+}
+
+/**
+ * Rattlers, All-In: a bank of three throttles slammed to the stops, the
+ * gauges pegged and charge arcing off every grip.
+ */
+function AllIn() {
+  const levers: readonly number[] = [20, 32, 44];
+  return (
+    <>
+      <g
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="fill-none stroke-[#ffc46b]"
+      >
+        <path d="M27 9 L24 4.6 L28.4 5.4 L25 0.6" />
+        <path d="M40 8.6 L38.4 3.6 L42.6 5 L41 0.4" />
+        <path d="M56 13 L59 8.6 L55 8.6 L59.6 3.6" />
+      </g>
+      <g className={BARE}>
+        {levers.map((x) => (
+          <path
+            key={x}
+            d={`M${x - 3} 18 Q${x - 1} 24 ${x + 2} 26`}
+            strokeWidth={1}
+            className="fill-none stroke-[#ea580c]/50"
+          />
+        ))}
+      </g>
+      <g strokeWidth={0.6} strokeLinejoin="round" className="stroke-[#0d0806]">
+        <path d="M6 33 L10 27 H54 L58 33 V45 H6 Z" className="fill-[#1d1815]" />
+        <path d="M10 27 H54 L56 30 H8 Z" className="fill-[#352c27]" />
+        <rect
+          x={13}
+          y={27.6}
+          width={38}
+          height={2.4}
+          rx={0.6}
+          className="fill-[#0d0806]"
+        />
+        {levers.map((x) => (
+          <g key={x}>
+            <rect
+              x={x + 4.4}
+              y={26.6}
+              width={2.2}
+              height={3.2}
+              className="fill-[#80888f]"
+            />
+            <path
+              d={`M${x} 29 L${x + 9.6} 15.4`}
+              strokeWidth={3.4}
+              strokeLinecap="round"
+              className="stroke-[#0d0806]"
+            />
+            <path
+              d={`M${x} 29 L${x + 9.6} 15.4`}
+              strokeWidth={2}
+              strokeLinecap="round"
+              className="stroke-[#d3d8dc]"
+            />
+            <circle cx={x + 10} cy={14.4} r={3.4} className="fill-[#a8401a]" />
+            <path
+              d={`M${x + 7.4} 13.4 A2.8 2.8 0 0 1 ${x + 11} 11.4`}
+              strokeWidth={1}
+              strokeLinecap="round"
+              className="fill-none stroke-[#d0622b]"
+            />
+            <circle cx={x} cy={29} r={1.6} className="fill-[#80888f]" />
+          </g>
+        ))}
+        {[15, 49].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy={36} r={3.4} className="fill-[#d3d8dc]" />
+            <circle cx={x} cy={36} r={2.6} className="fill-[#1d1815]" />
+          </g>
+        ))}
+      </g>
+      {[15, 49].map((x) => (
+        <g key={x}>
+          <path
+            d={`M${x + 1.3} 33.75 A2.6 2.6 0 0 1 ${x + 2.6} 36 L${x} 36 Z`}
+            className="fill-[#dc2626]"
+          />
+          <path
+            d={`M${x} 36 L${x + 2.2} 34.4`}
+            strokeWidth={0.8}
+            strokeLinecap="round"
+            className="stroke-[#ffc46b]"
+          />
+        </g>
+      ))}
+      <g className={BARE}>
+        {[8, 14, 20, 26, 32, 38, 44, 50].map((x) => (
+          <path
+            key={x}
+            d={`M${x} 41 h3 l-2 3 h-3 z`}
+            className="fill-[#f08a1c]"
+          />
+        ))}
+      </g>
+      <rect
+        x={22}
+        y={34}
+        width={20}
+        height={4}
+        rx={0.6}
+        className="fill-[#0d0806]"
+      />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect
+          key={i}
+          x={23 + i * 3.8}
+          y={35}
+          width={3}
+          height={2}
+          className={i < 4 ? "fill-[#f97316]" : "fill-[#dc2626]"}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Each enemy slot's x in the Blackout: the lane's front and back. */
+const BLACKOUT_SLOTS: readonly number[] = [4, 34];
+
+/** The shroud's ragged hem, left to right. */
+const BLACKOUT_HEM =
+  "L61 17 L57 21.4 L53.4 18 L49 22.4 L45 18.6 L41 22 L37.4 18.2 L33 22.6 L29 18.8 L25 22 L21 18.2 L17 21.8 L13 18.4 L9 22.2 L5.6 18.4 L3 20";
+
+/**
+ * The Quiet, Blackout: a shroud dropped over a whole lane. Both mechs
+ * under it gone dark, visors dead, static where their light was.
+ */
+function Blackout() {
+  return (
+    <>
+      {BLACKOUT_SLOTS.map((x) => (
+        <rect
+          key={x}
+          x={x}
+          y={3}
+          width={26}
+          height={43}
+          rx={2}
+          strokeWidth={0.7}
+          strokeDasharray="2 1.6"
+          className="fill-none stroke-[#5eead4]/35"
+        />
+      ))}
+      <g strokeWidth={0.6} strokeLinejoin="round" className={INK}>
+        {BLACKOUT_SLOTS.map((x) => (
+          <g key={x}>
+            <rect
+              x={x + 7.6}
+              y={36}
+              width={4}
+              height={8}
+              className="fill-[#39424c]"
+            />
+            <rect
+              x={x + 14.4}
+              y={36}
+              width={4}
+              height={8}
+              className="fill-[#39424c]"
+            />
+            <path
+              d={`M${x + 4} 27 Q${x + 4} 25 ${x + 6} 25 H${x + 20} Q${x + 22} 25 ${x + 22} 27 V37 H${x + 4} Z`}
+              className="fill-[#5b6672]"
+            />
+            <rect
+              x={x + 4}
+              y={25}
+              width={18}
+              height={2.4}
+              rx={1}
+              className="fill-[#7d8996]"
+            />
+            <rect
+              x={x + 7}
+              y={15}
+              width={12}
+              height={10}
+              rx={1.4}
+              className="fill-[#5b6672]"
+            />
+            <rect
+              x={x + 9}
+              y={20}
+              width={8}
+              height={2.4}
+              className="fill-[#0b1013]"
+            />
+          </g>
+        ))}
+      </g>
+      {/* The shroud coming down, its hem ragged and cold-edged. */}
+      <path
+        d={`M2 1 H62 V12 ${BLACKOUT_HEM} Z`}
+        strokeWidth={0.6}
+        strokeLinejoin="round"
+        className={`fill-[#05080a] ${INK}`}
+      />
+      <g strokeWidth={1} strokeLinecap="round" className="stroke-[#2b383e]">
+        <path d="M10 2 V18 M20 2 V16.6 M30 2 V17 M40 2 V18.6 M50 2 V17.4" />
+      </g>
+      <path
+        d={`M62 12 ${BLACKOUT_HEM}`}
+        strokeWidth={0.8}
+        strokeLinejoin="round"
+        className="fill-none stroke-[#2dd4bf]"
+      />
+      {/* Static where the lane's light was. */}
+      <rect
+        x={3}
+        y={29}
+        width={58}
+        height={3.6}
+        className="fill-[#05080a]/75"
+      />
+      <g strokeWidth={0.8} className="stroke-[#5eead4]/60">
+        <path d="M4 24 H8 M24 24 H33 M44 24 H47" />
+        <path d="M5 30 H16 M21 30 H39 M45 30 H60" />
+        <path d="M8 31.8 H12 M27 31.8 H34 M50 31.8 H57" />
+        <path d="M4 40 H8 M19 40 H22 M40 40 H44 M58 40 H60" />
+      </g>
+    </>
+  );
+}
+
+/**
+ * Overwatch, Orbital Lance: a satellite on its orbit line, one narrow
+ * beam straight down into a locked reticle.
+ */
+function OrbitalLance() {
+  return (
+    <>
+      <path
+        d="M-2 11 Q32 -1 66 11"
+        strokeWidth={0.6}
+        strokeDasharray="1.6 1.8"
+        className="fill-none stroke-[#93c5fd]/45"
+      />
+      <path d="M29.2 10 H34.8 L35.6 41 H28.4 Z" className="fill-[#3b82f6]/25" />
+      <path d="M31 10 H33 V41 H31 Z" className="fill-[#93c5fd]" />
+      <path d="M31.6 10 H32.4 V41 H31.6 Z" className="fill-white" />
+      <g strokeWidth={0.6} strokeLinejoin="round" className={INK}>
+        {[-1, 1].map((dir) => (
+          <g key={dir}>
+            <rect
+              x={dir < 0 ? 22.4 : 38}
+              y={4.6}
+              width={3.6}
+              height={0.9}
+              className="fill-[#3a4757]"
+            />
+            <rect
+              x={dir < 0 ? 9 : 41.4}
+              y={2.4}
+              width={13.6}
+              height={5.4}
+              className="fill-[#1e3a5f]"
+            />
+          </g>
+        ))}
+        <rect
+          x={26}
+          y={1.4}
+          width={12}
+          height={7.6}
+          rx={1}
+          className="fill-[#dde4ec]"
+        />
+        <rect
+          x={26}
+          y={1.4}
+          width={12}
+          height={2}
+          rx={1}
+          className="fill-[#f7f9fb]"
+        />
+        <path d="M29 9 H35 L34 11 H30 Z" className="fill-[#3a4757]" />
+      </g>
+      <g strokeWidth={0.5} className="stroke-[#60a5fa]/80">
+        <path d="M12.4 2.4 V7.8 M15.8 2.4 V7.8 M19.2 2.4 V7.8 M44.8 2.4 V7.8 M48.2 2.4 V7.8 M51.6 2.4 V7.8 M9 5.1 H22.6 M41.4 5.1 H55" />
+      </g>
+      <rect x={26} y={5.4} width={12} height={1} className="fill-[#2f6fea]" />
+      <circle cx={36} cy={3} r={0.8} className="fill-[#f59e0b]" />
+      {/* The target: a mech under the reticle, the beam striking home. */}
+      <g strokeWidth={0.6} strokeLinejoin="round" className={INK}>
+        <rect
+          x={25}
+          y={36}
+          width={14}
+          height={7}
+          rx={1}
+          className="fill-[#39424c]"
+        />
+        <rect
+          x={27.5}
+          y={32.6}
+          width={7}
+          height={4}
+          rx={0.8}
+          className="fill-[#39424c]"
+        />
+        <rect x={26} y={43} width={4} height={3} className="fill-[#20272e]" />
+        <rect x={34} y={43} width={4} height={3} className="fill-[#20272e]" />
+      </g>
+      <circle cx={32} cy={37} r={5} className="fill-[#93c5fd]/35" />
+      <circle cx={32} cy={37} r={2.6} className="fill-[#e0f2fe]" />
+      <circle cx={32} cy={37} r={1.2} className="fill-white" />
+      <g
+        strokeWidth={1}
+        strokeLinecap="round"
+        className="fill-none stroke-[#f59e0b]"
+      >
+        <circle cx={32} cy={37} r={8.4} />
+        <path d="M32 26.4 V29 M32 45 V47.6 M21.4 37 H24 M40 37 H42.6" />
+      </g>
+      <g strokeWidth={1} className="fill-none stroke-[#f59e0b]/70">
+        <path d="M17 26 V23 H20 M47 26 V23 H44 M17 44 V47 H20 M47 44 V47 H44" />
+      </g>
+    </>
+  );
+}
+
 const ART: Record<OrderId, () => React.JSX.Element> = {
   scan: Scan,
   emp: Emp,
@@ -357,6 +759,10 @@ const ART: Record<OrderId, () => React.JSX.Element> = {
   overcharge: Overcharge,
   barrage: Barrage,
   flare: Flare,
+  holdTheLine: HoldTheLine,
+  allIn: AllIn,
+  blackout: Blackout,
+  orbitalLance: OrbitalLance,
 };
 
 /** An order's icon, in the same 64x48 box as the mech art. */

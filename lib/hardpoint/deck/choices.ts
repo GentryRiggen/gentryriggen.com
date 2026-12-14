@@ -4,7 +4,8 @@
  * whose decks you may edit. A deck is named by a `DeckRef`: a slot's
  * index, or a faction's id for its starter. A slot is ready when it is
  * legal at the Clearance it is checked against (0.19.0): the faction's
- * fielded Clearance in ranked, its owned Clearance in Practice.
+ * fielded Clearance in ranked, its owned Clearance in Practice, with the
+ * unique cards its tree owns (0.20.0).
  */
 
 import type { CardId, FactionId } from "../battle/types";
@@ -18,6 +19,9 @@ export type DeckRef = number | FactionId;
 
 /** The Clearance each faction's decks are checked against. */
 export type ClearanceBy = Readonly<Record<FactionId, number>>;
+
+/** The unique cards each faction's tree owns (0.20.0). */
+export type ArsenalBy = Readonly<Partial<Record<FactionId, readonly CardId[]>>>;
 
 /** What a deck slot needs to say about itself here. */
 interface SlotLike {
@@ -67,10 +71,16 @@ function starterChoice(career: Career, faction: FactionId): DeckChoice {
 function slotChoice(
   slot: SlotLike,
   i: number,
-  clearance: ClearanceBy
+  clearance: ClearanceBy,
+  arsenal: ArsenalBy
 ): DeckChoice {
   const problem =
-    deckProblems(slot.cards, slot.faction, clearance[slot.faction])[0] ?? null;
+    deckProblems(
+      slot.cards,
+      slot.faction,
+      clearance[slot.faction],
+      arsenal[slot.faction] ?? []
+    )[0] ?? null;
   return {
     ref: i,
     name: slot.name,
@@ -90,13 +100,14 @@ function slotChoice(
 export function deckChoices(
   decks: readonly SlotLike[],
   career: Career,
-  clearance: ClearanceBy
+  clearance: ClearanceBy,
+  arsenal: ArsenalBy = {}
 ): DeckChoice[] {
   const starters = career.unlocked.map((f) => starterChoice(career, f));
   const slots = decks
     .map((slot, i) =>
       isSlotOpen(slot, career) && slot.cards.length > 0
-        ? slotChoice(slot, i, clearance)
+        ? slotChoice(slot, i, clearance, arsenal)
         : null
     )
     .filter((c): c is DeckChoice => c !== null);
@@ -108,14 +119,15 @@ export function choiceOf(
   decks: readonly SlotLike[],
   career: Career,
   ref: DeckRef,
-  clearance: ClearanceBy
+  clearance: ClearanceBy,
+  arsenal: ArsenalBy = {}
 ): DeckChoice | null {
   if (isStarterRef(ref)) {
     return isUnlocked(career, ref) ? starterChoice(career, ref) : null;
   }
   const slot = decks[ref];
   return slot && isSlotOpen(slot, career)
-    ? slotChoice(slot, ref, clearance)
+    ? slotChoice(slot, ref, clearance, arsenal)
     : null;
 }
 
@@ -124,11 +136,15 @@ export function readyChoice(
   decks: readonly SlotLike[],
   career: Career,
   ref: DeckRef,
-  clearance: ClearanceBy
+  clearance: ClearanceBy,
+  arsenal: ArsenalBy = {}
 ): DeckChoice | null {
-  const picked = choiceOf(decks, career, ref, clearance);
+  const picked = choiceOf(decks, career, ref, clearance, arsenal);
   if (picked?.isReady) return picked;
-  return deckChoices(decks, career, clearance).find((c) => c.isReady) ?? null;
+  return (
+    deckChoices(decks, career, clearance, arsenal).find((c) => c.isReady) ??
+    null
+  );
 }
 
 /** A stable id for a deck ref ("0", "brass"), for test ids and keys. */

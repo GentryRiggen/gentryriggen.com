@@ -240,3 +240,66 @@ export const OWNER_RING = {
   player: "ring-2 ring-[#f59e0b] ring-offset-1 ring-offset-[#0b0f14]",
   enemy: "ring-2 ring-[#e11d48] ring-offset-1 ring-offset-[#0b0f14]",
 } as const;
+
+/**
+ * The Arsenal's foil (0.20.0): a unique card wears a thin static rim of
+ * its faction's metal inside the frame, the same metal for the rule under
+ * the header, a faint diagonal sheen in the art window and a small star
+ * mark. Brass gold, Rattlers chrome and red, the Quiet pale teal,
+ * Overwatch cyan and white. Static on purpose: nothing pulses or glows.
+ */
+export interface FactionFoilStyle {
+  /** The rim and the header rule: a metal gradient. */
+  rim: string;
+  /** The sheen across the art window. */
+  sheen: string;
+  /** The mark: its outer edge (an SVG fill). */
+  markEdge: string;
+  /** The mark: its dark plate (an SVG fill). */
+  markPlate: string;
+  /** The mark: the star on the plate (an SVG fill). */
+  markStar: string;
+}
+
+export const FACTION_FOIL: Readonly<Record<CardFaction, FactionFoilStyle>> = {
+  brass: {
+    rim: "bg-[linear-gradient(135deg,#6b4a14_0%,#f6e3a1_18%,#b8913f_36%,#fff4cf_54%,#8a6424_74%,#e8c872_100%)]",
+    sheen:
+      "bg-[linear-gradient(115deg,transparent_32%,rgba(246,227,161,.08)_46%,transparent_60%)]",
+    markEdge: "fill-[#e8c872]",
+    markPlate: "fill-[#3d0e16]",
+    markStar: "fill-[#fff4cf]",
+  },
+  rattlers: {
+    rim: "bg-[linear-gradient(135deg,#7f1d1d_0%,#e5e7eb_18%,#6b7280_34%,#f8fafc_50%,#dc2626_70%,#d1d5db_100%)]",
+    sheen:
+      "bg-[linear-gradient(115deg,transparent_32%,rgba(241,245,249,.07)_46%,transparent_60%)]",
+    markEdge: "fill-[#e5e7eb]",
+    markPlate: "fill-[#7f1d1d]",
+    markStar: "fill-[#fef2f2]",
+  },
+  quiet: {
+    rim: "bg-[linear-gradient(135deg,#134e4a_0%,#ccfbf1_20%,#2dd4bf_38%,#f0fdfa_55%,#115e59_76%,#99f6e4_100%)]",
+    sheen:
+      "bg-[linear-gradient(115deg,transparent_32%,rgba(204,251,241,.06)_46%,transparent_60%)]",
+    markEdge: "fill-[#99f6e4]",
+    markPlate: "fill-[#0a1214]",
+    markStar: "fill-[#f0fdfa]",
+  },
+  overwatch: {
+    rim: "bg-[linear-gradient(135deg,#1e3a8a_0%,#e0f2fe_18%,#67e8f9_36%,#ffffff_52%,#3b82f6_74%,#cffafe_100%)]",
+    sheen:
+      "bg-[linear-gradient(115deg,transparent_32%,rgba(224,242,254,.08)_46%,transparent_60%)]",
+    markEdge: "fill-[#a5f3fc]",
+    markPlate: "fill-[#0f1a2b]",
+    markStar: "fill-[#ffffff]",
+  },
+  neutral: {
+    rim: "bg-[linear-gradient(135deg,#334155_0%,#e2e8f0_20%,#64748b_40%,#f8fafc_56%,#475569_76%,#cbd5e1_100%)]",
+    sheen:
+      "bg-[linear-gradient(115deg,transparent_32%,rgba(226,232,240,.06)_46%,transparent_60%)]",
+    markEdge: "fill-[#cbd5e1]",
+    markPlate: "fill-[#1a232d]",
+    markStar: "fill-[#f8fafc]",
+  },
+};

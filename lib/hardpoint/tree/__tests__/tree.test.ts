@@ -1,7 +1,15 @@
 import { FACTION_IDS } from "../../battle/factions";
 import { newCareer, pickFaction } from "../../ranked/career";
 import { RANK, rankedAt } from "../../ranked/ranks";
-import { CLEARANCE_IDS, COLOURS, COLOUR_IDS, coloursOf } from "../catalog";
+import {
+  ARSENAL_IDS,
+  CLEARANCE_IDS,
+  COLOURS,
+  COLOUR_IDS,
+  arsenalCost,
+  arsenalFaction,
+  coloursOf,
+} from "../catalog";
 import {
   addScrap,
   buyBlock,
@@ -12,6 +20,8 @@ import {
   fieldedOf,
   newTrees,
   ownedClearance,
+  ownedArsenal,
+  ownedArsenals,
   ownedClearances,
   type Trees,
 } from "../tree";
@@ -150,5 +160,69 @@ describe("Clearance in the tree", () => {
 
   it("costs 450 Scrap in all", () => {
     expect(CLEARANCE_IDS.reduce((s, id) => s + costOf(id), 0)).toBe(450);
+  });
+});
+
+describe("the Arsenal in the tree (0.20.0)", () => {
+  const at = (rank: number) => {
+    const career = { ...rattlersPlayer(), workshop: ["rattlers" as const] };
+    return {
+      ...career,
+      ladders: {
+        ...career.ladders,
+        rattlers: { ...rankedAt(RANK.recruit), bestRank: rank },
+      },
+    };
+  };
+
+  it("sells each faction's two cards, 60 and 120", () => {
+    expect(ARSENAL_IDS).toHaveLength(8);
+    expect(arsenalCost("wrecker")).toBe(60);
+    expect(arsenalCost("allIn")).toBe(120);
+    expect(arsenalCost("holdTheLine")).toBe(60);
+    expect(arsenalCost("cathedral")).toBe(120);
+    expect(arsenalFaction("wraith")).toBe("quiet");
+    expect(costOf("orbitalLance")).toBe(120);
+  });
+
+  it("the first needs Sergeant, the second Captain, by your best rank", () => {
+    const rich = withScrap(newTrees(), 500);
+    expect(buyBlock(at(RANK.corporal), rich, "rattlers", "wrecker")).toBe(
+      "needsRank"
+    );
+    expect(buyBlock(at(RANK.sergeant), rich, "rattlers", "wrecker")).toBeNull();
+    expect(buyBlock(at(RANK.lieutenant), rich, "rattlers", "allIn")).toBe(
+      "needsRank"
+    );
+    expect(buyBlock(at(RANK.captain), rich, "rattlers", "allIn")).toBeNull();
+  });
+
+  it("waits for the Workshop, refuses another faction's and what you can't afford", () => {
+    const shut = { ...at(RANK.captain), workshop: [] };
+    const rich = withScrap(newTrees(), 500);
+    expect(buyBlock(shut, rich, "rattlers", "wrecker")).toBe("needsWorkshop");
+    expect(buyBlock(at(RANK.captain), rich, "rattlers", "wraith")).toBe(
+      "wrongFaction"
+    );
+    const poor = withScrap(newTrees(), 59);
+    expect(buyBlock(at(RANK.captain), poor, "rattlers", "wrecker")).toBe(
+      "short"
+    );
+  });
+
+  it("a bought card joins the owned list and the faction's pool, once", () => {
+    const career = at(RANK.captain);
+    let trees = withScrap(newTrees(), 200);
+    trees = buyItem(career, trees, "rattlers", "wrecker")!.trees;
+    expect(trees.rattlers.scrap).toBe(140);
+    expect(ownedArsenal(trees.rattlers)).toEqual(["wrecker"]);
+    expect(ownedArsenals(trees)).toMatchObject({
+      rattlers: ["wrecker"],
+      brass: [],
+    });
+    expect(buyBlock(career, trees, "rattlers", "wrecker")).toBe("owned");
+    trees = buyItem(career, trees, "rattlers", "allIn")!.trees;
+    expect(trees.rattlers.scrap).toBe(20);
+    expect(ownedArsenal(trees.rattlers)).toEqual(["wrecker", "allIn"]);
   });
 });

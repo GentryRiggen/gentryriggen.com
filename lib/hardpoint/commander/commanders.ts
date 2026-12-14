@@ -1,5 +1,5 @@
 import type { CardId, FactionId } from "../battle/types";
-import { COMMANDER_DECKS, swapCard } from "../deck/presets";
+import { COMMANDER_DECKS, LEADER_DECKS, swapCard } from "../deck/presets";
 
 /** Who a commander is, for their portrait and their lines (0.8.0). */
 export type CommanderId =
@@ -27,7 +27,8 @@ export interface Commander {
   faction: FactionId;
   /**
    * Their deck: legal by the deck rules, like yours, at Clearance 2
-   * (0.19.0). Practice plays it as it is; ranked trims it to their par.
+   * (0.19.0; a leader's carries its faction's unique cards, 0.20.0).
+   * Practice plays it as it is; ranked trims it to their par.
    */
   deck: readonly CardId[];
   /**
@@ -134,8 +135,9 @@ export const COMMANDERS: readonly Commander[] = [
 
 /**
  * The four faction leaders (0.14.0): Practice opponents, and the face of
- * your own faction on the menus and your Walker. They play their starter
- * deck as sharply as the AI can.
+ * your own faction on the menus and your Walker. They play their faction's
+ * deck with its unique cards in (`LEADER_DECKS`, 0.20.0) as sharply as
+ * the AI can, and they are the ranked opponents from Captain up.
  */
 export const LEADERS: readonly Commander[] = [
   {
@@ -144,7 +146,7 @@ export const LEADERS: readonly Commander[] = [
     title: "Brass Legion",
     taunt: "Ah, a challenger. How quaint.",
     faction: "brass",
-    deck: COMMANDER_DECKS.brass,
+    deck: LEADER_DECKS.brass,
     noise: 0,
     walkerHull: 20,
     isBoss: false,
@@ -156,7 +158,7 @@ export const LEADERS: readonly Commander[] = [
     title: "Red Rattlers",
     taunt: "Oh, you brought a PLAN? Cute. I brought eleven mechs.",
     faction: "rattlers",
-    deck: COMMANDER_DECKS.rattlers,
+    deck: LEADER_DECKS.rattlers,
     noise: 0,
     walkerHull: 20,
     isBoss: false,
@@ -168,7 +170,7 @@ export const LEADERS: readonly Commander[] = [
     title: "The Quiet",
     taunt: "Oh, sorry. I've been here the whole time.",
     faction: "quiet",
-    deck: COMMANDER_DECKS.quiet,
+    deck: LEADER_DECKS.quiet,
     noise: 0,
     walkerHull: 20,
     isBoss: false,
@@ -180,7 +182,7 @@ export const LEADERS: readonly Commander[] = [
     title: "Overwatch",
     taunt: "I've watched four thousand of your turns.",
     faction: "overwatch",
-    deck: COMMANDER_DECKS.overwatch,
+    deck: LEADER_DECKS.overwatch,
     noise: 0,
     walkerHull: 20,
     isBoss: false,

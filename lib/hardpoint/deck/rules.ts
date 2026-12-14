@@ -2,7 +2,8 @@
  * Deck rules: a deck is exactly 15 cards, at most 2 copies of any card
  * (0.12.0), all from its faction's pool or Neutral (0.14.0, replacing
  * doctrines), and no more tier 2 and tier 3 cards than its Clearance
- * allows (0.19.0, ./tiers.ts). Pure: the deck builder, the save and the
+ * allows (0.19.0, ./tiers.ts). A unique card (the Arsenal, 0.20.0) goes in
+ * only once you own it. Pure: the deck builder, the save and the
  * commanders' decks all check here.
  */
 
@@ -12,6 +13,7 @@ import {
   cardDef,
   costOf,
   factionOf,
+  isArsenal,
   isInPool,
 } from "../battle/cards";
 import { FACTIONS } from "../battle/factions";
@@ -55,16 +57,25 @@ export function offFaction(cards: DeckList, faction: FactionId): CardId[] {
   return CARD_IDS.filter((id) => cards.includes(id) && !isInPool(id, faction));
 }
 
+/** Unique cards in the deck that aren't in `owned`, each named once. */
+export function unowned(cards: DeckList, owned: DeckList): CardId[] {
+  return CARD_IDS.filter(
+    (id) => cards.includes(id) && isArsenal(id) && !owned.includes(id)
+  );
+}
+
 /**
- * What is wrong with a deck of `faction` at Clearance `clearance`, in
- * plain words, or nothing when it is legal: its size first, then any card
- * over the copy limit, then any card from another faction's pool, then
- * heavy cards past the Clearance's caps.
+ * What is wrong with a deck of `faction` at Clearance `clearance`, with
+ * the unique cards in `owned` bought, in plain words, or nothing when it
+ * is legal: its size first, then any card over the copy limit, then any
+ * card from another faction's pool, then a unique card not yet bought,
+ * then heavy cards past the Clearance's caps.
  */
 export function deckProblems(
   cards: DeckList,
   faction: FactionId,
-  clearance: number
+  clearance: number,
+  owned: DeckList = []
 ): string[] {
   const problems: string[] = [];
   const unknown = cards.filter((id) => !isCardId(id));
@@ -90,6 +101,12 @@ export function deckProblems(
       `Not ${FACTIONS[faction].name} cards: remove ${andList(strangers.map(pluralName))}`
     );
   }
+  const locked = unowned(known, owned);
+  if (locked.length > 0) {
+    problems.push(
+      `Not in your Arsenal yet: ${andList(locked.map((id) => cardDef(id).name))}`
+    );
+  }
   problems.push(...clearanceProblems(known, clearance));
   return problems;
 }
@@ -97,23 +114,26 @@ export function deckProblems(
 export function isDeckValid(
   cards: DeckList,
   faction: FactionId,
-  clearance: number
+  clearance: number,
+  owned: DeckList = []
 ): boolean {
-  return deckProblems(cards, faction, clearance).length === 0;
+  return deckProblems(cards, faction, clearance, owned).length === 0;
 }
 
 /**
  * Can `id` go in a deck of `faction` at Clearance `clearance` now? Not
- * past the deck size, the copy limit or its tier's cap, and only from the
- * faction's pool or Neutral.
+ * past the deck size, the copy limit or its tier's cap, only from the
+ * faction's pool or Neutral, and a unique card only once it is `owned`.
  */
 export function canAdd(
   cards: DeckList,
   id: CardId,
   faction: FactionId,
-  clearance: number
+  clearance: number,
+  owned: DeckList = []
 ): boolean {
   return (
+    (!isArsenal(id) || owned.includes(id)) &&
     cards.length < DECK_RULES.size &&
     copiesOf(cards, id) < DECK_RULES.maxCopies &&
     isInPool(id, faction) &&

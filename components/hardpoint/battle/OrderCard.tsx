@@ -1,4 +1,4 @@
-import { ORDERS } from "@/lib/hardpoint/battle/cards";
+import { ORDERS, isArsenal } from "@/lib/hardpoint/battle/cards";
 import type { CardFaction, OrderId, Side } from "@/lib/hardpoint/battle/types";
 import { CostGem } from "../faction/CardParts";
 import { DISPLAY } from "../styles";
@@ -37,11 +37,14 @@ export default function OrderCard({
   const look = faction ?? def.faction;
   const isHand = size === "hand";
   const isLarge = size === "large";
+  /** One of the Arsenal's unique cards: foil and a mark (0.20.0). */
+  const isUnique = isArsenal(order);
   return (
     <CardFrame
       faction={look}
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
+      isArsenal={isUnique}
       className={className}
       testId={`hp-order-card-${order}`}
       header={
@@ -85,7 +88,7 @@ export default function OrderCard({
         )
       }
     >
-      <ArtWindow faction={look} size={size}>
+      <ArtWindow faction={look} size={size} isArsenal={isUnique}>
         <OrderArt
           order={order}
           className={`relative mx-auto h-full ${isHand ? "w-[84%]" : "w-[68%] py-1"}`}

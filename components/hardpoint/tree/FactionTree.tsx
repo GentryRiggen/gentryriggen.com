@@ -6,6 +6,7 @@ import type { FactionId, UnitId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import { type Career, hasWorkshop } from "@/lib/hardpoint/ranked/career";
 import { rankName } from "@/lib/hardpoint/ranked/ranks";
+import { cardDef } from "@/lib/hardpoint/battle/cards";
 import {
   COLOURS,
   type ColourItem,
@@ -13,6 +14,7 @@ import {
   WORKSHOP_COST,
   clearanceLevel,
   coloursOf,
+  isArsenalId,
   isClearanceId,
 } from "@/lib/hardpoint/tree/catalog";
 import { TREE_LINES } from "@/lib/hardpoint/tree/leaderLines";
@@ -22,6 +24,7 @@ import {
   buyBlock,
   costOf,
 } from "@/lib/hardpoint/tree/tree";
+import CardFace from "../battle/CardFace";
 import MechArt from "../battle/MechArt";
 import MechCard from "../battle/MechCard";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
@@ -32,6 +35,7 @@ import { SECTION_TITLE } from "../menu/DeckPicker";
 import ScreenHeader from "../menu/ScreenHeader";
 import RankBadge from "../ranked/RankBadge";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
+import ArsenalBranch from "./ArsenalBranch";
 import BuyDialog from "./BuyDialog";
 import ClearanceBranch, { capsLine } from "./ClearanceBranch";
 import { COLOUR_VARS, colourClass } from "./looks";
@@ -84,14 +88,6 @@ const TREAD =
 const BAY =
   "relative overflow-hidden rounded-2xl border-2 border-[#334155] bg-[#10161d]/90 shadow-[0_10px_30px_rgba(0,0,0,.45)]";
 
-/** Unique cards each faction's Arsenal will hold (0.19). */
-const ARSENAL_CARDS: Readonly<Record<FactionId, string>> = {
-  brass: "Cathedral and Hold the Line",
-  rattlers: "Wrecker and All-In",
-  quiet: "Wraith and Blackout",
-  overwatch: "Hunter-Killer and Orbital Lance",
-};
-
 interface ColourPreviewProps {
   item: ColourItem;
 }
@@ -119,9 +115,9 @@ function ColourPreview({ item }: ColourPreviewProps) {
 /**
  * A faction's tree (0.17.0): the leader and your Scrap up top, your look
  * on the stand, then the branches. The Workshop first (it opens deck
- * editing), then Clearance (0.19.0), then Colours to buy and wear, then
- * the Arsenal, still to come. Prices are static: what you can afford looks normal,
- * what you can't is dimmed, and nothing pulses.
+ * editing), then Clearance (0.19.0), then the Arsenal's two unique cards
+ * (0.20.0), then Colours to buy and wear. Prices are static: what you can
+ * afford looks normal, what you can't is dimmed, and nothing pulses.
  */
 export default function FactionTree({
   faction,
@@ -151,11 +147,17 @@ export default function FactionTree({
         ? "the Workshop"
         : isClearanceId(pending)
           ? `Clearance ${clearanceLevel(pending)}`
-          : COLOURS[pending].name;
+          : isArsenalId(pending)
+            ? cardDef(pending).name
+            : COLOURS[pending].name;
   const pendingDetail =
-    pending !== null && isClearanceId(pending)
-      ? `Your ${def.short} decks may then carry up to ${capsLine(clearanceLevel(pending))}.`
-      : undefined;
+    pending === null
+      ? undefined
+      : isClearanceId(pending)
+        ? `Your ${def.short} decks may then carry up to ${capsLine(clearanceLevel(pending))}.`
+        : isArsenalId(pending)
+          ? `It joins the ${def.short} pool for good: up to 2 in any ${def.short} deck.`
+          : undefined;
 
   return (
     <main
@@ -357,6 +359,22 @@ export default function FactionTree({
           />
         </section>
 
+        {/* Arsenal */}
+        <section className="flex flex-col gap-2">
+          <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
+            Arsenal
+            <span className="text-xs font-semibold tracking-normal normal-case text-[#e6edf0]/50">
+              Cards only {def.short} can carry
+            </span>
+          </h2>
+          <ArsenalBranch
+            faction={faction}
+            career={career}
+            trees={trees}
+            onBuy={setPending}
+          />
+        </section>
+
         {/* Colours */}
         <section className="flex flex-col gap-2">
           <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
@@ -442,16 +460,6 @@ export default function FactionTree({
         </section>
 
         {prestigeRow}
-
-        {/* Still to come */}
-        <section className="flex flex-col gap-2">
-          <h2 className={SECTION_TITLE}>Still to come</h2>
-          <ComingSoon
-            testId="hp-tree-arsenal"
-            title="Arsenal"
-            body={`Two cards only ${def.short} can carry: ${ARSENAL_CARDS[faction]}.`}
-          />
-        </section>
       </div>
 
       {pending !== null && (
@@ -461,6 +469,13 @@ export default function FactionTree({
           cost={costOf(pending)}
           scrap={tree.scrap}
           factionShort={def.short}
+          preview={
+            isArsenalId(pending) ? (
+              <span className="mx-auto block aspect-[3/4] w-32">
+                <CardFace unit={pending} size="large" owner={null} />
+              </span>
+            ) : undefined
+          }
           onBuy={() => {
             onBuy(faction, pending);
             setPending(null);
@@ -469,39 +484,6 @@ export default function FactionTree({
         />
       )}
     </main>
-  );
-}
-
-interface ComingSoonProps {
-  testId: string;
-  title: string;
-  body: string;
-}
-
-/** A branch still to come: greyed, with no price. */
-function ComingSoon({ testId, title, body }: ComingSoonProps) {
-  return (
-    <div
-      data-testid={testId}
-      className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-[#334155] bg-[#0b0f14]/60 p-3 opacity-70"
-    >
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-[#475569] text-[#94a3b8]">
-        <LockIcon className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span
-          className={`${DISPLAY} text-lg leading-tight font-bold text-[#cbd5e1]`}
-        >
-          {title}
-        </span>
-        <span className="text-sm leading-snug text-[#e6edf0]/60">{body}</span>
-      </span>
-      <span
-        className={`${DISPLAY} shrink-0 rounded-lg border border-[#475569] px-2 py-1 text-xs font-bold tracking-wide text-[#94a3b8] uppercase`}
-      >
-        Coming soon
-      </span>
-    </div>
   );
 }
 

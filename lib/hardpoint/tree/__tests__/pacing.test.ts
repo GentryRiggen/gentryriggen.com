@@ -10,7 +10,7 @@ import { mulberry32 } from "../../battle/rng";
 import { applyResult, newRanked } from "../../ranked/ranks";
 import {
   CLEARANCE_IDS,
-  PLANNED,
+  ARSENAL_COSTS,
   WORKSHOP_COST,
   clearanceCost,
   coloursOf,
@@ -24,7 +24,7 @@ function coloursCost(faction: (typeof FACTION_IDS)[number]): number {
 }
 
 const CLEARANCE = sum(CLEARANCE_IDS.map(clearanceCost));
-const ARSENAL = sum(PLANNED.arsenal);
+const ARSENAL = sum(ARSENAL_COSTS);
 
 /**
  * Scrap after each ranked battle for a player who wins `rate` of them

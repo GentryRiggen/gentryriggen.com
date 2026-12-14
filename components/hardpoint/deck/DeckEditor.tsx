@@ -5,6 +5,7 @@ import {
   DECK_RULES,
   cardDef,
   costOf,
+  isArsenal,
   isInPool,
   poolOf,
 } from "@/lib/hardpoint/battle/cards";
@@ -54,6 +55,11 @@ interface DeckEditorProps {
    * cards its decks may carry.
    */
   clearance: ClearanceBy;
+  /**
+   * Each faction's unique cards bought in its tree (0.20.0): only these
+   * of the Arsenal may go in. None when left out.
+   */
+  arsenal?: Readonly<Partial<Record<FactionId, readonly CardId[]>>>;
   /** The name it gets back if the typed one is blank. */
   fallbackName: string;
   onSave: (deck: DeckSlot) => void;
@@ -166,24 +172,35 @@ interface PoolCardProps {
   cards: readonly CardId[];
   faction: FactionId;
   clearance: number;
+  /** The faction's unique cards you own. */
+  owned: readonly CardId[];
   onAdd: (id: CardId) => void;
 }
 
 /**
  * One card of the pool: its big face, its copy count, its tier when it is
- * a heavy card (tier 1 is unmarked filler), and its rule.
+ * a heavy card (tier 1 is unmarked filler), and its rule. A unique card
+ * not yet bought shows locked, with where to get it.
  */
-function PoolCard({ id, cards, faction, clearance, onAdd }: PoolCardProps) {
+function PoolCard({
+  id,
+  cards,
+  faction,
+  clearance,
+  owned,
+  onAdd,
+}: PoolCardProps) {
   const def = cardDef(id);
   const n = copiesOf(cards, id);
   const tier = tierOf(id);
-  const isAddable = canAdd(cards, id, faction, clearance);
+  const isLocked = isArsenal(id) && !owned.includes(id);
+  const isAddable = canAdd(cards, id, faction, clearance, owned);
   return (
     <li>
       <button
         type="button"
         data-testid={`hp-pool-${id}`}
-        aria-label={`${def.name}, costs ${costOf(id)}${tier > 1 ? `, tier ${tier}` : ""}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
+        aria-label={`${def.name}, costs ${costOf(id)}${tier > 1 ? `, tier ${tier}` : ""}${isLocked ? ", not in your Arsenal yet" : `, ${n} of ${DECK_RULES.maxCopies} in deck`}${isAddable ? ". Add one." : ""}`}
         aria-disabled={!isAddable}
         onClick={() => onAdd(id)}
         className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
@@ -202,17 +219,25 @@ function PoolCard({ id, cards, faction, clearance, onAdd }: PoolCardProps) {
           <span className="absolute inset-0 hidden sm:block">
             <CardFace unit={id} size="large" owner={null} />
           </span>
+          {isLocked && (
+            <span className="absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-[#0b0f14]/55">
+              <span className="flex size-8 items-center justify-center rounded-full border border-[#e6edf0]/40 bg-[#0b0f14]/85 text-[#e6edf0]">
+                <LockIcon className="size-4" />
+              </span>
+            </span>
+          )}
         </span>
         <span className="flex items-center justify-center gap-1">
           <span
             data-testid={`hp-pool-count-${id}`}
+            data-locked={isLocked}
             className={`${DISPLAY} rounded-md px-2 text-sm leading-snug font-black ${
               n > 0
                 ? "bg-[#ffc145] text-[#1a1203]"
                 : "bg-[#334155] text-[#e6edf0]"
             }`}
           >
-            {n}/{DECK_RULES.maxCopies}
+            {isLocked ? "Tree" : `${n}/${DECK_RULES.maxCopies}`}
           </span>
           {tier > 1 && (
             <span
@@ -224,7 +249,9 @@ function PoolCard({ id, cards, faction, clearance, onAdd }: PoolCardProps) {
           )}
         </span>
         <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
-          {def.rule}
+          {isLocked
+            ? `Arsenal: buy it in the faction tree. ${def.rule}`
+            : def.rule}
         </span>
       </button>
     </li>
@@ -247,6 +274,7 @@ export default function DeckEditor({
   deck,
   factions = FACTION_IDS,
   clearance,
+  arsenal = {},
   fallbackName,
   onSave,
   onCancel,
@@ -263,7 +291,8 @@ export default function DeckEditor({
       : deck.cards.filter((id) => isInPool(id, startFaction))
   );
   const fielded = clearance[faction];
-  const problems = deckProblems(cards, faction, fielded);
+  const owned = arsenal[faction] ?? [];
+  const problems = deckProblems(cards, faction, fielded, owned);
   const isValid = problems.length === 0;
   const counts = copiesIn(cards);
   const listed = [...new Set(sortedCards(cards))];
@@ -279,7 +308,7 @@ export default function DeckEditor({
   };
 
   const handleAdd = (id: CardId) => {
-    if (canAdd(cards, id, faction, fielded)) setCards([...cards, id]);
+    if (canAdd(cards, id, faction, fielded, owned)) setCards([...cards, id]);
   };
 
   const handleRemove = (id: CardId) => {
@@ -431,6 +460,7 @@ export default function DeckEditor({
                   cards={cards}
                   faction={faction}
                   clearance={fielded}
+                  owned={owned}
                   onAdd={handleAdd}
                 />
               ))}
@@ -449,6 +479,7 @@ export default function DeckEditor({
                   cards={cards}
                   faction={faction}
                   clearance={fielded}
+                  owned={owned}
                   onAdd={handleAdd}
                 />
               ))}

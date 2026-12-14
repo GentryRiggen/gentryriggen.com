@@ -9,7 +9,8 @@ import { type Career, hasWorkshop } from "@/lib/hardpoint/ranked/career";
 import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot } from "@/lib/hardpoint/save";
 import { WORKSHOP_COST } from "@/lib/hardpoint/tree/catalog";
-import { type Trees, fieldedOf } from "@/lib/hardpoint/tree/tree";
+import { type Trees, fieldedOf, ownedArsenal } from "@/lib/hardpoint/tree/tree";
+import type { CardId } from "@/lib/hardpoint/battle/types";
 import FactionBadge from "../faction/FactionBadge";
 import { factionStyle } from "../faction/factionStyle";
 import { SECTION_TITLE } from "../menu/DeckPicker";
@@ -135,6 +136,7 @@ export default function DeckSlots({
                       index={i}
                       isOpen={isSlotOpen(deck, career)}
                       clearance={fieldedOf(career, trees, deck.faction)}
+                      owned={ownedArsenal(trees[deck.faction])}
                       onEdit={onEdit}
                     />
                   </li>
@@ -241,12 +243,21 @@ interface OwnDeckProps {
   isOpen: boolean;
   /** Its faction's fielded Clearance (0.19.0). */
   clearance: number;
+  /** Its faction's unique cards you own (0.20.0). */
+  owned: readonly CardId[];
   onEdit: (slot: number) => void;
 }
 
 /** One of your own decks: name, faction, whether it can play. */
-function OwnDeck({ deck, index, isOpen, clearance, onEdit }: OwnDeckProps) {
-  const problems = deckProblems(deck.cards, deck.faction, clearance);
+function OwnDeck({
+  deck,
+  index,
+  isOpen,
+  clearance,
+  owned,
+  onEdit,
+}: OwnDeckProps) {
+  const problems = deckProblems(deck.cards, deck.faction, clearance, owned);
   const tone = factionStyle(deck.faction);
   const isValid = problems.length === 0;
   const played = deck.record.won + deck.record.lost > 0;

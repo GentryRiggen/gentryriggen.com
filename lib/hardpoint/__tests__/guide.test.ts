@@ -39,14 +39,16 @@ describe("the How to play guide", () => {
         cost: def.cost,
         atk: def.atk,
         hull: def.hull,
-        line: reachLine(def.pattern),
         notes: unitNotes(g.id),
       });
-      const reach = !def.pattern
-        ? "never"
-        : def.pattern.lanes === "any"
-          ? "any"
-          : "lane";
+      const isWall = def.pattern !== null && def.atk <= 0;
+      if (!isWall) expect(g.line).toBe(reachLine(def.pattern));
+      const reach =
+        !def.pattern || isWall
+          ? "never"
+          : def.pattern.lanes === "any"
+            ? "any"
+            : "lane";
       expect(g.reach).toBe(reach);
     }
   });
@@ -59,7 +61,7 @@ describe("the How to play guide", () => {
         .sort();
     expect(by("lane")).toEqual([
       "brawler",
-      "bulwark",
+      "cathedral",
       "lancer",
       "militia",
       "picket",
@@ -68,9 +70,17 @@ describe("the How to play guide", () => {
       "spotter",
       "stalker",
       "strider",
+      "wraith",
+      "wrecker",
     ]);
-    expect(by("any")).toEqual(["artillery", "dronebay", "mortar"]);
-    expect(by("never")).toEqual(["decoy"]);
+    expect(by("any")).toEqual([
+      "artillery",
+      "dronebay",
+      "hunterKiller",
+      "mortar",
+    ]);
+    // The Bulwark has been a pure wall since 0.20.0.
+    expect(by("never")).toEqual(["bulwark", "decoy"]);
     expect(unitTag("artillery")).toBe("ANY LANE");
     expect(unitTag("dronebay")).toBe("ANY REVEALED");
     expect(unitTag("stalker")).toBe("HIDDEN");
@@ -92,7 +102,7 @@ describe("the How to play guide", () => {
     expect(reachLine(UNITS.dronebay.pattern)).toBe(
       "Any lane: any revealed enemy mech, front or back, even past a guard. Nothing can hit back. Can't fire at the Walker."
     );
-    expect(stealthUnits()).toEqual(["stalker", "shade"]);
+    expect(stealthUnits()).toEqual(["stalker", "shade", "wraith"]);
     expect(unitNotes("shade")[0]).toMatch(
       /^Hidden: the enemy sees an empty slot/
     );
@@ -138,8 +148,10 @@ describe("the How to play guide", () => {
     expect(cloakedLine(2)).toMatch(
       /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar\./
     );
-    expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay\./);
-    expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
+    expect(cloakedLine(4)).toMatch(/^Cloaked: a Drone Bay or a Wrecker\./);
+    expect(cloakedLine(3)).toMatch(
+      /^Cloaked: a Brawler or a Lancer or a Hunter-Killer\./
+    );
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
   });
 
@@ -172,7 +184,7 @@ describe("the How to play guide", () => {
 describe("the guide's Legs line", () => {
   it("says how to step, and who has Legs", () => {
     const line = legsLine();
-    expect(line).toMatch(/^Legs \(the Strider\): once a turn/);
+    expect(line).toMatch(/^Legs \(the Strider and the Wrecker\): once a turn/);
     expect(line).toMatch(/MOVE/);
   });
 });
@@ -217,6 +229,8 @@ describe("the guide's factions", () => {
       "scout",
       "strider",
       "lancer",
+      "wrecker",
+      "allIn",
     ]);
   });
 

@@ -258,7 +258,12 @@ describe("AI", () => {
       kind: "mech",
       slot: 0,
     });
-    expect(outcomes.map((o) => o.unit).sort()).toEqual(["brawler", "lancer"]);
+    // No faction known: every cost-3 card that can be face-down.
+    expect(outcomes.map((o) => o.unit).sort()).toEqual([
+      "brawler",
+      "hunterKiller",
+      "lancer",
+    ]);
     expect(outcomes.find((o) => o.unit === "lancer")).toMatchObject({
       destroyed: true,
       back: 0,
