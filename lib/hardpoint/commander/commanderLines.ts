@@ -18,8 +18,8 @@ import type { CommanderId } from "./commanders";
  * - `playerDestroysMech`: you destroyed one of their mechs.
  * - `theyDestroyMech`: they destroyed one of yours.
  * - `theyHitWalkerHard`: they hit your Walker for 3 or more.
- * - `stalkerRevealed`: one of their Stalkers shows itself (they fired, or
- *   you found it).
+ * - `stalkerRevealed`: one of their Stalkers (or Shades) shows itself
+ *   (you hit it, or found it).
  * - `lowHull`: their Walker is at 30% or less (once a battle).
  * - `playerLowHull`: yours is (once a battle).
  * - `playerBigOrder`: you played an order costing 2 or more (0.9.0).
@@ -586,6 +586,350 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
       "As I said. One battle to lose it all.",
       "Kneel in the snow. It's over.",
       "Six battles. One ending. Mine.",
+    ],
+  },
+  vane: {
+    personality: "Arrogant old-money marshal",
+    lines: {
+      intro: [
+        "Ah, a challenger. How quaint.",
+        "Do try not to scratch the paint.",
+        "The Legion stood for centuries. You've stood for minutes.",
+        "I shan't get up. This won't take long.",
+      ],
+      playerHitsWalker: [
+        "Mind the brass. It's older than you.",
+        "A scuff. Someone will polish it.",
+        "How terribly common of you.",
+        "Did you mean to do that? Hm.",
+      ],
+      playerBigHit: [
+        "That was a family heirloom!",
+        "Good heavens. The impertinence!",
+        "Steady on! That plate was hand-riveted!",
+        "I'll have the bill sent to you.",
+      ],
+      playerDestroysMech: [
+        "Replaceable. Unlike your dignity.",
+        "We have warehouses of those, dear.",
+        "A footman down. How tiresome.",
+        "The Legion will hardly notice.",
+      ],
+      theyDestroyMech: [
+        "As expected. Breeding tells.",
+        "Sweep that away, would someone?",
+        "Brass endures. Tin does not.",
+        "One less eyesore on my field.",
+      ],
+      theyHitWalkerHard: [
+        "That is how it's done, darling.",
+        "Feel the weight of tradition.",
+        "Brass, applied firmly. Lesson one.",
+        "Shall I do that again? I shall.",
+      ],
+      stalkerRevealed: [
+        "Skulking about? How very provincial.",
+        "A sneak in my sights. Unbecoming.",
+        "Come out, little thing. Let's see you.",
+        "Hiding is for people without walls.",
+      ],
+      lowHull: [
+        "This is most irregular.",
+        "Someone fetch my second Walker.",
+        "I am merely letting you feel hopeful.",
+        "The paint! Look what you've done!",
+      ],
+      playerLowHull: [
+        "Wobbling already? Breeding tells.",
+        "Shall I call you a tow?",
+        "Kneel gracefully, at least.",
+        "Your Walker sounds terribly poor.",
+      ],
+      playerBigOrder: [
+        "Oh, a trick. How middle-class.",
+        "Cheap theatrics. The Legion is unmoved.",
+        "Paperwork? I have people for that.",
+        "Very clever. Clever isn't brass.",
+      ],
+      theyOrder: [
+        "A memo from the Legion. Read it.",
+        "Orders from on high. My high.",
+        "Proper procedure, executed properly.",
+        "One snaps one's fingers, and so.",
+      ],
+      idle: [
+        "Do hurry. Tea is at four.",
+        "I've seen statues move faster.",
+        "The Legion can wait. Barely.",
+        "Take your time. I'm admiring my walls.",
+      ],
+    },
+    defeat: [
+      "This is a clerical error.",
+      "I shall be writing to someone.",
+      "Several someones. In brass ink.",
+    ],
+    victory: [
+      "Clearly you've noticed we're better.",
+      "Run along now. Mind the gravel.",
+      "Brass wins. Brass always wins.",
+    ],
+  },
+  rattle: {
+    personality: "Gleeful show-off",
+    lines: {
+      intro: [
+        "Oh, you brought a PLAN? Cute.",
+        "I brought eleven mechs. And snacks.",
+        "Hope you like LOUD. We only do loud.",
+        "Rattlers! Say hi to the new victim!",
+      ],
+      playerHitsWalker: [
+        "Ooh, a tickle! Do another!",
+        "Okay okay, that one was decent.",
+        "Hey! I just had that painted red!",
+        "That all you got? Bring it!",
+      ],
+      playerBigHit: [
+        "WHOA. Okay. That was kinda sick.",
+        "Ow! Ow! Respect! But ow!",
+        "Big hit! I'm stealing that move!",
+        "My Walker's on fire. Coolest thing ever.",
+      ],
+      playerDestroysMech: [
+        "RIP. Got nine more just like it.",
+        "Hey! That one had a name!",
+        "Rude! Also kinda awesome.",
+        "Whatever. Cheap mechs, cheap funerals.",
+      ],
+      theyDestroyMech: [
+        "BOOM! Did you SEE that?",
+        "Smashed it! Somebody film this!",
+        "Too fast! Way too fast for you!",
+        "Ha! Scrap goes CLANG!",
+      ],
+      theyHitWalkerHard: [
+        "The crowd goes WILD!",
+        "Bet that rattled your bolts!",
+        "Hot off the line and right in your face!",
+        "Faster, louder, harder! That's us!",
+      ],
+      stalkerRevealed: [
+        "Hiding? Boring! Come out and dance!",
+        "We don't do sneaky. Well, sometimes.",
+        "Spotted! Now we're having fun.",
+        "Peekaboo! Okay, now it's a party.",
+      ],
+      lowHull: [
+        "This is fine. This is FINE.",
+        "We're just warming up! Totally!",
+        "Okay, slightly less fun now.",
+        "Smoke means speed, right? Right?",
+      ],
+      playerLowHull: [
+        "You're shaking! Is that the music?",
+        "Almost done! I'm so excited!",
+        "Your Walker sounds like a kazoo.",
+        "One more and I do a victory lap.",
+      ],
+      playerBigOrder: [
+        "Ooh, fancy card! Show-off. Love it.",
+        "Hey, the showing off is MY thing!",
+        "Big play! I respect a big play!",
+        "Wow. Okay. Now I'm paying attention.",
+      ],
+      theyOrder: [
+        "Watch THIS one! Ta-daaa!",
+        "Pedal to the floor, baby!",
+        "Turbo button! Every button is turbo!",
+        "Boss Rattle special, coming right up!",
+      ],
+      idle: [
+        "Come on, come on, come on!",
+        "I've had three ideas while you blinked.",
+        "Is this a nap? Are you napping?",
+        "Faster! The crowd is getting bored!",
+      ],
+    },
+    defeat: ["Okay, that was SICK.", "Rematch. Right now. RIGHT NOW."],
+    victory: [
+      "And THAT'S how the Rattlers roll!",
+      "Too fast, too loud, too good!",
+      "Gimme a high five! No? Fine!",
+    ],
+  },
+  wren: {
+    personality: "Humble, apologetic, eerily calm",
+    lines: {
+      intro: [
+        "Oh, sorry. I didn't mean to startle you.",
+        "I've been here the whole time.",
+        "Hello. Please don't mind us.",
+        "We'll be very quiet. We always are.",
+      ],
+      playerHitsWalker: [
+        "Oh. That's alright. I had it coming.",
+        "Sorry, was I in the way?",
+        "Mm. That's fair, I suppose.",
+        "No harm done. Well, a little.",
+      ],
+      playerBigHit: [
+        "Oh dear. That was quite a lot.",
+        "I'm fine. Really. Please don't worry.",
+        "Goodness. You're very good at that.",
+        "Ow. Sorry. I mean, well done.",
+      ],
+      playerDestroysMech: [
+        "Oh. I'm sorry you had to do that.",
+        "It's alright. It wasn't really there.",
+        "Mm. One less whisper.",
+        "That's alright. There are more of us.",
+      ],
+      theyDestroyMech: [
+        "Sorry. That must have been startling.",
+        "I'm so sorry. It's gone now.",
+        "Shh. It's over for that one.",
+        "Oh, I didn't want to do that.",
+      ],
+      theyHitWalkerHard: [
+        "Sorry. I didn't see you there.",
+        "Oh no, was that too much?",
+        "Please forgive the noise.",
+        "I'll be gentler next time. Maybe.",
+      ],
+      stalkerRevealed: [
+        "Oh. You found one. How kind.",
+        "Hello there. Sorry to intrude.",
+        "Caught. That's alright. It'll fade.",
+        "You can see it now. For a while.",
+      ],
+      lowHull: [
+        "I think I'll sit down for a moment.",
+        "Oh. That's rather a lot of sparks.",
+        "It's fine. Quiet things last long.",
+        "Sorry. I'm just catching my breath.",
+      ],
+      playerLowHull: [
+        "Are you alright? You sound tired.",
+        "I'm sorry. It'll be over soon.",
+        "Shh. Rest now. It's nearly done.",
+        "Your Walker is so very loud.",
+      ],
+      playerBigOrder: [
+        "Oh, that's clever. I'm sorry I noticed.",
+        "Mm. That was a good one.",
+        "Oh my. Very well done.",
+        "That's alright. We'll be fine.",
+      ],
+      theyOrder: [
+        "Sorry, just a small thing.",
+        "Don't mind this. Hardly anything.",
+        "A little quiet, if you don't mind.",
+        "Shh. This won't take a second.",
+      ],
+      idle: [
+        "Take all the time you need.",
+        "It's very peaceful here, isn't it?",
+        "I'm still here. Sorry.",
+        "Listen. Hear that? Neither do I.",
+      ],
+    },
+    defeat: [
+      "Well played. Truly.",
+      "I'll just sit quietly for a minute.",
+      "If that's alright.",
+    ],
+    victory: [
+      "Sorry. It's over now. Shh.",
+      "I'm so sorry. You fought well.",
+      "Thank you for being so patient.",
+    ],
+  },
+  pell: {
+    personality: "Paranoid surveillance chief",
+    lines: {
+      intro: [
+        "I've watched four thousand of your turns.",
+        "You'll open left. You always open left.",
+        "Smile. Every camera is on you.",
+        "I have a file on you. It's thick.",
+      ],
+      playerHitsWalker: [
+        "Logged. Flagged. Filed away.",
+        "That was in the forecast. Mostly.",
+        "Noted. I'm noting everything.",
+        "I saw that coming. Eventually.",
+      ],
+      playerBigHit: [
+        "That wasn't in the file!",
+        "Who leaked my hull schematics?!",
+        "Impossible! I had eyes on that!",
+        "Recalibrate. Recalibrate absolutely everything!",
+      ],
+      playerDestroysMech: [
+        "We lost a camera! Who's on that?",
+        "Unacceptable. Someone pull the tapes.",
+        "That sector just went dark!",
+        "It's a setback. I've planned for setbacks.",
+      ],
+      theyDestroyMech: [
+        "Target eliminated. As modelled.",
+        "Predicted. Down to the second.",
+        "I saw it before you built it.",
+        "Delete that from the record.",
+      ],
+      theyHitWalkerHard: [
+        "Precisely where the numbers said.",
+        "Watched, aimed and delivered.",
+        "That's what surveillance buys.",
+        "Every angle covered. Every one.",
+      ],
+      stalkerRevealed: [
+        "There! Unidentified signal! Tag it!",
+        "I knew something was there!",
+        "Blind spot! Who allowed a blind spot?",
+        "Caught you on camera nine.",
+      ],
+      lowHull: [
+        "Seal the bunker. Seal the bunker!",
+        "This is fine. I'm watching it be fine.",
+        "Somebody is feeding you my data.",
+        "Switch to the backup cameras!",
+      ],
+      playerLowHull: [
+        "Your hull readings are delightful.",
+        "Projected time to collapse: soon.",
+        "I can see your sparks from orbit.",
+        "Every gauge you have is red.",
+      ],
+      playerBigOrder: [
+        "What was that? Enhance! ENHANCE!",
+        "That card wasn't in my briefing!",
+        "Who authorised that? Not me!",
+        "Intel failure. Heads will roll.",
+      ],
+      theyOrder: [
+        "Classified. You didn't see that.",
+        "Initiating protocol. Don't ask which.",
+        "Need-to-know basis. You don't.",
+        "Eyes up. Everything is going to plan.",
+      ],
+      idle: [
+        "Why are you so quiet? What's quiet?",
+        "Don't look at the cameras.",
+        "I'm not paranoid. You're watching me.",
+        "Every move you make is recorded.",
+      ],
+    },
+    defeat: [
+      "Where did that come from?!",
+      "Rewind the feed.",
+      "REWIND THE FEED.",
+    ],
+    victory: [
+      "Exactly as the model predicted.",
+      "File closed. Stamp it. Shred it.",
+      "I saw this ending on day one.",
     ],
   },
 };

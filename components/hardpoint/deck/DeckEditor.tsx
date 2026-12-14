@@ -2,36 +2,34 @@
 
 import { useState } from "react";
 import {
-  CARD_IDS,
   DECK_RULES,
-  DOCTRINES,
-  DOCTRINE_NAMES,
   cardDef,
   costOf,
-  doctrineOf,
+  isInPool,
+  poolOf,
 } from "@/lib/hardpoint/battle/cards";
-import type { CardId, Doctrine } from "@/lib/hardpoint/battle/types";
+import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
+import type { CardId, FactionId } from "@/lib/hardpoint/battle/types";
+import { leaderOf } from "@/lib/hardpoint/commander/commanders";
 import {
   CURVE_COSTS,
   canAdd,
   copiesIn,
   copiesOf,
   deckProblems,
-  doctrinesOf,
+  isNeutral,
   manaCurve,
   sortedCards,
 } from "@/lib/hardpoint/deck/rules";
-import {
-  DOCTRINE_UNLOCKS,
-  isDoctrineOpen,
-  rankName,
-} from "@/lib/hardpoint/ranked/ranks";
 import {
   DECK_NAME_MAX,
   type DeckSlot,
   cleanDeckName,
 } from "@/lib/hardpoint/save";
 import CardFace from "../battle/CardFace";
+import FactionBadge from "../faction/FactionBadge";
+import FactionEmblem from "../faction/FactionEmblem";
+import { factionStyle } from "../faction/factionStyle";
 import ScreenHeader from "../menu/ScreenHeader";
 import {
   AMBER_BUTTON,
@@ -40,12 +38,9 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import DoctrineChip, { DOCTRINE_TONE } from "./DoctrineChip";
 
 interface DeckEditorProps {
   deck: DeckSlot;
-  /** Doctrines open on the ladder: the others show, greyed and locked. */
-  unlocked: readonly Doctrine[];
   /** The name it gets back if the typed one is blank. */
   fallbackName: string;
   onSave: (deck: DeckSlot) => void;
@@ -65,24 +60,13 @@ const BAR = [
   "h-[24px]",
 ] as const;
 
-/** Cards of one doctrine, cheapest first. */
-function poolOf(doctrine: Doctrine): CardId[] {
-  return sortedCards(CARD_IDS.filter((id) => doctrineOf(id) === doctrine));
-}
-
-/** A small padlock. */
-function LockIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className={className}>
-      <path
-        d="M5 7V5a3 3 0 0 1 6 0v2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-      />
-      <rect x={3} y={7} width={10} height={8} rx={1.5} fill="currentColor" />
-    </svg>
-  );
+/** A faction's own cards, then the Neutral ones, each cheapest first. */
+function splitPool(faction: FactionId): { own: CardId[]; neutral: CardId[] } {
+  const pool = sortedCards(poolOf(faction));
+  return {
+    own: pool.filter((id) => !isNeutral(id)),
+    neutral: pool.filter(isNeutral),
+  };
 }
 
 interface CurveProps {
@@ -117,34 +101,99 @@ function Curve({ cards }: CurveProps) {
   );
 }
 
+interface PoolCardProps {
+  id: CardId;
+  cards: readonly CardId[];
+  faction: FactionId;
+  onAdd: (id: CardId) => void;
+}
+
+/** One card of the pool: its big face, its copy count and its rule. */
+function PoolCard({ id, cards, faction, onAdd }: PoolCardProps) {
+  const def = cardDef(id);
+  const n = copiesOf(cards, id);
+  const isAddable = canAdd(cards, id, faction);
+  return (
+    <li>
+      <button
+        type="button"
+        data-testid={`hp-pool-${id}`}
+        aria-label={`${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`}
+        aria-disabled={!isAddable}
+        onClick={() => onAdd(id)}
+        className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+          isAddable ? "active:scale-[.97]" : ""
+        }`}
+      >
+        <span
+          className={`relative block aspect-[3/4] w-full transition-opacity ${
+            isAddable ? "" : "opacity-45"
+          }`}
+        >
+          {/* Hand-sized type on a phone, the big face on an iPad. */}
+          <span className="absolute inset-0 sm:hidden">
+            <CardFace unit={id} size="hand" owner={null} />
+          </span>
+          <span className="absolute inset-0 hidden sm:block">
+            <CardFace unit={id} size="large" owner={null} />
+          </span>
+        </span>
+        <span
+          data-testid={`hp-pool-count-${id}`}
+          className={`${DISPLAY} self-center rounded-md px-2 text-sm leading-snug font-black ${
+            n > 0
+              ? "bg-[#ffc145] text-[#1a1203]"
+              : "bg-[#334155] text-[#e6edf0]"
+          }`}
+        >
+          {n}/{DECK_RULES.maxCopies}
+        </span>
+        <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
+          {def.rule}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+const POOL_GRID = "grid grid-cols-4 gap-2";
+
 /**
- * Builds one deck: doctrine tabs over a pool of big cards (tap to add, with
- * a copy count on each), the deck as a list (tap to take one out), its
- * count, doctrines and curve, and what still breaks the rules in plain
- * words. Save waits until the deck is legal. A locked doctrine's cards
- * show greyed with when they unlock. No glow or pulse tells the player
- * what to add: the counts and the problems are plain text.
+ * Builds one deck: a faction picker (the deck is that faction's cards plus
+ * Neutral ones; switching drops the other faction's cards, Cancel brings
+ * them back), the leader and trait, the pool as big cards (the faction's
+ * own, then Neutral apart; tap to add, with a copy count on each), the
+ * deck as a list (tap to take one out), its count and curve, and what
+ * still breaks the rules in plain words. Save waits until the deck is
+ * legal. No glow or pulse tells the player what to add: the counts and
+ * the problems are plain text.
  */
 export default function DeckEditor({
   deck,
-  unlocked,
   fallbackName,
   onSave,
   onCancel,
 }: DeckEditorProps) {
   const [name, setName] = useState(deck.name);
+  const [faction, setFaction] = useState<FactionId>(deck.faction);
   const [cards, setCards] = useState<CardId[]>([...deck.cards]);
-  const [tab, setTab] = useState<Doctrine>(
-    doctrinesOf(deck.cards)[0] ?? "assault"
-  );
-  const problems = deckProblems(cards, unlocked);
+  const problems = deckProblems(cards, faction);
   const isValid = problems.length === 0;
-  const doctrines = doctrinesOf(cards);
   const counts = copiesIn(cards);
   const listed = [...new Set(sortedCards(cards))];
+  const pool = splitPool(faction);
+  const info = FACTIONS[faction];
+  const leader = leaderOf(faction);
+  const tone = factionStyle(faction);
+
+  const handleFaction = (next: FactionId) => {
+    if (next === faction) return;
+    setFaction(next);
+    setCards(cards.filter((id) => isInPool(id, next)));
+  };
 
   const handleAdd = (id: CardId) => {
-    if (canAdd(cards, id, unlocked)) setCards([...cards, id]);
+    if (canAdd(cards, id, faction)) setCards([...cards, id]);
   };
 
   const handleRemove = (id: CardId) => {
@@ -154,12 +203,18 @@ export default function DeckEditor({
 
   const handleSave = () => {
     if (!isValid) return;
-    onSave({ ...deck, name: cleanDeckName(name, fallbackName), cards });
+    onSave({
+      ...deck,
+      name: cleanDeckName(name, fallbackName),
+      faction,
+      cards,
+    });
   };
 
   return (
     <main
       data-testid="hp-deck-editor"
+      data-faction={faction}
       className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex h-full w-full max-w-md flex-col gap-2 sm:max-w-2xl md:max-w-4xl">
@@ -187,6 +242,41 @@ export default function DeckEditor({
             className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-xl border-2 border-[#334155] bg-[#0b0f14]/60 px-3 text-xl font-bold text-[#e6edf0] placeholder:text-[#e6edf0]/40 focus-visible:border-[#7dd3fc] focus-visible:outline-none`}
           />
         </label>
+        <div
+          role="radiogroup"
+          aria-label="Faction"
+          data-testid="hp-deck-factions"
+          className="grid grid-cols-4 gap-1"
+        >
+          {FACTION_IDS.map((f) => {
+            const isPicked = f === faction;
+            const style = factionStyle(f);
+            return (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={isPicked}
+                aria-label={FACTIONS[f].name}
+                data-testid={`hp-faction-pick-${f}`}
+                onClick={() => handleFaction(f)}
+                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-0.5 text-[10px] leading-tight font-bold tracking-tight whitespace-nowrap uppercase min-[400px]:text-[11px] sm:flex-row sm:gap-1.5 sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                  isPicked
+                    ? `${style.chip} ${style.header}`
+                    : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/55"
+                }`}
+              >
+                <FactionEmblem
+                  faction={f}
+                  className={`size-4 ${isPicked ? "" : "opacity-60"}`}
+                />
+                <span className="max-w-full overflow-hidden">
+                  {FACTIONS[f].short}
+                </span>
+              </button>
+            );
+          })}
+        </div>
         <div className="flex items-center gap-3 rounded-2xl border-2 border-[#334155] bg-[#1a232d]/90 px-3 py-2">
           <span
             data-testid="hp-deck-count"
@@ -199,36 +289,8 @@ export default function DeckEditor({
             {cards.length}
             <span className="text-sm opacity-60">/{DECK_RULES.size}</span>
           </span>
-          <span
-            data-testid="hp-deck-doctrines"
-            aria-label={`Doctrines: ${doctrines.map((d) => DOCTRINE_NAMES[d]).join(", ") || "none yet"}`}
-            className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
-          >
-            {doctrines.map((d) => (
-              <DoctrineChip
-                key={d}
-                doctrine={d}
-                className={
-                  doctrines.length > DECK_RULES.maxDoctrines
-                    ? "ring-2 ring-[#f87171]"
-                    : ""
-                }
-              />
-            ))}
-            {Array.from(
-              {
-                length: Math.max(0, DECK_RULES.maxDoctrines - doctrines.length),
-              },
-              (_, i) => (
-                <span
-                  key={`free-${i}`}
-                  aria-hidden="true"
-                  className={`${DISPLAY} rounded-md border border-dashed border-[#e6edf0]/30 px-1.5 py-0.5 text-xs leading-tight font-bold text-[#e6edf0]/40 uppercase`}
-                >
-                  Free
-                </span>
-              )
-            )}
+          <span className="flex min-w-0 flex-1 items-center">
+            <FactionBadge faction={faction} isFull className="min-w-0" />
           </span>
           <Curve cards={cards} />
         </div>
@@ -249,113 +311,52 @@ export default function DeckEditor({
             aria-label="Cards"
             className="flex flex-col gap-2 md:col-start-1 md:row-start-1"
           >
-            <div role="tablist" className="grid grid-cols-4 gap-1">
-              {DOCTRINES.map((d) => {
-                const isOpen = isDoctrineOpen(unlocked, d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === d}
-                    aria-label={
-                      isOpen
-                        ? DOCTRINE_NAMES[d]
-                        : `${DOCTRINE_NAMES[d]}, locked`
-                    }
-                    data-testid={`hp-tab-${d}`}
-                    data-locked={!isOpen}
-                    onClick={() => setTab(d)}
-                    className={`${DISPLAY} flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-1 rounded-xl border-2 px-1 text-[13px] font-bold whitespace-nowrap uppercase sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-                      tab === d
-                        ? DOCTRINE_TONE[d]
-                        : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/60"
-                    }`}
-                  >
-                    {!isOpen && <LockIcon className="size-3.5 shrink-0" />}
-                    {DOCTRINE_NAMES[d]}
-                  </button>
-                );
-              })}
-            </div>
-            {!isDoctrineOpen(unlocked, tab) && (
-              <p
-                data-testid="hp-pool-locked"
-                className="flex items-center gap-1.5 text-sm text-[#e6edf0]/75"
-              >
-                <LockIcon className="size-4 shrink-0" />
-                {DOCTRINE_NAMES[tab]} unlocks at{" "}
-                {rankName(DOCTRINE_UNLOCKS[tab])} on the ranked ladder.
-              </p>
-            )}
-            <ul data-testid="hp-pool" className="grid grid-cols-4 gap-2">
-              {poolOf(tab).map((id) => {
-                const def = cardDef(id);
-                const n = copiesOf(cards, id);
-                const isOpen = isDoctrineOpen(unlocked, def.doctrine);
-                const isAddable = canAdd(cards, id, unlocked);
-                const unlockAt = rankName(DOCTRINE_UNLOCKS[def.doctrine]);
-                return (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      data-testid={`hp-pool-${id}`}
-                      data-locked={!isOpen}
-                      aria-label={
-                        isOpen
-                          ? `${def.name}, costs ${costOf(id)}, ${n} of ${DECK_RULES.maxCopies} in deck${isAddable ? ". Add one." : ""}`
-                          : `${def.name}, locked. Unlocks at ${unlockAt}.`
-                      }
-                      aria-disabled={!isAddable}
-                      onClick={() => handleAdd(id)}
-                      className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-                        isAddable ? "active:scale-[.97]" : ""
-                      }`}
-                    >
-                      <span
-                        className={`relative block aspect-[3/4] w-full transition-opacity ${
-                          !isOpen
-                            ? "opacity-40 brightness-75 grayscale"
-                            : isAddable
-                              ? ""
-                              : "opacity-45"
-                        }`}
-                      >
-                        {/* Hand-sized type on a phone, the big face on an iPad. */}
-                        <span className="block h-full sm:hidden">
-                          <CardFace unit={id} size="hand" />
-                        </span>
-                        <span className="hidden h-full sm:block">
-                          <CardFace unit={id} size="large" />
-                        </span>
-                      </span>
-                      {isOpen ? (
-                        <span
-                          data-testid={`hp-pool-count-${id}`}
-                          className={`${DISPLAY} self-center rounded-md px-2 text-sm leading-snug font-black ${
-                            n > 0
-                              ? "bg-[#ffc145] text-[#1a1203]"
-                              : "bg-[#334155] text-[#e6edf0]"
-                          }`}
-                        >
-                          {n}/{DECK_RULES.maxCopies}
-                        </span>
-                      ) : (
-                        <span
-                          data-testid={`hp-pool-lock-${id}`}
-                          className={`${DISPLAY} flex items-center justify-center gap-1 self-stretch rounded-md border border-[#e6edf0]/25 bg-[#0b0f14]/70 px-1 py-0.5 text-center text-[10px] leading-tight font-bold text-[#e6edf0]/80`}
-                        >
-                          <LockIcon className="size-3 shrink-0" />
-                          <span>Unlocks at {unlockAt}</span>
-                        </span>
-                      )}
-                      <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
-                        {def.rule}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+            <p
+              data-testid="hp-deck-leader"
+              className={`rounded-xl border px-3 py-2 text-sm leading-snug text-[#e6edf0]/85 ${tone.border} ${tone.header}`}
+            >
+              <span className={`${DISPLAY} font-bold ${tone.text}`}>
+                {leader.name}
+              </span>{" "}
+              leads the {info.name}: {info.identity.toLowerCase()}.{" "}
+              <span className={`${DISPLAY} font-bold ${tone.text}`}>
+                {info.traitName}:
+              </span>{" "}
+              {info.traitRule}
+            </p>
+            <h2
+              className={`${DISPLAY} flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase md:text-sm ${tone.text}`}
+            >
+              <FactionEmblem faction={faction} />
+              {info.name} cards
+            </h2>
+            <ul data-testid="hp-pool" className={POOL_GRID}>
+              {pool.own.map((id) => (
+                <PoolCard
+                  key={id}
+                  id={id}
+                  cards={cards}
+                  faction={faction}
+                  onAdd={handleAdd}
+                />
+              ))}
+            </ul>
+            <h2
+              className={`${DISPLAY} mt-2 flex items-center gap-1.5 border-t border-[#334155] pt-3 text-xs font-bold tracking-wide text-[#cbd5e1] uppercase md:text-sm`}
+            >
+              <FactionEmblem faction="neutral" />
+              Neutral cards · any faction
+            </h2>
+            <ul data-testid="hp-pool-neutral" className={POOL_GRID}>
+              {pool.neutral.map((id) => (
+                <PoolCard
+                  key={id}
+                  id={id}
+                  cards={cards}
+                  faction={faction}
+                  onAdd={handleAdd}
+                />
+              ))}
             </ul>
           </section>
           {/* On a phone the deck sits above the pool as a strip that stays
@@ -407,7 +408,7 @@ export default function DeckEditor({
                       data-testid={`hp-deck-card-${id}`}
                       aria-label={`${def.name}, ${n} in deck. Take one out.`}
                       onClick={() => handleRemove(id)}
-                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-lg border-2 px-1 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-1.5 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
+                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-lg border-2 px-1 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-1.5 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${factionStyle(def.faction).chip}`}
                     >
                       <span
                         className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-0.5 text-[11px] font-bold text-[#ffc145] md:px-1 md:text-xs`}

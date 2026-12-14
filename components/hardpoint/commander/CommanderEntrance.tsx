@@ -7,9 +7,10 @@ import {
   rankOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
-import { doctrinesOf } from "@/lib/hardpoint/deck/rules";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import { playSound } from "../audio/sound";
-import DoctrineChip from "../deck/DoctrineChip";
+import FactionBadge from "../faction/FactionBadge";
+import { factionStyle } from "../faction/factionStyle";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
 import { useTypewriter } from "./useTypewriter";
@@ -27,7 +28,8 @@ const STRIPES =
 
 /**
  * Before each battle the commander slides in: portrait, rank and name,
- * title, tagline, their doctrines, their Walker, and a line typed out. One
+ * title, tagline, their faction and trait, their Walker (smaller than
+ * yours for the first commanders, in plain sight), and a line typed out. One
  * tap anywhere goes straight to the fight. The Warlord arrives with warning
  * stripes and a WARLORD banner.
  */
@@ -80,12 +82,15 @@ export default function CommanderEntrance({
       )}
       <div className="relative flex w-full max-w-sm flex-col items-center gap-3 text-center">
         <p
-          data-testid="hp-entrance-doctrines"
+          data-testid="hp-entrance-faction"
           className="hp-rise flex items-center gap-1.5"
         >
-          {doctrinesOf(commander.deck).map((d) => (
-            <DoctrineChip key={d} doctrine={d} />
-          ))}
+          <FactionBadge faction={commander.faction} isFull />
+          <span
+            className={`${DISPLAY} text-xs font-bold tracking-wide uppercase ${factionStyle(commander.faction).text}`}
+          >
+            {FACTIONS[commander.faction].traitName}
+          </span>
         </p>
         {isBoss && (
           <p
@@ -149,14 +154,23 @@ export default function CommanderEntrance({
           >
             Walker
           </span>
-          <span className="block h-3 flex-1 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-[#7f1d1d]">
-            <span className="block h-full w-full rounded-full bg-gradient-to-r from-[#b91c1c] to-[#ef4444]" />
+          <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-[#7f1d1d]">
+            {/* One segment per hull point, against a full-size Walker, so
+                a smaller one shows as plainly shorter. */}
+            {Array.from({ length: RULES.walkerHull }, (_, i) => (
+              <span
+                key={i}
+                className={`block h-full flex-1 ${
+                  i < commander.walkerHull ? "bg-[#dc2626]" : "bg-transparent"
+                }`}
+              />
+            ))}
           </span>
           <span
             data-testid="hp-entrance-hull"
             className={`${DISPLAY} shrink-0 text-lg leading-none font-bold text-[#e6edf0]`}
           >
-            {RULES.walkerHull}
+            {commander.walkerHull}
             <span className="text-xs opacity-60"> hull</span>
           </span>
         </div>

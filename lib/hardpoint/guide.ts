@@ -5,10 +5,7 @@
  */
 
 import {
-  CARD_IDS,
   DECK_RULES,
-  DOCTRINES,
-  DOCTRINE_NAMES,
   ORDERS,
   ORDER_IDS,
   RULES,
@@ -18,10 +15,16 @@ import {
   type Pattern,
   cardDef,
   costOf,
-  doctrineOf,
+  poolOf,
   unitsCosting,
 } from "./battle/cards";
-import type { CardId, Doctrine, OrderId, UnitId } from "./battle/types";
+import {
+  FACTIONS,
+  FACTION_IDS,
+  type FactionDef,
+  TRAIT_RULES,
+} from "./battle/factions";
+import type { CardId, FactionId, OrderId, UnitId } from "./battle/types";
 
 /** Which enemy slots a pattern reaches, in one plain line. */
 export function reachLine(pattern: Pattern | null): string {
@@ -34,7 +37,9 @@ export function reachLine(pattern: Pattern | null): string {
     : pattern.lanes === "any"
       ? pattern.ignoresGuard
         ? "Any lane: any enemy mech, front or back, even past a guard."
-        : "Any lane: the front of any lane, or the back of a lane whose front is empty."
+        : pattern.frontOnly
+          ? "Any lane: the front row only."
+          : "Any lane: the front of any lane, or the back of a lane whose front is empty."
       : pattern.ignoresGuard
         ? "Its own lane only: front or back, even past a guard."
         : "Its own lane only: the front, or the back when the front is empty.";
@@ -115,17 +120,26 @@ function withArticle(name: string): string {
 }
 
 /**
- * "a Scout or a Holo Decoy": what a face-down card of `cost` could be (never
- * a Stalker: it shows no card at all).
+ * "a Militia or a Holo Decoy": what a face-down card of `cost` could be,
+ * from its side's `faction` when known (never a Stalker or a Shade: they
+ * show no card at all).
  */
-export function cloakedOptions(cost: number): string {
-  const names = unitsCosting(cost).map((id) => withArticle(UNITS[id].name));
+export function cloakedOptions(
+  cost: number,
+  faction: FactionId | null = null
+): string {
+  const names = unitsCosting(cost, faction).map((id) =>
+    withArticle(UNITS[id].name)
+  );
   return names.length ? names.join(" or ") : "something unknown";
 }
 
 /** The info line for a face-down enemy card. */
-export function cloakedLine(cost: number): string {
-  return `Cloaked: ${cloakedOptions(cost)}. It shows itself when it fires, steps or is hit.`;
+export function cloakedLine(
+  cost: number,
+  faction: FactionId | null = null
+): string {
+  return `Cloaked: ${cloakedOptions(cost, faction)}. It shows itself when it fires, steps or is hit.`;
 }
 
 /** The mechs with Legs built in ("the Strider"). */
@@ -150,7 +164,7 @@ export function cloakedCosts(): number[] {
   return [...new Set(costs)].sort((a, b) => a - b);
 }
 
-/** The units that hide completely (Stalkers), for the guide's note. */
+/** The units that hide completely (Stalkers, Shades), for the guide's note. */
 export function stealthUnits(): UnitId[] {
   return UNIT_IDS.filter((id) => UNITS[id].stealth);
 }
@@ -161,6 +175,7 @@ export const ORDER_AIM_LINE: Record<OrderAim, string> = {
   enemyMech: "Aim: one revealed enemy mech.",
   ownMech: "Aim: one of your ready mechs.",
   ownMechOrWalker: "Aim: a damaged mech of yours, or your Walker.",
+  enemySlot: "Aim: one enemy slot that isn't face-up.",
 };
 
 export interface OrderGuide {
@@ -185,30 +200,38 @@ export function orderGuides(): OrderGuide[] {
   }).sort((a, b) => a.cost - b.cost);
 }
 
-export interface DoctrineGuide {
-  id: Doctrine;
-  name: string;
-  /** Its cards, cheapest first. */
+export interface FactionGuide extends FactionDef {
+  /** Its own cards (Neutral ones left out), cheapest first. */
   cards: CardId[];
 }
 
-/** Each doctrine and its cards, in the builder's order. */
-export function doctrineGuides(): DoctrineGuide[] {
-  return DOCTRINES.map((id) => ({
-    id,
-    name: DOCTRINE_NAMES[id],
-    cards: CARD_IDS.filter((c) => doctrineOf(c) === id).sort(
-      (a, b) =>
-        costOf(a) - costOf(b) || cardDef(a).name.localeCompare(cardDef(b).name)
-    ),
+/** Each faction, its trait and its own cards, in the screens' order. */
+export function factionGuides(): FactionGuide[] {
+  return FACTION_IDS.map((id) => ({
+    ...FACTIONS[id],
+    cards: poolOf(id)
+      .filter((c) => cardDef(c).faction === id)
+      .sort(
+        (a, b) =>
+          costOf(a) - costOf(b) ||
+          cardDef(a).name.localeCompare(cardDef(b).name)
+      ),
   }));
+}
+
+/** The Neutral cards every faction shares, cheapest first. */
+export function neutralCards(): CardId[] {
+  return poolOf("brass")
+    .filter((c) => cardDef(c).faction === "neutral")
+    .sort((a, b) => costOf(a) - costOf(b));
 }
 
 /** The numbers the guide quotes, straight from the rules. */
 export const GUIDE_NUMBERS = {
   deckSize: DECK_RULES.size,
   maxCopies: DECK_RULES.maxCopies,
-  maxDoctrines: DECK_RULES.maxDoctrines,
+  watchtowerGun: TRAIT_RULES.watchtowerGun,
+  hotStartCost: TRAIT_RULES.hotStartCost,
   walkerHull: RULES.walkerHull,
   startPower: RULES.startPower,
   maxPower: RULES.maxPower,

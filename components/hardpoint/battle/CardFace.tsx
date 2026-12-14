@@ -1,5 +1,5 @@
 import { isOrder } from "@/lib/hardpoint/battle/cards";
-import type { CardId } from "@/lib/hardpoint/battle/types";
+import type { CardId, Side } from "@/lib/hardpoint/battle/types";
 import MechCard, { type CardSize } from "./MechCard";
 import OrderCard from "./OrderCard";
 
@@ -7,6 +7,8 @@ interface CardFaceProps {
   unit: CardId;
   size?: CardSize;
   isEnemy?: boolean;
+  /** Whose card the outer ring says it is (null: no ring). */
+  owner?: Side | null;
   className?: string;
 }
 
@@ -15,6 +17,7 @@ export default function CardFace({
   unit,
   size = "hand",
   isEnemy = false,
+  owner,
   className = "",
 }: CardFaceProps) {
   if (isOrder(unit)) {
@@ -23,11 +26,18 @@ export default function CardFace({
         order={unit}
         size={size}
         isEnemy={isEnemy}
+        owner={owner}
         className={className}
       />
     );
   }
   return (
-    <MechCard unit={unit} size={size} isEnemy={isEnemy} className={className} />
+    <MechCard
+      unit={unit}
+      size={size}
+      isEnemy={isEnemy}
+      owner={owner}
+      className={className}
+    />
   );
 }

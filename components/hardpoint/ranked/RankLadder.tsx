@@ -1,10 +1,6 @@
-import { DOCTRINE_NAMES } from "@/lib/hardpoint/battle/cards";
 import { commanderById, surnameOf } from "@/lib/hardpoint/commander/commanders";
-import {
-  DOCTRINE_UNLOCKS,
-  RANKS,
-  TOP_RANK,
-} from "@/lib/hardpoint/ranked/ranks";
+import { RANKS, TOP_RANK } from "@/lib/hardpoint/ranked/ranks";
+import FactionBadge from "../faction/FactionBadge";
 import {
   DISPLAY,
   GHOST_BUTTON,
@@ -20,16 +16,9 @@ interface RankLadderProps {
   onClose: () => void;
 }
 
-/** The doctrines that open at `rank` ("Siege"), if any. */
-function unlocksAt(rank: number): string[] {
-  return (["assault", "shadow", "siege"] as const)
-    .filter((d) => rank > 0 && DOCTRINE_UNLOCKS[d] === rank)
-    .map((d) => DOCTRINE_NAMES[d]);
-}
-
 /**
- * Every rank, top first: its badge, who you fight there, the floors and
- * what unlocks. Opt-in, from the rank screen's "All ranks".
+ * Every rank, top first: its badge, who you fight there and their faction,
+ * and the floors. Opt-in, from the rank screen's "All ranks".
  */
 export default function RankLadder({ rank, onClose }: RankLadderProps) {
   const ranks = RANKS.map((def, i) => ({ def, i })).reverse();
@@ -55,7 +44,6 @@ export default function RankLadder({ rank, onClose }: RankLadderProps) {
         <ol className="flex flex-col gap-1.5">
           {ranks.map(({ def, i }) => {
             const foe = commanderById(def.opponent);
-            const unlocks = unlocksAt(i);
             const isYou = i === rank;
             return (
               <li
@@ -90,14 +78,7 @@ export default function RankLadder({ rank, onClose }: RankLadderProps) {
                       Floor
                     </span>
                   )}
-                  {unlocks.map((name) => (
-                    <span
-                      key={name}
-                      className={`${DISPLAY} rounded-md border border-[#86efac]/50 px-1.5 text-[10px] leading-tight font-bold tracking-wide text-[#86efac] uppercase`}
-                    >
-                      +{name}
-                    </span>
-                  ))}
+                  <FactionBadge faction={foe.faction} size="small" />
                 </span>
               </li>
             );

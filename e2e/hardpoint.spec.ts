@@ -27,13 +27,21 @@ interface HardpointHooks {
   winBattle: () => void;
 }
 
-/** The starter decks' mechs (each goes in any empty slot), by cost. */
+/**
+ * The starter decks' mechs that go in any empty slot, by cost (a Mortar or
+ * a Drone Bay keeps to the back row, so it is left out).
+ */
 const MECH_COST: Record<string, number> = {
+  militia: 1,
   scout: 1,
+  picket: 1,
+  bulwark: 2,
   strider: 2,
   stalker: 2,
+  spotter: 2,
   lancer: 3,
   brawler: 3,
+  shade: 3,
 };
 
 const hooks = (page: Page) =>
@@ -78,7 +86,7 @@ test("pick a deck, win a ranked battle, and the star survives a reload", async (
   await expect.poll(() => hooks(page)).toBe(true);
   const before = await ranked(page);
 
-  // Ranked, with the second starter deck picked.
+  // Ranked, with the second starter deck (Brass Legion) picked.
   await page.getByTestId("hp-ranked-open").click();
   await expect(page.getByTestId("hp-rank")).toBeVisible();
   await page.getByTestId("hp-setup-deck-1").click();
@@ -102,6 +110,17 @@ test("pick a deck, win a ranked battle, and the star survives a reload", async (
         ).__hardpoint.getSave().selectedDeck
     )
   ).toBe(1);
+
+  // Both Walkers wear their trait; your leader stands by yours.
+  await expect(page.getByTestId("hp-trait-player")).toHaveText(/Dug In/);
+  await expect(page.getByTestId("hp-trait-enemy")).toHaveText(/Hot Start/);
+  await expect(page.getByTestId("hp-own-leader")).toBeVisible();
+  await page.getByTestId("hp-trait-enemy").click();
+  await expect(page.getByTestId("hp-trait-panel-enemy")).toContainText(
+    "Red Rattlers"
+  );
+  await page.getByTestId("hp-trait-enemy").click();
+  await expect(page.getByTestId("hp-trait-panel-enemy")).toHaveCount(0);
 
   // Deploy a mech (ending turns until one is in hand and affordable).
   let deployed = false;

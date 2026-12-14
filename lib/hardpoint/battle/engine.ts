@@ -7,6 +7,7 @@ import {
   UNITS,
   backOf,
   canBombard,
+  cardDef,
   canDeployAt,
   costOf,
   emptyBoard,
@@ -16,7 +17,14 @@ import {
   moveSlots,
   reachableSlots,
 } from "./cards";
-import { BLITZ } from "../deck/presets";
+import { RATTLE_RUSH } from "../deck/presets";
+import {
+  gunDamage,
+  hasTrait,
+  hitDamage,
+  isHotStart,
+  majorityFaction,
+} from "./factions";
 import { mulberry32, shuffle } from "./rng";
 import type {
   Action,
@@ -25,6 +33,7 @@ import type {
   BattleState,
   Card,
   CardId,
+  FactionId,
   Lane,
   Mech,
   OrderId,
@@ -44,14 +53,35 @@ import {
 } from "./view";
 
 export interface NewBattleOptions {
-  /** Each side's deck; the Blitz preset when left out. */
+  /** Each side's deck; the Rattle Rush preset when left out. */
   decks?: Partial<Record<Side, readonly CardId[]>>;
+  /**
+   * Each side's faction, for its trait (null: none). Left out, it is the
+   * faction most of the side's deck belongs to.
+   */
+  factions?: Partial<Record<Side, FactionId | null>>;
+  /**
+   * Each side's Walker hull, `RULES.walkerHull` when left out: a
+   * commander's visible handicap or edge (0.14.0), shown on its hull bar.
+   */
+  walkerHull?: Partial<Record<Side, number>>;
 }
 
-function newSide(deck: Card[]): SideState {
+/** The faction most of a deck's cards come from (Neutral left out). */
+export function deckFaction(cards: readonly CardId[]): FactionId | null {
+  return majorityFaction(cards.map((id) => cardDef(id).faction));
+}
+
+function newSide(
+  deck: Card[],
+  faction: FactionId | null,
+  hull: number
+): SideState {
   return {
-    walker: RULES.walkerHull,
-    walkerMax: RULES.walkerHull,
+    faction,
+    hotStartUsed: false,
+    walker: hull,
+    walkerMax: hull,
     power: 0,
     maxPower: 0,
     turnsTaken: 0,
@@ -79,8 +109,12 @@ export function newBattle(
   options: NewBattleOptions = {}
 ): BattleState {
   const random = mulberry32(seed);
-  const playerDeck = options.decks?.player ?? BLITZ.cards;
-  const enemyDeck = options.decks?.enemy ?? BLITZ.cards;
+  const playerDeck = options.decks?.player ?? RATTLE_RUSH.cards;
+  const enemyDeck = options.decks?.enemy ?? RATTLE_RUSH.cards;
+  const factionFor = (side: Side, deck: readonly CardId[]) => {
+    const chosen = options.factions?.[side];
+    return chosen === undefined ? deckFaction(deck) : chosen;
+  };
   const uids = shuffle(
     Array.from(
       { length: playerDeck.length + enemyDeck.length },
@@ -97,8 +131,16 @@ export function newBattle(
     active: "player",
     winner: null,
     sides: {
-      player: newSide(deal(playerDeck)),
-      enemy: newSide(deal(enemyDeck)),
+      player: newSide(
+        deal(playerDeck),
+        factionFor("player", playerDeck),
+        options.walkerHull?.player ?? RULES.walkerHull
+      ),
+      enemy: newSide(
+        deal(enemyDeck),
+        factionFor("enemy", enemyDeck),
+        options.walkerHull?.enemy ?? RULES.walkerHull
+      ),
     },
   };
   const ignored: BattleEvent[] = [];
@@ -165,11 +207,13 @@ function startTurn(
   );
   s.power = s.maxPower;
   s.gunUsed = false;
+  s.hotStartUsed = false;
   for (const mech of s.board) {
     if (mech) {
       mech.deployedThisTurn = false;
       mech.hasAttacked = false;
       mech.hasMoved = false;
+      mech.hitThisTurn = false;
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
@@ -216,6 +260,7 @@ function faceUp(seen: SeenMech | null): Mech | null {
  * - EMP: a revealed enemy mech that can fire and isn't jammed already.
  * - Field Repair: a damaged mech of yours, or your damaged Walker.
  * - Overcharge: a ready mech of yours not already overcharged.
+ * - Flare: an enemy slot that isn't face-up.
  */
 export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
   const me = view.sides[view.me];
@@ -250,6 +295,13 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
         ...mechs(me.board, damaged),
         ...(me.walker < me.walkerMax ? [{ kind: "walker" as const }] : []),
       ];
+    case "enemySlot":
+      // A face-down card, or a slot that looks empty (an unseen Stalker
+      // may stand there).
+      return SLOTS.filter((slot) => !faceUp(foe[slot])).map((slot) => ({
+        kind: "mech" as const,
+        slot,
+      }));
   }
 }
 
@@ -369,13 +421,16 @@ function hitMech(
   const mech = state.sides[side].board[slot];
   if (!mech) return false;
   reveal(side, slot, mech, events);
+  mech.hitThisTurn = true;
+  // Dug In (Brass): a front-row mech takes a little less.
+  const dealt = hitDamage(state.sides[side].faction, slot, damage);
   // A Decoy is a hologram: any hit pops it.
-  mech.hull = UNITS[mech.unit].pattern ? mech.hull - damage : 0;
+  mech.hull = UNITS[mech.unit].pattern ? mech.hull - dealt : 0;
   events.push({
     type: "hit",
     side,
     slot,
-    damage,
+    damage: dealt,
     hull: Math.max(0, mech.hull),
   });
   if (mech.hull > 0) return false;
@@ -574,6 +629,13 @@ function playOrder(
       if (mech) mech.jammed = true;
       return;
     }
+    case "flare": {
+      // Lights the slot: a face-down card there, or an unseen Stalker.
+      if (target.kind !== "mech") return;
+      const mech = theirs[target.slot];
+      if (mech) reveal(foe, target.slot, mech, events);
+      return;
+    }
     case "overcharge": {
       if (target.kind !== "mech") return;
       const mech = me.board[target.slot];
@@ -602,6 +664,20 @@ function playOrder(
 }
 
 /**
+ * Fade (the Quiet): as `side`'s turn ends, each of its face-up mechs that
+ * wasn't hit this turn goes face-down again (a Stalker or a Shade unseen).
+ * Only mechs the opponent has seen flip, so the events tell them nothing
+ * new.
+ */
+function fade(state: BattleState, side: Side, events: BattleEvent[]): void {
+  state.sides[side].board.forEach((mech, i) => {
+    if (!mech || !mech.revealed || mech.hitThisTurn) return;
+    mech.revealed = false;
+    events.push({ type: "fade", side, slot: i as SlotIndex, uid: mech.uid });
+  });
+}
+
+/**
  * Plays `action` for the side to move. Pure: returns a new state and the
  * events to animate. Throws on an illegal action.
  */
@@ -622,6 +698,10 @@ export function apply(state: BattleState, action: Action): ApplyResult {
       const unit = card.unit as Mech["unit"];
       const def = UNITS[unit];
       me.power -= def.cost;
+      // Hot Start (Rattlers): the turn's first cheap mech may attack at
+      // once. It still can't take a Legs step till its next turn.
+      const isHot = isHotStart(me.faction, me.hotStartUsed, def.cost);
+      if (isHot) me.hotStartUsed = true;
       me.board[action.slot] = {
         uid: card.uid,
         unit,
@@ -629,11 +709,12 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         maxHull: def.hull,
         hull: def.hull,
         revealed: false,
-        deployedThisTurn: true,
+        deployedThisTurn: !isHot,
         hasAttacked: false,
-        hasMoved: false,
+        hasMoved: isHot,
         jammed: false,
         boost: 0,
+        hitThisTurn: false,
       };
       events.push({ type: "deploy", side, slot: action.slot, uid: card.uid });
       scanLane(next, side, action.slot, events);
@@ -662,7 +743,8 @@ export function apply(state: BattleState, action: Action): ApplyResult {
     }
     case "gun": {
       me.gunUsed = true;
-      const damage = RULES.gunDamage;
+      // Watchtower (Overwatch): the gun hits harder.
+      const damage = gunDamage(me.faction);
       events.push({
         type: "attack",
         side,
@@ -686,6 +768,7 @@ export function apply(state: BattleState, action: Action): ApplyResult {
           mech.boost = 0;
         }
       }
+      if (hasTrait(me.faction, "fade")) fade(next, side, events);
       if (foe === "player") next.round += 1;
       startTurn(next, foe, events, true);
       break;

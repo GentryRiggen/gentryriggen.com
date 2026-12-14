@@ -105,7 +105,7 @@ function Cell({ cell, side }: CellProps) {
           }`}
         />
       ) : "cost" in cell ? (
-        <CardBack cost={cell.cost} />
+        <CardBack cost={cell.cost} faction="quiet" />
       ) : (
         <MechCard unit={cell.unit} lane={1} isEnemy={side === "enemy"} />
       )}

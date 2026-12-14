@@ -1,4 +1,5 @@
 import { PRESET_DECKS } from "../../deck/presets";
+import { ORDER_IDS } from "../cards";
 import { apply, newBattle } from "../engine";
 import { aiBot, playGame, randomBot } from "../testing/bots";
 import type { BattleState, CardId } from "../types";
@@ -75,16 +76,16 @@ describe("Hardpoint bot-vs-bot sim", () => {
   });
 
   it("the AI plays every order and steps its Striders", () => {
-    // Every order and the Strider, in one (not deck-legal) list.
+    // Every order, the Strider and every newer mech, in one (not
+    // deck-legal) list.
     const deck: CardId[] = [
-      "scout",
       "scout",
       "strider",
       "strider",
       "scan",
       "overcharge",
       "emp",
-      "brawler",
+      "flare",
       "brawler",
       "fieldRepair",
       "lancer",
@@ -92,6 +93,11 @@ describe("Hardpoint bot-vs-bot sim", () => {
       "artillery",
       "spotter",
       "stalker",
+      "militia",
+      "bulwark",
+      "mortar",
+      "shade",
+      "picket",
     ];
     const played = new Map<string, number>();
     let steps = 0;
@@ -115,7 +121,7 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `Orders played per game: ${perGame}; Strider steps per game ${(steps / GAMES).toFixed(2)}`
     );
-    expect(played.size).toBe(5);
+    expect([...played.keys()].sort()).toEqual([...ORDER_IDS].sort());
     expect(steps).toBeGreaterThan(0);
   });
 });

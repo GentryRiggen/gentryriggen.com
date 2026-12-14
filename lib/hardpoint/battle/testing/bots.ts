@@ -1,3 +1,5 @@
+import type { Commander } from "../../commander/commanders";
+import { commanderMove } from "../../match";
 import { chooseAction } from "../ai";
 import { apply, legalActions } from "../engine";
 import { mulberry32 } from "../rng";
@@ -37,4 +39,9 @@ export function playGame(
     steps += 1;
   }
   return { winner: s.winner, rounds: s.round, state: s };
+}
+
+/** A commander at their own sharpness (lib/hardpoint/match.ts). */
+export function commanderBot(commander: Commander): Bot {
+  return (state) => commanderMove(state, commander);
 }

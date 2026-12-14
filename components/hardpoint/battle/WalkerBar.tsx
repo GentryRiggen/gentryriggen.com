@@ -6,6 +6,8 @@ import type { Preview } from "./targeting";
 
 interface WalkerBarProps {
   label: string;
+  /** A shorter name for a phone ("You"), where the bar is narrow. */
+  shortLabel?: string;
   hull: number;
   max: number;
   isEnemy: boolean;
@@ -20,6 +22,17 @@ interface WalkerBarProps {
   testId: string;
   /** The Walker's gun chip; left out for a bar with no gun (the guide). */
   gun?: GunState;
+  /** What the gun hits for (Watchtower makes it 2). */
+  gunDamage?: number;
+  /**
+   * The side's trait badge: a tab on the bar's top edge, outside the bar's
+   * own button so each takes its own taps.
+   */
+  trait?: React.ReactNode;
+  /** The trait's panel, hanging off the bar (when open). */
+  panel?: React.ReactNode;
+  /** A small decorative face at the bar's left (your leader). */
+  portrait?: React.ReactNode;
 }
 
 /**
@@ -31,13 +44,14 @@ interface WalkerBarProps {
  */
 export type GunState = "available" | "armed" | "used" | "fired";
 
-const GUN_CHIP: Record<GunState, { text: string; className: string }> = {
+const GUN_CHIP: Record<GunState, { text: string | null; className: string }> = {
+  /** `null`: the gun's damage. */
   available: {
-    text: `${RULES.gunDamage} dmg`,
+    text: null,
     className: "border-[#7c4204] bg-[#0b0f14]/60 text-[#ffc145]",
   },
   armed: {
-    text: `${RULES.gunDamage} dmg`,
+    text: null,
     className: "border-[#7dd3fc] bg-[#0b2130] text-[#7dd3fc]",
   },
   used: {
@@ -59,10 +73,11 @@ const GUN_WORDS: Record<GunState, string> = {
 
 interface GunChipProps {
   state: GunState;
+  damage: number;
   testId: string;
 }
 
-function GunChip({ state, testId }: GunChipProps) {
+function GunChip({ state, damage, testId }: GunChipProps) {
   const chip = GUN_CHIP[state];
   return (
     <span
@@ -79,7 +94,7 @@ function GunChip({ state, testId }: GunChipProps) {
         </span>
         Gun
       </span>
-      <span>{chip.text}</span>
+      <span>{chip.text ?? `${damage} dmg`}</span>
     </span>
   );
 }
@@ -118,6 +133,7 @@ export function hullWidth(percent: number): string {
 /** A Command Walker's hull bar. The enemy's is a bombard target. */
 export default function WalkerBar({
   label,
+  shortLabel,
   hull,
   max,
   isEnemy,
@@ -130,8 +146,25 @@ export default function WalkerBar({
   placeRef,
   testId,
   gun,
+  gunDamage = RULES.gunDamage,
+  trait,
+  panel,
+  portrait,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
+  /** A Walker smaller than the standard one (an easy commander's). */
+  const isShort = max < RULES.walkerHull;
+  const count = (
+    <span
+      className={`${DISPLAY} shrink-0 text-base leading-none font-bold text-[#e6edf0]`}
+    >
+      {hull}
+      <span className="text-xs opacity-60">/{max}</span>
+    </span>
+  );
+  const trackWidth = isShort
+    ? hullWidth((max / RULES.walkerHull) * 100)
+    : "w-full";
   const isHit = fx.some((f) => f.kind === "hit");
   /** Its gun just fired: a sky-blue glow, like the tracer. */
   const isFiring = fx.some((f) => f.kind === "fire");
@@ -144,56 +177,89 @@ export default function WalkerBar({
         ? "bg-gradient-to-r from-[#c2410c] to-[#f97316]"
         : "bg-gradient-to-r from-[#7f1d1d] to-[#dc2626]";
   return (
-    <button
-      ref={placeRef}
-      type="button"
-      data-testid={testId}
-      aria-label={`${label}: ${hull} of ${max} hull${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
-      onClick={(event) => {
-        event.stopPropagation();
-        onTap();
-      }}
-      className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl border-2 bg-[#1a232d] px-3 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-        isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
-      } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
-        isDimmed ? "opacity-50" : ""
-      } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
-    >
-      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-        <span
-          className={`${DISPLAY} truncate text-xs font-bold tracking-wide uppercase ${
-            isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
-          }`}
-        >
-          {label}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="block h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60">
+    <div className="relative flex min-w-0 flex-1">
+      <button
+        ref={placeRef}
+        type="button"
+        data-testid={testId}
+        aria-label={`${label}: ${hull} of ${max} hull${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          onTap();
+        }}
+        className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl border-2 bg-[#1a232d] text-left ${portrait ? "pr-2.5 pl-1.5" : "px-2.5"} transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+          isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
+        } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
+          isDimmed ? "opacity-50" : ""
+        } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
+      >
+        {portrait}
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+          {/* The name gets the whole first row (the enemy's surname is
+              never squeezed); your own short label shares it with the
+              number so your track runs the full width. */}
+          <span className="flex min-w-0 items-baseline justify-between gap-1.5">
             <span
-              className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
-            />
+              className={`${DISPLAY} min-w-0 truncate text-xs font-bold tracking-wide uppercase ${
+                isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
+              }`}
+            >
+              {shortLabel ? (
+                <>
+                  <span className="hidden min-[400px]:inline sm:hidden">
+                    {shortLabel}
+                  </span>
+                  <span className="hidden sm:inline">{label}</span>
+                </>
+              ) : (
+                label
+              )}
+            </span>
+            {!isEnemy && count}
           </span>
-          <span
-            className={`${DISPLAY} shrink-0 text-base leading-none font-bold text-[#e6edf0]`}
-          >
-            {hull}
-            <span className="text-xs opacity-60">/{max}</span>
+          {/* A smaller Walker's track is shorter: the handicap shows as the
+              dashed stretch a full Walker would have. */}
+          <span className="flex h-3 items-center gap-1.5">
+            <span className="flex h-full min-w-0 flex-1 items-center">
+              <span
+                data-testid={`${testId}-track`}
+                className={`block h-full overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60 ${trackWidth}`}
+              >
+                <span
+                  className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
+                />
+              </span>
+              {isShort && (
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 block h-[3px] min-w-0 flex-1 border-t border-dashed border-[#e6edf0]/25"
+                />
+              )}
+            </span>
+            {isEnemy && count}
           </span>
         </span>
-      </span>
-      {gun && <GunChip state={gun} testId={`${testId}-gun`} />}
-      {preview && (
-        <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">
-          <span
-            className={`${DISPLAY} text-2xl font-bold drop-shadow-[0_2px_0_#000] ${
-              preview.tone === "heal" ? "text-[#86efac]" : "text-[#fca5a5]"
-            }`}
-          >
-            {preview.main}
+        {gun && (
+          <GunChip state={gun} damage={gunDamage} testId={`${testId}-gun`} />
+        )}
+        {preview && (
+          <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">
+            <span
+              className={`${DISPLAY} text-2xl font-bold drop-shadow-[0_2px_0_#000] ${
+                preview.tone === "heal" ? "text-[#86efac]" : "text-[#fca5a5]"
+              }`}
+            >
+              {preview.main}
+            </span>
           </span>
-        </span>
+        )}
+        <FxLayer fx={fx} />
+      </button>
+      {panel}
+      {trait && (
+        // A tab on the bar's top edge, so the name and hull keep their room.
+        <span className="absolute -top-2 right-2 z-10 flex">{trait}</span>
       )}
-      <FxLayer fx={fx} />
-    </button>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
-import { BLITZ, GHOST_OPS, VANGUARD } from "@/lib/hardpoint/deck/presets";
+import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
 import { SAVE_KEY, emptySave } from "@/lib/hardpoint/save";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
@@ -79,10 +79,11 @@ describe("Hardpoint battles", () => {
     expect(screen.getByTestId("hp-fight")).toHaveTextContent(
       "Pick an opponent"
     );
-    // Blitz needs Siege, which a new player hasn't unlocked yet.
-    expect(screen.getByTestId("hp-setup-deck-2")).toBeDisabled();
-    expect(screen.getByTestId("hp-setup-deck-2")).toHaveTextContent(
-      "Locked · Sergeant"
+    // Every starter deck is ready, each in its faction.
+    expect(screen.getByTestId("hp-setup-deck-2")).not.toBeDisabled();
+    expect(screen.getByTestId("hp-setup-deck-1")).toHaveAttribute(
+      "data-faction",
+      "brass"
     );
     fireEvent.click(screen.getByTestId("hp-setup-deck-1"));
     fireEvent.click(screen.getByTestId("hp-setup-foe-harrow"));
@@ -97,10 +98,48 @@ describe("Hardpoint battles", () => {
       slot: 1,
       mode: "practice",
     });
-    expect(match.decks.player).toEqual(GHOST_OPS.cards);
+    expect(match.decks.player).toEqual(IRON_LINE.cards);
+    expect(match.battle.sides.player.faction).toBe("brass");
+    expect(match.battle.sides.enemy.faction).toBe("overwatch");
     expect(match.battle.sides.player.walker).toBe(20);
     expect(match.battle.sides.enemy.walker).toBe(20);
     expect(stored().selectedDeck).toBe(1);
+  });
+
+  it("Practice lists the commanders, then the leaders, each with their faction", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-battle-open"));
+    const commanders = screen.getByTestId("hp-setup-commanders");
+    const leaders = screen.getByTestId("hp-setup-leaders");
+    for (const id of ["vane", "rattle", "wren", "pell"]) {
+      expect(leaders).toContainElement(
+        screen.getByTestId(`hp-setup-foe-${id}`)
+      );
+    }
+    expect(commanders).toContainElement(
+      screen.getByTestId("hp-setup-foe-brix")
+    );
+    expect(screen.getByTestId("hp-setup-foe-vane")).toHaveAttribute(
+      "data-faction",
+      "brass"
+    );
+    expect(screen.getByTestId("hp-setup-trait-vane")).toHaveTextContent(
+      "Dug In"
+    );
+    expect(screen.getByTestId("hp-setup-trait-pell")).toHaveTextContent(
+      "Watchtower"
+    );
+    // A smaller Walker is shown; a full one isn't mentioned.
+    expect(screen.getByTestId("hp-setup-hull-brix")).toHaveTextContent(
+      "Walker 14 hull"
+    );
+    expect(screen.queryByTestId("hp-setup-hull-vane")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-setup-foe-wren"));
+    expect(screen.getByTestId("hp-fight")).toHaveTextContent("Fight Wren");
+    fireEvent.click(screen.getByTestId("hp-fight"));
+    expect(stored().match.commander).toBe("wren");
+    expect(stored().match.battle.sides.enemy.faction).toBe("quiet");
   });
 
   it("a win is recorded for you, the commander and the deck; Play again", () => {
@@ -170,11 +209,22 @@ describe("Hardpoint battles", () => {
       decks: [
         {
           name: "Short",
-          cards: BLITZ.cards.slice(0, 10),
+          faction: "rattlers",
+          cards: RATTLE_RUSH.cards.slice(0, 10),
           record: { won: 0, lost: 0 },
         },
-        { name: "Good", cards: VANGUARD.cards, record: { won: 0, lost: 0 } },
-        { name: "Also short", cards: [], record: { won: 0, lost: 0 } },
+        {
+          name: "Good",
+          faction: "brass",
+          cards: IRON_LINE.cards,
+          record: { won: 0, lost: 0 },
+        },
+        {
+          name: "Also short",
+          faction: "quiet",
+          cards: [],
+          record: { won: 0, lost: 0 },
+        },
       ],
       selectedDeck: 0,
     });
@@ -211,8 +261,11 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
       "Sergeant Brix"
     );
-    expect(screen.getByTestId("hp-next-unlock")).toHaveTextContent(
-      "Siege cards unlock at Sergeant."
+    expect(screen.getByTestId("hp-rank-foe-faction")).toHaveTextContent(
+      "Red Rattlers"
+    );
+    expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
+      "Walker 14 hull"
     );
     fireEvent.click(screen.getByTestId("hp-rank-fight"));
     fireEvent.click(screen.getByTestId("hp-entrance"));
@@ -230,7 +283,7 @@ describe("Hardpoint ranked", () => {
     );
   });
 
-  it("a promotion to Sergeant unlocks Siege and brings Rook", () => {
+  it("a promotion to Sergeant brings Rook", () => {
     seenGuide();
     render(<Hardpoint />);
     act(() => hooks().setRanked({ rank: 2, stars: 3 }));
@@ -244,12 +297,14 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
       "Promoted!"
     );
-    expect(screen.getByTestId("hp-unlocked-siege")).toBeInTheDocument();
-    expect(stored().ranked.doctrines).toEqual(["assault", "shadow", "siege"]);
+    expect(screen.getByTestId("hp-rank-result-next")).toHaveTextContent(
+      "Major Rook"
+    );
     fireEvent.click(screen.getByTestId("hp-rank-result-done"));
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent("Major Rook");
-    // Blitz can play now.
-    expect(screen.getByTestId("hp-setup-deck-2")).not.toBeDisabled();
+    expect(screen.getByTestId("hp-rank-foe-faction")).toHaveTextContent(
+      "Brass Legion"
+    );
   });
 
   it("a loss on no stars demotes, soberly", () => {

@@ -93,6 +93,8 @@ export function noticeLine(notice: SaveNotice): string {
       return "Part of your save couldn't be read, so it was repaired.";
     case "decksReset":
       return "Part of your save couldn't be read, so it was repaired. Your decks were reset.";
+    case "factions":
+      return "Your decks joined factions. Each deck moved to the faction most of its cards belong to; cards from other factions were swapped for that faction's starter cards.";
     case "retired":
       return "Runs are retired: build your own deck now. Your stats are kept.";
     case "unsaved":

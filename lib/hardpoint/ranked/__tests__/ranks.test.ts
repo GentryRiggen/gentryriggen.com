@@ -1,6 +1,6 @@
 import { COMMANDER_IDS } from "../../commander/commanders";
-import { BLITZ, GHOST_OPS, VANGUARD } from "../../deck/presets";
-import { canAdd, deckProblems, isDeckValid } from "../../deck/rules";
+import { PRESET_DECKS } from "../../deck/presets";
+import { isDeckValid } from "../../deck/rules";
 import {
   RANK,
   RANKS,
@@ -8,7 +8,6 @@ import {
   type RankHistory,
   type RankedState,
   applyResult,
-  doctrinesAt,
   floorOf,
   newRanked,
   opponentFor,
@@ -203,27 +202,19 @@ describe("a ranked loss", () => {
   });
 });
 
-describe("doctrine unlocks", () => {
-  it("start with Assault and Shadow; Siege opens at Sergeant", () => {
-    expect(newRanked().doctrines).toEqual(["assault", "shadow"]);
-    expect(doctrinesAt(RANK.corporal)).toEqual(["assault", "shadow"]);
-    expect(doctrinesAt(RANK.sergeant)).toEqual(["assault", "shadow", "siege"]);
+describe("factions on the ladder (0.14.0)", () => {
+  it("are all open from the start: nothing unlocks as you climb", () => {
+    expect(newRanked()).not.toHaveProperty("doctrines");
     const out = win(at(RANK.corporal, 3));
-    expect(out.unlocked).toEqual(["siege"]);
-    expect(out.after.doctrines).toEqual(["assault", "shadow", "siege"]);
-    expect(win(out.after).unlocked).toEqual([]);
+    expect(out.isPromoted).toBe(true);
+    expect(out).not.toHaveProperty("unlocked");
+    expect(out.after).not.toHaveProperty("doctrines");
   });
 
-  it("let a new player play the starter decks, and Blitz waits", () => {
-    const open = newRanked().doctrines;
-    expect(isDeckValid(VANGUARD.cards, open)).toBe(true);
-    expect(isDeckValid(GHOST_OPS.cards, open)).toBe(true);
-    expect(deckProblems(BLITZ.cards, open)).toEqual([
-      "Siege unlocks at Sergeant",
-    ]);
-    expect(canAdd([], "artillery", open)).toBe(false);
-    expect(canAdd([], "stalker", open)).toBe(true);
-    expect(canAdd([], "brawler", open)).toBe(true);
+  it("let a new player play every starter deck", () => {
+    for (const preset of PRESET_DECKS) {
+      expect(isDeckValid(preset.cards, preset.faction)).toBe(true);
+    }
   });
 });
 
@@ -236,15 +227,13 @@ describe("a player from before ranked", () => {
     hasBeatenKessra: false,
     legacyBestRow: null,
   };
-  const ALL = ["assault", "shadow", "siege"];
-
   it("with nothing played starts like a new player", () => {
     expect(startingRanked(none)).toEqual(newRanked());
   });
 
-  it("who played but never won is a Recruit with every doctrine", () => {
+  it("who played but never won is a Recruit", () => {
     const s = startingRanked({ ...none, losses: 3 });
-    expect(s).toMatchObject({ rank: RANK.recruit, doctrines: ALL });
+    expect(s).toEqual(newRanked());
   });
 
   it("with any win starts at Private", () => {
@@ -264,7 +253,10 @@ describe("a player from before ranked", () => {
       runsStarted: 5,
       legacyBestRow: { won: false, rows: 6, battlesWon: 5 },
     });
-    expect(reached).toMatchObject({ rank: RANK.lieutenant, doctrines: ALL });
+    expect(reached).toMatchObject({
+      rank: RANK.lieutenant,
+      bestRank: RANK.lieutenant,
+    });
     expect(
       startingRanked({ ...none, wins: 4, hasBeatenKessra: true }).rank
     ).toBe(RANK.lieutenant);

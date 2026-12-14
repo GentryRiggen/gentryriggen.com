@@ -1,106 +1,96 @@
 import { ORDERS } from "@/lib/hardpoint/battle/cards";
-import type { OrderId } from "@/lib/hardpoint/battle/types";
+import type { CardFaction, OrderId, Side } from "@/lib/hardpoint/battle/types";
+import { CostGem } from "../faction/CardParts";
 import { DISPLAY } from "../styles";
+import CardFrame, { ArtWindow, Nameplate } from "./CardFrame";
 import type { CardSize } from "./MechCard";
 import OrderArt from "./OrderArt";
 
 interface OrderCardProps {
   order: OrderId;
-  /** Played by the enemy: a red frame. */
+  /** Played by the enemy. */
   isEnemy?: boolean;
+  /** Whose card the outer ring says it is (null: no ring). */
+  owner?: Side | null;
   size?: CardSize;
-  /** The whole rule under a smaller icon (a played order, for reading). */
-  showRule?: boolean;
+  /** The faction whose frame it wears (the card's own by default). */
+  faction?: CardFaction;
   className?: string;
 }
 
-const TAG = `${DISPLAY} bg-[#7dd3fc] font-bold tracking-wide text-[#0b0f14]`;
+/** ORDER, in sky blue: an order never reads as a mech. */
+const TAG = `${DISPLAY} rounded-[3px] bg-[#7dd3fc] font-bold tracking-wider text-[#0b0f14]`;
 
 /**
- * An order's card face. Dark where a mech card is light, with an ORDER tag
- * and no attack or hull, so it never reads as a mech.
+ * An order's card face in its faction's frame: an ORDER tag where a mech
+ * has its pattern, the icon in the window and no attack or hull.
  */
 export default function OrderCard({
   order,
   isEnemy = false,
+  owner,
   size = "hand",
-  showRule = false,
+  faction,
   className = "",
 }: OrderCardProps) {
   const def = ORDERS[order];
+  const look = faction ?? def.faction;
   const isHand = size === "hand";
   const isLarge = size === "large";
   return (
-    <div
-      data-testid={`hp-order-card-${order}`}
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-b from-[#2b3a47] to-[#121920] text-[#e6edf0] ${
-        isEnemy ? "border-[#b91c1c]" : "border-[#d97706]"
-      } ${className}`}
-    >
-      <div
-        className={`flex items-start justify-between gap-1 ${isLarge ? "p-2" : "p-1"}`}
-      >
-        <span
-          className={`${DISPLAY} shrink-0 rounded-md border border-[#ffc145]/40 bg-[#0b0f14] px-1 leading-tight font-bold text-[#ffc145] ${
-            isHand ? "text-[11px]" : isLarge ? "text-sm" : "text-xs"
-          }`}
-        >
-          ⚡{def.cost}
-        </span>
-        {!isHand && (
+    <CardFrame
+      faction={look}
+      owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
+      size={size}
+      className={className}
+      testId={`hp-order-card-${order}`}
+      header={
+        <>
+          <CostGem cost={def.cost} faction={look} size={size} />
+          {!isHand && !isLarge && (
+            <span
+              className={`${DISPLAY} min-w-0 flex-1 truncate text-center text-[11px] leading-tight font-bold tracking-tight`}
+            >
+              {def.name}
+            </span>
+          )}
           <span
             data-testid="hp-order-tag"
-            className={`${TAG} shrink-0 rounded px-1 leading-tight ${
-              isLarge ? "text-[10px] sm:text-[11px]" : "text-[9px]"
+            className={`${TAG} shrink-0 px-1 leading-tight ${
+              isHand
+                ? "text-[7px]"
+                : isLarge
+                  ? "text-[10px] sm:text-[11px]"
+                  : "text-[9px]"
             }`}
           >
             ORDER
           </span>
-        )}
-      </div>
-      {!isHand && (
-        <p
-          className={`${DISPLAY} truncate px-1 text-center leading-tight font-bold ${
-            isLarge ? "text-sm sm:text-base" : "text-[11px]"
-          }`}
-        >
-          {def.name}
-        </p>
-      )}
-      <OrderArt
-        order={order}
-        className={`mx-auto min-h-0 ${
-          showRule
-            ? "h-9 w-auto shrink-0"
-            : isHand
-              ? "w-[78%] flex-1"
-              : "w-[62%] flex-1 py-1"
-        }`}
-      />
-      {isHand && (
-        <p
-          className={`${DISPLAY} truncate px-1 pb-0.5 text-center text-[10px] leading-tight font-bold`}
-        >
-          {def.name}
-        </p>
-      )}
-      {!isHand && (
-        <p
-          className={`px-1.5 pb-2 text-center leading-tight text-[#7dd3fc] ${
-            showRule ? "text-[11px]" : "text-xs"
-          }`}
-        >
-          {showRule ? def.rule : def.blurb}
-        </p>
-      )}
-      {isHand && (
-        <span
-          data-testid="hp-order-tag"
-          className={`${TAG} block py-px text-center text-[8px] leading-tight`}
-        >
-          ORDER
-        </span>
-      )}
-    </div>
+        </>
+      }
+      footer={
+        isHand ? (
+          <Nameplate faction={look} name={def.name} />
+        ) : isLarge ? (
+          <>
+            <Nameplate faction={look} name={def.name} size="large" />
+            <p className="relative z-[1] shrink-0 px-1.5 py-1 text-center text-xs leading-tight text-[#e6edf0]/85 sm:text-sm">
+              {def.blurb}
+            </p>
+          </>
+        ) : (
+          <p className="relative z-[1] shrink-0 border-t border-black/40 px-1.5 py-1 text-center text-[11px] leading-tight text-[#e6edf0]/85">
+            {def.blurb}
+          </p>
+        )
+      }
+    >
+      <ArtWindow faction={look} size={size}>
+        <OrderArt
+          order={order}
+          className={`relative mx-auto h-full ${isHand ? "w-[84%]" : "w-[68%] py-1"}`}
+        />
+      </ArtWindow>
+    </CardFrame>
   );
 }

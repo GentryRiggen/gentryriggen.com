@@ -1,5 +1,12 @@
 import { UNITS } from "./cards";
-import type { BattleState, Card, Mech, Side, SideState } from "./types";
+import type {
+  BattleState,
+  Card,
+  FactionId,
+  Mech,
+  Side,
+  SideState,
+} from "./types";
 
 /**
  * A face-down enemy mech: only its cost and identity for animation show.
@@ -15,6 +22,10 @@ export interface HiddenMech {
 export type SeenMech = Mech | HiddenMech;
 
 export interface SideView {
+  /** Its faction, public to both sides (0.14.0): it names the trait. */
+  faction: FactionId | null;
+  /** Hot Start's free attack is spent this turn (public: it was seen). */
+  hotStartUsed: boolean;
   walker: number;
   walkerMax: number;
   power: number;
@@ -46,7 +57,10 @@ export function isHidden(mech: SeenMech): mech is HiddenMech {
   return "hidden" in mech;
 }
 
-/** A Stalker the opponent hasn't found: to them its slot is empty. */
+/**
+ * A Stalker (or a Shade) the opponent hasn't found: to them its slot is
+ * empty.
+ */
 export function isUnseen(mech: Mech): boolean {
   return UNITS[mech.unit].stealth && !mech.revealed;
 }
@@ -57,6 +71,8 @@ export function otherSide(side: Side): Side {
 
 function sideView(side: SideState, isMine: boolean): SideView {
   return {
+    faction: side.faction,
+    hotStartUsed: side.hotStartUsed,
     walker: side.walker,
     walkerMax: side.walkerMax,
     power: side.power,
@@ -85,8 +101,8 @@ function sideView(side: SideState, isMine: boolean): SideView {
 
 /**
  * Redacts `state` for `side`: the opponent's face-down mechs become cost
- * only, their unseen Stalkers become empty slots, the opponent's hand
- * becomes a count and both decks become counts. Played orders (the discard
+ * only (a mech that faded too), their unseen Stalkers become empty slots,
+ * the opponent's hand becomes a count and both decks become counts. Played orders (the discard
  * piles) are face-up for both. A face-up mech shows whether it is jammed
  * (an EMP is public); a face-down card never is (only a revealed mech can
  * be jammed).

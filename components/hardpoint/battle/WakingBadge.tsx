@@ -9,7 +9,7 @@ export default function WakingBadge({ testId }: WakingBadgeProps) {
   return (
     <span
       data-testid={testId}
-      className="pointer-events-none absolute top-[40%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border-2 border-[#7dd3fc] bg-[#0b141a]/90 px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)]"
+      className="pointer-events-none absolute top-[64%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border-2 border-[#7dd3fc] bg-[#0b141a]/90 px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)]"
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5">
         <circle

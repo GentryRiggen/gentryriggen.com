@@ -1,4 +1,3 @@
-import { DOCTRINE_NAMES } from "@/lib/hardpoint/battle/cards";
 import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import {
   RANKED_RULES,
@@ -14,6 +13,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import FactionBadge from "../faction/FactionBadge";
 import RankBadge from "./RankBadge";
 import StarRow from "./StarRow";
 
@@ -151,17 +151,14 @@ export default function RankResult({ outcome, onContinue }: RankResultProps) {
           size="large"
         />
         <p className="max-w-xs text-base text-[#e6edf0]/85">{words.line}</p>
-        {outcome.unlocked.map((d) => (
-          <p
-            key={d}
-            data-testid={`hp-unlocked-${d}`}
-            className={`${DISPLAY} hp-rise rounded-xl border-2 border-[#86efac]/60 bg-[#0d2416] px-4 py-2 text-base font-bold text-[#86efac] [animation-delay:600ms]`}
-          >
-            {DOCTRINE_NAMES[d]} unlocked: its cards are in the deck builder.
-          </p>
-        ))}
         {hasNewFoe && (
-          <p className="text-sm text-[#e6edf0]/70">Next up: {next.name}</p>
+          <p
+            data-testid="hp-rank-result-next"
+            className="flex flex-wrap items-center justify-center gap-1.5 text-sm text-[#e6edf0]/70"
+          >
+            Next up: {next.name}
+            <FactionBadge faction={next.faction} size="small" />
+          </p>
         )}
       </div>
       <button

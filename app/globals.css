@@ -11632,6 +11632,37 @@ button:focus-visible {
   }
 }
 
+/* Hardpoint 0.14: a Holo Decoy's projection wavers now and then (a soft
+   dip and a sideways glitch, not a blink) */
+@keyframes hp-holo {
+  0%,
+  86%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+  88% {
+    opacity: 0.55;
+    transform: translateX(0.8px);
+  }
+  90% {
+    opacity: 0.9;
+    transform: translateX(-0.6px);
+  }
+  92% {
+    opacity: 0.7;
+    transform: none;
+  }
+}
+.hp-holo {
+  animation: hp-holo 3.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-holo {
+    animation: none;
+  }
+}
+
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {
   0%,

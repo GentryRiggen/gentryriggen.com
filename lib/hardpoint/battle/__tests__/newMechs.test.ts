@@ -1,5 +1,5 @@
 import { chooseAction, predictAttack } from "../ai";
-import { UNITS, glyphCells, unitsCosting } from "../cards";
+import { UNITS, UNIT_IDS, glyphCells, unitsCosting } from "../cards";
 import { apply, isLegal, legalActions } from "../engine";
 import { battle, card, mech } from "../testing/fixtures";
 import type { Action, BattleState, SlotIndex } from "../types";
@@ -31,8 +31,13 @@ describe("Stalker", () => {
     });
   });
 
-  it("is never face-down: a cost-2 card back is a Spotter or a Strider", () => {
-    expect(unitsCosting(2)).toEqual(["spotter", "strider"]);
+  it("is never face-down: a cost-2 card back is any cost-2 mech but a Stalker", () => {
+    expect(unitsCosting(2)).toEqual(
+      UNIT_IDS.filter((id) => UNITS[id].cost === 2 && id !== "stalker")
+    );
+    expect(unitsCosting(2)).toEqual(
+      expect.arrayContaining(["spotter", "strider"])
+    );
   });
 
   it("hits either slot of its lane past a guard, and stays hidden after", () => {

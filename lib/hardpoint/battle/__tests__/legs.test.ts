@@ -185,8 +185,9 @@ describe("Legs: the AI", () => {
   });
 
   it("slides in front to guard a back-row mech", () => {
+    // A Scout too weak to destroy the Strider once it has stepped across.
     const s = enemyTurn(
-      { 1: mech("scout", { revealed: true }) },
+      { 1: mech("scout", { revealed: true, atk: UNITS.strider.hull - 1 }) },
       {
         0: mech("strider", { hasAttacked: true }),
         3: mech("decoy"),

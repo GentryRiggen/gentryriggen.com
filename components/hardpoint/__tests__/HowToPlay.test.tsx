@@ -42,15 +42,29 @@ describe("How to play", () => {
     expect(screen.queryByTestId("hp-howto")).toBeNull();
   });
 
-  it("explains the deck rules and the doctrines", () => {
+  it("explains the deck rules and the factions", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-howto-open"));
     fireEvent.click(screen.getByTestId("hp-howto-next"));
     const page = screen.getByTestId("hp-howto-page");
     expect(page).toHaveAttribute("data-panel", "decks");
-    expect(page).toHaveTextContent(/15 cards/);
-    expect(screen.getByTestId("hp-guide-doctrines")).toHaveTextContent(
-      /Shadow/
+    expect(page).toHaveTextContent(/15 cards, at most 2 of each/);
+    expect(page).toHaveTextContent(/one faction plus Neutral/);
+    expect(page).not.toHaveTextContent(/doctrine/i);
+    expect(screen.getByTestId("hp-guide-faction-brass")).toHaveTextContent(
+      /Dug In/
+    );
+    expect(screen.getByTestId("hp-guide-faction-brass")).toHaveTextContent(
+      /Bulwark/
+    );
+    expect(screen.getByTestId("hp-guide-faction-quiet")).toHaveTextContent(
+      /Fade/
+    );
+    expect(screen.getByTestId("hp-guide-faction-overwatch")).toHaveTextContent(
+      /Watchtower/
+    );
+    expect(screen.getByTestId("hp-guide-faction-neutral")).toHaveTextContent(
+      /Flare/
     );
   });
 

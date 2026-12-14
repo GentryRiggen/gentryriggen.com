@@ -1,5 +1,5 @@
 import { laneOf } from "@/lib/hardpoint/battle/cards";
-import type { Side, SlotIndex } from "@/lib/hardpoint/battle/types";
+import type { FactionId, Side, SlotIndex } from "@/lib/hardpoint/battle/types";
 import { type SeenMech, isHidden } from "@/lib/hardpoint/battle/view";
 import { DISPLAY } from "../styles";
 import CardBack from "./CardBack";
@@ -35,6 +35,8 @@ interface SlotProps {
   preview: Preview | null;
   /** An order aimed at this (empty-looking) slot: its name, not "Deploy". */
   targetLabel?: string | null;
+  /** The side's faction: a face-down card wears its back. */
+  faction?: FactionId | null;
   fx: Fx[];
   onTap: () => void;
   placeRef: (el: HTMLElement | null) => void;
@@ -71,6 +73,7 @@ export default function Slot({
   isSelected,
   preview,
   targetLabel = null,
+  faction = null,
   fx,
   onTap,
   placeRef,
@@ -78,6 +81,8 @@ export default function Slot({
   const isEnemy = side === "enemy";
   const isHit = fx.some((f) => f.kind === "hit");
   const isRevealing = fx.some((f) => f.kind === "reveal");
+  /** Fade turned it face-down: the same flip, the other way. */
+  const isFading = fx.some((f) => f.kind === "fade");
   const isDeploying = fx.some((f) => f.kind === "deploy");
   const isFiring = fx.some((f) => f.kind === "fire");
   const arrived = fx.find((f) => f.kind === "move");
@@ -134,7 +139,11 @@ export default function Slot({
           )}
         </span>
       ) : isHidden(mech) ? (
-        <CardBack cost={mech.cost} className={isDeploying ? "hp-pop" : slide} />
+        <CardBack
+          cost={mech.cost}
+          faction={faction}
+          className={isFading ? "hp-flip" : isDeploying ? "hp-pop" : slide}
+        />
       ) : (
         <MechCard
           unit={mech.unit}
@@ -143,7 +152,7 @@ export default function Slot({
           isEnemy={isEnemy}
           isCloaked={!isEnemy && !mech.revealed}
           isFound={mech.revealed}
-          className={`${isRevealing ? "hp-flip" : isDeploying ? "hp-pop" : slide} ${
+          className={`${isRevealing || isFading ? "hp-flip" : isDeploying ? "hp-pop" : slide} ${
             isSpent ? "brightness-75 grayscale-[60%]" : ""
           }`}
         />

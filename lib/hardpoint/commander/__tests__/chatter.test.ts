@@ -15,7 +15,7 @@ import {
   victoryLine,
 } from "../chatter";
 import { COMMANDER_VOICES, TRIGGERS } from "../commanderLines";
-import { COMMANDERS } from "../commanders";
+import { LEADERS, OPPONENTS } from "../commanders";
 
 const words = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
@@ -37,13 +37,16 @@ function state(patch: (s: BattleState) => void = () => {}): BattleState {
 }
 
 describe("commander lines", () => {
-  it("has a voice for every commander", () => {
+  it("has a voice for every commander and every faction leader", () => {
     expect(Object.keys(COMMANDER_VOICES).sort()).toEqual(
-      COMMANDERS.map((c) => c.id).sort()
+      OPPONENTS.map((c) => c.id).sort()
     );
+    for (const leader of LEADERS) {
+      expect(COMMANDER_VOICES[leader.id]).toBeDefined();
+    }
   });
 
-  it.each(COMMANDERS.map((c) => [c.id]))(
+  it.each(OPPONENTS.map((c) => [c.id]))(
     "%s has 3+ distinct short lines for every trigger",
     (id) => {
       const voice = COMMANDER_VOICES[id];
@@ -63,7 +66,7 @@ describe("commander lines", () => {
   );
 
   it("enters with one of their intro lines", () => {
-    for (const commander of COMMANDERS) {
+    for (const commander of OPPONENTS) {
       expect(COMMANDER_VOICES[commander.id].lines.intro).toContain(
         introLine(commander, 7)
       );
@@ -82,7 +85,7 @@ describe("commander lines", () => {
 
 describe("picking a line", () => {
   it("is the same for the same battle, round and trigger", () => {
-    for (const c of COMMANDERS) {
+    for (const c of OPPONENTS) {
       for (const trigger of TRIGGERS) {
         expect(lineFor(c.id, trigger, 1234, 3)).toBe(
           lineFor(c.id, trigger, 1234, 3)
@@ -156,6 +159,13 @@ describe("what a commander reacts to", () => {
         state()
       )
     ).toEqual([]);
+    // A Shade hides the same way (0.14.0).
+    expect(
+      triggersFor(
+        [{ type: "reveal", side: "enemy", slot: 1, unit: "shade" }],
+        state()
+      )
+    ).toEqual(["stalkerRevealed"]);
   });
 
   it("raises a low Walker once a battle, ahead of everything", () => {

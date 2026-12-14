@@ -13,8 +13,8 @@ interface PatternGlyphProps {
 const CELL = {
   hit: "bg-[#ea580c]",
   maybe: "border-[1.5px] border-[#ea580c] bg-[#fdba74]/40",
-  seen: "bg-[#0284c7]",
-  none: "bg-[#1a2028]/25",
+  seen: "bg-[#38bdf8]",
+  none: "bg-[#e6edf0]/15",
 } as const;
 
 /**
@@ -36,7 +36,7 @@ export default function PatternGlyph({
   return (
     <span
       aria-hidden="true"
-      className={`grid grid-cols-3 gap-[2px] rounded-[3px] bg-[#1a2028]/10 p-[2px] ring-1 ring-[#1a2028]/20 ${className}`}
+      className={`grid grid-cols-3 gap-[2px] rounded-[3px] bg-[#0b0f14]/85 p-[2px] ring-1 ring-black/40 ${className}`}
     >
       {rows.flat().map((cell, i) => (
         <span key={i} className={`aspect-square rounded-[1px] ${CELL[cell]}`} />

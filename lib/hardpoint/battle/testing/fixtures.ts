@@ -4,6 +4,7 @@ import type {
   BattleState,
   Card,
   CardId,
+  FactionId,
   Mech,
   Side,
   SlotIndex,
@@ -26,6 +27,7 @@ export function mech(unit: UnitId, overrides: Partial<Mech> = {}): Mech {
     hasMoved: false,
     jammed: false,
     boost: 0,
+    hitThisTurn: false,
     ...overrides,
   };
 }
@@ -39,14 +41,17 @@ type Layout = Partial<Record<SlotIndex, Mech>>;
 
 /**
  * A battle on the player's turn with power to spare and the given boards
- * (slots not listed are empty).
+ * (slots not listed are empty). No factions, so no traits, unless given.
  */
 export function battle(
   player: Layout = {},
   enemy: Layout = {},
-  active: Side = "player"
+  active: Side = "player",
+  factions: Partial<Record<Side, FactionId | null>> = {}
 ): BattleState {
-  const state = newBattle(42);
+  const state = newBattle(42, {
+    factions: { player: null, enemy: null, ...factions },
+  });
   state.active = active;
   for (const [side, layout] of [
     ["player", player],

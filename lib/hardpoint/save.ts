@@ -7,11 +7,13 @@
  * is backed up first.
  */
 
-import { UNIT_IDS } from "./battle/cards";
+import { DECK_RULES, UNIT_IDS, factionOf, isInPool } from "./battle/cards";
+import { isFactionId, majorityFaction } from "./battle/factions";
 import type {
   BattleState,
   Card,
-  Doctrine,
+  CardId,
+  FactionId,
   Mech,
   Side,
   SideState,
@@ -22,15 +24,14 @@ import {
   type CommanderId,
   isCommanderId,
 } from "./commander/commanders";
-import { STARTER_DECKS } from "./deck/presets";
-import { type DeckList, isCardId } from "./deck/rules";
+import { STARTER_BY_FACTION, STARTER_DECKS } from "./deck/presets";
+import { type DeckList, copiesOf, isCardId } from "./deck/rules";
 import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
 import {
   RANKED_RULES,
   type RankHistory,
   type RankedState,
   TOP_RANK,
-  doctrinesAt,
   startingRanked,
 } from "./ranked/ranks";
 
@@ -53,8 +54,13 @@ export const SAVE_KEY = "hardpoint:v1";
  *   progress says whether it is ranked or practice (`match.mode`). A
  *   schema 6 or older save starts on the ladder from its history
  *   (`startingRanked`); its battle in progress is practice.
+ * - 8: 0.14.0, factions replace doctrines: each deck slot has a `faction`,
+ *   the ladder forgets its doctrines, and a battle's sides carry their
+ *   faction (`faction`, `hotStartUsed`; a mech's `hitThisTurn`). A schema
+ *   7 or older deck joins its majority faction (`joinFaction`) with a
+ *   title notice; a battle in progress plays on without traits.
  */
-export const SAVE_SCHEMA = 7;
+export const SAVE_SCHEMA = 8;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -83,6 +89,8 @@ export interface Settings {
 /** One of your three decks: a short name (never leaves the device). */
 export interface DeckSlot {
   name: string;
+  /** Its faction (0.14.0): the cards must come from its pool or Neutral. */
+  faction: FactionId;
   cards: DeckList;
   /** Battles fought with this slot. */
   record: WinLoss;
@@ -130,7 +138,12 @@ export interface SaveData {
 /** The preset deck for slot `i`. */
 export function presetSlot(i: number): DeckSlot {
   const preset = STARTER_DECKS[i % STARTER_DECKS.length];
-  return { name: preset.name, cards: [...preset.cards], record: NO_RECORD };
+  return {
+    name: preset.name,
+    faction: preset.faction,
+    cards: [...preset.cards],
+    record: NO_RECORD,
+  };
 }
 
 function noRecords(): Record<CommanderId, WinLoss> {
@@ -218,7 +231,8 @@ function parseMech(v: unknown): Mech | null {
     typeof v.hasAttacked !== "boolean" ||
     typeof v.hasMoved !== "boolean" ||
     typeof v.jammed !== "boolean" ||
-    !isInt(v.boost, 0, 99)
+    !isInt(v.boost, 0, 99) ||
+    !(v.hitThisTurn === undefined || typeof v.hitThisTurn === "boolean")
   ) {
     return null;
   }
@@ -234,6 +248,8 @@ function parseMech(v: unknown): Mech | null {
     hasMoved: v.hasMoved,
     jammed: v.jammed,
     boost: v.boost,
+    // Before 0.14.0 nothing read it.
+    hitThisTurn: v.hitThisTurn === true,
   };
 }
 
@@ -249,7 +265,9 @@ function parseSide(v: unknown): SideState | null {
     !isInt(v.lost, 0, BIG) ||
     typeof v.gunUsed !== "boolean" ||
     !Array.isArray(v.board) ||
-    v.board.length !== 6
+    v.board.length !== 6 ||
+    !(v.faction == null || isFactionId(v.faction)) ||
+    !(v.hotStartUsed === undefined || typeof v.hotStartUsed === "boolean")
   ) {
     return null;
   }
@@ -267,6 +285,9 @@ function parseSide(v: unknown): SideState | null {
     return null;
   }
   return {
+    // A battle begun before 0.14.0 has no factions: it plays without traits.
+    faction: isFactionId(v.faction) ? v.faction : null,
+    hotStartUsed: v.hotStartUsed === true,
     walker: v.walker,
     walkerMax: v.walkerMax,
     power: v.power,
@@ -350,15 +371,68 @@ export function cleanDeckName(name: string, fallback: string): string {
   return clean || fallback;
 }
 
-/** One stored deck slot, or null if it can't be read. */
-function parseDeckSlot(v: unknown, i: number): DeckSlot | null {
+/**
+ * A tie for a deck's faction goes to the deck's more particular side:
+ * Shadow and Siege cards say more about a deck than Assault ones.
+ */
+const JOIN_TIE_ORDER: readonly FactionId[] = [
+  "quiet",
+  "overwatch",
+  "brass",
+  "rattlers",
+];
+
+/**
+ * A deck from before factions (0.14.0) joins one: the faction most of its
+ * cards now belong to (Assault cards are the Red Rattlers', Shadow ones
+ * the Quiet's, Siege ones Overwatch's or Brass's), or `fallback` when it
+ * has none. Each card outside that faction's pool is swapped for the next
+ * card of the faction's starter that still fits (copy limit), so the deck
+ * keeps its size.
+ */
+export function joinFaction(
+  cards: DeckList,
+  fallback: FactionId
+): { faction: FactionId; cards: CardId[] } {
+  const faction =
+    majorityFaction(cards.map(factionOf), JOIN_TIE_ORDER) ?? fallback;
+  const kept = cards.filter((id) => isInPool(id, faction));
+  const missing = cards.length - kept.length;
+  const out = [...kept];
+  const starter = STARTER_BY_FACTION[faction].cards;
+  for (let added = 0; added < missing; added += 1) {
+    const next =
+      starter.find(
+        (id) =>
+          copiesOf(out, id) <
+          Math.min(DECK_RULES.maxCopies, copiesOf(starter, id))
+      ) ?? starter.find((id) => copiesOf(out, id) < DECK_RULES.maxCopies);
+    if (!next) break;
+    out.push(next);
+  }
+  return { faction, cards: out };
+}
+
+/**
+ * One stored deck slot, or null if it can't be read. A deck from before
+ * factions, or with a faction this build doesn't know, joins one.
+ */
+function parseDeckSlot(v: unknown, i: number): ParsedSlot | null {
   const cards = isObj(v) ? parseDeckList(v.cards) : null;
   if (!isObj(v) || !cards || typeof v.name !== "string") return null;
-  return {
-    name: cleanDeckName(v.name, presetSlot(i).name),
-    cards,
-    record: parseRecord(v.record),
-  };
+  const name = cleanDeckName(v.name, presetSlot(i).name);
+  const record = parseRecord(v.record);
+  if (isFactionId(v.faction)) {
+    return { slot: { name, faction: v.faction, cards, record }, joined: false };
+  }
+  const joined = joinFaction(cards, presetSlot(i).faction);
+  return { slot: { name, ...joined, record }, joined: true };
+}
+
+interface ParsedSlot {
+  slot: DeckSlot;
+  /** It had no faction and joined one. */
+  joined: boolean;
 }
 
 interface ParsedDecks {
@@ -366,6 +440,8 @@ interface ParsedDecks {
   skipped: number;
   /** At least one slot went back to its preset. */
   isReset: boolean;
+  /** At least one deck from before factions joined one. */
+  joined: boolean;
 }
 
 /**
@@ -377,14 +453,18 @@ function parseDecks(v: unknown): ParsedDecks {
   const stored = Array.isArray(v) ? v : [];
   let skipped = stored.length === DECK_SLOTS ? 0 : 1;
   let isReset = false;
+  let joined = false;
   const decks = Array.from({ length: DECK_SLOTS }, (_, i): DeckSlot => {
-    const slot = parseDeckSlot(stored[i], i);
-    if (slot) return slot;
+    const parsed = parseDeckSlot(stored[i], i);
+    if (parsed) {
+      joined ||= parsed.joined;
+      return parsed.slot;
+    }
     if (i < stored.length) skipped += 1;
     isReset = true;
     return presetSlot(i);
   });
-  return { decks, skipped, isReset };
+  return { decks, skipped, isReset, joined };
 }
 
 function parseVs(v: unknown): Record<CommanderId, WinLoss> {
@@ -408,18 +488,14 @@ function parseBestRow(v: unknown): LegacyBestRow | null {
   };
 }
 
-const isDoctrine = (v: unknown): v is Doctrine =>
-  v === "assault" || v === "shadow" || v === "siege";
-
 /**
  * A stored place on the ladder, salvaged field by field, or null when
- * there is none to read (the caller starts one from the history).
+ * there is none to read (the caller starts one from the history). A
+ * schema 7 ladder's doctrines are left behind: every faction is open.
  */
 function parseRanked(v: unknown): RankedState | null {
   if (!isObj(v) || !isInt(v.rank, 0, TOP_RANK)) return null;
   const rank = v.rank;
-  const stored = Array.isArray(v.doctrines) ? v.doctrines : [];
-  const open = new Set([...stored.filter(isDoctrine), ...doctrinesAt(rank)]);
   return {
     rank,
     stars: int(v.stars, 0, RANKED_RULES.starsPerRank, 0),
@@ -427,9 +503,6 @@ function parseRanked(v: unknown): RankedState | null {
     warlordWins: int(v.warlordWins, 0, BIG, 0),
     bestRank: int(v.bestRank, rank, TOP_RANK, rank),
     record: parseRecord(v.record),
-    doctrines: (["assault", "shadow", "siege"] as const).filter((d) =>
-      open.has(d)
-    ),
   };
 }
 
@@ -455,6 +528,8 @@ export interface ParsedSave {
   retired: boolean;
   /** A deck slot couldn't be read and went back to its preset. */
   decksReset: boolean;
+  /** Decks from before factions joined one (0.14.0): tell the player. */
+  joined: boolean;
 }
 
 /** A schema 5 or older save: runs retired, presets in, stats kept. */
@@ -480,6 +555,7 @@ function fromRuns(raw: Json): ParsedSave {
     retired: raw.run != null || runsStarted > 0 || legacyBestRow !== null,
     // Runs had no decks of their own: the presets are new, not a reset.
     decksReset: false,
+    joined: false,
   };
 }
 
@@ -493,6 +569,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     decks,
     skipped: badDecks,
     isReset: decksReset,
+    joined,
   } = parseDecks(raw.decks);
   let skipped = badDecks;
   const match = raw.match == null ? null : parseMatch(raw.match);
@@ -516,7 +593,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   return {
     save: {
       v: 1,
-      // A schema 6 save is a schema 7 one now (a newer one keeps its own).
+      // An older save is a current one now (a newer one keeps its own).
       schema: Math.max(schema, SAVE_SCHEMA),
       settings: parseSettings(raw.settings),
       stats,
@@ -531,6 +608,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     newer: schema > SAVE_SCHEMA,
     retired: false,
     decksReset,
+    // Only an older save's decks join factions: a newer one's are its own.
+    joined: joined && schema < 8,
   };
 }
 
@@ -590,11 +669,19 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
  *   to its preset.
  * - "retired": a save from the runs era (before 0.12.0); runs are gone, the
  *   stats are kept and the preset decks are in.
+ * - "factions": a save from before factions (0.14.0); each deck joined
+ *   its majority faction, and cards from other factions were swapped out.
  * - "unsaved": progress can't be written (storage full or blocked).
  * - "newer": written by a newer build; played but never written over.
  */
 export type SaveNotice =
-  "reset" | "repaired" | "decksReset" | "retired" | "unsaved" | "newer";
+  | "reset"
+  | "repaired"
+  | "decksReset"
+  | "retired"
+  | "factions"
+  | "unsaved"
+  | "newer";
 
 export interface LoadResult {
   save: SaveData;
@@ -615,18 +702,23 @@ function scrapeInt(text: string, key: string): number | undefined {
 
 /**
  * The deck slots picked out of damaged text, in order: each `{"name": ...,
- * "cards": [...]}` after `"decks"` (the shape `writeSave` stores).
+ * "faction": ..., "cards": [...]}` after `"decks"` (the shape `writeSave`
+ * stores; no faction before 0.14.0).
  */
 function scrapeDecks(text: string): unknown[] {
   const at = text.search(/"decks"\s*:\s*\[/);
   if (at < 0) return [];
   const slot =
-    /\{\s*"name"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*"cards"\s*:\s*(\[[^\]]*\])/g;
+    /\{\s*"name"\s*:\s*("(?:[^"\\]|\\.)*")\s*,\s*(?:"faction"\s*:\s*"(\w+)"\s*,\s*)?"cards"\s*:\s*(\[[^\]]*\])/g;
   slot.lastIndex = at;
   const found: unknown[] = [];
   for (let m = slot.exec(text); m && found.length < DECK_SLOTS;) {
     try {
-      found.push({ name: JSON.parse(m[1]), cards: JSON.parse(m[2]) });
+      found.push({
+        name: JSON.parse(m[1]),
+        faction: m[2],
+        cards: JSON.parse(m[3]),
+      });
     } catch {
       break;
     }
@@ -700,17 +792,15 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   };
 }
 
-/** The ladder picked out of damaged text: rank, stars and doctrines. */
+/** The ladder picked out of damaged text: rank and stars. */
 function scrapeRanked(text: string): Json | null {
   const rank = scrapeInt(text, "rank");
   if (rank === undefined) return null;
-  const doctrines = /"doctrines"\s*:\s*\[([^\]]*)\]/.exec(text)?.[1] ?? "";
   return {
     rank,
     stars: scrapeInt(text, "stars"),
     warlordWins: scrapeInt(text, "warlordWins"),
     bestRank: scrapeInt(text, "bestRank"),
-    doctrines: [...doctrines.matchAll(/"(\w+)"/g)].map((m) => m[1]),
   };
 }
 
@@ -756,11 +846,13 @@ export function loadSave(
     return { save: parsed.save, writable: true, newer, notice: "retired" };
   }
   if (parsed && parsed.skipped === 0) {
+    // Joining factions is announced, not damage: the backup is a courtesy.
+    if (parsed.joined) backUp(text, storage, nowMs);
     return {
       save: parsed.save,
       writable: !newer,
       newer,
-      notice: newer ? "newer" : null,
+      notice: newer ? "newer" : parsed.joined ? "factions" : null,
     };
   }
   const saved = newer || backUp(text, storage, nowMs);

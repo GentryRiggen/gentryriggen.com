@@ -9,6 +9,7 @@ import {
   isOrder,
   unitsCosting,
 } from "@/lib/hardpoint/battle/cards";
+import { hitDamage } from "@/lib/hardpoint/battle/factions";
 import { legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
@@ -34,6 +35,8 @@ export type Selection =
   | { kind: "inspect"; side: Side; slot: SlotIndex }
   /** A Walker tapped just to read about it. */
   | { kind: "walker"; side: Side }
+  /** A Walker's trait badge, opened to read the rule (0.14.0). */
+  | { kind: "trait"; side: Side }
   | null;
 
 /** A board place: a slot or a Walker. */
@@ -162,8 +165,9 @@ export function orderPlaces(
   by: Side = "player"
 ): PlaceKey[] {
   const aim = ORDERS[id].aim;
-  const side: Side =
-    aim === "enemyLane" || aim === "enemyMech" ? otherSide(by) : by;
+  const isAtEnemy =
+    aim === "enemyLane" || aim === "enemyMech" || aim === "enemySlot";
+  const side: Side = isAtEnemy ? otherSide(by) : by;
   switch (target.kind) {
     case "lane":
       return [
@@ -176,6 +180,13 @@ export function orderPlaces(
       return [placeKey(side, "walker")];
   }
 }
+
+const SHOW: Preview = {
+  main: "SHOW",
+  back: null,
+  isRisky: false,
+  tone: "info",
+};
 
 /** What an order would do to the thing in one place, honest about unknowns. */
 function orderPreview(
@@ -192,18 +203,24 @@ function orderPreview(
     );
     return { main: `+${amount}`, back: null, isRisky: false, tone: "heal" };
   }
-  const seen = sideView.board[Number(at) as SlotIndex];
+  const slot = Number(at) as SlotIndex;
+  const seen = sideView.board[slot];
+  // A Flare lights a face-down card; an empty-looking slot gets the label.
+  if (id === "flare") return seen ? SHOW : null;
   if (!seen) return null;
   switch (id) {
     case "scan":
-      return isHidden(seen)
-        ? { main: "SHOW", back: null, isRisky: false, tone: "info" }
-        : null;
+      return isHidden(seen) ? SHOW : null;
     case "barrage": {
       // Like an attack's preview: "-2 ?" when a face-down card might pop.
-      const damage = ORDER_RULES.barrageDamage;
+      // Dug In takes the edge off a hit on a Brass front row.
+      const damage = hitDamage(
+        sideView.faction,
+        slot,
+        ORDER_RULES.barrageDamage
+      );
       const options = isHidden(seen)
-        ? unitsCosting(seen.cost).map((unit) => ({
+        ? unitsCosting(seen.cost, sideView.faction).map((unit) => ({
             unit,
             hull: UNITS[unit].hull,
           }))
@@ -262,7 +279,7 @@ function orderTargetsFor(
       out.set(place, {
         action: { ...action, card: uid },
         preview: orderPreview(view, id, place),
-        label: ORDERS[id].short,
+        label: id === "flare" ? "Show" : ORDERS[id].short,
       });
     }
   }

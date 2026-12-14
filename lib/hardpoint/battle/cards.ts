@@ -1,7 +1,8 @@
 import type {
   Board,
+  CardFaction,
   CardId,
-  Doctrine,
+  FactionId,
   Lane,
   OrderId,
   SlotIndex,
@@ -18,10 +19,12 @@ import type {
  * - `bombards`: may fire at the enemy Walker through a clear lane.
  * - `remote`: its shots can't be answered by return fire (drones aren't
  *   the bay).
+ * - `frontOnly`: only the front row (the Mortar, 0.14.0).
  */
 export interface Pattern {
   lanes: "own" | "any";
   ignoresGuard: boolean;
+  frontOnly: boolean;
   revealedOnly: boolean;
   bombards: boolean;
   remote: boolean;
@@ -38,8 +41,8 @@ export interface UnitDef {
   kind: "mech";
   id: UnitId;
   name: string;
-  /** Which doctrine it belongs to, for deck building (0.12.0). */
-  doctrine: Doctrine;
+  /** Whose pool it is in, for deck building (0.14.0). */
+  faction: CardFaction;
   /** For the small board cards, where the full name won't fit. */
   short: string;
   cost: number;
@@ -71,6 +74,7 @@ export interface UnitDef {
 const LANE: Pattern = {
   lanes: "own",
   ignoresGuard: false,
+  frontOnly: false,
   revealedOnly: false,
   bombards: true,
   remote: false,
@@ -86,12 +90,12 @@ const PLAIN = {
 export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
     id: "scout",
-    doctrine: "assault",
+    faction: "rattlers",
     name: "Scout",
     short: "Scout",
     cost: 1,
-    atk: 2,
-    hull: 2,
+    atk: 3,
+    hull: 3,
     pattern: LANE,
     ...PLAIN,
     scan: "stealth",
@@ -100,7 +104,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   decoy: {
     id: "decoy",
-    doctrine: "shadow",
+    faction: "quiet",
     name: "Holo Decoy",
     short: "Decoy",
     cost: 1,
@@ -109,11 +113,11 @@ export const UNITS: Record<UnitId, UnitDef> = {
     pattern: null,
     ...PLAIN,
     value: 1,
-    rule: "A fake. Can't attack, but it looks like a Scout and guards.",
+    rule: "A fake: can't attack, but face-down it passes for a real 1.",
   },
   spotter: {
     id: "spotter",
-    doctrine: "siege",
+    faction: "overwatch",
     name: "Spotter",
     short: "Spotter",
     cost: 2,
@@ -129,11 +133,11 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   stalker: {
     id: "stalker",
-    doctrine: "shadow",
+    faction: "quiet",
     name: "Stalker",
     short: "Stalker",
     cost: 2,
-    atk: 3,
+    atk: 2,
     hull: 2,
     pattern: { ...LANE, ignoresGuard: true },
     ...PLAIN,
@@ -143,7 +147,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   strider: {
     id: "strider",
-    doctrine: "assault",
+    faction: "rattlers",
     name: "Strider",
     short: "Strider",
     cost: 2,
@@ -157,7 +161,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   brawler: {
     id: "brawler",
-    doctrine: "neutral",
+    faction: "neutral",
     name: "Brawler",
     short: "Brawler",
     cost: 3,
@@ -170,12 +174,12 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   lancer: {
     id: "lancer",
-    doctrine: "assault",
+    faction: "rattlers",
     name: "Lancer",
     short: "Lancer",
     cost: 3,
     atk: 4,
-    hull: 2,
+    hull: 3,
     pattern: { ...LANE, ignoresGuard: true },
     ...PLAIN,
     value: 4,
@@ -183,17 +187,19 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   dronebay: {
     id: "dronebay",
-    doctrine: "siege",
+    faction: "overwatch",
     name: "Drone Bay",
     short: "Drones",
     cost: 4,
     // 1/3 in the first cut and 2/3 in 0.6.0: the sims had it the weakest
-    // card by far, then still a drag on any deck.
-    atk: 2,
+    // card by far, then still a drag on any deck. 4 attack since 0.14.0:
+    // drones are how Overwatch gets past Brass's walls.
+    atk: 4,
     hull: 4,
     pattern: {
       lanes: "any",
       ignoresGuard: true,
+      frontOnly: false,
       revealedOnly: true,
       bombards: false,
       remote: true,
@@ -205,17 +211,87 @@ export const UNITS: Record<UnitId, UnitDef> = {
   },
   artillery: {
     id: "artillery",
-    doctrine: "siege",
+    faction: "brass",
     name: "Artillery",
     short: "Artillery",
-    // 5 until 0.13.0: a deck with two beat every other deck in the sims.
-    cost: 6,
+    // 5, then 6 in 0.13.0 (a deck with two beat every other deck), and 5
+    // again in 0.14.0: one Artillery in a Brass deck, no Siege to stack.
+    cost: 5,
     atk: 4,
     hull: 6,
     pattern: { ...LANE, lanes: "any" },
     ...PLAIN,
     value: 6,
     rule: "Hits the front of any lane, or the back of an unguarded one.",
+  },
+  militia: {
+    id: "militia",
+    faction: "neutral",
+    name: "Militia",
+    short: "Militia",
+    cost: 1,
+    atk: 1,
+    hull: 2,
+    pattern: LANE,
+    ...PLAIN,
+    value: 1.6,
+    rule: "Cheap filler. Hits the front of its lane, or an open back.",
+  },
+  bulwark: {
+    id: "bulwark",
+    faction: "brass",
+    name: "Bulwark",
+    short: "Bulwark",
+    cost: 2,
+    atk: 1,
+    hull: 4,
+    pattern: LANE,
+    ...PLAIN,
+    value: 2.6,
+    rule: "A wall of plate. Hits the front of its lane, or an open back.",
+  },
+  mortar: {
+    id: "mortar",
+    faction: "brass",
+    name: "Mortar",
+    short: "Mortar",
+    cost: 2,
+    atk: 2,
+    hull: 2,
+    pattern: { ...LANE, lanes: "any", frontOnly: true },
+    ...PLAIN,
+    deploy: "back",
+    value: 2.8,
+    rule: "Back row. Lobs shells at the front of any lane.",
+  },
+  shade: {
+    id: "shade",
+    faction: "quiet",
+    name: "Shade",
+    short: "Shade",
+    cost: 3,
+    atk: 3,
+    hull: 4,
+    pattern: LANE,
+    ...PLAIN,
+    stealth: true,
+    value: 4,
+    rule: "Unseen by the enemy, even when it fires. Hits like a Brawler.",
+  },
+  picket: {
+    id: "picket",
+    faction: "overwatch",
+    name: "Picket",
+    short: "Picket",
+    cost: 1,
+    atk: 1,
+    hull: 2,
+    // A sniper, not a second Spotter: in the first cut it showed its lane,
+    // and Overwatch saw so much that the Quiet could never hide from it.
+    pattern: { ...LANE, remote: true },
+    ...PLAIN,
+    value: 1.8,
+    rule: "A light guard that snipes: nothing can hit it back.",
   },
 };
 
@@ -227,16 +303,17 @@ export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
  * - "enemyMech": one revealed enemy mech that can still fire.
  * - "ownMech": one of your mechs.
  * - "ownMechOrWalker": one of your mechs, or your Walker.
+ * - "enemySlot": one enemy slot that isn't face-up (the Flare).
  */
 export type OrderAim =
-  "enemyLane" | "enemyMech" | "ownMech" | "ownMechOrWalker";
+  "enemyLane" | "enemyMech" | "ownMech" | "ownMechOrWalker" | "enemySlot";
 
 export interface OrderDef {
   kind: "order";
   id: OrderId;
   name: string;
-  /** Which doctrine it belongs to, for deck building (0.12.0). */
-  doctrine: Doctrine;
+  /** Whose pool it is in, for deck building (0.14.0). */
+  faction: CardFaction;
   short: string;
   cost: number;
   aim: OrderAim;
@@ -254,8 +331,11 @@ export const ORDER_RULES = {
   repairMech: 4,
   repairWalker: 3,
   overchargeAtk: 2,
-  /** 1 in the first cut: the sims had a Barrage worth far less than a Brawler. */
-  barrageDamage: 2,
+  /**
+   * 1 in the first cut (worth far less than a Brawler), 2 until 0.14.0.
+   * 3 now, for 4 power: Brass's answer to a swarm of 3-hull Rattlers.
+   */
+  barrageDamage: 3,
 } as const;
 
 /**
@@ -267,7 +347,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   scan: {
     kind: "order",
     id: "scan",
-    doctrine: "shadow",
+    faction: "overwatch",
     name: "Scan",
     short: "Scan",
     // 1 until 0.13.0, and EMP 2: Shadow was the weakest doctrine (Ghost
@@ -281,7 +361,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   emp: {
     kind: "order",
     id: "emp",
-    doctrine: "shadow",
+    faction: "quiet",
     name: "EMP",
     short: "EMP",
     cost: 1,
@@ -293,7 +373,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   fieldRepair: {
     kind: "order",
     id: "fieldRepair",
-    doctrine: "neutral",
+    faction: "neutral",
     name: "Field Repair",
     short: "Repair",
     cost: 2,
@@ -305,7 +385,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   overcharge: {
     kind: "order",
     id: "overcharge",
-    doctrine: "assault",
+    faction: "rattlers",
     name: "Overcharge",
     short: "Overch.",
     cost: 1,
@@ -317,14 +397,26 @@ export const ORDERS: Record<OrderId, OrderDef> = {
   barrage: {
     kind: "order",
     id: "barrage",
-    doctrine: "siege",
+    faction: "brass",
     name: "Barrage",
     short: "Barrage",
-    cost: 3,
+    cost: 4,
     aim: "enemyLane",
     value: 3.5,
     rule: `${ORDER_RULES.barrageDamage} damage to every enemy mech in a lane, hidden ones too.`,
     blurb: `${ORDER_RULES.barrageDamage} damage to a lane`,
+  },
+  flare: {
+    kind: "order",
+    id: "flare",
+    faction: "neutral",
+    name: "Flare",
+    short: "Flare",
+    cost: 1,
+    aim: "enemySlot",
+    value: 1.5,
+    rule: "Lights up one enemy slot: the card there, or a Stalker hiding in it.",
+    blurb: "Show one slot",
   },
 };
 
@@ -346,35 +438,29 @@ export function cardDef(id: CardId): UnitDef | OrderDef {
   return isOrder(id) ? ORDERS[id] : UNITS[id];
 }
 
-/** The doctrines, in the order the deck builder shows them. */
-export const DOCTRINES: readonly Doctrine[] = [
-  "assault",
-  "shadow",
-  "siege",
-  "neutral",
-];
-
-export const DOCTRINE_NAMES: Readonly<Record<Doctrine, string>> = {
-  assault: "Assault",
-  shadow: "Shadow",
-  siege: "Siege",
-  neutral: "Neutral",
-};
-
 /**
- * What a deck must be (0.12.0): exactly `size` cards, at most `maxCopies`
- * of any one card, from at most `maxDoctrines` doctrines (Neutral cards
- * don't count).
+ * What a deck must be: exactly `size` cards, at most `maxCopies` of any
+ * one card (0.12.0), all from one faction's pool or Neutral (0.14.0).
  */
 export const DECK_RULES = {
   size: 15,
   maxCopies: 2,
-  maxDoctrines: 2,
 } as const;
 
-/** A card's doctrine. */
-export function doctrineOf(id: CardId): Doctrine {
-  return cardDef(id).doctrine;
+/** Where a card belongs: a faction's pool, or Neutral. */
+export function factionOf(id: CardId): CardFaction {
+  return cardDef(id).faction;
+}
+
+/** May a deck of `faction` hold this card? Its own cards and Neutral ones. */
+export function isInPool(id: CardId, faction: FactionId | null): boolean {
+  const own = factionOf(id);
+  return own === "neutral" || faction === null || own === faction;
+}
+
+/** A faction's whole pool, Neutral cards included, mechs then orders. */
+export function poolOf(faction: FactionId): CardId[] {
+  return CARD_IDS.filter((id) => isInPool(id, faction));
 }
 
 /** What a card costs to play. */
@@ -458,6 +544,7 @@ export function reachableSlots(
     const front = frontOf(l);
     const back = backOf(l);
     if (canSee(front)) out.push(front);
+    if (pattern.frontOnly) continue;
     if (canSee(back) && (pattern.ignoresGuard || !enemy[front])) {
       out.push(back);
     }
@@ -512,11 +599,20 @@ export function moveSlots(
 }
 
 /**
- * What a face-down card with this cost could be. A Stalker is never
- * face-down (it is unseen, or revealed), so it never counts.
+ * What a face-down card with this cost could be, from its side's faction
+ * (public) when known. A Stalker or a Shade is never face-down (it is
+ * unseen, or revealed), so it never counts. Never empty: a battle begun
+ * before factions may hold any card.
  */
-export function unitsCosting(cost: number): UnitId[] {
-  return UNIT_IDS.filter((id) => UNITS[id].cost === cost && !UNITS[id].stealth);
+export function unitsCosting(
+  cost: number,
+  faction: FactionId | null = null
+): UnitId[] {
+  const all = UNIT_IDS.filter(
+    (id) => UNITS[id].cost === cost && !UNITS[id].stealth
+  );
+  const own = all.filter((id) => isInPool(id, faction));
+  return own.length > 0 ? own : all;
 }
 
 export type GlyphCell = "hit" | "maybe" | "seen" | "none";
@@ -532,6 +628,7 @@ export function glyphCells(pattern: Pattern | null, lane: Lane): GlyphCell[] {
   const hit: GlyphCell = pattern.revealedOnly ? "seen" : "hit";
   for (const l of lanesFor(pattern, lane)) {
     cells[l] = hit;
+    if (pattern.frontOnly) continue;
     cells[l + 3] = pattern.ignoresGuard ? hit : "maybe";
   }
   return cells;

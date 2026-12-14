@@ -21,7 +21,7 @@ export default function StatusBadge({
   return (
     <span
       data-testid={testId}
-      className={`pointer-events-none absolute top-[40%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border-2 px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
+      className={`pointer-events-none absolute top-[55%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border-2 px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
         isJammed
           ? "border-[#7dd3fc] bg-[#0b141a]/90 text-[#7dd3fc]"
           : "border-[#ffc145] bg-[#1a1408]/90 text-[#ffc145]"
