@@ -1199,7 +1199,7 @@ export default function Battle({
     <button
       type="button"
       data-testid="hp-help"
-      aria-label="How to play"
+      aria-label="How to play, or give up"
       onClick={(event) => {
         event.stopPropagation();
         onHelp();

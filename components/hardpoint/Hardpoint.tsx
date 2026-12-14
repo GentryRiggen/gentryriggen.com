@@ -352,14 +352,29 @@ export default function Hardpoint() {
     [commit]
   );
 
-  /** The recruiting scene is done: it never shows again. */
-  const handleRecruitDone = useCallback(() => {
-    const current = currentHardpointSave();
-    commit({
-      ...current,
-      career: { ...current.career, recruits: current.career.recruits.slice(1) },
-    });
-  }, [commit]);
+  /**
+   * The recruiting scene is done: it never shows again. Joining (0.23.2)
+   * also picks the new faction's starter, so ranked plays it next.
+   */
+  const handleRecruitDone = useCallback(
+    (recruit: FactionId, isJoining: boolean) => {
+      const current = currentHardpointSave();
+      // Once per scene: Enter on the focused button also clicks it.
+      if (current.career.recruits[0] !== recruit) return;
+      commit({
+        ...current,
+        selectedDeck:
+          isJoining && current.career.unlocked.includes(recruit)
+            ? recruit
+            : current.selectedDeck,
+        career: {
+          ...current.career,
+          recruits: current.career.recruits.slice(1),
+        },
+      });
+    },
+    [commit]
+  );
 
   const openTree = useCallback((faction: FactionId, back: TreeBack) => {
     setTreeFaction(faction);
@@ -590,11 +605,11 @@ export default function Hardpoint() {
    * result card (ranked) or the practice picker.
    */
   const endMatch = useCallback(
-    (isWin: boolean) => {
+    (isWin: boolean, isGivenUp = false) => {
       const current = currentHardpointSave();
       if (!current.match) return;
       setLastOpponent(current.match.commander);
-      const finished = finishMatch(current, isWin);
+      const finished = finishMatch(current, isWin, { isGivenUp });
       commit(finished.save);
       setIsEntranceOn(false);
       setOutcome(finished.outcome);
@@ -631,20 +646,23 @@ export default function Hardpoint() {
   );
 
   /**
-   * Giving up counts as a loss (a battle already won still counts as won);
-   * a ranked one shows what it did to your rank.
+   * Giving up (in the battle, or Forfeit on the title after a reload)
+   * counts as a loss, paying no Scrap (0.23.2); a battle already won or
+   * lost counts as it ended. Ranked shows what it did to your rank, a drill
+   * goes back to training with nothing counted, Practice to the title.
    */
   const handleForfeit = useCallback(() => {
     setIsConfirmingForfeit(false);
     const current = currentHardpointSave();
     if (!current.match) return;
-    const isWin = current.match.battle.winner === "player";
+    const { winner } = current.match.battle;
+    const isWin = winner === "player";
     if (current.match.mode === "drill") {
       setScreen(finishDrill(isWin));
       return;
     }
-    const result = endMatch(isWin);
-    if (result) setScreen("result");
+    const result = endMatch(isWin, winner === null);
+    setScreen(result ? "result" : "title");
   }, [endMatch, finishDrill]);
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
@@ -895,7 +913,7 @@ export default function Hardpoint() {
               isDrill ? () => startDrill(drillIndex, false, true) : undefined
             }
             onState={handleBattleState}
-            isPaused={isHowToShown || isEntranceShown}
+            isPaused={isHowToShown || isEntranceShown || isConfirmingForfeit}
             onHelp={() => setIsHowToOpen(true)}
           />
           {isEntranceShown && (
@@ -1132,10 +1150,23 @@ export default function Hardpoint() {
           <FactionRecruit
             key={save.career.recruits[0]}
             faction={save.career.recruits[0]}
-            onDone={handleRecruitDone}
+            onJoin={() => handleRecruitDone(save.career.recruits[0], true)}
+            onDone={() => handleRecruitDone(save.career.recruits[0], false)}
           />
         )}
-      {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
+      {isHowToShown && (
+        <HowToPlay
+          onClose={handleCloseHowTo}
+          onGiveUp={
+            isInBattle && match?.battle.winner === null
+              ? () => {
+                  handleCloseHowTo();
+                  setIsConfirmingForfeit(true);
+                }
+              : undefined
+          }
+        />
+      )}
       {isGalleryOpen && (
         <PortraitGallery onClose={() => setIsGalleryOpen(false)} />
       )}
@@ -1159,7 +1190,7 @@ export default function Hardpoint() {
           title="Give up this battle?"
           body={
             match?.mode === "ranked"
-              ? "It counts as a ranked loss, for you and for your deck."
+              ? "It counts as a ranked loss, for you and your deck, and pays no Scrap."
               : match?.mode === "drill"
                 ? "A drill counts nowhere. You can fight it again any time."
                 : "It counts as a loss, for you and for your deck."

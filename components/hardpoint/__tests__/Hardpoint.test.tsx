@@ -616,6 +616,36 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
     });
     expect(stored().trees.rattlers.scrap).toBe(7);
     expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
+    // Joining switched you to their starter: Ranked plays Brass next.
+    expect(stored().selectedDeck).toBe("brass");
+    expect(screen.getByTestId("hp-rank-card")).toHaveAttribute(
+      "data-faction",
+      "brass"
+    );
+  });
+
+  it("giving up a ranked battle from inside it: a loss, no Scrap", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => hooks().setRanked({ stars: 2 }));
+    fightRanked();
+    fireEvent.click(screen.getByTestId("hp-help"));
+    fireEvent.click(screen.getByTestId("hp-give-up"));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("no Scrap");
+    fireEvent.click(screen.getByText("Keep fighting"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    expect(stored().match).not.toBeNull();
+    fireEvent.click(screen.getByTestId("hp-help"));
+    fireEvent.click(screen.getByTestId("hp-give-up"));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
+    expect(stored().match).toBeNull();
+    expect(screen.getByTestId("hp-scrap-tally")).toHaveAttribute(
+      "data-gained",
+      "0"
+    );
+    const faction = stored().career.first as FactionId;
+    expect(stored().career.ladders[faction].stars).toBe(1);
+    expect(stored().trees[faction].scrap).toBe(0);
   });
 
   it("a 0.14.0 player is told where their rank went", () => {

@@ -16,16 +16,21 @@ import { factionStyle } from "./factionStyle";
 
 interface FactionRecruitProps {
   faction: FactionId;
+  /** Joins: their starter becomes the deck you bring (0.23.2), then closes. */
+  onJoin: () => void;
+  /** Closes without switching. */
   onDone: () => void;
 }
 
 /**
  * A faction unlocks (0.15.0): its leader comes to recruit you, in their
  * own voice (smug or humble), with their trait and their starter deck.
- * The button joins; Escape or Enter does too.
+ * The button joins (picks their starter); Enter does too. Close and
+ * Escape only close.
  */
 export default function FactionRecruit({
   faction,
+  onJoin,
   onDone,
 }: FactionRecruitProps) {
   const info = FACTIONS[faction];
@@ -40,11 +45,12 @@ export default function FactionRecruit({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.key === "Enter") onDone();
+      if (event.key === "Escape") onDone();
+      else if (event.key === "Enter") onJoin();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onDone]);
+  }, [onDone, onJoin]);
 
   return (
     <div
@@ -118,7 +124,7 @@ export default function FactionRecruit({
         <button
           type="button"
           data-testid="hp-recruit-join"
-          onClick={onDone}
+          onClick={onJoin}
           className={`${AMBER_BUTTON} ${DISPLAY} hp-enter mt-2 min-h-14 w-full text-xl font-bold [animation-delay:440ms]`}
         >
           {words.join}
