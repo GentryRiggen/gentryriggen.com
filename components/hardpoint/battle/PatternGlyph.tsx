@@ -44,3 +44,48 @@ export default function PatternGlyph({
     </span>
   );
 }
+
+interface GuardGlyphProps {
+  className?: string;
+}
+
+/**
+ * Where a mech that never fires (a Bulwark, 0 attack) would show its reach:
+ * a plain shield on the same plate, so nothing on the card says it shoots.
+ */
+export function GuardGlyph({ className = "" }: GuardGlyphProps) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="hp-guard-glyph"
+      className={`flex aspect-[3/2] items-center justify-center rounded-[3px] bg-[#0b0f14]/85 p-[2px] ring-1 ring-black/40 ${className}`}
+    >
+      <svg viewBox="0 0 12 12" className="h-full">
+        <path
+          d="M6 0.8 10.6 2.5v3.2c0 2.7-1.9 4.4-4.6 5.3C3.3 10.1 1.4 8.4 1.4 5.7V2.5z"
+          className="fill-[#cbd5e1]"
+        />
+        <path
+          d="M6 2.4 9 3.5v2.2c0 1.8-1.2 3-3 3.7z"
+          className="fill-[#64748b]"
+        />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * A mech's reach on its card: the pattern grid, or the shield for a wall
+ * that has a place in the line but never fires (a Bulwark). A Holo Decoy
+ * has no pattern at all and keeps its empty grid.
+ */
+export function ReachGlyph({
+  atk,
+  ...props
+}: PatternGlyphProps & { atk: number }) {
+  return atk > 0 || props.pattern === null ? (
+    <PatternGlyph {...props} />
+  ) : (
+    <GuardGlyph className={props.className} />
+  );
+}

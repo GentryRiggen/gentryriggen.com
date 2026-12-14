@@ -11,7 +11,8 @@ import { DISPLAY } from "../styles";
 import CardFrame, { ArtWindow, Nameplate } from "./CardFrame";
 import LegsBadge from "./LegsBadge";
 import MechArt from "./MechArt";
-import PatternGlyph from "./PatternGlyph";
+import { ReachGlyph } from "./PatternGlyph";
+import WakingBadge from "./WakingBadge";
 
 export type CardSize = "hand" | "board" | "large";
 
@@ -35,13 +36,18 @@ interface MechCardProps {
   size?: CardSize;
   /** The faction whose frame it wears (the card's own by default). */
   faction?: CardFaction;
+  /** Deployed this turn: a clock where the cost was, the art dimmed. */
+  isWaking?: boolean;
+  /** The clock's test id. */
+  wakingTestId?: string;
   className?: string;
 }
 
 /**
  * A mech's card face in its faction's frame: cost, name and pattern on the
  * header band, the art in its window, attack and hull on plates. A mech
- * with Legs built in (the Strider) wears a LEGS badge.
+ * with Legs built in (the Strider) wears a LEGS badge. One that never fires
+ * (0 attack, a Bulwark) shows a shield for its reach and no attack plate.
  */
 export default function MechCard({
   unit,
@@ -53,6 +59,8 @@ export default function MechCard({
   isFound = false,
   size = "board",
   faction,
+  isWaking = false,
+  wakingTestId,
   className = "",
 }: MechCardProps) {
   const def = UNITS[unit];
@@ -76,7 +84,11 @@ export default function MechCard({
       className={className}
       header={
         <>
-          <CostGem cost={def.cost} faction={look} size={size} />
+          {isWaking ? (
+            <WakingBadge size={size} testId={wakingTestId} />
+          ) : (
+            <CostGem cost={def.cost} faction={look} size={size} />
+          )}
           {isBoard && (
             <span
               className={`${DISPLAY} min-w-0 flex-1 truncate text-center text-[11px] leading-tight font-bold tracking-tight sm:text-sm`}
@@ -84,7 +96,8 @@ export default function MechCard({
               {def.short}
             </span>
           )}
-          <PatternGlyph
+          <ReachGlyph
+            atk={def.atk}
             pattern={def.pattern}
             lane={lane}
             isFlipped={isEnemy}
@@ -143,14 +156,18 @@ export default function MechCard({
               : isLarge
                 ? `w-[76%] pb-7 sm:pb-8 ${hasTop ? "pt-5" : "pt-2"}`
                 : `w-[86%] pb-3 sm:pb-6 ${hasTop ? "pt-2.5" : ""}`
-          } ${isEnemy ? "-scale-x-100" : ""}`}
+          } ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-60" : ""}`}
         />
         <span
           className={`absolute z-10 flex items-end justify-between gap-0.5 ${
             isHand ? "inset-x-0.5 bottom-0.5" : "inset-x-1 bottom-1"
           }`}
         >
-          <StatPlate kind="atk" value={def.atk} faction={look} size={size} />
+          {def.atk > 0 ? (
+            <StatPlate kind="atk" value={def.atk} faction={look} size={size} />
+          ) : (
+            <span />
+          )}
           <StatPlate
             kind="hull"
             value={current}
