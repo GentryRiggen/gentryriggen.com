@@ -184,16 +184,17 @@ export default function TitleScreen({
       >
         <div className="hp-bob relative w-48 shrink-0 sm:w-64 [@media(max-height:760px)]:w-36">
           <Image
-            src="/hardpoint-icons/icon-512-v1.png"
+            src="/hardpoint-icons/icon-512-v2.png"
             alt=""
             width={512}
             height={512}
             priority
-            className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.55)] ring-2 ring-[#d97706]/60"
+            className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.7),0_0_80px_rgba(217,119,6,.12)] ring-1 ring-[#e6edf0]/10"
           />
+          {/* The Walker's visor flares now and then. */}
           <div
             aria-hidden="true"
-            className="hp-flash pointer-events-none absolute inset-0 rounded-[22%] bg-[radial-gradient(circle_at_70%_55%,rgba(255,193,69,.55),transparent_55%)]"
+            className="hp-flash pointer-events-none absolute inset-0 rounded-[22%] bg-[radial-gradient(ellipse_14%_6%_at_50%_40%,rgba(255,193,69,.7),transparent)]"
           />
         </div>
         <div className="hp-rise [animation-delay:150ms]">

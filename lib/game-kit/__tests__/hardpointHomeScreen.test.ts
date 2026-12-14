@@ -8,7 +8,7 @@ describe("Hardpoint home-screen files", () => {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, "public/hardpoint.webmanifest"), "utf8")
   );
-  const icons = gameIconPaths("hardpoint", 1);
+  const icons = gameIconPaths("hardpoint", 2);
 
   it("ships every versioned icon the page and manifest name", () => {
     for (const url of Object.values(icons)) {
