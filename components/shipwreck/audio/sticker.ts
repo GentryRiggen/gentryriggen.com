@@ -5,7 +5,7 @@ import {
 } from "@/components/game-audio/primitives";
 
 /**
- * A new sticker slapping into the book (1.58): a soft papery slap (a short
+ * A new sticker slapping into the book (1.60): a soft papery slap (a short
  * burst of filtered noise and a low thump) and three bright notes going up.
  * Played on the engine's own bus, not the night's, so it is heard on the
  * title and in the book too; only while the sound button is on. Every

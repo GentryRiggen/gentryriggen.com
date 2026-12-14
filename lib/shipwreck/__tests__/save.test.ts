@@ -1622,7 +1622,7 @@ describe("save v3: the challenges' stars (1.56)", () => {
       ...V2,
       v: 4,
       stars: { "empress-fast": 2 },
-      // Back-filled on load (1.58): a crash played, and the Titanic was
+      // Back-filled on load (1.60): a crash played, and the Titanic was
       // on the bottom (she has a find).
       stickers: ["book:crash"],
       sunk: ["titanic"],
@@ -1637,7 +1637,7 @@ describe("save v3: the challenges' stars (1.56)", () => {
     const storage = new MemoryStorage();
     expect(writeSave(save, storage)).toBe(true);
     const r = loadSaveResult(NOW, storage);
-    // Three stars prove both ships' sticker (1.58).
+    // Three stars prove both ships' sticker (1.60).
     expect(r.save).toEqual({
       ...save,
       stickers: ["empress:stars", "storstad:stars"],

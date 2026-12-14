@@ -197,7 +197,7 @@ describe("stickers the save proves", () => {
   });
 });
 
-describe("save v4: the sticker book (1.58)", () => {
+describe("save v4: the sticker book (1.60)", () => {
   it("adds stickers once, in order, never past the cap", () => {
     const a = withStickers(emptySave(), ["titanic:story", "titanic:story"]);
     expect(stickersOf(a)).toEqual(["titanic:story"]);

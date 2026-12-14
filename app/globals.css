@@ -10368,7 +10368,7 @@ button:focus-visible {
 .sw-star-pop {
   animation: sw-star-pop 0.45s ease-out both;
 }
-/* A new sticker slaps on (1.58): drops in big and tilted, lands with a
+/* A new sticker slaps on (1.60): drops in big and tilted, lands with a
    little bounce, and stays a touch crooked like a real sticker. */
 @keyframes sw-sticker-slap {
   0% {

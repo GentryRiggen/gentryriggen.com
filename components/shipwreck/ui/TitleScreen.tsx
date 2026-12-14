@@ -76,7 +76,7 @@ interface TitleScreenProps {
   /** "My photos" (1.59): shown once the album has a photo. */
   photoCount?: number;
   onPhotos?: () => void;
-  /** Opens the Captain's sticker book (1.58), and how many are earned. */
+  /** Opens the Captain's sticker book (1.60), and how many are earned. */
   onStickers?: () => void;
   stickerCount?: number;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */

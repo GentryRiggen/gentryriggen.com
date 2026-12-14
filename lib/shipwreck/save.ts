@@ -31,7 +31,7 @@ import {
  */
 export interface ShipwreckSave {
   /**
-   * 4 since the sticker book (1.58), which added `stickers` and `sunk`; 3
+   * 4 since the sticker book (1.60), which added `stickers` and `sunk`; 3
    * since the ship crash challenges (1.56), which added `stars`; 2 since
    * the dive (R26), which added `found`. A v1, v2 or v3 save is read as v4
    * with nothing converted (its fields all still hold: a v3 save simply has
@@ -139,7 +139,7 @@ export interface ShipwreckSave {
    */
   stars?: Record<string, StarCount>;
   /**
-   * The Captain's sticker book (save v4, 1.58): the ids of the stickers
+   * The Captain's sticker book (save v4, 1.60): the ids of the stickers
    * earned (`<ship>:<kind>` or `book:<kind>`, `stickers/proof.ts`), no
    * duplicates, at most `MAX_STICKERS`. Ids shaped like `STICKER_ID` are
    * kept even when this build's book has no such sticker (a newer build's
@@ -148,7 +148,7 @@ export interface ShipwreckSave {
    */
   stickers?: string[];
   /**
-   * The ships seen wrecked at the end of a run (save v4, 1.58: sunk,
+   * The ships seen wrecked at the end of a run (save v4, 1.60: sunk,
    * broken in two or on the rocks, in any story or crash), for the book's
    * "10 wrecks" and "Every era". Ids shaped like `SUNK_ID` are kept even
    * when this build has no such ship (a newer build's: a new ship needs no
@@ -1043,7 +1043,7 @@ export function loadSaveResult(
   }
   if (parsed) {
     // A newer build's save is played in memory and never overwritten. An
-    // older one gets the stickers it already proves (v4, 1.58); a v4 save
+    // older one gets the stickers it already proves (v4, 1.60); a v4 save
     // any proven one it lacks (another build's finds, say).
     const save = parsed.newer
       ? parsed.save

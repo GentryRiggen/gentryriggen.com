@@ -18,7 +18,7 @@ import StickerBadge, { shipColors } from "./StickerBadge";
 import { FOCUS, PRIMARY, ROUND } from "./styles";
 
 /**
- * The Captain's sticker book (1.58): a cover with the book-wide stickers
+ * The Captain's sticker book (1.60): a cover with the book-wide stickers
  * and the count, then one page per ship (`STICKER_PAGES`, the title's
  * order) with the stickers she can earn. Earned ones are bright; the rest
  * are grey outlines with a plain hint. Turn pages with the arrows, a

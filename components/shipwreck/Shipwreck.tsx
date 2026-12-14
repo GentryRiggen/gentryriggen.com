@@ -342,7 +342,7 @@ export const PREVIEW_END_S = 5;
 
 export default function Shipwreck() {
   const { save, update: saveUpdate, persist } = useShipwreckSave();
-  // New stickers waiting to slap on (1.58), oldest first.
+  // New stickers waiting to slap on (1.60), oldest first.
   const [newStickers, setNewStickers] = useState<string[]>([]);
   /**
    * Every change to the save also adds the stickers it now proves (a last
@@ -842,7 +842,7 @@ export default function Shipwreck() {
       challengeEndRef.current = { id: ch.id, stars };
       if (stars > 0) update((v) => withStars(v, ch.id, stars));
     }
-    // The sticker book (1.58): what this run earned, and her wreck.
+    // The sticker book (1.60): what this run earned, and her wreck.
     const earned = stickersForRun({
       ship: run.ship,
       wreck: run.wreck,
@@ -1228,7 +1228,7 @@ export default function Shipwreck() {
       }),
     [update, persist]
   );
-  // Her decks walked (1.58): her sticker the moment the walk starts.
+  // Her decks walked (1.60): her sticker the moment the walk starts.
   useEffect(
     () =>
       playback.subscribe((s, prev) => {

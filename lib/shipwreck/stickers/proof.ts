@@ -5,7 +5,7 @@ import type { ShipId } from "../ships/types";
 import { OUTCOME_IDS } from "../types";
 
 /**
- * The Captain's sticker book (1.58): the ids, the eras and the stickers a
+ * The Captain's sticker book (1.60): the ids, the eras and the stickers a
  * save proves on its own. Pure, and free of the save module (which
  * imports this to back-fill an older save), so it reads only the save's
  * plain fields (`StickerProof`).

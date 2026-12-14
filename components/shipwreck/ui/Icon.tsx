@@ -103,7 +103,7 @@ export type IconName =
   | "book";
 
 const PATHS: Record<IconName, string> = {
-  // A sticker with its corner peeling up (the sticker book, 1.58).
+  // A sticker with its corner peeling up (the sticker book, 1.60).
   sticker: "M5 4h14v9l-6 7H5zM19 13h-4.5a1.5 1.5 0 0 0-1.5 1.5V20",
   // An open book.
   book: "M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13",

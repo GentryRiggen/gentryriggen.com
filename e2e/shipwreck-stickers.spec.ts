@@ -3,7 +3,7 @@ import { findsFor } from "@/lib/shipwreck/dive/finds";
 import { ALL_STICKERS } from "@/lib/shipwreck/stickers";
 
 /**
- * The Captain's sticker book (1.58): an older save opens with the stickers
+ * The Captain's sticker book (1.60): an older save opens with the stickers
  * it already proves, the title's button counts them, the book shows a
  * cover and one page per ship, and walking her decks slaps a new sticker
  * on, which a reload keeps. Local only (CI runs `smoke.spec.ts`).
