@@ -1023,6 +1023,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   const save = emptySave();
   let fields: Json = isObj(raw) ? raw : {};
   if (!isObj(raw)) {
+    const career = scrapeCareer(text);
     const best = /"(?:legacyBestRow|best)"\s*:\s*(\{[^{}]*\})/.exec(text);
     let parsedBest: unknown = null;
     try {
@@ -1038,7 +1039,10 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
         runsStarted: scrapeInt(text, "runsStarted"),
         runsWon: scrapeInt(text, "runsWon"),
       },
-      ranked: scrapeRanked(text),
+      // From schema 9 each faction has its own ladder: read the career, so
+      // a rank lands on its own faction (the first "rank" in the text is
+      // Brass's). Older text has one ladder at the top.
+      ...(career ? { career } : { ranked: scrapeRanked(text) }),
       decks: scrapeDecks(text),
       settings: {
         isQuickEnemy: /"isQuickEnemy"\s*:\s*true/.test(text),
@@ -1079,6 +1083,41 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       drills: parseDrills(fields.drills) ?? legacyDrills(career),
     },
     decksReset: isReset,
+  };
+}
+
+/** A list of ids stored under `key` in damaged text, if it parses. */
+function scrapeList(text: string, key: string): unknown {
+  const match = new RegExp(`"${key}"\\s*:\\s*(\\[[^\\]]*\\])`).exec(text);
+  if (!match) return undefined;
+  try {
+    return JSON.parse(match[1]);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The career picked out of damaged schema 9+ text, or null when the text
+ * has no ladders (an older save). Each faction's ladder is read from its
+ * own entry under `"ladders"`; one that can't be found starts at Recruit.
+ */
+function scrapeCareer(text: string): Json | null {
+  const at = text.search(/"ladders"\s*:\s*\{/);
+  if (at < 0) return null;
+  const end = text.indexOf('"bag"', at);
+  const block = text.slice(at, end > at ? end : undefined);
+  const ladders: Json = {};
+  for (const faction of FACTION_IDS) {
+    const entry = new RegExp(`"${faction}"\\s*:\\s*\\{([^{}]*)`).exec(block);
+    if (entry) ladders[faction] = scrapeRanked(entry[1]);
+  }
+  const first = /"first"\s*:\s*"(\w+)"/.exec(text);
+  return {
+    first: first?.[1],
+    unlocked: scrapeList(text, "unlocked"),
+    workshop: scrapeList(text, "workshop"),
+    ladders,
   };
 }
 
