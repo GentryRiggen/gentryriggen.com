@@ -18,6 +18,7 @@ import {
   loadSave,
   parseSaveSalvaging,
   presetSlot,
+  withFirstFaction,
   writeSave,
   type SaveData,
   type StorageLike,
@@ -31,6 +32,7 @@ import save0110Battle from "./fixtures/save-0.11.0-battle.json";
 import save0110Map from "./fixtures/save-0.11.0-map.json";
 import save0120Battle from "./fixtures/save-0.12.0-battle.json";
 import save0133Ranked from "./fixtures/save-0.13.3-ranked.json";
+import save0140Ranked from "./fixtures/save-0.14.0-ranked.json";
 
 function memory(initial: Record<string, string> = {}): StorageLike & {
   data: Record<string, string>;
@@ -49,6 +51,11 @@ function memory(initial: Record<string, string> = {}): StorageLike & {
 }
 
 const NO_WINS = { won: 0, lost: 0 };
+
+/** The first faction's ladder: where a save from before 0.15.0 put its rank. */
+function firstLadder(save: SaveData) {
+  return save.career.ladders[save.career.first!];
+}
 
 /**
  * A battle stored before factions (0.14.0), as it loads now: both sides
@@ -113,8 +120,14 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
         battlesWon: 2,
         mechsDestroyed: 9,
       },
-      // A player from before ranked: won a battle, so Private.
-      ranked: rankedAt(RANK.private),
+      // A player from before ranked: won a battle, so Private, on the
+      // first preset's faction.
+      career: expect.objectContaining({
+        first: "rattlers",
+        ladders: expect.objectContaining({
+          rattlers: rankedAt(RANK.private),
+        }),
+      }),
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -143,7 +156,7 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
     });
     expect(loaded.save.settings).toEqual(save0110Map.settings);
     // Won a whole run: Captain.
-    expect(loaded.save.ranked.rank).toBe(RANK.captain);
+    expect(firstLadder(loaded.save).rank).toBe(RANK.captain);
   });
 
   it.each([
@@ -223,7 +236,7 @@ describe("hardpoint save: ranked arrives (schema 6)", () => {
     const save = loaded.save;
     expect(save.schema).toBe(SAVE_SCHEMA);
     // Reached Kessra in a run: Lieutenant.
-    expect(save.ranked).toEqual(rankedAt(RANK.lieutenant));
+    expect(firstLadder(save)).toEqual(rankedAt(RANK.lieutenant));
     // Everything else is as it was; the battle plays on, as practice.
     expect(save.decks).toEqual(
       save0120Battle.decks.map((d, i) => ({
@@ -245,11 +258,24 @@ describe("hardpoint save: ranked arrives (schema 6)", () => {
     expect(apply(battle, legalActions(battle)[0]).state).toBeDefined();
     // Written back as the current schema, the ladder is kept, not worked
     // out again, and the decks stay as they joined.
-    writeSave({ ...save, ranked: { ...save.ranked, stars: 2 } }, storage);
+    const first = save.career.first!;
+    writeSave(
+      {
+        ...save,
+        career: {
+          ...save.career,
+          ladders: {
+            ...save.career.ladders,
+            [first]: { ...firstLadder(save), stars: 2 },
+          },
+        },
+      },
+      storage
+    );
     const again = loadSave(10, storage);
     expect(again.notice).toBeNull();
     expect(again.save.schema).toBe(SAVE_SCHEMA);
-    expect(again.save.ranked.stars).toBe(2);
+    expect(firstLadder(again.save).stars).toBe(2);
     expect(again.save.decks).toEqual(save.decks);
   });
 
@@ -258,18 +284,20 @@ describe("hardpoint save: ranked arrives (schema 6)", () => {
     delete raw.ranked;
     const parsed = parseSaveSalvaging(raw)!;
     expect(parsed.skipped).toBe(0);
-    expect(parsed.save.ranked).toEqual(newRanked());
+    expect(firstLadder(parsed.save)).toEqual(newRanked());
   });
 
   it("starts a schema 6 player with a win at Private", () => {
     const raw = { ...JSON.parse(JSON.stringify(emptySave())), schema: 6 };
     delete raw.ranked;
     raw.stats.wins = 1;
-    expect(parseSaveSalvaging(raw)!.save.ranked).toEqual(
+    expect(firstLadder(parseSaveSalvaging(raw)!.save)).toEqual(
       rankedAt(RANK.private)
     );
     raw.vs.kessra = { won: 1, lost: 0 };
-    expect(parseSaveSalvaging(raw)!.save.ranked.rank).toBe(RANK.lieutenant);
+    expect(firstLadder(parseSaveSalvaging(raw)!.save).rank).toBe(
+      RANK.lieutenant
+    );
   });
 });
 
@@ -324,8 +352,8 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
     const { save } = loaded133().loaded;
     const { doctrines, ...ladder } = save0133Ranked.ranked;
     expect(doctrines).toEqual(["assault", "shadow", "siege"]);
-    expect(save.ranked).toEqual(ladder);
-    expect(save.ranked).toMatchObject({
+    expect(firstLadder(save)).toEqual(ladder);
+    expect(firstLadder(save)).toMatchObject({
       rank: RANK.lieutenant,
       stars: 2,
       streak: 2,
@@ -333,7 +361,7 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
       bestRank: RANK.captain,
       record: { won: 12, lost: 7 },
     });
-    expect(save.ranked).not.toHaveProperty("doctrines");
+    expect(firstLadder(save)).not.toHaveProperty("doctrines");
     // And the rest of the save.
     expect(save.settings).toEqual(save0133Ranked.settings);
     expect(save.stats).toEqual(save0133Ranked.stats);
@@ -346,6 +374,8 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
     const { match } = loaded133().loaded.save;
     expect(match).toEqual({
       ...save0133Ranked.match,
+      // It counts on the first faction's ladder (0.15.0).
+      ladder: "rattlers",
       battle: beforeFactions(save0133Ranked.match.battle),
     });
     expect(match!.mode).toBe("ranked");
@@ -373,8 +403,75 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
     expect(again.notice).toBeNull();
     expect(again.writable).toBe(true);
     expect(again.save).toEqual(loaded.save);
-    expect(again.save.schema).toBe(8);
+    expect(again.save.schema).toBe(SAVE_SCHEMA);
     expect(storage.data[`${CORRUPT_PREFIX}:22`]).toBeUndefined();
+  });
+});
+
+describe("hardpoint save: a ladder per faction (schema 9)", () => {
+  /** The 0.14.0 save as it loads now. */
+  function loaded140(nowMs = 31) {
+    const text = JSON.stringify(save0140Ranked);
+    const storage = memory({ [SAVE_KEY]: text });
+    return { text, storage, loaded: loadSave(nowMs, storage) };
+  }
+
+  it("says so once, stays writable and keeps the old save", () => {
+    const { text, storage, loaded } = loaded140();
+    expect(save0140Ranked.schema).toBe(8);
+    expect(loaded.notice).toBe("ladders");
+    expect(loaded.writable).toBe(true);
+    expect(loaded.save.schema).toBe(SAVE_SCHEMA);
+    expect(storage.data[`${CORRUPT_PREFIX}:31`]).toBe(text);
+    expect(storage.data[SAVE_KEY]).toBe(text);
+  });
+
+  it("makes the most-used deck's faction first, with the old rank", () => {
+    const { career } = loaded140().loaded.save;
+    // Vanguard (Rattlers) fought 13 battles, Ghost Ops (Quiet) 11.
+    expect(career.first).toBe("rattlers");
+    expect(career.ladders.rattlers).toEqual(save0140Ranked.ranked);
+    for (const f of ["brass", "quiet", "overwatch"] as const) {
+      expect(career.ladders[f]).toEqual(newRanked());
+    }
+  });
+
+  it("unlocks every faction it has a deck of, decks still editable", () => {
+    const { career, decks } = loaded140().loaded.save;
+    expect(career.unlocked).toEqual(["rattlers", "quiet"]);
+    expect(career.workshop).toEqual(["rattlers", "quiet"]);
+    expect(career.recruits).toEqual([]);
+    expect(career.bag).toHaveLength(4);
+    expect(decks).toEqual(save0140Ranked.decks);
+  });
+
+  it("keeps the rest, and the ranked battle counts on the first faction", () => {
+    const { save } = loaded140().loaded;
+    expect(save.selectedDeck).toBe(save0140Ranked.selectedDeck);
+    expect(save.stats).toEqual(save0140Ranked.stats);
+    expect(save.vs).toEqual(save0140Ranked.vs);
+    expect(save.match).toEqual({ ...save0140Ranked.match, ladder: "rattlers" });
+    expect(save).not.toHaveProperty("ranked");
+  });
+
+  it("writes back at schema 9 and reloads with no notice", () => {
+    const { storage, loaded } = loaded140();
+    expect(writeSave(loaded.save, storage)).toBe(true);
+    const again = loadSave(32, storage);
+    expect(again.notice).toBeNull();
+    expect(again.save).toEqual(loaded.save);
+    expect(again.save.schema).toBe(9);
+  });
+
+  it("a new save has no faction yet: the pick comes first", () => {
+    expect(emptySave().career.first).toBeNull();
+    const picked = withFirstFaction(emptySave(), "quiet", () => 0.3);
+    expect(picked.career.unlocked).toEqual(["quiet"]);
+    expect(picked.selectedDeck).toBe("quiet");
+    expect(picked.decks.every((d) => d.faction === "quiet")).toBe(true);
+    const storage = memory();
+    writeSave(picked, storage);
+    expect(loadSave(0, storage).save).toEqual(picked);
   });
 });
 
@@ -436,18 +533,35 @@ describe("joinFaction", () => {
 
 describe("hardpoint save (the ladder)", () => {
   it("round-trips the ladder and a ranked battle", () => {
+    const base = withFirstFaction(midBattle(), "brass", () => 0.5);
     const save: SaveData = {
-      ...midBattle(),
-      ranked: {
-        rank: RANK.major,
-        stars: 2,
-        streak: 4,
-        warlordWins: 0,
-        bestRank: RANK.colonel,
-        record: { won: 30, lost: 12 },
+      ...base,
+      career: {
+        ...base.career,
+        unlocked: ["brass", "quiet"],
+        workshop: ["brass"],
+        recruits: ["quiet"],
+        starters: { ...base.career.starters, brass: { won: 2, lost: 1 } },
+        ladders: {
+          ...base.career.ladders,
+          brass: {
+            rank: RANK.major,
+            stars: 2,
+            streak: 4,
+            warlordWins: 0,
+            bestRank: RANK.colonel,
+            record: { won: 30, lost: 12 },
+          },
+        },
       },
     };
-    save.match = { ...save.match!, mode: "ranked" };
+    save.match = {
+      ...midBattle().match!,
+      slot: "brass",
+      mode: "ranked",
+      ladder: "brass",
+      noise: 0.5,
+    };
     const storage = memory();
     writeSave(save, storage);
     expect(loadSave(0, storage)).toMatchObject({ save, notice: null });
@@ -455,15 +569,17 @@ describe("hardpoint save (the ladder)", () => {
 
   it("repairs a damaged ladder from the history", () => {
     const raw = JSON.parse(JSON.stringify(midBattle()));
+    raw.schema = 8;
     raw.ranked = "junk";
     const parsed = parseSaveSalvaging(raw)!;
     expect(parsed.skipped).toBe(1);
     // 3 wins in the stats: Private.
-    expect(parsed.save.ranked.rank).toBe(RANK.private);
+    expect(firstLadder(parsed.save).rank).toBe(RANK.private);
   });
 
   it("clamps the ladder's numbers and leaves its old doctrines behind", () => {
     const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.schema = 8;
     raw.ranked = {
       rank: RANK.captain,
       stars: 9,
@@ -473,9 +589,9 @@ describe("hardpoint save (the ladder)", () => {
     };
     const parsed = parseSaveSalvaging(raw)!;
     expect(parsed.skipped).toBe(0);
-    expect(parsed.save.ranked).toEqual({
+    expect(firstLadder(parsed.save)).toEqual({
       rank: RANK.captain,
-      stars: 3,
+      stars: 4,
       streak: 0,
       warlordWins: 0,
       bestRank: RANK.captain,
@@ -603,11 +719,18 @@ describe("hardpoint save (decks and battles)", () => {
   });
 
   it("keeps the stats, settings and old best run from a save cut off mid-write", () => {
+    const base = withFirstFaction(midBattle(), "brass", () => 0.5);
     const save: SaveData = {
-      ...midBattle(),
+      ...base,
+      career: {
+        ...base.career,
+        ladders: {
+          ...base.career.ladders,
+          brass: { ...rankedAt(RANK.major), stars: 2 },
+        },
+      },
       settings: { isQuickEnemy: true, seenHowTo: true, isChatterOn: false },
       stats: { wins: 12, losses: 5, runsStarted: 9, runsWon: 2 },
-      ranked: { ...rankedAt(RANK.major), stars: 2 },
       legacyBestRow: {
         won: false,
         rows: 4,
@@ -622,13 +745,18 @@ describe("hardpoint save (decks and battles)", () => {
     const loaded = loadSave(7, storage);
     // Every deck slot was picked out, so it was repaired, not reset.
     expect(loaded.notice).toBe("repaired");
-    expect(loaded.save).toEqual({
-      ...emptySave(),
+    expect(loaded.save).toMatchObject({
       settings: save.settings,
       stats: save.stats,
       legacyBestRow: save.legacyBestRow,
-      // The ladder too (its streak and record are lost).
-      ranked: { ...rankedAt(RANK.major), stars: 2 },
+      decks: save.decks,
+      match: null,
+    });
+    // The first faction and its ladder too (its streak and record lost).
+    expect(loaded.save.career.first).toBe("brass");
+    expect(loaded.save.career.ladders.brass).toEqual({
+      ...rankedAt(RANK.major),
+      stars: 2,
     });
     expect(storage.data[`${CORRUPT_PREFIX}:7`]).toBe(cut);
   });

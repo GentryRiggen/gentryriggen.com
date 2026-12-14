@@ -1,0 +1,32 @@
+/**
+ * Saves for tests (never shipped code paths): a player past the faction
+ * pick with every faction open, so screens behave as they did before
+ * 0.15.0 unless a test says otherwise.
+ */
+
+import { FACTION_IDS } from "../battle/factions";
+import type { FactionId } from "../battle/types";
+import { type SaveData, emptySave } from "../save";
+
+/** The opponents' factions, fixed: Rattlers (Brix at Recruit) first. */
+export const TEST_BAG: readonly FactionId[] = [
+  "rattlers",
+  "brass",
+  "quiet",
+  "overwatch",
+];
+
+/** A save that picked the Rattlers, with all four factions and decks open. */
+export function veteranSave(): SaveData {
+  const save = emptySave();
+  return {
+    ...save,
+    career: {
+      ...save.career,
+      first: "rattlers",
+      unlocked: [...FACTION_IDS],
+      workshop: [...FACTION_IDS],
+      bag: [...TEST_BAG],
+    },
+  };
+}
