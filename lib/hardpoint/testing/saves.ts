@@ -7,6 +7,7 @@
 import { FACTION_IDS } from "../battle/factions";
 import type { FactionId } from "../battle/types";
 import { type SaveData, emptySave } from "../save";
+import { UNLOCK_ORDER } from "../unlocks";
 
 /** The opponents' factions, fixed: Rattlers (Brix at Recruit) first. */
 export const TEST_BAG: readonly FactionId[] = [
@@ -30,5 +31,7 @@ export function veteranSave(): SaveData {
     },
     // Past the Proving Grounds (0.16.0).
     drills: { cleared: 0, skipped: true },
+    // Every unlock card already shown (0.24.0): no card over the title.
+    unlocksSeen: [...UNLOCK_ORDER],
   };
 }

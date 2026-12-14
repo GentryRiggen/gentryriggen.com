@@ -142,6 +142,9 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
         current: 1,
         peaks: { brass: 0, rattlers: RANK.private, quiet: 0, overwatch: 0 },
       }),
+      // From before the simple start (0.24.0): what it earned is not news.
+      startedRev: 0,
+      unlocksSeen: ["rank", "scrap", "decks", "factions"],
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -208,7 +211,8 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
     const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
     const loaded = loadSave(5, storage);
     expect(loaded.notice).toBeNull();
-    expect(loaded.save).toEqual(emptySave());
+    // Started before 0.24.0, but never played: no fresh start to offer.
+    expect(loaded.save).toEqual({ ...emptySave(), startedRev: 0 });
     expect(storage.data[`${CORRUPT_PREFIX}:5`]).toBeUndefined();
   });
 
@@ -851,7 +855,7 @@ describe("hardpoint save (decks and battles)", () => {
     ).toMatchObject({ writable: false, newer: true, notice: "newer" });
     const junk = memory({ [SAVE_KEY]: "{not json" });
     const loaded = loadSave(5, junk);
-    expect(loaded.save).toEqual(emptySave());
+    expect(loaded.save).toEqual({ ...emptySave(), startedRev: 0 });
     expect(loaded.writable).toBe(true);
     expect(loaded.notice).toBe("reset");
     expect(junk.data[`${CORRUPT_PREFIX}:5`]).toBe("{not json");
@@ -1229,8 +1233,7 @@ describe("hardpoint save (seasons and prestige, 0.21.0)", () => {
     const loaded = loadSave(SEASON_RULES.firstStartMs, storage);
     expect(loaded.notice).toBeNull();
     expect(loaded.writable).toBe(true);
-    expect(loaded.save.schema).toBe(13);
-    expect(SAVE_SCHEMA).toBe(13);
+    expect(loaded.save.schema).toBe(SAVE_SCHEMA);
     expect(loaded.save.career.ladders.rattlers).toMatchObject({
       rank: RANK.captain,
       stars: 2,
