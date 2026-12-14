@@ -152,7 +152,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     short: "Strider",
     cost: 2,
     atk: 2,
-    hull: 2,
+    hull: 3,
     pattern: LANE,
     ...PLAIN,
     legs: true,
@@ -192,9 +192,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     short: "Drones",
     cost: 4,
     // 1/3 in the first cut and 2/3 in 0.6.0: the sims had it the weakest
-    // card by far, then still a drag on any deck. 3 attack since 0.14.0:
+    // card by far, then still a drag on any deck. 4 attack since 0.14.0:
     // drones are how Overwatch gets past Brass's walls.
-    atk: 3,
+    atk: 4,
     hull: 4,
     pattern: {
       lanes: "any",
@@ -256,7 +256,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Mortar",
     short: "Mortar",
     cost: 2,
-    atk: 1,
+    atk: 2,
     hull: 2,
     pattern: { ...LANE, lanes: "any", frontOnly: true },
     ...PLAIN,
@@ -330,10 +330,12 @@ export const ORDER_RULES = {
   scanDraw: 1,
   repairMech: 4,
   repairWalker: 3,
-  /** 2 until 0.14.0: with Hot Start it made the Rattlers too sudden. */
-  overchargeAtk: 1,
-  /** 1 in the first cut: the sims had a Barrage worth far less than a Brawler. */
-  barrageDamage: 2,
+  overchargeAtk: 2,
+  /**
+   * 1 in the first cut (worth far less than a Brawler), 2 until 0.14.0.
+   * 3 now, for 4 power: Brass's answer to a swarm of 3-hull Rattlers.
+   */
+  barrageDamage: 3,
 } as const;
 
 /**
@@ -398,7 +400,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     faction: "brass",
     name: "Barrage",
     short: "Barrage",
-    cost: 3,
+    cost: 4,
     aim: "enemyLane",
     value: 3.5,
     rule: `${ORDER_RULES.barrageDamage} damage to every enemy mech in a lane, hidden ones too.`,

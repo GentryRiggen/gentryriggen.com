@@ -124,7 +124,7 @@ describe("deck rules", () => {
     expect(copiesOf(LEGAL, "bulwark")).toBe(2);
     expect(copiesOf(LEGAL, "decoy")).toBe(0);
     // Costs 0, 1, 2, 3, 4, 5+.
-    expect(manaCurve(LEGAL)).toEqual([0, 3, 6, 4, 0, 2]);
+    expect(manaCurve(LEGAL)).toEqual([0, 3, 6, 2, 2, 2]);
     expect(manaCurve(LEGAL).reduce((a, b) => a + b, 0)).toBe(15);
     const sorted = sortedCards(LEGAL);
     expect(sorted[0]).toBe("flare");

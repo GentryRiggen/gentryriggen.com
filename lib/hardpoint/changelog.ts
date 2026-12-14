@@ -30,7 +30,7 @@ export const CHANGELOG: readonly Release[] = [
       "A deck is 15 cards, at most 2 of each, from one faction plus Neutral cards. Pick the faction at the top of the deck builder",
       "Your decks joined factions by themselves: each went to the faction most of its cards belong to, and cards from other factions were swapped for that faction's starter cards. Your rank stayed where it was",
       "The first commanders bring smaller Walkers, and you can see it on their hull bar. Warlord Kessra carries two Artillery",
-      "Some cards changed: Scout 3 attack and 3 hull, Stalker 2 and 2, Strider 2 and 2, Lancer 4 and 3, Drone Bay hits for 3, Artillery costs 5, and Overcharge adds 1",
+      "Some cards changed: Scout 3 attack and 3 hull, Stalker 2 and 2, Lancer 4 and 3, Drone Bay hits for 4, Artillery costs 5, and Barrage costs 4 but hits for 3",
     ],
   },
   {

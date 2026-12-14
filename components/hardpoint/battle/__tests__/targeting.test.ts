@@ -73,12 +73,12 @@ describe("targetsFor: orders (0.9.0)", () => {
     };
     expect(targets.get(placeKey("enemy", 1))).toMatchObject({
       action,
-      // A face-down 2 is a Strider or a Mortar (2 hull, pop) or a Spotter
-      // or a Bulwark (survive): it might pop.
-      preview: { main: "-2 ?" },
+      // A face-down 2 is a Strider, a Mortar or a Spotter (3 hull or less,
+      // pop) or a Bulwark (survives): it might pop.
+      preview: { main: "-3 ?" },
       label: "Barrage",
     });
-    expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-2");
+    expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-3");
   });
 
   it("Barrage reads the enemy's faction: Dug In and its pool", () => {
@@ -88,9 +88,9 @@ describe("targetsFor: orders (0.9.0)", () => {
     s.sides.player.hand = [card(900, "barrage")];
     const targets = targetsFor(s, { kind: "card", uid: 900 });
     // Brass 2s are a Bulwark or a Mortar. Dug In takes the front's hit to
-    // 1, so nothing pops there; the back still takes 2, and a Mortar may.
-    expect(targets.get(placeKey("enemy", 1))?.preview?.main).toBe("-1");
-    expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-2 ?");
+    // 2 and the back still takes 3; a Mortar (2 hull) may pop in either.
+    expect(targets.get(placeKey("enemy", 1))?.preview?.main).toBe("-2 ?");
+    expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-3 ?");
   });
 
   it("a Flare shows any enemy slot that isn't face-up, empty-looking ones too", () => {

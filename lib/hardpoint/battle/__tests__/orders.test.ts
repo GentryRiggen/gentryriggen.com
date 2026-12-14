@@ -59,7 +59,7 @@ describe("orders: the cards", () => {
     expect(ORDERS.emp.cost).toBe(1);
     expect(ORDERS.fieldRepair.cost).toBe(2);
     expect(ORDERS.overcharge.cost).toBe(1);
-    expect(ORDERS.barrage.cost).toBe(3);
+    expect(ORDERS.barrage.cost).toBe(4);
     expect(ORDERS.flare.cost).toBe(1);
   });
 
