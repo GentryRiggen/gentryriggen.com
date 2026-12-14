@@ -1176,9 +1176,11 @@ export default function Battle({
           ))}
         </svg>
 
+        {/* The bubble and the banner count their ids apart, and siblings
+            must not share a key: each key says which one it is. */}
         {commander && chatter.bubble && (
           <SpeechBubble
-            key={chatter.bubble.id}
+            key={`bubble-${chatter.bubble.id}`}
             commander={commander}
             bubble={chatter.bubble}
           />
@@ -1186,7 +1188,7 @@ export default function Battle({
 
         {banner && (
           <div
-            key={banner.id}
+            key={`banner-${banner.id}`}
             className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
           >
             <span
