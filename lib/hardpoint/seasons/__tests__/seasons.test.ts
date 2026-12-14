@@ -70,14 +70,21 @@ describe("the season clock", () => {
     expect(seasonAt(inSeason(5, 20))).toBe(5);
   });
 
+  it("never shows more than a season's days when the clock goes back", () => {
+    // Season 2 began, then the clock was set back into season 1.
+    expect(daysLeft(2, START)).toBe(42);
+    expect(daysLeft(2, START - 30 * DAY_MS)).toBe(42);
+    expect(daysLeft(2, Number.NaN)).toBe(42);
+  });
+
   it("counts days left, rounded up", () => {
     expect(daysLeft(1, START)).toBe(42);
     expect(daysLeft(1, START + 1)).toBe(42);
     expect(daysLeft(1, seasonEndMs(1) - DAY_MS)).toBe(1);
     expect(daysLeft(1, seasonEndMs(1) - 1)).toBe(1);
     expect(daysLeft(1, seasonEndMs(1))).toBe(0);
-    // Before season 1 began, the days run to its end.
-    expect(daysLeft(1, START - DAY_MS)).toBe(43);
+    // Before season 1 began, it reads as its first day.
+    expect(daysLeft(1, START - DAY_MS)).toBe(42);
     expect(daysLeftLine(42)).toBe("42 days left");
     expect(daysLeftLine(2)).toBe("2 days left");
     expect(daysLeftLine(1)).toBe("Last day");

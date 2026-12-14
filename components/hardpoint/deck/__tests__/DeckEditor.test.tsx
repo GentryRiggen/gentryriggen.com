@@ -108,9 +108,21 @@ describe("the deck editor", () => {
     );
   });
 
-  it("switching faction drops the other faction's cards; Cancel keeps the deck", () => {
+  it("switching faction asks first, then drops the other faction's cards; Cancel keeps the deck", () => {
     const { onSave, onCancel } = renderEditor(RATTLE_RUSH.cards, "rattlers");
     fireEvent.click(screen.getByTestId("hp-faction-pick-quiet"));
+    // 7 Rattlers cards would go: it asks, and Keep changes nothing.
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "Switch to Quiet?7 Rattlers cards will be taken out."
+    );
+    fireEvent.click(screen.getByText("Keep Rattlers"));
+    expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
+      "data-faction",
+      "rattlers"
+    );
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("15/15");
+    fireEvent.click(screen.getByTestId("hp-faction-pick-quiet"));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
       "data-faction",
       "quiet"
@@ -132,9 +144,20 @@ describe("the deck editor", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("with nothing to take out, switching faction doesn't ask", () => {
+    renderEditor([], "rattlers");
+    fireEvent.click(screen.getByTestId("hp-faction-pick-quiet"));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByTestId("hp-deck-editor")).toHaveAttribute(
+      "data-faction",
+      "quiet"
+    );
+  });
+
   it("a deck rebuilt in a new faction saves with it", () => {
     const { onSave } = renderEditor(STILL_WATER.cards, "quiet");
     fireEvent.click(screen.getByTestId("hp-faction-pick-brass"));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
     for (const id of ["bulwark", "mortar", "barrage", "artillery"]) {
       fireEvent.click(screen.getByTestId(`hp-pool-${id}`));
       fireEvent.click(screen.getByTestId(`hp-pool-${id}`));

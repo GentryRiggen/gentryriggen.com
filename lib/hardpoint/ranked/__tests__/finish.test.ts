@@ -150,6 +150,24 @@ describe("Scrap from a battle (0.17.0)", () => {
     });
   });
 
+  it("a battle given up counts as a loss but pays no Scrap (0.23.2)", () => {
+    const before = inBattle("ranked");
+    const given = finishMatch(before, false, { isGivenUp: true });
+    const played = finishMatch(before, false);
+    expect(given.scrap).toEqual({
+      faction: "rattlers",
+      base: 0,
+      bonus: 0,
+      total: 0,
+    });
+    expect(given.save.trees.rattlers.scrap).toBe(0);
+    // Everything else is a loss, exactly as one played to the end.
+    expect(given.outcome).toEqual(played.outcome);
+    expect(given.save.career).toEqual(played.save.career);
+    expect(given.save.stats).toEqual(played.save.stats);
+    expect(given.save.match).toBeNull();
+  });
+
   it("practice pays nothing", () => {
     const before = inBattle("practice", 1);
     const { save, scrap } = finishMatch(before, true);

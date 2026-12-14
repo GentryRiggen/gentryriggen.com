@@ -13,6 +13,11 @@ import { guidePanels } from "./guidePanels";
 
 interface HowToPlayProps {
   onClose: () => void;
+  /**
+   * Opened over a battle in progress (0.23.2): a quiet Give up in the
+   * corner, the only way out of a battle short of finishing it.
+   */
+  onGiveUp?: () => void;
 }
 
 /** A swipe must travel this far sideways (and more sideways than down). */
@@ -22,9 +27,9 @@ const SWIPE_PX = 50;
  * How to play: a few short panels, one idea each, with a still picture made
  * from the battle's own pieces. Swipe, use the arrows, or tap the dots. On
  * an iPad (0.22.3) the card, type and picture grow; on its side the picture
- * sits beside the words.
+ * sits beside the words. Over a battle it also holds Give up.
  */
-export default function HowToPlay({ onClose }: HowToPlayProps) {
+export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
   const panels = useMemo(() => guidePanels(), []);
   const [index, setIndex] = useState(0);
   const [isBack, setIsBack] = useState(false);
@@ -83,6 +88,17 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
             >
               How to play · {index + 1} of {panels.length}
             </p>
+            {onGiveUp && (
+              <button
+                type="button"
+                data-testid="hp-give-up"
+                onClick={onGiveUp}
+                className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-xl border border-[#b91c1c]/60 px-3 text-sm font-bold text-[#fca5a5] hp-big:min-h-12 hp-big:px-4 hp-big:text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:bg-[#b91c1c]/15`}
+              >
+                <FlagGlyph />
+                Give up
+              </button>
+            )}
             <button
               type="button"
               data-testid="hp-howto-close"
@@ -190,5 +206,24 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** A small white flag: giving up the battle. */
+function FlagGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0">
+      <path
+        d="M3.5 14.5v-13"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M3.5 2.5c3-1.4 5 1.4 9 0v6c-4 1.4-6-1.4-9 0z"
+        fill="currentColor"
+        opacity=".85"
+      />
+    </svg>
   );
 }

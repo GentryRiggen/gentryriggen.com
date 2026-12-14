@@ -69,7 +69,10 @@ interface HardpointHooks {
 
 type Win = { __hardpoint: HardpointHooks };
 
-/** The mechs that go in any empty slot, by cost. */
+/**
+ * The mechs that go in a front slot (0..2), by cost. The Mortar deploys
+ * only to the back row, so it isn't here.
+ */
 const MECH_COST: Record<string, number> = {
   militia: 1,
   scout: 1,
@@ -79,7 +82,6 @@ const MECH_COST: Record<string, number> = {
   strider: 2,
   spotter: 2,
   stalker: 2,
-  mortar: 2,
   lancer: 3,
   brawler: 3,
   shade: 3,
@@ -536,6 +538,60 @@ test("a season ends at Warlord: the scene once, the mark, the Hall", async ({
   await reload(page);
   await expect(page.getByTestId("hp-ranked-open")).toBeVisible();
   await expect(page.getByTestId("hp-season-end")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("give up a battle from inside it: a ranked loss, no Scrap; a drill counts nowhere", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await newPlayer(page, "rattlers");
+  await page.evaluate(() =>
+    (window as unknown as Win).__hardpoint.setRanked({ stars: 2 })
+  );
+  await reload(page);
+
+  // Ranked: the entrance, then the first battle's guide.
+  await page.getByTestId("hp-ranked-open").click();
+  await page.getByTestId("hp-rank-fight").click();
+  await page.getByTestId("hp-entrance-go").click();
+  await page.getByTestId("hp-howto-close").click();
+  await waitForPlayerTurn(page);
+
+  // ? opens the guide with Give up; Keep fighting goes back to the board.
+  await page.getByTestId("hp-help").click();
+  await page.getByTestId("hp-give-up").click();
+  await expect(page.getByRole("alertdialog")).toContainText("pays no Scrap");
+  await page.getByRole("button", { name: "Keep fighting" }).click();
+  await expect(page.getByTestId("hp-battle")).toBeVisible();
+  expect((await save(page)).match).toMatchObject({ mode: "ranked" });
+
+  // Give up for real: a loss on the ladder, 0 Scrap, the battle cleared.
+  await page.getByTestId("hp-help").click();
+  await page.getByTestId("hp-give-up").click();
+  await page.getByTestId("hp-confirm").click();
+  await expect(page.getByTestId("hp-rank-result")).toBeVisible();
+  await expect(page.getByTestId("hp-scrap-tally")).toHaveAttribute(
+    "data-gained",
+    "0"
+  );
+  const after = await save(page);
+  expect(after.match).toBeNull();
+  expect(after.career.ladders.rattlers.stars).toBe(1);
+  expect(after.trees.rattlers.scrap).toBe(0);
+
+  // A drill: back to training, nothing counted.
+  await page.evaluate(() =>
+    (window as unknown as Win).__hardpoint.startDrill(0, 1, false)
+  );
+  await expect(page.getByTestId("hp-battle")).toBeVisible();
+  await page.getByTestId("hp-help").click();
+  await page.getByTestId("hp-give-up").click();
+  await page.getByTestId("hp-confirm").click();
+  await expect(page.getByTestId("hp-drills")).toBeVisible();
+  const drilled = await save(page);
+  expect(drilled.match).toBeNull();
+  expect(drilled.career.ladders.rattlers.stars).toBe(1);
   expect(errors).toEqual([]);
 });
 

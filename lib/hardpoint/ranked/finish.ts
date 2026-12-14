@@ -3,7 +3,8 @@
  * your record against that commander and the deck you brought, and, for a
  * ranked battle, on that faction's ladder (0.15.0), which may unlock a
  * faction, Scrap into that faction's tree (0.17.0) and its peak this
- * season (0.21.0). Practice pays no Scrap. Pure, so the screens and the tests share it.
+ * season (0.21.0). Practice pays no Scrap, nor does a battle given up
+ * before it was over (0.23.2). Pure, so the screens and the tests share it.
  */
 
 import { mixSeed, mulberry32 } from "../battle/rng";
@@ -31,7 +32,19 @@ export interface Finished {
   scrap: ScrapGain | null;
 }
 
-export function finishMatch(save: SaveData, isWin: boolean): Finished {
+export interface FinishOptions {
+  /**
+   * You gave it up before it was over (the in-battle Give up, or Forfeit
+   * on the title): it counts as a loss but pays no Scrap.
+   */
+  isGivenUp?: boolean;
+}
+
+export function finishMatch(
+  save: SaveData,
+  isWin: boolean,
+  { isGivenUp = false }: FinishOptions = {}
+): Finished {
   const match = save.match;
   if (!match) return { save, outcome: null, scrap: null };
   const ref = match.slot;
@@ -66,7 +79,11 @@ export function finishMatch(save: SaveData, isWin: boolean): Finished {
     // The bonus comes once per rank: losing on purpose to be promoted
     // again pays nothing extra.
     const isNewBest = outcome.after.rank > outcome.before.bestRank;
-    const pay = scrapFor(isWin, isNewBest ? outcome.after.rank : null);
+    const pay = scrapFor(
+      isWin,
+      isNewBest ? outcome.after.rank : null,
+      isGivenUp
+    );
     trees = addScrap(trees, ladder, pay.base + pay.bonus);
     scrap = { ...pay, faction: ladder, total: trees[ladder].scrap };
     seasons = notePeak(seasons, ladder, outcome.after.rank);

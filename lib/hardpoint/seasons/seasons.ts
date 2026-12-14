@@ -52,9 +52,15 @@ export function seasonEndMs(n: number): number {
   return seasonStartMs(n + 1);
 }
 
-/** Whole days left in season `n` at `nowMs`, rounded up (0 once over). */
+/**
+ * Whole days left in season `n` at `nowMs`, rounded up (0 once over), never
+ * more than a season's length: a clock set back after a season ended (or
+ * before season 1) still reads as the season's first day (0.23.2).
+ */
 export function daysLeft(n: number, nowMs: number): number {
-  return Math.max(0, Math.ceil((seasonEndMs(n) - nowMs) / DAY_MS));
+  const left = Math.ceil((seasonEndMs(n) - nowMs) / DAY_MS);
+  if (!Number.isFinite(left)) return SEASON_RULES.lengthDays;
+  return Math.max(0, Math.min(SEASON_RULES.lengthDays, left));
 }
 
 /** "41 days left", "1 day left", "Last day". */
