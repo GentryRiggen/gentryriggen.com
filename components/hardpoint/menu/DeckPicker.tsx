@@ -26,7 +26,7 @@ interface DeckPickerProps {
   ladders?: Readonly<Record<FactionId, RankedState>>;
 }
 
-export const SECTION_TITLE = `${DISPLAY} text-sm font-bold tracking-wide text-[#e6edf0]/70 uppercase`;
+export const SECTION_TITLE = `${DISPLAY} text-sm font-bold tracking-wide text-[#e6edf0]/70 uppercase md:text-base`;
 export const PICKED = "border-[#ffc145] bg-[#2a2210] ring-2 ring-[#ffc145]/40";
 export const UNPICKED = "border-[#334155] bg-[#1a232d]/90";
 

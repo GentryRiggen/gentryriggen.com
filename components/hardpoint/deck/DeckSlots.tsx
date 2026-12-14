@@ -56,12 +56,12 @@ export default function DeckSlots({
       data-testid="hp-decks"
       className={`flex h-full w-full justify-center overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-fit w-full max-w-md flex-col gap-4">
+      <div className="flex h-fit w-full max-w-md flex-col gap-4 md:max-w-4xl md:gap-5">
         <ScreenHeader title="Your decks" onBack={onBack} />
 
         <section className="flex flex-col gap-2">
           <h2 className={SECTION_TITLE}>Starter decks</h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 md:grid md:grid-cols-2">
             {career.unlocked.map((f) => {
               const preset = STARTER_BY_FACTION[f];
               const tone = factionStyle(f);
@@ -128,7 +128,7 @@ export default function DeckSlots({
                 from one faction plus Neutral cards, with no more tier 2 and
                 tier 3 cards than the faction&apos;s Clearance allows.
               </p>
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-3 md:grid md:grid-cols-3">
                 {decks.map((deck, i) => (
                   <li key={i}>
                     <OwnDeck

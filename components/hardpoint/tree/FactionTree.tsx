@@ -169,7 +169,7 @@ export default function FactionTree({
         aria-hidden="true"
         className={`pointer-events-none fixed inset-0 ${TREAD}`}
       />
-      <div className="relative flex h-fit w-full max-w-md flex-col gap-4 pb-4 sm:max-w-xl">
+      <div className="relative flex h-fit w-full max-w-md flex-col gap-4 pb-4 sm:max-w-xl md:max-w-3xl md:gap-5 lg:max-w-4xl">
         <ScreenHeader title="Faction tree" onBack={onBack}>
           <span
             data-testid="hp-tree-scrap"
@@ -216,90 +216,93 @@ export default function FactionTree({
           </div>
         )}
 
-        {/* The leader, your rank, your Scrap. */}
-        <section
-          data-testid="hp-tree-header"
-          className={`relative overflow-hidden rounded-2xl border-2 shadow-[0_14px_40px_rgba(0,0,0,.55)] ${tone.border}`}
-        >
-          <div className={`absolute inset-0 ${tone.header}`} />
-          <span
-            aria-hidden="true"
-            className="absolute right-0 bottom-0 left-0 h-2 bg-[repeating-linear-gradient(135deg,#f59e0b_0_8px,#1a2028_8px_16px)] opacity-70"
-          />
-          <div className="relative flex items-stretch gap-3 p-3 pb-5">
+        {/* An iPad sets the leader and your look side by side. */}
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-5">
+          {/* The leader, your rank, your Scrap. */}
+          <section
+            data-testid="hp-tree-header"
+            className={`relative overflow-hidden rounded-2xl border-2 shadow-[0_14px_40px_rgba(0,0,0,.55)] ${tone.border}`}
+          >
+            <div className={`absolute inset-0 ${tone.header}`} />
             <span
-              className={`relative h-32 w-24 shrink-0 overflow-hidden rounded-xl ring-2 ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
-            >
-              <Portrait id={leader.id} className={PORTRAIT_FILL} />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <p
-                className={`${DISPLAY} flex items-center gap-1.5 text-sm font-bold tracking-wide uppercase ${tone.text}`}
+              aria-hidden="true"
+              className="absolute right-0 bottom-0 left-0 h-2 bg-[repeating-linear-gradient(135deg,#f59e0b_0_8px,#1a2028_8px_16px)] opacity-70"
+            />
+            <div className="relative flex items-stretch gap-3 p-3 pb-5">
+              <span
+                className={`relative h-32 w-24 shrink-0 overflow-hidden rounded-xl ring-2 md:h-40 md:w-32 ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
               >
-                <FactionEmblem faction={faction} className="size-4" />
-                {def.name}
-              </p>
-              <figure className="relative rounded-xl border border-white/10 bg-[#0b0f14]/70 px-2.5 py-1.5">
-                <blockquote
-                  data-testid="hp-tree-line"
-                  className={`${DISPLAY} text-sm leading-snug font-semibold text-[#e6edf0]`}
+                <Portrait id={leader.id} className={PORTRAIT_FILL} />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <p
+                  className={`${DISPLAY} flex items-center gap-1.5 text-sm font-bold tracking-wide uppercase ${tone.text}`}
                 >
-                  &ldquo;
-                  {hasShop
-                    ? TREE_LINES[faction].open
-                    : TREE_LINES[faction].closed}
-                  &rdquo;
-                </blockquote>
-                <figcaption className="mt-0.5 text-[11px] text-[#e6edf0]/55">
-                  {leader.name}
-                </figcaption>
-              </figure>
-              <div className="mt-auto flex items-center gap-2">
-                <RankBadge rank={ladder.rank} className="size-10 shrink-0" />
-                <span className="flex min-w-0 flex-col leading-tight">
-                  <span
-                    data-testid="hp-tree-rank"
-                    className={`${DISPLAY} truncate text-lg font-black text-[#ffc145]`}
+                  <FactionEmblem faction={faction} className="size-4" />
+                  {def.name}
+                </p>
+                <figure className="relative rounded-xl border border-white/10 bg-[#0b0f14]/70 px-2.5 py-1.5">
+                  <blockquote
+                    data-testid="hp-tree-line"
+                    className={`${DISPLAY} text-sm leading-snug font-semibold text-[#e6edf0]`}
                   >
-                    {rankName(ladder.rank)}
+                    &ldquo;
+                    {hasShop
+                      ? TREE_LINES[faction].open
+                      : TREE_LINES[faction].closed}
+                    &rdquo;
+                  </blockquote>
+                  <figcaption className="mt-0.5 text-[11px] text-[#e6edf0]/55">
+                    {leader.name}
+                  </figcaption>
+                </figure>
+                <div className="mt-auto flex items-center gap-2">
+                  <RankBadge rank={ladder.rank} className="size-10 shrink-0" />
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span
+                      data-testid="hp-tree-rank"
+                      className={`${DISPLAY} truncate text-lg font-black text-[#ffc145]`}
+                    >
+                      {rankName(ladder.rank)}
+                    </span>
+                    <span className="text-xs text-[#e6edf0]/60">
+                      {ownedCount} of {colours.length} Colours
+                    </span>
                   </span>
-                  <span className="text-xs text-[#e6edf0]/60">
-                    {ownedCount} of {colours.length} Colours
-                  </span>
-                </span>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Your look on the stand: what your cards wear in battle. */}
-        <section
-          aria-label="Your look"
-          className={`${BAY} flex items-end justify-center gap-4 px-3 pt-4 pb-3`}
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-0 h-full bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,236,190,.16),transparent_65%)]"
-          />
-          <span
-            data-testid="hp-tree-showcase"
-            data-paint={tree.equipped.paint ?? "standard"}
-            data-trim={tree.equipped.trim ?? "standard"}
-            className={`relative block h-40 w-28 ${look ?? colourClass(tree.equipped)}`}
+          {/* Your look on the stand: what your cards wear in battle. */}
+          <section
+            aria-label="Your look"
+            className={`${BAY} flex items-end justify-center gap-4 px-3 pt-4 pb-3`}
           >
-            <MechCard unit={SHOWCASE[faction]} size="large" owner={null} />
-          </span>
-          {tree.equipped.banner && (
-            <VictoryBanner
-              id={tree.equipped.banner}
-              isPreview
-              className="relative w-20 self-start"
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 top-0 h-full bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,236,190,.16),transparent_65%)]"
             />
-          )}
-          <p className="relative max-w-[9rem] self-center text-xs leading-snug text-[#e6edf0]/60">
-            Your {def.short} cards wear this in battle. Theirs never do.
-          </p>
-        </section>
+            <span
+              data-testid="hp-tree-showcase"
+              data-paint={tree.equipped.paint ?? "standard"}
+              data-trim={tree.equipped.trim ?? "standard"}
+              className={`relative block h-40 w-28 md:h-48 md:w-36 ${look ?? colourClass(tree.equipped)}`}
+            >
+              <MechCard unit={SHOWCASE[faction]} size="large" owner={null} />
+            </span>
+            {tree.equipped.banner && (
+              <VictoryBanner
+                id={tree.equipped.banner}
+                isPreview
+                className="relative w-20 self-start"
+              />
+            )}
+            <p className="relative max-w-[9rem] self-center text-xs leading-snug text-[#e6edf0]/60">
+              Your {def.short} cards wear this in battle. Theirs never do.
+            </p>
+          </section>
+        </div>
 
         {/* Workshop */}
         <section className="flex flex-col gap-2">
@@ -389,7 +392,7 @@ export default function FactionTree({
               The Workshop comes first.
             </p>
           )}
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
             {colours.map((item) => {
               const isOwned = tree.owned.includes(item.id);
               const isWorn = tree.equipped[item.kind] === item.id;

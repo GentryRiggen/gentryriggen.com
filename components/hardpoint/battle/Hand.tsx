@@ -1,5 +1,6 @@
 import { costOf, isOrder } from "@/lib/hardpoint/battle/cards";
 import type { Card } from "@/lib/hardpoint/battle/types";
+import type { HardpointLayout } from "../useHardpointLayout";
 import CardFace from "./CardFace";
 import { cardName } from "./cardName";
 
@@ -11,7 +12,30 @@ interface HandProps {
   onTap: (uid: number) => void;
   /** Your paint and trim from the faction tree (0.17.0). */
   className?: string;
+  /**
+   * phone: a fan of small cards under the board; tall: the same fan with
+   * full-size cards; wide: a flat grid of full-size cards beside the board
+   * (0.21.1).
+   */
+  layout?: HardpointLayout;
 }
+
+/** The hand's shape and its card buttons' size, by layout. */
+const SHAPE: Record<HardpointLayout, { hand: string; card: string }> = {
+  phone: {
+    hand: "flex h-28 items-end justify-center gap-1.5 px-1 sm:h-32 [@media(max-height:700px)]:h-24",
+    card: "h-full max-w-[88px] min-w-0 flex-1",
+  },
+  // Sized by the screen's height, so the board keeps its share.
+  tall: {
+    hand: "flex h-[14vh] items-end justify-center gap-3 px-2",
+    card: "h-full max-w-[10.5vh] min-w-0 flex-1",
+  },
+  wide: {
+    hand: "grid grid-cols-3 content-center gap-3",
+    card: "aspect-[3/4] w-full min-w-0",
+  },
+};
 
 /** A gentle fan, by distance from the middle card (half steps). */
 const FAN: Record<string, string> = {
@@ -36,14 +60,22 @@ export default function Hand({
   isPlayerTurn,
   onTap,
   className = "",
+  layout = "phone",
 }: HandProps) {
+  const shape = SHAPE[layout];
+  const isFanned = layout !== "wide";
   return (
     <div
       data-testid="hp-hand"
-      className={`flex h-28 items-end justify-center gap-1.5 px-1 sm:h-32 [@media(max-height:700px)]:h-24 ${className}`}
+      data-layout={layout}
+      className={`${shape.hand} ${className}`}
     >
       {cards.length === 0 && (
-        <p className="self-center text-sm text-[#e6edf0]/50">Hand empty</p>
+        <p
+          className={`self-center text-sm text-[#e6edf0]/50 ${isFanned ? "" : "col-span-3 text-center"}`}
+        >
+          Hand empty
+        </p>
       )}
       {cards.map((card, i) => {
         const offset = String(i - (cards.length - 1) / 2);
@@ -62,13 +94,13 @@ export default function Hand({
               event.stopPropagation();
               onTap(card.uid);
             }}
-            className={`h-full max-w-[88px] min-w-0 flex-1 touch-manipulation rounded-xl transition-transform duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+            className={`${shape.card} touch-manipulation rounded-xl transition-transform duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
               isSelected
                 ? "z-10 origin-bottom scale-105 shadow-[0_0_0_3px_#7dd3fc,0_12px_24px_rgba(0,0,0,.6)]"
-                : `${FAN[offset] ?? ""} shadow-[0_6px_14px_rgba(0,0,0,.5)]`
+                : `${isFanned ? (FAN[offset] ?? "") : ""} shadow-[0_6px_14px_rgba(0,0,0,.5)]`
             } ${canAfford ? "" : "brightness-[.6] saturate-50"}`}
           >
-            <CardFace {...card} size="hand" />
+            <CardFace {...card} size={layout === "phone" ? "hand" : "large"} />
           </button>
         );
       })}

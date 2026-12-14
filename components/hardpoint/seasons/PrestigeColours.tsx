@@ -106,7 +106,7 @@ export default function PrestigeColours({
           first mark.
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
         {items.map((item) => {
           const isOwned = locker.owned.includes(item.id);
           const isWorn = locker.worn[item.kind] === item.id;

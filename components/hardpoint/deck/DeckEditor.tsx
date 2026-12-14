@@ -258,7 +258,8 @@ function PoolCard({
   );
 }
 
-const POOL_GRID = "grid grid-cols-4 gap-2";
+/** Four across; five on an iPad on its side (0.21.1). */
+const POOL_GRID = "grid grid-cols-4 gap-2 md:gap-3 hp-wide:grid-cols-5";
 
 /**
  * Builds one deck: a faction picker (the deck is that faction's cards plus
@@ -332,7 +333,7 @@ export default function DeckEditor({
       data-faction={faction}
       className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-full w-full max-w-md flex-col gap-2 sm:max-w-2xl md:max-w-4xl">
+      <div className="flex h-full w-full max-w-md flex-col gap-2 sm:max-w-2xl md:max-w-4xl hp-wide:max-w-6xl">
         <ScreenHeader title="" backLabel="Cancel" onBack={onCancel}>
           <button
             type="button"
@@ -428,7 +429,7 @@ export default function DeckEditor({
           )}
         </ul>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-4 hp-wide:grid-cols-[minmax(0,1fr)_20rem] hp-wide:gap-6">
           <section
             aria-label="Cards"
             className="flex flex-col gap-2 md:col-start-1 md:row-start-1"

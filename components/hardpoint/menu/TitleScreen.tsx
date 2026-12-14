@@ -84,7 +84,7 @@ function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
       aria-checked={isOn}
       data-testid={testId}
       onClick={onToggle}
-      className="flex min-h-11 touch-manipulation items-center justify-between gap-2 rounded-xl px-2 text-sm font-semibold text-[#e6edf0]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+      className="flex min-h-11 touch-manipulation items-center justify-between gap-2 rounded-xl px-2 text-sm font-semibold md:min-h-12 md:text-base text-[#e6edf0]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
     >
       {label}
       <span
@@ -188,207 +188,213 @@ export default function TitleScreen({
       </div>
       <main
         data-testid="hp-title"
-        className={`relative flex h-full flex-col items-center justify-center gap-5 overflow-y-auto text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`relative flex h-full flex-col items-center justify-center gap-5 overflow-y-auto text-center md:gap-7 hp-wide:flex-row hp-wide:gap-[8vw] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <div className="hp-bob relative w-48 shrink-0 sm:w-64 [@media(max-height:760px)]:w-36">
-          <Image
-            src="/hardpoint-icons/icon-512-v2.png"
-            alt=""
-            width={512}
-            height={512}
-            priority
-            className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.7),0_0_80px_rgba(217,119,6,.12)] ring-1 ring-[#e6edf0]/10"
-          />
-          {/* The Walker's visor flares now and then. */}
-          <div
-            aria-hidden="true"
-            className="hp-flash pointer-events-none absolute inset-0 rounded-[22%] bg-[radial-gradient(ellipse_14%_6%_at_50%_40%,rgba(255,193,69,.7),transparent)]"
-          />
-        </div>
-        <div className="hp-rise [animation-delay:150ms]">
-          <h1
-            className={`${DISPLAY} text-5xl font-black tracking-[0.06em] text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] sm:text-6xl`}
-          >
-            HARDPOINT
-          </h1>
-          <p className="mt-2 text-lg font-semibold text-[#7dd3fc]">
-            Build your deck. Climb the ranks.
-          </p>
-        </div>
-        <div
-          className={`hp-rise flex w-full max-w-xs flex-col items-stretch gap-3 transition-opacity [animation-delay:300ms] ${
-            isLoaded ? "" : "invisible"
-          }`}
-        >
-          {foe ? (
-            <>
-              <button
-                type="button"
-                data-testid="hp-continue"
-                onClick={onContinue}
-                className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-8 leading-tight font-bold`}
-              >
-                <span className="text-xl">Continue battle</span>
-                <span className="text-xs font-semibold opacity-80">
-                  {foeMode === "ranked"
-                    ? "Ranked"
-                    : foeMode === "drill"
-                      ? "Training"
-                      : "Practice"}{" "}
-                  vs {foe.name}
-                </span>
-              </button>
-              <button
-                type="button"
-                data-testid="hp-forfeit"
-                onClick={onForfeit}
-                className={`${GHOST_BUTTON} min-h-12 border-[#f87171]/50 text-base text-[#fca5a5]`}
-              >
-                Forfeit battle
-              </button>
-            </>
-          ) : training ? (
-            <>
-              <button
-                type="button"
-                data-testid="hp-training-open"
-                onClick={onTraining}
-                className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-6 leading-tight font-bold`}
-              >
-                <span className="text-2xl">Proving Grounds</span>
-                <span className="text-sm font-semibold opacity-80">
-                  {FACTIONS[faction].short} ·{" "}
-                  {nextDrill(training) === DRILL_COUNT - 1
-                    ? "Graduation"
-                    : `Drill ${nextDrill(training) + 1} of ${DRILL_COUNT}`}
-                </span>
-              </button>
-              <button
-                type="button"
-                data-testid="hp-battle-open"
-                onClick={onPractice}
-                className={`${GHOST_BUTTON} min-h-12 text-base`}
-              >
-                Practice
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                data-testid="hp-ranked-open"
-                onClick={onRanked}
-                aria-label={`Ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
-                className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 text-left font-bold`}
-              >
-                <RankBadge
-                  rank={ranked.rank}
-                  className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)]"
-                />
-                <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span className="text-2xl">Ranked</span>
-                  <span className="flex items-center gap-1.5 text-sm font-semibold">
-                    {FACTIONS[faction].short} · {rankName(ranked.rank)}
-                    {marks > 0 && <PrestigeMark marks={marks} size="small" />}
-                    <StarRow
-                      filled={ranked.stars}
-                      total={starsFor(ranked.rank)}
-                      className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
-                    />
-                  </span>
-                </span>
-              </button>
-              {season && (
-                <p
-                  data-testid="hp-title-season"
-                  className={`${DISPLAY} -mt-1.5 text-xs font-semibold tracking-wide text-[#e6edf0]/60`}
-                >
-                  Season {season.current} · {daysLeftLine(season.daysLeft)}
-                </p>
-              )}
-              <button
-                type="button"
-                data-testid="hp-battle-open"
-                onClick={onPractice}
-                className={`${GHOST_BUTTON} min-h-12 text-base`}
-              >
-                Practice
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            data-testid="hp-decks-open"
-            onClick={onDecks}
-            className={`${GHOST_BUTTON} min-h-12 text-base`}
-          >
-            Decks
-          </button>
-          <button
-            type="button"
-            data-testid="hp-howto-open"
-            onClick={onHowTo}
-            className={`${GHOST_BUTTON} min-h-12 text-base`}
-          >
-            How to play
-          </button>
-          <div className="flex flex-col">
-            <Switch
-              label="Quick enemy turns"
-              isOn={isQuickEnemy}
-              testId="hp-quick"
-              onToggle={onToggleQuick}
+        {/* The badge and the name; on its side, an iPad puts them on the
+            left and the menu on the right. */}
+        <div className="flex shrink-0 flex-col items-center gap-5 md:gap-7">
+          <div className="hp-bob relative w-48 shrink-0 sm:w-64 md:w-80 [@media(max-height:760px)]:w-36 hp-wide:w-[min(24rem,40vh)]">
+            <Image
+              src="/hardpoint-icons/icon-512-v2.png"
+              alt=""
+              width={512}
+              height={512}
+              priority
+              className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.7),0_0_80px_rgba(217,119,6,.12)] ring-1 ring-[#e6edf0]/10"
             />
-            <Switch
-              label="Commander chatter"
-              isOn={isChatterOn}
-              testId="hp-chatter"
-              onToggle={onToggleChatter}
-            />
-            <Switch
-              label="Sound"
-              isOn={isSoundOn}
-              testId="hp-sound"
-              onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
+            {/* The Walker's visor flares now and then. */}
+            <div
+              aria-hidden="true"
+              className="hp-flash pointer-events-none absolute inset-0 rounded-[22%] bg-[radial-gradient(ellipse_14%_6%_at_50%_40%,rgba(255,193,69,.7),transparent)]"
             />
           </div>
-        </div>
-        {isLoaded && notice && (
-          <div className="flex max-w-xs items-start gap-1">
-            <p
-              role="status"
-              data-testid="hp-save-notice"
-              className="min-w-0 flex-1 text-sm text-[#7dd3fc]/90"
+          <div className="hp-rise [animation-delay:150ms]">
+            <h1
+              className={`${DISPLAY} text-5xl font-black tracking-[0.06em] text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] sm:text-6xl md:text-7xl`}
             >
-              {noticeLine(notice, career)}
+              HARDPOINT
+            </h1>
+            <p className="mt-2 text-lg font-semibold text-[#7dd3fc] md:text-xl">
+              Build your deck. Climb the ranks.
             </p>
-            {onDismissNotice && (
-              <button
-                type="button"
-                data-testid="hp-save-notice-dismiss"
-                aria-label="Dismiss"
-                onClick={onDismissNotice}
-                className="-mt-2 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-xl text-lg font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
-              >
-                ✕
-              </button>
-            )}
           </div>
-        )}
-        {isLoaded && record && (
-          <p
-            data-testid="hp-title-record"
-            className="text-sm font-semibold text-[#e6edf0]/70"
+        </div>
+        <div className="flex w-full flex-col items-center gap-5 md:max-w-md md:gap-6 hp-wide:max-w-sm">
+          <div
+            className={`hp-rise flex w-full max-w-xs flex-col md:max-w-none items-stretch gap-3 transition-opacity [animation-delay:300ms] ${
+              isLoaded ? "" : "invisible"
+            }`}
           >
-            {record}
-          </p>
-        )}
-        <Link
-          href="/hardpoint/versions"
-          className="hp-rise text-sm font-semibold text-[#ffc145] underline decoration-[#d97706] underline-offset-4 [animation-delay:450ms]"
-        >
-          What&apos;s new · v{HARDPOINT_VERSION}
-        </Link>
+            {foe ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="hp-continue"
+                  onClick={onContinue}
+                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-8 leading-tight font-bold`}
+                >
+                  <span className="text-xl">Continue battle</span>
+                  <span className="text-xs font-semibold opacity-80">
+                    {foeMode === "ranked"
+                      ? "Ranked"
+                      : foeMode === "drill"
+                        ? "Training"
+                        : "Practice"}{" "}
+                    vs {foe.name}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="hp-forfeit"
+                  onClick={onForfeit}
+                  className={`${GHOST_BUTTON} min-h-12 border-[#f87171]/50 text-base text-[#fca5a5] md:min-h-14 md:text-lg`}
+                >
+                  Forfeit battle
+                </button>
+              </>
+            ) : training ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="hp-training-open"
+                  onClick={onTraining}
+                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-6 leading-tight font-bold`}
+                >
+                  <span className="text-2xl">Proving Grounds</span>
+                  <span className="text-sm font-semibold opacity-80">
+                    {FACTIONS[faction].short} ·{" "}
+                    {nextDrill(training) === DRILL_COUNT - 1
+                      ? "Graduation"
+                      : `Drill ${nextDrill(training) + 1} of ${DRILL_COUNT}`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="hp-battle-open"
+                  onClick={onPractice}
+                  className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+                >
+                  Practice
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  data-testid="hp-ranked-open"
+                  onClick={onRanked}
+                  aria-label={`Ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
+                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 text-left font-bold md:min-h-20`}
+                >
+                  <RankBadge
+                    rank={ranked.rank}
+                    className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)] md:size-14"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="text-2xl">Ranked</span>
+                    <span className="flex items-center gap-1.5 text-sm font-semibold">
+                      {FACTIONS[faction].short} · {rankName(ranked.rank)}
+                      {marks > 0 && <PrestigeMark marks={marks} size="small" />}
+                      <StarRow
+                        filled={ranked.stars}
+                        total={starsFor(ranked.rank)}
+                        className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
+                      />
+                    </span>
+                  </span>
+                </button>
+                {season && (
+                  <p
+                    data-testid="hp-title-season"
+                    className={`${DISPLAY} -mt-1.5 text-xs font-semibold tracking-wide text-[#e6edf0]/60`}
+                  >
+                    Season {season.current} · {daysLeftLine(season.daysLeft)}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  data-testid="hp-battle-open"
+                  onClick={onPractice}
+                  className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+                >
+                  Practice
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              data-testid="hp-decks-open"
+              onClick={onDecks}
+              className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+            >
+              Decks
+            </button>
+            <button
+              type="button"
+              data-testid="hp-howto-open"
+              onClick={onHowTo}
+              className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+            >
+              How to play
+            </button>
+            <div className="flex flex-col">
+              <Switch
+                label="Quick enemy turns"
+                isOn={isQuickEnemy}
+                testId="hp-quick"
+                onToggle={onToggleQuick}
+              />
+              <Switch
+                label="Commander chatter"
+                isOn={isChatterOn}
+                testId="hp-chatter"
+                onToggle={onToggleChatter}
+              />
+              <Switch
+                label="Sound"
+                isOn={isSoundOn}
+                testId="hp-sound"
+                onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
+              />
+            </div>
+          </div>
+          {isLoaded && notice && (
+            <div className="flex max-w-xs items-start gap-1">
+              <p
+                role="status"
+                data-testid="hp-save-notice"
+                className="min-w-0 flex-1 text-sm text-[#7dd3fc]/90"
+              >
+                {noticeLine(notice, career)}
+              </p>
+              {onDismissNotice && (
+                <button
+                  type="button"
+                  data-testid="hp-save-notice-dismiss"
+                  aria-label="Dismiss"
+                  onClick={onDismissNotice}
+                  className="-mt-2 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-xl text-lg font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          )}
+          {isLoaded && record && (
+            <p
+              data-testid="hp-title-record"
+              className="text-sm font-semibold text-[#e6edf0]/70"
+            >
+              {record}
+            </p>
+          )}
+          <Link
+            href="/hardpoint/versions"
+            className="hp-rise text-sm font-semibold text-[#ffc145] underline decoration-[#d97706] underline-offset-4 [animation-delay:450ms]"
+          >
+            What&apos;s new · v{HARDPOINT_VERSION}
+          </Link>
+        </div>
       </main>
     </>
   );
