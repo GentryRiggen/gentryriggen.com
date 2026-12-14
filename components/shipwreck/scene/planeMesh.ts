@@ -85,6 +85,8 @@ export function planeMeshGeometry(
   geo.setAttribute("normal", new Float32BufferAttribute(nrm, 3));
   if (opts.colors)
     geo.setAttribute("color", new Float32BufferAttribute(col, 3));
+  // Its bounds (culling, and a find's size by its sphere).
+  geo.computeBoundingSphere();
   return geo;
 }
 
