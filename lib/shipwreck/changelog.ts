@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.60.0",
+    date: "2026-12-14",
+    title: "The Captain's sticker book",
+    highlights: [
+      "A sticker book! Tap the pink Stickers button on the title screen. It has a page for every ship, and the button shows how many stickers you have",
+      "Each ship has her own stickers to earn: watch her story to the end, watch her movie, save her in What if?, find all her treasures on a dive, win 3 stars in a challenge with her, walk on her decks, and give her your own name",
+      "The cover has big stickers too: crash two ships together, find 10 treasures, sink 10 different ships, sink a ship from every time (from sailing days to today), and see every kind of ending",
+      "Stickers you still need are grey, with a line that tells you how to earn them",
+      "When you earn one it slaps onto the screen with a happy sound (turn the sound off with the sound button)",
+      "Stickers you already earned are waiting for you: treasures you found and challenges you won 3 stars on are in the book from the start",
+    ],
+  },
+  {
     version: "1.59.0",
     date: "2026-12-14",
     title: "Snap a photo",
