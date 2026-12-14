@@ -80,6 +80,8 @@ import {
   newTree,
   newTrees,
 } from "./tree/tree";
+import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
+import { EARLY_GAME_REV } from "./version";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -131,14 +133,21 @@ export const SAVE_KEY = "hardpoint:v1";
  *   marks, its ladders as they are, and each faction's peak where it
  *   stands (`newSeasons`); the clock then ends season 1 on time like
  *   anyone's. No notice: nothing is lost.
+ * - 14: 0.24.0, a simpler start: `startedRev` (the early-game revision the
+ *   save was started under), `declinedRev` (the last one whose fresh start
+ *   it said no to) and `unlocksSeen` (unlock cards shown). An older save
+ *   counts as started under revision 0 and has seen every unlock it has
+ *   already earned, so it gets the fresh-start offer and no pile of cards.
  */
-export const SAVE_SCHEMA = 13;
+export const SAVE_SCHEMA = 14;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
 const DRILLS_SCHEMA = 12;
 /** The first schema with `seasons` and `prestige`. */
 const SEASONS_SCHEMA = 13;
+/** The first schema with `startedRev`, `declinedRev` and `unlocksSeen`. */
+const START_SCHEMA = 14;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -223,6 +232,15 @@ export interface SaveData {
   seasons: SeasonState;
   /** Prestige Colours (0.21.0), bought with marks and Scrap. */
   prestige: Prestige;
+  /**
+   * The early-game revision (`EARLY_GAME_REV`) this save was started under
+   * (0.24.0; 0 for any save from before).
+   */
+  startedRev: number;
+  /** The latest early-game revision whose fresh start was turned down. */
+  declinedRev: number;
+  /** Unlocks whose card has shown (0.24.0; ./unlocks.ts). */
+  unlocksSeen: UnlockId[];
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -260,7 +278,48 @@ export function emptySave(): SaveData {
     drills: { ...NO_DRILLS },
     seasons: newSeasons(career.ladders),
     prestige: newPrestige(),
+    startedRev: EARLY_GAME_REV,
+    declinedRev: 0,
+    unlocksSeen: [],
     match: null,
+  };
+}
+
+/**
+ * A save from before the simple start (0.24.0): started under revision 0,
+ * and every unlock it has already earned counts as shown.
+ */
+function fromBeforeStart(save: SaveData): SaveData {
+  return {
+    ...save,
+    startedRev: 0,
+    declinedRev: 0,
+    unlocksSeen: earnedUnlocks(save),
+  };
+}
+
+/** Stored unlock ids: known ones, each once, in the order stored. */
+function parseUnlocks(v: unknown): UnlockId[] {
+  return Array.isArray(v) ? [...new Set(v.filter(isUnlockId))] : [];
+}
+
+/**
+ * The schema 14 fields of a stored save (or of salvaged fields), read onto
+ * `save`. An older save reads as one from before 0.24.0. In a schema 14
+ * one, a revision that can't be read counts as the current one (never a
+ * reason to offer a fresh start again), and a missing list of unlocks
+ * seen counts every earned one as seen.
+ */
+function withStartFields(save: SaveData, raw: Json, schema: number): SaveData {
+  if (schema < START_SCHEMA) return fromBeforeStart(save);
+  const rev = (v: unknown) => (isInt(v, 0, BIG) ? v : EARLY_GAME_REV);
+  return {
+    ...save,
+    startedRev: rev(raw.startedRev),
+    declinedRev: rev(raw.declinedRev),
+    unlocksSeen: Array.isArray(raw.unlocksSeen)
+      ? parseUnlocks(raw.unlocksSeen)
+      : earnedUnlocks(save),
   };
 }
 
@@ -669,15 +728,18 @@ function parseBestRow(v: unknown): LegacyBestRow | null {
  * there is none to read (the caller starts one from the history). A
  * schema 7 ladder's doctrines are left behind.
  */
-function parseRanked(v: unknown): RankedState | null {
+function parseRanked(v: unknown, recordedPeak = 0): RankedState | null {
   if (!isObj(v) || !isInt(v.rank, 0, TOP_RANK)) return null;
   const rank = v.rank;
+  // Unreadable: the highest this ladder is known to have stood (0.24.0:
+  // the unlocks are gated on it, so never below a recorded season peak).
+  const knownBest = Math.max(rank, recordedPeak);
   return {
     rank,
     stars: int(v.stars, 0, starsFor(rank), 0),
     streak: int(v.streak, 0, BIG, 0),
     warlordWins: int(v.warlordWins, 0, BIG, 0),
-    bestRank: int(v.bestRank, rank, TOP_RANK, rank),
+    bestRank: int(v.bestRank, rank, TOP_RANK, knownBest),
     record: parseRecord(v.record),
   };
 }
@@ -692,7 +754,43 @@ function parseFactionList(v: unknown): FactionId[] {
  * A stored career (schema 9), salvaged field by field, or null when there
  * is none to read. A ladder that can't be read starts at Recruit.
  */
-function parseCareer(v: unknown, stats: Stats): Career | null {
+/**
+ * The highest rank each faction is recorded at in stored seasons (this
+ * season's peaks and every Hall of Service row), read loosely: a fallback
+ * for a ladder whose best rank can't be read.
+ */
+function recordedPeaks(v: unknown): Record<FactionId, number> {
+  const out = Object.fromEntries(FACTION_IDS.map((f) => [f, 0])) as Record<
+    FactionId,
+    number
+  >;
+  if (!isObj(v)) return out;
+  const note = (faction: unknown, rank: unknown) => {
+    if (isFactionId(faction) && isInt(rank, 0, TOP_RANK)) {
+      out[faction] = Math.max(out[faction], rank);
+    }
+  };
+  if (isObj(v.peaks)) {
+    for (const f of FACTION_IDS) note(f, v.peaks[f]);
+  }
+  if (Array.isArray(v.history)) {
+    for (const entry of v.history) {
+      if (!isObj(entry) || !Array.isArray(entry.rows)) continue;
+      for (const row of entry.rows) {
+        if (!isObj(row)) continue;
+        note(row.faction, row.peak);
+        note(row.faction, row.final);
+      }
+    }
+  }
+  return out;
+}
+
+function parseCareer(
+  v: unknown,
+  stats: Stats,
+  peaks: Record<FactionId, number> = recordedPeaks(null)
+): Career | null {
   if (!isObj(v)) return null;
   let unlocked = parseFactionList(v.unlocked);
   const first = isFactionId(v.first) ? v.first : (unlocked[0] ?? null);
@@ -706,7 +804,10 @@ function parseCareer(v: unknown, stats: Stats): Career | null {
     unlocked,
     workshop: parseFactionList(v.workshop).filter((f) => unlocked.includes(f)),
     ladders: Object.fromEntries(
-      FACTION_IDS.map((f) => [f, parseRanked(ladders[f]) ?? newRanked()])
+      FACTION_IDS.map((f) => [
+        f,
+        parseRanked(ladders[f], peaks[f]) ?? newRanked(),
+      ])
     ) as Record<FactionId, RankedState>,
     bag: bag.length > 0 || !first ? bag : shuffledFactions(saveRandom(stats)),
     recruits: parseFactionList(v.recruits).filter((f) => unlocked.includes(f)),
@@ -931,7 +1032,7 @@ function fromRuns(raw: Json): ParsedSave {
     ? legacyCareer(ranked, save.decks, 0, stats)
     : save.career;
   return {
-    save: {
+    save: fromBeforeStart({
       ...save,
       settings: parseSettings(raw.settings),
       stats,
@@ -940,7 +1041,7 @@ function fromRuns(raw: Json): ParsedSave {
       // A runs veteran has played enough to skip training.
       drills: retired ? { cleared: 0, skipped: true } : { ...NO_DRILLS },
       seasons: newSeasons(career.ladders),
-    },
+    }),
     skipped: 0,
     newer: false,
     retired,
@@ -978,7 +1079,14 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   const storedSelected: DeckRef = isFactionId(raw.selectedDeck)
     ? raw.selectedDeck
     : int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0);
-  let career = schema >= 9 ? parseCareer(raw.career, stats) : null;
+  let career =
+    schema >= 9
+      ? parseCareer(
+          raw.career,
+          stats,
+          recordedPeaks(schema >= SEASONS_SCHEMA ? raw.seasons : null)
+        )
+      : null;
   if (schema >= 9 && !career) skipped += 1;
   let selectedDeck: DeckRef = storedSelected;
   if (!career) {
@@ -1010,24 +1118,28 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     match && match.mode === "ranked" && !match.ladder && career.first
       ? { ...match, ladder: career.first }
       : match;
+  const save: SaveData = {
+    v: 1,
+    // An older save is a current one now (a newer one keeps its own).
+    schema: Math.max(schema, SAVE_SCHEMA),
+    settings: parseSettings(raw.settings),
+    stats,
+    decks,
+    selectedDeck,
+    vs,
+    legacyBestRow,
+    career,
+    trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
+    drills,
+    seasons,
+    prestige: parsePrestige(raw.prestige),
+    startedRev: EARLY_GAME_REV,
+    declinedRev: 0,
+    unlocksSeen: [],
+    match: ladderedMatch,
+  };
   return {
-    save: {
-      v: 1,
-      // An older save is a current one now (a newer one keeps its own).
-      schema: Math.max(schema, SAVE_SCHEMA),
-      settings: parseSettings(raw.settings),
-      stats,
-      decks,
-      selectedDeck,
-      vs,
-      legacyBestRow,
-      career,
-      trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
-      drills,
-      seasons,
-      prestige: parsePrestige(raw.prestige),
-      match: ladderedMatch,
-    },
+    save: withStartFields(save, raw, schema),
     skipped,
     newer: schema > SAVE_SCHEMA,
     retired: false,
@@ -1197,6 +1309,12 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
         seenHowTo: /"seenHowTo"\s*:\s*true/.test(text),
         isChatterOn: !/"isChatterOn"\s*:\s*false/.test(text),
       },
+      // The simple start's fields (schema 14): a save that declined the
+      // fresh start, or started over, isn't offered it again.
+      schema: scrapeInt(text, "schema"),
+      startedRev: scrapeInt(text, "startedRev"),
+      declinedRev: scrapeInt(text, "declinedRev"),
+      unlocksSeen: scrapeList(text, "unlocksSeen"),
     };
   }
   // A runs-era object keeps its counts at the top.
@@ -1213,26 +1331,29 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   const ranked = parseRanked(fields.ranked);
   // Nothing says they ever played: they pick a faction like a new player.
   const career = grandfatherWorkshops(
-    parseCareer(fields.career, stats) ??
+    parseCareer(fields.career, stats, recordedPeaks(fields.seasons)) ??
       (ranked || isVeteran(history)
         ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
         : newCareer())
   );
+  const kept: SaveData = {
+    ...save,
+    settings: parseSettings(fields.settings),
+    stats,
+    decks,
+    selectedDeck: career.first ?? 0,
+    legacyBestRow,
+    career,
+    trees: parseTrees(fields.trees),
+    drills: parseDrills(fields.drills) ?? legacyDrills(career),
+    seasons: parseSeasons(fields.seasons, career) ?? newSeasons(career.ladders),
+    prestige: parsePrestige(fields.prestige),
+  };
+  // Text whose schema can't be picked out reads as a save from before
+  // 0.24.0 (a fresh start is offered only if it has played).
+  const schema = isInt(fields.schema, 1, BIG) ? fields.schema : 1;
   return {
-    save: {
-      ...save,
-      settings: parseSettings(fields.settings),
-      stats,
-      decks,
-      selectedDeck: career.first ?? 0,
-      legacyBestRow,
-      career,
-      trees: parseTrees(fields.trees),
-      drills: parseDrills(fields.drills) ?? legacyDrills(career),
-      seasons:
-        parseSeasons(fields.seasons, career) ?? newSeasons(career.ladders),
-      prestige: parsePrestige(fields.prestige),
-    },
+    save: withStartFields(kept, fields, schema),
     decksReset: isReset,
   };
 }

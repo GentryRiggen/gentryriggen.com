@@ -1,4 +1,10 @@
-import { DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
+import {
+  DISPLAY,
+  GHOST_BUTTON,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
 
 interface ConfirmDialogProps {
   title: string;
@@ -24,7 +30,7 @@ export default function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="hp-confirm-title"
       aria-describedby="hp-confirm-body"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 px-6 ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="hp-rise w-full max-w-sm rounded-3xl border-2 border-[#b91c1c] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
         <h2

@@ -7,7 +7,14 @@ import type {
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
-import { SAVE_KEY, emptySave, withFirstFaction } from "@/lib/hardpoint/save";
+import {
+  SAVE_KEY,
+  emptySave,
+  withFirstFaction,
+  type SaveData,
+} from "@/lib/hardpoint/save";
+import { UNLOCK_ORDER } from "@/lib/hardpoint/unlocks";
+import { EARLY_GAME_REV } from "@/lib/hardpoint/version";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import { PEER_LINES } from "@/lib/hardpoint/commander/peerLines";
 import {
@@ -44,6 +51,7 @@ interface Hooks {
   skipDrills: () => void;
   gloatScene: () => void;
   endSeason: () => unknown;
+  openRanked: () => void;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -265,10 +273,14 @@ describe("Hardpoint battles", () => {
   });
 });
 
-/** Title → Ranked → Fight → past the entrance. */
+/**
+ * Title → Play → (the rank screen's Fight, once there is a deck to
+ * choose) → past the entrance.
+ */
 function fightRanked() {
-  fireEvent.click(screen.getByTestId("hp-ranked-open"));
-  fireEvent.click(screen.getByTestId("hp-rank-fight"));
+  fireEvent.click(screen.getByTestId("hp-play"));
+  const fight = screen.queryByTestId("hp-rank-fight");
+  if (fight) fireEvent.click(fight);
   fireEvent.click(screen.getByTestId("hp-entrance"));
 }
 
@@ -276,8 +288,8 @@ describe("Hardpoint ranked", () => {
   it("a new player is a Recruit facing Brix; a win earns a star", () => {
     seenGuide();
     render(<Hardpoint />);
-    expect(screen.getByTestId("hp-ranked-open")).toHaveTextContent("Recruit");
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    expect(screen.getByTestId("hp-play")).toHaveTextContent("Recruit");
+    fireEvent.click(screen.getByTestId("hp-play"));
     expect(screen.getByTestId("hp-rank-name")).toHaveTextContent("Recruit");
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
       "Sergeant Brix"
@@ -494,6 +506,7 @@ describe("Hardpoint save notices", () => {
   it("says so when progress can't be written", () => {
     seenGuide();
     render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
     const setItem = jest
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
@@ -516,6 +529,7 @@ describe("the update pill", () => {
     seenGuide();
     render(<Hardpoint />);
     expect(screen.getByTestId("hardpoint-update")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
     fireEvent.click(screen.getByTestId("hp-howto-open"));
     expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
     expect(screen.queryByTestId("hardpoint-update")).toBeNull();
@@ -530,51 +544,7 @@ describe("the update pill", () => {
   });
 });
 
-describe("the faction pick and a ladder per faction (0.15.0)", () => {
-  it("a new player picks a faction first; the others stay locked", () => {
-    render(<Hardpoint />);
-    expect(screen.getByTestId("hp-faction-pick")).toBeInTheDocument();
-    expect(screen.queryByTestId("hp-title")).toBeNull();
-    expect(screen.getByTestId("hp-pick-confirm")).toBeDisabled();
-    fireEvent.click(screen.getByTestId("hp-pick-brass"));
-    expect(screen.getByTestId("hp-pick-pitch")).toHaveTextContent("Dug In");
-    expect(screen.getByTestId("hp-pick-pitch")).toHaveTextContent(
-      "Marshal Vane"
-    );
-    fireEvent.click(screen.getByTestId("hp-pick-quiet"));
-    expect(screen.getByTestId("hp-pick-pitch")).toHaveAttribute(
-      "data-faction",
-      "quiet"
-    );
-    fireEvent.click(screen.getByTestId("hp-pick-confirm"));
-    // Training comes next; skipping it goes to the title.
-    expect(screen.getByTestId("hp-drills")).toHaveAttribute("data-next", "0");
-    fireEvent.click(screen.getByTestId("hp-drills-skip"));
-    fireEvent.click(screen.getByTestId("hp-confirm"));
-    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
-    expect(screen.getByTestId("hp-ranked-open")).toHaveTextContent(
-      "Quiet · Recruit"
-    );
-    const career = stored().career;
-    expect(career).toMatchObject({
-      first: "quiet",
-      unlocked: ["quiet"],
-      workshop: [],
-    });
-    expect(stored().selectedDeck).toBe("quiet");
-    // Ranked: only the locked starter to bring.
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
-    expect(screen.getByTestId("hp-setup-deck-quiet")).toHaveAttribute(
-      "data-starter",
-      "true"
-    );
-    expect(screen.queryByTestId("hp-setup-deck-0")).toBeNull();
-    expect(screen.queryByTestId("hp-setup-deck-brass")).toBeNull();
-    expect(screen.getByTestId("hp-rank-foe-sharpness")).toHaveTextContent(
-      "Sloppy"
-    );
-  });
-
+describe("a ladder per faction (0.15.0)", () => {
   it("reaching Sergeant brings your nemesis to recruit you, once", () => {
     localStorage.setItem(
       SAVE_KEY,
@@ -639,10 +609,9 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
     fireEvent.click(screen.getByTestId("hp-give-up"));
     fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(stored().match).toBeNull();
-    expect(screen.getByTestId("hp-scrap-tally")).toHaveAttribute(
-      "data-gained",
-      "0"
-    );
+    // A Recruit who never reached Private: no Scrap shown (0.24.0).
+    expect(screen.getByTestId("hp-rank-result")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-scrap-tally")).toBeNull();
     const faction = stored().career.first as FactionId;
     expect(stored().career.ladders[faction].stars).toBe(1);
     expect(stored().trees[faction].scrap).toBe(0);
@@ -658,13 +627,26 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
 });
 
 describe("Scrap and the faction tree (0.17.0)", () => {
+  /**
+   * A Rattlers Recruit who has reached Private once (Scrap opens there,
+   * 0.24.0) and seen every unlock card.
+   */
   function newRattler() {
+    const save = withFirstFaction(emptySave(), "rattlers", () => 0.1);
     localStorage.setItem(
       SAVE_KEY,
       JSON.stringify({
-        ...withFirstFaction(emptySave(), "rattlers", () => 0.1),
+        ...save,
         settings: { ...emptySave().settings, seenHowTo: true },
         drills: { cleared: 0, skipped: true },
+        unlocksSeen: [...UNLOCK_ORDER],
+        career: {
+          ...save.career,
+          ladders: {
+            ...save.career.ladders,
+            rattlers: { ...save.career.ladders.rattlers, bestRank: 1 },
+          },
+        },
       })
     );
     render(<Hardpoint />);
@@ -684,7 +666,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
   it("buys the Workshop from the rank screen, then a paint to wear", () => {
     newRattler();
     act(() => hooks().setScrap("rattlers", 50));
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    act(() => hooks().openRanked());
     fireEvent.click(screen.getByTestId("hp-rank-tree"));
     expect(screen.getByTestId("hp-tree")).toHaveAttribute(
       "data-faction",
@@ -721,7 +703,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
   it("buys Clearance 2, and a four-heavy deck is ready for ranked only then", () => {
     newRattler();
     act(() => hooks().setScrap("rattlers", 20));
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    act(() => hooks().openRanked());
     // A Recruit fields C1 against par C1.
     expect(screen.getByTestId("hp-rank-clearance")).toHaveTextContent(
       "You C1·Them C1"
@@ -763,31 +745,21 @@ function trainee(faction: FactionId = "brass", cleared = 0) {
 }
 
 describe("the Proving Grounds (0.16.0)", () => {
-  it("takes Ranked's place on the title until training is over", () => {
+  it("Play goes straight into the next drill, its title card first", () => {
     trainee("brass", 2);
     render(<Hardpoint />);
-    expect(screen.queryByTestId("hp-ranked-open")).toBeNull();
-    expect(screen.getByTestId("hp-training-open")).toHaveTextContent(
-      "Drill 3 of 6"
-    );
-    fireEvent.click(screen.getByTestId("hp-training-open"));
-    expect(screen.getByTestId("hp-drills")).toHaveAttribute("data-next", "2");
-    expect(screen.getByTestId("hp-drill-1")).toHaveAttribute(
-      "data-state",
-      "won"
-    );
-    expect(screen.getByTestId("hp-drill-3")).toBeDisabled();
-    expect(screen.getByTestId("hp-drills-leader-line")).toHaveAttribute(
-      "aria-label",
-      "Even you can't lose this one. Prove me right."
-    );
+    expect(screen.getByTestId("hp-play")).toHaveAccessibleName("Play");
+    expect(screen.queryByTestId("hp-training-open")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Drill 3");
+    expect(stored().match).toMatchObject({ mode: "drill", drill: 2 });
+    expect(screen.queryByTestId("hp-drills")).toBeNull();
   });
 
   it("a drill opens on its title card; Back leaves it unfought", () => {
     trainee("brass", 1);
     render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-training-open"));
-    fireEvent.click(screen.getByTestId("hp-drills-start"));
+    fireEvent.click(screen.getByTestId("hp-play"));
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
       "Drill 2: Open Door"
     );
@@ -797,7 +769,7 @@ describe("the Proving Grounds (0.16.0)", () => {
     );
     expect(stored().match).toMatchObject({ mode: "drill", drill: 1 });
     fireEvent.click(screen.getByTestId("hp-entrance-back"));
-    expect(screen.getByTestId("hp-drills")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
     expect(stored().match).toBeNull();
   });
 
@@ -806,7 +778,8 @@ describe("the Proving Grounds (0.16.0)", () => {
     render(<Hardpoint />);
     act(() => hooks().startDrill(0, 1, false));
     act(() => hooks().winBattle());
-    expect(screen.getByTestId("hp-drills")).toHaveAttribute("data-next", "1");
+    // Back to the title (0.24.0): Play starts drill 2.
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
     expect(stored().drills).toEqual({ cleared: 1, skipped: false });
     expect(stored().stats).toMatchObject({ wins: 0, losses: 0 });
     expect(stored().career.ladders.rattlers.record).toEqual({
@@ -824,9 +797,7 @@ describe("the Proving Grounds (0.16.0)", () => {
     act(() => {
       jest.advanceTimersByTime(3000);
     });
-    expect(screen.getByTestId("hp-end-done")).toHaveTextContent(
-      "Back to training"
-    );
+    expect(screen.getByTestId("hp-end-done")).toHaveTextContent("Continue");
     fireEvent.click(screen.getByTestId("hp-end-again"));
     expect(stored().match).toMatchObject({ mode: "drill", drill: 2 });
     expect(stored().match.battle.winner).toBeNull();
@@ -847,11 +818,11 @@ describe("the Proving Grounds (0.16.0)", () => {
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
   });
 
-  it("skipping training shows Ranked", () => {
+  it("skipping training shows your rank on Play", () => {
     trainee("overwatch");
     render(<Hardpoint />);
     act(() => hooks().skipDrills());
-    expect(screen.getByTestId("hp-ranked-open")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-play")).toHaveTextContent("Recruit");
     expect(stored().drills.skipped).toBe(true);
   });
 });
@@ -906,7 +877,7 @@ describe("seasons and prestige (0.21.0)", () => {
     expect(screen.getByTestId("hp-title-season")).toHaveTextContent(
       "Season 1 · 41 days left"
     );
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-play"));
     expect(screen.getByTestId("hp-rank-season")).toHaveTextContent("Season 1");
     fireEvent.click(screen.getByTestId("hp-rank-season"));
     expect(screen.getByTestId("hp-hall-empty")).toBeInTheDocument();
@@ -942,7 +913,7 @@ describe("seasons and prestige (0.21.0)", () => {
     expect(screen.queryByTestId("hp-season-end")).toBeNull();
     expect(stored().seasons.seen).toBe(1);
     // The mark rides on the faction badge and in the Hall.
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-play"));
     expect(screen.getByTestId("hp-rank-card")).toContainElement(
       screen.getByTestId("hp-prestige-mark")
     );
@@ -956,7 +927,7 @@ describe("seasons and prestige (0.21.0)", () => {
   it("a leader greets a marked commander as a peer, and the Walker wears it", () => {
     // Major: leaders come in person. The bag puts the Rattlers first.
     rattler(6, 2);
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-play"));
     fireEvent.click(screen.getByTestId("hp-rank-fight"));
     const line = screen
       .getByTestId("hp-entrance-line")
@@ -975,7 +946,7 @@ describe("seasons and prestige (0.21.0)", () => {
 
   it("buys a prestige Colour with a mark and Scrap, and wears it", () => {
     rattler(6, 1, 250);
-    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-play"));
     fireEvent.click(screen.getByTestId("hp-rank-tree"));
     // Mark II's paint stays locked.
     expect(
@@ -993,5 +964,301 @@ describe("seasons and prestige (0.21.0)", () => {
     expect(
       screen.getByTestId("hp-prestige-rattlers-prestige-flake")
     ).toHaveAttribute("data-worn", "true");
+  });
+});
+
+describe("a simpler start (0.24.0)", () => {
+  /** A Brass player past training at `bestRank`, with these cards seen. */
+  function climber(bestRank: number, seen: readonly string[] = UNLOCK_ORDER) {
+    const save = withFirstFaction(emptySave(), "brass", () => 0.1);
+    const stored: SaveData = {
+      ...save,
+      settings: { ...save.settings, seenHowTo: true },
+      drills: { cleared: 6, skipped: false },
+      stats: { ...save.stats, wins: 4 },
+      unlocksSeen: seen.filter((id): id is SaveData["unlocksSeen"][number] =>
+        (UNLOCK_ORDER as readonly string[]).includes(id)
+      ),
+      career: {
+        ...save.career,
+        ladders: {
+          ...save.career.ladders,
+          brass: { ...save.career.ladders.brass, rank: bestRank, bestRank },
+        },
+      },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(stored));
+  }
+
+  /** Reloads the page: the store reads storage again. */
+  function reload(view: { unmount: () => void }) {
+    view.unmount();
+    resetHardpointSaveStore();
+    return render(<Hardpoint />);
+  }
+
+  it("a brand-new player sees only Play and the gear", () => {
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-faction-pick")).toBeNull();
+    expect(screen.getByTestId("hp-play")).toHaveAccessibleName("Play");
+    expect(screen.getByTestId("hp-settings-open")).toBeInTheDocument();
+    for (const id of [
+      "hp-decks-open",
+      "hp-battle-open",
+      "hp-tree-open",
+      "hp-title-season",
+      "hp-howto-open",
+      "hp-quick",
+      "hp-unlock-card",
+      "hp-fresh-start",
+    ]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.getByTestId("hp-title")).toHaveTextContent(
+      "Mech lane battles."
+    );
+  });
+
+  it("Play on a fresh save goes straight into drill 1 as Brass Legion", () => {
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.queryByTestId("hp-faction-pick")).toBeNull();
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Drill 1");
+    expect(stored().match).toMatchObject({ mode: "drill", drill: 0 });
+    expect(stored().match.battle.sides.player.faction).toBe("brass");
+    expect(stored().career).toMatchObject({
+      first: "brass",
+      unlocked: ["brass"],
+    });
+    expect(stored().startedRev).toBe(EARLY_GAME_REV);
+    // How to play opens over the first battle, after the entrance.
+    fireEvent.click(screen.getByTestId("hp-entrance"));
+    expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
+  });
+
+  it("with no deck to choose, Play starts the next ranked battle", () => {
+    climber(1);
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-play")).toHaveTextContent("Private");
+    // One faction: no faction name on Play.
+    expect(screen.getByTestId("hp-play")).not.toHaveTextContent("Brass");
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.queryByTestId("hp-rank")).toBeNull();
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    expect(stored().match).toMatchObject({
+      mode: "ranked",
+      ladder: "brass",
+      slot: "brass",
+    });
+    fireEvent.click(screen.getByTestId("hp-entrance"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+  });
+
+  it("once there is a deck to choose, Play opens the rank screen", () => {
+    climber(2);
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
+    expect(stored().match).toBeNull();
+  });
+
+  it("a Recruit's rank screen shows no tree, no deck choice and no season", () => {
+    climber(0);
+    render(<Hardpoint />);
+    act(() => hooks().openRanked());
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+    for (const id of [
+      "hp-rank-tree",
+      "hp-rank-season",
+      "hp-setup-edit-decks",
+      "hp-setup-deck-brass",
+    ]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.getByTestId("hp-rank-fight")).not.toBeDisabled();
+  });
+
+  it("a Recruit's ranked result has no Scrap count-up", () => {
+    climber(0);
+    render(<Hardpoint />);
+    fightRanked();
+    act(() => hooks().loseBattle());
+    expect(screen.getByTestId("hp-rank-result")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-scrap-tally")).toBeNull();
+    // It still pays, for when the tree opens.
+    expect(stored().trees.brass.scrap).toBe(1);
+  });
+
+  it("a Corporal has Upgrades, Practice and Decks, and no season yet", () => {
+    climber(2);
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-tree-open")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-battle-open")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-decks-open")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-title-season")).toBeNull();
+    expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
+    expect(screen.getByTestId("hp-title")).toHaveTextContent(
+      "Build your deck. Climb the ranks."
+    );
+    fireEvent.click(screen.getByTestId("hp-tree-open"));
+    expect(screen.getByTestId("hp-tree")).toHaveAttribute(
+      "data-faction",
+      "brass"
+    );
+    fireEvent.click(screen.getByTestId("hp-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+  });
+
+  it("shows each earned unlock's card once, in order", () => {
+    climber(2, ["rank"]);
+    const view = render(<Hardpoint />);
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "scrap"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "decks"
+    );
+    expect(screen.getByTestId("hp-unlock-card")).toHaveTextContent(
+      "Unlocked: Decks"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
+    expect(stored().unlocksSeen).toEqual(["rank", "scrap", "decks"]);
+    reload(view);
+    expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
+  });
+
+  it("offers a save from before 0.24 a fresh start once; Keep sticks", () => {
+    climber(2);
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...stored(), startedRev: 0 })
+    );
+    const view = render(<Hardpoint />);
+    expect(screen.getByTestId("hp-fresh-start")).toHaveTextContent(
+      "The start of Hardpoint changed in 0.24. Start over to play it from the beginning?"
+    );
+    fireEvent.click(screen.getByTestId("hp-fresh-keep"));
+    expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
+    expect(stored().declinedRev).toBe(EARLY_GAME_REV);
+    expect(stored().stats.wins).toBe(4);
+    reload(view);
+    expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
+  });
+
+  it("the fresh-start card's Start over asks first, then starts fresh", () => {
+    climber(2);
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...stored(), startedRev: 0 })
+    );
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-fresh-start-over"));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(
+      "Your ranks, decks, Scrap and stats are wiped. This can't be undone."
+    );
+    fireEvent.click(screen.getByText("Keep playing"));
+    expect(stored().stats.wins).toBe(4);
+    expect(screen.getByTestId("hp-fresh-start")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-fresh-start-over"));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
+    expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
+    expect(stored()).toEqual(emptySave());
+  });
+
+  it("Start over in the gear wipes the save, a battle in progress too", () => {
+    seenGuide();
+    const first = render(<Hardpoint />);
+    fight();
+    const second = reload(first);
+    expect(screen.getByTestId("hp-continue")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
+    fireEvent.click(screen.getByTestId("hp-start-over"));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Start over?");
+    fireEvent.click(screen.getByTestId("hp-confirm"));
+    expect(screen.queryByTestId("hp-settings")).toBeNull();
+    expect(screen.queryByTestId("hp-continue")).toBeNull();
+    expect(screen.getByTestId("hp-play")).toHaveAccessibleName("Play");
+    expect(stored()).toEqual(emptySave());
+    // The old battle never comes back.
+    reload(second);
+    expect(screen.queryByTestId("hp-continue")).toBeNull();
+    expect(stored().match).toBeNull();
+  });
+
+  it("Start over never writes over another tab's newer save", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
+    fireEvent.click(screen.getByTestId("hp-start-over"));
+    const newer = {
+      ...stored(),
+      stats: { wins: 9, losses: 2, runsStarted: 0, runsWon: 0 },
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(newer));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
+    expect(stored()).toEqual(newer);
+  });
+
+  it("a save from before 0.24 mid-battle still continues, with no card over it", () => {
+    seenGuide();
+    const first = render(<Hardpoint />);
+    fight("rook");
+    const old = stored();
+    delete old.startedRev;
+    delete old.declinedRev;
+    delete old.unlocksSeen;
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...old, schema: 13, stats: { ...old.stats, wins: 3 } })
+    );
+    reload(first);
+    expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
+    expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-continue"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    expect(stored().match.commander).toBe("rook");
+  });
+
+  it("ending a battle when there is none stays on the title", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-setup")).toBeNull();
+  });
+
+  it("a newer build's save offers no Start over and no fresh start", () => {
+    climber(2);
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...stored(), schema: 99, startedRev: 0 })
+    );
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      "newer Hardpoint"
+    );
+    expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
+    expect(screen.getByTestId("hp-settings")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-start-over")).toBeNull();
+  });
+
+  it("a season ending before Sergeant turns over quietly", () => {
+    climber(2);
+    render(<Hardpoint />);
+    act(() => {
+      hooks().endSeason();
+    });
+    expect(screen.queryByTestId("hp-season-end")).toBeNull();
+    expect(stored().seasons).toMatchObject({ current: 2, seen: 1 });
+    // The ladder dropped; nothing that was open closed.
+    expect(stored().career.ladders.brass.rank).toBe(0);
+    expect(screen.getByTestId("hp-decks-open")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-tree-open")).toBeInTheDocument();
   });
 });

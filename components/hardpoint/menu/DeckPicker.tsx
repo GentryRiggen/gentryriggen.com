@@ -19,7 +19,8 @@ interface DeckPickerProps {
   choices: readonly DeckChoice[];
   selected: DeckRef;
   onSelect: (ref: DeckRef) => void;
-  onEditDecks: () => void;
+  /** Opens the deck list ("Decks ›"); left out until decks open (0.24.0). */
+  onEditDecks?: () => void;
   /** The section's title ("Your deck", "Play as"). */
   title?: string;
   /** Each faction's ladder: shown on each deck (ranked). */
@@ -54,14 +55,16 @@ export default function DeckPicker({
         <h2 id="hp-pick-decks" className={SECTION_TITLE}>
           {title}
         </h2>
-        <button
-          type="button"
-          data-testid="hp-setup-edit-decks"
-          onClick={onEditDecks}
-          className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] hp-big:min-h-11 hp-big:text-lg after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
-        >
-          Decks ›
-        </button>
+        {onEditDecks && (
+          <button
+            type="button"
+            data-testid="hp-setup-edit-decks"
+            onClick={onEditDecks}
+            className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] hp-big:min-h-11 hp-big:text-lg after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+          >
+            Decks ›
+          </button>
+        )}
       </div>
       {/* Three across only when the section itself is wide: on an iPad in
           landscape the ranked screen puts it in a narrow side column. */}

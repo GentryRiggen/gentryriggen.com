@@ -41,6 +41,11 @@ interface StoreState {
   notice: SaveNotice | null;
   /** Bumped when another tab's save is adopted (the battle remounts). */
   epoch: number;
+  /**
+   * Changes are written (0.24.0: Start over and the fresh-start offer
+   * hide when they can't stick, e.g. a newer build's save).
+   */
+  writable: boolean;
 }
 
 const INITIAL: StoreState = {
@@ -49,6 +54,7 @@ const INITIAL: StoreState = {
   locked: false,
   notice: null,
   epoch: 0,
+  writable: false,
 };
 
 let state: StoreState = INITIAL;
@@ -105,6 +111,7 @@ function adoptStored(bumpEpoch: boolean) {
     save: result.save,
     notice: result.notice ?? state.notice,
     epoch: bumpEpoch ? state.epoch + 1 : state.epoch,
+    writable,
   });
 }
 
@@ -119,7 +126,12 @@ function load() {
   const result = loadSave(hardpointNow());
   writable = result.writable;
   lastRaw = readRaw();
-  set({ save: result.save, loaded: true, notice: result.notice });
+  set({
+    save: result.save,
+    loaded: true,
+    notice: result.notice,
+    writable,
+  });
   // A migrated save (runs retired, decks joined factions, a ladder per
   // faction) is stored now, so its notice shows once rather than on every
   // load until the first change.
@@ -258,6 +270,7 @@ export function useHardpointSave() {
     isLocked: store.locked,
     notice: store.notice,
     epoch: store.epoch,
+    isWritable: store.writable,
     commit,
     persist,
     takeOver,

@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.24.0",
+    date: "2026-12-14",
+    title: "A simpler start",
+    highlights: [
+      "The start of the game changed. A new player now sees one big Play button. Play takes you straight into your first drill as Brass Legion, with no screens to pick from first",
+      "Everything else opens up as you play: your rank once training is over, upgrades at Private, decks and Practice at Corporal, other factions when one recruits you, and seasons at Sergeant",
+      "When something opens, one card says so, once",
+      "A season can't take anything back: what you opened stays open even when the season drops your rank",
+      "How to play, What's new, the switches and a new Start over are in the gear at the top right. Start over asks first, then wipes everything and starts you from the very beginning",
+      "If you were already playing, you keep everything you had. The title asks you once whether you'd like to start over and try the new beginning. Keep my progress means it never asks again",
+    ],
+  },
+  {
     version: "0.23.2",
     date: "2026-12-14",
     title: "A way out",

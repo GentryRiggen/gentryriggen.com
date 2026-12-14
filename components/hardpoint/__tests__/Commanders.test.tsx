@@ -90,9 +90,10 @@ describe("a commander's entrance", () => {
 });
 
 describe("the Commander chatter setting", () => {
-  it("switches from the title and is saved", () => {
+  it("switches from the gear on the title and is saved", () => {
     seenGuide();
     render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
     const chatter = screen.getByTestId("hp-chatter");
     expect(chatter).toHaveAttribute("aria-checked", "true");
     fireEvent.click(chatter);
