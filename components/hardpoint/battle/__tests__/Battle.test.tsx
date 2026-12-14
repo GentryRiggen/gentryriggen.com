@@ -48,6 +48,38 @@ describe("Battle", () => {
   });
 });
 
+describe("Battle: a played order", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("shows on the line between the sides and reads out in the info line", () => {
+    render(
+      <Battle
+        initial={newBattle(7, {
+          decks: { player: Array<CardId>(15).fill("scan") },
+        })}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    fireEvent.click(screen.getAllByTestId("hp-hand-scan")[0]);
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
+    const played = screen.getByTestId("hp-played");
+    expect(played).toHaveAttribute("data-side", "player");
+    expect(played).toHaveTextContent(/You play.*Scan/);
+    // Inside the hazard strip, not over END TURN or the hand.
+    expect(screen.getByTestId("hp-hand")).not.toContainElement(played);
+    expect(played.parentElement?.className).toContain("h-2.5");
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      /^You play Scan: Shows every enemy mech in a lane/
+    );
+    act(() => jest.advanceTimersByTime(1400));
+    expect(screen.queryByTestId("hp-played")).toBeNull();
+    expect(screen.getByTestId("hp-info")).not.toHaveTextContent(/You play/);
+  });
+});
+
 describe("Battle: reading the board", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
