@@ -10,9 +10,18 @@ import {
   orderGuides,
   unitGuides,
 } from "@/lib/hardpoint/guide";
-import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
-import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
-import { RANK, RANKS, rankName } from "@/lib/hardpoint/ranked/ranks";
+import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
+import {
+  commanderById,
+  leaderOf,
+  surnameOf,
+} from "@/lib/hardpoint/commander/commanders";
+import {
+  LIEUTENANTS,
+  RANK,
+  RANKS,
+  rankName,
+} from "@/lib/hardpoint/ranked/ranks";
 import { SEASON_RULES } from "@/lib/hardpoint/seasons/seasons";
 import {
   ARSENAL_COSTS,
@@ -21,6 +30,7 @@ import {
 } from "@/lib/hardpoint/tree/catalog";
 import CardBack from "../battle/CardBack";
 import FactionBadge from "../faction/FactionBadge";
+import FactionEmblem from "../faction/FactionEmblem";
 import { factionCard, factionStyle } from "../faction/factionStyle";
 import MechArt from "../battle/MechArt";
 import OrderArt from "../battle/OrderArt";
@@ -48,30 +58,54 @@ const REACH_CHIP = {
 
 const noop = () => {};
 
+/** Who you fight on a faction's ladder: its lieutenant, then its leader. */
+const LADDER_FOES = [
+  {
+    label: `${rankName(RANK.recruit)} to ${rankName(RANK.captain - 1)}`,
+    foes: FACTION_IDS.map((f) => commanderById(LIEUTENANTS[f])),
+  },
+  {
+    label: `${rankName(RANK.captain)} and up`,
+    foes: FACTION_IDS.map((f) => leaderOf(f)),
+  },
+];
+
 function GoalArt() {
   return (
     <div className="mx-auto flex w-full max-w-[340px] flex-col gap-2">
-      <div className="grid grid-cols-3 gap-1.5">
-        {COMMANDERS.map((c, i) => (
-          <div
-            key={c.name}
-            className={`rounded-lg border-2 px-1.5 py-1 text-center ${
-              i === 0
-                ? "border-[#ffc145] bg-[#2a2310]"
-                : "border-[#7f1d1d]/70 bg-[#1a0f12]/60"
-            }`}
+      {LADDER_FOES.map((row, r) => (
+        <div key={row.label} className="flex flex-col gap-1">
+          <p
+            className={`${DISPLAY} text-[11px] font-bold tracking-wide text-[#e6edf0]/60 uppercase`}
           >
-            <p
-              className={`${DISPLAY} truncate text-[11px] leading-tight font-bold text-[#fca5a5]`}
-            >
-              {i + 1}. {c.name}
-            </p>
-            <p className="mt-0.5 flex justify-center gap-0.5">
-              <FactionBadge faction={c.faction} size="small" />
-            </p>
+            {row.label}
+          </p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {row.foes.map((c) => (
+              <div
+                key={c.id}
+                className={`rounded-lg border-2 px-1 py-1 text-center ${
+                  r === 0
+                    ? "border-[#7f1d1d]/70 bg-[#1a0f12]/60"
+                    : "border-[#ffc145]/70 bg-[#2a2310]"
+                }`}
+              >
+                <p
+                  className={`${DISPLAY} flex items-center justify-center gap-1 text-[11px] leading-tight font-bold text-[#fca5a5]`}
+                >
+                  {/* The emblem alone: a full badge won't fit four across. */}
+                  <FactionEmblem
+                    faction={c.faction}
+                    className="size-3 shrink-0"
+                  />
+                  <span className="min-w-0 truncate">{surnameOf(c)}</span>
+                  <span className="sr-only">, {FACTIONS[c.faction].short}</span>
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
       <div className="flex h-16">
         <WalkerBar
           label="Your Walker"

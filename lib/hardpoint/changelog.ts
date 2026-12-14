@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.23.1",
+    date: "2026-12-14",
+    title: "Names that fit",
+    highlights: [
+      'Fixed: on an iPad held sideways, the decks on the Ranked screen showed cut-off names like "Rattle …". They now sit two to a row with their full names',
+      'Fixed: on a small iPhone, Practice cut off long names like "Colonel Harr…". They now wrap onto a second line',
+      'Fixed: in All ranks, "unlocks a faction" was cut off on a phone. It now moves to its own line',
+      'Fixed: with a prestige mark, the Ranked button on the title screen split "Overwatch · Major" across two lines. It now stays together',
+      "Fixed: the first page of How to play still showed the old line-up of six commanders. It now shows who you really meet: each faction's lieutenant up to Lieutenant, and its leader from Captain up",
+    ],
+  },
+  {
     version: "0.23.0",
     date: "2026-12-14",
     title: "Commanders who think ahead",

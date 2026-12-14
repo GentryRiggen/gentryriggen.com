@@ -73,7 +73,7 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 hp-big:gap-1.5 hp-big:py-0.5">
         <span
-          className={`${DISPLAY} truncate text-sm leading-tight font-bold hp-big:text-xl ${
+          className={`${DISPLAY} text-sm leading-tight font-bold break-words hp-big:text-xl ${
             c.isBoss ? "text-[#fca5a5]" : "text-[#e6edf0]"
           }`}
         >

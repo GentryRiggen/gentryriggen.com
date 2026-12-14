@@ -46,7 +46,10 @@ export default function DeckPicker({
 }: DeckPickerProps) {
   const hasReady = choices.some((c) => c.isReady);
   return (
-    <section aria-labelledby="hp-pick-decks" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="hp-pick-decks"
+      className="@container flex flex-col gap-2"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 id="hp-pick-decks" className={SECTION_TITLE}>
           {title}
@@ -60,10 +63,12 @@ export default function DeckPicker({
           Decks ›
         </button>
       </div>
+      {/* Three across only when the section itself is wide: on an iPad in
+          landscape the ranked screen puts it in a narrow side column. */}
       <div
         role="radiogroup"
         aria-label={title}
-        className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3"
+        className="grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3"
       >
         {choices.map((choice) => {
           const isPicked = choice.ref === selected && choice.isReady;
@@ -93,7 +98,9 @@ export default function DeckPicker({
                 {choice.isStarter && (
                   <LockIcon className="size-3.5 text-[#e6edf0]/60 hp-big:size-4" />
                 )}
-                <span className="min-w-0 truncate">{choice.name}</span>
+                <span className="line-clamp-2 min-w-0 break-words">
+                  {choice.name}
+                </span>
               </span>
               <FactionBadge faction={choice.faction} size="small" />
               <span

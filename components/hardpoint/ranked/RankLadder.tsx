@@ -95,14 +95,20 @@ export default function RankLadder({
                       <span className="ml-2 text-xs text-[#ffc145]">YOU</span>
                     )}
                   </span>
-                  <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-[#e6edf0]/65">
-                    {def.stars}★ ·{" "}
-                    {i < RANK.captain ? "lieutenants" : "leaders"}
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-[#e6edf0]/65">
+                    <span>
+                      {def.stars}★ ·{" "}
+                      {i < RANK.captain ? "lieutenants" : "leaders"}
+                    </span>
                     <SharpnessPips pips={sharp.pips} />
-                    {i === TOP_RANK ? " · victories" : ""}
-                    {(RANKED_RULES.unlockAt as readonly number[]).includes(i)
-                      ? " · unlocks a faction"
-                      : ""}
+                    {i === TOP_RANK && <span>· victories</span>}
+                    {(RANKED_RULES.unlockAt as readonly number[]).includes(
+                      i
+                    ) && (
+                      <span className="whitespace-nowrap">
+                        · unlocks a faction
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-0.5">

@@ -292,8 +292,10 @@ export default function TitleScreen({
                   />
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
                     <span className="text-2xl">Ranked</span>
-                    <span className="flex items-center gap-1.5 text-sm font-semibold">
-                      {FACTIONS[faction].short} · {rankName(ranked.rank)}
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold">
+                      <span className="whitespace-nowrap">
+                        {FACTIONS[faction].short} · {rankName(ranked.rank)}
+                      </span>
                       {marks > 0 && <PrestigeMark marks={marks} size="small" />}
                       <StarRow
                         filled={ranked.stars}
