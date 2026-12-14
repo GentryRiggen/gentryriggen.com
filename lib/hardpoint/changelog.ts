@@ -15,6 +15,25 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.14.0",
+    date: "2026-12-13",
+    title: "Factions",
+    highlights: [
+      "Four factions take the place of doctrines. Each has its own cards, its own colours and one special rule, called a trait, that only its side gets",
+      "Brass Legion (walls and big guns), Dug In: your front-row mechs take 1 less from each hit, but never less than 1",
+      "Red Rattlers (fast, cheap and loud), Hot Start: the first mech costing 2 or less you put down each turn can attack straight away",
+      "The Quiet (unseen, fakes and jams), Fade: when your turn ends, your mechs that weren't hit that turn turn face-down again",
+      "Overwatch (sees everything, hits from far away), Watchtower: your Walker's gun hits for 2",
+      "Every Walker wears its trait badge. Tap it to read the rule and that faction's cards. Your faction's leader stands by your Walker",
+      "Meet the four leaders: Marshal Vane, Boss Rattle, Wren and Director Pell. Fight any of them in Practice",
+      "New cards: Militia (1, a cheap mech any faction can use), Flare (1, shows one enemy slot, any faction), Bulwark and Mortar for Brass, Shade for the Quiet and Picket for Overwatch",
+      "A deck is 15 cards, at most 2 of each, from one faction plus Neutral cards. Pick the faction at the top of the deck builder",
+      "Your decks joined factions by themselves: each went to the faction most of its cards belong to, and cards from other factions were swapped for that faction's starter cards. Your rank stayed where it was",
+      "The first commanders bring smaller Walkers, and you can see it on their hull bar. Warlord Kessra carries two Artillery",
+      "Some cards changed: Scout 3 attack and 3 hull, Stalker 2 and 2, Strider 2 and 2, Lancer 4 and 3, Drone Bay hits for 3, Artillery costs 5, and Overcharge adds 1",
+    ],
+  },
+  {
     version: "0.13.3",
     date: "2026-12-13",
     title: "Fairer ready-made decks",

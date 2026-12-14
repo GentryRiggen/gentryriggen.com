@@ -4,20 +4,17 @@ import {
   GUIDE_NUMBERS as N,
   cloakedCosts,
   cloakedOptions,
-  doctrineGuides,
+  factionGuides,
   legsLine,
+  neutralCards,
   orderGuides,
   unitGuides,
 } from "@/lib/hardpoint/guide";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
-import { doctrinesOf } from "@/lib/hardpoint/deck/rules";
-import {
-  DOCTRINE_UNLOCKS,
-  RANKED_RULES,
-  rankName,
-} from "@/lib/hardpoint/ranked/ranks";
+import { RANKED_RULES } from "@/lib/hardpoint/ranked/ranks";
 import CardBack from "../battle/CardBack";
-import DoctrineChip from "../deck/DoctrineChip";
+import FactionBadge from "../faction/FactionBadge";
+import { factionStyle } from "../faction/factionStyle";
 import MechArt from "../battle/MechArt";
 import OrderArt from "../battle/OrderArt";
 import PatternGlyph from "../battle/PatternGlyph";
@@ -63,9 +60,7 @@ function GoalArt() {
               {i + 1}. {c.name}
             </p>
             <p className="mt-0.5 flex justify-center gap-0.5">
-              {doctrinesOf(c.deck).map((d) => (
-                <DoctrineChip key={d} doctrine={d} size="small" />
-              ))}
+              <FactionBadge faction={c.faction} size="small" />
             </p>
           </div>
         ))}
@@ -88,20 +83,49 @@ function GoalArt() {
   );
 }
 
-function DoctrinesArt() {
+/** Names of cards, joined: "Bulwark, Mortar, Barrage". */
+function names(cards: readonly Parameters<typeof cardDef>[0][]): string {
+  return cards.map((c) => cardDef(c).name).join(", ");
+}
+
+function FactionsArt() {
   return (
-    <ul className="flex flex-col gap-1.5" data-testid="hp-guide-doctrines">
-      {doctrineGuides().map((d) => (
-        <li
-          key={d.id}
-          className="flex items-center gap-2 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
-        >
-          <DoctrineChip doctrine={d.id} className="w-20 justify-center" />
-          <span className="min-w-0 text-sm leading-snug text-[#e6edf0]/90">
-            {d.cards.map((c) => cardDef(c).name).join(", ")}
-          </span>
-        </li>
-      ))}
+    <ul className="flex flex-col gap-1.5" data-testid="hp-guide-factions">
+      {factionGuides().map((f) => {
+        const tone = factionStyle(f.id);
+        return (
+          <li
+            key={f.id}
+            data-testid={`hp-guide-faction-${f.id}`}
+            className={`flex flex-col gap-1 rounded-xl border bg-[#0b0f14]/40 p-2 ${tone.border}`}
+          >
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <FactionBadge faction={f.id} isFull />
+              <span className="text-sm text-[#e6edf0]/70">{f.identity}</span>
+            </p>
+            <p className="text-sm leading-snug text-[#e6edf0]/90">
+              <span className={`${DISPLAY} font-bold ${tone.text}`}>
+                {f.traitName}:
+              </span>{" "}
+              {f.traitRule}
+            </p>
+            <p className="text-sm leading-snug text-[#e6edf0]/70">
+              {names(f.cards)}
+            </p>
+          </li>
+        );
+      })}
+      <li
+        data-testid="hp-guide-faction-neutral"
+        className="flex flex-col gap-1 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+      >
+        <p>
+          <FactionBadge faction="neutral" />
+        </p>
+        <p className="text-sm leading-snug text-[#e6edf0]/70">
+          {names(neutralCards())}: in every faction&apos;s decks.
+        </p>
+      </li>
     </ul>
   );
 }
@@ -223,19 +247,20 @@ export function guidePanels(): GuidePanel[] {
       points: [
         `Win a battle by destroying the enemy Command Walker. Both start with ${N.walkerHull} hull.`,
         `Ranked: a win earns a star, a loss costs one. Fill ${RANKED_RULES.starsPerRank} stars and win again to be promoted. Your rank picks who you fight, from Sergeant Brix up to Warlord Kessra.`,
+        "The first commanders bring smaller Walkers: their hull bar shows it.",
         "Floor ranks keep you safe: once you reach one, you never drop below it.",
-        "Practice: fight any commander, any time. It doesn't change your rank.",
+        "Practice: fight any commander or faction leader, any time. It doesn't change your rank.",
       ],
     },
     {
       id: "decks",
-      title: "Your deck",
-      art: <DoctrinesArt />,
+      title: "Factions & decks",
+      art: <FactionsArt />,
       points: [
-        `A deck is exactly ${N.deckSize} cards, at most ${N.maxCopies} of any card.`,
-        `Every card has a doctrine. A deck uses at most ${N.maxDoctrines}; Neutral cards are free.`,
+        `A deck is ${N.deckSize} cards, at most ${N.maxCopies} of each, from one faction plus Neutral cards.`,
+        "Each faction has one trait that only its side plays with.",
+        "Each Walker wears its trait badge. Tap it to read the rule and that faction's cards.",
         "You have three decks, ready to play. Change them under Decks on the title screen.",
-        `New players have Assault and Shadow. Siege unlocks at ${rankName(DOCTRINE_UNLOCKS.siege)}.`,
       ],
     },
     {
@@ -413,7 +438,7 @@ export function guidePanels(): GuidePanel[] {
       points: [
         "A mech can fire at the enemy Walker only when its own lane has no enemy mechs. Artillery too.",
         "So keep a mech in every lane, or theirs get a clear shot at yours.",
-        `Each Walker has a ${N.gunDamage}-damage gun (the Gun chip). Once a turn it hits any revealed enemy mech, in any lane. Tap your Walker to aim it.`,
+        `Each Walker has a ${N.gunDamage}-damage gun (the Gun chip; Overwatch's Watchtower makes it ${N.watchtowerGun}). Once a turn it hits any revealed enemy mech, in any lane. Tap your Walker to aim it.`,
         "Their gun can hit any of your mechs that has fired or been hit.",
       ],
     },
@@ -424,7 +449,7 @@ export function guidePanels(): GuidePanel[] {
       points: [
         "Enemy cards are face-down. You see only the cost.",
         "A card shows itself when it fires, steps or is hit. Yours say CLOAKED until the enemy has seen them.",
-        `A ${UNITS.stalker.name} shows no card at all: its slot looks empty, even after it fires. A ${UNITS.scout.name} deployed in its lane, a ${UNITS.spotter.name} or a hit shows it. Aim past one, or at the Walker through its lane, and you bump into it: it shows, and that mech's shot is spent for the turn.`,
+        `A ${UNITS.stalker.name} or a ${UNITS.shade.name} shows no card at all: its slot looks empty, even after it fires. A ${UNITS.scout.name} deployed in its lane, a ${UNITS.spotter.name}, a Flare or a hit shows it. Aim past one, or at the Walker through its lane, and you bump into it: it shows, and that mech's shot is spent for the turn.`,
         `The enemy goes second, so it starts with ${N.secondHand} cards and ${N.secondPower} power. You start with ${N.openingHand} cards and ${N.startPower} power.`,
       ],
       tip: "Tip: cheap Scouts are great for poking hidden cards.",
