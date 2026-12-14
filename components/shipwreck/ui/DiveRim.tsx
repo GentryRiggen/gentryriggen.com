@@ -43,9 +43,10 @@ export default function DiveRim({ rov = false }: DiveRimProps) {
         <div className="absolute left-1/2 top-1/2 h-6 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/50 dark:bg-amber-300/50" />
         <div className="absolute left-1/2 top-1/2 h-px w-6 -translate-x-1/2 -translate-y-1/2 bg-amber-300/50 dark:bg-amber-300/50" />
         {/* Its cable, up off the top of the screen to the ship far above:
-            a thin yellow line down the right side to the robot. */}
-        <div className="absolute right-[4%] top-0 h-[22%] w-1 rounded-b-full bg-gradient-to-b from-amber-200/0 via-amber-300/70 to-amber-400/90 dark:from-amber-200/0 dark:via-amber-300/70 dark:to-amber-400/90" />
-        <div className="absolute right-[4%] top-[22%] size-3 translate-x-1 rounded-full bg-amber-400/90 dark:bg-amber-400/90" />
+            a thin yellow line down to the camera's frame, between the
+            top bar's buttons. */}
+        <div className="absolute left-1/4 top-0 h-[12%] w-1 -translate-x-1/2 bg-gradient-to-b from-amber-200/0 via-amber-300/70 to-amber-400/90 dark:from-amber-200/0 dark:via-amber-300/70 dark:to-amber-400/90" />
+        <div className="absolute left-1/4 top-[12%] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/90 dark:bg-amber-400/90" />
       </div>
     );
   return (

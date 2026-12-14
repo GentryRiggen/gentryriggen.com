@@ -453,6 +453,8 @@ export function lexingtonRecipe(
     funnelTop: TOP_BLACK,
     sheerLine: null,
     name: "LEXINGTON",
+    // No port of registry on a navy ship's stern.
+    port: "",
     mast: MAST,
     letters: { bow: 0xf2efe6, stern: 0xf2efe6, font: "sans", weight: "heavy" },
     hull: {

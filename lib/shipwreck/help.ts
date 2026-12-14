@@ -1280,7 +1280,7 @@ function airstrikeHelp(
               ]
             : []),
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
-          "Play and pause, and choose how fast time goes. The attack plays at ×1; her long afternoon goes faster.",
+          "Play and pause, and choose how fast time goes. At ×1 the attack is real time; her long afternoon runs faster, so try ×10 or ×30.",
           "Drag the timeline, or tap an icon on it, to jump to that moment.",
           ...(PLACES_BY_SHIP[ship.id].length > 0
             ? [

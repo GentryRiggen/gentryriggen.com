@@ -20,7 +20,8 @@ export default function HelpCard({ help, icon, onClose }: HelpCardProps) {
     onCloseRef.current = onClose;
   });
   useEffect(() => {
-    closeRef.current?.focus();
+    // A tall card (the Lexington's) opens at its top, not scrolled to the button.
+    closeRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onCloseRef.current();
     };

@@ -4536,11 +4536,12 @@ function airstrikeEnd(
         LEX_REAL,
       ],
     };
+  // One day: the time is enough (the Andrea Doria's end card's way).
   const at = track.sankAtT ?? track.endT;
   const choices = strikeChoices(ctx);
   return {
     outcome,
-    title: `${END_NAME[ship.id] ?? ship.name} sank at ${storyClockText(ship, at)}`,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${clockOnly(ship, at)}`,
     lines: [
       choices.length > 0
         ? `With ${andList(choices)}, she still sank.`

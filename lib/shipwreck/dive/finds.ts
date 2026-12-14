@@ -1461,6 +1461,8 @@ const LEXINGTON: readonly DiveFind[] = [
     // the deck 17.4 m up there).
     where: { on: "hull", x: -134.8, y: 0, z: 15.4 },
     look: "name",
+    // Her model's stern name board (lexingtonRecipe.ts `names`).
+    inModel: true,
     source: S.lexW,
   },
   {
