@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.22.3",
+    date: "2026-12-14",
+    title: "Sharper cards, bigger iPad screens",
+    highlights: [
+      "Blackout's picture is easier to see: the mechs under the shroud are lit and its edge is bright, so it reads on a phone",
+      "Arsenal cards now say ARSENAL on a foil ribbon under the card's top, in place of the small star",
+      "A Bulwark never fires, so its card no longer shows a reach pattern or an attack number. It shows a shield instead",
+      "A mech you just deployed shows a small clock where its cost was, with its picture dimmed, instead of a NEXT TURN badge across the art",
+      "On an iPad, How to play, the commander's entrance, the win and loss screens, the rank result, Practice, the starter deck and the end of a season are sized for the bigger screen. On its side, the picture stands beside the words",
+      "On an iPad the mechs on the board are drawn about a fifth bigger",
+      "Phones look the same as before, apart from the new card marks",
+    ],
+  },
+  {
     version: "0.22.1",
     date: "2026-12-14",
     title: "Made for the iPad",
