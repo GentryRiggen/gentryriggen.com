@@ -28,6 +28,8 @@ export const CHANGELOG: readonly Release[] = [
       "Low ranks face sloppy opponents with smaller Walkers. They play sharper with every rank you climb",
       "Each faction starts with its own locked starter deck. Reach Corporal with a faction to build and edit your own decks for it",
       "Already playing? Your rank went to the faction you played most, and every faction you had a deck for is yours, decks and all. The others start at Recruit",
+      "Fixed: a card you pick up no longer covers the line that says what it does",
+      "Fixed: the list of ranks has a Back button at the top, so you can't get stuck in it on a phone",
     ],
   },
   {

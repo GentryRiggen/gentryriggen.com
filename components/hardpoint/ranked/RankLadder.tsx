@@ -41,9 +41,19 @@ export default function RankLadder({
       aria-modal="true"
       aria-labelledby="hp-ladder-title"
       data-testid="hp-ladder"
-      className={`fixed inset-0 z-50 flex justify-center overflow-y-auto bg-[#0b0f14] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-[#0b0f14] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex h-fit w-full max-w-md flex-col gap-3">
+        {/* A way out at the top: the list is taller than a phone, and the
+            Close button at the bottom can sit out of reach. */}
+        <button
+          type="button"
+          data-testid="hp-ladder-back"
+          onClick={onClose}
+          className={`${DISPLAY} flex min-h-11 w-fit shrink-0 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 px-3 text-base font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+        >
+          ‹ Back
+        </button>
         <h2
           id="hp-ladder-title"
           className={`${DISPLAY} flex flex-wrap items-center gap-2 text-2xl font-black tracking-wide text-[#ffc145]`}

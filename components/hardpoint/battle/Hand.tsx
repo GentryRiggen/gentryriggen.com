@@ -61,7 +61,7 @@ export default function Hand({
             }}
             className={`h-full max-w-[88px] min-w-0 flex-1 touch-manipulation rounded-xl transition-transform duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
               isSelected
-                ? "z-10 -translate-y-3 scale-105 shadow-[0_0_0_3px_#7dd3fc,0_12px_24px_rgba(0,0,0,.6)]"
+                ? "z-10 origin-bottom scale-105 shadow-[0_0_0_3px_#7dd3fc,0_12px_24px_rgba(0,0,0,.6)]"
                 : `${FAN[offset] ?? ""} shadow-[0_6px_14px_rgba(0,0,0,.5)]`
             } ${canAfford ? "" : "brightness-[.6] saturate-50"}`}
           >
