@@ -10,13 +10,16 @@
  * - Clearance (0.19.0): C2 to C10, bought in order, each allowing more
  *   tier 2 and tier 3 cards (../deck/tiers.ts). The rank gate lives in
  *   ../ranked/par.ts.
- * - Arsenal is still to come: the tree shows it as a row marked "Coming
- *   soon", with its planned prices here so the pacing test can sum a
- *   whole tree.
+ * - Arsenal (0.22.0): the faction's two unique cards. The first costs 60
+ *   and needs Sergeant, the second 120 and Captain (your best-ever rank
+ *   on that faction's ladder). Owning one adds it to the faction's pool.
  */
 
 import { hasOwn } from "../../game-kit/compat";
-import type { FactionId } from "../battle/types";
+import { ARSENAL } from "../battle/cards";
+import { FACTION_IDS } from "../battle/factions";
+import type { CardId, FactionId } from "../battle/types";
+import { RANK } from "../ranked/ranks";
 
 /** The Workshop's price: one ranked win pays it. */
 export const WORKSHOP_COST = 3;
@@ -271,8 +274,55 @@ export function clearanceCost(id: ClearanceId): number {
   return 10 * (clearanceLevel(id) - 1);
 }
 
-/** The branch still to come, with its planned prices from the design. */
-export const PLANNED = {
-  /** The two unique cards. */
-  arsenal: [60, 120],
-} as const;
+/** A unique card to buy: its id is the card's (0.22.0). */
+export type ArsenalId =
+  | "holdTheLine"
+  | "cathedral"
+  | "wrecker"
+  | "allIn"
+  | "wraith"
+  | "blackout"
+  | "hunterKiller"
+  | "orbitalLance";
+
+/** Every unique card, each faction's two in its tree's order. */
+export const ARSENAL_IDS: readonly ArsenalId[] = FACTION_IDS.flatMap(
+  (f) => ARSENAL[f] as readonly CardId[]
+) as ArsenalId[];
+
+export function isArsenalId(v: unknown): v is ArsenalId {
+  return (
+    typeof v === "string" && (ARSENAL_IDS as readonly string[]).includes(v)
+  );
+}
+
+/** The Arsenal's prices and rank gates, first card then second. */
+export const ARSENAL_COSTS: readonly [number, number] = [60, 120];
+export const ARSENAL_RANKS: readonly [number, number] = [
+  RANK.sergeant,
+  RANK.captain,
+];
+
+/** Whose tree sells a unique card. */
+export function arsenalFaction(id: ArsenalId): FactionId {
+  const found = FACTION_IDS.find((f) =>
+    (ARSENAL[f] as readonly CardId[]).includes(id)
+  );
+  if (!found) throw new Error(`No faction sells ${id}`);
+  return found;
+}
+
+/** 0 for a faction's first unique card, 1 for its second. */
+export function arsenalSlot(id: ArsenalId): 0 | 1 {
+  return ARSENAL[arsenalFaction(id)][0] === id ? 0 : 1;
+}
+
+/** A unique card's price: 60 for the first, 120 for the second. */
+export function arsenalCost(id: ArsenalId): number {
+  return ARSENAL_COSTS[arsenalSlot(id)];
+}
+
+/** The best-ever rank on its faction's ladder a unique card needs. */
+export function arsenalRank(id: ArsenalId): number {
+  return ARSENAL_RANKS[arsenalSlot(id)];
+}

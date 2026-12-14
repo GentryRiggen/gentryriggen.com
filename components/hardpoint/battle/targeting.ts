@@ -10,7 +10,7 @@ import {
   unitsCosting,
 } from "@/lib/hardpoint/battle/cards";
 import { hitDamage } from "@/lib/hardpoint/battle/factions";
-import { legalActions } from "@/lib/hardpoint/battle/engine";
+import { isReady, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
   BattleState,
@@ -156,17 +156,22 @@ export function targetsFor(
 }
 
 /**
- * Where an order played by `by` lands on the board: one place, or both
- * slots of a lane.
+ * Where an order played by `by` lands on the board: one place, both slots
+ * of a lane, or (a whole-side order) each mech of `by`'s on `board` it
+ * touches: Hold the Line the front row, All-In every mech.
  */
 export function orderPlaces(
   id: OrderId,
   target: OrderTarget,
-  by: Side = "player"
+  by: Side = "player",
+  board: readonly (object | null)[] = []
 ): PlaceKey[] {
   const aim = ORDERS[id].aim;
   const isAtEnemy =
-    aim === "enemyLane" || aim === "enemyMech" || aim === "enemySlot";
+    aim === "enemyLane" ||
+    aim === "enemyMech" ||
+    aim === "enemySlot" ||
+    aim === "enemyAnySlot";
   const side: Side = isAtEnemy ? otherSide(by) : by;
   switch (target.kind) {
     case "lane":
@@ -178,6 +183,14 @@ export function orderPlaces(
       return [placeKey(side, target.slot)];
     case "walker":
       return [placeKey(side, "walker")];
+    case "all":
+      return board
+        .map((m, slot) => (m ? (slot as SlotIndex) : null))
+        .filter(
+          (slot): slot is SlotIndex =>
+            slot !== null && (id !== "holdTheLine" || slot < 3)
+        )
+        .map((slot) => placeKey(side, slot));
   }
 }
 
@@ -255,6 +268,56 @@ function orderPreview(
       const amount = Math.min(ORDER_RULES.repairMech, seen.maxHull - seen.hull);
       return { main: `+${amount}`, back: null, isRisky: false, tone: "heal" };
     }
+    case "holdTheLine":
+      return {
+        main: "HOLD",
+        back: "next hit does nothing",
+        isRisky: false,
+        tone: "info",
+      };
+    case "allIn":
+      return {
+        main: `+${ORDER_RULES.allInAtk}`,
+        back: "next shot",
+        isRisky: false,
+        tone: "info",
+      };
+    case "blackout":
+      return {
+        main: "JAM",
+        back: "no hitting back",
+        isRisky: false,
+        tone: "info",
+      };
+    case "orbitalLance": {
+      const damage = hitDamage(
+        sideView.faction,
+        slot,
+        ORDER_RULES.orbitalDamage
+      );
+      if (isHidden(seen)) {
+        const hulls = unitsCosting(seen.cost, sideView.faction).map(
+          (unit) => UNITS[unit].hull
+        );
+        const kills = hulls.filter((h) => h <= damage).length;
+        return {
+          main:
+            kills === hulls.length
+              ? "DESTROYED"
+              : kills > 0
+                ? `-${damage} ?`
+                : `-${damage}`,
+          back: null,
+          isRisky: false,
+        };
+      }
+      if (seen.shielded) return { main: "-0", back: null, isRisky: false };
+      return {
+        main: seen.hull <= damage ? "DESTROYED" : `-${damage}`,
+        back: null,
+        isRisky: false,
+      };
+    }
   }
 }
 
@@ -275,7 +338,13 @@ function orderTargetsFor(
     // Only one copy of each order is offered: play the one tapped.
     const offered = hand.find((c) => c.uid === action.card);
     if (offered?.unit !== id) continue;
-    for (const place of orderPlaces(id, action.target)) {
+    const mine = view.sides[view.me].board;
+    // A whole-side order lights only the mechs it would change.
+    const touched =
+      id === "allIn"
+        ? mine.map((m) => (m && !isHidden(m) && isReady(m) ? m : null))
+        : mine;
+    for (const place of orderPlaces(id, action.target, view.me, touched)) {
       out.set(place, {
         action: { ...action, card: uid },
         preview: orderPreview(view, id, place),

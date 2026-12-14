@@ -67,6 +67,8 @@ import {
 import {
   COLOURS,
   type ColourId,
+  arsenalFaction,
+  isArsenalId,
   isClearanceId,
   isColourId,
 } from "./tree/catalog";
@@ -381,7 +383,8 @@ function parseMech(v: unknown): Mech | null {
     typeof v.hasMoved !== "boolean" ||
     typeof v.jammed !== "boolean" ||
     !isInt(v.boost, 0, 99) ||
-    !(v.hitThisTurn === undefined || typeof v.hitThisTurn === "boolean")
+    !(v.hitThisTurn === undefined || typeof v.hitThisTurn === "boolean") ||
+    !(v.shielded === undefined || typeof v.shielded === "boolean")
   ) {
     return null;
   }
@@ -399,6 +402,8 @@ function parseMech(v: unknown): Mech | null {
     boost: v.boost,
     // Before 0.14.0 nothing read it.
     hitThisTurn: v.hitThisTurn === true,
+    // Hold the Line (0.22.0); only kept while it is up.
+    ...(v.shielded === true ? { shielded: true } : {}),
   };
 }
 
@@ -727,8 +732,9 @@ export function grandfatherWorkshops(career: Career): Career {
 }
 
 /**
- * One faction's stored tree: Colours of that faction and Clearances
- * (0.19.0, in the same list) it owns, each once.
+ * One faction's stored tree: Colours of that faction, Clearances (0.19.0)
+ * and that faction's unique cards (0.22.0, all in the same list) it owns,
+ * each once.
  */
 function parseTree(v: unknown, faction: FactionId): FactionTree {
   if (!isObj(v)) return newTree();
@@ -738,7 +744,8 @@ function parseTree(v: unknown, faction: FactionId): FactionTree {
           v.owned.filter(
             (id): id is OwnedId =>
               isClearanceId(id) ||
-              (isColourId(id) && COLOURS[id].faction === faction)
+              (isColourId(id) && COLOURS[id].faction === faction) ||
+              (isArsenalId(id) && arsenalFaction(id) === faction)
           )
         ),
       ]

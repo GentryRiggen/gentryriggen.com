@@ -166,7 +166,7 @@ export default function ClearanceBranch({
         </p>
       )}
       <p className="text-xs leading-snug text-[#e6edf0]/50">
-        Tier 1 cards are never capped. No card is tier 3 yet: those come later.
+        Tier 1 cards are never capped. Tier 3 cards are the Arsenal&apos;s.
       </p>
     </div>
   );

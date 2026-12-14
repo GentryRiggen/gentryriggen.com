@@ -15,6 +15,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.22.0",
+    date: "2026-12-14",
+    title: "The Arsenal",
+    highlights: [
+      "Each faction now has two unique cards, the Arsenal. Buy them in the faction's tree: the first costs 60 Scrap and needs Sergeant, the second costs 120 and needs Captain. Once bought, a deck may carry up to 2 of each",
+      "Brass Legion: Hold the Line (1) shields each of your front mechs, so the next hit on it does nothing. Cathedral (6) is a 2/10 fortress that lands face-up in the front row and guards the back slots of its lane and the lanes beside it",
+      "Red Rattlers: Wrecker (4) is a 4/3 on legs that hits the enemy Walker for 2 more. All-In (5) gives every mech that can still fire +2 attack this turn",
+      "The Quiet: Wraith (4) is a 3/2 that stays unseen and slips past the front row to hit the Walker. Blackout (5) stops every enemy mech in a lane, hidden ones too, from firing, stepping or hitting back until its next turn ends",
+      "Overwatch: Hunter-Killer (3) is a 2/3 that hits any revealed mech in any lane, and nothing hits it back. Orbital Lance (6) deals 6 damage to any enemy slot, even a face-down or unseen mech",
+      "Arsenal cards have a foil frame and a star. Cathedral, All-In, Blackout and Orbital Lance are tier 3, so a deck can carry one from Clearance 4",
+      "Faction leaders, and ranked commanders from Captain up, now bring their faction's Arsenal cards",
+      "Balance at Clearance 1: the Bulwark is now a pure wall (0 attack, 6 hull) that never fires or hits back but still guards. The Mortar has 3 attack and the Picket 2. Brass no longer wins two thirds of its starter games",
+      "How to play now says floor ranks hold only until the season ends, and covers the Workshop and the Arsenal",
+      "A mech's badges (LEGS, CLOAKED and the like) now sit in one row, so more of the mech shows",
+    ],
+  },
+  {
     version: "0.21.0",
     date: "2026-12-13",
     title: "Seasons and prestige",

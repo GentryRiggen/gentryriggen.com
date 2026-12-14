@@ -59,11 +59,20 @@ interface Candidate {
   hull: number;
   maxHull: number;
   value: number;
+  /** How likely it is to be this, out of 1. */
+  share: number;
 }
 
 /**
+ * How much a face-down guess weighs a unique card against a base one: few
+ * decks carry the Arsenal's cards, and none below a Captain's opponent.
+ */
+const ARSENAL_GUESS = 0.1;
+
+/**
  * What a mech in the view could be: itself, or every unit of its cost in
- * its side's faction (public), each at full hull.
+ * its side's faction (public), each at full hull, a unique card less
+ * likely than a base one.
  */
 function candidates(
   mech: SeenMech,
@@ -77,15 +86,20 @@ function candidates(
         hull: mech.hull,
         maxHull: mech.maxHull,
         value: valueOf(mech.unit),
+        share: 1,
       },
     ];
   }
-  return unitsCosting(mech.cost, faction).map((unit) => ({
+  const units = unitsCosting(mech.cost, faction);
+  const weightOf = (unit: UnitId) => (UNITS[unit].arsenal ? ARSENAL_GUESS : 1);
+  const total = units.reduce((sum, unit) => sum + weightOf(unit), 0);
+  return units.map((unit) => ({
     unit,
     atk: UNITS[unit].atk,
     hull: UNITS[unit].hull,
     maxHull: UNITS[unit].hull,
     value: valueOf(unit),
+    share: weightOf(unit) / total,
   }));
 }
 
@@ -105,12 +119,14 @@ export function predictAttack(
   // An Overcharge adds to the shot; Watchtower to the gun.
   const shot = attacker ? attacker.atk + attacker.boost : gunDamage(me.faction);
   if (target.kind === "walker") {
+    // The Wrecker hits a Walker harder.
+    const bonus = attacker ? UNITS[attacker.unit].bombardBonus : 0;
     return [
       {
         weight: 1,
         unit: null,
-        damage: shot,
-        destroyed: shot >= foe.walker,
+        damage: shot + bonus,
+        destroyed: shot + bonus >= foe.walker,
         back: 0,
         attackerDestroyed: false,
       },
@@ -119,8 +135,10 @@ export function predictAttack(
   const defender = foe.board[target.slot];
   if (!defender) return [];
   const options = candidates(defender, foe.faction);
-  // Dug In takes the edge off hits on their front row, and on ours.
-  const damage = hitDamage(foe.faction, target.slot, shot);
+  // Dug In takes the edge off hits on their front row, and on ours; Hold
+  // the Line (public, on a face-up mech) takes all of it.
+  const isShielded = !isHidden(defender) && defender.shielded === true;
+  const damage = isShielded ? 0 : hitDamage(foe.faction, target.slot, shot);
   // A jammed mech can't hit back (only a face-up mech can be jammed).
   const isJammed = !isHidden(defender) && defender.jammed;
   const attackerDef = attacker ? UNITS[attacker.unit] : null;
@@ -138,7 +156,7 @@ export function predictAttack(
   });
   return options.map((c) => {
     const def = UNITS[c.unit];
-    const destroyed = !def.pattern || c.hull <= damage;
+    const destroyed = !isShielded && (!def.pattern || c.hull <= damage);
     const answers =
       attacker !== null &&
       !isRemote &&
@@ -150,7 +168,7 @@ export function predictAttack(
       );
     const back = answers ? hitDamage(me.faction, from as SlotIndex, c.atk) : 0;
     return {
-      weight: 1 / options.length,
+      weight: c.share,
       unit: c.unit,
       damage,
       destroyed,
@@ -168,9 +186,9 @@ function worth(value: number, hull: number, maxHull: number): number {
 /** Expected value of a mech that may be face-down. */
 function seenWorth(mech: SeenMech, faction: FactionId | null): number {
   const options = candidates(mech, faction);
-  return (
-    options.reduce((sum, c) => sum + worth(c.value, c.hull, c.maxHull), 0) /
-    options.length
+  return options.reduce(
+    (sum, c) => sum + worth(c.value, c.hull, c.maxHull) * c.share,
+    0
   );
 }
 
@@ -290,7 +308,7 @@ function incomingAt(
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
-        incoming += hitDamage(mine, slot, c.atk) / options.length;
+        incoming += hitDamage(mine, slot, c.atk) * c.share;
       }
     }
   });
@@ -313,9 +331,17 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   const laneEmpty = !me.board[frontOf(lane)] && !me.board[backOf(lane)];
   if (laneEmpty) score += 1.1;
 
-  // Guarding the back row.
+  // Guarding the back row (a Cathedral guards the lanes beside it too).
   const behind = me.board[backOf(lane)];
   if (front && behind) score += 0.25 * seenWorth(behind, me.faction);
+  if (front && def.guardsNear) {
+    for (const l of LANES) {
+      const back = me.board[backOf(l)];
+      if (l !== lane && Math.abs(l - lane) <= 1 && back && !me.board[l]) {
+        score += 0.25 * seenWorth(back, me.faction);
+      }
+    }
+  }
   if (!front && !me.board[frontOf(lane)]) score -= 0.3;
 
   // Row by role: reachers sit back, brawlers and fakes stand in front.
@@ -548,8 +574,7 @@ function scoreBarrage(view: BattleView, lane: Lane): number {
       const theirs = worth(c.value, c.hull, c.maxHull);
       const destroyed = !UNITS[c.unit].pattern || c.hull <= dealt;
       score +=
-        (destroyed ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) /
-        options.length;
+        (destroyed ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) * c.share;
     }
     if (isHidden(m)) score += infoWorth(view, m.cost);
   }
@@ -617,6 +642,89 @@ function scoreOvercharge(view: BattleView, slot: SlotIndex): number {
   return bestAttack(boosted, slot) - bestAttack(view, slot);
 }
 
+/** Hold the Line: the danger it takes off each front mech of ours. */
+function scoreHoldTheLine(view: BattleView): number {
+  const me = view.sides[view.me];
+  let score = 0;
+  for (const slot of SLOTS) {
+    const mech = me.board[slot];
+    if (!isFront(slot) || !mech || isHidden(mech) || mech.shielded) continue;
+    if (isUnseen(mech)) continue;
+    const incoming = incomingAt(view, me.board, slot);
+    if (incoming <= 0) continue;
+    const value = worth(valueOf(mech.unit), mech.hull, mech.maxHull);
+    // One hit only: most of the danger when one shot would destroy it.
+    score +=
+      incoming >= mech.hull
+        ? 0.45 * value
+        : (0.3 * value * Math.min(incoming, mech.hull)) / mech.maxHull;
+  }
+  return score;
+}
+
+/** All-In: how much better every ready mech's best shot gets. */
+function scoreAllIn(view: BattleView): number {
+  let boosted = view;
+  for (const slot of SLOTS) {
+    const mech = view.sides[view.me].board[slot];
+    if (mech && !isHidden(mech) && isReady(mech)) {
+      boosted = withMech(boosted, "me", slot, {
+        boost: mech.boost + ORDER_RULES.allInAtk,
+      });
+    }
+  }
+  return attackPotential(boosted) - attackPotential(view);
+}
+
+/**
+ * Blackout on their `lane`: the shots its mechs can't take next turn
+ * (face-down ones guessed), and the free hits ours get now.
+ */
+function scoreBlackout(view: BattleView, lane: Lane): number {
+  const foe = view.sides[otherSide(view.me)];
+  let score = 0;
+  for (const slot of [frontOf(lane), backOf(lane)]) {
+    const m = foe.board[slot];
+    if (!m) {
+      if (foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE;
+      continue;
+    }
+    if (isHidden(m)) {
+      const options = candidates(m, foe.faction);
+      score += 0.6 * options.reduce((sum, c) => sum + c.atk * c.share, 0);
+      continue;
+    }
+    if (m.jammed || !UNITS[m.unit].pattern) continue;
+    score += scoreEmp(view, slot);
+  }
+  return score;
+}
+
+/**
+ * An Orbital Lance at their `slot`: what it would do to the mech there
+ * (a face-down card guessed), or the chance an empty-looking slot hides
+ * an unseen one.
+ */
+function scoreOrbitalLance(view: BattleView, slot: SlotIndex): number {
+  const foe = view.sides[otherSide(view.me)];
+  const m = foe.board[slot];
+  if (!m) return foe.turnsTaken > 0 ? UNSEEN_CHANCE * 3 : -Infinity;
+  if (isHidden(m)) {
+    const dealt = hitDamage(foe.faction, slot, ORDER_RULES.orbitalDamage);
+    const options = candidates(m, foe.faction);
+    return options.reduce((sum, c) => {
+      const theirs = worth(c.value, c.hull, c.maxHull);
+      const hit =
+        c.hull <= dealt ? theirs : (theirs * PARTIAL * dealt) / c.maxHull;
+      return sum + hit * c.share;
+    }, 0);
+  }
+  if (m.shielded) return 0;
+  const dealt = hitDamage(foe.faction, slot, ORDER_RULES.orbitalDamage);
+  const theirs = worth(valueOf(m.unit), m.hull, m.maxHull);
+  return m.hull <= dealt ? theirs : (theirs * PARTIAL * dealt) / m.maxHull;
+}
+
 /** How much the AI likes playing order `id` at `target`, power counted. */
 function scoreOrder(
   view: BattleView,
@@ -641,6 +749,18 @@ function scoreOrder(
         : 0;
     case "flare":
       return target.kind === "mech" ? scoreFlare(view, target.slot) - cost : 0;
+    case "holdTheLine":
+      return scoreHoldTheLine(view) - cost;
+    case "allIn":
+      return scoreAllIn(view) - cost;
+    case "blackout":
+      return target.kind === "lane"
+        ? scoreBlackout(view, target.lane) - cost
+        : 0;
+    case "orbitalLance":
+      return target.kind === "mech"
+        ? scoreOrbitalLance(view, target.slot) - cost
+        : 0;
   }
 }
 
@@ -686,6 +806,8 @@ export interface Sharpness {
 export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
   let best: Action = { type: "end" };
   let bestScore = 0.05;
+  /** An All-In worth playing: it goes before any shot it would boost. */
+  let setup: Action | null = null;
   for (const action of viewActions(view)) {
     const blur =
       sharpness && sharpness.noise > 0 && action.type !== "end"
@@ -696,6 +818,13 @@ export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
       best = action;
       bestScore = score;
     }
+    if (score > 0.05 && isAllIn(view, action)) setup = action;
   }
-  return best;
+  return setup && best.type === "attack" ? setup : best;
+}
+
+function isAllIn(view: BattleView, action: Action): boolean {
+  if (action.type !== "order") return false;
+  const card = view.sides[view.me].hand?.find((c) => c.uid === action.card);
+  return card?.unit === "allIn";
 }

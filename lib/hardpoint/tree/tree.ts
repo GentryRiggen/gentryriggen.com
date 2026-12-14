@@ -1,6 +1,7 @@
 /**
  * Each faction's tree as the save keeps it (0.17.0): its Scrap, the
- * Colours and Clearances bought (0.19.0) and the Colours worn. The
+ * Colours, Clearances (0.19.0) and unique cards (0.22.0) bought, and the
+ * Colours worn. The
  * Workshop is kept where 0.15.0 kept deck editing, `career.workshop`, so
  * buying it only adds the faction there. Pure: the tree screen calls
  * `buyItem` and `equipColour`, a finished ranked battle calls `addScrap`.
@@ -11,15 +12,21 @@ import type { FactionId } from "../battle/types";
 import { MAX_CLEARANCE, MIN_CLEARANCE } from "../deck/tiers";
 import { type Career, hasWorkshop, isUnlocked } from "../ranked/career";
 import { buyableClearance, fieldedClearance } from "../ranked/par";
+import type { CardId } from "../battle/types";
 import {
+  type ArsenalId,
   COLOURS,
   type ClearanceId,
   type ColourId,
   type ColourKind,
   WORKSHOP_COST,
+  arsenalCost,
+  arsenalFaction,
+  arsenalRank,
   clearanceCost,
   clearanceId,
   clearanceLevel,
+  isArsenalId,
   isClearanceId,
 } from "./catalog";
 
@@ -30,8 +37,9 @@ export interface FactionTree {
   /** Scrap to spend. */
   scrap: number;
   /**
-   * Colours and Clearances bought, in the order they were (Clearances
-   * since 0.19.0, in the same list, so the save kept its shape).
+   * Colours, Clearances and unique cards bought, in the order they were
+   * (Clearances since 0.19.0 and unique cards since 0.22.0, in the same
+   * list, so the save kept its shape).
    */
   owned: OwnedId[];
   equipped: Equipped;
@@ -40,9 +48,9 @@ export interface FactionTree {
 export type Trees = Record<FactionId, FactionTree>;
 
 /** Something a tree keeps once bought. */
-export type OwnedId = ColourId | ClearanceId;
+export type OwnedId = ColourId | ClearanceId | ArsenalId;
 
-/** Something in the tree to buy: the Workshop, a Colour or a Clearance. */
+/** Something in the tree to buy: the Workshop, a Colour, a Clearance or a unique card. */
 export type TreeItemId = "workshop" | OwnedId;
 
 export function noneEquipped(): Equipped {
@@ -70,7 +78,20 @@ export function addScrap(
 /** An item's price. */
 export function costOf(id: TreeItemId): number {
   if (id === "workshop") return WORKSHOP_COST;
+  if (isArsenalId(id)) return arsenalCost(id);
   return isClearanceId(id) ? clearanceCost(id) : COLOURS[id].cost;
+}
+
+/** The unique cards a tree owns (they join its faction's pool). */
+export function ownedArsenal(tree: FactionTree): CardId[] {
+  return tree.owned.filter(isArsenalId);
+}
+
+/** Each faction's owned unique cards (the deck rules check them). */
+export function ownedArsenals(trees: Trees): Record<FactionId, CardId[]> {
+  return Object.fromEntries(
+    FACTION_IDS.map((f) => [f, ownedArsenal(trees[f])])
+  ) as Record<FactionId, CardId[]>;
 }
 
 /**
@@ -117,11 +138,12 @@ export function fieldedClearances(
 /**
  * Why an item can't be bought now, or null when it can:
  * - "locked": the faction hasn't joined you;
- * - "wrongFaction": the Colour is another faction's;
+ * - "wrongFaction": the Colour or unique card is another faction's;
  * - "owned": it's yours already;
  * - "needsWorkshop": the Workshop comes first;
  * - "needsPrevious": the Clearance before it comes first;
- * - "needsRank": past par + 2 of your best rank on that ladder;
+ * - "needsRank": past par + 2 of your best rank on that ladder (a
+ *   unique card: your best rank there is below its gate);
  * - "short": not enough Scrap.
  */
 export type BuyBlock =
@@ -150,6 +172,11 @@ export function buyBlock(
     if (!hasWorkshop(career, faction)) return "needsWorkshop";
     if (level > owned + 1) return "needsPrevious";
     if (level > buyableClearance(career.ladders[faction])) return "needsRank";
+  } else if (isArsenalId(id)) {
+    if (arsenalFaction(id) !== faction) return "wrongFaction";
+    if (tree.owned.includes(id)) return "owned";
+    if (!hasWorkshop(career, faction)) return "needsWorkshop";
+    if (career.ladders[faction].bestRank < arsenalRank(id)) return "needsRank";
   } else {
     if (COLOURS[id].faction !== faction) return "wrongFaction";
     if (tree.owned.includes(id)) return "owned";
@@ -166,7 +193,7 @@ export interface Bought {
 /**
  * Buys `id` in `faction`'s tree, or null when it can't be bought. The
  * Workshop opens the faction's deck editing; a Colour is worn at once; a
- * Clearance joins the owned list.
+ * Clearance or a unique card joins the owned list.
  */
 export function buyItem(
   career: Career,
@@ -183,7 +210,7 @@ export function buyItem(
       trees: { ...trees, [faction]: { ...tree, scrap } },
     };
   }
-  if (isClearanceId(id)) {
+  if (isClearanceId(id) || isArsenalId(id)) {
     return {
       career,
       trees: {

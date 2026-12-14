@@ -1,4 +1,4 @@
-import { UNITS } from "@/lib/hardpoint/battle/cards";
+import { UNITS, isArsenal } from "@/lib/hardpoint/battle/cards";
 import type {
   CardFaction,
   Lane,
@@ -60,16 +60,19 @@ export default function MechCard({
   const current = hull ?? def.hull;
   const isHand = size === "hand";
   const isLarge = size === "large";
+  /** One of the Arsenal's unique cards: foil and a mark (0.22.0). */
+  const isUnique = isArsenal(unit);
   const isBoard = size === "board";
   /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */
   const tag = unitTag(unit, isFound);
-  /** Badges over the top of the art: reach, LEGS, CLOAKED. */
+  /** Badges over the top of the art, in one row: reach, LEGS, CLOAKED. */
   const hasTop = Boolean(tag || def.legs || isCloaked);
   return (
     <CardFrame
       faction={look}
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
+      isArsenal={isUnique}
       className={className}
       header={
         <>
@@ -95,9 +98,9 @@ export default function MechCard({
         )
       }
     >
-      <ArtWindow faction={look} size={size}>
+      <ArtWindow faction={look} size={size} isArsenal={isUnique}>
         {hasTop && (
-          <span className="pointer-events-none absolute inset-x-0 top-0.5 z-10 flex flex-col items-center gap-px">
+          <span className="pointer-events-none absolute inset-x-0.5 top-0.5 z-10 flex flex-wrap items-center justify-center gap-px">
             {tag && (
               <span
                 data-testid="hp-reach-tag"

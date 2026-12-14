@@ -20,14 +20,30 @@ export type UnitId =
   | "bulwark"
   | "mortar"
   | "shade"
-  | "picket";
+  | "picket"
+  // The Arsenal (0.22.0): each faction's two unique cards, bought in its
+  // tree. Two are mechs, here, or orders, below.
+  | "cathedral"
+  | "wrecker"
+  | "wraith"
+  | "hunterKiller";
 
 /**
  * One-shot tactic cards (0.9.0): played from the hand for power, they
  * resolve at once and go to the discard pile. No body, no upgrades.
  */
 export type OrderId =
-  "scan" | "emp" | "fieldRepair" | "overcharge" | "barrage" | "flare";
+  | "scan"
+  | "emp"
+  | "fieldRepair"
+  | "overcharge"
+  | "barrage"
+  | "flare"
+  // The Arsenal's orders (0.22.0).
+  | "holdTheLine"
+  | "allIn"
+  | "blackout"
+  | "orbitalLance";
 
 /** Anything a deck can hold: a mech or an order. */
 export type CardId = UnitId | OrderId;
@@ -89,6 +105,11 @@ export interface Mech {
    * stays face-down for Fade. Cleared as its owner's turn starts.
    */
   hitThisTurn: boolean;
+  /**
+   * Hold the Line (0.22.0): the next hit on it does nothing. Lasts until
+   * its owner's next turn starts. Missing in a battle saved before.
+   */
+  shielded?: boolean;
 }
 
 /** Six slots, `null` when empty. */
@@ -136,7 +157,11 @@ export type Target = { kind: "mech"; slot: SlotIndex } | { kind: "walker" };
  * What an order aims at. Whose mech or Walker comes from the order
  * (`ORDERS[id].aim`): an EMP's mech is the enemy's, a Field Repair's yours.
  */
-export type OrderTarget = Target | { kind: "lane"; lane: Lane };
+export type OrderTarget =
+  | Target
+  | { kind: "lane"; lane: Lane }
+  /** The player's whole side at once (Hold the Line, All-In; 0.22.0). */
+  | { kind: "all" };
 
 export type Action =
   | { type: "deploy"; card: number; slot: SlotIndex }

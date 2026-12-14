@@ -50,8 +50,8 @@ export interface UnitDef {
   hull: number;
   /** `null`: can't attack (and never returns fire). */
   pattern: Pattern | null;
-  /** Where it may be deployed: any empty slot, or the back row only. */
-  deploy: "any" | "back";
+  /** Where it may be deployed: any empty slot, or one row only. */
+  deploy: "any" | "back" | "front";
   /**
    * Truly hidden until revealed: the opponent sees an empty slot (no cost),
    * and firing doesn't give it away. A Scout's ping, a Spotter, being hit
@@ -64,6 +64,25 @@ export interface UnitDef {
    * move rules.
    */
   legs: boolean;
+  /**
+   * Lands face-up and stays that way (the Cathedral: nothing that size
+   * hides). Never a face-down card, so never among the guesses.
+   */
+  landsFaceUp: boolean;
+  /**
+   * Guards the back slots of its own lane and the lanes beside it, as a
+   * front mech guards its own (the Cathedral, front row only).
+   */
+  guardsNear: boolean;
+  /** Extra damage when it hits the enemy Walker (the Wrecker). */
+  bombardBonus: number;
+  /**
+   * While unseen it may hit the enemy Walker even through a held lane
+   * (the Wraith).
+   */
+  slipsPast: boolean;
+  /** One of the Arsenal's unique cards, bought in its faction's tree. */
+  arsenal: boolean;
   /** Rough worth for the AI's trades. */
   value: number;
   /** One line for the card's info panel. */
@@ -85,7 +104,22 @@ const PLAIN = {
   stealth: false,
   scan: null,
   legs: false,
+  landsFaceUp: false,
+  guardsNear: false,
+  bombardBonus: 0,
+  slipsPast: false,
+  arsenal: false,
 } as const;
+
+/** The drones' shape: any revealed mech, past guards, never answered. */
+const DRONES: Pattern = {
+  lanes: "any",
+  ignoresGuard: true,
+  frontOnly: false,
+  revealedOnly: true,
+  bombards: false,
+  remote: true,
+};
 
 export const UNITS: Record<UnitId, UnitDef> = {
   scout: {
@@ -196,14 +230,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     // drones are how Overwatch gets past Brass's walls.
     atk: 4,
     hull: 4,
-    pattern: {
-      lanes: "any",
-      ignoresGuard: true,
-      frontOnly: false,
-      revealedOnly: true,
-      bombards: false,
-      remote: true,
-    },
+    pattern: DRONES,
     ...PLAIN,
     deploy: "back",
     value: 4,
@@ -243,12 +270,16 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Bulwark",
     short: "Bulwark",
     cost: 2,
-    atk: 1,
-    hull: 4,
+    // 1/4 until 0.22.0. A pure wall now: its one attack was what let a
+    // Clearance 1 Brass deck beat the Quiet two games in three (it pops
+    // Decoys and finishes 2-hull Stalkers), and the extra hull keeps
+    // Brass level at Clearance 2.
+    atk: 0,
+    hull: 6,
     pattern: LANE,
     ...PLAIN,
     value: 2.6,
-    rule: "A wall of plate. Hits the front of its lane, or an open back.",
+    rule: "A wall of plate: never fires, never hits back. Stands in the way.",
   },
   mortar: {
     id: "mortar",
@@ -256,7 +287,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Mortar",
     short: "Mortar",
     cost: 2,
-    atk: 2,
+    // 2 attack until 0.22.0: with the Bulwark a pure wall, the Mortar is
+    // Brass's cheap answer to a front row of 3-hull Rattlers.
+    atk: 3,
     hull: 2,
     pattern: { ...LANE, lanes: "any", frontOnly: true },
     ...PLAIN,
@@ -284,7 +317,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Picket",
     short: "Picket",
     cost: 1,
-    atk: 1,
+    // 1 attack until 0.22.0: at Clearance 1 (one Brawler, not two)
+    // Overwatch had no way through Brass's front row and won 29%.
+    atk: 2,
     hull: 2,
     // A sniper, not a second Spotter: in the first cut it showed its lane,
     // and Overwatch saw so much that the Quiet could never hide from it.
@@ -292,6 +327,74 @@ export const UNITS: Record<UnitId, UnitDef> = {
     ...PLAIN,
     value: 1.8,
     rule: "A light guard that snipes: nothing can hit it back.",
+  },
+  // The Arsenal (0.22.0): one rule each, bought in the faction's tree.
+  cathedral: {
+    id: "cathedral",
+    faction: "brass",
+    name: "Cathedral",
+    short: "Cathedral",
+    cost: 6,
+    atk: 2,
+    hull: 10,
+    pattern: LANE,
+    ...PLAIN,
+    deploy: "front",
+    landsFaceUp: true,
+    guardsNear: true,
+    arsenal: true,
+    value: 7,
+    rule: "Front row, face-up. Guards the back slots of its lane and the lanes beside it.",
+  },
+  wrecker: {
+    id: "wrecker",
+    faction: "rattlers",
+    name: "Wrecker",
+    short: "Wrecker",
+    cost: 4,
+    atk: 4,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    legs: true,
+    bombardBonus: 2,
+    arsenal: true,
+    value: 5,
+    rule: "Legs built in. Hits their Walker for 2 more through a clear lane.",
+  },
+  wraith: {
+    id: "wraith",
+    faction: "quiet",
+    name: "Wraith",
+    short: "Wraith",
+    cost: 4,
+    // 4/3 in the design: with Fade hiding it again each turn, the Quiet's
+    // leader deck won 70% in the Arsenal matrix.
+    atk: 3,
+    hull: 2,
+    pattern: LANE,
+    ...PLAIN,
+    stealth: true,
+    slipsPast: true,
+    arsenal: true,
+    value: 5,
+    rule: "Unseen. While unseen it can hit their Walker even past their mechs.",
+  },
+  hunterKiller: {
+    id: "hunterKiller",
+    faction: "overwatch",
+    name: "Hunter-Killer",
+    short: "Hunter",
+    cost: 3,
+    // 3/2 in the design: it picked off revealed Rattlers and Brass with
+    // nothing hitting back (Overwatch's leader deck won 64% against them).
+    atk: 2,
+    hull: 3,
+    pattern: DRONES,
+    ...PLAIN,
+    arsenal: true,
+    value: 4,
+    rule: "Hits any revealed mech, in any lane, and nothing hits it back.",
   },
 };
 
@@ -304,9 +407,17 @@ export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
  * - "ownMech": one of your mechs.
  * - "ownMechOrWalker": one of your mechs, or your Walker.
  * - "enemySlot": one enemy slot that isn't face-up (the Flare).
+ * - "enemyAnySlot": any one enemy slot, seen or not (the Orbital Lance).
+ * - "ownSide": no aim, your whole side at once (Hold the Line, All-In).
  */
 export type OrderAim =
-  "enemyLane" | "enemyMech" | "ownMech" | "ownMechOrWalker" | "enemySlot";
+  | "enemyLane"
+  | "enemyMech"
+  | "ownMech"
+  | "ownMechOrWalker"
+  | "enemySlot"
+  | "enemyAnySlot"
+  | "ownSide";
 
 export interface OrderDef {
   kind: "order";
@@ -323,6 +434,8 @@ export interface OrderDef {
   rule: string;
   /** A few words for the small card face. */
   blurb: string;
+  /** One of the Arsenal's unique cards, bought in its faction's tree. */
+  arsenal: boolean;
 }
 
 /** The tunable numbers of the orders. */
@@ -336,6 +449,10 @@ export const ORDER_RULES = {
    * 3 now, for 4 power: Brass's answer to a swarm of 3-hull Rattlers.
    */
   barrageDamage: 3,
+  /** All-In: extra attack on every ready mech's next shot this turn. */
+  allInAtk: 2,
+  /** Orbital Lance: damage to one revealed mech. */
+  orbitalDamage: 6,
 } as const;
 
 /**
@@ -357,6 +474,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 2,
     rule: `Shows every enemy mech in a lane, Stalkers too. Draw ${ORDER_RULES.scanDraw} card.`,
     blurb: "Show a lane, draw 1",
+    arsenal: false,
   },
   emp: {
     kind: "order",
@@ -369,6 +487,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 3,
     rule: "A revealed enemy mech can't fire, step or hit back till its next turn ends.",
     blurb: "Jam a revealed mech",
+    arsenal: false,
   },
   fieldRepair: {
     kind: "order",
@@ -381,6 +500,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 2.5,
     rule: `Up to ${ORDER_RULES.repairMech} hull back on a mech of yours, or ${ORDER_RULES.repairWalker} on your Walker.`,
     blurb: `+${ORDER_RULES.repairMech} mech or +${ORDER_RULES.repairWalker} Walker`,
+    arsenal: false,
   },
   overcharge: {
     kind: "order",
@@ -393,6 +513,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 2,
     rule: `A ready mech of yours hits +${ORDER_RULES.overchargeAtk} harder on its next shot this turn.`,
     blurb: `+${ORDER_RULES.overchargeAtk} attack, one shot`,
+    arsenal: false,
   },
   barrage: {
     kind: "order",
@@ -405,6 +526,7 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 3.5,
     rule: `${ORDER_RULES.barrageDamage} damage to every enemy mech in a lane, hidden ones too.`,
     blurb: `${ORDER_RULES.barrageDamage} damage to a lane`,
+    arsenal: false,
   },
   flare: {
     kind: "order",
@@ -417,6 +539,59 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 1.5,
     rule: "Lights up one enemy slot: the card there, or a Stalker hiding in it.",
     blurb: "Show one slot",
+    arsenal: false,
+  },
+  holdTheLine: {
+    kind: "order",
+    id: "holdTheLine",
+    faction: "brass",
+    name: "Hold the Line",
+    short: "Hold",
+    cost: 1,
+    aim: "ownSide",
+    value: 2,
+    rule: "Each of your front-row mechs shrugs off the next hit before your next turn.",
+    blurb: "Front row shrugs off a hit",
+    arsenal: true,
+  },
+  allIn: {
+    kind: "order",
+    id: "allIn",
+    faction: "rattlers",
+    name: "All-In",
+    short: "All-In",
+    cost: 5,
+    aim: "ownSide",
+    value: 5,
+    rule: `Every ready mech of yours hits +${ORDER_RULES.allInAtk} harder on its next shot this turn.`,
+    blurb: `Every ready mech +${ORDER_RULES.allInAtk}`,
+    arsenal: true,
+  },
+  blackout: {
+    kind: "order",
+    id: "blackout",
+    faction: "quiet",
+    name: "Blackout",
+    short: "Blackout",
+    cost: 5,
+    aim: "enemyLane",
+    value: 5,
+    rule: "Every enemy mech in a lane, hidden ones too, can't fire, step or hit back till its next turn ends.",
+    blurb: "Jam a whole lane",
+    arsenal: true,
+  },
+  orbitalLance: {
+    kind: "order",
+    id: "orbitalLance",
+    faction: "overwatch",
+    name: "Orbital Lance",
+    short: "Lance",
+    cost: 6,
+    aim: "enemyAnySlot",
+    value: 6,
+    rule: `${ORDER_RULES.orbitalDamage} damage to whatever stands in one enemy slot, seen or not.`,
+    blurb: `${ORDER_RULES.orbitalDamage} damage, one slot`,
+    arsenal: true,
   },
 };
 
@@ -462,6 +637,22 @@ export function isInPool(id: CardId, faction: FactionId | null): boolean {
 export function poolOf(faction: FactionId): CardId[] {
   return CARD_IDS.filter((id) => isInPool(id, faction));
 }
+
+/** Is a card one of the Arsenal's unique ones (bought in a faction tree)? */
+export function isArsenal(id: CardId): boolean {
+  return cardDef(id).arsenal;
+}
+
+/**
+ * Each faction's two unique cards (0.22.0), in the order its tree sells
+ * them: the first needs Sergeant, the second Captain.
+ */
+export const ARSENAL: Readonly<Record<FactionId, readonly [CardId, CardId]>> = {
+  brass: ["holdTheLine", "cathedral"],
+  rattlers: ["wrecker", "allIn"],
+  quiet: ["wraith", "blackout"],
+  overwatch: ["hunterKiller", "orbitalLance"],
+};
 
 /** What a card costs to play. */
 export function costOf(id: CardId): number {
@@ -522,6 +713,29 @@ function isFaceUp(seen: object | null): boolean {
   );
 }
 
+/** A face-up Cathedral (or anything that guards the lanes beside it). */
+function guardsNear(seen: object | null): boolean {
+  if (!isFaceUp(seen) || !("unit" in (seen as object))) return false;
+  const unit = (seen as { unit: unknown }).unit;
+  return (
+    typeof unit === "string" &&
+    Object.prototype.hasOwnProperty.call(UNITS, unit) &&
+    UNITS[unit as UnitId].guardsNear
+  );
+}
+
+/**
+ * Is the back slot of `lane` guarded on `board`? By a mech in front of
+ * it, or by a Cathedral in the front row of its lane or the lanes beside
+ * it (0.22.0). A Cathedral always stands face-up, so this is public.
+ */
+export function isBackGuarded(board: Occupancy, lane: Lane): boolean {
+  if (board[frontOf(lane)]) return true;
+  return LANES.some(
+    (l) => Math.abs(l - lane) <= 1 && guardsNear(board[frontOf(l)])
+  );
+}
+
 function lanesFor(pattern: Pattern, lane: Lane): readonly Lane[] {
   return pattern.lanes === "own" ? [lane] : LANES;
 }
@@ -545,7 +759,7 @@ export function reachableSlots(
     const back = backOf(l);
     if (canSee(front)) out.push(front);
     if (pattern.frontOnly) continue;
-    if (canSee(back) && (pattern.ignoresGuard || !enemy[front])) {
+    if (canSee(back) && (pattern.ignoresGuard || !isBackGuarded(enemy, l))) {
       out.push(back);
     }
   }
@@ -568,7 +782,8 @@ export function canBombard(
 
 /** May a unit be deployed into `slot` (if it is empty)? */
 export function canDeployAt(unit: UnitId, slot: SlotIndex): boolean {
-  return UNITS[unit].deploy === "any" || !isFront(slot);
+  const deploy = UNITS[unit].deploy;
+  return deploy === "any" || (deploy === "front") === isFront(slot);
 }
 
 /**
@@ -599,17 +814,25 @@ export function moveSlots(
 }
 
 /**
+ * Can a mech of this unit ever be a face-down card? Not a Stalker, a
+ * Shade or a Wraith (unseen, or revealed), nor a Cathedral (always
+ * face-up).
+ */
+export function canBeFaceDown(id: UnitId): boolean {
+  return !UNITS[id].stealth && !UNITS[id].landsFaceUp;
+}
+
+/**
  * What a face-down card with this cost could be, from its side's faction
- * (public) when known. A Stalker or a Shade is never face-down (it is
- * unseen, or revealed), so it never counts. Never empty: a battle begun
- * before factions may hold any card.
+ * (public) when known: never a card that can't be face-down. Never empty
+ * when any card could: a battle begun before factions may hold any card.
  */
 export function unitsCosting(
   cost: number,
   faction: FactionId | null = null
 ): UnitId[] {
   const all = UNIT_IDS.filter(
-    (id) => UNITS[id].cost === cost && !UNITS[id].stealth
+    (id) => UNITS[id].cost === cost && canBeFaceDown(id)
   );
   const own = all.filter((id) => isInPool(id, faction));
   return own.length > 0 ? own : all;

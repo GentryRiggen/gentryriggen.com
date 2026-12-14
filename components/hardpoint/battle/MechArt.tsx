@@ -414,7 +414,284 @@ function Artillery() {
   );
 }
 
+/** A pointed gothic window: an iron arch with a lit slit inside. */
+function Lancet({ x, y }: { x: number; y: number }) {
+  return (
+    <>
+      <path
+        d={`M${x} ${y + 6} V${y + 2.4} Q${x} ${y} ${x + 1.6} ${y - 0.8} Q${x + 3.2} ${y} ${x + 3.2} ${y + 2.4} V${y + 6} Z`}
+        className={BR.iron}
+      />
+      <path
+        d={`M${x + 1} ${y + 5.4} V${y + 2.6} Q${x + 1} ${y + 1.2} ${x + 1.6} ${y + 0.8} Q${x + 2.2} ${y + 1.2} ${x + 2.2} ${y + 2.6} V${y + 5.4} Z`}
+        className={`${BR.glow} ${BARE} opacity-80`}
+      />
+    </>
+  );
+}
+
+/**
+ * The Cathedral (Arsenal): a walking fortress-church on six stout legs.
+ * Flying buttresses climb from pinnacled piers to a belfry and spire, and
+ * a brass rose window is its lens. The biggest thing on the board.
+ */
+function Cathedral() {
+  return (
+    <Ink ink={BR.ink}>
+      {[4, 13, 22, 33, 42, 51].map((x, i) => (
+        <g key={x}>
+          <rect
+            x={x + 1.5}
+            y={35}
+            width={6}
+            height={8}
+            className={i % 2 ? BR.ironLit : BR.iron}
+          />
+          <path
+            d={`M${x - 0.5} 47 V44 Q${x - 0.5} 42 ${x + 2.5} 42 H${x + 7.5} L${x + 10} 47 Z`}
+            className={i % 2 ? BR.steel : BR.steelDark}
+          />
+        </g>
+      ))}
+      {/* The piers, each topped by a brass-tipped pinnacle. */}
+      <path d="M4 21 V9 L6.5 1.6 L9 9 V21 Z" className={BR.plate} />
+      <path d="M4 21 V9 L6.5 1.6 V21 Z" className={`${BR.shade} ${BARE}`} />
+      <path d="M53 21 V9 L55.5 1.6 L58 9 V21 Z" className={BR.plate} />
+      <path d="M53 21 V9 L55.5 1.6 V21 Z" className={`${BR.shade} ${BARE}`} />
+      <rect x={3.4} y={8.4} width={6.2} height={1.4} className={BR.brass} />
+      <rect x={52.4} y={8.4} width={6.2} height={1.4} className={BR.brass} />
+      <circle cx={6.5} cy={1.6} r={0.8} className={BR.brassLit} />
+      <circle cx={55.5} cy={1.6} r={0.8} className={BR.brassLit} />
+      {/* Flying buttresses: an arm from each pier to the tower. */}
+      <path d="M8.6 11 L25.5 10 V13.6 Q15.6 13.6 9 19 Z" className={BR.shade} />
+      <path
+        d="M53.4 11 L36.5 10 V13.6 Q46.4 13.6 53 19 Z"
+        className={BR.plate}
+      />
+      <path d="M8.6 11 L25.5 10 V11.3 L9 12.3 Z" className={BR.brass} />
+      <path d="M53.4 11 L36.5 10 V11.3 L53 12.3 Z" className={BR.brass} />
+      {/* The belfry, its bell, and a tall spire. */}
+      <rect x={25} y={9} width={12} height={11} className={BR.plate} />
+      <rect x={25} y={9} width={2.8} height={11} className={BR.shade} />
+      <path
+        d="M28.4 18.6 V13.6 Q28.4 11.2 31 10.6 Q33.6 11.2 33.6 13.6 V18.6 Z"
+        className={BR.iron}
+      />
+      <path
+        d="M29.5 17.4 Q29.5 13.6 31 13.2 Q32.5 13.6 32.5 17.4 Z"
+        className={BR.brass}
+      />
+      <rect
+        x={29.1}
+        y={17.2}
+        width={3.8}
+        height={0.9}
+        className={BR.brassLit}
+      />
+      <path d="M26.4 9.4 L31 0.2 L35.6 9.4 Z" className={BR.iron} />
+      <path d="M31 0.2 L35.6 9.4 H31 Z" className={`${BR.ironLit} ${BARE}`} />
+      <path d="M24.2 9.6 L25.4 5.6 L26.6 9.6 Z" className={BR.iron} />
+      <path d="M35.4 9.6 L36.6 5.6 L37.8 9.6 Z" className={BR.iron} />
+      <rect x={24} y={8.4} width={14} height={1.4} className={BR.brass} />
+      <rect x={29.6} y={4.6} width={2.8} height={0.9} className={BR.brass} />
+      {/* The nave: the long hull under it all. */}
+      <path d="M2 25 L7 19.5 H55 L60 25 V37 H2 Z" className={BR.plate} />
+      <path d="M7 19.5 H55 L57.6 22.4 H4.4 Z" className={BR.lit} />
+      <rect x={2} y={25} width={4} height={12} className={BR.shade} />
+      <rect x={6} y={31.2} width={54} height={5.8} className={BR.steel} />
+      <rect
+        x={6}
+        y={34.2}
+        width={54}
+        height={2.8}
+        className={`${BR.steelDark} ${BARE}`}
+      />
+      <rect x={2} y={29.4} width={58} height={2} className={BR.brass} />
+      <Lancet x={9} y={23} />
+      <Lancet x={15} y={23} />
+      <Lancet x={21} y={23} />
+      <Lancet x={27} y={23} />
+      <Rivets
+        at={[
+          [10, 33.6],
+          [17, 33.6],
+          [24, 33.6],
+          [31, 33.6],
+          [38, 33.6],
+        ]}
+        className={BR.brassLit}
+      />
+      {/* Twin short guns under the window. */}
+      <rect x={56} y={31.6} width={7} height={1.8} className={BR.iron} />
+      <rect x={56} y={34.2} width={6} height={1.8} className={BR.ironLit} />
+      <rect x={61.4} y={31.2} width={1.8} height={2.6} className={BR.brass} />
+      {/* The rose window: the lens. */}
+      <circle cx={45} cy={25.5} r={6.6} className={BR.brass} />
+      <circle cx={45} cy={25.5} r={5} className={BR.iron} />
+      <circle
+        cx={45}
+        cy={25.5}
+        r={4.3}
+        className={`${BR.glow} ${BARE} opacity-90`}
+      />
+      <g strokeWidth={0.7} className="stroke-[#2b2226]">
+        <path d="M45 21.2 V29.8 M40.7 25.5 H49.3 M42 22.5 L48 28.5 M48 22.5 L42 28.5" />
+      </g>
+      <circle cx={45} cy={25.5} r={1.4} className={BR.brass} />
+      <Rivets
+        at={[
+          [45, 19.6],
+          [50.9, 25.5],
+          [45, 31.4],
+          [39.1, 25.5],
+        ]}
+        className={BR.brassLit}
+        r={0.5}
+      />
+    </Ink>
+  );
+}
+
 /* ================= Red Rattlers ================= */
+
+/**
+ * The Wrecker (Arsenal): a hot-rod demolition walker on long pistoned
+ * legs, three raked stacks spitting flame, a crane boom swinging a
+ * studded wrecking ball out front.
+ */
+function Wrecker() {
+  return (
+    <Ink ink={RR.ink}>
+      <g className={BARE}>
+        <path
+          d="M44 20 Q45 30 52 36"
+          strokeWidth={1}
+          className="fill-none stroke-[#ea580c]/55"
+        />
+        <path
+          d="M41 23 Q42.5 31 47.5 36.5"
+          strokeWidth={0.8}
+          className="fill-none stroke-[#ea580c]/35"
+        />
+      </g>
+      <Limb points="33,24 42,32 38,44" width={3} className="stroke-[#352c27]" />
+      <Limb
+        points="22,24 13,33 18,44"
+        width={3.6}
+        className="stroke-[#1d1815]"
+      />
+      <path
+        d="M35 25 L41 30.5"
+        strokeWidth={1.1}
+        className="stroke-[#d3d8dc]"
+      />
+      <path
+        d="M21 25.5 L14.5 32"
+        strokeWidth={1.1}
+        className="stroke-[#d3d8dc]"
+      />
+      <circle cx={42} cy={32} r={2.2} className={RR.chrome} />
+      <circle cx={13} cy={33} r={2.5} className={RR.chrome} />
+      <circle cx={13} cy={33} r={0.8} className={`${RR.black} ${BARE}`} />
+      <path d="M34 47 L37 43 H42 L46 47 Z" className={RR.blackLit} />
+      <path d="M13 47 L16 43 H21 L25 47 Z" className={RR.black} />
+      {[
+        [-26, 8, 0],
+        [-18, 12.4, 1],
+        [-10, 16.8, 2],
+      ].map(([deg, x, i]) => (
+        <g key={x} transform={`rotate(${deg} ${x + 1.5} 12)`}>
+          <rect
+            x={x}
+            y={i * 0.8}
+            width={3}
+            height={12 - i * 0.8}
+            className={RR.chrome}
+          />
+          <rect
+            x={x}
+            y={i * 0.8}
+            width={3}
+            height={1.8}
+            className={RR.chromeDark}
+          />
+          <path
+            d={`M${x + 0.2} ${i * 0.8} q0.8 -2.8 1.3 -0.4 q0.6 -2.2 1.3 0.4 z`}
+            className={`${RR.flame} ${BARE}`}
+          />
+        </g>
+      ))}
+      {/* The crane boom and its chain. */}
+      <Limb points="36,12 55,4" width={2.6} className="stroke-[#1d1815]" />
+      <Hazard x={41} y={7.4} w={9} h={1.8} />
+      <circle cx={55} cy={4.4} r={1.9} className={RR.chrome} />
+      <g className={BARE}>
+        {[8, 11, 14, 17, 20].map((y) => (
+          <rect
+            key={y}
+            x={y % 2 ? 54.6 : 54.1}
+            y={y - 1.2}
+            width={y % 2 ? 0.9 : 1.9}
+            height={2.4}
+            rx={0.5}
+            className={y % 2 ? RR.chromeDark : RR.chrome}
+          />
+        ))}
+      </g>
+      {/* The hot-rod body. */}
+      <path
+        d="M10 15 L16 9 H34 L44 13 L45 21 L40 25.5 H15 L10 21 Z"
+        className={RR.rust}
+      />
+      <path d="M16 9 H34 L38.6 11 H14 Z" className={RR.rustLit} />
+      <path d="M10 21 L15 25.5 H40 L42.4 23 H12 Z" className={RR.rustDark} />
+      <path d="M24 10.6 H32 L30.5 15.4 H23 Z" className={RR.blackLit} />
+      <rect
+        x={27.5}
+        y={12}
+        width={3.4}
+        height={1.2}
+        className={`${RR.glow} ${BARE}`}
+      />
+      <Hazard x={13} y={18.6} w={20} h={2.4} />
+      <rect x={38} y={13.6} width={6.4} height={8} className={RR.black} />
+      <g strokeWidth={0.7} className="stroke-[#d3d8dc]">
+        <path d="M39.4 14.4 V20.8 M41.1 14.4 V20.8 M42.8 14.4 V20.8" />
+      </g>
+      <Rivets
+        at={[
+          [17, 12],
+          [21, 12],
+          [36, 17.5],
+        ]}
+        className={RR.chrome}
+        r={0.5}
+      />
+      {/* The ball. */}
+      <circle cx={55} cy={28} r={7} className={RR.black} />
+      <path
+        d="M49.6 25.6 A6 6 0 0 1 56 21.4 A7.6 7.6 0 0 0 51.2 26.6 Z"
+        className={`${RR.chromeDark} ${BARE}`}
+      />
+      <path
+        d="M49 28 A6 6 0 0 0 61 28"
+        strokeWidth={1.4}
+        className="fill-none stroke-[#f08a1c]"
+      />
+      <rect x={53.4} y={19.6} width={3.2} height={2.4} className={RR.chrome} />
+      <Rivets
+        at={[
+          [52, 32.4],
+          [55, 33.4],
+          [58, 32.4],
+          [58.8, 24.6],
+        ]}
+        className={RR.chrome}
+        r={0.6}
+      />
+    </Ink>
+  );
+}
 
 /** A light chicken-walker: reverse knees, chrome pistons, twin stacks. */
 function Scout() {
@@ -716,7 +993,180 @@ function Decoy() {
   );
 }
 
+/**
+ * The Wraith (Arsenal): a gaunt thing under a tattered shroud that thins
+ * to nothing behind it, stooped under a hood with one cold eye and a
+ * long blade arm. Almost no teal: the eye and the blade's edge.
+ */
+function Wraith() {
+  return (
+    <>
+      <g className={BARE}>
+        <path
+          d="M19 15 L6 17.5 L11 19.4 L2 22.6 L18.6 22 Z"
+          className={`${QT.dark} opacity-50`}
+        />
+        <path
+          d="M19 23 L8 28 L12.6 29 L4 33.6 L20 30 Z"
+          className={`${QT.void} opacity-40`}
+        />
+        <path
+          d="M20 31 L11 37 L15 37.4 L9 41.6 L21.4 36 Z"
+          className={`${QT.dark} opacity-25`}
+        />
+      </g>
+      <Ink ink={QT.ink}>
+        <path
+          d="M27 33 L23 40.5 L26 47 H24 L20.6 40.5 L25 32 Z"
+          className={QT.void}
+        />
+        <path
+          d="M36 33 L40.5 40 L37.5 47 H35.6 L38.4 40 L33.6 34 Z"
+          className={QT.dark}
+        />
+        {/* The shroud, ragged at the hem. */}
+        <path
+          d="M18 15 L29 9 L41 11 L45.5 20 L44 36 L41.5 31.5 L39 38.5 L36.4 32.6 L33.4 39.6 L30.6 33 L27.6 38 L24.8 31.8 L21.6 35.6 L19.6 25 Z"
+          className={QT.body}
+        />
+        <path
+          d="M18 15 L29 9 L30 33 L27.6 38 L24.8 31.8 L21.6 35.6 L19.6 25 Z"
+          className={QT.dark}
+        />
+        <path
+          d="M36 12 L41 11 L45.5 20 L44 36 L41.5 31.5 L39.6 22 Z"
+          className={QT.facet}
+        />
+        {/* Shoulder spurs. */}
+        <path d="M22 13 L13.5 7.6 L19.4 16 Z" className={QT.void} />
+        {/* The blade arm. */}
+        <path
+          d="M42 21 L57 27.6 L63.4 27.2 L57.6 29.4 L41.6 24.4 Z"
+          className={QT.void}
+        />
+        {/* The hood, stooped forward. */}
+        <path
+          d="M33 5.6 L41 2.4 L50 8.4 L52.6 14.4 L46.4 17.4 L38 16 L33.4 10.4 Z"
+          className={QT.dark}
+        />
+        <path d="M41 2.4 L50 8.4 L45 9.6 L37 6.6 Z" className={QT.facet} />
+        <path
+          d="M43.4 10.4 L51 11.6 L51.4 14.4 L46.4 16.2 L42.4 14.6 Z"
+          className={QT.void}
+        />
+      </Ink>
+      <path
+        d="M44 23.4 L57.6 28.6"
+        strokeWidth={0.5}
+        className={`${QT.line} opacity-70`}
+      />
+      <path
+        d="M30 11 V31"
+        strokeWidth={0.5}
+        className={`${QT.line} opacity-25`}
+      />
+      <circle cx={48.4} cy={12.9} r={2.3} className="fill-[#5eead4]/20" />
+      <circle cx={48.4} cy={12.9} r={1.05} className={QT.teal} />
+    </>
+  );
+}
+
 /* ================= Overwatch ================= */
+
+/**
+ * The Hunter-Killer (Arsenal): a lean hovering gunship with no legs, a
+ * big targeting lens up front, a long rail gun slung under it, held up
+ * on two blue thrust wash.
+ */
+function HunterKiller() {
+  return (
+    <>
+      <g className={BARE}>
+        <path d="M15 31 H22 L20.6 40 H16.4 Z" className="fill-[#60a5fa]/30" />
+        <path d="M31 31 H37 L35.8 38.5 H32.2 Z" className="fill-[#60a5fa]/25" />
+      </g>
+      <g
+        strokeWidth={0.8}
+        strokeDasharray="1.4 1.6"
+        strokeLinecap="round"
+        className="fill-none stroke-[#93c5fd]/70"
+      >
+        <path d="M18.5 32 V42 M34 32 V40" />
+      </g>
+      <Ink ink={OW.ink}>
+        {/* Tail fins. */}
+        <path d="M9 19 L2.5 12 H6 L14 17 Z" className={OW.shade} />
+        <path d="M10 24 L4 30 H7.4 L15 25.6 Z" className={OW.dark} />
+        {/* Mast. */}
+        <rect x={22.6} y={5} width={1.4} height={9} className={OW.dark} />
+        <rect x={20.6} y={8} width={5.4} height={1} className={OW.dark} />
+        {/* Thruster pods. */}
+        <rect
+          x={14}
+          y={26}
+          width={9}
+          height={5.4}
+          rx={1.4}
+          className={OW.dark}
+        />
+        <rect
+          x={30}
+          y={26}
+          width={8}
+          height={5}
+          rx={1.4}
+          className={OW.joint}
+        />
+        {/* The hull. */}
+        <path
+          d="M7 20 L15 12.4 H39 L48 16 L51 21 L45 27 H13 Z"
+          className={OW.panel}
+        />
+        <path d="M15 12.4 H39 L43 14 H13.4 Z" className={OW.lit} />
+        <path d="M9.6 24.6 L13 27 H45 L47.2 24.6 Z" className={OW.shade} />
+        <rect
+          x={13}
+          y={19.4}
+          width={24}
+          height={1.4}
+          className={`${OW.blue} ${BARE}`}
+        />
+        <path
+          d="M16 22.4 l1.6 1.2 l-1.6 1.2 M19 22.4 l1.6 1.2 l-1.6 1.2"
+          strokeWidth={0.7}
+          className="fill-none stroke-[#f59e0b]"
+        />
+        {/* The rail gun: two rails with the charge between. */}
+        <rect x={26} y={27} width={38} height={1.3} className={OW.joint} />
+        <rect x={26} y={30.2} width={36} height={1.3} className={OW.joint} />
+        <rect
+          x={30}
+          y={28.3}
+          width={33}
+          height={1.9}
+          className="fill-[#3b82f6]/55 stroke-none"
+        />
+        <rect
+          x={23}
+          y={26.4}
+          width={10}
+          height={5.6}
+          rx={0.8}
+          className={OW.dark}
+        />
+        <rect x={45} y={26.6} width={2} height={5.2} className={OW.shade} />
+        <rect x={55} y={26.6} width={2} height={5.2} className={OW.shade} />
+        {/* The lens cluster. */}
+        <circle cx={45} cy={19.6} r={4.2} className={OW.dark} />
+        <circle cx={45.4} cy={19.6} r={3.2} className={OW.lens} />
+        <circle cx={40} cy={16.4} r={1.3} className={OW.lens} />
+      </Ink>
+      <circle cx={45.6} cy={19.6} r={1.5} className={OW.amber} />
+      <circle cx={46.2} cy={18.9} r={0.45} className="fill-white/80" />
+      <circle cx={23.3} cy={4.8} r={1} className={OW.amber} />
+    </>
+  );
+}
 
 /** A slim walker under a big dish: an antenna mast, a lens cluster. */
 function Spotter() {
@@ -1011,6 +1461,10 @@ const ART: Record<UnitId, () => React.JSX.Element> = {
   mortar: Mortar,
   shade: Shade,
   picket: Picket,
+  cathedral: Cathedral,
+  wrecker: Wrecker,
+  wraith: Wraith,
+  hunterKiller: HunterKiller,
 };
 
 /** A mech in its faction's look, in profile, facing right. */

@@ -9,11 +9,12 @@
  * (tier 1 costs 0–2, tier 2 3–4, tier 3 5–6) leave Brass only five cards
  * at tier 1 and Artillery at tier 3, so no 15-card Brass deck would be
  * legal at C1 to C3. So two cards sit off the bands: Barrage (an order,
- * 4) is tier 1 and Artillery (5) is tier 2. Tier 3 waits for the Arsenal's
- * unique cards.
+ * 4) is tier 1 and Artillery (5) is tier 2. Tier 3 came with the
+ * Arsenal's unique cards (0.22.0): one of each faction's two is tier 3,
+ * the other tier 2 (Hold the Line, a 1-power order, is tier 1).
  */
 
-import { DECK_RULES, factionOf, poolOf } from "../battle/cards";
+import { DECK_RULES, factionOf, isArsenal, poolOf } from "../battle/cards";
 import type { CardId, FactionId } from "../battle/types";
 
 export type Tier = 1 | 2 | 3;
@@ -41,6 +42,15 @@ export const CARD_TIERS: Readonly<Record<CardId, Tier>> = {
   shade: 2,
   dronebay: 2,
   artillery: 2,
+  // The Arsenal (0.22.0).
+  holdTheLine: 1,
+  wrecker: 2,
+  wraith: 2,
+  hunterKiller: 2,
+  cathedral: 3,
+  allIn: 3,
+  blackout: 3,
+  orbitalLance: 3,
 };
 
 export function tierOf(id: CardId): Tier {
@@ -172,7 +182,7 @@ export function fitDeck(
   const caps = capsAt(clearance);
   const out = [...cards];
   const fillers = poolOf(faction)
-    .filter((id) => CARD_TIERS[id] === 1)
+    .filter((id) => CARD_TIERS[id] === 1 && !isArsenal(id))
     .sort(
       (a, b) =>
         Number(factionOf(a) === "neutral") - Number(factionOf(b) === "neutral")

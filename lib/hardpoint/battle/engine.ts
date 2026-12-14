@@ -12,6 +12,7 @@ import {
   costOf,
   emptyBoard,
   frontOf,
+  isFront,
   isOrder,
   laneOf,
   moveSlots,
@@ -194,7 +195,7 @@ function presetMech(preset: PresetMech, uid: number): Mech {
     atk: def.atk,
     maxHull: def.hull,
     hull: Math.max(1, Math.min(def.hull, preset.hull ?? def.hull)),
-    revealed: preset.revealed === true,
+    revealed: preset.revealed === true || def.landsFaceUp,
     deployedThisTurn: false,
     hasAttacked: false,
     hasMoved: false,
@@ -267,6 +268,8 @@ function startTurn(
       mech.hasAttacked = false;
       mech.hasMoved = false;
       mech.hitThisTurn = false;
+      // Hold the Line lasts until its owner's next turn.
+      delete mech.shielded;
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
@@ -275,13 +278,14 @@ function startTurn(
   if (shouldDraw && s.turnsTaken > 1) draw(state, side, events);
 }
 
-/** A mech that may attack now. */
+/** A mech that may attack now (never one with no attack, a Bulwark). */
 export function isReady(mech: Mech): boolean {
   return (
     !mech.deployedThisTurn &&
     !mech.hasAttacked &&
     !mech.jammed &&
-    UNITS[mech.unit].pattern !== null
+    UNITS[mech.unit].pattern !== null &&
+    mech.atk > 0
   );
 }
 
@@ -329,6 +333,7 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
       return mech !== null && keep(mech);
     }).map((slot) => ({ kind: "mech", slot }));
   const damaged = (mech: Mech) => mech.hull < mech.maxHull;
+  const all: OrderTarget[] = [{ kind: "all" }];
   switch (ORDERS[id].aim) {
     case "enemyLane":
       return id === "scan"
@@ -355,7 +360,36 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
         kind: "mech" as const,
         slot,
       }));
+    case "enemyAnySlot":
+      // Any of the six: a face-up mech, a face-down card, or a slot that
+      // looks empty (an unseen mech may stand there).
+      return SLOTS.map((slot) => ({ kind: "mech" as const, slot }));
+    case "ownSide":
+      // Never a wasted play: something of yours it would change.
+      return SLOTS.some((slot) => {
+        const mech = faceUp(me.board[slot]);
+        if (!mech) return false;
+        return id === "holdTheLine"
+          ? isFront(slot) && !mech.shielded
+          : isReady(mech);
+      })
+        ? all
+        : [];
   }
+}
+
+/**
+ * May the mech at `from` hit the enemy Walker now, from what its side can
+ * see? Through a clear lane, or (a Wraith) past anything while unseen.
+ */
+function canHitWalker(
+  mech: Mech,
+  from: SlotIndex,
+  enemy: readonly (object | null)[]
+): boolean {
+  const def = UNITS[mech.unit];
+  if (def.slipsPast && def.pattern && isUnseen(mech)) return true;
+  return canBombard(def.pattern, laneOf(from), enemy);
 }
 
 /** Every legal action for the side shown in `view`, `end` last. */
@@ -398,7 +432,7 @@ export function viewActions(view: BattleView): Action[] {
     for (const slot of reachableSlots(pattern, laneOf(from), foe.board)) {
       actions.push({ type: "attack", from, target: { kind: "mech", slot } });
     }
-    if (canBombard(pattern, laneOf(from), foe.board)) {
+    if (canHitWalker(mech, from, foe.board)) {
       actions.push({ type: "attack", from, target: { kind: "walker" } });
     }
   }
@@ -475,6 +509,12 @@ function hitMech(
   if (!mech) return false;
   reveal(side, slot, mech, events);
   mech.hitThisTurn = true;
+  // Hold the Line: this hit does nothing, and the shield is spent.
+  if (mech.shielded) {
+    delete mech.shielded;
+    events.push({ type: "hit", side, slot, damage: 0, hull: mech.hull });
+    return false;
+  }
   // Dug In (Brass): a front-row mech takes a little less.
   const dealt = hitDamage(state.sides[side].faction, slot, damage);
   // A Decoy is a hologram: any hit pops it.
@@ -513,7 +553,7 @@ function blockers(
       return mech !== null && isUnseen(mech);
     });
   if (action.target.kind === "walker") {
-    return canBombard(pattern, lane, real)
+    return canHitWalker(attacker, action.from, real)
       ? []
       : unseenIn([frontOf(lane), backOf(lane)]);
   }
@@ -570,7 +610,10 @@ function resolveAttack(
     return;
   }
   // An Overcharge adds to this shot only.
-  const damage = attacker.atk + attacker.boost;
+  const damage =
+    attacker.atk +
+    attacker.boost +
+    (action.target.kind === "walker" ? def.bombardBonus : 0);
   attacker.boost = 0;
   attacker.hasAttacked = true;
   // A Stalker fires from the shadows: firing doesn't give it away.
@@ -695,6 +738,33 @@ function playOrder(
       if (mech) mech.boost += ORDER_RULES.overchargeAtk;
       return;
     }
+    case "holdTheLine": {
+      for (const slot of SLOTS) {
+        const mech = me.board[slot];
+        if (mech && isFront(slot)) mech.shielded = true;
+      }
+      return;
+    }
+    case "allIn": {
+      for (const mech of me.board) {
+        if (mech && isReady(mech)) mech.boost += ORDER_RULES.allInAtk;
+      }
+      return;
+    }
+    case "blackout": {
+      // Hidden ones too: the whole lane goes dark.
+      if (target.kind !== "lane") return;
+      for (const slot of laneSlots(target.lane)) {
+        const mech = theirs[slot];
+        if (mech) mech.jammed = true;
+      }
+      return;
+    }
+    case "orbitalLance": {
+      if (target.kind !== "mech") return;
+      hitMech(state, foe, target.slot, ORDER_RULES.orbitalDamage, events);
+      return;
+    }
     case "fieldRepair": {
       if (target.kind === "walker") {
         const amount = Math.min(
@@ -761,7 +831,8 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         atk: def.atk,
         maxHull: def.hull,
         hull: def.hull,
-        revealed: false,
+        // A Cathedral can't hide: it lands face-up.
+        revealed: def.landsFaceUp,
         deployedThisTurn: !isHot,
         hasAttacked: false,
         hasMoved: isHot,
@@ -770,6 +841,9 @@ export function apply(state: BattleState, action: Action): ApplyResult {
         hitThisTurn: false,
       };
       events.push({ type: "deploy", side, slot: action.slot, uid: card.uid });
+      if (def.landsFaceUp) {
+        events.push({ type: "reveal", side, slot: action.slot, unit });
+      }
       scanLane(next, side, action.slot, events);
       break;
     }

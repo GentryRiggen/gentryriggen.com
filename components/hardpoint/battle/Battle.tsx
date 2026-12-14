@@ -138,6 +138,8 @@ const ORDER_AIM_WORDS = {
   ownMech: "Tap one.",
   ownMechOrWalker: "Tap one.",
   enemySlot: "Tap an enemy slot.",
+  enemyAnySlot: "Tap an enemy slot.",
+  ownSide: "Tap one of your lit mechs to play it.",
 } as const;
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
@@ -184,7 +186,9 @@ function infoLine(
         ? ` Needs ⚡${def.cost}.`
         : def.deploy === "back"
           ? " Tap an empty back-row slot of yours."
-          : " Tap an empty slot of yours.";
+          : def.deploy === "front"
+            ? " Tap an empty front-row slot of yours."
+            : " Tap an empty slot of yours.";
     return `${cardName(card)} ⚡${def.cost} (${def.atk} attack, ${def.hull} hull). ${def.rule}${short}`;
   }
   const gun = gunDamage(player.faction);
@@ -241,7 +245,10 @@ function infoLine(
     const jammed = seen.jammed ? " Jammed for a turn." : "";
     const charged =
       seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
-    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}`;
+    const held = seen.shielded
+      ? " Holding the line: the next hit does nothing."
+      : "";
+    return `${cardName(seen)} (${seen.atk} attack, ${seen.hull} hull). ${def.rule}${status}${legs}${jammed}${charged}${held}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -632,7 +639,12 @@ export default function Battle({
             card = { id: id(), card: e.card, side: e.side };
             if (!isOrder(e.card.unit)) break;
             const order = e.card.unit;
-            const places = orderPlaces(order, e.target, e.side);
+            const places = orderPlaces(
+              order,
+              e.target,
+              e.side,
+              seenAfter.sides[e.side].board
+            );
             if (order === "scan" && e.target.kind === "lane") {
               const foe = otherSide(e.side);
               const l = line(
@@ -647,11 +659,13 @@ export default function Battle({
             const kind =
               order === "scan" || order === "flare"
                 ? "scan"
-                : order === "barrage"
+                : order === "barrage" || order === "orbitalLance"
                   ? "shell"
-                  : order === "emp"
+                  : order === "emp" || order === "blackout"
                     ? "emp"
-                    : order === "overcharge"
+                    : order === "overcharge" ||
+                        order === "allIn" ||
+                        order === "holdTheLine"
                       ? "charge"
                       : null;
             if (!kind) break;

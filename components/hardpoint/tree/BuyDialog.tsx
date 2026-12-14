@@ -9,6 +9,8 @@ interface BuyDialogProps {
   /** The faction's Scrap before the buy. */
   scrap: number;
   factionShort: string;
+  /** What you're buying, shown above the question (a unique card). */
+  preview?: React.ReactNode;
   onBuy: () => void;
   onCancel: () => void;
 }
@@ -20,6 +22,7 @@ export default function BuyDialog({
   cost,
   scrap,
   factionShort,
+  preview,
   onBuy,
   onCancel,
 }: BuyDialogProps) {
@@ -32,7 +35,8 @@ export default function BuyDialog({
       data-testid="hp-buy-dialog"
       className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 px-6 ${SAFE_INSETS}`}
     >
-      <div className="hp-rise w-full max-w-sm rounded-3xl border-2 border-[#c99a3e] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
+      <div className="hp-rise max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-[#c99a3e] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
+        {preview && <div className="mb-4">{preview}</div>}
         <h2
           id="hp-buy-title"
           className={`${DISPLAY} text-2xl font-black text-[#f2cf7a]`}

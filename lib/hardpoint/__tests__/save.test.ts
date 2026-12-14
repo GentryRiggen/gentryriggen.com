@@ -1185,6 +1185,19 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
       "clearance-3",
     ]);
   });
+
+  it("keeps the faction's own unique cards in the owned list (0.22.0)", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.trees = {
+      quiet: {
+        scrap: 4,
+        owned: ["wraith", "cathedral", "wraith", "blackout", "clearance-2"],
+        equipped: {},
+      },
+    };
+    const { trees } = parseSaveSalvaging(raw)!.save;
+    expect(trees.quiet.owned).toEqual(["wraith", "blackout", "clearance-2"]);
+  });
 });
 
 describe("hardpoint save (seasons and prestige, 0.21.0)", () => {

@@ -64,12 +64,12 @@ export default function RankLadder({
         <p className="text-sm text-[#e6edf0]/75">
           Each faction climbs its own ladder. Win for a star; fill a rank and
           win again to be promoted. A loss costs a star. Floor ranks are safe:
-          you never drop below one. Three wins in a row earn a bonus star below
-          Captain. Reaching Sergeant, Captain and General, with any faction,
-          unlocks the next one. {FACTIONS[faction].short} decks can be edited
-          once you buy its Workshop. Every 6 weeks the season ends: each ladder
-          drops 3 ranks, and a faction that finishes at Warlord earns a prestige
-          mark.
+          you never drop below one until the season ends. Three wins in a row
+          earn a bonus star below Captain. Reaching Sergeant, Captain and
+          General, with any faction, unlocks the next one.{" "}
+          {FACTIONS[faction].short} decks can be edited once you buy its
+          Workshop. Every 6 weeks the season ends: each ladder drops 3 ranks,
+          and a faction that finishes at Warlord earns a prestige mark.
         </p>
         <ol className="flex flex-col gap-1.5">
           {ranks.map(({ def, i }) => {

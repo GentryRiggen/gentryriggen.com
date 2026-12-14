@@ -98,6 +98,15 @@ describe("Hardpoint bot-vs-bot sim", () => {
       "mortar",
       "shade",
       "picket",
+      // The Arsenal (0.22.0).
+      "cathedral",
+      "wrecker",
+      "wraith",
+      "hunterKiller",
+      "holdTheLine",
+      "allIn",
+      "blackout",
+      "orbitalLance",
     ];
     const played = new Map<string, number>();
     let steps = 0;

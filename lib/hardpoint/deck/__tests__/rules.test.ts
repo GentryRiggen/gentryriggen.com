@@ -3,6 +3,7 @@ import { FACTION_IDS } from "../../battle/factions";
 import type { CardId } from "../../battle/types";
 import {
   PRESET_DECKS,
+  RATTLE_RUSH,
   STARTER_BY_FACTION,
   STARTER_DECKS,
   copies,
@@ -178,5 +179,39 @@ describe("preset decks", () => {
       "Still Water",
     ]);
     expect(new Set(STARTER_DECKS.map((p) => p.faction)).size).toBe(3);
+  });
+});
+
+describe("unique cards in a deck (0.22.0)", () => {
+  const base = [...RATTLE_RUSH.cards];
+  const withWrecker = [...base.slice(0, 14), "wrecker" as const];
+
+  it("goes in only once it is owned", () => {
+    expect(deckProblems(withWrecker, "rattlers", 3)).toEqual([
+      "Not in your Arsenal yet: Wrecker",
+    ]);
+    expect(deckProblems(withWrecker, "rattlers", 3, ["wrecker"])).toEqual([]);
+    expect(canAdd(base.slice(0, 14), "wrecker", "rattlers", 3)).toBe(false);
+    expect(
+      canAdd(base.slice(0, 14), "wrecker", "rattlers", 3, ["wrecker"])
+    ).toBe(true);
+  });
+
+  it("counts against the tier caps like any heavy card", () => {
+    // Rattle Rush holds 3 tier 2 cards: a Wrecker is a 4th, too many at C1.
+    expect(deckProblems(withWrecker, "rattlers", 1, ["wrecker"])).toEqual([
+      "Clearance 1 allows 3 tier 2 cards; this deck has 4",
+    ]);
+    const allIn = [...base.slice(0, 14), "allIn" as const];
+    expect(deckProblems(allIn, "rattlers", 3, ["allIn"])).toEqual([
+      "Clearance 3 allows no tier 3 cards; this deck has 1",
+    ]);
+    expect(deckProblems(allIn, "rattlers", 4, ["allIn"])).toEqual([]);
+  });
+
+  it("stays in its own faction's pool", () => {
+    expect(
+      deckProblems([...base.slice(0, 14), "wraith"], "rattlers", 4, ["wraith"])
+    ).toEqual(["Not Red Rattlers cards: remove Wraiths"]);
   });
 });
