@@ -150,9 +150,12 @@ export interface ShipwreckSave {
   /**
    * The ships seen wrecked at the end of a run (save v4, 1.58: sunk,
    * broken in two or on the rocks, in any story or crash), for the book's
-   * "10 wrecks" and "Every era". A union across tabs. Missing: none yet.
+   * "10 wrecks" and "Every era". Ids shaped like `SUNK_ID` are kept even
+   * when this build has no such ship (a newer build's: a new ship needs no
+   * new save version), at most `MAX_STICKERS`; only this build's ships
+   * count. A union across tabs. Missing: none yet.
    */
-  sunk?: ShipId[];
+  sunk?: string[];
 }
 
 /** A challenge's stars as the save keeps them (none won: no entry). */
@@ -283,6 +286,8 @@ const STICKER_ID = /^[a-z0-9-]{1,32}:[a-z0-9-]{1,32}$/;
 /** The most stickers a save keeps (the book has far fewer). */
 export const MAX_STICKERS = 512;
 const NO_STICKERS: readonly string[] = Object.freeze([]);
+/** A ship id in `sunk` ("titanic", or a newer build's ship). */
+const SUNK_ID = /^[a-z0-9-]{1,32}$/;
 
 export function emptySave(): ShipwreckSave {
   return {
@@ -442,11 +447,17 @@ function parseStickers(raw: unknown): string[] {
   return ids;
 }
 
-/** `sunk` ship by ship: an unknown ship or a repeat is dropped on its own. */
-function parseSunk(raw: unknown): ShipId[] {
-  const ships: ShipId[] = [];
-  for (const ship of Array.isArray(raw) ? raw : [])
-    if (isShipId(ship) && !ships.includes(ship)) ships.push(ship);
+/**
+ * `sunk` id by id: one of the wrong shape or a repeat is dropped on its
+ * own; a ship this build does not know is kept (a newer build's).
+ */
+function parseSunk(raw: unknown): string[] {
+  const ships: string[] = [];
+  for (const ship of Array.isArray(raw) ? raw : []) {
+    if (ships.length >= MAX_STICKERS) break;
+    if (typeof ship === "string" && SUNK_ID.test(ship) && !ships.includes(ship))
+      ships.push(ship);
+  }
   return ships;
 }
 
@@ -872,10 +883,20 @@ export function withStickers(
   return next ? { ...save, stickers: next } : save;
 }
 
-/** The save with `ship` seen wrecked (the same save when already so). */
-export function withSunk(save: ShipwreckSave, ship: ShipId): ShipwreckSave {
-  if (!isShipId(ship) || save.sunk?.includes(ship)) return save;
-  return { ...save, sunk: [...(save.sunk ?? []), ship] };
+/**
+ * The save with `ship` seen wrecked. The same save when already so, when
+ * the id is not shaped like one or when it holds `MAX_STICKERS`.
+ */
+export function withSunk(save: ShipwreckSave, ship: string): ShipwreckSave {
+  const had = save.sunk ?? [];
+  if (
+    typeof ship !== "string" ||
+    !SUNK_ID.test(ship) ||
+    had.includes(ship) ||
+    had.length >= MAX_STICKERS
+  )
+    return save;
+  return { ...save, sunk: [...had, ship] };
 }
 
 /**

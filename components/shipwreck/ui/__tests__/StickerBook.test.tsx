@@ -32,7 +32,7 @@ describe("StickerBook", () => {
     );
     expect(
       screen.getByTestId("shipwreck-sticker-vasa:story")
-    ).toHaveAccessibleName("Her story: not yet. Watch her story to the end.");
+    ).toHaveTextContent("Her story: not yet. Watch her story to the end.");
   });
 
   it("turns pages with the arrows and the keys, never past either end", () => {

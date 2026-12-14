@@ -57,13 +57,13 @@ export default function StickerToast({
   const ship = sticker.ship ? getShip(sticker.ship) : null;
   return createPortal(
     <div
+      role="status"
+      aria-live="polite"
       className={`pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3 sm:justify-start ${SAFE_TOP} ${SAFE_SIDES}`}
     >
       <button
         key={sticker.id}
         type="button"
-        role="status"
-        aria-live="polite"
         data-testid="shipwreck-sticker-toast"
         data-sticker={sticker.id}
         aria-label={`New sticker! ${sticker.label}${ship ? `, ${ship.name}` : ""}. It is in your sticker book.`}

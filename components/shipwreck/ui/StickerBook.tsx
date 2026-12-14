@@ -35,31 +35,33 @@ interface StickerBookProps {
 /** Page 0 is the cover; page i is `STICKER_PAGES[i - 1]`. */
 const PAGES = STICKER_PAGES.length + 1;
 
-function StickerCell({
-  sticker,
-  earned,
-}: {
+interface StickerCellProps {
   sticker: Sticker;
   earned: boolean;
-}) {
+}
+
+function StickerCell({ sticker, earned }: StickerCellProps) {
   return (
     <li
       data-testid={`shipwreck-sticker-${sticker.id}`}
       data-earned={earned}
-      aria-label={
-        earned
-          ? `${sticker.label}: earned!`
-          : `${sticker.label}: not yet. ${sticker.hint}.`
-      }
       className="flex flex-col items-center gap-1.5 text-center"
     >
+      <span className="sr-only">
+        {earned
+          ? `${sticker.label}: earned!`
+          : `${sticker.label}: not yet. ${sticker.hint}.`}
+      </span>
       <StickerBadge
         sticker={sticker}
         earned={earned}
         className="w-full max-w-[8.5rem] sm:max-w-[10rem]"
       />
       {!earned && (
-        <span className="max-w-[10rem] text-sm font-semibold leading-snug text-slate-600">
+        <span
+          aria-hidden="true"
+          className="max-w-[10rem] text-sm font-semibold leading-snug text-slate-600"
+        >
           {sticker.hint}
         </span>
       )}
@@ -160,7 +162,9 @@ export default function StickerBook({
         }
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => (swipe.current = null)}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
         className="sw-pop-in mx-auto flex min-h-0 w-full max-w-5xl flex-1 touch-pan-y flex-col overflow-y-auto overscroll-contain rounded-3xl border-4 border-amber-900/50 bg-amber-50 p-4 text-slate-900 shadow-2xl shadow-black/60 sm:p-6"
       >
         {shipPage ? (
@@ -240,6 +244,15 @@ export default function StickerBook({
   );
 }
 
+interface PageTabProps {
+  label: string;
+  current: boolean;
+  onClick: () => void;
+  testId: string;
+  full?: boolean;
+  children: React.ReactNode;
+}
+
 function PageTab({
   label,
   current,
@@ -247,14 +260,7 @@ function PageTab({
   testId,
   full = false,
   children,
-}: {
-  label: string;
-  current: boolean;
-  onClick: () => void;
-  testId: string;
-  full?: boolean;
-  children: React.ReactNode;
-}) {
+}: PageTabProps) {
   return (
     <button
       type="button"
@@ -276,17 +282,14 @@ function PageTab({
   );
 }
 
-function Cover({
-  count,
-  total,
-  has,
-  onOpen,
-}: {
+interface CoverProps {
   count: number;
   total: number;
   has: (id: string) => boolean;
   onOpen: () => void;
-}) {
+}
+
+function Cover({ count, total, has, onOpen }: CoverProps) {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <div className="flex flex-col items-center gap-1">
@@ -330,15 +333,13 @@ function Cover({
   );
 }
 
-function ShipPage({
-  ship,
-  stickers,
-  has,
-}: {
+interface ShipPageProps {
   ship: ShipId;
   stickers: readonly Sticker[];
   has: (id: string) => boolean;
-}) {
+}
+
+function ShipPage({ ship, stickers, has }: ShipPageProps) {
   const spec = getShip(ship);
   const got = stickers.filter((s) => has(s.id)).length;
   return (

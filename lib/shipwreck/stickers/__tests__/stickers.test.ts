@@ -71,7 +71,7 @@ describe("the sticker book's pages", () => {
     for (const s of ALL_STICKERS) {
       expect(s.label.length).toBeGreaterThan(0);
       expect(s.label.length).toBeLessThanOrEqual(14);
-      expect(s.hint.length).toBeLessThanOrEqual(80);
+      expect(s.hint.length).toBeLessThanOrEqual(32);
       expect(s.id).toMatch(/^[a-z0-9-]{1,32}:[a-z0-9-]{1,32}$/);
       expect(stickerOf(s.id)).toBe(s);
     }
@@ -264,12 +264,13 @@ describe("save v4: the sticker book (1.58)", () => {
       JSON.stringify({
         ...emptySave(),
         stickers: ["titanic:story", 3, "BAD", "titanic:story", "future:ship"],
-        sunk: ["titanic", "atlantis", "titanic", 7],
+        sunk: ["titanic", "a-newer-ship", "titanic", 7, "Not One"],
       })
     );
     const r = loadSaveResult(0, storage);
     expect(r.save.stickers).toEqual(["titanic:story", "future:ship"]);
-    expect(r.save.sunk).toEqual(["titanic"]);
+    // A newer build's ship is kept, but only this build's ships count.
+    expect(r.save.sunk).toEqual(["titanic", "a-newer-ship"]);
   });
 
   it("merges two tabs' stickers and ships sunk as a union", () => {

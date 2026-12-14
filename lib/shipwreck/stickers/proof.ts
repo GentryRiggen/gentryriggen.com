@@ -77,7 +77,8 @@ export interface StickerProof {
   found?: Partial<Record<ShipId, readonly string[]>>;
   stars?: Readonly<Record<string, number>>;
   styleByShip?: Partial<Record<ShipId, { name?: { text: string } }>>;
-  sunk?: readonly ShipId[];
+  /** Unknown ids (a newer build's ships) are kept but never counted. */
+  sunk?: readonly string[];
 }
 
 /**
@@ -94,8 +95,9 @@ export function provenStickers(p: StickerProof): string[] {
   let findCount = 0;
   for (const ship of SHIP_IDS) {
     const mine = found[ship] ?? [];
-    findCount += mine.length;
     const finds = DIVE_FINDS[ship] ?? [];
+    // Only finds this build knows count (an old or renamed id does not).
+    findCount += finds.filter((f) => mine.includes(f.id)).length;
     if (finds.length > 0 && finds.every((f) => mine.includes(f.id)))
       out.push(shipStickerId(ship, "finds"));
   }
@@ -111,7 +113,7 @@ export function provenStickers(p: StickerProof): string[] {
       out.push(shipStickerId(ship, "name"));
   }
   if (findCount >= FINDS_GOAL) out.push(bookStickerId("ten-finds"));
-  const sunk = (p.sunk ?? []).filter((s) =>
+  const sunk = (p.sunk ?? []).filter((s): s is ShipId =>
     (SHIP_IDS as readonly string[]).includes(s)
   );
   if (new Set(sunk).size >= SUNK_GOAL) out.push(bookStickerId("ten-sunk"));

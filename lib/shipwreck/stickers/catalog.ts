@@ -7,8 +7,6 @@ import type { OutcomeId } from "../types";
 import { walkMapFor } from "../walk/registry";
 import {
   BOOK_STICKER_KINDS,
-  ERAS,
-  ERAS_IN_GAME,
   FINDS_GOAL,
   SHIP_STICKER_KINDS,
   SUNK_GOAL,
@@ -68,14 +66,14 @@ function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
             ship,
             kind,
             label: "What if?",
-            hint: "Play a What if? with her to the end",
+            hint: "Finish a What if? with her",
           }
         : {
             id,
             ship,
             kind,
             label: "Saved her!",
-            hint: "Keep her afloat in What if?",
+            hint: "Save her in What if?",
           };
     case "stars":
       return {
@@ -83,7 +81,7 @@ function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
         ship,
         kind,
         label: "3 stars",
-        hint: "Win 3 stars in a challenge with her",
+        hint: "Win 3 stars in her challenge",
       };
     case "finds":
       return {
@@ -91,7 +89,7 @@ function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
         ship,
         kind,
         label: "Treasure",
-        hint: "Find all her treasures on a dive",
+        hint: "Find all her treasures",
       };
     case "walk":
       return {
@@ -133,15 +131,12 @@ export function stickersOfShip(ship: ShipId): readonly Sticker[] {
   );
 }
 
-const eraWords = ERAS.filter((e) => ERAS_IN_GAME.includes(e.id))
-  .map((e) => e.label.toLowerCase())
-  .join(", ");
-
 const BOOK_WORDS: Record<BookStickerKind, { label: string; hint: string }> = {
-  crash: { label: "Crash!", hint: "Play a ship crash to the end" },
+  // "Crashed two ships": a ship crash (or a challenge) to its end.
+  crash: { label: "Ship crash!", hint: "Crash two ships together" },
   "ten-finds": {
     label: `${FINDS_GOAL} treasures`,
-    hint: `Find ${FINDS_GOAL} treasures on dives`,
+    hint: `Find ${FINDS_GOAL} treasures`,
   },
   "ten-sunk": {
     label: `${SUNK_GOAL} wrecks`,
@@ -149,7 +144,7 @@ const BOOK_WORDS: Record<BookStickerKind, { label: string; hint: string }> = {
   },
   "every-era": {
     label: "Every era",
-    hint: `Sink a ship from each time: ${eraWords}`,
+    hint: "Sink old ships and new ones",
   },
   "every-ending": {
     label: "Every ending",
