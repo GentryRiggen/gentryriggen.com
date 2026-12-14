@@ -250,6 +250,16 @@ button:focus-visible {
   }
 }
 
+/* Shipwreck: a photo's flash, white then gone (reduced motion: none). */
+@keyframes shipwreck-flash {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Shipwreck: the dive's find card fades in (reduced motion: no slide). */
 @keyframes shipwreck-fade-in {
   from {
@@ -11691,6 +11701,62 @@ button:focus-visible {
   }
 }
 
+/* Hardpoint 0.17: a victory banner unfurls; Scrap lands in the total */
+@keyframes hp-unfurl {
+  0% {
+    opacity: 0;
+    transform: translateY(-105%) scaleY(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4%) scaleY(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hp-sway {
+  0%,
+  100% {
+    transform: rotate(-1.2deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes hp-scrap-land {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+    filter: brightness(1.5);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.hp-unfurl {
+  transform-origin: top center;
+  animation: hp-unfurl 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.hp-sway {
+  transform-origin: top center;
+  animation: hp-sway 4s ease-in-out 0.7s infinite;
+}
+.hp-scrap-land {
+  animation: hp-scrap-land 0.45s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-unfurl,
+  .hp-sway,
+  .hp-scrap-land {
+    animation: none;
+  }
+}
+
 /* ---- Make Everyone Smile (ever onward universe 4): ms- prefix ---- */
 @keyframes ms-bob {
   0%,
@@ -12990,61 +13056,5 @@ button:focus-visible {
 
   .ms-qb-truck {
     transform: translateX(300px);
-  }
-}
-
-/* Hardpoint 0.17: a victory banner unfurls; Scrap lands in the total */
-@keyframes hp-unfurl {
-  0% {
-    opacity: 0;
-    transform: translateY(-105%) scaleY(0.6);
-  }
-  60% {
-    opacity: 1;
-    transform: translateY(4%) scaleY(1.03);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hp-sway {
-  0%,
-  100% {
-    transform: rotate(-1.2deg);
-  }
-  50% {
-    transform: rotate(1.2deg);
-  }
-}
-@keyframes hp-scrap-land {
-  0% {
-    transform: scale(1);
-  }
-  40% {
-    transform: scale(1.18);
-    filter: brightness(1.5);
-  }
-  100% {
-    transform: none;
-    filter: none;
-  }
-}
-.hp-unfurl {
-  transform-origin: top center;
-  animation: hp-unfurl 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-}
-.hp-sway {
-  transform-origin: top center;
-  animation: hp-sway 4s ease-in-out 0.7s infinite;
-}
-.hp-scrap-land {
-  animation: hp-scrap-land 0.45s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hp-unfurl,
-  .hp-sway,
-  .hp-scrap-land {
-    animation: none;
   }
 }
