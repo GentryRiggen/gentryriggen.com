@@ -187,6 +187,16 @@ export const CARPATHIA_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "stern-lands": "thud",
 };
 
+/**
+ * The events a ship with no engines (`CueInput.sails`) makes no cue for in
+ * a steamship's story: no funnel to fall, no steam whistle (the Britannic's
+ * 9:00 signal; the Vasa rings her bell, as her caption says).
+ */
+const SAILING_SILENT: ReadonlySet<SimEventKind> = new Set<SimEventKind>([
+  "funnel-falls",
+  "radio",
+]);
+
 /** The Carpathia's hit that is the engine room's deep rumble (hit 2). */
 export const CARPATHIA_ENGINE_HIT = 2;
 
@@ -634,6 +644,12 @@ export interface CueInput {
   iceFree?: boolean;
   /** The Vasa's What if with no gusts (the breeze alone): no gust's wind. */
   noGusts?: boolean;
+  /**
+   * The ship on the stage has no engines (`isSailingShip`: the Vasa in a
+   * steamship's story): no steam, engines or machinery hum, and no
+   * falling funnel or steam whistle. Left out: false.
+   */
+  sails?: boolean;
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -680,6 +696,9 @@ export interface BedState {
   fire?: number;
   /** 0..1 the hoses running (any ship with hoses; left out: none). */
   hose?: number;
+  /** The ship on the stage has no engines (`CueInput.sails`): no engines
+   *  or machinery hum under the story's beds. Left out: false. */
+  sails?: boolean;
 }
 
 export interface CueScheduler {
@@ -859,7 +878,8 @@ export function createCueScheduler(
               : cues[e.kind];
           if (e.kind === BRITANNIC_GONE_EVENT) gone = true;
           const hit =
-            i.noBlow && e.kind === "collision"
+            (i.noBlow && e.kind === "collision") ||
+            (i.sails && SAILING_SILENT.has(e.kind))
               ? undefined
               : ship === "carpathia"
                 ? carpathiaCueFor(e, list)
@@ -956,7 +976,8 @@ export function createCueScheduler(
       }
       // The Endurance's timbers groan while the floes squeeze her.
       const squeeze = ship === "endurance" && !i.iceFree ? squeezeAt(i.t) : 0;
-      bed.steam = steamOn && i.playing;
+      bed.steam = steamOn && i.playing && !i.sails;
+      bed.sails = !!i.sails;
       bed.underwater = i.underwater;
       bed.speed = i.speed;
       bed.ship = ship;

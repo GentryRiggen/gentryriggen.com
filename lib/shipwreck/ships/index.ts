@@ -343,6 +343,15 @@ export function getShip(id: ShipId): ShipSpec {
   return SHIPS[id];
 }
 
+/**
+ * A ship with no funnels has no boilers or engines: she sails (the Vasa).
+ * Her captions, and her sounds in a steamship's story (no steam, engines,
+ * machinery hum, falling funnel or steam whistle), follow this, never her id.
+ */
+export function isSailingShip(ship: Pick<ShipSpec, "funnels">): boolean {
+  return ship.funnels.length === 0;
+}
+
 const crossovers = new Map<string, ShipSpec>();
 
 /**

@@ -133,6 +133,15 @@ describe("bed targets", () => {
     expect(bedTargets(l, false).engines).toBe(0);
   });
 
+  it("plays no engines or machinery hum under a ship with no engines", () => {
+    for (const ship of ["lusitania", "britannic", "titanic"] as const) {
+      const t = bedTargets({ ...base, ship, power: 1, sails: true }, true);
+      expect(t.engines).toBe(0);
+      expect(t.hum).toBe(0);
+      expect(t.sea).toBeGreaterThan(0);
+    }
+  });
+
   it("keeps every bed well under 0.2", () => {
     for (const v of Object.values(BED_LEVEL)) expect(v).toBeLessThan(0.2);
   });

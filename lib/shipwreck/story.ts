@@ -7,7 +7,7 @@ import { RAM_SPEED_FRACTION, isRamSpec, ramSeaOf } from "./ram/ramSpec";
 import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
-import { getShip } from "./ships";
+import { getShip, isSailingShip } from "./ships";
 import {
   GIANT_NOTE,
   doubleHullNote,
@@ -632,8 +632,8 @@ function lexingtonNote(ship: Pick<ShipSpec, "id">): string | null {
  * "steams": how a ship goes, in a sentence about her.
  */
 function goesWord(ship: Partial<Pick<ShipSpec, "id" | "funnels">>): string {
-  const spec = ship.funnels ?? (ship.id ? getShip(ship.id).funnels : null);
-  return spec && spec.length === 0 ? "sailed" : "steamed";
+  const funnels = ship.funnels ?? (ship.id ? getShip(ship.id).funnels : null);
+  return funnels && isSailingShip({ funnels }) ? "sailed" : "steamed";
 }
 
 /** "sails" or "steams" (present tense of `goesWord`). */
