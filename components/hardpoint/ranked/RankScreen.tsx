@@ -110,8 +110,9 @@ export default function RankScreen({
       data-testid="hp-rank"
       className={`flex h-full w-full justify-center sm:items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      {/* A phone fills the screen; an iPad gets a wider column, centred. */}
-      <div className="flex h-full w-full max-w-md flex-col gap-3 sm:h-auto sm:max-h-full sm:max-w-xl">
+      {/* A phone fills the screen; an iPad gets two columns, centred:
+          who you fight on the left, what you bring on the right. */}
+      <div className="flex h-full w-full max-w-md flex-col gap-3 sm:h-auto sm:max-h-full sm:max-w-xl md:max-w-4xl md:gap-5">
         <ScreenHeader title="Ranked" onBack={onBack}>
           <button
             type="button"
@@ -122,7 +123,7 @@ export default function RankScreen({
             All ranks ›
           </button>
         </ScreenHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial md:grid md:grid-cols-2 md:gap-5">
           <button
             type="button"
             data-testid="hp-rank-season"
@@ -130,19 +131,19 @@ export default function RankScreen({
             data-days={daysLeft}
             onClick={() => setIsHallOpen(true)}
             aria-label={`Season ${seasons.current}, ${daysLeftLine(daysLeft)}. Open the Hall of Service`}
-            className="flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-xl border-2 border-[#334155] bg-[#10161d]/80 px-3 text-left transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+            className="flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-xl border-2 border-[#334155] bg-[#10161d]/80 px-3 text-left md:col-span-2 md:min-h-14 md:px-4 transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
           >
             <SeasonGlyph />
             <span
-              className={`${DISPLAY} text-base font-black tracking-wide text-[#e6edf0]`}
+              className={`${DISPLAY} text-base font-black tracking-wide text-[#e6edf0] md:text-lg`}
             >
               Season {seasons.current}
             </span>
-            <span className="text-sm text-[#e6edf0]/65">
+            <span className="text-sm text-[#e6edf0]/65 md:text-base">
               · {daysLeftLine(daysLeft)}
             </span>
             <span
-              className={`${DISPLAY} ml-auto text-sm font-bold text-[#7dd3fc]`}
+              className={`${DISPLAY} ml-auto text-sm font-bold text-[#7dd3fc] md:text-base`}
             >
               Hall of Service ›
             </span>
@@ -158,11 +159,11 @@ export default function RankScreen({
               data-testid="hp-rank-foe"
               data-commander={foe.id}
               data-faction={foeFaction}
-              className={`overflow-hidden rounded-2xl border-2 bg-[#0b0f14]/80 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${tone.border}`}
+              className={`overflow-hidden rounded-2xl border-2 bg-[#0b0f14]/80 shadow-[0_10px_30px_rgba(0,0,0,.45)] md:flex md:flex-1 md:flex-col ${tone.border}`}
             >
               <p
                 data-testid="hp-rank-foe-faction"
-                className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase ${tone.header} ${tone.text}`}
+                className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase md:px-4 md:py-2 md:text-base ${tone.header} ${tone.text}`}
               >
                 <FactionEmblem faction={foeFaction} className="size-4" />
                 {FACTIONS[foeFaction].name}
@@ -170,19 +171,19 @@ export default function RankScreen({
                   {FACTIONS[foeFaction].traitName}
                 </span>
               </p>
-              <div className="flex items-stretch gap-3 p-2.5">
+              <div className="flex items-stretch gap-3 p-2.5 md:gap-4 md:p-4">
                 <span
-                  className={`relative h-28 w-24 shrink-0 overflow-hidden rounded-xl ring-2 ${tone.ring} ${PORTRAIT_TILE[foe.id]}`}
+                  className={`relative h-28 w-24 shrink-0 md:h-44 md:w-36 overflow-hidden rounded-xl ring-2 ${tone.ring} ${PORTRAIT_TILE[foe.id]}`}
                 >
                   <Portrait id={foe.id} className={PORTRAIT_FILL} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span
-                    className={`${DISPLAY} text-xl leading-tight font-bold text-[#e6edf0]`}
+                    className={`${DISPLAY} text-xl leading-tight font-bold text-[#e6edf0] md:text-3xl`}
                   >
                     {foe.name}
                   </span>
-                  <span className="text-sm leading-tight text-[#e6edf0]/70">
+                  <span className="text-sm leading-tight text-[#e6edf0]/70 md:text-base">
                     {foe.isLeader ? "Leads the faction" : foe.title}
                   </span>
                   <span
@@ -222,100 +223,108 @@ export default function RankScreen({
                   </span>
                 </span>
               </div>
-            </div>
-          </section>
-
-          <DeckPicker
-            title="Play as"
-            choices={choices}
-            selected={selectedDeck}
-            onSelect={onSelectDeck}
-            onEditDecks={onEditDecks}
-            ladders={career.ladders}
-          />
-
-          <section
-            data-testid="hp-rank-card"
-            data-faction={faction}
-            aria-label={`${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
-            className={`flex items-center gap-4 rounded-2xl border-2 bg-[#1a232d]/90 p-3 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${mine.border}`}
-          >
-            <RankBadge
-              rank={ranked.rank}
-              className="size-20 shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <FactionBadge
-                faction={faction}
-                size="small"
-                isFull
-                marks={seasons.marks[faction]}
-                className="self-start"
-              />
-              <h2
-                data-testid="hp-rank-name"
-                className={`${DISPLAY} text-3xl leading-none font-black text-[#ffc145]`}
-              >
-                {rankName(ranked.rank)}
-              </h2>
-              <StarRow filled={ranked.stars} total={starsFor(ranked.rank)} />
-              <p
-                data-testid="hp-rank-streak"
-                className="text-sm text-[#e6edf0]/75"
-              >
-                {ranked.streak > 0
-                  ? `Win streak: ${ranked.streak}`
-                  : "No win streak yet"}
+              {/* An iPad has room for their word before the fight. */}
+              <p className="hidden border-t border-[#334155]/70 px-4 py-3 text-base leading-snug text-[#e6edf0]/75 italic md:mt-auto md:block">
+                “{foe.taunt}”
               </p>
-              {RANKS[ranked.rank].isFloor && ranked.rank > 0 && (
-                <p className="text-xs text-[#7dd3fc]/90">
-                  Floor rank: you can&apos;t drop below it.
-                </p>
-              )}
-              {isWarlord && (
-                <p
-                  data-testid="hp-warlord-wins"
-                  className={`${DISPLAY} text-sm font-bold text-[#fca5a5]`}
-                >
-                  Warlord victories: {ranked.warlordWins}
-                </p>
-              )}
             </div>
           </section>
 
-          <button
-            type="button"
-            data-testid="hp-rank-tree"
-            data-faction={faction}
-            onClick={() => onOpenTree(faction)}
-            aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
-            className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/80 px-3 py-2 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${mine.border}`}
-          >
-            <ScrapIcon className="size-8" />
-            <span className="flex min-w-0 flex-1 flex-col leading-tight">
-              <span className={`${DISPLAY} text-lg font-bold text-[#e6edf0]`}>
-                Faction tree
-              </span>
-              <span className="text-xs text-[#e6edf0]/60">
-                Workshop, Clearance and Colours. Ranked battles pay Scrap.
-              </span>
-            </span>
-            <span
-              className={`${DISPLAY} text-2xl font-black text-[#f2cf7a] tabular-nums`}
+          {/* What you bring: one column on a phone, the right one on an
+              iPad. */}
+          <div className="flex flex-col gap-4 md:gap-5">
+            <DeckPicker
+              title="Play as"
+              choices={choices}
+              selected={selectedDeck}
+              onSelect={onSelectDeck}
+              onEditDecks={onEditDecks}
+              ladders={career.ladders}
+            />
+
+            <section
+              data-testid="hp-rank-card"
+              data-faction={faction}
+              aria-label={`${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
+              className={`flex items-center gap-4 rounded-2xl border-2 bg-[#1a232d]/90 p-3 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${mine.border}`}
             >
-              {trees[faction].scrap}
-            </span>
-            <span className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}>
-              ›
-            </span>
-          </button>
+              <RankBadge
+                rank={ranked.rank}
+                className="size-20 shrink-0 md:size-28 drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <FactionBadge
+                  faction={faction}
+                  size="small"
+                  isFull
+                  marks={seasons.marks[faction]}
+                  className="self-start"
+                />
+                <h2
+                  data-testid="hp-rank-name"
+                  className={`${DISPLAY} text-3xl leading-none font-black text-[#ffc145] md:text-4xl`}
+                >
+                  {rankName(ranked.rank)}
+                </h2>
+                <StarRow filled={ranked.stars} total={starsFor(ranked.rank)} />
+                <p
+                  data-testid="hp-rank-streak"
+                  className="text-sm text-[#e6edf0]/75"
+                >
+                  {ranked.streak > 0
+                    ? `Win streak: ${ranked.streak}`
+                    : "No win streak yet"}
+                </p>
+                {RANKS[ranked.rank].isFloor && ranked.rank > 0 && (
+                  <p className="text-xs text-[#7dd3fc]/90">
+                    Floor rank: you can&apos;t drop below it.
+                  </p>
+                )}
+                {isWarlord && (
+                  <p
+                    data-testid="hp-warlord-wins"
+                    className={`${DISPLAY} text-sm font-bold text-[#fca5a5]`}
+                  >
+                    Warlord victories: {ranked.warlordWins}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            <button
+              type="button"
+              data-testid="hp-rank-tree"
+              data-faction={faction}
+              onClick={() => onOpenTree(faction)}
+              aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
+              className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/80 px-3 py-2 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${mine.border}`}
+            >
+              <ScrapIcon className="size-8" />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className={`${DISPLAY} text-lg font-bold text-[#e6edf0]`}>
+                  Faction tree
+                </span>
+                <span className="text-xs text-[#e6edf0]/60">
+                  Workshop, Clearance and Colours. Ranked battles pay Scrap.
+                </span>
+              </span>
+              <span
+                className={`${DISPLAY} text-2xl font-black text-[#f2cf7a] tabular-nums`}
+              >
+                {trees[faction].scrap}
+              </span>
+              <span className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}>
+                ›
+              </span>
+            </button>
+          </div>
         </div>
         <button
           type="button"
           data-testid="hp-rank-fight"
           disabled={!deck}
           onClick={onFight}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase disabled:opacity-40`}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase disabled:opacity-40 md:min-h-16 md:text-2xl`}
         >
           {deck ? `Fight ${surnameOf(foe)}` : "Pick a ready deck"}
         </button>

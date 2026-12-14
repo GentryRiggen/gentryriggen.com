@@ -45,9 +45,9 @@ function Peak({ faction, peak, final, marks = 0, testId }: PeakProps) {
     <li
       data-testid={testId}
       data-peak={peak}
-      className={`flex items-center gap-2.5 rounded-xl border bg-[#0b0f14]/60 px-2 py-1.5 ${tone.border}`}
+      className={`flex items-center gap-2.5 rounded-xl border bg-[#0b0f14]/60 px-2 py-1.5 md:gap-3 md:px-3 md:py-2.5 ${tone.border}`}
     >
-      <RankBadge rank={peak} className="size-10 shrink-0" />
+      <RankBadge rank={peak} className="size-10 shrink-0 md:size-14" />
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
         <span
           className={`${DISPLAY} flex items-center gap-1 text-xs font-bold tracking-wide uppercase ${tone.text}`}
@@ -56,7 +56,9 @@ function Peak({ faction, peak, final, marks = 0, testId }: PeakProps) {
           {FACTIONS[faction].short}
           {marks > 0 && <PrestigeMark marks={marks} size="small" />}
         </span>
-        <span className={`${DISPLAY} text-lg font-black text-[#e6edf0]`}>
+        <span
+          className={`${DISPLAY} text-lg font-black text-[#e6edf0] md:text-xl`}
+        >
           {rankName(peak)}
         </span>
         {final !== undefined && final !== peak && (
@@ -90,23 +92,23 @@ export default function HallOfService({
       data-testid="hp-hall"
       className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-[#0b0f14] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-fit w-full max-w-md flex-col gap-4 sm:max-w-xl">
+      <div className="flex h-fit w-full max-w-md flex-col gap-4 sm:max-w-xl md:max-w-4xl md:gap-5">
         <button
           type="button"
           data-testid="hp-hall-back"
           onClick={onClose}
-          className={`${DISPLAY} flex min-h-11 w-fit shrink-0 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 px-3 text-base font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+          className={`${DISPLAY} flex min-h-11 w-fit shrink-0 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 px-3 text-base font-bold md:min-h-12 md:px-4 md:text-lg text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
         >
           ‹ Back
         </button>
         <header className="flex flex-col gap-1">
           <h2
             id="hp-hall-title"
-            className={`${DISPLAY} text-3xl font-black tracking-wide text-[#ffc145]`}
+            className={`${DISPLAY} text-3xl font-black tracking-wide text-[#ffc145] md:text-5xl`}
           >
             Hall of Service
           </h2>
-          <p className="text-sm leading-snug text-[#e6edf0]/70">
+          <p className="text-sm leading-snug text-[#e6edf0]/70 md:max-w-2xl md:text-base">
             Each season lasts {SEASON_RULES.lengthDays / 7} weeks. When it ends,
             every ladder drops {SEASON_RULES.drop} ranks, and a faction that
             finishes at Warlord earns a prestige mark for good.
@@ -120,7 +122,7 @@ export default function HallOfService({
           <h3 id="hp-hall-marks" className={SECTION_TITLE}>
             Marks
           </h3>
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
             {factions.map((f) => {
               const tone = factionStyle(f);
               return (
@@ -155,7 +157,7 @@ export default function HallOfService({
         <section
           data-testid="hp-hall-current"
           data-season={seasons.current}
-          className="flex flex-col gap-2 rounded-2xl border-2 border-[#ffc145]/50 bg-[#1a232d]/90 p-3"
+          className="flex flex-col gap-2 rounded-2xl border-2 border-[#ffc145]/50 bg-[#1a232d]/90 p-3 md:gap-3 md:p-5"
         >
           <h3
             className={`${DISPLAY} flex items-baseline justify-between gap-2 text-xl font-black text-[#e6edf0]`}
@@ -166,7 +168,7 @@ export default function HallOfService({
             </span>
           </h3>
           <p className="text-xs text-[#e6edf0]/55">Best rank so far</p>
-          <ul className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2 md:grid-cols-4 md:gap-3">
             {factions.map((f) => (
               <Peak
                 key={f}
@@ -187,36 +189,39 @@ export default function HallOfService({
             faction&apos;s best rank is kept here for good.
           </p>
         ) : (
-          past.map((record) => (
-            <section
-              key={record.season}
-              data-testid={`hp-hall-season-${record.season}`}
-              className="flex flex-col gap-2 rounded-2xl border-2 border-[#334155] bg-[#10161d]/90 p-3"
-            >
-              <h3 className={`${DISPLAY} text-xl font-black text-[#e6edf0]`}>
-                Season {record.season}
-              </h3>
-              <ul className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
-                {record.rows.map((row) => (
-                  <Peak
-                    key={row.faction}
-                    faction={row.faction}
-                    peak={row.peak}
-                    final={row.final}
-                    marks={row.isMarked ? row.marks : 0}
-                    testId={`hp-hall-${record.season}-${row.faction}`}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))
+          // An iPad sets the past seasons two across.
+          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5">
+            {past.map((record) => (
+              <section
+                key={record.season}
+                data-testid={`hp-hall-season-${record.season}`}
+                className="flex flex-col gap-2 rounded-2xl border-2 border-[#334155] bg-[#10161d]/90 p-3"
+              >
+                <h3 className={`${DISPLAY} text-xl font-black text-[#e6edf0]`}>
+                  Season {record.season}
+                </h3>
+                <ul className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
+                  {record.rows.map((row) => (
+                    <Peak
+                      key={row.faction}
+                      faction={row.faction}
+                      peak={row.peak}
+                      final={row.final}
+                      marks={row.isMarked ? row.marks : 0}
+                      testId={`hp-hall-${record.season}-${row.faction}`}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
 
         <button
           type="button"
           data-testid="hp-hall-close"
           onClick={onClose}
-          className={`${GHOST_BUTTON} min-h-12 text-base`}
+          className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
         >
           Close
         </button>
