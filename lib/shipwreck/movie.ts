@@ -9,6 +9,7 @@
  * Fitzgerald's lifeboats). Every word is about the ship, the sea, the ice
  * or the rescue: never about anyone hurt.
  */
+import { LEX_EXPLOSION } from "./ships/lexington";
 import type { Opening, ShipSpec } from "./ships/types";
 import type { SimTrack } from "./sim/track";
 import { rollOver, slowMoSpeed } from "./playback";
@@ -117,6 +118,9 @@ function hitWords(
       return "Setting sail";
     case "bomb":
       return "Planes!";
+    // The Lexington's day: the torpedo planes, or (a What if) their misses.
+    case "airstrike":
+      return /miss/.test(caption) ? "The torpedoes miss!" : "Torpedo!";
     case "collision":
       // The rammer steaming safely past (a What if).
       if (/safely/.test(caption)) return "Safely past!";
@@ -126,6 +130,18 @@ function hitWords(
     default:
       return "Here we go!";
   }
+}
+
+/** The Lexington's explosions' cards (`LEX_EXPLOSION`): her blasts, the
+ *  Phelps's torpedoes, the end. */
+function strikeBlast(i: number): Card | null {
+  if (i === LEX_EXPLOSION.firstBlast)
+    return { words: "BOOM! Fuel fumes!", rank: 9 };
+  if (i === 2) return { words: "Another big blast", rank: 6 };
+  if (i < LEX_EXPLOSION.firstPhelps) return null;
+  if (i === LEX_EXPLOSION.firstPhelps)
+    return { words: "The Phelps's torpedoes", rank: 8 };
+  return null;
 }
 
 /** A card's words and how much it matters (higher wins a close call). */
@@ -153,14 +169,17 @@ function chapterFor(
         ? p("The U-boat comes back", 7)
         : p("Another torpedo!", 7);
     case "explosion":
+      if (cause === "airstrike") return strikeBlast(e.index ?? 0);
       return cause === "bomb" ? p("BOOM!", 9) : p("A big boom!", 6);
     case "rocket":
       return p("Rockets in the sky", 6);
     case "boat-lowered":
+      if (cause === "airstrike") return p("Abandon ship!", 8);
       return cause === "crushed"
         ? p("Boats onto the ice", 6)
         : p("Lifeboats away", 6);
     case "last-boat":
+      if (cause === "airstrike") return p("Everyone is off", 5);
       return cause === "crushed"
         ? p("Boats safe on the ice", 4)
         : p("The last lifeboat", 4);
@@ -179,6 +198,7 @@ function chapterFor(
     case "stern-under":
       if (cause === "bomb") return p("She sinks", 7);
       if (cause === "crushed") return p("The ice closes over", 9);
+      if (cause === "airstrike") return p("She sinks, still burning", 9);
       if (cause === "wave") return p("Under the waves", 9);
       return p("Down she goes", 9);
     case "bow-lands":
@@ -205,6 +225,7 @@ function chapterFor(
       if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
+      if (cause === "airstrike") return p("Back with the fleet!", 9);
       return p("Safe at last", 9);
     case "hatch-fails":
       return p("Waves over the deck", 6);
@@ -222,6 +243,21 @@ function chapterFor(
       return p("Over she goes!", 8);
     case "mast-tops":
       return p("Her mast tops show", 5);
+    // The Lexington's day (the airstrike's moments).
+    case "strike-torpedo":
+      return p("Another torpedo!", 6);
+    case "strike-near-miss":
+      return p("Splash! A near miss", 3);
+    case "strike-bomb":
+      return (e.index ?? 0) === 0 ? p("A bomb hits!", 6) : null;
+    case "strike-leans":
+      return p("She leans over", 6);
+    case "strike-planes-gone":
+      return p("The planes fly away", 5);
+    case "strike-level":
+      return p("Level again!", 8);
+    case "strike-fire":
+      return p("The fire spreads", 6);
     case "radio":
       if (cause === "storm")
         return e.index === 1

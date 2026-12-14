@@ -15,6 +15,7 @@ import {
   historyNote,
   runInCaption,
   storyOf,
+  strikeMoments,
   timelineMarks,
 } from "../story";
 import { STRIKE_TOGGLES, strikeChoiceText } from "../whatIf";
@@ -70,7 +71,9 @@ describe("her words (minimal; planes, bombs and torpedoes only)", () => {
     expect(s.cause).toBe("the planes");
     expect(s.period).toBe("day");
     expect(s.realLabel).toBe("The real day");
-    expect(runInCaption(lexington, 1, -60)).toMatch(/Planes are coming/);
+    expect(runInCaption(lexington, 1, -80)).toMatch(/Lady Lex/);
+    expect(runInCaption(lexington, 1, -45)).toMatch(/Planes are coming/);
+    expect(runInCaption(lexington, 1, -10)).toMatch(/Torpedo planes/);
   });
 
   it("captions every event and explosion with no grim words", () => {
@@ -114,7 +117,64 @@ describe("her words (minimal; planes, bombs and torpedoes only)", () => {
     const titanic = specFor("titanic", "lexington");
     expect(titanic.cause).toBe("airstrike");
     expect(titanic.heel?.muster).toBeUndefined();
-    expect(runInCaption(titanic, 1, -60)).toMatch(/Planes are coming/);
+    expect(runInCaption(titanic, 1, -45)).toMatch(/Planes are coming/);
+    expect(runInCaption(titanic, 1, -80)).toMatch(/in the Lexington's place/);
+  });
+});
+
+describe("her moments and marks in a run (her fuel lines emptied)", () => {
+  const tr = simulate(lexington, whatIfOpenings(lexington, []), {
+    fuelPurged: true,
+  });
+
+  it("says the second torpedo, the bombs, her lean, the planes gone and level again, in order", () => {
+    const ms = strikeMoments(tr, lexington);
+    expect(ms.map((m) => m.kind)).toEqual([
+      "strike-torpedo",
+      "strike-near-miss",
+      "strike-bomb",
+      "strike-bomb",
+      "strike-leans",
+      "strike-planes-gone",
+      "strike-level",
+    ]);
+    for (const m of ms) {
+      const f = tr.frames.find((x) => x.t >= m.t);
+      const text = captionText(m, lexington, { listDeg: f?.listDeg });
+      expect(text).not.toBeNull();
+      expect(text).not.toMatch(GRIM);
+    }
+    // Her lean is the run's own, said in whole degrees (history 6-7°).
+    const lean = ms.find((m) => m.kind === "strike-leans")!;
+    const f = tr.frames.find((x) => x.t >= lean.t)!;
+    expect(captionText(lean, lexington, { listDeg: f.listDeg })).toMatch(
+      /leans [67]° to the left/
+    );
+  });
+
+  it("marks the planes and her return to the fleet", () => {
+    expect(timelineMarks(tr, lexington).map((m) => m.label)).toEqual([
+      expect.stringMatching(/^Planes attack/),
+      expect.stringMatching(/^Stays afloat/),
+      expect.stringMatching(/^Back with the fleet/),
+    ]);
+  });
+});
+
+describe("only the bombs", () => {
+  const tr = simulate(lexington, whatIfOpenings(lexington, []), {
+    aerialTorpedoes: false,
+  });
+
+  it("has no second torpedo and no lean to say, and the torpedoes miss", () => {
+    const kinds = strikeMoments(tr, lexington).map((m) => m.kind);
+    expect(kinds).not.toContain("strike-torpedo");
+    expect(kinds).not.toContain("strike-leans");
+    expect(
+      captionText({ kind: "collision" }, lexington, { openings: [] })
+    ).toMatch(/misses/);
+    const w = endWords(tr, lexington, 0, { aerialTorpedoes: false });
+    expect(w.lines[0]).toMatch(/With no torpedoes/);
   });
 });
 
@@ -158,7 +218,8 @@ describe("a What if in the fast lane: her fuel lines emptied", () => {
   it("ends with the fleet, and the real day after", () => {
     const w = endWords(tr, lexington, 0, { fuelPurged: true });
     expect(w.outcome).toBe("floated");
-    expect(w.lines[0]).toMatch(/steamed back to the fleet/);
+    expect(w.title).toBe("Back with the fleet!");
+    expect(w.lines[0]).toMatch(/steamed on with the fleet/);
     expect(w.lines[1]).toMatch(/On the real day/);
     for (const l of w.lines) expect(l).not.toMatch(GRIM);
     expect(timelineMarks(tr, lexington).map((m) => m.kind)).toContain(

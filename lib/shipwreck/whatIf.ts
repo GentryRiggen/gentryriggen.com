@@ -653,8 +653,8 @@ export function gustChoiceText(
  * they were (`SimOptions.fuelPurged` off: the navy emptied them and
  * filled them with CO2 only after the Coral Sea), the planes' torpedoes
  * (`SimOptions.aerialTorpedoes`: the vapour came from the tanks they
- * cracked), and her escort's torpedoes that evening (`SimOptions.scuttle`).
- * Words for Task 4 to polish: planes and torpedoes only, no people.
+ * cracked), and the Phelps's torpedoes that evening (`SimOptions.scuttle`).
+ * Planes, bombs and torpedoes only, no people.
  */
 export interface StrikeToggle {
   id: "fuel" | "torpedoes" | "scuttle";
@@ -674,9 +674,9 @@ export const STRIKE_TOGGLES: readonly StrikeToggle[] = [
     label: (real) => (real ? "Fuel lines full" : "Fuel lines emptied"),
     aria: (real) =>
       real
-        ? "Fuel lines full of airplane fuel, as on the real day: tap to empty them"
-        : "Fuel lines emptied and filled with a gas that can't burn: tap to fill them, as on the real day",
-    help: "Fumes from her airplane fuel blew up inside her. Later, the navy emptied fuel lines in battle.",
+        ? "Fuel lines full of airplane fuel, as on the real day: tap to empty them and fill them with a gas that can't burn"
+        : "Fuel lines emptied and filled with a gas that can't burn: tap to fill them with airplane fuel, as on the real day",
+    help: "Fumes from her airplane fuel blew up inside her. After this battle the navy emptied fuel lines and filled them with carbon dioxide, the bubbly gas in fizzy drinks, which can't burn.",
   },
   {
     id: "torpedoes",
@@ -686,7 +686,7 @@ export const STRIKE_TOGGLES: readonly StrikeToggle[] = [
       real
         ? "The planes' torpedoes hit her, as on the real day: tap so only the bombs hit"
         : "Only the bombs hit: tap so the torpedoes hit too, as on the real day",
-    help: "The torpedoes cracked her fuel tanks. What if they had all missed?",
+    help: "The torpedoes cracked her fuel tanks, and fumes leaked out. What if only the bombs had hit?",
   },
   {
     id: "scuttle",
@@ -694,9 +694,9 @@ export const STRIKE_TOGGLES: readonly StrikeToggle[] = [
     label: (real) => (real ? "Sunk that evening" : "Not sunk that evening"),
     aria: (real) =>
       real
-        ? "A ship of her own side sinks her that evening, as on the real day: tap so it doesn't"
-        : "Not sunk that evening: tap so a ship of her own side sinks her, as on the real day",
-    help: "That evening a ship of her own side sank her with torpedoes. What if it hadn't?",
+        ? "The destroyer Phelps sinks her that evening, as on the real day: tap so it doesn't"
+        : "Not sunk that evening: tap so the destroyer Phelps sinks her, as on the real day",
+    help: "That evening the destroyer Phelps sank her with torpedoes, so she wouldn't be left burning. What if it hadn't?",
   },
 ];
 

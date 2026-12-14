@@ -2101,7 +2101,7 @@ export const LEXINGTON_PLACES: Record<
   "flight-deck": {
     id: "flight-deck",
     label: "Flight Deck",
-    fact: "Her flight deck was 264 m long, made of wooden planks. Planes took off and landed on it.",
+    fact: "Her flight deck was 264 m long, almost three football fields, made of wooden planks. Her planes took off from it and landed on it again.",
     at: [-40, 0, deckZAt("Flight", -40, lexington) + 1.5],
     floorZ: deckZAt("Flight", -40, lexington),
     compartmentId: null,
@@ -2111,7 +2111,7 @@ export const LEXINGTON_PLACES: Record<
   island: {
     id: "island",
     label: "Island",
-    fact: "She was steered from this tower on the side of her deck, called the island, so her planes had the deck to themselves.",
+    fact: "She was steered from this tower on the side of her deck, called the island, so her planes had the whole deck to themselves.",
     at: [
       (LEX_ISLAND.fromX + LEX_ISLAND.toX) / 2,
       LEX_STARBOARD_Y,

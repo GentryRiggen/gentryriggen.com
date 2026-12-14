@@ -71,6 +71,7 @@ const GLINT_BIG: Partial<Record<FindLook, number>> = {
   anchor: 2.4,
   rock: 2.4,
   window: 2.4,
+  plane: 5,
 };
 
 /** A soft round spot, bright in the middle (the glint's look). */

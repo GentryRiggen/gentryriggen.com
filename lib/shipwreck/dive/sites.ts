@@ -399,10 +399,11 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
 
   // The Coral Sea, about 3,000 m down, more than 800 km off Queensland
   // [WP] [PR]: found on 4 March 2018 by the Petrel's underwater robot (an
-  // ROV) [WP]. The deep sea's dark water (the Endurance's `ABYSS`); no
-  // life drawn (no source for her spot, R34). Her age: 76 years in deep,
-  // cold water, "taken a toll" [NG] (ours). Task 4 polishes the words (the
-  // Petrel's robot, her planes on the floor).
+  // ROV) [WP], so the dive is that robot's camera on its cable (`rov`:
+  // a look and words only). The deep sea's dark, clear water (the
+  // Endurance's `ABYSS`); no life drawn (no source reports any at her
+  // spot, R34). Her age: 76 years in deep, cold water, "taken a toll"
+  // [NG] (ours).
   lexington: {
     story: "lexington",
     place: "the Coral Sea, off Australia",
@@ -415,9 +416,10 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     sediment: 0x5f5a52,
     life: [],
     nets: [],
+    rov: true,
     realTripDown: realTripText(3000),
     intro:
-      "The Coral Sea, about 3,000 m down, in cold, dark water. No diver can go this deep: her wreck was found in 2018 by an underwater robot on a long cable.",
+      "The Coral Sea, 3,000 m down, in cold, dark, clear water. No diver can go this deep, so you're the Petrel's underwater robot, on a long cable from the ship far above. In 2018 a robot like this found her.",
     sources: [S.lexW, S.lexPr, S.lexNg],
   },
 

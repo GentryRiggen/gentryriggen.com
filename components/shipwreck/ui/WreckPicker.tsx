@@ -293,7 +293,7 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
   lexington: {
     icon: "plane",
     word: "Planes",
-    says: "planes from carriers far away, in the Coral Sea, from late morning into the night",
+    says: "planes with torpedoes and bombs in the Coral Sea, on a sunny day in 1942",
     sky: "from-sky-300 via-sky-500 to-orange-400",
     light: "sun",
   },
@@ -327,7 +327,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   vasa: { icon: "sinks", words: "leans over in the gusts and sinks" },
   lexington: {
     icon: "sinks",
-    words: "burns all afternoon, then sinks level in the evening",
+    words: "burns all afternoon, then sinks that evening",
   },
 };
 

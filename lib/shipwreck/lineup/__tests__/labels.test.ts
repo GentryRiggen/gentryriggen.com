@@ -131,6 +131,27 @@ describe("placeLabels", () => {
       }
   });
 
+  it("names the Lexington, one of the longest ships, beside the liners on a phone on its side and on an iPad (1.58)", () => {
+    // An upright phone names only the giants (not the Titanic either).
+    for (const size of [
+      { w: 844, h: 390 },
+      { w: 744, h: 1133 },
+      { w: 1133, h: 744 },
+    ])
+      for (const mode of ["lie", "stand"] as const) {
+        const row = layoutLineup(mode);
+        const ls = placeLabels(
+          row,
+          fitView(rowBounds(row), size.w / size.h),
+          size,
+          null
+        );
+        const lex = ls.find((l) => l.id === "lexington");
+        expect([mode, size.w, lex?.text]).toEqual([mode, size.w, "Lexington"]);
+        expect(overlap(ls)).toBeNull();
+      }
+  });
+
   it("names the Icon of the Seas and the Titanic, lying, on an upright iPad and a phone", () => {
     for (const size of [
       { w: 744, h: 1133 },
