@@ -9,6 +9,22 @@ import {
 import Icon from "@/components/shipwreck/ui/Icon";
 import { PRIMARY, SECONDARY } from "@/components/shipwreck/ui/styles";
 import type { Snap } from "./usePhotoSnap";
+import { useReturnFocus } from "./useReturnFocus";
+
+/** What the card says after Share or Save: the home-screen app saves by
+ *  a long press on the picture, which stays on the card. */
+export function sharedWords(
+  result: "share" | "save" | "hold" | "cancelled"
+): string | null {
+  if (result === "save") return "Saved!";
+  if (result === "share") return "Done!";
+  if (result === "hold")
+    return "Press and hold the picture, then tap Save Image.";
+  return null;
+}
+
+/** The camera buttons (HUD, dive, movie bar), to hand focus back to. */
+export const CAMERA_BUTTONS = 'button[aria-label="Snap a photo"]';
 
 interface PhotoCardProps {
   snap: Snap;
@@ -27,6 +43,7 @@ export default function PhotoCard({ snap, onClose }: PhotoCardProps) {
   });
   const [said, setSaid] = useState<string | null>(null);
   const [canShare] = useState(() => shareSheetLikely());
+  useReturnFocus(CAMERA_BUTTONS);
   useEffect(() => {
     closeRef.current?.focus();
     // Captured first, so Escape closes only the card (not the movie too).
@@ -43,7 +60,7 @@ export default function PhotoCard({ snap, onClose }: PhotoCardProps) {
     if (snap.status !== "ready") return;
     // Straight from the tap: the share sheet needs the touch.
     const result = await shareOrSavePhoto(snap.blob, snap.fileName);
-    setSaid(result === "save" ? "Saved!" : result === "share" ? "Done!" : null);
+    setSaid(sharedWords(result));
   };
 
   return (
@@ -67,7 +84,7 @@ export default function PhotoCard({ snap, onClose }: PhotoCardProps) {
               src={snap.url}
               alt={`${snap.facts.name}, ${snap.facts.when}: ${snap.facts.caption}`}
               data-testid="shipwreck-photo-image"
-              className="max-h-full max-w-full rounded-md object-contain shadow-2xl shadow-black/70 motion-safe:animate-[shipwreck-fade-in_300ms_ease-out_both]"
+              className="max-h-full max-w-full select-auto rounded-md [-webkit-touch-callout:default] object-contain shadow-2xl shadow-black/70 motion-safe:animate-[shipwreck-fade-in_300ms_ease-out_both]"
             />
           ) : (
             <p

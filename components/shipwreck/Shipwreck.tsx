@@ -1040,8 +1040,8 @@ export default function Shipwreck() {
   const [albumOpen, setAlbumOpen] = useState(false);
   const refreshPhotos = useCallback(() => {
     photoAlbum()
-      .list()
-      .then((list) => setPhotoCount(list.length))
+      .count()
+      .then(setPhotoCount)
       .catch(() => setPhotoCount(0));
   }, []);
   useEffect(() => {

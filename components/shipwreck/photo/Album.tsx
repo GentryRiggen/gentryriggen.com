@@ -9,6 +9,8 @@ import {
   shareSheetLikely,
 } from "@/lib/shipwreck/photo/share";
 import Icon from "@/components/shipwreck/ui/Icon";
+import { sharedWords } from "./PhotoCard";
+import { useReturnFocus } from "./useReturnFocus";
 import {
   FOCUS,
   PANEL,
@@ -35,13 +37,16 @@ interface Shown {
  * delete it (a second tap says yes).
  */
 export default function Album({ onClose, onChanged }: AlbumProps) {
-  const [photos, setPhotos] = useState<Shown[] | null>(null);
+  // null while loading; "failed": the album could not be opened (private
+  // mode, a full disk), never shown as an empty one.
+  const [photos, setPhotos] = useState<Shown[] | "failed" | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const [canShare] = useState(() => shareSheetLikely());
   const closeRef = useRef<HTMLButtonElement>(null);
   const urls = useRef<string[]>([]);
+  useReturnFocus('[data-testid="shipwreck-photos-open"]');
 
   useEffect(() => {
     let live = true;
@@ -58,7 +63,7 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
         setPhotos(shown);
       })
       .catch(() => {
-        if (live) setPhotos([]);
+        if (live) setPhotos("failed");
       });
     const made = urls.current;
     return () => {
@@ -68,7 +73,9 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
   }, []);
 
   const current = useMemo(
-    () => photos?.find((p) => p.photo.id === open) ?? null,
+    () =>
+      (Array.isArray(photos) ? photos : []).find((p) => p.photo.id === open) ??
+      null,
     [photos, open]
   );
 
@@ -106,7 +113,9 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
     }
     URL.revokeObjectURL(shown.url);
     setPhotos((list) =>
-      list ? list.filter((p) => p.photo.id !== shown.photo.id) : list
+      Array.isArray(list)
+        ? list.filter((p) => p.photo.id !== shown.photo.id)
+        : list
     );
     setOpen(null);
     onChanged?.();
@@ -117,7 +126,7 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
       shown.blob,
       photoFileName(shown.photo.ship, shown.photo.takenAt)
     );
-    setSaid(result === "save" ? "Saved!" : result === "share" ? "Done!" : null);
+    setSaid(sharedWords(result));
   };
 
   return (
@@ -150,7 +159,7 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
               src={current.url}
               alt={`Photo of the ${current.photo.name}`}
               data-testid="shipwreck-album-photo"
-              className="max-h-full max-w-full rounded-md object-contain shadow-2xl shadow-black/70"
+              className="max-h-full max-w-full select-auto rounded-md [-webkit-touch-callout:default] object-contain shadow-2xl shadow-black/70"
             />
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
@@ -186,7 +195,15 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-          {photos === null ? null : photos.length === 0 ? (
+          {photos === null ? null : photos === "failed" ? (
+            <p
+              role="alert"
+              data-testid="shipwreck-album-failed"
+              className={`${PANEL} mx-auto mt-8 max-w-md p-5 text-center text-lg`}
+            >
+              We couldn&apos;t open your photos. Try again later!
+            </p>
+          ) : photos.length === 0 ? (
             <p
               data-testid="shipwreck-album-empty"
               className={`${PANEL} mx-auto mt-8 max-w-md p-5 text-center text-lg`}
