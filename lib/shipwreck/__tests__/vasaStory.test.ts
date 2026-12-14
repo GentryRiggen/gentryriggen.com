@@ -339,6 +339,45 @@ describe("the Vasa in another ship's story", () => {
     );
   });
 
+  it("has no engines in a crash: the Hawke's bump or the rocks", () => {
+    const afloat = (endT: number) =>
+      ({
+        frames: [
+          {
+            t: 0,
+            realT: 0,
+            listDeg: 0,
+            trimDeg: 0,
+            groundedParts: [],
+            bodies: [],
+            water: [],
+            waterAboardT: 0,
+            power: 1,
+          },
+        ],
+        events: [],
+        outcome: "floated",
+        sankAtT: null,
+        brokeAtT: null,
+        breakX: null,
+        endT,
+      }) as unknown as SimTrack;
+    const ENGINES = /engine|steam/i;
+    const hawke = specFor("vasa", "olympic");
+    const hawkeEnd = endWords(afloat(3600), hawke, 0).lines.join(" ");
+    expect(hawkeEnd).not.toMatch(ENGINES);
+    const rocks = specFor("vasa", "concordia");
+    const dark = captionText({ kind: "lights-out" }, rocks, {});
+    expect(dark).toMatch(/lanterns go out/);
+    expect(dark).not.toMatch(ENGINES);
+    const rocksEnd = endWords(afloat(3600), rocks, 0).lines.join(" ");
+    expect(rocksEnd).not.toMatch(ENGINES);
+    // A steamship in the same stories keeps her engines.
+    expect(
+      captionText({ kind: "lights-out" }, specFor("titanic", "concordia"), {})
+    ).toMatch(/engines and rudder stop/);
+  });
+
   it("sails, never steams, in the Queen Mary's gale", () => {
     const ship = specFor("vasa", "mary");
     expect(captionText({ kind: "steams-on" }, ship, {})).toMatch(

@@ -726,6 +726,13 @@ export interface ShipSpec {
    * `scripted`.
    */
   crossoverBoats?: readonly ScriptedEvent[];
+  /**
+   * A sailing ship's masts as her flat pictures draw them (the What-if
+   * diagram and the ship picture; the 3D model has its own rig): each
+   * mast's x and the height of its truck over the keel (m), bow first.
+   * Missing: none (a steamship's masts are left out of her pictures).
+   */
+  sailMasts?: readonly { x: number; topZ: number }[];
   /** `falls: false`: the funnel never falls (no `funnel-falls`; the liners'
    *  stays rule is for their stayed funnels). Missing: it may. */
   funnels: {

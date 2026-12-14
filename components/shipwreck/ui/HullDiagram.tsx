@@ -335,6 +335,37 @@ export default function HullDiagram({
             </g>
           );
         })}
+        {/* A sailing ship's masts (the Vasa's), each with two yards. */}
+        {(spec.sailMasts ?? []).map((m, i) => {
+          const deck = spec.sheerZ(m.x);
+          const tall = Math.min(m.topZ, topZ) - deck;
+          return (
+            <g
+              key={`m${i}`}
+              data-mast={i}
+              stroke="#c8a274"
+              strokeLinecap="round"
+            >
+              <line
+                x1={X(m.x)}
+                y1={Z(deck)}
+                x2={X(m.x)}
+                y2={Z(deck + tall)}
+                strokeWidth={1.6}
+              />
+              {[0.45, 0.8].map((k) => (
+                <line
+                  key={k}
+                  x1={X(m.x - tall * (0.5 - k * 0.25))}
+                  y1={Z(deck + tall * k)}
+                  x2={X(m.x + tall * (0.5 - k * 0.25))}
+                  y2={Z(deck + tall * k)}
+                  strokeWidth={1.4}
+                />
+              ))}
+            </g>
+          );
+        })}
         {/* The hull. */}
         <path d={hullPath} fill="#111827" stroke="#cbd5e1" strokeWidth={1.2} />
         <g clipPath={`url(#${uid}-hull)`}>
