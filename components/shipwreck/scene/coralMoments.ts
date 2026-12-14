@@ -923,6 +923,37 @@ export function raftAt(
   return out;
 }
 
+/** Lines down her sides at abandon ship (her crew went down them [SHR]). */
+export const ROPES = 16;
+/** Drawn this thick (m): bigger than life so a young player sees them
+ *  (ours, as the planes are). */
+export const ROPE_DRAWN_M = 0.4;
+
+/**
+ * Rope `i` of `ROPES` at shown `t` (from abandon ship at `abandon`): where
+ * it hangs from her deck edge (the Lexington's ship-frame x; `side` 1
+ * port, −1 starboard: most by the destroyers to starboard, ours) and how
+ * shown (0..1). They go over the side in the first minutes and hang there
+ * until her captain is off (the last man down [SHR]) and a little after.
+ */
+export function ropeAt(
+  i: number,
+  abandon: number,
+  t: number,
+  out: { x: number; side: 1 | -1; shown: number }
+): { x: number; side: 1 | -1; shown: number } {
+  const starboard = i < 11;
+  const k = starboard ? i : i - 11;
+  const n = starboard ? 11 : ROPES - 11;
+  out.side = starboard ? -1 : 1;
+  out.x = -118 + (236 * (k + 0.5)) / n + (hash(i, 31) - 0.5) * 8;
+  const born = abandon + 8 + 70 * hash(i, 37);
+  const end = T.captainOff + 60;
+  out.shown =
+    t < born ? 0 : smooth(born, born + 3, t) * (1 - smooth(end, end + 20, t));
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Helpers.
 

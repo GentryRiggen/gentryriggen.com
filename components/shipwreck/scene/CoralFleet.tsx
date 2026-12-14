@@ -24,8 +24,13 @@ import {
   CORAL_COUNTS,
   ESCORTS,
   ESCORT_LENGTH_M,
+  ROPES,
+  ROPE_DRAWN_M,
   boatAt,
+  deckTopAt,
   escortAt,
+  onHull,
+  ropeAt,
   explosionsOf,
   isPhelpsHit,
   raftAt,
@@ -33,6 +38,7 @@ import {
   type EscortKind,
   type FleetMoments,
 } from "./coralMoments";
+import { shipToThree } from "./cameraMath";
 import type { SceneRuntime } from "./runtime";
 
 /**
@@ -238,7 +244,7 @@ export default function CoralFleet({ store, runtime, spec }: CoralFleetProps) {
     },
     [fleets]
   );
-  const nCraft = MAX_BOATS + counts.rafts;
+  const nCraft = MAX_BOATS + counts.rafts + ROPES;
   const craft = useMemo(() => {
     const geo = new BoxGeometry(1, 1, 1);
     geo.translate(0, 0.5, 0);
@@ -249,10 +255,15 @@ export default function CoralFleet({ store, runtime, spec }: CoralFleetProps) {
     // Whaleboats grey, life rafts a buff canvas (ours).
     const boat = new Color(0x7a848a);
     const raft = new Color(0xb3a37a);
+    // Her lines down her side: hemp (ours).
+    const rope = new Color(0xc9b48a);
     for (let i = 0; i < nCraft; i += 1)
-      m.setColorAt(i, i < MAX_BOATS ? boat : raft);
+      m.setColorAt(
+        i,
+        i < MAX_BOATS ? boat : i < MAX_BOATS + counts.rafts ? raft : rope
+      );
     return { geo, m };
-  }, [craftMat, nCraft]);
+  }, [craftMat, nCraft, counts.rafts]);
   useEffect(
     () => () => {
       craft.geo.dispose();
@@ -289,6 +300,8 @@ export default function CoralFleet({ store, runtime, spec }: CoralFleetProps) {
       zero: new Matrix4().makeScale(0, 0, 0),
       e: [0, 0, 0] as [number, number, number],
       c: { x: 0, y: 0, heading: 0, shown: 0 } as Craft,
+      r: { x: 0, side: 1 as 1 | -1, shown: 0 },
+      top: [0, 0, 0] as [number, number, number],
     }),
     []
   );
@@ -374,6 +387,33 @@ export default function CoralFleet({ store, runtime, spec }: CoralFleetProps) {
       }
       place(c.x, c.y, -0.15, c.heading);
       o.scale.set(3.2 * c.shown, 0.5, 1.6 * c.shown);
+      o.updateMatrix();
+      craft.m.setMatrixAt(k, o.matrix);
+    }
+    // Her lines hanging from her deck edge down into the sea.
+    for (let i = 0; i < ROPES; i += 1, k += 1) {
+      if (abandon === null || ropeAt(i, abandon, t, scratch.r).shown <= 0) {
+        craft.m.setMatrixAt(k, zero);
+        continue;
+      }
+      const r = scratch.r;
+      const x = onHull(spec, r.x);
+      const top = scratch.top;
+      top[0] = x;
+      top[1] = r.side * (half + 0.4);
+      top[2] = deckTopAt(spec, x) - 0.5;
+      // Ship frame → three (her list and trim too).
+      const tp = shipToThree(body, top);
+      if (tp[1] <= 0.5) {
+        craft.m.setMatrixAt(k, zero);
+        continue;
+      }
+      // Hanging straight down from there to the sea (it pays out as it
+      // goes over the side).
+      const len = tp[1] * r.shown;
+      o.position.set(tp[0], tp[1] - len, tp[2]);
+      o.rotation.set(0, 0, 0);
+      o.scale.set(ROPE_DRAWN_M, len, ROPE_DRAWN_M);
       o.updateMatrix();
       craft.m.setMatrixAt(k, o.matrix);
     }
