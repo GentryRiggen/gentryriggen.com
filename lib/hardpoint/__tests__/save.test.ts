@@ -9,6 +9,9 @@ import { drillMatch } from "../drills/drills";
 import { startMatch } from "../match";
 import { RANK, newRanked, rankedAt } from "../ranked/ranks";
 import { newTrees } from "../tree/tree";
+import { newPrestige } from "../seasons/prestige";
+import { SEASON_RULES, newSeasons, seasonStartMs } from "../seasons/seasons";
+import { veteranSave } from "../testing/saves";
 import {
   CORRUPT_PREFIX,
   DECK_NAME_MAX,
@@ -134,6 +137,11 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
       }),
       // A runs veteran skips the Proving Grounds.
       drills: { cleared: 0, skipped: true },
+      // Season 1, peaking where the ladder starts (0.21.0).
+      seasons: expect.objectContaining({
+        current: 1,
+        peaks: { brass: 0, rattlers: RANK.private, quiet: 0, overwatch: 0 },
+      }),
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -691,6 +699,7 @@ describe("hardpoint save (the ladder)", () => {
       ladder: "brass",
       noise: 0.5,
     };
+    save.seasons = newSeasons(save.career.ladders);
     const storage = memory();
     writeSave(save, storage);
     expect(loadSave(0, storage)).toMatchObject({ save, notice: null });
@@ -1175,5 +1184,173 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
       "quiet-paint-bone",
       "clearance-3",
     ]);
+  });
+});
+
+describe("hardpoint save (seasons and prestige, 0.21.0)", () => {
+  /** A schema 12 save (0.19): a Rattlers Captain, nothing about seasons. */
+  function schema12(): Record<string, unknown> {
+    const save = veteranSave();
+    const raw = JSON.parse(
+      JSON.stringify({
+        ...save,
+        schema: 12,
+        career: {
+          ...save.career,
+          ladders: {
+            ...save.career.ladders,
+            rattlers: { ...rankedAt(RANK.captain), stars: 2, bestRank: 7 },
+          },
+        },
+      })
+    );
+    delete raw.seasons;
+    delete raw.prestige;
+    return raw;
+  }
+
+  it("starts a 0.19 save in season 1, quietly, with no marks and its ladders", () => {
+    const raw = schema12();
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(raw) });
+    const loaded = loadSave(SEASON_RULES.firstStartMs, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.writable).toBe(true);
+    expect(loaded.save.schema).toBe(13);
+    expect(SAVE_SCHEMA).toBe(13);
+    expect(loaded.save.career.ladders.rattlers).toMatchObject({
+      rank: RANK.captain,
+      stars: 2,
+      bestRank: 7,
+    });
+    expect(loaded.save.seasons).toEqual({
+      current: 1,
+      seen: 0,
+      peaks: { brass: 0, rattlers: RANK.captain, quiet: 0, overwatch: 0 },
+      history: [],
+      marks: { brass: 0, rattlers: 0, quiet: 0, overwatch: 0 },
+    });
+    expect(loaded.save.prestige).toEqual(newPrestige());
+    // Nothing was damaged: no backup.
+    expect(Object.keys(storage.data)).toEqual([SAVE_KEY]);
+  });
+
+  it("ends season 1 for a 0.19 save first loaded after it", () => {
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(schema12()) });
+    const loaded = loadSave(seasonStartMs(2) + 1, storage);
+    expect(loaded.save.seasons.current).toBe(2);
+    expect(loaded.save.career.ladders.rattlers.rank).toBe(RANK.corporal);
+    expect(loaded.save.seasons.history[0].rows).toContainEqual(
+      expect.objectContaining({ faction: "rattlers", final: RANK.captain })
+    );
+  });
+
+  it("round-trips seasons, the Hall, marks and prestige Colours", () => {
+    const base = veteranSave();
+    const save: SaveData = {
+      ...base,
+      seasons: {
+        current: 3,
+        seen: 2,
+        peaks: { brass: 4, rattlers: 9, quiet: 0, overwatch: 1 },
+        history: [
+          {
+            season: 2,
+            rows: [
+              {
+                faction: "rattlers",
+                peak: 9,
+                final: 9,
+                next: 6,
+                warlordWins: 7,
+                isMarked: true,
+                marks: 1,
+              },
+            ],
+          },
+        ],
+        marks: { brass: 0, rattlers: 1, quiet: 0, overwatch: 0 },
+      },
+      career: {
+        ...base.career,
+        ladders: {
+          ...base.career.ladders,
+          brass: rankedAt(4),
+          rattlers: rankedAt(9),
+        },
+      },
+      prestige: {
+        ...newPrestige(),
+        rattlers: {
+          owned: ["rattlers-prestige-flake"],
+          worn: { trim: "rattlers-prestige-flake", paint: null },
+        },
+      },
+    };
+    const storage = memory();
+    writeSave(save, storage);
+    // Mid season 3: nothing to catch up.
+    const loaded = loadSave(seasonStartMs(3) + 1, storage);
+    expect(loaded).toMatchObject({ save, notice: null });
+  });
+
+  it("salvages damaged seasons and prestige field by field", () => {
+    const raw = JSON.parse(JSON.stringify(veteranSave()));
+    raw.career.ladders.quiet = rankedAt(5);
+    raw.seasons = {
+      current: 4,
+      seen: 9,
+      peaks: { brass: 99, quiet: 2, rattlers: "x" },
+      history: [
+        { season: 2, rows: [{ faction: "brass", peak: 3, final: 3, next: 0 }] },
+        { season: 2, rows: [] },
+        { season: 7, rows: [] },
+        { season: 1, rows: [{ faction: "nope", peak: 1, final: 1, next: 0 }] },
+        "junk",
+      ],
+      marks: { brass: 2, quiet: -3 },
+    };
+    raw.prestige = {
+      brass: {
+        owned: ["brass-prestige-laurel", "quiet-prestige-silver", "x"],
+        worn: {
+          trim: "brass-prestige-laurel",
+          paint: "brass-prestige-marshal",
+        },
+      },
+      quiet: "junk",
+    };
+    const { save, skipped } = parseSaveSalvaging(raw)!;
+    expect(skipped).toBe(0);
+    expect(save.seasons.current).toBe(4);
+    // A scene can't have been seen for a season not yet over.
+    expect(save.seasons.seen).toBe(3);
+    expect(save.seasons.peaks).toEqual({
+      brass: 9,
+      rattlers: 0,
+      // Never below where the ladder stands.
+      quiet: 5,
+      overwatch: 0,
+    });
+    expect(save.seasons.history.map((r) => r.season)).toEqual([1, 2]);
+    expect(save.seasons.history[0].rows).toEqual([]);
+    expect(save.seasons.marks).toEqual({
+      brass: 2,
+      rattlers: 0,
+      quiet: 0,
+      overwatch: 0,
+    });
+    expect(save.prestige.brass).toEqual({
+      owned: ["brass-prestige-laurel"],
+      worn: { trim: "brass-prestige-laurel", paint: null },
+    });
+    expect(save.prestige.quiet).toEqual(newPrestige().quiet);
+  });
+
+  it("repairs unreadable seasons from the ladders, and says so", () => {
+    const raw = JSON.parse(JSON.stringify(veteranSave()));
+    raw.seasons = "junk";
+    const parsed = parseSaveSalvaging(raw)!;
+    expect(parsed.skipped).toBe(1);
+    expect(parsed.save.seasons).toEqual(newSeasons(parsed.save.career.ladders));
   });
 });
