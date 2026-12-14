@@ -297,8 +297,88 @@ describe("save schema 14 (0.24.0)", () => {
     };
     const save = parseSaveSalvaging(raw)!.save;
     expect(save.unlocksSeen).toEqual(["rank", "seasons"]);
-    expect(save.startedRev).toBe(0);
-    expect(save.declinedRev).toBe(0);
+    // An unreadable revision never brings the offer back.
+    expect(save.startedRev).toBe(EARLY_GAME_REV);
+    expect(save.declinedRev).toBe(EARLY_GAME_REV);
+    expect(
+      shouldOfferFreshStart({ ...save, stats: { ...save.stats, wins: 3 } })
+    ).toBe(false);
+  });
+
+  it("keeps a declined offer declined through text that won't parse", () => {
+    const save: SaveData = {
+      ...veteranSave(),
+      stats: { wins: 5, losses: 2, runsStarted: 0, runsWon: 0 },
+      startedRev: 0,
+      declinedRev: EARLY_GAME_REV,
+      unlocksSeen: ["rank", "decks"],
+    };
+    const text = JSON.stringify(save);
+    // Cut off mid-write, past the start fields.
+    const storage = memory({ [SAVE_KEY]: text.slice(0, -6) });
+    const loaded = loadSave(SEASON_RULES.firstStartMs, storage);
+    expect(loaded.notice).not.toBeNull();
+    expect(loaded.save.stats.wins).toBe(5);
+    expect(loaded.save.startedRev).toBe(0);
+    expect(loaded.save.declinedRev).toBe(EARLY_GAME_REV);
+    expect(loaded.save.unlocksSeen).toEqual(["rank", "decks"]);
+    expect(shouldOfferFreshStart(loaded.save)).toBe(false);
+  });
+
+  it("keeps a save that started over off the offer through damaged text", () => {
+    const save: SaveData = {
+      ...emptySave(),
+      stats: { ...emptySave().stats, wins: 2 },
+    };
+    const text = JSON.stringify(save).replace('"decks":[', '"decks":[{]');
+    const storage = memory({ [SAVE_KEY]: text });
+    const loaded = loadSave(SEASON_RULES.firstStartMs, storage);
+    expect(loaded.save.stats.wins).toBe(2);
+    expect(loaded.save.startedRev).toBe(EARLY_GAME_REV);
+    expect(shouldOfferFreshStart(loaded.save)).toBe(false);
+  });
+
+  it("an unreadable best rank falls back to the season's recorded peak", () => {
+    const base = veteranSave();
+    const raw = JSON.parse(
+      JSON.stringify({
+        ...base,
+        career: {
+          ...base.career,
+          ladders: {
+            ...base.career.ladders,
+            brass: { ...rankedAt(RANK.recruit), bestRank: "?" },
+            quiet: { ...rankedAt(RANK.private), bestRank: null },
+          },
+        },
+        seasons: {
+          ...base.seasons,
+          current: 2,
+          seen: 1,
+          peaks: { ...base.seasons.peaks, brass: RANK.private },
+          history: [
+            {
+              season: 1,
+              rows: [
+                {
+                  faction: "brass",
+                  peak: RANK.sergeant,
+                  final: RANK.sergeant,
+                  next: RANK.recruit,
+                  warlordWins: 0,
+                  isMarked: false,
+                  marks: 0,
+                },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    const save = parseSaveSalvaging(raw)!.save;
+    expect(save.career.ladders.brass.bestRank).toBe(RANK.sergeant);
+    expect(save.career.ladders.quiet.bestRank).toBe(RANK.private);
+    expect(hasUnlock(save, "seasons")).toBe(true);
   });
 
   it("a schema 14 save with no list reads every earned unlock as seen", () => {

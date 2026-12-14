@@ -18,8 +18,11 @@ interface SettingsSheetProps {
   onToggleQuick: () => void;
   onToggleChatter: () => void;
   onHowTo: () => void;
-  /** Asks first (the caller's confirm), then wipes the save. */
-  onStartOver: () => void;
+  /**
+   * Asks first (the caller's confirm), then wipes the save. Left out while
+   * the save can't be written (Start over wouldn't stick).
+   */
+  onStartOver?: () => void;
   onClose: () => void;
 }
 
@@ -138,16 +141,18 @@ export default function SettingsSheet({
         >
           What&apos;s new · v{HARDPOINT_VERSION}
         </Link>
-        <div className="mt-1 border-t-2 border-[#334155] pt-4">
-          <button
-            type="button"
-            data-testid="hp-start-over"
-            onClick={onStartOver}
-            className={`${DISPLAY} min-h-12 w-full touch-manipulation rounded-2xl border-2 border-[#b91c1c]/70 text-base font-bold text-[#fca5a5] transition-colors active:bg-[#7f1d1d]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
-          >
-            Start over
-          </button>
-        </div>
+        {onStartOver && (
+          <div className="mt-1 border-t-2 border-[#334155] pt-4">
+            <button
+              type="button"
+              data-testid="hp-start-over"
+              onClick={onStartOver}
+              className={`${DISPLAY} min-h-12 w-full touch-manipulation rounded-2xl border-2 border-[#b91c1c]/70 text-base font-bold text-[#fca5a5] transition-colors active:bg-[#7f1d1d]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+            >
+              Start over
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

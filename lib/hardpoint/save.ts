@@ -305,11 +305,14 @@ function parseUnlocks(v: unknown): UnlockId[] {
 
 /**
  * The schema 14 fields of a stored save (or of salvaged fields), read onto
- * `save`. Missing or unreadable, they read as a save from before 0.24.0.
+ * `save`. An older save reads as one from before 0.24.0. In a schema 14
+ * one, a revision that can't be read counts as the current one (never a
+ * reason to offer a fresh start again), and a missing list of unlocks
+ * seen counts every earned one as seen.
  */
 function withStartFields(save: SaveData, raw: Json, schema: number): SaveData {
   if (schema < START_SCHEMA) return fromBeforeStart(save);
-  const rev = (v: unknown) => (isInt(v, 0, BIG) ? v : 0);
+  const rev = (v: unknown) => (isInt(v, 0, BIG) ? v : EARLY_GAME_REV);
   return {
     ...save,
     startedRev: rev(raw.startedRev),
@@ -725,15 +728,18 @@ function parseBestRow(v: unknown): LegacyBestRow | null {
  * there is none to read (the caller starts one from the history). A
  * schema 7 ladder's doctrines are left behind.
  */
-function parseRanked(v: unknown): RankedState | null {
+function parseRanked(v: unknown, recordedPeak = 0): RankedState | null {
   if (!isObj(v) || !isInt(v.rank, 0, TOP_RANK)) return null;
   const rank = v.rank;
+  // Unreadable: the highest this ladder is known to have stood (0.24.0:
+  // the unlocks are gated on it, so never below a recorded season peak).
+  const knownBest = Math.max(rank, recordedPeak);
   return {
     rank,
     stars: int(v.stars, 0, starsFor(rank), 0),
     streak: int(v.streak, 0, BIG, 0),
     warlordWins: int(v.warlordWins, 0, BIG, 0),
-    bestRank: int(v.bestRank, rank, TOP_RANK, rank),
+    bestRank: int(v.bestRank, rank, TOP_RANK, knownBest),
     record: parseRecord(v.record),
   };
 }
@@ -748,7 +754,43 @@ function parseFactionList(v: unknown): FactionId[] {
  * A stored career (schema 9), salvaged field by field, or null when there
  * is none to read. A ladder that can't be read starts at Recruit.
  */
-function parseCareer(v: unknown, stats: Stats): Career | null {
+/**
+ * The highest rank each faction is recorded at in stored seasons (this
+ * season's peaks and every Hall of Service row), read loosely: a fallback
+ * for a ladder whose best rank can't be read.
+ */
+function recordedPeaks(v: unknown): Record<FactionId, number> {
+  const out = Object.fromEntries(FACTION_IDS.map((f) => [f, 0])) as Record<
+    FactionId,
+    number
+  >;
+  if (!isObj(v)) return out;
+  const note = (faction: unknown, rank: unknown) => {
+    if (isFactionId(faction) && isInt(rank, 0, TOP_RANK)) {
+      out[faction] = Math.max(out[faction], rank);
+    }
+  };
+  if (isObj(v.peaks)) {
+    for (const f of FACTION_IDS) note(f, v.peaks[f]);
+  }
+  if (Array.isArray(v.history)) {
+    for (const entry of v.history) {
+      if (!isObj(entry) || !Array.isArray(entry.rows)) continue;
+      for (const row of entry.rows) {
+        if (!isObj(row)) continue;
+        note(row.faction, row.peak);
+        note(row.faction, row.final);
+      }
+    }
+  }
+  return out;
+}
+
+function parseCareer(
+  v: unknown,
+  stats: Stats,
+  peaks: Record<FactionId, number> = recordedPeaks(null)
+): Career | null {
   if (!isObj(v)) return null;
   let unlocked = parseFactionList(v.unlocked);
   const first = isFactionId(v.first) ? v.first : (unlocked[0] ?? null);
@@ -762,7 +804,10 @@ function parseCareer(v: unknown, stats: Stats): Career | null {
     unlocked,
     workshop: parseFactionList(v.workshop).filter((f) => unlocked.includes(f)),
     ladders: Object.fromEntries(
-      FACTION_IDS.map((f) => [f, parseRanked(ladders[f]) ?? newRanked()])
+      FACTION_IDS.map((f) => [
+        f,
+        parseRanked(ladders[f], peaks[f]) ?? newRanked(),
+      ])
     ) as Record<FactionId, RankedState>,
     bag: bag.length > 0 || !first ? bag : shuffledFactions(saveRandom(stats)),
     recruits: parseFactionList(v.recruits).filter((f) => unlocked.includes(f)),
@@ -1034,7 +1079,14 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   const storedSelected: DeckRef = isFactionId(raw.selectedDeck)
     ? raw.selectedDeck
     : int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0);
-  let career = schema >= 9 ? parseCareer(raw.career, stats) : null;
+  let career =
+    schema >= 9
+      ? parseCareer(
+          raw.career,
+          stats,
+          recordedPeaks(schema >= SEASONS_SCHEMA ? raw.seasons : null)
+        )
+      : null;
   if (schema >= 9 && !career) skipped += 1;
   let selectedDeck: DeckRef = storedSelected;
   if (!career) {
@@ -1257,6 +1309,12 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
         seenHowTo: /"seenHowTo"\s*:\s*true/.test(text),
         isChatterOn: !/"isChatterOn"\s*:\s*false/.test(text),
       },
+      // The simple start's fields (schema 14): a save that declined the
+      // fresh start, or started over, isn't offered it again.
+      schema: scrapeInt(text, "schema"),
+      startedRev: scrapeInt(text, "startedRev"),
+      declinedRev: scrapeInt(text, "declinedRev"),
+      unlocksSeen: scrapeList(text, "unlocksSeen"),
     };
   }
   // A runs-era object keeps its counts at the top.
@@ -1273,7 +1331,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   const ranked = parseRanked(fields.ranked);
   // Nothing says they ever played: they pick a faction like a new player.
   const career = grandfatherWorkshops(
-    parseCareer(fields.career, stats) ??
+    parseCareer(fields.career, stats, recordedPeaks(fields.seasons)) ??
       (ranked || isVeteran(history)
         ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
         : newCareer())
@@ -1291,8 +1349,8 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     seasons: parseSeasons(fields.seasons, career) ?? newSeasons(career.ladders),
     prestige: parsePrestige(fields.prestige),
   };
-  // Damaged text keeps no revision: read it as a save from before 0.24.0
-  // (a fresh start is offered only if it has played).
+  // Text whose schema can't be picked out reads as a save from before
+  // 0.24.0 (a fresh start is offered only if it has played).
   const schema = isInt(fields.schema, 1, BIG) ? fields.schema : 1;
   return {
     save: withStartFields(kept, fields, schema),

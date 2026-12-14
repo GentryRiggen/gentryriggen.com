@@ -51,6 +51,7 @@ interface Hooks {
   skipDrills: () => void;
   gloatScene: () => void;
   endSeason: () => unknown;
+  openRanked: () => void;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -272,10 +273,14 @@ describe("Hardpoint battles", () => {
   });
 });
 
-/** Title → Ranked → Fight → past the entrance. */
+/**
+ * Title → Play → (the rank screen's Fight, once there is a deck to
+ * choose) → past the entrance.
+ */
 function fightRanked() {
   fireEvent.click(screen.getByTestId("hp-play"));
-  fireEvent.click(screen.getByTestId("hp-rank-fight"));
+  const fight = screen.queryByTestId("hp-rank-fight");
+  if (fight) fireEvent.click(fight);
   fireEvent.click(screen.getByTestId("hp-entrance"));
 }
 
@@ -661,7 +666,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
   it("buys the Workshop from the rank screen, then a paint to wear", () => {
     newRattler();
     act(() => hooks().setScrap("rattlers", 50));
-    fireEvent.click(screen.getByTestId("hp-play"));
+    act(() => hooks().openRanked());
     fireEvent.click(screen.getByTestId("hp-rank-tree"));
     expect(screen.getByTestId("hp-tree")).toHaveAttribute(
       "data-faction",
@@ -698,7 +703,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
   it("buys Clearance 2, and a four-heavy deck is ready for ranked only then", () => {
     newRattler();
     act(() => hooks().setScrap("rattlers", 20));
-    fireEvent.click(screen.getByTestId("hp-play"));
+    act(() => hooks().openRanked());
     // A Recruit fields C1 against par C1.
     expect(screen.getByTestId("hp-rank-clearance")).toHaveTextContent(
       "You C1·Them C1"
@@ -1031,13 +1036,37 @@ describe("a simpler start (0.24.0)", () => {
     expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
   });
 
-  it("a Recruit's rank screen shows no tree, no deck choice and no season", () => {
-    climber(0);
+  it("with no deck to choose, Play starts the next ranked battle", () => {
+    climber(1);
     render(<Hardpoint />);
-    expect(screen.getByTestId("hp-play")).toHaveTextContent("Recruit");
+    expect(screen.getByTestId("hp-play")).toHaveTextContent("Private");
     // One faction: no faction name on Play.
     expect(screen.getByTestId("hp-play")).not.toHaveTextContent("Brass");
     fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.queryByTestId("hp-rank")).toBeNull();
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    expect(stored().match).toMatchObject({
+      mode: "ranked",
+      ladder: "brass",
+      slot: "brass",
+    });
+    fireEvent.click(screen.getByTestId("hp-entrance"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+  });
+
+  it("once there is a deck to choose, Play opens the rank screen", () => {
+    climber(2);
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
+    expect(stored().match).toBeNull();
+  });
+
+  it("a Recruit's rank screen shows no tree, no deck choice and no season", () => {
+    climber(0);
+    render(<Hardpoint />);
+    act(() => hooks().openRanked());
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
     for (const id of [
       "hp-rank-tree",
@@ -1193,6 +1222,30 @@ describe("a simpler start (0.24.0)", () => {
     fireEvent.click(screen.getByTestId("hp-continue"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(stored().match.commander).toBe("rook");
+  });
+
+  it("ending a battle when there is none stays on the title", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-setup")).toBeNull();
+  });
+
+  it("a newer build's save offers no Start over and no fresh start", () => {
+    climber(2);
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...stored(), schema: 99, startedRev: 0 })
+    );
+    render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
+      "newer Hardpoint"
+    );
+    expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
+    expect(screen.getByTestId("hp-settings")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-start-over")).toBeNull();
   });
 
   it("a season ending before Sergeant turns over quietly", () => {

@@ -244,6 +244,7 @@ export default function Hardpoint() {
     isLocked,
     notice,
     epoch,
+    isWritable,
     commit,
     persist,
     takeOver,
@@ -324,8 +325,9 @@ export default function Hardpoint() {
     !isConfirmingStartOver &&
     !isConfirmingForfeit &&
     !isHowToOpen;
+  /** Not while nothing can be written: Keep and Start over wouldn't stick. */
   const isFreshStartShown =
-    isTitleClear && !match && shouldOfferFreshStart(save);
+    isTitleClear && isWritable && !match && shouldOfferFreshStart(save);
   const unlockShown =
     isTitleClear && !isFreshStartShown && !notice
       ? nextUnseenUnlock(save)
@@ -652,7 +654,10 @@ export default function Hardpoint() {
 
   /**
    * The title's Play (0.24.0): a new player becomes Brass Legion and goes
-   * straight into the next drill; once training is over, ranked.
+   * straight into the next drill. Once training is over it starts the next
+   * ranked battle with your ready deck (entrance first), until there is a
+   * deck to choose (Decks, or a second faction): from then on it opens the
+   * rank screen, which holds the choice.
    */
   const handlePlay = useCallback(() => {
     const before = currentHardpointSave();
@@ -663,12 +668,24 @@ export default function Hardpoint() {
     if (!before.career.first) {
       commit(withFirstFaction(before, "brass", mulberry32(randomSeed())));
     }
-    if (!isTrainingOver(currentHardpointSave().drills)) {
+    const current = currentHardpointSave();
+    if (!isTrainingOver(current.drills)) {
       startNextDrill();
       return;
     }
-    openRanked();
-  }, [commit, openRanked, startNextDrill]);
+    const earned = earnedUnlocks(current);
+    const ready = readyDeck(current, "ranked");
+    if (earned.includes("decks") || earned.includes("factions") || !ready) {
+      openRanked();
+      return;
+    }
+    const { id, foe } = rankedFoe({ ...current, selectedDeck: ready });
+    if (startBattle(id, { mode: "ranked", foe, slot: ready })) {
+      setIsEntranceOn(true);
+    } else {
+      openRanked();
+    }
+  }, [commit, openRanked, startBattle, startNextDrill]);
 
   /** Your drills as they stand now, changed by `change`. */
   const setDrills = useCallback(
@@ -742,7 +759,12 @@ export default function Hardpoint() {
   /** Ends the battle in progress either way, and goes where it leads. */
   const endBattle = useCallback(
     (isWin: boolean) => {
-      if (currentHardpointSave().match?.mode === "drill") {
+      const current = currentHardpointSave().match;
+      if (!current) {
+        setScreen("title");
+        return;
+      }
+      if (current.mode === "drill") {
         setScreen(finishDrill(isWin));
         return;
       }
@@ -1293,11 +1315,13 @@ export default function Hardpoint() {
             setIsSettingsOpen(false);
             setIsHowToOpen(true);
           }}
-          onStartOver={() => setIsConfirmingStartOver(true)}
+          onStartOver={
+            isWritable ? () => setIsConfirmingStartOver(true) : undefined
+          }
           onClose={() => setIsSettingsOpen(false)}
         />
       )}
-      {isConfirmingStartOver && !isLocked && (
+      {isConfirmingStartOver && !isLocked && isWritable && (
         <ConfirmDialog
           title="Start over?"
           body="Your ranks, decks, Scrap and stats are wiped. This can't be undone."
