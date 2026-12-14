@@ -11,9 +11,11 @@ interface SpeechBubbleProps {
 }
 
 /**
- * What the commander just said. A line sits beside their chip, over the
- * top bar, so it never hides a slot; their card (opened by tapping the
- * chip) hangs below it. Never takes a tap (pointer-events-none): the board
+ * What the commander just said, hanging below their chip under the top
+ * bar, so both Walkers' hull and the deck counts stay readable (until
+ * 0.13.2 a line sat over the top bar and hid their Walker). A line is at
+ * most two lines; their card (opened by tapping the chip) hangs in the
+ * same place. Never takes a tap (pointer-events-none): the board
  * underneath still plays.
  */
 export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
@@ -23,19 +25,13 @@ export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
       role="status"
       data-testid="hp-speech"
       data-kind={bubble.kind}
-      className={`hp-pop pointer-events-none absolute z-40 ${
-        isCard
-          ? "top-[4.6rem] left-1 max-w-[85%] origin-top-left"
-          : "top-0 left-[4.4rem] flex min-h-16 max-w-[calc(100%-7.75rem)] origin-left items-center"
+      className={`hp-pop pointer-events-none absolute top-[4.6rem] left-1 z-40 origin-top-left ${
+        isCard ? "max-w-[85%]" : "max-w-[min(22rem,calc(100%-0.5rem))]"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`absolute block size-3 rotate-45 border-[#fca5a5] bg-[#fff7ed] ${
-          isCard
-            ? "-top-1.5 left-5 border-t-2 border-l-2"
-            : "top-1/2 -left-1.5 -mt-1.5 border-b-2 border-l-2"
-        }`}
+        className="absolute -top-1.5 left-5 block size-3 rotate-45 border-t-2 border-l-2 border-[#fca5a5] bg-[#fff7ed]"
       />
       <div
         className={`rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] text-[#1a2028] shadow-[0_8px_24px_rgba(0,0,0,.55)] ${
@@ -66,8 +62,11 @@ export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
           </>
         )}
         <p
+          data-testid="hp-speech-text"
           className={`${DISPLAY} font-bold ${
-            isCard ? "mt-1 text-[15px] leading-snug" : "text-sm leading-tight"
+            isCard
+              ? "mt-1 text-[15px] leading-snug"
+              : "line-clamp-2 text-sm leading-tight text-pretty"
           }`}
         >
           {bubble.text}

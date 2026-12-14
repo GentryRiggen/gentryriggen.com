@@ -57,7 +57,7 @@ export default function DeckPicker({
           type="button"
           data-testid="hp-setup-edit-decks"
           onClick={onEditDecks}
-          className={`${DISPLAY} min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+          className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
         >
           Edit decks ›
         </button>

@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.13.2",
+    date: "2026-12-13",
+    title: "More polish",
+    highlights: [
+      "When someone plays an order, it shows as a slim strip on the line between the two sides. It no longer covers END TURN, your hand or their cards, and the line under your Walker reads out what it does",
+      "The commander's lines hang just below their picture, so you can always read their Walker's hull and their deck and hand counts. Every line fits in two lines on a phone",
+      "Cards in your deck list, Clear and Edit decks are easier to tap",
+      "Fixed a hidden mix-up that could happen when a commander spoke just as a banner showed",
+    ],
+  },
+  {
     version: "0.13.1",
     date: "2026-12-13",
     title: "Polish",

@@ -363,9 +363,9 @@ export default function DeckEditor({
           <section
             aria-labelledby="hp-deck-list-title"
             data-testid="hp-deck-strip"
-            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#334155] bg-[#111820]/95 pb-2 md:static md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
+            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#334155] bg-[#111820]/95 pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="relative z-[1] flex items-center justify-between gap-2">
               <h2
                 id="hp-deck-list-title"
                 className={`${DISPLAY} text-xs font-bold tracking-wide text-[#e6edf0]/70 uppercase md:text-sm`}
@@ -377,7 +377,7 @@ export default function DeckEditor({
                   type="button"
                   data-testid="hp-deck-clear"
                   onClick={() => setCards([])}
-                  className={`${DISPLAY} min-h-8 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] md:min-h-9 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+                  className={`${DISPLAY} relative min-h-8 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-9 md:after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
                 >
                   Clear
                 </button>
@@ -388,9 +388,14 @@ export default function DeckEditor({
                 Empty. Tap cards to add them.
               </p>
             )}
+            {/* Chips look 36px tall (40 on an iPad) so three rows fit the
+                phone strip, but each takes taps over 44px: the hit area
+                spills into the gaps between rows (after:), and the list's
+                padding keeps the top and bottom rows' spill inside its
+                scroll box. */}
             <ul
               data-testid="hp-deck-list"
-              className="flex max-h-[7.25rem] flex-wrap gap-1 overflow-y-auto overscroll-contain md:max-h-none md:gap-1.5 md:overflow-visible"
+              className="-mb-1 flex max-h-[8.25rem] flex-wrap gap-x-1 gap-y-2 overflow-y-auto overscroll-contain py-1 md:mb-0 md:max-h-none md:gap-1.5 md:overflow-visible md:py-0"
             >
               {listed.map((id) => {
                 const def = cardDef(id);
@@ -402,7 +407,7 @@ export default function DeckEditor({
                       data-testid={`hp-deck-card-${id}`}
                       aria-label={`${def.name}, ${n} in deck. Take one out.`}
                       onClick={() => handleRemove(id)}
-                      className={`flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-lg border-2 px-1 text-left md:min-h-10 md:gap-1.5 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
+                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-lg border-2 px-1 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-1.5 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${DOCTRINE_TONE[def.doctrine]}`}
                     >
                       <span
                         className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-0.5 text-[11px] font-bold text-[#ffc145] md:px-1 md:text-xs`}

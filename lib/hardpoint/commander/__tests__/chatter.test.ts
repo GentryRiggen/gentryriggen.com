@@ -19,6 +19,13 @@ import { COMMANDERS } from "../commanders";
 
 const words = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
+/**
+ * The longest line that fits the speech bubble in two lines on a 375px
+ * phone (the longest, 57 characters, measured in the browser in 0.13.2;
+ * the bubble clamps to two lines past it).
+ */
+const MAX_CHARS = 60;
+
 /** Lines that would tell the player what to do. */
 const NUDGE =
   /\b(lane|slot|row)\s*\d|\byou should\b|\btry (to|attacking|hitting)\b|\b(attack|aim at|hit|target) (the|my|lane)\b|\bend (your )?turn\b|\bdeploy\b/i;
@@ -44,7 +51,9 @@ describe("commander lines", () => {
         const lines = voice.lines[trigger];
         expect(lines.length).toBeGreaterThanOrEqual(3);
         expect(new Set(lines).size).toBe(lines.length);
-        const offLength = lines.filter((l) => words(l) < 4 || words(l) > 12);
+        const offLength = lines.filter(
+          (l) => words(l) < 4 || words(l) > 12 || l.length > MAX_CHARS
+        );
         expect(offLength).toEqual([]);
       }
       expect(voice.defeat.length).toBeGreaterThanOrEqual(2);

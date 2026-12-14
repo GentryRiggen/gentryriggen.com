@@ -53,7 +53,7 @@ import {
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
-import OrderCard from "./OrderCard";
+import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
 import {
@@ -112,6 +112,13 @@ const ORDER_AIM_WORDS = {
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
+
+/** The info line while an order just played is up: its whole rule. */
+function playedLine({ card, side }: PlayedCard): string {
+  if (!isOrder(card.unit)) return "";
+  const order = ORDERS[card.unit];
+  return `${side === "player" ? "You play" : "They play"} ${order.name}: ${order.rule}`;
+}
 
 /** A lane order's target (Barrage, Scan): outlined as one column. */
 function isLaneTarget(target: TargetOption | undefined): boolean {
@@ -1086,10 +1093,26 @@ export default function Battle({
 
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           {renderHalf("enemy", [BACK, FRONT])}
-          <div
-            aria-hidden="true"
-            className="h-2.5 shrink-0 rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
-          />
+          <div className="relative h-2.5 shrink-0">
+            <div
+              aria-hidden="true"
+              className="h-full rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
+            />
+            {/* An order just played (either side's), on the hazard line:
+                it fits the gap between the front rows, so it never hides a
+                card, END TURN or the hand. The info line reads it out. */}
+            {played && isOrder(played.card.unit) && (
+              <div
+                key={`played-${played.id}`}
+                aria-hidden="true"
+                data-testid="hp-played"
+                data-side={played.side}
+                className="pointer-events-none absolute inset-x-0 top-1/2 z-40 -mt-3 flex justify-center"
+              >
+                <PlayedOrder order={played.card.unit} side={played.side} />
+              </div>
+            )}
+          </div>
           {renderHalf("player", [FRONT, BACK])}
         </div>
 
@@ -1130,7 +1153,9 @@ export default function Battle({
           aria-live="polite"
           className="line-clamp-2 h-10 shrink-0 px-1 text-center text-[13px] leading-5 text-pretty text-[#e6edf0]/90"
         >
-          {infoLine(battle, selection, targets)}
+          {played && !selection
+            ? playedLine(played)
+            : infoLine(battle, selection, targets)}
         </p>
 
         <Hand
@@ -1151,53 +1176,19 @@ export default function Battle({
           ))}
         </svg>
 
+        {/* The bubble and the banner count their ids apart, and siblings
+            must not share a key: each key says which one it is. */}
         {commander && chatter.bubble && (
           <SpeechBubble
-            key={chatter.bubble.id}
+            key={`bubble-${chatter.bubble.id}`}
             commander={commander}
             bubble={chatter.bubble}
           />
         )}
 
-        {/* An order just played, at the edge of the side that played it
-            (theirs over the top bar, yours over your hand), so it never
-            hides the lanes it hits. */}
-        {played && (
-          <div
-            key={played.id}
-            data-testid="hp-played"
-            data-side={played.side}
-            className={`pointer-events-none absolute right-0 z-40 flex justify-end ${
-              played.side === "player" ? "bottom-0" : "top-0"
-            }`}
-          >
-            <div className="hp-played flex flex-col items-center gap-1">
-              <span
-                className={`${DISPLAY} rounded-md px-2 text-xs font-bold tracking-wide uppercase ${
-                  played.side === "player"
-                    ? "bg-[#1a1408]/90 text-[#ffc145]"
-                    : "bg-[#1a0808]/90 text-[#fca5a5]"
-                }`}
-              >
-                {played.side === "player" ? "You play" : "They play"}
-              </span>
-              <span className="block aspect-[3/4] w-24 shadow-[0_12px_30px_rgba(0,0,0,.7)] sm:w-28">
-                {isOrder(played.card.unit) && (
-                  <OrderCard
-                    order={played.card.unit}
-                    isEnemy={played.side === "enemy"}
-                    size="large"
-                    showRule
-                  />
-                )}
-              </span>
-            </div>
-          </div>
-        )}
-
         {banner && (
           <div
-            key={banner.id}
+            key={`banner-${banner.id}`}
             className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
           >
             <span
