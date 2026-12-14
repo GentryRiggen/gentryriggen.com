@@ -91,6 +91,13 @@ describe("the ranks", () => {
     });
   });
 
+  it("look a move ahead from General up, and only there (0.23.0)", () => {
+    const sharp = SHARPNESS.flatMap((s, rank) => (s.isSharp ? [rank] : []));
+    expect(sharp).toEqual([RANK.general, RANK.warlord]);
+    expect(sharpnessAt(RANK.warlord).label).toBe("Ruthless");
+    expect(sharpnessAt(RANK.colonel).label).not.toBe("Ruthless");
+  });
+
   it("know each rank's floor", () => {
     expect(floorOf(RANK.recruit)).toBe(RANK.recruit);
     expect(floorOf(RANK.corporal)).toBe(RANK.recruit);

@@ -43,6 +43,12 @@ export interface Commander {
    * handicap you can see on their hull bar. Never a hidden edge.
    */
   walkerHull: number;
+  /**
+   * Looks a move ahead (0.23.0, lib/hardpoint/battle/lookahead.ts): the
+   * four leaders, General Varga and Warlord Kessra. Ranked sets it by
+   * your rank instead (General up).
+   */
+  isSharp: boolean;
   /** The toughest of them (Kessra): a bigger entrance and a bigger blast. */
   isBoss: boolean;
   /** One of the four faction leaders (Practice only, 0.14.0). */
@@ -54,7 +60,8 @@ export interface Commander {
  * each is a lieutenant of a faction and plays a legal deck of it. Decks of
  * one faction differ by a card at most, so they differ by how sharply they
  * play (`noise`) and, for the first ones, a smaller Walker anyone can see;
- * Kessra plays as sharply as Varga, with a Flare traded for a Militia. Tuned with the faction matrix sim
+ * Kessra plays as sharply as Varga, with a Flare traded for a Militia;
+ * since 0.23.0 both look a move ahead. Tuned with the faction matrix sim
  * (lib/hardpoint/deck/__tests__/matrix.test.ts): the starters in the AI's
  * hands beat Brix most and Kessra least.
  */
@@ -69,6 +76,7 @@ export const COMMANDERS: readonly Commander[] = [
     noise: 3,
     walkerHull: 14,
     isBoss: false,
+    isSharp: false,
     isLeader: false,
   },
   {
@@ -81,6 +89,7 @@ export const COMMANDERS: readonly Commander[] = [
     noise: 3,
     walkerHull: 15,
     isBoss: false,
+    isSharp: false,
     isLeader: false,
   },
   {
@@ -93,6 +102,7 @@ export const COMMANDERS: readonly Commander[] = [
     noise: 0.9,
     walkerHull: 18,
     isBoss: false,
+    isSharp: false,
     isLeader: false,
   },
   {
@@ -105,6 +115,7 @@ export const COMMANDERS: readonly Commander[] = [
     noise: 0.4,
     walkerHull: 20,
     isBoss: false,
+    isSharp: false,
     isLeader: false,
   },
   {
@@ -117,6 +128,7 @@ export const COMMANDERS: readonly Commander[] = [
     noise: 0,
     walkerHull: 20,
     isBoss: false,
+    isSharp: true,
     isLeader: false,
   },
   {
@@ -132,6 +144,7 @@ export const COMMANDERS: readonly Commander[] = [
     noise: 0,
     walkerHull: 20,
     isBoss: true,
+    isSharp: true,
     isLeader: false,
   },
 ];
@@ -153,6 +166,7 @@ export const LEADERS: readonly Commander[] = [
     noise: 0,
     walkerHull: 20,
     isBoss: false,
+    isSharp: true,
     isLeader: true,
   },
   {
@@ -165,6 +179,7 @@ export const LEADERS: readonly Commander[] = [
     noise: 0,
     walkerHull: 20,
     isBoss: false,
+    isSharp: true,
     isLeader: true,
   },
   {
@@ -177,6 +192,7 @@ export const LEADERS: readonly Commander[] = [
     noise: 0,
     walkerHull: 20,
     isBoss: false,
+    isSharp: true,
     isLeader: true,
   },
   {
@@ -189,6 +205,7 @@ export const LEADERS: readonly Commander[] = [
     noise: 0,
     walkerHull: 20,
     isBoss: false,
+    isSharp: true,
     isLeader: true,
   },
 ];

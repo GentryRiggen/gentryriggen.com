@@ -67,7 +67,7 @@ interface Candidate {
  * How much a face-down guess weighs a unique card against a base one: few
  * decks carry the Arsenal's cards, and none below a Captain's opponent.
  */
-const ARSENAL_GUESS = 0.1;
+export const ARSENAL_GUESS = 0.1;
 
 /**
  * What a mech in the view could be: itself, or every unit of its cost in

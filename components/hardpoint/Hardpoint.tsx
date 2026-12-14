@@ -190,10 +190,10 @@ function activeFaction(save: SaveData): FactionId {
 function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
   const faction = activeFaction(save);
   const rank = save.career.ladders[faction].rank;
-  const { noise, walkerHull } = sharpnessAt(rank);
+  const { noise, isSharp, walkerHull } = sharpnessAt(rank);
   return {
     id: nextFoe(save.career, faction),
-    foe: { noise, walkerHull, clearance: parAt(rank) },
+    foe: { noise, isSharp, walkerHull, clearance: parAt(rank) },
   };
 }
 
