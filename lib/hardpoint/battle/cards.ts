@@ -212,7 +212,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Lancer",
     short: "Lancer",
     cost: 3,
-    atk: 4,
+    // 4 attack until 0.22.4: the Rattlers' Lancers punched through Brass's
+    // walls, so Brass couldn't hold them off at Clearance 2 (47%).
+    atk: 3,
     hull: 3,
     pattern: { ...LANE, ignoresGuard: true },
     ...PLAIN,
@@ -227,8 +229,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     cost: 4,
     // 1/3 in the first cut and 2/3 in 0.6.0: the sims had it the weakest
     // card by far, then still a drag on any deck. 4 attack since 0.14.0:
-    // drones are how Overwatch gets past Brass's walls.
-    atk: 4,
+    // drones are how Overwatch gets past Brass's walls. 5 since 0.22.4:
+    // Overwatch is meant to beat Brass, and at 4 it lost to it 62%.
+    atk: 5,
     hull: 4,
     pattern: DRONES,
     ...PLAIN,
@@ -244,7 +247,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     // 5, then 6 in 0.13.0 (a deck with two beat every other deck), and 5
     // again in 0.14.0: one Artillery in a Brass deck, no Siege to stack.
     cost: 5,
-    atk: 4,
+    // 4 attack until 0.22.4: it one-shot a Drone Bay, Overwatch's answer
+    // to Brass. At 3 a Brass deck carries two (the starter since 0.22.4).
+    atk: 3,
     hull: 6,
     pattern: { ...LANE, lanes: "any" },
     ...PLAIN,
@@ -273,9 +278,10 @@ export const UNITS: Record<UnitId, UnitDef> = {
     // 1/4 until 0.22.0. A pure wall now: its one attack was what let a
     // Clearance 1 Brass deck beat the Quiet two games in three (it pops
     // Decoys and finishes 2-hull Stalkers), and the extra hull keeps
-    // Brass level at Clearance 2.
+    // Brass level at Clearance 2. 5 hull since 0.22.4, so Overwatch's
+    // drones can break a wall (Overwatch counters Brass).
     atk: 0,
-    hull: 6,
+    hull: 5,
     pattern: LANE,
     ...PLAIN,
     value: 2.6,
@@ -334,7 +340,8 @@ export const UNITS: Record<UnitId, UnitDef> = {
     faction: "brass",
     name: "Cathedral",
     short: "Cathedral",
-    cost: 6,
+    // 6 in the design: Brass's leader deck lost to the Rattlers'.
+    cost: 5,
     atk: 2,
     hull: 10,
     pattern: LANE,
@@ -369,8 +376,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     short: "Wraith",
     cost: 4,
     // 4/3 in the design: with Fade hiding it again each turn, the Quiet's
-    // leader deck won 70% in the Arsenal matrix.
-    atk: 3,
+    // leader deck won 70% in the Arsenal matrix. 2 since 0.22.4: at 3
+    // the Quiet's leader deck beat the Rattlers', who are meant to win.
+    atk: 2,
     hull: 2,
     pattern: LANE,
     ...PLAIN,
@@ -385,7 +393,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     faction: "overwatch",
     name: "Hunter-Killer",
     short: "Hunter",
-    cost: 3,
+    // 3 until 0.22.4: Overwatch's leader deck beat the Rattlers' 62%, an
+    // even pairing.
+    cost: 4,
     // 3/2 in the design: it picked off revealed Rattlers and Brass with
     // nothing hitting back (Overwatch's leader deck won 64% against them).
     atk: 2,

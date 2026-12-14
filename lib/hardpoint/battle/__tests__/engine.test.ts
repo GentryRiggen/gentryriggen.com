@@ -251,7 +251,7 @@ describe("bombard", () => {
   it("hits the Walker for the mech's attack and can win", () => {
     const s = battle({ 0: mech("lancer") });
     const r = apply(s, { type: "attack", from: 0, target: { kind: "walker" } });
-    expect(r.state.sides.enemy.walker).toBe(16);
+    expect(r.state.sides.enemy.walker).toBe(17);
     s.sides.enemy.walker = 3;
     const win = apply(s, {
       type: "attack",

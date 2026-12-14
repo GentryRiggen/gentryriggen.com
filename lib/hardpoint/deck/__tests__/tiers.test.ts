@@ -1,7 +1,12 @@
 import { CARD_IDS, costOf } from "../../battle/cards";
 import { FACTION_IDS } from "../../battle/factions";
 import type { CardId } from "../../battle/types";
-import { COMMANDER_DECKS, STARTER_BY_FACTION, copies } from "../presets";
+import {
+  COMMANDER_DECKS,
+  STARTER_BY_FACTION,
+  copies,
+  swapCard,
+} from "../presets";
 import {
   CARD_TIERS,
   CLEARANCE_CAPS,
@@ -64,8 +69,15 @@ describe("card tiers", () => {
 
   it("trims a commander's deck to the starter at par C1, never above it", () => {
     for (const f of FACTION_IDS) {
+      // The Rattlers' starter gave up a Lancer (0.22.4), but a trim gives
+      // up a Neutral heavy card first: their commanders keep both Lancers.
+      const starter =
+        f === "rattlers"
+          ? swapCard(STARTER_BY_FACTION[f].cards, "brawler", "lancer")
+          : STARTER_BY_FACTION[f].cards;
+      expect(clearanceNeeded(fitDeck(COMMANDER_DECKS[f], f, 1))).toBe(1);
       expect(sorted(fitDeck(COMMANDER_DECKS[f], f, 1))).toEqual(
-        sorted(STARTER_BY_FACTION[f].cards)
+        sorted(starter)
       );
       expect(fitDeck(COMMANDER_DECKS[f], f, 2)).toEqual([
         ...COMMANDER_DECKS[f],

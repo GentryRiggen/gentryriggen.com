@@ -156,7 +156,7 @@ describe("Battle: reading the board", () => {
     );
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Brawler or a Lancer or a Hunter-Killer."
+      "Cloaked: a Brawler or a Lancer."
     );
   });
 
