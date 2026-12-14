@@ -1,5 +1,5 @@
 import { EXPRESSIONS } from "@/lib/hardpoint/commander/chatter";
-import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
+import { OPPONENTS } from "@/lib/hardpoint/commander/commanders";
 import { DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_TILE } from "./Portrait";
 
@@ -31,7 +31,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
             </span>
           ))}
         </div>
-        {COMMANDERS.map((c) => (
+        {OPPONENTS.map((c) => (
           <div key={c.id} className="flex items-center gap-1.5">
             <span
               className={`${DISPLAY} w-[4.2rem] shrink-0 text-xs leading-tight font-bold text-[#e6edf0]`}
@@ -51,7 +51,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
           </div>
         ))}
         <div className="mt-2 grid grid-cols-3 gap-2">
-          {COMMANDERS.map((c) => (
+          {OPPONENTS.map((c) => (
             <span
               key={c.id}
               className={`block aspect-square overflow-hidden rounded-2xl ring-2 ring-[#d97706] ${PORTRAIT_TILE[c.id]}`}

@@ -3,7 +3,10 @@ import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 
 /**
  * The commanders and the four faction leaders as flat SVG busts in the icon's style: dark #1a2028
- * silhouettes, gunmetal face plates, steel trim and one glowing accent each.
+ * silhouettes, gunmetal face plates, steel trim and one glowing accent each
+ * (each lieutenant's accent in their faction's colour). The leaders (0.14.0)
+ * wear their faction's whole palette: Brass oxblood and brass, Rattler rust
+ * and chrome, Quiet slate and teal, Overwatch white and signal blue.
  * Shared parts (eyes, mouth, the slump and sparks of defeat) take the
  * expression; each commander only draws their own helmet and kit.
  */
@@ -20,12 +23,12 @@ interface Accent {
 }
 
 const ACCENT: Record<CommanderId, Accent> = {
-  brix: { fill: "fill-[#f59e0b]", stroke: "stroke-[#f59e0b]" },
+  brix: { fill: "fill-[#f97316]", stroke: "stroke-[#f97316]" },
   okoro: { fill: "fill-[#2dd4bf]", stroke: "stroke-[#2dd4bf]" },
-  rook: { fill: "fill-[#7dd3fc]", stroke: "stroke-[#7dd3fc]" },
-  harrow: { fill: "fill-[#a3e635]", stroke: "stroke-[#a3e635]" },
-  varga: { fill: "fill-[#fb923c]", stroke: "stroke-[#fb923c]" },
-  kessra: { fill: "fill-[#a5f3fc]", stroke: "stroke-[#a5f3fc]" },
+  rook: { fill: "fill-[#e8c872]", stroke: "stroke-[#e8c872]" },
+  harrow: { fill: "fill-[#60a5fa]", stroke: "stroke-[#60a5fa]" },
+  varga: { fill: "fill-[#f59e0b]", stroke: "stroke-[#f59e0b]" },
+  kessra: { fill: "fill-[#e8c872]", stroke: "stroke-[#e8c872]" },
   vane: { fill: "fill-[#e8c872]", stroke: "stroke-[#e8c872]" },
   rattle: { fill: "fill-[#f97316]", stroke: "stroke-[#f97316]" },
   wren: { fill: "fill-[#5eead4]", stroke: "stroke-[#5eead4]" },
@@ -43,14 +46,14 @@ export const PORTRAIT_FILL =
 export const PORTRAIT_TILE: Record<CommanderId, string> = {
   brix: "bg-gradient-to-b from-[#f5efe2] to-[#cdbf9f]",
   okoro: "bg-gradient-to-b from-[#e6f4f1] to-[#a9c6c0]",
-  rook: "bg-gradient-to-b from-[#eef5fa] to-[#b4c6d3]",
+  rook: "bg-gradient-to-b from-[#f2ece0] to-[#bfae92]",
   harrow: "bg-gradient-to-b from-[#eef3e4] to-[#b3c09a]",
   varga: "bg-gradient-to-b from-[#f8ece2] to-[#d4b49a]",
   kessra: "bg-gradient-to-b from-[#f3e3e6] to-[#b98a92]",
-  vane: "bg-gradient-to-b from-[#f1e4d6] to-[#b98577]",
-  rattle: "bg-gradient-to-b from-[#f6e6dc] to-[#cf9f86]",
-  wren: "bg-gradient-to-b from-[#e2ecea] to-[#93aaa6]",
-  pell: "bg-gradient-to-b from-[#eaf1f8] to-[#a8bdd3]",
+  vane: "bg-gradient-to-b from-[#efe2cc] to-[#b38f6a]",
+  rattle: "bg-gradient-to-b from-[#f3e0d2] to-[#c9906f]",
+  wren: "bg-gradient-to-b from-[#cfdcda] to-[#7d9894]",
+  pell: "bg-gradient-to-b from-[#c8d6e4] to-[#7e96b0]",
 };
 
 interface EyeProps {
@@ -756,57 +759,80 @@ function kessra({ expression, accent }: ArtProps): Drawn {
   };
 }
 
+/** Brass: a deep oxblood plate, brass trim and its highlight. */
+const OXBLOOD = "fill-[#6e1f2b]";
+const OXBLOOD_DARK = "fill-[#3d0e16]";
+const BRASS = "fill-[#c9a24a]";
+const BRASS_LIT = "fill-[#efd38a]";
+/** Rattlers: rust, its shade and chrome. */
+const RUST = "fill-[#a8401a]";
+const RUST_DARK = "fill-[#6b2610]";
+const RUST_LIT = "fill-[#d0622b]";
+const CHROME = "fill-[#d3d8dc]";
+/** The Quiet: slate in three facets. */
+const SLATE = "fill-[#2b383e]";
+const SLATE_LIT = "fill-[#4b5d65]";
+const SLATE_DARK = "fill-[#161e22]";
+/** Overwatch: institutional white, its shade, navy. */
+const WHITE = "fill-[#e4eaf0]";
+const WHITE_SHADE = "fill-[#a3b1c1]";
+const NAVY = "fill-[#1a2433]";
+
 /**
- * Marshal Vane (Brass Legion leader, a placeholder for the art pass): a
- * tall plumed helm, brass trim, a monocle and epaulettes.
+ * Marshal Vane (Brass Legion leader): an arrogant old-money marshal. A
+ * plumed heraldic close helm in oxblood with a brass crest and brow band,
+ * a monocle on a chain, a brass gorget, fringed epaulettes and medals.
  */
 function vane({ expression, accent }: ArtProps): Drawn {
   return {
     bust: (
       <>
         <path
-          d="M0 64 V52 Q2 46 14 45 H50 Q62 46 64 52 V64 Z"
-          className={DARK}
+          d="M0 64 V53 Q2 46 14 45 H50 Q62 46 64 53 V64 Z"
+          className={OXBLOOD}
         />
-        <rect
-          x={0}
-          y={45}
-          width={16}
-          height={6}
-          rx={2}
-          className={accent.fill}
-        />
-        <rect
-          x={48}
-          y={45}
-          width={16}
-          height={6}
-          rx={2}
-          className={accent.fill}
-        />
-        <rect x={24} y={40} width={16} height={6} className={GUNMETAL} />
-        <path d="M32 48 V64" strokeWidth={1.5} className={accent.stroke} />
-        <circle cx={27} cy={54} r={1.6} className={accent.fill} />
-        <circle cx={27} cy={59} r={1.6} className={accent.fill} />
+        <path d="M24 45 L32 64 L40 45 Z" className={OXBLOOD_DARK} />
+        <path d="M46 46 L50 47 L22 64 H16 Z" className={BRASS} />
+        <path d="M1 47 Q8 43 17 45 L16 50 H2 Z" className={BRASS} />
+        <path d="M63 47 Q56 43 47 45 L48 50 H62 Z" className={BRASS} />
+        <g strokeWidth={1} className="stroke-[#c9a24a]">
+          <path d="M4 50 V54 M7 50 V55 M10 50 V55 M13 50 V54" />
+          <path d="M51 50 V54 M54 50 V55 M57 50 V55 M60 50 V54" />
+        </g>
+        <rect x={16} y={51} width={3} height={2.4} className="fill-[#a32638]" />
+        <rect x={21} y={51.6} width={3} height={2.4} className={BRASS_LIT} />
+        <circle cx={17.5} cy={55.6} r={1.7} className={BRASS} />
+        <circle cx={22.5} cy={56.2} r={1.7} className={BRASS_LIT} />
+        <path d="M22 41 H42 L40 47 Q32 50 24 47 Z" className={BRASS} />
+        <path d="M24 43.5 H40" strokeWidth={0.8} className="stroke-[#efd38a]" />
       </>
     ),
     head: (
       <>
-        <path d="M32 0 Q40 2 40 9 Q35 5 32 6 Z" className="fill-[#a32638]" />
         <path
-          d="M20 8 H44 L46 40 Q46 44 41 44 H23 Q18 44 18 40 Z"
-          className={DARK}
+          d="M31 6 Q33 -5 50 -3 Q56 -2 58 6 Q53 2 48 4 Q50 7 47 10 Q43 4 38 6 Q35 5 31 6 Z"
+          className="fill-[#a32638]"
         />
-        <rect x={18} y={10} width={28} height={2} className={accent.fill} />
-        <rect
-          x={21}
-          y={16}
-          width={22}
-          height={24}
-          rx={2}
-          className={GUNMETAL}
+        <path
+          d="M34 3 Q40 -2 50 0"
+          strokeWidth={0.8}
+          className="fill-none stroke-[#d9475a]"
         />
-        <rect x={21} y={21} width={22} height={7} className={VOID} />
+        <path
+          d="M19 13 Q19 3 32 3 Q45 3 45 13 V38 Q45 44 39 44 H25 Q19 44 19 38 Z"
+          className={OXBLOOD}
+        />
+        <path
+          d="M19 13 Q19 3 32 3 V44 H25 Q19 44 19 38 Z"
+          className="fill-[#8f2e3c]"
+        />
+        <rect x={30.8} y={2.6} width={2.4} height={11} className={BRASS} />
+        <rect x={19} y={13} width={26} height={2.6} className={BRASS} />
+        <path
+          d="M22 17 H42 V35 Q42 40 37 41 H27 Q22 40 22 35 Z"
+          className="fill-[#241417]"
+        />
+        <rect x={22} y={21} width={20} height={7} className={VOID} />
         <Eyes
           x={32}
           y={24.5}
@@ -818,12 +844,22 @@ function vane({ expression, accent }: ArtProps): Drawn {
         <circle
           cx={37.5}
           cy={24.5}
-          r={4.2}
-          strokeWidth={1}
+          r={4.3}
+          strokeWidth={1.2}
           className={`fill-none ${accent.stroke}`}
         />
-        <path d="M41.5 26 L44 36" strokeWidth={0.6} className={accent.stroke} />
-        <Mouth x={32} y={35} w={9} expression={expression} />
+        <path
+          d="M41.6 26 Q45 31 43.5 38"
+          strokeWidth={0.6}
+          strokeDasharray="1 0.8"
+          className={`fill-none ${accent.stroke}`}
+        />
+        <g strokeWidth={0.9} className="stroke-[#c9a24a]/80">
+          <path d="M23.5 31 H26 M23.5 33 H26 M38 31 H40.5 M38 33 H40.5" />
+        </g>
+        <circle cx={20.6} cy={30} r={0.9} className={BRASS_LIT} />
+        <circle cx={43.4} cy={30} r={0.9} className={BRASS_LIT} />
+        <Mouth x={32} y={35.5} w={9} expression={expression} />
         {expression === "defeated" && <Crack d="M26 17 l3 5 l-2 4 l3 5" />}
       </>
     ),
@@ -831,45 +867,94 @@ function vane({ expression, accent }: ArtProps): Drawn {
 }
 
 /**
- * Boss Rattle (Red Rattlers leader, a placeholder): a rust bucket helm
- * with a spiked crest, a jagged grin and a chain.
+ * Boss Rattle (Red Rattlers leader): a gleeful show-off. A rust hot-rod
+ * helm with painted flames, chrome goggles pushed up, hazard-striped
+ * shoulder pads, exhaust stacks over the shoulders and a chrome chain.
  */
 function rattle({ expression, accent }: ArtProps): Drawn {
   return {
     bust: (
       <>
+        <g transform="rotate(-14 8 46)">
+          <rect x={6} y={31} width={4} height={16} className="fill-[#80888f]" />
+          <rect x={6} y={31} width={1.4} height={16} className={CHROME} />
+          <rect
+            x={5.4}
+            y={30}
+            width={5.2}
+            height={2.4}
+            className="fill-[#1d1815]"
+          />
+        </g>
+        <g transform="rotate(14 56 46)">
+          <rect
+            x={54}
+            y={31}
+            width={4}
+            height={16}
+            className="fill-[#80888f]"
+          />
+          <rect x={54} y={31} width={1.4} height={16} className={CHROME} />
+          <rect
+            x={53.4}
+            y={30}
+            width={5.2}
+            height={2.4}
+            className="fill-[#1d1815]"
+          />
+        </g>
         <path
           d="M0 64 V55 Q3 46 15 44 H49 Q61 46 64 55 V64 Z"
-          className={DARK}
+          className="fill-[#1d1815]"
         />
+        <path d="M0 53 Q2 45 14 44 L18 52 L4 59 Z" className={RUST} />
+        <path d="M64 53 Q62 45 50 44 L46 52 L60 59 Z" className={RUST} />
+        <g className="fill-[#1d1815]">
+          <path d="M5 49 l3 -3 h2 l-3 3 z M10 50 l3 -3 h2 l-3 3 z" />
+          <path d="M59 49 l-3 -3 h-2 l3 3 z M54 50 l-3 -3 h-2 l3 3 z" />
+        </g>
         <path
-          d="M10 50 Q32 62 54 50"
+          d="M15 52 Q32 63 49 52"
           strokeWidth={2}
-          strokeDasharray="3 2"
-          className={`fill-none ${accent.stroke}`}
+          strokeDasharray="2.6 1.4"
+          className="fill-none stroke-[#d3d8dc]"
         />
-        <rect x={23} y={38} width={18} height={8} className={GUNMETAL} />
+        <rect x={23} y={38} width={18} height={8} className="fill-[#352c27]" />
       </>
     ),
     head: (
       <>
         <path
-          d="M24 8 L27 0 L30 8 L33 -1 L36 8 L39 1 L41 8 Z"
+          d="M19 11 Q20 3 25 0 Q25 5 28 7 Q29 1 34 -1 Q32 4 35 7 Q38 2 43 2 Q40 6 45 11 Z"
           className={accent.fill}
         />
         <path
-          d="M16 8 H48 L50 38 Q50 44 44 44 H20 Q14 44 14 38 Z"
-          className={DARK}
+          d="M23 11 Q25 6 27 5 Q27 8 29 9 M34 9 Q35 5 38 5"
+          strokeWidth={1}
+          className="fill-none stroke-[#ffc46b]"
         />
+        <path
+          d="M15 10 H49 L51 37 Q51 44 44 44 H20 Q13 44 13 37 Z"
+          className={RUST}
+        />
+        <path d="M15 10 H49 L49.3 14 H14.7 Z" className={RUST_LIT} />
+        <path d="M46 14 H49.3 L51 37 Q51 44 46 44 Z" className={RUST_DARK} />
         <rect
-          x={18}
-          y={13}
-          width={28}
-          height={27}
-          rx={3}
-          className={GUNMETAL}
+          x={14}
+          y={11.5}
+          width={36}
+          height={2}
+          className="fill-[#1d1815]"
         />
-        <path d="M18 22 H46 V27 H18 Z" className={VOID} />
+        <circle cx={25} cy={12.5} r={4} className={CHROME} />
+        <circle cx={39} cy={12.5} r={4} className={CHROME} />
+        <circle cx={25} cy={12.5} r={2.6} className={accent.fill} />
+        <circle cx={39} cy={12.5} r={2.6} className={accent.fill} />
+        <path
+          d="M18 18 H46 V37 Q46 41 42 41 H22 Q18 41 18 37 Z"
+          className="fill-[#1d1815]"
+        />
+        <rect x={18} y={21} width={28} height={7} className={VOID} />
         <Eyes
           x={32}
           y={24.5}
@@ -878,17 +963,19 @@ function rattle({ expression, accent }: ArtProps): Drawn {
           expression={expression}
           accent={accent}
         />
-        <Mouth x={32} y={35} w={12} expression={expression} />
-        <path d="M44 14 l-4 4" strokeWidth={1} className="stroke-[#cbd5e1]" />
-        {expression === "defeated" && <Crack d="M24 15 l3 5 l-2 4 l3 4" />}
+        <Mouth x={32} y={34.5} w={13} expression={expression} />
+        <path d="M43 30 l-3 4" strokeWidth={0.9} className="stroke-[#d3d8dc]" />
+        <circle cx={16} cy={39} r={0.9} className={CHROME} />
+        <circle cx={48} cy={39} r={0.9} className={CHROME} />
+        {expression === "defeated" && <Crack d="M24 18 l3 5 l-2 4 l3 4" />}
       </>
     ),
   };
 }
 
 /**
- * Wren (the Quiet's leader, a placeholder): a deep soft hood, a narrow
- * visor in the shadow, a scarf over the mouth.
+ * Wren (the Quiet's leader): humble and eerily calm. A deep slate hood
+ * round a smooth faceless mask, a high faceted collar, and one teal line.
  */
 function wren({ expression, accent }: ArtProps): Drawn {
   return {
@@ -896,26 +983,28 @@ function wren({ expression, accent }: ArtProps): Drawn {
       <>
         <path
           d="M2 64 V57 Q6 48 18 46 H46 Q58 48 62 57 V64 Z"
-          className={DARK}
+          className={SLATE}
         />
-        <path d="M20 46 Q32 54 44 46 V42 H20 Z" className={GUNMETAL} />
-        <circle cx={32} cy={56} r={1.4} className={accent.fill} />
+        <path d="M2 64 V57 Q6 48 18 46 H32 V64 Z" className={SLATE_LIT} />
+        <path d="M19 47 L24 38 H40 L45 47 L32 53 Z" className={SLATE_DARK} />
+        <path d="M32 53 V64" strokeWidth={0.9} className={accent.stroke} />
       </>
     ),
     head: (
       <>
         <path
-          d="M32 2 Q50 4 50 24 L48 44 H16 L14 24 Q14 4 32 2 Z"
-          className={DARK}
+          d="M32 1 Q51 3 51 24 L48 45 H16 L13 24 Q13 3 32 1 Z"
+          className="fill-[#1b2428]"
         />
-        <path d="M21 14 Q32 10 43 14 V40 H21 Z" className={VOID} />
-        <rect
-          x={23}
-          y={18}
-          width={18}
-          height={18}
-          rx={4}
-          className={GUNMETAL}
+        <path d="M32 1 Q13 3 13 24 L16 45 H32 Z" className={SLATE} />
+        <path d="M20 12 Q32 6 44 12 V43 H20 Z" className="fill-[#0b1013]" />
+        <path
+          d="M24 15 Q32 11 40 15 V33 Q40 39 32 41 Q24 39 24 33 Z"
+          className={SLATE_LIT}
+        />
+        <path
+          d="M32 12 Q36 12.6 40 15 V33 Q40 39 32 41 Z"
+          className="fill-[#3e4f56]"
         />
         <Eyes
           x={32}
@@ -925,16 +1014,28 @@ function wren({ expression, accent }: ArtProps): Drawn {
           expression={expression}
           accent={accent}
         />
-        <path d="M22 31 Q32 35 42 31 V40 H22 Z" className="fill-[#475569]" />
-        {expression === "defeated" && <Crack d="M27 18 l3 4 l-2 3 l3 3" />}
+        <Mouth
+          x={32}
+          y={33.5}
+          w={7}
+          expression={expression}
+          tone="stroke-[#1b2428]"
+        />
+        <path
+          d="M20 12 Q32 6 44 12"
+          strokeWidth={0.7}
+          className={`fill-none ${accent.stroke}`}
+        />
+        {expression === "defeated" && <Crack d="M27 16 l3 4 l-2 3 l3 3" />}
       </>
     ),
   };
 }
 
 /**
- * Director Pell (Overwatch leader, a placeholder): a headset with an
- * antenna, one big camera lens over the right eye.
+ * Director Pell (Overwatch leader): a paranoid surveillance chief. A white
+ * helm with twin antennae, a lens cluster over one eye, a headset, a
+ * camera watching from his shoulder, a navy collar and an amber pass.
  */
 function pell({ expression, accent }: ArtProps): Drawn {
   return {
@@ -942,34 +1043,52 @@ function pell({ expression, accent }: ArtProps): Drawn {
       <>
         <path
           d="M0 64 V53 Q2 46 13 45 H51 Q62 46 64 53 V64 Z"
-          className={DARK}
+          className={WHITE}
         />
-        <path d="M24 45 L32 58 L40 45 Z" className={PALE} />
-        <path d="M30.5 47 H33.5 L33 58 H31 Z" className={accent.fill} />
+        <path d="M0 64 V53 Q2 46 13 45 H20 L26 64 Z" className={WHITE_SHADE} />
+        <path d="M23 45 L32 57 L41 45 Z" className="fill-[#1e3a5f]" />
+        <path
+          d="M30.5 47 H33.5 L34 58 L32 60.5 L30 58 Z"
+          className={accent.fill}
+        />
+        <rect
+          x={43}
+          y={52}
+          width={7}
+          height={5}
+          rx={0.6}
+          className="fill-[#f59e0b]"
+        />
+        <rect x={44.2} y={54.6} width={4.6} height={0.9} className={NAVY} />
+        <rect
+          x={3}
+          y={41}
+          width={10}
+          height={6}
+          rx={1}
+          className="fill-[#3a4757]"
+        />
+        <circle cx={3.5} cy={44} r={2.3} className="fill-[#0c1520]" />
+        <circle cx={3.5} cy={44} r={0.9} className="fill-[#f59e0b]" />
         <rect x={22} y={39} width={20} height={6} className={GUNMETAL} />
       </>
     ),
     head: (
       <>
         <path
-          d="M17 10 Q17 4 32 4 Q47 4 47 10 V39 Q47 44 42 44 H22 Q17 44 17 39 Z"
-          className={DARK}
+          d="M22 6 L19 -2 M43 6 L47 -2"
+          strokeWidth={1}
+          className="stroke-[#3a4757]"
         />
+        <circle cx={19} cy={-2} r={1.3} className="fill-[#f59e0b]" />
+        <circle cx={47} cy={-2} r={1.3} className={accent.fill} />
         <path
-          d="M14 10 Q32 -4 50 10"
-          strokeWidth={2}
-          className="fill-none stroke-[#64748b]"
+          d="M17 12 Q17 4 32 4 Q47 4 47 12 V39 Q47 44 42 44 H22 Q17 44 17 39 Z"
+          className={WHITE}
         />
-        <path d="M50 10 V2" strokeWidth={1.2} className="stroke-[#64748b]" />
-        <circle cx={50} cy={2} r={1.6} className={accent.fill} />
-        <rect
-          x={20}
-          y={14}
-          width={24}
-          height={26}
-          rx={3}
-          className={GUNMETAL}
-        />
+        <path d="M43 12 H47 V39 Q47 44 42 44 H40 Z" className={WHITE_SHADE} />
+        <rect x={17} y={12.5} width={30} height={1.8} className={accent.fill} />
+        <rect x={20} y={16} width={24} height={24} rx={3} className={NAVY} />
         <rect x={20} y={20} width={24} height={8} className={VOID} />
         <Eyes
           x={32}
@@ -983,10 +1102,26 @@ function pell({ expression, accent }: ArtProps): Drawn {
           cx={38}
           cy={24}
           r={5.5}
-          strokeWidth={1.6}
-          className={`fill-none ${accent.stroke}`}
+          strokeWidth={1.8}
+          className="fill-none stroke-[#3a4757]"
         />
-        <rect x={12} y={18} width={6} height={12} rx={2} className={GUNMETAL} />
+        <circle cx={46} cy={18.5} r={2.3} className="fill-[#0c1520]" />
+        <circle cx={46} cy={18.5} r={0.9} className="fill-[#f59e0b]" />
+        <circle cx={46.6} cy={24.5} r={1.6} className="fill-[#0c1520]" />
+        <circle cx={46.6} cy={24.5} r={0.6} className={accent.fill} />
+        <rect
+          x={12}
+          y={18}
+          width={6}
+          height={12}
+          rx={2}
+          className="fill-[#3a4757]"
+        />
+        <path
+          d="M15 30 Q16 37 24 37"
+          strokeWidth={1}
+          className="fill-none stroke-[#3a4757]"
+        />
         <Mouth x={32} y={35} w={8} expression={expression} />
         {expression === "defeated" && <Crack d="M35 19 l2 5 l-3 3 l3 4" />}
       </>
