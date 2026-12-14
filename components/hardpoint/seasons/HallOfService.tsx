@@ -54,6 +54,7 @@ function Peak({ faction, peak, final, marks = 0, testId }: PeakProps) {
         >
           <FactionEmblem faction={faction} className="size-3" />
           {FACTIONS[faction].short}
+          {marks > 0 && <PrestigeMark marks={marks} size="small" />}
         </span>
         <span className={`${DISPLAY} text-lg font-black text-[#e6edf0]`}>
           {rankName(peak)}
@@ -64,7 +65,6 @@ function Peak({ faction, peak, final, marks = 0, testId }: PeakProps) {
           </span>
         )}
       </span>
-      {marks > 0 && <PrestigeMark marks={marks} />}
     </li>
   );
 }
@@ -139,7 +139,12 @@ export default function HallOfService({
                   {seasons.marks[f] > 0 ? (
                     <PrestigeMark marks={seasons.marks[f]} />
                   ) : (
-                    <span className="text-xs text-[#e6edf0]/50">None yet</span>
+                    <span
+                      aria-label="No marks yet"
+                      className="text-sm text-[#e6edf0]/40"
+                    >
+                      —
+                    </span>
                   )}
                 </li>
               );
