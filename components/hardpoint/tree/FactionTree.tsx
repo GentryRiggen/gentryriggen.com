@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId, UnitId } from "@/lib/hardpoint/battle/types";
 import { leaderOf } from "@/lib/hardpoint/commander/commanders";
@@ -51,6 +51,10 @@ interface FactionTreeProps {
     id: ColourItem["id"] | null
   ) => void;
   onBack: () => void;
+  /** The prestige Colours row (0.21.0), under the Colours. */
+  prestigeRow?: ReactNode;
+  /** What your cards wear, prestige included (0.21.0); the tree's by default. */
+  look?: string;
 }
 
 /** The mech each faction shows its paint on. */
@@ -127,6 +131,8 @@ export default function FactionTree({
   onBuy,
   onEquip,
   onBack,
+  prestigeRow,
+  look,
 }: FactionTreeProps) {
   const [pending, setPending] = useState<TreeItemId | null>(null);
   const tree = trees[faction];
@@ -277,7 +283,7 @@ export default function FactionTree({
             data-testid="hp-tree-showcase"
             data-paint={tree.equipped.paint ?? "standard"}
             data-trim={tree.equipped.trim ?? "standard"}
-            className={`relative block h-40 w-28 ${colourClass(tree.equipped)}`}
+            className={`relative block h-40 w-28 ${look ?? colourClass(tree.equipped)}`}
           >
             <MechCard unit={SHOWCASE[faction]} size="large" owner={null} />
           </span>
@@ -434,6 +440,8 @@ export default function FactionTree({
             })}
           </ul>
         </section>
+
+        {prestigeRow}
 
         {/* Still to come */}
         <section className="flex flex-col gap-2">

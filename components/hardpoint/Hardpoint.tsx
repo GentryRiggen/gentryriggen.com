@@ -16,6 +16,7 @@ import type {
   Side,
 } from "@/lib/hardpoint/battle/types";
 import { introLine, type Trigger } from "@/lib/hardpoint/commander/chatter";
+import { peerLine } from "@/lib/hardpoint/commander/peerLines";
 import {
   type CommanderId,
   commanderById,
@@ -64,6 +65,21 @@ import {
   type SaveData,
   withFirstFaction,
 } from "@/lib/hardpoint/save";
+import { hardpointNow, setHardpointNow } from "@/lib/hardpoint/seasons/clock";
+import {
+  type PrestigeId,
+  type PrestigeKind,
+  buyPrestige,
+  wearPrestige,
+} from "@/lib/hardpoint/seasons/prestige";
+import {
+  type SeasonState,
+  daysLeft,
+  markSeen,
+  notePeak,
+  seasonStartMs,
+  unseenSeason,
+} from "@/lib/hardpoint/seasons/seasons";
 import type { ColourId, ColourKind } from "@/lib/hardpoint/tree/catalog";
 import {
   type TreeItemId,
@@ -92,8 +108,15 @@ import RankResult from "./ranked/RankResult";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import FactionTree from "./tree/FactionTree";
+import PrestigeColours from "./seasons/PrestigeColours";
+import { lookClass } from "./seasons/prestigeLooks";
+import SeasonEnd from "./seasons/SeasonEnd";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
-import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
+import {
+  catchUpHardpointSeason,
+  currentHardpointSave,
+  useHardpointSave,
+} from "./useHardpointSave";
 
 /**
  * The card gallery (dev and e2e only, opened from the test hooks): its own
@@ -254,6 +277,10 @@ export default function Hardpoint() {
 
   const match = save.match;
   const isInBattle = screen === "battle" && match !== null;
+  /** Off the battle and its result card: where the end scenes may show. */
+  const isOffBattle = screen !== "battle" && screen !== "result";
+  /** A season that ended and hasn't had its scene yet. */
+  const unseen = unseenSeason(save.seasons);
   const isEntranceShown = isInBattle && isEntranceOn;
   /** The guide opens by itself once, over the first battle (after the entrance). */
   const isHowToShown =
@@ -350,13 +377,60 @@ export default function Hardpoint() {
   const handleEquip = useCallback(
     (faction: FactionId, kind: ColourKind, id: ColourId | null) => {
       const current = currentHardpointSave();
+      // A tree Colour worn takes off the prestige one of its kind.
+      const prestige =
+        id !== null && (kind === "paint" || kind === "trim")
+          ? wearPrestige(current.prestige, faction, kind, null)
+          : current.prestige;
       commit({
         ...current,
         trees: equipColour(current.trees, faction, kind, id),
+        prestige,
       });
     },
     [commit]
   );
+
+  /** Spends Scrap on a prestige Colour (refused when it can't be bought). */
+  const handleBuyPrestige = useCallback(
+    (faction: FactionId, id: PrestigeId) => {
+      const current = currentHardpointSave();
+      const bought = buyPrestige(
+        current.career,
+        current.trees,
+        current.seasons.marks,
+        current.prestige,
+        faction,
+        id
+      );
+      if (bought) commit({ ...current, ...bought });
+    },
+    [commit]
+  );
+
+  /** Wears a prestige Colour over the tree's (or takes it off). */
+  const handleWearPrestige = useCallback(
+    (faction: FactionId, kind: PrestigeKind, id: PrestigeId | null) => {
+      const current = currentHardpointSave();
+      const prestige = wearPrestige(current.prestige, faction, kind, id);
+      if (prestige === current.prestige) return;
+      commit({
+        ...current,
+        prestige,
+        trees:
+          id === null
+            ? current.trees
+            : equipColour(current.trees, faction, kind, null),
+      });
+    },
+    [commit]
+  );
+
+  /** The season-end scene is done: it never shows again. */
+  const handleSeasonSeen = useCallback(() => {
+    const current = currentHardpointSave();
+    commit({ ...current, seasons: markSeen(current.seasons) });
+  }, [commit]);
 
   const handleSaveDeck = useCallback(
     (deck: DeckSlot) => {
@@ -652,6 +726,7 @@ export default function Hardpoint() {
           const rank = clampRank(patch.rank ?? ladder.rank);
           commit({
             ...current,
+            seasons: notePeak(current.seasons, f, rank),
             career: {
               ...current.career,
               ladders: {
@@ -665,6 +740,26 @@ export default function Hardpoint() {
               },
             },
           });
+        },
+        /**
+         * Sets the season clock to `ms` (it keeps ticking from there) and
+         * applies a season that has ended.
+         */
+        setNow: (ms: number) => {
+          setHardpointNow(ms);
+          catchUpHardpointSeason();
+        },
+        /** Jumps the clock to the next season's first hour: the season ends. */
+        endSeason: () => {
+          const { current } = currentHardpointSave().seasons;
+          setHardpointNow(seasonStartMs(current + 1) + 60 * 60 * 1000);
+          catchUpHardpointSeason();
+          return currentHardpointSave().seasons;
+        },
+        /** Changes the season state (marks, the Hall...). */
+        setSeasons: (patch: Partial<SeasonState>) => {
+          const current = currentHardpointSave();
+          commit({ ...current, seasons: { ...current.seasons, ...patch } });
         },
         /** Changes your career (unlocked factions, the bag...). */
         setCareer: (patch: Partial<Career>) => {
@@ -768,6 +863,15 @@ export default function Hardpoint() {
                 ? save.trees[match.battle.sides.player.faction].equipped
                 : null
             }
+            look={
+              match.battle.sides.player.faction
+                ? lookClass(
+                    save.trees[match.battle.sides.player.faction].equipped,
+                    save.prestige[match.battle.sides.player.faction].worn
+                  )
+                : undefined
+            }
+            marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
               isDrill
                 ? "Back to training"
@@ -790,7 +894,11 @@ export default function Hardpoint() {
               line={
                 isDrill
                   ? drillTaunt(drillIndex, faction)
-                  : introLine(commander, match.battle.seed)
+                  : (peerLine(
+                      commander.id,
+                      save.seasons.marks[faction],
+                      match.battle.seed
+                    ) ?? introLine(commander, match.battle.seed))
               }
               drillTitle={isDrill ? drillTitle(drillIndex) : undefined}
               onBack={isDrill ? handleDrillBack : undefined}
@@ -879,17 +987,18 @@ export default function Hardpoint() {
             onEditDecks={() => openDecks("ranked")}
             trees={save.trees}
             onOpenTree={(faction) => openTree(faction, "ranked")}
+            seasons={save.seasons}
+            daysLeft={daysLeft(save.seasons.current, hardpointNow())}
             onBack={() => setScreen("title")}
           />
         );
-      case "tree":
+      case "tree": {
+        const shown = save.career.unlocked.includes(treeFaction)
+          ? treeFaction
+          : (save.career.first ?? "brass");
         return (
           <FactionTree
-            faction={
-              save.career.unlocked.includes(treeFaction)
-                ? treeFaction
-                : (save.career.first ?? "brass")
-            }
+            faction={shown}
             career={save.career}
             trees={save.trees}
             onPickFaction={setTreeFaction}
@@ -898,8 +1007,24 @@ export default function Hardpoint() {
             onBack={() =>
               treeBack === "decks" ? setScreen("decks") : openRanked()
             }
+            look={lookClass(
+              save.trees[shown].equipped,
+              save.prestige[shown].worn
+            )}
+            prestigeRow={
+              <PrestigeColours
+                faction={shown}
+                career={save.career}
+                trees={save.trees}
+                marks={save.seasons.marks}
+                prestige={save.prestige}
+                onBuy={handleBuyPrestige}
+                onWear={handleWearPrestige}
+              />
+            }
           />
         );
+      }
       case "drills":
         return save.career.first ? (
           <ProvingGrounds
@@ -957,6 +1082,15 @@ export default function Hardpoint() {
             onHowTo={() => setIsHowToOpen(true)}
             onToggleChatter={() => toggleSetting("isChatterOn")}
             onToggleQuick={() => toggleSetting("isQuickEnemy")}
+            season={
+              isLoaded
+                ? {
+                    current: save.seasons.current,
+                    daysLeft: daysLeft(save.seasons.current, hardpointNow()),
+                  }
+                : null
+            }
+            marks={save.seasons.marks[activeFaction(save)]}
           />
         );
     }
@@ -968,10 +1102,18 @@ export default function Hardpoint() {
       testId="hardpoint-root"
     >
       {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
+      {isLoaded && !isLocked && isOffBattle && unseen && (
+        <SeasonEnd
+          key={unseen.season}
+          record={unseen}
+          next={save.seasons.current}
+          onDone={handleSeasonSeen}
+        />
+      )}
       {isLoaded &&
         !isLocked &&
-        screen !== "battle" &&
-        screen !== "result" &&
+        isOffBattle &&
+        !unseen &&
         save.career.recruits.length > 0 && (
           <FactionRecruit
             key={save.career.recruits[0]}

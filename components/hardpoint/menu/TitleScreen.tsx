@@ -13,9 +13,11 @@ import {
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
+import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { hardpointChannels } from "../audio/sound";
 import RankBadge from "../ranked/RankBadge";
+import PrestigeMark from "../seasons/PrestigeMark";
 import StarRow from "../ranked/StarRow";
 import {
   AMBER_BUTTON,
@@ -60,6 +62,10 @@ interface TitleScreenProps {
   onHowTo: () => void;
   onToggleQuick: () => void;
   onToggleChatter: () => void;
+  /** The season and its days left (0.21.0); null before the save is read. */
+  season?: { current: number; daysLeft: number } | null;
+  /** Your prestige marks with `faction` (0.21.0). */
+  marks?: number;
 }
 
 interface SwitchProps {
@@ -164,6 +170,8 @@ export default function TitleScreen({
   onHowTo,
   onToggleQuick,
   onToggleChatter,
+  season = null,
+  marks = 0,
 }: TitleScreenProps) {
   const isSoundOn = hardpointChannels.effects.useValue();
   const record = recordLine(stats);
@@ -281,6 +289,7 @@ export default function TitleScreen({
                   <span className="text-2xl">Ranked</span>
                   <span className="flex items-center gap-1.5 text-sm font-semibold">
                     {FACTIONS[faction].short} · {rankName(ranked.rank)}
+                    {marks > 0 && <PrestigeMark marks={marks} size="small" />}
                     <StarRow
                       filled={ranked.stars}
                       total={starsFor(ranked.rank)}
@@ -289,6 +298,14 @@ export default function TitleScreen({
                   </span>
                 </span>
               </button>
+              {season && (
+                <p
+                  data-testid="hp-title-season"
+                  className={`${DISPLAY} -mt-1.5 text-xs font-semibold tracking-wide text-[#e6edf0]/60`}
+                >
+                  Season {season.current} · {daysLeftLine(season.daysLeft)}
+                </p>
+              )}
               <button
                 type="button"
                 data-testid="hp-battle-open"

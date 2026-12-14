@@ -48,6 +48,22 @@ import {
   starsFor,
   startingRanked,
 } from "./ranked/ranks";
+import { catchUpSeason } from "./seasons/catchUp";
+import {
+  PRESTIGE,
+  PRESTIGE_KINDS,
+  type Prestige,
+  type PrestigeId,
+  type PrestigeKind,
+  isPrestigeId,
+  newPrestige,
+} from "./seasons/prestige";
+import {
+  type SeasonRecord,
+  type SeasonRow,
+  type SeasonState,
+  newSeasons,
+} from "./seasons/seasons";
 import {
   COLOURS,
   type ColourId,
@@ -106,12 +122,21 @@ export const SAVE_KEY = "hardpoint:v1";
  *   skipped), and a battle in progress may be a drill (`match.mode`
  *   "drill", `match.drill`). An older save with any ranked history has
  *   skipped training (`legacyDrills`); anyone else starts it.
+ * - 13: 0.21.0, seasons and prestige: `seasons` (the season the ladders
+ *   are in, the last end scene seen, this season's peaks, the Hall of
+ *   Service, marks per faction) and `prestige` (each faction's prestige
+ *   Colours, owned and worn). An older save starts in season 1 with no
+ *   marks, its ladders as they are, and each faction's peak where it
+ *   stands (`newSeasons`); the clock then ends season 1 on time like
+ *   anyone's. No notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 12;
+export const SAVE_SCHEMA = 13;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
 const DRILLS_SCHEMA = 12;
+/** The first schema with `seasons` and `prestige`. */
+const SEASONS_SCHEMA = 13;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -192,6 +217,10 @@ export interface SaveData {
   trees: Trees;
   /** The Proving Grounds (0.18.0): drills won, or skipped. */
   drills: DrillProgress;
+  /** Seasons (0.21.0): the season, its peaks, the Hall and the marks. */
+  seasons: SeasonState;
+  /** Prestige Colours (0.21.0), bought with marks and Scrap. */
+  prestige: Prestige;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -214,6 +243,7 @@ function noRecords(): Record<CommanderId, WinLoss> {
 }
 
 export function emptySave(): SaveData {
+  const career = newCareer();
   return {
     v: 1,
     schema: SAVE_SCHEMA,
@@ -223,9 +253,11 @@ export function emptySave(): SaveData {
     selectedDeck: 0,
     vs: noRecords(),
     legacyBestRow: null,
-    career: newCareer(),
+    career,
     trees: newTrees(),
     drills: { ...NO_DRILLS },
+    seasons: newSeasons(career.ladders),
+    prestige: newPrestige(),
     match: null,
   };
 }
@@ -746,6 +778,106 @@ function parseDrills(v: unknown): DrillProgress | null {
   };
 }
 
+/** One stored Hall of Service row, or null if anything is off. */
+function parseSeasonRow(v: unknown): SeasonRow | null {
+  if (
+    !isObj(v) ||
+    !isFactionId(v.faction) ||
+    !isInt(v.peak, 0, TOP_RANK) ||
+    !isInt(v.final, 0, TOP_RANK) ||
+    !isInt(v.next, 0, TOP_RANK)
+  ) {
+    return null;
+  }
+  return {
+    faction: v.faction,
+    peak: Math.max(v.peak, v.final),
+    final: v.final,
+    next: v.next,
+    warlordWins: int(v.warlordWins, 0, BIG, 0),
+    isMarked: v.isMarked === true,
+    marks: int(v.marks, 0, BIG, 0),
+  };
+}
+
+/** The stored Hall of Service: readable seasons, each once, oldest first. */
+function parseHistory(v: unknown, current: number): SeasonRecord[] {
+  if (!Array.isArray(v)) return [];
+  const bySeason = new Map<number, SeasonRecord>();
+  for (const entry of v) {
+    if (!isObj(entry) || !isInt(entry.season, 1, current - 1)) continue;
+    const rows = Array.isArray(entry.rows)
+      ? entry.rows.map(parseSeasonRow).filter((r): r is SeasonRow => r !== null)
+      : [];
+    const seen = new Set<FactionId>();
+    bySeason.set(entry.season, {
+      season: entry.season,
+      // Each faction once.
+      rows: rows.filter((r) => !seen.has(r.faction) && seen.add(r.faction)),
+    });
+  }
+  return [...bySeason.values()].sort((a, b) => a.season - b.season);
+}
+
+/**
+ * Stored seasons (schema 13), salvaged field by field, or null when there
+ * are none to read. A peak is never below where the ladder stands.
+ */
+function parseSeasons(v: unknown, career: Career): SeasonState | null {
+  if (!isObj(v) || !isInt(v.current, 1, BIG)) return null;
+  const current = v.current;
+  const peaks = isObj(v.peaks) ? v.peaks : {};
+  const marks = isObj(v.marks) ? v.marks : {};
+  return {
+    current,
+    seen: int(v.seen, 0, current - 1, 0),
+    peaks: Object.fromEntries(
+      FACTION_IDS.map((f) => {
+        const rank = career.ladders[f].rank;
+        return [f, Math.max(rank, int(peaks[f], 0, TOP_RANK, rank))];
+      })
+    ) as Record<FactionId, number>,
+    history: parseHistory(v.history, current),
+    marks: Object.fromEntries(
+      FACTION_IDS.map((f) => [f, int(marks[f], 0, BIG, 0)])
+    ) as Record<FactionId, number>,
+  };
+}
+
+/** Stored prestige Colours: each faction's own, each once; worn if owned. */
+function parsePrestige(v: unknown): Prestige {
+  const stored = isObj(v) ? v : {};
+  const out = newPrestige();
+  for (const faction of FACTION_IDS) {
+    const locker = stored[faction];
+    if (!isObj(locker) || !Array.isArray(locker.owned)) continue;
+    const owned: PrestigeId[] = [
+      ...new Set(
+        locker.owned.filter(
+          (id): id is PrestigeId =>
+            isPrestigeId(id) && PRESTIGE[id].faction === faction
+        )
+      ),
+    ];
+    const worn = isObj(locker.worn) ? locker.worn : {};
+    const wearing = (kind: PrestigeKind): PrestigeId | null => {
+      const id = worn[kind];
+      return isPrestigeId(id) &&
+        owned.includes(id) &&
+        PRESTIGE[id].kind === kind
+        ? id
+        : null;
+    };
+    out[faction] = {
+      owned,
+      worn: Object.fromEntries(
+        PRESTIGE_KINDS.map((kind) => [kind, wearing(kind)])
+      ) as Record<PrestigeKind, PrestigeId | null>,
+    };
+  }
+  return out;
+}
+
 function parseSettings(v: unknown): Settings {
   const settings = isObj(v) ? v : {};
   return {
@@ -799,6 +931,7 @@ function fromRuns(raw: Json): ParsedSave {
       career,
       // A runs veteran has played enough to skip training.
       drills: retired ? { cleared: 0, skipped: true } : { ...NO_DRILLS },
+      seasons: newSeasons(career.ladders),
     },
     skipped: 0,
     newer: false,
@@ -859,6 +992,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   let drills = schema >= DRILLS_SCHEMA ? parseDrills(raw.drills) : null;
   if (schema >= DRILLS_SCHEMA && !drills) skipped += 1;
   drills ??= legacyDrills(career);
+  // Seasons came in with schema 13: an older save starts season 1 as it is.
+  let seasons =
+    schema >= SEASONS_SCHEMA ? parseSeasons(raw.seasons, career) : null;
+  if (schema >= SEASONS_SCHEMA && !seasons) skipped += 1;
+  seasons ??= newSeasons(career.ladders);
   // A ranked battle from before a ladder per faction counts on the first.
   const ladderedMatch =
     match && match.mode === "ranked" && !match.ladder && career.first
@@ -878,6 +1016,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       career,
       trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
       drills,
+      seasons,
+      prestige: parsePrestige(raw.prestige),
       match: ladderedMatch,
     },
     skipped,
@@ -1081,6 +1221,9 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       career,
       trees: parseTrees(fields.trees),
       drills: parseDrills(fields.drills) ?? legacyDrills(career),
+      seasons:
+        parseSeasons(fields.seasons, career) ?? newSeasons(career.ladders),
+      prestige: parsePrestige(fields.prestige),
     },
     decksReset: isReset,
   };
@@ -1137,12 +1280,19 @@ function scrapeRanked(text: string): Json | null {
  * Reads the save. Missing: a fresh one. Damaged: salvaged (the stats and
  * the old best run even from text that won't parse), the original backed
  * up first (if that fails the main key is left alone). A runs-era save is
- * backed up too, then carried into decks with a notice. Never throws.
+ * backed up too, then carried into decks with a notice. Then the season
+ * clock catches up (`catchUpSeason`): a season that ended at `nowMs`
+ * drops the ladders. Never throws.
  */
 export function loadSave(
   nowMs: number,
   storage: StorageLike | null = browserStorage()
 ): LoadResult {
+  const result = readSave(nowMs, storage);
+  return { ...result, save: catchUpSeason(result.save, nowMs) };
+}
+
+function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
   const fresh = (notice: SaveNotice | null): LoadResult => ({
     save: emptySave(),
     writable: false,

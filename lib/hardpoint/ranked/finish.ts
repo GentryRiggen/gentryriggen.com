@@ -2,8 +2,8 @@
  * The battle in progress is over (0.13.0): the result goes on your totals,
  * your record against that commander and the deck you brought, and, for a
  * ranked battle, on that faction's ladder (0.15.0), which may unlock a
- * faction, and Scrap into that faction's tree (0.17.0). Practice pays no
- * Scrap. Pure, so the screens and the tests share it.
+ * faction, Scrap into that faction's tree (0.17.0) and its peak this
+ * season (0.21.0). Practice pays no Scrap. Pure, so the screens and the tests share it.
  */
 
 import { mixSeed, mulberry32 } from "../battle/rng";
@@ -11,6 +11,7 @@ import { isStarterRef } from "../deck/choices";
 import { withResult } from "../match";
 import type { FactionId } from "../battle/types";
 import type { SaveData } from "../save";
+import { notePeak } from "../seasons/seasons";
 import { type ScrapPay, scrapFor } from "../tree/scrap";
 import { addScrap } from "../tree/tree";
 import { type CareerOutcome, applyRanked } from "./career";
@@ -56,6 +57,7 @@ export function finishMatch(save: SaveData, isWin: boolean): Finished {
   let outcome: CareerOutcome | null = null;
   let trees = save.trees;
   let scrap: ScrapGain | null = null;
+  let seasons = save.seasons;
   if (match.mode === "ranked" && ladder) {
     const random = mulberry32(mixSeed(match.battle.seed, match.battle.round));
     const ranked = applyRanked(career, ladder, isWin, vs, random);
@@ -67,6 +69,7 @@ export function finishMatch(save: SaveData, isWin: boolean): Finished {
     const pay = scrapFor(isWin, isNewBest ? outcome.after.rank : null);
     trees = addScrap(trees, ladder, pay.base + pay.bonus);
     scrap = { ...pay, faction: ladder, total: trees[ladder].scrap };
+    seasons = notePeak(seasons, ladder, outcome.after.rank);
   }
   return {
     save: {
@@ -80,6 +83,7 @@ export function finishMatch(save: SaveData, isWin: boolean): Finished {
       decks,
       career,
       trees,
+      seasons,
       match: null,
     },
     outcome,

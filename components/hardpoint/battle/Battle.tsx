@@ -41,6 +41,7 @@ import TraitBadge from "../faction/TraitBadge";
 import TraitPanel from "../faction/TraitPanel";
 import { colourClass } from "../tree/looks";
 import VictoryBanner from "../tree/VictoryBanner";
+import PrestigeMark from "../seasons/PrestigeMark";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -107,6 +108,13 @@ interface BattleProps {
    * trim on your own cards only, and a banner when you win.
    */
   colours?: Equipped | null;
+  /**
+   * The classes your cards wear, prestige Colours included (0.21.0);
+   * `colours`' paint and trim when left out.
+   */
+  look?: string;
+  /** Your faction's prestige marks (0.21.0), on your Walker. */
+  marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
   onAgain?: () => void;
 }
@@ -427,6 +435,8 @@ export default function Battle({
   isChatterOn = true,
   forcedLine = null,
   colours = null,
+  look,
+  marks = 0,
   onAgain,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
@@ -1038,7 +1048,7 @@ export default function Battle({
   };
 
   /** Your paint and trim: set on your half of the board and your hand. */
-  const ownColours = colourClass(colours);
+  const ownColours = look ?? colourClass(colours);
 
   const renderRow = (side: Side, slots: readonly SlotIndex[]) => (
     <div className="flex min-h-0 flex-1 gap-2">
@@ -1259,6 +1269,9 @@ export default function Battle({
             gunDamage={gunDamage(player.faction)}
             trait={ownTrait.badge}
             panel={ownTrait.panel}
+            mark={
+              marks > 0 ? <PrestigeMark marks={marks} size="small" /> : null
+            }
             portrait={
               ownLeader && (
                 <span

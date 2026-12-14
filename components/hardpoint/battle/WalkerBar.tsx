@@ -33,6 +33,8 @@ interface WalkerBarProps {
   panel?: React.ReactNode;
   /** A small decorative face at the bar's left (your leader). */
   portrait?: React.ReactNode;
+  /** Your faction's prestige mark (0.21.0): a tab on the top-left edge. */
+  mark?: React.ReactNode;
 }
 
 /**
@@ -150,6 +152,7 @@ export default function WalkerBar({
   trait,
   panel,
   portrait,
+  mark,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
@@ -270,6 +273,10 @@ export default function WalkerBar({
         <FxLayer fx={fx} />
       </button>
       {panel}
+      {mark && (
+        // Like the trait tab, on the edge, so the hull count keeps its room.
+        <span className="absolute -top-2 left-2 z-10 flex">{mark}</span>
+      )}
       {trait && (
         // A tab on the bar's top edge, so the name and hull keep their room.
         <span className="absolute -top-2 right-2 z-10 flex">{trait}</span>

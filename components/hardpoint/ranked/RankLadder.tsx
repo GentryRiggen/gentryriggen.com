@@ -67,7 +67,9 @@ export default function RankLadder({
           you never drop below one. Three wins in a row earn a bonus star below
           Captain. Reaching Sergeant, Captain and General, with any faction,
           unlocks the next one. {FACTIONS[faction].short} decks can be edited
-          from Corporal.
+          once you buy its Workshop. Every 6 weeks the season ends: each ladder
+          drops 3 ranks, and a faction that finishes at Warlord earns a prestige
+          mark.
         </p>
         <ol className="flex flex-col gap-1.5">
           {ranks.map(({ def, i }) => {

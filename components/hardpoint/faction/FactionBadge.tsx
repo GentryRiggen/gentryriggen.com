@@ -1,5 +1,6 @@
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { CardFaction } from "@/lib/hardpoint/battle/types";
+import PrestigeMark from "../seasons/PrestigeMark";
 import { DISPLAY } from "../styles";
 import FactionEmblem from "./FactionEmblem";
 import { factionStyle } from "./factionStyle";
@@ -9,6 +10,8 @@ interface FactionBadgeProps {
   size?: "small" | "normal";
   /** The full name ("Brass Legion") instead of the short one ("Brass"). */
   isFull?: boolean;
+  /** Your prestige marks with this faction (0.21.0), worn on the badge. */
+  marks?: number;
   className?: string;
 }
 
@@ -17,6 +20,7 @@ export default function FactionBadge({
   faction,
   size = "normal",
   isFull = false,
+  marks = 0,
   className = "",
 }: FactionBadgeProps) {
   const label =
@@ -39,6 +43,9 @@ export default function FactionBadge({
         className={size === "small" ? "size-2.5" : "size-3.5"}
       />
       {label}
+      {marks > 0 && (
+        <PrestigeMark marks={marks} size="small" className="-mr-0.5 ml-0.5" />
+      )}
     </span>
   );
 }

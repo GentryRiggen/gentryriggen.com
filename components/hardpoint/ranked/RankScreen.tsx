@@ -24,6 +24,10 @@ import {
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
 import { parAt } from "@/lib/hardpoint/ranked/par";
+import {
+  type SeasonState,
+  daysLeftLine,
+} from "@/lib/hardpoint/seasons/seasons";
 import { type Trees, fieldedOf } from "@/lib/hardpoint/tree/tree";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import FactionBadge from "../faction/FactionBadge";
@@ -43,6 +47,7 @@ import RankLadder from "./RankLadder";
 import SharpnessPips from "./SharpnessPips";
 import StarRow from "./StarRow";
 import ScrapIcon from "../tree/ScrapIcon";
+import HallOfService from "../seasons/HallOfService";
 
 interface RankScreenProps {
   career: Career;
@@ -56,6 +61,10 @@ interface RankScreenProps {
   trees: Trees;
   /** Opens a faction's tree. */
   onOpenTree: (faction: FactionId) => void;
+  /** The season, its peaks, the Hall and the marks (0.21.0). */
+  seasons: SeasonState;
+  /** Days left in the season. */
+  daysLeft: number;
   onBack: () => void;
 }
 
@@ -77,9 +86,12 @@ export default function RankScreen({
   onEditDecks,
   trees,
   onOpenTree,
+  seasons,
+  daysLeft,
   onBack,
 }: RankScreenProps) {
   const [isLadderOpen, setIsLadderOpen] = useState(false);
+  const [isHallOpen, setIsHallOpen] = useState(false);
   const deck = choices.find((c) => c.ref === selectedDeck && c.isReady);
   const faction = deck?.faction ?? career.first ?? "brass";
   const ranked = career.ladders[faction];
@@ -111,6 +123,30 @@ export default function RankScreen({
           </button>
         </ScreenHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial">
+          <button
+            type="button"
+            data-testid="hp-rank-season"
+            data-season={seasons.current}
+            data-days={daysLeft}
+            onClick={() => setIsHallOpen(true)}
+            aria-label={`Season ${seasons.current}, ${daysLeftLine(daysLeft)}. Open the Hall of Service`}
+            className="flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-xl border-2 border-[#334155] bg-[#10161d]/80 px-3 text-left transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+          >
+            <SeasonGlyph />
+            <span
+              className={`${DISPLAY} text-base font-black tracking-wide text-[#e6edf0]`}
+            >
+              Season {seasons.current}
+            </span>
+            <span className="text-sm text-[#e6edf0]/65">
+              · {daysLeftLine(daysLeft)}
+            </span>
+            <span
+              className={`${DISPLAY} ml-auto text-sm font-bold text-[#7dd3fc]`}
+            >
+              Hall of Service ›
+            </span>
+          </button>
           <section
             aria-labelledby="hp-rank-foe-title"
             className="flex flex-col gap-2"
@@ -213,6 +249,7 @@ export default function RankScreen({
                 faction={faction}
                 size="small"
                 isFull
+                marks={seasons.marks[faction]}
                 className="self-start"
               />
               <h2
@@ -283,6 +320,14 @@ export default function RankScreen({
           {deck ? `Fight ${surnameOf(foe)}` : "Pick a ready deck"}
         </button>
       </div>
+      {isHallOpen && (
+        <HallOfService
+          seasons={seasons}
+          career={career}
+          daysLeft={daysLeft}
+          onClose={() => setIsHallOpen(false)}
+        />
+      )}
       {isLadderOpen && (
         <RankLadder
           rank={ranked.rank}
@@ -291,5 +336,22 @@ export default function RankScreen({
         />
       )}
     </main>
+  );
+}
+
+/** A small hourglass: the season's clock. */
+function SeasonGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0">
+      <path
+        d="M3.5 1.5h9M3.5 14.5h9M4.5 1.5 8 8l-3.5 6.5M11.5 1.5 8 8l3.5 6.5"
+        fill="none"
+        stroke="#ffc145"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M6 13.5 8 10l2 3.5z" fill="#ffc145" />
+    </svg>
   );
 }
