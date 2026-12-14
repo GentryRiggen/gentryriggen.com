@@ -12,6 +12,7 @@ import type {
   Action,
   BattleState,
   CardId,
+  FactionId,
   Side,
 } from "@/lib/hardpoint/battle/types";
 import { introLine, type Trigger } from "@/lib/hardpoint/commander/chatter";
@@ -26,7 +27,6 @@ import {
   type RankOutcome,
   type RankedState,
   clampRank,
-  doctrinesAt,
   opponentFor,
 } from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot, SaveData } from "@/lib/hardpoint/save";
@@ -55,11 +55,11 @@ type DecksBack = "title" | "setup" | "ranked";
 
 /** Your selected deck if it can play, else your first one that can. */
 function readyDeck(save: SaveData): number | null {
-  const open = save.ranked.doctrines;
-  if (isDeckValid(save.decks[save.selectedDeck]?.cards ?? [], open)) {
+  const selected = save.decks[save.selectedDeck];
+  if (selected && isDeckValid(selected.cards, selected.faction)) {
     return save.selectedDeck;
   }
-  const index = save.decks.findIndex((d) => isDeckValid(d.cards, open));
+  const index = save.decks.findIndex((d) => isDeckValid(d.cards, d.faction));
   return index < 0 ? null : index;
 }
 
@@ -81,6 +81,8 @@ interface StartOptions {
   slot?: number;
   /** Cards to fight with instead of a slot's (test hooks: any cards). */
   deck?: readonly CardId[];
+  /** The faction to fight as with `deck` (the slot's by default). */
+  faction?: FactionId;
   mode?: MatchMode;
   /** Throw away a battle in progress (test hooks only). */
   isReplacing?: boolean;
@@ -202,6 +204,7 @@ export default function Hardpoint() {
         seed = randomSeed(),
         slot,
         deck: deckOverride,
+        faction: factionOverride,
         mode = "practice",
         isReplacing = false,
       } = options;
@@ -211,17 +214,16 @@ export default function Hardpoint() {
         return false;
       }
       const at = slot ?? current.selectedDeck;
-      const deck = deckOverride ?? current.decks[at]?.cards;
-      if (
-        !deck ||
-        (!deckOverride && !isDeckValid(deck, current.ranked.doctrines))
-      ) {
+      const slotDeck = current.decks[at];
+      const deck = deckOverride ?? slotDeck?.cards;
+      const faction = factionOverride ?? slotDeck?.faction ?? "brass";
+      if (!deck || (!deckOverride && !isDeckValid(deck, faction))) {
         return false;
       }
       commit({
         ...current,
         selectedDeck: at,
-        match: startMatch(seed, commander, at, deck, mode),
+        match: startMatch(seed, commander, at, deck, faction, mode),
       });
       setLastOpponent(commander);
       setBattleKey((k) => k + 1);
@@ -311,20 +313,23 @@ export default function Hardpoint() {
         getState: () => currentHardpointSave().match?.battle ?? null,
         /**
          * Starts a battle from a fixed seed (no entrance): deck slot `slot`
-         * (the selected one by default), or `deck` as given (any cards).
-         * Replaces any battle in progress.
+         * (the selected one by default), or `deck` as given (any cards) as
+         * `faction` (the slot's by default). Replaces any battle in
+         * progress.
          */
         startBattle: (
           seed: number,
           commander: CommanderId = "brix",
           slot?: number,
-          deck?: CardId[]
+          deck?: CardId[],
+          faction?: FactionId
         ) => {
           setIsEntranceOn(false);
           return startBattle(commander, {
             seed,
             slot,
             deck,
+            faction,
             isReplacing: true,
           });
         },
@@ -355,7 +360,7 @@ export default function Hardpoint() {
          */
         winBattle: () => setScreen(endMatch(true) ? "result" : "setup"),
         loseBattle: () => setScreen(endMatch(false) ? "result" : "setup"),
-        /** Puts you anywhere on the ladder (doctrines follow the rank). */
+        /** Puts you anywhere on the ladder. */
         setRanked: (patch: Partial<RankedState>) => {
           const current = currentHardpointSave();
           const rank = clampRank(patch.rank ?? current.ranked.rank);
@@ -366,7 +371,6 @@ export default function Hardpoint() {
               ...patch,
               rank,
               bestRank: Math.max(current.ranked.bestRank, rank),
-              doctrines: patch.doctrines ?? doctrinesAt(rank),
             },
           });
         },
@@ -449,7 +453,6 @@ export default function Hardpoint() {
         return (
           <DeckSlots
             decks={save.decks}
-            unlocked={save.ranked.doctrines}
             onEdit={(slot) => {
               setEditing(slot);
               setScreen("edit");
@@ -466,7 +469,6 @@ export default function Hardpoint() {
           <DeckEditor
             key={editing}
             deck={deck}
-            unlocked={save.ranked.doctrines}
             fallbackName={`Deck ${editing + 1}`}
             onSave={handleSaveDeck}
             onCancel={() => setScreen("decks")}
@@ -478,7 +480,6 @@ export default function Hardpoint() {
           <BattleSetup
             decks={save.decks}
             selectedDeck={save.selectedDeck}
-            unlocked={save.ranked.doctrines}
             vs={save.vs}
             lastOpponent={lastOpponent}
             onSelectDeck={handleSelectDeck}

@@ -1,7 +1,7 @@
 import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
-import { doctrinesOf } from "@/lib/hardpoint/deck/rules";
-import DoctrineChip from "../deck/DoctrineChip";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import FactionBadge from "../faction/FactionBadge";
 import { DISPLAY } from "../styles";
 import type { Bubble } from "./useChatter";
 
@@ -52,12 +52,11 @@ export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
               “{commander.taunt}”
             </p>
             <p
-              data-testid="hp-speech-doctrines"
-              className="mt-1 flex flex-wrap gap-1"
+              data-testid="hp-speech-faction"
+              className="mt-1 flex flex-wrap items-center gap-1 text-xs font-bold text-[#1a2028]/80"
             >
-              {doctrinesOf(commander.deck).map((d) => (
-                <DoctrineChip key={d} doctrine={d} size="small" />
-              ))}
+              <FactionBadge faction={commander.faction} size="small" isFull />
+              {FACTIONS[commander.faction].traitName}
             </p>
           </>
         )}

@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { DOCTRINE_NAMES } from "@/lib/hardpoint/battle/cards";
+import { RULES } from "@/lib/hardpoint/battle/cards";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import {
   type CommanderId,
   commanderById,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
-import { doctrinesOf, isDeckValid } from "@/lib/hardpoint/deck/rules";
+import { isDeckValid } from "@/lib/hardpoint/deck/rules";
 import { type WinLoss, recordLine } from "@/lib/hardpoint/match";
 import {
-  DOCTRINE_UNLOCKS,
   RANKS,
   TOP_RANK,
   type RankedState,
@@ -19,7 +19,8 @@ import {
 } from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot } from "@/lib/hardpoint/save";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
-import DoctrineChip from "../deck/DoctrineChip";
+import FactionBadge from "../faction/FactionBadge";
+import { factionStyle } from "../faction/factionStyle";
 import DeckPicker, { SECTION_TITLE } from "../menu/DeckPicker";
 import ScreenHeader from "../menu/ScreenHeader";
 import {
@@ -45,19 +46,9 @@ interface RankScreenProps {
   onBack: () => void;
 }
 
-/** The next doctrine still locked, and the rank it opens at. */
-function nextUnlock(ranked: RankedState): string | null {
-  const next = (["assault", "shadow", "siege"] as const).find(
-    (d) => !ranked.doctrines.includes(d)
-  );
-  return next
-    ? `${DOCTRINE_NAMES[next]} cards unlock at ${rankName(DOCTRINE_UNLOCKS[next])}.`
-    : null;
-}
-
 /**
  * Ranked: your badge, stars and streak, who your rank fights next, and
- * which deck to bring. Fight starts the battle. Everything is plain state;
+ * their faction and which deck to bring. Fight starts the battle. Everything is plain state;
  * nothing pulses.
  */
 export default function RankScreen({
@@ -74,9 +65,8 @@ export default function RankScreen({
   const foe = commanderById(opponentFor(ranked.rank));
   const record = vs[foe.id];
   const deck = decks[selectedDeck];
-  const isDeckReady = !!deck && isDeckValid(deck.cards, ranked.doctrines);
+  const isDeckReady = !!deck && isDeckValid(deck.cards, deck.faction);
   const isWarlord = ranked.rank === TOP_RANK;
-  const unlock = nextUnlock(ranked);
 
   return (
     <main
@@ -164,11 +154,22 @@ export default function RankScreen({
                 <span className="text-sm leading-tight text-[#e6edf0]/70">
                   {foe.title}
                 </span>
-                <span className="flex flex-wrap gap-1">
-                  {doctrinesOf(foe.deck).map((d) => (
-                    <DoctrineChip key={d} doctrine={d} size="small" />
-                  ))}
+                <span
+                  data-testid="hp-rank-foe-faction"
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  <FactionBadge faction={foe.faction} size="small" isFull />
+                  <span
+                    className={`${DISPLAY} text-xs font-bold ${factionStyle(foe.faction).text}`}
+                  >
+                    {FACTIONS[foe.faction].traitName}
+                  </span>
                 </span>
+                {foe.walkerHull !== RULES.walkerHull && (
+                  <span className="text-xs text-[#fca5a5]/85">
+                    Walker {foe.walkerHull} hull
+                  </span>
+                )}
                 <span className="mt-auto text-xs text-[#e6edf0]/55">
                   {record.won + record.lost > 0
                     ? `You: ${recordLine(record)}`
@@ -181,15 +182,9 @@ export default function RankScreen({
           <DeckPicker
             decks={decks}
             selectedDeck={selectedDeck}
-            unlocked={ranked.doctrines}
             onSelectDeck={onSelectDeck}
             onEditDecks={onEditDecks}
           />
-          {unlock && (
-            <p data-testid="hp-next-unlock" className="text-sm text-[#86efac]">
-              {unlock}
-            </p>
-          )}
         </div>
         <button
           type="button"
