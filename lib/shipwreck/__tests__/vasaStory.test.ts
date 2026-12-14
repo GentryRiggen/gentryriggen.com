@@ -6,7 +6,7 @@ import { cardWords } from "../lineup/words";
 import { layoutLineup } from "../lineup/layout";
 import { PLACES_BY_SHIP } from "../places";
 import { ramRun } from "../ram/ramSpec";
-import { specFor } from "../ships";
+import { WRECK_IDS, specFor } from "../ships";
 import { VASA_LIVERIES, VASA_TIMES, vasa } from "../ships/vasa";
 import { SIM_EVENT_KINDS } from "../sim/events";
 import { simulate, type SimOptions } from "../sim/run";
@@ -376,6 +376,49 @@ describe("the Vasa in another ship's story", () => {
     expect(
       captionText({ kind: "lights-out" }, specFor("titanic", "concordia"), {})
     ).toMatch(/engines and rudder stop/);
+  });
+
+  it("sails in the calm stories too: the convoy, the whistle, the ice", () => {
+    const ENGINES = /engine|steam(?!s away)|whistle/i;
+    const words = (kind: string, wreck: string, index?: number) =>
+      captionText(
+        { kind, index } as Parameters<typeof captionText>[0],
+        specFor("vasa", wreck as Parameters<typeof specFor>[1]),
+        {}
+      ) ?? "";
+    // The Carpathia's convoy: no steam of her own, the convoy steams off.
+    expect(words("steam-start", "carpathia")).toBe("");
+    expect(words("steam-stop", "carpathia")).toMatch(/convoy steams away/);
+    expect(words("steam-stop", "carpathia")).not.toMatch(ENGINES);
+    // The Britannic's 9 AM signal: her sails in and her bell.
+    expect(words("radio", "britannic", 0)).toMatch(/sails/);
+    expect(words("radio", "britannic", 0)).not.toMatch(ENGINES);
+    // The Endurance's lead: sails up, not full steam.
+    const lead = { ...specFor("vasa", "endurance"), iceLetsGo: true as const };
+    for (const kind of ["lead-steam", "lead-sails"] as const) {
+      const w = captionText({ kind }, lead, {}) ?? "";
+      expect(w).toMatch(/sails/i);
+      expect(w).not.toMatch(ENGINES);
+    }
+    // Every other story's captions: no engines, steam, whistles or
+    // funnels of her own (the convoy may steam away; planes have
+    // propellers).
+    const OWN = /engine|steam(?!s away)|whistle|funnel/i;
+    for (const wreck of WRECK_IDS) {
+      if (wreck === "vasa") continue;
+      const spec = specFor("vasa", wreck);
+      for (const kind of SIM_EVENT_KINDS)
+        for (const index of [undefined, 0, 1])
+          expect(captionText({ kind, index }, spec, {}) ?? "").not.toMatch(OWN);
+    }
+    // A steamship keeps her steam.
+    expect(
+      captionText(
+        { kind: "lead-sails" },
+        { ...specFor("titanic", "endurance"), iceLetsGo: true as const },
+        {}
+      )
+    ).toMatch(/Full steam ahead/);
   });
 
   it("sails, never steams, in the Queen Mary's gale", () => {
