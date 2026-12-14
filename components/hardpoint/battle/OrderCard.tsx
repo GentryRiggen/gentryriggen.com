@@ -1,5 +1,6 @@
 import { ORDERS } from "@/lib/hardpoint/battle/cards";
-import type { OrderId } from "@/lib/hardpoint/battle/types";
+import type { CardFaction, OrderId } from "@/lib/hardpoint/battle/types";
+import { factionStyle } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 import type { CardSize } from "./MechCard";
 import OrderArt from "./OrderArt";
@@ -11,6 +12,11 @@ interface OrderCardProps {
   size?: CardSize;
   /** The whole rule under a smaller icon (a played order, for reading). */
   showRule?: boolean;
+  /**
+   * The faction whose colours tint the frame's header stripe (the card's
+   * own pool by default). A placeholder hook: the art pass redraws frames.
+   */
+  faction?: CardFaction;
   className?: string;
 }
 
@@ -25,9 +31,11 @@ export default function OrderCard({
   isEnemy = false,
   size = "hand",
   showRule = false,
+  faction,
   className = "",
 }: OrderCardProps) {
   const def = ORDERS[order];
+  const stripe = factionStyle(faction ?? def.faction).stripe;
   const isHand = size === "hand";
   const isLarge = size === "large";
   return (
@@ -37,6 +45,11 @@ export default function OrderCard({
         isEnemy ? "border-[#b91c1c]" : "border-[#d97706]"
       } ${className}`}
     >
+      <span
+        aria-hidden="true"
+        data-testid="hp-card-stripe"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${stripe}`}
+      />
       <div
         className={`flex items-start justify-between gap-1 ${isLarge ? "p-2" : "p-1"}`}
       >

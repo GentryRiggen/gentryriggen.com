@@ -10,7 +10,11 @@ describe("Battle", () => {
     const cheap: CardId[] = ["scout", "decoy", "brawler", "lancer"];
     render(
       <Battle
-        initial={newBattle(7, { decks: { player: [...cheap, ...cheap] } })}
+        initial={newBattle(7, {
+          decks: { player: [...cheap, ...cheap] },
+          // No Hot Start: a Scout waits a turn.
+          factions: { player: null, enemy: null },
+        })}
         enemyName="Sergeant Brix"
         doneLabel="Claim reward"
         onDone={() => {}}
@@ -202,9 +206,101 @@ describe("Battle: reading the board", () => {
       "Enemy front right, empty"
     );
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
+    // No faction (an old battle): any 2 that can be face-down.
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Spotter or a Strider."
+      "Cloaked: a Spotter or a Strider or a Bulwark or a Mortar."
     );
+  });
+
+  it("narrows a face-down card by the enemy's faction", () => {
+    render(
+      <Battle
+        initial={battle({}, { 1: mech("spotter") }, "player", {
+          enemy: "overwatch",
+        })}
+        enemyName="Colonel Harrow"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      "Cloaked: a Spotter."
+    );
+  });
+});
+
+describe("Battle: factions", () => {
+  it("each Walker wears its trait badge; tapping one opens the rule", () => {
+    render(
+      <Battle
+        initial={battle({}, {}, "player", {
+          player: "overwatch",
+          enemy: "brass",
+        })}
+        enemyName="Major Rook"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    expect(screen.getByTestId("hp-trait-player")).toHaveTextContent(
+      "Watchtower"
+    );
+    expect(screen.getByTestId("hp-trait-enemy")).toHaveTextContent("Dug In");
+    expect(screen.queryByTestId("hp-trait-panel-enemy")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-trait-enemy"));
+    const panel = screen.getByTestId("hp-trait-panel-enemy");
+    expect(panel).toHaveTextContent("Brass Legion");
+    expect(panel).toHaveTextContent(/front-row mechs take 1 less/);
+    expect(panel).toHaveTextContent(/Bulwark, Mortar, Barrage, Artillery/);
+    expect(screen.getByTestId("hp-trait-enemy")).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      "Their trait, Dug In"
+    );
+    // Tapping it again closes it; the board never waited on it.
+    fireEvent.click(screen.getByTestId("hp-trait-enemy"));
+    expect(screen.queryByTestId("hp-trait-panel-enemy")).toBeNull();
+  });
+
+  it("Watchtower's gun hits for 2, and your leader stands by your Walker", () => {
+    render(
+      <Battle
+        initial={battle({}, {}, "player", {
+          player: "overwatch",
+          enemy: "brass",
+        })}
+        enemyName="Major Rook"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    expect(screen.getByTestId("hp-walker-player-gun")).toHaveTextContent(
+      "2 dmg"
+    );
+    expect(screen.getByTestId("hp-walker-enemy-gun")).toHaveTextContent(
+      "1 dmg"
+    );
+    expect(screen.getByTestId("hp-own-leader")).toHaveAttribute(
+      "data-leader",
+      "pell"
+    );
+  });
+
+  it("an old battle with no factions shows no badges and no leader", () => {
+    render(
+      <Battle
+        initial={battle()}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+      />
+    );
+    expect(screen.queryByTestId("hp-trait-player")).toBeNull();
+    expect(screen.queryByTestId("hp-trait-enemy")).toBeNull();
+    expect(screen.queryByTestId("hp-own-leader")).toBeNull();
   });
 });
 

@@ -5,6 +5,8 @@ import type { PlaceKey } from "./targeting";
 export type Fx =
   | { id: number; kind: "hit"; place: PlaceKey; amount: number }
   | { id: number; kind: "reveal"; place: PlaceKey }
+  /** Fade (the Quiet, 0.14.0): a face-up card turned face-down again. */
+  | { id: number; kind: "fade"; place: PlaceKey }
   | { id: number; kind: "destroy"; place: PlaceKey; unit: UnitId }
   | { id: number; kind: "deploy"; place: PlaceKey }
   | { id: number; kind: "fire"; place: PlaceKey }

@@ -120,12 +120,36 @@ function Barrage() {
   );
 }
 
+/** A flare arcing up and bursting over a dark field. */
+function Flare() {
+  return (
+    <>
+      <path
+        d="M14 44 Q22 18 36 14"
+        strokeWidth={2}
+        className="fill-none stroke-[#7dd3fc] [stroke-dasharray:3_3] [stroke-linecap:round]"
+      />
+      <circle cx={38} cy={13} r={5} className={INK} />
+      <g className={LINE}>
+        <line x1={38} y1={2} x2={38} y2={5} strokeWidth={2} />
+        <line x1={49} y1={13} x2={46} y2={13} strokeWidth={2} />
+        <line x1={27} y1={13} x2={30} y2={13} strokeWidth={2} />
+        <line x1={46} y1={5} x2={44} y2={7} strokeWidth={2} />
+        <line x1={30} y1={5} x2={32} y2={7} strokeWidth={2} />
+      </g>
+      <path d="M26 44 L38 22 L50 44 Z" className={`${INK} opacity-30`} />
+      <rect x={8} y={44} width={48} height={3} rx={1} className={INK} />
+    </>
+  );
+}
+
 const ART: Record<OrderId, () => React.JSX.Element> = {
   scan: Scan,
   emp: Emp,
   fieldRepair: FieldRepair,
   overcharge: Overcharge,
   barrage: Barrage,
+  flare: Flare,
 };
 
 /** A flat order icon, in the same 64x48 box as the mech art. */

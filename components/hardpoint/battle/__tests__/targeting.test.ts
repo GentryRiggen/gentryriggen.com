@@ -7,7 +7,7 @@ describe("targetsFor", () => {
     const targets = targetsFor(s, { kind: "mech", slot: 0 });
     // A face-down 3 could be a Lancer (dies) or a Brawler (survives, hits back).
     expect(targets.get(placeKey("enemy", 0))?.preview).toEqual({
-      main: "-2 ?",
+      main: "-3 ?",
       back: "may hit back",
       isRisky: true,
     });
@@ -59,7 +59,7 @@ describe("targetsFor: orders (0.9.0)", () => {
   it("a lane order lights both slots of each legal lane, with a preview", () => {
     const s = battle(
       {},
-      { 1: mech("lancer"), 4: mech("brawler", { revealed: true }) }
+      { 1: mech("strider"), 4: mech("brawler", { revealed: true }) }
     );
     s.sides.player.hand = [card(900, "barrage")];
     const targets = targetsFor(s, { kind: "card", uid: 900 });
@@ -73,11 +73,43 @@ describe("targetsFor: orders (0.9.0)", () => {
     };
     expect(targets.get(placeKey("enemy", 1))).toMatchObject({
       action,
-      // A face-down 3 is a Lancer (2 hull) or a Brawler (4): it might pop.
+      // A face-down 2 is a Strider or a Mortar (2 hull, pop) or a Spotter
+      // or a Bulwark (survive): it might pop.
       preview: { main: "-2 ?" },
       label: "Barrage",
     });
     expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-2");
+  });
+
+  it("Barrage reads the enemy's faction: Dug In and its pool", () => {
+    const s = battle({}, { 1: mech("mortar"), 4: mech("mortar") }, "player", {
+      enemy: "brass",
+    });
+    s.sides.player.hand = [card(900, "barrage")];
+    const targets = targetsFor(s, { kind: "card", uid: 900 });
+    // Brass 2s are a Bulwark or a Mortar. Dug In takes the front's hit to
+    // 1, so nothing pops there; the back still takes 2, and a Mortar may.
+    expect(targets.get(placeKey("enemy", 1))?.preview?.main).toBe("-1");
+    expect(targets.get(placeKey("enemy", 4))?.preview?.main).toBe("-2 ?");
+  });
+
+  it("a Flare shows any enemy slot that isn't face-up, empty-looking ones too", () => {
+    const s = battle(
+      {},
+      { 0: mech("brawler"), 1: mech("scout", { revealed: true }) }
+    );
+    s.sides.player.hand = [card(900, "flare")];
+    const targets = targetsFor(s, { kind: "card", uid: 900 });
+    expect(targets.has(placeKey("enemy", 1))).toBe(false);
+    expect(targets.size).toBe(5);
+    expect(targets.get(placeKey("enemy", 0))).toMatchObject({
+      preview: { main: "SHOW", tone: "info" },
+      label: "Show",
+    });
+    expect(targets.get(placeKey("enemy", 2))).toMatchObject({
+      preview: null,
+      label: "Show",
+    });
   });
 
   it("Field Repair can aim at your own Walker", () => {
@@ -100,6 +132,9 @@ describe("targetsFor: orders (0.9.0)", () => {
     ]);
     expect(orderPlaces("emp", { kind: "mech", slot: 4 }, "enemy")).toEqual([
       placeKey("player", 4),
+    ]);
+    expect(orderPlaces("flare", { kind: "mech", slot: 3 }, "enemy")).toEqual([
+      placeKey("player", 3),
     ]);
     expect(orderPlaces("fieldRepair", { kind: "walker" }, "enemy")).toEqual([
       placeKey("enemy", "walker"),

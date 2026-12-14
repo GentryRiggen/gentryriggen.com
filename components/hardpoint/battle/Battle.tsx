@@ -5,7 +5,6 @@ import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import {
   ORDERS,
-  RULES,
   UNITS,
   backOf,
   frontOf,
@@ -13,6 +12,7 @@ import {
   laneOf,
 } from "@/lib/hardpoint/battle/cards";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
+import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
 import type {
   Action,
   BattleEvent,
@@ -25,13 +25,18 @@ import { cloakedLine } from "@/lib/hardpoint/guide";
 import { type Trigger, victoryLine } from "@/lib/hardpoint/commander/chatter";
 import {
   type Commander,
+  leaderOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
+import { commanderMove } from "@/lib/hardpoint/match";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
+import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
 import WalkerBlast from "../commander/WalkerBlast";
+import TraitBadge from "../faction/TraitBadge";
+import TraitPanel from "../faction/TraitPanel";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -108,6 +113,7 @@ const ORDER_AIM_WORDS = {
   enemyMech: "Tap one.",
   ownMech: "Tap one.",
   ownMechOrWalker: "Tap one.",
+  enemySlot: "Tap an enemy slot.",
 } as const;
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
@@ -157,8 +163,16 @@ function infoLine(
           : " Tap an empty slot of yours.";
     return `${cardName(card)} ⚡${def.cost} (${def.atk} attack, ${def.hull} hull). ${def.rule}${short}`;
   }
+  const gun = gunDamage(player.faction);
   if (selection?.kind === "gun") {
-    return `Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn.`;
+    return `Walker gun: ${gun} damage to a revealed enemy mech, once a turn.`;
+  }
+  if (selection?.kind === "trait") {
+    const faction = state.sides[selection.side].faction;
+    if (!faction) return "";
+    const info = FACTIONS[faction];
+    const whose = selection.side === "player" ? "Your" : "Their";
+    return `${whose} trait, ${info.traitName}: ${info.traitRule}`;
   }
   if (selection?.kind === "mech") {
     const mech = player.board[selection.slot];
@@ -182,7 +196,9 @@ function infoLine(
       selection.slot
     ];
     if (!seen) return "";
-    if (isHidden(seen)) return cloakedLine(seen.cost);
+    if (isHidden(seen)) {
+      return cloakedLine(seen.cost, state.sides[selection.side].faction);
+    }
     const def = UNITS[seen.unit];
     const status =
       selection.side === "enemy"
@@ -209,7 +225,7 @@ function infoLine(
     }
     return player.gunUsed
       ? "Your Walker gun has fired this turn. It's ready again next turn."
-      : `Your Walker gun: ${RULES.gunDamage} damage to a revealed enemy mech, once a turn. Nothing revealed to hit yet.`;
+      : `Your Walker gun: ${gun} damage to a revealed enemy mech, once a turn. Nothing revealed to hit yet.`;
   }
   // The same words every turn: the game doesn't point at moves.
   return "Your turn. Tap anything to read it.";
@@ -599,7 +615,7 @@ export default function Battle({
               if (l) addedLines.push(l);
             }
             const kind =
-              order === "scan"
+              order === "scan" || order === "flare"
                 ? "scan"
                 : order === "barrage"
                   ? "shell"
@@ -677,6 +693,14 @@ export default function Battle({
             added.push({
               id: id(),
               kind: "reveal",
+              place: placeKey(e.side, e.slot),
+            });
+            break;
+          case "fade":
+            // Fade (the Quiet): the card turns face-down again.
+            added.push({
+              id: id(),
+              kind: "fade",
               place: placeKey(e.side, e.slot),
             });
             break;
@@ -814,10 +838,15 @@ export default function Battle({
       enemyTurnStart.current = false;
       const state = battleRef.current;
       if (state.active !== "enemy" || state.winner) return;
-      play(chooseAction(publicView(state, "enemy")), isFast);
+      // The commander plays as sharply as they do; with no commander
+      // (an old test path) the plain AI moves.
+      const move = commander
+        ? commanderMove(state, commander)
+        : chooseAction(publicView(state, "enemy"));
+      play(move, isFast);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play]);
+  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play, commander]);
 
   /** Their Walker is down: it blows apart before the scene takes over. */
   const isBlast = battle.winner === "player" && !!commander;
@@ -929,6 +958,39 @@ export default function Battle({
     setSelection(selection?.kind === "gun" ? null : { kind: "gun" });
   };
 
+  const handleTrait = (side: Side) => {
+    if (isEnemyTurn) return setFastRound(battle.round);
+    setSelection(
+      selection?.kind === "trait" && selection.side === side
+        ? null
+        : { kind: "trait", side }
+    );
+  };
+
+  /** A side's trait badge and, while it is open, its panel. */
+  const traitFor = (side: Side) => {
+    const faction = battle.sides[side].faction;
+    if (!faction) return { badge: undefined, panel: undefined };
+    const isOpen = selection?.kind === "trait" && selection.side === side;
+    return {
+      badge: (
+        <TraitBadge
+          faction={faction}
+          isOpen={isOpen}
+          onTap={() => handleTrait(side)}
+          testId={`hp-trait-${side}`}
+        />
+      ),
+      panel: isOpen ? (
+        <TraitPanel
+          faction={faction}
+          placement={side === "enemy" ? "below" : "above"}
+          testId={`hp-trait-panel-${side}`}
+        />
+      ) : undefined,
+    };
+  };
+
   const handleCard = (uid: number) => {
     if (isEnemyTurn) return setFastRound(battle.round);
     setSelection(
@@ -985,6 +1047,7 @@ export default function Battle({
             isSelected={isSelected}
             preview={target?.preview ?? null}
             targetLabel={target?.label ?? null}
+            faction={view.sides[side].faction}
             fx={fxFor(key)}
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
@@ -1031,6 +1094,10 @@ export default function Battle({
   };
 
   const enemy = view.sides.enemy;
+  const enemyTrait = traitFor("enemy");
+  const ownTrait = traitFor("player");
+  /** Your faction's leader, bobbing by your Walker (no lines in battle). */
+  const ownLeader = player.faction ? leaderOf(player.faction) : null;
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
@@ -1064,6 +1131,9 @@ export default function Battle({
               fx={fxFor(placeKey("enemy", "walker"))}
               onTap={handleEnemyWalker}
               gun={gunState(battle, "enemy")}
+              gunDamage={gunDamage(enemy.faction)}
+              trait={enemyTrait.badge}
+              panel={enemyTrait.panel}
               placeRef={placeRef(placeKey("enemy", "walker"))}
               testId="hp-walker-enemy"
             />
@@ -1119,6 +1189,7 @@ export default function Battle({
         <div className="flex items-stretch gap-2">
           <WalkerBar
             label="Your Walker"
+            shortLabel={ownLeader ? "You" : undefined}
             hull={player.walker}
             max={player.walkerMax}
             isEnemy={false}
@@ -1126,6 +1197,27 @@ export default function Battle({
             isDimmed={isOrderAim && !ownWalkerTarget}
             gun={
               selection?.kind === "gun" ? "armed" : gunState(battle, "player")
+            }
+            gunDamage={gunDamage(player.faction)}
+            trait={ownTrait.badge}
+            panel={ownTrait.panel}
+            portrait={
+              ownLeader && (
+                <span
+                  aria-hidden="true"
+                  data-testid="hp-own-leader"
+                  data-leader={ownLeader.id}
+                  className={`relative h-12 w-9 shrink-0 overflow-hidden rounded-lg ${PORTRAIT_TILE[ownLeader.id]}`}
+                >
+                  {/* Wider than its tile and sunk below it, so the head
+                      fills the tile and the bob never shows a gap. */}
+                  <span className="absolute -bottom-3 left-1/2 block w-[150%] -translate-x-1/2">
+                    <span className="hp-bob block">
+                      <Portrait id={ownLeader.id} className="block w-full" />
+                    </span>
+                  </span>
+                </span>
+              )
             }
             preview={ownWalkerTarget?.preview ?? null}
             fx={fxFor(placeKey("player", "walker"))}

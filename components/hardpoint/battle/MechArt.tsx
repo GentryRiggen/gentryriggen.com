@@ -205,6 +205,89 @@ function Strider() {
   );
 }
 
+/** A squat foot soldier of a mech with a rifle: cheap and plain. */
+function Militia() {
+  return (
+    <>
+      <rect x={24} y={30} width={6} height={14} className={BODY} />
+      <rect x={34} y={30} width={6} height={14} className={BODY} />
+      <rect x={22} y={43} width={9} height={4} rx={1} className={BODY} />
+      <rect x={33} y={43} width={9} height={4} rx={1} className={BODY} />
+      <rect x={21} y={14} width={22} height={17} rx={2} className={BODY} />
+      <rect x={27} y={8} width={10} height={7} rx={1} className={BODY} />
+      <rect x={31} y={10} width={5} height={2} className={VISOR} />
+      <rect x={40} y={20} width={18} height={3} className={BODY} />
+    </>
+  );
+}
+
+/** A slab of plate on short legs, a big shield in front. */
+function Bulwark() {
+  return (
+    <>
+      <rect x={18} y={33} width={9} height={11} className={BODY} />
+      <rect x={31} y={33} width={9} height={11} className={BODY} />
+      <rect x={15} y={43} width={13} height={4} rx={1} className={BODY} />
+      <rect x={30} y={43} width={13} height={4} rx={1} className={BODY} />
+      <rect x={14} y={12} width={28} height={22} rx={2} className={BODY} />
+      <rect x={24} y={8} width={9} height={5} className={BODY} />
+      <rect x={34} y={14} width={5} height={3} className={VISOR} />
+      <path d="M44 6 h10 v30 l-5 6 l-5 -6 z" className={BODY} />
+    </>
+  );
+}
+
+/** A squat tub on tracks, a fat short tube pointed high. */
+function Mortar() {
+  return (
+    <>
+      <rect x={10} y={38} width={40} height={8} rx={4} className={BODY} />
+      <path d="M14 38 l4 -14 h22 l4 14 z" className={BODY} />
+      <rect
+        x={30}
+        y={14}
+        width={8}
+        height={16}
+        rx={1}
+        transform="rotate(30 34 26)"
+        className={BODY}
+      />
+      <rect x={20} y={27} width={6} height={3} className={VISOR} />
+    </>
+  );
+}
+
+/** A Brawler's frame in a hooded cloak, a dim visor. */
+function Shade() {
+  return (
+    <>
+      <rect x={22} y={32} width={7} height={12} className={BODY} />
+      <rect x={35} y={32} width={7} height={12} className={BODY} />
+      <rect x={19} y={43} width={12} height={4} rx={1} className={BODY} />
+      <rect x={33} y={43} width={12} height={4} rx={1} className={BODY} />
+      <path d="M32 3 L48 14 L50 34 H14 L16 14 Z" className={BODY} />
+      <rect x={28} y={13} width={10} height={2} className="fill-[#5eead4]" />
+      <rect x={48} y={20} width={12} height={3} className={BODY} />
+    </>
+  );
+}
+
+/** A light post on legs with a long thin rifle. */
+function Picket() {
+  return (
+    <>
+      <polyline points="28,28 24,37 28,45" strokeWidth={3} className={LEG} />
+      <polyline points="34,28 38,37 34,45" strokeWidth={3} className={LEG} />
+      <rect x={22} y={44} width={8} height={3} rx={1} className={BODY} />
+      <rect x={32} y={44} width={8} height={3} rx={1} className={BODY} />
+      <rect x={23} y={14} width={16} height={15} rx={2} className={BODY} />
+      <rect x={33} y={17} width={5} height={3} className={VISOR} />
+      <rect x={36} y={21} width={26} height={2} className={BODY} />
+      <rect x={26} y={6} width={2} height={9} className={BODY} />
+    </>
+  );
+}
+
 const ART: Record<UnitId, () => React.JSX.Element> = {
   scout: Scout,
   decoy: Decoy,
@@ -215,6 +298,11 @@ const ART: Record<UnitId, () => React.JSX.Element> = {
   dronebay: DroneBay,
   spotter: Spotter,
   strider: Strider,
+  militia: Militia,
+  bulwark: Bulwark,
+  mortar: Mortar,
+  shade: Shade,
+  picket: Picket,
 };
 
 /** A flat mech silhouette in profile, facing right. */

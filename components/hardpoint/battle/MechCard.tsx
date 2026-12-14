@@ -1,6 +1,7 @@
 import { UNITS } from "@/lib/hardpoint/battle/cards";
-import type { Lane, UnitId } from "@/lib/hardpoint/battle/types";
+import type { CardFaction, Lane, UnitId } from "@/lib/hardpoint/battle/types";
 import { unitTag } from "@/lib/hardpoint/guide";
+import { factionStyle } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 import LegsBadge from "./LegsBadge";
 import MechArt from "./MechArt";
@@ -20,6 +21,11 @@ interface MechCardProps {
   isFound?: boolean;
   /** hand: small type, name under the art; board: short name on top; large: the deck builder. */
   size?: CardSize;
+  /**
+   * The faction whose colours tint the frame's header stripe (the card's
+   * own pool by default). A placeholder hook: the art pass redraws frames.
+   */
+  faction?: CardFaction;
   className?: string;
 }
 
@@ -35,9 +41,11 @@ export default function MechCard({
   isCloaked = false,
   isFound = false,
   size = "board",
+  faction,
   className = "",
 }: MechCardProps) {
   const def = UNITS[unit];
+  const stripe = factionStyle(faction ?? def.faction).stripe;
   const legs = def.legs;
   const current = hull ?? def.hull;
   const isDamaged = current < def.hull;
@@ -59,6 +67,11 @@ export default function MechCard({
         isEnemy ? "border-[#b91c1c]" : "border-[#d97706]"
       } ${className}`}
     >
+      <span
+        aria-hidden="true"
+        data-testid="hp-card-stripe"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] ${stripe}`}
+      />
       <div
         className={`flex items-start justify-between gap-1 ${isLarge ? "p-2" : "p-1"}`}
       >
