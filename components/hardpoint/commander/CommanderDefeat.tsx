@@ -31,7 +31,8 @@ const STAMP_MS = 300;
 /**
  * Their Walker is down: the portrait glitches to defeated, the last words
  * type out, then a DEFEATED stamp slams on. The first tap skips to the end,
- * the next carries on. The Warlord's is the biggest.
+ * the next carries on. The Warlord's is the biggest. On an iPad (0.22.3)
+ * the whole scene grows.
  */
 export default function CommanderDefeat({
   commander,
@@ -97,10 +98,12 @@ export default function CommanderDefeat({
         }`}
       />
       <TopExit label="Back" testId="hp-defeat-back" onClick={onDone} />
-      <div className="relative flex w-full max-w-sm flex-col items-center gap-4 text-center">
+      <div className="relative flex w-full max-w-sm flex-col items-center gap-4 text-center hp-big:max-w-xl hp-big:gap-6">
         <div
           className={`relative overflow-hidden rounded-3xl ring-4 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
-            isBoss ? "size-44 ring-[#dc2626]" : "size-36 ring-[#7f1d1d]"
+            isBoss
+              ? "size-44 ring-[#dc2626] hp-big:size-72"
+              : "size-36 ring-[#7f1d1d] hp-big:size-64"
           } ${PORTRAIT_TILE[commander.id]} ${isFaceDown ? "grayscale-[.35]" : ""}`}
         >
           <span
@@ -117,33 +120,37 @@ export default function CommanderDefeat({
         <p
           data-testid="hp-defeat-speech"
           aria-label={speech}
-          className={`${DISPLAY} relative min-h-[5.5rem] text-lg leading-snug font-bold whitespace-pre-line text-[#e6edf0]`}
+          className={`${DISPLAY} relative min-h-[5.5rem] text-lg leading-snug font-bold whitespace-pre-line text-[#e6edf0] hp-big:min-h-[8rem] hp-big:text-2xl`}
         >
           {typed.shown}
         </p>
         <div
-          className={`relative grid w-full place-items-center ${isBoss ? "min-h-[9.5rem]" : "min-h-[7rem]"}`}
+          className={`relative grid w-full place-items-center ${isBoss ? "min-h-[9.5rem] hp-big:min-h-[13rem]" : "min-h-[7rem] hp-big:min-h-[10rem]"}`}
         >
           {isStamped && (
             <h2
               id="hp-defeat-stamp"
               data-testid="hp-defeat-stamp"
-              className={`${DISPLAY} hp-stamp -rotate-6 rounded-xl border-4 px-4 py-1 leading-none font-black tracking-wider uppercase ${
+              className={`${DISPLAY} hp-stamp -rotate-6 rounded-xl border-4 px-4 py-1 hp-big:rounded-2xl hp-big:border-[6px] hp-big:px-6 hp-big:py-2 leading-none font-black tracking-wider uppercase ${
                 isBoss
                   ? "border-[#ffc145] text-[#ffc145] shadow-[0_0_40px_rgba(255,193,69,.45)]"
                   : "border-[#ef4444] text-[#f87171]"
               }`}
             >
-              <span className={`block ${isBoss ? "text-6xl" : "text-5xl"}`}>
+              <span
+                className={`block ${isBoss ? "text-6xl hp-big:text-8xl" : "text-5xl hp-big:text-7xl"}`}
+              >
                 {isBoss ? "WARLORD" : surnameOf(commander)}
               </span>
-              <span className={`block ${isBoss ? "text-4xl" : "text-3xl"}`}>
+              <span
+                className={`block ${isBoss ? "text-4xl hp-big:text-6xl" : "text-3xl hp-big:text-5xl"}`}
+              >
                 defeated
               </span>
             </h2>
           )}
         </div>
-        <p className="text-sm text-[#e6edf0]/75">
+        <p className="text-sm text-[#e6edf0]/75 hp-big:text-lg">
           {isBoss
             ? `The last fortress falls after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
             : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
@@ -156,7 +163,7 @@ export default function CommanderDefeat({
             event.stopPropagation();
             onDone();
           }}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-xl font-bold transition-opacity ${
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-xl font-bold transition-opacity hp-big:min-h-16 hp-big:max-w-md hp-big:text-2xl ${
             isStamped ? "" : "pointer-events-none opacity-0"
           }`}
         >

@@ -12,7 +12,7 @@ interface TopExitProps {
   href?: string;
 }
 
-const CLASS = `${DISPLAY} absolute top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex min-h-11 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#0b0f14]/70 px-3 text-base font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`;
+const CLASS = `${DISPLAY} absolute top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex min-h-11 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#0b0f14]/70 px-3 text-base font-bold text-[#7dd3fc] hp-big:min-h-12 hp-big:px-4 hp-big:text-lg transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`;
 
 /**
  * A full-screen overlay's way out (0.16.0): always at the top, clear of

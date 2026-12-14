@@ -55,7 +55,7 @@ export default function DeckPicker({
           type="button"
           data-testid="hp-setup-edit-decks"
           onClick={onEditDecks}
-          className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+          className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] hp-big:min-h-11 hp-big:text-lg after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
         >
           Decks ›
         </button>
@@ -79,26 +79,26 @@ export default function DeckPicker({
               data-faction={choice.faction}
               data-starter={choice.isStarter}
               onClick={() => onSelect(choice.ref)}
-              className={`flex min-h-20 min-w-0 touch-manipulation flex-col items-start gap-1 overflow-hidden rounded-xl border-2 p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:opacity-45 ${
+              className={`flex min-h-20 min-w-0 touch-manipulation flex-col items-start gap-1 overflow-hidden rounded-xl border-2 p-2 text-left hp-big:min-h-28 hp-big:gap-1.5 hp-big:rounded-2xl hp-big:p-3 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:opacity-45 ${
                 isPicked ? PICKED : UNPICKED
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`-mx-2 -mt-2 mb-0.5 block h-1 self-stretch ${factionStyle(choice.faction).header}`}
+                className={`-mx-2 -mt-2 mb-0.5 block h-1 self-stretch hp-big:-mx-3 hp-big:-mt-3 hp-big:mb-1 hp-big:h-1.5 ${factionStyle(choice.faction).header}`}
               />
               <span
-                className={`${DISPLAY} flex w-full min-w-0 items-center gap-1 text-base leading-tight font-bold text-[#e6edf0]`}
+                className={`${DISPLAY} flex w-full min-w-0 items-center gap-1 text-base leading-tight font-bold text-[#e6edf0] hp-big:gap-1.5 hp-big:text-xl`}
               >
                 {choice.isStarter && (
-                  <LockIcon className="size-3.5 text-[#e6edf0]/60" />
+                  <LockIcon className="size-3.5 text-[#e6edf0]/60 hp-big:size-4" />
                 )}
                 <span className="min-w-0 truncate">{choice.name}</span>
               </span>
               <FactionBadge faction={choice.faction} size="small" />
               <span
                 data-testid={`hp-setup-deck-note-${refKey(choice.ref)}`}
-                className={`mt-auto text-xs ${
+                className={`mt-auto text-xs hp-big:text-sm ${
                   choice.isReady ? "text-[#e6edf0]/60" : "text-[#fca5a5]/90"
                 }`}
               >

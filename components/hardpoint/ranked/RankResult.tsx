@@ -86,16 +86,18 @@ function wordsFor(outcome: CareerOutcome): Words {
 }
 
 const TITLE_TONE: Record<Words["tone"], string> = {
-  promoted: "text-6xl text-[#ffc145] drop-shadow-[0_4px_0_#7c4204]",
-  win: "text-5xl text-[#ffc145] drop-shadow-[0_3px_0_#7c4204]",
-  loss: "text-4xl text-[#e6edf0]/90",
-  demoted: "text-4xl text-[#94a3b8]",
+  promoted:
+    "text-6xl text-[#ffc145] drop-shadow-[0_4px_0_#7c4204] hp-big:text-8xl",
+  win: "text-5xl text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] hp-big:text-7xl",
+  loss: "text-4xl text-[#e6edf0]/90 hp-big:text-6xl",
+  demoted: "text-4xl text-[#94a3b8] hp-big:text-6xl",
 };
 
 /**
  * After a ranked battle: the star won or lost, played once. A promotion is
  * big (the new badge lands in a burst of rays); a demotion is plain grey.
- * Continue goes back to the rank screen.
+ * Continue goes back to the rank screen. On an iPad (0.22.3) it grows, and
+ * on its side the badge stands beside the words.
  */
 export default function RankResult({
   outcome,
@@ -113,16 +115,18 @@ export default function RankResult({
     <main
       data-testid="hp-rank-result"
       data-kind={words.tone}
-      className={`relative flex h-full w-full flex-col items-center justify-center gap-5 overflow-hidden px-6 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`relative flex h-full w-full flex-col items-center justify-center gap-5 overflow-hidden px-6 text-center hp-big:gap-7 hp-wide:grid hp-wide:grid-cols-[auto_minmax(0,30rem)] hp-wide:content-center hp-wide:justify-center hp-wide:justify-items-center hp-wide:gap-x-24 hp-wide:gap-y-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Back" testId="hp-rank-result-back" onClick={onContinue} />
       <p
-        className={`${DISPLAY} text-sm font-bold tracking-[0.2em] text-[#e6edf0]/60 uppercase`}
+        className={`${DISPLAY} text-sm font-bold tracking-[0.2em] text-[#e6edf0]/60 uppercase hp-big:text-lg hp-wide:col-start-2`}
       >
         Ranked · {outcome.isWin ? "Victory" : "Defeat"}
       </p>
-      <FactionBadge faction={outcome.faction} isFull />
-      <div className="relative flex size-48 items-center justify-center">
+      <span className="flex hp-big:scale-125 hp-wide:col-start-2">
+        <FactionBadge faction={outcome.faction} isFull />
+      </span>
+      <div className="relative flex size-48 items-center justify-center hp-big:size-80 hp-wide:col-start-1 hp-wide:row-span-5 hp-wide:row-start-1 hp-wide:size-96">
         {isPromoted && (
           <div
             aria-hidden="true"
@@ -132,7 +136,7 @@ export default function RankResult({
         <RankBadge
           rank={after.rank}
           isLabelled
-          className={`relative size-40 drop-shadow-[0_12px_24px_rgba(0,0,0,.6)] ${
+          className={`relative size-40 drop-shadow-[0_12px_24px_rgba(0,0,0,.6)] hp-big:size-72 hp-wide:size-80 ${
             isPromoted
               ? "hp-promote"
               : outcome.isDemoted
@@ -141,7 +145,7 @@ export default function RankResult({
           }`}
         />
       </div>
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-2 hp-big:gap-3 hp-wide:col-start-2">
         <h1
           data-testid="hp-rank-result-title"
           className={`${DISPLAY} leading-none font-black tracking-wide ${TITLE_TONE[words.tone]} ${
@@ -150,38 +154,46 @@ export default function RankResult({
         >
           {words.title}
         </h1>
-        <p className={`${DISPLAY} text-2xl font-bold text-[#e6edf0]`}>
+        <p
+          className={`${DISPLAY} text-2xl font-bold text-[#e6edf0] hp-big:text-4xl`}
+        >
           {rankName(after.rank)}
         </p>
-        <StarRow
-          filled={after.stars}
-          total={starsFor(after.rank)}
-          gained={gained}
-          lostAt={outcome.isStarLost ? after.stars : null}
-          size="large"
-        />
-        <p className="max-w-xs text-base text-[#e6edf0]/85">{words.line}</p>
+        <span className="flex hp-big:my-2 hp-big:scale-125">
+          <StarRow
+            filled={after.stars}
+            total={starsFor(after.rank)}
+            gained={gained}
+            lostAt={outcome.isStarLost ? after.stars : null}
+            size="large"
+          />
+        </span>
+        <p className="max-w-xs text-base text-[#e6edf0]/85 hp-big:max-w-md hp-big:text-xl">
+          {words.line}
+        </p>
         {isLeadersNow && (
           <p
             data-testid="hp-rank-result-next"
-            className="max-w-xs text-sm text-[#e6edf0]/70"
+            className="max-w-xs text-sm text-[#e6edf0]/70 hp-big:max-w-md hp-big:text-lg"
           >
             From now on the faction leaders fight you themselves.
           </p>
         )}
       </div>
       {scrap && (
-        <ScrapTally
-          scrap={scrap}
-          promotedTo={outcome.isPromoted ? after.rank : null}
-          delayMs={isPromoted ? 1100 : 700}
-        />
+        <div className="flex w-full max-w-xs justify-center hp-big:my-3 hp-big:scale-125 hp-wide:col-start-2">
+          <ScrapTally
+            scrap={scrap}
+            promotedTo={outcome.isPromoted ? after.rank : null}
+            delayMs={isPromoted ? 1100 : 700}
+          />
+        </div>
       )}
       <button
         type="button"
         data-testid="hp-rank-result-done"
         onClick={onContinue}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-xs text-xl font-bold`}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-xs text-xl font-bold hp-big:min-h-16 hp-big:max-w-md hp-big:text-2xl hp-wide:col-start-2`}
       >
         Continue
       </button>

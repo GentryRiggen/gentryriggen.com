@@ -7,6 +7,16 @@
    desktop window) on its side. Kept in step with
    components/hardpoint/useHardpointLayout.ts, which picks the same layouts
    in script. */
+/* Either of the two (0.22.3): anything sized for a tablet, either way up.
+   Declared first so hp-tall: and hp-wide: win over it. */
+@custom-variant hp-big {
+  @media (orientation: portrait) and (min-width: 720px) and (min-height: 960px) {
+    @slot;
+  }
+  @media (orientation: landscape) and (min-width: 1024px) and (min-height: 700px) {
+    @slot;
+  }
+}
 @custom-variant hp-tall (@media (orientation: portrait) and (min-width: 720px) and (min-height: 960px));
 @custom-variant hp-wide (@media (orientation: landscape) and (min-width: 1024px) and (min-height: 700px));
 

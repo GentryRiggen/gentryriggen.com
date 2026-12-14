@@ -40,7 +40,8 @@ interface SeasonEndProps {
  * A season is over (0.21.0), shown once on the first look after it: each
  * faction's final rank, any mark it earned, and where the reset puts it.
  * A plain report in faction colours: no confetti, nothing to chase.
- * Continue at the top and the bottom; Escape or Enter closes it too.
+ * Continue at the top and the bottom; Escape or Enter closes it too. On an
+ * iPad (0.22.3) it grows, and on its side the factions sit two by two.
  */
 export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
   const marked = record.rows.filter((r) => r.isMarked);
@@ -68,20 +69,20 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
         isRight
         onClick={onDone}
       />
-      <div className="flex h-fit w-full max-w-md flex-col gap-3 pt-14 sm:max-w-xl">
-        <header className="hp-rise flex flex-col gap-1 text-center">
+      <div className="flex h-fit w-full max-w-md flex-col gap-3 pt-14 sm:max-w-xl hp-big:my-auto hp-big:max-w-3xl hp-big:gap-5 hp-big:py-16 hp-wide:max-w-6xl">
+        <header className="hp-rise flex flex-col gap-1 text-center hp-big:gap-3">
           <p
-            className={`${DISPLAY} text-xs font-bold tracking-[0.3em] text-[#e6edf0]/60 uppercase`}
+            className={`${DISPLAY} text-xs font-bold tracking-[0.3em] text-[#e6edf0]/60 uppercase hp-big:text-base`}
           >
             Season {record.season} · Final standings
           </p>
           <h2
             id="hp-season-end-title"
-            className={`${DISPLAY} text-4xl leading-none font-black tracking-wide text-[#ffc145] uppercase`}
+            className={`${DISPLAY} text-4xl leading-none font-black tracking-wide text-[#ffc145] uppercase hp-big:text-7xl`}
           >
             Season {record.season} is over
           </h2>
-          <p className="text-sm leading-snug text-[#e6edf0]/75">
+          <p className="text-sm leading-snug text-[#e6edf0]/75 hp-big:text-xl">
             Every ladder drops {SEASON_RULES.drop} ranks, and Season {next}{" "}
             begins now.
             {marked.length > 0
@@ -90,7 +91,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           </p>
         </header>
 
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-2 hp-big:gap-4 hp-wide:flex-row hp-wide:flex-wrap hp-wide:justify-center">
           {record.rows.map((row, i) => {
             const tone = factionStyle(row.faction);
             return (
@@ -100,12 +101,15 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                 data-final={row.final}
                 data-next={row.next}
                 data-marked={row.isMarked}
-                className={`hp-enter relative ${DELAYS[i % DELAYS.length]} overflow-hidden rounded-2xl border-2 bg-[#10161d]/95 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${tone.border}`}
+                className={`hp-enter relative ${DELAYS[i % DELAYS.length]} overflow-hidden hp-wide:w-[calc(50%-0.5rem)] rounded-2xl border-2 bg-[#10161d]/95 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${tone.border}`}
               >
                 <p
-                  className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase ${tone.header} ${tone.text}`}
+                  className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase hp-big:gap-2 hp-big:px-5 hp-big:py-2.5 hp-big:text-lg ${tone.header} ${tone.text}`}
                 >
-                  <FactionEmblem faction={row.faction} className="size-4" />
+                  <FactionEmblem
+                    faction={row.faction}
+                    className="size-4 hp-big:size-6"
+                  />
                   {FACTIONS[row.faction].name}
                   <PrestigeMark
                     marks={row.marks}
@@ -113,16 +117,21 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                     className="ml-auto"
                   />
                 </p>
-                <div className="flex items-center gap-3 p-3">
-                  <RankBadge rank={row.final} className="size-14 shrink-0" />
+                <div className="flex items-center gap-3 p-3 hp-big:gap-5 hp-big:p-5">
+                  <RankBadge
+                    rank={row.final}
+                    className="size-14 shrink-0 hp-big:size-24"
+                  />
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="text-xs text-[#e6edf0]/60">Finished</span>
+                    <span className="text-xs text-[#e6edf0]/60 hp-big:text-base">
+                      Finished
+                    </span>
                     <span
-                      className={`${DISPLAY} text-2xl font-black text-[#e6edf0]`}
+                      className={`${DISPLAY} text-2xl font-black text-[#e6edf0] hp-big:text-4xl`}
                     >
                       {rankName(row.final)}
                     </span>
-                    <span className="text-xs text-[#e6edf0]/60">
+                    <span className="text-xs text-[#e6edf0]/60 hp-big:mt-1 hp-big:text-base">
                       Best this season: {rankName(row.peak)}
                       {row.warlordWins > 0
                         ? ` · ${row.warlordWins} Warlord ${row.warlordWins === 1 ? "victory" : "victories"}`
@@ -131,14 +140,17 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                   </span>
                   <span
                     aria-label={`Starts Season ${next} at ${rankName(row.next)}`}
-                    className="flex shrink-0 flex-col items-center gap-0.5"
+                    className="flex shrink-0 flex-col items-center gap-0.5 hp-big:gap-1"
                   >
-                    <span className="text-[10px] tracking-wide text-[#e6edf0]/55 uppercase">
+                    <span className="text-[10px] tracking-wide text-[#e6edf0]/55 uppercase hp-big:text-sm">
                       Season {next}
                     </span>
-                    <RankBadge rank={row.next} className="size-9" />
+                    <RankBadge
+                      rank={row.next}
+                      className="size-9 hp-big:size-14"
+                    />
                     <span
-                      className={`${DISPLAY} text-xs font-bold text-[#7dd3fc]`}
+                      className={`${DISPLAY} text-xs font-bold text-[#7dd3fc] hp-big:text-base`}
                     >
                       {rankName(row.next)}
                     </span>
@@ -147,10 +159,10 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                 {row.isMarked && (
                   <p
                     data-testid={`hp-season-end-mark-${row.faction}`}
-                    className="flex items-center gap-2 border-t border-[#f2cf6b]/30 bg-[#1a1206]/80 px-3 py-2"
+                    className="flex items-center gap-2 border-t border-[#f2cf6b]/30 bg-[#1a1206]/80 px-3 py-2 hp-big:gap-3 hp-big:px-5 hp-big:py-3"
                   >
                     <PrestigeMark marks={row.marks} size="large" />
-                    <span className="text-sm leading-snug text-[#f6de92]">
+                    <span className="text-sm leading-snug text-[#f6de92] hp-big:text-lg">
                       Mark {roman(row.marks)} earned. It stays on your Walker
                       and your badge.
                     </span>
@@ -161,7 +173,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           })}
         </ol>
 
-        <p className="text-center text-xs leading-snug text-[#e6edf0]/60">
+        <p className="text-center text-xs leading-snug text-[#e6edf0]/60 hp-big:text-base">
           Kept for good: your Scrap, everything you bought, your factions, your
           records and the Hall of Service.
         </p>
@@ -169,7 +181,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           type="button"
           data-testid="hp-season-end-continue"
           onClick={onDone}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase`}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase hp-big:min-h-16 hp-big:w-full hp-big:max-w-md hp-big:self-center hp-big:text-2xl`}
         >
           Begin Season {next}
         </button>

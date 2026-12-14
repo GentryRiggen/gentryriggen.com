@@ -62,43 +62,43 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
       data-testid={`hp-setup-foe-${c.id}`}
       data-faction={c.faction}
       onClick={() => onPick(c.id)}
-      className={`flex min-w-0 touch-manipulation items-stretch gap-2 overflow-hidden rounded-xl border-2 p-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`flex min-w-0 touch-manipulation items-stretch gap-2 overflow-hidden rounded-xl border-2 p-1.5 text-left hp-big:gap-3 hp-big:rounded-2xl hp-big:p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
         isPicked ? PICKED : UNPICKED
       }`}
     >
       <span
-        className={`relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg ${PORTRAIT_TILE[c.id]}`}
+        className={`relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg hp-big:h-32 hp-big:w-24 hp-big:rounded-xl ${PORTRAIT_TILE[c.id]}`}
       >
         <Portrait id={c.id} className={PORTRAIT_FILL} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 hp-big:gap-1.5 hp-big:py-0.5">
         <span
-          className={`${DISPLAY} truncate text-sm leading-tight font-bold ${
+          className={`${DISPLAY} truncate text-sm leading-tight font-bold hp-big:text-xl ${
             c.isBoss ? "text-[#fca5a5]" : "text-[#e6edf0]"
           }`}
         >
           {c.name}
         </span>
-        <span className="flex min-w-0">
+        <span className="flex min-w-0 hp-big:origin-left hp-big:scale-125">
           <FactionBadge faction={c.faction} size="small" />
         </span>
         <span
           data-testid={`hp-setup-trait-${c.id}`}
-          className={`${DISPLAY} truncate text-[11px] leading-tight font-bold ${factionStyle(c.faction).text}`}
+          className={`${DISPLAY} truncate text-[11px] leading-tight font-bold hp-big:mt-1 hp-big:text-base ${factionStyle(c.faction).text}`}
         >
           {FACTIONS[c.faction].traitName}
         </span>
         {isSmall && (
           <span
             data-testid={`hp-setup-hull-${c.id}`}
-            className="text-[11px] leading-tight text-[#fca5a5]/85"
+            className="text-[11px] leading-tight text-[#fca5a5]/85 hp-big:text-sm"
           >
             Walker {c.walkerHull} hull
           </span>
         )}
         <span
           data-testid={`hp-setup-record-${c.id}`}
-          className="mt-auto text-[11px] leading-tight text-[#e6edf0]/55"
+          className="mt-auto text-[11px] leading-tight text-[#e6edf0]/55 hp-big:text-sm"
         >
           {played ? `You: ${recordLine(record)}` : "Not fought yet"}
         </span>
@@ -111,7 +111,8 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
  * Practice: which of your decks to bring (only legal ones), and who to
  * fight: the six ladder commanders, easiest first, then the four faction
  * leaders. No rank effect. A pick stays highlighted; nothing flashes to
- * say what to pick.
+ * say what to pick. On an iPad (0.22.3) the rows grow and the screen sits
+ * in the middle.
  */
 export default function BattleSetup({
   choices,
@@ -139,15 +140,15 @@ export default function BattleSetup({
   return (
     <main
       data-testid="hp-setup"
-      className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`flex h-full w-full justify-center hp-big:items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex h-full w-full max-w-md flex-col gap-3 md:max-w-3xl">
+      <div className="flex h-full w-full max-w-md flex-col gap-3 md:max-w-3xl hp-big:h-auto hp-big:max-h-full hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title="Practice" onBack={onBack} />
-        <p className="shrink-0 text-sm text-[#e6edf0]/65">
+        <p className="shrink-0 text-sm text-[#e6edf0]/65 hp-big:text-lg">
           Any commander or faction leader, any time. Practice doesn&apos;t
           change your rank and pays no Scrap.
         </p>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 hp-big:flex-initial hp-big:gap-7">
           <DeckPicker
             choices={choices}
             selected={selectedDeck}
@@ -166,7 +167,7 @@ export default function BattleSetup({
               role="radiogroup"
               aria-labelledby="hp-setup-foes"
               data-testid="hp-setup-commanders"
-              className="grid grid-cols-2 gap-2 md:grid-cols-3"
+              className="grid grid-cols-2 gap-2 md:grid-cols-3 hp-big:gap-3"
             >
               {COMMANDERS.map((c) => (
                 <FoeRow
@@ -190,7 +191,7 @@ export default function BattleSetup({
               role="radiogroup"
               aria-labelledby="hp-setup-leaders"
               data-testid="hp-setup-leaders"
-              className="grid grid-cols-2 gap-2 md:grid-cols-4"
+              className="grid grid-cols-2 gap-2 md:grid-cols-4 hp-big:gap-3 hp-tall:grid-cols-2"
             >
               {LEADERS.map((c) => (
                 <FoeRow
@@ -209,7 +210,7 @@ export default function BattleSetup({
             <button
               type="button"
               onClick={onEditDecks}
-              className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 flex-1 text-lg`}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 flex-1 text-lg hp-big:min-h-16 hp-big:text-xl`}
             >
               Edit decks
             </button>
@@ -219,7 +220,7 @@ export default function BattleSetup({
             data-testid="hp-fight"
             disabled={!picked || !isDeckReady}
             onClick={() => picked && onFight(picked.id)}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 flex-[2] text-xl font-black tracking-wide uppercase disabled:opacity-40`}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 flex-[2] text-xl font-black tracking-wide uppercase disabled:opacity-40 hp-big:min-h-16 hp-big:text-2xl`}
           >
             {fightLabel}
           </button>
