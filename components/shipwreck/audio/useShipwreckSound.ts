@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
 import {
   effectiveSpeed,
@@ -18,6 +18,7 @@ import {
   type DiveBeds,
   type DiveCue,
 } from "./dive";
+import { playShutter } from "./shutter";
 import { CUE_BUS_LEVEL, playCue } from "./voices";
 
 /** Seconds between updates of the held beds (their levels glide anyway). */
@@ -80,17 +81,19 @@ function disposeNightBuses(b: NightBuses) {
  * place of the night's beds): nothing plays until the player's first tap
  * unlocks the audio (ambient session, so their music keeps going); beds run
  * only while `active` (the night screen) and `enabled` (the sound button).
- * Call once, high in the tree.
+ * Call once, high in the tree. Returns the camera's shutter (1.58): it
+ * plays only on the night screen with sound on.
  */
 export function useShipwreckSound(
   store: PlaybackStore,
   active: boolean,
   enabled: boolean,
   runtime?: SceneRuntime
-): void {
+): () => void {
   const audio = useResilientAudio();
   const live = useRef({ active, enabled });
   const refresh = useRef<(() => void) | null>(null);
+  const shutterRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     live.current = { active, enabled };
     // Sound switched off or the night left: quiet the beds right away.
@@ -134,6 +137,11 @@ export function useShipwreckSound(
     });
 
     const unsubEngine = audio.onEngine(() => refresh.current?.());
+    shutterRef.current = () => {
+      if (!isOn()) return;
+      const b = current();
+      if (b) playShutter(b.cue);
+    };
 
     const walk: WalkCueInput = { phase: "off", splash: 0 };
     let walkTimer: ReturnType<typeof setInterval> | null = null;
@@ -275,6 +283,7 @@ export function useShipwreckSound(
     window.addEventListener("pageshow", onShow);
     return () => {
       refresh.current = null;
+      shutterRef.current = null;
       unsub();
       if (walkTimer !== null) clearInterval(walkTimer);
       if (diveTimer !== null) clearInterval(diveTimer);
@@ -285,4 +294,6 @@ export function useShipwreckSound(
       if (buses) disposeNightBuses(buses);
     };
   }, [audio, store, runtime]);
+
+  return useCallback(() => shutterRef.current?.(), []);
 }

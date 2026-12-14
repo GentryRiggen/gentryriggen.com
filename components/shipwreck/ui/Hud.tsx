@@ -40,6 +40,7 @@ import {
   requestWalkPlace,
   type SceneRuntime,
 } from "@/components/shipwreck/scene/runtime";
+import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Captions from "./Captions";
 import DiveButton from "./DiveButton";
 import HelpCard from "./HelpCard";
@@ -187,6 +188,8 @@ interface HudProps {
    * button's place.
    */
   onDive?: () => void;
+  /** "Snap a photo" (1.58): with it, the camera joins the rail. */
+  onPhoto?: () => void;
 }
 
 /** The night's controls, all on the edges of the screen. */
@@ -208,6 +211,7 @@ export default function Hud({
   walked = false,
   onWalked,
   onDive,
+  onPhoto,
 }: HudProps) {
   const ship = stageSpec({
     ship: useStore(store, (s) => s.ship),
@@ -282,7 +286,8 @@ export default function Hud({
   // The rail: one column where it fits, else columns (a phone).
   const middle = useRef<HTMLDivElement>(null);
   const middleH = useHeight(middle);
-  const railN = (hidden ? 0 : 1) + (sound ? 1 : 0) + (walking ? 0 : 4);
+  const railN =
+    (hidden ? 0 : 1) + (sound ? 1 : 0) + (onPhoto ? 1 : 0) + (walking ? 0 : 4);
   const rows = middleH === null ? railN : railRows(middleH, railN, !hidden);
   const railClass =
     rows < railN
@@ -531,11 +536,21 @@ export default function Hud({
                 )}
               </div>
             )}
-            <div className={railClass} data-testid="shipwreck-rail">
+            <div
+              className={
+                walking && onPhoto
+                  ? // Walking on a phone: the camera beside sound, in one
+                    // row, clear of the Fly button under them (WalkHud).
+                    "flex flex-row-reverse items-start gap-3 sm:flex-col sm:items-end"
+                  : railClass
+              }
+              data-testid="shipwreck-rail"
+            >
               {!hidden && showDive && onDive && <DiveButton onDive={onDive} />}
               {!hidden && !showDive && (
                 <WalkButton store={store} walked={walked} onWalked={onWalked} />
               )}
+              {onPhoto && <PhotoButton onSnap={onPhoto} />}
               {sound && (
                 <button
                   type="button"

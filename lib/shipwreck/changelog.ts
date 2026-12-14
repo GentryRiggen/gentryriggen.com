@@ -17,6 +17,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.59.0",
+    date: "2026-12-14",
+    title: "Snap a photo",
+    highlights: [
+      "A camera button! Tap it while a story, a ship crash, the movie, a walk or a dive is playing. The screen flashes, the camera clicks, and everything stops so you can look",
+      "Your photo comes out as a postcard: the picture without any buttons on it, her name (or the name you gave her in Make her yours), the time on the ship's clock and a few words about what is happening",
+      "Share or save it. On an iPad, tap Share or save, then Save Image, and it goes into your Photos",
+      "My photos, on the title screen, keeps your last 12 photos so you can show them off later. You can delete the ones you don't want",
+      "Your photos stay on your iPad or computer. They only go somewhere else if you share them",
+    ],
+  },
+  {
     version: "1.57.0",
     date: "2026-12-13",
     title: "The Vasa, the ship that sank in her own harbour",

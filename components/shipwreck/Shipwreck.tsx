@@ -126,6 +126,12 @@ import {
   useShipwreckSave,
 } from "@/lib/shipwreck/useSave";
 import { useShipwreckSound } from "./audio/useShipwreckSound";
+import { photoAlbum } from "@/lib/shipwreck/photo/album";
+import Album from "./photo/Album";
+import { createPhotoPort } from "./photo/capture";
+import PhotoCard from "./photo/PhotoCard";
+import PhotoFlash from "./photo/PhotoFlash";
+import { usePhotoSnap } from "./photo/usePhotoSnap";
 import { createSceneRuntime } from "./scene/runtime";
 import DiveHud from "./ui/DiveHud";
 import { sceneHooks } from "./scene/sceneHooks";
@@ -1101,7 +1107,34 @@ export default function Shipwreck() {
   useVisibilityPause({ onPersist: persist });
 
   const soundOn = save.settings.sound;
-  useShipwreckSound(playback, isGame && screen === "night", soundOn, runtime);
+  const shutter = useShipwreckSound(
+    playback,
+    isGame && screen === "night",
+    soundOn,
+    runtime
+  );
+
+  // "Snap a photo" (1.58): the frame handed over right after it is drawn,
+  // the postcard, and the album of the last few (on this device only).
+  const photoPort = useMemo(() => createPhotoPort(), []);
+  const [photoCount, setPhotoCount] = useState(0);
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const refreshPhotos = useCallback(() => {
+    photoAlbum()
+      .list()
+      .then((list) => setPhotoCount(list.length))
+      .catch(() => setPhotoCount(0));
+  }, []);
+  useEffect(() => {
+    if (screen === "title") refreshPhotos();
+  }, [screen, refreshPhotos]);
+  const photo = usePhotoSnap({
+    store: playback,
+    runtime,
+    port: photoPort,
+    onShutter: shutter,
+    onSaved: refreshPhotos,
+  });
   const toggleSound = useCallback(() => {
     update((v) => ({ ...v, settings: { ...v.settings, sound: !soundOn } }));
     persist();
@@ -1256,7 +1289,7 @@ export default function Shipwreck() {
         // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
         <div className="absolute inset-0" data-testid="shipwreck-stage">
           <ShipwreckErrorBoundary>
-            <NightScene store={playback} runtime={runtime} />
+            <NightScene store={playback} runtime={runtime} photo={photoPort} />
           </ShipwreckErrorBoundary>
           {/* The movie camera's dip to black at a cut (title too), under
               every bit of UI. */}
@@ -1301,7 +1334,12 @@ export default function Shipwreck() {
           onStyle={chooseStyle}
           styledSeen={styledSeen}
           onStyledSeen={onStyledSeen}
+          photoCount={photoCount}
+          onPhotos={() => setAlbumOpen(true)}
         />
+      )}
+      {screen === "title" && albumOpen && (
+        <Album onClose={() => setAlbumOpen(false)} onChanged={refreshPhotos} />
       )}
       {screen === "challenges" && (
         <ChallengeGrid
@@ -1389,6 +1427,7 @@ export default function Shipwreck() {
           walked={walked}
           onWalked={onWalked}
           onDive={diveFromRail}
+          onPhoto={photo.take}
         />
       )}
       {screen === "night" && run && diving && (
@@ -1397,10 +1436,16 @@ export default function Shipwreck() {
           runtime={runtime}
           ship={playingShip}
           onLeave={leaveDive}
+          onPhoto={photo.take}
         />
       )}
       {screen === "night" && run && (
-        <MovieOverlay store={playback} runtime={runtime} onSpeed={onSpeed} />
+        <MovieOverlay
+          store={playback}
+          runtime={runtime}
+          onSpeed={onSpeed}
+          onPhoto={photo.take}
+        />
       )}
       {words && (
         <EndCard
@@ -1451,6 +1496,8 @@ export default function Shipwreck() {
           }
         />
       )}
+      {screen === "night" && <PhotoFlash flash={photo.flash} />}
+      {photo.snap && <PhotoCard snap={photo.snap} onClose={photo.close} />}
       {isUpdateReady && (
         <UpdatePill
           onUpdate={applyUpdate}

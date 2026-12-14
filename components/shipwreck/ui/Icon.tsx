@@ -49,6 +49,8 @@ export type IconName =
   | "go"
   | "hull"
   | "camera"
+  | "share"
+  | "trash"
   | "sound"
   | "mute"
   | "brush"
@@ -201,6 +203,10 @@ const PATHS: Record<IconName, string> = {
   sound: "M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11",
   mute: "M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  // Share a photo: an arrow up out of a tray (the share sheet's own).
+  share: "M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1",
+  // Delete a photo: a bin with its lid.
+  trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   // A paint brush: the handle, its band, the bristles with a drip of paint.
   brush:
     "M20.5 3.5l-8 8M15 9l1.8 1.8M11.4 12.6c-2.4-.6-4.6.9-4.7 3.4-.1 1.6-1.3 2.6-3.2 3 2.7 1.4 6.4 1.1 8-.7 1.3-1.4 1.3-3.6-.1-5.7z",
