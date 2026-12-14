@@ -152,6 +152,19 @@ export default function WalkerBar({
   portrait,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
+  /** A Walker smaller than the standard one (an easy commander's). */
+  const isShort = max < RULES.walkerHull;
+  const count = (
+    <span
+      className={`${DISPLAY} shrink-0 text-base leading-none font-bold text-[#e6edf0]`}
+    >
+      {hull}
+      <span className="text-xs opacity-60">/{max}</span>
+    </span>
+  );
+  const trackWidth = isShort
+    ? hullWidth((max / RULES.walkerHull) * 100)
+    : "w-full";
   const isHit = fx.some((f) => f.kind === "hit");
   /** Its gun just fired: a sky-blue glow, like the tracer. */
   const isFiring = fx.some((f) => f.kind === "fire");
@@ -169,12 +182,12 @@ export default function WalkerBar({
         ref={placeRef}
         type="button"
         data-testid={testId}
-        aria-label={`${label}: ${hull} of ${max} hull${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
+        aria-label={`${label}: ${hull} of ${max} hull${isShort ? `, a smaller Walker than your ${RULES.walkerHull}` : ""}${isTarget ? ", target" : ""}${gun ? `, ${GUN_WORDS[gun]}` : ""}`}
         onClick={(event) => {
           event.stopPropagation();
           onTap();
         }}
-        className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl border-2 bg-[#1a232d] text-left ${portrait ? "pr-3 pl-1.5" : "px-3"} transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+        className={`relative flex min-h-16 min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-xl border-2 bg-[#1a232d] text-left ${portrait ? "pr-2.5 pl-1.5" : "px-2.5"} transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
           isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
         } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-50" : ""
@@ -182,32 +195,48 @@ export default function WalkerBar({
       >
         {portrait}
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <span
-            className={`${DISPLAY} truncate text-xs font-bold tracking-wide uppercase ${
-              isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
-            }`}
-          >
-            {shortLabel ? (
-              <>
-                <span className="sm:hidden">{shortLabel}</span>
-                <span className="hidden sm:inline">{label}</span>
-              </>
-            ) : (
-              label
-            )}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="block h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60">
-              <span
-                className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
-              />
-            </span>
+          {/* The name gets the whole first row (the enemy's surname is
+              never squeezed); your own short label shares it with the
+              number so your track runs the full width. */}
+          <span className="flex min-w-0 items-baseline justify-between gap-1.5">
             <span
-              className={`${DISPLAY} shrink-0 text-base leading-none font-bold text-[#e6edf0]`}
+              className={`${DISPLAY} min-w-0 truncate text-xs font-bold tracking-wide uppercase ${
+                isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
+              }`}
             >
-              {hull}
-              <span className="text-xs opacity-60">/{max}</span>
+              {shortLabel ? (
+                <>
+                  <span className="hidden min-[400px]:inline sm:hidden">
+                    {shortLabel}
+                  </span>
+                  <span className="hidden sm:inline">{label}</span>
+                </>
+              ) : (
+                label
+              )}
             </span>
+            {!isEnemy && count}
+          </span>
+          {/* A smaller Walker's track is shorter: the handicap shows as the
+              dashed stretch a full Walker would have. */}
+          <span className="flex h-3 items-center gap-1.5">
+            <span className="flex h-full min-w-0 flex-1 items-center">
+              <span
+                data-testid={`${testId}-track`}
+                className={`block h-full overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60 ${trackWidth}`}
+              >
+                <span
+                  className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
+                />
+              </span>
+              {isShort && (
+                <span
+                  aria-hidden="true"
+                  className="ml-0.5 block h-[3px] min-w-0 flex-1 border-t border-dashed border-[#e6edf0]/25"
+                />
+              )}
+            </span>
+            {isEnemy && count}
           </span>
         </span>
         {gun && (

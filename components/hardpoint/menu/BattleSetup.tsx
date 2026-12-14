@@ -79,14 +79,14 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
         >
           {c.name}
         </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
+        <span className="flex min-w-0">
           <FactionBadge faction={c.faction} size="small" />
-          <span
-            data-testid={`hp-setup-trait-${c.id}`}
-            className={`${DISPLAY} text-[11px] leading-tight font-bold whitespace-nowrap ${factionStyle(c.faction).text}`}
-          >
-            {FACTIONS[c.faction].traitName}
-          </span>
+        </span>
+        <span
+          data-testid={`hp-setup-trait-${c.id}`}
+          className={`${DISPLAY} truncate text-[11px] leading-tight font-bold ${factionStyle(c.faction).text}`}
+        >
+          {FACTIONS[c.faction].traitName}
         </span>
         {isSmall && (
           <span

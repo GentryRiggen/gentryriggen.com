@@ -89,7 +89,7 @@ export function CostGem({ cost, faction, size }: CostGemProps) {
 const PLATE_TEXT: Record<PartSize, string> = {
   hand: "text-[13px] gap-px px-1",
   board: "text-base gap-0.5 px-1 sm:text-xl sm:px-1.5",
-  large: "text-xl gap-0.5 px-1.5 sm:text-2xl",
+  large: "text-lg gap-0.5 px-1 sm:text-xl sm:px-1.5",
 };
 
 const PLATE_ICON: Record<PartSize, string> = {

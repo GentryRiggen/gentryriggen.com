@@ -107,14 +107,20 @@ export function ArtWindow({ faction, size, children }: ArtWindowProps) {
 interface NameplateProps {
   faction: CardFaction;
   name: string;
+  /** hand: small type; large: the deck builder's bigger band. */
+  size?: "hand" | "large";
 }
 
-/** A hand card's name on a band in the header's colours. */
-export function Nameplate({ faction, name }: NameplateProps) {
+/** The card's full name on a band in the header's colours. */
+export function Nameplate({ faction, name, size = "hand" }: NameplateProps) {
   const look = factionCard(faction);
   return (
     <p
-      className={`${DISPLAY} relative z-[1] shrink-0 truncate border-t border-black/40 px-1 py-px text-center text-[10px] leading-tight font-bold tracking-tight ${look.header} ${look.name}`}
+      className={`${DISPLAY} relative z-[1] shrink-0 truncate border-t border-black/40 text-center leading-tight font-bold tracking-tight ${look.header} ${look.name} ${
+        size === "large"
+          ? "px-1.5 py-0.5 text-sm sm:text-base"
+          : "px-1 py-px text-[10px]"
+      }`}
     >
       {name}
     </p>

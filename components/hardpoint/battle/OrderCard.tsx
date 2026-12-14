@@ -47,11 +47,9 @@ export default function OrderCard({
       header={
         <>
           <CostGem cost={def.cost} faction={look} size={size} />
-          {!isHand && (
+          {!isHand && !isLarge && (
             <span
-              className={`${DISPLAY} min-w-0 flex-1 truncate text-center leading-tight font-bold tracking-tight ${
-                isLarge ? "text-sm sm:text-base" : "text-[11px]"
-              }`}
+              className={`${DISPLAY} min-w-0 flex-1 truncate text-center text-[11px] leading-tight font-bold tracking-tight`}
             >
               {def.name}
             </span>
@@ -73,12 +71,15 @@ export default function OrderCard({
       footer={
         isHand ? (
           <Nameplate faction={look} name={def.name} />
+        ) : isLarge ? (
+          <>
+            <Nameplate faction={look} name={def.name} size="large" />
+            <p className="relative z-[1] shrink-0 px-1.5 py-1 text-center text-xs leading-tight text-[#e6edf0]/85 sm:text-sm">
+              {def.blurb}
+            </p>
+          </>
         ) : (
-          <p
-            className={`relative z-[1] shrink-0 border-t border-black/40 px-1.5 py-1 text-center leading-tight text-[#e6edf0]/85 ${
-              isLarge ? "text-xs sm:text-sm" : "text-[11px]"
-            }`}
-          >
+          <p className="relative z-[1] shrink-0 border-t border-black/40 px-1.5 py-1 text-center text-[11px] leading-tight text-[#e6edf0]/85">
             {def.blurb}
           </p>
         )

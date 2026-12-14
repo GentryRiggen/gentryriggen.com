@@ -1140,7 +1140,7 @@ export default function Battle({
             {isBlast && <WalkerBlast isBig={isBossBlast} />}
           </div>
           <div
-            className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-xl border border-[#7f1d1d]/60 bg-[#1a232d]/70 px-2.5 text-right text-xs leading-snug font-semibold text-[#e6edf0]/80`}
+            className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-xl border border-[#7f1d1d]/60 bg-[#1a232d]/70 px-1.5 text-right text-[11px] leading-snug font-semibold text-[#e6edf0]/80 sm:px-2.5 sm:text-xs`}
           >
             <span>deck {enemy.deckCount}</span>
             <span>hand {enemy.handCount}</span>

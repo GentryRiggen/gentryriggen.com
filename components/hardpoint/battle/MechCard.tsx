@@ -60,6 +60,7 @@ export default function MechCard({
   const current = hull ?? def.hull;
   const isHand = size === "hand";
   const isLarge = size === "large";
+  const isBoard = size === "board";
   /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */
   const tag = unitTag(unit, isFound);
   /** Badges over the top of the art: reach, LEGS, CLOAKED. */
@@ -73,13 +74,11 @@ export default function MechCard({
       header={
         <>
           <CostGem cost={def.cost} faction={look} size={size} />
-          {!isHand && (
+          {isBoard && (
             <span
-              className={`${DISPLAY} min-w-0 flex-1 truncate text-center leading-tight font-bold tracking-tight ${
-                isLarge ? "text-sm sm:text-base" : "text-[11px] sm:text-sm"
-              }`}
+              className={`${DISPLAY} min-w-0 flex-1 truncate text-center text-[11px] leading-tight font-bold tracking-tight sm:text-sm`}
             >
-              {isLarge ? def.name : def.short}
+              {def.short}
             </span>
           )}
           <PatternGlyph
@@ -90,7 +89,11 @@ export default function MechCard({
           />
         </>
       }
-      footer={isHand ? <Nameplate faction={look} name={def.name} /> : null}
+      footer={
+        isBoard ? null : (
+          <Nameplate faction={look} name={def.name} size={size} />
+        )
+      }
     >
       <ArtWindow faction={look} size={size}>
         {hasTop && (
@@ -135,7 +138,7 @@ export default function MechCard({
             isHand
               ? `w-[88%] pb-3 ${hasTop ? "pt-2" : ""}`
               : isLarge
-                ? "w-[74%] pt-3 pb-7"
+                ? `w-[76%] pb-7 sm:pb-8 ${hasTop ? "pt-5" : "pt-2"}`
                 : `w-[86%] pb-3 sm:pb-6 ${hasTop ? "pt-2.5" : ""}`
           } ${isEnemy ? "-scale-x-100" : ""}`}
         />

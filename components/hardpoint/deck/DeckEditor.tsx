@@ -131,10 +131,10 @@ function PoolCard({ id, cards, faction, onAdd }: PoolCardProps) {
           }`}
         >
           {/* Hand-sized type on a phone, the big face on an iPad. */}
-          <span className="block h-full sm:hidden">
+          <span className="absolute inset-0 sm:hidden">
             <CardFace unit={id} size="hand" owner={null} />
           </span>
-          <span className="hidden h-full sm:block">
+          <span className="absolute inset-0 hidden sm:block">
             <CardFace unit={id} size="large" owner={null} />
           </span>
         </span>
@@ -260,7 +260,7 @@ export default function DeckEditor({
                 aria-label={FACTIONS[f].name}
                 data-testid={`hp-faction-pick-${f}`}
                 onClick={() => handleFaction(f)}
-                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-0.5 text-[11px] leading-tight font-bold whitespace-nowrap uppercase sm:flex-row sm:gap-1.5 sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-0.5 text-[10px] leading-tight font-bold tracking-tight whitespace-nowrap uppercase min-[400px]:text-[11px] sm:flex-row sm:gap-1.5 sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
                   isPicked
                     ? `${style.chip} ${style.header}`
                     : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/55"
@@ -268,9 +268,11 @@ export default function DeckEditor({
               >
                 <FactionEmblem
                   faction={f}
-                  className={`size-3.5 ${isPicked ? "" : "opacity-60"}`}
+                  className={`size-4 ${isPicked ? "" : "opacity-60"}`}
                 />
-                <span className="truncate">{FACTIONS[f].short}</span>
+                <span className="max-w-full overflow-hidden">
+                  {FACTIONS[f].short}
+                </span>
               </button>
             );
           })}
