@@ -723,6 +723,10 @@ export interface ShipSpec {
     /** A named space: openings may name it (`Opening.compartmentId`), its
      *  water is in `SimFrame.boxWater`. */
     id?: string;
+    /** Drawn in her hull's colour in her picture (`ShipPicture`): a
+     *  carrier's hangar and island, plated and painted as her hull, so her
+     *  flat-topped shape reads. Missing: the superstructure's colour. */
+    pictureHull?: true;
     /** Its floor (m above the keel): a tier stacked on another box.
      *  Missing: the deck edge (`sheerZ`), as every earlier ship. */
     baseZ?: number;
@@ -778,6 +782,9 @@ export interface ShipSpec {
     topZ: number;
     dummy: boolean;
     falls?: false;
+    /** Its length fore and aft (m), for her picture only (the Lexington's
+     *  27 m slab). Missing: 5 m. */
+    lengthM?: number;
   }[];
   decks: { name: string; z: number }[]; // Boat, A, B, C, D, E, F, G, Orlop, Tank top (for lights by deck and the diagram)
   seaDepthM: number; // 3,800 for Titanic

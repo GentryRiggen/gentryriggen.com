@@ -617,6 +617,7 @@ export const LEXINGTON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     fromX: frameX(208),
     toX: frameX(4),
     topZ: LEX_DECK.flight,
+    pictureHull: true,
   },
   {
     id: "island",
@@ -625,11 +626,13 @@ export const LEXINGTON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     baseZ: LEX_DECK.flight,
     topZ: round(LEX_DECK.flight + 12, 0.01),
     halfBreadthM: 2.5,
+    pictureHull: true,
   },
 ];
 
 /** Her one great funnel on her starboard side, frames about 98–118
- *  (ours, refs 04 and 08): about 24 m over her flight deck. Look only. */
+ *  (ours, refs 04 and 08): about 24 m over her flight deck, 27 m long (the
+ *  model's slab, `LEX_FUNNEL`). Look only. */
 const FUNNELS: ShipSpec["funnels"] = [
   {
     x: frameX(108),
@@ -637,6 +640,7 @@ const FUNNELS: ShipSpec["funnels"] = [
     topZ: round(LEX_DECK.flight + 24, 0.01),
     dummy: false,
     falls: false,
+    lengthM: 27,
   },
 ];
 
