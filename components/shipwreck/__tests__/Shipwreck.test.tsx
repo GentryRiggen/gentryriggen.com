@@ -47,6 +47,7 @@ describe("Shipwreck title screen", () => {
 
   it("starts the real night: the HUD shows and the hooks say night", () => {
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(screen.getByTestId("shipwreck-hud")).toBeInTheDocument();
     expect(window.__shipwreck?.getScreen()).toBe("night");
@@ -60,6 +61,7 @@ describe("Shipwreck title screen", () => {
 
   it("leaving the night clears a running walk", () => {
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     act(() => playback.getState().startWalk());
     expect(playback.getState().walk.phase).toBe("deck");
@@ -74,6 +76,7 @@ describe("Shipwreck title screen", () => {
 
   it("opens the What if? editor and starts a run with the chosen holes", () => {
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(window.__shipwreck?.getScreen()).toBe("editor");
     fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
@@ -179,6 +182,7 @@ describe("Shipwreck: choosing the Lusitania", () => {
     expect(saved.lastWhatIf).toEqual([]);
 
     // Back to the Titanic: her own editor, as 1.0.
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
     fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     expect(playback.getState().ship).toBe("titanic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
@@ -455,6 +459,7 @@ describe("Shipwreck: each ship's paint, remembered (1.4)", () => {
     // The Titanic has paints too (1.7): her own by default.
     fireEvent.click(screen.getByRole("radio", { name: /Ship: Titanic/ }));
     expect(playback.getState().livery).toBe("white-star-1912");
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     expect(screen.getByTestId("shipwreck-livery")).toBeTruthy();
     // Back to the Carpathia: her 1912 colours again.
     fireEvent.click(screen.getByRole("radio", { name: /Ship: Carpathia/ }));
@@ -468,6 +473,7 @@ describe("Shipwreck: each ship's paint, remembered (1.4)", () => {
     );
     playback.getState().reset();
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(window.__shipwreck?.getScreen()).toBe("night");
     expect(playback.getState().livery).toBe("war-1915");
@@ -592,6 +598,7 @@ describe("Shipwreck: choosing the Britannic (1.4)", () => {
     fireEvent.click(screen.getByLabelText("Back to the title"));
 
     // Back to the Titanic: her own editor, as 1.0, none of the toggles.
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
     fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     expect(playback.getState().ship).toBe("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
@@ -699,6 +706,7 @@ describe("Shipwreck: choosing the Costa Concordia (1.9)", () => {
       "true"
     );
     fireEvent.click(screen.getByLabelText("Back to the title"));
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
     fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
@@ -838,6 +846,7 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
     );
     // The Titanic's editor has none of it.
     fireEvent.click(screen.getByLabelText("Back to the title"));
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
     fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.queryByTestId("shipwreck-wave")).toBeNull();
@@ -868,6 +877,7 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
   /** The Titanic's real night, played to its end (the end card shows). */
   function realNightToEnd() {
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     act(() => {
       for (let i = 0; i < 400 && !playback.getState().done; i += 1)
@@ -964,6 +974,7 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
 
   it("offers no dive on a run that floats", () => {
     render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
     fireEvent.click(screen.getByTestId("shipwreck-chip-fore-peak"));
@@ -1001,6 +1012,7 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
     });
     expect(window.__shipwreck?.rammer?.()).toBe("fitzgerald");
     expect(currentShipwreckSave().rammer).toBe("fitzgerald");
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     // A ram run is not her real afternoon.
     expect(currentShipwreckSave().seen.realNight).toBe(false);
@@ -1034,6 +1046,7 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
       window.__shipwreck?.setWreck?.("olympic");
       window.__shipwreck?.setRammer?.("fitzgerald");
     });
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     toEnd();
     // The README's table: the Lusitania settles on the 20 m floor.
@@ -1055,6 +1068,7 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
       window.__shipwreck?.setShip?.("olympic");
       window.__shipwreck?.setRammer?.("carpathia");
     });
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("whatif-ram")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Back to the title"));
@@ -1074,6 +1088,7 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
       window.__shipwreck?.setShip?.("olympic");
       window.__shipwreck?.setRammer?.("carpathia");
     });
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     // Nothing saved: square on at full speed.
     expect(screen.getByTestId("shipwreck-ram-aim")).toHaveAttribute(
@@ -1185,6 +1200,7 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
     expect(currentShipwreckSave().rammer).toBeUndefined();
     // HMS Hawke plays the story as it is.
     act(() => window.__shipwreck?.setWreck?.("olympic"));
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(playback.getState().ram).toBeNull();
   });

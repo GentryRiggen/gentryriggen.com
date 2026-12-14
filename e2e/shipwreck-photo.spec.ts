@@ -164,6 +164,7 @@ test("snap a photo in her story: a postcard without the HUD, kept in the album",
   // No photos yet: no album button.
   await expect(page.getByTestId("shipwreck-photos-open")).toHaveCount(0);
 
+  await page.getByTestId("shipwreck-ship-titanic").click();
   await page.getByTestId("shipwreck-real-night").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
   await computeTo(page, 1300);
@@ -218,6 +219,7 @@ test("snap a photo in her story: a postcard without the HUD, kept in the album",
 
   // The album, from the title: the photo is there, and can be deleted.
   await page.getByTestId("shipwreck-back").click();
+  await page.getByTestId("shipwreck-ships-open").click();
   await expect(page.getByTestId("shipwreck-photos-open")).toBeVisible();
   await shot(page, "title-my-photos");
   await page.getByTestId("shipwreck-photos-open").click();
@@ -246,6 +248,7 @@ for (const vp of [
     test.setTimeout(180_000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await open(page);
+    await page.getByTestId("shipwreck-ship-titanic").click();
     await page.getByTestId("shipwreck-movie").click();
     await page.waitForFunction(
       () => window.__shipwreck?.getState?.().movie === true

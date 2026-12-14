@@ -222,6 +222,7 @@ test("line them up: repaint ships in their cards, within the budget, remembered"
 
   // Her paint in the game too: the title's Titanic wears it.
   await page.getByTestId("shipwreck-lineup-back").click();
+  await page.getByTestId("shipwreck-ship-titanic").click();
   await expect(page.getByTestId("shipwreck-livery")).toHaveAttribute(
     "data-current",
     "fun-cunard"

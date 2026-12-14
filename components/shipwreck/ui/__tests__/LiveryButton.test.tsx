@@ -140,7 +140,6 @@ describe("the paint brush on the title", () => {
     const { rerender } = render(
       <TitleScreen
         ship="carpathia"
-        onShip={() => {}}
         onRealNight={() => {}}
         onWhatIf={() => {}}
         livery={null}
@@ -154,27 +153,10 @@ describe("the paint brush on the title", () => {
         .find((p) => p.dataset.livery === "cunard-1912")!
     );
     expect(onLivery).toHaveBeenCalledWith("cunard-1912");
-    // Her picture's funnel follows her paint.
-    rerender(
-      <TitleScreen
-        ship="carpathia"
-        onShip={() => {}}
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-        livery="cunard-1912"
-        onLivery={onLivery}
-      />
-    );
-    const funnel = () =>
-      screen
-        .getByTestId("shipwreck-ship-picture-carpathia")
-        .querySelector("[data-funnel]");
-    expect(funnel()).toHaveAttribute("fill", "#cc5a28");
     // The Titanic has paints now too: a fun one shows on her picture.
     rerender(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         onRealNight={() => {}}
         onWhatIf={() => {}}
         livery="fun-blue-funnel"
