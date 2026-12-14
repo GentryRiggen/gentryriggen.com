@@ -206,9 +206,14 @@ should be generic enough that the theme can widen later.
 - **Slots:** three deck slots, each a name (16 characters, never leaves
   the device), its cards and its win/loss record. The presets are
   **Vanguard** (Assault + a Shadow splash, the starter, 0.13.0),
-  **Blitz** (Assault + Siege splash), **Ghost Ops** (Shadow + Assault)
-  and **Long Guns** (Siege + Shadow); new players get Vanguard, Ghost
-  Ops and Blitz (which waits for Siege). Editable like any deck.
+  **Blitz** (Assault + a Siege splash: a Spotter, an Artillery, two
+  Barrages), **Ghost Ops** (the stealthy one: seven Shadow cards, Lancers
+  and Striders to finish) and **Long Guns** (Artillery, a Drone Bay and
+  two Barrages behind Assault and Neutral mechs; one Spotter, no Scouts
+  or Shadow, so hidden mechs get at it); new players get Vanguard, Ghost
+  Ops and Blitz (which waits for Siege). Editable like any deck. Slots
+  hold copies, so re-curating a preset (0.13.3) leaves decks already in
+  a save as they are.
 - **Builder:** Title → Decks → a slot. Doctrine tabs over the card pool
   (big cards, tap to add, an "n/2" count on each), your deck as a list
   (tap to take one out), a 15-card counter, the doctrines in use, a tiny
@@ -257,6 +262,31 @@ commander/commanders.ts`). Easiest first: Sergeant Brix (Assault and
   went from 52–69% against the presets (50% against Kessra) to 38–60%
   (41%). Artillery was the swing card: the presets carry at most one,
   Rook and Harrow none.
+
+  At 0.13.3 the presets were re-curated (no card changed): Shade won only
+  30–33% against Long Guns, which also ran Decoys, EMPs and Scans, so
+  every Shadow buff helped it too, and Blitz sat at 42% against Vanguard
+  and Ghost Ops. Long Guns swapped its eight Shadow cards and a Spotter
+  for Lancers, Striders, Overcharges, a Field Repair and a second
+  Barrage; Ghost Ops swapped its Scouts and an Overcharge for a Decoy, a
+  second Scan and a Field Repair; Blitz swapped a Spotter for a second
+  Barrage.
+  600 games a pairing:
+
+  | Row       | Vanguard | Blitz | Ghost Ops | Long Guns | Shade | Brix | Okoro | Rook | Harrow | Varga | Kessra |
+  | --------- | -------- | ----- | --------- | --------- | ----- | ---- | ----- | ---- | ------ | ----- | ------ |
+  | Vanguard  | –        | 52%   | 53%       | 55%       | 57%   | 85%  | 74%   | 61%  | 46%    | 40%   | 44%    |
+  | Blitz     | 50%      | –     | 51%       | 48%       | 59%   | 84%  | 75%   | 63%  | 52%    | 45%   | 38%    |
+  | Ghost Ops | 51%      | 52%   | –         | 52%       | 51%   | 88%  | 66%   | 56%  | 36%    | 35%   | 37%    |
+  | Long Guns | 48%      | 50%   | 50%       | –         | 56%   | 88%  | 69%   | 69%  | 49%    | 49%   | 40%    |
+  | Shade     | 43%      | 41%   | 49%       | 44%       | –     |      |       |      |        |       |        |
+
+  Presets' average: Brix 86%, Okoro 71%, Rook 62%, Harrow 46%, Varga
+  42%, Kessra 40%. Ghost Ops pays for its stealth against the Siege
+  commanders that see hidden mechs (35–37% against Harrow, Varga and
+  Kessra), and Long Guns no longer walls Shadow decks. Dropping only the
+  Shadow cards from Long Guns made it stronger, not weaker (Shade fell to
+  22–27%): Spotters and Scouts, not Scans, are what find hidden mechs.
 
 - **Save schema 6** (`localStorage["hardpoint:v1"]`, `lib/hardpoint/
 save.ts`): settings, stats (wins, losses, and the old run counts), the
