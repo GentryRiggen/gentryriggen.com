@@ -33,8 +33,18 @@ import {
 import { billboards, planeGeometry } from "./AirRaid";
 import { shipToThreeInto, type V3 } from "./cameraMath";
 import {
+  AA_FROM,
+  AA_TO,
   CORAL_COUNTS,
   CORAL_PLANE_SCALE,
+  FLAK_GROW_S,
+  FLAK_LIFE_S,
+  FLAK_MIN_Z,
+  aaGuns,
+  escortAt,
+  flakBorn,
+  flakPlace,
+  tracerRound,
   FIREBALL_GROW_S,
   FIREBALL_LIFE_S,
   LEVEL_PASSES,
@@ -94,6 +104,9 @@ const MAX_BOMBS = 3;
 /** Plane instances: the level passes, two torpedo planes, the bombers. */
 const MAX_TORPEDO_PLANES = 2;
 
+/** The escorts at their stations (the attack: no abandon, no Phelps). */
+const NO_MOMENTS = { abandon: null, phelps: [] };
+
 /** One splash column: when, where (earth), how big. */
 interface Splash {
   t: number;
@@ -141,6 +154,7 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
   const counts = CORAL_COUNTS[quality];
   const bombs = useMemo(() => bombsFor(spec), [spec]);
   const bombHits = useMemo(() => bombs.filter((b) => !b.water), [bombs]);
+  const guns = useMemo(() => aaGuns(spec), [spec]);
   // The planes' aerial torpedoes that struck her (the run's: none in the
   // "torpedoes miss" What if), and the Phelps's, from the openings.
   const torpedoHits = useMemo(
@@ -214,7 +228,8 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
     MAX_SPLASHES * counts.splashPuffs +
     counts.fireball +
     counts.tower +
-    counts.smoke;
+    counts.smoke +
+    counts.flak;
   const puffs = useMemo(() => {
     const b = billboards(nPuffs);
     const m = new Mesh(b.geo, mats.puff);
@@ -223,7 +238,7 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
     m.renderOrder = 2;
     return { ...b, m };
   }, [nPuffs, mats]);
-  const nFlames = counts.fireball + counts.flames;
+  const nFlames = counts.fireball + counts.flames + counts.tracers;
   const flames = useMemo(() => {
     const b = billboards(nFlames);
     const m = new Mesh(b.geo, mats.flame);
@@ -298,6 +313,12 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
       frame: createFrame(),
       fire: { aft: 0, fwd: 0, k: 0 } as FireSpan,
       splashes: [] as Splash[],
+      // The planes in sight now (three), for the tracers' aim.
+      targets: [] as number[],
+      cand: [] as number[][],
+      flak: [0, 0, 0] as [number, number, number],
+      esc: [0, 0, 0] as [number, number, number],
+      g: [0, 0, 0] as V3,
     }),
     []
   );
@@ -403,7 +424,10 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
       out[2] = -ey;
       return out;
     };
+    const targets = scratch.targets;
+    targets.length = 0;
     const setPlane = (k: number, h: number, pitch: number, roll: number) => {
+      targets.push(o.position.x, o.position.y, o.position.z);
       o.rotation.order = "YZX";
       o.rotation.set(roll, h, pitch);
       o.scale.setScalar(CORAL_PLANE_SCALE);
@@ -699,6 +723,52 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
         hash(j, 88)
       );
     }
+    // The anti-aircraft shells' black bursts round the high planes: each
+    // where a plane was when it burst (level frame, as the planes are).
+    const cand = scratch.cand;
+    for (let i = 0; i < counts.flak; i += 1) {
+      const born = flakBorn(i, counts.flak, t);
+      if (born === null || born < AA_FROM || born > AA_TO) {
+        hide();
+        continue;
+      }
+      let nc = 0;
+      const take = () => {
+        if (pl[2] < FLAK_MIN_Z) return;
+        if (!cand[nc]) cand[nc] = [0, 0, 0, 0];
+        cand[nc][0] = pl[0];
+        cand[nc][1] = pl[1];
+        cand[nc][2] = pl[2];
+        cand[nc][3] = pl[3];
+        nc += 1;
+      };
+      for (const pass of LEVEL_PASSES)
+        for (let j = 0; j < pass.n; j += 1)
+          if (levelPassAt(pass, j, born, pl)) take();
+      for (const b of bombs) if (diveAt(b, born, pl)) take();
+      if (nc === 0) {
+        hide();
+        continue;
+      }
+      const tgt = cand[Math.floor(hash(i, born) * nc) % nc];
+      flakPlace(tgt, born, i, scratch.flak);
+      L(scratch.flak[0], scratch.flak[1], scratch.flak[2], p);
+      const age = t - born;
+      const grow = smooth(0, FLAK_GROW_S, age);
+      const fade = 1 - smooth(FLAK_LIFE_S * 0.35, FLAK_LIFE_S, age);
+      const grey = (0.05 + 0.05 * hash(i, 91)) * (0.4 + 0.6 * white);
+      put(
+        p[0] + age * 1.2,
+        p[1] + age * 0.6,
+        p[2],
+        (5 + 9 * grow + age * 0.8) * (0.8 + 0.4 * hash(i, 92)),
+        grey,
+        grey,
+        grey,
+        0.9 * grow * fade,
+        hash(i, 93)
+      );
+    }
     for (; n < nPuffs;) hide();
     puffs.pos.needsUpdate = true;
     puffs.col.needsUpdate = true;
@@ -864,10 +934,66 @@ export default function CoralSea({ store, runtime, spec }: CoralSeaProps) {
       );
       glowK = Math.max(glowK, 0.45 * fire.k);
     }
+    // The tracers: streams of glowing rounds from her guns and two of her
+    // escorts at the nearest plane, in bursts (not with reduced motion:
+    // they flicker fast).
+    let tracing = false;
+    const streams = 6;
+    const per = Math.floor(counts.tracers / streams);
+    const base = counts.fireball + counts.flames;
+    for (let sIdx = 0; sIdx < streams; sIdx += 1) {
+      const g = scratch.g;
+      let gunOk = true;
+      if (sIdx < 4) {
+        const gun = guns[sIdx];
+        L(gun[0], gun[1], gun[2], g);
+      } else {
+        const e = scratch.esc;
+        gunOk = escortAt(sIdx === 4 ? 0 : 3, t, NO_MOMENTS, spec.beam / 2, e);
+        L(e[0], e[1], 8, g);
+      }
+      // The nearest plane.
+      let best = -1;
+      let bestD = Infinity;
+      for (let q = 0; q < targets.length; q += 3) {
+        const d = Math.hypot(
+          targets[q] - g[0],
+          targets[q + 1] - g[1],
+          targets[q + 2] - g[2]
+        );
+        if (d < bestD) {
+          bestD = d;
+          best = q;
+        }
+      }
+      // A burst's aim: off the plane by a few tens of metres (most miss).
+      const burst = Math.floor((t + sIdx * 1.7) / 3.7);
+      const ox = (hash(sIdx, burst) - 0.5) * 50;
+      const oy = (hash(burst, sIdx + 5) - 0.5) * 30;
+      const oz = (hash(sIdx + 9, burst) - 0.5) * 50;
+      for (let j = 0; j < per; j += 1) {
+        const slot = base + sIdx * per + j;
+        fSize[slot * 3] = 0;
+        fCol[slot * 4 + 3] = 0;
+        if (reducedMotion || !gunOk || best < 0 || t < AA_FROM || t > AA_TO)
+          continue;
+        const u = tracerRound(sIdx, j, per, t, bestD);
+        if (u < 0) continue;
+        p[0] = g[0] + (targets[best] + ox - g[0]) * u;
+        p[1] = g[1] + (targets[best + 1] + oy - g[1]) * u;
+        p[2] = g[2] + (targets[best + 2] + oz - g[2]) * u;
+        flame(slot, p, 4.5, 2.6, 0.75, 0.12, 1, 0, hash(sIdx, j));
+        tracing = true;
+      }
+    }
+    for (let slot = base + streams * per; slot < nFlames; slot += 1) {
+      fSize[slot * 3] = 0;
+      fCol[slot * 4 + 3] = 0;
+    }
     flames.pos.needsUpdate = true;
     flames.col.needsUpdate = true;
     flames.size.needsUpdate = true;
-    flames.m.visible = glowK > 0;
+    flames.m.visible = glowK > 0 || tracing;
 
     // The fire's light on her, the water and the smoke (it shows at night).
     glow.intensity =

@@ -55,6 +55,10 @@ export const CORAL_COUNTS: Record<
     smoke: number;
     /** Life rafts on the water at abandon ship. */
     rafts: number;
+    /** The attack's anti-aircraft fire: black shell bursts (puffs) and
+     *  tracer rounds (flames). */
+    flak: number;
+    tracers: number;
     /** The escorts' ring on the horizon (the ones alongside and the Phelps
      *  are drawn at every tier: they are the story). */
     ring: boolean;
@@ -67,6 +71,8 @@ export const CORAL_COUNTS: Record<
     flames: 90,
     smoke: 150,
     rafts: 28,
+    flak: 36,
+    tracers: 48,
     ring: true,
   },
   medium: {
@@ -76,6 +82,8 @@ export const CORAL_COUNTS: Record<
     flames: 64,
     smoke: 100,
     rafts: 18,
+    flak: 24,
+    tracers: 32,
     ring: true,
   },
   low: {
@@ -85,6 +93,8 @@ export const CORAL_COUNTS: Record<
     flames: 36,
     smoke: 56,
     rafts: 10,
+    flak: 12,
+    tracers: 16,
     ring: false,
   },
 };
@@ -368,6 +378,119 @@ export function bombAt(
     b.z + RELEASE_M - sh * DIVE_MS * tau - 0.5 * G * tau * tau
   );
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Her anti-aircraft fire.
+
+/**
+ * Her guns and her screen's fired back through the attack [SHR]: her
+ * twelve 5-inch/25s (shells bursting round the planes as black puffs),
+ * her quad 1.1-inch mounts and 20 mm guns (tracer rounds, glowing, in
+ * streams), and her escorts' guns the same. Ours: how many, where they
+ * burst and how the streams go. Most miss, as most did: no plane is shot
+ * down here (the story is hers).
+ */
+
+/** The guns fire from the first planes in range to the attack's end
+ *  (shown s: the first formation's pass, the last planes leaving). */
+export const AA_FROM = -75;
+export const AA_TO = 195;
+/** A 5-inch shell's burst: grows, stands and drifts, fades (shown s). */
+export const FLAK_GROW_S = 1.2;
+export const FLAK_LIFE_S = 7;
+/** A burst comes this often (shown s per slot round all the slots). */
+export const FLAK_EVERY_S = 0.55;
+/** Only planes this high get shell bursts (m): the low ones get tracers. */
+export const FLAK_MIN_Z = 140;
+/** A tracer stream: its range (m), rounds' speed (m/s) and how long a
+ *  burst of fire lasts and pauses (shown s). */
+export const TRACER_RANGE_M = 1600;
+export const TRACER_MS = 800;
+const TRACER_ON_S = 2.4;
+const TRACER_OFF_S = 1.3;
+
+/**
+ * Her own gun positions that fire tracers, in her level frame (x, y, z up
+ * from the sea): the quad 1.1-inch mounts on her starboard flight deck,
+ * fore and aft of the island (`LEX_QUAD_SITES`, the model's, at y −12.2),
+ * and 20 mm guns on her port catwalks (ours). Another ship in her story
+ * fires from the same share of her length and beam, from her top.
+ */
+export function aaGuns(
+  spec: Pick<
+    ShipSpec,
+    "id" | "lbp" | "beam" | "draught" | "superstructure" | "sheerZ"
+  >
+): V3L[] {
+  const sites: [number, number][] = [
+    [48, -12.2],
+    [-32, -12.2],
+    [70, HALF_BEAM - 1],
+    [-70, HALF_BEAM - 1],
+  ];
+  return sites.map(([x, y]) => {
+    const hx = onHull(spec, x);
+    return [hx, acrossHull(spec, y), deckTopAt(spec, hx) - spec.draught + 1];
+  });
+}
+type V3L = [number, number, number];
+
+/**
+ * Shell burst slot `i` of `n` at shown `t`: when it burst (`born`), or
+ * null while the slot is between bursts. Bursts come every
+ * `FLAK_EVERY_S` round the slots, each standing `FLAK_LIFE_S`.
+ */
+export function flakBorn(i: number, n: number, t: number): number | null {
+  const cycle = n * FLAK_EVERY_S;
+  const k = Math.floor((t - i * FLAK_EVERY_S) / cycle);
+  const born = k * cycle + i * FLAK_EVERY_S;
+  return t - born <= FLAK_LIFE_S ? born : null;
+}
+
+/**
+ * Where a shell burst at `born` near the plane at `p` (level x, y, z and
+ * heading): behind it and off to a side (they mostly missed), into `out`.
+ */
+export function flakPlace(
+  p: readonly number[],
+  born: number,
+  i: number,
+  out: V3L
+): V3L {
+  const back = 25 + 60 * hash(i, born);
+  const side = (hash(born, i + 1) - 0.5) * 90;
+  const up = (hash(i + 2, born) - 0.4) * 60;
+  const c = Math.cos(p[3]);
+  const sn = Math.sin(p[3]);
+  out[0] = p[0] - c * back - sn * side;
+  out[1] = p[1] - sn * back + c * side;
+  out[2] = Math.max(FLAK_MIN_Z * 0.6, p[2] + up);
+  return out;
+}
+
+/**
+ * A tracer stream's round `j` of `n` at shown `t`: how far along its
+ * flight from the gun to the plane (0..1), or −1 while the gun pauses
+ * between bursts or the round is not in the air. `stream` staggers the
+ * guns' bursts; `dist` is the gun's range to its plane (m).
+ */
+export function tracerRound(
+  stream: number,
+  j: number,
+  n: number,
+  t: number,
+  dist: number
+): number {
+  if (dist > TRACER_RANGE_M || n <= 0) return -1;
+  const period = TRACER_ON_S + TRACER_OFF_S;
+  const ph = (((t + stream * 1.7) % period) + period) % period;
+  if (ph > TRACER_ON_S) return -1;
+  const flight = Math.max(0.2, dist / TRACER_MS);
+  // The rounds go out evenly through one flight, about 7 a second.
+  const u = (((t / flight + j / n) % 1) + 1) % 1;
+  // None leaves before the burst began.
+  return u * flight > ph ? -1 : u;
 }
 
 // ---------------------------------------------------------------------------
