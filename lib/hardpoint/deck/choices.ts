@@ -5,7 +5,7 @@
  * index, or a faction's id for its starter. A slot is ready when it is
  * legal at the Clearance it is checked against (0.19.0): the faction's
  * fielded Clearance in ranked, its owned Clearance in Practice, with the
- * unique cards its tree owns (0.20.0).
+ * unique cards its tree owns (0.22.0).
  */
 
 import type { CardId, FactionId } from "../battle/types";
@@ -20,7 +20,7 @@ export type DeckRef = number | FactionId;
 /** The Clearance each faction's decks are checked against. */
 export type ClearanceBy = Readonly<Record<FactionId, number>>;
 
-/** The unique cards each faction's tree owns (0.20.0). */
+/** The unique cards each faction's tree owns (0.22.0). */
 export type ArsenalBy = Readonly<Partial<Record<FactionId, readonly CardId[]>>>;
 
 /** What a deck slot needs to say about itself here. */

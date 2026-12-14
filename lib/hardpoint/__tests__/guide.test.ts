@@ -79,7 +79,7 @@ describe("the How to play guide", () => {
       "hunterKiller",
       "mortar",
     ]);
-    // The Bulwark has been a pure wall since 0.20.0.
+    // The Bulwark has been a pure wall since 0.22.0.
     expect(by("never")).toEqual(["bulwark", "decoy"]);
     expect(unitTag("artillery")).toBe("ANY LANE");
     expect(unitTag("dronebay")).toBe("ANY REVEALED");

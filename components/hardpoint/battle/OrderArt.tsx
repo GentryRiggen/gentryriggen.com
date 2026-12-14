@@ -350,7 +350,7 @@ function Flare() {
   );
 }
 
-/* ================= The Arsenal (0.20.0) ================= */
+/* ================= The Arsenal (0.22.0) ================= */
 
 interface TowerShieldProps {
   x: number;

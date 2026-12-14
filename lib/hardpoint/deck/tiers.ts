@@ -10,7 +10,7 @@
  * at tier 1 and Artillery at tier 3, so no 15-card Brass deck would be
  * legal at C1 to C3. So two cards sit off the bands: Barrage (an order,
  * 4) is tier 1 and Artillery (5) is tier 2. Tier 3 came with the
- * Arsenal's unique cards (0.20.0): one of each faction's two is tier 3,
+ * Arsenal's unique cards (0.22.0): one of each faction's two is tier 3,
  * the other tier 2 (Hold the Line, a 1-power order, is tier 1).
  */
 
@@ -42,7 +42,7 @@ export const CARD_TIERS: Readonly<Record<CardId, Tier>> = {
   shade: 2,
   dronebay: 2,
   artillery: 2,
-  // The Arsenal (0.20.0).
+  // The Arsenal (0.22.0).
   holdTheLine: 1,
   wrecker: 2,
   wraith: 2,

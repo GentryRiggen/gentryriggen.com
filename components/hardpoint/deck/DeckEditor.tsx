@@ -56,7 +56,7 @@ interface DeckEditorProps {
    */
   clearance: ClearanceBy;
   /**
-   * Each faction's unique cards bought in its tree (0.20.0): only these
+   * Each faction's unique cards bought in its tree (0.22.0): only these
    * of the Arsenal may go in. None when left out.
    */
   arsenal?: Readonly<Partial<Record<FactionId, readonly CardId[]>>>;

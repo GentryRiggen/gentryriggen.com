@@ -60,7 +60,7 @@ export default function MechCard({
   const current = hull ?? def.hull;
   const isHand = size === "hand";
   const isLarge = size === "large";
-  /** One of the Arsenal's unique cards: foil and a mark (0.20.0). */
+  /** One of the Arsenal's unique cards: foil and a mark (0.22.0). */
   const isUnique = isArsenal(unit);
   const isBoard = size === "board";
   /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */

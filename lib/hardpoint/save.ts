@@ -402,7 +402,7 @@ function parseMech(v: unknown): Mech | null {
     boost: v.boost,
     // Before 0.14.0 nothing read it.
     hitThisTurn: v.hitThisTurn === true,
-    // Hold the Line (0.20.0); only kept while it is up.
+    // Hold the Line (0.22.0); only kept while it is up.
     ...(v.shielded === true ? { shielded: true } : {}),
   };
 }
@@ -733,7 +733,7 @@ export function grandfatherWorkshops(career: Career): Career {
 
 /**
  * One faction's stored tree: Colours of that faction, Clearances (0.19.0)
- * and that faction's unique cards (0.20.0, all in the same list) it owns,
+ * and that faction's unique cards (0.22.0, all in the same list) it owns,
  * each once.
  */
 function parseTree(v: unknown, faction: FactionId): FactionTree {

@@ -163,7 +163,7 @@ describe("Clearance in the tree", () => {
   });
 });
 
-describe("the Arsenal in the tree (0.20.0)", () => {
+describe("the Arsenal in the tree (0.22.0)", () => {
   const at = (rank: number) => {
     const career = { ...rattlersPlayer(), workshop: ["rattlers" as const] };
     return {

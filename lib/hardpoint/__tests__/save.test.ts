@@ -1186,7 +1186,7 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
     ]);
   });
 
-  it("keeps the faction's own unique cards in the owned list (0.20.0)", () => {
+  it("keeps the faction's own unique cards in the owned list (0.22.0)", () => {
     const raw = JSON.parse(JSON.stringify(emptySave()));
     raw.trees = {
       quiet: {

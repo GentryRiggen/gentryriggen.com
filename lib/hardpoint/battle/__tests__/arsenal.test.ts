@@ -1,5 +1,5 @@
 /**
- * The Arsenal (0.20.0): each faction's two unique cards, one rule each,
+ * The Arsenal (0.22.0): each faction's two unique cards, one rule each,
  * checked rule by rule, with the AI playing them and the face-down
  * guesses staying honest.
  */

@@ -246,7 +246,7 @@ describe("unitsCosting by faction", () => {
         "flare",
         "militia",
       ]);
-      // Four base cards and the Arsenal's two unique ones (0.20.0).
+      // Four base cards and the Arsenal's two unique ones (0.22.0).
       expect(pool.filter((id) => factionOf(id) === faction)).toHaveLength(6);
       expect(pool.filter(isArsenal)).toEqual(
         [...ARSENAL[faction]].sort((a, b) => pool.indexOf(a) - pool.indexOf(b))

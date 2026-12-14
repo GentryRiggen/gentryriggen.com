@@ -37,7 +37,7 @@ export default function OrderCard({
   const look = faction ?? def.faction;
   const isHand = size === "hand";
   const isLarge = size === "large";
-  /** One of the Arsenal's unique cards: foil and a mark (0.20.0). */
+  /** One of the Arsenal's unique cards: foil and a mark (0.22.0). */
   const isUnique = isArsenal(order);
   return (
     <CardFrame

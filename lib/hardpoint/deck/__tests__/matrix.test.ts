@@ -6,13 +6,13 @@
  * C2 (the commanders' decks, four heavy cards, what ranked opponents carry
  * from Private up and what a player with Clearance 2 can build).
  *
- * - C1 is held to the same 38–62% as C2 since 0.20.0. Brass's starter
+ * - C1 is held to the same 38–62% as C2 since 0.22.0. Brass's starter
  *   is the same at both (its pool is 16 cards, so it can't drop a heavy
  *   card the way the others drop a Brawler), so the fix was card numbers:
  *   the Bulwark became a 0/6 wall, the Mortar hits for 3 and the Picket
  *   for 2 (lib/hardpoint/battle/cards.ts).
  *
- * - The Arsenal (0.20.0): the four leaders' decks, each with both its
+ * - The Arsenal (0.22.0): the four leaders' decks, each with both its
  *   faction's unique cards (one tier 3), what you meet from Captain up.
  *   Held to 35–65%; the first sims had the Quiet at 70% (the Wraith was
  *   4/3) and Overwatch at 64% against the Rattlers (the Hunter-Killer 3/2,

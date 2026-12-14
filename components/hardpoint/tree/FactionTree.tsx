@@ -116,7 +116,7 @@ function ColourPreview({ item }: ColourPreviewProps) {
  * A faction's tree (0.17.0): the leader and your Scrap up top, your look
  * on the stand, then the branches. The Workshop first (it opens deck
  * editing), then Clearance (0.19.0), then the Arsenal's two unique cards
- * (0.20.0), then Colours to buy and wear. Prices are static: what you can
+ * (0.22.0), then Colours to buy and wear. Prices are static: what you can
  * afford looks normal, what you can't is dimmed, and nothing pulses.
  */
 export default function FactionTree({

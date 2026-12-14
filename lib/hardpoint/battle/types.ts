@@ -21,7 +21,7 @@ export type UnitId =
   | "mortar"
   | "shade"
   | "picket"
-  // The Arsenal (0.20.0): each faction's two unique cards, bought in its
+  // The Arsenal (0.22.0): each faction's two unique cards, bought in its
   // tree. Two are mechs, here, or orders, below.
   | "cathedral"
   | "wrecker"
@@ -39,7 +39,7 @@ export type OrderId =
   | "overcharge"
   | "barrage"
   | "flare"
-  // The Arsenal's orders (0.20.0).
+  // The Arsenal's orders (0.22.0).
   | "holdTheLine"
   | "allIn"
   | "blackout"
@@ -106,7 +106,7 @@ export interface Mech {
    */
   hitThisTurn: boolean;
   /**
-   * Hold the Line (0.20.0): the next hit on it does nothing. Lasts until
+   * Hold the Line (0.22.0): the next hit on it does nothing. Lasts until
    * its owner's next turn starts. Missing in a battle saved before.
    */
   shielded?: boolean;
@@ -160,7 +160,7 @@ export type Target = { kind: "mech"; slot: SlotIndex } | { kind: "walker" };
 export type OrderTarget =
   | Target
   | { kind: "lane"; lane: Lane }
-  /** The player's whole side at once (Hold the Line, All-In; 0.20.0). */
+  /** The player's whole side at once (Hold the Line, All-In; 0.22.0). */
   | { kind: "all" };
 
 export type Action =

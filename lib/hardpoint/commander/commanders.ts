@@ -27,7 +27,7 @@ export interface Commander {
   faction: FactionId;
   /**
    * Their deck: legal by the deck rules, like yours, at Clearance 2
-   * (0.19.0; a leader's carries its faction's unique cards, 0.20.0).
+   * (0.19.0; a leader's carries its faction's unique cards, 0.22.0).
    * Practice plays it as it is; ranked trims it to their par.
    */
   deck: readonly CardId[];
@@ -136,7 +136,7 @@ export const COMMANDERS: readonly Commander[] = [
 /**
  * The four faction leaders (0.14.0): Practice opponents, and the face of
  * your own faction on the menus and your Walker. They play their faction's
- * deck with its unique cards in (`LEADER_DECKS`, 0.20.0) as sharply as
+ * deck with its unique cards in (`LEADER_DECKS`, 0.22.0) as sharply as
  * the AI can, and they are the ranked opponents from Captain up.
  */
 export const LEADERS: readonly Commander[] = [

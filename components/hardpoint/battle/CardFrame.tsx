@@ -18,7 +18,7 @@ interface CardFrameProps {
   /** Below the art window (a hand card's nameplate). */
   footer?: React.ReactNode;
   children: React.ReactNode;
-  /** One of the Arsenal's unique cards: the foil rim and rule (0.20.0). */
+  /** One of the Arsenal's unique cards: the foil rim and rule (0.22.0). */
   isArsenal?: boolean;
   className?: string;
   testId?: string;
@@ -126,7 +126,7 @@ function FoilRim({ faction, isLarge }: FoilRimProps) {
 interface ArtWindowProps {
   faction: CardFaction;
   size: PartSize;
-  /** An Arsenal card: a sheen behind the art and the mark (0.20.0). */
+  /** An Arsenal card: a sheen behind the art and the mark (0.22.0). */
   isArsenal?: boolean;
   children: React.ReactNode;
 }

@@ -102,6 +102,8 @@ Your leader comments between drills (Vane: "Even you can't lose this one. Prove 
 
 _As built (0.19):_ tiers are set per card. Barrage (4) is tier 1 and Artillery (5) tier 2, because by the bands Brass has only five tier 1 cards and no 15-card Brass deck would be legal at C1–C3. Nothing is tier 3 until the Arsenal. With today's pool each faction has four tier 2 copies, so C2 is the last Clearance that changes a deck until new cards land.
 
+_As built (0.22):_ the Arsenal is `ARSENAL` in `cards.ts`: Brass Hold the Line (T1) and Cathedral (T3), Rattlers Wrecker (T2) and All-In (T3), the Quiet Wraith (T2) and Blackout (T3), Overwatch Hunter-Killer (T2) and Orbital Lance (T3). Card A costs 60 Scrap and needs Sergeant, card B 120 and Captain (best-ever rank, Workshop first). Owned cards live in the tree's `owned` list, so the save schema did not change. Leaders, and so ranked commanders from Captain up, carry two of card A and one of card B within par.
+
 | Clearance  | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   | 9   | 10  |
 | ---------- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Max tier 2 | 3   | 4   | 5   | 5   | 6   | 7   | 7   | 8   | 9   | 9   |
@@ -145,8 +147,8 @@ _As built (0.19):_ tiers are set per card. Barrage (4) is tier 1 and Artillery (
 3. **0.18 Proving Grounds** (planned as 0.16; shipped after 0.17). The six drills, the locked starter decks, and "What hit you."
 4. **0.17 Scrap and the Workshop.** Earning Scrap, the tree screen, the Workshop and the Colours branch.
 5. **0.19 Clearance.** Tier caps, par by rank, the par + 2 rule and deck rank on the rank screen.
-6. **0.20.x Arsenal.** The unique cards, shipped one faction at a time.
-7. **0.21 Seasons** (shipped as 0.21.0). The season clock (6 weeks from 14 December 2026 UTC, on the device), the soft reset (3 ranks, no stars), prestige marks, the season-end scene, the Hall of Service and prestige Colours (a trim at mark I, a paint at mark II).
+6. **0.21 Seasons** (shipped as 0.21.0). The season clock (6 weeks from 14 December 2026 UTC, on the device), the soft reset (3 ranks, no stars), prestige marks, the season-end scene, the Hall of Service and prestige Colours (a trim at mark I, a paint at mark II).
+7. **0.22 Arsenal** (planned as 0.20.x one faction at a time; shipped as 0.22.0, all eight at once, after Seasons). Two unique cards per faction, bought in the tree (Sergeant for the first, Captain for the second), four of them tier 3. It also fixed Clearance 1 balance with card numbers: the Bulwark never fires (0/6), Mortar 3 attack, Picket 2 attack.
 
 ## 9. Risks
 

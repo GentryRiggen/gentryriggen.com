@@ -1,6 +1,6 @@
 /**
  * Each faction's tree as the save keeps it (0.17.0): its Scrap, the
- * Colours, Clearances (0.19.0) and unique cards (0.20.0) bought, and the
+ * Colours, Clearances (0.19.0) and unique cards (0.22.0) bought, and the
  * Colours worn. The
  * Workshop is kept where 0.15.0 kept deck editing, `career.workshop`, so
  * buying it only adds the faction there. Pure: the tree screen calls
@@ -38,7 +38,7 @@ export interface FactionTree {
   scrap: number;
   /**
    * Colours, Clearances and unique cards bought, in the order they were
-   * (Clearances since 0.19.0 and unique cards since 0.20.0, in the same
+   * (Clearances since 0.19.0 and unique cards since 0.22.0, in the same
    * list, so the save kept its shape).
    */
   owned: OwnedId[];

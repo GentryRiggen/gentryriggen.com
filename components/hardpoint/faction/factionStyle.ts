@@ -242,7 +242,7 @@ export const OWNER_RING = {
 } as const;
 
 /**
- * The Arsenal's foil (0.20.0): a unique card wears a thin static rim of
+ * The Arsenal's foil (0.22.0): a unique card wears a thin static rim of
  * its faction's metal inside the frame, the same metal for the rule under
  * the header, a faint diagonal sheen in the art window and a small star
  * mark. Brass gold, Rattlers chrome and red, the Quiet pale teal,

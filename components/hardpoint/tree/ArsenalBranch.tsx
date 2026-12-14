@@ -37,7 +37,7 @@ function firstTier3(): number {
 }
 
 /**
- * The Arsenal (0.20.0): the faction's two unique cards, side by side, each
+ * The Arsenal (0.22.0): the faction's two unique cards, side by side, each
  * with its price and what it waits for (the Workshop, or a best-ever rank
  * on this faction's ladder). Owned, it says so: the card is in the pool
  * for every deck of the faction. Static: nothing pulses.

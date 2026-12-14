@@ -10,7 +10,7 @@
  * - Clearance (0.19.0): C2 to C10, bought in order, each allowing more
  *   tier 2 and tier 3 cards (../deck/tiers.ts). The rank gate lives in
  *   ../ranked/par.ts.
- * - Arsenal (0.20.0): the faction's two unique cards. The first costs 60
+ * - Arsenal (0.22.0): the faction's two unique cards. The first costs 60
  *   and needs Sergeant, the second 120 and Captain (your best-ever rank
  *   on that faction's ladder). Owning one adds it to the faction's pool.
  */
@@ -274,7 +274,7 @@ export function clearanceCost(id: ClearanceId): number {
   return 10 * (clearanceLevel(id) - 1);
 }
 
-/** A unique card to buy: its id is the card's (0.20.0). */
+/** A unique card to buy: its id is the card's (0.22.0). */
 export type ArsenalId =
   | "holdTheLine"
   | "cathedral"

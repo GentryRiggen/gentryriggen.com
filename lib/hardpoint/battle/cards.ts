@@ -270,7 +270,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Bulwark",
     short: "Bulwark",
     cost: 2,
-    // 1/4 until 0.20.0. A pure wall now: its one attack was what let a
+    // 1/4 until 0.22.0. A pure wall now: its one attack was what let a
     // Clearance 1 Brass deck beat the Quiet two games in three (it pops
     // Decoys and finishes 2-hull Stalkers), and the extra hull keeps
     // Brass level at Clearance 2.
@@ -287,7 +287,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Mortar",
     short: "Mortar",
     cost: 2,
-    // 2 attack until 0.20.0: with the Bulwark a pure wall, the Mortar is
+    // 2 attack until 0.22.0: with the Bulwark a pure wall, the Mortar is
     // Brass's cheap answer to a front row of 3-hull Rattlers.
     atk: 3,
     hull: 2,
@@ -317,7 +317,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Picket",
     short: "Picket",
     cost: 1,
-    // 1 attack until 0.20.0: at Clearance 1 (one Brawler, not two)
+    // 1 attack until 0.22.0: at Clearance 1 (one Brawler, not two)
     // Overwatch had no way through Brass's front row and won 29%.
     atk: 2,
     hull: 2,
@@ -328,7 +328,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 1.8,
     rule: "A light guard that snipes: nothing can hit it back.",
   },
-  // The Arsenal (0.20.0): one rule each, bought in the faction's tree.
+  // The Arsenal (0.22.0): one rule each, bought in the faction's tree.
   cathedral: {
     id: "cathedral",
     faction: "brass",
@@ -644,7 +644,7 @@ export function isArsenal(id: CardId): boolean {
 }
 
 /**
- * Each faction's two unique cards (0.20.0), in the order its tree sells
+ * Each faction's two unique cards (0.22.0), in the order its tree sells
  * them: the first needs Sergeant, the second Captain.
  */
 export const ARSENAL: Readonly<Record<FactionId, readonly [CardId, CardId]>> = {
@@ -727,7 +727,7 @@ function guardsNear(seen: object | null): boolean {
 /**
  * Is the back slot of `lane` guarded on `board`? By a mech in front of
  * it, or by a Cathedral in the front row of its lane or the lanes beside
- * it (0.20.0). A Cathedral always stands face-up, so this is public.
+ * it (0.22.0). A Cathedral always stands face-up, so this is public.
  */
 export function isBackGuarded(board: Occupancy, lane: Lane): boolean {
   if (board[frontOf(lane)]) return true;

@@ -157,7 +157,7 @@ function swapAll(
 }
 
 /**
- * What the four leaders carry (0.20.0): their commanders' deck with the
+ * What the four leaders carry (0.22.0): their commanders' deck with the
  * faction's unique cards in, two of the first and one of the second, for
  * the filler they replace. They fight from Captain up, where par allows
  * one tier 3 card, so ranked trims nothing (`fitDeck`) until a lower par.

@@ -182,7 +182,7 @@ describe("preset decks", () => {
   });
 });
 
-describe("unique cards in a deck (0.20.0)", () => {
+describe("unique cards in a deck (0.22.0)", () => {
   const base = [...RATTLE_RUSH.cards];
   const withWrecker = [...base.slice(0, 14), "wrecker" as const];
 

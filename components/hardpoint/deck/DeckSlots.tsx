@@ -243,7 +243,7 @@ interface OwnDeckProps {
   isOpen: boolean;
   /** Its faction's fielded Clearance (0.19.0). */
   clearance: number;
-  /** Its faction's unique cards you own (0.20.0). */
+  /** Its faction's unique cards you own (0.22.0). */
   owned: readonly CardId[];
   onEdit: (slot: number) => void;
 }

@@ -98,7 +98,7 @@ describe("Hardpoint bot-vs-bot sim", () => {
       "mortar",
       "shade",
       "picket",
-      // The Arsenal (0.20.0).
+      // The Arsenal (0.22.0).
       "cathedral",
       "wrecker",
       "wraith",

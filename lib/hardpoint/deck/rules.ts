@@ -2,7 +2,7 @@
  * Deck rules: a deck is exactly 15 cards, at most 2 copies of any card
  * (0.12.0), all from its faction's pool or Neutral (0.14.0, replacing
  * doctrines), and no more tier 2 and tier 3 cards than its Clearance
- * allows (0.19.0, ./tiers.ts). A unique card (the Arsenal, 0.20.0) goes in
+ * allows (0.19.0, ./tiers.ts). A unique card (the Arsenal, 0.22.0) goes in
  * only once you own it. Pure: the deck builder, the save and the
  * commanders' decks all check here.
  */

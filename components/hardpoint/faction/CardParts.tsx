@@ -285,7 +285,7 @@ export function FactionCrest({
 interface CornersProps {
   faction: CardFaction;
   size: PartSize;
-  /** The right corner holds the Arsenal's mark instead (0.20.0). */
+  /** The right corner holds the Arsenal's mark instead (0.22.0). */
   isLeftOnly?: boolean;
 }
 
@@ -369,7 +369,7 @@ interface ArsenalMarkProps {
 }
 
 /**
- * The Arsenal's mark (0.20.0): a four-point star on a diamond in the
+ * The Arsenal's mark (0.22.0): a four-point star on a diamond in the
  * faction's metal, in the art window's top-right corner of every unique
  * card (where the faction's corner mark would be).
  */
