@@ -33,9 +33,14 @@ describe("GameGallery", () => {
     expect(cards.map((li) => li.textContent)).toEqual([
       expect.stringContaining("Shipwreck"),
       expect.stringContaining("Ship Builder"),
-      expect.stringContaining("Ever Onward"),
+      expect.stringContaining("Hardpoint"),
     ]);
-    for (const name of ["Flamelings", "Planet Smasher", "Plane Builder"]) {
+    for (const name of [
+      "Flamelings",
+      "Planet Smasher",
+      "Plane Builder",
+      "Ever Onward",
+    ]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
   });
