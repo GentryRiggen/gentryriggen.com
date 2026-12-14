@@ -96,6 +96,7 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
     case "mine":
     case "bomb":
     case "wave":
+    case "airstrike":
       return "hole";
     case "collision":
       return "dent";

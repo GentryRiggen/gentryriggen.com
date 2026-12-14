@@ -212,6 +212,20 @@ export interface SimOptions {
   /** The wind's gusts (`spec.heel.wind.gusts`): false leaves the steady
    *  breeze alone (`withoutGusts`). Default true. */
   gusts?: boolean;
+  /** An airstrike story's fuel lines emptied and filled with CO2 (the
+   *  Lexington's What if): no vapour blasts, so no fire, no abandon and
+   *  no scuttling; her engines keep her way (`airstrikeRun`). Default
+   *  false. */
+  fuelPurged?: boolean;
+  /** An airstrike story's aerial torpedoes: false leaves them out (only
+   *  the bombs): no torpedo holes, so no cracked gasoline tanks, no
+   *  vapour, no oil to move (`airstrikeRun`). Default true. (Not named
+   *  `torpedoes`: the playback's start options use that name for a
+   *  torpedo ship's hits.) */
+  aerialTorpedoes?: boolean;
+  /** An airstrike story's escort torpedoes that scuttled her: false leaves
+   *  them out (`airstrikeRun`). Default true. */
+  scuttle?: boolean;
 }
 
 /**
@@ -263,6 +277,65 @@ export function withoutGusts(spec: ShipSpec): ShipSpec {
   };
 }
 
+/**
+ * An airstrike story's run (`spec.airstrike`, the Lexington's) as the
+ * What ifs choose it: her spec and the run's openings without what a
+ * choice takes away. No vapour (`fuelPurged`, or `aerialTorpedoes:
+ * false`: the vapour came from the torpedoes' cracked gasoline tanks)
+ * leaves out her blasts (their openings, torn bulkheads and explosions),
+ * the fire's abandon (her boats), the scuttling, and her engines' loss
+ * (her way is `keptWay`), and a run she survives ends at `shelter`.
+ * `aerialTorpedoes: false` also leaves out the torpedo holes and the oil
+ * moved across her. `scuttle: false` leaves out the escort's torpedoes
+ * (their openings and every explosion from `scuttleT`). Any other ship:
+ * as she is.
+ */
+export function airstrikeRun<O extends RunOpening>(
+  spec: ShipSpec,
+  openings: readonly O[],
+  opts: Pick<SimOptions, "fuelPurged" | "aerialTorpedoes" | "scuttle">
+): { spec: ShipSpec; openings: readonly O[] } {
+  const a = spec.airstrike;
+  if (!a) return { spec, openings };
+  const torpedoes = opts.aerialTorpedoes !== false;
+  const vapour = torpedoes && opts.fuelPurged !== true;
+  const scuttled = vapour && opts.scuttle !== false;
+  if (vapour && scuttled) return { spec, openings };
+  const keep = (o: RunOpening) => {
+    if (isDeckOpening(o)) return true;
+    if (o.from === "torpedo") return torpedoes;
+    if (o.from === "blast") return vapour;
+    if (o.from === "scuttle") return scuttled;
+    return true;
+  };
+  const muster = torpedoes ? spec.heel?.muster : undefined;
+  const heel = spec.heel ? { ...spec.heel, muster } : undefined;
+  return {
+    spec: {
+      ...spec,
+      realNight: spec.realNight.filter(keep),
+      doors: vapour
+        ? spec.doors
+        : spec.doors?.filter((d) => d.kind !== "damage"),
+      scripted: vapour
+        ? spec.scripted.filter(
+            (e) => e.kind !== "explosion" || e.t < a.scuttleT
+          )
+        : [],
+      heel:
+        heel && Object.values(heel).some((v) => v !== undefined)
+          ? heel
+          : undefined,
+      headway:
+        vapour || !spec.headway
+          ? spec.headway
+          : { ...spec.headway, profile: a.keptWay },
+      shelter: vapour ? spec.shelter : a.shelter,
+    },
+    openings: openings.filter(keep),
+  };
+}
+
 /** A fire's water (`SimOptions.fireWater`). */
 export type FireWater = "little" | "real" | "lot";
 
@@ -302,11 +375,13 @@ export function whatIfSpots(spec: ShipSpec): string[] {
   // Nothing opened an adrift ship's hull (the Carnival Triumph): none.
   // The ice's squeeze (the Endurance): its What if is `iceLetsGo`.
   // The wind (the Vasa): her What if is her gunports, ballast and gusts.
+  // An airstrike (the Lexington): her fuel lines, torpedoes and scuttling.
   if (
     spec.cause === "fire" ||
     spec.cause === "adrift" ||
     spec.cause === "crushed" ||
-    spec.cause === "gust"
+    spec.cause === "gust" ||
+    spec.cause === "airstrike"
   )
     return [];
   if (spec.cause === "storm") {
@@ -343,8 +418,14 @@ export function whatIfOpenings(
   if (spec.cause === "wave") return waveOpenings(spec, ids, wave);
   // A fire's openings are her own (cargo ports and doors on her side,
   // open that day) whatever is chosen: her What if is `SimOptions`. So
-  // are the ice's (the Endurance's seams, opened by the squeeze).
-  if (spec.cause === "fire" || spec.cause === "crushed")
+  // are the ice's (the Endurance's seams, opened by the squeeze), and an
+  // airstrike's (the Lexington's: her What if is `SimOptions`, which
+  // `airstrikeRun` reads).
+  if (
+    spec.cause === "fire" ||
+    spec.cause === "crushed" ||
+    spec.cause === "airstrike"
+  )
     return [...spec.realNight];
   // Adrift (the Carnival Triumph): nothing opens her hull, whatever is
   // chosen. Nor does the wind (the Vasa): her open gunports are her
@@ -473,7 +554,8 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
     spec.cause === "fire" ||
     spec.cause === "adrift" ||
     spec.cause === "crushed" ||
-    spec.cause === "gust"
+    spec.cause === "gust" ||
+    spec.cause === "airstrike"
   )
     return [];
   // An air raid's real spot: where the big bomb struck.
@@ -3375,7 +3457,10 @@ function step(w: World): void {
       ? groupPassed(rogue, w.realT)
       : w.t > 1800 && !(w.sea && w.sea.storm)) &&
     w.timed.length === 0 &&
-    !w.hoses.some((h) => h.m3s > 0 && w.t < h.toT)
+    !w.hoses.some((h) => h.m3s > 0 && w.t < h.toT) &&
+    // An airstrike's day (the Lexington's): not before her last blast and
+    // boat (a What if that leaves her afloat tells her whole afternoon).
+    !(w.spec.airstrike && w.spec.scripted.some((e) => e.t > w.t))
   ) {
     for (const b of w.bodies) {
       if (b.mode !== "float" || b.frozen || b.aground) continue;
@@ -3398,7 +3483,8 @@ function step(w: World): void {
             w.spec.cause === "bomb" ||
             w.spec.cause === "adrift" ||
             w.spec.cause === "crushed" ||
-            w.spec.cause === "gust") &&
+            w.spec.cause === "gust" ||
+            w.spec.cause === "airstrike") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&
@@ -3668,12 +3754,14 @@ const now = () =>
  * every ship's; the run steps her clock seconds. Only the times her story
  * can have are moved (her openings', her scripted events', her headway's
  * profile, turn and drift path, her hoses' on and off, her blackout's
- * time, her sea cocks' opening, `endS`, `shelter` and the run's `endT`);
+ * time, her sea cocks' opening, her weight moved across her
+ * (`heel.muster`), her bulkheads' changing areas (`doors[].shrink`),
+ * `endS`, `shelter` and the run's `endT`);
  * `aground`'s pace is taken only with `paceFromStart` (its times are then
  * lengths of the rule's own roll, in the run's seconds: clock seconds,
  * physics time); a spec with any other timed field is refused rather than
  * run half on each clock (whole: `bomb` with its near misses, `heel` with
- * its rock and muster, `torpedo` with its stagger and finisher,
+ * its rock or wind (its gusts), `torpedo` with its stagger and finisher,
  * `iceGrip`, `aground` paced from the first event, the wave and the
  * storm; and her own casings, shoal and deck openings with a time).
  *
@@ -3703,13 +3791,13 @@ export function lapseRun(
       ["bomb", spec.bomb],
       ["wave", spec.wave],
       ["storm", spec.storm],
-      ["heel", spec.heel],
+      ["heel.rock", spec.heel?.rock],
+      ["heel.wind", spec.heel?.wind],
       ["pumpsOn", spec.pumpsOn],
       ["aground", spec.aground?.paceFromStart ? undefined : spec.aground],
       ["rideOut", spec.rideOut],
       ["torpedo", spec.torpedo],
       ["headway.pathToSea", spec.headway?.pathToSea],
-      ["doors.shrink", spec.doors?.find((d) => d.shrink)],
       ["casings.t", spec.casings?.find((o) => o.t)],
       ["shoalOpenings.t", spec.shoalOpenings?.find((o) => o.t)],
       ["deckOpenings.t", spec.deckOpenings?.find((o) => o.t)],
@@ -3751,6 +3839,21 @@ export function lapseRun(
       toT: clock(h.toT),
     })),
     seaCocks: spec.seaCocks?.map(timed),
+    // Weight moved across her (the Lexington's oil) on her clock.
+    heel: spec.heel?.muster
+      ? {
+          ...spec.heel,
+          muster: {
+            ...spec.heel.muster,
+            fromT: clock(spec.heel.muster.fromT),
+            toT: clock(spec.heel.muster.toT),
+          },
+        }
+      : spec.heel,
+    // A bulkhead's area changing at a time (her blasts' torn bulkheads).
+    doors: spec.doors?.map((d) =>
+      d.shrink ? { ...d, shrink: { ...d.shrink, t: clock(d.shrink.t) } } : d
+    ),
     blackout:
       spec.blackout?.atT === undefined
         ? spec.blackout
@@ -3797,8 +3900,11 @@ export function createSimRunner(
   // her people taken off first (`SimOptions.troops`), her extra ballast
   // stowed (`SimOptions.ballast`) and her gusts left out
   // (`SimOptions.gusts`) if the run asks.
+  // An airstrike's What ifs (`SimOptions` `fuelPurged`, `torpedoes`,
+  // `scuttle`) take out what they choose first (`airstrikeRun`).
+  const struck = airstrikeRun(shownSpec, shownOpenings, shownOpts);
   const loaded =
-    shownOpts.ballast === true ? withBallast(shownSpec) : shownSpec;
+    shownOpts.ballast === true ? withBallast(struck.spec) : struck.spec;
   const { spec, openings, opts, shown } = lapseRun(
     shownOpts.gusts === false
       ? withoutGusts(
@@ -3807,7 +3913,7 @@ export function createSimRunner(
       : shownOpts.troops === false
         ? withoutTroops(loaded)
         : loaded,
-    shownOpenings,
+    struck.openings,
     shownOpts
   );
   let world: World | null = null;

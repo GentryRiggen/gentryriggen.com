@@ -189,6 +189,7 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
   // The Queen Mary's spec (R12): she never sank, only a What if.
   mary: ["name", "funnels", "propeller", "anchor", "crows-nest"],
   vasa: ["cannon", "lion", "chest", "gunport-lid"],
+  lexington: ["nameplate", "wildcat", "devastator", "gun"],
 };
 
 /**
@@ -240,6 +241,9 @@ function specSources(): Set<string> {
       block(read("2026-12-12-shipwreck-queen-mary-design.md"), "## Sources")
     ),
     ...urls(block(read("2026-12-13-shipwreck-vasa-design.md"), "## Sources")),
+    ...urls(
+      block(read("2026-12-13-shipwreck-lexington-design.md"), "## Sources")
+    ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")
     ),

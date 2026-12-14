@@ -76,8 +76,9 @@ const BY_SHARE_LAST = -1e9;
 /** Rows a crowded name may lift before it gives way (six: the short
  *  ships at the row's end, 1.39, in the longer rows of 1.40 and of the
  *  Carnival Triumph, 1.43, where the Storstad's name climbs over the
- *  Carpathia's). */
-const MAX_LIFTS = 6;
+ *  Carpathia's; eight from the Lexington, 1.58, whose row crowds the
+ *  Storstad's name standing up on a wide screen). */
+const MAX_LIFTS = 8;
 
 /** The oldest ship in the whole row (the Vasa, 1628, 1.55: three
  *  centuries older than the rest, so she is named wherever she is on

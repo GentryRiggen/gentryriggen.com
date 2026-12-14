@@ -322,6 +322,23 @@ export const HONG_KONG_PLACE = {
   headingDeg: 45,
 } as const;
 
+/**
+ * Where the USS Lexington burned and sank, 8 May 1942: 15° 15′ S 155° 35′ E
+ * in the Coral Sea [WP]. Her clock is the task force's zone time, UTC+11
+ * (ours: the zone her reports keep is not printed in our sources, and +11
+ * puts the sunset at about six, the dusk round Phelps's torpedoes and the
+ * dark when she sank, as the accounts tell it). Her heading at the attack
+ * (ours): south-east into the trade wind, as a carrier flying planes
+ * steers.
+ */
+export const CORAL_SEA_PLACE = {
+  latDeg: -15.25,
+  lonDeg: 155.58,
+  utcOffsetH: 11,
+  date: { year: 1942, month: 5, day: 8 },
+  headingDeg: 135,
+} as const;
+
 /** Seconds after midnight on 25 July 1956 of a time on her night. */
 function doriaClock(h: number, m = 0): number {
   return (h < 12 ? 24 + h : h) * 3600 + m * 60;
@@ -1288,6 +1305,31 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     iceberg: false,
     headingDeg: STOCKHOLM_PLACE.headingDeg,
     daylight: STOCKHOLM_DAYLIGHT,
+  },
+  // The USS Lexington's day in the Coral Sea, 8 May 1942 (README "The
+  // Lexington's calibration"): days and nights from her story clock under
+  // her own sun (`CORAL_SEA_PLACE`): the planes come at about 11:20 under
+  // a high sun, she burns all afternoon, the sun sets at about six and she
+  // sinks in the dark at 19:52. A few fair-weather clouds, a light trade
+  // wind chop, and under the surface the Coral Sea's warm deep blue water
+  // (ours) down to her floor some 3,000 m below. `sun` and `fog` are the
+  // midday's (the per-frame light replaces them).
+  lexington: {
+    timeOfDay: "days",
+    sun: { elevationDeg: 55, azimuthDeg: 0 },
+    fog: "#c4d6e6",
+    underwaterFog: "#0e5a8f",
+    coast: false,
+    iceberg: false,
+    headingDeg: CORAL_SEA_PLACE.headingDeg,
+    place: {
+      latDeg: CORAL_SEA_PLACE.latDeg,
+      lonDeg: CORAL_SEA_PLACE.lonDeg,
+      utcOffsetH: CORAL_SEA_PLACE.utcOffsetH,
+      date: CORAL_SEA_PLACE.date,
+    },
+    chop: 0.25,
+    clouds: 0.2,
   },
 };
 

@@ -168,6 +168,14 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
           })),
         }
       : undefined,
+    // The airstrike (the Lexington's): the story's times and What-if data;
+    // its openings (each tagged `from`) are moved with `realNight`, its
+    // blasts come as the story's scripted explosions. Her own torn
+    // bulkheads stay hers (`doors`, above): another ship's bulkheads were
+    // not where the blasts tore hers, so the blasts' damage in another
+    // ship is only the one hull opening the story names (moved as every
+    // opening is).
+    airstrike: story.airstrike,
     headway: story.headway ? headwayFor(story.headway, map) : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash: story.gash
@@ -610,8 +618,10 @@ function heelFor(
     };
   // Weight moved across her: to the same share of her beam; a story's
   // list weight (`perDisplacement`, the Carnival Triumph's bilge water)
-  // scaled by her displacement, so she lists about as much.
-  if (h.muster)
+  // scaled by her displacement, so she lists about as much. The story's
+  // crew levelling their own ship (`ownList`, the Lexington's oil) moves
+  // nothing in another: her list is her own physics.
+  if (h.muster && !h.muster.ownList)
     out.muster = {
       ...h.muster,
       y: map.y(h.muster.y),

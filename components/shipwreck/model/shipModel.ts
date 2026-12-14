@@ -52,6 +52,7 @@ import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { elizabethRecipe } from "./elizabethRecipe";
 import { vasaRecipe } from "./vasaRecipe";
+import { lexingtonRecipe } from "./lexingtonRecipe";
 import { maryRecipe } from "./maryRecipe";
 import { enduranceRecipe } from "./enduranceRecipe";
 import { arizonaRecipe } from "./arizonaRecipe";
@@ -287,6 +288,7 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
     "elizabeth",
     "mary",
     "vasa",
+    "lexington",
   ].includes(spec.id);
   const fun = liveryOfSpec(spec, livery)?.fun;
   const key = own === null ? "" : fun || reads ? (livery ?? own) : own;
@@ -343,7 +345,9 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                                 ? maryRecipe(spec, id)
                                                 : spec.id === "vasa"
                                                   ? vasaRecipe(spec, id)
-                                                  : titanicRecipe(spec);
+                                                  : spec.id === "lexington"
+                                                    ? lexingtonRecipe(spec, id)
+                                                    : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

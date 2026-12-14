@@ -51,3 +51,46 @@ and `143c69bf` (Arizona) list every file a new ship touched.
    (Gentry: ship to prod):** squash-merge, confirm the main deploy finishes
    and live /shipwreck/versions shows the version. Fix forward if CI
    fails.
+
+## Paused here (2026-12-13, Gentry's pause; resume about 11 PM)
+
+**Done**
+
+- Facts checked: the spec's Facts table and "Changed from the brief".
+- Model references saved in
+  `/Users/griggen/dev/code/personal/shipwreck-shots/lexington/refs/` (20
+  images and a README).
+- Spec and plan committed (905775f9).
+- Task 1 is partly done and in the WIP commit. It has:
+  - `ships/lexington.ts` and `ships/lexingtonHull.ts`;
+  - the `"airstrike"` cause and her id wired through the unions and
+    Records;
+  - analytics enums and `firestore.rules`;
+  - crossover tables;
+  - `run.ts` What-if plumbing, started.
+
+  Type-check is clean. Lint, tests and calibration haven't been run. The
+  implementer was stopped mid-task, while it was fetching sources for the
+  wreck's finds.
+
+- The implementer's calibration scripts are untracked in `scratch-lex/` in
+  this worktree. They are not committed, and they must never be.
+
+**Left**
+
+- Finish Task 1:
+  - review the WIP diff against R1–R8;
+  - calibrate and report the numbers;
+  - the What-if UI and save plumbing;
+  - her sim tests, plus a line in `jest.sims.js`;
+  - the sim README sections;
+  - lint and `npm test`.
+- Then Tasks 2–5 as above, Task 5 included: **merge on green CI and deploy
+  (Gentry: ship to prod)**.
+- Screenshots start at 04.
+
+**Next step**
+
+Dispatch a foreground Task 1 implementer to finish from the WIP commit. It
+should read `git show HEAD --stat`, then `scratch-lex/`, before writing
+anything.

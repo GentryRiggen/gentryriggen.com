@@ -224,6 +224,18 @@ export interface ShipWhatIf {
    *  false is the toggle "No gusts", the light breeze alone). An optional
    *  field, so no new save version. */
   gusts?: boolean;
+  /** The Lexington's day (1.58): her fuel lines emptied and filled with
+   *  CO2, the What-if toggle "Fuel lines emptied" (default false: the real
+   *  day). An optional field, so no new save version. */
+  fuelPurged?: boolean;
+  /** The Lexington's day (1.58): whether the planes' torpedoes hit her
+   *  (default true; false is the toggle "Only the bombs"). An optional
+   *  field, so no new save version. */
+  aerialTorpedoes?: boolean;
+  /** The Lexington's day (1.58): whether her escort's torpedoes sink her
+   *  that evening (default true; false is the toggle "Not sunk that
+   *  evening"). An optional field, so no new save version. */
+  scuttle?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -400,6 +412,11 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         entry.tanksFull = value.tanksFull;
       if (typeof value.ballast === "boolean") entry.ballast = value.ballast;
       if (typeof value.gusts === "boolean") entry.gusts = value.gusts;
+      if (typeof value.fuelPurged === "boolean")
+        entry.fuelPurged = value.fuelPurged;
+      if (typeof value.aerialTorpedoes === "boolean")
+        entry.aerialTorpedoes = value.aerialTorpedoes;
+      if (typeof value.scuttle === "boolean") entry.scuttle = value.scuttle;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

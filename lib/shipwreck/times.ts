@@ -131,6 +131,13 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: a quarter to four in the afternoon",
     chip: CHIPS.afternoon,
   },
+  // From 11:20 on a clear late morning in the Coral Sea, through the
+  // afternoon's fire, to her sinking after dark at 7:52 PM (her clock):
+  // a bright day's chip, dusk low down.
+  lexington: {
+    label: "Real: late morning, into the night",
+    chip: { top: "#3f7fd0", low: "#e9a66b", sea: "#1f5f86", sun: 0.7 },
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -171,6 +178,8 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   // at night (STORM_NIGHT_SHIPS).
   mary: null,
   vasa: "afternoon",
+  // Her day passes into the night (her clock): no one made-up hour is hers.
+  lexington: null,
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

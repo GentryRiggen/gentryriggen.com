@@ -239,7 +239,7 @@ export default function EndCard({
               >
                 <Icon
                   name={
-                    cause === "bomb"
+                    cause === "bomb" || cause === "airstrike"
                       ? "plane"
                       : // Adrift (the Carnival Triumph): her What if is the
                         // fire in her engine room.

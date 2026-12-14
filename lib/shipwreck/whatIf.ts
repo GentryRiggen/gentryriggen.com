@@ -647,6 +647,75 @@ export function gustChoiceText(
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * The airstrike's What if (the Lexington's day, or a ship in it; her
+ * R8): three switches, each on as on the real day. Her fuel lines as
+ * they were (`SimOptions.fuelPurged` off: the navy emptied them and
+ * filled them with CO2 only after the Coral Sea), the planes' torpedoes
+ * (`SimOptions.aerialTorpedoes`: the vapour came from the tanks they
+ * cracked), and her escort's torpedoes that evening (`SimOptions.scuttle`).
+ * Words for Task 4 to polish: planes and torpedoes only, no people.
+ */
+export interface StrikeToggle {
+  id: "fuel" | "torpedoes" | "scuttle";
+  icon: "fire" | "torpedo" | "sinks";
+  /** The button's words, on (as on the real day) or off. */
+  label: (real: boolean) => string;
+  /** Its spoken label, with what tapping it does. */
+  aria: (real: boolean) => string;
+  /** One short line under it. */
+  help: string;
+}
+
+export const STRIKE_TOGGLES: readonly StrikeToggle[] = [
+  {
+    id: "fuel",
+    icon: "fire",
+    label: (real) => (real ? "Fuel lines full" : "Fuel lines emptied"),
+    aria: (real) =>
+      real
+        ? "Fuel lines full of airplane fuel, as on the real day: tap to empty them"
+        : "Fuel lines emptied and filled with a gas that can't burn: tap to fill them, as on the real day",
+    help: "Fumes from her airplane fuel blew up inside her. Later, the navy emptied fuel lines in battle.",
+  },
+  {
+    id: "torpedoes",
+    icon: "torpedo",
+    label: (real) => (real ? "Torpedoes hit" : "Only the bombs"),
+    aria: (real) =>
+      real
+        ? "The planes' torpedoes hit her, as on the real day: tap so only the bombs hit"
+        : "Only the bombs hit: tap so the torpedoes hit too, as on the real day",
+    help: "The torpedoes cracked her fuel tanks. What if they had all missed?",
+  },
+  {
+    id: "scuttle",
+    icon: "sinks",
+    label: (real) => (real ? "Sunk that evening" : "Not sunk that evening"),
+    aria: (real) =>
+      real
+        ? "A ship of her own side sinks her that evening, as on the real day: tap so it doesn't"
+        : "Not sunk that evening: tap so a ship of her own side sinks her, as on the real day",
+    help: "That evening a ship of her own side sank her with torpedoes. What if it hadn't?",
+  },
+];
+
+/** An airstrike What-if's choice in a few words: "Fuel lines emptied". */
+export function strikeChoiceText(
+  fuelPurged: boolean,
+  aerialTorpedoes: boolean,
+  scuttle: boolean
+): string {
+  const changed = [
+    ...(fuelPurged ? ["Fuel lines emptied"] : []),
+    ...(aerialTorpedoes ? [] : ["only the bombs"]),
+    ...(scuttle ? [] : ["not sunk that evening"]),
+  ];
+  if (changed.length === 0) return "The real day";
+  const text = changed.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A fire What-if's choice in a few words: "The real amount · sea cocks open". */
 export function fireChoiceText(
   water: WhatIfFireWater,

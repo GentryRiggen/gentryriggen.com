@@ -69,6 +69,7 @@ const AT_THE_WHARF: Record<Exclude<ShipId, "heritage">, Outcome> = {
   elizabeth: "aground",
   mary: "aground",
   vasa: "aground",
+  lexington: "aground",
 };
 
 const ASPHALT_IN: readonly (readonly [WreckId, Outcome, string])[] = [

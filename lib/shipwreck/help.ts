@@ -126,6 +126,12 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "When she was built in Norway in 1912 her name was Polaris, and she was painted white with gold trim. Shackleton bought her in 1914 and named her Endurance.",
   "colours-1628":
     "Her colours when she was new, as the museum's experts worked them out from tiny bits of paint left on her carvings: oak, red, and about 500 carved sculptures painted in bright colours, some with gold.",
+  "navy-blue-1942":
+    "In 1942 the navy painted her dark navy blue all over, with a dark blue flight deck, so pilots flying high above could hardly see her on the sea. She wore it in the Coral Sea.",
+  "measure-one-1941":
+    "In 1941 the navy painted her dark grey, with a pretend white wave at her bow to make her look faster than she was.",
+  "light-grey-1938":
+    "In peacetime she wore the navy's light grey all over, with a wooden flight deck the colour of honey.",
   "museum-today":
     "How she looks in the Vasa Museum today: her paint has gone, and her oak turned dark brown in her 333 years under the water.",
 };
@@ -1178,6 +1184,81 @@ const BOMB_TIME_LINE =
  * her magazine, the shallow harbour. The loss of life is told only in the
  * parent line, never on these cards or in the captions.
  */
+/**
+ * The airstrike's cards (the Lexington's day, or a ship in it; her R11):
+ * the torpedoes' list and the oil moved across her, the blasts of fuel
+ * vapour, her long afternoon. Planes, bombs and torpedoes only. Minimal
+ * words from her spec's Facts; Task 4 adds the fact cards (Lady Lex, the
+ * shoes, the captain last off, the planes found in 2018).
+ */
+function airstrikeHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "lexington";
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "The planes' torpedoes opened spaces along her left side, built to soak up a torpedo's blast. The walls inside them held.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: ["How far the front of the ship tips down."],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: own
+          ? [
+              "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+              "The torpedoes leaned her to the left. Fuel oil was pumped from her left side to her right, and she stood up straight again.",
+            ]
+          : [
+              "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+            ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame) : undefined,
+        lines: [
+          "How much of her lights and machinery still have power.",
+          "After the torpedoes she still steamed at full speed. The fires inside her stopped her engines that afternoon.",
+        ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          own
+            ? "On 8 May 1942, in the Coral Sea, planes from ships far out of sight hit the aircraft carrier Lexington with torpedoes and bombs. She stayed afloat, but fumes from her fuel blew up inside her, and she burned all afternoon."
+            : `On 8 May 1942 planes hit the aircraft carrier Lexington in the Coral Sea. Here the ${ship.name} is in her place.`,
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast time goes. Her day goes faster in the long afternoon.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
 function bombHelp(
   topic: HelpTopic,
   frame: SimFrame | null,
@@ -1481,6 +1562,7 @@ export function helpFor(
   if (ship.cause === "crushed") return crushedHelp(topic, frame, ship);
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
+  if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);

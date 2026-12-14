@@ -377,6 +377,16 @@ export function storyOf(
       period: "afternoon",
       realLabel: "The real afternoon",
     };
+  // The airstrike (the Lexington's day, her R8): the planes' attack late
+  // in the morning, then a long afternoon (words for Task 4 to polish).
+  if (ship.cause === "airstrike")
+    return {
+      cause: "the planes",
+      justHit: "The planes attack!",
+      justBefore: "Just before the planes",
+      period: "day",
+      realLabel: "The real day",
+    };
   // Crushed (the Endurance's month in the pack): the ice's first squeeze.
   if (ship.cause === "crushed")
     return {
@@ -456,6 +466,10 @@ export function runInCaption(
   // The wind (the Vasa's afternoon, R6): out across the harbour under
   // sail, crowds on the shore.
   if (ship.cause === "gust") return gustRunIn(ship, t);
+  // The airstrike (the Lexington's day): the planes coming in over the
+  // sea, from carriers far out of sight (planes only, no people, R11).
+  if (ship.cause === "airstrike")
+    return "Planes are coming! They have flown a long way, from ships far out of sight.";
   // A collision ship steams down the Solent with the cruiser beside her,
   // then the cruiser turns in (from her helm going over: `rammerTurnAtS`).
   // Ram mode's rammer steams straight at her; the Storstad comes out of
@@ -917,6 +931,7 @@ export function captionText(
   if (ship.cause === "crushed") return crushedCaption(event, ship);
   if (ship.cause === "gust") return gustCaption(event, ship, ctx);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
+  if (ship.cause === "airstrike") return airstrikeCaption(event, ship, ctx);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
   // The river crash (the American Heritage's afternoon, or a ship in
@@ -3021,6 +3036,65 @@ function calmCaption(
  * her settling on the harbour bottom, and today's memorial. Planes and
  * bombs only: never people, never a nation, nothing grim.
  */
+/**
+ * The airstrike's words (the Lexington's day, or a ship in it; her R5,
+ * R6, R11): the planes' torpedoes and bombs, the blasts of fuel vapour
+ * inside her, abandon ship, her escort's torpedoes, the end. Planes,
+ * bombs and torpedoes only: no people drawn, no nation named. Her
+ * explosions are numbered as `LEX_EXPLOSION` (0–4 her blasts, 5–7 her
+ * escort's torpedoes, 8 as she sinks). Minimal words; Task 4 polishes.
+ */
+function airstrikeCaption(
+  e: Pick<CaptionEvent, "kind" | "index">,
+  ship: ShipSpec,
+  ctx: CaptionContext
+): string | null {
+  const She = TheShip(ship);
+  const torpedoes =
+    ctx.openings === undefined ||
+    ctx.openings.some((o) => o.from === "torpedo");
+  const first = e.index === 0 || e.index === undefined;
+  switch (e.kind) {
+    case "collision":
+      return torpedoes
+        ? "Torpedoes from the planes hit her left side, and bombs fall all around her. She leans over to the left."
+        : "Bombs fall all around her. The torpedoes all miss!";
+    case "explosion": {
+      const i = e.index ?? 0;
+      if (i === 0)
+        return "BOOM! Fumes from her airplane fuel blow up deep inside her. Fires start below her decks.";
+      if (i < 4) return "Another explosion booms inside her. The fires spread.";
+      if (i === 4) return "A big explosion near her back end.";
+      if (i < 8)
+        return i === 5
+          ? "A destroyer of her own side fires torpedoes to sink her, so she won't be left burning on the sea."
+          : "Another torpedo hits her.";
+      return "Big explosions rumble deep inside her as she goes down.";
+    }
+    case "boat-lowered":
+      return first
+        ? "Abandon ship! The ships around her come close to take everyone off."
+        : null;
+    case "last-boat":
+      return "Everyone is off. The ships around her stay close by.";
+    case "bow-under":
+      return "Her bow slips under the water.";
+    case "stern-under":
+      return `${She} has sunk.`;
+    case "bow-lands":
+    case "stern-lands":
+      return first
+        ? `She lands on the sea floor, ${ship.seaDepthM.toLocaleString("en-US")} m down.`
+        : null;
+    case "floating-steady":
+      return "The water stops rising. She is staying afloat!";
+    case "sheltered":
+      return `${She} is back with the fleet, still afloat!`;
+    default:
+      return null;
+  }
+}
+
 function bombCaption(
   e: Pick<CaptionEvent, "kind" | "index">,
   ship: ShipSpec,
@@ -3433,6 +3507,16 @@ const GIANT_WAVE_MARK_OF: Partial<
  * bottom (her stern landing); "Stays afloat" when the bomb misses. No
  * lights in daylight.
  */
+/** The airstrike's marks (the Lexington's day): her first blast, abandon
+ *  ship, and her end. */
+const STRIKE_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
+  explosion: ["bomb", "First blast"],
+  "boat-lowered": ["boat", "Abandon ship"],
+  "stern-under": ["sinks", "Sinks"],
+  "floating-steady": ["afloat", "Stays afloat"],
+  sheltered: ["shelter", "She made it"],
+};
+
 const BOMB_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
   "torpedo-hit": ["bomb", "Big bomb"],
   "stern-lands": ["sinks", "On the bottom"],
@@ -3542,9 +3626,11 @@ export function timelineMarks(
             ? CRUSHED_MARK_OF[e.kind]
             : ship.cause === "bomb"
               ? BOMB_MARK_OF[e.kind]
-              : river
-                ? riverMarkOf(e.kind, track)
-                : MARK_OF[e.kind];
+              : ship.cause === "airstrike"
+                ? STRIKE_MARK_OF[e.kind]
+                : river
+                  ? riverMarkOf(e.kind, track)
+                  : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -3726,6 +3812,13 @@ export interface EndContext {
   ballast?: boolean;
   /** The wind (the Vasa's): the gusts blew (default true). */
   gusts?: boolean;
+  /** The airstrike (the Lexington's): her fuel lines emptied and filled
+   *  with CO2 (default false). */
+  fuelPurged?: boolean;
+  /** The airstrike: the planes' torpedoes hit her (default true). */
+  aerialTorpedoes?: boolean;
+  /** The airstrike: her escort's torpedoes sank her (default true). */
+  scuttle?: boolean;
 }
 
 /**
@@ -4197,6 +4290,41 @@ function bombEnd(
   };
 }
 
+/**
+ * The airstrike's ends (the Lexington's day; her R8): afloat with the
+ * fleet (no blasts), afloat and burning at midnight (not sunk that
+ * evening), or sunk. Minimal words; Task 4 polishes them.
+ */
+function airstrikeEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  outcome: OutcomeId
+): EndWords {
+  const blasts = track.events.some((e) => e.kind === "explosion");
+  const real =
+    "On the real day, fumes from her cracked fuel tanks blew up inside her and the fires spread. That evening a destroyer of her own side sank her at 7:52\u00a0PM.";
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "She stayed afloat!",
+      lines: [
+        blasts
+          ? "The fires burned on, but nothing sank her. At midnight she was still afloat, though no one could say if she could have been saved."
+          : "With no fumes to blow up, she kept her engines and steamed back to the fleet.",
+        real,
+      ],
+    };
+  const at = track.sankAtT ?? track.endT;
+  return {
+    outcome,
+    title: `${END_NAME[ship.id] ?? ship.name} sank at ${storyClockText(ship, at)}`,
+    lines: [
+      "The torpedoes from her own side flooded her, room after room, until she went down.",
+      `She came to rest on the sea floor, ${ship.seaDepthM.toLocaleString("en-US")}\u00a0m down.`,
+    ],
+  };
+}
+
 /** The end card's words. `holes` is how many compartments were opened. */
 export function endWords(
   track: SimTrack,
@@ -4252,6 +4380,7 @@ export function endWords(
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
+  if (ship.cause === "airstrike") return airstrikeEnd(track, ship, outcome);
   if (ship.cause === "rocks") return rocksEnd(track, ship, holes, ctx, outcome);
   if (ship.cause === "collision" && isRiverCrash(ship))
     return riverEnd(track, ship, holes, ctx, outcome);
@@ -5016,7 +5145,9 @@ function crossoverEnd(
                       ? "the ice"
                       : ship.cause === "gust"
                         ? "the gusts"
-                        : "the iceberg";
+                        : ship.cause === "airstrike"
+                          ? "the planes"
+                          : "the iceberg";
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9): in real life she struck, and floated.
   const swapped = real.rammer?.kind === ship.id;
@@ -5539,6 +5670,8 @@ export function historyNote(
     return "What really happened: it was an accident in thick fog. The Storstad's bow was crumpled, but she stayed afloat and steamed on to the city of Quebec. The real Empress of Ireland sank in about 14 minutes. She lies on her side on the river bed, and divers visit her today.";
   if (ship.id === "olympic")
     return "What really happened: nobody was hurt. The real Olympic went to Belfast, where she was built, to be mended. The shipyard borrowed a propeller shaft from her sister the Titanic, still being built there, so the Titanic sailed a little later.";
+  if (ship.id === "lexington")
+    return "What really happened: on 8 May 1942, in the Battle of the Coral Sea, planes hit her with two torpedoes and two bombs. Oil pumped across her stood her up straight again, but at 12:47\u00a0PM fumes from her cracked fuel tanks blew up inside her, and the fires spread. Everyone left her at 5:07\u00a0PM, and that evening a destroyer of her own side sank her. She went down at 7:52\u00a0PM. Her wreck was found in 2018, about 3,000\u00a0m down.";
   if (ship.id === "arizona")
     return "What really happened: planes attacked the ships in Pearl Harbor that Sunday morning. At 8:06\u00a0AM a big bomb set off the Arizona's forward magazine, and she settled on the harbour bottom in about nine minutes. She is still there today, under a white memorial that people visit by boat.";
   if (ship.id === "elizabeth")

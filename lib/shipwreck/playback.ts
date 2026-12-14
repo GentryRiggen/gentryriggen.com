@@ -23,6 +23,7 @@ import {
 } from "./ram/ramSpec";
 import type { RammerKind } from "./ram/types";
 import {
+  airstrikeRun,
   createSimRunner,
   FINISHER_SPOT,
   type FireWater,
@@ -183,6 +184,9 @@ export type RunOptions = Pick<
   | "seaCocks"
   | "ballast"
   | "gusts"
+  | "fuelPurged"
+  | "aerialTorpedoes"
+  | "scuttle"
 >;
 
 /** And what the scene needs to know of it (not the sim). */
@@ -352,6 +356,16 @@ export interface PlaybackState {
    * sound blows them. Null for the other stories.
    */
   windRun: { gusts: boolean } | null;
+  /**
+   * An airstrike run (the Lexington's day): her What-if choices
+   * (`SimOptions` `fuelPurged`, `aerialTorpedoes`, `scuttle`), so the scene
+   * and the words show only what came. Null for the other stories.
+   */
+  strikeRun: {
+    fuelPurged: boolean;
+    aerialTorpedoes: boolean;
+    scuttle: boolean;
+  } | null;
   /** Water over the selected place's floor (m), updated by the scene. */
   placeWaterM: number;
   /** The last computed frame's time (s); playback and seeks stop here. */
@@ -616,6 +630,7 @@ const INITIAL: PlaybackState = {
   waveRun: null,
   fireRun: null,
   windRun: null,
+  strikeRun: null,
   placeWaterM: 0,
   computedT: 0,
   done: false,
@@ -1183,7 +1198,14 @@ export function createPlaybackStore(
             : makeRunner(spec, given, run);
         // Moored at a pier or wharf (`spec.moored`): held beside it.
         if (!ramRunner && isMooredAtPier(spec)) runner = mooredRunner(runner);
-        const openings = given.filter((o): o is Opening => !isDeckOpening(o));
+        // An airstrike's What ifs leave some of her openings out (the
+        // runner does the same): only those that come are hers to show.
+        const shownGiven = spec.airstrike
+          ? airstrikeRun(spec, given, likeStory ? {} : run).openings
+          : given;
+        const openings = shownGiven.filter(
+          (o): o is Opening => !isDeckOpening(o)
+        );
         const firstHole = openings.find(
           (o) => o.side === "starboard" && (o.t ?? 0) === 0
         );
@@ -1206,11 +1228,13 @@ export function createPlaybackStore(
         // ship always gets her lit passage first, whichever rooms the rock
         // opens (even none: she sails past).
         // A rammer steaming past (steering works) still comes up the river.
-        // So does the wind's (the Vasa sails out before the first gust).
+        // So does the wind's (the Vasa sails out before the first gust),
+        // and the planes' (the Lexington's run-in: the planes coming in).
         const pre =
           spec.cause === "rocks" ||
           spec.cause === "wave" ||
           spec.cause === "gust" ||
+          spec.cause === "airstrike" ||
           steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
             ? (spec.preRollS ?? 0)
@@ -1258,6 +1282,14 @@ export function createPlaybackStore(
             spec.cause === "gust"
               ? { gusts: likeStory || run.gusts !== false }
               : null,
+          strikeRun:
+            spec.cause === "airstrike"
+              ? {
+                  fuelPurged: !likeStory && run.fuelPurged === true,
+                  aerialTorpedoes: likeStory || run.aerialTorpedoes !== false,
+                  scuttle: likeStory || run.scuttle !== false,
+                }
+              : null,
           computedT: 0,
           done: false,
           progress: 0,
@@ -1298,6 +1330,7 @@ export function createPlaybackStore(
           waveRun: null,
           fireRun: null,
           windRun: null,
+          strikeRun: null,
           computedT: 0,
           done: false,
           progress: 0,

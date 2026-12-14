@@ -504,6 +504,67 @@ for (const r of ["storstad", "heritage", "endurance"] as const) {
 }
 FATES["asphalt>vasa"] = ["afloat", "afloat"];
 
+// The Lexington (1.58, about 43,600 t at her 33 knots) as the rammer: her
+// long battlecruiser bow reaches the approach limit into every ship but
+// the Empress, the Carpathia, the Heritage, the Endurance, the Doria, the
+// Stockholm and the Vasa; she floors the Lusitania, the Empress, the
+// Carpathia, the Poseidon and the Icon-class sisters, sinks the
+// Storstad, the Fitzgerald, the Arizona, the Endurance, the Stockholm and
+// the Vasa, rolls the Heritage keel up, and floats home (about 6,300 t in
+// her crushed bow). As the target, at 16 knots: her watertight bulkheads
+// end at her second deck, 2.9 m over her waterline (her own story's,
+// R1), so a bow that holes two of her spaces floods over them and she
+// settles onto the 20 m floor, from every rammer but the Storstad's and
+// the Heritage's small holes (and the Endurance's and the Vasa's blows,
+// under the threshold).
+set("lexington", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  poseidon: "floor",
+  icon: "floor",
+  legend: "floor",
+  heritage: "capsized",
+  arizona: "sank",
+  endurance: "sank",
+  stockholm: "sank",
+  vasa: "sank",
+});
+for (const r of SHIP_IDS)
+  if (r !== "lexington")
+    FATES[`${r}>lexington`] = [
+      ["storstad", "heritage", "endurance", "vasa"].includes(r)
+        ? "afloat"
+        : "floor",
+      "afloat",
+    ];
+for (const t of [
+  "titanic",
+  "olympic",
+  "lusitania",
+  "storstad",
+  "fitzgerald",
+  "britannic",
+  "concordia",
+  "poseidon",
+  "triumph",
+  "icon",
+  "legend",
+  "wonder",
+  "asphalt",
+  "normandie",
+  "arizona",
+  "elizabeth",
+  "mary",
+])
+  LIMITED.add(`lexington>${t}`);
+for (const r of ["poseidon", "icon", "legend", "wonder", "normandie"])
+  LIMITED.add(`${r}>lexington`);
+LIMITED.add("elizabeth>lexington");
+LIMITED.add("mary>lexington");
+
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
 function run(spec: ShipSpec): SimTrack {

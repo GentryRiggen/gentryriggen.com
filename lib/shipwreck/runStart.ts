@@ -32,6 +32,9 @@ export type RunChoice = Pick<
   | "tanksFull"
   | "ballast"
   | "gusts"
+  | "fuelPurged"
+  | "aerialTorpedoes"
+  | "scuttle"
 >;
 
 /** What `PlaybackActions.start` is given for a run. */
@@ -160,6 +163,16 @@ export function runStart(
           gusts: mode === "real" || choice.gusts !== false,
         }
       : {};
+  // The airstrike's What ifs (the Lexington's; her real day had the
+  // torpedoes, the blasts and her escort's torpedoes that evening).
+  const strike =
+    runSpec.cause === "airstrike"
+      ? {
+          fuelPurged: mode === "whatif" && choice.fuelPurged === true,
+          aerialTorpedoes: mode === "real" || choice.aerialTorpedoes !== false,
+          scuttle: mode === "real" || choice.scuttle !== false,
+        }
+      : {};
   return {
     spec: tanksFull ? tanksFullSpec(runSpec) : runSpec,
     openings,
@@ -172,6 +185,7 @@ export function runStart(
       ...wave,
       ...fire,
       ...gust,
+      ...strike,
       ...(bowStays ? { bowStays: true } : {}),
       ...(steeringWorks ? { steeringWorks: true } : {}),
       ...(fireNeverStarts ? { fireNeverStarts: true } : {}),

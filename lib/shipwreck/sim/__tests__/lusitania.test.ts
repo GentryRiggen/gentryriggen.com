@@ -65,6 +65,7 @@ describe("the Lusitania's data", () => {
       "elizabeth",
       "mary",
       "vasa",
+      "lexington",
     ]);
     expect(Object.keys(SHIPS).sort()).toEqual([
       "arizona",
@@ -80,6 +81,7 @@ describe("the Lusitania's data", () => {
       "heritage",
       "icon",
       "legend",
+      "lexington",
       "lusitania",
       "mary",
       "normandie",

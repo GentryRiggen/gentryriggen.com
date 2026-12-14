@@ -91,16 +91,23 @@ describe("any ship in any wreck (crossover specs)", () => {
     // Her real run is a What if of real spots, all of them hers to offer
     // (a fire's What if is the water and the sea cocks: no spots; days
     // adrift have none at all; the ice's is whether it lets go, its
-    // openings the squeeze's own).
+    // openings the squeeze's own; the Lexington's air attack's is her
+    // fuel lines, the torpedoes and the scuttling, its openings the
+    // attack's own).
     const spots = whatIfSpots(spec);
     const real = whatIfRealIds(spec);
-    if (spec.cause !== "fire" && spec.cause !== "crushed" && !opensNothing)
+    if (
+      spec.cause !== "fire" &&
+      spec.cause !== "crushed" &&
+      spec.cause !== "airstrike" &&
+      !opensNothing
+    )
       expect(real.length).toBeGreaterThan(0);
     for (const id of real) expect(spots).toContain(id);
     const openings = whatIfOpenings(spec, real, "real");
     if (opensNothing) expect(openings).toEqual([]);
     else expect(openings.length).toBeGreaterThan(0);
-    if (spec.cause === "crushed") {
+    if (spec.cause === "crushed" || spec.cause === "airstrike") {
       expect(spots).toEqual([]);
       expect(openings).toEqual(spec.realNight);
     }

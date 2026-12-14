@@ -93,6 +93,7 @@ const IN_THE_ICE: Record<Exclude<ShipId, "endurance">, Outcome> = {
   elizabeth: "floated",
   mary: "floated",
   vasa: "sank",
+  lexington: "sank",
 };
 
 const SHE_IN: Record<Exclude<WreckId, "endurance">, Outcome> = {
@@ -113,6 +114,7 @@ const SHE_IN: Record<Exclude<WreckId, "endurance">, Outcome> = {
   elizabeth: "floated",
   mary: "floated",
   vasa: "floated",
+  lexington: "sank",
 };
 
 function run(ship: ShipId, wreck: WreckId) {
