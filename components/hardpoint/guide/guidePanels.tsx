@@ -25,7 +25,6 @@ import { factionCard, factionStyle } from "../faction/factionStyle";
 import MechArt from "../battle/MechArt";
 import OrderArt from "../battle/OrderArt";
 import { ReachGlyph } from "../battle/PatternGlyph";
-import { statLine } from "../battle/cardName";
 import PowerPips from "../battle/PowerPips";
 import WalkerBar from "../battle/WalkerBar";
 import { DISPLAY } from "../styles";
@@ -172,7 +171,8 @@ function UnitsArt() {
                   {u.name}
                 </span>
                 <span className="text-sm text-[#e6edf0]/70">
-                  ⚡{u.cost} · {statLine(u.atk, u.hull).replace(", ", " · ")}
+                  ⚡{u.cost} · {u.atk > 0 ? `${u.atk} attack · ` : ""}
+                  {u.hull} hull
                 </span>
                 <span
                   className={`${DISPLAY} rounded px-1.5 text-[11px] leading-snug font-bold tracking-wide uppercase ${chip.className}`}
