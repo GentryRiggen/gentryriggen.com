@@ -223,9 +223,19 @@ export default function RankScreen({
                   </span>
                 </span>
               </div>
-              {/* An iPad has room for their word before the fight. */}
-              <p className="hidden border-t border-[#334155]/70 px-4 py-3 text-base leading-snug text-[#e6edf0]/75 italic md:mt-auto md:block">
+              {/* An iPad has room for their word before the fight, and
+                  (0.23.2) their faction's trait at the foot of the card. */}
+              <p className="hidden border-t border-[#334155]/70 px-4 py-3 text-base leading-snug text-[#e6edf0]/75 italic md:block">
                 “{foe.taunt}”
+              </p>
+              <p
+                data-testid="hp-rank-foe-trait"
+                className={`hidden border-t px-4 py-3 text-sm leading-snug text-[#e6edf0]/80 md:mt-auto md:block ${tone.border} ${tone.header}`}
+              >
+                <span className={`${DISPLAY} font-bold ${tone.text}`}>
+                  {FACTIONS[foeFaction].traitName}:
+                </span>{" "}
+                {FACTIONS[foeFaction].traitRule}
               </p>
             </div>
           </section>
