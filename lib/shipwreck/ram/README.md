@@ -791,8 +791,9 @@ What the table shows:
   Lusitania, the Empress, the Carpathia, the Poseidon and the Icon-class
   sisters, sinks the Storstad, the Fitzgerald, the Arizona, the
   Endurance, the Stockholm and the Vasa, rolls the Heritage keel up, and
-  floats home with about 6,300 t in her crushed bow. As the target, at
-  16 knots, her watertight bulkheads reach her hangar deck, about 7 m
+  floats home with about 6,300 t in her crushed bow (rechecked with her
+  1.62 bulkheads: the same; about 1,800 t after the Heritage and the
+  Vasa, 200 t after the Endurance). As the target, at 16 knots, her watertight bulkheads reach her hangar deck, about 7 m
   over her waterline, as she was built (`compartmentsIntact`, 1.62: the
   second-deck tops are her own story's, once her blasts had opened the
   decks above). No bow's hole floods over them: she floats from every
