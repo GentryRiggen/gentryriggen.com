@@ -1,8 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import type { MatchMode } from "@/lib/hardpoint/match";
-import { type RankedState, rankName } from "@/lib/hardpoint/ranked/ranks";
+import type { Career } from "@/lib/hardpoint/ranked/career";
+import {
+  type RankedState,
+  rankName,
+  starsFor,
+} from "@/lib/hardpoint/ranked/ranks";
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
 import { hardpointChannels } from "../audio/sound";
@@ -24,7 +31,11 @@ interface TitleScreenProps {
   foe: Commander | null;
   /** Whether that battle is ranked or practice. */
   foeMode: MatchMode | null;
+  /** The ladder of the faction you play now. */
   ranked: RankedState;
+  faction: FactionId;
+  /** For the save notice's names. */
+  career: Career;
   stats: Stats;
   /** Something to say about the save (reset, repaired, retired, can't save). */
   notice?: SaveNotice | null;
@@ -84,9 +95,26 @@ function recordLine(stats: Stats): string | null {
   return `${word(stats.wins, "win", "wins")} · ${word(stats.losses, "loss", "losses")}`;
 }
 
+/** "Brass and the Quiet", for a notice. */
+function namesOf(factions: readonly FactionId[]): string {
+  const names = factions.map((f) => FACTIONS[f].name);
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 /** The save notice in one calm line. */
-export function noticeLine(notice: SaveNotice): string {
+export function noticeLine(notice: SaveNotice, career?: Career): string {
   switch (notice) {
+    case "ladders": {
+      const first = career?.first;
+      if (!first) return "Each faction climbs its own ladder now.";
+      const others = career.unlocked.filter((f) => f !== first);
+      return `Each faction climbs its own ladder now. Your rank went to ${FACTIONS[first].name}, the faction you played most.${
+        others.length > 0
+          ? ` ${namesOf(others)} ${others.length === 1 ? "is" : "are"} yours too, from Recruit.`
+          : ""
+      }`;
+    }
     case "reset":
       return "Your save couldn't be read, so it started fresh. Your decks were reset; your stats and rank were kept where they could be.";
     case "repaired":
@@ -94,7 +122,7 @@ export function noticeLine(notice: SaveNotice): string {
     case "decksReset":
       return "Part of your save couldn't be read, so it was repaired. Your decks were reset.";
     case "factions":
-      return "Your decks joined factions. Each deck moved to the faction most of its cards belong to; cards from other factions were swapped for that faction's starter cards.";
+      return "Your decks joined factions. Each deck moved to the faction most of its cards belong to; cards from other factions were swapped for that faction's starter cards. Each faction climbs its own ladder, and your rank went to the faction you played most.";
     case "retired":
       return "Runs are retired: build your own deck now. Your stats are kept.";
     case "unsaved":
@@ -109,6 +137,8 @@ export default function TitleScreen({
   foe,
   foeMode,
   ranked,
+  faction,
+  career,
   stats,
   notice = null,
   isQuickEnemy,
@@ -196,7 +226,7 @@ export default function TitleScreen({
                 type="button"
                 data-testid="hp-ranked-open"
                 onClick={onRanked}
-                aria-label={`Ranked: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
+                aria-label={`Ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
                 className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 text-left font-bold`}
               >
                 <RankBadge
@@ -206,9 +236,10 @@ export default function TitleScreen({
                 <span className="flex min-w-0 flex-1 flex-col leading-tight">
                   <span className="text-2xl">Ranked</span>
                   <span className="flex items-center gap-1.5 text-sm font-semibold">
-                    {rankName(ranked.rank)}
+                    {FACTIONS[faction].short} · {rankName(ranked.rank)}
                     <StarRow
                       filled={ranked.stars}
+                      total={starsFor(ranked.rank)}
                       className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
                     />
                   </span>
@@ -267,7 +298,7 @@ export default function TitleScreen({
             data-testid="hp-save-notice"
             className="max-w-xs text-sm text-[#7dd3fc]/90"
           >
-            {noticeLine(notice)}
+            {noticeLine(notice, career)}
           </p>
         )}
         {isLoaded && record && (

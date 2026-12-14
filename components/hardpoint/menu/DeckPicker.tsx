@@ -1,15 +1,29 @@
-import { isDeckValid } from "@/lib/hardpoint/deck/rules";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
+import {
+  type DeckChoice,
+  type DeckRef,
+  refKey,
+} from "@/lib/hardpoint/deck/choices";
 import { recordLine } from "@/lib/hardpoint/match";
-import type { DeckSlot } from "@/lib/hardpoint/save";
+import {
+  type RankedState,
+  rankName,
+  starsFor,
+} from "@/lib/hardpoint/ranked/ranks";
+import LockIcon from "../deck/LockIcon";
 import FactionBadge from "../faction/FactionBadge";
 import { factionStyle } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 
 interface DeckPickerProps {
-  decks: readonly DeckSlot[];
-  selectedDeck: number;
-  onSelectDeck: (slot: number) => void;
+  choices: readonly DeckChoice[];
+  selected: DeckRef;
+  onSelect: (ref: DeckRef) => void;
   onEditDecks: () => void;
+  /** The section's title ("Your deck", "Play as"). */
+  title?: string;
+  /** Each faction's ladder: shown on each deck (ranked). */
+  ladders?: Readonly<Record<FactionId, RankedState>>;
 }
 
 export const SECTION_TITLE = `${DISPLAY} text-sm font-bold tracking-wide text-[#e6edf0]/70 uppercase`;
@@ -17,21 +31,25 @@ export const PICKED = "border-[#ffc145] bg-[#2a2210] ring-2 ring-[#ffc145]/40";
 export const UNPICKED = "border-[#334155] bg-[#1a232d]/90";
 
 /**
- * Which of your three decks to bring, each in its faction's colour: only
- * ready ones can be picked. The pick stays highlighted; nothing flashes.
+ * Which deck to bring, each in its faction's colour: every unlocked
+ * faction's starter (with a lock: it can't be edited yet), then your own
+ * decks. Only ready ones can be picked. The pick stays highlighted;
+ * nothing flashes.
  */
 export default function DeckPicker({
-  decks,
-  selectedDeck,
-  onSelectDeck,
+  choices,
+  selected,
+  onSelect,
   onEditDecks,
+  title = "Your deck",
+  ladders,
 }: DeckPickerProps) {
-  const hasValidDeck = decks.some((d) => isDeckValid(d.cards, d.faction));
+  const hasReady = choices.some((c) => c.isReady);
   return (
     <section aria-labelledby="hp-pick-decks" className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <h2 id="hp-pick-decks" className={SECTION_TITLE}>
-          Your deck
+          {title}
         </h2>
         <button
           type="button"
@@ -39,49 +57,57 @@ export default function DeckPicker({
           onClick={onEditDecks}
           className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
         >
-          Edit decks ›
+          Decks ›
         </button>
       </div>
       <div
         role="radiogroup"
-        aria-label="Your deck"
-        className="grid grid-cols-3 gap-2"
+        aria-label={title}
+        className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3"
       >
-        {decks.map((slot, i) => {
-          const isValid = isDeckValid(slot.cards, slot.faction);
-          const isPicked = i === selectedDeck && isValid;
+        {choices.map((choice) => {
+          const isPicked = choice.ref === selected && choice.isReady;
+          const ladder = ladders?.[choice.faction];
           return (
             <button
-              key={i}
+              key={refKey(choice.ref)}
               type="button"
               role="radio"
               aria-checked={isPicked}
-              disabled={!isValid}
-              data-testid={`hp-setup-deck-${i}`}
-              data-faction={slot.faction}
-              onClick={() => onSelectDeck(i)}
+              disabled={!choice.isReady}
+              data-testid={`hp-setup-deck-${refKey(choice.ref)}`}
+              data-faction={choice.faction}
+              data-starter={choice.isStarter}
+              onClick={() => onSelect(choice.ref)}
               className={`flex min-h-20 min-w-0 touch-manipulation flex-col items-start gap-1 overflow-hidden rounded-xl border-2 p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:opacity-45 ${
                 isPicked ? PICKED : UNPICKED
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`-mx-2 -mt-2 mb-0.5 block h-1 self-stretch ${factionStyle(slot.faction).header}`}
+                className={`-mx-2 -mt-2 mb-0.5 block h-1 self-stretch ${factionStyle(choice.faction).header}`}
               />
               <span
-                className={`${DISPLAY} w-full truncate text-base leading-tight font-bold text-[#e6edf0]`}
+                className={`${DISPLAY} flex w-full min-w-0 items-center gap-1 text-base leading-tight font-bold text-[#e6edf0]`}
               >
-                {slot.name}
+                {choice.isStarter && (
+                  <LockIcon className="size-3.5 text-[#e6edf0]/60" />
+                )}
+                <span className="min-w-0 truncate">{choice.name}</span>
               </span>
-              <FactionBadge faction={slot.faction} size="small" />
+              <FactionBadge faction={choice.faction} size="small" />
               <span className="mt-auto text-xs text-[#e6edf0]/60">
-                {isValid ? recordLine(slot.record) : "Needs fixing"}
+                {!choice.isReady
+                  ? "Needs fixing"
+                  : ladder
+                    ? `${rankName(ladder.rank)} · ${ladder.stars}/${starsFor(ladder.rank)}★`
+                    : `${choice.isStarter ? "Starter · " : ""}${recordLine(choice.record)}`}
               </span>
             </button>
           );
         })}
       </div>
-      {!hasValidDeck && (
+      {!hasReady && (
         <p className="text-sm text-[#fca5a5]">
           None of your decks is ready. Edit one to battle.
         </p>

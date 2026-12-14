@@ -1,8 +1,8 @@
-import { RANKED_RULES } from "@/lib/hardpoint/ranked/ranks";
-
 interface StarRowProps {
   /** Stars held now. */
   filled: number;
+  /** Stars that fill the rank (3, 4 or 5 since 0.15.0). */
+  total: number;
   /** Stars that were just won (the last `gained` of `filled` pop in). */
   gained?: number;
   /** A star just lost, at this index (it falls away). */
@@ -45,17 +45,17 @@ function Star({
 const POP_DELAY = ["[animation-delay:350ms]", "[animation-delay:800ms]"];
 
 /**
- * The stars on your rank, three of them. On the result card, a star just
+ * The stars on your rank, as many as fill it. On the result card, a star just
  * won pops in and a star just lost falls away (once; nothing loops).
  */
 export default function StarRow({
   filled,
+  total,
   gained = 0,
   lostAt = null,
   size = "small",
   className = "",
 }: StarRowProps) {
-  const total = RANKED_RULES.starsPerRank;
   const firstNew = filled - gained;
   return (
     <span
@@ -73,7 +73,7 @@ export default function StarRow({
         return (
           <span
             key={i}
-            className={`relative block ${size === "large" ? "size-12" : "size-5"}`}
+            className={`relative block ${size === "large" ? (total > 4 ? "size-10" : "size-12") : "size-5"}`}
           >
             {isNew ? (
               <>

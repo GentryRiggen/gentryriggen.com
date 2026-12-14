@@ -11,9 +11,8 @@ import {
   OPPONENTS,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
-import { isDeckValid } from "@/lib/hardpoint/deck/rules";
+import type { DeckChoice, DeckRef } from "@/lib/hardpoint/deck/choices";
 import { type WinLoss, recordLine } from "@/lib/hardpoint/match";
-import type { DeckSlot } from "@/lib/hardpoint/save";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import FactionBadge from "../faction/FactionBadge";
 import { factionStyle } from "../faction/factionStyle";
@@ -29,12 +28,13 @@ import {
 } from "../styles";
 
 interface BattleSetupProps {
-  decks: readonly DeckSlot[];
-  selectedDeck: number;
+  /** The decks you may bring (lib/hardpoint/deck/choices.ts). */
+  choices: readonly DeckChoice[];
+  selectedDeck: DeckRef;
   vs: Readonly<Record<CommanderId, WinLoss>>;
   /** Who you fought last: picked already, and the button says Play again. */
   lastOpponent: CommanderId | null;
-  onSelectDeck: (slot: number) => void;
+  onSelectDeck: (ref: DeckRef) => void;
   onFight: (commander: CommanderId) => void;
   onEditDecks: () => void;
   onBack: () => void;
@@ -114,7 +114,7 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
  * say what to pick.
  */
 export default function BattleSetup({
-  decks,
+  choices,
   selectedDeck,
   vs,
   lastOpponent,
@@ -124,9 +124,9 @@ export default function BattleSetup({
   onBack,
 }: BattleSetupProps) {
   const [foe, setFoe] = useState<CommanderId | null>(lastOpponent);
-  const deck = decks[selectedDeck];
-  const isDeckReady = !!deck && isDeckValid(deck.cards, deck.faction);
-  const hasValidDeck = decks.some((d) => isDeckValid(d.cards, d.faction));
+  const deck = choices.find((c) => c.ref === selectedDeck);
+  const isDeckReady = !!deck?.isReady;
+  const hasValidDeck = choices.some((c) => c.isReady);
   const picked = OPPONENTS.find((c) => c.id === foe) ?? null;
   const fightLabel = !picked
     ? "Pick an opponent"
@@ -149,9 +149,9 @@ export default function BattleSetup({
         </p>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
           <DeckPicker
-            decks={decks}
-            selectedDeck={selectedDeck}
-            onSelectDeck={onSelectDeck}
+            choices={choices}
+            selected={selectedDeck}
+            onSelect={onSelectDeck}
             onEditDecks={onEditDecks}
           />
 

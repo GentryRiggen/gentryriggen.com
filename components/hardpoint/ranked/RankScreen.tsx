@@ -8,52 +8,59 @@ import {
   commanderById,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
-import { isDeckValid } from "@/lib/hardpoint/deck/rules";
+import type { DeckChoice, DeckRef } from "@/lib/hardpoint/deck/choices";
 import { type WinLoss, recordLine } from "@/lib/hardpoint/match";
+import {
+  type Career,
+  nextFoe,
+  nextFoeFaction,
+} from "@/lib/hardpoint/ranked/career";
 import {
   RANKS,
   TOP_RANK,
-  type RankedState,
-  opponentFor,
   rankName,
+  sharpnessAt,
+  starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
-import type { DeckSlot } from "@/lib/hardpoint/save";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import FactionBadge from "../faction/FactionBadge";
+import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
 import DeckPicker, { SECTION_TITLE } from "../menu/DeckPicker";
 import ScreenHeader from "../menu/ScreenHeader";
 import {
   AMBER_BUTTON,
   DISPLAY,
-  PANEL,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
 import RankBadge from "./RankBadge";
 import RankLadder from "./RankLadder";
+import SharpnessPips from "./SharpnessPips";
 import StarRow from "./StarRow";
 
 interface RankScreenProps {
-  ranked: RankedState;
-  decks: readonly DeckSlot[];
-  selectedDeck: number;
+  career: Career;
+  choices: readonly DeckChoice[];
+  selectedDeck: DeckRef;
   vs: Readonly<Record<CommanderId, WinLoss>>;
-  onSelectDeck: (slot: number) => void;
+  onSelectDeck: (ref: DeckRef) => void;
   onFight: () => void;
   onEditDecks: () => void;
   onBack: () => void;
 }
 
 /**
- * Ranked: your badge, stars and streak, who your rank fights next, and
- * their faction and which deck to bring. Fight starts the battle. Everything is plain state;
- * nothing pulses.
+ * Ranked (a ladder per faction since 0.15.0): who you fight next comes
+ * first (their faction from the shuffle bag, the commander your rank
+ * meets, how sharp they play), then which of your factions and decks to
+ * bring, then where that faction stands on its ladder. Fight starts the
+ * battle. Everything is plain state; nothing pulses.
  */
 export default function RankScreen({
-  ranked,
-  decks,
+  career,
+  choices,
   selectedDeck,
   vs,
   onSelectDeck,
@@ -62,11 +69,16 @@ export default function RankScreen({
   onBack,
 }: RankScreenProps) {
   const [isLadderOpen, setIsLadderOpen] = useState(false);
-  const foe = commanderById(opponentFor(ranked.rank));
+  const deck = choices.find((c) => c.ref === selectedDeck && c.isReady);
+  const faction = deck?.faction ?? career.first ?? "brass";
+  const ranked = career.ladders[faction];
+  const foeFaction = nextFoeFaction(career);
+  const foe = commanderById(nextFoe(career, faction));
+  const sharp = sharpnessAt(ranked.rank);
   const record = vs[foe.id];
-  const deck = decks[selectedDeck];
-  const isDeckReady = !!deck && isDeckValid(deck.cards, deck.faction);
   const isWarlord = ranked.rank === TOP_RANK;
+  const tone = factionStyle(foeFaction);
+  const mine = factionStyle(faction);
 
   return (
     <main
@@ -87,22 +99,103 @@ export default function RankScreen({
         </ScreenHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial">
           <section
+            aria-labelledby="hp-rank-foe-title"
+            className="flex flex-col gap-2"
+          >
+            <h2 id="hp-rank-foe-title" className={SECTION_TITLE}>
+              Next opponent
+            </h2>
+            <div
+              data-testid="hp-rank-foe"
+              data-commander={foe.id}
+              data-faction={foeFaction}
+              className={`overflow-hidden rounded-2xl border-2 bg-[#0b0f14]/80 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${tone.border}`}
+            >
+              <p
+                data-testid="hp-rank-foe-faction"
+                className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase ${tone.header} ${tone.text}`}
+              >
+                <FactionEmblem faction={foeFaction} className="size-4" />
+                {FACTIONS[foeFaction].name}
+                <span className="ml-auto text-xs normal-case opacity-85">
+                  {FACTIONS[foeFaction].traitName}
+                </span>
+              </p>
+              <div className="flex items-stretch gap-3 p-2.5">
+                <span
+                  className={`relative h-28 w-24 shrink-0 overflow-hidden rounded-xl ring-2 ${tone.ring} ${PORTRAIT_TILE[foe.id]}`}
+                >
+                  <Portrait id={foe.id} className={PORTRAIT_FILL} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span
+                    className={`${DISPLAY} text-xl leading-tight font-bold text-[#e6edf0]`}
+                  >
+                    {foe.name}
+                  </span>
+                  <span className="text-sm leading-tight text-[#e6edf0]/70">
+                    {foe.isLeader ? "Leads the faction" : foe.title}
+                  </span>
+                  <span
+                    data-testid="hp-rank-foe-sharpness"
+                    data-pips={sharp.pips}
+                    className="flex items-center gap-2"
+                  >
+                    <SharpnessPips pips={sharp.pips} />
+                    <span
+                      className={`${DISPLAY} text-sm font-bold text-[#fca5a5]`}
+                    >
+                      {sharp.label}
+                    </span>
+                  </span>
+                  {sharp.walkerHull !== RULES.walkerHull && (
+                    <span className="text-xs text-[#fca5a5]/85">
+                      Walker {sharp.walkerHull} hull
+                    </span>
+                  )}
+                  <span className="mt-auto text-xs text-[#e6edf0]/55">
+                    {record.won + record.lost > 0
+                      ? `You: ${recordLine(record)}`
+                      : "Not fought yet"}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <DeckPicker
+            title="Play as"
+            choices={choices}
+            selected={selectedDeck}
+            onSelect={onSelectDeck}
+            onEditDecks={onEditDecks}
+            ladders={career.ladders}
+          />
+
+          <section
             data-testid="hp-rank-card"
-            aria-label={`${rankName(ranked.rank)}, ${ranked.stars} stars`}
-            className={`${PANEL} flex items-center gap-4 p-4`}
+            data-faction={faction}
+            aria-label={`${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
+            className={`flex items-center gap-4 rounded-2xl border-2 bg-[#1a232d]/90 p-3 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${mine.border}`}
           >
             <RankBadge
               rank={ranked.rank}
-              className="size-24 shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"
+              className="size-20 shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"
             />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <FactionBadge
+                faction={faction}
+                size="small"
+                isFull
+                className="self-start"
+              />
               <h2
                 data-testid="hp-rank-name"
                 className={`${DISPLAY} text-3xl leading-none font-black text-[#ffc145]`}
               >
                 {rankName(ranked.rank)}
               </h2>
-              <StarRow filled={ranked.stars} />
+              <StarRow filled={ranked.stars} total={starsFor(ranked.rank)} />
               <p
                 data-testid="hp-rank-streak"
                 className="text-sm text-[#e6edf0]/75"
@@ -126,78 +219,23 @@ export default function RankScreen({
               )}
             </div>
           </section>
-
-          <section
-            aria-labelledby="hp-rank-foe-title"
-            className="flex flex-col gap-2"
-          >
-            <h2 id="hp-rank-foe-title" className={SECTION_TITLE}>
-              Next opponent
-            </h2>
-            <div
-              data-testid="hp-rank-foe"
-              className="flex items-stretch gap-3 rounded-xl border-2 border-[#334155] bg-[#1a232d]/90 p-2"
-            >
-              <span
-                className={`relative h-24 w-20 shrink-0 overflow-hidden rounded-lg ${PORTRAIT_TILE[foe.id]}`}
-              >
-                <Portrait id={foe.id} className={PORTRAIT_FILL} />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span
-                  className={`${DISPLAY} text-lg leading-tight font-bold ${
-                    foe.isBoss ? "text-[#fca5a5]" : "text-[#e6edf0]"
-                  }`}
-                >
-                  {foe.name}
-                </span>
-                <span className="text-sm leading-tight text-[#e6edf0]/70">
-                  {foe.title}
-                </span>
-                <span
-                  data-testid="hp-rank-foe-faction"
-                  className="flex flex-wrap items-center gap-1"
-                >
-                  <FactionBadge faction={foe.faction} size="small" isFull />
-                  <span
-                    className={`${DISPLAY} text-xs font-bold ${factionStyle(foe.faction).text}`}
-                  >
-                    {FACTIONS[foe.faction].traitName}
-                  </span>
-                </span>
-                {foe.walkerHull !== RULES.walkerHull && (
-                  <span className="text-xs text-[#fca5a5]/85">
-                    Walker {foe.walkerHull} hull
-                  </span>
-                )}
-                <span className="mt-auto text-xs text-[#e6edf0]/55">
-                  {record.won + record.lost > 0
-                    ? `You: ${recordLine(record)}`
-                    : "Not fought yet"}
-                </span>
-              </span>
-            </div>
-          </section>
-
-          <DeckPicker
-            decks={decks}
-            selectedDeck={selectedDeck}
-            onSelectDeck={onSelectDeck}
-            onEditDecks={onEditDecks}
-          />
         </div>
         <button
           type="button"
           data-testid="hp-rank-fight"
-          disabled={!isDeckReady}
+          disabled={!deck}
           onClick={onFight}
           className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase disabled:opacity-40`}
         >
-          {isDeckReady ? `Fight ${surnameOf(foe)}` : "Pick a ready deck"}
+          {deck ? `Fight ${surnameOf(foe)}` : "Pick a ready deck"}
         </button>
       </div>
       {isLadderOpen && (
-        <RankLadder rank={ranked.rank} onClose={() => setIsLadderOpen(false)} />
+        <RankLadder
+          rank={ranked.rank}
+          faction={faction}
+          onClose={() => setIsLadderOpen(false)}
+        />
       )}
     </main>
   );

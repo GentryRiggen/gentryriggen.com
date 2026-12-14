@@ -1,90 +1,250 @@
 import { DECK_RULES } from "@/lib/hardpoint/battle/cards";
-import { FACTIONS } from "@/lib/hardpoint/battle/factions";
-import { recordLine } from "@/lib/hardpoint/match";
+import { FACTIONS, FACTION_IDS } from "@/lib/hardpoint/battle/factions";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
+import { isSlotOpen } from "@/lib/hardpoint/deck/choices";
+import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { deckProblems } from "@/lib/hardpoint/deck/rules";
+import { recordLine } from "@/lib/hardpoint/match";
+import { type Career, hasWorkshop } from "@/lib/hardpoint/ranked/career";
+import { RANKED_RULES, rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot } from "@/lib/hardpoint/save";
 import FactionBadge from "../faction/FactionBadge";
 import { factionStyle } from "../faction/factionStyle";
+import { SECTION_TITLE } from "../menu/DeckPicker";
 import ScreenHeader from "../menu/ScreenHeader";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
+import LockIcon from "./LockIcon";
 
 interface DeckSlotsProps {
   decks: readonly DeckSlot[];
+  career: Career;
   onEdit: (slot: number) => void;
+  onViewStarter: (faction: FactionId) => void;
   onBack: () => void;
 }
 
-/** Your three decks: each one's name, faction and whether it can play. */
-export default function DeckSlots({ decks, onEdit, onBack }: DeckSlotsProps) {
+const CARD = `flex w-full touch-manipulation flex-col gap-2 overflow-hidden rounded-2xl border-2 bg-[#1a232d]/90 p-4 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`;
+
+/**
+ * Your decks (0.15.0): each unlocked faction's starter (read-only, under a
+ * lock until that faction earns the Workshop), then your own decks once
+ * any faction has, then the factions still to join.
+ */
+export default function DeckSlots({
+  decks,
+  career,
+  onEdit,
+  onViewStarter,
+  onBack,
+}: DeckSlotsProps) {
+  const hasAnyWorkshop = career.workshop.length > 0;
+  const locked = FACTION_IDS.filter((f) => !career.unlocked.includes(f));
+  const first = career.first ?? "brass";
   return (
     <main
       data-testid="hp-decks"
       className={`flex h-full w-full justify-center overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="flex w-full max-w-md flex-col gap-4">
+      <div className="flex h-fit w-full max-w-md flex-col gap-4">
         <ScreenHeader title="Your decks" onBack={onBack} />
-        <p className="text-sm text-[#e6edf0]/75">
-          {DECK_RULES.size} cards, at most {DECK_RULES.maxCopies} of each, from
-          one faction plus Neutral cards.
-        </p>
-        <ul className="flex flex-col gap-3">
-          {decks.map((deck, i) => {
-            const problems = deckProblems(deck.cards, deck.faction);
-            const tone = factionStyle(deck.faction);
-            const isValid = problems.length === 0;
-            const played = deck.record.won + deck.record.lost > 0;
-            return (
-              <li key={i}>
-                <button
-                  type="button"
-                  data-testid={`hp-deck-slot-${i}`}
-                  data-valid={isValid}
-                  onClick={() => onEdit(i)}
-                  data-faction={deck.faction}
-                  aria-label={`${deck.name}, ${FACTIONS[deck.faction].name}, ${isValid ? "ready" : "needs fixing"}. Edit.`}
-                  className={`flex w-full touch-manipulation flex-col gap-2 overflow-hidden rounded-2xl border-2 bg-[#1a232d]/90 p-4 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#243140] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${tone.border}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`-mx-4 -mt-4 mb-0.5 block h-1.5 ${tone.header}`}
-                  />
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span
-                      className={`${DISPLAY} min-w-0 truncate text-xl font-bold text-[#e6edf0]`}
-                    >
-                      {deck.name}
-                    </span>
-                    <span
-                      className={`${DISPLAY} shrink-0 text-sm font-bold ${
-                        isValid ? "text-[#86efac]" : "text-[#fca5a5]"
-                      }`}
-                    >
-                      {isValid ? "✓ Ready" : "Needs fixing"}
-                    </span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <FactionBadge faction={deck.faction} isFull />
-                    <span className="text-sm text-[#e6edf0]/70">
-                      {deck.cards.length}/{DECK_RULES.size} cards
-                      {played ? ` · ${recordLine(deck.record)}` : ""}
-                    </span>
-                  </span>
-                  {!isValid && (
-                    <span className="text-sm text-[#fca5a5]/90">
-                      {problems[0]}
-                    </span>
-                  )}
-                  <span
-                    className={`${DISPLAY} self-end text-sm font-bold text-[#7dd3fc]`}
+
+        <section className="flex flex-col gap-2">
+          <h2 className={SECTION_TITLE}>Starter decks</h2>
+          <ul className="flex flex-col gap-3">
+            {career.unlocked.map((f) => {
+              const preset = STARTER_BY_FACTION[f];
+              const tone = factionStyle(f);
+              const isOpen = hasWorkshop(career, f);
+              const ladder = career.ladders[f];
+              return (
+                <li key={f}>
+                  <button
+                    type="button"
+                    data-testid={`hp-deck-starter-${f}`}
+                    data-faction={f}
+                    data-locked={!isOpen}
+                    onClick={() => onViewStarter(f)}
+                    aria-label={`${preset.name}, ${FACTIONS[f].name} starter${isOpen ? "" : ", locked"}. View.`}
+                    className={`${CARD} active:bg-[#243140] ${tone.border}`}
                   >
-                    Edit ›
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span
+                      aria-hidden="true"
+                      className={`-mx-4 -mt-4 mb-0.5 block h-1.5 ${tone.header}`}
+                    />
+                    <span className="flex items-center justify-between gap-2">
+                      <span
+                        className={`${DISPLAY} flex min-w-0 items-center gap-1.5 text-xl font-bold text-[#e6edf0]`}
+                      >
+                        <LockIcon className={`size-4 ${tone.text}`} />
+                        <span className="truncate">{preset.name}</span>
+                      </span>
+                      <span
+                        className={`${DISPLAY} shrink-0 text-sm font-bold text-[#86efac]`}
+                      >
+                        ✓ Ready
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <FactionBadge faction={f} isFull />
+                      <span className="text-sm text-[#e6edf0]/70">
+                        {rankName(ladder.rank)} · {preset.cards.length}/
+                        {DECK_RULES.size} cards
+                      </span>
+                    </span>
+                    <span className="text-sm text-[#e6edf0]/70">
+                      {isOpen
+                        ? "Starter: always as it is."
+                        : `Locked. Earn the Workshop: reach ${rankName(RANKED_RULES.workshopAt)} with ${FACTIONS[f].short} to build your own.`}
+                    </span>
+                    <span
+                      className={`${DISPLAY} self-end text-sm font-bold text-[#7dd3fc]`}
+                    >
+                      View ›
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h2 className={SECTION_TITLE}>Your own decks</h2>
+          {hasAnyWorkshop ? (
+            <>
+              <p className="text-sm text-[#e6edf0]/75">
+                {DECK_RULES.size} cards, at most {DECK_RULES.maxCopies} of each,
+                from one faction plus Neutral cards.
+              </p>
+              <ul className="flex flex-col gap-3">
+                {decks.map((deck, i) => (
+                  <li key={i}>
+                    <OwnDeck
+                      deck={deck}
+                      index={i}
+                      isOpen={isSlotOpen(deck, career)}
+                      onEdit={onEdit}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <div
+              data-testid="hp-workshop-locked"
+              className="flex items-start gap-3 rounded-2xl border-2 border-dashed border-[#334155] bg-[#0b0f14]/60 p-4"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#475569] text-[#94a3b8]">
+                <LockIcon className="size-5" />
+              </span>
+              <p className="text-sm leading-snug text-[#e6edf0]/75">
+                <span
+                  className={`${DISPLAY} block text-base font-bold text-[#e6edf0]`}
+                >
+                  Earn the Workshop
+                </span>
+                Reach {rankName(RANKED_RULES.workshopAt)} with{" "}
+                {FACTIONS[first].short} to build your own decks.
+              </p>
+            </div>
+          )}
+        </section>
+
+        {locked.length > 0 && (
+          <section
+            data-testid="hp-decks-locked"
+            className="flex flex-col gap-2 pb-2"
+          >
+            <h2 className={SECTION_TITLE}>Still to join</h2>
+            <p className="flex flex-wrap items-center gap-1.5 text-sm text-[#e6edf0]/60">
+              {locked.map((f) => (
+                <FactionBadge
+                  key={f}
+                  faction={f}
+                  isFull
+                  className="opacity-60"
+                />
+              ))}
+            </p>
+            <p className="text-xs text-[#e6edf0]/55">
+              Reach Sergeant, Captain and General with any faction and the
+              others come to you, one at a time.
+            </p>
+          </section>
+        )}
       </div>
     </main>
+  );
+}
+
+interface OwnDeckProps {
+  deck: DeckSlot;
+  index: number;
+  /** Its faction's decks may be edited (else it can't be brought). */
+  isOpen: boolean;
+  onEdit: (slot: number) => void;
+}
+
+/** One of your own decks: name, faction, whether it can play. */
+function OwnDeck({ deck, index, isOpen, onEdit }: OwnDeckProps) {
+  const problems = deckProblems(deck.cards, deck.faction);
+  const tone = factionStyle(deck.faction);
+  const isValid = problems.length === 0;
+  const played = deck.record.won + deck.record.lost > 0;
+  return (
+    <button
+      type="button"
+      data-testid={`hp-deck-slot-${index}`}
+      data-valid={isValid}
+      data-open={isOpen}
+      onClick={() => onEdit(index)}
+      data-faction={deck.faction}
+      aria-label={`${deck.name}, ${FACTIONS[deck.faction].name}, ${
+        !isOpen ? "locked" : isValid ? "ready" : "needs fixing"
+      }. Edit.`}
+      className={`${CARD} active:bg-[#243140] ${tone.border} ${isOpen ? "" : "opacity-60"}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`-mx-4 -mt-4 mb-0.5 block h-1.5 ${tone.header}`}
+      />
+      <span className="flex items-baseline justify-between gap-2">
+        <span
+          className={`${DISPLAY} min-w-0 truncate text-xl font-bold text-[#e6edf0]`}
+        >
+          {deck.name}
+        </span>
+        <span
+          className={`${DISPLAY} shrink-0 text-sm font-bold ${
+            !isOpen
+              ? "text-[#94a3b8]"
+              : isValid
+                ? "text-[#86efac]"
+                : "text-[#fca5a5]"
+          }`}
+        >
+          {!isOpen ? "Locked" : isValid ? "✓ Ready" : "Needs fixing"}
+        </span>
+      </span>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <FactionBadge faction={deck.faction} isFull />
+        <span className="text-sm text-[#e6edf0]/70">
+          {deck.cards.length}/{DECK_RULES.size} cards
+          {played ? ` · ${recordLine(deck.record)}` : ""}
+        </span>
+      </span>
+      {isOpen && !isValid && (
+        <span className="text-sm text-[#fca5a5]/90">{problems[0]}</span>
+      )}
+      {!isOpen && (
+        <span className="text-sm text-[#e6edf0]/70">
+          Its faction can&apos;t be edited yet. Edit it to move it to one that
+          can.
+        </span>
+      )}
+      <span className={`${DISPLAY} self-end text-sm font-bold text-[#7dd3fc]`}>
+        Edit ›
+      </span>
+    </button>
   );
 }
