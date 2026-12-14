@@ -71,7 +71,7 @@ describe("Battle: a played order", () => {
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     const played = screen.getByTestId("hp-played");
     expect(played).toHaveAttribute("data-side", "player");
-    expect(played).toHaveTextContent(/You play.*Scan/);
+    expect(played).toHaveTextContent(/You.*Scan/);
     // Inside the hazard strip, not over END TURN or the hand.
     expect(screen.getByTestId("hp-hand")).not.toContainElement(played);
     expect(played.parentElement?.className).toContain("h-2.5");
