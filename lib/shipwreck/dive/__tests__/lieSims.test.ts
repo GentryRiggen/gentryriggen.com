@@ -432,10 +432,19 @@ describe("arrival", () => {
       // side instead: "what the sub sees" below), and not the Normandie,
       // whose stem stands out of the shallow river as she lies on her side
       // (she arrives off her bilge near the bow), and not the American
-      // Heritage, whose stem does the same in 7.6 m of river.
+      // Heritage, whose stem does the same in 7.6 m of river, nor the
+      // Queen Elizabeth, at 75° on her side in 15 m of harbour (half out
+      // of the water, as she lay): her whole stem post is above the
+      // arrival's depth, so she arrives off her side too (1.47's lie,
+      // never added here).
       const bow = lie.parts.find((p) => p.pose.part !== "stern");
       const stemX = spec.stations[spec.stations.length - 1].x;
-      const stemOut = ["concordia", "normandie", "heritage"].includes(id);
+      const stemOut = [
+        "concordia",
+        "normandie",
+        "heritage",
+        "elizabeth",
+      ].includes(id);
       if (bow && !stemOut) {
         let stem = Infinity;
         for (let k = 0; k <= 24; k += 1) {
