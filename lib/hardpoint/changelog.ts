@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.13.3",
+    date: "2026-12-13",
+    title: "Fairer ready-made decks",
+    highlights: [
+      "The ready-made decks are fairer to each other, and each has its own style. No card changed",
+      "Ghost Ops is the sneaky one now: it swaps its Scouts for a Holo Decoy, a second Scan and a Field Repair. Siege decks that can see hidden mechs are its weak spot",
+      "Long Guns keeps its big guns and Barrages behind Assault mechs and Brawlers. It has no Shadow cards now and only one Spotter, so hidden mechs can sneak up on it",
+      "Blitz trades a Spotter for a second Barrage",
+      "Decks you already have stay exactly as they are. To try a new list, build it in the deck builder",
+    ],
+  },
+  {
     version: "0.13.2",
     date: "2026-12-13",
     title: "More polish",

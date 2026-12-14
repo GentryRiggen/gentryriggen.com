@@ -138,7 +138,7 @@ describe("preset decks", () => {
       ["assault", "shadow"],
       ["assault", "siege"],
       ["assault", "shadow"],
-      ["shadow", "siege"],
+      ["assault", "siege"],
     ]);
   });
 });

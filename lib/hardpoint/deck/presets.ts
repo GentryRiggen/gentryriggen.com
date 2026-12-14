@@ -37,10 +37,11 @@ export const VANGUARD: DeckPreset = {
 };
 
 /**
- * Blitz: cheap Assault mechs and Neutral muscle, with a little Siege
- * (Spotters, one Artillery, one Barrage). Assault and Neutral alone stop
- * at 12 cards (six cards, two copies each), so every deck needs a second
- * doctrine.
+ * Blitz: cheap Assault mechs and Neutral muscle, with a little Siege (a
+ * Spotter, one Artillery, two Barrages). Assault and Neutral alone stop at
+ * 12 cards (six cards, two copies each), so every deck needs a second
+ * doctrine. Two Spotters and one Barrage (before 0.13.3) left it under 45%
+ * against Vanguard and Ghost Ops.
  */
 export const BLITZ: DeckPreset = {
   name: "Blitz",
@@ -51,44 +52,50 @@ export const BLITZ: DeckPreset = {
     ...copies(2, "overcharge"),
     ...copies(2, "brawler"),
     ...copies(1, "fieldRepair"),
-    ...copies(2, "spotter"),
+    ...copies(1, "spotter"),
     ...copies(1, "artillery"),
-    ...copies(1, "barrage"),
-  ],
-};
-
-/** Ghost Ops: unseen Stalkers and jams, fast Assault mechs to finish. */
-export const GHOST_OPS: DeckPreset = {
-  name: "Ghost Ops",
-  cards: [
-    ...copies(2, "stalker"),
-    ...copies(1, "scan"),
-    ...copies(2, "emp"),
-    ...copies(2, "scout"),
-    ...copies(2, "lancer"),
-    ...copies(2, "strider"),
-    ...copies(2, "overcharge"),
-    ...copies(2, "brawler"),
+    ...copies(2, "barrage"),
   ],
 };
 
 /**
- * Long Guns: one Artillery and a Drone Bay behind Spotters, Shadow
- * fakes and jams to buy them time.
+ * Ghost Ops: the stealthy one (0.13.3). Unseen Stalkers, a fake, jams and
+ * Scans lead; Lancers and Striders finish. It is weak against Siege decks
+ * that see hidden mechs (Harrow and Varga beat it about two games in three).
+ */
+export const GHOST_OPS: DeckPreset = {
+  name: "Ghost Ops",
+  cards: [
+    ...copies(2, "stalker"),
+    ...copies(1, "decoy"),
+    ...copies(2, "emp"),
+    ...copies(2, "scan"),
+    ...copies(2, "lancer"),
+    ...copies(2, "strider"),
+    ...copies(1, "overcharge"),
+    ...copies(2, "brawler"),
+    ...copies(1, "fieldRepair"),
+  ],
+};
+
+/**
+ * Long Guns (0.13.3): one Artillery, a Drone Bay and two Barrages behind
+ * Assault and Neutral mechs. Only one Spotter and no Scouts or Shadow, so
+ * hidden mechs get at it: until 0.13.3 it ran Scans, EMPs and Decoys too,
+ * and a Shadow-heavy deck won only a third of its games against it.
  */
 export const LONG_GUNS: DeckPreset = {
   name: "Long Guns",
   cards: [
     ...copies(1, "artillery"),
     ...copies(1, "dronebay"),
-    ...copies(2, "spotter"),
-    ...copies(1, "barrage"),
-    ...copies(1, "stalker"),
-    ...copies(2, "scan"),
-    ...copies(2, "emp"),
-    ...copies(2, "decoy"),
+    ...copies(1, "spotter"),
+    ...copies(2, "barrage"),
+    ...copies(2, "lancer"),
+    ...copies(2, "strider"),
+    ...copies(2, "overcharge"),
     ...copies(2, "brawler"),
-    ...copies(1, "fieldRepair"),
+    ...copies(2, "fieldRepair"),
   ],
 };
 
