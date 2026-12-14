@@ -24,6 +24,7 @@ import {
 } from "@/components/shipwreck/scene/runtime";
 import DiveRim from "./DiveRim";
 import FindCard from "./FindCard";
+import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Icon from "./Icon";
 import WalkJoystick from "./WalkJoystick";
 import WalkLookLayer from "./WalkLookLayer";
@@ -100,6 +101,8 @@ interface DiveHudProps {
   ship: ShipId;
   /** Back up: the game returns to where the dive began (R25). */
   onLeave: () => void;
+  /** "Snap a photo" (1.59): the camera, over the sonar. */
+  onPhoto?: () => void;
 }
 
 /**
@@ -116,6 +119,7 @@ export default function DiveHud({
   runtime,
   ship,
   onLeave,
+  onPhoto,
 }: DiveHudProps) {
   const phase = useStore(store, (s) => s.dive.phase);
   const seq = useStore(store, (s) => s.dive.seq);
@@ -566,17 +570,23 @@ export default function DiveHud({
             <WalkJoystick />
           </div>
 
-          {/* The sonar, and up and down, bottom right (64 px). */}
+          {/* The sonar (the camera over it), and up and down, bottom
+              right (64 px). */}
           <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] flex items-end gap-3">
-            <button
-              type="button"
-              aria-label="Sonar: which way to the nearest find?"
-              data-testid="shipwreck-dive-sonar"
-              onClick={ping}
-              className={sonar ? ROUND_ON : ROUND}
-            >
-              <Icon name="sonar" className="size-8" />
-            </button>
+            <div className="flex flex-col gap-3">
+              {onPhoto && (
+                <PhotoButton onSnap={onPhoto} testId="shipwreck-dive-photo" />
+              )}
+              <button
+                type="button"
+                aria-label="Sonar: which way to the nearest find?"
+                data-testid="shipwreck-dive-sonar"
+                onClick={ping}
+                className={sonar ? ROUND_ON : ROUND}
+              >
+                <Icon name="sonar" className="size-8" />
+              </button>
+            </div>
             <div className="flex flex-col gap-3">
               <RiseButton dir={1} />
               <RiseButton dir={-1} />

@@ -38,6 +38,8 @@ interface MovieOverlayProps {
   runtime: SceneRuntime;
   /** A speed chosen on the movie's bar, kept as the player's (the save). */
   onSpeed?: (speed: Speed) => void;
+  /** "Snap a photo" (1.59): the camera on the movie's bar. */
+  onPhoto?: () => void;
 }
 
 interface Card extends MovieChapter {
@@ -211,19 +213,24 @@ function ChapterCard({
  * layer over the rest of the screen: a touch there (or Escape) hands the
  * camera back. Renders nothing while the movie is off.
  */
-export default function MovieOverlay({ store, onSpeed }: MovieOverlayProps) {
+export default function MovieOverlay({
+  store,
+  onSpeed,
+  onPhoto,
+}: MovieOverlayProps) {
   const movie = useStore(store, (s) => s.movie);
   if (!movie) return null;
-  return <MovieOn store={store} onSpeed={onSpeed} />;
+  return <MovieOn store={store} onSpeed={onSpeed} onPhoto={onPhoto} />;
 }
 
 /** The overlay while the movie plays (its controls start shown). */
 interface MovieOnProps {
   store: PlaybackStore;
   onSpeed?: (speed: Speed) => void;
+  onPhoto?: () => void;
 }
 
-function MovieOn({ store, onSpeed }: MovieOnProps) {
+function MovieOn({ store, onSpeed, onPhoto }: MovieOnProps) {
   const card = useChapterCard(store);
   const [doneId, setDoneId] = useState(0);
   const playing = useStore(store, (s) => s.playing);
@@ -289,6 +296,7 @@ function MovieOn({ store, onSpeed }: MovieOnProps) {
         shown={controls}
         onPoke={poke}
         onSpeed={onSpeed}
+        onPhoto={onPhoto}
       />
     </div>
   );

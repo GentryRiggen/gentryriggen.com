@@ -3,6 +3,8 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import type { PhotoPort } from "@/components/shipwreck/photo/capture";
+import PhotoCapture from "@/components/shipwreck/photo/PhotoCapture";
 import {
   Bloom,
   EffectComposer,
@@ -120,12 +122,15 @@ interface NightSceneProps {
   autoQuality?: boolean;
   /** The scene's shared runtime, when the DOM over it reads it too (walking). */
   runtime?: SceneRuntime;
+  /** "Snap a photo" (1.58): the frame is handed here right after it is drawn. */
+  photo?: PhotoPort;
 }
 
 export default function NightScene({
   store,
   autoQuality = true,
   runtime: given,
+  photo,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
   const runtime = given ?? own;
@@ -225,6 +230,7 @@ export default function NightScene({
         )}
         <Driver store={store} runtime={runtime} />
         {TEST_HOOKS_ENABLED && <RenderInfoProbe quality={quality} dpr={dpr} />}
+        {photo && <PhotoCapture port={photo} />}
         <Environment
           runtime={runtime}
           ship={story}

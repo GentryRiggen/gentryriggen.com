@@ -10,6 +10,7 @@ import {
 import { useStore } from "zustand";
 import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { SPEEDS, type Speed } from "@/lib/shipwreck/types";
+import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Icon from "./Icon";
 import { FOCUS, PANEL } from "./styles";
 import Timeline from "./Timeline";
@@ -78,6 +79,8 @@ interface MovieControlsProps {
   onPoke: () => void;
   /** A speed chosen here, kept as the player's speed (the save). */
   onSpeed?: (speed: Speed) => void;
+  /** "Snap a photo" (1.59): the camera, after the speeds. */
+  onPhoto?: () => void;
 }
 
 /**
@@ -92,6 +95,7 @@ export default function MovieControls({
   shown,
   onPoke,
   onSpeed,
+  onPhoto,
 }: MovieControlsProps) {
   const playing = useStore(store, (s) => s.playing);
   const speed = useStore(store, (s) => s.speed);
@@ -169,8 +173,21 @@ export default function MovieControls({
             )}
           </span>
         </div>
-        <div className="flex min-w-0 flex-1 px-3">
-          <Timeline store={store} marks={false} />
+        {/* The scrubber, then the camera at the bar's end (on a phone,
+            the row under the speeds, which is full). */}
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-3 pl-3 ${onPhoto ? "" : "pr-3"}`}
+        >
+          <div className="flex min-w-0 flex-1">
+            <Timeline store={store} marks={false} />
+          </div>
+          {onPhoto && (
+            <PhotoButton
+              onSnap={onPhoto}
+              size="small"
+              testId="shipwreck-movie-photo"
+            />
+          )}
         </div>
       </div>
     </div>
