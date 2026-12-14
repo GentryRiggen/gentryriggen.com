@@ -17,6 +17,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.62.0",
+    date: "2026-12-14",
+    title: "The Lexington, polished",
+    highlights: [
+      "Her planes look like real planes now: a round body, a glass canopy, a propeller, the right wing shapes, and the Devastators' wings folded up. The planes in every air raid and on the dives got the same new shapes",
+      "Her guns and her escorts fire back at the planes: bright tracer lines and black puffs of smoke in the sky (no tracers if your device asks for less motion)",
+      "Abandon ship: you can see the ropes hanging down her side and the rafts in the water",
+      "Her magazines were flooded with sea water that afternoon, as the Navy's damage report says, so she sits a little lower and leans a little to the left before the Phelps fires, and she goes down steadier",
+      "In another ship's story or when a ship crashes into her, her walls go all the way up to her hangar deck, as she was built",
+      "Her sticker-book page shows her real shape: a flat flight deck, her island and her giant funnel",
+      "Her fire goes quiet when a ship in her story sinks",
+      "Shorter words on her How to watch card, and one tonne of water is about five full bathtubs, not one and a half",
+      "The Vasa sails in other ships' stories: no engines, steam or whistle",
+      "Photos: if a photo can't go into My photos, the card tells you to save it now, and My photos shows a warning if your photos can't be opened",
+    ],
+  },
+  {
     version: "1.61.0",
     date: "2026-12-14",
     title: "The USS Lexington, the aircraft carrier of the Coral Sea",

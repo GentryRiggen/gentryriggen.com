@@ -1948,13 +1948,23 @@ the run's scripted `explosion`s; the fire is not in the sim.
   the sun at noon is in the north, so her port side is lit through the
   middle of the day, her starboard quarter in the afternoon.
 - **The attack**: plain dark planes with no markings (AirRaid's
-  `planeGeometry`, 1.8× so they read at her distance). Two high passes
+  `planeGeometry`, the raider of `model/planeShapes.ts` since 1.62: a
+  round fuselage, canopy, cowl, three-bladed propeller and rounded wings;
+  1.8× so they read at her distance). Two high passes
   before the first hit, two torpedo planes low on her port side (each
   flies in to its drop 700 m off, `DROP_RANGE_M`, then climbs away over
   her), the dive bombers down at 70° to a 260 m release (`diveAt`), a
   last high pass. The hits flash where they struck (her port forward gun
   gallery, the port side of her funnel) and leave a small fire; the near
   misses throw up columns beside her.
+- **Anti-aircraft fire** (1.62, `aaGuns`, `flakBorn`, `flakPlace`,
+  `tracerRound`; from `AA_FROM` 75 s before the first hit to `AA_TO`):
+  black flak bursts among the high planes (in the smoke draw, grown over
+  `FLAK_GROW_S` and gone after `FLAK_LIFE_S`, never under `FLAK_MIN_Z`),
+  and tracer streams in the flames' draw from four of her gun sites (the
+  quad 1.1-inch forward and aft, 20 mm at each end of her port edge) and
+  two escorts, each at the nearest plane within `TRACER_RANGE_M` with a
+  little scatter. No new draws. Reduced motion: flak only, no tracers.
 - **The blasts** (`blastLook`): an orange fireball and dark rolls up out
   of her forward flight deck by the forward lift (12:47, the biggest), at
   the second big one in the forward lift's well, out of her port side for
@@ -1970,7 +1980,10 @@ the run's scripted `explosion`s; the fire is not in the sim.
   two kilometres (where each stood is ours). Three destroyers come
   alongside over the four minutes before abandon ship (two to starboard,
   one to port) and stand off after her captain is off; the boats row
-  between them and her side, the rafts drift by her. No people anywhere.
+  between them and her side, the rafts drift by her. Ropes (1.62,
+  `ropeAt`, `ROPES`: 11 starboard, 5 port) hang from her deck edge to the
+  sea from 8 s after abandon ship until a minute after her captain is
+  off, in the craft draw. No people anywhere.
 - **The Phelps**: closes to 760 m off her side before her first torpedo,
   fires two to port and swings round her bow for the third to starboard;
   the wakes come from the `scuttle` openings. The last blast at her
@@ -1983,7 +1996,8 @@ the run's scripted `explosion`s; the fire is not in the sim.
   hit; low off her port beam under the dive bombers; off her starboard
   quarter steaming on; off her port bow for each blast (5 s before to
   50 s after); off her starboard side for the fire, close and wide in
-  turn; low off her starboard side for abandon ship; high off her
+  turn; off her starboard quarter, 95 m up, for abandon ship (1.62: the
+  ropes and rafts in the gap aft of the destroyers); high off her
   starboard quarter for the Phelps; off her starboard bow going down;
   the sea where she went. Her bridge camera stands on the island's
   navigating bridge, her stern camera over her after round-down.
@@ -1995,8 +2009,8 @@ the run's scripted `explosion`s; the fire is not in the sim.
   way, the fire's roar growing with the fire.
 - **Budget** (`e2e/perf.spec.ts`): `shipwreck-lexington-attack` (30 s)
   51 calls, 150k triangles; `shipwreck-lexington-fire` (3,000 s) 49 calls,
-  151k triangles, at the top tier. The low tier draws 33 to 35 calls,
+  151k triangles, at the top tier (1.62's planes measure 53 calls and
+  154k triangles in the attack, within the 5%). The low tier draws 33 to 35 calls,
   75k triangles (no escort ring, fewer puffs and flames).
-- **Not done**: the planes' anti-aircraft fire and her guns; the rafts are
-  small and mostly hidden by the destroyers alongside; checked in
-  Chromium only.
+- **Not done**: her guns don't turn or recoil (the tracers start at
+  their sites); checked in Chromium only.

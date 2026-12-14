@@ -2982,8 +2982,17 @@ New in the kit (every other ship builds exactly as before):
   panels folded straight up. Blue-grey over light grey; the star in a blue
   disc on both upper wings and both fuselage sides (the white star from
   medium, the red centre at high), red and white rudder stripes (high).
-  Each plane is a dozen boxes and its markings' prisms in the paint list:
-  no draws of their own, low tier four to six boxes each.
+  Since 1.62 each plane is built by `planeShapes.ts` (`planeParts`): an
+  eight-sided fuselage lofted through stations, a glass canopy, a cowl and
+  engine face, a three-bladed propeller, wings with dihedral and their
+  own outline (the Wildcat's square tips, the Dauntless's and
+  Devastator's tapers), tailplane, fin and wheels; the Devastator's outer
+  panels fold up from her real hinge. Markings are decals (Panels just
+  off the surface, `planeMarks`): the blue disc and white star on the
+  upper wings and sides, red centre and rudder stripes at high. No draws
+  of their own. The same builder makes the dive's finds (`findShapes.ts`:
+  Wildcat, Dauntless, Devastator) and the raiders of the air raids
+  (`scene/planeMesh.ts`, `AirRaid`'s `planeGeometry`).
 - **Fittings.** The aircraft crane forward of the island, aerial masts at
   the deck edges (medium, high), jack and ensign staffs, LEXINGTON on her
   stern, four screws (the outer pair on bossings), one rudder under her
@@ -3033,6 +3042,6 @@ adds one).
   planes (no 8-inch turrets, no biplanes), and the planes keep their May
   1942 markings in every paint.
 - The planes are merged into the paint list instead of instanced meshes:
-  no draw calls at all; about 13k triangles at high, 9k at medium, 1.3k
-  at low.
+  no draw calls at all (1.62's shaped planes stay within the Lexington's
+  triangle budget's 5%).
 - No radar, no rails or life nets, no people (the convention).
