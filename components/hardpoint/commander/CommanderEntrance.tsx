@@ -10,6 +10,7 @@ import {
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import { playSound } from "../audio/sound";
 import FactionBadge from "../faction/FactionBadge";
+import TopExit from "../menu/TopExit";
 import { factionStyle } from "../faction/factionStyle";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
@@ -20,6 +21,13 @@ interface CommanderEntranceProps {
   /** What they say as they arrive (typed out). */
   line: string;
   onDone: () => void;
+  /**
+   * A Proving Grounds drill's title card (0.16.0): "Drill 2: Open Door"
+   * in place of their faction and trait (a drill plays without traits).
+   */
+  drillTitle?: string;
+  /** Leave without fighting (a drill): a Back at the top. */
+  onBack?: () => void;
 }
 
 /** Hazard stripes, for the Warlord's warning bands. */
@@ -37,6 +45,8 @@ export default function CommanderEntrance({
   commander,
   line,
   onDone,
+  drillTitle,
+  onBack,
 }: CommanderEntranceProps) {
   const isBoss = commander.isBoss;
   const typed = useTypewriter(line);
@@ -80,18 +90,37 @@ export default function CommanderEntrance({
           />
         </>
       )}
+      {onBack ? (
+        <TopExit label="Back" testId="hp-entrance-back" onClick={onBack} />
+      ) : (
+        <TopExit
+          label="Skip"
+          testId="hp-entrance-skip"
+          isRight
+          onClick={onDone}
+        />
+      )}
       <div className="relative flex w-full max-w-sm flex-col items-center gap-3 text-center">
-        <p
-          data-testid="hp-entrance-faction"
-          className="hp-rise flex items-center gap-1.5"
-        >
-          <FactionBadge faction={commander.faction} isFull />
-          <span
-            className={`${DISPLAY} text-xs font-bold tracking-wide uppercase ${factionStyle(commander.faction).text}`}
+        {drillTitle ? (
+          <p
+            data-testid="hp-drill-title"
+            className={`${DISPLAY} hp-slam rounded-xl border-2 border-[#d97706] bg-[#1a1203]/90 px-4 py-1 text-2xl font-black tracking-wide text-[#ffc145] uppercase shadow-[0_8px_24px_rgba(0,0,0,.5)]`}
           >
-            {FACTIONS[commander.faction].traitName}
-          </span>
-        </p>
+            {drillTitle}
+          </p>
+        ) : (
+          <p
+            data-testid="hp-entrance-faction"
+            className="hp-rise flex items-center gap-1.5"
+          >
+            <FactionBadge faction={commander.faction} isFull />
+            <span
+              className={`${DISPLAY} text-xs font-bold tracking-wide uppercase ${factionStyle(commander.faction).text}`}
+            >
+              {FACTIONS[commander.faction].traitName}
+            </span>
+          </p>
+        )}
         {isBoss && (
           <p
             data-testid="hp-entrance-warlord"
@@ -128,9 +157,11 @@ export default function CommanderEntrance({
           <p className="mt-1 text-sm font-semibold text-[#7dd3fc]">
             {commander.title}
           </p>
-          <p className="mt-1 text-sm text-[#e6edf0]/70 italic">
-            “{commander.taunt}”
-          </p>
+          {!drillTitle && (
+            <p className="mt-1 text-sm text-[#e6edf0]/70 italic">
+              “{commander.taunt}”
+            </p>
+          )}
         </div>
         <div className="hp-enter relative mt-1 w-full rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] px-4 py-3 text-left text-[#1a2028] shadow-[0_10px_30px_rgba(0,0,0,.5)] [animation-delay:220ms]">
           <span

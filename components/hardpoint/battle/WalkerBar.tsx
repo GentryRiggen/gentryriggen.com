@@ -206,9 +206,7 @@ export default function WalkerBar({
             >
               {shortLabel ? (
                 <>
-                  <span className="hidden min-[400px]:inline sm:hidden">
-                    {shortLabel}
-                  </span>
+                  <span className="sm:hidden">{shortLabel}</span>
                   <span className="hidden sm:inline">{label}</span>
                 </>
               ) : (

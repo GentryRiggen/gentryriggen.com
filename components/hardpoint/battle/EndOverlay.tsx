@@ -1,7 +1,12 @@
+"use client";
+
+import { useState } from "react";
+import { type HitGroup, hitLine } from "@/lib/hardpoint/battle/hitLog";
 import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
-import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
+import TopExit from "../menu/TopExit";
+import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
 
 interface EndOverlayProps {
   winner: Side;
@@ -12,6 +17,36 @@ interface EndOverlayProps {
   /** Who beat you, to gloat over it (with `gloat`, what they say). */
   commander?: Commander | null;
   gloat?: string | null;
+  /**
+   * The biggest hits you took (0.16.0): a lost battle offers them, opt in,
+   * as "What hit you". Facts only, never advice.
+   */
+  hits?: readonly HitGroup[];
+  /** Fight the same battle again (a drill): an "Again" button. */
+  onAgain?: () => void;
+}
+
+interface WhatHitYouProps {
+  hits: readonly HitGroup[];
+}
+
+/** The three biggest hits you took, as plain facts. */
+function WhatHitYou({ hits }: WhatHitYouProps) {
+  return (
+    <ul
+      data-testid="hp-hits"
+      className="hp-rise mt-4 flex flex-col gap-1.5 rounded-2xl border-2 border-[#334155] bg-[#0b0f14]/80 p-3 text-left text-sm leading-snug text-[#e6edf0]/90"
+    >
+      {hits.map((hit) => (
+        <li key={hitLine(hit)} className="flex gap-2">
+          <span aria-hidden="true" className="text-[#f87171]">
+            ▸
+          </span>
+          {hitLine(hit)}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 interface GloatProps {
@@ -55,17 +90,22 @@ export default function EndOverlay({
   onDone,
   commander = null,
   gloat = null,
+  hits = [],
+  onAgain,
 }: EndOverlayProps) {
   const isWin = winner === "player";
+  const [isHitsOpen, setIsHitsOpen] = useState(false);
+  const canExplain = !isWin && hits.length > 0;
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="hp-end-title"
       data-testid="hp-end"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/75 px-6 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f14]/75 px-6 backdrop-blur-[2px] ${SAFE_INSETS}`}
     >
-      <div className="flex w-full max-w-sm flex-col">
+      <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
+      <div className="my-auto flex w-full max-w-sm flex-col py-16">
         {!isWin && commander && gloat && (
           <Gloat commander={commander} line={gloat} />
         )}
@@ -85,14 +125,40 @@ export default function EndOverlay({
               ? `${enemyName}'s Command Walker is down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
               : `${enemyName} toppled your Command Walker after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
           </p>
+          {canExplain && isHitsOpen && <WhatHitYou hits={hits} />}
+          {onAgain && (
+            <button
+              type="button"
+              data-testid="hp-end-again"
+              onClick={onAgain}
+              className={`${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-xl font-bold`}
+            >
+              Again
+            </button>
+          )}
           <button
             type="button"
             data-testid="hp-end-done"
             onClick={onDone}
-            className={`${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-xl font-bold`}
+            className={
+              onAgain
+                ? `${GHOST_BUTTON} mt-3 min-h-12 w-full text-base`
+                : `${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-xl font-bold`
+            }
           >
             {doneLabel}
           </button>
+          {canExplain && (
+            <button
+              type="button"
+              data-testid="hp-hits-toggle"
+              aria-expanded={isHitsOpen}
+              onClick={() => setIsHitsOpen((open) => !open)}
+              className="mt-3 min-h-11 w-full touch-manipulation rounded-xl text-sm font-semibold text-[#7dd3fc] underline decoration-[#7dd3fc]/50 underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+            >
+              {isHitsOpen ? "Hide what hit you" : "What hit you"}
+            </button>
+          )}
         </div>
       </div>
     </div>

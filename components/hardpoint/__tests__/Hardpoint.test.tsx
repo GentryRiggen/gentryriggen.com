@@ -1,5 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
+import type {
+  BattleState,
+  CardId,
+  FactionId,
+} from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
@@ -30,6 +34,9 @@ interface Hooks {
   getState: () => BattleState | null;
   openSetup: () => void;
   setScrap: (faction: string, scrap: number) => void;
+  startDrill: (index?: number, seed?: number, isCard?: boolean) => boolean;
+  skipDrills: () => void;
+  gloatScene: () => void;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -529,6 +536,10 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
       "quiet"
     );
     fireEvent.click(screen.getByTestId("hp-pick-confirm"));
+    // Training comes next; skipping it goes to the title.
+    expect(screen.getByTestId("hp-drills")).toHaveAttribute("data-next", "0");
+    fireEvent.click(screen.getByTestId("hp-drills-skip"));
+    fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(screen.getByTestId("hp-title")).toBeInTheDocument();
     expect(screen.getByTestId("hp-ranked-open")).toHaveTextContent(
       "Quiet · Recruit"
@@ -559,6 +570,7 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
       JSON.stringify({
         ...withFirstFaction(emptySave(), "rattlers", () => 0.1),
         settings: { ...emptySave().settings, seenHowTo: true },
+        drills: { cleared: 0, skipped: true },
       })
     );
     render(<Hardpoint />);
@@ -611,6 +623,7 @@ describe("Scrap and the faction tree (0.17.0)", () => {
       JSON.stringify({
         ...withFirstFaction(emptySave(), "rattlers", () => 0.1),
         settings: { ...emptySave().settings, seenHowTo: true },
+        drills: { cleared: 0, skipped: true },
       })
     );
     render(<Hardpoint />);
@@ -663,5 +676,125 @@ describe("Scrap and the faction tree (0.17.0)", () => {
     // Back goes to the rank screen.
     fireEvent.click(screen.getByTestId("hp-back"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+  });
+});
+
+/** A new player of `faction` who has seen the guide, training to do. */
+function trainee(faction: FactionId = "brass", cleared = 0) {
+  localStorage.setItem(
+    SAVE_KEY,
+    JSON.stringify({
+      ...withFirstFaction(emptySave(), faction, () => 0.1),
+      settings: { ...emptySave().settings, seenHowTo: true },
+      drills: { cleared, skipped: false },
+    })
+  );
+}
+
+describe("the Proving Grounds (0.16.0)", () => {
+  it("takes Ranked's place on the title until training is over", () => {
+    trainee("brass", 2);
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-ranked-open")).toBeNull();
+    expect(screen.getByTestId("hp-training-open")).toHaveTextContent(
+      "Drill 3 of 6"
+    );
+    fireEvent.click(screen.getByTestId("hp-training-open"));
+    expect(screen.getByTestId("hp-drills")).toHaveAttribute("data-next", "2");
+    expect(screen.getByTestId("hp-drill-1")).toHaveAttribute(
+      "data-state",
+      "won"
+    );
+    expect(screen.getByTestId("hp-drill-3")).toBeDisabled();
+    expect(screen.getByTestId("hp-drills-leader-line")).toHaveAttribute(
+      "aria-label",
+      "Even you can't lose this one. Prove me right."
+    );
+  });
+
+  it("a drill opens on its title card; Back leaves it unfought", () => {
+    trainee("brass", 1);
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-training-open"));
+    fireEvent.click(screen.getByTestId("hp-drills-start"));
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
+      "Drill 2: Open Door"
+    );
+    expect(screen.getByTestId("hp-entrance-line")).toHaveAttribute(
+      "aria-label",
+      "Knock knock. Actually, never mind. I'll let myself in."
+    );
+    expect(stored().match).toMatchObject({ mode: "drill", drill: 1 });
+    fireEvent.click(screen.getByTestId("hp-entrance-back"));
+    expect(screen.getByTestId("hp-drills")).toBeInTheDocument();
+    expect(stored().match).toBeNull();
+  });
+
+  it("a win opens the next drill and counts nowhere else", () => {
+    trainee("rattlers");
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(0, 1, false));
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-drills")).toHaveAttribute("data-next", "1");
+    expect(stored().drills).toEqual({ cleared: 1, skipped: false });
+    expect(stored().stats).toMatchObject({ wins: 0, losses: 0 });
+    expect(stored().career.ladders.rattlers.record).toEqual({
+      won: 0,
+      lost: 0,
+    });
+  });
+
+  it("a loss offers Again, which fights the drill afresh", () => {
+    jest.useFakeTimers();
+    trainee("brass");
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(2, 1, false));
+    act(() => hooks().gloatScene());
+    act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(screen.getByTestId("hp-end-done")).toHaveTextContent(
+      "Back to training"
+    );
+    fireEvent.click(screen.getByTestId("hp-end-again"));
+    expect(stored().match).toMatchObject({ mode: "drill", drill: 2 });
+    expect(stored().match.battle.winner).toBeNull();
+    expect(stored().drills.cleared).toBe(0);
+    jest.useRealTimers();
+  });
+
+  it("Graduation won shows the scene, then the ladder", () => {
+    trainee("quiet", 5);
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(5, 1, false));
+    // Your nemesis: the Rattlers counter the Quiet.
+    expect(stored().match.commander).toBe("brix");
+    act(() => hooks().winBattle());
+    expect(screen.getByTestId("hp-graduated")).toBeInTheDocument();
+    expect(stored().drills).toEqual({ cleared: 6, skipped: false });
+    fireEvent.click(screen.getByTestId("hp-graduated-done"));
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+  });
+
+  it("skipping training shows Ranked", () => {
+    trainee("overwatch");
+    render(<Hardpoint />);
+    act(() => hooks().skipDrills());
+    expect(screen.getByTestId("hp-ranked-open")).toBeInTheDocument();
+    expect(stored().drills.skipped).toBe(true);
+  });
+});
+
+describe("save notices (0.16.0)", () => {
+  it("a migration notice shows once: the migrated save is written", () => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save140));
+    const { unmount } = render(<Hardpoint />);
+    expect(screen.getByTestId("hp-save-notice")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-save-notice-dismiss"));
+    expect(screen.queryByTestId("hp-save-notice")).toBeNull();
+    unmount();
+    resetHardpointSaveStore();
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-save-notice")).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import { playSound } from "../audio/sound";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import { useTypewriter } from "../commander/useTypewriter";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
+import TopExit from "../menu/TopExit";
 import FactionEmblem from "./FactionEmblem";
 import { factionStyle } from "./factionStyle";
 
@@ -54,6 +55,7 @@ export default function FactionRecruit({
       data-faction={faction}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#0b0f14] px-5 ${SAFE_INSETS}`}
     >
+      <TopExit label="Close" testId="hp-recruit-close" onClick={onDone} />
       {/* safe-area-ok: a decorative wash of the faction's colour, nothing touchable */}
       <div
         aria-hidden="true"

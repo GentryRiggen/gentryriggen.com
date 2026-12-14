@@ -28,5 +28,7 @@ export function veteranSave(): SaveData {
       workshop: [...FACTION_IDS],
       bag: [...TEST_BAG],
     },
+    // Past the Proving Grounds (0.16.0).
+    drills: { cleared: 0, skipped: true },
   };
 }

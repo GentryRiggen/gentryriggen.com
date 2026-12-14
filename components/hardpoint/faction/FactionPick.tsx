@@ -12,6 +12,7 @@ import CardBack from "../battle/CardBack";
 import CardFace from "../battle/CardFace";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import { useTypewriter } from "../commander/useTypewriter";
+import TopExit from "../menu/TopExit";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -121,10 +122,12 @@ export default function FactionPick({ onPick }: FactionPickProps) {
   return (
     <main
       data-testid="hp-faction-pick"
-      className={`flex h-full w-full justify-center overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`relative flex h-full w-full justify-center overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
+      {/* No faction yet, so nowhere in the game to go back to: home. */}
+      <TopExit label="Home" testId="hp-pick-home" href="/" />
       <div className="flex w-full max-w-md flex-col gap-4 sm:max-w-xl">
-        <header className="hp-rise flex flex-col items-center gap-1 pt-2 text-center">
+        <header className="hp-rise flex flex-col items-center gap-1 pt-14 text-center">
           <p
             className={`${DISPLAY} text-xs font-bold tracking-[0.3em] text-[#e6edf0]/55 uppercase`}
           >
