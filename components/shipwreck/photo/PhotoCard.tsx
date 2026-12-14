@@ -126,6 +126,16 @@ export default function PhotoCard({ snap, onClose }: PhotoCardProps) {
           >
             {said}
           </span>
+          {snap.status === "ready" && snap.notKept && !said && (
+            <p
+              role="status"
+              data-testid="shipwreck-photo-not-kept"
+              className="w-full text-center text-lg font-semibold text-amber-200"
+            >
+              This photo could not go into My photos. Save it now if you want to
+              keep it!
+            </p>
+          )}
         </div>
       </div>
     </div>

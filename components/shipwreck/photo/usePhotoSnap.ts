@@ -17,6 +17,9 @@ export type Snap =
       blob: Blob;
       url: string;
       fileName: string;
+      /** It could not go into My photos (no room, private mode): the
+       *  card says so, so it can be saved now. */
+      notKept?: true;
     }
   | { status: "failed"; facts: PhotoFacts };
 
@@ -84,8 +87,9 @@ export function usePhotoSnap({
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       urlRef.current = url;
       setSnap({ status: "ready", facts, blob, url, fileName });
-      // Kept in the album (the last few); a browser without IndexedDB
-      // (private mode) just keeps none.
+      // Kept in the album (the last few). If it can't be (private mode,
+      // no room), the card says so while it is still up.
+      const ready: Snap = { status: "ready", facts, blob, url, fileName };
       blob
         .arrayBuffer()
         .then((bytes) =>
@@ -99,7 +103,9 @@ export function usePhotoSnap({
           })
         )
         .then(() => savedRef.current?.())
-        .catch(() => {});
+        .catch(() => {
+          if (mine === generation.current) setSnap({ ...ready, notKept: true });
+        });
     } catch {
       if (mine === generation.current) setSnap({ status: "failed", facts });
     } finally {

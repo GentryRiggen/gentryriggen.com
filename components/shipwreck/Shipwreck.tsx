@@ -1043,13 +1043,14 @@ export default function Shipwreck() {
   // "Snap a photo" (1.59): the frame handed over right after it is drawn,
   // the postcard, and the album of the last few (on this device only).
   const photoPort = useMemo(() => createPhotoPort(), []);
-  const [photoCount, setPhotoCount] = useState(0);
+  // "failed": the album could not be read (My photos shows, and says so).
+  const [photoCount, setPhotoCount] = useState<number | "failed">(0);
   const [albumOpen, setAlbumOpen] = useState(false);
   const refreshPhotos = useCallback(() => {
     photoAlbum()
       .count()
       .then(setPhotoCount)
-      .catch(() => setPhotoCount(0));
+      .catch(() => setPhotoCount("failed"));
   }, []);
   useEffect(() => {
     if (screen === "title") refreshPhotos();
