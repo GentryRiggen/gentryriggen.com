@@ -6,7 +6,7 @@ interface PhotoFlashProps {
 }
 
 /**
- * The camera's flash (1.58): the screen goes white and fades. Keyed on the
+ * The camera's flash (1.59): the screen goes white and fades. Keyed on the
  * snap count so each snap flashes again. Reduced motion: no flash.
  */
 export default function PhotoFlash({ flash }: PhotoFlashProps) {

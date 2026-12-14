@@ -3,7 +3,7 @@ import path from "node:path";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 
 /**
- * Snap a photo (1.58): the camera in the story's rail, on the movie's bar,
+ * Snap a photo (1.59): the camera in the story's rail, on the movie's bar,
  * while walking and on a dive; the flash, the postcard (the 3D frame
  * without the HUD, her name, the time and a caption), the night paused
  * under it and played again on close, and the album on the title. Local

@@ -30,7 +30,7 @@ interface Shown {
 }
 
 /**
- * The photo album (1.58), from the title: the last photos taken on this
+ * The photo album (1.59), from the title: the last photos taken on this
  * device, newest first. Tap one to see it big, share or save it again, or
  * delete it (a second tap says yes).
  */
@@ -57,7 +57,9 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
         });
         setPhotos(shown);
       })
-      .catch(() => live && setPhotos([]));
+      .catch(() => {
+        if (live) setPhotos([]);
+      });
     const made = urls.current;
     return () => {
       live = false;
@@ -98,8 +100,11 @@ export default function Album({ onClose, onChanged }: AlbumProps) {
     try {
       await photoAlbum().remove(shown.photo.id);
     } catch {
-      /* gone already, or no IndexedDB: drop it from the screen anyway */
+      // Kept on screen (and on the device): say so, and let them try again.
+      setSaid("Could not delete it. Try again!");
+      return;
     }
+    URL.revokeObjectURL(shown.url);
     setPhotos((list) =>
       list ? list.filter((p) => p.photo.id !== shown.photo.id) : list
     );

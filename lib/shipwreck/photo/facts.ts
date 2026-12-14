@@ -9,7 +9,7 @@ import {
 import { finalName, type ShipStyle } from "@/lib/shipwreck/style";
 
 /**
- * What a photo says under the picture (1.58, "Snap a photo"): her name (or
+ * What a photo says under the picture (1.59, "Snap a photo"): her name (or
  * the player's own name for her), the time the game shows, and a few words
  * of what is happening. All from data the game already has; nothing typed
  * ever leaves the device (the picture only goes where the player shares it).

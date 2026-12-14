@@ -81,7 +81,7 @@ function disposeNightBuses(b: NightBuses) {
  * place of the night's beds): nothing plays until the player's first tap
  * unlocks the audio (ambient session, so their music keeps going); beds run
  * only while `active` (the night screen) and `enabled` (the sound button).
- * Call once, high in the tree. Returns the camera's shutter (1.58): it
+ * Call once, high in the tree. Returns the camera's shutter (1.59): it
  * plays only on the night screen with sound on.
  */
 export function useShipwreckSound(

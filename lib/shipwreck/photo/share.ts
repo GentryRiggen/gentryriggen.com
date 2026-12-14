@@ -1,5 +1,5 @@
 /**
- * Handing a photo to the player (1.58), as Flamelings' share picture does:
+ * Handing a photo to the player (1.59), as Flamelings' share picture does:
  * the share sheet with the file where the browser has one (on an iPad
  * "Save Image" puts it in Photos), a plain download otherwise. The photo
  * only ever leaves the device through the player's own choice here.

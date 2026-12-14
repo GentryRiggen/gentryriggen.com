@@ -31,7 +31,7 @@ interface UsePhotoSnapOptions {
 }
 
 /**
- * "Snap a photo" (1.58): freezes the moment (pauses the night; played on
+ * "Snap a photo" (1.59): freezes the moment (pauses the night; played on
  * close if it was playing), takes the next drawn frame, draws the
  * postcard and keeps it in the album. `flash` counts up on each snap (the
  * white flash keys on it).
@@ -47,6 +47,8 @@ export function usePhotoSnap({
   const [flash, setFlash] = useState(0);
   const resume = useRef(false);
   const busy = useRef(false);
+  // Bumped by each snap and each close: a frame for an old one is dropped.
+  const generation = useRef(0);
   const urlRef = useRef<string | null>(null);
   const savedRef = useRef(onSaved);
   useEffect(() => {
@@ -56,6 +58,7 @@ export function usePhotoSnap({
   const take = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
+    const mine = ++generation.current;
     const s = store.getState();
     resume.current = s.playing;
     if (s.playing) s.pause();
@@ -69,12 +72,16 @@ export function usePhotoSnap({
     setSnap({ status: "taking", facts });
     try {
       const frame = await port.request();
+      if (mine !== generation.current) return;
       const card = drawPostcard(frame, facts);
       const blob = await canvasToJpeg(card);
+      // Closed while it was being made: not kept, not shown.
+      if (mine !== generation.current) return;
       const takenAt = Date.now();
       const ship = store.getState().ship;
       const fileName = photoFileName(ship, takenAt);
       const url = URL.createObjectURL(blob);
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       urlRef.current = url;
       setSnap({ status: "ready", facts, blob, url, fileName });
       // Kept in the album (the last few); a browser without IndexedDB
@@ -94,14 +101,16 @@ export function usePhotoSnap({
         .then(() => savedRef.current?.())
         .catch(() => {});
     } catch {
-      setSnap({ status: "failed", facts });
+      if (mine === generation.current) setSnap({ status: "failed", facts });
     } finally {
-      busy.current = false;
+      if (mine === generation.current) busy.current = false;
     }
   }, [store, runtime, port, onShutter]);
 
   const close = useCallback(() => {
-    if (busy.current) return;
+    // Closing while the photo is being made cancels it.
+    generation.current += 1;
+    busy.current = false;
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = null;
     setSnap(null);

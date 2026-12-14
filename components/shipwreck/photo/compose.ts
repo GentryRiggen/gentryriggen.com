@@ -2,7 +2,7 @@ import type { PhotoFacts } from "@/lib/shipwreck/photo/facts";
 import { postcardLayout } from "@/lib/shipwreck/photo/layout";
 
 /**
- * The postcard (1.58), drawn on the device: the frame cropped into a
+ * The postcard (1.59), drawn on the device: the frame cropped into a
  * cream card, her name and the time on one line under it, the caption
  * under that, and the game's name in the corner. Text is drawn with
  * `fillText` (a typed name is never markup). Returns a JPEG.

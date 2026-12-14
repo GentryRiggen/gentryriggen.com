@@ -101,7 +101,7 @@ interface DiveHudProps {
   ship: ShipId;
   /** Back up: the game returns to where the dive began (R25). */
   onLeave: () => void;
-  /** "Snap a photo" (1.58): the camera, over the sonar. */
+  /** "Snap a photo" (1.59): the camera, over the sonar. */
   onPhoto?: () => void;
 }
 

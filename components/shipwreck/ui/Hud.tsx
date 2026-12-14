@@ -188,7 +188,7 @@ interface HudProps {
    * button's place.
    */
   onDive?: () => void;
-  /** "Snap a photo" (1.58): with it, the camera joins the rail. */
+  /** "Snap a photo" (1.59): with it, the camera joins the rail. */
   onPhoto?: () => void;
 }
 

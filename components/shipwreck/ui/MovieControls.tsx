@@ -79,7 +79,7 @@ interface MovieControlsProps {
   onPoke: () => void;
   /** A speed chosen here, kept as the player's speed (the save). */
   onSpeed?: (speed: Speed) => void;
-  /** "Snap a photo" (1.58): the camera, after the speeds. */
+  /** "Snap a photo" (1.59): the camera, after the speeds. */
   onPhoto?: () => void;
 }
 

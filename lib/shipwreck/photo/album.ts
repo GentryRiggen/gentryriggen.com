@@ -1,5 +1,5 @@
 /**
- * The photo album (1.58): the last ALBUM_MAX photos, kept on this device
+ * The photo album (1.59): the last ALBUM_MAX photos, kept on this device
  * only, in IndexedDB (never localStorage, and never in the `shipwreck:v1`
  * save). Each photo is its JPEG bytes and a few facts for its label.
  * Nothing here ever goes over the network.

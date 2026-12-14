@@ -1,5 +1,5 @@
 /**
- * Taking the 3D frame (1.58): a request waits for the scene's next drawn
+ * Taking the 3D frame (1.59): a request waits for the scene's next drawn
  * frame and copies the WebGL canvas into a 2D canvas right after it is
  * drawn, in the same frame (`PhotoCapture`, an R3F after-effect). That
  * needs no `preserveDrawingBuffer` (which would cost a buffer copy on

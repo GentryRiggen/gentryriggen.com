@@ -38,7 +38,7 @@ interface MovieOverlayProps {
   runtime: SceneRuntime;
   /** A speed chosen on the movie's bar, kept as the player's (the save). */
   onSpeed?: (speed: Speed) => void;
-  /** "Snap a photo" (1.58): the camera on the movie's bar. */
+  /** "Snap a photo" (1.59): the camera on the movie's bar. */
   onPhoto?: () => void;
 }
 

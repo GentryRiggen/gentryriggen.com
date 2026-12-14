@@ -16,7 +16,7 @@ interface PhotoCardProps {
 }
 
 /**
- * The photo just taken (1.58), as a postcard, with Share (or Save where
+ * The photo just taken (1.59), as a postcard, with Share (or Save where
  * the browser has no share sheet) and Close. The night waits behind it.
  */
 export default function PhotoCard({ snap, onClose }: PhotoCardProps) {
@@ -29,11 +29,14 @@ export default function PhotoCard({ snap, onClose }: PhotoCardProps) {
   const [canShare] = useState(() => shareSheetLikely());
   useEffect(() => {
     closeRef.current?.focus();
+    // Captured first, so Escape closes only the card (not the movie too).
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onCloseRef.current();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   const share = async () => {

@@ -10,7 +10,7 @@ interface PhotoButtonProps {
   testId?: string;
 }
 
-/** "Snap a photo" (1.58): the camera, beside the other controls. */
+/** "Snap a photo" (1.59): the camera, beside the other controls. */
 export default function PhotoButton({
   onSnap,
   size = "round",

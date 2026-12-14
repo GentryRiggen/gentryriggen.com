@@ -5,7 +5,7 @@ import {
 } from "@/components/game-audio/primitives";
 
 /**
- * A camera's shutter (1.58, "Snap a photo"): two short clicks of bright
+ * A camera's shutter (1.59, "Snap a photo"): two short clicks of bright
  * noise, the blades opening and closing, and a soft tick under them. Short
  * and quiet, at most the cues' 0.1 peak (VOICE_PEAK_MAX).
  */

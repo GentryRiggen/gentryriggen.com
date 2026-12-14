@@ -1,5 +1,5 @@
 /**
- * The postcard's shape (1.58): the 3D frame cropped to 4:3 (or 3:4 when the
+ * The postcard's shape (1.59): the 3D frame cropped to 4:3 (or 3:4 when the
  * screen is upright), a cream border round it, and a band under it for her
  * name, the time and the caption. Pure numbers, so it is tested without a
  * canvas.

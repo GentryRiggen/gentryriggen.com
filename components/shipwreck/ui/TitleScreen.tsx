@@ -72,7 +72,7 @@ interface TitleScreenProps {
   onLineUp?: () => void;
   /** Opens the ship crash challenges (1.56). */
   onChallenges?: () => void;
-  /** "My photos" (1.58): shown once the album has a photo. */
+  /** "My photos" (1.59): shown once the album has a photo. */
   photoCount?: number;
   onPhotos?: () => void;
   /** The chosen ship's livery (null: hers) and the paint button's choice. */
@@ -362,7 +362,7 @@ export default function TitleScreen({
             </button>
           )}
           {onPhotos && photoCount > 0 && (
-            // The album (1.58): only once there is a photo in it.
+            // The album (1.59): only once there is a photo in it.
             <button
               type="button"
               data-testid="shipwreck-photos-open"

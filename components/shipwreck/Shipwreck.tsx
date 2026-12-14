@@ -1114,7 +1114,7 @@ export default function Shipwreck() {
     runtime
   );
 
-  // "Snap a photo" (1.58): the frame handed over right after it is drawn,
+  // "Snap a photo" (1.59): the frame handed over right after it is drawn,
   // the postcard, and the album of the last few (on this device only).
   const photoPort = useMemo(() => createPhotoPort(), []);
   const [photoCount, setPhotoCount] = useState(0);
