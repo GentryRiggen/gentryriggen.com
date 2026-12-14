@@ -169,8 +169,11 @@ export type FindLook =
   | "cannon"
   /** A wooden sea chest (the Vasa's). */
   | "chest"
-  /** A 1942 navy plane on the sea floor (the Lexington's). */
-  | "plane";
+  /** A 1942 navy plane on the sea floor (the Lexington's): a Wildcat
+   *  fighter, a Dauntless dive bomber or a Devastator torpedo plane. */
+  | "plane"
+  | "diveBomber"
+  | "torpedoPlane";
 
 /** A real thing on or by her wreck, with one sourced fact (R4, R21). */
 export interface DiveFind {

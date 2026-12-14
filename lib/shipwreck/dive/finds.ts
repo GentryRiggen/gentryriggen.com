@@ -1448,7 +1448,8 @@ const VASA: readonly DiveFind[] = [
  * sticks out from the sunken ship" [NG]; the planes' stars, the white
  * star in a blue circle with a red centre of early 1942 [NHHC-F4F]. Where
  * the planes lie beside her is ours (off her port side: her heading on
- * the floor is not known), each a plane shape (`findShapes.ts` "plane").
+ * the floor is not known), each its type's shape (`findShapes.ts`: "plane"
+ * the Wildcat, "diveBomber", "torpedoPlane").
  * Look only: nothing is taken from a war grave.
  */
 const LEXINGTON: readonly DiveFind[] = [
@@ -1482,7 +1483,7 @@ const LEXINGTON: readonly DiveFind[] = [
     fact: "Eleven of her planes were found on the sea floor near her: seven Devastators, three Dauntlesses and one Wildcat.",
     // On the floor off her port beam (ours).
     where: { on: "floor", x: 10, y: 55 },
-    look: "plane",
+    look: "torpedoPlane",
     source: S.lexW,
   },
   {
@@ -1492,7 +1493,7 @@ const LEXINGTON: readonly DiveFind[] = [
     fact: "Dive bombers like this one flew from her deck. Three of them were found down here beside her.",
     // On the floor off her port bow (ours).
     where: { on: "floor", x: 70, y: 50 },
-    look: "plane",
+    look: "diveBomber",
     source: S.lexW,
   },
   {
@@ -1502,7 +1503,7 @@ const LEXINGTON: readonly DiveFind[] = [
     fact: "Her planes wore white stars so other ships could tell they were friends. In early 1942 the star had a red dot in the middle.",
     // Another Devastator, further out off her port beam (ours).
     where: { on: "floor", x: -15, y: 75 },
-    look: "plane",
+    look: "torpedoPlane",
     source: S.lexF4f,
   },
   {

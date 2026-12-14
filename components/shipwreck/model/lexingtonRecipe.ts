@@ -5,6 +5,7 @@ import {
 import { LEX_DECK, frameX } from "@/lib/shipwreck/ships/lexingtonHull";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import { createHullSurface } from "./hullSurface";
+import { ngon, planeMarks, planeParts, type PlanePaint } from "./planeShapes";
 import type {
   Block,
   BoxPart,
@@ -252,14 +253,6 @@ export const LEX_PLANES: readonly {
   ),
 ];
 
-/** A regular outline, `n` corners, radius `r` (and `rv` up). */
-function ngon(n: number, r: number, rv = r): [number, number][] {
-  return Array.from({ length: n }, (_, i): [number, number] => {
-    const t = (i / n) * Math.PI * 2;
-    return [r * Math.cos(t), rv * Math.sin(t)];
-  });
-}
-
 /** A five-pointed star, one point along +v. */
 function star(r: number): [number, number][] {
   return Array.from({ length: 10 }, (_, i): [number, number] => {
@@ -269,9 +262,22 @@ function star(r: number): [number, number][] {
   });
 }
 
+/** Each plane paint's colour (`planeShapes.ts`). */
+const PLANE_COLOURS: Record<PlanePaint, number> = {
+  top: PLANE_TOP,
+  under: PLANE_UNDER,
+  dark: PLANE_DARK,
+  glass: PLANE_GLASS,
+  white: STAR_WHITE,
+  red: STAR_RED,
+  prop: PLANE_DARK,
+};
+
 /**
- * One plane's boxes and markings at (x, y) on deck height `z0`, nose to
- * `yaw` (0: forward), sitting tail-down at its own attitude.
+ * One plane at (x, y) on deck height `z0`, nose to `yaw` (0: forward),
+ * sitting tail-down at its own attitude: its shape from `planeShapes.ts`
+ * (the same as the dive's and the raids'), then its stars on wings and
+ * fuselage and the stripes across its rudder.
  */
 function plane(
   kind: LexPlaneKind,
@@ -279,8 +285,8 @@ function plane(
   y: number,
   z0: number,
   yaw: number,
-  boxes: BoxPart[],
-  prisms: Prism[]
+  prisms: Prism[],
+  panels: Panel[]
 ): void {
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
@@ -289,7 +295,7 @@ function plane(
   const pitch = kind === "TBD" ? 0.07 : kind === "SBD" ? 0.1 : 0.12;
   const cp = Math.cos(pitch);
   const sp = Math.sin(pitch);
-  const pivot = 1;
+  const pivot = 0.8;
   const dir = (v: V3): V3 => {
     const x1 = v[0] * cp - v[2] * sp;
     const z1 = v[0] * sp + v[2] * cp;
@@ -299,117 +305,148 @@ function plane(
     const d = dir([l[0] - pivot, l[1], l[2]]);
     return [x + d[0] + pivot * cy, y + d[1] + pivot * sy, z0 + d[2]];
   };
-  const part = (c: V3, size: V3, color: number, lod?: DetailLevel) =>
-    boxes.push({ c: at(c), size, color, yaw, pitch, ...(lod && { lod }) });
+  const t = LEX_PLANE_TYPES[kind];
+  const shape = planeParts(kind, { folded: t.folds });
+  for (const p of shape.prisms)
+    prisms.push({
+      o: at(p.o),
+      u: dir(p.u),
+      v: dir(p.v),
+      pts: p.pts,
+      depth: p.depth,
+      color: PLANE_COLOURS[p.paint],
+      ...(p.lod && { lod: p.lod }),
+    });
+  for (const q of shape.quads)
+    panels.push({
+      pts: q.pts.map(at) as [V3, V3, V3, V3],
+      n: dir(q.n),
+      color: PLANE_COLOURS[q.paint],
+      ...(q.lod && { lod: q.lod }),
+    });
+
+  /**
+   * A painted mark: a convex outline (or the star's points) laid as flat
+   * panels a little off the skin, facing `N` (one face: a decal).
+   */
+  const decal = (
+    o: V3,
+    U: V3,
+    V: V3,
+    N: V3,
+    k: number,
+    quads: [number, number][][],
+    color: number,
+    lod: DetailLevel
+  ) => {
+    const P = ([a, b]: [number, number]): V3 => [
+      o[0] + a * U[0] + b * V[0] + k * N[0],
+      o[1] + a * U[1] + b * V[1] + k * N[1],
+      o[2] + a * U[2] + b * V[2] + k * N[2],
+    ];
+    for (const q of quads)
+      panels.push({
+        pts: q.map(P) as [V3, V3, V3, V3],
+        n: N,
+        color,
+        lod,
+      });
+  };
+  /** A convex outline as a fan of quads (an even corner count). */
+  const fan = (pts: [number, number][]) => {
+    const out: [number, number][][] = [];
+    for (let i = 1; i + 2 < pts.length; i += 2)
+      out.push([pts[0], pts[i], pts[i + 1], pts[i + 2]]);
+    return out;
+  };
   /** The star roundel: blue disc, white star, red centre, facing `n`. */
   const roundel = (c: V3, u: V3, v: V3, n: V3, r: number) => {
     const U = dir(u);
     const V = dir(v);
     const N = dir(n);
     const o = at(c);
-    const off = (k: number): V3 => [
-      o[0] + N[0] * k,
-      o[1] + N[1] * k,
-      o[2] + N[2] * k,
-    ];
-    prisms.push({
-      o: off(0.02),
-      u: U,
-      v: V,
-      pts: ngon(10, r),
-      depth: 0.025,
-      color: STAR_BLUE,
-      lod: 1,
-    });
-    prisms.push({
-      o: off(0.045),
-      u: U,
-      v: V,
-      pts: star(r * 0.96),
-      depth: 0.025,
-      color: STAR_WHITE,
-      lod: 1,
-    });
-    prisms.push({
-      o: off(0.07),
-      u: U,
-      v: V,
-      pts: ngon(6, r * 0.3),
-      depth: 0.025,
-      color: STAR_RED,
-      lod: 2,
-    });
+    decal(o, U, V, N, 0.03, fan(ngon(10, r)), STAR_BLUE, 1);
+    // The star: a kite from the centre to each point.
+    const st = star(r * 0.96);
+    const kites = [0, 2, 4, 6, 8].map((i): [number, number][] => [
+      [0, 0],
+      st[(i + 9) % 10],
+      st[i],
+      st[i + 1],
+    ]);
+    decal(o, U, V, N, 0.05, kites, STAR_WHITE, 1);
+    decal(o, U, V, N, 0.07, fan(ngon(6, r * 0.3)), STAR_RED, 2);
   };
-  /** Rudder stripes: a white rudder, red stripes across it (high). */
-  const rudder = (x0: number, z0r: number, h: number) => {
-    part([x0, 0, z0r + h / 2], [0.6, 0.17, h], STAR_WHITE, 1);
-    for (let i = 0; i < 4; i += 1)
-      part(
-        [x0, 0, z0r + h * (0.08 + i * 0.25)],
-        [0.62, 0.19, h * 0.11],
+  const m = planeMarks(kind);
+  const up: V3 = [0, 0, 1];
+  const fwd: V3 = [1, 0, 0];
+  for (const s of [1, -1]) {
+    const w = m.wing;
+    const wc: V3 = [w.at[0], s * w.at[1], w.at[2]];
+    // Spread: on the wing's top; folded: on the panel's top, now outboard.
+    if (w.folded) roundel(wc, [-s, 0, 0], up, [0, s, 0], w.r);
+    else {
+      // Tilted with the wing's dihedral.
+      const k = w.tilt ?? 0;
+      roundel(
+        wc,
+        [0, -Math.cos(k), -s * Math.sin(k)],
+        fwd,
+        [0, -s * Math.sin(k), Math.cos(k)],
+        w.r
+      );
+    }
+    // On the fuselage's side, a little out from its skin.
+    roundel(
+      [m.side.at[0], s * m.side.at[1], m.side.at[2]],
+      [-s, 0, 0],
+      up,
+      [0, s, 0],
+      m.side.r
+    );
+  }
+  // The rudder's red and white stripes, either side of it (high: the red).
+  const rd = m.rudder;
+  const h = rd.z1 - rd.z0;
+  for (const s of [1, -1]) {
+    const N = dir([0, s, 0]);
+    const o = at([0, s * 0.07, 0]);
+    decal(
+      o,
+      dir(fwd),
+      dir(up),
+      N,
+      0.01,
+      [
+        [
+          [rd.x, rd.z0],
+          [rd.aftX, rd.z0],
+          [rd.aftX, rd.z1 - h * 0.1],
+          [rd.x, rd.z1],
+        ],
+      ],
+      STAR_WHITE,
+      1
+    );
+    for (let i = 0; i < 4; i += 1) {
+      const za = rd.z0 + h * (0.06 + i * 0.24);
+      decal(
+        o,
+        dir(fwd),
+        dir(up),
+        N,
+        0.02,
+        [
+          [
+            [rd.x, za],
+            [rd.aftX, za],
+            [rd.aftX, za + h * 0.11],
+            [rd.x, za + h * 0.11],
+          ],
+        ],
         STAR_RED,
         2
       );
-  };
-  const up: V3 = [0, 0, 1];
-  const fwd: V3 = [1, 0, 0];
-  const right: V3 = [0, -1, 0];
-  const t = LEX_PLANE_TYPES[kind];
-  if (kind === "F4F") {
-    // Grumman F4F-3: a stubby barrel, a mid wing with square tips.
-    part([0.2, 0, 1.95], [7.4, 1.3, 0.75], PLANE_TOP);
-    part([0.4, 0, 1.35], [6.8, 1.25, 0.6], PLANE_UNDER, 1);
-    part([3.7, 0, 1.75], [1.2, 1.55, 1.5], PLANE_TOP);
-    part([4.36, 0, 1.75], [0.08, 0.3, 2.8], PLANE_DARK, 1);
-    part([0.9, 0, 2.55], [1.6, 0.7, 0.5], PLANE_GLASS, 1);
-    part([0.8, 0, 1.5], [2.1, t.span, 0.3], PLANE_TOP);
-    part([-3.4, 0, 1.6], [1.2, 4.2, 0.15], PLANE_TOP, 1);
-    part([-3.5, 0, 2.3], [1.0, 0.15, 1.5], PLANE_TOP);
-    rudder(-4.1, 1.5, 1.6);
-    part([1.2, 1.1, 0.6], [0.4, 0.15, 1.2], PLANE_DARK, 2);
-    part([1.2, -1.1, 0.6], [0.4, 0.15, 1.2], PLANE_DARK, 2);
-    for (const s of [1, -1]) {
-      roundel([0.8, s * 4.3, 1.65], right, fwd, up, 0.6);
-      roundel([-1.6, s * 0.66, 1.8], [-s, 0, 0], up, [0, s, 0], 0.5);
-    }
-  } else if (kind === "SBD") {
-    // Douglas SBD: long and slim, a low wing, the long glazed canopy.
-    part([0.2, 0, 2.15], [8.6, 1.15, 0.8], PLANE_TOP);
-    part([0.4, 0, 1.5], [8.0, 1.1, 0.65], PLANE_UNDER, 1);
-    part([4.4, 0, 1.95], [1.2, 1.45, 1.45], PLANE_TOP);
-    part([5.04, 0, 1.95], [0.08, 0.3, 3.0], PLANE_DARK, 1);
-    part([0.5, 0, 2.8], [3.4, 0.75, 0.55], PLANE_GLASS, 1);
-    part([0.8, 0, 1.15], [2.6, t.span, 0.32], PLANE_TOP);
-    part([-4.0, 0, 1.75], [1.3, 4.6, 0.15], PLANE_TOP, 1);
-    part([-4.1, 0, 2.55], [1.3, 0.15, 1.8], PLANE_TOP);
-    rudder(-4.8, 1.7, 1.9);
-    part([1.4, 1.4, 0.55], [0.4, 0.15, 1.1], PLANE_DARK, 2);
-    part([1.4, -1.4, 0.55], [0.4, 0.15, 1.1], PLANE_DARK, 2);
-    for (const s of [1, -1]) {
-      roundel([0.7, s * 4.8, 1.32], right, fwd, up, 0.65);
-      roundel([-1.8, s * 0.6, 2.0], [-s, 0, 0], up, [0, s, 0], 0.5);
-    }
-  } else {
-    // Douglas TBD-1: a long canopy over three men, a broad low wing, its
-    // outer panels folded straight up.
-    part([0, 0, 2.4], [9.2, 1.25, 0.85], PLANE_TOP);
-    part([0.2, 0, 1.75], [8.6, 1.2, 0.7], PLANE_UNDER, 1);
-    part([4.7, 0, 2.2], [1.1, 1.6, 1.6], PLANE_TOP);
-    part([5.3, 0, 2.2], [0.08, 0.3, 3.2], PLANE_DARK, 1);
-    part([0, 0, 3.05], [4.6, 0.8, 0.6], PLANE_GLASS, 1);
-    // The centre section, then the outer panels upright.
-    part([0.6, 0, 1.25], [3.0, 6.6, 0.4], PLANE_TOP);
-    for (const s of [1, -1])
-      part([0.6, s * 3.3, 3.55], [2.4, 0.3, 4.3], PLANE_TOP);
-    part([-4.4, 0, 2.0], [1.4, 5.0, 0.15], PLANE_TOP, 1);
-    part([-4.6, 0, 2.95], [1.4, 0.15, 2.0], PLANE_TOP);
-    rudder(-5.35, 2.0, 2.1);
-    part([1.2, 1.6, 0.6], [0.4, 0.15, 1.2], PLANE_DARK, 2);
-    part([1.2, -1.6, 0.6], [0.4, 0.15, 1.2], PLANE_DARK, 2);
-    for (const s of [1, -1]) {
-      // On the folded panels' upper surfaces, now facing outboard.
-      roundel([0.6, s * 3.45, 4.6], [-s, 0, 0], up, [0, s, 0], 0.75);
-      roundel([-2.0, s * 0.63, 2.2], [-s, 0, 0], up, [0, s, 0], 0.55);
     }
   }
 }
@@ -1032,7 +1069,7 @@ export function lexingtonRecipe(
   // -------------------------------------------------------------------------
   // Her planes, parked aft.
   for (const p of LEX_PLANES)
-    plane(p.kind, p.x, p.y, lexFlightZ(p.x), 0, boxes, prisms);
+    plane(p.kind, p.x, p.y, lexFlightZ(p.x), 0, prisms, panels);
 
   // -------------------------------------------------------------------------
   // Under water: four screws on four shafts, the outer pair forward on
