@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.22.1",
+    date: "2026-12-14",
+    title: "Made for the iPad",
+    highlights: [
+      "On an iPad held upright, the battle board fills more of the screen, your hand shows full-size cards, and the Walker bars and END TURN are bigger",
+      "On an iPad on its side, the board takes the whole height on the left. What you've tapped, your hand, your Walker and END TURN sit in a column beside it, so nothing needs scrolling",
+      "The menus use the iPad's width: the title sets the badge beside the menu, the rank screen shows your opponent and your deck side by side, and training, your decks and the Hall of Service go two or more across",
+      "The faction tree sets the leader beside your look, and the deck builder shows five cards a row on an iPad on its side",
+      "Phones look exactly as before",
+    ],
+  },
+  {
     version: "0.22.0",
     date: "2026-12-14",
     title: "The Arsenal",
