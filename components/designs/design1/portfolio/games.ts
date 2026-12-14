@@ -8,7 +8,7 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
   hardpoint: {
     image: "/home/games/hardpoint.jpg",
     description:
-      "A mech card battler. Deploy cloaked mechs across three lanes, beat six computer commanders in a row and upgrade your deck as you go.",
+      "A mech card battler. Build your own deck, deploy cloaked mechs across three lanes and climb a ranked ladder against ten computer commanders.",
   },
   shipwreck: {
     image: "/home/games/shipwreck.jpg",
@@ -46,5 +46,5 @@ export const GAME_CARDS: Readonly<Record<string, GameCard>> = {
 export const FEATURED_GAME_IDS: readonly string[] = [
   "shipwreck",
   "ship-builder",
-  "ever-onward",
+  "hardpoint",
 ];
