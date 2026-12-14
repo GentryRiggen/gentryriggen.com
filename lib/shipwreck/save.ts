@@ -10,6 +10,7 @@ import {
 import type { RammerKind } from "./ram/types";
 import { SHIP_IDS, defaultWreckOf, isWreckId } from "./ships";
 import type { ShipId, WreckId } from "./ships/types";
+import { provenStickers } from "./stickers/proof";
 import { parseStyle, tidyStyle, type ShipStyle } from "./style";
 import {
   CAMERA_IDS,
@@ -21,18 +22,21 @@ import {
 } from "./types";
 
 /**
- * The save is settings, a few flags, the dive's finds and the challenges'
- * stars, so there is no tab lock: with two tabs open the last writer wins,
- * which costs a sound toggle. Finds and stars are the exception:
- * `persistSave` merges each ship's finds and each challenge's best stars
- * with the stored save's, so neither tab loses the other's.
+ * The save is settings, a few flags, the dive's finds, the challenges'
+ * stars and the sticker book, so there is no tab lock: with two tabs open
+ * the last writer wins, which costs a sound toggle. Finds, stars, stickers
+ * and ships sunk are the exception: `persistSave` merges each with the
+ * stored save's (stickers and ships sunk as a union), so neither tab loses
+ * the other's.
  */
 export interface ShipwreckSave {
   /**
-   * 3 since the ship crash challenges (1.56), which added `stars`; 2 since
-   * the dive (R26), which added `found`. A v1 or v2 save is read as v3 with
-   * nothing converted (its fields all still hold: a v2 save simply has no
-   * stars yet) and written back as v3. Why a bump and not just another
+   * 4 since the sticker book (1.58), which added `stickers` and `sunk`; 3
+   * since the ship crash challenges (1.56), which added `stars`; 2 since
+   * the dive (R26), which added `found`. A v1, v2 or v3 save is read as v4
+   * with nothing converted (its fields all still hold: a v3 save simply has
+   * no stickers yet) and written back as v4. On load, an older save is
+   * given the stickers it already proves (`withProvenStickers`). Why a bump and not just another
    * optional field: an older build (another tab, or a cached page) drops
    * fields it does not know and writes the save back, which would silently
    * lose every find or star. That build reads `v` above its own as a newer
@@ -134,6 +138,21 @@ export interface ShipwreckSave {
    * is dropped on its own when read, never the save. Missing: none won.
    */
   stars?: Record<string, StarCount>;
+  /**
+   * The Captain's sticker book (save v4, 1.58): the ids of the stickers
+   * earned (`<ship>:<kind>` or `book:<kind>`, `stickers/proof.ts`), no
+   * duplicates, at most `MAX_STICKERS`. Ids shaped like `STICKER_ID` are
+   * kept even when this build's book has no such sticker (a newer build's
+   * ship); anything else is dropped on its own when read. Never taken
+   * away: merged across tabs as a union. Missing: none yet.
+   */
+  stickers?: string[];
+  /**
+   * The ships seen wrecked at the end of a run (save v4, 1.58: sunk,
+   * broken in two or on the rocks, in any story or crash), for the book's
+   * "10 wrecks" and "Every era". A union across tabs. Missing: none yet.
+   */
+  sunk?: ShipId[];
 }
 
 /** A challenge's stars as the save keeps them (none won: no entry). */
@@ -235,7 +254,7 @@ export const SAVE_SHIP_IDS: readonly ShipId[] = SHIP_IDS;
  * The save's shape version (see `ShipwreckSave.v`). The key keeps its v1
  * name: a newer shape is told by `v`, so older builds see it and keep off.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = "shipwreck:v1";
 /**
  * 1.15 remembered a first walk here, outside the save. 1.16 reads it once
@@ -259,6 +278,11 @@ const NO_FINDS: readonly string[] = Object.freeze([]);
 const CHALLENGE_KEY = /^[a-z0-9-]{1,48}$/;
 /** The most challenges a save keeps stars for (the game has far fewer). */
 export const MAX_CHALLENGE_STARS = 64;
+/** A sticker id ("titanic:story", "book:crash"). */
+const STICKER_ID = /^[a-z0-9-]{1,32}:[a-z0-9-]{1,32}$/;
+/** The most stickers a save keeps (the book has far fewer). */
+export const MAX_STICKERS = 512;
+const NO_STICKERS: readonly string[] = Object.freeze([]);
 
 export function emptySave(): ShipwreckSave {
   return {
@@ -397,7 +421,33 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   if (found) save.found = found;
   const stars = parseStars(raw.stars);
   if (stars) save.stars = stars;
+  const stickers = parseStickers(raw.stickers);
+  if (stickers.length > 0) save.stickers = stickers;
+  const sunk = parseSunk(raw.sunk);
+  if (sunk.length > 0) save.sunk = sunk;
   return { save, newer: raw.v > SAVE_VERSION };
+}
+
+/**
+ * `stickers` id by id: one of the wrong shape or a repeat is dropped on its
+ * own, never the save; past `MAX_STICKERS` the rest are dropped.
+ */
+function parseStickers(raw: unknown): string[] {
+  const ids: string[] = [];
+  for (const id of Array.isArray(raw) ? raw : []) {
+    if (ids.length >= MAX_STICKERS) break;
+    if (typeof id === "string" && STICKER_ID.test(id) && !ids.includes(id))
+      ids.push(id);
+  }
+  return ids;
+}
+
+/** `sunk` ship by ship: an unknown ship or a repeat is dropped on its own. */
+function parseSunk(raw: unknown): ShipId[] {
+  const ships: ShipId[] = [];
+  for (const ship of Array.isArray(raw) ? raw : [])
+    if (isShipId(ship) && !ships.includes(ship)) ships.push(ship);
+  return ships;
 }
 
 /**
@@ -792,6 +842,78 @@ export function withStoredStars(
   return out;
 }
 
+/** The stickers earned (empty when none). */
+export function stickersOf(save: ShipwreckSave): readonly string[] {
+  return save.stickers ?? NO_STICKERS;
+}
+
+/**
+ * The save with `ids` earned: the new ones added after those it holds,
+ * each shaped like a sticker id, at most `MAX_STICKERS`. The same save
+ * when nothing is new.
+ */
+export function withStickers(
+  save: ShipwreckSave,
+  ids: readonly string[]
+): ShipwreckSave {
+  const had = stickersOf(save);
+  let next: string[] | null = null;
+  for (const id of ids) {
+    const list: readonly string[] = next ?? had;
+    if (
+      typeof id !== "string" ||
+      !STICKER_ID.test(id) ||
+      list.includes(id) ||
+      list.length >= MAX_STICKERS
+    )
+      continue;
+    next = [...list, id];
+  }
+  return next ? { ...save, stickers: next } : save;
+}
+
+/** The save with `ship` seen wrecked (the same save when already so). */
+export function withSunk(save: ShipwreckSave, ship: ShipId): ShipwreckSave {
+  if (!isShipId(ship) || save.sunk?.includes(ship)) return save;
+  return { ...save, sunk: [...(save.sunk ?? []), ship] };
+}
+
+/**
+ * The save with every sticker it proves by itself added
+ * (`provenStickers`: finds, three-star challenges, names, the book-wide
+ * counts). The same save when it holds them all.
+ */
+export function withProvenStickers(save: ShipwreckSave): ShipwreckSave {
+  return withStickers(save, provenStickers(save));
+}
+
+/**
+ * Back-fills a save from before the sticker book (v1 to v3) with what it
+ * already proves: every ship with a dive find was on the bottom (sunk),
+ * a ship crash played earns the crash sticker, and the proven stickers.
+ */
+export function withBackfilledStickers(save: ShipwreckSave): ShipwreckSave {
+  let out = save;
+  for (const ship of SAVE_SHIP_IDS)
+    if (foundOf(out, ship).length > 0) out = withSunk(out, ship);
+  if (hasRammed(out)) out = withStickers(out, ["book:crash"]);
+  return withProvenStickers(out);
+}
+
+/**
+ * The save with the stored save's stickers and ships sunk merged in (a
+ * union: the save's own first, then the stored ones it lacks). The same
+ * save when that adds nothing.
+ */
+export function withStoredStickers(
+  save: ShipwreckSave,
+  stored: Pick<ShipwreckSave, "stickers" | "sunk">
+): ShipwreckSave {
+  let out = withStickers(save, stored.stickers ?? NO_STICKERS);
+  for (const ship of stored.sunk ?? []) out = withSunk(out, ship);
+  return out;
+}
+
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -890,15 +1012,25 @@ export function loadSaveResult(
       newer: false,
     };
   let parsed: ParsedSave | null = null;
+  let older = false;
   try {
-    parsed = parseSaveSalvaging(JSON.parse(text));
+    const raw: unknown = JSON.parse(text);
+    parsed = parseSaveSalvaging(raw);
+    older = isObj(raw) && typeof raw.v === "number" && raw.v < SAVE_VERSION;
   } catch {
     parsed = null;
   }
   if (parsed) {
-    // A newer build's save is played in memory and never overwritten.
+    // A newer build's save is played in memory and never overwritten. An
+    // older one gets the stickers it already proves (v4, 1.58); a v4 save
+    // any proven one it lacks (another build's finds, say).
+    const save = parsed.newer
+      ? parsed.save
+      : older
+        ? withBackfilledStickers(parsed.save)
+        : withProvenStickers(parsed.save);
     return {
-      save: withLegacyWalk(parsed.save, storage),
+      save: withLegacyWalk(save, storage),
       writable: !parsed.newer,
       newer: parsed.newer,
     };
@@ -968,9 +1100,10 @@ export interface PersistResult {
 /**
  * Writes the save the safe way for two tabs: reads the stored save first;
  * a newer build's is left alone (nothing written); otherwise each ship's
- * finds and each challenge's best stars are merged with the stored ones
- * (`withStoredFound`, `withStoredStars`; junk in them is dropped per
- * entry, as on load) and the merged save is written. Stored
+ * finds, each challenge's best stars, the stickers and the ships sunk are
+ * merged with the stored ones (`withStoredFound`, `withStoredStars`,
+ * `withStoredStickers`; junk in them is dropped per entry, as on load)
+ * and the merged save is written. Stored
  * text that cannot be read at all (it went bad after load, say) is backed
  * up first, as on load; if that backup fails nothing is written. The
  * caller keeps `save` from the result. Never throws.
@@ -997,9 +1130,12 @@ export function persistSave(
     }
     if (parsed?.newer) return { ok: false, save, newer: true };
     if (parsed)
-      merged = withStoredStars(
-        withStoredFound(save, parsed.save.found),
-        parsed.save.stars
+      merged = withStoredStickers(
+        withStoredStars(
+          withStoredFound(save, parsed.save.found),
+          parsed.save.stars
+        ),
+        parsed.save
       );
     else if (!backUp(text, storage, nowMs))
       return { ok: false, save, newer: false };
