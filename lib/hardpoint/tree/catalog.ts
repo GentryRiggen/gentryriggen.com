@@ -7,9 +7,12 @@
  *   Always the first buy: the Colours wait for it.
  * - Colours: paints for your mechs, card frame trims and a victory
  *   banner, about 300 Scrap a faction. Never power.
- * - Clearance (0.18) and Arsenal (0.19) are still to come: the tree shows
- *   them as rows marked "Coming soon", with their planned prices here so
- *   the pacing test can sum a whole tree.
+ * - Clearance (0.19.0): C2 to C10, bought in order, each allowing more
+ *   tier 2 and tier 3 cards (../deck/tiers.ts). The rank gate lives in
+ *   ../ranked/par.ts.
+ * - Arsenal is still to come: the tree shows it as a row marked "Coming
+ *   soon", with its planned prices here so the pacing test can sum a
+ *   whole tree.
  */
 
 import { hasOwn } from "../../game-kit/compat";
@@ -232,13 +235,44 @@ export function coloursOf(faction: FactionId): ColourItem[] {
     .sort((a, b) => a.cost - b.cost);
 }
 
-/**
- * The branches still to come (0.18 and 0.19), with their planned prices
- * from the design, for the "Coming soon" rows and the pacing test.
- */
+export const CLEARANCE_IDS = [
+  "clearance-2",
+  "clearance-3",
+  "clearance-4",
+  "clearance-5",
+  "clearance-6",
+  "clearance-7",
+  "clearance-8",
+  "clearance-9",
+  "clearance-10",
+] as const;
+
+/** A Clearance to buy: C2 to C10 (C1 comes with every faction). */
+export type ClearanceId = (typeof CLEARANCE_IDS)[number];
+
+export function isClearanceId(v: unknown): v is ClearanceId {
+  return (
+    typeof v === "string" && (CLEARANCE_IDS as readonly string[]).includes(v)
+  );
+}
+
+/** The Clearance an id buys: "clearance-4" is 4. */
+export function clearanceLevel(id: ClearanceId): number {
+  return Number(id.slice("clearance-".length));
+}
+
+/** The id that buys Clearance `level` (2 to 10). */
+export function clearanceId(level: number): ClearanceId {
+  return `clearance-${level}` as ClearanceId;
+}
+
+/** Clearance N costs 10 × (N − 1): 10 for C2 up to 90 for C10, 450 in all. */
+export function clearanceCost(id: ClearanceId): number {
+  return 10 * (clearanceLevel(id) - 1);
+}
+
+/** The branch still to come, with its planned prices from the design. */
 export const PLANNED = {
-  /** C2 to C10. */
-  clearance: [10, 20, 30, 40, 50, 60, 70, 80, 90],
   /** The two unique cards. */
   arsenal: [60, 120],
 } as const;

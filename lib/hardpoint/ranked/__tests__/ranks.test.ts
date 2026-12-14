@@ -269,7 +269,7 @@ describe("factions on the ladder (0.14.0)", () => {
 
   it("let a new player play every starter deck", () => {
     for (const preset of PRESET_DECKS) {
-      expect(isDeckValid(preset.cards, preset.faction)).toBe(true);
+      expect(isDeckValid(preset.cards, preset.faction, 1)).toBe(true);
     }
   });
 });

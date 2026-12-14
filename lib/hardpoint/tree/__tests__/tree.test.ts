@@ -1,12 +1,18 @@
 import { FACTION_IDS } from "../../battle/factions";
 import { newCareer, pickFaction } from "../../ranked/career";
-import { COLOURS, COLOUR_IDS, coloursOf } from "../catalog";
+import { RANK, rankedAt } from "../../ranked/ranks";
+import { CLEARANCE_IDS, COLOURS, COLOUR_IDS, coloursOf } from "../catalog";
 import {
   addScrap,
   buyBlock,
   buyItem,
+  costOf,
   equipColour,
+  fieldedClearances,
+  fieldedOf,
   newTrees,
+  ownedClearance,
+  ownedClearances,
   type Trees,
 } from "../tree";
 
@@ -89,5 +95,60 @@ describe("the faction tree", () => {
       const kinds = new Set(coloursOf(f).map((c) => c.kind));
       expect([...kinds].sort()).toEqual(["banner", "paint", "trim"]);
     }
+  });
+});
+
+describe("Clearance in the tree", () => {
+  const open = () => ({
+    ...rattlersPlayer(),
+    workshop: ["rattlers" as const],
+  });
+
+  it("is bought in order, after the Workshop, for 10, 20 … 90", () => {
+    const shut = rattlersPlayer();
+    const rich = withScrap(newTrees(), 500);
+    expect(buyBlock(shut, rich, "rattlers", "clearance-2")).toBe(
+      "needsWorkshop"
+    );
+    const career = open();
+    expect(buyBlock(career, rich, "rattlers", "clearance-3")).toBe(
+      "needsPrevious"
+    );
+    let trees = buyItem(career, rich, "rattlers", "clearance-2")!.trees;
+    expect(trees.rattlers.scrap).toBe(490);
+    expect(ownedClearance(trees.rattlers)).toBe(2);
+    expect(buyBlock(career, trees, "rattlers", "clearance-2")).toBe("owned");
+    trees = buyItem(career, trees, "rattlers", "clearance-3")!.trees;
+    expect(trees.rattlers.scrap).toBe(470);
+    expect(ownedClearance(trees.rattlers)).toBe(3);
+  });
+
+  it("stops at par + 2 of your best rank, and fields par + 2 of your rank", () => {
+    const career = open();
+    let trees = withScrap(newTrees(), 500);
+    trees = buyItem(career, trees, "rattlers", "clearance-2")!.trees;
+    trees = buyItem(career, trees, "rattlers", "clearance-3")!.trees;
+    // A Recruit's par is C1: C3 is as far as it goes.
+    expect(buyBlock(career, trees, "rattlers", "clearance-4")).toBe(
+      "needsRank"
+    );
+    const climbed = {
+      ...career,
+      ladders: {
+        ...career.ladders,
+        rattlers: { ...rankedAt(RANK.recruit), bestRank: RANK.private },
+      },
+    };
+    expect(buyBlock(climbed, trees, "rattlers", "clearance-4")).toBeNull();
+    trees = buyItem(climbed, trees, "rattlers", "clearance-4")!.trees;
+    // Back at Recruit, you own C4 but field C3.
+    expect(ownedClearance(trees.rattlers)).toBe(4);
+    expect(fieldedOf(climbed, trees, "rattlers")).toBe(3);
+    expect(ownedClearances(trees).rattlers).toBe(4);
+    expect(fieldedClearances(climbed, trees).brass).toBe(1);
+  });
+
+  it("costs 450 Scrap in all", () => {
+    expect(CLEARANCE_IDS.reduce((s, id) => s + costOf(id), 0)).toBe(450);
   });
 });

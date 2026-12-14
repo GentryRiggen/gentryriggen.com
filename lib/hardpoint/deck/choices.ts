@@ -2,17 +2,22 @@
  * The decks you can bring to a battle (0.15.0): each unlocked faction's
  * starter (fixed, never edited), then your own deck slots of the factions
  * whose decks you may edit. A deck is named by a `DeckRef`: a slot's
- * index, or a faction's id for its starter.
+ * index, or a faction's id for its starter. A slot is ready when it is
+ * legal at the Clearance it is checked against (0.19.0): the faction's
+ * fielded Clearance in ranked, its owned Clearance in Practice.
  */
 
 import type { CardId, FactionId } from "../battle/types";
 import type { WinLoss } from "../match";
 import { type Career, hasWorkshop, isUnlocked } from "../ranked/career";
 import { STARTER_BY_FACTION } from "./presets";
-import { isDeckValid } from "./rules";
+import { deckProblems } from "./rules";
 
 /** A deck slot's index, or a faction (its starter deck). */
 export type DeckRef = number | FactionId;
+
+/** The Clearance each faction's decks are checked against. */
+export type ClearanceBy = Readonly<Record<FactionId, number>>;
 
 /** What a deck slot needs to say about itself here. */
 interface SlotLike {
@@ -32,6 +37,8 @@ export interface DeckChoice {
   isStarter: boolean;
   /** Legal by the deck rules (a starter always is). */
   isReady: boolean;
+  /** Why it isn't ready, in plain words (the first problem), or null. */
+  problem: string | null;
 }
 
 export function isStarterRef(ref: DeckRef): ref is FactionId {
@@ -53,10 +60,17 @@ function starterChoice(career: Career, faction: FactionId): DeckChoice {
     record: career.starters[faction],
     isStarter: true,
     isReady: true,
+    problem: null,
   };
 }
 
-function slotChoice(slot: SlotLike, i: number): DeckChoice {
+function slotChoice(
+  slot: SlotLike,
+  i: number,
+  clearance: ClearanceBy
+): DeckChoice {
+  const problem =
+    deckProblems(slot.cards, slot.faction, clearance[slot.faction])[0] ?? null;
   return {
     ref: i,
     name: slot.name,
@@ -64,7 +78,8 @@ function slotChoice(slot: SlotLike, i: number): DeckChoice {
     cards: slot.cards,
     record: slot.record,
     isStarter: false,
-    isReady: isDeckValid(slot.cards, slot.faction),
+    isReady: problem === null,
+    problem,
   };
 }
 
@@ -74,13 +89,14 @@ function slotChoice(slot: SlotLike, i: number): DeckChoice {
  */
 export function deckChoices(
   decks: readonly SlotLike[],
-  career: Career
+  career: Career,
+  clearance: ClearanceBy
 ): DeckChoice[] {
   const starters = career.unlocked.map((f) => starterChoice(career, f));
   const slots = decks
     .map((slot, i) =>
       isSlotOpen(slot, career) && slot.cards.length > 0
-        ? slotChoice(slot, i)
+        ? slotChoice(slot, i, clearance)
         : null
     )
     .filter((c): c is DeckChoice => c !== null);
@@ -91,24 +107,28 @@ export function deckChoices(
 export function choiceOf(
   decks: readonly SlotLike[],
   career: Career,
-  ref: DeckRef
+  ref: DeckRef,
+  clearance: ClearanceBy
 ): DeckChoice | null {
   if (isStarterRef(ref)) {
     return isUnlocked(career, ref) ? starterChoice(career, ref) : null;
   }
   const slot = decks[ref];
-  return slot && isSlotOpen(slot, career) ? slotChoice(slot, ref) : null;
+  return slot && isSlotOpen(slot, career)
+    ? slotChoice(slot, ref, clearance)
+    : null;
 }
 
 /** `ref` if it can play now, else the first deck that can. */
 export function readyChoice(
   decks: readonly SlotLike[],
   career: Career,
-  ref: DeckRef
+  ref: DeckRef,
+  clearance: ClearanceBy
 ): DeckChoice | null {
-  const picked = choiceOf(decks, career, ref);
+  const picked = choiceOf(decks, career, ref, clearance);
   if (picked?.isReady) return picked;
-  return deckChoices(decks, career).find((c) => c.isReady) ?? null;
+  return deckChoices(decks, career, clearance).find((c) => c.isReady) ?? null;
 }
 
 /** A stable id for a deck ref ("0", "brass"), for test ids and keys. */

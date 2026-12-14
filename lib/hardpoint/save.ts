@@ -48,10 +48,16 @@ import {
   starsFor,
   startingRanked,
 } from "./ranked/ranks";
-import { COLOURS, type ColourId, isColourId } from "./tree/catalog";
+import {
+  COLOURS,
+  type ColourId,
+  isClearanceId,
+  isColourId,
+} from "./tree/catalog";
 import {
   type Equipped,
   type FactionTree,
+  type OwnedId,
   type Trees,
   newTree,
   newTrees,
@@ -688,13 +694,22 @@ export function grandfatherWorkshops(career: Career): Career {
     : career;
 }
 
-/** One faction's stored tree: Colours of that faction it owns, each once. */
+/**
+ * One faction's stored tree: Colours of that faction and Clearances
+ * (0.19.0, in the same list) it owns, each once.
+ */
 function parseTree(v: unknown, faction: FactionId): FactionTree {
   if (!isObj(v)) return newTree();
-  const owned = Array.isArray(v.owned)
-    ? [...new Set(v.owned.filter(isColourId))].filter(
-        (id) => COLOURS[id].faction === faction
-      )
+  const owned: OwnedId[] = Array.isArray(v.owned)
+    ? [
+        ...new Set(
+          v.owned.filter(
+            (id): id is OwnedId =>
+              isClearanceId(id) ||
+              (isColourId(id) && COLOURS[id].faction === faction)
+          )
+        ),
+      ]
     : [];
   const worn = isObj(v.equipped) ? v.equipped : {};
   const wearing = (kind: keyof Equipped): ColourId | null => {

@@ -7,6 +7,12 @@
  *
  * A faction's pool is four cards of its own and four Neutral ones, so a
  * 15-card deck holds two of each but one. Each starter picks that one.
+ *
+ * Starters are Clearance 1 (0.19.0): at most 3 tier 2 cards and no tier
+ * 3. The Rattlers, the Quiet and Overwatch each gave up a Brawler for it.
+ * The commanders still carry that Brawler (`COMMANDER_DECKS`), and a
+ * ranked commander trims it at par C1 (../deck/tiers.ts `fitDeck`), back
+ * to the starter.
  */
 
 import type { CardId, FactionId } from "../battle/types";
@@ -48,9 +54,9 @@ export const RATTLE_RUSH: DeckPreset = {
     ...copies(2, "lancer"),
     ...copies(2, "overcharge"),
     ...copies(2, "militia"),
-    ...copies(2, "brawler"),
+    ...copies(1, "brawler"),
     ...copies(2, "fieldRepair"),
-    ...copies(1, "flare"),
+    ...copies(2, "flare"),
   ],
 };
 
@@ -64,16 +70,16 @@ export const STILL_WATER: DeckPreset = {
     ...copies(2, "decoy"),
     ...copies(2, "emp"),
     ...copies(2, "militia"),
-    ...copies(2, "brawler"),
+    ...copies(1, "brawler"),
     ...copies(2, "fieldRepair"),
-    ...copies(1, "flare"),
+    ...copies(2, "flare"),
   ],
 };
 
 /**
  * Overwatch: Spotters, Scans and Flares find them, drones and the gun
- * finish. Two Flares and one Militia: with one Flare the Rattlers won
- * only about a third of their games against it.
+ * finish. Two Flares: with one Flare the Rattlers won only about a third
+ * of their games against it.
  */
 export const LONG_WATCH: DeckPreset = {
   name: "Long Watch",
@@ -83,8 +89,8 @@ export const LONG_WATCH: DeckPreset = {
     ...copies(2, "spotter"),
     ...copies(2, "dronebay"),
     ...copies(2, "scan"),
-    ...copies(1, "militia"),
-    ...copies(2, "brawler"),
+    ...copies(2, "militia"),
+    ...copies(1, "brawler"),
     ...copies(2, "fieldRepair"),
     ...copies(2, "flare"),
   ],
@@ -112,3 +118,28 @@ export const STARTER_DECKS: readonly DeckPreset[] = [
   IRON_LINE,
   STILL_WATER,
 ];
+
+/** A deck with one card fewer of `drop` and one more of `add`. */
+export function swapCard(
+  cards: readonly CardId[],
+  drop: CardId,
+  add: CardId
+): CardId[] {
+  const out = [...cards];
+  const at = out.indexOf(drop);
+  if (at >= 0) out.splice(at, 1);
+  return [...out, add];
+}
+
+/**
+ * What each faction's commanders carry (0.19.0): the starter with its
+ * second Brawler back, as every deck was before Clearance (Brass's starter
+ * is the same). Practice plays it as it is; ranked trims it to the
+ * opponent's par.
+ */
+export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+  brass: IRON_LINE.cards,
+  rattlers: swapCard(RATTLE_RUSH.cards, "flare", "brawler"),
+  quiet: swapCard(STILL_WATER.cards, "flare", "brawler"),
+  overwatch: swapCard(LONG_WATCH.cards, "militia", "brawler"),
+};

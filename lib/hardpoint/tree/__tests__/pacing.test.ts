@@ -1,14 +1,20 @@
 /**
  * Pacing (design section 4): a whole faction tree is about a season of
  * ranked play (6 weeks at 8 to 10 battles a day, 350 to 450 battles),
- * most of its value is Clearance (0.18), and the Workshop takes one or
+ * most of its value is Clearance (0.19.0), and the Workshop takes one or
  * two battles. Sums the prices and plays a steady 55% player.
  */
 
 import { FACTION_IDS } from "../../battle/factions";
 import { mulberry32 } from "../../battle/rng";
 import { applyResult, newRanked } from "../../ranked/ranks";
-import { PLANNED, WORKSHOP_COST, coloursOf } from "../catalog";
+import {
+  CLEARANCE_IDS,
+  PLANNED,
+  WORKSHOP_COST,
+  clearanceCost,
+  coloursOf,
+} from "../catalog";
 import { SCRAP_RULES, paid, scrapFor } from "../scrap";
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -17,7 +23,7 @@ function coloursCost(faction: (typeof FACTION_IDS)[number]): number {
   return sum(coloursOf(faction).map((c) => c.cost));
 }
 
-const CLEARANCE = sum(PLANNED.clearance);
+const CLEARANCE = sum(CLEARANCE_IDS.map(clearanceCost));
 const ARSENAL = sum(PLANNED.arsenal);
 
 /**

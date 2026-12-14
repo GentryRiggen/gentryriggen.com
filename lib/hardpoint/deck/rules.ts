@@ -1,8 +1,9 @@
 /**
  * Deck rules: a deck is exactly 15 cards, at most 2 copies of any card
  * (0.12.0), all from its faction's pool or Neutral (0.14.0, replacing
- * doctrines). Pure: the deck builder, the save and the commanders' decks
- * all check here.
+ * doctrines), and no more tier 2 and tier 3 cards than its Clearance
+ * allows (0.19.0, ./tiers.ts). Pure: the deck builder, the save and the
+ * commanders' decks all check here.
  */
 
 import {
@@ -15,6 +16,7 @@ import {
 } from "../battle/cards";
 import { FACTIONS } from "../battle/factions";
 import type { CardId, FactionId } from "../battle/types";
+import { clearanceProblems, hasRoomFor } from "./tiers";
 
 /** A deck's cards, in any order. */
 export type DeckList = readonly CardId[];
@@ -54,11 +56,16 @@ export function offFaction(cards: DeckList, faction: FactionId): CardId[] {
 }
 
 /**
- * What is wrong with a deck of `faction`, in plain words, or nothing when
- * it is legal: its size first, then any card over the copy limit, then any
- * card from another faction's pool.
+ * What is wrong with a deck of `faction` at Clearance `clearance`, in
+ * plain words, or nothing when it is legal: its size first, then any card
+ * over the copy limit, then any card from another faction's pool, then
+ * heavy cards past the Clearance's caps.
  */
-export function deckProblems(cards: DeckList, faction: FactionId): string[] {
+export function deckProblems(
+  cards: DeckList,
+  faction: FactionId,
+  clearance: number
+): string[] {
   const problems: string[] = [];
   const unknown = cards.filter((id) => !isCardId(id));
   if (unknown.length > 0) {
@@ -83,26 +90,34 @@ export function deckProblems(cards: DeckList, faction: FactionId): string[] {
       `Not ${FACTIONS[faction].name} cards: remove ${andList(strangers.map(pluralName))}`
     );
   }
+  problems.push(...clearanceProblems(known, clearance));
   return problems;
 }
 
-export function isDeckValid(cards: DeckList, faction: FactionId): boolean {
-  return deckProblems(cards, faction).length === 0;
+export function isDeckValid(
+  cards: DeckList,
+  faction: FactionId,
+  clearance: number
+): boolean {
+  return deckProblems(cards, faction, clearance).length === 0;
 }
 
 /**
- * Can `id` go in a deck of `faction` now? Not past the deck size or the
- * copy limit, and only from the faction's pool or Neutral.
+ * Can `id` go in a deck of `faction` at Clearance `clearance` now? Not
+ * past the deck size, the copy limit or its tier's cap, and only from the
+ * faction's pool or Neutral.
  */
 export function canAdd(
   cards: DeckList,
   id: CardId,
-  faction: FactionId
+  faction: FactionId,
+  clearance: number
 ): boolean {
   return (
     cards.length < DECK_RULES.size &&
     copiesOf(cards, id) < DECK_RULES.maxCopies &&
-    isInPool(id, faction)
+    isInPool(id, faction) &&
+    hasRoomFor(cards, id, clearance)
   );
 }
 
