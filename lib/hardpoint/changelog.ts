@@ -24,6 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       "Red Rattlers (fast, cheap and loud), Hot Start: the first mech costing 2 or less you put down each turn can attack straight away",
       "The Quiet (unseen, fakes and jams), Fade: when your turn ends, your mechs that weren't hit that turn turn face-down again",
       "Overwatch (sees everything, hits from far away), Watchtower: your Walker's gun hits for 2",
+      "Every faction has its own look: new mech art, card frames and card backs. Brass is riveted oxblood and brass, the Rattlers rusty hot-rods with chrome and hazard stripes, the Quiet thin slate shapes with one teal line, and Overwatch white panels, lenses and dishes. A ring round each card still says whose it is: amber yours, red theirs",
       "Every Walker wears its trait badge. Tap it to read the rule and that faction's cards. Your faction's leader stands by your Walker",
       "Meet the four leaders: Marshal Vane, Boss Rattle, Wren and Director Pell. Fight any of them in Practice",
       "New cards: Militia (1, a cheap mech any faction can use), Flare (1, shows one enemy slot, any faction), Bulwark and Mortar for Brass, Shade for the Quiet and Picket for Overwatch",

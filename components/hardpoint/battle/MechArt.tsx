@@ -5,286 +5,981 @@ interface MechArtProps {
   className?: string;
 }
 
-const BODY = "fill-[#1a2028]";
-const LEG = "fill-none stroke-[#1a2028] [stroke-linejoin:round]";
-const VISOR = "fill-[#f59e0b]";
+/**
+ * Every mech in its faction's design language (0.14.0), in profile facing
+ * right, in a 64x48 box with the ground at y 46. Flat tones (a lit face, a
+ * mid and a shade) under one crisp outline per faction, so it reads at a
+ * hand card's 70px and stays light on a full board.
+ *
+ * - Brass Legion: squat, wide, riveted oxblood plate with brass trim and
+ *   heraldic shields.
+ * - Red Rattlers: lean hot-rods in rust and black: exposed chrome pistons,
+ *   exhaust stacks, hazard stripes, welded asymmetric plates.
+ * - The Quiet: tall, thin, faceted slate with no visible joints and one
+ *   cold teal line.
+ * - Overwatch: clean white institutional panels, lens clusters, masts and
+ *   dishes in signal blue and amber.
+ * - Neutral: plain gunmetal that sits in any deck.
+ */
 
-function Scout() {
-  return (
-    <>
-      <polyline points="27,24 20,34 27,45" strokeWidth={4} className={LEG} />
-      <polyline points="36,24 29,34 36,45" strokeWidth={4} className={LEG} />
-      <rect x={22} y={44} width={9} height={3} rx={1} className={BODY} />
-      <rect x={31} y={44} width={9} height={3} rx={1} className={BODY} />
-      <path d="M18 12 h20 l8 7 v6 h-28 z" className={BODY} />
-      <rect x={44} y={19} width={14} height={3} className={BODY} />
-      <rect x={36} y={14} width={6} height={3} className={VISOR} />
-    </>
-  );
+/* ---- Brass Legion ---- */
+const BR = {
+  ink: "stroke-[#14060a]",
+  plate: "fill-[#6e1f2b]",
+  shade: "fill-[#471119]",
+  lit: "fill-[#8f2e3c]",
+  brass: "fill-[#c9a24a]",
+  brassLit: "fill-[#efd38a]",
+  iron: "fill-[#2b2226]",
+  ironLit: "fill-[#4a3d42]",
+  glow: "fill-[#ffd27a]",
+} as const;
+
+/* ---- Red Rattlers ---- */
+const RR = {
+  ink: "stroke-[#0d0806]",
+  rust: "fill-[#a8401a]",
+  rustDark: "fill-[#6b2610]",
+  rustLit: "fill-[#d0622b]",
+  black: "fill-[#1d1815]",
+  blackLit: "fill-[#352c27]",
+  chrome: "fill-[#d3d8dc]",
+  chromeDark: "fill-[#80888f]",
+  hazard: "fill-[#f08a1c]",
+  glow: "fill-[#ffc46b]",
+  flame: "fill-[#f97316]",
+} as const;
+
+/* ---- The Quiet ---- */
+const QT = {
+  ink: "stroke-[#040708]",
+  body: "fill-[#2b383e]",
+  dark: "fill-[#161e22]",
+  facet: "fill-[#3e4f56]",
+  void: "fill-[#0b1013]",
+  teal: "fill-[#5eead4]",
+  line: "stroke-[#2dd4bf]",
+} as const;
+
+/* ---- Overwatch ---- */
+const OW = {
+  ink: "stroke-[#0a111b]",
+  panel: "fill-[#dde4ec]",
+  shade: "fill-[#a3b1c1]",
+  lit: "fill-[#f7f9fb]",
+  dark: "fill-[#3a4757]",
+  joint: "fill-[#1f2935]",
+  blue: "fill-[#2f6fea]",
+  amber: "fill-[#f59e0b]",
+  lens: "fill-[#0c1520]",
+} as const;
+
+/* ---- Neutral ---- */
+const NT = {
+  ink: "stroke-[#0b0f14]",
+  mid: "fill-[#5b6672]",
+  dark: "fill-[#39424c]",
+  lit: "fill-[#7d8996]",
+  joint: "fill-[#20272e]",
+  visor: "fill-[#f5b041]",
+} as const;
+
+/** No outline: glows, seams and small marks. */
+const BARE = "stroke-none";
+
+interface InkProps {
+  ink: string;
+  children: React.ReactNode;
 }
 
-function Decoy() {
+/** One crisp outline round everything inside. */
+function Ink({ ink, children }: InkProps) {
   return (
-    <g className="fill-none stroke-[#0284c7] [stroke-dasharray:3_2]">
-      <polyline points="27,24 20,34 27,45" strokeWidth={2} />
-      <polyline points="36,24 29,34 36,45" strokeWidth={2} />
-      <path d="M18 12 h20 l8 7 v6 h-28 z" strokeWidth={2} />
-      <rect x={44} y={19} width={14} height={3} strokeWidth={1.5} />
+    <g strokeWidth={0.6} strokeLinejoin="round" className={ink}>
+      {children}
     </g>
   );
 }
 
-function Brawler() {
-  return (
-    <>
-      <rect x={21} y={30} width={8} height={14} className={BODY} />
-      <rect x={35} y={30} width={8} height={14} className={BODY} />
-      <rect x={18} y={43} width={13} height={4} rx={1} className={BODY} />
-      <rect x={33} y={43} width={13} height={4} rx={1} className={BODY} />
-      <rect x={17} y={8} width={30} height={23} rx={3} className={BODY} />
-      <rect x={27} y={3} width={10} height={6} rx={1} className={BODY} />
-      <rect x={29} y={5} width={6} height={2} className={VISOR} />
-      <rect x={7} y={11} width={10} height={17} rx={3} className={BODY} />
-      <rect x={47} y={11} width={10} height={17} rx={3} className={BODY} />
-      <rect x={5} y={27} width={14} height={10} rx={2} className={BODY} />
-      <rect x={45} y={27} width={14} height={10} rx={2} className={BODY} />
-    </>
-  );
+interface RivetsProps {
+  at: readonly (readonly [number, number])[];
+  className: string;
+  r?: number;
 }
 
-function Lancer() {
+function Rivets({ at, className, r = 0.7 }: RivetsProps) {
   return (
-    <>
-      <polyline points="28,26 23,36 28,45" strokeWidth={3} className={LEG} />
-      <polyline points="35,26 40,36 35,45" strokeWidth={3} className={LEG} />
-      <rect x={16} y={11} width={7} height={11} rx={1} className={BODY} />
-      <path d="M22 10 h14 l5 8 v8 h-19 z" className={BODY} />
-      <rect x={36} y={15} width={27} height={3} className={BODY} />
-      <rect x={58} y={13} width={4} height={7} className={BODY} />
-      <rect x={33} y={12} width={5} height={3} className={VISOR} />
-    </>
-  );
-}
-
-function Artillery() {
-  return (
-    <>
-      <rect
-        x={30}
-        y={9}
-        width={26}
-        height={4}
-        transform="rotate(-28 30 11)"
-        className={BODY}
-      />
-      <rect
-        x={26}
-        y={13}
-        width={26}
-        height={4}
-        transform="rotate(-28 26 15)"
-        className={BODY}
-      />
-      <rect x={20} y={13} width={22} height={10} rx={2} className={BODY} />
-      <rect x={10} y={21} width={44} height={13} rx={3} className={BODY} />
-      <rect x={23} y={16} width={6} height={3} className={VISOR} />
-      {[12, 22, 36, 46].map((x) => (
-        <rect key={x} x={x} y={33} width={6} height={11} className={BODY} />
+    <g className={BARE}>
+      {at.map(([cx, cy]) => (
+        <circle
+          key={`${cx}-${cy}`}
+          cx={cx}
+          cy={cy}
+          r={r}
+          className={className}
+        />
       ))}
-      <rect x={9} y={43} width={46} height={4} rx={1} className={BODY} />
-    </>
+    </g>
   );
 }
 
-/** Low and crouched, a long blade-gun, a shimmer trailing off its back. */
-function Stalker() {
+interface HazardProps {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A hazard strip: orange with black slants. */
+function Hazard({ x, y, w, h }: HazardProps) {
+  const slants: number[] = [];
+  for (let sx = x - h; sx < x + w; sx += h * 1.6) slants.push(sx);
   return (
-    <>
-      <g className="fill-none stroke-[#1a2028] [stroke-dasharray:3_3] [stroke-linecap:round]">
-        <line x1={3} y1={17} x2={12} y2={17} strokeWidth={1.5} />
-        <line x1={1} y1={22} x2={11} y2={22} strokeWidth={1.5} />
-        <line x1={4} y1={27} x2={13} y2={27} strokeWidth={1.5} />
+    <g>
+      <rect x={x} y={y} width={w} height={h} className={RR.hazard} />
+      <g className={BARE}>
+        {slants.map((sx) => (
+          <path
+            key={sx}
+            d={`M${Math.max(x, sx)} ${y + h} L${Math.min(x + w, sx + h * 0.8)} ${y + h} L${Math.min(x + w, sx + h * 1.6)} ${y} L${Math.max(x, sx + h * 0.8)} ${y} Z`}
+            className={RR.black}
+          />
+        ))}
       </g>
+    </g>
+  );
+}
+
+interface LimbProps {
+  points: string;
+  width: number;
+  className: string;
+}
+
+/** A leg or strut drawn as a thick stroke with its own outline. */
+function Limb({ points, width, className }: LimbProps) {
+  return (
+    <>
       <polyline
-        points="22,24 31,32 24,40 29,46"
-        strokeWidth={3}
-        className={LEG}
+        points={points}
+        strokeWidth={width + 1.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="fill-none stroke-black/80"
       />
       <polyline
-        points="32,24 41,32 34,40 39,46"
-        strokeWidth={3}
-        className={LEG}
+        points={points}
+        strokeWidth={width}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`fill-none ${className}`}
       />
-      <path d="M14 20 L38 13 L50 18 L48 24 L17 27 Z" className={BODY} />
-      <rect x={44} y={21} width={17} height={2} className={BODY} />
-      <rect x={41} y={16} width={6} height={2} className={VISOR} />
     </>
   );
 }
 
-/** A squat hangar on stubby legs, its drones streaming out ahead. */
-function DroneBay() {
-  const drones: readonly [number, number][] = [
-    [47, 13],
-    [58, 21],
-    [49, 30],
-  ];
+/* ================= Brass Legion ================= */
+
+/** A slab of riveted plate behind a tower shield wearing the crest. */
+function Bulwark() {
   return (
-    <>
-      <path d="M4 24 L10 16 H32 L38 24 V38 H4 Z" className={BODY} />
-      <rect x={12} y={13} width={16} height={3} rx={1} className={BODY} />
-      <rect x={30} y={27} width={6} height={3} className={VISOR} />
-      {[7, 15, 25, 33].map((x) => (
-        <rect key={x} x={x} y={37} width={4} height={7} className={BODY} />
-      ))}
-      <rect x={4} y={43} width={36} height={3} rx={1} className={BODY} />
-      {drones.map(([x, y]) => (
-        <g key={`${x}-${y}`}>
-          <rect x={x - 5} y={y} width={10} height={2} rx={1} className={BODY} />
-          <rect
-            x={x - 3}
-            y={y + 2}
-            width={6}
-            height={4}
-            rx={1.5}
-            className={BODY}
+    <Ink ink={BR.ink}>
+      <rect x={16} y={33} width={8} height={10} className={BR.iron} />
+      <rect x={29} y={33} width={8} height={10} className={BR.iron} />
+      <path d="M12 47 V43 Q12 41 15 41 H25 L27 47 Z" className={BR.shade} />
+      <path d="M26 47 V43 Q26 41 29 41 H39 L41 47 Z" className={BR.plate} />
+      <rect x={12} y={45} width={15} height={1.6} className={BR.brass} />
+      <rect x={26} y={45} width={15} height={1.6} className={BR.brass} />
+      <rect x={14} y={30} width={25} height={5} className={BR.iron} />
+      <path d="M10 15 L15 9 H35 L40 15 V32 H10 Z" className={BR.plate} />
+      <path d="M15 9 H35 L38 13 H12 Z" className={BR.lit} />
+      <rect x={10} y={15} width={4} height={17} className={BR.shade} />
+      <rect x={10} y={22} width={30} height={2.2} className={BR.brass} />
+      <Rivets
+        at={[
+          [17, 28],
+          [23, 28],
+          [29, 28],
+          [35, 28],
+        ]}
+        className={BR.brassLit}
+      />
+      <path d="M20 9 L22 4 H30 L32 9 Z" className={BR.iron} />
+      <rect
+        x={25}
+        y={5.6}
+        width={6}
+        height={1.3}
+        className={`${BR.glow} ${BARE}`}
+      />
+      <path d="M7 13 Q7 8 13 8 H21 V19 H7 Z" className={BR.lit} />
+      <path d="M7 18 H21" strokeWidth={1.2} className="stroke-[#c9a24a]" />
+      <path
+        d="M39 3 H57 V28 Q57 37 48 44 Q39 37 39 28 Z"
+        className={BR.brass}
+      />
+      <path
+        d="M41.5 5.5 H54.5 V28 Q54.5 35.5 48 41 Q41.5 35.5 41.5 28 Z"
+        className={BR.plate}
+      />
+      <path
+        d="M48 5.5 V41 Q41.5 35.5 41.5 28 V5.5 Z"
+        className={`${BR.shade} ${BARE}`}
+      />
+      <path
+        d="M42.5 25 L48 19.5 L53.5 25 V28.5 L48 23 L42.5 28.5 Z"
+        className={BR.brassLit}
+      />
+      <circle cx={48} cy={12} r={2.4} className={BR.brass} />
+      <circle cx={48} cy={12} r={1} className={`${BR.plate} ${BARE}`} />
+      <Rivets
+        at={[
+          [40.3, 8],
+          [55.7, 8],
+          [40.3, 17],
+          [55.7, 17],
+          [40.6, 27],
+          [55.4, 27],
+        ]}
+        className={BR.glow}
+        r={0.55}
+      />
+    </Ink>
+  );
+}
+
+/** A squat armoured tub on stubby legs, a fat brass-banded tube aimed high. */
+function Mortar() {
+  return (
+    <Ink ink={BR.ink}>
+      {[11, 26, 41].map((x) => (
+        <g key={x}>
+          <rect x={x + 1} y={35} width={6} height={8} className={BR.iron} />
+          <path
+            d={`M${x - 1} 47 V44 Q${x - 1} 42 ${x + 2} 42 H${x + 7} L${x + 10} 47 Z`}
+            className={BR.plate}
           />
         </g>
       ))}
-    </>
-  );
-}
-
-/** A slim walker under a big sensor dish, signal arcs reaching out. */
-function Spotter() {
-  return (
-    <>
-      <polyline points="27,31 22,38 27,45" strokeWidth={3} className={LEG} />
-      <polyline points="35,31 30,38 35,45" strokeWidth={3} className={LEG} />
-      <rect x={22} y={44} width={8} height={3} rx={1} className={BODY} />
-      <rect x={30} y={44} width={8} height={3} rx={1} className={BODY} />
-      <rect x={20} y={23} width={22} height={9} rx={2} className={BODY} />
-      <rect x={37} y={26} width={5} height={3} className={VISOR} />
-      <rect x={28} y={13} width={3} height={11} className={BODY} />
-      <path d="M14 8 Q22 24 42 12 Q27 15 14 8 Z" className={BODY} />
-      <line
-        x1={28}
-        y1={14}
-        x2={35}
-        y2={4}
-        strokeWidth={1.5}
-        className="stroke-[#1a2028]"
+      <g transform="rotate(-52 31 21)">
+        <rect
+          x={29}
+          y={15}
+          width={22}
+          height={11}
+          rx={1}
+          className={BR.plate}
+        />
+        <rect
+          x={29}
+          y={15}
+          width={22}
+          height={3}
+          className={`${BR.lit} ${BARE}`}
+        />
+        <rect x={35} y={14.5} width={2.2} height={12} className={BR.brass} />
+        <rect x={42} y={14.5} width={2.2} height={12} className={BR.brass} />
+        <rect x={49} y={13} width={4} height={15} rx={1} className={BR.brass} />
+        <rect
+          x={52}
+          y={15}
+          width={1.4}
+          height={11}
+          className={`${BR.iron} ${BARE}`}
+        />
+      </g>
+      <path d="M6 27 L11 20 H51 L56 27 V37 H6 Z" className={BR.plate} />
+      <path d="M11 20 H51 L54 24 H8 Z" className={BR.lit} />
+      <rect x={6} y={27} width={4} height={10} className={BR.shade} />
+      <rect x={6} y={30} width={50} height={2} className={BR.brass} />
+      <Rivets
+        at={[
+          [13, 34.5],
+          [21, 34.5],
+          [29, 34.5],
+          [37, 34.5],
+          [45, 34.5],
+        ]}
+        className={BR.brassLit}
       />
-      <circle cx={35} cy={4} r={2.5} className={VISOR} />
-      <g className="fill-none stroke-[#1a2028] [stroke-linecap:round]">
-        <path d="M48 7 q4 4 0 8" strokeWidth={2} />
-        <path d="M53 4 q6 7 0 14" strokeWidth={2} />
-      </g>
-    </>
-  );
-}
-
-/** Long legs mid-stride, a light hull and a short gun: built to walk. */
-function Strider() {
-  return (
-    <>
-      <polyline points="26,22 16,32 22,45" strokeWidth={3.5} className={LEG} />
-      <polyline points="34,22 44,30 40,45" strokeWidth={3.5} className={LEG} />
-      <rect x={16} y={44} width={10} height={3} rx={1} className={BODY} />
-      <rect x={36} y={44} width={10} height={3} rx={1} className={BODY} />
-      <circle cx={16} cy={32} r={2.5} className={BODY} />
-      <circle cx={44} cy={30} r={2.5} className={BODY} />
-      <path d="M20 10 h18 l6 6 v7 h-24 z" className={BODY} />
-      <rect x={42} y={17} width={16} height={3} className={BODY} />
-      <rect x={34} y={12} width={6} height={3} className={VISOR} />
-      <g className="fill-none stroke-[#1a2028] [stroke-linecap:round]">
-        <line x1={4} y1={40} x2={12} y2={40} strokeWidth={1.5} />
-        <line x1={6} y1={35} x2={12} y2={35} strokeWidth={1.5} />
-      </g>
-    </>
-  );
-}
-
-/** A squat foot soldier of a mech with a rifle: cheap and plain. */
-function Militia() {
-  return (
-    <>
-      <rect x={24} y={30} width={6} height={14} className={BODY} />
-      <rect x={34} y={30} width={6} height={14} className={BODY} />
-      <rect x={22} y={43} width={9} height={4} rx={1} className={BODY} />
-      <rect x={33} y={43} width={9} height={4} rx={1} className={BODY} />
-      <rect x={21} y={14} width={22} height={17} rx={2} className={BODY} />
-      <rect x={27} y={8} width={10} height={7} rx={1} className={BODY} />
-      <rect x={31} y={10} width={5} height={2} className={VISOR} />
-      <rect x={40} y={20} width={18} height={3} className={BODY} />
-    </>
-  );
-}
-
-/** A slab of plate on short legs, a big shield in front. */
-function Bulwark() {
-  return (
-    <>
-      <rect x={18} y={33} width={9} height={11} className={BODY} />
-      <rect x={31} y={33} width={9} height={11} className={BODY} />
-      <rect x={15} y={43} width={13} height={4} rx={1} className={BODY} />
-      <rect x={30} y={43} width={13} height={4} rx={1} className={BODY} />
-      <rect x={14} y={12} width={28} height={22} rx={2} className={BODY} />
-      <rect x={24} y={8} width={9} height={5} className={BODY} />
-      <rect x={34} y={14} width={5} height={3} className={VISOR} />
-      <path d="M44 6 h10 v30 l-5 6 l-5 -6 z" className={BODY} />
-    </>
-  );
-}
-
-/** A squat tub on tracks, a fat short tube pointed high. */
-function Mortar() {
-  return (
-    <>
-      <rect x={10} y={38} width={40} height={8} rx={4} className={BODY} />
-      <path d="M14 38 l4 -14 h22 l4 14 z" className={BODY} />
+      <circle cx={31} cy={21} r={4.5} className={BR.ironLit} />
+      <circle cx={31} cy={21} r={1.8} className={BR.brass} />
+      <rect x={13} y={14} width={8} height={6} rx={1} className={BR.iron} />
       <rect
-        x={30}
+        x={15}
+        y={15.8}
+        width={5}
+        height={1.4}
+        className={`${BR.glow} ${BARE}`}
+      />
+      <path d="M44 26 h6 v3 l-3 2 l-3 -2 z" className={BR.brassLit} />
+    </Ink>
+  );
+}
+
+/** A siege walker on four stout legs, twin long barrels with brass brakes. */
+function Artillery() {
+  return (
+    <Ink ink={BR.ink}>
+      {[9, 19, 36, 46].map((x, i) => (
+        <g key={x}>
+          <rect
+            x={x + 1}
+            y={33}
+            width={6}
+            height={10}
+            className={i % 3 === 0 ? BR.iron : BR.ironLit}
+          />
+          <path
+            d={`M${x - 1} 47 V44 Q${x - 1} 42 ${x + 2} 42 H${x + 7} L${x + 10} 47 Z`}
+            className={i % 3 === 0 ? BR.shade : BR.plate}
+          />
+        </g>
+      ))}
+      <g transform="rotate(-24 34 16)">
+        <rect x={34} y={12} width={27} height={3} className={BR.ironLit} />
+        <rect x={34} y={16.5} width={25} height={3} className={BR.iron} />
+        <rect
+          x={58}
+          y={10.6}
+          width={5}
+          height={5.8}
+          rx={0.6}
+          className={BR.brass}
+        />
+        <rect
+          x={56}
+          y={15.1}
+          width={5}
+          height={5.8}
+          rx={0.6}
+          className={BR.brass}
+        />
+        <rect
+          x={33}
+          y={10}
+          width={10}
+          height={11.5}
+          rx={1}
+          className={BR.plate}
+        />
+        <rect x={39.5} y={10} width={1.6} height={11.5} className={BR.brass} />
+      </g>
+      <path d="M5 25 L10 19 H53 L58 25 V35 H5 Z" className={BR.plate} />
+      <path d="M10 19 H53 L56 22.5 H7 Z" className={BR.lit} />
+      <rect x={5} y={31.5} width={53} height={3.5} className={BR.shade} />
+      <rect x={5} y={27} width={53} height={2} className={BR.brass} />
+      <path d="M17 19 L21 10 H37 L41 19 Z" className={BR.plate} />
+      <path d="M21 10 H37 L38.5 13 H19.7 Z" className={BR.lit} />
+      <rect
+        x={23}
         y={14}
         width={8}
-        height={16}
-        rx={1}
-        transform="rotate(30 34 26)"
-        className={BODY}
+        height={1.5}
+        className={`${BR.glow} ${BARE}`}
       />
-      <rect x={20} y={27} width={6} height={3} className={VISOR} />
+      <path
+        d="M9 21.5 h7 v5 q0 3 -3.5 4.5 q-3.5 -1.5 -3.5 -4.5 z"
+        className={BR.brass}
+      />
+      <path
+        d="M12.5 21.5 v9.5"
+        strokeWidth={0.9}
+        className="stroke-[#5a1621]"
+      />
+      <Rivets
+        at={[
+          [20, 24],
+          [28, 24],
+          [36, 24],
+          [44, 24],
+          [52, 24],
+        ]}
+        className={BR.brassLit}
+      />
+    </Ink>
+  );
+}
+
+/* ================= Red Rattlers ================= */
+
+/** A light chicken-walker: reverse knees, chrome pistons, twin stacks. */
+function Scout() {
+  return (
+    <Ink ink={RR.ink}>
+      <Limb points="34,24 27,34 33,44" width={3} className="stroke-[#352c27]" />
+      <Limb
+        points="29,24 22,34 28,44"
+        width={3.4}
+        className="stroke-[#1d1815]"
+      />
+      <path d="M24 34 L30 25" strokeWidth={1} className="stroke-[#d3d8dc]" />
+      <path d="M25 47 L28 43 H32 L36 47 Z" className={RR.blackLit} />
+      <path d="M20 47 L23 43 H27 L31 47 Z" className={RR.black} />
+      <circle cx={22} cy={34} r={1.6} className={RR.chrome} />
+      <g transform="rotate(-14 22 12)">
+        <rect x={20} y={2} width={2.8} height={10} className={RR.chrome} />
+        <rect x={20} y={2} width={2.8} height={1.6} className={RR.chromeDark} />
+      </g>
+      <g transform="rotate(-8 26 12)">
+        <rect x={24.6} y={3.5} width={2.6} height={9} className={RR.chrome} />
+        <rect
+          x={24.6}
+          y={3.5}
+          width={2.6}
+          height={1.6}
+          className={RR.chromeDark}
+        />
+      </g>
+      <path
+        d="M18.6 2 q1 -2.6 2.2 -0.2 q0.6 -1.6 1.2 0.4 z"
+        className={`${RR.flame} ${BARE}`}
+      />
+      <path d="M17 19 L23 11 H39 L48 16 L46 24 H21 Z" className={RR.rust} />
+      <path d="M23 11 H39 L43 13.4 H21.2 Z" className={RR.rustLit} />
+      <path d="M17 19 L21 24 H46 L46.8 21.5 H19 Z" className={RR.rustDark} />
+      <path d="M27 11 H34 V16 H27 Z" className={RR.blackLit} />
+      <Rivets
+        at={[
+          [28.2, 12.2],
+          [32.8, 12.2],
+          [28.2, 14.8],
+          [32.8, 14.8],
+        ]}
+        className={RR.chrome}
+        r={0.5}
+      />
+      <Hazard x={22} y={18} w={12} h={2.2} />
+      <path
+        d="M39 13.4 L45.5 16.8 L40 17.5 Z"
+        className={`${RR.glow} ${BARE}`}
+      />
+      <rect x={42} y={21} width={16} height={2.4} className={RR.black} />
+      <rect x={56} y={20.3} width={3.4} height={3.8} className={RR.chrome} />
+    </Ink>
+  );
+}
+
+/** Long legs mid-stride with exposed pistons; a hot-rod body, big stacks. */
+function Strider() {
+  return (
+    <Ink ink={RR.ink}>
+      <g className={BARE}>
+        <path d="M2 37 H11" strokeWidth={1} className="stroke-[#ea580c]/60" />
+        <path d="M5 41 H13" strokeWidth={1} className="stroke-[#ea580c]/40" />
+      </g>
+      <Limb points="35,21 45,30 41,44" width={3} className="stroke-[#352c27]" />
+      <Limb
+        points="27,21 17,31 22,44"
+        width={3.4}
+        className="stroke-[#1d1815]"
+      />
+      <path
+        d="M37 22 L44 28.5"
+        strokeWidth={1.1}
+        className="stroke-[#d3d8dc]"
+      />
+      <path
+        d="M26 22.5 L18.5 30"
+        strokeWidth={1.1}
+        className="stroke-[#d3d8dc]"
+      />
+      <circle cx={45} cy={30} r={2.2} className={RR.chrome} />
+      <circle cx={17} cy={31} r={2.4} className={RR.chrome} />
+      <circle cx={17} cy={31} r={0.8} className={`${RR.black} ${BARE}`} />
+      <path d="M37 47 L40 43 H45 L49 47 Z" className={RR.blackLit} />
+      <path d="M17 47 L20 43 H25 L29 47 Z" className={RR.black} />
+      <g transform="rotate(-18 20 10)">
+        <rect x={17.5} y={0} width={3.2} height={11} className={RR.chrome} />
+        <rect
+          x={17.5}
+          y={0}
+          width={3.2}
+          height={1.8}
+          className={RR.chromeDark}
+        />
+      </g>
+      <g transform="rotate(-10 24 10)">
+        <rect x={22.4} y={1.5} width={3} height={10} className={RR.chrome} />
+        <rect
+          x={22.4}
+          y={1.5}
+          width={3}
+          height={1.8}
+          className={RR.chromeDark}
+        />
+      </g>
+      <path
+        d="M18 11 L24 7 H40 L47 12 V19 L41 23 H22 L18 18 Z"
+        className={RR.rust}
+      />
+      <path d="M24 7 H40 L43 9 H21 Z" className={RR.rustLit} />
+      <path d="M18 18 L22 23 H41 L44 21 H20 Z" className={RR.rustDark} />
+      <path d="M29 9 L37 9 L35 15 L27 15 Z" className={RR.blackLit} />
+      <Hazard x={20} y={16.5} w={14} h={2.2} />
+      <path
+        d="M40 9.5 L46 12.5 L40.5 13.5 Z"
+        className={`${RR.glow} ${BARE}`}
+      />
+      <rect x={44} y={15} width={12} height={3.2} className={RR.black} />
+      <rect x={54} y={14.4} width={3.4} height={4.4} className={RR.chrome} />
+    </Ink>
+  );
+}
+
+/** A hunched brawler with a long chrome rail-lance and a striped power pack. */
+function Lancer() {
+  return (
+    <Ink ink={RR.ink}>
+      <Limb
+        points="27,26 22,36 27,44"
+        width={3.2}
+        className="stroke-[#352c27]"
+      />
+      <Limb
+        points="33,26 38,36 34,44"
+        width={3.6}
+        className="stroke-[#1d1815]"
+      />
+      <path d="M34 27 L37.5 35" strokeWidth={1} className="stroke-[#d3d8dc]" />
+      <path d="M23 47 L26 43 H30 L33 47 Z" className={RR.blackLit} />
+      <path d="M31 47 L34 43 H38 L42 47 Z" className={RR.black} />
+      <rect x={11} y={10} width={10} height={14} rx={1} className={RR.black} />
+      <Hazard x={11} y={12} w={10} h={2} />
+      <Hazard x={11} y={19} w={10} h={2} />
+      <g transform="rotate(-12 13 10)">
+        <rect x={12} y={1} width={2.6} height={9} className={RR.chrome} />
+      </g>
+      <path d="M20 13 L26 8 H37 L41 13 V27 H23 L20 22 Z" className={RR.rust} />
+      <path d="M26 8 H37 L39 10.5 H23.5 Z" className={RR.rustLit} />
+      <path d="M20 22 L23 27 H41 V24.5 H21.5 Z" className={RR.rustDark} />
+      <path d="M33 3 H40 L41.5 8.5 H32 Z" className={RR.black} />
+      <rect
+        x={36}
+        y={4.8}
+        width={4.5}
+        height={1.4}
+        className={`${RR.glow} ${BARE}`}
+      />
+      <rect x={29} y={15} width={33} height={3.2} className={RR.chrome} />
+      <rect x={29} y={18.2} width={26} height={2} className={RR.black} />
+      {[37, 43, 49].map((x) => (
+        <rect
+          key={x}
+          x={x}
+          y={13.6}
+          width={1.8}
+          height={7}
+          className={RR.rustLit}
+        />
+      ))}
+      <path d="M62 15 L64 16.6 L62 18.2 Z" className={RR.chromeDark} />
+      <circle cx={31} cy={19} r={3} className={RR.rustDark} />
+    </Ink>
+  );
+}
+
+/* ================= The Quiet ================= */
+
+/** Crouched and faceted on blade legs, a long thin needle gun. */
+function Stalker() {
+  return (
+    <>
+      <g
+        strokeWidth={1}
+        strokeLinecap="round"
+        className={`fill-none ${QT.line} opacity-30`}
+      >
+        <path d="M3 18 H11" strokeDasharray="2 2" />
+        <path d="M1 23 H10" strokeDasharray="3 2" />
+        <path d="M4 28 H12" strokeDasharray="2 3" />
+      </g>
+      <Ink ink={QT.ink}>
+        <path
+          d="M21 24 L15 35 L20 47 H17.5 L12 35 L18 23 Z"
+          className={QT.dark}
+        />
+        <path
+          d="M30 25 L35 35 L31 47 H29 L32 35 L27 26 Z"
+          className={QT.void}
+        />
+        <path
+          d="M39 23 L47 33 L43 47 H40.5 L43.5 34 L35 25 Z"
+          className={QT.dark}
+        />
+        <path
+          d="M12 20 L30 13 L46 15 L52 20 L44 26 L18 27 Z"
+          className={QT.body}
+        />
+        <path d="M30 13 L46 15 L41 19 L22 18.5 Z" className={QT.facet} />
+        <path d="M18 27 L44 26 L41 22.5 L20 23 Z" className={QT.dark} />
+        <path d="M46 15 L55 18.5 L52 20.5 Z" className={QT.facet} />
+        <path d="M44 21.5 L63 19.8 V20.8 L44 23.6 Z" className={QT.void} />
+      </Ink>
+      <path d="M21 21.2 L45 20" strokeWidth={0.7} className={QT.line} />
+      <circle cx={52} cy={18.6} r={0.9} className={QT.teal} />
     </>
   );
 }
 
-/** A Brawler's frame in a hooded cloak, a dim visor. */
+/** Tall and thin under a pointed cowl, armoured skirts hiding the joints. */
 function Shade() {
   return (
     <>
-      <rect x={22} y={32} width={7} height={12} className={BODY} />
-      <rect x={35} y={32} width={7} height={12} className={BODY} />
-      <rect x={19} y={43} width={12} height={4} rx={1} className={BODY} />
-      <rect x={33} y={43} width={12} height={4} rx={1} className={BODY} />
-      <path d="M32 3 L48 14 L50 34 H14 L16 14 Z" className={BODY} />
-      <rect x={28} y={13} width={10} height={2} className="fill-[#5eead4]" />
-      <rect x={48} y={20} width={12} height={3} className={BODY} />
+      <Ink ink={QT.ink}>
+        <path d="M26.5 31 L28.5 47 H25 L24 32 Z" className={QT.void} />
+        <path d="M35 31 L38.5 47 H35 L33 32 Z" className={QT.dark} />
+        <path d="M22.5 22 H41.5 L40 34 L32 36.5 L24 34 Z" className={QT.dark} />
+        <path d="M32 22 V36.5 L24 34 L22.5 22 Z" className={QT.void} />
+        <path d="M24 9 L32 5 L40 9 L42 23 H22 Z" className={QT.body} />
+        <path d="M24 9 L32 5 V23 H22 Z" className={QT.facet} />
+        <path d="M40 9 L47.5 6 L45 17.5 L41 15.5 Z" className={QT.facet} />
+        <path d="M24 9 L16.5 6 L19 17.5 L23 15.5 Z" className={QT.dark} />
+        <path d="M27 9 L32 0 L37 9 L35.5 12.5 H28.5 Z" className={QT.void} />
+        <path d="M41 18.5 L61 16.8 V18 L41 20.8 Z" className={QT.void} />
+      </Ink>
+      <rect x={29} y={9.3} width={6} height={0.9} className={QT.teal} />
+      <path
+        d="M32 13.5 V35.5"
+        strokeWidth={0.6}
+        className={`${QT.line} opacity-70`}
+      />
     </>
   );
 }
 
-/** A light post on legs with a long thin rifle. */
+/** Scanlines across the Stalker's hull, each [y, from, to]. */
+const HOLO_SCAN: readonly (readonly [number, number, number])[] = [
+  [15, 25, 46],
+  [17, 20, 48],
+  [19, 15, 50],
+  [21, 13.5, 50],
+  [23, 15, 47],
+  [25, 17, 44],
+];
+
+/**
+ * A Holo Decoy: a Stalker that isn't there. Its shape in teal scanlines
+ * with a ghost split off it, thrown up by a little emitter on the ground.
+ */
+function Decoy() {
+  const hull = "M12 20 L30 13 L46 15 L52 20 L44 26 L18 27 Z";
+  return (
+    <>
+      <path d="M28 45.5 H36 L50 14 H14 Z" className="fill-[#5eead4]/[.06]" />
+      <g className="hp-holo">
+        <path
+          d={hull}
+          transform="translate(-2 0.6)"
+          strokeWidth={0.6}
+          className="fill-none stroke-[#5eead4]/30"
+        />
+        <path d={hull} className="fill-[#2dd4bf]/[.14]" />
+        <g strokeWidth={0.55} className="stroke-[#5eead4]/60">
+          {HOLO_SCAN.map(([y, from, to]) => (
+            <path key={y} d={`M${from} ${y} H${to}`} />
+          ))}
+        </g>
+        <g
+          strokeWidth={0.9}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          className="fill-none stroke-[#5eead4]"
+        >
+          <path d={hull} />
+          <path d="M46 15 L55 18.5 L52 20.5" />
+          <path
+            d="M21 25 L15 35 L19 44 M30 26 L34 35 L30 44 M39 24 L46 33 L42 44"
+            strokeDasharray="2.2 1.6"
+          />
+          <path d="M48 21.5 L62 20" strokeDasharray="3 1.6" />
+        </g>
+      </g>
+      <Ink ink={QT.ink}>
+        <path d="M26 47 L28 44 H36 L38 47 Z" className={QT.dark} />
+      </Ink>
+      <rect x={29.5} y={43.6} width={5} height={0.9} className={QT.teal} />
+    </>
+  );
+}
+
+/* ================= Overwatch ================= */
+
+/** A slim walker under a big dish: an antenna mast, a lens cluster. */
+function Spotter() {
+  return (
+    <>
+      <g
+        strokeWidth={1.1}
+        strokeLinecap="round"
+        className="fill-none stroke-[#60a5fa]"
+      >
+        <path d="M50 8 q3.4 4 0 8" />
+        <path d="M54.5 5 q5.6 7 0 14" opacity={0.6} />
+      </g>
+      <Ink ink={OW.ink}>
+        <Limb
+          points="34,31 30,38 34,44"
+          width={2.4}
+          className="stroke-[#3a4757]"
+        />
+        <Limb
+          points="27,31 23,38 27,44"
+          width={2.6}
+          className="stroke-[#1f2935]"
+        />
+        <path d="M30 47 L32 44 H37 L39 47 Z" className={OW.dark} />
+        <path d="M22 47 L24 44 H29 L31 47 Z" className={OW.joint} />
+        <rect x={27.5} y={11} width={2.6} height={12} className={OW.dark} />
+        <path d="M18 22 H40 Q44 22 44 26 V31 H18 Z" className={OW.panel} />
+        <path d="M18 22 H40 Q42.5 22 43.4 24 H18 Z" className={OW.lit} />
+        <rect x={18} y={29} width={26} height={2} className={OW.shade} />
+        <rect
+          x={18}
+          y={26.4}
+          width={20}
+          height={1.4}
+          className={`${OW.blue} ${BARE}`}
+        />
+        <circle cx={41} cy={26.5} r={3.2} className={OW.lens} />
+        <circle cx={41} cy={26.5} r={1.4} className={`${OW.amber} ${BARE}`} />
+        <circle cx={37} cy={24.6} r={1.3} className={OW.lens} />
+        <g transform="rotate(-24 27 9)">
+          <ellipse cx={27} cy={9} rx={12} ry={4.4} className={OW.panel} />
+          <ellipse cx={27} cy={8} rx={10} ry={2.8} className={OW.shade} />
+          <path d="M27 8 V2" strokeWidth={0.8} className="stroke-[#3a4757]" />
+        </g>
+        <circle cx={29.4} cy={1.8} r={1.2} className={OW.amber} />
+        <path d="M31 12 L40 3" strokeWidth={0.9} className="stroke-[#3a4757]" />
+      </Ink>
+      <circle cx={40} cy={3} r={1} className={OW.amber} />
+    </>
+  );
+}
+
+interface DroneProps {
+  x: number;
+  y: number;
+}
+
+/** A small quad drone, its light blue. */
+function Drone({ x, y }: DroneProps) {
+  return (
+    <g>
+      <rect
+        x={x - 5}
+        y={y - 1.6}
+        width={3.4}
+        height={0.9}
+        className={OW.dark}
+      />
+      <rect
+        x={x + 1.6}
+        y={y - 1.6}
+        width={3.4}
+        height={0.9}
+        className={OW.dark}
+      />
+      <rect
+        x={x - 3.4}
+        y={y - 0.8}
+        width={6.8}
+        height={2.6}
+        rx={1}
+        className={OW.panel}
+      />
+      <circle
+        cx={x + 2}
+        cy={y + 0.5}
+        r={0.7}
+        className={`${OW.blue} ${BARE}`}
+      />
+    </g>
+  );
+}
+
+/** A boxy hangar walker, its bay door lit, three drones away ahead. */
+function DroneBay() {
+  return (
+    <>
+      <path
+        d="M39 26 Q46 20 49 12 M39 30 Q50 26 58 21 M40 32 Q45 31 49 30"
+        strokeWidth={0.7}
+        strokeDasharray="1.5 1.8"
+        className="fill-none stroke-[#60a5fa]/60"
+      />
+      <Ink ink={OW.ink}>
+        {[7, 15, 26, 34].map((x, i) => (
+          <g key={x}>
+            <rect
+              x={x}
+              y={36}
+              width={4}
+              height={8}
+              className={i % 2 ? OW.dark : OW.joint}
+            />
+            <path
+              d={`M${x - 1.5} 47 L${x - 0.5} 43.5 H${x + 4.5} L${x + 5.5} 47 Z`}
+              className={OW.dark}
+            />
+          </g>
+        ))}
+        <path d="M3 24 L9 16 H35 L41 23 V37 H3 Z" className={OW.panel} />
+        <path d="M9 16 H35 L38 19.5 H6.4 Z" className={OW.lit} />
+        <rect x={3} y={33.5} width={38} height={3.5} className={OW.shade} />
+        <rect x={30} y={23.5} width={9.5} height={10} className={OW.lens} />
+        <rect
+          x={31.2}
+          y={25}
+          width={1.4}
+          height={7}
+          className={`${OW.blue} ${BARE}`}
+        />
+        <rect
+          x={5}
+          y={26}
+          width={22}
+          height={1.6}
+          className={`${OW.blue} ${BARE}`}
+        />
+        <path
+          d="M7 29.5 l2 1.5 l-2 1.5 M10 29.5 l2 1.5 l-2 1.5"
+          strokeWidth={0.8}
+          className="fill-none stroke-[#f59e0b]"
+        />
+        <rect x={14} y={9} width={1.4} height={7} className={OW.dark} />
+        <rect
+          x={19}
+          y={12.5}
+          width={7}
+          height={3.5}
+          rx={1}
+          className={OW.dark}
+        />
+        <Drone x={49} y={11} />
+        <Drone x={58} y={20} />
+        <Drone x={50} y={29} />
+      </Ink>
+      <circle cx={14.7} cy={8.6} r={1.1} className={OW.amber} />
+    </>
+  );
+}
+
+/** A light sentry post on legs: a tall mast, a lens head, a long rifle. */
 function Picket() {
   return (
     <>
-      <polyline points="28,28 24,37 28,45" strokeWidth={3} className={LEG} />
-      <polyline points="34,28 38,37 34,45" strokeWidth={3} className={LEG} />
-      <rect x={22} y={44} width={8} height={3} rx={1} className={BODY} />
-      <rect x={32} y={44} width={8} height={3} rx={1} className={BODY} />
-      <rect x={23} y={14} width={16} height={15} rx={2} className={BODY} />
-      <rect x={33} y={17} width={5} height={3} className={VISOR} />
-      <rect x={36} y={21} width={26} height={2} className={BODY} />
-      <rect x={26} y={6} width={2} height={9} className={BODY} />
+      <Ink ink={OW.ink}>
+        <Limb
+          points="34,29 37,37 34,44"
+          width={2.2}
+          className="stroke-[#3a4757]"
+        />
+        <Limb
+          points="28,29 25,37 28,44"
+          width={2.4}
+          className="stroke-[#1f2935]"
+        />
+        <path d="M31 47 L32.5 44 H37 L38.5 47 Z" className={OW.dark} />
+        <path d="M23 47 L24.5 44 H29 L30.5 47 Z" className={OW.joint} />
+        <rect x={25.6} y={1} width={1.4} height={11} className={OW.dark} />
+        <rect x={23.5} y={4} width={5.6} height={1} className={OW.dark} />
+        <path d="M23 15 H38 V29 H23 Z" className={OW.panel} />
+        <rect x={23} y={15} width={15} height={2.4} className={OW.lit} />
+        <rect x={23} y={26} width={15} height={3} className={OW.shade} />
+        <rect
+          x={23}
+          y={21}
+          width={15}
+          height={1.4}
+          className={`${OW.blue} ${BARE}`}
+        />
+        <rect x={25} y={9.5} width={12} height={6} rx={2} className={OW.dark} />
+        <circle cx={34.5} cy={12.5} r={2.2} className={OW.lens} />
+        <circle cx={34.5} cy={12.5} r={0.9} className={`${OW.amber} ${BARE}`} />
+        <rect x={36} y={21.6} width={27} height={1.6} className={OW.joint} />
+        <rect
+          x={40}
+          y={19.2}
+          width={8}
+          height={2.2}
+          rx={0.6}
+          className={OW.dark}
+        />
+        <rect x={34} y={20} width={5} height={5} className={OW.shade} />
+      </Ink>
+      <circle cx={26.3} cy={0.9} r={1} className={OW.amber} />
     </>
+  );
+}
+
+/* ================= Neutral ================= */
+
+/** A heavy frame with big fists: plain gunmetal, the line's bruiser. */
+function Brawler() {
+  return (
+    <Ink ink={NT.ink}>
+      <rect x={22} y={30} width={7} height={13} className={NT.dark} />
+      <rect x={35} y={30} width={7} height={13} className={NT.dark} />
+      <rect x={21} y={33} width={9} height={4} rx={1} className={NT.mid} />
+      <rect x={34} y={33} width={9} height={4} rx={1} className={NT.mid} />
+      <path d="M18 47 V44 Q18 42 21 42 H29 L31 47 Z" className={NT.mid} />
+      <path d="M33 47 V44 Q33 42 36 42 H44 L46 47 Z" className={NT.mid} />
+      <path d="M17 12 L21 7 H43 L47 12 V31 H17 Z" className={NT.mid} />
+      <path d="M21 7 H43 L45.4 10 H18.6 Z" className={NT.lit} />
+      <rect x={17} y={12} width={4} height={19} className={NT.dark} />
+      <g strokeWidth={0.9} className="stroke-[#20272e]">
+        <path d="M27 20 H37 M27 23 H37 M27 26 H37" />
+      </g>
+      <path d="M26 3 H38 L39 8 H25 Z" className={NT.dark} />
+      <rect
+        x={28}
+        y={4.6}
+        width={8}
+        height={1.5}
+        className={`${NT.visor} ${BARE}`}
+      />
+      <rect x={6} y={9} width={12} height={12} rx={3} className={NT.lit} />
+      <rect x={46} y={9} width={12} height={12} rx={3} className={NT.mid} />
+      <rect x={7} y={20} width={9} height={10} className={NT.dark} />
+      <rect x={48} y={20} width={9} height={10} className={NT.dark} />
+      <rect x={5} y={29} width={13} height={10} rx={2} className={NT.mid} />
+      <rect x={46} y={29} width={13} height={10} rx={2} className={NT.lit} />
+      <path
+        d="M5 33 H18 M46 33 H59"
+        strokeWidth={0.8}
+        className="stroke-[#20272e]"
+      />
+    </Ink>
+  );
+}
+
+/** A plain foot soldier of a mech with a rifle: cheap and everywhere. */
+function Militia() {
+  return (
+    <Ink ink={NT.ink}>
+      <rect x={24} y={30} width={6} height={13} className={NT.dark} />
+      <rect x={34} y={30} width={6} height={13} className={NT.joint} />
+      <path d="M21 47 V44.5 Q21 43 23 43 H30 L32 47 Z" className={NT.mid} />
+      <path d="M32 47 V44.5 Q32 43 34 43 H41 L43 47 Z" className={NT.dark} />
+      <path
+        d="M21 16 Q21 14 23 14 H41 Q43 14 43 16 V31 H21 Z"
+        className={NT.mid}
+      />
+      <rect x={21} y={14} width={22} height={3} rx={1.5} className={NT.lit} />
+      <rect x={21} y={17} width={3.5} height={14} className={NT.dark} />
+      <rect x={27} y={8} width={10} height={7} rx={1.2} className={NT.dark} />
+      <rect
+        x={31}
+        y={10}
+        width={5.4}
+        height={1.6}
+        className={`${NT.visor} ${BARE}`}
+      />
+      <rect x={38} y={20} width={21} height={2.6} className={NT.joint} />
+      <rect x={45} y={22.6} width={3} height={4.4} className={NT.joint} />
+      <rect x={35} y={18} width={6.5} height={7} rx={1} className={NT.lit} />
+    </Ink>
   );
 }
 
@@ -305,11 +1000,12 @@ const ART: Record<UnitId, () => React.JSX.Element> = {
   picket: Picket,
 };
 
-/** A flat mech silhouette in profile, facing right. */
+/** A mech in its faction's look, in profile, facing right. */
 export default function MechArt({ unit, className = "" }: MechArtProps) {
   const Art = ART[unit];
   return (
     <svg viewBox="0 0 64 48" aria-hidden="true" className={className}>
+      <ellipse cx={32} cy={46.8} rx={23} ry={1.4} className="fill-black/45" />
       <Art />
     </svg>
   );
