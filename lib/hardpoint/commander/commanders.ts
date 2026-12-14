@@ -1,9 +1,18 @@
-import type { CardId } from "../battle/types";
-import { copies } from "../deck/presets";
+import type { CardId, FactionId } from "../battle/types";
+import { STARTER_BY_FACTION } from "../deck/presets";
 
 /** Who a commander is, for their portrait and their lines (0.8.0). */
 export type CommanderId =
-  "brix" | "okoro" | "rook" | "harrow" | "varga" | "kessra";
+  | "brix"
+  | "okoro"
+  | "rook"
+  | "harrow"
+  | "varga"
+  | "kessra"
+  | "vane"
+  | "rattle"
+  | "wren"
+  | "pell";
 
 /** A computer commander you can pick to fight (0.12.0). */
 export interface Commander {
@@ -14,133 +23,187 @@ export interface Commander {
   title: string;
   /** What they say before the fight. */
   taunt: string;
+  /** Whose side they fight for (0.14.0): their deck's pool and trait. */
+  faction: FactionId;
   /** Their deck: legal by the deck rules, like yours. */
   deck: readonly CardId[];
+  /**
+   * How much they misjudge (0.14.0): each move's worth is blurred by up to
+   * this much (lib/hardpoint/battle/ai.ts `Sharpness`). 0 plays as well as
+   * the AI can. Decks are nearly fixed by faction now, so this is what
+   * orders the ladder.
+   */
+  noise: number;
+  /**
+   * Their Walker's hull (0.14.0): below 20 for the first commanders, a
+   * handicap you can see on their hull bar. Never a hidden edge.
+   */
+  walkerHull: number;
   /** The toughest of them (Kessra): a bigger entrance and a bigger blast. */
   isBoss: boolean;
+  /** One of the four faction leaders (Practice only, 0.14.0). */
+  isLeader: boolean;
+}
+
+/** A starter deck with one card fewer of `drop` and one more of `add`. */
+function swapped(faction: FactionId, drop: CardId, add: CardId): CardId[] {
+  const cards = [...STARTER_BY_FACTION[faction].cards];
+  cards.splice(cards.indexOf(drop), 1);
+  return [...cards, add];
 }
 
 /**
- * The six commanders, easiest first. Since 0.12.0 every commander plays a
- * legal 15-card deck of two doctrines, and every Walker has the same 20
- * hull: they differ by how good their deck is. Tuned with the doctrine
- * matrix sim (lib/hardpoint/deck/__tests__/matrix.test.ts): a preset deck
- * in the AI's hands beats Brix most and Kessra least.
+ * The six commanders of the ranked ladder, easiest first. Since 0.14.0
+ * each is a lieutenant of a faction and plays a legal deck of it. Decks of
+ * one faction differ by a card at most, so they differ by how sharply they
+ * play (`noise`) and, for the first ones, a smaller Walker anyone can see;
+ * Kessra carries a second Artillery. Tuned with the faction matrix sim
+ * (lib/hardpoint/deck/__tests__/matrix.test.ts): the starters in the AI's
+ * hands beat Brix most and Kessra least.
  */
 export const COMMANDERS: readonly Commander[] = [
   {
     id: "brix",
     name: "Sergeant Brix",
-    title: "Scrapyard patrol",
+    title: "Red Rattlers scrap crew",
     taunt: "Bolts and bad luck. Let's go.",
-    // Neutral and Assault scrap, padded out with fakes.
-    deck: [
-      ...copies(2, "scout"),
-      ...copies(2, "strider"),
-      ...copies(1, "lancer"),
-      ...copies(2, "brawler"),
-      ...copies(2, "fieldRepair"),
-      ...copies(2, "decoy"),
-      ...copies(2, "scan"),
-      ...copies(2, "overcharge"),
-    ],
+    faction: "rattlers",
+    deck: STARTER_BY_FACTION.rattlers.cards,
+    noise: 3,
+    walkerHull: 14,
     isBoss: false,
+    isLeader: false,
   },
   {
     id: "okoro",
     name: "Captain Okoro",
     title: "Smoke and mirrors",
     taunt: "Half my mechs aren't real. The rest you'll never see.",
-    // Shadow tricks.
-    deck: [
-      ...copies(2, "decoy"),
-      ...copies(2, "stalker"),
-      ...copies(2, "scan"),
-      ...copies(2, "emp"),
-      ...copies(2, "scout"),
-      ...copies(2, "overcharge"),
-      ...copies(2, "brawler"),
-      ...copies(1, "fieldRepair"),
-    ],
+    faction: "quiet",
+    deck: STARTER_BY_FACTION.quiet.cards,
+    noise: 3,
+    walkerHull: 15,
     isBoss: false,
+    isLeader: false,
   },
   {
     id: "rook",
     name: "Major Rook",
     title: "The iron line",
     taunt: "Nothing gets past my front row.",
-    // Front-row muscle, Spotters and Barrages behind it.
-    deck: [
-      ...copies(2, "brawler"),
-      ...copies(2, "fieldRepair"),
-      ...copies(2, "spotter"),
-      ...copies(2, "barrage"),
-      ...copies(2, "scout"),
-      ...copies(2, "strider"),
-      ...copies(2, "lancer"),
-      ...copies(1, "overcharge"),
-    ],
+    faction: "brass",
+    deck: STARTER_BY_FACTION.brass.cards,
+    noise: 0.9,
+    walkerHull: 18,
     isBoss: false,
+    isLeader: false,
   },
   {
     id: "harrow",
     name: "Colonel Harrow",
     title: "Spot and strike",
     taunt: "My Spotters find it. My hunters finish it.",
-    // Shadow and Siege: find them, jam them, drone them.
-    deck: [
-      ...copies(2, "spotter"),
-      ...copies(2, "dronebay"),
-      ...copies(1, "barrage"),
-      ...copies(2, "stalker"),
-      ...copies(2, "scan"),
-      ...copies(2, "emp"),
-      ...copies(2, "brawler"),
-      ...copies(2, "fieldRepair"),
-    ],
+    faction: "overwatch",
+    deck: STARTER_BY_FACTION.overwatch.cards,
+    noise: 0.4,
+    walkerHull: 20,
     isBoss: false,
+    isLeader: false,
   },
   {
     id: "varga",
     name: "General Varga",
     title: "Guns and drones",
     taunt: "Show yourself once. My drones will do the rest.",
-    // Siege guns and drones, Assault to hold the front.
-    deck: [
-      ...copies(1, "artillery"),
-      ...copies(2, "dronebay"),
-      ...copies(2, "spotter"),
-      ...copies(2, "barrage"),
-      ...copies(2, "brawler"),
-      ...copies(2, "fieldRepair"),
-      ...copies(2, "scout"),
-      ...copies(2, "lancer"),
-    ],
+    faction: "overwatch",
+    deck: STARTER_BY_FACTION.overwatch.cards,
+    noise: 0,
+    walkerHull: 20,
     isBoss: false,
+    isLeader: false,
   },
   {
     id: "kessra",
     name: "Warlord Kessra",
     title: "The last fortress",
     taunt: "Many have come this far. None went further.",
-    // The strongest: Assault and Siege, no fillers.
-    deck: [
-      ...copies(2, "lancer"),
-      ...copies(2, "strider"),
-      ...copies(2, "artillery"),
-      ...copies(2, "dronebay"),
-      ...copies(2, "spotter"),
-      ...copies(1, "barrage"),
-      ...copies(2, "brawler"),
-      ...copies(2, "fieldRepair"),
-    ],
+    faction: "brass",
+    deck: swapped("brass", "flare", "artillery"),
+    noise: 1.5,
+    walkerHull: 20,
     isBoss: true,
+    isLeader: false,
   },
 ];
 
-export const COMMANDER_IDS: readonly CommanderId[] = COMMANDERS.map(
-  (c) => c.id
-);
+/**
+ * The four faction leaders (0.14.0): Practice opponents, and the face of
+ * your own faction on the menus and your Walker. They play their starter
+ * deck as sharply as the AI can.
+ */
+export const LEADERS: readonly Commander[] = [
+  {
+    id: "vane",
+    name: "Marshal Vane",
+    title: "Brass Legion",
+    taunt: "Ah, a challenger. How quaint.",
+    faction: "brass",
+    deck: STARTER_BY_FACTION.brass.cards,
+    noise: 0,
+    walkerHull: 20,
+    isBoss: false,
+    isLeader: true,
+  },
+  {
+    id: "rattle",
+    name: "Boss Rattle",
+    title: "Red Rattlers",
+    taunt: "Oh, you brought a PLAN? Cute. I brought eleven mechs.",
+    faction: "rattlers",
+    deck: STARTER_BY_FACTION.rattlers.cards,
+    noise: 0,
+    walkerHull: 20,
+    isBoss: false,
+    isLeader: true,
+  },
+  {
+    id: "wren",
+    name: "Wren",
+    title: "The Quiet",
+    taunt: "Oh, sorry. I've been here the whole time.",
+    faction: "quiet",
+    deck: STARTER_BY_FACTION.quiet.cards,
+    noise: 0,
+    walkerHull: 20,
+    isBoss: false,
+    isLeader: true,
+  },
+  {
+    id: "pell",
+    name: "Director Pell",
+    title: "Overwatch",
+    taunt: "I've watched four thousand of your turns.",
+    faction: "overwatch",
+    deck: STARTER_BY_FACTION.overwatch.cards,
+    noise: 0,
+    walkerHull: 20,
+    isBoss: false,
+    isLeader: true,
+  },
+];
+
+/** Every opponent: the ladder's commanders, then the leaders. */
+export const OPPONENTS: readonly Commander[] = [...COMMANDERS, ...LEADERS];
+
+/** Each faction's leader. */
+export function leaderOf(faction: FactionId): Commander {
+  const found = LEADERS.find((c) => c.faction === faction);
+  if (!found) throw new Error(`No leader for ${faction}`);
+  return found;
+}
+
+/** Every opponent's id, ladder first. */
+export const COMMANDER_IDS: readonly CommanderId[] = OPPONENTS.map((c) => c.id);
 
 /** Is `v` a commander's id? */
 export function isCommanderId(v: unknown): v is CommanderId {
@@ -151,17 +214,19 @@ export function isCommanderId(v: unknown): v is CommanderId {
 
 /** A commander by id. */
 export function commanderById(id: CommanderId): Commander {
-  const found = COMMANDERS.find((c) => c.id === id);
+  const found = OPPONENTS.find((c) => c.id === id);
   if (!found) throw new Error(`No commander ${id}`);
   return found;
 }
 
-/** The rank half of a commander's name ("Sergeant"). */
+/** The rank half of a commander's name ("Sergeant"; Wren has none). */
 export function rankOf(commander: Commander): string {
-  return commander.name.split(" ")[0] ?? "";
+  const parts = commander.name.split(" ");
+  return parts.length > 1 ? parts[0] : "";
 }
 
-/** The surname half of a commander's name ("Brix"). */
+/** The surname half of a commander's name ("Brix", "Wren"). */
 export function surnameOf(commander: Commander): string {
-  return commander.name.split(" ").slice(1).join(" ");
+  const parts = commander.name.split(" ");
+  return parts.length > 1 ? parts.slice(1).join(" ") : commander.name;
 }

@@ -2,7 +2,6 @@ import {
   LANES,
   ORDERS,
   ORDER_RULES,
-  RULES,
   SLOTS,
   UNITS,
   backOf,
@@ -16,9 +15,11 @@ import {
   valueOf,
 } from "./cards";
 import { isReady, viewActions } from "./engine";
+import { gunDamage, hasTrait, hitDamage, isHotStart } from "./factions";
 import type {
   Action,
   Card,
+  FactionId,
   Lane,
   Mech,
   OrderId,
@@ -61,10 +62,13 @@ interface Candidate {
 }
 
 /**
- * What a mech in the view could be: itself, or every unit of its cost
- * (each at full hull).
+ * What a mech in the view could be: itself, or every unit of its cost in
+ * its side's faction (public), each at full hull.
  */
-function candidates(mech: SeenMech): Candidate[] {
+function candidates(
+  mech: SeenMech,
+  faction: FactionId | null = null
+): Candidate[] {
   if (!isHidden(mech)) {
     return [
       {
@@ -76,7 +80,7 @@ function candidates(mech: SeenMech): Candidate[] {
       },
     ];
   }
-  return unitsCosting(mech.cost).map((unit) => ({
+  return unitsCosting(mech.cost, faction).map((unit) => ({
     unit,
     atk: UNITS[unit].atk,
     hull: UNITS[unit].hull,
@@ -98,15 +102,15 @@ export function predictAttack(
   const foe = view.sides[otherSide(view.me)];
   const attacker = from === "walker" ? null : me.board[from];
   if (attacker && isHidden(attacker)) return [];
-  // An Overcharge adds to the shot.
-  const damage = attacker ? attacker.atk + attacker.boost : RULES.gunDamage;
+  // An Overcharge adds to the shot; Watchtower to the gun.
+  const shot = attacker ? attacker.atk + attacker.boost : gunDamage(me.faction);
   if (target.kind === "walker") {
     return [
       {
         weight: 1,
         unit: null,
-        damage,
-        destroyed: damage >= foe.walker,
+        damage: shot,
+        destroyed: shot >= foe.walker,
         back: 0,
         attackerDestroyed: false,
       },
@@ -114,7 +118,9 @@ export function predictAttack(
   }
   const defender = foe.board[target.slot];
   if (!defender) return [];
-  const options = candidates(defender);
+  const options = candidates(defender, foe.faction);
+  // Dug In takes the edge off hits on their front row, and on ours.
+  const damage = hitDamage(foe.faction, target.slot, shot);
   // A jammed mech can't hit back (only a face-up mech can be jammed).
   const isJammed = !isHidden(defender) && defender.jammed;
   const attackerDef = attacker ? UNITS[attacker.unit] : null;
@@ -142,7 +148,7 @@ export function predictAttack(
       reachableSlots(def.pattern, laneOf(target.slot), after).includes(
         from as SlotIndex
       );
-    const back = answers ? c.atk : 0;
+    const back = answers ? hitDamage(me.faction, from as SlotIndex, c.atk) : 0;
     return {
       weight: 1 / options.length,
       unit: c.unit,
@@ -160,8 +166,8 @@ function worth(value: number, hull: number, maxHull: number): number {
 }
 
 /** Expected value of a mech that may be face-down. */
-function seenWorth(mech: SeenMech): number {
-  const options = candidates(mech);
+function seenWorth(mech: SeenMech, faction: FactionId | null): number {
+  const options = candidates(mech, faction);
   return (
     options.reduce((sum, c) => sum + worth(c.value, c.hull, c.maxHull), 0) /
     options.length
@@ -200,10 +206,15 @@ function droneBays(view: BattleView): number {
   );
 }
 
+/** What a reveal is worth against Fade: it lasts only till their turn ends. */
+const FADE_INFO = 0.6;
+
 function infoWorth(view: BattleView, cost: number): number {
+  const foe = view.sides[otherSide(view.me)];
   return (
     (INFO_BASE + INFO_PER_COST * cost) *
-    (1 + INFO_PER_BAY * Math.min(1, droneBays(view)))
+    (1 + INFO_PER_BAY * Math.min(1, droneBays(view))) *
+    (hasTrait(foe.faction, "fade") ? FADE_INFO : 1)
   );
 }
 
@@ -225,7 +236,7 @@ function scoreAttack(
   const defender = foe.board[target.slot];
   if (!defender) return -Infinity;
   // Outcomes come in the same order as the defender's candidates.
-  const options = candidates(defender);
+  const options = candidates(defender, foe.faction);
   let score = 0;
   outcomes.forEach((o, i) => {
     const c = options[i];
@@ -244,13 +255,15 @@ function scoreAttack(
     score += s * o.weight;
   });
   // A hit shows what a face-down card is (when it survives to be seen);
-  // showing yours costs a little (a Stalker never shows by firing).
+  // showing yours costs a little (a Stalker never shows by firing, and
+  // Fade hides it again).
   if (isHidden(defender)) score += infoWorth(view, defender.cost);
   if (
     attacker &&
     !isHidden(attacker) &&
     !attacker.revealed &&
-    !UNITS[attacker.unit].stealth
+    !UNITS[attacker.unit].stealth &&
+    !hasTrait(me.faction, "fade")
   ) {
     score -= 0.15;
   }
@@ -268,15 +281,16 @@ function incomingAt(
   slot: SlotIndex
 ): number {
   const foe = view.sides[otherSide(view.me)];
+  const mine = view.sides[view.me].faction;
   let incoming = 0;
   foe.board.forEach((mech, i) => {
     // A jammed mech can't fire on its next turn.
     if (!mech || (!isHidden(mech) && mech.jammed)) return;
-    const options = candidates(mech);
+    const options = candidates(mech, foe.faction);
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
-        incoming += c.atk / options.length;
+        incoming += hitDamage(mine, slot, c.atk) / options.length;
       }
     }
   });
@@ -301,7 +315,7 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
 
   // Guarding the back row.
   const behind = me.board[backOf(lane)];
-  if (front && behind) score += 0.25 * seenWorth(behind);
+  if (front && behind) score += 0.25 * seenWorth(behind, me.faction);
   if (!front && !me.board[frontOf(lane)]) score -= 0.3;
 
   // Row by role: reachers sit back, brawlers and fakes stand in front.
@@ -348,9 +362,47 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
     }
   }
 
+  // Hot Start: it may fire at once, so its best shot now counts too.
+  if (pattern && isHotStart(me.faction, me.hotStartUsed, def.cost)) {
+    score += HOT_SHOT * bestAttackFrom(view, unit, slot);
+  }
+
   // Not overfilling: keep room, don't dump everything.
   if (myCount >= 4) score -= 0.8 * (myCount - 3);
   return score;
+}
+
+/** Share of a Hot Start mech's best shot a deploy counts (it may not fire). */
+const HOT_SHOT = 0.8;
+
+/** The best shot a fresh `unit` at `slot` could take at once. */
+function bestAttackFrom(
+  view: BattleView,
+  unit: UnitId,
+  slot: SlotIndex
+): number {
+  const def = UNITS[unit];
+  const placed = {
+    uid: -1,
+    unit,
+    atk: def.atk,
+    maxHull: def.hull,
+    hull: def.hull,
+    revealed: false,
+    deployedThisTurn: false,
+    hasAttacked: false,
+    hasMoved: true,
+    jammed: false,
+    boost: 0,
+    hitThisTurn: false,
+  };
+  const me = view.sides[view.me];
+  const board = me.board.map((m, i) => (i === slot ? placed : m));
+  const after: BattleView = {
+    ...view,
+    sides: { ...view.sides, [view.me]: { ...me, board } },
+  };
+  return bestAttack(after, slot);
 }
 
 /** The best attack `from` could make now (0 when nothing is worth it). */
@@ -490,12 +542,13 @@ function scoreBarrage(view: BattleView, lane: Lane): number {
       if (foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE;
       continue;
     }
-    const options = candidates(m);
+    const options = candidates(m, foe.faction);
+    const dealt = hitDamage(foe.faction, slot, damage);
     for (const c of options) {
       const theirs = worth(c.value, c.hull, c.maxHull);
-      const destroyed = !UNITS[c.unit].pattern || c.hull <= damage;
+      const destroyed = !UNITS[c.unit].pattern || c.hull <= dealt;
       score +=
-        (destroyed ? theirs : (theirs * PARTIAL * damage) / c.maxHull) /
+        (destroyed ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) /
         options.length;
     }
     if (isHidden(m)) score += infoWorth(view, m.cost);
@@ -545,6 +598,17 @@ function scoreRepair(view: BattleView, target: OrderTarget): number {
   return score;
 }
 
+/**
+ * A Flare on their slot: what it names, or the chance an empty-looking
+ * slot hides a Stalker.
+ */
+function scoreFlare(view: BattleView, slot: SlotIndex): number {
+  const foe = view.sides[otherSide(view.me)];
+  const m = foe.board[slot];
+  if (m && isHidden(m)) return SPOTTER_INFO * infoWorth(view, m.cost);
+  return !m && foe.turnsTaken > 0 ? UNSEEN_CHANCE * PROBE : 0;
+}
+
 /** An Overcharge: how much better that mech's best shot gets. */
 function scoreOvercharge(view: BattleView, slot: SlotIndex): number {
   const boosted = withMech(view, "me", slot, {
@@ -575,6 +639,8 @@ function scoreOrder(
       return target.kind === "mech"
         ? scoreOvercharge(view, target.slot) - cost
         : 0;
+    case "flare":
+      return target.kind === "mech" ? scoreFlare(view, target.slot) - cost : 0;
   }
 }
 
@@ -603,14 +669,29 @@ export function scoreAction(view: BattleView, action: Action): number {
 }
 
 /**
- * The greedy commander: the best-scoring action, or `end` when nothing
- * scores above zero. Sees only `view`, so it can't cheat.
+ * How sharp a commander plays (0.14.0). `noise` blurs each action's score
+ * by up to that much either way, so a lower commander misjudges trades
+ * and wastes moves; `random` drives it (seeded, so a battle replays).
  */
-export function chooseAction(view: BattleView): Action {
+export interface Sharpness {
+  noise: number;
+  random: () => number;
+}
+
+/**
+ * The greedy commander: the best-scoring action, or `end` when nothing
+ * scores above zero. Sees only `view`, so it can't cheat; `sharpness`
+ * blurs its judgement (a perfectly sharp one when left out).
+ */
+export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
   let best: Action = { type: "end" };
   let bestScore = 0.05;
   for (const action of viewActions(view)) {
-    const score = scoreAction(view, action);
+    const blur =
+      sharpness && sharpness.noise > 0 && action.type !== "end"
+        ? (sharpness.random() * 2 - 1) * sharpness.noise
+        : 0;
+    const score = scoreAction(view, action) + blur;
     if (score > bestScore) {
       best = action;
       bestScore = score;

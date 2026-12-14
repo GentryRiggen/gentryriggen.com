@@ -5,7 +5,7 @@
  * reload says the same thing.
  */
 
-import { costOf } from "../battle/cards";
+import { UNITS, costOf } from "../battle/cards";
 import type { BattleEvent, BattleState, Side } from "../battle/types";
 import { COMMANDER_VOICES, TRIGGERS, type Trigger } from "./commanderLines";
 import type { Commander, CommanderId } from "./commanders";
@@ -104,7 +104,7 @@ export function triggersFor(
         else if (costOf(e.card.unit) >= BIG_ORDER) found.add("playerBigOrder");
         break;
       case "reveal":
-        if (e.side === THEM && e.unit === "stalker") {
+        if (e.side === THEM && UNITS[e.unit].stealth) {
           found.add("stalkerRevealed");
         }
         break;

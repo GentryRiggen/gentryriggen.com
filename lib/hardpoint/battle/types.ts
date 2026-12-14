@@ -15,22 +15,31 @@ export type UnitId =
   | "stalker"
   | "dronebay"
   | "spotter"
-  | "strider";
+  | "strider"
+  | "militia"
+  | "bulwark"
+  | "mortar"
+  | "shade"
+  | "picket";
 
 /**
  * One-shot tactic cards (0.9.0): played from the hand for power, they
  * resolve at once and go to the discard pile. No body, no upgrades.
  */
-export type OrderId = "scan" | "emp" | "fieldRepair" | "overcharge" | "barrage";
+export type OrderId =
+  "scan" | "emp" | "fieldRepair" | "overcharge" | "barrage" | "flare";
 
 /** Anything a deck can hold: a mech or an order. */
 export type CardId = UnitId | OrderId;
 
 /**
- * A card's doctrine (0.12.0): a deck may use at most two, and Neutral
- * cards don't count.
+ * The four factions (0.14.0, replacing doctrines). A deck is one faction's
+ * cards plus Neutral ones, and each side's faction gives it one trait.
  */
-export type Doctrine = "assault" | "shadow" | "siege" | "neutral";
+export type FactionId = "brass" | "rattlers" | "quiet" | "overwatch";
+
+/** Where a card belongs: one faction's pool, or the Neutral core. */
+export type CardFaction = FactionId | "neutral";
 
 /**
  * A slot on one side's 3x2 grid. Front row is 0..2, back row 3..5; the lane
@@ -75,12 +84,24 @@ export interface Mech {
   jammed: boolean;
   /** Overcharge (0.9.0): extra attack on its next shot this turn. */
   boost: number;
+  /**
+   * Hit during its owner's current turn (0.14.0): a Quiet mech that wasn't
+   * stays face-down for Fade. Cleared as its owner's turn starts.
+   */
+  hitThisTurn: boolean;
 }
 
 /** Six slots, `null` when empty. */
 export type Board = (Mech | null)[];
 
 export interface SideState {
+  /**
+   * Its faction (0.14.0), public to both sides: it names the trait this
+   * side plays with. Null for no trait (a battle begun before factions).
+   */
+  faction: FactionId | null;
+  /** Hot Start's free attack has been given this turn (Red Rattlers). */
+  hotStartUsed: boolean;
   walker: number;
   walkerMax: number;
   power: number;
@@ -179,6 +200,12 @@ export type BattleEvent =
    */
   | { type: "blocked"; side: Side; from: SlotIndex; lane: Lane }
   | { type: "destroy"; side: Side; slot: SlotIndex; unit: UnitId }
+  /**
+   * Fade (the Quiet, 0.14.0): `side`'s face-up mech at `slot` went
+   * face-down again as its turn ended. The opponent saw it face-up, so the
+   * event gives nothing away.
+   */
+  | { type: "fade"; side: Side; slot: SlotIndex; uid: number }
   | { type: "walkerHit"; side: Side; damage: number; hull: number }
   /**
    * `side` played an order, face-up for both sides. Its effects follow as

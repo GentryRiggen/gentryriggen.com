@@ -11,10 +11,11 @@
  *   lasts, is worth an extra star, below Colonel only.
  * - Warlord is the top: wins there count as Warlord victories (stars cap
  *   at 3 and still guard against a drop to General).
- * - Doctrines unlock as you climb; once unlocked they stay.
+ *
+ * Doctrines unlocked as you climbed until 0.14.0; every faction is open
+ * now.
  */
 
-import type { Doctrine } from "../battle/types";
 import type { CommanderId } from "../commander/commanders";
 import { NO_RECORD, type WinLoss, withResult } from "../match";
 
@@ -66,19 +67,6 @@ export const RANKED_RULES = {
   starsAfterDrop: 2,
 } as const;
 
-/**
- * The rank each doctrine unlocks at (Neutral is always open). A deck
- * needs two doctrines to reach 15 cards (one plus Neutral is 12 at most),
- * so a new player starts with two: Assault and Shadow. Siege waits for
- * Sergeant, the first floor above Recruit, so it never locks again.
- */
-export const DOCTRINE_UNLOCKS: Readonly<Record<Doctrine, number>> = {
-  assault: RANK.recruit,
-  shadow: RANK.recruit,
-  neutral: RANK.recruit,
-  siege: RANK.sergeant,
-};
-
 /** Your place on the ladder, as the save keeps it. */
 export interface RankedState {
   rank: number;
@@ -92,28 +80,10 @@ export interface RankedState {
   bestRank: number;
   /** Ranked battles won and lost. */
   record: WinLoss;
-  /** Doctrines open to your decks (Neutral always is). */
-  doctrines: Doctrine[];
 }
 
-/** The doctrines open at `rank`, Neutral left out, in unlock order. */
-export function doctrinesAt(rank: number): Doctrine[] {
-  return (["assault", "shadow", "siege"] as const).filter(
-    (d) => DOCTRINE_UNLOCKS[d] <= rank
-  );
-}
-
-/** Doctrines you have, with any `rank` opens added. */
-function withUnlocks(doctrines: readonly Doctrine[], rank: number): Doctrine[] {
-  const open = new Set([...doctrines, ...doctrinesAt(rank)]);
-  return (["assault", "shadow", "siege"] as const).filter((d) => open.has(d));
-}
-
-/** A ladder at `rank` with no stars, and the doctrines open there. */
-export function rankedAt(
-  rank: number,
-  doctrines: Doctrine[] = []
-): RankedState {
+/** A ladder at `rank` with no stars. */
+export function rankedAt(rank: number): RankedState {
   const at = clampRank(rank);
   return {
     rank: at,
@@ -122,11 +92,10 @@ export function rankedAt(
     warlordWins: 0,
     bestRank: at,
     record: { ...NO_RECORD },
-    doctrines: withUnlocks(doctrines, at),
   };
 }
 
-/** A new player: Recruit, Assault and Shadow. */
+/** A new player: Recruit. */
 export function newRanked(): RankedState {
   return rankedAt(RANK.recruit);
 }
@@ -153,19 +122,6 @@ export function floorOf(rank: number): number {
   return 0;
 }
 
-/** May a deck use this doctrine yet? */
-export function isDoctrineOpen(
-  doctrines: readonly Doctrine[],
-  doctrine: Doctrine
-): boolean {
-  return doctrine === "neutral" || doctrines.includes(doctrine);
-}
-
-/** "Unlocks at Sergeant", for a doctrine not yet open. */
-export function unlockLine(doctrine: Doctrine): string {
-  return `Unlocks at ${rankName(DOCTRINE_UNLOCKS[doctrine])}`;
-}
-
 /** What a finished ranked battle did, for the result card. */
 export interface RankOutcome {
   isWin: boolean;
@@ -181,8 +137,6 @@ export interface RankOutcome {
   isDemoted: boolean;
   /** Lost on 0 stars at a floor: nothing changed. */
   isHeldByFloor: boolean;
-  /** Doctrines this result opened. */
-  unlocked: Doctrine[];
 }
 
 /** One star up: promotes from a full rank (Warlord just caps). */
@@ -237,12 +191,7 @@ export function applyResult(before: RankedState, isWin: boolean): RankOutcome {
       record,
     };
   }
-  const doctrines = withUnlocks(before.doctrines, after.rank);
-  after = {
-    ...after,
-    bestRank: Math.max(before.bestRank, after.rank),
-    doctrines,
-  };
+  after = { ...after, bestRank: Math.max(before.bestRank, after.rank) };
   return {
     isWin,
     before,
@@ -253,7 +202,6 @@ export function applyResult(before: RankedState, isWin: boolean): RankOutcome {
     isPromoted: after.rank > before.rank,
     isDemoted: after.rank < before.rank,
     isHeldByFloor,
-    unlocked: doctrines.filter((d) => !before.doctrines.includes(d)),
   };
 }
 
@@ -280,8 +228,8 @@ export function isVeteran(history: RankHistory): boolean {
 }
 
 /**
- * Where a player who played before ranked starts, with every doctrine
- * open (a new player gets `newRanked`):
+ * Where a player who played before ranked starts (a new player gets
+ * `newRanked`):
  * - won a whole run: Captain (a floor);
  * - reached Kessra in a run, or beat her in a battle: Lieutenant;
  * - won anything at all: Private;
@@ -299,5 +247,5 @@ export function startingRanked(history: RankHistory): RankedState {
       : hasWon
         ? RANK.private
         : RANK.recruit;
-  return rankedAt(rank, ["assault", "shadow", "siege"]);
+  return rankedAt(rank);
 }

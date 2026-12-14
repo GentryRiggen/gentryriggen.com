@@ -1,14 +1,19 @@
 /**
- * The preset decks (0.12.0): they fill the deck slots for a new player,
- * so a battle is one tap away. Each is legal and has its own way to win;
- * players can edit them. Tuned with the doctrine matrix sim
- * (lib/hardpoint/deck/__tests__/matrix.test.ts).
+ * The preset decks (0.14.0): one starter per faction, each legal, each
+ * playing to its faction's trait. They fill a new player's deck slots, so
+ * a battle is one tap away, and the faction matrix sim
+ * (lib/hardpoint/deck/__tests__/matrix.test.ts) plays them against each
+ * other.
+ *
+ * A faction's pool is four cards of its own and four Neutral ones, so a
+ * 15-card deck holds two of each but one. Each starter picks that one.
  */
 
-import type { CardId } from "../battle/types";
+import type { CardId, FactionId } from "../battle/types";
 
 export interface DeckPreset {
   name: string;
+  faction: FactionId;
   cards: readonly CardId[];
 }
 
@@ -17,102 +22,93 @@ export function copies(count: number, id: CardId): CardId[] {
   return Array.from({ length: count }, () => id);
 }
 
-/**
- * Vanguard (0.13.0), the starter: Assault mechs with a little Shadow, the
- * two doctrines a new player has (Siege unlocks on the ranked ladder).
- */
-export const VANGUARD: DeckPreset = {
-  name: "Vanguard",
+/** Brass Legion: Bulwarks up front, Mortars and one Artillery behind. */
+export const IRON_LINE: DeckPreset = {
+  name: "Iron Line",
+  faction: "brass",
   cards: [
-    ...copies(2, "scout"),
-    ...copies(2, "strider"),
-    ...copies(2, "lancer"),
-    ...copies(2, "overcharge"),
-    ...copies(2, "brawler"),
-    ...copies(1, "fieldRepair"),
-    ...copies(2, "stalker"),
-    ...copies(1, "emp"),
-    ...copies(1, "scan"),
-  ],
-};
-
-/**
- * Blitz: cheap Assault mechs and Neutral muscle, with a little Siege (a
- * Spotter, one Artillery, two Barrages). Assault and Neutral alone stop at
- * 12 cards (six cards, two copies each), so every deck needs a second
- * doctrine. Two Spotters and one Barrage (before 0.13.3) left it under 45%
- * against Vanguard and Ghost Ops.
- */
-export const BLITZ: DeckPreset = {
-  name: "Blitz",
-  cards: [
-    ...copies(2, "scout"),
-    ...copies(2, "strider"),
-    ...copies(2, "lancer"),
-    ...copies(2, "overcharge"),
-    ...copies(2, "brawler"),
-    ...copies(1, "fieldRepair"),
-    ...copies(1, "spotter"),
-    ...copies(1, "artillery"),
+    ...copies(2, "bulwark"),
+    ...copies(2, "mortar"),
     ...copies(2, "barrage"),
-  ],
-};
-
-/**
- * Ghost Ops: the stealthy one (0.13.3). Unseen Stalkers, a fake, jams and
- * Scans lead; Lancers and Striders finish. It is weak against Siege decks
- * that see hidden mechs (Harrow and Varga beat it about two games in three).
- */
-export const GHOST_OPS: DeckPreset = {
-  name: "Ghost Ops",
-  cards: [
-    ...copies(2, "stalker"),
-    ...copies(1, "decoy"),
-    ...copies(2, "emp"),
-    ...copies(2, "scan"),
-    ...copies(2, "lancer"),
-    ...copies(2, "strider"),
-    ...copies(1, "overcharge"),
-    ...copies(2, "brawler"),
-    ...copies(1, "fieldRepair"),
-  ],
-};
-
-/**
- * Long Guns (0.13.3): one Artillery, a Drone Bay and two Barrages behind
- * Assault and Neutral mechs. Only one Spotter and no Scouts or Shadow, so
- * hidden mechs get at it: until 0.13.3 it ran Scans, EMPs and Decoys too,
- * and a Shadow-heavy deck won only a third of its games against it.
- */
-export const LONG_GUNS: DeckPreset = {
-  name: "Long Guns",
-  cards: [
     ...copies(1, "artillery"),
-    ...copies(1, "dronebay"),
-    ...copies(1, "spotter"),
-    ...copies(2, "barrage"),
-    ...copies(2, "lancer"),
-    ...copies(2, "strider"),
-    ...copies(2, "overcharge"),
+    ...copies(2, "militia"),
     ...copies(2, "brawler"),
     ...copies(2, "fieldRepair"),
+    ...copies(2, "flare"),
   ],
 };
 
-/** Every preset (the matrix sim plays them all). */
-export const PRESET_DECKS: readonly DeckPreset[] = [
-  VANGUARD,
-  BLITZ,
-  GHOST_OPS,
-  LONG_GUNS,
-];
+/** Red Rattlers: cheap mechs that hit the turn they land. */
+export const RATTLE_RUSH: DeckPreset = {
+  name: "Rattle Rush",
+  faction: "rattlers",
+  cards: [
+    ...copies(2, "scout"),
+    ...copies(2, "strider"),
+    ...copies(2, "lancer"),
+    ...copies(2, "overcharge"),
+    ...copies(2, "militia"),
+    ...copies(2, "brawler"),
+    ...copies(2, "fieldRepair"),
+    ...copies(1, "flare"),
+  ],
+};
+
+/** The Quiet: Stalkers and Shades nobody sees, fakes and jams. */
+export const STILL_WATER: DeckPreset = {
+  name: "Still Water",
+  faction: "quiet",
+  cards: [
+    ...copies(2, "stalker"),
+    ...copies(2, "shade"),
+    ...copies(2, "decoy"),
+    ...copies(2, "emp"),
+    ...copies(2, "militia"),
+    ...copies(2, "brawler"),
+    ...copies(2, "fieldRepair"),
+    ...copies(1, "flare"),
+  ],
+};
 
 /**
- * A new player's three deck slots, in order: two they can play from the
- * start, and Blitz, which waits for Siege.
+ * Overwatch: Spotters, Scans and Flares find them, drones and the gun
+ * finish. Two Flares and one Militia: with one Flare the Rattlers won
+ * only about a third of their games against it.
  */
+export const LONG_WATCH: DeckPreset = {
+  name: "Long Watch",
+  faction: "overwatch",
+  cards: [
+    ...copies(2, "picket"),
+    ...copies(2, "spotter"),
+    ...copies(2, "dronebay"),
+    ...copies(2, "scan"),
+    ...copies(1, "militia"),
+    ...copies(2, "brawler"),
+    ...copies(2, "fieldRepair"),
+    ...copies(2, "flare"),
+  ],
+};
+
+/** Every preset, in the factions' order (the matrix sim plays them all). */
+export const PRESET_DECKS: readonly DeckPreset[] = [
+  IRON_LINE,
+  RATTLE_RUSH,
+  STILL_WATER,
+  LONG_WATCH,
+];
+
+/** Each faction's starter. */
+export const STARTER_BY_FACTION: Readonly<Record<FactionId, DeckPreset>> = {
+  brass: IRON_LINE,
+  rattlers: RATTLE_RUSH,
+  quiet: STILL_WATER,
+  overwatch: LONG_WATCH,
+};
+
+/** A new player's three deck slots, in order. */
 export const STARTER_DECKS: readonly DeckPreset[] = [
-  VANGUARD,
-  GHOST_OPS,
-  BLITZ,
+  RATTLE_RUSH,
+  IRON_LINE,
+  STILL_WATER,
 ];
