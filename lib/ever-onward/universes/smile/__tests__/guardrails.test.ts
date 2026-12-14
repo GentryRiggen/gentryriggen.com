@@ -81,12 +81,20 @@ describe("Make Everyone Smile guardrails", () => {
 
   describe("styles", () => {
     const css = fs.readFileSync(path.join(ROOT, "app/globals.css"), "utf8");
+    // The block is fenced by a start and an end marker, so other games may
+    // add CSS before or after it without tripping this test.
     const marker = "/* ---- Make Everyone Smile";
-    const block = css.slice(css.indexOf(marker));
+    const endMarker = "/* ---- end of Make Everyone Smile";
+    const block = css.slice(css.indexOf(marker), css.indexOf(endMarker));
 
-    it("appends its CSS in one block at the very end of the file", () => {
+    it("keeps its CSS in one fenced block", () => {
       expect(css.indexOf(marker)).toBeGreaterThan(0);
       expect(css.indexOf(marker)).toBe(css.lastIndexOf(marker));
+      expect(css.indexOf(endMarker)).toBe(css.lastIndexOf(endMarker));
+      expect(css.indexOf(endMarker)).toBeGreaterThan(css.indexOf(marker));
+      expect(
+        css.slice(css.indexOf(endMarker)).match(/[.@ ]ms-[a-z]/)
+      ).toBeNull();
       expect(block.match(/@keyframes (?!ms-)/g)).toBeNull();
       expect(block.match(/\n\.(?!ms-)[a-z]/g)).toBeNull();
     });
