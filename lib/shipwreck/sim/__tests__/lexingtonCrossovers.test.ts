@@ -36,7 +36,9 @@ const HER_IN: Record<Exclude<WreckId, "lexington">, Outcome> = {
   lusitania: "floated",
   empress: "floated",
   fitzgerald: "floated",
-  carpathia: "sank",
+  // Her bulkheads to her hangar deck (as built, 1.62): the three torpedoes
+  // flood one space and her port wings, and she floats on.
+  carpathia: "floated",
   britannic: "floated",
   concordia: "floated",
   poseidon: "sank",

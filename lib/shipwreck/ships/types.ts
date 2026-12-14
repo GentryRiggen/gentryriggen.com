@@ -126,11 +126,13 @@ export interface Opening {
   /**
    * What made it, in an airstrike story (the Lexington's, `AirstrikeSpec`):
    * an aerial torpedo, a bomb (or a near miss's fragments), a blast of the
-   * gasoline vapour inside her, or the escort's torpedoes that scuttled
-   * her. Her What ifs leave openings out by it (`airstrikeRun`); a
-   * crossover moves it with the opening. Missing: the story's own damage.
+   * gasoline vapour inside her, the escort's torpedoes that scuttled her,
+   * or her crew flooding her magazines against the fire (her flood
+   * valves: hers alone, so a crossover leaves it out). Her What ifs leave
+   * openings out by it (`airstrikeRun`); a crossover moves it with the
+   * opening. Missing: the story's own damage.
    */
-  from?: "torpedo" | "bomb" | "blast" | "scuttle";
+  from?: "torpedo" | "bomb" | "blast" | "scuttle" | "flood";
 }
 
 /**
@@ -721,6 +723,10 @@ export interface ShipSpec {
     /** A named space: openings may name it (`Opening.compartmentId`), its
      *  water is in `SimFrame.boxWater`. */
     id?: string;
+    /** Drawn in her hull's colour in her picture (`ShipPicture`): a
+     *  carrier's hangar and island, plated and painted as her hull, so her
+     *  flat-topped shape reads. Missing: the superstructure's colour. */
+    pictureHull?: true;
     /** Its floor (m above the keel): a tier stacked on another box.
      *  Missing: the deck edge (`sheerZ`), as every earlier ship. */
     baseZ?: number;
@@ -750,6 +756,14 @@ export interface ShipSpec {
     rooms?: { wallsY: readonly number[]; doorM2: number };
   }[];
   compartments: readonly Compartment[]; // the 16 watertight compartments, aft to fwd
+  /**
+   * Her compartments as built, when her own story's are her own wreck's
+   * (the Lexington's bulkhead tops at her second deck, once her blasts
+   * had blown open the decks above): the same ids and bulkheads, used in
+   * every other story and in ram mode (`crossover`). Missing: her
+   * `compartments` everywhere.
+   */
+  compartmentsIntact?: readonly Compartment[];
   realNight: readonly Opening[]; // the iceberg damage
   girder: { hogMaxNm: number; sagMaxNm: number }; // hull girder strength
   scripted: readonly ScriptedEvent[]; // historical non-physics events (t seconds after collision)
@@ -776,6 +790,9 @@ export interface ShipSpec {
     topZ: number;
     dummy: boolean;
     falls?: false;
+    /** Its length fore and aft (m), for her picture only (the Lexington's
+     *  27 m slab). Missing: 5 m. */
+    lengthM?: number;
   }[];
   decks: { name: string; z: number }[]; // Boat, A, B, C, D, E, F, G, Orlop, Tank top (for lights by deck and the diagram)
   seaDepthM: number; // 3,800 for Titanic

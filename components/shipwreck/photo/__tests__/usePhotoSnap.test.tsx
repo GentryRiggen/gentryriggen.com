@@ -148,6 +148,24 @@ describe("usePhotoSnap", () => {
     expect(await album.count()).toBe(0);
   });
 
+  it("shows the photo but says so when the album can't keep it", async () => {
+    const add = jest
+      .spyOn(album, "add")
+      .mockRejectedValueOnce(new Error("quota"));
+    const { hook, frame, onSaved } = setup();
+    await act(async () => {
+      void hook.result.current.take();
+    });
+    await act(async () => frame());
+    const snap = hook.result.current.snap;
+    expect(snap?.status).toBe("ready");
+    if (snap?.status !== "ready") throw new Error("not ready");
+    expect(snap.notKept).toBe(true);
+    expect(snap.url).toBe("blob:snap");
+    expect(onSaved).not.toHaveBeenCalled();
+    add.mockRestore();
+  });
+
   it("says so when no frame comes", async () => {
     const { hook, fail } = setup();
     await act(async () => {

@@ -1020,3 +1020,34 @@ describe("Watch the movie", () => {
     expect(screen.queryByTestId("shipwreck-movie")).toBeNull();
   });
 });
+
+describe("My photos", () => {
+  const show = (photoCount: number | "failed") =>
+    render(
+      <TitleScreen
+        ship="titanic"
+        onShip={() => {}}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+        onPhotos={() => {}}
+        photoCount={photoCount}
+      />
+    );
+
+  it("is hidden with no photos and shows the count with some", () => {
+    show(0);
+    expect(screen.queryByTestId("shipwreck-photos-open")).toBeNull();
+    cleanup();
+    show(3);
+    expect(screen.getByTestId("shipwreck-photos-open")).toHaveAccessibleName(
+      "My photos: 3"
+    );
+  });
+
+  it("shows in its error state when the album can't be read", () => {
+    show("failed");
+    const button = screen.getByTestId("shipwreck-photos-open");
+    expect(button).toHaveAttribute("data-failed", "true");
+    expect(button).toHaveAccessibleName("My photos: can't open them");
+  });
+});

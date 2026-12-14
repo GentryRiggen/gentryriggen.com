@@ -9,7 +9,6 @@ import {
   CircleGeometry,
   Color,
   DynamicDrawUsage,
-  Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   InstancedMesh,
@@ -51,6 +50,7 @@ import {
 } from "./raidMath";
 import { shipToThreeInto, type V3 } from "./cameraMath";
 import { FIRE_GLSL } from "./FireAtPier";
+import { planeMeshGeometry } from "./planeMesh";
 import type { SceneRuntime } from "./runtime";
 
 /**
@@ -71,36 +71,13 @@ interface AirRaidProps {
   spec: ShipSpec;
 }
 
-/** A plain dark propeller plane (no markings): nose +x, wings along z. */
+/**
+ * A plain propeller plane with no markings (`planeShapes.ts` "raider":
+ * round body, engine cowl and propeller, wings with rounded tips, a long
+ * canopy, wheels up): nose +x, wings along z, centred on its body.
+ */
 export function planeGeometry(): BufferGeometry {
-  const parts: [number, number, number, number, number, number][] = [
-    // [cx, cy, cz, sx, sy, sz]
-    [0, 0, 0, 10, 1.3, 1.3], // fuselage
-    [0.8, -0.2, 0, 2.4, 0.22, 14.5], // wings
-    [-4.4, 0.25, 0, 1.3, 0.16, 5], // tailplane
-    [-4.5, 1.0, 0, 1.5, 1.8, 0.16], // fin
-    [1.5, 0.85, 0, 2.6, 0.6, 0.9], // canopy
-    [5.1, 0, 0, 0.25, 2.8, 0.25], // propeller blades (a blur)
-    [5.1, 0, 0, 0.25, 0.25, 2.8],
-  ];
-  const pos: number[] = [];
-  const nrm: number[] = [];
-  const idx: number[] = [];
-  for (const [cx, cy, cz, sx, sy, sz] of parts) {
-    const g = new BoxGeometry(sx, sy, sz);
-    g.translate(cx, cy, cz);
-    const base = pos.length / 3;
-    pos.push(...(g.getAttribute("position").array as Float32Array));
-    nrm.push(...(g.getAttribute("normal").array as Float32Array));
-    const gi = g.index!.array;
-    for (let i = 0; i < gi.length; i += 1) idx.push(base + gi[i]);
-    g.dispose();
-  }
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  geo.setAttribute("normal", new Float32BufferAttribute(nrm, 3));
-  geo.setIndex(idx);
-  return geo;
+  return planeMeshGeometry("raider", { airborne: true });
 }
 
 /** A billboard set: one instanced quad, `n` instances (FireAtPier's). */

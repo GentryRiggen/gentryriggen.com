@@ -173,35 +173,40 @@ describe("the Lexington's model", () => {
     expect(LEX_PLANE_TYPES.F4F.folds).toBe(false);
     expect(LEX_PLANE_TYPES.SBD.folds).toBe(false);
     const aftLift = LEX_LIFTS[1];
-    const painted = (r.boxes ?? []).filter(
-      (b) => b.color === LEX_PLANE_PAINT.top
+    // Each plane's top-coloured wings (`planeShapes.ts`), near it.
+    const wings = (r.prisms ?? []).filter(
+      (p) => p.color === LEX_PLANE_PAINT.top && p.depth === 0.2
     );
     for (const p of LEX_PLANES) {
       // Aft of the after lift, on the deck.
       expect(p.x).toBeLessThan(aftLift.x - aftLift.length / 2);
       expect(Math.abs(p.y)).toBeLessThan(LEX_FLIGHT_DECK.halfWidth);
-      const near = painted.filter(
-        (b) => Math.hypot(b.c[0] - p.x, b.c[1] - p.y) < 6
+      const near = wings.filter(
+        (w) => Math.hypot(w.o[0] - p.x, w.o[1] - p.y) < 4
       );
+      // How far each wing reaches out from the plane's centre line.
+      const reach = (w: (typeof near)[number]) =>
+        Math.max(...w.pts.map(([, b]) => Math.abs(w.o[1] + b * w.v[1] - p.y)));
       const span = LEX_PLANE_TYPES[p.kind].span;
-      const spread = near.some((b) => Math.abs(b.size[1] - span) < 1e-9);
+      const widest = Math.max(...near.map(reach));
       // Folded: two outer panels standing up either side.
-      const upright = near.filter(
-        (b) => b.size[2] > 4 && Math.abs(Math.abs(b.c[1] - p.y) - 3.3) < 0.1
-      );
+      const upright = near.filter((w) => Math.abs(w.v[2]) > 0.9);
       if (LEX_PLANE_TYPES[p.kind].folds) {
-        expect(spread).toBe(false);
+        expect(widest).toBeLessThan(span / 2 - 2);
         expect(upright).toHaveLength(2);
       } else {
-        expect(spread).toBe(true);
+        expect(widest).toBeGreaterThan(span / 2 - 0.4);
+        expect(widest).toBeLessThan(span / 2 + 0.2);
         expect(upright).toHaveLength(0);
       }
     }
-    // Her own planes carry the star with its red centre, 4 to a plane.
-    const reds = (r.prisms ?? []).filter(
+    // Her own planes carry the star with its red centre, 4 to a plane
+    // (two panels each), and four red stripes across each side of the
+    // rudder: decals, one panel each.
+    const reds = (r.panels ?? []).filter(
       (p) => p.color === LEX_PLANE_PAINT.red
     );
-    expect(reds).toHaveLength(LEX_PLANES.length * 4);
+    expect(reds).toHaveLength(LEX_PLANES.length * 16);
     for (const p of reds) expect(p.lod).toBe(2);
   });
 
@@ -218,7 +223,7 @@ describe("the Lexington's model", () => {
     expect(parts[2].lines.pos.length).toBeGreaterThan(0);
     expect(parts[1].lines.pos).toHaveLength(0);
     const marks = (lod: 0 | 1 | 2) =>
-      (r.prisms ?? []).filter(
+      (r.panels ?? []).filter(
         (p) =>
           (p.lod ?? 0) <= lod &&
           [LEX_PLANE_PAINT.white, LEX_PLANE_PAINT.red].includes(

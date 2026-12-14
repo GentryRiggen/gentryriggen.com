@@ -792,13 +792,13 @@ What the table shows:
   sisters, sinks the Storstad, the Fitzgerald, the Arizona, the
   Endurance, the Stockholm and the Vasa, rolls the Heritage keel up, and
   floats home with about 6,300 t in her crushed bow. As the target, at
-  16 knots, her watertight bulkheads end at her second deck, 2.9 m over
-  her waterline (her own story's choice, `ships/lexington.ts` R1: her
-  blasts blew open the decks above it). A bow that holes two of her
-  spaces floods over them, and she settles onto the 20 m floor from
-  every bow but the Storstad's and the Heritage's small holes. The
-  Endurance's and the Vasa's blows are under the threshold. Higher
-  bulkhead tops for ram mode alone would hold her up (a follow-up).
+  16 knots, her watertight bulkheads reach her hangar deck, about 7 m
+  over her waterline, as she was built (`compartmentsIntact`, 1.62: the
+  second-deck tops are her own story's, once her blasts had opened the
+  decks above). No bow's hole floods over them: she floats from every
+  bow (in 1.61, with second-deck tops, all but the Storstad's and the
+  Heritage's settled her onto the 20 m floor). The Endurance's and the
+  Vasa's blows are under the threshold.
 
 ## The scene (ram mode, R14–R17)
 

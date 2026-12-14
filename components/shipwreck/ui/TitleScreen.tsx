@@ -73,8 +73,9 @@ interface TitleScreenProps {
   onLineUp?: () => void;
   /** Opens the ship crash challenges (1.56). */
   onChallenges?: () => void;
-  /** "My photos" (1.59): shown once the album has a photo. */
-  photoCount?: number;
+  /** "My photos" (1.59): shown once the album has a photo, or "failed"
+   *  when it could not be read (shown, so the album can say why). */
+  photoCount?: number | "failed";
   onPhotos?: () => void;
   /** Opens the Captain's sticker book (1.60), and how many are earned. */
   onStickers?: () => void;
@@ -395,17 +396,31 @@ export default function TitleScreen({
               </span>
             </button>
           )}
-          {onPhotos && photoCount > 0 && (
-            // The album (1.59): only once there is a photo in it.
+          {onPhotos && (photoCount === "failed" || photoCount > 0) && (
+            // The album (1.59): only once there is a photo in it, or when
+            // it can't be read (the album then says so).
             <button
               type="button"
               data-testid="shipwreck-photos-open"
-              aria-label={`My photos: ${photoCount}`}
+              data-failed={photoCount === "failed" ? "true" : undefined}
+              aria-label={
+                photoCount === "failed"
+                  ? "My photos: can't open them"
+                  : `My photos: ${photoCount}`
+              }
               onClick={onPhotos}
               className={`pointer-events-auto inline-flex min-h-14 touch-manipulation items-center gap-2 rounded-full border border-white/20 bg-slate-900/80 px-5 text-lg font-semibold text-slate-100 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 short:min-h-11 short:text-base ${FOCUS}`}
             >
               <Icon name="camera" className="size-6" />
               My photos
+              {photoCount === "failed" && (
+                <span
+                  aria-hidden="true"
+                  className="rounded-full bg-amber-300 px-2 text-base font-bold text-slate-950"
+                >
+                  !
+                </span>
+              )}
             </button>
           )}
         </div>

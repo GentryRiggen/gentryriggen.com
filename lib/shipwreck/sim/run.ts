@@ -304,7 +304,8 @@ export function airstrikeRun<O extends RunOpening>(
   const keep = (o: RunOpening) => {
     if (isDeckOpening(o)) return true;
     if (o.from === "torpedo") return torpedoes;
-    if (o.from === "blast") return vapour;
+    // No vapour, no blasts, no fire: no magazines flooded against it.
+    if (o.from === "blast" || o.from === "flood") return vapour;
     if (o.from === "scuttle") return scuttled;
     return true;
   };

@@ -148,11 +148,12 @@ import type {
  *   Each `LEX_SCUTTLE_HOLE` (ours), through her side protection into her
  *   main spaces (a destroyer's warhead, bigger than the aerial torpedoes'
  *   her protection was built for: ours), at times and places ours (7:15,
- *   7:20 and 7:31 PM). She needs all three: after two she floats. She
- *   sinks about 21 minutes after the third, as her spaces fill over her
- *   second deck one by one; the hole's size (10–20 m²) moves that by
- *   about a minute, her bulkheads' tops (±0.5 m) by about two. A last big
- *   explosion as she goes (7:52 PM, scripted [SHR] [WDR]).
+ *   7:20 and 7:46 PM). Her magazines flooded against the fire (R6b,
+ *   `LEX_MAGAZINE_FLOOD`) leave her little to spare: two would sink her
+ *   too, the third only settles where. She sinks at 7:52 PM as her
+ *   spaces fill over her second deck one by one, bow first (sim README
+ *   "The Lexington's calibration"). A last big explosion as she goes
+ *   (7:52 PM, scripted [SHR] [WDR]).
  * - R7, her clock: `LEX_CLOCK_LAPSE` and lapse physics (the Andrea
  *   Doria's): ×1 through the attack, ×8 to just before 12:47, ×1 round the
  *   blast, ×8 through the afternoon, ×6 to the escort's torpedoes, ×2 for
@@ -249,12 +250,12 @@ const SPACES: readonly (readonly [
   ["fore-peak", "Fore peak", "peak", null, false],
 ];
 
-/** Her bulkheads' tops: the second deck (R1). */
-function topAt(x: number): number {
-  return lexDeckZ(LEX_DECK.second, x);
+/** Her bulkheads' tops in her own story: the second deck (R1). */
+function topAt(x: number, deck: number = LEX_DECK.second): number {
+  return lexDeckZ(deck, x);
 }
 
-function buildCompartments(): Compartment[] {
+function buildCompartments(deck: number = LEX_DECK.second): Compartment[] {
   const out: Compartment[] = [];
   let from = LEX_STERN_X;
   SPACES.forEach(([id, label, kind, toFrame, wings], i) => {
@@ -266,9 +267,9 @@ function buildCompartments(): Compartment[] {
       fromX: from,
       toX: to,
       aftBulkheadTopZ:
-        i === 0 ? round(lexingtonSheerZ(from), 0.01) : topAt(from),
+        i === 0 ? round(lexingtonSheerZ(from), 0.01) : topAt(from, deck),
       fwdBulkheadTopZ:
-        toFrame === null ? round(lexingtonSheerZ(to), 0.01) : topAt(to),
+        toFrame === null ? round(lexingtonSheerZ(to), 0.01) : topAt(to, deck),
     };
     if (!wings) out.push(base);
     else
@@ -298,6 +299,12 @@ function buildCompartments(): Compartment[] {
   return out;
 }
 const COMPARTMENTS = buildCompartments();
+/** Her spaces as built, for any story but her own and for ram mode: the
+ *  same bulkheads, their tops at the hangar deck, her main deck (R1's
+ *  range's top). The second deck is her own afternoon's, when her blasts
+ *  and fires had blown open the doors and hatches over it [WDR]; an
+ *  undamaged Lexington's decks above it still kept water apart. */
+const COMPARTMENTS_INTACT = buildCompartments(LEX_DECK.hangar);
 const compOf = (id: string) => COMPARTMENTS.find((c) => c.id === id)!;
 
 // ---------------------------------------------------------------------------
@@ -369,6 +376,9 @@ export const LEXINGTON_TIMES = {
   blast3: at(14, 42),
   /** A blast that blew out her side plating, 3:25 PM [WP]. */
   blast4: at(15, 25),
+  /** Her magazines flooded against the fire (ours: 4 PM; the report
+   *  gives no time) [WDR]. */
+  magazines: at(16, 0),
   /** Her last machinery abandoned, 4:30 PM [WDR]. */
   enginesStop: at(16, 30),
   /** Abandon ship, 5:07 PM [SHR]. */
@@ -498,12 +508,12 @@ const SCUTTLE: Opening[] = (
   [
     // Two on her port side, then one on her starboard side [WDR] (ours:
     // where and when; no source gives the times. The third's is chosen so
-    // she sinks near history's 7:52 PM: she takes about 21 minutes after
-    // it, so her sinking time follows from this choice, sim README "The
-    // Lexington's calibration").
+    // her last explosion, scripted at 7:52 PM, comes as she goes; two
+    // alone sink her at about the same time, sim README "The Lexington's
+    // calibration").
     ["motors", "port", at(19, 15)],
     ["boilers-aft", "port", at(19, 20)],
-    ["boilers-fwd", "starboard", at(19, 31)],
+    ["boilers-fwd", "starboard", at(19, 46)],
   ] as const
 ).map(([id, side, t]) => {
   const c = compOf(id);
@@ -514,6 +524,41 @@ const SCUTTLE: Opening[] = (
     side,
     t,
     from: "scuttle" as const,
+  };
+});
+
+/**
+ * Her magazines flooded against the fire (R6b): "It was reported that the
+ * after magazines had all been flooded. Efforts had been made to flood the
+ * forward magazines but it was not known whether these measures had been
+ * effective" [WDR], then a further attempt with hoses through the forward
+ * ammunition trunks [WDR]. Each is her flood valves letting the sea in
+ * near her bottom (ours: when, 4 PM, as the fire spread aft after the
+ * 3:25 blast; how much, the after ones 0.2 m² and the forward ones a
+ * quarter of that, 0.05 m², as the report doubted them; both still
+ * slowly filling at nightfall). The two areas are calibrated to the
+ * report's attitude before the escort fired, "nearly on an even keel
+ * with a small list to port and a small trim down by the head" [WDR]
+ * (the sim README, "The Lexington's calibration"). Hers alone
+ * (`from: "flood"`): no other ship in her story floods hers.
+ */
+export const LEX_MAGAZINE_FLOOD = { aftM2: 0.2, fwdM2: 0.05 } as const;
+const MAGAZINES: Opening[] = (
+  [
+    ["mags-aft", LEX_MAGAZINE_FLOOD.aftM2],
+    ["mags-fwd", LEX_MAGAZINE_FLOOD.fwdM2],
+  ] as const
+).map(([id, areaM2]) => {
+  const c = compOf(id);
+  return {
+    compartmentId: id,
+    areaM2,
+    zLow: 1.5,
+    zHigh: 2,
+    x: round((c.fromX + c.toX) / 2, 0.01),
+    side: "starboard" as const,
+    t: T.magazines,
+    from: "flood" as const,
   };
 });
 
@@ -579,6 +624,7 @@ export const LEXINGTON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     fromX: frameX(208),
     toX: frameX(4),
     topZ: LEX_DECK.flight,
+    pictureHull: true,
   },
   {
     id: "island",
@@ -587,11 +633,13 @@ export const LEXINGTON_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     baseZ: LEX_DECK.flight,
     topZ: round(LEX_DECK.flight + 12, 0.01),
     halfBreadthM: 2.5,
+    pictureHull: true,
   },
 ];
 
 /** Her one great funnel on her starboard side, frames about 98–118
- *  (ours, refs 04 and 08): about 24 m over her flight deck. Look only. */
+ *  (ours, refs 04 and 08): about 24 m over her flight deck, 27 m long (the
+ *  model's slab, `LEX_FUNNEL`). Look only. */
 const FUNNELS: ShipSpec["funnels"] = [
   {
     x: frameX(108),
@@ -599,6 +647,7 @@ const FUNNELS: ShipSpec["funnels"] = [
     topZ: round(LEX_DECK.flight + 24, 0.01),
     dummy: false,
     falls: false,
+    lengthM: 27,
   },
 ];
 
@@ -670,7 +719,8 @@ export const lexington: ShipSpec = {
   sheerRefDeck: "Hangar",
   superstructure: LEXINGTON_SUPERSTRUCTURE,
   compartments: COMPARTMENTS,
-  realNight: [...ATTACK, LEX_BLAST_HOLE, ...SCUTTLE],
+  compartmentsIntact: COMPARTMENTS_INTACT,
+  realNight: [...ATTACK, LEX_BLAST_HOLE, ...MAGAZINES, ...SCUTTLE],
   // A battlecruiser's girder, far stronger than she needed (ours): her
   // wreck's main section lies whole [PR].
   girder: { hogMaxNm: 40e9, sagMaxNm: 40e9 },

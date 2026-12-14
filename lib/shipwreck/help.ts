@@ -282,7 +282,7 @@ function torpedoHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The more water comes in, the lower she sits.`,
         ],
       };
@@ -344,7 +344,7 @@ function mineHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The more water comes in, the lower she sits.`,
         ],
       };
@@ -408,7 +408,7 @@ function rocksHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. A rock tore her left side open, and the sea filled her engine rooms first.`,
         ],
       };
@@ -479,7 +479,7 @@ function collisionHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${capital(rammerName(ship))}'s bow broke open her side, and the sea filled the rooms behind the holes in a few minutes.`,
         ],
       };
@@ -551,7 +551,7 @@ function storstadHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much river water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much river water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a big hole in her side, and water poured into the rooms behind it.`,
         ],
       };
@@ -622,7 +622,7 @@ function doriaHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a big hole in her side, and the sea poured into the rooms behind it.`,
         ],
       };
@@ -700,7 +700,7 @@ function riverHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much river water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much river water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. ${By}'s bow broke a hole in her side, and the river came into the rooms behind it.`,
         ],
       };
@@ -769,7 +769,7 @@ function harbourFireHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much water is inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much water is inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "The fireboats' water landed high up on her top decks. Water up high, lying on one side, makes a ship lean.",
         ],
       };
@@ -858,7 +858,7 @@ function fireHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much water is inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much water is inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "The firefighters' water landed high up on her top decks. Water up high, lying on one side, makes a ship lean.",
         ],
       };
@@ -941,7 +941,7 @@ function adriftHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "Nothing opened her hull: the fire was inside, in her engine room. No sea water came in.",
         ],
       };
@@ -1038,11 +1038,11 @@ function gustHelp(
         now: frame ? waterText(frame) : undefined,
         lines: own
           ? [
-              "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+              "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
               "Nothing broke her hull. When the wind leaned her far enough, the sea poured in through her open gunports: the square holes her cannons fired through.",
             ]
           : [
-              "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+              "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
               "Nothing breaks her hull here: only if the wind leaned her far enough could the sea come in.",
             ],
       };
@@ -1123,7 +1123,7 @@ function crushedHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           free
             ? "Here the ice never squeezes her, so her planks stay tight and no water comes in."
             : "The ice squeezed her until the gaps between her planks opened. The crew pumped day and night, but the water came in faster.",
@@ -1201,13 +1201,12 @@ const BOMB_TIME_LINE =
  * The airstrike's cards (the Lexington's day, or a ship in it; her R11):
  * the torpedoes' list and the oil moved across her, the blasts of fuel
  * vapour, her long afternoon, and her own fact cards, each from her
- * spec's Facts: Lady Lex [WP]; the first battle in which the carriers
- * never saw each other [WPcs]; begun as battlecruiser CC-1 and finished as
+ * spec's Facts: Lady Lex [WP]; begun as battlecruiser CC-1 and finished as
  * a carrier under the Washington Treaty [WP]; her generators lit Tacoma
  * from 17 December 1929 to 16 January 1930 [WP] [NS]; the shoes lined up
- * on her flight deck [DVIDS]; her captain the last to leave, his
- * executive officer just before him on his order [SHR]; Wags lowered to
- * a destroyer in a life jacket, and saved [DMN]. Planes, bombs and
+ * on her flight deck [DVIDS]; her captain the last to leave [SHR]; Wags
+ * saved [DMN] (her How to watch kept short: the carriers that never saw
+ * each other are her first caption's [WPcs]). Planes, bombs and
  * torpedoes in the attack; nobody hurt is ever told here (the parent
  * line says it once).
  */
@@ -1223,7 +1222,7 @@ function airstrikeHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           own
             ? "Her sides had a bulge of extra rooms, built to soak up a torpedo's blast. The torpedoes flooded some of them, but the walls inside held."
             : "The torpedoes let the sea into the rooms along her left side.",
@@ -1271,17 +1270,15 @@ function airstrikeHelp(
         title: "How to watch",
         lines: [
           own
-            ? 'On 8 May 1942, in the Coral Sea, planes hit the aircraft carrier Lexington with torpedoes and bombs. Her nickname was "Lady Lex". It was the first battle between aircraft carriers that never saw each other: only their planes met.'
+            ? 'On 8 May 1942, in the Coral Sea, planes hit the aircraft carrier Lexington, "Lady Lex", with torpedoes and bombs.'
             : `On 8 May 1942 planes hit the aircraft carrier Lexington in the Coral Sea. Here the ${ship.name} is in her place.`,
           ...(own
             ? [
-                "When it was time to leave her, everyone took off their shoes and lined them up in neat pairs on her flight deck. Then they climbed down ropes into the warm sea.",
-                "Her captain was the last to leave. Just before him went his second-in-command, because the captain told him to. The captain's dog, Wags, was lowered to a destroyer in a life jacket, and he was saved!",
+                "When it was time to leave her, everyone lined their shoes up on her flight deck and climbed down ropes into the sea. Her captain left last, and his dog Wags was saved too!",
               ]
             : []),
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
-          "Play and pause, and choose how fast time goes. At ×1 the attack is real time; her long afternoon runs faster, so try ×10 or ×30.",
-          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          "Her long afternoon runs faster than the attack: try ×10 or ×30. Drag the timeline, or tap an icon on it, to jump.",
           ...(PLACES_BY_SHIP[ship.id].length > 0
             ? [
                 `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
@@ -1312,7 +1309,7 @@ function bombHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "The blast tore her open low down at the front. It was a Sunday morning in harbour, so doors inside her were open, and the water spread from room to room.",
         ],
       };
@@ -1394,7 +1391,7 @@ function waveHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The wave smashed windows and doors, and the sea poured in through them.`,
         ],
       };
@@ -1462,7 +1459,7 @@ function giantWaveHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           own
             ? `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t. The wave hit her hard, but her doors and windows held, so the sea stayed outside.`
             : `${ship.name} weighs about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t.`,
@@ -1536,7 +1533,7 @@ function stormHelp(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much lake water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much lake water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           `${ship.name} weighed about ${(Math.round(ship.displacementT / 1000) * 1000).toLocaleString("en-US")} t with her cargo of iron ore pellets. Waves washed over her low deck, and water got in through her hatch covers, her broken vents and her tanks.`,
         ],
       };
@@ -1625,7 +1622,7 @@ export function helpFor(
         title: "Water aboard",
         now: frame ? waterText(frame) : undefined,
         lines: [
-          "How much sea water has come inside the ship, in tonnes. One tonne is about a bathtub and a half.",
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
           "Titanic weighed about 49,000 t. The more water comes in, the lower she sits.",
         ],
       };

@@ -71,17 +71,25 @@ export default function ShipPicture({
           y={Z(b.topZ)}
           width={(b.toX - b.fromX) * S}
           height={(b.topZ - spec.sheerZ((b.fromX + b.toX) / 2)) * S + 0.5}
-          className={colors ? undefined : "fill-slate-200"}
-          fill={colors?.upper}
+          // A carrier's hangar and island in her hull's colour, so her
+          // flat top reads.
+          className={
+            colors
+              ? undefined
+              : b.pictureHull
+                ? "fill-slate-400"
+                : "fill-slate-200"
+          }
+          fill={b.pictureHull ? colors?.hull : colors?.upper}
         />
       ))}
       {spec.funnels.map((f, i) => (
         <rect
           key={`f${i}`}
           data-funnel={i}
-          x={X(f.x - 2.5)}
+          x={X(f.x - (f.lengthM ?? 5) / 2)}
           y={Z(f.topZ)}
-          width={5 * S}
+          width={(f.lengthM ?? 5) * S}
           height={(f.topZ - f.baseZ) * S + 2}
           // Her own funnel paint in her livery (the Carpathia's 1918
           // grey), else buff.

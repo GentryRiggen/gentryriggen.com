@@ -950,6 +950,15 @@ export function captionText(
   ship: ShipSpec = titanic,
   ctx: CaptionContext = {}
 ): string | null {
+  // A sailing ship (the Vasa in another ship's story) has no steam to let
+  // off and no funnels to fall (the Carpathia's convoy still steams away).
+  if (
+    goesWord(ship) === "sailed" &&
+    (event.kind === "steam-start" ||
+      event.kind === "funnel-falls" ||
+      (event.kind === "steam-stop" && storyIdFor(ship) !== "carpathia"))
+  )
+    return null;
   if (ship.cause === "wave")
     return isGiantWave(ship)
       ? giantWaveCaption(event, ship, ctx)
@@ -1222,6 +1231,7 @@ function carpathiaCaption(
   // No hole at the first event: her first torpedo comes later.
   const lateHit = openings !== undefined && firstHitS(openings) > 0;
   const before = lateHit && (e.t ?? 0) < firstHitS(openings);
+  const sailed = goesWord(ship) === "sailed";
   const at = (t: number) =>
     (openings ?? [])
       .filter((o) => (o.t ?? 0) === t)
@@ -1233,7 +1243,7 @@ function carpathiaCaption(
   switch (e.kind) {
     case "collision":
       return lateHit
-        ? "A calm summer morning at sea. She steams along with her convoy."
+        ? `A calm summer morning at sea. She ${goesNow(ship)} along with her convoy.`
         : `A torpedo hits her ${side} side${where(0)}. Water rushes in.`;
     case "torpedo-hit": {
       const n = e.index ?? 2;
@@ -1249,11 +1259,14 @@ function carpathiaCaption(
       return `A ${ORDINAL[n] ?? "another"} torpedo hits her ${side} side${w}.`;
     }
     case "steam-start":
-      return before ? null : "Steam roars out of her funnel.";
+      // A sailing ship (the Vasa in her story) has no steam to let off.
+      return before || sailed ? null : "Steam roars out of her funnel.";
     case "steam-stop":
       return before
         ? null
-        : "The steam stops. Her convoy steams away fast, as ships in a convoy must.";
+        : sailed
+          ? "Her convoy steams away fast, as ships in a convoy must."
+          : "The steam stops. Her convoy steams away fast, as ships in a convoy must.";
     case "rocket":
       return first && !before
         ? "A rocket goes up, calling the patrol ships for help."
@@ -1278,7 +1291,9 @@ function carpathiaCaption(
       // Her lights went out with the engine room: one caption is enough.
       return null;
     case "lights-out":
-      return "Her engines stop, and the lights go out.";
+      return goesWord(ship) === "sailed"
+        ? "Her lanterns go out."
+        : "Her engines stop, and the lights go out.";
     case "breakup":
       return "The ship breaks in two.";
     case "bow-under":
@@ -1339,8 +1354,11 @@ function mineCaption(
       return "The sea reaches the bridge.";
     case "radio":
       // Her whistle at 9:00 AM (the ship's signal, index 0).
+      // A sailing ship (the Vasa in her story) has no engines or whistle.
       return e.index === 0
-        ? "Her engines stop. Two long blasts on her whistle."
+        ? goesWord(ship) === "sailed"
+          ? "Her crew take in her sails and ring her bell."
+          : "Her engines stop. Two long blasts on her whistle."
         : null;
     case "funnel-falls":
       return first ? "She leans over, and her funnels begin to fall." : null;
@@ -2879,7 +2897,9 @@ function adriftCaption(
   if (ship.fireNeverStarts) return calmCaption(e, she);
   switch (e.kind) {
     case "collision":
-      return "Early in the morning, a fuel pipe leaks in her back engine room, and an engine catches fire!";
+      return goesWord(ship) === "sailed"
+        ? "Early in the morning, a fire starts at the back of the ship!"
+        : "Early in the morning, a fuel pipe leaks in her back engine room, and an engine catches fire!";
     case "lights-out":
       return "Her power goes out. Only small emergency lights stay on.";
     case "sprinklers":
@@ -2938,7 +2958,7 @@ function crushedCaption(
     Partial<Pick<ShipSpec, "iceLetsGo" | "story">>
 ): string | null {
   const She = TheShip(ship);
-  if (ship.iceLetsGo) return leadCaption(e, She);
+  if (ship.iceLetsGo) return leadCaption(e, She, goesWord(ship) === "sailed");
   // Her own boats by name; a ship in her story lowers her own.
   const own = ship.id === "endurance";
   const boat =
@@ -3088,17 +3108,22 @@ function gustCaption(
  */
 function leadCaption(
   e: Pick<CaptionEvent, "kind">,
-  She: string
+  She: string,
+  sailed = false
 ): string | null {
   switch (e.kind) {
     case "collision":
       return `${She} is frozen fast in the pack ice of the Weddell Sea, near Antarctica. What if the ice let her go?`;
     case "lead-steam":
-      return "The crew light the fires and get up steam, just in case the ice opens.";
+      return sailed
+        ? "The crew get her sails ready, just in case the ice opens."
+        : "The crew light the fires and get up steam, just in case the ice opens.";
     case "lead-opens":
       return "Crack! A long lane of open water opens right in front of her.";
     case "lead-sails":
-      return "Full steam ahead! She pushes out along the lane, past the floes.";
+      return sailed
+        ? "Sails up! She pushes out along the lane, past the floes."
+        : "Full steam ahead! She pushes out along the lane, past the floes.";
     case "lead-open-water":
       return "Faster and faster! The lane leads all the way out to the open sea.";
     case "sheltered":

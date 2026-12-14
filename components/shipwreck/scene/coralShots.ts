@@ -190,11 +190,12 @@ export function coralView(shot: CoralShot, ctx: ShotContext): View {
         target: levelToThree(b, [-150, 0, 70]),
       };
     case "coral-abandon":
-      // Off her starboard side, low: the destroyers alongside, their boats
-      // and the life rafts on the water by her side.
+      // High off her starboard quarter, looking forward down the gap
+      // between her side and the destroyers alongside: the lines down her
+      // side, the life rafts and the boats on the water by her.
       return {
-        pos: levelToThree(b, [-130, -270, 58]),
-        target: levelToThree(b, [10, -30, 10]),
+        pos: levelToThree(b, [-250, -110, 95]),
+        target: levelToThree(b, [-10, -26, 0]),
       };
     case "coral-phelps":
       // High off her starboard quarter, across her to her port side: the

@@ -42,7 +42,13 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
   const boxed = host.superstructure.map((b, k) =>
     b.id ? b : { ...b, id: `box-${k + 1}` }
   );
-  const withBoxes: ShipSpec = { ...host, superstructure: boxed };
+  // Her spaces as built (the Lexington's bulkheads to her hangar deck):
+  // her own wreck's opened decks were her own story's.
+  const withBoxes: ShipSpec = {
+    ...host,
+    compartments: host.compartmentsIntact ?? host.compartments,
+    superstructure: boxed,
+  };
   const moveOpening = (o: Opening): Opening =>
     map.opening(o, withBoxes.superstructure);
 
@@ -52,13 +58,17 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
   for (const o of story.shoalOpenings ?? []) shoalMap.set(o, moveOpening(o));
   // A mine's hole goes into her main room there (a What if offers only
   // main rooms, and her real spot must be one: `mineOpenings`).
-  const realNight = story.realNight.map(
-    (o) =>
-      shoalMap.get(o) ??
-      (story.cause === "mine"
-        ? map.opening(o, withBoxes.superstructure, true)
-        : moveOpening(o))
-  );
+  // Her crew's flooding of her own magazines (the Lexington's flood
+  // valves) is hers: another ship's magazines are not there.
+  const realNight = story.realNight
+    .filter((o) => o.from !== "flood")
+    .map(
+      (o) =>
+        shoalMap.get(o) ??
+        (story.cause === "mine"
+          ? map.opening(o, withBoxes.superstructure, true)
+          : moveOpening(o))
+    );
 
   const spec: ShipSpec = {
     ...withBoxes,
