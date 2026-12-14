@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.19.1",
+    date: "2026-12-13",
+    title: "A new look",
+    highlights: [
+      "A new Hardpoint logo and home-screen icon: a heavy Command Walker in gunmetal with its visor lit, in an amber hex. To see the new icon, remove Hardpoint from your home screen and add it again",
+      "Brass mechs now have gunmetal lower hulls and feet under their red plate, so they don't read as one colour",
+      "Overwatch's card back is a blue and white sash over a grid, and its crest is a radar dish, not a target sight",
+      "Fixed: on a phone your Walker's bar says YOU on your leader's face, instead of a cut-off \"Y…\"",
+      "Fixed: what the commander says sits in its own space above the board, so it no longer covers their back row",
+      "Fixed: the strip that shows an order being played has bigger text and a shorter You or They tag",
+      "Fixed: if a save is damaged, each faction keeps its own rank (before, the rank could land on the wrong faction)",
+    ],
+  },
+  {
     version: "0.19.0",
     date: "2026-12-13",
     title: "Clearance",
