@@ -8,24 +8,35 @@ import type { Bubble } from "./useChatter";
 interface SpeechBubbleProps {
   commander: Commander;
   bubble: Bubble;
+  /**
+   * Where it hangs: a line sits in its own lane above the board (0.18.1),
+   * so it never hides a card; their card, opened on purpose, hangs over
+   * the board under the top bar.
+   */
+  position?: string;
 }
 
 /**
  * What the commander just said, hanging below their chip under the top
  * bar, so both Walkers' hull and the deck counts stay readable (until
  * 0.13.2 a line sat over the top bar and hid their Walker). A line is at
- * most two lines; their card (opened by tapping the chip) hangs in the
- * same place. Never takes a tap (pointer-events-none): the board
- * underneath still plays.
+ * most two lines and sits in a lane of its own above the board (until
+ * 0.18.1 it covered the top of their back row); their card (opened by
+ * tapping the chip) hangs over the board. Never takes a tap
+ * (pointer-events-none): the board underneath still plays.
  */
-export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
+export default function SpeechBubble({
+  commander,
+  bubble,
+  position = "top-[4.6rem]",
+}: SpeechBubbleProps) {
   const isCard = bubble.kind === "card";
   return (
     <div
       role="status"
       data-testid="hp-speech"
       data-kind={bubble.kind}
-      className={`hp-pop pointer-events-none absolute top-[4.6rem] left-1 z-40 origin-top-left ${
+      className={`hp-pop pointer-events-none absolute ${position} left-1 z-40 origin-top-left ${
         isCard ? "max-w-[85%]" : "max-w-[min(22rem,calc(100%-0.5rem))]"
       }`}
     >
@@ -35,7 +46,7 @@ export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
       />
       <div
         className={`rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] text-[#1a2028] shadow-[0_8px_24px_rgba(0,0,0,.55)] ${
-          isCard ? "px-3 py-2" : "px-2.5 py-1.5"
+          isCard ? "px-3 py-2" : "px-2.5 py-1"
         }`}
       >
         {isCard && (
@@ -65,7 +76,7 @@ export default function SpeechBubble({ commander, bubble }: SpeechBubbleProps) {
           className={`${DISPLAY} font-bold ${
             isCard
               ? "mt-1 text-[15px] leading-snug"
-              : "line-clamp-2 text-sm leading-tight text-pretty"
+              : "line-clamp-2 text-[13px] leading-4 text-pretty"
           }`}
         >
           {bubble.text}
