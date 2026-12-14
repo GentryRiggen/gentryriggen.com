@@ -243,12 +243,16 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Bulwark",
     short: "Bulwark",
     cost: 2,
-    atk: 1,
-    hull: 4,
+    // 1/4 until 0.20.0. A pure wall now: its one attack was what let a
+    // Clearance 1 Brass deck beat the Quiet two games in three (it pops
+    // Decoys and finishes 2-hull Stalkers), and the extra hull keeps
+    // Brass level at Clearance 2.
+    atk: 0,
+    hull: 6,
     pattern: LANE,
     ...PLAIN,
     value: 2.6,
-    rule: "A wall of plate. Hits the front of its lane, or an open back.",
+    rule: "A wall of plate: never fires, never hits back. Stands in the way.",
   },
   mortar: {
     id: "mortar",
@@ -256,7 +260,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Mortar",
     short: "Mortar",
     cost: 2,
-    atk: 2,
+    // 2 attack until 0.20.0: with the Bulwark a pure wall, the Mortar is
+    // Brass's cheap answer to a front row of 3-hull Rattlers.
+    atk: 3,
     hull: 2,
     pattern: { ...LANE, lanes: "any", frontOnly: true },
     ...PLAIN,
@@ -284,7 +290,9 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Picket",
     short: "Picket",
     cost: 1,
-    atk: 1,
+    // 1 attack until 0.20.0: at Clearance 1 (one Brawler, not two)
+    // Overwatch had no way through Brass's front row and won 29%.
+    atk: 2,
     hull: 2,
     // A sniper, not a second Spotter: in the first cut it showed its lane,
     // and Overwatch saw so much that the Quiet could never hide from it.

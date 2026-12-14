@@ -293,8 +293,13 @@ describe("predictAttack on a face-down 2", () => {
       UNIT_IDS.filter((id) => UNITS[id].cost === 2 && !UNITS[id].stealth)
     );
     expect(outcomes.map((o) => o.unit)).not.toContain("stalker");
+    // The Lancer's 4 destroys each of them but a Bulwark's 6 hull.
     expect(
-      outcomes.every((o) => o.destroyed && o.weight === 1 / outcomes.length)
+      outcomes.every(
+        (o) =>
+          o.weight === 1 / outcomes.length &&
+          o.destroyed === (o.unit !== null && UNITS[o.unit].hull <= 4)
+      )
     ).toBe(true);
   });
 

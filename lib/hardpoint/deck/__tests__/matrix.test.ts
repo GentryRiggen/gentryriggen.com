@@ -6,10 +6,11 @@
  * C2 (the commanders' decks, four heavy cards, what ranked opponents carry
  * from Private up and what a player with Clearance 2 can build).
  *
- * - C1 is short of the aim: Brass keeps its Artillery while the others
- *   each gave up a Brawler, so Iron Line wins about two thirds against
- *   the Quiet and Overwatch. It is held only to 25–75% here; C2 is held to
- *   the bounds below.
+ * - C1 is held to the same 38–62% as C2 since 0.20.0. Brass's starter
+ *   is the same at both (its pool is 16 cards, so it can't drop a heavy
+ *   card the way the others drop a Brawler), so the fix was card numbers:
+ *   the Bulwark became a 0/6 wall, the Mortar hits for 3 and the Picket
+ *   for 2 (lib/hardpoint/battle/cards.ts).
  *
  * - The counters should go round, Brass > Rattlers > Quiet > Overwatch >
  *   Brass, each winning about 55–60% and never past 62%, with the even
@@ -153,9 +154,9 @@ describe("Hardpoint faction matrix", () => {
     );
   });
 
-  it("at C1 no pairing is hopeless: every starter wins 25–75%", () => {
+  it("at C1 no pairing is lopsided: every starter wins 38–62%", () => {
     for (const [pair, rate] of rates) {
-      expect([pair, rate >= 0.25 && rate <= 0.75]).toEqual([pair, true]);
+      expect([pair, rate >= 0.38 && rate <= 0.62]).toEqual([pair, true]);
     }
   });
 

@@ -275,13 +275,14 @@ function startTurn(
   if (shouldDraw && s.turnsTaken > 1) draw(state, side, events);
 }
 
-/** A mech that may attack now. */
+/** A mech that may attack now (never one with no attack, a Bulwark). */
 export function isReady(mech: Mech): boolean {
   return (
     !mech.deployedThisTurn &&
     !mech.hasAttacked &&
     !mech.jammed &&
-    UNITS[mech.unit].pattern !== null
+    UNITS[mech.unit].pattern !== null &&
+    mech.atk > 0
   );
 }
 
