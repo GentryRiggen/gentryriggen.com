@@ -33,6 +33,8 @@ interface WalkerBarProps {
   panel?: React.ReactNode;
   /** A small decorative face at the bar's left (your leader). */
   portrait?: React.ReactNode;
+  /** Your faction's prestige mark (0.21.0), beside the name. */
+  mark?: React.ReactNode;
 }
 
 /**
@@ -150,6 +152,7 @@ export default function WalkerBar({
   trait,
   panel,
   portrait,
+  mark,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
@@ -229,6 +232,8 @@ export default function WalkerBar({
                 label
               )}
             </span>
+            {mark}
+            <span className="flex-1" />
             {!isEnemy && count}
           </span>
           {/* A smaller Walker's track is shorter: the handicap shows as the

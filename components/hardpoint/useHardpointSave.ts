@@ -9,6 +9,8 @@ import {
   type SaveData,
   type SaveNotice,
 } from "@/lib/hardpoint/save";
+import { catchUpSeason } from "@/lib/hardpoint/seasons/catchUp";
+import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import {
   HEARTBEAT_MS,
   LOCK_KEY,
@@ -96,7 +98,7 @@ function subscribe(listener: () => void): () => void {
 
 /** Loads the latest stored save (another tab may have changed it). */
 function adoptStored(bumpEpoch: boolean) {
-  const result = loadSave(Date.now());
+  const result = loadSave(hardpointNow());
   writable = result.writable;
   lastRaw = readRaw();
   set({
@@ -114,7 +116,7 @@ function load() {
     return;
   }
   if (store) acquire(store, TAB_ID, Date.now());
-  const result = loadSave(Date.now());
+  const result = loadSave(hardpointNow());
   writable = result.writable;
   lastRaw = readRaw();
   set({ save: result.save, loaded: true, notice: result.notice });
@@ -150,11 +152,27 @@ function dismissNotice() {
   }
 }
 
+/**
+ * The season clock, while the game stays open (0.21.0): a season that has
+ * just ended is applied and written (loading applies it too).
+ */
+export function catchUpHardpointSeason() {
+  if (!state.loaded || state.locked) return;
+  const next = catchUpSeason(state.save, hardpointNow());
+  if (next === state.save) return;
+  set({ save: next });
+  write(next);
+}
+
 /** Renews the lock; locks this tab out if another has taken over. */
 function heartbeat() {
   const store = storage();
   if (!store || !state.loaded || state.locked) return;
-  if (!acquire(store, TAB_ID, Date.now())) set({ locked: true });
+  if (!acquire(store, TAB_ID, Date.now())) {
+    set({ locked: true });
+    return;
+  }
+  catchUpHardpointSeason();
 }
 
 /** A `storage` event from another tab. */

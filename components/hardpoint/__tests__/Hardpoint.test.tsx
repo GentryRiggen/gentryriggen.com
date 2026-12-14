@@ -9,6 +9,12 @@ import { IRON_LINE, RATTLE_RUSH } from "@/lib/hardpoint/deck/presets";
 import type { RankedState } from "@/lib/hardpoint/ranked/ranks";
 import { SAVE_KEY, emptySave, withFirstFaction } from "@/lib/hardpoint/save";
 import { veteranSave } from "@/lib/hardpoint/testing/saves";
+import { PEER_LINES } from "@/lib/hardpoint/commander/peerLines";
+import {
+  resetHardpointClock,
+  setHardpointNow,
+} from "@/lib/hardpoint/seasons/clock";
+import { DAY_MS, seasonStartMs } from "@/lib/hardpoint/seasons/seasons";
 import { LOCK_KEY } from "@/lib/hardpoint/tabLock";
 import mapSave from "@/lib/hardpoint/__tests__/fixtures/save-0.11.0-map.json";
 import save140 from "@/lib/hardpoint/__tests__/fixtures/save-0.14.0-ranked.json";
@@ -37,6 +43,7 @@ interface Hooks {
   startDrill: (index?: number, seed?: number, isCard?: boolean) => boolean;
   skipDrills: () => void;
   gloatScene: () => void;
+  endSeason: () => unknown;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -62,7 +69,11 @@ beforeEach(() => {
   resetHardpointSaveStore();
   localStorage.clear();
   mockUpdateReady = false;
+  // Day 2 of season 1, whatever the real date: no season ends mid-test.
+  setHardpointNow(seasonStartMs(1) + DAY_MS);
 });
+
+afterAll(() => resetHardpointClock());
 
 /** Another tab's fresh heartbeat. */
 function otherTabLock() {
@@ -826,5 +837,130 @@ describe("save notices (0.16.0)", () => {
     resetHardpointSaveStore();
     render(<Hardpoint />);
     expect(screen.queryByTestId("hp-save-notice")).toBeNull();
+  });
+});
+
+describe("seasons and prestige (0.21.0)", () => {
+  /** A Rattlers player at `rank`, with `marks` Rattlers marks. */
+  function rattler(rank: number, marks = 0, scrap = 0) {
+    const save = veteranSave();
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        ...save,
+        selectedDeck: "rattlers",
+        settings: { ...save.settings, seenHowTo: true },
+        career: {
+          ...save.career,
+          ladders: {
+            ...save.career.ladders,
+            rattlers: { ...save.career.ladders.rattlers, rank, bestRank: rank },
+          },
+        },
+        seasons: {
+          ...save.seasons,
+          peaks: { ...save.seasons.peaks, rattlers: rank },
+          marks: { ...save.seasons.marks, rattlers: marks },
+        },
+        trees: {
+          ...save.trees,
+          rattlers: { ...save.trees.rattlers, scrap },
+        },
+      })
+    );
+    render(<Hardpoint />);
+  }
+
+  it("shows the season and its days on the title and the rank screen", () => {
+    rattler(3);
+    expect(screen.getByTestId("hp-title-season")).toHaveTextContent(
+      "Season 1 · 41 days left"
+    );
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    expect(screen.getByTestId("hp-rank-season")).toHaveTextContent("Season 1");
+    fireEvent.click(screen.getByTestId("hp-rank-season"));
+    expect(screen.getByTestId("hp-hall-empty")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-hall-now-rattlers")).toHaveAttribute(
+      "data-peak",
+      "3"
+    );
+    fireEvent.click(screen.getByTestId("hp-hall-back"));
+    expect(screen.queryByTestId("hp-hall")).toBeNull();
+  });
+
+  it("ends the season at Warlord: a mark, the drop, a scene shown once", () => {
+    rattler(9);
+    act(() => {
+      hooks().endSeason();
+    });
+    const scene = screen.getByTestId("hp-season-end");
+    expect(scene).toHaveAttribute("data-season", "1");
+    expect(screen.getByTestId("hp-season-end-rattlers")).toHaveAttribute(
+      "data-next",
+      "6"
+    );
+    expect(screen.getByTestId("hp-season-end-mark-rattlers")).toHaveTextContent(
+      "Mark I earned"
+    );
+    expect(stored().career.ladders.rattlers.rank).toBe(6);
+    expect(stored().seasons).toMatchObject({
+      current: 2,
+      seen: 0,
+      marks: { rattlers: 1 },
+    });
+    fireEvent.click(screen.getByTestId("hp-season-end-close"));
+    expect(screen.queryByTestId("hp-season-end")).toBeNull();
+    expect(stored().seasons.seen).toBe(1);
+    // The mark rides on the faction badge and in the Hall.
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    expect(screen.getByTestId("hp-rank-card")).toContainElement(
+      screen.getByTestId("hp-prestige-mark")
+    );
+    fireEvent.click(screen.getByTestId("hp-rank-season"));
+    expect(screen.getByTestId("hp-hall-1-rattlers")).toHaveAttribute(
+      "data-peak",
+      "9"
+    );
+  });
+
+  it("a leader greets a marked commander as a peer, and the Walker wears it", () => {
+    // Major: leaders come in person. The bag puts the Rattlers first.
+    rattler(6, 2);
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-rank-fight"));
+    const line = screen
+      .getByTestId("hp-entrance-line")
+      .getAttribute("aria-label");
+    expect(PEER_LINES.rattle).toContain(line);
+    fireEvent.click(screen.getByTestId("hp-entrance"));
+    expect(screen.getByTestId("hp-walker-player")).toContainElement(
+      screen.getByTestId("hp-prestige-mark")
+    );
+    expect(screen.getByTestId("hp-prestige-mark")).toHaveAttribute(
+      "data-marks",
+      "2"
+    );
+  });
+
+  it("buys a prestige Colour with a mark and Scrap, and wears it", () => {
+    rattler(6, 1, 250);
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-rank-tree"));
+    // Mark II's paint stays locked.
+    expect(
+      screen.queryByTestId("hp-prestige-buy-rattlers-prestige-trophy")
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByTestId("hp-prestige-buy-rattlers-prestige-flake")
+    );
+    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    expect(stored().trees.rattlers.scrap).toBe(50);
+    expect(stored().prestige.rattlers).toEqual({
+      owned: ["rattlers-prestige-flake"],
+      worn: { trim: "rattlers-prestige-flake", paint: null },
+    });
+    expect(
+      screen.getByTestId("hp-prestige-rattlers-prestige-flake")
+    ).toHaveAttribute("data-worn", "true");
   });
 });
