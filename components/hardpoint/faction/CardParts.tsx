@@ -149,8 +149,9 @@ interface CrestProps {
 /**
  * A faction's crest, bigger and finer than its emblem: Brass a crenellated
  * heater shield with a chevron, the Rattlers a bolt in a hazard ring, the
- * Quiet a faceted diamond with one teal slit, Overwatch a sighted radar
- * dish, Neutral a hex nut.
+ * Quiet a faceted diamond with one teal slit, Overwatch a radar dish on a
+ * mast in an institutional badge (0.19.1, no longer a sight), Neutral a hex
+ * nut.
  */
 export function FactionCrest({
   faction,
@@ -225,31 +226,42 @@ export function FactionCrest({
       )}
       {faction === "overwatch" && (
         <>
-          <circle
-            cx={20}
-            cy={22}
-            r={16}
-            strokeWidth={2.4}
-            className={`fill-none ${s("stroke-[#e2e8f0]")}`}
+          <path
+            d="M20 2 37 8v15c0 10-7.5 16.5-17 20C10.5 39.5 3 33 3 23V8z"
+            strokeWidth={2.2}
+            strokeLinejoin="round"
+            className={`${c("fill-[#1e3a5f]")} ${s("stroke-[#e2e8f0]")}`}
+            fillOpacity={isMono ? 0.25 : 1}
           />
-          <circle
-            cx={20}
-            cy={22}
-            r={9.5}
+          <path d="M9 15.5Q10.5 29 26.5 27z" className={c("fill-[#e2e8f0]")} />
+          <path
+            d="M17 23.5 24.5 16"
             strokeWidth={1.6}
+            strokeLinecap="round"
+            className={s("stroke-[#3b82f6]")}
+          />
+          <rect
+            x={15.5}
+            y={27.5}
+            width={3}
+            height={7.5}
+            className={c("fill-[#e2e8f0]")}
+          />
+          <rect
+            x={11.5}
+            y={34.5}
+            width={11}
+            height={2.4}
+            rx={0.6}
+            className={c("fill-[#e2e8f0]")}
+          />
+          <path
+            d="M27.5 12.5a6 6 0 0 1 3 5.5M29.5 7.5a11 11 0 0 1 5 9"
+            strokeWidth={1.7}
+            strokeLinecap="round"
             className={`fill-none ${s("stroke-[#3b82f6]")}`}
           />
-          <path
-            d="M20 2v8M20 34v8M0 22h8M32 22h8"
-            strokeWidth={2}
-            className={s("stroke-[#e2e8f0]")}
-          />
-          <path
-            d="M20 22 31 12a14.5 14.5 0 0 1 3 6z"
-            className={c("fill-[#3b82f6]")}
-            opacity={isMono ? 0.6 : 0.55}
-          />
-          <circle cx={20} cy={22} r={3.2} className={c("fill-[#f59e0b]")} />
+          <circle cx={25} cy={15.5} r={2.4} className={c("fill-[#f59e0b]")} />
         </>
       )}
       {faction === "neutral" && (

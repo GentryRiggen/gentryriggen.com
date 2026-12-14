@@ -553,6 +553,36 @@ describe("hardpoint save: the Proving Grounds (schema 10)", () => {
     expect(again.match?.mode).toBe("drill");
   });
 
+  it("salvages each faction's rank from damaged text, on its own ladder", () => {
+    const picked = withFirstFaction(emptySave(), "quiet", () => 0.1);
+    const save: SaveData = {
+      ...picked,
+      career: {
+        ...picked.career,
+        unlocked: ["quiet", "overwatch"],
+        ladders: {
+          ...picked.career.ladders,
+          quiet: { ...rankedAt(RANK.sergeant), stars: 2 },
+          overwatch: rankedAt(RANK.corporal),
+        },
+      },
+    };
+    const storage = memory();
+    writeSave(save, storage);
+    // Cut short, so it is no longer JSON: only the raw text is left.
+    const text = storage.getItem(SAVE_KEY) ?? "";
+    const damaged = memory({ [SAVE_KEY]: text.slice(0, text.length - 40) });
+    const { save: kept, notice } = loadSave(0, damaged);
+    expect(notice).not.toBeNull();
+    expect(kept.career.first).toBe("quiet");
+    expect(kept.career.unlocked).toEqual(["quiet", "overwatch"]);
+    expect(kept.career.ladders.brass.rank).toBe(RANK.recruit);
+    expect(kept.career.ladders.quiet.rank).toBe(RANK.sergeant);
+    expect(kept.career.ladders.quiet.stars).toBe(2);
+    expect(kept.career.ladders.overwatch.rank).toBe(RANK.corporal);
+    expect(kept.decks).toEqual(save.decks);
+  });
+
   it("salvages damaged progress", () => {
     const picked = withFirstFaction(emptySave(), "brass", () => 0.1);
     const storage = memory({

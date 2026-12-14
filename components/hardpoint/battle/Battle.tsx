@@ -1130,6 +1130,19 @@ export default function Battle({
     );
   };
 
+  /** A lane above the board for the commander's lines (chatter on). */
+  const hasLineLane = !!commander && isChatterOn;
+  const lineBubble = commander &&
+    hasLineLane &&
+    chatter.bubble &&
+    chatter.bubble.kind !== "card" && (
+      <SpeechBubble
+        key={`bubble-${chatter.bubble.id}`}
+        commander={commander}
+        bubble={chatter.bubble}
+        position="top-0.5"
+      />
+    );
   const enemy = view.sides.enemy;
   const enemyTrait = traitFor("enemy");
   const ownTrait = traitFor("player");
@@ -1197,6 +1210,14 @@ export default function Battle({
             </button>
           )}
         </div>
+
+        {hasLineLane && (
+          // The commander's lines get a lane of their own, so a line never
+          // hides a card in their back row.
+          <div data-testid="hp-speech-lane" className="relative h-10 shrink-0">
+            {lineBubble}
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           {renderHalf("enemy", [BACK, FRONT])}
@@ -1308,13 +1329,15 @@ export default function Battle({
 
         {/* The bubble and the banner count their ids apart, and siblings
             must not share a key: each key says which one it is. */}
-        {commander && chatter.bubble && (
-          <SpeechBubble
-            key={`bubble-${chatter.bubble.id}`}
-            commander={commander}
-            bubble={chatter.bubble}
-          />
-        )}
+        {commander &&
+          chatter.bubble &&
+          (chatter.bubble.kind === "card" || !hasLineLane) && (
+            <SpeechBubble
+              key={`bubble-${chatter.bubble.id}`}
+              commander={commander}
+              bubble={chatter.bubble}
+            />
+          )}
 
         {banner && (
           <div

@@ -9,8 +9,8 @@ interface FactionEmblemProps {
 /**
  * A faction's small emblem in its colours (a placeholder the art pass
  * redraws): Brass a crenellated shield, the Rattlers a bolt, the Quiet a
- * closing eye, Overwatch a watching eye in crosshairs, Neutral a plain
- * hex nut.
+ * closing eye, Overwatch a radar dish in a badge (0.19.1, like its
+ * crest), Neutral a plain hex nut.
  */
 export default function FactionEmblem({
   faction,
@@ -75,20 +75,27 @@ export default function FactionEmblem({
       )}
       {faction === "overwatch" && (
         <>
-          <circle
-            cx={8}
-            cy={8}
-            r={6}
+          <path
+            d="M8 1 14.5 3.5v5c0 3.6-2.8 5.6-6.5 6.9C4.3 14.1 1.5 12.1 1.5 8.5v-5z"
             fill="none"
             stroke="currentColor"
             strokeWidth={1.3}
+            strokeLinejoin="round"
           />
+          <path d="M4 6.2Q4.8 11 10.4 10.2z" fill="currentColor" />
           <path
-            d="M8 0.5v3M8 12.5v3M0.5 8h3M12.5 8h3"
+            d="M7 8.6 9.6 6"
             stroke="currentColor"
-            strokeWidth={1.3}
+            strokeWidth={0.9}
+            strokeLinecap="round"
           />
-          <circle cx={8} cy={8} r={2} className={accent} fill="currentColor" />
+          <circle
+            cx={9.9}
+            cy={5.7}
+            r={1.2}
+            className={accent}
+            fill="currentColor"
+          />
         </>
       )}
       {faction === "neutral" && (
