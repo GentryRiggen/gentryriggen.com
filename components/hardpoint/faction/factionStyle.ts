@@ -188,11 +188,11 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   },
   overwatch: {
     body: "bg-gradient-to-b from-[#1c2a3b] to-[#0b131d]",
-    frame: "border-[#c3cfdb]",
+    frame: "border-[#8fa3b8]",
     header:
-      "bg-gradient-to-b from-[#eef2f6] to-[#c4cfdb] border-b-2 border-[#2563eb]",
+      "bg-gradient-to-b from-[#3a4d63] to-[#1c2838] border-b-2 border-[#3b82f6]",
     rule: "bg-[linear-gradient(90deg,#f59e0b_0_22%,transparent_22%)]",
-    name: "text-[#0f1b2b]",
+    name: "text-[#e6eef7]",
     window:
       "bg-[radial-gradient(ellipse_at_50%_45%,#24405f_0%,#132235_60%,#0a121c_100%)]",
     texture:
