@@ -200,8 +200,9 @@ export default function WalkerBar({
             {portrait}
             {shortLabel && (
               <span
-                aria-hidden="true"
+                // safe-area-ok: pinned inside the face tile, not the screen
                 className={`${DISPLAY} absolute inset-x-0 bottom-0 rounded-b-lg bg-[#0b0f14]/85 text-center text-[9px] leading-[13px] font-bold tracking-wider text-[#ffc145] uppercase sm:hidden`}
+                aria-hidden="true"
               >
                 {shortLabel}
               </span>
