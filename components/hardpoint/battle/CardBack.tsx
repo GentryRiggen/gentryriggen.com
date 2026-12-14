@@ -19,7 +19,7 @@ interface CardBackProps {
  * A face-down enemy mech: its faction's back and its cost. The faction is
  * public, so the back gives nothing away. Brass is a brass lattice on
  * oxblood, the Rattlers a hazard band on scorched plate, the Quiet faint
- * scanlines on slate, Overwatch radar rings on navy.
+ * scanlines on slate, Overwatch a signal sash over a survey grid on navy.
  */
 export default function CardBack({
   cost,
@@ -66,10 +66,18 @@ export default function CardBack({
         />
       )}
       {faction === "overwatch" && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,transparent_calc(50%-.5px),rgba(147,197,253,.25)_calc(50%-.5px),rgba(147,197,253,.25)_calc(50%+.5px),transparent_calc(50%+.5px)),linear-gradient(transparent_calc(42%-.5px),rgba(147,197,253,.25)_calc(42%-.5px),rgba(147,197,253,.25)_calc(42%+.5px),transparent_calc(42%+.5px))]"
-        />
+        // Institutional livery, not a sight: a signal-blue and white sash
+        // across a survey grid, and the amber tick of their card faces.
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[40%] -right-1/4 -left-1/4 h-[22%] -translate-y-1/2 -rotate-[32deg] bg-[linear-gradient(transparent_0_8%,#1d4ed8_8%_40%,#e2e8f0_40%_52%,#3b82f6_52%_92%,transparent_92%)] opacity-60"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[9%] left-[12%] h-[3px] w-[24%] bg-[#f59e0b]"
+          />
+        </>
       )}
       {faction === "quiet" && (
         <span

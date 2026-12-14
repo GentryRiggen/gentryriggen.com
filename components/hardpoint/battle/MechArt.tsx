@@ -11,8 +11,9 @@ interface MechArtProps {
  * mid and a shade) under one crisp outline per faction, so it reads at a
  * hand card's 70px and stays light on a full board.
  *
- * - Brass Legion: squat, wide, riveted oxblood plate with brass trim and
- *   heraldic shields.
+ * - Brass Legion: squat, wide, riveted oxblood plate over a gunmetal
+ *   lower hull and feet (0.19.1, a second tone), brass trim and heraldic
+ *   shields.
  * - Red Rattlers: lean hot-rods in rust and black: exposed chrome pistons,
  *   exhaust stacks, hazard stripes, welded asymmetric plates.
  * - The Quiet: tall, thin, faceted slate with no visible joints and one
@@ -38,6 +39,9 @@ const BR = {
   brassLit: "fill-[var(--hp-paint-trim-lit,#efd38a)]",
   iron: "fill-[#2b2226]",
   ironLit: "fill-[#4a3d42]",
+  /** The second tone: gunmetal lower hull and feet, under any paint. */
+  steel: "fill-[#615b5e]",
+  steelDark: "fill-[#3f393c]",
   glow: "fill-[#ffd27a]",
 } as const;
 
@@ -192,14 +196,15 @@ function Bulwark() {
     <Ink ink={BR.ink}>
       <rect x={16} y={33} width={8} height={10} className={BR.iron} />
       <rect x={29} y={33} width={8} height={10} className={BR.iron} />
-      <path d="M12 47 V43 Q12 41 15 41 H25 L27 47 Z" className={BR.shade} />
-      <path d="M26 47 V43 Q26 41 29 41 H39 L41 47 Z" className={BR.plate} />
+      <path d="M12 47 V43 Q12 41 15 41 H25 L27 47 Z" className={BR.steelDark} />
+      <path d="M26 47 V43 Q26 41 29 41 H39 L41 47 Z" className={BR.steel} />
       <rect x={12} y={45} width={15} height={1.6} className={BR.brass} />
       <rect x={26} y={45} width={15} height={1.6} className={BR.brass} />
       <rect x={14} y={30} width={25} height={5} className={BR.iron} />
       <path d="M10 15 L15 9 H35 L40 15 V32 H10 Z" className={BR.plate} />
       <path d="M15 9 H35 L38 13 H12 Z" className={BR.lit} />
       <rect x={10} y={15} width={4} height={17} className={BR.shade} />
+      <rect x={14} y={24.2} width={26} height={7.8} className={BR.steel} />
       <rect x={10} y={22} width={30} height={2.2} className={BR.brass} />
       <Rivets
         at={[
@@ -263,7 +268,7 @@ function Mortar() {
           <rect x={x + 1} y={35} width={6} height={8} className={BR.iron} />
           <path
             d={`M${x - 1} 47 V44 Q${x - 1} 42 ${x + 2} 42 H${x + 7} L${x + 10} 47 Z`}
-            className={BR.plate}
+            className={BR.steel}
           />
         </g>
       ))}
@@ -297,6 +302,7 @@ function Mortar() {
       <path d="M6 27 L11 20 H51 L56 27 V37 H6 Z" className={BR.plate} />
       <path d="M11 20 H51 L54 24 H8 Z" className={BR.lit} />
       <rect x={6} y={27} width={4} height={10} className={BR.shade} />
+      <rect x={10} y={32} width={46} height={5} className={BR.steel} />
       <rect x={6} y={30} width={50} height={2} className={BR.brass} />
       <Rivets
         at={[
@@ -338,7 +344,7 @@ function Artillery() {
           />
           <path
             d={`M${x - 1} 47 V44 Q${x - 1} 42 ${x + 2} 42 H${x + 7} L${x + 10} 47 Z`}
-            className={i % 3 === 0 ? BR.shade : BR.plate}
+            className={i % 3 === 0 ? BR.steelDark : BR.steel}
           />
         </g>
       ))}
@@ -373,7 +379,8 @@ function Artillery() {
       </g>
       <path d="M5 25 L10 19 H53 L58 25 V35 H5 Z" className={BR.plate} />
       <path d="M10 19 H53 L56 22.5 H7 Z" className={BR.lit} />
-      <rect x={5} y={31.5} width={53} height={3.5} className={BR.shade} />
+      <rect x={5} y={29} width={53} height={6} className={BR.steel} />
+      <rect x={5} y={31.5} width={53} height={3.5} className={BR.steelDark} />
       <rect x={5} y={27} width={53} height={2} className={BR.brass} />
       <path d="M17 19 L21 10 H37 L41 19 Z" className={BR.plate} />
       <path d="M21 10 H37 L38.5 13 H19.7 Z" className={BR.lit} />

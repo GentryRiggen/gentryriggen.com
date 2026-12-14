@@ -204,7 +204,7 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
     plate: "border-[#93c5fd]/60 bg-[#0a1320]/90",
     back: "bg-[radial-gradient(circle_at_50%_45%,#20385a_0%,#12213a_50%,#080f1a_100%)]",
     backPattern:
-      "bg-[repeating-radial-gradient(circle_at_50%_45%,transparent_0_9px,rgba(147,197,253,.16)_9px_10px)]",
+      "bg-[linear-gradient(rgba(147,197,253,.1)_1px,transparent_1px),linear-gradient(90deg,rgba(147,197,253,.1)_1px,transparent_1px)] bg-[size:10px_10px] bg-center",
     backBorder: "border-[#c3cfdb]/80",
   },
   neutral: {
