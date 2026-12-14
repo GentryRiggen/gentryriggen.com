@@ -65,7 +65,7 @@ export default function MechCard({
   const isBoard = size === "board";
   /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */
   const tag = unitTag(unit, isFound);
-  /** Badges over the top of the art: reach, LEGS, CLOAKED. */
+  /** Badges over the top of the art, in one row: reach, LEGS, CLOAKED. */
   const hasTop = Boolean(tag || def.legs || isCloaked);
   return (
     <CardFrame
@@ -100,7 +100,7 @@ export default function MechCard({
     >
       <ArtWindow faction={look} size={size} isArsenal={isUnique}>
         {hasTop && (
-          <span className="pointer-events-none absolute inset-x-0 top-0.5 z-10 flex flex-col items-center gap-px">
+          <span className="pointer-events-none absolute inset-x-0.5 top-0.5 z-10 flex flex-wrap items-center justify-center gap-px">
             {tag && (
               <span
                 data-testid="hp-reach-tag"

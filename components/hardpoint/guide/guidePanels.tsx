@@ -12,7 +12,13 @@ import {
 } from "@/lib/hardpoint/guide";
 import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
-import { RANK, RANKS } from "@/lib/hardpoint/ranked/ranks";
+import { RANK, RANKS, rankName } from "@/lib/hardpoint/ranked/ranks";
+import { SEASON_RULES } from "@/lib/hardpoint/seasons/seasons";
+import {
+  ARSENAL_COSTS,
+  ARSENAL_RANKS,
+  WORKSHOP_COST,
+} from "@/lib/hardpoint/tree/catalog";
 import CardBack from "../battle/CardBack";
 import FactionBadge from "../faction/FactionBadge";
 import { factionCard, factionStyle } from "../faction/factionStyle";
@@ -257,7 +263,8 @@ export function guidePanels(): GuidePanel[] {
         `Ranked: each faction climbs its own ladder. A win earns a star, a loss costs one. Fill a rank's stars (${RANKS[RANK.recruit].stars} low down, ${RANKS[RANK.major].stars} near the top) and win again to be promoted.`,
         "Below Captain you fight a faction's lieutenant; from Captain up, its leader. The higher your rank, the sharper they play, and the first ones bring smaller Walkers: their hull bar shows it.",
         "Reach Sergeant, Captain and General to unlock the other factions.",
-        "Floor ranks keep you safe: once you reach one, you never drop below it.",
+        "Floor ranks keep you safe: once you reach one, you never drop below it until the season ends.",
+        `Every ${SEASON_RULES.lengthDays / 7} weeks the season ends and each ladder drops ${SEASON_RULES.drop} ranks, floors too.`,
         "Practice: fight any commander or faction leader, any time. It doesn't change your rank.",
       ],
     },
@@ -269,7 +276,8 @@ export function guidePanels(): GuidePanel[] {
         `A deck is ${N.deckSize} cards, at most ${N.maxCopies} of each, from one faction plus Neutral cards.`,
         "Each faction has one trait that only its side plays with.",
         "Each Walker wears its trait badge. Tap it to read the rule and that faction's cards.",
-        "You start with your faction's starter deck. Reach Corporal with a faction to build your own decks for it, under Decks on the title screen.",
+        `You start with your faction's starter deck. Buy its Workshop in the faction's tree (${WORKSHOP_COST} Scrap) to build your own decks for it, under Decks on the title screen.`,
+        `Each faction has two Arsenal cards, its own unique ones. Buy them in its tree: the first at ${rankName(ARSENAL_RANKS[0])} for ${ARSENAL_COSTS[0]} Scrap, the second at ${rankName(ARSENAL_RANKS[1])} for ${ARSENAL_COSTS[1]}.`,
       ],
     },
     {

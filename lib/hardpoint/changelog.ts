@@ -27,6 +27,8 @@ export const CHANGELOG: readonly Release[] = [
       "Arsenal cards have a foil frame and a star. Cathedral, All-In, Blackout and Orbital Lance are tier 3, so a deck can carry one from Clearance 4",
       "Faction leaders, and ranked commanders from Captain up, now bring their faction's Arsenal cards",
       "Balance at Clearance 1: the Bulwark is now a pure wall (0 attack, 6 hull) that never fires or hits back but still guards. The Mortar has 3 attack and the Picket 2. Brass no longer wins two thirds of its starter games",
+      "How to play now says floor ranks hold only until the season ends, and covers the Workshop and the Arsenal",
+      "A mech's badges (LEGS, CLOAKED and the like) now sit in one row, so more of the mech shows",
     ],
   },
   {
