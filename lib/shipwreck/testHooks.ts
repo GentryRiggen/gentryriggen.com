@@ -10,7 +10,8 @@ export type ShipwreckScreen =
   | "model"
   | "scene"
   | "lineup"
-  | "challenges";
+  | "challenges"
+  | "stickers";
 
 /** What the dev/e2e model viewer (`/shipwreck?model`) shows. */
 export interface ModelViewOptions {

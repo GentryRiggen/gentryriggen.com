@@ -70,8 +70,12 @@ import {
   rammerOf,
   shipOf,
   starsOf,
+  stickersOf,
   whatIfOf,
   withFound,
+  withProvenStickers,
+  withStickers,
+  withSunk,
   withStars,
   withLivery,
   withRammed,
@@ -83,6 +87,13 @@ import {
   wreckOf,
 } from "@/lib/shipwreck/save";
 import { SHIP_IDS, getShip, isWreckId, specFor } from "@/lib/shipwreck/ships";
+import {
+  earnedCount,
+  isWrecked,
+  stickerOf,
+  stickersForRun,
+  walkSticker,
+} from "@/lib/shipwreck/stickers";
 import {
   resolveLivery,
   storyIdOf,
@@ -125,6 +136,7 @@ import {
   currentShipwreckSave,
   useShipwreckSave,
 } from "@/lib/shipwreck/useSave";
+import type { ShipwreckSave } from "@/lib/shipwreck/save";
 import { useShipwreckSound } from "./audio/useShipwreckSound";
 import { photoAlbum } from "@/lib/shipwreck/photo/album";
 import Album from "./photo/Album";
@@ -141,6 +153,8 @@ import Hud from "./ui/Hud";
 import MovieOverlay, { CutDip } from "./ui/MovieOverlay";
 import NightPanels from "./ui/NightPanels";
 import ShipwreckErrorBoundary from "./ui/ShipwreckErrorBoundary";
+import StickerBook from "./ui/StickerBook";
+import StickerToast from "./ui/StickerToast";
 import TitleScreen from "./ui/TitleScreen";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
@@ -308,7 +322,8 @@ interface Run {
   startedAtMs: number;
 }
 
-type Screen = "title" | "editor" | "night" | "lineup" | "challenges";
+type Screen =
+  "title" | "editor" | "night" | "lineup" | "challenges" | "stickers";
 
 /** A challenge being played (1.56) and the aim its screen starts from
  *  (`n` remounts the aim screen at it). */
@@ -326,7 +341,25 @@ interface ActiveChallenge {
 export const PREVIEW_END_S = 5;
 
 export default function Shipwreck() {
-  const { save, update, persist } = useShipwreckSave();
+  const { save, update: saveUpdate, persist } = useShipwreckSave();
+  // New stickers waiting to slap on (1.60), oldest first.
+  const [newStickers, setNewStickers] = useState<string[]>([]);
+  /**
+   * Every change to the save also adds the stickers it now proves (a last
+   * find, three stars, her own name); each sticker that is new to the
+   * save, proven or given (`withStickers`), slaps on.
+   */
+  const update = useCallback(
+    (next: (s: ShipwreckSave) => ShipwreckSave) => {
+      const before = stickersOf(currentShipwreckSave());
+      saveUpdate((v) => withProvenStickers(next(v)));
+      const after = stickersOf(currentShipwreckSave());
+      if (after.length === before.length) return;
+      const added = after.filter((id) => !before.includes(id) && stickerOf(id));
+      if (added.length > 0) setNewStickers((q) => [...q, ...added]);
+    },
+    [saveUpdate]
+  );
   const isModelView = useSyncExternalStore(
     noSubscribe,
     readModelFlag,
@@ -809,6 +842,19 @@ export default function Shipwreck() {
       challengeEndRef.current = { id: ch.id, stars };
       if (stars > 0) update((v) => withStars(v, ch.id, stars));
     }
+    // The sticker book (1.60): what this run earned, and her wreck.
+    const earned = stickersForRun({
+      ship: run.ship,
+      wreck: run.wreck,
+      mode: run.mode,
+      movie: run.movie,
+      ram: run.ram !== null,
+      outcome,
+    });
+    update((v) => {
+      const next = withStickers(v, earned);
+      return isWrecked(outcome) ? withSunk(next, run.ship) : next;
+    });
     persist();
   }, [atEnd, run, update, persist]);
 
@@ -1107,7 +1153,7 @@ export default function Shipwreck() {
   useVisibilityPause({ onPersist: persist });
 
   const soundOn = save.settings.sound;
-  const shutter = useShipwreckSound(
+  const { shutter, sticker: stickerSound } = useShipwreckSound(
     playback,
     isGame && screen === "night",
     soundOn,
@@ -1135,6 +1181,7 @@ export default function Shipwreck() {
     onShutter: shutter,
     onSaved: refreshPhotos,
   });
+  const stickerShown = useCallback(() => setNewStickers((q) => q.slice(1)), []);
   const toggleSound = useCallback(() => {
     update((v) => ({ ...v, settings: { ...v.settings, sound: !soundOn } }));
     persist();
@@ -1177,6 +1224,18 @@ export default function Shipwreck() {
         const f = s.dive.lastFound;
         if (!f || f === prev.dive.lastFound) return;
         update((v) => withFound(v, s.ship, f.id));
+        persist();
+      }),
+    [update, persist]
+  );
+  // Her decks walked (1.60): her sticker the moment the walk starts.
+  useEffect(
+    () =>
+      playback.subscribe((s, prev) => {
+        if (s.walk.phase === "off" || prev.walk.phase !== "off") return;
+        const id = walkSticker(s.ship);
+        if (!id || stickersOf(currentShipwreckSave()).includes(id)) return;
+        update((v) => withStickers(v, [id]));
         persist();
       }),
     [update, persist]
@@ -1328,6 +1387,8 @@ export default function Shipwreck() {
           onWhatIf={() => setScreen("editor")}
           onLineUp={() => setScreen("lineup")}
           onChallenges={() => setScreen("challenges")}
+          onStickers={() => setScreen("stickers")}
+          stickerCount={earnedCount(stickersOf(save))}
           livery={savedLivery}
           onLivery={chooseLivery}
           style={savedStyle}
@@ -1340,6 +1401,13 @@ export default function Shipwreck() {
       )}
       {screen === "title" && albumOpen && (
         <Album onClose={() => setAlbumOpen(false)} onChanged={refreshPhotos} />
+      )}
+      {screen === "stickers" && (
+        <StickerBook
+          earned={stickersOf(save)}
+          ship={ship}
+          onBack={() => setScreen("title")}
+        />
       )}
       {screen === "challenges" && (
         <ChallengeGrid
@@ -1498,6 +1566,13 @@ export default function Shipwreck() {
       )}
       {screen === "night" && <PhotoFlash flash={photo.flash} />}
       {photo.snap && <PhotoCard snap={photo.snap} onClose={photo.close} />}
+      {isGame && (
+        <StickerToast
+          queue={newStickers}
+          onDone={stickerShown}
+          onSlap={stickerSound}
+        />
+      )}
       {isUpdateReady && (
         <UpdatePill
           onUpdate={applyUpdate}

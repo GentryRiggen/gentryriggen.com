@@ -90,7 +90,7 @@ describe("save", () => {
       lastWhatIf: ["a", "a", 3, "", "b"],
     });
     expect(parsed?.save).toEqual({
-      v: 3,
+      v: 4,
       settings: { sound: true, speed: 30, camera: "orbit" },
       seen: { realNight: true, endings: ["sank"] },
       lastWhatIf: ["a", "b"],
@@ -142,7 +142,7 @@ describe("save", () => {
     const storage = new MemoryStorage();
     storage.setItem(
       SAVE_KEY,
-      JSON.stringify({ v: 4, settings: { speed: 100 }, extra: true })
+      JSON.stringify({ v: 5, settings: { speed: 100 }, extra: true })
     );
     const result = loadSaveResult(NOW, storage);
     expect(result.newer).toBe(true);
@@ -751,16 +751,16 @@ describe("save v2: what each ship's dive found (R26)", () => {
   };
 
   it("is version 2, still under the v1 key", () => {
-    expect(SAVE_VERSION).toBe(3);
-    expect(emptySave().v).toBe(3);
+    expect(SAVE_VERSION).toBe(4);
+    expect(emptySave().v).toBe(4);
     expect(SAVE_KEY).toBe("shipwreck:v1");
     expect(MAX_FOUND_PER_SHIP).toBe(32);
   });
 
-  it("migrates a v1 save to v3 with every field kept", () => {
+  it("migrates a v1 save to v4 with every field kept", () => {
     const parsed = parseSaveSalvaging(V1_FULL)!;
     expect(parsed.newer).toBe(false);
-    expect(parsed.save).toEqual({ ...V1_FULL, v: 3 });
+    expect(parsed.save).toEqual({ ...V1_FULL, v: 4 });
     expect(parsed.save.found).toBeUndefined();
     expect(foundOf(parsed.save, "titanic")).toEqual([]);
   });
@@ -813,7 +813,7 @@ describe("save v2: what each ship's dive found (R26)", () => {
     expect(parsed.newer).toBe(false);
     expect(parsed.save).toEqual({
       ...V1_FULL,
-      v: 3,
+      v: 4,
       found: {
         titanic: ["telemotor", "a".repeat(48), "bow-name"],
         concordia: many.slice(0, 32),
@@ -824,7 +824,7 @@ describe("save v2: what each ship's dive found (R26)", () => {
   it("drops a found that is not a map, or holds an own __proto__ key", () => {
     for (const junk of [null, 3, "titanic", ["telemotor"], true]) {
       const parsed = parseSaveSalvaging({ ...V1_FULL, found: junk })!;
-      expect(parsed.save).toEqual({ ...V1_FULL, v: 3 });
+      expect(parsed.save).toEqual({ ...V1_FULL, v: 4 });
     }
     // JSON.parse makes "__proto__" an own key, unlike an object literal.
     const text = JSON.stringify({ ...V1_FULL, v: 2 }).replace(
@@ -842,11 +842,11 @@ describe("save v2: what each ship's dive found (R26)", () => {
       expect(parseSaveSalvaging({ ...V1_FULL, v })).toBeNull();
   });
 
-  it("reads a v4 save but never writes it", () => {
+  it("reads a v5 save but never writes it", () => {
     const storage = new MemoryStorage();
     const text = JSON.stringify({
       ...V1_FULL,
-      v: 4,
+      v: 5,
       found: { titanic: ["telemotor"] },
       somethingNew: { a: 1 },
     });
@@ -859,7 +859,7 @@ describe("save v2: what each ship's dive found (R26)", () => {
     expect(storage.backups()).toHaveLength(0);
   });
 
-  it("loads a stored v1 save as writable and writes it back as v3, intact", () => {
+  it("loads a stored v1 save as writable and writes it back as v4, intact", () => {
     const storage = new MemoryStorage();
     storage.setItem(SAVE_KEY, JSON.stringify(V1_FULL));
     const r = loadSaveResult(NOW, storage);
@@ -872,18 +872,18 @@ describe("save v2: what each ship's dive found (R26)", () => {
     const written = JSON.parse(storage.getItem(SAVE_KEY)!);
     expect(written).toEqual({
       ...V1_FULL,
-      v: 3,
+      v: 4,
       found: { titanic: ["telemotor"] },
     });
-    expect(storage.getItem(SAVE_KEY)).toContain('"v":3');
+    expect(storage.getItem(SAVE_KEY)).toContain('"v":4');
   });
 
-  it("still backs up unreadable text and starts a fresh v3 save", () => {
+  it("still backs up unreadable text and starts a fresh v4 save", () => {
     const storage = new MemoryStorage();
     storage.setItem(SAVE_KEY, '{"v":2,"found":');
     const r = loadSaveResult(NOW, storage);
     expect(r.save).toEqual(emptySave());
-    expect(r.save.v).toBe(3);
+    expect(r.save.v).toBe(4);
     expect(r.writable).toBe(true);
     expect(storage.backups()).toHaveLength(1);
     expect(storage.getItem(storage.backups()[0])).toBe('{"v":2,"found":');
@@ -964,7 +964,7 @@ describe("persistSave: two tabs never lose each other's finds", () => {
   it("never writes over a newer build's stored save", () => {
     const storage = new MemoryStorage();
     const text = JSON.stringify({
-      v: 4,
+      v: 5,
       settings: { sound: true, speed: 30, camera: "orbit" },
       seen: { realNight: false, endings: [] },
       lastWhatIf: [],
@@ -1603,15 +1603,15 @@ describe("save v3: the challenges' stars (1.56)", () => {
     found: { titanic: ["telemotor"] },
   };
 
-  it("migrates a v2 save to v3 with every field kept and no stars yet", () => {
+  it("migrates a v2 save to v4 with every field kept and no stars yet", () => {
     const parsed = parseSaveSalvaging(V2)!;
     expect(parsed.newer).toBe(false);
-    expect(parsed.save).toEqual({ ...V2, v: 3 });
+    expect(parsed.save).toEqual({ ...V2, v: 4 });
     expect(parsed.save.stars).toBeUndefined();
     expect(starsOf(parsed.save, "empress-fast")).toBe(0);
   });
 
-  it("writes a stored v2 save back as v3, finds and all, with stars added", () => {
+  it("writes a stored v2 save back as v4, finds and all, with stars added", () => {
     const storage = new MemoryStorage();
     storage.setItem(SAVE_KEY, JSON.stringify(V2));
     const r = loadSaveResult(NOW, storage);
@@ -1620,8 +1620,12 @@ describe("save v3: the challenges' stars (1.56)", () => {
     expect(w.ok).toBe(true);
     expect(JSON.parse(storage.getItem(SAVE_KEY)!)).toEqual({
       ...V2,
-      v: 3,
+      v: 4,
       stars: { "empress-fast": 2 },
+      // Back-filled on load (1.60): a crash played, and the Titanic was
+      // on the bottom (she has a find).
+      stickers: ["book:crash"],
+      sunk: ["titanic"],
     });
   });
 
@@ -1633,7 +1637,11 @@ describe("save v3: the challenges' stars (1.56)", () => {
     const storage = new MemoryStorage();
     expect(writeSave(save, storage)).toBe(true);
     const r = loadSaveResult(NOW, storage);
-    expect(r.save).toEqual(save);
+    // Three stars prove both ships' sticker (1.60).
+    expect(r.save).toEqual({
+      ...save,
+      stickers: ["empress:stars", "storstad:stars"],
+    });
     expect(starsOf(r.save, "empress-fast")).toBe(3);
     expect(starsOf(r.save, "a-newer-one")).toBe(1);
     expect(starsOf(r.save, "icon-float")).toBe(0);
@@ -1656,10 +1664,10 @@ describe("save v3: the challenges' stars (1.56)", () => {
         "fitz-float": null,
       },
     })!;
-    expect(parsed.save).toEqual({ ...V2, v: 3, stars: { "empress-fast": 2 } });
+    expect(parsed.save).toEqual({ ...V2, v: 4, stars: { "empress-fast": 2 } });
     for (const junk of [null, 3, "x", [1, 2], true, {}]) {
       const p = parseSaveSalvaging({ ...V2, v: 3, stars: junk })!;
-      expect(p.save).toEqual({ ...V2, v: 3 });
+      expect(p.save).toEqual({ ...V2, v: 4 });
     }
     const capped = parseSaveSalvaging({ ...V2, v: 3, stars: many })!.save;
     expect(Object.keys(capped.stars!)).toHaveLength(MAX_CHALLENGE_STARS);

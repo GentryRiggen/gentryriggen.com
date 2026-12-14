@@ -1,0 +1,191 @@
+"use client";
+
+import { useId } from "react";
+import { getShip } from "@/lib/shipwreck/ships";
+import {
+  defaultLivery,
+  liveryOfSpec,
+  type ShipSpec,
+} from "@/lib/shipwreck/ships/types";
+import type { Sticker } from "@/lib/shipwreck/stickers";
+import Icon, { type IconName } from "./Icon";
+import ShipPicture from "./ShipPicture";
+
+/**
+ * One sticker: a bold die-cut badge with a white border, a bright face in
+ * its kind's colours, the ship's own side picture in her livery's colours
+ * (hull and funnels) and a short label on a ribbon. Unearned, it is a grey
+ * dashed outline of the same shape with a faint ship, so the page shows
+ * where it will go.
+ */
+
+type Shape = "circle" | "square" | "shield" | "burst" | "hexagon";
+
+/** Each kind's shape, colours (face light → edge) and icon. */
+const LOOK: Record<
+  Sticker["kind"],
+  { shape: Shape; from: string; to: string; icon: IconName }
+> = {
+  story: { shape: "circle", from: "#bae6fd", to: "#0284c7", icon: "clock" },
+  movie: {
+    shape: "square",
+    from: "#ddd6fe",
+    to: "#7c3aed",
+    icon: "cinematic",
+  },
+  whatif: { shape: "shield", from: "#bbf7d0", to: "#16a34a", icon: "afloat" },
+  stars: { shape: "burst", from: "#fef08a", to: "#f59e0b", icon: "star" },
+  finds: { shape: "hexagon", from: "#a5f3fc", to: "#0891b2", icon: "dive" },
+  walk: { shape: "circle", from: "#fed7aa", to: "#ea580c", icon: "walk" },
+  name: { shape: "square", from: "#fbcfe8", to: "#db2777", icon: "pencil" },
+  crash: { shape: "burst", from: "#fecaca", to: "#dc2626", icon: "collision" },
+  "ten-finds": {
+    shape: "hexagon",
+    from: "#a5f3fc",
+    to: "#0e7490",
+    icon: "dive",
+  },
+  "ten-sunk": {
+    shape: "shield",
+    from: "#c7d2fe",
+    to: "#4338ca",
+    icon: "wreck",
+  },
+  "every-era": {
+    shape: "circle",
+    from: "#fde68a",
+    to: "#b45309",
+    icon: "clock",
+  },
+  "every-ending": {
+    shape: "burst",
+    from: "#f5d0fe",
+    to: "#a21caf",
+    icon: "star",
+  },
+};
+
+/** The shapes, in a 100 × 100 box with room for the border. */
+const SHAPES: Record<Shape, string> = {
+  circle: "M50 6a44 44 0 1 1 0 88a44 44 0 1 1 0-88z",
+  square:
+    "M22 7h56a15 15 0 0 1 15 15v56a15 15 0 0 1-15 15H22A15 15 0 0 1 7 78V22A15 15 0 0 1 22 7z",
+  shield: "M50 5l38 12v30c0 25-17 40-38 48C29 87 12 72 12 47V17z",
+  burst: burstPath(14, 45, 37),
+  hexagon: "M50 5l39 22.5v45L50 95 11 72.5v-45z",
+};
+
+/** A many-pointed rosette, `n` points between radii `r1` and `r0`. */
+function burstPath(n: number, r1: number, r0: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 === 0 ? r1 : r0;
+    const a = (Math.PI * i) / n - Math.PI / 2;
+    pts.push(
+      `${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`
+    );
+  }
+  return `M${pts.join("L")}Z`;
+}
+
+const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
+
+/** Her default livery's hull and funnels (greys when she has none). */
+export function shipColors(spec: ShipSpec): {
+  hull: string;
+  upper: string;
+  funnel: string;
+} {
+  const look = liveryOfSpec(spec, defaultLivery(spec))?.look;
+  return {
+    hull: look ? hex(look.hull) : "#1f2937",
+    upper: "#ffffff",
+    funnel: look ? hex(look.funnel) : "#e0a85a",
+  };
+}
+
+interface StickerBadgeProps {
+  sticker: Sticker;
+  earned: boolean;
+  /** Its size (a square). */
+  className?: string;
+  /** Leave the ribbon's label out (the toast says it below). */
+  noLabel?: boolean;
+}
+
+export default function StickerBadge({
+  sticker,
+  earned,
+  className = "w-28",
+  noLabel = false,
+}: StickerBadgeProps) {
+  const gradient = useId();
+  const look = LOOK[sticker.kind];
+  const spec = sticker.ship ? getShip(sticker.ship) : null;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid={`shipwreck-sticker-art-${sticker.id}`}
+      className={`relative block aspect-square shrink-0 ${className}`}
+    >
+      <svg
+        viewBox="0 0 100 100"
+        className={`absolute inset-0 size-full overflow-visible ${
+          earned ? "drop-shadow-[0_3px_4px_rgba(0,0,0,0.45)]" : ""
+        }`}
+      >
+        <defs>
+          <radialGradient id={gradient} cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stopColor={look.from} />
+            <stop offset="55%" stopColor={look.from} />
+            <stop offset="100%" stopColor={look.to} />
+          </radialGradient>
+        </defs>
+        <path
+          d={SHAPES[look.shape]}
+          fill={earned ? `url(#${gradient})` : "rgba(148,163,184,0.12)"}
+          stroke={earned ? "#ffffff" : "#94a3b8"}
+          strokeWidth={earned ? 6 : 2.5}
+          strokeDasharray={earned ? undefined : "6 5"}
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center gap-[6%] px-[20%] pb-[16%] pt-[12%]">
+        <span
+          className={`grid aspect-square w-[34%] place-items-center rounded-full ${
+            earned
+              ? "bg-white text-slate-900 shadow-sm shadow-black/30"
+              : "border-2 border-dashed border-slate-400/70 text-slate-400"
+          }`}
+        >
+          <Icon
+            name={look.icon}
+            className={`size-[70%] ${
+              earned && look.icon === "star" ? "fill-amber-300" : ""
+            }`}
+          />
+        </span>
+        {spec && (
+          <span className={earned ? "" : "opacity-30 grayscale"}>
+            <ShipPicture
+              spec={spec}
+              colors={shipColors(spec)}
+              className="h-auto max-h-8 w-full"
+            />
+          </span>
+        )}
+      </span>
+      {!noLabel && (
+        <span
+          className={`absolute inset-x-0 bottom-[2%] mx-auto w-fit max-w-full truncate rounded-full px-2 py-0.5 text-center text-sm font-extrabold leading-tight ${
+            earned
+              ? "bg-white text-slate-900 shadow-md shadow-black/30"
+              : "border border-dashed border-slate-400 bg-white/70 text-slate-500"
+          }`}
+        >
+          {sticker.label}
+        </span>
+      )}
+    </span>
+  );
+}

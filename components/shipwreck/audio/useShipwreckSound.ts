@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
 import {
   effectiveSpeed,
@@ -19,6 +19,7 @@ import {
   type DiveCue,
 } from "./dive";
 import { playShutter } from "./shutter";
+import { playStickerSlap } from "./sticker";
 import { CUE_BUS_LEVEL, playCue } from "./voices";
 
 /** Seconds between updates of the held beds (their levels glide anyway). */
@@ -82,14 +83,15 @@ function disposeNightBuses(b: NightBuses) {
  * unlocks the audio (ambient session, so their music keeps going); beds run
  * only while `active` (the night screen) and `enabled` (the sound button).
  * Call once, high in the tree. Returns the camera's shutter (1.59): it
- * plays only on the night screen with sound on.
+ * plays only on the night screen with sound on; and `sticker`, a new
+ * sticker's slap on any screen while `enabled` (1.60).
  */
 export function useShipwreckSound(
   store: PlaybackStore,
   active: boolean,
   enabled: boolean,
   runtime?: SceneRuntime
-): () => void {
+): { shutter: () => void; sticker: () => void } {
   const audio = useResilientAudio();
   const live = useRef({ active, enabled });
   const refresh = useRef<(() => void) | null>(null);
@@ -295,5 +297,11 @@ export function useShipwreckSound(
     };
   }, [audio, store, runtime]);
 
-  return useCallback(() => shutterRef.current?.(), []);
+  const shutter = useCallback(() => shutterRef.current?.(), []);
+  const sticker = useCallback(() => {
+    if (!live.current.enabled) return;
+    const engine = audio.engine();
+    if (engine) playStickerSlap(engine);
+  }, [audio]);
+  return useMemo(() => ({ shutter, sticker }), [shutter, sticker]);
 }

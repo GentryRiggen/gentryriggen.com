@@ -12,12 +12,19 @@ interface ShipPictureProps {
   livery?: string | null;
   /** Its size (default: the title chips'). */
   className?: string;
+  /**
+   * Her colours, CSS (the sticker book's: her livery's hull and funnels on
+   * a white superstructure). Missing: the title's greys and her funnel
+   * paint.
+   */
+  colors?: { hull: string; upper: string; funnel: string };
 }
 
 export default function ShipPicture({
   spec,
   livery = null,
   className = "h-4 w-auto max-w-20 sm:h-5",
+  colors,
 }: ShipPictureProps) {
   const funnelPaint = funnelPaintOf(spec, livery);
   const x0 = spec.stations[0].x;
@@ -53,7 +60,8 @@ export default function ShipPicture({
           y={Z(b.topZ)}
           width={(b.toX - b.fromX) * S}
           height={(b.topZ - spec.sheerZ((b.fromX + b.toX) / 2)) * S + 0.5}
-          className="fill-slate-200"
+          className={colors ? undefined : "fill-slate-200"}
+          fill={colors?.upper}
         />
       ))}
       {spec.funnels.map((f, i) => (
@@ -67,15 +75,18 @@ export default function ShipPicture({
           // Her own funnel paint in her livery (the Carpathia's 1918
           // grey), else buff.
           fill={
-            funnelPaint
-              ? `#${funnelPaint.funnel.toString(16).padStart(6, "0")}`
-              : "#e0a85a"
+            colors
+              ? colors.funnel
+              : funnelPaint
+                ? `#${funnelPaint.funnel.toString(16).padStart(6, "0")}`
+                : "#e0a85a"
           }
         />
       ))}
       <path
         d={`M${sheer.join("L")}L${[...keel].reverse().join("L")}Z`}
-        className="fill-slate-400"
+        className={colors ? undefined : "fill-slate-400"}
+        fill={colors?.hull}
       />
     </svg>
   );
