@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.17.0",
+    date: "2026-12-13",
+    title: "Scrap and the faction tree",
+    highlights: [
+      "Ranked battles now pay Scrap: 3 for a win, 1 for a loss, and a bonus the first time you reach each rank (the rank's number: 2 for Private, up to 10 for Warlord). Practice pays nothing",
+      "Scrap belongs to the faction that earned it. The result screen shows it counting up into that faction's total",
+      "Each faction has its own tree, with its leader, your rank and your Scrap at the top. Open it from the ranked screen or from Your decks",
+      "The Workshop is the first thing to buy, for 3 Scrap. It opens your own decks for that faction, so one ranked win is enough. It replaces reaching Corporal",
+      "Colours: each faction has two paints for your mechs, two card frame trims and a victory banner that drops in when you win. Buy them with Scrap and wear the ones you like; only your own cards change. They are looks only, never power",
+      "Clearance and the Arsenal show in the tree as coming soon",
+      "Already playing? Every faction whose decks you could edit keeps its Workshop, and so does any faction you have taken to Corporal or above",
+    ],
+  },
+  {
     version: "0.15.0",
     date: "2026-12-13",
     title: "Pick your faction",
