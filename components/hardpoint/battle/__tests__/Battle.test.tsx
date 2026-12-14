@@ -300,6 +300,30 @@ describe("Battle: hidden information", () => {
     expect(labels.has("STALKER")).toBe(false);
   });
 
+  it("shows a line and a banner together without a key clash", () => {
+    // Both count their ids from 1: before 0.13.2 the two shared a key
+    // and React warned (the dev overlay's "Issues").
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <Battle
+        initial={battle()}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        commander={COMMANDERS[0]}
+        forcedLine={{ trigger: "idle", n: 1 }}
+      />
+    );
+    fireEvent.click(screen.getByTestId("hp-end-turn"));
+    expect(screen.getByTestId("hp-speech")).toBeInTheDocument();
+    expect(screen.getByText("Enemy turn")).toBeInTheDocument();
+    const clashes = errors.mock.calls.filter((c) =>
+      /same key/.test(String(c[0]))
+    );
+    errors.mockRestore();
+    expect(clashes).toEqual([]);
+  });
+
   it("drops a commander's line and its timers when the page hides", () => {
     const { rerender } = render(
       <Battle
