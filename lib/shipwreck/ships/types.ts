@@ -756,6 +756,14 @@ export interface ShipSpec {
     rooms?: { wallsY: readonly number[]; doorM2: number };
   }[];
   compartments: readonly Compartment[]; // the 16 watertight compartments, aft to fwd
+  /**
+   * Her compartments as built, when her own story's are her own wreck's
+   * (the Lexington's bulkhead tops at her second deck, once her blasts
+   * had blown open the decks above): the same ids and bulkheads, used in
+   * every other story and in ram mode (`crossover`). Missing: her
+   * `compartments` everywhere.
+   */
+  compartmentsIntact?: readonly Compartment[];
   realNight: readonly Opening[]; // the iceberg damage
   girder: { hogMaxNm: number; sagMaxNm: number }; // hull girder strength
   scripted: readonly ScriptedEvent[]; // historical non-physics events (t seconds after collision)

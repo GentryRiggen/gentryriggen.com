@@ -42,7 +42,13 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
   const boxed = host.superstructure.map((b, k) =>
     b.id ? b : { ...b, id: `box-${k + 1}` }
   );
-  const withBoxes: ShipSpec = { ...host, superstructure: boxed };
+  // Her spaces as built (the Lexington's bulkheads to her hangar deck):
+  // her own wreck's opened decks were her own story's.
+  const withBoxes: ShipSpec = {
+    ...host,
+    compartments: host.compartmentsIntact ?? host.compartments,
+    superstructure: boxed,
+  };
   const moveOpening = (o: Opening): Opening =>
     map.opening(o, withBoxes.superstructure);
 

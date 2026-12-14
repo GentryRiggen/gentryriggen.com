@@ -250,12 +250,12 @@ const SPACES: readonly (readonly [
   ["fore-peak", "Fore peak", "peak", null, false],
 ];
 
-/** Her bulkheads' tops: the second deck (R1). */
-function topAt(x: number): number {
-  return lexDeckZ(LEX_DECK.second, x);
+/** Her bulkheads' tops in her own story: the second deck (R1). */
+function topAt(x: number, deck: number = LEX_DECK.second): number {
+  return lexDeckZ(deck, x);
 }
 
-function buildCompartments(): Compartment[] {
+function buildCompartments(deck: number = LEX_DECK.second): Compartment[] {
   const out: Compartment[] = [];
   let from = LEX_STERN_X;
   SPACES.forEach(([id, label, kind, toFrame, wings], i) => {
@@ -267,9 +267,9 @@ function buildCompartments(): Compartment[] {
       fromX: from,
       toX: to,
       aftBulkheadTopZ:
-        i === 0 ? round(lexingtonSheerZ(from), 0.01) : topAt(from),
+        i === 0 ? round(lexingtonSheerZ(from), 0.01) : topAt(from, deck),
       fwdBulkheadTopZ:
-        toFrame === null ? round(lexingtonSheerZ(to), 0.01) : topAt(to),
+        toFrame === null ? round(lexingtonSheerZ(to), 0.01) : topAt(to, deck),
     };
     if (!wings) out.push(base);
     else
@@ -299,6 +299,12 @@ function buildCompartments(): Compartment[] {
   return out;
 }
 const COMPARTMENTS = buildCompartments();
+/** Her spaces as built, for any story but her own and for ram mode: the
+ *  same bulkheads, their tops at the hangar deck, her main deck (R1's
+ *  range's top). The second deck is her own afternoon's, when her blasts
+ *  and fires had blown open the doors and hatches over it [WDR]; an
+ *  undamaged Lexington's decks above it still kept water apart. */
+const COMPARTMENTS_INTACT = buildCompartments(LEX_DECK.hangar);
 const compOf = (id: string) => COMPARTMENTS.find((c) => c.id === id)!;
 
 // ---------------------------------------------------------------------------
@@ -526,13 +532,14 @@ const SCUTTLE: Opening[] = (
  * after magazines had all been flooded. Efforts had been made to flood the
  * forward magazines but it was not known whether these measures had been
  * effective" [WDR], then a further attempt with hoses through the forward
- * ammunition trunks [WDR]. Each is her flood valves let the sea in near
- * her bottom (ours: when, 4 PM, as the fire spread aft after the 3:25
- * blast; the after ones open, 0.2 m²; the forward ones a quarter of
- * that, 0.05 m², as the report doubted them; both still slowly filling
- * at nightfall: calibrated within "not known whether effective" to the report's
- * attitude before the escort fired, "nearly on an even keel with a small
- * list to port and a small trim down by the head" [WDR]). Hers alone
+ * ammunition trunks [WDR]. Each is her flood valves letting the sea in
+ * near her bottom (ours: when, 4 PM, as the fire spread aft after the
+ * 3:25 blast; how much, the after ones 0.2 m² and the forward ones a
+ * quarter of that, 0.05 m², as the report doubted them; both still
+ * slowly filling at nightfall). The two areas are calibrated to the
+ * report's attitude before the escort fired, "nearly on an even keel
+ * with a small list to port and a small trim down by the head" [WDR]
+ * (the sim README, "The Lexington's calibration"). Hers alone
  * (`from: "flood"`): no other ship in her story floods hers.
  */
 export const LEX_MAGAZINE_FLOOD = { aftM2: 0.2, fwdM2: 0.05 } as const;
@@ -712,6 +719,7 @@ export const lexington: ShipSpec = {
   sheerRefDeck: "Hangar",
   superstructure: LEXINGTON_SUPERSTRUCTURE,
   compartments: COMPARTMENTS,
+  compartmentsIntact: COMPARTMENTS_INTACT,
   realNight: [...ATTACK, LEX_BLAST_HOLE, ...MAGAZINES, ...SCUTTLE],
   // A battlecruiser's girder, far stronger than she needed (ours): her
   // wreck's main section lies whole [PR].

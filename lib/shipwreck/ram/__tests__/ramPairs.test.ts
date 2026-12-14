@@ -532,14 +532,10 @@ set("lexington", {
   stockholm: "sank",
   vasa: "sank",
 });
+// Her bulkheads reach her hangar deck in ram mode (as built, 1.62): no
+// bow's hole floods over them, and she floats on.
 for (const r of SHIP_IDS)
-  if (r !== "lexington")
-    FATES[`${r}>lexington`] = [
-      ["storstad", "heritage", "endurance", "vasa"].includes(r)
-        ? "afloat"
-        : "floor",
-      "afloat",
-    ];
+  if (r !== "lexington") FATES[`${r}>lexington`] = ["afloat", "afloat"];
 for (const t of [
   "titanic",
   "olympic",

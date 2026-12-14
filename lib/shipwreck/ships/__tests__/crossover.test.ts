@@ -34,7 +34,11 @@ describe("any ship in any wreck (crossover specs)", () => {
     // Her hull, rooms, mass, paint and decks.
     expect(spec.id).toBe(ship);
     expect(spec.name).toBe(host.name);
-    expect(spec.compartments).toBe(host.compartments);
+    // Her spaces as built (the Lexington's bulkheads to her hangar deck:
+    // her own story's second-deck tops were her own wreck's).
+    expect(spec.compartments).toBe(
+      host.compartmentsIntact ?? host.compartments
+    );
     expect(spec.stations).toBe(host.stations);
     expect(spec.displacementT).toBe(host.displacementT);
     expect(spec.liveries).toBe(host.liveries);
@@ -246,5 +250,20 @@ describe("the fire's hoses on another ship (hosesFor)", () => {
       superstructure: host.superstructure.map((b) => ({ ...b, id: undefined })),
     };
     expect(hosesFor(bare, story)).toEqual([]);
+  });
+});
+
+describe("the Lexington's bulkheads", () => {
+  it("reach her hangar deck in any other story, her second deck in her own", () => {
+    const own = getShip("lexington");
+    const other = specFor("lexington", "titanic");
+    const inner = (c: { aftBulkheadTopZ: number }, i: number) =>
+      i > 0 ? c.aftBulkheadTopZ : -Infinity;
+    const ownTop = Math.max(...own.compartments.map(inner));
+    const otherTop = Math.max(...other.compartments.map(inner));
+    expect(ownTop).toBeLessThan(otherTop - 3);
+    expect(other.compartments.map((c) => c.id)).toEqual(
+      own.compartments.map((c) => c.id)
+    );
   });
 });

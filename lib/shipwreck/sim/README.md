@@ -4562,10 +4562,15 @@ save her.
 The Lexington in another wreck (`lexingtonCrossovers.test.ts`): a big,
 stiff ship with deep side protection, she floats in most stories (the
 Normandie's fire lists her 23°, the Queen Elizabeth's and the Queen
-Mary's 22°); the Carpathia's three torpedoes, the Poseidon's wave and
-the Endurance's ice sink her, and she settles on the floor in the
-Heritage's and the Arizona's harbours. Her own day's oil (`muster.ownList`)
-and torn bulkheads (`kind: "damage"`) stay hers.
+Mary's 22°); the Poseidon's wave and the Endurance's ice sink her, and
+she settles on the floor in the Heritage's and the Arizona's harbours.
+In every story but her own her bulkheads reach her hangar deck, as she
+was built (`compartmentsIntact`, 1.62; her own story's second-deck tops
+are her own wreck's, her blasts having opened the decks above): the
+Carpathia's three torpedoes, which sank her over second-deck tops, now
+flood one space and her port wings (about 6,900 t) and she floats on.
+Her own day's oil (`muster.ownList`), torn bulkheads (`kind: "damage"`)
+and flooded magazines (`from: "flood"`) stay hers.
 
 Every other ship in her day takes the story's two aerial torpedoes and
 the 3:25 blast's hole (moved to the same share of her length), the
@@ -4575,8 +4580,8 @@ Lusitania, the Fitzgerald, the Carpathia, the Stockholm and the Vasa
 sink; the Heritage at 12:04 PM, the Empress at 1:09, the Doria at 1:47,
 the Arizona at 3:29 and the Endurance at 4:13. The rest last the
 afternoon and sink to the escort's torpedoes: the Storstad at 7:22 PM,
-the Titanic and the Olympic at 8:16, the Queen Mary at 8:28, the
-Icon-class sisters at 9:50 and the Poseidon at 10:50.
+the Titanic and the Olympic at 8:16, the Queen Mary at 8:27, the
+Icon-class sisters at 9:50 and the Poseidon at 10:49.
 The Britannic, the Concordia, the Carnival Triumph, the Wonder, the
 Atlantic Asphalt, the Normandie and the Queen Elizabeth float to
 midnight. The blasts are scripted events for every ship (the builder's
