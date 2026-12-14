@@ -42,7 +42,6 @@ import {
   isRamSpeed,
   ramRun,
   ramSeaOfChoice,
-  ramRunOpenings,
 } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import {
@@ -101,12 +100,7 @@ import {
   type ShipSpec,
   type WreckId,
 } from "@/lib/shipwreck/ships/types";
-import {
-  torpedoHitXs,
-  torpedoHits,
-  whatIfOpenings,
-  whatIfRealIds,
-} from "@/lib/shipwreck/sim/run";
+import { whatIfRealIds } from "@/lib/shipwreck/sim/run";
 import {
   endWords,
   firstHitS,
@@ -121,9 +115,9 @@ import {
   STORY_SURVIVED,
   storyEndT,
 } from "@/lib/shipwreck/story";
-import { bowStaysOpenings, sameIds } from "@/lib/shipwreck/whatIf";
-import { tanksFullSpec } from "@/lib/shipwreck/ships/tanksFull";
-import { canPassBy, isShipRammerStory } from "@/lib/shipwreck/story";
+import { sameIds } from "@/lib/shipwreck/whatIf";
+import { runStart } from "@/lib/shipwreck/runStart";
+import { canPassBy } from "@/lib/shipwreck/story";
 import {
   TEST_HOOKS_ENABLED,
   installTestHooks,
@@ -552,135 +546,14 @@ export default function Shipwreck() {
       const runSpec = ram
         ? ramRun(id, ram.kind, ram.choice).target
         : specFor(id, story);
-      // The Storstad crash's What if (spec R10): her doors, and the
-      // rammer keeping her bow in the hole (only what opens while it is
-      // in). Her portholes are the run's `portholesOpen`, as every ship's.
-      const storstad =
-        !ram && runSpec.cause === "collision" && isShipRammerStory(runSpec);
-      // The river crash's What if (the Heritage's R9): the rammer's
-      // steering works, she steams past, and no hole opens on any ship;
-      // the Andrea Doria's fog (her R9): they pass the right way.
-      const steeringWorks =
-        storstad &&
-        canPassBy(runSpec) &&
-        mode === "whatif" &&
-        choice.steeringWorks === true;
-      // The Carnival Triumph's What if (her R11): the fire never starts,
-      // and she sails on home to Galveston (her story, or a ship in it).
-      const fireNeverStarts =
-        !ram &&
-        runSpec.cause === "adrift" &&
-        mode === "whatif" &&
-        choice.fireNeverStarts === true;
-      // The Endurance's What if (her R8): the ice lets go, and she steams
-      // out into open water (her story, or a ship in it).
-      const iceLetsGo =
-        !ram &&
-        runSpec.cause === "crushed" &&
-        mode === "whatif" &&
-        choice.iceLetsGo === true;
-      // The Andrea Doria's What if (her R9): her deep tanks full of sea
-      // water (her own spec, in any story): the run's mass, not its words.
-      const tanksFull =
-        storstad &&
-        !steeringWorks &&
-        mode === "whatif" &&
-        choice.tanksFull === true;
-      const bowStays =
-        storstad &&
-        !steeringWorks &&
-        mode === "whatif" &&
-        choice.bowStays === true;
-      const chosen = ram
-        ? ramRunOpenings(runSpec)
-        : mode === "real"
-          ? runSpec.realNight
-          : steeringWorks || iceLetsGo
-            ? []
-            : whatIfOpenings(runSpec, choice.ids, choice.wave);
-      const openings = bowStays ? bowStaysOpenings(chosen) : chosen;
-      const portholesOpen =
-        mode === "real" || steeringWorks || choice.portholesOpen !== false;
-      const storm = mode === "real" ? "real" : (choice.storm ?? "real");
-      // Each torpedo: where, when and on which side (`hits`, the x's aft
-      // first, follow from them).
-      const torpedoes = torpedoHits(
-        runSpec,
-        mode === "real" ? whatIfRealIds(runSpec) : choice.ids
-      );
-      // A mine ship's hits (no torpedo tracks: the HUD counts them), doors
-      // and engines (R14), and the Storstad crash's doors (R10 of the
-      // Empress); the other ships never get them, so their runs stay
-      // exactly as they were.
-      const mine =
-        runSpec.cause === "mine"
-          ? {
-              hits: torpedoHitXs(
-                runSpec,
-                mode === "real" ? whatIfRealIds(runSpec) : choice.ids
-              ),
-              doorsClosed: mode === "whatif" && choice.doorsClosed === true,
-              enginesStopped:
-                mode === "whatif" && choice.enginesStopped === true,
-            }
-          : storstad &&
-              !steeringWorks &&
-              mode === "whatif" &&
-              choice.doorsClosed === true
-            ? { doorsClosed: true }
-            : {};
-      // A rocks ship's What-if toggle: the wind blows her out to sea.
-      const toSea =
-        runSpec.cause === "rocks" && mode === "whatif" && choice.toSea === true
-          ? { toSea: true }
-          : {};
-      // A wave ship's wave (the What-if chip; the real night's is the real
-      // one).
-      const wave =
-        runSpec.cause === "wave"
-          ? {
-              wave:
-                mode === "real" ? ("real" as const) : (choice.wave ?? "real"),
-            }
-          : {};
-      // A fire's water and her sea cocks (the What if's; the real night's
-      // are the real water, the sea cocks shut).
-      const fire =
-        runSpec.cause === "fire"
-          ? {
-              fireWater:
-                mode === "real"
-                  ? ("real" as const)
-                  : (choice.fireWater ?? "real"),
-              seaCocks: mode === "whatif" && choice.seaCocks === true,
-            }
-          : {};
-      // The wind's ballast and gusts (the Vasa's What if; her real
-      // afternoon had no extra ballast and both gusts).
-      const gust =
-        runSpec.cause === "gust"
-          ? {
-              ballast: mode === "whatif" && choice.ballast === true,
-              gusts: mode === "real" || choice.gusts !== false,
-            }
-          : {};
-      s.start(tanksFull ? tanksFullSpec(runSpec) : runSpec, openings, {
-        portholesOpen,
-        storm,
-        torpedoes,
-        ...mine,
-        ...toSea,
-        ...wave,
-        ...fire,
-        ...gust,
+      const started = runStart(runSpec, mode, choice, ram !== null);
+      const { openings } = started;
+      s.start(started.spec, openings, {
+        ...started.options,
         // Another ship in a story: just like its ship, if chosen (1.29).
         // Never in ram mode (always physics).
         likeStory: !ram && mode === "real" && likeStoryOf(saveRef.current),
         ...(ram ? { ram: { ...ram, livery: ramLivery } } : {}),
-        ...(bowStays ? { bowStays: true } : {}),
-        ...(steeringWorks ? { steeringWorks: true } : {}),
-        ...(fireNeverStarts ? { fireNeverStarts: true } : {}),
-        ...(iceLetsGo ? { iceLetsGo: true } : {}),
       });
       s.flyToPlace(null, false);
       s.setXray(false);
