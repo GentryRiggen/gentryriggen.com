@@ -107,9 +107,14 @@ function* candidates(spec: ShipSpec): Generator<RunChoice> {
     for (const id of spots) yield { ids: [id], ...safe };
 }
 
-/** The first What if that saves her, or null. */
-function savingWhatIf(spec: ShipSpec): RunChoice | null {
-  for (const c of candidates(spec)) if (play(spec, c) === "floated") return c;
+/** The first What if that saves her and its ending, or null. */
+function savingWhatIf(
+  spec: ShipSpec
+): { choice: RunChoice; outcome: NonNullable<ReturnType<typeof play>> } | null {
+  for (const choice of candidates(spec)) {
+    const outcome = play(spec, choice);
+    if (outcome === "floated") return { choice, outcome };
+  }
   return null;
 }
 
@@ -125,16 +130,17 @@ describe("every ship her story sinks can be saved in What if", () => {
     const spec = specFor(ship, wreck);
     const saved = savingWhatIf(spec);
     if (process.env.SAVE_HER_LOG)
-      console.log(ship, wreck, JSON.stringify(saved));
+      console.log(ship, wreck, JSON.stringify(saved?.choice));
     expect([ship, saved !== null]).toEqual([ship, true]);
-    // And that ending earns her "Saved her!" sticker.
+    if (!saved) return;
+    // And that run's ending earns her "Saved her!" sticker.
     const earned = stickersForRun({
       ship,
       wreck,
       mode: "whatif",
       movie: false,
       ram: false,
-      outcome: "floated",
+      outcome: saved.outcome,
     });
     expect(earned).toHaveLength(1);
     expect(stickerOf(earned[0])?.label).toBe("Saved her!");
