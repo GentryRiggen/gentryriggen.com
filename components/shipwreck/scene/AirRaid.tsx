@@ -104,7 +104,7 @@ export function planeGeometry(): BufferGeometry {
 }
 
 /** A billboard set: one instanced quad, `n` instances (FireAtPier's). */
-function billboards(n: number) {
+export function billboards(n: number) {
   const quad = new PlaneGeometry(1, 1);
   const geo = new InstancedBufferGeometry();
   geo.index = quad.index;

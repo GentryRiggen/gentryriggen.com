@@ -192,6 +192,8 @@ const SCENES = [
   "shipwreck-mary-wave",
   "shipwreck-vasa-harbour",
   "shipwreck-vasa-gust",
+  "shipwreck-lexington-attack",
+  "shipwreck-lexington-fire",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
   "shipwreck-endurance",
@@ -648,6 +650,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-elizabeth") &&
         !s.startsWith("shipwreck-mary") &&
         !s.startsWith("shipwreck-vasa") &&
+        !s.startsWith("shipwreck-lexington") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
@@ -1753,6 +1756,45 @@ test.describe("Shipwreck budget: the Vasa", () => {
     // The second gust's dark water on her, Södermalm's bluffs beyond.
     record("shipwreck-vasa-gust", await at(97));
     for (const scene of SCENES.filter((s) => s.startsWith("shipwreck-vasa"))) {
+      const m = JSON.parse(
+        fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
+      ) as Measurement;
+      expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
+      expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
+    }
+  });
+});
+
+test.describe("Shipwreck budget: the Lexington", () => {
+  test.setTimeout(420_000);
+
+  test("her day in the Coral Sea at the top tier: the attack, then the fire", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=lexington&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    const at = async (t: number) => {
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // The attack: the torpedo planes low, a wake running in, her escorts.
+    record("shipwreck-lexington-attack", await at(30));
+    // The fire at its height after her last blast: the flames along her,
+    // the smoke tower and the fire's plume.
+    record("shipwreck-lexington-fire", await at(3000));
+    for (const scene of SCENES.filter((s) =>
+      s.startsWith("shipwreck-lexington")
+    )) {
       const m = JSON.parse(
         fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
       ) as Measurement;

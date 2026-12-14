@@ -2939,168 +2939,227 @@
     315.202, 53.6, 144.396, 28.052, 3, -1.864
   ],
   "fitzgerald/vasa/broken/vasa-gone/2400": [236.311, 16.4, 138.49, 30, 12, 12],
-  "lexington/lexington/afloat/establishing/40": [
-    308.618, 52, 184.367, 39.903, 6.7, 10.608
+  "lexington/lexington/afloat/coral-fleet/40": [
+    364.55, 85, -337.966, 18.545, 18, 74.2
   ],
-  "lexington/lexington/listing/along-hull/2400": [
-    -20.402, 4, 90.677, -85.515, 19.841, 35.044
+  "lexington/lexington/listing/coral-torpedo/2400": [
+    234.316, 75, -905.363, 82.618, 10, -116.574
   ],
-  "lexington/lexington/broken/lifeboat/40": [
-    -371.839, 2.2, -221.702, 15.072, 28, 13.358
+  "lexington/lexington/broken/coral-bombs/40": [
+    128.598, 26, -436.083, 30, 95, 12
   ],
-  "lexington/lexington/afloat/wide-starboard/2400": [-90, 24, 482, 30, 6, 12],
-  "lexington/lexington/listing/break/40": [
-    45.779, 30, 381.457, 5.779, 8.276, 21.457
+  "lexington/lexington/afloat/coral-steaming/2400": [
+    -346.944, 60, 347.728, 59.708, 14, 7.825
   ],
-  "lexington/lexington/broken/plunge/2400": [
-    -221.499, 2.2, -122.48, 15.072, 28, 13.358
+  "lexington/lexington/listing/coral-blast/40": [
+    399.985, 50, -373.241, 49.805, 75, 9.217
   ],
-  "lexington/lexington/afloat/follow-bow/40": [
-    29.416, -13.3, 173.65, 89.416, -3.3, 3.65
+  "lexington/lexington/broken/coral-fire/2400": [
+    169.226, 50, 355.971, 10.195, 32, 14.783
   ],
-  "lexington/lexington/listing/wreck/2400": [
-    29.979, -20.039, 175.84, 89.979, -10.039, 5.84
+  "lexington/lexington/afloat/coral-fire-wide/40": [
+    483.918, 170, 655.085, -118.54, 70, 32.876
   ],
-  "titanic/lexington/broken/establishing/40": [
-    316.616, 52, 184.37, 47.901, -64.031, 10.611
+  "lexington/lexington/listing/coral-abandon/2400": [
+    -61.158, 58, 297.465, 44.078, 10, 40.316
   ],
-  "titanic/lexington/afloat/along-hull/2400": [
-    -7.755, 6.17, 100.176, -88.832, 8.17, 28.701
+  "lexington/lexington/broken/coral-phelps/40": [
+    -339.985, 170, 397.241, 53.231, 0, -253.82
   ],
-  "titanic/lexington/listing/lifeboat/40": [
-    -439.176, 2.2, -258.105, 22.225, 28, 18.389
+  "lexington/lexington/afloat/coral-sinking/2400": [
+    452.229, 30, 285.903, 30, 4, 12
   ],
-  "titanic/lexington/broken/wide-starboard/2400": [
-    -101.655, 27.102, 562.718, 39.026, 6, 11.718
+  "lexington/lexington/listing/coral-gone/40": [376.641, 40, 249.15, 30, 6, 12],
+  "titanic/lexington/broken/coral-fleet/2400": [
+    424.181, 96.547, -408.999, 18.545, 18, 74.2
   ],
-  "titanic/lexington/afloat/break/40": [
-    50.156, 34.107, 437.8, 3.263, 6.17, 15.758
+  "titanic/lexington/afloat/coral-torpedo/40": [
+    260.46, 86.202, -1041.303, 82.618, 10, -116.574
   ],
-  "titanic/lexington/listing/plunge/2400": [
-    -262.926, 2.2, -141.784, 22.225, 28, 18.389
+  "titanic/lexington/listing/coral-bombs/2400": [
+    145.591, 26, -513.306, 30, 95, 12
   ],
-  "titanic/lexington/broken/follow-bow/40": [
-    11.798, -107.384, 176.548, 71.798, -97.384, 6.548
+  "titanic/lexington/broken/coral-steaming/40": [
+    -417.027, 67.928, 406.307, 59.708, 14, 7.825
   ],
-  "titanic/lexington/afloat/wreck/2400": [
-    29.416, -13.83, 173.65, 89.416, -3.83, 3.65
+  "titanic/lexington/afloat/coral-blast/2400": [
+    460.336, 50, -439.154, 49.805, 75, 9.217
   ],
-  "carpathia/lexington/listing/establishing/40": [
-    310.934, 52, 190.094, 42.218, 5.708, 16.335
+  "titanic/lexington/listing/coral-fire/40": [
+    196.634, 53.102, 414.771, 10.195, 32, 14.783
   ],
-  "carpathia/lexington/broken/along-hull/2400": [
-    1.41, 4, 87.661, -49.426, 22.89, 24.431
+  "titanic/lexington/broken/coral-fire-wide/2400": [
+    587.746, 187.234, 762.317, -118.54, 70, 32.876
   ],
-  "carpathia/lexington/afloat/lifeboat/40": [
-    -373.154, 2.2, -220.988, 20.097, 28, 13.392
+  "titanic/lexington/afloat/coral-abandon/40": [
+    -79.295, 66.272, 341.782, 44.078, 10, 40.316
   ],
-  "carpathia/lexington/listing/wide-starboard/2400": [
-    -87.926, 24, 487.005, 32.074, 6, 17.005
+  "titanic/lexington/listing/coral-phelps/2400": [
+    -407.753, 199.298, 509.445, 53.231, 0, -253.82
   ],
-  "carpathia/lexington/broken/break/40": [
-    45.247, 30, 374.633, 5.247, 4, 14.633
+  "titanic/lexington/broken/coral-sinking/40": [
+    525.729, 34.481, 333.095, 25.748, 4, 12.069
   ],
-  "carpathia/lexington/afloat/plunge/2400": [
-    -222.814, 2.2, -121.766, 20.097, 28, 13.392
+  "titanic/lexington/afloat/coral-gone/2400": [
+    436.381, 45.86, 290.02, 30, 6, 12
   ],
-  "carpathia/lexington/listing/follow-bow/40": [
-    29.979, -18.739, 175.84, 89.979, -8.739, 5.84
+  "carpathia/lexington/listing/coral-fleet/40": [
+    364.55, 85, -337.966, 18.545, 18, 74.2
   ],
-  "carpathia/lexington/broken/wreck/2400": [
-    11.798, -105.554, 176.548, 71.798, -95.554, 6.548
+  "carpathia/lexington/broken/coral-torpedo/2400": [
+    234.316, 75, -905.363, 82.618, 10, -116.574
   ],
-  "concordia/lexington/afloat/establishing/40": [
-    457.126, 76.383, 280.396, 39.903, 7.88, 10.608
+  "carpathia/lexington/afloat/coral-bombs/40": [
+    128.598, 26, -436.083, 30, 95, 12
   ],
-  "concordia/lexington/listing/along-hull/2400": [
-    15.583, 4, 121.423, -85.515, 21.021, 35.044
+  "carpathia/lexington/listing/coral-steaming/2400": [
+    -346.944, 60, 347.728, 59.708, 14, 7.825
   ],
-  "concordia/lexington/broken/lifeboat/40": [
-    -585.669, 2.2, -351.609, 15.072, 28, 13.358
+  "carpathia/lexington/broken/coral-blast/40": [
+    399.985, 50, -373.241, 49.805, 75, 9.217
   ],
-  "concordia/lexington/afloat/wide-starboard/2400": [
-    -156.319, 33.948, 741.75, 30, 6, 12
+  "carpathia/lexington/afloat/coral-fire/2400": [
+    169.226, 50, 355.971, 10.195, 32, 14.783
   ],
-  "concordia/lexington/listing/break/40": [
-    67.885, 41.354, 580.414, 5.779, 9.456, 21.457
+  "carpathia/lexington/listing/coral-fire-wide/40": [
+    483.918, 170, 655.085, -118.54, 70, 32.876
   ],
-  "concordia/lexington/broken/plunge/2400": [
-    -352.243, 2.2, -197.552, 15.072, 28, 13.358
+  "carpathia/lexington/broken/coral-abandon/2400": [
+    -61.158, 58, 297.465, 44.078, 10, 40.316
   ],
-  "concordia/lexington/afloat/follow-bow/40": [
-    29.416, -12.12, 173.65, 89.416, -2.12, 3.65
+  "carpathia/lexington/afloat/coral-phelps/40": [
+    -339.985, 170, 397.241, 53.231, 0, -253.82
   ],
-  "concordia/lexington/listing/wreck/2400": [
-    29.979, -18.859, 175.84, 89.979, -8.859, 5.84
+  "carpathia/lexington/listing/coral-sinking/2400": [
+    452.229, 30, 285.903, 31.481, 4, 15.575
   ],
-  "normandie/lexington/broken/establishing/40": [
-    316.616, 52, 184.37, 47.901, -64.201, 10.611
+  "carpathia/lexington/broken/coral-gone/40": [376.641, 40, 249.15, 30, 6, 12],
+  "concordia/lexington/afloat/coral-fleet/2400": [
+    555.773, 122.028, -565.754, 18.545, 18, 74.2
   ],
-  "normandie/lexington/afloat/along-hull/2400": [
-    -4.04, 6, 103.452, -88.832, 8, 28.701
+  "concordia/lexington/listing/coral-torpedo/40": [
+    318.154, 110.923, -1341.295, 82.618, 10, -116.574
   ],
-  "normandie/lexington/listing/lifeboat/40": [
-    -460.32, 2.2, -270.776, 22.225, 28, 18.389
+  "concordia/lexington/broken/coral-bombs/2400": [
+    183.09, 26, -683.72, 30, 95, 12
   ],
-  "normandie/lexington/broken/wide-starboard/2400": [
-    -108.102, 28.069, 587.968, 39.026, 6, 11.718
+  "concordia/lexington/afloat/coral-steaming/40": [
+    -571.684, 85.422, 535.578, 59.708, 14, 7.825
   ],
-  "normandie/lexington/afloat/break/40": [
-    52.305, 35.426, 457.141, 3.263, 6, 15.758
+  "concordia/lexington/listing/coral-blast/2400": [
+    593.516, 50, -584.61, 49.805, 75, 9.217
   ],
-  "normandie/lexington/listing/plunge/2400": [
-    -275.994, 2.2, -149.124, 22.225, 28, 18.389
+  "concordia/lexington/broken/coral-fire/40": [
+    257.117, 59.948, 544.531, 10.195, 32, 14.783
   ],
-  "normandie/lexington/broken/follow-bow/40": [
-    11.798, -107.554, 176.548, 71.798, -97.554, 6.548
+  "concordia/lexington/afloat/coral-fire-wide/2400": [
+    816.872, 225.266, 998.955, -118.54, 70, 32.876
   ],
-  "normandie/lexington/afloat/wreck/2400": [
-    29.416, -14, 173.65, 89.416, -4, 3.65
+  "concordia/lexington/listing/coral-abandon/40": [
+    -119.318, 84.528, 439.581, 44.078, 10, 40.316
   ],
-  "heritage/lexington/listing/establishing/40": [
-    310.934, 52, 190.094, 42.218, 11.408, 16.335
+  "concordia/lexington/broken/coral-phelps/2400": [
+    -557.3, 263.952, 757.056, 53.231, 0, -253.82
   ],
-  "heritage/lexington/broken/along-hull/2400": [
-    1.41, 4, 87.661, -49.426, 28.59, 24.431
+  "concordia/lexington/afloat/coral-sinking/40": [
+    685.578, 44.369, 437.278, 30, 4, 12
   ],
-  "heritage/lexington/afloat/lifeboat/40": [
-    -373.154, 2.2, -220.988, 20.097, 33.7, 13.392
+  "concordia/lexington/listing/coral-gone/2400": [
+    568.215, 58.79, 380.213, 30, 6, 12
   ],
-  "heritage/lexington/listing/wide-starboard/2400": [
-    -87.926, 24, 487.005, 32.074, 10.609, 17.005
+  "normandie/lexington/broken/coral-fleet/40": [
+    442.769, 100.146, -431.142, 18.545, 18, 74.2
   ],
-  "heritage/lexington/broken/break/40": [
-    45.247, 30, 374.633, 5.247, 7.729, 14.633
+  "normandie/lexington/afloat/coral-torpedo/2400": [
+    268.61, 89.694, -1083.68, 82.618, 10, -116.574
   ],
-  "heritage/lexington/afloat/plunge/2400": [
-    -222.814, 2.2, -121.766, 20.097, 33.7, 13.392
+  "normandie/lexington/listing/coral-bombs/40": [
+    150.888, 26, -537.378, 30, 95, 12
   ],
-  "heritage/lexington/listing/follow-bow/40": [
-    29.979, -13.039, 175.84, 89.979, -3.039, 5.84
+  "normandie/lexington/broken/coral-steaming/2400": [
+    -438.873, 70.399, 424.568, 59.708, 14, 7.825
   ],
-  "heritage/lexington/broken/wreck/2400": [
-    11.798, -99.854, 176.548, 71.798, -89.854, 6.548
+  "normandie/lexington/afloat/coral-blast/40": [
+    479.149, 50, -459.701, 49.805, 75, 9.217
   ],
-  "fitzgerald/lexington/afloat/establishing/40": [
-    308.618, 52, 184.367, 39.903, 7.669, 10.608
+  "normandie/lexington/listing/coral-fire/2400": [
+    205.178, 54.069, 433.101, 10.195, 32, 14.783
   ],
-  "fitzgerald/lexington/listing/along-hull/2400": [
-    -20.402, 4, 90.677, -85.515, 20.81, 35.044
+  "normandie/lexington/broken/coral-fire-wide/40": [
+    620.112, 192.606, 795.744, -118.54, 70, 32.876
   ],
-  "fitzgerald/lexington/broken/lifeboat/40": [
-    -371.839, 2.2, -221.702, 15.072, 28, 13.358
+  "normandie/lexington/afloat/coral-abandon/2400": [
+    -84.948, 68.851, 355.597, 44.078, 10, 40.316
   ],
-  "fitzgerald/lexington/afloat/wide-starboard/2400": [-90, 24, 482, 30, 6, 12],
-  "fitzgerald/lexington/listing/break/40": [
-    45.779, 30, 381.457, 5.779, 9.245, 21.457
+  "normandie/lexington/listing/coral-phelps/40": [
+    -428.878, 208.431, 544.423, 53.231, 0, -253.82
   ],
-  "fitzgerald/lexington/broken/plunge/2400": [
-    -221.499, 2.2, -122.48, 15.072, 28, 13.358
+  "normandie/lexington/broken/coral-sinking/2400": [
+    548.641, 35.878, 347.807, 25.748, 4, 12.069
   ],
-  "fitzgerald/lexington/afloat/follow-bow/40": [
-    29.416, -12.331, 173.65, 89.416, -2.331, 3.65
+  "normandie/lexington/afloat/coral-gone/40": [
+    455.004, 47.686, 302.761, 30, 6, 12
   ],
-  "fitzgerald/lexington/listing/wreck/2400": [
-    29.979, -19.07, 175.84, 89.979, -9.07, 5.84
-  ]
+  "heritage/lexington/listing/coral-fleet/2400": [
+    364.55, 85, -337.966, 18.545, 18, 74.2
+  ],
+  "heritage/lexington/broken/coral-torpedo/40": [
+    234.316, 75, -905.363, 82.618, 10, -116.574
+  ],
+  "heritage/lexington/afloat/coral-bombs/2400": [
+    128.598, 26, -436.083, 30, 95, 12
+  ],
+  "heritage/lexington/listing/coral-steaming/40": [
+    -346.944, 60, 347.728, 59.708, 14, 7.825
+  ],
+  "heritage/lexington/broken/coral-blast/2400": [
+    399.985, 50, -373.241, 49.805, 75, 9.217
+  ],
+  "heritage/lexington/afloat/coral-fire/40": [
+    169.226, 50, 355.971, 10.195, 32, 14.783
+  ],
+  "heritage/lexington/listing/coral-fire-wide/2400": [
+    483.918, 170, 655.085, -118.54, 70, 32.876
+  ],
+  "heritage/lexington/broken/coral-abandon/40": [
+    -61.158, 58, 297.465, 44.078, 10, 40.316
+  ],
+  "heritage/lexington/afloat/coral-phelps/2400": [
+    -339.985, 170, 397.241, 53.231, 0, -253.82
+  ],
+  "heritage/lexington/listing/coral-sinking/40": [
+    452.229, 30, 285.903, 31.481, 6.921, 15.575
+  ],
+  "heritage/lexington/broken/coral-gone/2400": [376.641, 40, 249.15, 30, 6, 12],
+  "fitzgerald/lexington/afloat/coral-fleet/40": [
+    364.55, 85, -337.966, 18.545, 18, 74.2
+  ],
+  "fitzgerald/lexington/listing/coral-torpedo/2400": [
+    234.316, 75, -905.363, 82.618, 10, -116.574
+  ],
+  "fitzgerald/lexington/broken/coral-bombs/40": [
+    128.598, 26, -436.083, 30, 95, 12
+  ],
+  "fitzgerald/lexington/afloat/coral-steaming/2400": [
+    -346.944, 60, 347.728, 59.708, 14, 7.825
+  ],
+  "fitzgerald/lexington/listing/coral-blast/40": [
+    399.985, 50, -373.241, 49.805, 75, 9.217
+  ],
+  "fitzgerald/lexington/broken/coral-fire/2400": [
+    169.226, 50, 355.971, 10.195, 32, 14.783
+  ],
+  "fitzgerald/lexington/afloat/coral-fire-wide/40": [
+    483.918, 170, 655.085, -118.54, 70, 32.876
+  ],
+  "fitzgerald/lexington/listing/coral-abandon/2400": [
+    -61.158, 58, 297.465, 44.078, 10, 40.316
+  ],
+  "fitzgerald/lexington/broken/coral-phelps/40": [
+    -339.985, 170, 397.241, 53.231, 0, -253.82
+  ],
+  "fitzgerald/lexington/afloat/coral-sinking/2400": [
+    452.229, 30, 285.903, 30, 4, 12
+  ],
+  "fitzgerald/lexington/listing/coral-gone/40": [376.641, 40, 249.15, 30, 6, 12]
 }

@@ -14,6 +14,7 @@ import { poseidon } from "@/lib/shipwreck/ships/poseidon";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
+import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -23,6 +24,7 @@ import { doriaShot, doriaView, type DoriaShot } from "./doriaShots";
 import { harbourShot, harbourView, type HarbourShot } from "./harbourShots";
 import { galeShot, galeView, type GaleShot } from "./galeShots";
 import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
+import { coralShot, coralView, type CoralShot } from "./coralShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
 import {
@@ -272,6 +274,13 @@ export const ENDURANCE_HULL_BOXES: readonly HullBox[] =
 export const VASA_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(vasa);
 
 /**
+ * The Lexington's hull boxes: her hull to the hangar deck, then the
+ * hangar to her flight deck and her island (as the Carpathia's).
+ */
+export const LEXINGTON_HULL_BOXES: readonly HullBox[] =
+  carpathiaBoxes(lexington);
+
+/**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
  * decks 1–6 and upper decks 7–11 fore, midships and aft, the top tier to
@@ -420,6 +429,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "triumph") return TRIUMPH_HULL_BOXES;
   if (ship === "endurance") return ENDURANCE_HULL_BOXES;
   if (ship === "vasa") return VASA_HULL_BOXES;
+  if (ship === "lexington") return LEXINGTON_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -683,7 +693,9 @@ export type ShotId =
   // The Queen Mary's winter gale (galeShots.ts).
   | GaleShot
   // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
-  | VasaShot;
+  | VasaShot
+  // The Lexington's day in the Coral Sea (coralShots.ts).
+  | CoralShot;
 
 export interface View {
   pos: V3;
@@ -903,7 +915,8 @@ export function underwaterView(ctx: ShotContext): View {
  * or one the ice crushes (the Endurance: the floes heel her before any
  * opening), or one a wave's blow heels (`blow`, the Queen Mary: nothing
  * opens her), or the wind's (the Vasa: the gusts heel her before her
- * gunports dip).
+ * gunports dip), or the planes' (the Lexington: a What if whose torpedoes
+ * miss is still her day).
  */
 export function cinematicHit(
   openingCount: number,
@@ -917,6 +930,7 @@ export function cinematicHit(
       cause === "adrift" ||
       cause === "crushed" ||
       cause === "gust" ||
+      cause === "airstrike" ||
       blow) &&
       !preview)
   );
@@ -948,6 +962,7 @@ export function cinematicShot(
   if (ship === "elizabeth") return hit ? harbourShot(track, t) : "harbour-fire";
   if (ship === "mary") return hit ? galeShot(track, t) : "gale";
   if (ship === "vasa") return hit ? vasaShot(track, t) : "vasa-sail";
+  if (ship === "lexington") return hit ? coralShot(track, t) : "coral-fleet";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
   if (ship === "endurance")
@@ -1655,6 +1670,18 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "vasa-over":
     case "vasa-gone":
       return vasaView(shot, ctx);
+    case "coral-fleet":
+    case "coral-torpedo":
+    case "coral-bombs":
+    case "coral-steaming":
+    case "coral-blast":
+    case "coral-fire":
+    case "coral-fire-wide":
+    case "coral-abandon":
+    case "coral-phelps":
+    case "coral-sinking":
+    case "coral-gone":
+      return coralView(shot, ctx);
     case "fog-night":
     case "fog-run-in":
     case "fog-closing":

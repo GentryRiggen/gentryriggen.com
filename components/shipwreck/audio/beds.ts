@@ -75,6 +75,9 @@ export function bedTargets(s: BedState, on: boolean) {
   // The Vasa's afternoon in Stockholm harbour: a day bed, a light breeze,
   // no engines (she sailed).
   const sail = s.ship === "vasa";
+  // The Lexington's Coral Sea: a day bed (the trade wind's breeze), her
+  // engines following her way (stopped at 3:12 PM), her fire's roar.
+  const carrier = s.ship === "lexington";
   const day =
     s.ship === "lusitania" ||
     storm ||
@@ -84,19 +87,22 @@ export function bedTargets(s: BedState, on: boolean) {
     adrift ||
     ice ||
     gale ||
-    sail;
+    sail ||
+    carrier;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
-  const p2 = s.power * s.power * (morning || solent ? (s.way ?? 1) : 1);
+  const p2 =
+    s.power * s.power * (morning || solent || carrier ? (s.way ?? 1) : 1);
   const wind = storm || gale ? (s.wind ?? 0) : 0;
   // (The Vasa's breeze swells with each gust: `wind` is the gust's share.)
-  const breeze = ocean
-    ? BREEZE
-    : ice
-      ? ICE_BREEZE
-      : sail
-        ? vasaBreeze(s.wind ?? 0)
-        : wind;
+  const breeze =
+    ocean || carrier
+      ? BREEZE
+      : ice
+        ? ICE_BREEZE
+        : sail
+          ? vasaBreeze(s.wind ?? 0)
+          : wind;
   return {
     // The storm's breaking seas are a little louder than a calm sea; the
     // ice's sea laps only in its leads.

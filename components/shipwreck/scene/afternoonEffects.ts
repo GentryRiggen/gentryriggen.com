@@ -72,9 +72,14 @@ export function hitColumnTimes(
   return out;
 }
 
-/** The Lusitania's second explosion inside her; a mine or a bomb has none. */
+/**
+ * The Lusitania's second explosion inside her; a mine or a bomb has none,
+ * nor an airstrike (the Lexington's blasts are her scene's, CoralSea.tsx).
+ */
 export function hasSecondExplosion(spec: Pick<ShipSpec, "cause">): boolean {
-  return spec.cause !== "mine" && spec.cause !== "bomb";
+  return (
+    spec.cause !== "mine" && spec.cause !== "bomb" && spec.cause !== "airstrike"
+  );
 }
 
 /** A mine ship's boats lie this far off her side, a set's first boat (m). */

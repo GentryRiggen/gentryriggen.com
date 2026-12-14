@@ -158,6 +158,19 @@ export interface SceneSettings {
   chop?: number;
   /** A night sky's thin cloud: the share of it covered (0–1). Missing: clear. */
   clouds?: number;
+  /**
+   * A days scene's own sea and sky (`timeOfDay: "days"`, the Lexington's
+   * Coral Sea): the sea's ripple strength, whitecaps and mirror share (as
+   * `DaylightLook`'s), and fair-weather cumulus over it (the share of the
+   * sky covered), dimming with the day's light. Missing: the Carnival
+   * Triumph's calm, clear days (every other days scene unchanged).
+   */
+  daysSea?: {
+    ripple?: number;
+    whitecaps?: number;
+    mirror?: number;
+    clouds?: number;
+  };
   /** Her wake follows her stern's path (the Britannic's turn for Kea). */
   wakePath?: true;
   /**
@@ -1307,13 +1320,15 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     daylight: STOCKHOLM_DAYLIGHT,
   },
   // The USS Lexington's day in the Coral Sea, 8 May 1942 (README "The
-  // Lexington's calibration"): days and nights from her story clock under
-  // her own sun (`CORAL_SEA_PLACE`): the planes come at about 11:20 under
-  // a high sun, she burns all afternoon, the sun sets at about six and she
-  // sinks in the dark at 19:52. A few fair-weather clouds, a light trade
-  // wind chop, and under the surface the Coral Sea's warm deep blue water
-  // (ours) down to her floor some 3,000 m below. `sun` and `fog` are the
-  // midday's (the per-frame light replaces them).
+  // Lexington's day"): days and nights from her story clock under her own
+  // sun (`CORAL_SEA_PLACE`): the planes come at about 11:20 under a high
+  // sun, she burns all afternoon, the sun sets at about six and she sinks
+  // in the dark at 19:52. "Clear, unlimited visibility and ceiling, few
+  // clouds", the wind about 15 knots from the south-east [SHR]: scattered
+  // tropical cumulus, a moderate trade-wind sea with a few whitecaps
+  // (Beaufort 4), and under the surface the Coral Sea's warm deep blue
+  // water (ours) down to her floor some 3,000 m below. `sun` and `fog`
+  // are the midday's (the per-frame light replaces them).
   lexington: {
     timeOfDay: "days",
     sun: { elevationDeg: 55, azimuthDeg: 0 },
@@ -1330,6 +1345,7 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     },
     chop: 0.25,
     clouds: 0.2,
+    daysSea: { ripple: 0.45, whitecaps: 0.01, mirror: 0.45, clouds: 0.22 },
   },
 };
 
