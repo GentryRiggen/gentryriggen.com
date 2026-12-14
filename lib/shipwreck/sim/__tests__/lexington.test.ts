@@ -165,16 +165,28 @@ describe("her real day", () => {
     expect(LEX_OIL_MOVED_T).toBeLessThan(f.waterAboardT);
   });
 
-  it("is level again (under 1.5°) once the oil is moved, all afternoon", () => {
+  it("is level again (under 1.5°) once the oil is moved, until her magazines flood", () => {
     for (const f of tr.frames)
-      if (f.t >= T.level && f.t < T.phelps)
+      if (f.t >= T.level && f.t < T.magazines)
         expect(Math.abs(f.listDeg)).toBeLessThan(1.5);
+  });
+
+  it("has the report's attitude when her escort fires: a small list to port, a small trim by the head", () => {
+    const f = tr.frames.reduce((a, b) =>
+      Math.abs(b.t - T.phelps) < Math.abs(a.t - T.phelps) ? b : a
+    );
+    // "nearly on an even keel with a small list to port and a small trim
+    // down by the head" [WDR].
+    expect(f.listDeg).toBeLessThan(-0.5);
+    expect(f.listDeg).toBeGreaterThan(-3);
+    expect(f.trimDeg).toBeGreaterThan(0);
+    expect(f.trimDeg).toBeLessThan(1);
   });
 
   it("stays afloat through the afternoon: her blasts open nothing under her waterline", () => {
     expect(tr.sankAtT).not.toBeNull();
     expect(tr.sankAtT!).toBeGreaterThan(T.phelps);
-    const before = tr.frames.filter((f) => f.t < T.phelps);
+    const before = tr.frames.filter((f) => f.t < T.magazines);
     for (const f of before) expect(f.waterAboardT).toBeLessThan(1200);
   });
 
@@ -228,10 +240,12 @@ describe("her What ifs (R8), pinned to what the physics gives", () => {
     const ex = tr.events.filter((e) => e.kind === "explosion");
     expect(ex.map((e) => e.index)).toEqual([0, 1, 2, 3, 4]);
     expect(Math.abs(clockOf(tr.endT) - hm(24))).toBeLessThan(60);
-    // She freezes only after her last boat (her whole afternoon).
-    const steady = tr.events.find((e) => e.kind === "floating-steady")!;
-    expect(steady.t).toBeGreaterThan(T.abandon);
-    expect(Math.abs(tr.frames[tr.frames.length - 1].listDeg)).toBeLessThan(1.5);
+    // Her flooded magazines still fill slowly at midnight (no steady
+    // freeze): a little to port and by the head, nowhere near going.
+    expect(tr.events.some((e) => e.kind === "floating-steady")).toBe(false);
+    const last = tr.frames[tr.frames.length - 1];
+    expect(Math.abs(last.listDeg)).toBeLessThan(3);
+    expect(Math.abs(last.trimDeg)).toBeLessThan(1);
   });
 });
 
@@ -283,7 +297,7 @@ describe("her inputs at their ranges' ends (README)", () => {
     }
   });
 
-  it("floats on after only two of her escort's torpedoes", () => {
+  it("sinks after only two of her escort's torpedoes too, within a minute of the three", () => {
     let n = 0;
     const spec: ShipSpec = {
       ...lexington,
@@ -291,6 +305,12 @@ describe("her inputs at their ranges' ends (README)", () => {
         (o) => o.from !== "scuttle" || n++ < 2
       ),
     };
-    expect(play(spec).outcome).toBe("floated");
+    // Her flooded magazines and the blasts' torn bulkheads have left her
+    // so little to spare that the two port hits are enough (the report:
+    // "little visible effect" at first); the third only hastens it.
+    const two = play(spec);
+    const tr3 = play(lexington);
+    expect(two.outcome).toBe("sank");
+    expect(Math.abs(two.sankAtT! - tr3.sankAtT!)).toBeLessThan(120);
   });
 });

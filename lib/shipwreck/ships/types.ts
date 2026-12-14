@@ -126,11 +126,13 @@ export interface Opening {
   /**
    * What made it, in an airstrike story (the Lexington's, `AirstrikeSpec`):
    * an aerial torpedo, a bomb (or a near miss's fragments), a blast of the
-   * gasoline vapour inside her, or the escort's torpedoes that scuttled
-   * her. Her What ifs leave openings out by it (`airstrikeRun`); a
-   * crossover moves it with the opening. Missing: the story's own damage.
+   * gasoline vapour inside her, the escort's torpedoes that scuttled her,
+   * or her crew flooding her magazines against the fire (her flood
+   * valves: hers alone, so a crossover leaves it out). Her What ifs leave
+   * openings out by it (`airstrikeRun`); a crossover moves it with the
+   * opening. Missing: the story's own damage.
    */
-  from?: "torpedo" | "bomb" | "blast" | "scuttle";
+  from?: "torpedo" | "bomb" | "blast" | "scuttle" | "flood";
 }
 
 /**
