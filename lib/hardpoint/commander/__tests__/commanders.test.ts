@@ -4,6 +4,7 @@ import { FACTION_IDS } from "../../battle/factions";
 import { publicView } from "../../battle/view";
 import { commanderMove, startMatch } from "../../match";
 import { deckProblems } from "../../deck/rules";
+import { MAX_CLEARANCE, MIN_CLEARANCE, fitDeck } from "../../deck/tiers";
 import { COMMANDER_VOICES } from "../commanderLines";
 import {
   COMMANDERS,
@@ -45,9 +46,22 @@ describe("commanders", () => {
   });
 
   it.each(OPPONENTS.map((c) => [c.id, c]))(
-    "%s plays a 15-card deck legal for their faction",
+    "%s plays a 15-card deck legal for their faction at Clearance 2",
     (_, commander) => {
-      expect(deckProblems(commander.deck, commander.faction)).toEqual([]);
+      expect(deckProblems(commander.deck, commander.faction, 2)).toEqual([]);
+    }
+  );
+
+  it.each(OPPONENTS.map((c) => [c.id, c]))(
+    "%s trims to a legal deck at every par",
+    (_, commander) => {
+      for (let par = MIN_CLEARANCE; par <= MAX_CLEARANCE; par += 1) {
+        const fitted = fitDeck(commander.deck, commander.faction, par);
+        expect([par, deckProblems(fitted, commander.faction, par)]).toEqual([
+          par,
+          [],
+        ]);
+      }
     }
   );
 

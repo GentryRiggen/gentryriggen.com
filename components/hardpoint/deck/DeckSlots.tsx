@@ -9,7 +9,7 @@ import { type Career, hasWorkshop } from "@/lib/hardpoint/ranked/career";
 import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { DeckSlot } from "@/lib/hardpoint/save";
 import { WORKSHOP_COST } from "@/lib/hardpoint/tree/catalog";
-import type { Trees } from "@/lib/hardpoint/tree/tree";
+import { type Trees, fieldedOf } from "@/lib/hardpoint/tree/tree";
 import FactionBadge from "../faction/FactionBadge";
 import { factionStyle } from "../faction/factionStyle";
 import { SECTION_TITLE } from "../menu/DeckPicker";
@@ -124,7 +124,8 @@ export default function DeckSlots({
             <>
               <p className="text-sm text-[#e6edf0]/75">
                 {DECK_RULES.size} cards, at most {DECK_RULES.maxCopies} of each,
-                from one faction plus Neutral cards.
+                from one faction plus Neutral cards, with no more tier 2 and
+                tier 3 cards than the faction&apos;s Clearance allows.
               </p>
               <ul className="flex flex-col gap-3">
                 {decks.map((deck, i) => (
@@ -133,6 +134,7 @@ export default function DeckSlots({
                       deck={deck}
                       index={i}
                       isOpen={isSlotOpen(deck, career)}
+                      clearance={fieldedOf(career, trees, deck.faction)}
                       onEdit={onEdit}
                     />
                   </li>
@@ -184,7 +186,7 @@ export default function DeckSlots({
                     <FactionBadge faction={f} isFull />
                     <span className="flex-1 text-xs text-[#e6edf0]/60">
                       {hasWorkshop(career, f)
-                        ? "Workshop built"
+                        ? `Workshop built · Clearance ${fieldedOf(career, trees, f)}`
                         : "No Workshop yet"}
                     </span>
                     <ScrapIcon className="size-5" />
@@ -237,12 +239,14 @@ interface OwnDeckProps {
   index: number;
   /** Its faction's decks may be edited (else it can't be brought). */
   isOpen: boolean;
+  /** Its faction's fielded Clearance (0.19.0). */
+  clearance: number;
   onEdit: (slot: number) => void;
 }
 
 /** One of your own decks: name, faction, whether it can play. */
-function OwnDeck({ deck, index, isOpen, onEdit }: OwnDeckProps) {
-  const problems = deckProblems(deck.cards, deck.faction);
+function OwnDeck({ deck, index, isOpen, clearance, onEdit }: OwnDeckProps) {
+  const problems = deckProblems(deck.cards, deck.faction, clearance);
   const tone = factionStyle(deck.faction);
   const isValid = problems.length === 0;
   const played = deck.record.won + deck.record.lost > 0;

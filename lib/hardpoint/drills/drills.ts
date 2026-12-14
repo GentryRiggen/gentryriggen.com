@@ -14,6 +14,7 @@ import { newBattle, type PresetMech } from "../battle/engine";
 import type { CardId, FactionId } from "../battle/types";
 import { type CommanderId, commanderById } from "../commander/commanders";
 import { STARTER_BY_FACTION } from "../deck/presets";
+import { MIN_CLEARANCE, fitDeck } from "../deck/tiers";
 import type { Match } from "../match";
 import { COUNTERED_BY } from "../ranked/career";
 import { LIEUTENANTS } from "../ranked/ranks";
@@ -321,7 +322,8 @@ export function drillTaunt(index: number, faction: FactionId): string {
  * Drill `index` for a player of `faction`, as a match: a scripted drill
  * plays both decks in order with no traits on their side, the commander
  * as sharp as the AI can be; Graduation plays your starter against the
- * lieutenant's deck, sloppy and on a smaller Walker.
+ * lieutenant's deck at a Recruit's par (Clearance 1, 0.19.0), sloppy and
+ * on a smaller Walker.
  */
 export function drillMatch(
   seed: number,
@@ -335,7 +337,7 @@ export function drillMatch(
   const at = DRILL_IDS.indexOf(drill.id);
   if (!script) {
     const mine = [...STARTER_BY_FACTION[faction].cards];
-    const theirs = [...them.deck];
+    const theirs = fitDeck(them.deck, them.faction, MIN_CLEARANCE);
     return {
       commander,
       slot: faction,

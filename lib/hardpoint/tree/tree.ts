@@ -1,19 +1,26 @@
 /**
  * Each faction's tree as the save keeps it (0.17.0): its Scrap, the
- * Colours bought and the ones worn. The Workshop is kept where 0.15.0
- * kept deck editing, `career.workshop`, so buying it only adds the
- * faction there. Pure: the tree screen calls `buyItem` and `equipColour`,
- * a finished ranked battle calls `addScrap`.
+ * Colours and Clearances bought (0.19.0) and the Colours worn. The
+ * Workshop is kept where 0.15.0 kept deck editing, `career.workshop`, so
+ * buying it only adds the faction there. Pure: the tree screen calls
+ * `buyItem` and `equipColour`, a finished ranked battle calls `addScrap`.
  */
 
 import { FACTION_IDS } from "../battle/factions";
 import type { FactionId } from "../battle/types";
+import { MAX_CLEARANCE, MIN_CLEARANCE } from "../deck/tiers";
 import { type Career, hasWorkshop, isUnlocked } from "../ranked/career";
+import { buyableClearance, fieldedClearance } from "../ranked/par";
 import {
   COLOURS,
+  type ClearanceId,
   type ColourId,
   type ColourKind,
   WORKSHOP_COST,
+  clearanceCost,
+  clearanceId,
+  clearanceLevel,
+  isClearanceId,
 } from "./catalog";
 
 /** What a faction wears: one Colour per kind, or its own (null). */
@@ -22,15 +29,21 @@ export type Equipped = Record<ColourKind, ColourId | null>;
 export interface FactionTree {
   /** Scrap to spend. */
   scrap: number;
-  /** Colours bought, in the order they were. */
-  owned: ColourId[];
+  /**
+   * Colours and Clearances bought, in the order they were (Clearances
+   * since 0.19.0, in the same list, so the save kept its shape).
+   */
+  owned: OwnedId[];
   equipped: Equipped;
 }
 
 export type Trees = Record<FactionId, FactionTree>;
 
-/** Something in the tree to buy: the Workshop or a Colour. */
-export type TreeItemId = "workshop" | ColourId;
+/** Something a tree keeps once bought. */
+export type OwnedId = ColourId | ClearanceId;
+
+/** Something in the tree to buy: the Workshop, a Colour or a Clearance. */
+export type TreeItemId = "workshop" | OwnedId;
 
 export function noneEquipped(): Equipped {
   return { paint: null, trim: null, banner: null };
@@ -56,7 +69,49 @@ export function addScrap(
 
 /** An item's price. */
 export function costOf(id: TreeItemId): number {
-  return id === "workshop" ? WORKSHOP_COST : COLOURS[id].cost;
+  if (id === "workshop") return WORKSHOP_COST;
+  return isClearanceId(id) ? clearanceCost(id) : COLOURS[id].cost;
+}
+
+/**
+ * The Clearance a tree owns: C1, and one more for each bought in order
+ * (a gap, which only a hand-edited save could have, stops the count).
+ */
+export function ownedClearance(tree: FactionTree): number {
+  let level = MIN_CLEARANCE;
+  while (level < MAX_CLEARANCE && tree.owned.includes(clearanceId(level + 1))) {
+    level += 1;
+  }
+  return level;
+}
+
+/** The Clearance `faction` fields on its ladder now (owned, held to par + 2). */
+export function fieldedOf(
+  career: Career,
+  trees: Trees,
+  faction: FactionId
+): number {
+  return fieldedClearance(
+    ownedClearance(trees[faction]),
+    career.ladders[faction]
+  );
+}
+
+/** Each faction's owned Clearance (Practice checks your decks against it). */
+export function ownedClearances(trees: Trees): Record<FactionId, number> {
+  return Object.fromEntries(
+    FACTION_IDS.map((f) => [f, ownedClearance(trees[f])])
+  ) as Record<FactionId, number>;
+}
+
+/** Each faction's fielded Clearance (ranked and the deck builder). */
+export function fieldedClearances(
+  career: Career,
+  trees: Trees
+): Record<FactionId, number> {
+  return Object.fromEntries(
+    FACTION_IDS.map((f) => [f, fieldedOf(career, trees, f)])
+  ) as Record<FactionId, number>;
 }
 
 /**
@@ -65,10 +120,18 @@ export function costOf(id: TreeItemId): number {
  * - "wrongFaction": the Colour is another faction's;
  * - "owned": it's yours already;
  * - "needsWorkshop": the Workshop comes first;
+ * - "needsPrevious": the Clearance before it comes first;
+ * - "needsRank": past par + 2 of your best rank on that ladder;
  * - "short": not enough Scrap.
  */
 export type BuyBlock =
-  "locked" | "wrongFaction" | "owned" | "needsWorkshop" | "short";
+  | "locked"
+  | "wrongFaction"
+  | "owned"
+  | "needsWorkshop"
+  | "needsPrevious"
+  | "needsRank"
+  | "short";
 
 export function buyBlock(
   career: Career,
@@ -80,6 +143,13 @@ export function buyBlock(
   const tree = trees[faction];
   if (id === "workshop") {
     if (hasWorkshop(career, faction)) return "owned";
+  } else if (isClearanceId(id)) {
+    const level = clearanceLevel(id);
+    const owned = ownedClearance(tree);
+    if (level <= owned) return "owned";
+    if (!hasWorkshop(career, faction)) return "needsWorkshop";
+    if (level > owned + 1) return "needsPrevious";
+    if (level > buyableClearance(career.ladders[faction])) return "needsRank";
   } else {
     if (COLOURS[id].faction !== faction) return "wrongFaction";
     if (tree.owned.includes(id)) return "owned";
@@ -95,7 +165,8 @@ export interface Bought {
 
 /**
  * Buys `id` in `faction`'s tree, or null when it can't be bought. The
- * Workshop opens the faction's deck editing; a Colour is worn at once.
+ * Workshop opens the faction's deck editing; a Colour is worn at once; a
+ * Clearance joins the owned list.
  */
 export function buyItem(
   career: Career,
@@ -110,6 +181,15 @@ export function buyItem(
     return {
       career: { ...career, workshop: [...career.workshop, faction] },
       trees: { ...trees, [faction]: { ...tree, scrap } },
+    };
+  }
+  if (isClearanceId(id)) {
+    return {
+      career,
+      trees: {
+        ...trees,
+        [faction]: { ...tree, scrap, owned: [...tree.owned, id] },
+      },
     };
   }
   const kind = COLOURS[id].kind;

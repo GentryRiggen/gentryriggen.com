@@ -18,7 +18,6 @@ Date: 2026-12-13. Status: approved direction ("just start and start delivering a
 
 ---
 
-
 ## 1. Pitch
 
 - Pick a mech faction and live with it: one leader, one card pool, one rule only your side gets.
@@ -38,17 +37,17 @@ Date: 2026-12-13. Status: approved direction ("just start and start delivering a
 
 Same board, same 20-hull Walker, same Neutral core (Brawler, Field Repair, **Flare** (1: reveal one enemy slot), **Militia** (1, 1/3)). The asymmetry is only **card pool plus one trait**.
 
-| | **Brass Legion** | **Red Rattlers** | **The Quiet** | **Overwatch** |
-|---|---|---|---|---|
-| Identity | Walls and big guns | Fast, cheap, loud | Unseen, fakes, jams | Sees all, strikes from afar |
-| Strong at | Hull, guard, return fire, Artillery reach | Early damage, legs, bombarding | Stalkers, Decoys, EMP | Reveals, drones past guards with no return fire |
-| Holes | No 1-cost mechs, no movement, blind (Flare only) | Nothing above 3 hull, no reach outside its lane, no heals of its own | Max 3 hull, no area damage, no heavy mech until it is unlocked | Drones need revealed targets, thin front row, can't bombard well |
-| Base cards | Bulwark (2, 1/5), Mortar (2, back row, hits any front), Barrage, Artillery | Scout, Strider, Lancer, Overcharge | Stalker, Holo Decoy, EMP, Shade (3, 3/3) | Spotter, Drone Bay, Scan, Picket (1, 1/2) |
-| **Trait** | **Dug In:** front-row mechs take 1 less from each hit (minimum 1) | **Hot Start:** the first mech you deploy each turn that costs 2 or less may attack at once | **Fade:** at the end of your turn, any of your mechs not hit that turn goes face-down again | **Watchtower:** your Walker's gun hits for 2 |
+|                     | **Brass Legion**                                                                                                                                    | **Red Rattlers**                                                                                | **The Quiet**                                                                                           | **Overwatch**                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Identity            | Walls and big guns                                                                                                                                  | Fast, cheap, loud                                                                               | Unseen, fakes, jams                                                                                     | Sees all, strikes from afar                                                                                              |
+| Strong at           | Hull, guard, return fire, Artillery reach                                                                                                           | Early damage, legs, bombarding                                                                  | Stalkers, Decoys, EMP                                                                                   | Reveals, drones past guards with no return fire                                                                          |
+| Holes               | No 1-cost mechs, no movement, blind (Flare only)                                                                                                    | Nothing above 3 hull, no reach outside its lane, no heals of its own                            | Max 3 hull, no area damage, no heavy mech until it is unlocked                                          | Drones need revealed targets, thin front row, can't bombard well                                                         |
+| Base cards          | Bulwark (2, 1/5), Mortar (2, back row, hits any front), Barrage, Artillery                                                                          | Scout, Strider, Lancer, Overcharge                                                              | Stalker, Holo Decoy, EMP, Shade (3, 3/3)                                                                | Spotter, Drone Bay, Scan, Picket (1, 1/2)                                                                                |
+| **Trait**           | **Dug In:** front-row mechs take 1 less from each hit (minimum 1)                                                                                   | **Hot Start:** the first mech you deploy each turn that costs 2 or less may attack at once      | **Fade:** at the end of your turn, any of your mechs not hit that turn goes face-down again             | **Watchtower:** your Walker's gun hits for 2                                                                             |
 | Unique cards (tree) | **Cathedral** (6, 2/10: guards the back slots of its own lane and the lanes beside it); **Hold the Line** (1: your front mechs ignore the next hit) | **Wrecker** (4, 4/3, legs, bombards for +2); **All-In** (5: every ready mech gets +2 this turn) | **Wraith** (4, 4/3, unseen, may bombard while unseen); **Blackout** (5: jam every enemy mech in a lane) | **Hunter-Killer** (3, 3/2, hits any revealed mech, no return fire); **Orbital Lance** (6: 6 damage to one revealed mech) |
-| Leader | **Marshal Vane**, arrogant old-money aristocrat | **Boss Rattle**, gleeful show-off | **Wren**, humble and apologetic, eerily calm | **Director Pell**, paranoid surveillance chief |
-| Line | "Ah, a challenger. How quaint. Do try not to scratch the paint." | "Oh, you brought a PLAN? Cute. I brought eleven mechs." | "Oh, sorry. I didn't mean to startle you. I've been here the whole time." | "I've watched four thousand of your turns. You'll open left." |
-| Defeat | "This is a clerical error. I shall be writing to someone." | "Okay, that was SICK. Rematch. Right now. RIGHT NOW." | "Well played. Truly. I'll just sit quietly for a minute, if that's alright." | "Where did that come from?! Rewind the feed. REWIND THE FEED." |
+| Leader              | **Marshal Vane**, arrogant old-money aristocrat                                                                                                     | **Boss Rattle**, gleeful show-off                                                               | **Wren**, humble and apologetic, eerily calm                                                            | **Director Pell**, paranoid surveillance chief                                                                           |
+| Line                | "Ah, a challenger. How quaint. Do try not to scratch the paint."                                                                                    | "Oh, you brought a PLAN? Cute. I brought eleven mechs."                                         | "Oh, sorry. I didn't mean to startle you. I've been here the whole time."                               | "I've watched four thousand of your turns. You'll open left."                                                            |
+| Defeat              | "This is a clerical error. I shall be writing to someone."                                                                                          | "Okay, that was SICK. Rematch. Right now. RIGHT NOW."                                           | "Well played. Truly. I'll just sit quietly for a minute, if that's alright."                            | "Where did that come from?! Rewind the feed. REWIND THE FEED."                                                           |
 
 **Counters** form a soft cycle, and each counter fits in one sentence:
 
@@ -61,6 +60,7 @@ Same board, same 20-hull Walker, same Neutral core (Brawler, Field Repair, **Fla
 Target 55–60% for a counter, never 70%. A ladder loss you couldn't prevent feels bad: the 0.13 notes already show Ghost Ops at 35% against Siege.
 
 **Readable on a phone:**
+
 - Each Walker wears its trait badge. Tap it for the one-line rule and that faction's whole card list (12 at most).
 - Card backs and frames carry the faction's colour. You learn four rules, not forty.
 
@@ -69,11 +69,11 @@ Target 55–60% for a counter, never 70%. A ladder loss you couldn't prevent fee
 1. **The pick:** the four leaders bob in a row; tap one to hear their pitch. The others come later.
 2. **Your starter deck:** 15 fixed cards at Clearance 1, locked. Every starter carries one Flare.
 3. **The Proving Grounds:** six drills, about 90 seconds each against an 8-hull Walker. Scripted enemy decks mean the naive line always loses and the lesson always wins:
-   1. **Teeth:** a Brawler up front; hit it with something small and return fire kills it. *What you hit, hits back.*
-   2. **Open Door:** leave a lane empty and they bombard through it every turn. *Cover lanes, punish theirs.*
-   3. **The Wall:** Artillery behind a guard. *Guards, and what ignores them.*
-   4. **Ghosts:** Stalkers chip you from "empty" lanes. *Flare, pings, "Something is in the way!"*
-   5. **The Bluff:** three face-down cards, one a 1-cost Decoy. *Read face-down costs.*
+   1. **Teeth:** a Brawler up front; hit it with something small and return fire kills it. _What you hit, hits back._
+   2. **Open Door:** leave a lane empty and they bombard through it every turn. _Cover lanes, punish theirs._
+   3. **The Wall:** Artillery behind a guard. _Guards, and what ignores them._
+   4. **Ghosts:** Stalkers chip you from "empty" lanes. _Flare, pings, "Something is in the way!"_
+   5. **The Bluff:** three face-down cards, one a 1-cost Decoy. _Read face-down costs._
    6. **Graduation:** a full battle against your nemesis's lieutenant. Win and you're a Recruit with your first Scrap.
 
 Your leader comments between drills (Vane: "Even you can't lose this one. Prove me right."). A loss offers **Again** and the opt-in "What hit you": the three biggest damage events, as facts.
@@ -91,19 +91,21 @@ Your leader comments between drills (Vane: "Even you can't lose this one. Prove 
 - **Earning:** a win is 3 Scrap, a loss 1 and a promotion a bonus equal to the new rank's number. Scrap belongs to the faction that earned it.
 - **The tree** has three branches, about 950 Scrap in all, roughly one season:
 
-| Branch | What you buy | Cost |
-|---|---|---|
-| **Workshop** | Deck editor and three deck slots (the first purchase) | 3 |
-| **Clearance** (your deck rank) | C2 to C10, each allowing more tier 2 and tier 3 cards | 10, 20 … 90 (450) |
-| **Arsenal** | The two unique cards | 60 and 120 |
-| **Colours** | Paints, card frames, the leader's outfit, victory blasts, a new taunt set | about 300 |
+| Branch                         | What you buy                                                              | Cost              |
+| ------------------------------ | ------------------------------------------------------------------------- | ----------------- |
+| **Workshop**                   | Deck editor and three deck slots (the first purchase)                     | 3                 |
+| **Clearance** (your deck rank) | C2 to C10, each allowing more tier 2 and tier 3 cards                     | 10, 20 … 90 (450) |
+| **Arsenal**                    | The two unique cards                                                      | 60 and 120        |
+| **Colours**                    | Paints, card frames, the leader's outfit, victory blasts, a new taunt set | about 300         |
 
 **Tiers by cost:** tier 1 costs 0–2, tier 2 costs 3–4 and tier 3 costs 5–6. The deck is always 15 cards with at most 2 copies of each.
 
-| Clearance | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Max tier 2 | 3 | 4 | 5 | 5 | 6 | 7 | 7 | 8 | 9 | 9 |
-| Max tier 3 | 0 | 0 | 0 | 1 | 1 | 1 | 2 | 2 | 2 | 3 |
+_As built (0.19):_ tiers are set per card. Barrage (4) is tier 1 and Artillery (5) tier 2, because by the bands Brass has only five tier 1 cards and no 15-card Brass deck would be legal at C1–C3. Nothing is tier 3 until the Arsenal. With today's pool each faction has four tier 2 copies, so C2 is the last Clearance that changes a deck until new cards land.
+
+| Clearance  | 1   | 2   | 3   | 4   | 5   | 6   | 7   | 8   | 9   | 10  |
+| ---------- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Max tier 2 | 3   | 4   | 5   | 5   | 6   | 7   | 7   | 8   | 9   | 9   |
+| Max tier 3 | 0   | 0   | 0   | 1   | 1   | 1   | 2   | 2   | 2   | 3   |
 
 ### How rank gates the tree
 
@@ -114,7 +116,7 @@ Your leader comments between drills (Vane: "Even you can't lose this one. Prove 
 ### Unlocking the next faction
 
 - **Order:** your nemesis recruits you first, then the even pairing, then the faction you beat. Rattlers → Brass → Overwatch → Quiet. It teaches the matchup you lose most, and it's the best scene (Vane: "Clearly you've noticed we're better. Sensible.").
-- **When:** reaching Sergeant, Captain or General with *any* faction unlocks the next.
+- **When:** reaching Sergeant, Captain or General with _any_ faction unlocks the next.
 
 ## 5. Seasons and prestige
 
@@ -140,11 +142,11 @@ Your leader comments between drills (Vane: "Even you can't lose this one. Prove 
 
 1. **0.14 Factions.** Four factions, traits, pools, leaders and lines, in Practice and the existing ladder. 0.13 saves get all four; each deck slot moves to its majority faction. The identity win.
 2. **0.15 The pick and a ladder per faction.** Faction pick, per-faction ladders (3/4/5 stars), nemesis unlock order, AI sharpness by rank.
-3. **0.16 Proving Grounds.** The six drills, the locked starter decks, and "What hit you."
+3. **0.18 Proving Grounds** (planned as 0.16; shipped after 0.17). The six drills, the locked starter decks, and "What hit you."
 4. **0.17 Scrap and the Workshop.** Earning Scrap, the tree screen, the Workshop and the Colours branch.
-5. **0.18 Clearance.** Tier caps, par by rank, the par + 2 rule and deck rank on the rank screen.
-6. **0.19.x Arsenal.** The unique cards, shipped one faction at a time.
-7. **0.20 Seasons.** The season clock, the soft reset, prestige marks and the Hall of Service.
+5. **0.19 Clearance.** Tier caps, par by rank, the par + 2 rule and deck rank on the rank screen.
+6. **0.20.x Arsenal.** The unique cards, shipped one faction at a time.
+7. **0.21 Seasons.** The season clock, the soft reset, prestige marks and the Hall of Service.
 
 ## 9. Risks
 

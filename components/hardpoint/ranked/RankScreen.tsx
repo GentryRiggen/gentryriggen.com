@@ -23,7 +23,8 @@ import {
   sharpnessAt,
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
-import type { Trees } from "@/lib/hardpoint/tree/tree";
+import { parAt } from "@/lib/hardpoint/ranked/par";
+import { type Trees, fieldedOf } from "@/lib/hardpoint/tree/tree";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import FactionBadge from "../faction/FactionBadge";
 import FactionEmblem from "../faction/FactionEmblem";
@@ -61,7 +62,8 @@ interface RankScreenProps {
 /**
  * Ranked (a ladder per faction since 0.15.0): who you fight next comes
  * first (their faction from the shuffle bag, the commander your rank
- * meets, how sharp they play), then which of your factions and decks to
+ * meets, how sharp they play, and both deck ranks: the Clearance you
+ * field against their par), then which of your factions and decks to
  * bring, then where that faction stands on its ladder. Fight starts the
  * battle. Everything is plain state; nothing pulses.
  */
@@ -84,6 +86,8 @@ export default function RankScreen({
   const foeFaction = nextFoeFaction(career);
   const foe = commanderById(nextFoe(career, faction));
   const sharp = sharpnessAt(ranked.rank);
+  const yours = fieldedOf(career, trees, faction);
+  const theirs = parAt(ranked.rank);
   const record = vs[foe.id];
   const isWarlord = ranked.rank === TOP_RANK;
   const tone = factionStyle(foeFaction);
@@ -156,6 +160,19 @@ export default function RankScreen({
                     >
                       {sharp.label}
                     </span>
+                  </span>
+                  <span
+                    data-testid="hp-rank-clearance"
+                    data-you={yours}
+                    data-them={theirs}
+                    aria-label={`Deck rank: you Clearance ${yours}, them Clearance ${theirs}`}
+                    className={`${DISPLAY} flex items-center gap-1.5 text-sm font-bold`}
+                  >
+                    <span className="text-[#7dd3fc]">You C{yours}</span>
+                    <span aria-hidden="true" className="text-[#e6edf0]/40">
+                      ·
+                    </span>
+                    <span className="text-[#fca5a5]">Them C{theirs}</span>
                   </span>
                   {sharp.walkerHull !== RULES.walkerHull && (
                     <span className="text-xs text-[#fca5a5]/85">
@@ -243,7 +260,7 @@ export default function RankScreen({
                 Faction tree
               </span>
               <span className="text-xs text-[#e6edf0]/60">
-                Workshop and Colours. Ranked battles pay Scrap.
+                Workshop, Clearance and Colours. Ranked battles pay Scrap.
               </span>
             </span>
             <span

@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.19.0",
+    date: "2026-12-13",
+    title: "Clearance",
+    highlights: [
+      "Cards now have tiers. Tier 1 is the everyday stuff and never limited. Tier 2 is the heavy hitters: Brawler, Lancer, Shade, Drone Bay and Artillery. Tier 3 is for cards still to come",
+      "Clearance is your deck's rank, from C1 to C10. It sets how many tier 2 and tier 3 cards a deck may carry: C1 allows 3 tier 2 cards, C2 allows 4, and so on up to 9 tier 2 and 3 tier 3 at C10",
+      "Buy Clearance in each faction's tree, in order, for 10, 20 and up to 90 Scrap. You need the Workshop first",
+      "Your rank sets how far you can go. Each rank has a par: C1 at Recruit, one more per rank, up to C10 at Warlord. You can buy up to par + 2 for the best rank you have reached, and bring up to par + 2 for the rank you hold now",
+      "Ranked opponents carry their rank's par, and the ranked screen shows both: You C3 · Them C1. At Warlord everyone is level",
+      "The deck builder shows your faction's Clearance and how many tier 2 and tier 3 cards the deck holds against it. Heavy cards past the cap can't be added",
+      "A deck over its Clearance can't be brought to ranked, and says why on the deck. Practice checks your decks against the Clearance you own, and the computer plays its full decks there as before",
+      "The starter decks are now C1. Rattle Rush, Still Water and Long Watch each carry one Brawler instead of two, plus a second Flare or Militia",
+      "Already playing? Your saved decks stay as they are. A deck with four heavy cards needs Clearance 2 (10 Scrap) before it can fight ranked again",
+    ],
+  },
+  {
     version: "0.18.0",
     date: "2026-12-13",
     title: "The Proving Grounds",

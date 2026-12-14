@@ -21,6 +21,7 @@ import {
   commanderById,
 } from "./commander/commanders";
 import type { DeckRef } from "./deck/choices";
+import { fitDeck } from "./deck/tiers";
 
 /**
  * Ranked (0.13.0): the result moves you on the ladder. Practice: a battle
@@ -66,13 +67,15 @@ export const NO_RECORD: WinLoss = { won: 0, lost: 0 };
 export interface MatchFoe {
   noise: number;
   walkerHull: number;
+  /** Their par Clearance (0.19.0): their deck is trimmed to fit it. */
+  clearance: number;
 }
 
 /**
  * A new battle: `deck` of `faction` (from `slot`) against `commander`,
  * each side with its faction's trait. A ranked one names its `ladder` and
- * plays the opponent as sharp as `foe` says (the commander's own
- * sharpness without it).
+ * plays the opponent as sharp as `foe` says, their deck trimmed to their
+ * par Clearance (the commander's own sharpness and deck without it).
  */
 export function startMatch(
   seed: number,
@@ -84,7 +87,9 @@ export function startMatch(
   foe?: MatchFoe
 ): Match {
   const them = commanderById(commander);
-  const theirs = [...them.deck];
+  const theirs = foe
+    ? fitDeck(them.deck, them.faction, foe.clearance)
+    : [...them.deck];
   const mine = [...deck];
   return {
     commander,

@@ -26,12 +26,22 @@ function slot(
   return { name, faction, cards, record: NO_RECORD };
 }
 
-function renderEditor(cards: readonly CardId[], faction: FactionId) {
+/** Every faction at Clearance `c`. */
+function everyAt(c: number): Record<FactionId, number> {
+  return { brass: c, rattlers: c, quiet: c, overwatch: c };
+}
+
+function renderEditor(
+  cards: readonly CardId[],
+  faction: FactionId,
+  clearance: Record<FactionId, number> = everyAt(10)
+) {
   const onSave = jest.fn();
   const onCancel = jest.fn();
   render(
     <DeckEditor
       deck={slot(cards, faction)}
+      clearance={clearance}
       fallbackName="Deck 1"
       onSave={onSave}
       onCancel={onCancel}
@@ -112,7 +122,7 @@ describe("the deck editor", () => {
     // Scouts, Striders, Lancers and Overcharges go; the 7 Neutral stay.
     expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("7/15");
     expect(screen.queryByTestId("hp-deck-card-scout")).toBeNull();
-    expect(screen.getByTestId("hp-deck-card-brawler")).toHaveTextContent("×2");
+    expect(screen.getByTestId("hp-deck-card-brawler")).toHaveTextContent("×1");
     expect(screen.getByTestId("hp-pool-stalker")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-pool-scout")).toBeNull();
     expect(screen.getByTestId("hp-deck-leader")).toHaveTextContent(/Wren/);
@@ -243,6 +253,7 @@ describe("a new player's decks (0.15.0)", () => {
       <DeckEditor
         deck={slot(IRON_LINE.cards, "brass")}
         factions={["quiet"]}
+        clearance={everyAt(10)}
         fallbackName="Deck 1"
         onSave={onSave}
         onCancel={() => {}}
@@ -262,5 +273,29 @@ describe("a new player's decks (0.15.0)", () => {
       "data-faction",
       "quiet"
     );
+  });
+
+  it("shows the Clearance caps and stops a heavy card past them", () => {
+    renderEditor(RATTLE_RUSH.cards.slice(0, 14), "rattlers", everyAt(1));
+    expect(screen.getByTestId("hp-deck-caps")).toHaveTextContent(
+      "Clearance 1Tier 2 3/3Tier 3 0/0"
+    );
+    expect(screen.getByTestId("hp-pool-tier-lancer")).toHaveTextContent("T2");
+    expect(screen.queryByTestId("hp-pool-tier-scout")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-pool-brawler"));
+    expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("14/15");
+  });
+
+  it("flags a deck over its Clearance in plain words", () => {
+    const heavy = [...RATTLE_RUSH.cards.slice(0, 14), "brawler" as const];
+    renderEditor(heavy, "rattlers", everyAt(1));
+    expect(screen.getByTestId("hp-deck-cap-2")).toHaveAttribute(
+      "data-over",
+      "true"
+    );
+    expect(screen.getByTestId("hp-deck-problems")).toHaveTextContent(
+      "Clearance 1 allows 3 tier 2 cards; this deck has 4"
+    );
+    expect(screen.getByTestId("hp-deck-save")).toBeDisabled();
   });
 });

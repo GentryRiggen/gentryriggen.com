@@ -1,5 +1,4 @@
 import { FACTION_IDS } from "../../battle/factions";
-import { commanderById } from "../../commander/commanders";
 import { STARTER_BY_FACTION } from "../../deck/presets";
 import {
   DRILLS,
@@ -71,7 +70,10 @@ describe("the Proving Grounds", () => {
     // Overwatch counters Brass: Colonel Harrow.
     expect(match.commander).toBe("harrow");
     expect(match.decks.player).toEqual([...STARTER_BY_FACTION.brass.cards]);
-    expect(match.decks.enemy).toEqual([...commanderById("harrow").deck]);
+    // Cut to a Recruit's par, C1: the same as Overwatch's starter.
+    expect([...match.decks.enemy].sort()).toEqual(
+      [...STARTER_BY_FACTION.overwatch.cards].sort()
+    );
     expect(match.battle.sides.enemy.walkerMax).toBe(
       DRILL_RULES.graduationWalker
     );

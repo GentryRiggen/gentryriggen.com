@@ -341,7 +341,7 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
       const old = save0133Ranked.decks[i];
       expect(deck.record).toEqual(old.record);
       expect(deck.cards).toHaveLength(15);
-      expect(deckProblems(deck.cards, deck.faction)).toEqual([]);
+      expect(deckProblems(deck.cards, deck.faction, 10)).toEqual([]);
       // Every card its faction may hold is still there.
       const kept = (old.cards as CardId[]).filter((id) =>
         isInPool(id, deck.faction)
@@ -610,7 +610,7 @@ describe("joinFaction", () => {
     const { faction, cards } = joinFaction(old, "brass");
     expect(faction).toBe("rattlers");
     expect(cards).toHaveLength(old.length);
-    expect(deckProblems(cards, faction)).toEqual([]);
+    expect(deckProblems(cards, faction, 10)).toEqual([]);
     // The five strangers made room for Scouts, Militia and a Flare.
     expect(cards.slice(10).sort()).toEqual([
       "flare",
@@ -1122,5 +1122,28 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
     expect(trees.quiet).toEqual(newTrees().quiet);
     expect(trees.rattlers.scrap).toBe(12);
     expect(trees.overwatch).toEqual(newTrees().overwatch);
+  });
+
+  it("keeps Clearances in the owned list, each once, with no new schema (0.19.0)", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.trees = {
+      quiet: {
+        scrap: 4,
+        owned: [
+          "clearance-2",
+          "quiet-paint-bone",
+          "clearance-2",
+          "clearance-3",
+          "clearance-11",
+        ],
+        equipped: {},
+      },
+    };
+    const { trees } = parseSaveSalvaging(raw)!.save;
+    expect(trees.quiet.owned).toEqual([
+      "clearance-2",
+      "quiet-paint-bone",
+      "clearance-3",
+    ]);
   });
 });

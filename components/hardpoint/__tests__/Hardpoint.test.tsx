@@ -649,9 +649,8 @@ describe("Scrap and the faction tree (0.17.0)", () => {
       "data-faction",
       "rattlers"
     );
-    expect(screen.getByTestId("hp-tree-clearance")).toHaveTextContent(
-      "Coming soon"
-    );
+    // Clearance waits for the Workshop too.
+    expect(screen.getByTestId("hp-tree-buy-clearance")).toBeDisabled();
     // Colours wait for the Workshop.
     expect(screen.getByTestId("hp-buy-rattlers-paint-lime")).toBeDisabled();
     fireEvent.click(screen.getByTestId("hp-tree-buy-workshop"));
@@ -676,6 +675,37 @@ describe("Scrap and the faction tree (0.17.0)", () => {
     // Back goes to the rank screen.
     fireEvent.click(screen.getByTestId("hp-back"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+  });
+
+  it("buys Clearance 2, and a four-heavy deck is ready for ranked only then", () => {
+    newRattler();
+    act(() => hooks().setScrap("rattlers", 20));
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    // A Recruit fields C1 against par C1.
+    expect(screen.getByTestId("hp-rank-clearance")).toHaveTextContent(
+      "You C1·Them C1"
+    );
+    fireEvent.click(screen.getByTestId("hp-rank-tree"));
+    fireEvent.click(screen.getByTestId("hp-tree-buy-workshop"));
+    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    fireEvent.click(screen.getByTestId("hp-tree-buy-clearance"));
+    expect(screen.getByTestId("hp-buy-detail")).toHaveTextContent(
+      "up to 4 tier 2 cards and no tier 3"
+    );
+    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    expect(stored().trees.rattlers).toMatchObject({
+      scrap: 7,
+      owned: ["clearance-2"],
+    });
+    expect(screen.getByTestId("hp-tree-clearance")).toHaveAttribute(
+      "data-fielded",
+      "2"
+    );
+    // C3 is in reach at Recruit; C4 waits for Private.
+    fireEvent.click(screen.getByTestId("hp-back"));
+    expect(screen.getByTestId("hp-rank-clearance")).toHaveTextContent(
+      "You C2·Them C1"
+    );
   });
 });
 

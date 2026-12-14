@@ -21,6 +21,7 @@ import {
   commanderById,
 } from "@/lib/hardpoint/commander/commanders";
 import {
+  type ClearanceBy,
   type DeckRef,
   choiceOf,
   deckChoices,
@@ -52,6 +53,7 @@ import {
   nextFoe,
 } from "@/lib/hardpoint/ranked/career";
 import { type ScrapGain, finishMatch } from "@/lib/hardpoint/ranked/finish";
+import { parAt } from "@/lib/hardpoint/ranked/par";
 import {
   type RankedState,
   clampRank,
@@ -67,6 +69,8 @@ import {
   type TreeItemId,
   buyItem,
   equipColour,
+  fieldedClearances,
+  ownedClearances,
 } from "@/lib/hardpoint/tree/tree";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
@@ -116,15 +120,37 @@ type DecksBack = "title" | "setup" | "ranked";
 /** Where a faction tree's Back goes. */
 type TreeBack = "ranked" | "decks";
 
-/** Your selected deck if it can play, else your first one that can. */
-function readyDeck(save: SaveData): DeckRef | null {
-  return readyChoice(save.decks, save.career, save.selectedDeck)?.ref ?? null;
+/**
+ * The Clearance your decks are checked against (0.19.0): what each
+ * faction fields in ranked, what it owns in Practice.
+ */
+function clearanceFor(save: SaveData, mode: MatchMode): ClearanceBy {
+  return mode === "ranked"
+    ? fieldedClearances(save.career, save.trees)
+    : ownedClearances(save.trees);
 }
 
-/** The faction you play now: your selected deck's, else your first. */
+/** Your selected deck if it can play, else your first one that can. */
+function readyDeck(save: SaveData, mode: MatchMode): DeckRef | null {
+  return (
+    readyChoice(
+      save.decks,
+      save.career,
+      save.selectedDeck,
+      clearanceFor(save, mode)
+    )?.ref ?? null
+  );
+}
+
+/** The faction you play ranked now: your selected deck's, else your first. */
 function activeFaction(save: SaveData): FactionId {
   return (
-    readyChoice(save.decks, save.career, save.selectedDeck)?.faction ??
+    readyChoice(
+      save.decks,
+      save.career,
+      save.selectedDeck,
+      clearanceFor(save, "ranked")
+    )?.faction ??
     save.career.first ??
     "brass"
   );
@@ -132,13 +158,17 @@ function activeFaction(save: SaveData): FactionId {
 
 /**
  * Your next ranked opponent playing your selected deck: the bag's faction,
- * the commander your rank meets there, as sharp as your rank.
+ * the commander your rank meets there, as sharp as your rank, carrying
+ * your rank's par Clearance.
  */
 function rankedFoe(save: SaveData): { id: CommanderId; foe: MatchFoe } {
   const faction = activeFaction(save);
   const rank = save.career.ladders[faction].rank;
   const { noise, walkerHull } = sharpnessAt(rank);
-  return { id: nextFoe(save.career, faction), foe: { noise, walkerHull } };
+  return {
+    id: nextFoe(save.career, faction),
+    foe: { noise, walkerHull, clearance: parAt(rank) },
+  };
 }
 
 /**
@@ -256,7 +286,7 @@ export default function Hardpoint() {
   const openPicker = useCallback(
     (to: "setup" | "ranked") => {
       const current = currentHardpointSave();
-      const ready = readyDeck(current);
+      const ready = readyDeck(current, to === "ranked" ? "ranked" : "practice");
       if (ready !== null && ready !== current.selectedDeck) {
         commit({ ...current, selectedDeck: ready });
       }
@@ -363,10 +393,14 @@ export default function Hardpoint() {
         return false;
       }
       const at = slot ?? current.selectedDeck;
-      const choice = choiceOf(current.decks, current.career, at);
+      const clearance = clearanceFor(current, mode);
+      const choice = choiceOf(current.decks, current.career, at, clearance);
       const deck = deckOverride ?? choice?.cards;
       const faction = factionOverride ?? choice?.faction ?? "brass";
-      if (!deck || (!deckOverride && !isDeckValid(deck, faction))) {
+      if (
+        !deck ||
+        (!deckOverride && !isDeckValid(deck, faction, clearance[faction]))
+      ) {
         return false;
       }
       commit({
@@ -797,6 +831,7 @@ export default function Hardpoint() {
             factions={save.career.unlocked.filter((f) =>
               hasWorkshop(save.career, f)
             )}
+            clearance={fieldedClearances(save.career, save.trees)}
             fallbackName={`Deck ${editing + 1}`}
             onSave={handleSaveDeck}
             onCancel={() => setScreen("decks")}
@@ -814,7 +849,11 @@ export default function Hardpoint() {
       case "setup":
         return (
           <BattleSetup
-            choices={deckChoices(save.decks, save.career)}
+            choices={deckChoices(
+              save.decks,
+              save.career,
+              ownedClearances(save.trees)
+            )}
             selectedDeck={save.selectedDeck}
             vs={save.vs}
             lastOpponent={lastOpponent}
@@ -828,7 +867,11 @@ export default function Hardpoint() {
         return (
           <RankScreen
             career={save.career}
-            choices={deckChoices(save.decks, save.career)}
+            choices={deckChoices(
+              save.decks,
+              save.career,
+              fieldedClearances(save.career, save.trees)
+            )}
             selectedDeck={save.selectedDeck}
             vs={save.vs}
             onSelectDeck={handleSelectDeck}

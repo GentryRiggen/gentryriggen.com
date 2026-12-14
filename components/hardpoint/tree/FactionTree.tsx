@@ -11,7 +11,9 @@ import {
   type ColourItem,
   type ColourKind,
   WORKSHOP_COST,
+  clearanceLevel,
   coloursOf,
+  isClearanceId,
 } from "@/lib/hardpoint/tree/catalog";
 import { TREE_LINES } from "@/lib/hardpoint/tree/leaderLines";
 import {
@@ -31,7 +33,9 @@ import ScreenHeader from "../menu/ScreenHeader";
 import RankBadge from "../ranked/RankBadge";
 import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 import BuyDialog from "./BuyDialog";
+import ClearanceBranch, { capsLine } from "./ClearanceBranch";
 import { COLOUR_VARS, colourClass } from "./looks";
+import Price from "./Price";
 import ScrapIcon from "./ScrapIcon";
 import VictoryBanner from "./VictoryBanner";
 
@@ -84,31 +88,6 @@ const ARSENAL_CARDS: Readonly<Record<FactionId, string>> = {
   overwatch: "Hunter-Killer and Orbital Lance",
 };
 
-interface PriceProps {
-  cost: number;
-  isBlocked: boolean;
-  label: string;
-  onBuy: () => void;
-  testId: string;
-}
-
-/** A static price on a button: dimmed when you can't buy it yet. */
-function Price({ cost, isBlocked, label, onBuy, testId }: PriceProps) {
-  return (
-    <button
-      type="button"
-      data-testid={testId}
-      disabled={isBlocked}
-      aria-label={label}
-      onClick={onBuy}
-      className={`${DISPLAY} flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 border-[#c99a3e]/80 bg-[#2a1d08] px-3 text-lg font-black text-[#f2cf7a] transition-colors active:bg-[#3b2a0c] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:border-[#475569] disabled:bg-[#1a232d] disabled:text-[#94a3b8] disabled:opacity-60`}
-    >
-      <ScrapIcon className="size-5" />
-      {cost}
-    </button>
-  );
-}
-
 interface ColourPreviewProps {
   item: ColourItem;
 }
@@ -136,8 +115,8 @@ function ColourPreview({ item }: ColourPreviewProps) {
 /**
  * A faction's tree (0.17.0): the leader and your Scrap up top, your look
  * on the stand, then the branches. The Workshop first (it opens deck
- * editing), then Colours to buy and wear, then Clearance and Arsenal,
- * still to come. Prices are static: what you can afford looks normal,
+ * editing), then Clearance (0.19.0), then Colours to buy and wear, then
+ * the Arsenal, still to come. Prices are static: what you can afford looks normal,
  * what you can't is dimmed, and nothing pulses.
  */
 export default function FactionTree({
@@ -164,7 +143,13 @@ export default function FactionTree({
       ? ""
       : pending === "workshop"
         ? "the Workshop"
-        : COLOURS[pending].name;
+        : isClearanceId(pending)
+          ? `Clearance ${clearanceLevel(pending)}`
+          : COLOURS[pending].name;
+  const pendingDetail =
+    pending !== null && isClearanceId(pending)
+      ? `Your ${def.short} decks may then carry up to ${capsLine(clearanceLevel(pending))}.`
+      : undefined;
 
   return (
     <main
@@ -350,6 +335,22 @@ export default function FactionTree({
           </div>
         </section>
 
+        {/* Clearance */}
+        <section className="flex flex-col gap-2">
+          <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
+            Clearance
+            <span className="text-xs font-semibold tracking-normal normal-case text-[#e6edf0]/50">
+              Your deck rank: more heavy cards
+            </span>
+          </h2>
+          <ClearanceBranch
+            faction={faction}
+            career={career}
+            trees={trees}
+            onBuy={setPending}
+          />
+        </section>
+
         {/* Colours */}
         <section className="flex flex-col gap-2">
           <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
@@ -438,11 +439,6 @@ export default function FactionTree({
         <section className="flex flex-col gap-2">
           <h2 className={SECTION_TITLE}>Still to come</h2>
           <ComingSoon
-            testId="hp-tree-clearance"
-            title="Clearance"
-            body="Carry more heavy cards: Clearance 2 to 10, each allowing more tier 2 and tier 3 cards."
-          />
-          <ComingSoon
             testId="hp-tree-arsenal"
             title="Arsenal"
             body={`Two cards only ${def.short} can carry: ${ARSENAL_CARDS[faction]}.`}
@@ -453,6 +449,7 @@ export default function FactionTree({
       {pending !== null && (
         <BuyDialog
           name={pendingName}
+          detail={pendingDetail}
           cost={costOf(pending)}
           scrap={tree.scrap}
           factionShort={def.short}

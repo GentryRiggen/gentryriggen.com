@@ -3,6 +3,8 @@ import ScrapIcon from "./ScrapIcon";
 
 interface BuyDialogProps {
   name: string;
+  /** One line on what it gives (a Clearance's caps). */
+  detail?: string;
   cost: number;
   /** The faction's Scrap before the buy. */
   scrap: number;
@@ -14,6 +16,7 @@ interface BuyDialogProps {
 /** Spend Scrap? One tap more, so a stray tap never spends it. */
 export default function BuyDialog({
   name,
+  detail,
   cost,
   scrap,
   factionShort,
@@ -43,6 +46,14 @@ export default function BuyDialog({
           <ScrapIcon className="size-5" />
           {scrap} → {scrap - cost} {factionShort} Scrap
         </p>
+        {detail && (
+          <p
+            data-testid="hp-buy-detail"
+            className="mt-2 text-sm leading-snug text-[#e6edf0]/70"
+          >
+            {detail}
+          </p>
+        )}
         <div className="mt-6 flex flex-col gap-3">
           <button
             type="button"
