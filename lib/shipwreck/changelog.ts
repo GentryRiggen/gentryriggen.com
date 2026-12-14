@@ -17,6 +17,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.62.1",
+    date: "2026-12-14",
+    title: "Small fixes",
+    highlights: [
+      "The Vasa in another ship's story is quiet like a sailing ship: no hissing steam, no engines humming, no steam whistle and no funnel crashing down",
+      "If your device asks for less motion, the black smoke bursts in the sky over the Lexington are gone too, not just the bright tracer lines",
+    ],
+  },
+  {
     version: "1.62.0",
     date: "2026-12-14",
     title: "The Lexington, polished",
