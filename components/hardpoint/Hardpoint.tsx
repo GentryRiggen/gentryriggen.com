@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
@@ -46,6 +46,12 @@ import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
+
+/**
+ * The card gallery (dev and e2e only, opened from the test hooks): its own
+ * chunk, never loaded in play.
+ */
+const CardGallery = lazy(() => import("./faction/CardGallery"));
 
 type Screen =
   "title" | "decks" | "edit" | "setup" | "ranked" | "result" | "battle";
@@ -107,6 +113,7 @@ export default function Hardpoint() {
   const [isHowToOpen, setIsHowToOpen] = useState(false);
   /** Every portrait in every expression (test hooks only). */
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [isCardGalleryOpen, setIsCardGalleryOpen] = useState(false);
   /**
    * The commander is making their entrance: it shows when you tap Fight,
    * not when a battle resumes after a reload.
@@ -404,6 +411,8 @@ export default function Hardpoint() {
         },
         openHowTo: () => setIsHowToOpen(true),
         showPortraits: () => setIsGalleryOpen(true),
+        /** Every card of every faction, its back and its leader. */
+        showCardGallery: () => setIsCardGalleryOpen(true),
       }),
     [
       commit,
@@ -541,6 +550,11 @@ export default function Hardpoint() {
       {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
       {isGalleryOpen && (
         <PortraitGallery onClose={() => setIsGalleryOpen(false)} />
+      )}
+      {isCardGalleryOpen && (
+        <Suspense fallback={null}>
+          <CardGallery onClose={() => setIsCardGalleryOpen(false)} />
+        </Suspense>
       )}
       {isConfirmingForfeit && (
         <ConfirmDialog
