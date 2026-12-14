@@ -504,7 +504,7 @@ for (const r of ["storstad", "heritage", "endurance"] as const) {
 }
 FATES["asphalt>vasa"] = ["afloat", "afloat"];
 
-// The Lexington (1.58, about 43,600 t at her 33 knots) as the rammer: her
+// The Lexington (1.61, about 43,600 t at her 33 knots) as the rammer: her
 // long battlecruiser bow reaches the approach limit into every ship but
 // the Empress, the Carpathia, the Heritage, the Endurance, the Doria, the
 // Stockholm and the Vasa; she floors the Lusitania, the Empress, the

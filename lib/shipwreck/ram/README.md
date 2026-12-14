@@ -786,7 +786,7 @@ What the table shows:
   high in her side), and the Storstad's, the Heritage's and the
   Endurance's blows are under the threshold. Her timber sides are steel
   to the ram model, as the Endurance's.
-- The Lexington (1.58, about 43,600 t at her 33 knots): her long bow
+- The Lexington (1.61, about 43,600 t at her 33 knots): her long bow
   reaches the approach limit into 17 of the 24 ships; she floors the
   Lusitania, the Empress, the Carpathia, the Poseidon and the Icon-class
   sisters, sinks the Storstad, the Fitzgerald, the Arizona, the

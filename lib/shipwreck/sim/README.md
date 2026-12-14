@@ -4487,8 +4487,14 @@ upright.
 Two inputs are calibrated, each inside its range: her GM (2.2 m, low in
 2–3 m) with her wings' permeability (0.6, high in 0.4–0.6), so the
 aerial torpedoes list her as the damage report says (6–7°), and the oil
-her crew moved (375 t), so she is level when it says. Nothing else is
-tuned; her sinking is the escort's holes against her bulkheads
+her crew moved (375 t), so she is level when it says. A third input
+sets when she sinks: the escort's torpedoes' times. No source gives them
+(the damage report: two hits to port, then one to starboard; sunk "about
+2000"); ours are 7:15, 7:20 and 7:31 PM, and the third's time is chosen
+so her sinking falls near history's. She sinks about 21 minutes after
+the third torpedo whatever its time, so her 7:52 PM is that choice, not
+a test of the physics. What the physics decides is that one or two
+torpedoes leave her afloat, that three sink her, and how long she takes
 (`lexington.test.ts`, the sims lane).
 
 Her real day: the torpedoes list her 6.95° to port about a minute after
@@ -4503,7 +4509,11 @@ under at 7:47 PM, and she sinks at 7:52:26 PM (history: 7:52 PM [WP],
 7:56 in her log [LOG]), bow first: she rolls to about 140° and pitches
 about 80° on her way down, and lands upright (roll 0.3°, pitch 2.9°).
 The history says she went down "on an even keel"; the plunge is the
-physics' own (a follow-up).
+physics' own (a follow-up): the roll is the angle's meaning breaking
+down as she points nearly straight down, not a capsize (all three holes
+to port gives the same), and the oil's moment is a fixed roll torque
+whatever her pose (`body.ts`); leaving it out moves her sinking about
+two shown minutes.
 
 Her list after the hits, at the ends of her GM and wing permeability:
 

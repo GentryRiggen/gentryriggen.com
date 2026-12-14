@@ -497,7 +497,10 @@ export const LEX_SCUTTLE_HOLE = { areaM2: 15, zLow: 2.5, zHigh: 7 } as const;
 const SCUTTLE: Opening[] = (
   [
     // Two on her port side, then one on her starboard side [WDR] (ours:
-    // where and when).
+    // where and when; no source gives the times. The third's is chosen so
+    // she sinks near history's 7:52 PM: she takes about 21 minutes after
+    // it, so her sinking time follows from this choice, sim README "The
+    // Lexington's calibration").
     ["motors", "port", at(19, 15)],
     ["boilers-aft", "port", at(19, 20)],
     ["boilers-fwd", "starboard", at(19, 31)],

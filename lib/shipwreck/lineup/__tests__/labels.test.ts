@@ -131,7 +131,7 @@ describe("placeLabels", () => {
       }
   });
 
-  it("names the Lexington, one of the longest ships, beside the liners on a phone on its side and on an iPad (1.58)", () => {
+  it("names the Lexington, one of the longest ships, beside the liners on a phone on its side and on an iPad (1.61)", () => {
     // An upright phone names only the giants (not the Titanic either).
     for (const size of [
       { w: 844, h: 390 },

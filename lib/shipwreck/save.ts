@@ -224,15 +224,15 @@ export interface ShipWhatIf {
    *  false is the toggle "No gusts", the light breeze alone). An optional
    *  field, so no new save version. */
   gusts?: boolean;
-  /** The Lexington's day (1.58): her fuel lines emptied and filled with
+  /** The Lexington's day (1.61): her fuel lines emptied and filled with
    *  CO2, the What-if toggle "Fuel lines emptied" (default false: the real
    *  day). An optional field, so no new save version. */
   fuelPurged?: boolean;
-  /** The Lexington's day (1.58): whether the planes' torpedoes hit her
+  /** The Lexington's day (1.61): whether the planes' torpedoes hit her
    *  (default true; false is the toggle "Only the bombs"). An optional
    *  field, so no new save version. */
   aerialTorpedoes?: boolean;
-  /** The Lexington's day (1.58): whether her escort's torpedoes sink her
+  /** The Lexington's day (1.61): whether her escort's torpedoes sink her
    *  that evening (default true; false is the toggle "Not sunk that
    *  evening"). An optional field, so no new save version. */
   scuttle?: boolean;

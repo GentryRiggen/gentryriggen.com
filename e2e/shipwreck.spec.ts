@@ -2444,7 +2444,7 @@ test("the Vasa's What if: with her gunports shut she leans far but sails on (1.5
   expect(errors).toEqual([]);
 });
 
-test("the Lexington's real day: the torpedoes, level again, the blasts, and the Phelps sinks her at 7:52 PM (1.58)", async ({
+test("the Lexington's real day: the torpedoes, level again, the blasts, and the Phelps sinks her at 7:52 PM (1.61)", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -2491,7 +2491,7 @@ test("the Lexington's real day: the torpedoes, level again, the blasts, and the 
   expect(errors).toEqual([]);
 });
 
-test("the Lexington's What if: with her fuel lines emptied she is back with the fleet (1.58)", async ({
+test("the Lexington's What if: with her fuel lines emptied she is back with the fleet (1.61)", async ({
   page,
 }) => {
   test.setTimeout(420_000);

@@ -4,6 +4,7 @@ import { ramDamage } from "../ram/energy";
 import { ramTargetAt } from "../ram/openings";
 import type { RammerSpec } from "../ram/types";
 import { KNOT_MS } from "../sim/constants";
+import { LEX_EXPLOSION } from "./lexington";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
 import {
@@ -503,7 +504,19 @@ function scriptedFor(host: ShipSpec, story: ShipSpec): ScriptedEvent[] {
   const isBoat = (e: ScriptedEvent) => e.kind === "boat-lowered";
   const storyBoats = story.scripted.filter(isBoat);
   const hostBoats = (host.crossoverBoats ?? host.scripted).filter(isBoat);
-  const out = story.scripted.filter((e) => !isBoat(e));
+  // The Lexington's last blast, "three extremely heavy explosions" as she
+  // went down [SHR], is hers at her own sinking's time: another ship in
+  // her story sinks (or floats) by her own physics, so she does not get it.
+  const out = story.scripted.filter(
+    (e) =>
+      !isBoat(e) &&
+      !(
+        story.id === "lexington" &&
+        host.id !== "lexington" &&
+        e.kind === "explosion" &&
+        e.index === LEX_EXPLOSION.sinking
+      )
+  );
   if (storyBoats.length > 0 && hostBoats.length > 0) {
     const s0 = storyBoats[0].t;
     const s1 = storyBoats[storyBoats.length - 1].t;

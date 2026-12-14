@@ -2,7 +2,7 @@
 
 Spec: `docs/superpowers/specs/2026-12-13-shipwreck-lexington-design.md`
 (rulings R1–R14). Branch `feat/shipwreck-lexington` from origin/main
-1.57.0; target **1.58.0** (take the next free minor if main moves; rebase
+1.57.0; target 1.58.0, shipped as **1.61.0** (take the next free minor if main moves; rebase
 right before merging). Screenshots:
 `/Users/griggen/dev/code/personal/shipwreck-shots/lexington/` (`NN-name.png`
 from 04; a line `NN-name.png — what it shows` in `captions.txt` per shot;
@@ -44,7 +44,7 @@ and `143c69bf` (Arizona) list every file a new ship touched.
    parent line, line-up label, dive site and finds (the Petrel's ROV),
    movie chapters, ram pairs. Screenshots: What if survival, dive,
    line-up.
-5. **Release.** e2e for her story and a What if; perf; version 1.58.0 and
+5. **Release.** e2e for her story and a What if; perf; version 1.61.0 and
    changelog; ONE combined review (spec + quality), fix Critical/Important,
    Minor to follow-ups; game-release-review; PR with AI footer. Rebase on
    origin/main first (next free minor). **Merge on green CI and deploy
@@ -52,45 +52,8 @@ and `143c69bf` (Arizona) list every file a new ship touched.
    and live /shipwreck/versions shows the version. Fix forward if CI
    fails.
 
-## Paused here (2026-12-13, Gentry's pause; resume about 11 PM)
+## Status
 
-**Done**
-
-- Facts checked: the spec's Facts table and "Changed from the brief".
-- Model references saved in
-  `/Users/griggen/dev/code/personal/shipwreck-shots/lexington/refs/` (20
-  images and a README).
-- Spec and plan committed (905775f9).
-- Task 1 is partly done and in the WIP commit. It has:
-  - `ships/lexington.ts` and `ships/lexingtonHull.ts`;
-  - the `"airstrike"` cause and her id wired through the unions and
-    Records;
-  - analytics enums and `firestore.rules`;
-  - crossover tables;
-  - `run.ts` What-if plumbing, started.
-
-  Type-check is clean. Lint, tests and calibration haven't been run. The
-  implementer was stopped mid-task, while it was fetching sources for the
-  wreck's finds.
-
-- The implementer's calibration scripts are untracked in `scratch-lex/` in
-  this worktree. They are not committed, and they must never be.
-
-**Left**
-
-- Finish Task 1:
-  - review the WIP diff against R1–R8;
-  - calibrate and report the numbers;
-  - the What-if UI and save plumbing;
-  - her sim tests, plus a line in `jest.sims.js`;
-  - the sim README sections;
-  - lint and `npm test`.
-- Then Tasks 2–5 as above, Task 5 included: **merge on green CI and deploy
-  (Gentry: ship to prod)**.
-- Screenshots start at 04.
-
-**Next step**
-
-Dispatch a foreground Task 1 implementer to finish from the WIP commit. It
-should read `git show HEAD --stat`, then `scratch-lex/`, before writing
-anything.
+Tasks 1–4 are done. She ships as **1.61.0**: main moved to 1.60.1 while
+she was being built (photo mode 1.59.0, the sticker book 1.60.0), so the
+branch was rebased onto it. The open items are in the PR's follow-ups.
