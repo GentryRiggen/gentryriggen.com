@@ -945,7 +945,7 @@ export function captionText(
   if (ship.cause === "storm") return stormCaption(e, ship, ctx);
   if (storyIdFor(ship) === "carpathia") return carpathiaCaption(e, ship, ctx);
   if (ship.cause === "mine") return mineCaption(e, ship, ctx);
-  if (ship.cause === "rocks") return rocksCaption(e, ctx);
+  if (ship.cause === "rocks") return rocksCaption(e, ship, ctx);
   if (ship.cause === "collision") return collisionCaption(e, ship, ctx);
   if (ship.cause === "torpedo") {
     const hits = ctx.hits ?? 1;
@@ -1342,6 +1342,7 @@ function mineCaption(
  */
 function rocksCaption(
   e: Pick<SimEvent, "kind" | "index">,
+  ship: Partial<Pick<ShipSpec, "id" | "funnels">>,
   ctx: CaptionContext
 ): string | null {
   const first = ctx.first ?? (e.index === 0 || e.index === undefined);
@@ -1349,7 +1350,10 @@ function rocksCaption(
     case "collision":
       return "She scrapes rocks! A long tear opens in her left side.";
     case "lights-out":
-      return "Her lights go out. Her engines and rudder stop. Small emergency lights come on, and the wind pushes her back toward the island.";
+      // A sailing ship (the Vasa in her story) has no engines to stop.
+      return goesWord(ship) === "sailed"
+        ? "Her lanterns go out, and the wind pushes her back toward the island."
+        : "Her lights go out. Her engines and rudder stop. Small emergency lights come on, and the wind pushes her back toward the island.";
     case "boat-lowered":
       return first
         ? "The first lifeboat is lowered. She is leaning to the right, to starboard."

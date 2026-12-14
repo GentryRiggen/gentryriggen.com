@@ -898,7 +898,9 @@ export default function WhatIfEditor({
           >
             {challenge ? challenge.title : "What if?"}
           </h1>
-          <p className="text-base text-slate-300 sm:text-lg">
+          <p
+            className={`text-slate-300 sm:text-lg ${challenge ? "text-sm" : "text-base"}`}
+          >
             {challenge ? challenge.lead : words.lead}
           </p>
         </div>
@@ -908,7 +910,9 @@ export default function WhatIfEditor({
         <ol
           aria-label="Stars to win"
           data-testid="shipwreck-challenge-goals"
-          className="mt-2 flex flex-wrap justify-center gap-2"
+          // One row of three, so a phone keeps the aim, the speed and
+          // the sea above the sticky Go.
+          className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2"
         >
           {challenge.stars.map((goal, i) => {
             const won = i < challenge.best;
@@ -916,7 +920,7 @@ export default function WhatIfEditor({
               <li
                 key={goal}
                 data-won={won}
-                className={`flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold sm:min-h-11 sm:text-base ${
+                className={`flex min-h-9 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-1 text-center text-xs font-semibold leading-tight sm:min-h-11 sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3 sm:text-base ${
                   won
                     ? "border-amber-300/60 bg-amber-300/20 text-amber-50"
                     : "border-white/15 bg-slate-900/80 text-slate-100"
@@ -931,7 +935,7 @@ export default function WhatIfEditor({
                     <Icon
                       key={k}
                       name="star"
-                      className={`size-5 ${
+                      className={`size-4 sm:size-5 ${
                         won
                           ? "fill-amber-300 text-amber-300"
                           : "fill-transparent text-amber-300"

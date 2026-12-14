@@ -5,7 +5,9 @@
  * only ever leaves the device through the player's own choice here.
  */
 
-export type PhotoShareResult = "share" | "save" | "cancelled";
+/** "hold": nothing was downloaded (the home-screen app): the player is
+ *  told to press and hold the picture and choose Save Image. */
+export type PhotoShareResult = "share" | "save" | "hold" | "cancelled";
 
 /** True when this browser can hand a picture to the share sheet. */
 export function canShareFile(file: File): boolean {
@@ -31,6 +33,26 @@ export function shareSheetLikely(): boolean {
   );
 }
 
+/**
+ * Whether the game runs as an app from the home screen (iOS's
+ * `navigator.standalone`, or a standalone display mode). A download there
+ * can open the picture over the game with no way back, so it is never
+ * started: the picture stays on the card to press and hold instead.
+ */
+export function isHomeScreenApp(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  if (nav.standalone === true) return true;
+  try {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(display-mode: standalone)").matches
+    );
+  } catch {
+    return false;
+  }
+}
+
 function download(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -44,9 +66,9 @@ function download(blob: Blob, fileName: string): void {
 }
 
 /**
- * The share sheet when there is one, else a download. Closing the sheet
- * is not an error; a sheet that fails for another reason falls back to
- * the download.
+ * The share sheet when there is one, else a download (in the home-screen
+ * app: no download, "hold"). Closing the sheet is not an error; a sheet
+ * that fails for another reason falls back to the download.
  */
 export async function shareOrSavePhoto(
   blob: Blob,
@@ -64,6 +86,7 @@ export async function shareOrSavePhoto(
         return "cancelled";
     }
   }
+  if (isHomeScreenApp()) return "hold";
   download(blob, fileName);
   return "save";
 }

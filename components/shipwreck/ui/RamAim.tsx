@@ -223,7 +223,9 @@ export default function RamAim({
   // The side words: a readable size on a phone.
   const labelSize = Math.max(22, AIM_MIN_LABEL_PX * unitsPerPx);
   // Grown, the picture stands taller (header): above and below her, room
-  // for the handle at its farthest from her side, then the side words.
+  // for the handle at its farthest from her side. The side words sit in
+  // its corners (the handle may pass over them), so a phone's picture
+  // keeps no empty band for them and Go leaves the speed and sea in view.
   const padY = grown
     ? Math.max(
         0,
@@ -231,8 +233,7 @@ export default function RamAim({
           AIM_ARROW_LEN +
             stemFull +
             handleK * AIM_HANDLE_R +
-            6 +
-            labelSize * 1.35 -
+            6 -
             (layout.cy - layout.halfB * layout.k)
         )
       )
@@ -486,7 +487,7 @@ export default function RamAim({
         onPointerUp={end}
         onPointerCancel={end}
         onLostPointerCapture={end}
-        className="block h-auto w-full overflow-visible touch-none select-none [@media(max-height:800px)]:max-h-[42vh]"
+        className="block h-auto w-full overflow-visible touch-none select-none [@media(max-height:800px)]:max-h-[42vh] [@media(max-width:480px)_and_(max-height:800px)]:max-h-[26vh]"
       >
         <defs>
           <clipPath id={`${uid}-hull`}>
@@ -515,9 +516,15 @@ export default function RamAim({
             {s === "port" ? "Left side" : "Right side"}
           </text>
         ))}
+        {/* Her bow's word, stepped off her line to the side away from
+            the rammer, so a blow from ahead (up to 160°) never hides it. */}
         <text
           x={toViewX(layout, layout.x1) + 10}
-          y={layout.cy + labelSize * 0.36}
+          y={
+            layout.cy +
+            labelSize * 0.36 +
+            (angleDeg > 90 ? (side === "port" ? 1 : -1) * labelSize * 0.9 : 0)
+          }
           fontSize={labelSize}
           fontWeight={600}
           fill="#cbd5e1"

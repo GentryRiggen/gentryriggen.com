@@ -605,6 +605,13 @@ export const vasa: ShipSpec = {
   scripted: [],
   // A sailing ship: no funnels.
   funnels: [],
+  // Her three masts in her pictures: fore, main and mizzen trucks (ours,
+  // as her model's rig in vasaRecipe.ts; R1's 52.5 m main truck).
+  sailMasts: [
+    { x: 18.5, topZ: 46.5 },
+    { x: -1, topZ: 52.5 },
+    { x: -15.5, topZ: 35 },
+  ],
   decks: VASA_DECKS,
   portholes: VASA_GUNPORTS,
   waterDensity: VASA_WATER_DENSITY,

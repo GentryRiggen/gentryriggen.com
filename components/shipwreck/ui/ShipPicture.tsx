@@ -20,6 +20,9 @@ interface ShipPictureProps {
   colors?: { hull: string; upper: string; funnel: string };
 }
 
+/** How much of a sailing ship's mast height her picture draws. */
+const MAST_SHARE = 0.6;
+
 export default function ShipPicture({
   spec,
   livery = null,
@@ -29,8 +32,16 @@ export default function ShipPicture({
   const funnelPaint = funnelPaintOf(spec, livery);
   const x0 = spec.stations[0].x;
   const x1 = spec.stations[spec.stations.length - 1].x;
+  // A sailing ship's masts, drawn at MAST_SHARE of their height so her
+  // hull stays big in a small chip (her real rig is as tall as she is
+  // long).
+  const masts = (spec.sailMasts ?? []).map((m) => {
+    const deck = spec.sheerZ(m.x);
+    return { x: m.x, deck, topZ: deck + (m.topZ - deck) * MAST_SHARE };
+  });
   const top = Math.max(
     ...spec.funnels.map((f) => f.topZ),
+    ...masts.map((m) => m.topZ),
     ...spec.superstructure.map((b) => b.topZ),
     ...spec.stations.map((st) => spec.sheerZ(st.x))
   );
@@ -83,6 +94,38 @@ export default function ShipPicture({
           }
         />
       ))}
+      {/* A sailing ship's masts (the Vasa's), each with two yards. */}
+      {masts.map((m, i) => {
+        const { deck } = m;
+        const tall = m.topZ - deck;
+        return (
+          <g
+            key={`m${i}`}
+            data-mast={i}
+            className={colors ? undefined : "stroke-slate-300"}
+            stroke={colors?.upper}
+            strokeLinecap="round"
+          >
+            <line
+              x1={X(m.x)}
+              y1={Z(deck)}
+              x2={X(m.x)}
+              y2={Z(m.topZ)}
+              strokeWidth={1.2}
+            />
+            {[0.45, 0.8].map((k) => (
+              <line
+                key={k}
+                x1={X(m.x - tall * (0.4 - k * 0.2))}
+                y1={Z(deck + tall * k)}
+                x2={X(m.x + tall * (0.4 - k * 0.2))}
+                y2={Z(deck + tall * k)}
+                strokeWidth={1}
+              />
+            ))}
+          </g>
+        );
+      })}
       <path
         d={`M${sheer.join("L")}L${[...keel].reverse().join("L")}Z`}
         className={colors ? undefined : "fill-slate-400"}

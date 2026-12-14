@@ -27,6 +27,8 @@ export interface AlbumPhoto {
 /** Where the photos are kept: IndexedDB in the game, memory in tests. */
 export interface AlbumBackend {
   all(): Promise<AlbumPhoto[]>;
+  /** How many photos are kept, without reading them. */
+  count(): Promise<number>;
   put(photo: AlbumPhoto): Promise<void>;
   remove(id: string): Promise<void>;
 }
@@ -57,6 +59,9 @@ export function newPhotoId(now = Date.now()): string {
 export interface Album {
   /** Newest first. */
   list(): Promise<AlbumPhoto[]>;
+  /** How many photos there are (the title's button), without loading
+   *  them. */
+  count(): Promise<number>;
   /** Adds a photo and drops the oldest beyond ALBUM_MAX. */
   add(photo: AlbumPhoto): Promise<void>;
   remove(id: string): Promise<void>;
@@ -67,8 +72,11 @@ export function createAlbum(backend: AlbumBackend, max = ALBUM_MAX): Album {
     async list() {
       return newestFirst(await backend.all());
     },
+    count: () => backend.count(),
     async add(photo) {
       await backend.put(photo);
+      // Only read them all when there is one too many to drop.
+      if ((await backend.count()) <= max) return;
       const drop = overflowIds(await backend.all(), max);
       for (const id of drop) await backend.remove(id);
     },
@@ -81,6 +89,7 @@ export function memoryBackend(): AlbumBackend {
   const photos = new Map<string, AlbumPhoto>();
   return {
     all: async () => [...photos.values()],
+    count: async () => photos.size,
     put: async (p) => {
       photos.set(p.id, p);
     },
@@ -98,6 +107,12 @@ function request<T>(r: IDBRequest<T>): Promise<T> {
 }
 
 let opening: Promise<IDBDatabase> | null = null;
+
+/** Forgets the open database (tests: a fresh IndexedDB each time). */
+export function resetAlbumDbForTests(): void {
+  opening = null;
+  shared = null;
+}
 
 function openDb(): Promise<IDBDatabase> {
   if (opening) return opening;
@@ -148,6 +163,7 @@ export function indexedDbBackend(): AlbumBackend {
   };
   return {
     all: () => run("readonly", (s) => s.getAll() as IDBRequest<AlbumPhoto[]>),
+    count: () => run("readonly", (s) => s.count()),
     put: async (p) => {
       await run("readwrite", (s) => s.put(p));
     },

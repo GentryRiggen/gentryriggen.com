@@ -27,7 +27,9 @@ interface StickerToastProps {
  * few seconds or a tap. With reduced motion it fades in instead. One at a
  * time; the rest wait their turn. On the body, above everything (the
  * style studio is there too); top left from an upright iPad up, clear of
- * the studio on the right.
+ * the studio on the right. On a phone held sideways (`short:`) it is
+ * small, in the middle under the top bar's row, clear of the back button,
+ * the clock and the buttons down each side.
  */
 export default function StickerToast({
   queue,
@@ -59,7 +61,7 @@ export default function StickerToast({
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3 sm:justify-start ${SAFE_TOP} ${SAFE_SIDES}`}
+      className={`pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3 sm:justify-start short:justify-center short:pt-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)] ${SAFE_TOP} ${SAFE_SIDES}`}
     >
       <button
         key={sticker.id}
@@ -68,24 +70,24 @@ export default function StickerToast({
         data-sticker={sticker.id}
         aria-label={`New sticker! ${sticker.label}${ship ? `, ${ship.name}` : ""}. It is in your sticker book.`}
         onClick={() => done.current()}
-        className={`${PANEL} pointer-events-auto flex max-w-md touch-manipulation items-center gap-3 border-pink-300/60 py-2 pl-2 pr-5 text-left motion-safe:animate-[sw-pop-in_0.3s_ease-out_both] motion-reduce:animate-[shipwreck-fade-in_0.3s_ease-out_both] ${FOCUS}`}
+        className={`${PANEL} pointer-events-auto flex max-w-md touch-manipulation items-center gap-3 border-pink-300/60 py-2 pl-2 pr-5 text-left short:max-w-[15rem] short:gap-2 short:py-1 short:pl-1 short:pr-4 motion-safe:animate-[sw-pop-in_0.3s_ease-out_both] motion-reduce:animate-[shipwreck-fade-in_0.3s_ease-out_both] ${FOCUS}`}
       >
         <span className="sw-sticker-slap block">
           <StickerBadge
             sticker={sticker}
             earned
             noLabel
-            className="w-20 sm:w-24"
+            className="w-20 sm:w-24 short:w-11"
           />
         </span>
         <span className="flex min-w-0 flex-col items-start gap-0.5">
-          <span className="rounded-full bg-pink-500 px-2.5 py-0.5 text-sm font-extrabold text-white">
+          <span className="rounded-full bg-pink-500 px-2.5 py-0.5 text-sm font-extrabold text-white short:px-2 short:py-0 short:text-xs">
             New sticker!
           </span>
-          <span className="text-2xl font-black leading-tight text-white">
+          <span className="text-2xl font-black leading-tight text-white short:text-lg">
             {sticker.label}
           </span>
-          <span className="text-sm font-semibold text-slate-300">
+          <span className="text-sm font-semibold text-slate-300 short:hidden">
             {ship ? `${ship.name} · ` : ""}in your sticker book
           </span>
         </span>

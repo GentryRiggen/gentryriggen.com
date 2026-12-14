@@ -17,6 +17,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.60.1",
+    date: "2026-12-14",
+    title: "Little fixes for phones and photos",
+    highlights: [
+      "On a phone held sideways, a new sticker pops up small in the middle of the screen, so it no longer covers the back button and the clock",
+      "Photos: if your photos can't be opened, My photos says so instead of saying you have none",
+      "On an iPad you can press and hold a photo, then tap Save Image. In the app on your home screen, Save tells you to do that",
+      "Challenges on a phone: the star goals sit in one row and the picture is shorter, so the speed and sea buttons show above Go",
+      "When the ship comes at her from the front, the word Bow is no longer hidden under her",
+      "The Vasa shows her three masts on her ship button and in the What if? picture",
+      "When the Vasa hits the rocks in another ship's story, her lanterns go out: she has no engines to stop",
+    ],
+  },
+  {
     version: "1.60.0",
     date: "2026-12-14",
     title: "The Captain's sticker book",
