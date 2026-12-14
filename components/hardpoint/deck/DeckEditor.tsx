@@ -132,10 +132,10 @@ function PoolCard({ id, cards, faction, onAdd }: PoolCardProps) {
         >
           {/* Hand-sized type on a phone, the big face on an iPad. */}
           <span className="block h-full sm:hidden">
-            <CardFace unit={id} size="hand" />
+            <CardFace unit={id} size="hand" owner={null} />
           </span>
           <span className="hidden h-full sm:block">
-            <CardFace unit={id} size="large" />
+            <CardFace unit={id} size="large" owner={null} />
           </span>
         </span>
         <span

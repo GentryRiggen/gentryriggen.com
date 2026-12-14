@@ -101,3 +101,139 @@ export const FACTION_STYLE: Readonly<Record<CardFaction, FactionStyle>> = {
 export function factionStyle(faction: CardFaction | null): FactionStyle {
   return FACTION_STYLE[faction ?? "neutral"];
 }
+
+/**
+ * A faction's card: the frame, the header band, the art window and the
+ * back (0.14.0 art pass). Every card face, back and art tile reads these,
+ * so a faction's look is retuned here.
+ */
+export interface FactionCardStyle {
+  /** The card's body under the header. */
+  body: string;
+  /** The faction frame: the card's own border colour. */
+  frame: string;
+  /** The header band behind the cost, name and pattern. */
+  header: string;
+  /** A thin rule under the header (a brass line, a hazard stripe...). */
+  rule: string;
+  /** The name's colour on the header band. */
+  name: string;
+  /** The art window's backdrop. */
+  window: string;
+  /** The faint pattern laid over the art window. */
+  texture: string;
+  /** The emblem watermark behind the art. */
+  watermark: string;
+  /** Stat plates (cost, attack, hull): fill and border. */
+  plate: string;
+  /** A face-down card: its field. */
+  back: string;
+  /** A face-down card: the pattern over the field. */
+  backPattern: string;
+  /** A face-down card: its inner border. */
+  backBorder: string;
+}
+
+export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
+  brass: {
+    body: "bg-gradient-to-b from-[#3f1118] to-[#1d080c]",
+    frame: "border-[#b8913f]",
+    header:
+      "bg-gradient-to-b from-[#7a2230] via-[#5a1621] to-[#3d0e16] border-b border-[#c9a24a]/80",
+    rule: "bg-gradient-to-r from-transparent via-[#e8c872]/70 to-transparent",
+    name: "text-[#f3e2ad]",
+    window:
+      "bg-[radial-gradient(ellipse_at_50%_42%,#3d1820_0%,#1c0a0e_58%,#0e0507_100%)]",
+    texture:
+      "bg-[repeating-linear-gradient(90deg,transparent_0_11px,rgba(232,200,114,.045)_11px_12px)]",
+    watermark: "text-[#c9a24a]/[.1]",
+    plate: "border-[#c9a24a]/70 bg-[#1a070b]/90",
+    back: "bg-[radial-gradient(ellipse_at_50%_45%,#6b1a27_0%,#3a0d15_55%,#1d060a_100%)]",
+    backPattern:
+      "bg-[repeating-linear-gradient(45deg,transparent_0_7px,rgba(201,162,74,.14)_7px_8px),repeating-linear-gradient(-45deg,transparent_0_7px,rgba(201,162,74,.14)_7px_8px)]",
+    backBorder: "border-[#c9a24a]/80",
+  },
+  rattlers: {
+    body: "bg-gradient-to-b from-[#24120b] to-[#0e0806]",
+    frame: "border-[#c2410c]",
+    header: "bg-gradient-to-b from-[#2a1d17] to-[#120c09]",
+    rule: "bg-[repeating-linear-gradient(135deg,#ea580c_0_4px,#120c09_4px_8px)]",
+    name: "text-[#fdba74]",
+    window:
+      "bg-[radial-gradient(ellipse_at_50%_45%,#33241d_0%,#17100c_58%,#0a0706_100%)]",
+    texture: "bg-[linear-gradient(to_top,rgba(234,88,12,.14),transparent_34%)]",
+    watermark: "text-[#ea580c]/[.07]",
+    plate: "border-[#ea580c]/70 bg-[#120a06]/90",
+    back: "bg-[linear-gradient(160deg,#3a1a0d_0%,#1a0d07_55%,#0c0604_100%)]",
+    backPattern:
+      "bg-[repeating-linear-gradient(100deg,transparent_0_3px,rgba(255,237,213,.03)_3px_4px)]",
+    backBorder: "border-[#ea580c]/80",
+  },
+  quiet: {
+    body: "bg-gradient-to-b from-[#1a2327] to-[#0a0e10]",
+    frame: "border-[#2a363c]",
+    header: "bg-gradient-to-b from-[#1d282d] to-[#121a1e]",
+    rule: "bg-gradient-to-r from-[#2dd4bf] via-[#2dd4bf]/50 to-transparent",
+    name: "text-[#d5ebe7]",
+    window:
+      "bg-[radial-gradient(ellipse_at_50%_42%,#2a3a40_0%,#141c20_60%,#0a0e10_100%)]",
+    texture:
+      "bg-[repeating-linear-gradient(0deg,transparent_0_2px,rgba(94,234,212,.045)_2px_3px)]",
+    watermark: "text-[#5eead4]/[.09]",
+    plate: "border-[#2dd4bf]/45 bg-[#0a0f11]/90",
+    back: "bg-[linear-gradient(170deg,#1f2a2f_0%,#11181b_55%,#080b0d_100%)]",
+    backPattern:
+      "bg-[repeating-linear-gradient(0deg,transparent_0_2px,rgba(94,234,212,.06)_2px_3px)]",
+    backBorder: "border-[#2dd4bf]/50",
+  },
+  overwatch: {
+    body: "bg-gradient-to-b from-[#1c2a3b] to-[#0b131d]",
+    frame: "border-[#c3cfdb]",
+    header:
+      "bg-gradient-to-b from-[#eef2f6] to-[#c4cfdb] border-b-2 border-[#2563eb]",
+    rule: "bg-[linear-gradient(90deg,#f59e0b_0_22%,transparent_22%)]",
+    name: "text-[#0f1b2b]",
+    window:
+      "bg-[radial-gradient(ellipse_at_50%_45%,#24405f_0%,#132235_60%,#0a121c_100%)]",
+    texture:
+      "bg-[linear-gradient(rgba(147,197,253,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(147,197,253,.07)_1px,transparent_1px)] bg-[size:8px_8px]",
+    watermark: "text-[#93c5fd]/[.1]",
+    plate: "border-[#93c5fd]/60 bg-[#0a1320]/90",
+    back: "bg-[radial-gradient(circle_at_50%_45%,#20385a_0%,#12213a_50%,#080f1a_100%)]",
+    backPattern:
+      "bg-[repeating-radial-gradient(circle_at_50%_45%,transparent_0_9px,rgba(147,197,253,.16)_9px_10px)]",
+    backBorder: "border-[#c3cfdb]/80",
+  },
+  neutral: {
+    body: "bg-gradient-to-b from-[#262e37] to-[#11161b]",
+    frame: "border-[#5d6976]",
+    header: "bg-gradient-to-b from-[#46515d] to-[#2a323b]",
+    rule: "bg-[#0b0f14]/70",
+    name: "text-[#e2e8f0]",
+    window:
+      "bg-[radial-gradient(ellipse_at_50%_42%,#3a4550_0%,#1c232a_62%,#11161b_100%)]",
+    texture:
+      "bg-[repeating-linear-gradient(135deg,transparent_0_9px,rgba(226,232,240,.03)_9px_10px)]",
+    watermark: "text-[#cbd5e1]/[.08]",
+    plate: "border-[#94a3b8]/50 bg-[#0d1116]/90",
+    back: "bg-[linear-gradient(160deg,#2f3a45_0%,#1a2129_60%,#0e1318_100%)]",
+    backPattern:
+      "bg-[repeating-linear-gradient(45deg,transparent_0_9px,rgba(226,232,240,.05)_9px_10px)]",
+    backBorder: "border-[#64748b]",
+  },
+};
+
+/** A faction's card look; a side with no faction is neutral. */
+export function factionCard(faction: CardFaction | null): FactionCardStyle {
+  return FACTION_CARD[faction ?? "neutral"];
+}
+
+/**
+ * Whose card it is, kept apart from the faction frame: a bright outer ring
+ * (amber yours, crimson theirs) past a dark gap, so a mirror match still
+ * reads at a glance. Cards outside a battle (the deck builder) have none.
+ */
+export const OWNER_RING = {
+  player: "ring-2 ring-[#f59e0b] ring-offset-1 ring-offset-[#0b0f14]",
+  enemy: "ring-2 ring-[#e11d48] ring-offset-1 ring-offset-[#0b0f14]",
+} as const;

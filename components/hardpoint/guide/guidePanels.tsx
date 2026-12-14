@@ -10,11 +10,12 @@ import {
   orderGuides,
   unitGuides,
 } from "@/lib/hardpoint/guide";
+import { FACTION_IDS } from "@/lib/hardpoint/battle/factions";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
 import { RANKED_RULES } from "@/lib/hardpoint/ranked/ranks";
 import CardBack from "../battle/CardBack";
 import FactionBadge from "../faction/FactionBadge";
-import { factionStyle } from "../faction/factionStyle";
+import { factionCard, factionStyle } from "../faction/factionStyle";
 import MechArt from "../battle/MechArt";
 import OrderArt from "../battle/OrderArt";
 import PatternGlyph from "../battle/PatternGlyph";
@@ -142,10 +143,12 @@ function UnitsArt() {
             className="flex items-center gap-2.5 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
           >
             <div className="flex w-11 shrink-0 flex-col items-center gap-1">
-              <span className="rounded-md bg-gradient-to-b from-[#f2f6f8] to-[#c9d4da] p-0.5">
+              <span
+                className={`rounded-md border p-0.5 ${factionCard(UNITS[u.id].faction).frame} ${factionCard(UNITS[u.id].faction).window}`}
+              >
                 <MechArt unit={u.id} className="block w-9" />
               </span>
-              <span className="rounded-md bg-[#e6edf0] p-0.5">
+              <span className="rounded-md">
                 <PatternGlyph
                   pattern={UNITS[u.id].pattern}
                   lane={1}
@@ -197,7 +200,9 @@ function OrdersArt() {
           data-testid={`hp-guide-order-${o.id}`}
           className="flex items-center gap-2.5 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
         >
-          <span className="shrink-0 rounded-md border border-[#d97706] bg-gradient-to-b from-[#2b3a47] to-[#121920] p-0.5">
+          <span
+            className={`shrink-0 rounded-md border p-0.5 ${factionCard(cardDef(o.id).faction).frame} ${factionCard(cardDef(o.id).faction).window}`}
+          >
             <OrderArt order={o.id} className="block w-10" />
           </span>
           <div className="min-w-0 flex-1">
@@ -223,10 +228,13 @@ function OrdersArt() {
 function CloakedArt() {
   return (
     <div className="mx-auto grid w-full max-w-[340px] grid-cols-3 gap-2">
-      {cloakedCosts().map((cost) => (
+      {cloakedCosts().map((cost, i) => (
         <div key={cost} className="flex flex-col items-center gap-1.5">
           <div className="h-24 w-full">
-            <CardBack cost={cost} />
+            <CardBack
+              cost={cost}
+              faction={FACTION_IDS[i % FACTION_IDS.length]}
+            />
           </div>
           <p className="text-center text-sm leading-tight text-[#e6edf0]/90">
             {cloakedOptions(cost)}
