@@ -48,6 +48,7 @@ import SharpnessPips from "./SharpnessPips";
 import StarRow from "./StarRow";
 import ScrapIcon from "../tree/ScrapIcon";
 import HallOfService from "../seasons/HallOfService";
+import type { UnlockId } from "@/lib/hardpoint/unlocks";
 
 interface RankScreenProps {
   career: Career;
@@ -65,6 +66,12 @@ interface RankScreenProps {
   seasons: SeasonState;
   /** Days left in the season. */
   daysLeft: number;
+  /**
+   * What the save has opened (0.24.0): the tree with `scrap`, the Decks
+   * link with `decks`, the deck choice with `decks` or `factions`, the
+   * season line and the Hall with `seasons`.
+   */
+  unlocks: readonly UnlockId[];
   onBack: () => void;
 }
 
@@ -88,8 +95,10 @@ export default function RankScreen({
   onOpenTree,
   seasons,
   daysLeft,
+  unlocks,
   onBack,
 }: RankScreenProps) {
+  const has = (id: UnlockId) => unlocks.includes(id);
   const [isLadderOpen, setIsLadderOpen] = useState(false);
   const [isHallOpen, setIsHallOpen] = useState(false);
   const deck = choices.find((c) => c.ref === selectedDeck && c.isReady);
@@ -124,30 +133,32 @@ export default function RankScreen({
           </button>
         </ScreenHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial md:grid md:grid-cols-2 md:gap-5">
-          <button
-            type="button"
-            data-testid="hp-rank-season"
-            data-season={seasons.current}
-            data-days={daysLeft}
-            onClick={() => setIsHallOpen(true)}
-            aria-label={`Season ${seasons.current}, ${daysLeftLine(daysLeft)}. Open the Hall of Service`}
-            className="flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-xl border-2 border-[#334155] bg-[#10161d]/80 px-3 text-left md:col-span-2 md:min-h-14 md:px-4 transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
-          >
-            <SeasonGlyph />
-            <span
-              className={`${DISPLAY} text-base font-black tracking-wide text-[#e6edf0] md:text-lg`}
+          {has("seasons") && (
+            <button
+              type="button"
+              data-testid="hp-rank-season"
+              data-season={seasons.current}
+              data-days={daysLeft}
+              onClick={() => setIsHallOpen(true)}
+              aria-label={`Season ${seasons.current}, ${daysLeftLine(daysLeft)}. Open the Hall of Service`}
+              className="flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-xl border-2 border-[#334155] bg-[#10161d]/80 px-3 text-left md:col-span-2 md:min-h-14 md:px-4 transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
             >
-              Season {seasons.current}
-            </span>
-            <span className="text-sm text-[#e6edf0]/65 md:text-base">
-              · {daysLeftLine(daysLeft)}
-            </span>
-            <span
-              className={`${DISPLAY} ml-auto text-sm font-bold text-[#7dd3fc] md:text-base`}
-            >
-              Hall of Service ›
-            </span>
-          </button>
+              <SeasonGlyph />
+              <span
+                className={`${DISPLAY} text-base font-black tracking-wide text-[#e6edf0] md:text-lg`}
+              >
+                Season {seasons.current}
+              </span>
+              <span className="text-sm text-[#e6edf0]/65 md:text-base">
+                · {daysLeftLine(daysLeft)}
+              </span>
+              <span
+                className={`${DISPLAY} ml-auto text-sm font-bold text-[#7dd3fc] md:text-base`}
+              >
+                Hall of Service ›
+              </span>
+            </button>
+          )}
           <section
             aria-labelledby="hp-rank-foe-title"
             className="flex flex-col gap-2"
@@ -243,14 +254,16 @@ export default function RankScreen({
           {/* What you bring: one column on a phone, the right one on an
               iPad. */}
           <div className="flex flex-col gap-4 md:gap-5">
-            <DeckPicker
-              title="Play as"
-              choices={choices}
-              selected={selectedDeck}
-              onSelect={onSelectDeck}
-              onEditDecks={onEditDecks}
-              ladders={career.ladders}
-            />
+            {(has("decks") || has("factions")) && (
+              <DeckPicker
+                title="Play as"
+                choices={choices}
+                selected={selectedDeck}
+                onSelect={onSelectDeck}
+                onEditDecks={has("decks") ? onEditDecks : undefined}
+                ladders={career.ladders}
+              />
+            )}
 
             <section
               data-testid="hp-rank-card"
@@ -301,32 +314,36 @@ export default function RankScreen({
               </div>
             </section>
 
-            <button
-              type="button"
-              data-testid="hp-rank-tree"
-              data-faction={faction}
-              onClick={() => onOpenTree(faction)}
-              aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
-              className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/80 px-3 py-2 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${mine.border}`}
-            >
-              <ScrapIcon className="size-8" />
-              <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className={`${DISPLAY} text-lg font-bold text-[#e6edf0]`}>
-                  Faction tree
-                </span>
-                <span className="text-xs text-[#e6edf0]/60">
-                  Workshop, Clearance and Colours. Ranked battles pay Scrap.
-                </span>
-              </span>
-              <span
-                className={`${DISPLAY} text-2xl font-black text-[#f2cf7a] tabular-nums`}
+            {has("scrap") && (
+              <button
+                type="button"
+                data-testid="hp-rank-tree"
+                data-faction={faction}
+                onClick={() => onOpenTree(faction)}
+                aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
+                className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/80 px-3 py-2 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${mine.border}`}
               >
-                {trees[faction].scrap}
-              </span>
-              <span className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}>
-                ›
-              </span>
-            </button>
+                <ScrapIcon className="size-8" />
+                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span
+                    className={`${DISPLAY} text-lg font-bold text-[#e6edf0]`}
+                  >
+                    Faction tree
+                  </span>
+                  <span className="text-xs text-[#e6edf0]/60">
+                    Workshop, Clearance and Colours. Ranked battles pay Scrap.
+                  </span>
+                </span>
+                <span
+                  className={`${DISPLAY} text-2xl font-black text-[#f2cf7a] tabular-nums`}
+                >
+                  {trees[faction].scrap}
+                </span>
+                <span className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}>
+                  ›
+                </span>
+              </button>
+            )}
           </div>
         </div>
         <button
@@ -339,7 +356,7 @@ export default function RankScreen({
           {deck ? `Fight ${surnameOf(foe)}` : "Pick a ready deck"}
         </button>
       </div>
-      {isHallOpen && (
+      {isHallOpen && has("seasons") && (
         <HallOfService
           seasons={seasons}
           career={career}

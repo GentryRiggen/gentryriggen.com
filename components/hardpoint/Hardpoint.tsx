@@ -39,6 +39,7 @@ import { finishDrill as finishDrillMatch } from "@/lib/hardpoint/drills/finish";
 import {
   type DrillProgress,
   isTrainingOver,
+  nextDrill,
 } from "@/lib/hardpoint/drills/progress";
 import {
   type Match,
@@ -63,6 +64,7 @@ import {
 import {
   type DeckSlot,
   type SaveData,
+  emptySave,
   withFirstFaction,
 } from "@/lib/hardpoint/save";
 import { hardpointNow, setHardpointNow } from "@/lib/hardpoint/seasons/clock";
@@ -82,6 +84,14 @@ import {
 } from "@/lib/hardpoint/seasons/seasons";
 import type { ColourId, ColourKind } from "@/lib/hardpoint/tree/catalog";
 import {
+  type UnlockId,
+  earnedUnlocks,
+  isUnlockId,
+  nextUnseenUnlock,
+  shouldOfferFreshStart,
+} from "@/lib/hardpoint/unlocks";
+import { EARLY_GAME_REV } from "@/lib/hardpoint/version";
+import {
   type TreeItemId,
   buyItem,
   equipColour,
@@ -98,13 +108,15 @@ import DeckSlots from "./deck/DeckSlots";
 import Graduation from "./drills/Graduation";
 import ProvingGrounds from "./drills/ProvingGrounds";
 import StarterDeck from "./deck/StarterDeck";
-import FactionPick from "./faction/FactionPick";
 import FactionRecruit from "./faction/FactionRecruit";
 import { hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
 import BattleSetup from "./menu/BattleSetup";
 import ConfirmDialog from "./menu/ConfirmDialog";
+import FreshStartCard from "./menu/FreshStartCard";
+import SettingsSheet from "./menu/SettingsSheet";
 import TitleScreen from "./menu/TitleScreen";
+import UnlockCard from "./menu/UnlockCard";
 import RankResult from "./ranked/RankResult";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
@@ -142,7 +154,7 @@ type Screen =
 type DecksBack = "title" | "setup" | "ranked";
 
 /** Where a faction tree's Back goes. */
-type TreeBack = "ranked" | "decks";
+type TreeBack = "ranked" | "decks" | "title";
 
 /**
  * The Clearance your decks are checked against (0.19.0): what each
@@ -257,6 +269,9 @@ export default function Hardpoint() {
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false);
+  /** The gear's sheet (0.24.0). */
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
   /** What Graduation just paid (only the first one pays). */
   const [graduationScrap, setGraduationScrap] = useState(0);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
@@ -282,8 +297,39 @@ export default function Hardpoint() {
   const isInBattle = screen === "battle" && match !== null;
   /** Off the battle and its result card: where the end scenes may show. */
   const isOffBattle = screen !== "battle" && screen !== "result";
-  /** A season that ended and hasn't had its scene yet. */
+  /** What the save has opened (0.24.0): the rest stays out of sight. */
+  const unlocks = earnedUnlocks(save);
+  const hasSeasons = unlocks.includes("seasons");
+  /**
+   * A season that ended and hasn't had its scene yet. Before seasons open
+   * (Sergeant) a season ends quietly: its scene is marked seen instead.
+   */
   const unseen = unseenSeason(save.seasons);
+  const isSeasonEndShown =
+    isLoaded && !isLocked && isOffBattle && unseen !== null && hasSeasons;
+  const isRecruitShown =
+    isLoaded &&
+    !isLocked &&
+    isOffBattle &&
+    !isSeasonEndShown &&
+    save.career.recruits.length > 0;
+  /** The title with nothing over it: where the 0.24.0 cards may show. */
+  const isTitleClear =
+    isLoaded &&
+    !isLocked &&
+    screen === "title" &&
+    !isSeasonEndShown &&
+    !isRecruitShown &&
+    !isSettingsOpen &&
+    !isConfirmingStartOver &&
+    !isConfirmingForfeit &&
+    !isHowToOpen;
+  const isFreshStartShown =
+    isTitleClear && !match && shouldOfferFreshStart(save);
+  const unlockShown =
+    isTitleClear && !isFreshStartShown && !notice
+      ? nextUnseenUnlock(save)
+      : null;
   const isEntranceShown = isInBattle && isEntranceOn;
   /** The guide opens by itself once, over the first battle (after the entrance). */
   const isHowToShown =
@@ -346,8 +392,6 @@ export default function Hardpoint() {
       const current = currentHardpointSave();
       if (current.career.first) return;
       commit(withFirstFaction(current, faction, mulberry32(randomSeed())));
-      // Training comes next (0.16.0).
-      setScreen("drills");
     },
     [commit]
   );
@@ -448,6 +492,46 @@ export default function Hardpoint() {
   const handleSeasonSeen = useCallback(() => {
     const current = currentHardpointSave();
     commit({ ...current, seasons: markSeen(current.seasons) });
+  }, [commit]);
+
+  // Before seasons open, a season that ended is marked seen quietly, so
+  // its scene never shows later for a season you weren't shown.
+  useEffect(() => {
+    if (isLoaded && !isLocked && isOffBattle && unseen && !hasSeasons) {
+      handleSeasonSeen();
+    }
+  }, [handleSeasonSeen, hasSeasons, isLoaded, isLocked, isOffBattle, unseen]);
+
+  /** An unlock card's "Got it": it never shows again. */
+  const handleUnlockSeen = useCallback(
+    (id: UnlockId) => {
+      const current = currentHardpointSave();
+      if (current.unlocksSeen.includes(id)) return;
+      commit({ ...current, unlocksSeen: [...current.unlocksSeen, id] });
+    },
+    [commit]
+  );
+
+  /** Keep my progress: no fresh-start offer until the next change. */
+  const handleKeepProgress = useCallback(() => {
+    const current = currentHardpointSave();
+    commit({ ...current, declinedRev: EARLY_GAME_REV });
+  }, [commit]);
+
+  /**
+   * Start over, confirmed: an empty save, as a first launch would have
+   * (any battle in progress is dropped), and back to the title. A tab that
+   * may not write (another one plays) changes nothing: `commit` refuses.
+   */
+  const handleStartOver = useCallback(() => {
+    setIsConfirmingStartOver(false);
+    setIsSettingsOpen(false);
+    setIsEntranceOn(false);
+    setOutcome(null);
+    setScrapGain(null);
+    setLastOpponent(null);
+    commit(emptySave());
+    setScreen("title");
   }, [commit]);
 
   const handleSaveDeck = useCallback(
@@ -560,6 +644,32 @@ export default function Hardpoint() {
     [commit]
   );
 
+  /** The next drill of the Proving Grounds, its title card first. */
+  const startNextDrill = useCallback(
+    () => startDrill(nextDrill(currentHardpointSave().drills)),
+    [startDrill]
+  );
+
+  /**
+   * The title's Play (0.24.0): a new player becomes Brass Legion and goes
+   * straight into the next drill; once training is over, ranked.
+   */
+  const handlePlay = useCallback(() => {
+    const before = currentHardpointSave();
+    if (before.match) {
+      setScreen("battle");
+      return;
+    }
+    if (!before.career.first) {
+      commit(withFirstFaction(before, "brass", mulberry32(randomSeed())));
+    }
+    if (!isTrainingOver(currentHardpointSave().drills)) {
+      startNextDrill();
+      return;
+    }
+    openRanked();
+  }, [commit, openRanked, startNextDrill]);
+
   /** Your drills as they stand now, changed by `change`. */
   const setDrills = useCallback(
     (change: (drills: DrillProgress) => DrillProgress) => {
@@ -581,7 +691,8 @@ export default function Hardpoint() {
       commit(finished.save);
       setGraduationScrap(finished.scrap);
       setIsEntranceOn(false);
-      return isWin && index === DRILL_COUNT - 1 ? "graduated" : "drills";
+      // Back to the title (0.24.0): Play starts the next one.
+      return isWin && index === DRILL_COUNT - 1 ? "graduated" : "title";
     },
     [commit]
   );
@@ -591,7 +702,7 @@ export default function Hardpoint() {
     const current = currentHardpointSave();
     if (current.match?.mode === "drill") commit({ ...current, match: null });
     setIsEntranceOn(false);
-    setScreen("drills");
+    setScreen("title");
   }, [commit]);
 
   const handleSkipTraining = useCallback(() => {
@@ -795,8 +906,23 @@ export default function Hardpoint() {
           const current = currentHardpointSave();
           commit({ ...current, career: { ...current.career, ...patch } });
         },
-        /** First launch: picks `faction` as if tapped. */
+        /** First launch: picks `faction` (no Play needed). */
         pickFaction: (faction: FactionId) => handlePickFaction(faction),
+        /** Marks these unlock cards shown (all of them by default). */
+        setUnlocksSeen: (ids?: string[]) => {
+          const current = currentHardpointSave();
+          commit({
+            ...current,
+            unlocksSeen: ids
+              ? [...new Set(ids.filter(isUnlockId))]
+              : earnedUnlocks(current),
+          });
+        },
+        /** The early-game revisions the save started under and declined. */
+        setStartedRev: (startedRev: number, declinedRev = 0) => {
+          commit({ ...currentHardpointSave(), startedRev, declinedRev });
+        },
+        openSettings: () => setIsSettingsOpen(true),
         /** Opens a faction's starter deck, read-only. */
         viewStarter: (faction: FactionId) => {
           setViewing(faction);
@@ -869,9 +995,6 @@ export default function Hardpoint() {
   );
 
   const renderScreen = () => {
-    if (isLoaded && !save.career.first && !match) {
-      return <FactionPick onPick={handlePickFaction} />;
-    }
     if (screen === "battle" && match) {
       const commander = matchCommander(match);
       const isDrill = match.mode === "drill";
@@ -903,7 +1026,7 @@ export default function Hardpoint() {
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
               isDrill
-                ? "Back to training"
+                ? "Continue"
                 : match.mode === "ranked"
                   ? "See your rank"
                   : "Back to battles"
@@ -1021,6 +1144,7 @@ export default function Hardpoint() {
             onOpenTree={(faction) => openTree(faction, "ranked")}
             seasons={save.seasons}
             daysLeft={daysLeft(save.seasons.current, hardpointNow())}
+            unlocks={unlocks}
             onBack={() => setScreen("title")}
           />
         );
@@ -1037,7 +1161,11 @@ export default function Hardpoint() {
             onBuy={handleBuy}
             onEquip={handleEquip}
             onBack={() =>
-              treeBack === "decks" ? setScreen("decks") : openRanked()
+              treeBack === "decks"
+                ? setScreen("decks")
+                : treeBack === "title"
+                  ? setScreen("title")
+                  : openRanked()
             }
             look={lookClass(
               save.trees[shown].equipped,
@@ -1071,7 +1199,7 @@ export default function Hardpoint() {
         return save.career.first ? (
           <Graduation
             faction={save.career.first}
-            scrap={graduationScrap}
+            scrap={unlocks.includes("scrap") ? graduationScrap : 0}
             onDone={openRanked}
           />
         ) : null;
@@ -1079,7 +1207,7 @@ export default function Hardpoint() {
         return outcome ? (
           <RankResult
             outcome={outcome}
-            scrap={scrapGain}
+            scrap={unlocks.includes("scrap") ? scrapGain : null}
             onContinue={openRanked}
           />
         ) : null;
@@ -1094,16 +1222,10 @@ export default function Hardpoint() {
             career={save.career}
             stats={save.stats}
             notice={notice}
-            isQuickEnemy={save.settings.isQuickEnemy}
-            isChatterOn={save.settings.isChatterOn}
-            training={
-              save.career.first && !isTrainingOver(save.drills)
-                ? save.drills
-                : null
-            }
-            onTraining={() => setScreen("drills")}
+            unlocks={unlocks}
             onDismissNotice={dismissNotice}
-            onRanked={openRanked}
+            onPlay={handlePlay}
+            onUpgrades={() => openTree(activeFaction(save), "title")}
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onContinue={() => {
@@ -1111,9 +1233,7 @@ export default function Hardpoint() {
               setScreen("battle");
             }}
             onForfeit={() => setIsConfirmingForfeit(true)}
-            onHowTo={() => setIsHowToOpen(true)}
-            onToggleChatter={() => toggleSetting("isChatterOn")}
-            onToggleQuick={() => toggleSetting("isQuickEnemy")}
+            onSettings={() => setIsSettingsOpen(true)}
             season={
               isLoaded
                 ? {
@@ -1134,7 +1254,7 @@ export default function Hardpoint() {
       testId="hardpoint-root"
     >
       {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
-      {isLoaded && !isLocked && isOffBattle && unseen && (
+      {isSeasonEndShown && unseen && (
         <SeasonEnd
           key={unseen.season}
           record={unseen}
@@ -1142,18 +1262,51 @@ export default function Hardpoint() {
           onDone={handleSeasonSeen}
         />
       )}
-      {isLoaded &&
-        !isLocked &&
-        isOffBattle &&
-        !unseen &&
-        save.career.recruits.length > 0 && (
-          <FactionRecruit
-            key={save.career.recruits[0]}
-            faction={save.career.recruits[0]}
-            onJoin={() => handleRecruitDone(save.career.recruits[0], true)}
-            onDone={() => handleRecruitDone(save.career.recruits[0], false)}
-          />
-        )}
+      {isRecruitShown && (
+        <FactionRecruit
+          key={save.career.recruits[0]}
+          faction={save.career.recruits[0]}
+          onJoin={() => handleRecruitDone(save.career.recruits[0], true)}
+          onDone={() => handleRecruitDone(save.career.recruits[0], false)}
+        />
+      )}
+      {isFreshStartShown && (
+        <FreshStartCard
+          onKeep={handleKeepProgress}
+          onStartOver={() => setIsConfirmingStartOver(true)}
+        />
+      )}
+      {unlockShown && (
+        <UnlockCard
+          key={unlockShown}
+          unlock={unlockShown}
+          onDone={() => handleUnlockSeen(unlockShown)}
+        />
+      )}
+      {isSettingsOpen && !isLocked && (
+        <SettingsSheet
+          isQuickEnemy={save.settings.isQuickEnemy}
+          isChatterOn={save.settings.isChatterOn}
+          onToggleQuick={() => toggleSetting("isQuickEnemy")}
+          onToggleChatter={() => toggleSetting("isChatterOn")}
+          onHowTo={() => {
+            setIsSettingsOpen(false);
+            setIsHowToOpen(true);
+          }}
+          onStartOver={() => setIsConfirmingStartOver(true)}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
+      {isConfirmingStartOver && !isLocked && (
+        <ConfirmDialog
+          title="Start over?"
+          body="Your ranks, decks, Scrap and stats are wiped. This can't be undone."
+          confirmLabel="Start over"
+          cancelLabel="Keep playing"
+          onConfirm={handleStartOver}
+          onCancel={() => setIsConfirmingStartOver(false)}
+        />
+      )}
       {isHowToShown && (
         <HowToPlay
           onClose={handleCloseHowTo}

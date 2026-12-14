@@ -202,6 +202,17 @@ describe("the fresh-start offer (EARLY_GAME_REV)", () => {
     expect(shouldOfferFreshStart(save)).toBe(true);
   });
 
+  it("counts a run from before 0.12.0 as having played", () => {
+    const parsed = parseSaveSalvaging({
+      v: 1,
+      schema: 5,
+      runsStarted: 3,
+      runsWon: 1,
+    })!;
+    expect(parsed.save.stats.wins + parsed.save.stats.losses).toBe(0);
+    expect(shouldOfferFreshStart(parsed.save)).toBe(true);
+  });
+
   it("isn't offered to an old save that never played", () => {
     expect(shouldOfferFreshStart({ ...veteranSave(), startedRev: 0 })).toBe(
       false

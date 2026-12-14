@@ -47,6 +47,7 @@ describe("How to play", () => {
 
   it("explains the deck rules and the factions", () => {
     render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
     fireEvent.click(screen.getByTestId("hp-howto-open"));
     fireEvent.click(screen.getByTestId("hp-howto-next"));
     const page = screen.getByTestId("hp-howto-page");
@@ -73,6 +74,7 @@ describe("How to play", () => {
 
   it("pages through every panel to Got it", () => {
     render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
     fireEvent.click(screen.getByTestId("hp-howto-open"));
     const ids: string[] = [];
     for (let i = 0; i < 10; i += 1) {
@@ -96,6 +98,7 @@ describe("How to play", () => {
 
   it("lists every unit with its reach", () => {
     render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-settings-open"));
     fireEvent.click(screen.getByTestId("hp-howto-open"));
     fireEvent.click(screen.getByTestId("hp-howto-next"));
     fireEvent.click(screen.getByTestId("hp-howto-next"));

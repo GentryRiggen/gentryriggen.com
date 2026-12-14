@@ -93,12 +93,12 @@ export const UNLOCK_COPY: Record<UnlockId, { title: string; line: string }> = {
 
 /**
  * Offer this save a fresh start? It was started before the early game last
- * changed, hasn't said no to this change, and has played (a battle, or a
- * drill won).
+ * changed, hasn't said no to this change, and has played (a battle, a
+ * drill won, or a run from before 0.12.0).
  */
 export function shouldOfferFreshStart(save: SaveData): boolean {
-  const hasPlayed =
-    save.stats.wins + save.stats.losses + save.drills.cleared > 0;
+  const { wins, losses, runsStarted } = save.stats;
+  const hasPlayed = wins + losses + runsStarted + save.drills.cleared > 0;
   return (
     save.startedRev < EARLY_GAME_REV &&
     save.declinedRev < EARLY_GAME_REV &&

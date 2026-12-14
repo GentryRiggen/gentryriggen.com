@@ -1,11 +1,8 @@
 import Image from "next/image";
-import Link from "next/link";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import type { MatchMode } from "@/lib/hardpoint/match";
-import { DRILL_COUNT } from "@/lib/hardpoint/drills/drills";
-import { type DrillProgress, nextDrill } from "@/lib/hardpoint/drills/progress";
 import type { Career } from "@/lib/hardpoint/ranked/career";
 import {
   type RankedState,
@@ -14,8 +11,7 @@ import {
 } from "@/lib/hardpoint/ranked/ranks";
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
-import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
-import { hardpointChannels } from "../audio/sound";
+import type { UnlockId } from "@/lib/hardpoint/unlocks";
 import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
 import StarRow from "../ranked/StarRow";
@@ -43,64 +39,27 @@ interface TitleScreenProps {
   stats: Stats;
   /** Something to say about the save (reset, repaired, retired, can't save). */
   notice?: SaveNotice | null;
-  isQuickEnemy: boolean;
-  /** Commanders talk in battle. */
-  isChatterOn: boolean;
   /**
-   * Training still to do (0.16.0): the Proving Grounds take Ranked's
-   * place until you graduate or skip. Null when it's over.
+   * What the save has opened (0.24.0, lib/hardpoint/unlocks.ts): before
+   * anything, the title is Play and the gear.
    */
-  training?: DrillProgress | null;
-  onTraining?: () => void;
+  unlocks: readonly UnlockId[];
   /** Hides the save notice for good (it was written on load). */
   onDismissNotice?: () => void;
-  onRanked: () => void;
+  /** The next drill, or ranked once training is over. */
+  onPlay: () => void;
+  /** Your faction's tree (with Scrap). */
+  onUpgrades: () => void;
   onPractice: () => void;
   onDecks: () => void;
   onContinue: () => void;
   onForfeit: () => void;
-  onHowTo: () => void;
-  onToggleQuick: () => void;
-  onToggleChatter: () => void;
+  /** The gear: How to play, the switches, What's new, Start over. */
+  onSettings: () => void;
   /** The season and its days left (0.21.0); null before the save is read. */
   season?: { current: number; daysLeft: number } | null;
   /** Your prestige marks with `faction` (0.21.0). */
   marks?: number;
-}
-
-interface SwitchProps {
-  label: string;
-  isOn: boolean;
-  testId: string;
-  onToggle: () => void;
-}
-
-/** A setting's on/off switch. */
-function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={isOn}
-      data-testid={testId}
-      onClick={onToggle}
-      className="flex min-h-11 touch-manipulation items-center justify-between gap-2 rounded-xl px-2 text-sm font-semibold md:min-h-12 md:text-base text-[#e6edf0]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
-    >
-      {label}
-      <span
-        aria-hidden="true"
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
-          isOn ? "bg-[#d97706]" : "bg-[#334155]"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[#e6edf0] transition-transform ${
-            isOn ? "translate-x-4" : ""
-          }`}
-        />
-      </span>
-    </button>
-  );
 }
 
 /** "12 wins · 5 losses", or nothing before the first battle. */
@@ -157,24 +116,24 @@ export default function TitleScreen({
   career,
   stats,
   notice = null,
-  isQuickEnemy,
-  isChatterOn,
-  training = null,
-  onTraining,
+  unlocks,
   onDismissNotice,
-  onRanked,
+  onPlay,
+  onUpgrades,
   onPractice,
   onDecks,
   onContinue,
   onForfeit,
-  onHowTo,
-  onToggleQuick,
-  onToggleChatter,
+  onSettings,
   season = null,
   marks = 0,
 }: TitleScreenProps) {
-  const isSoundOn = hardpointChannels.effects.useValue();
   const record = recordLine(stats);
+  const has = (id: UnlockId) => unlocks.includes(id);
+  const hasRank = has("rank");
+  const rankLine = has("factions")
+    ? `${FACTIONS[faction].short} · ${rankName(ranked.rank)}`
+    : rankName(ranked.rank);
   return (
     <>
       {/* safe-area-ok: decorative lanes behind everything, nothing touchable */}
@@ -186,6 +145,17 @@ export default function TitleScreen({
         <div className="w-[12%] bg-[#7dd3fc]" />
         <div className="w-[12%] bg-[#7dd3fc]" />
       </div>
+      <button
+        type="button"
+        data-testid="hp-settings-open"
+        aria-label="Settings"
+        onClick={onSettings}
+        className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 flex size-11 touch-manipulation items-center justify-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#0b0f14]/70 text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] hp-big:size-12 ${
+          isLoaded ? "" : "invisible"
+        }`}
+      >
+        <GearIcon />
+      </button>
       <main
         data-testid="hp-title"
         className={`relative flex h-full flex-col items-center justify-center gap-5 overflow-y-auto text-center md:gap-7 hp-wide:flex-row hp-wide:gap-[8vw] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
@@ -215,7 +185,9 @@ export default function TitleScreen({
               HARDPOINT
             </h1>
             <p className="mt-2 text-lg font-semibold text-[#7dd3fc] md:text-xl">
-              Build your deck. Climb the ranks.
+              {has("decks")
+                ? "Build your deck. Climb the ranks."
+                : "Mech lane battles."}
             </p>
           </div>
         </div>
@@ -252,60 +224,49 @@ export default function TitleScreen({
                   Forfeit battle
                 </button>
               </>
-            ) : training ? (
-              <>
-                <button
-                  type="button"
-                  data-testid="hp-training-open"
-                  onClick={onTraining}
-                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-6 leading-tight font-bold`}
-                >
-                  <span className="text-2xl">Proving Grounds</span>
-                  <span className="text-sm font-semibold opacity-80">
-                    {FACTIONS[faction].short} ·{" "}
-                    {nextDrill(training) === DRILL_COUNT - 1
-                      ? "Graduation"
-                      : `Drill ${nextDrill(training) + 1} of ${DRILL_COUNT}`}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="hp-battle-open"
-                  onClick={onPractice}
-                  className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-                >
-                  Practice
-                </button>
-              </>
             ) : (
               <>
                 <button
                   type="button"
-                  data-testid="hp-ranked-open"
-                  onClick={onRanked}
-                  aria-label={`Ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
-                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 text-left font-bold md:min-h-20`}
+                  data-testid="hp-play"
+                  onClick={onPlay}
+                  aria-label={
+                    hasRank
+                      ? `Play ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`
+                      : "Play"
+                  }
+                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 font-bold md:min-h-20 ${
+                    hasRank ? "text-left" : "justify-center"
+                  }`}
                 >
-                  <RankBadge
-                    rank={ranked.rank}
-                    className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)] md:size-14"
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="text-2xl">Ranked</span>
-                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold">
-                      <span className="whitespace-nowrap">
-                        {FACTIONS[faction].short} · {rankName(ranked.rank)}
-                      </span>
-                      {marks > 0 && <PrestigeMark marks={marks} size="small" />}
-                      <StarRow
-                        filled={ranked.stars}
-                        total={starsFor(ranked.rank)}
-                        className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
+                  {hasRank ? (
+                    <>
+                      <RankBadge
+                        rank={ranked.rank}
+                        className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)] md:size-14"
                       />
+                      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                        <span className="text-2xl">Play</span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold">
+                          <span className="whitespace-nowrap">{rankLine}</span>
+                          {marks > 0 && (
+                            <PrestigeMark marks={marks} size="small" />
+                          )}
+                          <StarRow
+                            filled={ranked.stars}
+                            total={starsFor(ranked.rank)}
+                            className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
+                          />
+                        </span>
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-3xl tracking-wide md:text-4xl">
+                      Play
                     </span>
-                  </span>
+                  )}
                 </button>
-                {season && (
+                {season && has("seasons") && (
                   <p
                     data-testid="hp-title-season"
                     className={`${DISPLAY} -mt-1.5 text-xs font-semibold tracking-wide text-[#e6edf0]/60`}
@@ -313,52 +274,38 @@ export default function TitleScreen({
                     Season {season.current} · {daysLeftLine(season.daysLeft)}
                   </p>
                 )}
-                <button
-                  type="button"
-                  data-testid="hp-battle-open"
-                  onClick={onPractice}
-                  className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-                >
-                  Practice
-                </button>
               </>
             )}
-            <button
-              type="button"
-              data-testid="hp-decks-open"
-              onClick={onDecks}
-              className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-            >
-              Decks
-            </button>
-            <button
-              type="button"
-              data-testid="hp-howto-open"
-              onClick={onHowTo}
-              className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-            >
-              How to play
-            </button>
-            <div className="flex flex-col">
-              <Switch
-                label="Quick enemy turns"
-                isOn={isQuickEnemy}
-                testId="hp-quick"
-                onToggle={onToggleQuick}
-              />
-              <Switch
-                label="Commander chatter"
-                isOn={isChatterOn}
-                testId="hp-chatter"
-                onToggle={onToggleChatter}
-              />
-              <Switch
-                label="Sound"
-                isOn={isSoundOn}
-                testId="hp-sound"
-                onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
-              />
-            </div>
+            {has("scrap") && (
+              <button
+                type="button"
+                data-testid="hp-tree-open"
+                onClick={onUpgrades}
+                className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+              >
+                Upgrades
+              </button>
+            )}
+            {has("decks") && !foe && (
+              <button
+                type="button"
+                data-testid="hp-battle-open"
+                onClick={onPractice}
+                className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+              >
+                Practice
+              </button>
+            )}
+            {has("decks") && (
+              <button
+                type="button"
+                data-testid="hp-decks-open"
+                onClick={onDecks}
+                className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+              >
+                Decks
+              </button>
+            )}
           </div>
           {isLoaded && notice && (
             <div className="flex max-w-xs items-start gap-1">
@@ -390,14 +337,31 @@ export default function TitleScreen({
               {record}
             </p>
           )}
-          <Link
-            href="/hardpoint/versions"
-            className="hp-rise text-sm font-semibold text-[#ffc145] underline decoration-[#d97706] underline-offset-4 [animation-delay:450ms]"
-          >
-            What&apos;s new · v{HARDPOINT_VERSION}
-          </Link>
         </div>
       </main>
     </>
+  );
+}
+
+/** A plain cog for the settings button. */
+function GearIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
+      <path
+        d="M10.3 2.5h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7a7 7 0 0 1 0 2l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7a7 7 0 0 1 0-2l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+    </svg>
   );
 }
