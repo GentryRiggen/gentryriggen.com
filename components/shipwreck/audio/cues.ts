@@ -456,7 +456,9 @@ export const LEXINGTON_SCENE_CUES: readonly { t: number; cue: Cue }[] = [
 
 /**
  * Her fire's bed (0..1) at shown `t` from the run's events: it grows from
- * the first blast with the fire (`fireAt`) and stops as she goes under.
+ * the first blast with the fire (`fireAt`) and stops as she goes under:
+ * at her last blast, or at her stern going under for a ship in her story
+ * that outlives that blast's time (no last blast in her run).
  */
 export function lexingtonFireBed(
   events: readonly SimEvent[],
@@ -465,6 +467,8 @@ export function lexingtonFireBed(
   const ex = explosionsOf(events);
   const sunk = ex.find((e) => e.index === LEX_EXPLOSION.sinking);
   if (sunk && t >= sunk.t) return 0;
+  const under = events.find((e) => e.kind === "stern-under");
+  if (under && t >= under.t) return 0;
   return fireAt(blastTimes(ex), t).k;
 }
 

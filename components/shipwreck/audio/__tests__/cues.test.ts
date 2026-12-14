@@ -6,6 +6,9 @@ import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import { mary } from "@/lib/shipwreck/ships/mary";
+import { LEXINGTON_TIMES } from "@/lib/shipwreck/ships/lexington";
+import { specFor } from "@/lib/shipwreck/ships";
+import { stageStory } from "@/lib/shipwreck/playback";
 import { VASA_GUSTS } from "@/lib/shipwreck/ships/vasa";
 import { SALUTE_T } from "@/components/shipwreck/scene/vasaMoments";
 import { simulate } from "@/lib/shipwreck/sim/run";
@@ -32,6 +35,7 @@ import {
   VASA_EVENT_CUES,
   createCueScheduler,
   frameNear,
+  lexingtonFireBed,
   LIST_CREAK_FROM_DEG,
   LIST_CREAK_FULL_DEG,
   LIST_CREAK_SHIPS,
@@ -1218,5 +1222,43 @@ describe("the Queen Mary's gale", () => {
     );
     run({ t: peak.t, now: 101, ship: "mary", storm });
     expect(s.bed.strain).toBeGreaterThan(0.8);
+  });
+});
+
+describe("the Lexington's Coral Sea in another ship", () => {
+  it("plays her attack's sounds when another ship plays her story", () => {
+    // The stage's story names the cues (useShipwreckSound: `stageStory`),
+    // so the Titanic in her story hears her planes, bombs and torpedoes.
+    const spec = specFor("titanic", "lexington");
+    const ship = stageStory({ ship: spec.id, wreck: spec.story ?? null });
+    expect(ship).toBe("lexington");
+    const played: Cue[] = [];
+    const s = createCueScheduler((cue) => played.push(cue));
+    const events = [ev(0, "collision")];
+    const end = LEXINGTON_TIMES.attackOver;
+    for (let k = 0; k <= 40; k += 1)
+      s.update(
+        events,
+        [frame(0, 0)],
+        input({
+          t: -1 + ((end + 1) * k) / 40,
+          now: 100 + k * 5,
+          speed: 10,
+          ship,
+        })
+      );
+    expect(played).toContain("torpedo");
+    expect(played).toContain("planes");
+    expect(played).toContain("bombFall");
+  });
+
+  it("stops her fire's roar as a ship in her story goes under, with no last blast", () => {
+    const blasts: SimEvent[] = [0, 1, 2, 3, 4].map((index) => ({
+      ...ev(LEXINGTON_TIMES.blast1 + index * 600, "explosion"),
+      index,
+    }));
+    const events = [...blasts, ev(LEXINGTON_TIMES.sunk + 600, "stern-under")];
+    expect(lexingtonFireBed(events, LEXINGTON_TIMES.sunk)).toBeGreaterThan(0);
+    expect(lexingtonFireBed(events, LEXINGTON_TIMES.sunk + 601)).toBe(0);
   });
 });
