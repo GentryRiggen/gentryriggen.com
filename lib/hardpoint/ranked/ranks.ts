@@ -71,8 +71,6 @@ export const RANKED_RULES = {
   bonusBelow: RANK.captain,
   /** Reaching one of these (with any faction) unlocks the next faction. */
   unlockAt: [RANK.sergeant, RANK.captain, RANK.general],
-  /** Reaching this with a faction opens its deck editing (0.15.0). */
-  workshopAt: RANK.corporal,
 } as const;
 
 /** How sharply the AI plays at a rank (0.15.0): sloppy low, sharp high. */

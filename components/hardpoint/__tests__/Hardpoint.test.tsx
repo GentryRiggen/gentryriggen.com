@@ -29,6 +29,7 @@ interface Hooks {
   loseBattle: () => void;
   getState: () => BattleState | null;
   openSetup: () => void;
+  setScrap: (faction: string, scrap: number) => void;
 }
 
 const hooks = () => (window as unknown as { __hardpoint: Hooks }).__hardpoint;
@@ -566,7 +567,14 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
     act(() => hooks().winBattle());
     // The result first, then the scene.
     expect(screen.queryByTestId("hp-recruit")).toBeNull();
-    expect(screen.getByTestId("hp-rank-result-workshop")).toBeInTheDocument();
+    // 3 for the win and 4 for reaching Sergeant, into the Rattlers' Scrap.
+    expect(screen.getByTestId("hp-scrap-tally")).toHaveAttribute(
+      "data-gained",
+      "7"
+    );
+    expect(screen.getByTestId("hp-scrap-bonus")).toHaveTextContent(
+      "+4 for Sergeant"
+    );
     fireEvent.click(screen.getByTestId("hp-rank-result-done"));
     expect(screen.getByTestId("hp-recruit")).toHaveAttribute(
       "data-faction",
@@ -580,9 +588,10 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
     expect(screen.queryByTestId("hp-recruit")).toBeNull();
     expect(stored().career).toMatchObject({
       unlocked: ["rattlers", "brass"],
-      workshop: ["rattlers"],
+      workshop: [],
       recruits: [],
     });
+    expect(stored().trees.rattlers.scrap).toBe(7);
     expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
   });
 
@@ -592,5 +601,67 @@ describe("the faction pick and a ladder per faction (0.15.0)", () => {
     expect(screen.getByTestId("hp-save-notice")).toHaveTextContent(
       "Your rank went to Red Rattlers, the faction you played most. The Quiet is yours too, from Recruit."
     );
+  });
+});
+
+describe("Scrap and the faction tree (0.17.0)", () => {
+  function newRattler() {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        ...withFirstFaction(emptySave(), "rattlers", () => 0.1),
+        settings: { ...emptySave().settings, seenHowTo: true },
+      })
+    );
+    render(<Hardpoint />);
+  }
+
+  it("a ranked loss pays 1 Scrap and shows it counting up", () => {
+    newRattler();
+    fightRanked();
+    act(() => hooks().loseBattle());
+    expect(screen.getByTestId("hp-scrap-tally")).toHaveAttribute(
+      "data-total",
+      "1"
+    );
+    expect(stored().trees.rattlers.scrap).toBe(1);
+  });
+
+  it("buys the Workshop from the rank screen, then a paint to wear", () => {
+    newRattler();
+    act(() => hooks().setScrap("rattlers", 50));
+    fireEvent.click(screen.getByTestId("hp-ranked-open"));
+    fireEvent.click(screen.getByTestId("hp-rank-tree"));
+    expect(screen.getByTestId("hp-tree")).toHaveAttribute(
+      "data-faction",
+      "rattlers"
+    );
+    expect(screen.getByTestId("hp-tree-clearance")).toHaveTextContent(
+      "Coming soon"
+    );
+    // Colours wait for the Workshop.
+    expect(screen.getByTestId("hp-buy-rattlers-paint-lime")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-tree-buy-workshop"));
+    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    expect(stored().career.workshop).toEqual(["rattlers"]);
+    expect(stored().trees.rattlers.scrap).toBe(47);
+    // 47 Scrap: the 40 paint can be bought, the 80 one can't.
+    expect(screen.getByTestId("hp-buy-rattlers-paint-candy")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-buy-rattlers-paint-lime"));
+    fireEvent.click(screen.getByTestId("hp-buy-confirm"));
+    expect(stored().trees.rattlers).toMatchObject({
+      scrap: 7,
+      owned: ["rattlers-paint-lime"],
+      equipped: { paint: "rattlers-paint-lime" },
+    });
+    expect(screen.getByTestId("hp-tree-showcase")).toHaveAttribute(
+      "data-paint",
+      "rattlers-paint-lime"
+    );
+    fireEvent.click(screen.getByTestId("hp-wear-rattlers-paint-lime"));
+    expect(stored().trees.rattlers.equipped.paint).toBeNull();
+    // Back goes to the rank screen.
+    fireEvent.click(screen.getByTestId("hp-back"));
+    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
   });
 });

@@ -10,8 +10,8 @@
  *   time, unlocks the next faction. The first to come is your nemesis
  *   (the faction whose commanders beat you most, its counter breaking a
  *   tie), then the even pairing, then the faction you beat.
- * - A faction's decks can be edited once it reaches Corporal (until the
- *   Workshop comes in 0.17); before that you play its starter.
+ * - A faction's decks can be edited once you buy its Workshop with Scrap
+ *   (0.17.0, ../tree/tree.ts); before that you play its starter.
  * - Ranked opponents' factions come from a shuffle bag of all four,
  *   mirrors included.
  */
@@ -187,15 +187,13 @@ export interface CareerOutcome extends RankOutcome {
   faction: FactionId;
   /** A faction that joined you (its recruiting scene is queued). */
   unlocked: FactionId | null;
-  /** This faction's decks can be edited from now on. */
-  isWorkshopOpened: boolean;
 }
 
 /**
  * A ranked battle played as `faction` is over: its ladder moves, a new
- * milestone rank unlocks the next faction, Corporal opens the faction's
- * deck editing, and the next opponent's faction is drawn. `vs` is your
- * record against each commander, this battle included.
+ * milestone rank unlocks the next faction, and the next opponent's
+ * faction is drawn. `vs` is your record against each commander, this
+ * battle included.
  */
 export function applyRanked(
   career: Career,
@@ -224,15 +222,9 @@ export function applyRanked(
       recruits: [...next.recruits, joining],
     };
   }
-  const isWorkshopOpened =
-    result.after.bestRank >= RANKED_RULES.workshopAt &&
-    !next.workshop.includes(faction);
-  if (isWorkshopOpened) {
-    next = { ...next, workshop: [...next.workshop, faction] };
-  }
   return {
     career: next,
-    outcome: { ...result, faction, unlocked, isWorkshopOpened },
+    outcome: { ...result, faction, unlocked },
   };
 }
 

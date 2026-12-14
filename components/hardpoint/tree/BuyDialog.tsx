@@ -1,0 +1,67 @@
+import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
+import ScrapIcon from "./ScrapIcon";
+
+interface BuyDialogProps {
+  name: string;
+  cost: number;
+  /** The faction's Scrap before the buy. */
+  scrap: number;
+  factionShort: string;
+  onBuy: () => void;
+  onCancel: () => void;
+}
+
+/** Spend Scrap? One tap more, so a stray tap never spends it. */
+export default function BuyDialog({
+  name,
+  cost,
+  scrap,
+  factionShort,
+  onBuy,
+  onCancel,
+}: BuyDialogProps) {
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="hp-buy-title"
+      aria-describedby="hp-buy-body"
+      data-testid="hp-buy-dialog"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 px-6 ${SAFE_INSETS}`}
+    >
+      <div className="hp-rise w-full max-w-sm rounded-3xl border-2 border-[#c99a3e] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
+        <h2
+          id="hp-buy-title"
+          className={`${DISPLAY} text-2xl font-black text-[#f2cf7a]`}
+        >
+          Buy {name}?
+        </h2>
+        <p
+          id="hp-buy-body"
+          className="mt-2 flex items-center justify-center gap-1.5 text-base text-[#e6edf0]/85"
+        >
+          <ScrapIcon className="size-5" />
+          {scrap} → {scrap - cost} {factionShort} Scrap
+        </p>
+        <div className="mt-6 flex flex-col gap-3">
+          <button
+            type="button"
+            data-testid="hp-buy-confirm"
+            onClick={onBuy}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-xl font-bold`}
+          >
+            Buy for {cost}
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className={`${GHOST_BUTTON} min-h-12 text-base`}
+          >
+            Not now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

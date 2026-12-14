@@ -7,6 +7,7 @@ import { STARTER_DECKS } from "../deck/presets";
 import { copiesOf, deckProblems } from "../deck/rules";
 import { startMatch } from "../match";
 import { RANK, newRanked, rankedAt } from "../ranked/ranks";
+import { newTrees } from "../tree/tree";
 import {
   CORRUPT_PREFIX,
   DECK_NAME_MAX,
@@ -33,6 +34,7 @@ import save0110Map from "./fixtures/save-0.11.0-map.json";
 import save0120Battle from "./fixtures/save-0.12.0-battle.json";
 import save0133Ranked from "./fixtures/save-0.13.3-ranked.json";
 import save0140Ranked from "./fixtures/save-0.14.0-ranked.json";
+import save0150Career from "./fixtures/save-0.15.0-career.json";
 
 function memory(initial: Record<string, string> = {}): StorageLike & {
   data: Record<string, string>;
@@ -454,13 +456,13 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
     expect(save).not.toHaveProperty("ranked");
   });
 
-  it("writes back at schema 9 and reloads with no notice", () => {
+  it("writes back at the current schema and reloads with no notice", () => {
     const { storage, loaded } = loaded140();
     expect(writeSave(loaded.save, storage)).toBe(true);
     const again = loadSave(32, storage);
     expect(again.notice).toBeNull();
     expect(again.save).toEqual(loaded.save);
-    expect(again.save.schema).toBe(9);
+    expect(again.save.schema).toBe(SAVE_SCHEMA);
   });
 
   it("a new save has no faction yet: the pick comes first", () => {
@@ -950,5 +952,78 @@ describe("the Commander chatter setting", () => {
       settings: { isChatterOn: "no" },
     });
     expect(parsed?.save.settings.isChatterOn).toBe(true);
+  });
+});
+
+describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
+  function loaded150() {
+    const text = JSON.stringify(save0150Career);
+    const storage = memory({ [SAVE_KEY]: text });
+    return { text, storage, loaded: loadSave(5, storage) };
+  }
+
+  it("loads a 0.15.0 save quietly, with no Scrap and nothing bought", () => {
+    const { loaded } = loaded150();
+    expect(save0150Career.schema).toBe(9);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.writable).toBe(true);
+    expect(loaded.save.schema).toBe(SAVE_SCHEMA);
+    expect(loaded.save.trees).toEqual(newTrees());
+    expect(loaded.save.career.ladders.rattlers).toEqual(
+      save0150Career.career.ladders.rattlers
+    );
+  });
+
+  it("keeps every Workshop, and gives one to each faction at Corporal+", () => {
+    const { career } = loaded150().loaded.save;
+    // Rattlers had theirs; Brass reached Corporal without one; the Quiet
+    // are only at Private.
+    expect(career.workshop).toEqual(["rattlers", "brass"]);
+  });
+
+  it("round-trips Scrap, Colours bought and Colours worn", () => {
+    const base = withFirstFaction(emptySave(), "brass", () => 0.5);
+    const save: SaveData = {
+      ...base,
+      career: { ...base.career, workshop: ["brass"] },
+      trees: {
+        ...base.trees,
+        brass: {
+          scrap: 41,
+          owned: ["brass-trim-gilt", "brass-paint-ivory"],
+          equipped: {
+            paint: "brass-paint-ivory",
+            trim: null,
+            banner: null,
+          },
+        },
+      },
+    };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(0, storage)).toMatchObject({ save, notice: null });
+  });
+
+  it("salvages damaged trees one faction at a time", () => {
+    const raw = JSON.parse(JSON.stringify(emptySave()));
+    raw.trees = {
+      brass: {
+        scrap: -5,
+        owned: ["brass-paint-ivory", "rattlers-paint-lime", "junk"],
+        equipped: { paint: "brass-paint-court", trim: "brass-paint-ivory" },
+      },
+      quiet: "junk",
+      rattlers: { scrap: 12.4, owned: ["rattlers-paint-lime"], equipped: {} },
+    };
+    const { trees } = parseSaveSalvaging(raw)!.save;
+    expect(trees.brass).toEqual({
+      scrap: 0,
+      owned: ["brass-paint-ivory"],
+      // Not owned, or in the wrong slot: worn as standard.
+      equipped: { paint: null, trim: null, banner: null },
+    });
+    expect(trees.quiet).toEqual(newTrees().quiet);
+    expect(trees.rattlers.scrap).toBe(12);
+    expect(trees.overwatch).toEqual(newTrees().overwatch);
   });
 });

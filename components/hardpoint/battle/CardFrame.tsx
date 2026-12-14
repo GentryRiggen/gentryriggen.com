@@ -62,6 +62,12 @@ export default function CardFrame({
       />
       {children}
       {footer}
+      {/* A trim from the faction tree (0.17.0) draws an inner line too;
+          without one the variable is unset and nothing shows. */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-[2px] z-20 rounded-[5px] border border-[var(--hp-trim-line,transparent)]"
+      />
       {faction === "brass" && (
         <span
           aria-hidden="true"

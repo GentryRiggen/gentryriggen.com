@@ -9,6 +9,8 @@ interface HandProps {
   selectedUid: number | null;
   isPlayerTurn: boolean;
   onTap: (uid: number) => void;
+  /** Your paint and trim from the faction tree (0.17.0). */
+  className?: string;
 }
 
 /** A gentle fan, by distance from the middle card (half steps). */
@@ -33,11 +35,12 @@ export default function Hand({
   selectedUid,
   isPlayerTurn,
   onTap,
+  className = "",
 }: HandProps) {
   return (
     <div
       data-testid="hp-hand"
-      className="flex h-28 items-end justify-center gap-1.5 px-1 sm:h-32 [@media(max-height:700px)]:h-24"
+      className={`flex h-28 items-end justify-center gap-1.5 px-1 sm:h-32 [@media(max-height:700px)]:h-24 ${className}`}
     >
       {cards.length === 0 && (
         <p className="self-center text-sm text-[#e6edf0]/50">Hand empty</p>

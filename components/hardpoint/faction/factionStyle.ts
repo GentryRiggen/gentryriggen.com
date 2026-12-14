@@ -110,7 +110,10 @@ export function factionStyle(faction: CardFaction | null): FactionStyle {
 export interface FactionCardStyle {
   /** The card's body under the header. */
   body: string;
-  /** The faction frame: the card's own border colour. */
+  /**
+   * The faction frame: the card's own border colour, unless a trim from
+   * the faction tree sets `--hp-trim` (0.17.0).
+   */
   frame: string;
   /** The header band behind the cost, name and pattern. */
   header: string;
@@ -137,7 +140,7 @@ export interface FactionCardStyle {
 export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   brass: {
     body: "bg-gradient-to-b from-[#3f1118] to-[#1d080c]",
-    frame: "border-[#b8913f]",
+    frame: "border-[var(--hp-trim,#b8913f)]",
     header:
       "bg-gradient-to-b from-[#7a2230] via-[#5a1621] to-[#3d0e16] border-b border-[#c9a24a]/80",
     rule: "bg-gradient-to-r from-transparent via-[#e8c872]/70 to-transparent",
@@ -155,7 +158,7 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   },
   rattlers: {
     body: "bg-gradient-to-b from-[#24120b] to-[#0e0806]",
-    frame: "border-[#c2410c]",
+    frame: "border-[var(--hp-trim,#c2410c)]",
     header: "bg-gradient-to-b from-[#2a1d17] to-[#120c09]",
     rule: "bg-[repeating-linear-gradient(135deg,#ea580c_0_4px,#120c09_4px_8px)]",
     name: "text-[#fdba74]",
@@ -171,7 +174,7 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   },
   quiet: {
     body: "bg-gradient-to-b from-[#1a2327] to-[#0a0e10]",
-    frame: "border-[#2a363c]",
+    frame: "border-[var(--hp-trim,#2a363c)]",
     header: "bg-gradient-to-b from-[#1d282d] to-[#121a1e]",
     rule: "bg-gradient-to-r from-[#2dd4bf] via-[#2dd4bf]/50 to-transparent",
     name: "text-[#d5ebe7]",
@@ -188,7 +191,7 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   },
   overwatch: {
     body: "bg-gradient-to-b from-[#1c2a3b] to-[#0b131d]",
-    frame: "border-[#8fa3b8]",
+    frame: "border-[var(--hp-trim,#8fa3b8)]",
     header:
       "bg-gradient-to-b from-[#3a4d63] to-[#1c2838] border-b-2 border-[#3b82f6]",
     rule: "bg-[linear-gradient(90deg,#f59e0b_0_22%,transparent_22%)]",
@@ -206,7 +209,7 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   },
   neutral: {
     body: "bg-gradient-to-b from-[#262e37] to-[#11161b]",
-    frame: "border-[#5d6976]",
+    frame: "border-[var(--hp-trim,#5d6976)]",
     header: "bg-gradient-to-b from-[#46515d] to-[#2a323b]",
     rule: "bg-[#0b0f14]/70",
     name: "text-[#e2e8f0]",

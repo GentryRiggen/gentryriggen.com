@@ -29,6 +29,7 @@ import {
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
 import { commanderMove } from "@/lib/hardpoint/match";
+import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
@@ -37,6 +38,8 @@ import { useChatter } from "../commander/useChatter";
 import WalkerBlast from "../commander/WalkerBlast";
 import TraitBadge from "../faction/TraitBadge";
 import TraitPanel from "../faction/TraitPanel";
+import { colourClass } from "../tree/looks";
+import VictoryBanner from "../tree/VictoryBanner";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -93,6 +96,11 @@ interface BattleProps {
   isChatterOn?: boolean;
   /** Test hooks: say a line for this trigger (`n` bumps to say another). */
   forcedLine?: { trigger: Trigger; n: number } | null;
+  /**
+   * What your cards wear from your faction's tree (0.17.0): a paint and a
+   * trim on your own cards only, and a banner when you win.
+   */
+  colours?: Equipped | null;
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -410,6 +418,7 @@ export default function Battle({
   commander = null,
   isChatterOn = true,
   forcedLine = null,
+  colours = null,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -1006,6 +1015,9 @@ export default function Battle({
     play({ type: "end" });
   };
 
+  /** Your paint and trim: set on your half of the board and your hand. */
+  const ownColours = colourClass(colours);
+
   const renderRow = (side: Side, slots: readonly SlotIndex[]) => (
     <div className="flex min-h-0 flex-1 gap-2">
       {slots.map((slot) => {
@@ -1069,7 +1081,10 @@ export default function Battle({
       isLaneTarget(targets.get(placeKey(side, slot)))
     );
     return (
-      <div className="relative flex min-h-0 flex-[2] flex-col gap-2">
+      <div
+        data-testid={`hp-half-${side}`}
+        className={`relative flex min-h-0 flex-[2] flex-col gap-2 ${side === "player" ? ownColours : ""}`}
+      >
         {renderRow(side, rows[0])}
         {renderRow(side, rows[1])}
         {lanes.some(Boolean) && (
@@ -1251,6 +1266,7 @@ export default function Battle({
         </p>
 
         <Hand
+          className={ownColours}
           cards={player.hand}
           power={player.power}
           selectedUid={selection?.kind === "card" ? selection.uid : null}
@@ -1298,6 +1314,17 @@ export default function Battle({
         )}
       </div>
 
+      {battle.winner === "player" && showEnd && colours?.banner && (
+        <div
+          className={`pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center ${SAFE_TOP}`}
+        >
+          {/* Smaller on a short phone, so it stays clear of the face. */}
+          <VictoryBanner
+            id={colours.banner}
+            className="w-56 [@media(max-height:740px)]:w-44 [@media(max-height:740px)]:origin-top [@media(max-height:740px)]:scale-75"
+          />
+        </div>
+      )}
       {battle.winner && showEnd && isBlast && commander && (
         <CommanderDefeat
           commander={commander}

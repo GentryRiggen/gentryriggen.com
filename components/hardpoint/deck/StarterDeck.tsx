@@ -3,7 +3,7 @@ import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { copiesIn, sortedCards } from "@/lib/hardpoint/deck/rules";
-import { RANKED_RULES, rankName } from "@/lib/hardpoint/ranked/ranks";
+import { WORKSHOP_COST } from "@/lib/hardpoint/tree/catalog";
 import CardFace from "../battle/CardFace";
 import FactionEmblem from "../faction/FactionEmblem";
 import { factionStyle } from "../faction/factionStyle";
@@ -20,8 +20,8 @@ interface StarterDeckProps {
 
 /**
  * A faction's starter deck, read-only (0.15.0): its cards and how many of
- * each, under a lock that says how to earn the Workshop (for now:
- * Corporal with that faction).
+ * each, under a lock that says how to get the Workshop (bought with
+ * Scrap in the faction's tree since 0.17.0).
  */
 export default function StarterDeck({
   faction,
@@ -75,10 +75,11 @@ export default function StarterDeck({
                 <span
                   className={`${DISPLAY} block text-base font-bold ${tone.text}`}
                 >
-                  Earn the Workshop
+                  Buy the Workshop
                 </span>
-                This deck is locked. Reach {rankName(RANKED_RULES.workshopAt)}{" "}
-                with {info.short} to build and edit your own {info.short} decks.
+                This deck is locked. The {info.short} Workshop costs{" "}
+                {WORKSHOP_COST} Scrap in its faction tree, and opens your own{" "}
+                {info.short} decks. Ranked battles pay Scrap.
               </p>
             )}
           </div>
