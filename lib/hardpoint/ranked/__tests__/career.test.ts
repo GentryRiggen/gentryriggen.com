@@ -118,14 +118,11 @@ describe("a ranked result on your career", () => {
     expect(career.ladders.quiet).toEqual(c.ladders.quiet);
   });
 
-  it("opens the faction's decks at Corporal, once", () => {
+  it("never opens deck editing by rank: the Workshop is bought (0.17.0)", () => {
     const c = picked("brass", RANK.private, 3);
     const first = applyRanked(c, "brass", true, noVs(), random());
-    expect(first.outcome.isWorkshopOpened).toBe(true);
-    expect(hasWorkshop(first.career, "brass")).toBe(true);
-    const again = applyRanked(first.career, "brass", true, noVs(), random());
-    expect(again.outcome.isWorkshopOpened).toBe(false);
-    expect(again.career.workshop).toEqual(["brass"]);
+    expect(first.career.ladders.brass.rank).toBe(RANK.corporal);
+    expect(hasWorkshop(first.career, "brass")).toBe(false);
   });
 
   it("unlocks your nemesis on reaching Sergeant, and queues its scene", () => {

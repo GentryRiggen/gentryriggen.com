@@ -8,6 +8,7 @@ import {
   commanderById,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { DeckChoice, DeckRef } from "@/lib/hardpoint/deck/choices";
 import { type WinLoss, recordLine } from "@/lib/hardpoint/match";
 import {
@@ -22,6 +23,7 @@ import {
   sharpnessAt,
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
+import type { Trees } from "@/lib/hardpoint/tree/tree";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import FactionBadge from "../faction/FactionBadge";
 import FactionEmblem from "../faction/FactionEmblem";
@@ -39,6 +41,7 @@ import RankBadge from "./RankBadge";
 import RankLadder from "./RankLadder";
 import SharpnessPips from "./SharpnessPips";
 import StarRow from "./StarRow";
+import ScrapIcon from "../tree/ScrapIcon";
 
 interface RankScreenProps {
   career: Career;
@@ -48,6 +51,10 @@ interface RankScreenProps {
   onSelectDeck: (ref: DeckRef) => void;
   onFight: () => void;
   onEditDecks: () => void;
+  /** Each faction's Scrap and Colours (0.17.0). */
+  trees: Trees;
+  /** Opens a faction's tree. */
+  onOpenTree: (faction: FactionId) => void;
   onBack: () => void;
 }
 
@@ -66,6 +73,8 @@ export default function RankScreen({
   onSelectDeck,
   onFight,
   onEditDecks,
+  trees,
+  onOpenTree,
   onBack,
 }: RankScreenProps) {
   const [isLadderOpen, setIsLadderOpen] = useState(false);
@@ -219,6 +228,33 @@ export default function RankScreen({
               )}
             </div>
           </section>
+
+          <button
+            type="button"
+            data-testid="hp-rank-tree"
+            data-faction={faction}
+            onClick={() => onOpenTree(faction)}
+            aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
+            className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/80 px-3 py-2 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${mine.border}`}
+          >
+            <ScrapIcon className="size-8" />
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className={`${DISPLAY} text-lg font-bold text-[#e6edf0]`}>
+                Faction tree
+              </span>
+              <span className="text-xs text-[#e6edf0]/60">
+                Workshop and Colours. Ranked battles pay Scrap.
+              </span>
+            </span>
+            <span
+              className={`${DISPLAY} text-2xl font-black text-[#f2cf7a] tabular-nums`}
+            >
+              {trees[faction].scrap}
+            </span>
+            <span className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}>
+              ›
+            </span>
+          </button>
         </div>
         <button
           type="button"

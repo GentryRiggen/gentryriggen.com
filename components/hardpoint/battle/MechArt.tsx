@@ -20,16 +20,22 @@ interface MechArtProps {
  * - Overwatch: clean white institutional panels, lens clusters, masts and
  *   dishes in signal blue and amber.
  * - Neutral: plain gunmetal that sits in any deck.
+ *
+ * A faction's main tones read CSS variables (`--hp-paint-mid`, `-shade`,
+ * `-lit`, `-trim`, `-trim-lit`, `-glow`) with the faction's own colours
+ * as the fallback, so a paint from the faction tree (0.17.0) is a palette
+ * swap set on a parent (components/hardpoint/tree/looks.ts). Neutral
+ * reads none: it stays gunmetal under any paint.
  */
 
 /* ---- Brass Legion ---- */
 const BR = {
   ink: "stroke-[#14060a]",
-  plate: "fill-[#6e1f2b]",
-  shade: "fill-[#471119]",
-  lit: "fill-[#8f2e3c]",
-  brass: "fill-[#c9a24a]",
-  brassLit: "fill-[#efd38a]",
+  plate: "fill-[var(--hp-paint-mid,#6e1f2b)]",
+  shade: "fill-[var(--hp-paint-shade,#471119)]",
+  lit: "fill-[var(--hp-paint-lit,#8f2e3c)]",
+  brass: "fill-[var(--hp-paint-trim,#c9a24a)]",
+  brassLit: "fill-[var(--hp-paint-trim-lit,#efd38a)]",
   iron: "fill-[#2b2226]",
   ironLit: "fill-[#4a3d42]",
   glow: "fill-[#ffd27a]",
@@ -38,14 +44,14 @@ const BR = {
 /* ---- Red Rattlers ---- */
 const RR = {
   ink: "stroke-[#0d0806]",
-  rust: "fill-[#a8401a]",
-  rustDark: "fill-[#6b2610]",
-  rustLit: "fill-[#d0622b]",
+  rust: "fill-[var(--hp-paint-mid,#a8401a)]",
+  rustDark: "fill-[var(--hp-paint-shade,#6b2610)]",
+  rustLit: "fill-[var(--hp-paint-lit,#d0622b)]",
   black: "fill-[#1d1815]",
   blackLit: "fill-[#352c27]",
   chrome: "fill-[#d3d8dc]",
   chromeDark: "fill-[#80888f]",
-  hazard: "fill-[#f08a1c]",
+  hazard: "fill-[var(--hp-paint-trim,#f08a1c)]",
   glow: "fill-[#ffc46b]",
   flame: "fill-[#f97316]",
 } as const;
@@ -53,23 +59,23 @@ const RR = {
 /* ---- The Quiet ---- */
 const QT = {
   ink: "stroke-[#040708]",
-  body: "fill-[#2b383e]",
-  dark: "fill-[#161e22]",
-  facet: "fill-[#3e4f56]",
+  body: "fill-[var(--hp-paint-mid,#2b383e)]",
+  dark: "fill-[var(--hp-paint-shade,#161e22)]",
+  facet: "fill-[var(--hp-paint-lit,#3e4f56)]",
   void: "fill-[#0b1013]",
-  teal: "fill-[#5eead4]",
-  line: "stroke-[#2dd4bf]",
+  teal: "fill-[var(--hp-paint-glow,#5eead4)]",
+  line: "stroke-[var(--hp-paint-glow,#2dd4bf)]",
 } as const;
 
 /* ---- Overwatch ---- */
 const OW = {
   ink: "stroke-[#0a111b]",
-  panel: "fill-[#dde4ec]",
-  shade: "fill-[#a3b1c1]",
-  lit: "fill-[#f7f9fb]",
+  panel: "fill-[var(--hp-paint-mid,#dde4ec)]",
+  shade: "fill-[var(--hp-paint-shade,#a3b1c1)]",
+  lit: "fill-[var(--hp-paint-lit,#f7f9fb)]",
   dark: "fill-[#3a4757]",
   joint: "fill-[#1f2935]",
-  blue: "fill-[#2f6fea]",
+  blue: "fill-[var(--hp-paint-trim,#2f6fea)]",
   amber: "fill-[#f59e0b]",
   lens: "fill-[#0c1520]",
 } as const;

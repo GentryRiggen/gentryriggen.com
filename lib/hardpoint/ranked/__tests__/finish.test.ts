@@ -95,6 +95,65 @@ describe("finishing a battle", () => {
 
   it("with no battle in progress changes nothing", () => {
     const save = emptySave();
-    expect(finishMatch(save, true)).toEqual({ save, outcome: null });
+    expect(finishMatch(save, true)).toEqual({
+      save,
+      outcome: null,
+      scrap: null,
+    });
+  });
+});
+
+describe("Scrap from a battle (0.17.0)", () => {
+  it("a ranked win pays 3, plus the new rank's number on a promotion", () => {
+    // Private on 3 stars: the win promotes to Corporal, rank number 3.
+    const { save, scrap } = finishMatch(inBattle("ranked"), true);
+    expect(scrap).toEqual({ faction: "rattlers", base: 3, bonus: 3, total: 6 });
+    expect(save.trees.rattlers.scrap).toBe(6);
+    expect(save.trees.brass.scrap).toBe(0);
+  });
+
+  it("a ranked loss pays 1 into the faction that fought", () => {
+    const before = inBattle("ranked");
+    const withScrap = {
+      ...before,
+      trees: {
+        ...before.trees,
+        rattlers: { ...before.trees.rattlers, scrap: 10 },
+      },
+    };
+    const { save, scrap } = finishMatch(withScrap, false);
+    expect(scrap).toEqual({
+      faction: "rattlers",
+      base: 1,
+      bonus: 0,
+      total: 11,
+    });
+    expect(save.trees.rattlers.scrap).toBe(11);
+  });
+
+  it("a promotion back to a rank reached before pays no bonus", () => {
+    const before = inBattle("ranked");
+    const ladder = before.career.ladders.rattlers;
+    const demotedOnce = {
+      ...before,
+      career: {
+        ...before.career,
+        ladders: {
+          ...before.career.ladders,
+          rattlers: { ...ladder, bestRank: RANK.corporal },
+        },
+      },
+    };
+    expect(finishMatch(demotedOnce, true).scrap).toMatchObject({
+      base: 3,
+      bonus: 0,
+    });
+  });
+
+  it("practice pays nothing", () => {
+    const before = inBattle("practice", 1);
+    const { save, scrap } = finishMatch(before, true);
+    expect(scrap).toBeNull();
+    expect(save.trees).toEqual(before.trees);
   });
 });

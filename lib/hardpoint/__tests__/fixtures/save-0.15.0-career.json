@@ -1,0 +1,213 @@
+{
+  "v": 1,
+  "schema": 9,
+  "settings": {
+    "isQuickEnemy": true,
+    "seenHowTo": true,
+    "isChatterOn": false
+  },
+  "stats": {
+    "wins": 16,
+    "losses": 11,
+    "runsStarted": 4,
+    "runsWon": 0
+  },
+  "decks": [
+    {
+      "name": "Vanguard",
+      "faction": "rattlers",
+      "cards": [
+        "scout",
+        "scout",
+        "strider",
+        "strider",
+        "lancer",
+        "lancer",
+        "overcharge",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "militia",
+        "militia",
+        "fieldRepair",
+        "flare"
+      ],
+      "record": {
+        "won": 9,
+        "lost": 4
+      }
+    },
+    {
+      "name": "Ghost Ops",
+      "faction": "quiet",
+      "cards": [
+        "stalker",
+        "stalker",
+        "decoy",
+        "emp",
+        "emp",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "shade",
+        "shade",
+        "decoy",
+        "militia",
+        "militia",
+        "fieldRepair",
+        "flare"
+      ],
+      "record": {
+        "won": 5,
+        "lost": 6
+      }
+    },
+    {
+      "name": "Long Guns",
+      "faction": "rattlers",
+      "cards": [
+        "lancer",
+        "lancer",
+        "strider",
+        "strider",
+        "overcharge",
+        "overcharge",
+        "brawler",
+        "brawler",
+        "fieldRepair",
+        "fieldRepair",
+        "scout",
+        "scout",
+        "militia",
+        "militia",
+        "flare"
+      ],
+      "record": {
+        "won": 2,
+        "lost": 1
+      }
+    }
+  ],
+  "selectedDeck": 1,
+  "vs": {
+    "brix": {
+      "won": 6,
+      "lost": 1
+    },
+    "okoro": {
+      "won": 4,
+      "lost": 3
+    },
+    "rook": {
+      "won": 3,
+      "lost": 4
+    },
+    "harrow": {
+      "won": 2,
+      "lost": 2
+    },
+    "varga": {
+      "won": 1,
+      "lost": 1
+    },
+    "kessra": {
+      "won": 0,
+      "lost": 0
+    },
+    "vane": {
+      "won": 0,
+      "lost": 0
+    },
+    "rattle": {
+      "won": 0,
+      "lost": 0
+    },
+    "wren": {
+      "won": 0,
+      "lost": 0
+    },
+    "pell": {
+      "won": 0,
+      "lost": 0
+    }
+  },
+  "legacyBestRow": {
+    "won": false,
+    "rows": 4,
+    "battlesWon": 3,
+    "mechsDestroyed": 14
+  },
+  "match": null,
+  "career": {
+    "first": "rattlers",
+    "unlocked": ["rattlers", "brass", "quiet"],
+    "workshop": ["rattlers"],
+    "ladders": {
+      "brass": {
+        "rank": 2,
+        "stars": 1,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 2,
+        "record": {
+          "won": 5,
+          "lost": 3
+        }
+      },
+      "rattlers": {
+        "rank": 4,
+        "stars": 2,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 5,
+        "record": {
+          "won": 12,
+          "lost": 7
+        }
+      },
+      "quiet": {
+        "rank": 1,
+        "stars": 0,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 1,
+        "record": {
+          "won": 2,
+          "lost": 2
+        }
+      },
+      "overwatch": {
+        "rank": 0,
+        "stars": 0,
+        "streak": 0,
+        "warlordWins": 0,
+        "bestRank": 0,
+        "record": {
+          "won": 0,
+          "lost": 0
+        }
+      }
+    },
+    "bag": ["quiet", "overwatch", "brass", "rattlers"],
+    "recruits": [],
+    "starters": {
+      "brass": {
+        "won": 5,
+        "lost": 3
+      },
+      "rattlers": {
+        "won": 0,
+        "lost": 0
+      },
+      "quiet": {
+        "won": 2,
+        "lost": 2
+      },
+      "overwatch": {
+        "won": 0,
+        "lost": 0
+      }
+    }
+  }
+}

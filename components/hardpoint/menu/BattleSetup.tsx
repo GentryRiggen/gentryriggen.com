@@ -145,7 +145,7 @@ export default function BattleSetup({
         <ScreenHeader title="Practice" onBack={onBack} />
         <p className="shrink-0 text-sm text-[#e6edf0]/65">
           Any commander or faction leader, any time. Practice doesn&apos;t
-          change your rank.
+          change your rank and pays no Scrap.
         </p>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2">
           <DeckPicker

@@ -16,6 +16,7 @@ import { veteranSave } from "@/lib/hardpoint/testing/saves";
 import DeckEditor from "../DeckEditor";
 import DeckSlots from "../DeckSlots";
 import StarterDeck from "../StarterDeck";
+import { newTrees } from "@/lib/hardpoint/tree/tree";
 
 function slot(
   cards: readonly CardId[],
@@ -165,6 +166,8 @@ describe("the deck list", () => {
         career={veteranSave().career}
         onEdit={onEdit}
         onViewStarter={() => {}}
+        trees={newTrees()}
+        onOpenTree={() => {}}
         onBack={() => {}}
       />
     );
@@ -201,15 +204,17 @@ describe("a new player's decks (0.15.0)", () => {
         career={career}
         onEdit={() => {}}
         onViewStarter={onViewStarter}
+        trees={newTrees()}
+        onOpenTree={() => {}}
         onBack={() => {}}
       />
     );
     const starter = screen.getByTestId("hp-deck-starter-quiet");
     expect(starter).toHaveAttribute("data-locked", "true");
-    expect(starter).toHaveTextContent("Earn the Workshop: reach Corporal");
+    expect(starter).toHaveTextContent("Buy the Quiet Workshop (3 Scrap)");
     expect(screen.queryByTestId("hp-deck-slot-0")).toBeNull();
     expect(screen.getByTestId("hp-workshop-locked")).toHaveTextContent(
-      "Reach Corporal with Quiet"
+      "3 Scrap in the Quiet faction tree"
     );
     expect(screen.getByTestId("hp-decks-locked")).toHaveTextContent(
       "Brass Legion"
@@ -224,7 +229,7 @@ describe("a new player's decks (0.15.0)", () => {
       <StarterDeck faction="quiet" hasWorkshop={false} onBack={() => {}} />
     );
     expect(screen.getByTestId("hp-starter-lock")).toHaveTextContent(
-      "Earn the Workshop"
+      "Buy the Workshop"
     );
     expect(screen.getByTestId("hp-starter-card-stalker")).toHaveTextContent(
       "×2"

@@ -37,6 +37,7 @@ import {
   shuffledFactions,
 } from "./ranked/career";
 import {
+  RANK,
   type RankHistory,
   type RankedState,
   TOP_RANK,
@@ -45,6 +46,14 @@ import {
   starsFor,
   startingRanked,
 } from "./ranked/ranks";
+import { COLOURS, type ColourId, isColourId } from "./tree/catalog";
+import {
+  type Equipped,
+  type FactionTree,
+  type Trees,
+  newTree,
+  newTrees,
+} from "./tree/tree";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -78,8 +87,17 @@ export const SAVE_KEY = "hardpoint:v1";
  *   schema 8 or older save gets its most-used deck's faction first, with
  *   its rank, and every faction it has a deck of unlocked
  *   (`careerFromLegacy`), with one "ladders" title notice.
+ * - 10: skipped (0.17.0 shipped before 0.16.0, which takes 12).
+ * - 11: 0.17.0, Scrap and the faction trees: `trees` holds each
+ *   faction's Scrap, the Colours bought and the ones worn. The Workshop
+ *   is bought with Scrap now (it stays in `career.workshop`); an older
+ *   save keeps every Workshop it had and gets one free for each faction
+ *   already at Corporal or above (`grandfatherWorkshops`), and starts
+ *   with no Scrap. No notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 9;
+export const SAVE_SCHEMA = 11;
+/** The first schema with `trees`. */
+const TREES_SCHEMA = 11;
 export const CORRUPT_PREFIX = "hardpoint:v1:corrupt";
 const BACKUP_INDEX_KEY = `${CORRUPT_PREFIX}:index`;
 export const BACKUPS_KEPT = 3;
@@ -156,6 +174,8 @@ export interface SaveData {
    * 0.13.0).
    */
   career: Career;
+  /** Each faction's Scrap and Colours (0.17.0). */
+  trees: Trees;
   /** The battle in progress, if any. */
   match: Match | null;
 }
@@ -188,6 +208,7 @@ export function emptySave(): SaveData {
     vs: noRecords(),
     legacyBestRow: null,
     career: newCareer(),
+    trees: newTrees(),
     match: null,
   };
 }
@@ -631,6 +652,56 @@ function parseCareer(v: unknown, stats: Stats): Career | null {
   };
 }
 
+/**
+ * Before 0.17.0 a faction's decks opened at Corporal: a save from then
+ * keeps the Workshop of every faction it has unlocked at Corporal or
+ * above, even one it never opened.
+ */
+export function grandfatherWorkshops(career: Career): Career {
+  const earned = career.unlocked.filter(
+    (f) =>
+      career.ladders[f].bestRank >= RANK.corporal &&
+      !career.workshop.includes(f)
+  );
+  return earned.length > 0
+    ? { ...career, workshop: [...career.workshop, ...earned] }
+    : career;
+}
+
+/** One faction's stored tree: Colours of that faction it owns, each once. */
+function parseTree(v: unknown, faction: FactionId): FactionTree {
+  if (!isObj(v)) return newTree();
+  const owned = Array.isArray(v.owned)
+    ? [...new Set(v.owned.filter(isColourId))].filter(
+        (id) => COLOURS[id].faction === faction
+      )
+    : [];
+  const worn = isObj(v.equipped) ? v.equipped : {};
+  const wearing = (kind: keyof Equipped): ColourId | null => {
+    const id = worn[kind];
+    return isColourId(id) && owned.includes(id) && COLOURS[id].kind === kind
+      ? id
+      : null;
+  };
+  return {
+    scrap: int(v.scrap, 0, BIG, 0),
+    owned,
+    equipped: {
+      paint: wearing("paint"),
+      trim: wearing("trim"),
+      banner: wearing("banner"),
+    },
+  };
+}
+
+/** The stored trees, each salvaged on its own (a junk one starts empty). */
+function parseTrees(v: unknown): Trees {
+  const trees = isObj(v) ? v : {};
+  return Object.fromEntries(
+    FACTION_IDS.map((f) => [f, parseTree(trees[f], f)])
+  ) as Trees;
+}
+
 function parseSettings(v: unknown): Settings {
   const settings = isObj(v) ? v : {};
   return {
@@ -735,6 +806,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     career = legacyCareer(ranked, decks, slot, stats);
     selectedDeck = slot;
   }
+  // Scrap and the trees came in 0.17.0: the Workshops already earned stay.
+  if (schema < TREES_SCHEMA) career = grandfatherWorkshops(career);
   // A ranked battle from before a ladder per faction counts on the first.
   const ladderedMatch =
     match && match.mode === "ranked" && !match.ladder && career.first
@@ -752,6 +825,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       vs,
       legacyBestRow,
       career,
+      trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
       match: ladderedMatch,
     },
     skipped,
@@ -934,11 +1008,12 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
   const history = historyOf(stats, null, legacyBestRow);
   const ranked = parseRanked(fields.ranked);
   // Nothing says they ever played: they pick a faction like a new player.
-  const career =
+  const career = grandfatherWorkshops(
     parseCareer(fields.career, stats) ??
-    (ranked || isVeteran(history)
-      ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
-      : newCareer());
+      (ranked || isVeteran(history)
+        ? legacyCareer(ranked ?? startingRanked(history), decks, 0, stats)
+        : newCareer())
+  );
   return {
     save: {
       ...save,
@@ -948,6 +1023,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       selectedDeck: career.first ?? 0,
       legacyBestRow,
       career,
+      trees: parseTrees(fields.trees),
     },
     decksReset: isReset,
   };

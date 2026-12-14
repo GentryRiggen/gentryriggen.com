@@ -40,7 +40,7 @@ import {
   hasWorkshop,
   nextFoe,
 } from "@/lib/hardpoint/ranked/career";
-import { finishMatch } from "@/lib/hardpoint/ranked/finish";
+import { type ScrapGain, finishMatch } from "@/lib/hardpoint/ranked/finish";
 import {
   type RankedState,
   clampRank,
@@ -51,6 +51,12 @@ import {
   type SaveData,
   withFirstFaction,
 } from "@/lib/hardpoint/save";
+import type { ColourId, ColourKind } from "@/lib/hardpoint/tree/catalog";
+import {
+  type TreeItemId,
+  buyItem,
+  equipColour,
+} from "@/lib/hardpoint/tree/tree";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
 import CommanderEntrance from "./commander/CommanderEntrance";
@@ -68,6 +74,7 @@ import TitleScreen from "./menu/TitleScreen";
 import RankResult from "./ranked/RankResult";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
+import FactionTree from "./tree/FactionTree";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import { currentHardpointSave, useHardpointSave } from "./useHardpointSave";
 
@@ -85,10 +92,14 @@ type Screen =
   | "setup"
   | "ranked"
   | "result"
+  | "tree"
   | "battle";
 
 /** Where the deck list's Back goes. */
 type DecksBack = "title" | "setup" | "ranked";
+
+/** Where a faction tree's Back goes. */
+type TreeBack = "ranked" | "decks";
 
 /** Your selected deck if it can play, else your first one that can. */
 function readyDeck(save: SaveData): DeckRef | null {
@@ -155,6 +166,11 @@ export default function Hardpoint() {
   const [decksBack, setDecksBack] = useState<DecksBack>("title");
   /** What the last ranked battle did, for the result card. */
   const [outcome, setOutcome] = useState<CareerOutcome | null>(null);
+  /** What the last ranked battle paid, for the result card's count-up. */
+  const [scrapGain, setScrapGain] = useState<ScrapGain | null>(null);
+  /** The faction tree open, and where its Back goes. */
+  const [treeFaction, setTreeFaction] = useState<FactionId>("brass");
+  const [treeBack, setTreeBack] = useState<TreeBack>("ranked");
   /** The starter deck open read-only. */
   const [viewing, setViewing] = useState<FactionId>("brass");
   /** Who you just fought: picked already when you come back to the picker. */
@@ -257,6 +273,33 @@ export default function Hardpoint() {
     });
   }, [commit]);
 
+  const openTree = useCallback((faction: FactionId, back: TreeBack) => {
+    setTreeFaction(faction);
+    setTreeBack(back);
+    setScreen("tree");
+  }, []);
+
+  /** Spends Scrap in a faction's tree (refused when it can't be bought). */
+  const handleBuy = useCallback(
+    (faction: FactionId, id: TreeItemId) => {
+      const current = currentHardpointSave();
+      const bought = buyItem(current.career, current.trees, faction, id);
+      if (bought) commit({ ...current, ...bought });
+    },
+    [commit]
+  );
+
+  const handleEquip = useCallback(
+    (faction: FactionId, kind: ColourKind, id: ColourId | null) => {
+      const current = currentHardpointSave();
+      commit({
+        ...current,
+        trees: equipColour(current.trees, faction, kind, id),
+      });
+    },
+    [commit]
+  );
+
   const handleSaveDeck = useCallback(
     (deck: DeckSlot) => {
       const current = currentHardpointSave();
@@ -339,6 +382,7 @@ export default function Hardpoint() {
       commit(finished.save);
       setIsEntranceOn(false);
       setOutcome(finished.outcome);
+      setScrapGain(finished.scrap);
       return finished.outcome;
     },
     [commit]
@@ -477,6 +521,23 @@ export default function Hardpoint() {
           setScreen("starter");
         },
         openRanked: () => openRanked(),
+        /** Opens a faction's tree (your first faction's by default). */
+        openTree: (faction?: FactionId) =>
+          openTree(
+            faction ?? currentHardpointSave().career.first ?? "brass",
+            "ranked"
+          ),
+        /** Sets a faction's Scrap. */
+        setScrap: (faction: FactionId, scrap: number) => {
+          const current = currentHardpointSave();
+          commit({
+            ...current,
+            trees: {
+              ...current.trees,
+              [faction]: { ...current.trees[faction], scrap },
+            },
+          });
+        },
         /** The commander's entrance (starting a battle if need be). */
         showEntrance: (commander: CommanderId = "brix") => {
           if (!currentHardpointSave().match) {
@@ -516,6 +577,7 @@ export default function Hardpoint() {
       openDecks,
       openRanked,
       openSetup,
+      openTree,
       replaceMatch,
       startBattle,
     ]
@@ -537,6 +599,11 @@ export default function Hardpoint() {
             isChatterOn={save.settings.isChatterOn}
             forcedLine={forcedLine}
             isQuickEnemy={save.settings.isQuickEnemy}
+            colours={
+              match.battle.sides.player.faction
+                ? save.trees[match.battle.sides.player.faction].equipped
+                : null
+            }
             doneLabel={
               match.mode === "ranked" ? "See your rank" : "Back to battles"
             }
@@ -570,6 +637,8 @@ export default function Hardpoint() {
               setViewing(faction);
               setScreen("starter");
             }}
+            trees={save.trees}
+            onOpenTree={(faction) => openTree(faction, "decks")}
             onBack={() =>
               decksBack === "title" ? setScreen("title") : openPicker(decksBack)
             }
@@ -622,12 +691,36 @@ export default function Hardpoint() {
             onSelectDeck={handleSelectDeck}
             onFight={handleRankedFight}
             onEditDecks={() => openDecks("ranked")}
+            trees={save.trees}
+            onOpenTree={(faction) => openTree(faction, "ranked")}
             onBack={() => setScreen("title")}
+          />
+        );
+      case "tree":
+        return (
+          <FactionTree
+            faction={
+              save.career.unlocked.includes(treeFaction)
+                ? treeFaction
+                : (save.career.first ?? "brass")
+            }
+            career={save.career}
+            trees={save.trees}
+            onPickFaction={setTreeFaction}
+            onBuy={handleBuy}
+            onEquip={handleEquip}
+            onBack={() =>
+              treeBack === "decks" ? setScreen("decks") : openRanked()
+            }
           />
         );
       case "result":
         return outcome ? (
-          <RankResult outcome={outcome} onContinue={openRanked} />
+          <RankResult
+            outcome={outcome}
+            scrap={scrapGain}
+            onContinue={openRanked}
+          />
         ) : null;
       default:
         return (

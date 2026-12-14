@@ -1,5 +1,5 @@
-import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { CareerOutcome } from "@/lib/hardpoint/ranked/career";
+import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
 import {
   RANK,
   TOP_RANK,
@@ -14,11 +14,14 @@ import {
   SAFE_TOP,
 } from "../styles";
 import FactionBadge from "../faction/FactionBadge";
+import ScrapTally from "../tree/ScrapTally";
 import RankBadge from "./RankBadge";
 import StarRow from "./StarRow";
 
 interface RankResultProps {
   outcome: CareerOutcome;
+  /** The Scrap it paid (0.17.0), counted up into the faction's total. */
+  scrap?: ScrapGain | null;
   onContinue: () => void;
 }
 
@@ -93,7 +96,11 @@ const TITLE_TONE: Record<Words["tone"], string> = {
  * big (the new badge lands in a burst of rays); a demotion is plain grey.
  * Continue goes back to the rank screen.
  */
-export default function RankResult({ outcome, onContinue }: RankResultProps) {
+export default function RankResult({
+  outcome,
+  scrap = null,
+  onContinue,
+}: RankResultProps) {
   const { after } = outcome;
   const words = wordsFor(outcome);
   const isPromoted = outcome.isPromoted;
@@ -160,16 +167,14 @@ export default function RankResult({ outcome, onContinue }: RankResultProps) {
             From now on the faction leaders fight you themselves.
           </p>
         )}
-        {outcome.isWorkshopOpened && (
-          <p
-            data-testid="hp-rank-result-workshop"
-            className="max-w-xs text-sm font-semibold text-[#86efac]"
-          >
-            You can build your own {FACTIONS[outcome.faction].short} decks now,
-            under Decks.
-          </p>
-        )}
       </div>
+      {scrap && (
+        <ScrapTally
+          scrap={scrap}
+          promotedTo={outcome.isPromoted ? after.rank : null}
+          delayMs={isPromoted ? 1100 : 700}
+        />
+      )}
       <button
         type="button"
         data-testid="hp-rank-result-done"
