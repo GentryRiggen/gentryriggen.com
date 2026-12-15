@@ -459,7 +459,11 @@ export default function FelicityFire({
     const flameB = billboards(n.flames);
     const flameMat = new ShaderMaterial({
       vertexShader: FIRE_GLSL.billboardVertex,
-      fragmentShader: FIRE_GLSL.flameFragment,
+      // (Out in the open here: its foot fades before its square ends.)
+      fragmentShader: FIRE_GLSL.flameFragment.replace(
+        "float a = 1.0 - smoothstep(0.3, 1.0, r);",
+        "float a = (1.0 - smoothstep(0.3, 1.0, r)) * smoothstep(0.02, 0.26, vUv.y);"
+      ),
       uniforms: { uStretch: { value: 1.7 } },
       transparent: true,
       depthWrite: false,

@@ -384,7 +384,7 @@ export default function Hud({
           >
             <Icon name="back" className="size-8" />
           </button>
-          <div className="min-w-0">
+          <div className="relative min-w-0">
             <div
               className={`${PANEL} inline-flex flex-col px-4 py-1.5`}
               aria-live="off"
@@ -412,7 +412,9 @@ export default function Hud({
             </div>
             {chips && <div className="mt-2">{chips}</div>}
             {!walking && (
-              <div className="mt-2 empty:hidden">
+              // Beside the clock where there is room, clear of the captions
+              // under it; a small chip under it on an upright phone.
+              <div className="mt-2 empty:hidden sm:absolute sm:left-full sm:top-0 sm:ml-3 sm:mt-0">
                 <CarsToasted store={store} />
               </div>
             )}

@@ -34,6 +34,7 @@ import {
   carFireMomentCaption,
   type CarFireMomentKind,
 } from "./felicity/moments";
+import { FELICITY_TIMES } from "./ships/felicity";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
 import {
@@ -108,6 +109,7 @@ type StoryShip = Pick<ShipSpec, "cause"> &
       | "id"
       | "story"
       | "rammer"
+      | "clockStartS"
       | "clockLapse"
       | "fireNeverStarts"
       | "iceLetsGo"
@@ -865,6 +867,17 @@ export function sinceText(
       return days === 0
         ? `${rest} ${going}`
         : `${days} ${days === 1 ? "day" : "days"} ${rest} ${going}`;
+    // The car fire: the day's number, as the captions count them.
+    if (ship.cause === "carfire" && days >= 1) {
+      const day =
+        1 +
+        Math.floor(
+          ((ship.clockStartS ?? 0) + storyClockS(ship, secondsAfter)) / 86400
+        );
+      return secondsAfter < FELICITY_TIMES.fireDown
+        ? `Day ${day}: still on fire`
+        : `Day ${day} since the fire`;
+    }
     return days === 0
       ? `${rest} since the fire started`
       : `${days} ${days === 1 ? "day" : "days"} ${rest} since the fire`;
@@ -4981,9 +4994,9 @@ function carFireEnd(
   const at = sank?.realT ?? track.sankAtT ?? track.endT;
   return {
     outcome,
-    title: `${ship.name} sank at ${storyClockText(ship, at)}`,
+    title: `Glug! She sank on ${storyClockText(ship, at).replace(" · ", " at ")}`,
     lines: [
-      `Glug! She sank under tow, ${dayCountWords(storyClockS(ship, at))} after the fire began. All 22 crew were safe: nobody was hurt.`,
+      `She sank under tow, ${dayCountWords(storyClockS(ship, at))} after the fire began. All 22 crew were safe: nobody was hurt.`,
       `3,965 toasted cars, worth about $400 million, are now parked ${depthWords(ship.seaDepthM)} down. No parking ticket has ever been given there.`,
       CAR_FIRE_WHY,
     ],
@@ -6184,6 +6197,8 @@ export function historyNote(
     return "What really happened: on Sunday 10 August 1628 the brand-new warship Vasa set sail from Stockholm on her very first voyage. She sank after only about 1,300 m, 120 m from the island of Beckholmen.";
   if (ship.id === "endurance")
     return "What really happened: she sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, upright, her name still gold. She is a protected monument.";
+  if (ship.id === "felicity")
+    return "What really happened: the fire began on 16 February 2022, and the crew were flown to the island of Faial. Tugs sprayed the ship and took her in tow, but on 1 March she leaned over in rough seas and sank. Nobody has ever visited her wreck.";
   if (ship.id === "triumph")
     return "What really happened: a fuel pipe leaked, and the fire started by accident. Nobody was hurt, and all 4,229 people on board got home. The ship was fixed and sailed again, and in 2019 she got a new name, Carnival Sunrise. She is still sailing today.";
   if (ship.id === "heritage")

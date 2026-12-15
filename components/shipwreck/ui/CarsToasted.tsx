@@ -75,20 +75,27 @@ function Counter({ store, plain }: Required<CarsToastedProps>) {
   const lambos = byMake.lamborghini;
   const body = (
     <>
-      <span className="text-xs font-bold uppercase tracking-wide text-orange-300 sm:text-sm dark:text-orange-300">
+      <span className="whitespace-nowrap text-xs font-bold uppercase tracking-wide text-orange-300 sm:text-sm dark:text-orange-300">
         Cars toasted
       </span>
-      <span
-        data-testid="shipwreck-cars-total"
-        className="text-2xl font-black tabular-nums leading-tight text-white sm:text-3xl dark:text-white"
-      >
-        {total.toLocaleString("en-US")}
+      <span className="flex items-baseline justify-between gap-3">
+        <span
+          data-testid="shipwreck-cars-total"
+          className="text-2xl font-black tabular-nums leading-tight text-white sm:text-3xl dark:text-white"
+        >
+          {total.toLocaleString("en-US")}
+        </span>
+        {dollars >= 1e6 && (
+          <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-300 max-sm:hidden dark:text-slate-300">
+            {toastMoney(dollars, total)}
+          </span>
+        )}
       </span>
       <svg
         aria-hidden="true"
         viewBox="0 0 100 6"
         preserveAspectRatio="none"
-        className="my-1 h-2 w-full rounded-full bg-white/15 dark:bg-white/15"
+        className="my-0.5 h-1.5 w-full rounded-full bg-white/15 dark:bg-white/15"
       >
         <rect
           width={(total / CARS_TOTAL) * 100}
@@ -96,14 +103,9 @@ function Counter({ store, plain }: Required<CarsToastedProps>) {
           className="fill-orange-500 dark:fill-orange-500"
         />
       </svg>
-      <span className="text-sm font-semibold text-amber-100 dark:text-amber-100">
+      <span className="whitespace-nowrap text-sm font-semibold text-amber-100 max-sm:hidden dark:text-amber-100">
         {donenessOf(total)}
       </span>
-      {total > 0 && (
-        <span className="text-sm tabular-nums text-slate-300 dark:text-slate-300">
-          {toastMoney(dollars, total)}
-        </span>
-      )}
     </>
   );
   if (plain)
@@ -116,7 +118,7 @@ function Counter({ store, plain }: Required<CarsToastedProps>) {
       </div>
     );
   return (
-    <div className="flex flex-col items-start gap-1.5">
+    <div className="relative">
       <button
         type="button"
         aria-expanded={isOpen}
@@ -130,10 +132,13 @@ function Counter({ store, plain }: Required<CarsToastedProps>) {
       {isOpen && (
         <ul
           data-testid="shipwreck-cars-makes"
-          className={`${PANEL} grid min-w-44 gap-0.5 px-3 py-2 text-sm`}
+          className={`${PANEL} absolute left-0 top-full z-20 mt-1.5 grid w-max gap-x-5 gap-y-0.5 bg-slate-950/90 px-3 py-2 text-sm dark:bg-slate-950/90 short:-left-40 short:grid-cols-2`}
         >
           {CAR_MAKES.map((make) => (
-            <li key={make} className="flex justify-between gap-4">
+            <li
+              key={make}
+              className="flex justify-between gap-4 whitespace-nowrap"
+            >
               <span>{MAKE_NAME[make]}</span>
               <span className="font-bold tabular-nums text-amber-200 dark:text-amber-200">
                 {byMake[make].toLocaleString("en-US")}
@@ -151,7 +156,7 @@ function Counter({ store, plain }: Required<CarsToastedProps>) {
           key={lambos}
           aria-hidden="true"
           data-testid="shipwreck-cars-lambo"
-          className="rounded-full bg-lime-300 px-3 py-0.5 text-sm font-extrabold text-slate-900 shadow-md shadow-black/40 motion-safe:animate-[shipwreck-fade-in_250ms_ease-out] dark:bg-lime-300 dark:text-slate-900"
+          className="absolute left-full top-0 ml-3 whitespace-nowrap rounded-full bg-lime-300 px-3 py-1 text-sm font-extrabold text-slate-900 shadow-md shadow-black/40 max-lg:hidden motion-safe:animate-[shipwreck-fade-in_250ms_ease-out] dark:bg-lime-300 dark:text-slate-900"
         >
           There goes Lamborghini no. {lambos}!
         </span>
