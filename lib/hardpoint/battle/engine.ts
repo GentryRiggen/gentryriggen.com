@@ -26,6 +26,12 @@ import {
   isHotStart,
   majorityFaction,
 } from "./factions";
+import {
+  OVERDRIVES,
+  OVERDRIVE_RULES,
+  isOverdriveHull,
+  overdriveStatus,
+} from "./overdrive";
 import { mulberry32, shuffle } from "./rng";
 import type {
   Action,
@@ -74,6 +80,8 @@ export interface NewBattleOptions {
   ordered?: Partial<Record<Side, boolean>>;
   /** Mechs already standing when the battle begins (a drill's setup). */
   boards?: Partial<Record<Side, readonly PresetMech[]>>;
+  /** No Overdrive for either side (the drills; 0.27.0). */
+  noOverdrive?: boolean;
 }
 
 /** A mech on the board from the start: ready to fire on its first turn. */
@@ -172,6 +180,7 @@ export function newBattle(
     },
   };
   for (const side of ["player", "enemy"] as const) {
+    if (options.noOverdrive) state.sides[side].overdriveOff = true;
     for (const preset of presets(side)) {
       state.sides[side].board[preset.slot] = presetMech(
         preset,
@@ -216,11 +225,24 @@ function damageWalker(
   events: BattleEvent[]
 ): void {
   const s = state.sides[side];
+  const wasAbove = !isOverdriveHull(s.walker, s.walkerMax);
   s.walker = Math.max(0, s.walker - damage);
   events.push({ type: "walkerHit", side, damage, hull: s.walker });
   if (s.walker <= 0 && !state.winner) {
     state.winner = otherSide(side);
     events.push({ type: "win", side: state.winner });
+  }
+  // The first time it falls to half hull, both sides hear of it. (A repair
+  // can lift it out of reach again; that and the way back are no news.)
+  if (
+    wasAbove &&
+    s.faction &&
+    !s.overdriveSeen &&
+    !state.winner &&
+    overdriveStatus(s) === "ready"
+  ) {
+    s.overdriveSeen = true;
+    events.push({ type: "overdriveReady", side, faction: s.faction });
   }
 }
 
@@ -270,6 +292,8 @@ function startTurn(
       mech.hitThisTurn = false;
       // Hold the Line lasts until its owner's next turn.
       delete mech.shielded;
+      // Lights Out too: a plain mech is a face-down card again.
+      delete mech.dark;
     }
   }
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
@@ -392,6 +416,40 @@ function canHitWalker(
   return canBombard(def.pattern, laneOf(from), enemy);
 }
 
+/** Can this mech fire at all (Redline is for nothing else)? */
+function canRearm(mech: Mech): boolean {
+  return (
+    UNITS[mech.unit].pattern !== null &&
+    mech.atk > 0 &&
+    !mech.jammed &&
+    (mech.hasAttacked || mech.deployedThisTurn)
+  );
+}
+
+/** Would Lights Out hide this mech? Nothing the size of a Cathedral hides. */
+function canVanish(mech: Mech): boolean {
+  return !UNITS[mech.unit].landsFaceUp && !isUnseen(mech);
+}
+
+/**
+ * The side's Overdrive, when it may use it now: one action per lane for
+ * Hammerfall, one for the rest. From public information only: Hammerfall
+ * may fall on a lane that looks empty and All Eyes may find nothing.
+ * Redline and Lights Out need a mech of yours they would change.
+ */
+export function overdriveActions(view: BattleView): Action[] {
+  const me = view.sides[view.me];
+  if (me.overdrive !== "ready" || !me.faction) return [];
+  if (OVERDRIVES[me.faction].aim === "enemyLane") {
+    return LANES.map((lane) => ({ type: "overdrive", lane }));
+  }
+  const mine = (keep: (mech: Mech) => boolean) =>
+    me.board.some((m) => m !== null && !isHidden(m) && keep(m));
+  if (me.faction === "rattlers" && !mine(canRearm)) return [];
+  if (me.faction === "quiet" && !mine(canVanish)) return [];
+  return [{ type: "overdrive" }];
+}
+
 /** Every legal action for the side shown in `view`, `end` last. */
 export function viewActions(view: BattleView): Action[] {
   if (view.winner || view.active !== view.me) return [];
@@ -442,7 +500,7 @@ export function viewActions(view: BattleView): Action[] {
       if (mech && !isHidden(mech)) actions.push({ type: "gun", slot });
     }
   }
-  actions.push({ type: "end" });
+  actions.push(...overdriveActions(view), { type: "end" });
   return actions;
 }
 
@@ -495,6 +553,8 @@ function reveal(
 ): void {
   if (mech.revealed) return;
   mech.revealed = true;
+  // Lights Out is over for a mech that has shown itself.
+  delete mech.dark;
   events.push({ type: "reveal", side, slot, unit: mech.unit });
 }
 
@@ -634,8 +694,8 @@ function resolveAttack(
   // Drones aren't the bay: nothing can shoot back at them.
   if (destroyed || def.pattern?.remote) return;
   const defender = state.sides[foe].board[to] as Mech;
-  // A jammed mech can't hit back.
-  if (defender.jammed) return;
+  // A jammed mech can't hit back, nor can any under All Eyes.
+  if (defender.jammed || state.sides[side].allEyes) return;
   const canAnswer = reachableSlots(
     UNITS[defender.unit].pattern,
     laneOf(to),
@@ -786,6 +846,70 @@ function playOrder(
   }
 }
 
+/** The side to move uses its faction's Overdrive. */
+function playOverdrive(
+  state: BattleState,
+  action: Extract<Action, { type: "overdrive" }>,
+  events: BattleEvent[]
+): void {
+  const side = state.active;
+  const foe = otherSide(side);
+  const me = state.sides[side];
+  const { faction } = me;
+  if (!faction) return;
+  me.overdriveUsed = true;
+  const { lane } = action;
+  events.push({
+    type: "overdrive",
+    side,
+    faction,
+    ...(lane === undefined ? {} : { lane }),
+  });
+  switch (faction) {
+    case "brass": {
+      if (lane === undefined) return;
+      const slots = [frontOf(lane), backOf(lane)];
+      for (const slot of slots) {
+        hitMech(state, foe, slot, OVERDRIVE_RULES.hammerDamage, events);
+      }
+      if (slots.every((slot) => !state.sides[foe].board[slot])) {
+        damageWalker(state, foe, OVERDRIVE_RULES.hammerWalker, events);
+      }
+      return;
+    }
+    case "rattlers": {
+      for (const slot of SLOTS) {
+        const mech = me.board[slot];
+        if (!mech || !canRearm(mech)) continue;
+        // Fire only: a fresh Strider still can't step till its next turn.
+        if (mech.deployedThisTurn) mech.hasMoved = true;
+        mech.deployedThisTurn = false;
+        mech.hasAttacked = false;
+        events.push({ type: "rearm", side, slot });
+      }
+      return;
+    }
+    case "quiet": {
+      for (const slot of SLOTS) {
+        const mech = me.board[slot];
+        if (!mech || !canVanish(mech)) continue;
+        mech.revealed = false;
+        mech.dark = true;
+        events.push({ type: "vanish", side, slot, uid: mech.uid });
+      }
+      return;
+    }
+    case "overwatch": {
+      me.allEyes = true;
+      for (const slot of SLOTS) {
+        const mech = state.sides[foe].board[slot];
+        if (mech) reveal(foe, slot, mech, events);
+      }
+      return;
+    }
+  }
+}
+
 /**
  * Fade (the Quiet): as `side`'s turn ends, each of its face-up mechs that
  * wasn't hit this turn goes face-down again (a Stalker or a Shade unseen).
@@ -895,6 +1019,9 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
     case "order":
       playOrder(next, action, events);
       break;
+    case "overdrive":
+      playOverdrive(next, action, events);
+      break;
     case "end": {
       const foe = otherSide(side);
       // A jam lasts to the end of its owner's turn; an unused Overcharge
@@ -905,6 +1032,7 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
           mech.boost = 0;
         }
       }
+      delete me.allEyes;
       if (hasTrait(me.faction, "fade")) fade(next, side, events);
       if (foe === "player") next.round += 1;
       startTurn(next, foe, events, true);

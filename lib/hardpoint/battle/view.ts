@@ -1,4 +1,5 @@
 import { UNITS } from "./cards";
+import { type OverdriveStatus, overdriveStatus } from "./overdrive";
 import type {
   BattleState,
   Card,
@@ -42,6 +43,10 @@ export interface SideView {
   lost: number;
   /** Orders played: face-up to both sides. */
   discard: Card[];
+  /** Its Overdrive, public to both sides (0.27.0). */
+  overdrive: OverdriveStatus;
+  /** All Eyes is on: its mechs can't be hit back this turn. */
+  allEyes: boolean;
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -58,11 +63,11 @@ export function isHidden(mech: SeenMech): mech is HiddenMech {
 }
 
 /**
- * A Stalker (or a Shade) the opponent hasn't found: to them its slot is
- * empty.
+ * A Stalker (or a Shade) the opponent hasn't found, or any face-down mech
+ * under Lights Out: to them its slot is empty.
  */
 export function isUnseen(mech: Mech): boolean {
-  return UNITS[mech.unit].stealth && !mech.revealed;
+  return !mech.revealed && (UNITS[mech.unit].stealth || mech.dark === true);
 }
 
 export function otherSide(side: Side): Side {
@@ -96,6 +101,8 @@ function sideView(side: SideState, isMine: boolean): SideView {
     gunUsed: side.gunUsed,
     lost: side.lost,
     discard: side.discard.map((card) => ({ ...card })),
+    overdrive: overdriveStatus(side),
+    allEyes: side.allEyes === true,
   };
 }
 
