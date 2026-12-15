@@ -9,6 +9,8 @@ interface PictureProps {
   isPriority?: boolean;
   /** The file isn't there (a paint not rendered yet). */
   onError?: () => void;
+  /** Load only if shown: one of a tall and wide pair. */
+  isLazy?: boolean;
 }
 
 /** One rendered picture (0.28.0). Decorative: taps go to what holds it. */
@@ -19,6 +21,7 @@ export default function Picture({
   className = "",
   isPriority = false,
   onError,
+  isLazy = false,
 }: PictureProps) {
   return (
     <Image
@@ -29,7 +32,7 @@ export default function Picture({
       width={width}
       height={height}
       priority={isPriority}
-      loading={isPriority ? undefined : "eager"}
+      loading={isPriority ? undefined : isLazy ? "lazy" : "eager"}
       draggable={false}
       onError={onError}
       className={`pointer-events-none select-none ${className}`}

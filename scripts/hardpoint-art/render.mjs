@@ -31,6 +31,8 @@ const ORDERS = {
 const FACTIONS = ["brass", "rattlers", "quiet", "overwatch"];
 const COMMANDERS =
   "brix okoro rook harrow varga kessra vane rattle wren pell".split(" ");
+/** Your Walker's other stages: "armoured" is the one with no suffix. */
+const STAGES = ["wreck", "standing", "armed", "warlord"];
 const MOODS = "smug angry rattled gloat defeated".split(" ");
 
 /** The paints you can wear: armour tones, and sometimes another light. */
@@ -122,6 +124,34 @@ for (const who of [...COMMANDERS, ...FACTIONS.map((f) => `you-${f}`)]) {
   job(`stage-${who}-on`, "stage", { who, isLit: true }, { isFaded: true });
   job(`pilot-${who}`, "pilot", { who }, { quality: 80 });
 }
+
+for (const stage of STAGES)
+  for (const faction of FACTIONS) {
+    const who = `you-${faction}`;
+    job(`title-${faction}-${stage}`, "title", {
+      faction,
+      stage,
+      isWide: false,
+    });
+    job(`title-wide-${faction}-${stage}`, "title", {
+      faction,
+      stage,
+      isWide: true,
+    });
+    for (const isLit of [false, true])
+      job(
+        `stage-${who}-${stage}-${isLit ? "on" : "off"}`,
+        "stage",
+        { who, stage, isLit },
+        { isFaded: true }
+      );
+  }
+for (const isWide of [false, true])
+  for (const isLit of [false, true])
+    job(`field${isWide ? "-wide" : ""}-${isLit ? "on" : "off"}`, "field", {
+      isWide,
+      isLit,
+    });
 
 /** Fades a picture's edges to black, so it can sit anywhere on black. */
 async function fadeEdges(png) {

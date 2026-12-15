@@ -3,6 +3,7 @@ import type { Expression } from "@/lib/hardpoint/commander/chatter";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { PrestigeId } from "@/lib/hardpoint/seasons/prestige";
 import type { ColourId } from "@/lib/hardpoint/tree/catalog";
+import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 
 /**
  * Every rendered picture's address (0.28.0). They are made by
@@ -31,17 +32,31 @@ export function faceArt(id: CommanderId, expression: Expression): string {
   return `${ROOT}/face-${id}-${expression}.webp`;
 }
 
+/** "-wreck", "-armed"...: the armoured Walker is the one with no suffix. */
+const suffix = (stage: WalkerStageId) =>
+  stage === "armoured" ? "" : `-${stage}`;
+
 /** The title's Walker and pilot, tall for a phone or wide. */
-export function titleArt(faction: FactionId, isWide: boolean): string {
-  return `${ROOT}/title-${isWide ? "wide-" : ""}${faction}.webp`;
+export function titleArt(
+  faction: FactionId,
+  isWide: boolean,
+  stage: WalkerStageId = "armoured"
+): string {
+  return `${ROOT}/title-${isWide ? "wide-" : ""}${faction}${suffix(stage)}.webp`;
 }
 
-/** One side of the matchup screen: its Walker dark, then lit. */
+/** The field where you find your Walker, its eye dark or lit. */
+export function fieldArt(isWide: boolean, isLit: boolean): string {
+  return `${ROOT}/field${isWide ? "-wide" : ""}-${isLit ? "on" : "off"}.webp`;
+}
+
+/** One Walker on black, dark or lit. Only yours has stages. */
 export function stageArt(
   who: CommanderId | `you-${FactionId}`,
-  isLit: boolean
+  isLit: boolean,
+  stage: WalkerStageId = "armoured"
 ): string {
-  return `${ROOT}/stage-${who}-${isLit ? "on" : "off"}.webp`;
+  return `${ROOT}/stage-${who}${suffix(stage)}-${isLit ? "on" : "off"}.webp`;
 }
 
 /** A pilot's running, standing and leaping frames, in one strip. */

@@ -10,6 +10,7 @@ import {
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
 import { WALKER_NAMES, YOUR_WALKER } from "@/lib/hardpoint/walker/names";
+import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { playSound } from "../audio/sound";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { useBoarding } from "../matchup/useBoarding";
@@ -22,6 +23,8 @@ interface CommanderEntranceProps {
   commander: Commander;
   /** Your faction: the light your Walker wears. */
   faction: FactionId;
+  /** How far your Walker is rebuilt. */
+  stage?: WalkerStageId;
   /** Your Walker's hull. */
   hull: number;
   /** What they say as they arrive (typed out). */
@@ -85,6 +88,7 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 export default function CommanderEntrance({
   commander,
   faction,
+  stage,
   hull,
   line,
   onDone,
@@ -93,7 +97,7 @@ export default function CommanderEntrance({
 }: CommanderEntranceProps) {
   const isBoss = commander.isBoss;
   const you = `you-${faction}` as const;
-  const isReady = useBoarding(commander.id, you);
+  const isReady = useBoarding(commander.id, you, stage);
   const typed = useTypewriter(line, undefined, isReady);
   const theirs = isBoss
     ? { text: "text-[#ff1f5a]", bar: "bg-[#ff1f5a]" }
@@ -143,6 +147,7 @@ export default function CommanderEntrance({
       <div className="absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]">
         <WalkerStage
           who={you}
+          stage={stage}
           isMirrored
           className="absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
         />
