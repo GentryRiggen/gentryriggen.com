@@ -1,5 +1,6 @@
 import { COLOURS, type ColourId } from "@/lib/hardpoint/tree/catalog";
 import FactionEmblem from "../faction/FactionEmblem";
+import { NEON_VAR } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 
 interface VictoryBannerProps {
@@ -10,53 +11,41 @@ interface VictoryBannerProps {
   className?: string;
 }
 
-/** Each banner's cloth, its fringe and its line, in its leader's voice. */
+/**
+ * Each banner's cut (a 100 by 100 box stretched over it), a second line
+ * inside it, and its words in its leader's voice.
+ */
 const BANNERS: Readonly<
   Partial<
-    Record<
-      ColourId,
-      {
-        cloth: string;
-        edge: string;
-        text: string;
-        /** Behind the words, where the cloth is busy. */
-        plate?: string;
-        motto: string;
-        by: string;
-      }
-    >
+    Record<ColourId, { cut: string; detail: string; motto: string; by: string }>
   >
 > = {
+  // A swallowtail.
   "brass-banner": {
-    cloth:
-      "bg-gradient-to-b from-[#7a2230] via-[#5a1621] to-[#3d0e16] [clip-path:polygon(0_0,100%_0,100%_100%,50%_82%,0_100%)]",
-    edge: "bg-[repeating-linear-gradient(90deg,#e8c872_0_3px,#8a6a24_3px_6px)]",
-    text: "text-[#f3e2ad]",
+    cut: "M0 0 H100 V100 L50 82 L0 100 Z",
+    detail: "M6 0 V91 M94 0 V91",
     motto: "As was always expected.",
     by: "Marshal Vane",
   },
+  // A flag with a checkered foot.
   "rattlers-banner": {
-    cloth:
-      "bg-[conic-gradient(#f5f5f4_25%,#111_0_50%,#f5f5f4_0_75%,#111_0)] bg-[size:20px_20px] [clip-path:polygon(0_0,100%_0,100%_86%,0_100%)]",
-    edge: "bg-[repeating-linear-gradient(135deg,#ea580c_0_6px,#120c09_6px_12px)]",
-    text: "text-[#ff8a5c]",
-    plate: "rounded-[4px] bg-[#120c09]/90 px-2.5 py-1 ring-1 ring-[#ff4a0a]/70",
+    cut: "M0 0 H100 V100 H0 Z",
+    detail:
+      "M0 86 H100 M0 93 H100 M12.5 86 V93 M25 86 V100 M37.5 86 V93 M50 86 V100 M62.5 86 V93 M75 86 V100 M87.5 86 V93",
     motto: "LOUDER! AGAIN!",
     by: "Boss Rattle",
   },
+  // A pennant.
   "quiet-banner": {
-    cloth:
-      "bg-gradient-to-b from-[#26343a] to-[#0d1417] [clip-path:polygon(0_0,100%_0,100%_72%,50%_100%,0_72%)]",
-    edge: "bg-[#1dffb0]/70",
-    text: "text-[#d5ebe7]",
+    cut: "M0 0 H100 V72 L50 100 L0 72 Z",
+    detail: "M50 84 V100",
     motto: "Sorry. It's over.",
     by: "Wren",
   },
+  // A stamped form.
   "overwatch-banner": {
-    cloth:
-      "bg-gradient-to-b from-[#e6eef7] to-[#b9c6d4] [clip-path:polygon(0_0,100%_0,100%_100%,0_100%)]",
-    edge: "bg-[linear-gradient(90deg,#f59e0b_0_22%,#2f6fea_22%)]",
-    text: "text-[#0b1220]",
+    cut: "M0 0 H100 V100 H0 Z",
+    detail: "M0 88 H100 M22 88 V100",
     motto: "Predicted. Logged. Filed.",
     by: "Director Pell",
   },
@@ -65,7 +54,8 @@ const BANNERS: Readonly<
 /**
  * A victory flourish from the faction tree (0.17.0): your faction's
  * banner drops over the field when you win, with one line from your
- * leader. Decoration only: it never takes a tap.
+ * leader: black cloth with a neon edge (0.26.0). Decoration only: it
+ * never takes a tap.
  */
 export default function VictoryBanner({
   id,
@@ -80,40 +70,46 @@ export default function VictoryBanner({
       aria-hidden={isPreview}
       data-testid="hp-victory-banner"
       data-banner={id}
-      className={`pointer-events-none flex flex-col items-center ${isPreview ? "" : "hp-unfurl"} ${className}`}
+      className={`${NEON_VAR[faction]} pointer-events-none flex flex-col items-center ${isPreview ? "" : "hp-unfurl"} ${className}`}
     >
-      <span
-        aria-hidden="true"
-        className="block h-1.5 w-[112%] rounded-full bg-gradient-to-b from-[#9ca3af] to-[#374151] shadow-[0_2px_4px_rgba(0,0,0,.6)]"
-      />
+      <span aria-hidden="true" className="block h-px w-[116%] bg-white" />
       <div
-        className={`relative w-full ${isPreview ? "" : "hp-sway"} drop-shadow-[0_10px_18px_rgba(0,0,0,.6)]`}
+        className={`relative flex w-full flex-col items-center gap-2 ${
+          isPreview ? "px-2 pt-3 pb-9" : "px-4 pt-5 pb-12"
+        }`}
       >
-        <span aria-hidden="true" className={`block h-1.5 ${look.edge}`} />
-        <div
-          className={`flex flex-col items-center gap-1 px-3 pt-2 ${isPreview ? "pb-5" : "pb-8"} ${look.cloth}`}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full overflow-visible fill-black stroke-[var(--hp-neon)]"
         >
-          <FactionEmblem
-            faction={faction}
-            className={isPreview ? "size-6" : "size-10"}
+          <path
+            d={look.cut}
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
           />
-          {!isPreview && (
-            <span
-              className={`flex flex-col items-center gap-0.5 ${look.plate ?? ""}`}
+          <path
+            d={look.detail}
+            strokeWidth={1}
+            opacity={0.55}
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <FactionEmblem
+          faction={faction}
+          className={`relative ${isPreview ? "size-7" : "size-10"}`}
+        />
+        {!isPreview && (
+          <span className="relative flex flex-col items-center gap-1 text-center">
+            <p
+              className={`${DISPLAY} text-2xl leading-none font-bold text-white`}
             >
-              <p
-                className={`${DISPLAY} text-center text-lg leading-tight font-black ${look.text}`}
-              >
-                {look.motto}
-              </p>
-              <p
-                className={`${DISPLAY} text-[11px] font-bold opacity-75 ${look.text}`}
-              >
-                {look.by}
-              </p>
-            </span>
-          )}
-        </div>
+              {look.motto}
+            </p>
+            <p className="text-xs text-[#98a2b0]">{look.by}</p>
+          </span>
+        )}
       </div>
     </div>
   );

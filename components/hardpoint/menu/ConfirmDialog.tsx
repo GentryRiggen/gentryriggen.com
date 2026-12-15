@@ -5,6 +5,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import { BACKDROP, DANGER_BUTTON, HEADING, MUTED, SHEET } from "./look";
 
 interface ConfirmDialogProps {
   title: string;
@@ -30,24 +31,24 @@ export default function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="hp-confirm-title"
       aria-describedby="hp-confirm-body"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`${BACKDROP} items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="hp-rise w-full max-w-sm rounded-[4px] border border-[#b3123d] bg-[#08090c] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
-        <h2
-          id="hp-confirm-title"
-          className={`${DISPLAY} text-2xl font-black text-[#ff5c86]`}
-        >
+      <div className={`${SHEET} hp-rise w-full max-w-sm`}>
+        <h2 id="hp-confirm-title" className={`${HEADING} text-3xl`}>
           {title}
         </h2>
-        <p id="hp-confirm-body" className="mt-2 text-base text-[#eef2f7]/85">
+        <p
+          id="hp-confirm-body"
+          className={`mt-3 text-base leading-relaxed ${MUTED}`}
+        >
           {body}
         </p>
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-6 flex flex-col gap-2">
           <button
             type="button"
             autoFocus
             onClick={onCancel}
-            className={`${GHOST_BUTTON} min-h-14 text-lg`}
+            className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 text-2xl`}
           >
             {cancelLabel}
           </button>
@@ -55,7 +56,7 @@ export default function ConfirmDialog({
             type="button"
             data-testid="hp-confirm"
             onClick={onConfirm}
-            className={`${DISPLAY} min-h-12 touch-manipulation rounded-[4px] bg-[#5c0b20] text-base font-bold text-[#fecaca] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`}
+            className={`${DANGER_BUTTON} min-h-12 text-xl`}
           >
             {confirmLabel}
           </button>

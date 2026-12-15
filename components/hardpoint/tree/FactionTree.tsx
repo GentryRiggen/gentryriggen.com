@@ -25,20 +25,23 @@ import {
   costOf,
 } from "@/lib/hardpoint/tree/tree";
 import CardFace from "../battle/CardFace";
-import MechArt from "../battle/MechArt";
 import MechCard from "../battle/MechCard";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import LockIcon from "../deck/LockIcon";
-import FactionEmblem from "../faction/FactionEmblem";
-import { factionCard, factionStyle } from "../faction/factionStyle";
+import { NEON_VAR } from "../faction/factionStyle";
+import FactionName from "../menu/FactionName";
+import { HEADING, MUTED } from "../menu/look";
+import PictureCard from "../menu/PictureCard";
 import { SECTION_TITLE } from "../menu/DeckPicker";
 import ScreenHeader from "../menu/ScreenHeader";
 import RankBadge from "../ranked/RankBadge";
-import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
+import { wornPaint } from "../seasons/prestigeLooks";
+import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 import ArsenalBranch from "./ArsenalBranch";
 import BuyDialog from "./BuyDialog";
 import ClearanceBranch, { capsLine } from "./ClearanceBranch";
 import { COLOUR_VARS, colourClass } from "./looks";
+import ItemTile, { WearButton } from "./ItemTile";
+import PaintArt from "./PaintArt";
 import Price from "./Price";
 import ScrapIcon from "./ScrapIcon";
 import VictoryBanner from "./VictoryBanner";
@@ -69,21 +72,6 @@ const SHOWCASE: Readonly<Record<FactionId, UnitId>> = {
   overwatch: "spotter",
 };
 
-/** Each faction's garage: its colour washed over steel plate. */
-const GARAGE: Readonly<Record<FactionId, string>> = {
-  brass: "bg-black",
-  rattlers: "bg-black",
-  quiet: "bg-black",
-  overwatch: "bg-black",
-};
-
-/** Diamond tread plate, faint, over the garage. */
-const TREAD =
-  "bg-[repeating-linear-gradient(45deg,transparent_0_10px,rgba(255,255,255,.025)_10px_11px),repeating-linear-gradient(-45deg,transparent_0_10px,rgba(255,255,255,.025)_10px_11px)]";
-
-const BAY =
-  "relative overflow-hidden rounded-[4px] border border-[#262b33] bg-[#08090c]/90 shadow-[0_10px_30px_rgba(0,0,0,.45)]";
-
 interface ColourPreviewProps {
   item: ColourItem;
 }
@@ -92,19 +80,38 @@ interface ColourPreviewProps {
 function ColourPreview({ item }: ColourPreviewProps) {
   const unit = SHOWCASE[item.faction];
   if (item.kind === "banner") {
-    return <VictoryBanner id={item.id} isPreview className="w-16 pt-1" />;
+    return <VictoryBanner id={item.id} isPreview className="w-16" />;
   }
   if (item.kind === "trim") {
     return (
-      <span className={`block h-24 w-16 ${COLOUR_VARS[item.id] ?? ""}`}>
+      <span
+        className={`block aspect-[3/4] h-[86%] w-auto ${COLOUR_VARS[item.id] ?? ""}`}
+      >
         <MechCard unit={unit} size="hand" owner={null} />
       </span>
     );
   }
+  return <PaintArt unit={unit} paint={item.id} className="h-full w-full" />;
+}
+
+/** A branch of the tree: its name, one line on it, then what it sells. */
+function Branch({
+  title,
+  line,
+  children,
+}: {
+  title: string;
+  line?: string;
+  children: ReactNode;
+}) {
   return (
-    <span className={`block w-24 ${COLOUR_VARS[item.id] ?? ""}`}>
-      <MechArt unit={unit} className="block w-full" />
-    </span>
+    <section className="flex flex-col gap-4 border-t border-[#262b33] pt-6">
+      <div className="flex flex-col gap-1">
+        <h2 className={SECTION_TITLE}>{title}</h2>
+        {line && <p className={`text-sm ${MUTED}`}>{line}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -129,7 +136,6 @@ export default function FactionTree({
   const [pending, setPending] = useState<TreeItemId | null>(null);
   const tree = trees[faction];
   const def = FACTIONS[faction];
-  const tone = factionStyle(faction);
   const leader = leaderOf(faction);
   const ladder = career.ladders[faction];
   const hasShop = hasWorkshop(career, faction);
@@ -159,19 +165,15 @@ export default function FactionTree({
     <main
       data-testid="hp-tree"
       data-faction={faction}
-      className={`flex h-full w-full justify-center overflow-y-auto ${GARAGE[faction]} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`${NEON_VAR[faction]} flex h-full w-full justify-center overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 ${TREAD}`}
-      />
-      <div className="relative flex h-fit w-full max-w-md flex-col gap-4 pb-4 sm:max-w-xl md:max-w-3xl md:gap-5 lg:max-w-4xl">
+      <div className="flex h-fit w-full max-w-md flex-col gap-6 pb-6 sm:max-w-xl md:max-w-3xl lg:max-w-4xl">
         <ScreenHeader title="Faction tree" onBack={onBack}>
           <span
             data-testid="hp-tree-scrap"
             data-scrap={tree.scrap}
             aria-label={`${tree.scrap} ${def.short} Scrap`}
-            className={`${DISPLAY} flex min-h-11 shrink-0 items-center gap-1.5 rounded-[4px] border border-[#c99a3e]/60 bg-[#08090c]/90 px-2.5 text-xl font-black text-[#ffd400] tabular-nums`}
+            className={`${HEADING} flex min-h-11 shrink-0 items-center gap-2 text-4xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
           >
             <ScrapIcon className="size-6" />
             {tree.scrap}
@@ -182,11 +184,10 @@ export default function FactionTree({
           <div
             role="tablist"
             aria-label="Faction"
-            className="-mt-1 flex gap-2 overflow-x-auto"
+            className="-mt-3 flex overflow-x-auto border-b border-[#262b33]"
           >
             {career.unlocked.map((f) => {
               const isOn = f === faction;
-              const t = factionStyle(f);
               return (
                 <button
                   key={f}
@@ -195,15 +196,14 @@ export default function FactionTree({
                   aria-selected={isOn}
                   data-testid={`hp-tree-tab-${f}`}
                   onClick={() => onPickFaction(f)}
-                  className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-[4px] border px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
+                  className={`${NEON_VAR[f]} flex min-h-14 flex-1 shrink-0 touch-manipulation flex-col items-center justify-center gap-0.5 border-b-2 px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-inset ${
                     isOn
-                      ? `${t.chip} ring-2 ${t.ring}`
-                      : "border-[#262b33] bg-[#08090c]/80 text-[#eef2f7]/70"
+                      ? "border-[var(--hp-neon)]"
+                      : "border-transparent opacity-60"
                   }`}
                 >
-                  <FactionEmblem faction={f} className="size-4" />
-                  {FACTIONS[f].short}
-                  <span className="text-xs text-[#ffd400]/90 tabular-nums">
+                  <FactionName faction={f} />
+                  <span className={`text-xs tabular-nums ${MUTED}`}>
                     {trees[f].scrap}
                   </span>
                 </button>
@@ -213,177 +213,128 @@ export default function FactionTree({
         )}
 
         {/* An iPad sets the leader and your look side by side. */}
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-5">
-          {/* The leader, your rank, your Scrap. */}
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {/* The leader, your rank. */}
           <section
             data-testid="hp-tree-header"
-            className={`relative overflow-hidden rounded-[4px] border shadow-[0_14px_40px_rgba(0,0,0,.55)] ${tone.border}`}
+            className="overflow-hidden rounded-[4px] border border-[#262b33]"
           >
-            <div className={`absolute inset-0 ${tone.header}`} />
-            <span
-              aria-hidden="true"
-              className="absolute right-0 bottom-0 left-0 h-2 bg-[repeating-linear-gradient(135deg,#f59e0b_0_8px,#1a2028_8px_16px)] opacity-70"
-            />
-            <div className="relative flex items-stretch gap-3 p-3 pb-5">
-              <span
-                className={`relative h-32 w-24 shrink-0 overflow-hidden rounded-[4px] ring-2 md:h-40 md:w-32 ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
-              >
-                <Portrait id={leader.id} className={PORTRAIT_FILL} />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <p
-                  className={`${DISPLAY} flex items-center gap-1.5 text-sm font-bold ${tone.text}`}
+            <PictureCard
+              who={leader.id}
+              shows="face"
+              className="flex min-h-60 flex-col md:min-h-72"
+            >
+              <div className="flex max-w-[60%] flex-1 flex-col gap-1.5 p-4 md:p-5">
+                <FactionName faction={faction} isFull />
+                <blockquote
+                  data-testid="hp-tree-line"
+                  className={`${HEADING} text-2xl [text-shadow:0_0_10px_#000] md:text-3xl`}
                 >
-                  <FactionEmblem faction={faction} className="size-4" />
-                  {def.name}
-                </p>
-                <figure className="relative rounded-[4px] border border-white/10 bg-[#000000]/70 px-2.5 py-1.5">
-                  <blockquote
-                    data-testid="hp-tree-line"
-                    className={`${DISPLAY} text-sm leading-snug font-semibold text-[#eef2f7]`}
-                  >
-                    &ldquo;
-                    {hasShop
-                      ? TREE_LINES[faction].open
-                      : TREE_LINES[faction].closed}
-                    &rdquo;
-                  </blockquote>
-                  <figcaption className="mt-0.5 text-[11px] text-[#eef2f7]/55">
-                    {leader.name}
-                  </figcaption>
-                </figure>
-                <div className="mt-auto flex items-center gap-2">
-                  <RankBadge rank={ladder.rank} className="size-10 shrink-0" />
-                  <span className="flex min-w-0 flex-col leading-tight">
+                  &ldquo;
+                  {hasShop
+                    ? TREE_LINES[faction].open
+                    : TREE_LINES[faction].closed}
+                  &rdquo;
+                </blockquote>
+                <p className={`text-sm ${MUTED}`}>{leader.name}</p>
+                <div className="mt-auto flex items-center gap-3 pt-3">
+                  <RankBadge rank={ladder.rank} className="size-12 shrink-0" />
+                  <span className="flex min-w-0 flex-col gap-1">
                     <span
                       data-testid="hp-tree-rank"
-                      className={`${DISPLAY} truncate text-lg font-black text-[#ffd400]`}
+                      className={`${HEADING} truncate text-2xl`}
                     >
                       {rankName(ladder.rank)}
                     </span>
-                    <span className="text-xs text-[#eef2f7]/60">
+                    <span className="text-xs text-[#c3cad4]">
                       {ownedCount} of {colours.length} Colours
                     </span>
                   </span>
                 </div>
               </div>
-            </div>
+            </PictureCard>
           </section>
 
-          {/* Your look on the stand: what your cards wear in battle. */}
+          {/* Your look on the stand: what your cards wear in battle. Its
+              edge is the trim. */}
           <section
             aria-label="Your look"
-            className={`${BAY} flex items-end justify-center gap-4 px-3 pt-4 pb-3`}
+            className={`relative min-h-56 overflow-hidden rounded-[4px] border-2 border-[var(--hp-trim,#262b33)] bg-black ${look ?? colourClass(tree.equipped)}`}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-6 top-0 h-full bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,236,190,.16),transparent_65%)]"
-            />
             <span
               data-testid="hp-tree-showcase"
               data-paint={tree.equipped.paint ?? "standard"}
               data-trim={tree.equipped.trim ?? "standard"}
-              className={`relative block h-40 w-28 md:h-48 md:w-36 ${look ?? colourClass(tree.equipped)}`}
+              className="absolute inset-0 block"
             >
-              <MechCard unit={SHOWCASE[faction]} size="large" owner={null} />
+              <PaintArt
+                unit={SHOWCASE[faction]}
+                paint={wornPaint(tree.equipped, look)}
+                className="h-full w-full"
+              />
             </span>
             {tree.equipped.banner && (
               <VictoryBanner
                 id={tree.equipped.banner}
                 isPreview
-                className="relative w-20 self-start"
+                className="absolute top-4 right-5 w-14"
               />
             )}
-            <p className="relative max-w-[9rem] self-center text-xs leading-snug text-[#eef2f7]/60">
+            <p className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,#000_40%,transparent)] px-4 pt-10 pb-3 text-xs leading-snug text-[#c3cad4]">
               Your {def.short} cards wear this in battle. Theirs never do.
             </p>
           </section>
         </div>
 
         {/* Workshop */}
-        <section className="flex flex-col gap-2">
-          <h2 className={SECTION_TITLE}>Workshop</h2>
-          <div
-            data-testid="hp-tree-workshop"
-            data-owned={hasShop}
-            className={`${BAY} flex items-center gap-3 p-3`}
-          >
-            <span
-              className={`flex size-12 shrink-0 items-center justify-center rounded-[4px] border ${tone.chip}`}
-            >
-              <WrenchIcon />
+        <section
+          data-testid="hp-tree-workshop"
+          data-owned={hasShop}
+          className="flex items-center gap-4"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <h2 className={SECTION_TITLE}>Workshop</h2>
+            <span className={`text-sm leading-snug ${MUTED}`}>
+              Build and edit your own {def.short} decks in your three deck
+              slots.
             </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span
-                className={`${DISPLAY} text-lg leading-tight font-bold text-[#eef2f7]`}
-              >
-                Workshop
-              </span>
-              <span className="text-sm leading-snug text-[#eef2f7]/70">
-                Build and edit your own {def.short} decks in your three deck
-                slots.
-              </span>
+          </span>
+          {hasShop ? (
+            <span className="shrink-0 text-sm text-[var(--hp-neon,#ffd400)]">
+              ✓ Built
             </span>
-            {hasShop ? (
-              <span
-                className={`${DISPLAY} shrink-0 text-sm font-bold text-[#1dffb0]`}
-              >
-                ✓ Built
-              </span>
-            ) : (
-              <Price
-                cost={WORKSHOP_COST}
-                isBlocked={workshopBlock !== null}
-                label={`Buy the Workshop for ${WORKSHOP_COST} Scrap`}
-                onBuy={() => setPending("workshop")}
-                testId="hp-tree-buy-workshop"
-              />
-            )}
-          </div>
+          ) : (
+            <Price
+              cost={WORKSHOP_COST}
+              isBlocked={workshopBlock !== null}
+              label={`Buy the Workshop for ${WORKSHOP_COST} Scrap`}
+              onBuy={() => setPending("workshop")}
+              testId="hp-tree-buy-workshop"
+            />
+          )}
         </section>
 
-        {/* Clearance */}
-        <section className="flex flex-col gap-2">
-          <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
-            Clearance
-            <span className="text-xs font-semibold tracking-normal normal-case text-[#eef2f7]/50">
-              Your deck rank: more heavy cards
-            </span>
-          </h2>
+        <Branch title="Clearance" line="Your deck rank: more heavy cards">
           <ClearanceBranch
             faction={faction}
             career={career}
             trees={trees}
             onBuy={setPending}
           />
-        </section>
+        </Branch>
 
-        {/* Arsenal */}
-        <section className="flex flex-col gap-2">
-          <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
-            Arsenal
-            <span className="text-xs font-semibold tracking-normal normal-case text-[#eef2f7]/50">
-              Cards only {def.short} can carry
-            </span>
-          </h2>
+        <Branch title="Arsenal" line={`Cards only ${def.short} can carry`}>
           <ArsenalBranch
             faction={faction}
             career={career}
             trees={trees}
             onBuy={setPending}
           />
-        </section>
+        </Branch>
 
-        {/* Colours */}
-        <section className="flex flex-col gap-2">
-          <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
-            Colours
-            <span className="text-xs font-semibold tracking-normal normal-case text-[#eef2f7]/50">
-              Looks only, never power
-            </span>
-          </h2>
+        <Branch title="Colours" line="Looks only, never power">
           {!hasShop && (
-            <p className="flex items-center gap-1.5 text-sm text-[#eef2f7]/60">
+            <p className="flex items-center gap-1.5 text-sm">
               <LockIcon className="size-4" />
               The Workshop comes first.
             </p>
@@ -394,69 +345,41 @@ export default function FactionTree({
               const isWorn = tree.equipped[item.kind] === item.id;
               const block = buyBlock(career, trees, faction, item.id);
               return (
-                <li
+                <ItemTile
                   key={item.id}
-                  data-testid={`hp-colour-${item.id}`}
-                  data-owned={isOwned}
-                  data-worn={isWorn}
-                  className={`${BAY} flex flex-col gap-2 p-2.5 ${
-                    isWorn ? `ring-2 ${tone.ring}` : ""
-                  } ${!hasShop ? "opacity-55" : ""}`}
+                  testId={`hp-colour-${item.id}`}
+                  isOwned={isOwned}
+                  isWorn={isWorn}
+                  isDim={!hasShop}
+                  kind={item.kind}
+                  name={item.name}
+                  blurb={item.blurb}
+                  action={
+                    isOwned ? (
+                      <WearButton
+                        isWorn={isWorn}
+                        testId={`hp-wear-${item.id}`}
+                        onClick={() =>
+                          onEquip(faction, item.kind, isWorn ? null : item.id)
+                        }
+                      />
+                    ) : (
+                      <Price
+                        cost={costOf(item.id)}
+                        isBlocked={block !== null}
+                        label={`Buy ${item.name} for ${item.cost} Scrap`}
+                        onBuy={() => setPending(item.id)}
+                        testId={`hp-buy-${item.id}`}
+                      />
+                    )
+                  }
                 >
-                  <span
-                    className={`relative flex h-28 items-center justify-center overflow-hidden rounded-[4px] ${factionCard(faction).window}`}
-                  >
-                    <ColourPreview item={item} />
-                    <span
-                      className={`${DISPLAY} absolute top-1 left-1.5 text-[10px] font-bold text-[#eef2f7]/55`}
-                    >
-                      {item.kind}
-                    </span>
-                  </span>
-                  <span className="flex min-h-[3.25rem] flex-col">
-                    <span
-                      className={`${DISPLAY} text-base leading-tight font-bold text-[#eef2f7]`}
-                    >
-                      {item.name}
-                    </span>
-                    <span className="text-xs leading-snug text-[#eef2f7]/65">
-                      {item.blurb}
-                    </span>
-                  </span>
-                  {isOwned ? (
-                    <button
-                      type="button"
-                      data-testid={`hp-wear-${item.id}`}
-                      aria-pressed={isWorn}
-                      onClick={() =>
-                        onEquip(faction, item.kind, isWorn ? null : item.id)
-                      }
-                      className={`${DISPLAY} mt-auto min-h-11 touch-manipulation rounded-[4px] border text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
-                        isWorn
-                          ? "border-[#1dffb0]/70 bg-[#0f2418] text-[#1dffb0] active:bg-[#163322]"
-                          : "border-[#dfe6f2]/60 text-[#dfe6f2] active:bg-[#dfe6f2]/10"
-                      }`}
-                    >
-                      {isWorn ? "✓ Wearing" : "Wear"}
-                    </button>
-                  ) : (
-                    <span className="mt-auto flex">
-                      <span className="flex-1">
-                        <Price
-                          cost={costOf(item.id)}
-                          isBlocked={block !== null}
-                          label={`Buy ${item.name} for ${item.cost} Scrap`}
-                          onBuy={() => setPending(item.id)}
-                          testId={`hp-buy-${item.id}`}
-                        />
-                      </span>
-                    </span>
-                  )}
-                </li>
+                  <ColourPreview item={item} />
+                </ItemTile>
               );
             })}
           </ul>
-        </section>
+        </Branch>
 
         {prestigeRow}
       </div>
@@ -470,7 +393,7 @@ export default function FactionTree({
           factionShort={def.short}
           preview={
             isArsenalId(pending) ? (
-              <span className="mx-auto block aspect-[3/4] w-32">
+              <span className="block aspect-[3/4] w-40">
                 <CardFace unit={pending} size="large" owner={null} />
               </span>
             ) : undefined
@@ -483,17 +406,5 @@ export default function FactionTree({
         />
       )}
     </main>
-  );
-}
-
-/** A spanner over a bolt: the Workshop. */
-function WrenchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7">
-      <path
-        d="M14.5 3.5a5 5 0 0 0-4.8 6.4L3.6 16a2 2 0 1 0 2.8 2.8l6.1-6.1a5 5 0 0 0 6.4-4.8l-2.6 2.6-2.8-.4-.4-2.8z"
-        fill="currentColor"
-      />
-    </svg>
   );
 }

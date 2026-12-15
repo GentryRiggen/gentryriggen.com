@@ -13088,3 +13088,39 @@ button:focus-visible {
   }
 }
 /* ---- end of Make Everyone Smile (ms- prefix). Add other CSS after this line. ---- */
+
+/* Hardpoint menus (0.26, Blacklight): a picture fading up, a line of light
+   drawn once, and words landing without a wobble. Each plays once. */
+@keyframes hp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hp-light {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+@keyframes hp-land {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.hp-fade {
+  animation: hp-fade 0.6s ease-out both;
+}
+.hp-light {
+  animation: hp-light 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.hp-land {
+  animation: hp-land 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-fade,
+  .hp-light,
+  .hp-land {
+    animation: none;
+  }
+}

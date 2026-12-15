@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/hardpoint/path/path";
+import { MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
 import {
   AMBER_BUTTON,
@@ -47,7 +48,7 @@ export default function PathScreen({
       data-testid="hp-path"
       data-stretch={after.stretch}
       data-at={here?.id}
-      className={`relative flex h-full w-full flex-col items-center justify-center gap-6 overflow-x-hidden overflow-y-auto hp-big:gap-9 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`relative flex h-full w-full flex-col items-center justify-center gap-6 overflow-x-hidden overflow-y-auto hp-big:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Back" testId="hp-path-back" onClick={onBack} />
       <div className="mt-10 flex w-full flex-col items-center hp-big:mt-6">
@@ -55,10 +56,10 @@ export default function PathScreen({
       </div>
       <section
         aria-label="Your path"
-        className="relative w-full max-w-5xl border-y border-[#262b33]/70 bg-[#000000]/45 bg-[linear-gradient(rgba(125,211,252,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(125,211,252,.045)_1px,transparent_1px)] bg-[size:24px_24px] py-2 hp-big:rounded-[4px] hp-big:border-x hp-big:py-4"
+        className="relative -mx-4 w-[calc(100%+2rem)] max-w-6xl py-2 hp-big:py-4"
       >
         <p
-          className={`${DISPLAY} absolute top-2 left-3 text-[10px] font-bold text-[#dfe6f2]/50 hp-big:top-3 hp-big:left-5 hp-big:text-xs`}
+          className={`absolute top-2 left-4 text-xs hp-big:top-3 hp-big:left-5 hp-big:text-sm ${MUTED}`}
         >
           {after.stretch === "training" ? "Training" : "Ladder"}
         </p>
@@ -73,7 +74,7 @@ export default function PathScreen({
         type="button"
         data-testid="hp-path-next"
         onClick={onNext}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-xs shrink-0 text-xl font-bold hp-big:min-h-16 hp-big:max-w-md hp-big:text-2xl`}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-md shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:text-3xl`}
       >
         Next battle
       </button>

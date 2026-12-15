@@ -5,8 +5,8 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { ScrapGain } from "@/lib/hardpoint/ranked/finish";
-import { factionStyle } from "../faction/factionStyle";
-import { DISPLAY } from "../styles";
+import { NEON_VAR, factionStyle } from "../faction/factionStyle";
+import { HEADING } from "../menu/look";
 import ScrapIcon from "./ScrapIcon";
 
 interface ScrapTallyProps {
@@ -65,18 +65,18 @@ export default function ScrapTally({
       data-gained={gained}
       data-total={scrap.total}
       aria-label={`${gained} Scrap earned. ${FACTIONS[scrap.faction].short} Scrap: ${scrap.total}.`}
-      className={`flex w-full max-w-xs items-center gap-3 rounded-[4px] border bg-[#000000]/80 px-3 py-2 shadow-[0_10px_24px_rgba(0,0,0,.45)] ${tone.border}`}
+      className={`${NEON_VAR[scrap.faction]} flex w-full max-w-xs items-center gap-3 border-y border-[#262b33] py-2.5`}
     >
-      <span className="flex flex-col items-start gap-0.5">
-        <span
-          className={`${DISPLAY} hp-pop text-xl leading-none font-black text-[#ffd400] [animation-delay:400ms]`}
-        >
+      <span className="flex flex-col items-start gap-1">
+        <span className={`${HEADING} hp-land text-2xl [animation-delay:400ms]`}>
           +{scrap.base} Scrap
         </span>
         {scrap.bonus > 0 && promotedTo !== null && (
           <span
             data-testid="hp-scrap-bonus"
-            className={`${DISPLAY} hp-pop text-sm leading-none font-bold text-[#1dffb0] [animation-delay:550ms]`}
+            className={
+              "hp-land text-sm leading-none text-[#98a2b0] [animation-delay:550ms]"
+            }
           >
             +{scrap.bonus} for {rankName(promotedTo)}
           </span>
@@ -84,19 +84,17 @@ export default function ScrapTally({
       </span>
       <span
         key={isDone ? "done" : "counting"}
-        className={`ml-auto flex items-center gap-1.5 ${isDone && !isReduced ? "hp-scrap-land" : ""}`}
+        className={`ml-auto flex items-center gap-2 ${isDone && !isReduced ? "hp-scrap-land" : ""}`}
       >
-        <ScrapIcon className="size-7" />
-        <span className="flex flex-col items-end leading-none">
-          <span
-            data-testid="hp-scrap-total"
-            className={`${DISPLAY} text-3xl font-black text-[#ffd400] tabular-nums`}
-          >
-            {shown}
-          </span>
-          <span className={`text-[11px] font-semibold ${tone.text}`}>
-            {FACTIONS[scrap.faction].short}
-          </span>
+        <span className={`text-sm ${tone.text}`}>
+          {FACTIONS[scrap.faction].short}
+        </span>
+        <ScrapIcon className="size-6" />
+        <span
+          data-testid="hp-scrap-total"
+          className={`${HEADING} text-4xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
+        >
+          {shown}
         </span>
       </span>
     </div>

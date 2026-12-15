@@ -10,8 +10,9 @@ import {
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import type { Path, PathNode, PathNodeState } from "@/lib/hardpoint/path/path";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
+import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import FactionEmblem from "../faction/FactionEmblem";
+import { factionStyle } from "../faction/factionStyle";
 import { DISPLAY } from "../styles";
 import PathGlyph from "./PathGlyph";
 
@@ -103,7 +104,10 @@ function isSameAnchors(
   return true;
 }
 
-const SEGMENT_LIT = "bg-[#f2a93b] shadow-[0_0_6px_rgba(255,193,69,.3)]";
+/** The road you have walked: one thin light. The rest is a dark wire. */
+const SEGMENT_LIT =
+  "bg-[var(--hp-neon,#ffd400)] shadow-[0_0_8px_var(--hp-neon,#ffd400)]";
+const SEGMENT_DIM = "bg-[#3a414c]";
 /** Narrow columns for star slots (they have no name under them). */
 const COLUMN: Record<PathNode["kind"], string> = {
   star: "w-14 hp-big:w-20",
@@ -113,13 +117,10 @@ const COLUMN: Record<PathNode["kind"], string> = {
   landmark: "w-24 hp-big:w-32",
 };
 
-const SEGMENT_DIM =
-  "bg-[repeating-linear-gradient(90deg,#475569_0_6px,transparent_6px_11px)] opacity-70";
-
 const LABEL: Record<PathNodeState, string> = {
-  done: "text-[#eef2f7]/70",
-  current: "text-[#ffd400]",
-  ahead: "text-[#eef2f7]/35",
+  done: "text-[#c3cad4]",
+  current: "text-white",
+  ahead: "text-[#98a2b0]/70",
 };
 
 /** What a node is called to a screen reader. */
@@ -145,15 +146,13 @@ function NodeLabel({
       <span className="flex flex-col">
         <span
           aria-hidden="true"
-          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-[#ffd400]/80" : "bg-[#6b7480]/50"}`}
+          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-white/70" : "bg-[#3a414c]"}`}
         />
         <span
           data-testid={`hp-path-landmark-${node.unlock}`}
           data-state={state}
-          className={`${DISPLAY} max-w-[5.5rem] rounded-[4px] border px-1.5 py-0.5 text-center text-[10px] leading-tight font-bold transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:px-2 hp-big:py-1 hp-big:text-xs ${
-            state === "done"
-              ? "border-[#ffd400]/80 bg-[#ffd400]/10 text-[#ffd400]"
-              : "border-dashed border-[#6b7480]/60 bg-[#000000]/60 text-[#98a2b0]/60"
+          className={`max-w-[5.5rem] text-center text-xs leading-tight transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-sm ${
+            state === "done" ? "text-white" : "text-[#98a2b0]/80"
           }`}
         >
           {node.label}
@@ -163,7 +162,7 @@ function NodeLabel({
   }
   return (
     <span
-      className={`${DISPLAY} max-w-[5.5rem] pt-1 text-center text-[11px] leading-tight font-bold transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-sm ${LABEL[state]}`}
+      className={`${DISPLAY} max-w-[5.5rem] pt-1 text-center text-base leading-none font-semibold transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-xl ${LABEL[state]}`}
     >
       {node.label}
     </span>
@@ -335,7 +334,7 @@ export default function PathStrip({
             >
               {/* Above the line: the marker on its node, the foe on the
                   road out of it. */}
-              <div className="relative flex h-28 w-full items-end justify-center pb-1 hp-big:h-36">
+              <div className="relative flex h-28 w-full items-end justify-center hp-big:h-40">
                 {isMarker && (
                   <>
                     <span
@@ -347,13 +346,13 @@ export default function PathStrip({
                         isShaking ? "hp-shake [animation-delay:450ms]" : ""
                       }`}
                     >
-                      <span className="flex size-10 items-center justify-center rounded-[4px] border border-[#ffd400] bg-gradient-to-b from-[#1f2a35] to-[#000000] shadow-[0_6px_14px_rgba(0,0,0,.65)] hp-big:size-12">
+                      <span className="flex size-10 items-center justify-center rounded-[2px] border border-[var(--hp-neon,#ffd400)] bg-black hp-big:size-12">
                         <FactionEmblem
                           faction={after.faction}
                           className="size-6 hp-big:size-7"
                         />
                       </span>
-                      <span className="-mt-px h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-[#ffd400]" />
+                      <span className="h-2 w-px bg-[var(--hp-neon,#ffd400)]" />
                     </span>
                     {foe && (
                       <span
@@ -365,18 +364,20 @@ export default function PathStrip({
                       >
                         <span className="flex flex-col items-center leading-none">
                           <span
-                            className={`${DISPLAY} text-[9px] font-bold text-[#ff5c86] hp-big:text-[11px]`}
+                            className={
+                              "text-[11px] text-[#98a2b0] hp-big:text-xs"
+                            }
                           >
                             Next
                           </span>
                           <span
-                            className={`${DISPLAY} mt-0.5 w-24 text-center text-[11px] leading-tight font-bold text-[#eef2f7] hp-big:w-32 hp-big:text-sm`}
+                            className={`${DISPLAY} mt-1 w-24 text-center text-base leading-none font-semibold text-[#eef2f7] hp-big:w-32 hp-big:text-xl`}
                           >
                             {foe.name}
                           </span>
                         </span>
                         <span
-                          className={`relative h-12 w-11 overflow-hidden rounded-[4px] ring-2 ring-[#ff5c86]/60 shadow-[0_6px_14px_rgba(0,0,0,.6)] hp-big:h-16 hp-big:w-14 ${PORTRAIT_TILE[foe.id]}`}
+                          className={`relative h-14 w-11 overflow-hidden rounded-[2px] border bg-black hp-big:h-20 hp-big:w-16 ${factionStyle(foe.faction).border}`}
                         >
                           <Portrait id={foe.id} className={PORTRAIT_FILL} />
                         </span>
@@ -392,7 +393,7 @@ export default function PathStrip({
                 {i > 0 && (
                   <span
                     aria-hidden="true"
-                    className={`absolute top-1/2 left-0 h-1 w-1/2 -translate-y-1/2 transition-colors duration-300 hp-big:h-1.5 ${
+                    className={`absolute top-1/2 left-0 h-px w-1/2 -translate-y-1/2 transition-colors duration-300 hp-big:h-0.5 ${
                       i <= shownAt ? SEGMENT_LIT : SEGMENT_DIM
                     }`}
                   />
@@ -400,7 +401,7 @@ export default function PathStrip({
                 {!isLast && (
                   <span
                     aria-hidden="true"
-                    className={`absolute top-1/2 left-1/2 h-1 -translate-y-1/2 transition-colors duration-300 hp-big:h-1.5 ${
+                    className={`absolute top-1/2 left-1/2 h-px -translate-y-1/2 transition-colors duration-300 hp-big:h-0.5 ${
                       isMarker
                         ? "w-[calc(50%+2.5rem)] hp-big:w-[calc(50%+3rem)]"
                         : "w-1/2"

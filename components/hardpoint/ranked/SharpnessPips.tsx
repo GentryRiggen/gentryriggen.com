@@ -6,7 +6,7 @@ interface SharpnessPipsProps {
 
 const MAX_PIPS = 5;
 
-/** How sharp an opponent plays, as five small blades (filled up to `pips`). */
+/** How sharp an opponent plays, as five thin blades (lit up to `pips`). */
 export default function SharpnessPips({
   pips,
   className = "",
@@ -15,14 +15,14 @@ export default function SharpnessPips({
     <span
       role="img"
       aria-label={`Sharpness ${pips} of ${MAX_PIPS}`}
-      className={`inline-flex items-end gap-0.5 ${className}`}
+      className={`inline-flex items-end gap-1 ${className}`}
     >
       {Array.from({ length: MAX_PIPS }, (_, i) => (
         <span
           key={i}
-          className={`block w-1.5 -skew-x-12 rounded-[1px] ${
+          className={`block w-[3px] -skew-x-12 ${
             ["h-2", "h-2.5", "h-3", "h-3.5", "h-4"][i]
-          } ${i < pips ? "bg-[#ff5c86]" : "bg-[#262b33]"}`}
+          } ${i < pips ? "bg-[#ff1f5a]" : "bg-[#262b33]"}`}
         />
       ))}
     </span>

@@ -64,9 +64,8 @@ export function rankWords(outcome: CareerOutcome): RankWords {
 
 /** The headline's colour and size for each tone. */
 export const RANK_TITLE_TONE: Record<RankTone, string> = {
-  promoted:
-    "text-5xl text-[#ffd400] drop-shadow-[0_4px_0_#5c4d00] hp-big:text-7xl",
-  win: "text-4xl text-[#ffd400] drop-shadow-[0_3px_0_#5c4d00] hp-big:text-6xl",
-  loss: "text-4xl text-[#eef2f7]/90 hp-big:text-6xl",
-  demoted: "text-4xl text-[#98a2b0] hp-big:text-6xl",
+  promoted: "text-7xl text-[var(--hp-neon,#ffd400)] hp-big:text-[7rem]",
+  win: "text-6xl hp-big:text-8xl",
+  loss: "text-6xl hp-big:text-8xl",
+  demoted: "text-6xl hp-big:text-8xl",
 };

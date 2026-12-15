@@ -12,9 +12,9 @@ interface StarRowProps {
 }
 
 const STAR =
-  "M12 1.5 L15.1 8.3 L22.5 9 L16.9 14 L18.6 21.3 L12 17.4 L5.4 21.3 L7.1 14 L1.5 9 L8.9 8.3 Z";
+  "M12 2 L14.4 9.2 H22 L15.9 13.7 L18.2 21 L12 16.5 L5.8 21 L8.1 13.7 L2 9.2 H9.6 Z";
 
-/** One star: amber when held, an outline when not. */
+/** One star: lit in your faction's neon when held, a thin outline when not. */
 function Star({
   isFilled,
   className = "",
@@ -30,12 +30,12 @@ function Star({
     >
       <path
         d={STAR}
-        fill={isFilled ? "#ffd400" : "#000000"}
-        fillOpacity={isFilled ? 1 : 0.5}
-        stroke={isFilled ? "#5c4d00" : "#eef2f7"}
-        strokeOpacity={isFilled ? 1 : 0.35}
-        strokeWidth={1.5}
-        strokeLinejoin="round"
+        className={
+          isFilled
+            ? "fill-[var(--hp-neon,#ffd400)] stroke-[var(--hp-neon,#ffd400)]"
+            : "fill-black/50 stroke-[#6b7480]"
+        }
+        strokeWidth={1.4}
       />
     </svg>
   );
@@ -64,7 +64,7 @@ export default function StarRow({
       data-testid="hp-stars"
       data-filled={filled}
       className={`inline-flex items-center ${
-        size === "large" ? "gap-2" : "gap-0.5"
+        size === "large" ? "gap-2" : "gap-1"
       } ${className}`}
     >
       {Array.from({ length: total }, (_, i) => {
@@ -73,7 +73,7 @@ export default function StarRow({
         return (
           <span
             key={i}
-            className={`relative block ${size === "large" ? (total > 4 ? "size-10" : "size-12") : "size-5"}`}
+            className={`relative block ${size === "large" ? (total > 4 ? "size-10" : "size-12") : "size-[1.125rem]"}`}
           >
             {isNew ? (
               <>
