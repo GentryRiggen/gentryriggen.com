@@ -8,9 +8,16 @@ import {
   type Commander,
 } from "@/lib/hardpoint/commander/commanders";
 import { playSound } from "../audio/sound";
-import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
+import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
+import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
+import {
+  AMBER_BUTTON,
+  DISPLAY,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
 import { useTypewriter } from "./useTypewriter";
 
 interface CommanderDefeatProps {
@@ -29,8 +36,8 @@ const TALK_MS = GLITCH_MS + 600;
 const STAMP_MS = 300;
 
 /**
- * Their Walker is down: the portrait glitches to defeated, the last words
- * type out, then a DEFEATED stamp slams on. The first tap skips to the end,
+ * Their Walker is down: their face, the size of the screen, glitches to
+ * defeated, the last words type out, then their name and "defeated" land. The first tap skips to the end,
  * the next carries on. The Warlord's is the biggest. On an iPad (0.22.3)
  * the whole scene grows.
  */
@@ -86,71 +93,49 @@ export default function CommanderDefeat({
       data-testid="hp-defeat"
       data-boss={isBoss}
       onClick={handleTap}
-      className={`fixed inset-0 z-50 flex touch-manipulation flex-col items-center justify-center overflow-hidden bg-[#000000]/85 px-6 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex touch-manipulation justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
-      {/* safe-area-ok: decorative fire glow, nothing touchable */}
-      <div
-        aria-hidden="true"
-        className={`hp-flash pointer-events-none absolute inset-0 ${
-          isBoss
-            ? "bg-[radial-gradient(circle_at_50%_35%,rgba(255,193,69,.45),rgba(220,38,38,.25)_40%,transparent_70%)]"
-            : "bg-[radial-gradient(circle_at_50%_35%,rgba(255,193,69,.3),transparent_60%)]"
-        }`}
+      <FacePoster
+        who={commander.id}
+        expression={isFaceDown ? "defeated" : "angry"}
+        motion={isFaceDown ? "hp-glitch" : "hp-shake"}
       />
       <TopExit label="Back" testId="hp-defeat-back" onClick={onDone} />
-      <div className="relative flex w-full max-w-sm flex-col items-center gap-4 text-center hp-big:max-w-xl hp-big:gap-6">
-        <div
-          className={`relative overflow-hidden rounded-[4px] ring-1 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
-            isBoss
-              ? "size-44 ring-[#ff1f5a] hp-big:size-72"
-              : "size-36 ring-[#5c0b20] hp-big:size-64"
-          } ${PORTRAIT_TILE[commander.id]} ${isFaceDown ? "grayscale-[.35]" : ""}`}
-        >
-          <span
-            key={isFaceDown ? "down" : "up"}
-            className={`absolute inset-0 block ${isFaceDown ? "hp-glitch" : "hp-shake"}`}
-          >
-            <Portrait
-              id={commander.id}
-              expression={isFaceDown ? "defeated" : "angry"}
-              className={PORTRAIT_FILL}
-            />
-          </span>
-        </div>
+      <div className={POSTER_WORDS}>
         <p
           data-testid="hp-defeat-speech"
           aria-label={speech}
-          className={`${DISPLAY} relative min-h-[5.5rem] text-lg leading-snug font-bold whitespace-pre-line text-[#eef2f7] hp-big:min-h-[8rem] hp-big:text-2xl`}
+          className={`${HEADING} min-h-[5.5rem] text-2xl font-semibold whitespace-pre-line [text-shadow:0_0_12px_#000] hp-big:min-h-[8rem] hp-big:text-4xl`}
         >
           {typed.shown}
         </p>
         <div
-          className={`relative grid w-full place-items-center ${isBoss ? "min-h-[9.5rem] hp-big:min-h-[13rem]" : "min-h-[7rem] hp-big:min-h-[10rem]"}`}
+          className={
+            isBoss
+              ? "min-h-[10.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[8rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[18rem]"
+              : "min-h-[7.5rem] [@media(min-height:481px)_and_(max-height:700px)]:min-h-[6rem] [@media(max-height:480px)]:min-h-12 hp-big:min-h-[12.5rem]"
+          }
         >
           {isStamped && (
             <h2
               id="hp-defeat-stamp"
               data-testid="hp-defeat-stamp"
-              className={`${DISPLAY} hp-stamp -rotate-6 rounded-[4px] border-4 px-4 py-1 hp-big:rounded-[4px] hp-big:border-[6px] hp-big:px-6 hp-big:py-2 leading-none font-black ${
+              className={`${HEADING} hp-land leading-[.86] ${
                 isBoss
-                  ? "border-[#ffd400] text-[#ffd400] shadow-[0_0_40px_rgba(255,193,69,.45)]"
-                  : "border-[#ff1f5a] text-[#ff5c86]"
+                  ? "text-[5.5rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[4.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[10rem]"
+                  : "text-[4.25rem] [@media(min-height:481px)_and_(max-height:700px)]:text-[3.5rem] [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[7rem]"
               }`}
             >
-              <span
-                className={`block ${isBoss ? "text-6xl hp-big:text-8xl" : "text-5xl hp-big:text-7xl"}`}
-              >
-                {isBoss ? "WARLORD" : surnameOf(commander)}
-              </span>
-              <span
-                className={`block ${isBoss ? "text-4xl hp-big:text-6xl" : "text-3xl hp-big:text-5xl"}`}
-              >
+              <span className="block [@media(max-height:480px)]:inline">
+                {isBoss ? "Warlord" : surnameOf(commander)}
+              </span>{" "}
+              <span className="block text-[var(--hp-neon,#ffd400)] [@media(max-height:480px)]:inline">
                 defeated
               </span>
             </h2>
           )}
         </div>
-        <p className="text-sm text-[#eef2f7]/75 hp-big:text-lg">
+        <p className={`text-sm hp-big:text-lg ${MUTED}`}>
           {isBoss
             ? `The last fortress falls after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
             : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
@@ -163,7 +148,7 @@ export default function CommanderDefeat({
             event.stopPropagation();
             onDone();
           }}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-xl font-bold transition-opacity hp-big:min-h-16 hp-big:max-w-md hp-big:text-2xl ${
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:max-w-md hp-big:text-3xl ${
             isStamped ? "" : "pointer-events-none opacity-0"
           }`}
         >

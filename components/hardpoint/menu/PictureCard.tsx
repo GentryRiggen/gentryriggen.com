@@ -26,22 +26,27 @@ export default function PictureCard({
   return (
     <div className={`relative isolate overflow-hidden bg-black ${className}`}>
       {shows === "walker" ? (
-        <Picture
-          src={stageArt(who, true)}
-          width={1040}
-          height={1120}
-          className="absolute top-0 right-[-21%] -z-10 h-[140%] w-auto max-w-none md:h-[125%]"
-        />
+        <>
+          <Picture
+            src={stageArt(who, true)}
+            width={1040}
+            height={1120}
+            className="absolute top-0 right-[-21%] -z-10 h-[140%] w-auto max-w-none md:h-[125%]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,#000_22%,rgba(0,0,0,.5)_44%,transparent_64%)]"
+          />
+        </>
       ) : (
-        <Portrait
-          id={who}
-          className="absolute top-0 right-0 -z-10 h-full w-auto max-w-none"
-        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 aspect-[4/5]"
+        >
+          <Portrait id={who} className="h-full w-full" />
+          <span className="absolute inset-0 bg-[linear-gradient(to_right,#000,rgba(0,0,0,.6)_25%,transparent_50%)]" />
+        </span>
       )}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,#000_22%,rgba(0,0,0,.5)_44%,transparent_64%)]"
-      />
       {children}
     </div>
   );

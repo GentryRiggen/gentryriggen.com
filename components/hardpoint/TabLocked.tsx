@@ -1,11 +1,11 @@
 import {
   AMBER_BUTTON,
   DISPLAY,
-  PANEL,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
 } from "./styles";
+import { HEADING, MUTED } from "./menu/look";
 
 interface TabLockedProps {
   onPlayHere: () => void;
@@ -19,22 +19,11 @@ export default function TabLocked({ onPlayHere }: TabLockedProps) {
       data-testid="hp-tab-locked"
       className={`flex h-full flex-col items-center justify-center px-4 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div
-        className={`${PANEL} hp-pop flex w-full max-w-md flex-col items-center gap-5 p-7 text-center`}
-      >
-        <span
-          aria-hidden="true"
-          className="grid h-16 w-24 grid-cols-2 gap-2 rounded-[4px] border border-[#dfe6f2]/50 p-2"
-        >
-          <span className="rounded-[4px] border border-dashed border-[#dfe6f2]/60" />
-          <span className="rounded-[4px] bg-[#ffd400]" />
-        </span>
-        <h1
-          className={`${DISPLAY} text-3xl leading-tight font-bold text-[#ffd400]`}
-        >
+      <div className="hp-land flex w-full max-w-md flex-col gap-4">
+        <h1 className={`${HEADING} text-5xl md:text-6xl`}>
           Hardpoint is open in another tab
         </h1>
-        <p className="text-lg font-semibold text-[#eef2f7]/85">
+        <p className={`text-base leading-relaxed ${MUTED}`}>
           Only one tab can command your Walker at a time, so your battle never
           gets mixed up.
         </p>
@@ -42,7 +31,7 @@ export default function TabLocked({ onPlayHere }: TabLockedProps) {
           type="button"
           data-testid="hp-play-here"
           onClick={onPlayHere}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 px-10 text-xl font-bold`}
+          className={`${AMBER_BUTTON} ${DISPLAY} mt-4 min-h-14 w-full text-[1.75rem] font-semibold`}
         >
           Play here
         </button>

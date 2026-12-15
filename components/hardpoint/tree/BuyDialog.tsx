@@ -1,4 +1,11 @@
-import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
+import {
+  AMBER_BUTTON,
+  DISPLAY,
+  GHOST_BUTTON,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
 import { BACKDROP, HEADING, MUTED, SHEET } from "../menu/look";
 import ScrapIcon from "./ScrapIcon";
 
@@ -34,7 +41,7 @@ export default function BuyDialog({
       aria-labelledby="hp-buy-title"
       aria-describedby="hp-buy-body"
       data-testid="hp-buy-dialog"
-      className={`${BACKDROP} items-center px-6 ${SAFE_INSETS}`}
+      className={`${BACKDROP} items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div
         className={`${SHEET} hp-rise max-h-full w-full max-w-sm overflow-y-auto`}

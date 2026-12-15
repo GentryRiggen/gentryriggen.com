@@ -23,10 +23,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
       <div className="mx-auto flex max-w-md flex-col gap-2 py-3">
         <div className="grid grid-cols-5 gap-1.5 pl-[4.5rem]">
           {EXPRESSIONS.map((e) => (
-            <span
-              key={e}
-              className={`${DISPLAY} text-center text-[10px] font-bold text-[#dfe6f2]`}
-            >
+            <span key={e} className={"text-center text-xs text-[#98a2b0]"}>
               {e}
             </span>
           ))}
@@ -34,7 +31,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
         {OPPONENTS.map((c) => (
           <div key={c.id} className="flex items-center gap-1.5">
             <span
-              className={`${DISPLAY} w-[4.2rem] shrink-0 text-xs leading-tight font-bold text-[#eef2f7]`}
+              className={`${DISPLAY} w-[4.2rem] shrink-0 text-lg leading-none font-semibold text-[#eef2f7]`}
             >
               {c.name}
             </span>
@@ -42,7 +39,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
               {EXPRESSIONS.map((e) => (
                 <span
                   key={e}
-                  className={`block aspect-square overflow-hidden rounded-[4px] ring-2 ring-[#262b33] ${PORTRAIT_TILE[c.id]}`}
+                  className={`block aspect-[4/5] overflow-hidden rounded-[2px] ${PORTRAIT_TILE[c.id]}`}
                 >
                   <Portrait id={c.id} expression={e} className="size-full" />
                 </span>
@@ -54,7 +51,7 @@ export default function PortraitGallery({ onClose }: PortraitGalleryProps) {
           {OPPONENTS.map((c) => (
             <span
               key={c.id}
-              className={`block aspect-square overflow-hidden rounded-[4px] ring-2 ring-[#ffd400] ${PORTRAIT_TILE[c.id]}`}
+              className={`block aspect-[4/5] overflow-hidden rounded-[4px] border border-[#262b33] ${PORTRAIT_TILE[c.id]}`}
             >
               <Portrait id={c.id} className="size-full" />
             </span>

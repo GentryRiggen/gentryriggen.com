@@ -10,7 +10,7 @@ import { STARTER_BY_FACTION } from "@/lib/hardpoint/deck/presets";
 import { factionGuides } from "@/lib/hardpoint/guide";
 import CardBack from "../battle/CardBack";
 import CardFace from "../battle/CardFace";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
+import Portrait from "../commander/Portrait";
 import { useTypewriter } from "../commander/useTypewriter";
 import TopExit from "../menu/TopExit";
 import {
@@ -20,25 +20,21 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
-import FactionEmblem from "./FactionEmblem";
-import { factionStyle } from "./factionStyle";
+import { FOCUS, HEADING, MUTED } from "../menu/look";
+import { NEON_VAR, factionStyle } from "./factionStyle";
 
 interface FactionPickProps {
   onPick: (faction: FactionId) => void;
 }
 
-/** Each leader bobs on its own beat, so the row never moves as one. */
-const BOB_DELAY = [
-  "[animation-delay:0s]",
-  "[animation-delay:-1.3s]",
-  "[animation-delay:-2.6s]",
-  "[animation-delay:-3.9s]",
-];
-
 /** A faction's own cards, cheapest first, as the pick shows them. */
 function ownCards(faction: FactionId): readonly CardId[] {
   return factionGuides().find((g) => g.id === faction)?.cards ?? [];
 }
+
+/** A tall, narrow cut that keeps the mask in the middle. */
+const PORTRAIT_FACE =
+  "absolute inset-x-0 top-0 h-[92%] w-full object-cover object-center";
 
 interface PitchProps {
   faction: FactionId;
@@ -58,59 +54,50 @@ function Pitch({ faction }: PitchProps) {
       data-testid="hp-pick-pitch"
       data-faction={faction}
       aria-live="polite"
-      className={`hp-rise flex flex-col overflow-hidden rounded-[4px] border bg-[#000000]/85 shadow-[0_12px_32px_rgba(0,0,0,.55)] ${tone.border}`}
+      className="hp-land flex flex-col gap-4"
     >
-      <p
-        className={`${DISPLAY} flex items-center gap-2 px-3 py-2 text-lg font-black ${tone.header} ${tone.text}`}
-      >
-        <FactionEmblem faction={faction} className="size-5" />
-        {info.name}
-        <span className="ml-auto text-xs font-bold normal-case opacity-80">
-          {info.identity}
-        </span>
-      </p>
-      <div className="flex flex-col gap-3 p-3">
-        <div className="relative rounded-[4px] border border-[#ff5c86] bg-[#eef2f7] px-3 py-2 text-[#08090c] shadow-[0_8px_20px_rgba(0,0,0,.45)]">
-          <p className={`${DISPLAY} text-xs font-bold text-[#991b1b]`}>
-            {leader.name}
-          </p>
-          <p
-            data-testid="hp-pick-line"
-            aria-label={line}
-            className={`${DISPLAY} min-h-[2.75rem] text-base leading-snug font-bold`}
-          >
-            {typed.shown}
-          </p>
-        </div>
-        <p className="text-sm leading-snug text-[#eef2f7]/90">
-          <span className={`${DISPLAY} font-bold ${tone.text}`}>
-            {info.traitName}:
-          </span>{" "}
-          {info.traitRule}
+      <div className="flex flex-col gap-1">
+        <h2 className={`${HEADING} text-5xl md:text-6xl`}>
+          <span className={tone.text}>{info.name}</span>
+        </h2>
+        <p className={`text-sm ${MUTED}`}>{info.identity}</p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <p
+          data-testid="hp-pick-line"
+          aria-label={line}
+          className={`${HEADING} min-h-[3rem] text-2xl font-semibold`}
+        >
+          {typed.shown}
         </p>
-        <div className="flex items-end gap-3">
-          <span className="relative block aspect-[3/4] w-16 shrink-0">
-            <CardBack cost={3} faction={faction} owner={null} />
+        <p className={`text-sm ${MUTED}`}>{leader.name}</p>
+      </div>
+      <p className="border-t border-[#262b33] pt-4 text-sm leading-relaxed">
+        <span className={`font-semibold ${tone.text}`}>{info.traitName}:</span>{" "}
+        {info.traitRule}
+      </p>
+      <div className="flex items-center gap-3">
+        <span className="relative block aspect-[3/4] w-20 shrink-0">
+          <CardBack cost={3} faction={faction} owner={null} />
+        </span>
+        {showcase && (
+          <span className="relative block aspect-[3/4] w-20 shrink-0">
+            <CardFace unit={showcase} size="hand" owner={null} />
           </span>
-          {showcase && (
-            <span className="relative block aspect-[3/4] w-16 shrink-0">
-              <CardFace unit={showcase} size="hand" owner={null} />
-            </span>
-          )}
-          <p className="min-w-0 flex-1 text-xs leading-snug text-[#eef2f7]/70">
-            <span className="font-semibold text-[#eef2f7]/85">
-              Starter deck: {STARTER_BY_FACTION[faction].name}.
-            </span>{" "}
-            Its own cards: {own.map((id) => cardDef(id).name).join(", ")}.
-          </p>
-        </div>
+        )}
+        <p className={`min-w-0 flex-1 text-xs leading-relaxed ${MUTED}`}>
+          <span className="text-[#eef2f7]">
+            Starter deck: {STARTER_BY_FACTION[faction].name}.
+          </span>{" "}
+          Its own cards: {own.map((id) => cardDef(id).name).join(", ")}.
+        </p>
       </div>
     </section>
   );
 }
 
 /**
- * First launch (0.15.0): the four leaders bob in a row. Picking one shows
+ * First launch (0.15.0): the four leaders stand in a row. Picking one shows
  * their pitch, their trait and their faction's look; the button makes it
  * yours. The other factions join later, as you climb. Nothing glows to
  * steer the choice.
@@ -124,15 +111,12 @@ export default function FactionPick({ onPick }: FactionPickProps) {
     >
       {/* No faction yet, so nowhere in the game to go back to: home. */}
       <TopExit label="Home" testId="hp-pick-home" href="/" />
-      <div className="flex w-full max-w-md flex-col gap-4 sm:max-w-xl">
-        <header className="hp-rise flex flex-col items-center gap-1 pt-14 text-center">
-          <p className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/55`}>
-            Hardpoint
-          </p>
-          <h1 className={`${DISPLAY} text-4xl font-black text-[#ffd400]`}>
+      <div className="flex h-fit min-h-full w-full max-w-md flex-col gap-5 sm:max-w-xl">
+        <header className="flex flex-col gap-2 pt-14">
+          <h1 className={`${HEADING} text-5xl md:text-7xl`}>
             Choose your faction
           </h1>
-          <p className="max-w-xs text-sm text-[#eef2f7]/70">
+          <p className={`max-w-prose text-sm leading-relaxed ${MUTED}`}>
             You fight for one to start. The others join you as you climb the
             ranks.
           </p>
@@ -140,9 +124,9 @@ export default function FactionPick({ onPick }: FactionPickProps) {
         <div
           role="radiogroup"
           aria-label="Factions"
-          className="grid grid-cols-4 gap-2"
+          className="grid grid-cols-4 gap-1.5 md:gap-3"
         >
-          {FACTION_IDS.map((f, i) => {
+          {FACTION_IDS.map((f) => {
             const leader = leaderOf(f);
             const tone = factionStyle(f);
             const isPicked = f === picked;
@@ -155,25 +139,17 @@ export default function FactionPick({ onPick }: FactionPickProps) {
                 aria-label={`${leader.name}, ${FACTIONS[f].name}`}
                 data-testid={`hp-pick-${f}`}
                 onClick={() => setPicked(f)}
-                className={`flex min-w-0 touch-manipulation flex-col items-center gap-1.5 rounded-[4px] p-1 transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
-                  picked && !isPicked ? "opacity-55" : ""
-                }`}
+                className={`${NEON_VAR[f]} ${FOCUS} relative aspect-[9/20] min-w-0 touch-manipulation overflow-hidden rounded-[4px] border bg-black transition-opacity min-[700px]:aspect-[3/4] ${
+                  isPicked ? "border-[var(--hp-neon)]" : "border-[#262b33]"
+                } ${picked && !isPicked ? "opacity-50" : ""}`}
               >
-                <span className={`hp-bob block w-full ${BOB_DELAY[i]}`}>
-                  <span
-                    className={`relative block aspect-[4/5] w-full overflow-hidden rounded-[4px] ring-2 shadow-[0_10px_24px_rgba(0,0,0,.55)] ${PORTRAIT_TILE[leader.id]} ${
-                      isPicked ? `${tone.ring} ring-1` : "ring-[#262b33]"
-                    }`}
-                  >
-                    <Portrait
-                      id={leader.id}
-                      expression={isPicked ? "gloat" : "smug"}
-                      className={PORTRAIT_FILL}
-                    />
-                  </span>
-                </span>
+                <Portrait
+                  id={leader.id}
+                  expression={isPicked ? "gloat" : "smug"}
+                  className={PORTRAIT_FACE}
+                />
                 <span
-                  className={`${DISPLAY} max-w-full text-[10px] leading-tight font-bold tracking-tighter whitespace-nowrap min-[400px]:text-xs min-[400px]:tracking-tight ${tone.text}`}
+                  className={`absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,#000_35%,transparent)] pt-10 pb-2.5 text-center ${DISPLAY} text-lg leading-none font-semibold whitespace-nowrap min-[700px]:text-2xl ${tone.text}`}
                 >
                   {FACTIONS[f].short}
                 </span>
@@ -184,7 +160,7 @@ export default function FactionPick({ onPick }: FactionPickProps) {
         {picked ? (
           <Pitch key={picked} faction={picked} />
         ) : (
-          <p className="text-center text-sm text-[#eef2f7]/55">
+          <p className="text-sm text-[#98a2b0]">
             Each leader has a pitch. Hear them out.
           </p>
         )}
@@ -193,7 +169,7 @@ export default function FactionPick({ onPick }: FactionPickProps) {
           data-testid="hp-pick-confirm"
           disabled={!picked}
           onClick={() => picked && onPick(picked)}
-          className={`${AMBER_BUTTON} ${DISPLAY} mt-auto min-h-14 shrink-0 text-xl font-black disabled:opacity-40`}
+          className={`${picked ? NEON_VAR[picked] : ""} ${AMBER_BUTTON} ${DISPLAY} mt-auto min-h-14 shrink-0 text-[1.75rem] font-semibold disabled:opacity-40`}
         >
           {picked ? `Fight for ${FACTIONS[picked].short}` : "Pick a faction"}
         </button>

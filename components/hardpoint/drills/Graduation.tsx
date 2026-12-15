@@ -6,7 +6,7 @@ import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { DRILL_LINES } from "@/lib/hardpoint/drills/leaderLines";
 import { RANK, rankName } from "@/lib/hardpoint/ranked/ranks";
 import { playSound } from "../audio/sound";
-import FactionBadge from "../faction/FactionBadge";
+import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
 import RankBadge from "../ranked/RankBadge";
 import {
@@ -26,8 +26,8 @@ interface GraduationProps {
 }
 
 /**
- * Graduation won (0.18.0): the Recruit badge, stamped, and your leader's
- * welcome. The button goes to the ladder.
+ * Graduation won (0.18.0): the Recruit badge, a line of light, and your
+ * leader's welcome. The button goes to the ladder.
  */
 export default function Graduation({
   faction,
@@ -41,36 +41,34 @@ export default function Graduation({
   return (
     <main
       data-testid="hp-graduated"
-      className={`relative flex h-full w-full flex-col items-center justify-center gap-5 overflow-hidden px-6 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`relative flex h-full w-full flex-col items-center gap-6 overflow-x-hidden overflow-y-auto px-6 before:mt-auto after:mb-auto [@media(max-height:480px)]:gap-3 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Close" testId="hp-graduated-close" onClick={onDone} />
-      <p className={`${DISPLAY} text-sm font-bold text-[#eef2f7]/60`}>
-        Proving Grounds
-      </p>
-      <FactionBadge faction={faction} isFull />
-      <div className="relative flex size-44 items-center justify-center">
-        <div
+      <div className="relative flex size-56 shrink-0 items-center justify-center md:size-72 [@media(max-height:480px)]:size-28">
+        <span
           aria-hidden="true"
-          className="hp-rays hp-rays-mask pointer-events-none absolute -inset-16 rounded-full bg-[repeating-conic-gradient(rgba(255,193,69,.45)_0deg_9deg,transparent_9deg_30deg)]"
+          className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-2xl -translate-x-1/2 bg-white shadow-[0_0_12px_1px_var(--hp-neon,#ffd400)] [animation-delay:250ms]"
         />
         <RankBadge
           rank={RANK.recruit}
           isLabelled
-          className="hp-enter relative size-36 drop-shadow-[0_12px_24px_rgba(0,0,0,.6)]"
+          className="hp-fade relative size-full"
         />
       </div>
-      <h1
-        className={`${DISPLAY} hp-stamp -rotate-3 rounded-[4px] border-4 border-[#ffd400] px-4 py-1 text-4xl leading-none font-black text-[#ffd400] shadow-[0_0_40px_rgba(255,193,69,.35)]`}
-      >
-        Graduated
-      </h1>
-      <p className="text-base font-semibold text-[#eef2f7]/85">
-        {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
-      </p>
+      <div className="flex flex-col items-center gap-2">
+        <h1
+          className={`${HEADING} hp-land text-7xl md:text-9xl [@media(max-height:480px)]:text-5xl`}
+        >
+          Graduated
+        </h1>
+        <p className="text-base md:text-lg">
+          {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
+        </p>
+      </div>
       {scrap > 0 && (
         <p
           data-testid="hp-graduated-scrap"
-          className={`${DISPLAY} -mt-3 text-sm font-bold text-[#ffd400]`}
+          className={`-mt-3 text-sm ${MUTED}`}
         >
           +{scrap} Scrap: your first, for the {FACTIONS[faction].short} tree
         </p>
@@ -86,7 +84,7 @@ export default function Graduation({
         type="button"
         data-testid="hp-graduated-done"
         onClick={onDone}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm text-xl font-bold`}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-sm shrink-0 text-[1.75rem] font-semibold`}
       >
         To the ladder
       </button>
