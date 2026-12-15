@@ -15,6 +15,12 @@ import {
   turnKey,
 } from "@/lib/hardpoint/commander/chatter";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
+import {
+  type Rival,
+  grudgeCard,
+  grudgeLine,
+  showsCard,
+} from "@/lib/hardpoint/commander/rivals";
 import { playSound } from "../audio/sound";
 
 /** How long a line stays up. */
@@ -36,6 +42,8 @@ interface UseChatterOptions {
   battle: BattleState;
   /** The Commander chatter setting: lines only (faces change either way). */
   isChatterOn: boolean;
+  /** What they remember of your last battle (0.28.0). */
+  rival?: Rival;
 }
 
 /**
@@ -47,6 +55,7 @@ export function useChatter({
   commander,
   battle,
   isChatterOn,
+  rival,
 }: UseChatterOptions) {
   const [bubble, setBubble] = useState<Bubble | null>(null);
   const [reaction, setReaction] = useState<{
@@ -55,6 +64,8 @@ export function useChatter({
   } | null>(null);
   const chatter = useRef<ChatterState>(QUIET);
   const actions = useRef(0);
+  /** The card that beat them last time: turned up, then spoken about. */
+  const grudge = useRef<"waiting" | "shown" | "said">("waiting");
   const taps = useRef(0);
   const nextId = useRef(1);
   const timers = useRef(new Set<number>());
@@ -91,7 +102,11 @@ export function useChatter({
       if (!commander) return;
       actions.current += 1;
       const triggers = triggersFor(events, after, chatter.current.said);
-      const face = reactionFor(triggers);
+      const card = grudgeCard(rival);
+      const isGrudge =
+        !!card && grudge.current === "waiting" && showsCard(events, card);
+      if (isGrudge) grudge.current = "shown";
+      const face = isGrudge ? "rattled" : reactionFor(triggers);
       if (face) {
         const id = nextId.current++;
         setReaction({ id, expression: face });
@@ -99,6 +114,17 @@ export function useChatter({
       }
       // Fast-forwarded turns stay quiet (a skipped line is said later).
       if (!isChatterOn || isQuick) return;
+      // Once a battle, ahead of everything else they could say.
+      if (card && grudge.current === "shown" && !after.winner) {
+        grudge.current = "said";
+        chatter.current = {
+          ...chatter.current,
+          lastAction: actions.current,
+          lastTurn: turnKey(after),
+        };
+        show(grudgeLine(commander.id, card, after.seed), "line");
+        return;
+      }
       const { trigger, state } = nextLine(
         chatter.current,
         triggers,
@@ -110,7 +136,7 @@ export function useChatter({
         show(lineFor(commander.id, trigger, after.seed, after.round), "line");
       }
     },
-    [commander, isChatterOn, later, show]
+    [commander, isChatterOn, later, rival, show]
   );
 
   /** A line for `trigger` now, past the rate limit (test hooks). */

@@ -29,6 +29,11 @@ import {
   leaderOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
+import {
+  type Blow,
+  type Rival,
+  finalBlow,
+} from "@/lib/hardpoint/commander/rivals";
 import { commanderMove } from "@/lib/hardpoint/match";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import CommanderChip from "../commander/CommanderChip";
@@ -36,6 +41,7 @@ import CommanderDefeat from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
+import { useTell } from "../commander/useTell";
 import useHardpointLayout from "../useHardpointLayout";
 import WalkerBlast from "../commander/WalkerBlast";
 import TraitBadge from "../faction/TraitBadge";
@@ -118,6 +124,12 @@ interface BattleProps {
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
   onAgain?: () => void;
+  /** Their poker face may slip (0.28.0; never in a drill). */
+  hasTells?: boolean;
+  /** What they remember of your last battle (0.28.0). */
+  rival?: Rival;
+  /** What ended the battle, the moment it ends (0.28.0). */
+  onBlow?: (blow: Blow) => void;
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -446,6 +458,9 @@ export default function Battle({
   look,
   marks = 0,
   onAgain,
+  hasTells = false,
+  rival,
+  onBlow,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -472,8 +487,13 @@ export default function Battle({
   const nextId = useRef(1);
   /** Pending effect timers (clearing fx, lines and banners). */
   const timers = useRef(new Set<number>());
-  const chatter = useChatter({ commander, battle, isChatterOn });
+  const chatter = useChatter({ commander, battle, isChatterOn, rival });
   const { react: reactToEvents, clear: clearChatter, say } = chatter;
+  const {
+    tell,
+    before: tellBefore,
+    clear: clearTell,
+  } = useTell(commander, hasTells);
 
   useEffect(() => {
     battleRef.current = battle;
@@ -499,6 +519,7 @@ export default function Battle({
       setBanner(null);
       setPlayed(null);
       clearChatter();
+      clearTell();
     },
     onVisible: () => setIsHiddenPause(false),
   });
@@ -853,13 +874,15 @@ export default function Battle({
       const result = apply(battleRef.current, action);
       const taken = hitsTaken(battleRef.current, result.events);
       if (taken.length > 0) setHits((h) => [...h, ...taken]);
+      const blow = finalBlow(battleRef.current, result.events);
+      if (blow) onBlow?.(blow);
       battleRef.current = result.state;
       setBattle(result.state);
       playEvents(result.events, isQuick, result.state);
       reactToEvents(result.events, result.state, isQuick);
       return result.state;
     },
-    [playEvents, reactToEvents]
+    [playEvents, reactToEvents, onBlow]
   );
 
   /** Only a new request (its `n`) says something. */
@@ -885,6 +908,7 @@ export default function Battle({
     const delay = isFast
       ? AI_FAST_MS
       : (enemyTurnStart.current ? AI_FIRST_MS : AI_STEP_MS) * pace;
+    let held = 0;
     const timer = window.setTimeout(() => {
       enemyTurnStart.current = false;
       const state = battleRef.current;
@@ -894,10 +918,29 @@ export default function Battle({
       const move = commander
         ? commanderMove(state, commander)
         : chooseAction(publicView(state, "enemy"));
-      play(move, isFast);
+      // Their face may slip first: the move waits a beat for it.
+      const beat = tellBefore(
+        state,
+        move,
+        isFast ? "fast" : isQuickEnemy ? "quick" : "normal"
+      );
+      if (beat) held = window.setTimeout(() => play(move, isFast), beat);
+      else play(move, isFast);
     }, delay);
-    return () => window.clearTimeout(timer);
-  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play, commander]);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(held);
+    };
+  }, [
+    battle,
+    isEnemyTurn,
+    isPaused,
+    isFast,
+    isQuickEnemy,
+    play,
+    commander,
+    tellBefore,
+  ]);
 
   /** Their Walker is down: it blows apart before the scene takes over. */
   const isBlast = battle.winner === "player" && !!commander;
@@ -1220,6 +1263,7 @@ export default function Battle({
           commander={commander}
           expression={chatter.expression}
           onTap={chatter.toggleCard}
+          tell={tell}
           isBig={isRoomy}
         />
       )}

@@ -1,5 +1,7 @@
 import { mulberry32 } from "../../battle/rng";
 import { STARTER_BY_FACTION } from "../../deck/presets";
+import { drillMatch } from "../../drills/drills";
+import { finishDrill } from "../../drills/finish";
 import { startMatch } from "../../match";
 import { emptySave, type SaveData, withFirstFaction } from "../../save";
 import { finishMatch } from "../finish";
@@ -173,5 +175,28 @@ describe("Scrap from a battle (0.17.0)", () => {
     const { save, scrap } = finishMatch(before, true);
     expect(scrap).toBeNull();
     expect(save.trees).toEqual(before.trees);
+  });
+});
+
+describe("the commander remembers (0.28.0)", () => {
+  it.each(["ranked", "practice"] as const)("a %s battle", (mode) => {
+    const before = inBattle(mode);
+    const match = { ...before.match!, blow: "scout" as const };
+    const { save } = finishMatch({ ...before, match }, true);
+    expect(save.rivals).toEqual({
+      brix: { lastWinner: "player", streak: 1, blow: "scout", rounds: 1 },
+    });
+    const given = finishMatch({ ...save, match }, false, { isGivenUp: true });
+    expect(given.save.rivals.brix).toMatchObject({
+      lastWinner: "enemy",
+      streak: 1,
+      blow: "gaveUp",
+    });
+  });
+
+  it("never a drill", () => {
+    const before = inBattle("practice");
+    const drill = { ...before, match: drillMatch(1, 0, "rattlers") };
+    expect(finishDrill(drill, true).save.rivals).toEqual({});
   });
 });

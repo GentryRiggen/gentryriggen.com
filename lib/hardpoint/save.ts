@@ -25,6 +25,12 @@ import {
   type CommanderId,
   isCommanderId,
 } from "./commander/commanders";
+import {
+  type Blow,
+  OTHER_BLOWS,
+  type Rival,
+  type Rivals,
+} from "./commander/rivals";
 import type { DeckRef } from "./deck/choices";
 import { DRILL_COUNT } from "./drills/drills";
 import { type DrillProgress, NO_DRILLS, legacyDrills } from "./drills/progress";
@@ -138,8 +144,12 @@ export const SAVE_KEY = "hardpoint:v1";
  *   it said no to) and `unlocksSeen` (unlock cards shown). An older save
  *   counts as started under revision 0 and has seen every unlock it has
  *   already earned, so it gets the fresh-start offer and no pile of cards.
+ * - 15: 0.28.0, rivals: `rivals` (what each commander remembers of your
+ *   last battle), and a battle that is over says what ended it
+ *   (`match.blow`). An older save's commanders remember nothing yet. No
+ *   notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 14;
+export const SAVE_SCHEMA = 15;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
@@ -218,6 +228,8 @@ export interface SaveData {
   selectedDeck: DeckRef;
   /** Your record against each commander. */
   vs: Record<CommanderId, WinLoss>;
+  /** What each commander remembers of your last battle (0.28.0). */
+  rivals: Rivals;
   legacyBestRow: LegacyBestRow | null;
   /**
    * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
@@ -272,6 +284,7 @@ export function emptySave(): SaveData {
     decks: Array.from({ length: DECK_SLOTS }, (_, i) => presetSlot(i)),
     selectedDeck: 0,
     vs: noRecords(),
+    rivals: {},
     legacyBestRow: null,
     career,
     trees: newTrees(),
@@ -548,6 +561,9 @@ function parseDeckList(v: unknown): DeckList | null {
   return [...v];
 }
 
+const isBlow = (v: unknown): v is Blow =>
+  isCardId(v) || (OTHER_BLOWS as readonly unknown[]).includes(v);
+
 /** A stored battle in progress, or null if anything about it is off. */
 export function parseMatch(v: unknown): Match | null {
   if (!isObj(v) || !isCommanderId(v.commander)) return null;
@@ -578,6 +594,7 @@ export function parseMatch(v: unknown): Match | null {
     ...(mode === "drill" && drill !== null ? { drill } : {}),
     ...(noise !== undefined ? { noise } : {}),
     ...(v.isSharp === true ? { isSharp: true } : {}),
+    ...(isBlow(v.blow) ? { blow: v.blow } : {}),
     decks: { player: [...player], enemy: [...enemy] },
     battle,
   };
@@ -707,6 +724,29 @@ function parseVs(v: unknown): Record<CommanderId, WinLoss> {
   return Object.fromEntries(
     COMMANDER_IDS.map((id) => [id, parseRecord(o[id])])
   ) as Record<CommanderId, WinLoss>;
+}
+
+/** One commander's memory, or null when who won can't be read. */
+function parseRival(v: unknown): Rival | null {
+  if (!isObj(v) || !isSide(v.lastWinner)) return null;
+  return {
+    lastWinner: v.lastWinner,
+    streak: int(v.streak, 1, BIG, 1),
+    blow: isBlow(v.blow) ? v.blow : null,
+    rounds: int(v.rounds, 1, BIG, 1),
+    ...(isInt(v.bestChain, 1, BIG) ? { bestChain: v.bestChain } : {}),
+  };
+}
+
+/** What the commanders remember: one that can't be read has forgotten. */
+function parseRivals(v: unknown): Rivals {
+  const out: Rivals = {};
+  if (!isObj(v)) return out;
+  for (const id of COMMANDER_IDS) {
+    const rival = parseRival(v[id]);
+    if (rival) out[id] = rival;
+  }
+  return out;
 }
 
 /** A best run from before 0.12.0 (schema 5 `best`, or a kept one). */
@@ -1127,6 +1167,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     decks,
     selectedDeck,
     vs,
+    // Missing before schema 15: nobody remembers anything yet.
+    rivals: parseRivals(raw.rivals),
     legacyBestRow,
     career,
     trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
@@ -1342,6 +1384,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     stats,
     decks,
     selectedDeck: career.first ?? 0,
+    rivals: parseRivals(fields.rivals),
     legacyBestRow,
     career,
     trees: parseTrees(fields.trees),

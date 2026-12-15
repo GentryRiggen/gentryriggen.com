@@ -13088,3 +13088,197 @@ button:focus-visible {
   }
 }
 /* ---- end of Make Everyone Smile (ms- prefix). Add other CSS after this line. ---- */
+
+/* Hardpoint 0.28: a commander's poker face slips (TellFrame.tsx). In quick,
+   held, and out: --hp-tell is how long. A fake's second, smaller movement
+   (hp-tell-after) starts when the first is over. */
+@keyframes hp-tell-lean-in {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  68% {
+    transform: scale(1.2);
+  }
+}
+@keyframes hp-tell-lean-back {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  68% {
+    transform: scale(0.8);
+  }
+}
+@keyframes hp-tell-aside {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  68% {
+    transform: perspective(160px) rotateY(42deg);
+  }
+}
+@keyframes hp-tell-chin-up {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  68% {
+    transform: translateY(-9px) rotate(-3deg);
+  }
+}
+@keyframes hp-tell-duck {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  68% {
+    transform: translateY(11px);
+  }
+}
+@keyframes hp-tell-tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  68% {
+    transform: rotate(11deg);
+  }
+}
+@keyframes hp-tell-nod {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: translateY(10px);
+  }
+  75% {
+    transform: translateY(5px);
+  }
+}
+@keyframes hp-tell-twitch {
+  0%,
+  18%,
+  36%,
+  54%,
+  100% {
+    transform: none;
+  }
+  9%,
+  45% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  27% {
+    transform: translateX(6px) rotate(4deg);
+  }
+}
+@keyframes hp-tell-dark {
+  0%,
+  100% {
+    filter: none;
+  }
+  20%,
+  72% {
+    filter: brightness(0.45);
+  }
+}
+@keyframes hp-tell-bright {
+  0%,
+  100% {
+    filter: none;
+  }
+  20%,
+  72% {
+    filter: brightness(1.55);
+  }
+}
+@keyframes hp-tell-dips {
+  0%,
+  50%,
+  100% {
+    filter: none;
+  }
+  25%,
+  75% {
+    filter: brightness(0.5);
+  }
+}
+@keyframes hp-tell-flicker {
+  0%,
+  24%,
+  52%,
+  100% {
+    filter: none;
+  }
+  12%,
+  38%,
+  44%,
+  66% {
+    filter: brightness(0.4);
+  }
+}
+.hp-tell {
+  animation-duration: var(--hp-tell);
+  animation-timing-function: ease-in-out;
+}
+.hp-tell-after {
+  animation-delay: var(--hp-tell);
+  animation-duration: calc(var(--hp-tell) * 0.7);
+}
+.hp-tell-lean-in {
+  animation-name: hp-tell-lean-in;
+}
+.hp-tell-lean-back {
+  animation-name: hp-tell-lean-back;
+}
+.hp-tell-aside {
+  animation-name: hp-tell-aside;
+}
+.hp-tell-chin-up {
+  animation-name: hp-tell-chin-up;
+}
+.hp-tell-duck {
+  animation-name: hp-tell-duck;
+}
+.hp-tell-tilt {
+  animation-name: hp-tell-tilt;
+}
+.hp-tell-nod {
+  animation-name: hp-tell-nod;
+}
+.hp-tell-twitch {
+  animation-name: hp-tell-twitch;
+}
+.hp-tell-flicker {
+  animation-name: hp-tell-flicker;
+}
+.hp-tell-still {
+  animation-name: hp-tell-dark;
+}
+/* No movement: the light says it (GESTURE_LIGHT in commander/tells.ts). */
+@media (prefers-reduced-motion: reduce) {
+  .hp-tell-lean-in,
+  .hp-tell-chin-up {
+    animation-name: hp-tell-bright;
+  }
+  .hp-tell-lean-back,
+  .hp-tell-aside,
+  .hp-tell-duck {
+    animation-name: hp-tell-dark;
+  }
+  .hp-tell-tilt,
+  .hp-tell-nod,
+  .hp-tell-twitch,
+  .hp-tell-flicker {
+    animation-name: hp-tell-dips;
+  }
+}

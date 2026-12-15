@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
-import type { CardId } from "@/lib/hardpoint/battle/types";
+import { tellFor } from "@/lib/hardpoint/commander/tells";
+import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
 import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
@@ -462,5 +463,53 @@ describe("Battle: hidden information", () => {
     );
     // The same request doesn't speak again after coming back.
     expect(screen.queryByTestId("hp-speech")).toBeNull();
+  });
+});
+
+describe("Battle: a tell (0.28.0)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** Brix, about to put a Brawler down, in a seed where it shows. */
+  function heavyTurn(hasTells: boolean) {
+    const state = battle({}, {}, "enemy");
+    state.sides.enemy.hand = [{ uid: 500, unit: "brawler" }];
+    const brix = COMMANDERS[0];
+    const move = { type: "deploy", card: 500, slot: 1 } as const;
+    while (!tellFor(brix, state, move)) state.seed += 1;
+    const states: BattleState[] = [];
+    render(
+      <Battle
+        initial={state}
+        enemyName={brix.name}
+        commander={brix}
+        doneLabel="Done"
+        onDone={() => {}}
+        onState={(s) => states.push(s)}
+        hasTells={hasTells}
+      />
+    );
+    const isDown = () =>
+      states[states.length - 1].sides.enemy.board.some(Boolean);
+    const isTelling = () =>
+      !!screen.getByTestId("hp-commander-chip").querySelector(".hp-tell");
+    return { isDown, isTelling };
+  }
+
+  it("moves their portrait and holds the card a beat", () => {
+    const { isDown, isTelling } = heavyTurn(true);
+    expect(isTelling()).toBe(false);
+    act(() => jest.advanceTimersByTime(760));
+    expect(isTelling()).toBe(true);
+    expect(isDown()).toBe(false);
+    act(() => jest.advanceTimersByTime(800));
+    expect(isDown()).toBe(true);
+  });
+
+  it("never shows when it is off (a drill)", () => {
+    const { isDown, isTelling } = heavyTurn(false);
+    act(() => jest.advanceTimersByTime(760));
+    expect(isTelling()).toBe(false);
+    expect(isDown()).toBe(true);
   });
 });
