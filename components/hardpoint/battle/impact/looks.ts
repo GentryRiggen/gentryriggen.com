@@ -14,14 +14,15 @@ export interface ShotLook {
 /**
  * Each faction fires its own way: Brass lobs one heavy shell, the Rattlers
  * rattle off a burst, the Quiet draw a hairline you barely see, and
- * Overwatch burns a straight rail of light.
+ * Overwatch burns a straight rail of light. The colours are each faction's
+ * `--hp-neon` (Blacklight): keep them the same.
  */
 export const SHOT_LOOK: Readonly<Record<CardFaction, ShotLook>> = {
-  brass: { kind: "shell", color: "#ffd21f", core: "#fff8d6" },
-  rattlers: { kind: "burst", color: "#ff5a1f", core: "#ffe3d1" },
-  quiet: { kind: "needle", color: "#2dffb3", core: "#e6fff6" },
-  overwatch: { kind: "rail", color: "#2ea8ff", core: "#e8f6ff" },
-  neutral: { kind: "burst", color: "#ffb347", core: "#fff3dc" },
+  brass: { kind: "shell", color: "#ffd400", core: "#fff8d6" },
+  rattlers: { kind: "burst", color: "#ff4a0a", core: "#ffe3d1" },
+  quiet: { kind: "needle", color: "#1dffb0", core: "#e6fff6" },
+  overwatch: { kind: "rail", color: "#2f7bff", core: "#e8f6ff" },
+  neutral: { kind: "burst", color: "#dfe6f2", core: "#ffffff" },
 };
 
 /** A Drone Bay's swarm, in its side's colour. */

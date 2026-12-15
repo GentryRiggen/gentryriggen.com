@@ -1371,3 +1371,53 @@ describe("hardpoint save (seasons and prestige, 0.21.0)", () => {
     expect(parsed.save.seasons).toEqual(newSeasons(parsed.save.career.ladders));
   });
 });
+
+describe("hardpoint save (rivals, 0.27.0)", () => {
+  const rivals: SaveData["rivals"] = {
+    vane: { lastWinner: "player", streak: 2, blow: "militia", rounds: 9 },
+    wren: {
+      lastWinner: "enemy",
+      streak: 4,
+      blow: "gaveUp",
+      rounds: 3,
+      bestChain: 5,
+    },
+  };
+
+  it("an older save loads quietly, and nobody remembers anything", () => {
+    const old: Partial<SaveData> = { ...midBattle(), schema: 14 };
+    delete old.rivals;
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(42, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.writable).toBe(true);
+    expect(loaded.save).toEqual({ ...old, schema: SAVE_SCHEMA, rivals: {} });
+  });
+
+  it("round-trips what they remember, and what ended a battle", () => {
+    const save = midBattle();
+    save.rivals = rivals;
+    save.match = { ...save.match!, blow: "emptyDeck" };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(42, storage).save).toEqual(save);
+  });
+
+  it("forgets only what it can't read", () => {
+    const parsed = parseSaveSalvaging({
+      ...emptySave(),
+      rivals: {
+        ...rivals,
+        wren: { ...rivals.wren, blow: "a brick", streak: -2, bestChain: "x" },
+        pell: { lastWinner: "nobody", streak: 3 },
+        stranger: rivals.vane,
+        brix: 7,
+      },
+    });
+    expect(parsed?.skipped).toBe(0);
+    expect(parsed?.save.rivals).toEqual({
+      vane: rivals.vane,
+      wren: { lastWinner: "enemy", streak: 1, blow: null, rounds: 3 },
+    });
+  });
+});

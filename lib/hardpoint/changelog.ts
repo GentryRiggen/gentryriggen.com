@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.27.0",
+    date: "2026-12-14",
+    title: "Tells and rivals",
+    highlights: [
+      "Commanders remember you now. They know who won last time, how many in a row, and exactly what finished the job, and they'll often bring it up when you meet again",
+      "Beat one with a Militia and they won't forget that Militia. Turn one over in your next battle and see what they say",
+      "Win or lose three in a row against the same commander and they'll have something to say about that too. Give up, and they'll never let it go",
+      "It works in ranked and in Practice. Your past battles from before this update don't count: every rivalry starts fresh",
+      "Watch their faces.",
+    ],
+  },
+  {
     version: "0.26.0",
     date: "2026-12-14",
     title: "Impact",
