@@ -1,3 +1,4 @@
+import { ORDERS, UNITS } from "@/lib/hardpoint/battle/cards";
 import type { FactionId, OrderId, UnitId } from "@/lib/hardpoint/battle/types";
 import type { Expression } from "@/lib/hardpoint/commander/chatter";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
@@ -17,15 +18,42 @@ const ROOT = `/hardpoint/art/${ART_VERSION}`;
 /** A paint from a faction's tree or its prestige row. */
 export type PaintId = ColourId | PrestigeId;
 
-/** A mech's card art, in `paint` when its side wears one. */
-export function unitArt(unit: UnitId, paint: PaintId | null = null): string {
-  return paint
-    ? `${ROOT}/unit-${unit}--${paint}.webp`
-    : `${ROOT}/unit-${unit}.webp`;
+interface UnitArtOptions {
+  /** The paint its side wears. */
+  paint?: PaintId | null;
+  /** Who plays it: a neutral card wears that side's colour (0.31.0). */
+  side?: FactionId | null;
+  /** The wide picture, for a slot on the board. */
+  isWide?: boolean;
 }
 
-export function orderArt(order: OrderId): string {
-  return `${ROOT}/order-${order}.webp`;
+/** A mech's card art. */
+export function unitArt(
+  unit: UnitId,
+  { paint = null, side = null, isWide = false }: UnitArtOptions = {}
+): string {
+  const name = `${ROOT}/${isWide ? "slot" : "mech"}-${unit}`;
+  if (paint) return `${name}--${paint}.webp`;
+  return side && UNITS[unit].faction === "neutral"
+    ? `${name}-${side}.webp`
+    : `${name}.webp`;
+}
+
+export function orderArt(
+  order: OrderId,
+  side: FactionId | null = null
+): string {
+  return side && ORDERS[order].faction === "neutral"
+    ? `${ROOT}/play-${order}-${side}.webp`
+    : `${ROOT}/play-${order}.webp`;
+}
+
+/** The battlefield behind the cards: a Walker in its side's light. */
+export function arenaArt(
+  who: CommanderId | `you-${FactionId}`,
+  stage: WalkerStageId = "armoured"
+): string {
+  return `${ROOT}/arena-${who}${suffix(stage)}.webp`;
 }
 
 export function faceArt(id: CommanderId, expression: Expression): string {

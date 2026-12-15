@@ -51,7 +51,7 @@ export default function CommanderChip({
             <Portrait
               id={commander.id}
               expression={expression}
-              className={PORTRAIT_FILL}
+              className={`${PORTRAIT_FILL} brightness-150`}
             />
           </span>
         </span>

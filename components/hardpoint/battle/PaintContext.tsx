@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { PrestigeWorn } from "@/lib/hardpoint/seasons/prestige";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import type { PaintId } from "../art/art";
@@ -25,4 +26,17 @@ export function wornPaint(
   worn?: PrestigeWorn | null
 ): PaintId | null {
   return worn?.paint ?? equipped?.paint ?? null;
+}
+
+const SideFactionContext = createContext<FactionId | null>(null);
+
+/**
+ * The faction whose side these cards are on (0.31.0). A neutral card has no
+ * colour of its own, so it wears the colour of whoever plays it: without
+ * this, half a starter deck is grey.
+ */
+export const SideFactionProvider = SideFactionContext.Provider;
+
+export function useSideFaction(): FactionId | null {
+  return useContext(SideFactionContext);
 }

@@ -3,7 +3,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { buildWalker, buildPilot } from "/lib/mech.js";
+import { buildWalker, buildPilot, plate } from "/lib/mech.js";
 import * as people from "/lib/people.js";
 import * as units from "/lib/units.js";
 import * as rivals from "/lib/rivals.js";
@@ -12,6 +12,7 @@ window.THREE = THREE;
 window.kit = {
   buildWalker,
   buildPilot,
+  plate,
   ...people,
   ...units,
   ...rivals,
@@ -176,9 +177,9 @@ window.makeStage = function ({
     }
     const tx = new THREE.CanvasTexture(cv);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-    tx.repeat.set(6, 6);
+    tx.repeat.set(15, 15);
     const f = new THREE.Mesh(
-      new THREE.PlaneGeometry(160, 160),
+      new THREE.PlaneGeometry(400, 400),
       new THREE.MeshPhysicalMaterial({
         color: col,
         metalness: 0.5,
@@ -192,6 +193,7 @@ window.makeStage = function ({
     );
     f.rotation.x = -Math.PI / 2;
     f.receiveShadow = true;
+    mg.userData.floor = f;
     s.add(f);
     return mg;
   };

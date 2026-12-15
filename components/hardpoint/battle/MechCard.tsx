@@ -11,6 +11,7 @@ import CardFrame from "./CardFrame";
 import { sentence } from "./cardName";
 import LegsBadge from "./LegsBadge";
 import MechArt from "./MechArt";
+import { useSideFaction } from "./PaintContext";
 import { ReachGlyph } from "./PatternGlyph";
 import WakingBadge from "./WakingBadge";
 
@@ -74,7 +75,9 @@ export default function MechCard({
   className = "",
 }: MechCardProps) {
   const def = UNITS[unit];
-  const look = faction ?? def.faction;
+  const side = useSideFaction();
+  const look =
+    faction ?? (def.faction === "neutral" && side ? side : def.faction);
   /** "Any lane", "Any revealed", "Hidden": what sets the card apart. */
   const tag = unitTag(unit, isFound);
   const reach = (
@@ -105,7 +108,8 @@ export default function MechCard({
       art={
         <MechArt
           unit={unit}
-          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-45" : ""}`}
+          isWide={size === "board"}
+          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-60" : ""}`}
         />
       }
       tags={

@@ -15,7 +15,7 @@ describe("Arsenal card faces", () => {
       );
       // Its own art, not another card's.
       const src = container.querySelector("img")?.getAttribute("src");
-      expect(src).toMatch(new RegExp(`/(unit|order)-${id}\\.webp$`));
+      expect(src).toMatch(new RegExp(`/(mech|slot|play)-${id}\\.webp$`));
       expect(screen.getByTestId("hp-arsenal-mark")).toBeInTheDocument();
       expect(container.querySelector("[data-arsenal]")).not.toBeNull();
       unmount();
