@@ -74,7 +74,7 @@ describe("a commander's entrance", () => {
     );
   });
 
-  it("the Warlord arrives under a WARLORD banner", () => {
+  it("the Warlord arrives named as one", () => {
     seenGuide();
     render(<Hardpoint />);
     pickAndFight("kessra");
@@ -83,7 +83,7 @@ describe("a commander's entrance", () => {
       "true"
     );
     expect(screen.getByTestId("hp-entrance-warlord")).toHaveTextContent(
-      "WARLORD"
+      "Warlord"
     );
     expect(screen.getByTestId("hp-entrance")).toHaveTextContent("Kessra");
   });

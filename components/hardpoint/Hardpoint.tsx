@@ -1110,6 +1110,8 @@ export default function Hardpoint() {
             <CommanderEntrance
               key={`${match.commander}-${battleKey}`}
               commander={commander}
+              faction={faction}
+              hull={match.battle.sides.player.walker}
               line={
                 isDrill
                   ? drillTaunt(drillIndex, faction)

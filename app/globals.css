@@ -10904,6 +10904,183 @@ button:focus-visible {
   }
 }
 
+/* ---- Hardpoint matchup (0.26.0): both pilots board their Walkers ----
+   One clock from the moment `hp-boarding` is set: run in 0-1s, grapple
+   1.2s, zip up 1.42-1.84s, lights on from 1.9s, names at 2s. The lit end
+   state is the default, so no animation means both Walkers stand lit. */
+@keyframes hp-board-run {
+  from {
+    transform: translateX(-190%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hp-board-zip {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(117%, -152%) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes hp-board-stride {
+  to {
+    transform: translateX(-80%);
+  }
+}
+@keyframes hp-board-pose {
+  0%,
+  45.9% {
+    transform: translateX(-80%);
+  }
+  46%,
+  100% {
+    transform: translateX(-90%);
+  }
+}
+@keyframes hp-board-line {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  22%,
+  35% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes hp-board-power {
+  0%,
+  16% {
+    opacity: 0;
+  }
+  17%,
+  26% {
+    opacity: 0.9;
+  }
+  27%,
+  40% {
+    opacity: 0.1;
+  }
+  41%,
+  50% {
+    opacity: 0.85;
+  }
+  51%,
+  60% {
+    opacity: 0.2;
+  }
+  61%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hp-board-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.5);
+  }
+}
+@keyframes hp-board-jolt {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-3px, 2px);
+  }
+  45% {
+    transform: translate(3px, -2px);
+  }
+  70% {
+    transform: translate(-1px, 1px);
+  }
+}
+@keyframes hp-board-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--hp-from, -60px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-board-pilot,
+.hp-board-flash,
+.hp-board-rope {
+  opacity: 0;
+}
+.hp-board-wait .hp-board-lit,
+.hp-board-wait .hp-board-name {
+  opacity: 0;
+}
+.hp-board-flash {
+  transform: translate(-50%, -50%);
+}
+.hp-board-rope {
+  stroke-dasharray: 1 1;
+}
+.hp-boarding .hp-board-pilot {
+  opacity: 1;
+  animation:
+    hp-board-run 1s linear both,
+    hp-board-zip 0.42s 1.42s ease-in forwards;
+}
+.hp-boarding .hp-board-frames {
+  animation:
+    hp-board-stride 0.4s steps(8, end) 3,
+    hp-board-pose 0.9s 1s linear forwards;
+}
+.hp-boarding .hp-board-rope {
+  opacity: 1;
+  animation: hp-board-line 0.64s 1.2s ease-in both;
+}
+.hp-boarding .hp-board-flash {
+  animation: hp-board-pop 0.5s 1.82s ease-out both;
+}
+.hp-boarding .hp-board-lit {
+  animation: hp-board-power 0.55s 1.84s linear both;
+}
+.hp-boarding .hp-board-shake {
+  animation: hp-board-jolt 0.35s 1.95s linear both;
+}
+.hp-boarding .hp-board-name {
+  animation: hp-board-in 0.24s 2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-board-wait .hp-board-lit,
+  .hp-board-wait .hp-board-name {
+    opacity: 1;
+  }
+  .hp-boarding .hp-board-pilot,
+  .hp-boarding .hp-board-rope {
+    display: none;
+  }
+  .hp-boarding .hp-board-frames,
+  .hp-boarding .hp-board-flash,
+  .hp-boarding .hp-board-lit,
+  .hp-boarding .hp-board-shake,
+  .hp-boarding .hp-board-name {
+    animation: none;
+  }
+}
+
 /* ---- Hardpoint: hp- prefix ---- */
 @keyframes hp-bob {
   0%,
