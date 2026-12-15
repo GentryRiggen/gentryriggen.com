@@ -13582,6 +13582,19 @@ button:focus-visible {
     opacity: 0;
   }
 }
+/* White, then gone: fading slowly over black would pass through grey. */
+@keyframes hp-hitblink {
+  0%,
+  22% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.16;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes hp-break {
   0% {
     opacity: 1;
@@ -13625,7 +13638,7 @@ button:focus-visible {
   animation: hp-number 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 .hp-hitflash {
-  animation: hp-hitflash 0.2s ease-out both;
+  animation: hp-hitblink 0.24s linear both;
 }
 .hp-break-left,
 .hp-break-right {

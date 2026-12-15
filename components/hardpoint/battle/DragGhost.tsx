@@ -3,6 +3,7 @@
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { CardId } from "@/lib/hardpoint/battle/types";
+import { hpBody, hpDisplay } from "../fonts";
 import CardFace from "./CardFace";
 
 export interface DragGhostHandle {
@@ -77,12 +78,13 @@ export default function DragGhost({
 
   if (card) {
     return createPortal(
+      // It lives outside the shell, so it brings the shell's fonts along.
       // safe-area-ok: it follows the finger, wherever that is
       <div
         ref={cardRef}
         aria-hidden="true"
         data-testid="hp-drag-card"
-        className={`pointer-events-none fixed top-0 left-0 z-[70] aspect-[3/4] drop-shadow-[0_22px_22px_rgba(0,0,0,.65)] will-change-transform ${cardWidth} ${className}`}
+        className={`pointer-events-none fixed top-0 left-0 z-[70] aspect-[3/4] drop-shadow-[0_22px_22px_rgba(0,0,0,.65)] will-change-transform ${hpDisplay.variable} ${hpBody.variable} font-[family-name:var(--font-hp-body)] ${cardWidth} ${className}`}
       >
         <CardFace unit={card} size="hand" />
       </div>,
