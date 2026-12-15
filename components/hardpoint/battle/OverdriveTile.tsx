@@ -52,7 +52,9 @@ export default function OverdriveTile({
       <span
         // safe-area-ok: pinned inside the tile, not the screen
         className={`${DISPLAY} absolute inset-x-0 bottom-0 text-center font-bold whitespace-nowrap text-black ${
-          isBig ? "text-[15px] leading-4" : "text-[12px] leading-[13px]"
+          isBig
+            ? "text-[15px] leading-4"
+            : "text-[11px] leading-[13px] tracking-[-.01em]"
         } ${isSelected ? "bg-white" : NEON_FILL}`}
       >
         {isArmed ? "Use it" : name}

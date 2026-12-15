@@ -10,9 +10,9 @@ export const MOMENT_SLAM_MS = 250;
 
 /** As big as each name can be and still fit across the screen. */
 const NAME_SIZE: Readonly<Record<FactionId, string>> = {
-  brass: "text-[min(25vw,24vh)] leading-none",
+  brass: "text-[min(24vw,24vh)] leading-none",
   rattlers: "text-[min(35vw,46vh)] leading-none",
-  quiet: "text-[min(42vw,36vh)] leading-[.9]",
+  quiet: "text-[min(42vw,36vh)] leading-none",
   overwatch: "text-[min(48vw,34vh)] leading-[.8] pb-[.12em]",
 };
 
@@ -140,7 +140,7 @@ export default function OverdriveMoment({
       </span>
       <span className="hp-od-flash absolute inset-0 block bg-white" />
       <span
-        className={`hp-od-name absolute inset-0 flex flex-col items-center justify-center ${DISPLAY} ${faction === "brass" ? "pt-[9vh]" : ""}`}
+        className={`hp-od-name absolute inset-0 flex flex-col items-center justify-center ${DISPLAY} ${faction === "brass" ? "pt-[9vh] landscape:pt-[24vh]" : ""}`}
       >
         <span
           className={`block pr-[0.06em] font-extrabold italic [text-shadow:0_0_40px_var(--hp-neon)] ${NAME_SIZE[faction]} ${NEON_TEXT}`}
@@ -151,7 +151,9 @@ export default function OverdriveMoment({
             </span>
           ))}
         </span>
-        <span className="mt-8 block text-2xl font-semibold text-white sm:text-4xl">
+        <span
+          className={`mt-8 block px-2 text-2xl font-semibold text-white sm:text-4xl ${faction === "overwatch" ? "bg-black" : ""}`}
+        >
           {owner}
         </span>
       </span>
