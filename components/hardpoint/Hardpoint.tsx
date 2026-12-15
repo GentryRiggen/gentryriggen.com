@@ -6,6 +6,7 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { activeFaction, clearanceFor, readyDeck } from "@/lib/hardpoint/active";
 import { apply } from "@/lib/hardpoint/battle/engine";
 import { mulberry32, randomSeed } from "@/lib/hardpoint/battle/rng";
 import type {
@@ -22,11 +23,9 @@ import {
   commanderById,
 } from "@/lib/hardpoint/commander/commanders";
 import {
-  type ClearanceBy,
   type DeckRef,
   choiceOf,
   deckChoices,
-  readyChoice,
 } from "@/lib/hardpoint/deck/choices";
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
 import {
@@ -48,6 +47,7 @@ import {
   matchCommander,
   startMatch,
 } from "@/lib/hardpoint/match";
+import { type Path, pathOf } from "@/lib/hardpoint/path/path";
 import {
   type Career,
   type CareerOutcome,
@@ -117,7 +117,9 @@ import FreshStartCard from "./menu/FreshStartCard";
 import SettingsSheet from "./menu/SettingsSheet";
 import TitleScreen from "./menu/TitleScreen";
 import UnlockCard from "./menu/UnlockCard";
-import RankResult from "./ranked/RankResult";
+import DrillHeadline from "./path/DrillHeadline";
+import PathScreen from "./path/PathScreen";
+import RankHeadline from "./ranked/RankHeadline";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
 import FactionTree from "./tree/FactionTree";
@@ -144,55 +146,37 @@ type Screen =
   | "starter"
   | "setup"
   | "ranked"
-  | "result"
+  | "path"
   | "tree"
   | "drills"
   | "graduated"
   | "battle";
+
+/**
+ * The path shown after a drill or a ranked battle (0.25.0): where you stood
+ * before it and stand now, and what it did.
+ */
+interface PathView {
+  /** Bumped per battle: the screen starts afresh. */
+  n: number;
+  before: Path;
+  after: Path;
+  isWin: boolean;
+  /** The drill played, or null for ranked. */
+  drill: number | null;
+  /** What the ranked battle did to your ladder. */
+  outcome: CareerOutcome | null;
+  /** What it paid. */
+  scrap: ScrapGain | null;
+  /** What it opened: their cards show over the path once the marker lands. */
+  unlocked: UnlockId[];
+}
 
 /** Where the deck list's Back goes. */
 type DecksBack = "title" | "setup" | "ranked";
 
 /** Where a faction tree's Back goes. */
 type TreeBack = "ranked" | "decks" | "title";
-
-/**
- * The Clearance your decks are checked against (0.19.0): what each
- * faction fields in ranked, what it owns in Practice.
- */
-function clearanceFor(save: SaveData, mode: MatchMode): ClearanceBy {
-  return mode === "ranked"
-    ? fieldedClearances(save.career, save.trees)
-    : ownedClearances(save.trees);
-}
-
-/** Your selected deck if it can play, else your first one that can. */
-function readyDeck(save: SaveData, mode: MatchMode): DeckRef | null {
-  return (
-    readyChoice(
-      save.decks,
-      save.career,
-      save.selectedDeck,
-      clearanceFor(save, mode),
-      ownedArsenals(save.trees)
-    )?.ref ?? null
-  );
-}
-
-/** The faction you play ranked now: your selected deck's, else your first. */
-function activeFaction(save: SaveData): FactionId {
-  return (
-    readyChoice(
-      save.decks,
-      save.career,
-      save.selectedDeck,
-      clearanceFor(save, "ranked"),
-      ownedArsenals(save.trees)
-    )?.faction ??
-    save.career.first ??
-    "brass"
-  );
-}
 
 /**
  * Your next ranked opponent playing your selected deck: the bag's faction,
@@ -257,10 +241,10 @@ export default function Hardpoint() {
   /** The deck slot open in the editor. */
   const [editing, setEditing] = useState(0);
   const [decksBack, setDecksBack] = useState<DecksBack>("title");
-  /** What the last ranked battle did, for the result card. */
-  const [outcome, setOutcome] = useState<CareerOutcome | null>(null);
-  /** What the last ranked battle paid, for the result card's count-up. */
-  const [scrapGain, setScrapGain] = useState<ScrapGain | null>(null);
+  /** The path after the last drill or ranked battle. */
+  const [pathView, setPathView] = useState<PathView | null>(null);
+  /** Its marker has landed: cards may show over it. */
+  const [isPathSettled, setIsPathSettled] = useState(false);
   /** The faction tree open, and where its Back goes. */
   const [treeFaction, setTreeFaction] = useState<FactionId>("brass");
   const [treeBack, setTreeBack] = useState<TreeBack>("ranked");
@@ -296,8 +280,12 @@ export default function Hardpoint() {
 
   const match = save.match;
   const isInBattle = screen === "battle" && match !== null;
-  /** Off the battle and its result card: where the end scenes may show. */
-  const isOffBattle = screen !== "battle" && screen !== "result";
+  /**
+   * Off the battle (and the path until its marker lands): where the end
+   * scenes may show.
+   */
+  const isOffBattle =
+    screen !== "battle" && (screen !== "path" || isPathSettled);
   /** What the save has opened (0.24.0): the rest stays out of sight. */
   const unlocks = earnedUnlocks(save);
   const hasSeasons = unlocks.includes("seasons");
@@ -328,10 +316,26 @@ export default function Hardpoint() {
   /** Not while nothing can be written: Keep and Start over wouldn't stick. */
   const isFreshStartShown =
     isTitleClear && isWritable && !match && shouldOfferFreshStart(save);
+  /**
+   * What this battle opened (0.25.0): its card shows over the path once the
+   * marker lands. Anything unseen otherwise waits for the title.
+   */
+  const isPathClear =
+    isLoaded &&
+    !isLocked &&
+    screen === "path" &&
+    isPathSettled &&
+    !isSeasonEndShown &&
+    !isRecruitShown &&
+    !isSettingsOpen &&
+    !isHowToOpen;
   const unlockShown =
     isTitleClear && !isFreshStartShown && !notice
       ? nextUnseenUnlock(save)
-      : null;
+      : isPathClear
+        ? (pathView?.unlocked.find((id) => !save.unlocksSeen.includes(id)) ??
+          null)
+        : null;
   const isEntranceShown = isInBattle && isEntranceOn;
   /**
    * The guide opens only when asked (0.24.1): the "?" in battle or the
@@ -530,8 +534,7 @@ export default function Hardpoint() {
     setIsConfirmingStartOver(false);
     setIsSettingsOpen(false);
     setIsEntranceOn(false);
-    setOutcome(null);
-    setScrapGain(null);
+    setPathView(null);
     setLastOpponent(null);
     commit(emptySave());
     setScreen("title");
@@ -688,6 +691,40 @@ export default function Hardpoint() {
     }
   }, [commit, openRanked, startBattle, startNextDrill]);
 
+  /**
+   * Sets up the path for a battle that took `before` to `after` (a drill,
+   * or a ranked battle on `outcome`'s ladder).
+   */
+  const showPath = useCallback(
+    (
+      before: SaveData,
+      after: SaveData,
+      isWin: boolean,
+      result: {
+        drill?: number;
+        outcome?: CareerOutcome;
+        scrap?: ScrapGain | null;
+      }
+    ) => {
+      const faction = result.outcome?.faction;
+      const had = earnedUnlocks(before);
+      setIsPathSettled(false);
+      setPathView((view) => ({
+        n: (view?.n ?? 0) + 1,
+        before: pathOf(before, faction),
+        after: pathOf(after, faction),
+        isWin,
+        drill: result.drill ?? null,
+        outcome: result.outcome ?? null,
+        scrap: result.scrap ?? null,
+        unlocked: earnedUnlocks(after).filter((id) => !had.includes(id)),
+      }));
+    },
+    []
+  );
+
+  const handlePathSettled = useCallback(() => setIsPathSettled(true), []);
+
   /** Your drills as they stand now, changed by `change`. */
   const setDrills = useCallback(
     (change: (drills: DrillProgress) => DrillProgress) => {
@@ -709,10 +746,12 @@ export default function Hardpoint() {
       commit(finished.save);
       setGraduationScrap(finished.scrap);
       setIsEntranceOn(false);
-      // Back to the title (0.24.0): Play starts the next one.
-      return isWin && index === DRILL_COUNT - 1 ? "graduated" : "title";
+      showPath(current, finished.save, isWin, { drill: index });
+      // The path (0.25.0): Next battle starts the next one. Graduation won
+      // has its scene first.
+      return isWin && index === DRILL_COUNT - 1 ? "graduated" : "path";
     },
-    [commit]
+    [commit, showPath]
   );
 
   /** Leaves a drill's title card without fighting. */
@@ -741,11 +780,15 @@ export default function Hardpoint() {
       const finished = finishMatch(current, isWin, { isGivenUp });
       commit(finished.save);
       setIsEntranceOn(false);
-      setOutcome(finished.outcome);
-      setScrapGain(finished.scrap);
+      if (finished.outcome) {
+        showPath(current, finished.save, isWin, {
+          outcome: finished.outcome,
+          scrap: finished.scrap,
+        });
+      }
       return finished.outcome;
     },
-    [commit]
+    [commit, showPath]
   );
 
   const handleBattleState = useCallback(
@@ -769,7 +812,7 @@ export default function Hardpoint() {
         setScreen(finishDrill(isWin));
         return;
       }
-      setScreen(endMatch(isWin) ? "result" : "setup");
+      setScreen(endMatch(isWin) ? "path" : "setup");
     },
     [endMatch, finishDrill]
   );
@@ -796,7 +839,7 @@ export default function Hardpoint() {
       return;
     }
     const result = endMatch(isWin, winner === null);
-    setScreen(result ? "result" : "title");
+    setScreen(result ? "path" : "title");
   }, [endMatch, finishDrill]);
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
@@ -860,7 +903,7 @@ export default function Hardpoint() {
           });
         },
         /**
-         * Ends the battle in progress: the result card (ranked) or the
+         * Ends the battle in progress: the path (a drill or ranked) or the
          * picker (practice).
          */
         winBattle: () => endBattle(true),
@@ -1223,15 +1266,33 @@ export default function Hardpoint() {
           <Graduation
             faction={save.career.first}
             scrap={unlocks.includes("scrap") ? graduationScrap : 0}
-            onDone={openRanked}
+            onDone={() => setScreen(pathView ? "path" : "title")}
           />
         ) : null;
-      case "result":
-        return outcome ? (
-          <RankResult
-            outcome={outcome}
-            scrap={unlocks.includes("scrap") ? scrapGain : null}
-            onContinue={openRanked}
+      case "path":
+        return pathView ? (
+          <PathScreen
+            key={pathView.n}
+            before={pathView.before}
+            after={pathView.after}
+            isWin={pathView.isWin}
+            headline={
+              pathView.outcome ? (
+                <RankHeadline
+                  outcome={pathView.outcome}
+                  scrap={unlocks.includes("scrap") ? pathView.scrap : null}
+                  isFactionNamed={unlocks.includes("factions")}
+                />
+              ) : (
+                <DrillHeadline
+                  index={pathView.drill ?? 0}
+                  isWin={pathView.isWin}
+                />
+              )
+            }
+            onNext={handlePlay}
+            onBack={() => setScreen("title")}
+            onSettled={handlePathSettled}
           />
         ) : null;
       default:

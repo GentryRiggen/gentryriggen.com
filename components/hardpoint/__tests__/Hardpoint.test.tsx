@@ -304,8 +304,17 @@ describe("Hardpoint ranked", () => {
     fireEvent.click(screen.getByTestId("hp-entrance"));
     expect(stored().match).toMatchObject({ commander: "brix", mode: "ranked" });
     act(() => hooks().winBattle());
-    expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
+    // The path (0.25.0): the result above it, the marker a star on.
+    expect(screen.getByTestId("hp-path")).toHaveAttribute(
+      "data-at",
+      "rank-0-star-1"
+    );
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent(
       "Star earned"
+    );
+    expect(screen.getByTestId("hp-path-marker")).toHaveAttribute(
+      "data-faction",
+      "rattlers"
     );
     expect(stored().career.ladders.rattlers).toMatchObject({
       rank: 0,
@@ -314,7 +323,8 @@ describe("Hardpoint ranked", () => {
     });
     // Ranked as the Rattlers: no other ladder moved.
     expect(stored().career.ladders.brass.record).toEqual({ won: 0, lost: 0 });
-    fireEvent.click(screen.getByTestId("hp-rank-result-done"));
+    // Next battle does what Play does: with decks open, the rank screen.
+    fireEvent.click(screen.getByTestId("hp-path-next"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
     expect(screen.getByTestId("hp-stars")).toHaveAttribute("data-filled", "1");
     expect(screen.getByTestId("hp-rank-streak")).toHaveTextContent(
@@ -335,14 +345,13 @@ describe("Hardpoint ranked", () => {
     expect(stored().match.noise).toBe(2.2);
     expect(stored().match.battle.sides.enemy.walkerMax).toBe(16);
     act(() => hooks().winBattle());
-    expect(screen.getByTestId("hp-rank-result")).toHaveAttribute(
+    expect(screen.getByTestId("hp-path-headline")).toHaveAttribute(
       "data-kind",
       "promoted"
     );
-    expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
-      "Promoted!"
-    );
-    fireEvent.click(screen.getByTestId("hp-rank-result-done"));
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent("Promoted!");
+    expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "rank-3");
+    fireEvent.click(screen.getByTestId("hp-path-next"));
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent("Major Rook");
     expect(screen.getByTestId("hp-rank-foe-faction")).toHaveTextContent(
       "Brass Legion"
@@ -355,9 +364,13 @@ describe("Hardpoint ranked", () => {
     act(() => hooks().setRanked({ rank: 4, stars: 0, streak: 2 }));
     fightRanked();
     act(() => hooks().loseBattle());
-    expect(screen.getByTestId("hp-rank-result")).toHaveAttribute(
+    expect(screen.getByTestId("hp-path-headline")).toHaveAttribute(
       "data-kind",
       "demoted"
+    );
+    expect(screen.getByTestId("hp-path")).toHaveAttribute(
+      "data-at",
+      "rank-3-star-3"
     );
     // Sergeant holds 4 stars: one short of full.
     expect(stored().career.ladders.rattlers).toMatchObject({
@@ -380,9 +393,7 @@ describe("Hardpoint ranked", () => {
     );
     fireEvent.click(screen.getByTestId("hp-forfeit"));
     fireEvent.click(screen.getByText("Give up"));
-    expect(screen.getByTestId("hp-rank-result-title")).toHaveTextContent(
-      "Star lost"
-    );
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent("Star lost");
     expect(stored().career.ladders.rattlers.stars).toBe(1);
   });
 
@@ -558,8 +569,9 @@ describe("a ladder per faction (0.15.0)", () => {
     act(() => hooks().setRanked({ rank: 2, stars: 3 }));
     fightRanked();
     act(() => hooks().winBattle());
-    // The result first, then the scene.
-    expect(screen.queryByTestId("hp-recruit")).toBeNull();
+    // The path with the result, then (once the marker lands: at once
+    // here, with no animations) the scene over it.
+    expect(screen.getByTestId("hp-path")).toBeInTheDocument();
     // 3 for the win and 4 for reaching Sergeant, into the Rattlers' Scrap.
     expect(screen.getByTestId("hp-scrap-tally")).toHaveAttribute(
       "data-gained",
@@ -568,7 +580,6 @@ describe("a ladder per faction (0.15.0)", () => {
     expect(screen.getByTestId("hp-scrap-bonus")).toHaveTextContent(
       "+4 for Sergeant"
     );
-    fireEvent.click(screen.getByTestId("hp-rank-result-done"));
     expect(screen.getByTestId("hp-recruit")).toHaveAttribute(
       "data-faction",
       "brass"
@@ -579,6 +590,18 @@ describe("a ladder per faction (0.15.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-recruit-join"));
     expect(screen.queryByTestId("hp-recruit")).toBeNull();
+    // Then its unlock cards, over the path: Factions, then Seasons.
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "factions"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "seasons"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    fireEvent.click(screen.getByTestId("hp-path-next"));
     expect(stored().career).toMatchObject({
       unlocked: ["rattlers", "brass"],
       workshop: [],
@@ -610,7 +633,7 @@ describe("a ladder per faction (0.15.0)", () => {
     fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(stored().match).toBeNull();
     // A Recruit who never reached Private: no Scrap shown (0.24.0).
-    expect(screen.getByTestId("hp-rank-result")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-path")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-scrap-tally")).toBeNull();
     const faction = stored().career.first as FactionId;
     expect(stored().career.ladders[faction].stars).toBe(1);
@@ -778,14 +801,47 @@ describe("the Proving Grounds (0.16.0)", () => {
     render(<Hardpoint />);
     act(() => hooks().startDrill(0, 1, false));
     act(() => hooks().winBattle());
-    // Back to the title (0.24.0): Play starts drill 2.
-    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    // The path (0.25.0): the marker on drill 2, its commander next.
+    expect(screen.getByTestId("hp-path")).toHaveAttribute(
+      "data-stretch",
+      "training"
+    );
+    expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "drill-1");
+    expect(screen.getByTestId("hp-path-title")).toHaveTextContent(
+      "Drill cleared"
+    );
+    expect(screen.getByTestId("hp-path-foe")).toHaveAttribute(
+      "data-commander",
+      "brix"
+    );
     expect(stored().drills).toEqual({ cleared: 1, skipped: false });
     expect(stored().stats).toMatchObject({ wins: 0, losses: 0 });
     expect(stored().career.ladders.rattlers.record).toEqual({
       won: 0,
       lost: 0,
     });
+    // Next battle starts drill 2, as Play would.
+    fireEvent.click(screen.getByTestId("hp-path-next"));
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent(
+      "Drill 2: Open Door"
+    );
+    expect(stored().match).toMatchObject({ mode: "drill", drill: 1 });
+  });
+
+  it("a drill lost holds the marker; Back goes to the title", () => {
+    trainee("brass", 2);
+    render(<Hardpoint />);
+    act(() => hooks().startDrill(2, 1, false));
+    act(() => hooks().loseBattle());
+    expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "drill-2");
+    expect(screen.getByTestId("hp-path-headline")).toHaveAttribute(
+      "data-kind",
+      "loss"
+    );
+    expect(screen.getByTestId("hp-path-marker")).toHaveClass("hp-shake");
+    fireEvent.click(screen.getByTestId("hp-path-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    expect(stored().drills.cleared).toBe(2);
   });
 
   it("a loss offers Again, which fights the drill afresh", () => {
@@ -815,7 +871,27 @@ describe("the Proving Grounds (0.16.0)", () => {
     expect(screen.getByTestId("hp-graduated")).toBeInTheDocument();
     expect(stored().drills).toEqual({ cleared: 6, skipped: false });
     fireEvent.click(screen.getByTestId("hp-graduated-done"));
-    expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
+    // The path, onto the ladder: Graduation behind, Recruit under you.
+    expect(screen.getByTestId("hp-path")).toHaveAttribute(
+      "data-stretch",
+      "ranked"
+    );
+    expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "rank-0");
+    expect(screen.getByTestId("hp-path-landmark-scrap")).toHaveAttribute(
+      "data-state",
+      "ahead"
+    );
+    // Ranks opened: its card shows over the path, not later on the title.
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "rank"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    expect(stored().unlocksSeen).toEqual(["rank"]);
+    // Next battle: straight into ranked, entrance first.
+    fireEvent.click(screen.getByTestId("hp-path-next"));
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    expect(stored().match).toMatchObject({ mode: "ranked" });
   });
 
   it("skipping training shows your rank on Play", () => {
@@ -1084,7 +1160,7 @@ describe("a simpler start (0.24.0)", () => {
     render(<Hardpoint />);
     fightRanked();
     act(() => hooks().loseBattle());
-    expect(screen.getByTestId("hp-rank-result")).toBeInTheDocument();
+    expect(screen.getByTestId("hp-path")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-scrap-tally")).toBeNull();
     // It still pays, for when the tree opens.
     expect(stored().trees.brass.scrap).toBe(1);
