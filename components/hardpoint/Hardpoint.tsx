@@ -323,7 +323,9 @@ export default function Hardpoint() {
   useHardpointSound(
     !isLoaded || isLocked
       ? null
-      : scoreFor(isInBattle ? match : null, activeFaction(save))
+      : screen === "puzzle"
+        ? { mood: "battle", faction: puzzleById(puzzleId).foe }
+        : scoreFor(isInBattle ? match : null, activeFaction(save))
   );
   /**
    * Off the battle (and the path until its marker lands): where the end
