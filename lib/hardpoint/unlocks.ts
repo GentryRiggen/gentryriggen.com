@@ -16,13 +16,15 @@ import { RANK } from "./ranked/ranks";
 import type { SaveData } from "./save";
 import { EARLY_GAME_REV } from "./version";
 
-export type UnlockId = "rank" | "scrap" | "decks" | "factions" | "seasons";
+export type UnlockId =
+  "rank" | "scrap" | "decks" | "puzzles" | "factions" | "seasons";
 
 /** The order they open in (and their cards show in). */
 export const UNLOCK_ORDER: readonly UnlockId[] = [
   "rank",
   "scrap",
   "decks",
+  "puzzles",
   "factions",
   "seasons",
 ];
@@ -42,6 +44,8 @@ export function hasUnlock(save: SaveData, id: UnlockId): boolean {
       return isRanked;
     case "scrap":
       return isRanked && best >= RANK.private;
+    // With the decks (0.34.0): by then you have seen most of the cards.
+    case "puzzles":
     case "decks":
       return (
         isRanked && (best >= RANK.corporal || save.career.workshop.length > 0)
@@ -80,6 +84,10 @@ export const UNLOCK_COPY: Record<UnlockId, { title: string; line: string }> = {
   decks: {
     title: "Unlocked: Decks",
     line: "Build and edit your own decks, and practise against any commander.",
+  },
+  puzzles: {
+    title: "Unlocked: Puzzles",
+    line: "One board, one turn, one way to bring their Walker down. Solve one to open the next on the map.",
   },
   factions: {
     title: "Unlocked: Factions",

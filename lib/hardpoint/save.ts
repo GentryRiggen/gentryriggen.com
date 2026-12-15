@@ -87,6 +87,7 @@ import {
   newTrees,
 } from "./tree/tree";
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
+import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 
 export const SAVE_KEY = "hardpoint:v1";
@@ -148,8 +149,10 @@ export const SAVE_KEY = "hardpoint:v1";
  *   last battle), and a battle that is over says what ended it
  *   (`match.blow`). An older save's commanders remember nothing yet. No
  *   notice: nothing is lost.
+ * - 16: 0.34.0, the puzzles: `puzzles` (the ids solved). An older save has
+ *   solved none. No notice: nothing is lost.
  */
-export const SAVE_SCHEMA = 15;
+export const SAVE_SCHEMA = 16;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
@@ -230,6 +233,8 @@ export interface SaveData {
   vs: Record<CommanderId, WinLoss>;
   /** What each commander remembers of your last battle (0.27.0). */
   rivals: Rivals;
+  /** Puzzles solved (0.34.0; ./puzzles/puzzles.ts), by id. */
+  puzzles: string[];
   legacyBestRow: LegacyBestRow | null;
   /**
    * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
@@ -285,6 +290,7 @@ export function emptySave(): SaveData {
     selectedDeck: 0,
     vs: noRecords(),
     rivals: {},
+    puzzles: [],
     legacyBestRow: null,
     career,
     trees: newTrees(),
@@ -762,6 +768,11 @@ function parseRivals(v: unknown): Rivals {
   return out;
 }
 
+/** The puzzles solved: ids this build knows, once each. */
+function parsePuzzles(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter(isPuzzleId))] : [];
+}
+
 /** A best run from before 0.12.0 (schema 5 `best`, or a kept one). */
 function parseBestRow(v: unknown): LegacyBestRow | null {
   if (!isObj(v)) return null;
@@ -1182,6 +1193,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     vs,
     // Missing before schema 15: nobody remembers anything yet.
     rivals: parseRivals(raw.rivals),
+    puzzles: parsePuzzles(raw.puzzles),
     legacyBestRow,
     career,
     trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
@@ -1370,6 +1382,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       startedRev: scrapeInt(text, "startedRev"),
       declinedRev: scrapeInt(text, "declinedRev"),
       unlocksSeen: scrapeList(text, "unlocksSeen"),
+      puzzles: scrapeList(text, "puzzles"),
     };
   }
   // A runs-era object keeps its counts at the top.
@@ -1398,6 +1411,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     decks,
     selectedDeck: career.first ?? 0,
     rivals: parseRivals(fields.rivals),
+    puzzles: parsePuzzles(fields.puzzles),
     legacyBestRow,
     career,
     trees: parseTrees(fields.trees),

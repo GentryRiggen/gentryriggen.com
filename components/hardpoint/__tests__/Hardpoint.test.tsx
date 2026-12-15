@@ -1219,8 +1219,13 @@ describe("a simpler start (0.24.0)", () => {
       "Unlocked: Decks"
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
+    expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
+      "data-unlock",
+      "puzzles"
+    );
+    fireEvent.click(screen.getByTestId("hp-unlock-done"));
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
-    expect(stored().unlocksSeen).toEqual(["rank", "scrap", "decks"]);
+    expect(stored().unlocksSeen).toEqual(["rank", "scrap", "decks", "puzzles"]);
     reload(view);
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
   });

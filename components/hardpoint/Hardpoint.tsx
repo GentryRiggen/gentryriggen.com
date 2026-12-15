@@ -1,6 +1,13 @@
 "use client";
 
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import GameShell from "@/components/game-kit/GameShell";
 import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
@@ -72,6 +79,11 @@ import {
   emptySave,
   withFirstFaction,
 } from "@/lib/hardpoint/save";
+import {
+  PUZZLES,
+  isPuzzleId,
+  puzzleById,
+} from "@/lib/hardpoint/puzzles/puzzles";
 import { hardpointNow, setHardpointNow } from "@/lib/hardpoint/seasons/clock";
 import {
   type PrestigeId,
@@ -131,6 +143,8 @@ import TitleScreen from "./menu/TitleScreen";
 import UnlockCard from "./menu/UnlockCard";
 import DrillHeadline from "./path/DrillHeadline";
 import PathScreen from "./path/PathScreen";
+import PuzzleMap from "./puzzles/PuzzleMap";
+import PuzzleScreen from "./puzzles/PuzzleScreen";
 import RankHeadline from "./ranked/RankHeadline";
 import RankScreen from "./ranked/RankScreen";
 import TabLocked from "./TabLocked";
@@ -165,6 +179,8 @@ type Screen =
   | "tree"
   | "drills"
   | "graduated"
+  | "puzzles"
+  | "puzzle"
   | "battle";
 
 /**
@@ -265,6 +281,11 @@ export default function Hardpoint() {
   const [treeBack, setTreeBack] = useState<TreeBack>("ranked");
   /** The starter deck open read-only. */
   const [viewing, setViewing] = useState<FactionId>("brass");
+  /** The puzzle being played, and the one just solved (the map shows it). */
+  const [puzzleId, setPuzzleId] = useState(PUZZLES[0].id);
+  const [justSolved, setJustSolved] = useState<string | null>(null);
+  /** The puzzle's board now (test hooks only). */
+  const puzzleNow = useRef<BattleState | null>(null);
   /** Who you just fought: picked already when you come back to the picker. */
   const [lastOpponent, setLastOpponent] = useState<CommanderId | null>(null);
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
@@ -304,7 +325,9 @@ export default function Hardpoint() {
    * scenes may show.
    */
   const isOffBattle =
-    screen !== "battle" && (screen !== "path" || isPathSettled);
+    screen !== "battle" &&
+    screen !== "puzzle" &&
+    (screen !== "path" || isPathSettled);
   /** What the save has opened (0.24.0): the rest stays out of sight. */
   const unlocks = earnedUnlocks(save);
   const hasSeasons = unlocks.includes("seasons");
@@ -806,6 +829,32 @@ export default function Hardpoint() {
     setScreen(isPractice ? "setup" : "title");
   }, [commit]);
 
+  const openPuzzles = useCallback(() => {
+    setJustSolved(null);
+    setScreen("puzzles");
+  }, []);
+
+  const startPuzzle = useCallback((id: string) => {
+    setJustSolved(null);
+    setPuzzleId(id);
+    setScreen("puzzle");
+  }, []);
+
+  /** Solved: kept from the last blow on, whatever happens to the scene. */
+  const handlePuzzleSolved = useCallback(
+    (id: string) => {
+      const current = currentHardpointSave();
+      if (current.puzzles.includes(id)) return;
+      setJustSolved(id);
+      commit({ ...current, puzzles: [...current.puzzles, id] });
+    },
+    [commit]
+  );
+
+  const handlePuzzleState = useCallback((state: BattleState) => {
+    puzzleNow.current = state;
+  }, []);
+
   const handleSkipTraining = useCallback(() => {
     setIsConfirmingSkip(false);
     setDrills((drills) => ({ ...drills, skipped: true }));
@@ -988,6 +1037,17 @@ export default function Hardpoint() {
         setDrills: (patch: Partial<DrillProgress>) =>
           setDrills((d) => ({ ...d, ...patch })),
         openDrills: () => setScreen("drills"),
+        openPuzzles: () => openPuzzles(),
+        startPuzzle: (id: string) => {
+          if (isPuzzleId(id)) startPuzzle(id);
+        },
+        getPuzzle: () => puzzleNow.current,
+        /** The puzzles solved (replaces these). */
+        setPuzzles: (ids: string[]) =>
+          commit({
+            ...currentHardpointSave(),
+            puzzles: ids.filter(isPuzzleId),
+          }),
         /**
          * Puts you anywhere on a faction's ladder (the one you play now by
          * default).
@@ -1129,11 +1189,13 @@ export default function Hardpoint() {
       setDrills,
       startDrill,
       openDecks,
+      openPuzzles,
       openRanked,
       openSetup,
       openTree,
       replaceMatch,
       startBattle,
+      startPuzzle,
     ]
   );
 
@@ -1364,6 +1426,33 @@ export default function Hardpoint() {
             onBack={() => setScreen("title")}
           />
         ) : null;
+      case "puzzles":
+        return (
+          <PuzzleMap
+            solved={save.puzzles}
+            justSolved={justSolved}
+            onPick={startPuzzle}
+            onBack={() => setScreen("title")}
+          />
+        );
+      case "puzzle": {
+        const { faction } = puzzleById(puzzleId);
+        const { equipped } = save.trees[faction];
+        const { worn } = save.prestige[faction];
+        return (
+          <PuzzleScreen
+            key={`${epoch}-${puzzleId}`}
+            id={puzzleId}
+            colours={equipped}
+            look={lookClass(equipped, worn)}
+            paint={wornPaint(equipped, worn)}
+            stage={walkerStage(save)}
+            onSolved={handlePuzzleSolved}
+            onExit={() => setScreen("puzzles")}
+            onState={handlePuzzleState}
+          />
+        );
+      }
       case "graduated":
         return save.career.first ? (
           <Graduation
@@ -1417,6 +1506,7 @@ export default function Hardpoint() {
             onUpgrades={() => openTree(activeFaction(save), "title")}
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
+            onPuzzles={openPuzzles}
             onContinue={() => {
               setIsEntranceOn(false);
               setScreen("battle");

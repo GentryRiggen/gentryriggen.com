@@ -144,7 +144,7 @@ describe("hardpoint save: runs retired (schema 5 and older)", () => {
       }),
       // From before the simple start (0.24.0): what it earned is not news.
       startedRev: 0,
-      unlocksSeen: ["rank", "scrap", "decks", "factions"],
+      unlocksSeen: ["rank", "scrap", "decks", "puzzles", "factions"],
     });
     // The run's battle is gone, the presets are in.
     expect(loaded.save.match).toBeNull();
@@ -1419,5 +1419,28 @@ describe("hardpoint save (rivals, 0.27.0)", () => {
       vane: rivals.vane,
       wren: { lastWinner: "enemy", streak: 1, blow: null, rounds: 3 },
     });
+  });
+});
+
+describe("hardpoint save (puzzles, 0.35.0)", () => {
+  it("an older save loads quietly, with none solved", () => {
+    const old: Partial<SaveData> = { ...midBattle(), schema: 15 };
+    delete old.puzzles;
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(42, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.save).toEqual({ ...old, schema: SAVE_SCHEMA, puzzles: [] });
+  });
+
+  it("keeps the ones solved, and drops what it can't read", () => {
+    const save = { ...emptySave(), puzzles: ["b1", "q2"] };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(42, storage).save).toEqual(save);
+    const parsed = parseSaveSalvaging({
+      ...save,
+      puzzles: ["b1", "b1", "nope", 4, "q2"],
+    });
+    expect(parsed?.save.puzzles).toEqual(["b1", "q2"]);
   });
 });

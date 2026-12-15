@@ -85,11 +85,13 @@ describe("the unlock ladder (0.24.0)", () => {
       "rank",
       "scrap",
       "decks",
+      "puzzles",
     ]);
     expect(earnedUnlocks(brass(rankedAt(RANK.sergeant)))).toEqual([
       "rank",
       "scrap",
       "decks",
+      "puzzles",
       "seasons",
     ]);
   });
@@ -171,7 +173,7 @@ describe("the unlock ladder (0.24.0)", () => {
     expect(nextUnseenUnlock({ ...save, unlocksSeen: ["rank"] })).toBe("scrap");
     expect(
       nextUnseenUnlock({ ...save, unlocksSeen: ["rank", "scrap", "decks"] })
-    ).toBeNull();
+    ).toBe("puzzles");
   });
 
   it("each unlock has a plain title and line", () => {

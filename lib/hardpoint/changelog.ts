@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.35.0",
+    date: "2026-12-14",
+    title: "Puzzles",
+    highlights: [
+      "A map of 17 puzzles. Each one is a board, a hand and a single turn to bring their Walker down, so the order you play in is everything",
+      "Four arms, one for each faction you play as. Solve a puzzle to open the next, and finish all four to face the one in the middle",
+      "Start over as often as you like. Puzzles don't touch your rank, your record or a battle in progress",
+      "They open with your decks, at Corporal. Look under Play",
+      "A mech protected by Hold the Line now says Shielded on its card",
+    ],
+  },
+  {
     version: "0.34.0",
     date: "2026-12-14",
     title: "Turn your phone",
