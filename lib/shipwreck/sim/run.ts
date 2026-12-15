@@ -226,6 +226,10 @@ export interface SimOptions {
   /** An airstrike story's escort torpedoes that scuttled her: false leaves
    *  them out (`airstrikeRun`). Default true. */
   scuttle?: boolean;
+  /** A tow story's seas calm (`spec.calmTow`, the Felicity Ace's What if
+   *  "Calm seas on the tow"): no openings from the seas, the tow kept on,
+   *  and the run ends at its shelter (`calmTowRun`). Default false. */
+  calmTow?: boolean;
 }
 
 /**
@@ -337,6 +341,34 @@ export function airstrikeRun<O extends RunOpening>(
   };
 }
 
+/**
+ * A tow story's run (`spec.calmTow`, the Felicity Ace's) as the What if
+ * "Calm seas on the tow" chooses it: her openings from the seas (`from:
+ * "sea"`) left out of the run's and her own, her way the tow kept on, and
+ * a run she survives ends at the tow's shelter. Not chosen, or any other
+ * ship: as she is.
+ */
+export function calmTowRun<O extends RunOpening>(
+  spec: ShipSpec,
+  openings: readonly O[],
+  opts: Pick<SimOptions, "calmTow">
+): { spec: ShipSpec; openings: readonly O[] } {
+  const calm = spec.calmTow;
+  if (!calm || opts.calmTow !== true) return { spec, openings };
+  const keep = (o: RunOpening) => isDeckOpening(o) || o.from !== "sea";
+  return {
+    spec: {
+      ...spec,
+      realNight: spec.realNight.filter(keep),
+      headway: spec.headway
+        ? { ...spec.headway, path: calm.path }
+        : spec.headway,
+      shelter: calm.shelter,
+    },
+    openings: openings.filter(keep),
+  };
+}
+
 /** A fire's water (`SimOptions.fireWater`). */
 export type FireWater = "little" | "real" | "lot";
 
@@ -377,12 +409,14 @@ export function whatIfSpots(spec: ShipSpec): string[] {
   // The ice's squeeze (the Endurance): its What if is `iceLetsGo`.
   // The wind (the Vasa): her What if is her gunports, ballast and gusts.
   // An airstrike (the Lexington): her fuel lines, torpedoes and scuttling.
+  // A car fire (the Felicity Ace): the fire, and the seas on the tow.
   if (
     spec.cause === "fire" ||
     spec.cause === "adrift" ||
     spec.cause === "crushed" ||
     spec.cause === "gust" ||
-    spec.cause === "airstrike"
+    spec.cause === "airstrike" ||
+    spec.cause === "carfire"
   )
     return [];
   if (spec.cause === "storm") {
@@ -421,11 +455,13 @@ export function whatIfOpenings(
   // open that day) whatever is chosen: her What if is `SimOptions`. So
   // are the ice's (the Endurance's seams, opened by the squeeze), and an
   // airstrike's (the Lexington's: her What if is `SimOptions`, which
-  // `airstrikeRun` reads).
+  // `airstrikeRun` reads), and a car fire's (the Felicity Ace's Day-14
+  // openings: `calmTowRun` and `fireNeverStartsSpec` take them out).
   if (
     spec.cause === "fire" ||
     spec.cause === "crushed" ||
-    spec.cause === "airstrike"
+    spec.cause === "airstrike" ||
+    spec.cause === "carfire"
   )
     return [...spec.realNight];
   // Adrift (the Carnival Triumph): nothing opens her hull, whatever is
@@ -556,7 +592,8 @@ export function whatIfRealIds(spec: ShipSpec): string[] {
     spec.cause === "adrift" ||
     spec.cause === "crushed" ||
     spec.cause === "gust" ||
-    spec.cause === "airstrike"
+    spec.cause === "airstrike" ||
+    spec.cause === "carfire"
   )
     return [];
   // An air raid's real spot: where the big bomb struck.
@@ -3903,7 +3940,10 @@ export function createSimRunner(
   // (`SimOptions.gusts`) if the run asks.
   // An airstrike's What ifs (`SimOptions` `fuelPurged`, `torpedoes`,
   // `scuttle`) take out what they choose first (`airstrikeRun`).
-  const struck = airstrikeRun(shownSpec, shownOpenings, shownOpts);
+  // A tow story's calm seas (`SimOptions.calmTow`) likewise
+  // (`calmTowRun`).
+  const calmed = calmTowRun(shownSpec, shownOpenings, shownOpts);
+  const struck = airstrikeRun(calmed.spec, calmed.openings, shownOpts);
   const loaded =
     shownOpts.ballast === true ? withBallast(struck.spec) : struck.spec;
   const { spec, openings, opts, shown } = lapseRun(

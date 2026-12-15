@@ -17,6 +17,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.65.0",
+    date: "2026-12-14",
+    title: "The Felicity Ace: 3,965 toasted cars",
+    highlights: [
+      "A new ship: the Felicity Ace, a giant floating car park full of Porsches, Bentleys and Lamborghinis. In 2022 she caught fire in the Atlantic and burned for days. It is a true story, and her whole crew got home safe",
+      "Beep beep! HONK! Wee-oo! All the car alarms go off at once, the hazard lights flash and the tyres go POP",
+      "Watch the Cars toasted counter, with how many dollars have gone up in smoke. Tap it to see how many Audis, Porsches and Lamborghinis are done",
+      "Turn on X-ray to see every one of her cars on its deck, glowing as the fire gets to it",
+      "Two weeks go by in minutes: the tugboats come to spray her, tow her away, and then the big waves come",
+      "What if the fire never starts? What if the sea stays calm? Try them both",
+      "Dive down to look for her. Nobody has ever visited the real wreck, so what you see there is our best guess",
+      "She has her own stickers (find the Toasted Lambo), new paints and a movie, and she can bump into any other ship",
+      "On a big iPad, the buttons on the right are in a tidy column again, so the story words do not cover them",
+    ],
+  },
+  {
     version: "1.64.0",
     date: "2026-12-14",
     title: "See every ship and switch in one tap",

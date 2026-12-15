@@ -15,6 +15,7 @@ import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { lexington } from "@/lib/shipwreck/ships/lexington";
+import { felicity } from "@/lib/shipwreck/ships/felicity";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -27,6 +28,7 @@ import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
 import { coralShot, coralView, type CoralShot } from "./coralShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
+import { felicityShot, felicityView, type FelicityShot } from "./felicityShots";
 import {
   enduranceShot,
   enduranceView,
@@ -281,6 +283,13 @@ export const LEXINGTON_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(lexington);
 
 /**
+ * The Felicity Ace's hull boxes: her hull to her freeboard deck, then her
+ * car decks' tall box to her top deck and her bridge on it (as the
+ * Carpathia's). Her funnel is not boxed.
+ */
+export const FELICITY_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(felicity);
+
+/**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
  * decks 1–6 and upper decks 7–11 fore, midships and aft, the top tier to
@@ -430,6 +439,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "endurance") return ENDURANCE_HULL_BOXES;
   if (ship === "vasa") return VASA_HULL_BOXES;
   if (ship === "lexington") return LEXINGTON_HULL_BOXES;
+  if (ship === "felicity") return FELICITY_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -695,7 +705,9 @@ export type ShotId =
   // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
   | VasaShot
   // The Lexington's day in the Coral Sea (coralShots.ts).
-  | CoralShot;
+  | CoralShot
+  // The Felicity Ace's two weeks (felicityShots.ts).
+  | FelicityShot;
 
 export interface View {
   pos: V3;
@@ -916,7 +928,8 @@ export function underwaterView(ctx: ShotContext): View {
  * opening), or one a wave's blow heels (`blow`, the Queen Mary: nothing
  * opens her), or the wind's (the Vasa: the gusts heel her before her
  * gunports dip), or the planes' (the Lexington: a What if whose torpedoes
- * miss is still her day).
+ * miss is still her day), or a car fire's (the Felicity Ace: her days
+ * burning and adrift, even in calm seas).
  */
 export function cinematicHit(
   openingCount: number,
@@ -931,6 +944,7 @@ export function cinematicHit(
       cause === "crushed" ||
       cause === "gust" ||
       cause === "airstrike" ||
+      cause === "carfire" ||
       blow) &&
       !preview)
   );
@@ -965,6 +979,8 @@ export function cinematicShot(
   if (ship === "lexington") return hit ? coralShot(track, t) : "coral-fleet";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
+  if (ship === "felicity")
+    return hit ? felicityShot(track, t, calm) : "cars-calm";
   if (ship === "endurance")
     return hit ? enduranceShot(track, t, calm) : "ice-calm";
   const firstOf = (kind: string): number | null => {
@@ -1729,6 +1745,20 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gulf-mobile":
     case "gulf-cheer":
       return triumphView(shot, ctx);
+    case "cars-calm":
+    case "cars-fire":
+    case "cars-chorus":
+    case "cars-round":
+    case "cars-ramp":
+    case "cars-roof":
+    case "cars-low":
+    case "cars-tugs":
+    case "cars-tow":
+    case "cars-tow-wide":
+    case "cars-list":
+    case "cars-going":
+    case "cars-gone":
+      return felicityView(shot, ctx);
     case "ice-calm":
     case "ice-heel":
     case "ice-days":

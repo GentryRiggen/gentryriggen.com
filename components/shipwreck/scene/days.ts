@@ -425,6 +425,39 @@ export function daysLightInto(
 }
 
 /**
+ * The same days with moonlit nights (the Felicity Ace's: the moon was
+ * full on 16 February 2022, the day her fire began): a blue-grey sky, a
+ * sea that shows, and enough light on a ship to see her shape. Ours,
+ * tuned on screenshots; no moon is drawn.
+ */
+export const MOONLIT_KEYS: readonly DaysKey[] = DAYS_KEYS.map((k) =>
+  k.elev === -18
+    ? {
+        ...k,
+        zenith: [0.006, 0.011, 0.028],
+        horizon: [0.045, 0.06, 0.095],
+        skyColor: [0.3, 0.38, 0.6],
+        skyGround: [0.03, 0.036, 0.055],
+        skyIntensity: 1.5,
+        seaDeep: [0.001, 0.0035, 0.009],
+        stars: 0.6,
+        white: 0.3,
+      }
+    : k.elev === -7
+      ? {
+          ...k,
+          zenith: [0.012, 0.024, 0.075],
+          horizon: [0.1, 0.1, 0.16],
+          skyColor: [0.34, 0.39, 0.58],
+          skyGround: [0.035, 0.04, 0.06],
+          skyIntensity: 1.5,
+          seaDeep: [0.0014, 0.005, 0.014],
+          white: 0.42,
+        }
+      : k
+);
+
+/**
  * A place whose clock keeps a time zone (the Andrea Doria's night off
  * Nantucket: Eastern Daylight Time): its latitude, longitude (+ east),
  * the zone's offset from UTC (hours) and the date of her first day.
@@ -457,10 +490,14 @@ export function zoneSunInto(
  * worked out there, the Gulf's keys (night, blue hour, sunrise, golden
  * hour, day), and her sea fog when she has one.
  */
-export function zoneDays(place: ZonePlace, fog?: DaysFog): DaysSky {
+export function zoneDays(
+  place: ZonePlace,
+  fog?: DaysFog,
+  moonlit = false
+): DaysSky {
   return {
     sunInto: (clockS, out) => zoneSunInto(place, clockS, out),
-    keys: DAYS_KEYS,
+    keys: moonlit ? MOONLIT_KEYS : DAYS_KEYS,
     dayFrom: GULF_DAYS.dayFrom,
     dayTo: GULF_DAYS.dayTo,
     ...(fog ? { fog } : {}),

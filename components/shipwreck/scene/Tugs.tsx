@@ -30,7 +30,9 @@ import {
   TUG_COUNT,
   createTowState,
   towStateInto,
+  TOW_TIMES,
   type TowHull,
+  type TowTimes,
 } from "./towMotion";
 import { buildTugGeometry } from "./tugModel";
 
@@ -47,6 +49,8 @@ interface TugsProps {
   store: PlaybackStore;
   runtime: SceneRuntime;
   spec: ShipSpec;
+  /** The story's tow (default the Carnival Triumph's). */
+  times?: TowTimes;
 }
 
 /** Her ends for the lines (ship frame), from her data. */
@@ -116,7 +120,12 @@ const LINE_W_PER_M = 0.0025;
 /** The tow line's colour (a pale synthetic hawser, ours; sRGB). */
 const LINE_COLOR = new Color(0xd9c9a0);
 
-export default function Tugs({ store, runtime, spec }: TugsProps) {
+export default function Tugs({
+  store,
+  runtime,
+  spec,
+  times = TOW_TIMES,
+}: TugsProps) {
   const reducedMotion = usePrefersReducedMotion();
   const hull = useMemo(() => towHullOf(spec), [spec]);
   const parts = useMemo(() => {
@@ -247,7 +256,7 @@ export default function Tugs({ store, runtime, spec }: TugsProps) {
       return;
     }
     const t = store.getState().t;
-    const s = towStateInto(t, her, hull, parts.state);
+    const s = towStateInto(t, her, hull, parts.state, times);
     const wall = reducedMotion ? 0 : state.clock.elapsedTime;
     const days = runtime.days;
     const night = days ? 1 - days.day : 1;

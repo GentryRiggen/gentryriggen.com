@@ -185,6 +185,8 @@ export function useShipwreckSound(
         noBlow: s.steeringWorks,
         // The fire never starts (the Carnival Triumph's What if).
         noFire: s.fireNeverStarts,
+        // Her 3,965 cars are aboard only when the Felicity Ace herself is.
+        cars: s.ship === "felicity",
         // The ice lets go (the Endurance's What if): no squeeze.
         iceFree: s.iceLetsGo,
         // No gusts (the Vasa's What if): the breeze alone.

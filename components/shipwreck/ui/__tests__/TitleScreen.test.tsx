@@ -140,7 +140,7 @@ describe("the wreck picker (any ship in any wreck)", () => {
     const group = screen.getByRole("radiogroup", {
       name: /Choose what happens to the Lusitania/,
     });
-    expect(within(group).getAllByRole("radio")).toHaveLength(19);
+    expect(within(group).getAllByRole("radio")).toHaveLength(20);
     expect(screen.getByTestId("shipwreck-wreck-real-lusitania")).toBeTruthy();
     expect(screen.queryByTestId("shipwreck-wreck-real-titanic")).toBeNull();
     expect(
@@ -383,7 +383,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
       name: "Who bumps into her?",
     });
     const radios = within(group).getAllByRole("radio");
-    expect(radios).toHaveLength(26);
+    expect(radios).toHaveLength(27);
     expect(radios[0]).toHaveAttribute("data-testid", "shipwreck-rammer-hawke");
     expect(screen.getByTestId("shipwreck-hawke-picture")).toBeInTheDocument();
     expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveAttribute(
@@ -450,7 +450,7 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
     fireEvent.keyDown(tabbable[0], { key: "Home" });
     expect(onRammer).toHaveBeenLastCalledWith("hawke");
     fireEvent.keyDown(tabbable[0], { key: "End" });
-    expect(onRammer).toHaveBeenLastCalledWith("lexington");
+    expect(onRammer).toHaveBeenLastCalledWith("felicity");
   });
 
   it("hides Just like / Surprise in ram mode and says it is physics", () => {
@@ -606,7 +606,7 @@ describe("the Icon of the Seas (spec R5, R6)", () => {
     const group = screen.getByRole("radiogroup", {
       name: /Choose what happens to the Icon of the Seas/,
     });
-    expect(within(group).getAllByRole("radio")).toHaveLength(19);
+    expect(within(group).getAllByRole("radio")).toHaveLength(20);
     expect(screen.queryByTestId("shipwreck-wreck-icon")).toBeNull();
     expect(
       document.querySelector('[data-testid^="shipwreck-wreck-real-"]')

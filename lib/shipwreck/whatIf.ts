@@ -545,6 +545,57 @@ export const FIRE_NEVER_STARTS_TOGGLE = {
 };
 
 /**
+ * The Felicity Ace's What ifs (her R10), for her story or any ship in it:
+ * two switches, each on as in the real story. The fire starts (off, "The
+ * fire never starts": she sails on to Davisville, Rhode Island, with
+ * every car), and rough seas on the tow (off, "Calm seas on the tow":
+ * `SimOptions.calmTow`, no Day-14 water; she reaches the lee of Faial
+ * still afloat). Nobody knows what started the fire: no blame.
+ */
+export interface CarFireToggle {
+  id: "fire" | "seas";
+  icon: "fire" | "wave";
+  /** The button's words, on (as in the real story) or off. */
+  label: (real: boolean) => string;
+  /** Its spoken label, with what tapping it does. */
+  aria: (real: boolean) => string;
+  /** One short line under it. */
+  help: string;
+}
+
+export const CAR_FIRE_TOGGLES: readonly CarFireToggle[] = [
+  {
+    id: "fire",
+    icon: "fire",
+    label: (real) => (real ? "The fire starts" : "The fire never starts"),
+    aria: (real) =>
+      real
+        ? "A fire starts in her car decks, as in the real story: tap so it never starts"
+        : "The fire never starts, and she sails on with every car: tap to let it start",
+    help: "What if the fire had never started? She would sail on to Rhode Island with every car.",
+  },
+  {
+    id: "seas",
+    icon: "wave",
+    label: (real) => (real ? "Rough seas on the tow" : "Calm seas on the tow"),
+    aria: (real) =>
+      real
+        ? "Rough seas on her last morning under tow, as in the real story: tap for calm seas"
+        : "Calm seas on the tow: tap for rough seas, as in the real story",
+    help: "On her last morning the seas were rough. What if they had stayed calm while the tugs towed her?",
+  },
+];
+
+/** A car-fire What-if's choice in a few words: "Calm seas on the tow". */
+export function carFireChoiceText(
+  fireNeverStarts: boolean,
+  calmTow: boolean
+): string {
+  if (fireNeverStarts) return "No fire: on to port";
+  return calmTow ? "Calm seas on the tow" : "The real days";
+}
+
+/**
  * The Endurance's What if (her R8), for her month in the ice or any ship
  * in it: on, the ice holds her and crushes her, as in the real month;
  * off, "The ice lets go": a lead opens on 19 October and she steams out

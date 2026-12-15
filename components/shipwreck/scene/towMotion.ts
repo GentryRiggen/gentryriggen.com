@@ -1,4 +1,6 @@
+import { FELICITY_TOW } from "@/lib/shipwreck/ships/felicity";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import { shipToThreeInto, type V3 } from "./cameraMath";
 
@@ -85,8 +87,39 @@ export function createTowState(): TowState {
   };
 }
 
-/** The tow's moments (shown s; from `TRIUMPH_TIMES`, the rest ours). */
-export const TOW_TIMES = {
+/**
+ * A tow's moments (shown s). One that never comes in a story is `NEVER`
+ * (a plain number: the ramps divide by differences of these).
+ */
+export interface TowTimes {
+  arriveFrom: number;
+  arriveBy: number;
+  linesOn: number;
+  taut: number;
+  snap: number;
+  newFrom: number;
+  newTug: number;
+  halvesGone: number;
+  leadGone: number;
+  approach: number;
+  sidesBy: number;
+  starboardOff: number;
+  starboardAway: number;
+  docked: number;
+  /** The first two tugs lie off her starboard side to spray her until
+   *  then (the Felicity Ace's salvors), before they take the tow. */
+  coolTo?: number;
+  /** No line to her stern: the second tug only goes along with her. */
+  noSternLine?: true;
+  /** The lead tug lets its line go, then stands clear. */
+  letGo?: number;
+}
+
+/** Past the end of any run (shown s). */
+const NEVER = 1e9;
+
+/** The Carnival Triumph's tow (from `TRIUMPH_TIMES`, the rest ours). */
+export const TOW_TIMES: TowTimes = {
   /** The first two tugs come into sight, and are with her. */
   arriveFrom: TRIUMPH_TIMES.tugsArrive - 50,
   arriveBy: TRIUMPH_TIMES.tugsArrive + 70,
@@ -108,7 +141,49 @@ export const TOW_TIMES = {
   starboardOff: TRIUMPH_TIMES.docked - 220,
   starboardAway: TRIUMPH_TIMES.docked - 90,
   docked: TRIUMPH_TIMES.docked,
-} as const;
+};
+
+/**
+ * The Felicity Ace's tow (`FELICITY_TOW`, her R9): two tugs come on Day 7
+ * and spray her from her starboard side, the lead one (the Bear) takes a
+ * long line to her bow on Day 10, the other goes along astern of her, and
+ * the line is let go as she goes over. No snapped line, no harbour.
+ */
+export const FELICITY_TOW_TIMES: TowTimes = {
+  arriveFrom: FELICITY_TOW.arriveFrom,
+  arriveBy: FELICITY_TOW.arriveBy,
+  linesOn: FELICITY_TOW.linesOn,
+  taut: FELICITY_TOW.taut,
+  snap: NEVER,
+  newFrom: NEVER,
+  newTug: NEVER,
+  halvesGone: NEVER,
+  leadGone: NEVER,
+  approach: NEVER,
+  sidesBy: NEVER,
+  starboardOff: NEVER,
+  starboardAway: NEVER,
+  docked: NEVER,
+  coolTo: FELICITY_TOW.coolingTo,
+  noSternLine: true,
+  letGo: FELICITY_TOW.letGo,
+};
+
+/** Her What if "Calm seas on the tow": the line is never let go. */
+const FELICITY_CALM_TOW_TIMES: TowTimes = {
+  ...FELICITY_TOW_TIMES,
+  letGo: undefined,
+};
+
+/** The tow of a story: the car fire's (the Felicity Ace's, or a ship in
+ *  her place), else the Carnival Triumph's. */
+export function towTimesFor(
+  spec: Pick<ShipSpec, "cause">,
+  calmTow = false
+): TowTimes {
+  if (spec.cause !== "carfire") return TOW_TIMES;
+  return calmTow ? FELICITY_CALM_TOW_TIMES : FELICITY_TOW_TIMES;
+}
 
 /** The lead line's length while towing, and the new tug's (m, ours). */
 export const LEAD_LINE_M = 240;
@@ -116,6 +191,10 @@ export const STERN_LINE_M = 110;
 /** Into the harbour the lines are shortened to these (m). */
 const HARBOUR_BOW_M = 85;
 const HARBOUR_STERN_M = 60;
+/** How far off her side a tug lies to spray her (m, ours). */
+const COOL_OFF_M = 45;
+/** A line let go is hauled in over this long (shown s, ours). */
+const LET_GO_S = 40;
 /** Where a tug comes in from: this far out (m). */
 const FAR_M = 1300;
 
@@ -155,9 +234,9 @@ function stationOf(
   id: number,
   t: number,
   hull: TowHull,
+  T: TowTimes,
   out: { along: number; port: number; yaw: number; far: number }
 ): boolean {
-  const T = TOW_TIMES;
   const halfLen = (hull.bowX - hull.sternX) / 2;
   const mid = (hull.bowX + hull.sternX) / 2;
   if (id === TUG_LEAD) {
@@ -175,6 +254,13 @@ function stationOf(
       out.port += 110 * k + 500 * ramp(t, T.newTug, T.leadGone);
       out.yaw = 0.7 * k;
     }
+    if (T.letGo !== undefined && t > T.letGo) {
+      // Let go: it runs on ahead, clear of her.
+      const k = ramp(t, T.letGo, T.letGo + 60);
+      out.along += 90 * k;
+      out.port += 60 * k;
+    }
+    alongside(t, mid + halfLen * 0.4, hull, T, out);
     return true;
   }
   if (id === TUG_STERN) {
@@ -190,6 +276,7 @@ function stationOf(
     out.yaw = 0;
     // In from ahead and round her, a little later than the lead.
     out.far = (1 - ramp(t, T.arriveFrom + 20, T.arriveBy + 30)) * FAR_M;
+    alongside(t, mid - halfLen * 0.4, hull, T, out);
     return true;
   }
   if (id === TUG_NEW) {
@@ -224,6 +311,22 @@ function stationOf(
   return false;
 }
 
+/** Spraying her (`coolTo`): the station lies off her starboard side at
+ *  `along`, and eases from there to the tow's by the time it is taut. */
+function alongside(
+  t: number,
+  along: number,
+  hull: TowHull,
+  T: TowTimes,
+  out: { along: number; port: number }
+): void {
+  if (T.coolTo === undefined) return;
+  const k = 1 - ramp(t, T.coolTo, T.taut);
+  if (k <= 0) return;
+  out.along += (along - out.along) * k;
+  out.port += (-(hull.half + COOL_OFF_M) - out.port) * k;
+}
+
 const st = { along: 0, port: 0, yaw: 0, far: 0 };
 const p0: [number, number] = [0, 0];
 const p1: [number, number] = [0, 0];
@@ -234,9 +337,10 @@ function tugEarth(
   t: number,
   her: BodyPose,
   hull: TowHull,
+  T: TowTimes,
   out: [number, number]
 ): boolean {
-  if (!stationOf(id, t, hull, st)) return false;
+  if (!stationOf(id, t, hull, T, st)) return false;
   levelToEarth(her, st.along, st.port, out);
   if (st.far > 0) {
     // From far out along the tow's way (ahead of her on her course),
@@ -251,28 +355,29 @@ function tugEarth(
 
 /**
  * Where every tug is and where every line runs at shown t, with her at
- * `her` (her pose this frame) and `hull` her ends; into `out`.
+ * `her` (her pose this frame) and `hull` her ends; into `out`. `T`: the
+ * story's tow (`towTimesFor`; default the Carnival Triumph's).
  */
 export function towStateInto(
   t: number,
   her: BodyPose,
   hull: TowHull,
-  out: TowState
+  out: TowState,
+  T: TowTimes = TOW_TIMES
 ): TowState {
-  const T = TOW_TIMES;
   for (let id = 0; id < TUG_COUNT; id += 1) {
     const tug = out.tugs[id];
-    tug.shown = tugEarth(id, t, her, hull, tmp2);
+    tug.shown = tugEarth(id, t, her, hull, T, tmp2);
     if (!tug.shown) continue;
     tug.x = tmp2[0];
     tug.z = -tmp2[1];
     // Heading: along the way it moves when under way, else its station's.
-    const a = tugEarth(id, t - 1, her, hull, p0);
-    const b = tugEarth(id, t + 1, her, hull, p1);
+    const a = tugEarth(id, t - 1, her, hull, T, p0);
+    const b = tugEarth(id, t + 1, her, hull, T, p1);
     const vx = a && b ? (p1[0] - p0[0]) / 2 : 0;
     const vy = a && b ? (p1[1] - p0[1]) / 2 : 0;
     const v = Math.hypot(vx, vy);
-    stationOf(id, t, hull, st);
+    stationOf(id, t, hull, T, st);
     const stationYaw = her.yaw + st.yaw;
     // Faster than her own way: it is going somewhere (its heading is its
     // track's); else it keeps station (its own heading).
@@ -297,7 +402,13 @@ export function towStateInto(
   const lead = out.tugs[TUG_LEAD];
   if (lead.shown && t >= T.linesOn) {
     const hook = tugHook(lead, -1);
-    if (t < T.snap) {
+    if (T.letGo !== undefined && t >= T.letGo) {
+      // Let go at her bow: it falls into the sea and the tug hauls it in.
+      const haul = 1 - ramp(t, T.letGo, T.letGo + LET_GO_S);
+      halfLine(out.lines[0], hook, bow, t - T.letGo, haul, -1);
+      out.lineShown[0] = haul > 0.02;
+      out.lineTension[0] = 0;
+    } else if (t < T.snap) {
       catenary(out.lines[0], hook, bow, sagFor(towing, hook, bow), 0, 0);
       out.lineShown[0] = true;
       out.lineTension[0] = towing;
@@ -314,7 +425,7 @@ export function towStateInto(
     }
   }
   const sternTug = out.tugs[TUG_STERN];
-  if (sternTug.shown && t >= T.linesOn) {
+  if (sternTug.shown && t >= T.linesOn && !T.noSternLine) {
     const hook = tugHook(sternTug, 1);
     // A steering line: never as taut as the lead's.
     const k = 0.55 * towing;

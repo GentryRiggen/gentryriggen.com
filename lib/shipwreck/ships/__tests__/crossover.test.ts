@@ -97,13 +97,14 @@ describe("any ship in any wreck (crossover specs)", () => {
     // adrift have none at all; the ice's is whether it lets go, its
     // openings the squeeze's own; the Lexington's air attack's is her
     // fuel lines, the torpedoes and the scuttling, its openings the
-    // attack's own).
+    // attack's own; the Felicity Ace's is the fire and the seas).
     const spots = whatIfSpots(spec);
     const real = whatIfRealIds(spec);
     if (
       spec.cause !== "fire" &&
       spec.cause !== "crushed" &&
       spec.cause !== "airstrike" &&
+      spec.cause !== "carfire" &&
       !opensNothing
     )
       expect(real.length).toBeGreaterThan(0);
@@ -111,7 +112,11 @@ describe("any ship in any wreck (crossover specs)", () => {
     const openings = whatIfOpenings(spec, real, "real");
     if (opensNothing) expect(openings).toEqual([]);
     else expect(openings.length).toBeGreaterThan(0);
-    if (spec.cause === "crushed" || spec.cause === "airstrike") {
+    if (
+      spec.cause === "crushed" ||
+      spec.cause === "airstrike" ||
+      spec.cause === "carfire"
+    ) {
       expect(spots).toEqual([]);
       expect(openings).toEqual(spec.realNight);
     }

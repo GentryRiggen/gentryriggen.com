@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { movieChapters, type MovieChapter } from "@/lib/shipwreck/movie";
+import CarsToasted from "./CarsToasted";
 import MovieControls, { runFrameClock, useIdleShown } from "./MovieControls";
 import {
   stageSpec,
@@ -277,6 +278,10 @@ function MovieOn({ store, onSpeed, onPhoto }: MovieOnProps) {
           data-testid="shipwreck-movie-bar-bottom"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(8vh+env(safe-area-inset-bottom))] bg-black portrait:h-[calc(1.5rem+env(safe-area-inset-bottom))] dark:bg-black"
         />
+      </div>
+      {/* The Felicity Ace's cars, counted under the top bar. */}
+      <div className="pointer-events-none absolute left-[max(1rem,env(safe-area-inset-left))] top-[calc(8vh+env(safe-area-inset-top)+0.75rem)] portrait:top-[calc(2.25rem+env(safe-area-inset-top))]">
+        <CarsToasted store={store} plain />
       </div>
       <div
         aria-live="polite"

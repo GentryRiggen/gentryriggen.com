@@ -1519,6 +1519,67 @@ const LEXINGTON: readonly DiveFind[] = [
   },
 ];
 
+/**
+ * The Felicity Ace's finds (her spec's R11). Nobody has ever visited her
+ * wreck, so nothing here is "found": each is a thing she certainly had or
+ * carried [WP], worded "she carried", never as seen. Her name and her
+ * propeller sit on her hull (felicity.ts); where the cars lie on the
+ * floor beside her is our guess.
+ */
+const FELICITY: readonly DiveFind[] = [
+  {
+    id: "name",
+    name: "Her name",
+    line: "FELICITY ACE, in big letters on her blue bow.",
+    fact: "Felicity means happiness. All 22 of her crew got away safely in a lifeboat before she sank.",
+    // Her port bow, over the water (her side 9.9 m out there).
+    where: { on: "hull", x: 80, y: 9.9, z: 11.4 },
+    look: "name",
+    source: S.felicityW,
+  },
+  {
+    id: "propeller",
+    name: "Her propeller",
+    line: "The one big propeller that pushed her along.",
+    fact: "She had one propeller and one huge engine, and cruised at about 41 km/h (26 mph).",
+    // felicityRecipe.ts propellers[0]: AP + 4 = −91, 3.6 m up.
+    where: { on: "hull", x: -91, y: 0, z: 3.6 },
+    look: "propeller",
+    inModel: true,
+    source: S.felicityW,
+  },
+  {
+    id: "porsche",
+    name: "A Porsche",
+    line: "She carried 1,117 Porsches. This is our guess of where one might be.",
+    fact: "She carried 3,965 new cars, deck after deck of them. Every one went down with her.",
+    // On the floor off her port side (ours).
+    where: { on: "floor", x: 20, y: 48 },
+    look: "plaque",
+    source: S.felicityW,
+  },
+  {
+    id: "bentley",
+    name: "A Bentley",
+    line: "She carried 189 Bentleys, big and shiny. Not so shiny now!",
+    fact: "All her cars together were worth about 400 million dollars.",
+    // On the floor off her port quarter (ours).
+    where: { on: "floor", x: -35, y: 55 },
+    look: "plaque",
+    source: S.felicityW,
+  },
+  {
+    id: "lamborghini",
+    name: "A Lamborghini Aventador Ultimae",
+    line: "She carried 15 of these among her 85 Lamborghinis.",
+    fact: "The Ultimae was the last kind of Aventador, and each one cost more than 500,000 dollars.",
+    // On the floor off her port bow (ours).
+    where: { on: "floor", x: 60, y: 52 },
+    look: "plaque",
+    source: S.felicityW,
+  },
+];
+
 export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   titanic: TITANIC,
   olympic: OLYMPIC,
@@ -1542,6 +1603,7 @@ export const DIVE_FINDS: Partial<Record<ShipId, readonly DiveFind[]>> = {
   mary: MARY,
   vasa: VASA,
   lexington: LEXINGTON,
+  felicity: FELICITY,
 };
 
 const NONE: readonly DiveFind[] = [];

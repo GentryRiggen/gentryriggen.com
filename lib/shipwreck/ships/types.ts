@@ -34,7 +34,8 @@ export type ShipId =
   | "elizabeth"
   | "mary"
   | "vasa"
-  | "lexington";
+  | "lexington"
+  | "felicity";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -131,8 +132,24 @@ export interface Opening {
    * valves: hers alone, so a crossover leaves it out). Her What ifs leave
    * openings out by it (`airstrikeRun`); a crossover moves it with the
    * opening. Missing: the story's own damage.
+   *
+   * In a tow story (the Felicity Ace's, `CalmTowSpec`), "sea": plating
+   * the rough seas under tow opened (her What if "Calm seas on the tow"
+   * leaves these out: `calmTowRun`).
    */
-  from?: "torpedo" | "bomb" | "blast" | "scuttle" | "flood";
+  from?: "torpedo" | "bomb" | "blast" | "scuttle" | "flood" | "sea";
+}
+
+/**
+ * A tow story's What if "Calm seas on the tow" (the Felicity Ace's,
+ * `SimOptions.calmTow`): her openings tagged `from: "sea"` are left out,
+ * her way is `path` (the tow kept on) and a run she survives ends at
+ * `shelter` (`calmTowRun`, sim/run.ts).
+ */
+export interface CalmTowSpec {
+  /** [shown s, earth x, earth y, heading deg], as `headway.path`. */
+  path: readonly (readonly [number, number, number, number])[];
+  shelter: { t: number; name: string };
 }
 
 /**
@@ -851,13 +868,20 @@ export interface ShipSpec {
     /** Planes from carriers out of sight: aerial torpedoes and bombs, then
      *  the gasoline vapour's blasts and fire inside her, then her own
      *  escort's torpedoes (the Lexington, `airstrike`). */
-    | "airstrike";
+    | "airstrike"
+    /** Nothing struck her: a fire in her car decks burned for days, the
+     *  salvors' cooling water stayed on her decks, and fire-weakened
+     *  openings in her side let the sea in under tow until she capsized
+     *  (the Felicity Ace). */
+    | "carfire";
   /**
-   * The Carnival Triumph's What if "The fire never starts" (her R11), on an
-   * `"adrift"` story's spec only (`fireNeverStartsSpec`): no fire, her
-   * power stays, nothing silly on her decks, no tugs; she sails on and
-   * docks on time at her shelter (Galveston). The words, the scene and the
-   * sounds read it. Missing: the real days.
+   * The What if "The fire never starts", on an `"adrift"` or `"carfire"`
+   * story's spec only (`fireNeverStartsSpec`). The Carnival Triumph's (her
+   * R11): no fire, her power stays, nothing silly on her decks, no tugs;
+   * she sails on and docks on time at her shelter (Galveston). The
+   * Felicity Ace's (her R10): no fire, no cooling water, no openings; she
+   * steams on to Davisville, Rhode Island, every car aboard. The words,
+   * the scene and the sounds read it. Missing: the real days.
    */
   fireNeverStarts?: true;
   /**
@@ -1049,6 +1073,8 @@ export interface ShipSpec {
   cargoOff?: readonly CargoOff[];
   /** She reaches shelter at this shown time if still afloat: the run ends `floated`. */
   shelter?: { t: number; name: string };
+  /** Her What if "Calm seas on the tow" (`CalmTowSpec`). Missing: none. */
+  calmTow?: CalmTowSpec;
   /**
    * How much faster than real time the way down plays once every part is
    * under (shown time runs this many times slower than real). Missing:

@@ -51,6 +51,7 @@ import Iceberg from "./Iceberg";
 import Pier88 from "./Pier88";
 import ThaliaWharf from "./ThaliaWharf";
 import TriumphScene from "./TriumphScene";
+import FelicityScene from "./FelicityScene";
 import PackIce from "./PackIce";
 import EnduranceScene from "./EnduranceScene";
 import DoriaScene from "./DoriaScene";
@@ -341,6 +342,16 @@ export default function NightScene({
             spec={spec}
           />
         )}
+        {/* The Felicity Ace's two weeks: her burning cars, the smoke, the
+            alarms, the tugs cooling and towing her. */}
+        {story === "felicity" && (
+          <FelicityScene
+            key={`felicity-${spec.id}`}
+            store={store}
+            runtime={runtime}
+            spec={spec}
+          />
+        )}
         {/* The Weddell Sea's pack ice (the Endurance's story): floes to
             the horizon, pressure ridges and the ice heaped against her. */}
         {real.ice && (
@@ -389,7 +400,7 @@ export default function NightScene({
             />
           </>
         )}
-        {spec.hoses && (
+        {spec.hoses && story !== "felicity" && (
           <FireAtPier
             key={`fire-${spec.id}`}
             store={store}

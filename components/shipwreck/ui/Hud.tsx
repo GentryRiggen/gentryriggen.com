@@ -42,6 +42,7 @@ import {
 } from "@/components/shipwreck/scene/runtime";
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Captions from "./Captions";
+import CarsToasted from "./CarsToasted";
 import DiveButton from "./DiveButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
@@ -128,6 +129,8 @@ const RAIL_ROWS = [
   "grid-rows-[repeat(3,auto)]",
   "grid-rows-[repeat(4,auto)]",
   "grid-rows-[repeat(5,auto)]",
+  // A landscape iPad: all but one of seven (with the camera, 1.59).
+  "grid-rows-[repeat(6,auto)]",
 ] as const;
 
 /** A box's height as it changes (null before the first measure, or with no layout). */
@@ -383,7 +386,7 @@ export default function Hud({
           >
             <Icon name="back" className="size-8" />
           </button>
-          <div className="min-w-0">
+          <div className="relative min-w-0">
             <div
               className={`${PANEL} inline-flex flex-col px-4 py-1.5`}
               aria-live="off"
@@ -410,6 +413,13 @@ export default function Hud({
               </span>
             </div>
             {chips && <div className="mt-2">{chips}</div>}
+            {!walking && (
+              // Beside the clock where there is room, clear of the captions
+              // under it; a small chip under it on an upright phone.
+              <div className="mt-2 empty:hidden sm:absolute sm:left-full sm:top-0 sm:ml-3 sm:mt-0">
+                <CarsToasted store={store} />
+              </div>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 items-start gap-3">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { getShip } from "@/lib/shipwreck/ships";
 import {
   defaultLivery,
@@ -88,6 +88,49 @@ function burstPath(n: number, r1: number, r0: number): string {
   return `M${pts.join("L")}Z`;
 }
 
+/** Stories whose sticker has its own face and picture (`STORY_LABEL`). */
+const STORY_ART: Partial<
+  Record<string, { from: string; to: string; art: () => ReactNode }>
+> = {
+  "felicity:story": { from: "#fef08a", to: "#ea580c", art: ToastedCar },
+};
+
+/** A very low, very fast, very burnt green car, smoking (no badge: ours). */
+function ToastedCar() {
+  return (
+    <svg viewBox="0 0 64 40" className="h-auto w-full overflow-visible">
+      <g
+        fill="none"
+        stroke="#475569"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        opacity="0.75"
+      >
+        <path d="M18 12c-4-4 3-6 0-11" />
+        <path d="M30 8c-4-4 3-6 0-11" />
+        <path d="M43 12c-4-4 3-6 0-11" />
+      </g>
+      <path
+        d="M3 31c0-6 3-9 10-10l11-7h13l14 8 10 4c2 1 1 5-1 5z"
+        fill="#65a30d"
+        stroke="#1a2e05"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M22 21l6-5h8l7 5z" fill="#0f172a" />
+      <path
+        d="M6 25l5 2 4-4 5 6 6-5 5 5 6-4 5 3 7-3 8 5-1 2H4z"
+        fill="#1c1917"
+      />
+      <g fill="#0f172a" stroke="#78716c" strokeWidth="2">
+        <circle cx="15" cy="32" r="5.5" />
+        <circle cx="49" cy="32" r="5.5" />
+      </g>
+      <circle cx="58" cy="26.5" r="2" fill="#fbbf24" />
+    </svg>
+  );
+}
+
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
 /** Her default livery's hull and funnels (greys when she has none). */
@@ -120,7 +163,8 @@ export default function StickerBadge({
   noLabel = false,
 }: StickerBadgeProps) {
   const gradient = useId();
-  const look = LOOK[sticker.kind];
+  const special = STORY_ART[sticker.id];
+  const look = { ...LOOK[sticker.kind], ...special };
   const spec = sticker.ship ? getShip(sticker.ship) : null;
   return (
     <span
@@ -151,20 +195,26 @@ export default function StickerBadge({
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center gap-[6%] px-[20%] pb-[16%] pt-[12%]">
-        <span
-          className={`grid aspect-square w-[34%] place-items-center rounded-full ${
-            earned
-              ? "bg-white text-slate-900 shadow-sm shadow-black/30"
-              : "border-2 border-dashed border-slate-400/70 text-slate-400"
-          }`}
-        >
-          <Icon
-            name={look.icon}
-            className={`size-[70%] ${
-              earned && look.icon === "star" ? "fill-amber-300" : ""
+        {special ? (
+          <span className={earned ? "w-[92%]" : "w-[92%] opacity-30 grayscale"}>
+            {special.art()}
+          </span>
+        ) : (
+          <span
+            className={`grid aspect-square w-[34%] place-items-center rounded-full ${
+              earned
+                ? "bg-white text-slate-900 shadow-sm shadow-black/30"
+                : "border-2 border-dashed border-slate-400/70 text-slate-400"
             }`}
-          />
-        </span>
+          >
+            <Icon
+              name={look.icon}
+              className={`size-[70%] ${
+                earned && look.icon === "star" ? "fill-amber-300" : ""
+              }`}
+            />
+          </span>
+        )}
         {spec && (
           <span className={earned ? "" : "opacity-30 grayscale"}>
             <ShipPicture

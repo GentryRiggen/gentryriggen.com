@@ -188,6 +188,7 @@ const OPENINGS: ReadonlySet<string> = new Set([
   "fog-night",
   "river-midday",
   "gulf-calm",
+  "cars-calm",
   "ice-calm",
   "doria-night",
   "harbour-night",

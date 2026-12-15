@@ -9,6 +9,7 @@
  * Fitzgerald's lifeboats). Every word is about the ship, the sea, the ice
  * or the rescue: never about anyone hurt.
  */
+import { carFireMomentChapter } from "./felicity/moments";
 import { LEX_EXPLOSION } from "./ships/lexington";
 import type { Opening, ShipSpec } from "./ships/types";
 import type { SimTrack } from "./sim/track";
@@ -112,6 +113,9 @@ function hitWords(
       return "Fire!";
     case "adrift":
       return ship.fireNeverStarts ? "Sailing home" : "Engine fire!";
+    // The Felicity Ace's car fire, or (a What if) her trip on to port.
+    case "carfire":
+      return ship.fireNeverStarts ? "Sailing on" : "Car fire!";
     case "crushed":
       return "Stuck in the ice";
     case "gust":
@@ -192,7 +196,12 @@ function chapterFor(
     case "bow-under":
       if (cause === "storm") return p("She dives!", 9);
       if (cause === "wave") return p("She's sinking", 6);
-      if (cause === "crushed" || cause === "adrift" || cause === "gust")
+      if (
+        cause === "crushed" ||
+        cause === "adrift" ||
+        cause === "gust" ||
+        cause === "carfire"
+      )
         return p("She's going!", 6);
       return p("The bow goes under", 5);
     case "stern-under":
@@ -226,6 +235,11 @@ function chapterFor(
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
+      if (cause === "carfire")
+        return p(
+          ship.fireNeverStarts ? "Every car got there!" : "Still afloat!",
+          9
+        );
       return p("Safe at last", 9);
     case "hatch-fails":
       return p("Waves over the deck", 6);
@@ -344,6 +358,25 @@ function chapterFor(
       return p("The ice opens!", 8);
     case "lead-sails":
       return p("Full steam ahead!", 7);
+    // The Felicity Ace's two weeks.
+    case "cars-alarms":
+    case "cars-rescued":
+    case "cars-day-2":
+    case "cars-day-3":
+    case "cars-day-4":
+    case "cars-day-5":
+    case "cars-day-6":
+    case "cars-tugs":
+    case "cars-flames-out":
+    case "cars-boarded":
+    case "cars-tow":
+    case "cars-day-12":
+    case "cars-day-14":
+    case "cars-leans":
+    case "cars-calm-morning":
+    case "cars-calm-night":
+    case "cars-calm-coast":
+      return carFireMomentChapter(e.kind, ship);
     // The Andrea Doria's night.
     case "doria-sos":
       return p("SOS!", 7);

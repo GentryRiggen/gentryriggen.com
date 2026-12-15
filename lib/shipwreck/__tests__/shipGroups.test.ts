@@ -29,6 +29,7 @@ describe("the title's groups of ships (1.63)", () => {
     expect(groupOf("vasa")).toBe("storm");
     expect(groupOf("mary")).toBe("storm");
     expect(groupOf("triumph")).toBe("fire");
+    expect(groupOf("felicity")).toBe("fire");
     expect(groupOf("lusitania")).toBe("war");
     expect(groupOf("lexington")).toBe("war");
     expect(groupOf("icon")).toBe("today");

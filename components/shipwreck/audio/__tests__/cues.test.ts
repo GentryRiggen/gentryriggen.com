@@ -3,6 +3,7 @@ import type { StormSpec } from "@/lib/shipwreck/ships/types";
 import type { SimFrame } from "@/lib/shipwreck/sim/track";
 import { ARIZONA_BOMB } from "@/lib/shipwreck/ships/arizona";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
+import { FELICITY_TIMES } from "@/lib/shipwreck/ships/felicity";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 import { DORIA_TIMES } from "@/lib/shipwreck/ships/doria";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -120,6 +121,36 @@ describe("event to cue", () => {
     expect(Math.max(...fire)).toBeGreaterThan(0.3);
     expect(Math.max(...fire)).toBeLessThanOrEqual(0.5);
     expect(fire[TRIUMPH_TIMES.flamesOut + 1]).toBe(0);
+  });
+
+  it("plays the Felicity Ace's alarm chorus, pops and tugs, and no cars in her place", () => {
+    const listen = (over: Partial<CueInput>) => {
+      const played: Cue[] = [];
+      const s = createCueScheduler((cue) => played.push(cue));
+      const frames = [frame(0, 0)];
+      const events: SimEvent[] = [];
+      let fire = 0;
+      for (let t = 0; t <= FELICITY_TIMES.towStarts + 10; t += 1) {
+        s.update(
+          events,
+          frames,
+          input({ t, now: 100 + t, ship: "felicity", ...over })
+        );
+        fire = Math.max(fire, s.bed.fire ?? 0);
+      }
+      return { played, fire };
+    };
+    const hers = listen({ cars: true });
+    for (const c of ["alarmWee", "alarmHonk", "alarmChirp", "tyrePop"] as const)
+      expect(hers.played.filter((x) => x === c).length).toBeGreaterThan(20);
+    expect(hers.played.filter((x) => x === "tugHorn")).toHaveLength(2);
+    expect(hers.fire).toBeGreaterThan(0.5);
+    const other = listen({ cars: false });
+    expect(new Set(other.played)).toEqual(new Set<Cue>(["tugHorn"]));
+    expect(other.fire).toBeGreaterThan(0.5);
+    const calm = listen({ cars: true, noFire: true });
+    expect(calm.fire).toBe(0);
+    expect(calm.played.some((c) => c.startsWith("alarm"))).toBe(false);
   });
 
   it("keeps the Carnival Triumph's sounds to her story, and silent on a seek", () => {
@@ -524,6 +555,7 @@ describe("her list creaks (the Concordia)", () => {
       "elizabeth",
       "mary",
       "vasa",
+      "felicity",
     ]);
     expect(LIST_CREAK_FROM_DEG).toBe(5);
     expect(LIST_CREAK_FULL_DEG).toBe(40);

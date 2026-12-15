@@ -1,3 +1,8 @@
+import {
+  FELICITY_TIMES,
+  FELICITY_TOW,
+  felicity,
+} from "@/lib/shipwreck/ships/felicity";
 import { TRIUMPH_TIMES, triumph } from "@/lib/shipwreck/ships/triumph";
 import type { BodyPose } from "@/lib/shipwreck/sim/track";
 import {
@@ -12,6 +17,7 @@ import {
   createTowState,
   sagFor,
   towStateInto,
+  towTimesFor,
   type TowHull,
 } from "../towMotion";
 import { towHullOf } from "../Tugs";
@@ -120,5 +126,57 @@ describe("the tugs and the tow (the Carnival Triumph, spec R9)", () => {
     const line = s.lines[0];
     expect(towStateInto(T.towStarts + 100, her, hull, s)).toBe(s);
     expect(s.lines[0]).toBe(line);
+  });
+});
+
+describe("the Felicity Ace's tugs and tow (her R9)", () => {
+  const hers = towHullOf(felicity);
+  const pose: BodyPose = { ...her, z: -felicity.draught, yaw: -2.4 };
+  const tow = (t: number, calm = false) =>
+    towStateInto(t, pose, hers, createTowState(), towTimesFor(felicity, calm));
+  /** A tug's place from her: along her heading, and to port. */
+  const from = (tug: { x: number; z: number }) => {
+    const dx = tug.x - pose.x;
+    const dy = -tug.z - pose.y;
+    return {
+      along: Math.cos(pose.yaw) * dx + Math.sin(pose.yaw) * dy,
+      port: -Math.sin(pose.yaw) * dx + Math.cos(pose.yaw) * dy,
+    };
+  };
+
+  it("keeps the Carnival Triumph's tow for her story", () => {
+    expect(towTimesFor(triumph)).toBe(TOW_TIMES);
+  });
+
+  it("has two tugs off her starboard side while they cool her", () => {
+    expect(tow(FELICITY_TOW.arriveFrom - 5).tugs.some((g) => g.shown)).toBe(
+      false
+    );
+    const s = tow((FELICITY_TOW.arriveBy + FELICITY_TOW.coolingTo) / 2);
+    expect(s.tugs.filter((g) => g.shown)).toHaveLength(2);
+    expect(s.lineShown.some(Boolean)).toBe(false);
+    for (const id of [TUG_LEAD, TUG_STERN]) {
+      const p = from(s.tugs[id]);
+      expect(p.port).toBeLessThan(-hers.half);
+      expect(Math.abs(p.along)).toBeLessThan(felicity.loa / 2);
+    }
+  });
+
+  it("tows her on one long line from her bow", () => {
+    const s = tow(FELICITY_TIMES.day14);
+    expect(s.tugs.filter((g) => g.shown)).toHaveLength(2);
+    expect(s.lineShown).toEqual([true, false, false, false]);
+    expect(s.lineTension[0]).toBe(1);
+    expect(from(s.tugs[TUG_LEAD]).along).toBeGreaterThan(hers.bowX + 200);
+  });
+
+  it("lets the line go as she goes over, but not in calm seas", () => {
+    const t = FELICITY_TOW.letGo + 10;
+    expect(tow(t).lineTension[0]).toBe(0);
+    expect(tow(FELICITY_TOW.letGo + 60).lineShown[0]).toBe(false);
+    expect(tow(t, true).lineTension[0]).toBe(1);
+    for (const g of tow(t).tugs) {
+      expect(Number.isFinite(g.x + g.z + g.yaw)).toBe(true);
+    }
   });
 });

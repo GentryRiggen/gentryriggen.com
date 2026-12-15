@@ -13,6 +13,8 @@ import {
   storyClockText,
   runInCaption,
 } from "@/lib/shipwreck/story";
+import { captionDay } from "@/lib/shipwreck/felicity/moments";
+import { storyDay } from "@/lib/shipwreck/ships/clockLapse";
 
 /** How long a caption stays (wall ms). */
 export const CAPTION_MS = 6500;
@@ -120,6 +122,14 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
         }
       }
       if (seek) setText(null);
+      else
+        // "Day 3: still on fire" goes when Day 4 comes (fast forward).
+        setText((shown) => {
+          const day = shown === null ? null : captionDay(shown);
+          return day === null || day === storyDay(stageSpec(s), s.t)
+            ? shown
+            : null;
+        });
     });
   }, [store]);
 
