@@ -542,7 +542,7 @@ export function buildYours(neon, env, stage = "armoured") {
       });
     });
   }
-  walker.userData = { mats: [m] };
+  walker.userData = { mats: [m], head };
   return walker;
 }
 

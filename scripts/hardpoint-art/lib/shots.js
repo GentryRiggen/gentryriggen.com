@@ -265,6 +265,108 @@ window.SHOTS = {
     return done(st);
   },
 
+  /** Where you find it: face down in a field, then with its eye lit. */
+  field({ isLit, isWide }) {
+    const [neon, rim] = LIGHT.brass;
+    const [w, h] = isWide ? [1024, 768] : [585, 1266];
+    const st = makeStage({
+      w,
+      h,
+      dpr: 2,
+      fov: isWide ? 30 : 34,
+      cam: isWide ? [-6, 2.6, 23] : [-5, 2.8, 30],
+      look: isWide ? [0.2, 4.4, 0] : [0.6, 5.2, 0],
+      bg: 0x010102,
+      fog: 0.004,
+      bloom: [0.3, 0.5, 1],
+      exposure: 1.35,
+    });
+    const env = st.makeEnv(
+      [
+        ["#9fb4e8", 3, 30, 5, 0, 22, -14],
+        ["#c8d4ff", 1.6, 8, 10, -14, 9, 8],
+        [rim, isLit ? 5 : 1.2, 3, 12, 13, 3, 6],
+      ],
+      0x0b0e16
+    );
+    const a = kit.buildYours(neon, env, "wreck");
+    // Down on its chest, head towards you, one shoulder ploughed under.
+    const lie = new THREE.Group();
+    if (!isLit) kit.powerDown(a);
+    a.rotation.set(Math.PI / 2 - 0.1, 0, 0);
+    a.position.set(0, 1.5, -11);
+    lie.add(a);
+    lie.rotation.set(0, -0.5, 0.2);
+    lie.position.set(1.4, 0, 1);
+    a.userData.head.rotation.set(-1.15, 0.1, 0.22);
+    st.s.add(lie);
+
+    const p = kit.buildFigure("you", env, { neon, rim });
+    p.scale.setScalar(0.4);
+    p.position.set(isWide ? -5.6 : -3.4, 0, 8);
+    p.rotation.y = 2.2;
+    st.s.add(p);
+
+    // Grass: thin blades, thickest round the wreck.
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const N = 60000;
+    const blade = new THREE.ConeGeometry(0.022, 1, 3);
+    blade.translate(0, 0.5, 0);
+    const grass = new THREE.InstancedMesh(
+      blade,
+      new THREE.MeshStandardMaterial({ color: 0x39423c, roughness: 0.8 }),
+      N
+    );
+    const o = new THREE.Object3D();
+    for (let i = 0; i < N; i++) {
+      const z = 22 - Math.pow(rnd(), 0.8) * 70;
+      o.position.set((rnd() - 0.5) * 80, -0.1, z);
+      o.rotation.set((rnd() - 0.5) * 0.7, rnd() * 6, (rnd() - 0.3) * 0.7);
+      o.scale.set(1, 0.5 + rnd() * rnd() * 1.9, 1);
+      o.updateMatrix();
+      grass.setMatrixAt(i, o.matrix);
+    }
+    grass.receiveShadow = true;
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(300, 300),
+      new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 1 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    st.s.add(grass, ground);
+
+    // The old war, still standing where it stopped.
+    (isWide
+      ? [
+          [5, -62, 0.5, 0.1],
+          [58, -92, -0.7, -0.14],
+        ]
+      : [[6.4, -64, 0.5, 0.1]]
+    ).forEach(([x, z, turn, lean]) => {
+      const b = kit.buildYours(neon, env, "wreck");
+      kit.powerDown(b);
+      for (const m of b.userData.mats)
+        for (const k of Object.values(m))
+          if (k.isMaterial) {
+            k.color?.set(0x000000);
+            if ("envMapIntensity" in k) k.envMapIntensity = 0;
+          }
+      b.position.set(x, -1.5, z);
+      b.rotation.set(0.06, turn, lean);
+      st.s.add(b);
+    });
+    st.smoke("#6f86d0", 0.3, 4, 10, -135, 230, 84);
+    st.smoke("#a9b8ee", 0.34, 4, 2, -134, 210, 26);
+    st.smoke("#7f95d8", 0.1, -10, 1, -30, 70, 7);
+    st.spot("#b9c8ff", 900, [-16, 34, -20], [0, 0, 0], 0.7, true);
+    st.spot("#dfe6ff", 150, [-14, 14, 26], [1, 2, 4], 0.5);
+    if (isLit) {
+      st.smoke(rim, 0.14, 1, 2.5, 7, 12, 7);
+      st.spot(neon, 70, [1.5, 2.6, 5], [-4, 1, 12], 0.8);
+    }
+    return done(st);
+  },
+
   /** Your Walker's head and shoulders, for the home-screen icon. */
   icon() {
     const [neon, rim] = LIGHT.brass;
