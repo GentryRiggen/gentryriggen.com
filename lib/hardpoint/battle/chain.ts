@@ -1,4 +1,4 @@
-import { UNITS, isFront, isOrder, laneOf } from "./cards";
+import { COMBO_RULES, UNITS, frontOf, isFront, isOrder, laneOf } from "./cards";
 import { isFreeNow } from "./combo";
 import type {
   Action,
@@ -29,7 +29,15 @@ export type LinkId =
   | "rampage"
   | "spunUp"
   | "encore"
-  | "salvage";
+  | "salvage"
+  // And 0.39.0's.
+  | "zeroed"
+  | "cracked"
+  | "grudge"
+  | "awake"
+  | "turncoat"
+  | "onTarget"
+  | "clearShot";
 
 export const LINK_NAMES: Record<LinkId, string> = {
   ambush: "Ambush",
@@ -44,6 +52,13 @@ export const LINK_NAMES: Record<LinkId, string> = {
   spunUp: "Spun up",
   encore: "Encore",
   salvage: "Salvage",
+  zeroed: "Zeroed in",
+  cracked: "Cracked open",
+  grudge: "Grudge",
+  awake: "Wide awake",
+  turncoat: "Turncoat",
+  onTarget: "On target",
+  clearShot: "Clear shot",
 };
 
 export interface Link {
@@ -52,6 +67,8 @@ export interface Link {
   count: number;
   /** Where it paid off. */
   at: { side: Side; slot: SlotIndex | "walker" };
+  /** Named as the order is played: it hit nothing to name it on. */
+  isOnPlay?: boolean;
 }
 
 export interface ChainState {
@@ -74,12 +91,16 @@ export interface ChainState {
   refired: readonly number[];
   /** Own Ripsaws that earned another shot by destroying a mech. */
   rampaging: readonly number[];
-  /** Own mechs a Getaway brought back to the hand this turn. */
+  /** Own cards a Getaway or a Rerun put back in the hand this turn. */
   recalled: readonly number[];
 }
 
 /** Shots before it that make a Chain Gun's own worth naming. */
 const SPUN_UP_AT = 2;
+/** A Grudge Engine's attack once it has a grudge worth naming. */
+const GRUDGE_AT = 4;
+/** Enemy mechs a Rail Gun must see for a clear shot. */
+const CLEAR_SHOT_AT = 3;
 
 export function newChain(side: Side): ChainState {
   return {
@@ -158,6 +179,7 @@ export function readAction(
     const uid = uidAt(hit.slot);
     const lane = laneOf(hit.slot);
     if (chain.spotted.includes(uid)) note("spotted", hit.slot);
+    if (them.board[hit.slot]?.marked) note("zeroed", hit.slot);
     if (!isFront(hit.slot) && chain.opened.includes(lane)) {
       note("opening", hit.slot);
     }
@@ -191,6 +213,20 @@ export function readAction(
       if (UNITS[shooter.unit].revsUp && (me.shots ?? 0) >= SPUN_UP_AT) {
         note("spunUp", at);
       }
+      const def = UNITS[shooter.unit];
+      const aimed = target === null ? null : them.board[target];
+      if (def.damagedBonus > 0 && aimed && aimed.hull < aimed.maxHull) {
+        note("cracked", at);
+      }
+      if (def.holdsGrudge && shooter.atk >= GRUDGE_AT) note("grudge", at);
+      if ((shooter.charge ?? 0) >= COMBO_RULES.sleeperMax) note("awake", at);
+      if (aimed?.lit) note("onTarget", at);
+      if (
+        def.tracks &&
+        them.board.filter((m) => m?.revealed).length >= CLEAR_SHOT_AT
+      ) {
+        note("clearShot", at);
+      }
       if (shooter.boost > 0 && (isKill || walkerHit)) note("charged", at);
       if (target !== null && them.board[target]?.jammed) {
         note("shutdown", target);
@@ -198,6 +234,21 @@ export function readAction(
       if (walkerHit && chain.broken.includes(laneOf(action.from))) {
         note("breach", "walker");
       }
+    }
+  }
+
+  let isOnPlay = false;
+  if (action.type === "order") {
+    const unit = me.hand.find((c) => c.uid === action.card)?.unit;
+    const hit = hits[0]?.slot ?? (walkerHit ? ("walker" as const) : null);
+    if (unit === "turncoat" && hit !== null) note("turncoat", hit);
+    // A Rerun's order, played again.
+    if (chain.recalled.includes(action.card)) {
+      const { target } = action;
+      isOnPlay = hit === null;
+      if (hit !== null) note("encore", hit);
+      else if (target.kind === "mech") note("encore", target.slot);
+      else if (target.kind === "lane") note("encore", frontOf(target.lane));
     }
   }
 
@@ -220,11 +271,18 @@ export function readAction(
   }
 
   const order: readonly LinkId[] = [
+    "awake",
     "ambush",
     "redline",
     "rampage",
     "encore",
+    "turncoat",
     "spunUp",
+    "grudge",
+    "clearShot",
+    "zeroed",
+    "onTarget",
+    "cracked",
     "salvage",
     "shutdown",
     "charged",
@@ -260,6 +318,7 @@ export function readAction(
   const recalled = [...chain.recalled];
   for (const e of events) {
     if (e.type === "recall" && e.side === side) recalled.push(e.uid);
+    if (e.type === "recover" && e.side === side) recalled.push(e.card.uid);
     const mech =
       action.type === "attack" && e.type === "rearm" ? me.board[e.slot] : null;
     if (mech) rampaging.push(mech.uid);
@@ -286,6 +345,8 @@ export function readAction(
       rampaging,
       recalled,
     },
-    link: id ? { id, count, at: found[id]! } : null,
+    link: id
+      ? { id, count, at: found[id]!, ...(isOnPlay ? { isOnPlay } : {}) }
+      : null,
   };
 }

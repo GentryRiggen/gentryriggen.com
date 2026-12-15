@@ -169,14 +169,14 @@ function swapAll(
  * one tier 3 card, so ranked trims nothing (`fitDeck`) until a lower par.
  * Marshal Vane keeps one Artillery and two Brawlers (the Brass deck
  * before 0.22.4): with two Artillery and the Cathedral Brass's leader
- * beat Overwatch's. The combo cards (0.38.0) join a leader's deck as
- * their faction gets them: Boss Rattle carries three.
+ * beat Overwatch's. Each carries one to three of its faction's combo
+ * cards too (0.38.0, 0.39.0).
  */
 export const LEADER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
   brass: swapAll(
     COMMANDER_DECKS.brass,
-    ["artillery", "flare", "flare"],
-    ["holdTheLine", "holdTheLine", "cathedral"]
+    ["artillery", "flare", "flare", "brawler"],
+    ["holdTheLine", "holdTheLine", "cathedral", "grudge"]
   ),
   rattlers: swapAll(
     COMMANDER_DECKS.rattlers,
@@ -185,12 +185,12 @@ export const LEADER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
   ),
   quiet: swapAll(
     COMMANDER_DECKS.quiet,
-    ["flare", "militia", "militia"],
-    ["wraith", "wraith", "blackout"]
+    ["flare", "militia", "militia", "decoy", "brawler"],
+    ["wraith", "wraith", "blackout", "sleeper", "rigged"]
   ),
   overwatch: swapAll(
     COMMANDER_DECKS.overwatch,
-    ["militia", "flare", "fieldRepair"],
-    ["hunterKiller", "hunterKiller", "orbitalLance"]
+    ["militia", "flare", "fieldRepair", "brawler", "scan"],
+    ["hunterKiller", "hunterKiller", "orbitalLance", "railGun", "tripwire"]
   ),
 };

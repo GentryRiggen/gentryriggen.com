@@ -1,14 +1,26 @@
 /**
  * The combo cards' moving numbers (0.38.0): what a shot hits for and what a
- * card costs right now, after everything its side has done this turn. The
+ * card costs right now, after everything that has happened this turn. The
  * engine, the AI, the previews and the card faces all read them here, so
  * the number on a card is always the number it plays with.
  *
- * Everything here is public: shots and wrecks happen in the open.
+ * Each takes the whole battle or one side's view of it: from a view, what
+ * that side can't see (a face-down Loader behind their Brawler) isn't
+ * counted, so a number never gives a secret away.
  */
 
-import { UNITS, costOf, isUnit } from "./cards";
-import type { CardId, Mech } from "./types";
+import {
+  COMBO_RULES,
+  UNITS,
+  backOf,
+  costOf,
+  isFront,
+  isUnit,
+  laneOf,
+} from "./cards";
+import { hitDamage } from "./factions";
+import type { CardId, FactionId, Mech, Side, SlotIndex } from "./types";
+import type { SeenMech } from "./view";
 
 /** What a side has done so far this turn (a SideState or a SideView). */
 export interface TurnSoFar {
@@ -18,14 +30,83 @@ export interface TurnSoFar {
   kills?: number;
 }
 
-/** A mech's attack as it stands now: a Chain Gun's climbs with each shot. */
-export function attackNow(side: TurnSoFar, mech: Mech): number {
-  return mech.atk + (UNITS[mech.unit].revsUp ? (side.shots ?? 0) : 0);
+/** A BattleState or a BattleView. */
+export interface Boards {
+  sides: Readonly<
+    Record<Side, TurnSoFar & { board: readonly (SeenMech | null)[] }>
+  >;
 }
 
-/** What its next shot hits for: an Overcharge adds to that one only. */
-export function shotDamage(side: TurnSoFar, mech: Mech): number {
-  return attackNow(side, mech) + mech.boost;
+const faceUp = (seen: SeenMech | null): Mech | null =>
+  seen && !("hidden" in seen) ? seen : null;
+
+/** Is a working Loader feeding the mech at `slot`? */
+function isLoaded(
+  board: readonly (SeenMech | null)[],
+  slot: SlotIndex
+): boolean {
+  if (!isFront(slot)) return false;
+  const behind = faceUp(board[backOf(laneOf(slot))]);
+  return !!behind && UNITS[behind.unit].loads && !behind.jammed;
+}
+
+/** How much above its own attack `side`'s mech hits right now. */
+export function attackBonus(battle: Boards, side: Side, mech: Mech): number {
+  const def = UNITS[mech.unit];
+  const me = battle.sides[side];
+  let bonus = mech.charge ?? 0;
+  if (def.revsUp) bonus += me.shots ?? 0;
+  if (def.tracks) {
+    const foe = battle.sides[side === "player" ? "enemy" : "player"];
+    bonus += foe.board.filter((m) => faceUp(m)?.revealed).length;
+  }
+  const slot = me.board.findIndex((m) => m?.uid === mech.uid);
+  if (mech.atk > 0 && slot >= 0 && isLoaded(me.board, slot as SlotIndex)) {
+    bonus += COMBO_RULES.loaderAtk;
+  }
+  return bonus;
+}
+
+/** A mech's attack as it stands now, what it hits back with too. */
+export function attackNow(battle: Boards, side: Side, mech: Mech): number {
+  return mech.atk + attackBonus(battle, side, mech);
+}
+
+/**
+ * What `mech`'s next shot hits for: an Overcharge adds to that one only,
+ * and some hit what is hurt, jammed or lit up harder. `target` is null for
+ * a Walker; nothing is known of a face-down one.
+ */
+export function shotDamage(
+  battle: Boards,
+  side: Side,
+  mech: Mech,
+  target: SeenMech | null = null
+): number {
+  const def = UNITS[mech.unit];
+  let damage = attackNow(battle, side, mech) + mech.boost;
+  const at = faceUp(target);
+  if (at) {
+    if (at.jammed) damage += def.jammedBonus;
+    if (at.hull < at.maxHull) damage += def.damagedBonus;
+    if (at.lit) damage += COMBO_RULES.litAtk;
+  }
+  return damage;
+}
+
+/**
+ * What a hit of `damage` takes off the mech at `slot`: a Ranging Shot's
+ * mark adds to it, Dug In takes its edge off, Hold the Line all of it.
+ */
+export function landedDamage(
+  faction: FactionId | null,
+  slot: SlotIndex,
+  seen: SeenMech,
+  damage: number
+): number {
+  if (faceUp(seen)?.shielded) return 0;
+  const marked = seen.marked ? COMBO_RULES.markDamage : 0;
+  return hitDamage(faction, slot, damage + marked);
 }
 
 /** Is this card free right now (a Scavenger, once a mech has fallen)? */

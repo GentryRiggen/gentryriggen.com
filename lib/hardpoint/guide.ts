@@ -191,6 +191,7 @@ export const ORDER_AIM_LINE: Record<OrderAim, string> = {
   enemyMech: "Aim: one revealed enemy mech.",
   ownMech: "Aim: one of your ready mechs.",
   ownAnyMech: "Aim: any mech of yours.",
+  ownWalker: "No aim: tap your Walker to play it.",
   ownMechOrWalker: "Aim: a damaged mech of yours, or your Walker.",
   enemySlot: "Aim: one enemy slot that isn't face-up.",
   enemyAnySlot: "Aim: any enemy slot, even one that looks empty.",

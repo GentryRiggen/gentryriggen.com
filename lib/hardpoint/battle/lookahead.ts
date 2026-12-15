@@ -12,14 +12,14 @@
  * what it can't see (the opponent's hand and deck, the face-down cards'
  * identities, its own deck order) it fills in with guesses drawn from
  * public information (the opponent's faction pool, a face-down card's
- * cost), several times over with a seeded random stream. So two battles
+ * cost, where a trap might be), several times over with a seeded random stream. So two battles
  * that look the same from its seat get the same move, whatever is really
  * in the opponent's hand. An unseen Stalker stays unseen: the guesses put
  * nothing in a slot that looks empty.
  */
 
 import { chooseAction, guessWeight, scoreAction } from "./ai";
-import { CARD_IDS, UNITS, poolOf, unitsCosting, valueOf } from "./cards";
+import { CARD_IDS, LANES, UNITS, poolOf, unitsCosting, valueOf } from "./cards";
 import { applyTrusted, viewActions } from "./engine";
 import { overdriveStatus } from "./overdrive";
 import { mixSeed, mulberry32 } from "./rng";
@@ -118,8 +118,22 @@ export function guessState(
         jammed: false,
         boost: 0,
         hitThisTurn: false,
+        ...(seen.marked ? { marked: seen.marked } : {}),
       };
     });
+    // Their traps: how many is public, so each goes somewhere it could be.
+    const wires = [...side.wires];
+    const set = wires.length + board.filter((m) => m?.rigged).length;
+    for (let left = side.traps - set; left > 0; left -= 1) {
+      const lanes = LANES.filter((lane) => !wires.includes(lane));
+      const riggable = board.filter((m): m is Mech => !!m && !m.rigged);
+      const isRig = side.faction === "quiet" || lanes.length === 0;
+      if (isRig && riggable.length > 0) {
+        pick(riggable, () => 1, random).rigged = true;
+      } else if (lanes.length > 0) {
+        wires.push(pick(lanes, () => 1, random));
+      }
+    }
     return {
       faction: side.faction,
       hotStartUsed: side.hotStartUsed,
@@ -142,6 +156,7 @@ export function guessState(
       ...(side.allEyes ? { allEyes: true } : {}),
       ...(side.shots ? { shots: side.shots } : {}),
       ...(side.kills ? { kills: side.kills } : {}),
+      ...(wires.length > 0 ? { wires } : {}),
     };
   };
   return {

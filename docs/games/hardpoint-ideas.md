@@ -39,8 +39,8 @@ simple, and nothing nudges the player. See the specs in
   and no line uses it.
 - **Puzzles:** "survive their turn, then win" ones, which would give the
   Quiet's tricks more to do; an undo; more on the end of each arm.
-- **Combo cards:** being built, one faction a release from 0.38
-  (`2026-12-14-hardpoint-combo-cards-design.md`).
+- **Combo cards:** all 16 are in (0.38, 0.39). Only the leaders carry them;
+  the lieutenants don't yet, and no puzzle uses one.
 - **The recruit's rank screen** has a tall empty gap on a phone.
 
 ## Check on a real iPhone and iPad

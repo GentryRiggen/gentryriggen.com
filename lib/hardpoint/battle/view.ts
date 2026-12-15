@@ -4,6 +4,7 @@ import type {
   BattleState,
   Card,
   FactionId,
+  Lane,
   Mech,
   Side,
   SideState,
@@ -18,6 +19,8 @@ export interface HiddenMech {
   uid: number;
   hidden: true;
   cost: number;
+  /** A Ranging Shot's mark stays on it as it fades (public). */
+  marked?: number;
 }
 
 export type SeenMech = Mech | HiddenMech;
@@ -50,6 +53,10 @@ export interface SideView {
   /** Shots fired and mechs destroyed this turn: seen by both (0.38.0). */
   shots: number;
   kills: number;
+  /** Lanes it has wired: your own only, always empty for the opponent. */
+  wires: Lane[];
+  /** Traps it has set (Rigged, Tripwire): how many is public, not where. */
+  traps: number;
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -91,13 +98,20 @@ function sideView(side: SideState, isMine: boolean): SideView {
     deckCount: side.deck.length,
     board: side.board.map((mech) => {
       if (!mech) return null;
-      if (isMine || mech.revealed) return { ...mech };
+      if (isMine) return { ...mech };
+      if (mech.revealed) {
+        const seen = { ...mech };
+        // That it is rigged stays a secret.
+        delete seen.rigged;
+        return seen;
+      }
       // Truly hidden: not even a cost shows.
       if (isUnseen(mech)) return null;
       return {
         uid: mech.uid,
         hidden: true,
         cost: UNITS[mech.unit].cost,
+        ...(mech.marked ? { marked: mech.marked } : {}),
       };
     }),
     fatigue: side.fatigue,
@@ -108,6 +122,9 @@ function sideView(side: SideState, isMine: boolean): SideView {
     allEyes: side.allEyes === true,
     shots: side.shots ?? 0,
     kills: side.kills ?? 0,
+    wires: isMine ? [...(side.wires ?? [])] : [],
+    traps:
+      (side.wires ?? []).length + side.board.filter((m) => m?.rigged).length,
   };
 }
 

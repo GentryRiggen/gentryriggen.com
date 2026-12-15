@@ -63,6 +63,7 @@ export function choreograph(
       case "attack":
         // The shooter turned face-up first: let the flip read.
         if (before?.type === "reveal") t += FLIP_MS;
+        if (before?.type === "hit") t += ANSWER_MS;
         put(e);
         t += isDrones ? DRONE_FLIGHT_MS : FLIGHT_MS;
         return;
@@ -70,6 +71,20 @@ export function choreograph(
         t += ANSWER_MS;
         put(e);
         t += FLIGHT_MS;
+        return;
+      case "turncoat":
+        put(e);
+        t += FLIGHT_MS;
+        return;
+      case "tripwire":
+        // It goes off, then the shot (if there still is one).
+        put(e);
+        t += FLIP_MS;
+        return;
+      case "rigBlast":
+        t += ANSWER_MS;
+        put(e);
+        t += FREEZE_MS;
         return;
       case "order":
         put(e);

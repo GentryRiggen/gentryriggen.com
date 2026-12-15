@@ -247,7 +247,7 @@ describe("Battle: reading the board", () => {
     );
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Brawler or a Lancer or a Chain Gun."
+      "Cloaked: a Brawler or a Lancer or a Chain Gun or a Breacher or a Fire Control."
     );
   });
 
@@ -299,7 +299,7 @@ describe("Battle: reading the board", () => {
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     // No faction (an old battle): any 2 that can be face-down.
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger."
+      "Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger or a Loader or a Sleeper or a Knife."
     );
   });
 
@@ -343,7 +343,9 @@ describe("Battle: factions", () => {
     const panel = screen.getByTestId("hp-trait-panel-enemy");
     expect(panel).toHaveTextContent("Brass Legion");
     expect(panel).toHaveTextContent(/front-row mechs take 1 less/);
-    expect(panel).toHaveTextContent(/Bulwark, Mortar, Barrage, Artillery/);
+    expect(panel).toHaveTextContent(
+      /Bulwark, Loader, Mortar, Breacher, Barrage/
+    );
     expect(screen.getByTestId("hp-trait-enemy")).toHaveAttribute(
       "aria-expanded",
       "true"

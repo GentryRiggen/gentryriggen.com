@@ -1,17 +1,28 @@
 import { type AttackOutcome, predictAttack } from "@/lib/hardpoint/battle/ai";
 import {
+  COMBO_RULES,
   ORDERS,
   ORDER_RULES,
   UNITS,
   backOf,
   frontOf,
+  cardDef,
+  isFront,
   isOrder,
+  laneOf,
   unitsCosting,
 } from "@/lib/hardpoint/battle/cards";
-import { playCost } from "@/lib/hardpoint/battle/combo";
-import { hitDamage } from "@/lib/hardpoint/battle/factions";
+import {
+  attackNow,
+  landedDamage,
+  playCost,
+} from "@/lib/hardpoint/battle/combo";
 import { OVERDRIVE_RULES } from "@/lib/hardpoint/battle/overdrive";
-import { isReady, legalActions } from "@/lib/hardpoint/battle/engine";
+import {
+  isReady,
+  lastOrder,
+  legalActions,
+} from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
   BattleState,
@@ -209,18 +220,19 @@ const SHOW: Preview = {
 };
 
 /**
- * What damage to a whole lane does in one of its slots, like an attack's
+ * What an order's damage does in one slot, like an attack's
  * preview: "-2 ?" when a face-down card might pop. Dug In takes the edge
  * off a hit on a Brass front row.
  */
-function lanePreview(
+function damagePreview(
   sideView: BattleView["sides"][Side],
   slot: SlotIndex,
   amount: number
 ): Preview | null {
   const seen = sideView.board[slot];
   if (!seen) return null;
-  const damage = hitDamage(sideView.faction, slot, amount);
+  const damage = landedDamage(sideView.faction, slot, seen, amount);
+  if (damage === 0) return { main: "-0", back: null, isRisky: false };
   const options = isHidden(seen)
     ? unitsCosting(seen.cost, sideView.faction).map((unit) => ({
         unit,
@@ -251,7 +263,7 @@ function hammerTargets(
     for (const slot of [frontOf(action.lane), backOf(action.lane)]) {
       out.set(placeKey(foe, slot), {
         action,
-        preview: lanePreview(
+        preview: damagePreview(
           view.sides[foe],
           slot,
           OVERDRIVE_RULES.hammerDamage
@@ -272,6 +284,17 @@ function orderPreview(
   const [side, at] = place.split("-") as [Side, string];
   const sideView = view.sides[side];
   if (at === "walker") {
+    if (id === "rerun") {
+      const last = lastOrder(sideView.discard);
+      return last
+        ? {
+            main: cardDef(last.unit).short,
+            back: "back to hand",
+            isRisky: false,
+            tone: "info",
+          }
+        : null;
+    }
     const amount = Math.min(
       ORDER_RULES.repairWalker,
       sideView.walkerMax - sideView.walker
@@ -287,7 +310,7 @@ function orderPreview(
     case "scan":
       return isHidden(seen) ? SHOW : null;
     case "barrage":
-      return lanePreview(sideView, slot, ORDER_RULES.barrageDamage);
+      return damagePreview(sideView, slot, ORDER_RULES.barrageDamage);
     case "emp":
       return {
         main: "Jam",
@@ -302,6 +325,49 @@ function orderPreview(
         isRisky: false,
         tone: "info",
       };
+    case "rerun":
+      return null;
+    case "rangingShot":
+      return {
+        main: `+${COMBO_RULES.markDamage}`,
+        back: "your next hit",
+        isRisky: false,
+        tone: "info",
+      };
+    case "rigged":
+      return {
+        main: "Rig it",
+        back: `blows for ${COMBO_RULES.rigDamage}`,
+        isRisky: false,
+        tone: "info",
+      };
+    case "tripwire":
+      return {
+        main: "Wire",
+        back: `${COMBO_RULES.wireDamage} if it fires`,
+        isRisky: false,
+        tone: "info",
+      };
+    case "turncoat": {
+      if (isHidden(seen)) return null;
+      const lane = laneOf(slot);
+      const mate = isFront(slot) ? backOf(lane) : frontOf(lane);
+      const other = sideView.board[mate];
+      const shot = attackNow(view, side, seen);
+      const damage = other
+        ? landedDamage(sideView.faction, mate, other, shot)
+        : shot;
+      return {
+        main: `-${damage}`,
+        back: other
+          ? isHidden(other)
+            ? "to its neighbor"
+            : `to ${cardDef(other.unit).short}`
+          : "to its Walker",
+        isRisky: false,
+        tone: "info",
+      };
+    }
     case "getaway":
       return {
         main: "To hand",
@@ -335,35 +401,8 @@ function orderPreview(
         isRisky: false,
         tone: "info",
       };
-    case "orbitalLance": {
-      const damage = hitDamage(
-        sideView.faction,
-        slot,
-        ORDER_RULES.orbitalDamage
-      );
-      if (isHidden(seen)) {
-        const hulls = unitsCosting(seen.cost, sideView.faction).map(
-          (unit) => UNITS[unit].hull
-        );
-        const kills = hulls.filter((h) => h <= damage).length;
-        return {
-          main:
-            kills === hulls.length
-              ? "Destroyed"
-              : kills > 0
-                ? `-${damage} ?`
-                : `-${damage}`,
-          back: null,
-          isRisky: false,
-        };
-      }
-      if (seen.shielded) return { main: "-0", back: null, isRisky: false };
-      return {
-        main: seen.hull <= damage ? "Destroyed" : `-${damage}`,
-        back: null,
-        isRisky: false,
-      };
-    }
+    case "orbitalLance":
+      return damagePreview(sideView, slot, ORDER_RULES.orbitalDamage);
   }
 }
 

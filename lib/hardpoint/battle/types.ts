@@ -30,7 +30,14 @@ export type UnitId =
   // The combo cards (0.38.0), open to every deck of their faction.
   | "chainGun"
   | "scavenger"
-  | "ripsaw";
+  | "ripsaw"
+  | "breacher"
+  | "loader"
+  | "grudge"
+  | "sleeper"
+  | "knife"
+  | "fireControl"
+  | "railGun";
 
 /**
  * One-shot tactic cards (0.9.0): played from the hand for power, they
@@ -49,7 +56,12 @@ export type OrderId =
   | "blackout"
   | "orbitalLance"
   // The combo orders (0.38.0).
-  | "getaway";
+  | "getaway"
+  | "rangingShot"
+  | "rigged"
+  | "turncoat"
+  | "tripwire"
+  | "rerun";
 
 /** Anything a deck can hold: a mech or an order. */
 export type CardId = UnitId | OrderId;
@@ -121,6 +133,17 @@ export interface Mech {
    * Gone once it is revealed, or as its owner's next turn starts.
    */
   dark?: boolean;
+  /** A Sleeper's extra attack for the turns it has waited (0.39.0). */
+  charge?: number;
+  /** Rigged: what destroys it is hit. Its owner's secret. */
+  rigged?: boolean;
+  /**
+   * A Ranging Shot on it: the next hit does more. How many more times the
+   * side that marked it may end its turn before the mark is gone.
+   */
+  marked?: number;
+  /** Fire Control's light on it: their mechs hit it harder this turn. */
+  lit?: boolean;
 }
 
 /** Six slots, `null` when empty. */
@@ -169,6 +192,8 @@ export interface SideState {
    */
   shots?: number;
   kills?: number;
+  /** Enemy lanes it has wired (Tripwire, 0.39.0): its own secret. */
+  wires?: Lane[];
 }
 
 export interface BattleState {
@@ -289,6 +314,20 @@ export type BattleEvent =
   | { type: "vanish"; side: Side; slot: SlotIndex; uid: number }
   /** Getaway: `side`'s mech at `slot` went back to its hand (0.38.0). */
   | { type: "recall"; side: Side; slot: SlotIndex; uid: number }
+  /** Rerun: an order of `side`'s went from its discard to its hand. */
+  | { type: "recover"; side: Side; card: Card }
+  /** `side`'s Tripwire in `lane` caught the mech firing from `slot`. */
+  | { type: "tripwire"; side: Side; lane: Lane; slot: SlotIndex }
+  /** `side`'s rigged mech at `slot` took what destroyed it along. */
+  | { type: "rigBlast"; side: Side; slot: SlotIndex }
+  /** Turncoat: `side`'s mech at `from` fires on its own side. */
+  | {
+      type: "turncoat";
+      side: Side;
+      from: SlotIndex;
+      to: SlotIndex | "walker";
+      damage: number;
+    }
   | { type: "win"; side: Side };
 
 export interface ApplyResult {

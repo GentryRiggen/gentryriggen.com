@@ -15,7 +15,15 @@ const out = path.resolve(here, `../../public/hardpoint/art/${VERSION}`);
 const only = process.argv[2] ?? "";
 
 const UNITS = {
-  brass: ["bulwark", "mortar", "artillery", "cathedral"],
+  brass: [
+    "bulwark",
+    "mortar",
+    "artillery",
+    "cathedral",
+    "breacher",
+    "loader",
+    "grudge",
+  ],
   rattlers: [
     "scout",
     "strider",
@@ -25,15 +33,22 @@ const UNITS = {
     "chainGun",
     "ripsaw",
   ],
-  quiet: ["decoy", "stalker", "shade", "wraith"],
-  overwatch: ["picket", "spotter", "dronebay", "hunterKiller"],
+  quiet: ["decoy", "stalker", "shade", "wraith", "sleeper", "knife"],
+  overwatch: [
+    "picket",
+    "spotter",
+    "dronebay",
+    "hunterKiller",
+    "fireControl",
+    "railGun",
+  ],
   neutral: ["militia", "brawler"],
 };
 const ORDERS = {
-  brass: ["barrage", "holdTheLine"],
+  brass: ["barrage", "holdTheLine", "rangingShot"],
   rattlers: ["overcharge", "allIn", "getaway"],
-  quiet: ["emp", "blackout"],
-  overwatch: ["scan", "orbitalLance"],
+  quiet: ["emp", "blackout", "rigged", "turncoat"],
+  overwatch: ["scan", "orbitalLance", "tripwire", "rerun"],
   neutral: ["fieldRepair", "flare"],
 };
 const FACTIONS = ["brass", "rattlers", "quiet", "overwatch"];

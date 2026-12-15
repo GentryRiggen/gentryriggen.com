@@ -1,4 +1,4 @@
-import { laneOf } from "@/lib/hardpoint/battle/cards";
+import { COMBO_RULES, laneOf } from "@/lib/hardpoint/battle/cards";
 import type { FactionId, Side, SlotIndex } from "@/lib/hardpoint/battle/types";
 import { type SeenMech, isHidden } from "@/lib/hardpoint/battle/view";
 import { DISPLAY } from "../styles";
@@ -9,6 +9,7 @@ import FxLayer from "./FxLayer";
 import { BootIcon } from "./LegsBadge";
 import MechCard from "./MechCard";
 import PreviewBadge from "./PreviewBadge";
+import Reticle from "./Reticle";
 import StatusBadge from "./StatusBadge";
 import type { Preview } from "./targeting";
 
@@ -50,9 +51,13 @@ interface SlotProps {
 function describe(side: Side, slot: SlotIndex, mech: SeenMech | null): string {
   const where = `${side === "player" ? "Your" : "Enemy"} ${slot < 3 ? "front" : "back"} ${["left", "middle", "right"][laneOf(slot)]}`;
   if (!mech) return `${where}, empty`;
-  if (isHidden(mech)) return `${where}, cloaked mech costing ${mech.cost}`;
+  const marked = mech.marked ? ", marked" : "";
+  if (isHidden(mech)) {
+    return `${where}, cloaked mech costing ${mech.cost}${marked}`;
+  }
   const jammed = mech.jammed ? ", jammed" : "";
-  return `${where}, ${cardName(mech)} ${mech.hull} hull${jammed}`;
+  const rigged = mech.rigged ? ", rigged" : "";
+  return `${where}, ${cardName(mech)} ${mech.hull} hull${jammed}${marked}${rigged}`;
 }
 
 /** A moved card's slide in, by where it came from (keyframes in globals.css). */
@@ -191,6 +196,23 @@ export default function Slot({
         mech.boost === 0 && (
           <StatusBadge kind="shielded" testId={`hp-shielded-${side}-${slot}`} />
         )}
+      {mech &&
+        !isHidden(mech) &&
+        mech.rigged &&
+        !mech.jammed &&
+        !mech.shielded &&
+        mech.boost === 0 && (
+          <StatusBadge kind="rigged" testId={`hp-rigged-${slot}`} />
+        )}
+      {mech && (mech.marked || (!isHidden(mech) && mech.lit)) && (
+        <Reticle
+          amount={
+            (mech.marked ? COMBO_RULES.markDamage : 0) +
+            (!isHidden(mech) && mech.lit ? COMBO_RULES.litAtk : 0)
+          }
+          testId={`hp-marked-${side}-${slot}`}
+        />
+      )}
       {preview && <PreviewBadge preview={preview} />}
       <FxLayer fx={fx} isEnemy={isEnemy} />
     </button>
