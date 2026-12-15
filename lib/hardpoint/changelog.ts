@@ -15,6 +15,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.26.0",
+    date: "2026-12-14",
+    title: "Blacklight",
+    highlights: [
+      "A whole new look: black screens, real lighting and one bright neon colour for each faction. Brass Legion yellow, Red Rattlers orange, the Quiet mint and Overwatch blue",
+      "Meet the Walkers. Before each battle you and your opponent run in, fire a grapple line and zip up into your machines, and both Walkers light up",
+      "Your Walker has a name, Old Thunder, and it's yours whichever faction you play. It takes on that faction's light",
+      "All ten commanders have a Walker of their own with its own name and shape, wearing the same mask as its pilot",
+      "Every mech and order has new card art, and so does every paint",
+      "The commanders are redesigned too. Nobody shows their face: watch the tilt of the mask and how hot the eyes burn to see what mood they're in",
+      "Cards are simpler to read: cost and name at the top, attack at the bottom left, hull at the bottom right",
+      "New rank badges, a new title screen and a new app icon",
+    ],
+  },
+  {
     version: "0.25.1",
     date: "2026-12-14",
     title: "A ladder worth climbing",

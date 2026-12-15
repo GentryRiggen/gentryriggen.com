@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What changed in each release of Hardpoint.",
   alternates: { canonical: "https://gentryriggen.com/hardpoint/versions" },
   icons: {
-    icon: [{ url: "/hardpoint-icons/icon-v2.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/hardpoint-icons/icon-v3.svg", type: "image/svg+xml" }],
   },
 };
 
