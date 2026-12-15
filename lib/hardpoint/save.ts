@@ -477,7 +477,7 @@ function parseMech(v: unknown): Mech | null {
     hitThisTurn: v.hitThisTurn === true,
     // Hold the Line (0.22.0); only kept while it is up.
     ...(v.shielded === true ? { shielded: true } : {}),
-    // Lights Out (0.27.0), the same.
+    // Lights Out (0.29.0), the same.
     ...(v.dark === true ? { dark: true } : {}),
   };
 }
@@ -529,7 +529,7 @@ function parseSide(v: unknown): SideState | null {
     gunUsed: v.gunUsed,
     lost: v.lost,
     discard,
-    // Overdrive (0.27.0): a battle from before has none of these yet.
+    // Overdrive (0.29.0): a battle from before has none of these yet.
     ...(v.overdriveOff === true ? { overdriveOff: true } : {}),
     ...(v.overdriveUsed === true ? { overdriveUsed: true } : {}),
     ...(v.overdriveSeen === true ? { overdriveSeen: true } : {}),
@@ -590,7 +590,7 @@ export function parseMatch(v: unknown): Match | null {
       : v.mode === "drill" && drill !== null
         ? "drill"
         : "practice";
-  // Drills have no Overdrive, one begun before 0.27.0 included.
+  // Drills have no Overdrive, one begun before 0.29.0 included.
   if (mode === "drill") {
     battle.sides.player.overdriveOff = true;
     battle.sides.enemy.overdriveOff = true;

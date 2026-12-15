@@ -772,11 +772,11 @@ function scoreOrder(
  * comes once a battle, so early on only a good one will do, and less and
  * less as the Walker runs out of time to use it.
  */
-export const OVERDRIVE_HOLD: Record<FactionId, number> = {
-  brass: 2.6,
-  rattlers: 2.6,
-  quiet: 2.6,
-  overwatch: 2.6,
+const OVERDRIVE_HOLD: Readonly<Record<FactionId, number>> = {
+  brass: 4,
+  rattlers: 1,
+  quiet: 1,
+  overwatch: 1,
 };
 
 function overdriveHold(view: BattleView, faction: FactionId): number {

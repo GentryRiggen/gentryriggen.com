@@ -38,6 +38,8 @@ const ONCE: readonly Trigger[] = ["lowHull", "playerLowHull"];
 
 /** When several triggers land at once, the first of these wins. */
 const PRIORITY: readonly Trigger[] = [
+  "playerOverdrive",
+  "theyOverdrive",
   "lowHull",
   "playerLowHull",
   "playerDestroysMech",
@@ -60,7 +62,12 @@ const REACTION: Partial<Record<Trigger, Expression>> = {
   playerLowHull: "gloat",
   playerBigOrder: "rattled",
   theyOrder: "gloat",
+  playerOverdrive: "rattled",
+  theyOverdrive: "gloat",
 };
+
+/** Once a battle and worth breaking the rate limit for (0.29.0). */
+const ALWAYS: readonly Trigger[] = ["playerOverdrive", "theyOverdrive"];
 
 /** An order this dear (or dearer) played by you is a big one. */
 export const BIG_ORDER = 2;
@@ -102,6 +109,9 @@ export function triggersFor(
       case "order":
         if (e.side === THEM) found.add("theyOrder");
         else if (costOf(e.card.unit) >= BIG_ORDER) found.add("playerBigOrder");
+        break;
+      case "overdrive":
+        found.add(e.side === THEM ? "theyOverdrive" : "playerOverdrive");
         break;
       case "reveal":
         if (e.side === THEM && UNITS[e.unit].stealth) {
@@ -176,7 +186,8 @@ export function turnKey(battle: BattleState): string {
 /**
  * Whether the commander speaks after action number `action`, and about
  * what: at most one line per turn of each side, never two within
- * MIN_ACTIONS_BETWEEN actions, and only the most pressing trigger.
+ * MIN_ACTIONS_BETWEEN actions, and only the most pressing trigger. An
+ * Overdrive always gets its word.
  */
 export function nextLine(
   state: ChatterState,
@@ -188,7 +199,8 @@ export function nextLine(
   const isTooSoon =
     state.lastAction !== null &&
     action - state.lastAction < MIN_ACTIONS_BETWEEN;
-  if (!trigger || state.lastTurn === turn || isTooSoon) {
+  const isHeld = state.lastTurn === turn || isTooSoon;
+  if (!trigger || (isHeld && !ALWAYS.includes(trigger))) {
     return { trigger: null, state };
   }
   return {

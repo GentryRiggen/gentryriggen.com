@@ -37,7 +37,9 @@ export type BattleSound =
   | "turnTheirs"
   | "pick"
   | "link"
-  | "finish";
+  | "finish"
+  | "overdrive"
+  | "overdriveReady";
 
 export type SoundName = CommanderSound | BattleSound;
 

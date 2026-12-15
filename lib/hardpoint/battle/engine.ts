@@ -80,7 +80,7 @@ export interface NewBattleOptions {
   ordered?: Partial<Record<Side, boolean>>;
   /** Mechs already standing when the battle begins (a drill's setup). */
   boards?: Partial<Record<Side, readonly PresetMech[]>>;
-  /** No Overdrive for either side (the drills; 0.27.0). */
+  /** No Overdrive for either side (the drills; 0.29.0). */
   noOverdrive?: boolean;
 }
 

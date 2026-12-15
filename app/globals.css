@@ -11859,6 +11859,186 @@ button:focus-visible {
   }
 }
 
+/* Hardpoint Overdrive (0.29.0): the board goes black, the name slams in and
+   the dark clears as the move lands. One length for all of it (MOMENT_MS in
+   OverdriveMoment.tsx). Plays once, and only when someone uses theirs. */
+@keyframes hp-od-curtain {
+  0% {
+    opacity: 0;
+  }
+  9%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-od-name {
+  0%,
+  12% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+  23% {
+    transform: scale(0.93);
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1.02);
+  }
+  36% {
+    transform: scale(1);
+  }
+  76% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes hp-od-flash {
+  0%,
+  21% {
+    opacity: 0;
+  }
+  23% {
+    opacity: 0.55;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-od-drop {
+  0%,
+  6% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  23% {
+    transform: scaleY(1);
+  }
+  60% {
+    transform: scale(0.8, 1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(0.1, 1);
+    opacity: 0;
+  }
+}
+@keyframes hp-od-blade {
+  0%,
+  22% {
+    transform: scaleX(0);
+  }
+  36%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes hp-od-streak {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+@keyframes hp-od-shut-top {
+  0% {
+    transform: translateY(-100%);
+  }
+  22%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes hp-od-shut-bottom {
+  0% {
+    transform: translateY(100%);
+  }
+  22%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes hp-od-iris {
+  0% {
+    transform: scale(1.9) rotate(-50deg);
+    opacity: 0;
+  }
+  23% {
+    transform: scale(0.94) rotate(0);
+    opacity: 1;
+  }
+  76% {
+    transform: scale(1) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.7) rotate(10deg);
+    opacity: 0;
+  }
+}
+@keyframes hp-od-cross {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  26%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-od-curtain {
+  animation: hp-od-curtain 1.08s linear both;
+}
+.hp-od-name {
+  animation: hp-od-name 1.08s ease-out both;
+}
+.hp-od-flash {
+  animation: hp-od-flash 1.08s linear both;
+}
+.hp-od-drop {
+  transform-origin: top;
+  animation: hp-od-drop 1.08s ease-in both;
+}
+.hp-od-blade {
+  animation: hp-od-blade 1.08s ease-out both;
+}
+.hp-od-streak {
+  animation: hp-od-streak 0.42s linear infinite;
+}
+.hp-od-shut-top {
+  animation: hp-od-shut-top 1.08s ease-in both;
+}
+.hp-od-shut-bottom {
+  animation: hp-od-shut-bottom 1.08s ease-in both;
+}
+.hp-od-iris {
+  animation: hp-od-iris 1.08s ease-out both;
+}
+.hp-od-cross {
+  animation: hp-od-cross 1.08s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-od-name,
+  .hp-od-flash,
+  .hp-od-motif {
+    animation: none;
+  }
+  .hp-od-flash,
+  .hp-od-motif {
+    display: none;
+  }
+}
+
 /* Hardpoint ranked (0.13.0): the result card. Each plays once. */
 @keyframes hp-star-in {
   from {

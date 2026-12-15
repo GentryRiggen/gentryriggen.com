@@ -43,7 +43,7 @@ export interface SideView {
   lost: number;
   /** Orders played: face-up to both sides. */
   discard: Card[];
-  /** Its Overdrive, public to both sides (0.27.0). */
+  /** Its Overdrive, public to both sides (0.29.0). */
   overdrive: OverdriveStatus;
   /** All Eyes is on: its mechs can't be hit back this turn. */
   allEyes: boolean;

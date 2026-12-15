@@ -153,7 +153,14 @@ describe("Hammerfall (Brass)", () => {
   });
 
   it("breaks through to the Walker when the lane ends up empty", () => {
-    const s = ready("brass", {}, { 0: mech("scout"), 3: mech("decoy") });
+    const s = ready(
+      "brass",
+      {},
+      {
+        0: mech("scout", { hull: hammerDamage }),
+        3: mech("decoy"),
+      }
+    );
     const { state } = apply(s, hammer(0));
     expect(state.sides.enemy.board[0]).toBeNull();
     expect(state.sides.enemy.walker).toBe(

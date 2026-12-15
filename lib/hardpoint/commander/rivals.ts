@@ -64,6 +64,8 @@ export function finalBlow(
       return "gun";
     case "fatigue":
       return "emptyDeck";
+    case "overdrive":
+      return "overdrive";
     default:
       return null;
   }

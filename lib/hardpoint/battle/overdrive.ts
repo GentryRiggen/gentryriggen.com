@@ -1,5 +1,5 @@
 /**
- * Overdrive (0.27.0): once a battle, on its own turn and for no power, a
+ * Overdrive (0.29.0): once a battle, on its own turn and for no power, a
  * side whose Walker is at half hull or less may use its faction's big move.
  * Both sides have one and both can see whose is ready. Each wants its own
  * order: weaken a lane before Hammerfall, fire before Redline, vanish last,
@@ -13,15 +13,19 @@ import type { FactionId, SideState } from "./types";
 export const OVERDRIVE_RULES = {
   /** Ready at this share of the Walker's full hull, or less. */
   readyShare: 0.5,
-  /** Hammerfall: damage to each mech in the lane. */
-  hammerDamage: 3,
+  /**
+   * Hammerfall: damage to each mech in the lane. 3 in the design: it swept
+   * Overwatch's 2 and 3 hull mechs off the board, and Brass won 62 to 67%
+   * against the faction that is meant to beat it.
+   */
+  hammerDamage: 2,
   /** Hammerfall: damage to the Walker when the lane ends up empty. */
-  hammerWalker: 3,
+  hammerWalker: 1,
 } as const;
 
 export interface OverdriveDef {
   name: string;
-  /** What it does, in plain words. */
+  /** What it does, in plain words: two lines on a phone, its name included. */
   rule: string;
   /** Hammerfall picks a lane; the others take no target. */
   aim: "enemyLane" | "none";
@@ -30,7 +34,7 @@ export interface OverdriveDef {
 export const OVERDRIVES: Readonly<Record<FactionId, OverdriveDef>> = {
   brass: {
     name: "Hammerfall",
-    rule: `${OVERDRIVE_RULES.hammerDamage} damage to every enemy mech in a lane, hidden ones too. If the lane is then empty, ${OVERDRIVE_RULES.hammerWalker} to their Walker.`,
+    rule: `${OVERDRIVE_RULES.hammerDamage} damage to every enemy mech in a lane, even unseen. Lane empty after? ${OVERDRIVE_RULES.hammerWalker} to their Walker.`,
     aim: "enemyLane",
   },
   rattlers: {
@@ -40,7 +44,7 @@ export const OVERDRIVES: Readonly<Record<FactionId, OverdriveDef>> = {
   },
   quiet: {
     name: "Lights Out",
-    rule: "All your mechs go unseen until your next turn. Firing or being hit still shows one.",
+    rule: "Your mechs go unseen until your next turn. Firing or being hit shows one.",
     aim: "none",
   },
   overwatch: {
