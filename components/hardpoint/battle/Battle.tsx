@@ -649,8 +649,10 @@ export default function Battle({
   const frameRef = useRef<HTMLDivElement>(null);
   /** phone: the tuned column; tall and wide: an iPad's room (0.21.1). */
   const layout = useHardpointLayout();
-  const isRoomy = layout !== "phone";
+  const isRoomy = layout === "tall" || layout === "wide";
   const isWide = layout === "wide";
+  /** A phone on its side: the board at the left, the rest beside it. */
+  const isSide = layout === "side";
   const places = useRef(new Map<PlaceKey, HTMLElement>());
   const nextId = useRef(1);
   /** Pending effect timers (clearing fx, lines and banners). */
@@ -1923,7 +1925,7 @@ export default function Battle({
       <div className="relative h-2.5 shrink-0">
         <div
           aria-hidden="true"
-          className={`absolute top-1/2 h-px -translate-y-1/2 bg-white shadow-[0_0_14px_2px_rgba(255,255,255,.45)] ${isWide ? "inset-x-0" : "-inset-x-3"}`}
+          className={`absolute top-1/2 h-px -translate-y-1/2 bg-white shadow-[0_0_14px_2px_rgba(255,255,255,.45)] ${isWide || isSide ? "inset-x-0" : "-inset-x-3"}`}
         />
         {/* An order just played (either side's), on the line of light:
             it fits the gap between the front rows, so it never hides a
@@ -1961,7 +1963,7 @@ export default function Battle({
   /** Your Walker, with your power under it. */
   const ownWalker = (
     <WalkerBar
-      label="Your Walker"
+      label={isSide ? "You" : "Your Walker"}
       hull={shown.sides.player.walker}
       max={player.walkerMax}
       isEnemy={false}
@@ -2064,7 +2066,7 @@ export default function Battle({
     <p
       data-testid="hp-info"
       aria-live="polite"
-      className={`relative z-20 line-clamp-2 shrink-0 text-pretty ${
+      className={`relative z-20 line-clamp-2 shrink-0 text-pretty [text-shadow:0_0_8px_#000,0_0_3px_#000] ${
         isRoomy ? "h-12 text-base leading-6" : "h-10 text-[13px] leading-5"
       }`}
     >
@@ -2093,7 +2095,7 @@ export default function Battle({
   const bannerEl = banner && (
     <div
       key={`banner-${banner.id}`}
-      className={`pointer-events-none absolute top-[36%] z-40 ${isWide ? "inset-x-0" : "-inset-x-3"} ${
+      className={`pointer-events-none absolute top-[36%] z-40 ${isWide || isSide ? "inset-x-0" : "-inset-x-3"} ${
         banner.tone === "warn" ? "" : neonOf(banner.tone)
       }`}
     >
@@ -2140,14 +2142,36 @@ export default function Battle({
       <div
         ref={frameRef}
         className={`relative flex h-full w-full ${
-          isWide
-            ? "max-w-[1400px] flex-row gap-6"
-            : isRoomy
-              ? "max-w-[860px] flex-col gap-2.5"
-              : "max-w-[560px] flex-col gap-2"
+          isSide
+            ? "max-w-[1000px] flex-row gap-3"
+            : isWide
+              ? "max-w-[1400px] flex-row gap-6"
+              : isRoomy
+                ? "max-w-[860px] flex-col gap-2.5"
+                : "max-w-[560px] flex-col gap-2"
         } ${isBlast ? "hp-quake" : ""}`}
       >
-        {isWide ? (
+        {isSide ? (
+          <>
+            <div className="relative flex min-w-0 flex-1 flex-col">
+              {board}
+              {bannerEl}
+            </div>
+            <div
+              data-testid="hp-side"
+              className="flex w-[46%] max-w-[26rem] shrink-0 flex-col justify-between gap-1"
+            >
+              {topBar}
+              {speechLane}
+              {info}
+              {hand}
+              <div className="flex items-start gap-2">
+                {ownWalker}
+                {endTurn}
+              </div>
+            </div>
+          </>
+        ) : isWide ? (
           <>
             {/* On its side: the board fills the height on the left;
                 what's selected, the hand, your Walker and End turn fill a
@@ -2222,7 +2246,7 @@ export default function Battle({
             />
           )}
 
-        {!isWide && bannerEl}
+        {!isWide && !isSide && bannerEl}
       </div>
 
       {hurt && (
