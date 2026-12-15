@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.37.0",
+    date: "2026-12-15",
+    title: "Eject!",
+    highlights: [
+      "When a Walker goes down, its pilot gets out: the hatch blows, the rocket seat fires and the Walker comes apart behind them",
+      "Every commander has a chute in their own colour, and so do you",
+      "Seen it? Tap to skip",
+    ],
+  },
+  {
     version: "0.36.0",
     date: "2026-12-15",
     title: "The soundtrack",
