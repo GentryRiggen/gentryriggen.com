@@ -185,22 +185,22 @@ function infoLine(
       const order = ORDERS[card.unit];
       const how =
         order.cost > player.power
-          ? `Needs ⚡${order.cost}.`
+          ? `Needs ${order.cost} power.`
           : targets.size === 0
             ? "Nothing to aim it at right now."
             : ORDER_AIM_WORDS[order.aim];
-      return `${order.name} ⚡${order.cost}: ${order.rule} ${how}`;
+      return `${order.name}, ${order.cost} power: ${order.rule} ${how}`;
     }
     const def = UNITS[card.unit];
     const short =
       def.cost > player.power
-        ? ` Needs ⚡${def.cost}.`
+        ? ` Needs ${def.cost} power.`
         : def.deploy === "back"
           ? " Tap an empty back-row slot of yours."
           : def.deploy === "front"
             ? " Tap an empty front-row slot of yours."
             : " Tap an empty slot of yours.";
-    return `${cardName(card)} ⚡${def.cost} (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
+    return `${cardName(card)}, ${def.cost} power (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
   }
   const gun = gunDamage(player.faction);
   if (selection?.kind === "gun") {
@@ -1202,7 +1202,7 @@ export default function Battle({
 
   const enemyCounts = (
     <span
-      className={`${DISPLAY} truncate leading-none font-semibold text-[#98a2b0] ${
+      className={`${DISPLAY} truncate leading-tight font-semibold text-[#98a2b0] ${
         isRoomy ? "text-lg" : "text-[15px]"
       }`}
     >

@@ -11,7 +11,7 @@ export type PartSize = "hand" | "board" | "large";
 
 const COST_TEXT: Record<PartSize, string> = {
   hand: "text-[21px]",
-  board: "text-[22px] sm:text-[28px]",
+  board: "text-[22px] [@media(max-height:700px)]:text-[20px] sm:text-[28px]",
   large: "text-[30px] sm:text-[34px]",
 };
 
@@ -34,7 +34,7 @@ export function Cost({ cost, faction, size }: CostProps) {
 
 const STAT_TEXT: Record<PartSize, string> = {
   hand: "text-[25px]",
-  board: "text-[27px] sm:text-[36px]",
+  board: "text-[27px] [@media(max-height:700px)]:text-[23px] sm:text-[36px]",
   large: "text-[36px] sm:text-[42px]",
 };
 

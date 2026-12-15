@@ -23,7 +23,7 @@ interface HandProps {
 /** The hand's shape and its card buttons' size, by layout. */
 const SHAPE: Record<HardpointLayout, { hand: string; card: string }> = {
   phone: {
-    hand: "flex h-[7.5rem] items-end justify-center gap-2 pt-2 sm:h-36 [@media(max-height:700px)]:h-[6.5rem]",
+    hand: "flex h-[7.5rem] items-end justify-center gap-1.5 pt-2 sm:h-36 [@media(max-height:700px)]:h-[6.5rem]",
     card: "h-full max-w-[96px] min-w-0 flex-1",
   },
   // Sized by the screen's height, so the board keeps its share.

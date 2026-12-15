@@ -22,11 +22,12 @@ const LINES: Readonly<Record<CardFaction, readonly string[]>> = {
     "M1.4 8C3.4 5 5.6 3.6 8 3.6S12.6 5 14.6 8c-2 3-4.2 4.4-6.6 4.4S3.4 11 1.4 8z",
     "M5 8h6",
   ],
-  // A radar dish in a badge.
+  // A signal going up from a mast, in a badge.
   overwatch: [
     "M8 1.4 14 3.7v4.7c0 3.3-2.6 5.2-6 6.3-3.4-1.1-6-3-6-6.3V3.7z",
-    "M4.9 6.3c.2 2.9 2.1 4.6 5.1 4.5z",
-    "M7.5 8.5 10.3 5.7",
+    "M8 9.6v2",
+    "M6.3 8.1a2.4 2.4 0 0 1 3.4 0",
+    "M4.7 6.2a4.7 4.7 0 0 1 6.6 0",
   ],
   // A hex nut.
   neutral: [
@@ -37,8 +38,8 @@ const LINES: Readonly<Record<CardFaction, readonly string[]>> = {
 
 /**
  * A faction's emblem, drawn in thin lines of its neon: Brass a crenellated
- * shield, the Rattlers a bolt, the Quiet a closing eye, Overwatch a radar
- * dish in a badge, Neutral a hex nut. The same drawing is the small mark
+ * shield, the Rattlers a bolt, the Quiet a closing eye, Overwatch a
+ * signal over a mast in a badge, Neutral a hex nut. The same drawing is the small mark
  * beside a name and the big one on a card's back.
  */
 export default function FactionEmblem({

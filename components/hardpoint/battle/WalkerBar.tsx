@@ -190,7 +190,7 @@ export default function WalkerBar({
         <span className="flex min-w-0 flex-1 flex-col justify-end">
           <span className="flex min-w-0 items-end justify-between gap-2">
             <span
-              className={`${DISPLAY} min-w-0 truncate leading-none font-semibold text-white ${isBig ? "text-[28px]" : "text-[21px]"}`}
+              className={`${DISPLAY} -mb-1 min-w-0 truncate pb-1 leading-none font-semibold text-white ${isBig ? "text-[28px]" : "text-[21px]"}`}
             >
               {label}
             </span>

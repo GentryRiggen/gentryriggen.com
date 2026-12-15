@@ -13,6 +13,8 @@ interface CardFrameProps {
   /** Top left: the cost, or the clock of a mech still waking. */
   corner: React.ReactNode;
   name: string;
+  /** Top right, on a hand card: a mech's reach. */
+  aside?: React.ReactNode;
   /** Small words under the name. */
   tags?: React.ReactNode;
   /** Along the bottom: the numbers, or what an order does. */
@@ -25,13 +27,13 @@ interface CardFrameProps {
 
 const PAD: Record<PartSize, string> = {
   hand: "p-[5px]",
-  board: "p-1.5 sm:p-2",
+  board: "p-1.5 [@media(max-height:700px)]:p-[5px] sm:p-2",
   large: "p-2 sm:p-2.5",
 };
 
-const NAME: Record<PartSize, string> = {
-  hand: "text-[14px] pt-px",
-  board: "text-[16px] pt-px sm:text-[21px]",
+const NAME: Record<Exclude<PartSize, "hand">, string> = {
+  board:
+    "text-[16px] pt-px [@media(max-height:700px)]:text-[15px] sm:text-[21px]",
   large: "text-[21px] pt-0.5 sm:text-[24px]",
 };
 
@@ -49,6 +51,7 @@ export default function CardFrame({
   art,
   corner,
   name,
+  aside = null,
   tags = null,
   children,
   isArsenal = false,
@@ -73,24 +76,49 @@ export default function CardFrame({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-black/90 via-black/55 to-transparent"
       />
       <div
-        className={`absolute inset-0 flex flex-col justify-between ${PAD[size]}`}
+        // safe-area-ok: pinned inside the card, not the screen
+        className={`absolute inset-x-0 top-0 ${PAD[size]}`}
       >
         <div className="flex min-w-0 flex-col items-start gap-[3px]">
-          <span className="flex w-full min-w-0 items-start gap-[5px]">
-            {corner}
+          {size === "hand" ? (
+            // Floats, so a long name in a crowded hand drops under them.
             <span
-              className={`${DISPLAY} line-clamp-2 min-w-0 leading-[0.95] font-semibold text-white ${NAME[size]}`}
+              className={`${DISPLAY} block w-full text-[13.5px] leading-4 font-semibold text-white`}
             >
+              <span className="float-left mr-[5px] flex h-4">{corner}</span>
+              {aside && <span className="float-right ml-1 flex">{aside}</span>}
               {name}
             </span>
-          </span>
+          ) : (
+            <span className="flex w-full min-w-0 items-start gap-1.5">
+              {corner}
+              <span
+                className={`${DISPLAY} -mb-1 line-clamp-2 min-w-0 pb-1 leading-[0.95] font-semibold text-white ${NAME[size]}`}
+              >
+                {name}
+              </span>
+            </span>
+          )}
           {(tags || isArsenal) && (
             <span className="flex flex-wrap gap-[3px]">
-              {isArsenal && <ArsenalTag faction={faction} size={size} />}
+              {isArsenal && (
+                // A hand card has room for one row of tags: its second line
+                // already says Arsenal, so the tag about its reach wins.
+                <span
+                  className={size === "hand" && tags ? "sr-only" : "contents"}
+                >
+                  <ArsenalTag faction={faction} size={size} />
+                </span>
+              )}
               {tags}
             </span>
           )}
         </div>
+      </div>
+      <div
+        // safe-area-ok: pinned inside the card, not the screen
+        className={`absolute inset-x-0 bottom-0 ${PAD[size]}`}
+      >
         {children}
       </div>
       <span

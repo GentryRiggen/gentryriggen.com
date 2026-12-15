@@ -39,12 +39,12 @@ export default function PowerPips({
       </span>
       <span
         aria-hidden="true"
-        className={`flex ${isBig ? "gap-1.5" : "gap-1"}`}
+        className={`flex ${isBig ? "gap-1.5" : "gap-[3px]"}`}
       >
         {pips.map((pip, i) => (
           <span
             key={i}
-            className={`block ${isBig ? "h-[5px] w-8" : "h-1 w-[15px]"} ${
+            className={`block ${isBig ? "h-[5px] w-8" : "h-1 w-[13px]"} ${
               pip === "lit"
                 ? `${NEON_FILL} shadow-[0_0_8px_var(--hp-neon,#ffd400)]`
                 : pip === "spent"

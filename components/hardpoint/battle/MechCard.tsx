@@ -51,7 +51,8 @@ const REACH: Record<CardSize, string> = {
 
 /**
  * A mech's card face: cost and name along the top, attack and its reach
- * bottom left, hull bottom right, all on the art. A mech with Legs built in
+ * bottom left (a hand card, being narrow, has its reach top right), hull
+ * bottom right, all on the art. A mech with Legs built in
  * (the Strider) says so in a tag. One that never fires (0 attack, a
  * Bulwark) shows a shield and no attack.
  */
@@ -73,6 +74,15 @@ export default function MechCard({
   const look = faction ?? def.faction;
   /** "Any lane", "Any revealed", "Hidden": what sets the card apart. */
   const tag = unitTag(unit, isFound);
+  const reach = (
+    <ReachGlyph
+      atk={def.atk}
+      pattern={def.pattern}
+      lane={lane}
+      isFlipped={isEnemy}
+      className={`shrink-0 ${REACH[size]}`}
+    />
+  );
   return (
     <CardFrame
       faction={look}
@@ -81,6 +91,7 @@ export default function MechCard({
       isArsenal={isArsenal(unit)}
       className={className}
       name={size === "board" ? def.short : def.name}
+      aside={reach}
       corner={
         isWaking ? (
           <WakingBadge size={size} testId={wakingTestId} />
@@ -113,13 +124,7 @@ export default function MechCard({
           {def.atk > 0 && (
             <Stat kind="atk" value={def.atk} faction={look} size={size} />
           )}
-          <ReachGlyph
-            atk={def.atk}
-            pattern={def.pattern}
-            lane={lane}
-            isFlipped={isEnemy}
-            className={`shrink-0 ${REACH[size]}`}
-          />
+          {size !== "hand" && reach}
         </span>
         <Stat
           kind="hull"

@@ -176,7 +176,7 @@ describe("Battle: reading the board", () => {
     ).toHaveTextContent("Any lane");
   });
 
-  it("tags a Stalker HIDDEN and a Drone Bay ANY REVEALED", () => {
+  it("tags a Stalker Hidden and a Drone Bay Any revealed", () => {
     render(
       <Battle
         initial={battle({ 0: mech("stalker"), 4: mech("dronebay") })}
@@ -189,8 +189,8 @@ describe("Battle: reading the board", () => {
       screen
         .getByTestId(`hp-slot-player-${slot}`)
         .querySelector("[data-testid=hp-reach-tag]");
-    expect(tag(0)).toHaveTextContent("HIDDEN");
-    expect(tag(4)).toHaveTextContent("ANY REVEALED");
+    expect(tag(0)).toHaveTextContent("Hidden");
+    expect(tag(4)).toHaveTextContent("Any revealed");
   });
 
   it("shows an enemy's unseen Stalker as an empty slot", () => {
