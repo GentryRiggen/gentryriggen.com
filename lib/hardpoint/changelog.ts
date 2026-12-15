@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.29.1",
+    date: "2026-12-14",
+    title: "Sharper hits",
+    highlights: [
+      "Hits flash clean white and are gone, instead of fading through grey",
+      "The card under your finger now uses the same lettering as the rest of your hand",
+    ],
+  },
+  {
     version: "0.29.0",
     date: "2026-12-14",
     title: "Old Thunder",
