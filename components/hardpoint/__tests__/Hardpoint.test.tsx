@@ -1031,9 +1031,9 @@ describe("a simpler start (0.24.0)", () => {
       unlocked: ["brass"],
     });
     expect(stored().startedRev).toBe(EARLY_GAME_REV);
-    // How to play opens over the first battle, after the entrance.
+    // How to play never opens by itself (0.24.1).
     fireEvent.click(screen.getByTestId("hp-entrance"));
-    expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-howto")).toBeNull();
   });
 
   it("with no deck to choose, Play starts the next ranked battle", () => {
@@ -1140,7 +1140,7 @@ describe("a simpler start (0.24.0)", () => {
     );
     const view = render(<Hardpoint />);
     expect(screen.getByTestId("hp-fresh-start")).toHaveTextContent(
-      "The start of Hardpoint changed in 0.24. Start over to play it from the beginning?"
+      "The start of Hardpoint changed. Start over to play it from the beginning?"
     );
     fireEvent.click(screen.getByTestId("hp-fresh-keep"));
     expect(screen.queryByTestId("hp-fresh-start")).toBeNull();
