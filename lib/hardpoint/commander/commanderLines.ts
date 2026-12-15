@@ -25,7 +25,7 @@ import { OVERDRIVE_LINES, type OverdriveTrigger } from "./overdriveLines";
  * - `playerLowHull`: yours is (once a battle).
  * - `playerBigOrder`: you played an order costing 2 or more (0.9.0).
  * - `theyOrder`: they played an order (0.9.0).
- * - `playerOverdrive`, `theyOverdrive`: either side's Overdrive (0.29.0);
+ * - `playerOverdrive`, `theyOverdrive`: either side's Overdrive (0.30.0);
  *   the lines are in ./overdriveLines.ts.
  * - `idle`: now and then as their turn starts, a word about nothing.
  */

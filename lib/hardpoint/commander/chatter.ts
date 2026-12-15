@@ -66,7 +66,7 @@ const REACTION: Partial<Record<Trigger, Expression>> = {
   theyOverdrive: "gloat",
 };
 
-/** Once a battle and worth breaking the rate limit for (0.29.0). */
+/** Once a battle and worth breaking the rate limit for (0.30.0). */
 const ALWAYS: readonly Trigger[] = ["playerOverdrive", "theyOverdrive"];
 
 /** An order this dear (or dearer) played by you is a big one. */

@@ -27,7 +27,7 @@
  *   counter wins more than half its games. Still off: the Rattlers win
  *   41–44% against Overwatch at C1 and C2, an even pairing.
  *
- * - Overdrive (0.29.0) at the design's 3 and 3 damage had Hammerfall
+ * - Overdrive (0.30.0) at the design's 3 and 3 damage had Hammerfall
  *   winning Brass 62–69% against the Rattlers and 62–67% against
  *   Overwatch, its counter. Now 2 and 1, the AI's Brass waits for a good
  *   one, the Artillery has 5 hull, the Cathedral 8 and the Wrecker hits

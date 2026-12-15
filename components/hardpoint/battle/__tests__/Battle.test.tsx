@@ -57,7 +57,7 @@ describe("Battle", () => {
   });
 });
 
-describe("Battle: Overdrive (0.29.0)", () => {
+describe("Battle: Overdrive (0.30.0)", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 

@@ -422,7 +422,7 @@ export const BATTLE_VOICES: Record<BattleSound, Voice> = {
       });
     }
   },
-  /** An Overdrive (0.29.0): a breath in, the slam, and a long way down. */
+  /** An Overdrive (0.30.0): a breath in, the slam, and a long way down. */
   overdrive(engine, t) {
     const slam = t + 0.25;
     noise(engine, {

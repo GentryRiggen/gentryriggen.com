@@ -250,7 +250,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     // 4 attack until 0.22.4: it one-shot a Drone Bay, Overwatch's answer
     // to Brass. At 3 a Brass deck carries two (the starter since 0.22.4).
     atk: 3,
-    // 6 until 0.29.0: what Hammerfall costs Brass.
+    // 6 until 0.30.0: what Hammerfall costs Brass.
     hull: 5,
     pattern: { ...LANE, lanes: "any" },
     ...PLAIN,
@@ -344,7 +344,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     // 6 in the design: Brass's leader deck lost to the Rattlers'.
     cost: 5,
     atk: 2,
-    // 10 until 0.29.0: what Hammerfall costs Brass.
+    // 10 until 0.30.0: what Hammerfall costs Brass.
     hull: 8,
     pattern: LANE,
     ...PLAIN,
@@ -361,7 +361,7 @@ export const UNITS: Record<UnitId, UnitDef> = {
     name: "Wrecker",
     short: "Wrecker",
     cost: 4,
-    // 4 until 0.29.0: with Redline it fires twice in one turn.
+    // 4 until 0.30.0: with Redline it fires twice in one turn.
     atk: 3,
     hull: 3,
     pattern: LANE,

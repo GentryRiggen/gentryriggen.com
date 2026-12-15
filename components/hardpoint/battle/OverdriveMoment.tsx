@@ -109,7 +109,7 @@ interface OverdriveMomentProps {
 }
 
 /**
- * An Overdrive going off (0.29.0), the biggest moment in a battle: the
+ * An Overdrive going off (0.30.0), the biggest moment in a battle: the
  * board goes black, the move's name slams in, and it clears as the move
  * lands underneath. All light and motion, each faction its own; a Walker
  * would go between the motif and the name. A tap anywhere skips it. Under

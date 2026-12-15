@@ -16,7 +16,7 @@ interface OverdriveTileProps {
 }
 
 /**
- * Your Overdrive while it is ready (0.29.0): your leader's portrait on the
+ * Your Overdrive while it is ready (0.30.0): your leader's portrait on the
  * Walker bar becomes a button, lit in your faction's neon, with the move's
  * name on a plate. It stays lit and still: it says what is, not what to do.
  * It covers the bar's own portrait, so the hull keeps its room.

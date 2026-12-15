@@ -24,7 +24,7 @@ export const ANSWER_MS = 260;
 export const STAGGER_MS = 120;
 /** An order is read before it lands. */
 export const ORDER_MS = 320;
-/** An Overdrive's name has the screen to itself before it lands (0.29.0). */
+/** An Overdrive's name has the screen to itself before it lands (0.30.0). */
 export const OVERDRIVE_MS = 820;
 /** The last blow of a battle hangs this much longer. */
 export const FINISH_FREEZE_MS = 650;

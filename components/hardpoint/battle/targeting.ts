@@ -38,7 +38,7 @@ export type Selection =
   | { kind: "walker"; side: Side }
   /** A Walker's trait badge, opened to read the rule (0.14.0). */
   | { kind: "trait"; side: Side }
-  /** A ready Overdrive: yours to use, or theirs to read (0.29.0). */
+  /** A ready Overdrive: yours to use, or theirs to read (0.30.0). */
   | { kind: "overdrive"; side: Side }
   | null;
 

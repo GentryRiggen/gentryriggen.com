@@ -11859,7 +11859,7 @@ button:focus-visible {
   }
 }
 
-/* Hardpoint Overdrive (0.29.0): the board goes black, the name slams in and
+/* Hardpoint Overdrive (0.30.0): the board goes black, the name slams in and
    the dark clears as the move lands. One length for all of it (MOMENT_MS in
    OverdriveMoment.tsx). Plays once, and only when someone uses theirs. */
 @keyframes hp-od-curtain {

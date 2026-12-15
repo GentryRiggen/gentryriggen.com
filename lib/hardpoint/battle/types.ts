@@ -111,7 +111,7 @@ export interface Mech {
    */
   shielded?: boolean;
   /**
-   * Lights Out (0.29.0): while face-down it is unseen, as a Stalker is.
+   * Lights Out (0.30.0): while face-down it is unseen, as a Stalker is.
    * Gone once it is revealed, or as its owner's next turn starts.
    */
   dark?: boolean;
@@ -146,7 +146,7 @@ export interface SideState {
   /** Orders played, oldest first: face-up to both sides (0.9.0). */
   discard: Card[];
   /**
-   * Overdrive (0.29.0, ./overdrive.ts). All missing until they happen, so
+   * Overdrive (0.30.0, ./overdrive.ts). All missing until they happen, so
    * a battle saved before has its Overdrive waiting like any other.
    * `overdriveOff`: this battle has none (a drill). `overdriveSeen`: the
    * news that it is ready went out (once a battle).
@@ -187,7 +187,7 @@ export type Action =
   | { type: "move"; from: SlotIndex; to: SlotIndex }
   /** Plays an order card from the hand at a target (0.9.0). */
   | { type: "order"; card: number; target: OrderTarget }
-  /** The side's Overdrive, once a battle; a lane for Hammerfall (0.29.0). */
+  /** The side's Overdrive, once a battle; a lane for Hammerfall (0.30.0). */
   | { type: "overdrive"; lane?: Lane }
   | { type: "end" };
 

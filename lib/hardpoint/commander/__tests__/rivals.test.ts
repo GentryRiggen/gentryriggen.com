@@ -132,7 +132,7 @@ describe("the final blow", () => {
     expect(finalBlow(state, apply(state, shot).events)).toBeNull();
   });
 
-  it("knows an Overdrive (0.29.0)", () => {
+  it("knows an Overdrive (0.30.0)", () => {
     const state = battle({}, {}, "player", {
       player: "brass",
       enemy: "rattlers",

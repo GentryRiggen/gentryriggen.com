@@ -1,5 +1,5 @@
 /**
- * What the commanders say about an Overdrive (0.29.0): yours
+ * What the commanders say about an Overdrive (0.30.0): yours
  * (`playerOverdrive`) and their own (`theyOverdrive`). Once a battle each,
  * so three of each is plenty. The same rules as ./commanderLines.ts: 4 to
  * 12 words, at most 60 characters, never a hint at a move.

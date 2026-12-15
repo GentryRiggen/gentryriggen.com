@@ -36,7 +36,7 @@ interface WalkerBarProps {
   /** A small decorative face at the bar's left (your leader). */
   portrait?: React.ReactNode;
   /**
-   * Your Overdrive while ready (0.29.0): your portrait as a button, laid
+   * Your Overdrive while ready (0.30.0): your portrait as a button, laid
    * over the bar's own, so each takes its own taps.
    */
   overdrive?: React.ReactNode;

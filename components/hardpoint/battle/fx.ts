@@ -63,11 +63,11 @@ export interface Banner {
   id: number;
   text: string;
   tone: "player" | "enemy" | "warn";
-  /** An Overdrive became ready: longer words, said at any speed (0.29.0). */
+  /** An Overdrive became ready: longer words, said at any speed (0.30.0). */
   isOverdrive?: boolean;
 }
 
-/** An Overdrive going off (0.29.0). */
+/** An Overdrive going off (0.30.0). */
 export interface Moment {
   id: number;
   side: Side;

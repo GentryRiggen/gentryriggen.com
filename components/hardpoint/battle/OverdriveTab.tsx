@@ -11,7 +11,7 @@ interface OverdriveTabProps {
 }
 
 /**
- * Their Overdrive while it is ready (0.29.0): a lit tab under their
+ * Their Overdrive while it is ready (0.30.0): a lit tab under their
  * hull, beside their trait. Tap it to read the rule; its tap area spills past it.
  */
 export default function OverdriveTab({

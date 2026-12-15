@@ -115,7 +115,7 @@ describe("holds", () => {
   });
 });
 
-describe("an Overdrive's beats (0.29.0)", () => {
+describe("an Overdrive's beats (0.30.0)", () => {
   const ready = (
     faction: "brass" | "quiet" | "overwatch",
     mine: Parameters<typeof battle>[0],

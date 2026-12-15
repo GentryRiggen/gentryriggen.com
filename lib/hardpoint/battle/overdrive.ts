@@ -1,5 +1,5 @@
 /**
- * Overdrive (0.29.0): once a battle, on its own turn and for no power, a
+ * Overdrive (0.30.0): once a battle, on its own turn and for no power, a
  * side whose Walker is at half hull or less may use its faction's big move.
  * Both sides have one and both can see whose is ready. Each wants its own
  * order: weaken a lane before Hammerfall, fire before Redline, vanish last,

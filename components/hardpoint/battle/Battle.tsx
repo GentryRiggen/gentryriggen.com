@@ -622,7 +622,7 @@ export default function Battle({
   const [isSettled, setIsSettled] = useState(true);
   /** A chain's link, named where it paid off. */
   const [link, setLink] = useState<LinkBurst | null>(null);
-  /** An Overdrive going off, over everything (0.29.0). */
+  /** An Overdrive going off, over everything (0.30.0). */
   const [moment, setMoment] = useState<Moment | null>(null);
   const readyAt = useRef(-READY_HOLD_MS);
   /** Your Walker was just hit: the screen's edges flash. */
@@ -2087,7 +2087,7 @@ export default function Battle({
           banner.tone === "warn"
             ? `text-white ${isRoomy ? "text-4xl" : "text-[26px]"}`
             : `${NEON_TEXT} ${
-                // An Overdrive's news is a whole sentence (0.29.0).
+                // An Overdrive's news is a whole sentence (0.30.0).
                 banner.isOverdrive
                   ? isRoomy
                     ? "text-5xl"

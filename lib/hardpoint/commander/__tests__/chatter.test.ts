@@ -211,7 +211,7 @@ describe("what a commander reacts to", () => {
     expect(reactionFor(["theyOrder"])).toBe("gloat");
   });
 
-  it("always has a word for an Overdrive, rate limit or not (0.29.0)", () => {
+  it("always has a word for an Overdrive, rate limit or not (0.30.0)", () => {
     const used = (side: "player" | "enemy"): BattleEvent => ({
       type: "overdrive",
       side,

@@ -30,7 +30,7 @@ interface MechCardProps {
   owner?: Side | null;
   /** Yours, and the enemy hasn't seen it yet. */
   isCloaked?: boolean;
-  /** Gone dark under Lights Out: they see an empty slot (0.29.0). */
+  /** Gone dark under Lights Out: they see an empty slot (0.30.0). */
   isDark?: boolean;
   /** On the board and seen by the enemy (a Stalker's tag says Found). */
   isFound?: boolean;

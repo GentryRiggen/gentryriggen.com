@@ -81,7 +81,7 @@ may give something away:
   fakes stay under half and that the AI's own choices don't change.
 - Nothing in the game explains it. The changelog says only: "Watch their faces."
 
-## 3. Overdrive (0.29.0)
+## 3. Overdrive (0.30.0)
 
 Once per battle, when your Walker is at half hull or less, it can act. You pick
 the moment, on your turn, for no power. Both sides have one. Each faction's
@@ -122,7 +122,7 @@ Save schema 15, with a migration; older saves start with nothing remembered.
 
 ## Order
 
-0.26 Impact, 0.27 Tells and Rivals, 0.29 Overdrive (0.28 went to Blacklight), built
+0.26 Impact, 0.27 Tells and Rivals, 0.30 Overdrive (0.28 went to Blacklight, 0.29 to Old Thunder), built
 side by side. The new
 look and the Walkers (`2026-12-14-hardpoint-walkers-design.md`) take the
 numbers after these. Overdrive's big moment leaves room for the Walker art.
