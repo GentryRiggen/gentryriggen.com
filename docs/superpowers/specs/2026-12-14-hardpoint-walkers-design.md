@@ -74,6 +74,23 @@ default and stays on whichever faction you play.
 **Enemies:** each of the ten commanders has a distinct, named Walker. The ones
 with less hull look it.
 
+## Boarding
+
+Gentry asked (2026-12-14) for "our guys hopping into the walker".
+
+- **Who:** you, a helmeted pilot whose face we never show, and two crew. Small
+  figures, which also shows how big a Walker is. They wear your faction's colour.
+- **What happens:** they run in, the chest hatch drops open, the crew climb the
+  leg and the pilot jumps in last. The hatch slams, the eye lights and the
+  Walker straightens up.
+- **When:** the full version, about 3 seconds, plays on the first Play (it is
+  how the wreck wakes up) and at each new stage. Before every other battle a
+  quick one, about 1 second, plays inside the face-off: the pilot drops in and
+  the eye lights while their commander does the same. It never delays the Fight
+  button, and a tap skips it.
+- **When a Walker blows up:** its crew eject on parachutes first. Nobody dies.
+- Reduced motion shows the crew already aboard and the eye lit.
+
 ## Trophies
 
 The first win over a commander, ranked or Practice, gives you the signature
@@ -108,9 +125,10 @@ stays on the device and never goes to analytics.
 
 ## Releases
 
-1. **0.26.0 Meet your Walker:** the art, stages, story, title, face-off and
-   rebuild moments. The opening changes, so `EARLY_GAME_REV` goes to 4.
-2. **0.27.0 Walkers on the field:** both in battle, damage and destruction.
+1. **0.26.0 Meet your Walker:** the art, stages, story, title, face-off,
+   boarding and rebuild moments. The opening changes, so `EARLY_GAME_REV` goes to 4.
+2. **0.27.0 Walkers on the field:** both in battle, damage, destruction and
+   crews ejecting.
 3. **0.28.0 The Hangar:** trophies, parts, paint, naming. Save schema 15 (name,
    picked parts, trophy cards seen), with a migration.
 
