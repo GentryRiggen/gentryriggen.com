@@ -28,6 +28,7 @@ import {
   valueOf,
 } from "./cards";
 import { applyTrusted, viewActions } from "./engine";
+import { overdriveStatus } from "./overdrive";
 import { mixSeed, mulberry32 } from "./rng";
 import type {
   Action,
@@ -149,6 +150,9 @@ export function guessState(
       gunUsed: side.gunUsed,
       lost: side.lost,
       discard: side.discard.map((card) => ({ ...card })),
+      ...(side.overdrive === "off" ? { overdriveOff: true } : {}),
+      ...(side.overdrive === "used" ? { overdriveUsed: true } : {}),
+      ...(side.allEyes ? { allEyes: true } : {}),
     };
   };
   return {
@@ -187,6 +191,14 @@ const DANGER = 0.5;
 /** A mech's worth on the board, and a card in hand. */
 const MATERIAL = 1.5;
 const IN_HAND = 0.6;
+/**
+ * An Overdrive still to come, so one is not spent for a hair of gain.
+ */
+const OVERDRIVE_LEFT = 2;
+
+function overdriveLeft(side: SideState): number {
+  return overdriveStatus(side) === "ready" ? OVERDRIVE_LEFT : 0;
+}
 
 function walkerScore(hull: number): number {
   return WALKER * hull - DANGER * Math.max(0, DANGER_AT - hull);
@@ -216,7 +228,9 @@ export function evaluate(state: BattleState, me: Side): number {
     walkerScore(mine.walker) -
     walkerScore(theirs.walker) +
     MATERIAL * (boardWorth(mine.board) - boardWorth(theirs.board)) +
-    IN_HAND * (mine.hand.length - theirs.hand.length)
+    IN_HAND * (mine.hand.length - theirs.hand.length) +
+    overdriveLeft(mine) -
+    overdriveLeft(theirs)
   );
 }
 
@@ -238,6 +252,13 @@ function candidatesFor(view: BattleView, width: number): Action[] {
     .sort((a, b) => b.score - a.score);
   const greedy = chooseAction(view);
   const out: Action[] = [greedy];
+  // An Overdrive is always weighed, however the greedy AI rates it: when to
+  // use it is just what looking ahead is for.
+  for (const { action } of scored) {
+    if (action.type === "overdrive" && !sameAction(greedy, action)) {
+      out.push(action);
+    }
+  }
   for (const { action } of scored) {
     if (out.length >= width - 1) break;
     if (!out.some((a) => sameAction(a, action))) out.push(action);

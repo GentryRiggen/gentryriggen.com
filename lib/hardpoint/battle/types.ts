@@ -110,6 +110,11 @@ export interface Mech {
    * its owner's next turn starts. Missing in a battle saved before.
    */
   shielded?: boolean;
+  /**
+   * Lights Out (0.30.0): while face-down it is unseen, as a Stalker is.
+   * Gone once it is revealed, or as its owner's next turn starts.
+   */
+  dark?: boolean;
 }
 
 /** Six slots, `null` when empty. */
@@ -140,6 +145,17 @@ export interface SideState {
   lost: number;
   /** Orders played, oldest first: face-up to both sides (0.9.0). */
   discard: Card[];
+  /**
+   * Overdrive (0.30.0, ./overdrive.ts). All missing until they happen, so
+   * a battle saved before has its Overdrive waiting like any other.
+   * `overdriveOff`: this battle has none (a drill). `overdriveSeen`: the
+   * news that it is ready went out (once a battle).
+   */
+  overdriveOff?: boolean;
+  overdriveUsed?: boolean;
+  overdriveSeen?: boolean;
+  /** All Eyes is on: nothing can hit this side's mechs back this turn. */
+  allEyes?: boolean;
 }
 
 export interface BattleState {
@@ -171,6 +187,8 @@ export type Action =
   | { type: "move"; from: SlotIndex; to: SlotIndex }
   /** Plays an order card from the hand at a target (0.9.0). */
   | { type: "order"; card: number; target: OrderTarget }
+  /** The side's Overdrive, once a battle; a lane for Hammerfall (0.30.0). */
+  | { type: "overdrive"; lane?: Lane }
   | { type: "end" };
 
 /**
@@ -245,6 +263,17 @@ export type BattleEvent =
       amount: number;
       hull: number;
     }
+  /** `side`'s Walker fell to half hull: its Overdrive is ready (once). */
+  | { type: "overdriveReady"; side: Side; faction: FactionId }
+  /** `side` used its Overdrive. What it did follows as its own events. */
+  | { type: "overdrive"; side: Side; faction: FactionId; lane?: Lane }
+  /** Redline: `side`'s mech at `slot` may fire again. */
+  | { type: "rearm"; side: Side; slot: SlotIndex }
+  /**
+   * Lights Out: `side`'s mech at `slot` went unseen. Never sent for one
+   * the opponent couldn't see already, so it tells them nothing new.
+   */
+  | { type: "vanish"; side: Side; slot: SlotIndex; uid: number }
   | { type: "win"; side: Side };
 
 export interface ApplyResult {

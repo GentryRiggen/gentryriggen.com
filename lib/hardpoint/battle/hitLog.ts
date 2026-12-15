@@ -5,7 +5,15 @@
  */
 
 import { cardDef } from "./cards";
-import type { BattleEvent, BattleState, CardId, Side, UnitId } from "./types";
+import { OVERDRIVES } from "./overdrive";
+import type {
+  BattleEvent,
+  BattleState,
+  CardId,
+  FactionId,
+  Side,
+  UnitId,
+} from "./types";
 import { otherSide } from "./view";
 
 /** What dealt a hit. */
@@ -13,6 +21,7 @@ export type HitSource =
   | { kind: "mech"; unit: UnitId; isReturnFire: boolean }
   | { kind: "gun" }
   | { kind: "order"; card: CardId }
+  | { kind: "overdrive"; faction: FactionId }
   | { kind: "fatigue" };
 
 /** One hit on your side: a mech of yours (by unit) or your Walker. */
@@ -54,6 +63,10 @@ export function hitsTaken(
       case "order":
         source = e.side === foe ? { kind: "order", card: e.card.unit } : null;
         break;
+      case "overdrive":
+        source =
+          e.side === foe ? { kind: "overdrive", faction: e.faction } : null;
+        break;
       case "fatigue":
         source = e.side === side ? { kind: "fatigue" } : null;
         break;
@@ -85,6 +98,8 @@ function sourceKey(source: HitSource): string {
       return `${source.unit}${source.isReturnFire ? ":back" : ""}`;
     case "order":
       return `order:${source.card}`;
+    case "overdrive":
+      return `overdrive:${source.faction}`;
     default:
       return source.kind;
   }
@@ -129,6 +144,8 @@ export function hitLine(group: HitGroup): string {
       return `Their Walker's gun hit ${victim}${tail}`;
     case "order":
       return `Their ${cardDef(source.card).name} hit ${victim}${tail}`;
+    case "overdrive":
+      return `Their ${OVERDRIVES[source.faction].name} hit ${victim}${tail}`;
     case "fatigue":
       return `Your empty deck hit ${victim}${tail}`;
   }

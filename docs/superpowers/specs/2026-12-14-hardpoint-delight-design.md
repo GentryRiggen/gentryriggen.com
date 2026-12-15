@@ -64,7 +64,7 @@ Each link in a turn raises the chain: the name and ×N show at the hit, the
 sound steps up a scale, and the impact grows. Looks and sound only, never
 power. The result screen shows your best chain of the battle.
 
-## 2. Tells (0.28.0)
+## 2. Tells (0.27.0)
 
 Bluffing is the most original thing in the game, so commanders get a poker
 face that leaks. When one puts down a face-down card (or an unseen one), they
@@ -81,7 +81,7 @@ may give something away:
   fakes stay under half and that the AI's own choices don't change.
 - Nothing in the game explains it. The changelog says only: "Watch their faces."
 
-## 3. Overdrive (0.27.0)
+## 3. Overdrive (0.30.0)
 
 Once per battle, when your Walker is at half hull or less, it can act. You pick
 the moment, on your turn, for no power. Both sides have one. Each faction's
@@ -89,19 +89,23 @@ move wants a different order:
 
 | Faction   | Move           | What it does                                                                                              | So you…                 |
 | --------- | -------------- | --------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Brass     | **Hammerfall** | 3 damage to every enemy mech in a lane, hidden ones too. If that leaves the lane empty, 3 to their Walker | weaken a lane first     |
+| Brass     | **Hammerfall** | 2 damage to every enemy mech in a lane, hidden ones too. If that leaves the lane empty, 1 to their Walker | weaken a lane first     |
 | Rattlers  | **Redline**    | Each of your mechs may fire again, just-deployed ones too                                                 | fire, Redline, fire     |
 | The Quiet | **Lights Out** | All your mechs go unseen until your next turn. Firing or being hit still shows one                        | fire first, vanish last |
 | Overwatch | **All Eyes**   | Reveals every enemy mech, and none can hit back this turn                                                 | look first, then fire   |
 
-Numbers are first guesses; the faction matrix decides. Off in drills and for a
+Hammerfall's numbers were 3 and 3 in the first draft. The faction matrix had
+Brass beating Overwatch, its counter, 62 to 67% of the time, so it is 2 and 1,
+and three cards came down with it: Artillery 6 to 5 hull, Cathedral 10 to 8
+hull, Wrecker 4 to 3 attack (with Redline it fires twice in a turn). Half hull
+stayed. Off in drills and for a
 side with no faction. The enemy's is public: the same badge shows when theirs
 is ready. Becoming ready is an event both sides see, once.
 
 It is the biggest moment in the game: the board darkens, the name slams in, the
 move lands in beats. About 1.5 seconds, and a tap skips it.
 
-## 4. Rivals (0.28.0)
+## 4. Rivals (0.27.0)
 
 Commanders remember. The save keeps, per commander: who won last, the current
 streak, what landed the last blow (a card, the Walker's gun, Overdrive or an
@@ -118,6 +122,7 @@ Save schema 15, with a migration; older saves start with nothing remembered.
 
 ## Order
 
-0.26 Impact, 0.27 Overdrive, 0.28 Tells and Rivals, built side by side. The new
+0.26 Impact, 0.27 Tells and Rivals, 0.30 Overdrive (0.28 went to Blacklight, 0.29 to Old Thunder), built
+side by side. The new
 look and the Walkers (`2026-12-14-hardpoint-walkers-design.md`) take the
 numbers after these. Overdrive's big moment leaves room for the Walker art.

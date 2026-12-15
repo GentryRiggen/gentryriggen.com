@@ -15,6 +15,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.30.0",
+    date: "2026-12-14",
+    title: "Overdrive",
+    highlights: [
+      "Once a battle, when your Walker is down to half hull, it can hit back. Your leader's portrait lights up: tap it to read your faction's Overdrive, then use it on any turn you like. It costs no power, and your opponent has one too",
+      "Brass Legion, Hammerfall: 2 damage to every enemy mech in a lane, even ones you can't see. If that lane is empty afterwards, 1 to their Walker",
+      "Red Rattlers, Redline: every one of your mechs may fire again, and the ones you just deployed may fire too",
+      "The Quiet, Lights Out: all your mechs vanish until your next turn. Firing or being hit gives one away",
+      "Overwatch, All Eyes: every enemy mech turns face-up, and none of them can hit back this turn",
+      "Overdrives count in chains: fire, Redline, then fire again, or open a lane before Hammerfall comes down on it",
+      "When theirs is ready it shows on their Walker, and commanders have plenty to say when either of you uses one",
+      "To keep things fair: the Artillery has 5 hull (was 6), the Cathedral 8 (was 10), and the Wrecker hits for 3 (was 4)",
+    ],
+  },
+  {
     version: "0.29.1",
     date: "2026-12-14",
     title: "Sharper hits",

@@ -470,6 +470,7 @@ export function guidePanels(): GuidePanel[] {
         "So keep a mech in every lane, or theirs get a clear shot at yours.",
         `Each Walker has a ${N.gunDamage}-damage gun (the Gun chip; Overwatch's Watchtower makes it ${N.watchtowerGun}). Once a turn it hits any revealed enemy mech, in any lane. Tap your Walker to aim it.`,
         "Their gun can hit any of your mechs that has fired or been hit.",
+        "Once a battle, a Walker at half hull or less may use its faction's Overdrive, for no power. Your portrait lights up when yours is ready: tap it to read what it does.",
       ],
     },
     {

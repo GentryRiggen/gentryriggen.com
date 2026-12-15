@@ -33,6 +33,7 @@ import {
 } from "@/lib/hardpoint/battle/chain";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
+import { OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
 import type {
   Action,
   BattleEvent,
@@ -41,7 +42,12 @@ import type {
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
-import { isHidden, otherSide, publicView } from "@/lib/hardpoint/battle/view";
+import {
+  isHidden,
+  isUnseen as isUnseenMech,
+  otherSide,
+  publicView,
+} from "@/lib/hardpoint/battle/view";
 import { cloakedLine } from "@/lib/hardpoint/guide";
 import { type Trigger, victoryLine } from "@/lib/hardpoint/commander/chatter";
 import {
@@ -99,6 +105,7 @@ import {
   LINE_MS,
   LINK_MS,
   type LinkBurst,
+  type Moment,
   PLAYED_MS,
   type PlayedCard,
   type SlideFrom,
@@ -114,6 +121,9 @@ import {
 } from "./impact/looks";
 import { jolt, knock, leanIn, recoil, slamDown } from "./impact/motion";
 import { useImpactStage } from "./impact/useImpactStage";
+import OverdriveMoment, { MOMENT_MS, MOMENT_SLAM_MS } from "./OverdriveMoment";
+import OverdriveTab from "./OverdriveTab";
+import OverdriveTile from "./OverdriveTile";
 import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
@@ -193,6 +203,8 @@ const BOSS_BLAST_DELAY_MS = 2100;
 
 /** The quick-enemy setting's beats. */
 const BEAT_PACE = 0.65;
+/** "Your turn" waits its turn after an Overdrive's "ready". */
+const READY_HOLD_MS = 900;
 /** When a deployed card hits the board, into its slam. */
 const SLAM_MS = 140;
 /** How near a drop may miss a place and still land. */
@@ -242,6 +254,8 @@ type DragItem =
 interface Incoming {
   look: ShotLook;
   angle: number;
+  /** It is this faction's Overdrive landing: everything is bigger. */
+  overdrive?: FactionId;
 }
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
@@ -254,11 +268,29 @@ function playedLine({ card, side }: PlayedCard): string {
   return `${side === "player" ? "You play" : "They play"} ${order.name}: ${order.rule}`;
 }
 
-/** A lane order's target (Barrage, Scan): outlined as one column. */
+/** A whole lane's target (Barrage, Scan, Hammerfall): one tall outline. */
 function isLaneTarget(target: TargetOption | undefined): boolean {
-  return (
-    target?.action.type === "order" && target.action.target.kind === "lane"
-  );
+  const action = target?.action;
+  return action?.type === "order"
+    ? action.target.kind === "lane"
+    : action?.type === "overdrive";
+}
+
+/** A ready Overdrive, read out: its rule, then (yours) what a tap does. */
+function overdriveLine(state: BattleState, side: Side): string {
+  const { faction } = state.sides[side];
+  if (!faction) return "";
+  const { name, rule, aim } = OVERDRIVES[faction];
+  if (side === "enemy") return `Their ${name}: ${rule}`;
+  const canUse = legalActions(state).some((a) => a.type === "overdrive");
+  const how =
+    // The lit lanes say where Hammerfall goes; its rule needs the room.
+    aim === "enemyLane"
+      ? ""
+      : canUse
+        ? " Tap again to use it."
+        : " Nothing for it to do right now.";
+  return `${name}: ${rule}${how}`;
 }
 
 function infoLine(
@@ -303,6 +335,9 @@ function infoLine(
     const info = FACTIONS[faction];
     const whose = selection.side === "player" ? "Your" : "Their";
     return `${whose} trait, ${info.traitName}: ${info.traitRule}`;
+  }
+  if (selection?.kind === "overdrive") {
+    return overdriveLine(state, selection.side);
   }
   if (selection?.kind === "mech") {
     const mech = player.board[selection.slot];
@@ -350,7 +385,8 @@ function infoLine(
     const held = seen.shielded
       ? " Holding the line: the next hit does nothing."
       : "";
-    return `${cardName(seen)} (${statLine(seen.atk, seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}`;
+    const dark = seen.dark ? " Unseen until your next turn." : "";
+    return `${cardName(seen)} (${statLine(seen.atk, seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -586,6 +622,9 @@ export default function Battle({
   const [isSettled, setIsSettled] = useState(true);
   /** A chain's link, named where it paid off. */
   const [link, setLink] = useState<LinkBurst | null>(null);
+  /** An Overdrive going off, over everything (0.30.0). */
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const readyAt = useRef(-READY_HOLD_MS);
   /** Your Walker was just hit: the screen's edges flash. */
   const [hurt, setHurt] = useState<{ id: number; weight: Weight } | null>(null);
   /** The place a drag is over, when it may land there. */
@@ -656,6 +695,7 @@ export default function Battle({
       setHolds(NO_HOLDS);
       setIsSettled(true);
       setLink(null);
+      setMoment(null);
       setHurt(null);
       setFx([]);
       setLines([]);
@@ -736,9 +776,12 @@ export default function Battle({
       };
       /** A hit landed here: knock it, light it, shake the board. */
       const land = (key: PlaceKey, damage: number): Weight => {
-        const weight = isFinish ? 3 : weightOf(damage, chain);
         const shot = incoming.current;
+        const weight =
+          isFinish || shot?.overdrive ? 3 : weightOf(damage, chain);
         const at = boxOf(key);
+        // Hammerfall: a column of light on each thing it hits.
+        if (at && shot?.overdrive) show?.lance(at, shot.look);
         const look = shot?.look ?? SHOT_LOOK.neutral;
         const angle = shot?.angle ?? Math.PI / 2;
         if (at) show?.impact(at, angle, look, weight);
@@ -796,10 +839,7 @@ export default function Battle({
             const isUnseen =
               e.from !== "walker" && !seenBefore.sides.enemy.board[e.from];
             const isOwnUnseen =
-              e.side === "player" &&
-              !!shooter &&
-              UNITS[shooter.unit].stealth &&
-              !shooter.revealed;
+              e.side === "player" && !!shooter && isUnseenMech(shooter);
             // Only a mech that reaches any lane can fire across: say so.
             const isAcross =
               !isGun &&
@@ -949,7 +989,7 @@ export default function Battle({
               text:
                 e.side === "player"
                   ? "Something is in the way! Shot spent"
-                  : "They ran into your Stalker",
+                  : "They ran into a mech they couldn't see",
               tone: "warn",
             };
             break;
@@ -1018,12 +1058,65 @@ export default function Battle({
           case "win":
             stage.current?.setSpeed(1);
             break;
+          case "overdrive": {
+            const going = { id: id(), side: e.side, faction: e.faction };
+            setMoment(going);
+            later(
+              () => setMoment((m) => (m?.id === going.id ? null : m)),
+              MOMENT_MS
+            );
+            if (isLive) {
+              later(() => jolt(frameRef.current, 3), MOMENT_SLAM_MS);
+            }
+            incoming.current = {
+              look: SHOT_LOOK[e.faction],
+              angle: Math.PI / 2,
+              overdrive: e.faction,
+            };
+            sound("overdrive");
+            break;
+          }
+          case "overdriveReady": {
+            const whose = e.side === "player" ? "Your" : "Their";
+            text = {
+              id: id(),
+              text: `${whose} ${OVERDRIVES[e.faction].name} is ready`,
+              tone: e.side,
+              isOverdrive: true,
+            };
+            readyAt.current = performance.now();
+            sound("overdriveReady");
+            break;
+          }
+          case "rearm": {
+            // Redline: each mech that may fire again flares up.
+            const place = placeKey(e.side, e.slot);
+            added.push({ id: id(), kind: "charge", place });
+            const box = boxOf(place);
+            const look = incoming.current?.look ?? SHOT_LOOK.rattlers;
+            if (box) show?.slam(box, look.color, true);
+            sound("charge");
+            break;
+          }
+          case "vanish": {
+            // Lights Out: its light goes, one after another.
+            const place = placeKey(e.side, e.slot);
+            added.push({ id: id(), kind: "fade", place });
+            const box = boxOf(place);
+            if (box) show?.jam(box, SHOT_LOOK.quiet.color);
+            sound("fade");
+            break;
+          }
           case "reveal":
             added.push({
               id: id(),
               kind: "reveal",
               place: placeKey(e.side, e.slot),
             });
+            if (incoming.current?.overdrive === "overwatch") {
+              const box = boxOf(placeKey(e.side, e.slot));
+              if (box) show?.slam(box, SHOT_LOOK.overwatch.color, false);
+            }
             sound("flip");
             break;
           case "fade":
@@ -1083,7 +1176,10 @@ export default function Battle({
             break;
           }
           case "turnStart":
+            incoming.current = null;
             sound(e.side === "player" ? "turnYours" : "turnTheirs");
+            // An Overdrive that just became ready is the bigger news.
+            if (performance.now() - readyAt.current < READY_HOLD_MS) break;
             text = {
               id: id(),
               text: e.side === "player" ? "Your turn" : "Enemy turn",
@@ -1139,7 +1235,8 @@ export default function Battle({
       if (isQuick) {
         // Fast-forward: keep the numbers, skip the lines and banners.
         addedLines.length = 0;
-        text = null;
+        // Said once a battle, so it is said at any speed.
+        if (!text?.isOverdrive) text = null;
       }
       if (added.length) {
         setFx((list) => [...list, ...added]);
@@ -1183,7 +1280,10 @@ export default function Battle({
   }, []);
 
   const play = useCallback(
-    (action: Action, isQuick = false) => {
+    (action: Action, isFastForward = false) => {
+      // An Overdrive plays in full at any speed; a tap skips it.
+      const isOverdrive = action.type === "overdrive";
+      const isQuick = isFastForward && !isOverdrive;
       // A double tap can land after the state moved on: ignore stale moves.
       if (!isLegal(battleRef.current, action)) return battleRef.current;
       // Never make the player wait: a new move finishes the last one's beats.
@@ -1226,14 +1326,18 @@ export default function Battle({
         );
         let held = holdsBefore(before, beats);
         setIsSettled(false);
-        const pace = isQuickEnemy && before.active === "enemy" ? BEAT_PACE : 1;
+        const pace =
+          isQuickEnemy && before.active === "enemy" && !isOverdrive
+            ? BEAT_PACE
+            : 1;
+        const reactAt = isOverdrive ? 1 : Math.max(0, landsAt);
         beats.forEach((beat, i) => {
           const runBeat = () => {
             held = holdsAfter(held, beat);
             const isLast = i === beats.length - 1;
             setHolds(isLast ? NO_HOLDS : held);
             run(beat);
-            if (i === Math.max(0, landsAt)) {
+            if (i === reactAt) {
               reactToEvents(result.events, result.state, isQuick);
             }
             if (isLast) setIsSettled(true);
@@ -1351,8 +1455,12 @@ export default function Battle({
   /** An order picked up: its targets light, everything else dims. */
   const isOrderAim =
     !!selectedCard && isOrder(selectedCard.unit) && targets.size > 0;
+  const isOverdriveAim = selection?.kind === "overdrive" && targets.size > 0;
   const isAiming =
-    selection?.kind === "mech" || selection?.kind === "gun" || isOrderAim;
+    selection?.kind === "mech" ||
+    selection?.kind === "gun" ||
+    isOrderAim ||
+    isOverdriveAim;
   const isPlacing = selection?.kind === "card" && targets.size > 0;
 
   const fxFor = (key: PlaceKey) => fx.filter((f) => f.place === key);
@@ -1434,6 +1542,24 @@ export default function Battle({
     );
   };
 
+  /** Tapped once it reads its rule; one with no target goes on the second. */
+  const handleOverdrive = (side: Side) => {
+    if (isEnemyTurn) return setFastRound(battle.round);
+    if (selection?.kind !== "overdrive" || selection.side !== side) {
+      return setSelection({ kind: "overdrive", side });
+    }
+    setSelection(null);
+    const use = actions.find(
+      (a) => a.type === "overdrive" && a.lane === undefined
+    );
+    if (side === "player" && use) play(use);
+  };
+
+  const handleSkipMoment = () => {
+    setMoment(null);
+    finishBeats();
+  };
+
   /**
    * The faction a side's cards look like: its own, or for a side playing
    * without a trait (a drill, 0.16.0) its commander's, so the backs and
@@ -1469,6 +1595,7 @@ export default function Battle({
           faction={faction}
           placement={side === "enemy" ? "below" : "above"}
           testId={`hp-trait-panel-${side}`}
+          overdrive={view.sides[side].overdrive}
         />
       ) : undefined,
     };
@@ -1675,6 +1802,18 @@ export default function Battle({
   const ownTrait = traitFor("player");
   /** Your faction's leader, bobbing by your Walker (no lines in battle). */
   const ownLeader = player.faction ? leaderOf(player.faction) : null;
+  const ownLeaderFace = ownLeader && (
+    // Wider than its tile and sunk below it, so the head fills the tile
+    // and the bob never shows a gap.
+    <span className="absolute -bottom-3 left-1/2 block w-[150%] -translate-x-1/2">
+      <span className="hp-bob block">
+        <Portrait id={ownLeader.id} className="block w-full" />
+      </span>
+    </span>
+  );
+  const isOwnReady = view.sides.player.overdrive === "ready";
+  const isOwnOverdriveOpen =
+    selection?.kind === "overdrive" && selection.side === "player";
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
@@ -1731,7 +1870,22 @@ export default function Battle({
           gun={gunState(battle, "enemy")}
           gunDamage={gunDamage(enemy.faction)}
           under={enemyCounts}
-          trait={enemyTrait.badge}
+          trait={
+            <>
+              {enemy.faction && enemy.overdrive === "ready" && (
+                <OverdriveTab
+                  faction={enemy.faction}
+                  isOpen={
+                    selection?.kind === "overdrive" &&
+                    selection.side === "enemy"
+                  }
+                  isBig={isRoomy}
+                  onTap={() => handleOverdrive("enemy")}
+                />
+              )}
+              {enemyTrait.badge}
+            </>
+          }
           panel={enemyTrait.panel}
           placeRef={placeRef(placeKey("enemy", "walker"))}
           testId="hp-walker-enemy"
@@ -1812,16 +1966,37 @@ export default function Battle({
             aria-hidden="true"
             data-testid="hp-own-leader"
             data-leader={ownLeader.id}
-            className={`relative shrink-0 overflow-hidden rounded-[4px] ${isRoomy ? "h-14 w-11" : "h-11 w-[34px]"} ${PORTRAIT_TILE[ownLeader.id]}`}
+            className={`relative shrink-0 overflow-hidden rounded-[4px] ${
+              isRoomy
+                ? isOwnReady
+                  ? "size-14"
+                  : "h-14 w-11"
+                : isOwnReady
+                  ? "size-11"
+                  : "h-11 w-[34px]"
+            } ${PORTRAIT_TILE[ownLeader.id]}`}
           >
-            {/* Wider than its tile and sunk below it, so the head
-                fills the tile and the bob never shows a gap. */}
-            <span className="absolute -bottom-3 left-1/2 block w-[150%] -translate-x-1/2">
-              <span className="hp-bob block">
-                <Portrait id={ownLeader.id} className="block w-full" />
-              </span>
-            </span>
+            {ownLeaderFace}
           </span>
+        )
+      }
+      overdrive={
+        player.faction &&
+        isOwnReady && (
+          <OverdriveTile
+            faction={player.faction}
+            isSelected={isOwnOverdriveOpen}
+            isArmed={
+              isOwnOverdriveOpen &&
+              actions.some(
+                (a) => a.type === "overdrive" && a.lane === undefined
+              )
+            }
+            isBig={isRoomy}
+            onTap={() => handleOverdrive("player")}
+          >
+            {ownLeaderFace}
+          </OverdriveTile>
         )
       }
       preview={ownWalkerTarget?.preview ?? null}
@@ -1911,7 +2086,16 @@ export default function Battle({
         className={`hp-banner ${DISPLAY} block bg-black/85 px-4 py-3 text-center leading-none font-bold ${
           banner.tone === "warn"
             ? `text-white ${isRoomy ? "text-4xl" : "text-[26px]"}`
-            : `${NEON_TEXT} ${isRoomy ? "text-6xl" : "text-[44px]"}`
+            : `${NEON_TEXT} ${
+                // An Overdrive's news is a whole sentence (0.30.0).
+                banner.isOverdrive
+                  ? isRoomy
+                    ? "text-5xl"
+                    : "text-[34px]"
+                  : isRoomy
+                    ? "text-6xl"
+                    : "text-[44px]"
+              }`
         }`}
       >
         {banner.text}
@@ -2024,6 +2208,20 @@ export default function Battle({
               ? "shadow-[inset_0_0_50px_rgba(255,30,60,.55)]"
               : "shadow-[inset_0_0_110px_rgba(255,30,60,.85)]"
           }`}
+        />
+      )}
+      {moment && (
+        <OverdriveMoment
+          key={`overdrive-${moment.id}`}
+          faction={moment.faction}
+          owner={
+            moment.side === "player"
+              ? "Your Walker"
+              : commander
+                ? surnameOf(commander)
+                : enemyName
+          }
+          onSkip={handleSkipMoment}
         />
       )}
       {drag && (

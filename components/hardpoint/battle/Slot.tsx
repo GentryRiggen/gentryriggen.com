@@ -151,11 +151,16 @@ export default function Slot({
           lane={laneOf(slot)}
           isEnemy={isEnemy}
           isCloaked={!isEnemy && !mech.revealed}
+          isDark={!isEnemy && !!mech.dark}
           isFound={mech.revealed}
           isWaking={isWaking}
           wakingTestId={`hp-waking-${slot}`}
           className={`${isRevealing || isFading ? "hp-flip" : slide} ${
-            isSpent ? "brightness-50 grayscale-[60%]" : ""
+            isSpent
+              ? "brightness-50 grayscale-[60%]"
+              : mech.dark
+                ? "brightness-[.4]"
+                : ""
           }`}
         />
       )}

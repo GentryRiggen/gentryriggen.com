@@ -1,7 +1,14 @@
 import { type ChainState, type Link, newChain, readAction } from "../chain";
 import { apply } from "../engine";
 import { battle, card, mech } from "../testing/fixtures";
-import type { Action, BattleState, CardId, Side, SlotIndex } from "../types";
+import type {
+  Action,
+  BattleState,
+  CardId,
+  FactionId,
+  Side,
+  SlotIndex,
+} from "../types";
 
 const shot = (from: SlotIndex, to: SlotIndex | "walker"): Action => ({
   type: "attack",
@@ -139,6 +146,80 @@ describe("chains", () => {
       shot(0, "walker"),
     ]);
     expect(names).toEqual([null, null, null, "ambush", null, null, null]);
+  });
+
+  /** Your Walker at half, so `faction`'s Overdrive is ready. */
+  function overdriven(
+    faction: FactionId,
+    player: Parameters<typeof battle>[0] = {},
+    enemy: Parameters<typeof battle>[1] = {}
+  ): BattleState {
+    const state = battle(player, enemy, "player", {
+      player: faction,
+      enemy: null,
+    });
+    state.sides.player.walker = state.sides.player.walkerMax / 2;
+    return state;
+  }
+
+  it("REDLINE: only a mech that had already fired counts", () => {
+    const state = () =>
+      overdriven("rattlers", { 0: mech("scout", { revealed: true }) });
+    expect(
+      run(state(), [
+        shot(0, "walker"),
+        { type: "overdrive" },
+        shot(0, "walker"),
+      ]).names
+    ).toEqual([null, null, "redline"]);
+    const fresh = holding(state(), ["brawler"]);
+    fresh.sides.player.board[0] = null;
+    expect(
+      run(fresh, [
+        { type: "deploy", card: 900, slot: 0 },
+        { type: "overdrive" },
+        shot(0, "walker"),
+      ]).names
+    ).toEqual([null, null, null]);
+  });
+
+  it("BREACH: Hammerfall through a lane you opened first", () => {
+    const board = () =>
+      overdriven(
+        "brass",
+        { 4: mech("artillery", { revealed: true }) },
+        { 0: mech("militia", { revealed: true }) }
+      );
+    const hammer: Action = { type: "overdrive", lane: 0 };
+    expect(run(board(), [shot(4, 0), hammer]).names).toEqual([null, "breach"]);
+    expect(run(board(), [hammer]).names).toEqual([null]);
+  });
+
+  it("AMBUSH: a mech Lights Out hid, on your next turn", () => {
+    const state = overdriven("quiet", {
+      0: mech("scout", { revealed: true }),
+    });
+    expect(
+      run(state, [
+        shot(0, "walker"),
+        { type: "overdrive" },
+        { type: "end" },
+        { type: "end" },
+        shot(0, "walker"),
+      ]).names
+    ).toEqual([null, null, null, null, "ambush"]);
+  });
+
+  it("SPOTTED: All Eyes, then a hit on what it showed", () => {
+    const state = overdriven(
+      "overwatch",
+      { 0: mech("brawler", { revealed: true }) },
+      { 0: mech("brawler") }
+    );
+    expect(run(state, [{ type: "overdrive" }, shot(0, 0)]).names).toEqual([
+      null,
+      "spotted",
+    ]);
   });
 
   it("starts over each turn but keeps the battle's best", () => {

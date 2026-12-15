@@ -9,6 +9,7 @@
  */
 
 import type { CommanderId } from "./commanders";
+import { OVERDRIVE_LINES, type OverdriveTrigger } from "./overdriveLines";
 
 /**
  * What a line answers. "Their" is the commander's side, "player" yours.
@@ -24,6 +25,8 @@ import type { CommanderId } from "./commanders";
  * - `playerLowHull`: yours is (once a battle).
  * - `playerBigOrder`: you played an order costing 2 or more (0.9.0).
  * - `theyOrder`: they played an order (0.9.0).
+ * - `playerOverdrive`, `theyOverdrive`: either side's Overdrive (0.30.0);
+ *   the lines are in ./overdriveLines.ts.
  * - `idle`: now and then as their turn starts, a word about nothing.
  */
 export type Trigger =
@@ -38,7 +41,8 @@ export type Trigger =
   | "playerLowHull"
   | "playerBigOrder"
   | "theyOrder"
-  | "idle";
+  | "idle"
+  | OverdriveTrigger;
 
 export const TRIGGERS: readonly Trigger[] = [
   "intro",
@@ -53,6 +57,9 @@ export const TRIGGERS: readonly Trigger[] = [
   "idle",
   "playerBigOrder",
   "theyOrder",
+  // Appended: a line's pick hashes its trigger's place here.
+  "playerOverdrive",
+  "theyOverdrive",
 ];
 
 export interface CommanderVoice {
@@ -69,6 +76,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   brix: {
     personality: "Scrapyard bully",
     lines: {
+      ...OVERDRIVE_LINES.brix,
       intro: [
         "Another tin can for my crusher. Get in.",
         "I've scrapped bigger Walkers than yours before breakfast.",
@@ -156,6 +164,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   okoro: {
     personality: "Sly trickster",
     lines: {
+      ...OVERDRIVE_LINES.okoro,
       intro: [
         "Look closely. Is anything here real?",
         "Welcome! Mind the mirrors. And the smoke.",
@@ -243,6 +252,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   rook: {
     personality: "Perfectionist on the iron line",
     lines: {
+      ...OVERDRIVE_LINES.rook,
       intro: [
         "Front row in formation. Back row in formation. Begin.",
         "My line has never been broken. Never.",
@@ -330,6 +340,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   harrow: {
     personality: "Cold hunter",
     lines: {
+      ...OVERDRIVE_LINES.harrow,
       intro: [
         "I've been watching you since the gate.",
         "Stay quiet. The hunt has begun.",
@@ -417,6 +428,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   varga: {
     personality: "Bombastic gunner",
     lines: {
+      ...OVERDRIVE_LINES.varga,
       intro: [
         "BEHOLD! The loudest guns on the field!",
         "Stand still. My drones need a good look.",
@@ -504,6 +516,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   kessra: {
     personality: "Ice-cold Warlord of the last fortress",
     lines: {
+      ...OVERDRIVE_LINES.kessra,
       intro: [
         "Five commanders fell to you. How quaint.",
         "Kneel now. It saves us both time.",
@@ -591,6 +604,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   vane: {
     personality: "Arrogant old-money marshal",
     lines: {
+      ...OVERDRIVE_LINES.vane,
       intro: [
         "Ah, a challenger. How quaint.",
         "Do try not to scratch the paint.",
@@ -678,6 +692,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   rattle: {
     personality: "Gleeful show-off",
     lines: {
+      ...OVERDRIVE_LINES.rattle,
       intro: [
         "Oh, you brought a PLAN? Cute.",
         "I brought eleven mechs. And snacks.",
@@ -761,6 +776,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   wren: {
     personality: "Humble, apologetic, eerily calm",
     lines: {
+      ...OVERDRIVE_LINES.wren,
       intro: [
         "Oh, sorry. I didn't mean to startle you.",
         "I've been here the whole time.",
@@ -848,6 +864,7 @@ export const COMMANDER_VOICES: Record<CommanderId, CommanderVoice> = {
   pell: {
     personality: "Paranoid surveillance chief",
     lines: {
+      ...OVERDRIVE_LINES.pell,
       intro: [
         "I've watched four thousand of your turns.",
         "You'll open left. You always open left.",

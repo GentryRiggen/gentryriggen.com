@@ -3,7 +3,11 @@ import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
 import { tellFor } from "@/lib/hardpoint/commander/tells";
-import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
+import type {
+  BattleState,
+  CardId,
+  FactionId,
+} from "@/lib/hardpoint/battle/types";
 import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
@@ -49,6 +53,92 @@ describe("Battle", () => {
     );
     expect(screen.getByTestId("hp-walker-enemy")).toHaveAccessibleName(
       /Sergeant Brix: 20 of 20 hull/
+    );
+  });
+});
+
+describe("Battle: Overdrive (0.30.0)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const show = (
+    faction: FactionId,
+    mine: Parameters<typeof battle>[0],
+    theirs: Parameters<typeof battle>[1],
+    patch: (s: BattleState) => void = () => {}
+  ) => {
+    const s = battle(mine, theirs);
+    s.sides.player.faction = faction;
+    s.sides.enemy.faction = "brass";
+    s.sides.player.walker = 8;
+    patch(s);
+    let last = s;
+    render(
+      <Battle
+        initial={s}
+        enemyName="Sergeant Brix"
+        doneLabel="Claim reward"
+        onDone={() => {}}
+        onState={(next) => {
+          last = next;
+        }}
+      />
+    );
+    return () => last;
+  };
+
+  it("isn't there above half hull", () => {
+    show("brass", {}, {}, (s) => {
+      s.sides.player.walker = s.sides.player.walkerMax;
+    });
+    expect(screen.queryByTestId("hp-overdrive")).toBeNull();
+    expect(screen.queryByTestId("hp-overdrive-enemy")).toBeNull();
+  });
+
+  it("Hammerfall: reads its rule, then comes down on the lane you tap", () => {
+    const state = show("brass", {}, { 0: mech("brawler"), 1: mech("brawler") });
+    fireEvent.click(screen.getByTestId("hp-overdrive"));
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(/^Hammerfall: /);
+    expect(screen.getByTestId("hp-lane-target-enemy-0")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-overdrive-moment")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-slot-enemy-0"));
+    expect(screen.getByTestId("hp-overdrive-moment")).toHaveTextContent(
+      /Hammerfall.*Your Walker/
+    );
+    expect(state().sides.player.overdriveUsed).toBe(true);
+    expect(screen.queryByTestId("hp-overdrive")).toBeNull();
+    const hull = () =>
+      screen.getByTestId("hp-slot-enemy-0").getAttribute("aria-label");
+    // The board waits for the blow; a tap skips to it.
+    expect(hull()).toMatch(/cloaked/);
+    fireEvent.click(screen.getByTestId("hp-overdrive-moment"));
+    expect(screen.queryByTestId("hp-overdrive-moment")).toBeNull();
+    expect(hull()).not.toMatch(/cloaked/);
+  });
+
+  it("the others go on a second tap, and a tap elsewhere puts them away", () => {
+    const state = show("quiet", { 0: mech("brawler", { revealed: true }) }, {});
+    const tile = () => screen.getByTestId("hp-overdrive");
+    fireEvent.click(tile());
+    expect(tile()).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("hp-battle"));
+    expect(tile()).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(tile());
+    expect(state().sides.player.overdriveUsed).toBeFalsy();
+    fireEvent.click(tile());
+    act(() => jest.advanceTimersByTime(3000));
+    expect(screen.queryByTestId("hp-overdrive-moment")).toBeNull();
+    expect(state().sides.player.board[0]?.dark).toBe(true);
+    expect(screen.getByTestId("hp-slot-player-0")).toHaveTextContent(/Unseen/);
+  });
+
+  it("shows theirs is ready, and reads it when tapped", () => {
+    show("quiet", {}, {}, (s) => {
+      s.sides.enemy.walker = 4;
+    });
+    fireEvent.click(screen.getByTestId("hp-overdrive-enemy"));
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(
+      /^Their Hammerfall: /
     );
   });
 });

@@ -24,6 +24,8 @@ export const ANSWER_MS = 260;
 export const STAGGER_MS = 120;
 /** An order is read before it lands. */
 export const ORDER_MS = 320;
+/** An Overdrive's name has the screen to itself before it lands (0.30.0). */
+export const OVERDRIVE_MS = 820;
 /** The last blow of a battle hangs this much longer. */
 export const FINISH_FREEZE_MS = 650;
 
@@ -49,7 +51,9 @@ export function choreograph(
     else beats.push({ at: t, events: [e] });
   };
   const isFinish = events.some((e) => e.type === "win");
-  const isOrder = events[0].type === "order";
+  const isOverdrive = events[0].type === "overdrive";
+  /** One move landing on several places, one after another. */
+  const isOrder = events[0].type === "order" || isOverdrive;
   let hits = 0;
   let reveals = 0;
   events.forEach((e, i) => {
@@ -70,6 +74,20 @@ export function choreograph(
       case "order":
         put(e);
         t += ORDER_MS;
+        return;
+      case "overdrive":
+        put(e);
+        t += OVERDRIVE_MS;
+        return;
+      case "rearm":
+      case "vanish":
+        if (before?.type === e.type) t += STAGGER_MS;
+        put(e);
+        return;
+      case "walkerHit":
+        // Hammerfall breaks through: after the lane, not with it.
+        if (isOverdrive && hits > 0) t += ANSWER_MS;
+        put(e);
         return;
       case "scan":
         put(e);
@@ -104,6 +122,8 @@ export function choreograph(
         put(e);
     }
   });
+  // The name is read even when the move had nothing to land on.
+  if (isOverdrive && beats.length === 1) beats.push({ at: t, events: [] });
   return beats;
 }
 
@@ -132,7 +152,13 @@ export function holdsBefore(
   const holds: Holds = { mechs: {}, walkers: {} };
   for (const beat of beats) {
     for (const e of beat.events) {
-      if (e.type === "hit" || e.type === "destroy" || e.type === "reveal") {
+      if (
+        e.type === "hit" ||
+        e.type === "destroy" ||
+        e.type === "reveal" ||
+        e.type === "rearm" ||
+        e.type === "vanish"
+      ) {
         const mech = before.sides[e.side].board[e.slot];
         if (mech) holds.mechs[`${e.side}-${e.slot}`] = mech;
       } else if (e.type === "walkerHit") {
@@ -156,7 +182,11 @@ export function holdsAfter(holds: Holds, beat: Beat): Holds {
         e.type === "hit"
           ? { ...mech, hull: e.hull, revealed: true }
           : { ...mech, revealed: true };
-    } else if (e.type === "destroy") {
+    } else if (
+      e.type === "destroy" ||
+      e.type === "rearm" ||
+      e.type === "vanish"
+    ) {
       delete mechs[`${e.side}-${e.slot}`];
     } else if (e.type === "walkerHit") {
       walkers[e.side] = e.hull;

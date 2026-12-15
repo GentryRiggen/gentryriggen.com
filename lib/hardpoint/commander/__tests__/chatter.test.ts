@@ -211,6 +211,25 @@ describe("what a commander reacts to", () => {
     expect(reactionFor(["theyOrder"])).toBe("gloat");
   });
 
+  it("always has a word for an Overdrive, rate limit or not (0.30.0)", () => {
+    const used = (side: "player" | "enemy"): BattleEvent => ({
+      type: "overdrive",
+      side,
+      faction: "brass",
+    });
+    expect(triggersFor([used("player")], state())).toEqual(["playerOverdrive"]);
+    expect(triggersFor([used("enemy")], state())).toEqual(["theyOverdrive"]);
+    const spoke: ChatterState = {
+      lastAction: 4,
+      lastTurn: "3:enemy",
+      said: [],
+    };
+    expect(nextLine(spoke, ["theyOrder"], 5, "3:enemy").trigger).toBeNull();
+    expect(nextLine(spoke, ["theyOverdrive"], 5, "3:enemy").trigger).toBe(
+      "theyOverdrive"
+    );
+  });
+
   it("says nothing once the battle is won or lost", () => {
     const over = state((s) => {
       s.winner = "player";

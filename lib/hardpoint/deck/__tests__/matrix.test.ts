@@ -26,6 +26,13 @@
  *   the Arsenal) and this test holds its direction at all three: each
  *   counter wins more than half its games. Still off: the Rattlers win
  *   41–44% against Overwatch at C1 and C2, an even pairing.
+ *
+ * - Overdrive (0.30.0) at the design's 3 and 3 damage had Hammerfall
+ *   winning Brass 62–69% against the Rattlers and 62–67% against
+ *   Overwatch, its counter. Now 2 and 1, the AI's Brass waits for a good
+ *   one, the Artillery has 5 hull, the Cathedral 8 and the Wrecker hits
+ *   for 3. At 2000 games a pairing (about ±2.2 points) the counters are
+ *   50–61%. Closest: Overwatch over Brass at C1, 50.1%, a coin flip.
  * - The commanders are ordered by how hard they are, Brix easiest and
  *   Kessra hardest (the ranked ladder matches them to ranks in that order).
  */

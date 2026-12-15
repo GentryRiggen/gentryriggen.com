@@ -422,6 +422,58 @@ export const BATTLE_VOICES: Record<BattleSound, Voice> = {
       });
     }
   },
+  /** An Overdrive (0.30.0): a breath in, the slam, and a long way down. */
+  overdrive(engine, t) {
+    const slam = t + 0.25;
+    noise(engine, {
+      buffer: engine.white,
+      start: t,
+      duration: 0.25,
+      filter: "bandpass",
+      freq: 500,
+      freqEnd: 4200,
+      q: 1.4,
+      gain: 0.14,
+      attack: 0.2,
+    });
+    thump(engine, slam, 300, 0.34, 0.5);
+    crack(engine, slam, 1600, 0.3, 0.12);
+    clang(engine, slam, 262, 0.09, 1);
+    tone(engine, {
+      type: "sawtooth",
+      start: slam,
+      duration: 0.85,
+      freq: 392,
+      freqEnd: 196,
+      gain: 0.09,
+      attack: 0.004,
+      filter: { type: "lowpass", freq: 3800, freqEnd: 380, q: 3 },
+    });
+    noise(engine, {
+      buffer: engine.brown,
+      start: slam,
+      duration: 0.7,
+      filter: "lowpass",
+      freq: 1700,
+      freqEnd: 220,
+      gain: 0.3,
+      attack: 0.002,
+    });
+  },
+  /** A Walker at half hull, and its Overdrive coming up. */
+  overdriveReady(engine, t) {
+    for (const [i, n] of [0, 7, 12].entries()) {
+      tone(engine, {
+        type: "sawtooth",
+        start: t + i * 0.08,
+        duration: 0.34,
+        freq: semitone(294, n),
+        gain: 0.05,
+        attack: 0.01,
+        filter: { type: "lowpass", freq: 900, freqEnd: 3200, q: 3 },
+      });
+    }
+  },
   /** A card lifted. */
   pick(engine, t) {
     crack(engine, t, 3200, 0.05, 0.03);

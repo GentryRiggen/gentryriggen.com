@@ -30,6 +30,8 @@ interface MechCardProps {
   owner?: Side | null;
   /** Yours, and the enemy hasn't seen it yet. */
   isCloaked?: boolean;
+  /** Gone dark under Lights Out: they see an empty slot (0.30.0). */
+  isDark?: boolean;
   /** On the board and seen by the enemy (a Stalker's tag says Found). */
   isFound?: boolean;
   /** hand: a phone's hand; board: a slot, with the short name; large: the deck builder. */
@@ -63,6 +65,7 @@ export default function MechCard({
   isEnemy = false,
   owner,
   isCloaked = false,
+  isDark = false,
   isFound = false,
   size = "board",
   faction,
@@ -114,7 +117,9 @@ export default function MechCard({
               </Tag>
             )}
             {def.legs && <LegsBadge size={size} />}
-            {isCloaked && <Tag size={size}>Cloaked</Tag>}
+            {isCloaked && (
+              <Tag size={size}>{isDark ? "Unseen" : "Cloaked"}</Tag>
+            )}
           </>
         )
       }

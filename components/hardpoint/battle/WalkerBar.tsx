@@ -35,6 +35,11 @@ interface WalkerBarProps {
   panel?: React.ReactNode;
   /** A small decorative face at the bar's left (your leader). */
   portrait?: React.ReactNode;
+  /**
+   * Your Overdrive while ready (0.30.0): your portrait as a button, laid
+   * over the bar's own, so each takes its own taps.
+   */
+  overdrive?: React.ReactNode;
   /** Your faction's prestige mark (0.21.0), beside the trait. */
   mark?: React.ReactNode;
   /** Under the bar, before the trait: your power, or their card counts. */
@@ -153,6 +158,7 @@ export default function WalkerBar({
   trait,
   panel,
   portrait,
+  overdrive,
   mark,
   under,
   isBig = false,
@@ -245,6 +251,7 @@ export default function WalkerBar({
         )}
         <FxLayer fx={fx} />
       </button>
+      {overdrive}
       {(under || trait || mark) && (
         <span
           className={`flex items-center justify-between gap-2 ${isBig ? "h-6" : "h-[18px]"}`}

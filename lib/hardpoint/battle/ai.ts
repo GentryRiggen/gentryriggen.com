@@ -16,6 +16,7 @@ import {
 } from "./cards";
 import { isReady, viewActions } from "./engine";
 import { gunDamage, hasTrait, hitDamage, isHotStart } from "./factions";
+import { OVERDRIVE_RULES } from "./overdrive";
 import type {
   Action,
   Card,
@@ -161,6 +162,8 @@ export function predictAttack(
       attacker !== null &&
       !isRemote &&
       !isJammed &&
+      // All Eyes: nothing answers this turn.
+      !me.allEyes &&
       !destroyed &&
       c.atk > 0 &&
       reachableSlots(def.pattern, laneOf(target.slot), after).includes(
@@ -764,6 +767,148 @@ function scoreOrder(
   }
 }
 
+/**
+ * What an Overdrive must be worth to be spent now rather than kept: it
+ * comes once a battle, so early on only a good one will do, and less and
+ * less as the Walker runs out of time to use it.
+ */
+const OVERDRIVE_HOLD: Readonly<Record<FactionId, number>> = {
+  brass: 4,
+  rattlers: 1,
+  quiet: 1,
+  overwatch: 1,
+};
+
+function overdriveHold(view: BattleView, faction: FactionId): number {
+  const { walker, walkerMax } = view.sides[view.me];
+  const left = walker / (walkerMax * OVERDRIVE_RULES.readyShare);
+  return OVERDRIVE_HOLD[faction] * Math.min(1, left);
+}
+
+/**
+ * Hammerfall on their `lane`: what it does to each mech there, and the hit
+ * on the Walker as far as the lane is likely to end up empty.
+ */
+function scoreHammerfall(view: BattleView, lane: Lane): number {
+  const foe = view.sides[otherSide(view.me)];
+  let score = 0;
+  let clear = 1;
+  for (const slot of [frontOf(lane), backOf(lane)]) {
+    const m = foe.board[slot];
+    if (!m) continue;
+    if (!isHidden(m) && m.shielded) {
+      clear = 0;
+      continue;
+    }
+    const dealt = hitDamage(foe.faction, slot, OVERDRIVE_RULES.hammerDamage);
+    let falls = 0;
+    for (const c of candidates(m, foe.faction)) {
+      const theirs = worth(c.value, c.hull, c.maxHull);
+      const destroyed = !UNITS[c.unit].pattern || c.hull <= dealt;
+      if (destroyed) falls += c.share;
+      score +=
+        (destroyed ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) * c.share;
+    }
+    clear *= falls;
+    if (isHidden(m)) score += infoWorth(view, m.cost);
+  }
+  const damage = OVERDRIVE_RULES.hammerWalker;
+  if (clear === 1 && foe.walker <= damage) return LETHAL;
+  const urgency = foe.walker <= 8 ? 1.5 : 1;
+  return score + clear * damage * WALKER_POINT * urgency;
+}
+
+/**
+ * Redline: the shots our mechs could take again, as if the first ones were
+ * done. `chooseAction` fires everything else first, so this counts what is
+ * still standing to be shot at.
+ */
+function scoreRedline(view: BattleView): number {
+  const me = view.sides[view.me];
+  const foe = view.sides[otherSide(view.me)];
+  const board = me.board.map((m) =>
+    m && !isHidden(m)
+      ? { ...m, hasAttacked: false, deployedThisTurn: false }
+      : m
+  );
+  const rearmed: BattleView = {
+    ...view,
+    sides: { ...view.sides, [view.me]: { ...me, board } },
+  };
+  // Enough guns on an open Walker to end it.
+  let onWalker = 0;
+  for (const slot of SLOTS) {
+    const m = board[slot];
+    if (!m || isHidden(m) || !isReady(m)) continue;
+    const def = UNITS[m.unit];
+    if (canBombard(def.pattern, laneOf(slot), foe.board)) {
+      onWalker += m.atk + m.boost + def.bombardBonus;
+    }
+  }
+  if (onWalker >= foe.walker) return LETHAL;
+  return attackPotential(rearmed) - attackPotential(view);
+}
+
+/**
+ * Lights Out: the danger it takes off each mech they can see, and the
+ * shots they will waste on lanes that look open.
+ */
+function scoreLightsOut(view: BattleView): number {
+  const me = view.sides[view.me];
+  const foe = view.sides[otherSide(view.me)];
+  let score = 0;
+  for (const slot of SLOTS) {
+    const mech = me.board[slot];
+    if (!mech || isHidden(mech) || isUnseen(mech)) continue;
+    const incoming = incomingAt(view, me.board, slot);
+    const value = worth(valueOf(mech.unit), mech.hull, mech.maxHull);
+    score +=
+      incoming >= mech.hull
+        ? 0.6 * value
+        : (0.4 * value * incoming) / mech.maxHull;
+  }
+  const guns = foe.board.filter((m) => m && (isHidden(m) || !m.jammed)).length;
+  return score + 0.35 * guns;
+}
+
+/** All Eyes: every free shot it buys this turn, and what it names. */
+function scoreAllEyes(view: BattleView): number {
+  const me = view.sides[view.me];
+  const foe = view.sides[otherSide(view.me)];
+  const safe: BattleView = {
+    ...view,
+    sides: { ...view.sides, [view.me]: { ...me, allEyes: true } },
+  };
+  let score = attackPotential(safe) - attackPotential(view);
+  for (const m of foe.board) {
+    if (m && isHidden(m)) score += SPOTTER_INFO * infoWorth(view, m.cost);
+    else if (!m && foe.turnsTaken > 0) score += UNSEEN_CHANCE * PROBE;
+  }
+  return score;
+}
+
+/** How much the AI likes using its Overdrive now, over keeping it. */
+function scoreOverdrive(
+  view: BattleView,
+  action: Extract<Action, { type: "overdrive" }>
+): number {
+  const { faction } = view.sides[view.me];
+  if (!faction) return -Infinity;
+  const hold = overdriveHold(view, faction);
+  switch (faction) {
+    case "brass":
+      return action.lane === undefined
+        ? -Infinity
+        : scoreHammerfall(view, action.lane) - hold;
+    case "rattlers":
+      return scoreRedline(view) - hold;
+    case "quiet":
+      return scoreLightsOut(view) - hold;
+    case "overwatch":
+      return scoreAllEyes(view) - hold;
+  }
+}
+
 /** How much the AI likes `action`. Ending the turn scores 0. */
 export function scoreAction(view: BattleView, action: Action): number {
   switch (action.type) {
@@ -785,6 +930,8 @@ export function scoreAction(view: BattleView, action: Action): number {
         ? scoreOrder(view, card.unit, action.target)
         : -Infinity;
     }
+    case "overdrive":
+      return scoreOverdrive(view, action);
   }
 }
 
@@ -808,18 +955,34 @@ export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
   let bestScore = 0.05;
   /** An All-In worth playing: it goes before any shot it would boost. */
   let setup: Action | null = null;
+  /** Redline and Lights Out wait until everything else is done. */
+  let last: Action | null = null;
+  const { faction } = view.sides[view.me];
   for (const action of viewActions(view)) {
     const blur =
       sharpness && sharpness.noise > 0 && action.type !== "end"
         ? (sharpness.random() * 2 - 1) * sharpness.noise
         : 0;
-    const score = scoreAction(view, action) + blur;
+    const plain = scoreAction(view, action);
+    const score = plain + blur;
+    // An Overdrive comes once: the sloppiest commander may miss the moment
+    // or mistake the lane, but never throws it away on nothing.
+    if (action.type === "overdrive" && plain < LETHAL) {
+      if (plain <= 0) continue;
+      if (faction === "rattlers" || faction === "quiet") {
+        if (score > 0.05) last = action;
+        continue;
+      }
+      // All Eyes goes before any shot it would make safe.
+      if (faction === "overwatch" && score > 0.05) setup = action;
+    }
     if (score > bestScore) {
       best = action;
       bestScore = score;
     }
     if (score > 0.05 && isAllIn(view, action)) setup = action;
   }
+  if (best.type === "end" && last) return last;
   return setup && best.type === "attack" ? setup : best;
 }
 

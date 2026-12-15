@@ -10,6 +10,7 @@ import {
   unitsCosting,
 } from "@/lib/hardpoint/battle/cards";
 import { hitDamage } from "@/lib/hardpoint/battle/factions";
+import { OVERDRIVE_RULES } from "@/lib/hardpoint/battle/overdrive";
 import { isReady, legalActions } from "@/lib/hardpoint/battle/engine";
 import type {
   Action,
@@ -37,6 +38,8 @@ export type Selection =
   | { kind: "walker"; side: Side }
   /** A Walker's trait badge, opened to read the rule (0.14.0). */
   | { kind: "trait"; side: Side }
+  /** A ready Overdrive: yours to use, or theirs to read (0.30.0). */
+  | { kind: "overdrive"; side: Side }
   | null;
 
 /** A board place: a slot or a Walker. */
@@ -122,6 +125,9 @@ export function targetsFor(
     }
     return out;
   }
+  if (selection.kind === "overdrive") {
+    return selection.side === "player" ? hammerTargets(view, actions) : out;
+  }
   for (const action of actions) {
     if (
       selection.kind === "mech" &&
@@ -201,6 +207,61 @@ const SHOW: Preview = {
   tone: "info",
 };
 
+/**
+ * What damage to a whole lane does in one of its slots, like an attack's
+ * preview: "-2 ?" when a face-down card might pop. Dug In takes the edge
+ * off a hit on a Brass front row.
+ */
+function lanePreview(
+  sideView: BattleView["sides"][Side],
+  slot: SlotIndex,
+  amount: number
+): Preview | null {
+  const seen = sideView.board[slot];
+  if (!seen) return null;
+  const damage = hitDamage(sideView.faction, slot, amount);
+  const options = isHidden(seen)
+    ? unitsCosting(seen.cost, sideView.faction).map((unit) => ({
+        unit,
+        hull: UNITS[unit].hull,
+      }))
+    : [{ unit: seen.unit, hull: seen.hull }];
+  const kills = options.filter(
+    (o) => !UNITS[o.unit].pattern || o.hull <= damage
+  ).length;
+  const main =
+    kills === options.length
+      ? "Destroyed"
+      : kills > 0
+        ? `-${damage} ?`
+        : `-${damage}`;
+  return { main, back: null, isRisky: false };
+}
+
+/** The lanes Hammerfall can come down on (no other Overdrive is aimed). */
+function hammerTargets(
+  view: BattleView,
+  actions: readonly Action[]
+): Map<PlaceKey, TargetOption> {
+  const out = new Map<PlaceKey, TargetOption>();
+  const foe = otherSide(view.me);
+  for (const action of actions) {
+    if (action.type !== "overdrive" || action.lane === undefined) continue;
+    for (const slot of [frontOf(action.lane), backOf(action.lane)]) {
+      out.set(placeKey(foe, slot), {
+        action,
+        preview: lanePreview(
+          view.sides[foe],
+          slot,
+          OVERDRIVE_RULES.hammerDamage
+        ),
+        label: "Hammer",
+      });
+    }
+  }
+  return out;
+}
+
 /** What an order would do to the thing in one place, honest about unknowns. */
 function orderPreview(
   view: BattleView,
@@ -224,31 +285,8 @@ function orderPreview(
   switch (id) {
     case "scan":
       return isHidden(seen) ? SHOW : null;
-    case "barrage": {
-      // Like an attack's preview: "-2 ?" when a face-down card might pop.
-      // Dug In takes the edge off a hit on a Brass front row.
-      const damage = hitDamage(
-        sideView.faction,
-        slot,
-        ORDER_RULES.barrageDamage
-      );
-      const options = isHidden(seen)
-        ? unitsCosting(seen.cost, sideView.faction).map((unit) => ({
-            unit,
-            hull: UNITS[unit].hull,
-          }))
-        : [{ unit: seen.unit, hull: seen.hull }];
-      const kills = options.filter(
-        (o) => !UNITS[o.unit].pattern || o.hull <= damage
-      ).length;
-      const main =
-        kills === options.length
-          ? "Destroyed"
-          : kills > 0
-            ? `-${damage} ?`
-            : `-${damage}`;
-      return { main, back: null, isRisky: false };
-    }
+    case "barrage":
+      return lanePreview(sideView, slot, ORDER_RULES.barrageDamage);
     case "emp":
       return {
         main: "Jam",

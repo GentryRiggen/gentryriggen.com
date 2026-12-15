@@ -1,0 +1,162 @@
+import { OVERDRIVES } from "@/lib/hardpoint/battle/overdrive";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
+import { NEON_TEXT, SIDE_NEON } from "../faction/factionStyle";
+import { DISPLAY } from "../styles";
+
+/** How long it stays mounted: the name's beat, and its way out. */
+export const MOMENT_MS = 1080;
+/** When the name hits, into it: the board takes the knock then. */
+export const MOMENT_SLAM_MS = 250;
+
+/** As big as each name can be and still fit across the screen. */
+const NAME_SIZE: Readonly<Record<FactionId, string>> = {
+  brass: "text-[min(24vw,24vh)] leading-none",
+  rattlers: "text-[min(35vw,46vh)] leading-none",
+  quiet: "text-[min(42vw,36vh)] leading-none",
+  overwatch: "text-[min(48vw,34vh)] leading-[.8] pb-[.12em]",
+};
+
+/** Hammerfall: a bolt of light comes down, and the name hangs where it hit. */
+function Hammer() {
+  return (
+    <>
+      <span className="hp-od-drop absolute inset-x-[8%] top-0 h-[42%] bg-gradient-to-r from-transparent via-[#ffd400]/45 to-transparent" />
+      <span className="hp-od-drop absolute inset-x-[38%] top-0 h-[42%] bg-gradient-to-r from-transparent via-[#ffe873] to-transparent" />
+      <span className="hp-od-drop absolute inset-x-[48.5%] top-0 h-[42%] bg-white shadow-[0_0_24px_8px_#fff3b0]" />
+      <span className="hp-od-blade absolute inset-x-0 top-[42%] h-[3px] bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_34px_7px_rgba(255,212,0,.7)]" />
+    </>
+  );
+}
+
+/**
+ * Where each streak runs, how long it is and where in its lap it starts
+ * (spread out, so there is never a gap; important, or the class below
+ * would reset it).
+ */
+const STREAKS = [
+  "top-[6%] w-[70%] h-px [animation-delay:-60ms]!",
+  "top-[13%] w-[50%] h-[3px] [animation-delay:-210ms]!",
+  "top-[21%] w-[90%] h-0.5 [animation-delay:-300ms]!",
+  "top-[28%] w-[60%] h-1 [animation-delay:-130ms]!",
+  "top-[35%] w-[80%] h-px [animation-delay:-380ms]!",
+  "top-[63%] w-[75%] h-0.5 [animation-delay:-180ms]!",
+  "top-[69%] w-[55%] h-1 [animation-delay:-330ms]!",
+  "top-[76%] w-[95%] h-px [animation-delay:-90ms]!",
+  "top-[83%] w-[60%] h-[3px] [animation-delay:-250ms]!",
+  "top-[91%] w-[80%] h-px [animation-delay:-10ms]!",
+];
+
+/** Redline: everything goes past at once. */
+function Streaks() {
+  return (
+    <>
+      <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,74,10,.3),transparent_60%)]" />
+      <span className="absolute inset-[-12%] block -skew-y-6">
+        {STREAKS.map((streak) => (
+          <span
+            key={streak}
+            className={`hp-od-streak absolute left-0 bg-gradient-to-r from-transparent via-[#ff4a0a] to-white ${streak}`}
+          />
+        ))}
+      </span>
+    </>
+  );
+}
+
+/** Lights Out: the dark closes to a hairline. */
+function Shutters() {
+  return (
+    <>
+      {/* safe-area-ok: plain black, nothing touchable */}
+      <span className="hp-od-shut-top absolute inset-x-0 top-0 h-1/2 bg-black shadow-[0_1px_0_#1dffb0,0_0_26px_rgba(29,255,176,.45)]" />
+      {/* safe-area-ok: the same */}
+      <span className="hp-od-shut-bottom absolute inset-x-0 bottom-0 h-1/2 bg-black shadow-[0_-1px_0_#1dffb0,0_0_26px_rgba(29,255,176,.45)]" />
+    </>
+  );
+}
+
+/** All Eyes: rings close on the middle, and hold it. */
+function Iris() {
+  return (
+    <svg
+      viewBox="-100 -100 200 200"
+      className="absolute top-1/2 left-1/2 h-[150vmin] w-[150vmin] -translate-x-1/2 -translate-y-1/2"
+    >
+      <g className="hp-od-iris fill-none stroke-[#2f7bff]">
+        <circle r="92" strokeWidth="0.4" />
+        <circle r="74" strokeWidth="2.4" strokeDasharray="2 7" />
+        <circle r="60" strokeWidth="0.8" />
+      </g>
+      <g className="hp-od-cross stroke-[#cfe0ff]" strokeWidth="0.5">
+        <path d="M-100 0H-64M100 0H64M0-100V-64M0 100V64" />
+      </g>
+    </svg>
+  );
+}
+
+const MOTIF: Readonly<Record<FactionId, () => React.ReactNode>> = {
+  brass: Hammer,
+  rattlers: Streaks,
+  quiet: Shutters,
+  overwatch: Iris,
+};
+
+interface OverdriveMomentProps {
+  faction: FactionId;
+  /** Whose it is ("Your Walker", "Brix"). */
+  owner: string;
+  onSkip: () => void;
+}
+
+/**
+ * An Overdrive going off (0.30.0), the biggest moment in a battle: the
+ * board goes black, the move's name slams in, and it clears as the move
+ * lands underneath. All light and motion, each faction its own; a Walker
+ * would go between the motif and the name. A tap anywhere skips it. Under
+ * reduced motion the name is simply there, then gone.
+ */
+export default function OverdriveMoment({
+  faction,
+  owner,
+  onSkip,
+}: OverdriveMomentProps) {
+  const { name } = OVERDRIVES[faction];
+  const Motif = MOTIF[faction];
+  return (
+    <button
+      type="button"
+      data-testid="hp-overdrive-moment"
+      data-faction={faction}
+      aria-label={`${owner}: ${name}. Skip.`}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSkip();
+      }}
+      // safe-area-ok: the words sit in the middle, and all of it is one tap
+      className={`hp-od-curtain fixed inset-0 z-50 block touch-manipulation overflow-hidden bg-black/[.97] ${SIDE_NEON[faction]}`}
+    >
+      <span aria-hidden="true" className="hp-od-motif absolute inset-0 block">
+        <Motif />
+      </span>
+      <span className="hp-od-flash absolute inset-0 block bg-[var(--hp-neon)]" />
+      <span
+        className={`hp-od-name absolute inset-0 flex flex-col items-center justify-center ${DISPLAY} ${faction === "brass" ? "pt-[9vh] landscape:pt-[24vh]" : ""}`}
+      >
+        <span
+          className={`block pr-[0.06em] font-extrabold italic [text-shadow:0_0_40px_var(--hp-neon)] ${NAME_SIZE[faction]} ${NEON_TEXT}`}
+        >
+          {name.split(" ").map((word) => (
+            <span key={word} className="block text-center">
+              {word}
+            </span>
+          ))}
+        </span>
+        <span
+          className={`mt-8 block px-2 text-2xl font-semibold text-white sm:text-4xl ${faction === "overwatch" ? "bg-black" : ""}`}
+        >
+          {owner}
+        </span>
+      </span>
+    </button>
+  );
+}

@@ -132,6 +132,17 @@ describe("the final blow", () => {
     expect(finalBlow(state, apply(state, shot).events)).toBeNull();
   });
 
+  it("knows an Overdrive (0.30.0)", () => {
+    const state = battle({}, {}, "player", {
+      player: "brass",
+      enemy: "rattlers",
+    });
+    state.sides.player.walker = 5;
+    state.sides.enemy.walker = 1;
+    const { events } = apply(state, { type: "overdrive", lane: 1 });
+    expect(finalBlow(state, events)).toBe("overdrive");
+  });
+
   it("knows an empty deck", () => {
     const state = battle();
     state.sides.enemy.deck = [];

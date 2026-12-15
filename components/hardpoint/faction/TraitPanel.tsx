@@ -1,5 +1,9 @@
 import { cardDef } from "@/lib/hardpoint/battle/cards";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import {
+  OVERDRIVES,
+  type OverdriveStatus,
+} from "@/lib/hardpoint/battle/overdrive";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import { factionGuides } from "@/lib/hardpoint/guide";
 import { DISPLAY } from "../styles";
@@ -11,7 +15,16 @@ interface TraitPanelProps {
   /** Hang below the Walker bar (theirs) or above it (yours). */
   placement: "below" | "above";
   testId: string;
+  /** Where its Overdrive stands; left out (or off) when it has none. */
+  overdrive?: OverdriveStatus;
 }
+
+const OVERDRIVE_WORDS: Record<OverdriveStatus, string> = {
+  off: "",
+  waiting: "Once a battle, at half hull or less.",
+  ready: "Ready now.",
+  used: "Used this battle.",
+};
 
 /** A faction's own cards' names, cheapest first ("Bulwark, Mortar, ..."). */
 function cardNames(faction: FactionId): string {
@@ -28,6 +41,7 @@ export default function TraitPanel({
   faction,
   placement,
   testId,
+  overdrive = "off",
 }: TraitPanelProps) {
   const info = FACTIONS[faction];
   const tone = factionStyle(faction);
@@ -54,6 +68,14 @@ export default function TraitPanel({
           </span>{" "}
           {info.traitRule}
         </p>
+        {overdrive !== "off" && (
+          <p>
+            <span className={`font-semibold ${tone.text}`}>
+              {OVERDRIVES[faction].name}:
+            </span>{" "}
+            {OVERDRIVES[faction].rule} {OVERDRIVE_WORDS[overdrive]}
+          </p>
+        )}
         <p className="text-[#98a2b0]">
           Cards: {cardNames(faction)}, and Neutral cards.
         </p>

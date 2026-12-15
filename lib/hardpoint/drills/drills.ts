@@ -349,6 +349,7 @@ export function drillMatch(
         decks: { player: mine, enemy: theirs },
         factions: { player: faction, enemy: them.faction },
         walkerHull: { enemy: DRILL_RULES.graduationWalker },
+        noOverdrive: true,
       }),
     };
   }
@@ -370,6 +371,7 @@ export function drillMatch(
       },
       ordered: { player: true, enemy: true },
       boards: { enemy: script.board },
+      noOverdrive: true,
     }),
   };
 }

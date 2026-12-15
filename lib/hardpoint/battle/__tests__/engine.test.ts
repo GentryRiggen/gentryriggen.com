@@ -269,7 +269,7 @@ describe("combat", () => {
     const s = battle(
       { 0: mech("scout", { atk: 2 }), 3: mech("scout", { atk: 2 }) },
       {
-        0: mech("artillery"),
+        0: mech("artillery", { hull: 6 }),
       }
     );
     const r1 = apply(s, {

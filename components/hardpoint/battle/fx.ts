@@ -1,4 +1,9 @@
-import type { Card, Side, UnitId } from "@/lib/hardpoint/battle/types";
+import type {
+  Card,
+  FactionId,
+  Side,
+  UnitId,
+} from "@/lib/hardpoint/battle/types";
 import type { Weight } from "./impact/looks";
 import type { PlaceKey } from "./targeting";
 
@@ -58,6 +63,15 @@ export interface Banner {
   id: number;
   text: string;
   tone: "player" | "enemy" | "warn";
+  /** An Overdrive became ready: longer words, said at any speed (0.30.0). */
+  isOverdrive?: boolean;
+}
+
+/** An Overdrive going off (0.30.0). */
+export interface Moment {
+  id: number;
+  side: Side;
+  faction: FactionId;
 }
 
 /** A chain's link, named where it paid off (0.26.0). */
