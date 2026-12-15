@@ -6,6 +6,7 @@ import {
   LIEUTENANTS,
   RANK,
   RANKS,
+  RANK_TIERS,
   SHARPNESS,
   TOP_RANK,
   type RankHistory,
@@ -19,6 +20,7 @@ import {
   sharpnessAt,
   starsFor,
   startingRanked,
+  tierOf,
 } from "../ranks";
 
 /** A ladder at `rank` with `stars` and `streak`. */
@@ -333,5 +335,25 @@ describe("a player from before ranked", () => {
       legacyBestRow: { won: true, rows: 6, battlesWon: 6 },
     });
     expect(s).toMatchObject({ rank: RANK.captain, stars: 0, bestRank: 5 });
+  });
+});
+
+describe("rank tiers", () => {
+  it("cover every rank once, lowest first, each starting at a floor", () => {
+    const covered = RANK_TIERS.flatMap((t) =>
+      Array.from({ length: t.to - t.from + 1 }, (_, i) => t.from + i)
+    );
+    expect(covered).toEqual(RANKS.map((_, i) => i));
+    for (const tier of RANK_TIERS) {
+      expect(RANKS[tier.from].isFloor).toBe(true);
+    }
+  });
+
+  it("finds the band a rank sits in", () => {
+    expect(tierOf(RANK.recruit).id).toBe("enlisted");
+    expect(tierOf(RANK.lieutenant).id).toBe("lance");
+    expect(tierOf(RANK.colonel).id).toBe("field");
+    expect(tierOf(TOP_RANK).id).toBe("high");
+    expect(tierOf(99).id).toBe("high");
   });
 });

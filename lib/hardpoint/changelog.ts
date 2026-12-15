@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.25.1",
+    date: "2026-12-14",
+    title: "A ladder worth climbing",
+    highlights: [
+      "All ranks now reads like a climb: Warlord at the top, Recruit at the bottom, and it opens on your own rank",
+      "The ranks are grouped into four bands, each with its own name: Enlisted, Lance Leaders, Field Command and High Command. Each band starts on a floor rank, marked Floor: once you reach it you can't drop below it",
+      "Ranks you haven't reached yet are dimmed with a padlock so you can still see what's ahead. Your own rank is lit up and shows your stars",
+      "New rank badges that get grander as you climb: plain steel chevrons for the Enlisted, bronze and brass for Lance Leaders, gold with laurels, stars and wings for Field Command, black and gold for High Command, and a horned war helm with a burning visor for the Warlord",
+      "Fixed: on a phone, names at the edges of your path could be cut in half. They now move in beside their mark, or stay hidden until you scroll to them",
+    ],
+  },
+  {
     version: "0.25.0",
     date: "2026-12-14",
     title: "The path between battles",
