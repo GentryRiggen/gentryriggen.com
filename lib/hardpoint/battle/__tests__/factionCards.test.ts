@@ -216,7 +216,7 @@ describe("unitsCosting by faction", () => {
   it("names only the faction's own and Neutral card backs when it has any", () => {
     expect(unitsCosting(1, "rattlers")).toEqual(["scout", "militia"]);
     expect(unitsCosting(1, "quiet")).toEqual(["decoy", "militia"]);
-    expect(unitsCosting(2, "brass")).toEqual(["bulwark", "mortar"]);
+    expect(unitsCosting(2, "brass")).toEqual(["bulwark", "mortar", "loader"]);
     for (const faction of FACTION_IDS) {
       for (const cost of costs) {
         const all = unitsCosting(cost);
@@ -233,8 +233,8 @@ describe("unitsCosting by faction", () => {
         expect(unitsCosting(cost, faction).length).toBeGreaterThan(0);
       }
     }
-    // The Quiet field no face-down 2 (a Stalker is unseen): any 2 will do.
-    expect(unitsCosting(2, "quiet")).toEqual(unitsCosting(2));
+    // A Stalker is unseen: a Quiet card back costing 2 is one of these.
+    expect(unitsCosting(2, "quiet")).toEqual(["sleeper", "knife"]);
   });
 
   it("matches each faction's pool", () => {

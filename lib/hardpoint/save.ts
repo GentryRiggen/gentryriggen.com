@@ -7,7 +7,13 @@
  * is backed up first.
  */
 
-import { DECK_RULES, UNIT_IDS, factionOf, isInPool } from "./battle/cards";
+import {
+  DECK_RULES,
+  LANES,
+  UNIT_IDS,
+  factionOf,
+  isInPool,
+} from "./battle/cards";
 import { FACTION_IDS, isFactionId, majorityFaction } from "./battle/factions";
 import { mixSeed, mulberry32 } from "./battle/rng";
 import type {
@@ -463,7 +469,9 @@ function parseMech(v: unknown): Mech | null {
     !isInt(v.boost, 0, 99) ||
     !(v.hitThisTurn === undefined || typeof v.hitThisTurn === "boolean") ||
     !(v.shielded === undefined || typeof v.shielded === "boolean") ||
-    !(v.dark === undefined || typeof v.dark === "boolean")
+    !(v.dark === undefined || typeof v.dark === "boolean") ||
+    !(v.rigged === undefined || typeof v.rigged === "boolean") ||
+    !(v.lit === undefined || typeof v.lit === "boolean")
   ) {
     return null;
   }
@@ -485,6 +493,11 @@ function parseMech(v: unknown): Mech | null {
     ...(v.shielded === true ? { shielded: true } : {}),
     // Lights Out (0.30.0), the same.
     ...(v.dark === true ? { dark: true } : {}),
+    // The combo cards (0.39.0), the same.
+    ...(isInt(v.charge, 1, 99) ? { charge: v.charge } : {}),
+    ...(v.rigged === true ? { rigged: true } : {}),
+    ...(isInt(v.marked, 1, 2) ? { marked: v.marked } : {}),
+    ...(v.lit === true ? { lit: true } : {}),
   };
 }
 
@@ -543,6 +556,10 @@ function parseSide(v: unknown): SideState | null {
     // This turn's shots and wrecks (0.38.0), for the combo cards.
     ...(isInt(v.shots, 1, 99) ? { shots: v.shots } : {}),
     ...(isInt(v.kills, 1, 99) ? { kills: v.kills } : {}),
+    // And its Tripwires (0.39.0).
+    ...(Array.isArray(v.wires) && v.wires.length > 0
+      ? { wires: LANES.filter((l) => (v.wires as unknown[]).includes(l)) }
+      : {}),
   };
 }
 

@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.39.0",
+    date: "2026-12-15",
+    title: "Combo cards: Brass, the Quiet and Overwatch",
+    highlights: [
+      "Twelve new cards, four for each of the other factions, for setting up a big turn and then cashing it in. They are all open in the deck builder",
+      "Brass Legion: mark a target with Ranging Shot, crack it open with Breacher, feed a gun with Loader, and don't make the Grudge Engine angry",
+      "The Quiet: let a Sleeper wind up in the dark, finish jammed mechs with Knife, rig a mech to blow, or turn a jammed one on its own side with Turncoat",
+      "Overwatch: stretch a Tripwire across a lane, light a target with Fire Control, line up a Rail Gun, and Rerun your last order",
+      "Traps are secret: you can see how many the other side has set, never where",
+      "The faction leaders carry a few of them too",
+    ],
+  },
+  {
     version: "0.38.0",
     date: "2026-12-15",
     title: "Combo cards: the Red Rattlers",

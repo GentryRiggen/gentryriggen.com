@@ -26,6 +26,38 @@ const COMBO_DECKS: Partial<Record<FactionId, readonly CardId[]>> = {
     ...copies(1, "lancer"),
     ...copies(2, "flare"),
   ],
+  brass: [
+    ...copies(2, "bulwark"),
+    ...copies(2, "loader"),
+    ...copies(2, "rangingShot"),
+    ...copies(2, "breacher"),
+    ...copies(2, "grudge"),
+    ...copies(1, "artillery"),
+    ...copies(2, "militia"),
+    ...copies(2, "flare"),
+  ],
+  quiet: [
+    ...copies(2, "sleeper"),
+    ...copies(2, "knife"),
+    ...copies(2, "emp"),
+    ...copies(2, "shade"),
+    ...copies(2, "decoy"),
+    ...copies(1, "turncoat"),
+    ...copies(1, "rigged"),
+    ...copies(2, "brawler"),
+    ...copies(1, "militia"),
+  ],
+  overwatch: [
+    ...copies(2, "spotter"),
+    ...copies(2, "fireControl"),
+    ...copies(2, "railGun"),
+    ...copies(1, "tripwire"),
+    ...copies(1, "rerun"),
+    ...copies(2, "scan"),
+    ...copies(1, "brawler"),
+    ...copies(2, "militia"),
+    ...copies(2, "flare"),
+  ],
 };
 
 function winRate(

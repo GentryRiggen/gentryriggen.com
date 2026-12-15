@@ -63,6 +63,13 @@ export function hitsTaken(
       case "order":
         source = e.side === foe ? { kind: "order", card: e.card.unit } : null;
         break;
+      // A trap of theirs goes off in the middle of your move.
+      case "tripwire":
+        source = e.side === foe ? { kind: "order", card: "tripwire" } : null;
+        break;
+      case "rigBlast":
+        source = e.side === foe ? { kind: "order", card: "rigged" } : null;
+        break;
       case "overdrive":
         source =
           e.side === foe ? { kind: "overdrive", faction: e.faction } : null;

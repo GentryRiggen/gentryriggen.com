@@ -5,9 +5,11 @@ import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMoti
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import {
+  COMBO_RULES,
   ORDERS,
   UNITS,
   backOf,
+  cardDef,
   frontOf,
   isOrder,
   laneOf,
@@ -39,6 +41,7 @@ import type {
   BattleEvent,
   BattleState,
   FactionId,
+  Lane,
   Side,
   SlotIndex,
 } from "@/lib/hardpoint/battle/types";
@@ -130,6 +133,7 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import Arena from "./Arena";
 import { damageLevel } from "./walkerDamage";
 import PlayedOrder from "./PlayedOrder";
+import Wire from "./Wire";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
 import {
@@ -230,6 +234,7 @@ const ORDER_AIM_WORDS = {
   ownMech: "Tap one.",
   ownAnyMech: "Tap one.",
   ownMechOrWalker: "Tap one.",
+  ownWalker: "Tap your Walker.",
   enemySlot: "Tap an enemy slot.",
   enemyAnySlot: "Tap an enemy slot.",
   ownSide: "Tap one of your lit mechs to play it.",
@@ -247,6 +252,11 @@ const ORDER_SOUND: Partial<Record<string, BattleSound>> = {
   allIn: "charge",
   holdTheLine: "charge",
   getaway: "step",
+  rangingShot: "scan",
+  rigged: "pick",
+  turncoat: "emp",
+  tripwire: "pick",
+  rerun: "charge",
 };
 
 const FIRE_SOUND: Record<FactionId | "neutral", BattleSound> = {
@@ -363,7 +373,7 @@ function infoLine(
     const options = [...targets.values()];
     const canHit = options.some((t) => t.action.type === "attack");
     const canStep = options.some((t) => t.action.type === "move");
-    const stats = `${name} (${statLine(attackNow(player, mech), mech.hull)})`;
+    const stats = `${name} (${statLine(attackNow(state, "player", mech), mech.hull)})`;
     if (canHit && canStep) {
       return `${stats}: tap an enemy it can reach, or Move to step one slot.`;
     }
@@ -400,8 +410,17 @@ function infoLine(
     const charged =
       seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
     const held = seen.shielded ? " Shielded: the next hit does nothing." : "";
+    const marked = seen.marked
+      ? ` Marked: the next hit on it does ${COMBO_RULES.markDamage} more, until your next turn ends.`
+      : "";
+    const lit = seen.lit
+      ? ` Lit up: mechs hit it ${COMBO_RULES.litAtk} harder this turn.`
+      : "";
+    const rigged = seen.rigged
+      ? ` Rigged: what destroys it takes ${COMBO_RULES.rigDamage} (a gun or an order: their Walker does).`
+      : "";
     const dark = seen.dark ? " Unseen until your next turn." : "";
-    return `${cardName(seen)} (${statLine(attackNow(state.sides[selection.side], seen), seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}`;
+    return `${cardName(seen)} (${statLine(attackNow(publicView(state, "player"), selection.side, seen), seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}${marked}${lit}${rigged}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -934,6 +953,8 @@ export default function Battle({
             const order = e.card.unit;
             const played = ORDER_SOUND[order];
             if (played) sound(played);
+            // They know a trap was set, never where.
+            if (ORDERS[order].secret && e.side === "enemy") break;
             // What an order drops comes from above, in its faction's light.
             const faction = ORDERS[order].faction;
             incoming.current = { look: SHOT_LOOK[faction], angle: Math.PI / 2 };
@@ -955,7 +976,10 @@ export default function Battle({
               if (l) addedLines.push(l);
             }
             const kind =
-              order === "scan" || order === "flare"
+              order === "scan" ||
+              order === "flare" ||
+              order === "rangingShot" ||
+              order === "tripwire"
                 ? "scan"
                 : order === "barrage" || order === "orbitalLance"
                   ? "shell"
@@ -963,7 +987,9 @@ export default function Battle({
                     ? "emp"
                     : order === "overcharge" ||
                         order === "allIn" ||
-                        order === "holdTheLine"
+                        order === "holdTheLine" ||
+                        order === "rigged" ||
+                        order === "rerun"
                       ? "charge"
                       : null;
             if (!kind) break;
@@ -1133,6 +1159,58 @@ export default function Battle({
             sound("pick");
             break;
           }
+          case "recover": {
+            text = {
+              id: id(),
+              text: `${cardDef(e.card.unit).name} is back`,
+              tone: e.side,
+            };
+            sound("pick");
+            break;
+          }
+          case "tripwire": {
+            // It goes off under the shooter, before the shot.
+            const place = placeKey(otherSide(e.side), e.slot);
+            const box = boxOf(place);
+            incoming.current = {
+              look: SHOT_LOOK.overwatch,
+              angle: Math.PI / 2,
+            };
+            if (box) show?.slam(box, SHOT_LOOK.overwatch.color, true);
+            text = { id: id(), text: "Tripwire!", tone: e.side };
+            sound("shell");
+            break;
+          }
+          case "rigBlast": {
+            const box = boxOf(placeKey(e.side, e.slot));
+            incoming.current = { look: SHOT_LOOK.quiet, angle: -Math.PI / 2 };
+            if (box) show?.slam(box, SHOT_LOOK.quiet.color, true);
+            if (isLive) jolt(frameRef.current, 2);
+            text = { id: id(), text: "It was rigged!", tone: e.side };
+            sound("shell");
+            break;
+          }
+          case "turncoat": {
+            // Their own gun, turned on their own side.
+            const from = placeKey(e.side, e.from);
+            const to = placeKey(e.side, e.to);
+            const l = line(from, to, e.side === "player", "attack");
+            if (l) addedLines.push(l);
+            added.push({ id: id(), kind: "fire", place: from });
+            const a = centre(from);
+            const b = centre(to);
+            const shooter = before.sides[e.side].board[e.from];
+            const faction = shooter ? UNITS[shooter.unit].faction : "neutral";
+            const look = SHOT_LOOK[faction];
+            const angle = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
+            incoming.current = { look, angle };
+            if (a && b) {
+              show?.shot(a, b, look, FLIGHT_MS, weightOf(e.damage, chain));
+            }
+            recoil(el(from), angle);
+            sound(FIRE_SOUND[faction]);
+            break;
+          }
           case "vanish": {
             // Lights Out: its light goes, one after another.
             const place = placeKey(e.side, e.slot);
@@ -1242,6 +1320,7 @@ export default function Battle({
         made &&
         events.some(
           (e) =>
+            (made.isOnPlay && e.type === "order") ||
             ((e.type === "hit" || e.type === "deploy") &&
               e.side === made.at.side &&
               e.slot === made.at.slot) ||
@@ -1775,9 +1854,7 @@ export default function Battle({
             slot={slot}
             mech={seen}
             atk={
-              seen && !isHidden(seen)
-                ? attackNow(view.sides[side], seen)
-                : undefined
+              seen && !isHidden(seen) ? attackNow(view, side, seen) : undefined
             }
             isTarget={!!target && target.action.type !== "move"}
             isRinged={!isLaneTarget(target)}
@@ -1825,6 +1902,19 @@ export default function Battle({
           >
             {renderRow(side, rows[0])}
             {renderRow(side, rows[1])}
+            {view.sides[otherSide(side)].wires.length > 0 && (
+              <div
+                className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
+              >
+                {FRONT.map((_slot, lane) => (
+                  <span key={lane} className="relative min-w-0 flex-1">
+                    {view.sides[otherSide(side)].wires.includes(
+                      lane as Lane
+                    ) && <Wire testId={`hp-wired-${lane}`} />}
+                  </span>
+                ))}
+              </div>
+            )}
             {lanes.some(Boolean) && (
               <div
                 aria-hidden="true"
@@ -1897,6 +1987,11 @@ export default function Battle({
       }`}
     >
       Deck {enemy.deckCount} · Hand {enemy.handCount}
+      {enemy.traps > 0 && (
+        <span data-testid="hp-enemy-traps" className="text-white">
+          {` · ${enemy.traps} ${enemy.traps === 1 ? "trap" : "traps"}`}
+        </span>
+      )}
     </span>
   );
 

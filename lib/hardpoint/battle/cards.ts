@@ -87,6 +87,20 @@ export interface UnitDef {
   salvages: boolean;
   /** Destroying a mech lets it fire again (the Ripsaw). */
   rampages: boolean;
+  /** Extra damage on a mech that is hurt already (the Breacher). */
+  damagedBonus: number;
+  /** Extra damage on a jammed mech (the Knife). */
+  jammedBonus: number;
+  /** The mech in front of it hits harder (the Loader). */
+  loads: boolean;
+  /** Each hit it survives adds 1 to its attack for good (Grudge Engine). */
+  holdsGrudge: boolean;
+  /** Its attack grows each turn it starts face-down (the Sleeper). */
+  sleeps: boolean;
+  /** While it stands, what the Walker's gun hits is lit up (Fire Control). */
+  lights: boolean;
+  /** +1 attack for each face-up enemy mech (the Rail Gun). */
+  tracks: boolean;
   /**
    * A combo card (0.38.0): open to every deck of its faction, and no
    * starter carries one, so a face-down guess weighs it less.
@@ -122,8 +136,31 @@ const PLAIN = {
   revsUp: false,
   salvages: false,
   rampages: false,
+  damagedBonus: 0,
+  jammedBonus: 0,
+  loads: false,
+  holdsGrudge: false,
+  sleeps: false,
+  lights: false,
+  tracks: false,
   combo: false,
   arsenal: false,
+} as const;
+
+/** The tunable numbers of the combo cards (0.38.0). */
+export const COMBO_RULES = {
+  breacherAtk: 2,
+  loaderAtk: 2,
+  /** Ranging Shot: more damage on the next hit. */
+  markDamage: 3,
+  knifeAtk: 3,
+  /** Each turn it waits, up to the most it can hold. */
+  sleeperStep: 2,
+  sleeperMax: 4,
+  rigDamage: 4,
+  wireDamage: 3,
+  /** Fire Control: more from each mech on what the gun hit. */
+  litAtk: 2,
 } as const;
 
 /** The drones' shape: any revealed mech, past guards, never answered. */
@@ -471,6 +508,112 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 5,
     rule: "Each time it destroys a mech, it can fire again.",
   },
+  breacher: {
+    id: "breacher",
+    faction: "brass",
+    name: "Breacher",
+    short: "Breacher",
+    cost: 3,
+    atk: 2,
+    hull: 4,
+    pattern: LANE,
+    ...PLAIN,
+    damagedBonus: COMBO_RULES.breacherAtk,
+    combo: true,
+    value: 3.8,
+    rule: `Hits a damaged mech ${COMBO_RULES.breacherAtk} harder.`,
+  },
+  loader: {
+    id: "loader",
+    faction: "brass",
+    name: "Loader",
+    short: "Loader",
+    cost: 2,
+    atk: 0,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    deploy: "back",
+    loads: true,
+    combo: true,
+    value: 2.4,
+    rule: `The mech in front of it hits ${COMBO_RULES.loaderAtk} harder. Never fires.`,
+  },
+  grudge: {
+    id: "grudge",
+    faction: "brass",
+    name: "Grudge Engine",
+    short: "Grudge",
+    cost: 4,
+    atk: 1,
+    hull: 5,
+    pattern: LANE,
+    ...PLAIN,
+    holdsGrudge: true,
+    combo: true,
+    value: 5,
+    rule: "+1 attack, for good, each time it is hit.",
+  },
+  sleeper: {
+    id: "sleeper",
+    faction: "quiet",
+    name: "Sleeper",
+    short: "Sleeper",
+    cost: 2,
+    atk: 1,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    sleeps: true,
+    combo: true,
+    value: 3,
+    rule: `+${COMBO_RULES.sleeperStep} attack a turn it waits face-down, up to +${COMBO_RULES.sleeperMax}.`,
+  },
+  knife: {
+    id: "knife",
+    faction: "quiet",
+    name: "Knife",
+    short: "Knife",
+    cost: 2,
+    atk: 2,
+    hull: 2,
+    pattern: LANE,
+    ...PLAIN,
+    jammedBonus: COMBO_RULES.knifeAtk,
+    combo: true,
+    value: 2.6,
+    rule: `Hits a jammed mech ${COMBO_RULES.knifeAtk} harder.`,
+  },
+  fireControl: {
+    id: "fireControl",
+    faction: "overwatch",
+    name: "Fire Control",
+    short: "Fire Ctrl",
+    cost: 3,
+    atk: 2,
+    hull: 4,
+    pattern: LANE,
+    ...PLAIN,
+    lights: true,
+    combo: true,
+    value: 3.8,
+    rule: `After your gun hits a mech, your mechs hit it ${COMBO_RULES.litAtk} harder.`,
+  },
+  railGun: {
+    id: "railGun",
+    faction: "overwatch",
+    name: "Rail Gun",
+    short: "Rail Gun",
+    cost: 4,
+    atk: 2,
+    hull: 4,
+    pattern: LANE,
+    ...PLAIN,
+    tracks: true,
+    combo: true,
+    value: 5,
+    rule: "+1 attack for each enemy mech that is face-up.",
+  },
 };
 
 export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
@@ -478,12 +621,14 @@ export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
 /**
  * What an order aims at:
  * - "enemyLane": one enemy lane (both its slots).
- * - "enemyMech": one revealed enemy mech that can still fire.
+ * - "enemyMech": one revealed enemy mech (an EMP: that can still fire; a
+ *   Turncoat: that is jammed).
  * - "ownMech": one of your mechs.
  * - "ownAnyMech": any mech of yours, ready or not (Getaway).
  * - "ownMechOrWalker": one of your mechs, or your Walker.
  * - "enemySlot": one enemy slot that isn't face-up (the Flare).
  * - "enemyAnySlot": any one enemy slot, seen or not (the Orbital Lance).
+ * - "ownWalker": no aim either: your Walker does it (Rerun).
  * - "ownSide": no aim, your whole side at once (Hold the Line, All-In).
  */
 export type OrderAim =
@@ -494,6 +639,7 @@ export type OrderAim =
   | "ownMechOrWalker"
   | "enemySlot"
   | "enemyAnySlot"
+  | "ownWalker"
   | "ownSide";
 
 export interface OrderDef {
@@ -515,6 +661,8 @@ export interface OrderDef {
   arsenal: boolean;
   /** A combo card (0.38.0): see `UnitDef.combo`. */
   combo?: boolean;
+  /** Its aim stays its player's secret (Rigged, Tripwire). */
+  secret?: boolean;
 }
 
 /** The tunable numbers of the orders. */
@@ -683,6 +831,78 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     value: 2,
     rule: "Returns one of your mechs to your hand, repaired.",
     blurb: "A mech back to hand",
+    arsenal: false,
+    combo: true,
+  },
+  rangingShot: {
+    kind: "order",
+    id: "rangingShot",
+    faction: "brass",
+    name: "Ranging Shot",
+    short: "Ranging",
+    cost: 1,
+    aim: "enemyMech",
+    value: 2,
+    rule: `Your next hit on a revealed enemy mech does ${COMBO_RULES.markDamage} more.`,
+    blurb: `Next hit on it +${COMBO_RULES.markDamage}`,
+    arsenal: false,
+    combo: true,
+  },
+  rigged: {
+    kind: "order",
+    id: "rigged",
+    faction: "quiet",
+    name: "Rigged",
+    short: "Rigged",
+    cost: 1,
+    aim: "ownAnyMech",
+    value: 2.2,
+    rule: `Secret. What destroys this mech of yours takes ${COMBO_RULES.rigDamage}.`,
+    blurb: `Secret: it blows for ${COMBO_RULES.rigDamage}`,
+    arsenal: false,
+    combo: true,
+    secret: true,
+  },
+  turncoat: {
+    kind: "order",
+    id: "turncoat",
+    faction: "quiet",
+    name: "Turncoat",
+    short: "Turncoat",
+    cost: 2,
+    aim: "enemyMech",
+    value: 3,
+    rule: "A jammed enemy fires on its lane-mate, or its own Walker.",
+    blurb: "A jammed mech fires on its own",
+    arsenal: false,
+    combo: true,
+  },
+  tripwire: {
+    kind: "order",
+    id: "tripwire",
+    faction: "overwatch",
+    name: "Tripwire",
+    short: "Tripwire",
+    cost: 1,
+    aim: "enemyLane",
+    value: 2,
+    rule: `Secret. The next enemy to fire from a lane takes ${COMBO_RULES.wireDamage} first.`,
+    blurb: `Secret: next to fire takes ${COMBO_RULES.wireDamage}`,
+    arsenal: false,
+    combo: true,
+    secret: true,
+  },
+  rerun: {
+    kind: "order",
+    id: "rerun",
+    faction: "overwatch",
+    name: "Rerun",
+    short: "Rerun",
+    cost: 1,
+    aim: "ownWalker",
+    value: 2,
+    rule: "Puts the last order you played back in your hand.",
+    blurb: "Your last order, again",
     arsenal: false,
     combo: true,
   },

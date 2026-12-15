@@ -1,4 +1,5 @@
 import {
+  COMBO_RULES,
   LANES,
   ORDERS,
   ORDER_RULES,
@@ -16,8 +17,14 @@ import {
   unitsCosting,
   valueOf,
 } from "./cards";
-import { isFreeNow, playCost, shotDamage } from "./combo";
-import { isReady, viewActions } from "./engine";
+import {
+  attackNow,
+  isFreeNow,
+  landedDamage,
+  playCost,
+  shotDamage,
+} from "./combo";
+import { isReady, lastOrder, viewActions } from "./engine";
 import { gunDamage, hasTrait, hitDamage, isHotStart } from "./factions";
 import { OVERDRIVE_RULES } from "./overdrive";
 import type {
@@ -74,7 +81,7 @@ interface Candidate {
  */
 export const ARSENAL_GUESS = 0.1;
 /** A combo card (0.38.0) is likelier, but no starter holds one. */
-export const COMBO_GUESS = 0.35;
+export const COMBO_GUESS = 0.2;
 
 /** How likely a guess is to be this card, next to a base one. */
 export function guessWeight(id: CardId): number {
@@ -129,7 +136,10 @@ export function predictAttack(
   const attacker = from === "walker" ? null : me.board[from];
   if (attacker && isHidden(attacker)) return [];
   // An Overcharge adds to the shot; Watchtower to the gun.
-  const shot = attacker ? shotDamage(me, attacker) : gunDamage(me.faction);
+  const aimed = target.kind === "mech" ? foe.board[target.slot] : null;
+  const shot = attacker
+    ? shotDamage(view, view.me, attacker, aimed)
+    : gunDamage(me.faction);
   if (target.kind === "walker") {
     // The Wrecker hits a Walker harder.
     const bonus = attacker ? UNITS[attacker.unit].bombardBonus : 0;
@@ -150,7 +160,7 @@ export function predictAttack(
   // Dug In takes the edge off hits on their front row, and on ours; Hold
   // the Line (public, on a face-up mech) takes all of it.
   const isShielded = !isHidden(defender) && defender.shielded === true;
-  const damage = isShielded ? 0 : hitDamage(foe.faction, target.slot, shot);
+  const damage = landedDamage(foe.faction, target.slot, defender, shot);
   // A jammed mech can't hit back (only a face-up mech can be jammed).
   const isJammed = !isHidden(defender) && defender.jammed;
   const attackerDef = attacker ? UNITS[attacker.unit] : null;
@@ -166,6 +176,16 @@ export function predictAttack(
     }
     return isUnseen(m) ? null : m;
   });
+  // What a face-up one hits back with, our shooter showing.
+  const answer = isHidden(defender)
+    ? null
+    : attackNow(
+        {
+          sides: { ...view.sides, [view.me]: { ...me, board: after } },
+        },
+        otherSide(view.me),
+        defender
+      );
   return options.map((c) => {
     const def = UNITS[c.unit];
     const destroyed = !isShielded && (!def.pattern || c.hull <= damage);
@@ -180,7 +200,10 @@ export function predictAttack(
       reachableSlots(def.pattern, laneOf(target.slot), after).includes(
         from as SlotIndex
       );
-    const back = answers ? hitDamage(me.faction, from as SlotIndex, c.atk) : 0;
+    const grudge = !isHidden(defender) && def.holdsGrudge ? 1 : 0;
+    const back = answers
+      ? hitDamage(me.faction, from as SlotIndex, (answer ?? c.atk) + grudge)
+      : 0;
     return {
       weight: c.share,
       unit: c.unit,
@@ -252,6 +275,13 @@ function infoWorth(view: BattleView, cost: number): number {
   );
 }
 
+/** What a Sleeper gives up by firing before it is fully wound. */
+function waking(mech: SeenMech | null): number {
+  if (!mech || isHidden(mech) || !UNITS[mech.unit].sleeps) return 0;
+  if (mech.revealed || (mech.charge ?? 0) >= COMBO_RULES.sleeperMax) return 0;
+  return COMBO_RULES.sleeperStep * WALKER_POINT * 0.8;
+}
+
 function scoreAttack(
   view: BattleView,
   from: SlotIndex | "walker",
@@ -265,7 +295,7 @@ function scoreAttack(
     const { damage, destroyed } = outcomes[0];
     if (destroyed) return LETHAL;
     const urgency = foe.walker <= 8 ? 1.5 : 1;
-    return damage * WALKER_POINT * urgency;
+    return damage * WALKER_POINT * urgency - waking(attacker);
   }
   const defender = foe.board[target.slot];
   if (!defender) return -Infinity;
@@ -304,6 +334,8 @@ function scoreAttack(
   ) {
     score -= 0.15;
   }
+  // A Sleeper strikes early only for a kill worth having.
+  if (!outcomes.every((o) => o.destroyed)) score -= waking(attacker);
   return score;
 }
 
@@ -327,7 +359,10 @@ function incomingAt(
     for (const c of options) {
       const p = UNITS[c.unit].pattern;
       if (reachableSlots(p, laneOf(i as SlotIndex), board).includes(slot)) {
-        incoming += hitDamage(mine, slot, c.atk) * c.share;
+        const atk = isHidden(mech)
+          ? c.atk
+          : attackNow(view, otherSide(view.me), mech);
+        incoming += hitDamage(mine, slot, atk) * c.share;
       }
     }
   });
@@ -347,6 +382,11 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   let score = 0.6 + def.cost * 0.35;
   // A free one leaves the power for something else.
   if (isFreeNow(me, unit)) score += FREE_CARD;
+  // A Loader wants a gun in front of it.
+  if (def.loads) {
+    const gunner = me.board[frontOf(lane)];
+    score += gunner && !isHidden(gunner) && gunner.atk > 0 ? 1.4 : -0.8;
+  }
 
   // Holding lanes: an empty lane lets their mechs bombard our Walker.
   const laneEmpty = !me.board[frontOf(lane)] && !me.board[backOf(lane)];
@@ -689,6 +729,82 @@ function scoreGetaway(view: BattleView, slot: SlotIndex): number {
   return score;
 }
 
+/** A Ranging Shot: the shot it helps most, now or next turn. */
+function scoreRangingShot(view: BattleView, slot: SlotIndex): number {
+  const marked = withMech(view, "foe", slot, { marked: 2 });
+  let gain = 0;
+  for (const from of SLOTS) {
+    gain = Math.max(gain, bestAttack(marked, from) - bestAttack(view, from));
+  }
+  return gain;
+}
+
+/** Rigged: the likelier they are to destroy it, the better. */
+function scoreRigged(view: BattleView, slot: SlotIndex): number {
+  const me = view.sides[view.me];
+  const mech = me.board[slot];
+  if (!mech || isHidden(mech)) return -Infinity;
+  const incoming = isUnseen(mech) ? 0 : incomingAt(view, me.board, slot);
+  const falls = Math.min(1, incoming / mech.hull);
+  return falls * COMBO_RULES.rigDamage * WALKER_POINT * 0.6;
+}
+
+/** A Turncoat: their jammed mech's shot at its neighbour or its Walker. */
+function scoreTurncoat(view: BattleView, slot: SlotIndex): number {
+  const foeSide = otherSide(view.me);
+  const foe = view.sides[foeSide];
+  const mech = foe.board[slot];
+  if (!mech || isHidden(mech)) return -Infinity;
+  const damage = attackNow(view, foeSide, mech);
+  const lane = laneOf(slot);
+  const mate = isFront(slot) ? backOf(lane) : frontOf(lane);
+  const other = foe.board[mate];
+  if (!other) {
+    if (foe.walker <= damage) return LETHAL;
+    return damage * WALKER_POINT * (foe.walker <= 8 ? 1.5 : 1);
+  }
+  const dealt = landedDamage(foe.faction, mate, other, damage);
+  return candidates(other, foe.faction).reduce((sum, c) => {
+    const theirs = worth(c.value, c.hull, c.maxHull);
+    const falls = !UNITS[c.unit].pattern || c.hull <= dealt;
+    return (
+      sum + (falls ? theirs : (theirs * PARTIAL * dealt) / c.maxHull) * c.share
+    );
+  }, 0);
+}
+
+/** A Tripwire: what it does to whoever is likeliest to fire down there. */
+function scoreTripwire(view: BattleView, lane: Lane): number {
+  const foe = view.sides[otherSide(view.me)];
+  let best = 0.2;
+  for (const slot of [frontOf(lane), backOf(lane)]) {
+    const mech = foe.board[slot];
+    if (!mech || (!isHidden(mech) && mech.jammed)) continue;
+    const dealt = landedDamage(foe.faction, slot, mech, COMBO_RULES.wireDamage);
+    const score = candidates(mech, foe.faction).reduce((sum, c) => {
+      if (c.atk <= 0 || !UNITS[c.unit].pattern) return sum;
+      const theirs = worth(c.value, c.hull, c.maxHull);
+      // Destroyed, it never fires either.
+      const hit =
+        c.hull <= dealt
+          ? theirs + c.atk * 0.4
+          : (theirs * PARTIAL * dealt) / c.maxHull;
+      return sum + hit * c.share;
+    }, 0);
+    best = Math.max(best, score * 0.75);
+  }
+  return best;
+}
+
+/** A Rerun: the order it brings back, more when there is power for it now. */
+function scoreRerun(view: BattleView): number {
+  const me = view.sides[view.me];
+  const last = lastOrder(me.discard);
+  if (!last) return -Infinity;
+  const left = me.power - ORDERS.rerun.cost;
+  return valueOf(last.unit) * (left >= playCost(me, last.unit) ? 0.55 : 0.35);
+}
+
 /** Hold the Line: the danger it takes off each front mech of ours. */
 function scoreHoldTheLine(view: BattleView): number {
   const me = view.sides[view.me];
@@ -796,6 +912,22 @@ function scoreOrder(
         : 0;
     case "flare":
       return target.kind === "mech" ? scoreFlare(view, target.slot) - cost : 0;
+    case "rangingShot":
+      return target.kind === "mech"
+        ? scoreRangingShot(view, target.slot) - cost
+        : 0;
+    case "rigged":
+      return target.kind === "mech" ? scoreRigged(view, target.slot) - cost : 0;
+    case "turncoat":
+      return target.kind === "mech"
+        ? scoreTurncoat(view, target.slot) - cost
+        : 0;
+    case "tripwire":
+      return target.kind === "lane"
+        ? scoreTripwire(view, target.lane) - cost
+        : 0;
+    case "rerun":
+      return scoreRerun(view) - cost;
     case "getaway":
       return target.kind === "mech"
         ? scoreGetaway(view, target.slot) - cost
@@ -890,7 +1022,7 @@ function scoreRedline(view: BattleView): number {
     if (!m || isHidden(m) || !isReady(m)) continue;
     const def = UNITS[m.unit];
     if (canBombard(def.pattern, laneOf(slot), foe.board)) {
-      onWalker += shotDamage(me, m) + def.bombardBonus;
+      onWalker += shotDamage(view, view.me, m) + def.bombardBonus;
     }
   }
   if (onWalker >= foe.walker) return LETHAL;
@@ -1042,7 +1174,21 @@ export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
   // the wreck that pays for it.
   if (early && bestScore < LETHAL && isBetterLate(view, best)) best = early;
   if (best.type === "end" && last) return last;
-  return setup && best.type === "attack" ? setup : best;
+  if (setup && best.type === "attack") return setup;
+  return lightFirst(view, best) ?? best;
+}
+
+/** With a Fire Control up, the gun lights a target before a mech fires. */
+function lightFirst(view: BattleView, best: Action): Action | null {
+  if (best.type !== "attack" || best.target.kind !== "mech") return null;
+  const me = view.sides[view.me];
+  const hasLight = me.board.some(
+    (m) => m && !isHidden(m) && UNITS[m.unit].lights
+  );
+  const { slot } = best.target;
+  const target = view.sides[otherSide(view.me)].board[slot];
+  if (me.gunUsed || !hasLight || !target || isHidden(target)) return null;
+  return { type: "gun", slot };
 }
 
 /** Would this move be worth more after another shot? */
@@ -1065,5 +1211,5 @@ function isBetterLate(view: BattleView, action: Action): boolean {
 function isAllIn(view: BattleView, action: Action): boolean {
   if (action.type !== "order") return false;
   const card = view.sides[view.me].hand?.find((c) => c.uid === action.card);
-  return card?.unit === "allIn";
+  return card?.unit === "allIn" || card?.unit === "rangingShot";
 }

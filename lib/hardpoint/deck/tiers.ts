@@ -62,6 +62,18 @@ export const CARD_TIERS: Readonly<Record<CardId, Tier>> = {
   scavenger: 1,
   chainGun: 2,
   ripsaw: 2,
+  rangingShot: 1,
+  loader: 1,
+  breacher: 2,
+  grudge: 2,
+  rigged: 1,
+  sleeper: 1,
+  knife: 1,
+  turncoat: 1,
+  tripwire: 1,
+  rerun: 1,
+  fireControl: 2,
+  railGun: 2,
 };
 
 export function tierOf(id: CardId): Tier {

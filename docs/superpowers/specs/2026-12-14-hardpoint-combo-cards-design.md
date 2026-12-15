@@ -1,8 +1,11 @@
 # Hardpoint: 16 combo cards (proposal)
 
-Status: Gentry said "go with what you think" (2026-12-15). Built one faction a
-release: the Red Rattlers in 0.38.0, then the Quiet, Brass, Overwatch. The
-numbers that shipped are in `lib/hardpoint/battle/cards.ts`.
+Status: shipped. Gentry said "go with what you think" (2026-12-15): the Red
+Rattlers in 0.38.0, the other three together in 0.39.0 (they share their
+machinery). The numbers that shipped are in `lib/hardpoint/battle/cards.ts`.
+Changed on the way: Rerun costs 1 and puts your last order back in your hand
+(a free second Orbital Lance was too much); the Sleeper gains 2 a turn; the
+Grudge Engine has 5 hull; Fire Control and the Rail Gun are 2/4.
 
 **Why:** the best part of Hardpoint is playing a hand in the right order, and
 setting up the next round. Each faction has only 4 cards of its own besides its

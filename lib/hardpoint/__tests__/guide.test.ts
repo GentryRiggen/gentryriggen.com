@@ -61,15 +61,21 @@ describe("the How to play guide", () => {
         .sort();
     expect(by("lane")).toEqual([
       "brawler",
+      "breacher",
       "cathedral",
       "chainGun",
+      "fireControl",
+      "grudge",
+      "knife",
       "lancer",
       "militia",
       "picket",
+      "railGun",
       "ripsaw",
       "scavenger",
       "scout",
       "shade",
+      "sleeper",
       "spotter",
       "stalker",
       "strider",
@@ -83,7 +89,7 @@ describe("the How to play guide", () => {
       "mortar",
     ]);
     // The Bulwark has been a pure wall since 0.22.0.
-    expect(by("never")).toEqual(["bulwark", "decoy"]);
+    expect(by("never")).toEqual(["bulwark", "decoy", "loader"]);
     expect(unitTag("artillery")).toBe("ANY LANE");
     expect(unitTag("dronebay")).toBe("ANY REVEALED");
     expect(unitTag("stalker")).toBe("HIDDEN");
@@ -149,13 +155,13 @@ describe("the How to play guide", () => {
     expect(cloakedCosts()).toEqual([1, 2, 3, 4, 5]);
     // A Stalker never shows a card, nor a Shade.
     expect(cloakedLine(2)).toMatch(
-      /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger\./
+      /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger or a Loader or a Sleeper or a Knife\./
     );
     expect(cloakedLine(4)).toMatch(
-      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer or a Ripsaw\./
+      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer or a Ripsaw or a Grudge Engine or a Rail Gun\./
     );
     expect(cloakedLine(3)).toMatch(
-      /^Cloaked: a Brawler or a Lancer or a Chain Gun\./
+      /^Cloaked: a Brawler or a Lancer or a Chain Gun or a Breacher or a Fire Control\./
     );
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
   });
@@ -168,7 +174,9 @@ describe("the How to play guide", () => {
     expect(cloakedOptions(1, "overwatch")).toBe("a Militia or a Picket");
     // The Quiet's 3 is a Shade (unseen) or a Brawler: a card back is a Brawler.
     expect(cloakedOptions(3, "quiet")).toBe("a Brawler");
-    expect(cloakedOptions(2, "brass")).toBe("a Bulwark or a Mortar");
+    expect(cloakedOptions(2, "brass")).toBe(
+      "a Bulwark or a Mortar or a Loader"
+    );
   });
 
   it("quotes the rules' own numbers", () => {

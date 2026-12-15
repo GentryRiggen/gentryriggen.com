@@ -89,6 +89,417 @@ function bench(m, root) {
 const pair = (f) => [1, -1].forEach(f);
 
 const UNIT = {
+  /** Brass: a wrecking hammer on a broad back, its head the size of a door. */
+  breacher(m, { add, rod, leg }) {
+    pair((s) => {
+      leg([s * 1.1, 2.7, -0.6], [s * 1.5, 1.7, 0.2], [s * 1.5, 0.3, -0.7], 0.5);
+      add(ball(0.75), m.armour, [s * 1.6, 4.4, -0.4]);
+    });
+    add(
+      slab(
+        [
+          [1.0, 3.0],
+          [0.9, 4.5],
+          [0.1, 5.2],
+          [-1.5, 4.9],
+          [-1.6, 3.2],
+          [-0.7, 2.4],
+        ],
+        2.5,
+        0.34
+      ),
+      m.armour
+    );
+    add(box(0.8, 0.1, 0.06), m.hot, [0, 4.5, 0.98], [-0.2, 0, 0]);
+    pair((s) =>
+      add(box(0.06, 1.0, 0.05), m.neon, [s * 0.7, 3.6, 1.06], [0, 0, s * 0.25])
+    );
+    // the ram: two arms driving one square, studded head
+    pair((s) => {
+      rod([s * 1.6, 4.3, -0.2], [s * 1.35, 3.2, 1.6], 0.32, m.plate2, 0.28);
+      rod([s * 1.35, 3.2, 1.6], [s * 0.6, 3.1, 3.1], 0.24, m.chrome, 0.2);
+    });
+    add(cyl(0.5, 0.5, 2.6), m.plate2, [0, 3.1, 2.2], [P / 2, 0, 0]);
+    [1.5, 2.1, 2.7].forEach((z) => add(ring(0.53, 0.04), m.neon, [0, 3.1, z]));
+    add(
+      slab(
+        [
+          [4.5, 1.9],
+          [4.6, 4.3],
+          [3.7, 4.6],
+          [3.3, 3.9],
+          [3.3, 2.3],
+          [3.7, 1.6],
+        ],
+        2.5,
+        0.24
+      ),
+      m.armour
+    );
+    [-0.75, 0, 0.75].forEach((x) =>
+      [2.4, 3.1, 3.8].forEach((y) =>
+        add(
+          new THREE.ConeGeometry(0.24, 0.6, 4),
+          m.chrome,
+          [x, y, 4.85],
+          [P / 2, 0, 0]
+        )
+      )
+    );
+    pair((s) =>
+      add(box(0.05, 2.0, 0.06), m.hot, [s * 1.28, 3.1, 4.2], [0, 0, 0])
+    );
+  },
+  /** Brass: a squat ammunition carrier, its crane holding the next shell. */
+  loader(m, b) {
+    const { add, rod } = b;
+    tracks(m, b, 1.9);
+    add(
+      slab(
+        [
+          [1.4, 1.6],
+          [1.2, 2.6],
+          [-1.5, 2.8],
+          [-1.9, 1.7],
+        ],
+        2.5,
+        0.26
+      ),
+      m.armour
+    );
+    add(box(0.9, 0.09, 0.06), m.hot, [0, 2.25, 1.42]);
+    // the rack: shells stood in rows
+    [-0.75, 0, 0.75].forEach((x) =>
+      [-1.4, -0.65].forEach((z) => {
+        add(cyl(0.3, 0.3, 1.5), m.plate2, [x, 3.5, z]);
+        add(new THREE.ConeGeometry(0.3, 0.75, 28), m.chrome, [x, 4.6, z]);
+        add(ring(0.31, 0.03), m.neon, [x, 4.15, z], [P / 2, 0, 0]);
+      })
+    );
+    add(box(2.3, 0.16, 1.7), m.plate2, [0, 3.5, -1.0]);
+    // the crane
+    rod([0.95, 2.6, 0.5], [0.95, 5.9, -0.1], 0.3, m.armour, 0.22);
+    add(ball(0.36), m.chrome, [0.95, 5.95, -0.1]);
+    rod([0.95, 5.95, -0.1], [0.1, 6.6, 2.9], 0.22, m.armour, 0.16);
+    rod([0.75, 6.35, 0.2], [0.0, 6.85, 2.7], 0.04, m.neon);
+    rod([0.1, 6.5, 2.9], [0.1, 5.0, 2.9], 0.05, m.chrome);
+    pair((s) =>
+      rod([0.1, 5.0, 2.9], [0.1 + s * 0.5, 4.3, 2.9], 0.07, m.chrome, 0.05)
+    );
+    add(cyl(0.46, 0.46, 1.9), m.plate2, [0.1, 3.9, 2.9], [P / 2, 0, 0]);
+    add(
+      new THREE.ConeGeometry(0.46, 1.1, 32),
+      m.chrome,
+      [0.1, 3.9, 4.4],
+      [P / 2, 0, 0]
+    );
+    [2.2, 3.6].forEach((z) => add(ring(0.48, 0.045), m.hot, [0.1, 3.9, z]));
+  },
+  /** Brass: a furnace on legs, caged and glowing hotter for every dent. */
+  grudge(m, { add, rod, leg }) {
+    pair((s) => {
+      leg(
+        [s * 1.3, 3.0, -0.6],
+        [s * 1.9, 1.9, 0.2],
+        [s * 1.9, 0.3, -0.7],
+        0.56
+      );
+      add(
+        slab(
+          [
+            [0.9, 4.2],
+            [0.5, 5.8],
+            [-1.0, 6.0],
+            [-1.5, 4.6],
+            [-0.6, 3.8],
+          ],
+          1.1,
+          0.28
+        ),
+        m.armour,
+        [s * 2.0, 0, 0]
+      );
+    });
+    add(
+      slab(
+        [
+          [0.5, 2.9],
+          [0.4, 5.3],
+          [-0.4, 6.0],
+          [-1.9, 5.6],
+          [-2.0, 3.4],
+          [-0.9, 2.5],
+        ],
+        2.9,
+        0.36
+      ),
+      m.armour
+    );
+    // the furnace door: a round grate with the fire behind it
+    add(cyl(1.25, 1.35, 0.8, 40), m.plate2, [0, 4.1, 0.8], [P / 2, 0, 0]);
+    add(cyl(1.0, 1.0, 0.05, 40), m.hot, [0, 4.1, 1.2], [P / 2, 0, 0]);
+    [-0.66, -0.33, 0, 0.33, 0.66].forEach((x) =>
+      add(box(0.15, 2.1, 0.16), m.frame, [x, 4.1, 1.28])
+    );
+    add(ring(1.15, 0.07), m.neon, [0, 4.1, 1.24]);
+    add(box(0.75, 0.1, 0.06), m.hot, [0, 5.62, 0.42], [-0.4, 0, 0]);
+    // chimneys, uneven, as if patched again and again
+    [
+      [-0.8, 7.5, -1.2, 0.3],
+      [0.1, 8.3, -1.4, 0.36],
+      [0.9, 7.1, -1.1, 0.26],
+    ].forEach(([x, top, z, r]) => {
+      rod([x, 5.4, z], [x * 1.15, top, z - 0.3], r, m.plate2, r * 1.12);
+      add(ring(r, 0.05), m.hot, [x * 1.15, top, z - 0.3], [P / 2, 0, 0]);
+    });
+    // two fists
+    pair((s) => {
+      rod([s * 2.1, 4.4, 0.1], [s * 2.3, 2.9, 1.2], 0.34, m.plate2, 0.3);
+      rod([s * 2.3, 2.9, 1.2], [s * 1.9, 2.7, 2.6], 0.32, m.armour, 0.4);
+      add(box(0.95, 0.95, 0.8), m.armour, [s * 1.85, 2.65, 2.9]);
+      add(box(0.75, 0.07, 0.05), m.neon, [s * 1.85, 2.95, 3.32]);
+      [-0.27, 0, 0.27].forEach((x) =>
+        add(box(0.18, 0.4, 0.3), m.chrome, [s * 1.85 + x, 2.45, 3.4])
+      );
+    });
+  },
+  /** Quiet: folded over its own long gun, hooded, one eye barely open. */
+  sleeper(m, { add, rod }) {
+    const cloak = (y, r1, r2, h, z = -0.4) => {
+      const g = cyl(r1, r2, h, 6);
+      g.scale(1.05, 1, 1.15);
+      return add(g, m.armour, [0, y, z], [0.12, 0.4, 0]);
+    };
+    cloak(0.8, 1.6, 2.2, 1.5);
+    cloak(2.1, 1.05, 1.75, 1.5, -0.3);
+    pair((s) =>
+      add(
+        slab(
+          [
+            [1.0, 2.3],
+            [0.7, 3.5],
+            [-0.9, 3.7],
+            [-1.4, 2.4],
+            [-0.4, 1.6],
+          ],
+          0.6,
+          0.18
+        ),
+        m.plate2,
+        [s * 1.15, 0, 0]
+      )
+    );
+    const hood = new THREE.ConeGeometry(0.95, 2.5, 6);
+    hood.scale(0.95, 1, 1.2);
+    add(hood, m.plate2, [0, 4.1, 0.1], [0.6, 0, 0]);
+    add(box(0.6, 0.06, 0.06), m.hot, [0, 3.35, 1.12], [0.3, 0, 0]);
+    // the gun lies across its knees, wound and waiting
+    rod([-0.5, 2.1, -1.6], [-0.3, 2.3, 5.2], 0.2, m.chrome, 0.13);
+    add(box(0.6, 0.7, 2.0), m.plate2, [-0.42, 2.12, 0.6]);
+    [1.9, 2.35, 2.8, 3.25, 3.7].forEach((z, i) =>
+      add(ring(0.34 - i * 0.025, 0.045), i > 2 ? m.hot : m.neon, [
+        -0.37,
+        2.22,
+        z,
+      ])
+    );
+    add(ring(0.16, 0.04), m.hot, [-0.3, 2.3, 5.2]);
+    rod([1.1, 2.9, 0.6], [-0.1, 2.3, 1.4], 0.2, m.plate2, 0.14);
+    // breath rings over it: still running, just
+    [0, 1, 2].forEach((i) =>
+      add(
+        ring(0.28 + i * 0.2, 0.025),
+        m.neon,
+        [0.5 + i * 0.25, 5.5 + i * 0.75, -0.6 - i * 0.2],
+        [P / 2 - 0.35, 0, 0]
+      )
+    );
+  },
+  /** Quiet: a thin runner, all blade. */
+  knife(m, { add, rod, leg }) {
+    leg([0.5, 3.1, -0.4], [0.9, 2.3, 1.1], [0.7, 0.3, 0.9], 0.26);
+    leg([-0.5, 3.1, -0.4], [-0.8, 1.8, -1.0], [-0.7, 0.4, -2.2], 0.26);
+    add(
+      slab(
+        [
+          [1.5, 4.3],
+          [0.9, 5.2],
+          [-0.5, 5.0],
+          [-1.1, 3.5],
+          [-0.3, 2.9],
+          [0.5, 3.4],
+        ],
+        1.1,
+        0.26
+      ),
+      m.armour
+    );
+    const hood = new THREE.ConeGeometry(0.5, 1.9, 5);
+    hood.scale(0.9, 1, 1.3);
+    add(hood, m.plate2, [0, 5.6, 0.7], [1.15, 0, 0]);
+    add(box(0.42, 0.07, 0.06), m.hot, [0, 5.35, 1.35], [0.5, 0, 0]);
+    const blades = new THREE.Group();
+    const blade = (at, rot, k) => {
+      const g = new THREE.Group();
+      blades.add(g);
+      g.position.set(...at);
+      g.rotation.set(...rot);
+      g.scale.setScalar(k);
+      add(
+        side(
+          [
+            [0, -0.32],
+            [0.3, 0.34],
+            [3.4, 0.5],
+            [5.0, 0.05],
+            [3.0, -0.3],
+          ],
+          0.1,
+          0.05
+        ),
+        m.chrome,
+        [0, 0, 0],
+        [0, 0, 0],
+        g
+      );
+      pair((s) =>
+        add(box(0.02, 0.07, 4.0), m.hot, [s * 0.1, -0.22, 2.1], [0, 0, 0], g)
+      );
+      add(cyl(0.3, 0.3, 0.5), m.plate2, [0, 0, -0.1], [P / 2, 0, 0], g);
+    };
+    rod([0.7, 4.7, 0.2], [1.5, 3.9, 1.0], 0.2, m.plate2, 0.15);
+    rod([-0.7, 4.7, 0.2], [-1.4, 5.5, -0.6], 0.2, m.plate2, 0.15);
+    blade([1.5, 3.9, 1.0], [-0.12, -0.12, 0], 0.95);
+    blade([-1.4, 5.5, -0.6], [-0.75, 0.1, 0], 0.9);
+    add(
+      side(
+        [
+          [-0.6, 4.9],
+          [-2.6, 4.4],
+          [-3.6, 3.2],
+          [-2.2, 3.7],
+          [-0.8, 3.7],
+        ],
+        0.1,
+        0.04
+      ),
+      m.plate2
+    );
+    add(box(0.04, 0.05, 2.4), m.neon, [0.08, 4.35, -1.9], [-0.35, 0, 0]);
+    return blades;
+  },
+  /** Overwatch: a command turret under a great dish, its laser on the target. */
+  fireControl(m, { add, rod, leg }) {
+    pair((s) =>
+      leg([s * 0.9, 2.8, -0.5], [s * 1.3, 1.9, 0.5], [s * 1.3, 0.3, -0.4], 0.38)
+    );
+    add(
+      slab(
+        [
+          [1.3, 3.1],
+          [1.0, 4.3],
+          [-1.0, 4.6],
+          [-1.7, 3.6],
+          [-0.9, 2.5],
+          [0.7, 2.6],
+        ],
+        2.1,
+        0.3
+      ),
+      m.armour
+    );
+    add(box(1.1, 0.1, 0.06), m.hot, [0, 3.85, 1.28], [-0.25, 0, 0]);
+    add(cyl(0.4, 0.6, 1.0), m.plate2, [0, 4.9, -0.4]);
+    const d = new THREE.Group();
+    d.position.set(0, 6.5, 0);
+    d.rotation.x = -0.18;
+    const dish = new THREE.SphereGeometry(2.3, 48, 20, 0, 6.3, 0, 0.95);
+    const shell = m.armour.clone();
+    shell.side = THREE.DoubleSide;
+    add(dish, shell, [0, 0, 1.6], [-P / 2, 0, 0], d);
+    add(ring(1.87, 0.07), m.neon, [0, 0, 0.26], [0, 0, 0], d);
+    add(ring(1.2, 0.03), m.neon, [0, 0, -0.3], [0, 0, 0], d);
+    [0.5, 2.6, 4.7].forEach((a) =>
+      rod(
+        [Math.cos(a) * 1.75, Math.sin(a) * 1.75, 0.2],
+        [0, 0, 1.9],
+        0.05,
+        m.chrome,
+        0.05,
+        d
+      )
+    );
+    add(ball(0.3), m.hot, [0, 0, 1.95], [0, 0, 0], d);
+    pair((s) => {
+      add(box(0.6, 0.9, 1.7), m.plate2, [s * 1.45, 3.9, 0.1]);
+      add(cyl(0.24, 0.24, 0.1), m.hot, [s * 1.45, 4.0, 1.0], [P / 2, 0, 0]);
+      add(box(0.04, 0.05, 1.3), m.neon, [s * 1.77, 4.2, 0.1]);
+    });
+    rod([-1.45, 4.0, 1.0], [-1.45, 4.0, 6.0], 0.02, m.hot);
+    return d;
+  },
+  /** Overwatch: two rails as long as a street, and a man-sized sight. */
+  railGun(m, { add, rod, leg }) {
+    pair((s) => {
+      leg(
+        [s * 0.9, 2.7, -0.8],
+        [s * 1.5, 1.8, 0.2],
+        [s * 1.6, 0.3, -0.5],
+        0.42
+      );
+      rod([s * 0.8, 2.6, -1.4], [s * 1.6, 0.1, -3.2], 0.16, m.plate2, 0.1);
+    });
+    add(
+      slab(
+        [
+          [1.0, 2.9],
+          [0.8, 4.2],
+          [-1.4, 4.5],
+          [-2.2, 3.6],
+          [-1.5, 2.5],
+          [0.5, 2.4],
+        ],
+        1.9,
+        0.3
+      ),
+      m.armour
+    );
+    add(box(0.7, 0.09, 0.06), m.hot, [0, 3.7, 1.0], [-0.1, 0, 0]);
+    const g = new THREE.Group();
+    g.position.set(0, 5.1, -0.6);
+    pair((s) => {
+      add(
+        side(
+          [
+            [-2.6, -0.4],
+            [-2.3, 0.42],
+            [5.4, 0.3],
+            [6.0, 0],
+            [5.4, -0.26],
+          ],
+          0.34,
+          0.07
+        ),
+        m.armour,
+        [s * 0.48, 0, 0],
+        [0, 0, 0],
+        g
+      );
+      add(box(0.05, 0.12, 6.6), m.hot, [s * 0.27, 0, 2.0], [0, 0, 0], g);
+      add(box(0.03, 0.05, 6.2), m.neon, [s * 0.7, 0.12, 1.8], [0, 0, 0], g);
+    });
+    [-1.8, -0.4, 1.0, 2.4, 3.8].forEach((z) => {
+      add(box(1.5, 0.95, 0.26), m.plate2, [0, 0, z], [0, 0, 0], g);
+      add(box(1.0, 0.05, 0.06), m.neon, [0, 0.5, z + 0.12], [0, 0, 0], g);
+    });
+    add(cyl(0.34, 0.34, 1.9), m.plate2, [0, 1.05, -0.3], [P / 2, 0, 0], g);
+    add(cyl(0.27, 0.27, 0.04), m.hot, [0, 1.05, 0.67], [P / 2, 0, 0], g);
+    add(ring(0.35, 0.04), m.neon, [0, 1.05, 0.66], [0, 0, 0], g);
+    add(box(0.2, 0.5, 0.5), m.frame, [0, 0.65, -0.3], [0, 0, 0], g);
+    g.rotation.x = -0.08;
+    add(cyl(0.45, 0.6, 0.9), m.plate2, [0, 4.5, -0.5]);
+    return g;
+  },
   /** Chicken-walker: a wedge cockpit, reverse knees, two guns. */
   scout(m, { add, rod, leg }) {
     add(

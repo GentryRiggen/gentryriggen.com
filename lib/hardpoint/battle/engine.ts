@@ -1,4 +1,5 @@
 import {
+  COMBO_RULES,
   LANES,
   ORDERS,
   ORDER_RULES,
@@ -17,15 +18,9 @@ import {
   moveSlots,
   reachableSlots,
 } from "./cards";
-import { playCost, shotDamage } from "./combo";
+import { attackNow, landedDamage, playCost, shotDamage } from "./combo";
 import { RATTLE_RUSH } from "../deck/presets";
-import {
-  gunDamage,
-  hasTrait,
-  hitDamage,
-  isHotStart,
-  majorityFaction,
-} from "./factions";
+import { gunDamage, hasTrait, isHotStart, majorityFaction } from "./factions";
 import {
   OVERDRIVES,
   OVERDRIVE_RULES,
@@ -287,6 +282,13 @@ function startTurn(
   for (const mech of s.board) {
     if (mech) {
       mech.deployedThisTurn = false;
+      // A Sleeper that waited, unseen for what it is, winds up.
+      if (UNITS[mech.unit].sleeps && !mech.revealed && !mech.hasAttacked) {
+        mech.charge = Math.min(
+          COMBO_RULES.sleeperMax,
+          (mech.charge ?? 0) + COMBO_RULES.sleeperStep
+        );
+      }
       mech.hasAttacked = false;
       mech.hasMoved = false;
       mech.hitThisTurn = false;
@@ -331,6 +333,14 @@ function faceUp(seen: SeenMech | null): Mech | null {
   return seen && !isHidden(seen) ? seen : null;
 }
 
+/** The order a Rerun would bring back: the last one that isn't a Rerun. */
+export function lastOrder(discard: readonly Card[]): Card | null {
+  for (let i = discard.length - 1; i >= 0; i -= 1) {
+    if (discard[i].unit !== "rerun") return discard[i];
+  }
+  return null;
+}
+
 /**
  * Where an order may go, for the side shown in `view`. Public information
  * only, and never a wasted play:
@@ -343,6 +353,11 @@ function faceUp(seen: SeenMech | null): Mech | null {
  * - Overcharge: a ready mech of yours not already overcharged.
  * - Flare: an enemy slot that isn't face-up.
  * - Getaway: any mech of yours (playing it leaves room in the hand).
+ * - Ranging Shot: a revealed enemy mech not marked already.
+ * - Rigged: a mech of yours not rigged already.
+ * - Turncoat: a jammed enemy mech with something to fire.
+ * - Tripwire: an enemy lane you haven't wired.
+ * - Rerun: your Walker, once you have played another order.
  */
 export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
   const me = view.sides[view.me];
@@ -361,20 +376,26 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
   const all: OrderTarget[] = [{ kind: "all" }];
   switch (ORDERS[id].aim) {
     case "enemyLane":
+      if (id === "tripwire") {
+        return lanes((lane) => !me.wires.includes(lane));
+      }
       return id === "scan"
         ? lanes(
             (lane) => !faceUp(foe[frontOf(lane)]) || !faceUp(foe[backOf(lane)])
           )
         : lanes((lane) => !!foe[frontOf(lane)] || !!foe[backOf(lane)]);
     case "enemyMech":
-      return mechs(
-        foe,
-        (mech) => !mech.jammed && UNITS[mech.unit].pattern !== null
-      );
+      return mechs(foe, (mech) => {
+        if (id === "rangingShot") return !mech.marked;
+        const canFire = UNITS[mech.unit].pattern !== null;
+        return id === "turncoat"
+          ? mech.jammed && canFire && mech.atk > 0
+          : !mech.jammed && canFire;
+      });
     case "ownMech":
       return mechs(me.board, (mech) => isReady(mech) && mech.boost === 0);
     case "ownAnyMech":
-      return mechs(me.board, () => true);
+      return mechs(me.board, (mech) => id !== "rigged" || !mech.rigged);
     case "ownMechOrWalker":
       return [
         ...mechs(me.board, damaged),
@@ -391,6 +412,8 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
       // Any of the six: a face-up mech, a face-down card, or a slot that
       // looks empty (an unseen mech may stand there).
       return SLOTS.map((slot) => ({ kind: "mech" as const, slot }));
+    case "ownWalker":
+      return lastOrder(me.discard) ? [{ kind: "walker" }] : [];
     case "ownSide":
       // Never a wasted play: something of yours it would change.
       return SLOTS.some((slot) => {
@@ -566,7 +589,9 @@ function hitMech(
   side: Side,
   slot: SlotIndex,
   damage: number,
-  events: BattleEvent[]
+  events: BattleEvent[],
+  /** The mech that did it, if one did: what a rigged one takes along. */
+  by: { side: Side; slot: SlotIndex } | null = null
 ): boolean {
   const mech = state.sides[side].board[slot];
   if (!mech) return false;
@@ -578,8 +603,9 @@ function hitMech(
     events.push({ type: "hit", side, slot, damage: 0, hull: mech.hull });
     return false;
   }
-  // Dug In (Brass): a front-row mech takes a little less.
-  const dealt = hitDamage(state.sides[side].faction, slot, damage);
+  // A Ranging Shot adds, Dug In (Brass, the front row) takes a little off.
+  const dealt = landedDamage(state.sides[side].faction, slot, mech, damage);
+  delete mech.marked;
   // A Decoy is a hologram: any hit pops it.
   mech.hull = UNITS[mech.unit].pattern ? mech.hull - dealt : 0;
   events.push({
@@ -589,13 +615,24 @@ function hitMech(
     damage: dealt,
     hull: Math.max(0, mech.hull),
   });
-  if (mech.hull > 0) return false;
+  if (mech.hull > 0) {
+    if (UNITS[mech.unit].holdsGrudge && dealt > 0) mech.atk += 1;
+    return false;
+  }
   state.sides[side].board[slot] = null;
   state.sides[side].lost += 1;
   // A wreck of the other side's on your own turn counts for a Scavenger.
   const active = state.sides[state.active];
   if (side !== state.active) active.kills = (active.kills ?? 0) + 1;
   events.push({ type: "destroy", side, slot, unit: mech.unit });
+  if (mech.rigged) {
+    events.push({ type: "rigBlast", side, slot });
+    if (by && state.sides[by.side].board[by.slot]) {
+      hitMech(state, by.side, by.slot, COMBO_RULES.rigDamage, events);
+    } else {
+      damageWalker(state, otherSide(side), COMBO_RULES.rigDamage, events);
+    }
+  }
   return true;
 }
 
@@ -658,7 +695,26 @@ function resolveAttack(
   const foe = otherSide(side);
   const attacker = state.sides[side].board[action.from] as Mech;
   const def = UNITS[attacker.unit];
-  const damageNow = shotDamage(state.sides[side], attacker);
+  // A Tripwire across this lane goes off before the shot does.
+  const { wires } = state.sides[foe];
+  const firesFrom = laneOf(action.from);
+  if (wires?.includes(firesFrom)) {
+    state.sides[foe].wires = wires.filter((lane) => lane !== firesFrom);
+    if (wires.length === 1) delete state.sides[foe].wires;
+    events.push({
+      type: "tripwire",
+      side: foe,
+      lane: firesFrom,
+      slot: action.from,
+    });
+    const { wireDamage } = COMBO_RULES;
+    if (hitMech(state, side, action.from, wireDamage, events)) return;
+  }
+  const target =
+    action.target.kind === "mech"
+      ? state.sides[foe].board[action.target.slot]
+      : null;
+  const damageNow = shotDamage(state, side, attacker, target);
   // Every shot counts for a Chain Gun, one spent on a bump too.
   state.sides[side].shots = (state.sides[side].shots ?? 0) + 1;
   // Bumped into an unseen Stalker: it shows itself and the shot is spent
@@ -667,6 +723,7 @@ function resolveAttack(
   if (blocked.length > 0) {
     attacker.hasAttacked = true;
     attacker.boost = 0;
+    delete attacker.charge;
     events.push({
       type: "blocked",
       side,
@@ -683,6 +740,8 @@ function resolveAttack(
     damageNow + (action.target.kind === "walker" ? def.bombardBonus : 0);
   attacker.boost = 0;
   attacker.hasAttacked = true;
+  // A Sleeper is awake, and starts over.
+  delete attacker.charge;
   // A Stalker fires from the shadows: firing doesn't give it away.
   if (!def.stealth) reveal(side, action.from, attacker, events);
   events.push({
@@ -697,12 +756,17 @@ function resolveAttack(
     return;
   }
   const to = action.target.slot;
-  const destroyed = hitMech(state, foe, to, damage, events);
+  const destroyed = hitMech(state, foe, to, damage, events, {
+    side,
+    slot: action.from,
+  });
   // A Ripsaw that brings one down is ready for the next.
-  if (destroyed && def.rampages) {
+  if (destroyed && def.rampages && state.sides[side].board[action.from]) {
     attacker.hasAttacked = false;
     events.push({ type: "rearm", side, slot: action.from });
   }
+  // What it destroyed was rigged, and took it along.
+  if (!state.sides[side].board[action.from]) return;
   // Drones aren't the bay: nothing can shoot back at them.
   if (destroyed || def.pattern?.remote) return;
   const defender = state.sides[foe].board[to] as Mech;
@@ -713,16 +777,17 @@ function resolveAttack(
     laneOf(to),
     answerBoard(state.sides[side].board, action.from)
   ).includes(action.from);
+  const answer = attackNow(state, foe, defender);
   if (!canAnswer || defender.atk <= 0) return;
   events.push({
     type: "returnFire",
     side: foe,
     from: to,
     to: action.from,
-    damage: defender.atk,
+    damage: answer,
   });
   // Being hit reveals the attacker, a Stalker too.
-  hitMech(state, side, action.from, defender.atk, events);
+  hitMech(state, side, action.from, answer, events, { side: foe, slot: to });
 }
 
 /**
@@ -835,6 +900,45 @@ function playOrder(
     case "orbitalLance": {
       if (target.kind !== "mech") return;
       hitMech(state, foe, target.slot, ORDER_RULES.orbitalDamage, events);
+      return;
+    }
+    case "rangingShot": {
+      if (target.kind !== "mech") return;
+      const mech = theirs[target.slot];
+      // Gone as our next turn ends.
+      if (mech) mech.marked = 2;
+      return;
+    }
+    case "rigged": {
+      if (target.kind !== "mech") return;
+      const mech = me.board[target.slot];
+      if (mech) mech.rigged = true;
+      return;
+    }
+    case "turncoat": {
+      if (target.kind !== "mech") return;
+      const from = target.slot;
+      const mech = theirs[from];
+      if (!mech) return;
+      const mate = isFront(from) ? backOf(laneOf(from)) : frontOf(laneOf(from));
+      const to = theirs[mate] ? mate : "walker";
+      const damage = attackNow(state, foe, mech);
+      events.push({ type: "turncoat", side: foe, from, to, damage });
+      if (to === "walker") damageWalker(state, foe, damage, events);
+      else hitMech(state, foe, to, damage, events, { side: foe, slot: from });
+      return;
+    }
+    case "tripwire": {
+      if (target.kind !== "lane") return;
+      me.wires = [...(me.wires ?? []), target.lane];
+      return;
+    }
+    case "rerun": {
+      const last = lastOrder(me.discard);
+      if (!last) return;
+      me.discard = me.discard.filter((c) => c.uid !== last.uid);
+      me.hand.push(last);
+      events.push({ type: "recover", side, card: { ...last } });
       return;
     }
     case "getaway": {
@@ -1035,7 +1139,13 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
         target: { kind: "mech", slot: action.slot },
         damage,
       });
-      hitMech(next, otherSide(side), action.slot, damage, events);
+      const foe = otherSide(side);
+      hitMech(next, foe, action.slot, damage, events);
+      // Fire Control: what the gun hit is lit up for the rest of the turn.
+      const struck = next.sides[foe].board[action.slot];
+      if (struck && me.board.some((m) => m && UNITS[m.unit].lights)) {
+        struck.lit = true;
+      }
       break;
     }
     case "order":
@@ -1053,6 +1163,12 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
           mech.jammed = false;
           mech.boost = 0;
         }
+      }
+      for (const mech of next.sides[foe].board) {
+        if (!mech) continue;
+        delete mech.lit;
+        if (mech.marked) mech.marked -= 1;
+        if (!mech.marked) delete mech.marked;
       }
       delete me.allEyes;
       delete me.shots;

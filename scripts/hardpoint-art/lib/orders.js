@@ -72,6 +72,260 @@ function bolt(add, a, b, mat, r, rnd, sway = 0.5) {
 }
 
 export const ORDER_SCENE = {
+  /** Ranging Shot: one shell down, and the sight closing on what it found. */
+  rangingShot({ add, m, hot, neon, n, unit, rnd }) {
+    const u = unit("brawler", true);
+    u.scale.setScalar(0.85);
+    [2.6, 3.7].forEach((r, i) =>
+      add(
+        new THREE.TorusGeometry(r, i ? 0.05 : 0.09, 10, 120),
+        i ? neon : hot,
+        [0, 3.0, 2.6]
+      )
+    );
+    for (let i = 0; i < 4; i++) {
+      const a = (i * P) / 2;
+      add(
+        new THREE.BoxGeometry(0.1, 1.9, 0.06),
+        hot,
+        [Math.sin(a) * 3.1, 3.0 + Math.cos(a) * 3.1, 2.6],
+        [0, 0, -a]
+      );
+    }
+    for (let i = 0; i < 48; i++) {
+      const a = (i * P) / 24;
+      add(
+        new THREE.BoxGeometry(0.03, i % 4 ? 0.16 : 0.34, 0.03),
+        neon,
+        [Math.sin(a) * 3.95, 3.0 + Math.cos(a) * 3.95, 2.6],
+        [0, 0, -a]
+      );
+    }
+    for (let i = 0; i < 40; i++) {
+      const a = rnd() * 6.3;
+      const r = 1 + rnd() * 2.4;
+      add(
+        new THREE.BoxGeometry(0.07, 0.07, 0.4 + rnd() * 0.7),
+        i % 3 ? neon : hot,
+        [Math.cos(a) * r, rnd() * 1.6, Math.sin(a) * r],
+        [-0.9, -a, 0]
+      );
+    }
+    add(
+      new THREE.CylinderGeometry(0.14, 0.5, 9, 24, 1, true),
+      glow(n, 0.35, { map: fade(0) }),
+      [-2.2, 4.8, -1.4],
+      [0, 0, 0.5]
+    );
+  },
+  /** Rigged: charges strapped to a mech that looks like any other. */
+  rigged({ add, m, hot, neon, n, unit, rnd }) {
+    const u = unit("militia");
+    u.position.set(0, 0, 0);
+    const line = (a, b, r, mat) => {
+      const d = V(...b).sub(V(...a));
+      const k = add(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
+      k.position.copy(V(...a)).addScaledVector(d, 0.5);
+      k.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+    };
+    const at = [
+      [0.1, 3.3, 1.9],
+      [1.45, 3.9, 0.9],
+      [-1.35, 2.6, 1.2],
+      [0.9, 1.6, 1.3],
+    ];
+    at.forEach(([x, y, z], i) => {
+      const g = new THREE.Group();
+      const part = (geo, mat, p, rot = [0, 0, 0]) => {
+        const k = new THREE.Mesh(geo, mat);
+        k.position.set(...p);
+        k.rotation.set(...rot);
+        g.add(k);
+      };
+      [-0.3, 0, 0.3].forEach((dx) =>
+        part(new THREE.CylinderGeometry(0.17, 0.17, 1.1, 20), m.plate2, [
+          dx,
+          0,
+          0,
+        ])
+      );
+      part(new THREE.BoxGeometry(1.05, 0.2, 0.42), m.armour, [0, 0.25, 0]);
+      part(new THREE.BoxGeometry(1.05, 0.12, 0.42), m.armour, [0, -0.3, 0]);
+      part(new THREE.BoxGeometry(0.5, 0.36, 0.12), m.frame, [0, 0, 0.22]);
+      part(new THREE.SphereGeometry(0.13, 20, 16), hot, [0, 0.02, 0.31]);
+      g.position.set(x, y, z);
+      g.rotation.set(0.1, x * 0.35, (i - 1.5) * 0.22);
+      add.group(g);
+      add(new THREE.SphereGeometry(0.62, 24, 18), glow(n, 0.1), [
+        x,
+        y,
+        z + 0.2,
+      ]);
+    });
+    at.slice(1).forEach((p) =>
+      bolt(add, V(...at[0]), V(...p), neon, 0.035, rnd, 0.5)
+    );
+    line([0.1, 3.9, 1.9], [0.5, 6.6, 0.4], 0.03, m.chrome);
+    add(new THREE.SphereGeometry(0.1, 16, 12), hot, [0.5, 6.65, 0.4]);
+    [1.6, 2.6].forEach((r, i) =>
+      add(
+        new THREE.TorusGeometry(r, 0.03, 8, 100),
+        i ? neon : hot,
+        [0, 0.06, 0],
+        [P / 2, 0, 0]
+      )
+    );
+  },
+  /** Turncoat: a puppet on strings of light, its gun swung the wrong way. */
+  turncoat({ add, m, hot, neon, n, unit, rnd }) {
+    const u = unit("brawler", true);
+    u.scale.setScalar(0.92);
+    u.rotation.y += 0.35;
+    const hand = V(0, 9.6, 0.6);
+    const bar = (rot) =>
+      add(
+        new THREE.BoxGeometry(5.2, 0.2, 0.28),
+        m.armour,
+        [0, 9.4, 0.6],
+        [0, rot, 0]
+      );
+    bar(0.35);
+    bar(0.35 + P / 2);
+    add(new THREE.SphereGeometry(0.3, 24, 18), hot, [0, 9.6, 0.6]);
+    [
+      [2.4, 4.6, -0.4],
+      [-2.4, 4.6, 0.9],
+      [0.6, 5.6, 2.2],
+      [-0.5, 5.4, -1.2],
+      [1.6, 3.2, 2.2],
+      [-1.9, 2.9, 2.0],
+    ].forEach((p, i) => {
+      const top = hand
+        .clone()
+        .add(
+          V(
+            Math.cos(i * 1.57 + 0.35) * 2.4,
+            -0.2,
+            -Math.sin(i * 1.57 + 0.35) * 2.4
+          )
+        );
+      bolt(add, top, V(...p), i % 2 ? neon : hot, 0.03, rnd, 0.12);
+      add(new THREE.SphereGeometry(0.12, 16, 12), hot, p);
+    });
+    add(
+      new THREE.ConeGeometry(3.4, 9.4, 48, 1, true),
+      glow(n, 0.16, { map: fade(1) }),
+      [0, 4.7, 0.4]
+    );
+    [2.4, 3.3].forEach((r) =>
+      add(
+        new THREE.TorusGeometry(r, 0.035, 8, 100),
+        neon,
+        [0, 0.06, 0],
+        [P / 2, 0, 0]
+      )
+    );
+  },
+  /** Tripwire: two posts, one line of light, and a boot about to find it. */
+  tripwire({ add, m, hot, neon, n, unit, rnd }) {
+    const u = unit("scout", true);
+    u.position.set(0, 0, -2.4);
+    u.scale.setScalar(0.95);
+    pair((s) => {
+      const x = s * 3.3;
+      add(new THREE.CylinderGeometry(0.34, 0.6, 0.5, 6), m.armour, [
+        x,
+        0.25,
+        1.6,
+      ]);
+      add(new THREE.CylinderGeometry(0.2, 0.28, 2.6, 6), m.plate2, [
+        x,
+        1.6,
+        1.6,
+      ]);
+      add(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 6), m.armour, [
+        x,
+        3.0,
+        1.6,
+      ]);
+      add(new THREE.SphereGeometry(0.2, 24, 18), hot, [x, 3.4, 1.6]);
+      [1.1, 1.7, 2.3].forEach((y) =>
+        add(
+          new THREE.TorusGeometry(0.3, 0.035, 8, 40),
+          neon,
+          [x, y, 1.6],
+          [P / 2, 0, 0]
+        )
+      );
+    });
+    [1.1, 1.7, 2.3].forEach((y, i) => {
+      add(new THREE.BoxGeometry(6.4, 0.05, 0.05), i === 1 ? hot : neon, [
+        0,
+        y,
+        1.6,
+      ]);
+      add(new THREE.PlaneGeometry(6.4, 0.7), glow(n, i === 1 ? 0.14 : 0.07), [
+        0,
+        y,
+        1.6,
+      ]);
+    });
+    for (let i = 0; i < 22; i++)
+      add(
+        new THREE.BoxGeometry(0.04, 0.04, 0.5 + rnd() * 0.8),
+        i % 3 ? neon : hot,
+        [(rnd() - 0.5) * 1.6, 1.7 + (rnd() - 0.5) * 1.4, 1.6 + rnd() * 1.2],
+        [(rnd() - 0.5) * 2, (rnd() - 0.5) * 2, 0]
+      );
+    add(new THREE.BoxGeometry(7.4, 0.02, 1.2), glow(n, 0.14), [0, 0.04, 1.6]);
+  },
+  /** Rerun: the same order card, three times over, down a line of light. */
+  rerun({ add, m, hot, neon, n }) {
+    [0, 1, 2].forEach((i) => {
+      const g = new THREE.Group();
+      const part = (geo, mat, p = [0, 0, 0], rot = [0, 0, 0]) => {
+        const k = new THREE.Mesh(geo, mat);
+        k.position.set(...p);
+        k.rotation.set(...rot);
+        g.add(k);
+      };
+      part(new THREE.BoxGeometry(3.3, 4.6, 0.22), m.armour);
+      part(new THREE.BoxGeometry(2.8, 4.1, 0.08), m.plate2, [0, 0, 0.12]);
+      pair((s) => {
+        part(new THREE.BoxGeometry(0.06, 4.5, 0.06), neon, [s * 1.6, 0, 0.14]);
+        part(new THREE.BoxGeometry(3.2, 0.06, 0.06), neon, [0, s * 2.25, 0.14]);
+      });
+      // a loop with an arrow's head
+      part(
+        new THREE.TorusGeometry(0.85, 0.11, 12, 80, 5.1),
+        i === 2 ? hot : neon,
+        [0, 0.1, 0.22],
+        [0, 0, 0.9]
+      );
+      part(
+        new THREE.ConeGeometry(0.34, 0.62, 3),
+        i === 2 ? hot : neon,
+        [0.62, 0.78, 0.22],
+        [0, 0, -2.3]
+      );
+      g.position.set(-1.9 + i * 1.5, 2.9 + i * 0.35, -2.4 + i * 2.2);
+      g.rotation.set(-0.08, 0.25, 0.1 - i * 0.07);
+      add.group(g);
+    });
+    [2.2, 3.4, 4.8].forEach((r, i) =>
+      add(
+        new THREE.TorusGeometry(r, 0.03, 8, 120),
+        i ? neon : hot,
+        [0, 0.06, 0],
+        [P / 2, 0, 0]
+      )
+    );
+    add(
+      new THREE.CylinderGeometry(0.5, 2.6, 9, 48, 1, true),
+      glow(n, 0.14, { map: fade(0) }),
+      [0, 4.5, -0.6]
+    );
+  },
   scan({ add, neon, hot, n, env, unit }) {
     const u = unit("stalker");
     u.scale.setScalar(0.8);
