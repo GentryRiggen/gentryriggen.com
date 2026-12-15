@@ -787,6 +787,7 @@ describe("the way back to Ships (1.63)", () => {
     expect(back).toHaveTextContent("Ships");
     fireEvent.click(back);
     expect(onShips).toHaveBeenCalledTimes(1);
+    expect(onShips).toHaveBeenCalledWith(false);
   });
 
   it("names her in the heading, and focuses it when opened from Ships", () => {
@@ -824,6 +825,55 @@ describe("the way back to Ships (1.63)", () => {
       "aria-checked",
       "true"
     );
+  });
+
+  it("puts focus in the Ship crash tray, names it, and gives it back when it closes (1.63.1)", () => {
+    render(
+      <TitleScreen
+        ship="titanic"
+        wreck="olympic"
+        onWreck={() => {}}
+        rammer="fitzgerald"
+        onRammer={() => {}}
+        trayOpen
+        focusName
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    expect(
+      screen.getByRole("dialog", {
+        name: "Ship crash: pick a ship to bump into the Titanic",
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveFocus();
+    // Escape-free close: the wreck button toggles it shut.
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    expect(screen.queryByTestId("shipwreck-wreck-tray")).toBeNull();
+    expect(screen.getByTestId("shipwreck-wreck-button")).toHaveFocus();
+  });
+
+  it("goes back to Ships in one tap with the Ship crash tray open (1.63.1)", () => {
+    const onShips = jest.fn();
+    render(
+      <TitleScreen
+        ship="titanic"
+        wreck="olympic"
+        onWreck={() => {}}
+        rammer="fitzgerald"
+        onRammer={() => {}}
+        trayOpen
+        onShips={onShips}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    const back = screen.getByTestId("shipwreck-ships-open");
+    // Above the tray's tap-to-close backdrop (z-10).
+    expect(back.className).toContain("z-20");
+    fireEvent.click(back);
+    expect(onShips).toHaveBeenCalledWith(true);
   });
 
   it("keeps the ships and the other ways to play off her step", () => {

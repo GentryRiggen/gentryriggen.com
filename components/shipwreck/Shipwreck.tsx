@@ -416,6 +416,11 @@ export default function Shipwreck() {
   const playingShip = useStore(playback, (s) => s.ship);
   // Movie mode: the HUD tucked away, the movie's bars and cards instead.
   const movie = useStore(playback, (s) => s.movie);
+  // Ships covers the scene (1.63.1): once her opening moment is worked out
+  // (`done`), the scene draws only when something changes, to save the
+  // battery. Her step, a run and every other screen draw every frame.
+  const previewDone = useStore(playback, (s) => s.done);
+  const shipsPaused = isGame && screen === "title" && !shipOpen && previewDone;
   const showEnd =
     screen === "night" && run !== null && atEnd && !endDismissed && !diving;
 
@@ -1250,7 +1255,12 @@ export default function Shipwreck() {
         // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
         <div className="absolute inset-0" data-testid="shipwreck-stage">
           <ShipwreckErrorBoundary>
-            <NightScene store={playback} runtime={runtime} photo={photoPort} />
+            <NightScene
+              store={playback}
+              runtime={runtime}
+              photo={photoPort}
+              paused={shipsPaused}
+            />
           </ShipwreckErrorBoundary>
           {/* The movie camera's dip to black at a cut (title too), under
               every bit of UI. */}
@@ -1312,8 +1322,12 @@ export default function Shipwreck() {
       {screen === "title" && shipOpen && (
         <TitleScreen
           ship={ship}
-          onShips={() => {
-            setHomeFocus(`shipwreck-ship-${ship}`);
+          onShips={(fromCrash) => {
+            // Back on the Ship crash tile if its tray is still open, else
+            // on her card.
+            setHomeFocus(
+              fromCrash ? "shipwreck-crash-open" : `shipwreck-ship-${ship}`
+            );
             setShipEntry({ focus: false, tray: false });
             setShipOpen(false);
           }}
