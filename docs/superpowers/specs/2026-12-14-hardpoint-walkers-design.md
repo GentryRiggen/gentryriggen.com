@@ -1,6 +1,8 @@
 # Hardpoint: Walkers you can see, know and dress up
 
-Status: draft, waiting for Gentry's approval.
+Status: approved with the new look (`2026-12-14-hardpoint-blacklight-design.md`),
+which replaces this document's art: one pilot a side boards by grapple line, not a
+crew, and release numbers move up by one.
 
 ## Why
 
