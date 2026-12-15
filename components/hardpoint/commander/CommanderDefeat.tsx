@@ -15,6 +15,7 @@ import TopExit from "../menu/TopExit";
 import {
   AMBER_BUTTON,
   DISPLAY,
+  GHOST_BUTTON,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -27,6 +28,8 @@ interface CommanderDefeatProps {
   /** What the button after the stamp says (Back to battles, See your rank). */
   doneLabel: string;
   onDone: () => void;
+  /** Fight them again (Practice). */
+  onAgain?: () => void;
   /** Your best chain of the battle, if you made one (0.26.0). */
   bestChain?: BestChainProps["best"];
 }
@@ -49,6 +52,7 @@ export default function CommanderDefeat({
   rounds,
   doneLabel,
   onDone,
+  onAgain,
   bestChain = null,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
@@ -161,6 +165,22 @@ export default function CommanderDefeat({
         >
           {doneLabel}
         </button>
+        {onAgain && (
+          <button
+            type="button"
+            data-testid="hp-end-again"
+            tabIndex={isStamped ? 0 : -1}
+            onClick={(event) => {
+              event.stopPropagation();
+              onAgain();
+            }}
+            className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 w-full shrink-0 bg-black/60 text-xl hp-big:min-h-14 hp-big:max-w-md hp-big:text-2xl ${
+              isStamped ? "" : "pointer-events-none opacity-0"
+            }`}
+          >
+            Rematch
+          </button>
+        )}
       </div>
     </div>
   );

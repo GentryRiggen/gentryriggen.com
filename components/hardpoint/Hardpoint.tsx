@@ -690,10 +690,10 @@ export default function Hardpoint() {
 
   /**
    * The title's Play (0.24.0): a new player finds their Walker (0.29.0),
-   * becomes Brass Legion and goes into the next drill. Once training is over it starts the next
-   * ranked battle with your ready deck (entrance first), until there is a
-   * deck to choose (Decks, or a second faction): from then on it opens the
-   * rank screen, which holds the choice.
+   * becomes Brass Legion and goes into the next drill. Once training is
+   * over it goes straight to the next ranked matchup with your ready deck
+   * (0.32.0): two taps and you're fighting. The rank screen, where a deck
+   * is chosen, is a tap on your rank.
    */
   const handlePlay = useCallback(() => {
     const before = currentHardpointSave();
@@ -710,9 +710,8 @@ export default function Hardpoint() {
       startNextDrill();
       return;
     }
-    const earned = earnedUnlocks(current);
     const ready = readyDeck(current, "ranked");
-    if (earned.includes("decks") || earned.includes("factions") || !ready) {
+    if (ready === null) {
       openRanked();
       return;
     }
@@ -798,12 +797,13 @@ export default function Hardpoint() {
     [commit, showPath]
   );
 
-  /** Leaves a drill's title card without fighting. */
-  const handleDrillBack = useCallback(() => {
+  /** Leaves the matchup without fighting: nothing is counted. */
+  const handleEntranceBack = useCallback(() => {
     const current = currentHardpointSave();
-    if (current.match?.mode === "drill") commit({ ...current, match: null });
+    const isPractice = current.match?.mode === "practice";
+    if (current.match) commit({ ...current, match: null });
     setIsEntranceOn(false);
-    setScreen("title");
+    setScreen(isPractice ? "setup" : "title");
   }, [commit]);
 
   const handleSkipTraining = useCallback(() => {
@@ -870,6 +870,14 @@ export default function Hardpoint() {
     },
     [endMatch, finishDrill]
   );
+
+  /** Practice: the result counts, then the same commander again. */
+  const handleRematch = useCallback(() => {
+    const current = currentHardpointSave().match;
+    if (current?.mode !== "practice" || !current.battle.winner) return;
+    endMatch(current.battle.winner === "player");
+    if (!startBattle(current.commander)) setScreen("setup");
+  }, [endMatch, startBattle]);
 
   const handleBattleDone = useCallback(
     (battle: BattleState) => endBattle(battle.winner === "player"),
@@ -1177,8 +1185,13 @@ export default function Hardpoint() {
             }
             onDone={handleBattleDone}
             onAgain={
-              isDrill ? () => startDrill(drillIndex, false, true) : undefined
+              isDrill
+                ? () => startDrill(drillIndex, false, true)
+                : match.mode === "practice"
+                  ? handleRematch
+                  : undefined
             }
+            isRematch={match.mode === "practice"}
             onState={handleBattleState}
             hasTells={!isDrill}
             rival={isDrill ? undefined : save.rivals[match.commander]}
@@ -1209,7 +1222,7 @@ export default function Hardpoint() {
                     introLine(commander, match.battle.seed))
               }
               drillTitle={isDrill ? drillTitle(drillIndex) : undefined}
-              onBack={isDrill ? handleDrillBack : undefined}
+              onBack={handleEntranceBack}
               onDone={() => setIsEntranceOn(false)}
             />
           )}
@@ -1400,6 +1413,7 @@ export default function Hardpoint() {
             unlocks={unlocks}
             onDismissNotice={dismissNotice}
             onPlay={handlePlay}
+            onRank={openRanked}
             onUpgrades={() => openTree(activeFaction(save), "title")}
             onPractice={openSetup}
             onDecks={() => openDecks("title")}

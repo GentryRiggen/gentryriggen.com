@@ -25,6 +25,7 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import Chevron from "./Chevron";
 import FactionName from "./FactionName";
 import { DANGER_BUTTON, HEADING, MUTED, TEXT_BUTTON } from "./look";
 
@@ -54,6 +55,8 @@ interface TitleScreenProps {
   onDismissNotice?: () => void;
   /** The next drill, or ranked once training is over. */
   onPlay: () => void;
+  /** Your rank: the ladder, the next opponent and the deck you bring. */
+  onRank: () => void;
   /** Your faction's tree (with Scrap). */
   onUpgrades: () => void;
   onPractice: () => void;
@@ -141,6 +144,7 @@ export default function TitleScreen({
   unlocks,
   onDismissNotice,
   onPlay,
+  onRank,
   onUpgrades,
   onPractice,
   onDecks,
@@ -200,6 +204,36 @@ export default function TitleScreen({
               : "landscape:self-center"
           } ${isLoaded ? "" : "invisible opacity-0"}`}
         >
+          {!foe && hasRank && (
+            <button
+              type="button"
+              data-testid="hp-rank-open"
+              onClick={onRank}
+              aria-label={`Your rank: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
+              className="flex w-full touch-manipulation items-center gap-3 rounded-[2px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <RankBadge
+                rank={ranked.rank}
+                className="size-16 shrink-0 md:size-20"
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="flex items-center gap-2">
+                  <span className={`${HEADING} text-3xl md:text-4xl`}>
+                    {rankName(ranked.rank)}
+                  </span>
+                  {marks > 0 && <PrestigeMark marks={marks} size="small" />}
+                </span>
+                <span className="flex items-center gap-3">
+                  <StarRow
+                    filled={ranked.stars}
+                    total={starsFor(ranked.rank)}
+                  />
+                  {has("factions") && <FactionName faction={faction} isFull />}
+                </span>
+              </span>
+              <Chevron className="size-5 shrink-0 text-[#98a2b0]" />
+            </button>
+          )}
           {foe ? (
             <button
               type="button"
@@ -228,37 +262,10 @@ export default function TitleScreen({
               data-testid="hp-play"
               onClick={onPlay}
               aria-label={
-                hasRank
-                  ? `Play ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`
-                  : "Play"
+                hasRank ? `Play ranked as ${FACTIONS[faction].name}` : "Play"
               }
               className={HOLDER}
             >
-              {hasRank && (
-                <span className="flex items-center gap-3">
-                  <RankBadge
-                    rank={ranked.rank}
-                    className="size-16 shrink-0 md:size-20"
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span className="flex items-center gap-2">
-                      <span className={`${HEADING} text-3xl md:text-4xl`}>
-                        {rankName(ranked.rank)}
-                      </span>
-                      {marks > 0 && <PrestigeMark marks={marks} size="small" />}
-                    </span>
-                    <span className="flex items-center gap-3">
-                      <StarRow
-                        filled={ranked.stars}
-                        total={starsFor(ranked.rank)}
-                      />
-                      {has("factions") && (
-                        <FactionName faction={faction} isFull />
-                      )}
-                    </span>
-                  </span>
-                </span>
-              )}
               <span className={SLAB}>Play</span>
             </button>
           )}
