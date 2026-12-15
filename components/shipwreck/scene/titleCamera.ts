@@ -61,6 +61,9 @@ function outlineOf(root: Group): readonly Vector3[] {
     }
   });
   const best: (Vector3 | undefined)[] = [];
+  // Her very ends, high and low: her stem is nearest the camera.
+  const tip = (x1 - x0) * 0.004;
+  const ends = all.filter((p) => p.x <= x0 + tip || p.x >= x1 - tip);
   for (const p of all) {
     const at =
       4 *
@@ -78,6 +81,12 @@ function outlineOf(root: Group): readonly Vector3[] {
     take(3, (q) => p.z < q.z);
   }
   const out = best.filter((p): p is Vector3 => p !== undefined);
+  for (const aft of [true, false]) {
+    const end = ends.filter((p) => p.x <= x0 + tip === aft);
+    if (end.length === 0) continue;
+    out.push(end.reduce((a, b) => (b.y > a.y ? b : a)));
+    out.push(end.reduce((a, b) => (b.y < a.y ? b : a)));
+  }
   outlines.set(root, out);
   return out;
 }

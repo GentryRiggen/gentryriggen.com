@@ -1338,6 +1338,12 @@ export default function Shipwreck() {
               photo={photoPort}
               paused={scenePaused}
               onShipDrawn={setDrawn}
+              // Not the What if? editor's: it keeps her story's own shot.
+              isShowcase={
+                screen === "title" ||
+                screen === "stickers" ||
+                screen === "challenges"
+              }
             />
           </ShipwreckErrorBoundary>
           {/* The movie camera's dip to black at a cut (title too), under
@@ -1385,6 +1391,7 @@ export default function Shipwreck() {
             photoCount,
             onPhotos: () => setAlbumOpen(true),
             onLineUp: () => {
+              settleStage();
               setHomeFocus("shipwreck-lineup-open");
               // The line-up takes the stage's place: her model is built
               // again on the way back.

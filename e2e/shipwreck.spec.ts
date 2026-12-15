@@ -918,7 +918,7 @@ test("a phone's All ships opens every ship, and picking one shows her (1.64)", a
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck));
   await page.getByTestId("shipwreck-all-open").click();
-  const all = page.getByRole("dialog", { name: "Ships" });
+  const all = page.getByRole("dialog", { name: "All ships" });
   await expect(all).toBeVisible();
   // A jump goes to the group and changes nothing.
   await page.getByTestId("shipwreck-group-war").click();

@@ -130,12 +130,19 @@ interface CameraRigProps {
   runtime: SceneRuntime;
   /** The ship on the stage (her sea floor and places). */
   spec: ShipSpec;
+  /** The start screen: she fills her stage (`titleFit`). */
+  isShowcase?: boolean;
 }
 
 /** A place's camera stays at least this far above the sea (m). */
 const PIN_SEA_CLEARANCE_M = 2.5;
 
-export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
+export default function CameraRig({
+  store,
+  runtime,
+  spec,
+  isShowcase = false,
+}: CameraRigProps) {
   const { camera, gl } = useThree();
   const SEA_DEPTH = spec.seaDepthM;
   const boxes = hullBoxesFor(spec.id);
@@ -853,11 +860,19 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       standShot(held, s.back, s.pan, 0, u.pos, u.target);
       u.framed = view.framed;
       // The start screen: she is the hero, filling her stage.
-      const hero = p.preview && p.camera === "cinematic" && !under && !handOver;
+      const hero =
+        isShowcase &&
+        p.preview &&
+        p.camera === "cinematic" &&
+        !under &&
+        !handOver;
+      if (!hero) s.title.model = null;
       if (hero) {
         const wall = state.clock.elapsedTime;
         const fit = s.title;
         const model = runtime.whole;
+        const atX = model ? model.whole.position.x : 0;
+        const atZ = model ? model.whole.position.z : 0;
         const fresh =
           snap || cut || fit.aspect !== cam.aspect || fit.model !== model;
         if (fresh || wall - fit.at >= FIT_EVERY_S || wall < fit.at) {
@@ -870,6 +885,11 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
             cam.fov,
             fit.goal
           );
+          // Kept from where she is: she sails on under way.
+          fit.goal.pos[0] -= atX;
+          fit.goal.pos[2] -= atZ;
+          fit.goal.target[0] -= atX;
+          fit.goal.target[2] -= atZ;
           fit.at = wall;
           fit.aspect = cam.aspect;
           fit.model = model;
@@ -880,8 +900,9 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
           for (let i = 0; i < 3; i += 1) {
             fit.pos[i] += (fit.goal.pos[i] - fit.pos[i]) * k;
             fit.target[i] += (fit.goal.target[i] - fit.target[i]) * k;
-            u.pos[i] = fit.pos[i];
-            u.target[i] = fit.target[i];
+            const at = i === 0 ? atX : i === 2 ? atZ : 0;
+            u.pos[i] = fit.pos[i] + at;
+            u.target[i] = fit.target[i] + at;
           }
       }
       let shown: View = u;

@@ -132,6 +132,8 @@ interface NightSceneProps {
   /** This ship's own model has been drawn (the start screen's picture of
    *  her can go): once for each model built. */
   onShipDrawn?: (ship: ShipId) => void;
+  /** The start screen's stage: the camera keeps her filling it. */
+  isShowcase?: boolean;
 }
 
 export default function NightScene({
@@ -141,6 +143,7 @@ export default function NightScene({
   photo,
   paused = false,
   onShipDrawn,
+  isShowcase = false,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
   const runtime = given ?? own;
@@ -506,7 +509,12 @@ export default function NightScene({
           spec={spec}
           reducedMotion={reducedMotion}
         />
-        <CameraRig store={store} runtime={runtime} spec={spec} />
+        <CameraRig
+          store={store}
+          runtime={runtime}
+          spec={spec}
+          isShowcase={isShowcase}
+        />
         {/* Fixed MSAA: changing it rebuilds the composer (a hitch on a tier step). */}
         <EffectComposer multisampling={4}>
           <Bloom

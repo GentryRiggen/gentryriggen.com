@@ -117,7 +117,9 @@ describe("the ship picker (1.64)", () => {
     const open = screen.getByTestId("shipwreck-all-open");
     expect(open).toHaveAccessibleName(`All ships: see all ${SHIP_IDS.length}`);
     fireEvent.click(open);
-    expect(screen.getByRole("dialog", { name: "Ships" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "All ships" })
+    ).toBeInTheDocument();
     expect(screen.getByTestId("shipwreck-all-close")).toHaveFocus();
     expect(radios()).toHaveLength(SHIP_IDS.length);
     fireEvent.click(card("vasa"));

@@ -147,7 +147,7 @@ export default function ShipPicker({
   const grid = isAllOpen;
   return (
     <section
-      aria-label="Ships"
+      aria-label={isAllOpen ? "All ships" : "Ships"}
       data-testid="shipwreck-picker"
       data-all={isAllOpen || undefined}
       {...(isAllOpen ? { role: "dialog", "aria-modal": true } : {})}
