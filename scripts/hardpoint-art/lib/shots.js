@@ -221,7 +221,7 @@ window.SHOTS = {
   },
 
   /** Your Walker and you, full bleed. */
-  title({ faction, isWide }) {
+  title({ faction, isWide, stage }) {
     const [neon, rim] = LIGHT[faction];
     const [w, h] = isWide ? [1024, 768] : [585, 1266];
     const st = makeStage({
@@ -244,7 +244,8 @@ window.SHOTS = {
           ["#e8eeff", 2, 6, 10, -11, 8, 10],
         ],
         0x12151c
-      )
+      ),
+      stage
     );
     a.rotation.y = 0.3;
     a.position.x = isWide ? -1.5 : -0.2;
@@ -298,7 +299,7 @@ window.SHOTS = {
   },
 
   /** One side of the matchup: the Walker, empty or lit. */
-  stage({ who, isLit }) {
+  stage({ who, isLit, stage }) {
     const yours = who.startsWith("you-") ? who.slice(4) : null;
     const [neon, rim] = yours
       ? LIGHT[yours]
@@ -322,7 +323,9 @@ window.SHOTS = {
       ],
       0x12151c
     );
-    const a = yours ? kit.buildYours(neon, env) : kit.buildRival(who, env);
+    const a = yours
+      ? kit.buildYours(neon, env, stage)
+      : kit.buildRival(who, env);
     a.rotation.y = yours ? 0.36 : -0.36;
     if (!isLit) kit.powerDown(a);
     st.s.add(a);
