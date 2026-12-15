@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.25.0",
+    date: "2026-12-14",
+    title: "The path between battles",
+    highlights: [
+      "After each drill or ranked battle you now land on your path instead of the title: a strip that shows where you are, the battles you've already won and the road ahead",
+      "Your marker slides forward when you win and lights the node it reaches. A loss that costs a star slides it back one. When nothing changes it just gives a small shake",
+      "The next commander you'll face waits just past your marker, with their picture and name",
+      "What opens up as you climb is marked on the path at the rank that opens it: Upgrades, Decks & Practice, Seasons and a new faction. They're dim until you get there and lit once they're yours",
+      "Ranked results are shown on the same screen, above the path: stars won or lost, promotions and Scrap",
+      "Next battle plays on straight away, just like Play on the title. Back takes you to the title",
+      "The start of the game changed again, so if you were already playing, the title asks once more whether you'd like to start over",
+    ],
+  },
+  {
     version: "0.24.1",
     date: "2026-12-14",
     title: "No guide in your face",

@@ -64,6 +64,7 @@ interface HardpointHooks {
   defeatScene: () => void;
   gloatScene: () => void;
   openTree: (faction?: string) => void;
+  openRanked: () => void;
   editDeck: (slot?: number) => void;
 }
 
@@ -254,17 +255,22 @@ test("pick a faction, train, graduate, and win a ranked star", async ({
   await expect(page.getByTestId("hp-graduated")).toBeVisible();
   await expect(page.getByTestId("hp-graduated-scrap")).toContainText("+3");
   await page.getByTestId("hp-graduated-done").click();
-  await expect(page.getByTestId("hp-rank")).toBeVisible();
+  // The path onto the ladder (0.25.0), Ranks' card over it.
+  await expect(page.getByTestId("hp-path")).toHaveAttribute(
+    "data-at",
+    "rank-0"
+  );
+  await page.getByTestId("hp-unlock-done").click();
 
   // A ranked win: a star, kept across a reload.
-  await page.getByTestId("hp-rank-fight").click();
+  await page.getByTestId("hp-path-next").click();
   await page.getByTestId("hp-entrance").click();
   await expect(page.getByTestId("hp-battle")).toBeVisible();
   await page.evaluate(() => (window as unknown as Win).__hardpoint.winBattle());
-  await expect(page.getByTestId("hp-rank-result")).toBeVisible();
+  await expect(page.getByTestId("hp-path")).toBeVisible();
   const after = (await save(page)).career.ladders.brass;
   expect(after.stars).toBeGreaterThan(0);
-  await page.getByTestId("hp-rank-result-done").click();
+  await page.getByTestId("hp-path-back").click();
   await page.reload();
   await expect.poll(() => hasHooks(page)).toBe(true);
   const reloaded = await save(page);
@@ -322,13 +328,16 @@ test("first ranked battle: deploy, fight to the end, Scrap paid", async ({
     timeout: 15_000,
   });
   await page.getByTestId("hp-end-done").click();
-  await expect(page.getByTestId("hp-rank-result")).toBeVisible();
+  await expect(page.getByTestId("hp-path")).toBeVisible();
   await expect(page.getByTestId("hp-scrap-tally")).toContainText("+3 Scrap");
   const after = await save(page);
   expect(after.trees.rattlers.scrap).toBe(3);
   expect(after.career.ladders.rattlers.stars).toBe(1);
   expect(after.match).toBeNull();
-  await page.getByTestId("hp-rank-result-done").click();
+  await page.getByTestId("hp-path-back").click();
+  await page.evaluate(() =>
+    (window as unknown as Win).__hardpoint.openRanked()
+  );
   await expect(page.getByTestId("hp-rank-tree")).toContainText("3");
   expect(errors).toEqual([]);
 });
@@ -570,7 +579,7 @@ test("give up a battle from inside it: a ranked loss, no Scrap; a drill counts n
   await page.getByTestId("hp-help").click();
   await page.getByTestId("hp-give-up").click();
   await page.getByTestId("hp-confirm").click();
-  await expect(page.getByTestId("hp-rank-result")).toBeVisible();
+  await expect(page.getByTestId("hp-path")).toBeVisible();
   await expect(page.getByTestId("hp-scrap-tally")).toHaveAttribute(
     "data-gained",
     "0"
@@ -642,11 +651,11 @@ test.describe("on an iPad in landscape", () => {
     expect(await scrollsSideways(page)).toBe(false);
     await page.getByTestId("hp-end-back").click();
 
-    // The result has Back at the top too, and leads back to Ranked.
-    await expect(page.getByTestId("hp-rank-result-back")).toBeInViewport();
+    // The path has Back at the top too, and leads to the title.
+    await expect(page.getByTestId("hp-path-back")).toBeInViewport();
     expect(await scrollsSideways(page)).toBe(false);
-    await page.getByTestId("hp-rank-result-back").click();
-    await expect(page.getByTestId("hp-rank")).toBeVisible();
+    await page.getByTestId("hp-path-back").click();
+    await expect(page.getByTestId("hp-title")).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
