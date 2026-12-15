@@ -6,29 +6,24 @@ interface PreviewBadgeProps {
 }
 
 /**
- * The preview over a target: "-3", "DESTROYED", "takes 2 back", or what an
- * order does there ("+4", "JAM").
+ * The preview over a target: "-3", "Destroyed", "takes 2 back", or what an
+ * order does there ("+4", "Jam").
  */
 export default function PreviewBadge({ preview }: PreviewBadgeProps) {
+  const isWord = /^[A-Z]/.test(preview.main);
   return (
-    <span className="hp-pop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[4px] bg-[#000000]/70">
+    <span className="hp-pop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-[4px] bg-black/75">
       <span
-        className={`${DISPLAY} text-center leading-none font-bold ${
-          preview.main === "DESTROYED"
-            ? "text-sm text-[#ffd400] sm:text-base"
-            : preview.tone === "heal"
-              ? "text-xl text-[#1dffb0]"
-              : preview.tone === "info"
-                ? "text-xl text-[#dfe6f2]"
-                : "text-xl text-[#ff5c86]"
-        }`}
+        className={`${DISPLAY} text-center leading-[0.85] font-bold ${
+          isWord ? "text-[21px] sm:text-[28px]" : "text-[34px] sm:text-[44px]"
+        } ${preview.tone === "heal" ? "text-[#1dffb0]" : "text-white"}`}
       >
         {preview.main}
       </span>
       {preview.back && (
         <span
-          className={`text-[11px] leading-tight font-bold ${
-            preview.isRisky ? "text-[#ff5c86]" : "text-[#eef2f7]"
+          className={`text-[11px] leading-tight font-semibold sm:text-sm ${
+            preview.isRisky ? "text-[#ff5c86]" : "text-[#98a2b0]"
           }`}
         >
           {preview.back}

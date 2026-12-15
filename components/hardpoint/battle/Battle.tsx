@@ -30,6 +30,7 @@ import {
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
 import { commanderMove } from "@/lib/hardpoint/match";
+import type { PaintId } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
@@ -38,6 +39,7 @@ import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
 import useHardpointLayout from "../useHardpointLayout";
 import WalkerBlast from "../commander/WalkerBlast";
+import { NEON_TEXT, SIDE_NEON } from "../faction/factionStyle";
 import TraitBadge from "../faction/TraitBadge";
 import TraitPanel from "../faction/TraitPanel";
 import { colourClass } from "../tree/looks";
@@ -46,6 +48,8 @@ import PrestigeMark from "../seasons/PrestigeMark";
 import {
   AMBER_BUTTON,
   DISPLAY,
+  GHOST_BUTTON,
+  PANEL,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -69,6 +73,7 @@ import {
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
+import { PaintProvider, wornPaint } from "./PaintContext";
 import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
@@ -114,6 +119,11 @@ interface BattleProps {
    * `colours`' paint and trim when left out.
    */
   look?: string;
+  /**
+   * The paint your mechs wear (0.26.0), prestige paints included;
+   * `colours`' paint when left out. Painted art is a picture of its own.
+   */
+  paint?: PaintId | null;
   /** Your faction's prestige marks (0.21.0), on your Walker. */
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
@@ -212,11 +222,11 @@ function infoLine(
     const canStep = options.some((t) => t.action.type === "move");
     const stats = `${name} (${statLine(mech.atk, mech.hull)})`;
     if (canHit && canStep) {
-      return `${stats}: tap an enemy it can reach, or MOVE to step one slot.`;
+      return `${stats}: tap an enemy it can reach, or Move to step one slot.`;
     }
     if (canHit) return `${stats}: tap an enemy it can reach.`;
     if (canStep) {
-      return `${stats}: tap MOVE to step one slot. Nothing to fire at from here.`;
+      return `${stats}: tap Move to step one slot. Nothing to fire at from here.`;
     }
     return `${name}: nothing in reach.`;
   }
@@ -287,29 +297,27 @@ function slideFrom(a: Point | null, b: Point | null): SlideFrom | null {
   return dy < 0 ? "above" : "below";
 }
 
-/** Line colours: yours amber, theirs red; return shots thinner. */
+/**
+ * A shot's light: a white core in its side's neon (`--hp-neon`, set on each
+ * line's group).
+ */
 const LINE_TONE = {
-  player: {
-    glow: "stroke-[#ffd400]/50",
-    core: "stroke-[#fff7d6]",
-    end: "fill-[#ffd400]/60",
-  },
-  enemy: {
-    glow: "stroke-[#ff1f5a]/50",
-    core: "stroke-[#fecaca]",
-    end: "fill-[#ff1f5a]/60",
-  },
+  glow: "stroke-[var(--hp-neon,#ffd400)]",
+  core: "stroke-white",
+  end: "fill-white",
 } as const;
 
 interface AttackLineProps {
   line: FxLine;
+  /** The class that sets its side's neon. */
+  neon: string;
 }
 
 /**
  * One shot across the board, from the shooter to what it hit. A Walker gun
- * is a thin sky-blue tracer; enemy shots and guns linger a little longer.
+ * is a thin dashed tracer; enemy shots and guns linger a little longer.
  */
-function AttackLine({ line: l }: AttackLineProps) {
+function AttackLine({ line: l, neon }: AttackLineProps) {
   const midX = (l.x1 + l.x2) / 2;
   const midY = (l.y1 + l.y2) / 2;
   const label = l.label && (
@@ -317,14 +325,14 @@ function AttackLine({ line: l }: AttackLineProps) {
       x={midX}
       y={midY - 8}
       textAnchor="middle"
-      className={`hp-label ${DISPLAY} fill-[#e0f2fe] stroke-[#000000] text-[11px] font-bold [paint-order:stroke] [stroke-width:4px]`}
+      className={`hp-label ${DISPLAY} fill-white stroke-black text-[17px] font-semibold [paint-order:stroke] [stroke-width:5px]`}
     >
       {l.label}
     </text>
   );
   if (l.kind === "gun") {
     return (
-      <g>
+      <g className={neon}>
         <line
           x1={l.x1}
           y1={l.y1}
@@ -332,21 +340,16 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={2}
           strokeLinecap="round"
-          className="hp-tracer stroke-[#dfe6f2]"
+          className="hp-tracer stroke-white"
         />
-        <circle
-          cx={l.x2}
-          cy={l.y2}
-          r={6}
-          className="hp-label fill-[#dfe6f2]/70"
-        />
+        <circle cx={l.x2} cy={l.y2} r={3} className="hp-label fill-white" />
         {label}
       </g>
     );
   }
   if (l.kind === "scan") {
     return (
-      <g>
+      <g className={neon}>
         <line
           x1={l.x1}
           y1={l.y1}
@@ -354,7 +357,7 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={16}
           strokeLinecap="round"
-          className="hp-scan stroke-[#dfe6f2]/25"
+          className="hp-scan stroke-white/15"
         />
         <line
           x1={l.x1}
@@ -363,20 +366,20 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={2}
           strokeLinecap="round"
-          className="hp-tracer stroke-[#dfe6f2]"
+          className="hp-tracer stroke-white"
         />
         {label}
       </g>
     );
   }
-  const tone = LINE_TONE[l.isEnemy ? "enemy" : "player"];
+  const tone = LINE_TONE;
   if (l.kind === "drones") {
     // Three dotted paths fanning out and back in: a small swarm.
     const dx = l.x2 - l.x1;
     const dy = l.y2 - l.y1;
     const length = Math.hypot(dx, dy) || 1;
     return (
-      <g>
+      <g className={neon}>
         {[-24, 0, 24].map((offset) => {
           const cx = midX + (-dy / length) * offset;
           const cy = midY + (dx / length) * offset;
@@ -385,13 +388,13 @@ function AttackLine({ line: l }: AttackLineProps) {
               key={offset}
               d={`M${l.x1} ${l.y1} Q${cx} ${cy} ${l.x2} ${l.y2}`}
               fill="none"
-              strokeWidth={4}
+              strokeWidth={2.5}
               strokeLinecap="round"
               className={`hp-drones ${tone.core}`}
             />
           );
         })}
-        <circle cx={l.x2} cy={l.y2} r={8} className={`hp-label ${tone.end}`} />
+        <circle cx={l.x2} cy={l.y2} r={4} className={`hp-label ${tone.end}`} />
         {label}
       </g>
     );
@@ -399,29 +402,31 @@ function AttackLine({ line: l }: AttackLineProps) {
   const isReturn = l.kind === "returnFire";
   const animation = l.isEnemy ? "hp-line-slow" : "hp-line";
   return (
-    <g>
+    <g className={neon}>
+      <g className="opacity-60">
+        <line
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          strokeWidth={isReturn ? 4 : 7}
+          strokeLinecap="round"
+          className={`${animation} ${tone.glow}`}
+        />
+      </g>
       <line
         x1={l.x1}
         y1={l.y1}
         x2={l.x2}
         y2={l.y2}
-        strokeWidth={isReturn ? 4 : 6}
-        strokeLinecap="round"
-        className={`${animation} ${tone.glow}`}
-      />
-      <line
-        x1={l.x1}
-        y1={l.y1}
-        x2={l.x2}
-        y2={l.y2}
-        strokeWidth={isReturn ? 1.5 : 2.5}
+        strokeWidth={isReturn ? 1 : 2}
         strokeLinecap="round"
         className={`${animation} ${tone.core}`}
       />
       <circle
         cx={l.x2}
         cy={l.y2}
-        r={isReturn ? 6 : 9}
+        r={isReturn ? 3 : 4.5}
         className={`${animation} ${tone.end}`}
       />
       {label}
@@ -444,6 +449,7 @@ export default function Battle({
   forcedLine = null,
   colours = null,
   look,
+  paint,
   marks = 0,
   onAgain,
 }: BattleProps) {
@@ -602,13 +608,13 @@ export default function Battle({
             const label = isGun
               ? "Walker gun"
               : isDrones
-                ? "DRONES"
+                ? "Drones"
                 : e.side === "enemy" && isUnseen
-                  ? "UNSEEN"
+                  ? "Unseen"
                   : isOwnUnseen
-                    ? "UNSEEN"
+                    ? "Unseen"
                     : isAcross
-                      ? "ANY LANE"
+                      ? "Any lane"
                       : null;
             const l = line(
               from,
@@ -628,7 +634,7 @@ export default function Battle({
               placeKey(foe, backOf(e.lane)),
               e.side === "enemy",
               "scan",
-              e.kind === "lane" ? "SPOTTED" : "PING"
+              e.kind === "lane" ? "Spotted" : "Ping"
             );
             if (l) addedLines.push(l);
             for (const slot of [frontOf(e.lane), backOf(e.lane)]) {
@@ -657,7 +663,7 @@ export default function Battle({
                 placeKey(foe, backOf(e.target.lane)),
                 e.side === "enemy",
                 "scan",
-                "SCAN"
+                "Scan"
               );
               if (l) addedLines.push(l);
             }
@@ -1027,6 +1033,12 @@ export default function Battle({
     battle.sides[side].faction ??
     (side === "enemy" ? (commander?.faction ?? null) : null);
 
+  /** Sets a side's neon for everything inside (yours is also the page's). */
+  const neonOf = (side: Side): string => {
+    const faction = lookOf(side);
+    return faction ? SIDE_NEON[faction] : "";
+  };
+
   /** A side's trait badge and, while it is open, its panel. */
   const traitFor = (side: Side) => {
     const faction = battle.sides[side].faction;
@@ -1039,6 +1051,7 @@ export default function Battle({
           isOpen={isOpen}
           onTap={() => handleTrait(side)}
           testId={`hp-trait-${side}`}
+          isBig={isRoomy}
         />
       ),
       panel: isOpen ? (
@@ -1068,6 +1081,7 @@ export default function Battle({
 
   /** Your paint and trim: set on your half of the board and your hand. */
   const ownColours = look ?? colourClass(colours);
+  const ownPaint = paint === undefined ? wornPaint(colours) : paint;
 
   /** Room between slots: a little more on a tablet. */
   const rowGap = isRoomy ? "gap-3" : "gap-2";
@@ -1136,30 +1150,32 @@ export default function Battle({
       isLaneTarget(targets.get(placeKey(side, slot)))
     );
     return (
-      <div
-        data-testid={`hp-half-${side}`}
-        className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${side === "player" ? ownColours : ""}`}
-      >
-        {renderRow(side, rows[0])}
-        {renderRow(side, rows[1])}
-        {lanes.some(Boolean) && (
-          <div
-            aria-hidden="true"
-            data-testid={`hp-lanes-${side}`}
-            className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
-          >
-            {lanes.map((isOn, lane) => (
-              <span
-                key={lane}
-                data-testid={
-                  isOn ? `hp-lane-target-${side}-${lane}` : undefined
-                }
-                className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      <PaintProvider value={side === "player" ? ownPaint : null}>
+        <div
+          data-testid={`hp-half-${side}`}
+          className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${neonOf(side)} ${side === "player" ? ownColours : ""}`}
+        >
+          {renderRow(side, rows[0])}
+          {renderRow(side, rows[1])}
+          {lanes.some(Boolean) && (
+            <div
+              aria-hidden="true"
+              data-testid={`hp-lanes-${side}`}
+              className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
+            >
+              {lanes.map((isOn, lane) => (
+                <span
+                  key={lane}
+                  data-testid={
+                    isOn ? `hp-lane-target-${side}-${lane}` : undefined
+                  }
+                  className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </PaintProvider>
     );
   };
 
@@ -1185,14 +1201,13 @@ export default function Battle({
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
   const enemyCounts = (
-    <div
-      className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-[4px] border border-[#5c0b20]/60 bg-[#08090c]/70 text-right leading-snug font-semibold text-[#eef2f7]/80 ${
-        isRoomy ? "px-4 text-sm" : "px-1.5 text-[11px] sm:px-2.5 sm:text-xs"
+    <span
+      className={`${DISPLAY} truncate leading-none font-semibold text-[#98a2b0] ${
+        isRoomy ? "text-lg" : "text-[15px]"
       }`}
     >
-      <span>deck {enemy.deckCount}</span>
-      <span>hand {enemy.handCount}</span>
-    </div>
+      Deck {enemy.deckCount} · Hand {enemy.handCount}
+    </span>
   );
 
   const helpButton = onHelp && (
@@ -1204,17 +1219,17 @@ export default function Battle({
         event.stopPropagation();
         onHelp();
       }}
-      className={`${DISPLAY} flex shrink-0 touch-manipulation items-center justify-center rounded-[4px] border border-[#dfe6f2]/60 bg-[#08090c]/70 font-bold text-[#dfe6f2] transition-colors active:bg-[#dfe6f2]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
-        isRoomy ? "min-h-14 w-16 text-2xl" : "min-h-11 w-11 text-xl"
+      className={`${GHOST_BUTTON} ${DISPLAY} flex shrink-0 items-center justify-center ${
+        isRoomy ? "size-14 text-3xl" : "size-11 text-2xl"
       }`}
     >
       ?
     </button>
   );
 
-  /** Their face, their Walker, and (not beside the board) their counts. */
+  /** Their face, their Walker (its gun, their counts, their trait). */
   const topBar = (
-    <div className={`flex items-stretch ${isRoomy ? "gap-3" : "gap-2"}`}>
+    <div className={`flex items-start ${isRoomy ? "gap-4" : "gap-2"}`}>
       {commander && (
         <CommanderChip
           commander={commander}
@@ -1223,7 +1238,7 @@ export default function Battle({
           isBig={isRoomy}
         />
       )}
-      <div className="relative flex min-w-0 flex-1">
+      <div className={`relative flex min-w-0 flex-1 ${neonOf("enemy")}`}>
         <WalkerBar
           label={commander ? surnameOf(commander) : enemyName}
           hull={enemy.walker}
@@ -1236,6 +1251,7 @@ export default function Battle({
           onTap={handleEnemyWalker}
           gun={gunState(battle, "enemy")}
           gunDamage={gunDamage(enemy.faction)}
+          under={enemyCounts}
           trait={enemyTrait.badge}
           panel={enemyTrait.panel}
           placeRef={placeRef(placeKey("enemy", "walker"))}
@@ -1244,7 +1260,6 @@ export default function Battle({
         />
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
       </div>
-      {enemyCounts}
       {helpButton}
     </div>
   );
@@ -1263,11 +1278,11 @@ export default function Battle({
       <div className="relative h-2.5 shrink-0">
         <div
           aria-hidden="true"
-          className="h-full rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
+          className={`absolute top-1/2 h-px -translate-y-1/2 bg-white shadow-[0_0_14px_2px_rgba(255,255,255,.45)] ${isWide ? "inset-x-0" : "-inset-x-3"}`}
         />
-        {/* An order just played (either side's), on the hazard line:
+        {/* An order just played (either side's), on the line of light:
             it fits the gap between the front rows, so it never hides a
-            card, END TURN or the hand. The info line reads it out. */}
+            card, End turn or the hand. The info line reads it out. */}
         {played && isOrder(played.card.unit) && (
           <div
             key={`played-${played.id}`}
@@ -1276,7 +1291,11 @@ export default function Battle({
             data-side={played.side}
             className="pointer-events-none absolute inset-x-0 top-1/2 z-40 -mt-3 flex justify-center"
           >
-            <PlayedOrder order={played.card.unit} side={played.side} />
+            <PlayedOrder
+              order={played.card.unit}
+              side={played.side}
+              faction={lookOf(played.side)}
+            />
           </div>
         )}
       </div>
@@ -1284,10 +1303,18 @@ export default function Battle({
     </div>
   );
 
+  const powerPips = (
+    <PowerPips
+      power={player.power}
+      maxPower={player.maxPower}
+      isBig={isRoomy}
+    />
+  );
+
+  /** Your Walker, with your power under it. */
   const ownWalker = (
     <WalkerBar
       label="Your Walker"
-      shortLabel="You"
       hull={player.walker}
       max={player.walkerMax}
       isEnemy={false}
@@ -1295,6 +1322,7 @@ export default function Battle({
       isDimmed={isOrderAim && !ownWalkerTarget}
       gun={selection?.kind === "gun" ? "armed" : gunState(battle, "player")}
       gunDamage={gunDamage(player.faction)}
+      under={powerPips}
       trait={ownTrait.badge}
       panel={ownTrait.panel}
       mark={marks > 0 ? <PrestigeMark marks={marks} size="small" /> : null}
@@ -1304,7 +1332,7 @@ export default function Battle({
             aria-hidden="true"
             data-testid="hp-own-leader"
             data-leader={ownLeader.id}
-            className={`relative shrink-0 overflow-hidden rounded-[4px] ${isRoomy ? "h-14 w-11" : "h-12 w-9"} ${PORTRAIT_TILE[ownLeader.id]}`}
+            className={`relative shrink-0 overflow-hidden rounded-[4px] ${isRoomy ? "h-14 w-11" : "h-11 w-[34px]"} ${PORTRAIT_TILE[ownLeader.id]}`}
           >
             {/* Wider than its tile and sunk below it, so the head
                 fills the tile and the bob never shows a gap. */}
@@ -1325,14 +1353,6 @@ export default function Battle({
     />
   );
 
-  const powerPips = (
-    <PowerPips
-      power={player.power}
-      maxPower={player.maxPower}
-      isBig={isRoomy}
-    />
-  );
-
   const endTurn = (
     <button
       type="button"
@@ -1342,15 +1362,11 @@ export default function Battle({
         event.stopPropagation();
         handleEndTurn();
       }}
-      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-tight font-bold disabled:opacity-40 ${
-        isWide
-          ? "min-h-[4.5rem] flex-1 px-4 text-2xl"
-          : isRoomy
-            ? "min-h-[4.5rem] w-40 px-3 text-xl"
-            : "min-h-16 w-24 px-2 text-base sm:w-28"
+      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0] ${
+        isRoomy ? "h-[5.5rem] w-44 text-[34px]" : "h-14 w-[6.5rem] text-[25px]"
       }`}
     >
-      END TURN
+      End turn
     </button>
   );
 
@@ -1364,11 +1380,13 @@ export default function Battle({
    * reads in a framed panel at the top of the column.
    */
   const info = isWide ? (
-    <div className="relative z-20 flex min-h-[5.5rem] shrink-0 items-center rounded-[4px] border border-[#262b33] bg-[#08090c]/85 px-4 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,.35)]">
+    <div
+      className={`${PANEL} relative z-20 flex min-h-[5.5rem] shrink-0 items-center px-4 py-2.5`}
+    >
       <p
         data-testid="hp-info"
         aria-live="polite"
-        className="line-clamp-3 w-full text-base leading-6 text-pretty text-[#eef2f7]/90"
+        className="line-clamp-3 w-full text-base leading-6 text-pretty"
       >
         {infoText}
       </p>
@@ -1377,7 +1395,7 @@ export default function Battle({
     <p
       data-testid="hp-info"
       aria-live="polite"
-      className={`relative z-20 line-clamp-2 shrink-0 px-1 text-center text-pretty text-[#eef2f7]/90 ${
+      className={`relative z-20 line-clamp-2 shrink-0 text-pretty ${
         isRoomy ? "h-12 text-base leading-6" : "h-10 text-[13px] leading-5"
       }`}
     >
@@ -1386,29 +1404,31 @@ export default function Battle({
   );
 
   const hand = (
-    <Hand
-      className={ownColours}
-      cards={player.hand}
-      power={player.power}
-      selectedUid={selection?.kind === "card" ? selection.uid : null}
-      isPlayerTurn={isPlayerTurn}
-      onTap={handleCard}
-      layout={layout}
-    />
+    <PaintProvider value={ownPaint}>
+      <Hand
+        className={ownColours}
+        cards={player.hand}
+        power={player.power}
+        selectedUid={selection?.kind === "card" ? selection.uid : null}
+        isPlayerTurn={isPlayerTurn}
+        onTap={handleCard}
+        layout={layout}
+      />
+    </PaintProvider>
   );
 
   const bannerEl = banner && (
     <div
       key={`banner-${banner.id}`}
-      className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
+      className={`pointer-events-none absolute top-[36%] z-40 ${isWide ? "inset-x-0" : "-inset-x-3"} ${
+        banner.tone === "warn" ? "" : neonOf(banner.tone)
+      }`}
     >
       <span
-        className={`hp-banner ${DISPLAY} rounded-[4px] border px-5 py-2 text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,.6)] ${
-          banner.tone === "player"
-            ? "border-[#ffd400] bg-[#08090c]/90 text-[#ffd400]"
-            : banner.tone === "enemy"
-              ? "border-[#ff1f5a] bg-[#1a0808]/90 text-[#ff5c86]"
-              : "border-[#dfe6f2] bg-[#0b141a]/90 text-[#dfe6f2]"
+        className={`hp-banner ${DISPLAY} block bg-black/85 px-4 py-3 text-center leading-none font-bold ${
+          banner.tone === "warn"
+            ? `text-white ${isRoomy ? "text-4xl" : "text-[26px]"}`
+            : `${NEON_TEXT} ${isRoomy ? "text-6xl" : "text-[44px]"}`
         }`}
       >
         {banner.text}
@@ -1418,7 +1438,7 @@ export default function Battle({
 
   return (
     <div
-      className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`flex h-full w-full justify-center ${neonOf("player")} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       onClick={handleCancel}
       data-testid="hp-battle"
       data-layout={layout}
@@ -1436,7 +1456,7 @@ export default function Battle({
         {isWide ? (
           <>
             {/* On its side: the board fills the height on the left;
-                what's selected, the hand, your Walker and END TURN fill a
+                what's selected, the hand, your Walker and End turn fill a
                 column beside it, so nothing scrolls. The column is as wide
                 as two rows of cards can be and still fit the height. */}
             <div className="relative flex min-w-0 flex-1 flex-col gap-2.5">
@@ -1453,9 +1473,8 @@ export default function Battle({
               <div className="flex min-h-0 flex-1 flex-col justify-center">
                 {hand}
               </div>
-              <div className="flex items-stretch">{ownWalker}</div>
-              <div className="flex items-stretch gap-3">
-                {powerPips}
+              <div className="flex items-start gap-4">
+                {ownWalker}
                 {endTurn}
               </div>
             </div>
@@ -1465,11 +1484,8 @@ export default function Battle({
             {topBar}
             {speechLane}
             {board}
-            <div
-              className={`flex items-stretch ${isRoomy ? "gap-3" : "gap-2"}`}
-            >
+            <div className={`flex items-start ${isRoomy ? "gap-5" : "gap-3"}`}>
               {ownWalker}
-              {powerPips}
               {endTurn}
             </div>
             {info}
@@ -1483,7 +1499,11 @@ export default function Battle({
           className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
         >
           {lines.map((l) => (
-            <AttackLine key={l.id} line={l} />
+            <AttackLine
+              key={l.id}
+              line={l}
+              neon={neonOf(l.isEnemy ? "enemy" : "player")}
+            />
           ))}
         </svg>
 
@@ -1496,7 +1516,7 @@ export default function Battle({
               key={`bubble-${chatter.bubble.id}`}
               commander={commander}
               bubble={chatter.bubble}
-              position={isRoomy ? "top-[5.4rem]" : undefined}
+              position={isRoomy ? "top-[6rem]" : undefined}
             />
           )}
 

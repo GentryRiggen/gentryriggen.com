@@ -11061,17 +11061,22 @@ button:focus-visible {
 .hp-spark {
   animation: hp-spark 0.55s ease-out both;
 }
-/* Ready to act: a steady ring, never a pulse (the game doesn't point). */
+/* Ready to act: one thin steady line of white round the card, never a glow
+   or a pulse (the game doesn't point). */
 .hp-ready {
-  box-shadow:
-    0 0 0 2px #ffc145,
-    0 0 14px rgba(255, 193, 69, 0.45);
+  box-shadow: 0 0 0 1px #eef2f7;
 }
-/* A legal target: a steady sky-blue ring, never a pulse (no nudging). */
+/* A legal target: a steady white frame set just off the card. */
 .hp-target {
   box-shadow:
-    0 0 0 3px #7dd3fc,
-    0 0 16px rgba(125, 211, 252, 0.55);
+    0 0 0 2px #000,
+    0 0 0 3.5px #fff;
+}
+/* The card you picked up: the same frame in your neon. */
+.hp-picked {
+  box-shadow:
+    0 0 0 2px #000,
+    0 0 0 4px var(--hp-neon, #ffd400);
 }
 .hp-line {
   stroke-dasharray: 600;
@@ -11140,26 +11145,26 @@ button:focus-visible {
   0%,
   100% {
     box-shadow:
-      0 0 0 3px #ef4444,
-      0 0 22px rgba(239, 68, 68, 0.75);
+      0 0 0 2px var(--hp-neon, #ff1f5a),
+      0 0 18px var(--hp-neon, #ff1f5a);
   }
   50% {
     box-shadow:
-      0 0 0 3px #fecaca,
-      0 0 30px rgba(239, 68, 68, 0.9);
+      0 0 0 2px #fff,
+      0 0 28px var(--hp-neon, #ff1f5a);
   }
 }
 @keyframes hp-gunner {
   0%,
   100% {
     box-shadow:
-      0 0 0 3px #7dd3fc,
-      0 0 18px rgba(125, 211, 252, 0.7);
+      0 0 0 2px var(--hp-neon, #dfe6f2),
+      0 0 14px var(--hp-neon, #dfe6f2);
   }
   50% {
     box-shadow:
-      0 0 0 3px #e0f2fe,
-      0 0 28px rgba(125, 211, 252, 0.9);
+      0 0 0 2px #fff,
+      0 0 22px var(--hp-neon, #dfe6f2);
   }
 }
 @keyframes hp-page {
@@ -11213,11 +11218,11 @@ button:focus-visible {
   }
   .hp-shooter {
     animation: none;
-    box-shadow: 0 0 0 3px #ef4444;
+    box-shadow: 0 0 0 2px var(--hp-neon, #ff1f5a);
   }
   .hp-gunner {
     animation: none;
-    box-shadow: 0 0 0 3px #7dd3fc;
+    box-shadow: 0 0 0 2px var(--hp-neon, #dfe6f2);
   }
   .hp-collapse {
     animation: hp-banner 0.6s linear both;

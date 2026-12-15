@@ -7,6 +7,8 @@ interface PictureProps {
   className?: string;
   /** Load at once: it is on the first screen you see. */
   isPriority?: boolean;
+  /** The file isn't there (a paint not rendered yet). */
+  onError?: () => void;
 }
 
 /** One rendered picture (0.26.0). Decorative: taps go to what holds it. */
@@ -16,6 +18,7 @@ export default function Picture({
   height,
   className = "",
   isPriority = false,
+  onError,
 }: PictureProps) {
   return (
     <Image
@@ -28,6 +31,7 @@ export default function Picture({
       priority={isPriority}
       loading={isPriority ? undefined : "eager"}
       draggable={false}
+      onError={onError}
       className={`pointer-events-none select-none ${className}`}
     />
   );

@@ -278,3 +278,22 @@ export const NEON_VAR: Readonly<Record<CardFaction, string>> = {
   overwatch: "[--hp-neon:#2f7bff]",
   neutral: "[--hp-neon:#dfe6f2]",
 };
+
+/**
+ * A side's neon in battle (0.26.0): like `NEON_VAR`, with the lighter blue
+ * Overwatch needs where it is text. Read them with `NEON_TEXT` and
+ * `NEON_FILL`.
+ */
+export const SIDE_NEON: Readonly<Record<CardFaction, string>> = {
+  brass: "[--hp-neon:#ffd400] [--hp-neon-text:#ffd400]",
+  rattlers: "[--hp-neon:#ff4a0a] [--hp-neon-text:#ff4a0a]",
+  quiet: "[--hp-neon:#1dffb0] [--hp-neon-text:#1dffb0]",
+  overwatch: "[--hp-neon:#2f7bff] [--hp-neon-text:#6ea2ff]",
+  neutral: "[--hp-neon:#dfe6f2] [--hp-neon-text:#dfe6f2]",
+};
+
+/** Text in the neon of the side it belongs to. */
+export const NEON_TEXT = "text-[var(--hp-neon-text,var(--hp-neon,#ffd400))]";
+
+/** A fill in the neon of the side it belongs to. */
+export const NEON_FILL = "bg-[var(--hp-neon,#ffd400)]";

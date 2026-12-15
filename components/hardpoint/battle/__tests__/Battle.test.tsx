@@ -72,7 +72,7 @@ describe("Battle: a played order", () => {
     const played = screen.getByTestId("hp-played");
     expect(played).toHaveAttribute("data-side", "player");
     expect(played).toHaveTextContent(/You.*Scan/);
-    // Inside the hazard strip, not over END TURN or the hand.
+    // On the line of light, not over End turn or the hand.
     expect(screen.getByTestId("hp-hand")).not.toContainElement(played);
     expect(played.parentElement?.className).toContain("h-2.5");
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
@@ -173,7 +173,7 @@ describe("Battle: reading the board", () => {
       screen
         .getByTestId("hp-slot-player-0")
         .querySelector("[data-testid=hp-reach-tag]")
-    ).toHaveTextContent("ANY LANE");
+    ).toHaveTextContent("Any lane");
   });
 
   it("tags a Stalker HIDDEN and a Drone Bay ANY REVEALED", () => {
@@ -350,7 +350,7 @@ describe("Battle: Legs", () => {
     expect(screen.getByTestId("hp-slot-player-3")).not.toHaveTextContent(
       "Move"
     );
-    expect(screen.getByTestId("hp-info")).toHaveTextContent(/MOVE/);
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(/Move/);
     fireEvent.click(step);
     const moved = screen.getByTestId("hp-slot-player-1");
     expect(moved).toHaveAccessibleName(/front middle, Strider/);
@@ -392,7 +392,7 @@ describe("Battle: hidden information", () => {
         labels.add(el.textContent ?? "");
       });
     }
-    expect(labels.has("UNSEEN")).toBe(true);
+    expect(labels.has("Unseen")).toBe(true);
     expect(labels.has("STALKER")).toBe(false);
   });
 

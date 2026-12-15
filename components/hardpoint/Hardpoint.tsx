@@ -101,6 +101,7 @@ import {
 } from "@/lib/hardpoint/tree/tree";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
+import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
 import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
@@ -1089,6 +1090,14 @@ export default function Hardpoint() {
                     save.prestige[match.battle.sides.player.faction].worn
                   )
                 : undefined
+            }
+            paint={
+              match.battle.sides.player.faction
+                ? wornPaint(
+                    save.trees[match.battle.sides.player.faction].equipped,
+                    save.prestige[match.battle.sides.player.faction].worn
+                  )
+                : null
             }
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={

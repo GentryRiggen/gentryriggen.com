@@ -8,7 +8,7 @@ import CardFace from "../battle/CardFace";
 import MechCard from "../battle/MechCard";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import { DISPLAY, SAFE_INSETS } from "../styles";
-import { FactionCrest } from "./CardParts";
+import FactionEmblem from "./FactionEmblem";
 import { factionStyle } from "./factionStyle";
 
 interface CardGalleryProps {
@@ -41,7 +41,7 @@ const LARGE = "aspect-[3/4] w-[150px] shrink-0";
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <p className={`${DISPLAY} text-[10px] font-bold text-[#eef2f7]/45`}>
+    <p className={`${DISPLAY} text-sm font-semibold text-[#98a2b0]`}>
       {children}
     </p>
   );
@@ -75,12 +75,16 @@ export default function CardGallery({ onClose }: CardGalleryProps) {
               className="flex flex-col gap-2 border-b border-[#262b33] pb-5"
             >
               <h2
-                className={`${DISPLAY} flex items-center gap-2 text-lg font-bold ${factionStyle(faction).text}`}
+                className={`${DISPLAY} flex items-center gap-2 text-3xl font-bold ${factionStyle(faction).text}`}
               >
-                <FactionCrest faction={faction} className="h-7" />
+                <FactionEmblem
+                  faction={faction}
+                  className="size-7"
+                  weight={0.9}
+                />
                 {isSide ? FACTIONS[faction].name : "Neutral"}
                 {isSide && (
-                  <span className="text-sm font-semibold tracking-normal normal-case opacity-70">
+                  <span className="text-lg font-semibold text-[#98a2b0]">
                     {FACTIONS[faction].traitName}
                   </span>
                 )}
@@ -91,7 +95,7 @@ export default function CardGallery({ onClose }: CardGalleryProps) {
                     <Label>{leader.name}</Label>
                     <div className="flex items-end gap-2">
                       <span
-                        className={`relative block size-28 overflow-hidden rounded-[4px] ring-2 ring-[#262b33] ${PORTRAIT_TILE[leader.id]}`}
+                        className={`relative block size-28 overflow-hidden rounded-[4px] border border-[#262b33] ${PORTRAIT_TILE[leader.id]}`}
                       >
                         <span className="hp-bob absolute inset-x-0 -bottom-2 block">
                           <Portrait id={leader.id} className="block w-full" />
@@ -100,7 +104,7 @@ export default function CardGallery({ onClose }: CardGalleryProps) {
                       {EXPRESSIONS.map((e) => (
                         <span
                           key={e}
-                          className={`relative block size-14 overflow-hidden rounded-[4px] ring-1 ring-[#262b33] ${PORTRAIT_TILE[leader.id]}`}
+                          className={`relative block size-14 overflow-hidden rounded-[4px] border border-[#262b33] ${PORTRAIT_TILE[leader.id]}`}
                         >
                           <Portrait
                             id={leader.id}

@@ -51,7 +51,7 @@ describe("targetsFor", () => {
           attackerDestroyed: false,
         },
       ])
-    ).toEqual({ main: "DESTROYED", back: null, isRisky: false });
+    ).toEqual({ main: "Destroyed", back: null, isRisky: false });
   });
 });
 
@@ -103,7 +103,7 @@ describe("targetsFor: orders (0.9.0)", () => {
     expect(targets.has(placeKey("enemy", 1))).toBe(false);
     expect(targets.size).toBe(5);
     expect(targets.get(placeKey("enemy", 0))).toMatchObject({
-      preview: { main: "SHOW", tone: "info" },
+      preview: { main: "Show", tone: "info" },
       label: "Show",
     });
     expect(targets.get(placeKey("enemy", 2))).toMatchObject({

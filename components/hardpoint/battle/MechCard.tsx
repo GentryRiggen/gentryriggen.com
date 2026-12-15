@@ -6,9 +6,9 @@ import type {
   UnitId,
 } from "@/lib/hardpoint/battle/types";
 import { unitTag } from "@/lib/hardpoint/guide";
-import { CostGem, StatPlate } from "../faction/CardParts";
-import { DISPLAY } from "../styles";
-import CardFrame, { ArtWindow, Nameplate } from "./CardFrame";
+import { Cost, Stat, Tag } from "../faction/CardParts";
+import CardFrame from "./CardFrame";
+import { sentence } from "./cardName";
 import LegsBadge from "./LegsBadge";
 import MechArt from "./MechArt";
 import { ReachGlyph } from "./PatternGlyph";
@@ -24,17 +24,17 @@ interface MechCardProps {
   /** Theirs: the art faces left and the pattern aims down the screen. */
   isEnemy?: boolean;
   /**
-   * Whose card the outer ring says it is. Defaults to the side `isEnemy`
-   * names; null for a card that belongs to no one yet (the deck builder).
+   * Whose card it is. Defaults to the side `isEnemy` names; null for a card
+   * that belongs to no one yet (the deck builder).
    */
   owner?: Side | null;
   /** Yours, and the enemy hasn't seen it yet. */
   isCloaked?: boolean;
-  /** On the board and seen by the enemy (a Stalker's tag says FOUND). */
+  /** On the board and seen by the enemy (a Stalker's tag says Found). */
   isFound?: boolean;
-  /** hand: small type, name under the art; board: short name on top; large: the deck builder. */
+  /** hand: a phone's hand; board: a slot, with the short name; large: the deck builder. */
   size?: CardSize;
-  /** The faction whose frame it wears (the card's own by default). */
+  /** The faction whose neon it wears (the card's own by default). */
   faction?: CardFaction;
   /** Deployed this turn: a clock where the cost was, the art dimmed. */
   isWaking?: boolean;
@@ -43,11 +43,17 @@ interface MechCardProps {
   className?: string;
 }
 
+const REACH: Record<CardSize, string> = {
+  hand: "w-[17px]",
+  board: "w-[19px] sm:w-[26px]",
+  large: "w-[27px] sm:w-[30px]",
+};
+
 /**
- * A mech's card face in its faction's frame: cost, name and pattern on the
- * header band, the art in its window, attack and hull on plates. A mech
- * with Legs built in (the Strider) wears a LEGS badge. One that never fires
- * (0 attack, a Bulwark) shows a shield for its reach and no attack plate.
+ * A mech's card face: cost and name along the top, attack and its reach
+ * bottom left, hull bottom right, all on the art. A mech with Legs built in
+ * (the Strider) says so in a tag. One that never fires (0 attack, a
+ * Bulwark) shows a shield and no attack.
  */
 export default function MechCard({
   unit,
@@ -65,118 +71,64 @@ export default function MechCard({
 }: MechCardProps) {
   const def = UNITS[unit];
   const look = faction ?? def.faction;
-  const current = hull ?? def.hull;
-  const isHand = size === "hand";
-  const isLarge = size === "large";
-  /** One of the Arsenal's unique cards: foil and a mark (0.22.0). */
-  const isUnique = isArsenal(unit);
-  const isBoard = size === "board";
-  /** "ANY LANE", "ANY REVEALED", "HIDDEN": what sets the card apart. */
+  /** "Any lane", "Any revealed", "Hidden": what sets the card apart. */
   const tag = unitTag(unit, isFound);
-  /** Badges over the top of the art, in one row: reach, LEGS, CLOAKED. */
-  const hasTop = Boolean(tag || def.legs || isCloaked);
   return (
     <CardFrame
       faction={look}
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
-      isArsenal={isUnique}
+      isArsenal={isArsenal(unit)}
       className={className}
-      header={
-        <>
-          {isWaking ? (
-            <WakingBadge size={size} testId={wakingTestId} />
-          ) : (
-            <CostGem cost={def.cost} faction={look} size={size} />
-          )}
-          {isBoard && (
-            <span
-              className={`${DISPLAY} min-w-0 flex-1 truncate text-center text-[11px] leading-tight font-bold tracking-tight sm:text-sm`}
-            >
-              {def.short}
-            </span>
+      name={size === "board" ? def.short : def.name}
+      corner={
+        isWaking ? (
+          <WakingBadge size={size} testId={wakingTestId} />
+        ) : (
+          <Cost cost={def.cost} faction={look} size={size} />
+        )
+      }
+      art={
+        <MechArt
+          unit={unit}
+          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-45" : ""}`}
+        />
+      }
+      tags={
+        (tag || def.legs || isCloaked) && (
+          <>
+            {tag && (
+              <Tag size={size} testId="hp-reach-tag">
+                {sentence(tag)}
+              </Tag>
+            )}
+            {def.legs && <LegsBadge size={size} />}
+            {isCloaked && <Tag size={size}>Cloaked</Tag>}
+          </>
+        )
+      }
+    >
+      <span className="flex items-end justify-between gap-1">
+        <span className="flex items-end gap-1 sm:gap-1.5">
+          {def.atk > 0 && (
+            <Stat kind="atk" value={def.atk} faction={look} size={size} />
           )}
           <ReachGlyph
             atk={def.atk}
             pattern={def.pattern}
             lane={lane}
             isFlipped={isEnemy}
-            className={`shrink-0 ${isHand ? "w-[18px]" : isLarge ? "w-7" : "w-5 sm:w-6"}`}
-          />
-        </>
-      }
-      footer={
-        isBoard ? null : (
-          <Nameplate faction={look} name={def.name} size={size} />
-        )
-      }
-    >
-      <ArtWindow faction={look} size={size} isArsenal={isUnique}>
-        {hasTop && (
-          <span className="pointer-events-none absolute inset-x-0.5 top-0.5 z-10 flex flex-wrap items-center justify-center gap-px">
-            {tag && (
-              <span
-                data-testid="hp-reach-tag"
-                className={`${DISPLAY} rounded-[3px] bg-[#ff4a0a] px-1 leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_2px_rgba(0,0,0,.5)] ${
-                  isLarge
-                    ? "text-[10px] sm:text-xs"
-                    : isHand
-                      ? "text-[7px]"
-                      : "text-[8px] sm:text-[10px]"
-                }`}
-              >
-                {tag}
-              </span>
-            )}
-            {def.legs && (
-              <LegsBadge
-                className={
-                  isLarge
-                    ? "text-[11px] sm:text-xs"
-                    : isHand
-                      ? "text-[7px]"
-                      : "text-[8px] sm:text-[10px]"
-                }
-              />
-            )}
-            {isCloaked && (
-              <span
-                className={`${DISPLAY} rounded-[3px] bg-[#0b141a]/90 px-1 text-[8px] leading-tight font-bold text-[#dfe6f2] ring-1 ring-[#dfe6f2]/50 sm:text-[10px]`}
-              >
-                CLOAKED
-              </span>
-            )}
-          </span>
-        )}
-        <MechArt
-          unit={unit}
-          className={`relative mx-auto h-full ${
-            isHand
-              ? `w-[88%] pb-3 ${hasTop ? "pt-2" : ""}`
-              : isLarge
-                ? `w-[76%] pb-7 sm:pb-8 ${hasTop ? "pt-5" : "pt-2"}`
-                : `w-[86%] pb-3 sm:pb-6 hp-big:pb-1 ${hasTop ? "pt-2.5" : ""}`
-          } ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-60" : ""}`}
-        />
-        <span
-          className={`absolute z-10 flex items-end justify-between gap-0.5 ${
-            isHand ? "inset-x-0.5 bottom-0.5" : "inset-x-1 bottom-1"
-          }`}
-        >
-          {def.atk > 0 ? (
-            <StatPlate kind="atk" value={def.atk} faction={look} size={size} />
-          ) : (
-            <span />
-          )}
-          <StatPlate
-            kind="hull"
-            value={current}
-            max={def.hull}
-            faction={look}
-            size={size}
+            className={`shrink-0 ${REACH[size]}`}
           />
         </span>
-      </ArtWindow>
+        <Stat
+          kind="hull"
+          value={hull ?? def.hull}
+          max={def.hull}
+          faction={look}
+          size={size}
+        />
+      </span>
     </CardFrame>
   );
 }
