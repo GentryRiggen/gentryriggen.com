@@ -518,6 +518,48 @@ export const BATTLE_VOICES: Record<BattleSound, Voice> = {
       });
     }
   },
+  /** The hatch going, then the rockets. */
+  eject(engine, t) {
+    crack(engine, t, 1700, 0.24, 0.09);
+    clang(engine, t, 620, 0.06, 0.3);
+    noise(engine, {
+      buffer: engine.white,
+      start: t + 0.08,
+      duration: 1,
+      filter: "bandpass",
+      freq: 500,
+      freqEnd: 3600,
+      q: 0.8,
+      gain: 0.24,
+      attack: 0.05,
+    });
+    noise(engine, {
+      buffer: engine.brown,
+      start: t + 0.08,
+      duration: 0.9,
+      filter: "lowpass",
+      freq: 1500,
+      freqEnd: 500,
+      gain: 0.28,
+      attack: 0.03,
+    });
+  },
+  /** Silk catching the air. */
+  chute(engine, t) {
+    thump(engine, t, 300, 0.2, 0.12);
+    noise(engine, {
+      buffer: engine.white,
+      start: t,
+      duration: 0.4,
+      filter: "bandpass",
+      freq: 2400,
+      freqEnd: 600,
+      q: 0.9,
+      gain: 0.2,
+      attack: 0.006,
+      chop: 0.03,
+    });
+  },
   /** The last blow: everything drops away under it. */
   finish(engine, t) {
     tone(engine, {

@@ -148,6 +148,7 @@ for (const who of [...COMMANDERS, ...FACTIONS.map((f) => `you-${f}`)]) {
   job(`stage-${who}-off`, "stage", { who, isLit: false }, { isFaded: true });
   job(`stage-${who}-on`, "stage", { who, isLit: true }, { isFaded: true });
   job(`pilot-${who}`, "pilot", { who }, { quality: 80 });
+  job(`eject-${who}`, "eject", { who }, { quality: 80 });
 }
 
 for (const stage of STAGES)

@@ -58,6 +58,11 @@ describe("the puzzles (0.35.0)", () => {
     expect(stored().match).toBeNull();
 
     act(() => jest.advanceTimersByTime(5000));
+    // Then the Walker falls; there is nothing to draw on here, so at once.
+    expect(screen.getByTestId("hp-fall")).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(10);
+    });
     click("hp-end-done");
     expect(screen.getByTestId("hp-puzzle-o1")).toHaveAttribute(
       "data-state",

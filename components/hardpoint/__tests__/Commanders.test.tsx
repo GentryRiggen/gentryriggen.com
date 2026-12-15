@@ -192,6 +192,11 @@ describe("commanders in battle", () => {
     act(() => {
       jest.advanceTimersByTime(2000);
     });
+    // Then the Walker falls; there is nothing to draw on here, so at once.
+    expect(screen.getByTestId("hp-fall")).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(10);
+    });
     const scene = screen.getByTestId("hp-defeat");
     expect(screen.getByTestId("hp-defeat-speech")).toHaveAttribute(
       "aria-label",
@@ -217,6 +222,11 @@ describe("commanders in battle", () => {
     act(() => hooks().gloatScene());
     act(() => {
       jest.advanceTimersByTime(1500);
+    });
+    // Then the Walker falls; there is nothing to draw on here, so at once.
+    expect(screen.getByTestId("hp-fall")).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(10);
     });
     const gloat = screen.getByTestId("hp-gloat");
     expect(

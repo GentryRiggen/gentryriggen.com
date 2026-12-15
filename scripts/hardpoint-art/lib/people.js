@@ -1566,6 +1566,29 @@ export function buildFigure(id, env, look = WHO[id]) {
       body.rotation.x = 0.2;
       return;
     }
+    if (mode === "seat") {
+      j.lL.a.rotation.set(-1.45, 0, -0.1);
+      j.rL.a.rotation.set(-1.45, 0, 0.1);
+      j.lL.b.rotation.x = j.rL.b.rotation.x = 1.25;
+      // Both hands on the handle between the knees.
+      j.lA.a.rotation.set(-0.55, 0, 0.3);
+      j.rA.a.rotation.set(-0.55, 0, -0.3);
+      j.lA.b.rotation.x = j.rA.b.rotation.x = -0.7;
+      body.rotation.x = 0;
+      return;
+    }
+    if (mode === "hang") {
+      j.lL.a.rotation.set(-0.5, 0, -0.14);
+      j.rL.a.rotation.set(0.12, 0, 0.14);
+      j.lL.b.rotation.x = 0.8;
+      j.rL.b.rotation.x = 0.35;
+      // Arms up, on the risers.
+      j.lA.a.rotation.set(-2.75, 0, 0.12);
+      j.rA.a.rotation.set(-2.75, 0, -0.12);
+      j.lA.b.rotation.x = j.rA.b.rotation.x = -0.35;
+      body.rotation.x = 0;
+      return;
+    }
     j.lL.a.rotation.x = -s * 0.95 - 0.1;
     j.rL.a.rotation.x = s * 0.95 - 0.1;
     j.lL.b.rotation.x = 0.35 + 1.05 * Math.max(0, -c);

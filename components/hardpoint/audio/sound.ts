@@ -38,6 +38,8 @@ export type BattleSound =
   | "pick"
   | "link"
   | "finish"
+  | "eject"
+  | "chute"
   | "overdrive"
   | "overdriveReady";
 

@@ -91,3 +91,8 @@ export function stageArt(
 export function pilotArt(who: CommanderId | `you-${FactionId}`): string {
   return `${ROOT}/pilot-${who}.webp`;
 }
+
+/** A pilot getting out (0.37.0): in the rocket seat, then under the chute. */
+export function ejectArt(who: CommanderId | `you-${FactionId}`): string {
+  return `${ROOT}/eject-${who}.webp`;
+}

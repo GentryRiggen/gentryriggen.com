@@ -857,6 +857,11 @@ describe("the Proving Grounds (0.16.0)", () => {
     act(() => {
       jest.advanceTimersByTime(3000);
     });
+    // Then the Walker falls; there is nothing to draw on here, so at once.
+    expect(screen.getByTestId("hp-fall")).toBeInTheDocument();
+    act(() => {
+      jest.advanceTimersByTime(10);
+    });
     expect(screen.getByTestId("hp-end-done")).toHaveTextContent("Continue");
     fireEvent.click(screen.getByTestId("hp-end-again"));
     expect(stored().match).toMatchObject({ mode: "drill", drill: 2 });

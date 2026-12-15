@@ -91,6 +91,7 @@ import { cardName, statLine } from "./cardName";
 import ChainBurst, { linkColor } from "./ChainBurst";
 import DragGhost, { type DragGhostHandle } from "./DragGhost";
 import EndOverlay from "./EndOverlay";
+import WalkerFall, { fallPictures } from "./WalkerFall";
 import {
   type Hit,
   biggestHits,
@@ -209,9 +210,8 @@ const AI_AFTER_BEATS_MS = 260;
 const QUICK_PACE = 0.4;
 /** Let the last blow land before the result covers the board. */
 const END_DELAY_MS = 1100;
-/** Their Walker blowing up takes a moment longer (the Warlord's longer still). */
-const BLAST_DELAY_MS = 1700;
-const BOSS_BLAST_DELAY_MS = 2100;
+/** With a Walker's fall to come, the board hands over sooner (0.37.0). */
+const FALL_DELAY_MS = 750;
 
 /** The quick-enemy setting's beats. */
 const BEAT_PACE = 0.65;
@@ -635,7 +635,7 @@ export default function Battle({
   const [isHiddenPause, setIsHiddenPause] = useState(false);
   /** The round whose enemy turn the player asked to fast-forward. */
   const [fastRound, setFastRound] = useState<number | null>(null);
-  const [showEnd, setShowEnd] = useState(false);
+  const [isFallDue, setIsFallDue] = useState(false);
   /** What the board still shows as it was, while beats play (0.26.0). */
   const [holds, setHolds] = useState<Holds>(NO_HOLDS);
   /** No beats left to play: the board shows the battle as it is. */
@@ -1444,16 +1444,19 @@ export default function Battle({
   /** Their Walker is down: it blows apart before the scene takes over. */
   const isBlast = shown.winner === "player" && !!commander;
   const isBossBlast = isBlast && !!commander?.isBoss;
+  /** The loser's pilot gets out first; no scene without a commander. */
+  const hasFall = commander !== null && commander !== undefined && !isReduced;
+  const [isFallDone, setIsFallDone] = useState(false);
+  const handleFallDone = useCallback(() => setIsFallDone(true), []);
   useEffect(() => {
     if (!shown.winner) return;
-    const delay = isBossBlast
-      ? BOSS_BLAST_DELAY_MS
-      : isBlast
-        ? BLAST_DELAY_MS
-        : END_DELAY_MS;
-    const timer = window.setTimeout(() => setShowEnd(true), delay);
+    const timer = window.setTimeout(
+      () => setIsFallDue(true),
+      hasFall ? FALL_DELAY_MS : END_DELAY_MS
+    );
     return () => window.clearTimeout(timer);
-  }, [shown.winner, isBlast, isBossBlast]);
+  }, [shown.winner, hasFall]);
+  const showEnd = isFallDue && (isFallDone || !hasFall);
 
   const targets = useMemo(
     () => targetsFor(battle, selection),
@@ -1590,6 +1593,25 @@ export default function Battle({
   const lookOf = (side: Side): FactionId | null =>
     battle.sides[side].faction ??
     (side === "enemy" ? (commander?.faction ?? null) : null);
+
+  const yours = `you-${lookOf("player") ?? "brass"}` as const;
+  /** Whose Walker fell, for the scene of it. */
+  const fallen = commander && battle.winner === "player" ? commander.id : yours;
+  /** Once either is in trouble, its last pictures are fetched. */
+  const isClosing =
+    hasFall &&
+    [battle.sides.enemy, battle.sides.player].some(
+      (s) => damageLevel(s.walker, s.walkerMax) >= 2
+    );
+  const foeId = commander?.id;
+  useEffect(() => {
+    if (!isClosing || !foeId) return;
+    for (const src of [
+      ...fallPictures(foeId),
+      ...fallPictures(yours, ownStage),
+    ])
+      new window.Image().src = src;
+  }, [isClosing, foeId, yours, ownStage]);
 
   /** Sets a side's neon for everything inside (yours is also the page's). */
   const neonOf = (side: Side): string => {
@@ -2344,6 +2366,14 @@ export default function Battle({
         </SideFactionProvider>
       )}
 
+      {battle.winner && isFallDue && !showEnd && (
+        <WalkerFall
+          who={fallen}
+          stage={battle.winner === "enemy" ? ownStage : undefined}
+          neon={neonOf(battle.winner === "player" ? "enemy" : "player")}
+          onDone={handleFallDone}
+        />
+      )}
       {battle.winner === "player" && showEnd && colours?.banner && (
         <div
           className={`pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center ${SAFE_TOP}`}

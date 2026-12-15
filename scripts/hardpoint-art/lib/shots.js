@@ -701,5 +701,165 @@ window.SHOTS = {
     st.r.render(st.s, st.c);
     return st.r.domElement.toDataURL("image/png");
   },
+
+  /**
+   * A pilot leaving (0.37.0), two frames in a row: strapped into the rocket
+   * seat, then hanging under a chute in their light.
+   */
+  eject({ who }) {
+    const yours = who.startsWith("you-") ? who.slice(4) : null;
+    const [neon, rim] = yours
+      ? LIGHT[yours]
+      : [kit.WHO[who].neon, kit.WHO[who].rim];
+    const st = makeStage({
+      w: 800,
+      h: 560,
+      dpr: 1,
+      fov: 3,
+      cam: [0, 10, 420],
+      look: [0, 10, 0],
+      fog: 0,
+      bloom: null,
+      exposure: 1.5,
+      alpha: true,
+    });
+    const env = st.makeEnv(
+      [
+        ...studio(rim, { rim: 24, side: 12, front: 4 }),
+        ["#ffffff", 4, 5, 12, 9, 6, 12],
+      ],
+      0x1a1e28
+    );
+    const glow = new THREE.MeshBasicMaterial({
+      color: neon,
+      toneMapped: false,
+    });
+    const steel = new THREE.MeshPhysicalMaterial({
+      color: 0x2a2f38,
+      metalness: 0.7,
+      roughness: 0.36,
+      clearcoat: 0.8,
+      envMap: env,
+    });
+    const add = (parent, geo, mat, x, y, z, rx = 0, rz = 0) => {
+      const k = new THREE.Mesh(geo, mat);
+      k.position.set(x, y, z);
+      k.rotation.set(rx, 0, rz);
+      parent.add(k);
+      return k;
+    };
+    const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+
+    // The seat: twice the hanging pilot's size, it is the close one.
+    const seat = new THREE.Group();
+    const rider = kit.buildFigure(yours ? "you" : who, env, { neon, rim });
+    rider.userData.pose(0, "seat");
+    seat.add(rider);
+    add(seat, box(1.9, 4.1, 0.35), steel, 0, 5.1, -0.85, -0.06);
+    add(seat, box(1.1, 0.9, 0.4), steel, 0, 7.1, -0.95);
+    add(seat, box(1.9, 0.4, 2.1), steel, 0, 3.05, 0.25);
+    for (const s of [-1, 1]) {
+      add(seat, box(0.07, 4.2, 0.1), glow, s * 0.99, 5.1, -0.7, -0.06);
+      add(seat, box(0.2, 0.7, 1.7), steel, s * 1.02, 3.35, 0.2);
+      add(seat, box(0.06, 0.07, 1.7), glow, s * 1.13, 3.7, 0.2);
+      add(
+        seat,
+        new THREE.CylinderGeometry(0.3, 0.46, 1, 28),
+        steel,
+        s * 0.55,
+        2.4,
+        -0.3
+      );
+      add(
+        seat,
+        new THREE.TorusGeometry(0.42, 0.06, 10, 32),
+        glow,
+        s * 0.55,
+        1.92,
+        -0.3,
+        Math.PI / 2
+      );
+    }
+    seat.scale.setScalar(2.3);
+    seat.position.set(-8, -1, 0);
+    seat.rotation.set(0.05, 0.6, 0);
+    st.s.add(seat);
+
+    // The chute: ten gores, light and dark in turn, scalloped at the hem.
+    const drop = new THREE.Group();
+    const hanger = kit.buildFigure(yours ? "you" : who, env, { neon, rim });
+    hanger.userData.pose(0, "hang");
+    hanger.position.y = -1;
+    hanger.rotation.y = 0.4;
+    drop.add(hanger);
+    const GORES = 10;
+    const bright = new THREE.Color(neon);
+    for (let i = 0; i < GORES; i++) {
+      const wide = (Math.PI * 2) / GORES;
+      const geo = new THREE.SphereGeometry(
+        7,
+        14,
+        18,
+        i * wide,
+        wide,
+        0,
+        Math.PI * 0.42
+      );
+      const at = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let k = 0; k < at.count; k++) {
+        const belly = Math.sin(uv.getX(k) * Math.PI);
+        const down = 1 - uv.getY(k);
+        at.setXYZ(
+          k,
+          at.getX(k) * (1 + belly * 0.07 * down),
+          at.getY(k) * 0.8 + belly * 0.75 * down * down,
+          at.getZ(k) * (1 + belly * 0.07 * down)
+        );
+      }
+      geo.computeVertexNormals();
+      const isLit = i % 2 === 0;
+      add(
+        drop,
+        geo,
+        new THREE.MeshLambertMaterial({
+          color: isLit ? bright : 0x101319,
+          emissive: isLit ? bright : new THREE.Color(rim),
+          emissiveIntensity: isLit ? 0.3 : 0.05,
+          toneMapped: false,
+          side: THREE.DoubleSide,
+        }),
+        0,
+        12.4,
+        0
+      );
+      // A line from each seam to the shoulders.
+      const a = i * wide;
+      const r = 7 * Math.sin(Math.PI * 0.42);
+      const from = new THREE.Vector3(
+        -Math.cos(a) * r,
+        12.4 + 7 * Math.cos(Math.PI * 0.42) * 0.8,
+        Math.sin(a) * r
+      );
+      const to = new THREE.Vector3(Math.cos(a) < 0 ? 0.8 : -0.8, 5.6, 0);
+      const line = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, from.distanceTo(to), 5),
+        new THREE.MeshBasicMaterial({ color: 0xdfe6f2 })
+      );
+      line.position.copy(from).add(to).multiplyScalar(0.5);
+      line.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        from.clone().sub(to).normalize()
+      );
+      drop.add(line);
+    }
+    drop.position.set(8, 0.6, 0);
+    drop.rotation.x = 0.12;
+    st.s.add(drop);
+    st.spot("#ffffff", 500, [-10, 30, 40], [0, 10, 0], 0.6);
+    st.r.setClearColor(0, 0);
+    st.r.render(st.s, st.c);
+    return st.r.domElement.toDataURL("image/png");
+  },
 };
 window.shotsReady = true;
