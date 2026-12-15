@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import type { Path, PathNode, PathNodeState } from "@/lib/hardpoint/path/path";
@@ -36,6 +42,67 @@ function canAnimate(): boolean {
   );
 }
 
+/**
+ * Where a node's name sits under it (0.25.1): centred, or, near an edge of
+ * the strip, run off to the side with room (from just before its node, or
+ * ending just after it), or hidden when it fits neither way. Half a word
+ * under the strip's edge reads as a mistake: a name shows whole or not at
+ * all.
+ */
+export type LabelAnchor = "center" | "after" | "before" | "hidden";
+
+/** The strip's faded edges, as a share of its width (the mask below). */
+const LABEL_EDGE = 0.04;
+/** How far an off-centre name reaches back past its node, in px. */
+const LABEL_OVERHANG = 8;
+
+/**
+ * Where a name `width` wide fits under a node centred at `center`, inside
+ * `left`..`right` (the strip, less its faded edges).
+ */
+export function anchorFor(
+  center: number,
+  width: number,
+  left: number,
+  right: number
+): LabelAnchor {
+  const fits = (from: number) => from >= left && from + width <= right;
+  if (fits(center - width / 2)) return "center";
+  if (center - width / 2 < left && fits(center - LABEL_OVERHANG)) {
+    return "after";
+  }
+  if (center + width / 2 > right && fits(center + LABEL_OVERHANG - width)) {
+    return "before";
+  }
+  return "hidden";
+}
+
+/** The name's box under its node, for each anchor. */
+const ANCHOR_BOX: Record<LabelAnchor, string> = {
+  center: "left-1/2 -translate-x-1/2",
+  after: "left-[calc(50%-0.5rem)]",
+  before: "right-[calc(50%-0.5rem)]",
+  hidden: "left-1/2 -translate-x-1/2 opacity-0",
+};
+
+/** A signpost's post stays under its node whichever way the sign runs. */
+const POST: Record<LabelAnchor, string> = {
+  center: "self-center",
+  after: "ml-2 self-start",
+  before: "mr-2 self-end",
+  hidden: "self-center",
+};
+
+/** Two anchor maps with the same entries. */
+function isSameAnchors(
+  a: ReadonlyMap<string, LabelAnchor>,
+  b: ReadonlyMap<string, LabelAnchor>
+): boolean {
+  if (a.size !== b.size) return false;
+  for (const [id, anchor] of a) if (b.get(id) !== anchor) return false;
+  return true;
+}
+
 const SEGMENT_LIT = "bg-[#f2a93b] shadow-[0_0_6px_rgba(255,193,69,.3)]";
 /** Narrow columns for star slots (they have no name under them). */
 const COLUMN: Record<PathNode["kind"], string> = {
@@ -63,14 +130,22 @@ function spoken(node: PathNode, state: PathNodeState): string {
 }
 
 /** A node's name under the line: a signpost for a landmark. */
-function NodeLabel({ node, state }: { node: PathNode; state: PathNodeState }) {
+function NodeLabel({
+  node,
+  state,
+  anchor,
+}: {
+  node: PathNode;
+  state: PathNodeState;
+  anchor: LabelAnchor;
+}) {
   if (node.kind === "star") return null;
   if (node.kind === "landmark") {
     return (
-      <span className="flex flex-col items-center">
+      <span className="flex flex-col">
         <span
           aria-hidden="true"
-          className={`h-2 w-px ${state === "done" ? "bg-[#ffc145]/80" : "bg-[#64748b]/50"}`}
+          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-[#ffc145]/80" : "bg-[#64748b]/50"}`}
         />
         <span
           data-testid={`hp-path-landmark-${node.unlock}`}
@@ -119,6 +194,51 @@ export default function PathStrip({
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
+  /** Where each node's name sits (centred until measured). */
+  const [anchors, setAnchors] = useState<ReadonlyMap<string, LabelAnchor>>(
+    () => new Map()
+  );
+
+  const measureLabels = useCallback(() => {
+    const scroller = scrollerRef.current;
+    const list = listRef.current;
+    if (!scroller || !list) return;
+    const box = scroller.getBoundingClientRect();
+    const edge = box.width * LABEL_EDGE;
+    const next = new Map<string, LabelAnchor>();
+    for (const el of list.querySelectorAll<HTMLElement>("[data-label]")) {
+      const slot = el.parentElement?.getBoundingClientRect();
+      if (!slot || !el.dataset.label) continue;
+      next.set(
+        el.dataset.label,
+        anchorFor(
+          slot.left + slot.width / 2,
+          el.getBoundingClientRect().width,
+          box.left + edge,
+          box.right - edge
+        )
+      );
+    }
+    setAnchors((prev) => (isSameAnchors(prev, next) ? prev : next));
+  }, []);
+
+  // Re-measured as the strip scrolls or the screen turns.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    let frame = 0;
+    const onChange = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(measureLabels);
+    };
+    scroller.addEventListener("scroll", onChange, { passive: true });
+    window.addEventListener("resize", onChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", onChange);
+      window.removeEventListener("resize", onChange);
+    };
+  }, [measureLabels]);
 
   // The marker just left of the middle, its foe just right of it.
   useLayoutEffect(() => {
@@ -129,7 +249,11 @@ export default function PathStrip({
       0,
       to.offsetLeft + to.offsetWidth / 2 + 24 - scroller.clientWidth / 2
     );
-  }, [after.at]);
+    // Where the names fit is only known once laid out and scrolled, and
+    // it must be set before paint so no half-cut name ever shows.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    measureLabels();
+  }, [after.at, measureLabels]);
 
   // The slide: drawn at its new node, played from the old one.
   useLayoutEffect(() => {
@@ -186,7 +310,7 @@ export default function PathStrip({
     <div
       ref={scrollerRef}
       data-testid="hp-path-strip"
-      className="w-full touch-pan-x overflow-x-auto overscroll-x-contain [scrollbar-width:none] [-webkit-mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] [&::-webkit-scrollbar]:hidden"
+      className="w-full touch-pan-x overflow-x-auto overscroll-x-contain [scrollbar-width:none] [-webkit-mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] [&::-webkit-scrollbar]:hidden"
     >
       <ol
         ref={listRef}
@@ -291,8 +415,20 @@ export default function PathStrip({
                   />
                 </span>
               </div>
-              <div className="flex h-12 w-full justify-center hp-big:h-16">
-                <NodeLabel node={node} state={state} />
+              <div className="relative h-12 w-full hp-big:h-16">
+                <div
+                  data-label={node.id}
+                  data-anchor={anchors.get(node.id) ?? "center"}
+                  className={`absolute top-0 flex w-max transition-opacity duration-200 ${
+                    ANCHOR_BOX[anchors.get(node.id) ?? "center"]
+                  }`}
+                >
+                  <NodeLabel
+                    node={node}
+                    state={state}
+                    anchor={anchors.get(node.id) ?? "center"}
+                  />
+                </div>
               </div>
             </li>
           );

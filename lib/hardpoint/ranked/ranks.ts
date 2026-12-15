@@ -62,6 +62,41 @@ export const RANK = {
 
 export const TOP_RANK = RANKS.length - 1;
 
+/** A band of ranks on the ladder (0.24.2), split at the floors. */
+export type RankTierId = "enlisted" | "lance" | "field" | "high";
+
+export interface RankTier {
+  id: RankTierId;
+  name: string;
+  /** Its lowest rank: always a floor. */
+  from: number;
+  /** Its highest rank. */
+  to: number;
+}
+
+/**
+ * The ranks in bands, lowest first: each starts at a floor, so a band
+ * once reached is never left (until the season ends). The badges change
+ * metal with the band: steel, bronze and brass, gold, then black and gold.
+ */
+export const RANK_TIERS: readonly RankTier[] = [
+  { id: "enlisted", name: "Enlisted", from: RANK.recruit, to: RANK.corporal },
+  {
+    id: "lance",
+    name: "Lance Leaders",
+    from: RANK.sergeant,
+    to: RANK.lieutenant,
+  },
+  { id: "field", name: "Field Command", from: RANK.captain, to: RANK.colonel },
+  { id: "high", name: "High Command", from: RANK.general, to: RANK.warlord },
+];
+
+/** The band `rank` sits in. */
+export function tierOf(rank: number): RankTier {
+  const r = clampRank(rank);
+  return RANK_TIERS.find((t) => r >= t.from && r <= t.to) ?? RANK_TIERS[0];
+}
+
 export const RANKED_RULES = {
   /** The most stars any rank holds. */
   maxStars: 5,

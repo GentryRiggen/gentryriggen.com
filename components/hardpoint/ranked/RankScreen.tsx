@@ -367,6 +367,7 @@ export default function RankScreen({
       {isLadderOpen && (
         <RankLadder
           rank={ranked.rank}
+          stars={ranked.stars}
           faction={faction}
           onClose={() => setIsLadderOpen(false)}
         />
