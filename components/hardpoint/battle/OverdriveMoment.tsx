@@ -138,7 +138,7 @@ export default function OverdriveMoment({
       <span aria-hidden="true" className="hp-od-motif absolute inset-0 block">
         <Motif />
       </span>
-      <span className="hp-od-flash absolute inset-0 block bg-white" />
+      <span className="hp-od-flash absolute inset-0 block bg-[var(--hp-neon)]" />
       <span
         className={`hp-od-name absolute inset-0 flex flex-col items-center justify-center ${DISPLAY} ${faction === "brass" ? "pt-[9vh] landscape:pt-[24vh]" : ""}`}
       >

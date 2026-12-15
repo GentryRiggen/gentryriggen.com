@@ -24,6 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       "Red Rattlers, Redline: every one of your mechs may fire again, and the ones you just deployed may fire too",
       "The Quiet, Lights Out: all your mechs vanish until your next turn. Firing or being hit gives one away",
       "Overwatch, All Eyes: every enemy mech turns face-up, and none of them can hit back this turn",
+      "Overdrives count in chains: fire, Redline, then fire again, or open a lane before Hammerfall comes down on it",
       "When theirs is ready it shows on their Walker, and commanders have plenty to say when either of you uses one",
       "To keep things fair: the Artillery has 5 hull (was 6), the Cathedral 8 (was 10), and the Wrecker hits for 3 (was 4)",
     ],

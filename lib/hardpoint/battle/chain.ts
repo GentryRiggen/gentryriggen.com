@@ -17,6 +17,7 @@ import type {
  */
 export type LinkId =
   | "ambush"
+  | "redline"
   | "shutdown"
   | "charged"
   | "breach"
@@ -26,6 +27,7 @@ export type LinkId =
 
 export const LINK_NAMES: Record<LinkId, string> = {
   ambush: "Ambush",
+  redline: "Redline",
   shutdown: "Shutdown",
   charged: "Overcharged",
   breach: "Breach",
@@ -58,6 +60,8 @@ export interface ChainState {
   broken: readonly Lane[];
   /** Own mechs waiting face-down, and the turn they were planted. */
   planted: Readonly<Record<number, number>>;
+  /** Own mechs that fired this turn before Redline let them fire again. */
+  refired: readonly number[];
 }
 
 export function newChain(side: Side): ChainState {
@@ -70,6 +74,7 @@ export function newChain(side: Side): ChainState {
     opened: [],
     broken: [],
     planted: {},
+    refired: [],
   };
 }
 
@@ -157,6 +162,9 @@ export function readAction(
       ) {
         note("ambush", at);
       }
+      if (chain.refired.includes(shooter.uid) && (isKill || walkerHit)) {
+        note("redline", at);
+      }
       if (shooter.boost > 0 && (isKill || walkerHit)) note("charged", at);
       if (target !== null && them.board[target]?.jammed) {
         note("shutdown", target);
@@ -167,8 +175,19 @@ export function readAction(
     }
   }
 
+  // Hammerfall through a lane that was opened for it.
+  if (
+    action.type === "overdrive" &&
+    action.lane !== undefined &&
+    walkerHit &&
+    chain.broken.includes(action.lane)
+  ) {
+    note("breach", "walker");
+  }
+
   const order: readonly LinkId[] = [
     "ambush",
+    "redline",
     "shutdown",
     "charged",
     "breach",
@@ -190,6 +209,14 @@ export function readAction(
   const planted = { ...chain.planted };
   for (const e of events) {
     if (e.type === "deploy" && e.side === side) planted[e.uid] = turn;
+    // Lights Out hides a mech as well as a fresh one: it may ambush again.
+    if (e.type === "vanish" && e.side === side) planted[e.uid] = turn;
+  }
+  const refired = [...chain.refired];
+  for (const e of events) {
+    const mech =
+      e.type === "rearm" && e.side === side ? me.board[e.slot] : null;
+    if (mech?.hasAttacked) refired.push(mech.uid);
   }
   // Only a first shot is an ambush.
   if (action.type === "attack") {
@@ -209,6 +236,7 @@ export function readAction(
       ],
       broken: [...chain.broken, ...wrecks.map((w) => laneOf(w.slot))],
       planted,
+      refired,
     },
     link: id ? { id, count, at: found[id]! } : null,
   };
