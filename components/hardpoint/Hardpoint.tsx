@@ -6,6 +6,7 @@ import { useGameUpdate } from "@/components/game-kit/useGameUpdate";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import UpdatePill from "@/components/update/UpdatePill";
 import { createTestHooks } from "@/lib/game-kit/testHooks";
+import { activeFaction, clearanceFor, readyDeck } from "@/lib/hardpoint/active";
 import { apply } from "@/lib/hardpoint/battle/engine";
 import { mulberry32, randomSeed } from "@/lib/hardpoint/battle/rng";
 import type {
@@ -22,11 +23,9 @@ import {
   commanderById,
 } from "@/lib/hardpoint/commander/commanders";
 import {
-  type ClearanceBy,
   type DeckRef,
   choiceOf,
   deckChoices,
-  readyChoice,
 } from "@/lib/hardpoint/deck/choices";
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
 import {
@@ -155,44 +154,6 @@ type DecksBack = "title" | "setup" | "ranked";
 
 /** Where a faction tree's Back goes. */
 type TreeBack = "ranked" | "decks" | "title";
-
-/**
- * The Clearance your decks are checked against (0.19.0): what each
- * faction fields in ranked, what it owns in Practice.
- */
-function clearanceFor(save: SaveData, mode: MatchMode): ClearanceBy {
-  return mode === "ranked"
-    ? fieldedClearances(save.career, save.trees)
-    : ownedClearances(save.trees);
-}
-
-/** Your selected deck if it can play, else your first one that can. */
-function readyDeck(save: SaveData, mode: MatchMode): DeckRef | null {
-  return (
-    readyChoice(
-      save.decks,
-      save.career,
-      save.selectedDeck,
-      clearanceFor(save, mode),
-      ownedArsenals(save.trees)
-    )?.ref ?? null
-  );
-}
-
-/** The faction you play ranked now: your selected deck's, else your first. */
-function activeFaction(save: SaveData): FactionId {
-  return (
-    readyChoice(
-      save.decks,
-      save.career,
-      save.selectedDeck,
-      clearanceFor(save, "ranked"),
-      ownedArsenals(save.trees)
-    )?.faction ??
-    save.career.first ??
-    "brass"
-  );
-}
 
 /**
  * Your next ranked opponent playing your selected deck: the bag's faction,
