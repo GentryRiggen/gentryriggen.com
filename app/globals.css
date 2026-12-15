@@ -11081,6 +11081,82 @@ button:focus-visible {
   }
 }
 
+/* ---- Hardpoint: your Walker found and rebuilt (0.29.0) ----
+   The end state is the default, so no animation shows the result. */
+@keyframes hp-field-say {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes hp-rebuilt-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  76%,
+  84% {
+    opacity: 0.2;
+  }
+  85%,
+  92% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-rebuilt-in {
+  from {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+@keyframes hp-rebuilt-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+.hp-field-line {
+  animation: hp-field-say 0.7s ease-out backwards;
+}
+.hp-field-lit {
+  animation: hp-board-power 0.7s linear both;
+}
+.hp-rebuilt-old {
+  opacity: 0;
+  animation: hp-rebuilt-out 1s linear;
+}
+.hp-rebuilt-new {
+  animation: hp-rebuilt-in 0.45s 0.98s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.hp-rebuilt-flash {
+  opacity: 0;
+  animation: hp-rebuilt-pop 0.7s 0.85s ease-out;
+}
+.hp-rebuilt-text {
+  animation: hp-field-say 0.4s 1.35s ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-field-line,
+  .hp-field-lit,
+  .hp-rebuilt-old,
+  .hp-rebuilt-new,
+  .hp-rebuilt-flash,
+  .hp-rebuilt-text {
+    animation: none;
+  }
+}
+
 /* ---- Hardpoint: hp- prefix ---- */
 @keyframes hp-bob {
   0%,

@@ -1,10 +1,13 @@
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
+import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { pilotArt, stageArt } from "../art/art";
 import Picture from "../art/Picture";
 
 interface WalkerStageProps {
   who: CommanderId | `you-${FactionId}`;
+  /** How far yours is rebuilt. */
+  stage?: WalkerStageId;
   /** Pilot and grapple come from the right: yours. */
   isMirrored?: boolean;
   className?: string;
@@ -19,6 +22,7 @@ interface WalkerStageProps {
  */
 export default function WalkerStage({
   who,
+  stage,
   isMirrored = false,
   className = "",
 }: WalkerStageProps) {
@@ -29,14 +33,14 @@ export default function WalkerStage({
       className={`hp-board-shake pointer-events-none aspect-[13/14] ${className}`}
     >
       <Picture
-        src={stageArt(who, false)}
+        src={stageArt(who, false, stage)}
         width={1040}
         height={1120}
         isPriority
         className="absolute inset-0 h-full w-full"
       />
       <Picture
-        src={stageArt(who, true)}
+        src={stageArt(who, true, stage)}
         width={1040}
         height={1120}
         isPriority

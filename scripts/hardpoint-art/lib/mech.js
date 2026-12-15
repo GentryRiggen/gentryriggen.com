@@ -116,6 +116,40 @@ function wornMetal() {
   };
   return (wear = { bumpMap: tex(hc), roughnessMap: tex(rc) });
 }
+/** Rust: orange blooms and runs over what's left of the paint. */
+let rustMap = null;
+export function rust() {
+  if (rustMap) return rustMap;
+  const N = 1024;
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const x = c.getContext("2d");
+  let seed = 23;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  x.fillStyle = "#4a3a33";
+  x.fillRect(0, 0, N, N);
+  const TONES = ["122,56,22", "92,40,18", "160,82,30", "38,30,28", "66,72,80"];
+  for (let i = 0; i < 900; i++) {
+    const [px, py] = [rnd() * N, rnd() * N];
+    const r = 8 + rnd() * rnd() * 130;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    const t = TONES[Math.floor(rnd() * TONES.length)];
+    g.addColorStop(0, `rgba(${t},${0.35 + rnd() * 0.5})`);
+    g.addColorStop(0.7, `rgba(${t},.25)`);
+    g.addColorStop(1, `rgba(${t},0)`);
+    x.fillStyle = g;
+    x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 260; i++) {
+    x.fillStyle = `rgba(${rnd() < 0.5 ? "150,74,26" : "20,14,12"},${0.15 + rnd() * 0.3})`;
+    x.fillRect(rnd() * N, rnd() * N, 2 + rnd() * 5, 40 + rnd() * 190);
+  }
+  rustMap = new THREE.CanvasTexture(c);
+  rustMap.colorSpace = THREE.SRGBColorSpace;
+  rustMap.wrapS = rustMap.wrapT = THREE.RepeatWrapping;
+  rustMap.repeat.set(0.22, 0.22);
+  return rustMap;
+}
 export function mats(o) {
   const W = o.isWorn ? { ...wornMetal(), bumpScale: 1.4 } : {};
   const neon = new THREE.Color(o.neon),
@@ -578,6 +612,7 @@ export function buildWalker(o) {
   for (const s of [1, -1]) {
     // shoulders: layered
     const sh = new THREE.Group();
+    sh.visible = o.missing !== s;
     g.add(sh);
     const S = (...a) => add(...a, sh);
     S(new THREE.SphereGeometry(0.75, 24, 16), m.frame, s * 2.75, 9.55, 0);
@@ -669,6 +704,7 @@ export function buildWalker(o) {
       );
     // arm
     const arm = new THREE.Group();
+    arm.visible = o.missing !== s;
     arm.position.set(s * 3.45, 9, 0);
     arm.rotation.z = s * 0.07;
     g.add(arm);
@@ -834,7 +870,10 @@ export function buildWalker(o) {
     L(box(0.75, 0.3, 0.6), m.plate2, -0.42, -6.18, 1.85);
     L(box(0.75, 0.3, 0.6), m.plate2, 0.42, -6.18, 1.85);
     // back
-    const back = o.back ?? (kind === "rival" ? "stacks" : "fins");
+    const back =
+      o.missing === s
+        ? "none"
+        : (o.back ?? (kind === "rival" ? "stacks" : "fins"));
     if (back === "stacks")
       [0, 1].forEach((i) => {
         add(
@@ -901,7 +940,7 @@ export function buildWalker(o) {
     0,
     -1.3
   );
-  g.userData.m = m;
+  g.userData = { m, head };
   return g;
 }
 /** A pilot about 1.9 units tall, facing +z. `pose`: run phase in radians, or null to stand. */

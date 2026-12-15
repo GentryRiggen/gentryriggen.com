@@ -1,4 +1,4 @@
-export const HARDPOINT_VERSION = "0.28.0";
+export const HARDPOINT_VERSION = "0.29.0";
 
 /**
  * The opening's revision (0.24.0): bumped by any release that changes the
@@ -7,4 +7,4 @@ export const HARDPOINT_VERSION = "0.28.0";
  * fresh start once (`shouldOfferFreshStart` in ./unlocks.ts), and the
  * changelog entry says the start of the game changed.
  */
-export const EARLY_GAME_REV = 3;
+export const EARLY_GAME_REV = 4;

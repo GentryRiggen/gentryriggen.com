@@ -97,6 +97,11 @@ import {
 } from "@/lib/hardpoint/unlocks";
 import { EARLY_GAME_REV } from "@/lib/hardpoint/version";
 import {
+  type WalkerStageId,
+  rebuiltTo,
+  walkerStage,
+} from "@/lib/hardpoint/walker/stages";
+import {
   type TreeItemId,
   buyItem,
   equipColour,
@@ -134,6 +139,8 @@ import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
 import { NEON_VAR } from "./faction/factionStyle";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
+import FieldStory from "./walker/FieldStory";
+import Rebuilt from "./walker/Rebuilt";
 import {
   catchUpHardpointSeason,
   currentHardpointSave,
@@ -262,6 +269,10 @@ export default function Hardpoint() {
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false);
   /** The gear's sheet (0.24.0). */
+  /** The first Play's story (0.29.0). */
+  const [isFieldOn, setIsFieldOn] = useState(false);
+  /** The stage your Walker just reached: its scene is still to show. */
+  const [rebuilt, setRebuilt] = useState<WalkerStageId | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isConfirmingStartOver, setIsConfirmingStartOver] = useState(false);
   /** What Graduation just paid (only the first one pays). */
@@ -309,6 +320,15 @@ export default function Hardpoint() {
     isOffBattle &&
     !isSeasonEndShown &&
     save.career.recruits.length > 0;
+  const isRebuiltShown =
+    isLoaded &&
+    !isLocked &&
+    isOffBattle &&
+    (screen === "path" || screen === "title") &&
+    !isSeasonEndShown &&
+    !isRecruitShown &&
+    rebuilt !== null &&
+    rebuilt !== "wreck";
   /** The title with nothing over it: where the 0.24.0 cards may show. */
   const isTitleClear =
     isLoaded &&
@@ -316,6 +336,8 @@ export default function Hardpoint() {
     screen === "title" &&
     !isSeasonEndShown &&
     !isRecruitShown &&
+    !isRebuiltShown &&
+    !isFieldOn &&
     !isSettingsOpen &&
     !isConfirmingStartOver &&
     !isConfirmingForfeit &&
@@ -334,6 +356,7 @@ export default function Hardpoint() {
     isPathSettled &&
     !isSeasonEndShown &&
     !isRecruitShown &&
+    !isRebuiltShown &&
     !isSettingsOpen &&
     !isHowToOpen;
   const unlockShown =
@@ -542,6 +565,7 @@ export default function Hardpoint() {
     setIsSettingsOpen(false);
     setIsEntranceOn(false);
     setPathView(null);
+    setRebuilt(null);
     setLastOpponent(null);
     commit(emptySave());
     setScreen("title");
@@ -664,8 +688,8 @@ export default function Hardpoint() {
   );
 
   /**
-   * The title's Play (0.24.0): a new player becomes Brass Legion and goes
-   * straight into the next drill. Once training is over it starts the next
+   * The title's Play (0.24.0): a new player finds their Walker (0.29.0),
+   * becomes Brass Legion and goes into the next drill. Once training is over it starts the next
    * ranked battle with your ready deck (entrance first), until there is a
    * deck to choose (Decks, or a second faction): from then on it opens the
    * rank screen, which holds the choice.
@@ -677,7 +701,8 @@ export default function Hardpoint() {
       return;
     }
     if (!before.career.first) {
-      commit(withFirstFaction(before, "brass", mulberry32(randomSeed())));
+      setIsFieldOn(true);
+      return;
     }
     const current = currentHardpointSave();
     if (!isTrainingOver(current.drills)) {
@@ -696,7 +721,17 @@ export default function Hardpoint() {
     } else {
       openRanked();
     }
-  }, [commit, openRanked, startBattle, startNextDrill]);
+  }, [openRanked, startBattle, startNextDrill]);
+
+  /** Climbed in: Brass Legion, and straight into the first drill. */
+  const handleFieldDone = useCallback(() => {
+    setIsFieldOn(false);
+    const current = currentHardpointSave();
+    if (!current.career.first) {
+      commit(withFirstFaction(current, "brass", mulberry32(randomSeed())));
+    }
+    startNextDrill();
+  }, [commit, startNextDrill]);
 
   /**
    * Sets up the path for a battle that took `before` to `after` (a drill,
@@ -716,6 +751,7 @@ export default function Hardpoint() {
       const faction = result.outcome?.faction;
       const had = earnedUnlocks(before);
       setIsPathSettled(false);
+      setRebuilt(rebuiltTo(before, after));
       setPathView((view) => ({
         n: (view?.n ?? 0) + 1,
         before: pathOf(before, faction),
@@ -1015,6 +1051,11 @@ export default function Hardpoint() {
         setStartedRev: (startedRev: number, declinedRev = 0) => {
           commit({ ...currentHardpointSave(), startedRev, declinedRev });
         },
+        /** The scene of your Walker reaching `stage`, over the title. */
+        showRebuilt: (stage: WalkerStageId = "armoured") => {
+          setScreen("title");
+          setRebuilt(stage);
+        },
         openSettings: () => setIsSettingsOpen(true),
         /** Opens a faction's starter deck, read-only. */
         viewStarter: (faction: FactionId) => {
@@ -1148,6 +1189,7 @@ export default function Hardpoint() {
               key={`${match.commander}-${battleKey}`}
               commander={commander}
               faction={faction}
+              stage={walkerStage(save)}
               hull={match.battle.sides.player.walker}
               line={
                 isDrill
@@ -1349,6 +1391,7 @@ export default function Hardpoint() {
             foeMode={match?.mode ?? null}
             ranked={save.career.ladders[activeFaction(save)]}
             faction={activeFaction(save)}
+            stage={save.career.first ? walkerStage(save) : null}
             career={save.career}
             stats={save.stats}
             notice={notice}
@@ -1400,6 +1443,15 @@ export default function Hardpoint() {
           onDone={() => handleRecruitDone(save.career.recruits[0], false)}
         />
       )}
+      {isRebuiltShown && (
+        <Rebuilt
+          key={rebuilt}
+          stage={rebuilt}
+          faction={activeFaction(save)}
+          onDone={() => setRebuilt(null)}
+        />
+      )}
+      {isFieldOn && !isLocked && <FieldStory onDone={handleFieldDone} />}
       {isFreshStartShown && (
         <FreshStartCard
           onKeep={handleKeepProgress}

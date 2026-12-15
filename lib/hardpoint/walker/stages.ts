@@ -1,0 +1,71 @@
+/**
+ * What state your Walker is in (0.29.0): a wreck in training, rebuilt as
+ * your best rank climbs. Looks only, and derived from the save: a season's
+ * reset keeps your best rank, so a stage is never undone.
+ */
+
+import { isTrainingOver } from "../drills/progress";
+import { bestRankOverall } from "../ranked/career";
+import { RANK } from "../ranked/ranks";
+import type { SaveData } from "../save";
+
+/** Lowest first. */
+export const WALKER_STAGES = [
+  "wreck",
+  "standing",
+  "armoured",
+  "armed",
+  "warlord",
+] as const;
+export type WalkerStageId = (typeof WALKER_STAGES)[number];
+
+export function walkerStage(
+  save: Pick<SaveData, "drills" | "career">
+): WalkerStageId {
+  if (!isTrainingOver(save.drills)) return "wreck";
+  const best = bestRankOverall(save.career);
+  if (best >= RANK.warlord) return "warlord";
+  if (best >= RANK.captain) return "armed";
+  if (best >= RANK.corporal) return "armoured";
+  return "standing";
+}
+
+/** The stage `after` reached that `before` had not, if any. */
+export function rebuiltTo(
+  before: Pick<SaveData, "drills" | "career">,
+  after: Pick<SaveData, "drills" | "career">
+): WalkerStageId | null {
+  const now = walkerStage(after);
+  return WALKER_STAGES.indexOf(now) > WALKER_STAGES.indexOf(walkerStage(before))
+    ? now
+    : null;
+}
+
+/** What the rebuild scene says: a title and one plain sentence. */
+export const REBUILT_COPY: Readonly<
+  Record<Exclude<WalkerStageId, "wreck">, { title: string; line: string }>
+> = {
+  standing: {
+    title: "It stands",
+    line: "Both arms, both feet under it. Nobody here has seen a Walker get up in years.",
+  },
+  armoured: {
+    title: "New armour",
+    line: "A Corporal's Walker shouldn't rust. Off with the old plates.",
+  },
+  armed: {
+    title: "Armed",
+    line: "Captain's guns: twin cannon on the left, missiles on the right.",
+  },
+  warlord: {
+    title: "Warlord",
+    line: "Horns, blades and gold. They'll see you coming. Good.",
+  },
+};
+
+/** The first Play's story, one line at a time. */
+export const FIELD_STORY: readonly string[] = [
+  "The old war ended. Its Walkers died where they stopped.",
+  "Ground worth holding is called a hardpoint. Only a working Walker can hold one.",
+  "You found this one face down in a field.",
+];

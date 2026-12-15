@@ -881,6 +881,14 @@ describe("the Proving Grounds (0.16.0)", () => {
       "data-state",
       "ahead"
     );
+    // Your Walker stands (0.29.0), then what opened.
+    expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
+    expect(screen.getByTestId("hp-rebuilt")).toHaveAttribute(
+      "data-stage",
+      "standing"
+    );
+    fireEvent.click(screen.getByTestId("hp-rebuilt-done"));
+    expect(screen.queryByTestId("hp-rebuilt")).toBeNull();
     // Ranks opened: its card shows over the path, not later on the title.
     expect(screen.getByTestId("hp-unlock-card")).toHaveAttribute(
       "data-unlock",
@@ -1095,9 +1103,14 @@ describe("a simpler start (0.24.0)", () => {
     );
   });
 
-  it("Play on a fresh save goes straight into drill 1 as Brass Legion", () => {
+  it("Play on a fresh save finds your Walker, then drill 1 as Brass Legion", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
+    // The field (0.29.0): its eye lights as you climb in, and a tap moves on.
+    fireEvent.click(screen.getByTestId("hp-field-go"));
+    expect(screen.getByTestId("hp-field")).toHaveAttribute("data-lit", "true");
+    fireEvent.click(screen.getByTestId("hp-field"));
+    expect(screen.queryByTestId("hp-field")).toBeNull();
     expect(screen.queryByTestId("hp-faction-pick")).toBeNull();
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Drill 1");
     expect(stored().match).toMatchObject({ mode: "drill", drill: 0 });
