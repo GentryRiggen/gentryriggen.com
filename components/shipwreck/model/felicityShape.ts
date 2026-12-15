@@ -49,7 +49,7 @@ const smooth = (u: number) => {
 
 export interface FelicityShell {
   /** A point on her port side (y ≥ 0; starboard is its mirror). */
-  at(p: number, z: number): V3;
+  point(p: number, z: number): V3;
   /** Her half-breadth at x and z over her hull (0 past her stem). */
   halfBreadth(x: number, z: number): number;
   /** The unit normal out of her port side. */
@@ -76,7 +76,7 @@ export function felicityShell(hull: HullSurface, beam: number): FelicityShell {
     return [NOSE_X + A * s, B * c, nx / n, ny / n];
   };
 
-  const at = (p: number, z: number): V3 => {
+  const point = (p: number, z: number): V3 => {
     const [ux, uy, nx, ny] = upper(p);
     // Her hull's own edge under it, the stem end pulled to her stem.
     const fx =
@@ -85,7 +85,7 @@ export function felicityShell(hull: HullSurface, beam: number): FelicityShell {
         : NOSE_X +
           ((ux - NOSE_X) / (STEM_X - NOSE_X)) * (footTip - 0.02 - NOSE_X);
     const foot = hull.zTop(fx);
-    const fy = p >= 1 ? 0 : hull.topHalfBreadth(fx);
+    const fy = p >= 1 ? 0 : hull.topHalfBreadth(Math.max(fx, x0 + 4));
     const w = smooth((z - foot) / (BLUE_TOP_Z - foot));
     let x = fx + (ux - fx) * w;
     let y = fy + (uy - fy) * w;
@@ -103,21 +103,21 @@ export function felicityShell(hull: HullSurface, beam: number): FelicityShell {
   const halfBreadth = (x: number, z: number): number => {
     let lo = 0;
     let hi = 1;
-    if (x >= at(1, z)[0]) return 0;
+    if (x >= point(1, z)[0]) return 0;
     for (let i = 0; i < 28; i += 1) {
       const mid = (lo + hi) / 2;
-      if (at(mid, z)[0] < x) lo = mid;
+      if (point(mid, z)[0] < x) lo = mid;
       else hi = mid;
     }
-    return at((lo + hi) / 2, z)[1];
+    return point((lo + hi) / 2, z)[1];
   };
 
   const normal = (p: number, z: number): V3 => {
     const e = 0.004;
-    const a = at(Math.max(0, p - e), z);
-    const b = at(Math.min(1, p + e), z);
-    const lo = at(p, z - 0.2);
-    const hi = at(p, z + 0.2);
+    const a = point(Math.max(0, p - e), z);
+    const b = point(Math.min(1, p + e), z);
+    const lo = point(p, z - 0.2);
+    const hi = point(p, z + 0.2);
     const t = [b[0] - a[0], b[1] - a[1], 0];
     const u = [hi[0] - lo[0], hi[1] - lo[1], 0.4];
     // up × forward: out to port.
@@ -130,5 +130,5 @@ export function felicityShell(hull: HullSurface, beam: number): FelicityShell {
     return [n[0] / len, n[1] / len, n[2] / len];
   };
 
-  return { at, halfBreadth, normal };
+  return { point, halfBreadth, normal };
 }

@@ -392,6 +392,26 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     astern: { pos: [-225, 28, 0], target: [-130, 18, 0] },
     keel: { pos: [-290, 90, 170], target: [-80, 20, 0] },
   },
+  // The Felicity Ace: a 200 m car carrier, a tall box 35 m over her keel.
+  // "bridge" is her bridge and lifeboat, "decks" her side ramp midships,
+  // "stern-close" her folded stern ramp, "bow-close" her round nose.
+  felicity: {
+    bow: { pos: [215, 46, 150], target: [8, 18, 0] },
+    "bow-port": { pos: [215, 46, -150], target: [8, 18, 0] },
+    stern: { pos: [-215, 48, 130], target: [-14, 18, 0] },
+    side: { pos: [0, 24, 360], target: [0, 22, 0] },
+    "side-port": { pos: [0, 24, -360], target: [0, 22, 0] },
+    top: { pos: [0, 330, 12], target: [0, 0, 0] },
+    ahead: { pos: [230, 24, 0], target: [60, 20, 0] },
+    bridge: { pos: [112, 56, 62], target: [66, 38, 0] },
+    funnel: { pos: [-40, 56, 52], target: [-72, 38, 0] },
+    decks: { pos: [26, 26, 78], target: [4, 22, 14] },
+    "boat-deck": { pos: [64, 46, 46], target: [58, 36, 12] },
+    "bow-close": { pos: [140, 26, 58], target: [80, 22, 2] },
+    "stern-close": { pos: [-150, 34, 56], target: [-92, 22, 4] },
+    astern: { pos: [-190, 24, 0], target: [-98, 20, 0] },
+    keel: { pos: [-190, 70, 130], target: [-40, 16, 0] },
+  },
   // A 160 m motor liner of 1948: white, a raked ice bow, one squat funnel,
   // kingposts fore and aft ("ahead": her bow, the part the crash crushes).
   stockholm: {

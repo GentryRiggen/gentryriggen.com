@@ -34,9 +34,9 @@ const GRIM =
   /die|dead|death|drown|kill|scream|panic|trapped|blame|enemy|japan|american|u\.s\.|sailor|pilot|crew|people|men\b/i;
 
 describe("the Lexington in the game", () => {
-  it("is the last ship, with a wreck of her own and the airstrike's story", () => {
+  it("is a ship, with a wreck of her own and the airstrike's story", () => {
     expect(getShip("lexington")).toBe(lexington);
-    expect(SHIP_IDS[SHIP_IDS.length - 1]).toBe("lexington");
+    expect(SHIP_IDS.slice(-2)).toEqual(["lexington", "felicity"]);
     expect(WRECK_IDS).toContain("lexington");
     expect(lexington.cause).toBe("airstrike");
     expect(lexington.name).toBe("Lexington");

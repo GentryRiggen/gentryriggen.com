@@ -2268,7 +2268,7 @@ function buildNames(ctx: Ctx): void {
         const z = n.z + (k - 0.5) * n.height;
         if (n.side === "aft" && n.plane !== undefined) {
           // A flat board facing aft (the Icon's canyon wall).
-          row.push([n.plane - 0.05, (0.5 - u) * n.width, z]);
+          row.push([n.plane - 0.05, (n.y ?? 0) + (0.5 - u) * n.width, z]);
         } else if (n.side === "aft") {
           // Round the counter: port on the left as you look forward. Stand
           // off along the surface's normal (not just aft), or the letters
@@ -2289,9 +2289,11 @@ function buildNames(ctx: Ctx): void {
           const hb =
             n.plane !== undefined
               ? n.plane
-              : z > r.hull.zTop(x)
-                ? r.hull.topHalfBreadth(x)
-                : r.hull.halfBreadth(x, z);
+              : n.surface
+                ? n.surface.halfBreadth(x, z)
+                : z > r.hull.zTop(x)
+                  ? r.hull.topHalfBreadth(x)
+                  : r.hull.halfBreadth(x, z);
           row.push([x, s * (hb + 0.035), z]);
         }
         rowUv.push([u0 + u * (u1 - u0), v0 + k * (v1 - v0)]);

@@ -296,6 +296,7 @@ describe("the Edmund Fitzgerald's data", () => {
     // Mary's three stay on her (she never sank). The Lexington's one
     // great funnel stays on her island (`falls: false`), and her way
     // down plays at ×3 on her clock (lapse physics, as the Doria's).
+    // The Felicity Ace's small funnel stays on her too.
     for (const id of SHIP_IDS.filter(
       (k) =>
         k !== "fitzgerald" &&
@@ -310,7 +311,8 @@ describe("the Edmund Fitzgerald's data", () => {
         k !== "doria" &&
         k !== "elizabeth" &&
         k !== "mary" &&
-        k !== "lexington"
+        k !== "lexington" &&
+        k !== "felicity"
     )) {
       expect(SHIPS[id].funnels.every((f) => f.falls === undefined)).toBe(true);
       expect(SHIPS[id].descentTimeScale).toBe(

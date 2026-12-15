@@ -178,7 +178,7 @@ export function bigBoard(r: ShipRecipe, n: NameBoard): NameBoard {
   const topAt = (w: number) => {
     let top = Infinity;
     for (let i = 0; i <= 8; i += 1)
-      top = Math.min(top, r.hull.zTop(fwd - (w * i) / 8));
+      top = Math.min(top, n.surface?.topZ ?? r.hull.zTop(fwd - (w * i) / 8));
     return top;
   };
   let top = topAt(width);

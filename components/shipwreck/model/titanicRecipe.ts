@@ -371,6 +371,14 @@ export interface NameBoard {
    * aft, at this x (facing aft). Default: on her hull's surface.
    */
   plane?: number;
+  /** A flat board aft this far off the centre line (+ to port); default 0. */
+  y?: number;
+  /**
+   * On upper works that carry her side on over her hull (the Felicity
+   * Ace's shell): its half-breadth at x and z, and how high a big name may
+   * reach. Missing: her hull's own surface and sheer.
+   */
+  surface?: { halfBreadth: (x: number, z: number) => number; topZ: number };
 }
 
 export interface ShipLayout {

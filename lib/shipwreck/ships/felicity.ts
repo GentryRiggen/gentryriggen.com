@@ -726,8 +726,8 @@ export const FELICITY_KG = 12.3;
 
 /** Her colours (sRGB, by eye from her photographs). */
 export const FELICITY_COLOURS = {
-  ivory: 0xe9e4d2,
-  blue: 0x1f4f8f,
+  ivory: 0xe2d7b5,
+  blue: 0x23497a,
   green: 0x2f6a4a,
   red: 0xb3302a,
 } as const;
