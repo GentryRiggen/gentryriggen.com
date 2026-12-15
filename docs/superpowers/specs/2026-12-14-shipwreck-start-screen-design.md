@@ -124,7 +124,8 @@ paints, movie).
   opens, focus goes to her name.
 - ← Ships: back to Ships, focus on her card, scrolled into view.
 - A jump chip: scrolls that section to the top under the pinned bar
-  (`scrollIntoView({ block: "start" })`, instant).
+  (`scrollIntoView({ block: "start" })`; the site scrolls smoothly, and
+  instantly when the device asks for reduced motion).
 - No carousels, no swipes to find ships, no auto-scrolling, no timers.
 - No pulses or nudges. "New!" on the Ship crash tile is a still badge until
   a ship crash has been played (as before).
@@ -141,14 +142,16 @@ paints, movie).
   white or slate-100 on slate-900/950 panels. All AA.
 - Semantics: Ships is a `nav` of tiles, the chips a `nav` labelled "Jump to
   a group", each group a `section` with an `h2`; ship cards are buttons with
-  a full spoken label ("Ship: Titanic, 1912, 269 metres long"). Her step's
-  name is an `h2` that takes focus when it opens.
+  a full spoken label ("Ship: Titanic, 1912, 269 metres long"); every
+  tile's spoken label starts with its visible word (Voice Control). Each
+  step has one `h1` ("Shipwreck" on Ships, her name on her step; only one
+  step shows at a time), and her name takes focus when her step opens.
 - Focus order follows the screen. Focus returns to her card on the way back
   and to the tile that opened Challenges, Stickers, Line up or the album.
 - Keyboard: every control is a native button or link; Tab and Enter reach
   everything.
-- Reduced motion: no new motion (instant jumps; `active:scale-95` stays, as
-  everywhere in the game).
+- Reduced motion: no new motion (jumps are instant with reduced motion;
+  `active:scale-95` stays, as everywhere in the game).
 - Zoom and larger text: sizes in rem, cards grow with their text, names may
   wrap, the page scrolls vertically, never sideways.
 - Safari 15: no APIs newer than 15.0 (`scrollIntoView` without smooth, no

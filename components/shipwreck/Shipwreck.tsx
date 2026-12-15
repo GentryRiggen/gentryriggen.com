@@ -1347,7 +1347,18 @@ export default function Shipwreck() {
         />
       )}
       {screen === "title" && albumOpen && (
-        <Album onClose={() => setAlbumOpen(false)} onChanged={refreshPhotos} />
+        <Album
+          onClose={() => {
+            setAlbumOpen(false);
+            // Back on the tile that opened it.
+            document
+              .querySelector<HTMLElement>(
+                '[data-testid="shipwreck-photos-open"]'
+              )
+              ?.focus();
+          }}
+          onChanged={refreshPhotos}
+        />
       )}
       {screen === "stickers" && (
         <StickerBook

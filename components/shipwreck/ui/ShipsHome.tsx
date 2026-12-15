@@ -95,6 +95,9 @@ export function shipLabel(id: ShipId): string {
     : `Ship: ${s.name}, ${s.year}, ${length} metres long${SAILING_TODAY.has(id) ? ", sailing today" : ""}`;
 }
 
+/** The groups and their ships: the data never changes while the game runs. */
+const GROUPS = shipsByGroup();
+
 export default function ShipsHome({
   lastShip,
   onOpenShip,
@@ -109,7 +112,6 @@ export default function ShipsHome({
   onLineUp,
   focusTestId = null,
 }: ShipsHomeProps) {
-  const groups = shipsByGroup();
   const scroller = useRef<HTMLDivElement>(null);
 
   // The way back (from her step, the challenges, the stickers...): focus
@@ -165,7 +167,7 @@ export default function ShipsHome({
       <div
         ref={scroller}
         data-testid="shipwreck-ships-home"
-        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${SAFE_BOTTOM}`}
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain motion-reduce:scroll-auto ${SAFE_BOTTOM}`}
       >
         <div className={`mx-auto w-full max-w-6xl ${SAFE_SIDES}`}>
           {/* Other ways to play: big tiles, a picture and a word each. */}
@@ -221,7 +223,7 @@ export default function ShipsHome({
             {onChallenges && (
               <Tile
                 testId="shipwreck-challenges-open"
-                label="Ship crash challenges: puzzles to win stars"
+                label="Challenges: ship crash puzzles to win stars"
                 onClick={onChallenges}
                 className="border-amber-100 bg-amber-300 text-slate-950 hover:bg-amber-200"
                 icon={
@@ -236,7 +238,7 @@ export default function ShipsHome({
             {onStickers && (
               <Tile
                 testId="shipwreck-stickers-open-book"
-                label={`Sticker book: ${stickerCount} of ${ALL_STICKERS.length} stickers`}
+                label={`Stickers: your sticker book, ${stickerCount} of ${ALL_STICKERS.length}`}
                 onClick={onStickers}
                 className="border-pink-100 bg-pink-300 text-slate-950 hover:bg-pink-200"
                 icon={<Icon name="sticker" className="size-8 short:size-6" />}
@@ -276,7 +278,7 @@ export default function ShipsHome({
             {onLineUp && (
               <Tile
                 testId="shipwreck-lineup-open"
-                label="Line them up: every ship at her real size"
+                label="Line up: every ship side by side at her real size"
                 onClick={onLineUp}
                 className="border-sky-100 bg-sky-300 text-slate-950 hover:bg-sky-200"
                 icon={<Icon name="lineup" className="size-8 short:size-6" />}
@@ -291,14 +293,14 @@ export default function ShipsHome({
             data-testid="shipwreck-groups"
             className="sticky top-0 z-10 -mx-1 mt-3 grid grid-cols-6 gap-1 bg-slate-950/95 px-1 py-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-2 short:mt-2 short:flex short:py-1"
           >
-            {groups.map(({ group }) => (
+            {GROUPS.map(({ group }) => (
               <button
                 key={group.id}
                 type="button"
                 data-testid={`shipwreck-group-${group.id}`}
                 aria-label={`Go to ${group.says}`}
                 onClick={() => jump(group.id)}
-                className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-white/15 bg-slate-800 px-1 text-xs font-semibold leading-tight text-slate-50 hover:bg-slate-700 active:scale-95 sm:min-h-12 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-base short:min-h-11 short:flex-row short:gap-1.5 short:rounded-full short:px-3 short:text-sm ${FOCUS}`}
+                className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border border-white/15 bg-slate-800 px-1 text-xs font-semibold leading-tight text-slate-50 hover:bg-slate-700 active:scale-95 sm:min-h-12 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:text-base short:min-h-12 short:flex-row short:gap-1.5 short:rounded-full short:px-3 short:text-sm ${FOCUS}`}
               >
                 <Icon
                   name={group.icon}
@@ -309,7 +311,7 @@ export default function ShipsHome({
             ))}
           </nav>
 
-          {groups.map(({ group, ships }) => (
+          {GROUPS.map(({ group, ships }) => (
             <section
               key={group.id}
               aria-labelledby={`shipwreck-group-heading-${group.id}`}
@@ -367,7 +369,7 @@ function ShipCard({
       data-testid={`shipwreck-ship-${id}`}
       data-last={last ? "true" : undefined}
       onClick={onOpen}
-      className={`relative flex min-h-24 w-full touch-manipulation flex-col items-center justify-center gap-2 rounded-2xl border px-3 pb-3 pt-5 text-slate-50 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 short:min-h-20 short:gap-1 short:pt-4 ${
+      className={`relative flex min-h-24 w-full scroll-mt-24 touch-manipulation flex-col items-center justify-center gap-2 rounded-2xl border px-3 pb-3 pt-5 text-slate-50 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 short:min-h-[5.5rem] short:gap-1 short:pt-4 short:scroll-mt-16 ${
         last
           ? "border-sky-300 bg-slate-900 ring-2 ring-sky-300/70"
           : "border-white/15 bg-slate-900"

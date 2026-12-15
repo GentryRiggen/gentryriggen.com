@@ -272,7 +272,7 @@ export default function TitleScreen({
               data-testid="shipwreck-ships-open"
               aria-label="Back to all the ships"
               onClick={onShips}
-              className={`pointer-events-auto inline-flex min-h-12 shrink-0 touch-manipulation items-center gap-1 rounded-full border border-white/20 bg-slate-900/85 pl-2 pr-4 text-base font-semibold text-slate-50 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 sm:min-h-14 sm:text-lg short:min-h-11 ${FOCUS}`}
+              className={`pointer-events-auto inline-flex min-h-12 shrink-0 touch-manipulation items-center gap-1 rounded-full border border-white/20 bg-slate-900/85 pl-2 pr-4 text-base font-semibold text-slate-50 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 sm:min-h-14 sm:text-lg short:min-h-12 ${FOCUS}`}
             >
               <Icon name="back" className="size-6 shrink-0" />
               <Icon name="boat" className="size-6 shrink-0" />

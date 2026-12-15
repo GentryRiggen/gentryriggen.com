@@ -183,10 +183,10 @@ describe("Ships: the other ways to play", () => {
     expect(screen.getByTestId("shipwreck-crash-new")).toHaveTextContent("New!");
     expect(
       screen.getByTestId("shipwreck-stickers-open-book")
-    ).toHaveAccessibleName(/^Sticker book: 3 of \d+ stickers$/);
+    ).toHaveAccessibleName(/^Stickers: your sticker book, 3 of \d+$/);
     expect(
       screen.getByRole("button", {
-        name: "Line them up: every ship at her real size",
+        name: "Line up: every ship side by side at her real size",
       })
     ).toHaveTextContent("Line up");
     fireEvent.click(screen.getByTestId("shipwreck-crash-open"));
