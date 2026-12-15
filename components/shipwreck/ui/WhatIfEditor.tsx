@@ -51,6 +51,8 @@ import {
   gustTogglesFor,
   STRIKE_TOGGLES,
   strikeChoiceText,
+  CAR_FIRE_TOGGLES,
+  carFireChoiceText,
   STORM_LABEL,
   TO_SEA_TOGGLE,
   isWaveOnly,
@@ -136,6 +138,9 @@ export interface WhatIfChoice {
   /** The Lexington's day only: her escort's torpedoes sink her that
    *  evening (default true; off is "Not sunk that evening"). */
   scuttle?: boolean;
+  /** The Felicity Ace's story only: calm seas on her last morning under
+   *  tow ("Calm seas on the tow"; her fire is `fireNeverStarts`). */
+  calmTow?: boolean;
   /**
    * Ram mode only (R12; `ids` is then the one compartment her bow hits):
    * the side it hits (default starboard). Never saved.
@@ -424,6 +429,25 @@ function wordsOf(spec: ShipSpec) {
         icon: "plane" as const,
         go: "Go: start the day with these choices",
       };
+    case "carfire":
+      // The car fire (the Felicity Ace's story, or a ship in it; her R10):
+      // nothing to tap on her hull; her What if is two switches (the fire,
+      // and the seas on her last morning under tow).
+      return {
+        lead:
+          spec.id === "felicity"
+            ? "A fire started in her car decks, and she burned, drifted and sank under tow. What could have gone differently?"
+            : `A fire started in the Felicity Ace's car decks here. What if it was the ${spec.name}?`,
+        group: "Her hull",
+        diagram: `${spec.name}'s side, bow to the right. Red: where her fire-weakened side let the rough seas in.`,
+        note: "Stern ← · → Bow. White lines: watertight walls.",
+        real: "Like the real days",
+        realAria:
+          "Like the real days: the fire starts, and rough seas on her last morning under tow",
+        clear: "",
+        icon: "fire" as const,
+        go: "Go: start the days with these choices",
+      };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
       // big bomb lands, or nowhere (spec R12). The near misses always
@@ -613,12 +637,16 @@ export default function WhatIfEditor({
   // The airstrike (the Lexington's story): no spots either; her switches
   // are her fuel lines, the torpedoes and her escort's torpedoes.
   const strike = spec.cause === "airstrike";
+  // The car fire (the Felicity Ace's story): no spots either; her switches
+  // are the fire and the seas on the tow.
+  const carFire = spec.cause === "carfire";
   // A wave ship: seven spots the wave smashes, and how big a wave; the
   // Queen Mary's wave has no spots (her R8): the wave chooser alone.
   const wavy = spec.cause === "wave";
   const waveOnly = isWaveOnly(spec);
   const waves = waveChoicesFor(spec);
-  const noSpots = fire || adrift || crushed || gust || strike || waveOnly;
+  const noSpots =
+    fire || adrift || crushed || gust || strike || carFire || waveOnly;
   // An air raid (the Arizona's): where the big bomb lands, or a miss.
   const bomb = spec.cause === "bomb";
   // Portholes to open or shut: only a torpedo ship that has them (the
@@ -714,6 +742,20 @@ export default function WhatIfEditor({
       torpedoes: () => setTorpedoesHit((v) => !v),
       scuttle: () => setScuttled((v) => !v),
     };
+  // The car fire (the Felicity Ace's story): each switch on as in the real
+  // one (her fire's is `fireStarts`); with no fire there is no tow.
+  const [roughTow, setRoughTow] = useState(initial.calmTow !== true);
+  const carFireOn: Record<(typeof CAR_FIRE_TOGGLES)[number]["id"], boolean> = {
+    fire: fireStarts,
+    seas: fireStarts && roughTow,
+  };
+  const carFireFlip: Record<
+    (typeof CAR_FIRE_TOGGLES)[number]["id"],
+    () => void
+  > = {
+    fire: () => setFireStarts((v) => !v),
+    seas: () => setRoughTow((v) => !v),
+  };
   // Ram mode's choices: where her bow hits, the side, steaming or stopped.
   // Its aim (2.0): the angle and speed start from the save's.
   const [hitId, setHitId] = useState(() => {
@@ -821,6 +863,7 @@ export default function WhatIfEditor({
     (!crushed || iceHolds) &&
     (!gust || (portholesOpen && realBallast && gustsBlow)) &&
     (!strike || (fuelFull && torpedoesHit && scuttled)) &&
+    (!carFire || (fireStarts && roughTow)) &&
     (!storstad ||
       (portholesOpen && doorsStuck && backsOut && steering && tanksEmpty));
   // No damage at all is a storm ship's question too (every cover tight),
@@ -879,6 +922,7 @@ export default function WhatIfEditor({
     count = iceHolds ? "The real days in the ice" : "The ice lets go";
   else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
   else if (strike) count = strikeChoiceText(!fuelFull, torpedoesHit, scuttled);
+  else if (carFire) count = carFireChoiceText(!fireStarts, !roughTow);
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -1027,9 +1071,10 @@ export default function WhatIfEditor({
             ) : (
               <HullDiagram
                 spec={spec}
-                // The ice that lets go never opens her seams.
+                // The ice that lets go never opens her seams, nor do calm
+                // seas (or no fire) the Felicity Ace's side.
                 openings={
-                  crushed && !iceHolds
+                  (crushed && !iceHolds) || (carFire && !carFireOn.seas)
                     ? []
                     : openings.filter((o): o is Opening => !isDeckOpening(o))
                 }
@@ -1353,6 +1398,45 @@ export default function WhatIfEditor({
                 </p>
               </div>
             ))}
+          </div>
+        )}
+
+        {carFire && (
+          <div
+            role="group"
+            aria-label="The fire, and the seas on the tow"
+            className="flex flex-wrap items-start justify-center gap-3"
+          >
+            {CAR_FIRE_TOGGLES.map((t) => {
+              // With no fire there is no tow: its seas are not asked.
+              const off = t.id === "seas" && !fireStarts;
+              return (
+                <div
+                  key={t.id}
+                  className="flex max-w-56 flex-col items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    data-testid={`whatif-carfire-${t.id}`}
+                    aria-pressed={carFireOn[t.id]}
+                    aria-label={t.aria(carFireOn[t.id])}
+                    aria-describedby={`${helpId}-carfire-${t.id}`}
+                    disabled={off}
+                    onClick={carFireFlip[t.id]}
+                    className={`${carFireOn[t.id] ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base disabled:opacity-40 sm:text-lg`}
+                  >
+                    <Icon name={t.icon} className="size-7 shrink-0" />
+                    {t.label(carFireOn[t.id])}
+                  </button>
+                  <p
+                    id={`${helpId}-carfire-${t.id}`}
+                    className="text-center text-xs leading-snug text-slate-300"
+                  >
+                    {t.help}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -1790,7 +1874,14 @@ export default function WhatIfEditor({
                                               aerialTorpedoes: torpedoesHit,
                                               scuttle: scuttled,
                                             }
-                                          : { ids }
+                                          : carFire
+                                            ? {
+                                                ids: [],
+                                                fireNeverStarts: !fireStarts,
+                                                calmTow:
+                                                  fireStarts && !roughTow,
+                                              }
+                                            : { ids }
                 )
               }
               className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${

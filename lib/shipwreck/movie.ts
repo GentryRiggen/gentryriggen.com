@@ -112,6 +112,9 @@ function hitWords(
       return "Fire!";
     case "adrift":
       return ship.fireNeverStarts ? "Sailing home" : "Engine fire!";
+    // The Felicity Ace's car fire, or (a What if) her trip on to port.
+    case "carfire":
+      return ship.fireNeverStarts ? "Sailing on" : "Car fire!";
     case "crushed":
       return "Stuck in the ice";
     case "gust":
@@ -192,7 +195,12 @@ function chapterFor(
     case "bow-under":
       if (cause === "storm") return p("She dives!", 9);
       if (cause === "wave") return p("She's sinking", 6);
-      if (cause === "crushed" || cause === "adrift" || cause === "gust")
+      if (
+        cause === "crushed" ||
+        cause === "adrift" ||
+        cause === "gust" ||
+        cause === "carfire"
+      )
         return p("She's going!", 6);
       return p("The bow goes under", 5);
     case "stern-under":
@@ -226,6 +234,11 @@ function chapterFor(
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
+      if (cause === "carfire")
+        return p(
+          ship.fireNeverStarts ? "Every car got there!" : "Still afloat!",
+          9
+        );
       return p("Safe at last", 9);
     case "hatch-fails":
       return p("Waves over the deck", 6);

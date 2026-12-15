@@ -369,6 +369,25 @@ export function storyOf(
       period: "days adrift",
       realLabel: "The real days adrift",
     };
+  // The car fire (the Felicity Ace's story, her R1): a fire, then days
+  // burning and adrift, and the tow. Her What if (R10): no fire, on to
+  // port.
+  if (ship.cause === "carfire")
+    return ship.fireNeverStarts
+      ? {
+          cause: "the trip",
+          justHit: "Sailing on",
+          justBefore: "Sailing on",
+          period: "trip",
+          realLabel: "The real days",
+        }
+      : {
+          cause: "the fire",
+          justHit: "The fire has started",
+          justBefore: "Just before the fire",
+          period: "days",
+          realLabel: "The real days",
+        };
   // The wind (the Vasa's afternoon, R6): the first gust on her sails.
   if (ship.cause === "gust")
     return {
@@ -824,8 +843,10 @@ export function sinceText(
   firstHit = 0
 ): string {
   const story = storyOf(ship, hits);
-  // Adrift: her story clock (days, by her time-lapse) since the fire.
-  if (ship.cause === "adrift") {
+  // Adrift, or the car fire: her story clock (days, by her time-lapse)
+  // since the fire.
+  if (ship.cause === "adrift" || ship.cause === "carfire") {
+    const going = ship.cause === "adrift" ? "sailing home" : "at sea";
     const min = Math.max(0, Math.floor(storyClockS(ship, secondsAfter) / 60));
     if (min < 1) return story.justHit;
     const days = Math.floor(min / 1440);
@@ -833,8 +854,8 @@ export function sinceText(
     // Her What if (R11): no fire to count from, only the trip home.
     if (ship.fireNeverStarts)
       return days === 0
-        ? `${rest} sailing home`
-        : `${days} ${days === 1 ? "day" : "days"} ${rest} sailing home`;
+        ? `${rest} ${going}`
+        : `${days} ${days === 1 ? "day" : "days"} ${rest} ${going}`;
     return days === 0
       ? `${rest} since the fire started`
       : `${days} ${days === 1 ? "day" : "days"} ${rest} since the fire`;
@@ -972,6 +993,7 @@ export function captionText(
   if (ship.cause === "gust") return gustCaption(event, ship, ctx);
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
   if (ship.cause === "airstrike") return airstrikeCaption(event, ship, ctx);
+  if (ship.cause === "carfire") return carFireCaption(event, ship);
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
   // The river crash (the American Heritage's afternoon, or a ship in
@@ -2944,6 +2966,58 @@ function adriftCaption(
 }
 
 /**
+ * The car fire's captions (the Felicity Ace's story, her R1, R5, R10):
+ * plain and kind. Her crew are safe in the lifeboat before anything else
+ * happens, and it says so. Another ship in her story hears the same days
+ * with her own name, and no cars.
+ */
+function carFireCaption(
+  e: Pick<CaptionEvent, "kind" | "index">,
+  ship: ShipSpec
+): string | null {
+  const own = ship.id === "felicity";
+  const She = TheShip(ship);
+  if (ship.fireNeverStarts)
+    return e.kind === "collision"
+      ? `No fire today. ${She} sails on across the Atlantic.`
+      : e.kind === "sheltered"
+        ? own
+          ? "She ties up at Davisville, Rhode Island, with every car safe and shiny."
+          : "She ties up at Davisville, Rhode Island."
+        : null;
+  switch (e.kind) {
+    case "collision":
+      return own
+        ? "Early in the morning, in the middle of the Atlantic, a fire starts in her car decks!"
+        : "Early in the morning, in the middle of the Atlantic, a fire starts deep inside her!";
+    case "lights-out":
+      return own
+        ? "All 22 crew get away in a lifeboat, and a tanker picks them up. Nobody is hurt. With nobody aboard, her lights go out."
+        : "Everyone gets away in a lifeboat, and a tanker picks them up. Nobody is hurt. With nobody aboard, her lights go out.";
+    case "bow-under":
+      return "She leans right over, and the sea pours in.";
+    case "stern-under":
+      return own
+        ? "Down she goes, with every one of her cars."
+        : "Down she goes, under the waves.";
+    case "bow-lands":
+    case "stern-lands":
+      return e.index === 0 || e.index === undefined
+        ? `She settles on the sea floor ${depthWords(ship.seaDepthM)} down.`
+        : null;
+    case "breakup":
+      return "She breaks in two!";
+    case "floating-steady":
+      return "The water inside her stops rising. She is staying afloat!";
+    case "sheltered":
+      return `The sea stays calm, and the tugs tow ${own ? "her" : theShip(ship)} on toward ${ship.shelter?.name ?? "the islands"}, still afloat.`;
+    // Nothing else happens in her story: no rockets, boats or steam.
+    default:
+      return null;
+  }
+}
+
+/**
  * The ice's captions (the Endurance's month in the pack, spec R6): the
  * floes tipping her over, the squeeze, the leak and the pumps, the
  * penguins, her boats and food onto the ice, her rudder torn off,
@@ -3606,6 +3680,19 @@ const ADRIFT_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> = {
 };
 
 /**
+ * The car fire's marks (the Felicity Ace's story): her crew away (her
+ * lights go out as they leave), her sinking, or (a What if) the port or
+ * the lee she reached, by her shelter's name.
+ */
+const CAR_FIRE_MARK_OF: Partial<Record<SimEvent["kind"], [MarkKind, string]>> =
+  {
+    "lights-out": ["boat", "Everyone is off, safe"],
+    breakup: ["break", "Breaks in two"],
+    "stern-under": ["sinks", "Sinks"],
+    sheltered: ["shelter", "She made it"],
+  };
+
+/**
  * The ice's marks (the Endurance's month in the pack): her boats onto the
  * ice, her stern light going out, and her sinking (or staying afloat).
  */
@@ -3832,15 +3919,17 @@ export function timelineMarks(
         ? FIRE_MARK_OF[e.kind]
         : ship.cause === "adrift"
           ? ADRIFT_MARK_OF[e.kind]
-          : ship.cause === "crushed"
-            ? CRUSHED_MARK_OF[e.kind]
-            : ship.cause === "bomb"
-              ? BOMB_MARK_OF[e.kind]
-              : ship.cause === "airstrike"
-                ? strikeMarkOf(e)
-                : river
-                  ? riverMarkOf(e.kind, track)
-                  : MARK_OF[e.kind];
+          : ship.cause === "carfire"
+            ? CAR_FIRE_MARK_OF[e.kind]
+            : ship.cause === "crushed"
+              ? CRUSHED_MARK_OF[e.kind]
+              : ship.cause === "bomb"
+                ? BOMB_MARK_OF[e.kind]
+                : ship.cause === "airstrike"
+                  ? strikeMarkOf(e)
+                  : river
+                    ? riverMarkOf(e.kind, track)
+                    : MARK_OF[e.kind];
     if (!m || seen.has(m[0])) continue;
     if (
       e.kind === "torpedo-hit" &&
@@ -4030,6 +4119,9 @@ export interface EndContext {
   aerialTorpedoes?: boolean;
   /** The airstrike: her escort's torpedoes sank her (default true). */
   scuttle?: boolean;
+  /** The car fire (the Felicity Ace's): calm seas on her last morning
+   *  under tow (default false: rough, as it was). */
+  calmTow?: boolean;
 }
 
 /**
@@ -4601,6 +4693,7 @@ export function endWords(
       isGiant(ship) &&
       ship.cause !== "fire" &&
       ship.cause !== "adrift" &&
+      ship.cause !== "carfire" &&
       ship.cause !== "crushed"
         ? {
             ...crossed,
@@ -4629,6 +4722,7 @@ export function endWords(
       ? harbourFireEnd(track, ship, ctx, outcome)
       : fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "adrift") return adriftEnd(track, ship, outcome);
+  if (ship.cause === "carfire") return carFireEnd(track, ship, outcome);
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
@@ -4777,6 +4871,61 @@ function adriftEnd(
       "In real life she never sank: tugs towed her home to Mobile, Alabama.",
     ],
   };
+}
+
+/** What started it, honestly (the Felicity Ace's, her design's sources). */
+const CAR_FIRE_WHY =
+  "Batteries in electric cars were suspected, but nobody has proved what started the fire.";
+/** Her real story, for a What if's end ([WP], [ML]). */
+const CAR_FIRE_REAL =
+  "In real life she burned for days in the middle of the Atlantic, then leaned over and sank while tugs were towing her. All 22 crew got away safely.";
+
+/**
+ * Her own story's end (the Felicity Ace's, her R5, R10): on to port with
+ * every car (no fire), still afloat on a calm tow (no claim of what came
+ * next), or sunk under tow with every car. Nobody was hurt, and it says so.
+ */
+function carFireEnd(
+  track: SimTrack,
+  ship: ShipSpec,
+  outcome: OutcomeId
+): EndWords {
+  if (outcome === "floated" && ship.fireNeverStarts)
+    return {
+      outcome,
+      title: "Every car got there!",
+      lines: [
+        "No fire: she sailed on across the Atlantic and tied up at Davisville, Rhode Island, with all 3,965 cars.",
+        `${CAR_FIRE_REAL} ${CAR_FIRE_WHY}`,
+      ],
+    };
+  if (outcome === "floated")
+    return {
+      outcome,
+      title: "Still afloat!",
+      lines: [
+        "With calm seas, no more water got into her, and the tugs towed her on toward shelter. What then? Nobody knows: her cars were already toast.",
+        CAR_FIRE_REAL,
+      ],
+    };
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  return {
+    outcome,
+    title: `${ship.name} sank at ${storyClockText(ship, at)}`,
+    lines: [
+      `She sank under tow, ${dayCountWords(storyClockS(ship, at))} after the fire began. 3,965 cars went down with her, ${depthWords(ship.seaDepthM)} deep. All 22 crew were safe: nobody was hurt.`,
+      CAR_FIRE_WHY,
+    ],
+  };
+}
+
+/** "13 days" for a time-lapse story's long stretch (whole days), else its
+ *  hours and minutes. */
+function dayCountWords(seconds: number): string {
+  const days = Math.floor(seconds / 86400);
+  if (days < 1) return durationWords(seconds);
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
 /** The ice's story in a line (the Endurance's, spec R6): the camp, the
@@ -5392,7 +5541,7 @@ function crossoverEnd(
                 ? rammerName(ship)
                 : ship.cause === "bomb"
                   ? "the big bomb"
-                  : ship.cause === "adrift"
+                  : ship.cause === "adrift" || ship.cause === "carfire"
                     ? "the fire"
                     : ship.cause === "crushed"
                       ? "the ice"
@@ -5466,6 +5615,31 @@ function crossoverEnd(
         `Just like the real ${realName}, she stayed afloat. ${different}`,
       ],
     };
+  // The car fire (the Felicity Ace's days, her R12): nothing hit her. On
+  // to port with no fire; else still afloat after the last rough morning,
+  // or on a calm tow (her shelter reached).
+  if (ship.cause === "carfire" && outcome === "floated") {
+    const calm = track.events.some((e) => e.kind === "sheltered");
+    return ship.fireNeverStarts
+      ? {
+          outcome,
+          title: `The ${name} got there!`,
+          lines: [
+            "No fire: she went on across the Atlantic and tied up at Davisville, Rhode Island.",
+            `The real ${realName} burned for days and sank under tow. ${different}`,
+          ],
+        }
+      : {
+          outcome,
+          title: `The ${name} stayed afloat!`,
+          lines: [
+            calm
+              ? "With calm seas, no more water got into her, and the tugs towed her on."
+              : "The fire burned out, and the rough seas got in through her side, but she floated on.",
+            `The real ${realName} leaned over and sank under tow. ${different}`,
+          ],
+        };
+  }
   // The ice (the Endurance's month in the pack): weeks, not minutes.
   if (ship.cause === "crushed")
     return crushedCrossoverEnd(track, ship, name, realName, different, outcome);
@@ -5629,7 +5803,7 @@ function crossoverEnd(
         ? "hitting the rocks"
         : ship.cause === "iceberg"
           ? "hitting the iceberg"
-          : ship.cause === "adrift"
+          : ship.cause === "adrift" || ship.cause === "carfire"
             ? "the fire"
             : ship.cause === "gust"
               ? "the first gust"
@@ -5648,7 +5822,7 @@ function crossoverEnd(
     outcome,
     title: `${name} sank at ${when}`,
     lines: [
-      `She ${broke} ${durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
+      `She ${broke} ${ship.cause === "carfire" ? dayCountWords(fromHit) : durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
       vsReal,
     ],
   };

@@ -236,6 +236,11 @@ export interface ShipWhatIf {
    *  that evening (default true; false is the toggle "Not sunk that
    *  evening"). An optional field, so no new save version. */
   scuttle?: boolean;
+  /** The Felicity Ace's story (1.64): calm seas on her last morning under
+   *  tow, the What-if toggle "Calm seas on the tow" (default false: the
+   *  real rough seas). Her other toggle, "The fire never starts", is
+   *  `fireNeverStarts`. An optional field, so no new save version. */
+  calmTow?: boolean;
 }
 
 /** A fire ship's What-if water (`SimOptions.fireWater`). */
@@ -417,6 +422,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
       if (typeof value.aerialTorpedoes === "boolean")
         entry.aerialTorpedoes = value.aerialTorpedoes;
       if (typeof value.scuttle === "boolean") entry.scuttle = value.scuttle;
+      if (typeof value.calmTow === "boolean") entry.calmTow = value.calmTow;
       byShip[ship] = entry;
     }
     if (Object.keys(byShip).length > 0) save.whatIfByShip = byShip;

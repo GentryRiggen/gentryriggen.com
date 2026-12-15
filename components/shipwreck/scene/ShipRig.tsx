@@ -313,6 +313,9 @@ export default function ShipRig({
   const adrift = spec.cause === "adrift";
   // Her Tent City lanterns at night (not in her What if with no fire).
   const lanterns = adrift && !spec.fireNeverStarts;
+  // A ship whose way is her drift and tow, not her engines (adrift, or the
+  // Felicity Ace's car fire): her wake is her track's.
+  const drifts = adrift || spec.cause === "carfire";
   // Scratch for her run-in frame and her wake (no allocation per frame).
   const scratch = useMemo(
     () => ({
@@ -691,9 +694,10 @@ export default function ShipRig({
       // Her speed off the track's own frames over the last 2 s.
       const speed =
         s.t > 2.2 ? trackSpeedAt(track.frames, s.t, 2) : way.startMs;
-      // Before the hit she has been steaming all along (a ship adrift has
-      // no hole: from her fire on, her wake is her drift's and tow's).
-      const steaming = (s.openings.length === 0 && !adrift) || s.t < 0;
+      // Before the hit she has been steaming all along (a ship adrift, or
+      // burning, may have no hole: from her fire on, her wake is her
+      // drift's and tow's).
+      const steaming = (s.openings.length === 0 && !drifts) || s.t < 0;
       scratch.sternP[0] = sternX;
       scratch.fwdP[0] = sternX + 10;
       const stern = shipToThreeInto(now, scratch.sternP, scratch.stern);

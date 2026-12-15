@@ -3161,5 +3161,173 @@
   "fitzgerald/lexington/afloat/coral-sinking/2400": [
     452.229, 30, 285.903, 30, 4, 12
   ],
-  "fitzgerald/lexington/listing/coral-gone/40": [376.641, 40, 249.15, 30, 6, 12]
+  "fitzgerald/lexington/listing/coral-gone/40": [
+    376.641, 40, 249.15, 30, 6, 12
+  ],
+  "felicity/felicity/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -63.901, 10.611
+  ],
+  "felicity/felicity/afloat/along-hull/40": [
+    214.029, 6.3, 56.824, 144.871, 8.3, -4.144
+  ],
+  "felicity/felicity/listing/lifeboat/2400": [
+    -368.477, 2.2, -221.497, 22.225, 28, 18.389
+  ],
+  "felicity/felicity/broken/wide-starboard/40": [
+    -80.974, 24, 481.718, 39.026, 6, 11.718
+  ],
+  "felicity/felicity/afloat/break/2400": [
+    43.263, 30, 375.758, 3.263, 6.3, 15.758
+  ],
+  "felicity/felicity/listing/plunge/40": [
+    -223.9, 2.2, -114.215, 22.225, 28, 18.389
+  ],
+  "felicity/felicity/broken/follow-bow/2400": [
+    11.798, -107.254, 176.548, 71.798, -97.254, 6.548
+  ],
+  "felicity/felicity/afloat/wreck/40": [
+    29.416, -13.7, 173.65, 89.416, -3.7, 3.65
+  ],
+  "titanic/felicity/listing/establishing/2400": [
+    -136.088, 69.754, 416.467, 42.218, 3.878, 16.335
+  ],
+  "titanic/felicity/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -130.638, -0.73
+  ],
+  "titanic/felicity/afloat/lifeboat/2400": [
+    -514.312, 2.2, -312.989, 20.097, 28, 13.392
+  ],
+  "titanic/felicity/listing/wide-starboard/40": [
+    -132.2, 30.641, 660.408, 32.074, 6, 17.005
+  ],
+  "titanic/felicity/broken/break/2400": [
+    60.005, 39.593, 507.453, 5.247, 4, 14.633
+  ],
+  "titanic/felicity/afloat/plunge/40": [
+    -316.394, 2.2, -166.126, 20.097, 28, 13.392
+  ],
+  "titanic/felicity/listing/follow-bow/2400": [
+    29.979, -20.569, 175.84, 89.979, -10.569, 5.84
+  ],
+  "titanic/felicity/broken/wreck/40": [
+    11.798, -107.384, 176.548, 71.798, -97.384, 6.548
+  ],
+  "carpathia/felicity/afloat/establishing/2400": [
+    -93.584, 53.093, 310.162, 39.903, 8, 10.608
+  ],
+  "carpathia/felicity/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, -3.527, 2.379
+  ],
+  "carpathia/felicity/broken/lifeboat/2400": [
+    -378.51, 2.2, -231.68, 15.072, 28, 13.358
+  ],
+  "carpathia/felicity/afloat/wide-starboard/40": [
+    -92.981, 24.447, 493.677, 30, 6, 12
+  ],
+  "carpathia/felicity/listing/break/2400": [
+    46.773, 30.507, 390.401, 5.779, 9.576, 21.457
+  ],
+  "carpathia/felicity/broken/plunge/40": [
+    -230.341, 2.2, -121.733, 15.072, 28, 13.358
+  ],
+  "carpathia/felicity/afloat/follow-bow/2400": [
+    29.416, -12, 173.65, 89.416, -2, 3.65
+  ],
+  "carpathia/felicity/listing/wreck/40": [
+    29.979, -18.739, 175.84, 89.979, -8.739, 5.84
+  ],
+  "concordia/felicity/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.321, 10.611
+  ],
+  "concordia/felicity/afloat/along-hull/40": [
+    270.258, 7.88, 106.394, 144.871, 9.88, -4.144
+  ],
+  "concordia/felicity/listing/lifeboat/2400": [
+    -686.134, 2.2, -416.534, 22.225, 28, 18.389
+  ],
+  "concordia/felicity/broken/wide-starboard/40": [
+    -178.54, 38.635, 863.848, 39.026, 6, 11.718
+  ],
+  "concordia/felicity/afloat/break/2400": [
+    75.785, 47.985, 668.453, 3.263, 7.88, 15.758
+  ],
+  "concordia/felicity/listing/plunge/40": [
+    -424.01, 2.2, -222.028, 22.225, 28, 18.389
+  ],
+  "concordia/felicity/broken/follow-bow/2400": [
+    11.798, -105.674, 176.548, 71.798, -95.674, 6.548
+  ],
+  "concordia/felicity/afloat/wreck/40": [
+    29.416, -12.12, 173.65, 89.416, -2.12, 3.65
+  ],
+  "normandie/felicity/listing/establishing/2400": [
+    -162.025, 79.433, 474.673, 42.218, 3.708, 16.335
+  ],
+  "normandie/felicity/broken/along-hull/40": [
+    180.437, 4, 62.5, 129.601, -130.808, -0.73
+  ],
+  "normandie/felicity/afloat/lifeboat/2400": [
+    -592.05, 2.2, -360.466, 20.097, 28, 13.392
+  ],
+  "normandie/felicity/listing/wide-starboard/40": [
+    -156.096, 34.225, 754.001, 32.074, 6, 17.005
+  ],
+  "normandie/felicity/broken/break/2400": [
+    67.97, 44.77, 579.141, 5.247, 4, 14.633
+  ],
+  "normandie/felicity/afloat/plunge/40": [
+    -365.342, 2.2, -192.24, 20.097, 28, 13.392
+  ],
+  "normandie/felicity/listing/follow-bow/2400": [
+    29.979, -20.739, 175.84, 89.979, -10.739, 5.84
+  ],
+  "normandie/felicity/broken/wreck/40": [
+    11.798, -107.554, 176.548, 71.798, -97.554, 6.548
+  ],
+  "heritage/felicity/afloat/establishing/2400": [
+    -90.348, 52, 302.901, 39.903, 13.7, 10.608
+  ],
+  "heritage/felicity/listing/along-hull/40": [
+    212.021, 4, 58.012, 146.908, 2.173, 2.379
+  ],
+  "heritage/felicity/broken/lifeboat/2400": [
+    -368.969, 2.2, -225.739, 15.072, 32.145, 13.358
+  ],
+  "heritage/felicity/afloat/wide-starboard/40": [-90, 24, 482, 30, 11.7, 12],
+  "heritage/felicity/listing/break/2400": [
+    45.779, 30, 381.457, 5.779, 15.276, 21.457
+  ],
+  "heritage/felicity/broken/plunge/40": [
+    -224.392, 2.2, -118.458, 15.072, 32.145, 13.358
+  ],
+  "heritage/felicity/afloat/follow-bow/2400": [
+    29.416, -6.3, 173.65, 89.416, 3.7, 3.65
+  ],
+  "heritage/felicity/listing/wreck/40": [
+    29.979, -13.039, 175.84, 89.979, -3.039, 5.84
+  ],
+  "fitzgerald/felicity/broken/establishing/2400": [
+    -82.35, 52, 302.904, 47.901, -62.532, 10.611
+  ],
+  "fitzgerald/felicity/afloat/along-hull/40": [
+    221.71, 7.669, 63.595, 144.871, 9.669, -4.144
+  ],
+  "fitzgerald/felicity/listing/lifeboat/2400": [
+    -411.866, 2.2, -248.138, 22.225, 28, 18.389
+  ],
+  "fitzgerald/felicity/broken/wide-starboard/40": [
+    -94.301, 25.999, 533.914, 39.026, 6, 11.718
+  ],
+  "fitzgerald/felicity/afloat/break/2400": [
+    47.705, 32.48, 415.738, 3.263, 7.669, 15.758
+  ],
+  "fitzgerald/felicity/listing/plunge/40": [
+    -251.233, 2.2, -128.942, 22.225, 28, 18.389
+  ],
+  "fitzgerald/felicity/broken/follow-bow/2400": [
+    11.798, -105.885, 176.548, 71.798, -95.885, 6.548
+  ],
+  "fitzgerald/felicity/afloat/wreck/40": [
+    29.416, -12.331, 173.65, 89.416, -2.331, 3.65
+  ]
 }

@@ -297,6 +297,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-sky-300 via-sky-500 to-orange-400",
     light: "sun",
   },
+  // Thirteen grey winter days off the Azores, 2022 (her R3): her fire's
+  // glow under a grey Atlantic sky.
+  felicity: {
+    icon: "fire",
+    word: "Car fire",
+    says: "a fire in her cargo of cars off the Azores, for thirteen days in 2022",
+    sky: "from-slate-500 via-slate-700 to-orange-800",
+    light: "sun",
+  },
 };
 
 /**
@@ -328,6 +337,10 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
   lexington: {
     icon: "sinks",
     words: "burns all afternoon, then sinks that evening",
+  },
+  felicity: {
+    icon: "sinks",
+    words: "burns for days, then leans over and sinks under tow",
   },
 };
 

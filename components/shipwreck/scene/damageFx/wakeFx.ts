@@ -425,13 +425,15 @@ export class WakeFx implements DamageEffect {
   /** Her speed now, into `this.vel` (the title's calm ship steams on). */
   private speedOf(f: DamageFxFrame, part: BodyPose["part"]): number {
     const v = hullVelocityAt(f.track, f.t, part, this.vel);
-    // As ShipRig's wake: with no hole (and not adrift) she steams on at
-    // her starting speed, along her heading.
+    // As ShipRig's wake: with no hole (and not adrift or burning: the
+    // Felicity Ace's car fire) she steams on at her starting speed, along
+    // her heading.
     const start = this.spec.headway?.startMs ?? 0;
     if (
       part === "whole" &&
       f.openings.length === 0 &&
       this.spec.cause !== "adrift" &&
+      this.spec.cause !== "carfire" &&
       start > v
     ) {
       const b = f.frame.bodies[0];

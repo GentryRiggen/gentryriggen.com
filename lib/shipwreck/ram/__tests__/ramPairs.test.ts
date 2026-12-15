@@ -557,6 +557,52 @@ for (const r of ["poseidon", "icon", "legend", "wonder", "normandie"])
 LIMITED.add("elizabeth>lexington");
 LIMITED.add("mary>lexington");
 
+// The Felicity Ace (1.64, about 39,000 t at her 22.3 knots) as the
+// rammer: she floors the Lusitania, the Empress, the Carpathia, the
+// Poseidon, the Arizona, the Icon-class sisters and the Wonder, sinks the
+// Storstad, the Fitzgerald, the Endurance, the Stockholm and the Vasa and
+// rolls the Heritage keel up. Her bluff bow takes in 11,000-14,000 t, and
+// she floats home from all but the three biggest (the sisters and the
+// Wonder), whose deep crush of her bow lays her on her side on the 20 m
+// floor. As the target, at 16 knots: a car carrier's car decks are open
+// from end to end over a freeboard deck 3.2 m over her waterline (her
+// spec's R5), so any bow that holes her deep settles her onto the floor,
+// upright; the Heritage's small hole leaves her afloat, and the
+// Endurance's and the Vasa's blows are under the threshold.
+set("felicity", {
+  lusitania: "floor",
+  empress: "floor",
+  storstad: "sank",
+  fitzgerald: "sank",
+  carpathia: "floor",
+  poseidon: "floor",
+  heritage: "capsized",
+  arizona: "floor",
+  endurance: "sank",
+  stockholm: "sank",
+  vasa: "sank",
+});
+for (const t of ["icon", "legend", "wonder"])
+  FATES[`felicity>${t}`] = ["floor", "floor"];
+for (const r of SHIP_IDS)
+  if (r !== "felicity")
+    FATES[`${r}>felicity`] = [
+      ["heritage", "endurance", "vasa"].includes(r) ? "afloat" : "floor",
+      "afloat",
+    ];
+for (const r of [
+  "poseidon",
+  "triumph",
+  "icon",
+  "legend",
+  "wonder",
+  "normandie",
+  "elizabeth",
+  "mary",
+  "lexington",
+])
+  LIMITED.add(`${r}>felicity`);
+
 const ENDS = ["floated", "sank", "aground", "capsized"];
 
 function run(spec: ShipSpec): SimTrack {

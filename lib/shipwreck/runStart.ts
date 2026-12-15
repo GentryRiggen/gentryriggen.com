@@ -2,6 +2,7 @@ import type { RunMode } from "./analytics";
 import type { StartOptions } from "./playback";
 import { ramRunOpenings } from "./ram/ramSpec";
 import type { ShipWhatIf } from "./save";
+import { hasFireNeverStarts } from "./ships/fireNeverStarts";
 import { tanksFullSpec } from "./ships/tanksFull";
 import type { RunOpening, ShipSpec } from "./ships/types";
 import {
@@ -35,6 +36,7 @@ export type RunChoice = Pick<
   | "fuelPurged"
   | "aerialTorpedoes"
   | "scuttle"
+  | "calmTow"
 >;
 
 /** What `PlaybackActions.start` is given for a run. */
@@ -72,10 +74,11 @@ export function runStart(
     mode === "whatif" &&
     choice.steeringWorks === true;
   // The Carnival Triumph's What if (her R11): the fire never starts,
-  // and she sails on home to Galveston (her story, or a ship in it).
+  // and she sails on home to Galveston (her story, or a ship in it); the
+  // Felicity Ace's (her R10): on to Davisville with every car, no water.
   const fireNeverStarts =
     !ram &&
-    runSpec.cause === "adrift" &&
+    hasFireNeverStarts(runSpec) &&
     mode === "whatif" &&
     choice.fireNeverStarts === true;
   // The Endurance's What if (her R8): the ice lets go, and she steams
@@ -98,7 +101,7 @@ export function runStart(
     ? ramRunOpenings(runSpec)
     : mode === "real"
       ? runSpec.realNight
-      : steeringWorks || iceLetsGo
+      : steeringWorks || iceLetsGo || fireNeverStarts
         ? []
         : whatIfOpenings(runSpec, choice.ids, choice.wave);
   const openings = bowStays ? bowStaysOpenings(chosen) : chosen;
@@ -173,6 +176,14 @@ export function runStart(
           scuttle: mode === "real" || choice.scuttle !== false,
         }
       : {};
+  // The tow's seas (the Felicity Ace's What if; her real last morning
+  // was rough). No fire, no tow: the seas are not asked.
+  const tow = runSpec.calmTow
+    ? {
+        calmTow:
+          mode === "whatif" && !fireNeverStarts && choice.calmTow === true,
+      }
+    : {};
   return {
     spec: tanksFull ? tanksFullSpec(runSpec) : runSpec,
     openings,
@@ -186,6 +197,7 @@ export function runStart(
       ...fire,
       ...gust,
       ...strike,
+      ...tow,
       ...(bowStays ? { bowStays: true } : {}),
       ...(steeringWorks ? { steeringWorks: true } : {}),
       ...(fireNeverStarts ? { fireNeverStarts: true } : {}),

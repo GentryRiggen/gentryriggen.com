@@ -242,8 +242,9 @@ export default function EndCard({
                     cause === "bomb" || cause === "airstrike"
                       ? "plane"
                       : // Adrift (the Carnival Triumph): her What if is the
-                        // fire in her engine room.
-                        cause === "adrift"
+                        // fire in her engine room; the car fire (the
+                        // Felicity Ace) is a fire.
+                        cause === "adrift" || cause === "carfire"
                         ? "fire"
                         : // The wind (the Vasa): her What if is the gusts.
                           cause === "gust"

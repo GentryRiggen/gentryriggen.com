@@ -13,7 +13,10 @@ import {
 } from "./ships/types";
 import { isMooredAtPier, mooredRunner } from "./moored";
 import { defaultWreckOf, getShip, specFor } from "./ships";
-import { fireNeverStartsSpec } from "./ships/fireNeverStarts";
+import {
+  fireNeverStartsSpec,
+  hasFireNeverStarts,
+} from "./ships/fireNeverStarts";
 import { iceLetsGoSpec } from "./ships/iceLetsGo";
 import {
   isRamMode,
@@ -24,6 +27,7 @@ import {
 import type { RammerKind } from "./ram/types";
 import {
   airstrikeRun,
+  calmTowRun,
   createSimRunner,
   FINISHER_SPOT,
   type FireWater,
@@ -187,6 +191,7 @@ export type RunOptions = Pick<
   | "fuelPurged"
   | "aerialTorpedoes"
   | "scuttle"
+  | "calmTow"
 >;
 
 /** And what the scene needs to know of it (not the sim). */
@@ -244,11 +249,13 @@ export interface StartOptions extends RunOptions {
    */
   steeringWorks?: boolean;
   /**
-   * The Carnival Triumph's What if "The fire never starts" (her R11): no
-   * fire, she sails on and docks on time in Galveston. The run gets the
+   * The What if "The fire never starts": the Carnival Triumph's (her R11:
+   * no fire, she sails on and docks on time in Galveston) and the Felicity
+   * Ace's (her R10: on to Davisville with every car). The run gets the
    * spec with no fire (`fireNeverStartsSpec`), and the scene, the words
    * and the sounds follow it (`stageSpec`). Ignored for a story that is
-   * not hers (not `"adrift"`), a ram run or a preview. Default false.
+   * not theirs (`hasFireNeverStarts`), a ram run or a preview. Default
+   * false.
    */
   fireNeverStarts?: boolean;
   /**
@@ -318,7 +325,7 @@ export interface PlaybackState {
   /** The rammer's steering works: she steams past
    *  (`StartOptions.steeringWorks`). */
   steeringWorks: boolean;
-  /** No fire: she sails on to Galveston (`StartOptions.fireNeverStarts`). */
+  /** No fire: she sails on to port (`StartOptions.fireNeverStarts`). */
   fireNeverStarts: boolean;
   /** The ice lets go: she steams out into open water
    *  (`StartOptions.iceLetsGo`). */
@@ -366,6 +373,12 @@ export interface PlaybackState {
     aerialTorpedoes: boolean;
     scuttle: boolean;
   } | null;
+  /**
+   * A tow story's run (the Felicity Ace's): whether the seas were calm on
+   * her last morning under tow (`SimOptions.calmTow`), so the scene and
+   * the words show what came. Null for the other stories.
+   */
+  towRun: { calmTow: boolean } | null;
   /** Water over the selected place's floor (m), updated by the scene. */
   placeWaterM: number;
   /** The last computed frame's time (s); playback and seeks stop here. */
@@ -631,6 +644,7 @@ const INITIAL: PlaybackState = {
   fireRun: null,
   windRun: null,
   strikeRun: null,
+  towRun: null,
   placeWaterM: 0,
   computedT: 0,
   done: false,
@@ -1160,7 +1174,7 @@ export function createPlaybackStore(
           askedSteering && !ram && !preview && !!asked.rammer;
         // The fire never starts (R11 of the Carnival Triumph): home on time.
         const fireNeverStarts =
-          askedNoFire && !ram && !preview && asked.cause === "adrift";
+          askedNoFire && !ram && !preview && hasFireNeverStarts(asked);
         // The ice lets go (R8 of the Endurance): out into open water.
         const iceLetsGo =
           askedIceFree && !ram && !preview && asked.cause === "crushed";
@@ -1200,9 +1214,15 @@ export function createPlaybackStore(
         if (!ramRunner && isMooredAtPier(spec)) runner = mooredRunner(runner);
         // An airstrike's What ifs leave some of her openings out (the
         // runner does the same): only those that come are hers to show.
+        // So do a tow story's calm seas (`calmTowRun`).
+        const calmGiven = calmTowRun(
+          spec,
+          given,
+          likeStory ? {} : run
+        ).openings;
         const shownGiven = spec.airstrike
-          ? airstrikeRun(spec, given, likeStory ? {} : run).openings
-          : given;
+          ? airstrikeRun(spec, calmGiven, likeStory ? {} : run).openings
+          : calmGiven;
         const openings = shownGiven.filter(
           (o): o is Opening => !isDeckOpening(o)
         );
@@ -1290,6 +1310,9 @@ export function createPlaybackStore(
                   scuttle: likeStory || run.scuttle !== false,
                 }
               : null,
+          towRun: spec.calmTow
+            ? { calmTow: !likeStory && run.calmTow === true }
+            : null,
           computedT: 0,
           done: false,
           progress: 0,
@@ -1331,6 +1354,7 @@ export function createPlaybackStore(
           fireRun: null,
           windRun: null,
           strikeRun: null,
+          towRun: null,
           computedT: 0,
           done: false,
           progress: 0,

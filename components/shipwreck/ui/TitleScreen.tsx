@@ -151,6 +151,12 @@ const WHAT_IF: Record<
       "What if? Empty her fuel lines, leave out the torpedoes, or don't sink her",
     icon: "plane",
   },
+  // The car fire (the Felicity Ace): the fire, or calm seas on the tow
+  // (her R10).
+  carfire: {
+    label: "What if? Choose whether the fire starts, or calm the seas",
+    icon: "fire",
+  },
 };
 
 /**
@@ -177,6 +183,9 @@ function goesLike(wreck: WreckId): string {
   // The airstrike: a long afternoon afloat and burning, sunk that evening.
   if (getShip(wreck).cause === "airstrike")
     return `she burns all afternoon and sinks that evening just as the ${name} did, at the same pace.`;
+  // The car fire: she burns and drifts for days, then sinks under tow.
+  if (getShip(wreck).cause === "carfire")
+    return `she burns and drifts for days, then sinks under tow just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;

@@ -409,6 +409,86 @@ const TANKER_FUN: readonly FunDef[] = [
 ];
 
 /**
+ * Car carriers (the Felicity Ace): the sort of plain colours other car
+ * carriers wear (by eye, ours), never hers (her ivory box over a blue
+ * hull): a deep green box, all white, a navy box with a white top, a grey
+ * box over red, and a white box over an orange hull. No company marks.
+ */
+const CAR_CARRIER_FUN: readonly FunDef[] = [
+  {
+    id: "fun-cc-green",
+    label: "Deep green box",
+    year: 2010,
+    paint: {
+      topsides: 0x1f4a3c,
+      bottom: 0x7a2a22,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0x1f4a3c,
+      funnelTop: 0x18191b,
+      mast: 0xe6e6e0,
+      boat: { hull: 0xe07b2a, bottom: 0xe07b2a },
+    },
+  },
+  {
+    id: "fun-cc-white",
+    label: "All white",
+    year: 2015,
+    paint: {
+      topsides: 0xf0f0ec,
+      bottom: 0x8a2c24,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0xf0f0ec,
+      funnelTop: 0x1d3a6e,
+      mast: 0xf0f0ec,
+    },
+  },
+  {
+    id: "fun-cc-navy",
+    label: "Navy box, white top",
+    year: 2012,
+    paint: {
+      topsides: 0x1d2f52,
+      bottom: 0x8a2c24,
+      boot: 0x18191b,
+      sheerLine: 0xf0f0ec,
+      funnel: 0x1d2f52,
+      funnelTop: 0xf0f0ec,
+      mast: 0xf0f0ec,
+    },
+  },
+  {
+    id: "fun-cc-grey-red",
+    label: "Grey box over red",
+    year: 2008,
+    paint: {
+      topsides: 0x8d9298,
+      bottom: 0xa3322a,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0xa3322a,
+      funnelTop: 0x18191b,
+      mast: 0x8d9298,
+    },
+  },
+  {
+    id: "fun-cc-orange",
+    label: "White box, orange hull",
+    year: 2018,
+    paint: {
+      topsides: 0xeeeeea,
+      bottom: 0xcc652e,
+      boot: 0x18191b,
+      sheerLine: 0xcc652e,
+      funnel: 0xcc652e,
+      funnelTop: 0x18191b,
+      mast: 0xeeeeea,
+    },
+  },
+];
+
+/**
  * Wooden polar ships and sealers (the Endurance): colours wooden ships of
  * her kind and day really wore, never hers (black, or white and gilt as
  * the Polaris): a ship-green hull, the red-brown of Norwegian sealers and
@@ -759,4 +839,9 @@ export function riverFun(): readonly Livery[] {
 /** A tanker's fun paints (the Atlantic Asphalt's), over livery `from`. */
 export function tankerFun(from?: string): readonly Livery[] {
   return TANKER_FUN.map((d) => toLivery(d, from));
+}
+
+/** A car carrier's fun paints (the Felicity Ace's), over livery `from`. */
+export function carCarrierFun(from?: string): readonly Livery[] {
+  return CAR_CARRIER_FUN.map((d) => toLivery(d, from));
 }

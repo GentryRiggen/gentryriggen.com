@@ -15,6 +15,7 @@ import { triumph } from "@/lib/shipwreck/ships/triumph";
 import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { lexington } from "@/lib/shipwreck/ships/lexington";
+import { felicity } from "@/lib/shipwreck/ships/felicity";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -281,6 +282,13 @@ export const LEXINGTON_HULL_BOXES: readonly HullBox[] =
   carpathiaBoxes(lexington);
 
 /**
+ * The Felicity Ace's hull boxes: her hull to her freeboard deck, then her
+ * car decks' tall box to her top deck and her bridge on it (as the
+ * Carpathia's). Her funnel is not boxed.
+ */
+export const FELICITY_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(felicity);
+
+/**
  * The Poseidon's (lib/shipwreck/ships/poseidon.ts), made as the
  * Carpathia's: her hull to deck 1, her beam across, then her tiers (lower
  * decks 1–6 and upper decks 7–11 fore, midships and aft, the top tier to
@@ -430,6 +438,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "endurance") return ENDURANCE_HULL_BOXES;
   if (ship === "vasa") return VASA_HULL_BOXES;
   if (ship === "lexington") return LEXINGTON_HULL_BOXES;
+  if (ship === "felicity") return FELICITY_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -916,7 +925,8 @@ export function underwaterView(ctx: ShotContext): View {
  * opening), or one a wave's blow heels (`blow`, the Queen Mary: nothing
  * opens her), or the wind's (the Vasa: the gusts heel her before her
  * gunports dip), or the planes' (the Lexington: a What if whose torpedoes
- * miss is still her day).
+ * miss is still her day), or a car fire's (the Felicity Ace: her days
+ * burning and adrift, even in calm seas).
  */
 export function cinematicHit(
   openingCount: number,
@@ -931,6 +941,7 @@ export function cinematicHit(
       cause === "crushed" ||
       cause === "gust" ||
       cause === "airstrike" ||
+      cause === "carfire" ||
       blow) &&
       !preview)
   );

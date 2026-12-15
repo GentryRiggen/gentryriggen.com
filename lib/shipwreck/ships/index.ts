@@ -33,6 +33,7 @@ import { elizabeth } from "./elizabeth";
 import { mary } from "./mary";
 import { vasa } from "./vasa";
 import { lexington } from "./lexington";
+import { felicity } from "./felicity";
 import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
@@ -232,6 +233,14 @@ export {
   LEXINGTON_SUPERSTRUCTURE,
   LEXINGTON_TIMES,
 } from "./lexington";
+export {
+  felicity,
+  FELICITY_DECKS,
+  FELICITY_LIVERIES,
+  FELICITY_SUPERSTRUCTURE,
+  FELICITY_TIMES,
+  FELICITY_TOW,
+} from "./felicity";
 
 /** Every ship the game knows, in the order the title screen lists them. */
 export const SHIP_IDS = [
@@ -260,6 +269,7 @@ export const SHIP_IDS = [
   "mary",
   "vasa",
   "lexington",
+  "felicity",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -315,6 +325,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   mary,
   vasa,
   lexington,
+  felicity,
 };
 
 /**

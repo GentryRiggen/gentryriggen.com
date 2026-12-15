@@ -286,7 +286,10 @@ export interface ShipwreckGameHooks {
    * ballast are stowed and whether the gusts blow (her gunports are
    * `portholesOpen`), and for the Lexington's day (or a ship in it)
    * whether her fuel lines are emptied, whether the planes' torpedoes hit
-   * and whether her escort's torpedoes sink her that evening.
+   * and whether her escort's torpedoes sink her that evening, and for the
+   * Felicity Ace's story (or a ship in it) whether the seas are calm on
+   * her last morning under tow (her "fire never starts" is
+   * `fireNeverStarts`).
    */
   startWhatIf(
     ids: string[],
@@ -306,7 +309,8 @@ export interface ShipwreckGameHooks {
     gusts?: boolean,
     fuelPurged?: boolean,
     aerialTorpedoes?: boolean,
-    scuttle?: boolean
+    scuttle?: boolean,
+    calmTow?: boolean
   ): void;
   /** "sank" | "floated" | "broke-in-two" | "aground" | "capsized" once the run is done, else null. */
   getOutcome(): string | null;

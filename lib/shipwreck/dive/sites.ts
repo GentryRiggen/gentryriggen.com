@@ -161,6 +161,9 @@ const S = {
     "https://prnewswire.com/news-releases/wreckage-from-the-uss-lexington-cv-2-located-in-the-coral-sea-76-years-after-the-aircraft-carrier-was-sunk-during-world-war-ii-300608295.html",
   lexNg:
     "https://www.nationalgeographic.com/adventure/article/paul-allen-lexington-underwater-discovery-spd",
+  felicityW: "https://en.wikipedia.org/wiki/Felicity_Ace",
+  felicityMl:
+    "https://www.marinelink.com/news/burnt-car-carrier-felicity-ace-sinks-494679",
   lexF4f:
     "https://usnhistory.navylive.dodlive.mil/Recent/Article-View/Article/2686864/newly-discovered-wreck-of-uss-lexington-reveals-rare-f4f-wildcat",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
@@ -421,6 +424,28 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Coral Sea, 3,000 m down, in cold, dark, clear water. No diver can go this deep, so you're the Petrel's underwater robot, on a long cable from the ship far above. In 2018 a robot like this found her.",
     sources: [S.lexW, S.lexPr, S.lexNg],
+  },
+
+  // About 220 nautical miles off the Azores, about 3,000 m down [ML]
+  // [WP]: nobody has ever visited her wreck, and the site says so (her
+  // R11). The deep sea's dark water (`ABYSS`); no life drawn (no source).
+  // Her age: sunk in 2022 (ours: nearly new).
+  felicity: {
+    story: "felicity",
+    place: "the Atlantic, off the Azores",
+    realDepthM: 3000,
+    water: ABYSS,
+    age: 0.1,
+    rusticles: false,
+    woodGone: false,
+    growth: "sparse",
+    sediment: 0x8a8272,
+    life: [],
+    nets: [],
+    realTripDown: realTripText(3000),
+    intro:
+      "The Atlantic off the Azores, about 3,000 m down, in cold, dark water. No one has ever seen her wreck, so this is a pretend visit: our guess from what she carried.",
+    sources: [S.felicityW, S.felicityMl],
   },
 
   mary: {
