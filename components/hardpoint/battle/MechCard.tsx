@@ -109,7 +109,7 @@ export default function MechCard({
         <MechArt
           unit={unit}
           isWide={size === "board"}
-          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "opacity-60" : ""}`}
+          className={`absolute inset-0 h-full w-full ${isEnemy ? "-scale-x-100" : ""} ${isWaking ? "brightness-[.6]" : ""}`}
         />
       }
       tags={

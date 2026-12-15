@@ -96,7 +96,7 @@ export default function Hand({
                 ? "opacity-25"
                 : canAfford || isSelected
                   ? ""
-                  : "opacity-45"
+                  : "brightness-50"
             }`}
           >
             <CardFace {...card} size={layout === "phone" ? "hand" : "large"} />

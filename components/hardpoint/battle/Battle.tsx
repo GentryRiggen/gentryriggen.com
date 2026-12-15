@@ -126,6 +126,7 @@ import OverdriveTab from "./OverdriveTab";
 import OverdriveTile from "./OverdriveTile";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import Arena from "./Arena";
+import { damageLevel } from "./walkerDamage";
 import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
@@ -2130,6 +2131,8 @@ export default function Battle({
         faction={lookOf("player") ?? "brass"}
         stage={ownStage}
         isOwnHit={!!hurt}
+        foeDamage={damageLevel(enemy.walker, enemy.walkerMax)}
+        ownDamage={damageLevel(shown.sides.player.walker, player.walkerMax)}
         isFoeHit={fxFor(placeKey("enemy", "walker")).some(
           (f) => f.kind === "hit"
         )}

@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.33.0",
+    date: "2026-12-14",
+    title: "Battle damage",
+    highlights: [
+      "Walkers show the fight. Knock one down and it smokes, then burns, with its armour cracked and glowing",
+      "Nearly finished, its lights start to fail. Yours does the same, so a glance behind the cards tells you how it's going",
+    ],
+  },
+  {
     version: "0.32.0",
     date: "2026-12-14",
     title: "Straight to the fight",
