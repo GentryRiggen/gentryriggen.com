@@ -121,6 +121,7 @@ import {
   ownedArsenals,
   ownedClearances,
 } from "@/lib/hardpoint/tree/tree";
+import { scoreFor } from "./audio/scoreFor";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import { SideFactionProvider } from "./battle/PaintContext";
 import Battle from "./battle/Battle";
@@ -252,7 +253,6 @@ interface StartOptions {
 }
 
 export default function Hardpoint() {
-  useHardpointSound();
   const {
     save,
     isLoaded,
@@ -320,6 +320,11 @@ export default function Hardpoint() {
 
   const match = save.match;
   const isInBattle = screen === "battle" && match !== null;
+  useHardpointSound(
+    !isLoaded || isLocked
+      ? null
+      : scoreFor(isInBattle ? match : null, activeFaction(save))
+  );
   /**
    * Off the battle (and the path until its marker lands): where the end
    * scenes may show.

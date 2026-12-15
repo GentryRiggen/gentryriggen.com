@@ -89,6 +89,7 @@ export default function SettingsSheet({
   onClose,
 }: SettingsSheetProps) {
   const isSoundOn = hardpointChannels.effects.useValue();
+  const isMusicOn = hardpointChannels.music.useValue();
   const isOnSilent = playOnSilent.useValue();
   return (
     <div
@@ -147,6 +148,12 @@ export default function SettingsSheet({
           />
           {isSoundOn && (
             <>
+              <Switch
+                label="Music"
+                isOn={isMusicOn}
+                testId="hp-music"
+                onToggle={() => hardpointChannels.music.set(!isMusicOn)}
+              />
               <Switch
                 label="Play on silent"
                 isOn={isOnSilent}
