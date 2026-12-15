@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.36.0",
+    date: "2026-12-15",
+    title: "The soundtrack",
+    highlights: [
+      "Hardpoint has music: dark synths, a driving bass and a big beat",
+      "It follows the fight. Hurt a Walker and the drums roll into the next level; get one nearly down and the theme kicks in",
+      "Every faction has its own beat and its own key",
+      "Want quiet? Settings has a Music switch",
+    ],
+  },
+  {
     version: "0.35.0",
     date: "2026-12-14",
     title: "Puzzles",
