@@ -160,18 +160,13 @@ describe("the Normandie in every wreck (R19)", () => {
       expect(tr.outcome).toBe(IN_WRECK[id as OtherWreck]);
       // No hoses, no sea cocks, the story's own step: except in the other
       // fire (the Queen Elizabeth's), where the fireboats' hoses play on
-      // her too (`hosesFor`) and her sea cocks open at its time; and the
-      // Felicity Ace's, whose salvors' tugs cool whoever lies there.
+      // her too (`hosesFor`) and her sea cocks open at its time.
       if (id === "elizabeth") {
         expect(spec.hoses?.map((h) => h.id)).toEqual(
           SHIPS.elizabeth.hoses!.map((h) => h.id)
         );
         // Her own sea cocks, opened at the story's time (its What if).
         expect(spec.seaCocks?.[0].t).toBe(SHIPS.elizabeth.seaCocks![0].t);
-      } else if (id === "felicity") {
-        expect(spec.hoses?.map((h) => h.id)).toEqual(
-          SHIPS.felicity.hoses!.map((h) => h.id)
-        );
       } else {
         expect(spec.hoses).toBeUndefined();
         expect(spec.seaCocks).toBeUndefined();
