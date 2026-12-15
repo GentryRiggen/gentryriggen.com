@@ -16,7 +16,7 @@ interface FieldStoryProps {
 const LIT_MS = 1700;
 
 /**
- * The first Play ever (0.27.0): the field where you find your Walker, three
+ * The first Play ever (0.29.0): the field where you find your Walker, three
  * lines and one button. Its eye comes on as you climb in. Never shown again.
  */
 export default function FieldStory({ onDone }: FieldStoryProps) {

@@ -11081,7 +11081,7 @@ button:focus-visible {
   }
 }
 
-/* ---- Hardpoint: your Walker found and rebuilt (0.27.0) ----
+/* ---- Hardpoint: your Walker found and rebuilt (0.29.0) ----
    The end state is the default, so no animation shows the result. */
 @keyframes hp-field-say {
   from {

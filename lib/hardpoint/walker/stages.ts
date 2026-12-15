@@ -1,5 +1,5 @@
 /**
- * What state your Walker is in (0.27.0): a wreck in training, rebuilt as
+ * What state your Walker is in (0.29.0): a wreck in training, rebuilt as
  * your best rank climbs. Looks only, and derived from the save: a season's
  * reset keeps your best rank, so a stage is never undone.
  */

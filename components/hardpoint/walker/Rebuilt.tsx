@@ -24,7 +24,7 @@ interface RebuiltProps {
 const SWAP_MS = 1000;
 
 /**
- * Your Walker reached a new stage (0.27.0): the old one, a flash, the new
+ * Your Walker reached a new stage (0.29.0): the old one, a flash, the new
  * one. Shown once, over the path, by the battle that earned it.
  */
 export default function Rebuilt({ stage, faction, onDone }: RebuiltProps) {

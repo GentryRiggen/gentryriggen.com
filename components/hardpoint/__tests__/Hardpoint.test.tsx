@@ -881,7 +881,7 @@ describe("the Proving Grounds (0.16.0)", () => {
       "data-state",
       "ahead"
     );
-    // Your Walker stands (0.27.0), then what opened.
+    // Your Walker stands (0.29.0), then what opened.
     expect(screen.queryByTestId("hp-unlock-card")).toBeNull();
     expect(screen.getByTestId("hp-rebuilt")).toHaveAttribute(
       "data-stage",
@@ -1106,7 +1106,7 @@ describe("a simpler start (0.24.0)", () => {
   it("Play on a fresh save finds your Walker, then drill 1 as Brass Legion", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
-    // The field (0.27.0): its eye lights as you climb in, and a tap moves on.
+    // The field (0.29.0): its eye lights as you climb in, and a tap moves on.
     fireEvent.click(screen.getByTestId("hp-field-go"));
     expect(screen.getByTestId("hp-field")).toHaveAttribute("data-lit", "true");
     fireEvent.click(screen.getByTestId("hp-field"));

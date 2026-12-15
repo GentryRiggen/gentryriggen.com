@@ -269,7 +269,7 @@ export default function Hardpoint() {
   const [isConfirmingForfeit, setIsConfirmingForfeit] = useState(false);
   const [isConfirmingSkip, setIsConfirmingSkip] = useState(false);
   /** The gear's sheet (0.24.0). */
-  /** The first Play's story (0.27.0). */
+  /** The first Play's story (0.29.0). */
   const [isFieldOn, setIsFieldOn] = useState(false);
   /** The stage your Walker just reached: its scene is still to show. */
   const [rebuilt, setRebuilt] = useState<WalkerStageId | null>(null);
@@ -688,7 +688,7 @@ export default function Hardpoint() {
   );
 
   /**
-   * The title's Play (0.24.0): a new player finds their Walker (0.27.0),
+   * The title's Play (0.24.0): a new player finds their Walker (0.29.0),
    * becomes Brass Legion and goes into the next drill. Once training is over it starts the next
    * ranked battle with your ready deck (entrance first), until there is a
    * deck to choose (Decks, or a second faction): from then on it opens the
@@ -1391,6 +1391,7 @@ export default function Hardpoint() {
             foeMode={match?.mode ?? null}
             ranked={save.career.ladders[activeFaction(save)]}
             faction={activeFaction(save)}
+            stage={save.career.first ? walkerStage(save) : null}
             career={save.career}
             stats={save.stats}
             notice={notice}

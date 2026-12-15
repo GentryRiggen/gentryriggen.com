@@ -11,7 +11,8 @@ import {
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
-import { titleArt } from "../art/art";
+import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import { fieldArt, titleArt } from "../art/art";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
@@ -37,6 +38,8 @@ interface TitleScreenProps {
   /** The ladder of the faction you play now. */
   ranked: RankedState;
   faction: FactionId;
+  /** How far your Walker is rebuilt; null: you haven't found it yet. */
+  stage?: WalkerStageId | null;
   /** For the save notice's names. */
   career: Career;
   stats: Stats;
@@ -131,6 +134,7 @@ export default function TitleScreen({
   foeMode,
   ranked,
   faction,
+  stage = "armoured",
   career,
   stats,
   notice = null,
@@ -151,7 +155,13 @@ export default function TitleScreen({
   const hasRank = has("rank");
   return (
     <>
-      {isLoaded && <TitlePicture key={faction} faction={faction} />}
+      {isLoaded && (
+        <TitlePicture
+          key={`${faction}-${stage}`}
+          faction={faction}
+          stage={stage}
+        />
+      )}
       <button
         type="button"
         data-testid="hp-settings-open"
@@ -165,7 +175,10 @@ export default function TitleScreen({
       </button>
       <main
         data-testid="hp-title"
-        className={`relative flex h-full flex-col items-center overflow-y-auto landscape:items-start landscape:justify-center landscape:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`relative flex h-full flex-col items-center overflow-y-auto landscape:items-start landscape:gap-6 ${
+          // The field has its pilot where the menu would be.
+          stage ? "landscape:justify-center" : "landscape:justify-between"
+        } ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
         <div className="shrink-0 pt-9 text-center landscape:pt-0 landscape:text-left landscape:lg:pl-6">
           <h1
@@ -181,9 +194,11 @@ export default function TitleScreen({
           </p>
         </div>
         <div
-          className={`mt-auto flex w-full max-w-md shrink-0 flex-col gap-3 pt-10 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:w-[min(26rem,40vw)] landscape:pt-0 landscape:lg:pl-6 ${
-            isLoaded ? "" : "invisible opacity-0"
-          }`}
+          className={`mt-auto flex w-full max-w-md shrink-0 flex-col gap-3 pt-10 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:pt-0 ${
+            stage
+              ? "landscape:w-[min(26rem,40vw)] landscape:lg:pl-6"
+              : "landscape:self-center"
+          } ${isLoaded ? "" : "invisible opacity-0"}`}
         >
           {foe ? (
             <button
@@ -334,9 +349,16 @@ export default function TitleScreen({
 /**
  * Your faction's Walker, with the dark the words need over it. One
  * `<picture>`, so a phone never loads the wide one. It waits for the save:
- * the wrong faction must not flash first.
+ * the wrong faction must not flash first. Before your first Play it is the
+ * field where your Walker lies (0.29.0), the same picture its story opens on.
  */
-function TitlePicture({ faction }: { faction: FactionId }) {
+function TitlePicture({
+  faction,
+  stage,
+}: {
+  faction: FactionId;
+  stage: WalkerStageId | null;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -347,16 +369,24 @@ function TitlePicture({ faction }: { faction: FactionId }) {
       <picture>
         <source
           media="(orientation: landscape)"
-          srcSet={titleArt(faction, true)}
+          srcSet={
+            stage ? titleArt(faction, true, stage) : fieldArt(true, false)
+          }
         />
         <img
-          src={titleArt(faction, false)}
+          src={stage ? titleArt(faction, false, stage) : fieldArt(false, false)}
           alt=""
           draggable={false}
-          className="absolute inset-0 h-full w-full object-cover object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain"
+          className={`absolute inset-0 h-full w-full object-cover ${
+            stage
+              ? "object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain"
+              : "object-[50%_62%] landscape:object-[50%_70%]"
+          }`}
         />
       </picture>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,#000_35%,rgba(0,0,0,.72)_65%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,#000_45%,rgba(0,0,0,.6)_70%,transparent)]" />
+      {stage && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,#000_35%,rgba(0,0,0,.72)_65%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,#000_45%,rgba(0,0,0,.6)_70%,transparent)]" />
+      )}
     </div>
   );
 }

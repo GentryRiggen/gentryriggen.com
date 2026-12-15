@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.29.0",
+    date: "2026-12-14",
+    title: "Old Thunder",
+    highlights: [
+      "Your Walker has a story now. The old war ended, its Walkers died where they stopped, and you find one face down in a field. Climb in and see if it starts",
+      "It starts as a rusted wreck with one arm, and you rebuild it by climbing: it stands once training is over, gets new armour at Corporal, guns at Captain, and horns and gold at Warlord",
+      "Each time it's rebuilt you get to watch it happen",
+      "What you've built shows on the title and before every battle. It's your best rank ever that counts, so a new season never takes it away",
+      "It's all looks: none of it changes a battle",
+      "The start of the game changed, so if you were already playing, the title asks once more whether you'd like to start over",
+    ],
+  },
+  {
     version: "0.28.0",
     date: "2026-12-14",
     title: "Blacklight",
