@@ -219,7 +219,6 @@ test("snap a photo in her story: a postcard without the HUD, kept in the album",
 
   // The album, from the title: the photo is there, and can be deleted.
   await page.getByTestId("shipwreck-back").click();
-  await page.getByTestId("shipwreck-ships-open").click();
   await expect(page.getByTestId("shipwreck-photos-open")).toBeVisible();
   await shot(page, "title-my-photos");
   await page.getByTestId("shipwreck-photos-open").click();

@@ -141,7 +141,6 @@ test("the Fitzgerald bumps into the Titanic: picked with taps, Play, to an end c
   expect(await page.evaluate(() => window.__shipwreck!.rammer!())).toBe(
     "fitzgerald"
   );
-  await page.getByTestId("shipwreck-last-ship").click();
   await expect(page.getByTestId("shipwreck-real-night")).toHaveAccessibleName(
     /Fitzgerald bumps into the .*Titanic/
   );

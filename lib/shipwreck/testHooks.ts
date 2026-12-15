@@ -45,8 +45,12 @@ export interface ModelViewOptions {
     | "park"
     | "aerial"
     | "stern-aerial"
-    | "ahead";
-  stage?: "day" | "night";
+    | "ahead"
+    /** Her picture in the game (`scripts/shipwreck-thumbs.mjs`): the same
+     *  three-quarter bow view for every ship, fitted to the frame. */
+    | "thumb";
+  /** "thumb": bright daylight, a plain sky and the sea at her waterline. */
+  stage?: "day" | "night" | "thumb";
   /**
    * A livery id (repainted live, no rebuild), e.g. "cunard-1907" or the
    * Britannic's "liner".

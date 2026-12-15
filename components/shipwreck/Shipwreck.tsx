@@ -86,6 +86,7 @@ import {
   wreckOf,
 } from "@/lib/shipwreck/save";
 import { SHIP_IDS, getShip, isWreckId, specFor } from "@/lib/shipwreck/ships";
+import { THUMB_URLS } from "@/lib/shipwreck/thumbs";
 import {
   earnedCount,
   isWrecked,
@@ -149,7 +150,6 @@ import NightPanels from "./ui/NightPanels";
 import ShipwreckErrorBoundary from "./ui/ShipwreckErrorBoundary";
 import StickerBook from "./ui/StickerBook";
 import StickerToast from "./ui/StickerToast";
-import ShipsHome from "./ui/ShipsHome";
 import TitleScreen from "./ui/TitleScreen";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
@@ -336,6 +336,14 @@ interface ActiveChallenge {
  */
 export const PREVIEW_END_S = 5;
 
+/** Taps on the start screen's ships closer together than this are a child
+ *  flicking through (ms). */
+const QUICK_TAP_MS = 600;
+/** Flicking through: the last ship tapped is built after this rest (ms). */
+const QUICK_TAP_WAIT_MS = 250;
+/** One tap: time for her picture to be painted before she is built (ms). */
+const PICTURE_FIRST_MS = 34;
+
 export default function Shipwreck() {
   const { save, update: saveUpdate, persist } = useShipwreckSave();
   // New stickers waiting to slap on (1.60), oldest first.
@@ -372,19 +380,22 @@ export default function Shipwreck() {
   const isGame = !isModelView && !isSceneView;
 
   const [screen, setScreen] = useState<Screen>("title");
-  // The title's two steps (1.63): Ships (every ship, the other ways to
-  // play) and her step (her model, Play, her options). The game opens on
-  // Ships; a run, the What if? editor and the end card come back to her.
-  const [shipOpen, setShipOpen] = useState(false);
-  // How her step was opened from Ships: her name takes focus, and the
-  // Ship crash tile opens the wreck tray. Cleared once she is left.
-  const [shipEntry, setShipEntry] = useState({ focus: false, tray: false });
-  // The control on Ships to focus on the way back to it.
+  // The start screen (1.64): the phone's "All ships" page, the control to
+  // focus on the way back from a mode, and the ship played last (offered
+  // once another is on the stage).
+  const [isAllOpen, setAllOpen] = useState(false);
   const [homeFocus, setHomeFocus] = useState<string | null>(null);
-  const clearShipEntry = useCallback(
-    () => setShipEntry({ focus: false, tray: false }),
-    []
-  );
+  const [lastPlayed, setLastPlayed] = useState<ShipId | null>(null);
+  const hasBrowsed = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // The ship whose model the stage has drawn: until it is the chosen one,
+  // her picture stands in for her.
+  const [drawn, setDrawn] = useState<ShipId | null>(null);
+  // A ship tapped in the picker waits here a moment before she is built
+  // (see `browseShip`): the one on the stage is still the last.
+  const [isStageWaiting, setStageWaiting] = useState(false);
+  const stageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTapAt = useRef(-Infinity);
   const [run, setRun] = useState<Run | null>(null);
   const [endDismissed, setEndDismissed] = useState(false);
   const [newEnding, setNewEnding] = useState(false);
@@ -416,11 +427,15 @@ export default function Shipwreck() {
   const playingShip = useStore(playback, (s) => s.ship);
   // Movie mode: the HUD tucked away, the movie's bars and cards instead.
   const movie = useStore(playback, (s) => s.movie);
-  // Ships covers the scene (1.63.1): once her opening moment is worked out
-  // (`done`), the scene draws only when something changes, to save the
-  // battery. Her step, a run and every other screen draw every frame.
+  // The scene is covered (1.63.1): once her opening moment is worked out
+  // (`done`), it draws only when something changes, to save the battery.
   const previewDone = useStore(playback, (s) => s.done);
-  const shipsPaused = isGame && screen === "title" && !shipOpen && previewDone;
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const isCovered =
+    (screen === "title" && (isAllOpen || albumOpen)) ||
+    screen === "stickers" ||
+    screen === "challenges";
+  const scenePaused = isGame && isCovered && previewDone;
   const showEnd =
     screen === "night" && run !== null && atEnd && !endDismissed && !diving;
 
@@ -451,7 +466,7 @@ export default function Shipwreck() {
   // crash's waters instead.
   const challengeShip = challenge ? challengeOf(challenge.id)?.target : null;
   useEffect(() => {
-    if (!isGame || screen === "night") return;
+    if (!isGame || screen === "night" || isStageWaiting) return;
     const s = playback.getState();
     const now = currentShipwreckSave();
     const onAim = screen === "editor" && challengeShip;
@@ -471,7 +486,7 @@ export default function Shipwreck() {
     }
     s.pause();
     s.setCamera("cinematic");
-  }, [isGame, screen, ship, wreck, challengeShip]);
+  }, [isGame, screen, ship, wreck, challengeShip, isStageWaiting]);
 
   const shipRef = useRef(ship);
   const wreckRef = useRef(wreck);
@@ -480,9 +495,26 @@ export default function Shipwreck() {
     wreckRef.current = wreck;
   });
 
-  /** A ship card: her, in her own wreck (a crossover is chosen after). */
+  /** Puts the chosen ship on the stage now, if a tap left her waiting. */
+  const settleStage = useCallback(() => {
+    if (stageTimer.current === null) return;
+    clearTimeout(stageTimer.current);
+    stageTimer.current = null;
+    const now = currentShipwreckSave();
+    playback.getState().setShip(shipOf(now), wreckOf(now));
+    setStageWaiting(false);
+  }, []);
+  useEffect(
+    () => () => {
+      if (stageTimer.current !== null) clearTimeout(stageTimer.current);
+    },
+    []
+  );
+
+  /** A ship at once, in her own wreck (a crossover is chosen after). */
   const pickShip = useCallback(
     (id: ShipId) => {
+      settleStage();
       // Her own card again: keep the wreck chosen for her.
       if (id === shipRef.current && playback.getState().ship === id) return;
       // The rammer is kept, unless it is her (she can't bump into herself).
@@ -490,11 +522,47 @@ export default function Shipwreck() {
       playback.getState().setShip(id);
       persist();
     },
-    [update, persist]
+    [update, persist, settleStage]
+  );
+  /**
+   * A ship picked on the start screen: her name, picture and options show
+   * in the next frame, then her model is built (it holds the page up for a
+   * moment, so the picture is painted first). Tapping on quickly starts
+   * the wait again, so only the ship a child stops at is built.
+   */
+  const browseShip = useCallback(
+    (id: ShipId) => {
+      const before = currentShipwreckSave();
+      if (id === shipOf(before)) {
+        // The Titanic on a new save is already chosen: remember her.
+        if (!before.ship) {
+          update((v) => (v.ship ? v : { ...v, ship: id }));
+          persist();
+        }
+        return;
+      }
+      // Last time is the ship the save opened on, not one browsed past.
+      if (before.ship && !hasBrowsed.current)
+        setLastPlayed((l) => l ?? shipOf(before));
+      hasBrowsed.current = true;
+      update((v) => withShip(v, id));
+      persist();
+      setStageWaiting(true);
+      const at = performance.now();
+      const isQuick = at - lastTapAt.current < QUICK_TAP_MS;
+      lastTapAt.current = at;
+      if (stageTimer.current !== null) clearTimeout(stageTimer.current);
+      stageTimer.current = setTimeout(
+        settleStage,
+        isQuick ? QUICK_TAP_WAIT_MS : PICTURE_FIRST_MS
+      );
+    },
+    [update, persist, settleStage]
   );
   /** A wreck card: the chosen ship in that ship's story. */
   const pickWreck = useCallback(
     (story: WreckId) => {
+      settleStage();
       const id = shipRef.current;
       update((v) =>
         story === shipOf(v) ? withoutWreck(v) : { ...v, wreck: story }
@@ -502,7 +570,7 @@ export default function Shipwreck() {
       playback.getState().setShip(id, story);
       persist();
     },
-    [update, persist]
+    [update, persist, settleStage]
   );
 
   /** Who bumps into her in the Hawke crash (ram mode, R1, R20). */
@@ -525,6 +593,7 @@ export default function Shipwreck() {
 
   const startRun = useCallback(
     (mode: RunMode, choice: WhatIfChoice, asMovie = false) => {
+      settleStage();
       const s = playback.getState();
       // A challenge (1.56): its two ships in the Hawke crash's waters,
       // whatever the title has chosen.
@@ -643,16 +712,19 @@ export default function Shipwreck() {
       }));
       recorded.current = null;
       challengeEndRef.current = null;
+      if (!ch) setLastPlayed(id);
       setEndDismissed(false);
       setNewEnding(false);
+      // Back from the run, focus starts plain.
+      setHomeFocus(null);
       setScreen("night");
     },
-    [update]
+    [update, settleStage]
   );
 
   // Her paint: the one saved for her (an unknown id, or none in an older
   // save: her default), applied whenever the ship changes.
-  const savedLivery = useShipLivery(ship, liveryOf(save, ship));
+  const savedLivery = useShipLivery(ship, liveryOf(save, ship), isStageWaiting);
   /** The paint button: remembered per ship (no analytics, R27). */
   const saveLivery = useCallback(
     (id: string) => {
@@ -672,10 +744,11 @@ export default function Shipwreck() {
   );
   const chooseLivery = useCallback(
     (id: string) => {
+      settleStage();
       playback.getState().setLivery(id);
       saveLivery(id);
     },
-    [saveLivery]
+    [saveLivery, settleStage]
   );
 
   // Her own style (1.45, "Make her yours"): the one saved for her, on the
@@ -683,16 +756,17 @@ export default function Shipwreck() {
   // typed name never leaves the device).
   const savedStyle = styleOf(save, ship);
   useEffect(() => {
-    playback.getState().setStyle(savedStyle);
-  }, [ship, savedStyle]);
+    if (!isStageWaiting) playback.getState().setStyle(savedStyle);
+  }, [ship, savedStyle, isStageWaiting]);
   const chooseStyle = useCallback(
     (style: ShipStyle | null) => {
+      settleStage();
       const tidy = tidyStyle(style);
       playback.getState().setStyle(tidy);
       update((v) => withStyle(v, shipOf(v), tidy));
       persist();
     },
-    [update, persist]
+    [update, persist, settleStage]
   );
   const styledSeen = hasStyled(save);
   const onStyledSeen = useCallback(() => {
@@ -855,14 +929,12 @@ export default function Shipwreck() {
           if (!(SHIP_IDS as readonly string[]).includes(id)) return;
           leaveRef.current();
           pickShip(id as ShipId);
-          setShipOpen(true);
           setScreen("title");
         },
         setWreck: (id) => {
           if (!isWreckId(id)) return;
           leaveRef.current();
           pickWreck(id);
-          setShipOpen(true);
           setScreen("title");
         },
         ship: () => shipRef.current,
@@ -1066,7 +1138,6 @@ export default function Shipwreck() {
   const photoPort = useMemo(() => createPhotoPort(), []);
   // "failed": the album could not be read (My photos shows, and says so).
   const [photoCount, setPhotoCount] = useState<number | "failed">(0);
-  const [albumOpen, setAlbumOpen] = useState(false);
   const refreshPhotos = useCallback(() => {
     photoAlbum()
       .count()
@@ -1152,7 +1223,8 @@ export default function Shipwreck() {
     [spec]
   );
 
-  useGameServiceWorker("shipwreck");
+  // Every ship's picture too: the ones not scrolled to yet show offline.
+  useGameServiceWorker("shipwreck", { extraUrls: THUMB_URLS });
   const { isUpdateReady, update: applyUpdate } = useGameUpdate("shipwreck", {
     saveNow: persist,
     serviceWorker: true,
@@ -1252,14 +1324,20 @@ export default function Shipwreck() {
       {/* One WebGL context at a time: the line-up replaces the night scene
           (it mounts again on the way back). */}
       {screen !== "lineup" && (
+        // Full screen, or over the start screen's ship area (`useStageBox`).
         // safe-area-ok: the full-bleed 3D stage; the UI above pads itself
-        <div className="absolute inset-0" data-testid="shipwreck-stage">
+        <div
+          ref={stageRef}
+          className="absolute inset-0"
+          data-testid="shipwreck-stage"
+        >
           <ShipwreckErrorBoundary>
             <NightScene
               store={playback}
               runtime={runtime}
               photo={photoPort}
-              paused={shipsPaused}
+              paused={scenePaused}
+              onShipDrawn={setDrawn}
             />
           </ShipwreckErrorBoundary>
           {/* The movie camera's dip to black at a cut (title too), under
@@ -1275,65 +1353,45 @@ export default function Shipwreck() {
           styles={save.styleByShip}
         />
       )}
-      {screen === "title" && !shipOpen && (
-        <ShipsHome
-          lastShip={save.ship ? ship : undefined}
-          onOpenShip={(id) => {
-            pickShip(id);
-            // The Titanic on a new save is already chosen (pickShip keeps
-            // her as she is): remember her, so Last time offers her.
-            if (!currentShipwreckSave().ship) {
-              update((v) => (v.ship ? v : { ...v, ship: id }));
-              persist();
-            }
-            setShipEntry({ focus: true, tray: false });
-            setShipOpen(true);
-          }}
-          liveries={save.liveryByShip}
-          onShipCrash={() => {
-            // Ram mode for her, as the wreck tray's Ship crash card: the
-            // Hawke crash's waters with the last rammer, or the Fitzgerald
-            // (the Titanic for the Fitzgerald herself).
-            if (wreck !== "olympic") pickWreck("olympic");
-            if (!isRamMode(ship, rammer))
-              chooseRammer(ship === "fitzgerald" ? "titanic" : "fitzgerald");
-            setShipEntry({ focus: true, tray: true });
-            setShipOpen(true);
-          }}
-          crashNew={!hasRammed(save)}
-          onChallenges={() => {
-            setHomeFocus("shipwreck-challenges-open");
-            setScreen("challenges");
-          }}
-          onStickers={() => {
-            setHomeFocus("shipwreck-stickers-open-book");
-            setScreen("stickers");
-          }}
-          stickerCount={earnedCount(stickersOf(save))}
-          photoCount={photoCount}
-          onPhotos={() => setAlbumOpen(true)}
-          onLineUp={() => {
-            setHomeFocus("shipwreck-lineup-open");
-            setScreen("lineup");
-          }}
-          focusTestId={homeFocus}
-        />
-      )}
-      {screen === "title" && shipOpen && (
+      {screen === "title" && (
         <TitleScreen
           ship={ship}
-          onShips={(fromCrash) => {
-            // Back on the Ship crash tile if its tray is still open, else
-            // on her card.
-            setHomeFocus(
-              fromCrash ? "shipwreck-crash-open" : `shipwreck-ship-${ship}`
-            );
-            setShipEntry({ focus: false, tray: false });
-            setShipOpen(false);
+          onShip={browseShip}
+          isShipDrawn={drawn === ship && !isStageWaiting}
+          stageRef={stageRef}
+          lastShip={lastPlayed}
+          isAllOpen={isAllOpen}
+          onAllOpen={setAllOpen}
+          focusTestId={homeFocus}
+          modes={{
+            onShipCrash: () => {
+              // Ram mode for her, as the wreck tray's Ship crash card: the
+              // Hawke crash's waters with the last rammer, or the
+              // Fitzgerald (the Titanic for the Fitzgerald herself).
+              if (wreck !== "olympic") pickWreck("olympic");
+              if (!isRamMode(ship, rammer))
+                chooseRammer(ship === "fitzgerald" ? "titanic" : "fitzgerald");
+            },
+            crashNew: !hasRammed(save),
+            onChallenges: () => {
+              setHomeFocus("shipwreck-challenges-open");
+              setScreen("challenges");
+            },
+            onStickers: () => {
+              setHomeFocus("shipwreck-stickers-open-book");
+              setScreen("stickers");
+            },
+            stickerCount: earnedCount(stickersOf(save)),
+            photoCount,
+            onPhotos: () => setAlbumOpen(true),
+            onLineUp: () => {
+              setHomeFocus("shipwreck-lineup-open");
+              // The line-up takes the stage's place: her model is built
+              // again on the way back.
+              setDrawn(null);
+              setScreen("lineup");
+            },
           }}
-          focusName={shipEntry.focus}
-          trayOpen={shipEntry.tray}
-          onEntered={clearShipEntry}
           wreck={wreck}
           onWreck={pickWreck}
           likeStory={likeStoryOf(save)}
@@ -1351,7 +1409,11 @@ export default function Shipwreck() {
               true
             )
           }
-          onWhatIf={() => setScreen("editor")}
+          onWhatIf={() => {
+            settleStage();
+            setHomeFocus(null);
+            setScreen("editor");
+          }}
           livery={savedLivery}
           onLivery={chooseLivery}
           style={savedStyle}

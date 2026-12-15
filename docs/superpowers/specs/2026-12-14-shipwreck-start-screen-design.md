@@ -1,4 +1,8 @@
-# Shipwreck: the start screen, redesigned (1.63)
+# Shipwreck: the start screen, redesigned (1.63, one screen since 1.64)
+
+> **1.64 replaced the two steps below with one screen: read section 8
+> first.** Sections 2–4 and 6 are kept as the record of 1.63; the audit, the
+> groups and the accessibility rules still hold.
 
 Date: 2026-12-14. Players: Gentry's sons (6 and 8) on an iPad mini 6, often
 in the home-screen app, sometimes on phones. The 6-year-old reads a little.
@@ -178,3 +182,64 @@ paints, movie).
 ## 7. Analytics
 
 None new.
+
+## 8. One screen (1.64)
+
+Gentry on 1.63.0: _"There are good parts and bad parts. Being able to see
+previews more easily/quickly and switching was a plus. Can you maintain that
+somehow? Also the smaller model silhouettes don't help. Better
+thumbs/previews."_ So the split into Ships and her step goes (comparing two
+ships took two taps and lost sight of one of them), and the drawn
+silhouettes make way for real pictures.
+
+### Pictures
+
+- Every ship's own high-tier 3D model, in her real paint, from the same
+  three-quarter bow view in bright daylight, filling the frame:
+  `public/shipwreck-thumbs/v<THUMB_VERSION>/<ship>.webp`, 640×360, about
+  10–25 KB each. Made by `npm run shipwreck:thumbs [-- <ship>]` through the
+  model viewer's `thumb` camera and stage (`model/thumbStage.ts`).
+- `ShipThumb` shows one (sized, lazy off screen); if it can't load it falls
+  back to the drawn `ShipPicture`. Used by the picker, the "Who bumps into
+  her?" row, the sticker book and the challenges. The hull diagram in What
+  if? stays a drawing: it is a tool, not a portrait.
+- The offline worker keeps all of them from the first visit
+  (`useGameServiceWorker`'s `extraUrls`), also those never scrolled to.
+- A unit test fails while a ship in `SHIP_IDS` has no picture, and names the
+  command.
+
+### Layout
+
+One screen: the modes in a slim row at the top, the live ship with her name
+and arrows, her options under her (Play first), and every ship's picture.
+
+| Size                   | The ship | The ships                                       |
+| ---------------------- | -------- | ----------------------------------------------- |
+| iPad portrait 744×1133 | on top   | a scrolling grid below, 4 across                |
+| iPad landscape         | left     | a scrolling grid right, 3 across                |
+| Phone portrait         | on top   | one row to swipe; "All ships" opens a full page |
+| Phone landscape        | left     | a scrolling grid right, 2 across (1 if narrow)  |
+
+The group chips sit over the ships everywhere and jump to a group. The
+canvas stays mounted and is laid over the ship's area (`useStageBox`), so it
+draws fewer pixels than the full-screen title did. `scene/titleCamera.ts`
+fits the camera to her real outline, from her story's own side: she fills
+the area whatever her size and whatever the screen's shape.
+
+### Switching
+
+- A tap marks the card, says the name and shows her picture in the same
+  frame; her model is put on the stage just after (34 ms; 250 ms while taps
+  come quickly, so ships tapped past are never built), and the picture gives
+  way once she is drawn. Play, What if? and the paints settle the stage
+  first, so they always act on the ship named on the screen.
+- The picker is a radio group: one tab stop, arrow keys, Home and End. The
+  chosen card has a thick border and a tick, not only a colour; a polite
+  status says "Now showing: …".
+- Swiping on the ship turns her, as ever. The arrows beside her go to the
+  next ship: no swipe does two things.
+- Last time shows on the ship's area once another ship is picked.
+- Ship crash opens the tray over the ship, above Play, so Play is always in
+  reach; Escape or a tap away closes it and focus goes back to the tile.
+- The 3D rests while All ships, the album, the sticker book or the
+  challenges cover it.

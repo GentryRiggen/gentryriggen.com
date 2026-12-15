@@ -6,13 +6,12 @@ import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
 import { MADE_UP, shortNameOf } from "@/lib/shipwreck/ships/names";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
 import Icon from "./Icon";
-import ShipPicture from "./ShipPicture";
-import { FOCUS } from "./styles";
+import ShipThumb from "./ShipThumb";
 
 /**
  * Ram mode's "Who bumps into her?" (spec R1–R3): in the wreck tray when
  * the chosen wreck is the Hawke crash. HMS Hawke first (the story as it
- * is, the default), then every ship of the game by her side picture. Her
+ * is, the default), then every ship of the game by her picture. Her
  * own ship is greyed: she can't bump into herself. The Poseidon wears the
  * film-strip mark and says she is made up. Big buttons (64 px tall or
  * more), three to a row in the tray (an iPad mini upright), five on a
@@ -132,23 +131,22 @@ export default function RammerPicker({
               aria-label={sayOf(id, self)}
               data-testid={`shipwreck-rammer-${id}`}
               onClick={() => onRammer(id)}
-              className={`relative flex min-h-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-1.5 text-white shadow-lg shadow-black/40 lg:[@media(min-height:801px)]:min-h-20 ${
+              // The choice is a thick amber border and a tick; the focus ring is
+              // another colour, outside it, so both show at once (1.64).
+              className={`relative flex min-h-16 touch-manipulation flex-col items-center overflow-hidden rounded-xl border-[3px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${
                 self
-                  ? "cursor-not-allowed border-white/10 bg-slate-900/60 opacity-40 grayscale"
+                  ? "cursor-not-allowed border-slate-700 bg-slate-900 text-white opacity-40 grayscale"
                   : on
-                    ? "border-amber-200 bg-amber-500/35 ring-4 ring-amber-400/80 active:scale-95"
-                    : "border-white/15 bg-slate-800/70 opacity-80 hover:opacity-100 active:scale-95"
-              } ${FOCUS}`}
+                    ? "border-amber-300 bg-amber-300 text-slate-950 active:scale-95"
+                    : "border-slate-700 bg-slate-800 text-white hover:border-slate-500 active:scale-95"
+              }`}
             >
               {id === "hawke" ? (
                 <HawkePicture />
               ) : (
-                <ShipPicture
-                  spec={getShip(id)}
-                  className="h-6 w-auto max-w-full lg:h-8"
-                />
+                <ShipThumb ship={id} className="w-full" />
               )}
-              <span className="flex items-center gap-1 text-xs font-semibold leading-tight sm:text-sm">
+              <span className="flex min-h-6 flex-1 items-center justify-center gap-1 px-1 py-0.5 text-xs font-semibold leading-tight sm:text-sm">
                 {madeUp && (
                   <span
                     role="img"
@@ -162,8 +160,16 @@ export default function RammerPicker({
                 {id === "hawke" ? "HMS Hawke" : shortNameOf(getShip(id))}
               </span>
               {self && (
-                <span className="text-center text-[0.65rem] leading-tight text-slate-200">
+                <span className="px-1 pb-1 text-center text-[0.65rem] leading-tight text-slate-200">
                   She can&apos;t bump into herself!
+                </span>
+              )}
+              {on && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-1 top-1 grid size-6 place-items-center rounded-full border-2 border-slate-950 bg-amber-300 text-slate-950"
+                >
+                  <Icon name="check" className="size-4" />
                 </span>
               )}
             </button>
@@ -188,11 +194,13 @@ export default function RammerPicker({
 function HawkePicture() {
   return (
     <svg
-      viewBox="0 0 60 16"
+      viewBox="-6 -14 72 40.5"
       aria-hidden="true"
       data-testid="shipwreck-hawke-picture"
-      className="h-6 w-auto max-w-full lg:h-8"
+      className="aspect-video w-full"
     >
+      <rect x={-6} y={-14} width={72} height={26.5} className="fill-sky-300" />
+      <rect x={-6} y={12.5} width={72} height={14} className="fill-sky-700" />
       <path d="M17 1v8M43 2v7" className="stroke-slate-300" strokeWidth={0.8} />
       <rect x={24} y={3} width={3} height={6} className="fill-slate-500" />
       <rect x={31} y={3} width={3} height={6} className="fill-slate-500" />
