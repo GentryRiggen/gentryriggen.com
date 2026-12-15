@@ -9,7 +9,7 @@ import {
   carsToasted,
   countsCars,
 } from "../carsToasted";
-import { FIRE_DECKS, FIRE_START, fireState } from "../fireState";
+import { alarmLevel, FIRE_DECKS, FIRE_START, fireState } from "../fireState";
 
 const HOUR = 3600;
 const hottest = (clockS: number) =>
@@ -74,17 +74,28 @@ describe("her cars toasted (her R8)", () => {
     }
   });
 
-  it("has them all once every deck has burnt, before Day 3", () => {
-    const clock = felicityClock(3, 0);
-    expect(carsToasted(felicityClock(2, 0), felicity).total).toBeLessThan(
-      CARS_TOTAL
-    );
+  it("climbs for days and has them all by the evening the flames go out", () => {
+    const share = (d: number) =>
+      carsToasted(felicityClock(d, 0), felicity).total / CARS_TOTAL;
+    expect(share(2)).toBeGreaterThan(0.1);
+    expect(share(3)).toBeLessThan(0.75);
+    expect(share(6)).toBeLessThan(1);
+    const clock = felicityClock(7, 18);
     expect(Math.min(...fireState(clock, felicity).burnt)).toBe(1);
     expect(carsToasted(clock, felicity)).toEqual({
       byMake: CARS_ABOARD,
       total: CARS_TOTAL,
       dollars: CARS_VALUE_USD,
     });
+  });
+
+  it("sounds the alarms only for her own cars, while some still have a voice", () => {
+    expect(alarmLevel(0, felicity)).toBe(0);
+    expect(alarmLevel(felicityClock(2, 0), felicity)).toBeGreaterThan(0.8);
+    expect(alarmLevel(felicityClock(8, 0), felicity)).toBe(0);
+    const t = felicityClock(2, 0);
+    expect(alarmLevel(t, specFor("titanic", "felicity"))).toBe(0);
+    expect(alarmLevel(t, fireNeverStartsSpec(felicity))).toBe(0);
   });
 
   it("has no fire and no toast when the fire never starts", () => {

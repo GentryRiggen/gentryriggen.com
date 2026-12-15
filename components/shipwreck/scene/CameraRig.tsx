@@ -742,7 +742,9 @@ export default function CameraRig({
                                     ? "vasa-sail"
                                     : story === "lexington"
                                       ? "coral-fleet"
-                                      : "establishing";
+                                      : story === "felicity"
+                                        ? "cars-calm"
+                                        : "establishing";
         // A new shot dips to black and back (the old one holds until the
         // darkest moment); reduced motion or a seek: a plain cut.
         stepCut(s.cut, shot, state.clock.elapsedTime, reducedMotion || snap);
@@ -1124,6 +1126,12 @@ function bridgeView(ctx: ShotContext): View {
       pos: shipThree(b, [127, -18.6, 36]),
       target: shipThree(b, [-60, -15, 30]),
     };
+  if ((ctx.hull ?? ctx.ship) === "felicity")
+    // On her bridge's roof, over all her cars, looking aft along her top.
+    return {
+      pos: shipThree(b, [74, -10, 46]),
+      target: shipThree(b, [-60, 2, 34]),
+    };
   if ((ctx.hull ?? ctx.ship) === "triumph")
     // Her starboard bridge wing on deck 8 (the bridge's front at 100 m),
     // out over her side, looking aft along her boats.
@@ -1181,6 +1189,12 @@ function sternView(ctx: ShotContext): View {
     return {
       pos: shipThree(b, [-124, 0, 39]),
       target: shipThree(b, [10, 0, 42]),
+    };
+  if ((ctx.hull ?? ctx.ship) === "felicity")
+    // Over her stern ramp on her top deck, looking forward to her bridge.
+    return {
+      pos: shipThree(b, [-95, 0, 41]),
+      target: shipThree(b, [30, 0, 37]),
     };
   if ((ctx.hull ?? ctx.ship) === "triumph")
     // Her stern terraces on deck 9 (the Poop Deck), looking forward to

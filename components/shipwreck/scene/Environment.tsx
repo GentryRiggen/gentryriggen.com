@@ -1266,6 +1266,7 @@ function DaysEnvironment({
   const polar = settings.polar;
   const place = settings.place;
   const seaFog = settings.seaFog;
+  const moonNights = settings.moonNights;
   const date = clock.clockDate;
   const sky = useMemo(() => {
     if (polar && date) return polarDays({ ...polar, date });
@@ -1275,9 +1276,10 @@ function DaysEnvironment({
       place,
       seaFog && c
         ? { night: [c.r, c.g, c.b], visibility: seaFog.visibility }
-        : undefined
+        : undefined,
+      moonNights
     );
-  }, [polar, date, place, seaFog]);
+  }, [polar, date, place, seaFog, moonNights]);
   const fog = useMemo(() => new FogExp2(0xc4d4e2, 0.00004), []);
   useEffect(() => {
     scene.fog = fog;

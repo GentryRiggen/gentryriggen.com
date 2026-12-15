@@ -13,6 +13,11 @@ import { funLiveries, realLiveries, type ShipSpec } from "../ships/types";
 import { SIM_EVENT_KINDS } from "../sim/events";
 import { simulate } from "../sim/run";
 import { captionText, endWords, storyOf, timelineMarks } from "../story";
+import {
+  CAR_CALM_MOMENT_KINDS,
+  CAR_FIRE_MOMENT_KINDS,
+  CAR_FIRE_MOMENT_T,
+} from "../felicity/moments";
 import { CAR_FIRE_TOGGLES, carFireChoiceText } from "../whatIf";
 
 /**
@@ -162,5 +167,34 @@ describe("another ship in her place", () => {
     expect(w.outcome).toBe("floated");
     expect(w.title).toMatch(/Vasa stayed afloat/);
     expect(w.lines.join(" ")).toMatch(/real Felicity Ace/);
+  });
+});
+
+describe("the Felicity Ace's two weeks in words", () => {
+  const all = [...CAR_FIRE_MOMENT_KINDS, ...CAR_CALM_MOMENT_KINDS];
+
+  it("jokes about the cars, never the people, and blames nobody", () => {
+    for (const kind of all)
+      for (const ship of [felicity, specFor("titanic", "felicity")]) {
+        const line = captionText({ kind }, ship);
+        expect(line).toBeTruthy();
+        expect(line).not.toMatch(GRIM);
+        expect(line).not.toMatch(/batter|electric/i);
+      }
+    expect(captionText({ kind: "cars-day-6" }, felicity)).toMatch(
+      /Day 6: still on fire\. The Porsches are now extra crispy\./
+    );
+  });
+
+  it("puts no cars aboard another ship in her story", () => {
+    for (const kind of all)
+      expect(captionText({ kind }, specFor("titanic", "felicity"))).not.toMatch(
+        /\bcars?\b|Porsche|Lamborghini|Bentley|alarm/
+      );
+  });
+
+  it("gives each day its own time, in order", () => {
+    const t = Object.values(CAR_FIRE_MOMENT_T);
+    expect([...t].sort((a, b) => a - b)).toEqual(t);
   });
 });

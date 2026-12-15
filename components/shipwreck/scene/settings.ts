@@ -238,6 +238,8 @@ export interface SceneSettings {
     utcOffsetH: number;
     date: { year: number; month: number; day: number };
   };
+  /** Moonlight on her nights (`"days"` with a `place`; `MOONLIT_KEYS`). */
+  moonNights?: true;
   /**
    * Fog over the sea that thins on her clock (`"days"` only; the Andrea
    * Doria's night, `applyDaysFog`): its night colour (sRGB hex) and how
@@ -1362,7 +1364,7 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     daysSea: { ripple: 0.45, whitecaps: 0.01, mirror: 0.45, clouds: 0.22 },
   },
   // The Felicity Ace's thirteen days off the Azores, 16 February to 1
-  // March 2022 (her spec R3; a stand-in until her scene, Task 3): days and
+  // March 2022 (her spec R3): days and
   // nights from her story clock under her own sun (`AZORES_PLACE`, about
   // 90 nautical miles south-west of Faial at the fire, Azores winter time
   // UTC−1), a grey winter Atlantic (ours) over her floor some 3,000 m
@@ -1382,6 +1384,7 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
       utcOffsetH: AZORES_PLACE.utcOffsetH,
       date: AZORES_PLACE.date,
     },
+    moonNights: true,
     wakePath: true,
     chop: 0.35,
     clouds: 0.5,

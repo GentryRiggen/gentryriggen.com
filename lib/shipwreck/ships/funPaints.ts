@@ -427,7 +427,7 @@ const CAR_CARRIER_FUN: readonly FunDef[] = [
       funnel: 0x1f4a3c,
       funnelTop: 0x18191b,
       mast: 0xe6e6e0,
-      boat: { hull: 0xe07b2a, bottom: 0xe07b2a },
+      boat: { hull: 0xe07b2a, bottom: 0xe07b2a, cover: 0xe07b2a },
     },
   },
   {

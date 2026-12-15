@@ -25,6 +25,15 @@ import {
   ENDURANCE_TIMES,
 } from "./ships/endurance";
 import { TRIUMPH_CALM_TIMES, TRIUMPH_TIMES } from "./ships/triumph";
+import {
+  CAR_CALM_MOMENT_KINDS,
+  CAR_CALM_MOMENT_T,
+  CAR_FIRE_MOMENT_KINDS,
+  CAR_FIRE_MOMENT_T,
+  CARS_LEAN_DEG,
+  carFireMomentCaption,
+  type CarFireMomentKind,
+} from "./felicity/moments";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
 import {
@@ -2161,7 +2170,8 @@ export type WaveMomentKind =
   | CrushedMomentKind
   | DoriaMomentKind
   | GustMomentKind
-  | StrikeMomentKind;
+  | StrikeMomentKind
+  | CarFireMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -2173,6 +2183,14 @@ export interface WaveMoment {
 
 /** What a caption is for: a sim event or a wave ship's moment. */
 export type CaptionEvent = SimEvent | (WaveMoment & { index?: number });
+
+/** A line of the Felicity Ace's two weeks (`felicity/moments.ts`)? */
+function isCarFireMoment(kind: string): kind is CarFireMomentKind {
+  return (
+    (CAR_FIRE_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    (CAR_CALM_MOMENT_KINDS as readonly string[]).includes(kind)
+  );
+}
 
 export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
   return (
@@ -2187,7 +2205,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (LEAD_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (DORIA_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (GUST_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    (STRIKE_MOMENT_KINDS as readonly string[]).includes(kind)
+    (STRIKE_MOMENT_KINDS as readonly string[]).includes(kind) ||
+    isCarFireMoment(kind)
   );
 }
 
@@ -2419,6 +2438,8 @@ export function captionEventsBetween(
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of strikeMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of carFireMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
 }
 
@@ -2543,6 +2564,37 @@ export function adriftMoments(
     const f = frames.find((x) => x.t >= t);
     if (f) out.push({ kind, t: f.t, realT: f.realT });
   }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/**
+ * The car fire's moments (empty for any other story): a line a day at its
+ * time while she floats, and her lean's the first frame past
+ * `CARS_LEAN_DEG` (the run's own; none if she never leans so far).
+ */
+export function carFireMoments(
+  track: SimTrack | null,
+  ship: Pick<ShipSpec, "cause"> & Partial<Pick<ShipSpec, "fireNeverStarts">>
+): WaveMoment[] {
+  if (!track || ship.cause !== "carfire" || track.frames.length === 0)
+    return [];
+  const { frames, sankAtT } = track;
+  const out: WaveMoment[] = [];
+  const add = (kind: CarFireMomentKind, f: SimFrame | undefined) => {
+    if (f && (sankAtT === null || f.t < sankAtT))
+      out.push({ kind, t: f.t, realT: f.realT });
+  };
+  const times = ship.fireNeverStarts ? CAR_CALM_MOMENT_T : CAR_FIRE_MOMENT_T;
+  for (const [kind, t] of Object.entries(times))
+    add(
+      kind as CarFireMomentKind,
+      frames.find((x) => x.t >= t)
+    );
+  if (!ship.fireNeverStarts)
+    add(
+      "cars-leans",
+      frames.find((x) => leanFromUpright(x.listDeg) >= CARS_LEAN_DEG)
+    );
   return out.sort((a, b) => a.t - b.t);
 }
 
@@ -2977,6 +3029,7 @@ function carFireCaption(
 ): string | null {
   const own = ship.id === "felicity";
   const She = TheShip(ship);
+  if (isCarFireMoment(e.kind)) return carFireMomentCaption(e.kind, ship);
   if (ship.fireNeverStarts)
     return e.kind === "collision"
       ? `No fire today. ${She} sails on across the Atlantic.`
@@ -2994,17 +3047,19 @@ function carFireCaption(
       return own
         ? "All 22 crew get away in a lifeboat, and a tanker picks them up. Nobody is hurt. With nobody aboard, her lights go out."
         : "Everyone gets away in a lifeboat, and a tanker picks them up. Nobody is hurt. With nobody aboard, her lights go out.";
+    // (She goes under stern first, her bow a moment later: one line.)
     case "bow-under":
-      return "She leans right over, and the sea pours in.";
+      return null;
     case "stern-under":
       return own
-        ? "Down she goes, with every one of her cars."
-        : "Down she goes, under the waves.";
+        ? "Glug, glug, glug! Down she goes, with every one of her cars. Nobody was hurt."
+        : "Glug, glug, glug! Down she goes, under the waves.";
     case "bow-lands":
     case "stern-lands":
-      return e.index === 0 || e.index === undefined
-        ? `She settles on the sea floor ${depthWords(ship.seaDepthM)} down.`
-        : null;
+      if (e.index !== 0 && e.index !== undefined) return null;
+      return own
+        ? `She settles on the sea floor ${depthWords(ship.seaDepthM)} down. It must be the deepest car park in the world!`
+        : `She settles on the sea floor ${depthWords(ship.seaDepthM)} down.`;
     case "breakup":
       return "She breaks in two!";
     case "floating-steady":
@@ -3952,6 +4007,20 @@ export function timelineMarks(
       realT: e.realT,
       label: `${name}, ${storyClockText(ship, e.realT)}`,
     });
+  }
+  // The salvors' tugs coming, the long fire's one turning point.
+  if (ship.cause === "carfire") {
+    const tugs = carFireMoments(track, ship as Pick<ShipSpec, "cause">).find(
+      (m) => m.kind === "cars-tugs"
+    );
+    if (tugs)
+      out.push({
+        kind: "rescue",
+        t: tugs.t,
+        realT: tugs.realT,
+        label: `Tugboats arrive, ${storyClockText(ship, tugs.realT)}`,
+      });
+    out.sort((a, b) => a.t - b.t);
   }
   return out;
 }
@@ -4914,7 +4983,8 @@ function carFireEnd(
     outcome,
     title: `${ship.name} sank at ${storyClockText(ship, at)}`,
     lines: [
-      `She sank under tow, ${dayCountWords(storyClockS(ship, at))} after the fire began. 3,965 cars went down with her, ${depthWords(ship.seaDepthM)} deep. All 22 crew were safe: nobody was hurt.`,
+      `Glug! She sank under tow, ${dayCountWords(storyClockS(ship, at))} after the fire began. All 22 crew were safe: nobody was hurt.`,
+      `3,965 toasted cars, worth about $400 million, are now parked ${depthWords(ship.seaDepthM)} down. No parking ticket has ever been given there.`,
       CAR_FIRE_WHY,
     ],
   };

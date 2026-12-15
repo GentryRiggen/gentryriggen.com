@@ -1357,6 +1357,11 @@ function carFireHelp(
             : own
               ? "On 16 February 2022 a fire started in the Felicity Ace's car decks in the middle of the Atlantic. All 22 crew got away in a lifeboat and nobody was hurt. Nobody knows for sure what started it."
               : `In February 2022 a fire started in the car carrier Felicity Ace's car decks. Here the ${ship.name} is in her place.`,
+          ...(own && !calm
+            ? [
+                "The car alarms, the comic words and the Cars toasted counter are our joke: nobody was there to count. The cars were real, and every one was lost. Tap X-ray to see them all parked inside.",
+              ]
+            : []),
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
           "Play and pause, and choose how fast the days go. Her two weeks fit in about an hour at ×1, so try ×10 or ×30.",
           "Drag the timeline, or tap an icon on it, to jump to that moment.",

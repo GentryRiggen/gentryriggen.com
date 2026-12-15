@@ -9,6 +9,7 @@
  * Fitzgerald's lifeboats). Every word is about the ship, the sea, the ice
  * or the rescue: never about anyone hurt.
  */
+import { carFireMomentChapter } from "./felicity/moments";
 import { LEX_EXPLOSION } from "./ships/lexington";
 import type { Opening, ShipSpec } from "./ships/types";
 import type { SimTrack } from "./sim/track";
@@ -357,6 +358,25 @@ function chapterFor(
       return p("The ice opens!", 8);
     case "lead-sails":
       return p("Full steam ahead!", 7);
+    // The Felicity Ace's two weeks.
+    case "cars-alarms":
+    case "cars-rescued":
+    case "cars-day-2":
+    case "cars-day-3":
+    case "cars-day-4":
+    case "cars-day-5":
+    case "cars-day-6":
+    case "cars-tugs":
+    case "cars-flames-out":
+    case "cars-boarded":
+    case "cars-tow":
+    case "cars-day-12":
+    case "cars-day-14":
+    case "cars-leans":
+    case "cars-calm-morning":
+    case "cars-calm-night":
+    case "cars-calm-coast":
+      return carFireMomentChapter(e.kind, ship);
     // The Andrea Doria's night.
     case "doria-sos":
       return p("SOS!", 7);

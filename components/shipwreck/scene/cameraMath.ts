@@ -28,6 +28,7 @@ import { vasaShot, vasaView, type VasaShot } from "./vasaShots";
 import { coralShot, coralView, type CoralShot } from "./coralShots";
 import { heritageShot, heritageView, type HeritageShot } from "./heritageShots";
 import { triumphShot, triumphView, type TriumphShot } from "./triumphShots";
+import { felicityShot, felicityView, type FelicityShot } from "./felicityShots";
 import {
   enduranceShot,
   enduranceView,
@@ -704,7 +705,9 @@ export type ShotId =
   // The Vasa's afternoon in Stockholm harbour (vasaShots.ts).
   | VasaShot
   // The Lexington's day in the Coral Sea (coralShots.ts).
-  | CoralShot;
+  | CoralShot
+  // The Felicity Ace's two weeks (felicityShots.ts).
+  | FelicityShot;
 
 export interface View {
   pos: V3;
@@ -976,6 +979,8 @@ export function cinematicShot(
   if (ship === "lexington") return hit ? coralShot(track, t) : "coral-fleet";
   if (ship === "heritage") return hit ? heritageShot(track, t) : "river-midday";
   if (ship === "triumph") return hit ? triumphShot(t, calm) : "gulf-calm";
+  if (ship === "felicity")
+    return hit ? felicityShot(track, t, calm) : "cars-calm";
   if (ship === "endurance")
     return hit ? enduranceShot(track, t, calm) : "ice-calm";
   const firstOf = (kind: string): number | null => {
@@ -1740,6 +1745,20 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "gulf-mobile":
     case "gulf-cheer":
       return triumphView(shot, ctx);
+    case "cars-calm":
+    case "cars-fire":
+    case "cars-chorus":
+    case "cars-round":
+    case "cars-ramp":
+    case "cars-roof":
+    case "cars-low":
+    case "cars-tugs":
+    case "cars-tow":
+    case "cars-tow-wide":
+    case "cars-list":
+    case "cars-going":
+    case "cars-gone":
+      return felicityView(shot, ctx);
     case "ice-calm":
     case "ice-heel":
     case "ice-days":

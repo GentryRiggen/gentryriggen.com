@@ -40,6 +40,12 @@ export function storySurvives(ship: ShipId): boolean {
   return STORY_SURVIVED.includes(defaultWreckOf(ship));
 }
 
+/** Stories whose sticker has words (and a picture, `StickerBadge`) of its
+ *  own instead of "Her story". */
+const STORY_LABEL: Partial<Record<ShipId, string>> = {
+  felicity: "Toasted Lambo",
+};
+
 function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
   const id = shipStickerId(ship, kind);
   switch (kind) {
@@ -48,7 +54,7 @@ function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
         id,
         ship,
         kind,
-        label: "Her story",
+        label: STORY_LABEL[ship] ?? "Her story",
         hint: "Watch her story to the end",
       };
     case "movie":

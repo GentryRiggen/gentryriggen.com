@@ -3164,170 +3164,271 @@
   "fitzgerald/lexington/listing/coral-gone/40": [
     376.641, 40, 249.15, 30, 6, 12
   ],
-  "felicity/felicity/broken/establishing/2400": [
-    -82.35, 52, 302.904, 47.901, -63.901, 10.611
+  "felicity/felicity/broken/cars-calm/2400": [
+    256.14, 42, 129.838, 33.961, 12.96, 11.443
   ],
-  "felicity/felicity/afloat/along-hull/40": [
-    214.029, 6.3, 56.824, 144.871, 8.3, -4.144
+  "felicity/felicity/afloat/cars-fire/40": [
+    184.636, 32, -152.25, 35.942, 17.01, 11.165
   ],
-  "felicity/felicity/listing/lifeboat/2400": [
-    -368.477, 2.2, -221.497, 22.225, 28, 18.389
+  "felicity/felicity/listing/cars-chorus/2400": [
+    109.541, 24, -90.195, 15.872, 18.225, -2.303
   ],
-  "felicity/felicity/broken/wide-starboard/40": [
-    -80.974, 24, 481.718, 39.026, 6, 11.718
+  "felicity/felicity/broken/cars-round/40": [
+    -176.01, 62, -101.07, 30, 20.25, 12
   ],
-  "felicity/felicity/afloat/break/2400": [
-    43.263, 30, 375.758, 3.263, 6.3, 15.758
+  "felicity/felicity/afloat/cars-ramp/2400": [
+    -144.307, 26, 115.395, -26.445, 19.44, 19.933
   ],
-  "felicity/felicity/listing/plunge/40": [
-    -223.9, 2.2, -114.215, 22.225, 28, 18.389
+  "felicity/felicity/listing/cars-roof/40": [
+    -133.608, 74.5, 4.699, 9.204, 32.5, 14.923
   ],
-  "felicity/felicity/broken/follow-bow/2400": [
-    11.798, -107.254, 176.548, 71.798, -97.254, 6.548
+  "felicity/felicity/broken/cars-low/2400": [
+    -50.342, 11, -114.176, 35.942, 17.01, 11.165
   ],
-  "felicity/felicity/afloat/wreck/40": [
-    29.416, -13.7, 173.65, 89.416, -3.7, 3.65
+  "felicity/felicity/afloat/cars-tugs/40": [
+    198.386, 46, 161.147, 28.544, 14.175, 30.382
   ],
-  "titanic/felicity/listing/establishing/2400": [
-    -136.088, 69.754, 416.467, 42.218, 3.878, 16.335
+  "felicity/felicity/listing/cars-tow/2400": [
+    339.414, 18, 14.967, 110.202, 16.2, 0.728
   ],
-  "titanic/felicity/broken/along-hull/40": [
-    180.437, 4, 62.5, 129.601, -130.638, -0.73
+  "felicity/felicity/broken/cars-tow-wide/40": [
+    353.998, 66, -312.379, 240.917, 2, -17.642
   ],
-  "titanic/felicity/afloat/lifeboat/2400": [
-    -514.312, 2.2, -312.989, 20.097, 28, 13.392
+  "felicity/felicity/afloat/cars-list/2400": [
+    214.525, 34, 153.829, 31.113, 14, 19.922
   ],
-  "titanic/felicity/listing/wide-starboard/40": [
-    -132.2, 30.641, 660.408, 32.074, 6, 17.005
+  "felicity/felicity/listing/cars-going/40": [
+    213.333, 44, 238.691, 41.922, 3, 15.621
   ],
-  "titanic/felicity/broken/break/2400": [
-    60.005, 39.593, 507.453, 5.247, 4, 14.633
+  "felicity/felicity/broken/cars-gone/2400": [244.156, 38, 192.381, 30, 4, 12],
+  "titanic/felicity/afloat/cars-calm/40": [
+    338.111, 54.544, 173.519, 33.961, 8, 11.443
   ],
-  "titanic/felicity/afloat/plunge/40": [
-    -316.394, 2.2, -166.126, 20.097, 28, 13.392
+  "titanic/felicity/listing/cars-fire/2400": [
+    279.752, 39.932, -215.385, 35.942, 10.5, 11.165
   ],
-  "titanic/felicity/listing/follow-bow/2400": [
-    29.979, -20.569, 175.84, 89.979, -10.569, 5.84
+  "titanic/felicity/broken/cars-chorus/40": [
+    184.252, 28.704, -126.21, 16.155, 11.25, -0.288
   ],
-  "titanic/felicity/broken/wreck/40": [
-    11.798, -107.384, 176.548, 71.798, -97.384, 6.548
+  "titanic/felicity/afloat/cars-round/2400": [
+    -252.016, 80.263, -142.787, 30, 12.5, 12
   ],
-  "carpathia/felicity/afloat/establishing/2400": [
-    -93.584, 53.093, 310.162, 39.903, 8, 10.608
+  "titanic/felicity/listing/cars-ramp/40": [
+    -227.492, 31.165, 153.382, -65.759, 12, 25.458
   ],
-  "carpathia/felicity/listing/along-hull/40": [
-    212.021, 4, 58.012, 146.908, -3.527, 2.379
+  "titanic/felicity/broken/cars-roof/2400": [
+    -225.612, 74.496, 6.452, -30.109, 17, 20.448
   ],
-  "carpathia/felicity/broken/lifeboat/2400": [
-    -378.51, 2.2, -231.68, 15.072, 28, 13.358
+  "titanic/felicity/afloat/cars-low/40": [
+    -81.788, 11.184, -157.662, 35.942, 10.5, 11.165
   ],
-  "carpathia/felicity/afloat/wide-starboard/40": [
-    -92.981, 24.447, 493.677, 30, 6, 12
+  "titanic/felicity/listing/cars-tugs/2400": [
+    300.529, 59.743, 201.03, 28.544, 8.75, 30.382
   ],
-  "carpathia/felicity/listing/break/2400": [
-    46.773, 30.507, 390.401, 5.779, 9.576, 21.457
+  "titanic/felicity/broken/cars-tow/40": [
+    453.104, 20.952, 16.127, 139.326, 10, -3.365
   ],
-  "carpathia/felicity/broken/plunge/40": [
-    -230.341, 2.2, -121.733, 15.072, 28, 13.358
+  "titanic/felicity/afloat/cars-tow-wide/2400": [
+    425.23, 89.612, -422.454, 270.041, 2, -21.736
   ],
-  "carpathia/felicity/afloat/follow-bow/2400": [
-    29.416, -12, 173.65, 89.416, -2, 3.65
+  "titanic/felicity/listing/cars-list/40": [
+    321.674, 41.379, 194.872, 31.113, 14, 19.922
   ],
-  "carpathia/felicity/listing/wreck/40": [
-    29.979, -18.739, 175.84, 89.979, -8.739, 5.84
+  "titanic/felicity/broken/cars-going/2400": [
+    274.845, 59.127, 322.825, 46.612, 3, 10.652
   ],
-  "concordia/felicity/broken/establishing/2400": [
-    -82.35, 52, 302.904, 47.901, -62.321, 10.611
+  "titanic/felicity/afloat/cars-gone/40": [323.167, 50.544, 258.931, 30, 4, 12],
+  "carpathia/felicity/listing/cars-calm/2400": [
+    261.66, 42.89, 132.78, 33.961, 6.17, 11.443
   ],
-  "concordia/felicity/afloat/along-hull/40": [
-    270.258, 7.88, 106.394, 144.871, 9.88, -4.144
+  "carpathia/felicity/broken/cars-fire/40": [
+    171.255, 32.594, -147.39, 35.942, 8.098, 11.165
   ],
-  "concordia/felicity/listing/lifeboat/2400": [
-    -686.134, 2.2, -416.534, 22.225, 28, 18.389
+  "carpathia/felicity/afloat/cars-chorus/2400": [
+    94.772, 24.381, -83.614, 16.749, 8.676, 3.936
   ],
-  "concordia/felicity/broken/wide-starboard/40": [
-    -178.54, 38.635, 863.848, 39.026, 6, 11.718
+  "carpathia/felicity/listing/cars-round/40": [
+    -181.128, 63.301, -103.88, 30, 9.64, 12
   ],
-  "concordia/felicity/afloat/break/2400": [
-    75.785, 47.985, 668.453, 3.263, 7.88, 15.758
+  "carpathia/felicity/broken/cars-ramp/2400": [
+    -136.052, 26.416, 109.675, -14.364, 9.254, 18.235
   ],
-  "concordia/felicity/listing/plunge/40": [
-    -424.01, 2.2, -222.028, 22.225, 28, 18.389
+  "carpathia/felicity/afloat/cars-roof/40": [
+    -125.075, 54.323, 2.747, 21.286, 11.28, 13.225
   ],
-  "concordia/felicity/broken/follow-bow/2400": [
-    11.798, -105.674, 176.548, 71.798, -95.674, 6.548
+  "carpathia/felicity/listing/cars-low/2400": [
+    -51.587, 11.072, -110.897, 35.942, 8.098, 11.165
   ],
-  "concordia/felicity/afloat/wreck/40": [
-    29.416, -12.12, 173.65, 89.416, -2.12, 3.65
+  "carpathia/felicity/broken/cars-tugs/40": [
+    183.734, 46.975, 160.528, 28.544, 6.748, 30.382
   ],
-  "normandie/felicity/listing/establishing/2400": [
-    -162.025, 79.433, 474.673, 42.218, 3.708, 16.335
+  "carpathia/felicity/afloat/cars-tow/2400": [
+    327.571, 18.256, 17.785, 92.664, 7.712, 3.193
   ],
-  "normandie/felicity/broken/along-hull/40": [
-    180.437, 4, 62.5, 129.601, -130.808, -0.73
+  "carpathia/felicity/listing/cars-tow-wide/40": [
+    340.169, 67.59, -310.843, 223.38, 2, -15.178
   ],
-  "normandie/felicity/afloat/lifeboat/2400": [
-    -592.05, 2.2, -360.466, 20.097, 28, 13.392
+  "carpathia/felicity/broken/cars-list/2400": [
+    200.209, 34.497, 153.289, 31.113, 14, 19.922
   ],
-  "normandie/felicity/listing/wide-starboard/40": [
-    -156.096, 34.225, 754.001, 32.074, 6, 17.005
+  "carpathia/felicity/afloat/cars-going/40": [
+    217.642, 44.944, 244.358, 39.903, 6, 10.608
   ],
-  "normandie/felicity/broken/break/2400": [
-    67.97, 44.77, 579.141, 5.247, 4, 14.633
+  "carpathia/felicity/listing/cars-gone/2400": [
+    249.476, 38.845, 196.862, 30, 4, 12
   ],
-  "normandie/felicity/afloat/plunge/40": [
-    -365.342, 2.2, -192.24, 20.097, 28, 13.392
+  "concordia/felicity/broken/cars-calm/40": [
+    436.781, 62.988, 226.098, 33.961, 16.186, 11.443
   ],
-  "normandie/felicity/listing/follow-bow/2400": [
-    29.979, -20.739, 175.84, 89.979, -10.739, 5.84
+  "concordia/felicity/afloat/cars-fire/2400": [
+    395.269, 40.745, -300.691, 35.942, 21.244, 11.165
   ],
-  "normandie/felicity/broken/wreck/40": [
-    11.798, -107.554, 176.548, 71.798, -97.554, 6.548
+  "concordia/felicity/listing/cars-chorus/40": [
+    275.62, 25.007, -175.928, 15.646, 22.761, -3.907
   ],
-  "heritage/felicity/afloat/establishing/2400": [
-    -90.348, 52, 302.901, 39.903, 13.7, 10.608
+  "concordia/felicity/broken/cars-round/2400": [
+    -343.505, 91.847, -193.001, 30, 25.29, 12
   ],
-  "heritage/felicity/listing/along-hull/40": [
-    212.021, 4, 58.012, 146.908, 2.173, 2.379
+  "concordia/felicity/afloat/cars-ramp/40": [
+    -279.335, 27.4, 201.485, -66.056, 24.278, 25.5
   ],
-  "heritage/felicity/broken/lifeboat/2400": [
-    -368.969, 2.2, -225.739, 15.072, 32.145, 13.358
+  "concordia/felicity/listing/cars-roof/2400": [
+    -289.332, 118.728, 1.953, -30.406, 42.58, 20.49
   ],
-  "heritage/felicity/afloat/wide-starboard/40": [-90, 24, 482, 30, 11.7, 12],
-  "heritage/felicity/listing/break/2400": [
-    45.779, 30, 381.457, 5.779, 15.276, 21.457
+  "concordia/felicity/broken/cars-low/40": [
+    -120.904, 11, -218.993, 35.942, 21.244, 11.165
   ],
-  "heritage/felicity/broken/plunge/40": [
-    -224.392, 2.2, -118.458, 15.072, 32.145, 13.358
+  "concordia/felicity/afloat/cars-tugs/2400": [
+    427.031, 69.007, 257.704, 28.544, 17.703, 30.382
   ],
-  "heritage/felicity/afloat/follow-bow/2400": [
-    29.416, -6.3, 173.65, 89.416, 3.7, 3.65
+  "concordia/felicity/listing/cars-tow/40": [
+    575.495, 18, 19.555, 159.923, 20.232, -6.26
   ],
-  "heritage/felicity/listing/wreck/40": [
-    29.979, -13.039, 175.84, 89.979, -3.039, 5.84
+  "concordia/felicity/broken/cars-tow-wide/2400": [
+    495.251, 118.035, -561.908, 290.639, 2, -24.63
   ],
-  "fitzgerald/felicity/broken/establishing/2400": [
-    -82.35, 52, 302.904, 47.901, -62.532, 10.611
+  "concordia/felicity/afloat/cars-list/40": [
+    454.202, 50.261, 252.941, 31.113, 14, 19.922
   ],
-  "fitzgerald/felicity/afloat/along-hull/40": [
-    221.71, 7.669, 63.595, 144.871, 9.669, -4.144
+  "concordia/felicity/listing/cars-going/2400": [
+    352.699, 76.73, 420.057, 41.922, 3.744, 15.621
   ],
-  "fitzgerald/felicity/listing/lifeboat/2400": [
-    -411.866, 2.2, -248.138, 22.225, 28, 18.389
+  "concordia/felicity/broken/cars-gone/40": [
+    418.274, 65.643, 339.039, 30, 4, 12
   ],
-  "fitzgerald/felicity/broken/wide-starboard/40": [
-    -94.301, 25.999, 533.914, 39.026, 6, 11.718
+  "normandie/felicity/afloat/cars-calm/2400": [
+    382.355, 59.024, 197.096, 33.961, 12.032, 11.443
   ],
-  "fitzgerald/felicity/afloat/break/2400": [
-    47.705, 32.48, 415.738, 3.263, 7.669, 15.758
+  "normandie/felicity/listing/cars-fire/40": [
+    358.788, 41.207, -260.568, 35.942, 15.792, 11.165
   ],
-  "fitzgerald/felicity/listing/plunge/40": [
-    -251.233, 2.2, -128.942, 22.225, 28, 18.389
+  "normandie/felicity/broken/cars-chorus/2400": [
+    252.579, 28.022, -154.586, 15.619, 16.92, -4.105
   ],
-  "fitzgerald/felicity/broken/follow-bow/2400": [
-    11.798, -105.885, 176.548, 71.798, -95.885, 6.548
+  "normandie/felicity/afloat/cars-round/40": [
+    -293.04, 86.541, -165.303, 30, 18.8, 12
   ],
-  "fitzgerald/felicity/afloat/wreck/40": [
-    29.416, -12.331, 173.65, 89.416, -2.331, 3.65
+  "normandie/felicity/listing/cars-ramp/2400": [
+    -265.923, 30.517, 180.189, -81.504, 18.048, 27.671
+  ],
+  "normandie/felicity/broken/cars-roof/40": [
+    -269.796, 95.459, 6.629, -45.855, 29.6, 22.661
+  ],
+  "normandie/felicity/afloat/cars-low/2400": [
+    -99.755, 11, -188.206, 35.942, 15.792, 11.165
+  ],
+  "normandie/felicity/listing/cars-tugs/40": [
+    385.346, 64.656, 225.598, 28.544, 13.16, 30.382
+  ],
+  "normandie/felicity/broken/cars-tow/2400": [
+    527.07, 19.682, 14.982, 167.647, 15.04, -7.345
+  ],
+  "normandie/felicity/afloat/cars-tow-wide/40": [
+    475.286, 102.357, -490.712, 298.363, 2, -25.716
+  ],
+  "normandie/felicity/listing/cars-list/2400": [
+    409.193, 45.362, 220.066, 31.113, 14, 19.922
+  ],
+  "normandie/felicity/broken/cars-going/40": [
+    308.045, 67.291, 368.235, 46.612, 3, 10.652
+  ],
+  "normandie/felicity/afloat/cars-gone/2400": [
+    365.813, 57.315, 294.851, 30, 4, 12
+  ],
+  "heritage/felicity/listing/cars-calm/40": [
+    256.14, 42, 129.838, 33.961, 5.888, 11.443
+  ],
+  "heritage/felicity/broken/cars-fire/2400": [
+    129.827, 32, -136.337, 35.942, 7.728, 11.165
+  ],
+  "heritage/felicity/afloat/cars-chorus/40": [
+    54.733, 24, -74.282, 17.003, 8.28, 5.748
+  ],
+  "heritage/felicity/listing/cars-round/2400": [
+    -176.01, 62, -101.07, 30, 9.2, 12
+  ],
+  "heritage/felicity/broken/cars-ramp/40": [
+    -89.983, 26, 99.55, 29.01, 8.832, 12.139
+  ],
+  "heritage/felicity/afloat/cars-roof/2400": [
+    -78.153, 52.4, -3.095, 64.659, 10.4, 7.129
+  ],
+  "heritage/felicity/listing/cars-low/40": [
+    -49.211, 11, -106.126, 35.942, 7.728, 11.165
+  ],
+  "heritage/felicity/broken/cars-tugs/2400": [
+    141.314, 46, 160.958, 28.544, 6.44, 30.382
+  ],
+  "heritage/felicity/afloat/cars-tow/40": [
+    283.474, 18, 22.829, 54.262, 7.36, 8.59
+  ],
+  "heritage/felicity/listing/cars-tow-wide/2400": [
+    299.19, 66, -296.466, 184.977, 2, -9.781
+  ],
+  "heritage/felicity/broken/cars-list/40": [
+    157.453, 34, 153.64, 31.113, 14, 19.922
+  ],
+  "heritage/felicity/afloat/cars-going/2400": [
+    213.333, 44, 238.691, 39.903, 11.7, 10.608
+  ],
+  "heritage/felicity/listing/cars-gone/40": [244.156, 38, 192.381, 30, 4, 12],
+  "fitzgerald/felicity/broken/cars-calm/2400": [
+    280.814, 46.031, 142.987, 33.961, 5.699, 11.443
+  ],
+  "fitzgerald/felicity/afloat/cars-fire/40": [
+    210.535, 34.723, -166.443, 35.942, 7.48, 11.165
+  ],
+  "fitzgerald/felicity/listing/cars-chorus/2400": [
+    129.257, 25.775, -96.518, 16.526, 8.015, 2.351
+  ],
+  "fitzgerald/felicity/broken/cars-round/40": [
+    -198.889, 67.896, -113.627, 30, 8.905, 12
+  ],
+  "fitzgerald/felicity/afloat/cars-ramp/2400": [
+    -172.323, 27.938, 122.821, -40.646, 8.549, 21.929
+  ],
+  "fitzgerald/felicity/listing/cars-roof/40": [
+    -163.669, 56.474, 5.559, -4.996, 9.81, 16.918
+  ],
+  "fitzgerald/felicity/broken/cars-low/2400": [
+    -59.198, 11.391, -122.925, 35.942, 7.48, 11.165
+  ],
+  "fitzgerald/felicity/afloat/cars-tugs/40": [
+    225.18, 50.416, 169.281, 28.544, 6.233, 30.382
+  ],
+  "fitzgerald/felicity/listing/cars-tow/2400": [
+    372.663, 19.208, 15.453, 117.995, 7.124, -0.367
+  ],
+  "fitzgerald/felicity/broken/cars-tow-wide/40": [
+    375.077, 73.108, -341.035, 248.711, 2, -18.738
+  ],
+  "fitzgerald/felicity/afloat/cars-list/2400": [
+    242.826, 36.221, 162.312, 31.113, 14, 19.922
+  ],
+  "fitzgerald/felicity/listing/cars-going/40": [
+    232.37, 48.494, 263.464, 41.922, 3.533, 15.621
+  ],
+  "fitzgerald/felicity/broken/cars-gone/2400": [
+    267.939, 41.776, 212.413, 30, 4, 12
   ]
 }

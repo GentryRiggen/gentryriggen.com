@@ -42,6 +42,7 @@ import {
 } from "@/components/shipwreck/scene/runtime";
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Captions from "./Captions";
+import CarsToasted from "./CarsToasted";
 import DiveButton from "./DiveButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
@@ -410,6 +411,11 @@ export default function Hud({
               </span>
             </div>
             {chips && <div className="mt-2">{chips}</div>}
+            {!walking && (
+              <div className="mt-2 empty:hidden">
+                <CarsToasted store={store} />
+              </div>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 items-start gap-3">

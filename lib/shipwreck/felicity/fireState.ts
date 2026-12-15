@@ -27,8 +27,9 @@ const UP_S = 1.5 * HOUR;
 const DOWN_S = 2.75 * HOUR;
 /** A deck's heat comes up over this long once the fire reaches it (ours). */
 const CATCH_S = 1.5 * HOUR;
-/** A deck's cars are all burnt this long after the fire reaches it (ours). */
-const BURN_OUT_S = 12 * HOUR;
+/** A deck's cars are all burnt this long after the fire reaches it (ours:
+ *  she burned hard for days, so the last go on Day 6). Most go early. */
+const BURN_OUT_S = 110 * HOUR;
 
 /** [clock s, 0–1] how hard what has caught is burning: flat out to the end
  *  of Day 6, dying down through Day 7, then only hot until the tow. */
@@ -105,11 +106,35 @@ export function fireState(
     const c = clamp01(since / CATCH_S);
     caught += c;
     decks.push(c * hard);
-    burnt.push(clamp01(since / BURN_OUT_S));
+    const left = 1 - clamp01(since / BURN_OUT_S);
+    burnt.push(1 - left * left);
   }
   return {
     decks,
     burnt,
     flames: (caught / FIRE_DECKS) * lerpTable(FLAMES, clockS),
   };
+}
+
+/** [clock s, 0–1] how many car alarms are going (her R8, a joke and ours):
+ *  a chorus as the heat climbs through her decks, thinning out as the cars
+ *  go quiet, the last sad bleeps on Day 7. */
+const ALARMS: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0.2 * HOUR, 0.35],
+  [8 * HOUR, 1],
+  [felicityClock(3, 0), 0.9],
+  [felicityClock(6, 0), 0.25],
+  [felicityClock(7, 12), 0.08],
+  [felicityClock(7, 18), 0],
+];
+
+/** How loud the car-alarm chorus is at `clockS`, 0–1: none with no fire,
+ *  nor on another ship in her story (she carries no cars, R12). */
+export function alarmLevel(
+  clockS: number,
+  ship: Pick<ShipSpec, "id" | "cause" | "fireNeverStarts">
+): number {
+  if (ship.id !== "felicity" || !hasCarFire(ship) || clockS <= 0) return 0;
+  return lerpTable(ALARMS, clockS);
 }

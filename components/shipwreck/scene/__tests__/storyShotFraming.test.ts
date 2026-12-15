@@ -26,6 +26,7 @@ import { HARBOUR_SHOTS } from "../harbourShots";
 import { GALE_SHOTS } from "../galeShots";
 import { VASA_SHOTS } from "../vasaShots";
 import { CORAL_SHOTS } from "../coralShots";
+import { FELICITY_SHOTS } from "../felicityShots";
 import { POSEIDON_SHOTS } from "../poseidonShots";
 
 /**
@@ -117,6 +118,8 @@ function shotsOf(story: WreckId): readonly ShotId[] {
       return VASA_SHOTS;
     case "lexington":
       return CORAL_SHOTS;
+    case "felicity":
+      return FELICITY_SHOTS;
     default:
       return TITANIC_SHOTS;
   }
