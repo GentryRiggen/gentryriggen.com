@@ -1,7 +1,7 @@
 import type { FactionId, Side } from "@/lib/hardpoint/battle/types";
 import { Cost } from "../faction/CardParts";
 import FactionEmblem from "../faction/FactionEmblem";
-import { factionCard } from "../faction/factionStyle";
+import { SIDE_NEON, factionCard } from "../faction/factionStyle";
 
 interface CardBackProps {
   cost: number;
@@ -29,12 +29,17 @@ export default function CardBack({
       data-testid="hp-card-back"
       data-faction={faction ?? "none"}
       data-owner={owner ?? "none"}
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[4px] border bg-black ${factionCard(look).frame} ${className}`}
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-[4px] border bg-black ${SIDE_NEON[look]} ${factionCard(look).frame} ${className}`}
     >
+      {/* Its light leaking round whatever is under there. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,var(--hp-neon)_0%,transparent_78%)] opacity-40"
+      />
       <FactionEmblem
         faction={look}
         weight={0.45}
-        className="h-[54%] max-h-24 w-auto"
+        className="relative h-[54%] max-h-24 w-auto"
       />
       <span className="absolute top-1.5 left-1.5 flex sm:top-2 sm:left-2">
         <Cost cost={cost} faction={look} size="board" />

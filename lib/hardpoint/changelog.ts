@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.31.0",
+    date: "2026-12-14",
+    title: "The battlefield",
+    highlights: [
+      "No more grey mechs: every mech and order you play wears your faction's colour, and your opponent's wear theirs",
+      "The board has a battlefield behind it now. Their Walker towers over the far rows, and Old Thunder stands at your side, as rebuilt as you've made it",
+      "When a Walker is hit, you see it shudder",
+      "Every mech has a new, brighter picture that fills its card, on the board and in your hand",
+    ],
+  },
+  {
     version: "0.30.0",
     date: "2026-12-14",
     title: "Overdrive",

@@ -1247,7 +1247,7 @@ function trooper(m, { add, rod, leg }, k, isFighter) {
 }
 
 /** One mech. `look`: neon, and the armour tones (a paint). */
-export function buildUnit(id, { neon, armour, second, gloss }, env) {
+export function buildUnit(id, { neon, armour, second, gloss, isPainted }, env) {
   const g = new THREE.Group();
   const m = mats({
     neon,
@@ -1256,8 +1256,8 @@ export function buildUnit(id, { neon, armour, second, gloss }, env) {
     isWorn: true,
     armour: armour ?? 0x3d4450,
     second: second ?? 0x272c36,
-    metal: armour ? 0.35 : 0.7,
-    rough: gloss ? 0.3 : 0.55,
+    metal: isPainted ? 0.6 : armour ? 0.35 : 0.7,
+    rough: gloss ? 0.3 : isPainted ? 0.42 : 0.55,
     coat: gloss ? 1 : 0.6,
   });
   const part = UNIT[id](m, bench(m, g), g);

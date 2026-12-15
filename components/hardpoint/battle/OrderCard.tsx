@@ -4,6 +4,7 @@ import { Cost, Tag } from "../faction/CardParts";
 import CardFrame from "./CardFrame";
 import type { CardSize } from "./MechCard";
 import OrderArt from "./OrderArt";
+import { useSideFaction } from "./PaintContext";
 
 interface OrderCardProps {
   order: OrderId;
@@ -30,7 +31,9 @@ export default function OrderCard({
   className = "",
 }: OrderCardProps) {
   const def = ORDERS[order];
-  const look = faction ?? def.faction;
+  const side = useSideFaction();
+  const look =
+    faction ?? (def.faction === "neutral" && side ? side : def.faction);
   return (
     <CardFrame
       faction={look}

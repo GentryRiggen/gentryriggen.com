@@ -110,6 +110,7 @@ import {
   ownedClearances,
 } from "@/lib/hardpoint/tree/tree";
 import { useHardpointSound } from "./audio/useHardpointSound";
+import { SideFactionProvider } from "./battle/PaintContext";
 import Battle from "./battle/Battle";
 import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
@@ -1165,6 +1166,7 @@ export default function Hardpoint() {
                   )
                 : null
             }
+            ownStage={walkerStage(save)}
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
               isDrill
@@ -1426,7 +1428,10 @@ export default function Hardpoint() {
       className={`${hpDisplay.variable} ${hpBody.variable} ${NEON_VAR[activeFaction(save)]} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
-      {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
+      {/* Neutral cards wear your colour in the menus too (0.31.0). */}
+      <SideFactionProvider value={activeFaction(save)}>
+        {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}
+      </SideFactionProvider>
       {isSeasonEndShown && unseen && (
         <SeasonEnd
           key={unseen.season}

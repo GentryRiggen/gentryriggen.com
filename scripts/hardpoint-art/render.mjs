@@ -104,15 +104,40 @@ const jobs = [];
 const job = (name, shot, args, o = {}) =>
   name.startsWith(only) && jobs.push({ name, shot, args, ...o });
 
+/** A mech tall for a card in hand, and wide for a slot on the board. */
+const mech = (name, args) => {
+  job(`mech-${name}`, "unit", args);
+  job(`slot-${name}`, "unit", { ...args, isBoard: true });
+};
 for (const [faction, ids] of Object.entries(UNITS))
   for (const id of ids) {
-    job(`unit-${id}`, "unit", { id, faction, size: 240 });
-    for (const [paint, look] of Object.entries(PAINTS))
-      if (faction === "neutral" || paint.startsWith(`${faction}-`))
-        job(`unit-${id}--${paint}`, "unit", { id, faction, look, size: 240 });
+    mech(id, { id, faction });
+    // A neutral card wears the colour of the side that plays it.
+    if (faction === "neutral")
+      for (const side of FACTIONS) mech(`${id}-${side}`, { id, faction: side });
+    for (const [paint, look] of Object.entries(PAINTS)) {
+      const side = paint.split("-")[0];
+      if (faction === "neutral" || faction === side)
+        mech(`${id}--${paint}`, { id, faction: side, look });
+    }
   }
 for (const [faction, ids] of Object.entries(ORDERS))
-  for (const id of ids) job(`order-${id}`, "order", { id, faction, size: 240 });
+  for (const id of ids) {
+    job(`play-${id}`, "order", { id, faction, size: 240 });
+    if (faction === "neutral")
+      for (const side of FACTIONS)
+        job(`play-${id}-${side}`, "order", { id, faction: side, size: 240 });
+  }
+for (const id of COMMANDERS)
+  job(`arena-${id}`, "arena", { who: id }, { quality: 72 });
+for (const faction of FACTIONS)
+  for (const stage of ["armoured", ...STAGES])
+    job(
+      `arena-you-${faction}${stage === "armoured" ? "" : `-${stage}`}`,
+      "arena",
+      { who: `you-${faction}`, stage },
+      { quality: 72 }
+    );
 for (const id of COMMANDERS)
   for (const mood of MOODS) job(`face-${id}-${mood}`, "face", { id, mood });
 for (const faction of FACTIONS) {

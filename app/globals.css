@@ -11299,6 +11299,32 @@ button:focus-visible {
     transform: none;
   }
 }
+/* The battlefield behind the cards (0.31.0): each half fades out before it
+   reaches the other, so the two lights meet at the line between you. */
+.hp-arena-foe {
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+.hp-arena-own {
+  -webkit-mask-image: linear-gradient(transparent, #000 22%);
+  mask-image: linear-gradient(transparent, #000 22%);
+}
+/* On its side they stand apart, so they fade all round. */
+@media (orientation: landscape) {
+  .hp-arena-foe,
+  .hp-arena-own {
+    -webkit-mask-image: radial-gradient(
+      ellipse 50% 48% at 50% 48%,
+      #000 45%,
+      transparent
+    );
+    mask-image: radial-gradient(
+      ellipse 50% 48% at 50% 48%,
+      #000 45%,
+      transparent
+    );
+  }
+}
 .hp-shake {
   animation: hp-shake 0.35s ease-out;
 }

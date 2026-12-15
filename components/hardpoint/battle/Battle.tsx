@@ -111,7 +111,7 @@ import {
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
-import { PaintProvider, wornPaint } from "./PaintContext";
+import { PaintProvider, SideFactionProvider, wornPaint } from "./PaintContext";
 import {
   SHOT_LOOK,
   type ShotLook,
@@ -124,6 +124,8 @@ import { useImpactStage } from "./impact/useImpactStage";
 import OverdriveMoment, { MOMENT_MS, MOMENT_SLAM_MS } from "./OverdriveMoment";
 import OverdriveTab from "./OverdriveTab";
 import OverdriveTile from "./OverdriveTile";
+import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import Arena from "./Arena";
 import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
@@ -175,6 +177,8 @@ interface BattleProps {
    * `colours`' paint when left out. Painted art is a picture of its own.
    */
   paint?: PaintId | null;
+  /** How far your Walker is rebuilt: it stands at your side (0.31.0). */
+  ownStage?: WalkerStageId;
   /** Your faction's prestige marks (0.21.0), on your Walker. */
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
@@ -242,9 +246,9 @@ const FIRE_SOUND: Record<FactionId | "neutral", BattleSound> = {
   neutral: "fireNeutral",
 };
 
-/** A Walker's own gun: cold white, whoever's it is. */
-const GUN_LOOK: ShotLook = { kind: "burst", color: "#7dd3fc", core: "#ffffff" };
-const JAM_COLOR = "#7dd3fc";
+/** A Walker's own gun: white hot, whoever's it is. */
+const GUN_LOOK: ShotLook = { kind: "burst", color: "#f4f6fa", core: "#ffffff" };
+const JAM_COLOR = "#f4f6fa";
 
 /** What a drag carries: a card from the hand, or a shot from a mech. */
 type DragItem =
@@ -598,6 +602,7 @@ export default function Battle({
   colours = null,
   look,
   paint,
+  ownStage,
   marks = 0,
   onAgain,
   hasTells = false,
@@ -1755,32 +1760,34 @@ export default function Battle({
       isLaneTarget(targets.get(placeKey(side, slot)))
     );
     return (
-      <PaintProvider value={side === "player" ? ownPaint : null}>
-        <div
-          data-testid={`hp-half-${side}`}
-          className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${neonOf(side)} ${side === "player" ? ownColours : ""}`}
-        >
-          {renderRow(side, rows[0])}
-          {renderRow(side, rows[1])}
-          {lanes.some(Boolean) && (
-            <div
-              aria-hidden="true"
-              data-testid={`hp-lanes-${side}`}
-              className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
-            >
-              {lanes.map((isOn, lane) => (
-                <span
-                  key={lane}
-                  data-testid={
-                    isOn ? `hp-lane-target-${side}-${lane}` : undefined
-                  }
-                  className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </PaintProvider>
+      <SideFactionProvider value={lookOf(side)}>
+        <PaintProvider value={side === "player" ? ownPaint : null}>
+          <div
+            data-testid={`hp-half-${side}`}
+            className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${neonOf(side)} ${side === "player" ? ownColours : ""}`}
+          >
+            {renderRow(side, rows[0])}
+            {renderRow(side, rows[1])}
+            {lanes.some(Boolean) && (
+              <div
+                aria-hidden="true"
+                data-testid={`hp-lanes-${side}`}
+                className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
+              >
+                {lanes.map((isOn, lane) => (
+                  <span
+                    key={lane}
+                    data-testid={
+                      isOn ? `hp-lane-target-${side}-${lane}` : undefined
+                    }
+                    className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </PaintProvider>
+      </SideFactionProvider>
     );
   };
 
@@ -1807,7 +1814,7 @@ export default function Battle({
     // and the bob never shows a gap.
     <span className="absolute -bottom-3 left-1/2 block w-[150%] -translate-x-1/2">
       <span className="hp-bob block">
-        <Portrait id={ownLeader.id} className="block w-full" />
+        <Portrait id={ownLeader.id} className="block w-full brightness-150" />
       </span>
     </span>
   );
@@ -1925,11 +1932,13 @@ export default function Battle({
             data-side={played.side}
             className="pointer-events-none absolute inset-x-0 top-1/2 z-40 -mt-3 flex justify-center"
           >
-            <PlayedOrder
-              order={played.card.unit}
-              side={played.side}
-              faction={lookOf(played.side)}
-            />
+            <SideFactionProvider value={lookOf(played.side)}>
+              <PlayedOrder
+                order={played.card.unit}
+                side={played.side}
+                faction={lookOf(played.side)}
+              />
+            </SideFactionProvider>
           </div>
         )}
       </div>
@@ -2060,19 +2069,21 @@ export default function Battle({
   );
 
   const hand = (
-    <PaintProvider value={ownPaint}>
-      <Hand
-        className={ownColours}
-        cards={player.hand}
-        power={player.power}
-        selectedUid={selection?.kind === "card" ? selection.uid : null}
-        isPlayerTurn={isPlayerTurn}
-        onTap={handleCard}
-        onPress={(uid, event) => begin({ kind: "card", uid }, event)}
-        draggedUid={draggedCard?.uid ?? null}
-        layout={layout}
-      />
-    </PaintProvider>
+    <SideFactionProvider value={lookOf("player")}>
+      <PaintProvider value={ownPaint}>
+        <Hand
+          className={ownColours}
+          cards={player.hand}
+          power={player.power}
+          selectedUid={selection?.kind === "card" ? selection.uid : null}
+          isPlayerTurn={isPlayerTurn}
+          onTap={handleCard}
+          onPress={(uid, event) => begin({ kind: "card", uid }, event)}
+          draggedUid={draggedCard?.uid ?? null}
+          layout={layout}
+        />
+      </PaintProvider>
+    </SideFactionProvider>
   );
 
   const bannerEl = banner && (
@@ -2110,6 +2121,16 @@ export default function Battle({
       data-testid="hp-battle"
       data-layout={layout}
     >
+      <Arena
+        foe={commander?.id ?? null}
+        foeNeon={neonOf("enemy")}
+        faction={lookOf("player") ?? "brass"}
+        stage={ownStage}
+        isOwnHit={!!hurt}
+        isFoeHit={fxFor(placeKey("enemy", "walker")).some(
+          (f) => f.kind === "hit"
+        )}
+      />
       <div
         ref={frameRef}
         className={`relative flex h-full w-full ${
@@ -2225,14 +2246,18 @@ export default function Battle({
         />
       )}
       {drag && (
-        <DragGhost
-          ref={ghost}
-          start={drag}
-          card={draggedCard?.unit ?? null}
-          from={aimFrom}
-          cardWidth={isRoomy ? "w-28" : "w-[88px]"}
-          className={ownColours}
-        />
+        <SideFactionProvider value={lookOf("player")}>
+          <PaintProvider value={ownPaint}>
+            <DragGhost
+              ref={ghost}
+              start={drag}
+              card={draggedCard?.unit ?? null}
+              from={aimFrom}
+              cardWidth={isRoomy ? "w-28" : "w-[88px]"}
+              className={ownColours}
+            />
+          </PaintProvider>
+        </SideFactionProvider>
       )}
 
       {battle.winner === "player" && showEnd && colours?.banner && (

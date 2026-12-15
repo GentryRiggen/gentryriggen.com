@@ -126,10 +126,16 @@ export default function Slot({
         </span>
       ) : !mech ? (
         <span
-          className={`flex h-full w-full items-center justify-center rounded-[4px] border ${
-            isTarget ? "border-transparent" : "border-white/[.13]"
+          className={`relative flex h-full w-full items-center justify-center rounded-[4px] ${
+            isTarget ? "bg-black/40" : "bg-black/25"
           }`}
         >
+          {!isTarget && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-[4px] border border-[var(--hp-neon,#fff)] opacity-35"
+            />
+          )}
           {isTarget && (
             <span
               className={`${DISPLAY} text-[17px] leading-none font-semibold text-white sm:text-xl`}
@@ -157,7 +163,7 @@ export default function Slot({
           wakingTestId={`hp-waking-${slot}`}
           className={`${isRevealing || isFading ? "hp-flip" : slide} ${
             isSpent
-              ? "brightness-50 grayscale-[60%]"
+              ? "brightness-[.6] saturate-[.8]"
               : mech.dark
                 ? "brightness-[.4]"
                 : ""

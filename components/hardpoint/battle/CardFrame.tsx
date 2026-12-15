@@ -69,11 +69,11 @@ export default function CardFrame({
       {art}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-gradient-to-b from-black/85 via-black/50 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[40%] bg-gradient-to-b from-black/80 via-black/35 to-transparent"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-black/90 via-black/55 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-black/85 via-black/40 to-transparent"
       />
       <div
         // safe-area-ok: pinned inside the card, not the screen
