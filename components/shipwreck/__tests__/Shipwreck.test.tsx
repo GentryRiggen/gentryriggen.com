@@ -14,6 +14,7 @@ import { concordia } from "@/lib/shipwreck/ships/concordia";
 import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import type { ShipId } from "@/lib/shipwreck/ships/types";
 import { currentShipwreckSave, resetSaveStore } from "@/lib/shipwreck/useSave";
 import Shipwreck, { PREVIEW_END_S } from "../Shipwreck";
 
@@ -32,6 +33,17 @@ beforeEach(() => {
   resetSaveStore();
 });
 
+/** Taps a ship in the picker, and lets the stage change to her (a moment
+ *  after the tap, so her picture shows first). */
+function pick(ship: ShipId) {
+  jest.useFakeTimers();
+  fireEvent.click(screen.getByTestId(`shipwreck-ship-${ship}`));
+  act(() => {
+    jest.advanceTimersByTime(300);
+  });
+  jest.useRealTimers();
+}
+
 describe("Shipwreck title screen", () => {
   it("shows the title, the parent line and a What's new link", () => {
     render(<Shipwreck />);
@@ -42,17 +54,15 @@ describe("Shipwreck title screen", () => {
       "href",
       "/shipwreck/versions"
     );
-    // Ships first (1.63); her step has her name and the grown-ups' line.
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
-    expect(screen.getByRole("heading", { name: "Titanic" })).toHaveFocus();
+    // One screen (1.64): the ship, her grown-ups' line and every ship.
+    expect(screen.getByRole("heading", { name: "Titanic" })).toBeVisible();
     expect(screen.getByText(/More than 1,500 people died/)).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    expect(screen.getByTestId("shipwreck-ship-titanic")).toHaveFocus();
+    expect(screen.getByTestId("shipwreck-ship-titanic")).toBeChecked();
   });
 
   it("starts the real night: the HUD shows and the hooks say night", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(screen.getByTestId("shipwreck-hud")).toBeInTheDocument();
     expect(window.__shipwreck?.getScreen()).toBe("night");
@@ -66,7 +76,7 @@ describe("Shipwreck title screen", () => {
 
   it("leaving the night clears a running walk", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     act(() => playback.getState().startWalk());
     expect(playback.getState().walk.phase).toBe("deck");
@@ -81,7 +91,7 @@ describe("Shipwreck title screen", () => {
 
   it("opens the What if? editor and starts a run with the chosen holes", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(window.__shipwreck?.getScreen()).toBe("editor");
     fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
@@ -120,7 +130,7 @@ describe("Shipwreck title screen", () => {
 describe("Shipwreck: choosing the Lusitania", () => {
   it("plays her real afternoon on her own clock and words", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-lusitania"));
+    pick("lusitania");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /A torpedo sank her in 18 minutes/
     );
@@ -152,7 +162,7 @@ describe("Shipwreck: choosing the Lusitania", () => {
 
   it("remembers her, and her What if, apart from the Titanic's", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-lusitania"));
+    pick("lusitania");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -187,8 +197,7 @@ describe("Shipwreck: choosing the Lusitania", () => {
     expect(saved.lastWhatIf).toEqual([]);
 
     // Back to the Titanic: her own editor, as 1.0.
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     expect(playback.getState().ship).toBe("titanic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /More than 1,500 people died/
@@ -234,17 +243,67 @@ describe("Shipwreck: choosing the Lusitania", () => {
     off();
     expect(staged.length).toBeGreaterThan(0);
     expect(staged.every((id) => id === "lusitania")).toBe(true);
-    expect(screen.getByTestId("shipwreck-last-ship")).toHaveAccessibleName(
-      "Last time: the Lusitania"
-    );
+    // She is on the stage already: Last time is offered once another is.
+    expect(screen.queryByTestId("shipwreck-last-ship")).toBeNull();
     expect(playback.getState().ship).toBe("lusitania");
+  });
+});
+
+describe("Shipwreck: swapping ships in place (1.64)", () => {
+  it("shows the new ship's name at once and drops the ones tapped past", () => {
+    render(<Shipwreck />);
+    jest.useFakeTimers();
+    const staged: string[] = [];
+    const off = playback.subscribe((s, prev) => {
+      if (s.ship !== prev.ship) staged.push(s.ship);
+    });
+    for (const id of ["olympic", "vasa", "lexington"] as ShipId[])
+      fireEvent.click(screen.getByTestId(`shipwreck-ship-${id}`));
+    expect(screen.getByTestId("shipwreck-ship-name")).toHaveTextContent(
+      "Lexington"
+    );
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    off();
+    jest.useRealTimers();
+    expect(staged).toEqual(["lexington"]);
+  });
+
+  it("plays the ship just tapped, even before her model is up", () => {
+    render(<Shipwreck />);
+    fireEvent.click(screen.getByTestId("shipwreck-ship-lusitania"));
+    fireEvent.click(screen.getByTestId("shipwreck-real-night"));
+    expect(window.__shipwreck?.getScreen()).toBe("night");
+    expect(playback.getState().ship).toBe("lusitania");
+  });
+
+  it("has no Last time while a new player only browses", () => {
+    render(<Shipwreck />);
+    pick("vasa");
+    pick("lexington");
+    expect(screen.queryByTestId("shipwreck-last-ship")).toBeNull();
+  });
+
+  it("offers Last time once another ship is picked, and goes back to her", () => {
+    window.localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ v: 1, ship: "lusitania", lastWhatIf: [] })
+    );
+    playback.getState().reset();
+    render(<Shipwreck />);
+    pick("vasa");
+    fireEvent.click(screen.getByTestId("shipwreck-last-ship"));
+    expect(screen.getByTestId("shipwreck-ship-name")).toHaveTextContent(
+      "Lusitania"
+    );
   });
 });
 
 describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
   it("previews only her opening moment behind the title", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-fitzgerald"));
+    pick("fitzgerald");
     expect(playback.getState().ship).toBe("fitzgerald");
     act(() => {
       for (let i = 0; i < 50 && !playback.getState().done; i += 1)
@@ -258,7 +317,7 @@ describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
 
   it("plays her real storm on her own clock, words and places", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-fitzgerald"));
+    pick("fitzgerald");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /all 29 of her crew died/
     );
@@ -299,7 +358,7 @@ describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
 
   it("her What if: spots and a calmer storm, remembered under her name", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-fitzgerald"));
+    pick("fitzgerald");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -350,7 +409,7 @@ describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
 
   it("her real run shows no ending badge and records no ending as seen", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-fitzgerald"));
+    pick("fitzgerald");
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     act(() => {
       for (let i = 0; i < 400 && !playback.getState().done; i += 1)
@@ -366,7 +425,7 @@ describe("Shipwreck: choosing the Edmund Fitzgerald (1.3)", () => {
 describe("Shipwreck: choosing the Carpathia (1.4)", () => {
   it("plays her real morning on her own clock, words, places and side", async () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-carpathia"));
+    pick("carpathia");
     expect(playback.getState().ship).toBe("carpathia");
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real morning"
@@ -437,7 +496,7 @@ describe("Shipwreck: choosing the Carpathia (1.4)", () => {
 
   it("her What if with only the U-boat's return counts down to it", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-carpathia"));
+    pick("carpathia");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -476,16 +535,14 @@ describe("Shipwreck: each ship's paint, remembered (1.4)", () => {
     expect(playback.getState().livery).toBe("cunard-1912");
     expect(window.__shipwreck?.livery?.()).toBe("cunard-1912");
     // The Lusitania's saved id is junk: her default, the save untouched.
-    fireEvent.click(screen.getByTestId("shipwreck-ship-lusitania"));
+    pick("lusitania");
     expect(playback.getState().livery).toBe("war-1915");
     // The Titanic has paints too (1.7): her own by default.
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     expect(playback.getState().livery).toBe("white-star-1912");
     expect(screen.getByTestId("shipwreck-livery")).toBeTruthy();
     // Back to the Carpathia: her 1912 colours again.
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-carpathia"));
+    pick("carpathia");
     expect(playback.getState().livery).toBe("cunard-1912");
   });
 
@@ -496,7 +553,6 @@ describe("Shipwreck: each ship's paint, remembered (1.4)", () => {
     );
     playback.getState().reset();
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-last-ship"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(window.__shipwreck?.getScreen()).toBe("night");
     expect(playback.getState().livery).toBe("war-1915");
@@ -534,7 +590,7 @@ describe("Shipwreck: choosing the Britannic (1.4)", () => {
 
   it("plays her real morning on her own clock, words and places", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-britannic"));
+    pick("britannic");
     expect(playback.getState().ship).toBe("britannic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /A mine sank her in 55 minutes/
@@ -571,7 +627,7 @@ describe("Shipwreck: choosing the Britannic (1.4)", () => {
 
   it("ends her real morning with the real time beside the sim's", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-britannic"));
+    pick("britannic");
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     act(() => {
       for (let i = 0; i < 400 && !playback.getState().done; i += 1)
@@ -587,7 +643,7 @@ describe("Shipwreck: choosing the Britannic (1.4)", () => {
 
   it("her What if: mines and three toggles, remembered; then the Titanic's own editor", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-britannic"));
+    pick("britannic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -621,8 +677,7 @@ describe("Shipwreck: choosing the Britannic (1.4)", () => {
     fireEvent.click(screen.getByLabelText("Back to the title"));
 
     // Back to the Titanic: her own editor, as 1.0, none of the toggles.
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     expect(playback.getState().ship).toBe("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
@@ -651,7 +706,7 @@ describe("Shipwreck: choosing the Costa Concordia (1.9)", () => {
 
   it("plays her real night on her own clock, words and places", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-concordia"));
+    pick("concordia");
     expect(playback.getState().ship).toBe("concordia");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /This is the Costa Concordia, a cruise ship/
@@ -692,7 +747,7 @@ describe("Shipwreck: choosing the Costa Concordia (1.9)", () => {
 
   it("opens her paint box with one real paint and at least five fun ones", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-concordia"));
+    pick("concordia");
     fireEvent.click(screen.getByTestId("shipwreck-livery"));
     const tray = screen.getByTestId("shipwreck-paint-tray");
     expect(
@@ -705,7 +760,7 @@ describe("Shipwreck: choosing the Costa Concordia (1.9)", () => {
 
   it("her What if: tears and the wind, remembered; the Titanic's editor is unchanged", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-concordia"));
+    pick("concordia");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -729,8 +784,7 @@ describe("Shipwreck: choosing the Costa Concordia (1.9)", () => {
       "true"
     );
     fireEvent.click(screen.getByLabelText("Back to the title"));
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -757,7 +811,7 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
 
   it("plays her night on her own clock: the wave coming, then the hit", async () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-poseidon"));
+    pick("poseidon");
     expect(playback.getState().ship).toBe("poseidon");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /^The Poseidon is not a real ship/
@@ -806,7 +860,7 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
 
   it("opens her paint box with one real and at least five fun paints", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-poseidon"));
+    pick("poseidon");
     fireEvent.click(screen.getByTestId("shipwreck-livery"));
     const tray = screen.getByTestId("shipwreck-paint-tray");
     expect(
@@ -819,7 +873,7 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
 
   it("her time button offers two times: her night and the big wave by day", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-poseidon"));
+    pick("poseidon");
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     fireEvent.click(screen.getByTestId("shipwreck-time-button"));
     const times = screen
@@ -833,7 +887,7 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
 
   it("her What if: the wave and the spots start her run, and are remembered", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-poseidon"));
+    pick("poseidon");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("shipwreck-editor")).toHaveAttribute(
       "data-ship",
@@ -869,15 +923,14 @@ describe("Shipwreck: choosing the Poseidon (1.11)", () => {
     );
     // The Titanic's editor has none of it.
     fireEvent.click(screen.getByLabelText("Back to the title"));
-    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.queryByTestId("shipwreck-wave")).toBeNull();
   });
 
   it("the test hook starts her What if with a wave", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-poseidon"));
+    pick("poseidon");
     act(() =>
       window.__shipwreck?.startWhatIf?.(
         ["vents"],
@@ -900,7 +953,7 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
   /** The Titanic's real night, played to its end (the end card shows). */
   function realNightToEnd() {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     act(() => {
       for (let i = 0; i < 400 && !playback.getState().done; i += 1)
@@ -997,7 +1050,7 @@ describe("Shipwreck: Dive to her (the dive's ways in and out)", () => {
 
   it("offers no dive on a run that floats", () => {
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    pick("titanic");
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     fireEvent.click(screen.getByTestId("shipwreck-preset-clear"));
     fireEvent.click(screen.getByTestId("shipwreck-chip-fore-peak"));

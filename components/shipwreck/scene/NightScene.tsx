@@ -20,7 +20,7 @@ import {
   type PlaybackStore,
   type QualityTier,
 } from "@/lib/shipwreck/playback";
-import { storyIdOf } from "@/lib/shipwreck/ships/types";
+import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
 import { SCENE_LENS } from "./cameraMath";
@@ -126,9 +126,14 @@ interface NightSceneProps {
   runtime?: SceneRuntime;
   /** "Snap a photo" (1.58): the frame is handed here right after it is drawn. */
   photo?: PhotoPort;
-  /** Covered (Ships, 1.63.1): draw only when something changes, to save
+  /** Covered (the start screen's "All ships", the album...): draw only when something changes, to save
    *  the battery, instead of every frame. */
   paused?: boolean;
+  /** This ship's own model has been drawn (the start screen's picture of
+   *  her can go): once for each model built. */
+  onShipDrawn?: (ship: ShipId) => void;
+  /** The start screen's stage: the camera keeps her filling it. */
+  isShowcase?: boolean;
 }
 
 export default function NightScene({
@@ -137,6 +142,8 @@ export default function NightScene({
   runtime: given,
   photo,
   paused = false,
+  onShipDrawn,
+  isShowcase = false,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
   const runtime = given ?? own;
@@ -290,6 +297,9 @@ export default function NightScene({
         {settings.convoy && quality !== "low" && <Convoy store={store} />}
         {/* Another ship builds her own model, disposing the old. */}
         <ShipOnStage store={store} runtime={runtime} />
+        {onShipDrawn && (
+          <ShipDrawn runtime={runtime} ship={spec.id} onDrawn={onShipDrawn} />
+        )}
         {/* A giant's holes on her side (Seas upgrades R5). */}
         {showsHullDamage(spec) && (
           <HullDamage
@@ -499,7 +509,12 @@ export default function NightScene({
           spec={spec}
           reducedMotion={reducedMotion}
         />
-        <CameraRig store={store} runtime={runtime} spec={spec} />
+        <CameraRig
+          store={store}
+          runtime={runtime}
+          spec={spec}
+          isShowcase={isShowcase}
+        />
         {/* Fixed MSAA: changing it rebuilds the composer (a hitch on a tier step). */}
         <EffectComposer multisampling={4}>
           <Bloom
@@ -518,6 +533,37 @@ export default function NightScene({
       <PlacePins store={store} runtime={runtime} />
     </div>
   );
+}
+
+/** Tells when the model of `ship` has been drawn: the second frame after
+ *  it is on the stage (the first is drawn after this frame's callbacks). */
+function ShipDrawn({
+  runtime,
+  ship,
+  onDrawn,
+}: {
+  runtime: SceneRuntime;
+  ship: ShipId;
+  onDrawn: (ship: ShipId) => void;
+}) {
+  const seen = useRef<{ model: SceneRuntime["whole"]; told: boolean }>({
+    model: null,
+    told: false,
+  });
+  useFrame(() => {
+    const model = runtime.whole;
+    const s = seen.current;
+    if (!model || model.recipe?.spec.id !== ship) return;
+    if (s.model !== model) {
+      s.model = model;
+      s.told = false;
+      return;
+    }
+    if (s.told) return;
+    s.told = true;
+    onDrawn(ship);
+  });
+  return null;
 }
 
 function isTouchDevice(): boolean {

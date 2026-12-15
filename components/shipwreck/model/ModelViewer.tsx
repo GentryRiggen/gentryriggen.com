@@ -15,7 +15,14 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { Color, PMREMGenerator, Vector3, type Mesh } from "three";
+import {
+  Color,
+  Fog,
+  PMREMGenerator,
+  Vector3,
+  type Mesh,
+  type PerspectiveCamera,
+} from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { arizona } from "@/lib/shipwreck/ships/arizona";
@@ -53,6 +60,7 @@ import TitanicModel from "./TitanicModel";
 import { applyBowBend } from "./bowBend";
 import { createRockMesh, disposeRockMesh } from "./rock";
 import type { TitanicHandles } from "./shipModel";
+import { THUMB_SEA, THUMB_SKY, fitThumbCamera, thumbSky } from "./thumbStage";
 
 /**
  * A neutral stage for checking the model (`/shipwreck?model`, dev and e2e
@@ -115,6 +123,8 @@ const CAMERAS: Record<
   "stern-aerial": { pos: [-300, 220, 0], target: [-40, 20, 0] },
   // Dead ahead, a little low (the Endurance's bow-on).
   ahead: { pos: [330, 24, 0], target: [0, 26, 0] },
+  // Her picture in the game: only a start, `fitThumbCamera` fits it to her.
+  thumb: { pos: [245, 60, 180], target: [0, 18, 0] },
 };
 
 /** Presets reframed for a ship whose stern is not the Titanic's. */
@@ -629,6 +639,7 @@ function Stage({ view, spec, livery, onInfo }: StageProps) {
   const handles = useRef<TitanicHandles | null>(null);
   const frames = useRef(0);
   const isNight = view.stage === "night";
+  const isThumb = view.stage === "thumb";
 
   // A reflection map made in code (nothing downloaded).
   useEffect(() => {
@@ -636,13 +647,15 @@ function Stage({ view, spec, livery, onInfo }: StageProps) {
     const pmrem = new PMREMGenerator(gl);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
-    scene.environmentIntensity = isNight ? 0.05 : 0.7;
-    scene.background = new Color(isNight ? 0x04060b : 0xcfd5dc);
+    scene.environmentIntensity = isNight ? 0.05 : isThumb ? 0.9 : 0.7;
+    const sky = isThumb ? thumbSky() : null;
+    scene.background = sky ?? new Color(isNight ? 0x04060b : 0xcfd5dc);
     return () => {
       env.dispose();
+      sky?.dispose();
       pmrem.dispose();
     };
-  }, [get, isNight]);
+  }, [get, isNight, isThumb]);
 
   useEffect(() => {
     const { camera } = get();
@@ -705,6 +718,23 @@ function Stage({ view, spec, livery, onInfo }: StageProps) {
     if (handles.current) apply(handles.current);
   }, [apply]);
 
+  // Her picture: the camera fitted to the built ship, once she is drawn.
+  const fitted = useRef<TitanicHandles | null>(null);
+  useFrame(({ camera, scene }) => {
+    const h = handles.current;
+    if (view.camera !== "thumb" || !h || fitted.current === h) return;
+    if (frames.current < 2) return;
+    fitted.current = h;
+    const far = fitThumbCamera(
+      camera as PerspectiveCamera,
+      h.root,
+      spec.draught
+    );
+    controls.current?.target.copy(far.target);
+    controls.current?.update();
+    scene.fog = new Fog(THUMB_SKY.horizon, far.distance * 1.6, 3600);
+  });
+
   useEffect(() => {
     const { info } = get().gl;
     info.autoReset = false;
@@ -745,8 +775,17 @@ function Stage({ view, spec, livery, onInfo }: StageProps) {
       ) : (
         <>
           <hemisphereLight args={[0xffffff, 0x8a8f96, 1.1]} />
-          <directionalLight position={[260, 380, 300]} intensity={2.4} />
+          <directionalLight
+            position={isThumb ? [200, 260, 330] : [260, 380, 300]}
+            intensity={isThumb ? 3.2 : 2.4}
+          />
         </>
+      )}
+      {isThumb && (
+        <mesh position={[0, spec.draught, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[9000, 9000]} />
+          <meshBasicMaterial color={THUMB_SEA} toneMapped={false} />
+        </mesh>
       )}
       <TitanicModel
         spec={spec}

@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.64.0",
+    date: "2026-12-14",
+    title: "See every ship and switch in one tap",
+    highlights: [
+      "Your ship, the Play button and all the other ships are on one screen now. Tap a ship and she sails in right there: no going back and forth",
+      "Every ship has a real picture of herself, with her own funnels, colours and shape, so you can tell the Olympic from the Titanic at a glance",
+      "Your ship is bigger, and fills her part of the screen",
+      "Arrows beside your ship go to the next one. The ship you picked has a bright border and a tick",
+      "On a phone, swipe the row of ships, or tap All ships to see them all at once",
+      "The new pictures are in the sticker book, the challenges and the list of ships to bump in too, and they work with no internet",
+    ],
+  },
+  {
     version: "1.63.1",
     date: "2026-12-14",
     title: "The start screen, easier with VoiceOver and a keyboard",

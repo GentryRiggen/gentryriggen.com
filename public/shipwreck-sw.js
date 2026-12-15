@@ -26,7 +26,7 @@ const CACHE = `${CACHE_PREFIX}v1`;
 const PAGE_PATH = "/shipwreck";
 const STATIC_PREFIX = "/_next/static/";
 /** Folders of non-hashed game assets, handled network-first. */
-const ASSET_PREFIXES = ["/shipwreck-icons/"];
+const ASSET_PREFIXES = ["/shipwreck-icons/", "/shipwreck-thumbs/"];
 /** Single non-hashed files (for example the manifest), handled the same way. */
 const ASSET_PATHS = ["/shipwreck.webmanifest"];
 /** Upper bound on URLs accepted from one CACHE_URLS message. */

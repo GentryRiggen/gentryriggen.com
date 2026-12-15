@@ -44,6 +44,7 @@ export type IconName =
   | "afloat"
   | "capsize"
   | "close"
+  | "check"
   | "replay"
   | "wreck"
   | "go"
@@ -202,6 +203,7 @@ const PATHS: Record<IconName, string> = {
   capsize:
     "M3 8c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M5 11h14l-2 4H7zM10 15v3h4v-3",
   close: "M6 6l12 12M18 6L6 18",
+  check: "M5 12.5l4.5 4.5L19 7.5",
   replay: "M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5",
   wreck: "M2 20h20M4 20l3-5h9l4 5M8 15v-3M13 15v-4",
   go: "M5 12h14M13 6l6 6-6 6",

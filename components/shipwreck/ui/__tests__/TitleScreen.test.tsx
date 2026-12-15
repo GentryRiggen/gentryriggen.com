@@ -8,6 +8,7 @@ import {
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import Icon from "../Icon";
+import { shipBeside } from "../ShipPicker";
 import TitleScreen from "../TitleScreen";
 
 /** The path an icon draws, to tell which picture a button shows. */
@@ -746,7 +747,7 @@ describe("the Normandie on the title screen (the fire at Pier 88)", () => {
 });
 
 describe("Watch the movie", () => {
-  it("is a big button in the dock that starts the movie", () => {
+  it("is a round button in the dock that starts the movie", () => {
     const onMovie = jest.fn();
     const onRealNight = jest.fn();
     render(
@@ -759,8 +760,7 @@ describe("Watch the movie", () => {
     );
     const button = screen.getByRole("button", { name: "Watch the movie" });
     expect(button).toHaveAttribute("data-testid", "shipwreck-movie");
-    expect(button).toHaveTextContent("Watch the movie");
-    expect(button.className).toMatch(/min-h-16/);
+    expect(button.querySelector("svg")).not.toBeNull();
     fireEvent.click(button);
     expect(onMovie).toHaveBeenCalledTimes(1);
     expect(onRealNight).not.toHaveBeenCalled();
@@ -772,113 +772,119 @@ describe("Watch the movie", () => {
   });
 });
 
-describe("the way back to Ships (1.63)", () => {
-  it("is a big back button that goes to the ships", () => {
-    const onShips = jest.fn();
-    render(
-      <TitleScreen
-        ship="titanic"
-        onShips={onShips}
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-      />
-    );
-    const back = screen.getByRole("button", { name: "Back to all the ships" });
-    expect(back).toHaveTextContent("Ships");
-    fireEvent.click(back);
-    expect(onShips).toHaveBeenCalledTimes(1);
-    expect(onShips).toHaveBeenCalledWith(false);
-  });
+describe("one screen: the ship, Play and every ship (1.64)", () => {
+  const screenFor = (
+    props: Partial<Parameters<typeof TitleScreen>[0]> = {}
+  ) => (
+    <TitleScreen
+      ship="lusitania"
+      onRealNight={() => {}}
+      onWhatIf={() => {}}
+      {...props}
+    />
+  );
 
-  it("names her in the heading, and focuses it when opened from Ships", () => {
-    const onEntered = jest.fn();
-    render(
-      <TitleScreen
-        ship="lusitania"
-        focusName
-        onEntered={onEntered}
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-      />
+  it("shows the ship's name, Play and the picker together", () => {
+    render(screenFor());
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Shipwreck"
     );
-    const name = screen.getByRole("heading", { level: 1 });
-    expect(name).toHaveTextContent("Lusitania");
-    expect(name).toHaveFocus();
-    expect(onEntered).toHaveBeenCalled();
-  });
-
-  it("opens the wreck tray when the Ship crash tile sent her", () => {
-    render(
-      <TitleScreen
-        ship="titanic"
-        wreck="olympic"
-        onWreck={() => {}}
-        rammer="fitzgerald"
-        onRammer={() => {}}
-        trayOpen
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-      />
+    expect(screen.getByTestId("shipwreck-ship-name")).toHaveTextContent(
+      "Lusitania"
     );
-    expect(screen.getByTestId("shipwreck-wreck-tray")).toBeInTheDocument();
-    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveAttribute(
+    expect(screen.getByTestId("shipwreck-real-night")).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Pick a ship" })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("shipwreck-ship-lusitania")).toHaveAttribute(
       "aria-checked",
       "true"
     );
   });
 
-  it("puts focus in the Ship crash tray, names it, and gives it back when it closes (1.63.1)", () => {
+  it("tells a screen reader the ship on show, politely", () => {
+    const { rerender } = render(screenFor());
+    rerender(screenFor({ ship: "vasa" }));
+    expect(
+      screen
+        .getAllByRole("status")
+        .some((s) => s.textContent === "Now showing: Vasa")
+    ).toBe(true);
+  });
+
+  it("shows her picture until her model is drawn", () => {
+    const { rerender } = render(screenFor({ isShipDrawn: false }));
+    const poster = screen.getByTestId("shipwreck-poster");
+    expect(poster).toHaveClass("opacity-100");
+    expect(
+      within(poster).getByTestId("shipwreck-thumb-lusitania")
+    ).toBeInTheDocument();
+    rerender(screenFor({ isShipDrawn: true }));
+    expect(screen.getByTestId("shipwreck-poster")).toHaveClass("opacity-0");
+  });
+
+  it("goes to the ship before or after her with the arrows", () => {
+    const onShip = jest.fn();
+    render(screenFor({ ship: "titanic", onShip }));
+    fireEvent.click(screen.getByTestId("shipwreck-ship-next"));
+    expect(onShip).toHaveBeenLastCalledWith(shipBeside("titanic", 1));
+    fireEvent.click(screen.getByTestId("shipwreck-ship-prev"));
+    expect(onShip).toHaveBeenLastCalledWith(shipBeside("titanic", -1));
+  });
+
+  it("offers Last time only for another ship", () => {
+    const onShip = jest.fn();
+    const { rerender } = render(screenFor({ lastShip: "lusitania", onShip }));
+    expect(screen.queryByTestId("shipwreck-last-ship")).toBeNull();
+    rerender(screenFor({ lastShip: "lexington", onShip }));
+    const last = screen.getByTestId("shipwreck-last-ship");
+    expect(last).toHaveTextContent("Last time");
+    expect(last).toHaveAccessibleName(/Lexington/);
+    fireEvent.click(last);
+    expect(onShip).toHaveBeenCalledWith("lexington");
+  });
+
+  it("Ship crash opens the row of ships, takes focus there and gives it back", () => {
     render(
-      <TitleScreen
-        ship="titanic"
-        wreck="olympic"
-        onWreck={() => {}}
-        rammer="fitzgerald"
-        onRammer={() => {}}
-        trayOpen
-        focusName
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-      />
+      screenFor({
+        ship: "titanic",
+        wreck: "olympic",
+        onWreck: () => {},
+        rammer: "fitzgerald",
+        onRammer: () => {},
+        modes: { onShipCrash: () => {} },
+      })
     );
+    const tile = screen.getByTestId("shipwreck-crash-open");
+    fireEvent.click(tile);
     expect(
       screen.getByRole("dialog", {
         name: "Ship crash: pick a ship to bump into the Titanic",
       })
     ).toBeInTheDocument();
     expect(screen.getByTestId("shipwreck-rammer-fitzgerald")).toHaveFocus();
-    // Escape-free close: the wreck button toggles it shut.
-    (document.activeElement as HTMLElement).blur();
-    fireEvent.click(screen.getByTestId("shipwreck-wreck-button"));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(screen.queryByTestId("shipwreck-wreck-tray")).toBeNull();
-    expect(screen.getByTestId("shipwreck-wreck-button")).toHaveFocus();
+    expect(tile).toHaveFocus();
   });
 
-  it("goes back to Ships in one tap with the Ship crash tray open (1.63.1)", () => {
-    const onShips = jest.fn();
+  it("the chosen rammer shows apart from the focus ring", () => {
     render(
-      <TitleScreen
-        ship="titanic"
-        wreck="olympic"
-        onWreck={() => {}}
-        rammer="fitzgerald"
-        onRammer={() => {}}
-        trayOpen
-        onShips={onShips}
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-      />
+      screenFor({
+        ship: "titanic",
+        wreck: "olympic",
+        onWreck: () => {},
+        rammer: "fitzgerald",
+        onRammer: () => {},
+        modes: { onShipCrash: () => {} },
+      })
     );
-    const back = screen.getByTestId("shipwreck-ships-open");
-    // Above the tray's tap-to-close backdrop (z-10).
-    expect(back.className).toContain("z-20");
-    fireEvent.click(back);
-    expect(onShips).toHaveBeenCalledWith(true);
-  });
-
-  it("keeps the ships and the other ways to play off her step", () => {
-    title("titanic");
-    expect(screen.queryByTestId("shipwreck-ship-titanic")).toBeNull();
-    expect(screen.queryByTestId("shipwreck-challenges-open")).toBeNull();
+    fireEvent.click(screen.getByTestId("shipwreck-crash-open"));
+    const chosen = screen.getByTestId("shipwreck-rammer-fitzgerald");
+    // The choice is a border (and a tick), the focus a ring of another
+    // colour: one can't hide the other, and the name is dark on amber.
+    expect(chosen).toHaveClass("border-amber-300", "text-slate-950");
+    expect(chosen).toHaveClass("focus-visible:ring-sky-300");
+    expect(chosen).not.toHaveClass("text-white");
   });
 });

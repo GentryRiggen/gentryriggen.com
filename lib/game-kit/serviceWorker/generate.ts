@@ -23,7 +23,7 @@ export const GENERATED_GAME_WORKERS: readonly GameServiceWorkerConfig[] = [
   {
     slug: "shipwreck",
     title: "Shipwreck",
-    assetPrefixes: ["/shipwreck-icons/"],
+    assetPrefixes: ["/shipwreck-icons/", "/shipwreck-thumbs/"],
     assetPaths: ["/shipwreck.webmanifest"],
   },
 ];

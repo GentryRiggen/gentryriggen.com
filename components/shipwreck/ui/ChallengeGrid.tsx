@@ -6,7 +6,7 @@ import { CHALLENGES, type ChallengeId } from "@/lib/shipwreck/ram/challenges";
 import { getShip } from "@/lib/shipwreck/ships";
 import { shortNameOf } from "@/lib/shipwreck/ships/names";
 import Icon from "./Icon";
-import ShipPicture from "./ShipPicture";
+import ShipThumb from "./ShipThumb";
 import { FOCUS, PANEL, ROUND } from "./styles";
 
 /**
@@ -124,18 +124,12 @@ export default function ChallengeGrid({
                     className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-xs font-semibold text-slate-400"
                   >
                     <span className="flex flex-col items-center">
-                      <ShipPicture
-                        spec={rammer}
-                        className="h-5 w-auto max-w-20"
-                      />
+                      <ShipThumb ship={c.rammer} className="w-20 rounded-md" />
                       {shortNameOf(rammer)}
                     </span>
                     <Icon name="play" className="size-4 shrink-0" />
                     <span className="flex flex-col items-center text-slate-200">
-                      <ShipPicture
-                        spec={target}
-                        className="h-5 w-auto max-w-24"
-                      />
+                      <ShipThumb ship={c.target} className="w-20 rounded-md" />
                       {shortNameOf(target)}
                     </span>
                   </span>

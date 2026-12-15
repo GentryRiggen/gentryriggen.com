@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import { SHIP_IDS } from "@/lib/shipwreck/ships";
+import { THUMB_URLS } from "@/lib/shipwreck/thumbs";
 
 // The worker only runs in a secure context (localhost counts), and the e2e
 // build keeps it off unless the page is opened with ?offline.
@@ -64,12 +66,21 @@ test("shows the title screen with no network after one visit", async ({
             ),
             icons: urls.filter((url) => url.includes("/shipwreck-icons/"))
               .length,
+            // Every ship's picture, also those never scrolled to (1.64).
+            thumbs: urls.filter((url) => url.includes("/shipwreck-thumbs/"))
+              .length,
             version: urls.some((url) => url.includes("version.json")),
           };
         }),
       { timeout: 30_000 }
     )
-    .toMatchObject({ page: true, manifest: true, icons: 4, version: false });
+    .toMatchObject({
+      page: true,
+      manifest: true,
+      icons: 4,
+      thumbs: SHIP_IDS.length,
+      version: false,
+    });
 
   // Offline: the game loads from the worker.
   await context.setOffline(true);
@@ -79,8 +90,18 @@ test("shows the title screen with no network after one visit", async ({
   await page.getByTestId("shipwreck-ship-titanic").click();
   await expect(page.getByText(/More than 1,500 people died/)).toBeVisible();
 
+  // Every ship's picture comes from the worker.
+  expect(
+    await page.evaluate(
+      (urls) =>
+        Promise.all(
+          urls.map(async (u) => (await fetch(u)).headers.get("content-type"))
+        ),
+      [...THUMB_URLS]
+    )
+  ).toEqual(THUMB_URLS.map(() => "image/webp"));
+
   // Her afternoon too: the Lusitania is in the same stored files.
-  await page.getByTestId("shipwreck-ships-open").click();
   await page.getByTestId("shipwreck-ship-lusitania").click();
   await expect(page.getByTestId("shipwreck-parent-line")).toContainText(
     "Lusitania"

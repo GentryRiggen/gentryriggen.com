@@ -56,6 +56,19 @@ describe("useGameServiceWorker", () => {
     await waitFor(() => expect(register).toHaveBeenCalled());
   });
 
+  it("asks for files the page has not loaded yet", async () => {
+    setEnv({ NODE_ENV: "production", NEXT_PUBLIC_E2E: "" });
+    const { postMessage } = installServiceWorker();
+    const extraUrls = ["/pip-thumbs/v1/a.webp"];
+    renderHook(() => useGameServiceWorker("pip", { extraUrls }));
+    await waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith({
+        type: "CACHE_URLS",
+        urls: expect.arrayContaining([`${ORIGIN}/pip-thumbs/v1/a.webp`]),
+      })
+    );
+  });
+
   it("registers in production and caches the page, manifest and icons", async () => {
     setEnv({ NODE_ENV: "production", NEXT_PUBLIC_E2E: "" });
     const { register, postMessage } = installServiceWorker();

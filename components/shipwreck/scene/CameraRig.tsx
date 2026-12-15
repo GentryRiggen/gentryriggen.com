@@ -78,6 +78,7 @@ import type { SceneRuntime } from "./runtime";
 import { torpedoHole, trackSideY } from "./Torpedo";
 import { DIVE_FOV, DIVE_NEAR_M, diveFar } from "./diveCamera";
 import { insideFov, viewDirection, WALK_OUTSIDE_FOV } from "./walkCamera";
+import { shipOutline, titleFit } from "./titleCamera";
 import { sceneSettingsFor } from "./settings";
 import {
   createCut,
@@ -129,12 +130,19 @@ interface CameraRigProps {
   runtime: SceneRuntime;
   /** The ship on the stage (her sea floor and places). */
   spec: ShipSpec;
+  /** The start screen: she fills her stage (`titleFit`). */
+  isShowcase?: boolean;
 }
 
 /** A place's camera stays at least this far above the sea (m). */
 const PIN_SEA_CLEARANCE_M = 2.5;
 
-export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
+export default function CameraRig({
+  store,
+  runtime,
+  spec,
+  isShowcase = false,
+}: CameraRigProps) {
   const { camera, gl } = useThree();
   const SEA_DEPTH = spec.seaDepthM;
   const boxes = hullBoxesFor(spec.id);
@@ -184,6 +192,16 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
      *  and turn it eases to, when it was worked out (wall s) and for which
      *  screen shape. */
     fit: { back: 1, pan: 0, wide: false, at: -1e9, aspect: 0 },
+    /** The start screen's framing (`titleFit`). */
+    title: {
+      pos: [0, 0, 0] as V3,
+      target: [0, 0, 0] as V3,
+      goal: { pos: [0, 0, 0] as V3, target: [0, 0, 0] as V3 },
+      ok: false,
+      at: -1e9,
+      aspect: 0,
+      model: null as typeof runtime.whole,
+    },
     /** The second ship's points for the portrait fit (reused). */
     others: [] as V3[],
     /** Wall time the movie spent paused (its shots' own drifts stop). */
@@ -841,6 +859,52 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
       const u = movie.unmoved;
       standShot(held, s.back, s.pan, 0, u.pos, u.target);
       u.framed = view.framed;
+      // The start screen: she is the hero, filling her stage.
+      const hero =
+        isShowcase &&
+        p.preview &&
+        p.camera === "cinematic" &&
+        !under &&
+        !handOver;
+      if (!hero) s.title.model = null;
+      if (hero) {
+        const wall = state.clock.elapsedTime;
+        const fit = s.title;
+        const model = runtime.whole;
+        const atX = model ? model.whole.position.x : 0;
+        const atZ = model ? model.whole.position.z : 0;
+        const fresh =
+          snap || cut || fit.aspect !== cam.aspect || fit.model !== model;
+        if (fresh || wall - fit.at >= FIT_EVERY_S || wall < fit.at) {
+          fit.ok = titleFit(
+            held,
+            model
+              ? shipOutline(model.whole)
+              : framePoints(frame.bodies, spec.id, null),
+            cam.aspect,
+            cam.fov,
+            fit.goal
+          );
+          // Kept from where she is: she sails on under way.
+          fit.goal.pos[0] -= atX;
+          fit.goal.pos[2] -= atZ;
+          fit.goal.target[0] -= atX;
+          fit.goal.target[2] -= atZ;
+          fit.at = wall;
+          fit.aspect = cam.aspect;
+          fit.model = model;
+        }
+        // Eased between fits: she rides the waves, the camera does not jump.
+        const k = fresh ? 1 : 1 - Math.exp(-1.5 * d);
+        if (fit.ok)
+          for (let i = 0; i < 3; i += 1) {
+            fit.pos[i] += (fit.goal.pos[i] - fit.pos[i]) * k;
+            fit.target[i] += (fit.goal.target[i] - fit.target[i]) * k;
+            const at = i === 0 ? atX : i === 2 ? atZ : 0;
+            u.pos[i] = fit.pos[i] + at;
+            u.target[i] = fit.target[i] + at;
+          }
+      }
       let shown: View = u;
       if (p.camera === "cinematic" && !handOver && !reducedMotion) {
         // The life inside the shot (slow, bounded), never into her,
@@ -849,10 +913,11 @@ export default function CameraRig({ store, runtime, spec }: CameraRigProps) {
         const along = s.kind === "along" ? headingOf(frame.bodies[0]) : null;
         shotMove(
           u,
-          s.kind,
+          // The start screen's stays on her: a slow swing round her.
+          hero ? "wreck" : s.kind,
           wall - s.moveAt,
           wall,
-          setMoveOpts(movie.opts, view.framed === true || giant, along),
+          setMoveOpts(movie.opts, hero || view.framed === true || giant, along),
           movie.moved
         );
         movie.unmovedInside = insideHer(u.pos);

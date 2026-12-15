@@ -6,7 +6,15 @@ import { gameIconPaths } from "@/lib/game-kit/metadata";
 interface GameServiceWorkerOptions {
   /** Must match the `iconVersion` the page's metadata uses. */
   iconVersion?: number;
+  /**
+   * More files to keep for offline play that the page may not have loaded
+   * yet (pictures that load as they scroll into view). Under one of the
+   * worker's `assetPrefixes`; a constant, not a new array each render.
+   */
+  extraUrls?: readonly string[];
 }
+
+const NONE: readonly string[] = [];
 
 /** The worker's URL: `public/<slug>-sw.js`, generated from the shared template. */
 export function serviceWorkerUrl(slug: string): string {
@@ -44,11 +52,16 @@ function sameOrigin(urls: string[]): string[] {
 }
 
 /** Same-origin resources this page has loaded, plus the page, manifest, icons. */
-function collectCacheUrls(slug: string, iconVersion: number): string[] {
+function collectCacheUrls(
+  slug: string,
+  iconVersion: number,
+  extraUrls: readonly string[]
+): string[] {
   const fixed = [
     window.location.href,
     `/${slug}.webmanifest`,
     ...Object.values(gameIconPaths(slug, iconVersion)),
+    ...extraUrls,
   ].map((path) => new URL(path, window.location.origin).href);
   if (typeof performance.getEntriesByType !== "function") return fixed;
   const resources = performance
@@ -68,7 +81,7 @@ function collectCacheUrls(slug: string, iconVersion: number): string[] {
  */
 export function useGameServiceWorker(
   slug: string,
-  { iconVersion = 1 }: GameServiceWorkerOptions = {}
+  { iconVersion = 1, extraUrls = NONE }: GameServiceWorkerOptions = {}
 ): void {
   useEffect(() => {
     if (!isServiceWorkerAllowed()) return;
@@ -81,7 +94,7 @@ export function useGameServiceWorker(
       if (isCancelled || !worker) return;
       worker.postMessage({
         type: "CACHE_URLS",
-        urls: collectCacheUrls(slug, iconVersion),
+        urls: collectCacheUrls(slug, iconVersion, extraUrls),
       });
     }
 
@@ -124,5 +137,5 @@ export function useGameServiceWorker(
       window.removeEventListener("load", postCacheUrls);
       observer?.disconnect();
     };
-  }, [slug, iconVersion]);
+  }, [slug, iconVersion, extraUrls]);
 }

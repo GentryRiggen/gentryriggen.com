@@ -13,8 +13,8 @@ import {
   type Sticker,
 } from "@/lib/shipwreck/stickers";
 import Icon from "./Icon";
-import ShipPicture from "./ShipPicture";
-import StickerBadge, { shipColors } from "./StickerBadge";
+import ShipThumb from "./ShipThumb";
+import StickerBadge from "./StickerBadge";
 import { FOCUS, PRIMARY, ROUND } from "./styles";
 
 /**
@@ -224,7 +224,7 @@ export default function StickerBook({
                 testId={`shipwreck-stickers-tab-${p.ship}`}
                 full={full}
               >
-                <ShipPicture spec={s} className="h-4 w-auto max-w-16" />
+                <ShipThumb ship={p.ship} className="h-9 w-16 rounded-md" />
               </PageTab>
             );
           })}
@@ -360,10 +360,10 @@ function ShipPage({ ship, stickers, has }: ShipPageProps) {
             </span>
           </p>
         </div>
-        <ShipPicture
-          spec={spec}
-          colors={shipColors(spec)}
-          className="h-10 w-auto max-w-[60%] sm:h-14"
+        <ShipThumb
+          ship={ship}
+          eager
+          className="w-40 rounded-xl border-4 border-white shadow-md shadow-black/30 sm:w-56 short:w-32"
         />
       </div>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
