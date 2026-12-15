@@ -2,22 +2,28 @@
 
 import { useEffect } from "react";
 import { RULES } from "@/lib/hardpoint/battle/cards";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
 import {
   type Commander,
   rankOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
-import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import { WALKER_NAMES, YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import { playSound } from "../audio/sound";
-import FactionBadge from "../faction/FactionBadge";
+import { factionStyle, NEON_VAR } from "../faction/factionStyle";
+import { useBoarding } from "../matchup/useBoarding";
+import WalkerStage from "../matchup/WalkerStage";
 import TopExit from "../menu/TopExit";
-import { factionStyle } from "../faction/factionStyle";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "./Portrait";
 import { useTypewriter } from "./useTypewriter";
 
 interface CommanderEntranceProps {
   commander: Commander;
+  /** Your faction: the light your Walker wears. */
+  faction: FactionId;
+  /** Your Walker's hull. */
+  hull: number;
   /** What they say as they arrive (typed out). */
   line: string;
   onDone: () => void;
@@ -30,31 +36,81 @@ interface CommanderEntranceProps {
   onBack?: () => void;
 }
 
-/** Hazard stripes, for the Warlord's warning bands. */
-const STRIPES =
-  "bg-[repeating-linear-gradient(135deg,#f59e0b_0_14px,#1a2028_14px_28px)]";
+/** When the Walkers light up, and so when the talking starts. */
+const LIGHTS_MS = 1950;
+
+interface HullProps {
+  hull: number;
+  testId?: string;
+  barClass: string;
+  isRight?: boolean;
+}
+
+/** Hull as a thin bar against a full-size Walker, and the number. */
+function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
+  return (
+    <div
+      className={`mt-2 flex items-center gap-2.5 ${isRight ? "flex-row-reverse" : ""}`}
+    >
+      <span
+        data-testid={testId}
+        className={`${DISPLAY} text-2xl leading-none font-bold hp-big:text-4xl`}
+      >
+        {hull}
+        <span className="text-base font-semibold text-[#98a2b0] hp-big:text-xl">
+          {" "}
+          hull
+        </span>
+      </span>
+      <span
+        className={`flex h-[3px] w-24 bg-[#262b33] hp-big:w-44 ${isRight ? "flex-row-reverse" : ""}`}
+      >
+        {Array.from({ length: RULES.walkerHull }, (_, i) => (
+          <span
+            key={i}
+            className={`h-full flex-1 ${i < hull ? barClass : ""}`}
+          />
+        ))}
+      </span>
+    </div>
+  );
+}
 
 /**
- * Before each battle the commander slides in: portrait, rank and name,
- * title, tagline, their faction and trait, their Walker (smaller than
- * yours for the first commanders, in plain sight), and a line typed out. One
- * tap anywhere goes straight to the fight. The Warlord arrives with warning
- * stripes and a WARLORD banner. On an iPad (0.22.3) it all grows, and on its
- * side the portrait stands beside the rest.
+ * The matchup (0.26.0): two dark Walkers, a thin light between them, and
+ * both pilots running in to board. Their side is the top half (the right on
+ * its side), yours the bottom (the left). Fight works from the first frame
+ * and a tap anywhere goes straight to the battle.
  */
 export default function CommanderEntrance({
   commander,
+  faction,
+  hull,
   line,
   onDone,
   drillTitle,
   onBack,
 }: CommanderEntranceProps) {
   const isBoss = commander.isBoss;
-  const typed = useTypewriter(line);
+  const you = `you-${faction}` as const;
+  const isReady = useBoarding(commander.id, you);
+  const typed = useTypewriter(line, undefined, isReady);
+  const theirs = isBoss
+    ? { text: "text-[#ff1f5a]", bar: "bg-[#ff1f5a]" }
+    : {
+        text: factionStyle(commander.faction).text,
+        bar: factionStyle(commander.faction).stripe,
+      };
 
   useEffect(() => {
     playSound(isBoss ? "warlord" : "sting");
   }, [isBoss]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    const timer = window.setTimeout(() => playSound("stamp"), LIGHTS_MS);
+    return () => window.clearTimeout(timer);
+  }, [isReady]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -72,25 +128,55 @@ export default function CommanderEntrance({
       data-testid="hp-entrance"
       data-boss={isBoss}
       onClick={onDone}
-      className={`fixed inset-0 z-50 flex touch-manipulation flex-col items-center justify-center overflow-hidden bg-[#000000]/90 px-5 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 touch-manipulation overflow-hidden bg-black text-[#eef2f7] ${SAFE_INSETS} ${
+        isReady ? "hp-boarding" : "hp-board-wait"
+      }`}
     >
-      {isBoss && (
-        <>
-          {/* safe-area-ok: decorative warning flash and stripes, nothing touchable */}
-          <div
-            aria-hidden="true"
-            className="hp-warn pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(220,38,38,.45),transparent_65%)]"
-          />
-          <div
-            aria-hidden="true"
-            className={`hp-stripes pointer-events-none absolute inset-x-0 top-0 h-5 opacity-90 ${STRIPES}`}
-          />
-          <div
-            aria-hidden="true"
-            className={`hp-stripes pointer-events-none absolute inset-x-0 bottom-0 h-5 opacity-90 ${STRIPES}`}
-          />
-        </>
-      )}
+      {/* safe-area-ok: the pictures run to the edges; the text below pads */}
+      <div className="absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]">
+        <WalkerStage
+          who={commander.id}
+          className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
+        />
+      </div>
+      {/* safe-area-ok: pictures only */}
+      <div className="absolute inset-x-0 bottom-0 h-[56.4%] [clip-path:polygon(0_14.8%,100%_0,100%_100%,0_100%)] landscape:inset-y-0 landscape:right-[46%] landscape:left-0 landscape:h-full landscape:[clip-path:polygon(0_0,100%_0,84%_100%,0_100%)]">
+        <WalkerStage
+          who={you}
+          isMirrored
+          className="absolute top-[4%] left-[-16%] h-[86%] hp-tall:left-[3%] landscape:top-[4%] landscape:left-1/2 landscape:h-[88%] landscape:-translate-x-1/2"
+        />
+      </div>
+      {/* The light between them. */}
+      {/* safe-area-ok: decorative */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <path
+          d="M 0 52 L 100 43.7"
+          vectorEffect="non-scaling-stroke"
+          className="stroke-white stroke-[1.5] landscape:hidden"
+        />
+        <path
+          d="M 0 52 L 100 43.7"
+          vectorEffect="non-scaling-stroke"
+          className="stroke-white/15 stroke-[9] landscape:hidden"
+        />
+        <path
+          d="M 54.3 0 L 45.7 100"
+          vectorEffect="non-scaling-stroke"
+          className="stroke-white stroke-[1.5] portrait:hidden"
+        />
+        <path
+          d="M 54.3 0 L 45.7 100"
+          vectorEffect="non-scaling-stroke"
+          className="stroke-white/15 stroke-[9] portrait:hidden"
+        />
+      </svg>
+
       {onBack ? (
         <TopExit label="Back" testId="hp-entrance-back" onClick={onBack} />
       ) : (
@@ -101,122 +187,98 @@ export default function CommanderEntrance({
           onClick={onDone}
         />
       )}
-      <div className="relative flex w-full max-w-sm flex-col items-center gap-3 text-center hp-big:max-w-xl hp-big:gap-5 hp-wide:grid hp-wide:max-w-5xl hp-wide:grid-cols-[auto_minmax(0,1fr)] hp-wide:items-center hp-wide:justify-items-start hp-wide:gap-x-14 hp-wide:gap-y-5 hp-wide:text-left">
-        {drillTitle ? (
-          <p
-            data-testid="hp-drill-title"
-            className={`${DISPLAY} hp-slam rounded-[4px] border border-[#ffd400] bg-[#000000]/90 px-4 py-1 text-2xl hp-big:px-6 hp-big:py-2 hp-big:text-4xl hp-wide:col-start-2 font-black text-[#ffd400] shadow-[0_8px_24px_rgba(0,0,0,.5)]`}
-          >
-            {drillTitle}
-          </p>
-        ) : (
-          <p
-            data-testid="hp-entrance-faction"
-            className="hp-rise flex items-center gap-1.5 hp-big:origin-center hp-big:scale-125 hp-wide:col-start-2 hp-wide:origin-left"
-          >
-            <FactionBadge faction={commander.faction} isFull />
-            <span
-              className={`${DISPLAY} text-xs font-bold ${factionStyle(commander.faction).text}`}
-            >
-              {FACTIONS[commander.faction].traitName}
-            </span>
-          </p>
-        )}
-        {isBoss && (
-          <p
-            data-testid="hp-entrance-warlord"
-            className={`${DISPLAY} hp-slam -my-1 text-6xl hp-big:text-8xl hp-wide:col-start-2 font-black text-[#ff1f5a]`}
-          >
-            WARLORD
-          </p>
-        )}
+
+      <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8 landscape:flex-row-reverse landscape:items-end">
         <div
-          className={`hp-enter relative overflow-hidden rounded-[4px] ring-1 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
-            isBoss
-              ? "size-48 ring-[#ff1f5a] hp-big:size-80 hp-wide:size-[26rem]"
-              : "size-40 ring-[#ffd400] hp-big:size-72 hp-wide:size-96"
-          } hp-wide:col-start-1 hp-wide:row-span-6 hp-wide:row-start-1 hp-wide:self-center ${PORTRAIT_TILE[commander.id]}`}
+          className={`max-w-[62%] hp-big:max-w-[46%] landscape:max-w-[34%] landscape:pt-0 landscape:text-right ${onBack ? "pt-14" : ""}`}
         >
-          <Portrait id={commander.id} className={PORTRAIT_FILL} />
-        </div>
-        <div className="hp-enter relative [animation-delay:120ms] hp-wide:col-start-2">
-          {!isBoss && (
+          {drillTitle ? (
             <p
-              className={`${DISPLAY} text-sm font-bold text-[#ffd400] hp-big:text-xl`}
+              data-testid="hp-drill-title"
+              className="text-sm font-medium text-[#98a2b0] hp-big:text-lg"
             >
-              {rankOf(commander)}
+              {drillTitle}
+            </p>
+          ) : (
+            <p
+              data-testid="hp-entrance-faction"
+              className={`text-sm font-medium hp-big:text-lg ${theirs.text}`}
+            >
+              {FACTIONS[commander.faction].name}
+              <span className="text-[#98a2b0]">
+                {" "}
+                · {FACTIONS[commander.faction].traitName}
+              </span>
             </p>
           )}
-          <h2
-            id="hp-entrance-name"
-            className={`${DISPLAY} text-5xl leading-none font-black hp-big:text-8xl ${
-              isBoss ? "text-[#ff5c86]" : "text-[#eef2f7]"
-            }`}
-          >
-            {surnameOf(commander)}
-          </h2>
-          <p className="mt-1 text-sm font-semibold text-[#dfe6f2] hp-big:mt-2 hp-big:text-xl">
-            {commander.title}
-          </p>
-          {!drillTitle && (
-            <p className="mt-1 text-sm text-[#eef2f7]/70 italic hp-big:text-lg">
-              “{commander.taunt}”
+          <div className="hp-board-name">
+            {isBoss && (
+              <p
+                data-testid="hp-entrance-warlord"
+                className={`${DISPLAY} text-2xl leading-none font-bold text-[#ff1f5a] hp-big:text-4xl`}
+              >
+                Warlord
+              </p>
+            )}
+            <h2
+              id="hp-entrance-name"
+              className={`${DISPLAY} text-[2.75rem] leading-[0.88] font-bold hp-big:text-7xl`}
+            >
+              {!isBoss && (
+                <span className="block text-2xl leading-none font-semibold text-[#dfe6f2] hp-big:text-4xl">
+                  {rankOf(commander)}
+                </span>
+              )}
+              {surnameOf(commander)}
+            </h2>
+            <p className="mt-1 text-sm text-[#98a2b0] hp-big:text-lg">
+              {WALKER_NAMES[commander.id]}
             </p>
-          )}
-        </div>
-        <div className="hp-enter relative mt-1 w-full rounded-[4px] border border-[#ff5c86] bg-[#eef2f7] px-4 py-3 text-left text-[#08090c] shadow-[0_10px_30px_rgba(0,0,0,.5)] [animation-delay:220ms] hp-big:rounded-[4px] hp-big:px-6 hp-big:py-5 hp-wide:col-start-2">
-          <span
-            aria-hidden="true"
-            className="absolute -top-2 left-1/2 block size-3.5 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#ff5c86] bg-[#eef2f7] hp-wide:left-12"
-          />
+            <div className="landscape:flex landscape:justify-end">
+              <Hull
+                hull={commander.walkerHull}
+                testId="hp-entrance-hull"
+                barClass={theirs.bar}
+              />
+            </div>
+          </div>
           <p
             data-testid="hp-entrance-line"
             aria-label={line}
-            className={`${DISPLAY} min-h-[3rem] text-lg leading-snug font-bold hp-big:min-h-[4.5rem] hp-big:text-2xl`}
+            className="mt-3 min-h-[4.5rem] max-w-[10.5rem] landscape:min-h-[2.75rem] landscape:max-w-[16rem] text-[0.95rem] leading-snug font-medium hp-big:max-w-sm hp-big:text-2xl hp-wide:min-h-[4.25rem] landscape:ml-auto"
           >
             {typed.shown}
-            {!typed.isDone && (
-              <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-[#08090c]/70 align-middle" />
-            )}
           </p>
         </div>
-        <div className="hp-enter flex w-full items-center gap-3 [animation-delay:320ms] hp-big:gap-4 hp-wide:col-start-2">
-          <span
-            className={`${DISPLAY} shrink-0 text-xs font-bold text-[#ff5c86] hp-big:text-base`}
+
+        <div className={NEON_VAR[faction]}>
+          <div className="hp-board-name ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left">
+            <p
+              className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}
+            >
+              Your Walker
+            </p>
+            <p
+              className={`${DISPLAY} text-[2.75rem] leading-[0.88] font-bold hp-big:text-7xl`}
+            >
+              {YOUR_WALKER}
+            </p>
+            <div className="flex justify-end landscape:justify-start">
+              <Hull hull={hull} barClass={factionStyle(faction).stripe} />
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="hp-entrance-go"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDone();
+            }}
+            className={`${AMBER_BUTTON} ${DISPLAY} mt-5 block min-h-14 w-full text-2xl font-bold hp-big:mx-auto hp-big:min-h-16 hp-big:max-w-xl hp-big:text-3xl landscape:absolute landscape:bottom-4 landscape:left-1/2 landscape:mt-0 landscape:w-[26%] landscape:-translate-x-1/2 hp-wide:bottom-8`}
           >
-            Walker
-          </span>
-          <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-[#000000] ring-1 ring-[#5c0b20] hp-big:h-4">
-            {/* One segment per hull point, against a full-size Walker, so
-                a smaller one shows as plainly shorter. */}
-            {Array.from({ length: RULES.walkerHull }, (_, i) => (
-              <span
-                key={i}
-                className={`block h-full flex-1 ${
-                  i < commander.walkerHull ? "bg-[#ff1f5a]" : "bg-transparent"
-                }`}
-              />
-            ))}
-          </span>
-          <span
-            data-testid="hp-entrance-hull"
-            className={`${DISPLAY} shrink-0 text-lg leading-none font-bold text-[#eef2f7] hp-big:text-2xl`}
-          >
-            {commander.walkerHull}
-            <span className="text-xs opacity-60 hp-big:text-base"> hull</span>
-          </span>
+            Fight
+          </button>
         </div>
-        <button
-          type="button"
-          data-testid="hp-entrance-go"
-          onClick={(event) => {
-            event.stopPropagation();
-            onDone();
-          }}
-          className={`${AMBER_BUTTON} ${DISPLAY} hp-enter mt-2 min-h-14 w-full text-xl font-bold [animation-delay:400ms] hp-big:min-h-16 hp-big:text-2xl hp-wide:col-start-2`}
-        >
-          Fight!
-        </button>
       </div>
     </div>
   );
