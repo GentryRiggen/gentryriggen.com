@@ -4,12 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { isRamMode } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
-import {
-  SHIP_IDS,
-  defaultWreckOf,
-  getShip,
-  specFor,
-} from "@/lib/shipwreck/ships";
+import { defaultWreckOf, getShip, specFor } from "@/lib/shipwreck/ships";
 import { isGiant, SAILING_TODAY } from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
 import {

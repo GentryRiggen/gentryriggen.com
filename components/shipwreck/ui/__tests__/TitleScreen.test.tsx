@@ -5,7 +5,6 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { CARPATHIA_FUNNEL_PAINT } from "@/lib/shipwreck/ships/carpathia";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import Icon from "../Icon";
