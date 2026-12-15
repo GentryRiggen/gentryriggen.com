@@ -183,6 +183,8 @@ interface BattleProps {
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
   onAgain?: () => void;
+  /** That button fights the commander again (Practice): win or lose. */
+  isRematch?: boolean;
   /** Their poker face may slip (0.27.0; never in a drill). */
   hasTells?: boolean;
   /** What they remember of your last battle (0.27.0). */
@@ -605,6 +607,7 @@ export default function Battle({
   ownStage,
   marks = 0,
   onAgain,
+  isRematch = false,
   hasTells = false,
   rival,
   onBlow,
@@ -2278,6 +2281,7 @@ export default function Battle({
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
           bestChain={bestChain}
+          onAgain={isRematch ? onAgain : undefined}
         />
       )}
       {battle.winner && showEnd && !isBlast && (
@@ -2292,6 +2296,7 @@ export default function Battle({
           hits={biggestHits(hits)}
           bestChain={bestChain}
           onAgain={onAgain}
+          againLabel={isRematch ? "Rematch" : "Again"}
         />
       )}
     </div>

@@ -273,14 +273,9 @@ describe("Hardpoint battles", () => {
   });
 });
 
-/**
- * Title → Play → (the rank screen's Fight, once there is a deck to
- * choose) → past the entrance.
- */
+/** Title → Play → past the matchup (0.32.0: no screen between them). */
 function fightRanked() {
   fireEvent.click(screen.getByTestId("hp-play"));
-  const fight = screen.queryByTestId("hp-rank-fight");
-  if (fight) fireEvent.click(fight);
   fireEvent.click(screen.getByTestId("hp-entrance"));
 }
 
@@ -288,8 +283,8 @@ describe("Hardpoint ranked", () => {
   it("a new player is a Recruit facing Brix; a win earns a star", () => {
     seenGuide();
     render(<Hardpoint />);
-    expect(screen.getByTestId("hp-play")).toHaveTextContent("Recruit");
-    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-rank-open")).toHaveTextContent("Recruit");
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank-name")).toHaveTextContent("Recruit");
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent(
       "Sergeant Brix"
@@ -323,8 +318,13 @@ describe("Hardpoint ranked", () => {
     });
     // Ranked as the Rattlers: no other ladder moved.
     expect(stored().career.ladders.brass.record).toEqual({ won: 0, lost: 0 });
-    // Next battle does what Play does: with decks open, the rank screen.
+    // Next battle does what Play does: straight to the next matchup.
     fireEvent.click(screen.getByTestId("hp-path-next"));
+    expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
+    // Back leaves it unfought, nothing counted.
+    fireEvent.click(screen.getByTestId("hp-entrance-back"));
+    expect(stored().match).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
     expect(screen.getByTestId("hp-stars")).toHaveAttribute("data-filled", "1");
     expect(screen.getByTestId("hp-rank-streak")).toHaveTextContent(
@@ -352,6 +352,8 @@ describe("Hardpoint ranked", () => {
     expect(screen.getByTestId("hp-path-title")).toHaveTextContent("Promoted!");
     expect(screen.getByTestId("hp-path")).toHaveAttribute("data-at", "rank-3");
     fireEvent.click(screen.getByTestId("hp-path-next"));
+    fireEvent.click(screen.getByTestId("hp-entrance-back"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank-foe")).toHaveTextContent("Major Rook");
     expect(screen.getByTestId("hp-rank-foe-faction")).toHaveTextContent(
       "Brass Legion"
@@ -602,6 +604,8 @@ describe("a ladder per faction (0.15.0)", () => {
     );
     fireEvent.click(screen.getByTestId("hp-unlock-done"));
     fireEvent.click(screen.getByTestId("hp-path-next"));
+    fireEvent.click(screen.getByTestId("hp-entrance-back"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(stored().career).toMatchObject({
       unlocked: ["rattlers", "brass"],
       workshop: [],
@@ -906,7 +910,7 @@ describe("the Proving Grounds (0.16.0)", () => {
     trainee("overwatch");
     render(<Hardpoint />);
     act(() => hooks().skipDrills());
-    expect(screen.getByTestId("hp-play")).toHaveTextContent("Recruit");
+    expect(screen.getByTestId("hp-rank-open")).toHaveTextContent("Recruit");
     expect(stored().drills.skipped).toBe(true);
   });
 });
@@ -961,7 +965,7 @@ describe("seasons and prestige (0.21.0)", () => {
     expect(screen.getByTestId("hp-title-season")).toHaveTextContent(
       "Season 1 · 41 days left"
     );
-    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank-season")).toHaveTextContent("Season 1");
     fireEvent.click(screen.getByTestId("hp-rank-season"));
     expect(screen.getByTestId("hp-hall-empty")).toBeInTheDocument();
@@ -997,7 +1001,7 @@ describe("seasons and prestige (0.21.0)", () => {
     expect(screen.queryByTestId("hp-season-end")).toBeNull();
     expect(stored().seasons.seen).toBe(1);
     // The mark rides on the faction badge and in the Hall.
-    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank-card")).toContainElement(
       screen.getByTestId("hp-prestige-mark")
     );
@@ -1011,7 +1015,7 @@ describe("seasons and prestige (0.21.0)", () => {
   it("a leader greets a marked commander as a peer, and the Walker wears it", () => {
     // Major: leaders come in person. The bag puts the Rattlers first.
     rattler(6, 2);
-    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     fireEvent.click(screen.getByTestId("hp-rank-fight"));
     const line = screen
       .getByTestId("hp-entrance-line")
@@ -1030,7 +1034,7 @@ describe("seasons and prestige (0.21.0)", () => {
 
   it("buys a prestige Colour with a mark and Scrap, and wears it", () => {
     rattler(6, 1, 250);
-    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     fireEvent.click(screen.getByTestId("hp-rank-tree"));
     // Mark II's paint stays locked.
     expect(
@@ -1125,12 +1129,12 @@ describe("a simpler start (0.24.0)", () => {
     expect(screen.queryByTestId("hp-howto")).toBeNull();
   });
 
-  it("with no deck to choose, Play starts the next ranked battle", () => {
+  it("Play starts the next ranked battle", () => {
     climber(1);
     render(<Hardpoint />);
-    expect(screen.getByTestId("hp-play")).toHaveTextContent("Private");
-    // One faction: no faction name on Play.
-    expect(screen.getByTestId("hp-play")).not.toHaveTextContent("Brass");
+    expect(screen.getByTestId("hp-rank-open")).toHaveTextContent("Private");
+    // One faction: no faction name by your rank.
+    expect(screen.getByTestId("hp-rank-open")).not.toHaveTextContent("Brass");
     fireEvent.click(screen.getByTestId("hp-play"));
     expect(screen.queryByTestId("hp-rank")).toBeNull();
     expect(screen.getByTestId("hp-entrance")).toBeInTheDocument();
@@ -1143,10 +1147,10 @@ describe("a simpler start (0.24.0)", () => {
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
   });
 
-  it("once there is a deck to choose, Play opens the rank screen", () => {
+  it("your rank opens the rank screen, where a deck is chosen", () => {
     climber(2);
     render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-play"));
+    fireEvent.click(screen.getByTestId("hp-rank-open"));
     expect(screen.getByTestId("hp-rank")).toBeInTheDocument();
     expect(screen.getByTestId("hp-setup-deck-brass")).toBeInTheDocument();
     expect(stored().match).toBeNull();

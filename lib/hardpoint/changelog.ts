@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.32.0",
+    date: "2026-12-14",
+    title: "Straight to the fight",
+    highlights: [
+      "Play takes you straight to your next ranked matchup. No menu in between",
+      "Tap your rank on the title to see the ladder, who's next and which deck you bring",
+      "Lose a battle and the commander who beat you fills the screen, grinning",
+      "Rematch: in Practice, fight the same commander again with one tap, win or lose",
+      "Changed your mind? Back on the matchup leaves without it counting",
+    ],
+  },
+  {
     version: "0.31.0",
     date: "2026-12-14",
     title: "The battlefield",
