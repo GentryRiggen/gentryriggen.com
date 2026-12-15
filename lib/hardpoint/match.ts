@@ -21,6 +21,7 @@ import {
   type CommanderId,
   commanderById,
 } from "./commander/commanders";
+import type { Blow } from "./commander/rivals";
 import type { DeckRef } from "./deck/choices";
 import { fitDeck } from "./deck/tiers";
 
@@ -60,6 +61,8 @@ export interface Match {
   /** Both decks as they were when the battle began. */
   decks: Record<Side, CardId[]>;
   battle: BattleState;
+  /** What ended it (0.27.0), once it is over: the commander remembers. */
+  blow?: Blow;
 }
 
 /** Wins and losses, for a commander or a deck. */

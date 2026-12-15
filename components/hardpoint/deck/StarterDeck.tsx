@@ -42,47 +42,45 @@ export default function StarterDeck({
     >
       <div className="flex h-fit w-full max-w-md flex-col gap-3 sm:max-w-2xl hp-big:my-auto hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title={preset.name} onBack={onBack} />
-        <div
-          className={`overflow-hidden rounded-[4px] border bg-[#000000]/85 ${tone.border}`}
-        >
-          <p
-            className={`${DISPLAY} flex items-center gap-2 px-3 py-1.5 text-sm font-bold hp-big:px-5 hp-big:py-2.5 hp-big:text-lg ${tone.header} ${tone.text}`}
-          >
-            <FactionEmblem faction={faction} className="size-4 hp-big:size-6" />
-            {info.name} starter
-            <span className="ml-auto text-xs normal-case opacity-80 hp-big:text-base">
-              {preset.cards.length}/{DECK_RULES.size} cards
-            </span>
-          </p>
-          <div
-            data-testid="hp-starter-lock"
-            data-locked={!hasWorkshop}
-            className="flex items-start gap-3 px-3 py-2.5 hp-big:gap-4 hp-big:px-5 hp-big:py-4"
-          >
-            <span
-              className={`flex size-10 shrink-0 items-center justify-center rounded-[4px] border bg-[#08090c] hp-big:size-14 ${tone.border} ${tone.text}`}
+        <div className="flex items-start gap-4 border-b border-[#262b33] pb-4 hp-big:gap-6 hp-big:pb-6">
+          <FactionEmblem
+            faction={faction}
+            weight={0.8}
+            className="size-12 hp-big:size-20"
+          />
+          <div className="min-w-0 flex-1">
+            <p
+              className={`${DISPLAY} flex items-baseline justify-between gap-2 text-2xl leading-none font-bold text-white hp-big:text-4xl`}
             >
-              <LockIcon className="size-5 hp-big:size-7" />
-            </span>
-            {hasWorkshop ? (
-              <p className="text-sm leading-snug text-[#eef2f7]/85 hp-big:text-lg">
-                <span className={`${DISPLAY} font-bold ${tone.text}`}>
-                  The starter stays as it is.
-                </span>{" "}
-                Build your own {info.short} decks under Your decks.
-              </p>
-            ) : (
-              <p className="text-sm leading-snug text-[#eef2f7]/85 hp-big:text-lg">
-                <span
-                  className={`${DISPLAY} block text-base font-bold hp-big:text-2xl ${tone.text}`}
-                >
-                  Buy the Workshop
-                </span>
-                This deck is locked. The {info.short} Workshop costs{" "}
-                {WORKSHOP_COST} Scrap in its faction tree, and opens your own{" "}
-                {info.short} decks. Ranked battles pay Scrap.
-              </p>
-            )}
+              {info.name} starter
+              <span
+                className={`shrink-0 text-[0.8em] font-semibold ${tone.text}`}
+              >
+                {preset.cards.length}/{DECK_RULES.size} cards
+              </span>
+            </p>
+            <div
+              data-testid="hp-starter-lock"
+              data-locked={!hasWorkshop}
+              className="mt-2 flex items-start gap-2 text-sm leading-snug text-[#98a2b0] hp-big:mt-3 hp-big:gap-3 hp-big:text-lg"
+            >
+              <LockIcon className="mt-0.5 size-3.5 hp-big:mt-1 hp-big:size-5" />
+              {hasWorkshop ? (
+                <p>
+                  <span className="text-white">
+                    The starter stays as it is.
+                  </span>{" "}
+                  Build your own {info.short} decks under Your decks.
+                </p>
+              ) : (
+                <p>
+                  <span className="text-white">Buy the Workshop.</span> This
+                  deck is locked. The {info.short} Workshop costs{" "}
+                  {WORKSHOP_COST} Scrap in its faction tree, and opens your own{" "}
+                  {info.short} decks. Ranked battles pay Scrap.
+                </p>
+              )}
+            </div>
           </div>
         </div>
         <ul
@@ -104,7 +102,7 @@ export default function StarterDeck({
                 </span>
               </span>
               <span
-                className={`${DISPLAY} rounded-[4px] bg-[#262b33] px-2 text-sm leading-snug font-black text-[#eef2f7] hp-big:px-3 hp-big:text-lg`}
+                className={`${DISPLAY} text-lg leading-none font-semibold text-[#98a2b0] hp-big:text-2xl`}
                 aria-label={`${cardDef(id).name}, ${counts.get(id) ?? 0} in deck`}
               >
                 ×{counts.get(id) ?? 0}

@@ -5,7 +5,7 @@ import type { PrestigeId } from "@/lib/hardpoint/seasons/prestige";
 import type { ColourId } from "@/lib/hardpoint/tree/catalog";
 
 /**
- * Every rendered picture's address (0.26.0). They are made by
+ * Every rendered picture's address (0.28.0). They are made by
  * scripts/hardpoint-art and cached by URL, so changed art needs a new
  * folder number here and there.
  */

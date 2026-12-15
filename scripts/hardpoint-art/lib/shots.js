@@ -264,6 +264,39 @@ window.SHOTS = {
     return done(st);
   },
 
+  /** Your Walker's head and shoulders, for the home-screen icon. */
+  icon() {
+    const [neon, rim] = LIGHT.brass;
+    const st = makeStage({
+      w: 512,
+      h: 512,
+      dpr: 2,
+      fov: 13.5,
+      cam: [0, 9.6, 30],
+      look: [0, 10.4, 0],
+      bg: 0x050402,
+      fog: 0,
+      bloom: [0.36, 0.5, 1],
+      exposure: 1.5,
+    });
+    const a = kit.buildYours(
+      neon,
+      st.makeEnv(
+        [
+          ...studio(rim, { front: 2, side: 6, rim: 24 }),
+          ["#e8eeff", 3, 6, 10, -11, 8, 10],
+        ],
+        0x161a22
+      )
+    );
+    a.rotation.y = 0.22;
+    st.s.add(a);
+    st.smoke(rim, 0.16, 0, 11, -10, 22, 20);
+    st.spot("#f2f5ff", 560, [-12, 22, 24], [0, 9, 0], 0.5, true);
+    st.spot(rim, 30, [12, 16, -14], [0, 10, 0], 0.6);
+    return done(st);
+  },
+
   /** One side of the matchup: the Walker, empty or lit. */
   stage({ who, isLit }) {
     const yours = who.startsWith("you-") ? who.slice(4) : null;

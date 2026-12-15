@@ -300,7 +300,9 @@ describe("a new player's decks (0.15.0)", () => {
     expect(screen.getByTestId("hp-deck-caps")).toHaveTextContent(
       "Clearance 1Tier 2 3/3Tier 3 0/0"
     );
-    expect(screen.getByTestId("hp-pool-tier-lancer")).toHaveTextContent("T2");
+    expect(screen.getByTestId("hp-pool-tier-lancer")).toHaveTextContent(
+      "Tier 2"
+    );
     expect(screen.queryByTestId("hp-pool-tier-scout")).toBeNull();
     fireEvent.click(screen.getByTestId("hp-pool-brawler"));
     expect(screen.getByTestId("hp-deck-count")).toHaveTextContent("14/15");

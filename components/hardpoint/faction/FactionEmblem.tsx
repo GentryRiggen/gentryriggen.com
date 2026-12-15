@@ -4,109 +4,64 @@ import { factionStyle } from "./factionStyle";
 interface FactionEmblemProps {
   faction: CardFaction;
   className?: string;
+  /** Line weight, in sixteenths of the emblem: finer when it is big. */
+  weight?: number;
 }
 
+/** Each emblem as bare lines (0.28.0): light draws it, nothing is filled. */
+const LINES: Readonly<Record<CardFaction, readonly string[]>> = {
+  // A crenellated shield with a chevron.
+  brass: [
+    "M2.5 2.2h2.4v1.9h2V2.2h2.2v1.9h2V2.2h2.4v5.9c0 3.3-2.4 5.2-5.5 6.4-3.1-1.2-5.5-3.1-5.5-6.4z",
+    "M5 10.1 8 7.5l3 2.6",
+  ],
+  // A bolt.
+  rattlers: ["M9.7 1.4 3.3 9.2h4.1L6.3 14.6l6.4-7.8H8.6z"],
+  // A closing eye.
+  quiet: [
+    "M1.4 8C3.4 5 5.6 3.6 8 3.6S12.6 5 14.6 8c-2 3-4.2 4.4-6.6 4.4S3.4 11 1.4 8z",
+    "M5 8h6",
+  ],
+  // A signal going up from a mast, in a badge.
+  overwatch: [
+    "M8 1.4 14 3.7v4.7c0 3.3-2.6 5.2-6 6.3-3.4-1.1-6-3-6-6.3V3.7z",
+    "M8 9.6v2",
+    "M6.3 8.1a2.4 2.4 0 0 1 3.4 0",
+    "M4.7 6.2a4.7 4.7 0 0 1 6.6 0",
+  ],
+  // A hex nut.
+  neutral: [
+    "M8 1.5 13.6 4.75v6.5L8 14.5l-5.6-3.25v-6.5z",
+    "M10.3 8a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0z",
+  ],
+};
+
 /**
- * A faction's small emblem in its colours (a placeholder the art pass
- * redraws): Brass a crenellated shield, the Rattlers a bolt, the Quiet a
- * closing eye, Overwatch a radar dish in a badge (0.19.1, like its
- * crest), Neutral a plain hex nut.
+ * A faction's emblem, drawn in thin lines of its neon: Brass a crenellated
+ * shield, the Rattlers a bolt, the Quiet a closing eye, Overwatch a
+ * signal over a mast in a badge, Neutral a hex nut. The same drawing is the small mark
+ * beside a name and the big one on a card's back.
  */
 export default function FactionEmblem({
   faction,
   className = "size-3.5",
+  weight = 1.4,
 }: FactionEmblemProps) {
-  const { text, accent } = factionStyle(faction);
   return (
     <svg
       viewBox="0 0 16 16"
       aria-hidden="true"
       data-testid={`hp-emblem-${faction}`}
-      className={`shrink-0 ${text} ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={weight}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={`shrink-0 ${factionStyle(faction).text} ${className}`}
     >
-      {faction === "brass" && (
-        <>
-          <path
-            d="M2 2h3v2h2V2h2v2h2V2h3v6c0 3.5-2.6 5.6-6 7-3.4-1.4-6-3.5-6-7z"
-            fill="currentColor"
-          />
-          <path d="M8 6.5v6" stroke="#2a0f14" strokeWidth={1.6} />
-          <circle
-            cx={8}
-            cy={8}
-            r={1.4}
-            className={accent}
-            fill="currentColor"
-          />
-        </>
-      )}
-      {faction === "rattlers" && (
-        <>
-          <path d="M9.5 1 3 9h4l-1 6 7-8.5H9z" fill="currentColor" />
-          <path
-            d="M9.5 1 3 9h4"
-            fill="none"
-            className={accent}
-            stroke="currentColor"
-            strokeWidth={0.8}
-          />
-        </>
-      )}
-      {faction === "quiet" && (
-        <>
-          <path
-            d="M1 8c2-3.2 4.4-4.8 7-4.8S13 4.8 15 8c-2 1.6-4.4 2.4-7 2.4S3 9.6 1 8z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.4}
-          />
-          <path
-            d="M3 8.6c1.6 1 3.2 1.4 5 1.4s3.4-.4 5-1.4"
-            fill="currentColor"
-          />
-          <circle
-            cx={8}
-            cy={7.6}
-            r={1.2}
-            className={accent}
-            fill="currentColor"
-          />
-        </>
-      )}
-      {faction === "overwatch" && (
-        <>
-          <path
-            d="M8 1 14.5 3.5v5c0 3.6-2.8 5.6-6.5 6.9C4.3 14.1 1.5 12.1 1.5 8.5v-5z"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.3}
-            strokeLinejoin="round"
-          />
-          <path d="M4 6.2Q4.8 11 10.4 10.2z" fill="currentColor" />
-          <path
-            d="M7 8.6 9.6 6"
-            stroke="currentColor"
-            strokeWidth={0.9}
-            strokeLinecap="round"
-          />
-          <circle
-            cx={9.9}
-            cy={5.7}
-            r={1.2}
-            className={accent}
-            fill="currentColor"
-          />
-        </>
-      )}
-      {faction === "neutral" && (
-        <>
-          <path
-            d="M8 1.5 13.6 4.75v6.5L8 14.5 2.4 11.25v-6.5z"
-            fill="currentColor"
-          />
-          <circle cx={8} cy={8} r={2.2} fill="#08090c" />
-        </>
-      )}
+      {LINES[faction].map((d) => (
+        <path key={d} d={d} />
+      ))}
     </svg>
   );
 }

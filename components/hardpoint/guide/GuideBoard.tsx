@@ -51,21 +51,21 @@ interface GuideBoardProps {
 }
 
 /** Row heights in px, so the arrows can find each row's middle. */
-const HEIGHT = { cards: 76, walker: 64, line: 10 } as const;
+const HEIGHT = { cards: 88, walker: 44, line: 10 } as const;
 const GAP = 6;
 
 const GLOW: Record<GuideGlow, string> = {
   target: "hp-target",
   ready: "hp-ready",
-  selected: "z-10 -translate-y-1 scale-[1.04] shadow-[0_0_0_3px_#dfe6f2]",
-  dim: "opacity-35",
-  shooter: "shadow-[0_0_0_3px_#ff1f5a,0_0_18px_rgba(239,68,68,.7)]",
+  selected: "hp-picked z-10",
+  dim: "opacity-30",
+  shooter: "shadow-[0_0_0_2px_#ff1f5a,0_0_18px_#ff1f5a]",
 };
 
 const ARROW_TONE = {
-  player: { glow: "stroke-[#ffd400]/50", core: "stroke-[#fff7d6]" },
-  enemy: { glow: "stroke-[#ff1f5a]/50", core: "stroke-[#fecaca]" },
-  gun: { glow: "stroke-transparent", core: "stroke-[#dfe6f2]" },
+  player: "stroke-[var(--hp-neon,#ffd400)]",
+  enemy: "stroke-[#ff1f5a]",
+  gun: "stroke-transparent",
 } as const;
 
 function rowCentres(rows: readonly GuideRow[]): number[] {
@@ -96,13 +96,7 @@ function Cell({ cell, side }: CellProps) {
   return (
     <div className={`relative min-w-0 flex-1 rounded-[4px] ${glow}`}>
       {cell === null ? (
-        <span
-          className={`block h-full w-full rounded-[4px] border border-dashed ${
-            side === "enemy"
-              ? "border-[#5c0b20]/50 bg-[#1a0f12]/40"
-              : "border-[#5c4d00]/60 bg-[#08090c]/30"
-          }`}
-        />
+        <span className="block h-full w-full rounded-[4px] border border-white/[.13]" />
       ) : "cost" in cell ? (
         <CardBack cost={cell.cost} faction="quiet" />
       ) : (
@@ -130,20 +124,20 @@ export default function GuideBoard({ rows, arrows = [] }: GuideBoardProps) {
       {rows.map((row, i) => {
         if (row.kind === "line") {
           return (
-            <div
-              key={i}
-              className="h-2.5 shrink-0 rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80"
-            />
+            <div key={i} className="flex h-2.5 shrink-0 items-center">
+              <span className="block h-px w-full bg-white shadow-[0_0_12px_1px_rgba(255,255,255,.45)]" />
+            </div>
           );
         }
         if (row.kind === "walker") {
           return (
-            <div key={i} className="flex h-16">
+            <div key={i} className="flex h-11">
               <WalkerBar
                 label={row.label}
                 hull={row.hull}
                 max={row.max}
                 isEnemy={row.side === "enemy"}
+                faction={row.side === "enemy" ? "quiet" : null}
                 isTarget={!!row.isTarget}
                 gun={row.gun}
                 preview={row.preview ?? null}
@@ -156,7 +150,7 @@ export default function GuideBoard({ rows, arrows = [] }: GuideBoardProps) {
           );
         }
         return (
-          <div key={i} className="flex h-[76px] gap-1.5">
+          <div key={i} className="flex h-[88px] gap-1.5">
             {row.cells.map((cell, lane) => (
               <Cell key={lane} cell={cell} side={row.side} />
             ))}
@@ -171,11 +165,11 @@ export default function GuideBoard({ rows, arrows = [] }: GuideBoardProps) {
               viewBox="0 0 10 10"
               refX={5}
               refY={5}
-              markerWidth={4}
-              markerHeight={4}
+              markerWidth={5}
+              markerHeight={5}
               orient="auto-start-reverse"
             >
-              <path d="M0 0 L10 5 L0 10 Z" className="fill-[#eef2f7]" />
+              <path d="M0 0 L10 5 L0 10 Z" className="fill-white" />
             </marker>
           </defs>
           {arrows.map((a, i) => {
@@ -196,27 +190,27 @@ export default function GuideBoard({ rows, arrows = [] }: GuideBoardProps) {
                   y1={y1}
                   x2={`${x2}%`}
                   y2={y2}
-                  strokeWidth={7}
+                  strokeWidth={6}
                   strokeLinecap="round"
-                  className={tone.glow}
+                  className={`opacity-60 ${tone}`}
                 />
                 <line
                   x1={`${x1}%`}
                   y1={y1}
                   x2={`${x2}%`}
                   y2={y2}
-                  strokeWidth={isGun ? 2.5 : 3}
+                  strokeWidth={2}
                   strokeLinecap="round"
                   strokeDasharray={isGun ? "5 6" : undefined}
                   markerEnd={`url(#${markerId})`}
-                  className={tone.core}
+                  className="stroke-white"
                 />
                 {a.label && (
                   <text
                     x={`${(x1 + x2) / 2}%`}
                     y={(y1 + y2) / 2 - 6}
                     textAnchor="middle"
-                    className={`${DISPLAY} fill-[#e0f2fe] stroke-[#000000] text-[12px] font-bold [paint-order:stroke] [stroke-width:4px]`}
+                    className={`${DISPLAY} fill-white stroke-black text-[17px] font-semibold [paint-order:stroke] [stroke-width:5px]`}
                   >
                     {a.label}
                   </text>

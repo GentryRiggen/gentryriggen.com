@@ -1,8 +1,7 @@
 import { ORDERS, isArsenal } from "@/lib/hardpoint/battle/cards";
 import type { CardFaction, OrderId, Side } from "@/lib/hardpoint/battle/types";
-import { CostGem } from "../faction/CardParts";
-import { DISPLAY } from "../styles";
-import CardFrame, { ArtWindow, Nameplate } from "./CardFrame";
+import { Cost, Tag } from "../faction/CardParts";
+import CardFrame from "./CardFrame";
 import type { CardSize } from "./MechCard";
 import OrderArt from "./OrderArt";
 
@@ -10,20 +9,17 @@ interface OrderCardProps {
   order: OrderId;
   /** Played by the enemy. */
   isEnemy?: boolean;
-  /** Whose card the outer ring says it is (null: no ring). */
+  /** Whose card it is (null: no one's yet). */
   owner?: Side | null;
   size?: CardSize;
-  /** The faction whose frame it wears (the card's own by default). */
+  /** The faction whose neon it wears (the card's own by default). */
   faction?: CardFaction;
   className?: string;
 }
 
-/** ORDER, in sky blue: an order never reads as a mech. */
-const TAG = `${DISPLAY} rounded-[3px] bg-[#dfe6f2] font-bold text-[#000000]`;
-
 /**
- * An order's card face in its faction's frame: an ORDER tag where a mech
- * has its pattern, the icon in the window and no attack or hull.
+ * An order's card face: an Order tag and what it does where a mech has its
+ * numbers, so one never reads as the other.
  */
 export default function OrderCard({
   order,
@@ -35,65 +31,32 @@ export default function OrderCard({
 }: OrderCardProps) {
   const def = ORDERS[order];
   const look = faction ?? def.faction;
-  const isHand = size === "hand";
-  const isLarge = size === "large";
-  /** One of the Arsenal's unique cards: foil and a mark (0.22.0). */
-  const isUnique = isArsenal(order);
   return (
     <CardFrame
       faction={look}
       owner={owner === undefined ? (isEnemy ? "enemy" : "player") : owner}
       size={size}
-      isArsenal={isUnique}
+      isArsenal={isArsenal(order)}
       className={className}
       testId={`hp-order-card-${order}`}
-      header={
-        <>
-          <CostGem cost={def.cost} faction={look} size={size} />
-          {!isHand && !isLarge && (
-            <span
-              className={`${DISPLAY} min-w-0 flex-1 truncate text-center text-[11px] leading-tight font-bold tracking-tight`}
-            >
-              {def.name}
-            </span>
-          )}
-          <span
-            data-testid="hp-order-tag"
-            className={`${TAG} shrink-0 px-1 leading-tight ${
-              isHand
-                ? "text-[7px]"
-                : isLarge
-                  ? "text-[10px] sm:text-[11px]"
-                  : "text-[9px]"
-            }`}
-          >
-            ORDER
-          </span>
-        </>
-      }
-      footer={
-        isHand ? (
-          <Nameplate faction={look} name={def.name} />
-        ) : isLarge ? (
-          <>
-            <Nameplate faction={look} name={def.name} size="large" />
-            <p className="relative z-[1] shrink-0 px-1.5 py-1 text-center text-xs leading-tight text-[#eef2f7]/85 sm:text-sm">
-              {def.blurb}
-            </p>
-          </>
-        ) : (
-          <p className="relative z-[1] shrink-0 border-t border-black/40 px-1.5 py-1 text-center text-[11px] leading-tight text-[#eef2f7]/85">
-            {def.blurb}
-          </p>
-        )
+      name={def.name}
+      corner={<Cost cost={def.cost} faction={look} size={size} />}
+      art={
+        <OrderArt order={order} className="absolute inset-0 h-full w-full" />
       }
     >
-      <ArtWindow faction={look} size={size} isArsenal={isUnique}>
-        <OrderArt
-          order={order}
-          className={`relative mx-auto h-full ${isHand ? "w-[84%]" : "w-[68%] py-1"}`}
-        />
-      </ArtWindow>
+      <span className="flex flex-col items-start gap-1">
+        <Tag size={size} testId="hp-order-tag" tone="bg-[#eef2f7] text-black">
+          Order
+        </Tag>
+        {size !== "hand" && (
+          <span
+            className={`leading-tight text-[#eef2f7] ${size === "large" ? "text-xs sm:text-[13px]" : "text-[11px]"}`}
+          >
+            {def.blurb}
+          </span>
+        )}
+      </span>
     </CardFrame>
   );
 }

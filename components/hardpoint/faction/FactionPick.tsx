@@ -34,7 +34,7 @@ function ownCards(faction: FactionId): readonly CardId[] {
 
 /** A tall, narrow cut that keeps the mask in the middle. */
 const PORTRAIT_FACE =
-  "absolute inset-x-0 top-0 h-[92%] w-full object-cover object-center";
+  "pointer-events-none absolute inset-x-0 top-0 h-[92%] w-full object-cover object-center";
 
 interface PitchProps {
   faction: FactionId;
@@ -149,7 +149,7 @@ export default function FactionPick({ onPick }: FactionPickProps) {
                   className={PORTRAIT_FACE}
                 />
                 <span
-                  className={`absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,#000_35%,transparent)] pt-10 pb-2.5 text-center ${DISPLAY} text-lg leading-none font-semibold whitespace-nowrap min-[700px]:text-2xl ${tone.text}`}
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,#000_35%,transparent)] pt-10 pb-2.5 text-center ${DISPLAY} text-lg leading-none font-semibold whitespace-nowrap min-[700px]:text-2xl ${tone.text}`}
                 >
                   {FACTIONS[f].short}
                 </span>

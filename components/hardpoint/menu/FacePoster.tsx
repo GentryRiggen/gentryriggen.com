@@ -26,7 +26,7 @@ export default function FacePoster({
     >
       <span
         key={expression}
-        className={`absolute inset-x-0 top-0 bottom-1 block hp-tall:-top-[14%] landscape:bottom-0 ${motion}`}
+        className={`pointer-events-none absolute inset-x-0 top-0 bottom-1 block hp-tall:-top-[14%] landscape:bottom-0 ${motion}`}
       >
         <Portrait
           id={who}
@@ -34,7 +34,7 @@ export default function FacePoster({
           className={`h-full w-full ${expression === "defeated" ? "brightness-[1.8]" : ""}`}
         />
       </span>
-      <span className="absolute inset-x-0 top-0 -bottom-px bg-[linear-gradient(to_top,#000_3%,rgba(0,0,0,.35)_32%,transparent_52%)] landscape:bg-[linear-gradient(to_right,#000,transparent_45%)]" />
+      <span className="pointer-events-none absolute inset-x-0 top-0 -bottom-px bg-[linear-gradient(to_top,#000_3%,rgba(0,0,0,.35)_32%,transparent_52%)] landscape:bg-[linear-gradient(to_right,#000,transparent_45%)]" />
     </div>
   );
 }

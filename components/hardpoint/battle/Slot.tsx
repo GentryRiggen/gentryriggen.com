@@ -38,6 +38,10 @@ interface SlotProps {
   faction?: FactionId | null;
   fx: Fx[];
   onTap: () => void;
+  /** A dragged card or shot is over it, and may land. */
+  isHovered?: boolean;
+  /** Starts a drag from it (one of yours that can act). */
+  onPress?: (event: React.PointerEvent) => void;
   placeRef: (el: HTMLElement | null) => void;
 }
 
@@ -75,14 +79,14 @@ export default function Slot({
   faction = null,
   fx,
   onTap,
+  isHovered = false,
+  onPress,
   placeRef,
 }: SlotProps) {
   const isEnemy = side === "enemy";
-  const isHit = fx.some((f) => f.kind === "hit");
   const isRevealing = fx.some((f) => f.kind === "reveal");
   /** Fade turned it face-down: the same flip, the other way. */
   const isFading = fx.some((f) => f.kind === "fade");
-  const isDeploying = fx.some((f) => f.kind === "deploy");
   const isFiring = fx.some((f) => f.kind === "fire");
   const arrived = fx.find((f) => f.kind === "move");
   const slide = arrived?.kind === "move" ? SLIDE[arrived.from] : "";
@@ -92,13 +96,14 @@ export default function Slot({
       type="button"
       data-testid={`hp-slot-${side}-${slot}`}
       aria-label={describe(side, slot, mech)}
+      onPointerDown={onPress}
       onClick={(event) => {
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 touch-manipulation rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
-        isDimmed ? "opacity-35" : ""
-      } ${isSelected ? "z-10 -translate-y-1 scale-[1.04]" : ""} ${
+      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+        isDimmed ? "opacity-30" : ""
+      } ${isSelected ? "hp-picked z-10" : ""} ${
         isTarget
           ? isRinged
             ? "hp-target"
@@ -108,25 +113,27 @@ export default function Slot({
             : isFiring && isEnemy
               ? "hp-shooter"
               : ""
-      } ${isHit ? "hp-shake" : ""} ${isFiring ? "z-10 motion-safe:scale-[1.06]" : ""}`}
+      } ${isFiring || fx.length > 0 ? "z-10" : ""} ${isHovered ? "z-10 motion-safe:scale-[1.06] brightness-125" : ""}`}
     >
       {!mech && isMoveTarget ? (
-        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-[4px] border border-dashed border-[#dfe6f2] bg-[#0b2130]/60 text-[#dfe6f2]">
-          <BootIcon className="size-5" />
-          <span className={`${DISPLAY} text-xs font-bold`}>Move</span>
+        <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[4px] border border-white/60 text-white">
+          <BootIcon className="size-4 sm:size-5" />
+          <span
+            className={`${DISPLAY} text-[17px] leading-none font-semibold sm:text-xl`}
+          >
+            Move
+          </span>
         </span>
       ) : !mech ? (
         <span
-          className={`flex h-full w-full items-center justify-center rounded-[4px] border border-dashed ${
-            isTarget
-              ? "border-[#dfe6f2] bg-[#dfe6f2]/15"
-              : isEnemy
-                ? "border-[#5c0b20]/50 bg-[#1a0f12]/40"
-                : "border-[#5c4d00]/60 bg-[#08090c]/30"
+          className={`flex h-full w-full items-center justify-center rounded-[4px] border ${
+            isTarget ? "border-transparent" : "border-white/[.13]"
           }`}
         >
           {isTarget && (
-            <span className={`${DISPLAY} text-xs font-bold text-[#dfe6f2]`}>
+            <span
+              className={`${DISPLAY} text-[17px] leading-none font-semibold text-white sm:text-xl`}
+            >
               {targetLabel ?? "Deploy"}
             </span>
           )}
@@ -135,7 +142,7 @@ export default function Slot({
         <CardBack
           cost={mech.cost}
           faction={faction}
-          className={isFading ? "hp-flip" : isDeploying ? "hp-pop" : slide}
+          className={isFading ? "hp-flip" : slide}
         />
       ) : (
         <MechCard
@@ -147,8 +154,8 @@ export default function Slot({
           isFound={mech.revealed}
           isWaking={isWaking}
           wakingTestId={`hp-waking-${slot}`}
-          className={`${isRevealing || isFading ? "hp-flip" : isDeploying ? "hp-pop" : slide} ${
-            isSpent ? "brightness-75 grayscale-[60%]" : ""
+          className={`${isRevealing || isFading ? "hp-flip" : slide} ${
+            isSpent ? "brightness-50 grayscale-[60%]" : ""
           }`}
         />
       )}

@@ -11,14 +11,12 @@ export default function LockIcon({ className = "size-3.5" }: LockIconProps) {
       className={`shrink-0 ${className}`}
     >
       <path
-        d="M5 7V5a3 3 0 0 1 6 0v2"
+        d="M5 7V5a3 3 0 0 1 6 0v2M3 7h10v7H3z"
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
+        strokeWidth={1.4}
+        strokeLinejoin="round"
       />
-      <rect x={3} y={7} width={10} height={7.5} rx={1.6} fill="currentColor" />
-      <rect x={7.2} y={9.4} width={1.6} height={2.8} rx={0.8} fill="#000000" />
     </svg>
   );
 }

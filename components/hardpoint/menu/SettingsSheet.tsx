@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { HARDPOINT_VERSION } from "@/lib/hardpoint/version";
+import {
+  playOnSilent,
+  setPlayOnSilent,
+} from "@/components/game-audio/audioSession";
 import { hardpointChannels } from "../audio/sound";
 import {
   BACKDROP,
@@ -85,6 +89,7 @@ export default function SettingsSheet({
   onClose,
 }: SettingsSheetProps) {
   const isSoundOn = hardpointChannels.effects.useValue();
+  const isOnSilent = playOnSilent.useValue();
   return (
     <div
       role="dialog"
@@ -140,6 +145,21 @@ export default function SettingsSheet({
             testId="hp-sound"
             onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
           />
+          {isSoundOn && (
+            <>
+              <Switch
+                label="Play on silent"
+                isOn={isOnSilent}
+                testId="hp-on-silent"
+                onToggle={() => setPlayOnSilent(!isOnSilent)}
+              />
+              <p className="pb-2 text-sm leading-snug text-[#98a2b0]">
+                {isOnSilent
+                  ? "Sound plays with your iPhone on silent, and pauses your music or podcast."
+                  : "Off: your iPhone's silent switch mutes the game too."}
+              </p>
+            </>
+          )}
         </div>
         <Link
           href="/hardpoint/versions"

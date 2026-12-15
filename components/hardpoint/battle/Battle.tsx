@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import {
@@ -11,6 +12,25 @@ import {
   isOrder,
   laneOf,
 } from "@/lib/hardpoint/battle/cards";
+import {
+  type Beat,
+  type Holds,
+  NO_HOLDS,
+  beatsLength,
+  DRONE_FLIGHT_MS,
+  FLIGHT_MS,
+  ORDER_MS,
+  choreograph,
+  holdsAfter,
+  holdsBefore,
+  withHolds,
+} from "@/lib/hardpoint/battle/beats";
+import {
+  LINK_NAMES,
+  type Link,
+  newChain,
+  readAction,
+} from "@/lib/hardpoint/battle/chain";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
 import type {
@@ -29,15 +49,24 @@ import {
   leaderOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
+import {
+  type Blow,
+  type Rival,
+  finalBlow,
+} from "@/lib/hardpoint/commander/rivals";
 import { commanderMove } from "@/lib/hardpoint/match";
+import type { PaintId } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
+import { type BattleSound, playSound } from "../audio/sound";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
 import SpeechBubble from "../commander/SpeechBubble";
 import { useChatter } from "../commander/useChatter";
+import { useTell } from "../commander/useTell";
 import useHardpointLayout from "../useHardpointLayout";
 import WalkerBlast from "../commander/WalkerBlast";
+import { NEON_TEXT, SIDE_NEON } from "../faction/factionStyle";
 import TraitBadge from "../faction/TraitBadge";
 import TraitPanel from "../faction/TraitPanel";
 import { colourClass } from "../tree/looks";
@@ -46,11 +75,15 @@ import PrestigeMark from "../seasons/PrestigeMark";
 import {
   AMBER_BUTTON,
   DISPLAY,
+  GHOST_BUTTON,
+  PANEL,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
 import { cardName, statLine } from "./cardName";
+import ChainBurst, { linkColor } from "./ChainBurst";
+import DragGhost, { type DragGhostHandle } from "./DragGhost";
 import EndOverlay from "./EndOverlay";
 import {
   type Hit,
@@ -64,11 +97,23 @@ import {
   type FxLine,
   type FxLineKind,
   LINE_MS,
+  LINK_MS,
+  type LinkBurst,
   PLAYED_MS,
   type PlayedCard,
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
+import { PaintProvider, wornPaint } from "./PaintContext";
+import {
+  SHOT_LOOK,
+  type ShotLook,
+  type Weight,
+  dronesOf,
+  weightOf,
+} from "./impact/looks";
+import { jolt, knock, leanIn, recoil, slamDown } from "./impact/motion";
+import { useImpactStage } from "./impact/useImpactStage";
 import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
@@ -80,6 +125,7 @@ import {
   placeKey,
   targetsFor,
 } from "./targeting";
+import { useDrag } from "./useDrag";
 import WalkerBar, { type GunState } from "./WalkerBar";
 
 interface BattleProps {
@@ -114,16 +160,29 @@ interface BattleProps {
    * `colours`' paint and trim when left out.
    */
   look?: string;
+  /**
+   * The paint your mechs wear (0.28.0), prestige paints included;
+   * `colours`' paint when left out. Painted art is a picture of its own.
+   */
+  paint?: PaintId | null;
   /** Your faction's prestige marks (0.21.0), on your Walker. */
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
   onAgain?: () => void;
+  /** Their poker face may slip (0.27.0; never in a drill). */
+  hasTells?: boolean;
+  /** What they remember of your last battle (0.27.0). */
+  rival?: Rival;
+  /** What ended the battle, the moment it ends (0.27.0). */
+  onBlow?: (blow: Blow) => void;
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
 const AI_STEP_MS = 450;
 const AI_FIRST_MS = 750;
 const AI_FAST_MS = 60;
+/** After a move that played in beats, the next one follows sooner. */
+const AI_AFTER_BEATS_MS = 260;
 /** The quick-enemy setting: same effects, shorter waits. */
 const QUICK_PACE = 0.4;
 /** Let the last blow land before the result covers the board. */
@@ -131,6 +190,13 @@ const END_DELAY_MS = 1100;
 /** Their Walker blowing up takes a moment longer (the Warlord's longer still). */
 const BLAST_DELAY_MS = 1700;
 const BOSS_BLAST_DELAY_MS = 2100;
+
+/** The quick-enemy setting's beats. */
+const BEAT_PACE = 0.65;
+/** When a deployed card hits the board, into its slam. */
+const SLAM_MS = 140;
+/** How near a drop may miss a place and still land. */
+const DROP_GRACE_PX = 14;
 
 /** What to tap for each kind of order. */
 const ORDER_AIM_WORDS = {
@@ -142,6 +208,41 @@ const ORDER_AIM_WORDS = {
   enemyAnySlot: "Tap an enemy slot.",
   ownSide: "Tap one of your lit mechs to play it.",
 } as const;
+
+/** The sound an order makes as it is played (hits bring their own). */
+const ORDER_SOUND: Partial<Record<string, BattleSound>> = {
+  scan: "scan",
+  flare: "scan",
+  emp: "emp",
+  blackout: "emp",
+  barrage: "shell",
+  orbitalLance: "shell",
+  overcharge: "charge",
+  allIn: "charge",
+  holdTheLine: "charge",
+};
+
+const FIRE_SOUND: Record<FactionId | "neutral", BattleSound> = {
+  brass: "fireBrass",
+  rattlers: "fireRattlers",
+  quiet: "fireQuiet",
+  overwatch: "fireOverwatch",
+  neutral: "fireNeutral",
+};
+
+/** A Walker's own gun: cold white, whoever's it is. */
+const GUN_LOOK: ShotLook = { kind: "burst", color: "#7dd3fc", core: "#ffffff" };
+const JAM_COLOR = "#7dd3fc";
+
+/** What a drag carries: a card from the hand, or a shot from a mech. */
+type DragItem =
+  { kind: "card"; uid: number } | { kind: "mech"; slot: SlotIndex };
+
+/** The shot in the air, so what it hits knows where it came from. */
+interface Incoming {
+  look: ShotLook;
+  angle: number;
+}
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
@@ -175,22 +276,22 @@ function infoLine(
       const order = ORDERS[card.unit];
       const how =
         order.cost > player.power
-          ? `Needs ⚡${order.cost}.`
+          ? `Needs ${order.cost} power.`
           : targets.size === 0
             ? "Nothing to aim it at right now."
             : ORDER_AIM_WORDS[order.aim];
-      return `${order.name} ⚡${order.cost}: ${order.rule} ${how}`;
+      return `${order.name}, ${order.cost} power: ${order.rule} ${how}`;
     }
     const def = UNITS[card.unit];
     const short =
       def.cost > player.power
-        ? ` Needs ⚡${def.cost}.`
+        ? ` Needs ${def.cost} power.`
         : def.deploy === "back"
           ? " Tap an empty back-row slot of yours."
           : def.deploy === "front"
             ? " Tap an empty front-row slot of yours."
             : " Tap an empty slot of yours.";
-    return `${cardName(card)} ⚡${def.cost} (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
+    return `${cardName(card)}, ${def.cost} power (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
   }
   const gun = gunDamage(player.faction);
   if (selection?.kind === "gun") {
@@ -212,11 +313,11 @@ function infoLine(
     const canStep = options.some((t) => t.action.type === "move");
     const stats = `${name} (${statLine(mech.atk, mech.hull)})`;
     if (canHit && canStep) {
-      return `${stats}: tap an enemy it can reach, or MOVE to step one slot.`;
+      return `${stats}: tap an enemy it can reach, or Move to step one slot.`;
     }
     if (canHit) return `${stats}: tap an enemy it can reach.`;
     if (canStep) {
-      return `${stats}: tap MOVE to step one slot. Nothing to fire at from here.`;
+      return `${stats}: tap Move to step one slot. Nothing to fire at from here.`;
     }
     return `${name}: nothing in reach.`;
   }
@@ -287,29 +388,32 @@ function slideFrom(a: Point | null, b: Point | null): SlideFrom | null {
   return dy < 0 ? "above" : "below";
 }
 
-/** Line colours: yours amber, theirs red; return shots thinner. */
+/**
+ * A shot's light: a white core in its side's neon (`--hp-neon`, set on each
+ * line's group).
+ */
 const LINE_TONE = {
-  player: {
-    glow: "stroke-[#ffd400]/50",
-    core: "stroke-[#fff7d6]",
-    end: "fill-[#ffd400]/60",
-  },
-  enemy: {
-    glow: "stroke-[#ff1f5a]/50",
-    core: "stroke-[#fecaca]",
-    end: "fill-[#ff1f5a]/60",
-  },
+  glow: "stroke-[var(--hp-neon,#ffd400)]",
+  core: "stroke-white",
+  end: "fill-white",
 } as const;
 
 interface AttackLineProps {
   line: FxLine;
+  /** The class that sets its side's neon. */
+  neon: string;
+  /**
+   * The canvas draws the shot itself: leave only a thin trail, so you can
+   * still follow a shot to its shooter.
+   */
+  isTrail: boolean;
 }
 
 /**
  * One shot across the board, from the shooter to what it hit. A Walker gun
- * is a thin sky-blue tracer; enemy shots and guns linger a little longer.
+ * is a thin dashed tracer; enemy shots and guns linger a little longer.
  */
-function AttackLine({ line: l }: AttackLineProps) {
+function AttackLine({ line: l, neon, isTrail }: AttackLineProps) {
   const midX = (l.x1 + l.x2) / 2;
   const midY = (l.y1 + l.y2) / 2;
   const label = l.label && (
@@ -317,12 +421,12 @@ function AttackLine({ line: l }: AttackLineProps) {
       x={midX}
       y={midY - 8}
       textAnchor="middle"
-      className={`hp-label ${DISPLAY} fill-[#e0f2fe] stroke-[#000000] text-[11px] font-bold [paint-order:stroke] [stroke-width:4px]`}
+      className={`hp-label ${DISPLAY} fill-white stroke-black text-[17px] font-semibold [paint-order:stroke] [stroke-width:5px]`}
     >
       {l.label}
     </text>
   );
-  if (l.kind === "gun") {
+  if (isTrail && l.kind !== "scan") {
     return (
       <g>
         <line
@@ -330,23 +434,34 @@ function AttackLine({ line: l }: AttackLineProps) {
           y1={l.y1}
           x2={l.x2}
           y2={l.y2}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          className={`hp-trail ${LINE_TONE.core}`}
+        />
+        {label}
+      </g>
+    );
+  }
+  if (l.kind === "gun") {
+    return (
+      <g className={neon}>
+        <line
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
           strokeWidth={2}
           strokeLinecap="round"
-          className="hp-tracer stroke-[#dfe6f2]"
+          className="hp-tracer stroke-white"
         />
-        <circle
-          cx={l.x2}
-          cy={l.y2}
-          r={6}
-          className="hp-label fill-[#dfe6f2]/70"
-        />
+        <circle cx={l.x2} cy={l.y2} r={3} className="hp-label fill-white" />
         {label}
       </g>
     );
   }
   if (l.kind === "scan") {
     return (
-      <g>
+      <g className={neon}>
         <line
           x1={l.x1}
           y1={l.y1}
@@ -354,7 +469,7 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={16}
           strokeLinecap="round"
-          className="hp-scan stroke-[#dfe6f2]/25"
+          className="hp-scan stroke-white/15"
         />
         <line
           x1={l.x1}
@@ -363,20 +478,20 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={2}
           strokeLinecap="round"
-          className="hp-tracer stroke-[#dfe6f2]"
+          className="hp-tracer stroke-white"
         />
         {label}
       </g>
     );
   }
-  const tone = LINE_TONE[l.isEnemy ? "enemy" : "player"];
+  const tone = LINE_TONE;
   if (l.kind === "drones") {
     // Three dotted paths fanning out and back in: a small swarm.
     const dx = l.x2 - l.x1;
     const dy = l.y2 - l.y1;
     const length = Math.hypot(dx, dy) || 1;
     return (
-      <g>
+      <g className={neon}>
         {[-24, 0, 24].map((offset) => {
           const cx = midX + (-dy / length) * offset;
           const cy = midY + (dx / length) * offset;
@@ -385,13 +500,13 @@ function AttackLine({ line: l }: AttackLineProps) {
               key={offset}
               d={`M${l.x1} ${l.y1} Q${cx} ${cy} ${l.x2} ${l.y2}`}
               fill="none"
-              strokeWidth={4}
+              strokeWidth={2.5}
               strokeLinecap="round"
               className={`hp-drones ${tone.core}`}
             />
           );
         })}
-        <circle cx={l.x2} cy={l.y2} r={8} className={`hp-label ${tone.end}`} />
+        <circle cx={l.x2} cy={l.y2} r={4} className={`hp-label ${tone.end}`} />
         {label}
       </g>
     );
@@ -399,29 +514,31 @@ function AttackLine({ line: l }: AttackLineProps) {
   const isReturn = l.kind === "returnFire";
   const animation = l.isEnemy ? "hp-line-slow" : "hp-line";
   return (
-    <g>
+    <g className={neon}>
+      <g className="opacity-60">
+        <line
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          strokeWidth={isReturn ? 4 : 7}
+          strokeLinecap="round"
+          className={`${animation} ${tone.glow}`}
+        />
+      </g>
       <line
         x1={l.x1}
         y1={l.y1}
         x2={l.x2}
         y2={l.y2}
-        strokeWidth={isReturn ? 4 : 6}
-        strokeLinecap="round"
-        className={`${animation} ${tone.glow}`}
-      />
-      <line
-        x1={l.x1}
-        y1={l.y1}
-        x2={l.x2}
-        y2={l.y2}
-        strokeWidth={isReturn ? 1.5 : 2.5}
+        strokeWidth={isReturn ? 1 : 2}
         strokeLinecap="round"
         className={`${animation} ${tone.core}`}
       />
       <circle
         cx={l.x2}
         cy={l.y2}
-        r={isReturn ? 6 : 9}
+        r={isReturn ? 3 : 4.5}
         className={`${animation} ${tone.end}`}
       />
       {label}
@@ -444,8 +561,12 @@ export default function Battle({
   forcedLine = null,
   colours = null,
   look,
+  paint,
   marks = 0,
   onAgain,
+  hasTells = false,
+  rival,
+  onBlow,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -459,6 +580,20 @@ export default function Battle({
   /** The round whose enemy turn the player asked to fast-forward. */
   const [fastRound, setFastRound] = useState<number | null>(null);
   const [showEnd, setShowEnd] = useState(false);
+  /** What the board still shows as it was, while beats play (0.26.0). */
+  const [holds, setHolds] = useState<Holds>(NO_HOLDS);
+  /** No beats left to play: the board shows the battle as it is. */
+  const [isSettled, setIsSettled] = useState(true);
+  /** A chain's link, named where it paid off. */
+  const [link, setLink] = useState<LinkBurst | null>(null);
+  /** Your Walker was just hit: the screen's edges flash. */
+  const [hurt, setHurt] = useState<{ id: number; weight: Weight } | null>(null);
+  /** The place a drag is over, when it may land there. */
+  const [hovered, setHovered] = useState<PlaceKey | null>(null);
+  /** Your chain this turn, and the battle's best (kept for this visit). */
+  const [bestChain, setBestChain] =
+    useState<ReturnType<typeof newChain>["best"]>(null);
+  const chainRef = useRef(newChain("player"));
   /** The hits you took this visit, for "What hit you" on a loss. */
   const [hits, setHits] = useState<Hit[]>([]);
 
@@ -472,8 +607,28 @@ export default function Battle({
   const nextId = useRef(1);
   /** Pending effect timers (clearing fx, lines and banners). */
   const timers = useRef(new Set<number>());
-  const chatter = useChatter({ commander, battle, isChatterOn });
+  const { canvasRef, stage } = useImpactStage();
+  const isReduced = usePrefersReducedMotion();
+  /** Beats still to play, in order; run early when the player moves on. */
+  const pending = useRef<{ timer: number; run: () => void }[]>([]);
+  const incoming = useRef<Incoming | null>(null);
+  /** The last action played in beats: the AI follows it up sooner. */
+  const hadBeats = useRef(false);
+  /**
+   * The battle as the board shows it: what the beats haven't reached yet
+   * stays as it was, and nobody has won until the last one lands.
+   */
+  const shown = useMemo(() => {
+    const held = withHolds(battle, holds);
+    return isSettled ? held : { ...held, winner: null };
+  }, [battle, holds, isSettled]);
+  const chatter = useChatter({ commander, battle: shown, isChatterOn, rival });
   const { react: reactToEvents, clear: clearChatter, say } = chatter;
+  const {
+    tell,
+    before: tellBefore,
+    clear: clearTell,
+  } = useTell(commander, hasTells);
 
   useEffect(() => {
     battleRef.current = battle;
@@ -483,6 +638,7 @@ export default function Battle({
   useEffect(
     () => () => {
       timers.current.forEach((t) => window.clearTimeout(t));
+      pending.current.forEach((b) => window.clearTimeout(b.timer));
     },
     []
   );
@@ -494,11 +650,19 @@ export default function Battle({
       // up or fire against a hidden page.
       timers.current.forEach((t) => window.clearTimeout(t));
       timers.current.clear();
+      pending.current.forEach((b) => window.clearTimeout(b.timer));
+      pending.current = [];
+      stage.current?.clear();
+      setHolds(NO_HOLDS);
+      setIsSettled(true);
+      setLink(null);
+      setHurt(null);
       setFx([]);
       setLines([]);
       setBanner(null);
       setPlayed(null);
       clearChatter();
+      clearTell();
     },
     onVisible: () => setIsHiddenPause(false),
   });
@@ -533,21 +697,63 @@ export default function Battle({
     };
   }, []);
 
+  /** A place's middle and size in frame pixels, for the light show. */
+  const boxOf = useCallback(
+    (key: PlaceKey) => {
+      const at = centre(key);
+      const el = places.current.get(key);
+      if (!at || !el) return null;
+      return { ...at, width: el.offsetWidth, height: el.offsetHeight };
+    },
+    [centre]
+  );
+
   /**
-   * Turns engine events into effects: lines, shakes, numbers, flips. `after`
-   * is the state they led to (a shooter's slot that still looks empty to
-   * the player is an unseen Stalker).
+   * One beat of an action: its lines, numbers, flips, light and sound.
+   * `before` is the battle the action was played in (a shooter whose slot
+   * looked empty to the player then is an unseen Stalker) and `after` the
+   * one it led to.
    */
-  const playEvents = useCallback(
-    (events: BattleEvent[], isQuick: boolean, after: BattleState) => {
+  const playBeat = useCallback(
+    (
+      events: readonly BattleEvent[],
+      isQuick: boolean,
+      before: BattleState,
+      after: BattleState,
+      made: Link | null,
+      isFinish: boolean
+    ) => {
+      const seenBefore = publicView(before, "player");
       const seenAfter = publicView(after, "player");
+      /** Light and knocks: not when skipping ahead, or asked for less. */
+      const isLive = !isQuick && !isReduced;
+      const show = isLive ? stage.current : null;
+      const el = (key: PlaceKey) =>
+        isLive ? places.current.get(key) : undefined;
+      const chain = made?.count ?? 0;
+      const sound: typeof playSound = (name, options) => {
+        if (!isQuick) playSound(name, options);
+      };
+      /** A hit landed here: knock it, light it, shake the board. */
+      const land = (key: PlaceKey, damage: number): Weight => {
+        const weight = isFinish ? 3 : weightOf(damage, chain);
+        const shot = incoming.current;
+        const at = boxOf(key);
+        const look = shot?.look ?? SHOT_LOOK.neutral;
+        const angle = shot?.angle ?? Math.PI / 2;
+        if (at) show?.impact(at, angle, look, weight);
+        knock(el(key), angle, weight);
+        if (isLive) jolt(frameRef.current, weight);
+        return weight;
+      };
       const added: Fx[] = [];
       const addedLines: FxLine[] = [];
       let text: Banner | null = null;
       let card: PlayedCard | null = null;
       /** A place the player can see (an unseen Stalker's slot shows nothing). */
       const isSeen = (side: Side, slot: SlotIndex) =>
-        !!seenAfter.sides[side].board[slot];
+        !!seenAfter.sides[side].board[slot] ||
+        !!seenBefore.sides[side].board[slot];
       const id = () => nextId.current++;
       const line = (
         from: PlaceKey,
@@ -583,12 +789,12 @@ export default function Battle({
                 : placeKey(foe, e.target.slot);
             const isGun = e.from === "walker";
             const shooter =
-              e.from === "walker" ? null : after.sides[e.side].board[e.from];
+              e.from === "walker" ? null : before.sides[e.side].board[e.from];
             const isDrones = !!shooter && !!UNITS[shooter.unit].pattern?.remote;
             // Fired from a slot that still looks empty to the player: it
             // stays unnamed (a Stalker is only named when it is revealed).
             const isUnseen =
-              e.from !== "walker" && !seenAfter.sides.enemy.board[e.from];
+              e.from !== "walker" && !seenBefore.sides.enemy.board[e.from];
             const isOwnUnseen =
               e.side === "player" &&
               !!shooter &&
@@ -602,13 +808,13 @@ export default function Battle({
             const label = isGun
               ? "Walker gun"
               : isDrones
-                ? "DRONES"
+                ? "Drones"
                 : e.side === "enemy" && isUnseen
-                  ? "UNSEEN"
+                  ? "Unseen"
                   : isOwnUnseen
-                    ? "UNSEEN"
+                    ? "Unseen"
                     : isAcross
-                      ? "ANY LANE"
+                      ? "Any lane"
                       : null;
             const l = line(
               from,
@@ -619,6 +825,21 @@ export default function Battle({
             );
             if (l) addedLines.push(l);
             added.push({ id: id(), kind: "fire", place: from });
+            const a = centre(from, isGun ? "[data-gun]" : undefined);
+            const b = centre(to);
+            const faction = shooter ? UNITS[shooter.unit].faction : "neutral";
+            const base = isGun ? GUN_LOOK : SHOT_LOOK[faction];
+            const look = isDrones ? dronesOf(base) : base;
+            const angle = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
+            incoming.current = { look, angle };
+            if (a && b) {
+              const flight = isDrones ? DRONE_FLIGHT_MS : FLIGHT_MS;
+              show?.shot(a, b, look, flight, weightOf(e.damage, chain));
+            }
+            if (!isGun && !isUnseen) recoil(el(from), angle);
+            sound(
+              isGun ? "fireGun" : isDrones ? "fireDrones" : FIRE_SOUND[faction]
+            );
             break;
           }
           case "scan": {
@@ -628,7 +849,7 @@ export default function Battle({
               placeKey(foe, backOf(e.lane)),
               e.side === "enemy",
               "scan",
-              e.kind === "lane" ? "SPOTTED" : "PING"
+              e.kind === "lane" ? "Spotted" : "Ping"
             );
             if (l) addedLines.push(l);
             for (const slot of [frontOf(e.lane), backOf(e.lane)]) {
@@ -638,13 +859,19 @@ export default function Battle({
                 place: placeKey(foe, slot),
               });
             }
+            sound("scan");
             break;
           }
           case "order": {
             card = { id: id(), card: e.card, side: e.side };
             if (!isOrder(e.card.unit)) break;
             const order = e.card.unit;
-            const places = orderPlaces(
+            const played = ORDER_SOUND[order];
+            if (played) sound(played);
+            // What an order drops comes from above, in its faction's light.
+            const faction = ORDERS[order].faction;
+            incoming.current = { look: SHOT_LOOK[faction], angle: Math.PI / 2 };
+            const hitPlaces = orderPlaces(
               order,
               e.target,
               e.side,
@@ -657,7 +884,7 @@ export default function Battle({
                 placeKey(foe, backOf(e.target.lane)),
                 e.side === "enemy",
                 "scan",
-                "SCAN"
+                "Scan"
               );
               if (l) addedLines.push(l);
             }
@@ -674,7 +901,7 @@ export default function Battle({
                       ? "charge"
                       : null;
             if (!kind) break;
-            for (const place of places) {
+            for (const place of hitPlaces) {
               const [side, at] = place.split("-") as [Side, string];
               // Lanes show whole; a mech shows only if the player can see it.
               if (
@@ -684,6 +911,18 @@ export default function Battle({
                 continue;
               }
               added.push({ id: id(), kind, place });
+              const box = boxOf(place);
+              if (!box) continue;
+              if (order === "barrage") {
+                show?.shell(box, ORDER_MS, SHOT_LOOK.brass);
+              } else if (order === "orbitalLance") {
+                show?.lance(box, SHOT_LOOK.overwatch);
+                sound("lance");
+              } else if (kind === "emp") {
+                show?.jam(box, JAM_COLOR);
+              } else if (kind === "charge") {
+                show?.slam(box, SHOT_LOOK[faction].color, false);
+              }
             }
             break;
           }
@@ -700,9 +939,11 @@ export default function Battle({
                   : placeKey(e.side, e.target.slot),
               amount: e.amount,
             });
+            sound("repair");
             break;
           }
           case "blocked":
+            sound("blocked");
             text = {
               id: id(),
               text:
@@ -720,23 +961,62 @@ export default function Battle({
               "returnFire"
             );
             if (l) addedLines.push(l);
+            const a = centre(placeKey(e.side, e.from));
+            const b = centre(placeKey(otherSide(e.side), e.to));
+            const shooter = before.sides[e.side].board[e.from];
+            const faction = shooter ? UNITS[shooter.unit].faction : "neutral";
+            const look = SHOT_LOOK[faction];
+            const angle = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
+            incoming.current = { look, angle };
+            if (a && b) {
+              show?.shot(a, b, look, FLIGHT_MS, weightOf(e.damage));
+            }
+            recoil(el(placeKey(e.side, e.from)), angle);
+            sound(FIRE_SOUND[faction]);
             break;
           }
-          case "hit":
+          case "hit": {
+            const place = placeKey(e.side, e.slot);
+            const weight = land(place, e.damage);
             added.push({
               id: id(),
               kind: "hit",
-              place: placeKey(e.side, e.slot),
+              place,
               amount: e.damage,
+              weight,
             });
+            sound(e.damage > 0 ? "hit" : "shield", { weight });
             break;
-          case "walkerHit":
+          }
+          case "walkerHit": {
+            const place = placeKey(e.side, "walker");
+            const weight = land(place, e.damage);
             added.push({
               id: id(),
               kind: "hit",
-              place: placeKey(e.side, "walker"),
+              place,
               amount: e.damage,
+              weight,
             });
+            sound(isFinish ? "finish" : "walkerHit", { weight });
+            if (e.side === "player") {
+              const flash = { id: id(), weight };
+              setHurt(flash);
+              later(
+                () => setHurt((h) => (h?.id === flash.id ? null : h)),
+                FX_MS
+              );
+            }
+            if (isFinish && isLive) {
+              // The last blow: the board leans in and time drags.
+              const at = centre(place);
+              show?.setSpeed(0.32);
+              if (at) leanIn(frameRef.current, at.x, at.y);
+            }
+            break;
+          }
+          case "win":
+            stage.current?.setSpeed(1);
             break;
           case "reveal":
             added.push({
@@ -744,6 +1024,7 @@ export default function Battle({
               kind: "reveal",
               place: placeKey(e.side, e.slot),
             });
+            sound("flip");
             break;
           case "fade":
             // Fade (the Quiet): the card turns face-down again.
@@ -752,22 +1033,37 @@ export default function Battle({
               kind: "fade",
               place: placeKey(e.side, e.slot),
             });
+            sound("fade");
             break;
-          case "destroy":
-            added.push({
-              id: id(),
-              kind: "destroy",
-              place: placeKey(e.side, e.slot),
-              unit: e.unit,
-            });
+          case "destroy": {
+            const place = placeKey(e.side, e.slot);
+            added.push({ id: id(), kind: "destroy", place, unit: e.unit });
+            const box = boxOf(place);
+            const weight = weightOf(UNITS[e.unit].cost, chain);
+            if (box) show?.wreck(box, SHOT_LOOK[UNITS[e.unit].faction], weight);
+            if (isLive) jolt(frameRef.current, weight);
+            sound("wreck", { weight });
             break;
-          case "deploy":
-            added.push({
-              id: id(),
-              kind: "deploy",
-              place: placeKey(e.side, e.slot),
-            });
+          }
+          case "deploy": {
+            const place = placeKey(e.side, e.slot);
+            added.push({ id: id(), kind: "deploy", place });
+            const seen = seenAfter.sides[e.side].board[e.slot];
+            // An unseen mech lands without a sound.
+            if (!seen) break;
+            // Its cost is on its back, so its weight gives nothing away.
+            const cost = isHidden(seen) ? seen.cost : UNITS[seen.unit].cost;
+            const isHeavy = cost >= 4;
+            slamDown(el(place), isHeavy);
+            const color = SHOT_LOOK[after.sides[e.side].faction ?? "neutral"];
+            later(() => {
+              const box = boxOf(place);
+              if (box) show?.slam(box, color.color, isHeavy);
+              if (isLive && isHeavy) jolt(frameRef.current, 2);
+            }, SLAM_MS);
+            sound("deploy", { weight: cost >= 5 ? 3 : isHeavy ? 2 : 1 });
             break;
+          }
           case "move": {
             // An unseen Stalker's step stays unseen.
             if (!seenAfter.sides[e.side].board[e.to]) break;
@@ -783,9 +1079,11 @@ export default function Battle({
                 from,
               });
             }
+            sound("step");
             break;
           }
           case "turnStart":
+            sound(e.side === "player" ? "turnYours" : "turnTheirs");
             text = {
               id: id(),
               text: e.side === "player" ? "Your turn" : "Enemy turn",
@@ -807,6 +1105,34 @@ export default function Battle({
           default:
             break;
         }
+      }
+      // The chain's link is named where, and when, it paid off.
+      const isLinkBeat =
+        made &&
+        events.some(
+          (e) =>
+            (e.type === "hit" &&
+              e.side === made.at.side &&
+              e.slot === made.at.slot) ||
+            (e.type === "walkerHit" &&
+              made.at.slot === "walker" &&
+              e.side === made.at.side)
+        );
+      if (made && isLinkBeat && !isQuick) {
+        const at = centre(placeKey(made.at.side, made.at.slot));
+        if (at) {
+          const burst: LinkBurst = {
+            id: id(),
+            ...at,
+            name: LINK_NAMES[made.id],
+            count: made.count,
+            width: frameRef.current?.offsetWidth ?? 0,
+          };
+          setLink(burst);
+          later(() => setLink((l) => (l?.id === burst.id ? null : l)), LINK_MS);
+          show?.link(at, linkColor(made.count), made.count);
+        }
+        sound("link", { step: made.count });
       }
       // Reduced motion keeps every line and glow (so who hit what still
       // reads); the CSS turns their motion into a plain fade.
@@ -843,23 +1169,91 @@ export default function Battle({
         );
       }
     },
-    [centre, later]
+    [boxOf, centre, isReduced, later, stage]
   );
+
+  /** Plays what's left of the last action's beats at once. */
+  const finishBeats = useCallback(() => {
+    const rest = pending.current;
+    pending.current = [];
+    for (const beat of rest) {
+      window.clearTimeout(beat.timer);
+      beat.run();
+    }
+  }, []);
 
   const play = useCallback(
     (action: Action, isQuick = false) => {
       // A double tap can land after the state moved on: ignore stale moves.
       if (!isLegal(battleRef.current, action)) return battleRef.current;
-      const result = apply(battleRef.current, action);
-      const taken = hitsTaken(battleRef.current, result.events);
+      // Never make the player wait: a new move finishes the last one's beats.
+      finishBeats();
+      const before = battleRef.current;
+      const result = apply(before, action);
+      const read = readAction(chainRef.current, before, action, result.events);
+      chainRef.current = read.chain;
+      setBestChain(read.chain.best);
+      const taken = hitsTaken(before, result.events);
       if (taken.length > 0) setHits((h) => [...h, ...taken]);
+      const blow = finalBlow(before, result.events);
+      if (blow) onBlow?.(blow);
       battleRef.current = result.state;
       setBattle(result.state);
-      playEvents(result.events, isQuick, result.state);
-      reactToEvents(result.events, result.state, isQuick);
+      const shooter =
+        action.type === "attack"
+          ? before.sides[before.active].board[action.from]
+          : null;
+      const beats = choreograph(result.events, {
+        isInstant: isQuick,
+        isDrones: !!shooter && !!UNITS[shooter.unit].pattern?.remote,
+      });
+      const isFinish = result.state.winner !== null;
+      const run = (beat: Beat) =>
+        playBeat(
+          beat.events,
+          isQuick,
+          before,
+          result.state,
+          read.link,
+          isFinish
+        );
+      const length = beatsLength(beats);
+      hadBeats.current = length > 0;
+      if (length > 0) {
+        // The commander reacts when it lands, not when it leaves.
+        const landsAt = beats.findIndex((b) =>
+          b.events.some((e) => e.type === "hit" || e.type === "walkerHit")
+        );
+        let held = holdsBefore(before, beats);
+        setIsSettled(false);
+        const pace = isQuickEnemy && before.active === "enemy" ? BEAT_PACE : 1;
+        beats.forEach((beat, i) => {
+          const runBeat = () => {
+            held = holdsAfter(held, beat);
+            const isLast = i === beats.length - 1;
+            setHolds(isLast ? NO_HOLDS : held);
+            run(beat);
+            if (i === Math.max(0, landsAt)) {
+              reactToEvents(result.events, result.state, isQuick);
+            }
+            if (isLast) setIsSettled(true);
+          };
+          if (beat.at === 0) return runBeat();
+          pending.current.push({
+            timer: window.setTimeout(() => {
+              pending.current.shift();
+              runBeat();
+            }, beat.at * pace),
+            run: runBeat,
+          });
+        });
+      } else {
+        beats.forEach(run);
+        reactToEvents(result.events, result.state, isQuick);
+      }
       return result.state;
     },
-    [playEvents, reactToEvents]
+    [finishBeats, isQuickEnemy, onBlow, playBeat, reactToEvents]
   );
 
   /** Only a new request (its `n`) says something. */
@@ -880,11 +1274,13 @@ export default function Battle({
       enemyTurnStart.current = true;
       return;
     }
-    if (isPaused) return;
+    if (isPaused || !isSettled) return;
     const pace = isQuickEnemy ? QUICK_PACE : 1;
+    const step = hadBeats.current ? AI_AFTER_BEATS_MS : AI_STEP_MS;
     const delay = isFast
       ? AI_FAST_MS
-      : (enemyTurnStart.current ? AI_FIRST_MS : AI_STEP_MS) * pace;
+      : (enemyTurnStart.current ? AI_FIRST_MS : step) * pace;
+    let held = 0;
     const timer = window.setTimeout(() => {
       enemyTurnStart.current = false;
       const state = battleRef.current;
@@ -894,16 +1290,36 @@ export default function Battle({
       const move = commander
         ? commanderMove(state, commander)
         : chooseAction(publicView(state, "enemy"));
-      play(move, isFast);
+      // Their face may slip first: the move waits a beat for it.
+      const beat = tellBefore(
+        state,
+        move,
+        isFast ? "fast" : isQuickEnemy ? "quick" : "normal"
+      );
+      if (beat) held = window.setTimeout(() => play(move, isFast), beat);
+      else play(move, isFast);
     }, delay);
-    return () => window.clearTimeout(timer);
-  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play, commander]);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(held);
+    };
+  }, [
+    battle,
+    isEnemyTurn,
+    isPaused,
+    isFast,
+    isQuickEnemy,
+    isSettled,
+    play,
+    commander,
+    tellBefore,
+  ]);
 
   /** Their Walker is down: it blows apart before the scene takes over. */
-  const isBlast = battle.winner === "player" && !!commander;
+  const isBlast = shown.winner === "player" && !!commander;
   const isBossBlast = isBlast && !!commander?.isBoss;
   useEffect(() => {
-    if (!battle.winner) return;
+    if (!shown.winner) return;
     const delay = isBossBlast
       ? BOSS_BLAST_DELAY_MS
       : isBlast
@@ -911,14 +1327,14 @@ export default function Battle({
         : END_DELAY_MS;
     const timer = window.setTimeout(() => setShowEnd(true), delay);
     return () => window.clearTimeout(timer);
-  }, [battle.winner, isBlast, isBossBlast]);
+  }, [shown.winner, isBlast, isBossBlast]);
 
   const targets = useMemo(
     () => targetsFor(battle, selection),
     [battle, selection]
   );
   const actions = useMemo(() => legalActions(battle), [battle]);
-  const view = useMemo(() => publicView(battle, "player"), [battle]);
+  const view = useMemo(() => publicView(shown, "player"), [shown]);
   const isPlayerTurn = battle.active === "player" && !battle.winner;
   const canGun = isPlayerTurn && actions.some((a) => a.type === "gun");
   /** Your mechs that can still act: fire, or step (Legs). */
@@ -1027,6 +1443,12 @@ export default function Battle({
     battle.sides[side].faction ??
     (side === "enemy" ? (commander?.faction ?? null) : null);
 
+  /** Sets a side's neon for everything inside (yours is also the page's). */
+  const neonOf = (side: Side): string => {
+    const faction = lookOf(side);
+    return faction ? SIDE_NEON[faction] : "";
+  };
+
   /** A side's trait badge and, while it is open, its panel. */
   const traitFor = (side: Side) => {
     const faction = battle.sides[side].faction;
@@ -1039,6 +1461,7 @@ export default function Battle({
           isOpen={isOpen}
           onTap={() => handleTrait(side)}
           testId={`hp-trait-${side}`}
+          isBig={isRoomy}
         />
       ),
       panel: isOpen ? (
@@ -1060,6 +1483,68 @@ export default function Battle({
     );
   };
 
+  /** Where what's being dragged may land, by place. */
+  const [aimFrom, setAimFrom] = useState<Point | null>(null);
+  const dropTargets = useRef<ReadonlyMap<PlaceKey, TargetOption>>(new Map());
+  const ghost = useRef<DragGhostHandle>(null);
+
+  /** The legal place under a point, with a little grace round its edges. */
+  const placeUnder = (x: number, y: number): PlaceKey | null => {
+    let best: { key: PlaceKey; far: number } | null = null;
+    for (const key of dropTargets.current.keys()) {
+      const r = places.current.get(key)?.getBoundingClientRect();
+      if (!r) continue;
+      const far = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom);
+      if (far <= DROP_GRACE_PX && (!best || far < best.far)) {
+        best = { key, far };
+      }
+    }
+    return best?.key ?? null;
+  };
+
+  const { drag, begin } = useDrag<DragItem>({
+    onStart: (item) => {
+      const options = targetsFor(battleRef.current, item);
+      if (item.kind === "mech" && options.size === 0) return false;
+      dropTargets.current = options;
+      setSelection(item);
+      const r =
+        item.kind === "mech" &&
+        places.current
+          .get(placeKey("player", item.slot))
+          ?.getBoundingClientRect();
+      setAimFrom(
+        r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      );
+      playSound("pick");
+      return true;
+    },
+    onMove: (_item, x, y) => {
+      const key = placeUnder(x, y);
+      setHovered(key);
+      const r = key && places.current.get(key)?.getBoundingClientRect();
+      // A shot's line locks on to what it may hit.
+      ghost.current?.move(
+        x,
+        y,
+        r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      );
+    },
+    onDrop: (item, x, y, isCancelled) => {
+      const key = isCancelled ? null : placeUnder(x, y);
+      const target = key && dropTargets.current.get(key);
+      setHovered(null);
+      setSelection(null);
+      if (target) play(target.action);
+    },
+  });
+  const draggedCard =
+    drag?.item.kind === "card"
+      ? player.hand.find(
+          (c) => drag.item.kind === "card" && c.uid === drag.item.uid
+        )
+      : undefined;
+
   const handleEndTurn = () => {
     if (!isPlayerTurn) return;
     setSelection(null);
@@ -1068,6 +1553,7 @@ export default function Battle({
 
   /** Your paint and trim: set on your half of the board and your hand. */
   const ownColours = look ?? colourClass(colours);
+  const ownPaint = paint === undefined ? wornPaint(colours) : paint;
 
   /** Room between slots: a little more on a tablet. */
   const rowGap = isRoomy ? "gap-3" : "gap-2";
@@ -1078,7 +1564,7 @@ export default function Battle({
         const key = placeKey(side, slot);
         const target = targets.get(key);
         const seen = view.sides[side].board[slot];
-        const own = side === "player" ? battle.sides.player.board[slot] : null;
+        const own = side === "player" ? shown.sides.player.board[slot] : null;
         const isSelected =
           selection?.kind === "mech" &&
           side === "player" &&
@@ -1116,6 +1602,12 @@ export default function Battle({
             targetLabel={target?.label ?? null}
             faction={lookOf(side)}
             fx={fxFor(key)}
+            isHovered={hovered === key}
+            onPress={
+              ownReady
+                ? (event) => begin({ kind: "mech", slot }, event)
+                : undefined
+            }
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
           />
@@ -1136,30 +1628,32 @@ export default function Battle({
       isLaneTarget(targets.get(placeKey(side, slot)))
     );
     return (
-      <div
-        data-testid={`hp-half-${side}`}
-        className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${side === "player" ? ownColours : ""}`}
-      >
-        {renderRow(side, rows[0])}
-        {renderRow(side, rows[1])}
-        {lanes.some(Boolean) && (
-          <div
-            aria-hidden="true"
-            data-testid={`hp-lanes-${side}`}
-            className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
-          >
-            {lanes.map((isOn, lane) => (
-              <span
-                key={lane}
-                data-testid={
-                  isOn ? `hp-lane-target-${side}-${lane}` : undefined
-                }
-                className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      <PaintProvider value={side === "player" ? ownPaint : null}>
+        <div
+          data-testid={`hp-half-${side}`}
+          className={`relative flex min-h-0 flex-[2] flex-col ${rowGap} ${neonOf(side)} ${side === "player" ? ownColours : ""}`}
+        >
+          {renderRow(side, rows[0])}
+          {renderRow(side, rows[1])}
+          {lanes.some(Boolean) && (
+            <div
+              aria-hidden="true"
+              data-testid={`hp-lanes-${side}`}
+              className={`pointer-events-none absolute inset-0 z-20 flex ${rowGap}`}
+            >
+              {lanes.map((isOn, lane) => (
+                <span
+                  key={lane}
+                  data-testid={
+                    isOn ? `hp-lane-target-${side}-${lane}` : undefined
+                  }
+                  className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </PaintProvider>
     );
   };
 
@@ -1185,14 +1679,13 @@ export default function Battle({
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
   const enemyCounts = (
-    <div
-      className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-[4px] border border-[#5c0b20]/60 bg-[#08090c]/70 text-right leading-snug font-semibold text-[#eef2f7]/80 ${
-        isRoomy ? "px-4 text-sm" : "px-1.5 text-[11px] sm:px-2.5 sm:text-xs"
+    <span
+      className={`${DISPLAY} truncate leading-tight font-semibold text-[#98a2b0] ${
+        isRoomy ? "text-lg" : "text-[15px]"
       }`}
     >
-      <span>deck {enemy.deckCount}</span>
-      <span>hand {enemy.handCount}</span>
-    </div>
+      Deck {enemy.deckCount} · Hand {enemy.handCount}
+    </span>
   );
 
   const helpButton = onHelp && (
@@ -1204,26 +1697,27 @@ export default function Battle({
         event.stopPropagation();
         onHelp();
       }}
-      className={`${DISPLAY} flex shrink-0 touch-manipulation items-center justify-center rounded-[4px] border border-[#dfe6f2]/60 bg-[#08090c]/70 font-bold text-[#dfe6f2] transition-colors active:bg-[#dfe6f2]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
-        isRoomy ? "min-h-14 w-16 text-2xl" : "min-h-11 w-11 text-xl"
+      className={`${GHOST_BUTTON} ${DISPLAY} flex shrink-0 items-center justify-center ${
+        isRoomy ? "size-14 text-3xl" : "size-11 text-2xl"
       }`}
     >
       ?
     </button>
   );
 
-  /** Their face, their Walker, and (not beside the board) their counts. */
+  /** Their face, their Walker (its gun, their counts, their trait). */
   const topBar = (
-    <div className={`flex items-stretch ${isRoomy ? "gap-3" : "gap-2"}`}>
+    <div className={`flex items-start ${isRoomy ? "gap-4" : "gap-2"}`}>
       {commander && (
         <CommanderChip
           commander={commander}
           expression={chatter.expression}
           onTap={chatter.toggleCard}
+          tell={tell}
           isBig={isRoomy}
         />
       )}
-      <div className="relative flex min-w-0 flex-1">
+      <div className={`relative flex min-w-0 flex-1 ${neonOf("enemy")}`}>
         <WalkerBar
           label={commander ? surnameOf(commander) : enemyName}
           hull={enemy.walker}
@@ -1236,15 +1730,16 @@ export default function Battle({
           onTap={handleEnemyWalker}
           gun={gunState(battle, "enemy")}
           gunDamage={gunDamage(enemy.faction)}
+          under={enemyCounts}
           trait={enemyTrait.badge}
           panel={enemyTrait.panel}
           placeRef={placeRef(placeKey("enemy", "walker"))}
           testId="hp-walker-enemy"
+          isHovered={hovered === placeKey("enemy", "walker")}
           isBig={isRoomy}
         />
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
       </div>
-      {enemyCounts}
       {helpButton}
     </div>
   );
@@ -1263,11 +1758,11 @@ export default function Battle({
       <div className="relative h-2.5 shrink-0">
         <div
           aria-hidden="true"
-          className="h-full rounded-full bg-[repeating-linear-gradient(135deg,#f59e0b_0_10px,#1a2028_10px_20px)] opacity-80 shadow-[0_0_14px_rgba(245,158,11,.35)]"
+          className={`absolute top-1/2 h-px -translate-y-1/2 bg-white shadow-[0_0_14px_2px_rgba(255,255,255,.45)] ${isWide ? "inset-x-0" : "-inset-x-3"}`}
         />
-        {/* An order just played (either side's), on the hazard line:
+        {/* An order just played (either side's), on the line of light:
             it fits the gap between the front rows, so it never hides a
-            card, END TURN or the hand. The info line reads it out. */}
+            card, End turn or the hand. The info line reads it out. */}
         {played && isOrder(played.card.unit) && (
           <div
             key={`played-${played.id}`}
@@ -1276,7 +1771,11 @@ export default function Battle({
             data-side={played.side}
             className="pointer-events-none absolute inset-x-0 top-1/2 z-40 -mt-3 flex justify-center"
           >
-            <PlayedOrder order={played.card.unit} side={played.side} />
+            <PlayedOrder
+              order={played.card.unit}
+              side={played.side}
+              faction={lookOf(played.side)}
+            />
           </div>
         )}
       </div>
@@ -1284,17 +1783,26 @@ export default function Battle({
     </div>
   );
 
+  const powerPips = (
+    <PowerPips
+      power={player.power}
+      maxPower={player.maxPower}
+      isBig={isRoomy}
+    />
+  );
+
+  /** Your Walker, with your power under it. */
   const ownWalker = (
     <WalkerBar
       label="Your Walker"
-      shortLabel="You"
-      hull={player.walker}
+      hull={shown.sides.player.walker}
       max={player.walkerMax}
       isEnemy={false}
       isTarget={!!ownWalkerTarget}
       isDimmed={isOrderAim && !ownWalkerTarget}
       gun={selection?.kind === "gun" ? "armed" : gunState(battle, "player")}
       gunDamage={gunDamage(player.faction)}
+      under={powerPips}
       trait={ownTrait.badge}
       panel={ownTrait.panel}
       mark={marks > 0 ? <PrestigeMark marks={marks} size="small" /> : null}
@@ -1304,7 +1812,7 @@ export default function Battle({
             aria-hidden="true"
             data-testid="hp-own-leader"
             data-leader={ownLeader.id}
-            className={`relative shrink-0 overflow-hidden rounded-[4px] ${isRoomy ? "h-14 w-11" : "h-12 w-9"} ${PORTRAIT_TILE[ownLeader.id]}`}
+            className={`relative shrink-0 overflow-hidden rounded-[4px] ${isRoomy ? "h-14 w-11" : "h-11 w-[34px]"} ${PORTRAIT_TILE[ownLeader.id]}`}
           >
             {/* Wider than its tile and sunk below it, so the head
                 fills the tile and the bob never shows a gap. */}
@@ -1321,14 +1829,7 @@ export default function Battle({
       onTap={handleOwnWalker}
       placeRef={placeRef(placeKey("player", "walker"))}
       testId="hp-walker-player"
-      isBig={isRoomy}
-    />
-  );
-
-  const powerPips = (
-    <PowerPips
-      power={player.power}
-      maxPower={player.maxPower}
+      isHovered={hovered === placeKey("player", "walker")}
       isBig={isRoomy}
     />
   );
@@ -1342,15 +1843,11 @@ export default function Battle({
         event.stopPropagation();
         handleEndTurn();
       }}
-      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-tight font-bold disabled:opacity-40 ${
-        isWide
-          ? "min-h-[4.5rem] flex-1 px-4 text-2xl"
-          : isRoomy
-            ? "min-h-[4.5rem] w-40 px-3 text-xl"
-            : "min-h-16 w-24 px-2 text-base sm:w-28"
+      className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-none font-semibold disabled:bg-[#12151b] disabled:text-[#98a2b0] ${
+        isRoomy ? "h-[5.5rem] w-44 text-[34px]" : "h-14 w-[6.5rem] text-[25px]"
       }`}
     >
-      END TURN
+      End turn
     </button>
   );
 
@@ -1364,11 +1861,13 @@ export default function Battle({
    * reads in a framed panel at the top of the column.
    */
   const info = isWide ? (
-    <div className="relative z-20 flex min-h-[5.5rem] shrink-0 items-center rounded-[4px] border border-[#262b33] bg-[#08090c]/85 px-4 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,.35)]">
+    <div
+      className={`${PANEL} relative z-20 flex min-h-[5.5rem] shrink-0 items-center px-4 py-2.5`}
+    >
       <p
         data-testid="hp-info"
         aria-live="polite"
-        className="line-clamp-3 w-full text-base leading-6 text-pretty text-[#eef2f7]/90"
+        className="line-clamp-3 w-full text-base leading-6 text-pretty"
       >
         {infoText}
       </p>
@@ -1377,7 +1876,7 @@ export default function Battle({
     <p
       data-testid="hp-info"
       aria-live="polite"
-      className={`relative z-20 line-clamp-2 shrink-0 px-1 text-center text-pretty text-[#eef2f7]/90 ${
+      className={`relative z-20 line-clamp-2 shrink-0 text-pretty ${
         isRoomy ? "h-12 text-base leading-6" : "h-10 text-[13px] leading-5"
       }`}
     >
@@ -1386,29 +1885,33 @@ export default function Battle({
   );
 
   const hand = (
-    <Hand
-      className={ownColours}
-      cards={player.hand}
-      power={player.power}
-      selectedUid={selection?.kind === "card" ? selection.uid : null}
-      isPlayerTurn={isPlayerTurn}
-      onTap={handleCard}
-      layout={layout}
-    />
+    <PaintProvider value={ownPaint}>
+      <Hand
+        className={ownColours}
+        cards={player.hand}
+        power={player.power}
+        selectedUid={selection?.kind === "card" ? selection.uid : null}
+        isPlayerTurn={isPlayerTurn}
+        onTap={handleCard}
+        onPress={(uid, event) => begin({ kind: "card", uid }, event)}
+        draggedUid={draggedCard?.uid ?? null}
+        layout={layout}
+      />
+    </PaintProvider>
   );
 
   const bannerEl = banner && (
     <div
       key={`banner-${banner.id}`}
-      className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
+      className={`pointer-events-none absolute top-[36%] z-40 ${isWide ? "inset-x-0" : "-inset-x-3"} ${
+        banner.tone === "warn" ? "" : neonOf(banner.tone)
+      }`}
     >
       <span
-        className={`hp-banner ${DISPLAY} rounded-[4px] border px-5 py-2 text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,.6)] ${
-          banner.tone === "player"
-            ? "border-[#ffd400] bg-[#08090c]/90 text-[#ffd400]"
-            : banner.tone === "enemy"
-              ? "border-[#ff1f5a] bg-[#1a0808]/90 text-[#ff5c86]"
-              : "border-[#dfe6f2] bg-[#0b141a]/90 text-[#dfe6f2]"
+        className={`hp-banner ${DISPLAY} block bg-black/85 px-4 py-3 text-center leading-none font-bold ${
+          banner.tone === "warn"
+            ? `text-white ${isRoomy ? "text-4xl" : "text-[26px]"}`
+            : `${NEON_TEXT} ${isRoomy ? "text-6xl" : "text-[44px]"}`
         }`}
       >
         {banner.text}
@@ -1418,7 +1921,7 @@ export default function Battle({
 
   return (
     <div
-      className={`flex h-full w-full justify-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`flex h-full w-full justify-center ${neonOf("player")} ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       onClick={handleCancel}
       data-testid="hp-battle"
       data-layout={layout}
@@ -1436,7 +1939,7 @@ export default function Battle({
         {isWide ? (
           <>
             {/* On its side: the board fills the height on the left;
-                what's selected, the hand, your Walker and END TURN fill a
+                what's selected, the hand, your Walker and End turn fill a
                 column beside it, so nothing scrolls. The column is as wide
                 as two rows of cards can be and still fit the height. */}
             <div className="relative flex min-w-0 flex-1 flex-col gap-2.5">
@@ -1453,9 +1956,8 @@ export default function Battle({
               <div className="flex min-h-0 flex-1 flex-col justify-center">
                 {hand}
               </div>
-              <div className="flex items-stretch">{ownWalker}</div>
-              <div className="flex items-stretch gap-3">
-                {powerPips}
+              <div className="flex items-start gap-4">
+                {ownWalker}
                 {endTurn}
               </div>
             </div>
@@ -1465,11 +1967,8 @@ export default function Battle({
             {topBar}
             {speechLane}
             {board}
-            <div
-              className={`flex items-stretch ${isRoomy ? "gap-3" : "gap-2"}`}
-            >
+            <div className={`flex items-start ${isRoomy ? "gap-5" : "gap-3"}`}>
               {ownWalker}
-              {powerPips}
               {endTurn}
             </div>
             {info}
@@ -1483,9 +1982,21 @@ export default function Battle({
           className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
         >
           {lines.map((l) => (
-            <AttackLine key={l.id} line={l} />
+            <AttackLine
+              key={l.id}
+              line={l}
+              neon={neonOf(l.isEnemy ? "enemy" : "player")}
+              isTrail={!isReduced}
+            />
           ))}
         </svg>
+        {/* safe-area-ok: sparks and light over the board, nothing touchable */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+        />
+        {link && <ChainBurst key={`link-${link.id}`} burst={link} />}
 
         {/* The bubble and the banner count their ids apart, and siblings
             must not share a key: each key says which one it is. */}
@@ -1496,12 +2007,35 @@ export default function Battle({
               key={`bubble-${chatter.bubble.id}`}
               commander={commander}
               bubble={chatter.bubble}
-              position={isRoomy ? "top-[5.4rem]" : undefined}
+              position={isRoomy ? "top-[6rem]" : undefined}
             />
           )}
 
         {!isWide && bannerEl}
       </div>
+
+      {hurt && (
+        // safe-area-ok: a red flash round the screen's edge, nothing touchable
+        <div
+          key={`hurt-${hurt.id}`}
+          aria-hidden="true"
+          className={`hp-hurt pointer-events-none fixed inset-0 z-40 ${
+            hurt.weight === 1
+              ? "shadow-[inset_0_0_50px_rgba(255,30,60,.55)]"
+              : "shadow-[inset_0_0_110px_rgba(255,30,60,.85)]"
+          }`}
+        />
+      )}
+      {drag && (
+        <DragGhost
+          ref={ghost}
+          start={drag}
+          card={draggedCard?.unit ?? null}
+          from={aimFrom}
+          cardWidth={isRoomy ? "w-28" : "w-[88px]"}
+          className={ownColours}
+        />
+      )}
 
       {battle.winner === "player" && showEnd && colours?.banner && (
         <div
@@ -1520,6 +2054,7 @@ export default function Battle({
           rounds={battle.round}
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
+          bestChain={bestChain}
         />
       )}
       {battle.winner && showEnd && !isBlast && (
@@ -1532,6 +2067,7 @@ export default function Battle({
           commander={commander}
           gloat={commander ? victoryLine(commander.id, battle.seed) : null}
           hits={biggestHits(hits)}
+          bestChain={bestChain}
           onAgain={onAgain}
         />
       )}

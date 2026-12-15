@@ -32,7 +32,7 @@ interface PortraitProps {
   className?: string;
 }
 
-/** A commander's rendered bust (0.26.0), wearing `expression`. */
+/** A commander's rendered bust (0.28.0), wearing `expression`. */
 export default function Portrait({
   id,
   expression = "smug",

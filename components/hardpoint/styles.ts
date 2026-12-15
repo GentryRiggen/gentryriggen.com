@@ -8,7 +8,7 @@ export {
 /** The display font (Saira Extra Condensed), set by the Hardpoint shell. */
 export const DISPLAY = "font-[family-name:var(--font-hp-display)]";
 
-/** Every screen's ground (0.26.0): black, white ink, the body font. */
+/** Every screen's ground (0.28.0): black, white ink, the body font. */
 export const HANGAR_BG =
   "bg-black text-[#eef2f7] font-[family-name:var(--font-hp-body)]";
 

@@ -356,7 +356,7 @@ function TitlePicture({ faction }: { faction: FactionId }) {
           className="absolute inset-0 h-full w-full object-cover object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain"
         />
       </picture>
-      <div className="absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,#000_35%,rgba(0,0,0,.72)_65%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,#000_45%,rgba(0,0,0,.6)_70%,transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,#000_35%,rgba(0,0,0,.72)_65%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,#000_45%,rgba(0,0,0,.6)_70%,transparent)]" />
     </div>
   );
 }

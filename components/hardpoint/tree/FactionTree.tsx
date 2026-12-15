@@ -280,7 +280,7 @@ export default function FactionTree({
                 className="absolute top-4 right-5 w-14"
               />
             )}
-            <p className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,#000_40%,transparent)] px-4 pt-10 pb-3 text-xs leading-snug text-[#c3cad4]">
+            <p className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,#000_40%,transparent)] px-4 pt-10 pb-3 text-xs leading-snug text-[#c3cad4]">
               Your {def.short} cards wear this in battle. Theirs never do.
             </p>
           </section>

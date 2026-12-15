@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { newBattle } from "@/lib/hardpoint/battle/engine";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
 import { COMMANDERS } from "@/lib/hardpoint/commander/commanders";
-import type { CardId } from "@/lib/hardpoint/battle/types";
+import { tellFor } from "@/lib/hardpoint/commander/tells";
+import type { BattleState, CardId } from "@/lib/hardpoint/battle/types";
 import Battle, { gunState } from "../Battle";
 
 describe("Battle", () => {
@@ -72,7 +73,7 @@ describe("Battle: a played order", () => {
     const played = screen.getByTestId("hp-played");
     expect(played).toHaveAttribute("data-side", "player");
     expect(played).toHaveTextContent(/You.*Scan/);
-    // Inside the hazard strip, not over END TURN or the hand.
+    // On the line of light, not over End turn or the hand.
     expect(screen.getByTestId("hp-hand")).not.toContainElement(played);
     expect(played.parentElement?.className).toContain("h-2.5");
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
@@ -173,10 +174,10 @@ describe("Battle: reading the board", () => {
       screen
         .getByTestId("hp-slot-player-0")
         .querySelector("[data-testid=hp-reach-tag]")
-    ).toHaveTextContent("ANY LANE");
+    ).toHaveTextContent("Any lane");
   });
 
-  it("tags a Stalker HIDDEN and a Drone Bay ANY REVEALED", () => {
+  it("tags a Stalker Hidden and a Drone Bay Any revealed", () => {
     render(
       <Battle
         initial={battle({ 0: mech("stalker"), 4: mech("dronebay") })}
@@ -189,8 +190,8 @@ describe("Battle: reading the board", () => {
       screen
         .getByTestId(`hp-slot-player-${slot}`)
         .querySelector("[data-testid=hp-reach-tag]");
-    expect(tag(0)).toHaveTextContent("HIDDEN");
-    expect(tag(4)).toHaveTextContent("ANY REVEALED");
+    expect(tag(0)).toHaveTextContent("Hidden");
+    expect(tag(4)).toHaveTextContent("Any revealed");
   });
 
   it("shows an enemy's unseen Stalker as an empty slot", () => {
@@ -350,7 +351,7 @@ describe("Battle: Legs", () => {
     expect(screen.getByTestId("hp-slot-player-3")).not.toHaveTextContent(
       "Move"
     );
-    expect(screen.getByTestId("hp-info")).toHaveTextContent(/MOVE/);
+    expect(screen.getByTestId("hp-info")).toHaveTextContent(/Move/);
     fireEvent.click(step);
     const moved = screen.getByTestId("hp-slot-player-1");
     expect(moved).toHaveAccessibleName(/front middle, Strider/);
@@ -392,7 +393,7 @@ describe("Battle: hidden information", () => {
         labels.add(el.textContent ?? "");
       });
     }
-    expect(labels.has("UNSEEN")).toBe(true);
+    expect(labels.has("Unseen")).toBe(true);
     expect(labels.has("STALKER")).toBe(false);
   });
 
@@ -462,5 +463,53 @@ describe("Battle: hidden information", () => {
     );
     // The same request doesn't speak again after coming back.
     expect(screen.queryByTestId("hp-speech")).toBeNull();
+  });
+});
+
+describe("Battle: a tell (0.27.0)", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  /** Brix, about to put a Brawler down, in a seed where it shows. */
+  function heavyTurn(hasTells: boolean) {
+    const state = battle({}, {}, "enemy");
+    state.sides.enemy.hand = [{ uid: 500, unit: "brawler" }];
+    const brix = COMMANDERS[0];
+    const move = { type: "deploy", card: 500, slot: 1 } as const;
+    while (!tellFor(brix, state, move)) state.seed += 1;
+    const states: BattleState[] = [];
+    render(
+      <Battle
+        initial={state}
+        enemyName={brix.name}
+        commander={brix}
+        doneLabel="Done"
+        onDone={() => {}}
+        onState={(s) => states.push(s)}
+        hasTells={hasTells}
+      />
+    );
+    const isDown = () =>
+      states[states.length - 1].sides.enemy.board.some(Boolean);
+    const isTelling = () =>
+      !!screen.getByTestId("hp-commander-chip").querySelector(".hp-tell");
+    return { isDown, isTelling };
+  }
+
+  it("moves their portrait and holds the card a beat", () => {
+    const { isDown, isTelling } = heavyTurn(true);
+    expect(isTelling()).toBe(false);
+    act(() => jest.advanceTimersByTime(760));
+    expect(isTelling()).toBe(true);
+    expect(isDown()).toBe(false);
+    act(() => jest.advanceTimersByTime(800));
+    expect(isDown()).toBe(true);
+  });
+
+  it("never shows when it is off (a drill)", () => {
+    const { isDown, isTelling } = heavyTurn(false);
+    act(() => jest.advanceTimersByTime(760));
+    expect(isTelling()).toBe(false);
+    expect(isDown()).toBe(true);
   });
 });

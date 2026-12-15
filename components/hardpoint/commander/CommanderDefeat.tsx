@@ -8,6 +8,7 @@ import {
   type Commander,
 } from "@/lib/hardpoint/commander/commanders";
 import { playSound } from "../audio/sound";
+import BestChain, { type BestChainProps } from "../battle/BestChain";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import { HEADING, MUTED } from "../menu/look";
 import TopExit from "../menu/TopExit";
@@ -26,6 +27,8 @@ interface CommanderDefeatProps {
   /** What the button after the stamp says (Back to battles, See your rank). */
   doneLabel: string;
   onDone: () => void;
+  /** Your best chain of the battle, if you made one (0.26.0). */
+  bestChain?: BestChainProps["best"];
 }
 
 /** How long they hold on, angry, before the face glitches out. */
@@ -46,6 +49,7 @@ export default function CommanderDefeat({
   rounds,
   doneLabel,
   onDone,
+  bestChain = null,
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   const isReduced = usePrefersReducedMotion();
@@ -140,6 +144,9 @@ export default function CommanderDefeat({
             ? `The last fortress falls after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
             : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
         </p>
+        <div className="empty:hidden [&>p]:mt-0 [&>p]:justify-start">
+          <BestChain best={bestChain} />
+        </div>
         <button
           type="button"
           data-testid="hp-end-done"
