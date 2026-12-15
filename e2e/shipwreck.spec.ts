@@ -2754,7 +2754,7 @@ test('the Felicity Ace\'s real story: every car toasted, and she sinks on Day 14
   await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
   await page.getByTestId("shipwreck-ship-felicity").click();
   await page.getByTestId("shipwreck-what-if").click();
-  await page.getByTestId("whatif-fire-starts").click();
+  await page.getByTestId("whatif-carfire-fire").click();
   await page.getByTestId("shipwreck-go").click();
   await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
   await expect(cars).toHaveCount(0);

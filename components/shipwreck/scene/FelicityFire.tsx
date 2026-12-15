@@ -616,9 +616,10 @@ export default function FelicityFire({
       const P = parts.wPos.array as Float32Array;
       for (let i = 0; i < n.words; i += 1) {
         const life = 2.1 + rand(i, 11) * 1.3;
-        const run = state.clock.elapsedTime / life + rand(i, 12);
+        // Reduced motion: one word each, held still and fully shown.
+        const run = wall / life + rand(i, 12);
         const turn = Math.floor(run);
-        const u = run - turn;
+        const u = reducedMotion ? 0.4 : run - turn;
         const r = rand(i + turn * 17, 13);
         const isHot = rand(i + turn * 7, 14) < hot / (alarm + hot + 1e-6);
         const level = isHot ? hot : alarm;
