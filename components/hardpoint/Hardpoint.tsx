@@ -333,10 +333,11 @@ export default function Hardpoint() {
       ? nextUnseenUnlock(save)
       : null;
   const isEntranceShown = isInBattle && isEntranceOn;
-  /** The guide opens by itself once, over the first battle (after the entrance). */
-  const isHowToShown =
-    isHowToOpen ||
-    (isLoaded && isInBattle && !isEntranceShown && !save.settings.seenHowTo);
+  /**
+   * The guide opens only when asked (0.24.1): the "?" in battle or the
+   * gear. It never opens by itself.
+   */
+  const isHowToShown = isHowToOpen;
 
   const handleCloseHowTo = useCallback(() => {
     setIsHowToOpen(false);

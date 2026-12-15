@@ -23,24 +23,10 @@ function fight() {
 }
 
 describe("How to play", () => {
-  it("opens by itself over the first battle, once", () => {
-    const first = render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-battle-open"));
-    expect(screen.queryByTestId("hp-howto")).toBeNull();
-    fireEvent.click(screen.getByTestId("hp-setup-foe-brix"));
-    fireEvent.click(screen.getByTestId("hp-fight"));
-    // The commander's entrance first; the guide waits for it.
-    expect(screen.queryByTestId("hp-howto")).toBeNull();
-    fireEvent.click(screen.getByTestId("hp-entrance"));
-    expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
-    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("hp-howto-close"));
-    expect(screen.queryByTestId("hp-howto")).toBeNull();
-    expect(stored().settings.seenHowTo).toBe(true);
-    first.unmount();
-    resetHardpointSaveStore();
+  it("never opens by itself, even over the first battle", () => {
     render(<Hardpoint />);
-    fireEvent.click(screen.getByTestId("hp-continue"));
+    fight();
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-howto")).toBeNull();
   });
@@ -121,7 +107,6 @@ describe("How to play", () => {
     render(<Hardpoint />);
     fight();
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
-    fireEvent.click(screen.getByTestId("hp-howto-close"));
     const round = stored().match.battle.round;
     fireEvent.click(screen.getByTestId("hp-help"));
     expect(screen.getByTestId("hp-howto")).toBeInTheDocument();

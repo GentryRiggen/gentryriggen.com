@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.24.1",
+    date: "2026-12-14",
+    title: "No guide in your face",
+    highlights: [
+      "The start of the game changed again: How to play no longer opens by itself over your first battle. You learn by playing",
+      "It's still there whenever you want it: tap ? in a battle, or open the gear on the title",
+      "If you were already playing, the title asks once more whether you'd like to start over and try the new beginning",
+    ],
+  },
+  {
     version: "0.24.0",
     date: "2026-12-14",
     title: "A simpler start",

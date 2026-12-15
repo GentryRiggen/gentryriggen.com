@@ -41,7 +41,7 @@ export default function FreshStartCard({
           id="hp-fresh-body"
           className="mt-3 text-base text-[#e6edf0]/85 md:text-lg"
         >
-          The start of Hardpoint changed in 0.24. Start over to play it from the
+          The start of Hardpoint changed. Start over to play it from the
           beginning?
         </p>
         <div className="mt-6 flex flex-col gap-3">
