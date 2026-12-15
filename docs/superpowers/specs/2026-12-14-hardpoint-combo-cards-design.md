@@ -1,6 +1,8 @@
 # Hardpoint: 16 combo cards (proposal)
 
-Status: proposed 2026-12-14, waiting for vetoes. Nothing here is built.
+Status: Gentry said "go with what you think" (2026-12-15). Built one faction a
+release: the Red Rattlers in 0.38.0, then the Quiet, Brass, Overwatch. The
+numbers that shipped are in `lib/hardpoint/battle/cards.ts`.
 
 **Why:** the best part of Hardpoint is playing a hand in the right order, and
 setting up the next round. Each faction has only 4 cards of its own besides its

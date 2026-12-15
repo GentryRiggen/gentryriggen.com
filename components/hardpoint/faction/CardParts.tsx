@@ -15,17 +15,22 @@ const COST_TEXT: Record<PartSize, string> = {
   large: "text-[30px] sm:text-[34px]",
 };
 
+/** A number better than the card's own right now (0.38.0): state, no pulse. */
+const BETTER = "text-[#5dff8f]";
+
 interface CostProps {
   cost: number;
+  /** Less than the card's own cost right now. */
+  isLowered?: boolean;
   faction: CardFaction;
   size: PartSize;
 }
 
 /** The card's cost: a bare number in its faction's neon, top left. */
-export function Cost({ cost, faction, size }: CostProps) {
+export function Cost({ cost, isLowered = false, faction, size }: CostProps) {
   return (
     <span
-      className={`${DISPLAY} shrink-0 leading-[0.85] font-bold ${factionStyle(faction).text} ${COST_TEXT[size]}`}
+      className={`${DISPLAY} shrink-0 leading-[0.85] font-bold ${isLowered ? BETTER : factionStyle(faction).text} ${COST_TEXT[size]}`}
     >
       {cost}
     </span>
@@ -43,6 +48,8 @@ interface StatProps {
   value: number;
   /** The hull's full value: shown small after it once it is damaged. */
   max?: number;
+  /** An attack above the card's own right now. */
+  isRaised?: boolean;
   faction: CardFaction;
   size: PartSize;
 }
@@ -51,13 +58,22 @@ interface StatProps {
  * Attack in white, or hull in the faction's neon. A damaged hull turns red
  * and says what it was out of.
  */
-export function Stat({ kind, value, max, faction, size }: StatProps) {
+export function Stat({
+  kind,
+  value,
+  max,
+  isRaised = false,
+  faction,
+  size,
+}: StatProps) {
   const isDamaged = kind === "hull" && max !== undefined && value < max;
   return (
     <span
       className={`${DISPLAY} shrink-0 leading-[0.8] font-bold ${STAT_TEXT[size]} ${
         kind === "atk"
-          ? "text-white"
+          ? isRaised
+            ? BETTER
+            : "text-white"
           : isDamaged
             ? "text-[#ff1f5a]"
             : factionStyle(faction).text

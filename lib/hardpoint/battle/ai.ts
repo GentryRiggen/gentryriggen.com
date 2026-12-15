@@ -6,20 +6,24 @@ import {
   UNITS,
   backOf,
   canBombard,
+  cardDef,
   frontOf,
   isFront,
+  isCombo,
   isOrder,
   laneOf,
   reachableSlots,
   unitsCosting,
   valueOf,
 } from "./cards";
+import { isFreeNow, playCost, shotDamage } from "./combo";
 import { isReady, viewActions } from "./engine";
 import { gunDamage, hasTrait, hitDamage, isHotStart } from "./factions";
 import { OVERDRIVE_RULES } from "./overdrive";
 import type {
   Action,
   Card,
+  CardId,
   FactionId,
   Lane,
   Mech,
@@ -69,6 +73,14 @@ interface Candidate {
  * decks carry the Arsenal's cards, and none below a Captain's opponent.
  */
 export const ARSENAL_GUESS = 0.1;
+/** A combo card (0.38.0) is likelier, but no starter holds one. */
+export const COMBO_GUESS = 0.35;
+
+/** How likely a guess is to be this card, next to a base one. */
+export function guessWeight(id: CardId): number {
+  if (cardDef(id).arsenal) return ARSENAL_GUESS;
+  return isCombo(id) ? COMBO_GUESS : 1;
+}
 
 /**
  * What a mech in the view could be: itself, or every unit of its cost in
@@ -92,15 +104,14 @@ function candidates(
     ];
   }
   const units = unitsCosting(mech.cost, faction);
-  const weightOf = (unit: UnitId) => (UNITS[unit].arsenal ? ARSENAL_GUESS : 1);
-  const total = units.reduce((sum, unit) => sum + weightOf(unit), 0);
+  const total = units.reduce((sum, unit) => sum + guessWeight(unit), 0);
   return units.map((unit) => ({
     unit,
     atk: UNITS[unit].atk,
     hull: UNITS[unit].hull,
     maxHull: UNITS[unit].hull,
     value: valueOf(unit),
-    share: weightOf(unit) / total,
+    share: guessWeight(unit) / total,
   }));
 }
 
@@ -118,7 +129,7 @@ export function predictAttack(
   const attacker = from === "walker" ? null : me.board[from];
   if (attacker && isHidden(attacker)) return [];
   // An Overcharge adds to the shot; Watchtower to the gun.
-  const shot = attacker ? attacker.atk + attacker.boost : gunDamage(me.faction);
+  const shot = attacker ? shotDamage(me, attacker) : gunDamage(me.faction);
   if (target.kind === "walker") {
     // The Wrecker hits a Walker harder.
     const bonus = attacker ? UNITS[attacker.unit].bombardBonus : 0;
@@ -197,6 +208,8 @@ function seenWorth(mech: SeenMech, faction: FactionId | null): number {
 
 const WALKER_POINT = 0.8;
 const PARTIAL = 0.6;
+/** A Ripsaw's kill: another shot to come. */
+const RAMPAGE = 1;
 const LETHAL = 1000;
 
 /**
@@ -263,6 +276,9 @@ function scoreAttack(
     const c = options[i];
     const theirs = worth(c.value, c.hull, c.maxHull);
     let s = o.destroyed ? theirs : (theirs * PARTIAL * o.damage) / c.maxHull;
+    if (o.destroyed && attacker && !isHidden(attacker)) {
+      if (UNITS[attacker.unit].rampages) s += RAMPAGE;
+    }
     if (attacker && !isHidden(attacker) && o.back > 0) {
       const mine = worth(
         valueOf(attacker.unit),
@@ -329,6 +345,8 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   const front = isFront(slot);
   const myCount = me.board.filter(Boolean).length;
   let score = 0.6 + def.cost * 0.35;
+  // A free one leaves the power for something else.
+  if (isFreeNow(me, unit)) score += FREE_CARD;
 
   // Holding lanes: an empty lane lets their mechs bombard our Walker.
   const laneEmpty = !me.board[frontOf(lane)] && !me.board[backOf(lane)];
@@ -400,6 +418,9 @@ function scoreDeploy(view: BattleView, card: Card, slot: SlotIndex): number {
   if (myCount >= 4) score -= 0.8 * (myCount - 3);
   return score;
 }
+
+/** A card that costs nothing to play right now. */
+const FREE_CARD = 1;
 
 /** Share of a Hot Start mech's best shot a deploy counts (it may not fire). */
 const HOT_SHOT = 0.8;
@@ -645,6 +666,29 @@ function scoreOvercharge(view: BattleView, slot: SlotIndex): number {
   return bestAttack(boosted, slot) - bestAttack(view, slot);
 }
 
+/**
+ * A Getaway for our mech at `slot`: the hull it gets back, the wreck it
+ * avoids and (with the power to land it again as the turn's Hot Start) the
+ * second shot, against its place on the board and a shot not yet taken.
+ */
+function scoreGetaway(view: BattleView, slot: SlotIndex): number {
+  const me = view.sides[view.me];
+  const mech = me.board[slot];
+  if (!mech || isHidden(mech)) return -Infinity;
+  const value = valueOf(mech.unit);
+  const now = worth(value, mech.hull, mech.maxHull);
+  let score = worth(value, mech.maxHull, mech.maxHull) - now;
+  if (incomingAt(view, me.board, slot) >= mech.hull) score += 0.5 * now;
+  score -= bestAttack(view, slot);
+  const cost = playCost(me, mech.unit);
+  if (me.power - ORDERS.getaway.cost < cost) return score - 0.6 - cost * 0.35;
+  score -= cost * ORDER_POWER * 0.6;
+  if (isHotStart(me.faction, me.hotStartUsed, UNITS[mech.unit].cost)) {
+    score += HOT_SHOT * bestAttackFrom(view, mech.unit, slot);
+  }
+  return score;
+}
+
 /** Hold the Line: the danger it takes off each front mech of ours. */
 function scoreHoldTheLine(view: BattleView): number {
   const me = view.sides[view.me];
@@ -752,6 +796,10 @@ function scoreOrder(
         : 0;
     case "flare":
       return target.kind === "mech" ? scoreFlare(view, target.slot) - cost : 0;
+    case "getaway":
+      return target.kind === "mech"
+        ? scoreGetaway(view, target.slot) - cost
+        : 0;
     case "holdTheLine":
       return scoreHoldTheLine(view) - cost;
     case "allIn":
@@ -842,7 +890,7 @@ function scoreRedline(view: BattleView): number {
     if (!m || isHidden(m) || !isReady(m)) continue;
     const def = UNITS[m.unit];
     if (canBombard(def.pattern, laneOf(slot), foe.board)) {
-      onWalker += m.atk + m.boost + def.bombardBonus;
+      onWalker += shotDamage(me, m) + def.bombardBonus;
     }
   }
   if (onWalker >= foe.walker) return LETHAL;
@@ -955,6 +1003,9 @@ export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
   let bestScore = 0.05;
   /** An All-In worth playing: it goes before any shot it would boost. */
   let setup: Action | null = null;
+  /** The best shot that costs nothing to take first (0.38.0). */
+  let early: Action | null = null;
+  let earlyScore = 0.05;
   /** Redline and Lights Out wait until everything else is done. */
   let last: Action | null = null;
   const { faction } = view.sides[view.me];
@@ -981,9 +1032,34 @@ export function chooseAction(view: BattleView, sharpness?: Sharpness): Action {
       bestScore = score;
     }
     if (score > 0.05 && isAllIn(view, action)) setup = action;
+    const isShot = action.type === "attack" || action.type === "gun";
+    if (isShot && score > earlyScore && !isBetterLate(view, action)) {
+      early = action;
+      earlyScore = score;
+    }
   }
+  // The right order: a Chain Gun after the other guns, a Scavenger after
+  // the wreck that pays for it.
+  if (early && bestScore < LETHAL && isBetterLate(view, best)) best = early;
   if (best.type === "end" && last) return last;
   return setup && best.type === "attack" ? setup : best;
+}
+
+/** Would this move be worth more after another shot? */
+function isBetterLate(view: BattleView, action: Action): boolean {
+  const me = view.sides[view.me];
+  if (action.type === "attack") {
+    const mech = me.board[action.from];
+    return !!mech && !isHidden(mech) && UNITS[mech.unit].revsUp;
+  }
+  if (action.type !== "deploy") return false;
+  const card = me.hand?.find((c) => c.uid === action.card);
+  return (
+    !!card &&
+    !isOrder(card.unit) &&
+    UNITS[card.unit].salvages &&
+    !isFreeNow(me, card.unit)
+  );
 }
 
 function isAllIn(view: BattleView, action: Action): boolean {

@@ -53,6 +53,7 @@ describe("orders: the cards", () => {
       "allIn",
       "blackout",
       "orbitalLance",
+      "getaway",
     ]);
     for (const id of ORDER_IDS) {
       expect(isOrder(id)).toBe(true);

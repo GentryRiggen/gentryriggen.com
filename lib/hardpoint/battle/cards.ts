@@ -81,6 +81,17 @@ export interface UnitDef {
    * (the Wraith).
    */
   slipsPast: boolean;
+  /** +1 attack for each shot its side has fired this turn (the Chain Gun). */
+  revsUp: boolean;
+  /** Free once its side has destroyed a mech this turn (the Scavenger). */
+  salvages: boolean;
+  /** Destroying a mech lets it fire again (the Ripsaw). */
+  rampages: boolean;
+  /**
+   * A combo card (0.38.0): open to every deck of its faction, and no
+   * starter carries one, so a face-down guess weighs it less.
+   */
+  combo: boolean;
   /** One of the Arsenal's unique cards, bought in its faction's tree. */
   arsenal: boolean;
   /** Rough worth for the AI's trades. */
@@ -108,6 +119,10 @@ const PLAIN = {
   guardsNear: false,
   bombardBonus: 0,
   slipsPast: false,
+  revsUp: false,
+  salvages: false,
+  rampages: false,
+  combo: false,
   arsenal: false,
 } as const;
 
@@ -409,6 +424,53 @@ export const UNITS: Record<UnitId, UnitDef> = {
     value: 4,
     rule: "Hits any revealed mech, in any lane, and nothing hits it back.",
   },
+  // The combo cards (0.38.0): each is worth more later in a turn played in
+  // the right order.
+  scavenger: {
+    id: "scavenger",
+    faction: "rattlers",
+    name: "Scavenger",
+    short: "Scavenger",
+    cost: 2,
+    atk: 2,
+    hull: 2,
+    pattern: LANE,
+    ...PLAIN,
+    salvages: true,
+    combo: true,
+    value: 2.4,
+    rule: "Free once you have destroyed a mech this turn.",
+  },
+  chainGun: {
+    id: "chainGun",
+    faction: "rattlers",
+    name: "Chain Gun",
+    short: "Chain Gun",
+    cost: 3,
+    atk: 1,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    revsUp: true,
+    combo: true,
+    value: 3.6,
+    rule: "+1 attack for each shot you fired before it this turn.",
+  },
+  ripsaw: {
+    id: "ripsaw",
+    faction: "rattlers",
+    name: "Ripsaw",
+    short: "Ripsaw",
+    cost: 4,
+    atk: 3,
+    hull: 3,
+    pattern: LANE,
+    ...PLAIN,
+    rampages: true,
+    combo: true,
+    value: 5,
+    rule: "Each time it destroys a mech, it can fire again.",
+  },
 };
 
 export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
@@ -418,6 +480,7 @@ export const UNIT_IDS = Object.keys(UNITS) as UnitId[];
  * - "enemyLane": one enemy lane (both its slots).
  * - "enemyMech": one revealed enemy mech that can still fire.
  * - "ownMech": one of your mechs.
+ * - "ownAnyMech": any mech of yours, ready or not (Getaway).
  * - "ownMechOrWalker": one of your mechs, or your Walker.
  * - "enemySlot": one enemy slot that isn't face-up (the Flare).
  * - "enemyAnySlot": any one enemy slot, seen or not (the Orbital Lance).
@@ -427,6 +490,7 @@ export type OrderAim =
   | "enemyLane"
   | "enemyMech"
   | "ownMech"
+  | "ownAnyMech"
   | "ownMechOrWalker"
   | "enemySlot"
   | "enemyAnySlot"
@@ -449,6 +513,8 @@ export interface OrderDef {
   blurb: string;
   /** One of the Arsenal's unique cards, bought in its faction's tree. */
   arsenal: boolean;
+  /** A combo card (0.38.0): see `UnitDef.combo`. */
+  combo?: boolean;
 }
 
 /** The tunable numbers of the orders. */
@@ -606,6 +672,20 @@ export const ORDERS: Record<OrderId, OrderDef> = {
     blurb: `${ORDER_RULES.orbitalDamage} damage, one slot`,
     arsenal: true,
   },
+  getaway: {
+    kind: "order",
+    id: "getaway",
+    faction: "rattlers",
+    name: "Getaway",
+    short: "Getaway",
+    cost: 1,
+    aim: "ownAnyMech",
+    value: 2,
+    rule: "Returns one of your mechs to your hand, repaired.",
+    blurb: "A mech back to hand",
+    arsenal: false,
+    combo: true,
+  },
 };
 
 export const ORDER_IDS = Object.keys(ORDERS) as OrderId[];
@@ -654,6 +734,11 @@ export function poolOf(faction: FactionId): CardId[] {
 /** Is a card one of the Arsenal's unique ones (bought in a faction tree)? */
 export function isArsenal(id: CardId): boolean {
   return cardDef(id).arsenal;
+}
+
+/** Is a card one of the combo cards (0.38.0)? */
+export function isCombo(id: CardId): boolean {
+  return cardDef(id).combo === true;
 }
 
 /**

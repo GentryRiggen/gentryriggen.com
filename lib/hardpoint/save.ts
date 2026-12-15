@@ -540,6 +540,9 @@ function parseSide(v: unknown): SideState | null {
     ...(v.overdriveUsed === true ? { overdriveUsed: true } : {}),
     ...(v.overdriveSeen === true ? { overdriveSeen: true } : {}),
     ...(v.allEyes === true ? { allEyes: true } : {}),
+    // This turn's shots and wrecks (0.38.0), for the combo cards.
+    ...(isInt(v.shots, 1, 99) ? { shots: v.shots } : {}),
+    ...(isInt(v.kills, 1, 99) ? { kills: v.kills } : {}),
   };
 }
 

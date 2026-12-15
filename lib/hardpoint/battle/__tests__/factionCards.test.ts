@@ -1,6 +1,7 @@
 import {
   ARSENAL,
   isArsenal,
+  isCombo,
   ORDERS,
   UNITS,
   UNIT_IDS,
@@ -246,8 +247,11 @@ describe("unitsCosting by faction", () => {
         "flare",
         "militia",
       ]);
-      // Four base cards and the Arsenal's two unique ones (0.22.0).
-      expect(pool.filter((id) => factionOf(id) === faction)).toHaveLength(6);
+      // Four base cards and the Arsenal's two unique ones (0.22.0); the
+      // combo cards (0.38.0) come on top.
+      expect(
+        pool.filter((id) => factionOf(id) === faction && !isCombo(id))
+      ).toHaveLength(6);
       expect(pool.filter(isArsenal)).toEqual(
         [...ARSENAL[faction]].sort((a, b) => pool.indexOf(a) - pool.indexOf(b))
       );

@@ -15,6 +15,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.38.0",
+    date: "2026-12-15",
+    title: "Combo cards: the Red Rattlers",
+    highlights: [
+      "Four new Rattlers cards that reward a turn played in the right order. They are open to every Rattlers deck in the deck builder",
+      "Ripsaw fires again each time it destroys a mech",
+      "Chain Gun gets +1 attack for every shot fired before it this turn",
+      "Scavenger is free once you have destroyed a mech this turn",
+      "Getaway takes one of your mechs back to your hand, repaired and ready to land again",
+      "Green numbers on a card mean it is better than printed right now",
+      "Boss Rattle has been shopping too",
+    ],
+  },
+  {
     version: "0.37.0",
     date: "2026-12-15",
     title: "Eject!",

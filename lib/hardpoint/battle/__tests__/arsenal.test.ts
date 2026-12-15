@@ -251,7 +251,7 @@ describe("Wrecker (Rattlers)", () => {
   });
 
   it("is a face-down 4 a Rattlers side may hold", () => {
-    expect(unitsCosting(4, "rattlers")).toEqual(["wrecker"]);
+    expect(unitsCosting(4, "rattlers")).toEqual(["wrecker", "ripsaw"]);
   });
 });
 

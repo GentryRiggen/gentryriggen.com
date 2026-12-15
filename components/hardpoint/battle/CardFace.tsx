@@ -9,6 +9,8 @@ interface CardFaceProps {
   isEnemy?: boolean;
   /** Whose card the outer ring says it is (null: no ring). */
   owner?: Side | null;
+  /** What it costs right now, when that can change (a Scavenger). */
+  cost?: number;
   className?: string;
 }
 
@@ -18,6 +20,7 @@ export default function CardFace({
   size = "hand",
   isEnemy = false,
   owner,
+  cost,
   className = "",
 }: CardFaceProps) {
   if (isOrder(unit)) {
@@ -34,6 +37,7 @@ export default function CardFace({
   return (
     <MechCard
       unit={unit}
+      cost={cost}
       size={size}
       isEnemy={isEnemy}
       owner={owner}

@@ -62,9 +62,12 @@ describe("the How to play guide", () => {
     expect(by("lane")).toEqual([
       "brawler",
       "cathedral",
+      "chainGun",
       "lancer",
       "militia",
       "picket",
+      "ripsaw",
+      "scavenger",
       "scout",
       "shade",
       "spotter",
@@ -146,17 +149,21 @@ describe("the How to play guide", () => {
     expect(cloakedCosts()).toEqual([1, 2, 3, 4, 5]);
     // A Stalker never shows a card, nor a Shade.
     expect(cloakedLine(2)).toMatch(
-      /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar\./
+      /^Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger\./
     );
     expect(cloakedLine(4)).toMatch(
-      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer\./
+      /^Cloaked: a Drone Bay or a Wrecker or a Hunter-Killer or a Ripsaw\./
     );
-    expect(cloakedLine(3)).toMatch(/^Cloaked: a Brawler or a Lancer\./);
+    expect(cloakedLine(3)).toMatch(
+      /^Cloaked: a Brawler or a Lancer or a Chain Gun\./
+    );
     expect(cloakedLine(5)).toMatch(/^Cloaked: an Artillery\./);
   });
 
   it("narrows a cloaked card to its side's faction and Neutral (0.14.0)", () => {
-    expect(cloakedLine(2, "rattlers")).toMatch(/^Cloaked: a Strider\./);
+    expect(cloakedLine(2, "rattlers")).toMatch(
+      /^Cloaked: a Strider or a Scavenger\./
+    );
     expect(cloakedOptions(1, "quiet")).toBe("a Holo Decoy or a Militia");
     expect(cloakedOptions(1, "overwatch")).toBe("a Militia or a Picket");
     // The Quiet's 3 is a Shade (unseen) or a Brawler: a card back is a Brawler.
@@ -225,10 +232,14 @@ describe("the guide's factions", () => {
       expect(g).toMatchObject(FACTIONS[g.id]);
     }
     expect(guides[1].cards).toEqual([
+      "getaway",
       "overcharge",
       "scout",
+      "scavenger",
       "strider",
+      "chainGun",
       "lancer",
+      "ripsaw",
       "wrecker",
       "allIn",
     ]);

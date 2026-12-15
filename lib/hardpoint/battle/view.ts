@@ -47,6 +47,9 @@ export interface SideView {
   overdrive: OverdriveStatus;
   /** All Eyes is on: its mechs can't be hit back this turn. */
   allEyes: boolean;
+  /** Shots fired and mechs destroyed this turn: seen by both (0.38.0). */
+  shots: number;
+  kills: number;
 }
 
 /** What one side can see. The AI decides from this and nothing else. */
@@ -103,6 +106,8 @@ function sideView(side: SideState, isMine: boolean): SideView {
     discard: side.discard.map((card) => ({ ...card })),
     overdrive: overdriveStatus(side),
     allEyes: side.allEyes === true,
+    shots: side.shots ?? 0,
+    kills: side.kills ?? 0,
   };
 }
 

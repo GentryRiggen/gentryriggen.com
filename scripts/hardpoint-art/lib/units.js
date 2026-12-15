@@ -318,6 +318,216 @@ const UNIT = {
       c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
     }
   },
+  /** Six spinning barrels with a drum of shells, and legs to carry them. */
+  chainGun(m, { add, rod, leg }) {
+    pair((s) => {
+      leg(
+        [s * 1.05, 3.0, -0.8],
+        [s * 1.6, 2.0, 0.2],
+        [s * 1.6, 0.3, -0.9],
+        0.44
+      );
+      add(ball(0.6), m.armour, [s * 1.35, 4.3, -0.7]);
+    });
+    add(
+      slab(
+        [
+          [0.9, 3.5],
+          [0.6, 4.7],
+          [-1.1, 5.0],
+          [-1.9, 4.1],
+          [-1.4, 2.8],
+          [0.5, 2.6],
+        ],
+        2.1,
+        0.34
+      ),
+      m.armour
+    );
+    add(box(0.7, 0.09, 0.06), m.hot, [0, 4.55, 0.78], [0.2, 0, 0]);
+    // the gun: a barrel cluster as long as the mech is tall
+    const g = new THREE.Group();
+    g.position.set(-1.0, 3.0, 1.0);
+    add(cyl(0.95, 0.95, 1.3, 12), m.armour, [0, 0, 0], [P / 2, 0, 0], g);
+    add(ring(0.96, 0.05), m.neon, [0, 0, 0.5], [0, 0, 0], g);
+    add(cyl(0.2, 0.2, 4.2), m.frame, [0, 0, 2.4], [P / 2, 0, 0], g);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * P) / 3 + 0.25;
+      const x = Math.cos(a) * 0.52;
+      const y = Math.sin(a) * 0.52;
+      add(cyl(0.18, 0.2, 4.4, 18), m.chrome, [x, y, 2.6], [P / 2, 0, 0], g);
+      add(cyl(0.13, 0.13, 0.03, 18), m.hot, [x, y, 4.82], [P / 2, 0, 0], g);
+    }
+    [1.5, 3.0, 4.4].forEach((z) =>
+      add(cyl(0.82, 0.82, 0.2, 24), m.plate2, [0, 0, z], [P / 2, 0, 0], g)
+    );
+    add(ring(0.83, 0.035), m.neon, [0, 0, 4.52], [0, 0, 0], g);
+    // the drum on its back, and the belt over its shoulder
+    add(cyl(1.05, 1.05, 1.5, 28), m.plate2, [0.2, 4.6, -1.9], [0, 0, P / 2]);
+    pair((s) =>
+      add(ring(0.8, 0.045), m.neon, [0.2 + s * 0.77, 4.6, -1.9], [0, P / 2, 0])
+    );
+    for (let i = 0; i < 11; i++) {
+      const t = i / 10;
+      add(
+        box(0.5, 0.2, 0.17),
+        i % 2 ? m.chrome : m.armour,
+        [
+          -0.2 - t * 0.8,
+          5.45 + Math.sin(t * P) * 0.5 - t * 1.6,
+          -1.3 + t * 2.1,
+        ],
+        [0.3 + t * 1.1, 0, 0]
+      );
+    }
+    rod([0.9, 4.9, -0.9], [1.0, 6.4, -1.3], 0.03, m.chrome);
+    return g;
+  },
+  /** A bent little picker: one great claw, one lamp, a back full of scrap. */
+  scavenger(m, { add, rod, leg }) {
+    pair((s) =>
+      leg(
+        [s * 0.8, 2.7, -0.6],
+        [s * 1.25, 1.9, -1.7],
+        [s * 1.1, 0.3, -0.4],
+        0.3
+      )
+    );
+    add(
+      slab(
+        [
+          [1.4, 3.3],
+          [0.7, 4.1],
+          [-1.0, 3.9],
+          [-1.5, 3.0],
+          [-0.8, 2.3],
+          [0.9, 2.5],
+        ],
+        1.7,
+        0.3
+      ),
+      m.armour
+    );
+    // one round lamp for a face
+    add(cyl(0.6, 0.64, 0.45, 24), m.plate2, [-0.2, 3.4, 1.5], [P / 2, 0, 0]);
+    add(cyl(0.36, 0.36, 0.04, 24), m.hot, [-0.2, 3.4, 1.74], [P / 2, 0, 0]);
+    add(ring(0.55, 0.045), m.neon, [-0.2, 3.4, 1.73]);
+    // the claw: shoulder, elbow, wrist, three fingers
+    const el = [1.5, 5.4, 1.6];
+    const wr = [0.9, 3.9, 3.9];
+    add(ball(0.5), m.armour, [1.0, 3.8, -0.1]);
+    rod([1.0, 3.8, -0.1], el, 0.26, m.plate2, 0.22);
+    add(cyl(0.34, 0.34, 0.75, 20), m.chrome, el, [0, 0, P / 2]);
+    rod(el, wr, 0.22, m.armour, 0.28);
+    rod([1.18, 5.4, 1.7], [0.6, 4.0, 3.8], 0.05, m.neon);
+    add(ball(0.42), m.frame, wr);
+    [0, 1, 2].forEach((i) => {
+      const a = (i * 2 * P) / 3 + 0.5;
+      const k = [
+        wr[0] + Math.cos(a) * 0.85,
+        wr[1] - 0.55 + Math.sin(a) * 0.5,
+        wr[2] + 0.75,
+      ];
+      const t = [wr[0] + Math.cos(a) * 0.25, wr[1] - 1.5, wr[2] + 1.15];
+      rod(wr, k, 0.17, m.chrome, 0.14);
+      rod(k, t, 0.15, m.armour, 0.03);
+    });
+    // a cage of other people's parts
+    pair((s) => {
+      rod([s * 0.95, 3.4, -0.6], [s * 1.2, 5.6, -1.5], 0.07, m.chrome);
+      rod([s * 0.9, 3.0, -1.6], [s * 1.2, 5.3, -2.9], 0.07, m.chrome);
+      rod([s * 1.2, 5.6, -1.5], [s * 1.2, 5.3, -2.9], 0.07, m.chrome);
+    });
+    rod([-1.2, 5.6, -1.5], [1.2, 5.6, -1.5], 0.07, m.chrome);
+    add(box(1.3, 1.0, 1.1), m.armour, [0.3, 4.6, -1.9], [0.4, 0.5, 0.3]);
+    add(cyl(0.36, 0.36, 1.7, 20), m.armour, [-0.5, 5.2, -2.0], [0.5, 0.3, 0.9]);
+    add(ring(0.37, 0.04), m.neon, [-1.15, 5.65, -1.75], [0.5, P / 2, 0]);
+    add(cyl(0.85, 0.85, 0.28, 8), m.chrome, [0.6, 5.5, -2.1], [0.9, 0, 0.5]);
+    rod([0.2, 5.0, -2.0], [0.9, 6.7, -2.3], 0.12, m.chrome, 0.1);
+    add(box(0.12, 1.3, 0.5), m.armour, [-0.1, 6.0, -2.3], [0.3, 0.6, -0.5]);
+  },
+  /** Two saws as tall as a man, held out in front, and a furnace between. */
+  ripsaw(m, { add, rod, leg }) {
+    pair((s) =>
+      leg([s * 1.1, 3.1, -0.8], [s * 1.7, 2.1, 0.1], [s * 1.7, 0.3, -1.0], 0.48)
+    );
+    add(
+      slab(
+        [
+          [1.2, 3.6],
+          [0.7, 4.9],
+          [-1.3, 5.3],
+          [-2.0, 4.2],
+          [-1.4, 2.8],
+          [0.8, 2.7],
+        ],
+        2.4,
+        0.4
+      ),
+      m.armour
+    );
+    add(box(0.95, 0.1, 0.06), m.hot, [0, 4.45, 1.12], [0.4, 0, 0]);
+    [0, 1, 2].forEach((i) =>
+      add(box(0.9 - i * 0.16, 0.07, 0.05), m.neon, [0, 3.75 - i * 0.24, 1.22])
+    );
+    const saw = (at, r) => {
+      const g = new THREE.Group();
+      g.position.set(...at);
+      const teeth = 18;
+      const sh = new THREE.Shape();
+      for (let i = 0; i < teeth; i++) {
+        const a = (i * 2 * P) / teeth;
+        const b = ((i + 0.78) * 2 * P) / teeth;
+        const p = (q, k) => [Math.cos(q) * r * k, Math.sin(q) * r * k];
+        if (i === 0) sh.moveTo(...p(a, 0.86));
+        else sh.lineTo(...p(a, 0.86));
+        sh.lineTo(...p(b, 1.04));
+      }
+      const geo = new THREE.ExtrudeGeometry(sh, {
+        depth: 0.1,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.03,
+        bevelSegments: 1,
+      });
+      geo.translate(0, 0, -0.05);
+      geo.rotateY(P / 2);
+      add(geo, m.chrome, [0, 0, 0], [0, 0, 0], g);
+      pair((s) => {
+        const on = (q, mat) => add(q, mat, [s * 0.12, 0, 0], [0, P / 2, 0], g);
+        on(ring(r * 0.8, 0.05), m.hot);
+        on(ring(r * 0.5, 0.03), m.neon);
+        add(
+          cyl(r * 0.26, r * 0.26, 0.2, 10),
+          m.armour,
+          [s * 0.14, 0, 0],
+          [0, 0, P / 2],
+          g
+        );
+      });
+      b.push(g);
+    };
+    const b = [];
+    saw([-1.35, 3.1, 3.4], 1.75);
+    saw([1.35, 4.6, 3.0], 1.5);
+    const far = [
+      [-1.35, 3.1, 3.4],
+      [1.35, 4.6, 3.0],
+    ];
+    [-1, 1].forEach((s, i) => {
+      add(ball(0.66), m.armour, [s * 1.5, 4.6, -0.4]);
+      const out = s * 1.8;
+      const [, y, z] = far[i];
+      rod([out, 4.6, -0.3], [out, (4.6 + y) / 2 + 0.5, 1.5], 0.3, m.plate2);
+      rod([out, (4.6 + y) / 2 + 0.5, 1.5], [out, y, z], 0.24, m.armour);
+      add(cyl(0.36, 0.36, 0.5, 18), m.chrome, [out, y, z], [0, 0, P / 2]);
+      rod([s * 0.7, 5.0, -1.0], [s * 1.0, 6.7, -1.9], 0.2, m.chrome, 0.25);
+      add(ring(0.22, 0.05), m.hot, [s * 1.0, 6.72, -1.92], [P / 2 - 0.5, 0, 0]);
+    });
+    const both = new THREE.Group();
+    both.add(...b);
+    return both;
+  },
   /** A wall on legs: one tower shield and not much behind it. */
   bulwark(m, { add, leg }) {
     pair((s) => {

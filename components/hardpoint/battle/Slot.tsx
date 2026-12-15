@@ -16,6 +16,8 @@ interface SlotProps {
   side: Side;
   slot: SlotIndex;
   mech: SeenMech | null;
+  /** A face-up mech's attack right now (a Chain Gun's climbs). */
+  atk?: number;
   isTarget: boolean;
   /**
    * A target draws its own ring; false when the board outlines the whole
@@ -66,6 +68,7 @@ export default function Slot({
   side,
   slot,
   mech,
+  atk,
   isTarget,
   isRinged = true,
   isMoveTarget = false,
@@ -154,6 +157,7 @@ export default function Slot({
         <MechCard
           unit={mech.unit}
           hull={mech.hull}
+          atk={atk}
           lane={laneOf(slot)}
           isEnemy={isEnemy}
           isCloaked={!isEnemy && !mech.revealed}

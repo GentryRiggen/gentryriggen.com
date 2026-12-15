@@ -26,7 +26,11 @@ export type UnitId =
   | "cathedral"
   | "wrecker"
   | "wraith"
-  | "hunterKiller";
+  | "hunterKiller"
+  // The combo cards (0.38.0), open to every deck of their faction.
+  | "chainGun"
+  | "scavenger"
+  | "ripsaw";
 
 /**
  * One-shot tactic cards (0.9.0): played from the hand for power, they
@@ -43,7 +47,9 @@ export type OrderId =
   | "holdTheLine"
   | "allIn"
   | "blackout"
-  | "orbitalLance";
+  | "orbitalLance"
+  // The combo orders (0.38.0).
+  | "getaway";
 
 /** Anything a deck can hold: a mech or an order. */
 export type CardId = UnitId | OrderId;
@@ -156,6 +162,13 @@ export interface SideState {
   overdriveSeen?: boolean;
   /** All Eyes is on: nothing can hit this side's mechs back this turn. */
   allEyes?: boolean;
+  /**
+   * What it has done this turn (0.38.0, ./combo.ts), gone as the turn ends:
+   * shots fired (the Walker's gun too) and enemy mechs destroyed. Missing
+   * until there is one.
+   */
+  shots?: number;
+  kills?: number;
 }
 
 export interface BattleState {
@@ -267,13 +280,15 @@ export type BattleEvent =
   | { type: "overdriveReady"; side: Side; faction: FactionId }
   /** `side` used its Overdrive. What it did follows as its own events. */
   | { type: "overdrive"; side: Side; faction: FactionId; lane?: Lane }
-  /** Redline: `side`'s mech at `slot` may fire again. */
+  /** Redline, or a Ripsaw's kill: `side`'s mech at `slot` may fire again. */
   | { type: "rearm"; side: Side; slot: SlotIndex }
   /**
    * Lights Out: `side`'s mech at `slot` went unseen. Never sent for one
    * the opponent couldn't see already, so it tells them nothing new.
    */
   | { type: "vanish"; side: Side; slot: SlotIndex; uid: number }
+  /** Getaway: `side`'s mech at `slot` went back to its hand (0.38.0). */
+  | { type: "recall"; side: Side; slot: SlotIndex; uid: number }
   | { type: "win"; side: Side };
 
 export interface ApplyResult {

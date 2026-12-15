@@ -247,7 +247,7 @@ describe("Battle: reading the board", () => {
     );
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Brawler or a Lancer."
+      "Cloaked: a Brawler or a Lancer or a Chain Gun."
     );
   });
 
@@ -299,7 +299,7 @@ describe("Battle: reading the board", () => {
     fireEvent.click(screen.getByTestId("hp-slot-enemy-1"));
     // No faction (an old battle): any 2 that can be face-down.
     expect(screen.getByTestId("hp-info")).toHaveTextContent(
-      "Cloaked: a Spotter or a Strider or a Bulwark or a Mortar."
+      "Cloaked: a Spotter or a Strider or a Bulwark or a Mortar or a Scavenger."
     );
   });
 

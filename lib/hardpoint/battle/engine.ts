@@ -9,7 +9,6 @@ import {
   canBombard,
   cardDef,
   canDeployAt,
-  costOf,
   emptyBoard,
   frontOf,
   isFront,
@@ -18,6 +17,7 @@ import {
   moveSlots,
   reachableSlots,
 } from "./cards";
+import { playCost, shotDamage } from "./combo";
 import { RATTLE_RUSH } from "../deck/presets";
 import {
   gunDamage,
@@ -342,6 +342,7 @@ function faceUp(seen: SeenMech | null): Mech | null {
  * - Field Repair: a damaged mech of yours, or your damaged Walker.
  * - Overcharge: a ready mech of yours not already overcharged.
  * - Flare: an enemy slot that isn't face-up.
+ * - Getaway: any mech of yours (playing it leaves room in the hand).
  */
 export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
   const me = view.sides[view.me];
@@ -372,6 +373,8 @@ export function orderTargets(view: BattleView, id: OrderId): OrderTarget[] {
       );
     case "ownMech":
       return mechs(me.board, (mech) => isReady(mech) && mech.boost === 0);
+    case "ownAnyMech":
+      return mechs(me.board, () => true);
     case "ownMechOrWalker":
       return [
         ...mechs(me.board, damaged),
@@ -458,7 +461,7 @@ export function viewActions(view: BattleView): Action[] {
   const actions: Action[] = [];
   const seenCards = new Set<CardId>();
   for (const card of me.hand ?? []) {
-    if (costOf(card.unit) > me.power) continue;
+    if (playCost(me, card.unit) > me.power) continue;
     // Two identical cards make the same moves; offer the first only.
     if (seenCards.has(card.unit)) continue;
     seenCards.add(card.unit);
@@ -527,7 +530,7 @@ export function isLegal(state: BattleState, action: Action): boolean {
     const card = me.hand.find((c) => c.uid === action.card);
     if (!card || state.winner || isOrder(card.unit)) return false;
     return (
-      UNITS[card.unit].cost <= me.power &&
+      playCost(me, card.unit) <= me.power &&
       !me.board[action.slot] &&
       canDeployAt(card.unit, action.slot)
     );
@@ -589,6 +592,9 @@ function hitMech(
   if (mech.hull > 0) return false;
   state.sides[side].board[slot] = null;
   state.sides[side].lost += 1;
+  // A wreck of the other side's on your own turn counts for a Scavenger.
+  const active = state.sides[state.active];
+  if (side !== state.active) active.kills = (active.kills ?? 0) + 1;
   events.push({ type: "destroy", side, slot, unit: mech.unit });
   return true;
 }
@@ -652,6 +658,9 @@ function resolveAttack(
   const foe = otherSide(side);
   const attacker = state.sides[side].board[action.from] as Mech;
   const def = UNITS[attacker.unit];
+  const damageNow = shotDamage(state.sides[side], attacker);
+  // Every shot counts for a Chain Gun, one spent on a bump too.
+  state.sides[side].shots = (state.sides[side].shots ?? 0) + 1;
   // Bumped into an unseen Stalker: it shows itself and the shot is spent
   // (the mech stays put). A free bump would be a free scan.
   const blocked = blockers(state, action);
@@ -671,9 +680,7 @@ function resolveAttack(
   }
   // An Overcharge adds to this shot only.
   const damage =
-    attacker.atk +
-    attacker.boost +
-    (action.target.kind === "walker" ? def.bombardBonus : 0);
+    damageNow + (action.target.kind === "walker" ? def.bombardBonus : 0);
   attacker.boost = 0;
   attacker.hasAttacked = true;
   // A Stalker fires from the shadows: firing doesn't give it away.
@@ -691,6 +698,11 @@ function resolveAttack(
   }
   const to = action.target.slot;
   const destroyed = hitMech(state, foe, to, damage, events);
+  // A Ripsaw that brings one down is ready for the next.
+  if (destroyed && def.rampages) {
+    attacker.hasAttacked = false;
+    events.push({ type: "rearm", side, slot: action.from });
+  }
   // Drones aren't the bay: nothing can shoot back at them.
   if (destroyed || def.pattern?.remote) return;
   const defender = state.sides[foe].board[to] as Mech;
@@ -825,6 +837,15 @@ function playOrder(
       hitMech(state, foe, target.slot, ORDER_RULES.orbitalDamage, events);
       return;
     }
+    case "getaway": {
+      if (target.kind !== "mech") return;
+      const mech = me.board[target.slot];
+      if (!mech) return;
+      me.board[target.slot] = null;
+      me.hand.push({ uid: mech.uid, unit: mech.unit });
+      events.push({ type: "recall", side, slot: target.slot, uid: mech.uid });
+      return;
+    }
     case "fieldRepair": {
       if (target.kind === "walker") {
         const amount = Math.min(
@@ -954,7 +975,7 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
       // isLegal refuses an order here.
       const unit = card.unit as Mech["unit"];
       const def = UNITS[unit];
-      me.power -= def.cost;
+      me.power -= playCost(me, unit);
       // Hot Start (Rattlers): the turn's first cheap mech may attack at
       // once. It still can't take a Legs step till its next turn.
       const isHot = isHotStart(me.faction, me.hotStartUsed, def.cost);
@@ -1004,6 +1025,7 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
     }
     case "gun": {
       me.gunUsed = true;
+      me.shots = (me.shots ?? 0) + 1;
       // Watchtower (Overwatch): the gun hits harder.
       const damage = gunDamage(me.faction);
       events.push({
@@ -1033,6 +1055,8 @@ export function applyTrusted(state: BattleState, action: Action): ApplyResult {
         }
       }
       delete me.allEyes;
+      delete me.shots;
+      delete me.kills;
       if (hasTrait(me.faction, "fade")) fade(next, side, events);
       if (foe === "player") next.round += 1;
       startTurn(next, foe, events, true);
