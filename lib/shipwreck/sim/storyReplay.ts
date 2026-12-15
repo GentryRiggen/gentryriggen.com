@@ -59,6 +59,8 @@ export function createStoryReplayRunner(
     ...(story.cause === "airstrike"
       ? { fuelPurged: false, aerialTorpedoes: true, scuttle: true }
       : {}),
+    // The car fire's real tow: the rough seas of her last morning.
+    ...(story.calmTow ? { calmTow: false } : {}),
   });
   const map = replayMap(spec, story);
   const frames: SimFrame[] = [];

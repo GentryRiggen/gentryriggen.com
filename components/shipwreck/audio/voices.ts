@@ -785,6 +785,75 @@ const VOICES: Record<Cue, Voice> = {
           filter: { type: "lowpass", freq: 1100, q: 0.8 },
         });
   },
+  // The Felicity Ace's car alarms, far off inside her steel decks. One
+  // that goes wee-oo wee-oo, its pitch by how near it is (its level).
+  alarmWee(e, t, l) {
+    for (let k = 0; k < 6; k += 1)
+      tone(e, {
+        type: "square",
+        start: t + k * 0.28,
+        duration: 0.27,
+        freq: (k % 2 === 0 ? 620 : 930) * (0.85 + 0.35 * l),
+        freqEnd: (k % 2 === 0 ? 930 : 620) * (0.85 + 0.35 * l),
+        gain: 0.022 * l,
+        attack: 0.02,
+        filter: { type: "bandpass", freq: 1200, q: 0.9 },
+      });
+  },
+  // One that just honks: honk, honk, honk.
+  alarmHonk(e, t, l) {
+    for (let k = 0; k < 3; k += 1)
+      for (const [f, g] of [
+        [392, 0.026],
+        [494, 0.022],
+      ] as const)
+        tone(e, {
+          type: "sawtooth",
+          start: t + k * 0.42,
+          duration: 0.26,
+          freq: f * (0.8 + 0.45 * l),
+          gain: g * l,
+          attack: 0.012,
+          filter: { type: "lowpass", freq: 1500, q: 1.2 },
+        });
+  },
+  // One that chirps very fast, and sags at the end: its battery is tired.
+  alarmChirp(e, t, l) {
+    for (let k = 0; k < 8; k += 1)
+      tone(e, {
+        type: "square",
+        start: t + k * 0.12,
+        duration: 0.07,
+        freq: (1500 - k * 45) * (0.8 + 0.4 * l),
+        freqEnd: (1500 - k * 90) * (0.8 + 0.4 * l),
+        gain: 0.016 * l,
+        attack: 0.005,
+        filter: { type: "bandpass", freq: 1700, q: 1.2 },
+      });
+  },
+  // A tyre going pop: a soft cork and a little puff of air after it.
+  tyrePop(e, t, l) {
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.16,
+      freq: 260,
+      freqEnd: 70,
+      gain: 0.08 * l,
+      attack: 0.003,
+    });
+    noise(e, {
+      buffer: e.white,
+      start: t + 0.02,
+      duration: 0.45,
+      filter: "bandpass",
+      freq: 2600,
+      freqEnd: 900,
+      q: 0.8,
+      gain: 0.03 * l,
+      attack: 0.01,
+    });
+  },
   // Home at the pier: clapping (chopped bright noise swelling and dying)
   // and two party toots. No voices.
   applause(e, t, l) {

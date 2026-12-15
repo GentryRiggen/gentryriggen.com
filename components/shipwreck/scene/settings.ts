@@ -238,6 +238,8 @@ export interface SceneSettings {
     utcOffsetH: number;
     date: { year: number; month: number; day: number };
   };
+  /** Moonlight on her nights (`"days"` with a `place`; `MOONLIT_KEYS`). */
+  moonNights?: true;
   /**
    * Fog over the sea that thins on her clock (`"days"` only; the Andrea
    * Doria's night, `applyDaysFog`): its night colour (sRGB hex) and how
@@ -350,6 +352,20 @@ export const CORAL_SEA_PLACE = {
   utcOffsetH: 11,
   date: { year: 1942, month: 5, day: 8 },
   headingDeg: 135,
+} as const;
+
+/**
+ * Where the Felicity Ace burned (the scene's sun): about 90 nautical miles
+ * south-west of Faial in the Azores [WP] (37.5° N 30.3° W, ours from
+ * that), Azores winter time (UTC−1), her first morning 16 February 2022,
+ * heading west for North America (270°: ours).
+ */
+export const AZORES_PLACE = {
+  latDeg: 37.5,
+  lonDeg: -30.3,
+  utcOffsetH: -1,
+  date: { year: 2022, month: 2, day: 16 },
+  headingDeg: 270,
 } as const;
 
 /** Seconds after midnight on 25 July 1956 of a time on her night. */
@@ -1346,6 +1362,33 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     chop: 0.25,
     clouds: 0.2,
     daysSea: { ripple: 0.45, whitecaps: 0.01, mirror: 0.45, clouds: 0.22 },
+  },
+  // The Felicity Ace's thirteen days off the Azores, 16 February to 1
+  // March 2022 (her spec R3): days and
+  // nights from her story clock under her own sun (`AZORES_PLACE`, about
+  // 90 nautical miles south-west of Faial at the fire, Azores winter time
+  // UTC−1), a grey winter Atlantic (ours) over her floor some 3,000 m
+  // down. Her heading at the fire, west for North America (ours). `sun`
+  // and `fog` are the midday's (the per-frame light replaces them).
+  felicity: {
+    timeOfDay: "days",
+    sun: { elevationDeg: 38, azimuthDeg: 180 },
+    fog: "#b9c4cf",
+    underwaterFog: "#123c5a",
+    coast: false,
+    iceberg: false,
+    headingDeg: AZORES_PLACE.headingDeg,
+    place: {
+      latDeg: AZORES_PLACE.latDeg,
+      lonDeg: AZORES_PLACE.lonDeg,
+      utcOffsetH: AZORES_PLACE.utcOffsetH,
+      date: AZORES_PLACE.date,
+    },
+    moonNights: true,
+    wakePath: true,
+    chop: 0.35,
+    clouds: 0.5,
+    daysSea: { ripple: 0.55, whitecaps: 0.02, mirror: 0.35, clouds: 0.5 },
   },
 };
 

@@ -270,5 +270,13 @@
   "shipwreck-lexington-fire": {
     "calls": 49,
     "triangles": 150603
+  },
+  "shipwreck-felicity-fire": {
+    "calls": 46,
+    "triangles": 86889
+  },
+  "shipwreck-felicity-xray": {
+    "calls": 46,
+    "triangles": 197145
   }
 }

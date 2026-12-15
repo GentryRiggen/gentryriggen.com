@@ -75,6 +75,7 @@ const GROUP_OF_CAUSE: Record<ShipSpec["cause"], ShipGroupId> = {
   gust: "storm",
   fire: "fire",
   adrift: "fire",
+  carfire: "fire",
   torpedo: "war",
   mine: "war",
   bomb: "war",

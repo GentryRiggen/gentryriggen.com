@@ -395,50 +395,67 @@ const LEXINGTON = [
   },
   { id: "fun-dazzle", view: { camera: "bow", livery: "fun-dazzle" } },
 ];
+// The Felicity Ace: her round nose, her bridge and lifeboat, both ramps.
+const FELICITY = [
+  { id: "bow-day", view: { camera: "bow" } },
+  { id: "bow-close-day", view: { camera: "bow-close" } },
+  { id: "side-day", view: { camera: "side" } },
+  { id: "stern-day", view: { camera: "stern" } },
+  { id: "stern-close-day", view: { camera: "stern-close" } },
+  { id: "bridge-day", view: { camera: "bridge" } },
+  { id: "ramp-day", view: { camera: "decks" } },
+  { id: "funnel-day", view: { camera: "funnel" } },
+  { id: "top-day", view: { camera: "top" } },
+  { id: "side-medium", view: { camera: "side", quality: "medium" } },
+  { id: "bow-low", view: { camera: "bow", quality: "low" } },
+];
 const SHOTS =
-  ship === "lexington"
-    ? LEXINGTON
-    : ship === "vasa"
-      ? VASA
-      : ship === "mary"
-        ? MARY
-        : ship === "elizabeth"
-          ? ELIZABETH
-          : ship === "doria"
-            ? DORIA
-            : ship === "stockholm"
-              ? STOCKHOLM
-              : ship === "endurance"
-                ? ENDURANCE
-                : ship === "triumph"
-                  ? TRIUMPH
-                  : ship === "asphalt"
-                    ? ASPHALT
-                    : ship === "heritage"
-                      ? HERITAGE
-                      : ship === "empress"
-                        ? EMPRESS
-                        : ship === "storstad"
-                          ? STORSTAD
-                          : ship === "olympic"
-                            ? OLYMPIC
-                            : ship === "britannic"
-                              ? BRITANNIC
-                              : ship === "poseidon"
-                                ? POSEIDON
-                                : ICON_CLASS.has(ship)
-                                  ? ICON
-                                  : ship === "wonder"
-                                    ? WONDER
-                                    : ship === "normandie"
-                                      ? NORMANDIE
-                                      : ship === "concordia"
-                                        ? CONCORDIA
-                                        : UNBROKEN.has(ship)
-                                          ? COMMON.filter(
-                                              (s) => s.view.breakX === undefined
-                                            )
-                                          : COMMON;
+  ship === "felicity"
+    ? FELICITY
+    : ship === "lexington"
+      ? LEXINGTON
+      : ship === "vasa"
+        ? VASA
+        : ship === "mary"
+          ? MARY
+          : ship === "elizabeth"
+            ? ELIZABETH
+            : ship === "doria"
+              ? DORIA
+              : ship === "stockholm"
+                ? STOCKHOLM
+                : ship === "endurance"
+                  ? ENDURANCE
+                  : ship === "triumph"
+                    ? TRIUMPH
+                    : ship === "asphalt"
+                      ? ASPHALT
+                      : ship === "heritage"
+                        ? HERITAGE
+                        : ship === "empress"
+                          ? EMPRESS
+                          : ship === "storstad"
+                            ? STORSTAD
+                            : ship === "olympic"
+                              ? OLYMPIC
+                              : ship === "britannic"
+                                ? BRITANNIC
+                                : ship === "poseidon"
+                                  ? POSEIDON
+                                  : ICON_CLASS.has(ship)
+                                    ? ICON
+                                    : ship === "wonder"
+                                      ? WONDER
+                                      : ship === "normandie"
+                                        ? NORMANDIE
+                                        : ship === "concordia"
+                                          ? CONCORDIA
+                                          : UNBROKEN.has(ship)
+                                            ? COMMON.filter(
+                                                (s) =>
+                                                  s.view.breakX === undefined
+                                              )
+                                            : COMMON;
 const BASE = {
   breakX: null,
   power: 0,

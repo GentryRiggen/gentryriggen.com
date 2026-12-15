@@ -22,6 +22,7 @@ import {
   type RunMode,
 } from "@/lib/shipwreck/analytics";
 import { canDive } from "@/lib/shipwreck/dive";
+import { hasFireNeverStarts } from "@/lib/shipwreck/ships/fireNeverStarts";
 import {
   playback,
   stageSpec,
@@ -258,6 +259,10 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // gun decks to her bow.
   vasa: { target: [0, 0, 8], cam: [-30, 24, 20] },
   lexington: { target: [10, 0, 14], cam: [-230, 170, 90] },
+  // On the floor some 3,000 m down (her wreck is not found: wherever her
+  // run left her): from off her port quarter and above, along her tall
+  // box to her bow.
+  felicity: { target: [0, 0, 16], cam: [-200, 150, 90] },
 };
 
 /**
@@ -1034,7 +1039,8 @@ export default function Shipwreck() {
           gusts,
           fuelPurged,
           aerialTorpedoes,
-          scuttle
+          scuttle,
+          calmTow
         ) =>
           startRun("whatif", {
             ids,
@@ -1063,6 +1069,7 @@ export default function Shipwreck() {
             ...(fuelPurged === true ? { fuelPurged } : {}),
             ...(aerialTorpedoes === false ? { aerialTorpedoes } : {}),
             ...(scuttle === false ? { scuttle } : {}),
+            ...(calmTow === true ? { calmTow } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -1255,13 +1262,14 @@ export default function Shipwreck() {
     run.mode === "whatif" &&
     run.choice.steeringWorks === true &&
     canPassBy(specFor(run.ship, run.wreck));
-  // The Carnival Triumph's "The fire never starts": she got home on time.
+  // "The fire never starts": the Carnival Triumph got home on time, the
+  // Felicity Ace sailed on to Davisville with every car.
   const noFire =
     !!run &&
     !ramSpecs &&
     run.mode === "whatif" &&
     run.choice.fireNeverStarts === true &&
-    specFor(run.ship, run.wreck).cause === "adrift";
+    hasFireNeverStarts(specFor(run.ship, run.wreck));
   // The Endurance's "The ice lets go": she sailed out into open water.
   const iceFree =
     !!run &&
@@ -1305,6 +1313,9 @@ export default function Shipwreck() {
           aerialTorpedoes:
             run!.mode === "real" || run!.choice.aerialTorpedoes !== false,
           scuttle: run!.mode === "real" || run!.choice.scuttle !== false,
+          // The tow's calm seas (the Felicity Ace's What if).
+          calmTow:
+            run!.mode === "whatif" && !noFire && run!.choice.calmTow === true,
           // The What-if wave (the Queen Mary's end words say what it did).
           wave: run!.mode === "real" ? "real" : (run!.choice.wave ?? "real"),
           bowStays: run!.mode === "whatif" && run!.choice.bowStays === true,

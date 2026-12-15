@@ -56,6 +56,11 @@ import { elizabeth, elizabethComp } from "./ships/elizabeth";
 import { mary, maryComp } from "./ships/mary";
 import { VASA_HOLD, VASA_STEM_X, VASA_STERN_X, vasa } from "./ships/vasa";
 import { lexington, lexingtonComp } from "./ships/lexington";
+import {
+  FELICITY_CAR_DECKS,
+  FELICITY_TANK_TOP_Z,
+  felicity,
+} from "./ships/felicity";
 import type { ShipId, ShipSpec } from "./ships/types";
 
 /**
@@ -286,6 +291,14 @@ export const LEXINGTON_PLACE_IDS = [
   "funnel",
 ] as const;
 
+/** The Felicity Ace's places. */
+export const FELICITY_PLACE_IDS = [
+  "bridge",
+  "car-decks",
+  "engine-room",
+  "funnel",
+] as const;
+
 /** Any ship's place (looked up with the ship: several have a bridge). */
 export type PlaceId =
   | TitanicPlaceId
@@ -310,7 +323,8 @@ export type PlaceId =
   | (typeof ELIZABETH_PLACE_IDS)[number]
   | (typeof MARY_PLACE_IDS)[number]
   | (typeof VASA_PLACE_IDS)[number]
-  | (typeof LEXINGTON_PLACE_IDS)[number];
+  | (typeof LEXINGTON_PLACE_IDS)[number]
+  | (typeof FELICITY_PLACE_IDS)[number];
 
 export interface Place {
   id: PlaceId;
@@ -2159,6 +2173,67 @@ export const LEXINGTON_PLACES: Record<
   },
 };
 
+/**
+ * The Felicity Ace's places, from her data (ships/felicity.ts): her bridge
+ * on her top deck forward, her car decks (one box over her hull), her
+ * engine room aft and her small funnel. Plain facts, checked: 3,965 cars
+ * aboard [WP]; one diesel engine and one propeller [WP]. How many car
+ * decks she had is not in the sources: the words say "deck after deck".
+ */
+const FEL_BRIDGE = felicity.superstructure.find((b) => b.id === "bridge")!;
+const FEL_FUNNEL = felicity.funnels[0];
+const FEL_TOP_Z = FEL_BRIDGE.baseZ ?? 0;
+const felMid = (from: number, to: number) =>
+  Math.round(((from + to) / 2) * 10) / 10;
+const FEL_ENGINE = felicity.compartments.find((c) => c.id === "engine-room")!;
+
+export const FELICITY_PLACES: Record<
+  (typeof FELICITY_PLACE_IDS)[number],
+  Place
+> = {
+  bridge: {
+    id: "bridge",
+    label: "Bridge",
+    fact: "Her bridge sat right on top of her tall box, so her crew could see over it.",
+    at: [felMid(FEL_BRIDGE.fromX, FEL_BRIDGE.toX), 0, FEL_BRIDGE.topZ - 2],
+    floorZ: FEL_TOP_Z,
+    compartmentId: null,
+    interior: false,
+    view: [-30, -30, 10],
+  },
+  "car-decks": {
+    id: "car-decks",
+    label: "Car Decks",
+    fact: "Inside, deck after deck was packed with 3,965 brand-new cars, parked bumper to bumper.",
+    at: [10, 0, 20],
+    floorZ: felicity.depth,
+    compartmentId: null,
+    boxId: FELICITY_CAR_DECKS,
+    interior: true,
+    view: [-24, -14, 4],
+  },
+  "engine-room": {
+    id: "engine-room",
+    label: "Engine Room",
+    fact: "One big diesel engine turned her one propeller.",
+    at: [felMid(FEL_ENGINE.fromX, FEL_ENGINE.toX), 0, 5],
+    floorZ: FELICITY_TANK_TOP_Z,
+    compartmentId: "engine-room",
+    interior: true,
+    view: [-16, -20, 8],
+  },
+  funnel: {
+    id: "funnel",
+    label: "Funnel",
+    fact: "Her funnel was small and short, at the back of her roof.",
+    at: [FEL_FUNNEL.x, 0, (FEL_FUNNEL.baseZ + FEL_FUNNEL.topZ) / 2],
+    floorZ: FEL_FUNNEL.baseZ,
+    compartmentId: null,
+    interior: false,
+    view: [-24, -30, 8],
+  },
+};
+
 /** Each ship's places, in the order the HUD lists them. */
 export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   titanic: PLACE_IDS.map((id) => PLACES[id]),
@@ -2188,6 +2263,7 @@ export const PLACES_BY_SHIP: Record<ShipId, readonly Place[]> = {
   mary: MARY_PLACE_IDS.map((id) => MARY_PLACES[id]),
   vasa: VASA_PLACE_IDS.map((id) => VASA_PLACES[id]),
   lexington: LEXINGTON_PLACE_IDS.map((id) => LEXINGTON_PLACES[id]),
+  felicity: FELICITY_PLACE_IDS.map((id) => FELICITY_PLACES[id]),
 };
 
 /** A ship's place by id, or null if she has none by that id. */

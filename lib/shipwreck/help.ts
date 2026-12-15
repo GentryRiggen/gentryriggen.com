@@ -132,6 +132,8 @@ const LIVERY_WORDS: Readonly<Record<string, string>> = {
     "In 1941 the navy painted her dark grey, with a pretend white wave at her bow to make her look faster than she was.",
   "light-grey-1938":
     "In peacetime she wore the navy's light grey all over, with a wooden flight deck the colour of honey.",
+  "mol-2005":
+    "Her real colours: a tall cream-coloured box on top of a blue hull, a green line at the water, and a little funnel with a red top.",
   "museum-today":
     "How she looks in the Vasa Museum today: her paint has gone, and her oak turned dark brown in her 333 years under the water.",
 };
@@ -1293,6 +1295,90 @@ function airstrikeHelp(
 }
 
 /**
+ * The car fire's cards (the Felicity Ace's story, her R1, R5, R10): a fire
+ * in her car decks, her crew safe in a lifeboat, days burning and adrift,
+ * the salvors' cooling water and tow, and her last rough morning. Kind
+ * and honest: nobody was hurt, and nobody knows what started the fire.
+ */
+function carFireHelp(
+  topic: HelpTopic,
+  frame: SimFrame | null,
+  ship: ShipSpec
+): Help {
+  const own = ship.id === "felicity";
+  // Her What if "The fire never starts" (R10): no fire, on to port.
+  const calm = ship.fireNeverStarts === true;
+  switch (topic) {
+    case "water":
+      return {
+        title: "Water aboard",
+        now: frame ? waterText(frame) : undefined,
+        lines: [
+          "How much sea water has come inside the ship, in tonnes. One tonne is about five full bathtubs.",
+          calm
+            ? "With no fire, no water came aboard."
+            : "Some of the water the tugs sprayed to cool her stayed inside. On her last morning, rough seas got in through her fire-weakened side. How much is our guess: nobody measured it.",
+        ],
+      };
+    case "bow":
+      return {
+        title: "Bow down",
+        now: frame ? bowDownText(frame) : undefined,
+        lines: ["How far the front of the ship tips down."],
+      };
+    case "lean":
+      return {
+        title: "Lean",
+        now: frame ? leanText(frame) : undefined,
+        lines: [
+          "How far the ship leans to one side. Port is the left side looking forward, starboard the right.",
+          calm
+            ? "With no fire, she sails along upright."
+            : "Her car decks are wide open inside. Water on them runs to the low side and leans her further: that is how she went over.",
+        ],
+      };
+    case "power":
+      return {
+        title: "Power",
+        now: frame ? powerText(frame, ship) : undefined,
+        lines: calm
+          ? ["No fire, so her engine keeps running and her lights stay on."]
+          : [
+              "Once her crew had left, nobody was aboard to run her engine, so her lights went out.",
+            ],
+      };
+    case "controls":
+    default:
+      return {
+        title: "How to watch",
+        lines: [
+          calm
+            ? `What if the fire had never started? Here the ${ship.name} sails on to Davisville, Rhode Island, with every car.`
+            : own
+              ? "On 16 February 2022 a fire started in the Felicity Ace's car decks in the middle of the Atlantic. All 22 crew got away in a lifeboat and nobody was hurt. Nobody knows for sure what started it."
+              : `In February 2022 a fire started in the car carrier Felicity Ace's car decks. Here the ${ship.name} is in her place.`,
+          ...(own && !calm
+            ? [
+                "The car alarms, the comic words and the Cars toasted counter are our joke: nobody was there to count. The cars were real, and every one was lost. Tap X-ray to see them all parked inside.",
+              ]
+            : []),
+          "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
+          "Play and pause, and choose how fast the days go. Her two weeks fit in about an hour at ×1, so try ×10 or ×30.",
+          "Drag the timeline, or tap an icon on it, to jump to that moment.",
+          ...(PLACES_BY_SHIP[ship.id].length > 0
+            ? [
+                `X-ray shows the water inside. The pins fly you to ${placeList(ship)}.`,
+              ]
+            : ["X-ray shows the water inside."]),
+          "The camera button picks a view: the bridge, the stern, under the water, or the movie camera.",
+          ...walkLines(ship),
+          ...liveryLines(ship),
+        ],
+      };
+  }
+}
+
+/**
  * The air raid's cards (the Arizona's morning, spec R9): planes and bombs,
  * her magazine, the shallow harbour. The loss of life is told only in the
  * parent line, never on these cards or in the captions.
@@ -1601,6 +1687,7 @@ export function helpFor(
   if (ship.cause === "gust") return gustHelp(topic, frame, ship);
   if (ship.cause === "bomb") return bombHelp(topic, frame, ship);
   if (ship.cause === "airstrike") return airstrikeHelp(topic, frame, ship);
+  if (ship.cause === "carfire") return carFireHelp(topic, frame, ship);
   if (ship.cause === "storm") return stormHelp(topic, frame, ship);
   if (ship.cause === "torpedo") return torpedoHelp(topic, frame, ship);
   if (ship.cause === "mine") return mineHelp(topic, frame, ship);

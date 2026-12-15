@@ -103,6 +103,12 @@ describe("dive finds", () => {
     expect(DIVE_SITES.mary?.intro).toMatch(/Long Beach/);
   });
 
+  it("says no one has ever seen the Felicity Ace's wreck", () => {
+    expect(DIVE_SITES.felicity?.intro).toMatch(/No one has ever seen/);
+    for (const f of findsFor("felicity"))
+      expect(cardText(f)).not.toMatch(/found|explorers|divers|robot/);
+  });
+
   it("says on every Concordia card that she was taken away in 2014", () => {
     for (const f of findsFor("concordia"))
       expect(cardText(f)).toContain("2014");
@@ -197,6 +203,8 @@ const SPEC_FIND_IDS: Partial<Record<ShipId, string[]>> = {
     "stars",
     "gun",
   ],
+  // The Felicity Ace's spec (R11): only what she certainly carried.
+  felicity: ["name", "propeller", "porsche", "bentley", "lamborghini"],
 };
 
 /**
@@ -250,6 +258,9 @@ function specSources(): Set<string> {
     ...urls(block(read("2026-12-13-shipwreck-vasa-design.md"), "## Sources")),
     ...urls(
       block(read("2026-12-13-shipwreck-lexington-design.md"), "## Sources")
+    ),
+    ...urls(
+      block(read("2026-12-14-shipwreck-felicity-design.md"), "## Sources")
     ),
     ...urls(
       block(read("2026-12-05-shipwreck-dive-design.md"), "### Sources (URLs)")

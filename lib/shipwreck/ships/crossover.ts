@@ -187,6 +187,10 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // ship is only the one hull opening the story names (moved as every
     // opening is).
     airstrike: story.airstrike,
+    // The tow (the Felicity Ace's): the What if "Calm seas on the tow"
+    // leaves out the openings tagged "sea" (moved with `realNight`) and
+    // keeps the tow on to the story's shelter; her own tow is hers.
+    calmTow: story.calmTow,
     headway: story.headway ? headwayFor(story.headway, map) : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash: story.gash

@@ -800,6 +800,17 @@ What the table shows:
   bow (in 1.61, with second-deck tops, all but the Storstad's and the
   Heritage's settled her onto the 20 m floor). The Endurance's and the
   Vasa's blows are under the threshold.
+- The Felicity Ace (1.64, about 39,000 t at her 22.3 knots): she floors
+  the Lusitania, the Empress, the Carpathia, the Poseidon, the Arizona,
+  the Icon-class sisters and the Wonder, sinks the Storstad, the
+  Fitzgerald, the Endurance, the Stockholm and the Vasa, and rolls the
+  Heritage keel up. She floats home with 11,000–14,000 t in her bluff
+  bow, but for the three biggest: the sisters and the Wonder crush it so
+  deep that she lies over on the 20 m floor. As the target, at 16 knots,
+  her car decks are open from end to end 3.2 m over her waterline (her
+  own story's R5), so every bow that holes her settles her onto the
+  floor but the Heritage's (a 2 m² hole); the Endurance's and the Vasa's
+  blows are under the threshold.
 
 ## The scene (ram mode, R14–R17)
 

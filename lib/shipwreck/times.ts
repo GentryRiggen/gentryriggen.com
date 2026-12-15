@@ -138,6 +138,13 @@ const REAL: Record<WreckId, { label: string; chip: TimeChip }> = {
     label: "Real: late morning, into the night",
     chip: { top: "#3f7fd0", low: "#e9a66b", sea: "#1f5f86", sun: 0.7 },
   },
+  // From 06:00 on 16 February 2022 off the Azores to her sinking on the
+  // morning of 1 March (R3): thirteen days and nights of grey Atlantic
+  // winter, her fire glowing at night.
+  felicity: {
+    label: "Real: thirteen days and nights",
+    chip: { top: "#4a5a72", low: "#c98a5a", sea: "#24384c", sun: 0.3 },
+  },
 };
 
 const LABELS: Record<Exclude<TimeId, "real">, string> = {
@@ -180,6 +187,8 @@ const REAL_IS: Record<WreckId, Exclude<TimeId, "real"> | null> = {
   vasa: "afternoon",
   // Her day passes into the night (her clock): no one made-up hour is hers.
   lexington: null,
+  // Her days and nights pass (R3): no one made-up hour is her real one.
+  felicity: null,
 };
 
 /** Her real time first, then the others to try (by story: a ship plays

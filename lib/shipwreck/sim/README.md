@@ -3402,6 +3402,48 @@ Sherman's action report [SHR]; the deck log [LOG]; the 2018 finds [PR]
 | Sea       | 3,000 m [WP]                                                                                                                                    |
 | What if   | fuel lines emptied; only the bombs (no torpedoes); not sunk that evening                                                                        |
 
+## The Felicity Ace's data and sources
+
+The car carrier Felicity Ace, 16 February to 1 March 2022: a fire in her
+car decks off the Azores, two weeks burning, adrift and under tow, and
+her sinking (spec `docs/superpowers/specs/2026-12-14-shipwreck-felicity-
+design.md`, rulings R1–R16; every number and its source is in the header
+of `ships/felicity.ts`, "ours" where none is published). Sources:
+Wikipedia, "Felicity Ace" [WP]; Maritime Executive [ME1] [ME2]; Jalopnik
+[JAL]; MarineLink [MLB] [ML]; NBC News [NBC]; ClickOnDetroit/AP [CD];
+VesselFinder [VF]. Nobody was hurt.
+
+| Value         | The Felicity Ace                                                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size          | 199.99 m overall, 32.26 m beam, 9.7 m draught [WP] [VF]; 190 m LBP (ours)                                                                                 |
+| Hull          | ours, a car carrier's: a long parallel middle, a bluff bow, a wide transom; watertight to her freeboard deck (deck 5, 12.9 m, 3.2 m over the sea)         |
+| Car decks     | 12 (ours); 1–4 in her hull, 5–12 one plated box to her top deck at 34.9 m, open from end to end, with a centre-line wall of casings (10 m² of gaps, ours) |
+| Condition     | 39,100 t (what that hull displaces at 9.7 m; her real load is not published), no trim                                                                     |
+| Stability     | KG 12.3 m, GM 2.0 m (ours: a loaded car carrier's 1.5–3 m)                                                                                                |
+| Spaces        | eight (ours): steering gear, engine room, five lower car holds, fore peak; every bulkhead to the freeboard deck only                                      |
+| Lower holds   | permeability 0.9, cut at deck 4: 0.02 m² per metre down the ramps, 0.002 m² per metre across (ours)                                                       |
+| Cooling water | what stayed aboard: 1 m³/s shown for 498 s, 510 t, into her car decks' starboard side (ours), Day 7 08:00 to Day 10 06:00 [CD] [NBC]                      |
+| Day 14        | four openings of 2 m² in her starboard side (ours), 10.6–11.4 m up, 0.9 m over her waterline upright, at 08:40, 08:42, 08:44 and 08:46                    |
+| Vents         | twelve of 2 m² under her top deck, 32.8–33.8 m up (ours)                                                                                                  |
+| Left out      | the weight the fire burnt off her, the waves themselves (a flat sea), any pump (nobody aboard)                                                            |
+| Her way       | 18 knots at the fire (ours), stopped in 3 shown minutes; drifts east, then towed north-east for Faial (a look, not distances)                             |
+| Sea           | 3,000 m [WP] [ML]                                                                                                                                         |
+| What if       | the fire never starts; calm seas on the tow                                                                                                               |
+
+Her clock: 0 is 06:00 on Wednesday 16 February 2022, Day 1 (the fire's
+hour is not published: ours). The lapse is display only (the physics runs
+in shown seconds):
+
+| Shown s | Her clock     | Rate to the next |
+| ------- | ------------- | ---------------- |
+| 0       | Day 1, 06:00  | ×30              |
+| 300     | Day 1, 08:30  | ×506             |
+| 2,500   | Day 14, 06:00 | ×25              |
+| 2,860   | Day 14, 08:30 | ×5               |
+| 2,980   | Day 14, 08:40 | ×1.1             |
+| 4,060   | Day 14, 09:00 | ×1               |
+| 4,660   | Day 14, 09:10 | ×1 (runs on)     |
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -4586,6 +4628,81 @@ The Britannic, the Concordia, the Carnival Triumph, the Wonder, the
 Atlantic Asphalt, the Normandie and the Queen Elizabeth float to
 midnight. The blasts are scripted events for every ship (the builder's
 choice, R14: no ship's own gasoline tanks are looked for).
+
+### The Felicity Ace's calibration
+
+How much water got into her, and where, was never published: her manager
+said she lost stability from the fire's damage to her structure and the
+rough seas [ML]. So two quantities are ours, chosen together so she lies
+about 45° to starboard near 9:00 AM on 1 March, as the reports say [WP]:
+the cooling water that stayed aboard (510 t) and her four openings (2 m²
+each, just over her waterline). No rule lists her or tips her over
+(`felicity.test.ts`, the sims lane).
+
+| Moment                     | The run                         | History                                                 |
+| -------------------------- | ------------------------------- | ------------------------------------------------------- |
+| Until the tugs cool her    | level, dry                      | burning, adrift                                         |
+| After the cooling (Day 10) | 4.6° to starboard, 511 t aboard | stable, under tow, 25 February [ME2]; no list published |
+| Her first opening (08:40)  | the sea at its sill, 4.6°       | rough seas on 1 March [ML]                              |
+| 45° to starboard           | 9:02 AM                         | "listed to starboard", 45°, about 9:00 AM [WP]          |
+| Furthest over              | 69° at 9:16 AM                  | "capsized" [WP]                                         |
+| Gone                       | 9:20 AM, stern first            | sank that morning; the minute is not published          |
+
+**How it goes.** At 4.6° her openings' sills are a little under the sea
+and her lower holds begin to take it in, on deck 4 first. Deck 4 lies
+flat and wide, the water runs to her low side, and her freeboard deck's
+edge is under within minutes; from there the sea comes onto her open car
+decks. Her engine room and steering gear fill first, so once she is over
+past 65° her stern goes down and she slides under stern first, nearly on
+end. The sources do not say how she went under; that is the model's.
+She lands upright on the floor (the falling-body rule).
+
+**How sure.** What else she could have been (45° at / gone at):
+
+| Change                               | Result                         |
+| ------------------------------------ | ------------------------------ |
+| GM 0.3 m more / 0.3 m less           | 9:04, 9:21 / 9:00, 9:19        |
+| Openings 1 m² / 4 m² each            | 9:03, 9:22 / 9:01, 9:20        |
+| Cooling water 0.7 to 4 times as much | 9:02, 9:20 or 9:21             |
+| Cooling water 0.6 times or less      | she floats on, 3° or less over |
+| No cooling water                     | she floats on, level           |
+
+The last two lines are the sim's flat sea: under about 3° of list her
+openings stay dry, where the real rough seas would have washed into
+them. So in this game the cooling water and the openings sink her
+together, and neither does alone.
+
+Her centre-line gaps must stay under about 20 m²: more, and one step
+overshoots a film of water a few millimetres deep and makes water from
+nothing (a test holds the water aboard to what was poured).
+
+Her What ifs, none tuned to save her:
+
+| What if               | End     | What happens                                                                                                 |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| Real                  | sank    | 4.6° from the cooling, 45° at 9:02 AM, gone at 9:20                                                          |
+| Calm seas on the tow  | floated | no openings; 4.6° over at 9:05 AM on 1 March, still under tow for the lee of Faial (no claim what came next) |
+| The fire never starts | floated | no water, no list; Davisville, Rhode Island, on Day 6, 21 February (about 2,000 nm at about 17 knots: ours)  |
+
+### The Felicity Ace's crossovers
+
+The Felicity Ace in another wreck (`felicityCrossovers.test.ts`): her low
+freeboard deck and open car decks let her down. She sinks in the stories
+that open two or more of her lower spaces: the Titanic's (12:29 AM), the
+Lusitania's (keel up), the Carpathia's, the Britannic's, the Fitzgerald's
+storm, the Concordia's, the Poseidon's wave (within minutes), the
+Endurance's ice, the Andrea Doria's and the Lexington's. She floats in
+the Empress's, the Triumph's, the Normandie's, the Queen Elizabeth's and
+Mary's, and the Vasa's, and settles on the harbour floor in the
+Heritage's and the Arizona's. In the Olympic's she is 30° over and still
+filling when that story's shelter ends the run, so she counts as afloat.
+
+Every other ship in her story takes the same cooling water (by her own
+deck area) and four openings just over her own waterline. Most carry on
+afloat with a small list, the Wonder at 18°. The Stockholm sinks at 8:53
+AM on 1 March, the American Heritage rolls right over and sinks at 9:01,
+the Poseidon at 12:52 PM, and the Icon-class sisters, filling slowly all
+day, at 2:39 PM: the run goes on to 3:52 PM (`endS`) so that it shows.
 
 ## Pass criteria (enforced by `__tests__/`)
 

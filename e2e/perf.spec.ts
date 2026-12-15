@@ -3,6 +3,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import type { Progress } from "@/lib/plane-builder/economy/progress";
 import { MAX_TIER } from "@/lib/plane-builder/plane/catalog";
+import { FELICITY_TIMES } from "@/lib/shipwreck/ships/felicity";
 import { TRIUMPH_TIMES } from "@/lib/shipwreck/ships/triumph";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
 
@@ -196,6 +197,8 @@ const SCENES = [
   "shipwreck-lexington-fire",
   "shipwreck-triumph",
   "shipwreck-triumph-tow",
+  "shipwreck-felicity-fire",
+  "shipwreck-felicity-xray",
   "shipwreck-endurance",
   "shipwreck-endurance-ice",
   "shipwreck-dive-titanic-bow",
@@ -652,6 +655,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-vasa") &&
         !s.startsWith("shipwreck-lexington") &&
         !s.startsWith("shipwreck-triumph") &&
+        !s.startsWith("shipwreck-felicity") &&
         !s.startsWith("shipwreck-endurance") &&
         !s.startsWith("shipwreck-dive")
     )) {
@@ -1524,6 +1528,42 @@ test.describe("Shipwreck budget: the Carnival Triumph", () => {
       tow.triangles,
       "shipwreck-triumph-tow: triangles"
     ).toBeLessThanOrEqual(450_000);
+  });
+});
+
+test.describe("Shipwreck budget: the Felicity Ace", () => {
+  test.setTimeout(600_000);
+
+  test("the Felicity Ace at the top tier: burning end to end, and her cars in the X-ray", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=felicity&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    // The middle of her burning days: flames, smoke, hazards, words.
+    await page.evaluate((t) => {
+      const h = window.__shipwreck!;
+      h.pause!();
+      h.seek!(t);
+      h.setCamera!("cinematic");
+    }, FELICITY_TIMES.tugsArrive - 350);
+    await page.waitForTimeout(2500);
+    const fire = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-felicity-fire", fire);
+    await page.evaluate(() => window.__shipwreck!.setXray!(true));
+    await page.waitForTimeout(2500);
+    const xray = await measure(page, "__shipwreckRenderInfo");
+    record("shipwreck-felicity-xray", xray);
+    for (const [name, m] of [
+      ["shipwreck-felicity-fire", fire],
+      ["shipwreck-felicity-xray", xray],
+    ] as const) {
+      expect(m.calls, `${name}: draw calls`).toBeLessThanOrEqual(160);
+      expect(m.triangles, `${name}: triangles`).toBeLessThanOrEqual(450_000);
+    }
   });
 });
 

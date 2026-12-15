@@ -83,7 +83,8 @@ export function showsHullDamage(
   return !!spec.noWreck && isGiant(spec);
 }
 
-/** What each story's cause leaves on her side (none: a fire, or adrift;
+/** What each story's cause leaves on her side (none: a fire, a car fire
+ *  or adrift;
  *  the ice's squeeze opens her seams in a row, as a scrape does). */
 export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
   switch (cause) {
@@ -103,6 +104,9 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
     case "fire":
     case "adrift":
     case "gust":
+    // The car fire (the Felicity Ace): her plating gave way under the
+    // water, fire-weakened, not torn by anything.
+    case "carfire":
       return null;
   }
 }

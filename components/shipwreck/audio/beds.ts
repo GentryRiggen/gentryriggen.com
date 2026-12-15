@@ -66,7 +66,8 @@ export function bedTargets(s: BedState, on: boolean) {
   const solent = s.ship === "olympic";
   // The Carnival Triumph's days adrift: a day bed, her engines following
   // her power (gone after the fire), never the Titanic's cold night tone.
-  const adrift = s.ship === "triumph";
+  // (The Felicity Ace's two weeks: the same.)
+  const adrift = s.ship === "triumph" || s.ship === "felicity";
   // The Endurance's days in the ice: a day bed too (her polar spring).
   const ice = s.ship === "endurance";
   // The Queen Mary's winter gale: a day bed, the storm's wind and breaking

@@ -18,6 +18,12 @@ import {
   TRIUMPH_CALM_TIMES,
   TRIUMPH_TIMES,
 } from "@/lib/shipwreck/ships/triumph";
+import {
+  felicity,
+  FELICITY_CALM_SHELTER,
+  FELICITY_TIMES,
+} from "@/lib/shipwreck/ships/felicity";
+import { alarmLevel, fireState } from "@/lib/shipwreck/felicity/fireState";
 import { fireGlowAt } from "@/components/shipwreck/scene/triumphDeckLayout";
 import {
   ENDURANCE_SCENE_CUES,
@@ -80,7 +86,11 @@ export type Cue =
   | "mastCrash"
   | "penguin"
   | "cannon"
-  | "gust";
+  | "gust"
+  | "alarmWee"
+  | "alarmHonk"
+  | "alarmChirp"
+  | "tyrePop";
 
 /** Which event makes which cue (events not listed make none). */
 export const EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
@@ -355,6 +365,40 @@ export const TRIUMPH_CUES: readonly { t: number; cue: Cue }[] = [
   { t: TRIUMPH_TIMES.docked + 2, cue: "applause" },
 ];
 
+/**
+ * The Felicity Ace's days burning: no crash at the start, nobody's boats
+ * creak and nothing is fired; her list creaks (`LIST_CREAK_SHIPS`) and her
+ * going down keeps the shared cues.
+ */
+export const FELICITY_EVENT_CUES: Partial<Record<SimEventKind, Cue>> =
+  NORMANDIE_EVENT_CUES;
+/** Her story's own sounds: the tugs' horns as they come and take the tow. */
+export const FELICITY_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: FELICITY_TIMES.tugsArrive, cue: "tugHorn" },
+  { t: FELICITY_TIMES.towStarts, cue: "tugHorn" },
+];
+/** With no fire: a cheer as she ties up at Davisville with every car. */
+export const FELICITY_CALM_CUES: readonly { t: number; cue: Cue }[] = [
+  { t: FELICITY_CALM_SHELTER.t, cue: "applause" },
+];
+/** Her fire's bed (0..1) at its height: under the alarms. */
+export const FELICITY_FIRE_BED = 0.75;
+/** The car alarms take turns, in this order (wee-oo, honk honk, chirps). */
+const ALARM_TURNS: readonly Cue[] = [
+  "alarmWee",
+  "alarmHonk",
+  "alarmChirp",
+  "alarmHonk",
+  "alarmWee",
+  "alarmChirp",
+  "alarmChirp",
+];
+/** Wall seconds between alarms at the chorus's height and when few go. */
+export const ALARM_FAST_S = 0.55;
+export const ALARM_SLOW_S = 4;
+/** Wall seconds between tyre pops at the fire's height. */
+export const TYRE_POP_S = 1.7;
+
 /** Her What if with no fire (R11): only the cheer as she ties up on time. */
 export const TRIUMPH_CALM_CUES: readonly { t: number; cue: Cue }[] = [
   { t: TRIUMPH_CALM_TIMES.docked + 2, cue: "applause" },
@@ -495,6 +539,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "empress") return EMPRESS_EVENT_CUES;
   if (ship === "heritage") return HERITAGE_EVENT_CUES;
   if (ship === "triumph") return TRIUMPH_EVENT_CUES;
+  if (ship === "felicity") return FELICITY_EVENT_CUES;
   if (ship === "endurance") return ENDURANCE_EVENT_CUES;
   if (ship === "doria") return DORIA_EVENT_CUES;
   if (ship === "elizabeth") return ELIZABETH_EVENT_CUES;
@@ -559,6 +604,11 @@ export const CUE_GAP_S: Record<Cue, number> = {
   // The Vasa's own, at her story's times (`vasaSceneCues`).
   cannon: 4,
   gust: 6,
+  // The Felicity Ace's cars: a chorus, so each kind may overlap the rest.
+  alarmWee: 2.2,
+  alarmHonk: 1.4,
+  alarmChirp: 1.1,
+  tyrePop: 0.5,
 };
 
 /** The Endurance's timbers groan once the squeeze passes this (0..1)... */
@@ -593,6 +643,7 @@ export const LIST_CREAK_SHIPS: readonly ShipId[] = [
   "elizabeth",
   "mary",
   "vasa",
+  "felicity",
 ];
 export const LIST_CREAK_FROM_DEG = 5;
 export const LIST_CREAK_FULL_DEG = 40;
@@ -639,6 +690,9 @@ export interface CueInput {
   /** The Carnival Triumph's What if with no fire (her R11): no fire bed,
    *  no glug, no tugs; only the cheer when she ties up on time. */
   noFire?: boolean;
+  /** Her own cars are aboard (the Felicity Ace on the stage): their alarms
+   *  and tyres sound in her story. Left out: no cars. */
+  cars?: boolean;
   /** The Endurance's What if with the ice letting go (her R8): no cracks,
    *  no groaning timbers, no masts crashing. */
   iceFree?: boolean;
@@ -781,6 +835,10 @@ export function createCueScheduler(
     penguin: -Infinity,
     cannon: -Infinity,
     gust: -Infinity,
+    alarmWee: -Infinity,
+    alarmHonk: -Infinity,
+    alarmChirp: -Infinity,
+    tyrePop: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;
@@ -794,6 +852,10 @@ export function createCueScheduler(
   let insideCreaks = 0;
   let nextGullAt = 0;
   let gulls = 0;
+  let nextAlarmAt = 0;
+  let alarms = 0;
+  let nextPopAt = 0;
+  let pops = 0;
   /** The walk's splash count last seen (null before the first update). */
   let lastSplash: number | null = null;
   /** The Vasa's own cues, worked out once per run (and its gusts). */
@@ -847,6 +909,8 @@ export function createCueScheduler(
       steamOn = false;
       nextCreakAt = 0;
       nextGullAt = 0;
+      nextAlarmAt = 0;
+      nextPopAt = 0;
       vasa = null;
     },
     update(list, frames, i) {
@@ -915,6 +979,11 @@ export function createCueScheduler(
         // The Carnival Triumph's own sounds at her story's times.
         if (ship === "triumph")
           for (const c of i.noFire ? TRIUMPH_CALM_CUES : TRIUMPH_CUES)
+            if (c.t > lastT && c.t <= i.t)
+              fire(c.cue, i.underwater ? 0.5 : 1, i, true);
+        // The Felicity Ace's tugs (or the cheer at Davisville).
+        if (ship === "felicity")
+          for (const c of i.noFire ? FELICITY_CALM_CUES : FELICITY_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.5 : 1, i, true);
         // The Endurance's ice: its cracks, her masts' crash, the penguins.
@@ -986,6 +1055,34 @@ export function createCueScheduler(
         ship === "vasa"
           ? vasaGustWind(i.t, i.noGusts)
           : windAt(i.storm, i.stormScale ?? 1, i.t);
+      // The Felicity Ace's fire, and her car alarms: a silly chorus on the
+      // wall clock, thick or thin by how many cars still have a voice.
+      const carClock = ship === "felicity" ? storyClockS(felicity, i.t) : 0;
+      const carFire =
+        ship === "felicity" && !i.noFire ? fireState(carClock, felicity) : null;
+      if (carFire && i.cars && i.playing && !i.sails) {
+        const chorus = alarmLevel(carClock, felicity);
+        if (chorus > 0 && i.now >= nextAlarmAt) {
+          const far = (alarms * 0.618) % 1;
+          fire(
+            ALARM_TURNS[alarms % ALARM_TURNS.length],
+            (0.35 + 0.65 * far) * (i.underwater ? 0.3 : 1),
+            i
+          );
+          alarms += 1;
+          nextAlarmAt =
+            i.now +
+            (ALARM_SLOW_S + (ALARM_FAST_S - ALARM_SLOW_S) * Math.sqrt(chorus)) *
+              (0.6 + 0.8 * ((alarms * 0.37) % 1));
+        }
+        if (carFire.flames > 0.1 && i.now >= nextPopAt) {
+          fire("tyrePop", 0.4 + 0.6 * ((pops * 0.618) % 1), i);
+          pops += 1;
+          nextPopAt =
+            i.now +
+            (TYRE_POP_S / carFire.flames) * (0.4 + 1.2 * ((pops * 0.37) % 1));
+        }
+      }
       // The fire at Pier 88 roars and crackles as it burns; the hoses rush.
       // The Carnival Triumph's is gentle: her fire at the stern, put out.
       bed.fire =
@@ -1001,7 +1098,9 @@ export function createCueScheduler(
                 )
               : ship === "lexington"
                 ? lexingtonFireBed(list, i.t)
-                : 0;
+                : carFire
+                  ? FELICITY_FIRE_BED * carFire.flames
+                  : 0;
       bed.hose = f && anyHoseOn(f.hoseM3s) ? 1 : 0;
 
       const offshore = ship === "carpathia";

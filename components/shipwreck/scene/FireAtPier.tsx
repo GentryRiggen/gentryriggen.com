@@ -182,7 +182,7 @@ export const FIRE_GLSL = {
 } as const;
 
 /** A billboard set: one instanced quad, `n` instances, its attributes. */
-function billboards(n: number) {
+export function billboards(n: number) {
   const quad = new PlaneGeometry(1, 1);
   const geo = new InstancedBufferGeometry();
   geo.index = quad.index;
@@ -200,7 +200,7 @@ function billboards(n: number) {
 }
 
 /** The arcs' ribbon: two vertices per point along each arc. */
-function arcRibbon(arcs: number, segments: number) {
+export function arcRibbon(arcs: number, segments: number) {
   const verts = arcs * (segments + 1) * 2;
   const geo = new BufferGeometry();
   const pos = new BufferAttribute(new Float32Array(verts * 3), 3);
