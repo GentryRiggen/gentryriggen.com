@@ -1,5 +1,5 @@
 /**
- * What the commanders say about your last fight (0.28.0). Pure data, picked
+ * What the commanders say about your last fight (0.27.0). Pure data, picked
  * and filled in by ./rivals.ts. The rules of ./commanderLines.ts hold with
  * the longest card name in: 4 to 12 words, at most 60 characters, never a
  * hint at the player's move.

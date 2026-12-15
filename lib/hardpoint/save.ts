@@ -144,7 +144,7 @@ export const SAVE_KEY = "hardpoint:v1";
  *   it said no to) and `unlocksSeen` (unlock cards shown). An older save
  *   counts as started under revision 0 and has seen every unlock it has
  *   already earned, so it gets the fresh-start offer and no pile of cards.
- * - 15: 0.28.0, rivals: `rivals` (what each commander remembers of your
+ * - 15: 0.27.0, rivals: `rivals` (what each commander remembers of your
  *   last battle), and a battle that is over says what ended it
  *   (`match.blow`). An older save's commanders remember nothing yet. No
  *   notice: nothing is lost.
@@ -228,7 +228,7 @@ export interface SaveData {
   selectedDeck: DeckRef;
   /** Your record against each commander. */
   vs: Record<CommanderId, WinLoss>;
-  /** What each commander remembers of your last battle (0.28.0). */
+  /** What each commander remembers of your last battle (0.27.0). */
   rivals: Rivals;
   legacyBestRow: LegacyBestRow | null;
   /**

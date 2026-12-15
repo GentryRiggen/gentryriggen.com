@@ -20,9 +20,9 @@ export function useHardpointSound(): void {
       setSoundSink(null);
       return;
     }
-    setSoundSink((name) => {
+    setSoundSink((name, options) => {
       const engine = audio.engine();
-      if (engine) playVoice(name, engine);
+      if (engine) playVoice(name, engine, options);
     });
     return () => setSoundSink(null);
   }, [audio, isOn]);

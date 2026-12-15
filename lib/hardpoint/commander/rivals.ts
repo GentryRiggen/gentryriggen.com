@@ -1,5 +1,5 @@
 /**
- * Rivals (0.28.0): what each commander remembers of your last fight, and
+ * Rivals (0.27.0): what each commander remembers of your last fight, and
  * when they bring it up. Pure: the save keeps a `Rivals`, the entrance and
  * the chatter ask for a line, and every pick is a hash of the battle's
  * seed, so a reload says the same thing.
@@ -34,7 +34,7 @@ export interface Rival {
   bestChain?: number;
 }
 
-/** A commander you haven't fought since 0.28.0 has no entry. */
+/** A commander you haven't fought since 0.27.0 has no entry. */
 export type Rivals = Partial<Record<CommanderId, Rival>>;
 
 function isOtherBlow(blow: Blow): blow is (typeof OTHER_BLOWS)[number] {

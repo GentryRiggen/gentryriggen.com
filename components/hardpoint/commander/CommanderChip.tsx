@@ -10,7 +10,7 @@ interface CommanderChipProps {
   onTap: () => void;
   /** A tablet's (0.21.1): a bigger face. */
   isBig?: boolean;
-  /** A slip of their poker face, while it lasts (0.28.0). */
+  /** A slip of their poker face, while it lasts (0.27.0). */
   tell?: ShownTell | null;
 }
 

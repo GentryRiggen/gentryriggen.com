@@ -1,5 +1,5 @@
 /**
- * Tells (0.28.0): what a commander's poker face gives away as they put a
+ * Tells (0.27.0): what a commander's poker face gives away as they put a
  * card down. A tell is a habit, a pause and a small movement of their
  * portrait, that always means the same thing for that commander. Pure,
  * and a hash of the battle's seed, so a reload shows the same one. UI

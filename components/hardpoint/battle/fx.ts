@@ -1,9 +1,10 @@
 import type { Card, Side, UnitId } from "@/lib/hardpoint/battle/types";
+import type { Weight } from "./impact/looks";
 import type { PlaceKey } from "./targeting";
 
 /** A short-lived visual effect on one board place. */
 export type Fx =
-  | { id: number; kind: "hit"; place: PlaceKey; amount: number }
+  | { id: number; kind: "hit"; place: PlaceKey; amount: number; weight: Weight }
   | { id: number; kind: "reveal"; place: PlaceKey }
   /** Fade (the Quiet, 0.14.0): a face-up card turned face-down again. */
   | { id: number; kind: "fade"; place: PlaceKey }
@@ -58,6 +59,19 @@ export interface Banner {
   text: string;
   tone: "player" | "enemy" | "warn";
 }
+
+/** A chain's link, named where it paid off (0.26.0). */
+export interface LinkBurst {
+  id: number;
+  x: number;
+  y: number;
+  name: string;
+  count: number;
+  /** The board's width then, to keep the words on it. */
+  width: number;
+}
+
+export const LINK_MS = 1150;
 
 /** How long effects stay mounted. */
 export const FX_MS = 950;

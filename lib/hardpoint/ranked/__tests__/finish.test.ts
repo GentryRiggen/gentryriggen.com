@@ -178,7 +178,7 @@ describe("Scrap from a battle (0.17.0)", () => {
   });
 });
 
-describe("the commander remembers (0.28.0)", () => {
+describe("the commander remembers (0.27.0)", () => {
   it.each(["ranked", "practice"] as const)("a %s battle", (mode) => {
     const before = inBattle(mode);
     const match = { ...before.match!, blow: "scout" as const };

@@ -466,7 +466,7 @@ describe("Battle: hidden information", () => {
   });
 });
 
-describe("Battle: a tell (0.28.0)", () => {
+describe("Battle: a tell (0.27.0)", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 

@@ -1372,7 +1372,7 @@ describe("hardpoint save (seasons and prestige, 0.21.0)", () => {
   });
 });
 
-describe("hardpoint save (rivals, 0.28.0)", () => {
+describe("hardpoint save (rivals, 0.27.0)", () => {
   const rivals: SaveData["rivals"] = {
     vane: { lastWinner: "player", streak: 2, blow: "militia", rounds: 9 },
     wren: {

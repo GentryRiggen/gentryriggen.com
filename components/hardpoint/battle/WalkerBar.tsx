@@ -37,6 +37,8 @@ interface WalkerBarProps {
   mark?: React.ReactNode;
   /** A tablet's bar (0.21.1): taller, with bigger type. */
   isBig?: boolean;
+  /** A dragged shot or order is over it, and may land. */
+  isHovered?: boolean;
 }
 
 /**
@@ -161,6 +163,7 @@ export default function WalkerBar({
   portrait,
   mark,
   isBig = false,
+  isHovered = false,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
@@ -178,7 +181,6 @@ export default function WalkerBar({
   const trackWidth = isShort
     ? hullWidth((max / RULES.walkerHull) * 100)
     : "w-full";
-  const isHit = fx.some((f) => f.kind === "hit");
   /** Its gun just fired: a sky-blue glow, like the tracer. */
   const isFiring = fx.some((f) => f.kind === "fire");
   const fill =
@@ -208,7 +210,7 @@ export default function WalkerBar({
           isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
         } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-50" : ""
-        } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
+        } ${isHovered ? "brightness-125" : ""} ${isFiring ? "hp-gunner" : ""}`}
       >
         {portrait && (
           // On a phone the bar is too narrow for a name beside the hull

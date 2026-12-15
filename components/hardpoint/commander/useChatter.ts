@@ -42,7 +42,7 @@ interface UseChatterOptions {
   battle: BattleState;
   /** The Commander chatter setting: lines only (faces change either way). */
   isChatterOn: boolean;
-  /** What they remember of your last battle (0.28.0). */
+  /** What they remember of your last battle (0.27.0). */
   rival?: Rival;
 }
 

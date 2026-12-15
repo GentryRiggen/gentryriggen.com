@@ -30,7 +30,7 @@ const PACE_CLASS: Readonly<Record<TellPace, string>> = {
 };
 
 /**
- * Moves a commander's framed portrait for a tell (0.28.0), from outside:
+ * Moves a commander's framed portrait for a tell (0.27.0), from outside:
  * the portrait itself is never touched. A fake's second movement plays on
  * the inner frame, once the first is over. No key: a remount would replay
  * the face's own bump.

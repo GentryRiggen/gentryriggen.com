@@ -26,7 +26,7 @@ export interface ShownTell extends Tell {
 }
 
 /**
- * The commander's tells (0.28.0), one before each card that gives them
+ * The commander's tells (0.27.0), one before each card that gives them
  * away. `before` starts one for the move about to be made and says how
  * long to hold that move; 0 when there is none, or it already showed.
  */

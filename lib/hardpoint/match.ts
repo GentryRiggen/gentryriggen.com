@@ -61,7 +61,7 @@ export interface Match {
   /** Both decks as they were when the battle began. */
   decks: Record<Side, CardId[]>;
   battle: BattleState;
-  /** What ended it (0.28.0), once it is over: the commander remembers. */
+  /** What ended it (0.27.0), once it is over: the commander remembers. */
   blow?: Blow;
 }
 

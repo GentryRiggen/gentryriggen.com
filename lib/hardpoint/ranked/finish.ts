@@ -3,7 +3,7 @@
  * your record against that commander and the deck you brought, and, for a
  * ranked battle, on that faction's ladder (0.15.0), which may unlock a
  * faction, Scrap into that faction's tree (0.17.0) and its peak this
- * season (0.21.0). The commander remembers how it ended (0.28.0). Practice
+ * season (0.21.0). The commander remembers how it ended (0.27.0). Practice
  * pays no Scrap, nor does a battle given up
  * before it was over (0.23.2). Pure, so the screens and the tests share it.
  */
