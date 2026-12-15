@@ -22,6 +22,7 @@ export default function Picture({
       src={src}
       alt=""
       aria-hidden="true"
+      unoptimized
       width={width}
       height={height}
       priority={isPriority}
