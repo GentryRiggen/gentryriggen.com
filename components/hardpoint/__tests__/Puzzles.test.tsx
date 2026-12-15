@@ -1,0 +1,84 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { apply } from "@/lib/hardpoint/battle/engine";
+import type { Action } from "@/lib/hardpoint/battle/types";
+import { puzzleBattle, puzzleById } from "@/lib/hardpoint/puzzles/puzzles";
+import { solvePuzzle } from "@/lib/hardpoint/puzzles/solve";
+import { SAVE_KEY } from "@/lib/hardpoint/save";
+import { veteranSave } from "@/lib/hardpoint/testing/saves";
+import Hardpoint from "../Hardpoint";
+import { resetHardpointSaveStore } from "../useHardpointSave";
+
+const click = (id: string) => fireEvent.click(screen.getByTestId(id));
+const stored = () => JSON.parse(localStorage.getItem(SAVE_KEY) ?? "{}");
+
+/** Plays attacks and gun shots by tapping, as a player would. */
+function tap(action: Action) {
+  if (action.type === "gun") {
+    click("hp-walker-player");
+    click(`hp-slot-enemy-${action.slot}`);
+  } else if (action.type === "attack") {
+    click(`hp-slot-player-${action.from}`);
+    click(
+      action.target.kind === "walker"
+        ? "hp-walker-enemy"
+        : `hp-slot-enemy-${action.target.slot}`
+    );
+  } else {
+    throw new Error(`Not in this puzzle: ${action.type}`);
+  }
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  localStorage.clear();
+  localStorage.setItem(SAVE_KEY, JSON.stringify(veteranSave()));
+  resetHardpointSaveStore();
+});
+afterEach(() => jest.useRealTimers());
+
+describe("the puzzles (0.35.0)", () => {
+  it("solving one from the map keeps it and opens the next", () => {
+    render(<Hardpoint />);
+    click("hp-puzzles-open");
+    expect(screen.getByTestId("hp-puzzle-o2")).toBeDisabled();
+    click("hp-puzzle-o1");
+    expect(screen.queryByTestId("hp-end-turn")).toBeNull();
+
+    const start = puzzleBattle(puzzleById("o1"));
+    let state = start;
+    for (const action of solvePuzzle(start) ?? []) {
+      tap(action);
+      state = apply(state, action).state;
+      act(() => jest.advanceTimersByTime(1000));
+    }
+    expect(state.winner).toBe("player");
+    expect(stored().puzzles).toEqual(["o1"]);
+    // It counted nowhere else.
+    expect(stored().stats).toEqual(veteranSave().stats);
+    expect(stored().match).toBeNull();
+
+    act(() => jest.advanceTimersByTime(5000));
+    click("hp-end-done");
+    expect(screen.getByTestId("hp-puzzle-o1")).toHaveAttribute(
+      "data-state",
+      "solved"
+    );
+    expect(screen.getByTestId("hp-puzzle-o2")).toBeEnabled();
+  });
+
+  it("starts over as it was, and leaves for the map unsolved", () => {
+    render(<Hardpoint />);
+    click("hp-puzzles-open");
+    click("hp-puzzle-o1");
+    expect(screen.getByTestId("hp-puzzle-reset")).toBeDisabled();
+    // The Spotter shoots the wrecker: not enough, and one shot gone.
+    tap({ type: "attack", from: 0, target: { kind: "mech", slot: 0 } });
+    act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByTestId("hp-puzzle-reset")).toBeEnabled();
+    click("hp-puzzle-reset");
+    expect(screen.getByTestId("hp-puzzle-reset")).toBeDisabled();
+    click("hp-puzzle-exit");
+    expect(screen.getByTestId("hp-puzzles-solved")).toHaveTextContent("0/17");
+    expect(stored().puzzles).toEqual([]);
+  });
+});

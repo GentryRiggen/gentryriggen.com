@@ -61,6 +61,7 @@ interface TitleScreenProps {
   onUpgrades: () => void;
   onPractice: () => void;
   onDecks: () => void;
+  onPuzzles: () => void;
   onContinue: () => void;
   onForfeit: () => void;
   /** The gear: How to play, the switches, What's new, Start over. */
@@ -116,7 +117,7 @@ export function noticeLine(notice: SaveNotice, career?: Career): string {
   }
 }
 
-/** The three quiet buttons under Play: they share one row. */
+/** The quiet buttons under Play: they share one row. */
 const ENTRY = `${GHOST_BUTTON} ${DISPLAY} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`;
 
 /** Play, or Continue battle: the one neon slab on the screen. */
@@ -148,6 +149,7 @@ export default function TitleScreen({
   onUpgrades,
   onPractice,
   onDecks,
+  onPuzzles,
   onContinue,
   onForfeit,
   onSettings,
@@ -299,6 +301,16 @@ export default function TitleScreen({
                   className={ENTRY}
                 >
                   Decks
+                </button>
+              )}
+              {has("puzzles") && (
+                <button
+                  type="button"
+                  data-testid="hp-puzzles-open"
+                  onClick={onPuzzles}
+                  className={ENTRY}
+                >
+                  Puzzles
                 </button>
               )}
               {foe && (

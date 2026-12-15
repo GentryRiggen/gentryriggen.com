@@ -192,6 +192,11 @@ interface BattleProps {
   rival?: Rival;
   /** What ended the battle, the moment it ends (0.27.0). */
   onBlow?: (blow: Blow) => void;
+  /**
+   * A puzzle (0.34.0): one turn and no more. "Start over" takes End turn's
+   * place and the way back to the map takes the "?"'s.
+   */
+  puzzle?: { name: string; onReset: () => void; onExit: () => void };
 }
 
 /** Milliseconds between the AI's moves, and before its first. */
@@ -303,7 +308,8 @@ function overdriveLine(state: BattleState, side: Side): string {
 function infoLine(
   state: BattleState,
   selection: Selection,
-  targets: ReadonlyMap<PlaceKey, TargetOption>
+  targets: ReadonlyMap<PlaceKey, TargetOption>,
+  isPuzzle = false
 ): string {
   const player = state.sides.player;
   if (state.winner) return "";
@@ -389,9 +395,7 @@ function infoLine(
     const jammed = seen.jammed ? " Jammed for a turn." : "";
     const charged =
       seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
-    const held = seen.shielded
-      ? " Holding the line: the next hit does nothing."
-      : "";
+    const held = seen.shielded ? " Shielded: the next hit does nothing." : "";
     const dark = seen.dark ? " Unseen until your next turn." : "";
     return `${cardName(seen)} (${statLine(seen.atk, seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}`;
   }
@@ -402,6 +406,12 @@ function infoLine(
     return player.gunUsed
       ? "Your Walker gun has fired this turn. It's ready again next turn."
       : `Your Walker gun: ${gun} damage to a revealed enemy mech, once a turn. Nothing revealed to hit yet.`;
+  }
+  if (isPuzzle) {
+    const left = state.sides.enemy.walker;
+    return legalActions(state).some((a) => a.type !== "end")
+      ? "Bring their Walker down this turn. Tap anything to read it."
+      : `Out of moves. Their Walker has ${left} hull left.`;
   }
   // The same words every turn: the game doesn't point at moves.
   return "Your turn. Tap anything to read it.";
@@ -612,6 +622,7 @@ export default function Battle({
   hasTells = false,
   rival,
   onBlow,
+  puzzle,
 }: BattleProps) {
   const [battle, setBattle] = useState<BattleState>(initial);
   const [selection, setSelection] = useState<Selection>(null);
@@ -1830,7 +1841,16 @@ export default function Battle({
   const enemyWalkerTarget = targets.get(placeKey("enemy", "walker"));
   const ownWalkerTarget = targets.get(placeKey("player", "walker"));
 
-  const enemyCounts = (
+  const enemyCounts = puzzle ? (
+    <span
+      data-testid="hp-puzzle-name"
+      className={`${DISPLAY} truncate leading-tight font-semibold text-[#98a2b0] ${
+        isRoomy ? "text-lg" : "text-[15px]"
+      }`}
+    >
+      {puzzle.name}
+    </span>
+  ) : (
     <span
       className={`${DISPLAY} truncate leading-tight font-semibold text-[#98a2b0] ${
         isRoomy ? "text-lg" : "text-[15px]"
@@ -1838,6 +1858,23 @@ export default function Battle({
     >
       Deck {enemy.deckCount} · Hand {enemy.handCount}
     </span>
+  );
+
+  const exitButton = puzzle && (
+    <button
+      type="button"
+      data-testid="hp-puzzle-exit"
+      aria-label="Back to the map"
+      onClick={(event) => {
+        event.stopPropagation();
+        puzzle.onExit();
+      }}
+      className={`${GHOST_BUTTON} flex shrink-0 items-center justify-center ${
+        isRoomy ? "size-14 text-2xl" : "size-11 text-lg"
+      }`}
+    >
+      ✕
+    </button>
   );
 
   const helpButton = onHelp && (
@@ -1908,6 +1945,7 @@ export default function Battle({
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
       </div>
       {helpButton}
+      {exitButton}
     </div>
   );
 
@@ -2024,7 +2062,23 @@ export default function Battle({
     />
   );
 
-  const endTurn = (
+  const endTurn = puzzle ? (
+    <button
+      type="button"
+      data-testid="hp-puzzle-reset"
+      // Nothing played yet, or it's won: nothing to start over.
+      disabled={battle === initial || battle.winner !== null}
+      onClick={(event) => {
+        event.stopPropagation();
+        puzzle.onReset();
+      }}
+      className={`${GHOST_BUTTON} ${DISPLAY} shrink-0 bg-black/60 leading-none disabled:border-[#262b33] disabled:text-[#98a2b0] ${
+        isRoomy ? "h-[5.5rem] w-44 text-[30px]" : "h-14 w-[6.5rem] text-[22px]"
+      }`}
+    >
+      Start over
+    </button>
+  ) : (
     <button
       type="button"
       data-testid="hp-end-turn"
@@ -2044,7 +2098,7 @@ export default function Battle({
   const infoText =
     played && !selection
       ? playedLine(played)
-      : infoLine(battle, selection, targets);
+      : infoLine(battle, selection, targets, !!puzzle);
 
   /**
    * What's selected, or what just happened. Beside the board (wide) it

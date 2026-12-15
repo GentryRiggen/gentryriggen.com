@@ -180,6 +180,13 @@ export default function Slot({
           testId={`hp-charged-${slot}`}
         />
       )}
+      {mech &&
+        !isHidden(mech) &&
+        mech.shielded &&
+        !mech.jammed &&
+        mech.boost === 0 && (
+          <StatusBadge kind="shielded" testId={`hp-shielded-${side}-${slot}`} />
+        )}
       {preview && <PreviewBadge preview={preview} />}
       <FxLayer fx={fx} isEnemy={isEnemy} />
     </button>
