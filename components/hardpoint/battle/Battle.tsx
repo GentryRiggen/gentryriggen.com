@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import useVisibilityPause from "@/components/game-kit/useVisibilityPause";
 import { chooseAction } from "@/lib/hardpoint/battle/ai";
 import {
@@ -11,6 +12,25 @@ import {
   isOrder,
   laneOf,
 } from "@/lib/hardpoint/battle/cards";
+import {
+  type Beat,
+  type Holds,
+  NO_HOLDS,
+  beatsLength,
+  DRONE_FLIGHT_MS,
+  FLIGHT_MS,
+  ORDER_MS,
+  choreograph,
+  holdsAfter,
+  holdsBefore,
+  withHolds,
+} from "@/lib/hardpoint/battle/beats";
+import {
+  LINK_NAMES,
+  type Link,
+  newChain,
+  readAction,
+} from "@/lib/hardpoint/battle/chain";
 import { apply, isLegal, legalActions } from "@/lib/hardpoint/battle/engine";
 import { FACTIONS, gunDamage } from "@/lib/hardpoint/battle/factions";
 import type {
@@ -31,6 +51,7 @@ import {
 } from "@/lib/hardpoint/commander/commanders";
 import { commanderMove } from "@/lib/hardpoint/match";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
+import { type BattleSound, playSound } from "../audio/sound";
 import CommanderChip from "../commander/CommanderChip";
 import CommanderDefeat from "../commander/CommanderDefeat";
 import Portrait, { PORTRAIT_TILE } from "../commander/Portrait";
@@ -51,6 +72,8 @@ import {
   SAFE_TOP,
 } from "../styles";
 import { cardName, statLine } from "./cardName";
+import ChainBurst, { linkColor } from "./ChainBurst";
+import DragGhost, { type DragGhostHandle } from "./DragGhost";
 import EndOverlay from "./EndOverlay";
 import {
   type Hit,
@@ -64,11 +87,22 @@ import {
   type FxLine,
   type FxLineKind,
   LINE_MS,
+  LINK_MS,
+  type LinkBurst,
   PLAYED_MS,
   type PlayedCard,
   type SlideFrom,
 } from "./fx";
 import Hand from "./Hand";
+import {
+  SHOT_LOOK,
+  type ShotLook,
+  type Weight,
+  dronesOf,
+  weightOf,
+} from "./impact/looks";
+import { jolt, knock, leanIn, recoil, slamDown } from "./impact/motion";
+import { useImpactStage } from "./impact/useImpactStage";
 import PlayedOrder from "./PlayedOrder";
 import PowerPips from "./PowerPips";
 import Slot from "./Slot";
@@ -80,6 +114,7 @@ import {
   placeKey,
   targetsFor,
 } from "./targeting";
+import { useDrag } from "./useDrag";
 import WalkerBar, { type GunState } from "./WalkerBar";
 
 interface BattleProps {
@@ -124,6 +159,8 @@ interface BattleProps {
 const AI_STEP_MS = 450;
 const AI_FIRST_MS = 750;
 const AI_FAST_MS = 60;
+/** After a move that played in beats, the next one follows sooner. */
+const AI_AFTER_BEATS_MS = 260;
 /** The quick-enemy setting: same effects, shorter waits. */
 const QUICK_PACE = 0.4;
 /** Let the last blow land before the result covers the board. */
@@ -131,6 +168,13 @@ const END_DELAY_MS = 1100;
 /** Their Walker blowing up takes a moment longer (the Warlord's longer still). */
 const BLAST_DELAY_MS = 1700;
 const BOSS_BLAST_DELAY_MS = 2100;
+
+/** The quick-enemy setting's beats. */
+const BEAT_PACE = 0.65;
+/** When a deployed card hits the board, into its slam. */
+const SLAM_MS = 140;
+/** How near a drop may miss a place and still land. */
+const DROP_GRACE_PX = 14;
 
 /** What to tap for each kind of order. */
 const ORDER_AIM_WORDS = {
@@ -142,6 +186,41 @@ const ORDER_AIM_WORDS = {
   enemyAnySlot: "Tap an enemy slot.",
   ownSide: "Tap one of your lit mechs to play it.",
 } as const;
+
+/** The sound an order makes as it is played (hits bring their own). */
+const ORDER_SOUND: Partial<Record<string, BattleSound>> = {
+  scan: "scan",
+  flare: "scan",
+  emp: "emp",
+  blackout: "emp",
+  barrage: "shell",
+  orbitalLance: "shell",
+  overcharge: "charge",
+  allIn: "charge",
+  holdTheLine: "charge",
+};
+
+const FIRE_SOUND: Record<FactionId | "neutral", BattleSound> = {
+  brass: "fireBrass",
+  rattlers: "fireRattlers",
+  quiet: "fireQuiet",
+  overwatch: "fireOverwatch",
+  neutral: "fireNeutral",
+};
+
+/** A Walker's own gun: cold white, whoever's it is. */
+const GUN_LOOK: ShotLook = { kind: "burst", color: "#7dd3fc", core: "#ffffff" };
+const JAM_COLOR = "#7dd3fc";
+
+/** What a drag carries: a card from the hand, or a shot from a mech. */
+type DragItem =
+  { kind: "card"; uid: number } | { kind: "mech"; slot: SlotIndex };
+
+/** The shot in the air, so what it hits knows where it came from. */
+interface Incoming {
+  look: ShotLook;
+  angle: number;
+}
 
 const FRONT: readonly SlotIndex[] = [0, 1, 2];
 const BACK: readonly SlotIndex[] = [3, 4, 5];
@@ -303,13 +382,18 @@ const LINE_TONE = {
 
 interface AttackLineProps {
   line: FxLine;
+  /**
+   * The canvas draws the shot itself: leave only a thin trail, so you can
+   * still follow a shot to its shooter.
+   */
+  isTrail: boolean;
 }
 
 /**
  * One shot across the board, from the shooter to what it hit. A Walker gun
  * is a thin sky-blue tracer; enemy shots and guns linger a little longer.
  */
-function AttackLine({ line: l }: AttackLineProps) {
+function AttackLine({ line: l, isTrail }: AttackLineProps) {
   const midX = (l.x1 + l.x2) / 2;
   const midY = (l.y1 + l.y2) / 2;
   const label = l.label && (
@@ -322,6 +406,22 @@ function AttackLine({ line: l }: AttackLineProps) {
       {l.label}
     </text>
   );
+  if (isTrail && l.kind !== "scan") {
+    return (
+      <g>
+        <line
+          x1={l.x1}
+          y1={l.y1}
+          x2={l.x2}
+          y2={l.y2}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          className={`hp-trail ${LINE_TONE[l.isEnemy ? "enemy" : "player"].core}`}
+        />
+        {label}
+      </g>
+    );
+  }
   if (l.kind === "gun") {
     return (
       <g>
@@ -459,6 +559,20 @@ export default function Battle({
   /** The round whose enemy turn the player asked to fast-forward. */
   const [fastRound, setFastRound] = useState<number | null>(null);
   const [showEnd, setShowEnd] = useState(false);
+  /** What the board still shows as it was, while beats play (0.26.0). */
+  const [holds, setHolds] = useState<Holds>(NO_HOLDS);
+  /** No beats left to play: the board shows the battle as it is. */
+  const [isSettled, setIsSettled] = useState(true);
+  /** A chain's link, named where it paid off. */
+  const [link, setLink] = useState<LinkBurst | null>(null);
+  /** Your Walker was just hit: the screen's edges flash. */
+  const [hurt, setHurt] = useState<{ id: number; weight: Weight } | null>(null);
+  /** The place a drag is over, when it may land there. */
+  const [hovered, setHovered] = useState<PlaceKey | null>(null);
+  /** Your chain this turn, and the battle's best (kept for this visit). */
+  const [bestChain, setBestChain] =
+    useState<ReturnType<typeof newChain>["best"]>(null);
+  const chainRef = useRef(newChain("player"));
   /** The hits you took this visit, for "What hit you" on a loss. */
   const [hits, setHits] = useState<Hit[]>([]);
 
@@ -472,7 +586,22 @@ export default function Battle({
   const nextId = useRef(1);
   /** Pending effect timers (clearing fx, lines and banners). */
   const timers = useRef(new Set<number>());
-  const chatter = useChatter({ commander, battle, isChatterOn });
+  const { canvasRef, stage } = useImpactStage();
+  const isReduced = usePrefersReducedMotion();
+  /** Beats still to play, in order; run early when the player moves on. */
+  const pending = useRef<{ timer: number; run: () => void }[]>([]);
+  const incoming = useRef<Incoming | null>(null);
+  /** The last action played in beats: the AI follows it up sooner. */
+  const hadBeats = useRef(false);
+  /**
+   * The battle as the board shows it: what the beats haven't reached yet
+   * stays as it was, and nobody has won until the last one lands.
+   */
+  const shown = useMemo(() => {
+    const held = withHolds(battle, holds);
+    return isSettled ? held : { ...held, winner: null };
+  }, [battle, holds, isSettled]);
+  const chatter = useChatter({ commander, battle: shown, isChatterOn });
   const { react: reactToEvents, clear: clearChatter, say } = chatter;
 
   useEffect(() => {
@@ -483,6 +612,7 @@ export default function Battle({
   useEffect(
     () => () => {
       timers.current.forEach((t) => window.clearTimeout(t));
+      pending.current.forEach((b) => window.clearTimeout(b.timer));
     },
     []
   );
@@ -494,6 +624,13 @@ export default function Battle({
       // up or fire against a hidden page.
       timers.current.forEach((t) => window.clearTimeout(t));
       timers.current.clear();
+      pending.current.forEach((b) => window.clearTimeout(b.timer));
+      pending.current = [];
+      stage.current?.clear();
+      setHolds(NO_HOLDS);
+      setIsSettled(true);
+      setLink(null);
+      setHurt(null);
       setFx([]);
       setLines([]);
       setBanner(null);
@@ -533,21 +670,63 @@ export default function Battle({
     };
   }, []);
 
+  /** A place's middle and size in frame pixels, for the light show. */
+  const boxOf = useCallback(
+    (key: PlaceKey) => {
+      const at = centre(key);
+      const el = places.current.get(key);
+      if (!at || !el) return null;
+      return { ...at, width: el.offsetWidth, height: el.offsetHeight };
+    },
+    [centre]
+  );
+
   /**
-   * Turns engine events into effects: lines, shakes, numbers, flips. `after`
-   * is the state they led to (a shooter's slot that still looks empty to
-   * the player is an unseen Stalker).
+   * One beat of an action: its lines, numbers, flips, light and sound.
+   * `before` is the battle the action was played in (a shooter whose slot
+   * looked empty to the player then is an unseen Stalker) and `after` the
+   * one it led to.
    */
-  const playEvents = useCallback(
-    (events: BattleEvent[], isQuick: boolean, after: BattleState) => {
+  const playBeat = useCallback(
+    (
+      events: readonly BattleEvent[],
+      isQuick: boolean,
+      before: BattleState,
+      after: BattleState,
+      made: Link | null,
+      isFinish: boolean
+    ) => {
+      const seenBefore = publicView(before, "player");
       const seenAfter = publicView(after, "player");
+      /** Light and knocks: not when skipping ahead, or asked for less. */
+      const isLive = !isQuick && !isReduced;
+      const show = isLive ? stage.current : null;
+      const el = (key: PlaceKey) =>
+        isLive ? places.current.get(key) : undefined;
+      const chain = made?.count ?? 0;
+      const sound: typeof playSound = (name, options) => {
+        if (!isQuick) playSound(name, options);
+      };
+      /** A hit landed here: knock it, light it, shake the board. */
+      const land = (key: PlaceKey, damage: number): Weight => {
+        const weight = isFinish ? 3 : weightOf(damage, chain);
+        const shot = incoming.current;
+        const at = boxOf(key);
+        const look = shot?.look ?? SHOT_LOOK.neutral;
+        const angle = shot?.angle ?? Math.PI / 2;
+        if (at) show?.impact(at, angle, look, weight);
+        knock(el(key), angle, weight);
+        if (isLive) jolt(frameRef.current, weight);
+        return weight;
+      };
       const added: Fx[] = [];
       const addedLines: FxLine[] = [];
       let text: Banner | null = null;
       let card: PlayedCard | null = null;
       /** A place the player can see (an unseen Stalker's slot shows nothing). */
       const isSeen = (side: Side, slot: SlotIndex) =>
-        !!seenAfter.sides[side].board[slot];
+        !!seenAfter.sides[side].board[slot] ||
+        !!seenBefore.sides[side].board[slot];
       const id = () => nextId.current++;
       const line = (
         from: PlaceKey,
@@ -583,12 +762,12 @@ export default function Battle({
                 : placeKey(foe, e.target.slot);
             const isGun = e.from === "walker";
             const shooter =
-              e.from === "walker" ? null : after.sides[e.side].board[e.from];
+              e.from === "walker" ? null : before.sides[e.side].board[e.from];
             const isDrones = !!shooter && !!UNITS[shooter.unit].pattern?.remote;
             // Fired from a slot that still looks empty to the player: it
             // stays unnamed (a Stalker is only named when it is revealed).
             const isUnseen =
-              e.from !== "walker" && !seenAfter.sides.enemy.board[e.from];
+              e.from !== "walker" && !seenBefore.sides.enemy.board[e.from];
             const isOwnUnseen =
               e.side === "player" &&
               !!shooter &&
@@ -619,6 +798,21 @@ export default function Battle({
             );
             if (l) addedLines.push(l);
             added.push({ id: id(), kind: "fire", place: from });
+            const a = centre(from, isGun ? "[data-gun]" : undefined);
+            const b = centre(to);
+            const faction = shooter ? UNITS[shooter.unit].faction : "neutral";
+            const base = isGun ? GUN_LOOK : SHOT_LOOK[faction];
+            const look = isDrones ? dronesOf(base) : base;
+            const angle = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
+            incoming.current = { look, angle };
+            if (a && b) {
+              const flight = isDrones ? DRONE_FLIGHT_MS : FLIGHT_MS;
+              show?.shot(a, b, look, flight, weightOf(e.damage, chain));
+            }
+            if (!isGun && !isUnseen) recoil(el(from), angle);
+            sound(
+              isGun ? "fireGun" : isDrones ? "fireDrones" : FIRE_SOUND[faction]
+            );
             break;
           }
           case "scan": {
@@ -638,13 +832,19 @@ export default function Battle({
                 place: placeKey(foe, slot),
               });
             }
+            sound("scan");
             break;
           }
           case "order": {
             card = { id: id(), card: e.card, side: e.side };
             if (!isOrder(e.card.unit)) break;
             const order = e.card.unit;
-            const places = orderPlaces(
+            const played = ORDER_SOUND[order];
+            if (played) sound(played);
+            // What an order drops comes from above, in its faction's light.
+            const faction = ORDERS[order].faction;
+            incoming.current = { look: SHOT_LOOK[faction], angle: Math.PI / 2 };
+            const hitPlaces = orderPlaces(
               order,
               e.target,
               e.side,
@@ -674,7 +874,7 @@ export default function Battle({
                       ? "charge"
                       : null;
             if (!kind) break;
-            for (const place of places) {
+            for (const place of hitPlaces) {
               const [side, at] = place.split("-") as [Side, string];
               // Lanes show whole; a mech shows only if the player can see it.
               if (
@@ -684,6 +884,18 @@ export default function Battle({
                 continue;
               }
               added.push({ id: id(), kind, place });
+              const box = boxOf(place);
+              if (!box) continue;
+              if (order === "barrage") {
+                show?.shell(box, ORDER_MS, SHOT_LOOK.brass);
+              } else if (order === "orbitalLance") {
+                show?.lance(box, SHOT_LOOK.overwatch);
+                sound("lance");
+              } else if (kind === "emp") {
+                show?.jam(box, JAM_COLOR);
+              } else if (kind === "charge") {
+                show?.slam(box, SHOT_LOOK[faction].color, false);
+              }
             }
             break;
           }
@@ -700,9 +912,11 @@ export default function Battle({
                   : placeKey(e.side, e.target.slot),
               amount: e.amount,
             });
+            sound("repair");
             break;
           }
           case "blocked":
+            sound("blocked");
             text = {
               id: id(),
               text:
@@ -720,23 +934,62 @@ export default function Battle({
               "returnFire"
             );
             if (l) addedLines.push(l);
+            const a = centre(placeKey(e.side, e.from));
+            const b = centre(placeKey(otherSide(e.side), e.to));
+            const shooter = before.sides[e.side].board[e.from];
+            const faction = shooter ? UNITS[shooter.unit].faction : "neutral";
+            const look = SHOT_LOOK[faction];
+            const angle = a && b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
+            incoming.current = { look, angle };
+            if (a && b) {
+              show?.shot(a, b, look, FLIGHT_MS, weightOf(e.damage));
+            }
+            recoil(el(placeKey(e.side, e.from)), angle);
+            sound(FIRE_SOUND[faction]);
             break;
           }
-          case "hit":
+          case "hit": {
+            const place = placeKey(e.side, e.slot);
+            const weight = land(place, e.damage);
             added.push({
               id: id(),
               kind: "hit",
-              place: placeKey(e.side, e.slot),
+              place,
               amount: e.damage,
+              weight,
             });
+            sound(e.damage > 0 ? "hit" : "shield", { weight });
             break;
-          case "walkerHit":
+          }
+          case "walkerHit": {
+            const place = placeKey(e.side, "walker");
+            const weight = land(place, e.damage);
             added.push({
               id: id(),
               kind: "hit",
-              place: placeKey(e.side, "walker"),
+              place,
               amount: e.damage,
+              weight,
             });
+            sound(isFinish ? "finish" : "walkerHit", { weight });
+            if (e.side === "player") {
+              const flash = { id: id(), weight };
+              setHurt(flash);
+              later(
+                () => setHurt((h) => (h?.id === flash.id ? null : h)),
+                FX_MS
+              );
+            }
+            if (isFinish && isLive) {
+              // The last blow: the board leans in and time drags.
+              const at = centre(place);
+              show?.setSpeed(0.32);
+              if (at) leanIn(frameRef.current, at.x, at.y);
+            }
+            break;
+          }
+          case "win":
+            stage.current?.setSpeed(1);
             break;
           case "reveal":
             added.push({
@@ -744,6 +997,7 @@ export default function Battle({
               kind: "reveal",
               place: placeKey(e.side, e.slot),
             });
+            sound("flip");
             break;
           case "fade":
             // Fade (the Quiet): the card turns face-down again.
@@ -752,22 +1006,37 @@ export default function Battle({
               kind: "fade",
               place: placeKey(e.side, e.slot),
             });
+            sound("fade");
             break;
-          case "destroy":
-            added.push({
-              id: id(),
-              kind: "destroy",
-              place: placeKey(e.side, e.slot),
-              unit: e.unit,
-            });
+          case "destroy": {
+            const place = placeKey(e.side, e.slot);
+            added.push({ id: id(), kind: "destroy", place, unit: e.unit });
+            const box = boxOf(place);
+            const weight = weightOf(UNITS[e.unit].cost, chain);
+            if (box) show?.wreck(box, SHOT_LOOK[UNITS[e.unit].faction], weight);
+            if (isLive) jolt(frameRef.current, weight);
+            sound("wreck", { weight });
             break;
-          case "deploy":
-            added.push({
-              id: id(),
-              kind: "deploy",
-              place: placeKey(e.side, e.slot),
-            });
+          }
+          case "deploy": {
+            const place = placeKey(e.side, e.slot);
+            added.push({ id: id(), kind: "deploy", place });
+            const seen = seenAfter.sides[e.side].board[e.slot];
+            // An unseen mech lands without a sound.
+            if (!seen) break;
+            // Its cost is on its back, so its weight gives nothing away.
+            const cost = isHidden(seen) ? seen.cost : UNITS[seen.unit].cost;
+            const isHeavy = cost >= 4;
+            slamDown(el(place), isHeavy);
+            const color = SHOT_LOOK[after.sides[e.side].faction ?? "neutral"];
+            later(() => {
+              const box = boxOf(place);
+              if (box) show?.slam(box, color.color, isHeavy);
+              if (isLive && isHeavy) jolt(frameRef.current, 2);
+            }, SLAM_MS);
+            sound("deploy", { weight: cost >= 5 ? 3 : isHeavy ? 2 : 1 });
             break;
+          }
           case "move": {
             // An unseen Stalker's step stays unseen.
             if (!seenAfter.sides[e.side].board[e.to]) break;
@@ -783,9 +1052,11 @@ export default function Battle({
                 from,
               });
             }
+            sound("step");
             break;
           }
           case "turnStart":
+            sound(e.side === "player" ? "turnYours" : "turnTheirs");
             text = {
               id: id(),
               text: e.side === "player" ? "Your turn" : "Enemy turn",
@@ -807,6 +1078,34 @@ export default function Battle({
           default:
             break;
         }
+      }
+      // The chain's link is named where, and when, it paid off.
+      const isLinkBeat =
+        made &&
+        events.some(
+          (e) =>
+            (e.type === "hit" &&
+              e.side === made.at.side &&
+              e.slot === made.at.slot) ||
+            (e.type === "walkerHit" &&
+              made.at.slot === "walker" &&
+              e.side === made.at.side)
+        );
+      if (made && isLinkBeat && !isQuick) {
+        const at = centre(placeKey(made.at.side, made.at.slot));
+        if (at) {
+          const burst: LinkBurst = {
+            id: id(),
+            ...at,
+            name: LINK_NAMES[made.id],
+            count: made.count,
+            width: frameRef.current?.offsetWidth ?? 0,
+          };
+          setLink(burst);
+          later(() => setLink((l) => (l?.id === burst.id ? null : l)), LINK_MS);
+          show?.link(at, linkColor(made.count), made.count);
+        }
+        sound("link", { step: made.count });
       }
       // Reduced motion keeps every line and glow (so who hit what still
       // reads); the CSS turns their motion into a plain fade.
@@ -843,23 +1142,89 @@ export default function Battle({
         );
       }
     },
-    [centre, later]
+    [boxOf, centre, isReduced, later, stage]
   );
+
+  /** Plays what's left of the last action's beats at once. */
+  const finishBeats = useCallback(() => {
+    const rest = pending.current;
+    pending.current = [];
+    for (const beat of rest) {
+      window.clearTimeout(beat.timer);
+      beat.run();
+    }
+  }, []);
 
   const play = useCallback(
     (action: Action, isQuick = false) => {
       // A double tap can land after the state moved on: ignore stale moves.
       if (!isLegal(battleRef.current, action)) return battleRef.current;
-      const result = apply(battleRef.current, action);
-      const taken = hitsTaken(battleRef.current, result.events);
+      // Never make the player wait: a new move finishes the last one's beats.
+      finishBeats();
+      const before = battleRef.current;
+      const result = apply(before, action);
+      const read = readAction(chainRef.current, before, action, result.events);
+      chainRef.current = read.chain;
+      setBestChain(read.chain.best);
+      const taken = hitsTaken(before, result.events);
       if (taken.length > 0) setHits((h) => [...h, ...taken]);
       battleRef.current = result.state;
       setBattle(result.state);
-      playEvents(result.events, isQuick, result.state);
-      reactToEvents(result.events, result.state, isQuick);
+      const shooter =
+        action.type === "attack"
+          ? before.sides[before.active].board[action.from]
+          : null;
+      const beats = choreograph(result.events, {
+        isInstant: isQuick,
+        isDrones: !!shooter && !!UNITS[shooter.unit].pattern?.remote,
+      });
+      const isFinish = result.state.winner !== null;
+      const run = (beat: Beat) =>
+        playBeat(
+          beat.events,
+          isQuick,
+          before,
+          result.state,
+          read.link,
+          isFinish
+        );
+      const length = beatsLength(beats);
+      hadBeats.current = length > 0;
+      if (length > 0) {
+        // The commander reacts when it lands, not when it leaves.
+        const landsAt = beats.findIndex((b) =>
+          b.events.some((e) => e.type === "hit" || e.type === "walkerHit")
+        );
+        let held = holdsBefore(before, beats);
+        setIsSettled(false);
+        const pace = isQuickEnemy && before.active === "enemy" ? BEAT_PACE : 1;
+        beats.forEach((beat, i) => {
+          const runBeat = () => {
+            held = holdsAfter(held, beat);
+            const isLast = i === beats.length - 1;
+            setHolds(isLast ? NO_HOLDS : held);
+            run(beat);
+            if (i === Math.max(0, landsAt)) {
+              reactToEvents(result.events, result.state, isQuick);
+            }
+            if (isLast) setIsSettled(true);
+          };
+          if (beat.at === 0) return runBeat();
+          pending.current.push({
+            timer: window.setTimeout(() => {
+              pending.current.shift();
+              runBeat();
+            }, beat.at * pace),
+            run: runBeat,
+          });
+        });
+      } else {
+        beats.forEach(run);
+        reactToEvents(result.events, result.state, isQuick);
+      }
       return result.state;
     },
-    [playEvents, reactToEvents]
+    [finishBeats, isQuickEnemy, playBeat, reactToEvents]
   );
 
   /** Only a new request (its `n`) says something. */
@@ -880,11 +1245,12 @@ export default function Battle({
       enemyTurnStart.current = true;
       return;
     }
-    if (isPaused) return;
+    if (isPaused || !isSettled) return;
     const pace = isQuickEnemy ? QUICK_PACE : 1;
+    const step = hadBeats.current ? AI_AFTER_BEATS_MS : AI_STEP_MS;
     const delay = isFast
       ? AI_FAST_MS
-      : (enemyTurnStart.current ? AI_FIRST_MS : AI_STEP_MS) * pace;
+      : (enemyTurnStart.current ? AI_FIRST_MS : step) * pace;
     const timer = window.setTimeout(() => {
       enemyTurnStart.current = false;
       const state = battleRef.current;
@@ -897,13 +1263,22 @@ export default function Battle({
       play(move, isFast);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [battle, isEnemyTurn, isPaused, isFast, isQuickEnemy, play, commander]);
+  }, [
+    battle,
+    isEnemyTurn,
+    isPaused,
+    isFast,
+    isQuickEnemy,
+    isSettled,
+    play,
+    commander,
+  ]);
 
   /** Their Walker is down: it blows apart before the scene takes over. */
-  const isBlast = battle.winner === "player" && !!commander;
+  const isBlast = shown.winner === "player" && !!commander;
   const isBossBlast = isBlast && !!commander?.isBoss;
   useEffect(() => {
-    if (!battle.winner) return;
+    if (!shown.winner) return;
     const delay = isBossBlast
       ? BOSS_BLAST_DELAY_MS
       : isBlast
@@ -911,14 +1286,14 @@ export default function Battle({
         : END_DELAY_MS;
     const timer = window.setTimeout(() => setShowEnd(true), delay);
     return () => window.clearTimeout(timer);
-  }, [battle.winner, isBlast, isBossBlast]);
+  }, [shown.winner, isBlast, isBossBlast]);
 
   const targets = useMemo(
     () => targetsFor(battle, selection),
     [battle, selection]
   );
   const actions = useMemo(() => legalActions(battle), [battle]);
-  const view = useMemo(() => publicView(battle, "player"), [battle]);
+  const view = useMemo(() => publicView(shown, "player"), [shown]);
   const isPlayerTurn = battle.active === "player" && !battle.winner;
   const canGun = isPlayerTurn && actions.some((a) => a.type === "gun");
   /** Your mechs that can still act: fire, or step (Legs). */
@@ -1060,6 +1435,68 @@ export default function Battle({
     );
   };
 
+  /** Where what's being dragged may land, by place. */
+  const [aimFrom, setAimFrom] = useState<Point | null>(null);
+  const dropTargets = useRef<ReadonlyMap<PlaceKey, TargetOption>>(new Map());
+  const ghost = useRef<DragGhostHandle>(null);
+
+  /** The legal place under a point, with a little grace round its edges. */
+  const placeUnder = (x: number, y: number): PlaceKey | null => {
+    let best: { key: PlaceKey; far: number } | null = null;
+    for (const key of dropTargets.current.keys()) {
+      const r = places.current.get(key)?.getBoundingClientRect();
+      if (!r) continue;
+      const far = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom);
+      if (far <= DROP_GRACE_PX && (!best || far < best.far)) {
+        best = { key, far };
+      }
+    }
+    return best?.key ?? null;
+  };
+
+  const { drag, begin } = useDrag<DragItem>({
+    onStart: (item) => {
+      const options = targetsFor(battleRef.current, item);
+      if (item.kind === "mech" && options.size === 0) return false;
+      dropTargets.current = options;
+      setSelection(item);
+      const r =
+        item.kind === "mech" &&
+        places.current
+          .get(placeKey("player", item.slot))
+          ?.getBoundingClientRect();
+      setAimFrom(
+        r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      );
+      playSound("pick");
+      return true;
+    },
+    onMove: (_item, x, y) => {
+      const key = placeUnder(x, y);
+      setHovered(key);
+      const r = key && places.current.get(key)?.getBoundingClientRect();
+      // A shot's line locks on to what it may hit.
+      ghost.current?.move(
+        x,
+        y,
+        r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+      );
+    },
+    onDrop: (item, x, y, isCancelled) => {
+      const key = isCancelled ? null : placeUnder(x, y);
+      const target = key && dropTargets.current.get(key);
+      setHovered(null);
+      setSelection(null);
+      if (target) play(target.action);
+    },
+  });
+  const draggedCard =
+    drag?.item.kind === "card"
+      ? player.hand.find(
+          (c) => drag.item.kind === "card" && c.uid === drag.item.uid
+        )
+      : undefined;
+
   const handleEndTurn = () => {
     if (!isPlayerTurn) return;
     setSelection(null);
@@ -1078,7 +1515,7 @@ export default function Battle({
         const key = placeKey(side, slot);
         const target = targets.get(key);
         const seen = view.sides[side].board[slot];
-        const own = side === "player" ? battle.sides.player.board[slot] : null;
+        const own = side === "player" ? shown.sides.player.board[slot] : null;
         const isSelected =
           selection?.kind === "mech" &&
           side === "player" &&
@@ -1116,6 +1553,12 @@ export default function Battle({
             targetLabel={target?.label ?? null}
             faction={lookOf(side)}
             fx={fxFor(key)}
+            isHovered={hovered === key}
+            onPress={
+              ownReady
+                ? (event) => begin({ kind: "mech", slot }, event)
+                : undefined
+            }
             onTap={() => handlePlace(side, slot)}
             placeRef={placeRef(key)}
           />
@@ -1240,6 +1683,7 @@ export default function Battle({
           panel={enemyTrait.panel}
           placeRef={placeRef(placeKey("enemy", "walker"))}
           testId="hp-walker-enemy"
+          isHovered={hovered === placeKey("enemy", "walker")}
           isBig={isRoomy}
         />
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
@@ -1288,7 +1732,7 @@ export default function Battle({
     <WalkerBar
       label="Your Walker"
       shortLabel="You"
-      hull={player.walker}
+      hull={shown.sides.player.walker}
       max={player.walkerMax}
       isEnemy={false}
       isTarget={!!ownWalkerTarget}
@@ -1321,6 +1765,7 @@ export default function Battle({
       onTap={handleOwnWalker}
       placeRef={placeRef(placeKey("player", "walker"))}
       testId="hp-walker-player"
+      isHovered={hovered === placeKey("player", "walker")}
       isBig={isRoomy}
     />
   );
@@ -1393,6 +1838,8 @@ export default function Battle({
       selectedUid={selection?.kind === "card" ? selection.uid : null}
       isPlayerTurn={isPlayerTurn}
       onTap={handleCard}
+      onPress={(uid, event) => begin({ kind: "card", uid }, event)}
+      draggedUid={draggedCard?.uid ?? null}
       layout={layout}
     />
   );
@@ -1483,9 +1930,16 @@ export default function Battle({
           className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible"
         >
           {lines.map((l) => (
-            <AttackLine key={l.id} line={l} />
+            <AttackLine key={l.id} line={l} isTrail={!isReduced} />
           ))}
         </svg>
+        {/* safe-area-ok: sparks and light over the board, nothing touchable */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+        />
+        {link && <ChainBurst key={`link-${link.id}`} burst={link} />}
 
         {/* The bubble and the banner count their ids apart, and siblings
             must not share a key: each key says which one it is. */}
@@ -1502,6 +1956,29 @@ export default function Battle({
 
         {!isWide && bannerEl}
       </div>
+
+      {hurt && (
+        // safe-area-ok: a red flash round the screen's edge, nothing touchable
+        <div
+          key={`hurt-${hurt.id}`}
+          aria-hidden="true"
+          className={`hp-hurt pointer-events-none fixed inset-0 z-40 ${
+            hurt.weight === 1
+              ? "shadow-[inset_0_0_50px_rgba(255,30,60,.55)]"
+              : "shadow-[inset_0_0_110px_rgba(255,30,60,.85)]"
+          }`}
+        />
+      )}
+      {drag && (
+        <DragGhost
+          ref={ghost}
+          start={drag}
+          card={draggedCard?.unit ?? null}
+          from={aimFrom}
+          cardWidth={isRoomy ? "w-28" : "w-[88px]"}
+          className={ownColours}
+        />
+      )}
 
       {battle.winner === "player" && showEnd && colours?.banner && (
         <div
@@ -1520,6 +1997,7 @@ export default function Battle({
           rounds={battle.round}
           doneLabel={doneLabel}
           onDone={() => onDone(battle)}
+          bestChain={bestChain}
         />
       )}
       {battle.winner && showEnd && !isBlast && (
@@ -1532,6 +2010,7 @@ export default function Battle({
           commander={commander}
           gloat={commander ? victoryLine(commander.id, battle.seed) : null}
           hits={biggestHits(hits)}
+          bestChain={bestChain}
           onAgain={onAgain}
         />
       )}

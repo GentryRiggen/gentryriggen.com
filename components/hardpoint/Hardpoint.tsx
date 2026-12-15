@@ -888,6 +888,11 @@ export default function Hardpoint() {
           for (const action of actions) battle = apply(battle, action).state;
           replaceMatch({ ...current, battle });
         },
+        /** Shows this battle on the board as it is (a staged scene). */
+        setBattle: (battle: BattleState) => {
+          const current = currentHardpointSave().match;
+          if (current) replaceMatch({ ...current, battle });
+        },
         /**
          * Starts a ranked battle from a fixed seed against your rank's
          * commander (no entrance).

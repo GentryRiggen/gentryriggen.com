@@ -7,18 +7,21 @@ interface FxLayerProps {
   isEnemy?: boolean;
 }
 
-/** Spark offsets, as CSS variables the hp-spark keyframes read. */
-const SPARKS = [
-  "[--hp-dx:-26px] [--hp-dy:-22px]",
-  "[--hp-dx:24px] [--hp-dy:-26px]",
-  "[--hp-dx:-30px] [--hp-dy:8px]",
-  "[--hp-dx:28px] [--hp-dy:12px]",
-  "[--hp-dx:2px] [--hp-dy:-34px]",
-  "[--hp-dx:-8px] [--hp-dy:26px]",
+/** The two halves a wrecked card breaks into. */
+const HALVES = [
+  "hp-break-left [clip-path:polygon(0_0,62%_0,38%_100%,0_100%)]",
+  "hp-break-right [clip-path:polygon(62%_0,100%_0,100%_100%,38%_100%)]",
 ];
 
+/** A hit's number, bigger the harder it lands. */
+const NUMBER_SIZE = {
+  1: "text-3xl hp-big:text-4xl",
+  2: "text-5xl hp-big:text-6xl",
+  3: "text-6xl hp-big:text-7xl",
+} as const;
+
 /**
- * Floating damage (and repair) numbers, destroyed-mech ghosts, sparks,
+ * Floating damage (and repair) numbers, wrecked cards breaking in two,
  * scans, and the orders' shells, bursts and charges.
  */
 export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
@@ -32,14 +35,11 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
               key={f.id}
               className="pointer-events-none absolute inset-0 z-10"
             >
-              <span className="hp-collapse absolute inset-0 block">
-                <MechCard unit={f.unit} hull={0} isEnemy={isEnemy} />
-              </span>
-              {SPARKS.map((offset) => (
-                <span
-                  key={offset}
-                  className={`hp-spark absolute top-1/2 left-1/2 block size-2 rounded-full bg-[#ffc145] shadow-[0_0_8px_#f59e0b] ${offset}`}
-                />
+              {/* It cracks across the middle and the halves fall away. */}
+              {HALVES.map((half) => (
+                <span key={half} className={`absolute inset-0 block ${half}`}>
+                  <MechCard unit={f.unit} hull={0} isEnemy={isEnemy} />
+                </span>
               ))}
             </span>
           );
@@ -94,9 +94,16 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className={`${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-3xl font-bold text-[#ef4444] [-webkit-text-stroke:1.5px_#1a0505]`}
+              className="pointer-events-none absolute inset-0 z-20 grid place-items-center"
             >
-              -{f.amount}
+              {f.amount > 0 && (
+                <span className="hp-hitflash absolute inset-0 rounded-xl bg-white" />
+              )}
+              <span
+                className={`${DISPLAY} hp-number relative font-black text-white drop-shadow-[0_0_14px_#ff2d3d] [-webkit-text-stroke:2px_#d30f25] [paint-order:stroke] ${NUMBER_SIZE[f.weight]}`}
+              >
+                -{f.amount}
+              </span>
             </span>
           );
         }
