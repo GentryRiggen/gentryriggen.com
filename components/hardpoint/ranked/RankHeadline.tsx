@@ -49,7 +49,7 @@ export default function RankHeadline({
           className={`relative flex shrink-0 items-center justify-center ${
             isPromoted
               ? "size-36 hp-big:size-48"
-              : "size-24 hp-big:size-44 [@media(max-height:700px)]:size-20"
+              : "size-24 hp-big:size-44 [@media(max-height:700px)]:size-20 [@media(max-height:480px)]:hidden"
           }`}
         >
           {isPromoted && (

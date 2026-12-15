@@ -101,7 +101,7 @@ export default function Slot({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 [@media(max-height:380px)]:min-h-12 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
         isDimmed ? "opacity-30" : ""
       } ${isSelected ? "hp-picked z-10" : ""} ${
         isTarget

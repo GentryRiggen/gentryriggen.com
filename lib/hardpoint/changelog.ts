@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.34.0",
+    date: "2026-12-14",
+    title: "Turn your phone",
+    highlights: [
+      "Hold your phone sideways and the battle fits: the board on the left, your hand and both Walkers' bars beside it",
+      "The result after a battle fits sideways too, with Next battle always in reach",
+    ],
+  },
+  {
     version: "0.33.0",
     date: "2026-12-14",
     title: "Battle damage",

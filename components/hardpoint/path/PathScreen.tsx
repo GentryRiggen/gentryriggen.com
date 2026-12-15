@@ -48,15 +48,15 @@ export default function PathScreen({
       data-testid="hp-path"
       data-stretch={after.stretch}
       data-at={here?.id}
-      className={`relative flex h-full w-full flex-col items-center justify-center gap-6 overflow-x-hidden overflow-y-auto hp-big:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`relative flex h-full w-full flex-col items-center justify-center gap-6 [@media(max-height:480px)]:justify-start [@media(max-height:480px)]:gap-0 overflow-x-hidden overflow-y-auto hp-big:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Back" testId="hp-path-back" onClick={onBack} />
-      <div className="mt-10 flex w-full flex-col items-center hp-big:mt-6">
+      <div className="mt-10 [@media(max-height:480px)]:mt-0 flex w-full flex-col items-center hp-big:mt-6">
         {headline}
       </div>
       <section
         aria-label="Your path"
-        className="relative -mx-4 w-[calc(100%+2rem)] max-w-6xl py-2 hp-big:py-4"
+        className="relative -mx-4 w-[calc(100%+2rem)] max-w-6xl py-2 [@media(max-height:480px)]:mt-2 [@media(max-height:480px)]:py-0 hp-big:py-4"
       >
         <p
           className={`absolute top-2 left-4 text-xs hp-big:top-3 hp-big:left-5 hp-big:text-sm ${MUTED}`}
@@ -74,7 +74,7 @@ export default function PathScreen({
         type="button"
         data-testid="hp-path-next"
         onClick={onNext}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-md shrink-0 text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:text-3xl`}
+        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-md shrink-0 [@media(max-height:480px)]:absolute [@media(max-height:480px)]:top-4 [@media(max-height:480px)]:right-4 [@media(max-height:480px)]:z-20 [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:w-40 [@media(max-height:480px)]:text-2xl text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:text-3xl`}
       >
         Next battle
       </button>
