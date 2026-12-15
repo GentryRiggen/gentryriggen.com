@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.66.0",
+    date: "2026-12-14",
+    title: "Crack! The ice really breaks the Endurance",
+    highlights: [
+      "You can see the ice crack the Endurance now. Big splits run up both her sides, and they open wider each time the ice squeezes",
+      "Broken planks stick out of her sides, and splinters fly off and land on the ice",
+      "At the biggest squeeze her deck breaks upward, just like Shackleton wrote in his book",
+      "The camera goes in close and slows down for the big cracks, with more cracking sounds",
+      "Dive down to her and you can see the cracks in the sub's lights",
+      "Real history: the ice did break her planks and her deck. We drew the cracks extra big so you can see them",
+    ],
+  },
+  {
     version: "1.65.0",
     date: "2026-12-14",
     title: "The Felicity Ace: 3,965 toasted cars",

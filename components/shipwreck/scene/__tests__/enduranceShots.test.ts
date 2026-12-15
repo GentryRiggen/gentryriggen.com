@@ -42,9 +42,11 @@ describe("the Endurance's shots", () => {
     const at = (t: number) => enduranceShot(track, t);
     expect(at(T.heel)).toBe("ice-heel");
     expect(at(T.squeeze)).toBe("ice-squeeze");
+    expect(at(T.planks)).toBe("ice-cracks");
     expect(at(T.penguins + 20)).toBe("ice-penguins");
     expect(at(T.boatsDown + 30)).toBe("ice-boats");
-    expect(at(T.climax)).toBe("ice-squeeze");
+    expect(at(T.climax)).toBe("ice-cracks");
+    expect(at(T.climax + 40)).toBe("ice-squeeze");
     expect(at(T.abandon)).toBe("ice-camp");
     expect(at(T.camp + 60)).toBe("ice-stern-light");
     expect(at(T.mastsFall + 5)).toBe("ice-masts");

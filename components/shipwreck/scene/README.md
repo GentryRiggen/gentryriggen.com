@@ -1533,6 +1533,7 @@ every size, colour and place without a mark is ours.
 | `Sea.tsx` (`ICE`)    | The floe itself, inside the sea's shader: snow, seams, pressure ridges' feet, far leads, the grey pool round her, the lead, the crack.                                                                                  |
 | `timedLambert.ts`    | A Lambert material whose vertices (or instances) show only inside their time window (`aWin` against `uT`): no per-frame uploads.                                                                                        |
 | `enduranceModels.ts` | The camp (tents, sledges, stores, six men, the look-out), an emperor penguin and her ensign, as plain triangle lists.                                                                                                   |
+| `enduranceCracks.ts` | Pure: her cracks, sprung planks and heaved deck as one timed geometry on her hull, and the splinters' flights.                                                                                                          |
 | `EnduranceScene.tsx` | Mounts the camp, the penguins and the ensign (three draws), turns her rig parts as they fall, and sets her lights rule.                                                                                                 |
 | `enduranceShots.ts`  | Pure: her cinematic shots (`enduranceShot`, `enduranceView`).                                                                                                                                                           |
 
@@ -1581,6 +1582,19 @@ every size, colour and place without a mark is ours.
     stern;
   - 16:55 on 21 November: the lead opens, she dives stern up, and the
     ice closes over her.
+- **Her hull cracking** (1.66, `enduranceCracks.ts`; only her own model,
+  not a crossover's, and not in "The ice lets go"): splits up her sides
+  from 24 October, more on the 26th, right through her rail at the climax,
+  her bows on the 28th; each runs its length over `CRACK_RUN_S` and gapes
+  wider at a later squeeze. Planks spring out, her deck heaves up in three
+  places ("decks breaking upward" [S]), and splinters land on the ice
+  until the lead opens. South has the butts opening 4 to 5 in; the places
+  and the sizes (bigger than life, so a child sees them) are ours, and her
+  wreck's hull is far more whole than this. Looks only: the flooding is
+  her openings'. Two draws: the cracks (one timed mesh on her model) and
+  the splinters. `iceGrip.cracksAtT` gives the three big moments their
+  slow-mo (`SLOWMO_CRACK`) and a camera jolt; `ice-cracks` is the close
+  shot of her waist, where the heaps lie low (`LOW_HEAP`).
 - **One camp** about 130 m off her starboard bow, not South's moves to a
   second floe, Dump Camp and Ocean Camp a mile and a half off (a
   departure: at that distance she would be a speck). The move to Ocean
@@ -1606,7 +1620,7 @@ every size, colour and place without a mark is ours.
   (her on the Titanic's calm night like the Triumph) 55 draws, 60k
   triangles (83 before her rig went into her paint and line meshes; the
   Triumph's is 48); `shipwreck-endurance-ice` (her story at Ocean Camp,
-  cinematic) 39 draws, 81k triangles.
+  cinematic) 41 draws, 96k triangles (two draws and 15k are her cracks).
 - **Not done:** the wheel-house taken to Ocean Camp as its galley [S]
   stays on her; her stern lamp's glow is small at a distance; checked in
   Chromium only, not yet on an iPad.

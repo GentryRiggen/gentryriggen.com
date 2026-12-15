@@ -339,11 +339,11 @@ function chapterFor(
     case "ice-squeeze":
       return p("The ice squeezes", 6);
     case "ice-planks":
-      return p("Her planks open", 5);
+      return p("Crack! Her planks split", 7);
     case "ice-penguins":
       return p("Penguins!", 6);
     case "ice-rudder":
-      return p("Her rudder tears off", 6);
+      return p("The ice breaks her!", 8);
     case "ice-everyone-off":
       return p("Everyone onto the ice", 8);
     case "ice-tents":

@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import {
   InstancedMesh,
+  BoxGeometry,
   Matrix4,
   Mesh,
   MeshLambertMaterial,
@@ -22,6 +23,7 @@ import type { PlaybackStore } from "@/lib/shipwreck/playback";
 import { ENDURANCE_TIMES as T } from "@/lib/shipwreck/ships/endurance";
 import type { ShipSpec } from "@/lib/shipwreck/ships/types";
 import {
+  LEAD_OPENS_S,
   PENGUINS,
   penguinPoseInto,
   rigTurnInto,
@@ -33,6 +35,11 @@ import {
   ensignGeometry,
   penguinGeometry,
 } from "./enduranceModels";
+import {
+  chipAt,
+  enduranceChips,
+  enduranceCracksGeometry,
+} from "./enduranceCracks";
 import type { SceneRuntime } from "./runtime";
 import { timedLambert } from "./timedLambert";
 
@@ -52,8 +59,10 @@ const MOVING_RIG = [
  * through the night of 27–28 October, and (her rig's own parts) her
  * rudder torn away and her masts coming down. Each piece is there from
  * its time on her story clock (`ENDURANCE_TIMES`); a seek shows the
- * moment as it is. Reduced motion: the penguins stand still and the masts
- * are down at once. Three draws: the camp, the penguins and the ensign.
+ * moment as it is. Her hull cracks and her deck breaks upward
+ * (`enduranceCracks.ts`), splinters flying onto the ice. Reduced motion: the penguins stand still and the masts
+ * are down at once. Five draws: the camp, the penguins, the ensign, the cracks
+ * and the splinters.
  */
 interface EnduranceSceneProps {
   store: PlaybackStore;
@@ -64,6 +73,7 @@ interface EnduranceSceneProps {
 export default function EnduranceScene({
   store,
   runtime,
+  spec,
 }: EnduranceSceneProps) {
   const reducedMotion = usePrefersReducedMotion();
 
@@ -120,6 +130,43 @@ export default function EnduranceScene({
     [ensign]
   );
 
+  // The ice cracking her: only her own wooden hull, and not in her What if
+  // with no squeeze.
+  const cracks = useMemo(() => {
+    if (spec.id !== "endurance" || spec.iceLetsGo) return null;
+    const geo = enduranceCracksGeometry(spec);
+    // Fresh broken wood, lit up a little so it shows on her shaded side.
+    const { material, uT } = timedLambert({ vertexColors: true, bright: 1.5 });
+    // On her planking: drawn just in front of it.
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -2;
+    material.polygonOffsetUnits = -2;
+    const mesh = new Mesh(geo, material);
+    mesh.name = "endurance-cracks";
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    const chips = enduranceChips(spec);
+    const chipGeo = new BoxGeometry(1, 1, 1);
+    const chipMat = new MeshLambertMaterial({ color: 0xd9b27a });
+    const chipMesh = new InstancedMesh(chipGeo, chipMat, chips.length);
+    chipMesh.name = "endurance-splinters";
+    chipMesh.frustumCulled = false;
+    chipMesh.visible = false;
+    return { geo, material, uT, mesh, chips, chipGeo, chipMat, chipMesh };
+  }, [spec]);
+  useEffect(
+    () => () => {
+      if (!cracks) return;
+      cracks.mesh.removeFromParent();
+      cracks.geo.dispose();
+      cracks.material.dispose();
+      cracks.chipGeo.dispose();
+      cracks.chipMat.dispose();
+      cracks.chipMesh.dispose();
+    },
+    [cracks]
+  );
+
   const scratch = useMemo(
     () => ({
       pose: {
@@ -137,6 +184,8 @@ export default function EnduranceScene({
       v: new Vector3(),
       one: new Vector3(1, 1, 1),
       zero: new Vector3(0, 0, 0),
+      size: new Vector3(),
+      at: [0, 0, 0] as [number, number, number],
     }),
     []
   );
@@ -195,6 +244,37 @@ export default function EnduranceScene({
       ensign.mesh.visible = t >= T.oceanCamp;
     } else ensign.mesh.visible = false;
 
+    // Her cracks, on her model; the splinters on the ice until it opens.
+    if (cracks) {
+      const { mesh, chips, chipMesh } = cracks;
+      cracks.uT.value = t;
+      if (whole && mesh.parent !== whole.whole) whole.whole.add(mesh);
+      const xray = store.getState().xray;
+      mesh.visible = whole !== null && t >= T.squeeze && !xray;
+      chipMesh.visible =
+        t >= T.squeeze && t < T.release - LEAD_OPENS_S && !runtime.dive;
+      if (chipMesh.visible) {
+        chips.forEach((k, i) => {
+          // Reduced motion: there at once, lying on the ice.
+          const shown = chipAt(k, still && t >= k.t ? k.t + k.forS : t, s.at);
+          const air = Math.max(0, k.forS - Math.max(0, t - k.t));
+          const spin = still ? 0 : air * k.spin;
+          s.q.setFromEuler(s.e.set(spin, i * 2.4 + spin * 0.5, 0, "YXZ"));
+          s.m.compose(
+            s.v.set(s.at[0], s.at[1], s.at[2]),
+            s.q,
+            shown ? s.size.set(k.size[0], k.size[1], k.size[2]) : s.zero
+          );
+          chipMesh.setMatrixAt(i, s.m);
+        });
+        chipMesh.instanceMatrix.needsUpdate = true;
+      }
+      // Each big crack jolts the camera (the rig decays it; none paused).
+      if (!still && store.getState().playing)
+        for (const at of spec.iceGrip?.cracksAtT ?? [])
+          if (t >= at && t < at + 1.2) runtime.shake(0.6);
+    }
+
     // Her rig (her own parts only: other ships have none).
     if (whole) {
       for (const id of MOVING_RIG) {
@@ -225,6 +305,7 @@ export default function EnduranceScene({
     <>
       <primitive object={camp.mesh} />
       <primitive object={penguins.mesh} />
+      {cracks && <primitive object={cracks.chipMesh} />}
     </>
   );
 }

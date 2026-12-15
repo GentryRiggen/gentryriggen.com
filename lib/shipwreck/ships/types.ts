@@ -1058,6 +1058,12 @@ export interface ShipSpec {
      * Missing: the whole of her is let go at `releaseT`.
      */
     sternHold?: { x: number; z: number; forS: number; pitchDeg: number };
+    /**
+     * When the ice cracks her hull on screen (shown s): each plays in
+     * slow-mo on the cinematic camera. Looks only, never physics; a
+     * crossover does not take it (only her own model cracks).
+     */
+    cracksAtT?: readonly number[];
   };
   /**
    * Weight taken off her during her story (physics of mass, from her
