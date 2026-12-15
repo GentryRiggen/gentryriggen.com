@@ -38,10 +38,7 @@ describe("Ships: every ship as a picture card (1.63)", () => {
     home();
     const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings.map((h) => h.textContent)).toEqual(
-      shipsByGroup().map(
-        (g) =>
-          `${g.group.word}: ${g.ships.length} ${g.ships.length === 1 ? "ship" : "ships"}`
-      )
+      shipsByGroup().map((g) => g.group.word)
     );
     for (const h of headings) expect(h.querySelector("svg")).not.toBeNull();
     const ice = screen.getByRole("region", { name: /^Ice/ });

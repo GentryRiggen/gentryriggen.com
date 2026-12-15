@@ -38,11 +38,16 @@ describe("Shipwreck title screen", () => {
     expect(
       screen.getByRole("heading", { name: "Shipwreck" })
     ).toBeInTheDocument();
-    expect(screen.getByText(/More than 1,500 people died/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /What's new/ })).toHaveAttribute(
       "href",
       "/shipwreck/versions"
     );
+    // Ships first (1.63); her step has her name and the grown-ups' line.
+    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    expect(screen.getByRole("heading", { name: "Titanic" })).toHaveFocus();
+    expect(screen.getByText(/More than 1,500 people died/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
+    expect(screen.getByTestId("shipwreck-ship-titanic")).toHaveFocus();
   });
 
   it("starts the real night: the HUD shows and the hooks say night", () => {
@@ -197,6 +202,23 @@ describe("Shipwreck: choosing the Lusitania", () => {
     expect(screen.getByTestId("shipwreck-preset-clear")).toBeInTheDocument();
   });
 
+  it("counts the save's stickers on Ships (1.63)", () => {
+    window.localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        v: 3,
+        seen: { realNight: true, endings: [], rammed: true },
+        lastWhatIf: [],
+        stars: { "carpathia-break": 3 },
+      })
+    );
+    resetSaveStore();
+    render(<Shipwreck />);
+    expect(
+      screen.getByTestId("shipwreck-stickers-title-count")
+    ).toHaveTextContent(/^3 \/ \d+$/);
+  });
+
   it("starts on the ship the save chose, never the Titanic first", () => {
     window.localStorage.setItem(
       SAVE_KEY,
@@ -212,9 +234,9 @@ describe("Shipwreck: choosing the Lusitania", () => {
     off();
     expect(staged.length).toBeGreaterThan(0);
     expect(staged.every((id) => id === "lusitania")).toBe(true);
-    expect(
-      screen.getByRole("radio", { name: /Ship: Lusitania/ })
-    ).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("shipwreck-last-ship")).toHaveAccessibleName(
+      "Last time: the Lusitania"
+    );
     expect(playback.getState().ship).toBe("lusitania");
   });
 });
@@ -454,15 +476,16 @@ describe("Shipwreck: each ship's paint, remembered (1.4)", () => {
     expect(playback.getState().livery).toBe("cunard-1912");
     expect(window.__shipwreck?.livery?.()).toBe("cunard-1912");
     // The Lusitania's saved id is junk: her default, the save untouched.
-    fireEvent.click(screen.getByRole("radio", { name: /Ship: Lusitania/ }));
+    fireEvent.click(screen.getByTestId("shipwreck-ship-lusitania"));
     expect(playback.getState().livery).toBe("war-1915");
     // The Titanic has paints too (1.7): her own by default.
-    fireEvent.click(screen.getByRole("radio", { name: /Ship: Titanic/ }));
-    expect(playback.getState().livery).toBe("white-star-1912");
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
     fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    expect(playback.getState().livery).toBe("white-star-1912");
     expect(screen.getByTestId("shipwreck-livery")).toBeTruthy();
     // Back to the Carpathia: her 1912 colours again.
-    fireEvent.click(screen.getByRole("radio", { name: /Ship: Carpathia/ }));
+    fireEvent.click(screen.getByTestId("shipwreck-ships-open"));
+    fireEvent.click(screen.getByTestId("shipwreck-ship-carpathia"));
     expect(playback.getState().livery).toBe("cunard-1912");
   });
 
@@ -473,7 +496,7 @@ describe("Shipwreck: each ship's paint, remembered (1.4)", () => {
     );
     playback.getState().reset();
     render(<Shipwreck />);
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
+    fireEvent.click(screen.getByTestId("shipwreck-last-ship"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(window.__shipwreck?.getScreen()).toBe("night");
     expect(playback.getState().livery).toBe("war-1915");
@@ -1012,7 +1035,6 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
     });
     expect(window.__shipwreck?.rammer?.()).toBe("fitzgerald");
     expect(currentShipwreckSave().rammer).toBe("fitzgerald");
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     // A ram run is not her real afternoon.
     expect(currentShipwreckSave().seen.realNight).toBe(false);
@@ -1046,7 +1068,6 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
       window.__shipwreck?.setWreck?.("olympic");
       window.__shipwreck?.setRammer?.("fitzgerald");
     });
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     toEnd();
     // The README's table: the Lusitania settles on the 20 m floor.
@@ -1068,7 +1089,6 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
       window.__shipwreck?.setShip?.("olympic");
       window.__shipwreck?.setRammer?.("carpathia");
     });
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     expect(screen.getByTestId("whatif-ram")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Back to the title"));
@@ -1088,7 +1108,6 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
       window.__shipwreck?.setShip?.("olympic");
       window.__shipwreck?.setRammer?.("carpathia");
     });
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-what-if"));
     // Nothing saved: square on at full speed.
     expect(screen.getByTestId("shipwreck-ram-aim")).toHaveAttribute(
@@ -1200,7 +1219,6 @@ describe("Shipwreck: ram mode (another ship bumps into her)", () => {
     expect(currentShipwreckSave().rammer).toBeUndefined();
     // HMS Hawke plays the story as it is.
     act(() => window.__shipwreck?.setWreck?.("olympic"));
-    fireEvent.click(screen.getByTestId("shipwreck-ship-titanic"));
     fireEvent.click(screen.getByTestId("shipwreck-real-night"));
     expect(playback.getState().ram).toBeNull();
   });

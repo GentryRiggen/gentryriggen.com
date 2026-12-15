@@ -296,6 +296,7 @@ for (const vp of [
     test.setTimeout(180_000);
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await open(page);
+    await page.getByTestId("shipwreck-ship-titanic").click();
     await page.getByTestId("shipwreck-real-night").click();
     await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
     await page.waitForTimeout(500);

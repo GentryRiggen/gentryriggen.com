@@ -122,13 +122,13 @@ export default function ShipsHome({
     );
     if (!el) return;
     el.focus();
-    el.scrollIntoView({ block: "nearest" });
+    el.scrollIntoView?.({ block: "nearest" });
   }, [focusTestId]);
 
   const jump = (id: ShipGroupId) => {
     const heading = document.getElementById(`shipwreck-group-heading-${id}`);
     if (!heading) return;
-    heading.scrollIntoView({ block: "start" });
+    heading.scrollIntoView?.({ block: "start" });
     heading.focus({ preventScroll: true });
   };
 
@@ -324,9 +324,6 @@ export default function ShipsHome({
               >
                 <Icon name={group.icon} className="size-7 shrink-0" />
                 {group.word}
-                <span className="sr-only">
-                  {`: ${ships.length} ${ships.length === 1 ? "ship" : "ships"}`}
-                </span>
               </h2>
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 short:grid-cols-4">
                 {ships.map((id) => (

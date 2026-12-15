@@ -119,7 +119,7 @@ test("an older save opens the book with the stickers it earned", async ({
 
   // Her own name in "Make her yours": the sticker slaps on at once.
   await page.setViewportSize(IPAD_MINI_PORTRAIT);
-  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-last-ship").click();
   await page.getByTestId("shipwreck-livery").click();
   await page.getByTestId("shipwreck-studio-open").click();
   await page.getByTestId("shipwreck-studio-name").fill("SEA DOG");

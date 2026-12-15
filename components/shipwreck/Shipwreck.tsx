@@ -1270,6 +1270,12 @@ export default function Shipwreck() {
           lastShip={save.ship ? ship : undefined}
           onOpenShip={(id) => {
             pickShip(id);
+            // The Titanic on a new save is already chosen (pickShip keeps
+            // her as she is): remember her, so Last time offers her.
+            if (!currentShipwreckSave().ship) {
+              update((v) => (v.ship ? v : { ...v, ship: id }));
+              persist();
+            }
             setShipEntry({ focus: true, tray: false });
             setShipOpen(true);
           }}
@@ -1293,6 +1299,9 @@ export default function Shipwreck() {
             setHomeFocus("shipwreck-stickers-open-book");
             setScreen("stickers");
           }}
+          stickerCount={earnedCount(stickersOf(save))}
+          photoCount={photoCount}
+          onPhotos={() => setAlbumOpen(true)}
           onLineUp={() => {
             setHomeFocus("shipwreck-lineup-open");
             setScreen("lineup");

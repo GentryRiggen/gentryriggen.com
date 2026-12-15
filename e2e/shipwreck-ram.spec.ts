@@ -141,7 +141,7 @@ test("the Fitzgerald bumps into the Titanic: picked with taps, Play, to an end c
   expect(await page.evaluate(() => window.__shipwreck!.rammer!())).toBe(
     "fitzgerald"
   );
-  await page.getByTestId("shipwreck-ship-titanic").click();
+  await page.getByTestId("shipwreck-last-ship").click();
   await expect(page.getByTestId("shipwreck-real-night")).toHaveAccessibleName(
     /Fitzgerald bumps into the .*Titanic/
   );
@@ -195,7 +195,6 @@ test("a ram What if on her left side with the Titanic stopped plays to an end", 
   test.setTimeout(300_000);
   const errors = collectErrors(page);
   await openGame(page);
-  await page.getByTestId("shipwreck-ships-open").click();
   await page.getByTestId("shipwreck-ship-titanic").click();
   await page.evaluate(() => window.__shipwreck!.setWreck!("olympic"));
   await page.evaluate(() => window.__shipwreck!.setRammer!("fitzgerald"));
@@ -280,7 +279,6 @@ test("an aimed blow: twisted shallow, at half speed, plays to an end", async ({
   test.setTimeout(300_000);
   const errors = collectErrors(page);
   await openGame(page);
-  await page.getByTestId("shipwreck-ships-open").click();
   await page.getByTestId("shipwreck-ship-titanic").click();
   await page.evaluate(() => window.__shipwreck!.setWreck!("olympic"));
   await page.evaluate(() => window.__shipwreck!.setRammer!("fitzgerald"));
@@ -447,7 +445,6 @@ test('HMS Hawke stays the default: the Olympic\'s own afternoon still ends "She 
   test.setTimeout(300_000);
   const errors = collectErrors(page);
   await openGame(page);
-  await page.getByTestId("shipwreck-ships-open").click();
   await page.getByTestId("shipwreck-ship-olympic").click();
   await page.getByTestId("shipwreck-wreck-button").click();
   // Her own Hawke card is chosen, with no row of ships.
