@@ -3,12 +3,13 @@ import {
   tone,
   type VoiceEngine,
 } from "@/components/game-audio/primitives";
-import type { SoundName } from "./sound";
+import { BATTLE_VOICES } from "./battleVoices";
+import type { CommanderSound, SoundName, SoundOptions } from "./sound";
 
 type Voice = (engine: VoiceEngine, t: number) => void;
 
 /** One short synth voice per cue; all well under 0.25 gain. */
-const VOICES: Record<SoundName, Voice> = {
+const COMMANDER_VOICES: Record<CommanderSound, Voice> = {
   /** A commander arrives: a low brass stab and a rising whine. */
   sting(engine, t) {
     for (const [freq, detune] of [
@@ -65,14 +66,14 @@ const VOICES: Record<SoundName, Voice> = {
       start: t,
       duration: 0.05,
       freq: 1320,
-      gain: 0.025,
+      gain: 0.045,
     });
     tone(engine, {
       type: "square",
       start: t + 0.06,
       duration: 0.06,
       freq: 990,
-      gain: 0.02,
+      gain: 0.04,
     });
     noise(engine, {
       buffer: engine.white,
@@ -103,6 +104,18 @@ const VOICES: Record<SoundName, Voice> = {
       freq: 1600,
       freqEnd: 120,
       gain: 0.22,
+    });
+    // A phone's speaker has nothing below about 200 Hz: this is the part
+    // of the blast it can play.
+    noise(engine, {
+      buffer: engine.white,
+      start: t,
+      duration: 0.7,
+      filter: "bandpass",
+      freq: 900,
+      freqEnd: 260,
+      q: 0.8,
+      gain: 0.24,
     });
     noise(engine, {
       buffer: engine.white,
@@ -135,6 +148,18 @@ const VOICES: Record<SoundName, Voice> = {
   },
 };
 
-export function playVoice(name: SoundName, engine: VoiceEngine): void {
-  VOICES[name](engine, engine.ctx.currentTime + 0.01);
+export function playVoice(
+  name: SoundName,
+  engine: VoiceEngine,
+  options: SoundOptions = {}
+): void {
+  const t = engine.ctx.currentTime + 0.01;
+  if (name in COMMANDER_VOICES) {
+    COMMANDER_VOICES[name as CommanderSound](engine, t);
+    return;
+  }
+  BATTLE_VOICES[name as keyof typeof BATTLE_VOICES](engine, t, {
+    weight: options.weight ?? 1,
+    step: options.step ?? 1,
+  });
 }

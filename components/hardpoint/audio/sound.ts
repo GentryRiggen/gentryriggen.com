@@ -6,17 +6,58 @@ import { createChannelSettings } from "@/components/game-audio/channels";
  */
 export const hardpointChannels = createChannelSettings("hardpoint");
 
-/** The few synth cues the commanders bring (0.8.0). */
-export type SoundName = "sting" | "warlord" | "blip" | "boom" | "stamp";
+/** The commanders' cues (0.8.0). */
+export type CommanderSound = "sting" | "warlord" | "blip" | "boom" | "stamp";
 
-let sink: ((name: SoundName) => void) | null = null;
+/** The battle's own sounds (0.26.0). */
+export type BattleSound =
+  | "deploy"
+  | "flip"
+  | "fade"
+  | "step"
+  | "fireBrass"
+  | "fireRattlers"
+  | "fireQuiet"
+  | "fireOverwatch"
+  | "fireNeutral"
+  | "fireGun"
+  | "fireDrones"
+  | "hit"
+  | "shield"
+  | "wreck"
+  | "walkerHit"
+  | "scan"
+  | "emp"
+  | "shell"
+  | "lance"
+  | "charge"
+  | "repair"
+  | "blocked"
+  | "turnYours"
+  | "turnTheirs"
+  | "pick"
+  | "link"
+  | "finish";
+
+export type SoundName = CommanderSound | BattleSound;
+
+export interface SoundOptions {
+  /** How hard it lands, 1 to 3. */
+  weight?: number;
+  /** A chain's length: each link rings a step higher. */
+  step?: number;
+}
+
+type Sink = (name: SoundName, options: SoundOptions) => void;
+
+let sink: Sink | null = null;
 
 /** Where sounds go; null while sound is off or not ready. */
-export function setSoundSink(next: ((name: SoundName) => void) | null): void {
+export function setSoundSink(next: Sink | null): void {
   sink = next;
 }
 
 /** Plays a cue if sound is on and unlocked; otherwise does nothing. */
-export function playSound(name: SoundName): void {
-  sink?.(name);
+export function playSound(name: SoundName, options: SoundOptions = {}): void {
+  sink?.(name, options);
 }
