@@ -3,6 +3,8 @@ import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { arenaArt } from "../art/art";
 import Picture from "../art/Picture";
+import type { DamageLevel } from "./walkerDamage";
+import WalkerFire from "./WalkerFire";
 
 interface ArenaProps {
   /** Whose Walker stands over the far rows; none in a guide or a test. */
@@ -16,6 +18,9 @@ interface ArenaProps {
   /** A Walker was just hit: it shudders. */
   isFoeHit?: boolean;
   isOwnHit?: boolean;
+  /** How broken each one looks, from its hull (0.33.0). */
+  foeDamage?: DamageLevel;
+  ownDamage?: DamageLevel;
 }
 
 /**
@@ -31,6 +36,8 @@ export default function Arena({
   stage,
   isFoeHit = false,
   isOwnHit = false,
+  foeDamage = 0,
+  ownDamage = 0,
 }: ArenaProps) {
   return (
     // safe-area-ok: pictures only, they run to the edges of the screen
@@ -46,31 +53,37 @@ export default function Arena({
       />
       {/* safe-area-ok: light only, nothing touchable */}
       <span className="absolute inset-x-0 bottom-0 h-[58%] bg-[radial-gradient(ellipse_at_50%_60%,var(--hp-neon)_0%,transparent_78%)] opacity-40" />
-      {foe && (
+      {/* safe-area-ok: a picture, nothing touchable */}
+      <div className="absolute inset-x-0 top-[5%] h-[50%] landscape:top-0 landscape:right-auto landscape:h-[80%] landscape:w-[60%]">
+        {foe && (
+          <div
+            className={`hp-arena-foe h-full w-full ${isFoeHit ? "hp-shake" : ""}`}
+          >
+            <Picture
+              src={arenaArt(foe)}
+              width={1200}
+              height={1200}
+              isPriority
+              className={`h-full w-full object-cover object-top ${foeDamage === 3 ? "hp-failing" : ""}`}
+            />
+          </div>
+        )}
+        {foe && <WalkerFire who="foe" level={foeDamage} />}
+      </div>
+      {/* safe-area-ok: a picture, nothing touchable */}
+      <div className="absolute inset-x-0 top-[38%] h-[70%] landscape:top-[14%] landscape:left-auto landscape:h-[104%] landscape:w-[64%]">
         <div
-          // safe-area-ok: a picture, nothing touchable
-          className={`hp-arena-foe absolute inset-x-0 top-[5%] h-[50%] landscape:top-0 landscape:right-auto landscape:h-[80%] landscape:w-[60%] ${isFoeHit ? "hp-shake" : ""}`}
+          className={`hp-arena-own h-full w-full ${isOwnHit ? "hp-shake" : ""}`}
         >
           <Picture
-            src={arenaArt(foe)}
+            src={arenaArt(`you-${faction}`, stage)}
             width={1200}
             height={1200}
             isPriority
-            className="h-full w-full object-cover object-top"
+            className={`h-full w-full object-cover object-top ${ownDamage === 3 ? "hp-failing" : ""}`}
           />
         </div>
-      )}
-      <div
-        // safe-area-ok: a picture, nothing touchable
-        className={`hp-arena-own absolute inset-x-0 top-[38%] h-[70%] landscape:top-[14%] landscape:left-auto landscape:h-[104%] landscape:w-[64%] ${isOwnHit ? "hp-shake" : ""}`}
-      >
-        <Picture
-          src={arenaArt(`you-${faction}`, stage)}
-          width={1200}
-          height={1200}
-          isPriority
-          className="h-full w-full object-cover object-top"
-        />
+        <WalkerFire who="own" level={ownDamage} />
       </div>
       {/* Dark behind the two bars, so their numbers read. */}
       {/* safe-area-ok: light only, nothing touchable */}

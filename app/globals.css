@@ -11301,6 +11301,32 @@ button:focus-visible {
 }
 /* The battlefield behind the cards (0.31.0): each half fades out before it
    reaches the other, so the two lights meet at the line between you. */
+/* Its power failing: the light in it stutters (0.33.0). */
+@keyframes hp-failing {
+  0%,
+  18%,
+  23%,
+  61%,
+  68%,
+  100% {
+    filter: brightness(1);
+  }
+  20%,
+  64% {
+    filter: brightness(0.45);
+  }
+  66% {
+    filter: brightness(1.25);
+  }
+}
+.hp-failing {
+  animation: hp-failing 2.8s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-failing {
+    animation: none;
+  }
+}
 .hp-arena-foe {
   -webkit-mask-image: linear-gradient(#000 72%, transparent);
   mask-image: linear-gradient(#000 72%, transparent);
