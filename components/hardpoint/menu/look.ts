@@ -8,7 +8,7 @@ import { DISPLAY } from "../styles";
 
 /** Every control's keyboard focus. */
 export const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
+  "focus-visible:outline-none! focus-visible:ring-2 focus-visible:ring-white";
 
 /** A screen's or a sheet's heading. */
 export const HEADING = `${DISPLAY} leading-none font-bold text-[#eef2f7]`;
