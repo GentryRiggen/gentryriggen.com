@@ -83,11 +83,12 @@ Gentry asked (2026-12-14) for "our guys hopping into the walker".
 - **What happens:** they run in, the chest hatch drops open, the crew climb the
   leg and the pilot jumps in last. The hatch slams, the eye lights and the
   Walker straightens up.
-- **When:** the full version, about 3 seconds, plays on the first Play (it is
-  how the wreck wakes up) and at each new stage. Before every other battle a
-  quick one, about 1 second, plays inside the face-off: the pilot drops in and
-  the eye lights while their commander does the same. It never delays the Fight
-  button, and a tap skips it.
+- **When:** on the face-off before every battle, where Gentry asked for it. It
+  opens on both Walkers dark and slumped; both crews run in from their own side
+  and board at once; each Walker powers up and its name slams in. About 3
+  seconds. The Fight button works from the first frame and a tap anywhere skips
+  to the end. The same animation wakes the wreck on the first Play and plays at
+  each new stage. Mock-up: `boarding.html` beside the concept art.
 - **When a Walker blows up:** its crew eject on parachutes first. Nobody dies.
 - Reduced motion shows the crew already aboard and the eye lit.
 
