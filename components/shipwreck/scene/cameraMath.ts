@@ -1763,6 +1763,7 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
     case "ice-heel":
     case "ice-days":
     case "ice-squeeze":
+    case "ice-cracks":
     case "ice-penguins":
     case "ice-boats":
     case "ice-camp":

@@ -231,6 +231,13 @@ function heapsOf(fp: Footprint): Heap[] {
   ];
 }
 
+/**
+ * Abreast her waist the heaps lie low (shares of her length from her
+ * stern; ours): where her sides split widest (`enduranceCracks.ts`), so
+ * the camera sees it.
+ */
+const LOW_HEAP: readonly [number, number] = [0.24, 0.6];
+
 function heapBlocks(
   fp: Footprint,
   leadFrom: number,
@@ -242,7 +249,9 @@ function heapBlocks(
       const h = (j: number) => hash01(5000 + hi * 100 + k, j);
       const x = hp.x0 + (hp.x1 - hp.x0) * h(1);
       const hb = Math.max(fp.hb(x), 0.6);
-      const size = 0.7 + 1.5 * h(2);
+      const u = (x - fp.stern) / (fp.bow - fp.stern);
+      const low = hp.side !== 0 && u > LOW_HEAP[0] && u < LOW_HEAP[1];
+      const size = (0.7 + 1.5 * h(2)) * (low ? 0.6 : 1);
       let z: number;
       let y: number;
       if (hp.side === 0) {
@@ -255,7 +264,10 @@ function heapBlocks(
         const out0 = h(3) * 4.5;
         const near = 1 - out0 / 4.5;
         z = hp.side * (hb + 0.3 + out0);
-        y = ICE_TOP_M + 0.25 + hp.high * near * near * (0.3 + 0.7 * h(4));
+        y =
+          ICE_TOP_M +
+          0.25 +
+          hp.high * near * near * (0.3 + 0.7 * h(4)) * (low ? 0.15 : 1);
       }
       out.push({
         x,
@@ -674,12 +686,14 @@ export const ENDURANCE_SCENE_CUES: readonly {
   { t: T.squeeze + 6, cue: "crack" },
   { t: T.squeeze + 19, cue: "crack" },
   { t: T.planks, cue: "crack" },
+  { t: T.planks + 2, cue: "crack" },
   { t: T.planks + 4, cue: "crack" },
   { t: T.penguins + 30, cue: "penguin" },
   { t: T.penguins + 55, cue: "penguin" },
   { t: T.penguins + 90, cue: "penguin" },
   { t: T.climax, cue: "crack" },
-  { t: T.climax + 3, cue: "crack" },
+  { t: T.climax + 1.5, cue: "crack" },
+  { t: T.climax + 4, cue: "crack" },
   { t: T.climax + 11, cue: "crack" },
   { t: T.lightCut, cue: "crack" },
   { t: RIG_FALLS.foreTop + FALL_S, cue: "mastCrash" },

@@ -24,6 +24,7 @@ export type EnduranceShot =
   | "ice-heel"
   | "ice-days"
   | "ice-squeeze"
+  | "ice-cracks"
   | "ice-penguins"
   | "ice-boats"
   | "ice-camp"
@@ -38,6 +39,7 @@ export const ENDURANCE_SHOTS: readonly EnduranceShot[] = [
   "ice-heel",
   "ice-days",
   "ice-squeeze",
+  "ice-cracks",
   "ice-penguins",
   "ice-boats",
   "ice-camp",
@@ -77,8 +79,11 @@ export function enduranceShot(
   if (t >= T.release - DIVE_LEAD_S) return "ice-dive";
   if (t < T.upright + 40) return "ice-heel";
   if (t >= T.squeeze - 30 && t < T.pumps) return "ice-squeeze";
-  if (t >= T.penguins - 5 && t < T.boatsDown - 20) return "ice-penguins";
+  if (t >= T.planks - 15 && t < T.penguins + 8) return "ice-cracks";
+  if (t >= T.penguins && t < T.boatsDown - 20) return "ice-penguins";
   if (t >= T.boatsDown - 20 && t < T.boatsDown + 200) return "ice-boats";
+  // The climax: her side and deck breaking, then her stern, rudder gone.
+  if (t >= T.climax - 15 && t < T.climax + 30) return "ice-cracks";
   if (t >= T.climax - 30 && t < T.abandon - 20) return "ice-squeeze";
   if (t >= T.abandon - 20 && t < T.camp) return "ice-camp";
   if (t >= T.camp && t < T.lightCut + 5) return "ice-stern-light";
@@ -156,6 +161,13 @@ export function enduranceView(shot: EnduranceShot, ctx: ShotContext): View {
       return {
         pos: at(stern - 20 + 3 * sway, -(half + 16), 7),
         target: at(stern + 8, 0, 3),
+      };
+    case "ice-cracks":
+      // Close off her port side, the sunlit one, and over her rail: her
+      // planks splitting and her deck breaking upward.
+      return {
+        pos: at(len * 0.04 + 2 * sway, half + 25, 10),
+        target: at(-len * 0.04, 0, 3),
       };
     case "ice-penguins": {
       // Low, beside their crack: they stand near, three-quarters on,

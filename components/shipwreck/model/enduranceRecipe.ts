@@ -4,7 +4,7 @@ import {
   ENDURANCE_MASTS_X,
 } from "@/lib/shipwreck/ships/endurance";
 import { liveryOfSpec, type ShipSpec } from "@/lib/shipwreck/ships/types";
-import { createHullSurface } from "./hullSurface";
+import { createHullSurface, type HullSurface } from "./hullSurface";
 import { NAME_STERN_UV } from "./nameLayout";
 import {
   hash01,
@@ -158,6 +158,21 @@ export const ENDURANCE_BOAT_SIZES = [
   { length: 21 * FT, beam: 5.8 * FT, depth: 2.6 * FT, kind: "cutter" },
 ] as const;
 
+/**
+ * Her hull as drawn (her cracks lie on it too: `enduranceCracks.ts`). Her
+ * counter drawn round in plan, as the photographs and the wreck show it,
+ * over the offsets' finer run above her knuckle (the sim keeps its
+ * offsets: README, "The Endurance"); her screw in an aperture.
+ */
+export function enduranceHullSurface(spec: ShipSpec): HullSurface {
+  return createHullSurface(
+    spec,
+    { fromX: -14, exponent: 2.6, zFrom: 3.9, zTo: 5.0 },
+    undefined,
+    { fromX: -1000, toX: -spec.lbp / 2 + 1.9, zTop: 3.0 }
+  );
+}
+
 export function enduranceRecipe(
   spec: ShipSpec,
   livery: string = "endurance-1915"
@@ -166,15 +181,7 @@ export function enduranceRecipe(
     ENDURANCE_PAINTS[livery as EnduranceLivery] ??
     ENDURANCE_PAINTS["endurance-1915"];
   const AP = -spec.lbp / 2;
-  // Her counter drawn round in plan, as the photographs and the wreck show
-  // it, over the offsets' finer run above her knuckle (the sim keeps its
-  // offsets: README, "The Endurance"); her screw in an aperture.
-  const hull = createHullSurface(
-    spec,
-    { fromX: -14, exponent: 2.6, zFrom: 3.9, zTo: 5.0 },
-    undefined,
-    { fromX: -1000, toX: AP + 1.9, zTop: 3.0 }
-  );
+  const hull = enduranceHullSurface(spec);
   const deckByName = new Map(spec.decks.map((d, i) => [d.name, i]));
   const deckIndex = (name: string): number => {
     const i = deckByName.get(name);

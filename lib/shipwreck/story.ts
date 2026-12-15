@@ -3119,7 +3119,7 @@ function crushedCaption(
     case "ice-leak-held":
       return "By morning the pumps are keeping up with the leak. The crew pump in turns, day and night.";
     case "ice-planks":
-      return "The ice squeezes harder than ever. Gaps as wide as a grown-up's hand open between her planks, and the water comes in faster.";
+      return "Crack! The ice squeezes harder than ever. Her planks split open with gaps as wide as a grown-up's hand, and the water comes in faster.";
     case "ice-penguins":
       return "Look! Eight emperor penguins pop out of a crack in the ice to watch.";
     case "boat-lowered":
@@ -3131,7 +3131,7 @@ function crushedCaption(
         ? "All three boats are safe on the ice."
         : "Her boats are safe on the ice.";
     case "ice-rudder":
-      return "The ice lifts her back end and tears off her rudder! Her deck starts to break, and water pours in.";
+      return "Crack, crack! The ice breaks her sides and pushes her deck up from below. It tears off her rudder, and water pours in.";
     case "ice-everyone-off":
       return own
         ? "\u201cEveryone onto the ice!\u201d calls Shackleton. All 28 men climb down safely."

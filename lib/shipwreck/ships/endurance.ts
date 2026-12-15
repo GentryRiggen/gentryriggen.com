@@ -1027,6 +1027,13 @@ export const endurance: ShipSpec = {
     pace: ENDURANCE_ICE_PACE,
     releaseT: ENDURANCE_RELEASE_T,
     sternHold: ENDURANCE_STERN_HOLD,
+    // Her timbers cracking, seen: her sternpost twisted and planks
+    // started, the butts opening, her decks breaking upward [S].
+    cracksAtT: [
+      ENDURANCE_TIMES.squeeze,
+      ENDURANCE_TIMES.planks,
+      ENDURANCE_TIMES.climax,
+    ],
   },
   blackout: {
     compartmentId: ENDURANCE_ENGINE,

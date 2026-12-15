@@ -113,6 +113,8 @@ export const SLOWMO_ROLL = {
 } as const;
 /** Each funnel's fall (a `funnel-falls` event) at ×1. */
 export const SLOWMO_FUNNEL = { before: 6, after: 10 } as const;
+/** The ice cracking her hull at ×1 (the Endurance's, 1.66). */
+export const SLOWMO_CRACK = { before: 2, after: 9 } as const;
 /**
  * The hit on any ship (1.48): a run with a hole that opens this soon
  * after the first event (or a torpedo's explosion) plays SLOWMO_HIT_BEFORE_S
@@ -316,6 +318,11 @@ export interface PlaybackState {
    * (`inOwnHitWindow`). Null: the 1.1 rule (`inHitWindow`).
    */
   hitTimesS: readonly number[] | null;
+  /**
+   * When the ice cracks her (`ShipSpec.iceGrip.cracksAtT`, shown s; the
+   * Endurance's): each plays in slow-mo (`SLOWMO_CRACK`). Null: none.
+   */
+  crackTimesS?: readonly number[] | null;
   /** The title's stage (`StartOptions.preview`): her storm sea runs on. */
   preview: boolean;
   /** This run copies the story's own ship (`StartOptions.likeStory`). */
@@ -632,6 +639,7 @@ const INITIAL: PlaybackState = {
   hits: [],
   torpedoes: [],
   hitTimesS: null,
+  crackTimesS: null,
   preview: false,
   likeStory: false,
   bowStays: false,
@@ -703,6 +711,7 @@ export function speedOnGoingIn(
 /** Why the cinematic camera slows down (`SlowMoWindow.why`). */
 export type SlowMoWhy =
   | "hit"
+  | "crack"
   | "break"
   | "funnel"
   | "plunge"
@@ -725,6 +734,7 @@ export interface SlowMoRun {
   openings?: readonly Opening[];
   hits?: readonly number[];
   hitTimesS?: readonly number[] | null;
+  crackTimesS?: readonly number[] | null;
 }
 
 /**
@@ -737,6 +747,8 @@ export interface SlowMoRun {
  *   collision, a bomb) on a run whose hole opens with it (`SLOWMO_HIT_*`;
  *   a torpedo's run-in before it and its later hits after it). A ship with
  *   her own hits (`run.hitTimesS`): each of those instead. Needs `run`.
+ * - crack: each time the ice cracks her (`run.crackTimesS`,
+ *   `SLOWMO_CRACK`; the Endurance's).
  * - break, plunge: `SLOWMO_BREAK`, `SLOWMO_PLUNGE`.
  * - funnel: each `funnel-falls` (`SLOWMO_FUNNEL`).
  * - capsize: keel up (`SLOWMO_CAPSIZE`; the wave ship's from the wave).
@@ -787,6 +799,8 @@ export function slowMoWindows(
       }
     }
   }
+  for (const c of run?.crackTimesS ?? [])
+    push(c - SLOWMO_CRACK.before, c + SLOWMO_CRACK.after, "crack");
   const b = track.brokeAtT;
   if (b !== null)
     push(b - SLOWMO_BREAK.before, b + SLOWMO_BREAK.after, "break");
@@ -909,6 +923,7 @@ interface WindowsCache {
   openings: SlowMoRun["openings"];
   hits: SlowMoRun["hits"];
   hitTimesS: SlowMoRun["hitTimesS"];
+  crackTimesS: SlowMoRun["crackTimesS"];
   events: number;
   /** Her frames so far (the roll window reads them). */
   frames: number;
@@ -934,7 +949,8 @@ function cachedWindows(
       (!withRun ||
         (c.openings === run.openings &&
           c.hits === run.hits &&
-          c.hitTimesS === run.hitTimesS)) &&
+          c.hitTimesS === run.hitTimesS &&
+          c.crackTimesS === run.crackTimesS)) &&
       c.events === track.events.length &&
       c.frames === track.frames.length &&
       c.brokeAtT === track.brokeAtT &&
@@ -949,6 +965,7 @@ function cachedWindows(
     openings: run?.openings,
     hits: run?.hits,
     hitTimesS: run?.hitTimesS,
+    crackTimesS: run?.crackTimesS,
     events: track.events.length,
     frames: track.frames.length,
     brokeAtT: track.brokeAtT,
@@ -1269,6 +1286,7 @@ export function createPlaybackStore(
           hits,
           torpedoes,
           // An air raid slows for its big bomb and blast (spec R11).
+          crackTimesS: spec.iceGrip?.cracksAtT ?? null,
           hitTimesS: spec.torpedo
             ? torpedoes.map((h) => h.t)
             : spec.bomb
@@ -1342,6 +1360,7 @@ export function createPlaybackStore(
           hits: [],
           torpedoes: [],
           hitTimesS: null,
+          crackTimesS: null,
           preview: false,
           likeStory: false,
           bowStays: false,
