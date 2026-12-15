@@ -24,17 +24,17 @@ export default function TabLocked({ onPlayHere }: TabLockedProps) {
       >
         <span
           aria-hidden="true"
-          className="grid h-16 w-24 grid-cols-2 gap-2 rounded-xl border-2 border-[#7dd3fc]/50 p-2"
+          className="grid h-16 w-24 grid-cols-2 gap-2 rounded-[4px] border border-[#dfe6f2]/50 p-2"
         >
-          <span className="rounded-md border-2 border-dashed border-[#7dd3fc]/60" />
-          <span className="rounded-md bg-[#ffc145]" />
+          <span className="rounded-[4px] border border-dashed border-[#dfe6f2]/60" />
+          <span className="rounded-[4px] bg-[#ffd400]" />
         </span>
         <h1
-          className={`${DISPLAY} text-3xl leading-tight font-bold text-[#ffc145]`}
+          className={`${DISPLAY} text-3xl leading-tight font-bold text-[#ffd400]`}
         >
           Hardpoint is open in another tab
         </h1>
-        <p className="text-lg font-semibold text-[#e6edf0]/85">
+        <p className="text-lg font-semibold text-[#eef2f7]/85">
           Only one tab can command your Walker at a time, so your battle never
           gets mixed up.
         </p>

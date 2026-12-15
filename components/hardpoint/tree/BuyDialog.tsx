@@ -33,19 +33,19 @@ export default function BuyDialog({
       aria-labelledby="hp-buy-title"
       aria-describedby="hp-buy-body"
       data-testid="hp-buy-dialog"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 px-6 ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/80 px-6 ${SAFE_INSETS}`}
     >
-      <div className="hp-rise max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-[#c99a3e] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
+      <div className="hp-rise max-h-full w-full max-w-sm overflow-y-auto rounded-[4px] border border-[#c99a3e] bg-[#08090c] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
         {preview && <div className="mb-4">{preview}</div>}
         <h2
           id="hp-buy-title"
-          className={`${DISPLAY} text-2xl font-black text-[#f2cf7a]`}
+          className={`${DISPLAY} text-2xl font-black text-[#ffd400]`}
         >
           Buy {name}?
         </h2>
         <p
           id="hp-buy-body"
-          className="mt-2 flex items-center justify-center gap-1.5 text-base text-[#e6edf0]/85"
+          className="mt-2 flex items-center justify-center gap-1.5 text-base text-[#eef2f7]/85"
         >
           <ScrapIcon className="size-5" />
           {scrap} → {scrap - cost} {factionShort} Scrap
@@ -53,7 +53,7 @@ export default function BuyDialog({
         {detail && (
           <p
             data-testid="hp-buy-detail"
-            className="mt-2 text-sm leading-snug text-[#e6edf0]/70"
+            className="mt-2 text-sm leading-snug text-[#eef2f7]/70"
           >
             {detail}
           </p>

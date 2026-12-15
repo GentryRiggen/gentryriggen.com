@@ -42,17 +42,17 @@ function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
       aria-checked={isOn}
       data-testid={testId}
       onClick={onToggle}
-      className="flex min-h-12 touch-manipulation items-center justify-between gap-2 rounded-xl px-2 text-base font-semibold text-[#e6edf0]/85 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+      className="flex min-h-12 touch-manipulation items-center justify-between gap-2 rounded-[4px] px-2 text-base font-semibold text-[#eef2f7]/85 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]"
     >
       {label}
       <span
         aria-hidden="true"
         className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
-          isOn ? "bg-[#d97706]" : "bg-[#334155]"
+          isOn ? "bg-[#ffd400]" : "bg-[#262b33]"
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[#e6edf0] transition-transform ${
+          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[#eef2f7] transition-transform ${
             isOn ? "translate-x-4" : ""
           }`}
         />
@@ -82,16 +82,16 @@ export default function SettingsSheet({
       aria-labelledby="hp-settings-title"
       data-testid="hp-settings"
       onClick={onClose}
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f14]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#000000]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="hp-rise my-6 flex w-full max-w-sm flex-col gap-3 rounded-3xl border-2 border-[#334155] bg-[#1a232d] p-5 shadow-[0_24px_60px_rgba(0,0,0,.6)]"
+        className="hp-rise my-6 flex w-full max-w-sm flex-col gap-3 rounded-[4px] border border-[#262b33] bg-[#08090c] p-5 shadow-[0_24px_60px_rgba(0,0,0,.6)]"
       >
         <div className="flex items-center justify-between gap-2">
           <h2
             id="hp-settings-title"
-            className={`${DISPLAY} text-2xl font-black tracking-wide text-[#ffc145]`}
+            className={`${DISPLAY} text-2xl font-black text-[#ffd400]`}
           >
             Settings
           </h2>
@@ -101,7 +101,7 @@ export default function SettingsSheet({
             aria-label="Close settings"
             autoFocus
             onClick={onClose}
-            className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-xl font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+            className="flex size-11 touch-manipulation items-center justify-center rounded-[4px] text-xl font-bold text-[#dfe6f2] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]"
           >
             ✕
           </button>
@@ -137,17 +137,17 @@ export default function SettingsSheet({
         <Link
           href="/hardpoint/versions"
           data-testid="hp-whats-new"
-          className="flex min-h-11 items-center justify-center text-sm font-semibold text-[#ffc145] underline decoration-[#d97706] underline-offset-4"
+          className="flex min-h-11 items-center justify-center text-sm font-semibold text-[#ffd400] underline decoration-[#ffd400] underline-offset-4"
         >
           What&apos;s new · v{HARDPOINT_VERSION}
         </Link>
         {onStartOver && (
-          <div className="mt-1 border-t-2 border-[#334155] pt-4">
+          <div className="mt-1 border-t-2 border-[#262b33] pt-4">
             <button
               type="button"
               data-testid="hp-start-over"
               onClick={onStartOver}
-              className={`${DISPLAY} min-h-12 w-full touch-manipulation rounded-2xl border-2 border-[#b91c1c]/70 text-base font-bold text-[#fca5a5] transition-colors active:bg-[#7f1d1d]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+              className={`${DISPLAY} min-h-12 w-full touch-manipulation rounded-[4px] border border-[#b3123d]/70 text-base font-bold text-[#ff5c86] transition-colors active:bg-[#5c0b20]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`}
             >
               Start over
             </button>

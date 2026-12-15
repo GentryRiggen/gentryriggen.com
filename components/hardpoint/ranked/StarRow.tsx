@@ -30,9 +30,9 @@ function Star({
     >
       <path
         d={STAR}
-        fill={isFilled ? "#ffc145" : "#0b0f14"}
+        fill={isFilled ? "#ffd400" : "#000000"}
         fillOpacity={isFilled ? 1 : 0.5}
-        stroke={isFilled ? "#7c4204" : "#e6edf0"}
+        stroke={isFilled ? "#5c4d00" : "#eef2f7"}
         strokeOpacity={isFilled ? 1 : 0.35}
         strokeWidth={1.5}
         strokeLinejoin="round"

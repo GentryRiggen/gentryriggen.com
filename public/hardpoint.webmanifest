@@ -7,8 +7,8 @@
   "scope": "/hardpoint",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#0b0f14",
-  "background_color": "#0b0f14",
+  "theme_color": "#000000",
+  "background_color": "#000000",
   "icons": [
     {
       "src": "/hardpoint-icons/icon-192-v2.png",

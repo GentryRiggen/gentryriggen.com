@@ -39,15 +39,15 @@ const BANNERS: Readonly<
     cloth:
       "bg-[conic-gradient(#f5f5f4_25%,#111_0_50%,#f5f5f4_0_75%,#111_0)] bg-[size:20px_20px] [clip-path:polygon(0_0,100%_0,100%_86%,0_100%)]",
     edge: "bg-[repeating-linear-gradient(135deg,#ea580c_0_6px,#120c09_6px_12px)]",
-    text: "text-[#fdba74]",
-    plate: "rounded-lg bg-[#120c09]/90 px-2.5 py-1 ring-1 ring-[#ea580c]/70",
+    text: "text-[#ff8a5c]",
+    plate: "rounded-[4px] bg-[#120c09]/90 px-2.5 py-1 ring-1 ring-[#ff4a0a]/70",
     motto: "LOUDER! AGAIN!",
     by: "Boss Rattle",
   },
   "quiet-banner": {
     cloth:
       "bg-gradient-to-b from-[#26343a] to-[#0d1417] [clip-path:polygon(0_0,100%_0,100%_72%,50%_100%,0_72%)]",
-    edge: "bg-[#2dd4bf]/70",
+    edge: "bg-[#1dffb0]/70",
     text: "text-[#d5ebe7]",
     motto: "Sorry. It's over.",
     by: "Wren",
@@ -102,12 +102,12 @@ export default function VictoryBanner({
               className={`flex flex-col items-center gap-0.5 ${look.plate ?? ""}`}
             >
               <p
-                className={`${DISPLAY} text-center text-lg leading-tight font-black tracking-wide ${look.text}`}
+                className={`${DISPLAY} text-center text-lg leading-tight font-black ${look.text}`}
               >
                 {look.motto}
               </p>
               <p
-                className={`${DISPLAY} text-[11px] font-bold tracking-[0.2em] uppercase opacity-75 ${look.text}`}
+                className={`${DISPLAY} text-[11px] font-bold opacity-75 ${look.text}`}
               >
                 {look.by}
               </p>

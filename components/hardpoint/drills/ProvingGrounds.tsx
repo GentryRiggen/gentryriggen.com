@@ -62,7 +62,7 @@ export default function ProvingGrounds({
               type="button"
               data-testid="hp-drills-skip"
               onClick={onSkip}
-              className={`${DISPLAY} min-h-11 shrink-0 touch-manipulation rounded-xl px-2 text-sm font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+              className={`${DISPLAY} min-h-11 shrink-0 touch-manipulation rounded-[4px] px-2 text-sm font-bold text-[#dfe6f2] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`}
             >
               Skip training ›
             </button>
@@ -72,7 +72,7 @@ export default function ProvingGrounds({
           <header className="flex flex-col items-center gap-1 text-center">
             <FactionBadge faction={faction} isFull />
             <h2
-              className={`${DISPLAY} text-3xl font-black tracking-wide text-[#ffc145] uppercase drop-shadow-[0_3px_0_#7c4204] md:text-5xl`}
+              className={`${DISPLAY} text-3xl font-black text-[#ffd400] md:text-5xl`}
             >
               Proving Grounds
             </h2>
@@ -101,14 +101,14 @@ export default function ProvingGrounds({
                     data-state={isWon ? "won" : isNext ? "next" : "shut"}
                     disabled={!isOpen}
                     onClick={() => onStart(i)}
-                    className={`flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-2xl border-2 px-2 py-1.5 text-left md:min-h-20 md:gap-4 md:px-3 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:opacity-40 ${
+                    className={`flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-[4px] border px-2 py-1.5 text-left md:min-h-20 md:gap-4 md:px-3 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] disabled:opacity-40 ${
                       isNext
-                        ? "border-[#d97706] bg-[#1a1203]/80"
-                        : "border-[#334155] bg-[#1a232d]/80 active:bg-[#334155]/60"
+                        ? "border-[#ffd400] bg-[#000000]/80"
+                        : "border-[#262b33] bg-[#08090c]/80 active:bg-[#262b33]/60"
                     }`}
                   >
                     <span
-                      className={`relative block size-11 shrink-0 overflow-hidden md:size-16 rounded-xl ${PORTRAIT_TILE[foe.id]} ${isOpen ? "" : "grayscale"}`}
+                      className={`relative block size-11 shrink-0 overflow-hidden md:size-16 rounded-[4px] ${PORTRAIT_TILE[foe.id]} ${isOpen ? "" : "grayscale"}`}
                     >
                       <Portrait
                         id={foe.id}
@@ -118,18 +118,18 @@ export default function ProvingGrounds({
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
                       <span
-                        className={`${DISPLAY} truncate text-base font-bold text-[#e6edf0] md:text-lg`}
+                        className={`${DISPLAY} truncate text-base font-bold text-[#eef2f7] md:text-lg`}
                       >
                         {drillTitle(i)}
                       </span>
-                      <span className="truncate text-xs text-[#e6edf0]/65 md:text-sm">
+                      <span className="truncate text-xs text-[#eef2f7]/65 md:text-sm">
                         {foe.name}
                         {drill.script ? " · 8-hull Walker" : ""}
                       </span>
                     </span>
                     <span
                       className={`${DISPLAY} shrink-0 text-sm font-bold ${
-                        isWon ? "text-[#86efac]" : "text-[#e6edf0]/50"
+                        isWon ? "text-[#1dffb0]" : "text-[#eef2f7]/50"
                       }`}
                     >
                       {isWon ? "✓ Won" : isNext ? "Next" : "Locked"}
@@ -140,7 +140,7 @@ export default function ProvingGrounds({
             })}
           </ol>
           {!isDone && (
-            <p className="text-center text-xs text-[#e6edf0]/60 md:text-sm">
+            <p className="text-center text-xs text-[#eef2f7]/60 md:text-sm">
               Win Graduation and you join the {FACTIONS[faction].name} ladder as
               a Recruit.
             </p>
@@ -150,7 +150,7 @@ export default function ProvingGrounds({
           type="button"
           data-testid="hp-drills-start"
           onClick={() => onStart(next)}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase md:min-h-16 md:text-2xl`}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black md:min-h-16 md:text-2xl`}
         >
           {isDone
             ? "Fight Graduation again"

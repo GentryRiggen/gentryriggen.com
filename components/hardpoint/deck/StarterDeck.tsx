@@ -43,10 +43,10 @@ export default function StarterDeck({
       <div className="flex h-fit w-full max-w-md flex-col gap-3 sm:max-w-2xl hp-big:my-auto hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title={preset.name} onBack={onBack} />
         <div
-          className={`overflow-hidden rounded-2xl border-2 bg-[#0b0f14]/85 ${tone.border}`}
+          className={`overflow-hidden rounded-[4px] border bg-[#000000]/85 ${tone.border}`}
         >
           <p
-            className={`${DISPLAY} flex items-center gap-2 px-3 py-1.5 text-sm font-bold tracking-wide uppercase hp-big:px-5 hp-big:py-2.5 hp-big:text-lg ${tone.header} ${tone.text}`}
+            className={`${DISPLAY} flex items-center gap-2 px-3 py-1.5 text-sm font-bold hp-big:px-5 hp-big:py-2.5 hp-big:text-lg ${tone.header} ${tone.text}`}
           >
             <FactionEmblem faction={faction} className="size-4 hp-big:size-6" />
             {info.name} starter
@@ -60,19 +60,19 @@ export default function StarterDeck({
             className="flex items-start gap-3 px-3 py-2.5 hp-big:gap-4 hp-big:px-5 hp-big:py-4"
           >
             <span
-              className={`flex size-10 shrink-0 items-center justify-center rounded-xl border-2 bg-[#1a232d] hp-big:size-14 ${tone.border} ${tone.text}`}
+              className={`flex size-10 shrink-0 items-center justify-center rounded-[4px] border bg-[#08090c] hp-big:size-14 ${tone.border} ${tone.text}`}
             >
               <LockIcon className="size-5 hp-big:size-7" />
             </span>
             {hasWorkshop ? (
-              <p className="text-sm leading-snug text-[#e6edf0]/85 hp-big:text-lg">
+              <p className="text-sm leading-snug text-[#eef2f7]/85 hp-big:text-lg">
                 <span className={`${DISPLAY} font-bold ${tone.text}`}>
                   The starter stays as it is.
                 </span>{" "}
                 Build your own {info.short} decks under Your decks.
               </p>
             ) : (
-              <p className="text-sm leading-snug text-[#e6edf0]/85 hp-big:text-lg">
+              <p className="text-sm leading-snug text-[#eef2f7]/85 hp-big:text-lg">
                 <span
                   className={`${DISPLAY} block text-base font-bold hp-big:text-2xl ${tone.text}`}
                 >
@@ -104,7 +104,7 @@ export default function StarterDeck({
                 </span>
               </span>
               <span
-                className={`${DISPLAY} rounded-md bg-[#334155] px-2 text-sm leading-snug font-black text-[#e6edf0] hp-big:px-3 hp-big:text-lg`}
+                className={`${DISPLAY} rounded-[4px] bg-[#262b33] px-2 text-sm leading-snug font-black text-[#eef2f7] hp-big:px-3 hp-big:text-lg`}
                 aria-label={`${cardDef(id).name}, ${counts.get(id) ?? 0} in deck`}
               >
                 ×{counts.get(id) ?? 0}

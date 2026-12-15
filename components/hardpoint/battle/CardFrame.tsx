@@ -51,7 +51,7 @@ export default function CardFrame({
       data-card-faction={faction}
       data-owner={owner ?? "none"}
       data-arsenal={isArsenal || undefined}
-      className={`relative flex h-full w-full flex-col overflow-hidden rounded-lg border-2 ${look.frame} ${look.body} ${
+      className={`relative flex h-full w-full flex-col overflow-hidden rounded-[4px] border ${look.frame} ${look.body} ${
         owner ? OWNER_RING[owner] : ""
       } ${className}`}
     >
@@ -82,13 +82,13 @@ export default function CardFrame({
       {faction === "brass" && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-[2px] z-20 rounded-[5px] border border-[#e8c872]/30"
+          className="pointer-events-none absolute inset-[2px] z-20 rounded-[5px] border border-[#ffd400]/30"
         />
       )}
       {faction === "quiet" && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-[22%] bottom-[12%] left-0 z-20 w-px bg-gradient-to-b from-transparent via-[#2dd4bf] to-transparent"
+          className="pointer-events-none absolute top-[22%] bottom-[12%] left-0 z-20 w-px bg-gradient-to-b from-transparent via-[#1dffb0] to-transparent"
         />
       )}
       {isArsenal && <FoilRim faction={faction} isLarge={isLarge} />}

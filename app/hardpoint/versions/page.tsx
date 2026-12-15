@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { HARDPOINT_THEME_COLOR } from "@/lib/theme/themeScript";
-import { hpDisplay } from "@/components/hardpoint/fonts";
+import { hpBody, hpDisplay } from "@/components/hardpoint/fonts";
 import VersionHistory from "@/components/hardpoint/VersionHistory";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const viewport: Viewport = {
 
 export default function HardpointVersionsPage() {
   return (
-    <div className={hpDisplay.variable}>
+    <div className={`${hpDisplay.variable} ${hpBody.variable}`}>
       <VersionHistory />
     </div>
   );

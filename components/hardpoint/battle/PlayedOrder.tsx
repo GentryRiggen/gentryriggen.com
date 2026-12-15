@@ -20,24 +20,24 @@ export default function PlayedOrder({ order, side }: PlayedOrderProps) {
   const isPlayer = side === "player";
   return (
     <span
-      className={`hp-played flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full border-2 bg-[#0b0f14] pr-3 pl-1 shadow-[0_6px_18px_rgba(0,0,0,.6)] ${
-        isPlayer ? "border-[#d97706]" : "border-[#b91c1c]"
+      className={`hp-played flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-full border bg-[#000000] pr-3 pl-1 shadow-[0_6px_18px_rgba(0,0,0,.6)] ${
+        isPlayer ? "border-[#ffd400]" : "border-[#b3123d]"
       }`}
     >
       <span
-        className={`${DISPLAY} shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-bold tracking-wide uppercase ${
-          isPlayer ? "bg-[#ffc145] text-[#1a1203]" : "bg-[#ef4444] text-white"
+        className={`${DISPLAY} shrink-0 rounded-full px-1.5 text-[10px] leading-4 font-bold ${
+          isPlayer ? "bg-[#ffd400] text-[#000000]" : "bg-[#ff1f5a] text-white"
         }`}
       >
         {isPlayer ? "You" : "They"}
       </span>
       <OrderArt order={order} className="h-[18px] w-auto shrink-0" />
       <span
-        className={`${DISPLAY} shrink-0 text-sm leading-none font-bold text-[#e6edf0]`}
+        className={`${DISPLAY} shrink-0 text-sm leading-none font-bold text-[#eef2f7]`}
       >
         {def.name}
       </span>
-      <span className="min-w-0 truncate text-[13px] leading-none font-semibold text-[#7dd3fc]">
+      <span className="min-w-0 truncate text-[13px] leading-none font-semibold text-[#dfe6f2]">
         {def.blurb}
       </span>
     </span>

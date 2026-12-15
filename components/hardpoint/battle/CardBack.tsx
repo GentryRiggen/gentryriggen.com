@@ -33,15 +33,15 @@ export default function CardBack({
       <div
         data-testid="hp-card-back"
         data-faction="none"
-        className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-[#b91c1c] bg-[repeating-linear-gradient(45deg,#2a3440_0_9px,#1f2731_9px_18px)] ${className}`}
+        className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[4px] border border-[#b3123d] bg-[repeating-linear-gradient(45deg,#2a3440_0_9px,#1f2731_9px_18px)] ${className}`}
       >
         <span
-          className={`${DISPLAY} text-3xl leading-none font-bold text-[#7dd3fc]/80`}
+          className={`${DISPLAY} text-3xl leading-none font-bold text-[#dfe6f2]/80`}
         >
           ?
         </span>
         <span
-          className={`${DISPLAY} mt-1 rounded-md bg-[#1a2028] px-1.5 text-sm font-bold text-[#ffc145]`}
+          className={`${DISPLAY} mt-1 rounded-[4px] bg-[#08090c] px-1.5 text-sm font-bold text-[#ffd400]`}
         >
           ⚡{cost}
         </span>
@@ -53,7 +53,7 @@ export default function CardBack({
     <div
       data-testid="hp-card-back"
       data-faction={faction}
-      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-lg border-2 ${look.frame} ${look.back} ${ring} ${className}`}
+      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[4px] border ${look.frame} ${look.back} ${ring} ${className}`}
     >
       <span
         aria-hidden="true"
@@ -75,14 +75,14 @@ export default function CardBack({
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-[9%] left-[12%] h-[3px] w-[24%] bg-[#f59e0b]"
+            className="pointer-events-none absolute top-[9%] left-[12%] h-[3px] w-[24%] bg-[#ffd400]"
           />
         </>
       )}
       {faction === "quiet" && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-[15%] bottom-[15%] left-[18%] w-px bg-gradient-to-b from-transparent via-[#2dd4bf]/80 to-transparent"
+          className="pointer-events-none absolute top-[15%] bottom-[15%] left-[18%] w-px bg-gradient-to-b from-transparent via-[#1dffb0]/80 to-transparent"
         />
       )}
       <span

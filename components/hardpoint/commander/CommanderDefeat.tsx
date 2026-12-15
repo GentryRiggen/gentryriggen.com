@@ -86,7 +86,7 @@ export default function CommanderDefeat({
       data-testid="hp-defeat"
       data-boss={isBoss}
       onClick={handleTap}
-      className={`fixed inset-0 z-50 flex touch-manipulation flex-col items-center justify-center overflow-hidden bg-[#0b0f14]/85 px-6 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex touch-manipulation flex-col items-center justify-center overflow-hidden bg-[#000000]/85 px-6 backdrop-blur-[2px] ${SAFE_INSETS}`}
     >
       {/* safe-area-ok: decorative fire glow, nothing touchable */}
       <div
@@ -100,10 +100,10 @@ export default function CommanderDefeat({
       <TopExit label="Back" testId="hp-defeat-back" onClick={onDone} />
       <div className="relative flex w-full max-w-sm flex-col items-center gap-4 text-center hp-big:max-w-xl hp-big:gap-6">
         <div
-          className={`relative overflow-hidden rounded-3xl ring-4 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
+          className={`relative overflow-hidden rounded-[4px] ring-1 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
             isBoss
-              ? "size-44 ring-[#dc2626] hp-big:size-72"
-              : "size-36 ring-[#7f1d1d] hp-big:size-64"
+              ? "size-44 ring-[#ff1f5a] hp-big:size-72"
+              : "size-36 ring-[#5c0b20] hp-big:size-64"
           } ${PORTRAIT_TILE[commander.id]} ${isFaceDown ? "grayscale-[.35]" : ""}`}
         >
           <span
@@ -120,7 +120,7 @@ export default function CommanderDefeat({
         <p
           data-testid="hp-defeat-speech"
           aria-label={speech}
-          className={`${DISPLAY} relative min-h-[5.5rem] text-lg leading-snug font-bold whitespace-pre-line text-[#e6edf0] hp-big:min-h-[8rem] hp-big:text-2xl`}
+          className={`${DISPLAY} relative min-h-[5.5rem] text-lg leading-snug font-bold whitespace-pre-line text-[#eef2f7] hp-big:min-h-[8rem] hp-big:text-2xl`}
         >
           {typed.shown}
         </p>
@@ -131,10 +131,10 @@ export default function CommanderDefeat({
             <h2
               id="hp-defeat-stamp"
               data-testid="hp-defeat-stamp"
-              className={`${DISPLAY} hp-stamp -rotate-6 rounded-xl border-4 px-4 py-1 hp-big:rounded-2xl hp-big:border-[6px] hp-big:px-6 hp-big:py-2 leading-none font-black tracking-wider uppercase ${
+              className={`${DISPLAY} hp-stamp -rotate-6 rounded-[4px] border-4 px-4 py-1 hp-big:rounded-[4px] hp-big:border-[6px] hp-big:px-6 hp-big:py-2 leading-none font-black ${
                 isBoss
-                  ? "border-[#ffc145] text-[#ffc145] shadow-[0_0_40px_rgba(255,193,69,.45)]"
-                  : "border-[#ef4444] text-[#f87171]"
+                  ? "border-[#ffd400] text-[#ffd400] shadow-[0_0_40px_rgba(255,193,69,.45)]"
+                  : "border-[#ff1f5a] text-[#ff5c86]"
               }`}
             >
               <span
@@ -150,7 +150,7 @@ export default function CommanderDefeat({
             </h2>
           )}
         </div>
-        <p className="text-sm text-[#e6edf0]/75 hp-big:text-lg">
+        <p className="text-sm text-[#eef2f7]/75 hp-big:text-lg">
           {isBoss
             ? `The last fortress falls after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
             : `Command Walker down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}

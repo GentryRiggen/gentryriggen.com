@@ -28,7 +28,7 @@ export default function WakingBadge({ size, testId }: WakingBadgeProps) {
     <span
       data-testid={testId}
       title="Fires next turn"
-      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[5px] border border-[#7dd3fc]/70 bg-[#0b141a] leading-none text-[#7dd3fc] shadow-[inset_0_1px_0_rgba(255,255,255,.06)] ${CHIP[size]}`}
+      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[5px] border border-[#dfe6f2]/70 bg-[#0b141a] leading-none text-[#dfe6f2] shadow-[inset_0_1px_0_rgba(255,255,255,.06)] ${CHIP[size]}`}
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" className={ICON[size]}>
         <circle

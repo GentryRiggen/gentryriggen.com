@@ -40,7 +40,7 @@ export default function RankHeadline({
       className="flex w-full flex-col items-center gap-2 text-center hp-big:gap-3"
     >
       <p
-        className={`${DISPLAY} text-xs font-bold tracking-[0.25em] text-[#e6edf0]/55 uppercase hp-big:text-base`}
+        className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/55 hp-big:text-base`}
       >
         {isFactionNamed ? FACTIONS[outcome.faction].name : "Ranked"} ·{" "}
         {outcome.isWin ? "Victory" : "Defeat"}
@@ -68,7 +68,7 @@ export default function RankHeadline({
         <div className="flex min-w-0 flex-col items-center gap-1.5 text-center hp-big:items-start hp-big:gap-2 hp-big:text-left">
           <h1
             data-testid="hp-path-title"
-            className={`${DISPLAY} leading-none font-black tracking-wide ${RANK_TITLE_TONE[words.tone]} ${
+            className={`${DISPLAY} leading-none font-black ${RANK_TITLE_TONE[words.tone]} ${
               isPromoted ? "hp-promote [animation-delay:300ms]" : "hp-rise"
             }`}
           >
@@ -76,7 +76,7 @@ export default function RankHeadline({
           </h1>
           <div className="flex items-center gap-2.5 hp-big:gap-4">
             <span
-              className={`${DISPLAY} text-lg font-bold text-[#e6edf0] hp-big:text-3xl`}
+              className={`${DISPLAY} text-lg font-bold text-[#eef2f7] hp-big:text-3xl`}
             >
               {rankName(after.rank)}
             </span>
@@ -89,13 +89,13 @@ export default function RankHeadline({
           </div>
         </div>
       </div>
-      <p className="max-w-xs text-sm text-[#e6edf0]/80 hp-big:max-w-md hp-big:text-lg">
+      <p className="max-w-xs text-sm text-[#eef2f7]/80 hp-big:max-w-md hp-big:text-lg">
         {words.line}
       </p>
       {isLeadersNow && (
         <p
           data-testid="hp-path-leaders"
-          className="max-w-xs text-sm text-[#e6edf0]/65 hp-big:max-w-md hp-big:text-base"
+          className="max-w-xs text-sm text-[#eef2f7]/65 hp-big:max-w-md hp-big:text-base"
         >
           From now on the faction leaders fight you themselves.
         </p>

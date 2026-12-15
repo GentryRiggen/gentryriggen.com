@@ -106,11 +106,11 @@ function Curve({ cards }: CurveProps) {
         <span key={i} className="flex w-4 flex-col items-center gap-0.5">
           <span className="flex h-[24px] w-full items-end">
             <span
-              className={`block w-full rounded-sm bg-[#ffc145] ${BAR[Math.min(count, BAR.length - 1)]}`}
+              className={`block w-full rounded-sm bg-[#ffd400] ${BAR[Math.min(count, BAR.length - 1)]}`}
             />
           </span>
           <span
-            className={`${DISPLAY} text-[10px] leading-none font-bold text-[#e6edf0]/60`}
+            className={`${DISPLAY} text-[10px] leading-none font-bold text-[#eef2f7]/60`}
           >
             {CURVE_COSTS[i]}
             {i === CURVE_COSTS.length - 1 ? "+" : ""}
@@ -145,7 +145,7 @@ function Caps({ cards, clearance }: CapsProps) {
       className="flex items-center gap-3 px-1 text-sm leading-none"
     >
       <span
-        className={`${DISPLAY} rounded-md border border-[#7dd3fc]/50 px-1.5 py-1 text-xs font-black tracking-wide text-[#7dd3fc]`}
+        className={`${DISPLAY} rounded-[4px] border border-[#dfe6f2]/50 px-1.5 py-1 text-xs font-black text-[#dfe6f2]`}
       >
         Clearance {clearance}
       </span>
@@ -155,7 +155,7 @@ function Caps({ cards, clearance }: CapsProps) {
           data-testid={`hp-deck-cap-${r.tier}`}
           data-over={r.has > r.cap}
           className={`${DISPLAY} font-bold ${
-            r.has > r.cap ? "text-[#fca5a5]" : "text-[#e6edf0]/75"
+            r.has > r.cap ? "text-[#ff5c86]" : "text-[#eef2f7]/75"
           }`}
         >
           Tier {r.tier}{" "}
@@ -204,7 +204,7 @@ function PoolCard({
         aria-label={`${def.name}, costs ${costOf(id)}${tier > 1 ? `, tier ${tier}` : ""}${isLocked ? ", not in your Arsenal yet" : `, ${n} of ${DECK_RULES.maxCopies} in deck`}${isAddable ? ". Add one." : ""}`}
         aria-disabled={!isAddable}
         onClick={() => onAdd(id)}
-        className={`flex w-full touch-manipulation flex-col gap-1 rounded-xl text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+        className={`flex w-full touch-manipulation flex-col gap-1 rounded-[4px] text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
           isAddable ? "active:scale-[.97]" : ""
         }`}
       >
@@ -221,8 +221,8 @@ function PoolCard({
             <CardFace unit={id} size="large" owner={null} />
           </span>
           {isLocked && (
-            <span className="absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-[#0b0f14]/55">
-              <span className="flex size-8 items-center justify-center rounded-full border border-[#e6edf0]/40 bg-[#0b0f14]/85 text-[#e6edf0]">
+            <span className="absolute inset-0 z-30 flex items-center justify-center rounded-[4px] bg-[#000000]/55">
+              <span className="flex size-8 items-center justify-center rounded-full border border-[#eef2f7]/40 bg-[#000000]/85 text-[#eef2f7]">
                 <LockIcon className="size-4" />
               </span>
             </span>
@@ -232,10 +232,10 @@ function PoolCard({
           <span
             data-testid={`hp-pool-count-${id}`}
             data-locked={isLocked}
-            className={`${DISPLAY} rounded-md px-2 text-sm leading-snug font-black ${
+            className={`${DISPLAY} rounded-[4px] px-2 text-sm leading-snug font-black ${
               n > 0
-                ? "bg-[#ffc145] text-[#1a1203]"
-                : "bg-[#334155] text-[#e6edf0]"
+                ? "bg-[#ffd400] text-[#000000]"
+                : "bg-[#262b33] text-[#eef2f7]"
             }`}
           >
             {isLocked ? "Tree" : `${n}/${DECK_RULES.maxCopies}`}
@@ -243,13 +243,13 @@ function PoolCard({
           {tier > 1 && (
             <span
               data-testid={`hp-pool-tier-${id}`}
-              className={`${DISPLAY} rounded-md border border-[#7dd3fc]/50 px-1 text-[11px] leading-snug font-bold text-[#7dd3fc]`}
+              className={`${DISPLAY} rounded-[4px] border border-[#dfe6f2]/50 px-1 text-[11px] leading-snug font-bold text-[#dfe6f2]`}
             >
               T{tier}
             </span>
           )}
         </span>
-        <span className="line-clamp-4 text-[10px] leading-snug text-[#e6edf0]/75 sm:text-[11px]">
+        <span className="line-clamp-4 text-[10px] leading-snug text-[#eef2f7]/75 sm:text-[11px]">
           {isLocked
             ? `Arsenal: buy it in the faction tree. ${def.rule}`
             : def.rule}
@@ -368,7 +368,7 @@ export default function DeckEditor({
             spellCheck={false}
             placeholder={fallbackName}
             onChange={(event) => setName(event.target.value)}
-            className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-xl border-2 border-[#334155] bg-[#0b0f14]/60 px-3 text-xl font-bold text-[#e6edf0] placeholder:text-[#e6edf0]/40 focus-visible:border-[#7dd3fc] focus-visible:outline-none`}
+            className={`${DISPLAY} min-h-11 w-full min-w-0 rounded-[4px] border border-[#262b33] bg-[#000000]/60 px-3 text-xl font-bold text-[#eef2f7] placeholder:text-[#eef2f7]/40 focus-visible:border-[#dfe6f2] focus-visible:outline-none`}
           />
         </label>
         <div
@@ -391,10 +391,10 @@ export default function DeckEditor({
                 aria-disabled={!isOpen}
                 data-testid={`hp-faction-pick-${f}`}
                 onClick={() => handleFaction(f)}
-                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-0.5 text-[10px] leading-tight font-bold tracking-tight whitespace-nowrap uppercase min-[400px]:text-[11px] sm:flex-row sm:gap-1.5 sm:text-sm sm:tracking-wide focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                className={`${DISPLAY} flex min-h-12 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-[4px] border px-0.5 text-[10px] leading-tight font-bold tracking-tight whitespace-nowrap min-[400px]:text-[11px] sm:flex-row sm:gap-1.5 sm:text-sm sm: focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
                   isPicked
                     ? `${style.chip} ${style.header}`
-                    : "border-[#334155] bg-[#1a232d]/70 text-[#e6edf0]/55"
+                    : "border-[#262b33] bg-[#08090c]/70 text-[#eef2f7]/55"
                 }`}
               >
                 {isOpen ? (
@@ -412,13 +412,13 @@ export default function DeckEditor({
             );
           })}
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border-2 border-[#334155] bg-[#1a232d]/90 px-3 py-2">
+        <div className="flex items-center gap-3 rounded-[4px] border border-[#262b33] bg-[#08090c]/90 px-3 py-2">
           <span
             data-testid="hp-deck-count"
             className={`${DISPLAY} shrink-0 text-2xl leading-none font-black ${
               cards.length === DECK_RULES.size
-                ? "text-[#86efac]"
-                : "text-[#e6edf0]"
+                ? "text-[#1dffb0]"
+                : "text-[#eef2f7]"
             }`}
           >
             {cards.length}
@@ -433,10 +433,10 @@ export default function DeckEditor({
         <ul
           data-testid="hp-deck-problems"
           aria-live="polite"
-          className="min-h-5 text-sm leading-snug text-[#fca5a5]"
+          className="min-h-5 text-sm leading-snug text-[#ff5c86]"
         >
           {isValid ? (
-            <li className="text-[#86efac]">Ready to battle.</li>
+            <li className="text-[#1dffb0]">Ready to battle.</li>
           ) : (
             problems.map((p) => <li key={p}>{p}</li>)
           )}
@@ -449,7 +449,7 @@ export default function DeckEditor({
           >
             <p
               data-testid="hp-deck-leader"
-              className={`rounded-xl border px-3 py-2 text-sm leading-snug text-[#e6edf0]/85 ${tone.border} ${tone.header}`}
+              className={`rounded-[4px] border px-3 py-2 text-sm leading-snug text-[#eef2f7]/85 ${tone.border} ${tone.header}`}
             >
               <span className={`${DISPLAY} font-bold ${tone.text}`}>
                 {leader.name}
@@ -461,7 +461,7 @@ export default function DeckEditor({
               {info.traitRule}
             </p>
             <h2
-              className={`${DISPLAY} flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase md:text-sm ${tone.text}`}
+              className={`${DISPLAY} flex items-center gap-1.5 text-xs font-bold md:text-sm ${tone.text}`}
             >
               <FactionEmblem faction={faction} />
               {info.name} cards
@@ -480,7 +480,7 @@ export default function DeckEditor({
               ))}
             </ul>
             <h2
-              className={`${DISPLAY} mt-2 flex items-center gap-1.5 border-t border-[#334155] pt-3 text-xs font-bold tracking-wide text-[#cbd5e1] uppercase md:text-sm`}
+              className={`${DISPLAY} mt-2 flex items-center gap-1.5 border-t border-[#262b33] pt-3 text-xs font-bold text-[#dfe6f2] md:text-sm`}
             >
               <FactionEmblem faction="neutral" />
               Neutral cards · any faction
@@ -504,12 +504,12 @@ export default function DeckEditor({
           <section
             aria-labelledby="hp-deck-list-title"
             data-testid="hp-deck-strip"
-            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#334155] bg-[#111820] pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
+            className="sticky top-0 z-10 order-first flex flex-col gap-1 rounded-b-xl border-b-2 border-[#262b33] bg-[#111820] pt-1.5 pb-2 md:static md:pt-1 md:order-none md:col-start-2 md:row-start-1 md:gap-1.5 md:rounded-none md:border-0 md:bg-transparent md:pb-0"
           >
             <div className="relative z-[1] flex items-center justify-between gap-2">
               <h2
                 id="hp-deck-list-title"
-                className={`${DISPLAY} text-xs font-bold tracking-wide text-[#e6edf0]/70 uppercase md:text-sm`}
+                className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/70 md:text-sm`}
               >
                 Your deck · tap to take out
               </h2>
@@ -518,14 +518,14 @@ export default function DeckEditor({
                   type="button"
                   data-testid="hp-deck-clear"
                   onClick={() => setCards([])}
-                  className={`${DISPLAY} relative min-h-8 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-9 md:after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+                  className={`${DISPLAY} relative min-h-8 touch-manipulation rounded-[4px] px-2 text-sm font-bold text-[#dfe6f2] after:absolute after:inset-x-0 after:-inset-y-1.5 md:min-h-9 md:after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`}
                 >
                   Clear
                 </button>
               )}
             </div>
             {listed.length === 0 && (
-              <p className="text-sm text-[#e6edf0]/50">
+              <p className="text-sm text-[#eef2f7]/50">
                 Empty. Tap cards to add them.
               </p>
             )}
@@ -548,20 +548,20 @@ export default function DeckEditor({
                       data-testid={`hp-deck-card-${id}`}
                       aria-label={`${def.name}, ${n} in deck. Take one out.`}
                       onClick={() => handleRemove(id)}
-                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-lg border-2 px-1 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-1.5 md:rounded-xl md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:brightness-125 ${factionStyle(def.faction).chip}`}
+                      className={`relative flex min-h-9 w-full touch-manipulation items-center gap-1 rounded-[4px] border px-1 text-left after:absolute after:-inset-x-0.5 after:-inset-y-1.5 md:min-h-10 md:after:-inset-y-1 md:gap-1.5 md:rounded-[4px] md:px-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] active:brightness-125 ${factionStyle(def.faction).chip}`}
                     >
                       <span
-                        className={`${DISPLAY} rounded bg-[#0b0f14]/70 px-0.5 text-[11px] font-bold text-[#ffc145] md:px-1 md:text-xs`}
+                        className={`${DISPLAY} rounded bg-[#000000]/70 px-0.5 text-[11px] font-bold text-[#ffd400] md:px-1 md:text-xs`}
                       >
                         ⚡{def.cost}
                       </span>
                       <span
-                        className={`${DISPLAY} min-w-0 flex-1 truncate text-xs font-bold text-[#e6edf0] md:text-sm`}
+                        className={`${DISPLAY} min-w-0 flex-1 truncate text-xs font-bold text-[#eef2f7] md:text-sm`}
                       >
                         {def.name}
                       </span>
                       <span
-                        className={`${DISPLAY} text-xs font-bold text-[#e6edf0]/80 md:text-sm`}
+                        className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/80 md:text-sm`}
                       >
                         ×{n}
                       </span>

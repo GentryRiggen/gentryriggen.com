@@ -28,21 +28,21 @@ export default function DrillHeadline({ index, isWin }: DrillHeadlineProps) {
       className="flex w-full flex-col items-center gap-2 text-center hp-big:gap-3"
     >
       <p
-        className={`${DISPLAY} text-xs font-bold tracking-[0.25em] text-[#e6edf0]/55 uppercase hp-big:text-base`}
+        className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/55 hp-big:text-base`}
       >
         Proving Grounds
       </p>
       <h1
         data-testid="hp-path-title"
-        className={`${DISPLAY} hp-rise leading-none font-black tracking-wide ${
+        className={`${DISPLAY} hp-rise leading-none font-black ${
           isWin
-            ? "text-4xl text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] hp-big:text-6xl"
-            : "text-4xl text-[#e6edf0]/90 hp-big:text-6xl"
+            ? "text-4xl text-[#ffd400] hp-big:text-6xl"
+            : "text-4xl text-[#eef2f7]/90 hp-big:text-6xl"
         }`}
       >
         {title}
       </h1>
-      <p className="max-w-xs text-base text-[#e6edf0]/80 hp-big:max-w-md hp-big:text-xl">
+      <p className="max-w-xs text-base text-[#eef2f7]/80 hp-big:max-w-md hp-big:text-xl">
         {line}
       </p>
     </header>

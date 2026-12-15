@@ -48,7 +48,7 @@ interface Look {
  * the Warlord.
  */
 function lookOf(rank: number): Look {
-  const base = { edge: "#0b0f14", hasSheen: false, halo: null };
+  const base = { edge: "#000000", hasSheen: false, halo: null };
   if (rank === RANK.warlord) {
     return {
       plate: ["#2c1410", "#050303"],

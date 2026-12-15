@@ -59,7 +59,7 @@ export default function FactionRecruit({
       aria-labelledby="hp-recruit-title"
       data-testid="hp-recruit"
       data-faction={faction}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#0b0f14] px-5 ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#000000] px-5 ${SAFE_INSETS}`}
     >
       <TopExit label="Close" testId="hp-recruit-close" onClick={onDone} />
       {/* safe-area-ok: a decorative wash of the faction's colour, nothing touchable */}
@@ -68,14 +68,12 @@ export default function FactionRecruit({
         className={`pointer-events-none absolute inset-0 opacity-70 ${tone.header}`}
       />
       <div className="relative flex w-full max-w-sm flex-col items-center gap-3 text-center">
-        <p
-          className={`${DISPLAY} hp-rise text-sm font-bold tracking-[0.3em] text-[#e6edf0]/70 uppercase`}
-        >
+        <p className={`${DISPLAY} hp-rise text-sm font-bold text-[#eef2f7]/70`}>
           Faction unlocked
         </p>
         <h2
           id="hp-recruit-title"
-          className={`${DISPLAY} hp-slam mb-2 flex items-center gap-2 text-4xl leading-none font-black tracking-wide uppercase ${tone.text} drop-shadow-[0_3px_0_#0b0f14]`}
+          className={`${DISPLAY} hp-slam mb-2 flex items-center gap-2 text-4xl leading-none font-black ${tone.text}`}
         >
           <FactionEmblem faction={faction} className="size-8" />
           {info.name}
@@ -83,7 +81,7 @@ export default function FactionRecruit({
         <div className="hp-enter mt-3 [animation-delay:150ms]">
           <div className="hp-bob">
             <div
-              className={`relative size-44 overflow-hidden rounded-3xl ring-4 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
+              className={`relative size-44 overflow-hidden rounded-[4px] ring-1 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
             >
               <Portrait
                 id={leader.id}
@@ -94,14 +92,14 @@ export default function FactionRecruit({
           </div>
         </div>
         <p
-          className={`${DISPLAY} hp-enter text-2xl font-black text-[#e6edf0] [animation-delay:220ms]`}
+          className={`${DISPLAY} hp-enter text-2xl font-black text-[#eef2f7] [animation-delay:220ms]`}
         >
           {leader.name}
         </p>
-        <div className="hp-enter relative w-full rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] px-4 py-3 text-left text-[#1a2028] shadow-[0_10px_30px_rgba(0,0,0,.5)] [animation-delay:280ms]">
+        <div className="hp-enter relative w-full rounded-[4px] border border-[#ff5c86] bg-[#eef2f7] px-4 py-3 text-left text-[#08090c] shadow-[0_10px_30px_rgba(0,0,0,.5)] [animation-delay:280ms]">
           <span
             aria-hidden="true"
-            className="absolute -top-2 left-1/2 block size-3.5 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#fca5a5] bg-[#fff7ed]"
+            className="absolute -top-2 left-1/2 block size-3.5 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#ff5c86] bg-[#eef2f7]"
           />
           <p
             data-testid="hp-recruit-line"
@@ -111,13 +109,13 @@ export default function FactionRecruit({
             {typed.shown}
           </p>
         </div>
-        <p className="hp-enter text-sm leading-snug text-[#e6edf0]/85 [animation-delay:340ms]">
+        <p className="hp-enter text-sm leading-snug text-[#eef2f7]/85 [animation-delay:340ms]">
           <span className={`${DISPLAY} font-bold ${tone.text}`}>
             {info.traitName}:
           </span>{" "}
           {info.traitRule}
         </p>
-        <p className="hp-enter text-xs text-[#e6edf0]/60 [animation-delay:380ms]">
+        <p className="hp-enter text-xs text-[#eef2f7]/60 [animation-delay:380ms]">
           Their starter deck, {STARTER_BY_FACTION[faction].name}, is ready. They
           climb their own ladder, from Recruit.
         </p>

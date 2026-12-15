@@ -37,7 +37,7 @@ export default function TraitBadge({
         event.stopPropagation();
         onTap();
       }}
-      className={`${DISPLAY} relative inline-flex h-4 touch-manipulation items-center gap-0.5 rounded border px-1 text-[9px] leading-none font-bold tracking-wide whitespace-nowrap uppercase shadow-[0_2px_6px_rgba(0,0,0,.5)] after:absolute after:-inset-x-1.5 after:-inset-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7dd3fc] sm:text-[10px] ${tone.chip} ${
+      className={`${DISPLAY} relative inline-flex h-4 touch-manipulation items-center gap-0.5 rounded border px-1 text-[9px] leading-none font-bold whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.5)] after:absolute after:-inset-x-1.5 after:-inset-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfe6f2] sm:text-[10px] ${tone.chip} ${
         isOpen ? `ring-2 ${tone.ring}` : ""
       }`}
     >

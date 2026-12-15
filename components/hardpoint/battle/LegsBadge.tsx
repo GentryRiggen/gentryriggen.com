@@ -30,7 +30,7 @@ export default function LegsBadge({ className = "" }: LegsBadgeProps) {
     <span
       aria-hidden="true"
       data-testid="hp-legs-badge"
-      className={`${DISPLAY} inline-flex items-center gap-px rounded bg-[#0b2130] px-1 leading-tight font-bold tracking-wide whitespace-nowrap text-[#7dd3fc] ${className}`}
+      className={`${DISPLAY} inline-flex items-center gap-px rounded bg-[#0b2130] px-1 leading-tight font-bold whitespace-nowrap text-[#dfe6f2] ${className}`}
     >
       <BootIcon className="h-[0.95em] w-[0.95em]" />
       LEGS

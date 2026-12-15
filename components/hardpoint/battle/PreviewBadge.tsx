@@ -11,16 +11,16 @@ interface PreviewBadgeProps {
  */
 export default function PreviewBadge({ preview }: PreviewBadgeProps) {
   return (
-    <span className="hp-pop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#0b0f14]/70">
+    <span className="hp-pop pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-0.5 rounded-[4px] bg-[#000000]/70">
       <span
-        className={`${DISPLAY} text-center leading-none font-bold drop-shadow-[0_2px_0_#000] ${
+        className={`${DISPLAY} text-center leading-none font-bold ${
           preview.main === "DESTROYED"
-            ? "text-sm text-[#ffc145] sm:text-base"
+            ? "text-sm text-[#ffd400] sm:text-base"
             : preview.tone === "heal"
-              ? "text-xl text-[#86efac]"
+              ? "text-xl text-[#1dffb0]"
               : preview.tone === "info"
-                ? "text-xl text-[#7dd3fc]"
-                : "text-xl text-[#fca5a5]"
+                ? "text-xl text-[#dfe6f2]"
+                : "text-xl text-[#ff5c86]"
         }`}
       >
         {preview.main}
@@ -28,7 +28,7 @@ export default function PreviewBadge({ preview }: PreviewBadgeProps) {
       {preview.back && (
         <span
           className={`text-[11px] leading-tight font-bold ${
-            preview.isRisky ? "text-[#f87171]" : "text-[#e6edf0]"
+            preview.isRisky ? "text-[#ff5c86]" : "text-[#eef2f7]"
           }`}
         >
           {preview.back}

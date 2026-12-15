@@ -72,7 +72,7 @@ export default function CommanderEntrance({
       data-testid="hp-entrance"
       data-boss={isBoss}
       onClick={onDone}
-      className={`fixed inset-0 z-50 flex touch-manipulation flex-col items-center justify-center overflow-hidden bg-[#0b0f14]/90 px-5 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex touch-manipulation flex-col items-center justify-center overflow-hidden bg-[#000000]/90 px-5 backdrop-blur-[2px] ${SAFE_INSETS}`}
     >
       {isBoss && (
         <>
@@ -105,7 +105,7 @@ export default function CommanderEntrance({
         {drillTitle ? (
           <p
             data-testid="hp-drill-title"
-            className={`${DISPLAY} hp-slam rounded-xl border-2 border-[#d97706] bg-[#1a1203]/90 px-4 py-1 text-2xl hp-big:px-6 hp-big:py-2 hp-big:text-4xl hp-wide:col-start-2 font-black tracking-wide text-[#ffc145] uppercase shadow-[0_8px_24px_rgba(0,0,0,.5)]`}
+            className={`${DISPLAY} hp-slam rounded-[4px] border border-[#ffd400] bg-[#000000]/90 px-4 py-1 text-2xl hp-big:px-6 hp-big:py-2 hp-big:text-4xl hp-wide:col-start-2 font-black text-[#ffd400] shadow-[0_8px_24px_rgba(0,0,0,.5)]`}
           >
             {drillTitle}
           </p>
@@ -116,7 +116,7 @@ export default function CommanderEntrance({
           >
             <FactionBadge faction={commander.faction} isFull />
             <span
-              className={`${DISPLAY} text-xs font-bold tracking-wide uppercase ${factionStyle(commander.faction).text}`}
+              className={`${DISPLAY} text-xs font-bold ${factionStyle(commander.faction).text}`}
             >
               {FACTIONS[commander.faction].traitName}
             </span>
@@ -125,16 +125,16 @@ export default function CommanderEntrance({
         {isBoss && (
           <p
             data-testid="hp-entrance-warlord"
-            className={`${DISPLAY} hp-slam -my-1 text-6xl hp-big:text-8xl hp-wide:col-start-2 font-black tracking-[0.12em] text-[#ef4444] drop-shadow-[0_4px_0_#450a0a]`}
+            className={`${DISPLAY} hp-slam -my-1 text-6xl hp-big:text-8xl hp-wide:col-start-2 font-black text-[#ff1f5a]`}
           >
             WARLORD
           </p>
         )}
         <div
-          className={`hp-enter relative overflow-hidden rounded-3xl ring-4 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
+          className={`hp-enter relative overflow-hidden rounded-[4px] ring-1 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
             isBoss
-              ? "size-48 ring-[#dc2626] hp-big:size-80 hp-wide:size-[26rem]"
-              : "size-40 ring-[#d97706] hp-big:size-72 hp-wide:size-96"
+              ? "size-48 ring-[#ff1f5a] hp-big:size-80 hp-wide:size-[26rem]"
+              : "size-40 ring-[#ffd400] hp-big:size-72 hp-wide:size-96"
           } hp-wide:col-start-1 hp-wide:row-span-6 hp-wide:row-start-1 hp-wide:self-center ${PORTRAIT_TILE[commander.id]}`}
         >
           <Portrait id={commander.id} className={PORTRAIT_FILL} />
@@ -142,34 +142,32 @@ export default function CommanderEntrance({
         <div className="hp-enter relative [animation-delay:120ms] hp-wide:col-start-2">
           {!isBoss && (
             <p
-              className={`${DISPLAY} text-sm font-bold tracking-[0.25em] text-[#ffc145] uppercase hp-big:text-xl`}
+              className={`${DISPLAY} text-sm font-bold text-[#ffd400] hp-big:text-xl`}
             >
               {rankOf(commander)}
             </p>
           )}
           <h2
             id="hp-entrance-name"
-            className={`${DISPLAY} text-5xl leading-none font-black tracking-wide uppercase hp-big:text-8xl ${
-              isBoss
-                ? "text-[#fca5a5] drop-shadow-[0_3px_0_#450a0a]"
-                : "text-[#e6edf0] drop-shadow-[0_3px_0_#0b0f14]"
+            className={`${DISPLAY} text-5xl leading-none font-black hp-big:text-8xl ${
+              isBoss ? "text-[#ff5c86]" : "text-[#eef2f7]"
             }`}
           >
             {surnameOf(commander)}
           </h2>
-          <p className="mt-1 text-sm font-semibold text-[#7dd3fc] hp-big:mt-2 hp-big:text-xl">
+          <p className="mt-1 text-sm font-semibold text-[#dfe6f2] hp-big:mt-2 hp-big:text-xl">
             {commander.title}
           </p>
           {!drillTitle && (
-            <p className="mt-1 text-sm text-[#e6edf0]/70 italic hp-big:text-lg">
+            <p className="mt-1 text-sm text-[#eef2f7]/70 italic hp-big:text-lg">
               “{commander.taunt}”
             </p>
           )}
         </div>
-        <div className="hp-enter relative mt-1 w-full rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] px-4 py-3 text-left text-[#1a2028] shadow-[0_10px_30px_rgba(0,0,0,.5)] [animation-delay:220ms] hp-big:rounded-3xl hp-big:px-6 hp-big:py-5 hp-wide:col-start-2">
+        <div className="hp-enter relative mt-1 w-full rounded-[4px] border border-[#ff5c86] bg-[#eef2f7] px-4 py-3 text-left text-[#08090c] shadow-[0_10px_30px_rgba(0,0,0,.5)] [animation-delay:220ms] hp-big:rounded-[4px] hp-big:px-6 hp-big:py-5 hp-wide:col-start-2">
           <span
             aria-hidden="true"
-            className="absolute -top-2 left-1/2 block size-3.5 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#fca5a5] bg-[#fff7ed] hp-wide:left-12"
+            className="absolute -top-2 left-1/2 block size-3.5 -translate-x-1/2 rotate-45 border-t-2 border-l-2 border-[#ff5c86] bg-[#eef2f7] hp-wide:left-12"
           />
           <p
             data-testid="hp-entrance-line"
@@ -178,31 +176,31 @@ export default function CommanderEntrance({
           >
             {typed.shown}
             {!typed.isDone && (
-              <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-[#1a2028]/70 align-middle" />
+              <span className="ml-0.5 inline-block h-4 w-2 animate-pulse bg-[#08090c]/70 align-middle" />
             )}
           </p>
         </div>
         <div className="hp-enter flex w-full items-center gap-3 [animation-delay:320ms] hp-big:gap-4 hp-wide:col-start-2">
           <span
-            className={`${DISPLAY} shrink-0 text-xs font-bold tracking-wide text-[#fca5a5] uppercase hp-big:text-base`}
+            className={`${DISPLAY} shrink-0 text-xs font-bold text-[#ff5c86] hp-big:text-base`}
           >
             Walker
           </span>
-          <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-[#7f1d1d] hp-big:h-4">
+          <span className="flex h-3 flex-1 overflow-hidden rounded-full bg-[#000000] ring-1 ring-[#5c0b20] hp-big:h-4">
             {/* One segment per hull point, against a full-size Walker, so
                 a smaller one shows as plainly shorter. */}
             {Array.from({ length: RULES.walkerHull }, (_, i) => (
               <span
                 key={i}
                 className={`block h-full flex-1 ${
-                  i < commander.walkerHull ? "bg-[#dc2626]" : "bg-transparent"
+                  i < commander.walkerHull ? "bg-[#ff1f5a]" : "bg-transparent"
                 }`}
               />
             ))}
           </span>
           <span
             data-testid="hp-entrance-hull"
-            className={`${DISPLAY} shrink-0 text-lg leading-none font-bold text-[#e6edf0] hp-big:text-2xl`}
+            className={`${DISPLAY} shrink-0 text-lg leading-none font-bold text-[#eef2f7] hp-big:text-2xl`}
           >
             {commander.walkerHull}
             <span className="text-xs opacity-60 hp-big:text-base"> hull</span>

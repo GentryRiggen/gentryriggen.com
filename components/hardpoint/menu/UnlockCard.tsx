@@ -27,18 +27,18 @@ export default function UnlockCard({ unlock, onDone }: UnlockCardProps) {
       aria-describedby="hp-unlock-line"
       data-testid="hp-unlock-card"
       data-unlock={unlock}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="hp-rise w-full max-w-sm rounded-3xl border-2 border-[#d97706] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)] md:max-w-md md:p-8">
+      <div className="hp-rise w-full max-w-sm rounded-[4px] border border-[#ffd400] bg-[#08090c] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)] md:max-w-md md:p-8">
         <h2
           id="hp-unlock-title"
-          className={`${DISPLAY} text-2xl font-black tracking-wide text-[#ffc145] md:text-3xl`}
+          className={`${DISPLAY} text-2xl font-black text-[#ffd400] md:text-3xl`}
         >
           {copy.title}
         </h2>
         <p
           id="hp-unlock-line"
-          className="mt-3 text-base text-[#e6edf0]/85 md:text-lg"
+          className="mt-3 text-base text-[#eef2f7]/85 md:text-lg"
         >
           {copy.line}
         </p>

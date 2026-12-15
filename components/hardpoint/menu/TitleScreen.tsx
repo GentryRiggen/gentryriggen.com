@@ -141,16 +141,16 @@ export default function TitleScreen({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex justify-center gap-[12%] opacity-[0.07]"
       >
-        <div className="w-[12%] bg-[#7dd3fc]" />
-        <div className="w-[12%] bg-[#7dd3fc]" />
-        <div className="w-[12%] bg-[#7dd3fc]" />
+        <div className="w-[12%] bg-[#dfe6f2]" />
+        <div className="w-[12%] bg-[#dfe6f2]" />
+        <div className="w-[12%] bg-[#dfe6f2]" />
       </div>
       <button
         type="button"
         data-testid="hp-settings-open"
         aria-label="Settings"
         onClick={onSettings}
-        className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 flex size-11 touch-manipulation items-center justify-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#0b0f14]/70 text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] hp-big:size-12 ${
+        className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 flex size-11 touch-manipulation items-center justify-center rounded-[4px] border border-[#dfe6f2]/60 bg-[#000000]/70 text-[#dfe6f2] transition-colors active:bg-[#dfe6f2]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] hp-big:size-12 ${
           isLoaded ? "" : "invisible"
         }`}
       >
@@ -170,7 +170,7 @@ export default function TitleScreen({
               width={512}
               height={512}
               priority
-              className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.7),0_0_80px_rgba(217,119,6,.12)] ring-1 ring-[#e6edf0]/10"
+              className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.7),0_0_80px_rgba(217,119,6,.12)] ring-1 ring-[#eef2f7]/10"
             />
             {/* The Walker's visor flares now and then. */}
             <div
@@ -180,11 +180,11 @@ export default function TitleScreen({
           </div>
           <div className="hp-rise [animation-delay:150ms]">
             <h1
-              className={`${DISPLAY} text-5xl font-black tracking-[0.06em] text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] sm:text-6xl md:text-7xl`}
+              className={`${DISPLAY} text-5xl font-black text-[#ffd400] sm:text-6xl md:text-7xl`}
             >
               HARDPOINT
             </h1>
-            <p className="mt-2 text-lg font-semibold text-[#7dd3fc] md:text-xl">
+            <p className="mt-2 text-lg font-semibold text-[#dfe6f2] md:text-xl">
               {has("decks")
                 ? "Build your deck. Climb the ranks."
                 : "Mech lane battles."}
@@ -219,7 +219,7 @@ export default function TitleScreen({
                   type="button"
                   data-testid="hp-forfeit"
                   onClick={onForfeit}
-                  className={`${GHOST_BUTTON} min-h-12 border-[#f87171]/50 text-base text-[#fca5a5] md:min-h-14 md:text-lg`}
+                  className={`${GHOST_BUTTON} min-h-12 border-[#ff5c86]/50 text-base text-[#ff5c86] md:min-h-14 md:text-lg`}
                 >
                   Forfeit battle
                 </button>
@@ -243,7 +243,7 @@ export default function TitleScreen({
                     <>
                       <RankBadge
                         rank={ranked.rank}
-                        className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)] md:size-14"
+                        className="size-12 shrink-0 md:size-14"
                       />
                       <span className="flex min-w-0 flex-1 flex-col leading-tight">
                         <span className="text-2xl">Play</span>
@@ -255,21 +255,19 @@ export default function TitleScreen({
                           <StarRow
                             filled={ranked.stars}
                             total={starsFor(ranked.rank)}
-                            className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
+                            className="[&_svg]:"
                           />
                         </span>
                       </span>
                     </>
                   ) : (
-                    <span className="text-3xl tracking-wide md:text-4xl">
-                      Play
-                    </span>
+                    <span className="text-3xl md:text-4xl">Play</span>
                   )}
                 </button>
                 {season && has("seasons") && (
                   <p
                     data-testid="hp-title-season"
-                    className={`${DISPLAY} -mt-1.5 text-xs font-semibold tracking-wide text-[#e6edf0]/60`}
+                    className={`${DISPLAY} -mt-1.5 text-xs font-semibold text-[#eef2f7]/60`}
                   >
                     Season {season.current} · {daysLeftLine(season.daysLeft)}
                   </p>
@@ -312,7 +310,7 @@ export default function TitleScreen({
               <p
                 role="status"
                 data-testid="hp-save-notice"
-                className="min-w-0 flex-1 text-sm text-[#7dd3fc]/90"
+                className="min-w-0 flex-1 text-sm text-[#dfe6f2]/90"
               >
                 {noticeLine(notice, career)}
               </p>
@@ -322,7 +320,7 @@ export default function TitleScreen({
                   data-testid="hp-save-notice-dismiss"
                   aria-label="Dismiss"
                   onClick={onDismissNotice}
-                  className="-mt-2 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-xl text-lg font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+                  className="-mt-2 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-[4px] text-lg font-bold text-[#dfe6f2] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]"
                 >
                   ✕
                 </button>
@@ -332,7 +330,7 @@ export default function TitleScreen({
           {isLoaded && record && (
             <p
               data-testid="hp-title-record"
-              className="text-sm font-semibold text-[#e6edf0]/70"
+              className="text-sm font-semibold text-[#eef2f7]/70"
             >
               {record}
             </p>

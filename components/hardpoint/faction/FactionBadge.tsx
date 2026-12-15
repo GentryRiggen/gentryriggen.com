@@ -32,7 +32,7 @@ export default function FactionBadge({
   return (
     <span
       data-testid={`hp-faction-${faction}`}
-      className={`${DISPLAY} inline-flex items-center gap-1 rounded-md border font-bold tracking-wide whitespace-nowrap uppercase ${
+      className={`${DISPLAY} inline-flex items-center gap-1 rounded-[4px] border font-bold whitespace-nowrap ${
         size === "small"
           ? "px-1 text-[10px] leading-tight"
           : "px-1.5 py-0.5 text-xs leading-tight"

@@ -58,10 +58,10 @@ function Pitch({ faction }: PitchProps) {
       data-testid="hp-pick-pitch"
       data-faction={faction}
       aria-live="polite"
-      className={`hp-rise flex flex-col overflow-hidden rounded-2xl border-2 bg-[#0b0f14]/85 shadow-[0_12px_32px_rgba(0,0,0,.55)] ${tone.border}`}
+      className={`hp-rise flex flex-col overflow-hidden rounded-[4px] border bg-[#000000]/85 shadow-[0_12px_32px_rgba(0,0,0,.55)] ${tone.border}`}
     >
       <p
-        className={`${DISPLAY} flex items-center gap-2 px-3 py-2 text-lg font-black tracking-wide uppercase ${tone.header} ${tone.text}`}
+        className={`${DISPLAY} flex items-center gap-2 px-3 py-2 text-lg font-black ${tone.header} ${tone.text}`}
       >
         <FactionEmblem faction={faction} className="size-5" />
         {info.name}
@@ -70,10 +70,8 @@ function Pitch({ faction }: PitchProps) {
         </span>
       </p>
       <div className="flex flex-col gap-3 p-3">
-        <div className="relative rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] px-3 py-2 text-[#1a2028] shadow-[0_8px_20px_rgba(0,0,0,.45)]">
-          <p
-            className={`${DISPLAY} text-xs font-bold tracking-wide text-[#991b1b] uppercase`}
-          >
+        <div className="relative rounded-[4px] border border-[#ff5c86] bg-[#eef2f7] px-3 py-2 text-[#08090c] shadow-[0_8px_20px_rgba(0,0,0,.45)]">
+          <p className={`${DISPLAY} text-xs font-bold text-[#991b1b]`}>
             {leader.name}
           </p>
           <p
@@ -84,7 +82,7 @@ function Pitch({ faction }: PitchProps) {
             {typed.shown}
           </p>
         </div>
-        <p className="text-sm leading-snug text-[#e6edf0]/90">
+        <p className="text-sm leading-snug text-[#eef2f7]/90">
           <span className={`${DISPLAY} font-bold ${tone.text}`}>
             {info.traitName}:
           </span>{" "}
@@ -99,8 +97,8 @@ function Pitch({ faction }: PitchProps) {
               <CardFace unit={showcase} size="hand" owner={null} />
             </span>
           )}
-          <p className="min-w-0 flex-1 text-xs leading-snug text-[#e6edf0]/70">
-            <span className="font-semibold text-[#e6edf0]/85">
+          <p className="min-w-0 flex-1 text-xs leading-snug text-[#eef2f7]/70">
+            <span className="font-semibold text-[#eef2f7]/85">
               Starter deck: {STARTER_BY_FACTION[faction].name}.
             </span>{" "}
             Its own cards: {own.map((id) => cardDef(id).name).join(", ")}.
@@ -128,17 +126,13 @@ export default function FactionPick({ onPick }: FactionPickProps) {
       <TopExit label="Home" testId="hp-pick-home" href="/" />
       <div className="flex w-full max-w-md flex-col gap-4 sm:max-w-xl">
         <header className="hp-rise flex flex-col items-center gap-1 pt-14 text-center">
-          <p
-            className={`${DISPLAY} text-xs font-bold tracking-[0.3em] text-[#e6edf0]/55 uppercase`}
-          >
+          <p className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/55`}>
             Hardpoint
           </p>
-          <h1
-            className={`${DISPLAY} text-4xl font-black tracking-wide text-[#ffc145] drop-shadow-[0_3px_0_#7c4204]`}
-          >
+          <h1 className={`${DISPLAY} text-4xl font-black text-[#ffd400]`}>
             Choose your faction
           </h1>
-          <p className="max-w-xs text-sm text-[#e6edf0]/70">
+          <p className="max-w-xs text-sm text-[#eef2f7]/70">
             You fight for one to start. The others join you as you climb the
             ranks.
           </p>
@@ -161,14 +155,14 @@ export default function FactionPick({ onPick }: FactionPickProps) {
                 aria-label={`${leader.name}, ${FACTIONS[f].name}`}
                 data-testid={`hp-pick-${f}`}
                 onClick={() => setPicked(f)}
-                className={`flex min-w-0 touch-manipulation flex-col items-center gap-1.5 rounded-2xl p-1 transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                className={`flex min-w-0 touch-manipulation flex-col items-center gap-1.5 rounded-[4px] p-1 transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
                   picked && !isPicked ? "opacity-55" : ""
                 }`}
               >
                 <span className={`hp-bob block w-full ${BOB_DELAY[i]}`}>
                   <span
-                    className={`relative block aspect-[4/5] w-full overflow-hidden rounded-2xl ring-2 shadow-[0_10px_24px_rgba(0,0,0,.55)] ${PORTRAIT_TILE[leader.id]} ${
-                      isPicked ? `${tone.ring} ring-4` : "ring-[#334155]"
+                    className={`relative block aspect-[4/5] w-full overflow-hidden rounded-[4px] ring-2 shadow-[0_10px_24px_rgba(0,0,0,.55)] ${PORTRAIT_TILE[leader.id]} ${
+                      isPicked ? `${tone.ring} ring-1` : "ring-[#262b33]"
                     }`}
                   >
                     <Portrait
@@ -179,7 +173,7 @@ export default function FactionPick({ onPick }: FactionPickProps) {
                   </span>
                 </span>
                 <span
-                  className={`${DISPLAY} max-w-full text-[10px] leading-tight font-bold tracking-tighter whitespace-nowrap uppercase min-[400px]:text-xs min-[400px]:tracking-tight ${tone.text}`}
+                  className={`${DISPLAY} max-w-full text-[10px] leading-tight font-bold tracking-tighter whitespace-nowrap min-[400px]:text-xs min-[400px]:tracking-tight ${tone.text}`}
                 >
                   {FACTIONS[f].short}
                 </span>
@@ -190,7 +184,7 @@ export default function FactionPick({ onPick }: FactionPickProps) {
         {picked ? (
           <Pitch key={picked} faction={picked} />
         ) : (
-          <p className="text-center text-sm text-[#e6edf0]/55">
+          <p className="text-center text-sm text-[#eef2f7]/55">
             Each leader has a pitch. Hear them out.
           </p>
         )}
@@ -199,7 +193,7 @@ export default function FactionPick({ onPick }: FactionPickProps) {
           data-testid="hp-pick-confirm"
           disabled={!picked}
           onClick={() => picked && onPick(picked)}
-          className={`${AMBER_BUTTON} ${DISPLAY} mt-auto min-h-14 shrink-0 text-xl font-black tracking-wide uppercase disabled:opacity-40`}
+          className={`${AMBER_BUTTON} ${DISPLAY} mt-auto min-h-14 shrink-0 text-xl font-black disabled:opacity-40`}
         >
           {picked ? `Fight for ${FACTIONS[picked].short}` : "Pick a faction"}
         </button>

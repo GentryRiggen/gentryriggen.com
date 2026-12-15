@@ -109,7 +109,7 @@ import Graduation from "./drills/Graduation";
 import ProvingGrounds from "./drills/ProvingGrounds";
 import StarterDeck from "./deck/StarterDeck";
 import FactionRecruit from "./faction/FactionRecruit";
-import { hpDisplay } from "./fonts";
+import { hpBody, hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
 import BattleSetup from "./menu/BattleSetup";
 import ConfirmDialog from "./menu/ConfirmDialog";
@@ -126,6 +126,7 @@ import FactionTree from "./tree/FactionTree";
 import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
+import { NEON_VAR } from "./faction/factionStyle";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import {
   catchUpHardpointSeason,
@@ -1334,7 +1335,7 @@ export default function Hardpoint() {
 
   return (
     <GameShell
-      className={`${hpDisplay.variable} ${HANGAR_BG}`}
+      className={`${hpDisplay.variable} ${hpBody.variable} ${NEON_VAR[activeFaction(save)]} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
       {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}

@@ -38,7 +38,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
               {SPARKS.map((offset) => (
                 <span
                   key={offset}
-                  className={`hp-spark absolute top-1/2 left-1/2 block size-2 rounded-full bg-[#ffc145] shadow-[0_0_8px_#f59e0b] ${offset}`}
+                  className={`hp-spark absolute top-1/2 left-1/2 block size-2 rounded-full bg-[#ffd400] shadow-[0_0_8px_#ffd400] ${offset}`}
                 />
               ))}
             </span>
@@ -48,7 +48,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-xl bg-[#7dd3fc]/25 ring-2 ring-[#7dd3fc]"
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[4px] bg-[#dfe6f2]/25 ring-2 ring-[#dfe6f2]"
             />
           );
         }
@@ -59,7 +59,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
               key={f.id}
               className="pointer-events-none absolute inset-0 z-10 overflow-visible"
             >
-              <span className="hp-shell absolute top-0 left-1/2 block h-7 w-1.5 -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent to-[#ffc145]" />
+              <span className="hp-shell absolute top-0 left-1/2 block h-7 w-1.5 -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent to-[#ffd400]" />
               <span className="hp-burst absolute top-1/2 left-1/2 block size-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff7d6_0%,#f59e0b_45%,transparent_70%)]" />
             </span>
           );
@@ -68,7 +68,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-emp pointer-events-none absolute inset-0 z-10 rounded-xl ring-4 ring-[#7dd3fc] bg-[#7dd3fc]/20"
+              className="hp-emp pointer-events-none absolute inset-0 z-10 rounded-[4px] ring-1 ring-[#dfe6f2] bg-[#dfe6f2]/20"
             />
           );
         }
@@ -76,7 +76,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-xl bg-[#ffc145]/25 ring-2 ring-[#ffc145]"
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[4px] bg-[#ffd400]/25 ring-2 ring-[#ffd400]"
             />
           );
         }
@@ -84,7 +84,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className={`${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-3xl font-bold text-[#86efac] [-webkit-text-stroke:1.5px_#052e16]`}
+              className={`${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-3xl font-bold text-[#1dffb0] [-webkit-text-stroke:1.5px_#052e16]`}
             >
               +{f.amount}
             </span>
@@ -94,7 +94,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className={`${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-3xl font-bold text-[#ef4444] [-webkit-text-stroke:1.5px_#1a0505]`}
+              className={`${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-3xl font-bold text-[#ff1f5a] [-webkit-text-stroke:1.5px_#1a0505]`}
             >
               -{f.amount}
             </span>

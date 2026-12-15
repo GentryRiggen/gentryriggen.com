@@ -26,15 +26,15 @@ export default function VersionHistory() {
           <Link
             href="/hardpoint"
             aria-label="Back to Hardpoint"
-            className="grid size-14 shrink-0 place-items-center rounded-2xl border-2 border-[#d97706] bg-[#1a232d] text-2xl text-[#ffc145] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+            className="grid size-14 shrink-0 place-items-center rounded-[4px] border border-[#ffd400] bg-[#08090c] text-2xl text-[#ffd400] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]"
           >
             <span aria-hidden="true">←</span>
           </Link>
           <div className="min-w-0">
-            <h1 className={`${DISPLAY} text-3xl font-black text-[#ffc145]`}>
+            <h1 className={`${DISPLAY} text-3xl font-black text-[#ffd400]`}>
               What&apos;s new
             </h1>
-            <p className="text-sm font-semibold text-[#7dd3fc]">
+            <p className="text-sm font-semibold text-[#dfe6f2]">
               You&apos;re on v{HARDPOINT_VERSION}
             </p>
           </div>
@@ -44,7 +44,7 @@ export default function VersionHistory() {
             <article
               key={release.version}
               aria-labelledby={`release-${release.version}`}
-              className="rounded-2xl border-2 border-[#d97706] bg-[#e6edf0] p-5 text-[#1a2028] shadow-[0_10px_30px_rgba(0,0,0,.4)]"
+              className="rounded-[4px] border border-[#ffd400] bg-[#eef2f7] p-5 text-[#08090c] shadow-[0_10px_30px_rgba(0,0,0,.4)]"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <h2
@@ -55,12 +55,12 @@ export default function VersionHistory() {
                 </h2>
                 <time
                   dateTime={release.date}
-                  className="text-sm font-semibold text-[#7c4204]"
+                  className="text-sm font-semibold text-[#5c4d00]"
                 >
                   {dateFormat.format(new Date(`${release.date}T00:00:00Z`))}
                 </time>
               </div>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-base marker:text-[#d97706]">
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-base marker:text-[#ffd400]">
                 {release.highlights.map((h) => (
                   <li key={h}>{h}</li>
                 ))}

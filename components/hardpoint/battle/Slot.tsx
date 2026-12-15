@@ -96,7 +96,7 @@ export default function Slot({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 touch-manipulation rounded-xl transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 touch-manipulation rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
         isDimmed ? "opacity-35" : ""
       } ${isSelected ? "z-10 -translate-y-1 scale-[1.04]" : ""} ${
         isTarget
@@ -111,28 +111,22 @@ export default function Slot({
       } ${isHit ? "hp-shake" : ""} ${isFiring ? "z-10 motion-safe:scale-[1.06]" : ""}`}
     >
       {!mech && isMoveTarget ? (
-        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#7dd3fc] bg-[#0b2130]/60 text-[#7dd3fc]">
+        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-[4px] border border-dashed border-[#dfe6f2] bg-[#0b2130]/60 text-[#dfe6f2]">
           <BootIcon className="size-5" />
-          <span
-            className={`${DISPLAY} text-xs font-bold tracking-wide uppercase`}
-          >
-            Move
-          </span>
+          <span className={`${DISPLAY} text-xs font-bold`}>Move</span>
         </span>
       ) : !mech ? (
         <span
-          className={`flex h-full w-full items-center justify-center rounded-xl border-2 border-dashed ${
+          className={`flex h-full w-full items-center justify-center rounded-[4px] border border-dashed ${
             isTarget
-              ? "border-[#7dd3fc] bg-[#7dd3fc]/15"
+              ? "border-[#dfe6f2] bg-[#dfe6f2]/15"
               : isEnemy
-                ? "border-[#7f1d1d]/50 bg-[#1a0f12]/40"
-                : "border-[#7c4204]/60 bg-[#1a1408]/30"
+                ? "border-[#5c0b20]/50 bg-[#1a0f12]/40"
+                : "border-[#5c4d00]/60 bg-[#08090c]/30"
           }`}
         >
           {isTarget && (
-            <span
-              className={`${DISPLAY} text-xs font-bold tracking-wide text-[#7dd3fc] uppercase`}
-            >
+            <span className={`${DISPLAY} text-xs font-bold text-[#dfe6f2]`}>
               {targetLabel ?? "Deploy"}
             </span>
           )}

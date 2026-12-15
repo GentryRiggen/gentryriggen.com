@@ -18,7 +18,7 @@ export default function ScrapIcon({ className = "size-5" }: ScrapIconProps) {
       />
       <path
         d="M10 1.5 17.4 5.75 10 10 2.6 5.75z"
-        className="fill-[#f2cf7a]"
+        className="fill-[#ffd400]"
         opacity={0.55}
       />
       <circle

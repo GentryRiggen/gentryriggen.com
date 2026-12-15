@@ -22,7 +22,7 @@ export default function SharpnessPips({
           key={i}
           className={`block w-1.5 -skew-x-12 rounded-[1px] ${
             ["h-2", "h-2.5", "h-3", "h-3.5", "h-4"][i]
-          } ${i < pips ? "bg-[#f87171]" : "bg-[#334155]"}`}
+          } ${i < pips ? "bg-[#ff5c86]" : "bg-[#262b33]"}`}
         />
       ))}
     </span>

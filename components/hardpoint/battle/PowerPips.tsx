@@ -23,12 +23,12 @@ export default function PowerPips({
     <div
       data-testid={testId}
       aria-label={`Power ${power} of ${maxPower}`}
-      className={`flex shrink-0 flex-col items-center justify-center rounded-xl border border-[#7c4204]/60 bg-[#1a232d]/70 ${
+      className={`flex shrink-0 flex-col items-center justify-center rounded-[4px] border border-[#5c4d00]/60 bg-[#08090c]/70 ${
         isBig ? "gap-1.5 px-3.5" : "gap-1 px-2"
       }`}
     >
       <span
-        className={`${DISPLAY} leading-none font-bold text-[#ffc145] ${isBig ? "text-lg" : "text-sm"}`}
+        className={`${DISPLAY} leading-none font-bold text-[#ffd400] ${isBig ? "text-lg" : "text-sm"}`}
       >
         ⚡{power}/{maxPower}
       </span>
@@ -41,10 +41,10 @@ export default function PowerPips({
             key={i}
             className={`rounded-sm ${isBig ? "size-4" : "size-3"} ${
               pip === "lit"
-                ? "bg-[#ffc145] shadow-[0_0_6px_#f59e0b]"
+                ? "bg-[#ffd400] shadow-[0_0_6px_#ffd400]"
                 : pip === "spent"
-                  ? "border border-[#d97706]/70"
-                  : "bg-[#0b0f14]"
+                  ? "border border-[#ffd400]/70"
+                  : "bg-[#000000]"
             }`}
           />
         ))}

@@ -44,9 +44,7 @@ export default function Graduation({
       className={`relative flex h-full w-full flex-col items-center justify-center gap-5 overflow-hidden px-6 text-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit label="Close" testId="hp-graduated-close" onClick={onDone} />
-      <p
-        className={`${DISPLAY} text-sm font-bold tracking-[0.2em] text-[#e6edf0]/60 uppercase`}
-      >
+      <p className={`${DISPLAY} text-sm font-bold text-[#eef2f7]/60`}>
         Proving Grounds
       </p>
       <FactionBadge faction={faction} isFull />
@@ -62,17 +60,17 @@ export default function Graduation({
         />
       </div>
       <h1
-        className={`${DISPLAY} hp-stamp -rotate-3 rounded-xl border-4 border-[#ffc145] px-4 py-1 text-4xl leading-none font-black tracking-wider text-[#ffc145] uppercase shadow-[0_0_40px_rgba(255,193,69,.35)]`}
+        className={`${DISPLAY} hp-stamp -rotate-3 rounded-[4px] border-4 border-[#ffd400] px-4 py-1 text-4xl leading-none font-black text-[#ffd400] shadow-[0_0_40px_rgba(255,193,69,.35)]`}
       >
         Graduated
       </h1>
-      <p className="text-base font-semibold text-[#e6edf0]/85">
+      <p className="text-base font-semibold text-[#eef2f7]/85">
         {rankName(RANK.recruit)} of the {FACTIONS[faction].name}
       </p>
       {scrap > 0 && (
         <p
           data-testid="hp-graduated-scrap"
-          className={`${DISPLAY} -mt-3 text-sm font-bold text-[#ffc145]`}
+          className={`${DISPLAY} -mt-3 text-sm font-bold text-[#ffd400]`}
         >
           +{scrap} Scrap: your first, for the {FACTIONS[faction].short} tree
         </p>

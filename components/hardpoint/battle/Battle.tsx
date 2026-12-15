@@ -290,14 +290,14 @@ function slideFrom(a: Point | null, b: Point | null): SlideFrom | null {
 /** Line colours: yours amber, theirs red; return shots thinner. */
 const LINE_TONE = {
   player: {
-    glow: "stroke-[#ffc145]/50",
+    glow: "stroke-[#ffd400]/50",
     core: "stroke-[#fff7d6]",
-    end: "fill-[#ffc145]/60",
+    end: "fill-[#ffd400]/60",
   },
   enemy: {
-    glow: "stroke-[#ef4444]/50",
+    glow: "stroke-[#ff1f5a]/50",
     core: "stroke-[#fecaca]",
-    end: "fill-[#ef4444]/60",
+    end: "fill-[#ff1f5a]/60",
   },
 } as const;
 
@@ -317,7 +317,7 @@ function AttackLine({ line: l }: AttackLineProps) {
       x={midX}
       y={midY - 8}
       textAnchor="middle"
-      className={`hp-label ${DISPLAY} fill-[#e0f2fe] stroke-[#0b0f14] text-[11px] font-bold tracking-wide uppercase [paint-order:stroke] [stroke-width:4px]`}
+      className={`hp-label ${DISPLAY} fill-[#e0f2fe] stroke-[#000000] text-[11px] font-bold [paint-order:stroke] [stroke-width:4px]`}
     >
       {l.label}
     </text>
@@ -332,13 +332,13 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={2}
           strokeLinecap="round"
-          className="hp-tracer stroke-[#7dd3fc]"
+          className="hp-tracer stroke-[#dfe6f2]"
         />
         <circle
           cx={l.x2}
           cy={l.y2}
           r={6}
-          className="hp-label fill-[#7dd3fc]/70"
+          className="hp-label fill-[#dfe6f2]/70"
         />
         {label}
       </g>
@@ -354,7 +354,7 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={16}
           strokeLinecap="round"
-          className="hp-scan stroke-[#7dd3fc]/25"
+          className="hp-scan stroke-[#dfe6f2]/25"
         />
         <line
           x1={l.x1}
@@ -363,7 +363,7 @@ function AttackLine({ line: l }: AttackLineProps) {
           y2={l.y2}
           strokeWidth={2}
           strokeLinecap="round"
-          className="hp-tracer stroke-[#7dd3fc]"
+          className="hp-tracer stroke-[#dfe6f2]"
         />
         {label}
       </g>
@@ -1154,7 +1154,7 @@ export default function Battle({
                 data-testid={
                   isOn ? `hp-lane-target-${side}-${lane}` : undefined
                 }
-                className={`min-w-0 flex-1 rounded-xl ${isOn ? "hp-target" : ""}`}
+                className={`min-w-0 flex-1 rounded-[4px] ${isOn ? "hp-target" : ""}`}
               />
             ))}
           </div>
@@ -1186,7 +1186,7 @@ export default function Battle({
 
   const enemyCounts = (
     <div
-      className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-xl border border-[#7f1d1d]/60 bg-[#1a232d]/70 text-right leading-snug font-semibold text-[#e6edf0]/80 ${
+      className={`${DISPLAY} flex shrink-0 flex-col justify-center rounded-[4px] border border-[#5c0b20]/60 bg-[#08090c]/70 text-right leading-snug font-semibold text-[#eef2f7]/80 ${
         isRoomy ? "px-4 text-sm" : "px-1.5 text-[11px] sm:px-2.5 sm:text-xs"
       }`}
     >
@@ -1204,7 +1204,7 @@ export default function Battle({
         event.stopPropagation();
         onHelp();
       }}
-      className={`${DISPLAY} flex shrink-0 touch-manipulation items-center justify-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#1a232d]/70 font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`${DISPLAY} flex shrink-0 touch-manipulation items-center justify-center rounded-[4px] border border-[#dfe6f2]/60 bg-[#08090c]/70 font-bold text-[#dfe6f2] transition-colors active:bg-[#dfe6f2]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
         isRoomy ? "min-h-14 w-16 text-2xl" : "min-h-11 w-11 text-xl"
       }`}
     >
@@ -1304,7 +1304,7 @@ export default function Battle({
             aria-hidden="true"
             data-testid="hp-own-leader"
             data-leader={ownLeader.id}
-            className={`relative shrink-0 overflow-hidden rounded-lg ${isRoomy ? "h-14 w-11" : "h-12 w-9"} ${PORTRAIT_TILE[ownLeader.id]}`}
+            className={`relative shrink-0 overflow-hidden rounded-[4px] ${isRoomy ? "h-14 w-11" : "h-12 w-9"} ${PORTRAIT_TILE[ownLeader.id]}`}
           >
             {/* Wider than its tile and sunk below it, so the head
                 fills the tile and the bob never shows a gap. */}
@@ -1344,7 +1344,7 @@ export default function Battle({
       }}
       className={`${AMBER_BUTTON} ${DISPLAY} shrink-0 leading-tight font-bold disabled:opacity-40 ${
         isWide
-          ? "min-h-[4.5rem] flex-1 px-4 text-2xl tracking-wide"
+          ? "min-h-[4.5rem] flex-1 px-4 text-2xl"
           : isRoomy
             ? "min-h-[4.5rem] w-40 px-3 text-xl"
             : "min-h-16 w-24 px-2 text-base sm:w-28"
@@ -1364,11 +1364,11 @@ export default function Battle({
    * reads in a framed panel at the top of the column.
    */
   const info = isWide ? (
-    <div className="relative z-20 flex min-h-[5.5rem] shrink-0 items-center rounded-xl border-2 border-[#334155] bg-[#10161d]/85 px-4 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,.35)]">
+    <div className="relative z-20 flex min-h-[5.5rem] shrink-0 items-center rounded-[4px] border border-[#262b33] bg-[#08090c]/85 px-4 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,.35)]">
       <p
         data-testid="hp-info"
         aria-live="polite"
-        className="line-clamp-3 w-full text-base leading-6 text-pretty text-[#e6edf0]/90"
+        className="line-clamp-3 w-full text-base leading-6 text-pretty text-[#eef2f7]/90"
       >
         {infoText}
       </p>
@@ -1377,7 +1377,7 @@ export default function Battle({
     <p
       data-testid="hp-info"
       aria-live="polite"
-      className={`relative z-20 line-clamp-2 shrink-0 px-1 text-center text-pretty text-[#e6edf0]/90 ${
+      className={`relative z-20 line-clamp-2 shrink-0 px-1 text-center text-pretty text-[#eef2f7]/90 ${
         isRoomy ? "h-12 text-base leading-6" : "h-10 text-[13px] leading-5"
       }`}
     >
@@ -1403,12 +1403,12 @@ export default function Battle({
       className="pointer-events-none absolute inset-x-0 top-[38%] z-40 flex justify-center"
     >
       <span
-        className={`hp-banner ${DISPLAY} rounded-xl border-2 px-5 py-2 text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,.6)] ${
+        className={`hp-banner ${DISPLAY} rounded-[4px] border px-5 py-2 text-2xl font-bold shadow-[0_10px_30px_rgba(0,0,0,.6)] ${
           banner.tone === "player"
-            ? "border-[#ffc145] bg-[#1a1408]/90 text-[#ffc145]"
+            ? "border-[#ffd400] bg-[#08090c]/90 text-[#ffd400]"
             : banner.tone === "enemy"
-              ? "border-[#ef4444] bg-[#1a0808]/90 text-[#fca5a5]"
-              : "border-[#7dd3fc] bg-[#0b141a]/90 text-[#7dd3fc]"
+              ? "border-[#ff1f5a] bg-[#1a0808]/90 text-[#ff5c86]"
+              : "border-[#dfe6f2] bg-[#0b141a]/90 text-[#dfe6f2]"
         }`}
       >
         {banner.text}

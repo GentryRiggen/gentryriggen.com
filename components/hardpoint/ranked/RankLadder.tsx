@@ -41,8 +41,8 @@ const TIER_STYLE: Readonly<
 > = {
   enlisted: {
     label: "text-[#b6c2cc]",
-    line: "bg-[#94a3b8]/50",
-    frame: "border-[#94a3b8]/20 bg-[#94a3b8]/[0.04]",
+    line: "bg-[#98a2b0]/50",
+    frame: "border-[#98a2b0]/20 bg-[#98a2b0]/[0.04]",
   },
   lance: {
     label: "text-[#e0a46a]",
@@ -50,9 +50,9 @@ const TIER_STYLE: Readonly<
     frame: "border-[#d08a4e]/25 bg-[#d08a4e]/[0.05]",
   },
   field: {
-    label: "text-[#ffc145]",
-    line: "bg-[#ffc145]/55",
-    frame: "border-[#ffc145]/25 bg-[#ffc145]/[0.05]",
+    label: "text-[#ffd400]",
+    line: "bg-[#ffd400]/55",
+    frame: "border-[#ffd400]/25 bg-[#ffd400]/[0.05]",
   },
   high: {
     label: "text-[#ff9a5a]",
@@ -93,22 +93,22 @@ export default function RankLadder({
       aria-modal="true"
       aria-labelledby="hp-ladder-title"
       data-testid="hp-ladder"
-      className={`fixed inset-0 z-50 flex justify-center bg-[#0b0f14] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex justify-center bg-[#000000] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div className="flex h-full w-full max-w-md flex-col md:max-w-xl">
         {/* The way out stays put while the ladder scrolls under it. */}
-        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#334155]/70 pb-3">
+        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#262b33]/70 pb-3">
           <button
             type="button"
             data-testid="hp-ladder-back"
             onClick={onClose}
-            className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 px-3 text-base font-bold text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+            className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center rounded-[4px] border border-[#dfe6f2]/60 px-3 text-base font-bold text-[#dfe6f2] transition-colors active:bg-[#dfe6f2]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`}
           >
             ‹ Back
           </button>
           <h2
             id="hp-ladder-title"
-            className={`${DISPLAY} text-2xl font-black tracking-wide text-[#ffc145]`}
+            className={`${DISPLAY} text-2xl font-black text-[#ffd400]`}
           >
             The ranks
           </h2>
@@ -134,7 +134,7 @@ export default function RankLadder({
               </TierBand>
             ))}
           </ol>
-          <p className="mt-7 text-sm leading-relaxed text-[#e6edf0]/70">
+          <p className="mt-7 text-sm leading-relaxed text-[#eef2f7]/70">
             Each faction climbs its own ladder. Win for a star; fill a rank and
             win again to be promoted. A loss costs a star. Floor ranks are safe:
             you never drop below one until the season ends. Three wins in a row
@@ -176,14 +176,14 @@ function TierBand({ tier, children }: { tier: RankTier; children: ReactNode }) {
         <span aria-hidden="true" className={`h-px flex-1 ${style.line}`} />
         <h3
           id={`hp-ladder-tier-${tier.id}-name`}
-          className={`${DISPLAY} text-xs font-bold tracking-[0.3em] uppercase ${style.label}`}
+          className={`${DISPLAY} text-xs font-bold ${style.label}`}
         >
           {tier.name}
         </h3>
         <span aria-hidden="true" className={`h-px flex-1 ${style.line}`} />
       </div>
       <ol
-        className={`flex flex-col gap-2.5 rounded-2xl border p-2 ${style.frame}`}
+        className={`flex flex-col gap-2.5 rounded-[4px] border p-2 ${style.frame}`}
       >
         {children}
       </ol>
@@ -215,12 +215,12 @@ function Rung({
       data-testid={`hp-ladder-rank-${rank}`}
       data-state={state}
       aria-current={isYou ? "step" : undefined}
-      className={`flex items-center gap-3 rounded-xl border-2 px-3 py-3 ${
+      className={`flex items-center gap-3 rounded-[4px] border px-3 py-3 ${
         isYou
-          ? "border-[#ffc145] bg-[#2a2210] shadow-[0_0_0_1px_rgba(255,193,69,.25),0_8px_24px_rgba(0,0,0,.45)]"
+          ? "border-[#ffd400] bg-[#2a2210] shadow-[0_0_0_1px_rgba(255,193,69,.25),0_8px_24px_rgba(0,0,0,.45)]"
           : isAhead
-            ? "border-[#334155]/50 bg-[#0f151c]/80"
-            : "border-[#334155] bg-[#1a232d]/90"
+            ? "border-[#262b33]/50 bg-[#0f151c]/80"
+            : "border-[#262b33] bg-[#08090c]/90"
       }`}
     >
       <RankBadge
@@ -234,18 +234,16 @@ function Rung({
           <span
             className={`${DISPLAY} text-lg leading-tight font-bold md:text-xl ${
               isYou
-                ? "text-[#ffc145]"
+                ? "text-[#ffd400]"
                 : isAhead
-                  ? "text-[#e6edf0]/60"
-                  : "text-[#e6edf0]"
+                  ? "text-[#eef2f7]/60"
+                  : "text-[#eef2f7]"
             }`}
           >
             {def.name}
           </span>
           {isYou && (
-            <span
-              className={`${DISPLAY} text-xs font-bold tracking-wide text-[#ffc145]`}
-            >
+            <span className={`${DISPLAY} text-xs font-bold text-[#ffd400]`}>
               YOU
             </span>
           )}
@@ -255,7 +253,7 @@ function Rung({
         )}
         <span
           className={`flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs ${
-            isAhead ? "text-[#e6edf0]/45" : "text-[#e6edf0]/65"
+            isAhead ? "text-[#eef2f7]/45" : "text-[#eef2f7]/65"
           }`}
         >
           <span>
@@ -274,7 +272,7 @@ function Rung({
           <span
             data-testid={`hp-ladder-floor-${rank}`}
             title="Floor rank: once reached, you can't drop below it"
-            className={`${DISPLAY} flex items-center gap-1 rounded-md border border-[#7dd3fc]/40 px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-wide text-[#7dd3fc]/85 uppercase`}
+            className={`${DISPLAY} flex items-center gap-1 rounded-[4px] border border-[#dfe6f2]/40 px-1.5 py-0.5 text-[10px] leading-none font-bold text-[#dfe6f2]/85`}
           >
             <FloorGlyph />
             Floor
@@ -292,7 +290,7 @@ function LockGlyph() {
       viewBox="0 0 16 16"
       role="img"
       aria-label="Not reached yet"
-      className="size-4 text-[#e6edf0]/40"
+      className="size-4 text-[#eef2f7]/40"
     >
       <path
         d="M5 7V5a3 3 0 0 1 6 0v2"

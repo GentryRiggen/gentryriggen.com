@@ -78,13 +78,13 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
       aria-modal="true"
       aria-label="How to play"
       data-testid="hp-howto"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/85 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/85 backdrop-blur-[2px] ${SAFE_INSETS}`}
     >
       <div className="flex h-full max-h-[860px] w-full max-w-md flex-col p-2 sm:p-4 hp-big:max-h-[1240px] hp-big:max-w-3xl hp-big:p-8 hp-wide:max-h-[960px] hp-wide:max-w-6xl">
-        <div className="hp-rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border-2 border-[#d97706] bg-[#1a232d] shadow-[0_24px_60px_rgba(0,0,0,.6)]">
+        <div className="hp-rise flex min-h-0 flex-1 flex-col overflow-hidden rounded-[4px] border border-[#ffd400] bg-[#08090c] shadow-[0_24px_60px_rgba(0,0,0,.6)]">
           <div className="flex items-center gap-2 pt-2 pr-2 pl-5 hp-big:pt-3 hp-big:pr-3 hp-big:pl-8">
             <p
-              className={`${DISPLAY} flex-1 text-xs font-bold tracking-widest text-[#7dd3fc] uppercase hp-big:text-sm`}
+              className={`${DISPLAY} flex-1 text-xs font-bold text-[#dfe6f2] hp-big:text-sm`}
             >
               How to play · {index + 1} of {panels.length}
             </p>
@@ -93,7 +93,7 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
                 type="button"
                 data-testid="hp-give-up"
                 onClick={onGiveUp}
-                className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-xl border border-[#b91c1c]/60 px-3 text-sm font-bold text-[#fca5a5] hp-big:min-h-12 hp-big:px-4 hp-big:text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:bg-[#b91c1c]/15`}
+                className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-[4px] border border-[#b3123d]/60 px-3 text-sm font-bold text-[#ff5c86] hp-big:min-h-12 hp-big:px-4 hp-big:text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] active:bg-[#b3123d]/15`}
               >
                 <FlagGlyph />
                 Give up
@@ -104,7 +104,7 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
               data-testid="hp-howto-close"
               aria-label="Close how to play"
               onClick={onClose}
-              className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-2xl leading-none hp-big:size-12 hp-big:text-3xl text-[#e6edf0]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] active:bg-[#e6edf0]/10"
+              className="flex size-11 touch-manipulation items-center justify-center rounded-[4px] text-2xl leading-none hp-big:size-12 hp-big:text-3xl text-[#eef2f7]/80 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] active:bg-[#eef2f7]/10"
             >
               ×
             </button>
@@ -128,7 +128,7 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
               }`}
             >
               <h2
-                className={`${DISPLAY} text-[28px] leading-tight font-black text-[#ffc145] hp-big:text-5xl hp-wide:col-start-2`}
+                className={`${DISPLAY} text-[28px] leading-tight font-black text-[#ffd400] hp-big:text-5xl hp-wide:col-start-2`}
               >
                 {panel.title}
               </h2>
@@ -145,24 +145,24 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
                 {panel.points.map((point, i) => (
                   <li
                     key={i}
-                    className="flex gap-2.5 text-[17px] leading-snug text-[#e6edf0] hp-big:gap-3 hp-big:text-[22px] hp-wide:text-xl"
+                    className="flex gap-2.5 text-[17px] leading-snug text-[#eef2f7] hp-big:gap-3 hp-big:text-[22px] hp-wide:text-xl"
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-2 size-2 shrink-0 rotate-45 bg-[#ffc145] hp-big:mt-3 hp-big:size-2.5"
+                      className="mt-2 size-2 shrink-0 rotate-45 bg-[#ffd400] hp-big:mt-3 hp-big:size-2.5"
                     />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
               {panel.tip && (
-                <p className="rounded-xl border border-[#7dd3fc]/40 bg-[#0b2130] px-3 py-2 text-base leading-snug font-semibold text-[#7dd3fc] hp-big:px-5 hp-big:py-3 hp-big:text-xl hp-wide:col-start-2">
+                <p className="rounded-[4px] border border-[#dfe6f2]/40 bg-[#0b2130] px-3 py-2 text-base leading-snug font-semibold text-[#dfe6f2] hp-big:px-5 hp-big:py-3 hp-big:text-xl hp-wide:col-start-2">
                   {panel.tip}
                 </p>
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 border-t border-[#334155] p-3 hp-big:gap-4 hp-big:px-6 hp-big:py-4">
+          <div className="flex items-center gap-2 border-t border-[#262b33] p-3 hp-big:gap-4 hp-big:px-6 hp-big:py-4">
             <button
               type="button"
               data-testid="hp-howto-back"
@@ -181,13 +181,13 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
                   aria-label={`${p.title}, page ${i + 1}`}
                   aria-current={i === index ? "step" : undefined}
                   onClick={() => goTo(i)}
-                  className="flex size-6 touch-manipulation items-center justify-center rounded-full hp-big:size-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7dd3fc]"
+                  className="flex size-6 touch-manipulation items-center justify-center rounded-full hp-big:size-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dfe6f2]"
                 >
                   <span
                     className={`block rounded-full transition-all ${
                       i === index
-                        ? "size-2.5 bg-[#ffc145] hp-big:size-3.5"
-                        : "size-2 bg-[#e6edf0]/30 hp-big:size-3"
+                        ? "size-2.5 bg-[#ffd400] hp-big:size-3.5"
+                        : "size-2 bg-[#eef2f7]/30 hp-big:size-3"
                     }`}
                   />
                 </button>

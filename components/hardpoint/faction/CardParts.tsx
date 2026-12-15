@@ -78,7 +78,7 @@ interface CostGemProps {
 export function CostGem({ cost, faction, size }: CostGemProps) {
   return (
     <span
-      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[5px] border leading-tight font-bold text-[#ffc145] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] ${factionCard(faction).plate} ${GEM_TEXT[size]}`}
+      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[5px] border leading-tight font-bold text-[#ffd400] shadow-[inset_0_1px_0_rgba(255,255,255,.08)] ${factionCard(faction).plate} ${GEM_TEXT[size]}`}
     >
       <BoltIcon className={`shrink-0 ${GEM_ICON[size]}`} />
       {cost}
@@ -120,7 +120,7 @@ export function StatPlate({ kind, value, max, faction, size }: StatPlateProps) {
         isAtk
           ? "text-[#fbbf5a]"
           : isDamaged
-            ? "text-[#f87171]"
+            ? "text-[#ff5c86]"
             : "text-[#f1f5f9]"
       }`}
     >
@@ -166,7 +166,7 @@ export function FactionCrest({
         <>
           <path
             d="M5 9V2h5v3h4V2h4v3h4V2h4v3h4V2h5v7 13c0 10-7 16-15 20C12 38 5 32 5 22z"
-            className={c("fill-[#c9a24a]")}
+            className={c("fill-[#ffd400]")}
           />
           <path
             d="M8 11h24v11c0 8-5.4 13-12 16.4C13.4 35 8 30 8 22z"
@@ -175,9 +175,9 @@ export function FactionCrest({
           />
           <path
             d="M11 28l9-8 9 8v4l-9-8-9 8z"
-            className={c("fill-[#e8c872]")}
+            className={c("fill-[#ffd400]")}
           />
-          <circle cx={20} cy={15.5} r={2} className={c("fill-[#e8c872]")} />
+          <circle cx={20} cy={15.5} r={2} className={c("fill-[#ffd400]")} />
         </>
       )}
       {faction === "rattlers" && (
@@ -188,7 +188,7 @@ export function FactionCrest({
             r={17}
             strokeWidth={4}
             strokeDasharray="5 3.9"
-            className={`fill-none ${s("stroke-[#ea580c]")}`}
+            className={`fill-none ${s("stroke-[#ff4a0a]")}`}
           />
           <circle
             cx={20}
@@ -199,7 +199,7 @@ export function FactionCrest({
           />
           <path
             d="M23.5 6 11 25h7.5L15.5 38 29 18.5h-7.5z"
-            className={c("fill-[#f97316]")}
+            className={c("fill-[#ff4a0a]")}
           />
           <path
             d="M23.5 6 11 25h7.5"
@@ -220,7 +220,7 @@ export function FactionCrest({
             d="M11 22h18"
             strokeWidth={1.6}
             strokeLinecap="round"
-            className={s("stroke-[#2dd4bf]")}
+            className={s("stroke-[#1dffb0]")}
           />
         </>
       )}
@@ -230,22 +230,22 @@ export function FactionCrest({
             d="M20 2 37 8v15c0 10-7.5 16.5-17 20C10.5 39.5 3 33 3 23V8z"
             strokeWidth={2.2}
             strokeLinejoin="round"
-            className={`${c("fill-[#1e3a5f]")} ${s("stroke-[#e2e8f0]")}`}
+            className={`${c("fill-[#1e3a5f]")} ${s("stroke-[#eef2f7]")}`}
             fillOpacity={isMono ? 0.25 : 1}
           />
-          <path d="M9 15.5Q10.5 29 26.5 27z" className={c("fill-[#e2e8f0]")} />
+          <path d="M9 15.5Q10.5 29 26.5 27z" className={c("fill-[#eef2f7]")} />
           <path
             d="M17 23.5 24.5 16"
             strokeWidth={1.6}
             strokeLinecap="round"
-            className={s("stroke-[#3b82f6]")}
+            className={s("stroke-[#2f7bff]")}
           />
           <rect
             x={15.5}
             y={27.5}
             width={3}
             height={7.5}
-            className={c("fill-[#e2e8f0]")}
+            className={c("fill-[#eef2f7]")}
           />
           <rect
             x={11.5}
@@ -253,22 +253,22 @@ export function FactionCrest({
             width={11}
             height={2.4}
             rx={0.6}
-            className={c("fill-[#e2e8f0]")}
+            className={c("fill-[#eef2f7]")}
           />
           <path
             d="M27.5 12.5a6 6 0 0 1 3 5.5M29.5 7.5a11 11 0 0 1 5 9"
             strokeWidth={1.7}
             strokeLinecap="round"
-            className={`fill-none ${s("stroke-[#3b82f6]")}`}
+            className={`fill-none ${s("stroke-[#2f7bff]")}`}
           />
-          <circle cx={25} cy={15.5} r={2.4} className={c("fill-[#f59e0b]")} />
+          <circle cx={25} cy={15.5} r={2.4} className={c("fill-[#ffd400]")} />
         </>
       )}
       {faction === "neutral" && (
         <>
           <path
             d="M20 4l16 9.5v19L20 42 4 32.5v-19z"
-            className={c("fill-[#64748b]")}
+            className={c("fill-[#6b7480]")}
           />
           <circle
             cx={20}
@@ -322,15 +322,15 @@ function Corner({ faction, className }: CornerProps) {
           <path
             d="M1 9V1h8"
             strokeWidth={1.4}
-            className="fill-none stroke-[#c9a24a]"
+            className="fill-none stroke-[#ffd400]"
           />
-          <circle cx={3.6} cy={3.6} r={1.1} className="fill-[#e8c872]" />
+          <circle cx={3.6} cy={3.6} r={1.1} className="fill-[#ffd400]" />
         </>
       )}
       {faction === "rattlers" && (
         <>
           <path d="M0 0h8L0 8z" className="fill-[#2a1d17]" />
-          <path d="M8 0 0 8" strokeWidth={0.9} className="stroke-[#ea580c]" />
+          <path d="M8 0 0 8" strokeWidth={0.9} className="stroke-[#ff4a0a]" />
           <circle cx={2.4} cy={2.4} r={1.2} className="fill-[#c9ced3]" />
         </>
       )}
@@ -338,7 +338,7 @@ function Corner({ faction, className }: CornerProps) {
         <path
           d="M1 6V1h5"
           strokeWidth={1}
-          className="fill-none stroke-[#93c5fd]/80"
+          className="fill-none stroke-[#6ea2ff]/80"
         />
       )}
     </svg>
@@ -346,9 +346,9 @@ function Corner({ faction, className }: CornerProps) {
 }
 
 const RIBBON_SIZE: Record<PartSize, string> = {
-  hand: "h-[9px] text-[6.5px] tracking-[0.28em]",
-  board: "h-[10px] text-[7px] tracking-[0.3em] sm:h-3 sm:text-[9px]",
-  large: "h-3.5 text-[9px] tracking-[0.32em] sm:h-4 sm:text-[10px]",
+  hand: "h-[9px] text-[6.5px]",
+  board: "h-[10px] text-[7px] sm:h-3 sm:text-[9px]",
+  large: "h-3.5 text-[9px] sm:h-4 sm:text-[10px]",
 };
 
 interface ArsenalRibbonProps {

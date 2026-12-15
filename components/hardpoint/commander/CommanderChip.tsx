@@ -27,8 +27,8 @@ export default function CommanderChip({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative shrink-0 ${isBig ? "min-h-[4.5rem] w-[4.5rem]" : "min-h-16 w-14"} touch-manipulation overflow-hidden rounded-xl border-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-        commander.isBoss ? "border-[#dc2626]" : "border-[#7f1d1d]"
+      className={`relative shrink-0 ${isBig ? "min-h-[4.5rem] w-[4.5rem]" : "min-h-16 w-14"} touch-manipulation overflow-hidden rounded-[4px] border focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
+        commander.isBoss ? "border-[#ff1f5a]" : "border-[#5c0b20]"
       } ${PORTRAIT_TILE[commander.id]}`}
     >
       <span

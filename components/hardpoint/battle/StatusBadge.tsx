@@ -21,10 +21,10 @@ export default function StatusBadge({
   return (
     <span
       data-testid={testId}
-      className={`pointer-events-none absolute top-[55%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border-2 px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
+      className={`pointer-events-none absolute top-[55%] left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-full border px-1.5 py-px whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,.6)] ${
         isJammed
-          ? "border-[#7dd3fc] bg-[#0b141a]/90 text-[#7dd3fc]"
-          : "border-[#ffc145] bg-[#1a1408]/90 text-[#ffc145]"
+          ? "border-[#dfe6f2] bg-[#0b141a]/90 text-[#dfe6f2]"
+          : "border-[#ffd400] bg-[#08090c]/90 text-[#ffd400]"
       }`}
     >
       <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3">
@@ -33,9 +33,7 @@ export default function StatusBadge({
           className="fill-current"
         />
       </svg>
-      <span
-        className={`${DISPLAY} text-[9px] leading-none font-bold tracking-wide uppercase`}
-      >
+      <span className={`${DISPLAY} text-[9px] leading-none font-bold`}>
         {isJammed ? "Jammed" : `+${amount ?? 0} atk`}
       </span>
     </span>

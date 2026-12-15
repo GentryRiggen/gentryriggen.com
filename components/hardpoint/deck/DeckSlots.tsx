@@ -31,7 +31,7 @@ interface DeckSlotsProps {
   onBack: () => void;
 }
 
-const CARD = `flex w-full touch-manipulation flex-col gap-2 overflow-hidden rounded-2xl border-2 bg-[#1a232d]/90 p-4 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`;
+const CARD = `flex w-full touch-manipulation flex-col gap-2 overflow-hidden rounded-[4px] border bg-[#08090c]/90 p-4 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`;
 
 /**
  * Your decks (0.15.0): each unlocked faction's starter (read-only, under a
@@ -84,31 +84,31 @@ export default function DeckSlots({
                     />
                     <span className="flex items-center justify-between gap-2">
                       <span
-                        className={`${DISPLAY} flex min-w-0 items-center gap-1.5 text-xl font-bold text-[#e6edf0]`}
+                        className={`${DISPLAY} flex min-w-0 items-center gap-1.5 text-xl font-bold text-[#eef2f7]`}
                       >
                         <LockIcon className={`size-4 ${tone.text}`} />
                         <span className="truncate">{preset.name}</span>
                       </span>
                       <span
-                        className={`${DISPLAY} shrink-0 text-sm font-bold text-[#86efac]`}
+                        className={`${DISPLAY} shrink-0 text-sm font-bold text-[#1dffb0]`}
                       >
                         ✓ Ready
                       </span>
                     </span>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <FactionBadge faction={f} isFull />
-                      <span className="text-sm text-[#e6edf0]/70">
+                      <span className="text-sm text-[#eef2f7]/70">
                         {rankName(ladder.rank)} · {preset.cards.length}/
                         {DECK_RULES.size} cards
                       </span>
                     </span>
-                    <span className="text-sm text-[#e6edf0]/70">
+                    <span className="text-sm text-[#eef2f7]/70">
                       {isOpen
                         ? "Starter: always as it is."
                         : `Locked. Buy the ${FACTIONS[f].short} Workshop (${WORKSHOP_COST} Scrap) in its faction tree to build your own.`}
                     </span>
                     <span
-                      className={`${DISPLAY} self-end text-sm font-bold text-[#7dd3fc]`}
+                      className={`${DISPLAY} self-end text-sm font-bold text-[#dfe6f2]`}
                     >
                       View ›
                     </span>
@@ -123,7 +123,7 @@ export default function DeckSlots({
           <h2 className={SECTION_TITLE}>Your own decks</h2>
           {hasAnyWorkshop ? (
             <>
-              <p className="text-sm text-[#e6edf0]/75">
+              <p className="text-sm text-[#eef2f7]/75">
                 {DECK_RULES.size} cards, at most {DECK_RULES.maxCopies} of each,
                 from one faction plus Neutral cards, with no more tier 2 and
                 tier 3 cards than the faction&apos;s Clearance allows.
@@ -148,14 +148,14 @@ export default function DeckSlots({
               type="button"
               data-testid="hp-workshop-locked"
               onClick={() => onOpenTree(first)}
-              className="flex touch-manipulation items-start gap-3 rounded-2xl border-2 border-dashed border-[#334155] bg-[#0b0f14]/60 p-4 text-left transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+              className="flex touch-manipulation items-start gap-3 rounded-[4px] border border-dashed border-[#262b33] bg-[#000000]/60 p-4 text-left transition-colors active:bg-[#08090c] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#475569] text-[#94a3b8]">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-[#3a414c] text-[#98a2b0]">
                 <LockIcon className="size-5" />
               </span>
-              <span className="flex-1 text-sm leading-snug text-[#e6edf0]/75">
+              <span className="flex-1 text-sm leading-snug text-[#eef2f7]/75">
                 <span
-                  className={`${DISPLAY} block text-base font-bold text-[#e6edf0]`}
+                  className={`${DISPLAY} block text-base font-bold text-[#eef2f7]`}
                 >
                   Buy the Workshop
                 </span>
@@ -163,7 +163,7 @@ export default function DeckSlots({
                 tree opens your own decks. Ranked battles pay Scrap.
               </span>
               <span
-                className={`${DISPLAY} self-center text-sm font-bold text-[#7dd3fc]`}
+                className={`${DISPLAY} self-center text-sm font-bold text-[#dfe6f2]`}
               >
                 Tree ›
               </span>
@@ -183,22 +183,22 @@ export default function DeckSlots({
                     data-testid={`hp-decks-tree-${f}`}
                     onClick={() => onOpenTree(f)}
                     aria-label={`${FACTIONS[f].name} faction tree: ${trees[f].scrap} Scrap`}
-                    className={`flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/70 px-3 py-2 text-left transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${tone.border}`}
+                    className={`flex min-h-14 w-full touch-manipulation items-center gap-3 rounded-[4px] border bg-[#08090c]/70 px-3 py-2 text-left transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${tone.border}`}
                   >
                     <FactionBadge faction={f} isFull />
-                    <span className="flex-1 text-xs text-[#e6edf0]/60">
+                    <span className="flex-1 text-xs text-[#eef2f7]/60">
                       {hasWorkshop(career, f)
                         ? `Workshop built · Clearance ${fieldedOf(career, trees, f)}`
                         : "No Workshop yet"}
                     </span>
                     <ScrapIcon className="size-5" />
                     <span
-                      className={`${DISPLAY} text-xl font-black text-[#f2cf7a] tabular-nums`}
+                      className={`${DISPLAY} text-xl font-black text-[#ffd400] tabular-nums`}
                     >
                       {trees[f].scrap}
                     </span>
                     <span
-                      className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}
+                      className={`${DISPLAY} text-lg font-bold text-[#dfe6f2]`}
                     >
                       ›
                     </span>
@@ -215,7 +215,7 @@ export default function DeckSlots({
             className="flex flex-col gap-2 pb-2"
           >
             <h2 className={SECTION_TITLE}>Still to join</h2>
-            <p className="flex flex-wrap items-center gap-1.5 text-sm text-[#e6edf0]/60">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm text-[#eef2f7]/60">
               {locked.map((f) => (
                 <FactionBadge
                   key={f}
@@ -225,7 +225,7 @@ export default function DeckSlots({
                 />
               ))}
             </p>
-            <p className="text-xs text-[#e6edf0]/55">
+            <p className="text-xs text-[#eef2f7]/55">
               Reach Sergeant, Captain and General with any faction and the
               others come to you, one at a time.
             </p>
@@ -280,17 +280,17 @@ function OwnDeck({
       />
       <span className="flex items-baseline justify-between gap-2">
         <span
-          className={`${DISPLAY} min-w-0 truncate text-xl font-bold text-[#e6edf0]`}
+          className={`${DISPLAY} min-w-0 truncate text-xl font-bold text-[#eef2f7]`}
         >
           {deck.name}
         </span>
         <span
           className={`${DISPLAY} shrink-0 text-sm font-bold ${
             !isOpen
-              ? "text-[#94a3b8]"
+              ? "text-[#98a2b0]"
               : isValid
-                ? "text-[#86efac]"
-                : "text-[#fca5a5]"
+                ? "text-[#1dffb0]"
+                : "text-[#ff5c86]"
           }`}
         >
           {!isOpen ? "Locked" : isValid ? "✓ Ready" : "Needs fixing"}
@@ -298,21 +298,21 @@ function OwnDeck({
       </span>
       <span className="flex flex-wrap items-center gap-1.5">
         <FactionBadge faction={deck.faction} isFull />
-        <span className="text-sm text-[#e6edf0]/70">
+        <span className="text-sm text-[#eef2f7]/70">
           {deck.cards.length}/{DECK_RULES.size} cards
           {played ? ` · ${recordLine(deck.record)}` : ""}
         </span>
       </span>
       {isOpen && !isValid && (
-        <span className="text-sm text-[#fca5a5]/90">{problems[0]}</span>
+        <span className="text-sm text-[#ff5c86]/90">{problems[0]}</span>
       )}
       {!isOpen && (
-        <span className="text-sm text-[#e6edf0]/70">
+        <span className="text-sm text-[#eef2f7]/70">
           Its faction can&apos;t be edited yet. Edit it to move it to one that
           can.
         </span>
       )}
-      <span className={`${DISPLAY} self-end text-sm font-bold text-[#7dd3fc]`}>
+      <span className={`${DISPLAY} self-end text-sm font-bold text-[#dfe6f2]`}>
         Edit ›
       </span>
     </button>

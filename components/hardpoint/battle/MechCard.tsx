@@ -117,7 +117,7 @@ export default function MechCard({
             {tag && (
               <span
                 data-testid="hp-reach-tag"
-                className={`${DISPLAY} rounded-[3px] bg-[#ea580c] px-1 leading-tight font-bold tracking-wide whitespace-nowrap text-white shadow-[0_1px_2px_rgba(0,0,0,.5)] ${
+                className={`${DISPLAY} rounded-[3px] bg-[#ff4a0a] px-1 leading-tight font-bold whitespace-nowrap text-white shadow-[0_1px_2px_rgba(0,0,0,.5)] ${
                   isLarge
                     ? "text-[10px] sm:text-xs"
                     : isHand
@@ -141,7 +141,7 @@ export default function MechCard({
             )}
             {isCloaked && (
               <span
-                className={`${DISPLAY} rounded-[3px] bg-[#0b141a]/90 px-1 text-[8px] leading-tight font-bold tracking-wide text-[#7dd3fc] ring-1 ring-[#7dd3fc]/50 sm:text-[10px]`}
+                className={`${DISPLAY} rounded-[3px] bg-[#0b141a]/90 px-1 text-[8px] leading-tight font-bold text-[#dfe6f2] ring-1 ring-[#dfe6f2]/50 sm:text-[10px]`}
               >
                 CLOAKED
               </span>

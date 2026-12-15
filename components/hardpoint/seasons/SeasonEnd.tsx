@@ -61,7 +61,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
       aria-labelledby="hp-season-end-title"
       data-testid="hp-season-end"
       data-season={record.season}
-      className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-[radial-gradient(ellipse_at_50%_0%,#2a2210_0%,#0b0f14_60%)] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`fixed inset-0 z-50 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-black ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <TopExit
         label="Continue"
@@ -72,17 +72,17 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
       <div className="flex h-fit w-full max-w-md flex-col gap-3 pt-14 sm:max-w-xl hp-big:my-auto hp-big:max-w-3xl hp-big:gap-5 hp-big:py-16 hp-wide:max-w-6xl">
         <header className="hp-rise flex flex-col gap-1 text-center hp-big:gap-3">
           <p
-            className={`${DISPLAY} text-xs font-bold tracking-[0.3em] text-[#e6edf0]/60 uppercase hp-big:text-base`}
+            className={`${DISPLAY} text-xs font-bold text-[#eef2f7]/60 hp-big:text-base`}
           >
             Season {record.season} · Final standings
           </p>
           <h2
             id="hp-season-end-title"
-            className={`${DISPLAY} text-4xl leading-none font-black tracking-wide text-[#ffc145] uppercase hp-big:text-7xl`}
+            className={`${DISPLAY} text-4xl leading-none font-black text-[#ffd400] hp-big:text-7xl`}
           >
             Season {record.season} is over
           </h2>
-          <p className="text-sm leading-snug text-[#e6edf0]/75 hp-big:text-xl">
+          <p className="text-sm leading-snug text-[#eef2f7]/75 hp-big:text-xl">
             Every ladder drops {SEASON_RULES.drop} ranks, and Season {next}{" "}
             begins now.
             {marked.length > 0
@@ -101,10 +101,10 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                 data-final={row.final}
                 data-next={row.next}
                 data-marked={row.isMarked}
-                className={`hp-enter relative ${DELAYS[i % DELAYS.length]} overflow-hidden hp-wide:w-[calc(50%-0.5rem)] rounded-2xl border-2 bg-[#10161d]/95 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${tone.border}`}
+                className={`hp-enter relative ${DELAYS[i % DELAYS.length]} overflow-hidden hp-wide:w-[calc(50%-0.5rem)] rounded-[4px] border bg-[#08090c]/95 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${tone.border}`}
               >
                 <p
-                  className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase hp-big:gap-2 hp-big:px-5 hp-big:py-2.5 hp-big:text-lg ${tone.header} ${tone.text}`}
+                  className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold hp-big:gap-2 hp-big:px-5 hp-big:py-2.5 hp-big:text-lg ${tone.header} ${tone.text}`}
                 >
                   <FactionEmblem
                     faction={row.faction}
@@ -123,15 +123,15 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                     className="size-14 shrink-0 hp-big:size-24"
                   />
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="text-xs text-[#e6edf0]/60 hp-big:text-base">
+                    <span className="text-xs text-[#eef2f7]/60 hp-big:text-base">
                       Finished
                     </span>
                     <span
-                      className={`${DISPLAY} text-2xl font-black text-[#e6edf0] hp-big:text-4xl`}
+                      className={`${DISPLAY} text-2xl font-black text-[#eef2f7] hp-big:text-4xl`}
                     >
                       {rankName(row.final)}
                     </span>
-                    <span className="text-xs text-[#e6edf0]/60 hp-big:mt-1 hp-big:text-base">
+                    <span className="text-xs text-[#eef2f7]/60 hp-big:mt-1 hp-big:text-base">
                       Best this season: {rankName(row.peak)}
                       {row.warlordWins > 0
                         ? ` · ${row.warlordWins} Warlord ${row.warlordWins === 1 ? "victory" : "victories"}`
@@ -142,7 +142,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                     aria-label={`Starts Season ${next} at ${rankName(row.next)}`}
                     className="flex shrink-0 flex-col items-center gap-0.5 hp-big:gap-1"
                   >
-                    <span className="text-[10px] tracking-wide text-[#e6edf0]/55 uppercase hp-big:text-sm">
+                    <span className="text-[10px] text-[#eef2f7]/55 hp-big:text-sm">
                       Season {next}
                     </span>
                     <RankBadge
@@ -150,7 +150,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
                       className="size-9 hp-big:size-14"
                     />
                     <span
-                      className={`${DISPLAY} text-xs font-bold text-[#7dd3fc] hp-big:text-base`}
+                      className={`${DISPLAY} text-xs font-bold text-[#dfe6f2] hp-big:text-base`}
                     >
                       {rankName(row.next)}
                     </span>
@@ -173,7 +173,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           })}
         </ol>
 
-        <p className="text-center text-xs leading-snug text-[#e6edf0]/60 hp-big:text-base">
+        <p className="text-center text-xs leading-snug text-[#eef2f7]/60 hp-big:text-base">
           Kept for good: your Scrap, everything you bought, your factions, your
           records and the Hall of Service.
         </p>
@@ -181,7 +181,7 @@ export default function SeasonEnd({ record, next, onDone }: SeasonEndProps) {
           type="button"
           data-testid="hp-season-end-continue"
           onClick={onDone}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase hp-big:min-h-16 hp-big:w-full hp-big:max-w-md hp-big:self-center hp-big:text-2xl`}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black hp-big:min-h-16 hp-big:w-full hp-big:max-w-md hp-big:self-center hp-big:text-2xl`}
         >
           Begin Season {next}
         </button>

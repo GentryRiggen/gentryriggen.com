@@ -65,18 +65,18 @@ export default function ScrapTally({
       data-gained={gained}
       data-total={scrap.total}
       aria-label={`${gained} Scrap earned. ${FACTIONS[scrap.faction].short} Scrap: ${scrap.total}.`}
-      className={`flex w-full max-w-xs items-center gap-3 rounded-2xl border-2 bg-[#0b0f14]/80 px-3 py-2 shadow-[0_10px_24px_rgba(0,0,0,.45)] ${tone.border}`}
+      className={`flex w-full max-w-xs items-center gap-3 rounded-[4px] border bg-[#000000]/80 px-3 py-2 shadow-[0_10px_24px_rgba(0,0,0,.45)] ${tone.border}`}
     >
       <span className="flex flex-col items-start gap-0.5">
         <span
-          className={`${DISPLAY} hp-pop text-xl leading-none font-black text-[#ffc145] [animation-delay:400ms]`}
+          className={`${DISPLAY} hp-pop text-xl leading-none font-black text-[#ffd400] [animation-delay:400ms]`}
         >
           +{scrap.base} Scrap
         </span>
         {scrap.bonus > 0 && promotedTo !== null && (
           <span
             data-testid="hp-scrap-bonus"
-            className={`${DISPLAY} hp-pop text-sm leading-none font-bold text-[#86efac] [animation-delay:550ms]`}
+            className={`${DISPLAY} hp-pop text-sm leading-none font-bold text-[#1dffb0] [animation-delay:550ms]`}
           >
             +{scrap.bonus} for {rankName(promotedTo)}
           </span>
@@ -90,7 +90,7 @@ export default function ScrapTally({
         <span className="flex flex-col items-end leading-none">
           <span
             data-testid="hp-scrap-total"
-            className={`${DISPLAY} text-3xl font-black text-[#f2cf7a] tabular-nums`}
+            className={`${DISPLAY} text-3xl font-black text-[#ffd400] tabular-nums`}
           >
             {shown}
           </span>

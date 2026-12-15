@@ -33,11 +33,11 @@ export default function PrestigeMark({
       data-marks={marks}
       role="img"
       aria-label={`Prestige mark ${numeral}`}
-      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-md border border-[#f2cf6b] bg-gradient-to-b from-[#3a2a0c] to-[#1a1206] leading-none font-black tracking-wide text-[#f6de92] shadow-[inset_0_1px_0_rgba(255,241,191,.35),0_1px_2px_rgba(0,0,0,.6)] ${s.chip} ${className}`}
+      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[4px] border border-[#f2cf6b] bg-gradient-to-b from-[#3a2a0c] to-[#1a1206] leading-none font-black text-[#f6de92] shadow-[inset_0_1px_0_rgba(255,241,191,.35),0_1px_2px_rgba(0,0,0,.6)] ${s.chip} ${className}`}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" className={s.star}>
         <path d="M2 5 8 1l6 4v3L8 4 2 8z" fill="#f2cf6b" />
-        <path d="M2 10l6-4 6 4v3L8 9l-6 4z" fill="#c9a24a" />
+        <path d="M2 10l6-4 6 4v3L8 9l-6 4z" fill="#ffd400" />
       </svg>
       {numeral}
     </span>

@@ -104,7 +104,7 @@ export default function FactionEmblem({
             d="M8 1.5 13.6 4.75v6.5L8 14.5 2.4 11.25v-6.5z"
             fill="currentColor"
           />
-          <circle cx={8} cy={8} r={2.2} fill="#1a232d" />
+          <circle cx={8} cy={8} r={2.2} fill="#08090c" />
         </>
       )}
     </svg>

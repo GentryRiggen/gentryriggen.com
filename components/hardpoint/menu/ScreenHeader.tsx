@@ -22,12 +22,12 @@ export default function ScreenHeader({
         type="button"
         data-testid="hp-back"
         onClick={onBack}
-        className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center rounded-xl border-2 border-[#7dd3fc]/60 px-3 text-base font-bold md:min-h-12 md:px-4 md:text-lg text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+        className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center rounded-[4px] border border-[#dfe6f2]/60 px-3 text-base font-bold md:min-h-12 md:px-4 md:text-lg text-[#dfe6f2] transition-colors active:bg-[#dfe6f2]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2]`}
       >
         ‹ {backLabel}
       </button>
       <h1
-        className={`${DISPLAY} min-w-0 flex-1 truncate text-2xl font-black tracking-wide text-[#ffc145] md:text-3xl`}
+        className={`${DISPLAY} min-w-0 flex-1 truncate text-2xl font-black text-[#ffd400] md:text-3xl`}
       >
         {title}
       </h1>

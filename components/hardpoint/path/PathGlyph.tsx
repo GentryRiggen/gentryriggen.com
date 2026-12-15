@@ -15,16 +15,16 @@ const STAR =
 
 /** Lit, current or dim, for the discs and stars. */
 const DISC: Record<PathNodeState, string> = {
-  done: "border-[#ffd166] bg-gradient-to-b from-[#ffc145] to-[#d97706] text-[#1a1203]",
+  done: "border-[#ffd400] bg-gradient-to-b from-[#ffd400] to-[#ffd400] text-[#000000]",
   current:
-    "border-[#ffc145] bg-[#1a232d] text-[#ffc145] shadow-[0_0_0_4px_rgba(255,193,69,.18)]",
-  ahead: "border-[#475569] bg-[#0b0f14] text-[#64748b]",
+    "border-[#ffd400] bg-[#08090c] text-[#ffd400] shadow-[0_0_0_4px_rgba(255,193,69,.18)]",
+  ahead: "border-[#3a414c] bg-[#000000] text-[#6b7480]",
 };
 
 const STAR_FILL: Record<PathNodeState, string> = {
-  done: "fill-[#ffc145] stroke-[#7c4204]",
-  current: "fill-[#ffc145] stroke-[#ffd166]",
-  ahead: "fill-[#0b0f14] stroke-[#475569]",
+  done: "fill-[#ffd400] stroke-[#5c4d00]",
+  current: "fill-[#ffd400] stroke-[#ffd400]",
+  ahead: "fill-[#000000] stroke-[#3a414c]",
 };
 
 /**
@@ -39,7 +39,7 @@ export default function PathGlyph({ node, state, number }: PathGlyphProps) {
     case "drill":
       return (
         <span
-          className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-full border-2 text-sm font-black hp-big:size-10 hp-big:text-base ${DISC[state]}`}
+          className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-full border text-sm font-black hp-big:size-10 hp-big:text-base ${DISC[state]}`}
         >
           {number}
         </span>
@@ -78,8 +78,8 @@ export default function PathGlyph({ node, state, number }: PathGlyphProps) {
         <span
           className={`${fade} size-2.5 rotate-45 border hp-big:size-3 ${
             state === "done"
-              ? "border-[#ffd166] bg-[#ffc145]"
-              : "border-[#64748b]/70 bg-[#0b0f14]"
+              ? "border-[#ffd400] bg-[#ffd400]"
+              : "border-[#6b7480]/70 bg-[#000000]"
           }`}
         />
       );

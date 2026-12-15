@@ -117,9 +117,9 @@ const SEGMENT_DIM =
   "bg-[repeating-linear-gradient(90deg,#475569_0_6px,transparent_6px_11px)] opacity-70";
 
 const LABEL: Record<PathNodeState, string> = {
-  done: "text-[#e6edf0]/70",
-  current: "text-[#ffc145]",
-  ahead: "text-[#e6edf0]/35",
+  done: "text-[#eef2f7]/70",
+  current: "text-[#ffd400]",
+  ahead: "text-[#eef2f7]/35",
 };
 
 /** What a node is called to a screen reader. */
@@ -145,15 +145,15 @@ function NodeLabel({
       <span className="flex flex-col">
         <span
           aria-hidden="true"
-          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-[#ffc145]/80" : "bg-[#64748b]/50"}`}
+          className={`h-2 w-px ${POST[anchor]} ${state === "done" ? "bg-[#ffd400]/80" : "bg-[#6b7480]/50"}`}
         />
         <span
           data-testid={`hp-path-landmark-${node.unlock}`}
           data-state={state}
-          className={`${DISPLAY} max-w-[5.5rem] rounded-md border px-1.5 py-0.5 text-center text-[10px] leading-tight font-bold tracking-wider uppercase transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:px-2 hp-big:py-1 hp-big:text-xs ${
+          className={`${DISPLAY} max-w-[5.5rem] rounded-[4px] border px-1.5 py-0.5 text-center text-[10px] leading-tight font-bold transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:px-2 hp-big:py-1 hp-big:text-xs ${
             state === "done"
-              ? "border-[#ffc145]/80 bg-[#ffc145]/10 text-[#ffc145]"
-              : "border-dashed border-[#64748b]/60 bg-[#0b0f14]/60 text-[#94a3b8]/60"
+              ? "border-[#ffd400]/80 bg-[#ffd400]/10 text-[#ffd400]"
+              : "border-dashed border-[#6b7480]/60 bg-[#000000]/60 text-[#98a2b0]/60"
           }`}
         >
           {node.label}
@@ -163,7 +163,7 @@ function NodeLabel({
   }
   return (
     <span
-      className={`${DISPLAY} max-w-[5.5rem] pt-1 text-center text-[11px] leading-tight font-bold tracking-wide uppercase transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-sm ${LABEL[state]}`}
+      className={`${DISPLAY} max-w-[5.5rem] pt-1 text-center text-[11px] leading-tight font-bold transition-colors duration-300 hp-big:max-w-[7.5rem] hp-big:text-sm ${LABEL[state]}`}
     >
       {node.label}
     </span>
@@ -347,13 +347,13 @@ export default function PathStrip({
                         isShaking ? "hp-shake [animation-delay:450ms]" : ""
                       }`}
                     >
-                      <span className="flex size-10 items-center justify-center rounded-xl border-2 border-[#ffc145] bg-gradient-to-b from-[#1f2a35] to-[#0b0f14] shadow-[0_6px_14px_rgba(0,0,0,.65)] hp-big:size-12">
+                      <span className="flex size-10 items-center justify-center rounded-[4px] border border-[#ffd400] bg-gradient-to-b from-[#1f2a35] to-[#000000] shadow-[0_6px_14px_rgba(0,0,0,.65)] hp-big:size-12">
                         <FactionEmblem
                           faction={after.faction}
                           className="size-6 hp-big:size-7"
                         />
                       </span>
-                      <span className="-mt-px h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-[#ffc145]" />
+                      <span className="-mt-px h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-[#ffd400]" />
                     </span>
                     {foe && (
                       <span
@@ -365,18 +365,18 @@ export default function PathStrip({
                       >
                         <span className="flex flex-col items-center leading-none">
                           <span
-                            className={`${DISPLAY} text-[9px] font-bold tracking-[0.2em] text-[#fca5a5] uppercase hp-big:text-[11px]`}
+                            className={`${DISPLAY} text-[9px] font-bold text-[#ff5c86] hp-big:text-[11px]`}
                           >
                             Next
                           </span>
                           <span
-                            className={`${DISPLAY} mt-0.5 w-24 text-center text-[11px] leading-tight font-bold text-[#e6edf0] hp-big:w-32 hp-big:text-sm`}
+                            className={`${DISPLAY} mt-0.5 w-24 text-center text-[11px] leading-tight font-bold text-[#eef2f7] hp-big:w-32 hp-big:text-sm`}
                           >
                             {foe.name}
                           </span>
                         </span>
                         <span
-                          className={`relative h-12 w-11 overflow-hidden rounded-lg ring-2 ring-[#fca5a5]/60 shadow-[0_6px_14px_rgba(0,0,0,.6)] hp-big:h-16 hp-big:w-14 ${PORTRAIT_TILE[foe.id]}`}
+                          className={`relative h-12 w-11 overflow-hidden rounded-[4px] ring-2 ring-[#ff5c86]/60 shadow-[0_6px_14px_rgba(0,0,0,.6)] hp-big:h-16 hp-big:w-14 ${PORTRAIT_TILE[foe.id]}`}
                         >
                           <Portrait id={foe.id} className={PORTRAIT_FILL} />
                         </span>

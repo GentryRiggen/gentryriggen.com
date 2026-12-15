@@ -72,7 +72,7 @@ export default function Hand({
     >
       {cards.length === 0 && (
         <p
-          className={`self-center text-sm text-[#e6edf0]/50 ${isFanned ? "" : "col-span-3 text-center"}`}
+          className={`self-center text-sm text-[#eef2f7]/50 ${isFanned ? "" : "col-span-3 text-center"}`}
         >
           Hand empty
         </p>
@@ -94,9 +94,9 @@ export default function Hand({
               event.stopPropagation();
               onTap(card.uid);
             }}
-            className={`${shape.card} touch-manipulation rounded-xl transition-transform duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+            className={`${shape.card} touch-manipulation rounded-[4px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
               isSelected
-                ? "z-10 origin-bottom scale-105 shadow-[0_0_0_3px_#7dd3fc,0_12px_24px_rgba(0,0,0,.6)]"
+                ? "z-10 origin-bottom scale-105 shadow-[0_0_0_3px_#dfe6f2,0_12px_24px_rgba(0,0,0,.6)]"
                 : `${isFanned ? (FAN[offset] ?? "") : ""} shadow-[0_6px_14px_rgba(0,0,0,.5)]`
             } ${canAfford ? "" : "brightness-[.6] saturate-50"}`}
           >

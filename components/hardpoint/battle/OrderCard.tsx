@@ -19,7 +19,7 @@ interface OrderCardProps {
 }
 
 /** ORDER, in sky blue: an order never reads as a mech. */
-const TAG = `${DISPLAY} rounded-[3px] bg-[#7dd3fc] font-bold tracking-wider text-[#0b0f14]`;
+const TAG = `${DISPLAY} rounded-[3px] bg-[#dfe6f2] font-bold text-[#000000]`;
 
 /**
  * An order's card face in its faction's frame: an ORDER tag where a mech
@@ -77,12 +77,12 @@ export default function OrderCard({
         ) : isLarge ? (
           <>
             <Nameplate faction={look} name={def.name} size="large" />
-            <p className="relative z-[1] shrink-0 px-1.5 py-1 text-center text-xs leading-tight text-[#e6edf0]/85 sm:text-sm">
+            <p className="relative z-[1] shrink-0 px-1.5 py-1 text-center text-xs leading-tight text-[#eef2f7]/85 sm:text-sm">
               {def.blurb}
             </p>
           </>
         ) : (
-          <p className="relative z-[1] shrink-0 border-t border-black/40 px-1.5 py-1 text-center text-[11px] leading-tight text-[#e6edf0]/85">
+          <p className="relative z-[1] shrink-0 border-t border-black/40 px-1.5 py-1 text-center text-[11px] leading-tight text-[#eef2f7]/85">
             {def.blurb}
           </p>
         )

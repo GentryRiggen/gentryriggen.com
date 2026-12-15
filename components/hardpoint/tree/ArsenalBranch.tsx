@@ -69,7 +69,7 @@ export default function ArsenalBranch({
             key={id}
             data-testid={`hp-arsenal-${id}`}
             data-owned={isOwned}
-            className="relative flex flex-col gap-2 overflow-hidden rounded-2xl border-2 border-[#334155] bg-[#10161d]/90 p-2.5 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
+            className="relative flex flex-col gap-2 overflow-hidden rounded-[4px] border border-[#262b33] bg-[#08090c]/90 p-2.5 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
           >
             <span
               className={`relative mx-auto block aspect-[3/4] w-full max-w-[9.5rem] ${
@@ -81,21 +81,21 @@ export default function ArsenalBranch({
             <span className="flex flex-col gap-0.5">
               <span className="flex items-center gap-1.5">
                 <span
-                  className={`${DISPLAY} min-w-0 truncate text-base leading-tight font-bold text-[#e6edf0]`}
+                  className={`${DISPLAY} min-w-0 truncate text-base leading-tight font-bold text-[#eef2f7]`}
                 >
                   {def.name}
                 </span>
                 <span
-                  className={`${DISPLAY} shrink-0 rounded-md border border-[#7dd3fc]/50 px-1 text-[11px] leading-snug font-bold text-[#7dd3fc]`}
+                  className={`${DISPLAY} shrink-0 rounded-[4px] border border-[#dfe6f2]/50 px-1 text-[11px] leading-snug font-bold text-[#dfe6f2]`}
                 >
                   T{tier}
                 </span>
               </span>
-              <span className="text-xs leading-snug text-[#e6edf0]/70">
+              <span className="text-xs leading-snug text-[#eef2f7]/70">
                 {def.rule}
               </span>
               {tier === 3 && (
-                <span className="text-[11px] leading-snug text-[#e6edf0]/50">
+                <span className="text-[11px] leading-snug text-[#eef2f7]/50">
                   Tier 3: a deck carries one from {clearanceLabel(firstTier3())}
                   .
                 </span>
@@ -103,7 +103,7 @@ export default function ArsenalBranch({
             </span>
             {isOwned ? (
               <span
-                className={`${DISPLAY} mt-auto flex min-h-11 items-center justify-center rounded-xl border-2 border-[#86efac]/50 text-sm font-bold text-[#86efac]`}
+                className={`${DISPLAY} mt-auto flex min-h-11 items-center justify-center rounded-[4px] border border-[#1dffb0]/50 text-sm font-bold text-[#1dffb0]`}
               >
                 ✓ In your pool
               </span>
@@ -112,7 +112,7 @@ export default function ArsenalBranch({
                 {waitsFor && (
                   <span
                     data-testid={`hp-arsenal-waits-${id}`}
-                    className="flex items-center gap-1 text-xs leading-snug text-[#fca5a5]/90"
+                    className="flex items-center gap-1 text-xs leading-snug text-[#ff5c86]/90"
                   >
                     <LockIcon className="size-3.5 shrink-0" />
                     {waitsFor}

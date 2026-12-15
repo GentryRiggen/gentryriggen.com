@@ -62,19 +62,19 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
       data-testid={`hp-setup-foe-${c.id}`}
       data-faction={c.faction}
       onClick={() => onPick(c.id)}
-      className={`flex min-w-0 touch-manipulation items-stretch gap-2 overflow-hidden rounded-xl border-2 p-1.5 text-left hp-big:gap-3 hp-big:rounded-2xl hp-big:p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`flex min-w-0 touch-manipulation items-stretch gap-2 overflow-hidden rounded-[4px] border p-1.5 text-left hp-big:gap-3 hp-big:rounded-[4px] hp-big:p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
         isPicked ? PICKED : UNPICKED
       }`}
     >
       <span
-        className={`relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg hp-big:h-32 hp-big:w-24 hp-big:rounded-xl ${PORTRAIT_TILE[c.id]}`}
+        className={`relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-[4px] hp-big:h-32 hp-big:w-24 hp-big:rounded-[4px] ${PORTRAIT_TILE[c.id]}`}
       >
         <Portrait id={c.id} className={PORTRAIT_FILL} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 hp-big:gap-1.5 hp-big:py-0.5">
         <span
           className={`${DISPLAY} text-sm leading-tight font-bold break-words hp-big:text-xl ${
-            c.isBoss ? "text-[#fca5a5]" : "text-[#e6edf0]"
+            c.isBoss ? "text-[#ff5c86]" : "text-[#eef2f7]"
           }`}
         >
           {c.name}
@@ -91,14 +91,14 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
         {isSmall && (
           <span
             data-testid={`hp-setup-hull-${c.id}`}
-            className="text-[11px] leading-tight text-[#fca5a5]/85 hp-big:text-sm"
+            className="text-[11px] leading-tight text-[#ff5c86]/85 hp-big:text-sm"
           >
             Walker {c.walkerHull} hull
           </span>
         )}
         <span
           data-testid={`hp-setup-record-${c.id}`}
-          className="mt-auto text-[11px] leading-tight text-[#e6edf0]/55 hp-big:text-sm"
+          className="mt-auto text-[11px] leading-tight text-[#eef2f7]/55 hp-big:text-sm"
         >
           {played ? `You: ${recordLine(record)}` : "Not fought yet"}
         </span>
@@ -144,7 +144,7 @@ export default function BattleSetup({
     >
       <div className="flex h-full w-full max-w-md flex-col gap-3 md:max-w-3xl hp-big:h-auto hp-big:max-h-full hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title="Practice" onBack={onBack} />
-        <p className="shrink-0 text-sm text-[#e6edf0]/65 hp-big:text-lg">
+        <p className="shrink-0 text-sm text-[#eef2f7]/65 hp-big:text-lg">
           Any commander or faction leader, any time. Practice doesn&apos;t
           change your rank and pays no Scrap.
         </p>
@@ -220,7 +220,7 @@ export default function BattleSetup({
             data-testid="hp-fight"
             disabled={!picked || !isDeckReady}
             onClick={() => picked && onFight(picked.id)}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 flex-[2] text-xl font-black tracking-wide uppercase disabled:opacity-40 hp-big:min-h-16 hp-big:text-2xl`}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 flex-[2] text-xl font-black disabled:opacity-40 hp-big:min-h-16 hp-big:text-2xl`}
           >
             {fightLabel}
           </button>

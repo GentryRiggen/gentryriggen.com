@@ -49,7 +49,7 @@ const SHOWCASE: Readonly<Record<FactionId, UnitId>> = {
 };
 
 const BAY =
-  "relative overflow-hidden rounded-2xl border-2 bg-[#10161d]/90 shadow-[0_10px_30px_rgba(0,0,0,.45)]";
+  "relative overflow-hidden rounded-[4px] border bg-[#08090c]/90 shadow-[0_10px_30px_rgba(0,0,0,.45)]";
 
 function Preview({ item }: { item: PrestigeItem }) {
   const unit = SHOWCASE[item.faction];
@@ -95,12 +95,12 @@ export default function PrestigeColours({
     >
       <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
         Prestige Colours
-        <span className="text-xs font-semibold tracking-normal normal-case text-[#e6edf0]/50">
+        <span className="text-xs font-semibold tracking-normal normal-case text-[#eef2f7]/50">
           For marked commanders. Looks only
         </span>
       </h2>
       {held === 0 && (
-        <p className="flex items-center gap-1.5 text-sm text-[#e6edf0]/60">
+        <p className="flex items-center gap-1.5 text-sm text-[#eef2f7]/60">
           <LockIcon className="size-4" />
           End a season at Warlord with {FACTIONS[faction].short} to earn its
           first mark.
@@ -127,14 +127,14 @@ export default function PrestigeColours({
               data-worn={isWorn}
               className={`${BAY} flex flex-col gap-2 p-2.5 ${
                 isWorn ? `ring-2 ${tone.ring}` : ""
-              } ${isMarkShort ? "border-[#334155] opacity-60" : "border-[#c9a24a]/60"}`}
+              } ${isMarkShort ? "border-[#262b33] opacity-60" : "border-[#ffd400]/60"}`}
             >
               <span
-                className={`relative flex h-28 items-center justify-center overflow-hidden rounded-xl ${factionCard(faction).window}`}
+                className={`relative flex h-28 items-center justify-center overflow-hidden rounded-[4px] ${factionCard(faction).window}`}
               >
                 <Preview item={item} />
                 <span
-                  className={`${DISPLAY} absolute top-1 left-1.5 text-[10px] font-bold tracking-[0.15em] uppercase text-[#e6edf0]/55`}
+                  className={`${DISPLAY} absolute top-1 left-1.5 text-[10px] font-bold text-[#eef2f7]/55`}
                 >
                   {item.kind}
                 </span>
@@ -150,7 +150,7 @@ export default function PrestigeColours({
                 >
                   {item.name}
                 </span>
-                <span className="text-xs leading-snug text-[#e6edf0]/65">
+                <span className="text-xs leading-snug text-[#eef2f7]/65">
                   {item.blurb}
                 </span>
               </span>
@@ -162,17 +162,17 @@ export default function PrestigeColours({
                   onClick={() =>
                     onWear(faction, item.kind, isWorn ? null : item.id)
                   }
-                  className={`${DISPLAY} mt-auto min-h-11 touch-manipulation rounded-xl border-2 text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+                  className={`${DISPLAY} mt-auto min-h-11 touch-manipulation rounded-[4px] border text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
                     isWorn
-                      ? "border-[#86efac]/70 bg-[#0f2418] text-[#86efac] active:bg-[#163322]"
-                      : "border-[#7dd3fc]/60 text-[#7dd3fc] active:bg-[#7dd3fc]/10"
+                      ? "border-[#1dffb0]/70 bg-[#0f2418] text-[#1dffb0] active:bg-[#163322]"
+                      : "border-[#dfe6f2]/60 text-[#dfe6f2] active:bg-[#dfe6f2]/10"
                   }`}
                 >
                   {isWorn ? "✓ Wearing" : "Wear"}
                 </button>
               ) : isMarkShort ? (
                 <span
-                  className={`${DISPLAY} mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#475569] text-sm font-bold text-[#94a3b8]`}
+                  className={`${DISPLAY} mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-[4px] border border-dashed border-[#3a414c] text-sm font-bold text-[#98a2b0]`}
                 >
                   <LockIcon className="size-4" />
                   Needs mark {roman(item.mark)}

@@ -57,15 +57,15 @@ const GAP = 6;
 const GLOW: Record<GuideGlow, string> = {
   target: "hp-target",
   ready: "hp-ready",
-  selected: "z-10 -translate-y-1 scale-[1.04] shadow-[0_0_0_3px_#7dd3fc]",
+  selected: "z-10 -translate-y-1 scale-[1.04] shadow-[0_0_0_3px_#dfe6f2]",
   dim: "opacity-35",
-  shooter: "shadow-[0_0_0_3px_#ef4444,0_0_18px_rgba(239,68,68,.7)]",
+  shooter: "shadow-[0_0_0_3px_#ff1f5a,0_0_18px_rgba(239,68,68,.7)]",
 };
 
 const ARROW_TONE = {
-  player: { glow: "stroke-[#ffc145]/50", core: "stroke-[#fff7d6]" },
-  enemy: { glow: "stroke-[#ef4444]/50", core: "stroke-[#fecaca]" },
-  gun: { glow: "stroke-transparent", core: "stroke-[#7dd3fc]" },
+  player: { glow: "stroke-[#ffd400]/50", core: "stroke-[#fff7d6]" },
+  enemy: { glow: "stroke-[#ff1f5a]/50", core: "stroke-[#fecaca]" },
+  gun: { glow: "stroke-transparent", core: "stroke-[#dfe6f2]" },
 } as const;
 
 function rowCentres(rows: readonly GuideRow[]): number[] {
@@ -94,13 +94,13 @@ interface CellProps {
 function Cell({ cell, side }: CellProps) {
   const glow = cell?.glow ? GLOW[cell.glow] : "";
   return (
-    <div className={`relative min-w-0 flex-1 rounded-xl ${glow}`}>
+    <div className={`relative min-w-0 flex-1 rounded-[4px] ${glow}`}>
       {cell === null ? (
         <span
-          className={`block h-full w-full rounded-xl border-2 border-dashed ${
+          className={`block h-full w-full rounded-[4px] border border-dashed ${
             side === "enemy"
-              ? "border-[#7f1d1d]/50 bg-[#1a0f12]/40"
-              : "border-[#7c4204]/60 bg-[#1a1408]/30"
+              ? "border-[#5c0b20]/50 bg-[#1a0f12]/40"
+              : "border-[#5c4d00]/60 bg-[#08090c]/30"
           }`}
         />
       ) : "cost" in cell ? (
@@ -175,7 +175,7 @@ export default function GuideBoard({ rows, arrows = [] }: GuideBoardProps) {
               markerHeight={4}
               orient="auto-start-reverse"
             >
-              <path d="M0 0 L10 5 L0 10 Z" className="fill-[#e6edf0]" />
+              <path d="M0 0 L10 5 L0 10 Z" className="fill-[#eef2f7]" />
             </marker>
           </defs>
           {arrows.map((a, i) => {
@@ -216,7 +216,7 @@ export default function GuideBoard({ rows, arrows = [] }: GuideBoardProps) {
                     x={`${(x1 + x2) / 2}%`}
                     y={(y1 + y2) / 2 - 6}
                     textAnchor="middle"
-                    className={`${DISPLAY} fill-[#e0f2fe] stroke-[#0b0f14] text-[12px] font-bold tracking-wide uppercase [paint-order:stroke] [stroke-width:4px]`}
+                    className={`${DISPLAY} fill-[#e0f2fe] stroke-[#000000] text-[12px] font-bold [paint-order:stroke] [stroke-width:4px]`}
                   >
                     {a.label}
                   </text>

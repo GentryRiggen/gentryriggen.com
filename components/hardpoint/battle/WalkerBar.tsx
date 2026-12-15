@@ -52,19 +52,19 @@ const GUN_CHIP: Record<GunState, { text: string | null; className: string }> = {
   /** `null`: the gun's damage. */
   available: {
     text: null,
-    className: "border-[#7c4204] bg-[#0b0f14]/60 text-[#ffc145]",
+    className: "border-[#5c4d00] bg-[#000000]/60 text-[#ffd400]",
   },
   armed: {
     text: null,
-    className: "border-[#7dd3fc] bg-[#0b2130] text-[#7dd3fc]",
+    className: "border-[#dfe6f2] bg-[#0b2130] text-[#dfe6f2]",
   },
   used: {
     text: "used",
-    className: "border-[#475569] bg-[#0b0f14]/60 text-[#94a3b8]",
+    className: "border-[#3a414c] bg-[#000000]/60 text-[#98a2b0]",
   },
   fired: {
     text: "fired",
-    className: "border-[#7c4204]/70 bg-[#0b0f14]/60 text-[#e6edf0]/75",
+    className: "border-[#5c4d00]/70 bg-[#000000]/60 text-[#eef2f7]/75",
   },
 };
 
@@ -88,7 +88,7 @@ function GunChip({ state, damage, testId, isBig }: GunChipProps) {
     <span
       data-testid={testId}
       data-gun={state}
-      className={`${DISPLAY} flex shrink-0 flex-col items-center justify-center rounded-lg border-2 leading-tight font-bold whitespace-nowrap uppercase ${
+      className={`${DISPLAY} flex shrink-0 flex-col items-center justify-center rounded-[4px] border leading-tight font-bold whitespace-nowrap ${
         isBig
           ? "min-h-14 min-w-16 px-2 text-xs"
           : "min-h-11 min-w-11 px-1 text-[10px]"
@@ -167,7 +167,7 @@ export default function WalkerBar({
   const isShort = max < RULES.walkerHull;
   const count = (
     <span
-      className={`${DISPLAY} shrink-0 leading-none font-bold text-[#e6edf0] ${isBig ? "text-2xl" : "text-base"}`}
+      className={`${DISPLAY} shrink-0 leading-none font-bold text-[#eef2f7] ${isBig ? "text-2xl" : "text-base"}`}
     >
       {hull}
       <span className={`opacity-60 ${isBig ? "text-sm" : "text-xs"}`}>
@@ -184,11 +184,11 @@ export default function WalkerBar({
   const fill =
     percent > 50
       ? isEnemy
-        ? "bg-gradient-to-r from-[#b91c1c] to-[#ef4444]"
-        : "bg-gradient-to-r from-[#d97706] to-[#ffc145]"
+        ? "bg-gradient-to-r from-[#b3123d] to-[#ff1f5a]"
+        : "bg-gradient-to-r from-[#ffd400] to-[#ffd400]"
       : percent > 25
-        ? "bg-gradient-to-r from-[#c2410c] to-[#f97316]"
-        : "bg-gradient-to-r from-[#7f1d1d] to-[#dc2626]";
+        ? "bg-gradient-to-r from-[#c2410c] to-[#ff4a0a]"
+        : "bg-gradient-to-r from-[#5c0b20] to-[#ff1f5a]";
   return (
     <div className="relative flex min-w-0 flex-1">
       <button
@@ -200,12 +200,12 @@ export default function WalkerBar({
           event.stopPropagation();
           onTap();
         }}
-        className={`relative flex min-w-0 flex-1 touch-manipulation items-center rounded-xl border-2 bg-[#1a232d] text-left ${
+        className={`relative flex min-w-0 flex-1 touch-manipulation items-center rounded-[4px] border bg-[#08090c] text-left ${
           isBig
             ? `min-h-[4.5rem] gap-3 ${portrait ? "pr-3 pl-2" : "px-3.5"}`
             : `min-h-16 gap-2 ${portrait ? "pr-2.5 pl-1.5" : "px-2.5"}`
-        } transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-          isEnemy ? "border-[#7f1d1d]" : "border-[#7c4204]"
+        } transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#dfe6f2] ${
+          isEnemy ? "border-[#5c0b20]" : "border-[#5c4d00]"
         } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-50" : ""
         } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
@@ -218,7 +218,7 @@ export default function WalkerBar({
             {shortLabel && (
               <span
                 // safe-area-ok: pinned inside the face tile, not the screen
-                className={`${DISPLAY} absolute inset-x-0 bottom-0 rounded-b-lg bg-[#0b0f14]/85 text-center text-[9px] leading-[13px] font-bold tracking-wider text-[#ffc145] uppercase sm:hidden`}
+                className={`${DISPLAY} absolute inset-x-0 bottom-0 rounded-b-lg bg-[#000000]/85 text-center text-[9px] leading-[13px] font-bold text-[#ffd400] sm:hidden`}
                 aria-hidden="true"
               >
                 {shortLabel}
@@ -234,8 +234,8 @@ export default function WalkerBar({
               number so your track runs the full width. */}
           <span className="flex min-w-0 items-baseline justify-between gap-1.5">
             <span
-              className={`${DISPLAY} min-w-0 truncate font-bold tracking-wide uppercase ${isBig ? "text-sm" : "text-xs"} ${
-                isEnemy ? "text-[#fca5a5]" : "text-[#ffc145]"
+              className={`${DISPLAY} min-w-0 truncate font-bold ${isBig ? "text-sm" : "text-xs"} ${
+                isEnemy ? "text-[#ff5c86]" : "text-[#ffd400]"
               }`}
             >
               {shortLabel ? (
@@ -258,7 +258,7 @@ export default function WalkerBar({
             <span className="flex h-full min-w-0 flex-1 items-center">
               <span
                 data-testid={`${testId}-track`}
-                className={`block h-full overflow-hidden rounded-full bg-[#0b0f14] ring-1 ring-black/60 ${trackWidth}`}
+                className={`block h-full overflow-hidden rounded-full bg-[#000000] ring-1 ring-black/60 ${trackWidth}`}
               >
                 <span
                   className={`block h-full rounded-full transition-[width] duration-500 ${fill} ${hullWidth(percent)}`}
@@ -267,7 +267,7 @@ export default function WalkerBar({
               {isShort && (
                 <span
                   aria-hidden="true"
-                  className="ml-0.5 block h-[3px] min-w-0 flex-1 border-t border-dashed border-[#e6edf0]/25"
+                  className="ml-0.5 block h-[3px] min-w-0 flex-1 border-t border-dashed border-[#eef2f7]/25"
                 />
               )}
             </span>
@@ -283,10 +283,10 @@ export default function WalkerBar({
           />
         )}
         {preview && (
-          <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-[#0b0f14]/60">
+          <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-[4px] bg-[#000000]/60">
             <span
-              className={`${DISPLAY} text-2xl font-bold drop-shadow-[0_2px_0_#000] ${
-                preview.tone === "heal" ? "text-[#86efac]" : "text-[#fca5a5]"
+              className={`${DISPLAY} text-2xl font-bold ${
+                preview.tone === "heal" ? "text-[#1dffb0]" : "text-[#ff5c86]"
               }`}
             >
               {preview.main}

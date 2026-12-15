@@ -18,7 +18,7 @@ export default function LockIcon({ className = "size-3.5" }: LockIconProps) {
         strokeLinecap="round"
       />
       <rect x={3} y={7} width={10} height={7.5} rx={1.6} fill="currentColor" />
-      <rect x={7.2} y={9.4} width={1.6} height={2.8} rx={0.8} fill="#0b0f14" />
+      <rect x={7.2} y={9.4} width={1.6} height={2.8} rx={0.8} fill="#000000" />
     </svg>
   );
 }

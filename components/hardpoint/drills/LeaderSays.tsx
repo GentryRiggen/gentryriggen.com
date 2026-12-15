@@ -22,19 +22,17 @@ export default function LeaderSays({ faction, line, testId }: LeaderSaysProps) {
     <div className="hp-rise flex items-end gap-3">
       <span className="hp-bob block shrink-0">
         <span
-          className={`relative block h-24 w-20 overflow-hidden rounded-2xl ring-2 shadow-[0_10px_24px_rgba(0,0,0,.55)] ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
+          className={`relative block h-24 w-20 overflow-hidden rounded-[4px] ring-2 shadow-[0_10px_24px_rgba(0,0,0,.55)] ${tone.ring} ${PORTRAIT_TILE[leader.id]}`}
         >
           <Portrait id={leader.id} className={PORTRAIT_FILL} />
         </span>
       </span>
-      <div className="relative mb-2 min-w-0 flex-1 rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] px-3 py-2 text-left text-[#1a2028] shadow-[0_8px_24px_rgba(0,0,0,.55)]">
+      <div className="relative mb-2 min-w-0 flex-1 rounded-[4px] border border-[#ff5c86] bg-[#eef2f7] px-3 py-2 text-left text-[#08090c] shadow-[0_8px_24px_rgba(0,0,0,.55)]">
         <span
           aria-hidden="true"
-          className="absolute bottom-4 -left-2 block size-3.5 rotate-45 border-b-2 border-l-2 border-[#fca5a5] bg-[#fff7ed]"
+          className="absolute bottom-4 -left-2 block size-3.5 rotate-45 border-b-2 border-l-2 border-[#ff5c86] bg-[#eef2f7]"
         />
-        <p
-          className={`${DISPLAY} text-xs font-bold tracking-wide text-[#991b1b] uppercase`}
-        >
+        <p className={`${DISPLAY} text-xs font-bold text-[#991b1b]`}>
           {leader.name}
         </p>
         <p

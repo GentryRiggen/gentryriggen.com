@@ -55,10 +55,10 @@ export default function PathScreen({
       </div>
       <section
         aria-label="Your path"
-        className="relative w-full max-w-5xl border-y border-[#334155]/70 bg-[#0b0f14]/45 bg-[linear-gradient(rgba(125,211,252,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(125,211,252,.045)_1px,transparent_1px)] bg-[size:24px_24px] py-2 hp-big:rounded-2xl hp-big:border-x hp-big:py-4"
+        className="relative w-full max-w-5xl border-y border-[#262b33]/70 bg-[#000000]/45 bg-[linear-gradient(rgba(125,211,252,.045)_1px,transparent_1px),linear-gradient(90deg,rgba(125,211,252,.045)_1px,transparent_1px)] bg-[size:24px_24px] py-2 hp-big:rounded-[4px] hp-big:border-x hp-big:py-4"
       >
         <p
-          className={`${DISPLAY} absolute top-2 left-3 text-[10px] font-bold tracking-[0.3em] text-[#7dd3fc]/50 uppercase hp-big:top-3 hp-big:left-5 hp-big:text-xs`}
+          className={`${DISPLAY} absolute top-2 left-3 text-[10px] font-bold text-[#dfe6f2]/50 hp-big:top-3 hp-big:left-5 hp-big:text-xs`}
         >
           {after.stretch === "training" ? "Training" : "Ladder"}
         </p>
