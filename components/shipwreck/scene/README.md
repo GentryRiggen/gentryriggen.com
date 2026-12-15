@@ -1398,6 +1398,35 @@ right size, tuned on screenshots against her photographs).
   396k, medium 46 / 196k, low 44 / 112k (53 / 148k, 36 / 73k and
   36 / 68k with the riverboat's stand-in).
 
+## The Felicity Ace's burning cars
+
+Mounted for any ship in her story (cause `"carfire"`); another ship there
+burns, but carries no cars, alarms or counter. The state of the fire is
+pure, by the story clock: `lib/shipwreck/felicity/fireState.ts` (how far the
+fire has spread, scorch, smoke, `alarmLevel`), `carsToasted.ts` (the count by
+make and the dollars), `moments.ts` (the day's captions).
+
+| File                | What it draws                                                       |
+| ------------------- | ------------------------------------------------------------------- |
+| `FelicityScene.tsx` | Mounts the rest                                                     |
+| `FelicityFire.tsx`  | Flames, smoke, the scorch with its embers, hazard lights, words     |
+| `FelicityCars.tsx`  | Every car on her decks (X-ray only), glowing as the fire gets to it |
+| `felicityLayout.ts` | Pure: where the cars, flames and words go                           |
+| `felicityShots.ts`  | Pure: her `cars-*` cinematic shots                                  |
+
+- **The joke is the cars, never the people**: the alarms, comic words and
+  the order the makes burn in are ours, and the help says so. What started
+  the fire was never proved, and the words say that too.
+- **A day lasts about 170 shown seconds** (5.7 s at ×30), less than a
+  caption stays up: a day's joke starts just after midnight, and `Captions`
+  drops a "Day N:" line when the clock leaves Day N.
+- **The moon** was full on 16 February 2022, so her nights are moonlit
+  (`moonNights`).
+- **The counter** (`ui/CarsToasted.tsx`) sits beside the clock from `sm`,
+  under it on an upright phone.
+- **Numbers** (high tier): `shipwreck-felicity-fire` and
+  `shipwreck-felicity-xray` in `e2e/perf-budget.json`.
+
 ## The Carnival Triumph's days
 
 A fire in her aft engine room at 05:25 on 10 February 2013 left the

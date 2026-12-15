@@ -45,4 +45,5 @@ file a new ship touched.
 
 ## Status
 
-(updated as tasks land)
+All five tasks landed and ship as 1.65.0 (1.64.0 went to the new start
+screen). What was left for later is in the PR's follow-ups.

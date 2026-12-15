@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { ENDURANCE_TIMES } from "@/lib/shipwreck/ships/endurance";
+import { FELICITY_TIMES } from "@/lib/shipwreck/ships/felicity";
 
 test("the title screen loads with no console errors", async ({ page }) => {
   const errors: string[] = [];
@@ -2711,6 +2712,55 @@ test('the Carnival Triumph\'s What if: "The fire never starts" and "She got home
   expect(run.kinds).not.toContain("lights-out");
   expect(run.kinds).toContain("sheltered");
   expect(Math.abs(run.listDeg)).toBeLessThan(0.5);
+  expect(errors).toEqual([]);
+});
+
+test('the Felicity Ace\'s real story: every car toasted, and she sinks on Day 14; with "The fire never starts", not one (1.65)', async ({
+  page,
+}) => {
+  test.setTimeout(400_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-felicity").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  const cars = page.getByTestId("shipwreck-cars-toasted");
+  await expect(cars).toBeVisible();
+  await computeAll(page);
+  await page.evaluate((t) => {
+    window.__shipwreck!.pause!();
+    window.__shipwreck!.seek!(t);
+  }, FELICITY_TIMES.towStarts);
+  await expect(page.getByTestId("shipwreck-cars-total")).toHaveText("3,965");
+  await cars.click();
+  await expect(page.getByTestId("shipwreck-cars-makes")).toContainText(
+    "Lamborghini"
+  );
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(
+    end.getByRole("heading", { name: /She sank on Tue 1 Mar/ })
+  ).toBeVisible();
+  await expect(end).toContainText("nobody was hurt");
+  await expect(end).toContainText("nobody has proved what started the fire");
+
+  // What if the fire never starts: no counter, and she gets to America.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-felicity").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await page.getByTestId("whatif-fire-starts").click();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await expect(cars).toHaveCount(0);
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
   expect(errors).toEqual([]);
 });
 

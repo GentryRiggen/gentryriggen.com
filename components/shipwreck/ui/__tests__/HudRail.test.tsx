@@ -72,4 +72,25 @@ describe("the rail on a short band", () => {
     expect(rail.className).toContain("flex-col");
     expect(rail.className).not.toContain("grid");
   });
+
+  it("has rows for six of seven buttons (a landscape iPad, with the camera)", () => {
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => 513,
+    });
+    const store = createPlaybackStore();
+    store.getState().start(titanic, titanic.realNight);
+    render(
+      <Hud
+        store={store}
+        onBack={() => {}}
+        runId={1}
+        onPhoto={() => {}}
+        sound={{ isOn: true, onToggle: () => {} }}
+      />
+    );
+    const rail = screen.getByTestId("shipwreck-rail");
+    expect(rail.className).toContain("grid-rows-[repeat(6,auto)]");
+    expect(rail.className).not.toContain("undefined");
+  });
 });

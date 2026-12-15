@@ -50,22 +50,26 @@ const calmAt = (clock: number) =>
 /** Her lean that earns its own line (degrees; from the run's frames). */
 export const CARS_LEAN_DEG = 15;
 
-/** Each line's shown second ("cars-leans" comes from the frames). */
+/**
+ * Each line's shown second ("cars-leans" comes from the frames). A day's
+ * joke starts with its day and goes with it (`captionDay`), so it never
+ * names a day the clock has left, even fast forward.
+ */
 export const CAR_FIRE_MOMENT_T: Readonly<
   Record<Exclude<(typeof CAR_FIRE_MOMENT_KINDS)[number], "cars-leans">, number>
 > = {
   "cars-alarms": at(felicityClock(1, 6, 45)),
   "cars-rescued": at(felicityClock(1, 14)),
-  "cars-day-2": at(felicityClock(2, 8)),
-  "cars-day-3": at(felicityClock(3, 8)),
-  "cars-day-4": at(felicityClock(4, 8)),
-  "cars-day-5": at(felicityClock(5, 8)),
-  "cars-day-6": at(felicityClock(6, 8)),
+  "cars-day-2": at(felicityClock(2, 0, 20)),
+  "cars-day-3": at(felicityClock(3, 0, 20)),
+  "cars-day-4": at(felicityClock(4, 0, 20)),
+  "cars-day-5": at(felicityClock(5, 0, 20)),
+  "cars-day-6": at(felicityClock(6, 0, 20)),
   "cars-tugs": FELICITY_TIMES.tugsArrive,
   "cars-flames-out": FELICITY_TIMES.fireDown,
   "cars-boarded": FELICITY_TIMES.boarded,
   "cars-tow": FELICITY_TIMES.towStarts + 20,
-  "cars-day-12": at(felicityClock(12, 10)),
+  "cars-day-12": at(felicityClock(12, 0, 20)),
   "cars-day-14": at(felicityClock(14, 7)),
 };
 export const CAR_CALM_MOMENT_T: Readonly<
@@ -75,6 +79,13 @@ export const CAR_CALM_MOMENT_T: Readonly<
   "cars-calm-night": calmAt(felicityClock(3, 22)),
   "cars-calm-coast": calmAt(felicityClock(5, 12)),
 };
+
+/** The day a line names ("Day 3: still on fire…"), or null: shown only
+ *  while the clock is in that day. */
+export function captionDay(text: string): number | null {
+  const m = /\bDay (\d+):/.exec(text);
+  return m ? Number(m[1]) : null;
+}
 
 /** The line for a moment; another ship in her story carries no cars. */
 export function carFireMomentCaption(
@@ -110,19 +121,19 @@ export function carFireMomentCaption(
         ? "Day 6: still on fire. The Porsches are now extra crispy."
         : "Day 6: still on fire!";
     case "cars-tugs":
-      return "Day 7: the tugboats are here! Toot toot! They spray her with sea water to cool her down.";
+      return "The tugboats are here! Toot toot! They spray her with sea water to cool her down.";
     case "cars-flames-out":
       return own
         ? "The flames are going out at last. All 3,965 cars are toast."
         : "The flames are going out at last.";
     case "cars-boarded":
       return own
-        ? "Day 9: the salvage team climb aboard to look. No more flames, but in the middle she is still as hot as an oven."
-        : "Day 9: the salvage team climb aboard to look. No more flames, but she is still very hot inside.";
+        ? "The salvage team climb aboard to look. No more flames, but in the middle she is still as hot as an oven."
+        : "The salvage team climb aboard to look. No more flames, but she is still very hot inside.";
     case "cars-tow":
       return own
-        ? "Day 10: the tug Bear pulls her toward calmer water. What she needs is a really big car wash."
-        : "Day 10: the tug Bear pulls her toward calmer water.";
+        ? "The tug Bear pulls her toward calmer water. What she needs is a really big car wash."
+        : "The tug Bear pulls her toward calmer water.";
     case "cars-day-12":
       return own
         ? "Day 12: nice and quiet. Not one single beep."

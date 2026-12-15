@@ -1,7 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
 import { createPlaybackStore } from "@/lib/shipwreck/playback";
+import { CAR_FIRE_MOMENT_T } from "@/lib/shipwreck/felicity/moments";
 import { carpathia } from "@/lib/shipwreck/ships/carpathia";
 import { poseidon } from "@/lib/shipwreck/ships/poseidon";
+import type { SimTrack } from "@/lib/shipwreck/sim/track";
 import { simulate } from "@/lib/shipwreck/sim/run";
 import { torpedoHits, whatIfRealIds } from "@/lib/shipwreck/sim/run";
 import Captions from "../Captions";
@@ -249,4 +251,45 @@ describe("Captions for the Poseidon", () => {
       "12:19 AM — The ballroom has filled with water.",
     ]);
   }, 30_000);
+
+  it("drops a day's joke when the clock leaves that day (the Felicity Ace)", () => {
+    const store = createPlaybackStore();
+    const t = CAR_FIRE_MOMENT_T["cars-day-3"];
+    const day4 = CAR_FIRE_MOMENT_T["cars-day-4"];
+    const track = {
+      frames: [t - 1, t, day4].map(
+        (at) =>
+          ({
+            t: at,
+            realT: at,
+            listDeg: 0,
+            trimDeg: 0,
+            groundedParts: [],
+          }) as unknown as SimTrack["frames"][0]
+      ),
+      events: [{ kind: "collision" as const, t: 0, realT: 0 }],
+      outcome: "sank" as const,
+      sankAtT: null,
+      brokeAtT: null,
+      breakX: null,
+      endT: 5000,
+    };
+    act(() => store.setState({ ship: "felicity", track, t: t - 1 }));
+    render(<Captions store={store} />);
+    act(() => store.setState({ t: t + 1 }));
+    expect(screen.getByTestId("shipwreck-caption").textContent).toContain(
+      "Day 3:"
+    );
+    act(() => store.setState({ t: t + 80 }));
+    expect(screen.getByTestId("shipwreck-caption").textContent).toContain(
+      "Day 3:"
+    );
+    // Midnight, just before Day 4's own line.
+    act(() => store.setState({ t: day4 - 1 }));
+    expect(screen.queryByTestId("shipwreck-caption")).toBeNull();
+    act(() => store.setState({ t: day4 + 1 }));
+    expect(screen.getByTestId("shipwreck-caption").textContent).toContain(
+      "Day 4:"
+    );
+  });
 });

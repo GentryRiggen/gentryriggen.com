@@ -129,6 +129,8 @@ const RAIL_ROWS = [
   "grid-rows-[repeat(3,auto)]",
   "grid-rows-[repeat(4,auto)]",
   "grid-rows-[repeat(5,auto)]",
+  // A landscape iPad: all but one of seven (with the camera, 1.59).
+  "grid-rows-[repeat(6,auto)]",
 ] as const;
 
 /** A box's height as it changes (null before the first measure, or with no layout). */
