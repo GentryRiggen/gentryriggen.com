@@ -169,7 +169,7 @@ function legsNames(): string {
 /** The guide's one line on Legs. */
 export function legsLine(): string {
   const who = legsNames();
-  return `Legs (${who}): once a turn, tap it, then MOVE to step to an empty slot next to it. No power, and it can still fire, but stepping shows what it is.`;
+  return `Legs (${who}): once a turn, tap it, then Move to step to an empty slot next to it. No power, and it can still fire, but stepping shows what it is.`;
 }
 
 /** Every cost a face-down card can have, cheapest first. */

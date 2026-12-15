@@ -15,13 +15,13 @@ import {
 } from "@/lib/hardpoint/seasons/prestige";
 import { type Marks, roman } from "@/lib/hardpoint/seasons/seasons";
 import type { Trees } from "@/lib/hardpoint/tree/tree";
-import MechArt from "../battle/MechArt";
 import MechCard from "../battle/MechCard";
 import LockIcon from "../deck/LockIcon";
-import { factionCard, factionStyle } from "../faction/factionStyle";
+import { MUTED } from "../menu/look";
 import { SECTION_TITLE } from "../menu/DeckPicker";
-import { DISPLAY } from "../styles";
 import BuyDialog from "../tree/BuyDialog";
+import ItemTile, { WearButton } from "../tree/ItemTile";
+import PaintArt from "../tree/PaintArt";
 import Price from "../tree/Price";
 import PrestigeMark from "./PrestigeMark";
 import { PRESTIGE_VARS } from "./prestigeLooks";
@@ -48,23 +48,18 @@ const SHOWCASE: Readonly<Record<FactionId, UnitId>> = {
   overwatch: "spotter",
 };
 
-const BAY =
-  "relative overflow-hidden rounded-2xl border-2 bg-[#10161d]/90 shadow-[0_10px_30px_rgba(0,0,0,.45)]";
-
 function Preview({ item }: { item: PrestigeItem }) {
   const unit = SHOWCASE[item.faction];
   if (item.kind === "trim") {
     return (
-      <span className={`block h-24 w-16 ${PRESTIGE_VARS[item.id]}`}>
+      <span
+        className={`block h-[86%] w-auto aspect-[3/4] ${PRESTIGE_VARS[item.id]}`}
+      >
         <MechCard unit={unit} size="hand" owner={null} />
       </span>
     );
   }
-  return (
-    <span className={`block w-24 ${PRESTIGE_VARS[item.id]}`}>
-      <MechArt unit={unit} className="block w-full" />
-    </span>
-  );
+  return <PaintArt unit={unit} paint={item.id} className="h-full w-full" />;
 }
 
 /**
@@ -86,27 +81,22 @@ export default function PrestigeColours({
   const items = prestigeOf(faction);
   const locker = prestige[faction];
   const held = marks[faction];
-  const tone = factionStyle(faction);
   return (
     <section
       data-testid="hp-prestige"
       data-marks={held}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 border-t border-[#262b33] pt-6"
     >
-      <h2 className={`${SECTION_TITLE} flex items-baseline gap-2`}>
-        Prestige Colours
-        <span className="text-xs font-semibold tracking-normal normal-case text-[#e6edf0]/50">
-          For marked commanders. Looks only
-        </span>
-      </h2>
+      <h2 className={SECTION_TITLE}>Prestige Colours</h2>
+      <p className={`text-sm ${MUTED}`}>For marked commanders. Looks only</p>
       {held === 0 && (
-        <p className="flex items-center gap-1.5 text-sm text-[#e6edf0]/60">
+        <p className="flex items-center gap-1.5 text-sm">
           <LockIcon className="size-4" />
           End a season at Warlord with {FACTIONS[faction].short} to earn its
           first mark.
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3 md:gap-3 lg:grid-cols-4">
         {items.map((item) => {
           const isOwned = locker.owned.includes(item.id);
           const isWorn = locker.worn[item.kind] === item.id;
@@ -120,77 +110,49 @@ export default function PrestigeColours({
           );
           const isMarkShort = held < item.mark;
           return (
-            <li
+            <ItemTile
               key={item.id}
-              data-testid={`hp-prestige-${item.id}`}
-              data-owned={isOwned}
-              data-worn={isWorn}
-              className={`${BAY} flex flex-col gap-2 p-2.5 ${
-                isWorn ? `ring-2 ${tone.ring}` : ""
-              } ${isMarkShort ? "border-[#334155] opacity-60" : "border-[#c9a24a]/60"}`}
-            >
-              <span
-                className={`relative flex h-28 items-center justify-center overflow-hidden rounded-xl ${factionCard(faction).window}`}
-              >
-                <Preview item={item} />
-                <span
-                  className={`${DISPLAY} absolute top-1 left-1.5 text-[10px] font-bold tracking-[0.15em] uppercase text-[#e6edf0]/55`}
-                >
-                  {item.kind}
-                </span>
+              testId={`hp-prestige-${item.id}`}
+              isOwned={isOwned}
+              isWorn={isWorn}
+              isDim={isMarkShort}
+              kind={item.kind}
+              name={item.name}
+              blurb={item.blurb}
+              badge={
                 <PrestigeMark
                   marks={item.mark}
                   size="small"
-                  className="absolute top-1 right-1"
+                  className="absolute top-2 right-2"
                 />
-              </span>
-              <span className="flex min-h-[3.25rem] flex-col">
-                <span
-                  className={`${DISPLAY} text-base leading-tight font-bold text-[#f6de92]`}
-                >
-                  {item.name}
-                </span>
-                <span className="text-xs leading-snug text-[#e6edf0]/65">
-                  {item.blurb}
-                </span>
-              </span>
-              {isOwned ? (
-                <button
-                  type="button"
-                  data-testid={`hp-prestige-wear-${item.id}`}
-                  aria-pressed={isWorn}
-                  onClick={() =>
-                    onWear(faction, item.kind, isWorn ? null : item.id)
-                  }
-                  className={`${DISPLAY} mt-auto min-h-11 touch-manipulation rounded-xl border-2 text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-                    isWorn
-                      ? "border-[#86efac]/70 bg-[#0f2418] text-[#86efac] active:bg-[#163322]"
-                      : "border-[#7dd3fc]/60 text-[#7dd3fc] active:bg-[#7dd3fc]/10"
-                  }`}
-                >
-                  {isWorn ? "✓ Wearing" : "Wear"}
-                </button>
-              ) : isMarkShort ? (
-                <span
-                  className={`${DISPLAY} mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#475569] text-sm font-bold text-[#94a3b8]`}
-                >
-                  <LockIcon className="size-4" />
-                  Needs mark {roman(item.mark)}
-                </span>
-              ) : (
-                <span className="mt-auto flex">
-                  <span className="flex-1">
-                    <Price
-                      cost={item.cost}
-                      isBlocked={block !== null}
-                      label={`Buy ${item.name} for ${item.cost} Scrap`}
-                      onBuy={() => setPending(item.id)}
-                      testId={`hp-prestige-buy-${item.id}`}
-                    />
+              }
+              action={
+                isOwned ? (
+                  <WearButton
+                    isWorn={isWorn}
+                    testId={`hp-prestige-wear-${item.id}`}
+                    onClick={() =>
+                      onWear(faction, item.kind, isWorn ? null : item.id)
+                    }
+                  />
+                ) : isMarkShort ? (
+                  <span className="flex min-h-11 items-center gap-1.5 text-sm text-[#eef2f7]">
+                    <LockIcon className="size-4" />
+                    Needs mark {roman(item.mark)}
                   </span>
-                </span>
-              )}
-            </li>
+                ) : (
+                  <Price
+                    cost={item.cost}
+                    isBlocked={block !== null}
+                    label={`Buy ${item.name} for ${item.cost} Scrap`}
+                    onBuy={() => setPending(item.id)}
+                    testId={`hp-prestige-buy-${item.id}`}
+                  />
+                )
+              }
+            >
+              <Preview item={item} />
+            </ItemTile>
           );
         })}
       </ul>

@@ -47,7 +47,7 @@ export function placeKey(side: Side, slot: SlotIndex | "walker"): PlaceKey {
 }
 
 export interface Preview {
-  /** "-3", "DESTROYED", "-3 ?", "+4", "JAM". */
+  /** "-3", "Destroyed", "-3 ?", "+4", "Jam". */
   main: string;
   /** "takes 2 back", "may hit back", or null. */
   back: string | null;
@@ -74,7 +74,7 @@ export function summarize(outcomes: AttackOutcome[]): Preview | null {
     outcomes[0].unit === null
       ? `-${damage}`
       : kills === outcomes.length
-        ? "DESTROYED"
+        ? "Destroyed"
         : kills === 0
           ? `-${damage}`
           : `-${damage} ?`;
@@ -195,7 +195,7 @@ export function orderPlaces(
 }
 
 const SHOW: Preview = {
-  main: "SHOW",
+  main: "Show",
   back: null,
   isRisky: false,
   tone: "info",
@@ -243,7 +243,7 @@ function orderPreview(
       ).length;
       const main =
         kills === options.length
-          ? "DESTROYED"
+          ? "Destroyed"
           : kills > 0
             ? `-${damage} ?`
             : `-${damage}`;
@@ -251,7 +251,7 @@ function orderPreview(
     }
     case "emp":
       return {
-        main: "JAM",
+        main: "Jam",
         back: "no hitting back",
         isRisky: false,
         tone: "info",
@@ -270,7 +270,7 @@ function orderPreview(
     }
     case "holdTheLine":
       return {
-        main: "HOLD",
+        main: "Hold",
         back: "next hit does nothing",
         isRisky: false,
         tone: "info",
@@ -284,7 +284,7 @@ function orderPreview(
       };
     case "blackout":
       return {
-        main: "JAM",
+        main: "Jam",
         back: "no hitting back",
         isRisky: false,
         tone: "info",
@@ -303,7 +303,7 @@ function orderPreview(
         return {
           main:
             kills === hulls.length
-              ? "DESTROYED"
+              ? "Destroyed"
               : kills > 0
                 ? `-${damage} ?`
                 : `-${damage}`,
@@ -313,7 +313,7 @@ function orderPreview(
       }
       if (seen.shielded) return { main: "-0", back: null, isRisky: false };
       return {
-        main: seen.hull <= damage ? "DESTROYED" : `-${damage}`,
+        main: seen.hull <= damage ? "Destroyed" : `-${damage}`,
         back: null,
         isRisky: false,
       };

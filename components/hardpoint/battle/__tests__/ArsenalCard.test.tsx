@@ -13,9 +13,9 @@ describe("Arsenal card faces", () => {
       const { container, unmount } = render(
         <CardFace unit={id} size={size} owner={null} />
       );
-      // Its own art: a drawing, not an empty svg.
-      const art = container.querySelectorAll("svg[viewBox='0 0 64 48'] *");
-      expect(art.length).toBeGreaterThan(10);
+      // Its own art, not another card's.
+      const src = container.querySelector("img")?.getAttribute("src");
+      expect(src).toMatch(new RegExp(`/(unit|order)-${id}\\.webp$`));
       expect(screen.getByTestId("hp-arsenal-mark")).toBeInTheDocument();
       expect(container.querySelector("[data-arsenal]")).not.toBeNull();
       unmount();

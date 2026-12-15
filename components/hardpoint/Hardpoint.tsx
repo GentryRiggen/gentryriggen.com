@@ -106,6 +106,7 @@ import {
 } from "@/lib/hardpoint/tree/tree";
 import { useHardpointSound } from "./audio/useHardpointSound";
 import Battle from "./battle/Battle";
+import { wornPaint } from "./battle/PaintContext";
 import CommanderEntrance from "./commander/CommanderEntrance";
 import PortraitGallery from "./commander/PortraitGallery";
 import DeckEditor from "./deck/DeckEditor";
@@ -114,7 +115,7 @@ import Graduation from "./drills/Graduation";
 import ProvingGrounds from "./drills/ProvingGrounds";
 import StarterDeck from "./deck/StarterDeck";
 import FactionRecruit from "./faction/FactionRecruit";
-import { hpDisplay } from "./fonts";
+import { hpBody, hpDisplay } from "./fonts";
 import HowToPlay from "./guide/HowToPlay";
 import BattleSetup from "./menu/BattleSetup";
 import ConfirmDialog from "./menu/ConfirmDialog";
@@ -131,6 +132,7 @@ import FactionTree from "./tree/FactionTree";
 import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
+import { NEON_VAR } from "./faction/factionStyle";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import {
   catchUpHardpointSeason,
@@ -1114,6 +1116,14 @@ export default function Hardpoint() {
                   )
                 : undefined
             }
+            paint={
+              match.battle.sides.player.faction
+                ? wornPaint(
+                    save.trees[match.battle.sides.player.faction].equipped,
+                    save.prestige[match.battle.sides.player.faction].worn
+                  )
+                : null
+            }
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
               isDrill
@@ -1137,6 +1147,8 @@ export default function Hardpoint() {
             <CommanderEntrance
               key={`${match.commander}-${battleKey}`}
               commander={commander}
+              faction={faction}
+              hull={match.battle.sides.player.walker}
               line={
                 isDrill
                   ? drillTaunt(drillIndex, faction)
@@ -1368,7 +1380,7 @@ export default function Hardpoint() {
 
   return (
     <GameShell
-      className={`${hpDisplay.variable} ${HANGAR_BG}`}
+      className={`${hpDisplay.variable} ${hpBody.variable} ${NEON_VAR[activeFaction(save)]} ${HANGAR_BG}`}
       testId="hardpoint-root"
     >
       {isLocked ? <TabLocked onPlayHere={takeOver} /> : renderScreen()}

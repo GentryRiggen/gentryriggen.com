@@ -5,9 +5,16 @@ import { type HitGroup, hitLine } from "@/lib/hardpoint/battle/hitLog";
 import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
+import { NEON_TEXT, factionStyle } from "../faction/factionStyle";
 import TopExit from "../menu/TopExit";
 import BestChain, { type BestChainProps } from "./BestChain";
-import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
+import {
+  AMBER_BUTTON,
+  DISPLAY,
+  GHOST_BUTTON,
+  PANEL,
+  SAFE_INSETS,
+} from "../styles";
 
 interface EndOverlayProps {
   winner: Side;
@@ -38,15 +45,10 @@ function WhatHitYou({ hits }: WhatHitYouProps) {
   return (
     <ul
       data-testid="hp-hits"
-      className="hp-rise mt-4 flex flex-col gap-1.5 rounded-2xl border-2 border-[#334155] bg-[#0b0f14]/80 p-3 text-left text-sm leading-snug text-[#e6edf0]/90 hp-big:mt-6 hp-big:gap-2.5 hp-big:p-5 hp-big:text-lg"
+      className={`${PANEL} mt-5 flex flex-col gap-2 p-4 text-left text-sm leading-snug hp-rise hp-big:gap-3 hp-big:p-5 hp-big:text-lg`}
     >
       {hits.map((hit) => (
-        <li key={hitLine(hit)} className="flex gap-2">
-          <span aria-hidden="true" className="text-[#f87171]">
-            ▸
-          </span>
-          {hitLine(hit)}
-        </li>
+        <li key={hitLine(hit)}>{hitLine(hit)}</li>
       ))}
     </ul>
   );
@@ -62,10 +64,10 @@ function Gloat({ commander, line }: GloatProps) {
   return (
     <div
       data-testid="hp-gloat"
-      className="hp-rise mb-4 flex items-end gap-3 hp-big:mb-6 hp-big:gap-5"
+      className="hp-rise mb-8 flex items-center gap-4 hp-big:mb-12 hp-big:gap-6"
     >
       <span
-        className={`relative block size-24 shrink-0 overflow-hidden rounded-2xl ring-4 hp-big:size-40 hp-big:rounded-3xl ring-[#7f1d1d] shadow-[0_12px_30px_rgba(0,0,0,.6)] ${PORTRAIT_TILE[commander.id]}`}
+        className={`relative block h-32 w-24 shrink-0 overflow-hidden rounded-[4px] border hp-big:h-56 hp-big:w-44 ${factionStyle(commander.faction).border} ${PORTRAIT_TILE[commander.id]}`}
       >
         <Portrait
           id={commander.id}
@@ -73,18 +75,12 @@ function Gloat({ commander, line }: GloatProps) {
           className={PORTRAIT_FILL}
         />
       </span>
-      <div className="relative mb-3 flex-1 rounded-2xl border-2 border-[#fca5a5] bg-[#fff7ed] px-3 py-2 hp-big:mb-6 hp-big:px-5 hp-big:py-4 text-left text-[#1a2028] shadow-[0_8px_24px_rgba(0,0,0,.55)]">
-        <span
-          aria-hidden="true"
-          className="absolute bottom-3 -left-2 block size-3.5 rotate-45 border-b-2 border-l-2 border-[#fca5a5] bg-[#fff7ed]"
-        />
-        <p
-          className={`${DISPLAY} text-xs font-bold text-[#991b1b] uppercase hp-big:text-base`}
-        >
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-[#98a2b0] hp-big:text-lg">
           {commander.name}
         </p>
         <p
-          className={`${DISPLAY} text-base leading-snug font-bold hp-big:text-2xl`}
+          className={`${DISPLAY} mt-1 text-[26px] leading-[1.05] font-semibold text-pretty text-white hp-big:text-[44px]`}
         >
           {line}
         </p>
@@ -115,25 +111,23 @@ export default function EndOverlay({
       aria-modal="true"
       aria-labelledby="hp-end-title"
       data-testid="hp-end"
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f14]/75 px-6 backdrop-blur-[2px] ${SAFE_INSETS}`}
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/90 ${SAFE_INSETS}`}
     >
       <TopExit label="Back" testId="hp-end-back" onClick={onDone} />
-      <div className="my-auto flex w-full max-w-sm flex-col py-16 hp-big:max-w-xl">
+      <div className="my-auto flex w-full max-w-md flex-col px-5 py-16 hp-big:max-w-xl">
         {!isWin && commander && gloat && (
           <Gloat commander={commander} line={gloat} />
         )}
-        <div className="hp-rise w-full max-w-sm rounded-3xl border-2 border-[#d97706] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)] hp-big:max-w-xl hp-big:p-10">
+        <div className="hp-rise w-full">
           <h2
             id="hp-end-title"
-            className={`${DISPLAY} text-5xl font-black tracking-wide hp-big:text-7xl ${
-              isWin
-                ? "text-[#ffc145] drop-shadow-[0_3px_0_#7c4204]"
-                : "text-[#f87171] drop-shadow-[0_3px_0_#450a0a]"
+            className={`${DISPLAY} text-[84px] leading-[0.85] font-bold hp-big:text-[140px] ${
+              isWin ? NEON_TEXT : "text-[#ff1f5a]"
             }`}
           >
-            {isWin ? "VICTORY" : "DEFEATED"}
+            {isWin ? "Victory" : "Defeated"}
           </h2>
-          <p className="mt-2 text-base text-[#e6edf0]/85 hp-big:mt-4 hp-big:text-xl">
+          <p className="mt-4 text-base leading-snug text-[#98a2b0] hp-big:mt-6 hp-big:text-xl">
             {isWin
               ? `${enemyName}'s Command Walker is down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
               : `${enemyName} toppled your Command Walker after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
@@ -145,7 +139,7 @@ export default function EndOverlay({
               type="button"
               data-testid="hp-end-again"
               onClick={onAgain}
-              className={`${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-xl font-bold hp-big:mt-8 hp-big:min-h-16 hp-big:text-2xl`}
+              className={`${AMBER_BUTTON} ${DISPLAY} mt-7 min-h-14 w-full text-[26px] leading-none font-semibold hp-big:mt-10 hp-big:min-h-[4.5rem] hp-big:text-[34px]`}
             >
               Again
             </button>
@@ -157,7 +151,7 @@ export default function EndOverlay({
             className={
               onAgain
                 ? `${GHOST_BUTTON} mt-3 min-h-12 w-full text-base hp-big:min-h-14 hp-big:text-lg`
-                : `${AMBER_BUTTON} ${DISPLAY} mt-6 min-h-14 w-full text-xl font-bold hp-big:mt-8 hp-big:min-h-16 hp-big:text-2xl`
+                : `${AMBER_BUTTON} ${DISPLAY} mt-7 min-h-14 w-full text-[26px] leading-none font-semibold hp-big:mt-10 hp-big:min-h-[4.5rem] hp-big:text-[34px]`
             }
           >
             {doneLabel}
@@ -168,7 +162,7 @@ export default function EndOverlay({
               data-testid="hp-hits-toggle"
               aria-expanded={isHitsOpen}
               onClick={() => setIsHitsOpen((open) => !open)}
-              className="mt-3 min-h-11 w-full touch-manipulation rounded-xl text-sm font-semibold text-[#7dd3fc] hp-big:mt-4 hp-big:min-h-12 hp-big:text-lg underline decoration-[#7dd3fc]/50 underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+              className="mt-3 min-h-11 w-full touch-manipulation rounded-[2px] text-sm text-[#98a2b0] underline decoration-[#3a414c] underline-offset-4 hp-big:mt-4 hp-big:min-h-12 hp-big:text-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {isHitsOpen ? "Hide what hit you" : "What hit you"}
             </button>

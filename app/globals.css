@@ -10904,6 +10904,183 @@ button:focus-visible {
   }
 }
 
+/* ---- Hardpoint matchup (0.28.0): both pilots board their Walkers ----
+   One clock from the moment `hp-boarding` is set: run in 0-1s, grapple
+   1.2s, zip up 1.42-1.84s, lights on from 1.9s, names at 2s. The lit end
+   state is the default, so no animation means both Walkers stand lit. */
+@keyframes hp-board-run {
+  from {
+    transform: translateX(-190%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hp-board-zip {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(117%, -152%) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes hp-board-stride {
+  to {
+    transform: translateX(-80%);
+  }
+}
+@keyframes hp-board-pose {
+  0%,
+  45.9% {
+    transform: translateX(-80%);
+  }
+  46%,
+  100% {
+    transform: translateX(-90%);
+  }
+}
+@keyframes hp-board-line {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  22%,
+  35% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes hp-board-power {
+  0%,
+  16% {
+    opacity: 0;
+  }
+  17%,
+  26% {
+    opacity: 0.9;
+  }
+  27%,
+  40% {
+    opacity: 0.1;
+  }
+  41%,
+  50% {
+    opacity: 0.85;
+  }
+  51%,
+  60% {
+    opacity: 0.2;
+  }
+  61%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hp-board-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.5);
+  }
+}
+@keyframes hp-board-jolt {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-3px, 2px);
+  }
+  45% {
+    transform: translate(3px, -2px);
+  }
+  70% {
+    transform: translate(-1px, 1px);
+  }
+}
+@keyframes hp-board-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--hp-from, -60px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hp-board-pilot,
+.hp-board-flash,
+.hp-board-rope {
+  opacity: 0;
+}
+.hp-board-wait .hp-board-lit,
+.hp-board-wait .hp-board-name {
+  opacity: 0;
+}
+.hp-board-flash {
+  transform: translate(-50%, -50%);
+}
+.hp-board-rope {
+  stroke-dasharray: 1 1;
+}
+.hp-boarding .hp-board-pilot {
+  opacity: 1;
+  animation:
+    hp-board-run 1s linear both,
+    hp-board-zip 0.42s 1.42s ease-in forwards;
+}
+.hp-boarding .hp-board-frames {
+  animation:
+    hp-board-stride 0.4s steps(8, end) 3,
+    hp-board-pose 0.9s 1s linear forwards;
+}
+.hp-boarding .hp-board-rope {
+  opacity: 1;
+  animation: hp-board-line 0.64s 1.2s ease-in both;
+}
+.hp-boarding .hp-board-flash {
+  animation: hp-board-pop 0.5s 1.82s ease-out both;
+}
+.hp-boarding .hp-board-lit {
+  animation: hp-board-power 0.55s 1.84s linear both;
+}
+.hp-boarding .hp-board-shake {
+  animation: hp-board-jolt 0.35s 1.95s linear both;
+}
+.hp-boarding .hp-board-name {
+  animation: hp-board-in 0.24s 2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-board-wait .hp-board-lit,
+  .hp-board-wait .hp-board-name {
+    opacity: 1;
+  }
+  .hp-boarding .hp-board-pilot,
+  .hp-boarding .hp-board-rope {
+    display: none;
+  }
+  .hp-boarding .hp-board-frames,
+  .hp-boarding .hp-board-flash,
+  .hp-boarding .hp-board-lit,
+  .hp-boarding .hp-board-shake,
+  .hp-boarding .hp-board-name {
+    animation: none;
+  }
+}
+
 /* ---- Hardpoint: hp- prefix ---- */
 @keyframes hp-bob {
   0%,
@@ -11061,17 +11238,22 @@ button:focus-visible {
 .hp-spark {
   animation: hp-spark 0.55s ease-out both;
 }
-/* Ready to act: a steady ring, never a pulse (the game doesn't point). */
+/* Ready to act: one thin steady line of white round the card, never a glow
+   or a pulse (the game doesn't point). */
 .hp-ready {
-  box-shadow:
-    0 0 0 2px #ffc145,
-    0 0 14px rgba(255, 193, 69, 0.45);
+  box-shadow: 0 0 0 1px #eef2f7;
 }
-/* A legal target: a steady sky-blue ring, never a pulse (no nudging). */
+/* A legal target: a steady white frame set just off the card. */
 .hp-target {
   box-shadow:
-    0 0 0 3px #7dd3fc,
-    0 0 16px rgba(125, 211, 252, 0.55);
+    0 0 0 2px #000,
+    0 0 0 3.5px #fff;
+}
+/* The card you picked up: the same frame in your neon. */
+.hp-picked {
+  box-shadow:
+    0 0 0 2px #000,
+    0 0 0 4px var(--hp-neon, #ffd400);
 }
 .hp-line {
   stroke-dasharray: 600;
@@ -11140,26 +11322,26 @@ button:focus-visible {
   0%,
   100% {
     box-shadow:
-      0 0 0 3px #ef4444,
-      0 0 22px rgba(239, 68, 68, 0.75);
+      0 0 0 2px var(--hp-neon, #ff1f5a),
+      0 0 18px var(--hp-neon, #ff1f5a);
   }
   50% {
     box-shadow:
-      0 0 0 3px #fecaca,
-      0 0 30px rgba(239, 68, 68, 0.9);
+      0 0 0 2px #fff,
+      0 0 28px var(--hp-neon, #ff1f5a);
   }
 }
 @keyframes hp-gunner {
   0%,
   100% {
     box-shadow:
-      0 0 0 3px #7dd3fc,
-      0 0 18px rgba(125, 211, 252, 0.7);
+      0 0 0 2px var(--hp-neon, #dfe6f2),
+      0 0 14px var(--hp-neon, #dfe6f2);
   }
   50% {
     box-shadow:
-      0 0 0 3px #e0f2fe,
-      0 0 28px rgba(125, 211, 252, 0.9);
+      0 0 0 2px #fff,
+      0 0 22px var(--hp-neon, #dfe6f2);
   }
 }
 @keyframes hp-page {
@@ -11213,11 +11395,11 @@ button:focus-visible {
   }
   .hp-shooter {
     animation: none;
-    box-shadow: 0 0 0 3px #ef4444;
+    box-shadow: 0 0 0 2px var(--hp-neon, #ff1f5a);
   }
   .hp-gunner {
     animation: none;
-    box-shadow: 0 0 0 3px #7dd3fc;
+    box-shadow: 0 0 0 2px var(--hp-neon, #dfe6f2);
   }
   .hp-collapse {
     animation: hp-banner 0.6s linear both;
@@ -13397,5 +13579,41 @@ button:focus-visible {
   .hp-break-left,
   .hp-break-right {
     animation: hp-hitflash 0.6s linear both;
+  }
+}
+
+/* Hardpoint menus (Blacklight): a picture fading up, a line of light
+   drawn once, and words landing without a wobble. Each plays once. */
+@keyframes hp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hp-light {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+@keyframes hp-land {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.hp-fade {
+  animation: hp-fade 0.6s ease-out both;
+}
+.hp-light {
+  animation: hp-light 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.hp-land {
+  animation: hp-land 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-fade,
+  .hp-light,
+  .hp-land {
+    animation: none;
   }
 }

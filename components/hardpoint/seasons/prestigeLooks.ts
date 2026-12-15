@@ -1,7 +1,9 @@
-import type {
-  PrestigeId,
-  PrestigeWorn,
+import {
+  PRESTIGE,
+  type PrestigeId,
+  type PrestigeWorn,
 } from "@/lib/hardpoint/seasons/prestige";
+import type { ColourId } from "@/lib/hardpoint/tree/catalog";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
 import { COLOUR_VARS } from "../tree/looks";
 
@@ -44,4 +46,18 @@ export function lookClass(
     })
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * The paint a look wears, for the rendered art (0.26.0): the prestige one
+ * when `look` (from `lookClass`) holds its variables, else the tree's.
+ */
+export function wornPaint(
+  equipped: Equipped | null | undefined,
+  look: string | undefined
+): ColourId | PrestigeId | null {
+  const prestige = (Object.keys(PRESTIGE_VARS) as PrestigeId[]).find(
+    (id) => PRESTIGE[id].kind === "paint" && look?.includes(PRESTIGE_VARS[id])
+  );
+  return prestige ?? equipped?.paint ?? null;
 }

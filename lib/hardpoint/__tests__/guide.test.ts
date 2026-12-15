@@ -185,7 +185,7 @@ describe("the guide's Legs line", () => {
   it("says how to step, and who has Legs", () => {
     const line = legsLine();
     expect(line).toMatch(/^Legs \(the Strider and the Wrecker\): once a turn/);
-    expect(line).toMatch(/MOVE/);
+    expect(line).toMatch(/Move/);
   });
 });
 

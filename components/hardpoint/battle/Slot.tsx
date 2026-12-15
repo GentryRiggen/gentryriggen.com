@@ -101,9 +101,9 @@ export default function Slot({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-xl transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
-        isDimmed ? "opacity-35" : ""
-      } ${isSelected ? "z-10 -translate-y-1 scale-[1.04]" : ""} ${
+      className={`relative min-h-20 min-w-0 flex-1 [@media(max-height:700px)]:min-h-16 ${onPress ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-[opacity,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+        isDimmed ? "opacity-30" : ""
+      } ${isSelected ? "hp-picked z-10" : ""} ${
         isTarget
           ? isRinged
             ? "hp-target"
@@ -116,27 +116,23 @@ export default function Slot({
       } ${isFiring || fx.length > 0 ? "z-10" : ""} ${isHovered ? "z-10 motion-safe:scale-[1.06] brightness-125" : ""}`}
     >
       {!mech && isMoveTarget ? (
-        <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#7dd3fc] bg-[#0b2130]/60 text-[#7dd3fc]">
-          <BootIcon className="size-5" />
+        <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-[4px] border border-white/60 text-white">
+          <BootIcon className="size-4 sm:size-5" />
           <span
-            className={`${DISPLAY} text-xs font-bold tracking-wide uppercase`}
+            className={`${DISPLAY} text-[17px] leading-none font-semibold sm:text-xl`}
           >
             Move
           </span>
         </span>
       ) : !mech ? (
         <span
-          className={`flex h-full w-full items-center justify-center rounded-xl border-2 border-dashed ${
-            isTarget
-              ? "border-[#7dd3fc] bg-[#7dd3fc]/15"
-              : isEnemy
-                ? "border-[#7f1d1d]/50 bg-[#1a0f12]/40"
-                : "border-[#7c4204]/60 bg-[#1a1408]/30"
+          className={`flex h-full w-full items-center justify-center rounded-[4px] border ${
+            isTarget ? "border-transparent" : "border-white/[.13]"
           }`}
         >
           {isTarget && (
             <span
-              className={`${DISPLAY} text-xs font-bold tracking-wide text-[#7dd3fc] uppercase`}
+              className={`${DISPLAY} text-[17px] leading-none font-semibold text-white sm:text-xl`}
             >
               {targetLabel ?? "Deploy"}
             </span>
@@ -159,7 +155,7 @@ export default function Slot({
           isWaking={isWaking}
           wakingTestId={`hp-waking-${slot}`}
           className={`${isRevealing || isFading ? "hp-flip" : slide} ${
-            isSpent ? "brightness-75 grayscale-[60%]" : ""
+            isSpent ? "brightness-50 grayscale-[60%]" : ""
           }`}
         />
       )}

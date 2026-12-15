@@ -11,24 +11,24 @@ interface PathGlyphProps {
 }
 
 const STAR =
-  "M12 2.2l2.9 6.5 7.1.7-5.4 4.7 1.6 7L12 17.4l-6.2 3.7 1.6-7L2 9.4l7.1-.7z";
+  "M12 2 L14.4 9.2 H22 L15.9 13.7 L18.2 21 L12 16.5 L5.8 21 L8.1 13.7 L2 9.2 H9.6 Z";
 
-/** Lit, current or dim, for the discs and stars. */
-const DISC: Record<PathNodeState, string> = {
-  done: "border-[#ffd166] bg-gradient-to-b from-[#ffc145] to-[#d97706] text-[#1a1203]",
+/** Lit, current or dim, for the drills' numbers. */
+const TILE: Record<PathNodeState, string> = {
+  done: "border-[var(--hp-neon,#ffd400)] bg-black text-[var(--hp-neon,#ffd400)]",
   current:
-    "border-[#ffc145] bg-[#1a232d] text-[#ffc145] shadow-[0_0_0_4px_rgba(255,193,69,.18)]",
-  ahead: "border-[#475569] bg-[#0b0f14] text-[#64748b]",
+    "border-[var(--hp-neon,#ffd400)] bg-[var(--hp-neon,#ffd400)] text-black",
+  ahead: "border-[#3a414c] bg-black text-[#6b7480]",
 };
 
 const STAR_FILL: Record<PathNodeState, string> = {
-  done: "fill-[#ffc145] stroke-[#7c4204]",
-  current: "fill-[#ffc145] stroke-[#ffd166]",
-  ahead: "fill-[#0b0f14] stroke-[#475569]",
+  done: "fill-[var(--hp-neon,#ffd400)] stroke-[var(--hp-neon,#ffd400)]",
+  current: "fill-white stroke-white",
+  ahead: "fill-black stroke-[#6b7480]",
 };
 
 /**
- * One node's mark on the line: a numbered disc for a drill, a big star for
+ * One node's mark on the line: a numbered square for a drill, a big star for
  * Graduation, the rank's badge, a small star per star slot, a diamond
  * under a landmark's sign. Lit when done, dim ahead; it never animates.
  */
@@ -39,7 +39,7 @@ export default function PathGlyph({ node, state, number }: PathGlyphProps) {
     case "drill":
       return (
         <span
-          className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-full border-2 text-sm font-black hp-big:size-10 hp-big:text-base ${DISC[state]}`}
+          className={`${DISPLAY} ${fade} flex size-8 items-center justify-center rounded-[2px] border text-xl leading-none font-semibold hp-big:size-11 hp-big:text-2xl ${TILE[state]}`}
         >
           {number}
         </span>
@@ -49,17 +49,17 @@ export default function PathGlyph({ node, state, number }: PathGlyphProps) {
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className={`${fade} size-10 drop-shadow-[0_2px_4px_rgba(0,0,0,.6)] hp-big:size-12 ${STAR_FILL[state]}`}
+          className={`${fade} size-9 hp-big:size-12 ${STAR_FILL[state]}`}
         >
-          <path d={STAR} strokeWidth={1.4} strokeLinejoin="round" />
+          <path d={STAR} strokeWidth={1.2} />
         </svg>
       );
     case "rank":
       return (
         <RankBadge
           rank={node.rank ?? 0}
-          className={`${fade} size-10 drop-shadow-[0_3px_6px_rgba(0,0,0,.6)] hp-big:size-14 ${
-            state === "ahead" ? "opacity-40 grayscale" : ""
+          className={`${fade} size-11 hp-big:size-16 ${
+            state === "ahead" ? "opacity-45" : ""
           } ${state === "current" ? "scale-110" : ""}`}
         />
       );
@@ -70,16 +70,16 @@ export default function PathGlyph({ node, state, number }: PathGlyphProps) {
           aria-hidden="true"
           className={`${fade} ${state === "current" ? "size-6 hp-big:size-7" : "size-4 hp-big:size-5"} ${STAR_FILL[state]}`}
         >
-          <path d={STAR} strokeWidth={2} strokeLinejoin="round" />
+          <path d={STAR} strokeWidth={1.8} />
         </svg>
       );
     case "landmark":
       return (
         <span
-          className={`${fade} size-2.5 rotate-45 border hp-big:size-3 ${
+          className={`${fade} size-2 rotate-45 border hp-big:size-2.5 ${
             state === "done"
-              ? "border-[#ffd166] bg-[#ffc145]"
-              : "border-[#64748b]/70 bg-[#0b0f14]"
+              ? "border-white bg-white"
+              : "border-[#6b7480] bg-black"
           }`}
         />
       );

@@ -8,6 +8,14 @@ import {
 } from "@/components/game-audio/audioSession";
 import { hardpointChannels } from "../audio/sound";
 import {
+  BACKDROP,
+  DANGER_BUTTON,
+  FOCUS,
+  HEADING,
+  SHEET,
+  TEXT_BUTTON,
+} from "./look";
+import {
   DISPLAY,
   GHOST_BUTTON,
   SAFE_BOTTOM,
@@ -46,18 +54,20 @@ function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
       aria-checked={isOn}
       data-testid={testId}
       onClick={onToggle}
-      className="flex min-h-12 touch-manipulation items-center justify-between gap-2 rounded-xl px-2 text-base font-semibold text-[#e6edf0]/85 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+      className={`flex min-h-14 touch-manipulation items-center justify-between gap-2 border-b border-[#262b33] text-left text-base ${FOCUS}`}
     >
       {label}
       <span
         aria-hidden="true"
-        className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${
-          isOn ? "bg-[#d97706]" : "bg-[#334155]"
+        className={`relative h-6 w-11 shrink-0 rounded-[2px] border transition-colors ${
+          isOn
+            ? "border-[var(--hp-neon,#ffd400)] bg-[var(--hp-neon,#ffd400)]"
+            : "border-[#3a414c] bg-black"
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-[#e6edf0] transition-transform ${
-            isOn ? "translate-x-4" : ""
+          className={`absolute top-[3px] left-[3px] h-4 w-4 rounded-[1px] transition-transform ${
+            isOn ? "translate-x-5 bg-black" : "bg-[#98a2b0]"
           }`}
         />
       </span>
@@ -87,17 +97,14 @@ export default function SettingsSheet({
       aria-labelledby="hp-settings-title"
       data-testid="hp-settings"
       onClick={onClose}
-      className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0b0f14]/80 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      className={`${BACKDROP} overflow-y-auto ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="hp-rise my-6 flex w-full max-w-sm flex-col gap-3 rounded-3xl border-2 border-[#334155] bg-[#1a232d] p-5 shadow-[0_24px_60px_rgba(0,0,0,.6)]"
+        className={`${SHEET} hp-rise my-auto flex h-fit w-full max-w-sm flex-col gap-4`}
       >
         <div className="flex items-center justify-between gap-2">
-          <h2
-            id="hp-settings-title"
-            className={`${DISPLAY} text-2xl font-black tracking-wide text-[#ffc145]`}
-          >
+          <h2 id="hp-settings-title" className={`${HEADING} text-4xl`}>
             Settings
           </h2>
           <button
@@ -106,20 +113,20 @@ export default function SettingsSheet({
             aria-label="Close settings"
             autoFocus
             onClick={onClose}
-            className="flex size-11 touch-manipulation items-center justify-center rounded-xl text-xl font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+            className={`${TEXT_BUTTON} -mr-3 flex size-11 items-center justify-center`}
           >
-            ✕
+            <CloseIcon />
           </button>
         </div>
         <button
           type="button"
           data-testid="hp-howto-open"
           onClick={onHowTo}
-          className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
+          className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl`}
         >
           How to play
         </button>
-        <div className="flex flex-col">
+        <div className="flex flex-col border-t border-[#262b33]">
           <Switch
             label="Quick enemy turns"
             isOn={isQuickEnemy}
@@ -146,7 +153,7 @@ export default function SettingsSheet({
                 testId="hp-on-silent"
                 onToggle={() => setPlayOnSilent(!isOnSilent)}
               />
-              <p className="pb-1 text-xs leading-snug text-[#e6edf0]/60">
+              <p className="pb-2 text-sm leading-snug text-[#98a2b0]">
                 {isOnSilent
                   ? "Sound plays with your iPhone on silent, and pauses your music or podcast."
                   : "Off: your iPhone's silent switch mutes the game too."}
@@ -157,23 +164,35 @@ export default function SettingsSheet({
         <Link
           href="/hardpoint/versions"
           data-testid="hp-whats-new"
-          className="flex min-h-11 items-center justify-center text-sm font-semibold text-[#ffc145] underline decoration-[#d97706] underline-offset-4"
+          className={`${TEXT_BUTTON} flex min-h-11 items-center justify-between text-base`}
         >
-          What&apos;s new · v{HARDPOINT_VERSION}
+          What&apos;s new
+          <span className="text-sm text-[#98a2b0]">v{HARDPOINT_VERSION}</span>
         </Link>
         {onStartOver && (
-          <div className="mt-1 border-t-2 border-[#334155] pt-4">
-            <button
-              type="button"
-              data-testid="hp-start-over"
-              onClick={onStartOver}
-              className={`${DISPLAY} min-h-12 w-full touch-manipulation rounded-2xl border-2 border-[#b91c1c]/70 text-base font-bold text-[#fca5a5] transition-colors active:bg-[#7f1d1d]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
-            >
-              Start over
-            </button>
-          </div>
+          <button
+            type="button"
+            data-testid="hp-start-over"
+            onClick={onStartOver}
+            className={`${DANGER_BUTTON} min-h-12 w-full text-xl`}
+          >
+            Start over
+          </button>
         )}
       </div>
     </div>
+  );
+}
+
+/** A thin cross. */
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5">
+      <path
+        d="M2.5 2.5l11 11M13.5 2.5l-11 11"
+        stroke="currentColor"
+        strokeWidth={1.4}
+      />
+    </svg>
   );
 }

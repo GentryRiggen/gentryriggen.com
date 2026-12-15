@@ -13,10 +13,11 @@ import {
 } from "@/lib/hardpoint/commander/commanders";
 import type { DeckChoice, DeckRef } from "@/lib/hardpoint/deck/choices";
 import { type WinLoss, recordLine } from "@/lib/hardpoint/match";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
-import FactionBadge from "../faction/FactionBadge";
-import { factionStyle } from "../faction/factionStyle";
+import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
+import { NEON_VAR, factionStyle } from "../faction/factionStyle";
 import DeckPicker, { PICKED, SECTION_TITLE, UNPICKED } from "./DeckPicker";
+import FactionName from "./FactionName";
+import { FOCUS, HEADING, MUTED } from "./look";
 import ScreenHeader from "./ScreenHeader";
 import {
   AMBER_BUTTON,
@@ -62,43 +63,37 @@ function FoeRow({ commander: c, record, isPicked, onPick }: FoeRowProps) {
       data-testid={`hp-setup-foe-${c.id}`}
       data-faction={c.faction}
       onClick={() => onPick(c.id)}
-      className={`flex min-w-0 touch-manipulation items-stretch gap-2 overflow-hidden rounded-xl border-2 p-1.5 text-left hp-big:gap-3 hp-big:rounded-2xl hp-big:p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${
+      className={`${NEON_VAR[c.faction]} ${FOCUS} flex min-h-28 min-w-0 touch-manipulation items-stretch overflow-hidden rounded-[4px] border text-left transition-colors hp-big:min-h-40 ${
         isPicked ? PICKED : UNPICKED
       }`}
     >
-      <span
-        className={`relative h-[4.5rem] w-12 shrink-0 overflow-hidden rounded-lg hp-big:h-32 hp-big:w-24 hp-big:rounded-xl ${PORTRAIT_TILE[c.id]}`}
-      >
+      <span className="relative w-[38%] shrink-0 overflow-hidden">
         <Portrait id={c.id} className={PORTRAIT_FILL} />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 hp-big:gap-1.5 hp-big:py-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-1 p-2.5 text-xs leading-tight hp-big:p-4 hp-big:text-sm">
         <span
-          className={`${DISPLAY} text-sm leading-tight font-bold break-words hp-big:text-xl ${
-            c.isBoss ? "text-[#fca5a5]" : "text-[#e6edf0]"
+          className={`${HEADING} text-lg break-words hp-big:text-2xl ${
+            c.isBoss ? "text-[#ff5c86]" : ""
           }`}
         >
           {c.name}
         </span>
-        <span className="flex min-w-0 hp-big:origin-left hp-big:scale-125">
-          <FactionBadge faction={c.faction} size="small" />
-        </span>
         <span
-          data-testid={`hp-setup-trait-${c.id}`}
-          className={`${DISPLAY} truncate text-[11px] leading-tight font-bold hp-big:mt-1 hp-big:text-base ${factionStyle(c.faction).text}`}
+          className={`flex flex-col gap-0.5 ${factionStyle(c.faction).text}`}
         >
-          {FACTIONS[c.faction].traitName}
+          <FactionName faction={c.faction} className="text-xs hp-big:text-sm" />
+          <span data-testid={`hp-setup-trait-${c.id}`} className="truncate">
+            {FACTIONS[c.faction].traitName}
+          </span>
         </span>
         {isSmall && (
-          <span
-            data-testid={`hp-setup-hull-${c.id}`}
-            className="text-[11px] leading-tight text-[#fca5a5]/85 hp-big:text-sm"
-          >
+          <span data-testid={`hp-setup-hull-${c.id}`}>
             Walker {c.walkerHull} hull
           </span>
         )}
         <span
           data-testid={`hp-setup-record-${c.id}`}
-          className="mt-auto text-[11px] leading-tight text-[#e6edf0]/55 hp-big:text-sm"
+          className={`mt-auto ${MUTED}`}
         >
           {played ? `You: ${recordLine(record)}` : "Not fought yet"}
         </span>
@@ -144,11 +139,11 @@ export default function BattleSetup({
     >
       <div className="flex h-full w-full max-w-md flex-col gap-3 md:max-w-3xl hp-big:h-auto hp-big:max-h-full hp-big:max-w-4xl hp-big:gap-5 hp-wide:max-w-6xl">
         <ScreenHeader title="Practice" onBack={onBack} />
-        <p className="shrink-0 text-sm text-[#e6edf0]/65 hp-big:text-lg">
+        <p className="shrink-0 text-sm leading-relaxed text-[#98a2b0] hp-big:text-base">
           Any commander or faction leader, any time. Practice doesn&apos;t
           change your rank and pays no Scrap.
         </p>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 hp-big:flex-initial hp-big:gap-7">
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-2 hp-big:flex-initial hp-big:gap-7">
           <DeckPicker
             choices={choices}
             selected={selectedDeck}
@@ -158,10 +153,15 @@ export default function BattleSetup({
 
           <section
             aria-labelledby="hp-setup-foes"
-            className="flex flex-col gap-2"
+            className="flex flex-col gap-3"
           >
             <h2 id="hp-setup-foes" className={SECTION_TITLE}>
-              Commanders · easiest first
+              Commanders
+              <span
+                className={`ml-2 font-[family-name:var(--font-hp-body)] text-sm font-normal ${MUTED}`}
+              >
+                easiest first
+              </span>
             </h2>
             <div
               role="radiogroup"
@@ -182,7 +182,7 @@ export default function BattleSetup({
           </section>
           <section
             aria-labelledby="hp-setup-leaders"
-            className="flex flex-col gap-2"
+            className="flex flex-col gap-3"
           >
             <h2 id="hp-setup-leaders" className={SECTION_TITLE}>
               Faction leaders
@@ -210,7 +210,7 @@ export default function BattleSetup({
             <button
               type="button"
               onClick={onEditDecks}
-              className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 flex-1 text-lg hp-big:min-h-16 hp-big:text-xl`}
+              className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 flex-1 text-2xl hp-big:min-h-16`}
             >
               Edit decks
             </button>
@@ -220,7 +220,7 @@ export default function BattleSetup({
             data-testid="hp-fight"
             disabled={!picked || !isDeckReady}
             onClick={() => picked && onFight(picked.id)}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 flex-[2] text-xl font-black tracking-wide uppercase disabled:opacity-40 hp-big:min-h-16 hp-big:text-2xl`}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 flex-[2] text-2xl font-semibold disabled:opacity-40 hp-big:min-h-16 hp-big:text-3xl`}
           >
             {fightLabel}
           </button>

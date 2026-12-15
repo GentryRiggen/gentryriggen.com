@@ -32,13 +32,13 @@ export default function CommanderChip({
         event.stopPropagation();
         onTap();
       }}
-      className={`relative shrink-0 ${isBig ? "min-h-[4.5rem] w-[4.5rem]" : "min-h-16 w-14"} touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+      className={`relative shrink-0 touch-manipulation rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+        isBig ? "h-[5.5rem] w-[4.5rem]" : "h-[4.25rem] w-[3.25rem]"
+      }`}
     >
       <TellFrame tell={tell}>
         <span
-          className={`absolute inset-0 block overflow-hidden rounded-xl border-2 ${
-            commander.isBoss ? "border-[#dc2626]" : "border-[#7f1d1d]"
-          } ${PORTRAIT_TILE[commander.id]}`}
+          className={`absolute inset-0 block overflow-hidden rounded-[4px] border border-[#262b33] ${PORTRAIT_TILE[commander.id]}`}
         >
           <span
             key={expression}

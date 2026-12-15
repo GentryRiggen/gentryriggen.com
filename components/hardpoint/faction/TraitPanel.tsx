@@ -35,28 +35,27 @@ export default function TraitPanel({
     <div
       role="status"
       data-testid={testId}
-      className={`hp-pop pointer-events-none absolute z-40 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-2 bg-[#0b0f14]/95 text-left shadow-[0_10px_30px_rgba(0,0,0,.6)] ${tone.border} ${
+      className={`hp-pop pointer-events-none absolute z-40 w-72 max-w-[calc(100vw-2rem)] rounded-[4px] border bg-[#08090c] p-3 text-left ${tone.border} ${
         placement === "below"
           ? "top-full left-0 mt-2 origin-top-left"
           : "bottom-full left-0 mb-2 origin-bottom-left"
       }`}
     >
       <p
-        className={`${DISPLAY} flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold tracking-wide uppercase ${tone.header} ${tone.text}`}
+        className={`${DISPLAY} flex items-center gap-2 text-xl leading-none font-bold text-white`}
       >
         <FactionEmblem faction={faction} className="size-4" />
         {info.name}
       </p>
-      <div className="flex flex-col gap-1 px-2.5 py-2 text-xs leading-snug text-[#e6edf0]/90">
+      <div className="mt-2 flex flex-col gap-1.5 text-[13px] leading-snug text-[#eef2f7]">
         <p>
-          <span className={`${DISPLAY} font-bold ${tone.text}`}>
+          <span className={`font-semibold ${tone.text}`}>
             {info.traitName}:
           </span>{" "}
           {info.traitRule}
         </p>
-        <p className="text-[#e6edf0]/70">
-          <span className="font-semibold text-[#e6edf0]/85">Cards:</span>{" "}
-          {cardNames(faction)}, and Neutral cards.
+        <p className="text-[#98a2b0]">
+          Cards: {cardNames(faction)}, and Neutral cards.
         </p>
       </div>
     </div>

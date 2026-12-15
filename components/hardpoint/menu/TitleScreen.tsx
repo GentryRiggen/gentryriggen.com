@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { FACTIONS } from "@/lib/hardpoint/battle/factions";
 import type { FactionId } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
@@ -12,6 +11,8 @@ import {
 import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
+import { titleArt } from "../art/art";
+import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import RankBadge from "../ranked/RankBadge";
 import PrestigeMark from "../seasons/PrestigeMark";
 import StarRow from "../ranked/StarRow";
@@ -23,6 +24,8 @@ import {
   SAFE_SIDES,
   SAFE_TOP,
 } from "../styles";
+import FactionName from "./FactionName";
+import { DANGER_BUTTON, HEADING, MUTED, TEXT_BUTTON } from "./look";
 
 interface TitleScreenProps {
   /** Hide the buttons until the save is read (no flash of "Battle"). */
@@ -107,6 +110,21 @@ export function noticeLine(notice: SaveNotice, career?: Career): string {
   }
 }
 
+/** The three quiet buttons under Play: they share one row. */
+const ENTRY = `${GHOST_BUTTON} ${DISPLAY} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`;
+
+/** Play, or Continue battle: the one neon slab on the screen. */
+const SLAB = `${AMBER_BUTTON} ${DISPLAY} flex min-h-16 w-full items-center justify-center text-[2rem] leading-none font-semibold group-active:opacity-80 md:min-h-20 md:text-4xl`;
+
+/** The button that holds the slab and the line of standing over it. */
+const HOLDER =
+  "group flex w-full touch-manipulation flex-col gap-3 rounded-[2px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-black";
+
+/**
+ * The title (0.26.0): your Walker and you, full-bleed, the name, and one
+ * neon button. Held upright, the name is over the Walker's head and the
+ * menu at its feet; on its side, both sit in the dark to its left.
+ */
 export default function TitleScreen({
   isLoaded,
   foe,
@@ -131,26 +149,15 @@ export default function TitleScreen({
   const record = recordLine(stats);
   const has = (id: UnlockId) => unlocks.includes(id);
   const hasRank = has("rank");
-  const rankLine = has("factions")
-    ? `${FACTIONS[faction].short} · ${rankName(ranked.rank)}`
-    : rankName(ranked.rank);
   return (
     <>
-      {/* safe-area-ok: decorative lanes behind everything, nothing touchable */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex justify-center gap-[12%] opacity-[0.07]"
-      >
-        <div className="w-[12%] bg-[#7dd3fc]" />
-        <div className="w-[12%] bg-[#7dd3fc]" />
-        <div className="w-[12%] bg-[#7dd3fc]" />
-      </div>
+      {isLoaded && <TitlePicture key={faction} faction={faction} />}
       <button
         type="button"
         data-testid="hp-settings-open"
         aria-label="Settings"
         onClick={onSettings}
-        className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 flex size-11 touch-manipulation items-center justify-center rounded-xl border-2 border-[#7dd3fc]/60 bg-[#0b0f14]/70 text-[#7dd3fc] transition-colors active:bg-[#7dd3fc]/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] hp-big:size-12 ${
+        className={`${TEXT_BUTTON} absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 flex size-11 items-center justify-center text-white hp-big:size-14 ${
           isLoaded ? "" : "invisible"
         }`}
       >
@@ -158,161 +165,138 @@ export default function TitleScreen({
       </button>
       <main
         data-testid="hp-title"
-        className={`relative flex h-full flex-col items-center justify-center gap-5 overflow-y-auto text-center md:gap-7 hp-wide:flex-row hp-wide:gap-[8vw] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+        className={`relative flex h-full flex-col items-center overflow-y-auto landscape:items-start landscape:justify-center landscape:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        {/* The badge and the name; on its side, an iPad puts them on the
-            left and the menu on the right. */}
-        <div className="flex shrink-0 flex-col items-center gap-5 md:gap-7">
-          <div className="hp-bob relative w-48 shrink-0 sm:w-64 md:w-80 [@media(max-height:760px)]:w-36 hp-wide:w-[min(24rem,40vh)]">
-            <Image
-              src="/hardpoint-icons/icon-512-v2.png"
-              alt=""
-              width={512}
-              height={512}
-              priority
-              className="rounded-[22%] shadow-[0_24px_60px_rgba(0,0,0,.7),0_0_80px_rgba(217,119,6,.12)] ring-1 ring-[#e6edf0]/10"
-            />
-            {/* The Walker's visor flares now and then. */}
-            <div
-              aria-hidden="true"
-              className="hp-flash pointer-events-none absolute inset-0 rounded-[22%] bg-[radial-gradient(ellipse_14%_6%_at_50%_40%,rgba(255,193,69,.7),transparent)]"
-            />
-          </div>
-          <div className="hp-rise [animation-delay:150ms]">
-            <h1
-              className={`${DISPLAY} text-5xl font-black tracking-[0.06em] text-[#ffc145] drop-shadow-[0_3px_0_#7c4204] sm:text-6xl md:text-7xl`}
-            >
-              HARDPOINT
-            </h1>
-            <p className="mt-2 text-lg font-semibold text-[#7dd3fc] md:text-xl">
-              {has("decks")
-                ? "Build your deck. Climb the ranks."
-                : "Mech lane battles."}
-            </p>
-          </div>
-        </div>
-        <div className="flex w-full flex-col items-center gap-5 md:max-w-md md:gap-6 hp-wide:max-w-sm">
-          <div
-            className={`hp-rise flex w-full max-w-xs flex-col md:max-w-none items-stretch gap-3 transition-opacity [animation-delay:300ms] ${
-              isLoaded ? "" : "invisible"
-            }`}
+        <div className="shrink-0 pt-9 text-center landscape:pt-0 landscape:text-left landscape:lg:pl-6">
+          <h1
+            className={`${DISPLAY} text-[min(23.5vw,11rem)] leading-[.82] font-extrabold tracking-[-.01em] text-[#eef2f7] landscape:text-[min(9.4vw,24vh)]`}
           >
-            {foe ? (
-              <>
+            HARDPOINT
+          </h1>
+          {/* Held upright, a phone has the Walker's head right here. */}
+          <p className="sr-only md:not-sr-only md:pt-2 md:text-xl md:text-[#eef2f7]/85 [@media(max-height:480px)]:sr-only">
+            {has("decks")
+              ? "Build your deck. Climb the ranks."
+              : "Mech lane battles."}
+          </p>
+        </div>
+        <div
+          className={`mt-auto flex w-full max-w-md shrink-0 flex-col gap-3 pt-10 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:w-[min(26rem,40vw)] landscape:pt-0 landscape:lg:pl-6 ${
+            isLoaded ? "" : "invisible opacity-0"
+          }`}
+        >
+          {foe ? (
+            <button
+              type="button"
+              data-testid="hp-continue"
+              onClick={onContinue}
+              className={HOLDER}
+            >
+              <span className="flex items-center gap-3">
+                <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+                  <Portrait id={foe.id} className={PORTRAIT_FILL} />
+                </span>
+                <span className={`${HEADING} text-2xl`}>
+                  {foeMode === "ranked"
+                    ? "Ranked"
+                    : foeMode === "drill"
+                      ? "Training"
+                      : "Practice"}{" "}
+                  vs {foe.name}
+                </span>
+              </span>
+              <span className={SLAB}>Continue battle</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="hp-play"
+              onClick={onPlay}
+              aria-label={
+                hasRank
+                  ? `Play ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`
+                  : "Play"
+              }
+              className={HOLDER}
+            >
+              {hasRank && (
+                <span className="flex items-center gap-3">
+                  <RankBadge
+                    rank={ranked.rank}
+                    className="size-16 shrink-0 md:size-20"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="flex items-center gap-2">
+                      <span className={`${HEADING} text-3xl md:text-4xl`}>
+                        {rankName(ranked.rank)}
+                      </span>
+                      {marks > 0 && <PrestigeMark marks={marks} size="small" />}
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <StarRow
+                        filled={ranked.stars}
+                        total={starsFor(ranked.rank)}
+                      />
+                      {has("factions") && (
+                        <FactionName faction={faction} isFull />
+                      )}
+                    </span>
+                  </span>
+                </span>
+              )}
+              <span className={SLAB}>Play</span>
+            </button>
+          )}
+          {(foe || has("scrap") || has("decks")) && (
+            <div className="flex gap-2">
+              {has("scrap") && (
                 <button
                   type="button"
-                  data-testid="hp-continue"
-                  onClick={onContinue}
-                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 flex-col items-center justify-center px-8 leading-tight font-bold`}
+                  data-testid="hp-tree-open"
+                  onClick={onUpgrades}
+                  className={ENTRY}
                 >
-                  <span className="text-xl">Continue battle</span>
-                  <span className="text-xs font-semibold opacity-80">
-                    {foeMode === "ranked"
-                      ? "Ranked"
-                      : foeMode === "drill"
-                        ? "Training"
-                        : "Practice"}{" "}
-                    vs {foe.name}
-                  </span>
+                  Upgrades
                 </button>
+              )}
+              {has("decks") && !foe && (
+                <button
+                  type="button"
+                  data-testid="hp-battle-open"
+                  onClick={onPractice}
+                  className={ENTRY}
+                >
+                  Practice
+                </button>
+              )}
+              {has("decks") && (
+                <button
+                  type="button"
+                  data-testid="hp-decks-open"
+                  onClick={onDecks}
+                  className={ENTRY}
+                >
+                  Decks
+                </button>
+              )}
+              {foe && (
                 <button
                   type="button"
                   data-testid="hp-forfeit"
                   onClick={onForfeit}
-                  className={`${GHOST_BUTTON} min-h-12 border-[#f87171]/50 text-base text-[#fca5a5] md:min-h-14 md:text-lg`}
+                  className={`${DANGER_BUTTON} min-h-12 flex-1 bg-black/60 px-2 text-xl whitespace-nowrap md:min-h-14 md:text-2xl`}
                 >
                   Forfeit battle
                 </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  data-testid="hp-play"
-                  onClick={onPlay}
-                  aria-label={
-                    hasRank
-                      ? `Play ranked as ${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`
-                      : "Play"
-                  }
-                  className={`${AMBER_BUTTON} ${DISPLAY} flex min-h-16 items-center gap-3 px-4 font-bold md:min-h-20 ${
-                    hasRank ? "text-left" : "justify-center"
-                  }`}
-                >
-                  {hasRank ? (
-                    <>
-                      <RankBadge
-                        rank={ranked.rank}
-                        className="size-12 shrink-0 drop-shadow-[0_2px_0_rgba(124,66,4,.6)] md:size-14"
-                      />
-                      <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                        <span className="text-2xl">Play</span>
-                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm font-semibold">
-                          <span className="whitespace-nowrap">{rankLine}</span>
-                          {marks > 0 && (
-                            <PrestigeMark marks={marks} size="small" />
-                          )}
-                          <StarRow
-                            filled={ranked.stars}
-                            total={starsFor(ranked.rank)}
-                            className="[&_svg]:drop-shadow-[0_1px_0_rgba(124,66,4,.8)]"
-                          />
-                        </span>
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-3xl tracking-wide md:text-4xl">
-                      Play
-                    </span>
-                  )}
-                </button>
-                {season && has("seasons") && (
-                  <p
-                    data-testid="hp-title-season"
-                    className={`${DISPLAY} -mt-1.5 text-xs font-semibold tracking-wide text-[#e6edf0]/60`}
-                  >
-                    Season {season.current} · {daysLeftLine(season.daysLeft)}
-                  </p>
-                )}
-              </>
-            )}
-            {has("scrap") && (
-              <button
-                type="button"
-                data-testid="hp-tree-open"
-                onClick={onUpgrades}
-                className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-              >
-                Upgrades
-              </button>
-            )}
-            {has("decks") && !foe && (
-              <button
-                type="button"
-                data-testid="hp-battle-open"
-                onClick={onPractice}
-                className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-              >
-                Practice
-              </button>
-            )}
-            {has("decks") && (
-              <button
-                type="button"
-                data-testid="hp-decks-open"
-                onClick={onDecks}
-                className={`${GHOST_BUTTON} min-h-12 text-base md:min-h-14 md:text-lg`}
-              >
-                Decks
-              </button>
-            )}
-          </div>
+              )}
+            </div>
+          )}
           {isLoaded && notice && (
-            <div className="flex max-w-xs items-start gap-1">
+            <div className="flex items-start gap-1 rounded-[4px] border border-[#262b33] bg-black/85 py-2 pl-3">
               <p
                 role="status"
                 data-testid="hp-save-notice"
-                className="min-w-0 flex-1 text-sm text-[#7dd3fc]/90"
+                className="min-w-0 flex-1 py-1 text-sm leading-snug"
               >
                 {noticeLine(notice, career)}
               </p>
@@ -322,24 +306,58 @@ export default function TitleScreen({
                   data-testid="hp-save-notice-dismiss"
                   aria-label="Dismiss"
                   onClick={onDismissNotice}
-                  className="-mt-2 flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-xl text-lg font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+                  className={`${TEXT_BUTTON} -my-2 flex size-11 shrink-0 items-center justify-center text-lg`}
                 >
                   ✕
                 </button>
               )}
             </div>
           )}
-          {isLoaded && record && (
+          {isLoaded && (record || (season && has("seasons") && !foe)) && (
             <p
-              data-testid="hp-title-record"
-              className="text-sm font-semibold text-[#e6edf0]/70"
+              className={`flex flex-wrap justify-between gap-x-4 text-sm ${MUTED}`}
             >
-              {record}
+              {record && <span data-testid="hp-title-record">{record}</span>}
+              {season && has("seasons") && !foe && (
+                <span data-testid="hp-title-season">
+                  Season {season.current} · {daysLeftLine(season.daysLeft)}
+                </span>
+              )}
             </p>
           )}
         </div>
       </main>
     </>
+  );
+}
+
+/**
+ * Your faction's Walker, with the dark the words need over it. One
+ * `<picture>`, so a phone never loads the wide one. It waits for the save:
+ * the wrong faction must not flash first.
+ */
+function TitlePicture({ faction }: { faction: FactionId }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="hp-title-art"
+      data-faction={faction}
+      className="hp-fade pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <picture>
+        <source
+          media="(orientation: landscape)"
+          srcSet={titleArt(faction, true)}
+        />
+        <img
+          src={titleArt(faction, false)}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-cover object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain"
+        />
+      </picture>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(to_top,#000_35%,rgba(0,0,0,.72)_65%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[55%] landscape:bg-[linear-gradient(to_right,#000_45%,rgba(0,0,0,.6)_70%,transparent)]" />
+    </div>
   );
 }
 
@@ -351,7 +369,7 @@ function GearIcon() {
         d="M10.3 2.5h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7a7 7 0 0 1 0 2l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7a7 7 0 0 1 0-2l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.3"
         strokeLinejoin="round"
       />
       <circle
@@ -360,7 +378,7 @@ function GearIcon() {
         r="3"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="1.3"
       />
     </svg>
   );

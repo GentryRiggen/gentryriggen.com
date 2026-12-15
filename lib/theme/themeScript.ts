@@ -14,7 +14,7 @@ export const EVER_ONWARD_THEME_COLOR = "#020617";
 export const FLAMELINGS_THEME_COLOR = "#2a1a4a";
 
 /** Hardpoint's status bar: the gunmetal black of its icon. */
-export const HARDPOINT_THEME_COLOR = "#0b0f14";
+export const HARDPOINT_THEME_COLOR = "#000000";
 
 /** Shipwreck's status bar: the near-black night blue of its icon. */
 export const SHIPWRECK_THEME_COLOR = "#05080f";

@@ -11,10 +11,10 @@ interface PatternGlyphProps {
 }
 
 const CELL = {
-  hit: "bg-[#ea580c]",
-  maybe: "border-[1.5px] border-[#ea580c] bg-[#fdba74]/40",
-  seen: "bg-[#38bdf8]",
-  none: "bg-[#e6edf0]/15",
+  hit: "bg-white",
+  maybe: "border border-white",
+  seen: "bg-[#6ea2ff]",
+  none: "bg-white/20",
 } as const;
 
 /**
@@ -36,10 +36,10 @@ export default function PatternGlyph({
   return (
     <span
       aria-hidden="true"
-      className={`grid grid-cols-3 gap-[2px] rounded-[3px] bg-[#0b0f14]/85 p-[2px] ring-1 ring-black/40 ${className}`}
+      className={`grid grid-cols-3 gap-[1.5px] ${className}`}
     >
       {rows.flat().map((cell, i) => (
-        <span key={i} className={`aspect-square rounded-[1px] ${CELL[cell]}`} />
+        <span key={i} className={`aspect-square ${CELL[cell]}`} />
       ))}
     </span>
   );
@@ -51,23 +51,21 @@ interface GuardGlyphProps {
 
 /**
  * Where a mech that never fires (a Bulwark, 0 attack) would show its reach:
- * a plain shield on the same plate, so nothing on the card says it shoots.
+ * a plain shield in the same white line, so nothing on the card says it shoots.
  */
 export function GuardGlyph({ className = "" }: GuardGlyphProps) {
   return (
     <span
       aria-hidden="true"
       data-testid="hp-guard-glyph"
-      className={`flex aspect-[3/2] items-center justify-center rounded-[3px] bg-[#0b0f14]/85 p-[2px] ring-1 ring-black/40 ${className}`}
+      className={`flex justify-start ${className}`}
     >
-      <svg viewBox="0 0 12 12" className="h-full">
+      <svg viewBox="0 0 12 12" className="w-[85%]">
         <path
-          d="M6 0.8 10.6 2.5v3.2c0 2.7-1.9 4.4-4.6 5.3C3.3 10.1 1.4 8.4 1.4 5.7V2.5z"
-          className="fill-[#cbd5e1]"
-        />
-        <path
-          d="M6 2.4 9 3.5v2.2c0 1.8-1.2 3-3 3.7z"
-          className="fill-[#64748b]"
+          d="M6 1 10.4 2.6v3.1c0 2.6-1.8 4.2-4.4 5.1C3.4 9.9 1.6 8.3 1.6 5.7V2.6z"
+          strokeWidth={1.1}
+          strokeLinejoin="round"
+          className="fill-none stroke-white"
         />
       </svg>
     </span>

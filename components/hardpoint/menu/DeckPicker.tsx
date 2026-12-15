@@ -11,9 +11,10 @@ import {
   starsFor,
 } from "@/lib/hardpoint/ranked/ranks";
 import LockIcon from "../deck/LockIcon";
-import FactionBadge from "../faction/FactionBadge";
-import { factionStyle } from "../faction/factionStyle";
-import { DISPLAY } from "../styles";
+import { NEON_VAR } from "../faction/factionStyle";
+import Chevron from "./Chevron";
+import FactionName from "./FactionName";
+import { FOCUS, HEADING, MUTED, TEXT_BUTTON } from "./look";
 
 interface DeckPickerProps {
   choices: readonly DeckChoice[];
@@ -27,15 +28,16 @@ interface DeckPickerProps {
   ladders?: Readonly<Record<FactionId, RankedState>>;
 }
 
-export const SECTION_TITLE = `${DISPLAY} text-sm font-bold tracking-wide text-[#e6edf0]/70 uppercase md:text-base`;
-export const PICKED = "border-[#ffc145] bg-[#2a2210] ring-2 ring-[#ffc145]/40";
-export const UNPICKED = "border-[#334155] bg-[#1a232d]/90";
+export const SECTION_TITLE = `${HEADING} text-2xl md:text-3xl`;
+/** A picked tile wears its own faction's edge (`--hp-neon`). */
+export const PICKED = "border-[var(--hp-neon,#ffd400)] bg-[#12151b]";
+export const UNPICKED = "border-[#262b33] bg-black active:bg-[#12151b]";
 
 /**
- * Which deck to bring, each in its faction's colour: every unlocked
- * faction's starter (with a lock: it can't be edited yet), then your own
- * decks. Only ready ones can be picked; one that isn't says why on it
- * (over its Clearance, say). The pick stays highlighted; nothing flashes.
+ * Which deck to bring: every unlocked faction's starter (with a lock: it
+ * can't be edited yet), then your own decks. Only ready ones can be
+ * picked; one that isn't says why on it (over its Clearance, say). The
+ * pick keeps its faction's neon edge; nothing flashes.
  */
 export default function DeckPicker({
   choices,
@@ -51,7 +53,7 @@ export default function DeckPicker({
       aria-labelledby="hp-pick-decks"
       className="@container flex flex-col gap-2"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-h-11 items-center justify-between gap-2">
         <h2 id="hp-pick-decks" className={SECTION_TITLE}>
           {title}
         </h2>
@@ -60,18 +62,24 @@ export default function DeckPicker({
             type="button"
             data-testid="hp-setup-edit-decks"
             onClick={onEditDecks}
-            className={`${DISPLAY} relative min-h-9 touch-manipulation rounded-lg px-2 text-sm font-bold text-[#7dd3fc] hp-big:min-h-11 hp-big:text-lg after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+            className={`${TEXT_BUTTON} -mr-2 flex min-h-11 items-center gap-1 px-2 text-sm hp-big:text-base`}
           >
-            Decks ›
+            Decks
+            <Chevron className="size-3.5" />
           </button>
         )}
       </div>
       {/* Three across only when the section itself is wide: on an iPad in
-          landscape the ranked screen puts it in a narrow side column. */}
+          landscape the ranked screen puts it in a narrow side column. Four
+          never leave one on its own row. */}
       <div
         role="radiogroup"
         aria-label={title}
-        className="grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3"
+        className={`grid grid-cols-2 gap-2 ${
+          choices.length === 4
+            ? "@min-[680px]:grid-cols-4"
+            : "@min-[480px]:grid-cols-3"
+        }`}
       >
         {choices.map((choice) => {
           const isPicked = choice.ref === selected && choice.isReady;
@@ -87,29 +95,28 @@ export default function DeckPicker({
               data-faction={choice.faction}
               data-starter={choice.isStarter}
               onClick={() => onSelect(choice.ref)}
-              className={`flex min-h-20 min-w-0 touch-manipulation flex-col items-start gap-1 overflow-hidden rounded-xl border-2 p-2 text-left hp-big:min-h-28 hp-big:gap-1.5 hp-big:rounded-2xl hp-big:p-3 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:opacity-45 ${
+              className={`${NEON_VAR[choice.faction]} ${FOCUS} flex min-h-24 min-w-0 touch-manipulation flex-col items-start gap-1 rounded-[4px] border p-3 text-left transition-colors disabled:opacity-45 hp-big:min-h-28 hp-big:p-4 ${
                 isPicked ? PICKED : UNPICKED
               }`}
             >
-              <span
-                aria-hidden="true"
-                className={`-mx-2 -mt-2 mb-0.5 block h-1 self-stretch hp-big:-mx-3 hp-big:-mt-3 hp-big:mb-1 hp-big:h-1.5 ${factionStyle(choice.faction).header}`}
-              />
-              <span
-                className={`${DISPLAY} flex w-full min-w-0 items-center gap-1 text-base leading-tight font-bold text-[#e6edf0] hp-big:gap-1.5 hp-big:text-xl`}
-              >
-                {choice.isStarter && (
-                  <LockIcon className="size-3.5 text-[#e6edf0]/60 hp-big:size-4" />
-                )}
-                <span className="line-clamp-2 min-w-0 break-words">
+              <span className="flex w-full min-w-0 items-start gap-1.5">
+                <span
+                  className={`${HEADING} line-clamp-2 min-w-0 flex-1 text-xl break-words hp-big:text-2xl`}
+                >
                   {choice.name}
                 </span>
+                {choice.isStarter && (
+                  <LockIcon className="mt-0.5 size-3.5 shrink-0 text-[#6b7480]" />
+                )}
               </span>
-              <FactionBadge faction={choice.faction} size="small" />
+              <FactionName
+                faction={choice.faction}
+                className="text-xs hp-big:text-sm"
+              />
               <span
                 data-testid={`hp-setup-deck-note-${refKey(choice.ref)}`}
                 className={`mt-auto text-xs hp-big:text-sm ${
-                  choice.isReady ? "text-[#e6edf0]/60" : "text-[#fca5a5]/90"
+                  choice.isReady ? MUTED : "text-[#ff5c86]"
                 }`}
               >
                 {!choice.isReady
@@ -123,7 +130,7 @@ export default function DeckPicker({
         })}
       </div>
       {!hasReady && (
-        <p className="text-sm text-[#fca5a5]">
+        <p className="text-sm text-[#ff5c86]">
           None of your decks is ready. Edit one to battle.
         </p>
       )}

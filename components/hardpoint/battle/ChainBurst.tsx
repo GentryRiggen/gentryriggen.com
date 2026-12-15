@@ -3,10 +3,10 @@ import type { LinkBurst } from "./fx";
 
 /** A chain heats up as it grows: white, yellow, orange, then magenta. */
 const HEAT = [
-  { color: "#ffffff", fill: "fill-white", glow: "stroke-[#0b0f14]" },
-  { color: "#ffe14d", fill: "fill-[#ffe14d]", glow: "stroke-[#0b0f14]" },
-  { color: "#ff8a1f", fill: "fill-[#ff8a1f]", glow: "stroke-[#0b0f14]" },
-  { color: "#ff2e88", fill: "fill-[#ff2e88]", glow: "stroke-[#0b0f14]" },
+  { color: "#ffffff", fill: "fill-white", glow: "stroke-black" },
+  { color: "#ffe14d", fill: "fill-[#ffe14d]", glow: "stroke-black" },
+  { color: "#ff8a1f", fill: "fill-[#ff8a1f]", glow: "stroke-black" },
+  { color: "#ff2e88", fill: "fill-[#ff2e88]", glow: "stroke-black" },
 ];
 
 const heatOf = (count: number) =>
@@ -58,7 +58,7 @@ export default function ChainBurst({ burst }: ChainBurstProps) {
           x={x}
           y={y}
           textAnchor="middle"
-          className={`${DISPLAY} ${heat.fill} ${heat.glow} ${NAME_SIZE[size]} font-black tracking-wide uppercase italic [paint-order:stroke] [stroke-linejoin:round] [stroke-width:7px]`}
+          className={`${DISPLAY} ${heat.fill} ${heat.glow} ${NAME_SIZE[size]} font-bold [paint-order:stroke] [stroke-linejoin:round] [stroke-width:7px]`}
         >
           {burst.name}
           {burst.count >= 2 && (

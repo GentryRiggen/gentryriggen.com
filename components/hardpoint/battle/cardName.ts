@@ -13,3 +13,8 @@ export function cardName(card: { unit: CardId }): string {
 export function statLine(atk: number, hull: number): string {
   return atk > 0 ? `${atk} attack, ${hull} hull` : `never fires, ${hull} hull`;
 }
+
+/** "ANY LANE" as the cards and labels say it: "Any lane". */
+export function sentence(words: string): string {
+  return words.slice(0, 1).toUpperCase() + words.slice(1).toLowerCase();
+}

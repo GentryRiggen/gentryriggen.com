@@ -1,46 +1,38 @@
 import type { PartSize } from "../faction/CardParts";
-import { DISPLAY } from "../styles";
 
 interface WakingBadgeProps {
   size: PartSize;
   testId?: string;
 }
 
-const CHIP: Record<PartSize, string> = {
-  hand: "px-1 py-px",
-  board: "px-1 py-[2px] sm:py-[3px]",
-  large: "px-1.5 py-1",
-};
-
 const ICON: Record<PartSize, string> = {
-  hand: "size-[9px]",
-  board: "size-[11px] sm:size-3.5",
-  large: "size-4",
+  hand: "size-4",
+  board: "size-[17px] sm:size-[22px]",
+  large: "size-6",
 };
 
 /**
- * The clock on a mech deployed this turn: it fires next turn (0.22.3: a
- * chip in the header where the cost was, the art dimmed under it, instead
- * of a badge across the art). A steady mark, never a pulse.
+ * The clock on a mech deployed this turn, where its cost was: it fires next
+ * turn. The art dims under it. A steady mark, never a pulse.
  */
 export default function WakingBadge({ size, testId }: WakingBadgeProps) {
   return (
     <span
       data-testid={testId}
       title="Fires next turn"
-      className={`${DISPLAY} inline-flex shrink-0 items-center rounded-[5px] border border-[#7dd3fc]/70 bg-[#0b141a] leading-none text-[#7dd3fc] shadow-[inset_0_1px_0_rgba(255,255,255,.06)] ${CHIP[size]}`}
+      className="inline-flex shrink-0 text-white"
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" className={ICON[size]}>
         <circle
           cx={8}
           cy={8}
-          r={6.3}
-          strokeWidth={2}
+          r={6.8}
+          strokeWidth={1.5}
           className="fill-none stroke-current"
         />
         <path
-          d="M8 4.4 V8 L10.6 9.6"
-          strokeWidth={1.9}
+          d="M8 4.2 V8 L10.6 9.6"
+          strokeWidth={1.5}
           strokeLinecap="round"
           className="fill-none stroke-current"
         />

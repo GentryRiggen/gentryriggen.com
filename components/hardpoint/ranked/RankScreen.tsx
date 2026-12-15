@@ -29,11 +29,12 @@ import {
   daysLeftLine,
 } from "@/lib/hardpoint/seasons/seasons";
 import { type Trees, fieldedOf } from "@/lib/hardpoint/tree/tree";
-import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
-import FactionBadge from "../faction/FactionBadge";
-import FactionEmblem from "../faction/FactionEmblem";
-import { factionStyle } from "../faction/factionStyle";
-import DeckPicker, { SECTION_TITLE } from "../menu/DeckPicker";
+import { NEON_VAR, factionStyle } from "../faction/factionStyle";
+import Chevron from "../menu/Chevron";
+import DeckPicker from "../menu/DeckPicker";
+import FactionName from "../menu/FactionName";
+import { FOCUS, HEADING, MUTED, TEXT_BUTTON } from "../menu/look";
+import PictureCard from "../menu/PictureCard";
 import ScreenHeader from "../menu/ScreenHeader";
 import {
   AMBER_BUTTON,
@@ -48,6 +49,7 @@ import SharpnessPips from "./SharpnessPips";
 import StarRow from "./StarRow";
 import ScrapIcon from "../tree/ScrapIcon";
 import HallOfService from "../seasons/HallOfService";
+import PrestigeMark from "../seasons/PrestigeMark";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
 
 interface RankScreenProps {
@@ -78,9 +80,9 @@ interface RankScreenProps {
 /**
  * Ranked (a ladder per faction since 0.15.0): who you fight next comes
  * first (their faction from the shuffle bag, the commander your rank
- * meets, how sharp they play, and both deck ranks: the Clearance you
- * field against their par), then which of your factions and decks to
- * bring, then where that faction stands on its ladder. Fight starts the
+ * meets and their Walker, how sharp they play, and both deck ranks: the Clearance you
+ * field against their par), then where you stand on your ladder, then
+ * which of your factions and decks to bring. Fight starts the
  * battle. Everything is plain state; nothing pulses.
  */
 export default function RankScreen({
@@ -112,7 +114,6 @@ export default function RankScreen({
   const record = vs[foe.id];
   const isWarlord = ranked.rank === TOP_RANK;
   const tone = factionStyle(foeFaction);
-  const mine = factionStyle(faction);
 
   return (
     <main
@@ -121,18 +122,19 @@ export default function RankScreen({
     >
       {/* A phone fills the screen; an iPad gets two columns, centred:
           who you fight on the left, what you bring on the right. */}
-      <div className="flex h-full w-full max-w-md flex-col gap-3 sm:h-auto sm:max-h-full sm:max-w-xl md:max-w-4xl md:gap-5">
+      <div className="flex h-full w-full max-w-md flex-col gap-3 sm:h-auto sm:max-h-full sm:max-w-xl md:max-w-5xl md:gap-5">
         <ScreenHeader title="Ranked" onBack={onBack}>
           <button
             type="button"
             data-testid="hp-ladder-open"
             onClick={() => setIsLadderOpen(true)}
-            className={`${DISPLAY} min-h-11 shrink-0 touch-manipulation rounded-xl px-2 text-sm font-bold text-[#7dd3fc] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]`}
+            className={`${TEXT_BUTTON} -mr-2 flex min-h-11 shrink-0 items-center gap-1 px-2 text-sm md:text-base`}
           >
-            All ranks ›
+            All ranks
+            <Chevron className="size-3.5" />
           </button>
         </ScreenHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-2 sm:flex-initial md:grid md:grid-cols-2 md:gap-5">
+        <div className="-mt-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-3 sm:flex-initial md:grid md:grid-cols-2 md:gap-x-8 md:gap-y-5">
           {has("seasons") && (
             <button
               type="button"
@@ -141,178 +143,163 @@ export default function RankScreen({
               data-days={daysLeft}
               onClick={() => setIsHallOpen(true)}
               aria-label={`Season ${seasons.current}, ${daysLeftLine(daysLeft)}. Open the Hall of Service`}
-              className="flex min-h-11 shrink-0 touch-manipulation items-center gap-2 rounded-xl border-2 border-[#334155] bg-[#10161d]/80 px-3 text-left md:col-span-2 md:min-h-14 md:px-4 transition-colors active:bg-[#1a232d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc]"
+              className={`${TEXT_BUTTON} flex min-h-11 shrink-0 items-center gap-1 border-y border-[#262b33] text-left text-sm md:col-span-2 md:text-base`}
             >
-              <SeasonGlyph />
-              <span
-                className={`${DISPLAY} text-base font-black tracking-wide text-[#e6edf0] md:text-lg`}
-              >
-                Season {seasons.current}
-              </span>
-              <span className="text-sm text-[#e6edf0]/65 md:text-base">
-                · {daysLeftLine(daysLeft)}
-              </span>
-              <span
-                className={`${DISPLAY} ml-auto text-sm font-bold text-[#7dd3fc] md:text-base`}
-              >
-                Hall of Service ›
+              <span className="text-[#eef2f7]">Season {seasons.current}</span>
+              <span className={MUTED}>· {daysLeftLine(daysLeft)}</span>
+              <span className="ml-auto flex items-center gap-1">
+                Hall of Service
+                <Chevron className="size-3.5" />
               </span>
             </button>
           )}
           <section
             aria-labelledby="hp-rank-foe-title"
-            className="flex flex-col gap-2"
+            className="flex flex-col"
           >
-            <h2 id="hp-rank-foe-title" className={SECTION_TITLE}>
+            <h2 id="hp-rank-foe-title" className="sr-only">
               Next opponent
             </h2>
             <div
               data-testid="hp-rank-foe"
               data-commander={foe.id}
               data-faction={foeFaction}
-              className={`overflow-hidden rounded-2xl border-2 bg-[#0b0f14]/80 shadow-[0_10px_30px_rgba(0,0,0,.45)] md:flex md:flex-1 md:flex-col ${tone.border}`}
+              className={`flex flex-1 flex-col overflow-hidden rounded-[4px] border ${tone.border}`}
             >
-              <p
-                data-testid="hp-rank-foe-faction"
-                className={`${DISPLAY} flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold tracking-wide uppercase md:px-4 md:py-2 md:text-base ${tone.header} ${tone.text}`}
+              <PictureCard
+                who={foe.id}
+                shows="walker"
+                className="flex min-h-72 flex-1 flex-col md:min-h-[26rem]"
               >
-                <FactionEmblem faction={foeFaction} className="size-4" />
-                {FACTIONS[foeFaction].name}
-                <span className="ml-auto text-xs normal-case opacity-85">
-                  {FACTIONS[foeFaction].traitName}
-                </span>
-              </p>
-              <div className="flex items-stretch gap-3 p-2.5 md:gap-4 md:p-4">
-                <span
-                  className={`relative h-28 w-24 shrink-0 md:h-44 md:w-36 overflow-hidden rounded-xl ring-2 ${tone.ring} ${PORTRAIT_TILE[foe.id]}`}
-                >
-                  <Portrait id={foe.id} className={PORTRAIT_FILL} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span
-                    className={`${DISPLAY} text-xl leading-tight font-bold text-[#e6edf0] md:text-3xl`}
-                  >
+                <div className="flex max-w-[62%] flex-1 flex-col items-start gap-1 p-4 md:max-w-[58%] md:p-5">
+                  <p className={`text-sm ${MUTED}`}>Next opponent</p>
+                  <p className={`${HEADING} text-4xl md:text-6xl`}>
                     {foe.name}
-                  </span>
-                  <span className="text-sm leading-tight text-[#e6edf0]/70 md:text-base">
+                  </p>
+                  <p className="text-sm leading-tight text-[#c3cad4] md:text-base">
                     {foe.isLeader ? "Leads the faction" : foe.title}
-                  </span>
-                  <span
-                    data-testid="hp-rank-foe-sharpness"
-                    data-pips={sharp.pips}
-                    className="flex items-center gap-2"
+                  </p>
+                  <p
+                    data-testid="hp-rank-foe-faction"
+                    className="mt-1 text-sm md:text-base"
                   >
-                    <SharpnessPips pips={sharp.pips} />
+                    <FactionName
+                      faction={foeFaction}
+                      isFull
+                      className="text-[1em]"
+                    />
+                  </p>
+                  <div className="mt-auto flex flex-col gap-1.5 pt-4 text-sm leading-tight">
                     <span
-                      className={`${DISPLAY} text-sm font-bold text-[#fca5a5]`}
+                      data-testid="hp-rank-foe-sharpness"
+                      data-pips={sharp.pips}
+                      className="flex items-center gap-2.5"
                     >
+                      <SharpnessPips pips={sharp.pips} />
                       {sharp.label}
                     </span>
-                  </span>
-                  <span
-                    data-testid="hp-rank-clearance"
-                    data-you={yours}
-                    data-them={theirs}
-                    aria-label={`Deck rank: you Clearance ${yours}, them Clearance ${theirs}`}
-                    className={`${DISPLAY} flex items-center gap-1.5 text-sm font-bold`}
-                  >
-                    <span className="text-[#7dd3fc]">You C{yours}</span>
-                    <span aria-hidden="true" className="text-[#e6edf0]/40">
-                      ·
+                    <span
+                      data-testid="hp-rank-clearance"
+                      data-you={yours}
+                      data-them={theirs}
+                      aria-label={`Deck rank: you Clearance ${yours}, them Clearance ${theirs}`}
+                      className="flex items-center gap-1.5"
+                    >
+                      <span>You C{yours}</span>
+                      <span aria-hidden="true" className="text-[#6b7480]">
+                        ·
+                      </span>
+                      <span className={tone.text}>Them C{theirs}</span>
                     </span>
-                    <span className="text-[#fca5a5]">Them C{theirs}</span>
-                  </span>
-                  {sharp.walkerHull !== RULES.walkerHull && (
-                    <span className="text-xs text-[#fca5a5]/85">
-                      Walker {sharp.walkerHull} hull
+                    {sharp.walkerHull !== RULES.walkerHull && (
+                      <span>Walker {sharp.walkerHull} hull</span>
+                    )}
+                    <span className={MUTED}>
+                      {record.won + record.lost > 0
+                        ? `You: ${recordLine(record)}`
+                        : "Not fought yet"}
                     </span>
-                  )}
-                  <span className="mt-auto text-xs text-[#e6edf0]/55">
-                    {record.won + record.lost > 0
-                      ? `You: ${recordLine(record)}`
-                      : "Not fought yet"}
-                  </span>
-                </span>
-              </div>
+                  </div>
+                </div>
+              </PictureCard>
               {/* An iPad has room for their word before the fight, and
                   (0.23.2) their faction's trait at the foot of the card. */}
-              <p className="hidden border-t border-[#334155]/70 px-4 py-3 text-base leading-snug text-[#e6edf0]/75 italic md:block">
-                “{foe.taunt}”
-              </p>
-              <p
-                data-testid="hp-rank-foe-trait"
-                className={`hidden border-t px-4 py-3 text-sm leading-snug text-[#e6edf0]/80 md:mt-auto md:block ${tone.border} ${tone.header}`}
-              >
-                <span className={`${DISPLAY} font-bold ${tone.text}`}>
-                  {FACTIONS[foeFaction].traitName}:
-                </span>{" "}
-                {FACTIONS[foeFaction].traitRule}
-              </p>
+              <div className="hidden flex-col gap-2 border-t border-[#262b33] px-5 py-4 text-base leading-snug md:flex">
+                <p>“{foe.taunt}”</p>
+                <p
+                  data-testid="hp-rank-foe-trait"
+                  className={`text-sm ${MUTED}`}
+                >
+                  <span className={`font-semibold ${tone.text}`}>
+                    {FACTIONS[foeFaction].traitName}:
+                  </span>{" "}
+                  {FACTIONS[foeFaction].traitRule}
+                </p>
+              </div>
             </div>
           </section>
 
-          {/* What you bring: one column on a phone, the right one on an
-              iPad. */}
-          <div className="flex flex-col gap-4 md:gap-5">
-            {(has("decks") || has("factions")) && (
-              <DeckPicker
-                title="Play as"
-                choices={choices}
-                selected={selectedDeck}
-                onSelect={onSelectDeck}
-                onEditDecks={has("decks") ? onEditDecks : undefined}
-                ladders={career.ladders}
-              />
-            )}
-
+          {/* What you bring, then where it stands; an iPad's right column
+              leads with the badge. */}
+          <div className="flex flex-col gap-5">
             <section
               data-testid="hp-rank-card"
               data-faction={faction}
               aria-label={`${FACTIONS[faction].name}: ${rankName(ranked.rank)}, ${ranked.stars} stars`}
-              className={`flex items-center gap-4 rounded-2xl border-2 bg-[#1a232d]/90 p-3 shadow-[0_10px_30px_rgba(0,0,0,.45)] ${mine.border}`}
+              className={`${NEON_VAR[faction]} order-2 flex items-center gap-4 md:order-none md:gap-6`}
             >
               <RankBadge
                 rank={ranked.rank}
-                className="size-20 shrink-0 md:size-28 drop-shadow-[0_6px_12px_rgba(0,0,0,.5)]"
+                className="size-24 shrink-0 md:size-36"
               />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <FactionBadge
-                  faction={faction}
-                  size="small"
-                  isFull
-                  marks={seasons.marks[faction]}
-                  className="self-start"
-                />
+                <span className="flex items-center gap-2">
+                  <FactionName faction={faction} isFull />
+                  <PrestigeMark marks={seasons.marks[faction]} size="small" />
+                </span>
                 <h2
                   data-testid="hp-rank-name"
-                  className={`${DISPLAY} text-3xl leading-none font-black text-[#ffc145] md:text-4xl`}
+                  className={`${HEADING} text-4xl md:text-6xl`}
                 >
                   {rankName(ranked.rank)}
                 </h2>
                 <StarRow filled={ranked.stars} total={starsFor(ranked.rank)} />
                 <p
                   data-testid="hp-rank-streak"
-                  className="text-sm text-[#e6edf0]/75"
+                  className={`text-sm md:text-base ${MUTED}`}
                 >
                   {ranked.streak > 0
                     ? `Win streak: ${ranked.streak}`
                     : "No win streak yet"}
                 </p>
                 {RANKS[ranked.rank].isFloor && ranked.rank > 0 && (
-                  <p className="text-xs text-[#7dd3fc]/90">
+                  <p className={`text-sm ${MUTED}`}>
                     Floor rank: you can&apos;t drop below it.
                   </p>
                 )}
                 {isWarlord && (
                   <p
                     data-testid="hp-warlord-wins"
-                    className={`${DISPLAY} text-sm font-bold text-[#fca5a5]`}
+                    className="text-sm font-medium text-white md:text-base"
                   >
                     Warlord victories: {ranked.warlordWins}
                   </p>
                 )}
               </div>
             </section>
+
+            {(has("decks") || has("factions")) && (
+              <div className="order-1 md:order-none">
+                <DeckPicker
+                  title="Play as"
+                  choices={choices}
+                  selected={selectedDeck}
+                  onSelect={onSelectDeck}
+                  onEditDecks={has("decks") ? onEditDecks : undefined}
+                  ladders={career.ladders}
+                />
+              </div>
+            )}
 
             {has("scrap") && (
               <button
@@ -321,27 +308,21 @@ export default function RankScreen({
                 data-faction={faction}
                 onClick={() => onOpenTree(faction)}
                 aria-label={`${FACTIONS[faction].short} faction tree: ${trees[faction].scrap} Scrap`}
-                className={`flex min-h-14 shrink-0 touch-manipulation items-center gap-3 rounded-2xl border-2 bg-[#1a1408]/80 px-3 py-2 text-left shadow-[0_10px_30px_rgba(0,0,0,.45)] transition-colors active:bg-[#2a1d08] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] ${mine.border}`}
+                className={`${NEON_VAR[faction]} ${FOCUS} order-3 flex min-h-16 shrink-0 touch-manipulation items-center gap-3 rounded-[2px] border-y border-[#262b33] py-3 text-left transition-colors active:bg-[#12151b] md:order-none md:mt-auto`}
               >
-                <ScrapIcon className="size-8" />
-                <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                  <span
-                    className={`${DISPLAY} text-lg font-bold text-[#e6edf0]`}
-                  >
-                    Faction tree
-                  </span>
-                  <span className="text-xs text-[#e6edf0]/60">
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className={`${HEADING} text-2xl`}>Faction tree</span>
+                  <span className={`text-sm leading-snug ${MUTED}`}>
                     Workshop, Clearance and Colours. Ranked battles pay Scrap.
                   </span>
                 </span>
+                <ScrapIcon className="size-5" />
                 <span
-                  className={`${DISPLAY} text-2xl font-black text-[#f2cf7a] tabular-nums`}
+                  className={`${HEADING} text-3xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
                 >
                   {trees[faction].scrap}
                 </span>
-                <span className={`${DISPLAY} text-lg font-bold text-[#7dd3fc]`}>
-                  ›
-                </span>
+                <Chevron className="size-4 text-[#98a2b0]" />
               </button>
             )}
           </div>
@@ -351,7 +332,7 @@ export default function RankScreen({
           data-testid="hp-rank-fight"
           disabled={!deck}
           onClick={onFight}
-          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-xl font-black tracking-wide uppercase disabled:opacity-40 md:min-h-16 md:text-2xl`}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 shrink-0 text-[1.75rem] font-semibold disabled:opacity-40 md:min-h-16 md:text-3xl`}
         >
           {deck ? `Fight ${surnameOf(foe)}` : "Pick a ready deck"}
         </button>
@@ -373,22 +354,5 @@ export default function RankScreen({
         />
       )}
     </main>
-  );
-}
-
-/** A small hourglass: the season's clock. */
-function SeasonGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0">
-      <path
-        d="M3.5 1.5h9M3.5 14.5h9M4.5 1.5 8 8l-3.5 6.5M11.5 1.5 8 8l3.5 6.5"
-        fill="none"
-        stroke="#ffc145"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M6 13.5 8 10l2 3.5z" fill="#ffc145" />
-    </svg>
   );
 }

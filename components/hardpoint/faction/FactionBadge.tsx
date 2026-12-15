@@ -15,7 +15,7 @@ interface FactionBadgeProps {
   className?: string;
 }
 
-/** A faction's emblem and name in its colours; Neutral for shared cards. */
+/** A faction's emblem and name in its neon, no box; Neutral for shared cards. */
 export default function FactionBadge({
   faction,
   size = "normal",
@@ -32,20 +32,16 @@ export default function FactionBadge({
   return (
     <span
       data-testid={`hp-faction-${faction}`}
-      className={`${DISPLAY} inline-flex items-center gap-1 rounded-md border font-bold tracking-wide whitespace-nowrap uppercase ${
-        size === "small"
-          ? "px-1 text-[10px] leading-tight"
-          : "px-1.5 py-0.5 text-xs leading-tight"
-      } ${factionStyle(faction).chip} ${className}`}
+      className={`${DISPLAY} inline-flex items-center gap-1.5 leading-none font-semibold whitespace-nowrap ${
+        size === "small" ? "text-sm" : "text-[17px]"
+      } ${factionStyle(faction).text} ${className}`}
     >
       <FactionEmblem
         faction={faction}
-        className={size === "small" ? "size-2.5" : "size-3.5"}
+        className={size === "small" ? "size-3" : "size-4"}
       />
       {label}
-      {marks > 0 && (
-        <PrestigeMark marks={marks} size="small" className="-mr-0.5 ml-0.5" />
-      )}
+      {marks > 0 && <PrestigeMark marks={marks} size="small" />}
     </span>
   );
 }

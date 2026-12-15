@@ -3,16 +3,16 @@
 import { useEffect } from "react";
 import { playSound } from "../audio/sound";
 
-/** Where each piece of debris flies, as the hp-debris keyframes' variables. */
+/** Where each shard flies, as the hp-debris keyframes' variables. */
 const DEBRIS = [
-  "[--hp-dx:-90px] [--hp-dy:-40px] [--hp-r:-200deg] size-3 bg-[#1a2028]",
-  "[--hp-dx:80px] [--hp-dy:-55px] [--hp-r:160deg] size-2.5 bg-[#3b4754]",
-  "[--hp-dx:-60px] [--hp-dy:60px] [--hp-r:220deg] size-2 bg-[#1a2028]",
-  "[--hp-dx:110px] [--hp-dy:35px] [--hp-r:-140deg] size-3 bg-[#64748b]",
-  "[--hp-dx:20px] [--hp-dy:-80px] [--hp-r:260deg] size-2 bg-[#1a2028]",
-  "[--hp-dx:-120px] [--hp-dy:10px] [--hp-r:120deg] size-2.5 bg-[#3b4754]",
-  "[--hp-dx:45px] [--hp-dy:75px] [--hp-r:-240deg] size-2 bg-[#64748b]",
-  "[--hp-dx:-20px] [--hp-dy:-70px] [--hp-r:180deg] size-1.5 bg-[#1a2028]",
+  "[--hp-dx:-120px] [--hp-dy:-50px] [--hp-r:-200deg] h-px w-6 bg-white",
+  "[--hp-dx:105px] [--hp-dy:-70px] [--hp-r:160deg] h-px w-5 bg-white",
+  "[--hp-dx:-80px] [--hp-dy:75px] [--hp-r:220deg] h-px w-4 bg-white",
+  "[--hp-dx:140px] [--hp-dy:45px] [--hp-r:-140deg] h-px w-6 bg-white",
+  "[--hp-dx:25px] [--hp-dy:-100px] [--hp-r:260deg] h-px w-4 bg-white",
+  "[--hp-dx:-150px] [--hp-dy:12px] [--hp-r:120deg] h-px w-5 bg-white",
+  "[--hp-dx:60px] [--hp-dy:95px] [--hp-r:-240deg] h-px w-4 bg-white",
+  "[--hp-dx:-25px] [--hp-dy:-90px] [--hp-r:180deg] h-px w-3 bg-white",
 ];
 
 const SPARKS = [
@@ -27,8 +27,8 @@ const SPARKS = [
 ];
 
 /**
- * Their Command Walker goes up: a flash, a fireball, debris and sparks
- * flying off the bar. Reduced motion keeps only a fading glow (the CSS).
+ * Their Command Walker goes up: a flash of white light with its neon round
+ * it, shards and sparks flying off the bar. Reduced motion keeps only a fading glow (the CSS).
  */
 export default function WalkerBlast({ isBig = false }: { isBig?: boolean }) {
   useEffect(() => {
@@ -41,20 +41,20 @@ export default function WalkerBlast({ isBig = false }: { isBig?: boolean }) {
       className="pointer-events-none absolute inset-0 z-30 overflow-visible"
     >
       <span
-        className={`hp-blast absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff6c2_0%,#ffc23d_30%,#ff5a1f_60%,transparent_72%)] ${
-          isBig ? "size-64" : "size-44"
+        className={`hp-blast absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_50px_20px_#fff,0_0_120px_60px_var(--hp-neon,#ffd400)] ${
+          isBig ? "size-28" : "size-20"
         }`}
       />
       {DEBRIS.map((d) => (
         <span
           key={d}
-          className={`hp-debris absolute top-1/2 left-1/2 block rounded-[2px] ${d}`}
+          className={`hp-debris absolute top-1/2 left-1/2 block ${d}`}
         />
       ))}
       {SPARKS.map((s) => (
         <span
           key={s}
-          className={`hp-debris absolute top-1/2 left-1/2 block size-2 rounded-full bg-[#ffc145] shadow-[0_0_10px_#f59e0b] [--hp-r:0deg] ${s}`}
+          className={`hp-debris absolute top-1/2 left-1/2 block size-[3px] bg-white shadow-[0_0_10px_3px_var(--hp-neon,#ffd400)] [--hp-r:0deg] ${s}`}
         />
       ))}
     </span>

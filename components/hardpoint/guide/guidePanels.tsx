@@ -50,10 +50,10 @@ export interface GuidePanel {
   tip?: string;
 }
 
-const REACH_CHIP = {
-  lane: { text: "Own lane", className: "bg-[#0b2130] text-[#7dd3fc]" },
-  any: { text: "Any lane", className: "bg-[#ea580c] text-white" },
-  never: { text: "Never fires", className: "bg-[#334155] text-[#cbd5e1]" },
+const REACH_WORDS = {
+  lane: "Own lane",
+  any: "Any lane",
+  never: "Never fires",
 } as const;
 
 const noop = () => {};
@@ -72,41 +72,28 @@ const LADDER_FOES = [
 
 function GoalArt() {
   return (
-    <div className="mx-auto flex w-full max-w-[340px] flex-col gap-2">
-      {LADDER_FOES.map((row, r) => (
+    <div className="mx-auto flex w-full max-w-[340px] flex-col gap-3">
+      {LADDER_FOES.map((row) => (
         <div key={row.label} className="flex flex-col gap-1">
-          <p
-            className={`${DISPLAY} text-[11px] font-bold tracking-wide text-[#e6edf0]/60 uppercase`}
-          >
-            {row.label}
-          </p>
+          <p className="text-xs text-[#98a2b0]">{row.label}</p>
           <div className="grid grid-cols-4 gap-1.5">
             {row.foes.map((c) => (
-              <div
+              <p
                 key={c.id}
-                className={`rounded-lg border-2 px-1 py-1 text-center ${
-                  r === 0
-                    ? "border-[#7f1d1d]/70 bg-[#1a0f12]/60"
-                    : "border-[#ffc145]/70 bg-[#2a2310]"
-                }`}
+                className={`${DISPLAY} flex min-w-0 flex-col items-center gap-1.5 rounded-[4px] border border-[#262b33] px-1 py-2 text-lg leading-none font-semibold text-white`}
               >
-                <p
-                  className={`${DISPLAY} flex items-center justify-center gap-1 text-[11px] leading-tight font-bold text-[#fca5a5]`}
-                >
-                  {/* The emblem alone: a full badge won't fit four across. */}
-                  <FactionEmblem
-                    faction={c.faction}
-                    className="size-3 shrink-0"
-                  />
-                  <span className="min-w-0 truncate">{surnameOf(c)}</span>
-                  <span className="sr-only">, {FACTIONS[c.faction].short}</span>
-                </p>
-              </div>
+                {/* The emblem alone: a full badge won't fit four across. */}
+                <FactionEmblem faction={c.faction} className="size-5" />
+                <span className="max-w-full truncate pb-0.5">
+                  {surnameOf(c)}
+                </span>
+                <span className="sr-only">, {FACTIONS[c.faction].short}</span>
+              </p>
             ))}
           </div>
         </div>
       ))}
-      <div className="flex h-16">
+      <div className="mt-1 flex">
         <WalkerBar
           label="Your Walker"
           hull={14}
@@ -138,19 +125,19 @@ function FactionsArt() {
           <li
             key={f.id}
             data-testid={`hp-guide-faction-${f.id}`}
-            className={`flex flex-col gap-1 rounded-xl border bg-[#0b0f14]/40 p-2 ${tone.border}`}
+            className="flex flex-col gap-1 border-b border-[#262b33] pt-1 pb-3"
           >
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <FactionBadge faction={f.id} isFull />
-              <span className="text-sm text-[#e6edf0]/70">{f.identity}</span>
+              <span className="text-sm text-[#98a2b0]">{f.identity}</span>
             </p>
-            <p className="text-sm leading-snug text-[#e6edf0]/90">
-              <span className={`${DISPLAY} font-bold ${tone.text}`}>
+            <p className="text-sm leading-snug text-[#eef2f7]">
+              <span className={`font-semibold ${tone.text}`}>
                 {f.traitName}:
               </span>{" "}
               {f.traitRule}
             </p>
-            <p className="text-sm leading-snug text-[#e6edf0]/70">
+            <p className="text-sm leading-snug text-[#98a2b0]">
               {names(f.cards)}
             </p>
           </li>
@@ -158,12 +145,12 @@ function FactionsArt() {
       })}
       <li
         data-testid="hp-guide-faction-neutral"
-        className="flex flex-col gap-1 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+        className="flex flex-col gap-1 border-b border-[#262b33] pt-1 pb-3"
       >
         <p>
           <FactionBadge faction="neutral" />
         </p>
-        <p className="text-sm leading-snug text-[#e6edf0]/70">
+        <p className="text-sm leading-snug text-[#98a2b0]">
           {names(neutralCards())}: in every faction&apos;s decks.
         </p>
       </li>
@@ -175,53 +162,46 @@ function UnitsArt() {
   return (
     <ul className="flex flex-col gap-2" data-testid="hp-guide-units">
       {unitGuides().map((u) => {
-        const chip = REACH_CHIP[u.reach];
         return (
           <li
             key={u.id}
             data-testid={`hp-guide-unit-${u.id}`}
-            className="flex items-center gap-2.5 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+            className="flex items-start gap-3 border-b border-[#262b33] pb-2.5"
           >
-            <div className="flex w-11 shrink-0 flex-col items-center gap-1">
-              <span
-                className={`rounded-md border p-0.5 ${factionCard(UNITS[u.id].faction).frame} ${factionCard(UNITS[u.id].faction).window}`}
-              >
-                <MechArt unit={u.id} className="block w-9" />
-              </span>
-              <span className="rounded-md">
-                <ReachGlyph
-                  atk={u.atk}
-                  pattern={UNITS[u.id].pattern}
-                  lane={1}
-                  className="block w-9"
-                />
-              </span>
+            <div className="relative h-[72px] w-[72px] shrink-0">
+              <MechArt
+                unit={u.id}
+                className={`block h-full w-full rounded-[4px] border ${factionCard(UNITS[u.id].faction).frame}`}
+              />
+              <ReachGlyph
+                atk={u.atk}
+                pattern={UNITS[u.id].pattern}
+                lane={1}
+                className="absolute bottom-1.5 left-1.5 w-5"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span
-                  className={`${DISPLAY} text-lg leading-tight font-bold text-[#e6edf0]`}
+                  className={`${DISPLAY} text-2xl leading-none font-bold text-white`}
                 >
                   {u.name}
                 </span>
-                <span className="text-sm text-[#e6edf0]/70">
-                  ⚡{u.cost} · {u.atk > 0 ? `${u.atk} attack · ` : ""}
+                <span className="text-sm text-[#98a2b0]">
+                  {u.cost} power · {u.atk > 0 ? `${u.atk} attack · ` : ""}
                   {u.hull} hull
                 </span>
                 <span
-                  className={`${DISPLAY} rounded px-1.5 text-[11px] leading-snug font-bold tracking-wide uppercase ${chip.className}`}
+                  className={`${DISPLAY} text-base leading-none font-semibold text-white`}
                 >
-                  {chip.text}
+                  {REACH_WORDS[u.reach]}
                 </span>
               </p>
-              <p className="text-[15px] leading-snug text-[#e6edf0]/90">
+              <p className="text-[15px] leading-snug text-[#eef2f7]">
                 {u.line}
               </p>
               {u.notes.map((note) => (
-                <p
-                  key={note}
-                  className="text-sm leading-snug text-[#7dd3fc]/90"
-                >
+                <p key={note} className="text-sm leading-snug text-[#98a2b0]">
                   {note}
                 </p>
               ))}
@@ -240,26 +220,23 @@ function OrdersArt() {
         <li
           key={o.id}
           data-testid={`hp-guide-order-${o.id}`}
-          className="flex items-center gap-2.5 rounded-xl border border-[#334155] bg-[#0b0f14]/40 p-2"
+          className="flex items-start gap-3 border-b border-[#262b33] pb-2.5"
         >
-          <span
-            className={`shrink-0 rounded-md border p-0.5 ${factionCard(cardDef(o.id).faction).frame} ${factionCard(cardDef(o.id).faction).window}`}
-          >
-            <OrderArt order={o.id} className="block w-10" />
-          </span>
+          <OrderArt
+            order={o.id}
+            className={`block size-[72px] shrink-0 rounded-[4px] border ${factionCard(cardDef(o.id).faction).frame}`}
+          />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span
-                className={`${DISPLAY} text-lg leading-tight font-bold text-[#e6edf0]`}
+                className={`${DISPLAY} text-2xl leading-none font-bold text-white`}
               >
                 {o.name}
               </span>
-              <span className="text-sm text-[#e6edf0]/70">⚡{o.cost}</span>
+              <span className="text-sm text-[#98a2b0]">{o.cost} power</span>
             </p>
-            <p className="text-[15px] leading-snug text-[#e6edf0]/90">
-              {o.line}
-            </p>
-            <p className="text-sm leading-snug text-[#7dd3fc]/90">{o.aim}</p>
+            <p className="text-[15px] leading-snug text-[#eef2f7]">{o.line}</p>
+            <p className="text-sm leading-snug text-[#98a2b0]">{o.aim}</p>
           </div>
         </li>
       ))}
@@ -278,7 +255,7 @@ function CloakedArt() {
               faction={FACTION_IDS[i % FACTION_IDS.length]}
             />
           </div>
-          <p className="text-center text-sm leading-tight text-[#e6edf0]/90">
+          <p className="text-center text-sm leading-tight text-[#eef2f7]">
             {cloakedOptions(cost)}
           </p>
         </div>
@@ -361,12 +338,12 @@ export function guidePanels(): GuidePanel[] {
         </div>
       ),
       points: [
-        `⚡ Power is ${N.startPower} on your first turn, then 1 more each turn, up to ${N.maxPower}. It refills every turn.`,
+        `Power is ${N.startPower} on your first turn, then 1 more each turn, up to ${N.maxPower}. It refills every turn.`,
         "Tap a card, then an empty slot of yours, to deploy it.",
         "A new mech fires next turn: it shows a clock.",
         "Tap a ready mech, then an enemy it can reach. The preview shows the damage.",
         legsLine(),
-        "Done? Tap END TURN.",
+        "Done? Tap End turn.",
       ],
     },
     {
@@ -382,7 +359,7 @@ export function guidePanels(): GuidePanel[] {
       title: "Orders",
       art: <OrdersArt />,
       points: [
-        "Orders are one-shot cards with no mech: dark, with an ORDER tag.",
+        "Orders are one-shot cards with no mech: with an Order tag and no numbers.",
         "Tap one, then a lit target. It happens at once, then the card is spent.",
         "Each needs something to aim at. Played orders show face-up to both sides, theirs too.",
       ],
@@ -501,7 +478,7 @@ export function guidePanels(): GuidePanel[] {
       art: <CloakedArt />,
       points: [
         "Enemy cards are face-down. You see only the cost.",
-        "A card shows itself when it fires, steps or is hit. Yours say CLOAKED until the enemy has seen them.",
+        "A card shows itself when it fires, steps or is hit. Yours say Cloaked until the enemy has seen them.",
         `A ${UNITS.stalker.name} or a ${UNITS.shade.name} shows no card at all: its slot looks empty, even after it fires. A ${UNITS.scout.name} deployed in its lane, a ${UNITS.spotter.name}, a Flare or a hit shows it. Aim past one, or at the Walker through its lane, and you bump into it: it shows, and that mech's shot is spent for the turn.`,
         `The enemy goes second, so it starts with ${N.secondHand} cards and ${N.secondPower} power. You start with ${N.openingHand} cards and ${N.startPower} power.`,
       ],

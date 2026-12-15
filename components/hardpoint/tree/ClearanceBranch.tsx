@@ -21,7 +21,7 @@ import {
   fieldedOf,
   ownedClearance,
 } from "@/lib/hardpoint/tree/tree";
-import { factionStyle } from "../faction/factionStyle";
+import { HEADING, MUTED } from "../menu/look";
 import { DISPLAY } from "../styles";
 import Price from "./Price";
 
@@ -61,7 +61,6 @@ export default function ClearanceBranch({
   const next = owned < MAX_CLEARANCE ? owned + 1 : null;
   const nextId = next === null ? null : clearanceId(next);
   const block = nextId ? buyBlock(career, trees, faction, nextId) : null;
-  const tone = factionStyle(faction);
   const short = FACTIONS[faction].short;
 
   const waitsFor =
@@ -76,26 +75,22 @@ export default function ClearanceBranch({
       data-testid="hp-tree-clearance"
       data-owned={owned}
       data-fielded={fielded}
-      className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border-2 border-[#334155] bg-[#10161d]/90 p-3 shadow-[0_10px_30px_rgba(0,0,0,.45)]"
+      className="flex flex-col gap-4"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         <span
-          className={`${DISPLAY} flex size-14 shrink-0 items-center justify-center rounded-xl border-2 text-2xl font-black ${tone.chip}`}
+          className={`${HEADING} shrink-0 text-6xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
         >
           C{fielded}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span
-            className={`${DISPLAY} text-lg leading-tight font-bold text-[#e6edf0]`}
-          >
-            Clearance {fielded}
-          </span>
-          <span className="text-sm leading-snug text-[#e6edf0]/75">
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className={`${HEADING} text-2xl`}>Clearance {fielded}</span>
+          <span className="text-sm leading-snug">
             Your {short} decks carry up to {capsLine(fielded)}.
           </span>
           <span
             data-testid="hp-tree-clearance-par"
-            className="text-xs leading-snug text-[#e6edf0]/55"
+            className={`text-xs leading-snug ${MUTED}`}
           >
             {rankName(ladder.rank)} fields up to C{fieldable} (par C
             {parAt(ladder.rank)} + {PAR_EDGE})
@@ -116,12 +111,12 @@ export default function ClearanceBranch({
               aria-label={`Clearance ${level}: ${
                 isOwned ? "owned" : isInReach ? "can be bought" : "needs rank"
               }`}
-              className={`${DISPLAY} flex h-9 items-center justify-center rounded-md border text-[11px] font-black tabular-nums ${
+              className={`${DISPLAY} flex flex-col items-center gap-1.5 border-t-[3px] pt-1.5 text-base leading-none font-semibold tabular-nums ${
                 isOwned
-                  ? "border-[#ffc145] bg-[#ffc145] text-[#1a1203]"
+                  ? "border-[var(--hp-neon,#ffd400)] text-[var(--hp-neon,#ffd400)]"
                   : isInReach
-                    ? "border-[#c99a3e]/80 bg-[#2a1d08] text-[#f2cf7a]"
-                    : "border-dashed border-[#475569] text-[#64748b]"
+                    ? "border-[#98a2b0] text-[#eef2f7]"
+                    : "border-[#262b33] text-[#6b7480]"
               }`}
             >
               C{level}
@@ -131,20 +126,16 @@ export default function ClearanceBranch({
       </ol>
 
       {next !== null && nextId !== null ? (
-        <div className="flex items-center gap-3 border-t border-[#334155] pt-3">
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span
-              className={`${DISPLAY} text-base leading-tight font-bold text-[#e6edf0]`}
-            >
-              Next: Clearance {next}
-            </span>
-            <span className="text-sm leading-snug text-[#e6edf0]/70">
+        <div className="flex items-center gap-3 border-t border-[#262b33] pt-4">
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className={`${HEADING} text-xl`}>Next: Clearance {next}</span>
+            <span className="text-sm leading-snug text-[#98a2b0]">
               Up to {capsLine(next)}.
             </span>
             {waitsFor && (
               <span
                 data-testid="hp-tree-clearance-waits"
-                className="text-xs leading-snug text-[#fca5a5]/90"
+                className="text-sm leading-snug text-[#eef2f7]"
               >
                 {waitsFor}
               </span>
@@ -159,13 +150,11 @@ export default function ClearanceBranch({
           />
         </div>
       ) : (
-        <p
-          className={`${DISPLAY} border-t border-[#334155] pt-3 text-sm font-bold text-[#86efac]`}
-        >
+        <p className={"border-t border-[#262b33] pt-4 text-sm"}>
           ✓ Every Clearance bought.
         </p>
       )}
-      <p className="text-xs leading-snug text-[#e6edf0]/50">
+      <p className={`text-xs leading-snug ${MUTED}`}>
         Tier 1 cards are never capped. Tier 3 cards are the Arsenal&apos;s.
       </p>
     </div>

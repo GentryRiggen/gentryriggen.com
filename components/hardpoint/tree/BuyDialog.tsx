@@ -1,4 +1,12 @@
-import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
+import {
+  AMBER_BUTTON,
+  DISPLAY,
+  GHOST_BUTTON,
+  SAFE_BOTTOM,
+  SAFE_SIDES,
+  SAFE_TOP,
+} from "../styles";
+import { BACKDROP, HEADING, MUTED, SHEET } from "../menu/look";
 import ScrapIcon from "./ScrapIcon";
 
 interface BuyDialogProps {
@@ -33,19 +41,18 @@ export default function BuyDialog({
       aria-labelledby="hp-buy-title"
       aria-describedby="hp-buy-body"
       data-testid="hp-buy-dialog"
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-[#0b0f14]/80 px-6 ${SAFE_INSETS}`}
+      className={`${BACKDROP} items-center ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <div className="hp-rise max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border-2 border-[#c99a3e] bg-[#1a232d] p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,.6)]">
+      <div
+        className={`${SHEET} hp-rise max-h-full w-full max-w-sm overflow-y-auto`}
+      >
         {preview && <div className="mb-4">{preview}</div>}
-        <h2
-          id="hp-buy-title"
-          className={`${DISPLAY} text-2xl font-black text-[#f2cf7a]`}
-        >
+        <h2 id="hp-buy-title" className={`${HEADING} text-3xl`}>
           Buy {name}?
         </h2>
         <p
           id="hp-buy-body"
-          className="mt-2 flex items-center justify-center gap-1.5 text-base text-[#e6edf0]/85"
+          className="mt-3 flex items-center gap-2 text-base tabular-nums"
         >
           <ScrapIcon className="size-5" />
           {scrap} → {scrap - cost} {factionShort} Scrap
@@ -53,17 +60,17 @@ export default function BuyDialog({
         {detail && (
           <p
             data-testid="hp-buy-detail"
-            className="mt-2 text-sm leading-snug text-[#e6edf0]/70"
+            className={`mt-2 text-sm leading-relaxed ${MUTED}`}
           >
             {detail}
           </p>
         )}
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-6 flex flex-col gap-2">
           <button
             type="button"
             data-testid="hp-buy-confirm"
             onClick={onBuy}
-            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-xl font-bold`}
+            className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 text-2xl font-semibold`}
           >
             Buy for {cost}
           </button>
@@ -71,7 +78,7 @@ export default function BuyDialog({
             type="button"
             autoFocus
             onClick={onCancel}
-            className={`${GHOST_BUTTON} min-h-12 text-base`}
+            className={`${GHOST_BUTTON} ${DISPLAY} min-h-12 text-xl`}
           >
             Not now
           </button>

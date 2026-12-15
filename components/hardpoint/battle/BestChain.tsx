@@ -14,12 +14,12 @@ export default function BestChain({ best }: BestChainProps) {
   return (
     <p
       data-testid="hp-best-chain"
-      className={`${DISPLAY} mt-3 flex items-baseline justify-center gap-2 font-bold tracking-wide uppercase`}
+      className={`${DISPLAY} mt-3 flex items-baseline justify-center gap-2 font-bold`}
     >
-      <span className="text-xs text-[#e6edf0]/70 hp-big:text-base">
+      <span className="text-xs text-[#98a2b0] hp-big:text-base">
         Best chain
       </span>
-      <span className="text-2xl font-black text-white italic drop-shadow-[0_0_12px_#ffd400] hp-big:text-4xl">
+      <span className="text-2xl font-bold text-white drop-shadow-[0_0_12px_#ffd400] hp-big:text-4xl">
         ×{best.count}
       </span>
       <span className="text-sm text-[#ffd400] hp-big:text-lg">

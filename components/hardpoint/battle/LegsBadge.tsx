@@ -1,4 +1,4 @@
-import { DISPLAY } from "../styles";
+import { type PartSize, Tag } from "../faction/CardParts";
 
 interface BootIconProps {
   className?: string;
@@ -18,22 +18,18 @@ export function BootIcon({ className = "" }: BootIconProps) {
 }
 
 interface LegsBadgeProps {
-  className?: string;
+  size: PartSize;
 }
 
 /**
- * "LEGS" between a card's stats: this mech (a Strider) may step one slot a
+ * "Legs" under a card's name: this mech (a Strider) may step one slot a
  * turn. Decorative: the card's label says it in words.
  */
-export default function LegsBadge({ className = "" }: LegsBadgeProps) {
+export default function LegsBadge({ size }: LegsBadgeProps) {
   return (
-    <span
-      aria-hidden="true"
-      data-testid="hp-legs-badge"
-      className={`${DISPLAY} inline-flex items-center gap-px rounded bg-[#0b2130] px-1 leading-tight font-bold tracking-wide whitespace-nowrap text-[#7dd3fc] ${className}`}
-    >
-      <BootIcon className="h-[0.95em] w-[0.95em]" />
-      LEGS
-    </span>
+    <Tag size={size} testId="hp-legs-badge" isHiddenFromReaders>
+      <BootIcon className="h-[0.85em] w-[0.85em]" />
+      Legs
+    </Tag>
   );
 }

@@ -1,3 +1,4 @@
+import { FOCUS } from "../menu/look";
 import { DISPLAY } from "../styles";
 import ScrapIcon from "./ScrapIcon";
 
@@ -24,9 +25,9 @@ export default function Price({
       disabled={isBlocked}
       aria-label={label}
       onClick={onBuy}
-      className={`${DISPLAY} flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-xl border-2 border-[#c99a3e]/80 bg-[#2a1d08] px-3 text-lg font-black text-[#f2cf7a] transition-colors active:bg-[#3b2a0c] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#7dd3fc] disabled:border-[#475569] disabled:bg-[#1a232d] disabled:text-[#94a3b8] disabled:opacity-60`}
+      className={`${DISPLAY} ${FOCUS} flex min-h-11 min-w-20 touch-manipulation items-center justify-center gap-2 rounded-[2px] border border-[var(--hp-neon,#ffd400)]/70 px-3 text-2xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b] disabled:border-[#262b33] disabled:text-[#98a2b0] disabled:[&_svg]:stroke-[#98a2b0]`}
     >
-      <ScrapIcon className="size-5" />
+      <ScrapIcon className="size-[1.125rem]" />
       {cost}
     </button>
   );
