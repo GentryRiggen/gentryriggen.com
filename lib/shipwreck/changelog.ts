@@ -17,6 +17,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.63.0",
+    date: "2026-12-14",
+    title: "A new start screen: every ship at a glance",
+    highlights: [
+      "The game opens on all the ships: big pictures of every ship, so you can find one without reading",
+      "The ships are in groups by what happens to them: Ice, Crash, Storm, Fire, War and Sailing today. Tap a picture at the top to jump to a group",
+      "Tap a ship to see her up close, with a big Play button. What if?, her paints, what happens to her and Watch the movie are right there too. The Ships button takes you back",
+      "Big buttons for Ship crash, Challenges, Stickers, My photos and Line up, each with a picture and a word. Ship crash is easy to find now",
+      "Last time: the ship you played last is the first big button, one tap away",
+      "Works well with VoiceOver and a keyboard: every button says what it does, and going back puts you where you were",
+    ],
+  },
+  {
     version: "1.62.1",
     date: "2026-12-14",
     title: "Small fixes",

@@ -18,6 +18,7 @@ test("Watch the movie: no HUD, bars and the first chapter; a tap gives the HUD b
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.startMovie));
 
+  await page.getByTestId("shipwreck-ship-titanic").click();
   await page.getByTestId("shipwreck-movie").click();
   await page.waitForFunction(
     () =>
@@ -59,6 +60,7 @@ test("movie mode: the first card holds, then speed, pause and scrub keep the mov
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/shipwreck");
   await page.waitForFunction(() => Boolean(window.__shipwreck?.startMovie));
+  await page.getByTestId("shipwreck-ship-titanic").click();
   await page.getByTestId("shipwreck-movie").click();
   await page.waitForFunction(
     () => window.__shipwreck?.getState?.().movie === true
@@ -179,6 +181,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/shipwreck");
+    await page.getByTestId("shipwreck-ship-titanic").click();
     const movie = page.getByTestId("shipwreck-movie");
     await expect(movie).toBeVisible();
     await expect(movie).toHaveAccessibleName("Watch the movie");

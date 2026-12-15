@@ -149,6 +149,7 @@ import NightPanels from "./ui/NightPanels";
 import ShipwreckErrorBoundary from "./ui/ShipwreckErrorBoundary";
 import StickerBook from "./ui/StickerBook";
 import StickerToast from "./ui/StickerToast";
+import ShipsHome from "./ui/ShipsHome";
 import TitleScreen from "./ui/TitleScreen";
 import WalkHud from "./ui/WalkHud";
 import { useShipLivery } from "./useShipLivery";
@@ -371,6 +372,19 @@ export default function Shipwreck() {
   const isGame = !isModelView && !isSceneView;
 
   const [screen, setScreen] = useState<Screen>("title");
+  // The title's two steps (1.63): Ships (every ship, the other ways to
+  // play) and her step (her model, Play, her options). The game opens on
+  // Ships; a run, the What if? editor and the end card come back to her.
+  const [shipOpen, setShipOpen] = useState(false);
+  // How her step was opened from Ships: her name takes focus, and the
+  // Ship crash tile opens the wreck tray. Cleared once she is left.
+  const [shipEntry, setShipEntry] = useState({ focus: false, tray: false });
+  // The control on Ships to focus on the way back to it.
+  const [homeFocus, setHomeFocus] = useState<string | null>(null);
+  const clearShipEntry = useCallback(
+    () => setShipEntry({ focus: false, tray: false }),
+    []
+  );
   const [run, setRun] = useState<Run | null>(null);
   const [endDismissed, setEndDismissed] = useState(false);
   const [newEnding, setNewEnding] = useState(false);
@@ -836,12 +850,14 @@ export default function Shipwreck() {
           if (!(SHIP_IDS as readonly string[]).includes(id)) return;
           leaveRef.current();
           pickShip(id as ShipId);
+          setShipOpen(true);
           setScreen("title");
         },
         setWreck: (id) => {
           if (!isWreckId(id)) return;
           leaveRef.current();
           pickWreck(id);
+          setShipOpen(true);
           setScreen("title");
         },
         ship: () => shipRef.current,
@@ -1249,10 +1265,61 @@ export default function Shipwreck() {
           styles={save.styleByShip}
         />
       )}
-      {screen === "title" && (
+      {screen === "title" && !shipOpen && (
+        <ShipsHome
+          lastShip={save.ship ? ship : undefined}
+          onOpenShip={(id) => {
+            pickShip(id);
+            // The Titanic on a new save is already chosen (pickShip keeps
+            // her as she is): remember her, so Last time offers her.
+            if (!currentShipwreckSave().ship) {
+              update((v) => (v.ship ? v : { ...v, ship: id }));
+              persist();
+            }
+            setShipEntry({ focus: true, tray: false });
+            setShipOpen(true);
+          }}
+          liveries={save.liveryByShip}
+          onShipCrash={() => {
+            // Ram mode for her, as the wreck tray's Ship crash card: the
+            // Hawke crash's waters with the last rammer, or the Fitzgerald
+            // (the Titanic for the Fitzgerald herself).
+            if (wreck !== "olympic") pickWreck("olympic");
+            if (!isRamMode(ship, rammer))
+              chooseRammer(ship === "fitzgerald" ? "titanic" : "fitzgerald");
+            setShipEntry({ focus: true, tray: true });
+            setShipOpen(true);
+          }}
+          crashNew={!hasRammed(save)}
+          onChallenges={() => {
+            setHomeFocus("shipwreck-challenges-open");
+            setScreen("challenges");
+          }}
+          onStickers={() => {
+            setHomeFocus("shipwreck-stickers-open-book");
+            setScreen("stickers");
+          }}
+          stickerCount={earnedCount(stickersOf(save))}
+          photoCount={photoCount}
+          onPhotos={() => setAlbumOpen(true)}
+          onLineUp={() => {
+            setHomeFocus("shipwreck-lineup-open");
+            setScreen("lineup");
+          }}
+          focusTestId={homeFocus}
+        />
+      )}
+      {screen === "title" && shipOpen && (
         <TitleScreen
           ship={ship}
-          onShip={pickShip}
+          onShips={() => {
+            setHomeFocus(`shipwreck-ship-${ship}`);
+            setShipEntry({ focus: false, tray: false });
+            setShipOpen(false);
+          }}
+          focusName={shipEntry.focus}
+          trayOpen={shipEntry.tray}
+          onEntered={clearShipEntry}
           wreck={wreck}
           onWreck={pickWreck}
           likeStory={likeStoryOf(save)}
@@ -1271,22 +1338,27 @@ export default function Shipwreck() {
             )
           }
           onWhatIf={() => setScreen("editor")}
-          onLineUp={() => setScreen("lineup")}
-          onChallenges={() => setScreen("challenges")}
-          onStickers={() => setScreen("stickers")}
-          stickerCount={earnedCount(stickersOf(save))}
           livery={savedLivery}
           onLivery={chooseLivery}
           style={savedStyle}
           onStyle={chooseStyle}
           styledSeen={styledSeen}
           onStyledSeen={onStyledSeen}
-          photoCount={photoCount}
-          onPhotos={() => setAlbumOpen(true)}
         />
       )}
       {screen === "title" && albumOpen && (
-        <Album onClose={() => setAlbumOpen(false)} onChanged={refreshPhotos} />
+        <Album
+          onClose={() => {
+            setAlbumOpen(false);
+            // Back on the tile that opened it.
+            document
+              .querySelector<HTMLElement>(
+                '[data-testid="shipwreck-photos-open"]'
+              )
+              ?.focus();
+          }}
+          onChanged={refreshPhotos}
+        />
       )}
       {screen === "stickers" && (
         <StickerBook

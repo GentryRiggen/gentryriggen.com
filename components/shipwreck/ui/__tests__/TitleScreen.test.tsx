@@ -5,7 +5,6 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { CARPATHIA_FUNNEL_PAINT } from "@/lib/shipwreck/ships/carpathia";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import type { ShipId, WreckId } from "@/lib/shipwreck/ships/types";
 import Icon from "../Icon";
@@ -30,111 +29,12 @@ function title(
     | "concordia"
     | "poseidon"
 ) {
-  const onShip = jest.fn();
   render(
-    <TitleScreen
-      ship={ship}
-      onShip={onShip}
-      onRealNight={() => {}}
-      onWhatIf={() => {}}
-    />
+    <TitleScreen ship={ship} onRealNight={() => {}} onWhatIf={() => {}} />
   );
-  return onShip;
 }
 
-describe("the ship picker", () => {
-  it("lets the player pick the Lusitania", () => {
-    const onShip = title("titanic");
-    const titanic = screen.getByRole("radio", { name: /Ship: Titanic/ });
-    const lusitania = screen.getByRole("radio", { name: /Ship: Lusitania/ });
-    expect(titanic).toHaveAttribute("aria-checked", "true");
-    expect(lusitania).toHaveAttribute("aria-checked", "false");
-    expect(lusitania.getAttribute("aria-label")).toMatch(
-      /1915, 240 metres long/
-    );
-    fireEvent.click(lusitania);
-    expect(onShip).toHaveBeenCalledWith("lusitania");
-    expect(screen.queryByLabelText("Lusitania: coming soon")).toBeNull();
-  });
-
-  it("offers every ship, the Edmund Fitzgerald among them (1.3)", () => {
-    const onShip = title("titanic");
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.dataset.testid)).toEqual([
-      "shipwreck-ship-titanic",
-      "shipwreck-ship-olympic",
-      "shipwreck-ship-lusitania",
-      "shipwreck-ship-empress",
-      "shipwreck-ship-storstad",
-      "shipwreck-ship-fitzgerald",
-      "shipwreck-ship-carpathia",
-      "shipwreck-ship-britannic",
-      "shipwreck-ship-concordia",
-      "shipwreck-ship-poseidon",
-      "shipwreck-ship-triumph",
-      "shipwreck-ship-icon",
-      "shipwreck-ship-legend",
-      "shipwreck-ship-wonder",
-      "shipwreck-ship-heritage",
-      "shipwreck-ship-asphalt",
-      "shipwreck-ship-normandie",
-      "shipwreck-ship-arizona",
-      "shipwreck-ship-endurance",
-      "shipwreck-ship-doria",
-      "shipwreck-ship-stockholm",
-      "shipwreck-ship-elizabeth",
-      "shipwreck-ship-mary",
-      "shipwreck-ship-vasa",
-      "shipwreck-ship-lexington",
-    ]);
-    const fitz = screen.getByRole("radio", { name: /Ship: Edmund Fitzgerald/ });
-    expect(fitz.getAttribute("aria-label")).toMatch(/1975, 222 metres long/);
-    fireEvent.click(fitz);
-    expect(onShip).toHaveBeenCalledWith("fitzgerald");
-    expect(
-      screen.queryByLabelText("Edmund Fitzgerald: coming soon")
-    ).toBeNull();
-  });
-
-  it("offers the Britannic for real, and nothing is still to come (1.4)", () => {
-    const onShip = title("titanic");
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.dataset.testid)).toEqual([
-      "shipwreck-ship-titanic",
-      "shipwreck-ship-olympic",
-      "shipwreck-ship-lusitania",
-      "shipwreck-ship-empress",
-      "shipwreck-ship-storstad",
-      "shipwreck-ship-fitzgerald",
-      "shipwreck-ship-carpathia",
-      "shipwreck-ship-britannic",
-      "shipwreck-ship-concordia",
-      "shipwreck-ship-poseidon",
-      "shipwreck-ship-triumph",
-      "shipwreck-ship-icon",
-      "shipwreck-ship-legend",
-      "shipwreck-ship-wonder",
-      "shipwreck-ship-heritage",
-      "shipwreck-ship-asphalt",
-      "shipwreck-ship-normandie",
-      "shipwreck-ship-arizona",
-      "shipwreck-ship-endurance",
-      "shipwreck-ship-doria",
-      "shipwreck-ship-stockholm",
-      "shipwreck-ship-elizabeth",
-      "shipwreck-ship-mary",
-      "shipwreck-ship-vasa",
-      "shipwreck-ship-lexington",
-    ]);
-    const brit = screen.getByRole("radio", { name: /Ship: Britannic/ });
-    expect(brit).toHaveAccessibleName("Ship: Britannic, 1916, 269 metres long");
-    expect(brit.getAttribute("aria-label")).toMatch(/1916, 269 metres long/);
-    fireEvent.click(brit);
-    expect(onShip).toHaveBeenCalledWith("britannic");
-    expect(screen.queryByText("Coming soon")).toBeNull();
-    expect(screen.queryByLabelText(/coming soon/)).toBeNull();
-  });
-
+describe("her step's words", () => {
   it("words the Britannic's morning, her mine, and tells the grown-ups", () => {
     title("britannic");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
@@ -174,53 +74,20 @@ describe("the ship picker", () => {
     );
   });
 
-  it("offers the Carpathia after the Fitzgerald, with a picture of her, and her morning", () => {
-    const onShip = title("carpathia");
-    const card = screen.getByRole("radio", { name: /Ship: Carpathia, 1918/ });
-    expect(card).toHaveAttribute("aria-checked", "true");
-    expect(card.getAttribute("aria-label")).toMatch(/1918, 170 metres long/);
-    // Her picture: one funnel, in her 1918 grey.
-    const pic = screen.getByTestId("shipwreck-ship-picture-carpathia");
-    const funnels = pic.querySelectorAll("[data-funnel]");
-    expect(funnels).toHaveLength(1);
-    // Her 1918 funnel: dark battle grey.
-    expect(funnels[0]).toHaveAttribute(
-      "fill",
-      `#${CARPATHIA_FUNNEL_PAINT.funnel.toString(16).padStart(6, "0")}`
-    );
-    expect(
-      screen
-        .getByTestId("shipwreck-ship-picture-titanic")
-        .querySelectorAll("[data-funnel]")
-    ).toHaveLength(4);
+  it("words the Carpathia's morning and tells the grown-ups", () => {
+    title("carpathia");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       "This is the Carpathia, the ship that rescued the Titanic's survivors in 1912."
     );
     expect(screen.getByTestId("shipwreck-real-night")).toHaveTextContent(
       "The real morning"
     );
-    fireEvent.click(screen.getByRole("radio", { name: /Ship: Lusitania/ }));
-    expect(onShip).toHaveBeenCalledWith("lusitania");
-    // Nothing is still to come: the Britannic is offered too.
-    expect(screen.queryAllByText("Coming soon")).toHaveLength(0);
   });
 });
 
-describe("the Costa Concordia's card (1.9)", () => {
-  it("is the sixth card, with her picture, her night and the grown-ups' line", () => {
-    const onShip = title("concordia");
-    const card = screen.getByRole("radio", { name: /Ship: Costa Concordia/ });
-    expect(card).toHaveAttribute("aria-checked", "true");
-    expect(card.getAttribute("aria-label")).toMatch(/2012, 290 metres long/);
-    expect(
-      screen.getByTestId("shipwreck-ship-picture-concordia")
-    ).toBeInTheDocument();
-    // One yellow funnel, her Costa colours.
-    const funnels = screen
-      .getByTestId("shipwreck-ship-picture-concordia")
-      .querySelectorAll("[data-funnel]");
-    expect(funnels).toHaveLength(1);
-    expect(funnels[0]).toHaveAttribute("fill", "#f2c230");
+describe("the Costa Concordia (1.9)", () => {
+  it("words her night, her What if and the grown-ups' line", () => {
+    title("concordia");
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /^This is the Costa Concordia, a cruise ship, in January 2012\./
     );
@@ -230,37 +97,10 @@ describe("the Costa Concordia's card (1.9)", () => {
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
       "What if? Choose where the rocks open the hull, and which way the wind blows"
     );
-    fireEvent.click(screen.getByRole("radio", { name: /Ship: Titanic/ }));
-    expect(onShip).toHaveBeenCalledWith("titanic");
   });
 });
 
-describe("the Poseidon's card (1.11)", () => {
-  it("is the seventh, with a made-up mark and no year", () => {
-    const onShip = title("titanic");
-    const card = screen.getByRole("radio", { name: /Ship: Poseidon/ });
-    expect(card).toHaveAccessibleName(
-      "Ship: Poseidon, a made-up ship from a film, 305 metres long"
-    );
-    expect(card).toHaveTextContent("Poseidon");
-    expect(card).not.toHaveTextContent(/2006/);
-    expect(
-      within(card).getByRole("img", { name: "A made-up ship from a film" })
-    ).toBeInTheDocument();
-    // Her side picture: one tall funnel, her hull, her boxes.
-    expect(
-      screen.getByTestId("shipwreck-ship-picture-poseidon")
-    ).toBeInTheDocument();
-    // No other card has the mark (the Icon's, the Legend's and the
-    // Wonder's are their Sailing today badges).
-    expect(
-      screen.getAllByRole("img", { name: "A made-up ship from a film" })
-    ).toHaveLength(1);
-    expect(screen.getAllByRole("img")).toHaveLength(4);
-    fireEvent.click(card);
-    expect(onShip).toHaveBeenCalledWith("poseidon");
-  });
-
+describe("the Poseidon (1.11)", () => {
   it("says what the What if is about, with a wave", () => {
     title("poseidon");
     expect(screen.getByTestId("shipwreck-what-if")).toHaveAccessibleName(
@@ -285,7 +125,6 @@ describe("the wreck picker (any ship in any wreck)", () => {
     render(
       <TitleScreen
         ship="lusitania"
-        onShip={() => {}}
         wreck="lusitania"
         onWreck={onWreck}
         onRealNight={() => {}}
@@ -318,7 +157,6 @@ describe("the wreck picker (any ship in any wreck)", () => {
     render(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         wreck="fitzgerald"
         onWreck={() => {}}
         onRealNight={() => {}}
@@ -343,7 +181,6 @@ describe("how another ship sinks (1.29)", () => {
     render(
       <TitleScreen
         ship="poseidon"
-        onShip={() => {}}
         wreck="titanic"
         onWreck={onWreck}
         likeStory={likeStory}
@@ -397,46 +234,7 @@ describe("how another ship sinks (1.29)", () => {
   });
 });
 
-describe("the way into the line-up", () => {
-  it("is one small button in the top band that opens it", () => {
-    const onLineUp = jest.fn();
-    render(
-      <TitleScreen
-        ship="titanic"
-        onShip={() => {}}
-        onRealNight={() => {}}
-        onWhatIf={() => {}}
-        onLineUp={onLineUp}
-      />
-    );
-    const open = screen.getByRole("button", {
-      name: "Line them up: every ship at her real size",
-    });
-    expect(open).toHaveTextContent("Line up");
-    fireEvent.click(open);
-    expect(onLineUp).toHaveBeenCalledTimes(1);
-  });
-
-  it("is not there when nothing opens it", () => {
-    title("titanic");
-    expect(screen.queryByTestId("shipwreck-lineup-open")).toBeNull();
-  });
-});
-
 describe("the Olympic (spec R13, R21)", () => {
-  it("has her chip straight after the Titanic's, with her year and length", () => {
-    const onShip = title("titanic");
-    const ids = screen.getAllByRole("radio").map((r) => r.dataset.testid);
-    expect(ids.indexOf("shipwreck-ship-olympic")).toBe(
-      ids.indexOf("shipwreck-ship-titanic") + 1
-    );
-    const chip = screen.getByTestId("shipwreck-ship-olympic");
-    expect(chip).toHaveTextContent("Olympic");
-    expect(chip).toHaveAccessibleName("Ship: Olympic, 1911, 269 metres long");
-    fireEvent.click(chip);
-    expect(onShip).toHaveBeenCalledWith("olympic");
-  });
-
   it("words her afternoon, a What if with HMS Hawke's bow, and tells the grown-ups", () => {
     const collision = iconPath("collision");
     title("olympic");
@@ -459,7 +257,6 @@ describe("the Olympic (spec R13, R21)", () => {
     render(
       <TitleScreen
         ship="olympic"
-        onShip={() => {}}
         wreck="olympic"
         onWreck={() => {}}
         onRealNight={() => {}}
@@ -487,7 +284,6 @@ describe("the Olympic (spec R13, R21)", () => {
     const { rerender } = render(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         wreck="titanic"
         onWreck={onWreck}
         likeStory
@@ -506,7 +302,6 @@ describe("the Olympic (spec R13, R21)", () => {
     rerender(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         wreck="olympic"
         onWreck={onWreck}
         likeStory
@@ -544,7 +339,6 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
     render(
       <TitleScreen
         ship={ship}
-        onShip={() => {}}
         wreck="olympic"
         onWreck={() => {}}
         likeStory
@@ -692,7 +486,6 @@ describe("who bumps into her (ram mode, R1–R3)", () => {
     render(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         wreck="lusitania"
         onWreck={() => {}}
         rammer="fitzgerald"
@@ -719,7 +512,6 @@ describe("the Ship crash card (1.34.1)", () => {
     render(
       <TitleScreen
         ship={ship}
-        onShip={() => {}}
         wreck={wreck}
         onWreck={onWreck}
         likeStory
@@ -775,7 +567,6 @@ describe("the Icon of the Seas (spec R5, R6)", () => {
     render(
       <TitleScreen
         ship="icon"
-        onShip={() => {}}
         wreck="titanic"
         onWreck={() => {}}
         likeStory={likeStory}
@@ -785,21 +576,6 @@ describe("the Icon of the Seas (spec R5, R6)", () => {
       />
     );
   }
-
-  it("wears a Sailing today badge on her chip, and no made-up mark", () => {
-    icon();
-    const chip = screen.getByTestId("shipwreck-ship-icon");
-    expect(chip).toHaveAttribute(
-      "aria-label",
-      "Ship: Icon of the Seas, 2024, 365 metres long, sailing today"
-    );
-    const badge = within(chip).getByTestId("shipwreck-sailing-today-icon");
-    expect(badge).toHaveAttribute("role", "img");
-    expect(badge).toHaveAttribute("aria-label", "A real ship, sailing today");
-    expect(screen.queryByTestId("shipwreck-made-up-icon")).toBeNull();
-    // Only she has one.
-    expect(screen.queryByTestId("shipwreck-sailing-today-titanic")).toBeNull();
-  });
 
   it("tells the grown-ups she has never sunk, whichever wreck she plays", () => {
     icon();
@@ -849,7 +625,6 @@ describe("the Legend of the Seas (spec R2, R9)", () => {
     render(
       <TitleScreen
         ship="legend"
-        onShip={() => {}}
         wreck="poseidon"
         onWreck={() => {}}
         likeStory
@@ -860,18 +635,8 @@ describe("the Legend of the Seas (spec R2, R9)", () => {
     );
   }
 
-  it("wears a Sailing today badge on her chip, as her sister does", () => {
+  it("tells the grown-ups she is sailing today", () => {
     legend();
-    const chip = screen.getByTestId("shipwreck-ship-legend");
-    expect(chip).toHaveAttribute(
-      "aria-label",
-      "Ship: Legend of the Seas, 2026, 365 metres long, sailing today"
-    );
-    expect(chip).toHaveTextContent("Legend");
-    expect(
-      within(chip).getByTestId("shipwreck-sailing-today-legend")
-    ).toHaveAttribute("aria-label", "A real ship, sailing today");
-    expect(screen.queryByTestId("shipwreck-made-up-legend")).toBeNull();
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /Legend of the Seas is the Icon's sister, a real cruise ship sailing today.*never sunk/
     );
@@ -899,7 +664,6 @@ describe("the Wonder of the Seas (spec R2, R9)", () => {
     render(
       <TitleScreen
         ship="wonder"
-        onShip={() => {}}
         wreck="titanic"
         onWreck={() => {}}
         likeStory
@@ -910,18 +674,8 @@ describe("the Wonder of the Seas (spec R2, R9)", () => {
     );
   }
 
-  it("wears a Sailing today badge on her chip", () => {
+  it("tells the grown-ups she is sailing today", () => {
     wonder();
-    const chip = screen.getByTestId("shipwreck-ship-wonder");
-    expect(chip).toHaveAttribute(
-      "aria-label",
-      "Ship: Wonder of the Seas, 2022, 362 metres long, sailing today"
-    );
-    expect(chip).toHaveTextContent("Wonder");
-    expect(
-      within(chip).getByTestId("shipwreck-sailing-today-wonder")
-    ).toHaveAttribute("aria-label", "A real ship, sailing today");
-    expect(screen.queryByTestId("shipwreck-made-up-wonder")).toBeNull();
     expect(screen.getByTestId("shipwreck-parent-line")).toHaveTextContent(
       /Wonder of the Seas is a real cruise ship sailing today.*real trees.*never sunk/
     );
@@ -950,7 +704,6 @@ describe("the Normandie on the title screen (the fire at Pier 88)", () => {
     render(
       <TitleScreen
         ship="normandie"
-        onShip={() => {}}
         wreck="normandie"
         onWreck={onWreck}
         onRealNight={() => {}}
@@ -979,7 +732,6 @@ describe("the Normandie on the title screen (the fire at Pier 88)", () => {
     render(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         wreck="titanic"
         onWreck={() => {}}
         onRealNight={() => {}}
@@ -1000,7 +752,6 @@ describe("Watch the movie", () => {
     render(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
         onRealNight={onRealNight}
         onMovie={onMovie}
         onWhatIf={() => {}}
@@ -1021,33 +772,63 @@ describe("Watch the movie", () => {
   });
 });
 
-describe("My photos", () => {
-  const show = (photoCount: number | "failed") =>
+describe("the way back to Ships (1.63)", () => {
+  it("is a big back button that goes to the ships", () => {
+    const onShips = jest.fn();
     render(
       <TitleScreen
         ship="titanic"
-        onShip={() => {}}
+        onShips={onShips}
         onRealNight={() => {}}
         onWhatIf={() => {}}
-        onPhotos={() => {}}
-        photoCount={photoCount}
       />
     );
+    const back = screen.getByRole("button", { name: "Back to all the ships" });
+    expect(back).toHaveTextContent("Ships");
+    fireEvent.click(back);
+    expect(onShips).toHaveBeenCalledTimes(1);
+  });
 
-  it("is hidden with no photos and shows the count with some", () => {
-    show(0);
-    expect(screen.queryByTestId("shipwreck-photos-open")).toBeNull();
-    cleanup();
-    show(3);
-    expect(screen.getByTestId("shipwreck-photos-open")).toHaveAccessibleName(
-      "My photos: 3"
+  it("names her in the heading, and focuses it when opened from Ships", () => {
+    const onEntered = jest.fn();
+    render(
+      <TitleScreen
+        ship="lusitania"
+        focusName
+        onEntered={onEntered}
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    const name = screen.getByRole("heading", { level: 1 });
+    expect(name).toHaveTextContent("Lusitania");
+    expect(name).toHaveFocus();
+    expect(onEntered).toHaveBeenCalled();
+  });
+
+  it("opens the wreck tray when the Ship crash tile sent her", () => {
+    render(
+      <TitleScreen
+        ship="titanic"
+        wreck="olympic"
+        onWreck={() => {}}
+        rammer="fitzgerald"
+        onRammer={() => {}}
+        trayOpen
+        onRealNight={() => {}}
+        onWhatIf={() => {}}
+      />
+    );
+    expect(screen.getByTestId("shipwreck-wreck-tray")).toBeInTheDocument();
+    expect(screen.getByTestId("shipwreck-wreck-crash")).toHaveAttribute(
+      "aria-checked",
+      "true"
     );
   });
 
-  it("shows in its error state when the album can't be read", () => {
-    show("failed");
-    const button = screen.getByTestId("shipwreck-photos-open");
-    expect(button).toHaveAttribute("data-failed", "true");
-    expect(button).toHaveAccessibleName("My photos: can't open them");
+  it("keeps the ships and the other ways to play off her step", () => {
+    title("titanic");
+    expect(screen.queryByTestId("shipwreck-ship-titanic")).toBeNull();
+    expect(screen.queryByTestId("shipwreck-challenges-open")).toBeNull();
   });
 });

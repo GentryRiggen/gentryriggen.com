@@ -76,9 +76,11 @@ test("shows the title screen with no network after one visit", async ({
   await page.reload();
   await page.waitForFunction(() => Boolean(window.__shipwreck));
   await expect(page.getByTestId("shipwreck-title")).toBeVisible();
+  await page.getByTestId("shipwreck-ship-titanic").click();
   await expect(page.getByText(/More than 1,500 people died/)).toBeVisible();
 
   // Her afternoon too: the Lusitania is in the same stored files.
+  await page.getByTestId("shipwreck-ships-open").click();
   await page.getByTestId("shipwreck-ship-lusitania").click();
   await expect(page.getByTestId("shipwreck-parent-line")).toContainText(
     "Lusitania"
