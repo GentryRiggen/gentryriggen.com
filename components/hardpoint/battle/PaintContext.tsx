@@ -8,7 +8,7 @@ import type { PaintId } from "../art/art";
 const PaintContext = createContext<PaintId | null>(null);
 
 /**
- * The paint a side wears (0.26.0): card art is a picture, so a paint is
+ * The paint a side wears (0.28.0): card art is a picture, so a paint is
  * another picture, not a recolour. Wrap that side's cards in this and every
  * MechArt inside asks for its painted file.
  */

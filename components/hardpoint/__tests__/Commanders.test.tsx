@@ -124,6 +124,10 @@ describe("commanders in battle", () => {
     );
     fireEvent.click(screen.getByTestId("hp-slot-player-0"));
     fireEvent.click(screen.getByTestId("hp-slot-enemy-0"));
+    // They react when the shot lands, not when it is fired.
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
   }
 
   it("they react to losing a mech, with a face and a line", () => {

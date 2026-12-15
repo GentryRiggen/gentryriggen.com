@@ -77,7 +77,7 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
 }
 
 /**
- * The matchup (0.26.0): two dark Walkers, a thin light between them, and
+ * The matchup (0.28.0): two dark Walkers, a thin light between them, and
  * both pilots running in to board. Their side is the top half (the right on
  * its side), yours the bottom (the left). Fight works from the first frame
  * and a tap anywhere goes straight to the battle.

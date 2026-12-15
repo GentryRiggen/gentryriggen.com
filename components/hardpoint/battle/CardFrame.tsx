@@ -38,7 +38,7 @@ const NAME: Record<Exclude<PartSize, "hand">, string> = {
 };
 
 /**
- * Any card's face (0.26.0, Blacklight): the picture to the edges of a
+ * Any card's face (0.28.0, Blacklight): the picture to the edges of a
  * black card, one thin line of neon round it, and the words and numbers
  * on the picture with a short fade to black behind them. The line is the
  * faction's, or a trim's from its tree (`--hp-trim`, and `--hp-trim-line`

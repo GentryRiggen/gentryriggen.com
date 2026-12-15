@@ -10,6 +10,10 @@ interface HandProps {
   selectedUid: number | null;
   isPlayerTurn: boolean;
   onTap: (uid: number) => void;
+  /** A press on a card that may be played: it may become a drag. */
+  onPress?: (uid: number, event: React.PointerEvent) => void;
+  /** The card being dragged: its place in the hand stays, empty. */
+  draggedUid?: number | null;
   /** Your paint and trim from the faction tree (0.17.0). */
   className?: string;
   /**
@@ -44,6 +48,8 @@ export default function Hand({
   selectedUid,
   isPlayerTurn,
   onTap,
+  onPress,
+  draggedUid = null,
   className = "",
   layout = "phone",
 }: HandProps) {
@@ -74,13 +80,24 @@ export default function Hand({
             data-testid={`hp-hand-${card.unit}`}
             aria-label={`${cardName(card)}${kind}, costs ${cost}${canAfford ? "" : ", not enough power"}`}
             aria-pressed={isSelected}
+            onPointerDown={
+              canAfford && onPress
+                ? (event) => onPress(card.uid, event)
+                : undefined
+            }
             onClick={(event) => {
               event.stopPropagation();
               onTap(card.uid);
             }}
-            className={`${shape.card} touch-manipulation rounded-[4px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+            className={`${shape.card} ${canAfford ? "touch-none select-none" : "touch-manipulation"} rounded-[4px] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
               isSelected ? "hp-picked z-10 -translate-y-2" : ""
-            } ${canAfford || isSelected ? "" : "opacity-45"}`}
+            } ${
+              card.uid === draggedUid
+                ? "opacity-25"
+                : canAfford || isSelected
+                  ? ""
+                  : "opacity-45"
+            }`}
           >
             <CardFace {...card} size={layout === "phone" ? "hand" : "large"} />
           </button>

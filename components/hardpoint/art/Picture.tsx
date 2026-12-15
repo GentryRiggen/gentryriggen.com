@@ -11,7 +11,7 @@ interface PictureProps {
   onError?: () => void;
 }
 
-/** One rendered picture (0.26.0). Decorative: taps go to what holds it. */
+/** One rendered picture (0.28.0). Decorative: taps go to what holds it. */
 export default function Picture({
   src,
   width,

@@ -7,6 +7,7 @@ import type { Commander } from "@/lib/hardpoint/commander/commanders";
 import Portrait, { PORTRAIT_FILL, PORTRAIT_TILE } from "../commander/Portrait";
 import { NEON_TEXT, factionStyle } from "../faction/factionStyle";
 import TopExit from "../menu/TopExit";
+import BestChain, { type BestChainProps } from "./BestChain";
 import {
   AMBER_BUTTON,
   DISPLAY,
@@ -29,6 +30,8 @@ interface EndOverlayProps {
    * as "What hit you". Facts only, never advice.
    */
   hits?: readonly HitGroup[];
+  /** Your best chain of the battle, if you made one (0.26.0). */
+  bestChain?: BestChainProps["best"];
   /** Fight the same battle again (a drill): an "Again" button. */
   onAgain?: () => void;
 }
@@ -96,6 +99,7 @@ export default function EndOverlay({
   commander = null,
   gloat = null,
   hits = [],
+  bestChain = null,
   onAgain,
 }: EndOverlayProps) {
   const isWin = winner === "player";
@@ -128,6 +132,7 @@ export default function EndOverlay({
               ? `${enemyName}'s Command Walker is down after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`
               : `${enemyName} toppled your Command Walker after ${rounds} ${rounds === 1 ? "round" : "rounds"}.`}
           </p>
+          <BestChain best={bestChain} />
           {canExplain && isHitsOpen && <WhatHitYou hits={hits} />}
           {onAgain && (
             <button

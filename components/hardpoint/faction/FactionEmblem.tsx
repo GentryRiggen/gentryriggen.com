@@ -8,7 +8,7 @@ interface FactionEmblemProps {
   weight?: number;
 }
 
-/** Each emblem as bare lines (0.26.0): light draws it, nothing is filled. */
+/** Each emblem as bare lines (0.28.0): light draws it, nothing is filled. */
 const LINES: Readonly<Record<CardFaction, readonly string[]>> = {
   // A crenellated shield with a chevron.
   brass: [

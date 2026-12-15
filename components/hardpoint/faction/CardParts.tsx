@@ -3,7 +3,7 @@ import { DISPLAY } from "../styles";
 import { FACTION_FOIL, factionStyle } from "./factionStyle";
 
 /**
- * The parts every card face shares (0.26.0, Blacklight): numbers and words
+ * The parts every card face shares (0.28.0, Blacklight): numbers and words
  * laid straight on the art, with no plates, icons or frames round them.
  */
 

@@ -3,11 +3,13 @@
  * your record against that commander and the deck you brought, and, for a
  * ranked battle, on that faction's ladder (0.15.0), which may unlock a
  * faction, Scrap into that faction's tree (0.17.0) and its peak this
- * season (0.21.0). Practice pays no Scrap, nor does a battle given up
+ * season (0.21.0). The commander remembers how it ended (0.27.0). Practice
+ * pays no Scrap, nor does a battle given up
  * before it was over (0.23.2). Pure, so the screens and the tests share it.
  */
 
 import { mixSeed, mulberry32 } from "../battle/rng";
+import { remember } from "../commander/rivals";
 import { isStarterRef } from "../deck/choices";
 import { withResult } from "../match";
 import type { FactionId } from "../battle/types";
@@ -97,6 +99,11 @@ export function finishMatch(
         losses: save.stats.losses + (isWin ? 0 : 1),
       },
       vs,
+      rivals: remember(save.rivals, match.commander, {
+        isWin,
+        blow: isGivenUp ? "gaveUp" : (match.blow ?? null),
+        rounds: match.battle.round,
+      }),
       decks,
       career,
       trees,

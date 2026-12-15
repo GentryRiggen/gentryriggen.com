@@ -41,6 +41,8 @@ interface WalkerBarProps {
   under?: React.ReactNode;
   /** A tablet's bar (0.21.1): taller, with bigger type. */
   isBig?: boolean;
+  /** A dragged shot or order is over it, and may land. */
+  isHovered?: boolean;
 }
 
 /**
@@ -128,7 +130,7 @@ export function hullWidth(percent: number): string {
 }
 
 /**
- * A Command Walker (0.26.0): its name, its hull as one big number, and the
+ * A Command Walker (0.28.0): its name, its hull as one big number, and the
  * same hull as a thin line of its side's neon. The enemy's is a bombard
  * target. No box round it: the light is the bar.
  */
@@ -154,6 +156,7 @@ export default function WalkerBar({
   mark,
   under,
   isBig = false,
+  isHovered = false,
 }: WalkerBarProps) {
   const percent = Math.max(0, Math.min(100, (hull / max) * 100));
   /** A Walker smaller than the standard one (an easy commander's). */
@@ -161,7 +164,6 @@ export default function WalkerBar({
   const trackWidth = isShort
     ? hullWidth((max / RULES.walkerHull) * 100)
     : "w-full";
-  const isHit = fx.some((f) => f.kind === "hit");
   /** Its gun just fired: a moment's light, like the tracer. */
   const isFiring = fx.some((f) => f.kind === "fire");
   return (
@@ -184,7 +186,7 @@ export default function WalkerBar({
           isBig ? "min-h-14 gap-3" : "min-h-11 gap-2"
         } ${isTarget ? "hp-target" : ""} ${isActive ? "hp-ready" : ""} ${
           isDimmed ? "opacity-40" : ""
-        } ${isHit ? "hp-shake" : ""} ${isFiring ? "hp-gunner" : ""}`}
+        } ${isHovered ? "brightness-125" : ""} ${isFiring ? "hp-gunner" : ""}`}
       >
         {portrait}
         <span className="flex min-w-0 flex-1 flex-col justify-end">

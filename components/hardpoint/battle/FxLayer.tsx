@@ -7,22 +7,23 @@ interface FxLayerProps {
   isEnemy?: boolean;
 }
 
-/** Spark offsets, as CSS variables the hp-spark keyframes read. */
-const SPARKS = [
-  "[--hp-dx:-34px] [--hp-dy:-28px]",
-  "[--hp-dx:30px] [--hp-dy:-34px]",
-  "[--hp-dx:-40px] [--hp-dy:10px]",
-  "[--hp-dx:38px] [--hp-dy:14px]",
-  "[--hp-dx:3px] [--hp-dy:-44px]",
-  "[--hp-dx:-10px] [--hp-dy:34px]",
-  "[--hp-dx:22px] [--hp-dy:32px]",
-  "[--hp-dx:-20px] [--hp-dy:-46px]",
-];
-
 const NUMBER = `${DISPLAY} hp-float pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center text-[42px] leading-none font-bold [text-shadow:0_0_10px_#000,0_0_3px_#000] sm:text-[54px]`;
 
+/** The two halves a wrecked card breaks into. */
+const HALVES = [
+  "hp-break-left [clip-path:polygon(0_0,62%_0,38%_100%,0_100%)]",
+  "hp-break-right [clip-path:polygon(62%_0,100%_0,100%_100%,38%_100%)]",
+];
+
+/** A hit's number, bigger the harder it lands. */
+const NUMBER_SIZE = {
+  1: "text-[42px] sm:text-[54px]",
+  2: "text-[58px] sm:text-[76px]",
+  3: "text-[72px] sm:text-[96px]",
+} as const;
+
 /**
- * Floating damage (and repair) numbers, destroyed-mech ghosts, sparks,
+ * Floating damage (and repair) numbers, wrecked cards breaking in two,
  * scans, and the orders' shells, bursts and charges: thin white light,
  * with its edge in the side's neon.
  */
@@ -37,14 +38,11 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
               key={f.id}
               className="pointer-events-none absolute inset-0 z-10"
             >
-              <span className="hp-collapse absolute inset-0 block">
-                <MechCard unit={f.unit} hull={0} isEnemy={isEnemy} />
-              </span>
-              {SPARKS.map((offset) => (
-                <span
-                  key={offset}
-                  className={`hp-spark absolute top-1/2 left-1/2 block size-[3px] bg-white shadow-[0_0_8px_2px_var(--hp-neon,#ffd400)] ${offset}`}
-                />
+              {/* It cracks across the middle and the halves fall away. */}
+              {HALVES.map((half) => (
+                <span key={half} className={`absolute inset-0 block ${half}`}>
+                  <MechCard unit={f.unit} hull={0} isEnemy={isEnemy} />
+                </span>
               ))}
             </span>
           );
@@ -94,8 +92,18 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
         }
         if (f.kind === "hit") {
           return (
-            <span key={f.id} className={`${NUMBER} text-[#ff1f5a]`}>
-              -{f.amount}
+            <span
+              key={f.id}
+              className="pointer-events-none absolute inset-0 z-20 grid place-items-center"
+            >
+              {f.amount > 0 && (
+                <span className="hp-hitflash absolute inset-0 rounded-[4px] bg-white" />
+              )}
+              <span
+                className={`${DISPLAY} hp-number relative leading-none font-bold text-[#ff1f5a] [text-shadow:0_0_14px_#000,0_0_4px_#000] ${NUMBER_SIZE[f.weight]}`}
+              >
+                -{f.amount}
+              </span>
             </span>
           );
         }

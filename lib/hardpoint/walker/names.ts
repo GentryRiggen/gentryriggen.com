@@ -1,9 +1,9 @@
 import type { CommanderId } from "../commander/commanders";
 
-/** What your Walker is called until you name it (the Hangar, 0.29.0). */
+/** What your Walker is called until you name it (the Hangar). */
 export const YOUR_WALKER = "Old Thunder";
 
-/** Each commander's Walker, shown on the matchup screen (0.26.0). */
+/** Each commander's Walker, shown on the matchup screen (0.28.0). */
 export const WALKER_NAMES: Readonly<Record<CommanderId, string>> = {
   brix: "Junkyard Saint",
   okoro: "Nobody Home",

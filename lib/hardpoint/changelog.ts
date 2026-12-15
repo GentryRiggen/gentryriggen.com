@@ -15,7 +15,7 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    version: "0.26.0",
+    version: "0.28.0",
     date: "2026-12-14",
     title: "Blacklight",
     highlights: [
@@ -27,6 +27,34 @@ export const CHANGELOG: readonly Release[] = [
       "The commanders are redesigned too. Nobody shows their face: watch the tilt of the mask and how hot the eyes burn to see what mood they're in",
       "Cards are simpler to read: cost and name at the top, attack at the bottom left, hull at the bottom right",
       "New rank badges, a new title screen and a new app icon",
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-12-14",
+    title: "Tells and rivals",
+    highlights: [
+      "Commanders remember you now. They know who won last time, how many in a row, and exactly what finished the job, and they'll often bring it up when you meet again",
+      "Beat one with a Militia and they won't forget that Militia. Turn one over in your next battle and see what they say",
+      "Win or lose three in a row against the same commander and they'll have something to say about that too. Give up, and they'll never let it go",
+      "It works in ranked and in Practice. Your past battles from before this update don't count: every rivalry starts fresh",
+      "Watch their faces.",
+    ],
+  },
+  {
+    version: "0.26.0",
+    date: "2026-12-14",
+    title: "Impact",
+    highlights: [
+      "Hits land. The shot flies, the mech takes it, the number slams in and the wreck breaks apart. Return fire comes back a moment later, so you can see who shot whom",
+      "Every faction fires its own way: heavy shells for the Brass Legion, bursts for the Red Rattlers, thin green needles for The Quiet and bright blue rails for Overwatch",
+      "Chains: play your turn in the right order and the game calls it. Jam a mech then finish it, open a lane then go through it, or fire the mech you hid last round. The count climbs with each one, and your best chain shows when the battle ends",
+      "Barrage, Orbital Lance and the other orders now hit as hard as they read",
+      "The killing shot on a Command Walker freezes, then plays out in slow motion",
+      "Battle sounds for shots, hits, wrecks, deploys and chains, made to be heard on a phone speaker",
+      "Drag a card onto the board to deploy it, or drag from a mech to an enemy to fire. Tapping works just as before",
+      "New switch in settings: Play on silent. An iPhone's silent switch mutes the game, so turn this on to hear it anyway. It stops any music or podcast you have playing",
+      "With Reduce Motion on, you still see every hit and number, without the shaking and slow motion",
     ],
   },
   {

@@ -238,10 +238,6 @@ describe("save schema 14 (0.24.0)", () => {
     return raw;
   }
 
-  it("is schema 14", () => {
-    expect(SAVE_SCHEMA).toBe(14);
-  });
-
   it("migrates a schema 13 veteran: every earned unlock seen, rev 0", () => {
     const save = {
       ...veteranSave(),
@@ -257,7 +253,7 @@ describe("save schema 14 (0.24.0)", () => {
     const storage = memory({ [SAVE_KEY]: JSON.stringify(schema13(save)) });
     const loaded = loadSave(SEASON_RULES.firstStartMs, storage);
     expect(loaded.notice).toBeNull();
-    expect(loaded.save.schema).toBe(14);
+    expect(loaded.save.schema).toBe(SAVE_SCHEMA);
     expect(loaded.save.startedRev).toBe(0);
     expect(loaded.save.declinedRev).toBe(0);
     expect(loaded.save.unlocksSeen).toEqual([...UNLOCK_ORDER]);

@@ -17,6 +17,11 @@ import type {
   Side,
 } from "@/lib/hardpoint/battle/types";
 import { introLine, type Trigger } from "@/lib/hardpoint/commander/chatter";
+import {
+  type Blow,
+  type Rivals,
+  rivalLine,
+} from "@/lib/hardpoint/commander/rivals";
 import { peerLine } from "@/lib/hardpoint/commander/peerLines";
 import {
   type CommanderId,
@@ -802,6 +807,16 @@ export default function Hardpoint() {
     [commit]
   );
 
+  /** What ended the battle, kept with it: the commander will remember. */
+  const handleBlow = useCallback(
+    (blow: Blow) => {
+      const current = currentHardpointSave();
+      if (!current.match) return;
+      commit({ ...current, match: { ...current.match, blow } }, true);
+    },
+    [commit]
+  );
+
   /** Ends the battle in progress either way, and goes where it leads. */
   const endBattle = useCallback(
     (isWin: boolean) => {
@@ -890,6 +905,11 @@ export default function Hardpoint() {
           for (const action of actions) battle = apply(battle, action).state;
           replaceMatch({ ...current, battle });
         },
+        /** Shows this battle on the board as it is (a staged scene). */
+        setBattle: (battle: BattleState) => {
+          const current = currentHardpointSave().match;
+          if (current) replaceMatch({ ...current, battle });
+        },
         /**
          * Starts a ranked battle from a fixed seed against your rank's
          * commander (no entrance).
@@ -976,6 +996,11 @@ export default function Hardpoint() {
         },
         /** First launch: picks `faction` (no Play needed). */
         pickFaction: (faction: FactionId) => handlePickFaction(faction),
+        /** What the commanders remember of you (replaces these). */
+        setRivals: (rivals: Rivals) => {
+          const current = currentHardpointSave();
+          commit({ ...current, rivals: { ...current.rivals, ...rivals } });
+        },
         /** Marks these unlock cards shown (all of them by default). */
         setUnlocksSeen: (ids?: string[]) => {
           const current = currentHardpointSave();
@@ -1112,6 +1137,9 @@ export default function Hardpoint() {
               isDrill ? () => startDrill(drillIndex, false, true) : undefined
             }
             onState={handleBattleState}
+            hasTells={!isDrill}
+            rival={isDrill ? undefined : save.rivals[match.commander]}
+            onBlow={handleBlow}
             isPaused={isHowToShown || isEntranceShown || isConfirmingForfeit}
             onHelp={() => setIsHowToOpen(true)}
           />
@@ -1124,11 +1152,17 @@ export default function Hardpoint() {
               line={
                 isDrill
                   ? drillTaunt(drillIndex, faction)
-                  : (peerLine(
+                  : (rivalLine(
+                      commander.id,
+                      save.rivals[commander.id],
+                      match.battle.seed
+                    ) ??
+                    peerLine(
                       commander.id,
                       save.seasons.marks[faction],
                       match.battle.seed
-                    ) ?? introLine(commander, match.battle.seed))
+                    ) ??
+                    introLine(commander, match.battle.seed))
               }
               drillTitle={isDrill ? drillTitle(drillIndex) : undefined}
               onBack={isDrill ? handleDrillBack : undefined}

@@ -11,7 +11,7 @@ interface WalkerStageProps {
 }
 
 /**
- * One side of the matchup (0.26.0): a dark Walker, its pilot running in,
+ * One side of the matchup (0.28.0): a dark Walker, its pilot running in,
  * a grapple line to the chest, the zip up, and the lights coming on. Two
  * rendered pictures, a strip of ten pilot frames and a line; the timing is
  * the `hp-board` block in globals.css and starts when an ancestor has

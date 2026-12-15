@@ -2,7 +2,7 @@ import type { CardFaction } from "@/lib/hardpoint/battle/types";
 
 /**
  * Every faction colour the UI uses, in one place: one fluorescent each on
- * black (0.26.0, Blacklight). Full class strings only: the Tailwind scanner
+ * black (0.28.0, Blacklight). Full class strings only: the Tailwind scanner
  * has to find them as written.
  *
  * Brass electric yellow, the Rattlers hot orange, the Quiet mint, Overwatch
@@ -280,7 +280,7 @@ export const NEON_VAR: Readonly<Record<CardFaction, string>> = {
 };
 
 /**
- * A side's neon in battle (0.26.0): like `NEON_VAR`, with the lighter blue
+ * A side's neon in battle (0.28.0): like `NEON_VAR`, with the lighter blue
  * Overwatch needs where it is text. Read them with `NEON_TEXT` and
  * `NEON_FILL`.
  */
