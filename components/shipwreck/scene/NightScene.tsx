@@ -126,6 +126,9 @@ interface NightSceneProps {
   runtime?: SceneRuntime;
   /** "Snap a photo" (1.58): the frame is handed here right after it is drawn. */
   photo?: PhotoPort;
+  /** Covered (Ships, 1.63.1): draw only when something changes, to save
+   *  the battery, instead of every frame. */
+  paused?: boolean;
 }
 
 export default function NightScene({
@@ -133,6 +136,7 @@ export default function NightScene({
   autoQuality = true,
   runtime: given,
   photo,
+  paused = false,
 }: NightSceneProps) {
   const own = useMemo(() => createSceneRuntime(), []);
   const runtime = given ?? own;
@@ -212,6 +216,7 @@ export default function NightScene({
     <div className="relative h-full w-full">
       <Canvas
         dpr={dpr}
+        frameloop={paused ? "demand" : "always"}
         camera={{ ...SCENE_LENS, position: [380, 60, 300] }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={onCreated}

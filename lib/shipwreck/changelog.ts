@@ -17,6 +17,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.63.1",
+    date: "2026-12-14",
+    title: "The start screen, easier with VoiceOver and a keyboard",
+    highlights: [
+      "Tap a group at the top (Ice, Crash, Storm...) and its heading gets a bright ring, so you can see where you landed",
+      "The Ship crash button now puts you right in the list of ships to bump in, and VoiceOver says what it is. Closing it puts you back where you were",
+      "With that list open, one tap on Ships takes you back to all the ships",
+      "While you choose a ship, the 3D picture behind the list rests, to save the battery",
+    ],
+  },
+  {
     version: "1.63.0",
     date: "2026-12-14",
     title: "A new start screen: every ship at a glance",

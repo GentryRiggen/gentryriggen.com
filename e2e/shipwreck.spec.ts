@@ -881,6 +881,46 @@ test("Ships shows the ships as big cards, tappable, at iPad mini portrait (1.63)
   });
 });
 
+test("Ships: a jump shows its heading's ring; Ship crash's tray takes focus and one tap goes back (1.63.1)", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 744, height: 1133 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck));
+
+  // A jump chip: the heading it lands on takes focus and shows a ring.
+  await page.getByTestId("shipwreck-group-storm").click();
+  const heading = page.locator("#shipwreck-group-heading-storm");
+  await expect(heading).toBeFocused();
+  const ring = await heading.evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(ring).not.toBe("none");
+  await page.screenshot({ path: "test-results/shipwreck-jump-ring.png" });
+
+  // Ship crash: her step with the tray open, focus on who bumps into her.
+  // From the keyboard, so the focus ring shows (a tap shows none).
+  await page.getByTestId("shipwreck-crash-open").focus();
+  await page.keyboard.press("Enter");
+  const tray = page.getByRole("dialog", { name: /^Ship crash: pick a ship/ });
+  await expect(tray).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.locator(
+      '[data-testid="shipwreck-rammers"] [role="radio"][aria-checked="true"]'
+    )
+  ).toBeFocused();
+  await page.screenshot({
+    path: "test-results/shipwreck-crash-tray-focus.png",
+  });
+
+  // One tap on ← Ships goes back, on the Ship crash tile.
+  await page.getByTestId("shipwreck-ships-open").click();
+  await expect(page.getByTestId("shipwreck-screen")).toHaveAttribute(
+    "data-step",
+    "ships"
+  );
+  await expect(page.getByTestId("shipwreck-crash-open")).toBeFocused();
+});
+
 test("the Carpathia's real morning reaches the end card at ×100 @smoke", async ({
   page,
 }) => {

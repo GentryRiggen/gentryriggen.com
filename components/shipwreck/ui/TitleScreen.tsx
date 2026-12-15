@@ -30,8 +30,10 @@ import WreckPicker, {
 interface TitleScreenProps {
   /** The chosen ship. */
   ship: ShipId;
-  /** Back to Ships, where every ship is (1.63). */
-  onShips?: () => void;
+  /** Back to Ships, where every ship is (1.63). `fromCrash`: the wreck
+   *  tray the Ship crash tile opened is still open, so focus goes back to
+   *  that tile rather than her card. */
+  onShips?: (fromCrash: boolean) => void;
   /** Opened from Ships: her name takes focus, so a screen reader says it. */
   focusName?: boolean;
   /** Opened by the Ship crash tile: the wreck tray starts open on the row
@@ -242,13 +244,40 @@ export default function TitleScreen({
   // Empress's night, spec R9 of the Empress): her own line, then the swap.
   const swapped = crossover && getShip(wreck).rammer?.kind === ship;
   const [wrecksOpen, setWrecksOpen] = useState(trayOpen && !!onWreck);
+  // The tray the Ship crash tile opened, until it closes (1.63.1).
+  const crashTray = useRef(trayOpen && !!onWreck);
   const [aboutOpen, setAboutOpen] = useState(false);
-  // Opened from Ships: her name takes focus (and VoiceOver reads it).
+  // Opened from Ships: her name takes focus (and VoiceOver reads it). The
+  // Ship crash tile opens the wreck tray: focus goes into it instead, on
+  // the ship bumping into her, so it is said and reachable (1.63.1).
   const nameRef = useRef<HTMLHeadingElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (focusName) nameRef.current?.focus();
+    if (trayOpen && trayRef.current) {
+      const tray = trayRef.current;
+      (
+        tray.querySelector<HTMLElement>(
+          '[data-testid="shipwreck-rammers"] [role="radio"][aria-checked="true"]'
+        ) ?? tray
+      ).focus();
+    } else if (focusName) nameRef.current?.focus();
     if (focusName || trayOpen) onEntered?.();
   }, [focusName, trayOpen, onEntered]);
+  // The tray closing with focus inside it (or a tap on the backdrop)
+  // leaves focus nowhere: back on the wreck button that opens it. A choice
+  // that moved focus elsewhere (the paint brush) keeps it there.
+  const wasOpen = useRef(wrecksOpen);
+  useEffect(() => {
+    if (wasOpen.current && !wrecksOpen) {
+      crashTray.current = false;
+      const at = document.activeElement;
+      if (!at || at === document.body)
+        document
+          .querySelector<HTMLElement>('[data-testid="shipwreck-wreck-button"]')
+          ?.focus();
+    }
+    wasOpen.current = wrecksOpen;
+  }, [wrecksOpen]);
 
   return (
     <main
@@ -266,8 +295,10 @@ export default function TitleScreen({
               type="button"
               data-testid="shipwreck-ships-open"
               aria-label="Back to all the ships"
-              onClick={onShips}
-              className={`pointer-events-auto inline-flex min-h-12 shrink-0 touch-manipulation items-center gap-1 rounded-full border border-white/20 bg-slate-900/85 pl-2 pr-4 text-base font-semibold text-slate-50 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 sm:min-h-14 sm:text-lg short:min-h-12 ${FOCUS}`}
+              onClick={() => onShips(crashTray.current && wrecksOpen)}
+              // Above the wreck tray's tap-to-close backdrop (z-10): one
+              // tap goes back to Ships, even with the tray open (1.63.1).
+              className={`pointer-events-auto relative z-20 inline-flex min-h-12 shrink-0 touch-manipulation items-center gap-1 rounded-full border border-white/20 bg-slate-900/85 pl-2 pr-4 text-base font-semibold text-slate-50 shadow-lg shadow-black/40 hover:bg-slate-800 active:scale-95 sm:min-h-14 sm:text-lg short:min-h-12 ${FOCUS}`}
             >
               <Icon name="back" className="size-6 shrink-0" />
               <Icon name="boat" className="size-6 shrink-0" />
@@ -360,8 +391,14 @@ export default function TitleScreen({
         )}
         {onWreck && wrecksOpen && (
           <div
+            ref={trayRef}
             role="dialog"
-            aria-label="What happens to her"
+            tabIndex={-1}
+            aria-label={
+              ram
+                ? `Ship crash: pick a ship to bump into the ${getShip(ship).name}`
+                : `What happens to the ${getShip(ship).name}`
+            }
             data-testid="shipwreck-wreck-tray"
             className={`${PANEL} pointer-events-auto absolute bottom-full left-1/2 z-20 mb-1 max-h-[70vh] w-[24rem] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-y-auto p-2 ${
               ram ? "sm:w-[30rem] lg:w-[40rem]" : ""

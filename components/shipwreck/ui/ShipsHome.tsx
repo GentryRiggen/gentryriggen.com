@@ -321,8 +321,11 @@ export default function ShipsHome({
               <h2
                 id={`shipwreck-group-heading-${group.id}`}
                 tabIndex={-1}
-                // Below the pinned chips when jumped to.
-                className="flex scroll-mt-20 items-center gap-2 px-1 pb-2 pt-4 text-xl font-bold text-slate-50 outline-none short:scroll-mt-14 short:pt-2 short:text-lg"
+                // Below the pinned chips when jumped to. A jump chip moves
+                // focus here, so it shows where you landed: a ring on any
+                // focus (a tap too), not only a keyboard's. The page is
+                // the night's dark in either theme, so the ring is too.
+                className="flex scroll-mt-20 items-center gap-2 rounded-xl px-1 pb-2 pt-4 text-xl font-bold text-slate-50 outline-none focus:ring-2 focus:ring-sky-300 focus:ring-offset-2 focus:ring-offset-slate-950 dark:focus:ring-sky-300 dark:focus:ring-offset-slate-950 short:scroll-mt-14 short:pt-2 short:text-lg"
               >
                 <Icon name={group.icon} className="size-7 shrink-0" />
                 {group.word}
