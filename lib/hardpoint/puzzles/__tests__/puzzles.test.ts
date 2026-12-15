@@ -48,10 +48,22 @@ describe.each(PUZZLES.map((p) => [p.name, p] as const))("%s", (_name, p) => {
 
   it("hides nothing you can't work out", () => {
     const { sides } = puzzleBattle(p);
-    for (const mech of sides.enemy.board) {
-      if (!mech || mech.revealed) continue;
-      expect(unitsCosting(UNITS[mech.unit].cost, p.foe)).toEqual([mech.unit]);
-    }
+    sides.enemy.board.forEach((mech, slot) => {
+      if (!mech || mech.revealed) return;
+      // Whatever its cost says it could be, there is a way through.
+      for (const unit of unitsCosting(UNITS[mech.unit].cost, p.foe)) {
+        const start = puzzleBattle(p);
+        const { atk, hull } = UNITS[unit];
+        start.sides.enemy.board[slot] = {
+          ...mech,
+          unit,
+          atk,
+          hull,
+          maxHull: hull,
+        };
+        expect([unit, solvePuzzle(start) !== null]).toEqual([unit, true]);
+      }
+    });
     expect(overdriveStatus(sides.player)).toBe(
       p.hasOverdrive ? "ready" : "off"
     );

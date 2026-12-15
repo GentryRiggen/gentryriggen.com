@@ -60,6 +60,7 @@ import {
   type Rival,
   finalBlow,
 } from "@/lib/hardpoint/commander/rivals";
+import { attackNow, playCost } from "@/lib/hardpoint/battle/combo";
 import { commanderMove } from "@/lib/hardpoint/match";
 import type { PaintId } from "../art/art";
 import type { Equipped } from "@/lib/hardpoint/tree/tree";
@@ -227,6 +228,7 @@ const ORDER_AIM_WORDS = {
   enemyLane: "Tap a lane.",
   enemyMech: "Tap one.",
   ownMech: "Tap one.",
+  ownAnyMech: "Tap one.",
   ownMechOrWalker: "Tap one.",
   enemySlot: "Tap an enemy slot.",
   enemyAnySlot: "Tap an enemy slot.",
@@ -244,6 +246,7 @@ const ORDER_SOUND: Partial<Record<string, BattleSound>> = {
   overcharge: "charge",
   allIn: "charge",
   holdTheLine: "charge",
+  getaway: "step",
 };
 
 const FIRE_SOUND: Record<FactionId | "neutral", BattleSound> = {
@@ -328,15 +331,16 @@ function infoLine(
       return `${order.name}, ${order.cost} power: ${order.rule} ${how}`;
     }
     const def = UNITS[card.unit];
+    const cost = playCost(player, card.unit);
     const short =
-      def.cost > player.power
-        ? ` Needs ${def.cost} power.`
+      cost > player.power
+        ? ` Needs ${cost} power.`
         : def.deploy === "back"
           ? " Tap an empty back-row slot of yours."
           : def.deploy === "front"
             ? " Tap an empty front-row slot of yours."
             : " Tap an empty slot of yours.";
-    return `${cardName(card)}, ${def.cost} power (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
+    return `${cardName(card)}, ${cost} power (${statLine(def.atk, def.hull)}). ${def.rule}${short}`;
   }
   const gun = gunDamage(player.faction);
   if (selection?.kind === "gun") {
@@ -359,7 +363,7 @@ function infoLine(
     const options = [...targets.values()];
     const canHit = options.some((t) => t.action.type === "attack");
     const canStep = options.some((t) => t.action.type === "move");
-    const stats = `${name} (${statLine(mech.atk, mech.hull)})`;
+    const stats = `${name} (${statLine(attackNow(player, mech), mech.hull)})`;
     if (canHit && canStep) {
       return `${stats}: tap an enemy it can reach, or Move to step one slot.`;
     }
@@ -397,7 +401,7 @@ function infoLine(
       seen.boost > 0 ? ` Overcharged: +${seen.boost} on its next shot.` : "";
     const held = seen.shielded ? " Shielded: the next hit does nothing." : "";
     const dark = seen.dark ? " Unseen until your next turn." : "";
-    return `${cardName(seen)} (${statLine(seen.atk, seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}`;
+    return `${cardName(seen)} (${statLine(attackNow(state.sides[selection.side], seen), seen.hull)}). ${def.rule}${status}${legs}${jammed}${charged}${held}${dark}`;
   }
   if (selection?.kind === "walker") {
     if (selection.side === "enemy") {
@@ -1111,13 +1115,22 @@ export default function Battle({
             break;
           }
           case "rearm": {
-            // Redline: each mech that may fire again flares up.
+            // Redline, or a Ripsaw's kill: it may fire again, so it flares.
             const place = placeKey(e.side, e.slot);
             added.push({ id: id(), kind: "charge", place });
             const box = boxOf(place);
             const look = incoming.current?.look ?? SHOT_LOOK.rattlers;
             if (box) show?.slam(box, look.color, true);
             sound("charge");
+            break;
+          }
+          case "recall": {
+            // Getaway: it lifts off the board and back to the hand.
+            const place = placeKey(e.side, e.slot);
+            const box = boxOf(place);
+            const color = SHOT_LOOK[after.sides[e.side].faction ?? "neutral"];
+            if (box) show?.slam(box, color.color, false);
+            sound("pick");
             break;
           }
           case "vanish": {
@@ -1229,7 +1242,7 @@ export default function Battle({
         made &&
         events.some(
           (e) =>
-            (e.type === "hit" &&
+            ((e.type === "hit" || e.type === "deploy") &&
               e.side === made.at.side &&
               e.slot === made.at.slot) ||
             (e.type === "walkerHit" &&
@@ -1761,6 +1774,11 @@ export default function Battle({
             side={side}
             slot={slot}
             mech={seen}
+            atk={
+              seen && !isHidden(seen)
+                ? attackNow(view.sides[side], seen)
+                : undefined
+            }
             isTarget={!!target && target.action.type !== "move"}
             isRinged={!isLaneTarget(target)}
             isMoveTarget={target?.action.type === "move"}
@@ -2157,6 +2175,7 @@ export default function Battle({
           className={ownColours}
           cards={player.hand}
           power={player.power}
+          turn={player}
           selectedUid={selection?.kind === "card" ? selection.uid : null}
           isPlayerTurn={isPlayerTurn}
           onTap={handleCard}

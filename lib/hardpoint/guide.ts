@@ -89,6 +89,8 @@ export function unitNotes(unit: UnitId): string[] {
       ? "Deployed, it pings its lane: any Stalker there shows."
       : "",
     def.legs ? legsLine() : "",
+    // A combo card's rule is the whole of what it does.
+    def.combo ? def.rule : "",
   ].filter(Boolean);
 }
 
@@ -188,6 +190,7 @@ export const ORDER_AIM_LINE: Record<OrderAim, string> = {
   enemyLane: "Aim: one enemy lane.",
   enemyMech: "Aim: one revealed enemy mech.",
   ownMech: "Aim: one of your ready mechs.",
+  ownAnyMech: "Aim: any mech of yours.",
   ownMechOrWalker: "Aim: a damaged mech of yours, or your Walker.",
   enemySlot: "Aim: one enemy slot that isn't face-up.",
   enemyAnySlot: "Aim: any enemy slot, even one that looks empty.",

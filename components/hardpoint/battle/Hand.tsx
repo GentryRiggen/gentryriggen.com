@@ -1,4 +1,5 @@
-import { costOf, isOrder } from "@/lib/hardpoint/battle/cards";
+import { isOrder } from "@/lib/hardpoint/battle/cards";
+import { type TurnSoFar, playCost } from "@/lib/hardpoint/battle/combo";
 import type { Card } from "@/lib/hardpoint/battle/types";
 import type { HardpointLayout } from "../useHardpointLayout";
 import CardFace from "./CardFace";
@@ -7,6 +8,8 @@ import { cardName } from "./cardName";
 interface HandProps {
   cards: Card[];
   power: number;
+  /** What your turn has done so far: it can change what a card costs. */
+  turn: TurnSoFar;
   selectedUid: number | null;
   isPlayerTurn: boolean;
   onTap: (uid: number) => void;
@@ -47,6 +50,7 @@ const SHAPE: Record<HardpointLayout, { hand: string; card: string }> = {
 export default function Hand({
   cards,
   power,
+  turn,
   selectedUid,
   isPlayerTurn,
   onTap,
@@ -72,7 +76,7 @@ export default function Hand({
       )}
       {cards.map((card) => {
         const isSelected = card.uid === selectedUid;
-        const cost = costOf(card.unit);
+        const cost = playCost(turn, card.unit);
         const canAfford = cost <= power && isPlayerTurn;
         const kind = isOrder(card.unit) ? " order" : "";
         return (
@@ -103,6 +107,7 @@ export default function Hand({
           >
             <CardFace
               {...card}
+              cost={cost}
               size={layout === "phone" || layout === "side" ? "hand" : "large"}
             />
           </button>

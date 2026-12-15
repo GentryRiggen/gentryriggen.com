@@ -1,5 +1,5 @@
-import { chooseAction, predictAttack } from "../ai";
-import { UNITS, UNIT_IDS } from "../cards";
+import { COMBO_GUESS, chooseAction, predictAttack } from "../ai";
+import { UNITS, UNIT_IDS, isCombo } from "../cards";
 import { apply, legalActions, newBattle } from "../engine";
 import type { BattleState, CardId, FactionId, Mech, UnitId } from "../types";
 import { isHidden, publicView } from "../view";
@@ -259,7 +259,11 @@ describe("AI", () => {
       slot: 0,
     });
     // No faction known: every cost-3 card that can be face-down.
-    expect(outcomes.map((o) => o.unit).sort()).toEqual(["brawler", "lancer"]);
+    expect(outcomes.map((o) => o.unit).sort()).toEqual([
+      "brawler",
+      "chainGun",
+      "lancer",
+    ]);
     expect(outcomes.find((o) => o.unit === "lancer")).toMatchObject({
       destroyed: true,
       back: 0,
@@ -288,7 +292,7 @@ describe("predictAttack on a face-down 2", () => {
       { kind: "mech", slot: 0 }
     );
 
-  it("weighs every cost-2 mech alike (a Stalker is never face-down)", () => {
+  it("weighs every base cost-2 mech alike, a combo card less (a Stalker is never face-down)", () => {
     const outcomes = facedown2(null);
     expect(outcomes.map((o) => o.unit)).toEqual(
       UNIT_IDS.filter((id) => UNITS[id].cost === 2 && !UNITS[id].stealth)
@@ -296,9 +300,13 @@ describe("predictAttack on a face-down 2", () => {
     expect(outcomes.map((o) => o.unit)).not.toContain("stalker");
     // The Lancer's 4 destroys each of them but a Bulwark's 6 hull.
     expect(
+      new Set(outcomes.filter((o) => !isCombo(o.unit!)).map((o) => o.weight))
+        .size
+    ).toBe(1);
+    expect(
       outcomes.every(
         (o) =>
-          o.weight === 1 / outcomes.length &&
+          o.weight <= outcomes[0].weight &&
           o.destroyed === (o.unit !== null && UNITS[o.unit].hull <= 4)
       )
     ).toBe(true);
@@ -306,7 +314,8 @@ describe("predictAttack on a face-down 2", () => {
 
   it("weighs only the cards their faction could field (0.14.0)", () => {
     expect(facedown2("rattlers").map((o) => [o.unit, o.weight])).toEqual([
-      ["strider", 1],
+      ["strider", 1 / (1 + COMBO_GUESS)],
+      ["scavenger", COMBO_GUESS / (1 + COMBO_GUESS)],
     ]);
     expect(facedown2("overwatch").map((o) => o.unit)).toEqual(["spotter"]);
     expect(

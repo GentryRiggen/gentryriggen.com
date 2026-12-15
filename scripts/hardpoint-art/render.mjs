@@ -16,14 +16,22 @@ const only = process.argv[2] ?? "";
 
 const UNITS = {
   brass: ["bulwark", "mortar", "artillery", "cathedral"],
-  rattlers: ["scout", "strider", "lancer", "wrecker"],
+  rattlers: [
+    "scout",
+    "strider",
+    "lancer",
+    "wrecker",
+    "scavenger",
+    "chainGun",
+    "ripsaw",
+  ],
   quiet: ["decoy", "stalker", "shade", "wraith"],
   overwatch: ["picket", "spotter", "dronebay", "hunterKiller"],
   neutral: ["militia", "brawler"],
 };
 const ORDERS = {
   brass: ["barrage", "holdTheLine"],
-  rattlers: ["overcharge", "allIn"],
+  rattlers: ["overcharge", "allIn", "getaway"],
   quiet: ["emp", "blackout"],
   overwatch: ["scan", "orbitalLance"],
   neutral: ["fieldRepair", "flare"],

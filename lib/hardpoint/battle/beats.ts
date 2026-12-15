@@ -80,6 +80,11 @@ export function choreograph(
         t += OVERDRIVE_MS;
         return;
       case "rearm":
+        // A Ripsaw's kill: the wreck falls, then it roars up again.
+        if (before?.type === "destroy") t += ANSWER_MS;
+        if (before?.type === "rearm") t += STAGGER_MS;
+        put(e);
+        return;
       case "vanish":
         if (before?.type === e.type) t += STAGGER_MS;
         put(e);
@@ -157,6 +162,7 @@ export function holdsBefore(
         e.type === "destroy" ||
         e.type === "reveal" ||
         e.type === "rearm" ||
+        e.type === "recall" ||
         e.type === "vanish"
       ) {
         const mech = before.sides[e.side].board[e.slot];
@@ -185,6 +191,7 @@ export function holdsAfter(holds: Holds, beat: Beat): Holds {
     } else if (
       e.type === "destroy" ||
       e.type === "rearm" ||
+      e.type === "recall" ||
       e.type === "vanish"
     ) {
       delete mechs[`${e.side}-${e.slot}`];

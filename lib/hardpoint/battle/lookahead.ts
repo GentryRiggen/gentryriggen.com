@@ -18,15 +18,8 @@
  * nothing in a slot that looks empty.
  */
 
-import { ARSENAL_GUESS, chooseAction, scoreAction } from "./ai";
-import {
-  CARD_IDS,
-  UNITS,
-  cardDef,
-  poolOf,
-  unitsCosting,
-  valueOf,
-} from "./cards";
+import { chooseAction, guessWeight, scoreAction } from "./ai";
+import { CARD_IDS, UNITS, poolOf, unitsCosting, valueOf } from "./cards";
 import { applyTrusted, viewActions } from "./engine";
 import { overdriveStatus } from "./overdrive";
 import { mixSeed, mulberry32 } from "./rng";
@@ -34,7 +27,6 @@ import type {
   Action,
   BattleState,
   Card,
-  CardId,
   Mech,
   Side,
   SideState,
@@ -80,11 +72,6 @@ function pick<T>(
     if (roll < 0) return item;
   }
   return items[items.length - 1];
-}
-
-/** A unique card is a long shot in a guess, as in the greedy AI's. */
-function guessWeight(id: CardId): number {
-  return cardDef(id).arsenal ? ARSENAL_GUESS : 1;
 }
 
 /**
@@ -153,6 +140,8 @@ export function guessState(
       ...(side.overdrive === "off" ? { overdriveOff: true } : {}),
       ...(side.overdrive === "used" ? { overdriveUsed: true } : {}),
       ...(side.allEyes ? { allEyes: true } : {}),
+      ...(side.shots ? { shots: side.shots } : {}),
+      ...(side.kills ? { kills: side.kills } : {}),
     };
   };
   return {

@@ -14,7 +14,13 @@
  * the other tier 2 (Hold the Line, a 1-power order, is tier 1).
  */
 
-import { DECK_RULES, factionOf, isArsenal, poolOf } from "../battle/cards";
+import {
+  DECK_RULES,
+  factionOf,
+  isArsenal,
+  isCombo,
+  poolOf,
+} from "../battle/cards";
 import type { CardId, FactionId } from "../battle/types";
 
 export type Tier = 1 | 2 | 3;
@@ -51,6 +57,11 @@ export const CARD_TIERS: Readonly<Record<CardId, Tier>> = {
   allIn: 3,
   blackout: 3,
   orbitalLance: 3,
+  // The combo cards (0.38.0).
+  getaway: 1,
+  scavenger: 1,
+  chainGun: 2,
+  ripsaw: 2,
 };
 
 export function tierOf(id: CardId): Tier {
@@ -182,7 +193,7 @@ export function fitDeck(
   const caps = capsAt(clearance);
   const out = [...cards];
   const fillers = poolOf(faction)
-    .filter((id) => CARD_TIERS[id] === 1 && !isArsenal(id))
+    .filter((id) => CARD_TIERS[id] === 1 && !isArsenal(id) && !isCombo(id))
     .sort(
       (a, b) =>
         Number(factionOf(a) === "neutral") - Number(factionOf(b) === "neutral")

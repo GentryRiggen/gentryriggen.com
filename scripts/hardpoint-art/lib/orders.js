@@ -1,4 +1,4 @@
-// The ten orders: each one lit moment, no mech portrait.
+// The orders: each one lit moment, no mech portrait.
 import * as THREE from "three";
 import { buildUnit } from "/lib/units.js";
 import { facet, mats, plate } from "/lib/mech.js";
@@ -467,6 +467,44 @@ export const ORDER_SCENE = {
       face
     );
     smoke(n, 0.5, 5.5, 4.9, -5.9, 12, 12);
+  },
+  /** Lifted out from under them: a Scout on the hook, tyres still smoking. */
+  getaway({ add, m, hot, neon, n, unit, rnd }) {
+    const u = unit("scout");
+    u.scale.setScalar(1.35);
+    u.position.set(0, 1.5, 0);
+    u.rotation.set(-0.28, 0, 0.1);
+    const line = (a, b, r, mat) => {
+      const d = V(...b).sub(V(...a));
+      const k = add(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
+      k.position.copy(V(...a)).addScaledVector(d, 0.5);
+      k.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+    };
+    pair((s) => line([s * 0.8, 7.4, 0.9], [0, 9.2, 1.1], 0.05, m.chrome));
+    line([0, 9.2, 1.1], [0, 10.6, 1.3], 0.08, m.chrome);
+    add(new THREE.TorusGeometry(0.3, 0.09, 10, 32), hot, [0, 9.3, 1.1]);
+    add(
+      new THREE.ConeGeometry(3.0, 10, 48, 1, true),
+      glow(n, 0.2, { map: fade(1) }),
+      [0, 5.2, 0.6]
+    );
+    [1.3, 2.1, 3.0].forEach((r, i) =>
+      add(
+        new THREE.TorusGeometry(r, 0.06 - i * 0.012, 8, 100),
+        i ? neon : hot,
+        [0, 0.08, 0],
+        [P / 2, 0, 0]
+      )
+    );
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * 6.3;
+      const r = 0.8 + rnd() * 2.1;
+      add(
+        new THREE.BoxGeometry(0.04, 0.5 + rnd() * 1.9, 0.04),
+        i % 3 ? neon : hot,
+        [Math.cos(a) * r, 0.5 + rnd() * 3.2, Math.sin(a) * r]
+      );
+    }
   },
   orbitalLance({ add, hot, neon, n, rnd }) {
     add(new THREE.CylinderGeometry(0.28, 0.34, 16, 32), hot, [0, 8, 0]);

@@ -21,6 +21,10 @@ interface MechCardProps {
   unit: UnitId;
   /** Current hull; defaults to full. */
   hull?: number;
+  /** Its attack as it stands now (a Chain Gun's climbs); its card's own. */
+  atk?: number;
+  /** What it costs right now; its card's own. */
+  cost?: number;
   lane?: Lane;
   /** Theirs: the art faces left and the pattern aims down the screen. */
   isEnemy?: boolean;
@@ -62,6 +66,8 @@ const REACH: Record<CardSize, string> = {
 export default function MechCard({
   unit,
   hull,
+  atk,
+  cost,
   lane = 1,
   isEnemy = false,
   owner,
@@ -76,13 +82,15 @@ export default function MechCard({
 }: MechCardProps) {
   const def = UNITS[unit];
   const side = useSideFaction();
+  const atkNow = atk ?? def.atk;
+  const costNow = cost ?? def.cost;
   const look =
     faction ?? (def.faction === "neutral" && side ? side : def.faction);
   /** "Any lane", "Any revealed", "Hidden": what sets the card apart. */
   const tag = unitTag(unit, isFound);
   const reach = (
     <ReachGlyph
-      atk={def.atk}
+      atk={atkNow}
       pattern={def.pattern}
       lane={lane}
       isFlipped={isEnemy}
@@ -102,7 +110,12 @@ export default function MechCard({
         isWaking ? (
           <WakingBadge size={size} testId={wakingTestId} />
         ) : (
-          <Cost cost={def.cost} faction={look} size={size} />
+          <Cost
+            cost={costNow}
+            isLowered={costNow < def.cost}
+            faction={look}
+            size={size}
+          />
         )
       }
       art={
@@ -130,8 +143,14 @@ export default function MechCard({
     >
       <span className="flex items-end justify-between gap-1">
         <span className="flex items-end gap-1 sm:gap-1.5">
-          {def.atk > 0 && (
-            <Stat kind="atk" value={def.atk} faction={look} size={size} />
+          {atkNow > 0 && (
+            <Stat
+              kind="atk"
+              value={atkNow}
+              isRaised={atkNow > def.atk}
+              faction={look}
+              size={size}
+            />
           )}
           {size !== "hand" && reach}
         </span>

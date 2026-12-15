@@ -1,4 +1,5 @@
-import { isFront, laneOf } from "./cards";
+import { UNITS, isFront, isOrder, laneOf } from "./cards";
+import { isFreeNow } from "./combo";
 import type {
   Action,
   BattleEvent,
@@ -23,7 +24,12 @@ export type LinkId =
   | "breach"
   | "opening"
   | "spotted"
-  | "softened";
+  | "softened"
+  // The combo cards (0.38.0).
+  | "rampage"
+  | "spunUp"
+  | "encore"
+  | "salvage";
 
 export const LINK_NAMES: Record<LinkId, string> = {
   ambush: "Ambush",
@@ -34,6 +40,10 @@ export const LINK_NAMES: Record<LinkId, string> = {
   opening: "Opening",
   spotted: "Spotted",
   softened: "Finished off",
+  rampage: "Rampage",
+  spunUp: "Spun up",
+  encore: "Encore",
+  salvage: "Salvage",
 };
 
 export interface Link {
@@ -62,7 +72,14 @@ export interface ChainState {
   planted: Readonly<Record<number, number>>;
   /** Own mechs that fired this turn before Redline let them fire again. */
   refired: readonly number[];
+  /** Own Ripsaws that earned another shot by destroying a mech. */
+  rampaging: readonly number[];
+  /** Own mechs a Getaway brought back to the hand this turn. */
+  recalled: readonly number[];
 }
+
+/** Shots before it that make a Chain Gun's own worth naming. */
+const SPUN_UP_AT = 2;
 
 export function newChain(side: Side): ChainState {
   return {
@@ -75,6 +92,8 @@ export function newChain(side: Side): ChainState {
     broken: [],
     planted: {},
     refired: [],
+    rampaging: [],
+    recalled: [],
   };
 }
 
@@ -165,6 +184,13 @@ export function readAction(
       if (chain.refired.includes(shooter.uid) && (isKill || walkerHit)) {
         note("redline", at);
       }
+      if (chain.rampaging.includes(shooter.uid) && (isKill || walkerHit)) {
+        note("rampage", at);
+      }
+      if (chain.recalled.includes(shooter.uid)) note("encore", at);
+      if (UNITS[shooter.unit].revsUp && (me.shots ?? 0) >= SPUN_UP_AT) {
+        note("spunUp", at);
+      }
       if (shooter.boost > 0 && (isKill || walkerHit)) note("charged", at);
       if (target !== null && them.board[target]?.jammed) {
         note("shutdown", target);
@@ -172,6 +198,14 @@ export function readAction(
       if (walkerHit && chain.broken.includes(laneOf(action.from))) {
         note("breach", "walker");
       }
+    }
+  }
+
+  // A Scavenger picking over a fresh wreck: the link is where it lands.
+  if (action.type === "deploy") {
+    const card = me.hand.find((c) => c.uid === action.card);
+    if (card && !isOrder(card.unit) && isFreeNow(me, card.unit)) {
+      found.salvage = { side, slot: action.slot };
     }
   }
 
@@ -188,6 +222,10 @@ export function readAction(
   const order: readonly LinkId[] = [
     "ambush",
     "redline",
+    "rampage",
+    "encore",
+    "spunUp",
+    "salvage",
     "shutdown",
     "charged",
     "breach",
@@ -218,6 +256,14 @@ export function readAction(
       e.type === "rearm" && e.side === side ? me.board[e.slot] : null;
     if (mech?.hasAttacked) refired.push(mech.uid);
   }
+  const rampaging = [...chain.rampaging];
+  const recalled = [...chain.recalled];
+  for (const e of events) {
+    if (e.type === "recall" && e.side === side) recalled.push(e.uid);
+    const mech =
+      action.type === "attack" && e.type === "rearm" ? me.board[e.slot] : null;
+    if (mech) rampaging.push(mech.uid);
+  }
   // Only a first shot is an ambush.
   if (action.type === "attack") {
     const uid = me.board[action.from]?.uid;
@@ -237,6 +283,8 @@ export function readAction(
       broken: [...chain.broken, ...wrecks.map((w) => laneOf(w.slot))],
       planted,
       refired,
+      rampaging,
+      recalled,
     },
     link: id ? { id, count, at: found[id]! } : null,
   };

@@ -4,11 +4,11 @@ import {
   ORDER_RULES,
   UNITS,
   backOf,
-  costOf,
   frontOf,
   isOrder,
   unitsCosting,
 } from "@/lib/hardpoint/battle/cards";
+import { playCost } from "@/lib/hardpoint/battle/combo";
 import { hitDamage } from "@/lib/hardpoint/battle/factions";
 import { OVERDRIVE_RULES } from "@/lib/hardpoint/battle/overdrive";
 import { isReady, legalActions } from "@/lib/hardpoint/battle/engine";
@@ -112,7 +112,8 @@ export function targetsFor(
   const actions = legalActions(state);
   if (selection.kind === "card") {
     const card = state.sides.player.hand.find((c) => c.uid === selection.uid);
-    if (!card || costOf(card.unit) > state.sides.player.power) return out;
+    const { player } = state.sides;
+    if (!card || playCost(player, card.unit) > player.power) return out;
     if (isOrder(card.unit)) {
       return orderTargetsFor(view, actions, card.uid, card.unit);
     }
@@ -300,6 +301,13 @@ function orderPreview(
         back: "next shot",
         isRisky: false,
         tone: "info",
+      };
+    case "getaway":
+      return {
+        main: "To hand",
+        back: "repaired",
+        isRisky: false,
+        tone: "heal",
       };
     case "fieldRepair": {
       if (isHidden(seen)) return null;
