@@ -1,12 +1,22 @@
 import { describeSave } from "@/lib/hardpoint/account/decide";
 import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
-import { BACKDROP, FOCUS, HEADING, MUTED, SHEET } from "../menu/look";
+import {
+  BACKDROP,
+  FOCUS,
+  HEADING,
+  MUTED,
+  SHEET,
+  TEXT_BUTTON,
+} from "../menu/look";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
 import type { Conflict } from "./accountStore";
 
 interface ConflictCardProps {
   conflict: Conflict;
+  /** The last pick couldn't be carried out. */
+  isStuck: boolean;
   onPick: (pick: "mine" | "theirs") => void;
+  onLater: () => void;
 }
 
 /** "December 16, 9:41 AM", in the player's own words for dates. */
@@ -23,7 +33,12 @@ function when(at: number): string {
  * The game here and the game online both moved on (0.53.0): the player says
  * which one goes on. Two equal buttons; neither is the game's advice.
  */
-export default function ConflictCard({ conflict, onPick }: ConflictCardProps) {
+export default function ConflictCard({
+  conflict,
+  isStuck,
+  onPick,
+  onLater,
+}: ConflictCardProps) {
   const now = hardpointNow();
   const { mine, theirs } = conflict;
   const choices = [
@@ -74,6 +89,20 @@ export default function ConflictCard({ conflict, onPick }: ConflictCardProps) {
             </button>
           ))}
         </div>
+        {isStuck && (
+          <p role="alert" className="mt-4 text-sm leading-snug text-[#ff5c86]">
+            That didn&apos;t work, and nothing was changed. Check your
+            connection and the space on this device, then try again.
+          </p>
+        )}
+        <button
+          type="button"
+          data-testid="hp-conflict-later"
+          onClick={onLater}
+          className={`${TEXT_BUTTON} mt-3 min-h-11 w-full text-base`}
+        >
+          Decide later
+        </button>
       </div>
     </div>
   );

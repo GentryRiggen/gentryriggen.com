@@ -271,6 +271,16 @@ export function leaveDeckBehind(): void {
   }));
 }
 
+/**
+ * The game here is kept over the account's: a deck the account has up is
+ * this device's to look after now (to change, or to take down).
+ */
+export function noteDeckUp(text: string): void {
+  const { isUp, deckId } = parseDuels(text);
+  if (isUp && deckId)
+    update((d) => (d.isUp ? d : { ...d, isUp, deckId, pushed: null }));
+}
+
 /** The Duels record as it is stored, to keep with the account. */
 export const duelsToKeep = (): string => duelsText(parseDuels(stored()));
 

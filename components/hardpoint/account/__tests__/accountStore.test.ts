@@ -7,6 +7,7 @@ import {
   handOver,
   matchNumber,
 } from "@/lib/hardpoint/account/link";
+import { BUILD } from "@/lib/hardpoint/account/cloud";
 import { FakeFirebase } from "@/lib/hardpoint/account/testing";
 import { ACCOUNT_KEY, PLAYER_AUTH_KEY } from "@/lib/hardpoint/account/keys";
 import {
@@ -20,12 +21,15 @@ import { resetDuelStore, setDuelDeps } from "../../duel/duelStore";
 import {
   accountSettled,
   adoptKept,
+  askAgain,
   askForLink,
   checkRequest,
   currentAccount,
   deleteAccount,
   keptNow,
   loadAccount,
+  noteStartedOver,
+  putOffConflict,
   resetAccountStore,
   setAccountDeps,
   setDevice,
@@ -41,6 +45,7 @@ let server: FakeFirebase;
 class Device {
   stored: Record<string, string> = {};
   save: SaveData = emptySave();
+  isDamaged = false;
 
   /** Picks this device up (the app opens on it). */
   async use(): Promise<this> {
@@ -60,6 +65,11 @@ class Device {
     setDuelDeps({ fetchImpl: server.fetch });
     setDevice({
       read: () => keptNow(JSON.stringify(this.save)),
+      wasDamaged: () => {
+        const was = this.isDamaged;
+        this.isDamaged = false;
+        return was;
+      },
       adopt: (kept) =>
         adoptKept(kept, (text) => {
           this.save = JSON.parse(text) as SaveData;
@@ -67,9 +77,13 @@ class Device {
         }),
     });
     loadAccount();
+    await this.look();
+    return this;
+  }
+
+  async look() {
     syncAccount("open");
     await accountSettled();
-    return this;
   }
 
   putDown() {
@@ -201,6 +215,113 @@ describe("one game on two devices", () => {
     await phone.play(3);
     expect(currentAccount().conflict).toBeNull();
     expect(online()?.stats.wins).toBe(3);
+  });
+
+  it("doesn't ask when the lost answer is old news", async () => {
+    const phone = await new Device().use();
+    await phone.play(1);
+    await phone.signIn();
+    const computer = await new Device().use();
+    await computer.signIn();
+    await phone.use();
+    server.losesNextAnswer = true;
+    await phone.play(2);
+    await computer.use();
+    await computer.play(3);
+    await computer.play(4);
+    await phone.use();
+    expect(currentAccount().conflict).toBeNull();
+    expect(phone.save.stats.wins).toBe(4);
+  });
+
+  it("looks again when it couldn't on opening", async () => {
+    const phone = await new Device().use();
+    await phone.play(1);
+    await phone.signIn();
+    const computer = await new Device().use();
+    await computer.signIn();
+    await computer.play(2);
+    server.isDown = true;
+    await phone.use();
+    expect(phone.save.stats.wins).toBe(1);
+    server.isDown = false;
+    syncAccount("change");
+    await accountSettled();
+    expect(phone.save.stats.wins).toBe(2);
+  });
+
+  it("can be put off, and says when a pick didn't work", async () => {
+    const computer = await new Device().use();
+    await computer.play(1);
+    await computer.signIn();
+    const other = await new Device().use();
+    await other.play(9);
+    await other.signIn();
+    server.isDown = true;
+    settleConflict("mine");
+    await accountSettled();
+    expect(currentAccount()).toMatchObject({
+      isPickStuck: true,
+      status: "conflict",
+    });
+    putOffConflict();
+    await other.play(10);
+    await other.look();
+    expect(currentAccount().isPutOff).toBe(true);
+    expect(online()?.stats.wins).toBe(1);
+    server.isDown = false;
+    askAgain();
+    expect(currentAccount().conflict?.mine.save).toContain('"wins":10');
+    settleConflict("mine");
+    await accountSettled();
+    expect(currentAccount().conflict).toBeNull();
+    expect(online()?.stats.wins).toBe(10);
+  });
+
+  it("brings a lost game back, but not one started over", async () => {
+    const phone = await new Device().use();
+    await phone.play(6);
+    await phone.signIn();
+    phone.save = emptySave();
+    await phone.use();
+    expect(phone.save.stats.wins).toBe(6);
+    noteStartedOver();
+    phone.save = emptySave();
+    syncAccount("change");
+    await accountSettled();
+    expect(online()?.stats.wins).toBe(0);
+    await phone.use();
+    expect(phone.save.stats.wins).toBe(0);
+  });
+
+  it("asks once when the game here was damaged", async () => {
+    const phone = await new Device().use();
+    await phone.play(6);
+    await phone.signIn();
+    phone.save = { ...phone.save, stats: { ...phone.save.stats, wins: 2 } };
+    phone.isDamaged = true;
+    await phone.use();
+    expect(currentAccount().conflict).not.toBeNull();
+    expect(online()?.stats.wins).toBe(6);
+    settleConflict("mine");
+    await accountSettled();
+    expect(online()?.stats.wins).toBe(2);
+    await phone.play(3);
+    expect(currentAccount().conflict).toBeNull();
+    expect(online()?.stats.wins).toBe(3);
+  });
+
+  it("never lets an older build write over a newer one's game", async () => {
+    const phone = await new Device().use();
+    await phone.play(1);
+    await phone.signIn();
+    const uid = server.uidOf(EMAIL);
+    const now = server.saves.get(uid);
+    if (!now) throw new Error("nothing online");
+    server.saves.set(uid, { ...now, rev: now.rev + 1, build: BUILD + 1 });
+    await phone.play(2);
+    expect(currentAccount().status).toBe("update");
+    expect(online()?.stats.wins).toBe(1);
   });
 
   it("never touches a game from a newer Hardpoint", async () => {

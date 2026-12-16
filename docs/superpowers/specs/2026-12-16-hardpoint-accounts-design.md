@@ -63,11 +63,16 @@ you tap them in: their screen has the number, yours doesn't.
 
 ## Storage
 
-- `hpSaves/{uid}`: `{ save, duels, rev, updatedAt }`. `save` and `duels` are the
+- `hpSaves/{uid}`: `{ save, duels, rev, build, wrote, updatedAt }`. `save` and `duels` are the
   texts localStorage holds. Only its owner may read, write or delete it.
   A write must carry `rev + 1`, so a device that is behind is refused rather
-  than writing over a newer game.
-- `hpLinks/{r}`: `{ code, expireAt }`, an hour at most. Anyone who knows `r` may
+  than writing over a newer game. `build` is the writer's minor version
+  (0.53.x is 53): content ships without a new save schema and an older build
+  drops cards it doesn't know, so an older build neither takes nor writes over
+  a newer one's game (the rules refuse it too). `wrote` lists the last writes'
+  ids, so a device whose answer was lost finds its own write later.
+- `hpLinks/{r}`: `{ code, expireAt }`, an hour (the rules take two: clocks
+  differ). Too old is unreadable. Anyone who knows `r` may
   read or delete it; nobody can list. Firestore's TTL sweeps leftovers.
 
 Deck names and the Walker's name never left the device before. Now they are in
@@ -84,11 +89,20 @@ The device remembers what it last had in common with the account (`base`, `rev`)
 | changed      | same          | put this game up                          |
 | changed      | newer         | ask which to keep; the other is backed up |
 | never played | has a game    | take the account's                        |
+| gone missing | has a game    | take the account's, unless started over   |
+| was damaged  | different     | ask                                       |
 
 It runs when the game opens or comes back to the screen, a few seconds after a
 change, and as the game is hidden. "Changed" ignores settings and what loading
 does by itself (a season turning over). A save from a newer Hardpoint is never
-taken or written over: the device says to update first.
+taken or written over: the device says to update first. "Changed" also ignores
+which cards and scenes have been shown. A look that failed on opening is owed:
+the next tick looks before it writes. A choice about sharing a deck stands even
+when the account's game is taken.
+
+The question shows at once, in a battle too. It can be put off until the game is
+next opened (or asked again from the account's sheet), and a pick that can't be
+carried out changes nothing and says so.
 
 ## Duels
 

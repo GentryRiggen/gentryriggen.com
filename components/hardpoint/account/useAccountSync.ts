@@ -3,7 +3,11 @@
 import { useEffect } from "react";
 import type { SaveData } from "@/lib/hardpoint/save";
 import type { Duels } from "@/lib/hardpoint/duel/record";
-import { adoptHardpointSave, hardpointSaveText } from "../useHardpointSave";
+import {
+  adoptHardpointSave,
+  hardpointSaveText,
+  hearOfDamage,
+} from "../useHardpointSave";
 import {
   adoptKept,
   checkRequest,
@@ -39,6 +43,7 @@ export function useAccountSync(
     setDevice({
       read: () => keptNow(hardpointSaveText()),
       adopt: (kept) => adoptKept(kept, adoptHardpointSave),
+      wasDamaged: hearOfDamage,
     });
     loadAccount();
     syncAccount("open");
@@ -52,7 +57,9 @@ export function useAccountSync(
       }
     };
     document.addEventListener("visibilitychange", look);
+    window.addEventListener("online", look);
     return () => {
+      window.removeEventListener("online", look);
       document.removeEventListener("visibilitychange", look);
       setDevice(null);
     };

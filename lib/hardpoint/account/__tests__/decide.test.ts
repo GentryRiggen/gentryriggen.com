@@ -1,8 +1,9 @@
 import { SAVE_SCHEMA, emptySave, withFirstFaction } from "../../save";
 import { catchUpSeason } from "../../seasons/catchUp";
 import { SEASON_RULES } from "../../seasons/seasons";
-import type { CloudSave, Kept } from "../cloud";
-import { decide, isSameSave } from "../decide";
+import { duelsText, NO_DUELS, parseDuels } from "../../duel/record";
+import { BUILD, type CloudSave, type Kept } from "../cloud";
+import { decide, isSameSave, withMyChoices } from "../decide";
 
 const NOW = Date.UTC(2026, 11, 16, 12);
 const played = withFirstFaction(emptySave(), "quiet", () => 0.5);
@@ -18,6 +19,8 @@ const fresh: Kept = { save: JSON.stringify(emptySave()), duels: "{}" };
 const online = (kept: Kept, rev: number): CloudSave => ({
   ...kept,
   rev,
+  build: BUILD,
+  wrote: "",
   at: null,
 });
 const first = { rev: 0, base: null };
@@ -59,11 +62,57 @@ it("doesn't ask over a setting, or over starting over elsewhere", () => {
 });
 
 it("sends starting over to the other devices", () => {
-  const common = { rev: 4, base: game(1) };
+  const common = { rev: 4, base: game(1), hasStartedOver: true };
   expect(decide(fresh, online(game(1), 4), common, NOW)).toEqual({
     to: "put",
     rev: 5,
   });
+  expect(decide(fresh, online(game(2), 5), common, NOW).to).toBe("ask");
+});
+
+it("brings the game back when it went missing here", () => {
+  const common = { rev: 4, base: game(1) };
+  expect(decide(fresh, online(game(1), 4), common, NOW).to).toBe("take");
+  expect(decide(fresh, online(game(2), 5), common, NOW).to).toBe("take");
+  const unreadable = { ...fresh, save: "{" };
+  expect(decide(unreadable, online(game(1), 4), common, NOW).to).toBe("take");
+});
+
+it("asks before what's left of a damaged game goes up", () => {
+  const common = { rev: 4, base: game(5), isDamaged: true };
+  expect(decide(game(1), online(game(5), 4), common, NOW).to).toBe("ask");
+  expect(decide(game(5), online(game(5), 4), common, NOW).to).toBe("rest");
+});
+
+it("leaves a game alone that a newer build has written", () => {
+  const newer = { ...online(game(1), 5), build: BUILD + 1 };
+  const common = { rev: 4, base: game(1) };
+  expect(decide(game(1), newer, common, NOW).to).toBe("update");
+  expect(decide(fresh, newer, first, NOW).to).toBe("update");
+});
+
+it("doesn't ask because a card or a season's end was shown here", () => {
+  const common = { rev: 4, base: game(1) };
+  const { seasons } = JSON.parse(game(1).save);
+  const shown = game(1, {
+    seasons: { ...seasons, seen: 1 },
+    unlocksSeen: ["seasons"],
+    declinedRev: 7,
+  });
+  expect(decide(shown, online(game(2), 5), common, NOW).to).toBe("take");
+});
+
+it("lets a choice about sharing made here stand", () => {
+  const base = duelsText({ ...NO_DUELS, isSharing: true, callsign: 3 });
+  const off = duelsText({ ...NO_DUELS, isSharing: false, callsign: 3 });
+  const theirs = duelsText({
+    ...parseDuels(base),
+    record: { won: 4, lost: 1 },
+  });
+  expect(withMyChoices(theirs, base, base)).toBe(theirs);
+  const kept = parseDuels(withMyChoices(theirs, off, base));
+  expect(kept.isSharing).toBe(false);
+  expect(kept.record.won).toBe(4);
 });
 
 it("sees a season turning over as no change", () => {

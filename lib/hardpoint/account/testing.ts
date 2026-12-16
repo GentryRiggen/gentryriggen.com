@@ -8,6 +8,8 @@ import type { Kept } from "./cloud";
 
 interface StoredSave extends Kept {
   rev: number;
+  build?: number;
+  wrote?: string;
 }
 
 export class FakeFirebase {
@@ -30,7 +32,11 @@ export class FakeFirebase {
 
   private token(uid: string): string {
     const claims = btoa(
-      JSON.stringify({ auth_time: Math.floor(this.authTime / 1000), uid })
+      JSON.stringify({
+        auth_time: Math.floor(this.authTime / 1000),
+        iat: Math.floor(Date.now() / 1000),
+        uid,
+      })
     );
     return `x.${claims}.x`;
   }
@@ -95,14 +101,18 @@ export class FakeFirebase {
           if (this.links.has(id)) return fail(409, "ALREADY_EXISTS");
           this.links.set(id, write.update.fields.code.stringValue);
         } else if (collection === "hpSaves") {
-          const { save, duels, rev } = write.update.fields;
+          const { save, duels, rev, build, wrote } = write.update.fields;
           const next = Number(rev.integerValue);
-          const now = this.saves.get(id)?.rev ?? 0;
-          if (next !== now + 1) return fail(403, "PERMISSION_DENIED");
+          const now = this.saves.get(id);
+          const isOlder = Number(build.integerValue) < (now?.build ?? 0);
+          if (next !== (now?.rev ?? 0) + 1 || isOlder)
+            return fail(403, "PERMISSION_DENIED");
           this.saves.set(id, {
             save: save.stringValue,
             duels: duels.stringValue,
             rev: next,
+            build: Number(build.integerValue),
+            wrote: wrote.stringValue,
           });
         }
       }
@@ -130,6 +140,8 @@ export class FakeFirebase {
             save: { stringValue: kept.save },
             duels: { stringValue: kept.duels },
             rev: { integerValue: String(kept.rev) },
+            build: { integerValue: String(kept.build ?? 0) },
+            wrote: { stringValue: kept.wrote ?? "" },
             updatedAt: { timestampValue: "2026-12-16T20:00:00Z" },
           },
         })

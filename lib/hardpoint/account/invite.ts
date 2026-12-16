@@ -10,11 +10,14 @@ import type { SaveData } from "../save";
 
 export const INVITE_KEY = "hardpoint:invites:v1";
 
+/** The last milestone there is: past it, nothing is suggested. */
+export const LAST_MILESTONE = 3;
+
 /** How far `save` is worth saving: 0 (not yet) to 3. */
 export function milestoneOf(save: SaveData): number {
   if (!isTrainingOver(save.drills)) return 0;
   const best = bestRankOverall(save.career);
-  return best >= RANK.sergeant ? 3 : best >= RANK.corporal ? 2 : 1;
+  return best >= RANK.sergeant ? LAST_MILESTONE : best >= RANK.corporal ? 2 : 1;
 }
 
 /** The invitation's first words. */

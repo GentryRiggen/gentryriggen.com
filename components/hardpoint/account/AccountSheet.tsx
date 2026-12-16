@@ -22,6 +22,7 @@ import {
 } from "../styles";
 import {
   type SyncStatus,
+  askAgain,
   askForLink,
   deleteAccount,
   dropRequest,
@@ -50,7 +51,7 @@ export function statusLine(status: SyncStatus, savedAt: number | null): string {
     case "update":
       return "Your game online is from a newer Hardpoint. Reload to update, and it will come to this device too.";
     case "conflict":
-      return "This device and your account have different games. Pick one on the title screen.";
+      return "This device and your account have different games. Nothing is saved online until you pick one.";
     case "idle":
     case "saved":
       return savedAt
@@ -99,7 +100,7 @@ export default function AccountSheet({ onClose }: AccountSheetProps) {
         {request ? (
           <Waiting email={request.email} number={matchNumber(request.id)} />
         ) : account ? (
-          <SignedIn />
+          <SignedIn onClose={onClose} />
         ) : (
           <EmailForm />
         )}
@@ -212,7 +213,7 @@ function Waiting({ email, number }: WaitingProps) {
   );
 }
 
-function SignedIn() {
+function SignedIn({ onClose }: AccountSheetProps) {
   const { account, status } = useAccount();
   const [isBusy, setIsBusy] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -255,6 +256,19 @@ function SignedIn() {
           ? "Your game online is deleted. One step is left: your email address."
           : statusLine(status, account.savedAt)}
       </p>
+      {status === "conflict" && (
+        <button
+          type="button"
+          data-testid="hp-account-choose"
+          onClick={() => {
+            askAgain();
+            onClose();
+          }}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-12 text-xl`}
+        >
+          Choose a game
+        </button>
+      )}
       {isStale && (
         <div className="flex flex-col gap-3 rounded-[4px] border border-[#262b33] p-3">
           <p className="text-sm leading-snug">

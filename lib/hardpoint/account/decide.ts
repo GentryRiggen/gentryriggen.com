@@ -3,17 +3,21 @@
  * table in docs/superpowers/specs/2026-12-16-hardpoint-accounts-design.md.
  */
 
-import { duelsText, parseDuels } from "../duel/record";
+import { type Duels, duelsText, parseDuels } from "../duel/record";
 import { bestRankOverall } from "../ranked/career";
 import { rankName } from "../ranked/ranks";
 import { SAVE_SCHEMA, type SaveData, parseSaveSalvaging } from "../save";
 import { catchUpSeason } from "../seasons/catchUp";
-import type { CloudSave, Kept } from "./cloud";
+import { BUILD, type CloudSave, type Kept } from "./cloud";
 
 /** What this device last had in common with the account. */
 export interface Common {
   rev: number;
   base: Kept | null;
+  /** The player started over here, so an empty game is what they want. */
+  hasStartedOver?: boolean;
+  /** This device's save was found damaged, and what could be was kept. */
+  isDamaged?: boolean;
 }
 
 export type Decision =
@@ -62,7 +66,8 @@ export function isUntouched(save: SaveData): boolean {
 /**
  * The same game? As the game reads both, so what loading does by itself (a
  * migration, a season turning over) is no change. `isLoose` leaves out the
- * settings: not worth a question.
+ * settings and which cards and scenes have been shown (some mark themselves):
+ * not worth a question.
  */
 export function isSameSave(
   a: string,
@@ -75,17 +80,51 @@ export function isSameSave(
   const two = readText(b, nowMs);
   if (!one || !two) return false;
   const text = (save: SaveData) =>
-    JSON.stringify(isLoose ? { ...save, settings: null } : save);
+    JSON.stringify(
+      isLoose
+        ? {
+            ...save,
+            settings: null,
+            declinedRev: 0,
+            unlocksSeen: [],
+            seasons: { ...save.seasons, seen: 0 },
+          }
+        : save
+    );
   return text(one) === text(two);
 }
 
 const isSameDuels = (a: string, b: string) =>
   a === b || duelsText(parseDuels(a)) === duelsText(parseDuels(b));
 
+/** What the player chose about sharing a deck. */
+const CHOICES = ["isAsked", "isSharing", "callsign", "roll"] as const;
+
+/**
+ * The account's Duels record, with a choice about sharing made here since
+ * `base` still standing: turning it off must never undo itself.
+ */
+export function withMyChoices(
+  theirs: string,
+  mine: string,
+  base: string
+): string {
+  const [here, before] = [parseDuels(mine), parseDuels(base)];
+  if (CHOICES.every((key) => here[key] === before[key])) return theirs;
+  const { isAsked, isSharing, callsign, roll }: Duels = here;
+  return duelsText({
+    ...parseDuels(theirs),
+    isAsked,
+    isSharing,
+    callsign,
+    roll,
+  });
+}
+
 export function decide(
   local: Kept,
   cloud: CloudSave | "none",
-  { rev, base }: Common,
+  { rev, base, hasStartedOver, isDamaged }: Common,
   nowMs: number
 ): Decision {
   const mine = readText(local.save, nowMs);
@@ -93,16 +132,30 @@ export function decide(
     if (rev > 0) return { to: "gone" };
     return mine && isUntouched(mine) ? { to: "rest" } : { to: "put", rev: 1 };
   }
-  if (schemaOf(cloud.save) > SAVE_SCHEMA) return { to: "update" };
+  if (schemaOf(cloud.save) > SAVE_SCHEMA || cloud.build > BUILD)
+    return { to: "update" };
   const theirs = readText(cloud.save, nowMs);
   // Nothing the game can read: this device's is the only one there is.
   if (!theirs) return { to: "put", rev: cloud.rev + 1 };
-  if (base && cloud.rev === rev) {
-    return isSameSave(local.save, base.save, nowMs) &&
-      isSameDuels(local.duels, base.duels)
-      ? { to: "rest" }
-      : { to: "put", rev: rev + 1 };
-  }
+  if (
+    base &&
+    cloud.rev === rev &&
+    isSameSave(local.save, base.save, nowMs) &&
+    isSameDuels(local.duels, base.duels)
+  )
+    return { to: "rest" };
+  // The save went missing here (cleared, unreadable): bring the game back.
+  if (
+    base &&
+    !hasStartedOver &&
+    (!mine || isUntouched(mine)) &&
+    !isUntouched(theirs)
+  )
+    return { to: "take" };
+  // What was saved from a damaged game never goes over a whole one unasked.
+  if (base && isDamaged && !isSameSave(local.save, cloud.save, nowMs, true))
+    return { to: "ask" };
+  if (base && cloud.rev === rev) return { to: "put", rev: rev + 1 };
   if (isSameSave(local.save, cloud.save, nowMs, true)) return { to: "take" };
   if (base) {
     return isSameSave(local.save, base.save, nowMs, true)

@@ -70,6 +70,8 @@ const save = (rev: number, patch: object = {}) => ({
   save: "{}",
   duels: "{}",
   rev,
+  build: 53,
+  wrote: "abcd1234 ",
   updatedAt: serverTimestamp(),
   ...patch,
 });
@@ -115,12 +117,22 @@ describe("hpSaves", () => {
     await assertSucceeds(setDoc(mine, save(5)));
   });
 
+  it("is never written by an older build than the last", async () => {
+    const mine = doc(player("ann"), "hpSaves/ann");
+    await seedSave("ann");
+    await assertFails(setDoc(mine, save(2, { build: 52 })));
+    await assertSucceeds(setDoc(mine, save(2, { build: 54 })));
+    await assertFails(setDoc(mine, save(3, { build: 53 })));
+  });
+
   it("takes a game and nothing else", async () => {
     const mine = doc(player("ann"), "hpSaves/ann");
     await assertFails(setDoc(mine, save(1, { email: "a@example.com" })));
     await assertFails(setDoc(mine, save(1, { save: 5 })));
     await assertFails(setDoc(mine, save(1, { save: "x".repeat(200_001) })));
     await assertFails(setDoc(mine, save(1, { duels: "x".repeat(20_001) })));
+    await assertFails(setDoc(mine, save(1, { build: "53" })));
+    await assertFails(setDoc(mine, save(1, { wrote: "x".repeat(401) })));
     await assertFails(setDoc(mine, save(1, { updatedAt: new Date(0) })));
     await assertSucceeds(setDoc(mine, save(1, { save: "x".repeat(200_000) })));
   });
@@ -159,13 +171,13 @@ describe("hpLinks", () => {
       await assertFails(getDocs(query(collection(db, "hpLinks"), limit(1))));
   });
 
-  it("takes only a code and an hour at most", async () => {
+  it("takes only a code and two hours at most", async () => {
     const put = (id: string, data: object) =>
       setDoc(doc(nobody(), `hpLinks/${id}`), data);
     await assertFails(put("short", link()));
     await assertFails(put(newLinkId(), link({ code: "<b>hello there</b>" })));
     await assertFails(put(newLinkId(), link({ code: "x".repeat(201) })));
-    await assertFails(put(newLinkId(), link({ expireAt: minutes(61) })));
+    await assertFails(put(newLinkId(), link({ expireAt: minutes(121) })));
     await assertFails(put(newLinkId(), link({ expireAt: minutes(-1) })));
     await assertFails(put(newLinkId(), link({ email: "a@example.com" })));
   });

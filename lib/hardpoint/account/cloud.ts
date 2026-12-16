@@ -13,6 +13,7 @@ import {
   documentsUrl,
   int,
 } from "../../leaderboard/client";
+import { HARDPOINT_VERSION } from "../version";
 import { patiently } from "./link";
 
 /** What is kept online, as localStorage holds it. */
@@ -22,8 +23,22 @@ export interface Kept {
   duels: string;
 }
 
+/**
+ * This build, less its patch number (0.53.2 is 53). New cards and tree ids
+ * ship without a new save schema, and an older build drops the ones it
+ * doesn't know, so it must not write over a game a newer one has written.
+ */
+export const BUILD = (() => {
+  const [major, minor] = HARDPOINT_VERSION.split(".").map(Number);
+  return major * 1000 + minor;
+})();
+
 export interface CloudSave extends Kept {
   rev: number;
+  /** The newest `BUILD` that has written it. */
+  build: number;
+  /** The last writes' ids: how a device whose answer was lost finds its own. */
+  wrote: string;
   /** When it was last written (server time), or null. */
   at: number | null;
 }
@@ -31,9 +46,18 @@ export interface CloudSave extends Kept {
 /** The most the rules take. A long battle's save is about 20,000. */
 export const MAX_SAVE = 200_000;
 export const MAX_DUELS = 20_000;
+/** Ids are 8 letters and a space; enough for a day away. */
+const MAX_WROTE = 396;
 /** A request that outlives the page may carry 64 KB. */
 const MAX_KEEPALIVE = 60_000;
 const DEFAULT_BASE_URL = "https://firestore.googleapis.com";
+
+export const newWriteId = (): string =>
+  Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+
+/** `wrote` with one more, the oldest dropped. */
+export const withWrite = (wrote: string, id: string): string =>
+  `${wrote}${id} `.slice(-MAX_WROTE);
 
 const bearer = (session: AuthSession) => ({
   Authorization: `Bearer ${session.idToken}`,
@@ -72,11 +96,20 @@ export async function readCloud(
     const save = fields?.save?.stringValue;
     const duels = fields?.duels?.stringValue;
     const rev = Number(fields?.rev?.integerValue);
+    const build = Number(fields?.build?.integerValue ?? 0);
+    const wrote = fields?.wrote?.stringValue;
     const at = Date.parse(String(fields?.updatedAt?.timestampValue));
     return typeof save === "string" &&
       typeof duels === "string" &&
       Number.isInteger(rev)
-      ? { save, duels, rev, at: Number.isFinite(at) ? at : null }
+      ? {
+          save,
+          duels,
+          rev,
+          build: Number.isInteger(build) ? build : 0,
+          wrote: typeof wrote === "string" ? wrote : "",
+          at: Number.isFinite(at) ? at : null,
+        }
       : null;
   } catch {
     return null;
@@ -84,7 +117,7 @@ export async function readCloud(
 }
 
 /**
- * Puts `kept` up as revision `rev` (1 for the first). "refused": the account
+ * Puts `kept` up as revision `rev` (1 for the first), `wrote` listing its id. "refused": the account
  * has moved on since, so read it again. `isLeaving`: the page is being
  * hidden, so the request must outlive it.
  */
@@ -92,6 +125,7 @@ export async function writeCloud(
   session: AuthSession,
   kept: Kept,
   rev: number,
+  wrote: string,
   deps: ClientDeps = {},
   isLeaving = false
 ): Promise<"ok" | "refused" | "error"> {
@@ -108,6 +142,8 @@ export async function writeCloud(
               save: { stringValue: kept.save },
               duels: { stringValue: kept.duels },
               rev: int(rev),
+              build: int(BUILD),
+              wrote: { stringValue: wrote },
             },
           },
           updateTransforms: [

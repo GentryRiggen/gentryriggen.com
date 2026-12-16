@@ -252,9 +252,9 @@ export async function handOver(
               name: nameOf(project, id),
               fields: {
                 code: { stringValue: code },
-                // A little under the rules' hour: clocks differ.
+                // Half of what the rules take: clocks differ, by an hour even.
                 expireAt: {
-                  timestampValue: new Date(nowMs + 50 * 60_000).toISOString(),
+                  timestampValue: new Date(nowMs + 60 * 60_000).toISOString(),
                 },
               },
             },

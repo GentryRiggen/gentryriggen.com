@@ -177,6 +177,8 @@ import AccountSheet from "./account/AccountSheet";
 import {
   type AccountDeps,
   markInvited,
+  noteStartedOver,
+  putOffConflict,
   setAccountDeps,
   settleConflict,
   useAccount,
@@ -465,6 +467,7 @@ export default function Hardpoint() {
   const account = useAccount();
   useAccountSync(isLoaded && !isLocked, save, duels);
   const { adoptions } = account;
+  const isConflictAsked = account.conflict !== null && !account.isPutOff;
   const [adopted, setAdopted] = useState(0);
   if (adopted !== adoptions) {
     // Another device's game took this one's place: start from the title.
@@ -537,7 +540,7 @@ export default function Hardpoint() {
     !isPickOn &&
     !isSettingsOpen &&
     !isAccountOpen &&
-    !account.conflict &&
+    !isConflictAsked &&
     !isConfirmingStartOver &&
     !isConfirmingForfeit &&
     !isHowToOpen;
@@ -566,9 +569,11 @@ export default function Hardpoint() {
         ? (pathView?.unlocked.find((id) => !save.unlocksSeen.includes(id)) ??
           null)
         : null;
-  /** Two games, one account: asked anywhere but in a battle. */
-  const isConflictShown =
-    isLoaded && !isLocked && isOffBattle && account.conflict !== null;
+  /**
+   * Two games, one account: asked at once, in a battle too. Fighting on
+   * before choosing could be for nothing.
+   */
+  const isConflictShown = isLoaded && !isLocked && isConflictAsked;
   /**
    * Suggest signing in (0.53.0): once after training, at Corporal and at
    * Sergeant, on the title with nothing else to say.
@@ -592,7 +597,8 @@ export default function Hardpoint() {
    */
   const isHowToShown = isHowToOpen;
   /** Under the guide it waits: closing the guide comes back to it. */
-  const isPauseShown = isInBattle && !isLocked && isPauseOpen && !isHowToShown;
+  const isPauseShown =
+    isInBattle && !isLocked && isPauseOpen && !isHowToShown && !isConflictShown;
   const handleResume = useCallback(() => setIsPauseOpen(false), []);
 
   const handleCloseHowTo = useCallback(() => {
@@ -794,6 +800,7 @@ export default function Hardpoint() {
     setRebuilt(null);
     setTrophyCard(null);
     setLastOpponent(null);
+    noteStartedOver();
     commit(emptySave());
     startDuelsOver();
     setScreen("title");
@@ -2164,7 +2171,12 @@ export default function Hardpoint() {
         />
       )}
       {isConflictShown && account.conflict && (
-        <ConflictCard conflict={account.conflict} onPick={settleConflict} />
+        <ConflictCard
+          conflict={account.conflict}
+          isStuck={account.isPickStuck}
+          onPick={settleConflict}
+          onLater={putOffConflict}
+        />
       )}
       {isAccountOpen && !isLocked && !isConflictShown && (
         <AccountSheet onClose={() => setIsAccountOpen(false)} />
