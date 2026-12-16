@@ -44,6 +44,7 @@ import {
   leakyEnd,
   leakyMoments,
   leakyRunIn,
+  leakWhere,
   type LeakyEndFacts,
   type LeakyMomentKind,
 } from "./leaky/words";
@@ -1071,7 +1072,7 @@ export function captionText(
       event.index,
       ship,
       depthWords(ship.seaDepthM),
-      ctx
+      { ...ctx, dry: ctx.openings?.length === 0 }
     );
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
@@ -4874,7 +4875,10 @@ export function endWords(
   if (ship.cause === "leaky")
     return {
       outcome,
-      ...leakyEnd(track, ship, leakyFacts(track, ship, holes)),
+      ...leakyEnd(track, ship, {
+        ...leakyFacts(track, ship, holes),
+        where: leakWhere(ctx.openings ?? []),
+      }),
     };
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);

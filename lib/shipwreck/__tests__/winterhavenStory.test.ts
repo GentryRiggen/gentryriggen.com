@@ -3,6 +3,7 @@ import { canDive } from "../dive/lie";
 import { findsFor } from "../dive";
 import { DIVE_SITES, siteFor } from "../dive/sites";
 import { helpFor, type HelpTopic } from "../help";
+import { dollarPeoplePlan, peopleMoments, safeCountAt } from "../leaky/people";
 import {
   LEAKY_DRY_MOMENT_KINDS,
   LEAKY_HISTORY,
@@ -29,7 +30,13 @@ import { fullNameOf } from "../ships/names";
 import { funLiveries, realLiveries, type ShipSpec } from "../ships/types";
 import { winterhaven } from "../ships/winterhaven";
 import { SIM_EVENT_KINDS } from "../sim/events";
-import { captionText, endWords, storyOf } from "../story";
+import {
+  captionContext,
+  captionText,
+  endWords,
+  runInCaption,
+  storyOf,
+} from "../story";
 import { LEAKS_PLUGGED_TOGGLE, leaksChoiceText } from "../whatIf";
 
 /**
@@ -92,7 +99,7 @@ describe("the $1 Yacht in the game", () => {
   });
 });
 
-describe("her words (minimal)", () => {
+describe("her words", () => {
   it("tells her morning, not another ship's crash", () => {
     expect(storyOf(winterhaven).cause).toBe("the first drip");
     expect(storyOf(winterhaven).realLabel).toBe("The real morning");
@@ -118,7 +125,11 @@ describe("her words (minimal)", () => {
         expect(text).not.toMatch(CLAIMS);
         expect(text).not.toMatch(/iceberg|torpedo|rocket|lifeboat|funnel/i);
       }
-    expect(captionText({ kind: "leaky-splash" }, winterhaven)).toMatch(
+    // Everybody safe is only said once it is (below, in her runs).
+    for (const kind of LEAKY_MOMENT_KINDS)
+      if (kind !== "leaky-all-safe")
+        expect(captionText({ kind }, winterhaven)).not.toMatch(/safe/i);
+    expect(captionText({ kind: "leaky-all-safe" }, winterhaven)).toMatch(
       /All five are safe/
     );
     for (const kind of LEAKY_MOMENT_KINDS)
@@ -128,8 +139,11 @@ describe("her words (minimal)", () => {
   });
 
   it("has a movie chapter for each of her moments", () => {
-    for (const kind of [...LEAKY_MOMENT_KINDS, ...LEAKY_DRY_MOMENT_KINDS])
+    for (const kind of [...LEAKY_MOMENT_KINDS, ...LEAKY_DRY_MOMENT_KINDS]) {
+      // Her stop on the lake bottom has the landing's own card.
+      if (kind === "leaky-on-bottom") continue;
       expect(leakyMomentChapter(kind, winterhaven)?.words).toBeTruthy();
+    }
   });
 
   it("helps with every topic in plain words", () => {
@@ -170,15 +184,71 @@ describe("her runs, as the game plays them", () => {
     expect(track.outcome).toBe("sank");
     expect(leakyMoments(track, spec).map((m) => m.kind)).toEqual([
       "leaky-floor-wet",
+      "leaky-socks",
       "leaky-glug",
+      "leaky-cannonball",
+      "leaky-gather",
       "leaky-splash",
+      "leaky-last-jump",
+      "leaky-all-safe",
       "leaky-bow-up",
+      "leaky-standing",
+      "leaky-on-bottom",
     ]);
     const w = endWords(track, spec, openings.length);
     expect(w.lines[0]).toBe(
       "Total damage: $1.00. Everybody is fine, just very wet."
     );
     expect(canDive(track, true)).toBe(true);
+  });
+
+  it.each([
+    ["stern", /Back end first/],
+    ["cabin", /Leaks in the middle/],
+    ["bow", /Leaks at the front/],
+  ])(
+    "leaking at the %s: nobody is called safe before all five are",
+    (id, how) => {
+      const { openings, state, spec } = play(winterhaven, { ids: [id] });
+      const track = state.track!;
+      const plan = dollarPeoplePlan(track, spec)!;
+      let jumps = 0;
+      for (const m of leakyMoments(track, spec)) {
+        const text = captionText(m, spec, captionContext(track, m.t))!;
+        if (/safe/i.test(text)) expect(safeCountAt(plan, m.t + 0.1)).toBe(5);
+        if (/cannonball|jump!|last one/i.test(text)) {
+          // Each is said as it happens, never from a clock.
+          expect(
+            peopleMoments(plan).some(
+              (p) =>
+                (p.kind === "jump" || p.kind === "splash") &&
+                Math.abs(p.t - m.t) < 1.1
+            ) || /get ready/.test(text)
+          ).toBe(true);
+          jumps += 1;
+        }
+        // Nothing but the bottom of the lake comes after her last glug.
+        if (m.t > track.sankAtT!) expect(m.kind).toBe("leaky-on-bottom");
+      }
+      expect(jumps).toBeGreaterThanOrEqual(3);
+      const w = endWords(track, spec, openings.length, {
+        openings: state.openings,
+      });
+      expect(w.lines[1]).toMatch(how);
+    }
+  );
+
+  it("her front end: polite, then back first after all", () => {
+    const { state } = play(winterhaven, { ids: ["bow"] });
+    const tilts = state.track!.frames.map((f) => f.trimDeg);
+    const most = Math.max(...tilts);
+    expect(most).toBeGreaterThan(10);
+    expect(Math.min(...tilts.slice(tilts.indexOf(most)))).toBeLessThan(-15);
+  });
+
+  it("her run-in: one dollar, then the crane", () => {
+    expect(runInCaption(winterhaven, 1, -14)).toMatch(/one dollar/);
+    expect(runInCaption(winterhaven, 1, -2)).toMatch(/crane/);
   });
 
   it("plugged: dry, and off across the lake", () => {

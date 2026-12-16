@@ -124,7 +124,8 @@ function hitWords(
     case "gust":
       return "Setting sail";
     case "leaky":
-      return ship.leaksPlugged ? "Every leak plugged!" : "Drip. Drip. Drip.";
+      if (ship.leaksPlugged) return "Every leak plugged!";
+      return opts.openings?.length === 0 ? "No leaks!" : "Drip. Drip. Drip.";
     case "bomb":
       return "Planes!";
     // The Lexington's day: the torpedo planes, or (a What if) their misses.
@@ -387,9 +388,17 @@ function chapterFor(
       return carFireMomentChapter(e.kind, ship);
     // The $1 Yacht's morning.
     case "leaky-floor-wet":
+    case "leaky-socks":
     case "leaky-glug":
+    case "leaky-bucket":
+    case "leaky-cannonball":
+    case "leaky-gather":
     case "leaky-splash":
+    case "leaky-last-jump":
+    case "leaky-all-safe":
     case "leaky-bow-up":
+    case "leaky-standing":
+    case "leaky-on-bottom":
     case "leaky-dry":
     case "leaky-drives-off":
       return leakyMomentChapter(e.kind, ship);

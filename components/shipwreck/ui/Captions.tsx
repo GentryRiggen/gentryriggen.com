@@ -83,12 +83,13 @@ export default function Captions({ store, hidden = false }: CaptionsProps) {
         // Hawke turning in; the Storstad out of the fog): say the next as
         // it comes (or the right one after a seek).
         // The wind's run-in (the Vasa's) has three, and so has the
-        // airstrike's (the Lexington's).
+        // airstrike's (the Lexington's); the $1 Yacht's on her crane, two.
         const twoLines =
           ship.cause === "wave" ||
           ship.cause === "collision" ||
           ship.cause === "gust" ||
-          ship.cause === "airstrike";
+          ship.cause === "airstrike" ||
+          ship.cause === "leaky";
         if (!(prev.t < 0) || (twoLines && run !== say(prev.t)))
           if (run) setText(`${storyClockText(ship, s.t)} — ${run}`);
         return;
