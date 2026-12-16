@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.45.0",
+    date: "2026-12-15",
+    title: "Over the radio",
+    highlights: [
+      "The commanders talk. All ten have a voice of their own, over a crackly cockpit radio: as they arrive, on a big hit, on an Overdrive and when a battle ends",
+      "The music dips while they speak. Voices go quiet with Sound effects, or with Commander chatter",
+      "Somebody flew your Walker before you. Find out who as you rebuild it, from the first time it stands all the way to Warlord. A few of the commanders remember",
+      "Wear a part you took from a commander and they will notice",
+    ],
+  },
+  {
     version: "0.44.0",
     date: "2026-12-15",
     title: "Choose your side",

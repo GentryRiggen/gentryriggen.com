@@ -58,25 +58,30 @@ export const STAGE_INFO: Readonly<
   },
 };
 
-/** What the rebuild scene says: a title and one plain sentence. */
+/**
+ * What the rebuild scene says: a title and what you find on the way
+ * (0.45.0). It answers who flew your Walker before you, a piece at each
+ * stage; the commanders know the rest (`RECOGNISED` in
+ * ../commander/storyLines.ts, where the whole story is written down).
+ */
 export const REBUILT_COPY: Readonly<
   Record<Exclude<WalkerStageId, "wreck">, { title: string; line: string }>
 > = {
   standing: {
     title: "It stands",
-    line: "Both arms, both feet under it. Nobody here has seen a Walker get up in years.",
+    line: "Both feet under it at last. The grass where it lay was cut short. Somebody had been mowing round it.",
   },
   armoured: {
     title: "New armour",
-    line: "A Corporal's Walker shouldn't rust. Off with the old plates.",
+    line: "Off with the rusty plates. Every dent is in its back. There isn't a scratch on the front.",
   },
   armed: {
     title: "Armed",
-    line: "Captain's guns: twin cannon on the left, missiles on the right.",
+    line: "Fitting the cannon, you find a list behind the seat, in pencil. Thirty-one names, and a dog.",
   },
   warlord: {
     title: "Warlord",
-    line: "Horns, blades and gold. They'll see you coming. Good.",
+    line: "The farmer who mowed round it came to look. “You got up, then,” she told it. She left you her old gloves. Pilot's gloves.",
   },
 };
 

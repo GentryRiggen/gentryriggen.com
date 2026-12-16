@@ -30,6 +30,7 @@
     "narration:ever-onward": "node scripts/ever-onward-narration.mjs",
     "voice:ship-builder": "node scripts/ship-builder-voice.mjs",
     "assets:ship": "node scripts/assets/ship.mjs",
+    "voices:hardpoint": "node scripts/hardpoint-voices.mjs",
     "score:ever-onward": "npx tsx scripts/ever-onward-score.ts"
   },
   "dependencies": {

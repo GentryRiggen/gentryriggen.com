@@ -30,6 +30,7 @@ import {
   rivalLine,
 } from "@/lib/hardpoint/commander/rivals";
 import { peerLine } from "@/lib/hardpoint/commander/peerLines";
+import { storyLine } from "@/lib/hardpoint/commander/storyLines";
 import {
   type CommanderId,
   commanderById,
@@ -340,7 +341,8 @@ export default function Hardpoint() {
       ? null
       : screen === "puzzle"
         ? { mood: "battle", faction: puzzleById(puzzleId).foe }
-        : scoreFor(isInBattle ? match : null, activeFaction(save))
+        : scoreFor(isInBattle ? match : null, activeFaction(save)),
+    save.settings.isChatterOn
   );
   /**
    * Off the battle (and the path until its marker lands): where the end
@@ -1373,7 +1375,13 @@ export default function Hardpoint() {
               line={
                 isDrill
                   ? drillTaunt(drillIndex, faction)
-                  : (rivalLine(
+                  : (storyLine(commander.id, {
+                      stage: walkerStage(save),
+                      trophy: save.trophy,
+                      fights:
+                        save.vs[commander.id].won + save.vs[commander.id].lost,
+                    }) ??
+                    rivalLine(
                       commander.id,
                       save.rivals[commander.id],
                       match.battle.seed

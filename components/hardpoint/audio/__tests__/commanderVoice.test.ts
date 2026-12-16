@@ -1,0 +1,97 @@
+import type { VoiceEngine } from "@/components/game-audio/primitives";
+import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
+import { createSpeaker } from "../commanderVoice";
+
+const [FIRST, SECOND] = COMMANDER_VOICES.brix.lines.intro;
+
+/** Just enough of Web Audio to hear who is talking. */
+function fakeEngine() {
+  const sources: { start: jest.Mock; stop: jest.Mock }[] = [];
+  const node = () => ({ connect: (next: unknown) => next, disconnect() {} });
+  const ctx = {
+    currentTime: 0,
+    createGain: () => ({
+      ...node(),
+      gain: { value: 1, setTargetAtTime: jest.fn() },
+    }),
+    createBufferSource: () => {
+      const source = { ...node(), start: jest.fn(), stop: jest.fn() };
+      sources.push(source);
+      return source;
+    },
+    decodeAudioData: (_: ArrayBuffer, done: (b: unknown) => void) =>
+      done({ duration: 2 }),
+  };
+  return {
+    engine: { ctx, bus: node() } as unknown as VoiceEngine,
+    ctx,
+    sources,
+  };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("a commander's voice", () => {
+  const realFetch = global.fetch;
+  beforeEach(() => {
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    })) as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it("says a recorded line, and is done when it ends", async () => {
+    const { engine, ctx, sources } = fakeEngine();
+    const speaker = createSpeaker(() => engine);
+    expect(speaker.speak("brix", FIRST)).toBeGreaterThan(1);
+    await settle();
+    expect(sources[0].start).toHaveBeenCalled();
+    expect(speaker.isTalking()).toBe(true);
+    ctx.currentTime = 2.1;
+    expect(speaker.isTalking()).toBe(false);
+  });
+
+  it("never talks over itself", async () => {
+    const { engine, sources } = fakeEngine();
+    const speaker = createSpeaker(() => engine);
+    speaker.speak("brix", FIRST);
+    await settle();
+    speaker.speak("brix", SECOND);
+    expect(sources[0].stop).toHaveBeenCalled();
+    await settle();
+    expect(sources).toHaveLength(2);
+    // Cut off before it had loaded: it never starts.
+    speaker.speak("brix", FIRST);
+    speaker.hush();
+    await settle();
+    expect(sources).toHaveLength(2);
+    expect(speaker.isTalking()).toBe(false);
+  });
+
+  it("stays quiet without a clip, without sound, or offline", async () => {
+    const { engine, sources } = fakeEngine();
+    expect(
+      createSpeaker(() => engine).speak("brix", "No such line")
+    ).toBeNull();
+    expect(createSpeaker(() => null).speak("brix", FIRST)).toBeNull();
+    global.fetch = jest.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    createSpeaker(() => engine).speak("brix", FIRST);
+    await settle();
+    expect(sources).toHaveLength(0);
+  });
+
+  it("fetches each clip once", async () => {
+    const { engine } = fakeEngine();
+    const speaker = createSpeaker(() => engine);
+    speaker.load("brix", [FIRST, SECOND]);
+    await settle();
+    await settle();
+    speaker.speak("brix", SECOND);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+});

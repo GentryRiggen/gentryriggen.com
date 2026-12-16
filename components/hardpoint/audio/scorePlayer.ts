@@ -44,6 +44,12 @@ export const LEVEL: Record<ScoreMood, number> = {
   desperate: 0.27,
 };
 
+/** How far the score dips under a commander's voice (0.45.0). */
+export const UNDER_VOICE = 0.5;
+/** Quick to make room, slow to come back. */
+const DIP_S = 0.07;
+const RETURN_S = 0.45;
+
 /** The score's own mixing desk. */
 export interface ScoreDesk {
   ctx: BaseAudioContext;
@@ -57,6 +63,8 @@ export interface ScoreDesk {
   step: number;
   /** The whole score's fader. */
   fader: GainNode;
+  /** Makes room for a voice, or takes it back. */
+  dip: (isTalking: boolean) => void;
   /** Pushes `wet` and `low` down for a moment: the pump. */
   pump: (t: number) => void;
   disconnect: () => void;
@@ -101,7 +109,9 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
   glue.ratio.value = 4;
   glue.attack.value = 0.004;
   glue.release.value = 0.16;
-  glue.connect(fader).connect(bus);
+  // Apart from the fader, which is busy with the moods.
+  const under = ctx.createGain();
+  glue.connect(fader).connect(under).connect(bus);
 
   const duck = ctx.createGain();
   const lowDuck = ctx.createGain();
@@ -131,6 +141,7 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
 
   const nodes = [
     fader,
+    under,
     glue,
     duck,
     lowDuck,
@@ -152,6 +163,12 @@ export function createDesk(engine: VoiceEngine): ScoreDesk {
     wet: { ...engine, bus: duck },
     low: { ...engine, bus: lowDuck },
     fader,
+    dip: (isTalking) =>
+      under.gain.setTargetAtTime(
+        isTalking ? UNDER_VOICE : 1,
+        ctx.currentTime,
+        isTalking ? DIP_S : RETURN_S
+      ),
     pump: (t) => {
       for (const [node, depth] of [
         [duck, 0.4],
@@ -445,17 +462,19 @@ export interface ScoreSetting {
  * Plays the score through whatever engine the game's audio has now. It asks
  * every tick, because there is none before the first tap or while the page
  * is hidden, and iOS can replace it; a new one carries on from the bar the
- * old one was in.
+ * old one was in. It dips while `isTalking`.
  * Returns the function that stops it.
  */
 export function startScore(
   engineNow: () => VoiceEngine | null,
-  settingNow: () => ScoreSetting
+  settingNow: () => ScoreSetting,
+  isTalking: () => boolean = () => false
 ): () => void {
   let desk: ScoreDesk | null = null;
   let nextAt = 0;
   let step = 0;
   let heard: ScoreSetting | null = null;
+  let isDipped = false;
   let notes: ScoreNote[] = [];
 
   const tick = () => {
@@ -467,6 +486,11 @@ export function startScore(
       nextAt = 0;
       step -= step % STEPS;
       heard = null;
+      isDipped = false;
+    }
+    if (isTalking() !== isDipped) {
+      isDipped = !isDipped;
+      desk.dip(isDipped);
     }
     const setting = settingNow();
     if (!heard) {

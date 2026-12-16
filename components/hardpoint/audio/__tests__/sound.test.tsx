@@ -17,7 +17,7 @@ beforeEach(() => {
 afterEach(() => fake.uninstall());
 
 function Game() {
-  useHardpointSound({ mood: "menu", faction: "brass" });
+  useHardpointSound({ mood: "menu", faction: "brass" }, true);
   return <SoundToggles />;
 }
 
