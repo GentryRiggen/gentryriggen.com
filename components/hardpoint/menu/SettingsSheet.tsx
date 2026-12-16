@@ -24,6 +24,9 @@ interface SettingsSheetProps {
   onToggleQuick: () => void;
   onToggleChatter: () => void;
   onHowTo: () => void;
+  /** Your account (0.53.0): the email signed in with, or null. */
+  email: string | null;
+  onAccount: () => void;
   /** Opens the training screen (0.49.0), while you are in training. */
   onTraining?: () => void;
   /**
@@ -35,7 +38,7 @@ interface SettingsSheetProps {
 }
 
 /**
- * The gear's sheet (0.24.0): How to play, Training
+ * The gear's sheet (0.24.0): your account, How to play, Training
  * while you are in it, the switches, What's new, and
  * Start over last, set apart in red. Tapping outside closes it.
  */
@@ -45,6 +48,8 @@ export default function SettingsSheet({
   onToggleQuick,
   onToggleChatter,
   onHowTo,
+  email,
+  onAccount,
   onTraining,
   onStartOver,
   onClose,
@@ -80,6 +85,19 @@ export default function SettingsSheet({
             <CloseIcon />
           </button>
         </div>
+        <button
+          type="button"
+          data-testid="hp-account-open"
+          onClick={onAccount}
+          className={`${GHOST_BUTTON} flex min-h-14 flex-col justify-center px-4 py-2 text-left`}
+        >
+          <span className={`${DISPLAY} text-xl leading-tight`}>
+            {email ? "Your account" : "Sign in"}
+          </span>
+          <span className="w-full truncate text-sm font-normal text-[#98a2b0]">
+            {email ?? "Keep your game safe, on all your devices"}
+          </span>
+        </button>
         <button
           type="button"
           data-testid="hp-howto-open"

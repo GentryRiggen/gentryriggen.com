@@ -15,6 +15,18 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.53.0",
+    date: "2026-12-16",
+    title: "Your game, everywhere",
+    highlights: [
+      "Sign in with your email and your whole game comes with you: decks, ranks, Scrap, your Walker, your duels, even the battle you're in the middle of. Start on the computer, finish on your phone",
+      "There's no password. We email you a link, you tap it, and you're in",
+      "You never have to. Without signing in everything works as it did, and your game stays on your device",
+      "If two devices have different games, you choose which one carries on",
+      "Your email, your deck names and your Walker's name are never shown to other players, and you can delete your account in Settings",
+    ],
+  },
+  {
     version: "0.52.0",
     date: "2026-12-16",
     title: "A fair fight",

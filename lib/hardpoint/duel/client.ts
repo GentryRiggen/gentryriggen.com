@@ -11,8 +11,8 @@ import { browserEnv, isRealBrowser } from "@/lib/firebase/appCheck";
 import { firebaseConfig, isFirebaseConfigured } from "@/lib/firebase/config";
 import {
   type AuthSession,
+  forgetSignIn,
   getIdToken,
-  resetAuthCache,
 } from "@/lib/leaderboard/auth";
 import {
   type ClientDeps,
@@ -22,6 +22,7 @@ import {
   int,
   leaderboardAppCheckHeaders,
 } from "@/lib/leaderboard/client";
+import { PLAYER_AUTH_KEY, isPlayerKept } from "../account/keys";
 import { TOP_RANK, clampRank } from "../ranked/ranks";
 import {
   type DuelFoe,
@@ -120,9 +121,15 @@ async function patientFetch(
 }
 
 /**
+ * Whose deck it is: the signed-in player's (the same on all their devices),
+ * or this device's anonymous account.
+ */
+const authKey = () => (isPlayerKept() ? PLAYER_AUTH_KEY : HARDPOINT_AUTH_KEY);
+
+/**
  * Signs in to Hardpoint's account. Only a first share may make one
  * (`canSignUp`): anything else would find itself somebody new, whose deck
- * isn't the one it came for.
+ * isn't the one it came for. A player who is signed in never gets another.
  */
 async function signIn(
   deps: DuelDeps,
@@ -131,10 +138,11 @@ async function signIn(
   if (deps.getSession) return deps.getSession();
   if (!isOnline(deps)) return null;
   let isGone = false;
+  const storageKey = authKey();
   const session = await getIdToken({
-    storageKey: HARDPOINT_AUTH_KEY,
+    storageKey,
     fetchImpl: patientFetch,
-    isExistingOnly: !canSignUp,
+    isExistingOnly: !canSignUp || storageKey === PLAYER_AUTH_KEY,
     onGone: () => {
       isGone = true;
     },
@@ -146,7 +154,7 @@ async function signIn(
 function isKept(uid: string, deps: DuelDeps): boolean {
   if (deps.getSession) return true;
   try {
-    const raw = window.localStorage.getItem(HARDPOINT_AUTH_KEY);
+    const raw = window.localStorage.getItem(authKey());
     return (JSON.parse(raw ?? "null") as { uid?: unknown } | null)?.uid === uid;
   } catch {
     return false;
@@ -546,10 +554,5 @@ export async function leaveResult(
 
 /** Forgets Hardpoint's anonymous account (only once its deck is gone). */
 export function forgetAccount(): void {
-  try {
-    window.localStorage.removeItem(HARDPOINT_AUTH_KEY);
-  } catch {
-    // Nothing was kept.
-  }
-  resetAuthCache();
+  forgetSignIn(HARDPOINT_AUTH_KEY);
 }

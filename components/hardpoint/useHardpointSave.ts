@@ -231,6 +231,34 @@ export function currentHardpointSave(): SaveData {
   return state.save;
 }
 
+/**
+ * The save as text, for the player's account; null while this tab may not
+ * speak for the device (not read yet, another tab plays, or it can't be
+ * written).
+ */
+export function hardpointSaveText(): string | null {
+  return state.loaded && !state.locked && writable
+    ? JSON.stringify(state.save)
+    : null;
+}
+
+/**
+ * Puts the account's save in place of this device's, as if another tab had
+ * written it. False when it couldn't be stored: nothing has changed then.
+ */
+export function adoptHardpointSave(text: string): boolean {
+  const store = storage();
+  if (!store || hardpointSaveText() === null || readRaw() !== lastRaw)
+    return false;
+  try {
+    store.setItem(SAVE_KEY, text);
+  } catch {
+    return false;
+  }
+  adoptStored(true);
+  return true;
+}
+
 export function useHardpointSave() {
   const store = useSyncExternalStore(
     subscribe,

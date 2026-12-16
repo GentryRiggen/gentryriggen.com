@@ -233,6 +233,57 @@ export function markNewsSeen(): void {
   if (news.held + news.lost > 0) update((d) => ({ ...d, news: NO_DUELS.news }));
 }
 
+// --- Moving to and from a player's account ---
+
+/**
+ * Signing in: the deck this device's anonymous account has up comes down, so
+ * the player's own takes its place. One that can't be deleted now goes stale
+ * by itself. Call before the player's account is kept.
+ */
+export function moveDeckOut(): Promise<void> {
+  const move = line.then(async () => {
+    set({ duels: parseDuels(stored()) });
+    const { isUp, deckId } = state.duels;
+    if (isUp) {
+      const result = deckId ? await unshareDeck(deckId, deps) : "ok";
+      update((d) => (result === "ok" ? takenDown(d) : stranded(d, today())));
+    }
+    if (!deps.getSession) forgetAccount();
+  });
+  line = move.catch(() => undefined);
+  return move.catch(() => undefined);
+}
+
+/**
+ * Signing out: the shared deck stays the account's (the player's other
+ * devices keep it), so this device shares nothing until it says so again.
+ */
+export function leaveDeckBehind(): void {
+  refused = null;
+  update((d) => ({
+    ...d,
+    isSharing: false,
+    isUp: false,
+    isLeaving: false,
+    deckId: null,
+    pushed: null,
+    pushedDay: 0,
+  }));
+}
+
+/** The Duels record as it is stored, to keep with the account. */
+export const duelsToKeep = (): string => duelsText(parseDuels(stored()));
+
+/** Takes the account's Duels record in place of this device's. */
+export function adoptDuels(text: string): boolean {
+  refused = null;
+  queue = [];
+  looks += 1;
+  const isKept = update(() => parseDuels(text));
+  set({ foe: null, isLooking: false, isRefused: false, last: null });
+  return isKept;
+}
+
 // --- Opponents ---
 
 /**

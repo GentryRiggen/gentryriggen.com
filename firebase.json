@@ -317,6 +317,24 @@
           ]
         },
         {
+          "source": "/hardpoint/link",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/hardpoint/link.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
           "source": "/hardpoint/versions.html",
           "headers": [
             {

@@ -94,6 +94,8 @@ interface TitleScreenProps {
   onForfeit: () => void;
   /** The gear: How to play, the switches, What's new, Start over. */
   onSettings: () => void;
+  /** Opens signing in (0.53.0); left out once you are signed in. */
+  onSignIn?: () => void;
   /** The season and its days left (0.21.0); null before the save is read. */
   season?: { current: number; daysLeft: number } | null;
   /** Your prestige marks with `faction` (0.21.0). */
@@ -256,6 +258,7 @@ export default function TitleScreen({
   onContinue,
   onForfeit,
   onSettings,
+  onSignIn,
   season = null,
   marks = 0,
 }: TitleScreenProps) {
@@ -516,6 +519,23 @@ export default function TitleScreen({
                 </button>
               )}
             </div>
+          )}
+          {/* A quiet word, never a nudge: on a device with no game yet (yours
+              may be online), and once there is a game worth keeping. */}
+          {isLoaded && onSignIn && (!career.first || !isTraining) && (
+            <button
+              type="button"
+              data-testid="hp-title-sign-in"
+              onClick={onSignIn}
+              className={`${TEXT_BUTTON} -my-1 min-h-11 text-left text-sm md:text-base`}
+            >
+              {career.first
+                ? "Your game is only on this device. "
+                : "Played before? "}
+              <span className="font-semibold text-white underline underline-offset-4">
+                {career.first ? "Save it online" : "Sign in"}
+              </span>
+            </button>
           )}
           {isLoaded && (record || (season && has("seasons") && !foe)) && (
             <p

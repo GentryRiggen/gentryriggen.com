@@ -240,3 +240,26 @@ export async function getIdToken(
   inFlightByKey.set(storageKey, attempt);
   return attempt;
 }
+
+/** Keeps an account signed in to some other way (Hardpoint's email links). */
+export function rememberSignIn(
+  storageKey: string,
+  signedIn: AuthSession & { refreshToken: string; expiresIn: unknown },
+  storage: TokenStorage | null = defaultStorage(),
+  now: number = Date.now()
+): void {
+  const { uid, idToken, refreshToken, expiresIn } = signedIn;
+  writeStored(storage, storageKey, { uid, refreshToken });
+  remember(storageKey, { uid, idToken }, expiresIn, now);
+}
+
+/** Forgets the account kept under `storageKey`, in memory and in storage. */
+export function forgetSignIn(storageKey: string): void {
+  cachedByKey.delete(storageKey);
+  inFlightByKey.delete(storageKey);
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    // Nothing was kept.
+  }
+}

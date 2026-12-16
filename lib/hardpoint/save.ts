@@ -1411,6 +1411,12 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
   }
 }
 
+/** Keeps a save that is about to be replaced, as a damaged one is kept. */
+export function keepCopy(text: string, nowMs: number): boolean {
+  const storage = browserStorage();
+  return storage !== null && backUp(text, storage, nowMs);
+}
+
 /**
  * Something the player should hear about the save, in one calm line on the
  * title screen:
