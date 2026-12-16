@@ -17,6 +17,7 @@ import {
   DECK_NAME_MAX,
   SAVE_KEY,
   SAVE_SCHEMA,
+  salvageScraps,
   cleanDeckName,
   emptySave,
   joinFaction,
@@ -1442,5 +1443,29 @@ describe("hardpoint save (puzzles, 0.35.0)", () => {
       puzzles: ["b1", "b1", "nope", 4, "q2"],
     });
     expect(parsed?.save.puzzles).toEqual(["b1", "q2"]);
+  });
+});
+
+describe("hardpoint save (your Walker's name, 0.42.0)", () => {
+  it("an older save loads quietly, with no name", () => {
+    const old: Partial<SaveData> = { ...midBattle(), schema: 16 };
+    delete old.walkerName;
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(42, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.save).toEqual({
+      ...old,
+      schema: SAVE_SCHEMA,
+      walkerName: "",
+    });
+  });
+
+  it("keeps the name, also out of damaged text", () => {
+    const save = { ...emptySave(), walkerName: 'Big "B"' };
+    const storage = memory();
+    writeSave(save, storage);
+    expect(loadSave(42, storage).save).toEqual(save);
+    const text = JSON.stringify(save).slice(0, -1);
+    expect(salvageScraps(null, text).save.walkerName).toBe('Big "B"');
   });
 });

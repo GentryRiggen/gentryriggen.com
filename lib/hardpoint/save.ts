@@ -95,6 +95,7 @@ import {
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
+import { cleanWalkerName } from "./walker/names";
 
 export const SAVE_KEY = "hardpoint:v1";
 /**
@@ -157,8 +158,10 @@ export const SAVE_KEY = "hardpoint:v1";
  *   notice: nothing is lost.
  * - 16: 0.34.0, the puzzles: `puzzles` (the ids solved). An older save has
  *   solved none. No notice: nothing is lost.
+ * - 17: 0.42.0, the Hangar: `walkerName` (what you call your Walker; ""
+ *   until you name it, which is how an older save reads). No notice.
  */
-export const SAVE_SCHEMA = 16;
+export const SAVE_SCHEMA = 17;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
@@ -241,6 +244,11 @@ export interface SaveData {
   rivals: Rivals;
   /** Puzzles solved (0.34.0; ./puzzles/puzzles.ts), by id. */
   puzzles: string[];
+  /**
+   * Your Walker's name (0.42.0; ./walker/names.ts), "" until you pick one.
+   * Typed by the player: it never leaves the device.
+   */
+  walkerName: string;
   legacyBestRow: LegacyBestRow | null;
   /**
    * Your factions and their ladders (0.15.0; one ladder, `ranked`, from
@@ -297,6 +305,7 @@ export function emptySave(): SaveData {
     vs: noRecords(),
     rivals: {},
     puzzles: [],
+    walkerName: "",
     legacyBestRow: null,
     career,
     trees: newTrees(),
@@ -1214,6 +1223,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     // Missing before schema 15: nobody remembers anything yet.
     rivals: parseRivals(raw.rivals),
     puzzles: parsePuzzles(raw.puzzles),
+    walkerName: cleanWalkerName(raw.walkerName),
     legacyBestRow,
     career,
     trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
@@ -1403,6 +1413,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
       declinedRev: scrapeInt(text, "declinedRev"),
       unlocksSeen: scrapeList(text, "unlocksSeen"),
       puzzles: scrapeList(text, "puzzles"),
+      walkerName: scrapeText(text, "walkerName"),
     };
   }
   // A runs-era object keeps its counts at the top.
@@ -1432,6 +1443,7 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     selectedDeck: career.first ?? 0,
     rivals: parseRivals(fields.rivals),
     puzzles: parsePuzzles(fields.puzzles),
+    walkerName: cleanWalkerName(fields.walkerName),
     legacyBestRow,
     career,
     trees: parseTrees(fields.trees),
@@ -1446,6 +1458,19 @@ export function salvageScraps(raw: unknown, text: string): Scraps {
     save: withStartFields(kept, fields, schema),
     decksReset: isReset,
   };
+}
+
+/** A short string picked out of damaged text. */
+function scrapeText(text: string, key: string): unknown {
+  const match = new RegExp(`"${key}"\\s*:\\s*("(?:[^"\\\\]|\\\\.)*")`).exec(
+    text
+  );
+  if (!match) return undefined;
+  try {
+    return JSON.parse(match[1]);
+  } catch {
+    return undefined;
+  }
 }
 
 /** A list of ids stored under `key` in damaged text, if it parses. */

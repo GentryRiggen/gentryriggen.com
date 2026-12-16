@@ -1,7 +1,7 @@
 // Every card mech and order, modelled for one lit picture each. A mech
 // stands on y = 0 and faces +z; the camera puts +z on the right.
 import * as THREE from "three";
-import { mats, plate, facet } from "/lib/mech.js";
+import { mats, plate, facet } from "/models/mech.js";
 const P = Math.PI;
 const cyl = (a, b, h, n = 28, open = false) =>
   new THREE.CylinderGeometry(a, b, h, n, 1, open);

@@ -25,6 +25,8 @@ interface CommanderEntranceProps {
   faction: FactionId;
   /** How far your Walker is rebuilt. */
   stage?: WalkerStageId;
+  /** What you call it. */
+  walkerName?: string;
   /** Your Walker's hull. */
   hull: number;
   /** What they say as they arrive (typed out). */
@@ -89,6 +91,7 @@ export default function CommanderEntrance({
   commander,
   faction,
   stage,
+  walkerName = YOUR_WALKER,
   hull,
   line,
   onDone,
@@ -266,7 +269,7 @@ export default function CommanderEntrance({
             <p
               className={`${DISPLAY} text-[2.75rem] leading-[0.88] font-bold hp-big:text-7xl`}
             >
-              {YOUR_WALKER}
+              {walkerName}
             </p>
             <div className="flex justify-end landscape:justify-start">
               <Hull hull={hull} barClass={factionStyle(faction).stripe} />

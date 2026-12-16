@@ -1,6 +1,6 @@
-// Throwaway look development: commanders and pilots. Not product code.
+// Commanders and pilots: shared by the Hangar and scripts/hardpoint-art.
 import * as THREE from "three";
-import { mats, plate, facet } from "/lib/mech.js";
+import { mats, plate, facet } from "./mech.js";
 const P = Math.PI,
   DS = THREE.DoubleSide;
 /** A band or patch of an ellipsoid facing +z: half-angles across, polar range down. */
@@ -1599,5 +1599,6 @@ export function buildFigure(id, env, look = WHO[id]) {
     body.rotation.x = 0.16;
   };
   g.userData.pose(null);
+  Object.assign(g.userData, { body, head: hd, joints: j, m, suit });
   return g;
 }

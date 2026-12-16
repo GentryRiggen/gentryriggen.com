@@ -34,6 +34,7 @@ jest.mock("@/components/game-kit/useGameUpdate", () => ({
 }));
 
 interface Hooks {
+  pickFaction: (faction: FactionId) => void;
   startBattle: (
     seed: number,
     commander?: CommanderId,
@@ -637,6 +638,33 @@ describe("a ladder per faction (0.15.0)", () => {
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(screen.queryByTestId("hp-pause-menu")).toBeNull();
     expect(stored().match).toEqual(match);
+  });
+
+  it("the Hangar: no way in before you find your Walker, then name it", () => {
+    render(<Hardpoint />);
+    expect(screen.queryByTestId("hp-hangar-open")).toBeNull();
+    act(() => {
+      hooks().pickFaction("brass");
+    });
+    fireEvent.click(screen.getByTestId("hp-hangar-open"));
+    expect(screen.getByTestId("hp-hangar-name")).toHaveTextContent(
+      "Old Thunder"
+    );
+    fireEvent.click(screen.getByTestId("hp-rename-open"));
+    fireEvent.change(screen.getByTestId("hp-rename-input"), {
+      target: { value: " Big  Bertha " },
+    });
+    fireEvent.click(screen.getByTestId("hp-rename-save"));
+    expect(screen.getByTestId("hp-hangar-name")).toHaveTextContent(
+      "Big Bertha"
+    );
+    expect(stored().walkerName).toBe("Big Bertha");
+    fireEvent.click(screen.getByTestId("hp-hangar-you"));
+    expect(screen.getByTestId("hp-hangar-rank")).toHaveTextContent(
+      "In training"
+    );
+    fireEvent.click(screen.getByTestId("hp-back"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
   });
 
   it("giving up a ranked battle from inside it: a loss, no Scrap", () => {

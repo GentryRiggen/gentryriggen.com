@@ -1,4 +1,5 @@
-// Throwaway look development for Hardpoint. Not product code.
+// The Walkers' metal and frame. Built live in the Hangar (0.42.0) and for
+// every rendered picture by scripts/hardpoint-art.
 import * as THREE from "three";
 const V2 = (p) => new THREE.Vector2(p[0], p[1]);
 export function plate(pts, depth, bevel = 0.07) {
@@ -758,7 +759,7 @@ export function buildWalker(o) {
       });
       A(box(1.15, 0.5, 1.0), m.frame, 0, -4.4, 0.12);
     } else
-      [-0.42, -0.14, 0.14, 0.42].forEach((x, i) => {
+      [-0.42, -0.14, 0.14, 0.42].forEach((x) => {
         A(box(0.2, 0.65, 0.28), m.plate2, x, -4.6, 0.3, 0.25);
         A(box(0.17, 0.5, 0.24), m.frame, x, -5.02, 0.3, -0.25);
       });

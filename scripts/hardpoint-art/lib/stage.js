@@ -3,10 +3,10 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { buildWalker, buildPilot, plate } from "/lib/mech.js";
-import * as people from "/lib/people.js";
+import { buildWalker, buildPilot, plate } from "/models/mech.js";
+import * as people from "/models/people.js";
 import * as units from "/lib/units.js";
-import * as rivals from "/lib/rivals.js";
+import * as rivals from "/models/rivals.js";
 import * as orders from "/lib/orders.js";
 window.THREE = THREE;
 window.kit = {

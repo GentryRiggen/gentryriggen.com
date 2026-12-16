@@ -15,7 +15,9 @@ export async function openStudio() {
       const url = decodeURIComponent(req.url.split("?")[0]);
       const file = url.startsWith("/three/")
         ? path.join(root, "node_modules", url)
-        : path.join(here, url);
+        : url.startsWith("/models/")
+          ? path.join(root, "components/hardpoint/hangar", url)
+          : path.join(here, url);
       if (!existsSync(file)) return res.writeHead(404).end();
       res.writeHead(200, {
         "content-type": TYPES[path.extname(file)] ?? "application/octet-stream",

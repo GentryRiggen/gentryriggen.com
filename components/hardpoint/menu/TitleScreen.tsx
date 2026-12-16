@@ -12,6 +12,7 @@ import type { SaveNotice, Stats } from "@/lib/hardpoint/save";
 import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import { YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import { fieldArt, titleArt } from "../art/art";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import RankBadge from "../ranked/RankBadge";
@@ -63,6 +64,9 @@ interface TitleScreenProps {
   onPractice: () => void;
   onDecks: () => void;
   onPuzzles: () => void;
+  /** Your Walker, up close (0.42.0): tap it, or the Hangar button. */
+  onHangar: () => void;
+  walkerName?: string;
   onContinue: () => void;
   onForfeit: () => void;
   /** The gear: How to play, the switches, What's new, Start over. */
@@ -151,6 +155,8 @@ export default function TitleScreen({
   onPractice,
   onDecks,
   onPuzzles,
+  onHangar,
+  walkerName = YOUR_WALKER,
   onContinue,
   onForfeit,
   onSettings,
@@ -205,12 +211,30 @@ export default function TitleScreen({
               : "Mech lane battles."}
           </p>
         </div>
+        {isLoaded && stage && (
+          <button
+            type="button"
+            data-testid="hp-hangar-open"
+            aria-label={`Hangar: ${walkerName}, your Walker`}
+            onClick={onHangar}
+            className="group flex min-h-14 w-full flex-1 touch-manipulation items-end justify-center pt-4 focus-visible:outline-none landscape:absolute landscape:inset-y-0 landscape:right-0 landscape:w-1/2 landscape:pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            <span className="flex w-full max-w-md landscape:w-auto">
+              <span
+                className={`${DISPLAY} flex min-h-11 max-w-full items-center gap-2 rounded-[2px] border border-[#3a414c] bg-black/70 px-3 text-xl font-semibold text-[#eef2f7] group-focus-visible:ring-2 group-focus-visible:ring-white group-active:bg-[#12151b] hp-big:min-h-14 hp-big:px-4 hp-big:text-2xl`}
+              >
+                Hangar
+                <Chevron className="size-4 shrink-0 text-[#98a2b0]" />
+              </span>
+            </span>
+          </button>
+        )}
         <div
-          className={`mt-auto flex w-full max-w-md shrink-0 flex-col gap-3 pt-10 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:pt-0 ${
+          className={`flex w-full max-w-md shrink-0 flex-col gap-3 pt-4 pb-2 transition-opacity duration-300 landscape:mt-0 landscape:pt-0 ${
             stage
               ? "landscape:w-[min(26rem,40vw)] landscape:lg:pl-6"
               : "landscape:self-center"
-          } ${isLoaded ? "" : "invisible opacity-0"}`}
+          } ${isLoaded && stage ? "" : "mt-auto"} ${isLoaded ? "" : "invisible opacity-0"}`}
         >
           {!foe && hasRank && (
             <button
