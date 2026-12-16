@@ -466,21 +466,23 @@ export function leakyCrossoverEnd(
   facts: LeakyEndFacts,
   different: string
 ): { title: string; lines: string[] } {
-  const real = "The real $1 Yacht sank in minutes.";
+  const real = "The real $1 Yacht started to sink right away.";
   if (track.outcome === "floated")
     return {
       title: `The ${name} stayed afloat!`,
       lines: [
         ship.leaksPlugged
           ? "With every leak plugged, not one drop got in, and she went off across the lake."
-          : "The leaks filled the rooms they were in, and no more. She floated on in the middle of the lake.",
+          : facts.holes === 0
+            ? "No leaks, no glug. She sat in the middle of the lake, nice and dry."
+            : "Only some of her rooms leaked. The dry ones held her up, in the middle of the lake.",
         `${real} ${different}`,
       ],
     };
   return {
     title: `Glug! The ${name} sank`,
     lines: [
-      `She lasted ${facts.lasted}, then went down to the bottom of the lake, ${facts.depth} down. The lake grew deep enough to hold her.`,
+      `Even a great big ship sinks if she leaks enough! She lasted ${facts.lasted}, and now she sits on the bottom of the lake, ${facts.depth} down.`,
       different,
     ],
   };

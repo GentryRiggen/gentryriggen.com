@@ -5,7 +5,13 @@ import { ramTargetAt } from "../ram/openings";
 import type { RammerSpec } from "../ram/types";
 import { KNOT_MS } from "../sim/constants";
 import { LEX_EXPLOSION } from "./lexington";
-import { lakeDepthFor, leakScaleFor, scaledLeak } from "./quarry";
+import {
+  lakeDepthFor,
+  leakScaleFor,
+  leaksEverywhere,
+  scaledLeak,
+  strippedRooms,
+} from "./quarry";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
 import {
@@ -76,9 +82,19 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
   // with the guest's skin (both stated rules: `quarry.ts`).
   const isLeaky = story.cause === "leaky";
   const leakScale = isLeaky ? leakScaleFor(host, story) : 1;
+  const gash = story.gash
+    ? {
+        ...scaledLeak(story.gash, leakScale),
+        zLow: map.z(story.gash.zLow),
+        zHigh: map.z(story.gash.zHigh),
+      }
+    : undefined;
 
   const spec: ShipSpec = {
     ...withBoxes,
+    compartments: isLeaky
+      ? strippedRooms(withBoxes.compartments)
+      : withBoxes.compartments,
     story: storyIdOf(story),
     // The story's sea, place and time.
     seaDepthM: isLeaky ? lakeDepthFor(host, story) : story.seaDepthM,
@@ -95,9 +111,14 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // Her people (the Queen Mary's soldiers) are her load, not her
     // story's: hers in every story, nobody else's in hers.
     troops: host.troops,
-    realNight: isLeaky
-      ? realNight.map((o) => scaledLeak(o, leakScale))
-      : realNight,
+    realNight:
+      isLeaky && gash
+        ? leaksEverywhere(
+            withBoxes,
+            realNight.map((o) => scaledLeak(o, leakScale)),
+            gash
+          )
+        : realNight,
     scripted: scriptedFor(host, story),
     preRollS: story.preRollS,
     timelineTail: story.timelineTail,
@@ -129,7 +150,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
       host.boxWaterAtSide || story.boxWaterAtSide ? true : undefined,
     // Air caught in her (physics, stated leaks by kind): her own rules,
     // else the story's (the wave's: a hull turned over floats on it).
-    trappedAir: host.trappedAir ?? story.trappedAir,
+    trappedAir: isLeaky ? undefined : (host.trappedAir ?? story.trappedAir),
     shoalOpenings: story.shoalOpenings
       ? story.shoalOpenings.map((o) => shoalMap.get(o)!)
       : undefined,
@@ -202,13 +223,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     calmTow: story.calmTow,
     headway: story.headway ? headwayFor(story.headway, map) : undefined,
     heel: story.heel ? heelFor(host, story, map) : undefined,
-    gash: story.gash
-      ? {
-          ...scaledLeak(story.gash, leakScale),
-          zLow: map.z(story.gash.zLow),
-          zHigh: map.z(story.gash.zHigh),
-        }
-      : undefined,
+    gash,
     blackout: story.blackout
       ? {
           ...story.blackout,

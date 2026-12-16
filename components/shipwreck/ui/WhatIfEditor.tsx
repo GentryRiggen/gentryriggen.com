@@ -463,7 +463,9 @@ function wordsOf(spec: ShipSpec) {
         diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a room to make it leak, or tap it again to keep it dry.`,
         note: "Stern ← · → Bow. Red: leaks. White lines: the walls between her rooms.",
         real: "Like the real morning",
-        realAria: "Like the real morning: leaking at the back",
+        realAria: yachtLeakSpots(spec)
+          ? "Like the real morning: leaking at the back"
+          : "Leaking all over, as a worn-out ship does",
         clear: "Clear: no leaks",
         icon: "leaky" as const,
         go: "Go: start the morning with these leaks",

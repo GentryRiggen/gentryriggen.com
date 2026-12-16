@@ -7,7 +7,7 @@ import {
 } from "../../sim/run";
 import { bowOf } from "../../ram/bow";
 import { hosesFor } from "../crossover";
-import { lakeDepthFor } from "../quarry";
+import { lakeDepthFor, strippedRooms } from "../quarry";
 import { hullOpenings, isDeckOpening, storyIdOf } from "../types";
 import { endWords, historyNote } from "../../story";
 import type { SimTrack } from "../../sim/track";
@@ -37,9 +37,11 @@ describe("any ship in any wreck (crossover specs)", () => {
     expect(spec.name).toBe(host.name);
     // Her spaces as built (the Lexington's bulkheads to her hangar deck:
     // her own story's second-deck tops were her own wreck's).
-    expect(spec.compartments).toBe(
-      host.compartmentsIntact ?? host.compartments
-    );
+    const asBuilt = host.compartmentsIntact ?? host.compartments;
+    if (wreck === "winterhaven")
+      // Stripped bare in the $1 Yacht's lake (`quarry.ts`), else the same.
+      expect(spec.compartments).toEqual(strippedRooms(asBuilt));
+    else expect(spec.compartments).toBe(asBuilt);
     expect(spec.stations).toBe(host.stations);
     expect(spec.displacementT).toBe(host.displacementT);
     expect(spec.liveries).toBe(host.liveries);

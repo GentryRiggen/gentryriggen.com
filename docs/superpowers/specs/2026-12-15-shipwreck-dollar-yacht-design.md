@@ -102,7 +102,8 @@ horizon, swell, or seagulls' sea sounds. Cameras sized for a 17 m boat: she
 fills the frame as other ships do.
 
 R9. **Crossovers.** Another ship in this story leaks in the quarry: the lake
-grows (and deepens) to fit the guest, a look and a stated rule. The yacht in
+grows (and deepens) to fit the guest, a look and a stated rule. Every guest
+sinks there (1.67.1, asked for): she leaks in every room (sim README). The yacht in
 other stories: existing rules, whatever happens to a 17 m boat. Ram: existing
 rules, but her hull is thin fibreglass, not steel, so it opens at a far
 smaller blow (`ramHull`, ours; changed after Task 1, when even the Titanic

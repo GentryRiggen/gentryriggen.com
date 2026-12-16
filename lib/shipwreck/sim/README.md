@@ -4790,14 +4790,17 @@ the Felicity Ace's (nothing there floods her), the Queen Mary's wave, which
 she rides, and the Vasa's gusts (she has no sails). She goes in 27 s in the
 Poseidon's wave, keel up, and lasts hours of story in the Normandie's.
 
-**Another ship in her quarry.** The leaks are all aft, so a ship whose
-bulkheads keep them in her after rooms floats: the Titanic and her sisters,
-the Concordia, the Poseidon (15° over), the Triumph (16°), the giants, the
-Normandie, the two Queens (the Mary 27° by the stern) and the Lexington. The
-American Heritage turns over and floats keel up. Gone: the Vasa in 2:56, the
-Arizona, the Fitzgerald and the Endurance within 5 minutes, the Carpathia,
-the Stockholm, the Lusitania, the Storstad, the Empress, the Andrea Doria,
-and the Felicity Ace in 32 minutes.
+**Another ship in her quarry.** Every guest sinks (1.67.1; before, 15 of the
+26 floated on the yacht's leaks alone, all aft of their bulkheads). Four
+rules, all ours, in `ships/quarry.ts` and `ships/crossover.ts`: the yacht's
+leaks grow with the guest's skin; every other room has a leak of half that,
+by its share of her length, and so has the space over each tween deck, both
+sides; 2% of her upperworks' side is old windows; and she is stripped bare
+(permeability 0.97 at least) with no trapped air. Without the last the light
+Normandie and Queen Elizabeth fill to the brim and hover. Most go stern
+first. The Endurance is gone in 1:50, the Titanic in about 9 minutes (she
+breaks in two), the Queen Mary in 15, the Queen Elizabeth in 16, the Wonder
+last in 18. Plugged, they all float dry.
 
 **"Just like"** (`storyReplay.ts`). A liner's middle goes up and down tens of
 metres with her ends at the surface; a 17 m boat tied to it would hang in
