@@ -7,10 +7,11 @@ import { RAM_SPEED_FRACTION, isRamSpec, ramSeaOf } from "./ram/ramSpec";
 import { walkMapFor } from "./walk/registry";
 import { waterOverGlassM } from "./walk/upsideDown";
 import { WALK_IN_WATER_DEPTH_M } from "./walk/types";
-import { getShip, isSailingShip } from "./ships";
+import { getShip, hasNoSteam, isSailingShip } from "./ships";
 import {
   GIANT_NOTE,
   doubleHullNote,
+  fullNameOf,
   isGiant,
   MADE_UP,
   SAILING_TODAY,
@@ -35,6 +36,22 @@ import {
   type CarFireMomentKind,
 } from "./felicity/moments";
 import { FELICITY_TIMES } from "./ships/felicity";
+import {
+  LEAKY_HISTORY,
+  isLeakyMoment,
+  leakyCaption,
+  leakyCrossoverEnd,
+  leakyEnd,
+  leakyMoments,
+  leakyRunIn,
+  leakWhere,
+  yachtBonked,
+  yachtBonks,
+  yachtRammedEnd,
+  yachtRamsEnd,
+  type LeakyEndFacts,
+  type LeakyMomentKind,
+} from "./leaky/words";
 import { VASA_MAST_TRUCK_Z } from "./ships/vasa";
 import { LEXINGTON_TIMES, LEX_EXPLOSION } from "./ships/lexington";
 import {
@@ -113,6 +130,7 @@ type StoryShip = Pick<ShipSpec, "cause"> &
       | "clockLapse"
       | "fireNeverStarts"
       | "iceLetsGo"
+      | "leaksPlugged"
       | "heel"
     >
   >;
@@ -399,6 +417,16 @@ export function storyOf(
           period: "days",
           realLabel: "The real days",
         };
+  // Leaky (the $1 Yacht's morning, her R2): nothing hit her. She went in
+  // the water, and the water went in her.
+  if (ship.cause === "leaky")
+    return {
+      cause: ship.leaksPlugged ? "the launch" : "the first drip",
+      justHit: ship.leaksPlugged ? "Afloat!" : "Drip, drip, drip",
+      justBefore: "Going into the lake",
+      period: "morning",
+      realLabel: "The real morning",
+    };
   // The wind (the Vasa's afternoon, R6): the first gust on her sails.
   if (ship.cause === "gust")
     return {
@@ -468,7 +496,14 @@ export function runInCaption(
     Partial<
       Pick<
         ShipSpec,
-        "torpedo" | "preRollS" | "name" | "rammer" | "id" | "story" | "headway"
+        | "torpedo"
+        | "preRollS"
+        | "name"
+        | "rammer"
+        | "id"
+        | "story"
+        | "headway"
+        | "leaksPlugged"
       >
     >,
   hits = 1,
@@ -494,6 +529,8 @@ export function runInCaption(
   // A rocks ship sails in close to the island, all lit up, before the rock.
   if (ship.cause === "rocks")
     return "She sails close to the island, all lit up.";
+  // Leaky (the $1 Yacht's morning): the crane lowers her into the lake.
+  if (ship.cause === "leaky") return leakyRunIn(ship, t);
   // The wind (the Vasa's afternoon, R6): out across the harbour under
   // sail, crowds on the shore.
   if (ship.cause === "gust") return gustRunIn(ship, t);
@@ -657,18 +694,32 @@ function lexingtonNote(ship: Pick<ShipSpec, "id">): string | null {
     : null;
 }
 
-/**
- * "sails" for a ship with no engines (the Vasa: no funnels), else
- * "steams": how a ship goes, in a sentence about her.
- */
-function goesWord(ship: Partial<Pick<ShipSpec, "id" | "funnels">>): string {
+/** A ship, as far as how she goes: her funnels, or her id to find them. */
+type GoingShip = Partial<Pick<ShipSpec, "id" | "funnels" | "motorBoat">>;
+
+/** Has she no boilers (no funnels)? */
+function noSteam(ship: GoingShip): boolean {
   const funnels = ship.funnels ?? (ship.id ? getShip(ship.id).funnels : null);
-  return funnels && isSailingShip({ funnels }) ? "sailed" : "steamed";
+  return funnels !== null && hasNoSteam({ funnels });
 }
 
-/** "sails" or "steams" (present tense of `goesWord`). */
-function goesNow(ship: Partial<Pick<ShipSpec, "id" | "funnels">>): string {
-  return goesWord(ship) === "sailed" ? "sails" : "steams";
+/**
+ * How a ship goes, in a sentence about her: "sailed" for one with no
+ * engines (the Vasa: no funnels), "motored" for a motor boat (the $1
+ * Yacht), else "steamed".
+ */
+function goesWord(ship: GoingShip): "sailed" | "motored" | "steamed" {
+  if (!noSteam(ship)) return "steamed";
+  const motorBoat =
+    ship.motorBoat ?? (ship.id ? getShip(ship.id).motorBoat : undefined);
+  return isSailingShip({ funnels: [], motorBoat }) ? "sailed" : "motored";
+}
+
+/** "sails", "motors" or "steams" (present tense of `goesWord`). */
+function goesNow(ship: GoingShip): string {
+  return { sailed: "sails", motored: "motors", steamed: "steams" }[
+    goesWord(ship)
+  ];
 }
 
 /**
@@ -934,7 +985,9 @@ export function sinceText(
           ? "since the fire started"
           : passesBy(ship)
             ? "since they passed"
-            : `after ${story.cause}`;
+            : ship.cause === "leaky"
+              ? "in the water"
+              : `after ${story.cause}`;
   return `${hm(total)} ${since}`;
 }
 
@@ -993,10 +1046,11 @@ export function captionText(
   ship: ShipSpec = titanic,
   ctx: CaptionContext = {}
 ): string | null {
-  // A sailing ship (the Vasa in another ship's story) has no steam to let
-  // off and no funnels to fall (the Carpathia's convoy still steams away).
+  // A ship with no steam (the Vasa or the $1 Yacht in another ship's
+  // story) has none to let off and no funnels to fall (the Carpathia's
+  // convoy still steams away).
   if (
-    goesWord(ship) === "sailed" &&
+    noSteam(ship) &&
     (event.kind === "steam-start" ||
       event.kind === "funnel-falls" ||
       (event.kind === "steam-stop" && storyIdFor(ship) !== "carpathia"))
@@ -1016,6 +1070,14 @@ export function captionText(
   if (ship.cause === "bomb") return bombCaption(event, ship, ctx);
   if (ship.cause === "airstrike") return airstrikeCaption(event, ship, ctx);
   if (ship.cause === "carfire") return carFireCaption(event, ship);
+  if (ship.cause === "leaky")
+    return leakyCaption(
+      event.kind,
+      event.index,
+      ship,
+      depthWords(ship.seaDepthM),
+      { ...ctx, dry: ctx.openings?.length === 0 }
+    );
   // The Storstad crash (the Empress's night, or a ship in it): its own
   // words and moments, whoever strikes whom.
   // The river crash (the American Heritage's afternoon, or a ship in
@@ -1963,6 +2025,13 @@ function ramBumpCaption(ship: ShipSpec, ctx: CaptionContext): string {
   const r = getShip(ship.rammer!.kind as ShipId);
   const bump = `Bump! ${TheShip(r)}'s bow hits her.`;
   const holes = ctx.openings ?? ship.realNight;
+  // The $1 Yacht, so light and so thin (`ramHull`, `smallCraft`).
+  if (ship.ramHull)
+    return yachtBonked(
+      TheShip(r),
+      holes.length === 0 ? null : wetRooms(ship, holes)
+    );
+  if (r.smallCraft && holes.length === 0) return yachtBonks(TheShip(ship));
   if (holes.length === 0) return `${bump} It only dents her side.`;
   const wet = wetRooms(ship, holes);
   if (wet === 0)
@@ -2184,7 +2253,8 @@ export type WaveMomentKind =
   | DoriaMomentKind
   | GustMomentKind
   | StrikeMomentKind
-  | CarFireMomentKind;
+  | CarFireMomentKind
+  | LeakyMomentKind;
 
 /** A moment: an event's shape, found from the frames. */
 export interface WaveMoment {
@@ -2219,7 +2289,8 @@ export function isMoment(kind: CaptionEvent["kind"]): kind is WaveMomentKind {
     (DORIA_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (GUST_MOMENT_KINDS as readonly string[]).includes(kind) ||
     (STRIKE_MOMENT_KINDS as readonly string[]).includes(kind) ||
-    isCarFireMoment(kind)
+    isCarFireMoment(kind) ||
+    isLeakyMoment(kind)
   );
 }
 
@@ -2452,6 +2523,8 @@ export function captionEventsBetween(
   for (const m of strikeMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   for (const m of carFireMoments(track, ship))
+    if (m.t > from && m.t <= to) evs.push(m);
+  for (const m of leakyMoments(track, ship))
     if (m.t > from && m.t <= to) evs.push(m);
   return evs.sort((a, b) => a.t - b.t);
 }
@@ -3100,7 +3173,7 @@ function crushedCaption(
     Partial<Pick<ShipSpec, "iceLetsGo" | "story">>
 ): string | null {
   const She = TheShip(ship);
-  if (ship.iceLetsGo) return leadCaption(e, She, goesWord(ship) === "sailed");
+  if (ship.iceLetsGo) return leadCaption(e, She, goesWord(ship));
   // Her own boats by name; a ship in her story lowers her own.
   const own = ship.id === "endurance";
   const boat =
@@ -3251,21 +3324,25 @@ function gustCaption(
 function leadCaption(
   e: Pick<CaptionEvent, "kind">,
   She: string,
-  sailed = false
+  goes: ReturnType<typeof goesWord> = "steamed"
 ): string | null {
   switch (e.kind) {
     case "collision":
       return `${She} is frozen fast in the pack ice of the Weddell Sea, near Antarctica. What if the ice let her go?`;
     case "lead-steam":
-      return sailed
+      return goes === "sailed"
         ? "The crew get her sails ready, just in case the ice opens."
-        : "The crew light the fires and get up steam, just in case the ice opens.";
+        : goes === "motored"
+          ? "The crew warm up her motors, just in case the ice opens."
+          : "The crew light the fires and get up steam, just in case the ice opens.";
     case "lead-opens":
       return "Crack! A long lane of open water opens right in front of her.";
     case "lead-sails":
-      return sailed
+      return goes === "sailed"
         ? "Sails up! She pushes out along the lane, past the floes."
-        : "Full steam ahead! She pushes out along the lane, past the floes.";
+        : goes === "motored"
+          ? "Full speed ahead! She pushes out along the lane, past the floes."
+          : "Full steam ahead! She pushes out along the lane, past the floes.";
     case "lead-open-water":
       return "Faster and faster! The lane leads all the way out to the open sea.";
     case "sheltered":
@@ -4776,7 +4853,8 @@ export function endWords(
       ship.cause !== "fire" &&
       ship.cause !== "adrift" &&
       ship.cause !== "carfire" &&
-      ship.cause !== "crushed"
+      ship.cause !== "crushed" &&
+      ship.cause !== "leaky"
         ? {
             ...crossed,
             lines: [
@@ -4805,6 +4883,14 @@ export function endWords(
       : fireEnd(track, ship, ctx, outcome);
   if (ship.cause === "adrift") return adriftEnd(track, ship, outcome);
   if (ship.cause === "carfire") return carFireEnd(track, ship, outcome);
+  if (ship.cause === "leaky")
+    return {
+      outcome,
+      ...leakyEnd(track, ship, {
+        ...leakyFacts(track, ship, holes),
+        where: leakWhere(ctx.openings ?? []),
+      }),
+    };
   if (ship.cause === "crushed") return crushedEnd(track, ship, outcome);
   if (ship.cause === "gust") return gustEnd(track, ship, ctx, outcome);
   if (ship.cause === "bomb") return bombEnd(track, ship, outcome);
@@ -5000,6 +5086,21 @@ function carFireEnd(
       `3,965 toasted cars, worth about $400 million, are now parked ${depthWords(ship.seaDepthM)} down. No parking ticket has ever been given there.`,
       CAR_FIRE_WHY,
     ],
+  };
+}
+
+/** What a leaky story's end cards say of the run (`leaky/words.ts`). */
+function leakyFacts(
+  track: SimTrack,
+  ship: ShipSpec,
+  holes: number
+): LeakyEndFacts {
+  const sank = track.events.find((e) => e.kind === "stern-under");
+  const at = sank?.realT ?? track.sankAtT ?? track.endT;
+  return {
+    lasted: durationWords(storyClockS(ship, at)),
+    depth: depthWords(ship.seaDepthM),
+    holes,
   };
 }
 
@@ -5632,7 +5733,9 @@ function crossoverEnd(
                         ? "the gusts"
                         : ship.cause === "airstrike"
                           ? "the planes"
-                          : "the iceberg";
+                          : ship.cause === "leaky"
+                            ? "the leaks"
+                            : "the iceberg";
   // She is the story's own rammer, struck instead (the Storstad in the
   // Empress's night, spec R9): in real life she struck, and floated.
   const swapped = real.rammer?.kind === ship.id;
@@ -5723,6 +5826,18 @@ function crossoverEnd(
           ],
         };
   }
+  // Leaky (the $1 Yacht's quarry, her R9): the lake grew for her.
+  if (ship.cause === "leaky")
+    return {
+      outcome,
+      ...leakyCrossoverEnd(
+        track,
+        ship,
+        name,
+        leakyFacts(track, ship, holes),
+        different
+      ),
+    };
   // The ice (the Endurance's month in the pack): weeks, not minutes.
   if (ship.cause === "crushed")
     return crushedCrossoverEnd(track, ship, name, realName, different, outcome);
@@ -5903,7 +6018,7 @@ function crossoverEnd(
     : storyClockText(ship, at);
   return {
     outcome,
-    title: `${name} sank at ${when}`,
+    title: `${END_NAME[ship.id] ?? fullNameOf(ship)} sank at ${when}`,
     lines: [
       `She ${broke} ${ship.cause === "carfire" ? dayCountWords(fromHit) : durationWords(fromHit)} after ${after}. She lies ${depthWords(ship.seaDepthM)} down.`,
       vsReal,
@@ -6076,6 +6191,16 @@ export function ramEndWords(
           : tFilling
             ? `${T} was still filling with water`
             : "Both ships stayed afloat!";
+  // The $1 Yacht in it: the same facts in her own words.
+  const yacht = ramYachtEnd(target, ship, rammerSpec, tFate, rFate);
+  if (yacht) {
+    const extra = [
+      "It was an accident, and nobody was hurt.",
+      madeUpNote(rammerSpec, ship),
+      sailingTodayNote(ship, rammerSpec),
+    ].filter((l): l is string => !!l);
+    return { outcome, title: yacht.title, lines: [...yacht.lines, ...extra] };
+  }
   const sea = `${ramSeaName(ship)} is only ${depthWords(ship.seaDepthM)} deep, so part of her is still above the water.`;
   const lines: string[] = [];
   // The struck ship.
@@ -6133,6 +6258,32 @@ export function ramEndWords(
   const today = sailingTodayNote(ship, rammerSpec);
   if (today) lines.push(today);
   return { outcome, title, lines };
+}
+
+/** The $1 Yacht's ram run in her own words (struck and sunk or afloat, or
+ *  bouncing off), or null for any other run or fate. */
+function ramYachtEnd(
+  target: SimTrack,
+  ship: ShipSpec,
+  rammerSpec: ShipSpec,
+  tFate: RamFate,
+  rFate: RamFate
+): { title: string; lines: string[] } | null {
+  if (rFate !== "afloat") return null;
+  if (ship.ramHull) {
+    if (tFate !== "sank" && tFate !== "afloat") return null;
+    return yachtRammedEnd(
+      TheShip(rammerSpec),
+      tFate === "sank" ? durationWords(target.sankAtT ?? target.endT) : null,
+      depthWords(ship.seaDepthM),
+      ship.realNight.length > 0
+    );
+  }
+  return rammerSpec.smallCraft &&
+    tFate === "afloat" &&
+    ship.realNight.length === 0
+    ? yachtRamsEnd(TheShip(ship))
+    : null;
 }
 
 /** Where a ram run's sea is, as the end card names it: "The sea off
@@ -6197,6 +6348,7 @@ export function historyNote(
     return "What really happened: on Sunday 10 August 1628 the brand-new warship Vasa set sail from Stockholm on her very first voyage. She sank after only about 1,300 m, 120 m from the island of Beckholmen.";
   if (ship.id === "endurance")
     return "What really happened: she sank on 21 November 1915, and everyone survived. In 2022 the Endurance22 explorers found her 3,008\u00a0m down, upright, her name still gold. She is a protected monument.";
+  if (ship.id === "winterhaven") return LEAKY_HISTORY;
   if (ship.id === "felicity")
     return "What really happened: the fire began on 16 February 2022, and the crew were flown to the island of Faial. Tugs sprayed the ship and took her in tow, but on 1 March she leaned over in rough seas and sank. Nobody has ever visited her wreck.";
   if (ship.id === "triumph")

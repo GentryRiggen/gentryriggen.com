@@ -21,8 +21,9 @@ import { cargoLayer } from "@/lib/shipwreck/xray";
  * side's bunkers shows.
  */
 
-/** viewBox units per metre. */
-const S = 2;
+/** viewBox units per metre, and a small boat's (`spec.smallCraft`). */
+const SCALE = 2;
+const SMALL_CRAFT_SCALE = 20;
 const PAD = 4;
 const TOP_Z = 56;
 /** Room between the profile and the plan, and for the side labels. */
@@ -105,20 +106,26 @@ export default function HullDiagram({
   title,
 }: HullDiagramProps) {
   const uid = useId().replace(/:/g, "");
+  const S = spec.smallCraft ? SMALL_CRAFT_SCALE : SCALE;
+  /** The marks' sizes are a liner's metres: on a small boat, as big drawn. */
+  const mark = SCALE / S;
   const x0 = spec.stations[0].x;
   const x1 = spec.stations[spec.stations.length - 1].x;
   const W = (x1 - x0) * S + PAD * 2;
   // A low laker gets a profile only as tall as her funnel (a liner's is
   // the 1.0 height).
   // A ship with her own torpedoes (the Carpathia, one funnel) likewise:
-  // the editor then keeps Go on screen.
+  // the editor then keeps Go on screen. And a small boat, to her flybridge.
   const topZ =
-    spec.cause === "storm" || spec.cause === "wave" || spec.torpedo
+    spec.cause === "storm" ||
+    spec.cause === "wave" ||
+    spec.torpedo ||
+    spec.smallCraft
       ? Math.ceil(
           Math.max(
             ...spec.funnels.map((f) => f.topZ),
             ...spec.superstructure.map((b) => b.topZ)
-          ) + 2
+          ) + (spec.smallCraft ? 0.5 : 2)
         )
       : TOP_Z;
   const profileH = topZ * S + PAD * 2;
@@ -253,17 +260,28 @@ export default function HullDiagram({
         }
       >
         {/* Superstructure and funnels. */}
-        {spec.superstructure.map((b, i) => (
-          <rect
-            key={`s${i}`}
-            x={X(b.fromX)}
-            y={Z(b.topZ)}
-            width={(b.toX - b.fromX) * S}
-            height={(b.topZ - spec.sheerZ((b.fromX + b.toX) / 2)) * S + 1}
-            fill="#e7e2d4"
-            opacity={0.75}
-          />
-        ))}
+        {spec.superstructure.map((b, i) =>
+          b.outline ? (
+            <polygon
+              key={`s${i}`}
+              points={b.outline
+                .map(([x, z]) => `${X(x).toFixed(1)},${Z(z).toFixed(1)}`)
+                .join(" ")}
+              fill="#e7e2d4"
+              opacity={0.75}
+            />
+          ) : (
+            <rect
+              key={`s${i}`}
+              x={X(b.fromX)}
+              y={Z(b.topZ)}
+              width={(b.toX - b.fromX) * S}
+              height={(b.topZ - spec.sheerZ((b.fromX + b.toX) / 2)) * S + 1}
+              fill="#e7e2d4"
+              opacity={0.75}
+            />
+          )
+        )}
         {/* Water in her named boxes (the Poseidon's tiers and ballroom). */}
         {boxWater &&
           spec.superstructure.map((b, i) => {
@@ -466,11 +484,12 @@ export default function HullDiagram({
         {/* Holes: red jagged marks. */}
         {openings.map((o, i) => {
           const zMid = (o.zLow + o.zHigh) / 2;
-          const len = Math.max(4, Math.min(14, Math.sqrt(o.areaM2) * 20));
+          const len =
+            mark * Math.max(4, Math.min(14, Math.sqrt(o.areaM2) * 20));
           const pts: string[] = [];
           for (let k = 0; k <= 6; k += 1) {
             const x = o.x - len / 2 + (len * k) / 6;
-            const z = zMid + (k % 2 === 0 ? 1.2 : -1.2);
+            const z = zMid + mark * (k % 2 === 0 ? 1.2 : -1.2);
             pts.push(`${X(x).toFixed(1)},${Z(z).toFixed(1)}`);
           }
           return (
@@ -560,7 +579,8 @@ export default function HullDiagram({
               ))}
             </g>
             {openings.map((o, i) => {
-              const len = Math.max(4, Math.min(14, Math.sqrt(o.areaM2) * 20));
+              const len =
+                mark * Math.max(4, Math.min(14, Math.sqrt(o.areaM2) * 20));
               const edge =
                 o.side === "starboard" ? PY(-halfB) + 1.5 : PY(halfB) - 1.5;
               const pts: string[] = [];

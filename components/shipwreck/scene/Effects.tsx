@@ -176,6 +176,7 @@ export default function Effects({
   // The storm (the Fitzgerald): snow, spray and torn smoke in the blended
   // buffer; none of the liners' boats, rockets, smoke or waterline foam.
   const storm = settings.storm === true;
+  const small = spec.smallCraft !== undefined;
   const pts = useMemo(() => {
     const g = new BufferGeometry();
     const pos = new BufferAttribute(new Float32Array(POOL * 3), 3);
@@ -1034,7 +1035,8 @@ export default function Effects({
     }
 
     // --- White water where each part goes under, and the boil after.
-    for (const e of events) {
+    // (Sized for a liner: a small boat has her own, `LittleLeaks`.)
+    for (const e of small ? [] : events) {
       if (e.kind !== "bow-under" && e.kind !== "stern-under") continue;
       const age = t - e.t;
       if (age < 0 || age > 40) continue;
@@ -1076,7 +1078,7 @@ export default function Effects({
     const power = frame.power;
     // (Not in X-ray, where it would show through the ghost hull.)
     // (Nor in the storm: its sea is not at z = 0, and spray marks it.)
-    for (const body of s.xray || storm ? [] : frame.bodies) {
+    for (const body of s.xray || storm || small ? [] : frame.bodies) {
       const lo =
         body.part === "bow" && track.breakX !== null ? track.breakX : -136;
       const hi =

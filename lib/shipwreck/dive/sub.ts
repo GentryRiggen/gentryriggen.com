@@ -88,10 +88,27 @@ export interface SubInput {
   lookDy: number;
 }
 
+/** A box standing on the floor (earth, turned about z): a sunken bus. */
+export interface SubSolid {
+  /** Its middle. */
+  x: number;
+  y: number;
+  /** Its foot and its top. */
+  z0: number;
+  z1: number;
+  halfLong: number;
+  halfWide: number;
+  /** The way it points. */
+  cos: number;
+  sin: number;
+}
+
 /** What the sub keeps out of: her parts and the floor (earth z). */
 export interface SubWorld {
   pieces: readonly HullPiece[];
   floorAt(x: number, y: number): number;
+  /** The place's own big things (sights.ts). Missing: none. */
+  solids?: readonly SubSolid[];
 }
 
 /** A sub at rest at `p`, looking along yaw and pitch. */
@@ -824,6 +841,36 @@ function resolveVisit(sp: V3, piece: HullPiece): boolean {
   return true;
 }
 
+/** Keeps the move its radius off a box on the floor, sliding along it. */
+function keepOffSolid(b: SubSolid) {
+  const p = mv.p;
+  const dx = p[0] - b.x;
+  const dy = p[1] - b.y;
+  // In the box's own axes, from the nearest point of it.
+  const along = dx * b.cos + dy * b.sin;
+  const across = dy * b.cos - dx * b.sin;
+  const ga = along - clamp(along, -b.halfLong, b.halfLong);
+  const gc = across - clamp(across, -b.halfWide, b.halfWide);
+  const gz = p[2] - clamp(p[2], b.z0, b.z1);
+  const d = Math.hypot(ga, gc, gz);
+  if (d >= SUB_RADIUS_M) return;
+  // In it (only ever placed there): up and out.
+  const nx = d > 1e-6 ? (ga * b.cos - gc * b.sin) / d : 0;
+  const ny = d > 1e-6 ? (ga * b.sin + gc * b.cos) / d : 0;
+  const nz = d > 1e-6 ? gz / d : 1;
+  const out = d > 1e-6 ? SUB_RADIUS_M - d : b.z1 + SUB_RADIUS_M - p[2];
+  p[0] += nx * out;
+  p[1] += ny * out;
+  p[2] += nz * out;
+  const vn = mv.vx * nx + mv.vy * ny + mv.vz * nz;
+  if (vn < 0) {
+    mv.hit = Math.max(mv.hit, -vn);
+    mv.vx -= vn * nx;
+    mv.vy -= vn * ny;
+    mv.vz -= vn * nz;
+  }
+}
+
 /**
  * Tries moving to (x, y, z) with that velocity: kept in the water and
  * pushed out of her. False when blocked: no room under the sea there (the
@@ -849,6 +896,9 @@ function tryMove(
   mv.vy = vy;
   mv.vz = vz;
   mv.noWay = false;
+  if (world.solids)
+    for (let i = 0; i < world.solids.length; i += 1)
+      keepOffSolid(world.solids[i]);
   keepInWater(world);
   for (let pass = 0; pass < PASSES; pass += 1) {
     mv.moved = false;

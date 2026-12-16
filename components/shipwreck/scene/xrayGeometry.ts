@@ -1411,6 +1411,8 @@ const BUILDERS: Record<ShipId, Partial<Record<PlaceId, () => Part[]>>> = {
   lexington: {},
   // Walking her car decks is a follow-up (her spec's non-goals).
   felicity: {},
+  // The $1 Yacht: her places are stood at on her deck, with no blockouts.
+  winterhaven: {},
 };
 
 // --- The Poseidon's rooms (ours: a made-up ship).

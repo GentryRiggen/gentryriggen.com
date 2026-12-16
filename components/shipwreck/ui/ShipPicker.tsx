@@ -5,6 +5,7 @@ import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { shipsByGroup, type ShipGroupId } from "@/lib/shipwreck/shipGroups";
 import { getShip } from "@/lib/shipwreck/ships";
 import {
+  fullNameOf,
   MADE_UP,
   SAILING_TODAY,
   shortNameOf,
@@ -37,8 +38,8 @@ export function shipLabel(id: ShipId): string {
   const s = getShip(id);
   const length = Math.round(s.loa);
   return MADE_UP.has(id)
-    ? `Ship: ${s.name}, a made-up ship from a film, ${length} metres long`
-    : `Ship: ${s.name}, ${s.year}, ${length} metres long${SAILING_TODAY.has(id) ? ", sailing today" : ""}`;
+    ? `Ship: ${fullNameOf(s)}, a made-up ship from a film, ${length} metres long`
+    : `Ship: ${fullNameOf(s)}, ${s.year}, ${length} metres long${SAILING_TODAY.has(id) ? ", sailing today" : ""}`;
 }
 
 /** The groups and their ships: the data never changes while the game runs. */
@@ -179,7 +180,7 @@ export default function ShipPicker({
       <nav
         aria-label="Jump to a group of ships"
         data-testid="shipwreck-groups"
-        className={`grid shrink-0 grid-cols-6 gap-1 pb-2 pt-2.5 sm:gap-1.5 sm:pb-1.5 sm:pt-1.5 short:gap-0.5 short:pt-1 max-md:short:grid-cols-3 ${SAFE_SIDES} lg:pl-2 short:pl-2`}
+        className={`grid shrink-0 grid-cols-7 gap-1 pb-2 pt-2.5 sm:gap-1.5 sm:pb-1.5 sm:pt-1.5 short:gap-0.5 short:pt-1 max-md:short:grid-cols-4 ${SAFE_SIDES} lg:pl-2 short:pl-2`}
       >
         {GROUPS.map(({ group }) => (
           <button

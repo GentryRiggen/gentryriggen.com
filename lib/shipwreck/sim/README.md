@@ -3444,6 +3444,50 @@ in shown seconds):
 | 4,060   | Day 14, 09:00 | ×1               |
 | 4,660   | Day 14, 09:10 | ×1 (runs on)     |
 
+## The $1 Yacht's data and sources
+
+The motor yacht Winter Haven, sold for one dollar, craned into a flooded
+quarry in North Carolina in 2023 and sinking at once (spec
+`docs/superpowers/specs/2026-12-15-shipwreck-dollar-yacht-design.md`,
+rulings R1–R14; every number is in the header of `ships/winterhaven.ts`).
+Sources: the video's summary and captions [FT]; TIME [TIME]; a dive on her
+[SCB]; the lake's scuba map [MAP] and history [HIST]; pictures of her [PH].
+Everybody swam, and everybody was fine.
+
+**Nearly every number here is ours.** No source gives her builder, size,
+weight or plans, where the water got in, or why. What is known: her looks
+[PH], that she went by the stern leaning a little to starboard [PH],
+"within the first few minutes" [TIME], and 35 ft of water [MAP].
+
+| Value     | The $1 Yacht                                                                                                                           |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Size      | 17.0 m overall, 16 m LBP, 4.6 m beam, 0.825 m draught (ours, scaled from the people and the boat beside her)                           |
+| Hull      | ours: a V bottom with a hard chine, a wide square transom, a raked stem, a flat deck 2.5 m over the keel (2.9 m at the bow)            |
+| Condition | 22 t (what that hull displaces in fresh water, 998 kg/m³); 0.1° by the stern                                                           |
+| Stability | KG 1.2 m, GM about 1.7 m (ours); her gear 0.08 m to starboard (ours): 2.6° of list, and the side she leans to as she fills             |
+| Spaces    | three (ours): the stern with her motors, the long cabin, the bow cabin; permeability 0.9, 0.96, 0.96                                   |
+| Bulkheads | not watertight (ours): 0.12 m² of gaps round doors, pipes and wires in each                                                            |
+| Leaks     | four of 0.042 m² low in her stern, 0.25–0.45 m up (ours: NO SOURCE SAYS where; the size is calibrated)                                 |
+| Higher up | a hatch of 0.4 m² into each room at deck height; her big windows, 0.12 m² per metre of row once they are under (old seals; ours)       |
+| Pumps     | none that work (ours)                                                                                                                  |
+| Clock     | t = 0 as she floats off the crane, 10:00 AM on a spring morning (ours: the day is not published); real time throughout, 15 s of run-in |
+| Lake      | 10.7 m [MAP], flat calm                                                                                                                |
+| What if   | plug the leaks; leaks in the back, the middle or the front                                                                             |
+
+**A small boat's numbers** (`ShipSpec.smallCraft`, hers alone, and hers in
+every story). She is 22 t where the next smallest ship is about 350 t, and
+she rolls and bobs in two or three seconds where a liner takes ten or more.
+So her slow step is 0.25 s (1 s for a ship), a room's water level is solved
+to 2 litres (0.2 m³), her stern crushes 0.3 m into the mud, and her keel
+presses 0.1 m into it. Without the field nothing changes, to the last bit.
+
+**The quarry grows for a guest** (`ships/quarry.ts`, two rules, ours). The
+lake is as many times bigger as the guest is longer (`lakeScaleFor`: 169 m
+deep for the Titanic, 230 m for the Icon), never smaller than it is. And a
+tired hull leaks by the square metre, so the leaks grow with the guest's
+skin under water (`leakScaleFor`: 124 times for the Titanic, 21 m² in all),
+at the same shares of her length.
+
 ## Calibration
 
 Everything tuned is a physical quantity; no timing is scripted.
@@ -4703,6 +4747,72 @@ afloat with a small list, the Wonder at 18°. The Stockholm sinks at 8:53
 AM on 1 March, the American Heritage rolls right over and sinks at 9:01,
 the Poseidon at 12:52 PM, and the Icon-class sisters, filling slowly all
 day, at 2:39 PM: the run goes on to 3:52 PM (`endS`) so that it shows.
+
+### The $1 Yacht's calibration
+
+One number is tuned: her leaks' size, 0.042 m² each (0.17 m² in all, a hole
+about 46 cm across), which puts her under in three to four minutes, as her
+spec asks (R3). The video is edited, so her real time is not known beyond
+"within the first few minutes" [TIME]. No rule lists her, trims her or sinks
+her (`winterhaven.test.ts`, the sims lane).
+
+| Shown time | The run                                                                          |
+| ---------- | -------------------------------------------------------------------------------- |
+| 0:00       | afloat, 2.6° to starboard, level                                                 |
+| 1:00       | 4.3° by the stern, 16 t aboard                                                   |
+| 2:00       | 8° by the stern, 3.4° to starboard, 35 t aboard                                  |
+| 2:20       | 14°, her after deck going under, the lake coming in at the hatch and the windows |
+| 2:30       | 25°, 14° to starboard                                                            |
+| 3:01       | her stern on the lake floor, her bow in the air, 49°                             |
+| 3:50       | her bow goes under                                                               |
+| 3:51       | gone (`sank`), her bow lands a moment later                                      |
+| 4:16       | at rest, upright and level, 10.7 m down                                          |
+
+Her What ifs: the middle 4:23, level at first; the front 5:29, bow down; no
+leaks, she sits there until she is tied to the rock ledge at 40 minutes;
+plugged, dry, across the lake at about 5 knots by 2:15.
+
+**How sure.** When she is gone (3:51 as she is):
+
+| Change                                 | Gone at     | Most list before |
+| -------------------------------------- | ----------- | ---------------- |
+| Leaks half / twice the size            | 5:29 / 2:58 | 16° / 15°        |
+| Gear on her centre line / twice as far | 4:02 / 3:31 | 0° / 26°         |
+| KG 0.2 m lower / higher                | 3:51 / 3:49 | 11° / 24°        |
+| Bulkhead gaps half / twice the size    | 4:06 / 3:45 | 15° / 15°        |
+| Slow step 0.1 s / 0.5 s                | 3:51 / 3:51 | 16° / 16°        |
+
+### The $1 Yacht's crossovers
+
+**Her in another wreck** (`winterhavenCrossovers.test.ts`): a hole made in a
+liner swallows her. She sinks in all but four: the Triumph's days adrift and
+the Felicity Ace's (nothing there floods her), the Queen Mary's wave, which
+she rides, and the Vasa's gusts (she has no sails). She goes in 27 s in the
+Poseidon's wave, keel up, and lasts hours of story in the Normandie's.
+
+**Another ship in her quarry.** The leaks are all aft, so a ship whose
+bulkheads keep them in her after rooms floats: the Titanic and her sisters,
+the Concordia, the Poseidon (15° over), the Triumph (16°), the giants, the
+Normandie, the two Queens (the Mary 27° by the stern) and the Lexington. The
+American Heritage turns over and floats keel up. Gone: the Vasa in 2:56, the
+Arizona, the Fitzgerald and the Endurance within 5 minutes, the Carpathia,
+the Stockholm, the Lusitania, the Storstad, the Empress, the Andrea Doria,
+and the Felicity Ace in 32 minutes.
+
+**"Just like"** (`storyReplay.ts`). A liner's middle goes up and down tens of
+metres with her ends at the surface; a 17 m boat tied to it would hang in
+the air over the sea or drop to the floor in one frame. So a small craft
+(`smallCraft`) keeps the story's list, trim and times, stays by the surface
+until the story's ship goes, then falls at no more than 5 m/s or twice the
+story ship's own speed. A guest replaying the yacht's morning uses the rule
+every ship does, with heights stretched to the bigger lake.
+
+**Ram mode.** Any bow can put only a few MJ into 22 t (3.6 MJ at most, the
+Lexington's), far under Minorsky's 32.7 MJ for a ship's steel. Her hull is
+thin fibreglass, so she breaks by her own line (`ramHull`; ram README, "A
+weak hull"): a big ship at full speed holes her under the water and she is
+gone in one to three minutes; a slow or small one cracks her over the water
+or just pushes her along. As the rammer she only ever bonks off.
 
 ## Pass criteria (enforced by `__tests__/`)
 

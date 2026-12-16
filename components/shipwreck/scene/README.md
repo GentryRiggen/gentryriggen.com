@@ -33,7 +33,7 @@ from one **playback store** (`lib/shipwreck/playback.ts`); the DOM UI
 | `hullDamageMarks.ts`     | Pure: `showsHullDamage` (the Icon, Legend, Wonder), `hullDamageOf` (a run's openings as scrapes, holes and dents, laid in pieces on her plating), `shownDamageCount`, `anyOverSea`. (The water at the holes is `damageFx/holeJets.ts`, for every ship.)                                                                                                                                                          |
 | `XRay.tsx`               | Ghost hull, compartment water cut at the sim's level, bulkheads, red openings, place blockouts and the pins.                                                                                                                                                                                                                                                                                                     |
 | `PlacePins.tsx`          | The place pins: DOM buttons over the canvas, shown in X-ray or at a place (XRay moves them each frame and writes the live water depth).                                                                                                                                                                                                                                                                          |
-| `Iceberg.tsx`            | The procedural iceberg, off the starboard bow at the collision, drifting astern.                                                                                                                                                                                                                                                                                                                                 |
+| `Iceberg.tsx`            | The procedural iceberg, off the starboard bow at the collision, drifting astern (`icebergPlace.ts`: by the ship's size; clear of a boat it would swallow).                                                                                                                                                                                                                                                       |
 | `xrayGeometry.ts`        | The water lofts, bulkhead lines, opening quads and the four places' blockouts.                                                                                                                                                                                                                                                                                                                                   |
 | `CameraRig.tsx`          | The free camera (OrbitControls, double-tap fly-to, rides with the ship, bounds) and the presets/cinematic shots.                                                                                                                                                                                                                                                                                                 |
 | `cameraMath.ts`          | Pure camera maths: `shipToThree`, `dampSpring`, `pushOutOfHull`, `clampAboveFloor`, `nearFor`, `cinematicShot`, `shotView`, `frameBySize`, preset views.                                                                                                                                                                                                                                                         |
@@ -2058,3 +2058,62 @@ the run's scripted `explosion`s; the fire is not in the sim.
   75k triangles (no escort ring, fewer puffs and flames).
 - **Not done**: her guns don't turn or recoil (the tracers start at
   their sites); checked in Chromium only.
+
+## The $1 Yacht's quarry
+
+The flooded granite quarry on a bright spring day (spec
+`docs/superpowers/specs/2026-12-15-shipwreck-dollar-yacht-design.md`, R4, R5,
+R8, R9) under the `"afternoon"` light. How she sinks is the sim's; everything
+here is a look. The people are tiny faceless figures in plain T-shirts:
+never a likeness, a name or a logo.
+
+| File                            | What                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quarryLayout.ts`               | Pure: the shore all round (`QUARRY_SHORE`, `shoreNear`), the ground (`quarryGround(scale)`), the crane, shed, people on the ledge, buoys and trees.                      |
+| `quarryMesh.ts`                 | Builds the still land (one geometry per tier), the crane's turning half, the motorboat.                                                                                  |
+| `quarryMaterial.ts`             | Their one Lambert surface: granite, ground, leaves and soft painted shade.                                                                                               |
+| `QuarryLake.tsx`                | Draws the lake's land and the crane, its jib, hook and slings.                                                                                                           |
+| `figureMesh.ts`                 | A tiny person as instances, posed in the shader (arms, legs, tuck).                                                                                                      |
+| `DollarPeople.tsx`              | Her five people and the motorboat with its driver.                                                                                                                       |
+| `leakBubbles.ts`                | Pure: which bubbles, foam and rings are drawn at a shown time.                                                                                                           |
+| `LittleLeaks.tsx`               | Draws them. Any ship with `smallCraft` gets this in every story instead of `DamageFx` and `FloatingWreckage`, whose liner-sized jets would swallow her.                  |
+| `quarryShots.ts`                | Pure: her cinematic shots, her under-water view and the motorboat's.                                                                                                     |
+| `DollarYachtScene.tsx`          | Puts the quarry, the people and the motorboat together.                                                                                                                  |
+| `lib/shipwreck/leaky/people.ts` | Pure: where each person is at a shown time, who is safe, the moments, the motorboat's place and the launch's lift. Nothing in it keeps a clock, so scrubbing just works. |
+
+- **The lake's water** (`Sea.tsx`, the `LAKE` define, from
+  `DaylightLook.lake`): no swell, short ripples, a strong mirror, and clear
+  near the surface, so her deck shows as it goes under. `clearToM` thins the
+  under-water fog when the lake has grown for a guest.
+- **The launch** (`launchLiftAt`, `SLINGS`): a lift of the drawn ship only
+  (`ShipRig.tsx`), 0 from t = 0 on; the sim never sees it. The slings go
+  slack, drop, and the crane swings away over the ledge by 34 s.
+- **The people** (`dollarPeoplePlan(track, ship)`): times come from the
+  run's own tilt, never from fixed seconds. One cannonballs off the top deck
+  as she starts to tip (95 s in her real run), the rest go one by one from
+  136 to 150 s, and all five are in the motorboat by about 160 s, long
+  before she goes under at 231. The plan is null (nobody jumps, all five
+  safe) when she stays up, when the leaks are plugged, when another ship
+  has her story, and when she is in another ship's. `safeCountAt` and
+  `peopleMoments` are for the words, the counter and the sounds.
+- **Guests**: the whole quarry is scaled by `lakeScaleFor` about the ship's
+  place, and the cameras with it. `quarry.test.ts` sails the Titanic and the
+  Vasa through their runs and checks they clear the shore and the buoys.
+- **Cameras**: `quarry-launch` to 3 s, `quarry-ledge` to 30, `quarry-leak`,
+  `quarry-jump` round the first jump, `quarry-tip`, `quarry-bow` from 19° of
+  tilt, `quarry-gone` from 9 s before she goes under, `quarry-under` from
+  19.5 s after. `quarry-float` if she stays up. None goes inside the land
+  (tested), for her or a guest.
+- **Budget** (`e2e/perf.spec.ts`): `shipwreck-winterhaven-ledge` (20 s) and
+  `shipwreck-winterhaven-tip` (137 s), 43 calls and 134k triangles each at
+  the top tier; the test also holds her to 60 and 150k.
+- **The dive** (`dive/Sights.tsx`, `dive/sightShapes.ts`, data in
+  `lib/shipwreck/dive/sights.ts`): the real lake's bus, car and helicopter
+  stand round her and buoy 9 floats over her on its line, one draw on the
+  quarry's own surface. No logos; the places are ours and the words say so.
+  The quarry's land is hidden. The sun's shafts are a fifth as wide in a
+  lake (`LAKE_SHAFTS`) and fade before its floor.
+- **In the Titanic's story** she is shorter than the iceberg is broad on one
+  side, so `icebergPlace` stands it clear of her; every other ship keeps the
+  Titanic's place by size (tested).
+- **Not done**: checked in Chromium only.

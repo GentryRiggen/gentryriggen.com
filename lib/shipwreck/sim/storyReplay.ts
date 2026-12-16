@@ -16,6 +16,15 @@ import type { BodyPose, SimFrame, SimTrack, TrackHole } from "./track";
  *   waterline) is placed where the story's same point was, so she floats
  *   at her own draught. A part on the floor is lifted or lowered so her
  *   lowest corner sits where the story's lowest corner did.
+ * - The $1 Yacht's lake is deeper for a guest (`quarry.ts`): every point
+ *   goes down as many times farther, so she lands on her own floor. Every
+ *   other story's sea is as deep for any ship.
+ * - The $1 Yacht in another ship's story (`smallCraft`): a liner's middle
+ *   is tens of metres up or down while one of her ends is still at the
+ *   surface, where a 17 m boat would hang in the air or drop in one frame.
+ *   So she stays by the surface in the story's pose, her heights shrunk as
+ *   she is, until the story's ship lands or goes under; then she falls to
+ *   her place on the floor at a boat's own pace (`smallBoatFall`).
  * - The break comes at the same moment, at the same share of her length.
  * - Water: each of her compartments takes the fill of the story's
  *   compartment at the same share of the length; her named boxes take the
@@ -76,7 +85,7 @@ export function createStoryReplayRunner(
       frames.length = 0;
     }
     for (let i = frames.length; i < src.frames.length; i += 1)
-      frames.push(map.frame(src.frames[i], src.breakX));
+      frames.push(map.frame(src.frames[i], src.breakX, src.sankAtT));
     const key = `${frames.length}:${src.events.length}:${inner.done}:${src.breakX}:${src.sankAtT}`;
     if (cache && key === cacheKey) return cache;
     cacheKey = key;
@@ -110,7 +119,13 @@ export function createStoryReplayRunner(
 interface ReplayMap {
   /** Her length over the story's. */
   fx: number;
-  frame(f: SimFrame, storyBreakX: number | null): SimFrame;
+  /** `storySankAtT`: when the story's ship went under (null: not yet, or
+   *  never). Frames come in order. */
+  frame(
+    f: SimFrame,
+    storyBreakX: number | null,
+    storySankAtT?: number | null
+  ): SimFrame;
   /** The story's holes on her hull (the same array for the same input:
    *  the scene caches per array). */
   holes(src: readonly TrackHole[]): TrackHole[];
@@ -153,10 +168,47 @@ function lowestZ(
   return low;
 }
 
+/** A small boat falls through the water about this fast (m per shown s,
+ *  ours), or, where the story shows a fall sped up, this many times the
+ *  story ship's own speed. */
+const SMALL_BOAT_FALL_MS = 5;
+const SMALL_BOAT_FALL_SHARE = 2;
+
+/**
+ * A small boat's height in a replay, frame by frame: `near` (by the
+ * surface) until she is `going`, then down to `target` (on the floor, or
+ * following the story's ship) no faster than she would fall. `storyZ`:
+ * the story's own ship's height, for her speed.
+ */
+function smallBoatFall(): (
+  t: number,
+  near: number,
+  target: number,
+  going: boolean,
+  storyZ: number
+) => number {
+  let last: { t: number; z: number; storyZ: number } | null = null;
+  return (t, near, target, going, storyZ) => {
+    if (last && t <= last.t) last = null;
+    let z = near;
+    if (going && last) {
+      const dt = t - last.t;
+      const story = Math.abs(storyZ - last.storyZ) / dt;
+      const most =
+        dt * Math.max(SMALL_BOAT_FALL_MS, story * SMALL_BOAT_FALL_SHARE);
+      z = last.z + Math.min(most, Math.max(-most, target - last.z));
+    }
+    last = { t, z, storyZ };
+    return z;
+  };
+}
+
 export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
   const fx = spec.lbp / story.lbp;
   const hostTop = topOf(spec);
   const storyTop = topOf(story);
+  // 1 but in the $1 Yacht's lake, deeper for a guest.
+  const deeper = spec.seaDepthM / story.seaDepthM;
 
   // Each of her compartments: the story's at the same share of the length.
   const storyComps = story.compartments;
@@ -244,6 +296,7 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
   let holesFor: readonly TrackHole[] | null = null;
   let holesOut: TrackHole[] = [];
 
+  const fall = spec.smallCraft ? smallBoatFall() : null;
   const pose = (
     p: BodyPose,
     breakX: number | null,
@@ -263,19 +316,25 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
       ...p,
       x: p.x + rs[0] - rh[0],
       y: p.y + rs[1] - rh[1],
-      z: p.z + rs[2] - rh[2],
+      z: (p.z + rs[2]) * deeper - rh[2],
     };
     if (grounded) {
       const want = lowestZ(p, sRange, story.beam / 2, storyTop);
       const have = lowestZ(out, hRange, spec.beam / 2, hostTop);
-      out.z += want - have;
+      out.z += want * deeper - have;
     }
     return out;
+  };
+  /** As `pose` by the surface: the story point's height shrunk as she is. */
+  const nearSurfaceZ = (p: BodyPose): number => {
+    const rs = rotateYaw(p.yaw, p.pitch, p.roll, 0, 0, story.draught);
+    const rh = rotateYaw(p.yaw, p.pitch, p.roll, 0, 0, spec.draught);
+    return (p.z + rs[2]) * fx - rh[2];
   };
 
   return {
     fx,
-    frame(f, storyBreakX) {
+    frame(f, storyBreakX, storySankAtT = null) {
       const broken = f.bodies.some((b) => b.part !== "whole");
       const breakX = broken ? storyBreakX : null;
       const frame: SimFrame = {
@@ -291,6 +350,17 @@ export function replayMap(spec: ShipSpec, story: ShipSpec): ReplayMap {
         power: f.power,
         groundedParts: f.groundedParts,
       };
+      if (fall) {
+        // Her parts (if the story's ship broke) keep together.
+        const going =
+          f.groundedParts.length > 0 ||
+          (storySankAtT !== null && f.t >= storySankAtT);
+        const [first] = frame.bodies;
+        const dz =
+          fall(f.t, nearSurfaceZ(f.bodies[0]), first.z, going, f.bodies[0].z) -
+          first.z;
+        for (const b of frame.bodies) b.z += dz;
+      }
       if (f.holeM3s) frame.holeM3s = f.holeM3s.map((q) => q * areaScale);
       if (boxFrom && f.boxWater)
         frame.boxWater = boxFrom.map((k) =>

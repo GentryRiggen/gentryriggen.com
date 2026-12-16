@@ -1,4 +1,5 @@
 import { SHIP_IDS, getShip } from "@/lib/shipwreck/ships";
+import { fullNameOf } from "@/lib/shipwreck/ships/names";
 import { layoutLineup, type LineupItem } from "../layout";
 import {
   amountWords,
@@ -74,6 +75,20 @@ describe("cardWords for a ship", () => {
     );
   });
 
+  it("never calls the 17 m yacht half a football field", () => {
+    expect(cardWords(item("winterhaven"), "lie").lines).toEqual([
+      "The littlest boat in the game, bought for one dollar.",
+      "17 metres (56 feet) long.",
+      "5 of her would fit along a football field. The Titanic is as long as 16 of her.",
+      "Almost as long as 1 and a half school buses in a row.",
+    ]);
+    const stood = cardWords(item("winterhaven"), "stand").lines;
+    expect(stood).toContain(
+      "Almost as tall as 1 and a half school buses stood on end."
+    );
+    expect(stood.join(" ")).not.toContain("football");
+  });
+
   it("says the Poseidon is made up", () => {
     const w = cardWords(item("poseidon"), "lie");
     expect(w.madeUp).toBe(true);
@@ -130,7 +145,7 @@ describe("cardWords for a ship", () => {
   it("has words for every ship in the registry", () => {
     for (const id of SHIP_IDS) {
       const w = cardWords(item(id), "lie");
-      expect(w.title).toBe(getShip(id).name);
+      expect(w.title).toBe(fullNameOf(getShip(id)));
       expect(w.lines.join(" ")).toContain(
         `${Math.round(getShip(id).loa)} metres`
       );

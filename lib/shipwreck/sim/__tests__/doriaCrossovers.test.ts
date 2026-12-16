@@ -111,6 +111,7 @@ const IN_DORIA: Record<Exclude<ShipId, "doria">, Outcome> = {
   vasa: "sank",
   lexington: "floated",
   felicity: "sank",
+  winterhaven: "sank",
 };
 
 const DORIA_IN: Record<Exclude<WreckId, "doria">, Outcome> = {
@@ -133,6 +134,7 @@ const DORIA_IN: Record<Exclude<WreckId, "doria">, Outcome> = {
   vasa: "floated",
   lexington: "sank",
   felicity: "floated",
+  winterhaven: "sank",
 };
 
 const STOCKHOLM_IN: Record<WreckId, Outcome> = {
@@ -156,6 +158,7 @@ const STOCKHOLM_IN: Record<WreckId, Outcome> = {
   vasa: "floated",
   lexington: "sank",
   felicity: "sank",
+  winterhaven: "sank",
 };
 
 function run(ship: ShipId, wreck: WreckId) {

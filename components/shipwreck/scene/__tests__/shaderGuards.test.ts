@@ -8,6 +8,9 @@ import { ILE_LIGHT_GLSL } from "../DoriaScene";
 import { FIRE_GLSL } from "../FireAtPier";
 import { SKYLINE_GLSL } from "../Pier88";
 import { VASA_WIND_GLSL } from "../VasaWind";
+import { FIGURE_GLSL } from "../figureMesh";
+import { BUBBLE_GLSL } from "../LittleLeaks";
+import { QUARRY_GLSL } from "../quarryMaterial";
 import { waterShaders } from "../../interior/water";
 import {
   carShaders,
@@ -74,6 +77,15 @@ const SHADERS: Record<string, string> = {
   "vasa gust water fragment": VASA_WIND_GLSL.waterFragment,
   "vasa salute vertex": VASA_WIND_GLSL.puffVertex,
   "vasa salute fragment": VASA_WIND_GLSL.puffFragment,
+  // The $1 Yacht's quarry, her people and her bubbles.
+  "quarry fragment": QUARRY_GLSL.fragmentPars + QUARRY_GLSL.fragment,
+  "figure vertex":
+    FIGURE_GLSL.pars +
+    FIGURE_GLSL.normal +
+    FIGURE_GLSL.position +
+    FIGURE_GLSL.color,
+  "bubble vertex": BUBBLE_GLSL.vertex,
+  "bubble fragment": BUBBLE_GLSL.fragment,
   // 1.18: her glass cars' own light, on her modern metal.
   ...(() => {
     const metal = roomShaders("metal", 26);

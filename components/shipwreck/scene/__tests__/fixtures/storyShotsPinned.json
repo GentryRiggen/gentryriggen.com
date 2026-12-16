@@ -3457,5 +3457,194 @@
   ],
   "fitzgerald/felicity/afloat/cars-gone/40": [
     267.939, 41.776, 212.413, 30, 4, 12
+  ],
+  "winterhaven/winterhaven/listing/quarry-float/2400": [
+    51.985, 6, 30.911, 30, 1.7, 12
+  ],
+  "winterhaven/winterhaven/broken/quarry-launch/40": [
+    50.175, 5.5, 33.4, 30.99, 5, 11.861
+  ],
+  "winterhaven/winterhaven/afloat/quarry-ledge/2400": [
+    49.789, 35, 16.288, 25.985, 0, 4.991
+  ],
+  "winterhaven/winterhaven/listing/quarry-leak/40": [
+    14.627, 2.7, 24.764, 27.029, 1.3, 12.418
+  ],
+  "winterhaven/winterhaven/broken/quarry-jump/2400": [
+    34.826, 4.6, 35.558, 31.071, 1.6, 13.869
+  ],
+  "winterhaven/winterhaven/afloat/quarry-tip/40": [
+    11.803, 4.8, 22.636, 28.218, 1.2, 12.251
+  ],
+  "winterhaven/winterhaven/listing/quarry-bow/2400": [
+    54.585, 3.4, 21.673, 34.05, 2, 15.672
+  ],
+  "winterhaven/winterhaven/broken/quarry-gone/40": [
+    48.055, 4.6, 32.689, 31.764, 0.2, 13.772
+  ],
+  "winterhaven/winterhaven/afloat/quarry-under/2400": [
+    38.762, -1.325, 22.919, 30, 0.675, 12
+  ],
+  "titanic/winterhaven/listing/quarry-float/40": [
+    378.016, 94.976, 311.356, 30, 26.91, 12
+  ],
+  "titanic/winterhaven/broken/quarry-launch/2400": [
+    349.354, 87.062, 350.757, 45.675, 79.147, 9.797
+  ],
+  "titanic/winterhaven/afloat/quarry-ledge/40": [
+    343.253, 554.029, 79.87, -33.549, 0, -98.956
+  ],
+  "titanic/winterhaven/listing/quarry-leak/2400": [
+    -213.349, 42.739, 214.043, -17.026, 20.578, 18.609
+  ],
+  "titanic/winterhaven/broken/quarry-jump/40": [
+    106.386, 72.815, 384.904, 46.946, 25.327, 41.588
+  ],
+  "titanic/winterhaven/afloat/quarry-tip/2400": [
+    -258.045, 75.981, 180.362, 1.784, 18.995, 15.965
+  ],
+  "titanic/winterhaven/listing/quarry-bow/40": [
+    419.173, 53.82, 165.11, 94.116, 31.659, 70.126
+  ],
+  "titanic/winterhaven/broken/quarry-gone/2400": [
+    315.8, 72.815, 339.488, 57.919, 3.166, 40.046
+  ],
+  "titanic/winterhaven/afloat/quarry-under/40": [
+    168.701, 36.788, 184.841, 30, 13.914, 12
+  ],
+  "carpathia/winterhaven/listing/quarry-float/2400": [
+    249.958, 60.028, 201.203, 30, 17.008, 12
+  ],
+  "carpathia/winterhaven/broken/quarry-launch/40": [
+    231.842, 55.026, 226.106, 39.907, 50.024, 10.608
+  ],
+  "carpathia/winterhaven/afloat/quarry-ledge/2400": [
+    227.986, 350.165, 54.896, -10.165, 0, -58.128
+  ],
+  "carpathia/winterhaven/listing/quarry-leak/40": [
+    -123.805, 27.013, 139.698, 0.278, 13.006, 16.177
+  ],
+  "carpathia/winterhaven/broken/quarry-jump/2400": [
+    78.278, 46.022, 247.688, 40.711, 16.008, 30.701
+  ],
+  "carpathia/winterhaven/afloat/quarry-tip/40": [
+    -152.054, 48.023, 118.41, 12.167, 12.006, 14.506
+  ],
+  "carpathia/winterhaven/listing/quarry-bow/2400": [
+    275.97, 34.016, 108.771, 70.524, 20.009, 48.737
+  ],
+  "carpathia/winterhaven/broken/quarry-gone/40": [
+    210.635, 46.022, 218.983, 47.646, 2.001, 29.726
+  ],
+  "carpathia/winterhaven/afloat/quarry-under/2400": [
+    117.663, 19.314, 121.241, 30, 7.007, 12
+  ],
+  "concordia/winterhaven/listing/quarry-float/40": [
+    405.304, 102.424, 334.829, 30, 29.02, 12
+  ],
+  "concordia/winterhaven/broken/quarry-launch/2400": [
+    374.394, 93.888, 377.319, 46.904, 85.353, 9.624
+  ],
+  "concordia/winterhaven/afloat/quarry-ledge/40": [
+    367.815, 597.471, 85.192, -38.532, 0, -107.656
+  ],
+  "concordia/winterhaven/listing/quarry-leak/2400": [
+    -232.43, 46.091, 229.885, -20.713, 22.192, 19.127
+  ],
+  "concordia/winterhaven/broken/quarry-jump/40": [
+    112.375, 78.525, 414.143, 48.275, 27.313, 43.908
+  ],
+  "concordia/winterhaven/afloat/quarry-tip/2400": [
+    -280.631, 81.939, 193.563, -0.428, 20.485, 16.276
+  ],
+  "concordia/winterhaven/listing/quarry-bow/40": [
+    449.688, 58.04, 177.115, 99.144, 34.141, 74.684
+  ],
+  "concordia/winterhaven/broken/quarry-gone/2400": [
+    338.21, 78.525, 365.166, 60.108, 3.414, 42.245
+  ],
+  "concordia/winterhaven/afloat/quarry-under/40": [
+    179.576, 40.512, 198.393, 30, 17.486, 12
+  ],
+  "normandie/winterhaven/listing/quarry-float/2400": [
+    435.567, 110.682, 360.86, 30, 31.36, 12
+  ],
+  "normandie/winterhaven/broken/quarry-launch/40": [
+    402.164, 101.459, 406.776, 48.268, 92.235, 9.433
+  ],
+  "normandie/winterhaven/afloat/quarry-ledge/2400": [
+    395.054, 645.647, 91.093, -44.058, 0, -117.304
+  ],
+  "normandie/winterhaven/listing/quarry-leak/40": [
+    -253.591, 49.807, 247.454, -24.803, 23.981, 19.702
+  ],
+  "normandie/winterhaven/broken/quarry-jump/2400": [
+    119.017, 84.856, 446.57, 49.749, 29.515, 46.481
+  ],
+  "normandie/winterhaven/afloat/quarry-tip/40": [
+    -305.678, 88.546, 208.203, -2.882, 22.136, 16.621
+  ],
+  "normandie/winterhaven/listing/quarry-bow/2400": [
+    483.529, 62.72, 190.429, 104.719, 36.894, 79.738
+  ],
+  "normandie/winterhaven/broken/quarry-gone/40": [
+    363.062, 84.856, 393.643, 62.536, 3.689, 44.684
+  ],
+  "normandie/winterhaven/afloat/quarry-under/2400": [
+    191.637, 44.641, 213.422, 30, 17.671, 12
+  ],
+  "heritage/winterhaven/listing/quarry-float/40": [
+    146.393, 31.765, 112.119, 30, 9, 12
+  ],
+  "heritage/winterhaven/broken/quarry-launch/2400": [
+    136.807, 29.118, 125.297, 35.243, 26.471, 11.263
+  ],
+  "heritage/winterhaven/afloat/quarry-ledge/40": [
+    134.767, 185.294, 34.699, 8.746, 0, -25.109
+  ],
+  "heritage/winterhaven/listing/quarry-leak/2400": [
+    -51.388, 14.294, 79.573, 14.272, 6.882, 14.21
+  ],
+  "heritage/winterhaven/broken/quarry-jump/40": [
+    55.547, 24.353, 136.717, 35.668, 8.471, 21.896
+  ],
+  "heritage/winterhaven/afloat/quarry-tip/2400": [
+    -66.336, 25.412, 68.308, 20.563, 6.353, 13.326
+  ],
+  "heritage/winterhaven/listing/quarry-bow/40": [
+    160.158, 18, 63.207, 51.444, 10.588, 31.44
+  ],
+  "heritage/winterhaven/broken/quarry-gone/2400": [
+    125.585, 24.353, 121.528, 39.337, 1.059, 21.38
+  ],
+  "heritage/winterhaven/afloat/quarry-under/40": [
+    76.388, 5.182, 69.806, 30, 5.641, 12
+  ],
+  "fitzgerald/winterhaven/listing/quarry-float/2400": [
+    317.362, 78.424, 259.183, 30, 22.22, 12
+  ],
+  "fitzgerald/winterhaven/broken/quarry-launch/40": [
+    293.695, 71.888, 291.717, 42.943, 65.353, 10.181
+  ],
+  "fitzgerald/winterhaven/afloat/quarry-ledge/2400": [
+    288.658, 457.471, 68.041, -22.473, 0, -79.618
+  ],
+  "fitzgerald/winterhaven/listing/quarry-leak/40": [
+    -170.937, 35.291, 178.83, -8.83, 16.992, 17.457
+  ],
+  "fitzgerald/winterhaven/broken/quarry-jump/2400": [
+    93.073, 60.125, 319.913, 43.993, 20.913, 36.432
+  ],
+  "fitzgerald/winterhaven/afloat/quarry-tip/40": [
+    -207.843, 62.739, 151.019, 6.702, 15.685, 15.274
+  ],
+  "fitzgerald/winterhaven/listing/quarry-bow/2400": [
+    351.346, 44.44, 138.425, 82.942, 26.141, 59.995
+  ],
+  "fitzgerald/winterhaven/broken/quarry-gone/40": [
+    265.99, 60.125, 282.412, 53.053, 2.614, 35.158
+  ],
+  "fitzgerald/winterhaven/afloat/quarry-under/2400": [
+    144.527, 28.512, 154.717, 30, 11.275, 12
   ]
 }

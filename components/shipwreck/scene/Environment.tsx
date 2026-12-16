@@ -587,6 +587,8 @@ function AfternoonEnvironment({
   // own daylight (the Carpathia's) over either (settings.ts).
   const look = dayLookOf(settings);
   const own = settings.daylight;
+  // A lake grown for a bigger ship: she is as clear across it as its own.
+  const clearer = own?.clearToM ? Math.min(1, own.clearToM / SEA_DEPTH) : 1;
   const hazeDensity = own?.hazeDensity ?? look.fogDensity;
   const sunColor = own?.sunColor ?? look.sunColor;
   const sunIntensity = own?.sunIntensity ?? look.sunIntensity;
@@ -744,7 +746,9 @@ float causticAt(vec2 p) {
           "afternoon",
           top + (deep - top) * k,
           runtime.walkLookUnder
-        ) * L.fog;
+        ) *
+        L.fog *
+        clearer;
       (scene.background as Color).copy(water);
       lights.sun.color.copy(lights.under);
       lights.sun.intensity = sunIntensity * (0.45 - 0.33 * k);
@@ -818,6 +822,7 @@ float causticAt(vec2 p) {
         seaDepthM={SEA_DEPTH}
         look={look}
         tint={own?.shafts}
+        size={own?.lake ? LAKE_SHAFTS : 1}
       />
     </>
   );
@@ -825,6 +830,8 @@ float causticAt(vec2 p) {
 
 const SHAFTS = 22;
 const SHAFT_SPAN = 150;
+/** A lake 10 m deep: shafts this share as wide and as far apart. */
+const LAKE_SHAFTS = 0.2;
 
 const shaftVertex = /* glsl */ `
   attribute vec2 aBase;
@@ -834,9 +841,11 @@ const shaftVertex = /* glsl */ `
   uniform vec3 uDown;
   uniform float uDepth;
   uniform float uSpan;
+  uniform float uWide;
   varying float vAcross;
   varying float vDepth;
   varying float vSeed;
+  varying float vAlong;
   void main() {
     // Each shaft stays within uSpan of the camera (wrapping as it moves).
     vec2 rel = mod(aBase - uCam.xz + uSpan * 0.5, uSpan) - uSpan * 0.5;
@@ -845,9 +854,10 @@ const shaftVertex = /* glsl */ `
     vec3 p = top + uDown * len * aCorner.y;
     vec3 toCam = normalize(uCam - p);
     vec3 across = normalize(cross(uDown, toCam));
-    float w = 1.5 + 4.0 * aSeed;
+    float w = (1.5 + 4.0 * aSeed) * uWide;
     p += across * aCorner.x * w * (1.0 + aCorner.y * 1.5);
     vAcross = aCorner.x;
+    vAlong = aCorner.y;
     vDepth = -p.y;
     vSeed = aSeed;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -860,11 +870,15 @@ const shaftFragment = /* glsl */ `
   varying float vAcross;
   varying float vDepth;
   varying float vSeed;
+  varying float vAlong;
+  uniform float uSoftFoot;
   void main() {
     float side = 1.0 - vAcross * vAcross;
     float fade = exp(-vDepth / 38.0) * smoothstep(0.0, 4.0, vDepth);
     float flicker = 0.55 + 0.45 * sin(uTime * (0.6 + vSeed) + vSeed * 40.0);
-    float a = side * side * fade * flicker * uStrength;
+    // A lake's floor is near: its shafts fade out before they reach it.
+    float foot = 1.0 - uSoftFoot * smoothstep(0.35, 1.0, vAlong);
+    float a = side * side * fade * flicker * foot * uStrength;
     gl_FragColor = vec4(uColor * a, 1.0);
   }
 `;
@@ -879,10 +893,13 @@ function LightShafts({
   seaDepthM,
   look,
   tint,
+  size,
 }: {
   sunDir: readonly [number, number, number];
   seaDepthM: number;
   look: DayLook;
+  /** How wide and how far apart they are, as a share of the sea's. */
+  size: number;
   /** Their colour over the look's (linear; the water's). */
   tint?: readonly [number, number, number];
 }) {
@@ -936,6 +953,8 @@ function LightShafts({
         uDown: { value: new Vector3() },
         uDepth: { value: 90 },
         uSpan: { value: SHAFT_SPAN },
+        uWide: { value: 1 },
+        uSoftFoot: { value: 0 },
         uTime: { value: 0 },
         uStrength: { value: look.shaftStrength },
         uColor: { value: new Vector3(...look.shaft) },
@@ -961,9 +980,12 @@ function LightShafts({
       hz * sinW
     );
     shafts.mat.uniforms.uDepth.value = seaDepthM;
+    shafts.mat.uniforms.uWide.value = size;
+    shafts.mat.uniforms.uSoftFoot.value = size < 1 ? 1 : 0;
+    shafts.mat.uniforms.uSpan.value = SHAFT_SPAN * Math.sqrt(size);
     const c = tint ?? look.shaft;
     (shafts.mat.uniforms.uColor.value as Vector3).set(c[0], c[1], c[2]);
-  }, [shafts, sunDir, seaDepthM, tint, look]);
+  }, [shafts, sunDir, seaDepthM, tint, look, size]);
   useEffect(
     () => () => {
       shafts.geo.dispose();

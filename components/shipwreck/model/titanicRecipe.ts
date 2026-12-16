@@ -924,8 +924,26 @@ export interface ShipRecipe {
    */
   panels?: Panel[];
   /**
+   * Curved painted surfaces (the $1 Yacht's decks, edge moulding, saloon
+   * and flybridge): see `Skin`. Missing: none.
+   */
+  skins?: Skin[];
+  /**
+   * The hull ends aft in a flat transom: closed by a plate of its own in
+   * the hull's paint, with hard corners (the $1 Yacht's; her hull surface
+   * must be open there, full breadth at `xMin`). Missing: the hull's own
+   * offsets close it.
+   */
+  flatTransom?: true;
+  /**
+   * The long surfaces' columns this many times as close together as the
+   * tier's own (`QualitySettings.colStep`): a small boat's curves are
+   * tighter than a liner's. Missing: 1.
+   */
+  columnDensity?: number;
+  /**
    * Her trim follows a fun paint (the Vasa's red): every box, prism, panel,
-   * slide, rig spar and block wall painted her `paint.funnel` takes the
+   * skin, slide, rig spar and block wall painted her `paint.funnel` takes the
    * fun paint's `funnel`, and those painted her topsides' colour its
    * topsides (`withFunPaint`). Missing: they keep their colours.
    */
@@ -967,6 +985,21 @@ export interface Prism {
   pts: [number, number][];
   depth: number;
   color: number;
+  /** Left out below this level; default always drawn. */
+  lod?: DetailLevel;
+}
+
+/**
+ * A curved painted surface (fibreglass): a grid of points, each row the
+ * same length, shaded smooth. It faces (along a row) x (to the next row);
+ * `flip` turns it over. `grime` mixes `COLORS.grime` (`buildShip.ts`) into the paint at each
+ * point (0 clean to 1 all grime), so wear follows a fun paint's colour.
+ */
+export interface Skin {
+  rows: V3[][];
+  color: number;
+  flip?: true;
+  grime?: number[][];
   /** Left out below this level; default always drawn. */
   lod?: DetailLevel;
 }

@@ -192,6 +192,7 @@ const OPENINGS: ReadonlySet<string> = new Set([
   "ice-calm",
   "doria-night",
   "harbour-night",
+  "quarry-float",
 ]);
 
 /** Shots that stand on her deck. */

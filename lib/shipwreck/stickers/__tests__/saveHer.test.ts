@@ -46,6 +46,7 @@ function goesWithNoSpots(spec: ShipSpec, choice: RunChoice): boolean {
     c === "gust" ||
     c === "airstrike" ||
     c === "carfire" ||
+    c === "leaky" ||
     isWaveOnly(spec)
   )
     return true;
@@ -82,6 +83,7 @@ function kindToggles(spec: ShipSpec): RunChoice[] {
     add({ calmTow: true });
     add({ fireNeverStarts: true });
   }
+  if (spec.cause === "leaky") add({ leaksPlugged: true });
   if (crash.includes("steering")) add({ steeringWorks: true });
   return out;
 }

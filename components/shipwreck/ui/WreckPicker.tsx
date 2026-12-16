@@ -306,6 +306,15 @@ export const WRECK_CARDS: Record<WreckId, WreckCard> = {
     sky: "from-slate-500 via-slate-700 to-orange-800",
     light: "sun",
   },
+  // A bright spring morning on a quarry lake, 2023: blue sky over clear
+  // blue-green water.
+  winterhaven: {
+    icon: "leaky",
+    word: "Leaks",
+    says: "very big leaks on a quiet lake, on a sunny morning in 2023",
+    sky: "from-sky-300 via-sky-400 to-teal-600",
+    light: "sun",
+  },
 };
 
 /**
@@ -342,6 +351,7 @@ export const WRECK_FATE: Record<WreckId, { icon: IconName; words: string }> = {
     icon: "sinks",
     words: "burns for days, then leans over and sinks under tow",
   },
+  winterhaven: { icon: "sinks", words: "fills up and sinks in minutes" },
 };
 
 /** Spoken: "the Titanic's iceberg". */

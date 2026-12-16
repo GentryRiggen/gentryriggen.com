@@ -5,6 +5,7 @@ import { useStore } from "zustand";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
 import { movieChapters, type MovieChapter } from "@/lib/shipwreck/movie";
 import CarsToasted from "./CarsToasted";
+import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import MovieControls, { runFrameClock, useIdleShown } from "./MovieControls";
 import {
   stageSpec,
@@ -279,10 +280,13 @@ function MovieOn({ store, onSpeed, onPhoto }: MovieOnProps) {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(8vh+env(safe-area-inset-bottom))] bg-black portrait:h-[calc(1.5rem+env(safe-area-inset-bottom))] dark:bg-black"
         />
       </div>
-      {/* The Felicity Ace's cars, counted under the top bar. */}
+      {/* The Felicity Ace's cars, or the $1 Yacht's dollar, counted under
+          the top bar. */}
       <div className="pointer-events-none absolute left-[max(1rem,env(safe-area-inset-left))] top-[calc(8vh+env(safe-area-inset-top)+0.75rem)] portrait:top-[calc(2.25rem+env(safe-area-inset-top))]">
         <CarsToasted store={store} plain />
+        <MoneyLost store={store} />
       </div>
+      <MoneyFinish store={store} />
       <div
         aria-live="polite"
         data-testid="shipwreck-movie-card-slot"

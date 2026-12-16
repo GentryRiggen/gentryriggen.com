@@ -119,6 +119,9 @@ export interface Cell {
   /** A box: its index in `spec.superstructure` (-1 for a hull cell). */
   boxIndex: number;
   slice: Slice;
+  /** How closely its water level is solved (m³; `ShipSpec.smallCraft`).
+   *  Missing: the larger of 0.2 m³ and 0.02% of its room. */
+  levelTol?: number;
   /** Ship-frame tops of the bulkheads at its ends (spill heights). */
   aftTopZ: number;
   fwdTopZ: number;
@@ -322,7 +325,7 @@ export function solveLevel(
   }
   // The space the water fills is water / permeability.
   const target = c.water / c.perm;
-  const tol = max(0.2, cap * 2e-4);
+  const tol = c.levelTol ?? max(0.2, cap * 2e-4);
   let lo = c.zMin;
   let hi = c.zMax;
   let vLo = 0;

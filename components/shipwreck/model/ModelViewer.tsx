@@ -48,6 +48,7 @@ import { mary } from "@/lib/shipwreck/ships/mary";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { felicity } from "@/lib/shipwreck/ships/felicity";
+import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
 import { storstad } from "@/lib/shipwreck/ships/storstad";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import { triumph } from "@/lib/shipwreck/ships/triumph";
@@ -412,6 +413,27 @@ const SHIP_CAMERAS: Partial<Record<ShipSpec["id"], Partial<typeof CAMERAS>>> = {
     astern: { pos: [-190, 24, 0], target: [-98, 20, 0] },
     keel: { pos: [-190, 70, 130], target: [-40, 16, 0] },
   },
+  // The $1 Yacht: a 17 m motor yacht, her keel at 0, her flybridge 5.3 m up.
+  // "stern-aerial" and "aerial" are her two pictures' angles (ref-01, high
+  // off her starboard quarter; ref-00, from above her port bow).
+  winterhaven: {
+    bow: { pos: [17, 6, 12], target: [1, 2, 0] },
+    "bow-port": { pos: [17, 6, -12], target: [1, 2, 0] },
+    stern: { pos: [-17, 6, 11], target: [-1, 2, 0] },
+    side: { pos: [0, 3, 26], target: [0, 2.4, 0] },
+    "side-port": { pos: [0, 3, -26], target: [0, 2.4, 0] },
+    top: { pos: [0, 28, 1], target: [0, 0, 0] },
+    ahead: { pos: [22, 3, 0], target: [0, 2.4, 0] },
+    bridge: { pos: [-7, 8.5, 6], target: [1, 4.6, 0] },
+    "bow-close": { pos: [13, 4, 6], target: [6, 2, 0] },
+    "stern-close": { pos: [-14, 3.6, 4], target: [-8, 1.8, 0] },
+    astern: { pos: [-18, 3, 0], target: [-8, 2, 0] },
+    keel: { pos: [-15, -4, 11], target: [-1, 1, 0] },
+    "stern-aerial": { pos: [-21, 11.5, 9.5], target: [-1.2, 2.2, 0] },
+    aerial: { pos: [12, 23, -17], target: [-0.4, 1.5, 0] },
+    "boat-deck": { pos: [-1.9, 7.6, -1.6], target: [1.5, 4.7, 0.1] },
+    decks: { pos: [-3, 4, 11], target: [-2, 2.2, 0] },
+  },
   // A 160 m motor liner of 1948: white, a raked ice bow, one squat funnel,
   // kingposts fore and aft ("ahead": her bow, the part the crash crushes).
   stockholm: {
@@ -575,7 +597,9 @@ function shipFromUrl(): ShipSpec {
                                                   ? lexington
                                                   : id === "felicity"
                                                     ? felicity
-                                                    : titanic;
+                                                    : id === "winterhaven"
+                                                      ? winterhaven
+                                                      : titanic;
 }
 
 /** The Carpathia's 1.4 `?paint=` names, as livery ids. */

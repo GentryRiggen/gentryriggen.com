@@ -270,6 +270,31 @@ button:focus-visible {
   }
 }
 
+/* Shipwreck: the $1 Yacht's grand total pops up, its notes flutter (both
+   only where motion is welcome). */
+@keyframes shipwreck-dollar-pop {
+  from {
+    transform: scale(0.3) rotate(-8deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15) rotate(3deg);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes shipwreck-dollar-flutter {
+  from {
+    translate: 0 -0.5rem;
+  }
+  to {
+    translate: 0 0.75rem;
+  }
+}
+
 @keyframes blink {
   0%,
   100% {

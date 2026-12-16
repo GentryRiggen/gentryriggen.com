@@ -1,5 +1,5 @@
 import type { ShipId } from "../ships/types";
-import type { DiveSite } from "./types";
+import type { DiveSight, DiveSite } from "./types";
 
 /**
  * The water around each wreck, per story (ruling R4): a Titanic sunk in
@@ -166,6 +166,10 @@ const S = {
     "https://www.marinelink.com/news/burnt-car-carrier-felicity-ace-sinks-494679",
   lexF4f:
     "https://usnhistory.navylive.dodlive.mil/Recent/Article-View/Article/2686864/newly-discovered-wreck-of-uss-lexington-reveals-rare-f4f-wildcat",
+  yachtFt: "https://fasttube.cc/en/v/48h57PspBec",
+  yachtScb: "https://supercarblondie.com/mrbeasts-sunken-yacht/",
+  yachtMap: "https://www.gofantasylake.com/diver-resources",
+  yachtHist: "https://www.gofantasylake.com/lake-history",
   nhhc: "https://www.history.navy.mil/research/library/online-reading-room/title-list-alphabetically/c/copy-of-talk-given-by-captain-b-e-manseau-usn-before-the-american-society-of-mechanical-engineers-and-the-society-of-naval-architects-and-marine-engineers.html",
 } as const;
 
@@ -183,6 +187,64 @@ const ABYSS = {
   // [NOAA light_travel]. The eye's limit is the first.
   lightGoneM: 200,
 } as const;
+
+/**
+ * The other things on the real lake's floor, and buoy 9 over the $1 Yacht
+ * [MAP: a bus, a VW Jetta and a helicopter, at 7.6 to 10 m]. The map has
+ * them farther off and has no drawing of any: where each stands by her,
+ * its size and its colours are ours.
+ */
+const LAKE_SIGHTS: readonly DiveSight[] = [
+  {
+    id: "buoy-9",
+    look: "buoy",
+    name: "Buoy 9",
+    line: "Look up! On the lake's dive map, number 9 is the yacht's very own buoy.",
+    ahead: -4,
+    side: -1.5,
+    turn: 0,
+    long: 1.2,
+    wide: 1.2,
+    high: 1.2,
+    marks: "winterhaven",
+  },
+  {
+    id: "car",
+    look: "car",
+    name: "The little car",
+    line: "The real lake has a little VW car on the bottom. Beep beep! Blub blub.",
+    ahead: 1.5,
+    side: -6,
+    turn: 0.7,
+    long: 4.3,
+    wide: 1.7,
+    high: 1.4,
+  },
+  {
+    id: "bus",
+    look: "bus",
+    name: "The bus",
+    line: "The real lake has a whole bus on the bottom. All aboard? All wet!",
+    ahead: -15,
+    side: -8,
+    turn: 0.2,
+    long: 9.6,
+    wide: 2.5,
+    high: 2.9,
+  },
+  {
+    id: "helicopter",
+    look: "helicopter",
+    name: "The helicopter",
+    line: "The real lake has a helicopter on the bottom. No more flying. Just lots of snoozing.",
+    ahead: 20,
+    side: -6,
+    turn: 2.2,
+    long: 8.6,
+    wide: 2.2,
+    high: 2.9,
+  },
+];
 
 export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   // Her own story (the Hawke, 1911) never sinks her, but a What if in it
@@ -446,6 +508,38 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     intro:
       "The Atlantic off the Azores, about 3,000 m down, in cold, dark water. No one has ever seen her wreck, so this is a pretend visit: our guess from what she carried.",
     sources: [S.felicityW, S.felicityMl],
+  },
+
+  // Fantasy Lake, a quarry a spring flooded in 1950 [HIST], by buoy 9, 35
+  // ft down [MAP]: green fresh water with daylight right to the bottom.
+  // How far you can see is ours (the divers' pictures [SCB] show a few
+  // metres to all of her). No life drawn: no source reports any at her
+  // spot (R34). Her age: sunk in 2023 (ours: a little algae).
+  winterhaven: {
+    story: "winterhaven",
+    place: "Fantasy Lake, an old quarry in North Carolina",
+    realDepthM: 10.7,
+    // The green of her pictures under water [SCB]; how far you can see is
+    // ours (a quarry changes from day to day).
+    water: {
+      surface: 0x4d8073,
+      deep: 0x15332d,
+      visibilityM: 20,
+      lightGoneM: 90,
+      lampScale: 0.75,
+    },
+    age: 0.05,
+    rusticles: false,
+    woodGone: false,
+    growth: "algae",
+    sediment: 0x8f8a6e,
+    life: [],
+    nets: [],
+    sights: LAKE_SIGHTS,
+    realTripDown: realTripText(10.7),
+    intro:
+      "Fantasy Lake, an old quarry, only 10.7 m down, in green water with sunshine all the way to the bottom. The real lake has a bus, a car and a helicopter down here too. We guessed where to park them.",
+    sources: [S.yachtMap, S.yachtHist, S.yachtScb],
   },
 
   mary: {
@@ -858,14 +952,43 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   },
 };
 
+/** However big the quarry grows, nobody sees further than this (m, ours). */
+const GROWN_LAKE_VISIBILITY_M = 40;
+
+/**
+ * The quarry grown for a bigger ship (`quarryFor`, ships/quarry.ts): as
+ * many times deeper, with its sunshine and its clear water reaching as
+ * many times further, so the whole lake reads the same size round her.
+ */
+function grownLake(lake: DiveSite, depthM: number): DiveSite {
+  const grown = depthM / lake.realDepthM;
+  return {
+    ...lake,
+    realDepthM: depthM,
+    water: {
+      ...lake.water,
+      visibilityM: Math.min(
+        GROWN_LAKE_VISIBILITY_M,
+        lake.water.visibilityM * grown
+      ),
+      lightGoneM: lake.water.lightGoneM * grown,
+    },
+    realTripDown: realTripText(depthM),
+    intro: `The quarry lake, grown big enough for a ship: ${Math.round(depthM).toLocaleString("en-US")} m down. The real lake is only ${lake.realDepthM} m deep where the $1 Yacht lies.`,
+  };
+}
+
 /**
  * Her story's site, or plain dark water at `depthM` for a story without
  * data (no life, no nets, age 0.5), so a new ship never breaks the dive.
  */
 export function siteFor(story: ShipId, depthM: number): DiveSite {
   const known = DIVE_SITES[story];
-  if (known) return known;
   const d = Number.isFinite(depthM) ? Math.max(0, depthM) : 0;
+  if (known)
+    return story === "winterhaven" && d > known.realDepthM + 0.5
+      ? grownLake(known, d)
+      : known;
   return {
     story,
     place: "the open sea",

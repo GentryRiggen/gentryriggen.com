@@ -30,6 +30,7 @@ export type RunChoice = Pick<
   | "steeringWorks"
   | "fireNeverStarts"
   | "iceLetsGo"
+  | "leaksPlugged"
   | "tanksFull"
   | "ballast"
   | "gusts"
@@ -88,6 +89,13 @@ export function runStart(
     runSpec.cause === "crushed" &&
     mode === "whatif" &&
     choice.iceLetsGo === true;
+  // The $1 Yacht's What if (her R7): her leaks are plugged, and she
+  // drives off across the lake (her story, or a ship in it).
+  const leaksPlugged =
+    !ram &&
+    runSpec.cause === "leaky" &&
+    mode === "whatif" &&
+    choice.leaksPlugged === true;
   // The Andrea Doria's What if (her R9): her deep tanks full of sea
   // water (her own spec, in any story): the run's mass, not its words.
   const tanksFull =
@@ -101,7 +109,7 @@ export function runStart(
     ? ramRunOpenings(runSpec)
     : mode === "real"
       ? runSpec.realNight
-      : steeringWorks || iceLetsGo || fireNeverStarts
+      : steeringWorks || iceLetsGo || fireNeverStarts || leaksPlugged
         ? []
         : whatIfOpenings(runSpec, choice.ids, choice.wave);
   const openings = bowStays ? bowStaysOpenings(chosen) : chosen;
@@ -202,6 +210,7 @@ export function runStart(
       ...(steeringWorks ? { steeringWorks: true } : {}),
       ...(fireNeverStarts ? { fireNeverStarts: true } : {}),
       ...(iceLetsGo ? { iceLetsGo: true } : {}),
+      ...(leaksPlugged ? { leaksPlugged: true } : {}),
     },
   };
 }

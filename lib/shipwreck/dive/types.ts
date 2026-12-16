@@ -39,6 +39,35 @@ export interface DiveLife {
   where: "school" | "hull" | "floor";
 }
 
+/** Which shape shows a sight (`DiveSight`). */
+export type SightLook = "bus" | "car" | "helicopter" | "buoy";
+
+/**
+ * A big thing the real place has besides her (sights.ts): drawn by her
+ * wreck and told about when the sub is near, never a find.
+ */
+export interface DiveSight {
+  /** `^[a-z0-9-]{1,48}$`, unique per site. */
+  id: string;
+  look: SightLook;
+  /** Short name, as on the Go button ("The bus"). */
+  name: string;
+  /** What it is, in a 6–8-year-old's words. */
+  line: string;
+  /** Where it stands by her (ours): metres ahead of her stem… */
+  ahead: number;
+  /** …and out from her side, to port (+) or starboard. */
+  side: number;
+  /** Turned this far from the way she points (rad, + to port). */
+  turn: number;
+  /** Its size (m): nose to tail, across, and how high it stands. */
+  long: number;
+  wide: number;
+  high: number;
+  /** A buoy: the ship it floats over (it is not drawn over a guest). */
+  marks?: ShipId;
+}
+
 /** The water and the wreck's look around her: per story (ruling R4). */
 export interface DiveSite {
   /** The story whose sea this is (`storyIdOf(spec)`). */
@@ -91,14 +120,17 @@ export interface DiveSite {
   rov?: true;
   /**
    * What grows on her: "seagrass" is a seagrass floor round her (drawn by
-   * the place's own floor) and only a little algae on her hull.
+   * the place's own floor) and only a little algae on her hull; "algae" is
+   * a thin green film on her and nothing else (fresh water).
    */
-  growth: "anemones" | "sparse" | "none" | "seagrass";
+  growth: "anemones" | "sparse" | "none" | "seagrass" | "algae";
   /** sRGB hex: the colour of the silt on her and the floor. */
   sediment: number;
   life: readonly DiveLife[];
   /** Lost fishing nets (R17): ship-frame spots on the wreck's hull, radius m. */
   nets: readonly { x: number; y: number; z: number; r: number }[];
+  /** The place's other sights round her (sights.ts). Missing: none. */
+  sights?: readonly DiveSight[];
   /** Words: how long the real trip down takes ("about 2 hours"). */
   realTripDown: string;
   /** One plain line shown as the dive begins. */
@@ -205,6 +237,11 @@ export interface DiveFind {
    * showing as they always have.
    */
   hidesBuried?: true;
+  /**
+   * Found only from the side it looks out of (`findUp`): a find on one side
+   * of a boat so small that the beam would reach it through her.
+   */
+  fromItsSide?: true;
   /** A full https URL backing the fact. */
   source: string;
 }

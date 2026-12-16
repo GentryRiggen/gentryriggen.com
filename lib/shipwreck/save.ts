@@ -210,6 +210,11 @@ export interface ShipWhatIf {
    *  go" (default false: the real month, crushed). An optional field, so
    *  no new save version. */
   iceLetsGo?: boolean;
+  /** The $1 Yacht's morning (1.67): every leak plugged, so she drives off
+   *  across the lake, the What-if toggle "Plug the leaks" (default false:
+   *  she leaks, the real morning). An optional field, so no new save
+   *  version. */
+  leaksPlugged?: boolean;
   /** The Andrea Doria's night (1.45): her deep tanks filled with sea
    *  water, the What-if toggle "Tanks filled with sea water" (default
    *  false: empty, the real night). The toggle "They pass the right way"
@@ -413,6 +418,8 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
         entry.fireNeverStarts = value.fireNeverStarts;
       if (typeof value.iceLetsGo === "boolean")
         entry.iceLetsGo = value.iceLetsGo;
+      if (typeof value.leaksPlugged === "boolean")
+        entry.leaksPlugged = value.leaksPlugged;
       if (typeof value.tanksFull === "boolean")
         entry.tanksFull = value.tanksFull;
       if (typeof value.ballast === "boolean") entry.ballast = value.ballast;

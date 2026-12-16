@@ -9,6 +9,7 @@ import {
   diveWater,
   findRange,
   resetDiveInput,
+  sightInView,
   stepFinding,
   stepSub,
   subAt,
@@ -207,6 +208,13 @@ export default function DiveRunner({ store, runtime, spec }: DiveRunnerProps) {
         p.foundDive(id);
       }
       dive.lit = s.tracker.id;
+      dive.sight = sightInView(
+        s.eye,
+        sub.yaw,
+        sub.pitch,
+        dive.sights,
+        dive.water.visibilityM
+      );
     }
 
     const sub = dive.sub;

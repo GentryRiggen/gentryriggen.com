@@ -3045,3 +3045,85 @@ adds one).
   no draw calls at all (1.62's shaped planes stay within the Lexington's
   triangle budget's 5%).
 - No radar, no rails or life nets, no people (the convention).
+
+## The $1 Yacht
+
+`winterhavenRecipe.ts` and `winterhavenShape.ts` (spec
+`2026-12-15-shipwreck-dollar-yacht-design.md`, R10): Winter Haven, the
+worn-out 17 m motor yacht sunk in Fantasy Lake in 2023, the game's first
+small boat. Sized from her data (`lib/shipwreck/ships/winterhaven.ts`).
+Check her with `/shipwreck?model&ship=winterhaven` and
+`node scripts/shipwreck-model-shots.mjs <url> <dir> winterhaven`.
+
+New in the kit (every other ship builds exactly as before):
+
+- `ShipRecipe.skins` (`Skin`): a smooth painted sheet through rows of
+  points, into the paint list, with a share of `COLORS.grime` at each point
+  (dirty decks, stained sills). `lod` as the other parts.
+- `ShipRecipe.flatTransom`: closes a hull whose offsets stop wide with a
+  flat, sharp-cornered plate.
+- `ShipRecipe.columnDensity`: more hull columns per metre for a small hull.
+- `withFunPaint` retrims `skins` with the other painted parts
+  (`trimFollowsFunnel`: her upperworks take the fun "funnel" colour).
+- `ShipSpec.superstructure[].outline`: a box's side shape for
+  `ShipPicture` and `HullDiagram`, which also have a scale of their own for
+  a small boat (`spec.smallCraft`).
+
+### Sources
+
+Her pictures only (`shipwreck-shots/dollar-yacht`, ref-00 to ref-05): the
+drone's view off her port bow (00), going down by the stern (01), her name
+(02) and windows (03) under water, the divers (05). Her builder and plans
+are not known.
+
+### What is hers
+
+- **Hull.** Her data's offsets, opened flat at x -8.48, the deck edge
+  rounder at the bow (`CounterRounding`, drawing only). A solid moulding
+  all round the deck edge. Seven windows a side (dark: `UNLIT_SEED`, no
+  lamp is on aboard, so they never glow brown) in a dark band with slanted
+  ends at her data's row; to starboard one is pushed open. Stained sill,
+  scuffs and streaks (medium, high).
+- **Decks.** Flat main deck (z 2.5), carried aft down the middle as a
+  tongue to the notched platform over the stern (to x -9.99), lower decks
+  either side of it, the foredeck a little sunk inside the moulding. Deck
+  rails with one bar, platform rails with two.
+- **Saloon and flybridge.** Raked dark windscreen in four panes, slanted
+  side windows, the side door open to starboard, solid wings aft, the
+  sliding door half open, steps up. The flybridge's sides sweep up into a
+  brow over the windscreen; inside, the console, wheel, seat, instruments,
+  bar with the oval sink and tap.
+- **Fittings.** Cleats, hatch, anchor roller, lifebuoy over her port
+  windows, hanging ropes, six action-camera mounts (`CAMERA_MOUNTS`, medium
+  and high), WINTER HAVEN in dark serif capitals on a pale board across her
+  stern. No logo and no people.
+- **Places for the scene.** `WINTERHAVEN_SPOTS`: where feet stand on her
+  deck, platform, rails, flybridge and bow, and the captain's seat. The
+  dive's wheel and sink are `WHEEL` and `SINK`.
+
+### Her paint box
+
+- `white-scuffs-2023` (default): chalky white all over.
+- Fun paints (`motorYachtFun`): The billion-dollar gold first, then navy,
+  seafoam, rescue red, bath duck yellow and grey. Her decks stay pale and
+  her name stays dark (hence its board).
+
+### Budget
+
+Measured with `scripts/shipwreck-model-shots.mjs` (day, no
+post-processing).
+
+| Tier   | Draws | Triangles |
+| ------ | ----- | --------- |
+| high   | 4     | 30,037    |
+| medium | 4     | 17,683    |
+| low    | 4     | 9,745     |
+
+Hull, paint, windows and the name.
+
+### Assumptions and departures
+
+- Every size over her hull is by eye; rails and steps are true scale (0.8 m
+  deck rails, 0.86 m on the platform).
+- Her underside (two screws, two rudders, no red bottom), the swimming
+  step, the engine vents and the foredeck hatch are ours.

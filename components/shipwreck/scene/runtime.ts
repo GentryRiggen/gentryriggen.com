@@ -5,6 +5,7 @@ import type {
   DiveWaterLook,
   FindLook,
   FindTarget,
+  PlacedSight,
   SubState,
   WreckLie,
 } from "@/lib/shipwreck/dive";
@@ -334,6 +335,10 @@ export interface DiveRuntime {
   lie: WreckLie;
   /** Her ship's finds placed on this wreck (unplaceable ones left out). */
   targets: (FindTarget & { look: FindLook })[];
+  /** The place's other sights by this wreck (sights.ts). */
+  sights: readonly PlacedSight[];
+  /** The sight the sub is by and looking at, or null. */
+  sight: PlacedSight | null;
   /** Found ids (the save's and this dive's). */
   found: Set<string>;
   /** The unfound find in the beam now (its glint), or null. */

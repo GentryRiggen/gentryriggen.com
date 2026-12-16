@@ -52,6 +52,30 @@ describe("inBeam", () => {
 });
 
 describe("stepFinding", () => {
+  it("finds a thing on her far side only from that side", () => {
+    const windows = {
+      id: "windows",
+      pos: [5, 2, 0] as [number, number, number],
+      faces: [0, 1, 0] as [number, number, number],
+    };
+    const look = (eyeY: number) => {
+      const eye: [number, number, number] = [0, eyeY, 0];
+      const yaw = Math.atan2(2 - eyeY, 5);
+      return stepFinding(
+        createFindTracker(),
+        eye,
+        yaw,
+        0,
+        [windows],
+        new Set(),
+        12,
+        1
+      );
+    };
+    expect(look(0)).toBeNull();
+    expect(look(5)).toBe("windows");
+  });
+
   const ahead: FindTarget = { id: "bell", pos: off(0, 8) };
   const aside: FindTarget = { id: "wheel", pos: off(90, 8) };
 

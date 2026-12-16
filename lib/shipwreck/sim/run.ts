@@ -41,6 +41,7 @@ import {
   SLOW_FRAME_S,
   SPILL_BREADTH,
   STERN_CAPSIZE_DEG_S,
+  STERN_CRUSH_M,
   DECK_SAMPLE_S,
   STORM_SCALE,
 } from "./constants";
@@ -1097,13 +1098,27 @@ function bandsOf(wallsY: readonly number[]): (readonly [number, number])[] {
   return edges.slice(0, -1).map((lo, i) => [lo, edges[i + 1]] as const);
 }
 
+/** Her slow step (s): the sim's, or a small boat's own (`smallCraft`). */
+function slowStep(spec: ShipSpec): number {
+  return spec.smallCraft?.stepS ?? SIM_STEP_S;
+}
+
+/**
+ * A fast step played at `scale` times real time (s): a tenth of a shown
+ * second, but never longer than a small boat's own step (`smallCraft`).
+ */
+function scaledStep(spec: ShipSpec, scale: number): number {
+  return min(FAST_STEP_S * scale, spec.smallCraft?.stepS ?? Infinity);
+}
+
 /** Settle her level before the collision, then open the holes at t = 0. */
 function settle(w: World): void {
   const body = w.bodies[0];
+  const dt = slowStep(w.spec);
   if (w.spec.heel?.wind)
     stepFloat(
       body,
-      SIM_STEP_S,
+      dt,
       false,
       0,
       0,
@@ -1113,8 +1128,8 @@ function settle(w: World): void {
       // The steady breeze only: her gusts come after the first event.
       windHeel(w.spec, body.yaw, body.roll)
     );
-  else stepFloat(body, SIM_STEP_S, false, 0);
-  w.settleLeft -= SIM_STEP_S;
+  else stepFloat(body, dt, false, 0);
+  w.settleLeft -= dt;
   if (w.settleLeft > 0) return;
   body.vx = 0;
   body.vz = 0;
@@ -1431,8 +1446,13 @@ function makeBody(
     sternFirst: false,
     pivotDrag: w.spec.pivotDrag === true,
     ploughM: w.spec.bowPloughM ?? BOW_PLOUGH_M,
+    crushM: w.spec.smallCraft?.sternCrushM ?? STERN_CRUSH_M,
     floorPts: floorPoints(w.hull, xFrom, xTo),
-    floorK: (light.mass * GRAV) / (2 * max(1, xTo - xFrom) * FLOOR_SINK_M),
+    floorK:
+      (light.mass * GRAV) /
+      (2 *
+        max(1, xTo - xFrom) *
+        (w.spec.smallCraft?.floorSinkM ?? FLOOR_SINK_M)),
     grounded: false,
     touchBow: false,
     touchStern: false,
@@ -2084,6 +2104,10 @@ function buildWorld(
       else rooms.push(room);
     });
   });
+  // A small boat's spaces are solved more closely (`smallCraft`).
+  if (spec.smallCraft)
+    for (const c of cells.concat(boxes, rooms))
+      c.levelTol = spec.smallCraft.levelTolM3;
   const ctx = { spec, hull, mass, doors };
   const body = makeBody(ctx, "whole", cells, boxes.concat(rooms));
   // Her boxes' floor openings (`drainM2`) to the spaces under them, and
@@ -3270,20 +3294,20 @@ function step(w: World): void {
   // Small steps from just before the wave's blow on (her roll moves fast).
   if (w.blow && !w.fast) {
     const g = rogueOrWave(w);
-    if (g && w.realT + SIM_STEP_S > waveStartT(g)) w.fast = true;
+    if (g && w.realT + slowStep(spec) > waveStartT(g)) w.fast = true;
   }
   const compressed = w.bodies.every((b) => b.mode !== "float");
   const dt = w.steady
-    ? SIM_STEP_S
+    ? slowStep(spec)
     : compressed
-      ? FAST_STEP_S * w.descentScale
+      ? scaledStep(spec, w.descentScale)
       : w.aground
         ? FAST_STEP_S * w.agroundScale
         : w.capsized
-          ? FAST_STEP_S * w.capsizeScale
+          ? scaledStep(spec, w.capsizeScale)
           : w.fast
             ? FAST_STEP_S
-            : SIM_STEP_S;
+            : slowStep(spec);
   // Steady way lasts until she goes under (the bow first).
   if (w.wayLostAt === null && w.fired.has("bow-under")) w.wayLostAt = w.realT;
   // A drift path places her itself (below): no way of her own.
@@ -3522,7 +3546,8 @@ function step(w: World): void {
             w.spec.cause === "adrift" ||
             w.spec.cause === "crushed" ||
             w.spec.cause === "gust" ||
-            w.spec.cause === "airstrike") &&
+            w.spec.cause === "airstrike" ||
+            w.spec.cause === "leaky") &&
             abs(b.flowAvg) < STEADY_INFLOW_M3S)) &&
         abs(b.wp) < 1e-5 &&
         abs(b.wr) < (w.spec.cause === "mine" ? STEADY_MINE_ROLL_RADS : 1e-5) &&

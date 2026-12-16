@@ -17,6 +17,7 @@ import { fitzgerald } from "@/lib/shipwreck/ships/fitzgerald";
 import { specFor } from "@/lib/shipwreck/ships";
 import { lusitania } from "@/lib/shipwreck/ships/lusitania";
 import { mary } from "@/lib/shipwreck/ships/mary";
+import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { normandie } from "@/lib/shipwreck/ships/normandie";
 import { olympic } from "@/lib/shipwreck/ships/olympic";
@@ -1454,5 +1455,67 @@ describe("What if? for the Andrea Doria (her R9)", () => {
     editor(specFor("titanic", "doria"));
     expect(screen.getByTestId("whatif-steering")).toBeInTheDocument();
     expect(screen.queryByTestId("whatif-tanks")).toBeNull();
+  });
+});
+
+describe("What if? for the $1 Yacht (her R7)", () => {
+  const go = () => fireEvent.click(screen.getByTestId("shipwreck-go"));
+  const chip = (id: string) => screen.getByTestId(`shipwreck-chip-${id}`);
+
+  it("asks where she leaks in three big plain words", () => {
+    const onGo = editor(winterhaven);
+    const group = screen.getByRole("group", { name: "Where she leaks" });
+    expect(
+      within(group)
+        .getAllByRole("checkbox")
+        .map((c) => c.textContent)
+    ).toEqual(["BackLeaking!", "MiddleDry", "FrontDry"]);
+    fireEvent.click(chip("stern"));
+    fireEvent.click(chip("bow"));
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Leaking at the front"
+    );
+    go();
+    expect(onGo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ids: ["bow"], leaksPlugged: false })
+    );
+  });
+
+  it("plugs every leak, and the real morning lets them all leak again", () => {
+    const onGo = editor(winterhaven);
+    fireEvent.click(screen.getByTestId("whatif-leaks-plug"));
+    expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
+      "Every leak plugged"
+    );
+    // No room still says it leaks.
+    expect(chip("stern")).toHaveTextContent("Dry");
+    expect(chip("stern")).toHaveAttribute("aria-checked", "false");
+    go();
+    expect(onGo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ leaksPlugged: true })
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-preset-real"));
+    expect(screen.getByTestId("shipwreck-preset-real")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByTestId("whatif-leaks-leak")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    go();
+    expect(onGo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ids: ["stern"], leaksPlugged: false })
+    );
+  });
+
+  it("springs a leak where you tap when every one is plugged", () => {
+    const onGo = editor(winterhaven, { ids: ["stern"], leaksPlugged: true });
+    expect(chip("cabin")).toHaveTextContent("Dry");
+    fireEvent.click(chip("cabin"));
+    go();
+    expect(onGo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ids: ["cabin"], leaksPlugged: false })
+    );
   });
 });

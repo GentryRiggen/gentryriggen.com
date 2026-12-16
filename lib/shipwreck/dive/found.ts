@@ -26,6 +26,19 @@ export function findRange(visibilityM: number): number {
 export interface FindTarget {
   id: string;
   pos: V3;
+  /** Found only from in front of it: the way it faces (earth, unit). */
+  faces?: V3;
+}
+
+/** Whether the eye is on the side of a find that it can be seen from. */
+function isInFront(eye: V3, f: FindTarget): boolean {
+  if (!f.faces) return true;
+  return (
+    (eye[0] - f.pos[0]) * f.faces[0] +
+      (eye[1] - f.pos[1]) * f.faces[1] +
+      (eye[2] - f.pos[2]) * f.faces[2] >
+    0
+  );
 }
 
 /** Whether p is within `range` of the eye and inside the beam's cone. */
@@ -79,6 +92,7 @@ export function stepFinding(
   let nearestD = Infinity;
   for (const f of targets) {
     if (found.has(f.id) || !inBeam(eye, yaw, pitch, f.pos, range)) continue;
+    if (!isInFront(eye, f)) continue;
     if (f.id === t.id) keep = true;
     const d = Math.hypot(
       f.pos[0] - eye[0],

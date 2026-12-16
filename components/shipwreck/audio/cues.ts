@@ -90,7 +90,23 @@ export type Cue =
   | "alarmWee"
   | "alarmHonk"
   | "alarmChirp"
-  | "tyrePop";
+  | "tyrePop"
+  | "chaChing"
+  | "craneCreak"
+  | "drip"
+  | "bubble"
+  | "gulp"
+  | "burp"
+  | "cheer";
+
+/** A sound at its own moment in a run (the $1 Yacht's, `leakyCues.ts`). */
+export interface SceneCue {
+  t: number;
+  cue: Cue;
+  level: number;
+  /** One of many (a drip): kept to the cue's own gap at a fast speed. */
+  isFill?: boolean;
+}
 
 /** Which event makes which cue (events not listed make none). */
 export const EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
@@ -489,6 +505,21 @@ export const LEXINGTON_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "stern-lands": "thud",
 };
 
+/**
+ * The $1 Yacht's morning: a splash as the crane lets her go, a bubble as
+ * one end goes under, one great gulp as the last of her does, a bump on
+ * the bottom. No crash, rockets, boats, whistles or lights going out. Her
+ * drips, her people's splashes and the rest come from her run
+ * (`leakyCues.ts`, `CueInput.scene`).
+ */
+export const WINTERHAVEN_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  collision: "splash",
+  "bow-under": "bubble",
+  "stern-under": "gulp",
+  "bow-lands": "thud",
+  "stern-lands": "thud",
+};
+
 /** Her event's cue: the Phelps's torpedoes thud, her blasts boom. */
 export function lexingtonCueFor(e: SimEvent): Cue | undefined {
   if (e.kind === "explosion" && e.index !== undefined && isPhelpsHit(e.index))
@@ -546,6 +577,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "mary") return MARY_EVENT_CUES;
   if (ship === "vasa") return VASA_EVENT_CUES;
   if (ship === "lexington") return LEXINGTON_EVENT_CUES;
+  if (ship === "winterhaven") return WINTERHAVEN_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -609,6 +641,14 @@ export const CUE_GAP_S: Record<Cue, number> = {
   alarmHonk: 1.4,
   alarmChirp: 1.1,
   tyrePop: 0.5,
+  // The $1 Yacht's, from her run (`leakyCues.ts`).
+  chaChing: 2,
+  craneCreak: 1.5,
+  drip: 0.7,
+  bubble: 1.2,
+  gulp: 6,
+  burp: 6,
+  cheer: 4,
 };
 
 /** The Endurance's timbers groan once the squeeze passes this (0..1)... */
@@ -699,11 +739,14 @@ export interface CueInput {
   /** The Vasa's What if with no gusts (the breeze alone): no gust's wind. */
   noGusts?: boolean;
   /**
-   * The ship on the stage has no engines (`isSailingShip`: the Vasa in a
-   * steamship's story): no steam, engines or machinery hum, and no
+   * The ship on the stage has no steam (`hasNoSteam`: the Vasa or the $1
+   * Yacht in a steamship's story): no steam, engines or machinery hum, and no
    * falling funnel or steam whistle. Left out: false.
    */
   sails?: boolean;
+  /** The run's own sounds at their moments, in time order (the $1 Yacht's
+   *  lake: `leakyCues.ts`). Left out: none. */
+  scene?: readonly SceneCue[];
 }
 
 /** What the walk tells the sound (from the scene runtime). */
@@ -839,6 +882,13 @@ export function createCueScheduler(
     alarmHonk: -Infinity,
     alarmChirp: -Infinity,
     tyrePop: -Infinity,
+    chaChing: -Infinity,
+    craneCreak: -Infinity,
+    drip: -Infinity,
+    bubble: -Infinity,
+    gulp: -Infinity,
+    burp: -Infinity,
+    cheer: -Infinity,
   };
   let events: readonly SimEvent[] | null = null;
   let next = 0;
@@ -1006,6 +1056,13 @@ export function createCueScheduler(
           for (const c of DORIA_CUES)
             if (c.t > lastT && c.t <= i.t)
               fire(c.cue, i.underwater ? 0.4 : 1, i, true);
+        // The $1 Yacht's lake: drips, jumps and the rest, from the run.
+        if (i.scene)
+          for (const c of i.scene) {
+            if (c.t <= lastT) continue;
+            if (c.t > i.t) break;
+            fire(c.cue, c.level * (i.underwater ? 0.5 : 1), i, !c.isFill);
+          }
         // Her wave groups break on her, one per sea, centred on the group's
         // biggest crest at `t`.
         const groups = i.storm?.groups;
@@ -1045,7 +1102,8 @@ export function createCueScheduler(
       }
       // The Endurance's timbers groan while the floes squeeze her.
       const squeeze = ship === "endurance" && !i.iceFree ? squeezeAt(i.t) : 0;
-      bed.steam = steamOn && i.playing && !i.sails;
+      // (No steam on a quiet lake, whoever is in it.)
+      bed.steam = steamOn && i.playing && !i.sails && ship !== "winterhaven";
       bed.sails = !!i.sails;
       bed.underwater = i.underwater;
       bed.speed = i.speed;

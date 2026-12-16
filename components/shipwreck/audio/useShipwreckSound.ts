@@ -4,14 +4,16 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useResilientAudio } from "@/components/game-audio/useResilientAudio";
 import {
   effectiveSpeed,
+  stageSpec,
   stageStory,
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { VoiceEngine } from "@/components/game-audio/primitives";
-import { getShip, isSailingShip } from "@/lib/shipwreck/ships";
+import { getShip, hasNoSteam } from "@/lib/shipwreck/ships";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type WalkCueInput } from "./cues";
+import { createLeakyCues } from "./leakyCues";
 import {
   createDiveBeds,
   createDiveCueGate,
@@ -146,6 +148,7 @@ export function useShipwreckSound(
       if (b) playShutter(b.cue);
     };
 
+    const leakyCues = createLeakyCues();
     const walk: WalkCueInput = { phase: "off", splash: 0 };
     let walkTimer: ReturnType<typeof setInterval> | null = null;
     let diveTimer: ReturnType<typeof setInterval> | null = null;
@@ -191,9 +194,11 @@ export function useShipwreckSound(
         iceFree: s.iceLetsGo,
         // No gusts (the Vasa's What if): the breeze alone.
         noGusts: s.windRun?.gusts === false,
-        // A ship with no engines (the Vasa) in a steamship's story: no
-        // steam, engines or whistle (from her data, never her id).
-        sails: isSailingShip(getShip(s.ship)),
+        // A ship with no steam (the Vasa, the $1 Yacht) in a steamship's
+        // story: no steam, engines or whistle (her data's, never her id).
+        sails: hasNoSteam(getShip(s.ship)),
+        // The $1 Yacht's lake: her drips, jumps and cheer, from the run.
+        scene: leakyCues(s.track, stageSpec(s)),
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

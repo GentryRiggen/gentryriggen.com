@@ -22,6 +22,19 @@ export function shortNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
 }
 
 /**
+ * A name standing on its own (a title, a card, a sentence's first words),
+ * where it differs from `spec.name`: "The $1 Yacht", though sentences
+ * already say "the $1 Yacht" around her bare name.
+ */
+const FULL_NAME: Partial<Record<ShipId, string>> = {
+  winterhaven: "The $1 Yacht",
+};
+
+export function fullNameOf(spec: Pick<ShipSpec, "id" | "name">): string {
+  return FULL_NAME[spec.id] ?? spec.name;
+}
+
+/**
  * The rest of a short name, for a label with room for a second line (the
  * line-up's): "Icon" over "of the Seas" reads as her whole name where her
  * painted name is too small to (1.41).

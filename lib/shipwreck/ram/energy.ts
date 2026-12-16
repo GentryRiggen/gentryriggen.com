@@ -83,6 +83,13 @@ import type { BowShape } from "./bow";
  *   their effective masses); the rammer keeps her way along the struck
  *   side. Her speed along her own course after: `v_c sin θ + v_R cos² θ`,
  *   `v_c = m_R' v_n / (m_R' + m_T')` (`rammerAfterMs`).
+ * - A weak hull (`RamTarget.weakHull`, from `ShipSpec.ramHull`: only the
+ *   $1 Yacht's). Minorsky's 32.7 MJ is what a ship's steel side takes
+ *   before it breaks; a 22 t fibreglass boat is holed by far less, and even
+ *   a liner can only put a few MJ into her, so light she is simply pushed
+ *   along. Her own two numbers (ours) take the place of the line's, and the
+ *   damage is all hers: the rammer's steel bow takes none (`crushM` 0).
+ *   Missing: Minorsky's line, unchanged for every other ship.
  * - A struck ship pinned against a wharf (`RamTarget.pinned`, the American
  *   Heritage, moored with her far side on the Thalia Street Wharf): she
  *   cannot move away from the blow, so the wharf stands behind her and
@@ -127,6 +134,13 @@ const FRONT_SEARCH_M = 90;
 const BOW_MIN_HB_M = 0.01;
 const KN = 1852 / 3600;
 
+/** A weak hull's own line (ours, header): the energy that first breaks it
+ *  (MJ), and what each cubic metre of it takes after that (MJ/m³). */
+export interface WeakHull {
+  holeMJ: number;
+  mjPerM3: number;
+}
+
 /** The struck ship at the blow (her own frame, heights from her keel). */
 export interface RamTarget {
   massT: number;
@@ -147,6 +161,9 @@ export interface RamTarget {
    *  radius of gyration (m). Missing: struck at her centre of mass. */
   yawArmM?: number;
   yawGyrationM?: number;
+  /** A hull far weaker than a ship's steel (`ShipSpec.ramHull`, header).
+   *  Missing: Minorsky's line. */
+  weakHull?: WeakHull;
   /** Pinned against a wharf on her far side (header): she cannot give way,
    *  so her effective mass is unbounded. Missing: free (every ship at sea). */
   pinned?: boolean;
@@ -207,9 +224,13 @@ export interface RamDamage {
   /** How far the bow went on past first touching her (m, along its line). */
   approachM: number;
   /** How far aft of the rammer's foremost point her bow is crushed (m):
-   *  her overhang to the first touch plus the whole approach. The scene's
-   *  crush and the rammer's own flooding (`crushOpenings`). */
+   *  her overhang to the first touch plus the whole approach (were both
+   *  hulls steel: see `crushM`). */
   reachM: number;
+  /** How much of the rammer's bow is crushed (m aft of her foremost
+   *  point): `reachM`, or 0 against a weak hull (header). The scene's
+   *  crush and the rammer's own flooding. */
+  crushM: number;
   /** How far the bow slid along her side (m), and which way (+ forward). */
   tearM: number;
   tearDir: 1 | -1;
@@ -267,9 +288,19 @@ export function collisionEnergyMJ(
   return (0.5 * mu * vn * vn) / 1e6;
 }
 
-/** Minorsky: the steel damaged by `energyMJ` (m³; 0 below 32.7 MJ). */
-export function damagedSteelM3(energyMJ: number): number {
-  return Math.max(0, (energyMJ - MINORSKY_MJ0) / MINORSKY_MJ_PER_M3);
+/** The line a hull breaks by: Minorsky's, or a weak hull's own. */
+const STEEL_HULL: WeakHull = {
+  holeMJ: MINORSKY_MJ0,
+  mjPerM3: MINORSKY_MJ_PER_M3,
+};
+
+/** Minorsky: the steel damaged by `energyMJ` (m³; 0 below 32.7 MJ). A weak
+ *  hull by its own line. */
+export function damagedSteelM3(
+  energyMJ: number,
+  hull: WeakHull = STEEL_HULL
+): number {
+  return Math.max(0, (energyMJ - hull.holeMJ) / hull.mjPerM3);
 }
 
 /** The rammer's speed along her own course after the blow (m/s, header). */
@@ -519,7 +550,8 @@ function steelOf(g: Geometry, ap: Approach, plateM: number): number {
   for (const lv of g.herDecks) area += deckCut(g, lv, ap);
   // The rammer's decks, crushed along her line past the struck side there
   // (all of it: past her centreline only the rammer's bow gives).
-  for (const lv of g.ownDecks) {
+  // (A weak hull does not so much as dent them.)
+  for (const lv of g.target.weakHull ? [] : g.ownDecks) {
     if (lv.inset === null) continue;
     area += planArea(g.bow, ap.x - lv.inset / g.sin, lv.h);
   }
@@ -573,7 +605,7 @@ export function ramDamage(
   plateM: number = EFFECTIVE_PLATE_M
 ): RamDamage {
   const energyMJ = collisionEnergyMJ(bow.massT, target.massT, blow, target);
-  const steelM3 = damagedSteelM3(energyMJ);
+  const steelM3 = damagedSteelM3(energyMJ, target.weakHull);
   const after = rammerAfterMs(bow.massT, target, blow);
   const th = (blow.angleDeg * Math.PI) / 180;
   const normalMs = blow.speedMs * Math.sin(th);
@@ -587,6 +619,7 @@ export function ramDamage(
     penetrationM: 0,
     approachM: 0,
     reachM: 0,
+    crushM: 0,
     tearM: 0,
     tearDir: 1,
     normalMs,
@@ -636,6 +669,7 @@ export function ramDamage(
     if (lv.inset !== null)
       penetrationM = Math.max(penetrationM, depthPast(g, lv, lv.inset, ap));
   const used = steel(x);
+  const hull = target.weakHull ?? STEEL_HULL;
   return {
     energyMJ,
     steelM3,
@@ -643,14 +677,14 @@ export function ramDamage(
     pinnedMJ: target.pinned
       ? Math.max(
           0,
-          energyMJ -
-            (MINORSKY_MJ0 + MINORSKY_MJ_PER_M3 * Math.min(used, steelM3))
+          energyMJ - (hull.holeMJ + hull.mjPerM3 * Math.min(used, steelM3))
         )
       : 0,
     holed: penetrationM > 0 && hole.areaM2 > 0,
     penetrationM,
     approachM: x - x0,
     reachM: x,
+    crushM: target.weakHull ? 0 : x,
     tearM: Math.abs(ap.tear),
     tearDir: ap.tear < 0 ? -1 : 1,
     normalMs,

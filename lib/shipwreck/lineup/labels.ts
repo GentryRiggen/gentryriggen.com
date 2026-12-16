@@ -98,11 +98,14 @@ function oldestShip(placed: readonly Placed[]): string | null {
   return id;
 }
 
-/** The shortest ship in the whole row, on screen or not (her length is
- *  the longer side of her boxes, lying or standing). */
-function shortestShip(placed: readonly Placed[]): string | null {
-  let id: string | null = null;
-  let best = Infinity;
+/** How many of the shortest ships are always named: the Endurance, and
+ *  since the $1 Yacht (17 m) took her place at the row's end, both. */
+const SHORTEST_NAMED = 2;
+
+/** The shortest ships in the whole row, on screen or not (a ship's length
+ *  is the longer side of her boxes, lying or standing). */
+function shortestShips(placed: readonly Placed[]): string[] {
+  const ships: { id: string; length: number }[] = [];
   for (const p of placed) {
     if (p.item.kind !== "ship") continue;
     let x0 = Infinity;
@@ -115,13 +118,12 @@ function shortestShip(placed: readonly Placed[]): string | null {
       y0 = Math.min(y0, b.y0);
       y1 = Math.max(y1, b.y1);
     }
-    const length = Math.max(x1 - x0, y1 - y0);
-    if (length < best) {
-      best = length;
-      id = p.item.id;
-    }
+    ships.push({ id: p.item.id, length: Math.max(x1 - x0, y1 - y0) });
   }
-  return id;
+  return ships
+    .sort((a, b) => a.length - b.length)
+    .slice(0, SHORTEST_NAMED)
+    .map((s) => s.id);
 }
 
 /** A thing's box on screen: its top left (`a`) and bottom right (`z`). */
@@ -170,7 +172,7 @@ export function placeLabels(
       longest = p.item.id;
     }
   }
-  const shortest = shortestShip(placed);
+  const shortest = shortestShips(placed);
   const oldest = oldestShip(placed);
   // The biggest thing on screen (its longer side, px): what `ROW_SHARE`
   // measures against on a wide screen.
@@ -196,7 +198,7 @@ export function placeLabels(
     const named =
       on ||
       p.item.id === longest ||
-      p.item.id === shortest ||
+      shortest.includes(p.item.id) ||
       p.item.id === oldest;
     if (!named && !sub && small) continue;
     if (z.x < 0 || a.x > size.w) continue;

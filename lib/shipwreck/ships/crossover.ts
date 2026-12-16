@@ -5,6 +5,7 @@ import { ramTargetAt } from "../ram/openings";
 import type { RammerSpec } from "../ram/types";
 import { KNOT_MS } from "../sim/constants";
 import { LEX_EXPLOSION } from "./lexington";
+import { lakeDepthFor, leakScaleFor, scaledLeak } from "./quarry";
 import { whatIfOpenings } from "../sim/run";
 import { sectionAt, buildHull } from "../sim/geometry";
 import {
@@ -28,8 +29,9 @@ import {
  * the hull (the same share of her length from midships), the same side,
  * and the same height measured from her waterline (under water: as a
  * share of her draught; above it: of her freeboard). Areas stay as they
- * were (a torpedo's hole is the same size in any ship). From there the
- * sim is the same physics as every ship's: she may sink faster, slower or
+ * were (a torpedo's hole is the same size in any ship); only the $1
+ * Yacht's leaks, and her lake, grow to fit a guest (`quarry.ts`). From
+ * there the sim is the same physics as every ship's: she may sink faster, slower or
  * not at all.
  *
  * Rules a story carries that were fitted to its own ship (a wreck's rest
@@ -70,11 +72,16 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
           : moveOpening(o))
     );
 
+  // The $1 Yacht's lake: deeper for a longer guest, and her leaks grow
+  // with the guest's skin (both stated rules: `quarry.ts`).
+  const isLeaky = story.cause === "leaky";
+  const leakScale = isLeaky ? leakScaleFor(host, story) : 1;
+
   const spec: ShipSpec = {
     ...withBoxes,
     story: storyIdOf(story),
     // The story's sea, place and time.
-    seaDepthM: story.seaDepthM,
+    seaDepthM: isLeaky ? lakeDepthFor(host, story) : story.seaDepthM,
     clockStartS: story.clockStartS,
     // The story's time-lapse (the Carnival Triumph's days adrift): hers
     // only in her own story.
@@ -88,7 +95,9 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     // Her people (the Queen Mary's soldiers) are her load, not her
     // story's: hers in every story, nobody else's in hers.
     troops: host.troops,
-    realNight,
+    realNight: isLeaky
+      ? realNight.map((o) => scaledLeak(o, leakScale))
+      : realNight,
     scripted: scriptedFor(host, story),
     preRollS: story.preRollS,
     timelineTail: story.timelineTail,
@@ -195,7 +204,7 @@ export function crossover(host: ShipSpec, story: ShipSpec): ShipSpec {
     heel: story.heel ? heelFor(host, story, map) : undefined,
     gash: story.gash
       ? {
-          ...story.gash,
+          ...scaledLeak(story.gash, leakScale),
           zLow: map.z(story.gash.zLow),
           zHigh: map.z(story.gash.zHigh),
         }
@@ -316,7 +325,7 @@ function rammerFor(
     kind: story.id,
     hitX,
     bowXM: bow.stemX,
-    crushM: damage.reachM,
+    crushM: damage.crushM,
     approachM: damage.approachM,
   };
 }

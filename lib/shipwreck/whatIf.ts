@@ -77,6 +77,8 @@ export function spotAria(spec: ShipSpec, id: string, on: boolean): string {
     return `${label}: ${on ? `${rammerName(spec)}'s bow hits here` : "not hit"}`;
   if (spec.cause === "bomb")
     return `${label}: ${on ? "the big bomb lands here" : "no big bomb"}`;
+  if (spec.cause === "leaky")
+    return `${label}: ${on ? "leaking" : "nice and dry"}`;
   return `${label}: ${on ? "open" : "closed"}`;
 }
 
@@ -613,6 +615,56 @@ export const ICE_LETS_GO_TOGGLE = {
   /** One short line under it. */
   help: "What if a lane of open water had opened? With steam up, she could have sailed out.",
 };
+
+/**
+ * The $1 Yacht's What if (her R7), for her morning or any ship in the
+ * quarry: let her leak, as on the real morning, or plug every leak (the run
+ * is `leaksPluggedSpec`'s: she floats, dry, and goes off across the lake).
+ */
+export const LEAK_CHOICES = [
+  {
+    id: "leak",
+    leaks: true,
+    icon: "leaky",
+    label: "Let her leak",
+    help: "Drip, drip, drip, like the real morning.",
+  },
+  {
+    id: "plug",
+    leaks: false,
+    icon: "afloat",
+    label: "Plug the leaks",
+    help: "What if somebody had plugged every leak first?",
+  },
+] as const;
+
+/** The little yacht's three rooms, stern to bow as her picture shows them,
+ *  in a child's words; null for a bigger ship (her rooms keep their names). */
+export function yachtLeakSpots(
+  spec: Pick<ShipSpec, "id">
+): readonly { id: string; label: string }[] | null {
+  return spec.id === "winterhaven" ? YACHT_SPOTS : null;
+}
+const YACHT_SPOTS = [
+  { id: "stern", label: "Back" },
+  { id: "cabin", label: "Middle" },
+  { id: "bow", label: "Front" },
+] as const;
+
+/** A leaky What if's choice in a few words: where she leaks. */
+export function leaksChoiceText(
+  spec: ShipSpec,
+  ids: readonly string[],
+  isPlugged: boolean
+): string {
+  if (isPlugged) return "Every leak plugged";
+  if (ids.length === 0) return "No leaks";
+  if (ids.length > 1) return `${ids.length} leaky rooms`;
+  const at = yachtLeakSpots(spec)?.find((s) => s.id === ids[0]);
+  return at
+    ? `Leaking at the ${at.label.toLowerCase()}`
+    : `Leaks: ${spotLabel(spec, ids[0])}`;
+}
 
 /**
  * The wind's What if (the Vasa's afternoon, or a ship in it): three

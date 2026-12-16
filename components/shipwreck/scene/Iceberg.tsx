@@ -5,7 +5,11 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { IcosahedronGeometry, Mesh, MeshStandardMaterial } from "three";
 import { stageSpec, type PlaybackStore } from "@/lib/shipwreck/playback";
-import { titanic } from "@/lib/shipwreck/ships";
+import {
+  BERG_HALF_BREADTH,
+  BERG_HALF_LENGTH,
+  icebergPlace,
+} from "./icebergPlace";
 
 /**
  * The iceberg: a large, irregular, dark berg (procedural, nothing
@@ -35,9 +39,9 @@ export default function Iceberg({ store }: { store: PlaybackStore }) {
       const peak = Math.max(0, 1 - Math.hypot(x - 0.25, z + 0.1) * 1.6);
       p.setXYZ(
         i,
-        x * r * 42,
+        x * r * BERG_HALF_LENGTH,
         (y > 0 ? y * (16 + 22 * peak) : y * 30) * r,
-        z * r * 30
+        z * r * BERG_HALF_BREADTH
       );
     }
     g.computeVertexNormals();
@@ -63,12 +67,8 @@ export default function Iceberg({ store }: { store: PlaybackStore }) {
   useFrame(() => {
     const s = store.getState();
     const { t, openings } = s;
-    // Off the starboard bow at the collision, then slipping astern: the
-    // Titanic's (105 m forward, 46 m out), as far along and out from any
-    // ship in her wreck (a crossover).
-    const spec = stageSpec(s);
-    const x = 105 * (spec.lbp / titanic.lbp) - t * 0.38;
-    const z = 46 + (spec.beam - titanic.beam) / 2 + t * 0.06;
+    // Off the starboard bow at the collision, then slipping astern.
+    const { x, z } = icebergPlace(stageSpec(s), t);
     berg.m.position.set(x, 0, z);
     berg.m.rotation.y = 0.4 + t * 0.00004;
     // No holes (the title's calm ship before the collision): no iceberg yet.

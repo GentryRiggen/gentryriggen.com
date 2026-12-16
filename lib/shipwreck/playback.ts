@@ -18,6 +18,7 @@ import {
   hasFireNeverStarts,
 } from "./ships/fireNeverStarts";
 import { iceLetsGoSpec } from "./ships/iceLetsGo";
+import { leaksPluggedSpec } from "./ships/leaksPlugged";
 import {
   isRamMode,
   ramRun,
@@ -268,6 +269,14 @@ export interface StartOptions extends RunOptions {
    * (not `"crushed"`), a ram run or a preview. Default false.
    */
   iceLetsGo?: boolean;
+  /**
+   * The $1 Yacht's What if "Plug the leaks" (her R7): nothing leaks, and
+   * she drives off across the lake. The run gets the spec with her leaks
+   * plugged (`leaksPluggedSpec`), and the scene, the words and the sounds
+   * follow it (`stageSpec`). Ignored for a story that is not hers (not
+   * `"leaky"`), a ram run or a preview. Default false.
+   */
+  leaksPlugged?: boolean;
 }
 
 /** A ram run's rammer and choice (`PlaybackState.ram`). */
@@ -291,6 +300,8 @@ export { FINISHER_SPOT };
 export { fireNeverStartsSpec };
 /** The Endurance's What if with the ice letting go (R8): re-exported. */
 export { iceLetsGoSpec };
+/** The $1 Yacht's What if with her leaks plugged (R7): re-exported. */
+export { leaksPluggedSpec };
 
 export interface PlaybackState {
   /** The ship on the stage (the title's choice, then the run's). */
@@ -337,6 +348,9 @@ export interface PlaybackState {
   /** The ice lets go: she steams out into open water
    *  (`StartOptions.iceLetsGo`). */
   iceLetsGo: boolean;
+  /** Her leaks are plugged: she drives off across the lake
+   *  (`StartOptions.leaksPlugged`). */
+  leaksPlugged: boolean;
   /**
    * A ram run's rammer and choice (`StartOptions.ram`), or null. The same
    * object for the whole run: `stageSpec` gives the run's spec from it
@@ -562,7 +576,12 @@ export function stageSpec(
     Partial<
       Pick<
         PlaybackState,
-        "ram" | "bowStays" | "steeringWorks" | "fireNeverStarts" | "iceLetsGo"
+        | "ram"
+        | "bowStays"
+        | "steeringWorks"
+        | "fireNeverStarts"
+        | "iceLetsGo"
+        | "leaksPlugged"
       >
     >
 ): ShipSpec {
@@ -570,6 +589,7 @@ export function stageSpec(
   const spec = specFor(s.ship, s.wreck);
   if (s.fireNeverStarts) return fireNeverStartsSpec(spec);
   if (s.iceLetsGo) return iceLetsGoSpec(spec);
+  if (s.leaksPlugged) return leaksPluggedSpec(spec);
   if (s.steeringWorks) return steeringWorksSpec(spec);
   return s.bowStays ? bowStaysSpec(spec) : spec;
 }
@@ -646,6 +666,7 @@ const INITIAL: PlaybackState = {
   steeringWorks: false,
   fireNeverStarts: false,
   iceLetsGo: false,
+  leaksPlugged: false,
   ram: null,
   rammerTrack: null,
   waveRun: null,
@@ -1171,6 +1192,7 @@ export function createPlaybackStore(
           steeringWorks: askedSteering = false,
           fireNeverStarts: askedNoFire = false,
           iceLetsGo: askedIceFree = false,
+          leaksPlugged: askedPlugged = false,
           ...run
         } = options;
         // A ram run (R19): only in the collision story, never in a preview.
@@ -1195,6 +1217,9 @@ export function createPlaybackStore(
         // The ice lets go (R8 of the Endurance): out into open water.
         const iceLetsGo =
           askedIceFree && !ram && !preview && asked.cause === "crushed";
+        // The leaks plugged (R7 of the $1 Yacht): off across the lake.
+        const leaksPlugged =
+          askedPlugged && !ram && !preview && asked.cause === "leaky";
         const spec = ramSpecs
           ? ramSpecs.target
           : steeringWorks
@@ -1203,7 +1228,9 @@ export function createPlaybackStore(
               ? fireNeverStartsSpec(asked)
               : iceLetsGo
                 ? iceLetsGoSpec(asked)
-                : asked;
+                : leaksPlugged
+                  ? leaksPluggedSpec(asked)
+                  : asked;
         const likeStory =
           !ram && askedLikeStory && !!spec.story && spec.story !== spec.id;
         ramRunner =
@@ -1265,6 +1292,7 @@ export function createPlaybackStore(
         // ship always gets her lit passage first, whichever rooms the rock
         // opens (even none: she sails past).
         // A rammer steaming past (steering works) still comes up the river.
+        // The crane lowers the $1 Yacht in whether or not she leaks.
         // So does the wind's (the Vasa sails out before the first gust),
         // and the planes' (the Lexington's run-in: the planes coming in).
         const pre =
@@ -1272,6 +1300,7 @@ export function createPlaybackStore(
           spec.cause === "wave" ||
           spec.cause === "gust" ||
           spec.cause === "airstrike" ||
+          spec.cause === "leaky" ||
           steeringWorks ||
           (openings.length > 0 && openings.some((o) => (o.t ?? 0) <= 0))
             ? (spec.preRollS ?? 0)
@@ -1303,6 +1332,7 @@ export function createPlaybackStore(
           steeringWorks,
           fireNeverStarts,
           iceLetsGo,
+          leaksPlugged,
           ram,
           rammerTrack: null,
           waveRun:
@@ -1367,6 +1397,7 @@ export function createPlaybackStore(
           steeringWorks: false,
           fireNeverStarts: false,
           iceLetsGo: false,
+          leaksPlugged: false,
           ram: null,
           rammerTrack: null,
           waveRun: null,

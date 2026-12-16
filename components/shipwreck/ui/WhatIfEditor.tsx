@@ -18,7 +18,7 @@ import {
   isRamSea,
 } from "@/lib/shipwreck/ram/ramSpec";
 import { getShip } from "@/lib/shipwreck/ships";
-import { shortNameOf } from "@/lib/shipwreck/ships/names";
+import { fullNameOf, shortNameOf } from "@/lib/shipwreck/ships/names";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
 import {
   type Opening,
@@ -47,6 +47,8 @@ import {
   FIRE_NEVER_STARTS_TOGGLE,
   ICE_LETS_GO_TOGGLE,
   GUST_TOGGLES,
+  LEAK_CHOICES,
+  yachtLeakSpots,
   gustChoiceText,
   gustTogglesFor,
   STRIKE_TOGGLES,
@@ -62,6 +64,7 @@ import {
   type CollisionToggle,
   finisherClock,
   fireChoiceText,
+  leaksChoiceText,
   type MineToggle,
   spotAria,
   spotLabel,
@@ -120,6 +123,9 @@ export interface WhatIfChoice {
   /** The Endurance's month in the ice only (her R8): a lead opens and she
    *  steams out into open water ("The ice lets go"). */
   iceLetsGo?: boolean;
+  /** The $1 Yacht's morning only (her R7): every leak plugged, so she stays
+   *  dry and drives off ("Plug the leaks"). */
+  leaksPlugged?: boolean;
   /** The Andrea Doria's night only (her R9): her deep tanks full of sea
    *  water ("Tanks full of sea water"). */
   tanksFull?: boolean;
@@ -237,7 +243,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap what lets the lake in, and choose the storm. Will she make it?",
         group: "What lets the lake in",
-        diagram: `${spec.name}'s side, bow to the right, and her deck from above. Tap a hatch cover, her broken vents or a shoal scrape to switch it on or off.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right, and her deck from above. Tap a hatch cover, her broken vents or a shoal scrape to switch it on or off.`,
         note: "Stern ← · → Bow. Red: hatch covers that leak (the rest are sealed tight), her two broken vents and the split by her railing (one spot), and scrapes on Six Fathom Shoal. Experts still argue which of them sank her: switch each one off and see.",
         real: "Like the real storm",
         realAria:
@@ -250,7 +256,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap where mines hit, and what was open. Will she float?",
         group: "Where mines hit",
-        diagram: `${spec.name}'s side, bow to the right, and her plan from above. Tap where mines hit.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right, and her plan from above. Tap where mines hit.`,
         note: "Stern ← · → Bow. Mines hit her starboard side (the bottom). White lines: watertight walls and her double skin.",
         real: "Like the real morning",
         realAria:
@@ -268,7 +274,7 @@ function wordsOf(spec: ShipSpec) {
         return {
           lead: `Tap where torpedoes hit her ${side} side. Will she float?`,
           group: "Where torpedoes hit",
-          diagram: `${spec.name}'s side, bow to the right, and her plan from above. Tap where torpedoes hit her ${side} side.`,
+          diagram: `${fullNameOf(spec)}'s side, bow to the right, and her plan from above. Tap where torpedoes hit her ${side} side.`,
           note: `Stern ← · → Bow. Torpedoes come from ${side} (${plan} of the plan). White lines: watertight walls and her side coal bunkers.`,
           real: "Like the real morning",
           realAria:
@@ -281,7 +287,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap where torpedoes hit. Will she float?",
         group: "Where torpedoes hit",
-        diagram: `${spec.name}'s side, bow to the right, and her plan from above. Tap where torpedoes hit.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right, and her plan from above. Tap where torpedoes hit.`,
         note: "Stern ← · → Bow. Torpedoes come from starboard (the bottom of the plan). White lines: watertight walls and her side coal bunkers.",
         real: "Like the real afternoon",
         realAria:
@@ -308,7 +314,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap what the wave smashes, and choose the wave. Will she turn over?",
         group: "What the wave smashes",
-        diagram: `${spec.name}'s side, bow to the right. Tap a spot to let the wave smash it, or tap it again to leave it whole.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a spot to let the wave smash it, or tap it again to leave it whole.`,
         note: "Stern ← · → Bow. Red: the giant wave smashes her left (port) side there, and the sea can pour in.",
         real: "Like the real night",
         realAria:
@@ -321,7 +327,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap where the rock tears her left side, and choose the wind. Will she float?",
         group: "Where the rock tears her left side",
-        diagram: `${spec.name}'s side, bow to the right. Tap a room to let the rock tear it open, or tap it again to leave it whole.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a room to let the rock tear it open, or tap it again to leave it whole.`,
         note: "Stern ← · → Bow. Red: the rock tears her left (port) side there. White lines: watertight walls.",
         real: "Like the real night",
         realAria:
@@ -337,7 +343,7 @@ function wordsOf(spec: ShipSpec) {
         return {
           lead: "Choose how much water the fireboats spray, and her sea cocks. Will she roll over?",
           group: "The water and her sea cocks",
-          diagram: `${spec.name}'s side, bow to the right. Red: the doors and windows low on her side where the sea can come in, and her sea cocks when they are open.`,
+          diagram: `${fullNameOf(spec)}'s side, bow to the right. Red: the doors and windows low on her side where the sea can come in, and her sea cocks when they are open.`,
           note: "Stern ← · → Bow. The fireboats spray water on her top decks. Red: where the sea can come in low down. White lines: watertight walls.",
           real: "Like the real day",
           realAria:
@@ -351,7 +357,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Choose how much water the firefighters pour, and her sea cocks. Will she roll over?",
         group: "The water and her sea cocks",
-        diagram: `${spec.name}'s side, bow to the right. Red: the doors and windows low on her side where the river can come in, and her sea cocks when they are open.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Red: the doors and windows low on her side where the river can come in, and her sea cocks when they are open.`,
         note: "Stern ← · → Bow. The firefighters pour water on her top decks. Red: where the river can come in low down. White lines: watertight walls.",
         real: "Like the real night",
         realAria:
@@ -367,7 +373,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Nothing opened her hull: the fire was inside her engine room. What if it never started?",
         group: "Her hull",
-        diagram: `${spec.name}'s side, bow to the right. Nothing opens her hull in this story.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Nothing opens her hull in this story.`,
         note: "Stern ← · → Bow. White lines: watertight walls.",
         real: "Like the real days",
         realAria:
@@ -383,7 +389,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "The ice squeezed her until her planks opened. What if it had let her go?",
         group: "Her hull",
-        diagram: `${spec.name}'s side, bow to the right. Red: where the ice's squeeze opens her seams.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Red: where the ice's squeeze opens her seams.`,
         note: "Stern ← · → Bow. Red: seams opened by the ice. White lines: the walls between her spaces.",
         real: "Like the real days",
         realAria:
@@ -401,7 +407,7 @@ function wordsOf(spec: ShipSpec) {
             ? "Two gusts of wind leaned her over until the sea came in through her open gunports. What would have saved her?"
             : `Two gusts of wind sank the Vasa here. What if the ${spec.name} met them?`,
         group: "Her hull",
-        diagram: `${spec.name}'s side, bow to the right. Nothing opens her hull in this story: the sea comes in through her gunports if she leans far enough.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Nothing opens her hull in this story: the sea comes in through her gunports if she leans far enough.`,
         note: "Stern ← · → Bow.",
         real: "Like the real afternoon",
         realAria:
@@ -420,7 +426,7 @@ function wordsOf(spec: ShipSpec) {
             ? "Torpedoes and bombs from planes hit her; then fumes from her fuel blew up inside her. What would have saved her?"
             : `Planes hit the Lexington here. What if the ${spec.name} met them?`,
         group: "Her hull",
-        diagram: `${spec.name}'s side, bow to the right. The planes' torpedoes strike her left side.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. The planes' torpedoes strike her left side.`,
         note: "Stern ← · → Bow.",
         real: "Like the real day",
         realAria:
@@ -439,7 +445,7 @@ function wordsOf(spec: ShipSpec) {
             ? "A fire started in her car decks, and she burned, drifted and sank under tow. What could have gone differently?"
             : `A fire started in the Felicity Ace's car decks here. What if it was the ${spec.name}?`,
         group: "Her hull",
-        diagram: `${spec.name}'s side, bow to the right. Red: where her fire-weakened side let the rough seas in.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Red: where her fire-weakened side let the rough seas in.`,
         note: "Stern ← · → Bow. White lines: watertight walls.",
         real: "Like the real days",
         realAria:
@@ -448,6 +454,20 @@ function wordsOf(spec: ShipSpec) {
         icon: "fire" as const,
         go: "Go: start the days with these choices",
       };
+    case "leaky":
+      // The $1 Yacht's leaks (or a ship's in her lake; her R7): plugged,
+      // or where they are.
+      return {
+        lead: `Where is the ${spec.name} leaking? Tap to choose, or plug every leak.`,
+        group: "Where she leaks",
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a room to make it leak, or tap it again to keep it dry.`,
+        note: "Stern ← · → Bow. Red: leaks. White lines: the walls between her rooms.",
+        real: "Like the real morning",
+        realAria: "Like the real morning: leaking at the back",
+        clear: "Clear: no leaks",
+        icon: "leaky" as const,
+        go: "Go: start the morning with these leaks",
+      };
     case "bomb":
       // The air raid (the Arizona's morning, or a ship in it): where the
       // big bomb lands, or nowhere (spec R12). The near misses always
@@ -455,7 +475,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap where the big bomb lands, or clear it so it misses. Will she float?",
         group: "Where the big bomb lands",
-        diagram: `${spec.name}'s side, bow to the right. Tap a room to drop the big bomb there, or tap it again to take it away.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a room to drop the big bomb there, or tap it again to take it away.`,
         note: "Stern ← · → Bow. Red: where the big bomb lands. A bomb on a magazine (where the gunpowder for her big guns was kept) sets it off. White lines: watertight walls.",
         real: "Like the real morning",
         realAria:
@@ -497,7 +517,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: `Tap where ${by}'s bow hits. Will she float?`,
         group: `Where ${by}'s bow hits`,
-        diagram: `${spec.name}'s side, bow to the right. Tap a compartment to let ${by}'s bow open it, or tap it again to leave it whole.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a compartment to let ${by}'s bow open it, or tap it again to leave it whole.`,
         note: `Stern ← · → Bow. Red: ${by}'s bow opens her ${side} side there. White lines: watertight walls.`,
         real: `Like the real ${period}`,
         realAria: storstad
@@ -512,7 +532,7 @@ function wordsOf(spec: ShipSpec) {
       return {
         lead: "Tap the hull to make holes. Will she float?",
         group: "Compartments",
-        diagram: `${spec.name}'s side, bow to the right. Tap a compartment to open or close it.`,
+        diagram: `${fullNameOf(spec)}'s side, bow to the right. Tap a compartment to open or close it.`,
         note: "Stern ← · → Bow. The white lines are the watertight walls.",
         real: "Like the real night",
         realAria: "Like the real night: six compartments open",
@@ -640,6 +660,9 @@ export default function WhatIfEditor({
   // The car fire (the Felicity Ace's story): no spots either; her switches
   // are the fire and the seas on the tow.
   const carFire = spec.cause === "carfire";
+  // Leaks (the $1 Yacht's story): her rooms are spots as any ship's, and
+  // one switch plugs every leak (R7).
+  const leaky = spec.cause === "leaky";
   // A wave ship: seven spots the wave smashes, and how big a wave; the
   // Queen Mary's wave has no spots (her R8): the wave chooser alone.
   const wavy = spec.cause === "wave";
@@ -711,6 +734,10 @@ export default function WhatIfEditor({
   // The ice (the Endurance's month, her R8): it holds her, as in the real
   // month; off, it lets go and she steams out into open water.
   const [iceHolds, setIceHolds] = useState(initial.iceLetsGo !== true);
+  // The leaks (the $1 Yacht's morning, her R7): she leaks, as on the real
+  // morning; off, every leak is plugged.
+  const [leaks, setLeaks] = useState(initial.leaksPlugged !== true);
+  const isPlugged = leaky && !leaks;
   // The wind (the Vasa's afternoon): each switch on as on the real one.
   // Her gunports are the run's `portholesOpen`.
   const [realBallast, setRealBallast] = useState(initial.ballast !== true);
@@ -795,9 +822,10 @@ export default function WhatIfEditor({
     steering: () => setSteering((v) => !v),
     tanks: () => setTanksEmpty((v) => !v),
   };
+  // Plugged, no room leaks, whatever was chosen before.
   const selected = useMemo(
-    () => new Set(ram ? [hitId] : ids),
-    [ram, hitId, ids]
+    () => new Set(ram ? [hitId] : isPlugged ? [] : ids),
+    [ram, hitId, isPlugged, ids]
   );
   // The U-boat's return (`FINISHER_SPOT`): its own big toggle, not a chip.
   const hasFinisher = spots.includes(FINISHER_SPOT);
@@ -810,17 +838,23 @@ export default function WhatIfEditor({
         ? []
         : fire && seaCocks
           ? [...whatIfOpenings(spec, ids), ...(spec.seaCocks ?? [])]
-          : steersPast
+          : steersPast || isPlugged
             ? []
             : storstad && !backsOut
               ? bowStaysOpenings(whatIfOpenings(spec, ids))
               : whatIfOpenings(spec, ids),
-    [ram, spec, ids, fire, seaCocks, storstad, backsOut, steersPast]
+    [ram, spec, ids, fire, seaCocks, storstad, backsOut, steersPast, isPlugged]
   );
   const toggle = (id: string) => {
     if (!spots.includes(id)) return;
     // Steering works: nothing hits her, so there is nothing to choose.
     if (steersPast) return;
+    // Every leak is plugged: tapping a room springs one there.
+    if (isPlugged) {
+      setLeaks(true);
+      setIds([id]);
+      return;
+    }
     // The Storstad crash: a room's chip opens the side bunker her bow
     // breaks through on the way in, as on the real night.
     const group = storstad ? strikeGroupOf(spec, id, spots, real) : [id];
@@ -861,6 +895,7 @@ export default function WhatIfEditor({
     (!fire || (water === "real" && !seaCocks)) &&
     (!adrift || fireStarts) &&
     (!crushed || iceHolds) &&
+    !isPlugged &&
     (!gust || (portholesOpen && realBallast && gustsBlow)) &&
     (!strike || (fuelFull && torpedoesHit && scuttled)) &&
     (!carFire || (fireStarts && roughTow)) &&
@@ -877,8 +912,10 @@ export default function WhatIfEditor({
     noSpots ||
     bomb ||
     steersPast ||
+    leaky ||
     ids.length > 0;
 
+  const yachtSpots = leaky ? yachtLeakSpots(spec) : null;
   // A crash's chip is hit when anything it opens is open.
   const chipOn = (id: string) =>
     storstad
@@ -894,7 +931,7 @@ export default function WhatIfEditor({
         aria-checked={on}
         aria-label={spotAria(spec, id, on)}
         data-testid={`shipwreck-chip-${id}`}
-        disabled={steersPast}
+        disabled={steersPast || isPlugged}
         onClick={() => toggle(id)}
         className={`min-h-11 touch-manipulation rounded-full border px-3 text-sm font-semibold disabled:opacity-40 ${
           short ? "min-w-11 px-2" : ""
@@ -923,6 +960,7 @@ export default function WhatIfEditor({
   else if (gust) count = gustChoiceText(portholesOpen, !realBallast, gustsBlow);
   else if (strike) count = strikeChoiceText(!fuelFull, torpedoesHit, scuttled);
   else if (carFire) count = carFireChoiceText(!fireStarts, !roughTow);
+  else if (leaky) count = leaksChoiceText(spec, ids, isPlugged);
   else if (torpedo) {
     count =
       hitIds.length === 0
@@ -1150,7 +1188,34 @@ export default function WhatIfEditor({
               })
             ) : (
               <>
-                {chips.map((id) => chip(id))}
+                {yachtSpots
+                  ? // The little yacht's three rooms, as her picture has
+                    // them: big buttons in a child's words.
+                    yachtSpots.map((spot) => {
+                      const on = selected.has(spot.id);
+                      return (
+                        <button
+                          key={spot.id}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          aria-label={spotAria(spec, spot.id, on)}
+                          data-testid={`shipwreck-chip-${spot.id}`}
+                          onClick={() => toggle(spot.id)}
+                          className={`flex min-h-16 w-24 touch-manipulation flex-col items-center justify-center rounded-2xl border px-2 py-1.5 text-center text-lg font-semibold leading-tight sm:w-36 ${
+                            on
+                              ? "border-red-300 bg-red-500/80 text-white dark:bg-red-500/80"
+                              : "border-white/15 bg-slate-900/80 text-slate-200 dark:bg-slate-900/80"
+                          } ${FOCUS}`}
+                        >
+                          {spot.label}
+                          <span className="text-xs font-semibold opacity-90 sm:text-sm">
+                            {on ? "Leaking!" : "Dry"}
+                          </span>
+                        </button>
+                      );
+                    })
+                  : chips.map((id) => chip(id))}
                 {/* The U-boat's return: its own big toggle, not a hull spot. */}
                 {hasFinisher && (
                   <button
@@ -1291,6 +1356,38 @@ export default function WhatIfEditor({
               className="text-center text-xs leading-snug text-slate-300"
             >
               {FIRE_NEVER_STARTS_TOGGLE.help}
+            </p>
+          </div>
+        )}
+
+        {leaky && (
+          <div
+            role="group"
+            aria-label="The leaks"
+            className="flex flex-col items-center gap-1 self-center"
+          >
+            <div className="flex flex-wrap justify-center gap-2">
+              {LEAK_CHOICES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  data-testid={`whatif-leaks-${c.id}`}
+                  aria-pressed={leaks === c.leaks}
+                  aria-describedby={`${helpId}-leaks`}
+                  onClick={() => setLeaks(c.leaks)}
+                  className={`${leaks === c.leaks ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base max-sm:gap-2 max-sm:px-4 sm:text-lg`}
+                >
+                  <Icon name={c.icon} className="size-7 shrink-0" />
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <p
+              id={`${helpId}-leaks`}
+              data-testid="whatif-leaks-help"
+              className="text-center text-sm leading-snug text-slate-300 dark:text-slate-300"
+            >
+              {LEAK_CHOICES.find((c) => c.leaks === leaks)?.help}
             </p>
           </div>
         )}
@@ -1746,6 +1843,7 @@ export default function WhatIfEditor({
                   setTanksEmpty(true);
                   setFireStarts(true);
                   setIceHolds(true);
+                  setLeaks(true);
                   setRealBallast(true);
                   setGustsBlow(true);
                   setFuelFull(true);
@@ -1881,7 +1979,12 @@ export default function WhatIfEditor({
                                                 calmTow:
                                                   fireStarts && !roughTow,
                                               }
-                                            : { ids }
+                                            : leaky
+                                              ? {
+                                                  ids: isPlugged ? [] : ids,
+                                                  leaksPlugged: isPlugged,
+                                                }
+                                              : { ids }
                 )
               }
               className={`${PRIMARY} shrink-0 disabled:cursor-not-allowed disabled:opacity-40 ${

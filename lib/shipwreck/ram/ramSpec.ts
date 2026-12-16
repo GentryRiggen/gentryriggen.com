@@ -276,7 +276,7 @@ export function ramRun(
       approachS: RAM_APPROACH_S,
       path: "straight",
       bowXM: bow.stemX,
-      crushM: damage.reachM,
+      crushM: damage.crushM,
       approachM: damage.approachM,
       ram: true,
     },
@@ -284,7 +284,7 @@ export function ramRun(
   const rammerBase = specFor(kind, sea);
   const rammer: ShipSpec = {
     ...rammerBase,
-    realNight: crushOpenings(rammerBase, damage.reachM),
+    realNight: crushOpenings(rammerBase, damage.crushM),
     headway: { startMs: round2(damage.rammerAfterMs), halfLifeS },
     rammer: undefined,
   };

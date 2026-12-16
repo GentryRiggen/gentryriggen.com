@@ -209,6 +209,9 @@ export interface Body {
   /** How deep its bow ploughs into the floor when it lands nose first (m:
    *  `spec.bowPloughM`, else `BOW_PLOUGH_M`). */
   ploughM: number;
+  /** How deep her stern crushes into the floor (m:
+   *  `spec.smallCraft.sternCrushM`, else `STERN_CRUSH_M`). */
+  crushM: number;
   /** Hull vertices for the floor while afloat: x, y, z, length (m) each. */
   floorPts: Float64Array;
   /** Floor stiffness per metre of hull per vertex (N/m per m). */

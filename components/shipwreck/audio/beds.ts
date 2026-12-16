@@ -35,6 +35,9 @@ export function vasaBreeze(gust: number): number {
 /** The sea's lapping under the pack ice: only in the leads. */
 export const ICE_SEA = 0.25;
 
+/** The $1 Yacht's still lake: only a little lapping, no sea. */
+export const LAKE_LAP = 0.2;
+
 /** How much louder than the storm's deck wash the water inside her is at a metre (1 = the same). */
 export const WET_WASH = 1.5;
 
@@ -79,6 +82,8 @@ export function bedTargets(s: BedState, on: boolean) {
   // The Lexington's Coral Sea: a day bed (the trade wind's breeze), her
   // engines following her way (stopped at 3:12 PM), her fire's roar.
   const carrier = s.ship === "lexington";
+  // The $1 Yacht's quarry lake: a day bed, still water, no engines.
+  const lake = s.ship === "winterhaven";
   const day =
     s.ship === "lusitania" ||
     storm ||
@@ -89,6 +94,7 @@ export function bedTargets(s: BedState, on: boolean) {
     ice ||
     gale ||
     sail ||
+    lake ||
     carrier;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
@@ -106,19 +112,19 @@ export function bedTargets(s: BedState, on: boolean) {
           : wind;
   return {
     // The storm's breaking seas are a little louder than a calm sea; the
-    // ice's sea laps only in its leads.
+    // ice's sea laps only in its leads, and a lake hardly at all.
     sea:
       BED_LEVEL.sea *
       above *
       (1 + 0.2 * wind + (ocean ? 0.2 : 0)) *
-      (ice ? ICE_SEA : 1),
+      (ice ? ICE_SEA : lake ? LAKE_LAP : 1),
     // (A ship with no engines, `sails`: no machinery under the story.)
     hum: day || s.sails ? 0 : BED_LEVEL.hum * above * p2,
     night: day ? 0 : BED_LEVEL.night,
     // Her engines are a lower thrum, a little under the liners'.
     // (In the ice her fires were banked: no engines.)
     engines:
-      day && !ice && !sail && !s.sails
+      day && !ice && !sail && !lake && !s.sails
         ? BED_LEVEL.engines *
           above *
           p2 *

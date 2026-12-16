@@ -10,6 +10,7 @@
  * or the rescue: never about anyone hurt.
  */
 import { carFireMomentChapter } from "./felicity/moments";
+import { leakyMomentChapter } from "./leaky/words";
 import { LEX_EXPLOSION } from "./ships/lexington";
 import type { Opening, ShipSpec } from "./ships/types";
 import type { SimTrack } from "./sim/track";
@@ -80,6 +81,8 @@ function bottomWords(ship: Ship): string {
   if (ship.cause === "crushed") return "On the sea floor";
   // The Vasa's afternoon: Stockholm harbour.
   if (ship.cause === "gust") return "On the harbour floor";
+  // The $1 Yacht's lake.
+  if (ship.cause === "leaky") return "On the lake bottom";
   return "On the sea floor";
 }
 
@@ -120,6 +123,9 @@ function hitWords(
       return "Stuck in the ice";
     case "gust":
       return "Setting sail";
+    case "leaky":
+      if (ship.leaksPlugged) return "Every leak plugged!";
+      return opts.openings?.length === 0 ? "No leaks!" : "Drip. Drip. Drip.";
     case "bomb":
       return "Planes!";
     // The Lexington's day: the torpedo planes, or (a What if) their misses.
@@ -200,7 +206,8 @@ function chapterFor(
         cause === "crushed" ||
         cause === "adrift" ||
         cause === "gust" ||
-        cause === "carfire"
+        cause === "carfire" ||
+        cause === "leaky"
       )
         return p("She's going!", 6);
       return p("The bow goes under", 5);
@@ -209,6 +216,7 @@ function chapterFor(
       if (cause === "crushed") return p("The ice closes over", 9);
       if (cause === "airstrike") return p("She sinks, still burning", 9);
       if (cause === "wave") return p("Under the waves", 9);
+      if (cause === "leaky") return p("Glug! She sinks", 9);
       return p("Down she goes", 9);
     case "bow-lands":
     case "stern-lands":
@@ -234,6 +242,7 @@ function chapterFor(
       if (cause === "wave" && ship.wave?.blow) return p("She made it!", 9);
       if (cause === "wave") return p("She stands up!", 9);
       if (cause === "gust") return p("Sailing on!", 9);
+      if (cause === "leaky") return p("Still floating!", 9);
       if (cause === "airstrike") return p("Back with the fleet!", 9);
       if (cause === "carfire")
         return p(
@@ -377,6 +386,22 @@ function chapterFor(
     case "cars-calm-night":
     case "cars-calm-coast":
       return carFireMomentChapter(e.kind, ship);
+    // The $1 Yacht's morning.
+    case "leaky-floor-wet":
+    case "leaky-socks":
+    case "leaky-glug":
+    case "leaky-bucket":
+    case "leaky-cannonball":
+    case "leaky-gather":
+    case "leaky-splash":
+    case "leaky-last-jump":
+    case "leaky-all-safe":
+    case "leaky-bow-up":
+    case "leaky-standing":
+    case "leaky-on-bottom":
+    case "leaky-dry":
+    case "leaky-drives-off":
+      return leakyMomentChapter(e.kind, ship);
     // The Andrea Doria's night.
     case "doria-sos":
       return p("SOS!", 7);

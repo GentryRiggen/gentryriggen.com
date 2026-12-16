@@ -193,6 +193,8 @@ const SCENES = [
   "shipwreck-mary-wave",
   "shipwreck-vasa-harbour",
   "shipwreck-vasa-gust",
+  "shipwreck-winterhaven-ledge",
+  "shipwreck-winterhaven-tip",
   "shipwreck-lexington-attack",
   "shipwreck-lexington-fire",
   "shipwreck-triumph",
@@ -653,6 +655,7 @@ test.describe("Shipwreck budget", () => {
         !s.startsWith("shipwreck-elizabeth") &&
         !s.startsWith("shipwreck-mary") &&
         !s.startsWith("shipwreck-vasa") &&
+        !s.startsWith("shipwreck-winterhaven") &&
         !s.startsWith("shipwreck-lexington") &&
         !s.startsWith("shipwreck-triumph") &&
         !s.startsWith("shipwreck-felicity") &&
@@ -1801,6 +1804,45 @@ test.describe("Shipwreck budget: the Vasa", () => {
       ) as Measurement;
       expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(160);
       expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(450_000);
+    }
+  });
+});
+
+test.describe("Shipwreck budget: the $1 Yacht", () => {
+  test.setTimeout(420_000);
+
+  test("her day in the quarry at the top tier: by the ledge, then tipping with her people jumping", async ({
+    page,
+  }) => {
+    await page.goto("/shipwreck?scene&ship=winterhaven&quality=high");
+    await page.waitForFunction(
+      () => window.__shipwreck?.getState?.().done === true,
+      null,
+      { timeout: 300_000 }
+    );
+    const at = async (t: number) => {
+      await page.evaluate((t) => {
+        const h = window.__shipwreck!;
+        h.pause!();
+        h.seek!(t);
+        h.setCamera!("cinematic");
+      }, t);
+      await page.waitForTimeout(2500);
+      return measure(page, "__shipwreckRenderInfo");
+    };
+    // Afloat by the ledge: the crane, the shed, the tree line, her people.
+    record("shipwreck-winterhaven-ledge", await at(20));
+    // Plunging by the stern, swimmers in the water, the motorboat waiting.
+    record("shipwreck-winterhaven-tip", await at(137));
+    for (const scene of SCENES.filter((s) =>
+      s.startsWith("shipwreck-winterhaven")
+    )) {
+      const m = JSON.parse(
+        fs.readFileSync(path.join(RESULTS_DIR, `${scene}.json`), "utf8")
+      ) as Measurement;
+      // She's a 17 m yacht: well under the big ships' 160 and 450,000.
+      expect(m.calls, `${scene}: draw calls`).toBeLessThanOrEqual(60);
+      expect(m.triangles, `${scene}: triangles`).toBeLessThanOrEqual(150_000);
     }
   });
 });

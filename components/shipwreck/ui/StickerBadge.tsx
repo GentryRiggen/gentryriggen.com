@@ -88,12 +88,116 @@ function burstPath(n: number, r1: number, r0: number): string {
   return `M${pts.join("L")}Z`;
 }
 
-/** Stories whose sticker has its own face and picture (`STORY_LABEL`). */
-const STORY_ART: Partial<
+/** Stickers with a face and a picture of their own (`STORY_LABEL`,
+ *  `SAVED_WORDS`). */
+const OWN_ART: Partial<
   Record<string, { from: string; to: string; art: () => ReactNode }>
 > = {
   "felicity:story": { from: "#fef08a", to: "#ea580c", art: ToastedCar },
+  "winterhaven:story": { from: "#a7f3d0", to: "#0f766e", art: LastGlug },
+  "winterhaven:whatif": { from: "#fef9c3", to: "#16a34a", art: GoldDollar },
 };
+
+/** A little boat's bow going under, bubbles and one wet dollar. */
+function LastGlug() {
+  return (
+    <svg viewBox="0 0 64 44" className="h-auto w-full overflow-visible">
+      <path
+        d="M22 34L33 4c1-3 4-3 5 0l7 30z"
+        fill="#f8fafc"
+        stroke="#0f172a"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M28 27l3-9h6l2 9z" fill="#0f172a" />
+      <path
+        d="M2 33q5-5 10 0t10 0 10 0 10 0 10 0 10 0v11H2z"
+        fill="#14b8a6"
+        stroke="#0f766e"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <g fill="#ecfeff" stroke="#0f766e" strokeWidth="1.5">
+        <circle cx="13" cy="25" r="3.5" />
+        <circle cx="8" cy="17" r="2.2" />
+        <circle cx="17" cy="15" r="1.8" />
+      </g>
+      <g transform="rotate(-12 54 27)">
+        <rect
+          x="46"
+          y="21"
+          width="17"
+          height="10"
+          rx="1.5"
+          fill="#86efac"
+          stroke="#166534"
+          strokeWidth="1.6"
+        />
+        <text
+          x="54.5"
+          y="29"
+          textAnchor="middle"
+          fontSize="8"
+          fontWeight="800"
+          fill="#166534"
+        >
+          $1
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+/** A big gold dollar, "Worth every penny" round its rim. */
+function GoldDollar() {
+  const rim = useId();
+  return (
+    <svg viewBox="0 0 64 60" className="h-auto w-full overflow-visible">
+      <defs>
+        <path id={`${rim}t`} d="M9.5 30a22.5 22.5 0 0 1 45 0" />
+        <path id={`${rim}b`} d="M5 30a27 27 0 0 0 54 0" />
+      </defs>
+      <circle
+        cx="32"
+        cy="30"
+        r="29"
+        fill="#fbbf24"
+        stroke="#92400e"
+        strokeWidth="2"
+      />
+      <circle
+        cx="32"
+        cy="30"
+        r="17.5"
+        fill="#fde68a"
+        stroke="#b45309"
+        strokeWidth="1.5"
+      />
+      <text
+        x="32"
+        y="38"
+        textAnchor="middle"
+        fontSize="22"
+        fontWeight="900"
+        fill="#92400e"
+      >
+        $1
+      </text>
+      <g fontSize="8" fontWeight="900" fill="#78350f" textAnchor="middle">
+        <text>
+          <textPath href={`#${rim}t`} startOffset="50%">
+            WORTH EVERY
+          </textPath>
+        </text>
+        <text>
+          <textPath href={`#${rim}b`} startOffset="50%">
+            PENNY
+          </textPath>
+        </text>
+      </g>
+    </svg>
+  );
+}
 
 /** A very low, very fast, very burnt green car, smoking (no badge: ours). */
 function ToastedCar() {
@@ -163,7 +267,7 @@ export default function StickerBadge({
   noLabel = false,
 }: StickerBadgeProps) {
   const gradient = useId();
-  const special = STORY_ART[sticker.id];
+  const special = OWN_ART[sticker.id];
   const look = { ...LOOK[sticker.kind], ...special };
   const spec = sticker.ship ? getShip(sticker.ship) : null;
   return (

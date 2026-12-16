@@ -107,6 +107,8 @@ export function damageKindOf(cause: ShipSpec["cause"]): DamageKind | null {
     // The car fire (the Felicity Ace): her plating gave way under the
     // water, fire-weakened, not torn by anything.
     case "carfire":
+    // The $1 Yacht: her leaks are far under the water, and small.
+    case "leaky":
       return null;
   }
 }
