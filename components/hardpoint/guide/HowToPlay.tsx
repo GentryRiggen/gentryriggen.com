@@ -9,16 +9,10 @@ import {
   useState,
 } from "react";
 import { AMBER_BUTTON, DISPLAY, GHOST_BUTTON, SAFE_INSETS } from "../styles";
-import SoundToggles from "../menu/SoundToggles";
 import { guidePanels } from "./guidePanels";
 
 interface HowToPlayProps {
   onClose: () => void;
-  /**
-   * Opened over a battle in progress (0.23.2): a quiet Give up in the
-   * corner, the only way out of a battle short of finishing it.
-   */
-  onGiveUp?: () => void;
 }
 
 /** A swipe must travel this far sideways (and more sideways than down). */
@@ -28,10 +22,9 @@ const SWIPE_PX = 50;
  * How to play: a few short panels, one idea each, with a still picture made
  * from the battle's own pieces. Swipe, use the arrows, or tap the dots. On
  * an iPad (0.22.3) the card, type and picture grow; on its side the picture
- * sits beside the words. It has the music and sound buttons (0.40.0), and
- * over a battle it also holds Give up.
+ * sits beside the words.
  */
-export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
+export default function HowToPlay({ onClose }: HowToPlayProps) {
   const panels = useMemo(() => guidePanels(), []);
   const [index, setIndex] = useState(0);
   const [isBack, setIsBack] = useState(false);
@@ -89,18 +82,6 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
               <span className="sr-only hp-big:not-sr-only">How to play · </span>
               {index + 1} of {panels.length}
             </p>
-            <SoundToggles />
-            {onGiveUp && (
-              <button
-                type="button"
-                data-testid="hp-give-up"
-                onClick={onGiveUp}
-                className={`${DISPLAY} flex min-h-11 shrink-0 touch-manipulation items-center gap-1.5 rounded-[2px] border border-[#3a414c] px-3 text-lg leading-none font-semibold text-[#ff5c86] hp-big:min-h-12 hp-big:px-4 hp-big:text-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:bg-[#12151b]`}
-              >
-                <FlagGlyph />
-                Give up
-              </button>
-            )}
             <button
               type="button"
               data-testid="hp-howto-close"
@@ -208,24 +189,5 @@ export default function HowToPlay({ onClose, onGiveUp }: HowToPlayProps) {
         </div>
       </div>
     </div>
-  );
-}
-
-/** A small white flag: giving up the battle. */
-function FlagGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0">
-      <path
-        d="M3.5 14.5v-13"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M3.5 2.5c3-1.4 5 1.4 9 0v6c-4 1.4-6-1.4-9 0z"
-        fill="currentColor"
-        opacity=".85"
-      />
-    </svg>
   );
 }

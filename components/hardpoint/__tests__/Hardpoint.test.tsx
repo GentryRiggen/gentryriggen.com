@@ -621,18 +621,36 @@ describe("a ladder per faction (0.15.0)", () => {
     );
   });
 
+  it("leaves a battle for the main menu and picks it up again", () => {
+    seenGuide();
+    render(<Hardpoint />);
+    fightRanked();
+    const { match } = stored();
+    fireEvent.click(screen.getByTestId("hp-pause"));
+    fireEvent.click(screen.getByTestId("hp-resume"));
+    expect(screen.queryByTestId("hp-pause-menu")).toBeNull();
+    fireEvent.click(screen.getByTestId("hp-pause"));
+    fireEvent.click(screen.getByTestId("hp-main-menu"));
+    expect(screen.getByTestId("hp-title")).toBeInTheDocument();
+    expect(stored().match).toEqual(match);
+    fireEvent.click(screen.getByTestId("hp-continue"));
+    expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
+    expect(screen.queryByTestId("hp-pause-menu")).toBeNull();
+    expect(stored().match).toEqual(match);
+  });
+
   it("giving up a ranked battle from inside it: a loss, no Scrap", () => {
     seenGuide();
     render(<Hardpoint />);
     act(() => hooks().setRanked({ stars: 2 }));
     fightRanked();
-    fireEvent.click(screen.getByTestId("hp-help"));
+    fireEvent.click(screen.getByTestId("hp-pause"));
     fireEvent.click(screen.getByTestId("hp-give-up"));
     expect(screen.getByRole("alertdialog")).toHaveTextContent("no Scrap");
     fireEvent.click(screen.getByText("Keep fighting"));
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(stored().match).not.toBeNull();
-    fireEvent.click(screen.getByTestId("hp-help"));
+    fireEvent.click(screen.getByTestId("hp-pause"));
     fireEvent.click(screen.getByTestId("hp-give-up"));
     fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(stored().match).toBeNull();
@@ -832,7 +850,7 @@ describe("the Proving Grounds (0.16.0)", () => {
     expect(stored().match).toMatchObject({ mode: "drill", drill: 1 });
   });
 
-  it("a drill lost holds the marker; Back goes to the title", () => {
+  it("a drill lost holds the marker; Main menu goes to the title", () => {
     trainee("brass", 2);
     render(<Hardpoint />);
     act(() => hooks().startDrill(2, 1, false));

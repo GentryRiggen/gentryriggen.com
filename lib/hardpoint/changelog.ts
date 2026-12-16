@@ -15,6 +15,16 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.41.0",
+    date: "2026-12-15",
+    title: "A way out",
+    highlights: [
+      "The ? in a battle is now a pause button, with Resume, Main menu, How to play and Give up",
+      "Leave a battle for the main menu whenever you like. It is saved, and Continue battle picks it up where you left it",
+      "Main menu is a proper button after every battle, right under Next battle",
+    ],
+  },
+  {
     version: "0.40.0",
     date: "2026-12-15",
     title: "Sound that behaves",

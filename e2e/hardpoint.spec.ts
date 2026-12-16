@@ -567,8 +567,8 @@ test("give up a battle from inside it: a ranked loss, no Scrap; a drill counts n
   await page.getByTestId("hp-howto-close").click();
   await waitForPlayerTurn(page);
 
-  // ? opens the guide with Give up; Keep fighting goes back to the board.
-  await page.getByTestId("hp-help").click();
+  // Pause holds Give up; Keep fighting goes back to the board.
+  await page.getByTestId("hp-pause").click();
   await page.getByTestId("hp-give-up").click();
   await expect(page.getByRole("alertdialog")).toContainText("pays no Scrap");
   await page.getByRole("button", { name: "Keep fighting" }).click();
@@ -576,7 +576,7 @@ test("give up a battle from inside it: a ranked loss, no Scrap; a drill counts n
   expect((await save(page)).match).toMatchObject({ mode: "ranked" });
 
   // Give up for real: a loss on the ladder, 0 Scrap, the battle cleared.
-  await page.getByTestId("hp-help").click();
+  await page.getByTestId("hp-pause").click();
   await page.getByTestId("hp-give-up").click();
   await page.getByTestId("hp-confirm").click();
   await expect(page.getByTestId("hp-path")).toBeVisible();
@@ -594,7 +594,7 @@ test("give up a battle from inside it: a ranked loss, no Scrap; a drill counts n
     (window as unknown as Win).__hardpoint.startDrill(0, 1, false)
   );
   await expect(page.getByTestId("hp-battle")).toBeVisible();
-  await page.getByTestId("hp-help").click();
+  await page.getByTestId("hp-pause").click();
   await page.getByTestId("hp-give-up").click();
   await page.getByTestId("hp-confirm").click();
   await expect(page.getByTestId("hp-drills")).toBeVisible();
@@ -632,11 +632,13 @@ test.describe("on an iPad in landscape", () => {
       ratio: 1,
     });
 
-    // ? opens How to play over the battle; it closes again.
-    await page.getByTestId("hp-help").click();
+    // Pause opens How to play over the battle; it closes again.
+    await page.getByTestId("hp-pause").click();
+    await page.getByTestId("hp-howto-open").click();
     await expect(page.getByTestId("hp-howto-close")).toBeInViewport();
     await page.getByTestId("hp-howto-close").click();
     await expect(page.getByTestId("hp-howto")).toHaveCount(0);
+    await page.getByTestId("hp-resume").click();
 
     // A turn by tapping, then END TURN.
     await deployAndEndTurn(page, 1, true);
@@ -651,7 +653,7 @@ test.describe("on an iPad in landscape", () => {
     expect(await scrollsSideways(page)).toBe(false);
     await page.getByTestId("hp-end-back").click();
 
-    // The path has Back at the top too, and leads to the title.
+    // The path has Main menu under Next battle, and leads to the title.
     await expect(page.getByTestId("hp-path-back")).toBeInViewport();
     expect(await scrollsSideways(page)).toBe(false);
     await page.getByTestId("hp-path-back").click();

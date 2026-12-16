@@ -103,15 +103,19 @@ describe("How to play", () => {
     );
   });
 
-  it("the battle's ? button opens it without leaving the battle", () => {
+  it("the pause menu opens it, and closing it comes back to the menu", () => {
     render(<Hardpoint />);
     fight();
     fireEvent.click(screen.getByTestId("hp-entrance-go"));
     const round = stored().match.battle.round;
-    fireEvent.click(screen.getByTestId("hp-help"));
+    fireEvent.click(screen.getByTestId("hp-pause"));
+    fireEvent.click(screen.getByTestId("hp-howto-open"));
     expect(screen.getByTestId("hp-howto")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByTestId("hp-howto")).toBeNull();
+    expect(screen.getByTestId("hp-pause-menu")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("hp-pause-menu")).toBeNull();
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();
     expect(stored().match.battle.round).toBe(round);
   });
