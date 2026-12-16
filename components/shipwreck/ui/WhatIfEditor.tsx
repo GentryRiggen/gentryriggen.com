@@ -822,9 +822,10 @@ export default function WhatIfEditor({
     steering: () => setSteering((v) => !v),
     tanks: () => setTanksEmpty((v) => !v),
   };
+  // Plugged, no room leaks, whatever was chosen before.
   const selected = useMemo(
-    () => new Set(ram ? [hitId] : ids),
-    [ram, hitId, ids]
+    () => new Set(ram ? [hitId] : isPlugged ? [] : ids),
+    [ram, hitId, isPlugged, ids]
   );
   // The U-boat's return (`FINISHER_SPOT`): its own big toggle, not a chip.
   const hasFinisher = spots.includes(FINISHER_SPOT);

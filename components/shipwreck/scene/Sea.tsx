@@ -36,6 +36,7 @@ import {
   type LinearRGB,
   type SceneSettings,
 } from "./settings";
+import { WAKE_HALF_M } from "./wakeWidth";
 
 /**
  * The sea on the night: flat calm, "like glass". One big quad with a
@@ -111,7 +112,7 @@ export const SEA_FRAGMENT = /* glsl */ `
   #define RIPPLE 0.18
   #endif
   #endif
-  #ifdef LAKE
+  #ifdef NARROW_WAKE
   // Her wake's half-width at the stern (m): a small boat's is narrow.
   uniform float uWakeHalf;
   #endif
@@ -389,7 +390,7 @@ export const SEA_FRAGMENT = /* glsl */ `
         float u = s / max(uWakeLen, 1.0);
         float churn = noise(vWorld.xz * 0.3 + vec2(uTime * 0.21, 0.0)) * 0.6
           + noise(vWorld.xz * 1.1 - vec2(0.0, uTime * 0.37)) * 0.4;
-        #ifdef LAKE
+        #ifdef NARROW_WAKE
         float w = uWakeHalf + s * 0.05;
         #else
         float w = 8.0 + s * 0.05;
@@ -478,7 +479,7 @@ interface SeaProps {
   xray: boolean;
   /** The ship's scene: the afternoon's sea is sunlit, with her wake. */
   settings?: SceneSettings;
-  /** On a lake (`DaylightLook.lake`): her wake's half-width (m). */
+  /** Her wake's half-width at the stern (m; `wakeHalfM`). */
   wakeHalfM?: number;
 }
 
@@ -487,7 +488,7 @@ export default function Sea({
   quality,
   xray,
   settings,
-  wakeHalfM = 8,
+  wakeHalfM = WAKE_HALF_M,
 }: SeaProps) {
   // Days and nights (the Carnival Triumph): the sunlit sea's program, its
   // colours from `runtime.days` each frame (dark at night).
@@ -500,6 +501,7 @@ export default function Sea({
   const mirrorAmt = settings?.daylight?.mirror ?? ownSea?.mirror;
   const flow = settings?.daylight?.flowMs;
   const lake = settings?.daylight?.lake;
+  const narrowWake = wakeHalfM < WAKE_HALF_M;
   // Her turn for Kea: the morning's wake follows her stern's path.
   const curved = settings?.wakePath === true;
   // The pack ice (the Endurance's story): drawn in the sea's pass.
@@ -551,6 +553,7 @@ export default function Sea({
                 : {}),
               ...(flow !== undefined ? { DAY_FLOW: flow.toFixed(3) } : {}),
               ...(lake !== undefined ? { LAKE: lake.toFixed(3) } : {}),
+              ...(narrowWake ? { NARROW_WAKE: "" } : {}),
               ...(days ? { DAYS: "" } : {}),
               ...(ice ? { ICE: "", ICE_BRIGHT: ICE_BRIGHT.toFixed(3) } : {}),
             }
@@ -597,7 +600,7 @@ export default function Sea({
             uWake: { value: new Vector4(0, 0, 1, 0) },
             uWakeAmt: { value: 0 },
             uWakeLen: { value: 0 },
-            uWakeHalf: { value: 8 },
+            uWakeHalf: { value: WAKE_HALF_M },
             uPath: {
               value: Array.from({ length: 8 }, () => new Vector2()),
             },
@@ -623,6 +626,7 @@ export default function Sea({
       mirrorAmt,
       flow,
       lake,
+      narrowWake,
       chop,
       moon,
       heading,

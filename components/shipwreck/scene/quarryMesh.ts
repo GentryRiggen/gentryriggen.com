@@ -654,8 +654,14 @@ const inSteps = (stroke: [number, number][]): [number, number][] =>
     ]);
   });
 
-/** A numbered ball; `numberAt` is how high round it the number is (rad). */
-export function pushBuoy(l: MeshLists, b: Buoy, numberAt: number = 0.3): void {
+/** A numbered ball; `numberAt` is how high round it the number is (rad),
+ *  `facing` the way its first number looks (rad, from x towards z). */
+export function pushBuoy(
+  l: MeshLists,
+  b: Buoy,
+  numberAt: number = 0.3,
+  facing: number = Math.PI / 3
+): void {
   const near = b.digit === 9;
   const S = near ? 18 : 9;
   const R = near ? 10 : 5;
@@ -676,11 +682,13 @@ export function pushBuoy(l: MeshLists, b: Buoy, numberAt: number = 0.3): void {
         l.round(p(i + 1, j + 1), p(i + 1, j), p(i, j), mid, WHITE, grey, 0);
       else l.round(p(i, j), p(i + 1, j + 1), p(i, j + 1), mid, WHITE, grey, 0);
     }
-  // Its number, black, four times round (a camera may be anywhere).
+  // Its number, black, three times round: a camera may be anywhere, and
+  // with more of them two show at once and number 9 reads 99.
   const size = 0.9;
   const half = 0.1;
-  for (let turn = 0; turn < (near ? 4 : 2); turn += 1) {
-    const face = 0.6 + (turn * Math.PI * 2) / (near ? 4 : 2);
+  const turns = near ? 3 : 2;
+  for (let turn = 0; turn < turns; turn += 1) {
+    const face = facing + (turn * Math.PI * 2) / turns;
     const on = ([x, y]: readonly [number, number]): P3 =>
       at(face - (x - 0.5) * size, numberAt + (y - 1) * size * 0.6, b.r * 1.02);
     for (const stroke of (DIGITS[b.digit] ?? []).map(inSteps))

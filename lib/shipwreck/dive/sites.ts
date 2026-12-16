@@ -242,7 +242,7 @@ const LAKE_SIGHTS: readonly DiveSight[] = [
     turn: 2.2,
     long: 8.6,
     wide: 2.2,
-    high: 2.6,
+    high: 2.9,
   },
 ];
 

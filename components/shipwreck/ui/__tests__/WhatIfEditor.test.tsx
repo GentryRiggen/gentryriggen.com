@@ -1487,6 +1487,9 @@ describe("What if? for the $1 Yacht (her R7)", () => {
     expect(screen.getByTestId("shipwreck-hole-count")).toHaveTextContent(
       "Every leak plugged"
     );
+    // No room still says it leaks.
+    expect(chip("stern")).toHaveTextContent("Dry");
+    expect(chip("stern")).toHaveAttribute("aria-checked", "false");
     go();
     expect(onGo).toHaveBeenLastCalledWith(
       expect.objectContaining({ leaksPlugged: true })

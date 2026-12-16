@@ -55,22 +55,39 @@ function Counter({ store }: MoneyLostProps) {
   const safe = useStore(store, (s) => peopleSafe(plan, s.t, done).safe);
   const isGone = cents >= 100;
   return (
+    // No taller than the clock it stands beside, and one slim row under the
+    // clock on an upright phone: the captions start right under them.
     <div
       data-testid="shipwreck-money-lost"
-      className={`${PANEL} pointer-events-none inline-flex w-36 flex-col px-3 py-1.5 sm:w-40`}
+      className={`${PANEL} pointer-events-none inline-flex w-max max-w-[calc(100vw-7rem)] flex-col px-3 py-1.5 sm:w-56`}
     >
-      <span className="whitespace-nowrap text-xs font-bold uppercase tracking-wide text-lime-300 sm:text-sm dark:text-lime-300">
-        Money lost
-      </span>
-      <span
-        data-testid="shipwreck-money-total"
-        className={`origin-left text-2xl font-black tabular-nums leading-tight sm:text-3xl ${
-          isGone
-            ? "text-amber-300 motion-safe:animate-[shipwreck-dollar-pop_600ms_ease-out] dark:text-amber-300"
-            : "text-white dark:text-white"
-        }`}
-      >
-        {dollarsText(cents)}
+      <span className="flex flex-wrap items-center justify-between gap-x-2.5 whitespace-nowrap">
+        <span className="text-xs font-bold uppercase tracking-wide text-lime-300 dark:text-lime-300">
+          Money lost
+        </span>
+        <span className="text-xs font-semibold text-slate-300 max-sm:hidden dark:text-slate-300">
+          {dealWords(cents)}
+        </span>
+        <span className="hidden w-full sm:block" />
+        <span
+          data-testid="shipwreck-money-total"
+          className={`origin-left text-xl font-black tabular-nums leading-tight sm:text-3xl ${
+            isGone
+              ? "text-amber-300 motion-safe:animate-[shipwreck-dollar-pop_600ms_ease-out] dark:text-amber-300"
+              : "text-white dark:text-white"
+          }`}
+        >
+          {dollarsText(cents)}
+        </span>
+        <span className="flex flex-col items-end gap-0.5">
+          <span
+            data-testid="shipwreck-people-safe"
+            className="text-sm font-bold leading-tight text-white dark:text-white"
+          >
+            {words}
+          </span>
+          <FiveHeads safe={safe} />
+        </span>
       </span>
       <svg
         aria-hidden="true"
@@ -88,18 +105,6 @@ function Counter({ store }: MoneyLostProps) {
           }
         />
       </svg>
-      <span className="whitespace-nowrap text-sm font-semibold text-slate-300 max-sm:hidden dark:text-slate-300">
-        {dealWords(cents)}
-      </span>
-      <span className="mt-0.5 flex items-center justify-between gap-1.5">
-        <span
-          data-testid="shipwreck-people-safe"
-          className="whitespace-nowrap text-sm font-bold text-white dark:text-white"
-        >
-          {words}
-        </span>
-        <FiveHeads safe={safe} />
-      </span>
       {/* One line for a screen reader, at the end: the captions tell the
           rest, and a count read out a hundred times helps nobody. */}
       <span role="status" className="sr-only">
@@ -114,7 +119,11 @@ function Counter({ store }: MoneyLostProps) {
 /** Five little faceless heads, each green once that many are safe. */
 function FiveHeads({ safe }: { safe: number }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 50 14" className="h-3.5 w-12">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 50 14"
+      className="h-3.5 w-12 max-sm:hidden"
+    >
       {Array.from({ length: DOLLAR_PEOPLE }, (_, i) => (
         <g
           key={i}
@@ -157,7 +166,7 @@ export function MoneyFinish({ store }: MoneyLostProps) {
     <div
       aria-hidden="true"
       data-testid="shipwreck-money-finish"
-      className="pointer-events-none absolute left-1/2 top-[46%] w-[min(22rem,calc(100%-11rem))] -translate-x-1/2 -translate-y-1/2 sm:w-96"
+      className="pointer-events-none absolute left-1/2 top-[57%] w-[min(22rem,calc(100%-11rem))] -translate-x-1/2 -translate-y-1/2 sm:top-[46%] sm:w-96 short:top-[62%]"
     >
       <div className="relative flex flex-col items-center py-6 motion-safe:animate-[shipwreck-dollar-pop_700ms_cubic-bezier(0.2,1.4,0.4,1)]">
         {NOTES.map((at) => (
@@ -166,7 +175,7 @@ export function MoneyFinish({ store }: MoneyLostProps) {
         <span className="relative rounded-full bg-slate-950/80 px-4 py-1 text-lg font-extrabold uppercase tracking-widest text-lime-300 dark:bg-slate-950/80 dark:text-lime-300">
           Grand total
         </span>
-        <span className="relative -rotate-3 text-7xl font-black tabular-nums text-amber-300 text-shadow-lg text-shadow-black/80 sm:text-9xl dark:text-amber-300">
+        <span className="relative -rotate-3 text-7xl font-black tabular-nums text-amber-300 text-shadow-lg text-shadow-black/80 sm:text-9xl short:text-7xl dark:text-amber-300">
           $1.00
         </span>
       </div>

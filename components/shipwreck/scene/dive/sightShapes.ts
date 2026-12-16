@@ -151,8 +151,8 @@ function egg(
 }
 
 function pushCopter(l: MeshLists, at: Local): void {
-  // It stands on its skids.
-  const P: Local = (a, y, s) => at(a, y + 0.48, s);
+  // It stands on its skids, clear of the lumpy floor.
+  const P: Local = (a, y, s) => at(a, y + 0.72, s);
   // The cabin with its round glass nose, the thin tail and its fin.
   egg(l, P, [1.3, 1.25, 0], [1.75, 0.95, 0.85], COPTER, true);
   box(l, P, -0.5, 1.2, 1.9, 2.25, -0.38, 0.38, METAL, 0, 0.35);
@@ -216,8 +216,9 @@ export function buildSights(
     if (sight.look === "buoy") {
       const r = sight.wide / 2;
       const first = l.pos.length;
-      // Its number low down, for whoever looks up at it.
-      pushBuoy(l, { digit: 9, x, z, r }, -0.4);
+      // Its number low down, for whoever looks up at it, and square to the
+      // sub's stop.
+      pushBuoy(l, { digit: 9, x, z, r }, -0.4, Math.PI / 2 - yaw);
       for (let v = first + 1; v < l.pos.length; v += 3) l.pos[v] += y;
       if (tiedTo)
         beam(

@@ -14,6 +14,8 @@ import { landmark } from "./landmarks";
 import { lineupShips, type LineupItem, type LineupMode } from "./layout";
 
 const FT = 0.3048;
+/** Under this share of a football field, she is not "almost half" of one. */
+const LITTLE_SHARE = 0.4;
 
 export interface CardWords {
   title: string;
@@ -80,13 +82,13 @@ function asLongAs(
   return `${a.how === "almost" ? "Almost as" : "As"} ${dim} as ${thing}.`;
 }
 
-/** "The Titanic is almost as long as 9 of them." */
-function titanicIs(sizeM: number, tail = ""): string {
+/** "The Titanic is almost as long as 9 of them" (or "of her"). */
+function titanicIs(sizeM: number, tail = "", them = "them"): string {
   const titanic = getShip("titanic");
   const a = amountWords(titanic.loa / sizeM);
   if (a.how === "more")
-    return `The ${titanic.name} is a bit longer than ${a.n} of them${tail}.`;
-  return `The ${titanic.name} is ${a.how === "almost" ? "almost " : ""}as long as ${a.n} of them${tail}.`;
+    return `The ${titanic.name} is a bit longer than ${a.n} of ${them}${tail}.`;
+  return `The ${titanic.name} is ${a.how === "almost" ? "almost " : ""}as long as ${a.n} of ${them}${tail}.`;
 }
 
 /**
@@ -147,25 +149,43 @@ export function cardWords(item: LineupItem, mode: LineupMode): CardWords {
       lines.push(
         "The game's first aircraft carrier: planes took off and landed on her long, flat flight deck. She sank in the Coral Sea in 1942."
       );
+    // The $1 Yacht: by far the littlest.
+    else if (spec.id === "winterhaven")
+      lines.push("The littlest boat in the game, bought for one dollar.");
     const play = field.playM ?? field.lengthM;
+    // Too short to be "half a football field": how many of her fit on one.
+    const isLittle = spec.loa / play < LITTLE_SHARE;
     if (mode === "stand") {
       lines.push(`Stood on her stern: ${both(spec.loa)} tall.`);
-      lines.push(
-        asLongAs(
-          spec.loa / play,
-          "football field",
-          "football fields",
-          " stood on end",
-          "tall"
-        )
-      );
+      if (isLittle)
+        lines.push(
+          asLongAs(
+            spec.loa / bus.lengthM,
+            "school bus",
+            "school buses",
+            " stood on end",
+            "tall"
+          )
+        );
+      else
+        lines.push(
+          asLongAs(
+            spec.loa / play,
+            "football field",
+            "football fields",
+            " stood on end",
+            "tall"
+          )
+        );
       lines.push(
         `The Empire State Building is ${both(esb.roofM ?? esb.heightM)} to its roof.`
       );
     } else {
       lines.push(`${both(spec.loa)} long.`);
       lines.push(
-        asLongAs(spec.loa / play, "football field", "football fields")
+        isLittle
+          ? `${Math.floor(play / spec.loa)} of her would fit along a football field. ${titanicIs(spec.loa, "", "her")}`
+          : asLongAs(spec.loa / play, "football field", "football fields")
       );
       lines.push(
         asLongAs(

@@ -72,6 +72,7 @@ import Torpedo, { hasTorpedoTrack } from "./Torpedo";
 import WalkRunner from "./WalkRunner";
 import Wreckage from "./Wreckage";
 import XRay from "./XRay";
+import { wakeHalfMFor } from "./wakeWidth";
 import CapsizedRoom from "../interior/CapsizedRoom";
 import Interior from "../interior/Interior";
 import { stepQuality } from "./quality";
@@ -524,7 +525,10 @@ export default function NightScene({
             store={store}
             runtime={runtime}
             settings={settings}
-            wakeHalfM={Math.min(8, spec.beam * 0.45)}
+            wakeHalfM={wakeHalfMFor(
+              spec.beam,
+              settings.daylight?.lake !== undefined
+            )}
           />
         </HideWhileDiving>
         <WalkRunner key={spec.id} store={store} runtime={runtime} spec={spec} />
@@ -630,7 +634,7 @@ function SeaFromStore({
   store: PlaybackStore;
   runtime: SceneRuntime;
   settings: SceneSettings;
-  /** Her wake's half-width on a lake (m). */
+  /** Her wake's half-width at the stern (m). */
   wakeHalfM: number;
 }) {
   const quality = useStore(store, (s) => s.quality);
