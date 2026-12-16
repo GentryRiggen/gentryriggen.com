@@ -1,5 +1,5 @@
 import type { ShipId } from "../ships/types";
-import type { DiveSite } from "./types";
+import type { DiveSight, DiveSite } from "./types";
 
 /**
  * The water around each wreck, per story (ruling R4): a Titanic sunk in
@@ -187,6 +187,64 @@ const ABYSS = {
   // [NOAA light_travel]. The eye's limit is the first.
   lightGoneM: 200,
 } as const;
+
+/**
+ * The other things on the real lake's floor, and buoy 9 over the $1 Yacht
+ * [MAP: a bus, a VW Jetta and a helicopter, at 7.6 to 10 m]. The map has
+ * them farther off and has no drawing of any: where each stands by her,
+ * its size and its colours are ours.
+ */
+const LAKE_SIGHTS: readonly DiveSight[] = [
+  {
+    id: "buoy-9",
+    look: "buoy",
+    name: "Buoy 9",
+    line: "Look up! On the lake's dive map, number 9 is the yacht's very own buoy.",
+    ahead: -4,
+    side: -1.5,
+    turn: 0,
+    long: 1.2,
+    wide: 1.2,
+    high: 1.2,
+    marks: "winterhaven",
+  },
+  {
+    id: "car",
+    look: "car",
+    name: "The little car",
+    line: "The real lake has a little VW car on the bottom. Beep beep! Blub blub.",
+    ahead: 1.5,
+    side: -6,
+    turn: 0.7,
+    long: 4.3,
+    wide: 1.7,
+    high: 1.4,
+  },
+  {
+    id: "bus",
+    look: "bus",
+    name: "The bus",
+    line: "The real lake has a whole bus on the bottom. All aboard? All wet!",
+    ahead: -15,
+    side: -8,
+    turn: 0.2,
+    long: 9.6,
+    wide: 2.5,
+    high: 2.9,
+  },
+  {
+    id: "helicopter",
+    look: "helicopter",
+    name: "The helicopter",
+    line: "The real lake has a helicopter on the bottom. No more flying. Just lots of snoozing.",
+    ahead: 20,
+    side: -6,
+    turn: 2.2,
+    long: 8.6,
+    wide: 2.2,
+    high: 2.6,
+  },
+];
 
 export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
   // Her own story (the Hawke, 1911) never sinks her, but a What if in it
@@ -461,11 +519,14 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     story: "winterhaven",
     place: "Fantasy Lake, an old quarry in North Carolina",
     realDepthM: 10.7,
+    // The green of her pictures under water [SCB]; how far you can see is
+    // ours (a quarry changes from day to day).
     water: {
-      surface: 0x5fae98,
-      deep: 0x1f4f46,
-      visibilityM: 12,
-      lightGoneM: 60,
+      surface: 0x4d8073,
+      deep: 0x15332d,
+      visibilityM: 20,
+      lightGoneM: 90,
+      lampScale: 0.75,
     },
     age: 0.05,
     rusticles: false,
@@ -474,9 +535,10 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     sediment: 0x8f8a6e,
     life: [],
     nets: [],
+    sights: LAKE_SIGHTS,
     realTripDown: realTripText(10.7),
     intro:
-      "Fantasy Lake, only 10.7 m down, in green water with sunshine all the way to the bottom. It was once a quarry, until a spring filled it up in 1950. Divers come here to see her.",
+      "Fantasy Lake, an old quarry, only 10.7 m down, in green water with sunshine all the way to the bottom. The real lake has a bus, a car and a helicopter down here too. We guessed where to park them.",
     sources: [S.yachtMap, S.yachtHist, S.yachtScb],
   },
 

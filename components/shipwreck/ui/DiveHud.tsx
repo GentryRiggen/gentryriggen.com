@@ -11,6 +11,10 @@ import {
   nearestUnfound,
   partArrivals,
   resetDiveInput,
+  sightStop,
+  type DiveSight,
+  type DiveStop,
+  type PlacedSight,
   type V3,
 } from "@/lib/shipwreck/dive";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
@@ -36,6 +40,8 @@ export const SONAR_MS = 4000;
 export const TRIP_MS = 5000;
 /** A find card goes once the sub has moved on this far (m, R21). */
 export const CARD_MOVE_M = 20;
+/** A sight's words stay this long once the sub looks away (ms). */
+const SIGHT_LINGER_MS = 1500;
 /** A keyboard press on up or down holds it this long (ms). */
 const KEY_RISE_MS = 600;
 
@@ -135,6 +141,8 @@ export default function DiveHud({
   const [sonar, setSonar] = useState<Sonar | null>(null);
   const [trip, setTrip] = useState<{ n: number; text: string } | null>(null);
   const [goN, setGoN] = useState(0);
+  /** The place's other sight the sub is by (the lake's bus). */
+  const [sight, setSight] = useState<DiveSight | null>(null);
   // The card shown is the latest find, until tapped away or moved on from.
   const [dismissed, setDismissed] = useState<string | null>(null);
   const cardKey = lastFound ? `${seq}:${lastFound.n}` : null;
@@ -151,6 +159,8 @@ export default function DiveHud({
     /** Where the sub was when the card `cardAtKey` came. */
     cardAtKey: null as string | null,
     cardAt: null as V3 | null,
+    /** When a sight was last in view (ms). */
+    sightMs: 0,
   });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
@@ -189,6 +199,10 @@ export default function DiveHud({
       );
       const d = runtime.dive;
       const l = live.current;
+      const by = d?.sight?.sight ?? null;
+      const now = performance.now();
+      if (by) l.sightMs = now;
+      if (by || now - l.sightMs > SIGHT_LINGER_MS) setSight(by);
       if (d) {
         const sub = d.sub;
         // The card: where the sub was when it came, gone 20 m on.
@@ -294,7 +308,12 @@ export default function DiveHud({
     setListOpen(true);
   };
 
-  const goTo = (part: (typeof parts)[number]) => {
+  const goToSight = (p: PlacedSight) => {
+    const lie = runtime.dive?.lie;
+    if (lie) goTo(sightStop(p, lie.centre));
+  };
+
+  const goTo = (part: DiveStop) => {
     const d = runtime.dive;
     if (!d) return;
     // On the way down the runner ignores a place until the sub arrives (and
@@ -543,6 +562,25 @@ export default function DiveHud({
                       </span>
                     </button>
                   ))}
+                  {/* The place's other sights (a buoy is only looked up at). */}
+                  {(feel.dive?.sights ?? [])
+                    .filter((p) => p.sight.look !== "buoy")
+                    .map((p) => (
+                      <button
+                        key={p.sight.id}
+                        type="button"
+                        aria-label={`Go to ${p.sight.name.toLowerCase()}`}
+                        data-testid={`shipwreck-dive-go-${p.sight.id}`}
+                        onClick={() => goToSight(p)}
+                        className={`flex min-h-16 touch-manipulation items-center gap-3 rounded-xl px-3 text-left text-lg font-semibold text-slate-100 hover:bg-white/10 ${FOCUS}`}
+                      >
+                        <Icon name="places" className="size-7 shrink-0" />
+                        {p.sight.name}
+                        <span className="ml-auto rounded-full bg-sky-500 px-3 py-1 text-base text-white">
+                          Go
+                        </span>
+                      </button>
+                    ))}
                 </>
               )}
             </div>
@@ -560,6 +598,27 @@ export default function DiveHud({
             find={card}
             onClose={() => setDismissed(cardKey)}
           />
+        </div>
+      )}
+
+      {/* By one of the place's other sights: what it is. */}
+      {phase === "on" && !card && sight && (
+        <div
+          className={`absolute inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+10rem)] flex justify-center landscape:bottom-[max(1rem,env(safe-area-inset-bottom))] ${SAFE_SIDES}`}
+        >
+          <p
+            role="status"
+            data-testid="shipwreck-dive-sight"
+            data-sight={sight.id}
+            className={`${PANEL} flex w-full max-w-sm flex-col px-4 py-3 motion-safe:animate-[sw-pop-in_0.35s_ease-out_both]`}
+          >
+            <span className="text-xl font-semibold text-white">
+              {sight.name}
+            </span>
+            <span className="text-lg leading-snug text-slate-100">
+              {sight.line}
+            </span>
+          </p>
         </div>
       )}
 

@@ -224,6 +224,9 @@ export interface DiveHookInfo {
   nearest: { id: string; distanceM: number } | null;
   /** Her finds placed on this wreck. */
   targets: { id: string; x: number; y: number; z: number }[];
+  /** The place's other sights, each with a spot to see it from (x, y, z,
+   *  yaw, pitch: `placeDive`'s). */
+  sights: { id: string; from: [number, number, number, number, number] }[];
 }
 
 /** What `getWalk()` reports. */

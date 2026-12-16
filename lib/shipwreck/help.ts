@@ -1417,8 +1417,13 @@ function leakyHelp(
           dry
             ? "Every leak is plugged, so she stays dry."
             : own
-              ? "She weighs about 22 t, so it only takes a few dozen bathtubs to sink her. Where the water got in is our guess: nobody has said."
+              ? "She weighs about 22 t, so it only takes a few dozen bathtubs to sink her. Where the water got in is our guess, and so is how many minutes she took: nobody has said."
               : "The leaks are as big for her as the little yacht's were for the yacht.",
+          ...(own && !dry
+            ? [
+                "Money lost goes up with the water. When she is gone, so is the whole dollar.",
+              ]
+            : []),
         ],
       };
     case "bow":

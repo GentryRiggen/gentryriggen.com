@@ -2107,6 +2107,12 @@ never a likeness, a name or a logo.
 - **Budget** (`e2e/perf.spec.ts`): `shipwreck-winterhaven-ledge` (20 s) and
   `shipwreck-winterhaven-tip` (137 s), 43 calls and 134k triangles each at
   the top tier; the test also holds her to 60 and 150k.
+- **The dive** (`dive/Sights.tsx`, `dive/sightShapes.ts`, data in
+  `lib/shipwreck/dive/sights.ts`): the real lake's bus, car and helicopter
+  stand round her and buoy 9 floats over her on its line, one draw on the
+  quarry's own surface. No logos; the places are ours and the words say so.
+  The quarry's land is hidden. The sun's shafts are a fifth as wide in a
+  lake (`LAKE_SHAFTS`) and fade before its floor.
 - **In the Titanic's story** she is shorter than the iceberg is broad on one
   side, so `icebergPlace` stands it clear of her; every other ship keeps the
   Titanic's place by size (tested).

@@ -27,7 +27,7 @@ import {
  */
 
 export type RGB = readonly [number, number, number];
-type P3 = readonly [number, number, number];
+export type P3 = readonly [number, number, number];
 
 /** `aMat`: what a face is made of. */
 export const MAT = {
@@ -154,20 +154,20 @@ function mix(a: RGB, b: RGB, u: number): RGB {
   ];
 }
 
-function shade(c: RGB, k: number): RGB {
+export function shade(c: RGB, k: number): RGB {
   return [c[0] * k, c[1] * k, c[2] * k];
 }
 
 /** A local frame (along, up, across) turned `yaw` about y. */
-type Local = (a: number, y: number, s: number) => P3;
-function frame(x: number, y: number, z: number, yaw: number): Local {
+export type Local = (a: number, y: number, s: number) => P3;
+export function frame(x: number, y: number, z: number, yaw: number): Local {
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
   return (a, up, w) => [x + a * c - w * s, y + up, z + a * s + w * c];
 }
 
 /** A box in a local frame; `taper` narrows its top (share). */
-function box(
+export function box(
   l: MeshLists,
   P: Local,
   a0: number,
@@ -198,7 +198,7 @@ function box(
 }
 
 /** A square beam from `a` to `b` (a jib's section, an outrigger). */
-function beam(l: MeshLists, a: P3, b: P3, half: number, c: RGB): void {
+export function beam(l: MeshLists, a: P3, b: P3, half: number, c: RGB): void {
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const len = Math.hypot(d[0], d[1], d[2]) || 1;
   const u = d.map((v) => v / len);
@@ -228,7 +228,7 @@ function beam(l: MeshLists, a: P3, b: P3, half: number, c: RGB): void {
 }
 
 /** A wheel: an eight-sided drum across the local frame. */
-function wheel(
+export function wheel(
   l: MeshLists,
   P: Local,
   a: number,
@@ -654,7 +654,8 @@ const inSteps = (stroke: [number, number][]): [number, number][] =>
     ]);
   });
 
-function pushBuoy(l: MeshLists, b: Buoy): void {
+/** A numbered ball; `numberAt` is how high round it the number is (rad). */
+export function pushBuoy(l: MeshLists, b: Buoy, numberAt: number = 0.3): void {
   const near = b.digit === 9;
   const S = near ? 18 : 9;
   const R = near ? 10 : 5;
@@ -681,7 +682,7 @@ function pushBuoy(l: MeshLists, b: Buoy): void {
   for (let turn = 0; turn < (near ? 4 : 2); turn += 1) {
     const face = 0.6 + (turn * Math.PI * 2) / (near ? 4 : 2);
     const on = ([x, y]: readonly [number, number]): P3 =>
-      at(face - (x - 0.5) * size, 0.3 + (y - 1) * size * 0.6, b.r * 1.02);
+      at(face - (x - 0.5) * size, numberAt + (y - 1) * size * 0.6, b.r * 1.02);
     for (const stroke of (DIGITS[b.digit] ?? []).map(inSteps))
       for (let i = 0; i < stroke.length - 1; i += 1) {
         const [x0, y0] = stroke[i];

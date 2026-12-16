@@ -1,4 +1,4 @@
-import { diveInput, nearestUnfound } from "@/lib/shipwreck/dive";
+import { diveInput, nearestUnfound, sightStop } from "@/lib/shipwreck/dive";
 import { placeFor, type PlaceId } from "@/lib/shipwreck/places";
 import {
   eventsSeen,
@@ -191,6 +191,10 @@ export function sceneHooks(
           y: f.pos[1],
           z: f.pos[2],
         })),
+        sights: dive.sights.map((p) => {
+          const at = sightStop(p, dive.lie.centre);
+          return { id: p.sight.id, from: [...at.to, at.yaw, at.pitch] };
+        }),
       };
     },
   };

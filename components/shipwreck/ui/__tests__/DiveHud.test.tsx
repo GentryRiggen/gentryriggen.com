@@ -11,6 +11,8 @@ import {
   findsFor,
   partArrivals,
   resetDiveInput,
+  sightStop,
+  type PlacedSight,
 } from "@/lib/shipwreck/dive";
 import { createPlaybackStore, type DiveState } from "@/lib/shipwreck/playback";
 import { titanic } from "@/lib/shipwreck/ships/titanic";
@@ -124,6 +126,39 @@ describe("DiveHud", () => {
     );
     fireEvent.click(screen.getByTestId("shipwreck-dive-leave"));
     expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it("says what a sight by the sub is, and Go takes the sub to one", async () => {
+    const { runtime } = setup();
+    const sight: PlacedSight = {
+      sight: {
+        id: "bus",
+        look: "bus",
+        name: "The bus",
+        line: "The real lake has a whole bus on the bottom.",
+        ahead: 0,
+        side: -8,
+        turn: 0,
+        long: 9.6,
+        wide: 2.5,
+        high: 2.9,
+      },
+      pos: [10, -8, -3800],
+      yaw: 0,
+    };
+    const d = runtime.dive!;
+    d.sights = [sight];
+    expect(screen.queryByTestId("shipwreck-dive-sight")).toBeNull();
+    d.sight = sight;
+    await waitFor(() =>
+      expect(screen.getByTestId("shipwreck-dive-sight")).toHaveTextContent(
+        "The real lake has a whole bus on the bottom."
+      )
+    );
+    fireEvent.click(screen.getByTestId("shipwreck-dive-found"));
+    fireEvent.click(screen.getByTestId("shipwreck-dive-go-bus"));
+    const stop = sightStop(sight, d.lie.centre);
+    expect(runtime.divePlace).toMatchObject({ x: stop.to[0], y: stop.to[1] });
   });
 
   it("holds the up and down buttons while pressed, and lets go anywhere", () => {

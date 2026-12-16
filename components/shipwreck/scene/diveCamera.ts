@@ -3,6 +3,8 @@ import {
   diveWater,
   findPosition,
   findsFor,
+  placeSights,
+  sightSolids,
   siteFor,
   subAt,
   subWorld,
@@ -70,6 +72,9 @@ export function buildDive(
     const pos = findPosition(f, lie, spec);
     if (pos) targets.push({ id: f.id, pos, look: f.look });
   }
+  const sights = placeSights(site.sights, lie, spec);
+  const world = subWorld(lie, spec);
+  if (sights.length > 0) world.solids = sightSolids(sights);
   const a = arrival(lie, spec, site.water.visibilityM);
   const sub = subAt(a.from, a.yaw, a.pitch);
   return {
@@ -79,6 +84,8 @@ export function buildDive(
       depthM: -sub.z,
       lie,
       targets,
+      sights,
+      sight: null,
       found: new Set(found),
       lit: null,
       bumps: 0,
@@ -88,7 +95,7 @@ export function buildDive(
       arrivingS: LEAD_IN_S,
       sub,
     },
-    world: subWorld(lie, spec),
+    world,
     arrival: a,
   };
 }

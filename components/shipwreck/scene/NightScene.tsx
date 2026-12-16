@@ -20,6 +20,7 @@ import {
   type PlaybackStore,
   type QualityTier,
 } from "@/lib/shipwreck/playback";
+import { siteFor } from "@/lib/shipwreck/dive";
 import { storyIdOf, type ShipId } from "@/lib/shipwreck/ships/types";
 import { TEST_HOOKS_ENABLED } from "@/lib/shipwreck/testHooks";
 import CameraRig from "./CameraRig";
@@ -34,6 +35,7 @@ import MarineSnow from "./dive/MarineSnow";
 import Nets from "./dive/Nets";
 import Rusticles from "./dive/Rusticles";
 import SeaLife from "./dive/SeaLife";
+import Sights from "./dive/Sights";
 import Convoy from "./Convoy";
 import DamageFx from "./DamageFx";
 import DollarYachtScene from "./DollarYachtScene";
@@ -547,6 +549,7 @@ export default function NightScene({
           reducedMotion={reducedMotion}
         />
         <Nets key={`nets-${spec.id}`} runtime={runtime} spec={spec} />
+        {siteFor(story, spec.seaDepthM).sights && <Sights runtime={runtime} />}
         <FindMarkers
           key={`finds-${spec.id}`}
           runtime={runtime}

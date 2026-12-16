@@ -44,6 +44,7 @@ export {
   subOverlapM,
   subWorld,
   type SubInput,
+  type SubSolid,
   type SubState,
   type SubWorld,
 } from "./sub";
@@ -59,6 +60,15 @@ export {
   type FindTarget,
   type FindTracker,
 } from "./found";
+export {
+  SIGHT_RANGE_M,
+  placeSights,
+  sightInView,
+  sightMiddle,
+  sightSolids,
+  sightStop,
+  type PlacedSight,
+} from "./sights";
 export { diveInput, resetDiveInput } from "./diveInput";
 export {
   FISH_MAX_MS,

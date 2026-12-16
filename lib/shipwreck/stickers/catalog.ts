@@ -44,6 +44,13 @@ export function storySurvives(ship: ShipId): boolean {
  *  own instead of "Her story". */
 const STORY_LABEL: Partial<Record<ShipId, string>> = {
   felicity: "Toasted Lambo",
+  winterhaven: "Glug!",
+};
+
+/** The same for a ship saved in What if? ("Saved her!" for the rest): the
+ *  $1 Yacht's is a gold dollar that says "Worth every penny". */
+const SAVED_WORDS: Partial<Record<ShipId, { label: string; hint: string }>> = {
+  winterhaven: { label: "Worth it!", hint: "Plug all her leaks in What if?" },
 };
 
 function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
@@ -80,6 +87,7 @@ function shipSticker(ship: ShipId, kind: ShipStickerKind): Sticker {
             kind,
             label: "Saved her!",
             hint: "Save her in What if?",
+            ...SAVED_WORDS[ship],
           };
     case "stars":
       return {
