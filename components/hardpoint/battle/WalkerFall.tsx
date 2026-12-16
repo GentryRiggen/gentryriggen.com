@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { FactionId } from "@/lib/hardpoint/battle/types";
-import type { CommanderId } from "@/lib/hardpoint/commander/commanders";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { ejectArt, stageArt } from "../art/art";
+import { type WalkerWho, ejectArt, stageArt } from "../art/art";
 import { playSound } from "../audio/sound";
 import { createFall, FALL } from "./fallScene";
 
 interface WalkerFallProps {
   /** Whose Walker is down. */
-  who: CommanderId | `you-${FactionId}`;
-  /** How far yours is rebuilt. */
+  who: WalkerWho;
+  /** How far a player's is rebuilt. */
   stage?: WalkerStageId;
   /** The class that sets their light (`--hp-neon`). */
   neon: string;
@@ -34,9 +32,7 @@ const CUES = [
   [FALL.chute, "chute"],
 ] as const;
 
-type Who = WalkerFallProps["who"];
-
-export function fallPictures(who: Who, stage?: WalkerStageId): string[] {
+export function fallPictures(who: WalkerWho, stage?: WalkerStageId): string[] {
   return [
     stageArt(who, true, stage),
     stageArt(who, false, stage),

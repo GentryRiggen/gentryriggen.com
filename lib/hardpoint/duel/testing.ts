@@ -1,0 +1,35 @@
+import type { SharedDeck } from "./deck";
+
+/** A legal shared deck for tests: a Corporal's Brass deck. */
+export const TEST_DECK: SharedDeck = {
+  faction: "brass",
+  cards: [
+    "bulwark",
+    "bulwark",
+    "brawler",
+    "brawler",
+    "artillery",
+    "mortar",
+    "mortar",
+    "militia",
+    "militia",
+    "breacher",
+    "loader",
+    "loader",
+    "grudge",
+    "grudge",
+    "barrage",
+    "barrage",
+    "fieldRepair",
+    "fieldRepair",
+    "flare",
+    "rangingShot",
+  ],
+  clearance: 2,
+  rank: 2,
+  stage: "armoured",
+  paint: "brass-paint-ivory",
+  trim: null,
+  trophy: "brix",
+  callsign: 7,
+};

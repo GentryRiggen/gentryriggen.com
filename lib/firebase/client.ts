@@ -2,7 +2,7 @@ import type { FirebaseApp } from "firebase/app";
 import { parseGameEvent, type GameEvent } from "@/lib/analytics/gameEvents";
 import type { PageviewDoc } from "@/lib/analytics/types";
 import type { SeasonGame, SeasonInfo } from "@/lib/leaderboard/season";
-import type { AdminBoardRow } from "./adminBoard";
+import type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";
 import { browserEnv, isRealBrowser } from "./appCheck";
 import { firebaseConfig } from "./config";
 import { signInWithCode, type SignInResult } from "./mfa";
@@ -193,7 +193,7 @@ export async function fetchGameEvents(
   return { events, truncated: snapshot.size >= max };
 }
 
-export type { AdminBoardRow } from "./adminBoard";
+export type { AdminBoardRow, AdminDuelDeck } from "./adminBoard";
 
 /** Firestore plus the admin board operations, loaded on first use. */
 async function adminBoard() {
@@ -275,4 +275,18 @@ export async function setBoardHidden(
 ): Promise<void> {
   const { db, ops } = await adminBoard();
   await ops.writeBoardHidden(db, game, hidden);
+}
+
+/** Decks shared for Hardpoint duels, the latest changed first. */
+export async function fetchDuelDecks(): Promise<AdminDuelDeck[]> {
+  const { db, ops } = await adminBoard();
+  return ops.readDuelDecks(db);
+}
+
+export async function removeDuelDeck(
+  id: string,
+  isBanned: boolean
+): Promise<void> {
+  const { db, ops } = await adminBoard();
+  await (isBanned ? ops.banDuelDeck(db, id) : ops.deleteDuelDeck(db, id));
 }

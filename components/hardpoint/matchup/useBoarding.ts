@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
-import { pilotArt, stageArt } from "../art/art";
-
-type Who = Parameters<typeof stageArt>[0];
+import { type WalkerWho, pilotArt, stageArt } from "../art/art";
 
 /** Give slow pictures this long, then start anyway. */
 const PATIENCE_MS = 900;
@@ -14,9 +12,11 @@ const PATIENCE_MS = 900;
  * so nobody runs up to a Walker that hasn't loaded.
  */
 export function useBoarding(
-  theirs: Who,
-  yours: Who,
-  stage?: WalkerStageId
+  theirs: WalkerWho,
+  yours: WalkerWho,
+  stage?: WalkerStageId,
+  /** Another player's, in a duel (0.48.0). */
+  theirStage?: WalkerStageId
 ): boolean {
   const [isReady, setIsReady] = useState(false);
 
@@ -27,8 +27,8 @@ export function useBoarding(
     };
     const timer = window.setTimeout(start, PATIENCE_MS);
     const loads = [
-      stageArt(theirs, false),
-      stageArt(theirs, true),
+      stageArt(theirs, false, theirStage),
+      stageArt(theirs, true, theirStage),
       pilotArt(theirs),
       stageArt(yours, false, stage),
       stageArt(yours, true, stage),
@@ -46,7 +46,7 @@ export function useBoarding(
       isLive = false;
       window.clearTimeout(timer);
     };
-  }, [theirs, yours, stage]);
+  }, [theirs, yours, stage, theirStage]);
 
   return isReady;
 }

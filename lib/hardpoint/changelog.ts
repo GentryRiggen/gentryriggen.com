@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.48.0",
+    date: "2026-12-16",
+    title: "Duels",
+    highlights: [
+      "Fight decks other players built. Duels is a new button on the title, there once you have Decks: you meet one opponent at a time near your own rank, with their callsign, their Walker and the trophy it wears",
+      "The computer flies their deck, as sharply as their rank. Don't fancy this one? Tap Someone else",
+      "When nobody is near your rank, or you're offline, you fight a house deck instead. It always says so",
+      "You can share your own deck too, and see how many fights it won and lost while you were away. Sharing is off until you turn it on",
+      "Other players only ever see your cards, faction, rank, Walker and a callsign from our list. Never your name, or the names you gave your Walker and decks. Turn sharing off and your deck is deleted",
+      "A duel never changes your rank. Your first three wins a day pay 1 Scrap each",
+    ],
+  },
+  {
     version: "0.47.0",
     date: "2026-12-15",
     title: "Full hands",

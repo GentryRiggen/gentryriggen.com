@@ -261,3 +261,54 @@ export function writeBoardHidden(
 ): Promise<void> {
   return setDoc(doc(db, "boardSettings", game), { hidden });
 }
+
+/** A deck shared for Hardpoint duels, as the admin sees it. */
+export interface AdminDuelDeck {
+  /** A hash of the owner's anonymous uid, which is all there is to know. */
+  id: string;
+  /** An index into the game's callsign list, or -1 when it isn't one. */
+  callsign: number;
+  faction: string;
+  rank: number;
+  /** The UTC day it last changed. */
+  day: string;
+}
+
+/** The decks changed last, newest first. */
+export async function readDuelDecks(db: Firestore): Promise<AdminDuelDeck[]> {
+  const snapshot = await getDocs(
+    query(
+      collection(db, "hpDecks"),
+      orderBy("day", "desc"),
+      limit(ADMIN_BOARD_LIMIT)
+    )
+  );
+  return snapshot.docs.map((d) => {
+    const data = d.data();
+    const number = (v: unknown) => (typeof v === "number" ? v : -1);
+    return {
+      id: d.id,
+      callsign: number(data.callsign),
+      faction: String(data.faction),
+      rank: number(data.rank),
+      day: String(data.day),
+    };
+  });
+}
+
+/** Takes a shared deck down; its owner may share again. */
+export function deleteDuelDeck(db: Firestore, id: string): Promise<void> {
+  return deleteDoc(doc(db, "hpDecks", id));
+}
+
+/** Takes it down for good: the account can't share or report results. */
+export async function banDuelDeck(
+  db: Firestore,
+  id: string,
+  now: Date = new Date()
+): Promise<void> {
+  const batch = writeBatch(db);
+  batch.set(doc(db, "hpBans", id), { day: dayKey(now.getTime()) });
+  batch.delete(doc(db, "hpDecks", id));
+  await batch.commit();
+}

@@ -11,6 +11,7 @@ on:
       - "firestore-tests/**"
       - "lib/analytics/**"
       - "lib/leaderboard/**"
+      - "lib/hardpoint/duel/**"
       - "jest.rules.config.js"
       - ".github/workflows/rules.yml"
 

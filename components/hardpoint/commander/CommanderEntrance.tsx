@@ -10,6 +10,7 @@ import {
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
 import { WALKER_NAMES, YOUR_WALKER } from "@/lib/hardpoint/walker/names";
+import { rankName } from "@/lib/hardpoint/ranked/ranks";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
@@ -18,10 +19,16 @@ import { useBoarding } from "../matchup/useBoarding";
 import WalkerStage from "../matchup/WalkerStage";
 import TopExit from "../menu/TopExit";
 import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
+import type { Pilot } from "../duel/pilot";
 import { useTypewriter } from "./useTypewriter";
 
 interface CommanderEntranceProps {
   commander: Commander;
+  /**
+   * A duel (0.48.0): another player's deck, with their callsign, rank and
+   * Walker in the commander's place. `line` is plain facts, never spoken.
+   */
+  pilot?: Pilot | null;
   /** Your faction: the light your Walker wears. */
   faction: FactionId;
   /** How far your Walker is rebuilt. */
@@ -94,6 +101,7 @@ function Hull({ hull, testId, barClass, isRight = false }: HullProps) {
  */
 export default function CommanderEntrance({
   commander,
+  pilot = null,
   faction,
   stage,
   walkerName = YOUR_WALKER,
@@ -103,26 +111,29 @@ export default function CommanderEntrance({
   drillTitle,
   onBack,
 }: CommanderEntranceProps) {
-  const isBoss = commander.isBoss;
+  const isBoss = !pilot && commander.isBoss;
+  const theirFaction = pilot?.faction ?? commander.faction;
+  const who = pilot?.who ?? commander.id;
   const you = `you-${faction}` as const;
-  const isReady = useBoarding(commander.id, you, stage);
+  const isReady = useBoarding(who, you, stage, pilot?.stage);
   const typed = useTypewriter(line, undefined, isReady);
   const theirs = isBoss
     ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
     : {
-        text: factionStyle(commander.faction).text,
-        bar: factionStyle(commander.faction).stripe,
+        text: factionStyle(theirFaction).text,
+        bar: factionStyle(theirFaction).stripe,
       };
 
   useEffect(() => {
     playSound(isBoss ? "warlord" : "sting");
   }, [isBoss]);
 
-  const { id } = commander;
-  useEffect(() => loadLines(id, [line]), [id, line]);
+  /** Whose voice, if anyone's. */
+  const id = pilot ? null : commander.id;
+  useEffect(() => (id ? loadLines(id, [line]) : undefined), [id, line]);
 
   useEffect(() => {
-    if (!isReady) return;
+    if (!isReady || !id) return;
     speakLine(id, line);
     return hushLine;
   }, [id, isReady, line]);
@@ -156,7 +167,8 @@ export default function CommanderEntrance({
       {/* safe-area-ok: the pictures run to the edges; the text below pads */}
       <div className="absolute inset-x-0 top-0 h-[52%] [clip-path:polygon(0_0,100%_0,100%_84%,0_100%)] landscape:inset-y-0 landscape:right-0 landscape:left-[46%] landscape:h-full landscape:[clip-path:polygon(16%_0,100%_0,100%_100%,0_100%)]">
         <WalkerStage
-          who={commander.id}
+          who={who}
+          stage={pilot?.stage}
           className="absolute top-0 right-[-16%] h-[97%] hp-tall:right-[3%] hp-tall:h-[94%] landscape:top-[4%] landscape:right-1/2 landscape:h-[88%] landscape:translate-x-1/2"
         />
       </div>
@@ -226,10 +238,10 @@ export default function CommanderEntrance({
               data-testid="hp-entrance-faction"
               className={`text-sm font-medium hp-big:text-lg ${theirs.text}`}
             >
-              {FACTIONS[commander.faction].name}
+              {FACTIONS[theirFaction].name}
               <span className="text-[#98a2b0]">
                 {" "}
-                · {FACTIONS[commander.faction].traitName}
+                · {FACTIONS[theirFaction].traitName}
               </span>
             </p>
           )}
@@ -248,14 +260,16 @@ export default function CommanderEntrance({
             >
               {!isBoss && (
                 <span className="block text-2xl leading-none font-semibold text-[#dfe6f2] hp-big:text-4xl">
-                  {rankOf(commander)}
+                  {pilot ? rankName(pilot.rank) : rankOf(commander)}
                 </span>
               )}
-              {surnameOf(commander)}
+              {pilot?.name ?? surnameOf(commander)}
             </h2>
-            <p className="mt-1 text-sm text-[#98a2b0] hp-big:text-lg">
-              {WALKER_NAMES[commander.id]}
-            </p>
+            {(!pilot || pilot.wears) && (
+              <p className="mt-1 text-sm text-[#98a2b0] hp-big:text-lg">
+                {pilot ? pilot.wears : WALKER_NAMES[commander.id]}
+              </p>
+            )}
             <div className="landscape:flex landscape:justify-end">
               <Hull
                 hull={commander.walkerHull}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   type HitGroup,
   hitLine,
@@ -32,6 +32,8 @@ interface EndOverlayProps {
   /** Who beat you, to gloat over it (with `gloat`, what they say). */
   commander?: Commander | null;
   gloat?: string | null;
+  /** The picture behind it with no commander to show (a duel, 0.48.0). */
+  picture?: ReactNode;
   /**
    * The biggest hits you took (0.16.0): a lost battle offers them, opt in,
    * as "What hit you". Facts only, never advice.
@@ -81,6 +83,7 @@ export default function EndOverlay({
   onDone,
   commander = null,
   gloat = null,
+  picture = null,
   hits = [],
   bestChain = null,
   onAgain,
@@ -106,6 +109,7 @@ export default function EndOverlay({
       data-testid="hp-end"
       className={`fixed inset-0 z-50 flex justify-center overflow-hidden bg-black ${SAFE_BOTTOM} ${SAFE_SIDES} ${SAFE_TOP}`}
     >
+      {!commander && picture}
       {isGloating && (
         <FacePoster who={commander.id} expression="gloat" motion="hp-fade" />
       )}

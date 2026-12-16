@@ -5,6 +5,7 @@ import { summarize } from "@/lib/analytics/aggregate";
 import { SITES, type PageviewDoc, type Site } from "@/lib/analytics/types";
 import type { GameEvent } from "@/lib/analytics/gameEvents";
 import { fetchGameEvents, fetchPageviews } from "@/lib/firebase/client";
+import DuelDeckAdmin from "./DuelDeckAdmin";
 import GamesView from "./GamesView";
 import SeasonBoardAdmin from "./SeasonBoardAdmin";
 import SummaryView from "./SummaryView";
@@ -236,6 +237,7 @@ export default function Dashboard() {
       )}
       <SeasonBoardAdmin game="plane" />
       <SeasonBoardAdmin game="ship" />
+      <DuelDeckAdmin />
     </main>
   );
 }
