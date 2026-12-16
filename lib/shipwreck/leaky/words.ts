@@ -12,7 +12,7 @@ import type { SimFrame, SimTrack } from "../sim/track";
  * `"leaky"` cause.
  *
  * The jokes are about the boat, never a person. Everyone is safe, and it
- * says so. She was sold for one dollar and sank within minutes [FT]
+ * says so. She was sold for one dollar and began to sink at once [FT]
  * [TIME]; no source says why she leaked, so nothing here does either, and
  * the video is named only where the help and the parents' line name it.
  */
@@ -371,7 +371,7 @@ export function leakyMomentChapter(
 
 /** Her real morning, for a What if's end [FT] [TIME]. */
 const LEAKY_REAL =
-  "In real life she was sold for one dollar, lowered into the lake, and sank within minutes. Everybody swam, and everybody was fine.";
+  "In real life she was sold for one dollar, put in the lake, and started to sink right away. Everybody jumped off, and everybody was fine.";
 
 /** Where a run leaks, for a child: one place, or more than one. */
 export type LeakWhere = "back" | "middle" | "front" | "all" | "two";
@@ -488,7 +488,7 @@ export function leakyCrossoverEnd(
 
 /** Her "What really happened" note [FT] [SCB] [MAP]. */
 export const LEAKY_HISTORY =
-  "What really happened: in 2023 she was bought for one dollar, lowered into a lake in an old quarry in North Carolina, and sank within minutes. The people aboard jumped off and were fine. Her name was Winter Haven, and divers visit her today.";
+  "What really happened: in 2023 she was bought for one dollar, put in a lake in an old quarry in North Carolina, and started to sink right away. The people aboard jumped off and were fine. Her name was Winter Haven, and divers visit her today.";
 
 // ---------------------------------------------------------------------------
 // Ram mode (her R9): the jokes are about the boats, and nobody is hurt.

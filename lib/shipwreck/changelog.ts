@@ -17,6 +17,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "1.67.0",
+    date: "2026-12-15",
+    title: "The $1 Yacht: glug, glug, gone",
+    highlights: [
+      "A new boat, and the littlest one in the game: the $1 Yacht, from a MrBeast video. In 2023 she really was bought for one dollar, put in a lake, and started to sink right away. Everybody was fine, just very wet",
+      "Watch the crane lower her in. Then listen for the drips. Uh-oh",
+      "When her back goes down, all five people run up the deck and jump. CANNONBALL! Count them safe into the little boat",
+      "The Money lost counter adds up every cent, all the way to a grand total of $1.00",
+      "What if somebody plugged the leaks? What if she leaked at the front, or in the middle? Try them all",
+      "Dive down to see her name, her steering wheel and her little sink. The real lake has a bus, a car and a helicopter at the bottom too, so go and find them",
+      "Paint her in billion-dollar gold",
+      "Put the Titanic in the little lake, or let the Titanic bump into the little yacht. BONK!",
+    ],
+  },
+  {
     version: "1.66.0",
     date: "2026-12-14",
     title: "Crack! The ice really breaks the Endurance",

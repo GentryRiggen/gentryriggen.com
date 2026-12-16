@@ -2764,6 +2764,39 @@ test('the Felicity Ace\'s real story: every car toasted, and she sinks on Day 14
   expect(errors).toEqual([]);
 });
 
+test("the $1 Yacht's real story: everyone jumps off safe and she costs $1.00; with the leaks plugged she drives away (1.67)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1133, height: 744 });
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-winterhaven").click();
+  await page.getByTestId("shipwreck-real-night").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  const end = page.getByTestId("shipwreck-end");
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "sank");
+  await expect(end).toContainText("Total damage: $1.00");
+
+  // What if every leak is plugged: she stays up, and nobody loses a cent.
+  await page.goto("/shipwreck");
+  await page.waitForFunction(() => Boolean(window.__shipwreck?.setShip));
+  await page.getByTestId("shipwreck-ship-winterhaven").click();
+  await page.getByTestId("shipwreck-what-if").click();
+  await page.getByTestId("whatif-leaks").click();
+  await page.getByTestId("shipwreck-go").click();
+  await expect(page.getByTestId("shipwreck-hud")).toBeVisible();
+  await seekToEnd(page);
+  await expect(end).toBeVisible({ timeout: 60_000 });
+  await expect(end).toHaveAttribute("data-outcome", "floated");
+  await expect(end).toContainText("Total damage: $0.00");
+  expect(errors).toEqual([]);
+});
+
 test("any ship in the Poop Cruise: the Titanic drifts, is towed home and stays afloat (1.43)", async ({
   page,
 }) => {

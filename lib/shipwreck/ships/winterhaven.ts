@@ -12,7 +12,7 @@ import type {
 /**
  * The $1 Yacht: the motor yacht Winter Haven, sold for one dollar, lowered
  * by crane into Fantasy Lake (a flooded quarry at Rolesville, North
- * Carolina) for a MrBeast video in 2023, and sunk within minutes, stern
+ * Carolina) for a MrBeast video in 2023, and sinking at once, stern
  * first, leaning a little to starboard. Everybody swam. She lies by buoy 9,
  * 35 ft (10.7 m) down, and divers visit her. Nobody's likeness, logo or
  * words are used anywhere in the game: the video is named as a plain fact.

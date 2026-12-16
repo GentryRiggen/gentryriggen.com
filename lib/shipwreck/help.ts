@@ -1464,7 +1464,7 @@ function leakyHelp(
           dry
             ? `What if somebody had plugged the leaks? Here the ${ship.name} drives off across the lake.`
             : own
-              ? "This boat is from a MrBeast video. In 2023 she was bought for one dollar and lowered into a lake in an old quarry, and she sank within minutes. Everybody swam, and everybody was fine. The counters and jokes are ours."
+              ? "This boat is from a MrBeast video. In 2023 she was bought for one dollar and put in a lake in an old quarry, and she started to sink right away. Everybody jumped off, and everybody was fine. The counters and jokes are ours."
               : `In 2023 a worn-out yacht bought for one dollar sank in this lake. Here the ${ship.name} is in her place, and the lake has grown to make room.`,
           "Drag to look around the ship. Pinch to zoom in and out. Two fingers move the view. Double-tap the ship to fly close.",
           "Play and pause, and choose how fast it goes: ×1 is real time, and it is all over in a few minutes.",

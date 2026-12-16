@@ -3447,7 +3447,7 @@ in shown seconds):
 ## The $1 Yacht's data and sources
 
 The motor yacht Winter Haven, sold for one dollar, craned into a flooded
-quarry in North Carolina in 2023 and sunk within minutes (spec
+quarry in North Carolina in 2023 and sinking at once (spec
 `docs/superpowers/specs/2026-12-15-shipwreck-dollar-yacht-design.md`,
 rulings R1–R14; every number is in the header of `ships/winterhaven.ts`).
 Sources: the video's summary and captions [FT]; TIME [TIME]; a dive on her
