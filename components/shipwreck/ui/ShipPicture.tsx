@@ -42,11 +42,15 @@ export default function ShipPicture({
   const top = Math.max(
     ...spec.funnels.map((f) => f.topZ),
     ...masts.map((m) => m.topZ),
-    ...spec.superstructure.map((b) => b.topZ),
+    ...spec.superstructure.map((b) =>
+      Math.max(b.topZ, ...(b.outline ?? []).map(([, z]) => z))
+    ),
     ...spec.stations.map((st) => spec.sheerZ(st.x))
   );
-  // One scale for every ship: a longer ship is a longer picture.
-  const S = 0.42;
+  // One scale for every ship: a longer ship is a longer picture. A small
+  // boat's is bigger (her picture is as high as theirs either way), or the
+  // rounding here would lose her shape.
+  const S = spec.smallCraft ? 4.2 : 0.42;
   const W = (x1 - x0) * S;
   const H = top * S;
   const X = (x: number) => (x - x0) * S;
@@ -64,25 +68,36 @@ export default function ShipPicture({
       data-testid={`shipwreck-ship-picture-${spec.id}`}
       className={className}
     >
-      {spec.superstructure.map((b, i) => (
-        <rect
-          key={`s${i}`}
-          x={X(b.fromX)}
-          y={Z(b.topZ)}
-          width={(b.toX - b.fromX) * S}
-          height={(b.topZ - spec.sheerZ((b.fromX + b.toX) / 2)) * S + 0.5}
+      {spec.superstructure.map((b, i) => {
+        const paint = {
           // A carrier's hangar and island in her hull's colour, so her
           // flat top reads.
-          className={
-            colors
-              ? undefined
-              : b.pictureHull
-                ? "fill-slate-400"
-                : "fill-slate-200"
-          }
-          fill={b.pictureHull ? colors?.hull : colors?.upper}
-        />
-      ))}
+          className: colors
+            ? undefined
+            : b.pictureHull
+              ? "fill-slate-400"
+              : "fill-slate-200",
+          fill: b.pictureHull ? colors?.hull : colors?.upper,
+        };
+        return b.outline ? (
+          <polygon
+            key={`s${i}`}
+            points={b.outline
+              .map(([x, z]) => `${X(x).toFixed(1)},${Z(z).toFixed(1)}`)
+              .join(" ")}
+            {...paint}
+          />
+        ) : (
+          <rect
+            key={`s${i}`}
+            x={X(b.fromX)}
+            y={Z(b.topZ)}
+            width={(b.toX - b.fromX) * S}
+            height={(b.topZ - spec.sheerZ((b.fromX + b.toX) / 2)) * S + 0.5}
+            {...paint}
+          />
+        );
+      })}
       {spec.funnels.map((f, i) => (
         <rect
           key={`f${i}`}

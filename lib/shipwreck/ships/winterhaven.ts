@@ -306,6 +306,13 @@ export const WINTERHAVEN_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     toX: 4.6,
     topZ: 4.4,
     halfBreadthM: 1.75,
+    // The solid wings aft, the raked windscreen forward.
+    outline: [
+      [-2.3, 2.5],
+      [-1.2, 4.4],
+      [3.6, 4.4],
+      [4.6, 2.5],
+    ],
   },
   {
     id: "flybridge",
@@ -314,6 +321,15 @@ export const WINTERHAVEN_SUPERSTRUCTURE: ShipSpec["superstructure"] = [
     baseZ: 4.4,
     topZ: 5.3,
     halfBreadthM: 1.5,
+    // Her solid sides sweep up to the brow over the windscreen.
+    outline: [
+      [-1.1, 4.4],
+      [-1.1, 5],
+      [0.5, 5.15],
+      [1.9, 5.4],
+      [2.8, 5.35],
+      [4.1, 4.4],
+    ],
   },
 ];
 

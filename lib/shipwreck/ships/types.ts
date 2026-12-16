@@ -764,6 +764,10 @@ export interface ShipSpec {
      *  carrier's hangar and island, plated and painted as her hull, so her
      *  flat-topped shape reads. Missing: the superstructure's colour. */
     pictureHull?: true;
+    /** Its shape from the side for her drawings (`ShipPicture`,
+     *  `HullDiagram`), (x, z) in order: a small boat's raked screen.
+     *  Missing: a plain block. */
+    outline?: readonly (readonly [number, number])[];
     /** Its floor (m above the keel): a tier stacked on another box.
      *  Missing: the deck edge (`sheerZ`), as every earlier ship. */
     baseZ?: number;
