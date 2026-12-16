@@ -55,7 +55,7 @@ export default function RankHeadline({
           {isPromoted && (
             <span
               aria-hidden="true"
-              className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-xl -translate-x-1/2 bg-white hp-big:right-1/2 hp-big:left-auto hp-big:w-[34vw] hp-big:translate-x-0 shadow-[0_0_12px_1px_var(--hp-neon,#ffd400)] [animation-delay:350ms]"
+              className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-xl -translate-x-1/2 bg-white hp-big:right-1/2 hp-big:left-auto hp-big:w-[34vw] hp-big:translate-x-0 shadow-[0_0_12px_1px_var(--hp-neon,#e4ff1a)] [animation-delay:350ms]"
             />
           )}
           <RankBadge

@@ -20,10 +20,10 @@ const NAME_SIZE: Readonly<Record<FactionId, string>> = {
 function Hammer() {
   return (
     <>
-      <span className="hp-od-drop absolute inset-x-[8%] top-0 h-[42%] bg-gradient-to-r from-transparent via-[#ffd400]/45 to-transparent" />
+      <span className="hp-od-drop absolute inset-x-[8%] top-0 h-[42%] bg-gradient-to-r from-transparent via-[#e4ff1a]/45 to-transparent" />
       <span className="hp-od-drop absolute inset-x-[38%] top-0 h-[42%] bg-gradient-to-r from-transparent via-[#ffe873] to-transparent" />
       <span className="hp-od-drop absolute inset-x-[48.5%] top-0 h-[42%] bg-white shadow-[0_0_24px_8px_#fff3b0]" />
-      <span className="hp-od-blade absolute inset-x-0 top-[42%] h-[3px] bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_34px_7px_rgba(255,212,0,.7)]" />
+      <span className="hp-od-blade absolute inset-x-0 top-[42%] h-[3px] bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_34px_7px_rgba(228,255,26,.7)]" />
     </>
   );
 }
@@ -50,12 +50,12 @@ const STREAKS = [
 function Streaks() {
   return (
     <>
-      <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,74,10,.3),transparent_60%)]" />
+      <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,46,159,.3),transparent_60%)]" />
       <span className="absolute inset-[-12%] block -skew-y-6">
         {STREAKS.map((streak) => (
           <span
             key={streak}
-            className={`hp-od-streak absolute left-0 bg-gradient-to-r from-transparent via-[#ff4a0a] to-white ${streak}`}
+            className={`hp-od-streak absolute left-0 bg-gradient-to-r from-transparent via-[#ff2e9f] to-white ${streak}`}
           />
         ))}
       </span>
@@ -68,9 +68,9 @@ function Shutters() {
   return (
     <>
       {/* safe-area-ok: plain black, nothing touchable */}
-      <span className="hp-od-shut-top absolute inset-x-0 top-0 h-1/2 bg-black shadow-[0_1px_0_#1dffb0,0_0_26px_rgba(29,255,176,.45)]" />
+      <span className="hp-od-shut-top absolute inset-x-0 top-0 h-1/2 bg-black shadow-[0_1px_0_#9b5cff,0_0_26px_rgba(155,92,255,.45)]" />
       {/* safe-area-ok: the same */}
-      <span className="hp-od-shut-bottom absolute inset-x-0 bottom-0 h-1/2 bg-black shadow-[0_-1px_0_#1dffb0,0_0_26px_rgba(29,255,176,.45)]" />
+      <span className="hp-od-shut-bottom absolute inset-x-0 bottom-0 h-1/2 bg-black shadow-[0_-1px_0_#9b5cff,0_0_26px_rgba(155,92,255,.45)]" />
     </>
   );
 }
@@ -82,7 +82,7 @@ function Iris() {
       viewBox="-100 -100 200 200"
       className="absolute top-1/2 left-1/2 h-[150vmin] w-[150vmin] -translate-x-1/2 -translate-y-1/2"
     >
-      <g className="hp-od-iris fill-none stroke-[#2f7bff]">
+      <g className="hp-od-iris fill-none stroke-[#12e2ff]">
         <circle r="92" strokeWidth="0.4" />
         <circle r="74" strokeWidth="2.4" strokeDasharray="2 7" />
         <circle r="60" strokeWidth="0.8" />

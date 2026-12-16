@@ -1,6 +1,20 @@
 // What each picture is: built, lit, framed and drawn in the page.
 import * as THREE from "three";
-import { drawArena, drawStage, drawTitle, LIGHT } from "/models/walkers.js";
+import {
+  addLamp,
+  bleedOf,
+  dull,
+  makePainter,
+  paintModel,
+  paintOver,
+} from "/models/paint.js";
+import {
+  drawArena,
+  drawStage,
+  drawTitle,
+  LIGHT,
+  SIDE,
+} from "/models/walkers.js";
 
 /** Puts the camera where `g` fills `fill` of the frame, dead centre. */
 function frame(st, g, dir, fill, shift = [0, 0]) {
@@ -49,67 +63,35 @@ function frame(st, g, dir, fill, shift = [0, 0]) {
   return { at, far };
 }
 
-const done = (st) => {
-  st.draw();
-  st.draw();
+const done = (st, look) => {
+  paintOver(st, { style: window.TAKE, ...look });
   return st.r.domElement.toDataURL("image/png");
 };
 
-/** Card light: one hard white key from the front, neon from behind. */
-function cardLight(st, rim, at, k = 1) {
-  st.spot(
-    "#f2f5ff",
-    130,
-    [at.x - 14, at.y + 13, at.z + 16],
-    [at.x, at.y, at.z],
-    0.5,
-    true
+/** Draws what is in front of nothing, its glow and all: for sprites. */
+function cutOut(st, { neon, unit, models, faction, up = 0.7 }) {
+  models.forEach((g) =>
+    paintModel(g, { faction, neon, style: window.TAKE, kind: "figure" })
   );
-  st.spot(
-    rim,
-    45 * k,
-    [at.x + 12, at.y + 8, at.z - 16],
-    [at.x, at.y, at.z],
-    0.6
-  );
-  st.spot(
-    rim,
-    30 * k,
-    [at.x - 16, at.y + 3, at.z - 12],
-    [at.x, at.y, at.z],
-    0.6
-  );
-}
-const cardEnv = (rim) => [
-  ...studio(rim, { front: 1.5, side: 4, rim: 16 }),
-  ["#e8eeff", 2.2, 7, 10, -10, 7, 11],
-  ["#ffffff", 4, 10, 2, 0, 14, 2],
-];
-
-/** The paint a mech wears when its side has picked none. */
-const PAINT = {
-  brass: { armour: 0xdca008, second: 0x23242a },
-  rattlers: { armour: 0xc42808, second: 0x241e20 },
-  quiet: { armour: 0x0c8a62, second: 0x17211f },
-  overwatch: { armour: 0x3a86ff, second: 0x171d2b },
-  neutral: { armour: 0x93a1b8, second: 0x2c333f },
-};
-
-/** A wall of coloured light behind a card's mech, brightest at its feet. */
-function backdrop(st, at, far, rim, dir) {
-  const d = new THREE.Vector3(...dir).normalize();
-  const size = Math.tan((st.c.fov * Math.PI) / 360) * far * 2;
-  const back = at.clone().addScaledVector(d, -size * 1.4);
-  const col = new THREE.Color(rim);
-  const put = (c, op, dx, dy, w, h) =>
-    st.smoke(c, op, back.x + dx * size, back.y + dy * size, back.z, w, h);
-  put(col, 0.3, 0, 0.05, size * 3.4, size * 2.6);
-  put(col, 0.85, 0.05, 0.02, size * 1.7, size * 1.5);
-  put("#ffffff", 0.26, 0.05, 0.02, size * 0.9, size * 0.8);
-  put(col, 0.5, 0, -0.5, size * 3.2, size * 0.34);
+  const box = new THREE.Box3();
+  models.forEach((g) => box.expandByObject(g));
+  const mid = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  addLamp(st.s, mid, size, new THREE.Vector3(0, 0, 1), { up });
+  const far = st.c.position.distanceTo(mid);
+  st.c.near = far - size;
+  st.c.far = far + size;
+  st.c.updateProjectionMatrix();
+  const painter = makePainter(st.r, { isAlpha: true });
+  const px = st.r.getDrawingBufferSize(new THREE.Vector2());
+  painter.setSize(px.x, px.y);
+  painter.render(st.s, st.c, { neon, unit, depth: 0.4, glow: 0.6 });
+  return st.r.domElement.toDataURL("image/png");
 }
 
-/** The Walkers' pictures, drawn by the code the game shares. */
+/** A number from a name, so each card has its own splats. */
+const seedOf = (id) =>
+  [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 const png = (st) => st.r.domElement.toDataURL("image/png");
 
 window.SHOTS = {
@@ -122,9 +104,7 @@ window.SHOTS = {
    * light pouring in from behind. `isBoard`: the wide one for a slot.
    */
   unit({ id, faction, look, isBoard }) {
-    const [n, r] = LIGHT[faction];
-    const neon = look?.neon ?? n;
-    const rim = look?.rim ?? look?.neon ?? r;
+    const neon = look?.neon ?? LIGHT[faction];
     const [w, h] = isBoard ? [240, 180] : [240, 300];
     const st = makeStage({
       w,
@@ -133,36 +113,23 @@ window.SHOTS = {
       fov: 22,
       cam: [0, 0, 1],
       look: [0, 0, 0],
-      bg: 0x000000,
-      fog: 0,
-      bloom: [0.3, 0.5, 1],
-      exposure: 1.2,
     });
-    const env = st.makeEnv(
-      [
-        ...cardEnv(rim),
-        ["#ffffff", 2.6, 4, 12, -12, 6, 9],
-        [rim, 3, 6, 10, 12, 2, 8],
-      ],
-      0x141820
-    );
-    const u = kit.buildUnit(
-      id,
-      { ...PAINT[faction], ...look, neon, isPainted: !look?.gloss },
-      env
-    );
+    const u = kit.buildUnit(id, { ...look, neon }, null);
     st.s.add(u);
     const dir = [-1, 0.3, 0.95];
-    const { at, far } = isBoard
-      ? frame(st, u, dir, 0.8, [0.04, -0.06])
-      : frame(st, u, dir, 0.88, [0, -0.04]);
-    cardLight(st, rim, at, faction === "neutral" ? 0.4 : 1.2);
-    backdrop(st, at, far, rim, dir);
-    st.wet([u], 0.72, 0x030405);
-    return done(st);
+    if (isBoard) frame(st, u, dir, 0.8, [0.04, -0.06]);
+    else frame(st, u, dir, 0.88, [0, -0.04]);
+    return done(st, {
+      kind: "card",
+      faction,
+      neon,
+      models: [u],
+      seed: seedOf(id),
+      body: look && [look.armour, look.second],
+    });
   },
   order({ id, faction, size, dir = [-1, 0.34, 0.95], fill = 0.86 }) {
-    const [neon, rim] = LIGHT[faction];
+    const neon = LIGHT[faction];
     const st = makeStage({
       w: size,
       h: size,
@@ -170,31 +137,27 @@ window.SHOTS = {
       fov: 22,
       cam: [0, 0, 1],
       look: [0, 0, 0],
-      bg: 0x020203,
-      fog: 0,
-      bloom: [0.32, 0.5, 1],
-      exposure: 1.35,
     });
-    const env = st.makeEnv(cardEnv(rim), 0x1c212b);
-    const g = kit.buildOrder(id, st, { neon, rim }, env);
-    const { at } = frame(st, g, dir, fill);
-    cardLight(st, rim, at);
-    const d = new THREE.Vector3(...dir).normalize();
-    backdrop(st, at, st.c.position.distanceTo(at), rim, [d.x, d.y, d.z]);
-    st.wet([g], 0.7);
-    return done(st);
+    const g = kit.buildOrder(id, st, { neon, rim: neon }, null);
+    frame(st, g, dir, fill);
+    return done(st, {
+      kind: "card",
+      faction,
+      neon,
+      models: [g],
+      seed: seedOf(id),
+    });
   },
 
   /** A commander's bust. The mood is in the tilt of the mask and its light. */
   face({ id, mood }) {
     const M = {
-      smug: { rot: [-0.06, 0.3, 0.05], eye: 1, body: 1, rim: 1 },
+      smug: { rot: [-0.06, 0.3, 0.05], eye: 1, body: 1 },
       angry: {
         rot: [0.2, 0.12, 0],
         eye: 1.7,
         squint: 0.62,
         body: 1.25,
-        rim: 1.3,
         y: -0.06,
       },
       rattled: {
@@ -202,14 +165,12 @@ window.SHOTS = {
         eye: 0.5,
         squint: 1.25,
         body: 0.35,
-        rim: 0.7,
       },
-      gloat: { rot: [-0.3, 0.22, 0.07], eye: 1.35, body: 1.3, rim: 1.25 },
+      gloat: { rot: [-0.3, 0.22, 0.07], eye: 1.35, body: 1.3 },
       defeated: {
         rot: [0.5, 0.16, 0.16],
         eye: 0.07,
         body: 0.03,
-        rim: 0.42,
         y: -0.2,
       },
     }[mood];
@@ -220,26 +181,8 @@ window.SHOTS = {
       fov: 24,
       cam: [0, 0.2, 12.6],
       look: [0, -0.5, 0],
-      bg: 0x020203,
-      fog: 0,
-      bloom: [0.26, 0.42, 1],
-      exposure: 1.3,
     });
-    const r = kit.WHO[id].rim;
-    const k = M.rim;
-    const env = st.makeEnv(
-      [
-        ["#ffffff", 5 * k, 8, 1.1, -3, 13, 7],
-        ["#e8eeff", 2.4, 4, 10, -10, 4, 9],
-        ["#e8eeff", 0.6, 9, 6, 5, 2, 14],
-        ["#ffffff", 3, 0.6, 14, 13, 4, 8],
-        [r, 13 * k, 2, 20, -11, 2, -9],
-        [r, 13 * k, 2, 20, 11, 2, -9],
-        [r, 1.4 * k, 12, 1, 0, -11, 6],
-      ],
-      0x0c0e14
-    );
-    const b = kit.buildBust(id, env);
+    const b = kit.buildBust(id, null);
     const { head, m } = b.userData;
     b.rotation.y = id === "vane" ? -0.5 : 0.3;
     const [x, y, z] = M.rot;
@@ -257,14 +200,20 @@ window.SHOTS = {
       ["vane", "kessra", "okoro", "rattle", "harrow"].includes(id) ? 0.9 : 1
     );
     st.s.add(b);
-    if (mood === "angry") st.spot(r, 26, [0, -5, 7], [0, 0, 0], 0.7);
-    st.smoke(r, 0.07 * k, 0, 0.5, -5, 8, 9);
-    return done(st);
+    return done(st, {
+      kind: "face",
+      faction: SIDE[id],
+      neon: kit.WHO[id].neon,
+      models: [b],
+      seed: seedOf(id),
+      power: Math.min(1.2, M.body),
+    });
   },
 
   /** Where you find it: face down in a field, then with its eye lit. */
   field({ isLit, isWide }) {
-    const [neon, rim] = LIGHT.brass;
+    // Nobody has picked a side yet: no paint, only a pale light.
+    const neon = LIGHT.neutral;
     const [w, h] = isWide ? [1024, 768] : [585, 1266];
     const st = makeStage({
       w,
@@ -273,20 +222,8 @@ window.SHOTS = {
       fov: isWide ? 30 : 34,
       cam: isWide ? [-6, 2.6, 23] : [-5, 2.8, 30],
       look: isWide ? [0.2, 4.4, 0] : [0.6, 5.2, 0],
-      bg: 0x010102,
-      fog: 0.004,
-      bloom: [0.3, 0.5, 1],
-      exposure: 1.35,
     });
-    const env = st.makeEnv(
-      [
-        ["#9fb4e8", 3, 30, 5, 0, 22, -14],
-        ["#c8d4ff", 1.6, 8, 10, -14, 9, 8],
-        [rim, isLit ? 5 : 1.2, 3, 12, 13, 3, 6],
-      ],
-      0x0b0e16
-    );
-    const a = kit.buildYours(neon, env, "wreck");
+    const a = kit.buildYours(neon, null, "wreck");
     // Down on its chest, head towards you, one shoulder ploughed under.
     const lie = new THREE.Group();
     if (!isLit) kit.powerDown(a);
@@ -298,7 +235,7 @@ window.SHOTS = {
     a.userData.head.rotation.set(-1.15, 0.1, 0.22);
     st.s.add(lie);
 
-    const p = kit.buildFigure("you", env, { neon, rim });
+    const p = kit.buildFigure("you", null, { neon, rim: neon });
     p.scale.setScalar(0.4);
     p.position.set(isWide ? -5.6 : -3.4, 0, 8);
     p.rotation.y = 2.2;
@@ -310,11 +247,7 @@ window.SHOTS = {
     const N = 60000;
     const blade = new THREE.ConeGeometry(0.022, 1, 3);
     blade.translate(0, 0.5, 0);
-    const grass = new THREE.InstancedMesh(
-      blade,
-      new THREE.MeshStandardMaterial({ color: 0x39423c, roughness: 0.8 }),
-      N
-    );
+    const grass = new THREE.InstancedMesh(blade, dull(0x1b1440), N);
     const o = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const z = 22 - Math.pow(rnd(), 0.8) * 70;
@@ -327,7 +260,7 @@ window.SHOTS = {
     grass.receiveShadow = true;
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(300, 300),
-      new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 1 })
+      dull(0x06040f)
     );
     ground.rotation.x = -Math.PI / 2;
     st.s.add(grass, ground);
@@ -340,33 +273,94 @@ window.SHOTS = {
         ]
       : [[6.4, -64, 0.5, 0.1]]
     ).forEach(([x, z, turn, lean]) => {
-      const b = kit.buildYours(neon, env, "wreck");
-      kit.powerDown(b);
-      for (const m of b.userData.mats)
-        for (const k of Object.values(m))
-          if (k.isMaterial) {
-            k.color?.set(0x000000);
-            if ("envMapIntensity" in k) k.envMapIntensity = 0;
-          }
+      const b = kit.buildYours(neon, null, "wreck");
+      const black = new THREE.MeshBasicMaterial({ color: 0x020108 });
+      b.traverse((k) => {
+        if (k.isMesh) k.material = black;
+      });
       b.position.set(x, -1.5, z);
       b.rotation.set(0.06, turn, lean);
       st.s.add(b);
     });
-    st.smoke("#6f86d0", 0.3, 4, 10, -135, 230, 84);
-    st.smoke("#a9b8ee", 0.34, 4, 2, -134, 210, 26);
-    st.smoke("#7f95d8", 0.1, -10, 1, -30, 70, 7);
-    st.spot("#b9c8ff", 900, [-16, 34, -20], [0, 0, 0], 0.7, true);
-    st.spot("#dfe6ff", 150, [-14, 14, 26], [1, 2, 4], 0.5);
+    // Night, and a violet glow low in the sky behind it all.
+    const sky = new THREE.Mesh(
+      new THREE.PlaneGeometry(700, 360),
+      new THREE.ShaderMaterial({
+        depthWrite: false,
+        vertexShader:
+          "varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+        fragmentShader: `varying vec2 u;
+          float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5); }
+          void main(){
+            float y = (u.y - .5) * 360.;
+            float low = exp(-max(y, 0.) / 34.);
+            vec3 c = vec3(.035, .008, .12) * low + vec3(.2, .02, .2) * exp(-max(y, 0.) / 8.) * .7 + vec3(.004, .002, .014);
+            vec2 g = u * vec2(700., 360.) / 1.3; vec2 q = floor(g);
+            float s = step(.993, h(q)) * smoothstep(.3, .05, length(fract(g) - .5)) * .5;
+            c += s * vec3(.8, .75, 1.) * (1. - low) * h(q + 4.);
+            gl_FragColor = vec4(c, 0.);
+          }`,
+      })
+    );
+    sky.position.set(0, 0, -135);
+    st.s.add(sky);
+    const look = { faction: "neutral", neon, style: "lights" };
+    paintModel(a, { ...look, kind: "walker", power: isLit ? 0.9 : 0.03 });
+    paintModel(p, { ...look, kind: "figure", power: isLit ? 1 : 0.6 });
+    st.s.traverse((k) => {
+      if (k.isMesh) k.castShadow = k.receiveShadow = k !== sky;
+    });
+    const mid = new THREE.Vector3(0, 3, 0);
+    const lamp = addLamp(st.s, mid, 26, new THREE.Vector3(0, 0, 1), {
+      up: 1.1,
+      side: -0.6,
+      front: -0.35,
+    });
+    lamp.color.set("#b9b4ff");
+    lamp.intensity *= 0.62;
     if (isLit) {
-      st.smoke(rim, 0.14, 1, 2.5, 7, 12, 7);
-      st.spot(neon, 70, [1.5, 2.6, 5], [-4, 1, 12], 0.8);
+      const eye = new THREE.PointLight(0xaab0ff, 90, 24, 1.6);
+      eye.position.set(1, 2.6, 5.5);
+      st.s.add(eye);
     }
-    return done(st);
+    st.c.near = 2;
+    st.c.far = 260;
+    st.c.updateProjectionMatrix();
+    const painter = makePainter(st.r);
+    const px = st.r.getDrawingBufferSize(new THREE.Vector2());
+    painter.setSize(px.x, px.y);
+    painter.render(st.s, st.c, { neon, unit: px.y / 1500, depth: 1 });
+    return png(st);
+  },
+
+  /** Someone on their own, to look them over. Never shipped. */
+  person({ who, side = "overwatch", yaw = 0, mode, p = null, crop }) {
+    const neon = who === "you" ? LIGHT[side] : kit.WHO[who].neon;
+    const [y, tall] = crop ?? [3.4, 7.4];
+    const st = makeStage({
+      w: 450,
+      h: 900,
+      dpr: 2,
+      fov: 20,
+      cam: [0, y, tall / 2 / Math.tan(Math.PI / 18)],
+      look: [0, y, 0],
+    });
+    const g = kit.buildFigure(who, null, { neon, rim: neon }, 1);
+    g.userData.kind = "figure";
+    g.userData.pose(p, mode);
+    g.rotation.y = yaw;
+    st.s.add(g);
+    return done(st, {
+      kind: "title",
+      faction: who === "you" ? side : SIDE[who],
+      neon,
+      models: [g],
+    });
   },
 
   /** Your Walker's head and shoulders, for the home-screen icon. */
-  icon() {
-    const [neon, rim] = LIGHT.brass;
+  icon({ side = "brass" } = {}) {
+    const neon = LIGHT[side];
     const st = makeStage({
       w: 512,
       h: 512,
@@ -374,35 +368,22 @@ window.SHOTS = {
       fov: 13.5,
       cam: [0, 9.6, 30],
       look: [0, 10.4, 0],
-      bg: 0x050402,
-      fog: 0,
-      bloom: [0.36, 0.5, 1],
-      exposure: 1.5,
     });
-    const a = kit.buildYours(
-      neon,
-      st.makeEnv(
-        [
-          ...studio(rim, { front: 2, side: 6, rim: 24 }),
-          ["#e8eeff", 3, 6, 10, -11, 8, 10],
-        ],
-        0x161a22
-      )
-    );
+    const a = kit.buildYours(neon, null);
     a.rotation.y = 0.22;
     st.s.add(a);
-    st.smoke(rim, 0.16, 0, 11, -10, 22, 20);
-    st.spot("#f2f5ff", 560, [-12, 22, 24], [0, 9, 0], 0.5, true);
-    st.spot(rim, 30, [12, 16, -14], [0, 10, 0], 0.6);
-    return done(st);
+    return done(st, {
+      kind: "icon",
+      faction: side,
+      neon,
+      models: [a],
+    });
   },
 
   /** A pilot's ten frames in a row: eight running right, stand, leap. */
   pilot({ who }) {
     const yours = who.startsWith("you-") ? who.slice(4) : null;
-    const [neon, rim] = yours
-      ? LIGHT[yours]
-      : [kit.WHO[who].neon, kit.WHO[who].rim];
+    const neon = yours ? LIGHT[yours] : kit.WHO[who].neon;
     const st = makeStage({
       w: 1000,
       h: 130,
@@ -410,21 +391,11 @@ window.SHOTS = {
       fov: 1.6,
       cam: [0, 3.6, 344.6],
       look: [0, 3.6, 0],
-      fog: 0,
-      bloom: null,
-      exposure: 1.35,
-      alpha: true,
     });
-    const env = st.makeEnv(
-      [
-        ...studio(rim, { rim: 24, side: 8, front: 2.6 }),
-        ["#ffffff", 3, 4, 12, 9, 6, 12],
-      ],
-      0x1a1e28
-    );
     const wide = 2 * Math.tan((0.8 * Math.PI) / 180) * 344.6 * (1000 / 130);
+    const row = [];
     for (let i = 0; i < 10; i++) {
-      const p = kit.buildFigure(yours ? "you" : who, env, { neon, rim });
+      const p = kit.buildFigure(yours ? "you" : who, null, { neon, rim: neon });
       const x = ((i + 0.5) / 10 - 0.5) * wide;
       p.position.set(x, 0.15, 0);
       if (i < 8) {
@@ -440,10 +411,14 @@ window.SHOTS = {
         p.position.y += 0.5;
       }
       st.s.add(p);
+      row.push(p);
     }
-    st.r.setClearColor(0, 0);
-    st.r.render(st.s, st.c);
-    return st.r.domElement.toDataURL("image/png");
+    return cutOut(st, {
+      neon,
+      unit: 0.42,
+      models: row,
+      faction: yours ?? SIDE[who],
+    });
   },
 
   /**
@@ -452,9 +427,7 @@ window.SHOTS = {
    */
   eject({ who }) {
     const yours = who.startsWith("you-") ? who.slice(4) : null;
-    const [neon, rim] = yours
-      ? LIGHT[yours]
-      : [kit.WHO[who].neon, kit.WHO[who].rim];
+    const neon = yours ? LIGHT[yours] : kit.WHO[who].neon;
     const st = makeStage({
       w: 800,
       h: 560,
@@ -462,28 +435,18 @@ window.SHOTS = {
       fov: 3,
       cam: [0, 10, 420],
       look: [0, 10, 0],
-      fog: 0,
-      bloom: null,
-      exposure: 1.5,
-      alpha: true,
     });
-    const env = st.makeEnv(
-      [
-        ...studio(rim, { rim: 24, side: 12, front: 4 }),
-        ["#ffffff", 4, 5, 12, 9, 6, 12],
-      ],
-      0x1a1e28
-    );
     const glow = new THREE.MeshBasicMaterial({
-      color: neon,
+      name: "neon",
+      color: new THREE.Color(neon).multiplyScalar(2.2),
       toneMapped: false,
     });
     const steel = new THREE.MeshPhysicalMaterial({
+      name: "plate2",
       color: 0x2a2f38,
       metalness: 0.7,
       roughness: 0.36,
       clearcoat: 0.8,
-      envMap: env,
     });
     const add = (parent, geo, mat, x, y, z, rx = 0, rz = 0) => {
       const k = new THREE.Mesh(geo, mat);
@@ -496,7 +459,10 @@ window.SHOTS = {
 
     // The seat: twice the hanging pilot's size, it is the close one.
     const seat = new THREE.Group();
-    const rider = kit.buildFigure(yours ? "you" : who, env, { neon, rim });
+    const rider = kit.buildFigure(yours ? "you" : who, null, {
+      neon,
+      rim: neon,
+    });
     rider.userData.pose(0, "seat");
     seat.add(rider);
     add(seat, box(1.9, 4.1, 0.35), steel, 0, 5.1, -0.85, -0.06);
@@ -531,7 +497,10 @@ window.SHOTS = {
 
     // The chute: ten gores, light and dark in turn, scalloped at the hem.
     const drop = new THREE.Group();
-    const hanger = kit.buildFigure(yours ? "you" : who, env, { neon, rim });
+    const hanger = kit.buildFigure(yours ? "you" : who, null, {
+      neon,
+      rim: neon,
+    });
     hanger.userData.pose(0, "hang");
     hanger.position.y = -1;
     hanger.rotation.y = 0.4;
@@ -566,13 +535,17 @@ window.SHOTS = {
       add(
         drop,
         geo,
-        new THREE.MeshLambertMaterial({
-          color: isLit ? bright : 0x101319,
-          emissive: isLit ? bright : new THREE.Color(rim),
-          emissiveIntensity: isLit ? 0.3 : 0.05,
-          toneMapped: false,
-          side: THREE.DoubleSide,
-        }),
+        isLit
+          ? new THREE.MeshLambertMaterial({
+              color: bright,
+              emissive: bright,
+              emissiveIntensity: 0.35,
+              side: THREE.DoubleSide,
+            })
+          : dull(
+              new THREE.Color(bleedOf(neon)).multiplyScalar(0.22),
+              THREE.DoubleSide
+            ),
         0,
         12.4,
         0
@@ -600,10 +573,12 @@ window.SHOTS = {
     drop.position.set(8, 0.6, 0);
     drop.rotation.x = 0.12;
     st.s.add(drop);
-    st.spot("#ffffff", 500, [-10, 30, 40], [0, 10, 0], 0.6);
-    st.r.setClearColor(0, 0);
-    st.r.render(st.s, st.c);
-    return st.r.domElement.toDataURL("image/png");
+    return cutOut(st, {
+      neon,
+      unit: 0.8,
+      models: [seat, drop],
+      faction: yours ?? SIDE[who],
+    });
   },
 };
 window.shotsReady = true;

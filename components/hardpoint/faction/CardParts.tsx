@@ -75,7 +75,7 @@ export function Stat({
             ? BETTER
             : "text-white"
           : isDamaged
-            ? "text-[#ff1f5a]"
+            ? "text-[#ff3b1f]"
             : factionStyle(faction).text
       }`}
     >

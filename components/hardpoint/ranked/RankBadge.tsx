@@ -202,7 +202,7 @@ function Lines({
   );
 }
 
-const NEON = "stroke-[var(--hp-neon,#ffd400)]";
+const NEON = "stroke-[var(--hp-neon,#e4ff1a)]";
 
 /**
  * A rank's badge (0.26.0): neon line on black, in the colour of the

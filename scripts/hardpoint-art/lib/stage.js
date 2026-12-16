@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { makeStage, studio } from "/models/studio.js";
+import { makeStage } from "/models/studio.js";
 import { buildWalker, buildPilot, plate } from "/models/mech.js";
 import * as people from "/models/people.js";
 import * as units from "/lib/units.js";
@@ -15,4 +15,4 @@ window.kit = {
   ...rivals,
   ...orders,
 };
-Object.assign(window, { makeStage, studio, ready: true });
+Object.assign(window, { makeStage, ready: true });

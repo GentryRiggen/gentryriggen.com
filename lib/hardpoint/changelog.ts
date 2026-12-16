@@ -15,6 +15,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.46.0",
+    date: "2026-12-15",
+    title: "Paint splatter",
+    highlights: [
+      "A whole new look: matte machines in deep colours, splashed with paint that glows under black light. Every Walker, pilot, card and battlefield was painted again",
+      "Brighter faction colours: acid yellow for Brass Legion, hot pink for Red Rattlers, purple for The Quiet, electric blue for Overwatch",
+      "Your pilot is a real person now, with a face, a flight jacket, gloves and boots, and breathes and looks around in the Hangar",
+      "All ten trophies were rebuilt as real machinery: a crane with a magnet, a rail gun, ribbed wings, a radar dish and more. They look good from behind now, too",
+      "Your Walker and its trophy move in the Hangar",
+      "A calmer battlefield behind your cards",
+    ],
+  },
+  {
     version: "0.45.0",
     date: "2026-12-15",
     title: "Over the radio",

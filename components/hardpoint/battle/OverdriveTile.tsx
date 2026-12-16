@@ -45,7 +45,7 @@ export default function OverdriveTile({
       } ${
         isSelected
           ? "border-white"
-          : "border-[var(--hp-neon,#ffd400)] shadow-[0_0_12px_var(--hp-neon,#ffd400)]"
+          : "border-[var(--hp-neon,#e4ff1a)] shadow-[0_0_12px_var(--hp-neon,#e4ff1a)]"
       }`}
     >
       {children}

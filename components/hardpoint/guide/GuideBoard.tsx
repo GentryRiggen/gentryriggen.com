@@ -59,12 +59,12 @@ const GLOW: Record<GuideGlow, string> = {
   ready: "hp-ready",
   selected: "hp-picked z-10",
   dim: "opacity-30",
-  shooter: "shadow-[0_0_0_2px_#ff1f5a,0_0_18px_#ff1f5a]",
+  shooter: "shadow-[0_0_0_2px_#ff3b1f,0_0_18px_#ff3b1f]",
 };
 
 const ARROW_TONE = {
-  player: "stroke-[var(--hp-neon,#ffd400)]",
-  enemy: "stroke-[#ff1f5a]",
+  player: "stroke-[var(--hp-neon,#e4ff1a)]",
+  enemy: "stroke-[#ff3b1f]",
   gun: "stroke-transparent",
 } as const;
 

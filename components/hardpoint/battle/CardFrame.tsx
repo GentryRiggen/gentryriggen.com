@@ -135,9 +135,9 @@ export default function CardFrame({
 
 /** The Arsenal's second line, inside the frame. */
 const ARSENAL_LINE: Record<CardFaction, string> = {
-  brass: "border-[var(--hp-trim-line,#ffd400)]",
-  rattlers: "border-[var(--hp-trim-line,#ff4a0a)]",
-  quiet: "border-[var(--hp-trim-line,#1dffb0)]",
-  overwatch: "border-[var(--hp-trim-line,#2f7bff)]",
+  brass: "border-[var(--hp-trim-line,#e4ff1a)]",
+  rattlers: "border-[var(--hp-trim-line,#ff2e9f)]",
+  quiet: "border-[var(--hp-trim-line,#9b5cff)]",
+  overwatch: "border-[var(--hp-trim-line,#12e2ff)]",
   neutral: "border-[var(--hp-trim-line,#dfe6f2)]",
 };

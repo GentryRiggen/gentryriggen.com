@@ -46,18 +46,11 @@ export default function Arena({
       data-testid="hp-arena"
       className="pointer-events-none fixed inset-0 overflow-hidden bg-black"
     >
-      {/* The light each side throws, to the edges of any screen. */}
-      <span
-        // safe-area-ok: a picture, nothing touchable
-        className={`absolute inset-x-0 top-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_20%,var(--hp-neon)_0%,transparent_75%)] opacity-35 ${foeNeon}`}
-      />
-      {/* safe-area-ok: light only, nothing touchable */}
-      <span className="absolute inset-x-0 bottom-0 h-[58%] bg-[radial-gradient(ellipse_at_50%_60%,var(--hp-neon)_0%,transparent_78%)] opacity-40" />
       {/* safe-area-ok: a picture, nothing touchable */}
       <div className="absolute inset-x-0 top-[5%] h-[50%] landscape:top-0 landscape:right-auto landscape:h-[80%] landscape:w-[60%]">
         {foe && (
           <div
-            className={`hp-arena-foe h-full w-full ${isFoeHit ? "hp-shake" : ""}`}
+            className={`hp-arena-foe h-full w-full opacity-60 ${isFoeHit ? "hp-shake" : ""}`}
           >
             <Picture
               src={arenaArt(foe)}
@@ -73,7 +66,7 @@ export default function Arena({
       {/* safe-area-ok: a picture, nothing touchable */}
       <div className="absolute inset-x-0 top-[38%] h-[70%] landscape:top-[14%] landscape:left-auto landscape:h-[104%] landscape:w-[64%]">
         <div
-          className={`hp-arena-own h-full w-full ${isOwnHit ? "hp-shake" : ""}`}
+          className={`hp-arena-own h-full w-full opacity-55 ${isOwnHit ? "hp-shake" : ""}`}
         >
           <Picture
             src={arenaArt(`you-${faction}`, stage)}

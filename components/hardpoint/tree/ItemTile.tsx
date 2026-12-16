@@ -39,7 +39,7 @@ export default function ItemTile({
       data-owned={isOwned}
       data-worn={isWorn}
       className={`flex flex-col overflow-hidden rounded-[4px] border bg-black ${
-        isWorn ? "border-[var(--hp-neon,#ffd400)]" : "border-[#262b33]"
+        isWorn ? "border-[var(--hp-neon,#e4ff1a)]" : "border-[#262b33]"
       } ${isDim ? "opacity-55" : ""}`}
     >
       <span className="relative flex aspect-[5/4] items-center justify-center overflow-hidden">
@@ -74,7 +74,7 @@ export function WearButton({ isWorn, testId, onClick }: WearButtonProps) {
       onClick={onClick}
       className={`${DISPLAY} ${FOCUS} min-h-11 touch-manipulation rounded-[2px] border text-xl font-semibold transition-colors active:bg-[#12151b] ${
         isWorn
-          ? "border-transparent bg-[#12151b] text-[var(--hp-neon,#ffd400)]"
+          ? "border-transparent bg-[#12151b] text-[var(--hp-neon,#e4ff1a)]"
           : "border-[#3a414c] text-[#eef2f7]"
       }`}
     >

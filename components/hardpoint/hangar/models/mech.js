@@ -40,7 +40,7 @@ export function facet(pts, depth, b = 0.26) {
 }
 /** Worn metal: panel seams, bolts and scuffs, as a height and gloss map. */
 let wear = null;
-function wornMetal() {
+export function wornMetal() {
   if (wear) return wear;
   const N = 1024,
     make = () => {
@@ -157,6 +157,7 @@ export function mats(o) {
     E = o.env ? { envMap: o.env, envMapIntensity: o.envI ?? 1 } : {};
   return {
     armour: new THREE.MeshPhysicalMaterial({
+      name: "armour",
       color: o.armour ?? 0x0c0d11,
       metalness: o.metal ?? 0.75,
       roughness: o.rough ?? 0.3,
@@ -166,6 +167,7 @@ export function mats(o) {
       ...E,
     }),
     plate2: new THREE.MeshPhysicalMaterial({
+      name: "plate2",
       color: o.second ?? 0x17191f,
       metalness: 0.85,
       roughness: 0.38,
@@ -175,22 +177,26 @@ export function mats(o) {
       ...E,
     }),
     frame: new THREE.MeshStandardMaterial({
+      name: "frame",
       color: 0x08090b,
       metalness: 0.7,
       roughness: 0.55,
       ...E,
     }),
     chrome: new THREE.MeshStandardMaterial({
+      name: "chrome",
       color: 0x4c525c,
       metalness: 1,
       roughness: 0.24,
       ...E,
     }),
     neon: new THREE.MeshBasicMaterial({
+      name: "neon",
       color: neon.clone().multiplyScalar(o.gain ?? 2.6),
       toneMapped: false,
     }),
     hot: new THREE.MeshBasicMaterial({
+      name: "hot",
       color: new THREE.Color(0xffffff)
         .lerp(neon, 0.35)
         .multiplyScalar(o.gain ? o.gain * 1.1 : 3),
@@ -610,6 +616,8 @@ export function buildWalker(o) {
       0
     );
   }
+  // The limbs, for models/rig.js.
+  const limbs = [];
   for (const s of [1, -1]) {
     // shoulders: layered
     const sh = new THREE.Group();
@@ -709,6 +717,7 @@ export function buildWalker(o) {
     arm.position.set(s * 3.45, 9, 0);
     arm.rotation.z = s * 0.07;
     g.add(arm);
+    limbs.push({ kind: "arm", s, g: arm });
     const A = (geo, mat, x, y, z, rx, ry, rz) =>
       add(geo, mat, x, y, z, rx, ry, rz, arm);
     A(cyl(0.42, 0.36, 1.7), m.frame, 0, -0.95, 0);
@@ -768,6 +777,7 @@ export function buildWalker(o) {
     leg.position.set(s * 1.05, 6.4, 0);
     leg.rotation.z = s * 0.1;
     g.add(leg);
+    limbs.push({ kind: "leg", s, g: leg });
     const L = (geo, mat, x, y, z, rx, ry, rz) =>
       add(geo, mat, x, y, z, rx, ry, rz, leg);
     L(new THREE.SphereGeometry(0.62, 20, 14), m.frame, 0, 0, 0);
@@ -941,7 +951,45 @@ export function buildWalker(o) {
     0,
     -1.3
   );
-  g.userData = { m, head };
+  // The back pack: what you see of your own Walker in a battle.
+  add(
+    facet(
+      [
+        [-1.25, 10.0],
+        [1.25, 10.0],
+        [1.4, 9.2],
+        [1.0, 7.7],
+        [-1.0, 7.7],
+        [-1.4, 9.2],
+      ],
+      0.7,
+      0.18
+    ),
+    m.armour,
+    0,
+    0,
+    -1.95
+  );
+  add(box(0.34, 1.9, 0.16), m.plate2, 0, 8.9, -2.32);
+  [0, 1, 2, 3].forEach((i) =>
+    add(box(0.44, 0.1, 0.1), m.chrome, 0, 8.25 + i * 0.42, -2.4)
+  );
+  for (const s of [1, -1]) {
+    add(cyl(0.34, 0.5, 0.75, 14), m.plate2, s * 0.72, 8.15, -2.45, 0.95);
+    add(cyl(0.4, 0.4, 0.06, 20), m.frame, s * 0.72, 7.96, -2.75, 0.95);
+    add(
+      new THREE.TorusGeometry(0.34, 0.06, 8, 28),
+      m.neon,
+      s * 0.72,
+      7.93,
+      -2.78,
+      0.95 + Math.PI / 2
+    );
+    [0, 1, 2].forEach((i) =>
+      add(box(0.46, 0.07, 0.08), m.frame, s * 0.74, 9.15 + i * 0.2, -2.3)
+    );
+  }
+  g.userData = { m, head, limbs };
   return g;
 }
 /** A pilot about 1.9 units tall, facing +z. `pose`: run phase in radians, or null to stand. */

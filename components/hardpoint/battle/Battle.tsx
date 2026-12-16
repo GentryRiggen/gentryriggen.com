@@ -469,7 +469,7 @@ function slideFrom(a: Point | null, b: Point | null): SlideFrom | null {
  * line's group).
  */
 const LINE_TONE = {
-  glow: "stroke-[var(--hp-neon,#ffd400)]",
+  glow: "stroke-[var(--hp-neon,#e4ff1a)]",
   core: "stroke-white",
   end: "fill-white",
 } as const;

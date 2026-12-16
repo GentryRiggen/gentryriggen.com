@@ -167,7 +167,7 @@ function Wire({ from, to, isLit, isNew }: WireProps) {
       strokeWidth={isLit ? 2.5 : 1.5}
       className={
         isLit
-          ? `${SIDE_NEON[from.faction]} stroke-[var(--hp-neon,#ffd400)] ${isNew ? "hp-fade" : ""}`
+          ? `${SIDE_NEON[from.faction]} stroke-[var(--hp-neon,#e4ff1a)] ${isNew ? "hp-fade" : ""}`
           : "stroke-[#2a303a]"
       }
     />
@@ -209,9 +209,9 @@ function PuzzleNode({ puzzle, state, isNew, onPick }: PuzzleNodeProps) {
         <span
           className={`absolute inset-0 overflow-hidden rounded-[4px] border-2 bg-black ${
             state === "solved"
-              ? "border-[var(--hp-neon,#ffd400)]"
+              ? "border-[var(--hp-neon,#e4ff1a)]"
               : state === "open"
-                ? "border-white group-active:border-[var(--hp-neon,#ffd400)]"
+                ? "border-white group-active:border-[var(--hp-neon,#e4ff1a)]"
                 : "border-[#262b33]"
           }`}
         >

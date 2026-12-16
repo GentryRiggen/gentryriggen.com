@@ -173,7 +173,7 @@ export default function FactionTree({
             data-testid="hp-tree-scrap"
             data-scrap={tree.scrap}
             aria-label={`${tree.scrap} ${def.short} Scrap`}
-            className={`${HEADING} flex min-h-11 shrink-0 items-center gap-2 text-4xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
+            className={`${HEADING} flex min-h-11 shrink-0 items-center gap-2 text-4xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
           >
             <ScrapIcon className="size-6" />
             {tree.scrap}
@@ -300,7 +300,7 @@ export default function FactionTree({
             </span>
           </span>
           {hasShop ? (
-            <span className="shrink-0 text-sm text-[var(--hp-neon,#ffd400)]">
+            <span className="shrink-0 text-sm text-[var(--hp-neon,#e4ff1a)]">
               ✓ Built
             </span>
           ) : (

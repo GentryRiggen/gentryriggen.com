@@ -11,7 +11,7 @@ import type { OwnPicture, OwnWalker } from "./drawOwn";
 import { readLook, writeLook } from "./ownArtStore";
 
 /** Raise it when the models change, so kept pictures are drawn again. */
-const LOOK_VERSION = 1;
+const LOOK_VERSION = 2;
 
 /**
  * How often drawing one look may start without finishing. An old device

@@ -103,7 +103,7 @@ export default function ProvingGrounds({
                     onClick={() => onStart(i)}
                     className={`${FOCUS} flex min-h-18 w-full touch-manipulation items-center gap-3 overflow-hidden rounded-[4px] border pr-3 text-left transition-colors active:bg-[#12151b] disabled:opacity-45 md:min-h-24 md:gap-4 md:pr-4 ${
                       isNext
-                        ? "border-[var(--hp-neon,#ffd400)]"
+                        ? "border-[var(--hp-neon,#e4ff1a)]"
                         : "border-[#262b33]"
                     }`}
                   >
@@ -129,7 +129,7 @@ export default function ProvingGrounds({
                     </span>
                     <span
                       className={`shrink-0 text-sm ${
-                        isWon ? "text-[var(--hp-neon,#ffd400)]" : MUTED
+                        isWon ? "text-[var(--hp-neon,#e4ff1a)]" : MUTED
                       }`}
                     >
                       {isWon ? "✓ Won" : isNext ? "Next" : "Locked"}

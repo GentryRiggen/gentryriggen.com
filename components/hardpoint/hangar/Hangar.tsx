@@ -143,7 +143,7 @@ export default function Hangar({
                   onClick={() => setSubject(id)}
                   className={`${DISPLAY} min-h-11 touch-manipulation px-4 text-xl font-semibold transition-colors hp-big:min-h-14 hp-big:px-6 hp-big:text-2xl ${FOCUS} ${
                     subject === id
-                      ? "bg-[var(--hp-neon,#ffd400)] text-black"
+                      ? "bg-[var(--hp-neon,#e4ff1a)] text-black"
                       : "text-[#c3cad4]"
                   }`}
                 >
@@ -249,7 +249,7 @@ function WalkerPanel({
           >
             <span
               className={`block h-[3px] ${
-                i <= at ? "bg-[var(--hp-neon,#ffd400)]" : "bg-[#262b33]"
+                i <= at ? "bg-[var(--hp-neon,#e4ff1a)]" : "bg-[#262b33]"
               }`}
             />
             <span
@@ -296,7 +296,7 @@ function WalkerPanel({
                 <span
                   className={`relative block h-14 w-full overflow-hidden rounded-[4px] border hp-big:h-20 [@media(max-height:480px)]:h-10 ${
                     isWorn
-                      ? "border-[var(--hp-neon,#ffd400)] ring-1 ring-[var(--hp-neon,#ffd400)]"
+                      ? "border-[var(--hp-neon,#e4ff1a)] ring-1 ring-[var(--hp-neon,#e4ff1a)]"
                       : "border-[#262b33]"
                   }`}
                 >

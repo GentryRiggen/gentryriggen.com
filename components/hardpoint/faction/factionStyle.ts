@@ -33,52 +33,52 @@ export interface FactionStyle {
 
 export const FACTION_STYLE: Readonly<Record<CardFaction, FactionStyle>> = {
   brass: {
-    text: "text-[#ffd400]",
-    accent: "text-[#ffd400]",
-    border: "border-[#ffd400]/60",
+    text: "text-[#e4ff1a]",
+    accent: "text-[#e4ff1a]",
+    border: "border-[#e4ff1a]/60",
     bg: "bg-[#141100]",
-    ring: "ring-[#ffd400]",
+    ring: "ring-[#e4ff1a]",
     header: "bg-black",
-    chip: "border-[#ffd400]/60 bg-black text-[#ffd400]",
-    frame: "border-[#ffd400]/80",
-    back: "border-[#ffd400]/60 bg-black",
-    stripe: "bg-[#ffd400]",
+    chip: "border-[#e4ff1a]/60 bg-black text-[#e4ff1a]",
+    frame: "border-[#e4ff1a]/80",
+    back: "border-[#e4ff1a]/60 bg-black",
+    stripe: "bg-[#e4ff1a]",
   },
   rattlers: {
-    text: "text-[#ff6a35]",
-    accent: "text-[#ff6a35]",
-    border: "border-[#ff4a0a]/60",
+    text: "text-[#ff5cb3]",
+    accent: "text-[#ff5cb3]",
+    border: "border-[#ff2e9f]/60",
     bg: "bg-[#160600]",
-    ring: "ring-[#ff4a0a]",
+    ring: "ring-[#ff2e9f]",
     header: "bg-black",
-    chip: "border-[#ff4a0a]/60 bg-black text-[#ff6a35]",
-    frame: "border-[#ff4a0a]/80",
-    back: "border-[#ff4a0a]/60 bg-black",
-    stripe: "bg-[#ff4a0a]",
+    chip: "border-[#ff2e9f]/60 bg-black text-[#ff5cb3]",
+    frame: "border-[#ff2e9f]/80",
+    back: "border-[#ff2e9f]/60 bg-black",
+    stripe: "bg-[#ff2e9f]",
   },
   quiet: {
-    text: "text-[#1dffb0]",
-    accent: "text-[#1dffb0]",
-    border: "border-[#1dffb0]/60",
+    text: "text-[#b48aff]",
+    accent: "text-[#b48aff]",
+    border: "border-[#9b5cff]/60",
     bg: "bg-[#00140d]",
-    ring: "ring-[#1dffb0]",
+    ring: "ring-[#9b5cff]",
     header: "bg-black",
-    chip: "border-[#1dffb0]/60 bg-black text-[#1dffb0]",
-    frame: "border-[#1dffb0]/80",
-    back: "border-[#1dffb0]/60 bg-black",
-    stripe: "bg-[#1dffb0]",
+    chip: "border-[#9b5cff]/60 bg-black text-[#b48aff]",
+    frame: "border-[#9b5cff]/80",
+    back: "border-[#9b5cff]/60 bg-black",
+    stripe: "bg-[#9b5cff]",
   },
   overwatch: {
-    text: "text-[#6ea2ff]",
-    accent: "text-[#6ea2ff]",
-    border: "border-[#2f7bff]/60",
+    text: "text-[#5cecff]",
+    accent: "text-[#5cecff]",
+    border: "border-[#12e2ff]/60",
     bg: "bg-[#020a18]",
-    ring: "ring-[#2f7bff]",
+    ring: "ring-[#12e2ff]",
     header: "bg-black",
-    chip: "border-[#2f7bff]/60 bg-black text-[#6ea2ff]",
-    frame: "border-[#2f7bff]/80",
-    back: "border-[#2f7bff]/60 bg-black",
-    stripe: "bg-[#2f7bff]",
+    chip: "border-[#12e2ff]/60 bg-black text-[#5cecff]",
+    frame: "border-[#12e2ff]/80",
+    back: "border-[#12e2ff]/60 bg-black",
+    stripe: "bg-[#12e2ff]",
   },
   neutral: {
     text: "text-[#dfe6f2]",
@@ -137,7 +137,7 @@ export interface FactionCardStyle {
 export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
   brass: {
     body: "bg-black",
-    frame: "border-[var(--hp-trim,#ffd400)]",
+    frame: "border-[var(--hp-trim,#e4ff1a)]",
     header: "bg-black",
     rule: "bg-transparent",
     name: "text-white",
@@ -147,11 +147,11 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
     plate: "border-transparent bg-transparent",
     back: "bg-black",
     backPattern: "",
-    backBorder: "border-[#ffd400]/40",
+    backBorder: "border-[#e4ff1a]/40",
   },
   rattlers: {
     body: "bg-black",
-    frame: "border-[var(--hp-trim,#ff4a0a)]",
+    frame: "border-[var(--hp-trim,#ff2e9f)]",
     header: "bg-black",
     rule: "bg-transparent",
     name: "text-white",
@@ -161,11 +161,11 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
     plate: "border-transparent bg-transparent",
     back: "bg-black",
     backPattern: "",
-    backBorder: "border-[#ff4a0a]/40",
+    backBorder: "border-[#ff2e9f]/40",
   },
   quiet: {
     body: "bg-black",
-    frame: "border-[var(--hp-trim,#1dffb0)]",
+    frame: "border-[var(--hp-trim,#9b5cff)]",
     header: "bg-black",
     rule: "bg-transparent",
     name: "text-white",
@@ -175,11 +175,11 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
     plate: "border-transparent bg-transparent",
     back: "bg-black",
     backPattern: "",
-    backBorder: "border-[#1dffb0]/40",
+    backBorder: "border-[#9b5cff]/40",
   },
   overwatch: {
     body: "bg-black",
-    frame: "border-[var(--hp-trim,#2f7bff)]",
+    frame: "border-[var(--hp-trim,#12e2ff)]",
     header: "bg-black",
     rule: "bg-transparent",
     name: "text-white",
@@ -189,7 +189,7 @@ export const FACTION_CARD: Readonly<Record<CardFaction, FactionCardStyle>> = {
     plate: "border-transparent bg-transparent",
     back: "bg-black",
     backPattern: "",
-    backBorder: "border-[#2f7bff]/40",
+    backBorder: "border-[#12e2ff]/40",
   },
   neutral: {
     body: "bg-black",
@@ -219,7 +219,7 @@ export function factionCard(faction: CardFaction | null): FactionCardStyle {
  */
 export const OWNER_RING = {
   player: "ring-1 ring-white ring-offset-1 ring-offset-black",
-  enemy: "ring-1 ring-[#ff1f5a] ring-offset-1 ring-offset-black",
+  enemy: "ring-1 ring-[#ff3b1f] ring-offset-1 ring-offset-black",
 } as const;
 
 /**
@@ -239,27 +239,27 @@ export interface FactionFoilStyle {
 
 export const FACTION_FOIL: Readonly<Record<CardFaction, FactionFoilStyle>> = {
   brass: {
-    rim: "bg-[#ffd400]",
+    rim: "bg-[#e4ff1a]",
     sheen: "",
-    ribbon: "bg-[#ffd400]",
+    ribbon: "bg-[#e4ff1a]",
     ribbonText: "text-black",
   },
   rattlers: {
-    rim: "bg-[#ff4a0a]",
+    rim: "bg-[#ff2e9f]",
     sheen: "",
-    ribbon: "bg-[#ff4a0a]",
+    ribbon: "bg-[#ff2e9f]",
     ribbonText: "text-black",
   },
   quiet: {
-    rim: "bg-[#1dffb0]",
+    rim: "bg-[#9b5cff]",
     sheen: "",
-    ribbon: "bg-[#1dffb0]",
+    ribbon: "bg-[#9b5cff]",
     ribbonText: "text-black",
   },
   overwatch: {
-    rim: "bg-[#2f7bff]",
+    rim: "bg-[#12e2ff]",
     sheen: "",
-    ribbon: "bg-[#2f7bff]",
+    ribbon: "bg-[#12e2ff]",
     ribbonText: "text-white",
   },
   neutral: {
@@ -272,10 +272,10 @@ export const FACTION_FOIL: Readonly<Record<CardFaction, FactionFoilStyle>> = {
 
 /** Sets `--hp-neon`, your faction's one colour, for everything inside. */
 export const NEON_VAR: Readonly<Record<CardFaction, string>> = {
-  brass: "[--hp-neon:#ffd400]",
-  rattlers: "[--hp-neon:#ff4a0a]",
-  quiet: "[--hp-neon:#1dffb0]",
-  overwatch: "[--hp-neon:#2f7bff]",
+  brass: "[--hp-neon:#e4ff1a]",
+  rattlers: "[--hp-neon:#ff2e9f]",
+  quiet: "[--hp-neon:#9b5cff]",
+  overwatch: "[--hp-neon:#12e2ff]",
   neutral: "[--hp-neon:#dfe6f2]",
 };
 
@@ -285,15 +285,15 @@ export const NEON_VAR: Readonly<Record<CardFaction, string>> = {
  * `NEON_FILL`.
  */
 export const SIDE_NEON: Readonly<Record<CardFaction, string>> = {
-  brass: "[--hp-neon:#ffd400] [--hp-neon-text:#ffd400]",
-  rattlers: "[--hp-neon:#ff4a0a] [--hp-neon-text:#ff4a0a]",
-  quiet: "[--hp-neon:#1dffb0] [--hp-neon-text:#1dffb0]",
-  overwatch: "[--hp-neon:#2f7bff] [--hp-neon-text:#6ea2ff]",
+  brass: "[--hp-neon:#e4ff1a] [--hp-neon-text:#e4ff1a]",
+  rattlers: "[--hp-neon:#ff2e9f] [--hp-neon-text:#ff2e9f]",
+  quiet: "[--hp-neon:#9b5cff] [--hp-neon-text:#9b5cff]",
+  overwatch: "[--hp-neon:#12e2ff] [--hp-neon-text:#5cecff]",
   neutral: "[--hp-neon:#dfe6f2] [--hp-neon-text:#dfe6f2]",
 };
 
 /** Text in the neon of the side it belongs to. */
-export const NEON_TEXT = "text-[var(--hp-neon-text,var(--hp-neon,#ffd400))]";
+export const NEON_TEXT = "text-[var(--hp-neon-text,var(--hp-neon,#e4ff1a))]";
 
 /** A fill in the neon of the side it belongs to. */
-export const NEON_FILL = "bg-[var(--hp-neon,#ffd400)]";
+export const NEON_FILL = "bg-[var(--hp-neon,#e4ff1a)]";

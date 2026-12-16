@@ -54,7 +54,7 @@ export default function VersionHistory() {
               >
                 {release.title}
               </h2>
-              <ul className="mt-3 list-[square] space-y-2 pl-4 text-base leading-relaxed text-[#c3cad4] marker:text-[#ffd400]">
+              <ul className="mt-3 list-[square] space-y-2 pl-4 text-base leading-relaxed text-[#c3cad4] marker:text-[#e4ff1a]">
                 {release.highlights.map((h) => (
                   <li key={h}>{h}</li>
                 ))}

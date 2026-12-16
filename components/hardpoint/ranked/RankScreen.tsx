@@ -318,7 +318,7 @@ export default function RankScreen({
                 </span>
                 <ScrapIcon className="size-5" />
                 <span
-                  className={`${HEADING} text-3xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
+                  className={`${HEADING} text-3xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
                 >
                   {trees[faction].scrap}
                 </span>

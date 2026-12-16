@@ -61,7 +61,7 @@ function Switch({ label, isOn, testId, onToggle }: SwitchProps) {
         aria-hidden="true"
         className={`relative h-6 w-11 shrink-0 rounded-[2px] border transition-colors ${
           isOn
-            ? "border-[var(--hp-neon,#ffd400)] bg-[var(--hp-neon,#ffd400)]"
+            ? "border-[var(--hp-neon,#e4ff1a)] bg-[var(--hp-neon,#e4ff1a)]"
             : "border-[#3a414c] bg-black"
         }`}
       >

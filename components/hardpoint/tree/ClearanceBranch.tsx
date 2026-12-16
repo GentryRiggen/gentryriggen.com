@@ -79,7 +79,7 @@ export default function ClearanceBranch({
     >
       <div className="flex items-center gap-4">
         <span
-          className={`${HEADING} shrink-0 text-6xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
+          className={`${HEADING} shrink-0 text-6xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
         >
           C{fielded}
         </span>
@@ -113,7 +113,7 @@ export default function ClearanceBranch({
               }`}
               className={`${DISPLAY} flex flex-col items-center gap-1.5 border-t-[3px] pt-1.5 text-base leading-none font-semibold tabular-nums ${
                 isOwned
-                  ? "border-[var(--hp-neon,#ffd400)] text-[var(--hp-neon,#ffd400)]"
+                  ? "border-[var(--hp-neon,#e4ff1a)] text-[var(--hp-neon,#e4ff1a)]"
                   : isInReach
                     ? "border-[#98a2b0] text-[#eef2f7]"
                     : "border-[#262b33] text-[#6b7480]"

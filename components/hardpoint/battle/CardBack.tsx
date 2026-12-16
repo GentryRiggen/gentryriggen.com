@@ -34,7 +34,7 @@ export default function CardBack({
       {/* Its light leaking round whatever is under there. */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,var(--hp-neon)_0%,transparent_78%)] opacity-40"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_55%,var(--hp-neon)_0%,transparent_70%)] opacity-15"
       />
       <FactionEmblem
         faction={look}

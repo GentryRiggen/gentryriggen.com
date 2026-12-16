@@ -25,7 +25,7 @@ export default function Price({
       disabled={isBlocked}
       aria-label={label}
       onClick={onBuy}
-      className={`${DISPLAY} ${FOCUS} flex min-h-11 min-w-20 touch-manipulation items-center justify-center gap-2 rounded-[2px] border border-[var(--hp-neon,#ffd400)]/70 px-3 text-2xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b] disabled:border-[#262b33] disabled:text-[#98a2b0] disabled:[&_svg]:stroke-[#98a2b0]`}
+      className={`${DISPLAY} ${FOCUS} flex min-h-11 min-w-20 touch-manipulation items-center justify-center gap-2 rounded-[2px] border border-[var(--hp-neon,#e4ff1a)]/70 px-3 text-2xl leading-none font-semibold text-[#eef2f7] tabular-nums transition-colors active:bg-[#12151b] disabled:border-[#262b33] disabled:text-[#98a2b0] disabled:[&_svg]:stroke-[#98a2b0]`}
     >
       <ScrapIcon className="size-[1.125rem]" />
       {cost}

@@ -148,7 +148,7 @@ export default function HallOfService({
             className={`${SECTION_TITLE} flex items-baseline justify-between gap-2`}
           >
             Season {seasons.current}
-            <span className="font-[family-name:var(--font-hp-body)] text-sm font-normal text-[var(--hp-neon,#ffd400)]">
+            <span className="font-[family-name:var(--font-hp-body)] text-sm font-normal text-[var(--hp-neon,#e4ff1a)]">
               Under way · {daysLeftLine(daysLeft)}
             </span>
           </h3>
