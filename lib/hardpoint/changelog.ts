@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.42.0",
+    date: "2026-12-15",
+    title: "The Hangar",
+    highlights: [
+      "See your Walker up close. Tap it on the main menu, or tap Hangar, then drag to turn it and pinch to zoom in",
+      "Switch to You for a good look at your pilot, with your rank, your record, the commander you beat most and the one who beats you most",
+      "Name your Walker. The name shows before every battle and stays on your device",
+      "See how far your Walker is rebuilt, and what it takes to get the next armour",
+    ],
+  },
+  {
     version: "0.41.0",
     date: "2026-12-15",
     title: "A way out",

@@ -1,7 +1,7 @@
 // The orders: each one lit moment, no mech portrait.
 import * as THREE from "three";
 import { buildUnit } from "/lib/units.js";
-import { facet, mats, plate } from "/lib/mech.js";
+import { facet, mats, plate } from "/models/mech.js";
 
 const P = Math.PI;
 const pair = (f) => [1, -1].forEach(f);

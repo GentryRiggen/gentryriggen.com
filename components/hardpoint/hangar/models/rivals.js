@@ -1,8 +1,8 @@
 // The ten commanders' Walkers: each wears its pilot's mask, its own
 // shoulders and its own back, so no two share an outline.
 import * as THREE from "three";
-import { buildWalker, facet, plate, rust } from "/lib/mech.js";
-import { WHO, buildHead, wardrobe } from "/lib/people.js";
+import { buildWalker, facet, plate, rust } from "./mech.js";
+import { WHO, buildHead, wardrobe } from "./people.js";
 
 const P = Math.PI;
 const STEEL = 0x343a45;

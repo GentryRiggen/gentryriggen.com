@@ -1,0 +1,351 @@
+"use client";
+
+import { Pencil } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FactionId } from "@/lib/hardpoint/battle/types";
+import { FACTIONS } from "@/lib/hardpoint/battle/factions";
+import { OPPONENTS, surnameOf } from "@/lib/hardpoint/commander/commanders";
+import { DRILL_COUNT } from "@/lib/hardpoint/drills/drills";
+import { isTrainingOver } from "@/lib/hardpoint/drills/progress";
+import { rankName, starsFor } from "@/lib/hardpoint/ranked/ranks";
+import type { SaveData } from "@/lib/hardpoint/save";
+import { walkerNameOf } from "@/lib/hardpoint/walker/names";
+import { serviceRecord } from "@/lib/hardpoint/walker/service";
+import {
+  STAGE_INFO,
+  WALKER_STAGES,
+  walkerStage,
+} from "@/lib/hardpoint/walker/stages";
+import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
+import { FOCUS, HEADING, MUTED } from "../menu/look";
+import ScreenHeader from "../menu/ScreenHeader";
+import RankBadge from "../ranked/RankBadge";
+import StarRow from "../ranked/StarRow";
+import PrestigeMark from "../seasons/PrestigeMark";
+import { DISPLAY, SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "../styles";
+import HangarStage from "./HangarStage";
+import RenameDialog from "./RenameDialog";
+import type { HangarInsets, HangarSubject } from "./viewer";
+
+interface HangarProps {
+  save: SaveData;
+  faction: FactionId;
+  onRename: (name: string) => void;
+  onBack: () => void;
+}
+
+const SUBJECTS: readonly { id: HangarSubject; label: string }[] = [
+  { id: "walker", label: "Walker" },
+  { id: "you", label: "You" },
+];
+
+/**
+ * The Hangar (0.42.0): your Walker and you, full screen, to turn and zoom.
+ * What each is sits in a panel under them (beside them on a wide screen).
+ * Looks and facts only: nothing here changes a battle.
+ */
+export default function Hangar({
+  save,
+  faction,
+  onRename,
+  onBack,
+}: HangarProps) {
+  const [subject, setSubject] = useState<HangarSubject>("walker");
+  const [isRenaming, setIsRenaming] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [insets, setInsets] = useState<HangarInsets>({
+    top: 64,
+    right: 0,
+    bottom: 220,
+    left: 0,
+  });
+  const stage = walkerStage(save);
+  const name = walkerNameOf(save);
+
+  /** The camera frames whoever is shown in what the panel leaves free. */
+  const measure = useCallback(() => {
+    const root = rootRef.current?.getBoundingClientRect();
+    const head = headRef.current?.getBoundingClientRect();
+    const panel = panelRef.current?.getBoundingClientRect();
+    if (!root || !head || !panel) return;
+    const isWide = root.width > root.height;
+    setInsets({
+      top: isWide ? 16 : head.bottom - root.top,
+      right: 0,
+      bottom: isWide ? 16 : root.bottom - panel.top,
+      left: isWide ? panel.right - root.left : 0,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    for (const ref of [rootRef, headRef, panelRef]) {
+      if (ref.current) observer.observe(ref.current);
+    }
+    return () => observer.disconnect();
+  }, [measure]);
+
+  const closeRename = useCallback(() => setIsRenaming(false), []);
+
+  return (
+    <main
+      ref={rootRef}
+      data-testid="hp-hangar"
+      data-subject={subject}
+      className="relative h-full w-full overflow-hidden bg-black"
+    >
+      <HangarStage
+        faction={faction}
+        stage={stage}
+        subject={subject}
+        insets={insets}
+        label={
+          subject === "walker"
+            ? `${name}, your Walker: ${STAGE_INFO[stage].name}`
+            : "You, in your helmet and flight suit"
+        }
+      />
+      {/* Dark under the words: the floor shines. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-[linear-gradient(to_top,#000_38%,rgba(0,0,0,.6)_68%,transparent)] landscape:inset-y-0 landscape:right-auto landscape:left-0 landscape:h-full landscape:w-[48%] landscape:bg-[linear-gradient(to_right,#000_40%,rgba(0,0,0,.6)_70%,transparent)]" />
+      <div
+        className={`pointer-events-none relative flex h-full flex-col justify-between landscape:w-[min(27rem,44%)] ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
+      >
+        <div ref={headRef} className="pointer-events-auto">
+          <ScreenHeader title="Hangar" onBack={onBack}>
+            <div
+              role="tablist"
+              aria-label="Who to look at"
+              className="flex shrink-0 rounded-[2px] border border-[#3a414c] bg-black/60"
+            >
+              {SUBJECTS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`hp-hangar-tab-${id}`}
+                  aria-selected={subject === id}
+                  aria-controls="hp-hangar-panel"
+                  data-testid={`hp-hangar-${id}`}
+                  onClick={() => setSubject(id)}
+                  className={`${DISPLAY} min-h-11 touch-manipulation px-4 text-xl font-semibold transition-colors hp-big:min-h-14 hp-big:px-6 hp-big:text-2xl ${FOCUS} ${
+                    subject === id
+                      ? "bg-[var(--hp-neon,#ffd400)] text-black"
+                      : "text-[#c3cad4]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </ScreenHeader>
+        </div>
+        <div
+          ref={panelRef}
+          role="tabpanel"
+          id="hp-hangar-panel"
+          aria-labelledby={`hp-hangar-tab-${subject}`}
+          className="pointer-events-auto w-full max-w-md self-center landscape:self-start"
+        >
+          {subject === "walker" ? (
+            <WalkerPanel
+              name={name}
+              stage={stage}
+              onRename={() => setIsRenaming(true)}
+            />
+          ) : (
+            <YouPanel save={save} faction={faction} />
+          )}
+        </div>
+      </div>
+      {isRenaming && (
+        <RenameDialog
+          name={save.walkerName}
+          onSave={(next) => {
+            setIsRenaming(false);
+            onRename(next);
+          }}
+          onCancel={closeRename}
+        />
+      )}
+    </main>
+  );
+}
+
+interface WalkerPanelProps {
+  name: string;
+  stage: (typeof WALKER_STAGES)[number];
+  onRename: () => void;
+}
+
+/** Its name, how far it is rebuilt, and what the next rebuild takes. */
+function WalkerPanel({ name, stage, onRename }: WalkerPanelProps) {
+  const at = WALKER_STAGES.indexOf(stage);
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="hp-rename-open"
+        aria-label={`Rename ${name}`}
+        onClick={onRename}
+        className={`flex min-h-11 max-w-full touch-manipulation items-center gap-3 rounded-[2px] text-left ${FOCUS}`}
+      >
+        <span
+          data-testid="hp-hangar-name"
+          className={`${HEADING} min-w-0 truncate py-1 text-5xl hp-big:text-6xl`}
+        >
+          {name}
+        </span>
+        <Pencil
+          aria-hidden="true"
+          strokeWidth={1.75}
+          className="size-5 shrink-0 text-[#98a2b0] hp-big:size-6"
+        />
+      </button>
+      <ol
+        aria-label="How far it is rebuilt"
+        className="mt-3 grid grid-cols-5 gap-1.5"
+      >
+        {WALKER_STAGES.map((id, i) => (
+          <li
+            key={id}
+            aria-current={i === at ? "step" : undefined}
+            className="min-w-0"
+          >
+            <span
+              className={`block h-[3px] ${
+                i <= at ? "bg-[var(--hp-neon,#ffd400)]" : "bg-[#262b33]"
+              }`}
+            />
+            <span
+              className={`mt-1.5 block truncate text-xs hp-big:text-base ${
+                i === at ? "font-semibold text-white" : MUTED
+              }`}
+            >
+              {STAGE_INFO[id].name}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p
+        data-testid="hp-hangar-next"
+        className={`mt-3 text-sm hp-big:text-lg ${MUTED}`}
+      >
+        {STAGE_INFO[stage].next}
+      </p>
+    </>
+  );
+}
+
+interface YouPanelProps {
+  save: SaveData;
+  faction: FactionId;
+}
+
+/** Your rank, your record, and the commanders you know best. */
+function YouPanel({ save, faction }: YouPanelProps) {
+  const isRanked = isTrainingOver(save.drills);
+  const ladder = save.career.ladders[faction];
+  const marks = save.seasons.marks[faction];
+  const { bestAgainst, worstAgainst, beaten } = serviceRecord(save.vs);
+  const { wins, losses } = save.stats;
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        {isRanked && (
+          <RankBadge
+            rank={ladder.rank}
+            className="size-16 shrink-0 hp-big:size-20"
+          />
+        )}
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <h2
+              data-testid="hp-hangar-rank"
+              className={`${HEADING} truncate text-4xl hp-big:text-5xl`}
+            >
+              {isRanked ? rankName(ladder.rank) : "In training"}
+            </h2>
+            {marks > 0 && <PrestigeMark marks={marks} size="small" />}
+          </div>
+          {isRanked ? (
+            <div className="flex items-center gap-3">
+              <StarRow filled={ladder.stars} total={starsFor(ladder.rank)} />
+              <span className={`truncate text-sm hp-big:text-lg ${MUTED}`}>
+                {FACTIONS[faction].name}
+              </span>
+            </div>
+          ) : (
+            <p className={`text-sm hp-big:text-lg ${MUTED}`}>
+              {save.drills.cleared} of {DRILL_COUNT} drills won
+            </p>
+          )}
+        </div>
+      </div>
+      <dl className="mt-4 grid grid-cols-[1fr_1fr_1.7fr] border-y border-[#262b33]">
+        {[
+          { label: "Won", value: `${wins}` },
+          { label: "Lost", value: `${losses}` },
+          {
+            label: "Commanders beaten",
+            value: `${beaten}/${OPPONENTS.length}`,
+          },
+        ].map(({ label, value }) => (
+          <div key={label} className="flex flex-col-reverse py-2">
+            <dt className={`text-xs hp-big:text-base ${MUTED}`}>{label}</dt>
+            <dd
+              className={`${DISPLAY} text-3xl leading-none font-bold hp-big:text-4xl`}
+            >
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {(bestAgainst || worstAgainst) && (
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {[
+            {
+              tally: bestAgainst,
+              says: "You beat most",
+              one: "win",
+              many: "wins",
+            },
+            {
+              tally: worstAgainst,
+              says: "Beats you most",
+              one: "loss",
+              many: "losses",
+            },
+          ].map(({ tally, says, one, many }) =>
+            tally ? (
+              <div key={says} className="flex min-w-0 items-center gap-2.5">
+                <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+                  <Portrait id={tally.commander.id} className={PORTRAIT_FILL} />
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className={`block truncate text-xs hp-big:text-base ${MUTED}`}
+                  >
+                    {says}
+                  </span>
+                  <span
+                    className={`${DISPLAY} block truncate text-xl leading-tight font-semibold hp-big:text-2xl`}
+                  >
+                    {surnameOf(tally.commander)}
+                  </span>
+                  <span className={`block text-xs hp-big:text-base ${MUTED}`}>
+                    {tally.count} {tally.count === 1 ? one : many}
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <span key={says} />
+            )
+          )}
+        </div>
+      )}
+    </>
+  );
+}

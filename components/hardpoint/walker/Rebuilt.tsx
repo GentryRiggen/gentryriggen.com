@@ -17,6 +17,8 @@ import { AMBER_BUTTON, DISPLAY, SAFE_INSETS } from "../styles";
 interface RebuiltProps {
   stage: Exclude<WalkerStageId, "wreck">;
   faction: FactionId;
+  /** What you call it. */
+  name?: string;
   onDone: () => void;
 }
 
@@ -27,7 +29,12 @@ const SWAP_MS = 1000;
  * Your Walker reached a new stage (0.29.0): the old one, a flash, the new
  * one. Shown once, over the path, by the battle that earned it.
  */
-export default function Rebuilt({ stage, faction, onDone }: RebuiltProps) {
+export default function Rebuilt({
+  stage,
+  faction,
+  name = YOUR_WALKER,
+  onDone,
+}: RebuiltProps) {
   const copy = REBUILT_COPY[stage];
   const old = WALKER_STAGES[WALKER_STAGES.indexOf(stage) - 1];
   const you = `you-${faction}` as const;
@@ -72,7 +79,7 @@ export default function Rebuilt({ stage, faction, onDone }: RebuiltProps) {
           <p
             className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}
           >
-            {YOUR_WALKER}
+            {name}
           </p>
           <h2
             id="hp-rebuilt-title"

@@ -154,6 +154,8 @@ import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
 import { NEON_VAR } from "./faction/factionStyle";
+import Hangar from "./hangar/Hangar";
+import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
 import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import FieldStory from "./walker/FieldStory";
@@ -183,6 +185,7 @@ type Screen =
   | "graduated"
   | "puzzles"
   | "puzzle"
+  | "hangar"
   | "battle";
 
 /**
@@ -842,6 +845,17 @@ export default function Hardpoint() {
     setScreen(isPractice ? "setup" : "title");
   }, [commit]);
 
+  /** Names your Walker (0.42.0); "" goes back to Old Thunder. */
+  const handleRename = useCallback(
+    (name: string) => {
+      const walkerName = cleanWalkerName(name);
+      const current = currentHardpointSave();
+      if (current.walkerName === walkerName) return;
+      commit({ ...current, walkerName });
+    },
+    [commit]
+  );
+
   const openPuzzles = useCallback(() => {
     setJustSolved(null);
     setScreen("puzzles");
@@ -1050,6 +1064,9 @@ export default function Hardpoint() {
         setDrills: (patch: Partial<DrillProgress>) =>
           setDrills((d) => ({ ...d, ...patch })),
         openDrills: () => setScreen("drills"),
+        openHangar: () => setScreen("hangar"),
+        /** What you call your Walker. */
+        nameWalker: (name: string) => handleRename(name),
         openPuzzles: () => openPuzzles(),
         startPuzzle: (id: string) => {
           if (isPuzzleId(id)) startPuzzle(id);
@@ -1199,6 +1216,7 @@ export default function Hardpoint() {
       endBattle,
       endMatch,
       handlePickFaction,
+      handleRename,
       setDrills,
       startDrill,
       openDecks,
@@ -1285,6 +1303,7 @@ export default function Hardpoint() {
               commander={commander}
               faction={faction}
               stage={walkerStage(save)}
+              walkerName={walkerNameOf(save)}
               hull={match.battle.sides.player.walker}
               line={
                 isDrill
@@ -1444,6 +1463,15 @@ export default function Hardpoint() {
             onBack={() => setScreen("title")}
           />
         ) : null;
+      case "hangar":
+        return (
+          <Hangar
+            save={save}
+            faction={activeFaction(save)}
+            onRename={handleRename}
+            onBack={() => setScreen("title")}
+          />
+        );
       case "puzzles":
         return (
           <PuzzleMap
@@ -1525,6 +1553,8 @@ export default function Hardpoint() {
             onPractice={openSetup}
             onDecks={() => openDecks("title")}
             onPuzzles={openPuzzles}
+            walkerName={walkerNameOf(save)}
+            onHangar={() => setScreen("hangar")}
             onContinue={() => {
               setIsEntranceOn(false);
               setScreen("battle");
@@ -1575,6 +1605,7 @@ export default function Hardpoint() {
           key={rebuilt}
           stage={rebuilt}
           faction={activeFaction(save)}
+          name={walkerNameOf(save)}
           onDone={() => setRebuilt(null)}
         />
       )}

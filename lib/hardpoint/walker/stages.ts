@@ -41,6 +41,23 @@ export function rebuiltTo(
     : null;
 }
 
+/** What each stage is called, and what the next one brings (0.42.0). */
+export const STAGE_INFO: Readonly<
+  Record<WalkerStageId, { name: string; next: string }>
+> = {
+  wreck: {
+    name: "Wreck",
+    next: "Finish training and it stands up, with both arms.",
+  },
+  standing: { name: "Standing", next: "New armour at Corporal." },
+  armoured: { name: "Armoured", next: "Cannon and missiles at Captain." },
+  armed: { name: "Armed", next: "Horns, blades and gold at Warlord." },
+  warlord: {
+    name: "Warlord",
+    next: "Nothing left to rebuild. They can see you coming.",
+  },
+};
+
 /** What the rebuild scene says: a title and one plain sentence. */
 export const REBUILT_COPY: Readonly<
   Record<Exclude<WalkerStageId, "wreck">, { title: string; line: string }>

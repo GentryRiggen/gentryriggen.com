@@ -1,6 +1,6 @@
 # Hardpoint: what's next
 
-Written 2026-12-15, with 0.37.0 live and nothing half built. Ideas, not
+Written 2026-12-15, after 0.42.0 and nothing half built. Ideas, not
 promises: pick one, ship it, play it, then pick again.
 
 The look is Blacklight (bright neon on black, never grey), the start stays
@@ -13,18 +13,15 @@ simple, and nothing nudges the player. See the specs in
    with an oversized picture that gets cropped. Show your Walker or a mech
    wearing what you are about to buy, one line of text per upgrade, and the
    next thing you can afford first.
-2. **The Hangar.** Customize your Walker: parts, paint and its name. Looks
-   only, never power, and it is one Walker for good. Opens at Corporal, dimmed
-   on the path before then.
-   - Five slots; tap a part and it goes on at once. Parts you don't have say
-     how to get them ("Beat Rook"), so each commander is worth a trophy.
-   - The name is 16 characters at most, stays on the device and never goes to
-     analytics.
-   - Needs a save migration and new pictures. The spec is the Trophies and
-     Hangar parts of `2026-12-14-hardpoint-walkers-design.md`; its version
-     numbers are out of date.
-   - Decide first: pictures for every mix of parts add up fast. Either layer
-     transparent part pictures over one Walker, or keep the choices few.
+2. **Trophy parts in the Hangar.** The Hangar itself is in (0.42): your Walker
+   and pilot in live 3D, and its name. Left from the spec: beat a commander for
+   the first time and wear a part of their Walker. Looks only.
+   - The parts exist as 3D models (`EXTRA` in
+     `components/hardpoint/hangar/models/rivals.js`).
+   - The open question is the battle, title and matchup, which are rendered
+     pictures: every mix of parts can't be pre-rendered. Drawing your own
+     Walker's few pictures once on the device, in the Hangar, and keeping them
+     in IndexedDB looks like the way.
 3. **A bigger next opponent on the result screen.** Their face and one line,
    so you want the next fight before you leave this one.
 
