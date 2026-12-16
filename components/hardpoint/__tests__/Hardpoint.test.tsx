@@ -1190,7 +1190,7 @@ describe("a simpler start (0.24.0)", () => {
     );
   });
 
-  it("Play on a fresh save finds your Walker, then drill 1 as Brass Legion", () => {
+  it("Play on a fresh save finds your Walker, asks who you fight for, then drill 1", () => {
     render(<Hardpoint />);
     fireEvent.click(screen.getByTestId("hp-play"));
     // The field (0.29.0): its eye lights as you climb in, and a tap moves on.
@@ -1198,13 +1198,17 @@ describe("a simpler start (0.24.0)", () => {
     expect(screen.getByTestId("hp-field")).toHaveAttribute("data-lit", "true");
     fireEvent.click(screen.getByTestId("hp-field"));
     expect(screen.queryByTestId("hp-field")).toBeNull();
+    // Your first decision (0.44.0): nothing is picked for you.
+    expect(screen.getByTestId("hp-pick-confirm")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("hp-pick-quiet"));
+    fireEvent.click(screen.getByTestId("hp-pick-confirm"));
     expect(screen.queryByTestId("hp-faction-pick")).toBeNull();
     expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Drill 1");
     expect(stored().match).toMatchObject({ mode: "drill", drill: 0 });
-    expect(stored().match.battle.sides.player.faction).toBe("brass");
+    expect(stored().match.battle.sides.player.faction).toBe("quiet");
     expect(stored().career).toMatchObject({
-      first: "brass",
-      unlocked: ["brass"],
+      first: "quiet",
+      unlocked: ["quiet"],
     });
     expect(stored().startedRev).toBe(EARLY_GAME_REV);
     // How to play never opens by itself (0.24.1).

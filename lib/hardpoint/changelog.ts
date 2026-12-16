@@ -15,6 +15,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.44.0",
+    date: "2026-12-15",
+    title: "Choose your side",
+    highlights: [
+      "The start of the game changed: once you climb into your Walker, you choose who you fight for. Brass Legion, Red Rattlers, The Quiet or Overwatch",
+      "Tap a leader to hear them out and see what their faction does best",
+      "The other three still join you as you climb the ranks",
+      "Already playing? You keep everything, or you can start fresh and choose again",
+    ],
+  },
+  {
     version: "0.43.2",
     date: "2026-12-15",
     title: "Getting her running",

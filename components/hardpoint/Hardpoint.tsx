@@ -158,6 +158,7 @@ import Hangar from "./hangar/Hangar";
 import { cleanWalkerName, walkerNameOf } from "@/lib/hardpoint/walker/names";
 import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
+import FactionPick from "./faction/FactionPick";
 import FieldStory from "./walker/FieldStory";
 import Rebuilt from "./walker/Rebuilt";
 import TrophyCard from "./walker/TrophyCard";
@@ -301,6 +302,8 @@ export default function Hardpoint() {
   /** The gear's sheet (0.24.0). */
   /** The first Play's story (0.29.0). */
   const [isFieldOn, setIsFieldOn] = useState(false);
+  /** Choosing your first faction, right after the field (0.44.0). */
+  const [isPickOn, setIsPickOn] = useState(false);
   /** The stage your Walker just reached: its scene is still to show. */
   const [rebuilt, setRebuilt] = useState<WalkerStageId | null>(null);
   /** The trophy a battle just won you (0.43.0): its card is still to show. */
@@ -406,6 +409,7 @@ export default function Hardpoint() {
     !isRebuiltShown &&
     !isTrophyShown &&
     !isFieldOn &&
+    !isPickOn &&
     !isSettingsOpen &&
     !isConfirmingStartOver &&
     !isConfirmingForfeit &&
@@ -762,7 +766,7 @@ export default function Hardpoint() {
 
   /**
    * The title's Play (0.24.0): a new player finds their Walker (0.29.0),
-   * becomes Brass Legion and goes into the next drill. Once training is
+   * chooses a faction (0.44.0) and goes into the next drill. Once training is
    * over it goes straight to the next ranked matchup with your ready deck
    * (0.32.0): two taps and you're fighting. The rank screen, where a deck
    * is chosen, is a tap on your rank.
@@ -795,15 +799,22 @@ export default function Hardpoint() {
     }
   }, [openRanked, startBattle, startNextDrill]);
 
-  /** Climbed in: Brass Legion, and straight into the first drill. */
+  /** Climbed in: who you fight for comes next (0.44.0). */
   const handleFieldDone = useCallback(() => {
     setIsFieldOn(false);
-    const current = currentHardpointSave();
-    if (!current.career.first) {
-      commit(withFirstFaction(current, "brass", mulberry32(randomSeed())));
-    }
-    startNextDrill();
-  }, [commit, startNextDrill]);
+    if (currentHardpointSave().career.first) startNextDrill();
+    else setIsPickOn(true);
+  }, [startNextDrill]);
+
+  /** Your first decision is made: straight into the first drill. */
+  const handleFirstFaction = useCallback(
+    (faction: FactionId) => {
+      setIsPickOn(false);
+      handlePickFaction(faction);
+      startNextDrill();
+    },
+    [handlePickFaction, startNextDrill]
+  );
 
   /**
    * Sets up the path for a battle that took `before` to `after` (a drill,
@@ -1676,6 +1687,12 @@ export default function Hardpoint() {
         />
       )}
       {isFieldOn && !isLocked && <FieldStory onDone={handleFieldDone} />}
+      {isPickOn && !isLocked && (
+        <FactionPick
+          onPick={handleFirstFaction}
+          onBack={() => setIsPickOn(false)}
+        />
+      )}
       {isFreshStartShown && (
         <FreshStartCard
           onKeep={handleKeepProgress}
