@@ -34,6 +34,7 @@ import { mary } from "./mary";
 import { vasa } from "./vasa";
 import { lexington } from "./lexington";
 import { felicity } from "./felicity";
+import { winterhaven } from "./winterhaven";
 import type { ShipId, ShipSpec, WreckId } from "./types";
 
 export type * from "./types";
@@ -241,6 +242,16 @@ export {
   FELICITY_TIMES,
   FELICITY_TOW,
 } from "./felicity";
+export {
+  winterhaven,
+  WINTERHAVEN_DECKS,
+  WINTERHAVEN_LAKE_DEPTH_M,
+  WINTERHAVEN_LIVERIES,
+  WINTERHAVEN_PLUGGED,
+  WINTERHAVEN_SUPERSTRUCTURE,
+  WINTERHAVEN_TIMES,
+  WINTERHAVEN_WINDOWS,
+} from "./winterhaven";
 
 /** Every ship the game knows, in the order the title screen lists them. */
 export const SHIP_IDS = [
@@ -270,6 +281,7 @@ export const SHIP_IDS = [
   "vasa",
   "lexington",
   "felicity",
+  "winterhaven",
 ] as const satisfies readonly ShipId[];
 /** Every ShipId is in SHIP_IDS: this fails to compile if one is missing. */
 const ALL_SHIP_IDS: [Exclude<ShipId, (typeof SHIP_IDS)[number]>] extends [never]
@@ -326,6 +338,7 @@ export const SHIPS: Record<ShipId, ShipSpec> = {
   vasa,
   lexington,
   felicity,
+  winterhaven,
 };
 
 /**
@@ -355,12 +368,22 @@ export function getShip(id: ShipId): ShipSpec {
 }
 
 /**
- * A ship with no funnels has no boilers or engines: she sails (the Vasa).
- * Her captions, and her sounds in a steamship's story (no steam, engines,
- * machinery hum, falling funnel or steam whistle), follow this, never her id.
+ * A ship with no funnels has no boilers: no steam, steam engines' hum,
+ * falling funnel or steam whistle in a steamship's story. Her sounds follow
+ * this, never her id (the Vasa, who sails, and the $1 Yacht, who motors).
  */
-export function isSailingShip(ship: Pick<ShipSpec, "funnels">): boolean {
+export function hasNoSteam(ship: Pick<ShipSpec, "funnels">): boolean {
   return ship.funnels.length === 0;
+}
+
+/**
+ * A ship with no funnels and no motors sails (the Vasa): her captions
+ * follow this, never her id.
+ */
+export function isSailingShip(
+  ship: Pick<ShipSpec, "funnels" | "motorBoat">
+): boolean {
+  return hasNoSteam(ship) && ship.motorBoat !== true;
 }
 
 const crossovers = new Map<string, ShipSpec>();

@@ -35,7 +35,8 @@ export type ShipId =
   | "mary"
   | "vasa"
   | "lexington"
-  | "felicity";
+  | "felicity"
+  | "winterhaven";
 
 /**
  * A ship with a story of her own (a wreck): every ship but those with
@@ -176,6 +177,25 @@ export interface AirstrikeSpec {
   keptWay: readonly (readonly [t: number, ms: number])[];
   /** Where a run without the blasts ends, if she is still afloat. */
   shelter: { t: number; name: string };
+}
+
+/**
+ * A small boat's own sim numbers (`ShipSpec.smallCraft`). She bobs and
+ * rolls in two or three seconds, so the sim's slow one-second step is
+ * coarse for her (a liner takes ten or more), its level solver's
+ * 0.2 m³ is centimetres of water in her bilge, and the mud a liner's
+ * stern crushes into is deeper than she is tall.
+ */
+export interface SmallCraftSpec {
+  /** Her slow step (s; `SIM_STEP_S` for a ship). */
+  stepS: number;
+  /** How closely a space's water level is solved (m³). */
+  levelTolM3: number;
+  /** How deep her stern crushes into the floor (m; `STERN_CRUSH_M`). */
+  sternCrushM: number;
+  /** How far her weight along her keel presses into the floor while she
+   *  still floats (m; `FLOOR_SINK_M`). */
+  floorSinkM: number;
 }
 
 /** Weight taken off her at a time (`ShipSpec.cargoOff`). */
@@ -799,6 +819,9 @@ export interface ShipSpec {
    * Missing: none (a steamship's masts are left out of her pictures).
    */
   sailMasts?: readonly { x: number; topZ: number }[];
+  /** A motor boat (the $1 Yacht): no funnel and no steam, but not a sailing
+   *  ship either (`isSailingShip`, `hasNoSteam`). Missing: not one. */
+  motorBoat?: true;
   /** `falls: false`: the funnel never falls (no `funnel-falls`; the liners'
    *  stays rule is for their stayed funnels). Missing: it may. */
   funnels: {
@@ -873,7 +896,24 @@ export interface ShipSpec {
      *  salvors' cooling water stayed on her decks, and fire-weakened
      *  openings in her side let the sea in under tow until she capsized
      *  (the Felicity Ace). */
-    | "carfire";
+    | "carfire"
+    /** Nothing hit her: an old, worn-out boat whose own leaks let the
+     *  lake in from the moment she was lowered into it (the $1 Yacht). */
+    | "leaky";
+  /**
+   * The $1 Yacht's What if "Plug the leaks" (her R7), on a `"leaky"`
+   * story's spec only (`leaksPluggedSpec`): no openings; her motors start
+   * and she drives off across the lake to its far side, her shelter. The
+   * words, the scene and the sounds read it. Missing: the real morning.
+   */
+  leaksPlugged?: true;
+  /**
+   * A boat of a few tonnes (the $1 Yacht, 22 t): numbers for the sim's
+   * numerics and its floor that were sized for ships of thousands of
+   * tonnes. Hers in every story (it is her size, not the story's).
+   * Missing: every other ship's (the constants in sim/constants.ts).
+   */
+  smallCraft?: SmallCraftSpec;
   /**
    * The What if "The fire never starts", on an `"adrift"` or `"carfire"`
    * story's spec only (`fireNeverStartsSpec`). The Carnival Triumph's (her

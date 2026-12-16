@@ -845,3 +845,96 @@ export function tankerFun(from?: string): readonly Livery[] {
 export function carCarrierFun(from?: string): readonly Livery[] {
   return CAR_CARRIER_FUN.map((d) => toLivery(d, from));
 }
+
+/**
+ * A motor yacht's (the $1 Yacht's): her own jokes first, then colours
+ * small motor yachts really wear. Nobody's logo or colours.
+ */
+const MOTOR_YACHT_FUN: readonly FunDef[] = [
+  {
+    id: "fun-billion-gold",
+    label: "The billion-dollar gold",
+    year: 2023,
+    source: "Just for fun: a one-dollar boat painted like a treasure chest",
+    paint: {
+      topsides: 0xc9a23c,
+      bottom: 0x8a6a22,
+      boot: 0x5a4416,
+      sheerLine: 0xf2e6b8,
+      funnel: 0xd8b860,
+      funnelTop: 0x8a6a22,
+      mast: 0xd8b860,
+    },
+  },
+  {
+    id: "fun-yacht-navy",
+    label: "Navy blue hull",
+    year: 2010,
+    paint: {
+      topsides: 0x1f2f4e,
+      bottom: 0x7a2a22,
+      boot: 0xeceae2,
+      sheerLine: 0xeceae2,
+      funnel: 0xeceae2,
+      funnelTop: 0x1f2f4e,
+    },
+  },
+  {
+    id: "fun-yacht-seafoam",
+    label: "Seafoam green",
+    year: 1958,
+    paint: {
+      topsides: 0x9cc8b4,
+      bottom: 0x2c5a4c,
+      boot: 0xeceae2,
+      sheerLine: 0xeceae2,
+      funnel: 0xf0ece0,
+      funnelTop: 0x9cc8b4,
+    },
+  },
+  {
+    id: "fun-yacht-red",
+    label: "Rescue red",
+    year: 1995,
+    paint: {
+      topsides: 0xa83a30,
+      bottom: 0x2a2c30,
+      boot: 0xeceae2,
+      sheerLine: 0xeceae2,
+      funnel: 0xeceae2,
+      funnelTop: 0xa83a30,
+    },
+  },
+  {
+    id: "fun-yacht-duck",
+    label: "Bath duck yellow",
+    year: 2023,
+    source: "Just for fun: painted like a duck in the bath",
+    paint: {
+      topsides: 0xe0c25a,
+      bottom: 0xc07a3c,
+      boot: 0xc07a3c,
+      sheerLine: null,
+      funnel: 0xe8d27c,
+      funnelTop: 0xc07a3c,
+    },
+  },
+  {
+    id: "fun-yacht-grey",
+    label: "Stealthy grey",
+    year: 2018,
+    paint: {
+      topsides: 0x5c636a,
+      bottom: 0x24282c,
+      boot: 0x18191b,
+      sheerLine: null,
+      funnel: 0x868d94,
+      funnelTop: 0x24282c,
+    },
+  },
+];
+
+/** A motor yacht's fun paints (the $1 Yacht's). */
+export function motorYachtFun(): readonly Livery[] {
+  return MOTOR_YACHT_FUN.map((d) => toLivery(d));
+}

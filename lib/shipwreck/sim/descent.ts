@@ -8,7 +8,6 @@ import {
   KEEL_UP_REST_DEG,
   KEEL_UP_TAU_S,
   STEEL_BUOYANCY,
-  STERN_CRUSH_M,
   STERN_GLIDE,
   STERN_SPIN,
   STERN_TUMBLE,
@@ -377,8 +376,7 @@ export function stepLanding(b: Body, dt: number): boolean {
     ? b.contactD0
     : max(
         b.contactD0,
-        (bow ? b.ploughM : STERN_CRUSH_M) *
-          (1 - exp(-b.contactT / PLOUGH_TIME_S))
+        (bow ? b.ploughM : b.crushM) * (1 - exp(-b.contactT / PLOUGH_TIME_S))
       );
   placeAbout(b, b.contactP, [
     b.contactE[0],
