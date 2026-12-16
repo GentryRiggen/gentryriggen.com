@@ -37,7 +37,7 @@ import {
   runInCaption,
   storyOf,
 } from "../story";
-import { LEAKS_PLUGGED_TOGGLE, leaksChoiceText } from "../whatIf";
+import { LEAK_CHOICES, leaksChoiceText, yachtLeakSpots } from "../whatIf";
 
 /**
  * The $1 Yacht's data and plumbing in the fast lane (spec docs/superpowers/
@@ -155,7 +155,20 @@ describe("her words", () => {
   });
 
   it("words her switch and her spots", () => {
-    expect(LEAKS_PLUGGED_TOGGLE.label(false)).toBe("Plug the leaks");
+    expect(LEAK_CHOICES.map((c) => c.label)).toEqual([
+      "Let her leak",
+      "Plug the leaks",
+    ]);
+    // Her three rooms in a child's words, and every one of them real.
+    const spots = yachtLeakSpots(winterhaven)!;
+    expect(spots.map((s) => s.label)).toEqual(["Back", "Middle", "Front"]);
+    expect(spots.map((s) => s.id).sort()).toEqual(
+      winterhaven.compartments.map((c) => c.id).sort()
+    );
+    expect(yachtLeakSpots(specFor("vasa", "winterhaven"))).toBeNull();
+    expect(leaksChoiceText(winterhaven, ["bow"], false)).toBe(
+      "Leaking at the front"
+    );
     expect(leaksChoiceText(winterhaven, ["stern"], true)).toBe(
       "Every leak plugged"
     );

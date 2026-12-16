@@ -179,7 +179,7 @@ const DECK = WINTERHAVEN_DECK_Z;
 const COMPARTMENTS: Compartment[] = [
   {
     id: "stern",
-    label: "Her motors and the back",
+    label: "The back, by her motors",
     kind: "stern",
     fromX: WINTERHAVEN_STERN_X,
     toX: WINTERHAVEN_BH.stern,
@@ -189,7 +189,7 @@ const COMPARTMENTS: Compartment[] = [
   },
   {
     id: "cabin",
-    label: "The cabin with the big windows",
+    label: "The middle, with the big windows",
     kind: "hold",
     fromX: WINTERHAVEN_BH.stern,
     toX: WINTERHAVEN_BH.bow,
@@ -199,7 +199,7 @@ const COMPARTMENTS: Compartment[] = [
   },
   {
     id: "bow",
-    label: "The bedroom in the bow",
+    label: "The front, where the beds are",
     kind: "peak",
     fromX: WINTERHAVEN_BH.bow,
     toX: WINTERHAVEN_STEM_X,

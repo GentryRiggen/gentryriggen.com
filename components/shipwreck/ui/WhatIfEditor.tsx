@@ -47,7 +47,8 @@ import {
   FIRE_NEVER_STARTS_TOGGLE,
   ICE_LETS_GO_TOGGLE,
   GUST_TOGGLES,
-  LEAKS_PLUGGED_TOGGLE,
+  LEAK_CHOICES,
+  yachtLeakSpots,
   gustChoiceText,
   gustTogglesFor,
   STRIKE_TOGGLES,
@@ -847,8 +848,12 @@ export default function WhatIfEditor({
     if (!spots.includes(id)) return;
     // Steering works: nothing hits her, so there is nothing to choose.
     if (steersPast) return;
-    // Every leak is plugged: there is no leak to move.
-    if (isPlugged) return;
+    // Every leak is plugged: tapping a room springs one there.
+    if (isPlugged) {
+      setLeaks(true);
+      setIds([id]);
+      return;
+    }
     // The Storstad crash: a room's chip opens the side bunker her bow
     // breaks through on the way in, as on the real night.
     const group = storstad ? strikeGroupOf(spec, id, spots, real) : [id];
@@ -909,6 +914,7 @@ export default function WhatIfEditor({
     leaky ||
     ids.length > 0;
 
+  const yachtSpots = leaky ? yachtLeakSpots(spec) : null;
   // A crash's chip is hit when anything it opens is open.
   const chipOn = (id: string) =>
     storstad
@@ -1181,7 +1187,34 @@ export default function WhatIfEditor({
               })
             ) : (
               <>
-                {chips.map((id) => chip(id))}
+                {yachtSpots
+                  ? // The little yacht's three rooms, as her picture has
+                    // them: big buttons in a child's words.
+                    yachtSpots.map((spot) => {
+                      const on = selected.has(spot.id);
+                      return (
+                        <button
+                          key={spot.id}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          aria-label={spotAria(spec, spot.id, on)}
+                          data-testid={`shipwreck-chip-${spot.id}`}
+                          onClick={() => toggle(spot.id)}
+                          className={`flex min-h-16 w-24 touch-manipulation flex-col items-center justify-center rounded-2xl border px-2 py-1.5 text-center text-lg font-semibold leading-tight sm:w-36 ${
+                            on
+                              ? "border-red-300 bg-red-500/80 text-white dark:bg-red-500/80"
+                              : "border-white/15 bg-slate-900/80 text-slate-200 dark:bg-slate-900/80"
+                          } ${FOCUS}`}
+                        >
+                          {spot.label}
+                          <span className="text-xs font-semibold opacity-90 sm:text-sm">
+                            {on ? "Leaking!" : "Dry"}
+                          </span>
+                        </button>
+                      );
+                    })
+                  : chips.map((id) => chip(id))}
                 {/* The U-boat's return: its own big toggle, not a hull spot. */}
                 {hasFinisher && (
                   <button
@@ -1330,28 +1363,30 @@ export default function WhatIfEditor({
           <div
             role="group"
             aria-label="The leaks"
-            className="flex max-w-md flex-col items-center gap-1 self-center"
+            className="flex flex-col items-center gap-1 self-center"
           >
-            <button
-              type="button"
-              data-testid="whatif-leaks"
-              aria-pressed={leaks}
-              aria-label={LEAKS_PLUGGED_TOGGLE.aria(leaks)}
-              aria-describedby={`${helpId}-leaks`}
-              onClick={() => setLeaks((v) => !v)}
-              className={`${leaks ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base sm:text-lg`}
-            >
-              <Icon
-                name={leaks ? LEAKS_PLUGGED_TOGGLE.icon : "afloat"}
-                className="size-7 shrink-0"
-              />
-              {LEAKS_PLUGGED_TOGGLE.label(leaks)}
-            </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {LEAK_CHOICES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  data-testid={`whatif-leaks-${c.id}`}
+                  aria-pressed={leaks === c.leaks}
+                  aria-describedby={`${helpId}-leaks`}
+                  onClick={() => setLeaks(c.leaks)}
+                  className={`${leaks === c.leaks ? PRIMARY : SECONDARY} min-h-14 whitespace-nowrap px-5 text-base max-sm:gap-2 max-sm:px-4 sm:text-lg`}
+                >
+                  <Icon name={c.icon} className="size-7 shrink-0" />
+                  {c.label}
+                </button>
+              ))}
+            </div>
             <p
               id={`${helpId}-leaks`}
-              className="text-center text-xs leading-snug text-slate-300"
+              data-testid="whatif-leaks-help"
+              className="text-center text-sm leading-snug text-slate-300 dark:text-slate-300"
             >
-              {LEAKS_PLUGGED_TOGGLE.help}
+              {LEAK_CHOICES.find((c) => c.leaks === leaks)?.help}
             </p>
           </div>
         )}
@@ -1807,6 +1842,7 @@ export default function WhatIfEditor({
                   setTanksEmpty(true);
                   setFireStarts(true);
                   setIceHolds(true);
+                  setLeaks(true);
                   setRealBallast(true);
                   setGustsBlow(true);
                   setFuelFull(true);

@@ -618,22 +618,38 @@ export const ICE_LETS_GO_TOGGLE = {
 
 /**
  * The $1 Yacht's What if (her R7), for her morning or any ship in the
- * quarry: on, she leaks, as on the real morning; off, "Plug the leaks"
- * (the run is `leaksPluggedSpec`'s): she floats, dry, and goes off across
- * the lake.
+ * quarry: let her leak, as on the real morning, or plug every leak (the run
+ * is `leaksPluggedSpec`'s: she floats, dry, and goes off across the lake).
  */
-export const LEAKS_PLUGGED_TOGGLE = {
-  icon: "leaky" as const,
-  /** The button's words, on (the real morning) or off. */
-  label: (on: boolean) => (on ? "She leaks" : "Plug the leaks"),
-  /** Its spoken label, with what tapping it does. */
-  aria: (on: boolean) =>
-    on
-      ? "She leaks, as on the real morning: tap to plug every leak"
-      : "Every leak is plugged, and she stays dry: tap so she leaks again",
-  /** One short line under it. */
-  help: "What if somebody had plugged every leak first?",
-};
+export const LEAK_CHOICES = [
+  {
+    id: "leak",
+    leaks: true,
+    icon: "leaky",
+    label: "Let her leak",
+    help: "Drip, drip, drip, like the real morning.",
+  },
+  {
+    id: "plug",
+    leaks: false,
+    icon: "afloat",
+    label: "Plug the leaks",
+    help: "What if somebody had plugged every leak first?",
+  },
+] as const;
+
+/** The little yacht's three rooms, stern to bow as her picture shows them,
+ *  in a child's words; null for a bigger ship (her rooms keep their names). */
+export function yachtLeakSpots(
+  spec: Pick<ShipSpec, "id">
+): readonly { id: string; label: string }[] | null {
+  return spec.id === "winterhaven" ? YACHT_SPOTS : null;
+}
+const YACHT_SPOTS = [
+  { id: "stern", label: "Back" },
+  { id: "cabin", label: "Middle" },
+  { id: "bow", label: "Front" },
+] as const;
 
 /** A leaky What if's choice in a few words: where she leaks. */
 export function leaksChoiceText(
@@ -643,9 +659,11 @@ export function leaksChoiceText(
 ): string {
   if (isPlugged) return "Every leak plugged";
   if (ids.length === 0) return "No leaks";
-  return ids.length === 1
-    ? `Leaks: ${spotLabel(spec, ids[0])}`
-    : `${ids.length} leaky rooms`;
+  if (ids.length > 1) return `${ids.length} leaky rooms`;
+  const at = yachtLeakSpots(spec)?.find((s) => s.id === ids[0]);
+  return at
+    ? `Leaking at the ${at.label.toLowerCase()}`
+    : `Leaks: ${spotLabel(spec, ids[0])}`;
 }
 
 /**
