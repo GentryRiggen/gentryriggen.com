@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type HitGroup,
   hitLine,
@@ -8,6 +8,7 @@ import {
 } from "@/lib/hardpoint/battle/hitLog";
 import type { Side } from "@/lib/hardpoint/battle/types";
 import type { Commander } from "@/lib/hardpoint/commander/commanders";
+import { hushLine, speakLine } from "../audio/commanderVoice";
 import { NEON_TEXT } from "../faction/factionStyle";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
 import TopExit from "../menu/TopExit";
@@ -89,6 +90,14 @@ export default function EndOverlay({
   const [isHitsOpen, setIsHitsOpen] = useState(false);
   const canExplain = !isWin && hits.length > 0;
   const isGloating = !isWin && commander !== null;
+  const speaker = isGloating ? commander.id : null;
+
+  useEffect(() => {
+    if (!speaker || !gloat) return;
+    speakLine(speaker, gloat);
+    return hushLine;
+  }, [gloat, speaker]);
+
   return (
     <div
       role="dialog"

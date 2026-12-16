@@ -40,13 +40,23 @@ export function loadLines(modulePath, expression) {
   return JSON.parse(out.trim().split("\n").pop());
 }
 
-function accessToken() {
+export function accessToken() {
   return execFileSync("gcloud", ["auth", "print-access-token"], {
     encoding: "utf8",
   }).trim();
 }
 
-async function synthesize(text, token, voice, speakingRate) {
+/**
+ * One line, spoken: the audio file's bytes. The language is the voice's own
+ * ("en-GB-Chirp3-HD-Orus" speaks en-GB).
+ */
+export async function synthesize(
+  text,
+  token,
+  voice,
+  speakingRate,
+  audioEncoding = "MP3"
+) {
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: {
@@ -56,8 +66,11 @@ async function synthesize(text, token, voice, speakingRate) {
     },
     body: JSON.stringify({
       input: { text },
-      voice: { languageCode: "en-US", name: voice },
-      audioConfig: { audioEncoding: "MP3", speakingRate },
+      voice: {
+        languageCode: voice.split("-").slice(0, 2).join("-"),
+        name: voice,
+      },
+      audioConfig: { audioEncoding, speakingRate },
     }),
   });
   if (!res.ok) {
@@ -67,7 +80,7 @@ async function synthesize(text, token, voice, speakingRate) {
   return Buffer.from(audioContent, "base64");
 }
 
-function listClips(dir) {
+export function listClips(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()

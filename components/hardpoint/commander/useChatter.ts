@@ -21,10 +21,14 @@ import {
   grudgeLine,
   showsCard,
 } from "@/lib/hardpoint/commander/rivals";
+import { battleSpeech } from "@/lib/hardpoint/voice/spoken";
+import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 
 /** How long a line stays up. */
 export const BUBBLE_MS = 2600;
+/** A spoken line's bubble outlasts the voice by this. */
+const AFTER_VOICE_MS = 400;
 /** How long the tap-to-read card stays up. */
 export const CARD_MS = 4500;
 /** How long a reaction face holds before they settle back. */
@@ -72,8 +76,18 @@ export function useChatter({
 
   useEffect(() => {
     const pending = timers.current;
-    return () => pending.forEach((t) => window.clearTimeout(t));
+    return () => {
+      pending.forEach((t) => window.clearTimeout(t));
+      hushLine();
+    };
   }, []);
+
+  // Their voice for this battle, the end included (0.45.0).
+  const id = commander?.id;
+  const { seed } = battle;
+  useEffect(() => {
+    if (id && isChatterOn) loadLines(id, battleSpeech(id, seed));
+  }, [id, isChatterOn, seed]);
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -85,15 +99,20 @@ export function useChatter({
 
   const show = useCallback(
     (text: string, kind: Bubble["kind"]) => {
+      if (!commander) return;
       const id = nextId.current++;
       setBubble({ id, text, kind });
-      if (kind === "line") playSound("blip");
-      later(
-        () => setBubble((b) => (b?.id === id ? null : b)),
-        kind === "card" ? CARD_MS : BUBBLE_MS
-      );
+      let ms = kind === "card" ? CARD_MS : BUBBLE_MS;
+      if (kind === "card") {
+        hushLine();
+      } else {
+        const seconds = speakLine(commander.id, text);
+        if (seconds === null) playSound("blip");
+        else ms = Math.max(ms, seconds * 1000 + AFTER_VOICE_MS);
+      }
+      later(() => setBubble((b) => (b?.id === id ? null : b)), ms);
     },
-    [later]
+    [commander, later]
   );
 
   /** One action happened: maybe a new face, maybe a line. */
@@ -170,6 +189,7 @@ export function useChatter({
   const clear = useCallback(() => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current.clear();
+    hushLine();
     setBubble(null);
     setReaction(null);
   }, []);

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { battle, mech } from "@/lib/hardpoint/battle/testing/fixtures";
+import { RECOGNISED } from "@/lib/hardpoint/commander/storyLines";
 import { COMMANDER_VOICES } from "@/lib/hardpoint/commander/commanderLines";
 import {
   COMMANDERS,
@@ -64,7 +65,8 @@ describe("a commander's entrance", () => {
     const line = screen
       .getByTestId("hp-entrance-line")
       .getAttribute("aria-label");
-    expect(COMMANDER_VOICES.brix.lines.intro).toContain(line);
+    // The first time you meet, it's your Walker Brix notices (0.45.0).
+    expect(line).toBe(RECOGNISED.brix?.line);
     fireEvent.click(entrance);
     expect(screen.queryByTestId("hp-entrance")).toBeNull();
     expect(screen.getByTestId("hp-battle")).toBeInTheDocument();

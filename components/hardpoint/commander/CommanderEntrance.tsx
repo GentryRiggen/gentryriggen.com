@@ -11,6 +11,7 @@ import {
 } from "@/lib/hardpoint/commander/commanders";
 import { WALKER_NAMES, YOUR_WALKER } from "@/lib/hardpoint/walker/names";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
+import { hushLine, loadLines, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import { factionStyle, NEON_VAR } from "../faction/factionStyle";
 import { useBoarding } from "../matchup/useBoarding";
@@ -29,7 +30,7 @@ interface CommanderEntranceProps {
   walkerName?: string;
   /** Your Walker's hull. */
   hull: number;
-  /** What they say as they arrive (typed out). */
+  /** What they say as they arrive (typed out, and spoken if recorded). */
   line: string;
   onDone: () => void;
   /**
@@ -112,6 +113,15 @@ export default function CommanderEntrance({
   useEffect(() => {
     playSound(isBoss ? "warlord" : "sting");
   }, [isBoss]);
+
+  const { id } = commander;
+  useEffect(() => loadLines(id, [line]), [id, line]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    speakLine(id, line);
+    return hushLine;
+  }, [id, isReady, line]);
 
   useEffect(() => {
     if (!isReady) return;

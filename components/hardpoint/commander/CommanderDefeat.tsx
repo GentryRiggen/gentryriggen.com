@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import usePrefersReducedMotion from "@/components/game-kit/usePrefersReducedMotion";
-import { defeatSpeech } from "@/lib/hardpoint/commander/chatter";
+import { speechOf } from "@/lib/hardpoint/commander/chatter";
 import {
   surnameOf,
   type Commander,
 } from "@/lib/hardpoint/commander/commanders";
+import { hushLine, speakLine } from "../audio/commanderVoice";
 import { playSound } from "../audio/sound";
 import BestChain, { type BestChainProps } from "../battle/BestChain";
 import FacePoster, { POSTER_WORDS } from "../menu/FacePoster";
@@ -57,7 +58,7 @@ export default function CommanderDefeat({
 }: CommanderDefeatProps) {
   const isBoss = commander.isBoss;
   const isReduced = usePrefersReducedMotion();
-  const speech = defeatSpeech(commander.id).join("\n");
+  const speech = speechOf(commander.id);
   const [isTalking, setIsTalking] = useState(false);
   const typed = useTypewriter(speech, 34, isTalking);
   const [isBroken, setIsBroken] = useState(false);
@@ -72,6 +73,12 @@ export default function CommanderDefeat({
       window.clearTimeout(talking);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isTalking) return;
+    speakLine(commander.id, speech);
+    return hushLine;
+  }, [commander.id, isTalking, speech]);
 
   useEffect(() => {
     if (!typed.isDone || isStamped) return;

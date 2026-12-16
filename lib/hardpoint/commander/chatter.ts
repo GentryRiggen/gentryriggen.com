@@ -248,3 +248,8 @@ export function victoryLine(id: CommanderId, seed: number): string {
 export function defeatSpeech(id: CommanderId): readonly string[] {
   return COMMANDER_VOICES[id].defeat;
 }
+
+/** The same, as one speech: what is shown, and what is recorded. */
+export function speechOf(id: CommanderId): string {
+  return defeatSpeech(id).join("\n");
+}

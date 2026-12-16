@@ -1022,6 +1022,8 @@ describe("seasons and prestige (0.21.0)", () => {
         ...save,
         selectedDeck: "rattlers",
         settings: { ...save.settings, seenHowTo: true },
+        // You have met before: no story line on the way in (0.45.0).
+        vs: { ...save.vs, rattle: { won: 1, lost: 0 } },
         career: {
           ...save.career,
           ladders: {
