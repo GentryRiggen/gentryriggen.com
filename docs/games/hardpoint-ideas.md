@@ -19,8 +19,10 @@ simple, and nothing nudges the player. See the specs in
 
 ## Smaller ideas
 
-- **Ejecting (0.37):** a different line from a commander you beat last time
-  ("not the chute again"), or a Warlord who goes down in a bigger way.
+- ~~Ejecting (0.37): other ways to go down.~~ Done in 0.53: fourteen
+  (`components/hardpoint/cinema/falls/scenes.ts`). A new one is a function
+  there and its id in `battle/falls.ts`; `window.__hardpoint.setFall(id)`
+  plays it next.
 - **Soundtrack (0.36):** a short sting in the winner's key when a Walker
   falls, and a theme of their own for the Warlord. Let Gentry hear any music
   change before it ships.

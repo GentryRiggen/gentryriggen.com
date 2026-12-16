@@ -29,13 +29,22 @@ export const SIDE = {
   pell: "overwatch",
 };
 
+/** Whose side somebody is on, and their paint. */
+export function lookOf(who) {
+  const yours = who.startsWith("you-") ? who.slice(4) : null;
+  return {
+    yours,
+    faction: yours ?? SIDE[who],
+    neon: yours ? LIGHT[yours] : WHO[who].neon,
+  };
+}
+
 /** Who stands there, and in which paint. `who`: a commander, or you-brass. */
 export function buildWho(who, stage, trophy) {
-  const yours = who.startsWith("you-") ? who.slice(4) : null;
-  const neon = yours ? LIGHT[yours] : WHO[who].neon;
+  const { yours, faction, neon } = lookOf(who);
   return {
     isYours: !!yours,
-    faction: yours ?? SIDE[who],
+    faction,
     neon,
     walker: yours
       ? buildYours(neon, null, stage, trophy)

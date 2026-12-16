@@ -11128,6 +11128,32 @@ button:focus-visible {
   }
 }
 
+/* ---- Hardpoint: the last blow, until the 3D is ready (0.53.0) ---- */
+@keyframes hp-fall-jolt {
+  0% {
+    transform: translate(0, 0) scale(1.04);
+    filter: brightness(2.4);
+  }
+  12% {
+    transform: translate(-2.5%, 1%) scale(1.03);
+  }
+  24% {
+    transform: translate(2%, -0.8%) scale(1.02);
+    filter: brightness(1.2);
+  }
+  40% {
+    transform: translate(-1.2%, 0.5%) scale(1.01);
+  }
+  60%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.hp-fall-wait {
+  animation: hp-fall-jolt 0.5s linear both;
+}
+
 /* ---- Hardpoint: your Walker found and rebuilt (0.29.0) ----
    The end state is the default, so no animation shows the result. */
 @keyframes hp-field-say {
