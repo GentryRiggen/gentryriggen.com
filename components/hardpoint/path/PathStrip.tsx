@@ -409,11 +409,7 @@ export default function PathStrip({
                   />
                 )}
                 <span className="relative z-10 flex items-center justify-center">
-                  <PathGlyph
-                    node={node}
-                    state={state}
-                    number={node.kind === "drill" ? i + 1 : undefined}
-                  />
+                  <PathGlyph node={node} state={state} />
                 </span>
               </div>
               <div className="relative h-12 w-full hp-big:h-16">

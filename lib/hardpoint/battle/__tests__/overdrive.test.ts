@@ -1,4 +1,4 @@
-import { DRILLS, drillMatch } from "../../drills/drills";
+import { DRILL_COUNT, drillMatch } from "../../drills/drills";
 import { parseBattle } from "../../save";
 import { chooseAction, predictAttack } from "../ai";
 import { UNITS } from "../cards";
@@ -70,12 +70,12 @@ describe("when an Overdrive may be used", () => {
     expect(overdrives(end(s).state)).toEqual([]);
   });
 
-  it("gives none to a side with no faction, or to either side of a drill", () => {
+  it("gives none to a side with no faction, or to either side in training", () => {
     const s = battle({ 0: mech("scout") });
     s.sides.player.walker = 1;
     expect(overdriveStatus(s.sides.player)).toBe("off");
     expect(overdrives(s)).toEqual([]);
-    for (let i = 0; i < DRILLS.length; i += 1) {
+    for (let i = 0; i < DRILL_COUNT; i += 1) {
       const drill = drillMatch(1, i, "brass").battle;
       for (const side of ["player", "enemy"] as const) {
         drill.sides[side].walker = 1;

@@ -15,6 +15,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.49.0",
+    date: "2026-12-16",
+    title: "Training by salvage",
+    highlights: [
+      "The start of the game changed. Training is four lessons now, and each one is a commander with a nasty habit: the Rush, the Wall, the Bluff and Ghosts",
+      "You will probably lose the first fight of a lesson. That's fine: crawl through the wreckage, pull out three cards, and bolt one onto your Walker",
+      "Then fight the same battle again with two of your new card in the deck. Picked the wrong one? Lose, and you can go back for another",
+      "Win the rematch and they come back with a new plan",
+      "You start with a small deck and build it up as you go. Everything you salvage stays in it until Graduation, when the rest of your starter arrives",
+      "If a commander keeps beating you, the damage you did stays done, and the scrap you drag home goes on your own Walker as extra plate. Keep at it and they start running out of mechs",
+      "Lost a training or practice battle? Try that turn again goes back to the turn that hurt you most. Ranked battles still count the first time",
+      "Training is in the settings while you're in it: see your lessons and your deck so far, or skip it",
+      "If you already play, you keep everything, and you're offered one fresh start if you want to try the lessons",
+    ],
+  },
+  {
     version: "0.48.0",
     date: "2026-12-16",
     title: "Duels",

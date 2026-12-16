@@ -199,6 +199,10 @@ interface BattleProps {
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
   onAgain?: () => void;
+  /** A lost battle goes back to its worst turn (0.49.0; never ranked). */
+  onRetryTurn?: () => void;
+  /** "What hit you" is open on a loss (training, 0.49.0). */
+  isExplained?: boolean;
   /** That button fights the commander again (Practice): win or lose. */
   isRematch?: boolean;
   /** Their poker face may slip (0.27.0; never in a drill). */
@@ -652,6 +656,8 @@ export default function Battle({
   marks = 0,
   onAgain,
   isRematch = false,
+  onRetryTurn,
+  isExplained = false,
   hasTells = false,
   rival,
   onBlow,
@@ -2569,6 +2575,8 @@ export default function Battle({
             )
           }
           hits={biggestHits(hits)}
+          isExplained={isExplained}
+          onRetryTurn={onRetryTurn}
           bestChain={bestChain}
           onAgain={onAgain}
           againLabel={isRematch ? "Rematch" : "Again"}

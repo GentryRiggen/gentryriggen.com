@@ -41,11 +41,11 @@ interface CommanderEntranceProps {
   line: string;
   onDone: () => void;
   /**
-   * A Proving Grounds drill's title card (0.16.0): "Drill 2: Open Door"
-   * in place of their faction and trait (a drill plays without traits).
+   * A training fight's title card (0.16.0): "Lesson 2: The Wall" in place
+   * of their faction and trait.
    */
   drillTitle?: string;
-  /** Leave without fighting (a drill): a Back at the top. */
+  /** Leave without fighting (training): a Back at the top. */
   onBack?: () => void;
 }
 

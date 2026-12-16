@@ -8,7 +8,7 @@ import type { BattleState, Target } from "../types";
 describe("What hit you", () => {
   it("logs the hits your side takes, by what dealt them", () => {
     // The Wall, doing nothing: their Artillery and Bulwark bombard.
-    const match = drillMatch(1, 2, "brass");
+    const match = drillMatch(1, 1, "brass");
     const commander = matchCommander(match);
     let state: BattleState = match.battle;
     const hits: Hit[] = [];

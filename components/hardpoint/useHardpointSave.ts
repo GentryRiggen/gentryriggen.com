@@ -64,6 +64,7 @@ const ANNOUNCED: readonly SaveNotice[] = [
   "factions",
   "ladders",
   "biggerDecks",
+  "training",
 ];
 let writable = false;
 /** What storage held when this tab last read or wrote the save. */

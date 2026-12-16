@@ -1,99 +1,169 @@
+import { isInPool } from "../../battle/cards";
 import { FACTION_IDS } from "../../battle/factions";
+import type { CardId, FactionId } from "../../battle/types";
 import { STARTER_BY_FACTION } from "../../deck/presets";
-import { deckProblems } from "../../deck/rules";
+import { emptySave, parseMatch, withFirstFaction } from "../../save";
 import {
-  DRILLS,
   DRILL_COUNT,
-  DRILL_RULES,
+  DRILL_IDS,
+  EASING,
+  LESSON_COUNT,
   drillMatch,
   drillTitle,
+  easedForce,
+  easedHulls,
+  fightTitle,
+  nextDrillMatch,
+  trainingDeck,
+  wornFight,
+  wreckage,
 } from "../drills";
-import { emptySave, withFirstFaction } from "../../save";
 import { GRADUATION_SCRAP, finishDrill } from "../finish";
 import { DRILL_LINES, drillLine } from "../leaderLines";
+import { LESSONS, PLAIN_DECK } from "../lessons";
 import {
+  type DrillProgress,
   NO_DRILLS,
+  STAGES,
+  afterFight,
   isGraduated,
   isTrainingOver,
   nextDrill,
-  withDrillWon,
+  withSalvage,
 } from "../progress";
-import { passiveBot, playDrill, sensibleBot } from "../testing/harness";
+import { playDrills } from "../testing/harness";
 
-const SCRIPTED = DRILLS.map((d, i) => i).filter((i) => DRILLS[i].script);
+const LESSON_INDEXES = LESSONS.map((_, i) => i);
 
-describe("the Proving Grounds", () => {
-  it("has six drills, Graduation last", () => {
-    expect(DRILL_COUNT).toBe(6);
-    expect(DRILLS[5].id).toBe("graduation");
-    expect(drillTitle(1)).toBe("Drill 2: Open Door");
+/** Every way through the wreckages before lesson `index`. */
+function histories(faction: FactionId, index: number): CardId[][][] {
+  if (index === 0) return [[]];
+  return histories(faction, index - 1).flatMap((before) => {
+    const cards = wreckage(faction, before, index - 1);
+    const picks = cards.flatMap((a) => [
+      [a],
+      ...cards.filter((b) => b !== a).map((b) => [b, a]),
+    ]);
+    // All three, if you lost twice.
+    return [...picks, [...cards]].map((pick) => [...before, pick]);
+  });
+}
+
+describe("the lessons", () => {
+  it("are four, then Graduation", () => {
+    expect(LESSON_COUNT).toBe(4);
+    expect(DRILL_COUNT).toBe(5);
+    expect(DRILL_IDS[DRILL_COUNT - 1]).toBe("graduation");
+    expect(drillTitle(1)).toBe("Lesson 2: The Wall");
+    expect(fightTitle(1, "problem")).toBe("Lesson 2: The Wall");
+    expect(fightTitle(1, "twist")).toBe("The Wall: last fight");
+    expect(drillTitle(4)).toBe("Graduation");
+    expect(fightTitle(4)).toBe("Graduation");
   });
 
-  it.each(SCRIPTED)("drill %i is a short scripted fight", (index) => {
-    for (const faction of FACTION_IDS) {
-      const { battle, decks } = drillMatch(3, index, faction);
-      expect(battle.sides.enemy.walkerMax).toBe(DRILL_RULES.enemyWalker);
-      expect(battle.sides.enemy.faction).toBeNull();
-      expect(battle.sides.player.faction).toBe(faction);
-      // Dealt in the scripted order, whatever the seed.
-      const dealt = [
-        ...battle.sides.enemy.hand.map((c) => c.unit),
-        ...battle.sides.enemy.deck.map((c) => c.unit),
-      ];
-      expect(dealt).toEqual(decks.enemy);
-      expect(
-        drillMatch(99, index, faction).battle.sides.player.hand.map(
-          (c) => c.unit
-        )
-      ).toEqual(battle.sides.player.hand.map((c) => c.unit));
+  it.each(FACTION_IDS)("%s may play every card it is given or offered", (f) => {
+    const answers = LESSONS.map((l) => l.salvage[f].answer);
+    expect(new Set(answers).size).toBe(LESSON_COUNT);
+    for (const id of PLAIN_DECK[f]) {
+      expect(isInPool(id, f)).toBe(true);
+      // You start without any of the answers.
+      expect(answers).not.toContain(id);
+    }
+    for (const { salvage } of LESSONS) {
+      const { answer, others } = salvage[f];
+      for (const id of [answer, ...others]) expect(isInPool(id, f)).toBe(true);
+      // A later lesson's answer is never a spare in this one.
+      for (const id of others) expect(answers).not.toContain(id);
     }
   });
 
-  it.each(SCRIPTED)(
-    "a sensible player wins drill %i, every faction",
-    (index) => {
-      for (const faction of FACTION_IDS) {
-        expect(playDrill(index, faction, sensibleBot).winner).toBe("player");
+  it.each(FACTION_IDS)(
+    "%s finds three different cards in every wreckage, whatever it took before",
+    (f) => {
+      for (const index of LESSON_INDEXES) {
+        for (const salvage of histories(f, index)) {
+          const cards = wreckage(f, salvage, index);
+          expect(new Set(cards).size).toBe(3);
+          expect(cards).toContain(LESSONS[index].salvage[f].answer);
+          for (const id of cards) expect(salvage.flat()).not.toContain(id);
+          // The same three after another lost rematch.
+          expect(wreckage(f, [...salvage, [cards[0]]], index)).toEqual(cards);
+        }
       }
     }
   );
 
-  it.each(SCRIPTED)("doing nothing loses drill %i", (index) => {
-    for (const faction of FACTION_IDS) {
-      expect(playDrill(index, faction, passiveBot).winner).toBe("enemy");
+  it("the answer isn't always in the same place", () => {
+    const places = FACTION_IDS.flatMap((f) =>
+      LESSON_INDEXES.map((i) =>
+        wreckage(f, [], i).indexOf(LESSONS[i].salvage[f].answer)
+      )
+    );
+    expect(new Set(places)).toEqual(new Set([0, 1, 2]));
+  });
+
+  it("your deck grows by what you pull out, and no pick is lost", () => {
+    const plain = PLAIN_DECK.brass.length;
+    const deck = trainingDeck("brass", [["flare", "mortar"], ["barrage"]], 1);
+    expect(deck).toHaveLength(plain + 5);
+    const count = (id: CardId) => deck.filter((c) => c === id).length;
+    expect([count("flare"), count("mortar"), count("barrage")]).toEqual([
+      1, 2, 2,
+    ]);
+  });
+
+  it("a rematch has the bolted card in the first hand, its twin in the next", () => {
+    for (const f of FACTION_IDS) {
+      for (let seed = 1; seed <= 20; seed += 1) {
+        const { answer } = LESSONS[1].salvage[f];
+        const { battle } = drillMatch(seed, 1, f, {
+          stage: "rematch",
+          salvage: [["flare"], [answer]],
+        });
+        const { hand, deck } = battle.sides.player;
+        expect(hand.map((c) => c.unit)).toContain(answer);
+        expect(
+          [...hand, ...deck.slice(0, 4)].filter((c) => c.unit === answer)
+        ).toHaveLength(2);
+      }
     }
   });
 
-  it("Graduation is your starter against your nemesis's lieutenant", () => {
-    const match = drillMatch(5, 5, "brass");
-    expect(match.mode).toBe("drill");
-    expect(match.drill).toBe(5);
+  it("Graduation is your whole starter against your nemesis's lieutenant", () => {
+    const match = drillMatch(5, LESSON_COUNT, "brass");
+    expect(match).toMatchObject({ mode: "drill", drill: LESSON_COUNT });
     // Overwatch counters Brass: Colonel Harrow.
     expect(match.commander).toBe("harrow");
-    expect(match.decks.player).toEqual([...STARTER_BY_FACTION.brass.cards]);
-    // Cut to a Recruit's par, C1.
-    expect(deckProblems(match.decks.enemy, "overwatch", 1)).toEqual([]);
-    expect(match.battle.sides.enemy.walkerMax).toBe(
-      DRILL_RULES.graduationWalker
+    expect([...match.decks.player].sort()).toEqual(
+      [...STARTER_BY_FACTION.brass.cards].sort()
+    );
+    expect(match.decks.enemy.every((id) => isInPool(id, "overwatch"))).toBe(
+      true
     );
   });
 
-  it("a sensible player graduates within a few tries", () => {
-    for (const faction of FACTION_IDS) {
-      let wins = 0;
-      for (let seed = 1; seed <= 20; seed += 1) {
-        if (playDrill(5, faction, sensibleBot, seed).winner === "player") {
-          wins += 1;
+  it("doing nothing never wins", () => {
+    for (const f of FACTION_IDS) {
+      for (const index of LESSON_INDEXES) {
+        const salvage = LESSONS.map((l) => [l.salvage[f].answer]);
+        for (const stage of STAGES) {
+          const fight = { stage, salvage };
+          expect(playDrills(index, f, "passive", fight, 3).wins).toBe(0);
         }
       }
-      // At least half: three tries win about nine times in ten.
-      expect(wins).toBeGreaterThanOrEqual(10);
+      expect(playDrills(LESSON_COUNT, f, "passive", {}, 3).wins).toBe(0);
     }
   });
 
   it("taunts and leader lines are short, and never say what to do", () => {
-    for (const drill of DRILLS.filter((d) => d.taunt)) {
-      expect(drill.taunt.length).toBeLessThanOrEqual(60);
+    const telling =
+      /\b(attack|flare|scan|lane \d|guard|bombard|should|try|use|play)\b/i;
+    for (const { taunts } of LESSONS) {
+      expect(new Set(Object.values(taunts)).size).toBe(STAGES.length);
+      for (const taunt of Object.values(taunts)) {
+        expect(taunt.length).toBeLessThanOrEqual(60);
+        expect(taunt).not.toMatch(telling);
+      }
     }
     for (const faction of FACTION_IDS) {
       const lines = DRILL_LINES[faction];
@@ -107,18 +177,50 @@ describe("the Proving Grounds", () => {
   });
 });
 
-describe("drill progress", () => {
-  it("opens the drills in order and ends at Graduation", () => {
-    let p = NO_DRILLS;
-    expect(nextDrill(p)).toBe(0);
-    p = withDrillWon(p, 0);
-    expect(nextDrill(p)).toBe(1);
-    // Replaying an old drill changes nothing.
-    expect(withDrillWon(p, 0)).toEqual(p);
-    for (let i = 1; i < DRILL_COUNT; i += 1) p = withDrillWon(p, i);
+describe("going through a lesson", () => {
+  const lose = (p: DrillProgress) => afterFight(p, p.cleared, p.stage, false);
+  const win = (p: DrillProgress) => afterFight(p, p.cleared, p.stage, true);
+
+  it("lose, salvage, rematch, twist, next lesson", () => {
+    let p = lose(NO_DRILLS);
+    expect(p).toMatchObject({ cleared: 0, stage: "rematch", isPicking: true });
+    // Nothing happens until you have picked.
+    expect(win(p)).toBe(p);
+    p = withSalvage(p, "flare");
+    expect(p).toMatchObject({ isPicking: false, salvage: [["flare"]] });
+    expect(withSalvage(p, "mortar")).toBe(p);
+    p = lose(p);
+    expect(p).toMatchObject({ stage: "rematch", isPicking: true, losses: 1 });
+    p = withSalvage(p, "mortar");
+    expect(p.salvage).toEqual([["flare", "mortar"]]);
+    p = win(p);
+    expect(p).toMatchObject({ stage: "twist", isPicking: false, losses: 0 });
+    p = lose(p);
+    expect(p).toMatchObject({ stage: "twist", isPicking: false, losses: 1 });
+    p = win(p);
+    expect(p).toMatchObject({ cleared: 1, stage: "problem", losses: 0 });
+    expect(p.salvage).toEqual([["flare", "mortar"]]);
+  });
+
+  it("winning the first fight goes on to the twist, with a card", () => {
+    const p = win(NO_DRILLS);
+    expect(p).toMatchObject({ stage: "twist", isPicking: true });
+  });
+
+  it("ends at Graduation, as often as it takes", () => {
+    let p: DrillProgress = { ...NO_DRILLS, cleared: LESSON_COUNT };
+    p = lose(lose(p));
+    expect(p).toMatchObject({ cleared: LESSON_COUNT, losses: 2 });
+    p = win(p);
     expect(isGraduated(p)).toBe(true);
     expect(isTrainingOver(p)).toBe(true);
     expect(nextDrill(p)).toBe(DRILL_COUNT - 1);
+  });
+
+  it("another fight than the next one changes nothing", () => {
+    const p = { ...NO_DRILLS, cleared: 2 };
+    expect(afterFight(p, 0, "problem", true)).toBe(p);
+    expect(afterFight(p, 2, "twist", true)).toBe(p);
   });
 
   it("skipping ends training without graduating", () => {
@@ -126,17 +228,65 @@ describe("drill progress", () => {
     expect(isTrainingOver(p)).toBe(true);
     expect(isGraduated(p)).toBe(false);
   });
+
+  it("from the second loss in a row, the odds shift your way", () => {
+    const fight = { yourHull: 10, theirHull: 9 };
+    const whole = { yours: 10, theirs: 9 };
+    expect(easedHulls(fight, 0)).toEqual(whole);
+    expect(easedHulls(fight, 1)).toEqual(whole);
+    expect(easedHulls(fight, 2)).toEqual({ yours: 13, theirs: 7 });
+    expect(easedHulls(fight, 50)).toEqual({
+      yours: 10 + EASING.maxPlate,
+      theirs: EASING.minHull,
+    });
+    const p: DrillProgress = { ...NO_DRILLS, stage: "twist", losses: 2 };
+    const { player, enemy } = nextDrillMatch(1, p, "quiet").battle.sides;
+    expect(wornFight(p, "quiet")).toEqual({
+      yours: player.walker,
+      theirs: enemy.walker,
+      cards: null,
+    });
+    expect(wornFight({ ...p, losses: 1 }, "quiet")).toBeNull();
+  });
 });
 
-describe("finishing a drill", () => {
-  const trainee = (cleared: number, index: number) => ({
-    ...withFirstFaction(emptySave(), "brass", () => 0.1),
-    drills: { cleared, skipped: false },
-    match: drillMatch(1, index, "brass"),
+describe("a fight that keeps beating you", () => {
+  const board = [{ slot: 0 as const, unit: "militia" as const }];
+  const deck = ["brawler", "militia", "militia", "militia"] as const;
+
+  it("runs out of mechs after the second loss, the commonest first", () => {
+    const fight = { deck: [...deck, "scout" as const], board };
+    expect(easedForce(fight, 2)).toEqual(fight);
+    expect(easedForce(fight, 3)).toEqual({ deck: ["militia", "scout"], board });
+    expect(easedForce(fight, 4)).toEqual({
+      deck: ["militia", "scout"],
+      board: [],
+    });
   });
 
-  it("a win opens the next drill and counts nowhere else", () => {
-    const save = trainee(0, 0);
+  it("is said on the path, and is what you then fight", () => {
+    const p: DrillProgress = { ...NO_DRILLS, stage: "twist", losses: 30 };
+    expect(wornFight(p, "brass")?.cards).toBe(EASING.minCards);
+    const match = nextDrillMatch(1, p, "brass");
+    expect(match.decks.enemy).toHaveLength(EASING.minCards);
+    // And it survives a reload.
+    const saved = parseMatch(JSON.parse(JSON.stringify(match)));
+    expect(saved?.battle).toEqual(match.battle);
+  });
+});
+
+describe("finishing a fight", () => {
+  const trainee = (drills: Partial<DrillProgress>) => {
+    const progress = { ...NO_DRILLS, ...drills };
+    return {
+      ...withFirstFaction(emptySave(), "brass", () => 0.1),
+      drills: progress,
+      match: nextDrillMatch(1, progress, "brass"),
+    };
+  };
+
+  it("moves you along and counts nowhere else", () => {
+    const save = trainee({ stage: "twist", salvage: [["mortar"]] });
     const { save: after, isGraduation, scrap } = finishDrill(save, true);
     expect(after.drills.cleared).toBe(1);
     expect(after.match).toBeNull();
@@ -146,19 +296,13 @@ describe("finishing a drill", () => {
     expect([isGraduation, scrap]).toEqual([false, 0]);
   });
 
-  it("a loss changes nothing but the battle", () => {
-    const after = finishDrill(trainee(2, 2), false).save;
-    expect(after.drills.cleared).toBe(2);
-    expect(after.match).toBeNull();
-  });
-
   it("the first Graduation pays your first Scrap, once", () => {
-    const first = finishDrill(trainee(5, 5), true);
+    const first = finishDrill(trainee({ cleared: LESSON_COUNT }), true);
     expect(first.isGraduation).toBe(true);
     expect(first.save.trees.brass.scrap).toBe(GRADUATION_SCRAP);
     expect(first.save.drills.cleared).toBe(DRILL_COUNT);
     const again = finishDrill(
-      { ...first.save, match: drillMatch(2, 5, "brass") },
+      { ...first.save, match: drillMatch(2, LESSON_COUNT, "brass") },
       true
     );
     expect(again.scrap).toBe(0);

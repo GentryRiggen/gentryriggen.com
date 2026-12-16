@@ -1,10 +1,10 @@
 /**
- * The path between battles (0.25.0): after a drill or a ranked battle you
+ * The path between battles (0.25.0): after a training fight or a ranked battle you
  * see a strip of nodes showing where you are, who's next and what opens up
  * ahead. Pure and derived from the save; the screen only draws it.
  *
- * - Training: the six drills (the last is Graduation), the marker on the
- *   one you play next.
+ * - Training: each lesson's fights (its first numbered, the rematch and the
+ *   last one small) and Graduation, the marker on the one you play next.
  * - Ranked: your active faction's ladder, one node per rank (reached with
  *   no stars) and one per star slot, Graduation behind it if you
  *   graduated. Landmarks are signposts just before the rank that opens
@@ -19,8 +19,19 @@
 import { activeFaction } from "../active";
 import type { FactionId } from "../battle/types";
 import type { CommanderId } from "../commander/commanders";
-import { DRILLS, DRILL_COUNT, drillCommander } from "../drills/drills";
-import { isGraduated, isTrainingOver, nextDrill } from "../drills/progress";
+import {
+  DRILL_COUNT,
+  LESSON_COUNT,
+  STAGE_NAMES,
+  drillCommander,
+  drillName,
+} from "../drills/drills";
+import {
+  STAGES,
+  isGraduated,
+  isTrainingOver,
+  nextDrill,
+} from "../drills/progress";
 import { nextFoe } from "../ranked/career";
 import { RANK, TOP_RANK, rankName, starsFor } from "../ranked/ranks";
 import type { SaveData } from "../save";
@@ -32,14 +43,16 @@ export type PathNodeKind =
 export type PathNodeState = "done" | "current" | "ahead";
 
 export interface PathNode {
-  /** Stable across saves ("drill-2", "rank-1", "rank-1-star-2"...). */
+  /** Stable across saves ("drill-2", "drill-2-twist", "rank-1", "rank-1-star-2"...). */
   id: string;
   kind: PathNodeKind;
-  /** "Open Door", "Private", "Private, star 2", "Upgrades". */
+  /** "The Wall", "Private", "Private, star 2", "Upgrades". */
   label: string;
   state: PathNodeState;
   /** A landmark's unlock. */
   unlock?: UnlockId;
+  /** A lesson's number, on its first fight. */
+  number?: number;
   /** A rank or star node's rank. */
   rank?: number;
   /** Who you fight to get here: on the node after the marker only. */
@@ -102,14 +115,31 @@ function settle(
 }
 
 function trainingPath(save: SaveData, faction: FactionId): Path {
-  const at = nextDrill(save.drills);
-  const drafts: Draft[] = DRILLS.map((drill, i) => ({
-    id: `drill-${i}`,
-    kind: i === DRILL_COUNT - 1 ? "graduation" : "drill",
-    label: drill.name,
-  }));
+  const lesson = nextDrill(save.drills);
+  const drafts: Draft[] = [];
+  let at = 0;
+  for (let i = 0; i < LESSON_COUNT; i += 1) {
+    for (const stage of STAGES) {
+      if (i === lesson && stage === save.drills.stage) at = drafts.length;
+      const isFirst = stage === "problem";
+      drafts.push({
+        id: isFirst ? `drill-${i}` : `drill-${i}-${stage}`,
+        kind: isFirst ? "drill" : "star",
+        label: isFirst
+          ? drillName(i)
+          : `${drillName(i)}, ${STAGE_NAMES[stage].toLowerCase()}`,
+        ...(isFirst ? { number: i + 1 } : {}),
+      });
+    }
+  }
+  if (lesson >= LESSON_COUNT) at = drafts.length;
+  drafts.push({
+    id: GRADUATION_ID,
+    kind: "graduation",
+    label: drillName(LESSON_COUNT),
+  });
   return {
-    nodes: settle(drafts, at, drillCommander(at, faction)),
+    nodes: settle(drafts, at, drillCommander(lesson, faction)),
     at,
     stretch: "training",
     faction,
@@ -127,7 +157,7 @@ function ladderLine(
     drafts.push({
       id: GRADUATION_ID,
       kind: "graduation",
-      label: DRILLS[DRILL_COUNT - 1].name,
+      label: drillName(LESSON_COUNT),
     });
   }
   let at = 0;

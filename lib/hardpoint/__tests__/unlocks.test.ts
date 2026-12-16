@@ -1,3 +1,4 @@
+import { NO_DRILLS } from "../drills/progress";
 import { FACTION_IDS } from "../battle/factions";
 import type { FactionId } from "../battle/types";
 import { RANK, type RankedState, rankedAt } from "../ranked/ranks";
@@ -41,7 +42,7 @@ function brass(ladder: Partial<RankedState> = {}): SaveData {
   const save = withFirstFaction(emptySave(), "brass", () => 0.1);
   return {
     ...save,
-    drills: { cleared: 6, skipped: false },
+    drills: { ...NO_DRILLS, cleared: 5, skipped: false },
     career: {
       ...save.career,
       ladders: {
@@ -65,14 +66,20 @@ describe("the unlock ladder (0.24.0)", () => {
   it("training still to do unlocks nothing, even with a faction", () => {
     const save = withFirstFaction(emptySave(), "brass", () => 0.1);
     expect(
-      earnedUnlocks({ ...save, drills: { cleared: 5, skipped: false } })
+      earnedUnlocks({
+        ...save,
+        drills: { ...NO_DRILLS, cleared: 4, skipped: false },
+      })
     ).toEqual([]);
   });
 
   it("graduating or skipping training gives rank only", () => {
     expect(earnedUnlocks(brass())).toEqual(["rank"]);
     expect(
-      earnedUnlocks({ ...brass(), drills: { cleared: 0, skipped: true } })
+      earnedUnlocks({
+        ...brass(),
+        drills: { ...NO_DRILLS, cleared: 0, skipped: true },
+      })
     ).toEqual(["rank"]);
   });
 
@@ -108,7 +115,10 @@ describe("the unlock ladder (0.24.0)", () => {
 
   it("nothing but rank opens before training is over", () => {
     const save = brass(rankedAt(RANK.sergeant));
-    const training = { ...save, drills: { cleared: 2, skipped: false } };
+    const training = {
+      ...save,
+      drills: { ...NO_DRILLS, cleared: 2, skipped: false },
+    };
     expect(earnedUnlocks(training)).toEqual([]);
   });
 
@@ -195,11 +205,11 @@ describe("the fresh-start offer (EARLY_GAME_REV)", () => {
     expect(shouldOfferFreshStart(save)).toBe(true);
   });
 
-  it("counts a drill won as having played", () => {
+  it("counts a lesson done as having played", () => {
     const save = {
       ...withFirstFaction(emptySave(), "brass", () => 0.1),
       startedRev: 0,
-      drills: { cleared: 1, skipped: false },
+      drills: { ...NO_DRILLS, cleared: 1, skipped: false },
     };
     expect(shouldOfferFreshStart(save)).toBe(true);
   });
@@ -266,12 +276,15 @@ describe("save schema 14 (0.24.0)", () => {
   it("migrates a schema 13 trainee with nothing earned", () => {
     const save = {
       ...withFirstFaction(emptySave(), "quiet", () => 0.1),
-      drills: { cleared: 2, skipped: false },
+      drills: { ...NO_DRILLS, cleared: 2, skipped: false },
     };
     const parsed = parseSaveSalvaging(schema13(save));
     expect(parsed?.save.unlocksSeen).toEqual([]);
     expect(parsed?.save.startedRev).toBe(0);
-    expect(shouldOfferFreshStart(parsed!.save)).toBe(true);
+    // In the middle of the old drills: the lessons start from the first
+    // anyway (schema 20), so there is nothing to start afresh.
+    expect(parsed!.save.drills.cleared).toBe(0);
+    expect(shouldOfferFreshStart(parsed!.save)).toBe(false);
   });
 
   it("round-trips schema 14", () => {

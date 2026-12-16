@@ -6,6 +6,7 @@
 
 import { FACTION_IDS } from "../battle/factions";
 import type { FactionId } from "../battle/types";
+import { SKIPPED_DRILLS } from "../drills/progress";
 import { type SaveData, emptySave } from "../save";
 import { UNLOCK_ORDER } from "../unlocks";
 
@@ -30,7 +31,7 @@ export function veteranSave(): SaveData {
       bag: [...TEST_BAG],
     },
     // Past the Proving Grounds (0.16.0).
-    drills: { cleared: 0, skipped: true },
+    drills: SKIPPED_DRILLS,
     // Every unlock card already shown (0.24.0): no card over the title.
     unlocksSeen: [...UNLOCK_ORDER],
   };

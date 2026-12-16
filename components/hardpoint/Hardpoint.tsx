@@ -44,16 +44,26 @@ import {
 import { isDeckValid } from "@/lib/hardpoint/deck/rules";
 import {
   DRILL_COUNT,
+  LESSON_COUNT,
+  drillCommander,
   drillMatch,
   drillTaunt,
   drillTitle,
+  fightTitle,
+  type WornFight,
+  wornFight,
+  wreckage,
 } from "@/lib/hardpoint/drills/drills";
 import { finishDrill as finishDrillMatch } from "@/lib/hardpoint/drills/finish";
 import {
   type DrillProgress,
+  type LessonStage,
   isTrainingOver,
   nextDrill,
+  salvagedIn,
+  withSalvage,
 } from "@/lib/hardpoint/drills/progress";
+import { retryTurn, turnToRetry, withBattle } from "@/lib/hardpoint/retry";
 import {
   type Match,
   type MatchFoe,
@@ -138,6 +148,7 @@ import DeckEditor from "./deck/DeckEditor";
 import DeckSlots from "./deck/DeckSlots";
 import Graduation from "./drills/Graduation";
 import ProvingGrounds from "./drills/ProvingGrounds";
+import Salvage from "./drills/Salvage";
 import StarterDeck from "./deck/StarterDeck";
 import DuelScreen from "./duel/DuelScreen";
 import {
@@ -216,14 +227,23 @@ type Screen =
   | "path"
   | "tree"
   | "drills"
+  | "salvage"
   | "graduated"
   | "puzzles"
   | "puzzle"
   | "hangar"
   | "battle";
 
+/** The training fight a path follows. */
+interface PlayedDrill {
+  index: number;
+  stage: LessonStage;
+  /** Both Walkers' hulls next time, if losing has changed them. */
+  worn: WornFight | null;
+}
+
 /**
- * The path shown after a drill or a ranked battle (0.25.0): where you stood
+ * The path shown after a training fight or a ranked battle (0.25.0): where you stood
  * before it and stand now, and what it did.
  */
 interface PathView {
@@ -232,8 +252,8 @@ interface PathView {
   before: Path;
   after: Path;
   isWin: boolean;
-  /** The drill played, or null for ranked. */
-  drill: number | null;
+  /** The training fight played, or null for ranked. */
+  drill: PlayedDrill | null;
   /** What the ranked battle did to your ladder. */
   outcome: CareerOutcome | null;
   /** What it paid. */
@@ -280,6 +300,20 @@ function endedMatch(match: Match, winner: Side): Match {
   battle.sides[loser].walker = 0;
   battle.winner = winner;
   return { ...match, battle };
+}
+
+/** A new battle, its first turn noted (it can be gone back to). */
+function withTurns(match: Match): Match {
+  return withBattle(match, match.battle);
+}
+
+interface DrillOptions {
+  /** The fight you are on, unless given (test hooks). */
+  index?: number;
+  stage?: LessonStage;
+  isCard?: boolean;
+  isReplacing?: boolean;
+  seed?: number;
 }
 
 interface StartOptions {
@@ -766,7 +800,9 @@ export default function Hardpoint() {
       commit({
         ...current,
         selectedDeck: at,
-        match: startMatch(seed, commander, at, deck, faction, mode, foe),
+        match: withTurns(
+          startMatch(seed, commander, at, deck, faction, mode, foe)
+        ),
       });
       setLastOpponent(commander);
       setBattleKey((k) => k + 1);
@@ -828,17 +864,19 @@ export default function Hardpoint() {
   }, [startBattle]);
 
   /**
-   * Starts drill `index` of the Proving Grounds as your first faction,
-   * its title card first (`isCard`). Refused while another battle is in
-   * progress, like any battle, unless `isReplacing` (Again, test hooks).
+   * Starts the next fight of training as your first faction, its title card
+   * first (`isCard`), or any other (`index`, `stage`: test hooks). Refused
+   * while another battle is in progress, like any battle, unless
+   * `isReplacing`.
    */
   const startDrill = useCallback(
-    (
-      index: number,
+    ({
+      index,
+      stage,
       isCard = true,
       isReplacing = false,
-      seed = randomSeed()
-    ) => {
+      seed = randomSeed(),
+    }: DrillOptions = {}) => {
       const current = currentHardpointSave();
       if (current.match && !isReplacing) {
         setScreen("battle");
@@ -846,8 +884,19 @@ export default function Hardpoint() {
       }
       const faction = current.career.first;
       if (!faction) return false;
-      const at = Math.max(0, Math.min(DRILL_COUNT - 1, Math.floor(index)));
-      commit({ ...current, match: drillMatch(seed, at, faction) });
+      const { drills } = current;
+      const at = Math.max(
+        0,
+        Math.min(DRILL_COUNT - 1, Math.floor(index ?? nextDrill(drills)))
+      );
+      const isNext = at === drills.cleared;
+      const fight = stage ?? (isNext ? drills.stage : "problem");
+      const next = drillMatch(seed, at, faction, {
+        stage: fight,
+        salvage: drills.salvage,
+        losses: isNext && fight === drills.stage ? drills.losses : 0,
+      });
+      commit({ ...current, match: withTurns(next) });
       setBattleKey((k) => k + 1);
       setIsEntranceOn(isCard);
       setScreen("battle");
@@ -856,15 +905,25 @@ export default function Hardpoint() {
     [commit]
   );
 
-  /** The next drill of the Proving Grounds, its title card first. */
-  const startNextDrill = useCallback(
-    () => startDrill(nextDrill(currentHardpointSave().drills)),
-    [startDrill]
+  /** Training goes on: the wreckage, if it lies open, or the next fight. */
+  const continueTraining = useCallback(() => {
+    if (currentHardpointSave().drills.isPicking) setScreen("salvage");
+    else startDrill();
+  }, [startDrill]);
+
+  /** A card bolted on: straight into the fight it is for. */
+  const handleSalvage = useCallback(
+    (card: CardId) => {
+      const current = currentHardpointSave();
+      commit({ ...current, drills: withSalvage(current.drills, card) });
+      startDrill();
+    },
+    [commit, startDrill]
   );
 
   /**
    * The title's Play (0.24.0): a new player finds their Walker (0.29.0),
-   * chooses a faction (0.44.0) and goes into the next drill. Once training is
+   * chooses a faction (0.44.0) and goes into the next lesson. Once training is
    * over it goes straight to the next ranked matchup with your ready deck
    * (0.32.0): two taps and you're fighting. The rank screen, where a deck
    * is chosen, is a tap on your rank.
@@ -881,7 +940,7 @@ export default function Hardpoint() {
     }
     const current = currentHardpointSave();
     if (!isTrainingOver(current.drills)) {
-      startNextDrill();
+      continueTraining();
       return;
     }
     const ready = readyDeck(current, "ranked");
@@ -895,28 +954,28 @@ export default function Hardpoint() {
     } else {
       openRanked();
     }
-  }, [openRanked, startBattle, startNextDrill]);
+  }, [openRanked, startBattle, continueTraining]);
 
   /** Climbed in: who you fight for comes next (0.44.0). */
   const handleFieldDone = useCallback(() => {
     setIsFieldOn(false);
-    if (currentHardpointSave().career.first) startNextDrill();
+    if (currentHardpointSave().career.first) continueTraining();
     else setIsPickOn(true);
-  }, [startNextDrill]);
+  }, [continueTraining]);
 
-  /** Your first decision is made: straight into the first drill. */
+  /** Your first decision is made: straight into the first lesson. */
   const handleFirstFaction = useCallback(
     (faction: FactionId) => {
       setIsPickOn(false);
       handlePickFaction(faction);
-      startNextDrill();
+      continueTraining();
     },
-    [handlePickFaction, startNextDrill]
+    [handlePickFaction, continueTraining]
   );
 
   /**
-   * Sets up the path for a battle that took `before` to `after` (a drill,
-   * or a ranked battle on `outcome`'s ladder).
+   * Sets up the path for a battle that took `before` to `after` (a
+   * training fight, or a ranked battle on `outcome`'s ladder).
    */
   const showPath = useCallback(
     (
@@ -924,7 +983,7 @@ export default function Hardpoint() {
       after: SaveData,
       isWin: boolean,
       result: {
-        drill?: number;
+        drill?: PlayedDrill;
         outcome?: CareerOutcome;
         scrap?: ScrapGain | null;
       }
@@ -949,7 +1008,7 @@ export default function Hardpoint() {
 
   const handlePathSettled = useCallback(() => setIsPathSettled(true), []);
 
-  /** Your drills as they stand now, changed by `change`. */
+  /** Your training as it stands now, changed by `change`. */
   const setDrills = useCallback(
     (change: (drills: DrillProgress) => DrillProgress) => {
       const current = currentHardpointSave();
@@ -959,24 +1018,42 @@ export default function Hardpoint() {
   );
 
   /**
-   * A drill is over: a win opens the next one (Graduation won shows the
+   * A training fight is over: it moves you along (Graduation won shows the
    * scene); nothing else is counted anywhere. Where to go next.
    */
   const finishDrill = useCallback(
     (isWin: boolean): Screen => {
       const current = currentHardpointSave();
       const index = current.match?.drill ?? 0;
+      const stage = current.match?.stage ?? "problem";
       const finished = finishDrillMatch(current, isWin);
       commit(finished.save);
       setGraduationScrap(finished.scrap);
       setIsEntranceOn(false);
-      showPath(current, finished.save, isWin, { drill: index });
+      // The wreckage first; the path comes after the fight it is for.
+      if (finished.save.drills.isPicking) return "salvage";
+      const { first } = current.career;
+      showPath(current, finished.save, isWin, {
+        drill: {
+          index,
+          stage,
+          worn: !isWin && first ? wornFight(finished.save.drills, first) : null,
+        },
+      });
       // The path (0.25.0): Next battle starts the next one. Graduation won
       // has its scene first.
       return isWin && index === DRILL_COUNT - 1 ? "graduated" : "path";
     },
     [commit, showPath]
   );
+
+  /** A lost fight of training, again at once: the loss still counts. */
+  const handleDrillAgain = useCallback(() => {
+    const current = currentHardpointSave().match;
+    if (current?.mode !== "drill" || current.battle.winner !== "enemy") return;
+    finishDrill(false);
+    startDrill({ isCard: false });
+  }, [finishDrill, startDrill]);
 
   /** Leaves the matchup without fighting: nothing is counted. */
   const handleEntranceBack = useCallback(() => {
@@ -1091,7 +1168,12 @@ export default function Hardpoint() {
     (battle: BattleState) => {
       const current = currentHardpointSave();
       if (!current.match) return;
-      commit({ ...current, match: { ...current.match, battle } }, true);
+      // Quiet: the board shows its own moves. Its end is news out here too
+      // (is there a turn to try again?).
+      commit(
+        { ...current, match: withBattle(current.match, battle) },
+        battle.winner === null
+      );
     },
     [commit]
   );
@@ -1149,8 +1231,8 @@ export default function Hardpoint() {
   /**
    * Giving up (in the battle, or Forfeit on the title after a reload)
    * counts as a loss, paying no Scrap (0.23.2); a battle already won or
-   * lost counts as it ended. Ranked shows what it did to your rank, a drill
-   * goes back to training with nothing counted, Practice to the title.
+   * lost counts as it ended. Ranked shows what it did to your rank, a
+   * training fight goes back to training, Practice to the title.
    */
   const handleForfeit = useCallback(() => {
     setIsConfirmingForfeit(false);
@@ -1169,6 +1251,20 @@ export default function Hardpoint() {
     const result = endMatch(isWin, winner === null);
     setScreen(result ? "path" : "title");
   }, [endMatch, finishDrill, finishIfDuel, openDuels]);
+
+  /**
+   * Try that turn again (0.49.0): a lost training or practice battle goes
+   * back to the start of the turn that cost you the most. The loss was
+   * never counted: that happens when you leave the board.
+   */
+  const handleRetryTurn = useCallback(() => {
+    const current = currentHardpointSave();
+    const again = current.match && retryTurn(current.match);
+    if (!again) return;
+    commit({ ...current, match: again });
+    setIsEntranceOn(false);
+    setBattleKey((k) => k + 1);
+  }, [commit]);
 
   /** Test hooks: swaps the battle in progress and remounts the board. */
   const replaceMatch = useCallback(
@@ -1219,8 +1315,12 @@ export default function Hardpoint() {
           const current = currentHardpointSave().match;
           if (!current) return;
           let battle = current.battle;
-          for (const action of actions) battle = apply(battle, action).state;
-          replaceMatch({ ...current, battle });
+          let played = current;
+          for (const action of actions) {
+            battle = apply(battle, action).state;
+            played = withBattle(played, battle);
+          }
+          replaceMatch(played);
         },
         /** Shows this battle on the board as it is (a staged scene). */
         setBattle: (battle: BattleState) => {
@@ -1248,15 +1348,23 @@ export default function Hardpoint() {
         winBattle: () => endBattle(true),
         loseBattle: () => endBattle(false),
         /**
-         * Starts Proving Grounds drill `index` (0 to 5) from a fixed seed,
-         * its title card first unless `isCard` is false. Replaces any
-         * battle in progress.
+         * Starts a fight of training from a fixed seed: lesson `index` (0
+         * to 3, 4 is Graduation), its title card first unless `isCard` is
+         * false. Replaces any battle in progress.
          */
-        startDrill: (index = 0, seed = 1, isCard = true) =>
-          startDrill(index, isCard, true, seed),
-        /** Skips training, as the drill screen's Skip training does. */
+        startDrill: (
+          index?: number,
+          seed = 1,
+          isCard = true,
+          stage?: LessonStage
+        ) => startDrill({ index, stage, isCard, isReplacing: true, seed }),
+        /** The wreckage, or the next fight: what Play does in training. */
+        continueTraining: () => continueTraining(),
+        /** Back to the start of the worst turn of a lost battle. */
+        retryTurn: () => handleRetryTurn(),
+        /** Skips training, as the training screen's Skip training does. */
         skipDrills: () => setDrills((d) => ({ ...d, skipped: true })),
-        /** Sets your training progress (drills won, skipped). */
+        /** Sets your training progress (lessons done, stage, salvage...). */
         setDrills: (patch: Partial<DrillProgress>) =>
           setDrills((d) => ({ ...d, ...patch })),
         openDrills: () => setScreen("drills"),
@@ -1449,6 +1557,8 @@ export default function Hardpoint() {
       setDrills,
       startDrill,
       startDuel,
+      continueTraining,
+      handleRetryTurn,
       openDecks,
       openDuels,
       openPuzzles,
@@ -1467,6 +1577,12 @@ export default function Hardpoint() {
       const pilot = duelFoe ? pilotOf(duelFoe) : null;
       const isDrill = match.mode === "drill";
       const drillIndex = match.drill ?? 0;
+      // Losing a lesson's first fight or rematch leads to its wreckage.
+      const isSalvageNext =
+        isDrill &&
+        match.drill === save.drills.cleared &&
+        drillIndex < LESSON_COUNT &&
+        match.stage !== "twist";
       const faction = match.battle.sides.player.faction ?? "brass";
       return (
         <>
@@ -1503,23 +1619,31 @@ export default function Hardpoint() {
             ownStage={walkerStage(save)}
             marks={isDrill ? 0 : save.seasons.marks[faction]}
             doneLabel={
-              isDrill
-                ? "Continue"
-                : match.mode === "ranked"
-                  ? "See your rank"
-                  : pilot
-                    ? "Back to duels"
-                    : "Back to battles"
+              isSalvageNext
+                ? "Search the wreckage"
+                : isDrill
+                  ? "Continue"
+                  : match.mode === "ranked"
+                    ? "See your rank"
+                    : pilot
+                      ? "Back to duels"
+                      : "Back to battles"
             }
             onDone={handleBattleDone}
             onAgain={
               isDrill
-                ? () => startDrill(drillIndex, false, true)
+                ? isSalvageNext
+                  ? undefined
+                  : handleDrillAgain
                 : match.mode === "practice"
                   ? handleRematch
                   : undefined
             }
             isRematch={match.mode === "practice"}
+            onRetryTurn={
+              !pilot && turnToRetry(match) ? handleRetryTurn : undefined
+            }
+            isExplained={isDrill}
             onState={handleBattleState}
             hasTells={!isDrill && !pilot}
             rival={isDrill || pilot ? undefined : save.rivals[match.commander]}
@@ -1545,7 +1669,7 @@ export default function Hardpoint() {
                 pilot
                   ? pilot.note
                   : isDrill
-                    ? drillTaunt(drillIndex, faction)
+                    ? drillTaunt(drillIndex, faction, match.stage)
                     : (storyLine(commander.id, {
                         stage: walkerStage(save),
                         trophy: save.trophy,
@@ -1565,7 +1689,9 @@ export default function Hardpoint() {
                       ) ??
                       introLine(commander, match.battle.seed))
               }
-              drillTitle={isDrill ? drillTitle(drillIndex) : undefined}
+              drillTitle={
+                isDrill ? fightTitle(drillIndex, match.stage) : undefined
+              }
               onBack={handleEntranceBack}
               onDone={() => setIsEntranceOn(false)}
             />
@@ -1737,11 +1863,31 @@ export default function Hardpoint() {
           <ProvingGrounds
             faction={save.career.first}
             progress={save.drills}
-            onStart={(index) => startDrill(index)}
+            onStart={continueTraining}
             onSkip={() => setIsConfirmingSkip(true)}
             onBack={() => setScreen("title")}
           />
         ) : null;
+      case "salvage": {
+        const { first } = save.career;
+        const { drills } = save;
+        if (!first || !drills.isPicking) return null;
+        const at = drills.cleared;
+        const bolted = salvagedIn(drills, at);
+        return (
+          <Salvage
+            key={`${at}-${drills.losses}`}
+            commander={drillCommander(at, first)}
+            title={drillTitle(at)}
+            faction={first}
+            cards={wreckage(first, drills.salvage, at)}
+            bolted={bolted[bolted.length - 1] ?? null}
+            isWin={drills.stage === "twist"}
+            onPick={handleSalvage}
+            onBack={() => setScreen("title")}
+          />
+        );
+      }
       case "hangar":
         return (
           <Hangar
@@ -1803,7 +1949,10 @@ export default function Hardpoint() {
                 />
               ) : (
                 <DrillHeadline
-                  index={pathView.drill ?? 0}
+                  index={pathView.drill?.index ?? 0}
+                  stage={pathView.drill?.stage ?? "problem"}
+                  faction={save.career.first ?? "brass"}
+                  worn={pathView.drill?.worn ?? null}
                   isWin={pathView.isWin}
                 />
               )
@@ -1943,6 +2092,14 @@ export default function Hardpoint() {
             setIsSettingsOpen(false);
             setIsHowToOpen(true);
           }}
+          onTraining={
+            save.career.first && !isTrainingOver(save.drills)
+              ? () => {
+                  setIsSettingsOpen(false);
+                  setScreen("drills");
+                }
+              : undefined
+          }
           onStartOver={
             isWritable ? () => setIsConfirmingStartOver(true) : undefined
           }
@@ -1993,7 +2150,7 @@ export default function Hardpoint() {
       {isConfirmingSkip && (
         <ConfirmDialog
           title="Skip training?"
-          body="The drills are for new commanders. You go straight to the ladder, as a Recruit."
+          body="You go straight to the ladder, as a Recruit, with your whole starter deck."
           confirmLabel="Skip training"
           cancelLabel="Keep training"
           onConfirm={handleSkipTraining}
@@ -2007,7 +2164,7 @@ export default function Hardpoint() {
             match?.mode === "ranked"
               ? "It counts as a ranked loss, for you and your deck, and pays no Scrap."
               : match?.mode === "drill"
-                ? "A drill counts nowhere. You can fight it again any time."
+                ? "Training never counts against you. You can fight it again any time."
                 : "It counts as a loss, for you and for your deck."
           }
           confirmLabel="Give up"

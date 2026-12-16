@@ -12,6 +12,7 @@ import { fillLine, STREAK } from "../commander/rivals";
 import { RECOGNISED, TROPHY_SEEN } from "../commander/storyLines";
 import { FACTION_IDS } from "../battle/factions";
 import { DRILL_COUNT, drillCommander, drillTaunt } from "../drills/drills";
+import { STAGES } from "../drills/progress";
 import { CAST } from "./cast";
 import { clipFile, lineKey } from "./clips";
 import { battleSpeech } from "./spoken";
@@ -39,12 +40,12 @@ function rivalOpeners(id: CommanderId): string[] {
     .filter((line) => !line.includes("{"));
 }
 
-/** What they say on a drill's title card. */
+/** What they say on the title cards of training. */
 function drillTaunts(id: CommanderId): string[] {
   return FACTION_IDS.flatMap((faction) =>
     Array.from({ length: DRILL_COUNT }, (_, i) => i)
       .filter((i) => drillCommander(i, faction) === id)
-      .map((i) => drillTaunt(i, faction))
+      .flatMap((i) => STAGES.map((stage) => drillTaunt(i, faction, stage)))
   );
 }
 
