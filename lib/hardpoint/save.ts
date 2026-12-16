@@ -13,6 +13,7 @@ import {
   UNIT_IDS,
   factionOf,
   isInPool,
+  ARSENAL,
 } from "./battle/cards";
 import { FACTION_IDS, isFactionId, majorityFaction } from "./battle/factions";
 import { mixSeed, mulberry32 } from "./battle/rng";
@@ -83,6 +84,7 @@ import {
   isArsenalId,
   isClearanceId,
   isColourId,
+  clearanceId,
 } from "./tree/catalog";
 import {
   type Equipped,
@@ -92,7 +94,7 @@ import {
   newTree,
   newTrees,
 } from "./tree/tree";
-import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
+import { UNLOCK_ORDER, type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
 import { EARLY_GAME_REV } from "./version";
 import { cleanWalkerName } from "./walker/names";
@@ -300,7 +302,19 @@ function noRecords(): Record<CommanderId, WinLoss> {
 }
 
 export function emptySave(): SaveData {
-  const career = newCareer();
+  // TEST: everything open, every faction's deck editable, training over.
+  const career = {
+    ...newCareer(),
+    first: "rattlers" as const,
+    unlocked: [...FACTION_IDS],
+    workshop: [...FACTION_IDS],
+  };
+  const trees = newTrees();
+  for (const f of FACTION_IDS)
+    trees[f].owned = [
+      ...ARSENAL[f],
+      ...Array.from({ length: 9 }, (_, i) => clearanceId(i + 2)),
+    ] as typeof trees.brass.owned;
   return {
     v: 1,
     schema: SAVE_SCHEMA,
@@ -315,13 +329,13 @@ export function emptySave(): SaveData {
     trophy: null,
     legacyBestRow: null,
     career,
-    trees: newTrees(),
-    drills: { ...NO_DRILLS },
+    trees,
+    drills: { cleared: 0, skipped: true },
     seasons: newSeasons(career.ladders),
     prestige: newPrestige(),
     startedRev: EARLY_GAME_REV,
     declinedRev: 0,
-    unlocksSeen: [],
+    unlocksSeen: [...UNLOCK_ORDER],
     match: null,
   };
 }

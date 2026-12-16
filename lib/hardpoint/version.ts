@@ -1,4 +1,4 @@
-export const HARDPOINT_VERSION = "0.43.1";
+export const HARDPOINT_VERSION = "0.43.1-full-hands-test";
 
 /**
  * The opening's revision (0.24.0): bumped by any release that changes the

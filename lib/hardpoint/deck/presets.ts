@@ -101,29 +101,6 @@ export const LONG_WATCH: DeckPreset = {
   ],
 };
 
-/** Every preset, in the factions' order (the matrix sim plays them all). */
-export const PRESET_DECKS: readonly DeckPreset[] = [
-  IRON_LINE,
-  RATTLE_RUSH,
-  STILL_WATER,
-  LONG_WATCH,
-];
-
-/** Each faction's starter. */
-export const STARTER_BY_FACTION: Readonly<Record<FactionId, DeckPreset>> = {
-  brass: IRON_LINE,
-  rattlers: RATTLE_RUSH,
-  quiet: STILL_WATER,
-  overwatch: LONG_WATCH,
-};
-
-/** A new player's three deck slots, in order. */
-export const STARTER_DECKS: readonly DeckPreset[] = [
-  RATTLE_RUSH,
-  IRON_LINE,
-  STILL_WATER,
-];
-
 /** A deck with one card fewer of `drop` and one more of `add`. */
 export function swapCard(
   cards: readonly CardId[],
@@ -143,7 +120,7 @@ export function swapCard(
  * didn't grow at Clearance 2, and it fell behind there). Practice plays
  * it as it is; ranked trims it to the opponent's par.
  */
-export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+const COMMANDER_15: Readonly<Record<FactionId, readonly CardId[]>> = {
   brass: swapCard(IRON_LINE.cards, "militia", "brawler"),
   rattlers: swapCard(RATTLE_RUSH.cards, "flare", "lancer"),
   quiet: swapCard(STILL_WATER.cards, "flare", "brawler"),
@@ -172,25 +149,90 @@ function swapAll(
  * beat Overwatch's. Each carries one to three of its faction's combo
  * cards too (0.38.0, 0.39.0).
  */
-export const LEADER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+const LEADER_15: Readonly<Record<FactionId, readonly CardId[]>> = {
   brass: swapAll(
-    COMMANDER_DECKS.brass,
+    COMMANDER_15.brass,
     ["artillery", "flare", "flare", "brawler"],
     ["holdTheLine", "holdTheLine", "cathedral", "grudge"]
   ),
   rattlers: swapAll(
-    COMMANDER_DECKS.rattlers,
+    COMMANDER_15.rattlers,
     ["flare", "militia", "militia", "brawler", "brawler", "fieldRepair"],
     ["wrecker", "wrecker", "allIn", "ripsaw", "chainGun", "scavenger"]
   ),
   quiet: swapAll(
-    COMMANDER_DECKS.quiet,
+    COMMANDER_15.quiet,
     ["flare", "militia", "militia", "decoy", "brawler"],
     ["wraith", "wraith", "blackout", "sleeper", "rigged"]
   ),
   overwatch: swapAll(
-    COMMANDER_DECKS.overwatch,
+    COMMANDER_15.overwatch,
     ["militia", "flare", "fieldRepair", "brawler", "scan"],
     ["hunterKiller", "hunterKiller", "orbitalLance", "railGun", "tripwire"]
   ),
 };
+
+/** TEST: five more cards for every deck. */
+const LIEUTENANT_MORE: Readonly<Record<FactionId, readonly CardId[]>> = {
+  brass: ["loader", "breacher", "rangingShot", "holdTheLine", "bulwark"],
+  rattlers: ["scavenger", "scavenger", "getaway", "chainGun", "lancer"],
+  quiet: ["knife", "sleeper", "sleeper", "rigged", "turncoat"],
+  overwatch: ["tripwire", "fireControl", "rerun", "hunterKiller", "tripwire"],
+};
+const LEADER_MORE: Readonly<Record<FactionId, readonly CardId[]>> = {
+  brass: ["loader", "breacher", "rangingShot", "brawler", "flare"],
+  rattlers: ["scavenger", "chainGun", "getaway", "militia", "brawler"],
+  quiet: ["knife", "knife", "sleeper", "turncoat", "brawler"],
+  overwatch: ["tripwire", "fireControl", "rerun", "scan", "brawler"],
+};
+const both = (
+  base: Readonly<Record<FactionId, readonly CardId[]>>,
+  more: Readonly<Record<FactionId, readonly CardId[]>>
+): Readonly<Record<FactionId, readonly CardId[]>> => ({
+  brass: [...base.brass, ...more.brass],
+  rattlers: [...base.rattlers, ...more.rattlers],
+  quiet: [...base.quiet, ...more.quiet],
+  overwatch: [...base.overwatch, ...more.overwatch],
+});
+const found = (list: string) => list.split(" ") as CardId[];
+export const COMMANDER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+  ...both(COMMANDER_15, LIEUTENANT_MORE),
+  brass: found(
+    "artillery barrage barrage brawler brawler breacher breacher bulwark bulwark fieldRepair fieldRepair grudge grudge holdTheLine holdTheLine loader loader militia militia mortar"
+  ),
+  rattlers: found(
+    "brawler chainGun chainGun fieldRepair flare flare getaway getaway lancer lancer militia militia overcharge overcharge scavenger scavenger scout scout strider wrecker"
+  ),
+};
+export const LEADER_DECKS: Readonly<Record<FactionId, readonly CardId[]>> = {
+  ...both(LEADER_15, LEADER_MORE),
+  brass: found(
+    "artillery barrage barrage brawler breacher bulwark bulwark cathedral cathedral fieldRepair fieldRepair grudge grudge holdTheLine holdTheLine loader loader militia mortar rangingShot"
+  ),
+  overwatch: found(
+    "brawler dronebay dronebay fieldRepair fireControl flare flare hunterKiller orbitalLance picket picket railGun railGun rerun scan scan spotter spotter tripwire tripwire"
+  ),
+};
+
+/** TEST: you bring the leader's deck, as the faction's own or in a slot. */
+const full = (preset: DeckPreset): DeckPreset => ({
+  ...preset,
+  cards: LEADER_DECKS[preset.faction],
+});
+export const PRESET_DECKS: readonly DeckPreset[] = [
+  full(IRON_LINE),
+  full(RATTLE_RUSH),
+  full(STILL_WATER),
+  full(LONG_WATCH),
+];
+export const STARTER_BY_FACTION: Readonly<Record<FactionId, DeckPreset>> = {
+  brass: full(IRON_LINE),
+  rattlers: full(RATTLE_RUSH),
+  quiet: full(STILL_WATER),
+  overwatch: full(LONG_WATCH),
+};
+export const STARTER_DECKS: readonly DeckPreset[] = [
+  full(RATTLE_RUSH),
+  full(IRON_LINE),
+  full(STILL_WATER),
+];

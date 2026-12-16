@@ -127,16 +127,16 @@ export interface Sharpness {
 
 /** Each rank's opponent sharpness, lowest rank first. */
 export const SHARPNESS: readonly Sharpness[] = [
-  { noise: 3, isSharp: false, walkerHull: 14, label: "Sloppy", pips: 1 },
-  { noise: 2.6, isSharp: false, walkerHull: 15, label: "Sloppy", pips: 1 },
-  { noise: 2.2, isSharp: false, walkerHull: 16, label: "Careless", pips: 2 },
-  { noise: 1.7, isSharp: false, walkerHull: 17, label: "Careless", pips: 2 },
-  { noise: 1.2, isSharp: false, walkerHull: 18, label: "Steady", pips: 3 },
-  { noise: 0.8, isSharp: false, walkerHull: 20, label: "Steady", pips: 3 },
-  { noise: 0.5, isSharp: false, walkerHull: 20, label: "Sharp", pips: 4 },
-  { noise: 0.3, isSharp: false, walkerHull: 20, label: "Sharp", pips: 4 },
-  { noise: 0.15, isSharp: true, walkerHull: 20, label: "Ruthless", pips: 5 },
-  { noise: 0, isSharp: true, walkerHull: 20, label: "Ruthless", pips: 5 },
+  { noise: 3, isSharp: false, walkerHull: 11, label: "Sloppy", pips: 1 },
+  { noise: 2.6, isSharp: false, walkerHull: 12, label: "Sloppy", pips: 1 },
+  { noise: 2.2, isSharp: false, walkerHull: 13, label: "Careless", pips: 2 },
+  { noise: 1.7, isSharp: false, walkerHull: 14, label: "Careless", pips: 2 },
+  { noise: 1.2, isSharp: false, walkerHull: 14, label: "Steady", pips: 3 },
+  { noise: 0.8, isSharp: false, walkerHull: 16, label: "Steady", pips: 3 },
+  { noise: 0.5, isSharp: false, walkerHull: 16, label: "Sharp", pips: 4 },
+  { noise: 0.3, isSharp: false, walkerHull: 16, label: "Sharp", pips: 4 },
+  { noise: 0.15, isSharp: true, walkerHull: 16, label: "Ruthless", pips: 5 },
+  { noise: 0, isSharp: true, walkerHull: 16, label: "Ruthless", pips: 5 },
 ];
 
 /** How sharp your opponent plays at `rank`. */

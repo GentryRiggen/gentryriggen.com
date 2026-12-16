@@ -931,7 +931,7 @@ export function cardDef(id: CardId): UnitDef | OrderDef {
  * one card (0.12.0), all from one faction's pool or Neutral (0.14.0).
  */
 export const DECK_RULES = {
-  size: 15,
+  size: 20,
   maxCopies: 2,
 } as const;
 
@@ -984,10 +984,12 @@ export function valueOf(id: CardId): number {
 
 /** The tunable numbers of a battle. */
 export const RULES = {
-  walkerHull: 20,
+  walkerHull: 16,
   startPower: 2,
   maxPower: 6,
-  openingHand: 3,
+  openingHand: 4,
+  /** TEST: each turn starts by drawing up to this many. */
+  refill: 4,
   /** Extra opening cards for the side going second (it skips turn one's draw). */
   secondSideExtra: 1,
   /** Extra power on the second side's first turn. */

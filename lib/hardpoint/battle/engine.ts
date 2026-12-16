@@ -27,7 +27,7 @@ import {
   isOverdriveHull,
   overdriveStatus,
 } from "./overdrive";
-import { mulberry32, shuffle } from "./rng";
+import { mixSeed, mulberry32, shuffle } from "./rng";
 import type {
   Action,
   ApplyResult,
@@ -264,7 +264,16 @@ function damageWalker(
 
 function draw(state: BattleState, side: Side, events: BattleEvent[]): void {
   const s = state.sides[side];
+  // TEST: an empty deck is the discard pile, shuffled.
+  if (s.deck.length === 0 && s.discard.length > 0) {
+    const random = mulberry32(
+      mixSeed(state.seed, state.round, side === "player" ? 1 : 2, s.lost)
+    );
+    s.deck = shuffle(s.discard, random);
+    s.discard = [];
+  }
   const card = s.deck.shift();
+  if (!card && RULES.refill > 0) return;
   if (!card) {
     const damage = s.fatigue;
     s.fatigue += 1;
@@ -322,7 +331,15 @@ function startTurn(
   events.push({ type: "turnStart", side, round: state.round, power: s.power });
   // No draw on a side's first turn: the second side's extra opening card
   // is its whole head start (exactly 4 cards on its first turn).
-  if (shouldDraw && s.turnsTaken > 1) draw(state, side, events);
+  if (shouldDraw && s.turnsTaken > 1) {
+    if (RULES.refill > 0) {
+      while (s.hand.length < RULES.refill) {
+        const had = s.hand.length;
+        draw(state, side, events);
+        if (s.hand.length === had) break;
+      }
+    } else draw(state, side, events);
+  }
 }
 
 /** A mech that may attack now (never one with no attack, a Bulwark). */
@@ -357,7 +374,8 @@ function faceUp(seen: SeenMech | null): Mech | null {
 /** The order a Rerun would bring back: the last one that isn't a Rerun. */
 export function lastOrder(discard: readonly Card[]): Card | null {
   for (let i = discard.length - 1; i >= 0; i -= 1) {
-    if (discard[i].unit !== "rerun") return discard[i];
+    const { unit } = discard[i];
+    if (isOrder(unit) && unit !== "rerun") return discard[i];
   }
   return null;
 }
@@ -642,6 +660,7 @@ function hitMech(
   }
   state.sides[side].board[slot] = null;
   state.sides[side].lost += 1;
+  state.sides[side].discard.push({ uid: mech.uid, unit: mech.unit });
   // A wreck of the other side's on your own turn counts for a Scavenger.
   const active = state.sides[state.active];
   if (side !== state.active) active.kills = (active.kills ?? 0) + 1;
