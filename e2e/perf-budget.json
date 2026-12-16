@@ -278,5 +278,13 @@
   "shipwreck-felicity-xray": {
     "calls": 46,
     "triangles": 197145
+  },
+  "shipwreck-winterhaven-ledge": {
+    "calls": 43,
+    "triangles": 133585
+  },
+  "shipwreck-winterhaven-tip": {
+    "calls": 43,
+    "triangles": 133603
   }
 }
