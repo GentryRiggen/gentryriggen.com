@@ -43,6 +43,7 @@ import {
 import PhotoButton from "@/components/shipwreck/photo/PhotoButton";
 import Captions from "./Captions";
 import CarsToasted from "./CarsToasted";
+import MoneyLost, { MoneyFinish } from "./MoneyLost";
 import DiveButton from "./DiveButton";
 import HelpCard from "./HelpCard";
 import Icon, { type IconName } from "./Icon";
@@ -419,6 +420,7 @@ export default function Hud({
               // under it; a small chip under it on an upright phone.
               <div className="mt-2 empty:hidden sm:absolute sm:left-full sm:top-0 sm:ml-3 sm:mt-0">
                 <CarsToasted store={store} />
+                <MoneyLost store={store} />
               </div>
             )}
           </div>
@@ -443,6 +445,8 @@ export default function Hud({
 
       {/* Under an open picker the caption would cover its top row. */}
       <Captions key={runId} store={store} hidden={panel !== null && !walking} />
+
+      {!hidden && panel === null && !walking && <MoneyFinish store={store} />}
 
       {/* Middle: the right rail with X-ray, places and cameras. */}
       <div
