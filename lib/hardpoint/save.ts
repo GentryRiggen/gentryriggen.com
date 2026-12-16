@@ -597,6 +597,7 @@ function parseSide(v: unknown): SideState | null {
     discard,
     // Overdrive (0.30.0): a battle from before has none of these yet.
     ...(v.overdriveOff === true ? { overdriveOff: true } : {}),
+    ...(v.evenStart === true ? { evenStart: true } : {}),
     ...(v.overdriveUsed === true ? { overdriveUsed: true } : {}),
     ...(v.overdriveSeen === true ? { overdriveSeen: true } : {}),
     ...(v.allEyes === true ? { allEyes: true } : {}),

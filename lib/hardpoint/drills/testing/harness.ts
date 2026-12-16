@@ -144,8 +144,12 @@ const BOTS: Readonly<Record<BotKind, (seed: number) => TrainingBot>> = {
 /** More rounds than this and nobody won. */
 const MAX_ROUNDS = 40;
 
-/** Plays a training match out. */
-export function playMatch(match: Match, kind: BotKind): BattleState {
+/** Plays a training match out; `onRound` sees the board after each round. */
+export function playMatch(
+  match: Match,
+  kind: BotKind,
+  onRound?: (state: BattleState, round: number) => void
+): BattleState {
   const commander = matchCommander(match);
   const bot = BOTS[kind](match.battle.seed);
   let state = match.battle;
@@ -158,6 +162,7 @@ export function playMatch(match: Match, kind: BotKind): BattleState {
     );
     if (!isYours) bot.see?.(before, result.events);
     state = result.state;
+    if (!isYours && state.active === "player") onRound?.(state, before.round);
   }
   return state;
 }
@@ -167,6 +172,14 @@ export interface TrainingResult {
   wins: number;
   /** Rounds a battle took, on average. */
   rounds: number;
+  /** Mechs standing after rounds 1 to 4, on average: yours and theirs. */
+  standing: readonly { yours: number; theirs: number }[];
+}
+
+const WATCHED_ROUNDS = 4;
+
+function mechsOf(state: BattleState, side: "player" | "enemy"): number {
+  return state.sides[side].board.filter(Boolean).length;
 }
 
 /** Plays one fight of training `games` times. */
@@ -179,10 +192,31 @@ export function playDrills(
 ): TrainingResult {
   let wins = 0;
   let rounds = 0;
+  const seen = Array.from({ length: WATCHED_ROUNDS }, () => ({
+    n: 0,
+    yours: 0,
+    theirs: 0,
+  }));
   for (let i = 1; i <= games; i += 1) {
-    const end = playMatch(drillMatch(i * 7919, index, faction, fight), kind);
+    const match = drillMatch(i * 7919, index, faction, fight);
+    const end = playMatch(match, kind, (state, round) => {
+      const at = seen[round - 1];
+      if (!at) return;
+      at.n += 1;
+      at.yours += mechsOf(state, "player");
+      at.theirs += mechsOf(state, "enemy");
+    });
     if (end.winner === "player") wins += 1;
     rounds += end.round;
   }
-  return { wins: wins / games, rounds: rounds / games };
+  return {
+    wins: wins / games,
+    rounds: rounds / games,
+    standing: seen
+      .filter(({ n }) => n > 0)
+      .map(({ n, yours, theirs }) => ({
+        yours: yours / n,
+        theirs: theirs / n,
+      })),
+  };
 }

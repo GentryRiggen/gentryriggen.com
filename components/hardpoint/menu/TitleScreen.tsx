@@ -13,6 +13,19 @@ import { daysLeftLine } from "@/lib/hardpoint/seasons/seasons";
 import type { UnlockId } from "@/lib/hardpoint/unlocks";
 import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
 import { YOUR_WALKER } from "@/lib/hardpoint/walker/names";
+import {
+  DRILL_COUNT,
+  LESSON_COUNT,
+  drillCommander,
+  drillName,
+} from "@/lib/hardpoint/drills/drills";
+import {
+  type DrillProgress,
+  NO_DRILLS,
+  isTrainingOver,
+  nextDrill,
+} from "@/lib/hardpoint/drills/progress";
+import { commanderById } from "@/lib/hardpoint/commander/commanders";
 import { fieldArt, titleArt } from "../art/art";
 import Portrait, { PORTRAIT_FILL } from "../commander/Portrait";
 import RankBadge from "../ranked/RankBadge";
@@ -59,6 +72,10 @@ interface TitleScreenProps {
   onDismissNotice?: () => void;
   /** The next drill, or ranked once training is over. */
   onPlay: () => void;
+  /** How far through training you are (0.52.0: the title says so). */
+  drills?: DrillProgress;
+  /** Your training: the lessons and the deck so far. */
+  onTraining?: () => void;
   /** Your rank: the ladder, the next opponent and the deck you bring. */
   onRank: () => void;
   /** Your faction's tree (with Scrap). */
@@ -132,6 +149,67 @@ export function noticeLine(notice: SaveNotice, career?: Career): string {
   }
 }
 
+interface TrainingRowProps {
+  /** Null before your first faction: there is no lesson to open yet. */
+  faction: FactionId | null;
+  progress: DrillProgress;
+  onOpen?: () => void;
+}
+
+/**
+ * Where your rank will be, while you are still training (0.52.0): that this
+ * is training, which lesson, and how many are behind you. A tap opens it.
+ */
+function TrainingRow({ faction, progress, onOpen }: TrainingRowProps) {
+  const at = nextDrill(progress);
+  const lines = (
+    <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className={`${HEADING} text-3xl md:text-4xl`}>Training</span>
+      <span className="truncate text-sm text-[#dfe6f2] md:text-lg">
+        {!faction
+          ? "Four lessons, then Graduation"
+          : at < LESSON_COUNT
+            ? `Lesson ${at + 1} of ${LESSON_COUNT}: ${drillName(at)}`
+            : "Last one: Graduation"}
+      </span>
+      {faction && (
+        <span aria-hidden="true" className="flex gap-1.5 pt-1">
+          {Array.from({ length: DRILL_COUNT }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1 flex-1 ${
+                i < progress.cleared
+                  ? "bg-[var(--hp-neon,#e4ff1a)]"
+                  : "bg-[#3a414c]"
+              }`}
+            />
+          ))}
+        </span>
+      )}
+    </span>
+  );
+  if (!faction) {
+    return <div data-testid="hp-title-training">{lines}</div>;
+  }
+  return (
+    <button
+      type="button"
+      data-testid="hp-title-training"
+      onClick={onOpen}
+      className="flex w-full touch-manipulation items-center gap-3 rounded-[2px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+    >
+      <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-[4px] border border-[#262b33]">
+        <Portrait
+          id={commanderById(drillCommander(at, faction)).id}
+          className={PORTRAIT_FILL}
+        />
+      </span>
+      {lines}
+      <Chevron className="size-5 shrink-0 text-[#98a2b0]" />
+    </button>
+  );
+}
+
 /**
  * The quiet buttons under Play: they share one row. A phone on its side is
  * short of height, so there everything in the menu is as low as a tap allows.
@@ -164,6 +242,8 @@ export default function TitleScreen({
   unlocks,
   onDismissNotice,
   onPlay,
+  drills = NO_DRILLS,
+  onTraining,
   onRank,
   onUpgrades,
   onPractice,
@@ -182,6 +262,14 @@ export default function TitleScreen({
   const record = recordLine(stats);
   const has = (id: UnlockId) => unlocks.includes(id);
   const hasRank = has("rank");
+  const isTraining = !isTrainingOver(drills);
+  const isFresh =
+    drills.cleared === 0 && drills.stage === "problem" && drills.losses === 0;
+  const playLabel = !isTraining
+    ? "Play"
+    : isFresh
+      ? "Start training"
+      : "Continue training";
   return (
     <>
       {isLoaded && (
@@ -252,6 +340,13 @@ export default function TitleScreen({
               : "landscape:self-center"
           } ${isLoaded && stage ? "" : "mt-auto"} ${isLoaded ? "" : "invisible opacity-0"}`}
         >
+          {!foe && isTraining && (
+            <TrainingRow
+              faction={career.first}
+              progress={drills}
+              onOpen={onTraining}
+            />
+          )}
           {!foe && hasRank && (
             <button
               type="button"
@@ -319,11 +414,13 @@ export default function TitleScreen({
               data-testid="hp-play"
               onClick={onPlay}
               aria-label={
-                hasRank ? `Play ranked as ${FACTIONS[faction].name}` : "Play"
+                hasRank && !isTraining
+                  ? `Play ranked as ${FACTIONS[faction].name}`
+                  : playLabel
               }
               className={HOLDER}
             >
-              <span className={SLAB}>Play</span>
+              <span className={SLAB}>{playLabel}</span>
             </button>
           )}
           {(foe || has("scrap") || has("decks")) && (

@@ -3,6 +3,12 @@
 Draft, 12/15/2026. Replaces the five scripted drills (0.16). Waits on the
 full-hands test: every fight below is built on whichever draw rule wins.
 
+> **0.52.0: even starts.** Gentry, playing it: "highly unfair. My opponent keeps
+> filling his whole board with cards when I only have like 3 pts". The first
+> setups gave the enemy standing mechs, an extra card and double your first
+> turn's power. Now both sides start even and the fights were searched again.
+> The bot targets below are replaced by the ones in `lessons.sim.test.ts`.
+
 ## Why
 
 Gentry: the drills have "no lessons learned". "We need to keep getting beaten

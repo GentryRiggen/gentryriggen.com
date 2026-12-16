@@ -175,6 +175,8 @@ export interface SideState {
    * and mechs lost (0.47.0). They are the deck again once it runs out.
    */
   discard: Card[];
+  /** Goes second with no extra power for it (training, 0.52.0). */
+  evenStart?: boolean;
   /**
    * Overdrive (0.30.0, ./overdrive.ts). All missing until they happen, so
    * a battle saved before has its Overdrive waiting like any other.

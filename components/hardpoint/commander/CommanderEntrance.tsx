@@ -246,8 +246,9 @@ export default function CommanderEntrance({
           {drillTitle ? (
             <p
               data-testid="hp-drill-title"
-              className="text-sm font-medium text-[#98a2b0] hp-big:text-lg"
+              className="text-sm leading-snug font-medium text-[#98a2b0] hp-big:text-lg"
             >
+              <span className="block text-white">Training</span>
               {drillTitle}
             </p>
           ) : (

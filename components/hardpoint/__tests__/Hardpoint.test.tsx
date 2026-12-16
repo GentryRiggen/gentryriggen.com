@@ -864,6 +864,31 @@ function trainee(
 }
 
 describe("training by salvage (0.49.0)", () => {
+  it("the title says where you are in training, and opens it", () => {
+    trainee("brass", { cleared: 2 });
+    render(<Hardpoint />);
+    const row = screen.getByTestId("hp-title-training");
+    expect(row).toHaveTextContent("Lesson 3 of 4: The Bluff");
+    expect(screen.getByTestId("hp-play")).toHaveAccessibleName(
+      "Continue training"
+    );
+    fireEvent.click(row);
+    expect(screen.getByTestId("hp-drills")).toBeInTheDocument();
+  });
+
+  it("the battle and its pause menu say it is training", () => {
+    trainee("brass");
+    render(<Hardpoint />);
+    fireEvent.click(screen.getByTestId("hp-play"));
+    expect(screen.getByTestId("hp-drill-title")).toHaveTextContent("Training");
+    fireEvent.click(screen.getByTestId("hp-entrance-go"));
+    expect(screen.getByTestId("hp-battle-training")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("hp-pause"));
+    expect(screen.getByTestId("hp-pause-training")).toHaveTextContent(
+      "Lesson 1: The Rush"
+    );
+  });
+
   it("Play goes straight into the next lesson, its title card first", () => {
     trainee("brass", { cleared: 2 });
     render(<Hardpoint />);
@@ -1259,7 +1284,13 @@ describe("a simpler start (0.24.0)", () => {
   it("a brand-new player sees only Play and the gear", () => {
     render(<Hardpoint />);
     expect(screen.queryByTestId("hp-faction-pick")).toBeNull();
-    expect(screen.getByTestId("hp-play")).toHaveAccessibleName("Play");
+    // It says it is training from the first screen (0.52.0).
+    expect(screen.getByTestId("hp-play")).toHaveAccessibleName(
+      "Start training"
+    );
+    expect(screen.getByTestId("hp-title-training")).toHaveTextContent(
+      "Training"
+    );
     expect(screen.getByTestId("hp-settings-open")).toBeInTheDocument();
     for (const id of [
       "hp-decks-open",
@@ -1455,7 +1486,9 @@ describe("a simpler start (0.24.0)", () => {
     fireEvent.click(screen.getByTestId("hp-confirm"));
     expect(screen.queryByTestId("hp-settings")).toBeNull();
     expect(screen.queryByTestId("hp-continue")).toBeNull();
-    expect(screen.getByTestId("hp-play")).toHaveAccessibleName("Play");
+    expect(screen.getByTestId("hp-play")).toHaveAccessibleName(
+      "Start training"
+    );
     expect(stored()).toEqual(emptySave());
     // The old battle never comes back.
     reload(second);

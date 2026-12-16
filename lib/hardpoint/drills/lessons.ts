@@ -4,16 +4,22 @@
  * and the twist, set up for each faction you may train as, since each has
  * its own cards to answer it with.
  *
+ * Both sides start even (0.52.0): an empty board, the same cards and the
+ * same power each turn (`evenStart`). The first fights (0.49.0) gave them
+ * mechs already standing on top of the second side's extra power, and their
+ * board was full by round two: it felt rigged. What they have over you is
+ * their cards, never more of them.
+ *
  * The numbers were found by playing: thousands of short fights between bots
- * for every faction, keeping the setups where the plain deck usually loses,
- * the answer turns it around and another card doesn't. `lessons.sim.test.ts`
- * (sims lane) holds them to it, so a card or rule change that breaks one
- * fails there: search for a new setup, don't loosen the test.
+ * for every faction, keeping the setups where the boards fill at about the
+ * same pace, the plain deck has a hard time, the answer turns it around and
+ * another card helps less. `lessons.sim.test.ts` (sims lane) holds them to
+ * it, so a card or rule change that breaks one fails there: search for a
+ * new setup.
  *
  * What a lesson is about is only ever said here, never in the game.
  */
 
-import type { PresetMech } from "../battle/engine";
 import type { CardId, FactionId } from "../battle/types";
 import type { CommanderId } from "../commander/commanders";
 import type { LessonStage } from "./progress";
@@ -28,8 +34,6 @@ export interface FightSetup {
   /** Their faction's trait is on. */
   hasTrait: boolean;
   deck: readonly CardId[];
-  /** Their mechs already standing. */
-  board: readonly PresetMech[];
 }
 
 export interface LessonSalvage {
@@ -70,18 +74,18 @@ export const PLAIN_DECK: Readonly<Record<FactionId, readonly CardId[]>> = {
     brawler: 2,
     breacher: 2,
     loader: 1,
-    militia: 2,
+    militia: 3,
     rangingShot: 1,
   }),
   rattlers: deckOf({
     brawler: 2,
     chainGun: 2,
     getaway: 1,
-    militia: 2,
+    militia: 3,
     overcharge: 1,
   }),
-  quiet: deckOf({ brawler: 2, knife: 2, militia: 2, rigged: 1, turncoat: 1 }),
-  overwatch: deckOf({ brawler: 2, dronebay: 2, fireControl: 2, militia: 2 }),
+  quiet: deckOf({ brawler: 1, knife: 2, militia: 4, rigged: 1, turncoat: 1 }),
+  overwatch: deckOf({ brawler: 2, dronebay: 1, militia: 4, rerun: 1 }),
 };
 
 export const LESSONS: readonly LessonDef[] = [
@@ -101,8 +105,8 @@ export const LESSONS: readonly LessonDef[] = [
         answer: "mortar",
         others: [
           "fieldRepair",
-          "artillery",
           "flare",
+          "bulwark",
           "brawler",
           "militia",
           "breacher",
@@ -153,99 +157,84 @@ export const LESSONS: readonly LessonDef[] = [
     fights: {
       brass: {
         problem: {
-          yourHull: 8,
+          yourHull: 10,
           theirHull: 6,
-          noise: 2,
-          hasTrait: false,
-          deck: deckOf({ militia: 2, scavenger: 1, scout: 2, strider: 4 }),
-          board: [{ slot: 1, unit: "militia" }],
+          noise: 3,
+          hasTrait: true,
+          deck: deckOf({
+            brawler: 2,
+            militia: 1,
+            scavenger: 1,
+            scout: 1,
+            strider: 1,
+          }),
         },
         twist: {
-          yourHull: 15,
+          yourHull: 9,
           theirHull: 5,
-          noise: 2.5,
-          hasTrait: false,
-          deck: deckOf({ brawler: 2, militia: 3, strider: 4 }),
-          board: [
-            { slot: 0, unit: "brawler" },
-            { slot: 1, unit: "militia" },
-            { slot: 2, unit: "militia" },
-          ],
+          noise: 3,
+          hasTrait: true,
+          deck: deckOf({
+            brawler: 2,
+            militia: 3,
+            scavenger: 1,
+            scout: 2,
+            strider: 4,
+          }),
         },
       },
       rattlers: {
         problem: {
-          yourHull: 11,
-          theirHull: 7,
-          noise: 2,
-          hasTrait: false,
-          deck: deckOf({ militia: 4, scavenger: 2, scout: 1, strider: 2 }),
-          board: [],
-        },
-        twist: {
           yourHull: 16,
-          theirHull: 5,
+          theirHull: 9,
           noise: 3,
           hasTrait: false,
-          deck: deckOf({ brawler: 1, lancer: 6, militia: 3, strider: 1 }),
-          board: [
-            { slot: 0, unit: "militia" },
-            { slot: 1, unit: "lancer" },
-            { slot: 2, unit: "militia" },
-          ],
+          deck: deckOf({ brawler: 2, militia: 2, scout: 2, strider: 4 }),
+        },
+        twist: {
+          yourHull: 12,
+          theirHull: 10,
+          noise: 2,
+          hasTrait: false,
+          deck: deckOf({ brawler: 2, militia: 1, scavenger: 2, strider: 4 }),
         },
       },
       quiet: {
         problem: {
-          yourHull: 14,
+          yourHull: 10,
           theirHull: 5,
-          noise: 1,
+          noise: 3,
           hasTrait: false,
-          deck: deckOf({ militia: 2, scavenger: 2, scout: 4 }),
-          board: [
-            { slot: 0, unit: "militia" },
-            { slot: 2, unit: "militia" },
-          ],
+          deck: deckOf({ brawler: 2, militia: 2, scout: 3, strider: 4 }),
         },
         twist: {
-          yourHull: 15,
+          yourHull: 9,
           theirHull: 6,
-          noise: 2,
-          hasTrait: false,
-          deck: deckOf({ brawler: 2, militia: 5, strider: 1 }),
-          board: [
-            { slot: 0, unit: "brawler" },
-            { slot: 1, unit: "militia" },
-            { slot: 2, unit: "militia" },
-          ],
+          noise: 1.5,
+          hasTrait: true,
+          deck: deckOf({ brawler: 2, militia: 1, scavenger: 3, strider: 3 }),
         },
       },
       overwatch: {
         problem: {
-          yourHull: 11,
-          theirHull: 5,
-          noise: 0.5,
-          hasTrait: false,
-          deck: deckOf({ militia: 2, scavenger: 5, strider: 1 }),
-          board: [{ slot: 1, unit: "scout" }],
+          yourHull: 9,
+          theirHull: 6,
+          noise: 2,
+          hasTrait: true,
+          deck: deckOf({ brawler: 2, militia: 3, scout: 1, strider: 4 }),
         },
         twist: {
-          yourHull: 16,
+          yourHull: 12,
           theirHull: 5,
-          noise: 0,
-          hasTrait: false,
+          noise: 0.5,
+          hasTrait: true,
           deck: deckOf({
-            brawler: 1,
-            lancer: 2,
-            militia: 4,
+            brawler: 2,
+            militia: 2,
+            scavenger: 2,
             scout: 1,
-            strider: 2,
+            strider: 4,
           }),
-          board: [
-            { slot: 0, unit: "militia" },
-            { slot: 1, unit: "militia" },
-            { slot: 2, unit: "brawler" },
-          ],
         },
       },
     },
@@ -269,7 +258,7 @@ export const LESSONS: readonly LessonDef[] = [
           "brawler",
           "fieldRepair",
           "militia",
-          "artillery",
+          "bulwark",
           "breacher",
           "loader",
           "rangingShot",
@@ -292,8 +281,8 @@ export const LESSONS: readonly LessonDef[] = [
         answer: "emp",
         others: [
           "flare",
-          "brawler",
           "fieldRepair",
+          "brawler",
           "militia",
           "decoy",
           "turncoat",
@@ -319,133 +308,112 @@ export const LESSONS: readonly LessonDef[] = [
       brass: {
         problem: {
           yourHull: 14,
-          theirHull: 6,
-          noise: 0.5,
+          theirHull: 11,
+          noise: 0,
           hasTrait: true,
-          deck: deckOf({ artillery: 4, bulwark: 3, loader: 1, mortar: 2 }),
-          board: [
-            { slot: 1, unit: "bulwark", revealed: true },
-            { slot: 4, unit: "artillery", revealed: true },
-          ],
+          deck: deckOf({
+            artillery: 1,
+            breacher: 1,
+            bulwark: 2,
+            militia: 1,
+            mortar: 2,
+          }),
         },
         twist: {
-          yourHull: 12,
-          theirHull: 5,
+          yourHull: 16,
+          theirHull: 15,
           noise: 0,
-          hasTrait: false,
+          hasTrait: true,
           deck: deckOf({
             artillery: 2,
-            bulwark: 4,
-            loader: 2,
+            bulwark: 3,
+            grudge: 1,
+            loader: 1,
             militia: 2,
-            mortar: 1,
+            mortar: 3,
           }),
-          board: [
-            { slot: 0, unit: "bulwark", revealed: true },
-            { slot: 2, unit: "bulwark", revealed: true },
-            { slot: 4, unit: "artillery" },
-          ],
         },
       },
       rattlers: {
         problem: {
           yourHull: 16,
-          theirHull: 9,
-          noise: 1,
+          theirHull: 14,
+          noise: 0,
           hasTrait: true,
-          deck: deckOf({ artillery: 3, bulwark: 3, loader: 3 }),
-          board: [
-            { slot: 1, unit: "bulwark", revealed: true },
-            { slot: 4, unit: "artillery", revealed: true },
-          ],
+          deck: deckOf({ artillery: 1, breacher: 1, bulwark: 4, mortar: 2 }),
         },
         twist: {
-          yourHull: 12,
-          theirHull: 5,
+          yourHull: 9,
+          theirHull: 8,
           noise: 0,
           hasTrait: true,
           deck: deckOf({
             artillery: 2,
-            bulwark: 4,
+            breacher: 2,
+            bulwark: 3,
+            grudge: 1,
             loader: 2,
-            militia: 3,
-            mortar: 1,
+            militia: 2,
           }),
-          board: [
-            { slot: 0, unit: "bulwark", revealed: true },
-            { slot: 2, unit: "bulwark", revealed: true },
-            { slot: 5, unit: "artillery" },
-          ],
         },
       },
       quiet: {
         problem: {
-          yourHull: 9,
-          theirHull: 7,
-          noise: 1,
+          yourHull: 12,
+          theirHull: 12,
+          noise: 0.5,
           hasTrait: true,
           deck: deckOf({
-            artillery: 3,
+            artillery: 1,
+            breacher: 1,
             bulwark: 2,
-            grudge: 1,
-            loader: 2,
+            grudge: 2,
             militia: 1,
             mortar: 1,
           }),
-          board: [
-            { slot: 1, unit: "bulwark", revealed: true },
-            { slot: 4, unit: "artillery", revealed: true },
-          ],
         },
         twist: {
           yourHull: 10,
-          theirHull: 6,
+          theirHull: 9,
           noise: 0,
-          hasTrait: false,
+          hasTrait: true,
           deck: deckOf({
-            artillery: 2,
-            bulwark: 4,
-            loader: 2,
-            militia: 2,
-            mortar: 2,
+            artillery: 1,
+            breacher: 2,
+            bulwark: 3,
+            grudge: 1,
+            militia: 1,
+            mortar: 3,
           }),
-          board: [
-            { slot: 0, unit: "bulwark", revealed: true },
-            { slot: 2, unit: "bulwark", revealed: true },
-            { slot: 3, unit: "mortar" },
-            { slot: 5, unit: "mortar" },
-          ],
         },
       },
       overwatch: {
         problem: {
-          yourHull: 7,
-          theirHull: 7,
-          noise: 1,
+          yourHull: 16,
+          theirHull: 16,
+          noise: 0,
           hasTrait: true,
           deck: deckOf({
-            artillery: 2,
-            bulwark: 3,
-            grudge: 2,
-            loader: 3,
-            mortar: 1,
+            artillery: 1,
+            brawler: 2,
+            breacher: 3,
+            bulwark: 2,
+            militia: 1,
           }),
-          board: [
-            { slot: 1, unit: "bulwark", revealed: true },
-            { slot: 4, unit: "artillery", revealed: true },
-          ],
         },
         twist: {
-          yourHull: 7,
+          yourHull: 8,
           theirHull: 8,
-          noise: 1,
+          noise: 0.5,
           hasTrait: true,
-          deck: deckOf({ artillery: 3, bulwark: 3, militia: 2, mortar: 4 }),
-          board: [
-            { slot: 0, unit: "bulwark", revealed: true },
-            { slot: 2, unit: "bulwark", revealed: true },
-            { slot: 4, unit: "artillery" },
-          ],
+          deck: deckOf({
+            artillery: 1,
+            brawler: 2,
+            breacher: 1,
+            bulwark: 3,
+            militia: 1,
+            mortar: 1,
+          }),
         },
       },
     },
@@ -463,14 +431,14 @@ export const LESSONS: readonly LessonDef[] = [
     },
     salvage: {
       brass: {
-        answer: "bulwark",
+        answer: "artillery",
         others: [
-          "rangingShot",
-          "militia",
           "fieldRepair",
           "flare",
+          "rangingShot",
+          "militia",
           "brawler",
-          "artillery",
+          "bulwark",
           "breacher",
           "loader",
         ],
@@ -518,142 +486,85 @@ export const LESSONS: readonly LessonDef[] = [
     fights: {
       brass: {
         problem: {
-          yourHull: 10,
-          theirHull: 5,
-          noise: 2,
-          hasTrait: false,
-          deck: deckOf({
-            brawler: 2,
-            decoy: 3,
-            knife: 2,
-            militia: 2,
-            sleeper: 2,
-          }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 2, unit: "brawler" },
-          ],
+          yourHull: 15,
+          theirHull: 17,
+          noise: 1.5,
+          hasTrait: true,
+          deck: deckOf({ brawler: 4, decoy: 4, rigged: 1, sleeper: 1 }),
         },
         twist: {
-          yourHull: 13,
-          theirHull: 5,
-          noise: 2,
+          yourHull: 9,
+          theirHull: 8,
+          noise: 1.5,
           hasTrait: true,
-          deck: deckOf({
-            brawler: 3,
-            decoy: 2,
-            knife: 2,
-            militia: 2,
-            sleeper: 3,
-          }),
-          board: [
-            { slot: 0, unit: "militia" },
-            { slot: 1, unit: "decoy" },
-            { slot: 2, unit: "sleeper" },
-          ],
+          deck: deckOf({ brawler: 4, decoy: 2, knife: 2, shade: 1 }),
         },
       },
       rattlers: {
         problem: {
-          yourHull: 10,
-          theirHull: 7,
-          noise: 0,
-          hasTrait: false,
-          deck: deckOf({
-            brawler: 5,
-            decoy: 4,
-            militia: 1,
-            shade: 1,
-            sleeper: 1,
-          }),
-          board: [],
+          yourHull: 9,
+          theirHull: 10,
+          noise: 0.5,
+          hasTrait: true,
+          deck: deckOf({ brawler: 3, decoy: 4, militia: 1, shade: 2 }),
         },
         twist: {
-          yourHull: 11,
-          theirHull: 6,
-          noise: 1,
+          yourHull: 15,
+          theirHull: 10,
+          noise: 2,
           hasTrait: true,
-          deck: deckOf({
-            brawler: 2,
-            decoy: 2,
-            knife: 1,
-            militia: 2,
-            sleeper: 2,
-          }),
-          board: [
-            { slot: 0, unit: "militia" },
-            { slot: 1, unit: "decoy" },
-            { slot: 2, unit: "sleeper" },
-          ],
+          deck: deckOf({ brawler: 4, decoy: 2, militia: 1, shade: 1 }),
         },
       },
       quiet: {
         problem: {
-          yourHull: 12,
-          theirHull: 5,
-          noise: 0,
-          hasTrait: false,
-          deck: deckOf({
-            brawler: 3,
-            decoy: 4,
-            militia: 1,
-            shade: 1,
-            sleeper: 1,
-          }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 2, unit: "brawler" },
-          ],
-        },
-        twist: {
-          yourHull: 8,
-          theirHull: 5,
-          noise: 0,
+          yourHull: 11,
+          theirHull: 12,
+          noise: 1.5,
           hasTrait: true,
-          deck: deckOf({ decoy: 3, knife: 1, militia: 4, sleeper: 3 }),
-          board: [
-            { slot: 0, unit: "militia" },
-            { slot: 1, unit: "decoy" },
-            { slot: 2, unit: "sleeper" },
-          ],
-        },
-      },
-      overwatch: {
-        problem: {
-          yourHull: 7,
-          theirHull: 5,
-          noise: 0,
-          hasTrait: false,
-          deck: deckOf({
-            brawler: 2,
-            decoy: 4,
-            knife: 1,
-            militia: 1,
-            sleeper: 1,
-          }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 1, unit: "brawler" },
-            { slot: 2, unit: "decoy" },
-          ],
-        },
-        twist: {
-          yourHull: 7,
-          theirHull: 5,
-          noise: 0,
-          hasTrait: false,
           deck: deckOf({
             brawler: 1,
             decoy: 2,
             knife: 2,
-            militia: 2,
+            rigged: 2,
+            sleeper: 3,
+            turncoat: 1,
+          }),
+        },
+        twist: {
+          yourHull: 15,
+          theirHull: 11,
+          noise: 0,
+          hasTrait: true,
+          deck: deckOf({
+            brawler: 4,
+            decoy: 2,
+            knife: 1,
+            militia: 1,
+            shade: 1,
+          }),
+        },
+      },
+      overwatch: {
+        problem: {
+          yourHull: 8,
+          theirHull: 9,
+          noise: 0,
+          hasTrait: true,
+          deck: deckOf({ brawler: 1, decoy: 2, militia: 3, rigged: 2 }),
+        },
+        twist: {
+          yourHull: 8,
+          theirHull: 11,
+          noise: 1.5,
+          hasTrait: true,
+          deck: deckOf({
+            brawler: 1,
+            decoy: 2,
+            rigged: 2,
+            shade: 1,
             sleeper: 2,
           }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 1, unit: "sleeper" },
-            { slot: 2, unit: "militia" },
-          ],
         },
       },
     },
@@ -676,7 +587,7 @@ export const LESSONS: readonly LessonDef[] = [
           "flare",
           "militia",
           "fieldRepair",
-          "artillery",
+          "bulwark",
           "loader",
           "rangingShot",
           "brawler",
@@ -726,133 +637,79 @@ export const LESSONS: readonly LessonDef[] = [
     fights: {
       brass: {
         problem: {
-          yourHull: 14,
-          theirHull: 5,
-          noise: 2,
-          hasTrait: false,
+          yourHull: 9,
+          theirHull: 9,
+          noise: 0,
+          hasTrait: true,
           deck: deckOf({
-            decoy: 1,
-            knife: 2,
-            militia: 2,
-            shade: 1,
-            stalker: 3,
-          }),
-          board: [
-            { slot: 3, unit: "stalker" },
-            { slot: 5, unit: "stalker" },
-          ],
-        },
-        twist: {
-          yourHull: 8,
-          theirHull: 5,
-          noise: 1,
-          hasTrait: false,
-          deck: deckOf({
-            decoy: 3,
+            brawler: 2,
+            decoy: 2,
             knife: 2,
             militia: 2,
             shade: 2,
             stalker: 2,
           }),
-          board: [
-            { slot: 0, unit: "stalker" },
-            { slot: 1, unit: "decoy" },
-          ],
         },
-      },
-      rattlers: {
-        problem: {
-          yourHull: 10,
-          theirHull: 7,
-          noise: 1,
+        twist: {
+          yourHull: 9,
+          theirHull: 8,
+          noise: 0.5,
           hasTrait: false,
           deck: deckOf({
             brawler: 2,
             decoy: 2,
-            militia: 1,
-            shade: 1,
-            stalker: 3,
+            knife: 2,
+            shade: 2,
+            stalker: 4,
           }),
-          board: [
-            { slot: 0, unit: "stalker" },
-            { slot: 2, unit: "stalker" },
-          ],
         },
-        twist: {
+      },
+      rattlers: {
+        problem: {
           yourHull: 11,
           theirHull: 10,
           noise: 2,
           hasTrait: true,
-          deck: deckOf({ decoy: 3, knife: 1, shade: 3, stalker: 2 }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 4, unit: "stalker" },
-          ],
+          deck: deckOf({ brawler: 1, militia: 1, shade: 2, stalker: 5 }),
+        },
+        twist: {
+          yourHull: 15,
+          theirHull: 11,
+          noise: 1,
+          hasTrait: true,
+          deck: deckOf({ decoy: 2, militia: 1, shade: 3, stalker: 3 }),
         },
       },
       quiet: {
         problem: {
-          yourHull: 7,
-          theirHull: 6,
-          noise: 2,
-          hasTrait: false,
-          deck: deckOf({
-            brawler: 3,
-            knife: 3,
-            militia: 1,
-            shade: 1,
-            stalker: 3,
-          }),
-          board: [{ slot: 1, unit: "stalker" }],
+          yourHull: 15,
+          theirHull: 9,
+          noise: 1.5,
+          hasTrait: true,
+          deck: deckOf({ brawler: 1, knife: 1, shade: 3, stalker: 4 }),
         },
         twist: {
-          yourHull: 7,
-          theirHull: 5,
-          noise: 0.5,
+          yourHull: 12,
+          theirHull: 8,
+          noise: 1.5,
           hasTrait: true,
-          deck: deckOf({
-            decoy: 3,
-            knife: 2,
-            militia: 1,
-            shade: 2,
-            stalker: 2,
-          }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 1, unit: "stalker" },
-            { slot: 2, unit: "decoy" },
-          ],
+          deck: deckOf({ brawler: 2, decoy: 2, shade: 3, stalker: 4 }),
         },
       },
       overwatch: {
         problem: {
-          yourHull: 12,
-          theirHull: 7,
-          noise: 2,
-          hasTrait: true,
-          deck: deckOf({ knife: 3, shade: 2, stalker: 5 }),
-          board: [
-            { slot: 3, unit: "stalker" },
-            { slot: 4, unit: "stalker" },
-            { slot: 5, unit: "stalker" },
-          ],
-        },
-        twist: {
-          yourHull: 7,
-          theirHull: 5,
+          yourHull: 13,
+          theirHull: 14,
           noise: 0.5,
           hasTrait: true,
-          deck: deckOf({
-            decoy: 3,
-            knife: 2,
-            militia: 1,
-            shade: 4,
-            stalker: 2,
-          }),
-          board: [
-            { slot: 0, unit: "decoy" },
-            { slot: 4, unit: "stalker" },
-          ],
+          deck: deckOf({ brawler: 1, militia: 2, shade: 3, stalker: 4 }),
+        },
+        twist: {
+          yourHull: 13,
+          theirHull: 11,
+          noise: 0,
+          hasTrait: true,
+          deck: deckOf({ brawler: 1, decoy: 2, shade: 3, stalker: 2 }),
         },
       },
     },
@@ -873,12 +730,11 @@ export const SWITCHED: FightSetup & {
   faction: "quiet",
   yours: deckOf({ decoy: 3, knife: 2, militia: 2, shade: 2, stalker: 4 }),
   taunt: "Is that my deck? Give it back. I need it to be me.",
-  yourHull: 12,
-  theirHull: 8,
-  noise: 0.5,
+  yourHull: 9,
+  theirHull: 10,
+  noise: 1,
   hasTrait: false,
-  deck: deckOf({ brawler: 3, flare: 3, lancer: 3, militia: 3, scout: 2 }),
-  board: [{ slot: 1, unit: "brawler" }],
+  deck: deckOf({ brawler: 4, flare: 1, lancer: 1, militia: 1, scout: 2 }),
 };
 
 /**
@@ -900,7 +756,6 @@ export const GRADUATION: Readonly<Record<FactionId, FightSetup>> = {
       militia: 5,
       mortar: 1,
     }),
-    board: [],
   },
   rattlers: {
     yourHull: 16,
@@ -908,11 +763,10 @@ export const GRADUATION: Readonly<Record<FactionId, FightSetup>> = {
     noise: 1,
     hasTrait: true,
     deck: deckOf({ brawler: 3, lancer: 4, militia: 8 }),
-    board: [],
   },
   quiet: {
     yourHull: 16,
-    theirHull: 6,
+    theirHull: 10,
     noise: 2,
     hasTrait: true,
     deck: deckOf({
@@ -924,7 +778,6 @@ export const GRADUATION: Readonly<Record<FactionId, FightSetup>> = {
       sleeper: 1,
       stalker: 5,
     }),
-    board: [],
   },
   overwatch: {
     yourHull: 16,
@@ -939,6 +792,5 @@ export const GRADUATION: Readonly<Record<FactionId, FightSetup>> = {
       picket: 3,
       spotter: 1,
     }),
-    board: [],
   },
 };
