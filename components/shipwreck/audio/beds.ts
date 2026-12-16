@@ -35,6 +35,9 @@ export function vasaBreeze(gust: number): number {
 /** The sea's lapping under the pack ice: only in the leads. */
 export const ICE_SEA = 0.25;
 
+/** The $1 Yacht's still lake: only a little lapping, no sea. */
+export const LAKE_LAP = 0.2;
+
 /** How much louder than the storm's deck wash the water inside her is at a metre (1 = the same). */
 export const WET_WASH = 1.5;
 
@@ -109,12 +112,12 @@ export function bedTargets(s: BedState, on: boolean) {
           : wind;
   return {
     // The storm's breaking seas are a little louder than a calm sea; the
-    // ice's sea laps only in its leads.
+    // ice's sea laps only in its leads, and a lake hardly at all.
     sea:
       BED_LEVEL.sea *
       above *
       (1 + 0.2 * wind + (ocean ? 0.2 : 0)) *
-      (ice ? ICE_SEA : 1),
+      (ice ? ICE_SEA : lake ? LAKE_LAP : 1),
     // (A ship with no engines, `sails`: no machinery under the story.)
     hum: day || s.sails ? 0 : BED_LEVEL.hum * above * p2,
     night: day ? 0 : BED_LEVEL.night,

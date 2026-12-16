@@ -709,6 +709,185 @@ const VOICES: Record<Cue, Voice> = {
       gain: 0.09 * l,
     });
   },
+  // The $1 Yacht's till: a clunk of the keys, then two bright bells.
+  chaChing(e, t, l) {
+    for (const [k, g] of [
+      [0, 0.06],
+      [0.11, 0.05],
+    ] as const)
+      noise(e, {
+        buffer: e.white,
+        start: t + k,
+        duration: 0.06,
+        filter: "bandpass",
+        freq: 1900,
+        q: 2,
+        gain: g * l,
+        attack: 0.002,
+      });
+    for (const [k, freq, g] of [
+      [0.2, 2093, 0.05],
+      [0.2, 3136, 0.025],
+      [0.34, 2637, 0.055],
+      [0.34, 3951, 0.025],
+    ] as const)
+      tone(e, {
+        type: "sine",
+        start: t + k,
+        duration: 1.1,
+        freq,
+        gain: g * l,
+        attack: 0.004,
+      });
+  },
+  // The yellow crane letting her down: a rusty, rising and falling squeak
+  // over its motor.
+  craneCreak(e, t, l) {
+    for (const [k, from, to] of [
+      [0, 420, 560],
+      [0.75, 540, 390],
+    ] as const)
+      tone(e, {
+        type: "sawtooth",
+        start: t + k,
+        duration: 0.8,
+        freq: from,
+        freqEnd: to,
+        gain: 0.035 * l,
+        attack: 0.12,
+        filter: { type: "bandpass", freq: from * 2, q: 9 },
+      });
+    tone(e, {
+      type: "sawtooth",
+      start: t,
+      duration: 1.8,
+      freq: 64,
+      freqEnd: 58,
+      gain: 0.04 * l,
+      attack: 0.3,
+      filter: { type: "lowpass", freq: 260, q: 0.8 },
+    });
+  },
+  // One drip into a puddle, its pitch by how loud it is (no two alike).
+  drip(e, t, l) {
+    const freq = 780 + 700 * ((l * 7.3) % 1);
+    tone(e, {
+      type: "sine",
+      start: t,
+      duration: 0.09,
+      freq,
+      freqEnd: freq * 1.7,
+      gain: 0.05 * l,
+      attack: 0.003,
+    });
+    tone(e, {
+      type: "sine",
+      start: t + 0.13,
+      duration: 0.07,
+      freq: freq * 1.3,
+      freqEnd: freq * 2,
+      gain: 0.016 * l,
+      attack: 0.003,
+    });
+  },
+  // One soft glug: a bubble coming up through water.
+  bubble(e, t, l) {
+    const freq = 130 + 70 * ((l * 5.7) % 1);
+    for (const [k, g] of [
+      [0, 0.07],
+      [0.24, 0.045],
+    ] as const)
+      tone(e, {
+        type: "sine",
+        start: t + k,
+        duration: 0.22,
+        freq: freq * (1 + k),
+        freqEnd: freq * (2.3 + k),
+        gain: g * l,
+        attack: 0.02,
+      });
+  },
+  // The last of her going under: one enormous GLUG.
+  gulp(e, t, l) {
+    for (const [k, from, to, d, g] of [
+      [0, 210, 90, 0.35, 0.07],
+      [0.42, 190, 80, 0.35, 0.075],
+      [0.9, 260, 48, 0.9, 0.1],
+    ] as const)
+      tone(e, {
+        type: "sine",
+        start: t + k,
+        duration: d,
+        freq: from,
+        freqEnd: to,
+        gain: g * l,
+        attack: 0.02,
+      });
+    noise(e, {
+      buffer: e.brown,
+      start: t,
+      duration: 2.2,
+      filter: "lowpass",
+      freq: 520,
+      freqEnd: 120,
+      gain: 0.07 * l,
+      attack: 0.08,
+    });
+  },
+  // The air left in her coming up all at once: a burp of bubbles.
+  burp(e, t, l) {
+    tone(e, {
+      type: "sawtooth",
+      start: t,
+      duration: 0.75,
+      freq: 74,
+      freqEnd: 52,
+      gain: 0.06 * l,
+      attack: 0.03,
+      filter: { type: "lowpass", freq: 420, freqEnd: 190, q: 4 },
+    });
+    for (let k = 0; k < 10; k += 1) {
+      const u = (k * 0.618) % 1;
+      tone(e, {
+        type: "sine",
+        start: t + 0.15 + k * 0.13 + u * 0.06,
+        duration: 0.12,
+        freq: 240 + 260 * u + k * 18,
+        freqEnd: 520 + 520 * u + k * 30,
+        gain: (0.05 - k * 0.0035) * l,
+        attack: 0.01,
+      });
+    }
+  },
+  // All five safe: a little clapping and three party toots going up.
+  cheer(e, t, l) {
+    noise(e, {
+      buffer: e.white,
+      start: t,
+      duration: 2,
+      filter: "bandpass",
+      freq: 1900,
+      q: 0.8,
+      gain: 0.05 * l,
+      attack: 0.25,
+      chop: 0.034,
+    });
+    for (const [k, freq, d] of [
+      [0.1, 523, 0.16],
+      [0.32, 659, 0.16],
+      [0.54, 784, 0.45],
+    ] as const)
+      tone(e, {
+        type: "square",
+        start: t + k,
+        duration: d,
+        freq,
+        freqEnd: freq * 1.03,
+        gain: 0.028 * l,
+        attack: 0.015,
+        filter: { type: "lowpass", freq: 2400, q: 0.7 },
+      });
+  },
   // The Carnival Triumph's toilets stopping: a slow, silly glug, four
   // falling bubbles over a gurgle.
   glug(e, t, l) {
