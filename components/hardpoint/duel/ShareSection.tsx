@@ -1,4 +1,5 @@
 import { callsignOf } from "@/lib/hardpoint/duel/callsigns";
+import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import type { Duels } from "@/lib/hardpoint/duel/record";
 import { MUTED, TEXT_BUTTON } from "../menu/look";
 import Switch from "../menu/Switch";
@@ -14,10 +15,13 @@ interface ShareSectionProps {
 
 /** What sharing is doing right now, in one plain line. */
 function statusLine({ duels, isRefused }: ShareSectionProps): string {
-  const { isSharing, isUp, pushed, callsign } = duels;
+  const { isSharing, isUp, pushed, callsign, strandedUntil } = duels;
   if (!isSharing) {
-    return isUp
-      ? "Off. Your shared deck is being deleted. It finishes when you're online."
+    if (isUp)
+      return "Off. Your shared deck is being deleted. It finishes when you're online.";
+    const left = strandedUntil - Math.floor(hardpointNow() / 86_400_000);
+    return left > 0
+      ? `Off. This device can't delete your old shared deck any more. Other players stop seeing it within ${left} ${left === 1 ? "day" : "days"}.`
       : "Off. Nothing of yours is shared.";
   }
   const name = callsignOf(callsign ?? 0);

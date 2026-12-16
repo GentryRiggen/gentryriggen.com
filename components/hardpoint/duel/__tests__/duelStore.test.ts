@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 import { TextEncoder } from "node:util";
 import { mulberry32 } from "@/lib/hardpoint/battle/rng";
-import type { DuelDeps } from "@/lib/hardpoint/duel/client";
+import { type DuelDeps, HARDPOINT_AUTH_KEY } from "@/lib/hardpoint/duel/client";
 import { fieldsOf } from "@/lib/hardpoint/duel/deck";
 import { DUELS_KEY, parseDuels } from "@/lib/hardpoint/duel/record";
 import { TEST_DECK } from "@/lib/hardpoint/duel/testing";
+import {
+  resetHardpointClock,
+  setHardpointNow,
+} from "@/lib/hardpoint/seasons/clock";
 import { emptySave, withFirstFaction } from "@/lib/hardpoint/save";
 import {
   beginDuel,
@@ -21,8 +25,10 @@ import {
   startDuelsOver,
   wantFoe,
 } from "../duelStore";
-import { renderHook, waitFor } from "@testing-library/react";
+import { render, renderHook, screen, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import { useDuels } from "../duelStore";
+import ShareSection from "../ShareSection";
 
 // jsdom has neither, and Node's own won't take jsdom's arrays.
 Object.defineProperty(globalThis, "crypto", {
@@ -63,9 +69,13 @@ interface Call {
 }
 
 /** A service that answers what `answer` says, and keeps what it was asked. */
-function serve(answer: (call: Call) => unknown, status = () => 200) {
+function serve(
+  answer: (call: Call) => unknown,
+  status: (call: Call) => number = () => 200,
+  uid = "me"
+) {
   const calls: Call[] = [];
-  const sessions = jest.fn(async () => ({ uid: "me", idToken: "t" }));
+  const sessions = jest.fn(async () => ({ uid, idToken: "t" }));
   const deps: DuelDeps = {
     config: { apiKey: "k", authDomain: "x", projectId: "x", appId: "x" },
     baseUrl: "https://test.invalid",
@@ -77,8 +87,12 @@ function serve(answer: (call: Call) => unknown, status = () => 200) {
         body: init?.body ? JSON.parse(String(init.body)) : {},
       };
       calls.push(call);
-      const json = answer(call);
-      const code = json === undefined ? 404 : status();
+      const json =
+        answer(call) ??
+        (call.url.includes("batchGet")
+          ? [{ missing: "deck", readTime: new Date().toISOString() }]
+          : undefined);
+      const code = json === undefined ? 404 : status(call);
       return { ok: code === 200, status: code, json: async () => json };
     }) as unknown as typeof fetch,
   };
@@ -161,6 +175,94 @@ describe("sharing", () => {
     expect(currentDuels()).toMatchObject({ isUp: false, isLeaving: false });
   });
 
+  it("says so when the account that owns the deck is lost", async () => {
+    const answer = ({ url }: Call) =>
+      url.includes("commit") ? {} : url.includes("runQuery") ? [] : undefined;
+    serve(answer);
+    setSharing(true);
+    requestSync(save);
+    await duelsSettled();
+    const { deckId, pushedDay } = currentDuels();
+    expect(deckId).toMatch(/^[0-9a-f]{64}$/);
+
+    // Signed in as somebody new: their deck isn't the one that is up.
+    const stranger = serve(answer, () => 200, "else");
+    setSharing(false);
+    requestSync(save);
+    await duelsSettled();
+    expect(writesOf(stranger.calls)).toEqual([]);
+    expect(currentDuels()).toMatchObject({
+      isUp: false,
+      deckId: null,
+      strandedUntil: pushedDay + 30,
+    });
+    render(
+      createElement(ShareSection, {
+        duels: currentDuels(),
+        isRefused: false,
+        onToggle: () => {},
+        onRename: () => {},
+      })
+    );
+    expect(screen.getByTestId("hp-share-status")).toHaveTextContent(
+      "can't delete your old shared deck any more. Other players stop seeing it within 30 days."
+    );
+  });
+
+  it("puts an unchanged deck up again after a week", async () => {
+    const { calls } = serve(({ url }) =>
+      url.includes("commit") ? {} : undefined
+    );
+    setSharing(true);
+    requestSync(save);
+    await duelsSettled();
+    const kept = JSON.parse(localStorage.getItem(DUELS_KEY)!);
+    const put = (ago: number) => {
+      localStorage.setItem(
+        DUELS_KEY,
+        JSON.stringify({ ...kept, pushedDay: kept.pushedDay - ago })
+      );
+      loadDuels();
+      requestSync(save);
+      return duelsSettled();
+    };
+    await put(6);
+    expect(writesOf(calls)).toHaveLength(1);
+    await put(7);
+    expect(writesOf(calls)).toHaveLength(2);
+  });
+
+  it("goes by what another tab switched off", async () => {
+    const { calls } = serve(({ url }) =>
+      url.includes("commit") ? {} : undefined
+    );
+    setSharing(true);
+    const off = {
+      ...JSON.parse(localStorage.getItem(DUELS_KEY)!),
+      isSharing: false,
+    };
+    localStorage.setItem(DUELS_KEY, JSON.stringify(off));
+    // Not told yet: it finds out before it sends.
+    requestSync(save);
+    await duelsSettled();
+    expect(writesOf(calls)).toEqual([]);
+    expect(currentDuels()).toMatchObject({ isSharing: false, isUp: false });
+
+    localStorage.setItem(
+      DUELS_KEY,
+      JSON.stringify({ ...off, isSharing: true })
+    );
+    window.dispatchEvent(new StorageEvent("storage", { key: DUELS_KEY }));
+    expect(currentDuels().isSharing).toBe(true);
+  });
+
+  it("Start over forgets the account even with nothing up", async () => {
+    localStorage.setItem(HARDPOINT_AUTH_KEY, "{}");
+    startDuelsOver();
+    await duelsSettled();
+    expect(localStorage.getItem(HARDPOINT_AUTH_KEY)).toBeNull();
+  });
+
   it("isn't switched on when the device can't remember it", () => {
     const spy = jest
       .spyOn(Storage.prototype, "setItem")
@@ -175,7 +277,7 @@ describe("sharing", () => {
   it("stops trying a deck that was refused", async () => {
     const { calls } = serve(
       ({ url }) => (url.includes("commit") ? {} : undefined),
-      () => 403
+      ({ url }) => (url.includes("commit") ? 403 : 200)
     );
     setSharing(true);
     requestSync(save);
@@ -183,6 +285,13 @@ describe("sharing", () => {
     requestSync(save);
     await duelsSettled();
     expect(writesOf(calls)).toHaveLength(1);
+
+    // Today's writes were used up: tomorrow has its own.
+    setHardpointNow(Date.now() + 86_400_000);
+    requestSync(save);
+    await duelsSettled();
+    resetHardpointClock();
+    expect(writesOf(calls)).toHaveLength(2);
   });
 });
 

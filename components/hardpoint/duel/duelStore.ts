@@ -7,8 +7,8 @@ import {
   findFoes,
   forgetAccount,
   leaveResult,
-  ownDeckId,
   shareDeck,
+  sweepDecks,
   unshareDeck,
 } from "@/lib/hardpoint/duel/client";
 import {
@@ -24,14 +24,18 @@ import {
   type Duels,
   NO_DUELS,
   duelsText,
+  RENEW_DAYS,
   parseDuels,
   renamed,
   startSharing,
   startedOver,
   stopSharing,
+  stranded,
+  takenDown,
   withNews,
 } from "@/lib/hardpoint/duel/record";
 import { shuffle } from "@/lib/hardpoint/battle/rng";
+import { hardpointNow } from "@/lib/hardpoint/seasons/clock";
 import type { SaveData } from "@/lib/hardpoint/save";
 
 /**
@@ -66,13 +70,13 @@ const INITIAL: DuelsState = {
 const COLLECT_EVERY_MS = 60_000;
 
 let state = INITIAL;
-let isLoaded = false;
+let isListening = false;
 let queue: DuelFoe[] = [];
 /** Bumped per look, so a slow answer to an old one is dropped. */
 let looks = 0;
 let collectedAt = -COLLECT_EVERY_MS;
-/** A deck the rules refused: not tried again until it changes. */
-let refused: string | null = null;
+/** A deck the rules refused: not tried again until it or the day changes. */
+let refused: { text: string; day: number } | null = null;
 /** One write at a time, in order. */
 let line: Promise<unknown> = Promise.resolve();
 let deps: DuelDeps = {};
@@ -107,11 +111,20 @@ function update(change: (duels: Duels) => Duels): boolean {
   return true;
 }
 
+/**
+ * Reads what storage holds: as the game opens, when this tab takes over from
+ * another, and when another tab writes (its last sync may still be running).
+ */
 export function loadDuels(): void {
-  if (isLoaded) return;
-  isLoaded = true;
   set({ duels: parseDuels(stored()) });
+  if (isListening) return;
+  isListening = true;
+  window.addEventListener("storage", (event) => {
+    if (event.key === DUELS_KEY || event.key === null) loadDuels();
+  });
 }
+
+const today = () => Math.floor(hardpointNow() / 86_400_000);
 
 export const currentDuels = (): Duels => state.duels;
 
@@ -148,6 +161,10 @@ export function startDuelsOver(): void {
   refused = null;
   set({ foe: null, isLooking: false, isRefused: false, last: null });
   update(startedOver);
+  // With nothing online to delete first, the account goes now.
+  line = line.then(() => {
+    if (!state.duels.isUp && !deps.getSession) forgetAccount();
+  });
 }
 
 /**
@@ -158,8 +175,12 @@ export function startDuelsOver(): void {
 async function sync(save: SaveData): Promise<void> {
   const before = state.duels;
   if (before.isUp && (before.isLeaving || !before.isSharing)) {
-    if ((await unshareDeck(deps)) !== "ok") return;
-    update((d) => ({ ...d, isUp: false, isLeaving: false, pushed: null }));
+    // No id was ever kept: nothing was ever sent.
+    const result = before.deckId
+      ? await unshareDeck(before.deckId, deps)
+      : "ok";
+    if (result !== "ok" && result !== "gone") return;
+    update((d) => (result === "gone" ? stranded(d, today()) : takenDown(d)));
     if (before.isLeaving && !deps.getSession) forgetAccount();
   }
   const now = state.duels;
@@ -167,11 +188,19 @@ async function sync(save: SaveData): Promise<void> {
   const deck = sharedDeckOf(save, now.callsign);
   if (!deck) return;
   const text = JSON.stringify(fieldsOf(deck));
-  if (text === now.pushed || text === refused) return;
-  if (!update((d) => ({ ...d, isUp: true }))) return;
-  const result = await shareDeck(deck, now.roll, deps);
-  if (result === "ok") update((d) => ({ ...d, pushed: text }));
-  if (result === "refused") refused = text;
+  const day = today();
+  const isFresh = Math.abs(day - now.pushedDay) < RENEW_DAYS;
+  if (text === now.pushed && isFresh) return;
+  if (refused?.text === text && refused.day === day) return;
+  // From what storage holds: another tab may have switched it off since.
+  const keepId = (deckId: string) =>
+    update((d) => (d.isSharing ? { ...d, isUp: true, deckId } : d)) &&
+    state.duels.isSharing;
+  const result = await shareDeck(deck, now.roll, now.deckId, keepId, deps);
+  if (result === "ok") update((d) => ({ ...d, pushed: text, pushedDay: day }));
+  // The next try makes a new account and puts the deck up again.
+  if (result === "gone") update((d) => stranded(d, day));
+  refused = result === "refused" ? { text, day } : null;
   set({ isRefused: result === "refused" });
 }
 
@@ -214,15 +243,12 @@ async function look(rank: number): Promise<void> {
   const n = ++looks;
   set({ isLooking: true });
   const found = await findFoes(rank, Math.random, deps);
-  // Only somebody who shares has an id to leave out.
-  const mine =
-    found && found.length > 0 && state.duels.isUp
-      ? await ownDeckId(deps)
-      : null;
   if (n !== looks) return;
-  const { fought } = state.duels;
+  const { fought, deckId: mine, isSharing, pushed } = state.duels;
+  if (found && found.stale.length > 0 && isSharing && pushed)
+    void sweepDecks(found.stale, deps);
   const isFought = (foe: DuelFoe) => foe.id !== null && fought.includes(foe.id);
-  const others = (found ?? []).filter((foe) => foe.id !== mine);
+  const others = (found?.foes ?? []).filter((foe) => foe.id !== mine);
   queue = [
     ...shuffle(
       others.filter((foe) => !isFought(foe)),
@@ -239,7 +265,9 @@ async function look(rank: number): Promise<void> {
 /** Opened the screen: somebody to fight, kept if one is waiting. */
 export function wantFoe(rank: number): void {
   if (state.isLooking) return;
-  if (!state.foe || Math.abs(state.foe.rank - rank) > 1) void look(rank);
+  // Couldn't reach anyone last time: the network may be back.
+  if (!state.foe || state.isOffline || Math.abs(state.foe.rank - rank) > 1)
+    void look(rank);
 }
 
 /** Someone else. */
@@ -259,7 +287,6 @@ function updateAnyway(change: (duels: Duels) => Duels) {
 
 /** Remembers who the battle with this seed is against. */
 export function beginDuel(seed: number, foe: DuelFoe): void {
-  set({ last: null });
   updateAnyway((d) => ({ ...d, foe: { seed, foe } }));
 }
 
@@ -271,10 +298,14 @@ export function cancelDuel(): void {
 /** Keeps how a duel went, and tells the deck's owner if you share too. */
 export function endDuel(done: FinishedDuel): void {
   const { foe, isWin } = done;
-  updateAnyway(() => done.duels);
+  const { record, paid, fought } = done.duels;
+  updateAnyway((d) => ({ ...d, foe: null, record, paid, fought }));
   queue = queue.filter((f) => f !== foe && (f.id === null || f.id !== foe.id));
   if (queue[0]?.callsign === foe.callsign) queue = queue.slice(1);
-  set({ foe: queue[0] ?? null, last: resultOf(done) });
+  // A rematch skips the Duels screen: what the duel before paid shows too.
+  const scrap = done.scrap + (state.last?.scrap ?? 0);
+  const last = { ...resultOf(done), scrap };
+  set({ foe: queue[0] ?? null, last });
   const { isSharing, pushed } = state.duels;
   if (foe.id && isSharing && pushed) void leaveResult(foe.id, !isWin, deps);
 }
@@ -289,7 +320,6 @@ export function setDuelDeps(next: DuelDeps): void {
 }
 
 export function resetDuelStore(): void {
-  isLoaded = false;
   refused = null;
   line = Promise.resolve();
   setDuelDeps({});

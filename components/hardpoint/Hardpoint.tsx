@@ -809,7 +809,6 @@ export default function Hardpoint() {
         choice.faction,
         foe
       );
-      markNewsSeen();
       beginDuel(match.battle.seed, foe);
       commit({ ...current, selectedDeck: choice.ref, match });
       setBattleKey((k) => k + 1);
@@ -1684,7 +1683,9 @@ export default function Hardpoint() {
             selectedDeck={save.selectedDeck}
             onSelectDeck={handleSelectDeck}
             onEditDecks={() => openDecks("duels")}
-            onFight={(foe) => startDuel(foe)}
+            onFight={(foe) => {
+              if (startDuel(foe)) markNewsSeen();
+            }}
             onSomeoneElse={() => someoneElse(duelRank(save))}
             onShare={setSharing}
             onRename={newCallsign}

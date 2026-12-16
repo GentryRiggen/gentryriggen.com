@@ -728,6 +728,9 @@ service cloud.firestore {
     // was away, one boolean a fight, read and deleted by the owner alone.
     // Its id hashes the fighter, the deck and the day: one a day per pair,
     // and it doesn't say who. Only someone who shares a deck can leave one.
+    // A deck not written for 30 days is stale: the game renews its own every
+    // week and never offers one this old, and anyone signed in may clear it
+    // away, so a deck whose account was lost doesn't stay forever.
     // hpBans/{deckId}: an account the admin shut out.
     // The lists mirror the game's catalogs; lib/hardpoint/duel/__tests__/
     // rulesSync.test.ts fails when one drifts.
@@ -848,7 +851,9 @@ service cloud.firestore {
         && request.resource.data.edits <= 40
         && validHpDeck()
         && hpNotBanned();
-      allow delete: if hpOwns(deckId) || isAdmin();
+      allow delete: if hpOwns(deckId) || isAdmin()
+        || (hpSignedIn()
+          && resource.data.day < dayString(request.time - duration.value(30, 'd')));
 
       match /results/{resultId} {
         allow create: if hpSignedIn()

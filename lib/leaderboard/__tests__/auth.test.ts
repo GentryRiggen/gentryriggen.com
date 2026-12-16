@@ -148,6 +148,32 @@ describe("getIdToken", () => {
     ).toEqual({ uid: "uid-1", idToken: "id-1" });
   });
 
+  it("says the account is gone, not signing up, when asked only for it", async () => {
+    const only = async (stored?: string, ...replies: Response[]) => {
+      resetAuthCache();
+      const fetchImpl = jest.fn();
+      for (const r of replies) fetchImpl.mockResolvedValueOnce(r);
+      fetchImpl.mockRejectedValue(new Error("offline"));
+      const onGone = jest.fn();
+      const session = await getIdToken({
+        config,
+        fetchImpl,
+        storage: makeStorage(stored),
+        now: () => 0,
+        isExistingOnly: true,
+        onGone,
+      });
+      expect(session).toBeNull();
+      return [fetchImpl.mock.calls.length, onGone.mock.calls.length];
+    };
+    const stored = JSON.stringify({ uid: "old", refreshToken: "dead" });
+    const dead = reply(400, { error: { message: "USER_NOT_FOUND" } });
+    expect(await only(stored, dead)).toEqual([1, 1]);
+    expect(await only(undefined)).toEqual([0, 1]);
+    // Out of reach isn't gone.
+    expect(await only(stored)).toEqual([1, 0]);
+  });
+
   it("ignores corrupt stored data", async () => {
     const storage = makeStorage("not json");
     const fetchImpl = jest.fn().mockResolvedValue(reply(200, signUpReply));

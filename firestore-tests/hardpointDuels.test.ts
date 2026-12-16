@@ -40,6 +40,7 @@ import {
   findFoes,
   leaveResult,
   shareDeck,
+  sweepDecks,
   unshareDeck,
 } from "@/lib/hardpoint/duel/client";
 import { fieldsOf, isLookOf, stagesAt } from "@/lib/hardpoint/duel/deck";
@@ -53,6 +54,9 @@ const PROJECT_ID = "demo-gentryriggen";
 const [HOST, PORT] = (
   process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8080"
 ).split(":");
+
+const daysAgo = (n: number) =>
+  new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 let env: RulesTestEnvironment;
 
@@ -150,6 +154,21 @@ describe("hpDecks: who may write", () => {
     await assertFails(updateDoc(theirs, { callsign: 3, edits: 2 }));
     await assertFails(deleteDoc(theirs));
     await assertFails(deleteDoc(doc(signedOut(), `hpDecks/${idOf(ALICE)}`)));
+  });
+
+  it("lets any player clear away a stale deck, but not change it", async () => {
+    const theirs = doc(as(EVE), `hpDecks/${idOf(ALICE)}`);
+    for (const day of [today(), daysAgo(29), daysAgo(30)]) {
+      await seedDeck(ALICE, { day });
+      await assertFails(deleteDoc(theirs));
+    }
+    await seedDeck(ALICE, { day: daysAgo(31) });
+    await assertFails(deleteDoc(doc(signedOut(), `hpDecks/${idOf(ALICE)}`)));
+    await assertFails(
+      deleteDoc(doc(as(EVE, "password"), `hpDecks/${idOf(ALICE)}`))
+    );
+    await assertFails(setDoc(theirs, deck()));
+    await assertSucceeds(deleteDoc(theirs));
   });
 
   it("lets the owner delete it, even twice", async () => {
@@ -624,19 +643,23 @@ describe("the game's own client, through the rules", () => {
     getAppCheckHeaders: async () => ({}),
   });
 
+  const keep = () => true;
+
   it("shares, updates, meets, reports, collects and deletes", async () => {
     expect(await deckIdOf(ALICE)).toBe(idOf(ALICE));
-    expect(await shareDeck(TEST_DECK, 5, deps(ALICE))).toBe("ok");
-    expect(await shareDeck({ ...TEST_DECK, callsign: 9 }, 5, deps(ALICE))).toBe(
+    expect(await shareDeck(TEST_DECK, 5, null, keep, deps(ALICE))).toBe("ok");
+    expect(
+      await shareDeck({ ...TEST_DECK, callsign: 9 }, 5, null, keep, deps(ALICE))
+    ).toBe("ok");
+    expect(await shareDeck(TEST_DECK, 999_999, null, keep, deps(BOB))).toBe(
       "ok"
     );
-    expect(await shareDeck(TEST_DECK, 999_999, deps(BOB))).toBe("ok");
-    expect(await shareDeck(TEST_DECK, 5, deps(null))).toBe("error");
+    expect(await shareDeck(TEST_DECK, 5, null, keep, deps(null))).toBe("error");
 
     // From one rank below and above, wherever it starts, signed out.
     for (const rank of [1, 2, 3]) {
       for (const at of [0, 0.3, 0.99]) {
-        const foes = await findFoes(rank, () => at, deps(null));
+        const foes = (await findFoes(rank, () => at, deps(null)))?.foes;
         expect(foes?.map((f) => f.id).sort()).toEqual(
           [idOf(ALICE), idOf(BOB)].sort()
         );
@@ -648,7 +671,10 @@ describe("the game's own client, through the rules", () => {
         });
       }
     }
-    expect(await findFoes(4, () => 0, deps(null))).toEqual([]);
+    expect(await findFoes(4, () => 0, deps(null))).toEqual({
+      foes: [],
+      stale: [],
+    });
 
     expect(await leaveResult(idOf(ALICE), true, deps(BOB))).toBe("ok");
     expect(await leaveResult(idOf(ALICE), true, deps(BOB))).not.toBe("ok");
@@ -658,12 +684,12 @@ describe("the game's own client, through the rules", () => {
     expect(await collectResults(deps(ALICE))).toEqual({ held: 0, lost: 0 });
 
     expect(await leaveResult(idOf(BOB), false, deps(ALICE))).toBe("ok");
-    expect(await unshareDeck(deps(BOB))).toBe("ok");
+    expect(await unshareDeck(idOf(BOB), deps(BOB))).toBe("ok");
     expect(await exists(`hpDecks/${idOf(BOB)}`)).toBe(false);
     expect(
       await exists(`hpDecks/${idOf(BOB)}/results/${resultOf(ALICE, idOf(BOB))}`)
     ).toBe(false);
-    expect(await unshareDeck(deps(BOB))).toBe("ok");
+    expect(await unshareDeck(idOf(BOB), deps(BOB))).toBe("ok");
     expect(await exists(`hpDecks/${idOf(ALICE)}`)).toBe(true);
   });
 
@@ -675,13 +701,45 @@ describe("the game's own client, through the rules", () => {
       });
     const page = await collectResults(deps(ALICE));
     expect((page?.held ?? 0) + (page?.lost ?? 0)).toBe(100);
-    expect(await unshareDeck(deps(ALICE))).toBe("ok");
+    expect(await unshareDeck(idOf(ALICE), deps(ALICE))).toBe("ok");
     expect(await collectResults(deps(ALICE))).toEqual({ held: 0, lost: 0 });
+  });
+
+  it("goes by the server's day, whatever this device's clock says", async () => {
+    const late = { ...deps(ALICE), now: () => Date.now() + 3 * 86_400_000 };
+    expect(await shareDeck(TEST_DECK, 5, null, keep, late)).toBe("ok");
+    expect(await shareDeck(TEST_DECK, 5, idOf(ALICE), keep, late)).toBe("ok");
+  });
+
+  it("sends nothing it couldn't remember, or that isn't its own", async () => {
+    expect(await shareDeck(TEST_DECK, 5, null, () => false, deps(ALICE))).toBe(
+      "error"
+    );
+    expect(await shareDeck(TEST_DECK, 5, idOf(BOB), keep, deps(ALICE))).toBe(
+      "gone"
+    );
+    expect(await exists(`hpDecks/${idOf(ALICE)}`)).toBe(false);
+    await seedDeck(BOB);
+    expect(await unshareDeck(idOf(BOB), deps(ALICE))).toBe("gone");
+    expect(await exists(`hpDecks/${idOf(BOB)}`)).toBe(true);
+  });
+
+  it("never offers a stale deck, and clears it away", async () => {
+    await seedDeck(ALICE, { day: daysAgo(31) });
+    await seedDeck(BOB, { day: daysAgo(30) });
+    const found = await findFoes(2, () => 0, deps(null));
+    expect(found?.foes.map((f) => f.id)).toEqual([idOf(BOB)]);
+    expect(found?.stale).toEqual([idOf(ALICE)]);
+    await sweepDecks([idOf(BOB), idOf(ALICE)], deps(EVE));
+    expect(await exists(`hpDecks/${idOf(ALICE)}`)).toBe(false);
+    expect(await exists(`hpDecks/${idOf(BOB)}`)).toBe(true);
   });
 
   it("is refused past the day's writes", async () => {
     await seedDeck(ALICE, { edits: 40 });
-    expect(await shareDeck(TEST_DECK, 5, deps(ALICE))).toBe("refused");
+    expect(await shareDeck(TEST_DECK, 5, null, keep, deps(ALICE))).toBe(
+      "refused"
+    );
   });
 
   it("drops whatever isn't a legal deck, and keeps the rest", async () => {
@@ -692,7 +750,7 @@ describe("the game's own client, through the rules", () => {
     await seedDeck("odd-4", { callsign: 1e9, spot: 2 * SPOTS + 4 });
     await seed(`hpDecks/${idOf("odd-5")}`, { spot: 2 * SPOTS + 5 });
     await seed("hpDecks/not-a-hash", deck({ spot: 2 * SPOTS + 6 }));
-    const foes = await findFoes(2, () => 0, deps(null));
+    const foes = (await findFoes(2, () => 0, deps(null)))?.foes;
     expect(foes?.map((f) => f.id)).toEqual([idOf(ALICE)]);
   });
 });

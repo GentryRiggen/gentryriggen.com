@@ -54,6 +54,16 @@ deletion is remembered and done the next time the game is open; the account
 is never forgotten while a deck of it may still be up, or nobody could delete
 that deck.
 
+An account can still be lost (cleared storage, or Firebase deleting it), so a
+deck also goes stale by itself. The device puts an unchanged deck up again
+once a week. One whose `day` is more than 30 days old is never offered, and
+the rules let any signed-in player delete it: whoever is sharing and comes
+across one sweeps it away. A device that finds its own account gone says so
+in Settings ("can't delete your old shared deck any more") and for how many
+days others may still meet it, instead of claiming it is deleted. The deck's
+id is kept on the device before anything is sent, so it always knows which
+deck it must answer for.
+
 ## What is stored
 
 `hpDecks/{deckId}`, one per account:
@@ -129,5 +139,4 @@ Practice against the faction's lieutenant.
   accept that sign-in provider, one line.
 - **Live battles**: `DuelFoe` is already "a pilot, not a commander" for the
   matchup and the board.
-- Removing decks nobody has touched for months (a TTL field or an admin
-  sweep by `day`).
+- /admin shows only the newest 50 decks, and has no unban.

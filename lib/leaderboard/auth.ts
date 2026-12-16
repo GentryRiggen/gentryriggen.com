@@ -24,6 +24,13 @@ export interface AuthDeps {
   fetchImpl?: typeof fetch;
   storage?: TokenStorage | null;
   now?: () => number;
+  /**
+   * Only the account this device already has: never sign up for another.
+   * When there is none any more (deleted, revoked, forgotten) `onGone` is
+   * called and the answer is null, as it is for any other failure.
+   */
+  isExistingOnly?: boolean;
+  onGone?: () => void;
 }
 
 interface ResolvedDeps {
@@ -218,6 +225,10 @@ export async function getIdToken(
       if (stored) {
         const result = await refresh(resolved, stored);
         if (result !== "expired") return result;
+      }
+      if (deps.isExistingOnly) {
+        deps.onGone?.();
+        return null;
       }
       return await signUp(resolved);
     } catch {

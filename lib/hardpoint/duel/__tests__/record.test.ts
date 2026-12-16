@@ -12,6 +12,7 @@ import {
   startSharing,
   startedOver,
   stopSharing,
+  stranded,
   withDuel,
   withNews,
 } from "../record";
@@ -64,13 +65,27 @@ describe("what the device keeps", () => {
   });
 
   it("starts over with only the deck still to take down", () => {
-    const shared = { ...startSharing(NO_DUELS, mulberry32(1)), isUp: true };
+    const up = { isUp: true, deckId: ID, pushedDay: 100 };
+    const shared = { ...startSharing(NO_DUELS, mulberry32(1)), ...up };
     expect(startedOver(shared)).toEqual({
       ...NO_DUELS,
-      isUp: true,
+      ...up,
       isLeaving: true,
     });
     expect(startedOver(NO_DUELS)).toEqual(NO_DUELS);
+  });
+
+  it("knows how long a deck it can't delete any more stays up", () => {
+    const on = startSharing(NO_DUELS, mulberry32(1));
+    const up = { ...on, isUp: true, deckId: ID, pushed: "{}", pushedDay: 100 };
+    expect(stranded(up, 110)).toEqual({ ...on, strandedUntil: 130 });
+    // Never known to have gone up: counted from today.
+    expect(stranded({ ...up, pushedDay: 0 }, 110).strandedUntil).toBe(140);
+    // Starting over doesn't make it go away.
+    expect(startedOver(stranded(up, 110))).toEqual({
+      ...NO_DUELS,
+      strandedUntil: 130,
+    });
   });
 
   it("adds up results, and what is new of them", () => {

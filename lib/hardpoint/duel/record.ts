@@ -8,7 +8,7 @@
 import { hasOwn } from "../../game-kit/compat";
 import { NO_RECORD, type WinLoss, withResult } from "../match";
 import { isCallsign, pickCallsign } from "./callsigns";
-import { SPOTS, type Tally } from "./client";
+import { SPOTS, STALE_DAYS, type Tally } from "./client";
 import { type DuelFoe, fieldsOf, parseSharedDeck } from "./deck";
 
 export const DUELS_KEY = "hardpoint:duels:v1";
@@ -16,6 +16,8 @@ export const DUELS_KEY = "hardpoint:duels:v1";
 /** Scrap for a duel won, and how many a day pay it. */
 export const DUEL_SCRAP = 1;
 export const PAID_PER_DAY = 3;
+/** A shared deck is put up again this often, so it never goes stale. */
+export const RENEW_DAYS = 7;
 /** Decks fought lately, so the same one doesn't come straight back. */
 const REMEMBERED = 20;
 
@@ -29,6 +31,13 @@ export interface Duels {
    * cleared only once a deletion is confirmed, so nothing is left behind.
    */
   isUp: boolean;
+  /** The shared deck's id, kept before it is first sent. */
+  deckId: string | null;
+  /**
+   * The last day a deck this device can't delete any more (its account is
+   * lost) may still be offered to others; 0 when there is none.
+   */
+  strandedUntil: number;
   /** Started over: forget the anonymous account too, once its deck is gone. */
   isLeaving: boolean;
   callsign: number | null;
@@ -36,6 +45,8 @@ export interface Duels {
   roll: number;
   /** The deck as last put up, as text, so only a change is written. */
   pushed: string | null;
+  /** The day it was put up. */
+  pushedDay: number;
   /** The duel in the save, known by its battle's seed. */
   foe: { seed: number; foe: DuelFoe } | null;
   /** Your duels. */
@@ -54,10 +65,13 @@ export const NO_DUELS: Duels = {
   isAsked: false,
   isSharing: false,
   isUp: false,
+  deckId: null,
+  strandedUntil: 0,
   isLeaving: false,
   callsign: null,
   roll: 0,
   pushed: null,
+  pushedDay: 0,
   foe: null,
   record: NO_RECORD,
   defended: NO_TALLY,
@@ -99,16 +113,20 @@ export function parseDuels(raw: string | null): Duels {
   const paid = fieldsIn(of("paid"));
   const callsign = of("callsign");
   const pushed = of("pushed");
+  const deckId = of("deckId");
   const fought = of("fought");
   const isSharing = of("isSharing") === true && isCallsign(callsign);
   return {
     isAsked: of("isAsked") === true,
     isSharing,
     isUp: of("isUp") === true,
+    deckId: isId(deckId) ? deckId : null,
+    strandedUntil: count(of("strandedUntil")),
     isLeaving: of("isLeaving") === true,
     callsign: isCallsign(callsign) ? callsign : null,
     roll: Math.min(count(of("roll")), SPOTS - 1),
     pushed: typeof pushed === "string" ? pushed : null,
+    pushedDay: count(of("pushedDay")),
     foe:
       deck && typeof seed === "number" && (id === null || isId(id))
         ? { seed, foe: { ...deck, id } }
@@ -150,6 +168,25 @@ export function stopSharing(duels: Duels): Duels {
   return { ...duels, isAsked: true, isSharing: false, news: NO_TALLY };
 }
 
+/** What was online is gone, as far as this device can tell. */
+const notUp = { isUp: false, deckId: null, pushed: null, pushedDay: 0 };
+
+/** The shared deck was deleted. */
+export function takenDown(duels: Duels): Duels {
+  return { ...duels, ...notUp, isLeaving: false };
+}
+
+/**
+ * The account that owned the shared deck is lost, and the deck with it: it
+ * stays up until it goes stale.
+ */
+export function stranded(duels: Duels, day: number): Duels {
+  return {
+    ...takenDown(duels),
+    strandedUntil: (duels.pushedDay || day) + STALE_DAYS,
+  };
+}
+
 /** Another callsign at random. */
 export function renamed(duels: Duels, random: () => number): Duels {
   return { ...duels, callsign: pickCallsign(random, duels.callsign) };
@@ -160,7 +197,15 @@ export function renamed(duels: Duels, random: () => number): Duels {
  * still be online, which is remembered until it is deleted.
  */
 export function startedOver(duels: Duels): Duels {
-  return { ...NO_DUELS, isUp: duels.isUp, isLeaving: duels.isUp };
+  const { isUp, deckId, pushedDay, strandedUntil } = duels;
+  return {
+    ...NO_DUELS,
+    isUp,
+    deckId,
+    pushedDay,
+    strandedUntil,
+    isLeaving: isUp,
+  };
 }
 
 /** More results for your shared deck. */
