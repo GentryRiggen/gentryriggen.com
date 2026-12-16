@@ -134,7 +134,8 @@ const STANDS: Record<
   "quarry-jump": { pos: [1.5, -24, 4.6], target: [0.8, -2, 1.6] },
   // Off her starboard quarter, a little over her deck.
   "quarry-tip": { pos: [-19.5, -8, 4.8], target: [-1.8, 0, 1.2] },
-  "quarry-bow": { pos: [19, -8, 3], target: [3.5, -2.2, 2.1] },
+  // Her bow against the trees, the whole motorboat beside her.
+  "quarry-bow": { pos: [23, -13, 3.4], target: [3.5, -4.2, 2] },
   // Past the motorboat to where she was.
   "quarry-gone": { pos: [15, -23, 4.6], target: [1.5, -2, 0.2] },
 };

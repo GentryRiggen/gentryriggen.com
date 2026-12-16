@@ -4,8 +4,8 @@ import { DoubleSide, MeshLambertMaterial } from "three";
  * The quarry's one surface (land, crane, shed, buoys, motorboat): Lambert
  * with vertex colours, and a grain by `aMat` (`quarryMesh.ts`'s `MAT`) in
  * the quarry's own metres, so a bigger lake keeps the same rock: granite's
- * joints and streaks, sand with patches of grass, leaves with ragged
- * edges, the soft edge of a shadow. The grain fades where it would be
+ * joints and streaks, sand with patches of grass, leaves in clumps, the
+ * soft edge of a shadow. The grain fades where it would be
  * finer than a pixel.
  */
 export const QUARRY_GLSL = {
@@ -51,13 +51,11 @@ if (vMat > 3.5) {
   // A shadow on the ledge: its edge broken up like leaves' shade.
   if (qNoise(vQ * 1.3) * 0.6 + qNoise(vQ * 3.7) * 0.4 < 0.36) discard;
 } else if (vMat > 2.5) {
-  // Leaves: whole treetops, clumps, then leaves, and a ragged edge.
+  // Leaves: whole treetops, clumps, then leaves. Nothing is cut away: a
+  // ragged edge showed the dark inside of the far side.
   float crown = qNoise(vQ * 0.26);
   float clump = qNoise(vQ * 0.95);
   float leaf = mix(0.5, qNoise(vQ * 3.4), qFine(qPx, 3.4));
-  float edge = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-  float keep = leaf * 0.6 + clump * 0.4;
-  if (vMat < 3.15 && edge < 0.5 && keep > 0.28 + edge * 1.1) discard;
   diffuseColor.rgb *= 0.25 + 0.6 * crown + 0.8 * clump + 0.9 * (leaf - 0.5);
 } else if (vMat > 1.5) {
   // The ledge's top: pale sand and rock, patches of thin grass.

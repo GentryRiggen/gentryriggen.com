@@ -3080,7 +3080,8 @@ are not known.
 
 - **Hull.** Her data's offsets, opened flat at x -8.48, the deck edge
   rounder at the bow (`CounterRounding`, drawing only). A solid moulding
-  all round the deck edge. Seven windows a side in a dark band with slanted
+  all round the deck edge. Seven windows a side (dark: `UNLIT_SEED`, no
+  lamp is on aboard, so they never glow brown) in a dark band with slanted
   ends at her data's row; to starboard one is pushed open. Stained sill,
   scuffs and streaks (medium, high).
 - **Decks.** Flat main deck (z 2.5), carried aft down the middle as a

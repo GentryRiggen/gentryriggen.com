@@ -64,6 +64,13 @@ const STAIN = 0x7c7868;
 const ROPE = 0xb9b29c;
 const SIDES = [1, -1] as const;
 
+/**
+ * Nobody's lamp is on aboard: a pane with this seed is never lit
+ * (`paneMaterial`), so her glass stays dark, as in the photos, and never
+ * glows brown by day.
+ */
+const UNLIT_SEED = 0;
+
 /** Her windows' size and step along the row (m): neighbours share a frame. */
 const PANE = { width: 1.4, step: 1.29 } as const;
 
@@ -593,7 +600,7 @@ export function winterhavenRecipe(spec: ShipSpec): ShipRecipe {
       w: 1.0,
       h: 1.36,
       deck: deckIndex("Deck"),
-      seed: hash01(y > 0 ? 901 : 902, 2023),
+      seed: UNLIT_SEED,
     });
   panel(
     [
@@ -829,7 +836,6 @@ export function winterhavenRecipe(spec: ShipSpec): ShipRecipe {
     return [x + n[0] * off, s * (hull.halfBreadth(x, z) + n[1] * off), z];
   };
   const SLANT = 0.34;
-  let serial = 0;
   for (const s of SIDES) {
     const count = Math.round((toX - fromX - 0.1) / PANE.step);
     const first = (fromX + toX) / 2 - ((count - 1) * PANE.step) / 2;
@@ -873,7 +879,7 @@ export function winterhavenRecipe(spec: ShipSpec): ShipRecipe {
         w: PANE.width,
         h: zHigh - zLow,
         deck: cabin,
-        seed: hash01(serial++, 2023),
+        seed: UNLIT_SEED,
       });
     }
     // The sill, with years of dirt on it, and the rub rail round her.

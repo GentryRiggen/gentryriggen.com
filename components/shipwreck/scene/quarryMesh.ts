@@ -34,7 +34,7 @@ export const MAT = {
   plain: 0,
   granite: 1,
   ground: 2,
-  /** Round leafy blobs, their edges ragged. */
+  /** Round leafy blobs. */
   leaves: 3,
   /** The treetops behind: the same leaves, never cut through. */
   canopy: 3.3,
