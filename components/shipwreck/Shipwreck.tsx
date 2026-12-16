@@ -29,6 +29,7 @@ import {
   stageStory,
   fireNeverStartsSpec,
   iceLetsGoSpec,
+  leaksPluggedSpec,
   startSpeed,
   steeringWorksSpec,
 } from "@/lib/shipwreck/playback";
@@ -263,6 +264,9 @@ const WRECK_VIEW: Record<WreckId, { target: V3; cam: V3 }> = {
   // run left her): from off her port quarter and above, along her tall
   // box to her bow.
   felicity: { target: [0, 0, 16], cam: [-200, 150, 90] },
+  // Upright on the bottom of the lake, 10.7 m down: close off her port
+  // quarter and above, her name across her stern and her long windows.
+  winterhaven: { target: [0, 0, 2], cam: [-15, 11, 8] },
 };
 
 /**
@@ -1040,7 +1044,8 @@ export default function Shipwreck() {
           fuelPurged,
           aerialTorpedoes,
           scuttle,
-          calmTow
+          calmTow,
+          leaksPlugged
         ) =>
           startRun("whatif", {
             ids,
@@ -1070,6 +1075,7 @@ export default function Shipwreck() {
             ...(aerialTorpedoes === false ? { aerialTorpedoes } : {}),
             ...(scuttle === false ? { scuttle } : {}),
             ...(calmTow === true ? { calmTow } : {}),
+            ...(leaksPlugged === true ? { leaksPlugged } : {}),
           }),
         getOutcome: () => {
           const s = playback.getState();
@@ -1277,6 +1283,13 @@ export default function Shipwreck() {
     run.mode === "whatif" &&
     run.choice.iceLetsGo === true &&
     specFor(run.ship, run.wreck).cause === "crushed";
+  // The $1 Yacht's "Plug the leaks": she drove off across the lake.
+  const plugged =
+    !!run &&
+    !ramSpecs &&
+    run.mode === "whatif" &&
+    run.choice.leaksPlugged === true &&
+    specFor(run.ship, run.wreck).cause === "leaky";
   const runSpec = ramSpecs
     ? ramSpecs.target
     : run
@@ -1286,7 +1299,9 @@ export default function Shipwreck() {
           ? fireNeverStartsSpec(specFor(run.ship, run.wreck))
           : iceFree
             ? iceLetsGoSpec(specFor(run.ship, run.wreck))
-            : specFor(run.ship, run.wreck)
+            : plugged
+              ? leaksPluggedSpec(specFor(run.ship, run.wreck))
+              : specFor(run.ship, run.wreck)
       : spec;
   const rammerTrack = endTrack ? playback.getState().rammerTrack : null;
   const words = !endTrack

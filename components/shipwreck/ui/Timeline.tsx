@@ -82,6 +82,7 @@ export default function Timeline({
     fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
     // The Endurance's "The ice lets go": out into open water.
     iceLetsGo: useStore(store, (s) => s.iceLetsGo),
+    leaksPlugged: useStore(store, (s) => s.leaksPlugged),
   });
   // The runner stores a new track object every frame while it computes:
   // follow only the number of events (and a new run), not the object.

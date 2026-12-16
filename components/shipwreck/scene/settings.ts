@@ -975,6 +975,45 @@ export const STOCKHOLM_DAYLIGHT: DaylightLook = {
   mirror: 0.7,
 };
 
+/**
+ * The $1 Yacht's morning (ours: the day she was launched is not
+ * published): 10:00 AM EDT (14:00 UTC) in late April 2023, at the quarry
+ * lake at Rolesville, North Carolina (35.9° N, 78.5° W): the sun about 41°
+ * up, a little south of east.
+ */
+const QUARRY_SUN = sunPosition(35.9, -78.5, Date.UTC(2023, 3, 25, 14));
+/** Her bow's heading, true (ours): the sun over her starboard bow. */
+const QUARRY_HEADING_DEG = 60;
+
+/**
+ * A flooded quarry on a bright spring morning (her R8; colours ours, a
+ * first pass, to be tuned on screenshots with her scene): a clear blue
+ * sky with a few small clouds, flat calm fresh water (hardly a ripple,
+ * nearly a mirror), clear and blue-green, the light reaching her pale
+ * rock floor 10.7 m down.
+ */
+export const QUARRY_DAYLIGHT: DaylightLook = {
+  zenith: [0.05, 0.18, 0.58],
+  hazeDensity: 0.00004,
+  seaDeep: [0.008, 0.052, 0.056],
+  seaScatter: [0.014, 0.078, 0.07],
+  seaUnder: [0.24, 0.56, 0.48],
+  deepWater: "#12504a",
+  underDensity: [0.014, 0.022],
+  sunUnder: "#b4ecd8",
+  shafts: [0.5, 0.85, 0.72],
+  floor: "#b4ad96",
+  caustics: 0.16,
+  sunColor: 0xfff2dc,
+  sunIntensity: 4,
+  skyColor: 0xb0d0f0,
+  skyGround: 0x4a5c48,
+  skyIntensity: 0.95,
+  ripple: 0.08,
+  clouds: 0.1,
+  mirror: 0.9,
+};
+
 export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
   titanic: {
     timeOfDay: "night",
@@ -1389,6 +1428,22 @@ export const SCENE_SETTINGS: Record<WreckId, SceneSettings> = {
     chop: 0.35,
     clouds: 0.5,
     daysSea: { ripple: 0.55, whitecaps: 0.02, mirror: 0.35, clouds: 0.5 },
+  },
+  // The $1 Yacht's quarry lake, a spring morning in 2023 (ours, worked out
+  // above): bright, flat calm and clear. No coast yet: its walls are her
+  // scene's.
+  winterhaven: {
+    timeOfDay: "afternoon",
+    sun: {
+      elevationDeg: round2(QUARRY_SUN.elevationDeg),
+      azimuthDeg: round2(QUARRY_SUN.azimuthDeg),
+    },
+    fog: "#c6dbe6",
+    underwaterFog: "#3a9a8c",
+    coast: false,
+    iceberg: false,
+    headingDeg: QUARRY_HEADING_DEG,
+    daylight: QUARRY_DAYLIGHT,
   },
 };
 

@@ -489,6 +489,19 @@ export const LEXINGTON_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
   "stern-lands": "thud",
 };
 
+/**
+ * The $1 Yacht's morning: a splash as the crane lets her go, a glug as each
+ * end goes under, a bump on the bottom. No crash, rockets, boats or lights
+ * going out. Her drips and the jump are her scene's to add.
+ */
+export const WINTERHAVEN_EVENT_CUES: Partial<Record<SimEventKind, Cue>> = {
+  collision: "splash",
+  "bow-under": "glug",
+  "stern-under": "glug",
+  "bow-lands": "thud",
+  "stern-lands": "thud",
+};
+
 /** Her event's cue: the Phelps's torpedoes thud, her blasts boom. */
 export function lexingtonCueFor(e: SimEvent): Cue | undefined {
   if (e.kind === "explosion" && e.index !== undefined && isPhelpsHit(e.index))
@@ -546,6 +559,7 @@ export function eventCuesFor(ship: ShipId): Partial<Record<SimEventKind, Cue>> {
   if (ship === "mary") return MARY_EVENT_CUES;
   if (ship === "vasa") return VASA_EVENT_CUES;
   if (ship === "lexington") return LEXINGTON_EVENT_CUES;
+  if (ship === "winterhaven") return WINTERHAVEN_EVENT_CUES;
   return EVENT_CUES;
 }
 
@@ -699,8 +713,8 @@ export interface CueInput {
   /** The Vasa's What if with no gusts (the breeze alone): no gust's wind. */
   noGusts?: boolean;
   /**
-   * The ship on the stage has no engines (`isSailingShip`: the Vasa in a
-   * steamship's story): no steam, engines or machinery hum, and no
+   * The ship on the stage has no steam (`hasNoSteam`: the Vasa or the $1
+   * Yacht in a steamship's story): no steam, engines or machinery hum, and no
    * falling funnel or steam whistle. Left out: false.
    */
   sails?: boolean;

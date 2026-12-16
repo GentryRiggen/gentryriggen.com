@@ -41,7 +41,7 @@ import {
   ramRun,
 } from "@/lib/shipwreck/ram/ramSpec";
 import { getShip } from "@/lib/shipwreck/ships";
-import { shortNameOf } from "@/lib/shipwreck/ships/names";
+import { fullNameOf, shortNameOf } from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec } from "@/lib/shipwreck/ships/types";
 import { spotLabel } from "@/lib/shipwreck/whatIf";
 
@@ -481,7 +481,7 @@ export default function RamAim({
         ref={svgRef}
         viewBox={`0 ${-padY} ${layout.width} ${viewH}`}
         role="group"
-        aria-label={`${spec.name} from above, bow to the right, and ${r} aiming at her ${sideWord(side)} side. Drag ${r} to move where she hits; turn the round handle to change her angle.`}
+        aria-label={`${fullNameOf(spec)} from above, bow to the right, and ${r} aiming at her ${sideWord(side)} side. Drag ${r} to move where she hits; turn the round handle to change her angle.`}
         onPointerDown={onSurfaceDown}
         onPointerMove={onSurfaceMove}
         onPointerUp={end}

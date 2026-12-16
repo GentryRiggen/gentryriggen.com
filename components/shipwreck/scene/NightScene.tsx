@@ -160,6 +160,7 @@ export default function NightScene({
     fireNeverStarts: useStore(store, (s) => s.fireNeverStarts),
     // The Endurance's "The ice lets go": out into open water.
     iceLetsGo: useStore(store, (s) => s.iceLetsGo),
+    leaksPlugged: useStore(store, (s) => s.leaksPlugged),
   });
   // Her wreck's story: the sky, sea, coast and weather are its own.
   const story = storyIdOf(spec);

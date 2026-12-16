@@ -79,6 +79,8 @@ export function bedTargets(s: BedState, on: boolean) {
   // The Lexington's Coral Sea: a day bed (the trade wind's breeze), her
   // engines following her way (stopped at 3:12 PM), her fire's roar.
   const carrier = s.ship === "lexington";
+  // The $1 Yacht's quarry lake: a day bed, still water, no engines.
+  const lake = s.ship === "winterhaven";
   const day =
     s.ship === "lusitania" ||
     storm ||
@@ -89,6 +91,7 @@ export function bedTargets(s: BedState, on: boolean) {
     ice ||
     gale ||
     sail ||
+    lake ||
     carrier;
   // The Britannic's engines follow her way (off at the stop, back as she
   // gets under way again), still gated by her power.
@@ -118,7 +121,7 @@ export function bedTargets(s: BedState, on: boolean) {
     // Her engines are a lower thrum, a little under the liners'.
     // (In the ice her fires were banked: no engines.)
     engines:
-      day && !ice && !sail && !s.sails
+      day && !ice && !sail && !lake && !s.sails
         ? BED_LEVEL.engines *
           above *
           p2 *

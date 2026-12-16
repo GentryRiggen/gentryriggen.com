@@ -75,14 +75,16 @@ export function hitColumnTimes(
 /**
  * The Lusitania's second explosion inside her; a mine or a bomb has none,
  * nor an airstrike (the Lexington's blasts are her scene's, CoralSea.tsx),
- * nor a car fire (the Felicity Ace's: nothing blew up in her).
+ * nor a car fire (the Felicity Ace's: nothing blew up in her), nor leaks
+ * (the $1 Yacht's).
  */
 export function hasSecondExplosion(spec: Pick<ShipSpec, "cause">): boolean {
   return (
     spec.cause !== "mine" &&
     spec.cause !== "bomb" &&
     spec.cause !== "airstrike" &&
-    spec.cause !== "carfire"
+    spec.cause !== "carfire" &&
+    spec.cause !== "leaky"
   );
 }
 

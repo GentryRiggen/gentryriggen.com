@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { getShip } from "@/lib/shipwreck/ships";
+import { fullNameOf } from "@/lib/shipwreck/ships/names";
 import { stickerOf } from "@/lib/shipwreck/stickers";
 import StickerBadge from "./StickerBadge";
 import { FOCUS, PANEL } from "./styles";
@@ -68,7 +69,7 @@ export default function StickerToast({
         type="button"
         data-testid="shipwreck-sticker-toast"
         data-sticker={sticker.id}
-        aria-label={`New sticker! ${sticker.label}${ship ? `, ${ship.name}` : ""}. It is in your sticker book.`}
+        aria-label={`New sticker! ${sticker.label}${ship ? `, ${fullNameOf(ship)}` : ""}. It is in your sticker book.`}
         onClick={() => done.current()}
         className={`${PANEL} pointer-events-auto flex max-w-md touch-manipulation items-center gap-3 border-pink-300/60 py-2 pl-2 pr-5 text-left short:max-w-[15rem] short:gap-2 short:py-1 short:pl-1 short:pr-4 motion-safe:animate-[sw-pop-in_0.3s_ease-out_both] motion-reduce:animate-[shipwreck-fade-in_0.3s_ease-out_both] ${FOCUS}`}
       >
@@ -88,7 +89,7 @@ export default function StickerToast({
             {sticker.label}
           </span>
           <span className="text-sm font-semibold text-slate-300 short:hidden">
-            {ship ? `${ship.name} · ` : ""}in your sticker book
+            {ship ? `${fullNameOf(ship)} · ` : ""}in your sticker book
           </span>
         </span>
       </button>

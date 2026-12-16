@@ -16,6 +16,7 @@ import { endurance } from "@/lib/shipwreck/ships/endurance";
 import { vasa } from "@/lib/shipwreck/ships/vasa";
 import { lexington } from "@/lib/shipwreck/ships/lexington";
 import { felicity } from "@/lib/shipwreck/ships/felicity";
+import { winterhaven } from "@/lib/shipwreck/ships/winterhaven";
 import { doria } from "@/lib/shipwreck/ships/doria";
 import { elizabeth } from "@/lib/shipwreck/ships/elizabeth";
 import { mary } from "@/lib/shipwreck/ships/mary";
@@ -422,6 +423,13 @@ export const ELIZABETH_HULL_BOXES: readonly HullBox[] =
  */
 export const MARY_HULL_BOXES: readonly HullBox[] = carpathiaBoxes(mary);
 
+/**
+ * The $1 Yacht's (lib/shipwreck/ships/winterhaven.ts), made as the
+ * Carpathia's: her hull to her flat deck, her saloon and her flybridge.
+ */
+export const WINTERHAVEN_HULL_BOXES: readonly HullBox[] =
+  carpathiaBoxes(winterhaven);
+
 /** The hull boxes of a ship (the camera's bounds and the double-tap proxies). */
 export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "normandie") return NORMANDIE_HULL_BOXES;
@@ -440,6 +448,7 @@ export function hullBoxesFor(ship: ShipId): readonly HullBox[] {
   if (ship === "vasa") return VASA_HULL_BOXES;
   if (ship === "lexington") return LEXINGTON_HULL_BOXES;
   if (ship === "felicity") return FELICITY_HULL_BOXES;
+  if (ship === "winterhaven") return WINTERHAVEN_HULL_BOXES;
   if (ship === "fitzgerald") return FITZGERALD_HULL_BOXES;
   if (ship === "carpathia") return CARPATHIA_HULL_BOXES;
   if (ship === "britannic") return BRITANNIC_HULL_BOXES;
@@ -859,8 +868,14 @@ export function cruiseSternView(ctx: ShotContext): View {
   return { pos: shipToThree(s, v.pos), target: shipToThree(s, v.target) };
 }
 
-/** The classic view: low on the water off the port quarter, drifting. */
-export function lifeboatView(ctx: ShotContext, distance = 420): View {
+/** The classic view: low on the water off the port quarter, drifting
+ *  (brought in close for the little $1 Yacht). */
+export function lifeboatView(ctx: ShotContext): View {
+  const v = storyLifeboatView(ctx);
+  return isSmallBoat(ctx) ? smallBoatView(v, ctx) : v;
+}
+
+function storyLifeboatView(ctx: ShotContext, distance = 420): View {
   if (ctx.ship === "concordia") return concordiaView("giglio-boats", ctx);
   if (ctx.ship === "fitzgerald") return fitzgeraldBoatView(ctx);
   if (ctx.ship === "carpathia") return carpathiaBoatView(ctx);
@@ -887,8 +902,23 @@ export function lifeboatView(ctx: ShotContext, distance = 420): View {
   };
 }
 
-/** Follows the bow down (under water), then circles the wreck. */
+/** Follows the bow down (under water), then circles the wreck (close by
+ *  the little $1 Yacht; kept under water in her shallow lake). */
 export function underwaterView(ctx: ShotContext): View {
+  if (isSmallBoat(ctx)) return smallBoatUnderwater(ctx);
+  const v = storyUnderwaterView(ctx);
+  if (ctx.ship !== "winterhaven") return v;
+  return {
+    ...v,
+    pos: [
+      v.pos[0],
+      Math.min(v.pos[1], -ctx.seaDepthM * LAKE_CAMERA_DEPTH),
+      v.pos[2],
+    ],
+  };
+}
+
+function storyUnderwaterView(ctx: ShotContext): View {
   if (ctx.ship === "concordia") return concordiaUnderwater(ctx);
   if (ctx.ship === "poseidon") return poseidonUnderwater(ctx);
   if (ctx.ship === "lusitania" || ctx.ship === "britannic")
@@ -929,7 +959,8 @@ export function underwaterView(ctx: ShotContext): View {
  * opens her), or the wind's (the Vasa: the gusts heel her before her
  * gunports dip), or the planes' (the Lexington: a What if whose torpedoes
  * miss is still her day), or a car fire's (the Felicity Ace: her days
- * burning and adrift, even in calm seas).
+ * burning and adrift, even in calm seas), or a leaky one (the $1 Yacht:
+ * plugged, she drives off across the lake).
  */
 export function cinematicHit(
   openingCount: number,
@@ -945,6 +976,7 @@ export function cinematicHit(
       cause === "gust" ||
       cause === "airstrike" ||
       cause === "carfire" ||
+      cause === "leaky" ||
       blow) &&
       !preview)
   );
@@ -1000,6 +1032,68 @@ export function cinematicShot(
   return "establishing";
 }
 
+/** Is the ship on the stage the $1 Yacht, in her own lake or any story? */
+function isSmallBoat(ctx: Pick<ShotContext, "ship" | "hull">): boolean {
+  return (ctx.hull ?? ctx.ship) === "winterhaven";
+}
+
+/** A small boat's camera keeps this far over (or under) the water (m)... */
+const SMALL_BOAT_OVER_M = 1.2;
+const SMALL_BOAT_UNDER_M = 0.8;
+/** ...and this far off the floor. */
+const SMALL_BOAT_FLOOR_M = 1;
+
+/**
+ * A story's shot brought in for the $1 Yacht, 17 m long: the story's shots
+ * are framed for its own ship (the quarry's for the Titanic), and she would
+ * be a dot in them. The whole view shrinks about her by her length over
+ * that ship's, staying on its own side of the water and off the floor.
+ */
+function smallBoatView(v: View, ctx: ShotContext): View {
+  const story =
+    ctx.ship === "winterhaven" ? "titanic" : (ctx.ship ?? "titanic");
+  const k = getShip("winterhaven").loa / getShip(story).loa;
+  const b = bowBody(ctx);
+  const about = shipToThree(b, [0, 0, getShip("winterhaven").draught]);
+  const near = (p: V3): V3 => [
+    about[0] + (p[0] - about[0]) * k,
+    about[1] + (p[1] - about[1]) * k,
+    about[2] + (p[2] - about[2]) * k,
+  ];
+  const pos = near(v.pos);
+  pos[1] =
+    v.pos[1] >= 0
+      ? Math.max(pos[1], SMALL_BOAT_OVER_M)
+      : Math.max(
+          Math.min(pos[1], -SMALL_BOAT_UNDER_M),
+          -ctx.seaDepthM + SMALL_BOAT_FLOOR_M
+        );
+  return { ...v, pos, target: near(v.target) };
+}
+
+/** In the quarry, a guest's under-water camera is at least this share of
+ *  the lake's depth down. */
+const LAKE_CAMERA_DEPTH = 0.35;
+/** The small boat's under-water camera stands this far from her (m). */
+const SMALL_BOAT_ORBIT_M = 13;
+
+/** Circling the small boat under water: looking up at her while she is at
+ *  the top, and down on her once she is near the floor. */
+function smallBoatUnderwater(ctx: ShotContext): View {
+  const target = shipToThree(bowBody(ctx), [0, 0, 1.5]);
+  const floor = -ctx.seaDepthM;
+  const y = target[1] < floor + 5 ? target[1] + 3 : target[1] - 2;
+  const a = 0.9 + ctx.wall * 0.04;
+  return {
+    pos: [
+      target[0] + Math.cos(a) * SMALL_BOAT_ORBIT_M,
+      Math.max(Math.min(y, -SMALL_BOAT_UNDER_M), floor + SMALL_BOAT_FLOOR_M),
+      target[2] + Math.sin(a) * SMALL_BOAT_ORBIT_M,
+    ],
+    target,
+  };
+}
+
 /** A ship's length and her height over the water (funnels, boxes). */
 function sizeOf(id: ShipId): { len: number; h: number } {
   const s = getShip(id);
@@ -1022,7 +1116,8 @@ export function crossoverScale(
 ): number {
   if (!hull || hull === ship) return 1;
   const a = sizeOf(hull);
-  const b = sizeOf(ship);
+  // (The quarry's shots are the Titanic's, shrunk for the yacht alone.)
+  const b = sizeOf(ship === "winterhaven" ? "titanic" : ship);
   return Math.min(2.2, Math.max(1, a.len / b.len, a.h / b.h));
 }
 
@@ -1038,6 +1133,10 @@ const ON_BOARD: ReadonlySet<ShotId> = new Set(["deck", "astern"]);
  * shot whose camera is over the sea, even looking down under it.
  */
 export function shotView(shot: ShotId, ctx: ShotContext): View {
+  if (isSmallBoat(ctx))
+    return shot === "wreck" || shot === "follow-bow"
+      ? smallBoatUnderwater(ctx)
+      : smallBoatView(storyShotView(shot, ctx), ctx);
   const v = storyShotView(shot, ctx);
   if (ON_BOARD.has(shot) || v.pos[1] < 0) return v;
   // (A giant's target can be under the sea from a camera over it: the
@@ -1806,7 +1905,7 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
       return { pos, target: shipToThree(w, [x - 60, 0, 18]) };
     }
     case "lifeboat":
-      return lifeboatView(ctx);
+      return storyLifeboatView(ctx);
     case "wide-starboard": {
       const tgt = shipToThree(w, [0, 0, 14]);
       tgt[1] = Math.max(tgt[1], 6);
@@ -1819,7 +1918,7 @@ function storyShotView(shot: ShotId, ctx: ShotContext): View {
       return { pos: [tgt[0] + 40, 30, tgt[2] + 360], target: tgt };
     }
     case "plunge":
-      return lifeboatView(ctx, 240);
+      return storyLifeboatView(ctx, 240);
     case "follow-bow":
     case "wreck":
       return underwaterView(ctx);

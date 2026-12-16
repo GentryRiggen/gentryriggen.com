@@ -8,7 +8,7 @@ import {
   type PlaybackStore,
 } from "@/lib/shipwreck/playback";
 import type { VoiceEngine } from "@/components/game-audio/primitives";
-import { getShip, isSailingShip } from "@/lib/shipwreck/ships";
+import { getShip, hasNoSteam } from "@/lib/shipwreck/ships";
 import type { SceneRuntime } from "@/components/shipwreck/scene/runtime";
 import { createBeds, type Beds } from "./beds";
 import { createCueScheduler, type WalkCueInput } from "./cues";
@@ -191,9 +191,9 @@ export function useShipwreckSound(
         iceFree: s.iceLetsGo,
         // No gusts (the Vasa's What if): the breeze alone.
         noGusts: s.windRun?.gusts === false,
-        // A ship with no engines (the Vasa) in a steamship's story: no
-        // steam, engines or whistle (from her data, never her id).
-        sails: isSailingShip(getShip(s.ship)),
+        // A ship with no steam (the Vasa, the $1 Yacht) in a steamship's
+        // story: no steam, engines or whistle (her data's, never her id).
+        sails: hasNoSteam(getShip(s.ship)),
       });
       if (now - lastBedAt < BED_EVERY_S) return;
       lastBedAt = now;

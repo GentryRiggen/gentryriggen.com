@@ -6,7 +6,11 @@ import { SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { isRamMode } from "@/lib/shipwreck/ram/ramSpec";
 import type { RammerKind } from "@/lib/shipwreck/ram/types";
 import { defaultWreckOf, getShip, specFor } from "@/lib/shipwreck/ships";
-import { isGiant, SAILING_TODAY } from "@/lib/shipwreck/ships/names";
+import {
+  fullNameOf,
+  isGiant,
+  SAILING_TODAY,
+} from "@/lib/shipwreck/ships/names";
 import type { ShipId, ShipSpec, WreckId } from "@/lib/shipwreck/ships/types";
 import {
   STORY_SURVIVED,
@@ -157,6 +161,11 @@ const WHAT_IF: Record<
     label: "What if? Choose whether the fire starts, or calm the seas",
     icon: "fire",
   },
+  // Leaky (the $1 Yacht): plug the leaks, or move them (her R7).
+  leaky: {
+    label: "What if? Plug the leaks, or choose where they are",
+    icon: "leaky",
+  },
 };
 
 /**
@@ -186,6 +195,9 @@ function goesLike(wreck: WreckId): string {
   // The car fire: she burns and drifts for days, then sinks under tow.
   if (getShip(wreck).cause === "carfire")
     return `she burns and drifts for days, then sinks under tow just as the ${name} did, at the same pace.`;
+  // Leaky: she fills up through her leaks on a sunny lake.
+  if (getShip(wreck).cause === "leaky")
+    return `she fills up and goes to the bottom of the lake just as the ${name} did, at the same pace.`;
   // Adrift: nothing opens her hull; she is towed home as the Triumph was.
   if (getShip(wreck).cause === "adrift")
     return `she drifts and is towed home just as the ${name} was.`;
@@ -324,6 +336,7 @@ export default function TitleScreen({
   const [hasChanged, setChanged] = useState(false);
   if (!hasChanged && ship !== shownFirst) setChanged(true);
   const name = getShip(ship).name;
+  const fullName = fullNameOf(getShip(ship));
 
   return (
     <main
@@ -332,7 +345,7 @@ export default function TitleScreen({
       className={`pointer-events-none absolute inset-0 flex flex-col ${isAllOpen ? "invisible" : ""}`}
     >
       <p role="status" className="sr-only">
-        {hasChanged ? `Now showing: ${name}` : ""}
+        {hasChanged ? `Now showing: ${fullName}` : ""}
       </p>
       {/* The name, the ways to play and What's new: one row on a wide or
           short screen, two on an upright one. */}
@@ -369,7 +382,7 @@ export default function TitleScreen({
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row short:flex-row">
         <section
-          aria-label={name}
+          aria-label={fullName}
           className="flex min-h-0 min-w-0 flex-1 flex-col sm:flex-[7_1_0%] lg:flex-1 short:flex-1"
         >
           {/* The ship: the 3D stage is behind this box, and drags on it
@@ -399,7 +412,7 @@ export default function TitleScreen({
                 data-testid="shipwreck-ship-name"
                 className="text-3xl font-semibold tracking-wide text-slate-50 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-4xl short:text-xl"
               >
-                {name}
+                {fullName}
               </h2>
               <button
                 type="button"

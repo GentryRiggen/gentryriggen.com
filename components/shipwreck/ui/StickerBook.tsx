@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SAFE_BOTTOM, SAFE_SIDES, SAFE_TOP } from "@/lib/game-kit/safeArea";
 import { getShip } from "@/lib/shipwreck/ships";
-import { MADE_UP, shortNameOf } from "@/lib/shipwreck/ships/names";
+import { fullNameOf, MADE_UP, shortNameOf } from "@/lib/shipwreck/ships/names";
 import type { ShipId } from "@/lib/shipwreck/ships/types";
 import {
   ALL_STICKERS,
@@ -158,7 +158,9 @@ export default function StickerBook({
         data-testid="shipwreck-stickers-page"
         data-page={shipPage ? shipPage.ship : "cover"}
         aria-label={
-          shipPage ? `${getShip(shipPage.ship).name}'s page` : "The cover"
+          shipPage
+            ? `${fullNameOf(getShip(shipPage.ship))}'s page`
+            : "The cover"
         }
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -347,7 +349,7 @@ function ShipPage({ ship, stickers, has }: ShipPageProps) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-3xl font-black leading-tight text-slate-900 sm:text-4xl">
-            {spec.name}
+            {fullNameOf(spec)}
           </h2>
           <p className="text-base font-semibold text-slate-600">
             {MADE_UP.has(ship) ? "A made-up ship" : spec.year} ·{" "}

@@ -98,7 +98,7 @@ export default function NightPanels({ store, spec }: NightPanelsProps) {
 
   const chips: { topic: Exclude<HelpTopic, "controls">; text: string }[] = frame
     ? [
-        { topic: "water", text: waterText(frame) },
+        { topic: "water", text: waterText(frame, spec) },
         { topic: "bow", text: `Bow down ${bowDownText(frame)}` },
         { topic: "lean", text: `Lean ${leanText(frame)}` },
         { topic: "power", text: powerText(frame, spec) },

@@ -13,6 +13,7 @@ export type IconName =
   | "fire"
   | "sea-cocks"
   | "wind"
+  | "leaky"
   | "hatch"
   | "porthole"
   | "door"
@@ -152,6 +153,9 @@ const PATHS: Record<IconName, string> = {
   "sea-cocks":
     "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v8M8 7h8M12 11v5M9 16h6M2 20c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0",
   wind: "M3 8h9a3 3 0 1 0-3-3M3 12.5h14a3 3 0 1 1-3 3M3 17h6M2 21c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
+  // Leaky: a big drip falling, a little one beside it, into a puddle.
+  leaky:
+    "M11 3c3 4.2 4.5 6.6 4.5 9a4.5 4.5 0 0 1-9 0c0-2.4 1.5-4.8 4.5-9zM19 8.5c1 1.4 1.5 2.2 1.5 3a1.5 1.5 0 0 1-3 0c0-.8.5-1.6 1.5-3zM3 20.5c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   hatch:
     "M3 11h18v4H3zM6 11V8h12v3M7 15v2M17 15v2M2 20c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0",
   // A watertight door: a frame in a wall, the door half down in it.

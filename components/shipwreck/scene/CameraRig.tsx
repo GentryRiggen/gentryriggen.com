@@ -712,7 +712,7 @@ export default function CameraRig({
                 p.preview,
                 spec.wave?.blow !== undefined
               ),
-              p.fireNeverStarts || p.iceLetsGo
+              p.fireNeverStarts || p.iceLetsGo || p.leaksPlugged
             )
           : story === "lusitania" || story === "carpathia"
             ? "afternoon"
@@ -1126,6 +1126,12 @@ function bridgeView(ctx: ShotContext): View {
       pos: shipThree(b, [127, -18.6, 36]),
       target: shipThree(b, [-60, -15, 30]),
     };
+  if ((ctx.hull ?? ctx.ship) === "winterhaven")
+    // Standing at the wheel on her flybridge, looking forward over her bow.
+    return {
+      pos: shipThree(b, [-0.6, 0.4, 6]),
+      target: shipThree(b, [9, 0, 3.4]),
+    };
   if ((ctx.hull ?? ctx.ship) === "felicity")
     // On her bridge's roof, over all her cars, looking aft along her top.
     return {
@@ -1189,6 +1195,12 @@ function sternView(ctx: ShotContext): View {
     return {
       pos: shipThree(b, [-124, 0, 39]),
       target: shipThree(b, [10, 0, 42]),
+    };
+  if ((ctx.hull ?? ctx.ship) === "winterhaven")
+    // On her platform at the stern, looking forward along her flat deck.
+    return {
+      pos: shipThree(b, [-8.6, 0.7, 4.3]),
+      target: shipThree(b, [3, 0, 3.4]),
     };
   if ((ctx.hull ?? ctx.ship) === "felicity")
     // Over her stern ramp on her top deck, looking forward to her bridge.

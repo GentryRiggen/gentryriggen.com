@@ -52,6 +52,7 @@ import { wonderRecipe } from "./wonderRecipe";
 import { normandieRecipe } from "./normandieRecipe";
 import { elizabethRecipe } from "./elizabethRecipe";
 import { vasaRecipe } from "./vasaRecipe";
+import { winterhavenRecipe } from "./winterhavenRecipe";
 import { lexingtonRecipe } from "./lexingtonRecipe";
 import { felicityRecipe } from "./felicityRecipe";
 import { maryRecipe } from "./maryRecipe";
@@ -350,7 +351,12 @@ export function recipeFor(spec: ShipSpec, livery?: string | null): ShipRecipe {
                                                     ? lexingtonRecipe(spec, id)
                                                     : spec.id === "felicity"
                                                       ? felicityRecipe(spec)
-                                                      : titanicRecipe(spec);
+                                                      : spec.id ===
+                                                          "winterhaven"
+                                                        ? winterhavenRecipe(
+                                                            spec
+                                                          )
+                                                        : titanicRecipe(spec);
     byLivery.set(key, r);
   }
   return r;

@@ -794,23 +794,32 @@ export function ShipOnStage({
   const ram = useStore(store, (s) => s.ram);
   const fireNeverStarts = useStore(store, (s) => s.fireNeverStarts);
   const iceLetsGo = useStore(store, (s) => s.iceLetsGo);
+  const leaksPlugged = useStore(store, (s) => s.leaksPlugged);
   // Her model from her ship in her wreck; her way from the run (a ram
   // run's own: the struck ship steaming or stopped; the Carnival
   // Triumph's with no fire: straight home; the Endurance's with the ice
-  // letting go: out along the lead).
+  // letting go: out along the lead; the $1 Yacht's with every leak
+  // plugged: off across the lake).
   const way = stageSpec({
     ship,
     wreck,
     ram,
     fireNeverStarts,
     iceLetsGo,
+    leaksPlugged,
   }).headway;
   return (
     <ShipRig
       key={`${ship}>${wreck}`}
       store={store}
       runtime={runtime}
-      spec={stageSpec({ ship, wreck, fireNeverStarts, iceLetsGo })}
+      spec={stageSpec({
+        ship,
+        wreck,
+        fireNeverStarts,
+        iceLetsGo,
+        leaksPlugged,
+      })}
       way={way}
     />
   );
