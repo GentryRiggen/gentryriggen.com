@@ -55,6 +55,7 @@ import { cloakedLine } from "@/lib/hardpoint/guide";
 import { type Trigger, victoryLine } from "@/lib/hardpoint/commander/chatter";
 import {
   type Commander,
+  type CommanderId,
   leaderOf,
   surnameOf,
 } from "@/lib/hardpoint/commander/commanders";
@@ -95,7 +96,9 @@ import { cardName, statLine } from "./cardName";
 import ChainBurst, { linkColor } from "./ChainBurst";
 import DragGhost, { type DragGhostHandle } from "./DragGhost";
 import EndOverlay from "./EndOverlay";
-import WalkerFall, { fallPictures } from "./WalkerFall";
+import { fallPictures } from "./EjectFall";
+import { type FallId, loadSeen, nextSeen, pickFall, saveSeen } from "./falls";
+import WalkerFall from "./WalkerFall";
 import {
   type Hit,
   biggestHits,
@@ -195,6 +198,8 @@ interface BattleProps {
   paint?: PaintId | null;
   /** How far your Walker is rebuilt: it stands at your side (0.31.0). */
   ownStage?: WalkerStageId;
+  /** The commander whose part it wears (0.53.0: it falls in it). */
+  ownTrophy?: CommanderId | null;
   /** Your faction's prestige marks (0.21.0), on your Walker. */
   marks?: number;
   /** Fight it again from the loss card (a drill, 0.18.0). */
@@ -655,6 +660,7 @@ export default function Battle({
   look,
   paint,
   ownStage,
+  ownTrophy = null,
   marks = 0,
   onAgain,
   isRematch = false,
@@ -678,6 +684,9 @@ export default function Battle({
   /** The round whose enemy turn the player asked to fast-forward. */
   const [fastRound, setFastRound] = useState<number | null>(null);
   const [isFallDue, setIsFallDue] = useState(false);
+  /** Which way the loser goes down (0.53.0), and what did it. */
+  const [fall, setFall] = useState<FallId>("eject");
+  const lastBlow = useRef<Blow | null>(null);
   /** What the board still shows as it was, while beats play (0.26.0). */
   const [holds, setHolds] = useState<Holds>(NO_HOLDS);
   /** No beats left to play: the board shows the battle as it is. */
@@ -1429,7 +1438,10 @@ export default function Battle({
       const taken = hitsTaken(before, result.events);
       if (taken.length > 0) setHits((h) => [...h, ...taken]);
       const blow = finalBlow(before, result.events);
-      if (blow) onBlow?.(blow);
+      if (blow) {
+        lastBlow.current = blow;
+        onBlow?.(blow);
+      }
       battleRef.current = result.state;
       setBattle(result.state);
       const shooter =
@@ -1564,12 +1576,29 @@ export default function Battle({
   const handleFallDone = useCallback(() => setIsFallDone(true), []);
   useEffect(() => {
     if (!shown.winner) return;
+    const { winner, seed, sides } = shown;
     const timer = window.setTimeout(
-      () => setIsFallDue(true),
+      () => {
+        if (hasFall) {
+          const seen = loadSeen();
+          const next = pickFall(
+            {
+              winner: sides[winner].faction,
+              blow: lastBlow.current,
+              isBoss: isBossBlast,
+              seed,
+            },
+            seen
+          );
+          saveSeen(nextSeen(seen, next));
+          setFall(next);
+        }
+        setIsFallDue(true);
+      },
       hasFall ? FALL_DELAY_MS : END_DELAY_MS
     );
     return () => window.clearTimeout(timer);
-  }, [shown.winner, hasFall]);
+  }, [shown, hasFall, isBossBlast]);
   const showEnd = isFallDue && (isFallDone || !hasFall);
 
   const targets = useMemo(
@@ -1726,6 +1755,7 @@ export default function Battle({
       ...fallPictures(yours, ownStage),
     ])
       new window.Image().src = src;
+    import("../cinema/falls/openFall").catch(() => undefined);
   }, [isClosing, foeId, foeStage, yours, ownStage]);
 
   /** Sets a side's neon for everything inside (yours is also the page's). */
@@ -2541,8 +2571,10 @@ export default function Battle({
 
       {battle.winner && isFallDue && !showEnd && (
         <WalkerFall
+          fall={fall}
           who={fallen}
           stage={battle.winner === "enemy" ? ownStage : foeStage}
+          trophy={battle.winner === "enemy" ? ownTrophy : pilot?.trophy}
           neon={neonOf(battle.winner === "player" ? "enemy" : "player")}
           onDone={handleFallDone}
         />

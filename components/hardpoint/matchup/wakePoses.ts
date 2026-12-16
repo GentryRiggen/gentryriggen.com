@@ -27,7 +27,7 @@ export interface Pose {
   hop: number;
 }
 
-const EASY: Pose = {
+export const EASY: Pose = {
   turn: 0,
   crouch: 0,
   lean: 0,
@@ -44,8 +44,8 @@ const EASY: Pose = {
 };
 
 /** How it gets to a key: eased, flung there, or falling onto it. */
-type How = "ease" | "snap" | "fall";
-type Key = readonly [at: number, pose: Partial<Pose>, how?: How];
+export type How = "ease" | "snap" | "fall";
+export type Key = readonly [at: number, pose: Partial<Pose>, how?: How];
 
 const CURVES: Readonly<Record<How, (u: number) => number>> = {
   ease: (u) => u * u * (3 - 2 * u),
@@ -81,7 +81,7 @@ export function mixPose(a: Pose, b: Pose, u: number): Pose {
 
 const full = (pose: Partial<Pose>): Pose => ({ ...EASY, ...pose });
 
-function play(keys: readonly Key[], t: number): Pose {
+export function play(keys: readonly Key[], t: number): Pose {
   const next = keys.findIndex(([at]) => at > t);
   if (next === 0) return full(keys[0][1]);
   if (next < 0) return full(keys[keys.length - 1][1]);
