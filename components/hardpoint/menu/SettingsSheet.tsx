@@ -129,6 +129,33 @@ export default function SettingsSheet({
         </button>
         <div className="flex flex-col border-t border-[#262b33]">
           <Switch
+            label="Music"
+            isOn={isMusicOn}
+            testId="hp-music"
+            onToggle={() => hardpointChannels.music.set(!isMusicOn)}
+          />
+          <Switch
+            label="Sound effects"
+            isOn={isSoundOn}
+            testId="hp-sound"
+            onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
+          />
+          {(isSoundOn || isMusicOn) && (
+            <>
+              <Switch
+                label="Play on silent"
+                isOn={isOnSilent}
+                testId="hp-on-silent"
+                onToggle={() => setPlayOnSilent(!isOnSilent)}
+              />
+              <p className="border-b border-[#262b33] py-2 text-sm leading-snug text-[#98a2b0]">
+                {isOnSilent
+                  ? "Sound plays with your iPhone on silent, and pauses your music or podcast."
+                  : "Off: your iPhone's silent switch mutes the game too."}
+              </p>
+            </>
+          )}
+          <Switch
             label="Quick enemy turns"
             isOn={isQuickEnemy}
             testId="hp-quick"
@@ -140,33 +167,6 @@ export default function SettingsSheet({
             testId="hp-chatter"
             onToggle={onToggleChatter}
           />
-          <Switch
-            label="Sound"
-            isOn={isSoundOn}
-            testId="hp-sound"
-            onToggle={() => hardpointChannels.effects.set(!isSoundOn)}
-          />
-          {isSoundOn && (
-            <>
-              <Switch
-                label="Music"
-                isOn={isMusicOn}
-                testId="hp-music"
-                onToggle={() => hardpointChannels.music.set(!isMusicOn)}
-              />
-              <Switch
-                label="Play on silent"
-                isOn={isOnSilent}
-                testId="hp-on-silent"
-                onToggle={() => setPlayOnSilent(!isOnSilent)}
-              />
-              <p className="pb-2 text-sm leading-snug text-[#98a2b0]">
-                {isOnSilent
-                  ? "Sound plays with your iPhone on silent, and pauses your music or podcast."
-                  : "Off: your iPhone's silent switch mutes the game too."}
-              </p>
-            </>
-          )}
         </div>
         <Link
           href="/hardpoint/versions"

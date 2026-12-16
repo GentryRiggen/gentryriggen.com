@@ -28,6 +28,7 @@ import {
 import Chevron from "./Chevron";
 import FactionName from "./FactionName";
 import { DANGER_BUTTON, HEADING, MUTED, TEXT_BUTTON } from "./look";
+import SoundToggles from "./SoundToggles";
 
 interface TitleScreenProps {
   /** Hide the buttons until the save is read (no flash of "Battle"). */
@@ -168,17 +169,22 @@ export default function TitleScreen({
           stage={stage}
         />
       )}
-      <button
-        type="button"
-        data-testid="hp-settings-open"
-        aria-label="Settings"
-        onClick={onSettings}
-        className={`${TEXT_BUTTON} absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 flex size-11 items-center justify-center text-white hp-big:size-14 ${
+      <div
+        className={`absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 flex ${
           isLoaded ? "" : "invisible"
         }`}
       >
-        <GearIcon />
-      </button>
+        <SoundToggles />
+        <button
+          type="button"
+          data-testid="hp-settings-open"
+          aria-label="Settings"
+          onClick={onSettings}
+          className={`${TEXT_BUTTON} flex size-11 items-center justify-center text-white hp-big:size-14`}
+        >
+          <CogIcon />
+        </button>
+      </div>
       <main
         data-testid="hp-title"
         className={`relative flex h-full flex-col items-center overflow-y-auto landscape:items-start landscape:gap-6 ${
@@ -186,7 +192,7 @@ export default function TitleScreen({
           stage ? "landscape:justify-center" : "landscape:justify-between"
         } ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
       >
-        <div className="shrink-0 pt-9 text-center landscape:pt-0 landscape:text-left landscape:lg:pl-6">
+        <div className="shrink-0 pt-9 text-center hp-big:pt-16 landscape:pt-0 landscape:text-left landscape:lg:pl-6">
           <h1
             className={`${DISPLAY} text-[min(23.5vw,11rem)] leading-[.82] font-extrabold tracking-[-.01em] text-[#eef2f7] landscape:text-[min(9.4vw,24vh)]`}
           >
@@ -410,25 +416,20 @@ function TitlePicture({
   );
 }
 
-/** A plain cog for the settings button. */
-function GearIcon() {
+/** A cog with eight square teeth, as blocky as the name beside it. */
+function CogIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
-      <path
-        d="M10.3 2.5h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7a7 7 0 0 1 0 2l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7a7 7 0 0 1 0-2l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r="3"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.3"
-      />
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinejoin="round"
+      className="size-6 hp-big:size-7"
+    >
+      <path d="M10.3 4.9L10.4 1.9L13.6 1.9L13.7 4.9L15.8 5.8L18.0 3.7L20.3 6.0L18.2 8.2L19.1 10.3L22.1 10.4L22.1 13.6L19.1 13.7L18.2 15.8L20.3 18.0L18.0 20.3L15.8 18.2L13.7 19.1L13.6 22.1L10.4 22.1L10.3 19.1L8.2 18.2L6.0 20.3L3.7 18.0L5.8 15.8L4.9 13.7L1.9 13.6L1.9 10.4L4.9 10.3L5.8 8.2L3.7 6.0L6.0 3.7L8.2 5.8z" />
+      <circle cx="12" cy="12" r="2.9" />
     </svg>
   );
 }

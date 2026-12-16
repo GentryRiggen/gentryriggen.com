@@ -85,7 +85,9 @@ Commit references are `git show <sha>`.
       podcast or music keeps playing; `"playback"` plays on silent but pauses
       others); suspend on hidden, resume on visible and `pageshow`; detect a dead
       context (`"interrupted"` state, or "running" with a frozen clock after the
-      app switcher) and rebuild it on the next gesture.
+      app switcher) and rebuild it on the next gesture. iOS is often just slow
+      to hand the sound back, so "broken" is never final: it heals by itself once
+      the clock moves.
 - [ ] **Never an `<audio>` element for effects or speech.** It takes over Now
       Playing and pauses the player's podcast (4c8ac886). Web Audio only.
 - [ ] Synthesize with `components/game-audio/primitives.ts` (`tone`, `noise`), keep

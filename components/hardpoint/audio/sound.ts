@@ -1,10 +1,26 @@
 import { createChannelSettings } from "@/components/game-audio/channels";
 
 /**
- * Sound on or off, remembered per device: the `effects` channel, on by
- * default (nothing plays before the player's first tap anyway).
+ * Music and sound effects, each on or off by itself (0.40.0), remembered per
+ * device and on by default (nothing plays before the player's first tap).
  */
 export const hardpointChannels = createChannelSettings("hardpoint");
+
+const SPLIT_KEY = "hardpoint:ui:split";
+
+/**
+ * Until 0.40.0 turning sound off silenced the music too. Once per device:
+ * someone who had it off keeps their quiet.
+ */
+export function keepOldMute(): void {
+  try {
+    if (window.localStorage.getItem(SPLIT_KEY)) return;
+    window.localStorage.setItem(SPLIT_KEY, "1");
+  } catch {
+    return;
+  }
+  if (!hardpointChannels.effects.get()) hardpointChannels.music.set(false);
+}
 
 /** The commanders' cues (0.8.0). */
 export type CommanderSound = "sting" | "warlord" | "blip" | "boom" | "stamp";

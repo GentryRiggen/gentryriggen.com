@@ -15,6 +15,9 @@ import { softnessGain } from "./channels";
  *   with a context that is "interrupted", or claims "running" while its clock
  *   is frozen, or whose resume() never settles. Resuming does nothing then:
  *   it is thrown away and rebuilt on the next gesture.
+ * - But iOS is often just slow to hand the sound back. A context marked broken
+ *   is asked to resume a few more times, and heals by itself as soon as its
+ *   clock moves again: no silence until a tap, and no needless rebuild.
  * - Never use an <audio> element for effects: it takes over Now Playing and
  *   pauses a podcast (4c8ac886).
  */
@@ -29,8 +32,13 @@ export const UNLOCK_EVENTS = [
 
 /** How long after a resume the clock is checked again. */
 export const HEALTH_CHECK_MS = 500;
-/** A gesture this long after the last look at a frozen clock means it's stuck. */
-export const STUCK_MS = 250;
+/** How many times in a row a context that won't start is looked at. */
+export const HEALTH_CHECKS = 10;
+/**
+ * A gesture this long after the last look at a frozen clock means it's stuck
+ * (sooner, it may only be starting).
+ */
+export const STUCK_MS = HEALTH_CHECK_MS;
 
 type AudioContextConstructor = typeof AudioContext;
 
@@ -86,6 +94,8 @@ export function createResilientAudioContext(
   let isUnlocked = false;
   let isPaused = false;
   let isBroken = false;
+  /** The broken context's clock when it broke: once past it, it's healed. */
+  let brokenTime = 0;
   let clockSeen: { ctx: AudioContext; time: number; at: number } | null = null;
   let healthTimer: ReturnType<typeof setTimeout> | null = null;
   const listeners = new Set<(engine: VoiceEngine) => void>();
@@ -106,7 +116,7 @@ export function createResilientAudioContext(
       ctx.addEventListener?.("statechange", () => {
         if (current?.ctx !== ctx || isPaused || !isUnlocked) return;
         if (ctx.state === "interrupted" || ctx.state === "closed") {
-          isBroken = true;
+          markBroken(ctx);
         }
       });
       return {
@@ -118,6 +128,23 @@ export function createResilientAudioContext(
     } catch {
       return null;
     }
+  }
+
+  function markBroken(ctx: AudioContext) {
+    isBroken = true;
+    brokenTime = ctx.currentTime;
+  }
+
+  /** Whether it is (still) broken: a clock that moved on again clears it. */
+  function checkBroken(): boolean {
+    if (
+      isBroken &&
+      current?.ctx.state === "running" &&
+      current.ctx.currentTime > brokenTime
+    ) {
+      isBroken = false;
+    }
+    return isBroken;
   }
 
   function noteClock(ctx: AudioContext) {
@@ -136,15 +163,27 @@ export function createResilientAudioContext(
     healthTimer = null;
   }
 
-  /** Looks at the clock shortly after a resume: a working one has moved on. */
-  function scheduleHealthCheck(ctx: AudioContext) {
+  /**
+   * Looks at the clock shortly after a resume: a working one has moved on.
+   * One that hasn't is broken for now; it is asked again, a few times.
+   */
+  function scheduleHealthCheck(ctx: AudioContext, left = HEALTH_CHECKS) {
     if (healthTimer !== null) return;
     const time = ctx.currentTime;
     healthTimer = setTimeout(() => {
       healthTimer = null;
       if (current?.ctx !== ctx || isPaused || !isUnlocked) return;
       if (typeof document !== "undefined" && document.hidden) return;
-      if (ctx.state !== "running" || ctx.currentTime <= time) isBroken = true;
+      if (ctx.state === "running" && ctx.currentTime > time) {
+        isBroken = false;
+        return;
+      }
+      markBroken(ctx);
+      if (left <= 1 || ctx.state === "closed") return;
+      if (ctx.state !== "running") {
+        void ctx.resume?.()?.catch?.(() => undefined);
+      }
+      scheduleHealthCheck(ctx, left - 1);
     }, HEALTH_CHECK_MS);
   }
 
@@ -192,7 +231,7 @@ export function createResilientAudioContext(
         return true;
       }
       if (!current) return false;
-      if (isBroken || isClockFrozen(current.ctx)) {
+      if (checkBroken() || isClockFrozen(current.ctx)) {
         rebuild();
         return current !== null;
       }
@@ -209,21 +248,23 @@ export function createResilientAudioContext(
     },
 
     resume() {
+      const wasPaused = isPaused;
       isPaused = false;
       if (!isUnlocked || !current) return;
       const { ctx } = current;
       noteClock(ctx);
       scheduleHealthCheck(ctx);
-      if (ctx.state !== "running") {
+      // Just after a pause it may still say "running": its suspend is on the way.
+      if (wasPaused || ctx.state !== "running") {
         void ctx.resume?.()?.catch?.(() => undefined);
       }
     },
 
     engine() {
-      return isUnlocked && !isPaused && !isBroken ? current : null;
+      return isUnlocked && !isPaused && !checkBroken() ? current : null;
     },
 
-    isBroken: () => isBroken,
+    isBroken: checkBroken,
 
     onEngine(listener) {
       listeners.add(listener);

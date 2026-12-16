@@ -116,6 +116,75 @@ describe("createResilientAudioContext", () => {
     expect(audio.isBroken()).toBe(false);
   });
 
+  describe("coming back to the app", () => {
+    it("heals by itself when iOS is slow to give the sound back", () => {
+      const audio = createResilientAudioContext();
+      audio.wake();
+      ctxOf().currentTime = 5;
+      audio.pause();
+      audio.resume();
+      // The clock is still frozen when it is first looked at.
+      jest.advanceTimersByTime(HEALTH_CHECK_MS + 10);
+      expect(audio.engine()).toBeNull();
+      ctxOf().currentTime = 5.2;
+      expect(audio.engine()?.ctx).toBe(ctxOf());
+      // And the next tap keeps it: no new context, so no restart.
+      audio.wake();
+      expect(fake.contexts).toHaveLength(1);
+    });
+
+    it("keeps asking for a context that did not resume at once", () => {
+      const audio = createResilientAudioContext();
+      audio.wake();
+      audio.pause();
+      ctxOf().resume.mockImplementation(() => Promise.reject(new Error("no")));
+      audio.resume();
+      jest.advanceTimersByTime(HEALTH_CHECK_MS + 10);
+      const asked = ctxOf().resume.mock.calls.length;
+      jest.advanceTimersByTime(HEALTH_CHECK_MS + 10);
+      expect(ctxOf().resume.mock.calls.length).toBeGreaterThan(asked);
+      // Not for ever, and not while hidden.
+      audio.pause();
+      const hidden = ctxOf().resume.mock.calls.length;
+      jest.advanceTimersByTime(60_000);
+      expect(ctxOf().resume.mock.calls.length).toBe(hidden);
+    });
+
+    it("heals when an interruption ends on its own", () => {
+      const audio = createResilientAudioContext();
+      audio.wake();
+      ctxOf().currentTime = 3;
+      ctxOf().setState("interrupted");
+      expect(audio.engine()).toBeNull();
+      ctxOf().setState("running");
+      expect(audio.engine()).toBeNull();
+      ctxOf().currentTime = 3.1;
+      expect(audio.isBroken()).toBe(false);
+      expect(audio.engine()?.ctx).toBe(ctxOf());
+    });
+
+    it("resumes even if the suspend has not landed yet", () => {
+      const audio = createResilientAudioContext();
+      audio.wake();
+      // A quick look at the app switcher: still "running" on the way back.
+      ctxOf().suspend.mockImplementation(() => Promise.resolve());
+      audio.pause();
+      const before = ctxOf().resume.mock.calls.length;
+      audio.resume();
+      expect(ctxOf().resume.mock.calls.length).toBe(before + 1);
+    });
+
+    it("does not rebuild on a tap while the sound is still starting", () => {
+      const audio = createResilientAudioContext();
+      audio.wake();
+      audio.pause();
+      audio.resume();
+      jest.advanceTimersByTime(300);
+      audio.wake();
+      expect(fake.contexts).toHaveLength(1);
+    });
+  });
+
   it("reports no support without AudioContext and never throws", () => {
     fake.uninstall();
     const audio = createResilientAudioContext();
