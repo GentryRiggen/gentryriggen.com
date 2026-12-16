@@ -531,7 +531,7 @@ export const DIVE_SITES: Partial<Record<ShipId, DiveSite>> = {
     age: 0.05,
     rusticles: false,
     woodGone: false,
-    growth: "sparse",
+    growth: "algae",
     sediment: 0x8f8a6e,
     life: [],
     nets: [],

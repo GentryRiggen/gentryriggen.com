@@ -93,6 +93,8 @@ const GROWTH_FULL: Record<DiveSite["growth"], number> = {
   // The seagrass grows on the Giglio floor (the island's, drawn by the
   // scene), not on her: two years under, her hull has a little algae.
   seagrass: 24,
+  // A film, no lumps.
+  algae: 0,
   none: 0,
 };
 /** Each kind's lumps this much the size of the general growth's. */
@@ -100,6 +102,7 @@ const GROWTH_SIZE: Record<DiveSite["growth"], number> = {
   sparse: 1,
   anemones: 1,
   seagrass: 0.45,
+  algae: 1,
   none: 1,
 };
 /** The most growth lumps the scene draws (its instance buffer). */

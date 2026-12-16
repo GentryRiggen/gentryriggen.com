@@ -120,9 +120,10 @@ export interface DiveSite {
   rov?: true;
   /**
    * What grows on her: "seagrass" is a seagrass floor round her (drawn by
-   * the place's own floor) and only a little algae on her hull.
+   * the place's own floor) and only a little algae on her hull; "algae" is
+   * a thin green film on her and nothing else (fresh water).
    */
-  growth: "anemones" | "sparse" | "none" | "seagrass";
+  growth: "anemones" | "sparse" | "none" | "seagrass" | "algae";
   /** sRGB hex: the colour of the silt on her and the floor. */
   sediment: number;
   life: readonly DiveLife[];
@@ -236,6 +237,11 @@ export interface DiveFind {
    * showing as they always have.
    */
   hidesBuried?: true;
+  /**
+   * Found only from the side it looks out of (`findUp`): a find on one side
+   * of a boat so small that the beam would reach it through her.
+   */
+  fromItsSide?: true;
   /** A full https URL backing the fact. */
   source: string;
 }

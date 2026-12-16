@@ -1639,6 +1639,7 @@ const WINTERHAVEN: readonly DiveFind[] = [
     where: { on: "hull", x: -2.5, y: 2.3, z: 1.8 },
     look: "window",
     inModel: true,
+    fromItsSide: true,
     source: S.yachtScb,
   },
 ];

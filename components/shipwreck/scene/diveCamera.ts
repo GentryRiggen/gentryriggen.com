@@ -2,6 +2,7 @@ import {
   arrival,
   diveWater,
   findPosition,
+  findUp,
   findsFor,
   placeSights,
   sightSolids,
@@ -70,7 +71,13 @@ export function buildDive(
     // Not in the paint she wears (the Olympic's dazzle has no names).
     if (livery !== null && f.notInLiveries?.includes(livery)) continue;
     const pos = findPosition(f, lie, spec);
-    if (pos) targets.push({ id: f.id, pos, look: f.look });
+    if (pos)
+      targets.push({
+        id: f.id,
+        pos,
+        look: f.look,
+        ...(f.fromItsSide ? { faces: findUp(f, lie, spec) } : {}),
+      });
   }
   const sights = placeSights(site.sights, lie, spec);
   const world = subWorld(lie, spec);
@@ -159,7 +166,8 @@ export type WreckUniforms = Pick<
  * crust of sponges and weed ("sparse": the Britannic's "covered in marine
  * life", unnamed), olive-brown to rust-orange; paler and pinker with
  * anemones; a little green algae (the Concordia's two years: the seagrass
- * grows on the floor round her, not on her); nothing on a bare wreck.
+ * grows on the floor round her, not on her), or only its film (the $1
+ * Yacht's lake); nothing on a bare wreck.
  */
 export const GROWTH_LOOK: Record<
   DiveSite["growth"],
@@ -168,6 +176,7 @@ export const GROWTH_LOOK: Record<
   sparse: { color: 0x857a58, other: 0xa0633a, amount: 0.4 },
   anemones: { color: 0xc4b0a2, other: 0xd88f7a, amount: 0.5 },
   seagrass: { color: 0x4f6e2a, other: 0x6f7a34, amount: 0.3 },
+  algae: { color: 0x4f6e2a, other: 0x6f7a34, amount: 0.5 },
   none: { color: 0x9a8e6e, other: 0x857a58, amount: 0 },
 };
 
