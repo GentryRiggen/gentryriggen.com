@@ -1601,7 +1601,7 @@ export default function Hardpoint() {
           const current = currentHardpointSave().match;
           if (current) replaceMatch(endedMatch(current, "player"));
         },
-        /** The next Walker to fall goes down this way (0.54.0). */
+        /** The next Walker to fall goes down this way (0.53.0). */
         setFall: (id: FallId | null) => forceFall(id),
         /** Your Walker at 0: they gloat. */
         gloatScene: () => {
