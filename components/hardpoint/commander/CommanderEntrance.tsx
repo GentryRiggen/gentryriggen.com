@@ -42,6 +42,10 @@ interface CommanderEntranceProps {
   onBack?: () => void;
 }
 
+/** Dark behind the words, so they read over glowing paint. */
+const POOL =
+  "relative isolate before:absolute before:-inset-x-8 before:-inset-y-6 before:-z-10 before:bg-[radial-gradient(closest-side,rgba(0,0,0,.9)_35%,transparent)] before:content-[''] portrait:before:hidden";
+
 /** When the Walkers light up, and so when the talking starts. */
 const LIGHTS_MS = 1950;
 
@@ -104,7 +108,7 @@ export default function CommanderEntrance({
   const isReady = useBoarding(commander.id, you, stage);
   const typed = useTypewriter(line, undefined, isReady);
   const theirs = isBoss
-    ? { text: "text-[#ff1f5a]", bar: "bg-[#ff1f5a]" }
+    ? { text: "text-[#ff3b1f]", bar: "bg-[#ff3b1f]" }
     : {
         text: factionStyle(commander.faction).text,
         bar: factionStyle(commander.faction).stripe,
@@ -208,7 +212,7 @@ export default function CommanderEntrance({
 
       <div className="relative flex h-full flex-col justify-between p-4 hp-big:p-8 landscape:flex-row-reverse landscape:items-end">
         <div
-          className={`max-w-[62%] hp-big:max-w-[46%] landscape:max-w-[34%] landscape:pt-0 landscape:text-right ${onBack ? "pt-14" : ""}`}
+          className={`${POOL} max-w-[62%] hp-big:max-w-[46%] landscape:max-w-[34%] landscape:pt-0 landscape:text-right ${onBack ? "pt-14" : ""}`}
         >
           {drillTitle ? (
             <p
@@ -233,7 +237,7 @@ export default function CommanderEntrance({
             {isBoss && (
               <p
                 data-testid="hp-entrance-warlord"
-                className={`${DISPLAY} text-2xl leading-none font-bold text-[#ff1f5a] hp-big:text-4xl`}
+                className={`${DISPLAY} text-2xl leading-none font-bold text-[#ff3b1f] hp-big:text-4xl`}
               >
                 Warlord
               </p>
@@ -270,7 +274,9 @@ export default function CommanderEntrance({
         </div>
 
         <div className={NEON_VAR[faction]}>
-          <div className="hp-board-name ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left">
+          <div
+            className={`${POOL} hp-board-name ml-auto w-fit text-right [--hp-from:60px] landscape:mr-auto landscape:ml-0 landscape:text-left`}
+          >
             <p
               className={`text-sm font-medium hp-big:text-lg ${factionStyle(faction).text}`}
             >

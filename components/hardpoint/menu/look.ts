@@ -17,7 +17,7 @@ export const HEADING = `${DISPLAY} leading-none font-bold text-[#eef2f7]`;
 export const TEXT_BUTTON = `touch-manipulation rounded-[2px] text-[#c3cad4] transition-colors active:text-white ${FOCUS}`;
 
 /** Wipes or gives up something: outlined, never filled. */
-export const DANGER_BUTTON = `${DISPLAY} touch-manipulation rounded-[2px] border border-[#ff1f5a]/60 font-semibold text-[#ff5c86] transition-colors active:bg-[#ff1f5a]/15 ${FOCUS}`;
+export const DANGER_BUTTON = `${DISPLAY} touch-manipulation rounded-[2px] border border-[#ff3b1f]/60 font-semibold text-[#ff5c86] transition-colors active:bg-[#ff3b1f]/15 ${FOCUS}`;
 
 /** The dark behind a sheet or a question. */
 export const BACKDROP = "fixed inset-0 z-50 flex justify-center bg-black/80";

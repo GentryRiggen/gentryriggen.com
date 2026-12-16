@@ -1,5 +1,6 @@
 // Commanders and pilots: shared by the Hangar and scripts/hardpoint-art.
 import * as THREE from "three";
+import { buildHuman, idleHuman, poseHuman } from "./human.js";
 import { mats, plate, facet } from "./mech.js";
 const P = Math.PI,
   DS = THREE.DoubleSide;
@@ -20,17 +21,17 @@ const lathe = (pts, n = 48) =>
     n
   );
 export const WHO = {
-  you: { neon: "#ffd400", rim: "#ffb800" },
-  brix: { neon: "#ff4a0a", rim: "#ff2a00" },
-  rattle: { neon: "#ff4a0a", rim: "#ff2a00" },
-  rook: { neon: "#ffd400", rim: "#ffb800" },
-  vane: { neon: "#ffd400", rim: "#ffb800" },
-  kessra: { neon: "#ff1f5a", rim: "#ff0a46" },
-  okoro: { neon: "#1dffb0", rim: "#00e89a" },
-  wren: { neon: "#1dffb0", rim: "#00e89a" },
-  harrow: { neon: "#2f7bff", rim: "#1257ff" },
-  varga: { neon: "#2f7bff", rim: "#1257ff" },
-  pell: { neon: "#2f7bff", rim: "#1257ff" },
+  you: { neon: "#e4ff1a", rim: "#e4ff1a" },
+  brix: { neon: "#ff2e9f", rim: "#ff2e9f" },
+  rattle: { neon: "#ff2e9f", rim: "#ff2e9f" },
+  rook: { neon: "#e4ff1a", rim: "#e4ff1a" },
+  vane: { neon: "#e4ff1a", rim: "#e4ff1a" },
+  kessra: { neon: "#ff3b1f", rim: "#ff3b1f" },
+  okoro: { neon: "#9b5cff", rim: "#9b5cff" },
+  wren: { neon: "#9b5cff", rim: "#9b5cff" },
+  harrow: { neon: "#12e2ff", rim: "#12e2ff" },
+  varga: { neon: "#12e2ff", rim: "#12e2ff" },
+  pell: { neon: "#12e2ff", rim: "#12e2ff" },
 };
 export function buildHead(id, m, g) {
   const add = (
@@ -918,6 +919,7 @@ export function wardrobe(id, env, look = WHO[id]) {
     m = mats({ neon: w.neon, env, gain: 2.4 }),
     E = { envMap: env };
   m.glass = new THREE.MeshPhysicalMaterial({
+    name: "glass",
     color: 0x020204,
     metalness: 0.2,
     roughness: 0.05,
@@ -925,6 +927,7 @@ export function wardrobe(id, env, look = WHO[id]) {
     ...E,
   });
   m.cloth = new THREE.MeshPhysicalMaterial({
+    name: "cloth",
     color: 0x0a0b0e,
     metalness: 0.1,
     roughness: 0.55,
@@ -934,19 +937,21 @@ export function wardrobe(id, env, look = WHO[id]) {
     ...E,
   });
   m.mirror = new THREE.MeshStandardMaterial({
+    name: "mirror",
     color: 0xd5dae2,
     metalness: 1,
     roughness: 0.06,
     ...E,
   });
   m.white = new THREE.MeshPhysicalMaterial({
+    name: "white",
     color: 0xb9c0c9,
     metalness: 0.1,
     roughness: 0.22,
     clearcoat: 1,
     ...E,
   });
-  m.void = new THREE.MeshBasicMaterial({ color: 0x010102 });
+  m.void = new THREE.MeshBasicMaterial({ name: "void", color: 0x010102 });
   return m;
 }
 export function buildBust(id, env, look = WHO[id]) {
@@ -1240,365 +1245,33 @@ export function buildBust(id, env, look = WHO[id]) {
   g.userData = { head, m };
   return g;
 }
-/** A full-height pilot about 6.6 units tall on y=0, facing +z. */
-export function buildFigure(id, env, look = WHO[id]) {
-  const g = new THREE.Group(),
-    m = wardrobe(id, env, look),
-    suit = new THREE.MeshPhysicalMaterial({
-      color: 0x0b0c10,
-      metalness: 0.35,
-      roughness: 0.34,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.2,
-      envMap: env,
-    });
-  const mesh = (
-    p,
-    geo,
-    mat,
-    x = 0,
-    y = 0,
-    z = 0,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    sx = 1,
-    sy = 1,
-    sz = 1
-  ) => {
-    const k = new THREE.Mesh(geo, mat);
-    k.position.set(x, y, z);
-    k.rotation.set(rx, ry, rz);
-    k.scale.set(sx, sy, sz);
-    k.castShadow = true;
-    p.add(k);
-    return k;
-  };
-  const body = new THREE.Group();
-  g.add(body);
-  mesh(
-    body,
-    lathe([
-      [0, 3.35],
-      [0.5, 3.4],
-      [0.58, 3.65],
-      [0.46, 4.1],
-      [0.6, 4.7],
-      [0.72, 5.1],
-      [0.62, 5.4],
-      [0.24, 5.55],
-      [0.2, 5.8],
-    ]),
-    suit,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1.08,
-    1,
-    0.68
-  );
-  [1, -1].forEach((s) => {
-    mesh(
-      body,
-      facet(
-        s > 0
-          ? [
-              [0.03, 5.25],
-              [0.5, 5.35],
-              [0.72, 5.05],
-              [0.55, 4.65],
-              [0.03, 4.6],
-            ]
-          : [
-              [0.03, 5.25],
-              [0.5, 5.35],
-              [0.72, 5.05],
-              [0.55, 4.65],
-              [0.03, 4.6],
-            ]
-              .map(([x, y]) => [-x, y])
-              .reverse(),
-        0.26,
-        0.08
-      ),
-      m.armour,
-      0,
-      0,
-      0.42,
-      -0.06,
-      s * 0.3
-    );
-    mesh(
-      body,
-      new THREE.SphereGeometry(0.3, 32, 24),
-      m.armour,
-      s * 0.86,
-      5.18,
-      0,
-      0,
-      0,
-      -s * 0.3,
-      1.1,
-      0.95,
-      1.05
-    );
-    mesh(
-      body,
-      new THREE.BoxGeometry(0.016, 0.95, 0.016),
-      m.neon,
-      s * 0.3,
-      4.75,
-      -0.5,
-      0.1,
-      0,
-      s * 0.12
-    );
+/**
+ * Someone head to toe, about 6.75 tall on y = 0, facing +z: you, with your
+ * own face under a helmet, or a commander in their mask. `detail`: how
+ * coarse the sculpt is, 1 for up close.
+ */
+export function buildFigure(id, env, look = WHO[id], detail = 1.35) {
+  const m = wardrobe(id, env, look);
+  const isYou = id === "you";
+  const { group, joints } = buildHuman({
+    build: 0,
+    head: isYou,
+    detail,
+    mat: (role) => m[role] ?? new THREE.MeshStandardMaterial({ name: role }),
   });
-  mesh(
-    body,
-    facet(
-      [
-        [-0.4, 5.3],
-        [0.4, 5.3],
-        [0.46, 4.7],
-        [0.28, 4.2],
-        [-0.28, 4.2],
-        [-0.46, 4.7],
-      ],
-      0.3,
-      0.1
-    ),
-    m.plate2,
-    0,
-    0,
-    -0.44
-  );
-  mesh(body, new THREE.BoxGeometry(0.02, 0.9, 0.02), m.hot, 0, 4.75, -0.61);
-  mesh(
-    body,
-    new THREE.TorusGeometry(0.55, 0.06, 10, 48),
-    m.plate2,
-    0,
-    3.75,
-    0,
-    P / 2,
-    0,
-    0,
-    1.08,
-    0.7,
-    1
-  );
-  const hd = new THREE.Group();
-  hd.position.y = 6.12;
-  hd.scale.setScalar(0.44);
-  body.add(hd);
-  buildHead(id, m, hd);
-  const leg = (s) => {
-    const a = new THREE.Group();
-    a.position.set(s * 0.31, 3.5, 0);
-    g.add(a);
-    mesh(
-      a,
-      lathe(
-        [
-          [0, 0.1],
-          [0.3, 0.05],
-          [0.335, -0.35],
-          [0.27, -1.1],
-          [0.2, -1.65],
-          [0, -1.7],
-        ],
-        32
-      ),
-      suit
-    );
-    const b = new THREE.Group();
-    b.position.y = -1.65;
-    a.add(b);
-    mesh(
-      b,
-      lathe(
-        [
-          [0, 0.1],
-          [0.2, 0.05],
-          [0.225, -0.45],
-          [0.15, -1.2],
-          [0.15, -1.6],
-          [0, -1.6],
-        ],
-        32
-      ),
-      suit
-    );
-    mesh(
-      b,
-      facet(
-        [
-          [-0.15, 0.15],
-          [0.15, 0.15],
-          [0.17, -0.1],
-          [0, -0.35],
-          [-0.17, -0.1],
-        ],
-        0.16,
-        0.05
-      ),
-      m.armour,
-      0,
-      0,
-      0.17
-    );
-    mesh(
-      b,
-      new THREE.CylinderGeometry(0.235, 0.21, 0.95, 32),
-      m.armour,
-      0,
-      -1.0,
-      0
-    );
-    mesh(
-      b,
-      plate(
-        [
-          [0.28, -1.85],
-          [-0.58, -1.85],
-          [-0.58, -1.72],
-          [-0.2, -1.45],
-          [0.22, -1.45],
-        ].reverse(),
-        0.36,
-        0.05
-      ),
-      m.armour,
-      0,
-      0,
-      0,
-      0,
-      P / 2
-    );
-    mesh(
-      b,
-      new THREE.BoxGeometry(0.014, 0.8, 0.014),
-      m.neon,
-      s * 0.235,
-      -1.0,
-      0
-    );
-    return { a, b };
+  if (!isYou) {
+    const mask = new THREE.Group();
+    mask.position.set(0, 0.42, 0.03);
+    mask.scale.setScalar(0.42);
+    joints.head.add(mask);
+    buildHead(id, m, mask);
+  }
+  group.userData = {
+    joints,
+    m,
+    pose: (p, mode) => poseHuman(joints, p, mode),
+    idle: (t) => idleHuman(joints, t),
   };
-  const arm = (s) => {
-    const a = new THREE.Group();
-    a.position.set(s * 0.88, 5.12, 0);
-    g.add(a);
-    mesh(
-      a,
-      lathe(
-        [
-          [0, 0.1],
-          [0.19, 0],
-          [0.2, -0.4],
-          [0.15, -1.1],
-          [0, -1.15],
-        ],
-        28
-      ),
-      suit
-    );
-    const b = new THREE.Group();
-    b.position.y = -1.1;
-    a.add(b);
-    mesh(
-      b,
-      lathe(
-        [
-          [0, 0.08],
-          [0.16, 0],
-          [0.19, -0.3],
-          [0.12, -1.0],
-          [0, -1.0],
-        ],
-        28
-      ),
-      m.armour
-    );
-    mesh(
-      b,
-      new THREE.SphereGeometry(0.14, 20, 14),
-      suit,
-      0,
-      -1.14,
-      0.03,
-      0,
-      0,
-      0,
-      0.8,
-      1.3,
-      1
-    );
-    return { a, b };
-  };
-  const j = { lL: leg(-1), rL: leg(1), lA: arm(-1), rA: arm(1) };
-  g.userData.pose = (p, mode = "run") => {
-    const s = Math.sin(p ?? 0),
-      c = Math.cos(p ?? 0);
-    if (mode === "stand" || p === null) {
-      j.lL.a.rotation.set(0, 0, -0.1);
-      j.rL.a.rotation.set(0, 0, 0.1);
-      j.lL.b.rotation.x = j.rL.b.rotation.x = 0.02;
-      j.lA.a.rotation.set(0.05, 0, -0.2);
-      j.rA.a.rotation.set(0.05, 0, 0.2);
-      j.lA.b.rotation.x = j.rA.b.rotation.x = -0.25;
-      body.rotation.x = 0;
-      return;
-    }
-    if (mode === "leap") {
-      j.lL.a.rotation.x = -1.35;
-      j.lL.b.rotation.x = 1.5;
-      j.rL.a.rotation.x = 0.45;
-      j.rL.b.rotation.x = 0.8;
-      j.lA.a.rotation.x = 0.9;
-      j.rA.a.rotation.x = -2.5;
-      j.lA.b.rotation.x = -0.7;
-      j.rA.b.rotation.x = -0.3;
-      body.rotation.x = 0.2;
-      return;
-    }
-    if (mode === "seat") {
-      j.lL.a.rotation.set(-1.45, 0, -0.1);
-      j.rL.a.rotation.set(-1.45, 0, 0.1);
-      j.lL.b.rotation.x = j.rL.b.rotation.x = 1.25;
-      // Both hands on the handle between the knees.
-      j.lA.a.rotation.set(-0.55, 0, 0.3);
-      j.rA.a.rotation.set(-0.55, 0, -0.3);
-      j.lA.b.rotation.x = j.rA.b.rotation.x = -0.7;
-      body.rotation.x = 0;
-      return;
-    }
-    if (mode === "hang") {
-      j.lL.a.rotation.set(-0.5, 0, -0.14);
-      j.rL.a.rotation.set(0.12, 0, 0.14);
-      j.lL.b.rotation.x = 0.8;
-      j.rL.b.rotation.x = 0.35;
-      // Arms up, on the risers.
-      j.lA.a.rotation.set(-2.75, 0, 0.12);
-      j.rA.a.rotation.set(-2.75, 0, -0.12);
-      j.lA.b.rotation.x = j.rA.b.rotation.x = -0.35;
-      body.rotation.x = 0;
-      return;
-    }
-    j.lL.a.rotation.x = -s * 0.95 - 0.1;
-    j.rL.a.rotation.x = s * 0.95 - 0.1;
-    j.lL.b.rotation.x = 0.35 + 1.05 * Math.max(0, -c);
-    j.rL.b.rotation.x = 0.35 + 1.05 * Math.max(0, c);
-    j.lA.a.rotation.x = s * 0.95;
-    j.rA.a.rotation.x = -s * 0.95;
-    j.lA.b.rotation.x = j.rA.b.rotation.x = -1.45;
-    body.rotation.x = 0.16;
-  };
-  g.userData.pose(null);
-  Object.assign(g.userData, { body, head: hd, joints: j, m, suit });
-  return g;
+  group.userData.pose(null);
+  return group;
 }

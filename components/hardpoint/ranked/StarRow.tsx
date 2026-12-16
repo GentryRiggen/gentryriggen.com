@@ -32,7 +32,7 @@ function Star({
         d={STAR}
         className={
           isFilled
-            ? "fill-[var(--hp-neon,#ffd400)] stroke-[var(--hp-neon,#ffd400)]"
+            ? "fill-[var(--hp-neon,#e4ff1a)] stroke-[var(--hp-neon,#e4ff1a)]"
             : "fill-black/50 stroke-[#6b7480]"
         }
         strokeWidth={1.4}

@@ -14,7 +14,7 @@ export const HANGAR_BG =
 
 /** The primary button: a flat fill in your faction's neon. One a screen. */
 export const AMBER_BUTTON =
-  "touch-manipulation rounded-[2px] bg-[var(--hp-neon,#ffd400)] text-black transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+  "touch-manipulation rounded-[2px] bg-[var(--hp-neon,#e4ff1a)] text-black transition-opacity active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 /** A quiet outlined button, beside a primary one. */
 export const GHOST_BUTTON =

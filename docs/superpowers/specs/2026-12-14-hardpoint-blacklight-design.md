@@ -4,6 +4,10 @@ Approved by Gentry on 2026-12-14 from renders ("Yep blacklight. Make it happen")
 Renders: `~/dev/code/personal/hardpoint-shots/look/` (01 directions, 02 boarding
 video, 03 cast, 04 title, battle and cards). Match them.
 
+**0.46.0: matte, with paint.** Gentry found the gloss "a little too glossy" and
+asked for chalky 90s blacklight, laser tag and splatter paint. The sections
+below say how it looks now; renders in `hardpoint-shots/chalk/`.
+
 ## Why
 
 The game reads as a cartoon. He wants it serious, sleek and modern, still
@@ -12,7 +16,8 @@ sparingly.
 
 ## Approaches
 
-1. **Blacklight (picked):** gloss black, fluorescent edges, wet floor.
+1. **Blacklight (picked):** fluorescent light on black. Gloss and a wet floor
+   until 0.46.0; since then matte bodies splashed with glowing paint.
 2. Titanium: brushed metal, cold light. Its low shot of you on foot is kept for
    boss fights.
 3. Split: two machines sharing one face.
@@ -29,20 +34,20 @@ sparingly.
 - Sentence case. No all-caps labels except the HARDPOINT wordmark.
 - Still no nudges: nothing pulses or glows to ask for a tap.
 
-| Token     | Value                                | Use                           |
-| --------- | ------------------------------------ | ----------------------------- |
-| ground    | `#000000`                            | every screen                  |
-| panel     | `#08090c`                            | sheets, cards, rows           |
-| raised    | `#12151b`                            | pressed, selected, empty bars |
-| line      | `#262b33`                            | 1px borders, dividers         |
-| ink       | `#eef2f7`                            | text                          |
-| muted     | `#98a2b0`                            | secondary text                |
-| brass     | `#ffd400`                            | Brass Legion                  |
-| rattlers  | `#ff4a0a`                            | Red Rattlers                  |
-| quiet     | `#1dffb0`                            | The Quiet                     |
-| overwatch | `#2f7bff` (text on black: `#6ea2ff`) | Overwatch                     |
-| neutral   | `#dfe6f2`                            | neutral cards                 |
-| danger    | `#ff1f5a`                            | Kessra, damage, losing        |
+| Token     | Value     | Use                           |
+| --------- | --------- | ----------------------------- |
+| ground    | `#000000` | every screen                  |
+| panel     | `#08090c` | sheets, cards, rows           |
+| raised    | `#12151b` | pressed, selected, empty bars |
+| line      | `#262b33` | 1px borders, dividers         |
+| ink       | `#eef2f7` | text                          |
+| muted     | `#98a2b0` | secondary text                |
+| brass     | `#e4ff1a` | Brass Legion                  |
+| rattlers  | `#ff2e9f` | Red Rattlers                  |
+| quiet     | `#9b5cff` | The Quiet                     |
+| overwatch | `#12e2ff` | Overwatch                     |
+| neutral   | `#dfe6f2` | neutral cards                 |
+| danger    | `#ff3b1f` | Kessra, damage, losing        |
 
 `--hp-neon` is the colour of the faction you play now (Brass yellow before you
 have one), set on the game's root. The primary button is a flat `--hp-neon`
@@ -51,11 +56,37 @@ fill with black text. In a battle each side uses its own faction's neon.
 **Type:** Saira Extra Condensed (600, 700, 800) for names, numbers, headings and
 buttons; Saira (400, 500, 600) for body text. Both from `next/font/google`.
 
+## The paint (0.46.0)
+
+- **Matte.** No gloss, no reflections, no wet floor. One lamp, violet shade, a
+  dry brush of light along hard edges, like a painted miniature.
+- **A rich body opposite the paint**, never plain grey or black: plum under
+  Overwatch's cyan (Gentry's favourite: "like a pop tart", leave it alone),
+  wine under Brass yellow, navy under Rattler pink, petrol under the Quiet's
+  purple. `BODY` in `paint.js`.
+- **The paint is thrown, not trimmed on**: a few big splats with drips and
+  fine spray, most of the body bare. It is the only thing that glows, with a
+  second deeper colour where it thins (`BLEED`).
+- **Faces:** one splash across a cheek, never over the eyes or mouth.
+- **People look like people**: real proportions, cloth that folds, hands, a
+  jaw and a mouth you can see. Never tubes, ball joints or a bag for a head.
+- **The board stays calm**: walls and floor almost black, the Walkers dimmed,
+  so the cards are the brightest thing on it.
+- Each side's colour comes with its own emblem and shape, never colour alone.
+- Danger is a hot orange red, apart from Rattler pink.
+- **A wreck** is its old paint flaking off deep red rust.
+- Two more styles are built for later: `brush` strokes and `lights` only.
+- **Trophies** are working machinery with depth from every side, never a flat
+  sheet, and they move when they are live.
+
 ## Art
 
-Modelled and lit in three.js by `scripts/hardpoint-art/`, shipped as WebP in
-`public/hardpoint/art/1/`. The game itself never runs 3D. A changed picture means
-a new folder number (`ART_VERSION` in `components/hardpoint/art/art.ts`).
+Modelled and painted in three.js by `scripts/hardpoint-art/`, shipped as WebP in
+`public/hardpoint/art/<ART_VERSION>/`; a changed picture means a new folder number
+(`components/hardpoint/art/art.ts`). The renderer is
+`components/hardpoint/hangar/models/paint.js`: `paintModel` gives a built model
+its painted material (baked to the model, so it stays put in any pose) and
+`makePainter` draws it with its glow. The Hangar uses the same two live.
 
 | File                                   | What                                          |
 | -------------------------------------- | --------------------------------------------- |

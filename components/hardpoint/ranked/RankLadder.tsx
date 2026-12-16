@@ -188,7 +188,7 @@ function Rung({
       aria-current={isYou ? "step" : undefined}
       className={`flex items-center gap-4 rounded-[4px] border px-3 py-3 ${
         isYou
-          ? "border-[var(--hp-neon,#ffd400)] bg-[#08090c]"
+          ? "border-[var(--hp-neon,#e4ff1a)] bg-[#08090c]"
           : "border-transparent"
       }`}
     >
@@ -208,7 +208,7 @@ function Rung({
             {def.name}
           </span>
           {isYou && (
-            <span className="text-sm font-medium text-[var(--hp-neon,#ffd400)]">
+            <span className="text-sm font-medium text-[var(--hp-neon,#e4ff1a)]">
               You
             </span>
           )}

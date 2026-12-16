@@ -92,7 +92,7 @@ export default function ScrapTally({
         <ScrapIcon className="size-6" />
         <span
           data-testid="hp-scrap-total"
-          className={`${HEADING} text-4xl text-[var(--hp-neon,#ffd400)] tabular-nums`}
+          className={`${HEADING} text-4xl text-[var(--hp-neon,#e4ff1a)] tabular-nums`}
         >
           {shown}
         </span>

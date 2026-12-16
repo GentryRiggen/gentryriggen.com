@@ -428,7 +428,7 @@ function TitlePicture({
           draggable={false}
           className={`absolute inset-0 h-full w-full object-cover ${
             stage
-              ? "object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain"
+              ? "object-top landscape:right-[-8%] landscape:left-auto landscape:w-auto landscape:max-w-none landscape:object-contain landscape:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_20%)] landscape:[mask-image:linear-gradient(to_right,transparent,#000_20%)]"
               : "object-[50%_62%] landscape:object-[50%_70%]"
           }`}
         />

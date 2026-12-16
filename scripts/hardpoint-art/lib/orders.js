@@ -550,7 +550,7 @@ export const ORDER_SCENE = {
       }
     });
   },
-  flare({ add, hot, n, rnd, smoke, unit }) {
+  flare({ add, hot, rnd, unit }) {
     const u = unit("scout", true);
     u.scale.setScalar(0.62);
     u.position.set(-1.4, 0, -0.4);
@@ -561,16 +561,6 @@ export const ORDER_SCENE = {
       [1.0, 3.6, 0.6],
       [0, 0, -0.1]
     );
-    for (let i = 0; i < 16; i++)
-      smoke(
-        "#b8c4d8",
-        0.1 - i * 0.004,
-        1.8 + Math.sin(i * 0.7) * 0.25 + i * 0.1,
-        7.6 + i * 0.34,
-        0.9,
-        0.7 + i * 0.13,
-        0.7 + i * 0.13
-      );
     for (let i = 0; i < 40; i++) {
       const v = V(rnd() - 0.5, -rnd() * 0.9 + 0.2, rnd() - 0.5).normalize();
       const k = add(new THREE.BoxGeometry(0.02, 0.12 + rnd() * 0.5, 0.02), hot);
@@ -701,7 +691,7 @@ export const ORDER_SCENE = {
       add.group(g);
     });
   },
-  blackout({ add, hot, n, unit, smoke }) {
+  blackout({ add, hot, unit }) {
     [-2.6, 2.6, 0].forEach((z, i) => {
       const u = unit(["scout", "brawler", "lancer"][i], true);
       u.scale.setScalar(0.5);
@@ -720,7 +710,6 @@ export const ORDER_SCENE = {
       [1.5, 6.1, -2],
       face
     );
-    smoke(n, 0.5, 5.5, 4.9, -5.9, 12, 12);
   },
   /** Lifted out from under them: a Scout on the hook, tyres still smoking. */
   getaway({ add, m, hot, neon, n, unit, rnd }) {
@@ -846,7 +835,6 @@ export function buildOrder(id, st, { neon, rim }, env) {
     env,
     unit,
     rnd,
-    smoke: st.smoke,
   });
   return root;
 }

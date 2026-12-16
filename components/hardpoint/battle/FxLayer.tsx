@@ -79,13 +79,13 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
           return (
             <span
               key={f.id}
-              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[4px] shadow-[inset_0_0_22px_var(--hp-neon,#ffd400),0_0_0_1px_var(--hp-neon,#ffd400)]"
+              className="hp-scan pointer-events-none absolute inset-0 z-10 rounded-[4px] shadow-[inset_0_0_22px_var(--hp-neon,#e4ff1a),0_0_0_1px_var(--hp-neon,#e4ff1a)]"
             />
           );
         }
         if (f.kind === "heal") {
           return (
-            <span key={f.id} className={`${NUMBER} text-[#1dffb0]`}>
+            <span key={f.id} className={`${NUMBER} text-[#9b5cff]`}>
               +{f.amount}
             </span>
           );
@@ -100,7 +100,7 @@ export default function FxLayer({ fx, isEnemy = false }: FxLayerProps) {
                 <span className="hp-hitflash absolute inset-0 rounded-[4px] bg-white" />
               )}
               <span
-                className={`${DISPLAY} hp-number relative leading-none font-bold text-[#ff1f5a] [text-shadow:0_0_14px_#000,0_0_4px_#000] ${NUMBER_SIZE[f.weight]}`}
+                className={`${DISPLAY} hp-number relative leading-none font-bold text-[#ff3b1f] [text-shadow:0_0_14px_#000,0_0_4px_#000] ${NUMBER_SIZE[f.weight]}`}
               >
                 -{f.amount}
               </span>

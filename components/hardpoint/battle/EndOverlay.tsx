@@ -126,7 +126,7 @@ export default function EndOverlay({
         <h2
           id="hp-end-title"
           className={`${DISPLAY} hp-land text-[min(6rem,26vw)] leading-[0.85] font-bold [@media(max-height:480px)]:text-[3.5rem] hp-big:text-[9rem] ${
-            isWin ? NEON_TEXT : "text-[#ff1f5a]"
+            isWin ? NEON_TEXT : "text-[#ff3b1f]"
           }`}
         >
           {isWin ? "Victory" : "Defeated"}

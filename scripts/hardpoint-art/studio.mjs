@@ -41,6 +41,11 @@ export async function openStudio() {
     if (m.type() === "error") console.log("page:", m.text().slice(0, 300));
   });
   page.on("pageerror", (e) => console.log("page:", e.message));
+  // The paint style: "splat" (the game's), "brush" or "lights".
+  if (process.env.TAKE)
+    await page.addInitScript(
+      `window.TAKE = ${JSON.stringify(process.env.TAKE)}`
+    );
   const url = `http://127.0.0.1:${server.address().port}/lib/scene.html`;
   return {
     /** Draws one shot in a fresh page (WebGL contexts are few). */

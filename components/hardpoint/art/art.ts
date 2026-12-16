@@ -11,7 +11,7 @@ import type { WalkerStageId } from "@/lib/hardpoint/walker/stages";
  * scripts/hardpoint-art and cached by URL, so changed art needs a new
  * folder number here and there.
  */
-export const ART_VERSION = 1;
+export const ART_VERSION = 2;
 
 const ROOT = `/hardpoint/art/${ART_VERSION}`;
 

@@ -46,7 +46,7 @@ export default function PowerPips({
             key={i}
             className={`block ${isBig ? "h-[5px] w-8" : "h-1 w-[13px]"} ${
               pip === "lit"
-                ? `${NEON_FILL} shadow-[0_0_8px_var(--hp-neon,#ffd400)]`
+                ? `${NEON_FILL} shadow-[0_0_8px_var(--hp-neon,#e4ff1a)]`
                 : pip === "spent"
                   ? "bg-[#3a414c]"
                   : "bg-[#14181e]"

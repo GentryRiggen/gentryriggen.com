@@ -41,7 +41,7 @@ export default function WalkerBlast({ isBig = false }: { isBig?: boolean }) {
       className="pointer-events-none absolute inset-0 z-30 overflow-visible"
     >
       <span
-        className={`hp-blast absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_50px_20px_#fff,0_0_120px_60px_var(--hp-neon,#ffd400)] ${
+        className={`hp-blast absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_50px_20px_#fff,0_0_120px_60px_var(--hp-neon,#e4ff1a)] ${
           isBig ? "size-28" : "size-20"
         }`}
       />
@@ -54,7 +54,7 @@ export default function WalkerBlast({ isBig = false }: { isBig?: boolean }) {
       {SPARKS.map((s) => (
         <span
           key={s}
-          className={`hp-debris absolute top-1/2 left-1/2 block size-[3px] bg-white shadow-[0_0_10px_3px_var(--hp-neon,#ffd400)] [--hp-r:0deg] ${s}`}
+          className={`hp-debris absolute top-1/2 left-1/2 block size-[3px] bg-white shadow-[0_0_10px_3px_var(--hp-neon,#e4ff1a)] [--hp-r:0deg] ${s}`}
         />
       ))}
     </span>

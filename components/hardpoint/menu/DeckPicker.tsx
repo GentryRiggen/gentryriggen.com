@@ -30,7 +30,7 @@ interface DeckPickerProps {
 
 export const SECTION_TITLE = `${HEADING} text-2xl md:text-3xl`;
 /** A picked tile wears its own faction's edge (`--hp-neon`). */
-export const PICKED = "border-[var(--hp-neon,#ffd400)] bg-[#12151b]";
+export const PICKED = "border-[var(--hp-neon,#e4ff1a)] bg-[#12151b]";
 export const UNPICKED = "border-[#262b33] bg-black active:bg-[#12151b]";
 
 /**

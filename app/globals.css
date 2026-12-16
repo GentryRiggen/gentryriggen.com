@@ -11406,7 +11406,7 @@ button:focus-visible {
 .hp-picked {
   box-shadow:
     0 0 0 2px #000,
-    0 0 0 4px var(--hp-neon, #ffd400);
+    0 0 0 4px var(--hp-neon, #e4ff1a);
 }
 .hp-line {
   stroke-dasharray: 600;
@@ -11475,13 +11475,13 @@ button:focus-visible {
   0%,
   100% {
     box-shadow:
-      0 0 0 2px var(--hp-neon, #ff1f5a),
-      0 0 18px var(--hp-neon, #ff1f5a);
+      0 0 0 2px var(--hp-neon, #ff3b1f),
+      0 0 18px var(--hp-neon, #ff3b1f);
   }
   50% {
     box-shadow:
       0 0 0 2px #fff,
-      0 0 28px var(--hp-neon, #ff1f5a);
+      0 0 28px var(--hp-neon, #ff3b1f);
   }
 }
 @keyframes hp-gunner {
@@ -11548,7 +11548,7 @@ button:focus-visible {
   }
   .hp-shooter {
     animation: none;
-    box-shadow: 0 0 0 2px var(--hp-neon, #ff1f5a);
+    box-shadow: 0 0 0 2px var(--hp-neon, #ff3b1f);
   }
   .hp-gunner {
     animation: none;

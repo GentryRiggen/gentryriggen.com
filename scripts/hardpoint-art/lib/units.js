@@ -1248,7 +1248,7 @@ const UNIT = {
     );
     b.add(cyl(0.8, 1.0, 0.18), m.frame, [0, 0.08, 0]);
   },
-  /** Tall and thin under a pointed cowl, skirts to the ground. */
+  /** Tall and thin, skirts to the ground, its head swept back. */
   shade(m, { add, rod }) {
     const skirt = (y, r1, r2, h) => {
       const g = cyl(r1, r2, h, 7);
@@ -1271,10 +1271,26 @@ const UNIT = {
       ),
       m.armour
     );
-    const cowl = new THREE.ConeGeometry(0.78, 2.6, 6);
-    cowl.scale(0.9, 1, 1.15);
-    add(cowl, m.plate2, [0, 6.6, -0.15], [0.14, 0, 0]);
-    add(box(0.5, 0.09, 0.08), m.hot, [0, 5.85, 0.72]);
+    // A low helmet swept back like a stealth plane, and two long ears.
+    add(
+      slab(
+        [
+          [1.15, 5.72],
+          [0.75, 6.35],
+          [-0.2, 6.62],
+          [-1.9, 6.5],
+          [-1.2, 5.75],
+          [0.2, 5.35],
+        ],
+        1.15,
+        0.22
+      ),
+      m.plate2
+    );
+    pair((s) =>
+      rod([s * 0.5, 6.2, -0.5], [s * 0.85, 7.7, -2.3], 0.1, m.armour, 0.02)
+    );
+    add(box(0.6, 0.09, 0.08), m.hot, [0, 5.92, 1.02], [-0.5, 0, 0]);
     pair((s) => {
       add(
         slab(
@@ -1868,7 +1884,7 @@ function trooper(m, { add, rod, leg }, k, isFighter) {
 }
 
 /** One mech. `look`: neon, and the armour tones (a paint). */
-export function buildUnit(id, { neon, armour, second, gloss, isPainted }, env) {
+export function buildUnit(id, { neon, armour, second }, env) {
   const g = new THREE.Group();
   const m = mats({
     neon,
@@ -1877,9 +1893,6 @@ export function buildUnit(id, { neon, armour, second, gloss, isPainted }, env) {
     isWorn: true,
     armour: armour ?? 0x3d4450,
     second: second ?? 0x272c36,
-    metal: isPainted ? 0.6 : armour ? 0.35 : 0.7,
-    rough: gloss ? 0.3 : isPainted ? 0.42 : 0.55,
-    coat: gloss ? 1 : 0.6,
   });
   const part = UNIT[id](m, bench(m, g), g);
   if (part) g.add(part);

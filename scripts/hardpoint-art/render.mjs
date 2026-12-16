@@ -9,10 +9,12 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { openStudio } from "./studio.mjs";
 
-const VERSION = 1;
+const VERSION = 2;
 const here = path.dirname(fileURLToPath(import.meta.url));
-const out = path.resolve(here, `../../public/hardpoint/art/${VERSION}`);
-const only = process.argv[2] ?? "";
+const out =
+  process.env.ART_OUT ??
+  path.resolve(here, `../../public/hardpoint/art/${VERSION}`);
+const only = (process.argv[2] ?? "").split(",");
 
 const UNITS = {
   brass: [
@@ -67,65 +69,54 @@ const PAINTS = {
     armour: 0x1c2a08,
     second: 0x2c3d10,
     neon: "#a6ff00",
-    rim: "#86e000",
   },
   "rattlers-paint-candy": {
     armour: 0x4a1290,
     second: 0x260a4a,
     neon: "#ff3dc8",
-    rim: "#b026ff",
-    gloss: true,
   },
   "rattlers-prestige-trophy": {
     armour: 0xd79a1c,
     second: 0x7a5510,
     neon: "#ffc21a",
-    rim: "#ff9d00",
-    gloss: true,
   },
   "quiet-paint-bone": {
     armour: 0xc9c2b2,
     second: 0x5f5a50,
     neon: "#ff1f4a",
-    rim: "#ff0a3a",
   },
   "quiet-paint-ember": {
     armour: 0x2a201c,
     second: 0x3b2a22,
     neon: "#ff7a1a",
-    rim: "#ff5200",
   },
   "quiet-prestige-moonless": {
     armour: 0x08090b,
     second: 0x101216,
     neon: "#dbe6f5",
-    rim: "#8d9db5",
-    gloss: true,
   },
   "overwatch-paint-night": {
     armour: 0x20344e,
     second: 0x131f30,
     neon: "#20e6ff",
-    rim: "#00b4e6",
   },
   "overwatch-paint-redteam": {
     armour: 0xa81c1c,
     second: 0x4a0f0f,
     neon: "#ffffff",
-    rim: "#ff3434",
   },
   "overwatch-prestige-blackops": {
     armour: 0x0b0c0f,
     second: 0x15171c,
     neon: "#ffc93d",
-    rim: "#e0a010",
-    gloss: true,
   },
 };
 
 const jobs = [];
 const job = (name, shot, args, o = {}) =>
-  name.startsWith(only) && jobs.push({ name, shot, args, ...o });
+  only.some((o) =>
+    o.endsWith("$") ? name === o.slice(0, -1) : name.startsWith(o)
+  ) && jobs.push({ name, shot, args, ...o });
 
 /** A mech tall for a card in hand, and wide for a slot on the board. */
 const mech = (name, args) => {
@@ -152,14 +143,14 @@ for (const [faction, ids] of Object.entries(ORDERS))
         job(`play-${id}-${side}`, "order", { id, faction: side, size: 240 });
   }
 for (const id of COMMANDERS)
-  job(`arena-${id}`, "arena", { who: id }, { quality: 72 });
+  job(`arena-${id}`, "arena", { who: id }, { quality: 68 });
 for (const faction of FACTIONS)
   for (const stage of ["armoured", ...STAGES])
     job(
       `arena-you-${faction}${stage === "armoured" ? "" : `-${stage}`}`,
       "arena",
       { who: `you-${faction}`, stage },
-      { quality: 72 }
+      { quality: 68 }
     );
 for (const id of COMMANDERS)
   for (const mood of MOODS) job(`face-${id}-${mood}`, "face", { id, mood });
@@ -202,6 +193,33 @@ for (const isWide of [false, true])
       isLit,
     });
 
+// Looking a trophy over, all round: `trophy-vane`. Never shipped.
+if (process.env.ART_OUT)
+  for (const id of COMMANDERS)
+    ["front", "side", "back"].forEach((side, i) =>
+      job(`trophy-${id}-${side}`, "stage", {
+        who: `you-${process.env.SIDE ?? "brass"}`,
+        stage: process.env.STAGE ?? "armoured",
+        trophy: id,
+        isLit: true,
+        yaw: [0.45, 1.7, 3.5][i],
+      })
+    );
+
+// The same for a pilot: `person-you`.
+if (process.env.ART_OUT)
+  for (const who of ["you", ...COMMANDERS]) {
+    const side = process.env.SIDE;
+    const see = (name, o) =>
+      job(`person-${who}-${name}`, "person", { who, side, ...o });
+    see("front", { yaw: -0.35 });
+    see("side", { yaw: -1.5 });
+    see("back", { yaw: 2.7 });
+    see("run", { yaw: -1.2, p: 0.9, mode: "run" });
+    see("face", { yaw: -0.5, crop: [5.95, 2.6] });
+    see("chest", { yaw: 0.3, crop: [4.7, 2.8] });
+  }
+
 /** Fades a picture's edges to black, so it can sit anywhere on black. */
 async function fadeEdges(png) {
   const { width: w, height: h } = await sharp(png).metadata();
@@ -220,7 +238,7 @@ async function fadeEdges(png) {
 mkdirSync(out, { recursive: true });
 const studio = await openStudio();
 let bytes = 0;
-for (const { name, shot, args, isFaded, quality = 78 } of jobs) {
+for (const { name, shot, args, isFaded, quality = 74 } of jobs) {
   let png = await studio.shoot(shot, args);
   if (isFaded) png = await fadeEdges(png);
   const webp = await sharp(png).webp({ quality, effort: 6 }).toBuffer();

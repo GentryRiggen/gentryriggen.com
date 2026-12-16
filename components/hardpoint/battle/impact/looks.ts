@@ -18,10 +18,10 @@ export interface ShotLook {
  * `--hp-neon` (Blacklight): keep them the same.
  */
 export const SHOT_LOOK: Readonly<Record<CardFaction, ShotLook>> = {
-  brass: { kind: "shell", color: "#ffd400", core: "#fff8d6" },
-  rattlers: { kind: "burst", color: "#ff4a0a", core: "#ffe3d1" },
-  quiet: { kind: "needle", color: "#1dffb0", core: "#e6fff6" },
-  overwatch: { kind: "rail", color: "#2f7bff", core: "#e8f6ff" },
+  brass: { kind: "shell", color: "#e4ff1a", core: "#fff8d6" },
+  rattlers: { kind: "burst", color: "#ff2e9f", core: "#ffe3d1" },
+  quiet: { kind: "needle", color: "#9b5cff", core: "#e6fff6" },
+  overwatch: { kind: "rail", color: "#12e2ff", core: "#e8f6ff" },
   neutral: { kind: "burst", color: "#dfe6f2", core: "#ffffff" },
 };
 

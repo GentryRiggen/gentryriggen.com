@@ -106,7 +106,7 @@ export default function ArsenalBranch({
               {isOwned ? (
                 <span
                   className={
-                    "mt-auto flex min-h-11 items-center text-sm text-[var(--hp-neon,#ffd400)]"
+                    "mt-auto flex min-h-11 items-center text-sm text-[var(--hp-neon,#e4ff1a)]"
                   }
                 >
                   ✓ In your pool

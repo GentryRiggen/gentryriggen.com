@@ -16,7 +16,7 @@ export default function PreviewBadge({ preview }: PreviewBadgeProps) {
       <span
         className={`${DISPLAY} text-center leading-[0.85] font-bold ${
           isWord ? "text-[21px] sm:text-[28px]" : "text-[34px] sm:text-[44px]"
-        } ${preview.tone === "heal" ? "text-[#1dffb0]" : "text-white"}`}
+        } ${preview.tone === "heal" ? "text-[#9b5cff]" : "text-white"}`}
       >
         {preview.main}
       </span>

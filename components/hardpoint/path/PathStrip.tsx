@@ -106,7 +106,7 @@ function isSameAnchors(
 
 /** The road you have walked: one thin light. The rest is a dark wire. */
 const SEGMENT_LIT =
-  "bg-[var(--hp-neon,#ffd400)] shadow-[0_0_8px_var(--hp-neon,#ffd400)]";
+  "bg-[var(--hp-neon,#e4ff1a)] shadow-[0_0_8px_var(--hp-neon,#e4ff1a)]";
 const SEGMENT_DIM = "bg-[#3a414c]";
 /** Narrow columns for star slots (they have no name under them). */
 const COLUMN: Record<PathNode["kind"], string> = {
@@ -346,13 +346,13 @@ export default function PathStrip({
                         isShaking ? "hp-shake [animation-delay:450ms]" : ""
                       }`}
                     >
-                      <span className="flex size-10 items-center justify-center rounded-[2px] border border-[var(--hp-neon,#ffd400)] bg-black hp-big:size-12">
+                      <span className="flex size-10 items-center justify-center rounded-[2px] border border-[var(--hp-neon,#e4ff1a)] bg-black hp-big:size-12">
                         <FactionEmblem
                           faction={after.faction}
                           className="size-6 hp-big:size-7"
                         />
                       </span>
-                      <span className="h-2 w-px bg-[var(--hp-neon,#ffd400)]" />
+                      <span className="h-2 w-px bg-[var(--hp-neon,#e4ff1a)]" />
                     </span>
                     {foe && (
                       <span

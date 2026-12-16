@@ -144,7 +144,7 @@ export default function CommanderDefeat({
               <span className="block [@media(max-height:480px)]:inline">
                 {isBoss ? "Warlord" : surnameOf(commander)}
               </span>{" "}
-              <span className="block text-[var(--hp-neon,#ffd400)] [@media(max-height:480px)]:inline">
+              <span className="block text-[var(--hp-neon,#e4ff1a)] [@media(max-height:480px)]:inline">
                 defeated
               </span>
             </h2>

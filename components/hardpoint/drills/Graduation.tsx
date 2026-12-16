@@ -47,7 +47,7 @@ export default function Graduation({
       <div className="relative flex size-56 shrink-0 items-center justify-center md:size-72 [@media(max-height:480px)]:size-28">
         <span
           aria-hidden="true"
-          className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-2xl -translate-x-1/2 bg-white shadow-[0_0_12px_1px_var(--hp-neon,#ffd400)] [animation-delay:250ms]"
+          className="hp-light pointer-events-none absolute top-1/2 left-1/2 h-px w-[80vw] max-w-2xl -translate-x-1/2 bg-white shadow-[0_0_12px_1px_var(--hp-neon,#e4ff1a)] [animation-delay:250ms]"
         />
         <RankBadge
           rank={RANK.recruit}

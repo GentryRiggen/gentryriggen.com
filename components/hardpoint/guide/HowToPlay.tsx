@@ -132,7 +132,7 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-2.5 h-[2px] w-3 shrink-0 bg-[var(--hp-neon,#ffd400)] hp-big:mt-3.5 hp-big:w-4"
+                      className="mt-2.5 h-[2px] w-3 shrink-0 bg-[var(--hp-neon,#e4ff1a)] hp-big:mt-3.5 hp-big:w-4"
                     />
                     <span>{point}</span>
                   </li>
@@ -169,7 +169,7 @@ export default function HowToPlay({ onClose }: HowToPlayProps) {
                   <span
                     className={`block h-[3px] w-full transition-colors ${
                       i === index
-                        ? "bg-[var(--hp-neon,#ffd400)]"
+                        ? "bg-[var(--hp-neon,#e4ff1a)]"
                         : "bg-[#262b33]"
                     }`}
                   />

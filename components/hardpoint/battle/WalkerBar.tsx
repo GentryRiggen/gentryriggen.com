@@ -219,7 +219,7 @@ export default function WalkerBar({
               className={`block bg-[#262b33] ${isBig ? "h-1" : "h-[3px]"} ${trackWidth}`}
             >
               <span
-                className={`block h-full shadow-[0_0_10px_var(--hp-neon,#ffd400)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
+                className={`block h-full shadow-[0_0_10px_var(--hp-neon,#e4ff1a)] transition-[width] duration-500 ${NEON_FILL} ${hullWidth(percent)}`}
               />
             </span>
             {isShort && (
@@ -242,7 +242,7 @@ export default function WalkerBar({
           <span className="hp-pop pointer-events-none absolute inset-0 grid place-items-center rounded-[4px] bg-black/75">
             <span
               className={`${DISPLAY} leading-none font-bold ${isBig ? "text-[44px]" : "text-[34px]"} ${
-                preview.tone === "heal" ? "text-[#1dffb0]" : "text-white"
+                preview.tone === "heal" ? "text-[#9b5cff]" : "text-white"
               }`}
             >
               {preview.main}

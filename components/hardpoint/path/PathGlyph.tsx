@@ -15,14 +15,14 @@ const STAR =
 
 /** Lit, current or dim, for the drills' numbers. */
 const TILE: Record<PathNodeState, string> = {
-  done: "border-[var(--hp-neon,#ffd400)] bg-black text-[var(--hp-neon,#ffd400)]",
+  done: "border-[var(--hp-neon,#e4ff1a)] bg-black text-[var(--hp-neon,#e4ff1a)]",
   current:
-    "border-[var(--hp-neon,#ffd400)] bg-[var(--hp-neon,#ffd400)] text-black",
+    "border-[var(--hp-neon,#e4ff1a)] bg-[var(--hp-neon,#e4ff1a)] text-black",
   ahead: "border-[#3a414c] bg-black text-[#6b7480]",
 };
 
 const STAR_FILL: Record<PathNodeState, string> = {
-  done: "fill-[var(--hp-neon,#ffd400)] stroke-[var(--hp-neon,#ffd400)]",
+  done: "fill-[var(--hp-neon,#e4ff1a)] stroke-[var(--hp-neon,#e4ff1a)]",
   current: "fill-white stroke-white",
   ahead: "fill-black stroke-[#6b7480]",
 };

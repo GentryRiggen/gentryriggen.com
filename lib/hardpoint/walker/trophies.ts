@@ -22,7 +22,7 @@ export const TROPHIES: Readonly<
   harrow: { name: "Long gun", line: "Now you can see them coming." },
   varga: { name: "Drones", line: "They follow you now." },
   kessra: { name: "War fan", line: "The last fortress, in pieces." },
-  vane: { name: "Cape", line: "Every finale needs one." },
+  vane: { name: "Mantle", line: "Every finale needs one." },
   rattle: { name: "Spikes", line: "Still warm. Still loud." },
   wren: { name: "Moth wings", line: "Taken without a sound." },
   pell: { name: "Antennas", line: "You hear everything now." },
