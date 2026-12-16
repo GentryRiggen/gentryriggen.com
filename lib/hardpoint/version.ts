@@ -1,4 +1,12 @@
-export const HARDPOINT_VERSION = "0.51.1";
+export const HARDPOINT_VERSION = "0.51.2";
+
+/**
+ * The icons' version, in their file names: raise it here, in
+ * public/hardpoint.webmanifest and in scripts/hardpoint-icons.mjs together
+ * (hardpointHomeScreen.test.ts checks the page, the manifest and the files).
+ */
+export const HARDPOINT_ICON_VERSION = 5;
+export const HARDPOINT_TAB_ICON = `/hardpoint-icons/icon-v${HARDPOINT_ICON_VERSION}.svg`;
 
 /**
  * The opening's revision (0.24.0): bumped by any release that changes the

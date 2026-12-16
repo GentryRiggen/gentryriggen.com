@@ -15,6 +15,12 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    version: "0.51.2",
+    date: "2026-12-16",
+    title: "Icon, found",
+    highlights: ["The new icon now shows up on iPhones and iPads too"],
+  },
+  {
     version: "0.51.1",
     date: "2026-12-16",
     title: "A face you can't miss",
