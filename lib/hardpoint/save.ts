@@ -41,11 +41,12 @@ import type { DeckRef } from "./deck/choices";
 import { DRILL_COUNT } from "./drills/drills";
 import { type DrillProgress, NO_DRILLS, legacyDrills } from "./drills/progress";
 import { STARTER_BY_FACTION, STARTER_DECKS } from "./deck/presets";
-import { type DeckList, copiesOf, isCardId } from "./deck/rules";
+import { type DeckList, copiesOf, filledDeck, isCardId } from "./deck/rules";
 import { type Match, type MatchMode, NO_RECORD, type WinLoss } from "./match";
 import {
   type Career,
   careerFromLegacy,
+  hasWorkshop,
   newCareer,
   pickFaction,
   shuffledFactions,
@@ -91,6 +92,8 @@ import {
   type Trees,
   newTree,
   newTrees,
+  ownedArsenal,
+  ownedClearances,
 } from "./tree/tree";
 import { type UnlockId, earnedUnlocks, isUnlockId } from "./unlocks";
 import { isPuzzleId } from "./puzzles/puzzles";
@@ -164,8 +167,16 @@ export const SAVE_KEY = "hardpoint:v1";
  * - 18: 0.43.0, trophies: `trophy` (the commander whose part your Walker
  *   wears, or null). An older save wears none; the ones it has won come
  *   from `vs`. No notice.
+ * - 19: 0.47.0, full hands: decks grew from 15 cards to 20. A whole deck
+ *   of an older save is filled up from its faction's starter
+ *   (`filledDeck`), with one "biggerDecks" title notice if it was one you
+ *   could edit; a half-built one is left as it is. A battle in progress
+ *   plays on with the decks and Walkers it has.
  */
-export const SAVE_SCHEMA = 18;
+export const SAVE_SCHEMA = 19;
+/** The first schema with 20-card decks, and the size they had before. */
+const BIG_DECK_SCHEMA = 19;
+const OLD_DECK_SIZE = 15;
 /** The first schema with `trees`. */
 const TREES_SCHEMA = 11;
 /** The first schema with `drills`. */
@@ -525,7 +536,6 @@ function parseSide(v: unknown): SideState | null {
     !isInt(v.power, 0, 99) ||
     !isInt(v.maxPower, 0, 99) ||
     !isInt(v.turnsTaken, 0, BIG) ||
-    !isInt(v.fatigue, 0, BIG) ||
     !isInt(v.lost, 0, BIG) ||
     typeof v.gunUsed !== "boolean" ||
     !Array.isArray(v.board) ||
@@ -560,7 +570,6 @@ function parseSide(v: unknown): SideState | null {
     deck,
     hand,
     board,
-    fatigue: v.fatigue,
     gunUsed: v.gunUsed,
     lost: v.lost,
     discard,
@@ -1113,6 +1122,8 @@ export interface ParsedSave {
   joined: boolean;
   /** A save from before a ladder per faction (0.15.0): tell the player. */
   laddered: boolean;
+  /** A deck of yours grew to 20 cards (0.47.0): tell the player. */
+  grown: boolean;
 }
 
 /** A schema 5 or older save: runs retired, presets in, stats kept. */
@@ -1149,6 +1160,7 @@ function fromRuns(raw: Json): ParsedSave {
     decksReset: false,
     joined: false,
     laddered: false,
+    grown: false,
   };
 }
 
@@ -1176,6 +1188,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
   };
   const vs = parseVs(raw.vs);
   const legacyBestRow = parseBestRow(raw.legacyBestRow);
+  const trees = schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees);
   const storedSelected: DeckRef = isFactionId(raw.selectedDeck)
     ? raw.selectedDeck
     : int(raw.selectedDeck, 0, DECK_SLOTS - 1, 0);
@@ -1218,6 +1231,22 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     match && match.mode === "ranked" && !match.ladder && career.first
       ? { ...match, ladder: career.first }
       : match;
+  let grown = false;
+  if (schema < BIG_DECK_SCHEMA) {
+    const clearances = ownedClearances(trees);
+    for (const deck of decks) {
+      if (deck.cards.length !== OLD_DECK_SIZE) continue;
+      const { faction } = deck;
+      deck.cards = filledDeck(
+        deck.cards,
+        faction,
+        clearances[faction],
+        ownedArsenal(trees[faction]),
+        STARTER_BY_FACTION[faction].cards
+      );
+      grown ||= hasWorkshop(career, faction);
+    }
+  }
   const save: SaveData = {
     v: 1,
     // An older save is a current one now (a newer one keeps its own).
@@ -1234,7 +1263,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     trophy: parseTrophy(raw.trophy, vs),
     legacyBestRow,
     career,
-    trees: schema < TREES_SCHEMA ? newTrees() : parseTrees(raw.trees),
+    trees,
     drills,
     seasons,
     prestige: parsePrestige(raw.prestige),
@@ -1252,6 +1281,7 @@ export function parseSaveSalvaging(raw: unknown): ParsedSave | null {
     // Only an older save's decks join factions: a newer one's are its own.
     joined: joined && schema < 8,
     laddered: schema < 9,
+    grown,
   };
 }
 
@@ -1315,6 +1345,8 @@ function backUp(text: string, storage: StorageLike, nowMs: number): boolean {
  *   its majority faction, and cards from other factions were swapped out.
  * - "ladders": a save from before a ladder per faction (0.15.0); its rank
  *   went to its first faction, and its decks' factions are unlocked.
+ * - "biggerDecks": a save from before 20-card decks (0.47.0); your own
+ *   decks were filled up from their factions' starters.
  * - "unsaved": progress can't be written (storage full or blocked).
  * - "newer": written by a newer build; played but never written over.
  */
@@ -1325,6 +1357,7 @@ export type SaveNotice =
   | "retired"
   | "factions"
   | "ladders"
+  | "biggerDecks"
   | "unsaved"
   | "newer";
 
@@ -1578,7 +1611,8 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
   }
   if (parsed && parsed.skipped === 0) {
     // Joining factions is announced, not damage: the backup is a courtesy.
-    if (parsed.joined || parsed.laddered) backUp(text, storage, nowMs);
+    if (parsed.joined || parsed.laddered || parsed.grown)
+      backUp(text, storage, nowMs);
     return {
       save: parsed.save,
       writable: !newer,
@@ -1589,7 +1623,9 @@ function readSave(nowMs: number, storage: StorageLike | null): LoadResult {
           ? "factions"
           : parsed.laddered
             ? "ladders"
-            : null,
+            : parsed.grown
+              ? "biggerDecks"
+              : null,
     };
   }
   const saved = newer || backUp(text, storage, nowMs);

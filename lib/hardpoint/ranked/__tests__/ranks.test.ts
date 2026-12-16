@@ -89,7 +89,7 @@ describe("the ranks", () => {
     expect(sharpnessAt(RANK.recruit).label).toBe("Sloppy");
     expect(sharpnessAt(RANK.warlord)).toMatchObject({
       noise: 0,
-      walkerHull: 20,
+      walkerHull: 16,
     });
   });
 

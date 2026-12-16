@@ -245,6 +245,7 @@ describe("Wrecker (Rattlers)", () => {
 
   it("the preview and the AI count the bonus", () => {
     const s = battle({ 0: mech("wrecker", { revealed: true }) });
+    s.sides.player.hand = [];
     const [o] = predictAttack(publicView(s, "player"), 0, walker);
     expect(o.damage).toBe(UNITS.wrecker.atk + UNITS.wrecker.bombardBonus);
     expect(chooseAction(publicView(s, "player"))).toEqual(attack(0, walker));

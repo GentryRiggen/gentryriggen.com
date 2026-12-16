@@ -856,7 +856,7 @@ export function buildWalker(o) {
       -0.03
     );
     L(box(0.03, 1.5, 0.04), m.neon, 0, -4.1, 1.14, -0.03);
-    L(cyl(0.45, 0.5, 0.6, 20), m.frame, 0, -5.55, 0);
+    L(cyl(0.46, 0.5, 0.6, 20), m.frame, 0, -5.55, 0);
     L(
       plate(
         [

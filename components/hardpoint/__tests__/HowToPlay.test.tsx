@@ -38,7 +38,7 @@ describe("How to play", () => {
     fireEvent.click(screen.getByTestId("hp-howto-next"));
     const page = screen.getByTestId("hp-howto-page");
     expect(page).toHaveAttribute("data-panel", "decks");
-    expect(page).toHaveTextContent(/15 cards, at most 2 of each/);
+    expect(page).toHaveTextContent(/20 cards, at most 2 of each/);
     expect(page).toHaveTextContent(/one faction plus Neutral/);
     expect(page).not.toHaveTextContent(/doctrine/i);
     expect(screen.getByTestId("hp-guide-faction-brass")).toHaveTextContent(

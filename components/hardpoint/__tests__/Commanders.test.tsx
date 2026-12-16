@@ -58,7 +58,7 @@ describe("a commander's entrance", () => {
     expect(entrance).toHaveTextContent("Sergeant");
     expect(entrance).toHaveTextContent("Brix");
     // Brix's smaller Walker is in plain sight.
-    expect(screen.getByTestId("hp-entrance-hull")).toHaveTextContent("14");
+    expect(screen.getByTestId("hp-entrance-hull")).toHaveTextContent("11");
     expect(screen.getByTestId("hp-entrance-faction")).toHaveTextContent(
       /Red Rattlers.*Hot Start/
     );

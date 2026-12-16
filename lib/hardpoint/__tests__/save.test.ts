@@ -1,10 +1,10 @@
-import { isInPool } from "../battle/cards";
+import { DECK_RULES, isInPool } from "../battle/cards";
 import { apply, legalActions } from "../battle/engine";
 import { aiBot } from "../battle/testing/bots";
-import type { BattleState, CardId, Mech } from "../battle/types";
+import type { BattleState, CardId, FactionId, Mech } from "../battle/types";
 import { COMMANDER_IDS } from "../commander/commanders";
-import { STARTER_DECKS } from "../deck/presets";
-import { copiesOf, deckProblems } from "../deck/rules";
+import { STARTER_BY_FACTION, STARTER_DECKS } from "../deck/presets";
+import { copiesOf, deckProblems, filledDeck } from "../deck/rules";
 import { drillMatch } from "../drills/drills";
 import { startMatch } from "../match";
 import { RANK, newRanked, rankedAt } from "../ranked/ranks";
@@ -73,6 +73,8 @@ function beforeFactions(stored: unknown): BattleState {
   const battle = JSON.parse(JSON.stringify(stored)) as BattleState;
   for (const side of [battle.sides.player, battle.sides.enemy]) {
     side.faction = null;
+    // An empty deck no longer hurts (0.47.0).
+    delete (side as { fatigue?: number }).fatigue;
     side.hotStartUsed = false;
     side.board = side.board.map((m: Mech | null) =>
       m ? { ...m, hitThisTurn: false } : null
@@ -88,6 +90,22 @@ const PRESET_SLOTS = STARTER_DECKS.map((p) => ({
   cards: [...p.cards],
   record: { won: 0, lost: 0 },
 }));
+
+/** Stored decks filled up to 20 cards, as a save from before 0.47.0 is. */
+function grown<T extends { faction: FactionId; cards: readonly CardId[] }>(
+  slots: T[]
+): T[] {
+  return slots.map((slot) => ({
+    ...slot,
+    cards: filledDeck(
+      slot.cards,
+      slot.faction,
+      1,
+      [],
+      STARTER_BY_FACTION[slot.faction].cards
+    ),
+  }));
+}
 
 /** A save with a battle a few moves in: Iron Line against Okoro. */
 function midBattle(): SaveData {
@@ -258,10 +276,12 @@ describe("hardpoint save: ranked arrives (schema 6)", () => {
     expect(firstLadder(save)).toEqual(rankedAt(RANK.lieutenant));
     // Everything else is as it was; the battle plays on, as practice.
     expect(save.decks).toEqual(
-      save0120Battle.decks.map((d, i) => ({
-        ...d,
-        ...joinFaction(d.cards as CardId[], presetSlot(i).faction),
-      }))
+      grown(
+        save0120Battle.decks.map((d, i) => ({
+          ...d,
+          ...joinFaction(d.cards as CardId[], presetSlot(i).faction),
+        }))
+      )
     );
     // The leaders (0.14.0) start with no record.
     expect(save.vs).toEqual({ ...emptySave().vs, ...save0120Battle.vs });
@@ -353,7 +373,7 @@ describe("hardpoint save: factions arrive (schema 8)", () => {
     decks.forEach((deck, i) => {
       const old = save0133Ranked.decks[i];
       expect(deck.record).toEqual(old.record);
-      expect(deck.cards).toHaveLength(15);
+      expect(deck.cards).toHaveLength(DECK_RULES.size);
       expect(deckProblems(deck.cards, deck.faction, 10)).toEqual([]);
       // Every card its faction may hold is still there.
       const kept = (old.cards as CardId[]).filter((id) =>
@@ -461,7 +481,7 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
     expect(career.workshop).toEqual(["rattlers", "quiet"]);
     expect(career.recruits).toEqual([]);
     expect(career.bag).toHaveLength(4);
-    expect(decks).toEqual(save0140Ranked.decks);
+    expect(decks).toEqual(grown(save0140Ranked.decks as SaveData["decks"]));
   });
 
   it("keeps the rest, and the ranked battle counts on the first faction", () => {
@@ -469,7 +489,19 @@ describe("hardpoint save: a ladder per faction (schema 9)", () => {
     expect(save.selectedDeck).toBe(save0140Ranked.selectedDeck);
     expect(save.stats).toEqual(save0140Ranked.stats);
     expect(save.vs).toEqual(save0140Ranked.vs);
-    expect(save.match).toEqual({ ...save0140Ranked.match, ladder: "rattlers" });
+    const { player, enemy } = save0140Ranked.match.battle.sides;
+    // An empty deck no longer hurts (0.47.0): its count is gone.
+    const { fatigue: mine, ...playerSide } = player;
+    const { fatigue: theirs, ...enemySide } = enemy;
+    expect([mine, theirs]).toEqual([2, 2]);
+    expect(save.match).toEqual({
+      ...save0140Ranked.match,
+      ladder: "rattlers",
+      battle: {
+        ...save0140Ranked.match.battle,
+        sides: { player: playerSide, enemy: enemySide },
+      },
+    });
     expect(save).not.toHaveProperty("ranked");
   });
 
@@ -653,15 +685,16 @@ describe("joinFaction", () => {
     const { faction, cards } = joinFaction(old, "brass");
     expect(faction).toBe("rattlers");
     expect(cards).toHaveLength(old.length);
-    expect(deckProblems(cards, faction, 10)).toEqual([]);
-    // The five strangers made room for Scouts, Militia and a Flare.
-    expect(cards.slice(10).sort()).toEqual([
-      "flare",
-      "militia",
-      "militia",
-      "scout",
-      "scout",
+    expect(deckProblems(cards, faction, 10)).toEqual([
+      "Needs 20 cards (has 15)",
     ]);
+    // The five strangers made room for cards of the Rattlers' starter.
+    expect(cards.slice(0, 10)).toEqual(
+      old.filter((id) => isInPool(id, "rattlers"))
+    );
+    for (const id of cards.slice(10)) {
+      expect(STARTER_BY_FACTION.rattlers.cards).toContain(id);
+    }
   });
 
   it("leaves a deck already in one faction alone, unfinished ones too", () => {
@@ -764,7 +797,7 @@ describe("hardpoint save (decks and battles)", () => {
     expect(battle.winner).toBeNull();
     const next = apply(battle, legalActions(battle)[0]);
     expect(next.state).toBeDefined();
-    expect(loaded.save.match!.decks.enemy).toHaveLength(15);
+    expect(loaded.save.match!.decks.enemy).toHaveLength(DECK_RULES.size);
   });
 
   it("round-trips decks, names, records and the selected deck", () => {
@@ -1104,10 +1137,11 @@ describe("hardpoint save (Scrap and the trees, 0.17.0)", () => {
     return { text, storage, loaded: loadSave(5, storage) };
   }
 
-  it("loads a 0.15.0 save quietly, with no Scrap and nothing bought", () => {
+  it("loads a 0.15.0 save with no Scrap and nothing bought", () => {
     const { loaded } = loaded150();
     expect(save0150Career.schema).toBe(9);
-    expect(loaded.notice).toBeNull();
+    // The one thing it says: its own decks grew (0.47.0).
+    expect(loaded.notice).toBe("biggerDecks");
     expect(loaded.writable).toBe(true);
     expect(loaded.save.schema).toBe(SAVE_SCHEMA);
     expect(loaded.save.trees).toEqual(newTrees());
@@ -1468,6 +1502,57 @@ describe("hardpoint save (your Walker's name, 0.42.0)", () => {
     expect(loadSave(42, storage).save).toEqual(save);
     const text = JSON.stringify(save).slice(0, -1);
     expect(salvageScraps(null, text).save.walkerName).toBe('Big "B"');
+  });
+});
+
+describe("hardpoint save (20-card decks, 0.47.0)", () => {
+  /** A schema 18 save with these decks in its slots. */
+  const before = (cards: CardId[][]): Partial<SaveData> => {
+    const save = midBattle();
+    return {
+      ...save,
+      career: veteranSave().career,
+      schema: 18,
+      decks: save.decks.map((deck, i) => ({
+        ...deck,
+        cards: cards[i] ?? deck.cards,
+      })),
+    };
+  };
+
+  it("fills a whole deck up, keeps every card in it, and says so once", () => {
+    const save = midBattle();
+    const old = before(save.decks.map((deck) => deck.cards.slice(0, 15)));
+    const text = JSON.stringify(old);
+    const storage = memory({ [SAVE_KEY]: text });
+    const loaded = loadSave(42, storage);
+    expect(loaded.notice).toBe("biggerDecks");
+    loaded.save.decks.forEach((deck, i) => {
+      expect(deck.cards.slice(0, 15)).toEqual(old.decks![i].cards);
+      expect(deckProblems(deck.cards, deck.faction, 1)).toEqual([]);
+      expect(deck.record).toEqual(old.decks![i].record);
+    });
+    // The battle plays on as it was.
+    expect(loaded.save.match).toEqual(old.match);
+    expect(Object.values(storage.data)).toContain(text);
+    writeSave(loaded.save, storage);
+    expect(loadSave(42, storage).notice).toBeNull();
+  });
+
+  it("leaves a half-built deck as it was, quietly", () => {
+    const half = midBattle().decks.map((deck) => deck.cards.slice(0, 9));
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(before(half)) });
+    const loaded = loadSave(42, storage);
+    expect(loaded.notice).toBeNull();
+    expect(loaded.save.decks.map((deck) => deck.cards)).toEqual(half);
+  });
+
+  it("a 15-card deck of this version is just unfinished", () => {
+    const short = midBattle().decks.map((deck) => deck.cards.slice(0, 15));
+    const old = { ...before(short), schema: SAVE_SCHEMA };
+    const storage = memory({ [SAVE_KEY]: JSON.stringify(old) });
+    const loaded = loadSave(42, storage);
+    expect(loaded.save.decks.map((deck) => deck.cards)).toEqual(short);
   });
 });
 

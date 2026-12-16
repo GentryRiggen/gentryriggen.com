@@ -110,7 +110,7 @@ function glowSprite(color: string): HTMLCanvasElement | null {
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, "#ffffff");
   g.addColorStop(0.16, color);
-  g.addColorStop(0.45, `${color}55`);
+  g.addColorStop(0.47, `${color}55`);
   g.addColorStop(1, `${color}00`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);

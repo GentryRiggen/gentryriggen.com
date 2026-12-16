@@ -927,11 +927,11 @@ export function cardDef(id: CardId): UnitDef | OrderDef {
 }
 
 /**
- * What a deck must be: exactly `size` cards, at most `maxCopies` of any
+ * What a deck must be: exactly `size` cards (20 since 0.47.0), at most `maxCopies` of any
  * one card (0.12.0), all from one faction's pool or Neutral (0.14.0).
  */
 export const DECK_RULES = {
-  size: 15,
+  size: 20,
   maxCopies: 2,
 } as const;
 
@@ -984,16 +984,23 @@ export function valueOf(id: CardId): number {
 
 /** The tunable numbers of a battle. */
 export const RULES = {
-  walkerHull: 20,
+  walkerHull: 16,
   startPower: 2,
   maxPower: 6,
-  openingHand: 3,
+  /**
+   * A full hand (0.47.0): a side draws up to this many as its turn starts
+   * (at least one card, up to `handMax`), and opens with as many. An empty deck is the used cards, shuffled.
+   */
+  openingHand: 4,
   /** Extra opening cards for the side going second (it skips turn one's draw). */
   secondSideExtra: 1,
-  /** Extra power on the second side's first turn. */
-  secondSidePower: 1,
+  /**
+   * Extra power on the second side's first turn. 2 since 0.47.0: with full
+   * hands and 1 extra, the side going first won 56–59% of even games; with
+   * 2 it wins 49–54%.
+   */
+  secondSidePower: 2,
   handMax: 6,
-  fatigueStart: 2,
   gunDamage: 1,
 } as const;
 

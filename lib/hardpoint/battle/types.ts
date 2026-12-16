@@ -167,12 +167,13 @@ export interface SideState {
   deck: Card[];
   hand: Card[];
   board: Board;
-  /** Damage the next empty-deck draw deals to this side's own Walker. */
-  fatigue: number;
   gunUsed: boolean;
   /** This side's mechs destroyed so far (decoys included). */
   lost: number;
-  /** Orders played, oldest first: face-up to both sides (0.9.0). */
+  /**
+   * Used cards, oldest first, face-up to both sides: orders played (0.9.0)
+   * and mechs lost (0.47.0). They are the deck again once it runs out.
+   */
   discard: Card[];
   /**
    * Overdrive (0.30.0, ./overdrive.ts). All missing until they happen, so
@@ -238,7 +239,8 @@ export type BattleEvent =
   | { type: "turnStart"; side: Side; round: number; power: number }
   | { type: "draw"; side: Side; card: Card }
   | { type: "burn"; side: Side; card: Card }
-  | { type: "fatigue"; side: Side; damage: number }
+  /** A side's deck ran out: its `count` used cards are the deck again. */
+  | { type: "reshuffle"; side: Side; count: number }
   | { type: "deploy"; side: Side; slot: SlotIndex; uid: number }
   /**
    * A mech of `side` stepped from `from` to `to`. Always sent; the board only

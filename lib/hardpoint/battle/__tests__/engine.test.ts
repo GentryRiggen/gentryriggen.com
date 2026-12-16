@@ -67,14 +67,14 @@ describe("setup", () => {
     expect(newBattle(7)).toEqual(s);
   });
 
-  it("deals 15-card decks: 3 to the player, 4 to the side going second", () => {
+  it("deals 20-card decks: 4 to the player, 5 to the side going second", () => {
     const s = newBattle(1);
     expect(s.active).toBe("player");
-    expect(s.sides.player.hand).toHaveLength(3);
-    expect(s.sides.enemy.hand).toHaveLength(4);
-    expect(s.sides.player.deck.length + 3).toBe(15);
-    expect(s.sides.enemy.deck.length + 4).toBe(15);
-    expect(s.sides.player.walker).toBe(20);
+    expect(s.sides.player.hand).toHaveLength(4);
+    expect(s.sides.enemy.hand).toHaveLength(5);
+    expect(s.sides.player.deck.length + 4).toBe(20);
+    expect(s.sides.enemy.deck.length + 5).toBe(20);
+    expect(s.sides.player.walker).toBe(16);
   });
 
   it("power is 2 on the first turn, +1 a turn to 6, and refills", () => {
@@ -88,39 +88,68 @@ describe("setup", () => {
     expect(s.sides.enemy.maxPower).toBe(6);
   });
 
-  it("draws 1 a turn, burns past 6 in hand", () => {
-    let s = newBattle(3);
-    s = endTurn(s).state; // enemy's first turn: no draw, 4 cards
-    expect(s.sides.enemy.hand).toHaveLength(4);
-    s = endTurn(endTurn(s).state).state; // enemy to 5
+  it("draws up to 4 as a turn starts, at least one, never past 6", () => {
+    let s = endTurn(newBattle(3)).state;
+    // The enemy's first turn: its opening hand, no draw.
     expect(s.sides.enemy.hand).toHaveLength(5);
-    s = endTurn(endTurn(s).state).state; // enemy to 6
+    s.sides.player.hand = s.sides.player.hand.slice(0, 1);
+    const { state, events } = endTurn(s);
+    expect(state.sides.player.hand).toHaveLength(4);
+    expect(events.filter((e) => e.type === "draw")).toHaveLength(3);
+    // A hand that is full already still gets one new card, until it holds 6.
+    s = endTurn(state).state;
     expect(s.sides.enemy.hand).toHaveLength(6);
-    const { state, events } = endTurn(endTurn(s).state);
-    expect(state.sides.enemy.hand).toHaveLength(6);
-    expect(events.some((e) => e.type === "burn" && e.side === "enemy")).toBe(
-      true
-    );
+    const held = endTurn(endTurn(s).state);
+    expect(held.state.sides.enemy.hand).toHaveLength(6);
+    expect(
+      held.events.some((e) => e.type === "burn" || e.type === "draw")
+    ).toBe(false);
   });
 
-  it("fatigue hits your own Walker for 2, then 3, ...", () => {
-    // Past the enemy's first turn (which never draws).
-    let s = endTurn(endTurn(newBattle(5)).state).state;
-    s.sides.enemy.deck = [];
-    let r = endTurn(s);
-    expect(r.events).toContainEqual({
-      type: "fatigue",
-      side: "enemy",
-      damage: 2,
+  it("an empty deck is the used cards, shuffled, and nobody is hurt", () => {
+    const s = endTurn(newBattle(5)).state;
+    const me = s.sides.player;
+    const deck = me.deck.map((c) => c.unit);
+    me.discard = me.deck;
+    me.deck = [];
+    me.hand = [];
+    const uids = me.discard.map((c) => c.uid);
+    const { state, events } = endTurn(s);
+    const after = state.sides.player;
+    expect(events).toContainEqual({
+      type: "reshuffle",
+      side: "player",
+      count: 16,
     });
-    expect(r.state.sides.enemy.walker).toBe(18);
-    r = endTurn(endTurn(r.state).state);
-    expect(r.state.sides.enemy.walker).toBe(15);
-    s = r.state;
-    s.sides.enemy.walker = 3;
-    s.sides.enemy.fatigue = 4;
-    r = endTurn(endTurn(s).state);
-    expect(r.state.winner).toBe("player");
+    expect(after.hand).toHaveLength(4);
+    expect(after.deck).toHaveLength(12);
+    expect(after.discard).toEqual([]);
+    expect(after.walker).toBe(16);
+    const cards = [...after.hand, ...after.deck];
+    expect(cards.map((c) => c.unit).sort()).toEqual([...deck].sort());
+    expect(cards.map((c) => c.uid).sort()).toEqual([...uids].sort());
+    // A uid seen on a used card no longer names it.
+    const was = new Map(uids.map((uid, i) => [uid, deck[i]]));
+    expect(cards.some((c) => was.get(c.uid) !== c.unit)).toBe(true);
+    expect(endTurn(s).state).toEqual(state);
+  });
+
+  it("with no card left anywhere, it just draws nothing", () => {
+    const s = endTurn(newBattle(5)).state;
+    Object.assign(s.sides.player, { deck: [], discard: [], hand: [] });
+    const { state } = endTurn(s);
+    expect(state.sides.player.hand).toEqual([]);
+    expect(state.sides.player.walker).toBe(16);
+  });
+
+  it("a lost mech is a used card", () => {
+    const s = battle({ 0: mech("brawler") }, { 0: mech("militia") });
+    const { state } = apply(s, {
+      type: "attack",
+      from: 0,
+      target: { kind: "mech", slot: 0 },
+    });
+    expect(state.sides.enemy.discard.map((c) => c.unit)).toEqual(["militia"]);
   });
 });
 
@@ -252,7 +281,7 @@ describe("bombard", () => {
   it("hits the Walker for the mech's attack and can win", () => {
     const s = battle({ 0: mech("lancer") });
     const r = apply(s, { type: "attack", from: 0, target: { kind: "walker" } });
-    expect(r.state.sides.enemy.walker).toBe(17);
+    expect(r.state.sides.enemy.walker).toBe(RULES.walkerHull - 3);
     s.sides.enemy.walker = 3;
     const win = apply(s, {
       type: "attack",
@@ -444,8 +473,8 @@ describe("card instances", () => {
         (c) => c.unit === "lancer"
       )
     ).toBe(true);
-    expect(s.sides.enemy.hand).toHaveLength(4);
-    expect(s.sides.enemy.deck).toHaveLength(1);
+    expect(s.sides.enemy.hand).toHaveLength(5);
+    expect(s.sides.enemy.deck).toHaveLength(0);
   });
 
   it("counts each side's destroyed mechs", () => {
@@ -474,23 +503,21 @@ describe("0.3.0 review rules", () => {
     expect(attackTargets(clear, 0)).toEqual([1, "walker"]);
   });
 
-  it("the second side starts its first turn with exactly 4 cards", () => {
+  it("the second side starts its first turn with exactly 5 cards", () => {
     const s = newBattle(3);
     const r = endTurn(s);
     expect(r.state.active).toBe("enemy");
-    expect(r.state.sides.enemy.hand).toHaveLength(4);
+    expect(r.state.sides.enemy.hand).toHaveLength(5);
     expect(r.events.some((e) => e.type === "draw")).toBe(false);
-    const back = endTurn(r.state);
-    expect(back.state.sides.player.hand.length).toBe(
-      s.sides.player.hand.length + 1
-    );
   });
 });
 
 describe("going second", () => {
-  it("gets one extra power on its first turn only", () => {
+  it("gets extra power on its first turn only", () => {
     const first = endTurn(newBattle(3)).state;
-    expect(first.sides.enemy.maxPower).toBe(RULES.startPower + 1);
+    expect(first.sides.enemy.maxPower).toBe(
+      RULES.startPower + RULES.secondSidePower
+    );
     const second = endTurn(endTurn(first).state).state;
     expect(second.sides.enemy.maxPower).toBe(RULES.startPower + 1);
     const third = endTurn(endTurn(second).state).state;

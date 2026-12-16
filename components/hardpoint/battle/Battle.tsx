@@ -1299,11 +1299,11 @@ export default function Battle({
               tone: e.side,
             };
             break;
-          case "fatigue":
+          case "reshuffle":
             text = {
               id: id(),
-              text: `${e.side === "player" ? "Your" : "Their"} deck is empty: -${e.damage}`,
-              tone: "warn",
+              text: `${e.side === "player" ? "Your" : "Their"} used cards go back in`,
+              tone: e.side,
             };
             break;
           case "burn":

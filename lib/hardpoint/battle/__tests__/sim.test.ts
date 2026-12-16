@@ -29,8 +29,6 @@ describe("Hardpoint bot-vs-bot sim", () => {
           player: aiBot,
           enemy: aiBot,
         });
-        expect(result.winner).not.toBeNull();
-        expect(result.rounds).toBeLessThanOrEqual(30);
         rounds.push(result.rounds);
         if (result.winner === "player") presetFirst += 1;
       }
@@ -44,6 +42,11 @@ describe("Hardpoint bot-vs-bot sim", () => {
     console.log(
       `AI vs AI: first player wins ${(rate * 100).toFixed(1)}%, median ${median(rounds)} rounds, max ${Math.max(...rounds)}`
     );
+    // Nothing ends a battle but a Walker (0.47.0: an empty deck is the used
+    // cards again), so a few drag on between two bots behind two walls.
+    expect(median(rounds)).toBeLessThanOrEqual(12);
+    const long = rounds.filter((r) => r > 45).length;
+    expect(long / games).toBeLessThanOrEqual(0.02);
     expect(rate).toBeGreaterThanOrEqual(0.4);
     expect(rate).toBeLessThanOrEqual(0.6);
   });
@@ -61,8 +64,6 @@ describe("Hardpoint bot-vs-bot sim", () => {
           player: aiSide === "player" ? aiBot : random,
           enemy: aiSide === "enemy" ? aiBot : random,
         });
-        expect(result.winner).not.toBeNull();
-        expect(result.rounds).toBeLessThanOrEqual(30);
         rounds.push(result.rounds);
         if (result.winner === aiSide) aiWins += 1;
         games += 1;
@@ -107,6 +108,13 @@ describe("Hardpoint bot-vs-bot sim", () => {
       "allIn",
       "blackout",
       "orbitalLance",
+      // The combo orders (0.38.0, 0.39.0).
+      "getaway",
+      "rangingShot",
+      "rerun",
+      "rigged",
+      "tripwire",
+      "turncoat",
     ];
     const played = new Map<string, number>();
     let steps = 0;
@@ -115,13 +123,13 @@ describe("Hardpoint bot-vs-bot sim", () => {
       while (!state.winner && state.round <= 60) {
         const action = aiBot(state);
         if (action.type === "move") steps += 1;
-        state = apply(state, action).state;
-      }
-      for (const card of [
-        ...state.sides.player.discard,
-        ...state.sides.enemy.discard,
-      ]) {
-        played.set(card.unit, (played.get(card.unit) ?? 0) + 1);
+        const result = apply(state, action);
+        for (const e of result.events) {
+          if (e.type !== "order") continue;
+          const { unit } = e.card;
+          played.set(unit, (played.get(unit) ?? 0) + 1);
+        }
+        state = result.state;
       }
     }
     const perGame = [...played]

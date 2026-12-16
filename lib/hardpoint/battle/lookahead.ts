@@ -147,7 +147,6 @@ export function guessState(
         ? side.hand.map((card) => ({ ...card }))
         : guessCards(side, side.handCount),
       board,
-      fatigue: side.fatigue,
       gunUsed: side.gunUsed,
       lost: side.lost,
       discard: side.discard.map((card) => ({ ...card })),

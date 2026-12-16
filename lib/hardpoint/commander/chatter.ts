@@ -91,12 +91,9 @@ export function triggersFor(
 ): Trigger[] {
   if (after.winner) return [];
   const found = new Set<Trigger>();
-  let fatigued: Side | null = null;
   for (const e of events) {
     switch (e.type) {
       case "walkerHit":
-        // An empty deck's damage is nobody's hit.
-        if (fatigued === e.side) break;
         if (e.side === THEM) {
           found.add(e.damage >= BIG_HIT ? "playerBigHit" : "playerHitsWalker");
         } else if (e.damage >= BIG_HIT) {
@@ -132,7 +129,6 @@ export function triggersFor(
       default:
         break;
     }
-    fatigued = e.type === "fatigue" ? e.side : null;
   }
   const them = after.sides.enemy;
   const you = after.sides.player;

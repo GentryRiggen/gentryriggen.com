@@ -122,12 +122,6 @@ describe("what a commander reacts to", () => {
     expect(triggersFor([hit(3)], after)).toEqual(["playerBigHit"]);
     expect(
       triggersFor(
-        [{ type: "fatigue", side: "enemy", damage: 3 }, hit(3)],
-        after
-      )
-    ).toEqual([]);
-    expect(
-      triggersFor(
         [{ type: "walkerHit", side: "player", damage: 4, hull: 16 }],
         after
       )
@@ -170,14 +164,14 @@ describe("what a commander reacts to", () => {
 
   it("raises a low Walker once a battle, ahead of everything", () => {
     const low = state((s) => {
-      s.sides.enemy.walker = 6;
-      s.sides.player.walker = 5;
+      s.sides.enemy.walker = 4;
+      s.sides.player.walker = 3;
     });
     const hit: BattleEvent = {
       type: "walkerHit",
       side: "enemy",
       damage: 2,
-      hull: 6,
+      hull: 4,
     };
     expect(triggersFor([hit], low)).toEqual([
       "lowHull",
