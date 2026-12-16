@@ -9,7 +9,7 @@ const ICON = "size-6 hp-big:size-7";
 
 /**
  * Music and sound effects, one tap each (0.40.0): beside the gear on the
- * title, and over a battle on How to play. Off is dimmed and struck out. The
+ * title, and over a battle in the pause menu. Off is dimmed and struck out. The
  * same settings as the gear's sheet.
  */
 export default function SoundToggles() {

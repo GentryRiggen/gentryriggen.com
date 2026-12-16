@@ -3,10 +3,10 @@
 import type { ReactNode } from "react";
 import type { Path } from "@/lib/hardpoint/path/path";
 import { MUTED } from "../menu/look";
-import TopExit from "../menu/TopExit";
 import {
   AMBER_BUTTON,
   DISPLAY,
+  GHOST_BUTTON,
   SAFE_BOTTOM,
   SAFE_SIDES,
   SAFE_TOP,
@@ -30,7 +30,8 @@ interface PathScreenProps {
 /**
  * The path between battles (0.25.0): after every drill or ranked battle,
  * what it did, then where you are, who's next and what opens up ahead.
- * Next battle plays on; Back goes to the title. Nothing on it asks for
+ * Next battle plays on; Main menu, as big
+ * a button, goes to the title. Nothing on it asks for
  * attention: the marker's one move is the only motion.
  */
 export default function PathScreen({
@@ -50,7 +51,6 @@ export default function PathScreen({
       data-at={here?.id}
       className={`relative flex h-full w-full flex-col items-center justify-center gap-6 [@media(max-height:480px)]:justify-start [@media(max-height:480px)]:gap-0 overflow-x-hidden overflow-y-auto hp-big:gap-6 ${SAFE_TOP} ${SAFE_BOTTOM} ${SAFE_SIDES}`}
     >
-      <TopExit label="Back" testId="hp-path-back" onClick={onBack} />
       <div className="mt-10 [@media(max-height:480px)]:mt-0 flex w-full flex-col items-center hp-big:mt-6">
         {headline}
       </div>
@@ -70,14 +70,24 @@ export default function PathScreen({
           onSettled={onSettled}
         />
       </section>
-      <button
-        type="button"
-        data-testid="hp-path-next"
-        onClick={onNext}
-        className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full max-w-md shrink-0 [@media(max-height:480px)]:absolute [@media(max-height:480px)]:top-4 [@media(max-height:480px)]:right-4 [@media(max-height:480px)]:z-20 [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:w-40 [@media(max-height:480px)]:text-2xl text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:text-3xl`}
-      >
-        Next battle
-      </button>
+      <div className="flex w-full max-w-md shrink-0 flex-col gap-3 [@media(max-height:480px)]:absolute [@media(max-height:480px)]:top-4 [@media(max-height:480px)]:right-4 [@media(max-height:480px)]:z-20 [@media(max-height:480px)]:w-40 [@media(max-height:480px)]:gap-2">
+        <button
+          type="button"
+          data-testid="hp-path-next"
+          onClick={onNext}
+          className={`${AMBER_BUTTON} ${DISPLAY} min-h-14 w-full text-[1.75rem] font-semibold hp-big:min-h-16 hp-big:text-3xl [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:text-2xl`}
+        >
+          Next battle
+        </button>
+        <button
+          type="button"
+          data-testid="hp-path-back"
+          onClick={onBack}
+          className={`${GHOST_BUTTON} ${DISPLAY} min-h-14 w-full bg-black/60 text-[1.75rem] hp-big:min-h-16 hp-big:text-3xl [@media(max-height:480px)]:min-h-12 [@media(max-height:480px)]:text-2xl`}
+        >
+          Main menu
+        </button>
+      </div>
     </main>
   );
 }

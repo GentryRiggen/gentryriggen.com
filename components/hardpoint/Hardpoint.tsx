@@ -154,6 +154,7 @@ import PrestigeColours from "./seasons/PrestigeColours";
 import { lookClass } from "./seasons/prestigeLooks";
 import SeasonEnd from "./seasons/SeasonEnd";
 import { NEON_VAR } from "./faction/factionStyle";
+import PauseMenu from "./menu/PauseMenu";
 import { AMBER_BUTTON, HANGAR_BG } from "./styles";
 import FieldStory from "./walker/FieldStory";
 import Rebuilt from "./walker/Rebuilt";
@@ -300,6 +301,8 @@ export default function Hardpoint() {
   /** What Graduation just paid (only the first one pays). */
   const [graduationScrap, setGraduationScrap] = useState(0);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
+  /** The battle's pause menu (0.41.0); the guide opens over it. */
+  const [isPauseOpen, setIsPauseOpen] = useState(false);
   /** Every portrait in every expression (test hooks only). */
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [isCardGalleryOpen, setIsCardGalleryOpen] = useState(false);
@@ -399,10 +402,13 @@ export default function Hardpoint() {
         : null;
   const isEntranceShown = isInBattle && isEntranceOn;
   /**
-   * The guide opens only when asked (0.24.1): the "?" in battle or the
-   * gear. It never opens by itself.
+   * The guide opens only when asked (0.24.1): the pause menu or
+   * the gear. It never opens by itself.
    */
   const isHowToShown = isHowToOpen;
+  /** Under the guide it waits: closing the guide comes back to it. */
+  const isPauseShown = isInBattle && !isLocked && isPauseOpen && !isHowToShown;
+  const handleResume = useCallback(() => setIsPauseOpen(false), []);
 
   const handleCloseHowTo = useCallback(() => {
     setIsHowToOpen(false);
@@ -1265,8 +1271,13 @@ export default function Hardpoint() {
             hasTells={!isDrill}
             rival={isDrill ? undefined : save.rivals[match.commander]}
             onBlow={handleBlow}
-            isPaused={isHowToShown || isEntranceShown || isConfirmingForfeit}
-            onHelp={() => setIsHowToOpen(true)}
+            isPaused={
+              isPauseOpen ||
+              isHowToShown ||
+              isEntranceShown ||
+              isConfirmingForfeit
+            }
+            onPause={() => setIsPauseOpen(true)}
           />
           {isEntranceShown && (
             <CommanderEntrance
@@ -1607,19 +1618,25 @@ export default function Hardpoint() {
           onCancel={() => setIsConfirmingStartOver(false)}
         />
       )}
-      {isHowToShown && (
-        <HowToPlay
-          onClose={handleCloseHowTo}
+      {isPauseShown && (
+        <PauseMenu
+          onResume={handleResume}
+          onMainMenu={() => {
+            setIsPauseOpen(false);
+            setScreen("title");
+          }}
+          onHowTo={() => setIsHowToOpen(true)}
           onGiveUp={
-            isInBattle && match?.battle.winner === null
+            match.battle.winner === null
               ? () => {
-                  handleCloseHowTo();
+                  setIsPauseOpen(false);
                   setIsConfirmingForfeit(true);
                 }
               : undefined
           }
         />
       )}
+      {isHowToShown && <HowToPlay onClose={handleCloseHowTo} />}
       {isGalleryOpen && (
         <PortraitGallery onClose={() => setIsGalleryOpen(false)} />
       )}

@@ -214,7 +214,7 @@ describe("Battle: reading the board", () => {
         enemyName="Sergeant Brix"
         doneLabel="Claim reward"
         onDone={() => {}}
-        onHelp={() => {}}
+        onPause={() => {}}
       />
     );
     const gun = screen.getByTestId("hp-walker-player-gun");

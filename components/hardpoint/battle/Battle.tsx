@@ -159,10 +159,10 @@ interface BattleProps {
   onDone: (state: BattleState) => void;
   /** Reports every new state (the save and the test hooks). */
   onState?: (state: BattleState) => void;
-  /** Hold the enemy's turn (the How to play guide is open over the battle). */
+  /** Hold the enemy's turn (the pause menu is open over the battle). */
   isPaused?: boolean;
-  /** Opens the How to play guide; no "?" button without it. */
-  onHelp?: () => void;
+  /** Opens the pause menu (0.41.0); no pause button without it. */
+  onPause?: () => void;
   /** Who you're fighting: their face, their lines, their last words. */
   commander?: Commander | null;
   /** The Commander chatter setting (speech bubbles). */
@@ -200,7 +200,7 @@ interface BattleProps {
   onBlow?: (blow: Blow) => void;
   /**
    * A puzzle (0.34.0): one turn and no more. "Start over" takes End turn's
-   * place and the way back to the map takes the "?"'s.
+   * place and the way back to the map takes the pause button's.
    */
   puzzle?: { name: string; onReset: () => void; onExit: () => void };
 }
@@ -631,7 +631,7 @@ export default function Battle({
   onDone,
   onState,
   isPaused: isHeld = false,
-  onHelp,
+  onPause,
   commander = null,
   isChatterOn = true,
   forcedLine = null,
@@ -2012,20 +2012,26 @@ export default function Battle({
     </button>
   );
 
-  const helpButton = onHelp && (
+  const pauseButton = onPause && (
     <button
       type="button"
-      data-testid="hp-help"
-      aria-label="How to play, or give up"
+      data-testid="hp-pause"
+      aria-label="Pause"
       onClick={(event) => {
         event.stopPropagation();
-        onHelp();
+        onPause();
       }}
-      className={`${GHOST_BUTTON} ${DISPLAY} flex shrink-0 items-center justify-center ${
-        isRoomy ? "size-14 text-3xl" : "size-11 text-2xl"
+      className={`${GHOST_BUTTON} flex shrink-0 items-center justify-center ${
+        isRoomy ? "size-14" : "size-11"
       }`}
     >
-      ?
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        className={isRoomy ? "size-6" : "size-5"}
+      >
+        <path d="M3.5 2h3v12h-3zM9.5 2h3v12h-3z" fill="currentColor" />
+      </svg>
     </button>
   );
 
@@ -2079,7 +2085,7 @@ export default function Battle({
         />
         {isBlast && <WalkerBlast isBig={isBossBlast} />}
       </div>
-      {helpButton}
+      {pauseButton}
       {exitButton}
     </div>
   );
